@@ -18,7 +18,7 @@ blocks, the given registers (distinct, no proxies, below `re-gen`, defined by no
 (`live`, added after the first rows: `BakeMid` is false on a dropping state, where `+add-ops` does nothing), and the
 four path clauses of the view.
 
-The states and their statements, in the Hoon's order (`member`, Hoon 3551 to 3608):
+The states and their statements, in the Hoon's order (`member`, Hoon 3637 to 3694):
 
 | behind | state | entered at | given | `pre` | statement |
 |---|---|---|---|---|---|
@@ -71,7 +71,7 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   regs : (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.par ++ blockDefs b, x < g.re) ∧
     (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ finRegs b.fin, x < g.re) ∧
     ∀ k e, HoonMap.get g.cond k = some e → k < g.re ∧ e.1 < g.re
-  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3531): `+add-ops` and
+  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3617): `+add-ops` and
   `+soft-done` do nothing in a dropping state, so the statements of the steps are false without it -/
   live : g.drop = false
   /-- (local) no jump passes a register that an op of `pre` defines (a register of the need of a request that is not
@@ -135,7 +135,7 @@ def CoerceMid : Prop :=
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
+    runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft)
@@ -146,7 +146,7 @@ def SoftMid : Prop :=
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM) (g3 : Comp.Gen TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
+    runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft) →

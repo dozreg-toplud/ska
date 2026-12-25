@@ -6,7 +6,7 @@ import proofs.Link.Analysis.Anno
 import proofs.Sound.Analysis.Bake
 
 /-!
-# The mold `[=sock src=spring]` (`+$ sock-anno`, Hoon line 747)
+# The mold `[=sock src=spring]` (`+$ sock-anno`, Hoon line 799)
 
 The model's type is the structure `Anno` (`proofs/Sound/Analysis/Pi.lean`) with the encoder `Anno.toNoun`.  `+$  spring` is
 `*`: its model is a bare `Noun`, with nothing to prove.  The encoder is not recursive: a script names the equation

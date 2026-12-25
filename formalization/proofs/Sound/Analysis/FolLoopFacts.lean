@@ -36,10 +36,10 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | n0 => intro Q _; exact Annot.n0
   | n1 => intro Q _; exact Annot.n1
   | indirect _ _ ih1 ih2 => intro Q hQ; exact Annot.indirect (ih1 hQ) (ih2 hQ)
-  | direct _ _ hc hy hg ih1 ih2 =>
+  | direct _ _ hc hy hg hka ih1 ih2 =>
     intro Q hQ
     exact Annot.direct (ih1 hQ) (ih2 hQ) hc (fun x gul y hx => hy x gul y (hQ x hx))
-      (fun x gul g hx => hg x gul g (hQ x hx))
+      (fun x gul g hx => hg x gul g (hQ x hx)) (fun x gul y hx => hka x gul y (hQ x hx))
   | inline _ htot _ hfs ih1 ih2 =>
     intro Q hQ
     exact Annot.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ)) (hfs.mono hQ)
@@ -59,7 +59,7 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
     exact Annot.mean (ih1 hQ) (ih2 hQ) hb (fun x gul y hx => hl x gul y (hQ x hx))
       (fun x gul y hx => hc x gul y (hQ x hx)) hfc
   | n12 _ _ ih1 ih2 => intro Q hQ; exact Annot.n12 (ih1 hQ) (ih2 hQ)
-  | bare hb => intro Q _; exact Annot.bare hb
+  | bare => intro Q _; exact Annot.bare
   | memo hh _ hfs ih =>
     intro Q hQ
     exact Annot.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -69,7 +69,7 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | six1 hb _ hfs ih => intro Q hQ; exact Annot.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | n8g _ _ _ ih1 ih2 ih3 => intro Q hQ; exact Annot.n8g (ih1 hQ) (ih2 hQ) (ih3 (Img8_mono hQ))
   | n8l hb _ ih => intro Q hQ; exact Annot.n8l (fun x gul hx => hb x gul (hQ x hx)) (ih (Img8_mono hQ))
-  | bareLit hb hd => intro Q hQ; exact Annot.bareLit hb (fun x hx => hd x (hQ x hx))
+  | bareLit hd => intro Q hQ; exact Annot.bareLit (fun x hx => hd x (hQ x hx))
 
 /-! ## The cases of the `?+` -/
 
@@ -400,6 +400,13 @@ theorem mink_self_call {x f p : Noun} :
         tbind_zero, show minkF lib gul (n + 1) [] x (quote f) = some (Tone.zero f) from rfl, tbind_zero]
     exact minkF_lift (Nat.le_succ n) e
 
+/-- `[11 %bare f]` returns what the call `[2 [0 1] 1 f]` returns: both return what `f` returns. -/
+theorem mink_bare_iff {x f p : Noun} :
+    Mink lib gul [] x (n3 (A 11) (A Tag.bare) f) (Tone.zero p) ↔
+      Mink lib gul [] x (n3 (A 2) (slot 1) (quote f)) (Tone.zero p) := by
+  rw [mink_self_call]
+  exact ⟨mink_inv_n11s, mink_mk_n11s _⟩
+
 /-- `[11 [%memo h] f]`, where `h` returns: what `f` returns. -/
 theorem mink_memo_iff {x h f p : Noun} (hh : ∃ c, Mink lib gul [] x h (Tone.zero c)) :
     Mink lib gul [] x (n3 (A 11) (C (A Tag.memo) h) f) (Tone.zero p) ↔
@@ -419,25 +426,25 @@ theorem slot?_two_cell (a t : Noun) : slot? 2 (C a t) = some a := by
   rw [slot?_cap (by omega : 2 ≤ 2), show cap 2 = 2 by simp [cap], show mas 2 = 1 by simp [mas]]
   simp [slot?, axisPath, axisPathFuel, slotAtPath]
 
-/-- **The direct call of the arm of a trap**: a nomm `[%2 p q `[bl k]]` of the
+/-- **The direct call of the arm of a trap**: a nomm `[%2 p q `[bl k a]]` of the
 formula `[2 [0 1] 0 2]` on the subjects of `P` says that every subject of `P` fits the sock of the bell, and
 that the head of a subject that is a cell is the bell's formula.  It is `Annot.direct` read at `b := slot 1`,
 `c := slot 2`; the producer of `Annot.mean` reads it at the products of the trap formula. -/
 theorem Annot.arm_call {code : Bell → Option Nomm} :
-    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun},
-      f = Nock.n3 (A 2) (slot 1) (slot 2) → n = Nomm.n2 p q (some (bl, k)) →
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun} {a : Sock},
+      f = Nock.n3 (A 2) (slot 1) (slot 2) → n = Nomm.n2 p q (some (bl, k, a)) →
       (∀ x, P x → Fits bl.less x) ∧ ∀ a t, P (C a t) → a = bl.fol := by
   intro P f n h
   induction h with
-  | direct _ _ _ hl hf _ _ =>
-    intro p q bl k ef en
+  | direct _ _ _ hl hf _ _ _ =>
+    intro p q bl k ka ef en
     cases en
     cases ef
     exact ⟨fun x hx => hl x (A 0) x hx (mink_mk_n0 (by simp [slot?, axisPath, axisPathFuel, slotAtPath])), fun a t hx => hf _ (A 0) a hx (mink_mk_n0 (slot?_two_cell a t))⟩
-  | memo _ _ _hfs _ => intro p q bl k ef en; cases ef
-  | six0 _ _ _hfs _ => intro p q bl k ef en; cases ef
-  | six1 _ _ _hfs _ => intro p q bl k ef en; cases ef
-  | _ => intro p q bl k ef en; cases en
+  | memo _ _ _hfs _ => intro p q bl k ka ef en; cases ef
+  | six0 _ _ _hfs _ => intro p q bl k ka ef en; cases ef
+  | six1 _ _ _hfs _ => intro p q bl k ka ef en; cases ef
+  | _ => intro p q bl k ka ef en; cases en
 
 end MinkParts
 
@@ -462,8 +469,6 @@ theorem annot_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
     exact Annot.n11c hh hf
   | crash hcr hfs => subst hF; exact Annot.crash (fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)) hfs.ctag
   | fold hv hfs => subst hF; exact Annot.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
-  | bare hb => subst hF; simp [isBare] at hb
-  | bareLit hb => subst hF; simp [isBare] at hb
   | memo => simp [n3, C, A, Tag.memo] at hF
   | mean => simp [n3, C, A, Tag.mean] at hF
   | _ => simp [n3, n2, n4, C, A, slot, quote] at hF
@@ -472,19 +477,7 @@ theorem annot_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
 
 /-- A knit never knows a cell as `&`: the cons of two capes is a cell. -/
 theorem knit_ne_yes (one two : Sock) (d : Noun) : So.knit one two ≠ Sock.mk Cape.yes d := by
-  cases one with
-  | void => cases two <;> simp [So.knit]
-  | mk l d1 =>
-    cases two with
-    | void => simp [So.knit]
-    | mk r d2 =>
-      simp only [So.knit]
-      split
-      · intro h; cases h
-      · intro h
-        injection h with h1 _
-        unfold Ca.con at h1
-        split at h1 <;> cases h1
+  cases one <;> cases two <;> simp [So.knit]
 
 end SkaModel
 end Formalization

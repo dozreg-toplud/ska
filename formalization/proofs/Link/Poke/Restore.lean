@@ -6,7 +6,7 @@ import proofs.generated.Link.ColeUpdate.SecondFact
 # `+ska-cole-restore` in a `%fast` poke with a reset
 
 ```hoon
-++  ska-cole-restore                                         ::  Hoon 1395
+++  ska-cole-restore                                         ::  Hoon 1448
   |=  [lon=long-ska hot=(set ring)]
   =.  cole.jets.lon  [~ ~]
   =.  pend.jets.lon  ~

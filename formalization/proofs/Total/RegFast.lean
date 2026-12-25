@@ -8,7 +8,7 @@ import proofs.Sound.Analysis.Bake
 # `+register-fast` and `+register-template` on the nouns of the registrations
 
 Until here `+register-fast` was the field `registerFast` of `Env`, an oracle in the rows.  This is its model, arm by
-arm, on a concrete `regs` (Hoon 712): five nouns, `root` a `(jug * path)`, `core` a `(jug path sock)`, `batt` and
+arm, on a concrete `regs` (Hoon 764): five nouns, `root` a `(jug * path)`, `core` a `(jug path sock)`, `batt` and
 `arms` a `(jug ^ path)`, `new` a list, each the noun the Hoon holds (a treap ordered by `+gor` and `+mor` of the
 real `mug`).  A crash is `none`; every definition is computable.
 
@@ -19,11 +19,11 @@ real `mug`).  A crash is `none`; every definition is computable.
 * `setUniN`: `+uni:in`; `setUniF` is its loop with fuel (the relation `UniR` of `proofs/Link/Hoon/UniIn.lean` is the same
   loop, one constructor per branch; `RegFastUni.lean` joins the two).
 * `met3`, `cat3`, `scotUd`, `saneTas`: `(met 3 a)`, `(cat 3 a b)`, `(scot %ud a)`, `((sane %tas) a)`.
-* `safeN`: `+safe` (Hoon 990) as "is not `~`"; `fastParent`: `+fast-parent` (Hoon 1061).
-* `indexArms`: `+index-arms` (Hoon 1234).
-* `registerTemplateN`: `+register-template` (Hoon 1202); the normalization of the template (1206 to 1220) is
+* `safeN`: `+safe` (Hoon 1043) as "is not `~`"; `fastParent`: `+fast-parent` (Hoon 1114).
+* `indexArms`: `+index-arms` (Hoon 1287).
+* `registerTemplateN`: `+register-template` (Hoon 1255); the normalization of the template (1259 to 1273) is
   `normCD` of `proofs/Sound/Analysis/Bake.lean` (the same text as `+norm-sock`).
-* `registerFastN`: `+register-fast` (Hoon 1109): `(miss, regs)`, `miss` true where a child registration found no
+* `registerFastN`: `+register-fast` (Hoon 1162): `(miss, regs)`, `miss` true where a child registration found no
   parent.
 
 WHERE THE HOON CAN CRASH and the model is `none`: `+huge:so` on a template that is not tidy; `-.data` of the
@@ -104,7 +104,7 @@ def saneTas (b : Nat) : Bool :=
   | c :: t => decide (97 ≤ c ∧ c ≤ 122) &&
       t.all fun c => decide (97 ≤ c ∧ c ≤ 122) || c == 45 || decide (48 ≤ c ∧ c ≤ 57)
 
-/-- The `label` of `+register-fast` (Hoon 1125 to 1127); `none` where the name of the clue is neither an atom nor
+/-- The `label` of `+register-fast` (Hoon 1178 to 1180); `none` where the name of the clue is neither an atom nor
 a pair of atoms. -/
 def labelOf : Noun → Option Nat
   | Noun.atom a => some a
@@ -113,7 +113,7 @@ def labelOf : Noun → Option Nat
 
 /-! ## `+safe`, `+fast-parent` -/
 
-/-- `+safe` (Hoon 990) does not give `~`. -/
+/-- `+safe` (Hoon 1043) does not give `~`. -/
 def safeN : Noun → Bool
   | Noun.cell (Noun.atom 1) _ => true
   | Noun.cell (Noun.atom 11) (Noun.cell (Noun.atom a) p@(Noun.cell _ _)) => stopTag a && safeN p
@@ -122,7 +122,7 @@ def safeN : Noun → Bool
   | Noun.cell p@(Noun.cell _ _) q@(Noun.cell _ _) => safeN p && safeN q
   | _ => false
 
-/-- `+fast-parent` (Hoon 1061): `none` a failure, `some none` a root, `some (some axis)` a child. -/
+/-- `+fast-parent` (Hoon 1114): `none` a failure, `some none` a root, `some (some axis)` a child. -/
 def fastParent : Noun → Option (Option Nat)
   | Noun.cell (Noun.atom 1) (Noun.atom 0) => some none
   | Noun.cell (Noun.atom 0) (Noun.atom p) => some (some p)
@@ -133,7 +133,7 @@ def fastParent : Noun → Option (Option Nat)
 
 /-! ## The registrations -/
 
-/-- `regs` (Hoon 712), each field the noun the Hoon holds. -/
+/-- `regs` (Hoon 764), each field the noun the Hoon holds. -/
 structure Regs where
   root : Noun
   core : Noun
@@ -150,7 +150,7 @@ def Regs.ofNoun? : Noun → Option Regs
   | Noun.cell ro (Noun.cell c (Noun.cell b (Noun.cell a n))) => some ⟨ro, c, b, a, n⟩
   | _ => none
 
-/-- The loop of `+index-arms` (Hoon 1239 to 1244). -/
+/-- The loop of `+index-arms` (Hoon 1291 to 1296). -/
 def indexLoop (pax : Noun) : Noun → Noun → Option Noun
   | Noun.cell h t, arms =>
     (juPutF mugF (C h t) pax arms).bind fun arms =>
@@ -163,7 +163,7 @@ def indexLoop (pax : Noun) : Noun → Noun → Option Noun
       | _ => some arms
   | _, _ => none
 
-/-- `+index-arms` (Hoon 1234). -/
+/-- `+index-arms` (Hoon 1287). -/
 def indexArms (batt pax arms : Noun) : Option Noun :=
   (juHasF mugF batt pax arms).bind fun has => if has then some arms else indexLoop pax batt arms
 
@@ -172,7 +172,7 @@ def isRootPax : Noun → Bool
   | Noun.cell _ (Noun.atom 0) => true
   | _ => false
 
-/-- The writes of `+register-template` (Hoon 1225 to 1231) for the normalized template `[nc nd]` with the battery
+/-- The writes of `+register-template` (Hoon 1278 to 1284) for the normalized template `[nc nd]` with the battery
 `batt`. -/
 def regPut (pax : Noun) (nc : Cape) (nd batt clue : Noun) (reg : Regs) : Option Regs :=
   (juPutF mugF pax (C nc.toNoun nd) reg.core).bind fun core =>
@@ -185,7 +185,7 @@ def regPut (pax : Noun) (nc : Cape) (nd batt clue : Noun) (reg : Regs) : Option 
         (juPutF mugF batt pax reg.batt).map fun batt' =>
           ⟨reg.root, core, batt', arms, C (C pax (C (C nc.toNoun nd) clue)) reg.new⟩
 
-/-- `+register-template` from its normalized template `[nc nd]` on (Hoon 1222 to 1231). -/
+/-- `+register-template` from its normalized template `[nc nd]` on (Hoon 1275 to 1284). -/
 def regTem (pax : Noun) (nc : Cape) (nd clue : Noun) (reg : Regs) : Option Regs :=
   (juHasF mugF pax (C nc.toNoun nd) reg.core).bind fun has =>
     if has then some reg else
@@ -193,13 +193,13 @@ def regTem (pax : Noun) (nc : Cape) (nd clue : Noun) (reg : Regs) : Option Regs 
     | Sock.mk bc (Noun.cell bh bt) => if !Ca.all bc then none else regPut pax nc nd (C bh bt) clue reg
     | _ => none
 
-/-- `+register-template` (Hoon 1202). -/
+/-- `+register-template` (Hoon 1255). -/
 def registerTemplateN (pax : Noun) (tem : Sock) (clue : Noun) (reg : Regs) : Option Regs :=
   match tem with
   | Sock.void => none
   | Sock.mk c d => (normCD c d).bind fun n => regTem pax n.1 n.2 clue reg
 
-/-- `sock-loop` of `+register-fast` (Hoon 1178 to 1190) on the list of the templates of a path: the template of the
+/-- `sock-loop` of `+register-fast` (Hoon 1231 to 1243) on the list of the templates of a path: the template of the
 child, where a template of the parent holds of `fore`. -/
 def rfSocks (fore : Sock) (battD : Noun) (axis : Nat) : Noun → Option (Option Sock)
   | Noun.cell s t =>
@@ -209,7 +209,7 @@ def rfSocks (fore : Sock) (battD : Noun) (axis : Nat) : Noun → Option (Option 
         else rfSocks fore battD axis t
   | _ => some none
 
-/-- `past-loop` of `+register-fast` (Hoon 1171 to 1190) on the list of the candidate paths of the parent. -/
+/-- `past-loop` of `+register-fast` (Hoon 1224 to 1243) on the list of the candidate paths of the parent. -/
 def rfPast (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (clue : Noun) (reg : Regs) :
     Noun → Option (Bool × Regs)
   | Noun.cell p t =>
@@ -221,18 +221,18 @@ def rfPast (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (clue : Noun)
           | none => rfPast label fore battD axis clue reg t
   | _ => some (true, reg)
 
-/-- The root registrations of the noun of `fore`, where it is known whole (Hoon 1166 to 1168). -/
+/-- The root registrations of the noun of `fore`, where it is known whole (Hoon 1219 to 1221). -/
 def rfRootSet (fc : Cape) (fd : Noun) (reg : Regs) : Option Noun :=
   (hasByN reg.root fd).bind fun hasRoot =>
     if !hasRoot then some (A 0) else if !Ca.all fc then some (A 0) else juGetF mugF fd reg.root
 
-/-- The registrations of the battery of `fore` (Hoon 1171 to 1174). -/
+/-- The registrations of the battery of `fore` (Hoon 1224 to 1227). -/
 def rfBattSet (fc : Cape) (fd : Noun) (reg : Regs) : Option Noun :=
   match So.pullLoop fc fd 2 with
   | Sock.mk bc (Noun.cell bh bt) => if Ca.all bc then juGetF mugF (C bh bt) reg.batt else some (A 0)
   | _ => some (A 0)
 
-/-- The candidate paths of the parent, `past` of `+register-fast` (Hoon 1160 to 1174): the root registrations of
+/-- The candidate paths of the parent, `past` of `+register-fast` (Hoon 1213 to 1227): the root registrations of
 the noun of `fore`, where it is known whole, with the registrations of its battery. -/
 def rfCands (fore : Sock) (reg : Regs) : Option Noun :=
   match fore with
@@ -242,16 +242,16 @@ def rfCands (fore : Sock) (reg : Regs) : Option Noun :=
       (rfBattSet fc fd reg).bind fun s2 =>
         (setUniN s1 s2).bind fun u => tapF u (A 0)
 
-/-- The root registration of `+register-fast` (Hoon 1144). -/
+/-- The root registration of `+register-fast` (Hoon 1197). -/
 def rfRoot (label : Nat) (pc : Cape) (pd cd : Noun) (reg : Regs) : Option (Bool × Regs) :=
   (registerTemplateN (C (A label) (A 0)) (Sock.mk pc pd) cd reg).map fun r => (false, r)
 
-/-- The child registration of `+register-fast` from `fore` on (Hoon 1158 to 1195). -/
+/-- The child registration of `+register-fast` from `fore` on (Hoon 1211 to 1248). -/
 def rfChild (label axis : Nat) (pc : Cape) (pd batt cd : Noun) (reg : Regs) : Option (Bool × Regs) :=
   (rfCands (So.pullLoop pc pd axis) reg).bind fun past =>
     rfPast label (So.pullLoop pc pd axis) batt axis cd reg past
 
-/-- **`+register-fast`** (Hoon 1109) on the products of the hint and of the hinted formula: whether a child
+/-- **`+register-fast`** (Hoon 1162) on the products of the hint and of the hinted formula: whether a child
 registration missed its parent, and the registrations. -/
 def registerFastN (clue prod : Sock) (reg : Regs) : Option (Bool × Regs) :=
   match clue, prod with

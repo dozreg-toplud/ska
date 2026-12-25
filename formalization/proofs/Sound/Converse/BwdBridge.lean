@@ -203,9 +203,9 @@ theorem oracleAtA_const {O : Oracle σ} {env : CallEnv} {code : Bell → Option 
   read := fun _ m b nb hb x hx z a hz hza t r hr => hA.read b nb hb x hx z a hz hza t r hr
 
 /-- **The law over answers, at every answers, gives the abstract law of route (B).** -/
-theorem runEqO_of_runEqA {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm}
+theorem runEqO_of_runEqA {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     {goal : CGoalL LS} {sa sb : GenSf TM} {nex : NextL LS}
-    (h : ∀ ans, RunEqA ans gul env code sup nm goal sa sb nex) : RunEqO (gul := gul) env code sup nm goal sa sb nex := by
+    (h : ∀ ans, RunEqA ans gul env code nm goal sa sb nex) : RunEqO (gul := gul) env code nm goal sa sb nex := by
   intro σ w subj rs ask mk0 f hW hN hRA hD hA hO hF hR hs
   have e := nommA_const libT gul ask (mkOf mk0) nm (depth nm + 1) (Nat.lt_succ_self _) w.trace subj
   obtain ⟨f', he⟩ := h (constAns ask (mkOf mk0)) w subj rs (depth nm + 1) f hW hN hRA hD
@@ -218,10 +218,10 @@ theorem runEqO_of_runEqA {env : CallEnv} {code : Bell → Option Nomm} {sup : Op
 /-- The law over answers at the root call of `+run`, `mono` `|`, from the closure of the walk (`closesPA`). -/
 theorem runEqA_root (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf Option.none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (h : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (ans : CallAns) : RunEqA ans gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
-  have h' : runLCS2 env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (h : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (ans : CallAns) : RunEqA ans gul env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (ans := ans) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ s1 nex h' trivial
     (EnvIf.any _) stOK_gen0 trivial
@@ -231,11 +231,11 @@ theorem runEqA_root (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-- The law over answers at the root call of `+run`, `mono` `&`, from the closure of the walk (`closes_HA`). -/
 theorem runEqA_rootH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {nex : NextL LS} {s1 : GenSf TM}
-    (h : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (ans : CallAns) : RunEqA ans gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
-  have h' : runH env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    (h : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (ans : CallAns) : RunEqA ans gul env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
+  have h' : runH env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     exact h
-  have H := (closes_HA (ans := ans) env snd code hc hen EntClass.noSoft (Cls.all_H nm false Option.none) rfl).flat
+  have H := (closes_HA (ans := ans) env snd code hc hen EntClass.noSoft (Cls.all_H nm false) rfl).flat
     CGoalL.done [] _ s1 nex h' trivial (fun x => HoonMap.get_empty x) stOK_gen0 trivial
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   exact @And.left _ _ H.2.2

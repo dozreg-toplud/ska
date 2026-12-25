@@ -107,15 +107,22 @@ def RecOK (env : Env R) (st : SkaState M R) : Prop :=
 def GQ (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) (S : List Ident) (gen : GenS M R) : Prop :=
   (∃ F, CInv memoF gen.st F) ∧ QN env G RG S gen.st
 
-/-- An identity that `fol-loop` hands to `resolve`. -/
+/-- An identity at which the `resolve` loop stands: the sock of a call site
+through `+fold-dark` (`resolveR`), or a `%he` generalization of it.  Its sock
+is well formed, normal and tidy. -/
 def ResPre (G : Noun → Prop) (i : Ident) : Prop := KeyG G i ∧ WellFormed i.1 ∧ NormSock i.1 ∧ Tidy i.1
 
 /-- **`resolve` returns when its nested `+analyze` does**: the `%he` turns,
-the graph, the memo of the poke, `%rec`, and a new function. -/
+the graph, the memo of the poke, `%rec`, and a new function.  The loop is
+begun with the identity `orig` of the call site as it is (its sock may hold
+`[| |]`, so it is no `ResPre`) and stands at `idT`.  Nothing is asked of
+`orig`: the loop reads its formula for the memo lookup and its sock only to
+patch the product of a `%rec` answer, and neither can crash. -/
 def ResLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) : Prop :=
   ∀ S : List Ident,
     (∀ id (st : SkaState M R), PushOK env memoF G RG S id st → ∃ n r, analyze env memoF n id st = some r) →
-    ∀ orig (gen : GenS M R), GQ env memoF G RG S gen → ResPre G orig → ∃ n r, resolve env memoF n orig orig gen = some r
+    ∀ orig idT (gen : GenS M R), GQ env memoF G RG S gen → ResPre G idT →
+      ∃ n r, resolve env memoF n orig idT gen = some r
 
 /-- **A run returns when its `resolve` calls do**: `+run` and `fol-loop` with
 `resolve` as an oracle, at states whose registrations are in `RG`.  Proved in
@@ -124,8 +131,8 @@ def ResLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop
 clue with parent `[0 0]` or `[0 1]` would crash without it.) -/
 def FolLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) : Prop :=
   ∀ S : List Ident,
-    (∀ orig (gen : GenS M R), GQ env memoF G RG S gen → ResPre G orig →
-      ∃ n r, resolve env memoF n orig orig gen = some r) →
+    (∀ orig idT (gen : GenS M R), GQ env memoF G RG S gen → ResPre G idT →
+      ∃ n r, resolve env memoF n orig idT gen = some r) →
     ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → QN env G RG S st → m ∈ st.stk →
       Treap.get st.order m = some o → ∃ n r, run env memoF n m o st = some r
 
@@ -208,8 +215,18 @@ theorem tidyC_cell {c : Cape} {x y : Noun} (h : TidyC c (Noun.cell x y)) :
   | yes => exact ⟨trivial, trivial, by simp⟩
   | cell l r => exact ⟨h.2.1, h.2.2, by simp⟩
 
-/-- **`+huge:so` does not crash on tidy socks.** -/
-theorem hugeMk_tidy : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyC c1 d1 → TidyC c2 d2 →
+theorem tidyLooseC_cell {c : Cape} {x y : Noun} (h : TidyLooseC c (Noun.cell x y)) :
+    TidyLooseC (Ca.hed c) x ∧ TidyLooseC (Ca.tel c) y ∧ c ≠ Cape.no := by
+  cases c with
+  | no => exact absurd h (fun e => by cases e)
+  | yes => exact ⟨trivial, trivial, by simp⟩
+  | cell l r => exact ⟨h.1, h.2, by simp⟩
+
+/-- **`+huge:so` does not crash on loosely tidy socks.**  Its crashes are a
+cell cape over an atom and the cape `|` over a cell of data, and a loosely
+tidy sock has neither; a cell `[| |]` over a cell of data is read part by
+part like any other cell cape. -/
+theorem hugeMk_tidyLoose : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyLooseC c1 d1 → TidyLooseC c2 d2 →
     ∃ b, So.hugeMk c1 d1 c2 d2 = some b := by
   intro d1
   induction d1 with
@@ -225,7 +242,7 @@ theorem hugeMk_tidy : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyC c1 d1 �
       | yes => exact ⟨_, rfl⟩
   | cell x y ihx ihy =>
     intro c1 c2 d2 h1 h2
-    obtain ⟨hx, hy, hn1⟩ := tidyC_cell h1
+    obtain ⟨hx, hy, hn1⟩ := tidyLooseC_cell h1
     unfold So.hugeMk
     by_cases e : c1 = c2 ∧ Noun.cell x y = d2
     · rw [if_pos e]; exact ⟨_, rfl⟩
@@ -237,7 +254,7 @@ theorem hugeMk_tidy : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyC c1 d1 �
         | no => exact ⟨false, by simp only [hn1, if_false]⟩
         | yes => exact ⟨false, by simp only [hn1, if_false]⟩
       | cell u v =>
-        obtain ⟨hu, hv, _⟩ := tidyC_cell h2
+        obtain ⟨hu, hv, _⟩ := tidyLooseC_cell h2
         obtain ⟨l, hl⟩ := ihx _ _ _ hx hu
         dsimp only
         rw [hl, Option.bind_some]
@@ -245,13 +262,21 @@ theorem hugeMk_tidy : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyC c1 d1 �
         · exact ⟨_, rfl⟩
         · exact ihy _ _ _ hy hv
 
-theorem huge_tidy {a b : Sock} (ha : Tidy a) (hb : Tidy b) : ∃ x, So.huge a b = some x := by
+/-- **`+huge:so` does not crash on tidy socks.** -/
+theorem hugeMk_tidy (d1 : Noun) (c1 c2 : Cape) (d2 : Noun) (h1 : TidyC c1 d1) (h2 : TidyC c2 d2) :
+    ∃ b, So.hugeMk c1 d1 c2 d2 = some b :=
+  hugeMk_tidyLoose d1 c1 c2 d2 ((tidyC_iff c1 d1).mp h1).1 ((tidyC_iff c2 d2).mp h2).1
+
+theorem huge_tidyLoose {a b : Sock} (ha : TidyLoose a) (hb : TidyLoose b) : ∃ x, So.huge a b = some x := by
   cases a with
   | void => cases b <;> exact ⟨_, rfl⟩
   | mk c1 d1 =>
     cases b with
     | void => exact ⟨_, rfl⟩
-    | mk c2 d2 => exact hugeMk_tidy d1 c1 c2 d2 ha hb
+    | mk c2 d2 => exact hugeMk_tidyLoose d1 c1 c2 d2 ha hb
+
+theorem huge_tidy {a b : Sock} (ha : Tidy a) (hb : Tidy b) : ∃ x, So.huge a b = some x :=
+  huge_tidyLoose (tidy_loose ha) (tidy_loose hb)
 
 /-- **`+hit-test` does not crash** when the entry's code requirement, its
 subject sock and the tested sock are tidy. -/
@@ -379,12 +404,12 @@ induction on `heMeasure` of the identity (a `%he` turn cuts it,
 function is a `PushOK` state for the oracle. -/
 theorem resLocal_of (env : Env R) {memoF : Memo M} (hhe : env.he = Compiler.heSock) {G : Noun → Prop}
     {RG : R → Prop} : ResLocal env memoF G RG := by
-  intro S hana orig gen ⟨⟨F, hc⟩, hq⟩ hpre
+  intro S hana orig idT0 gen ⟨⟨F, hc⟩, hq⟩ hpre
   have hhit := hitOK_of hq.2.2.1.done_tp
   have hrec := recOK_of env hc.s hq.2.2.1
   suffices H : ∀ k (idT : Ident), heMeasure idT.1 < k → ResPre G idT →
       ∃ n r, resolve env memoF n orig idT gen = some r from
-    H _ orig (Nat.lt_succ_self _) hpre
+    H _ idT0 (Nat.lt_succ_self _) hpre
   intro k
   induction k with
   | zero => intro idT h; omega

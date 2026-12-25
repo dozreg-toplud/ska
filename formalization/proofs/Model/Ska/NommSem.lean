@@ -5,6 +5,7 @@ import proofs.Model.Ska.Interp
 import proofs.Model.Ska.Mink
 import proofs.Model.Ska.Types
 import proofs.Model.Ska.FuelSame
+import proofs.Model.Ska.Sock
 import proofs.Model.Spec
 
 /-! Definitions only: the declarations that the statements of `proofs/Sound/Run` depend on, with no proof
@@ -15,12 +16,13 @@ namespace SkaModel
 
 open Nock
 
-/-- `+$nomm`.  `info` is `info-2`: the callee and a memoization key. -/
+/-- `+$nomm`.  `info` is `info-2`, `[b=bell k=(unit *) a=sock]`: the callee, a memoization key, and what the
+call site knows of the callee's subject (`+know` writes it; the scan leaves it `*sock`). -/
 inductive Nomm where
   | cons (p q : Nomm)
   | n0 (p : Nat)
   | n1 (p : Noun)
-  | n2 (p q : Nomm) (info : Option (Bell × Option Noun))
+  | n2 (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
   | n3 (p : Nomm)
   | n4 (p : Nomm)
   | n5 (p q : Nomm)
@@ -114,12 +116,16 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   | indirect {P b c p q} : Annot lib code P b p → Annot lib code P c q →
       Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q none)
   /-- A direct call of the bell `bl`, which has a nomm in the table (`CodeOK`
-  says what it is). -/
-  | direct {P b c p q bl k nb} : Annot lib code P b p → Annot lib code P c q →
+  says what it is).  The last premise is the invariant of the sock `a` that `+know` writes into the call's
+  info: whenever the call is reached, the callee's subject fits `a` in the strict reading (`FitsStrict`: where
+  `a` has a cell cape, also `[| |]`, the subject is a cell).  The soft test of the call trusts it
+  (`+cell-sound`). -/
+  | direct {P b c p q bl k a nb} : Annot lib code P b p → Annot lib code P c q →
       code bl = some nb →
       (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Fits bl.less y) →
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
-      Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k)))
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → FitsStrict a y) →
+      Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a)))
   /-- An inlined call of the formula `g`: the formula-formula `c` is dropped,
   so it must return `g` on every subject, at the same fuels on every subject
   ((FUEL-SAME): the Hoon drops it only behind `+safe-fol-fol`). -/
@@ -157,7 +163,7 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   /-- A `%mean` whose trap's arm is known: `b` is the bell of the direct call
   of that arm (`?>  ?=([%2 * * ^] nomm.call)` of `fol-loop`), so it has a nomm.
   The bell is that of the call `[%2 [%0 1] %0 2]` on the product of the trap
-  formula `h` (Hoon 2700 to 2710), so the two last premises read as those of
+  formula `h` (Hoon 2786 to 2796), so the two last premises read as those of
   `direct` at `b := slot 1`, `c := slot 2`: every product of `h` fits the
   bell's sock, and it is a cell whose head is the bell's formula.  The last
   premise: the bell's formula is a cell (`+fol-loop` makes the bell only behind
@@ -169,9 +175,9 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
       Annot lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : Annot lib code P b p → Annot lib code P c q →
       Annot lib code P (n3 (A 12) b c) (Nomm.n12 p q)
-  /-- `%bare` inside a formula: an indirect call of the hinted formula itself,
-  which `+eval-top` gives to `+mink`. -/
-  | bare {P f} : isBare f = true → Annot lib code P f (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
+  /-- `[11 %bare f]`: an indirect call of the formula `f` under the hint, without the hint
+  (`fol-loop(fol [%2 [%0 1] 1 q.fol], bare-call &)`). -/
+  | bare {P f} : Annot lib code P (n3 (A 11) (A Tag.bare) f) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
   /-- `[11 [%memo h] f]` with a safe clue: the call of `f` on the subject,
   `[2 [0 1] 1 f]`, memoized.  The clue is dropped, so it must return, at the
   same fuels on every subject ((FUEL-SAME)). -/
@@ -212,8 +218,8 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
       Annot lib code (Img8 lib P b) c q →
       Annot lib code P (n3 (A 8) b c) (Nomm.n7 (Nomm.n1 (C y d)) q)
   /-- `%bare` on a subject that `+know` knows whole: the subject is a literal. -/
-  | bareLit {P f d} : isBare f = true → (∀ x, P x → x = d) →
-      Annot lib code P f (Nomm.n2 (Nomm.n1 d) (Nomm.n1 f) none)
+  | bareLit {P f d} : (∀ x, P x → x = d) →
+      Annot lib code P (n3 (A 11) (A Tag.bare) f) (Nomm.n2 (Nomm.n1 d) (Nomm.n1 f) none)
 
 end SkaModel
 end Formalization

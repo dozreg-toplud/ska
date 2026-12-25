@@ -3,7 +3,7 @@ import proofs.Link.Analysis.SkaCallgraph
 /-!
 # `+prune-callgraph` against `Ana.pruneCallgraph`
 
-The gate `+prune-callgraph` is the arm `22007` of `ana` (`prune_cg_at`).  Its
+The gate `+prune-callgraph` is the arm `44023` of `ana` (`prune_cg_at`).  Its
 battery `[8 [1 0] [8 [[0 29] [1 0]] [8 [1 loop] [9 2 0 1]]]]` pushes `out=~`
 and `q=~[root]` and kicks the loop `prune_cg.loop` on the subject
 `[loop [q [out [bat [[g root] ctx]]]]]` (`pruneSubj`).  The loop reads the

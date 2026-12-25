@@ -94,7 +94,9 @@ theorem folR_slot2 {k : Nat} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen
 `[2 [0 1] 0 2]` of the arm of a trap takes the formula from axis 2 of its subject sock and puts the provenance
 of that axis in `want` (`folStep_arm`, one level down). -/
 theorem goArm_of_goR {n : Nat} {go : FolGo} (h : GoR P n go) : GoArm go := by
-  intro sub mk bc df gen out gen' p q bl k hg hn
+  intro sub mk bc df gen out gen' p q bl
+  intros
+  rename_i hg hn
   have hr := h _ _ _ _ _ _ _ _ hg
   cases n with
   | zero => exact hr.elim
@@ -247,13 +249,14 @@ theorem bare_nommR {m : Nat} {g : Noun}
   subst hf
   exact callStep_bare h1c
 
+/-- `[11 %bare f]`, analysed as the call `[2 [0 1] 1 f]` with `bare-call` set (`f` is the cell `[a b]`). -/
 theorem rgood_bareR {m : Nat} {a b : Noun}
-    (G' : RGood lib code bus W (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub out)
-    (h : FolR P m (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub mk true df gen out gen') :
+    (G' : RGood lib code bus W (n3 (A 2) (slot 1) (quote (C a b))) sub out)
+    (h : FolR P m (n3 (A 2) (slot 1) (quote (C a b))) sub mk true df gen out gen') :
     RGood lib code bus W (C (A 11) (C (A Tag.bare) (C a b))) sub out := by
-  refine G'.transfer (fun x gul p => mink_self_call.symm) ?_
+  refine G'.transfer (fun x gul p => mink_bare_iff) ?_
   rw [bare_nommR h]
-  exact Annot.bare (by simp [isBare])
+  exact Annot.bare
 
 end Rewritten
 
@@ -387,7 +390,7 @@ theorem rprod_op8R {m : Nat}
   exact G2.prod X' (C y x) gul p hsub (minkF_up m2)
 
 theorem rprod_bareR {m : Nat} {a b : Noun}
-    (h : FolR P m (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub mk true df gen out gen') :
+    (h : FolR P m (n3 (A 2) (slot 1) (quote (C a b))) sub mk true df gen out gen') :
     RProd lib bus W K (C (A 11) (C (A Tag.bare) (C a b))) sub out := by
   cases m with
   | zero => exact h.elim

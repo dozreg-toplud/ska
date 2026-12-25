@@ -9,7 +9,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `inlEnter` (`proofs/Total/InstanceX.lean`), the model of `+inlined` on `inl.cache`, returns the cache as it was at
 fuel 0, and at a bell with no entry in the code table it goes on without the walk.  The Hoon has no fuel, and at
-such a bell `(~(got by code.long-ska) b)` (3340) crashes.  This file proves both sites, with no premise:
+such a bell `(~(got by code.long-ska) b)` (3426) crashes.  This file proves both sites, with no premise:
 
 * **`inlEnterO`**: the arm with the two defaults turned into `none` (no return);
 * **`inlEnterO_eq`**: where the model of the arm's product `inlinedM T S n b` returns, `inlEnterO` at the fuel `n`
@@ -73,7 +73,7 @@ theorem inlWalk_kids (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rec : 
     · cases info with
       | none => simp at hc
       | some ck =>
-        obtain ⟨c0, k⟩ := ck
+        obtain ⟨c0, k, ka⟩ := ck
         dsimp only at h hc
         by_cases ht : inlTry T S q c0 k = true
         · rw [if_pos ht] at h hc

@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (LOOP-FIX): what the sweep loop hands to the final pass
 
-A fact of OUR driver model `Drv.sweepLoop` (the dirty marks of `Tick`, Hoon 3726 to 3763), proved, not assumed.
+A fact of OUR driver model `Drv.sweepLoop` (the dirty marks of `Tick`, Hoon 3812 to 3849), proved, not assumed.
 
 **`sweepLoop_fixed`**: when the loop ends with the state `x`, every member `b` of `order` has a logged `%must`
 compile `e` such that
@@ -211,7 +211,7 @@ theorem sweepOne_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y y' : Tic
 
 /-! ## The sweep that runs no member -/
 
-/-- `dirty` of `sweepOne` (Hoon 3733 to 3738): never run, or a callee in the SCC changed at or after the last
+/-- `dirty` of `sweepOne` (Hoon 3819 to 3824): never run, or a callee in the SCC changed at or after the last
 run. -/
 def dirtyB (T : Tab) (scc : List Bell) (st : Tick) (b : Bell) : Bool :=
   match get st.ran b with
@@ -352,7 +352,7 @@ theorem sweepLoop_fixed_env {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd
   exact ⟨e, he, e1, e2, e3, e4, hout, fun k hkc => ⟨needOf_congr (hk k hkc).1 e5, (hk k hkc).2⟩⟩
 
 /-- **The final pass reads the needs of the members as the sweeps did**: every member has an entry of
-`map-local` when the loop ends, so the empty `top` of the final pass (Hoon 3654) reads the same. -/
+`map-local` when the loop ends, so the empty `top` of the final pass (Hoon 3739) reads the same. -/
 theorem sweepLoop_top {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
     (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
     (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) (b : Bell) :

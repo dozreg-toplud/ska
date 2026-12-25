@@ -174,8 +174,8 @@ theorem pokeMemo_spec (pruned : Callgraph M) (memo : Memo M) :
 of pruned identities form a `ConvergedGraphM` (their answers come from their
 callees, which the pruned graph holds), for a memo whose entries are sound
 for `code` and a root whose subject sock is not `%void`.  The pruned
-identities, code requirements and products have normal capes, for a root and
-memo entries that have. -/
+identities and code requirements have normal capes, for a root and memo
+entries that have.  A product is not normal: the scan keeps `[| |]` in it. -/
 theorem skaCallgraph_prunedM {lib : Lib} {code : Bell → Option Nomm} (env : Env R) (memoF : Memo M)
     (hmF : MemoWF memoF) (hmN : MemoNorm memoF) (hkey : MemoKeys memoF)
     (hok : ∀ m, MemEnt memoF m → MemoEntryOK lib code m)
@@ -186,7 +186,7 @@ theorem skaCallgraph_prunedM {lib : Lib} {code : Bell → Option Nomm} (env : En
       (∀ i d, Treap.get pruned i = some d → G (entOf i d)) ∧
       (∀ e, G e → ∃ d, Treap.get pruned (e.more, e.fol) = some d ∧ e.d.less = d.less) ∧
       (∀ e, G e → WellFormed e.more ∧ WellFormed e.d.prod) ∧
-      (∀ i d, Treap.get pruned i = some d → NormSock i.1 ∧ NormSock d.less ∧ NormSock d.prod) := by
+      (∀ i d, Treap.get pruned i = some d → NormSock i.1 ∧ NormSock d.less) := by
   obtain ⟨F, hok', hcov, hsub, hwfp, hs, hnv, hnorm⟩ := skaCallgraph_frozen env memoF hmF hmN hw hnr hnvr h
   obtain ⟨psub, _, pcl⟩ := pruneCallgraph_spec hp
   have hgw := graphWF_stepsR hs graphWF_empty
@@ -229,8 +229,9 @@ structure PokeInv (lib : Lib) (memo : Memo M) (code : Bell → Option Nomm) : Pr
   bells : ∀ m, MemEnt memo m → ∃ nb, code ⟨m.d.less, m.fol⟩ = some nb
   ok : ∀ m, MemEnt memo m → MemoEntryOK lib code m
   codeOK : CodeOK lib code
-  /-- The memo's code requirements and products have normal capes. -/
-  norm : ∀ m, MemEnt memo m → NormSock m.d.less ∧ NormSock m.d.prod
+  /-- The memo's code requirements have normal capes (its products need not:
+  the scan keeps `[| |]` in a product). -/
+  norm : ∀ m, MemEnt memo m → NormSock m.d.less
   /-- Every bell of the table has a normal cape. -/
   bellNorm : ∀ bl nb, code bl = some nb → NormSock bl.less
   /-- The memo's nomms have no `%10` at axis `0`, and its code requirements
@@ -347,7 +348,7 @@ theorem skaPoke_sound {lib : Lib} (env : Env R) {n : Nat} {root : Ident} {memo m
   · obtain ⟨f, ms, s, ent, h1, h2, rfl⟩ := hm
     rcases d3 f ms s ent h1 h2 with ⟨ms', e1, e2⟩ | ⟨i, d, hd, rfl, rfl⟩
     · exact hinv.norm _ ⟨f, ms', s, ent, e1, e2, rfl⟩
-    · exact ⟨(hnP i d hd).2.1, (hnP i d hd).2.2⟩
+    · exact (hnP i d hd).2
   · rw [← hcd] at hb
     unfold extendCode at hb
     split at hb
@@ -355,7 +356,7 @@ theorem skaPoke_sound {lib : Lib} (env : Env R) {n : Nat} {root : Ident} {memo m
       exact hinv.bellNorm bl _ hc0
     · obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.mp hb
       obtain ⟨i, hi, rfl⟩ := d1 bl d hd
-      exact (hnP i d hi).2.1
+      exact (hnP i d hi).2
   · rcases d3 f ms s ent h1 h2 with ⟨ms', e1, e2⟩ | ⟨i, d, hd, rfl, rfl⟩
     · exact hinv.dat f ms' s ent e1 e2
     · exact hdatG i d (hpsub i d hd)

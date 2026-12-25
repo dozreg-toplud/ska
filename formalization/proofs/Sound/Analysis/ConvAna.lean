@@ -105,7 +105,7 @@ theorem push_cinv {memoF : Memo M} {st : SkaState M R} {F : Entry → Prop} (hc 
     · exact hc.nv i d hd
   · simp only [Treap.get_put] at hd
     split at hd
-    · rename_i e; cases hd; rw [e]; exact ⟨hnm, normSock_dunno, normSock_void⟩
+    · rename_i e; cases hd; rw [e]; exact ⟨hnm, normSock_dunno⟩
     · exact hc.norm i d hd
   · simp only [Treap.get_put] at hd
     split at hd
@@ -169,15 +169,14 @@ theorem cullPass_ok2 {memoF : Memo M} {n : Nat} {pass : PassGo M R} (hpass : Pas
 
 /-- The state after `+analyze` takes a memo hit. -/
 theorem gitMi_norm {m : Memo M} (hm : MemoNorm m) {f : Noun} {s : Sock} {i : Ident} {d : FDatum M}
-    (hs : NormSock s) (h : gitMi m f s = some (some (i, d))) : NormSock d.less ∧ NormSock d.prod := by
-  obtain ⟨k, d0, hg, _, hc, hp⟩ := gitMi_hit h
+    (h : gitMi m f s = some (some (i, d))) : NormSock d.less := by
+  obtain ⟨k, d0, hg, _, hc, _⟩ := gitMi_hit h
   have hl : d.less = d0.less := congrArg Datum.less hc
   have hg' : Treap.get m f = some (gutMi m f) ∨ gutMi m f = Treap.empty := by
     unfold gutMi Treap.gut
     cases e : Treap.get m f <;> simp
   rcases hg' with hg' | hg'
-  · obtain ⟨n1, n2⟩ := hm f _ k _ hg' hg
-    exact ⟨by rw [hl]; exact n1, by rw [hp]; exact normSock_patchDatum n2 hs⟩
+  · rw [hl]; exact hm f _ k _ hg' hg
   · rw [hg', Treap.get_empty] at hg; cases hg
 
 /-- A memo hit of a memo with no callees has no callees. -/
@@ -248,7 +247,7 @@ theorem hit_cinv {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {s
     · exact hc.nv i d hd
   · simp only [Treap.get_put] at hd
     split at hd
-    · rename_i e; cases hd; rw [e]; exact ⟨hnm, gitMi_norm hmN hnm h⟩
+    · rename_i e; cases hd; rw [e]; exact ⟨hnm, gitMi_norm hmN h⟩
     · exact hc.norm i d hd
   · simp only [Treap.get_put] at hd
     split at hd
@@ -419,7 +418,7 @@ theorem allP2 (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmN : MemoNor
       · rw [analyze_succ]; exact analyzeStep_ok2 hmF hmN u p
       · rw [run_succ]
         exact runStep_ok2 env memoF (fun k hk =>
-          resP2_of_loop (resl := resolve env memoF k) (allP2 env memoF hmF hmN n k (Nat.le_of_lt hk)).1)
+          resP2_resolveR (allP2 env memoF hmF hmN n k (Nat.le_of_lt hk)).1)
       · rw [passLoop_succ]; exact passStep_ok2 m p
       · rw [memberLoop_succ]; exact memberStep_ok2 u m
 
@@ -455,7 +454,7 @@ theorem skaCallgraph_frozen (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) 
       (∀ i d, Treap.get g i = some d → F (entOf i d)) ∧
       (∀ e, F e → ∃ d, Treap.get g (e.more, e.fol) = some d ∧ e.d.less = d.less) ∧ (∀ e, F e → WellFormed e.d.prod) ∧
       GStepsR (fun _ => none) (gCore g) ∧ (∀ i d, Treap.get g i = some d → i.1 ≠ Sock.void) ∧
-      (∀ i d, Treap.get g i = some d → NormSock i.1 ∧ NormSock d.less ∧ NormSock d.prod) := by
+      (∀ i d, Treap.get g i = some d → NormSock i.1 ∧ NormSock d.less) := by
   unfold skaCallgraph at h
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h

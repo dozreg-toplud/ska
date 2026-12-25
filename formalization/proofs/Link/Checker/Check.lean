@@ -105,7 +105,7 @@ theorem chk_annot :
     rw [e]
     obtain ⟨nb, hnb⟩ := hcode j row hrow
     simp only [nommOf, bellAt_eq hrow]
-    refine Annot.direct (ihp _ _ _ ha l1 P hP) (ihq _ _ _ hb l2 P hP) hnb ?_ ?_
+    refine Annot.direct (ihp _ _ _ ha l1 P hP) (ihq _ _ _ hb l2 P hP) hnb ?_ ?_ (fun _ _ y _ _ => fitsStrict_dunno y)
     · intro x gul y hx hm
       obtain ⟨x0, c0, hx0⟩ := hP x hx
       exact fit hrow hg.2 (prodW lib hS hB hrw hchk ha l1 hx0 hm)
@@ -236,7 +236,8 @@ theorem chk_annot :
       obtain ⟨y, hy, hGy⟩ := slotW hS hB hp hG h0
       rw [hy, isRefW hS hB hg.1 hGy]
       exact congrArg some (withVars_env_lt (hrw j row hrow).2)
-    refine Annot.n9 (ihq _ _ _ ha l2 P hP) (Annot.direct Annot.n0 (Annot.fold ?_ (n9_slot_fuel lib _ ax)) hnb ?_ ?_)
+    refine Annot.n9 (ihq _ _ _ ha l2 P hP) (Annot.direct Annot.n0 (Annot.fold ?_ (n9_slot_fuel lib _ ax)) hnb ?_ ?_
+      (fun _ _ y _ _ => fitsStrict_dunno y))
     · intro s gul hs
       exact mink_mk_n0 (harm s hs)
     · intro s gul y hs hm
@@ -277,7 +278,8 @@ theorem chk_annot :
       obtain ⟨y, hy, hGy⟩ := slotW hS hB hp hG h0
       rw [hy, isRefW hS hB hg.1 hGy]
       exact congrArg some (withVars_env_lt (hrw j row hrow).2)
-    refine Annot.n9 (ihq _ _ _ ha l2 P hP) (Annot.direct Annot.n0 Annot.n0 hnb ?_ ?_)
+    refine Annot.n9 (ihq _ _ _ ha l2 P hP) (Annot.direct Annot.n0 Annot.n0 hnb ?_ ?_
+      (fun _ _ y _ _ => fitsStrict_dunno y))
     · intro s gul y hs hm
       have e := mink_inv_n0 hm
       simp at e
@@ -446,7 +448,8 @@ theorem chk_annot :
     rw [e, e2]
     obtain ⟨nb, hnb⟩ := hcode j row hrow
     simp only [nommOf, bellAt_eq hrow]
-    refine Annot.memo (fun x gul hx => ?_) (Annot.direct Annot.n0 Annot.n1 hnb ?_ ?_)
+    refine Annot.memo (fun x gul hx => ?_) (Annot.direct Annot.n0 Annot.n1 hnb ?_ ?_
+      (fun _ _ y _ _ => fitsStrict_dunno y))
       (by rw [(Noun.cell.inj (Noun.cell.inj (Noun.cell.inj e0').2).1).2]; exact hfs)
     · obtain ⟨x0, c0, hx0⟩ := hP x hx
       obtain ⟨y, m, _⟩ := tot_mink (evW hS hB lib hcv) hx0 gul
@@ -471,10 +474,8 @@ theorem chk_annot :
     have := Ref.beq_eq hg.2
     subst this
     simp only [nommOf]
-    refine Annot.bare ?_
     rw [(arg2_at hS hB hf hc).1]
-    show isBare (C (A 11) (C (A Tag.bare) _)) = true
-    simp [isBare]
+    exact Annot.bare
 
 end Annot
 

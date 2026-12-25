@@ -151,7 +151,7 @@ def WalkPre : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel true env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOpt nex s1
 
 /-! ## The path clauses of a map are those of its function -/

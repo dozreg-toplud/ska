@@ -23,11 +23,11 @@ forks; for `fixFuel` see `proofs/Total/ColFix.lean`):
 Crash sites (each is `none` here, at the same place):
 * `+ways-to-inter1`: `(~(got by kid) f)`: every `f` of `ord` was put into `kid`, so `kidGut` reads it.
 * `+inter1-to-inter2`: `+axe-in-less-cape` at the axis 0, in `lokLess`; `+look-ord` at the axis 0 (the `+cap`
-  of 7717), in `lookOrd`.
+  of 7810), in `lookOrd`.
 * `+inter2-orig`: `?>  ?=(^ fixes)`: `origLoop`.
 * `+msg-need-ord-kept`: `%lax-in-a-shape`: `msgOrdKept`.
 * `+msg-need-ord`: `?>  ?=(^ -.double)` holds where it is read (`double` is a cell or a `%both` there).
-* `+inter2-collapse`: the assertion at 8141 is compiled out (`collapse-check` is commented at 2820, so `!@` takes its
+* `+inter2-collapse`: the assertion at 8241 is compiled out (`collapse-check` is commented at 2906, so `!@` takes its
   first branch). -/
 
 set_option linter.unusedSectionVars false

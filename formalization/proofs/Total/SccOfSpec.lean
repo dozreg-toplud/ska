@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `+scc-of` gives the class
 
-`sccArmF` (`InstanceX.lean`) is the model of `+scc-of` (Hoon 3265 to 3288): a hit of `sccs.cache`, else `scoMiss`
+`sccArmF` (`InstanceX.lean`) is the model of `+scc-of` (Hoon 3351 to 3374): a hit of `sccs.cache`, else `scoMiss`
 (the noun model of the miss) on the nouns of `calls.long-ska` and `sccs.cache`.  This file decodes `scoMiss_spec`
 (`proofs/Sound/Analysis/TarjanSccOfSem.lean`) into a statement on the treaps of the state.
 

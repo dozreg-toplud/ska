@@ -124,7 +124,7 @@ theorem sureOfSweepT_of {T : Tab} (hc : CodeOK libT T.code)
       sureOfS_read (d := d) hsur (by rw [← hless]; exact hn b nb hnb) (by rw [← hless]; exact hx)
         (by rw [← hless]; exact h1) h2
     have hA := hi b nm hinl
-    obtain ⟨r', hr', ho⟩ := runShape_sureT H hrun ⟨_, _, hA, hx⟩ (fun s e => by cases e) hnot t
+    obtain ⟨r', hr', ho⟩ := runShape_sureT H hrun ⟨_, _, hA, hx⟩ hnot t
     obtain ⟨m', hm'⟩ := hr'.exists
     have hmk := (nomm_agree libT gul T.code hc hA hx t r').mpr ⟨m', hm'⟩
     obtain ⟨m, hm⟩ := (nomm_agree libT gul T.code hc (hc b nb hnb) hx t r').mp hmk

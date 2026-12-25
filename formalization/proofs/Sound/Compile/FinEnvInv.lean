@@ -11,7 +11,7 @@ of the hot jets, an input of the compile):
 
 * what one compile gives: `memberSweep_nl` (a sweep: `+bake-need-ord` makes no `%lax`, `+msg-need-ord-kept` keeps
   none, `+sure-of` makes none, `+meet-sure` keeps none), `memberDone_nl` (the final pass, on
-  `Total.memberDone_noLax`); both return only at a bell with a sock (`?>  ?=(^ less.b)`, Hoon 3505);
+  `Total.memberDone_noLax`); both return only at a bell with a sock (`?>  ?=(^ less.b)`, Hoon 3590);
 * the folds: `mayOne`, `sweepOne`, `sweepLoop`, `finalOne`, `final`, `compileScc`, `compileAll`,
   `compileUnary`;
 * the result (`compileAll_ok`, `compileUnary_ok`): the caches that a run of the driver returns and EVERY compile that it
@@ -19,7 +19,7 @@ of the hot jets, an input of the compile):
   premises `hnd` and `hsl`.
 
 The bell of a member of the SCC that has not been compiled yet has the need `[%none ~]` (`+callee-need`, Hoon
-4583): that its sock is not `%void` is read off the final pass, which compiles every member and returned. -/
+4669): that its sock is not `%void` is read off the final pass, which compiles every member and returned. -/
 
 namespace Formalization.SkaModel.RunSpec
 variable {gul : Noun}
@@ -445,7 +445,7 @@ theorem memberRes_sur {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
     obtain ⟨bak, -, sur, hs, rfl, -⟩ := h
     exact nl_sureOfS hs
 
-/-- `member` returns only at a bell with a sock (`?>  ?=(^ less.b)`, Hoon 3505). -/
+/-- `member` returns only at a bell with a sock (`?>  ?=(^ less.b)`, Hoon 3590). -/
 theorem memberDone_sock {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
     (h : memberDone env snd b nm keep was prev topB = some out) : b.less ≠ Sock.void := by

@@ -16,8 +16,7 @@ namespace Gen.SoftDone
 
 open Nock
 
-theorem row66_checked : rowOK (store.vars base) table fuel base row66 = true := by kernel_rfl
-theorem row66_claim_checked : rowCl (store.vars base) table fuel base row66 = true := by simp only [rowCl, row66_checked, Bool.or_true]
+theorem row66_claim_checked : rowCl (store.vars base) table fuel base row66 = true := by kernel_rfl
 theorem row66_sock_normal : rowU base row66 = true := by kernel_rfl
 
 theorem row67_claim_checked : rowCl (store.vars base) table fuel base row67 = true := by kernel_rfl

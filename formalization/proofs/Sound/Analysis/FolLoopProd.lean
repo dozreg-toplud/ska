@@ -304,7 +304,7 @@ theorem rprod_call (hL : RTabL tab) (hP : RTabP lib tab K) (hwf : WellFormed bus
           obtain ⟨hpR, hpS⟩ := hP _ _ d hd hv.1 y gul p hless m3
           refine ⟨R.req, ?_, statOK_compose hv.1 R.stat hpS⟩
           exact provO_iff.mp (provO_compose (provO_iff.mpr R.prov) (provO_iff.mpr hpR)
-            (hpS.toStatS hpR.nonvoid) (hpS.toShapeOK hpR.nonvoid))
+            (hpS.toStatS hpR.nonvoid) (hpS.toShapeOK hpR.nonvoid) hpS.darkIncl)
     · -- an indirect call
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h

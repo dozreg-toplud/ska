@@ -4,9 +4,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # `+compile-unary` returns
 
-The code by subject of a function (`+compile-unary`, Hoon 3416 to 3446 of `desk/lib/nock-compilation.hoon`):
-`+run` at mono `&` toward `[%done ~]` from the bunt of `line-short` (3440), `+kerf` of the `next` (3443),
-`+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3445).  The model is `unaryDone` of `proofs/Sound/Compile/FinMono.lean`;
+The code by subject of a function (`+compile-unary`, Hoon 3501 to 3531 of `desk/lib/nock-compilation.hoon`):
+`+run` at mono `&` toward `[%done ~]` from the bunt of `line-short` (3525), `+kerf` of the `next` (3528),
+`+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3530).  The model is `unaryDone` of `proofs/Sound/Compile/FinMono.lean`;
 `unaryText` below is its text (`unaryDone_eq` of `UnaryDone.lean`, by `rfl`), so that this file does not import
 `proofs/Sound/Compile`.
 
@@ -43,7 +43,7 @@ theorem kerfS_blk {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s 
 
 /-- The text of `unaryDone` (`proofs/Sound/Compile/FinMono.lean`). -/
 def unaryText (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Option (Straight TM) :=
-  (runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind fun (nex, s1) =>
+  (runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0)).bind fun (nex, s1) =>
     (kerfS nex s1).bind fun ((o, sub), s2) => toStraightF s2.g.cond s2.g.blocks (Need.this sub) o
 
 /-- **(U-STRAIGHT)**: the block graph behind `+kerf` of `+compile-unary` has `StraightPre` at the block of
@@ -51,7 +51,7 @@ def unaryText (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Op
 the run: `unaryStraight` below. -/
 def UnaryStraight (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   ∀ (nex : NextL LS) (s1 : GenSf TM) (o sub : Nat) (s2 : GenSf TM),
-    runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     kerfS nex s1 = some ((o, sub), s2) → (HoonMap.get s2.g.blocks o).isSome = true → StraightPre s2.g o
 
 section
@@ -62,10 +62,10 @@ variable {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
 `sofp.gen` are the empty maps.  (The model's run at mono `&` is a lifted run in `CM`; `+kerf` at a state where
 no label names a part is one too, `kerfS_lift`.) -/
 theorem unary_noSoft {nex : NextL LS} {s1 s2 : GenSf TM} {r : Nat × Nat}
-    (e1 : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (e1 : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (e2 : kerfS nex s1 = some (r, s2)) :
     s1.soft = HoonMap.empty ∧ s1.sofp = HoonMap.empty ∧ s2.soft = HoonMap.empty ∧ s2.sofp = HoonMap.empty := by
-  have e1' : Comp.liftS (runLCHR env snd true Option.none nm CGoalL.done []) (GenSf.ofGen gen0) =
+  have e1' : Comp.liftS (runLCHR env snd true nm CGoalL.done []) (GenSf.ofGen gen0) =
       some (nex, s1) := e1
   have a1 : s1.soft = HoonMap.empty := (liftS_soft e1').1
   have b1 : s1.sofp = HoonMap.empty := liftS_sofp e1'

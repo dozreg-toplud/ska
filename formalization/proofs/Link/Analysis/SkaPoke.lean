@@ -34,7 +34,7 @@ noncomputable def mfeBunt : Noun := (slot? 2725 ana).getD (A 0)
 theorem mfe_at : slot? armtab.«s8/memo-final-entry».cax ana = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))) := by
   kernel_rfl
 
-theorem ana_lib7 : slot? 7 ana = some lib := knit_anno.lib.arm_at
+theorem ana_lib7 : slot? 7 ana = some lib := patch_prod.lib.arm_at
 
 /-- **`+memo-final-entry`** on `[id d]`, in a context with `lib` at axis `7`,
 returns the noun of `Ana.memoFinalEntry id d`. -/
@@ -291,7 +291,7 @@ def spCG : Noun :=
 
 /-- The call of `+prune-callgraph`. -/
 def spPR : Noun :=
-  C (A 8) (C (C (A 9) (C (A 22007) (C (A 0) (A 63))))
+  C (A 8) (C (C (A 9) (C (A armtab.«s8/prune-callgraph».cax) (C (A 0) (A 63))))
     (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))
 
 /-- `(~(got by pruned) root-identity)`. -/
@@ -332,8 +332,8 @@ set_option maxHeartbeats 2000000 in
 /-- **The analysis part of the trap**, with the analysis core `K` a variable:
 the calls of `+ska-callgraph`, `+prune-callgraph`, `+got:by` and the trap
 `%poke-just-code`, then `spEnd`. -/
-theorem sp_chain (K : Noun) (hcg : slot? 341 K = some ska_cg.arm) (hpr : slot? 22007 K = some prune_cg.arm)
-    (hl2 : slot? 8191 K = some layer2) (root : Ident) (r1 r2 r3 r4 jRest memoN lonRest hotN : Noun) :
+theorem sp_chain (K : Noun) (hcg : slot? 341 K = some ska_cg.arm)
+    (hpr : slot? armtab.«s8/prune-callgraph».cax K = some prune_cg.arm) (hl2 : slot? 8191 K = some layer2) (root : Ident) (r1 r2 r3 r4 jRest memoN lonRest hotN : Noun) :
     nock (spT0 K root r1 r2 r3 r4 jRest memoN lonRest hotN) spX =
       (nock (C ska_cg.battery (C (C (identNoun root) (C memoN (C r1 (C r2 (C r3 (C r4 (A 0))))))) K))
         ska_cg.battery).bind fun cgr =>

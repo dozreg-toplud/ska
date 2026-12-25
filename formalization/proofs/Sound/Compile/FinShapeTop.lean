@@ -5,13 +5,13 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `SureOfSweep T` is a theorem
 
 `SureOfSweep T` (`FinEnvRead.lean`): the `.sur` that a sweep compile of `member` (the modes `%may` and `%must`,
-`sweepRes`) puts into `sure.cache` satisfies (SURE-READ).  It is the field `sweep` of `RdHyp T`.  Here it follows from L1 (`runShape_sure`, at the goal `%done`, `sup` `~`) and the root lemma
+`sweepRes`) puts into `sure.cache` satisfies (SURE-READ).  It is the field `sweep` of `RdHyp T`.  Here it follows from L1 (`runShape_sure`, at the goal `%done`) and the root lemma
 `sureOfS_read` (`+sure-of`, `+sure-at`).
 
 What it takes of the table:
 * `CodeOK libT T.code`, as every law of the tree;
 * (CAPE-NORM): the cape of every bell of the code table is normal (as `RdHyp.norm`);
-* (INLINE), `InlAnnot T`: the nomm that `member` compiles, `T.inl b` (the product of `+inlined`, Hoon 3507, which
+* (INLINE), `InlAnnot T`: the nomm that `member` compiles, `T.inl b` (the product of `+inlined`, Hoon 3592, which
   the driver model takes as a parameter), is annotated for the formula of the bell on the subjects of the bell.
   `SureOfSweep` compiles `T.inl b` and claims about the nomm of the code table (`FinEnvRead.lean`, the note on
   (INLINE)); the two are tied through `+mink` (`nomm_agree`).  Where `T.inl b` IS the nomm of the code table this
@@ -59,7 +59,7 @@ theorem sureOfSweep_of {T : Tab} (hc : CodeOK libT T.code)
     have hA := hi b nm hinl
     have hmk := (nomm_agree libT gul T.code hc (hc b nb hnb) hx t r').mpr ⟨m, hr'⟩
     obtain ⟨m', hm'⟩ := (nomm_agree libT gul T.code hc hA hx t r').mp hmk
-    rcases runShape_sure H hrun ⟨_, _, hA, hx⟩ (fun s e => by cases e) hnot hm' with e | ⟨v, -, hl⟩
+    rcases runShape_sure H hrun ⟨_, _, hA, hx⟩ hnot hm' with e | ⟨v, -, hl⟩
     · exact e
     · exact hl.elim
 

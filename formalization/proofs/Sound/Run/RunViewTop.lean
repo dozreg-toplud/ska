@@ -89,13 +89,13 @@ theorem Post.th_some {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
 theorem run_viewN_static (hT : Total.VwTodo) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {code : Bell → Option Nomm} {nm : Nomm} (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hTerm : Total.TermOK s1.g) :
     Total.GInv (fun _ => False) (Total.preViewN nex s1) 0 ∧
     ∀ k op r z bz, op ∈ reqOps s1.soft k → r ∈ Opt.aliasReads (renPole (unproxy s1.g.cond) op) →
       Total.GFrom (Total.preViewN nex s1) k z → Total.preViewN nex s1 z = some bz → r ∉ bz.par := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using hrun
   have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
     (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
@@ -132,7 +132,7 @@ theorem run_view_static_H (hT : Total.VwTodo) {env : CallEnv} {snd : Nomm → Ne
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hTerm : Total.TermOK s1.g) :
     Total.GInv (fun _ => False) (Total.preView nex s1) 0 := by
   obtain ⟨hsn, P⟩ := run_post_static_H (gul := gul) hst hsound hrun

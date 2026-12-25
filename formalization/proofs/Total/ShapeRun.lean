@@ -771,7 +771,7 @@ def BellOK (env : ShapeEnv) (b : Bell) : Prop :=
 /-- What `+run-shape` asks of the tables for the bell of a `%mean`: that `+mean-konst` returns on it (`+mean-konst`
 takes the bell alone and runs `+eval-finalized` on it; the clause was "its flag `pure`", and the field `k` of the nomm
 is not read), a sock that is not `%void`, and its need (normal) ONLY when `+mean-konst` gives nothing (no constant, or
-the bell is not pure): with a constant the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4547), and
+the bell is not pure): with a constant the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4633), and
 such a bell may never be compiled. -/
 def MeanOK (env : ShapeEnv) (b : Bell) (_k : Option Noun) : Prop :=
   (∃ kon, meanKonstS env b = some kon) ∧ (meanKonstS env b = some false → ∃ n, env.need b = some n ∧ NormO n) ∧
@@ -781,26 +781,24 @@ def MeanOK (env : ShapeEnv) (b : Bell) (_k : Option Noun) : Prop :=
 def SndS (env : ShapeEnv) (x : Nomm) : Prop := ∀ ned, ∃ b, soundS env x ned = some b
 
 /-- **(S-STATIC)**: what `+run-shape` reads of the tables, at every node of the nomm: the callee of a direct call
-and of a `%mean` (`BellOK`), `+sound` where it is asked (the subject of a direct call, the first of a `%7`, which
-is `sup` below it, the body of a hint), the axis of a `%10` not 0. -/
+and of a `%mean` (`BellOK`), `+sound` where it is asked (the body of a hint, the two parts of a `%mean`), the axis
+of a `%10` not 0.  The soft test of a direct call asks `+cell-sound` of the sock in the info, which reads no
+table, so the clause of a `%2` and of a `%7` says nothing of `+sound`. -/
 def ShOK (env : ShapeEnv) : Nomm → Prop
   | Nomm.cons p q => ShOK env p ∧ ShOK env q
   | Nomm.n0 _ => True
   | Nomm.n1 _ => True
-  | Nomm.n2 p q info => (∀ b k, info = some (b, k) → BellOK env b ∧ SndS env p) ∧ ShOK env p ∧ ShOK env q
+  | Nomm.n2 p q info => (∀ b k a, info = some (b, k, a) → BellOK env b) ∧ ShOK env p ∧ ShOK env q
   | Nomm.n3 p => ShOK env p
   | Nomm.n4 p => ShOK env p
   | Nomm.n5 p q => ShOK env p ∧ ShOK env q
   | Nomm.n6 p q r => ShOK env p ∧ ShOK env q ∧ ShOK env r
-  | Nomm.n7 p q => SndS env p ∧ ShOK env p ∧ ShOK env q
+  | Nomm.n7 p q => ShOK env p ∧ ShOK env q
   | Nomm.n10 a v q => a ≠ 0 ∧ ShOK env v ∧ ShOK env q
   | Nomm.n11s _ q _ => SndS env q ∧ ShOK env q
   | Nomm.n11d _ h q _ => SndS env q ∧ ShOK env h ∧ ShOK env q
   | Nomm.n12 p q => ShOK env p ∧ ShOK env q
   | Nomm.mean p b q _ k => MeanOK env b k ∧ SndS env p ∧ SndS env q ∧ ShOK env p ∧ ShOK env q
-
-/-- `sup` of `+run-shape`: `+sound` returns on it. -/
-def SupOK (env : ShapeEnv) (sup : Option Nomm) : Prop := ∀ s, sup = some s → SndS env s
 
 theorem ShOK.axis {env : ShapeEnv} : ∀ {nm : Nomm}, ShOK env nm → Axis10 nm
   | Nomm.cons _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
@@ -811,7 +809,7 @@ theorem ShOK.axis {env : ShapeEnv} : ∀ {nm : Nomm}, ShOK env nm → Axis10 nm
   | Nomm.n4 p, h => ShOK.axis (nm := p) h
   | Nomm.n5 _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
   | Nomm.n6 _ _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2.1, ShOK.axis h.2.2⟩
-  | Nomm.n7 _ _, h => ⟨ShOK.axis h.2.1, ShOK.axis h.2.2⟩
+  | Nomm.n7 _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
   | Nomm.n10 _ _ _, h => ⟨h.1, ShOK.axis h.2.1, ShOK.axis h.2.2⟩
   | Nomm.n11s _ q _, h => ShOK.axis (nm := q) h.2
   | Nomm.n11d _ _ _ _, h => ⟨ShOK.axis h.2.1, ShOK.axis h.2.2⟩
@@ -828,14 +826,14 @@ theorem ShOK.hinted {env : ShapeEnv} : ∀ {nm : Nomm}, ShOK env nm → ∃ b, h
   | Nomm.n0 _, _ => ⟨_, rfl⟩
   | Nomm.n1 _, _ => ⟨_, rfl⟩
   | Nomm.n2 _ _ Option.none, _ => ⟨_, rfl⟩
-  | Nomm.n2 _ _ (some (b, k)), h => by
-    obtain ⟨pu, epu⟩ := (h.1 b k rfl).1.1
+  | Nomm.n2 _ _ (some (b, k, a)), h => by
+    obtain ⟨pu, epu⟩ := (h.1 b k a rfl).1
     exact orB_some ⟨!pu, by rw [epu]; rfl⟩ (orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2))
   | Nomm.n3 p, h => ShOK.hinted (nm := p) h
   | Nomm.n4 p, h => ShOK.hinted (nm := p) h
   | Nomm.n5 _ _, h => orB_some (ShOK.hinted h.1) (ShOK.hinted h.2)
   | Nomm.n6 _ _ _, h => orB_some (ShOK.hinted h.1) (orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2))
-  | Nomm.n7 _ _, h => orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2)
+  | Nomm.n7 _ _, h => orB_some (ShOK.hinted h.1) (ShOK.hinted h.2)
   | Nomm.n10 _ _ _, h => orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2)
   | Nomm.n11s _ _ _, h => orB_some ⟨_, rfl⟩ (ShOK.hinted h.2)
   | Nomm.n11d _ _ _ _, h => orB_some ⟨_, rfl⟩ (orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2))
@@ -866,29 +864,22 @@ theorem needSoft_some : ∀ (ned sur : NeedOrd) (k : Sock), k ≠ Sock.void → 
     · exact orB_some (needSoft_some h _ _ (hed_ne_void hk)) (needSoft_some t _ _ (tel_ne_void hk))
     · exact ⟨_, rfl⟩
 
-theorem sndS_made {env : ShapeEnv} {p : Nomm} {sup : Option Nomm} (hp : SndS env p) (hs : SupOK env sup) :
-    SndS env (made p sup) := by
-  unfold made
-  split
-  · exact hs _ rfl
-  · exact hp
+theorem cellSound_none (a : Sock) : cellSound a NeedOrd.none = true := by
+  cases a <;> rfl
 
 /-- The test of the soft branch returns; where it holds, the need is not `%none`. -/
-theorem softTest_some {env : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {ned sur : NeedOrd}
-    {sup : Option Nomm} (hs : SndS env (made p sup)) (hb : b.less ≠ Sock.void)
+theorem softTest_some {env : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {a : Sock} {ned sur : NeedOrd}
+    (hb : b.less ≠ Sock.void)
     (hp : ∃ x, hinted env.pure p = some x) (hq : ∃ x, hinted env.pure q = some x) :
-    ∃ r, softTest env p q b k ned sur sup = some r ∧ (r = true → ned ≠ NeedOrd.none) := by
+    ∃ r, softTest env p q b k a ned sur = some r ∧ (r = true → ned ≠ NeedOrd.none) := by
   unfold softTest
-  obtain ⟨s, es⟩ := hs ned
-  rw [es]
-  simp only [Option.bind_some]
-  cases s with
-  | true => exact ⟨false, rfl, fun h => by cases h⟩
+  cases hc : cellSound a ned with
+  | true => exact ⟨false, by simp, fun h => by cases h⟩
   | false =>
     obtain ⟨r, er⟩ := orB_some (needSoft_some ned sur b.less hb) (orB_some hp hq)
-    refine ⟨r, er, fun _ e => ?_⟩
-    rw [e, soundS_none] at es
-    cases es
+    refine ⟨r, by simpa using er, fun _ e => ?_⟩
+    rw [e, cellSound_none] at hc
+    cases hc
 
 /-! ## The join of two sub-runs -/
 
@@ -1133,14 +1124,14 @@ theorem softEnt_bind {α : Type} {ned : NeedOrd} {st : RSt LS} (hne : ned ≠ Ne
 
 /-- **`+run-shape` returns** under (S-STATIC), from every goal with the invariant, with the invariant: no crash
 site of the arm or of the arms it calls is reached. -/
-theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShOK env nm → SupOK env sup →
-    RunOK (runShape (S := LS) env sup nm) := by
+theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
+    RunOK (runShape (S := LS) env nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup hs hsup goal st hg
-    have hp := ihp sup hs.1 hsup
-    have hq := ihq sup hs.2 hsup
+    intro hs goal st hg
+    have hp := ihp hs.1
+    have hq := ihq hs.2
     cases goal with
     | pick =>
       rw [runShape]
@@ -1149,28 +1140,28 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
     | done => rw [runShape]; exact consNext_ret (lazeOK_this _) hq hp hs.1.hinted hs.2.hinted
     | next laz => rw [runShape]; exact consNext_ret hg hq hp hs.1.hinted hs.2.hinted
   | n0 ax =>
-    intro sup hs hsup goal st hg
+    intro hs goal st hg
     rw [runShape]
     refine SR.ite (fun _ => SR.pure ⟨Nat.le_refl _, lazeOK_none _, (fun _ he => nomatch he)⟩) (fun h0 => ?_)
     refine SR.ite (fun _ => SR.pure ⟨Nat.le_refl _, hg, fun e he => Or.inr (FromG.mem he)⟩) (fun h1 => ?_)
     obtain ⟨l, el, ok, sub⟩ := lazeFrom_ret (ax := ax) (by omega) hg
     exact SR.lift el ⟨Nat.le_refl _, ok, fun e he => Or.inr (sub e he)⟩
   | n1 x =>
-    intro sup hs hsup goal st hg
+    intro hs goal st hg
     rw [runShape]
     exact SR.pure ⟨Nat.le_refl _, lazeOK_none _, (fun _ he => nomatch he)⟩
   | n2 p q info ihp ihq =>
-    intro sup hs hsup goal st hg
-    have hp := ihp sup hs.2.1 hsup
-    have hq := ihq sup hs.2.2 hsup
+    intro hs goal st hg
+    have hp := ihp hs.2.1
+    have hq := ihq hs.2.2
     cases info with
     | none =>
       rw [runShape]
       exact (bin_ret (fun st => hq (GoalS.next thisL) st (lazeOK_this _))
         (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.2.1.hinted).weaken
     | some bk =>
-      obtain ⟨b, k⟩ := bk
-      obtain ⟨⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩, hsnd⟩ := hs.1 b k rfl
+      obtain ⟨b, k, a⟩ := bk
+      obtain ⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩ := hs.1 b k a rfl
       rw [runShape.eq_def]
       dsimp only
       refine SR.bind (SR.lift epu (Q := fun a st' => pu = a ∧ st = st') ⟨rfl, rfl⟩) ?_
@@ -1193,11 +1184,11 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
             | none => exact SR.lift enb ⟨rfl, nnb⟩
             | some kn =>
               cases kn with
-              | atom a => exact SR.lift enb ⟨rfl, nnb⟩
+              | atom _ => exact SR.lift enb ⟨rfl, nnb⟩
               | cell x y => exact SR.pure ⟨rfl, by simp [NormO]⟩
           · rintro ned _ ⟨rfl, hned⟩
             obtain ⟨sf, esf, hsf⟩ := softTest_some (ned := ned)
-              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (sndS_made hsnd hsup) hless
+              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (a := a) hless
               hs.2.1.hinted hs.2.2.hinted
             refine SR.bind (SR.lift esf (Q := fun a st' => sf = a ∧ st2 = st') ⟨rfl, rfl⟩) ?_
             rintro _ _ ⟨rfl, rfl⟩
@@ -1224,8 +1215,8 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
         · rintro l st' ⟨rfl, hl, ho⟩
           exact ⟨by omega, hl, ho⟩
   | n3 p ih =>
-    intro sup hs hsup goal st hg
-    have hp := ih sup hs hsup
+    intro hs goal st hg
+    have hp := ih hs
     cases goal with
     | next l =>
       rw [runShape]
@@ -1233,29 +1224,29 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
     | pick => rw [runShape]; exact hp (GoalS.next thisL) st (lazeOK_this _); nofun
     | done => rw [runShape]; exact hp (GoalS.next thisL) st (lazeOK_this _); nofun
   | n4 p ih =>
-    intro sup hs hsup goal st hg
+    intro hs goal st hg
     rw [runShape]
-    exact (ih sup hs hsup (GoalS.next thisL) st (lazeOK_this _)).weaken
+    exact (ih hs (GoalS.next thisL) st (lazeOK_this _)).weaken
   | n5 p q ihp ihq =>
-    intro sup hs hsup goal st hg
-    have hp := ihp sup hs.1 hsup
-    have hq := ihq sup hs.2 hsup
+    intro hs goal st hg
+    have hp := ihp hs.1
+    have hq := ihq hs.2
     rw [runShape]
     exact (bin_ret (fun st => hq (GoalS.next thisL) st (lazeOK_this _))
       (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.1.hinted).weaken
   | n6 p q r ihp ihq ihr =>
-    intro sup hs hsup goal st hg
-    have hp := ihp sup hs.1 hsup
-    have hq := ihq sup hs.2.1 hsup
-    have hr := ihr sup hs.2.2 hsup
+    intro hs goal st hg
+    have hp := ihp hs.1
+    have hq := ihq hs.2.1
+    have hr := ihr hs.2.2
     cases goal with
     | next laz => rw [runShape]; exact (sixShape_ret hg hs.2.1.axis hs.2.2.axis hp hq hr).weaken
     | pick => rw [runShape]; exact (sixBranch_ret rfl (lazeOK_this _) hp hq hr).weaken; nofun
     | done => rw [runShape]; exact (sixBranch_ret rfl (lazeOK_this _) hp hq hr).weaken; nofun
   | n7 p q ihp ihq =>
-    intro sup hs hsup goal st hg
-    have hp := ihp sup hs.2.1 hsup
-    have hq := ihq (some p) hs.2.2 (fun s e => by cases e; exact hs.1)
+    intro hs goal st hg
+    have hp := ihp hs.1
+    have hq := ihq hs.2
     rw [runShape]
     refine SR.bind (hq goal st hg) ?_
     rintro l st1 ⟨m1, ok, old⟩
@@ -1266,17 +1257,17 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
     · exact Or.inl (by omega)
     · exact Old.trans h old
   | n10 a v q ihv ihq =>
-    intro sup hs hsup goal st hg
-    have hv := ihv sup hs.2.1 hsup
-    have hq := ihq sup hs.2.2 hsup
+    intro hs goal st hg
+    have hv := ihv hs.2.1
+    have hq := ihq hs.2.2
     rw [runShape]
     obtain ⟨don, rec, es, okd, okr, subd, subr⟩ := lazeInto_ret hs.1 hg
     refine SR.bind (SR.lift es (Q := fun x st' => (don, rec) = x ∧ st = st') ⟨rfl, rfl⟩) ?_
     rintro _ _ ⟨rfl, rfl⟩
     exact split_node hg.way (fun e he => (hg.ent e he).2.2) okr okd subr subd hv hq hs.2.1.hinted hs.2.2.hinted
   | n11s tag q body ih =>
-    intro sup hs hsup goal st hg
-    have hq := ih sup hs.2 hsup
+    intro hs goal st hg
+    have hq := ih hs.2
     rw [runShape]
     refine SR.ite (fun _ => hq goal st hg) (fun _ => ?_)
     refine hintBody_bind hg hs.1 hq (fun lf i st3 hi e3 okf oldf => ?_)
@@ -1284,9 +1275,9 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
     rw [e3]
     exact (lazeBound_ok okf).1
   | n11d tag h q body ihh ihq =>
-    intro sup hs hsup goal st hg
-    have hh := ihh sup hs.2.1 hsup
-    have hq := ihq sup hs.2.2 hsup
+    intro hs goal st hg
+    have hh := ihh hs.2.1
+    have hq := ihq hs.2.2
     rw [runShape]
     refine SR.ite (fun _ => ?_) (fun _ => ?_)
     · refine SR.bind (hq goal st hg) ?_
@@ -1313,17 +1304,17 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
       rintro l st' ⟨rfl, hl, ho⟩
       exact ⟨by omega, hl, ho⟩
   | n12 p q ihp ihq =>
-    intro sup hs hsup goal st hg
-    have hp := ihp sup hs.1 hsup
-    have hq := ihq sup hs.2 hsup
+    intro hs goal st hg
+    have hp := ihp hs.1
+    have hq := ihq hs.2
     rw [runShape]
     exact (bin_ret (fun st => hq (GoalS.next thisL) st (lazeOK_this _))
       (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.1.hinted).weaken
   | mean p b q body k ihp ihq =>
-    intro sup hs hsup goal st hg
+    intro hs goal st hg
     obtain ⟨⟨⟨kon, ekon⟩, hneed, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
-    have hp := ihp sup hshp hsup
-    have hq := ihq sup hshq hsup
+    have hp := ihp hshp
+    have hq := ihq hshq
     rw [runShape]
     refine hintBody_bind hg hsq hq (fun lf i st3 hi e3 okf oldf => ?_)
     refine SR.bind (SR.lift ekon (Q := fun a st' => kon = a ∧ st3 = st') ⟨rfl, rfl⟩) ?_
@@ -1363,8 +1354,8 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
 /-- **`+run-shape` of `member` in a sweep returns** (goal `%done`, the start state of the arm), with the
 invariant of its laze. -/
 theorem runShape_done {env : ShapeEnv} {nm : Nomm} (hs : ShOK env nm) :
-    ∃ l st, runShape (S := LS) env Option.none nm GoalS.done rsSt0 = some (l, st) ∧ LazeOK st.idg l := by
-  obtain ⟨l, st, e, -, ok, -⟩ := runShape_ret env nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0
+    ∃ l st, runShape (S := LS) env nm GoalS.done rsSt0 = some (l, st) ∧ LazeOK st.idg l := by
+  obtain ⟨l, st, e, -, ok, -⟩ := runShape_ret env nm hs GoalS.done rsSt0
     (lazeOK_this _)
   exact ⟨l, st, e, ok⟩
 
@@ -1665,7 +1656,7 @@ def CalledS (env : ShapeEnv) : Nomm → Prop
   | Nomm.cons p q => CalledS env p ∧ CalledS env q
   | Nomm.n0 _ => True
   | Nomm.n1 _ => True
-  | Nomm.n2 p q info => (∀ b k, info = some (b, k) → BellOK env b) ∧ CalledS env p ∧ CalledS env q
+  | Nomm.n2 p q info => (∀ b k a, info = some (b, k, a) → BellOK env b) ∧ CalledS env p ∧ CalledS env q
   | Nomm.n3 p => CalledS env p
   | Nomm.n4 p => CalledS env p
   | Nomm.n5 p q => CalledS env p ∧ CalledS env q
@@ -1685,14 +1676,14 @@ theorem shOK_of {env : ShapeEnv} : ∀ (nm : Nomm), CalledS env nm → SndD env.
   | Nomm.n0 _, _, _ => trivial
   | Nomm.n1 _, _, _ => trivial
   | Nomm.n2 p q Option.none, hc, hd =>
-    ⟨(fun _ _ e => nomatch e), shOK_of p hc.2.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
+    ⟨(fun _ _ _ e => nomatch e), shOK_of p hc.2.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
       shOK_of q hc.2.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
-  | Nomm.n2 p q (some (b, k)), hc, hd =>
+  | Nomm.n2 p q (some (b, k, a)), hc, hd =>
     have hp : SndD env.cod 3 p :=
       hd.sub (·.1) (fun _ hb => List.mem_cons_of_mem _ (List.mem_append_left _ hb))
     have hq : SndD env.cod 3 q :=
       hd.sub (·.2) (fun _ hb => List.mem_cons_of_mem _ (List.mem_append_right _ hb))
-    ⟨fun b' k' e => ⟨hc.1 b' k' e, sndS_of hp⟩, shOK_of p hc.2.1 hp, shOK_of q hc.2.2 hq⟩
+    ⟨fun b' k' a' e => hc.1 b' k' a' e, shOK_of p hc.2.1 hp, shOK_of q hc.2.2 hq⟩
   | Nomm.n3 p, hc, hd => shOK_of p hc (hd.sub (fun h => h) (fun _ hb => hb))
   | Nomm.n4 p, hc, hd => shOK_of p hc (hd.sub (fun h => h) (fun _ hb => hb))
   | Nomm.n5 p q, hc, hd =>
@@ -1704,7 +1695,7 @@ theorem shOK_of {env : ShapeEnv} : ∀ (nm : Nomm), CalledS env nm → SndD env.
       shOK_of r hc.2.2 (hd.sub (·.2.2) (fun _ hb => List.mem_append_right _ (List.mem_append_right _ hb)))⟩
   | Nomm.n7 p q, hc, hd =>
     have hp : SndD env.cod 3 p := hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)
-    ⟨sndS_of hp, shOK_of p hc.1 hp, shOK_of q hc.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
+    ⟨shOK_of p hc.1 hp, shOK_of q hc.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
   | Nomm.n10 _ v q, hc, hd =>
     ⟨hd.1.1, shOK_of v hc.1 (hd.sub (·.2.1) (fun _ hb => List.mem_append_left _ hb)),
       shOK_of q hc.2 (hd.sub (·.2.2) (fun _ hb => List.mem_append_right _ hb))⟩

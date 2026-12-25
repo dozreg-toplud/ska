@@ -244,7 +244,7 @@ theorem meek (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
     ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' := by
   obtain ⟨n, hn⟩ := mink_of_evalH lib gul (Eval.toEvalH h)
   obtain ⟨ton, st', hrun, hrel⟩ :=
-    (interp_fwd_of_at lib hS hF (n + 1)).nok st s f gul n _ hI (Or.inl (Nat.lt_succ_self _)) (hn [])
+    (interp_fwd_of_at lib hS hF (n + 1)).nok st s f gul n _ hI (Nat.lt_succ_self _) (hn [])
   rw [hrel.zero_right] at hrun
   exact ⟨st', 2 * (n + 1), hrun⟩
 
@@ -271,7 +271,7 @@ theorem weak (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
   simp only [Option.bind_eq_some_iff] at h
   obtain ⟨tm, hmink, hmook⟩ := h
   obtain ⟨ti, st', hrun, hrel⟩ :=
-    (interp_fwd_of_at lib hS hF (k₁ + 1)).nok st s f gul k₁ tm hI (Or.inl (Nat.lt_succ_self _)) hmink
+    (interp_fwd_of_at lib hS hF (k₁ + 1)).nok st s f gul k₁ tm hI (Nat.lt_succ_self _) hmink
   obtain ⟨hI', -⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).nok _ _ _ _ _ _ hI hrun
   obtain ⟨K, st'', hK, hm⟩ := evalMook_fwd lib hS hF hI' hrel hmook
   exact ⟨st'', K, ti, st', (interp_mono lib poke hK).nok _ _ _ _ _ hrun, hm⟩

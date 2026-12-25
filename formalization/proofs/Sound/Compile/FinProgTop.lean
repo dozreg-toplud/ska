@@ -11,7 +11,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
   the table, `EnvOK env snd code` (the premises of (RUN) about the environment: (PURE), `SoundAt`, (SURE)), and
   `unaryDone env snd nm = some str` (the model's compile by subject).
 * `NaryOK need code b nm str`: `env`, `snd` as above; `SureRead env code` (how `env.sure` is built);
-  `Cls env snd code false sf none nm` (the closure of the cases of (RUN) at `mono` `|`);
+  `Cls env snd code false sf nm` (the closure of the cases of (RUN) at `mono` `|`);
   `memberDone env snd b nm keep was prev topB = some out` with `out.str = str` (the model's compile by arguments); and
   at the states of that compile: (CAPE-NORM) `capeNorm S.cape` (the cape of a bell holds no `[| |]`), and at a
   pessimized shape that the environment knows the need of the bell itself (`env.need b = some str.need`: the fall
@@ -71,7 +71,7 @@ def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : B
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sf : Bool) (keep : Bool) (was prev : Option NeedOrd)
     (topB : NeedOrd) (out : MemOut TM),
     (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK (gul := gul) env snd code ∧ SureRead (gul := gul) env code ∧
-    Cls (gul := gul) env snd code false sf none nm ∧
+    Cls (gul := gul) env snd code false sf nm ∧
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧

@@ -134,7 +134,8 @@ theorem lv_below (env : Env R) (memoF : Memo FinMap) : ∀ j m, j ≤ m → LvBe
         intro fol sub seat mk bc df gen
         rw [Ana.folLoop_unfold env memoF m]
         exact folStep_le env ih.rt ih.fol fol sub seat mk bc df gen
-      rt := fun i gen a hh => Ana.resolve_fuel_le env memoF (Nat.le_succ m) i i gen a (ih.res i i gen a hh)
+      rt := fun i gen => OLe.bind (OLe.refl _) fun s =>
+        (ih.res i (s, i.2) gen).trans (Ana.resolve_fuel_le env memoF (Nat.le_succ m) i (s, i.2) gen)
       res := fun orig i gen => by
         rw [Ana.resolve_unfold env memoF m]
         exact resolveStep_le env (ih.res orig) ih.ana orig i gen
@@ -180,7 +181,8 @@ theorem lv_above (env : Env R) (memoF : Memo FinMap) : ∀ m J, 2 * m ≤ J → 
     { fol := by
         intro fol sub seat mk bc df gen
         rw [Ana.folLoop_unfold env memoF m]
-        exact folStep_le env (fun i gen => ih0.res i i gen) ih1.fol fol sub seat mk bc df gen
+        exact folStep_le env (fun i gen => OLe.bind (OLe.refl (foldDark i.1)) fun s => ih0.res i (s, i.2) gen) ih1.fol fol sub seat mk
+          bc df gen
       res := fun orig i gen => by
         rw [Ana.resolve_unfold env memoF m]
         exact resolveStep_le env (ih1.res orig) ih1.ana orig i gen

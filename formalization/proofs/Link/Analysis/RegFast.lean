@@ -5,7 +5,7 @@ import proofs.Link.Hoon.TapBy
 import proofs.Total.RegFastRet
 
 /-!
-# `+register-fast` (Hoon 1109)
+# `+register-fast` (Hoon 1162)
 
 The model `Total.registerFastN` keeps the sets and the jugs as raw nouns and is partial.
 
@@ -75,7 +75,7 @@ theorem gate254 {ctx f c : Noun} (h1 : slot? 508 ctx = some f) (h2 : slot? 1019 
     subst h1; subst h2
     exact ⟨b, rfl⟩
 
-/-- **`+darn:so`** into the literal template `[[& |] batt ~]` (Hoon 1186), where the model returns. -/
+/-- **`+darn:so`** into the literal template `[[& |] batt ~]` (Hoon 1245), where the model returns. -/
 theorem rfDarn_link (lib : Lib) (b : Noun) (two r : Sock) (axe : Nat) (gul : Noun) (tr : Trace)
     (h : So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) axe two = some r) :
     minkR lib gul tr (C so.darn.battery (C (C (C (C (A 0) (A 1)) (C b (A 0))) (C (A axe) two.toNoun))
@@ -134,7 +134,7 @@ theorem tapF_tapL : ∀ (a : Noun) (b : List Noun), tapF a (listNoun id b) = (ta
 theorem rfTap_list {a : Noun} {l : List Noun} (h : tapL a [] = some l) : tapF a (A 0) = some (listNoun id l) := by
   rw [show tapF a (A 0) = _ from tapF_tapL a [], h]; rfl
 
-/-- `sock-loop` (Hoon 1178 to 1190); `k`: what `past-loop` returns on the rest of the paths. -/
+/-- `sock-loop` (Hoon 1236 to 1248); `k`: what `past-loop` returns on the rest of the paths. -/
 def rfSockK (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Regs) (p : Noun)
     (k : Option (Bool × Regs)) : List Noun → Option (Bool × Regs)
   | [] => k
@@ -153,7 +153,7 @@ def rfSockK (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) 
           | none => none
           | some r => some (false, r)
 
-/-- `past-loop` (Hoon 1171 to 1190). -/
+/-- `past-loop` (Hoon 1229 to 1248). -/
 def rfPastL (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Regs) :
     List Noun → Option (Bool × Regs)
   | [] => some (true, reg)
@@ -221,25 +221,25 @@ theorem rfPull_link (lib : Lib) (c : Cape) (d : Noun) (axe : Nat) (gul : Noun) (
       = some (Tone.zero (So.pullLoop c d axe).toNoun) :=
   soPull_link lib (Sock.mk c d) _ axe gul tr (by rw [So.pull, if_neg (by omega)])
 
-/-- The name of a clue gives the label (Hoon 1125 to 1127). -/
+/-- The name of a clue gives the label (Hoon 1178 to 1180). -/
 inductive RfLabel : Noun → Nat → Prop where
   | one (a : Nat) : RfLabel (Noun.atom a) a
   | two (a b : Nat) : RfLabel (Noun.cell (Noun.atom a) (Noun.atom b)) (cat3 a (scotUd b))
 
-/-- The root registrations of the noun of `fore` (Hoon 1166 to 1168). -/
+/-- The root registrations of the noun of `fore` (Hoon 1219 to 1221). -/
 inductive RfRoots (fc : Cape) (fd root : Noun) : Nat → Noun → Prop where
   | no : hasByN root fd = some false → RfRoots fc fd root 5 (A 0)
   | part : hasByN root fd = some true → Ca.all fc = false → RfRoots fc fd root 6 (A 0)
   | yes {s : Noun} : hasByN root fd = some true → Ca.all fc = true → juGetF mugF fd root = some s → RfRoots fc fd root 7 s
 
-/-- The registrations of the battery of `fore` (Hoon 1171 to 1174). -/
+/-- The registrations of the battery of `fore` (Hoon 1224 to 1227). -/
 inductive RfBatts (fc : Cape) (fd batt : Noun) : Noun → Prop where
   | atom {c : Cape} {k : Nat} : So.pullLoop fc fd 2 = Sock.mk c (Noun.atom k) → RfBatts fc fd batt (A 0)
   | part {c : Cape} {h t : Noun} : So.pullLoop fc fd 2 = Sock.mk c (Noun.cell h t) → Ca.all c = false → RfBatts fc fd batt (A 0)
   | yes {c : Cape} {h t s : Noun} : So.pullLoop fc fd 2 = Sock.mk c (Noun.cell h t) → Ca.all c = true →
       juGetF mugF (Noun.cell h t) batt = some s → RfBatts fc fd batt s
 
-/-- The way of a registration whose label is sane (Hoon 1132 to 1195), `cl` the clue, `dad` its parent. -/
+/-- The way of a registration whose label is sane (Hoon 1185 to 1248), `cl` the clue, `dad` its parent. -/
 inductive RfReg (reg : Regs) (label : Nat) (cl dad : Noun) (pc : Cape) (pd : Noun) : Nat → Bool × Regs → Prop where
   | noDad : fastParent dad = none → RfReg reg label cl dad pc pd 2 (false, reg)
   | rootPart : fastParent dad = some none → Ca.all pc = false → RfReg reg label cl dad pc pd 2 (false, reg)
@@ -336,7 +336,7 @@ theorem rfReg_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg :
     · rw [if_pos (by simp [h1])] at h
       cases h; exact ⟨_, .low hp h1⟩
 
-/-- **Which way a call of `+register-fast` went** (Hoon 1109 to 1195); the number is the part of the proof
+/-- **Which way a call of `+register-fast` went** (Hoon 1162 to 1248); the number is the part of the proof
 that runs it (the variants `@way0` .. `@way7` of the entry). -/
 inductive RfWay (reg : Regs) : Nat → Sock → Sock → Bool × Regs → Prop where
   | clueVoid (p : Sock) : RfWay reg 0 Sock.void p (false, reg)

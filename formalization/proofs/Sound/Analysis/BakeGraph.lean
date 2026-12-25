@@ -698,7 +698,7 @@ theorem knowGo_idc (fold : Bool) (dat : Bell → Option Datum) (res : Bell → S
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨v, _, rfl⟩ := h
       simp only [idc, Option.map_some]
-      exact ⟨_, rfl, by simp only [eraseN, es, ef, Option.map_some], by simp only [ps], by simp only [ps, sf]⟩
+      exact ⟨_, rfl, by simp only [eraseN, es, ef, ps, Option.map_some], by simp only [ps], by simp only [ps, sf]⟩
   | n3 p ih =>
     intro sub st r h
     simp only [knowGo, Option.map_eq_some_iff] at h
@@ -901,18 +901,21 @@ theorem bakeRes_ok {E : BEnv M} {n : Nat} {st : BSt M} {code' : Bell → Option 
 
 /-- **A variant of the final pass stands for its code bell's formula** on
 every subject that fits both the code requirement and the bake, given a
-sound table `code` for the code bells' nomms, sound datum products, and the
-assumptions of `bakeRes_ok` on the variants' table `code'`. -/
+sound table `code` for the code bells' nomms, sound datum products, a bake with
+no `[| |]` in its cape (`hsn`: `+know` writes socks that `+comp` reads strictly,
+and it starts from the bake), and the assumptions of `bakeRes_ok` on the
+variants' table `code'`. -/
 theorem variant_annot {lib : Lib} {code code' : Bell → Option Nomm} {E : BEnv M} {n : Nat} {st : BSt M}
     (hc : CodeOK lib code) (hdat : DatOK lib E.dat)
     (hloop : bakeLoop E n [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st)
     (hvars : ∀ c v, Treap.has (Treap.gut E.vars c Treap.empty) v = true → v.fol = c.fol ∧ ∃ nb, code' v = some nb)
     (hcode : ∀ c s, Treap.get st.bak c = some s → ∃ nb, code' ⟨s, c.fol⟩ = some nb)
     {t : Bell} {s : Sock} {d : Datum} {nomm : Nomm} {sites : List Site}
-    (hd : E.dat t = some d) (hs : Treap.get st.bak t = some s) (hA : Annot lib code (Fits t.less) t.fol d.nomm)
+    (hd : E.dat t = some d) (hs : Treap.get st.bak t = some s) (hsn : s.capeD.noDark = true)
+    (hA : Annot lib code (Fits t.less) t.fol d.nomm)
     (hk : know E.fold d.nomm s E.dat (bakeRes E st) = some (nomm, sites)) :
     Annot lib code' (fun x => Fits t.less x ∧ Fits s x) t.fol nomm :=
-  know_annot hc hdat hA hk (bakeRes_ok hloop hvars hcode hd hs hk)
+  know_annot hc hdat hA hsn hk (bakeRes_ok hloop hvars hcode hd hs hk)
 
 end Bake
 

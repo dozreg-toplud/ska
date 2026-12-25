@@ -67,6 +67,8 @@ structure ArmsKeep (env : Env R) (P : SkaState M R → Prop) (I : Ident → Prop
   stats : ∀ (st : SkaState M R) s, P st → P { st with stats := s }
   /-- the identity of a direct call: a formula that is a cell -/
   call : ∀ s fa fb, I (s, C fa fb)
+  /-- the identity a call is looked up at: the site's sock through `+fold-dark`, the same formula -/
+  fold : ∀ i s, I i → foldDark i.1 = some s → I (s, i.2)
   /-- the identity `+recursive-call` answers with -/
   recur : ∀ idT (st : SkaState M R) gc b i, I idT → P st →
     recursiveCall env.he env.threshold idT st.stk gc = some (some (b, i)) → I i
@@ -76,7 +78,7 @@ structure ArmsKeep (env : Env R) (P : SkaState M R → Prop) (I : Ident → Prop
   push : ∀ (st : SkaState M R) id nx od, I id → P st →
     P { st with next := nx, order := od, stk := id :: st.stk, g := Treap.put st.g id FDatum.bunt }
   /-- the end of `+run` -/
-  runEnd : ∀ id data out (gen : GenS M R), I id → P gen.st → P (runEnd id data out gen).2
+  runEnd : ∀ id data out (gen : GenS M R) r, I id → P gen.st → runEnd id data out gen = some r → P r.2
   cull : ∀ n id (st st' : SkaState M R), P st → cull n id st = some st' → P st'
   pop : ∀ id (st st' : SkaState M R), P st → pop id st = some st' → P st'
   /-- the members of a pass -/
@@ -220,10 +222,10 @@ theorem runStep_keep {env : Env R} (hK : ArmsKeep env P I) {fol : FolGoS M R} (h
     RunK P I (runStep fol) := by
   intro id index st hi hr p e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
-  obtain ⟨q, hq, rfl⟩ := e
+  simp only [Option.bind_eq_some_iff] at e
+  obtain ⟨q, hq, e⟩ := e
   have := hf _ _ _ _ _ _ _ (by exact hK.stats _ _ hr) q hq
-  exact hK.runEnd _ _ _ _ hi this
+  exact hK.runEnd _ _ _ _ _ hi this e
 
 theorem memberStep_keep {env : Env R} (hK : ArmsKeep env P I) {run : RunGo M R} {mem : MemGo M R}
     (hrun : RunK P I run) (hmem : MemK P I mem)
@@ -292,6 +294,13 @@ theorem analyzeStep_keep {env : Env R} (hK : ArmsKeep env P I) (n : Nat) (memoF 
           obtain ⟨s1, h1, rfl⟩ := e
           exact hK.pop _ _ _ hr2 h1
 
+/-- The lookup of a call (`resolveR`: `+fold-dark` of the site's sock, then the `resolve` loop) keeps `P`. -/
+theorem resolveR_keep {env : Env R} (hK : ArmsKeep env P I) {memoF : Memo M} {n : Nat}
+    (r : ∀ orig, ResK P I (resolve env memoF n orig)) : ResK P I (resolveR env memoF n) := by
+  intro idT gs hi hr
+  unfold resolveR
+  exact KeepO.bindE fun s hs => r idT (s, idT.2) gs (hK.fold idT s hi hs) hr
+
 /-- The arms at the fuel `n` keep `P`. -/
 def AllKeep (env : Env R) (memoF : Memo M) (P : SkaState M R → Prop) (I : Ident → Prop) (n : Nat) : Prop :=
   FolK P (folLoop env memoF n) ∧ (∀ orig, ResK P I (resolve env memoF n orig)) ∧
@@ -308,7 +317,7 @@ theorem allKeep (env : Env R) (memoF : Memo M) (hK : ArmsKeep env P I) : ∀ n, 
   | n + 1 => by
     obtain ⟨f, r, a, u, p, m⟩ := allKeep env memoF hK n
     refine ⟨?_, fun orig => ?_, ?_, ?_, ?_, ?_⟩
-    · rw [folLoop_succ]; exact folStep_keep hK (fun i => r i i) f
+    · rw [folLoop_succ]; exact folStep_keep hK (resolveR_keep hK r) f
     · rw [resolve_succ]; exact resolveStep_keep hK (r orig) a orig
     · rw [analyze_succ]; exact analyzeStep_keep hK n memoF u p
     · rw [run_succ]; exact runStep_keep hK f
@@ -363,9 +372,12 @@ theorem popGo_regs {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R), 
     · have := popGo_regs rest _ _ h
       exact this
 
-theorem runEnd_regs (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R) :
-    (runEnd id data out gen).2.regs = gen.st.regs := by
-  unfold runEnd
+theorem runEnd_regs {id : Ident} {data : FDatum M} {out : FolOut} {gen : GenS M R}
+    {r : (Nat × Bool × Bool) × SkaState M R} (h : runEnd id data out gen = some r) :
+    r.2.regs = gen.st.regs := by
+  unfold runEnd at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨rd, _, rfl⟩ := h
   dsimp only
   split <;> rfl
 
@@ -375,10 +387,11 @@ theorem armsKeep_rg {env : Env R} (hF : FastKeep env RG) :
   fast := fun h f st p hr hp => hF h f _ p hr hp
   stats := fun _ _ hr => hr
   call := fun _ _ _ => trivial
+  fold := fun _ _ _ _ => trivial
   recur := fun _ _ _ _ _ _ _ _ => trivial
   hit := fun _ _ _ _ _ hr => hr
   push := fun _ _ _ _ _ hr => hr
-  runEnd := fun id data out gen _ hr => by rw [runEnd_regs]; exact hr
+  runEnd := fun id data out gen r _ hr h => by rw [runEnd_regs h]; exact hr
   cull := fun n id st st' hr h => by rw [cull_regs h]; exact hr
   pop := fun id st st' hr h => by rw [popGo_regs _ _ _ h]; exact hr
   members := fun _ _ _ _ _ _ _ _ _ _ => trivial

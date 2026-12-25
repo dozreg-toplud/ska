@@ -62,9 +62,9 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
     (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
     (nex : NextL LS) (s1 : GenSf TM)
-    (hrunM : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrunM : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hi : nock (C inlFol (C (C b.toNoun (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
-    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
         (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) b.toNoun))) runFol =
       some (C (nextNoun nex) (genSfNoun s1 (Frame.cacheNoun c2) (A 0))))
     (hT3 : ∀ (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) (g : GenSf TM) (cN : Noun), g.g.drop = false →

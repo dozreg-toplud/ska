@@ -569,7 +569,7 @@ inductive Wy : Nat → List (Bool × Need) → Prop
   | step (rut : Nat) (h : Bool) (off : Need) (rest : List (Bool × Need)) : 2 ≤ rut → h = decide (cap rut = 2) →
       Wy (mas rut) rest → Wy rut ((h, off) :: rest)
 
-theorem addOps_bo {o : Nat} {ops : List Pole} {g g1 : Gen TM} {u : Unit} (e : addOps o ops g = some (u, g1)) :
+theorem addOps_bo {o : Nat} {ops : List Pole} {g g1 : Comp.Gen TM} {u : Unit} (e : addOps o ops g = some (u, g1)) :
     g1.bo = g.bo := by
   unfold addOps at e
   split at e
@@ -577,12 +577,12 @@ theorem addOps_bo {o : Nat} {ops : List Pole} {g g1 : Gen TM} {u : Unit} (e : ad
   · obtain ⟨b, _, hb⟩ := Option.map_eq_some_iff.1 e
     cases hb; rfl
 
-theorem mustAt_ord {o : Nat} {n n' : Need} {r : Nat} {g g' : Gen TM} (e : mustAt o n g = some ((r, n'), g')) :
+theorem mustAt_ord {o : Nat} {n n' : Need} {r : Nat} {g g' : Comp.Gen TM} (e : mustAt o n g = some ((r, n'), g')) :
     needToOrd n' = lazeMust (needToOrd n) ∧ g'.bo = g.bo := by
   cases n with
   | lax gg rr h t =>
     obtain ⟨w, g1, e1, e⟩ := bindC_some e
-    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (w, g1) := e1
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Comp.Gen TM)) = some (w, g1) := e1
     cases e1'
     obtain ⟨u, g2, e2, e3⟩ := bindC_some e
     have e' : some ((g.re, Need.this g.re), g2) = some ((r, n'), g') := e3
@@ -596,21 +596,21 @@ theorem mustAt_ord {o : Nat} {n n' : Need} {r : Nat} {g g' : Gen TM} (e : mustAt
     cases e'; exact ⟨rfl, rfl⟩
   | pair p q =>
     obtain ⟨w, g1, e1, e⟩ := bindC_some e
-    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (w, g1) := e1
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Comp.Gen TM)) = some (w, g1) := e1
     cases e1'
-    have e' : some ((g.re, Need.both g.re p q), ({ g with re := g.re + 1 } : Gen TM)) = some ((r, n'), g') := e
+    have e' : some ((g.re, Need.both g.re p q), ({ g with re := g.re + 1 } : Comp.Gen TM)) = some ((r, n'), g') := e
     cases e'; exact ⟨rfl, rfl⟩
   | none =>
     obtain ⟨w, g1, e1, e⟩ := bindC_some e
-    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (w, g1) := e1
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Comp.Gen TM)) = some (w, g1) := e1
     cases e1'
-    have e' : some ((g.re, Need.this g.re), ({ g with re := g.re + 1 } : Gen TM)) = some ((r, n'), g') := e
+    have e' : some ((g.re, Need.this g.re), ({ g with re := g.re + 1 } : Comp.Gen TM)) = some ((r, n'), g') := e
     cases e'; exact ⟨rfl, rfl⟩
 
 /-- **The loop of `+into-need` read on shapes**, in any state (dropping or not, `%lax` or not): the need of the
 new part has the shape `dn`, the siblings of the way those of `intoP`, and `bo-gen` is kept. -/
 theorem intoLoop_ord (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
-    (g g' : Gen TM) (nd nr : Need), intoLoop o axe ned tack ops g = some ((nd, nr), g') →
+    (g g' : Comp.Gen TM) (nd nr : Need), intoLoop o axe ned tack ops g = some ((nd, nr), g') →
     needToOrd nd = dn axe (needToOrd ned) ∧ g'.bo = g.bo ∧
       ∃ sibs, Wy axe sibs ∧ nr = rollTack (sibs.reverse ++ tack) ∧
         sibs.map er = (intoP axe (needToOrd ned)).2 := by
@@ -629,7 +629,7 @@ theorem intoLoop_ord (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
       have hm := mas_lt axe h2
       unfold intoLoop at h
       rw [dif_neg h1] at h
-      have fin : ∀ (hb : Bool) (on off : Need) (ops' : List Pole) (g2 : Gen TM), hb = decide (cap axe = 2) →
+      have fin : ∀ (hb : Bool) (on off : Need) (ops' : List Pole) (g2 : Comp.Gen TM), hb = decide (cap axe = 2) →
           g2.bo = g.bo → stepO hb (needToOrd ned) = (needToOrd on, needToOrd off) →
           intoLoop o (mas axe) on ((hb, off) :: tack) ops' g2 = some ((nd, nr), g') →
           needToOrd nd = dn axe (needToOrd ned) ∧ g'.bo = g.bo ∧
@@ -649,10 +649,10 @@ theorem intoLoop_ord (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
         · rfl
       | this r =>
         obtain ⟨l, g1, e1, h⟩ := bindC_some h
-        have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (l, g1) := e1
+        have e1' : some (g.re, ({ g with re := g.re + 1 } : Comp.Gen TM)) = some (l, g1) := e1
         cases e1'
         obtain ⟨r', g2, e2, h⟩ := bindC_some h
-        have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Gen TM)) = some (r', g2) := e2
+        have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Comp.Gen TM)) = some (r', g2) := e2
         cases e2'
         refine fin _ _ _ _ _ ?_ ?_ ?_ h
         · rfl
@@ -719,7 +719,7 @@ theorem lok_char {axe : Nat} {lok ld lr : LS}
         · exact Or.inr (Or.inr e)
 
 /-- **`+into-sure` read on shapes.** -/
-theorem intoSure_ord {axe o : Nat} {sur sd sr : Sure LS} {g g' : Gen TM}
+theorem intoSure_ord {axe o : Nat} {sur sd sr : Sure LS} {g g' : Comp.Gen TM}
     (h : intoSure axe sur o g = some ((sd, sr), g')) :
     axe ≠ 0 ∧ g'.bo = g.bo ∧ needToOrd sd.ned = dn axe (needToOrd sur.ned) ∧
       needToOrd sr.ned = rc axe (needToOrd sur.ned) ∧
@@ -1940,7 +1940,7 @@ theorem split_blk : ∀ (l : List NeedOrd), Pieces l →
     exact ⟨rfl, rfl⟩
 
 /-- `+split-need` read on shapes, in any state. -/
-theorem splitNeed_ord {ned nh nt : Need} {o : Nat} {g g' : Gen TM} (e : splitNeed ned o g = some ((nh, nt), g')) :
+theorem splitNeed_ord {ned nh nt : Need} {o : Nat} {g g' : Comp.Gen TM} (e : splitNeed ned o g = some ((nh, nt), g')) :
     needToOrd nh = hdO (needToOrd ned) ∧ needToOrd nt = tlO (needToOrd ned) ∧ g'.bo = g.bo := by
   cases ned with
   | pair p q =>
@@ -1951,10 +1951,10 @@ theorem splitNeed_ord {ned nh nt : Need} {o : Nat} {g g' : Gen TM} (e : splitNee
     cases e'; exact ⟨rfl, rfl, rfl⟩
   | this r =>
     obtain ⟨rh, g1, e1, ea⟩ := bindC_some e
-    have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (rh, g1) := e1
+    have e1' : some (g.re, ({ g with re := g.re + 1 } : Comp.Gen TM)) = some (rh, g1) := e1
     cases e1'
     obtain ⟨rt, g2, e2, eb⟩ := bindC_some ea
-    have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Gen TM)) = some (rt, g2) := e2
+    have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Comp.Gen TM)) = some (rt, g2) := e2
     cases e2'
     obtain ⟨u, g3, e3, ec⟩ := bindC_some eb
     have ec' : some ((Need.this g.re, Need.this (g.re + 1)), g3) = some ((nh, nt), g') := ec
@@ -1983,7 +1983,7 @@ def TLk (lok : LS) (y : Nat) : Prop := ∃ a ∈ HoonSet.toList lok, 4 ≤ a ∧
 def ZLk (lok : LS) : Prop := ∀ a ∈ HoonSet.toList lok, a ≠ 0
 
 /-- `+split-sure` read on shapes (the clauses in the places of those of `intoSure_ord`). -/
-theorem splitSure_ord {o : Nat} {sur sh sT : Sure LS} {g g' : Gen TM}
+theorem splitSure_ord {o : Nat} {sur sh sT : Sure LS} {g g' : Comp.Gen TM}
     (h : splitSure sur o g = some ((sh, sT), g')) :
     True ∧ g'.bo = g.bo ∧ needToOrd sh.ned = hdO (needToOrd sur.ned) ∧
       needToOrd sT.ned = tlO (needToOrd sur.ned) ∧ True ∧ ZLk sur.lok ∧

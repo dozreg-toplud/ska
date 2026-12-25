@@ -524,12 +524,12 @@ every nomm of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft 
 closure in the class of the round (`closesP`). -/
 theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ c, HoonMap.get s1.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -543,11 +543,11 @@ theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
 text is (`reqNorm_s3` of `proofs/Sound/Compile` takes it as `hEN`). -/
 theorem run_entNorm (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → NormT e.sure.ned := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -560,10 +560,10 @@ recorded request of every open call is of (ENT-SHAPE) against the need in the re
 prefix, and holds no `%lax`.  From the (OWN) frame of the law (`Post.own.old`), in the class of the round. -/
 theorem run_reqSh (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) : ReqShAll s1 := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -578,11 +578,11 @@ carries `ReqNorm` beside `ReqShAll`: a request is recorded only by the walks of 
 (`halvesClosed_norm`).  It is the hypothesis `hRN`. -/
 theorem run_reqNorm (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ∀ o, HoonMap.get s0.soft o = none) :
     ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, NormT q.2.1 := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -594,10 +594,10 @@ state has no soft call), the nodes of the recorded requests of every open call a
 soft label is apart from the node of every recorded request of its call.  From the (OWN) frame of the law. -/
 theorem run_reqN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqN s0) : ReqN s1 := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -613,12 +613,12 @@ toward `%done` hands back, every recorded request of every open call has (COVER)
 `shape_reqCov` and (SHAPE) of the state (the callee's need names no register twice). -/
 theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) :
     ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req,
       ReqCov c q ∧ ∀ x ∈ triesRegs (reqTops c.sur c.b.less q), x ∈ flattenNeed c.ned := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre

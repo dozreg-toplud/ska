@@ -39,13 +39,11 @@ theorem execBlob_par {lib : Lib} {O : Oracle σ} {c : Straight Map} {scry : Noun
 /-- `+eval-top` on a formula that is a cell, once the compiler answered: the
 checks of `+eval-top`, then the code entered as a function of one argument. -/
 theorem topBody_cell {lib : Lib} {poke : σ → Ovum → Option (Prod Map × σ)} {O : Oracle σ}
-    {k : Nat} {st st1 : σ} {s f₁ f₂ scry : Noun} {b : Bell} {c : Straight Map} {new : Noun}
-    (hb : isBare (C f₁ f₂) = false)
+    {st st1 : σ} {s f₁ f₂ scry : Noun} {b : Bell} {c : Straight Map} {new : Noun}
     (hp : poke st (Ovum.full s (C f₁ f₂)) = some (Prod.ir b c new, st1))
     (hn : c.nargs = 1) (hneed : c.need = NeedOrd.this) :
-    topBody lib poke O k st s (C f₁ f₂) scry = execEntry lib O st1 c [s] [] scry := by
-  simp only [topBody, hb, Bool.false_eq_true, if_false, hp, Option.bind_some, hn, hneed, and_self,
-    if_true, execEntry]
+    topBody lib poke O st s (C f₁ f₂) scry = execEntry lib O st1 c [s] [] scry := by
+  simp only [topBody, hp, Option.bind_some, hn, hneed, and_self, if_true, execEntry]
   cases HoonMap.get c.blocks 0 with
   | none => rfl
   | some blk =>
@@ -55,11 +53,11 @@ theorem topBody_cell {lib : Lib} {poke : σ → Ovum → Option (Prod Map × σ)
     · rw [if_neg hpar, execBlob_par hpar]
 
 theorem topBody_cell_inv {lib : Lib} {poke : σ → Ovum → Option (Prod Map × σ)} {O : Oracle σ}
-    {k : Nat} {st : σ} {s f₁ f₂ scry : Noun} {x : Tone × σ} (hb : isBare (C f₁ f₂) = false)
-    (h : topBody lib poke O k st s (C f₁ f₂) scry = some x) :
+    {st : σ} {s f₁ f₂ scry : Noun} {x : Tone × σ}
+    (h : topBody lib poke O st s (C f₁ f₂) scry = some x) :
     ∃ b c new st1, poke st (Ovum.full s (C f₁ f₂)) = some (Prod.ir b c new, st1) ∧
       c.nargs = 1 ∧ c.need = NeedOrd.this ∧ execEntry lib O st1 c [s] [] scry = some x := by
-  simp only [topBody, hb, Bool.false_eq_true, if_false, Option.bind_eq_some_iff] at h
+  simp only [topBody, Option.bind_eq_some_iff] at h
   obtain ⟨⟨p, st1⟩, hp, h⟩ := h
   cases p with
   | nil => simp at h
@@ -68,9 +66,8 @@ theorem topBody_cell_inv {lib : Lib} {poke : σ → Ovum → Option (Prod Map ×
     simp only at h
     by_cases hc : c.nargs = 1 ∧ c.need = NeedOrd.this
     · refine ⟨b, c, new, st1, hp, hc.1, hc.2, ?_⟩
-      rw [← topBody_cell (k := k) hb hp hc.1 hc.2]
-      simp only [topBody, hb, Bool.false_eq_true, if_false, hp, Option.bind_some, hc.1, hc.2,
-        and_self, if_true]
+      rw [← topBody_cell hp hc.1 hc.2]
+      simp only [topBody, hp, Option.bind_some, hc.1, hc.2, and_self, if_true]
       rw [if_pos hc] at h
       exact h
     · rw [if_neg hc] at h; simp at h
@@ -107,26 +104,6 @@ theorem argsFor_some {N : Needs} {b : Bell} {m : Bool} {s : Noun} {vals : List N
 
 /-! ## The forward direction -/
 
-theorem Forall2.refl_of {α : Type} {R : α → α → Prop} :
-    ∀ {l : List α}, (∀ x ∈ l, R x x) → Forall2 R l l
-  | [], _ => Forall2.nil
-  | x :: _, h => Forall2.cons (h x (List.mem_cons_self ..))
-      (Forall2.refl_of fun y hy => h y (List.mem_cons_of_mem _ hy))
-
-/-- A tone of `+mink` from `~` stands for itself: its frames are all ones that
-the interpreter keeps too. -/
-theorem toneRel_mink_self (lib : Lib) (N : Needs) {gul : Noun} {n : Nat} {s f : Noun} {r : Tone}
-    (h : minkF lib gul n [] s f = some r) : ToneRel lib N r r := by
-  have hg := minkF_good lib gul n [] s f r h
-  cases r with
-  | zero p => exact ToneRel.zero p
-  | one p => exact ToneRel.one p
-  | two tr =>
-    refine ToneRel.two (Forall2.refl_of fun fr hfr => ?_)
-    rcases hg tr rfl fr hfr with hs | hm
-    · exact FrameRel.same hs
-    · cases hm
-
 /-- **The interpreter answers what `+mink` computes, two levels per fuel**.  With `L` levels of calls, it answers the n-ary calls that `+mink` runs with less than
 `L / 2` fuel, and the calls by subject and the indirect calls that it runs with less than
 `L / 2 + L % 2 = (L + 1) / 2` (the oracle at `L / 2` with slack `L % 2`).  A call by subject at `j`
@@ -140,7 +117,7 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
   induction L with
   | zero => exact ⟨fun _ _ m _ _ _ _ _ _ _ _ hj => by cases m <;> simp at hj,
                    fun _ _ _ _ j _ _ hj hmink => by
-                     have hj0 : j = 0 := by rcases hj with hj | ⟨-, hj⟩ <;> omega
+                     have hj0 : j = 0 := by omega
                      subst hj0
                      cases hmink⟩
   | succ L ih =>
@@ -171,17 +148,6 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
         rw [minkF_atom lib gul j [] u a hmink]
         exact ⟨Tone.two [], st, rfl, ToneRel.two Forall2.nil⟩
       | cell f₁ f₂ =>
-        cases hb : isBare (C f₁ f₂) with
-        | true =>
-          have hjL : j ≤ L := by rcases hj with hj | ⟨-, hj⟩ <;> omega
-          have hm := minkF_le lib gul hjL _ _ _ _ hmink
-          refine ⟨r, st, ?_, toneRel_mink_self lib _ hmink⟩
-          simp [interp, topBody, hb, hm]
-        | false =>
-        replace hj : j < (L + 1) / 2 + (L + 1) % 2 := by
-          rcases hj with hj | ⟨hb', -⟩
-          · exact hj
-          · rw [hb] at hb'; cases hb'
         obtain ⟨⟨p, st1⟩, hp⟩ := hF st u f₁ f₂ hI
         obtain ⟨b, c, new, hpeq, hn, hneed, hfwd, -⟩ := hS.full_code _ _ _ _ _ hI hp
         cases hpeq
@@ -193,7 +159,7 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
             hmink st1 ⟨hI1, Needs.le_refl _⟩ Forall2.nil
         refine ⟨ton, st', ?_, hrel⟩
         simp only [interp]
-        rw [topBody_cell hb hp hn hneed]
+        rw [topBody_cell hp hn hneed]
         exact hrun
 
 /-- **The interpreter answers what `+mink` computes.**  With `2 * k` levels of calls, it answers
@@ -247,13 +213,7 @@ theorem interp_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} 
         cases h
         exact ⟨Tone.two [], ⟨1, rfl⟩, ToneRel.two Forall2.nil⟩
       | cell f₁ f₂ =>
-        cases hb : isBare (C f₁ f₂) with
-        | true =>
-          simp only [interp, topBody, hb, if_true, Option.map_eq_some_iff, Prod.mk.injEq] at h
-          obtain ⟨r, hr, rfl, rfl⟩ := h
-          exact ⟨r, ⟨k, hr⟩, toneRel_mink_self lib _ hr⟩
-        | false =>
-        obtain ⟨b, c, new, st1, hp, hn, hneed, h⟩ := topBody_cell_inv hb h
+        obtain ⟨b, c, new, st1, hp, hn, hneed, h⟩ := topBody_cell_inv h
         obtain ⟨b', c', new', hpeq, -, -, -, hbwd⟩ := hS.full_code _ _ _ _ _ hI hp
         cases hpeq
         obtain ⟨hI1, -⟩ := hS.full _ _ _ _ _ hI hp

@@ -70,10 +70,11 @@ With the model in the middle the proof has four parts, and each has a directory.
 1. `proofs/Link` proves that the Nock of the pill computes the model. Its main result is the link of
    `+poke`: on a core that holds a state `s`, the Nock of `+poke` returns the nouns of what `pillPoke s`
    returns. It proves the same for the arms of the interpreter and for `+mock` and `+cue`.
-2. `proofs/Sound` proves that the model agrees with Nock: the code that `pillPoke` returns, run by the model
-   of the interpreter, computes what Nock computes, in both directions.
-3. `proofs/Total` proves that the model always answers: `pillPoke` returns on every `%full` ovum whose
-   formula is a cell.
+2. `proofs/Sound` proves that the code is right whenever there is code: if `pillPoke` returns code for a
+   formula, then that code, run by the model of the interpreter, returns what Nock computes on the formula,
+   and it returns only when Nock does. It does not prove that `pillPoke` returns, which is item 3.
+3. `proofs/Total` proves that there is code: `pillPoke` returns on every `%full` ovum whose formula is a
+   cell.
 4. `proofs/Top` puts the three together. `Assembly.lean` derives the five parts of `Full` from eight
    premises about a model of the poke, and the other two files supply the premises.
 
@@ -318,7 +319,7 @@ slam of a gate, `(soft tank)`, and two formatting functions of `+mook`. The one 
 | field | what it says | proved by | directory |
 |---|---|---|---|
 | `pokeModel` | the Nock of the pill's `+poke` computes the model `pk`, at every core with an invariant that the pokes keep (4.3) | `full_of_pokeLink` from the five links | `proofs/Link` |
-| `contract` | from a state with the invariant, the model answers `%dire` and `%full` with code that satisfies the contract of its bell, and it keeps the invariant. The contract says that the code, run by the model of the interpreter, returns what Nock returns, and returns only then | `soundOptC` (`proofs/Sound/MainTheorem.lean`) | `proofs/Sound` |
+| `contract` | from a state with the invariant, whenever the model returns on a `%dire` or `%full` poke, its answer is code that satisfies the contract of its bell, and the new state has the invariant. The contract says that the code, run by the model of the interpreter, returns what Nock returns, and returns only then | `soundOptC` (`proofs/Sound/MainTheorem.lean`) | `proofs/Sound` |
 | `halting` | from a state with the invariant, the model returns on every `%full` whose formula is a cell | `fullAnswersJ` (`proofs/Sound/Converse/BwdInvJ.lean`), from the termination proofs | `proofs/Total` |
 | `invStart` | the invariant holds of the core that the pill builds | `invGL_emptyN`, `invQM_emptyN`, with `bridge_hd0` (the pill's core reads as the empty state) | `proofs/Sound`, `proofs/Link/State` |
 | `invKept` | a `%fast` poke keeps the invariant | `fastKeepsGL`, `fastKeepsQM` | `proofs/Sound` |

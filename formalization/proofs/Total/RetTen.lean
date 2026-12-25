@@ -24,14 +24,14 @@ open Lazy
 edited noun in the place of the head's and the need of the new part in the place of the tail's. -/
 theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
     (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) (hhv : Hinted env.cod v) (hhq : Hinted env.cod q)
-    (sup : Option Nomm) (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
+    (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
     (hf : Fresh s) (hg : GoalOK s laz) (ht : ThOK s th) :
     Ret (do
         let (don, rec, o) ← intoLS ⟨laz, th⟩ a
         let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
-        let nexDon ← R sup v (CGoalL.next don nexR.th) region
+        let nexDon ← R v (CGoalL.next don nexR.th) region
         let nexDon ← liftS (pastL env.cod nexDon q region)
-        let nexRec ← R sup q (CGoalL.next nexR.laz nexDon.th) region
+        let nexRec ← R q (CGoalL.next nexR.laz nexDon.th) region
         copyLS nexRec nexDon.laz : CMS TM (NextL LS)) s
       (fun r s' => RunPost s (CGoalL.next laz th) r s' ∧ EntN s r s') := by
   refine Ret.bind (intoLS_keeps ha (nex := ⟨laz, th⟩) hf hg ht) fun x s1 P1 => ?_
@@ -61,7 +61,7 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
   have hT2 : GoalOK s2 tel := hgT'.keepL k2
   have hs2 : SoftApart s2 nexh.laz.ents tel.ents := (past_softApart hpo hf1 hs1').keepL k2
   have ha2 : ApartT nexh.laz tel := past_apart hpo hgT'.old ha1'
-  refine (cons_core hq hv hhq hhv sup region nexh.th (hf1.keepM k2.keepsM) hgh hT2 hth hs2 ha2).mono
+  refine (cons_core hq hv hhq hhv region nexh.th (hf1.keepM k2.keepsM) hgh hT2 hth hs2 ha2).mono
     fun r s5 C => ?_
   have kF : KeepsF s s5 := k1.trans (k2.keepsM.keepsF.trans C.keeps)
   have e21 : s2.sofp = s1.sofp := k2.sofp
@@ -131,12 +131,12 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
 `q`. -/
 theorem runKeepsE_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
     (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n10 a v q) := by
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨-, hhv, hhq⟩ := hh
   simp only [stepS]
   refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
   obtain ⟨kl, hg1, ht1, hents, hregs⟩ := h1
-  exact (ten_next ha hv hq hhv hhq sup region (laz := nex.laz) (th := nex.th) (hf.keepM kl.keepsM) hg1 ht1).mono
+  exact (ten_next ha hv hq hhv hhq region (laz := nex.laz) (th := nex.th) (hf.keepM kl.keepsM) hg1 ht1).mono
     fun x s' P => ⟨P.1.of_keepL kl hents hregs, (P.2.mono kl.g.keep.bo).ent⟩
 
 theorem runKeeps_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)

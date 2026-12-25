@@ -83,7 +83,7 @@ def NaryLawIn (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Opti
     (topB : NeedOrd) (out : MemOut TM),
     (∀ a nd, env.need a = some nd → need a = some nd) → (∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul) →
     (∀ lib' : Lib, @SureRead lib' ⟨⟩ env code gul) →
-    Cls (gul := gul) env snd code false sf none nm →
+    Cls (gul := gul) env snd code false sf nm →
     memberDone env snd b nm keep was prev topB = some out → out.str = str →
     (∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧ (pes.isSome = true → env.need b = some str.need)) →

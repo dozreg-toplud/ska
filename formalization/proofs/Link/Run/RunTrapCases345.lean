@@ -10,7 +10,7 @@ modules of the walk; its mode instance `keepsDropS_collapseLazyAtomLS` is in pro
 that model, used by the case scripts of `proofs/generated/tools/linkgen/spec-01.txt`:
 
 * `+collapse-lazy-atom` returns only at a jump with no arguments (its own `?>  =(~ args.then.nex)`, runs
-  first): the test `th.args = []` that the cases `%4` and `%5` make after it (Hoon 4154, 4181) is settled where
+  first): the test `th.args = []` that the cases `%4` and `%5` make after it (Hoon 4240, 4267) is settled where
   the callee returned.
 * `re2_collapse_args`: the same fact in the form of the opened hypothesis of `%5`.
 * `liftS_doneBlocks_bind`: the model's `doneBlocks` (the goal `%done` of `%3` and `%5`) as four binds.
@@ -43,7 +43,7 @@ theorem collapseLazyAtomLS_bind_args {S β : Type} [HoonSet S] [HoonMap Map] {la
   · exact collapseLazyAtomLS_args hm
 
 /-- `%5` at the goal `%next` (the hypothesis of the case, opened): two registers, then `+collapse-lazy-atom`, which
-returned: the jump has no arguments (the test of Hoon 4181 is settled). -/
+returned: the jump has no arguments (the test of Hoon 4267 is settled). -/
 theorem re2_collapse_args {S β γ : Type} [HoonSet S] [HoonMap Map] {laz : Lazy S} {th : Jmp}
     {k1 : Nat → Nat → Option (Nat × Nat) → CMS Map γ} {k2 : Nat → Nat → γ → CMS Map β} {s : GenSf Map}
     {rs : β × GenSf Map}
@@ -63,7 +63,7 @@ private theorem liftS_bindA {α β : Type} [HoonMap Map] (x : CM Map α) (f : α
 
 private theorem liftS_pureA {α : Type} [HoonMap Map] (a : α) : liftS (pure a : CM Map α) = (pure a : CMS Map α) := rfl
 
-/-- **The two blocks of the goal `%done`** (the cases `%3` and `%5`, Hoon 4118 to 4121 and 4170 to 4173), as the four
+/-- **The two blocks of the goal `%done`** (the cases `%3` and `%5`, Hoon 4204 to 4207 and 4256 to 4259), as the four
 steps the Hoon writes: two registers, two blocks.  A case rewrites its model by this, in the hypothesis and in the
 goal, so that each step is a bind of its own (the composition takes one bind per callee). -/
 theorem liftS_doneBlocks_bind {β : Type} [HoonMap Map] (k : Nat × Nat → CMS Map β) :

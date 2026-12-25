@@ -61,7 +61,7 @@ theorem ok_keyBlockS : Ok.ok rg (@Comp.keyBlockS S _ Map _) := by
 /-- **The second and the third site of `+soft-new`** (a direct call with no key, under the goal `%done` and
 under the other goals): kinds 1 and 0 with `env.ring b` of the entry's bell. -/
 theorem ok_callLS : Ok.ok rg (@Comp.callLS S _ Map _) := by
-  intro env henv rp hrp rq hrq p _ q _ info _ sup _ goal _ region _
+  intro env henv rp hrp rq hrq p _ q _ info _ goal _ region _
   unfold Comp.callLS
   sr_run
   all_goals exact Or.inr (congrFun (show env.ring = rg from henv) _)

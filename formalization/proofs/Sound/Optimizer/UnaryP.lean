@@ -176,6 +176,7 @@ theorem compileUnaryScan_p {P : Straight TM → Prop} (hU : UnaryP P) {lib : Lib
       closed := fun b m hb k hk => scan_closed hI b m hb k (infoB_sub_callB _ _ hk)
       flag := hflag
       less := scan_less hI
+      wf := scan_wf hI
       hot := fun b nd h => by simp [withInl, scanTab] at h }
   have hi : InlOK (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) :=
     { cls := fun b k hk => hcls b k hk

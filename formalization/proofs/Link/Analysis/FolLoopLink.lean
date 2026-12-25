@@ -353,7 +353,7 @@ theorem rest_lib {rest : Noun} (h : slot? 511 rest = some ana) : slot? 2047 rest
   have := slot_spine (by omega) (by omega) h' 2
   simp only [show 2 ^ 2 * (511 + 1) - 1 = 2047 from rfl,
     show 2 ^ 2 * (1 + 1) - 1 = 7 from rfl] at this
-  rw [this, show (7 : Nat) = knit_anno.lib.axis from rfl, knit_anno.lib.arm_at]
+  rw [this, show (7 : Nat) = patch_prod.lib.axis from rfl, patch_prod.lib.arm_at]
 
 set_option maxHeartbeats 1000000 in
 /-- `[p=^ q=*]`: a cons, the knit of the two products, or a constant when both
@@ -569,7 +569,7 @@ theorem fol_loop_op10 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 /-! ## The default and the static hint -/
 
 /-- The default of the `?+`: a formula of no case (`shape` says `other`) is
-`[0 0]`, a crash, whose product is `%void` (Hoon 2495; since 12-10). -/
+`[0 0]`, a crash, whose product is `%void` (Hoon 2580; since 12-10). -/
 theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
     (go : FolGoS FinMap R) (rest fol : Noun) (hs : shape fol = Shape.other) (sub : Anno)
@@ -637,7 +637,7 @@ theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
   | .cell (.atom (_ + 13)) _, _ => simp [nock_exec]
 
 /-- `[%11 p=@ q=^]`: a static hint; `%bare` is analysed as the indirect call
-`[%2 [%0 1] %1 fol]` with `bare-call` set. -/
+`[%2 [%0 1] %1 q.fol]`, on the formula under the hint, with `bare-call` set. -/
 theorem fol_loop_op11s (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (p : Nat) (a b : Noun)
@@ -648,8 +648,7 @@ theorem fol_loop_op11s (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
           (folOutNoun regsNoun) := by
   by_cases hp : p = Tag.bare
   · obtain rfl : p = 0x65726162 := hp
-    have h := hgo (Nock.n3 (A 2) (Nock.slot 1) (Nock.quote (C (A 11) (C (A 0x65726162) (C a b)))))
-      sub seat mk true df gen
+    have h := hgo (Nock.n3 (A 2) (Nock.slot 1) (Nock.quote (C a b))) sub seat mk true df gen
     unfold folSubj at h ⊢
     simp only [Nock.n3, Nock.n2, Nock.slot, Nock.quote] at h
     rw [show flag true = A 0 from rfl] at h

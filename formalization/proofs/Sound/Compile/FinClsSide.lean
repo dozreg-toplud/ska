@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # `ClsSide` at the compiles of the driver
 
-`fin_of_cls` (`FinAdapt.lean`) takes `Cls env snd code false sf none nm` of the inlined nomm of the member, and
+`fin_of_cls` (`FinAdapt.lean`) takes `Cls env snd code false sf nm` of the inlined nomm of the member, and
 `Cls.of_side` (`proofs/Sound/Run/RunClose.lean`) gives it from `ClsSide env snd code nm`: the callee of every direct
 call without a cell key has a need, and every `%mean` without a constant has a need of its bell and, where its trap
 is not sound, a bell sock that is normal and not `%void`.
@@ -51,10 +51,10 @@ theorem clsSide_of_called {env env' : CallEnv} {snd : Nomm → NeedOrd → Bool}
   | n2 p q info ihp ihq =>
     intro hc ht
     obtain ⟨hi, hp, hq⟩ := hc
-    refine ⟨ihp hp (fun b hb => ht b (by rcases info with _ | ⟨b', key'⟩ <;> simp [Total.callB, hb])),
-      ihq hq (fun b hb => ht b (by rcases info with _ | ⟨b', key'⟩ <;> simp [Total.callB, hb])), ?_⟩
-    intro b key e
-    obtain ⟨n, hn, -⟩ := hi b key e
+    refine ⟨ihp hp (fun b hb => ht b (by rcases info with _ | ⟨b', key', ka'⟩ <;> simp [Total.callB, hb])),
+      ihq hq (fun b hb => ht b (by rcases info with _ | ⟨b', key', ka'⟩ <;> simp [Total.callB, hb])), ?_⟩
+    intro b key ka e
+    obtain ⟨n, hn, -⟩ := hi b key ka e
     cases key with
     | none => exact Or.inr (hneed b n hn)
     | some kk =>
@@ -144,8 +144,8 @@ theorem cls_of_run {T : Tab} (hT : HotOK T) (htb : Total.TabOK T)
     (hmem : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0) (hc0 : CacheOK c0)
     (h : compileAll T fuel l c0 [] = some (c, log)) {e : Ev} (he : e ∈ log) (hk : e.kind = Kind.done)
     {nm : Nomm} (hinl : T.inl e.b = some nm) {nd : NeedOrd} (hnd : tabNeed c e.b = some nd) :
-    ∃ sf, Cls (gul := gul) (ovr (e.env T) e.b (tabNeed c e.b)) (sndOf T.code) T.code false sf none nm :=
-  ⟨true, Cls.of_side nm (clsSide_of_run hT htb hn hmem hls hc0 h he hk hinl hnd) none⟩
+    ∃ sf, Cls (gul := gul) (ovr (e.env T) e.b (tabNeed c e.b)) (sndOf T.code) T.code false sf nm :=
+  ⟨true, Cls.of_side nm (clsSide_of_run hT htb hn hmem hls hc0 h he hk hinl hnd)⟩
 
 end Drv
 end Formalization.SkaModel.RunSpec

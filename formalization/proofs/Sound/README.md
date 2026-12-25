@@ -1,8 +1,9 @@
 # Sound: what the compiler answers a poke with computes what Nock computes
 
-Directory: `proofs/Sound/` with six subdirectories and the file `MainTheorem.lean`, 687 Lean files. All
+Directory: `proofs/Sound/` with six subdirectories and the file `MainTheorem.lean`, 688 Lean files. All
 paths below are relative to `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands
-in the commit `f167d1ecb` of this repository (10,505 lines), and "line N" means a line of that file.
+in the same tree as this document (10,600 lines), and "line N" means a line of that file. The line
+numbers were moved by a script when the file last changed.
 
 This document is a proof sketch of the directory as a whole. The summary is enough for a first reading.
 The numbered sections are a reference, one for each subdirectory. `proofs/Sound/Run` has a sketch of its
@@ -13,7 +14,9 @@ own (`proofs/Sound/Run/README.md`).
 **What is proved.** The interpreter at the end of the Hoon file ("Formal definition of the
 interpreter", `+eval-top` and below) asks the compiler for code by pokes: `[%full sub fol]` for a
 subject and a formula, `[%dire b mono]` for the bell of a call op. This directory proves that the code
-in every such answer does what `+mink` does on the formula. The statement has two directions. Forward:
+in every such answer does what `+mink` does on the formula. The statement is about the answers that
+exist, so it starts from a poke that returned. That a `%full` poke on a formula that is a cell returns is
+proved in `proofs/Total`. The statement has two directions. Forward:
 where `+mink` returns a tone on the formula, the code returns a tone that stands for it. Backward: where
 the code returns a tone, `+mink` returns a tone that it stands for. "Stands for" is equality for a
 product and for a blocked scry. For a crash it compares the traces frame by frame and lets a `%mean`
@@ -96,7 +99,7 @@ of a trace of `+mink`. It has four cases.
 3. `meaf`: compiled code pushed the bell of the trap's arm with its argument values (`%hmp`, tag
    `%meaf`). The values are the split of a trap that `+mack` cannot tell from the trap of `+mink`.
 4. `mear`: both sides pushed `[%mean ..]`, and the trap of the code was rebuilt by `+soft-cons` (the case
-   `%mean` of `+soft-emit`, line 5554). The two traps give the same under `+mack`.
+   `%mean` of `+soft-emit`, line 5647). The two traps give the same under `+mack`.
 
 `ToneRel lib N ti tm` is equality for `[%0 p]` and `[%1 p]`, and for `[%2 ..]` it is `FrameRel` frame by
 frame. This is the exact form of "up to the content of mean frames" in the sketch of `Sound/Run`: there
@@ -134,10 +137,13 @@ by subject. No Nock step lies between the entry and that call, so `+mink` runs t
 of the whole run, not with less. The oracle must therefore be right one step further for calls by
 subject.
 
-A second exception has the same cause. A bell whose formula is under `%bare` at its root has the code
-`%nok` of the formula itself (lines 2666 to 2673). So the clause for `%nok` also covers a formula under
-`%bare` at the fuel `n` (`Interpreter/NokBare.lean`). The real interpreter is right there because
-`+eval-top` hands a bare formula to `+mink` at once.
+A formula under `%bare` needs no slack of its own. The scan turns `[11 %bare q]` into the indirect call
+of `q`, the formula under the hint (`fol-loop`: `fol-loop(fol [%2 [%0 1] 1 q.fol], bare-call &)`), and
+`+mink` runs `q` one fuel below the hinted formula. So the code asks the oracle below the fuel of the
+run, as every other indirect call does, and `+eval-top` has no case for `%bare`. For example, take the
+bell `[less [11 %bare [4 0 1]]]` entered by subject on `5`. `+mink` returns `6` with the fuel 3 (the
+hint at 3, `[4 0 1]` at 2, `[0 1]` at 1), and the code asks the oracle for `[4 0 1]` on `5`, a call
+that `+mink` runs with the fuel 2.
 
 ### 2.4 The backward half
 
@@ -175,14 +181,14 @@ split of the subject by its own need (by arguments) satisfies both halves for th
           ContractFwd lib (needOf poke st') s f [s] c ∧ ContractBwd lib (needOf poke st') s f [s] c
 
 `PokeSteps` says that a `%dire` and a `%full` poke keep `InvC` and that the needs only grow:
-`needOf poke st ≤ needOf poke st'`. That is the comment of line 10074 as a statement ("what is compiled
+`needOf poke st ≤ needOf poke st'`. That is the comment of line 10174 as a statement ("what is compiled
 holds"). It matters because a straight in the cache was compiled against the needs of its callees, and a
 later poke must not answer a `%dire` for one of those callees with another need.
 
 `FullAnswers poke InvC` is the one statement about termination that this directory reads: a `%full`
 poke on a formula that is a cell returns. It is proved in `proofs/Total`.
 
-## 3. `Interpreter`: from the contract to `+eval-top` (15 files)
+## 3. `Interpreter`: from the contract to `+eval-top` (14 files)
 
 `interp lib poke k` (`Interp.lean`) is the interpreter as an oracle with `k` levels of calls. At level
 0 it answers nothing. At level `k + 1` it answers a call op by a `%dire` poke and a run of the answer
@@ -204,9 +210,9 @@ asks for, right below `L / 2` fuel. And the interpreter at every level is an ora
 backward half asks for. Both are inductions on the level. The step of the first one is: a call at fuel
 `j` is answered by a poke, the code of the answer satisfies the forward half, and that half needs an
 oracle right below `j`, which the level below is. Two levels go for one unit of fuel because of the
-slack of section 2.3. The step for a `%nok` has three cases. An atom formula crashes on both sides. A
-formula under `%bare` goes to `+mink` with the fuel of the level. Any other formula is answered by a
-`%full` poke, which returns by `FullAnswers`, and the code of the answer satisfies the forward half.
+slack of section 2.3. The step for a `%nok` has two cases. An atom formula crashes on both sides. Any
+other formula is answered by a `%full` poke, which returns by `FullAnswers`, and the code of the answer
+satisfies the forward half.
 
 From these two, `Statements.lean` proves the model forms of the four clauses of `Ska.Full`:
 
@@ -230,15 +236,19 @@ Other files: `Steps.lean` (the executor changes the state only through the oracl
 (facts about `+mink` with its fuel and its trace), `ToneSame.lean` (two tones of `+mink` that render
 alike), `Types.lean` (the types of the IR with their noun layouts).
 
-## 4. `Analysis`: the nomm stands for the formula (100 files)
+## 4. `Analysis`: the nomm stands for the formula (101 files)
 
 ### 4.1 The statement
 
 `Annot lib code P f n` (`proofs/Model/Ska/NommSem.lean`) says that the nomm `n` is a right annotation of
 the formula `f` on the set `P` of subjects. It is an inductive predicate with one case for each shape
 that `fol-loop` produces, and each case states the side condition that the analysis must have checked.
-For example the case of a direct call `[%2 p q [bl key]]` asks that on every subject of `P` the product
-of the subject formula fits `bl`'s sock and the product of the formula formula is `bl`'s formula. The
+For example the case of a direct call `[%2 p q ~ bl key a]` asks that on every subject of `P` the product
+of the subject formula fits `bl`'s sock and the product of the formula formula is `bl`'s formula. It asks
+one thing more, about the sock `a` that `+know` writes into the info of the call: the product of the
+subject formula fits `a` in the strict reading, `FitsStrict`. The strict reading takes every cell of the
+cape as a claim, also `[| |]`. For example the atom `7` fits the sock `[[| |] 0 0]` under `Fits`, and it
+does not under `FitsStrict`. The soft test of the call reads `a` in this way (`+cell-sound`). The
 case of an inlined call asks that the dropped formula formula returns the inlined formula on every
 subject of `P`.
 
@@ -285,15 +295,17 @@ The parts under these two theorems, by file:
    its own call sites (`CallGraph.lean`, `Converge.lean`, `ConvInv.lean`, `ConvArms.lean`,
    `ConvPass.lean`, `ConvAna.lean`, `PokeConv.lean`).
 3. Baking: `+know` evaluates a nomm on socks under a bake and is sound (`Know.lean`, and `knowGo_sound`
-   of `KnowSound.lean`), and the loop of `+bake-graph` keeps its invariant (`Bake.lean`, `bakeLoop_inv`
-   and `bakeLoop_sound` of `BakeGraph.lean`, `BakeImp.lean`).
+   of `KnowSound.lean`). It also writes the sock that it has of a callee's subject into the info of each
+   direct call, and that sock holds in the strict reading on every subject that fits the bake strictly
+   (`Strict.lean`, `StrictFacts.lean`). The loop of `+bake-graph` keeps its invariant (`Bake.lean`,
+   `bakeLoop_inv` and `bakeLoop_sound` of `BakeGraph.lean`, `BakeImp.lean`).
 4. The meaning of the sock and cape operations (`Sock.lean`, `SockFacts.lean`, `CapeFacts.lean`,
    `SockNorm.lean`, `Pi.lean`, `Prov.lean`, `ProvFacts.lean`).
 5. `+tarjan` and `+scc-of` (`Tarjan*.lean`, with `tarjanM_spec` of `TarjanSound.lean`).
 
 `proofs/Sound/Compile` adds one fact to `CodeOK` that the analysis side does not state (the files
 `FinAnnotS.lean` and `FinQRet*.lean`). `AnnotS` is `Annot` with one more clause at a direct call
-`[%2 p q [bl key]]` whose formula part `q` passes `+safe-fol-fol`: the formula part returns on every
+`[%2 p q ~ bl key a]` whose formula part `q` passes `+safe-fol-fol`: the formula part returns on every
 subject of the call, under every scry gate. This is what lets the code of a direct call not run `q`, and
 what lets `+inlined` drop it. In Lean `AnnotS` is `AnnotWith (RetS lib)`: `AnnotWith R`
 (`Analysis/AnnotWith.lean`) is `Annot` with a fact `R` at every direct call, and `RetS` is the fact just
@@ -320,7 +332,7 @@ head, loop by loop. For example the loop of `resolve` ends because each `%he` tu
 sock by `+msg-sock` of it, and the size of the cape plus the number of its `&` leaves goes down
 (`msgSock_he_lt`, `HeTurn.lean`).
 
-## 5. `Run`: the code of `+run` (270 files)
+## 5. `Run`: the code of `+run` (271 files)
 
 See `proofs/Sound/Run/README.md`. What the rest of this directory takes from it:
 
@@ -406,7 +418,8 @@ laws one after another from the facts about the shape of the code, and each has 
 ### 6.3 What the case `%2` reads is right: `EnvOK`
 
 The law of `+run` assumes `EnvOK` (section 5.1 of the Run sketch): `+callee-need`, `+callee-sure`, the
-flag `pure` and `+sound` mean what the case `%2` takes them to mean. These are proved here for the
+flag `pure`, `+sound` and the soft test of a direct call (`+cell-sound` on the sock that `+know` wrote
+into the info of the call) mean what `+run` takes them to mean. These are proved here for the
 environment that `+compile-scc-in` hands to a compile. `envOK_envOf` (`FinEnvSure.lean`) builds the
 eight fields of `EnvOK` from the fact about `pure`, the fact about the sure needs (`SureRead`), and
 facts that are read off the tables (no need and no sure need of the table has a `%lax`, and no bell
@@ -464,10 +477,11 @@ close this distance without assuming anything about the callees' code. The steps
 subject (`contractFwdT_mono`, `FwdContract.lean`) are these.
 
 1. **The answers.** Let `+mink` return `r` on `[s f]` with the fuel `c + 1`. The table of answers
-   `capB code gul c` (`FwdOracle.lean`) answers a direct call where `+mink` ends within `c` on the
-   callee's formula, and an indirect call by `+mink` with at most `c` fuel (`c + 1` for a formula under
-   `%bare`, the exception of section 2.3). The reference run over these answers returns the same `r`
-   (`nommA_fwd_capB`). This step uses `Annot` of the nomm and is the place of `nomm_agree` in the forward
+   `CallAns.capM code gul c` (`FinNommAns.lean`) answers a direct call where `+mink` ends within `c` on
+   the callee's formula, and an indirect call by `+mink` with at most `c` fuel. The reference run over
+   these answers returns the same `r` (`nommA_fwd_capM`, `FwdOracle.lean`): every call of the nomm is of
+   a formula that `+mink` runs with at most `c` fuel, also at `[11 %bare q]`, whose nomm calls `q`
+   (section 2.3). This step uses `Annot` of the nomm and is the place of `nomm_agree` in the forward
    direction.
 2. **One oracle that answers as this table does.** `minkO need c` (`FinOracleM.lean`) is an oracle that
    keeps no state and answers every call by `+mink` with the fuel `c`. A call by subject on `[x]` is
@@ -476,7 +490,7 @@ subject (`contractFwdT_mono`, `FwdContract.lean`) are these.
    matter by (NEED-DET) in the form `bellMJ` of section 6.4, and this is why the forward direction
    needs that fact too. `srcO` (`FwdSim.lean`) is `minkO` cut to the calls that the reference knows and
    to the traces that stand for a trace of `+mink`. `srcO_atA` (`FwdOracle.lean`) proves that `srcO`
-   answers as `capB` does (`OracleAtA`).
+   answers as `capM` does (`OracleAtA`).
 3. **The law.** `finMonoAtA` at these answers and this oracle says that the straight under `srcO`
    returns a tone that is the reference run's, up to the content of mean frames. The instance of "up to"
    here is the finer one (`blurStandH`), which keeps the two contents of a mean frame tied through
@@ -511,7 +525,7 @@ The invariant that the pokes keep is `InvGL lib pk st` (`FinGapJ.lean`):
 3. `Q` is a table of straights by arguments that is not part of the state. The comments call it the
    *ghost table*. It holds every entry of `nary.cache` (the field `sub` of `GhostTab`, `FinGapC.lean`)
    and may hold more. The reason it exists is the model. The Hoon compiles a callee when a caller asks
-   for its need (`+callee-need`, line 4574). The model function of a poke compiles a whole plan of SCCs,
+   for its need (`+callee-need`, line 4660). The model function of a poke compiles a whole plan of SCCs,
    callees first, and then cuts from `nary.cache` what the Hoon would not have compiled (`wanted` and
    `pruneC` of `proofs/Total/Demand.lean`). A straight was compiled against the needs that the cache
    held before the cut. So the facts about an entry at the moment it is made are stated against the
@@ -688,7 +702,7 @@ every straight of the two caches has it (`Total.OptOK`), from the facts about th
 1. **The bracket of the trace hints.** `+trim-trace-hints` is right when the trace hints of its input
    are bracketed: on every path the pushes and pops of a key match. The proof does not show that every
    straight of the cache is bracketed. The theorem is about the check in the Hoon instead:
-   `+trim-trace-hints` (line 9263) checks the bracket of its input and returns its input when the check
+   `+trim-trace-hints` (line 9363) checks the bracket of its input and returns its input when the check
    fails. With that check the pass keeps the code on every input with a good `topo` and `rev`
    (`trimGuard_keeps`, `GuardDriver.lean`: where the check passes the simulation applies, and where it
    fails the output is the input). So `keepsCache` (`GuardDriver.lean`) is a theorem with no premise
@@ -781,7 +795,7 @@ What the second pass read:
    definitions `InvB`, `InvK`, `AnnotS`, and the head of `AnaEnds.lean`. The five parts of section 4.2
    and the list of section 4.3 are still by file title, with the end theorems named where one was found.
    No proof of `Analysis` was read through.
-3. Section 6: `BwdFinA.lean` whole (the join of the laws), the definitions `minkO`, `capB`, `IsFall`,
+3. Section 6: `BwdFinA.lean` whole (the join of the laws), the definitions `minkO`, `CallAns.capM`, `IsFall`,
    `Reb`, the statements and heads of the four files `Fwd*.lean`, the proof of `envOK_envOf`, the heads
    of the files `FinDet*.lean`. The proofs of `fwd_sim`, `srcO_atA` and of the three parts of (NEED-DET)
    were not read.

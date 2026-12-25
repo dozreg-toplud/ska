@@ -359,11 +359,11 @@ theorem laxOrd_ne_none {s : NeedOrd} (a b : Lay) (hn : s ≠ NeedOrd.none) : lax
       by_cases hc : Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
       · rw [if_pos hc] at hL'; rw [hL']; simp
       · rw [if_neg hc] at hL'; rw [hL']; exact hc
-    | w => rw [hL]; simp
-    | p => rw [hL]; simp
-    | x => rw [hL]; simp
-  | w => rw [hL]; simp
-  | p => rw [hL]; simp
+    | w => rw [hL]; simp; split <;> simp
+    | p => rw [hL]; simp; split <;> simp
+    | x => rw [hL]; simp; split <;> simp
+  | w => rw [hL]; simp; split <;> simp
+  | p => rw [hL]; simp; split <;> simp
   | x => exact absurd rfl h1
 
 theorem size_pos (s : NeedOrd) : 0 < s.size := by cases s <;> simp [NeedOrd.size]
@@ -507,11 +507,11 @@ theorem laxOrd_alloc : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
               split
               · simp
               · rename_i hx; intro e; injection e with e1 e2; exact hx ⟨e1, e2⟩
-          | w => rw [hL]; simp
-          | p => rw [hL]; simp
-          | x => rw [hL]; simp
-        | w => rw [hL]; simp
-        | p => rw [hL]; simp
+          | w => rw [hL]; simp; split <;> simp
+          | p => rw [hL]; simp; split <;> simp
+          | x => rw [hL]; simp; split <;> simp
+        | w => rw [hL]; simp; split <;> simp
+        | p => rw [hL]; simp; split <;> simp
         | x => exact absurd rfl h1
       exact key (by rw [h, hh.1, hh.2])
     · rw [h]; exact ⟨laxOrd_alloc n _ _ _ (by omega), laxOrd_alloc n _ _ _ (by omega)⟩

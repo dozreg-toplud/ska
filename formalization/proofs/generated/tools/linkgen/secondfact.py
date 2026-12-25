@@ -794,12 +794,24 @@ def bound_scopes(text):
 
 
 def spec_of(arm, bells=()):
+    """`spec_of0`, with `{k:NAME#of:CALLER}` resolved in every text of the entry (`bellk`)"""
+    sp = spec_of0(arm, bells)
+    return bellk(sp) if LINKS_NOW[0] is not None else sp
+
+
+def spec_of0(arm, bells=()):
     """the entry of `arm` with what is DERIVED: the `trap` of a bell `GATE/$/^0/$` that has none written (keys
     written under `trap` stay), and, for a gate whose trap `ARM/^0/$` is among `bells` and that says nothing of its
     own model: `opaque`, the trap's model, hypotheses and partiality, and the trap's call at the entry values.
-    `arm` may be one bell of several, `NAME#k` (see `bell_base`): the entry and the header are those of NAME."""
-    row_ = arm; arm = bell_base(arm)
-    sp = dict(SPEC[row_] if row_ in SPEC else SPEC.get(arm, {}))
+    `arm` may be one bell of several, `NAME#k` (see `bell_base`): the entry and the header are those of NAME.
+    An entry of ONE bell is keyed `NAME#of:CALLER` (the bell that the nomm of CALLER calls: the four bells of
+    `+walk-lazy` differ in the gate they are handed, and their numbers move with the pill); a key `NAME#k` is read too."""
+    row_ = arm; arm = bell_base(arm); key_ = row_
+    if row_ != arm and row_ not in SPEC and LINKS_NOW[0] is not None:
+        of_ = [k_ for k_ in SPEC if k_.startswith(arm + '#of:') and bell_of(LINKS_NOW[0], k_, quiet=True) == row_]
+        if len(of_) > 1: sys.exit('secondfact.py: %s: the entries %s name the same bell' % (row_, ' '.join(of_)))
+        if of_: key_ = of_[0]
+    sp = dict(SPEC[key_] if key_ in SPEC else SPEC.get(arm, {}))
     if 'like' in sp:
         # A STATEMENT LIKE ANOTHER ENTRY's: that entry, this one's keys over it
         base = spec_of(sp['like'], bells); own = sp; sp = {k_: v_ for k_, v_ in base.items() if k_ not in ('cases', 'script')}
@@ -1243,16 +1255,38 @@ def called_rows(links, root):
     return rows
 
 
-def bell_of(links, arm):
+def bell_of(links, arm, quiet=False):
     """`NAME#of:CALLER` resolved to the `NAME#k` of this table: the one bell of NAME (a root: the first fact has
-    `theorem «NAME#k».row_at`) whose row the nomm of CALLER calls.  Any other name is returned as it is."""
+    `theorem «NAME#k».row_at`) whose row the nomm of CALLER calls.  Any other name is returned as it is.
+    `quiet`: None where the name does not resolve in this table (CALLER is no root of it), instead of stopping."""
     mof = re.fullmatch(r'(.*)#of:(.*)', arm)
     if not mof: return arm
-    if '«%s».nomm' % mof.group(2) not in links: sys.exit('%s: %s is no root of the table (no nomm of it)' % (arm, mof.group(2)))
+    if '«%s».nomm' % mof.group(2) not in links:
+        if quiet: return None
+        sys.exit('%s: %s is no root of the table (no nomm of it)' % (arm, mof.group(2)))
     cs_ = called_rows(links, '«%s».nomm' % mof.group(2))
     ks_ = [k for k, j_ in re.findall(r'theorem «%s#(\d+)»\.row_at : table\.get (\d+) = ' % re.escape(mof.group(1)), links) if int(j_) in cs_]
-    if len(ks_) != 1: sys.exit('%s: %d bells of %s are called by the nomm of %s (one expected)' % (arm, len(ks_), mof.group(1), mof.group(2)))
+    if len(ks_) != 1:
+        if quiet: return None
+        sys.exit('%s: %d bells of %s are called by the nomm of %s (one expected)' % (arm, len(ks_), mof.group(1), mof.group(2)))
     return '%s#%s' % (mof.group(1), ks_[0])
+
+
+# The first fact of the table at hand (set by the main program before the first entry is read): `spec_of` resolves
+# the names `NAME#of:CALLER` of the spec files against it.
+LINKS_NOW = [None]
+
+
+def bellk(x):
+    """`{k:NAME#of:CALLER}` in every text of an entry: the number k of the bell `NAME#k` that the nomm of CALLER calls
+    (see `bell_of`), for the names that carry it (`set_g0_k_context`, `«s15/set/$/^0#k».link`,
+    `«NAME#k».row.k`).  The numbers follow the order of the dump and move with the pill: an entry never writes one."""
+    if isinstance(x, str):
+        return re.sub(r'\{k:([^}]*)\}', lambda m: bell_of(LINKS_NOW[0], m.group(1)).rsplit('#', 1)[1], x) if '{k:' in x else x
+    if isinstance(x, list): return [bellk(y) for y in x]
+    if isinstance(x, tuple): return tuple(bellk(y) for y in x)
+    if isinstance(x, dict): return {a_: bellk(b_) for a_, b_ in x.items()}
+    return x
 
 
 def parse_subj(tmpl):
@@ -1303,6 +1337,7 @@ def subj_text(e, f, top=True):
 
 
 def row_of(links, arm):
+    arm = bell_of(links, arm)       # `{row:NAME#of:CALLER}`: the row of the bell that CALLER calls
     m = re.search(r'theorem %s\.row_at : table\.get (\d+) = ' % re.escape('«%s»' % arm), links)
     if not m:       # a callee that is no root of the table: by the comment of its formula
         m = re.search(r'/-- the formula of row (\d+): %s -/' % re.escape(arm), links)
@@ -1369,7 +1404,7 @@ def main():
         if a == '//': ARM_GROUP.append(None)
         else: arms.append(a); ARM_GROUP.append(sum(1 for x in ARM_GROUP if x is None))
     ARM_GROUP[:] = [x for x in ARM_GROUP if x is not None]
-    links = links_text(table)
+    links = links_text(table); LINKS_NOW[0] = links
     # ONE BELL OF SEVERAL OF A NAME, in the list of arms: `NAME#k` as the first fact names it (see
     # `bell_base`), or `NAME#of:CALLER` = "the bell of NAME that the nomm of CALLER calls" (CALLER a root of the
     # table too), so that a list need not carry a number of the dump
@@ -1442,11 +1477,15 @@ def main():
         folds.append('formula%d_canon' % j_)
     # A FORMULA THAT HOLDS ANOTHER ROW'S FORMULA (a gate holds the battery of its trap; an arm under `~+` its
     # body): `simp` folds the inner one first, and the fold above, whose left side has it written out, never
-    # fires (as at `+msg-need-ord-fix-aware`).  The second form: the inner formulas by their names
+    # fires (as at `+msg-need-ord-fix-aware`).  The second form: the inner formulas by their names.  An inner
+    # formula may be a bare name of the pill (the trap of `+soft-cons` on the pill of the cape fix is
+    # `Pill.comp.h..`, before it was `(C (A 8) Pill.comp.h..)`): it is replaced as a whole word
     for fj, body in fbody:
         b2 = body
         for fk, bk in sorted(fbody, key=lambda x: -len(x[1])):
-            if fk != fj and bk.startswith('('): b2 = b2[0] + b2[1:].replace(bk, 'formula%s' % fk)
+            if fk == fj or bk == body: continue
+            if bk.startswith('('): b2 = b2[0] + b2[1:].replace(bk, 'formula%s' % fk)
+            else: b2 = re.sub(r'(?<![\w.])%s(?![\w.])' % re.escape(bk), 'formula%s' % fk, b2)
         if b2 != body:
             out += ['theorem formula%s_fold_nested : %s = formula%s := rfl' % (fj, b2, fj)]
             folds.append('formula%s_fold_nested' % fj)
@@ -1669,6 +1708,8 @@ def main():
             concl = ('∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula%d (C %s ctx)) formula%d\n      = some (Tone.zero %s)'
                      % (j, sample, j, rty[1].format('(' + call + ')')))
         nommtxt = links
+        # `{row:NAME#of:CALLER}` is the formula of the row of the bell that CALLER calls (`row_of`); `{k:..}` is resolved
+        # by `spec_of` already
         rowfol = lambda x: re.sub(r'\{row:([^}]*)\}', lambda m: 'formula%d' % row_of(links, m.group(1)), x)
         # `{row:ARM}` also in `hyps` and in `open` (it was read in `extra`, `assume`, `subj`,
         # `pre`, `alts` only: the `open` of `+soft-look` wrote `formula0` / `formula1` by number and held in ONE order of rows)
@@ -2098,7 +2139,7 @@ def main():
                 out[k_] = re.sub(r'\bprove_fits_door(!?)(?![\w])', lambda m_: sp['fits_door_tactic'] + m_.group(1), out[k_])
         if sp.get('cases') and trap and cache is not None:
             # THE TRAP FROM ITS PER-CONSTRUCTOR STATEMENTS
-            co_ = sp.get('casesof', dict(var='nomm', rest='goal region sup'))
+            co_ = sp.get('casesof', dict(var='nomm', rest='goal region'))
             del out[body_from:]
             out += ['  induction %s generalizing %s with' % (co_['var'], co_['rest'])]
             nx_ = len(xs)

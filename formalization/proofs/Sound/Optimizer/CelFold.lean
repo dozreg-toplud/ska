@@ -106,7 +106,7 @@ theorem celDone_of_step (hP : SoftPre) (env : CallEnv) (code : Bell → Option N
     (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM)
     (g3 : Comp.Gen TM) (hes : EnvStat env (sndOf code)) (hno : ∀ k, k ∈ callB nm → Drv.sockNorm k.less = true)
     (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm) (ha : Axis10 nm)
-    (hrun : runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hpre : PreOptN nex s1)
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3))

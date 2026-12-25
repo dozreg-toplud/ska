@@ -338,7 +338,7 @@ theorem coCtx_of_softPre (hS : SoftPre) {env : CallEnv} {code : Bell → Option 
     {s1 : GenSf TM} {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hes : EnvStat env (sndOf code)) (hno : ∀ b, b ∈ callB nm → Drv.sockNorm b.less = true)
     (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm)
-    (e1 : runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (e1 : runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hP : PreOptN nex s1)
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3)) :

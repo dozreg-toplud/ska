@@ -658,7 +658,7 @@ theorem immDon_noRead (ren : Nat → Nat) (k : Noun) (r : Nat) :
     subst hi
     simp [aliasDst] at hnd
 
-/-- **The two blocks of `%done`** (Hoon lines 4173 to 4175: `[~ [%imm 0 r0]~ %don r0]`,
+/-- **The two blocks of `%done`** (Hoon lines 4258 to 4259: `[~ [%imm 0 r0]~ %don r0]`,
 `[~ [%imm 1 r1]~ %don r1]`): an extension from no head to the two new labels. -/
 theorem VwH.immDon2 {s1 s0 : GenSf TM} (k0 k1 : Noun) (r0 r1 : Nat)
     (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond) (hso : s0.soft = s1.soft)

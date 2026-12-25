@@ -4,7 +4,7 @@ import proofs.Link.Library.JugN
 /-!
 # `+dif-ju`
 
-Hoon 1080: a wet curried gate, as `+uni-ju` (`proofs/Link/Library/JugN.lean`).  `(~(dif by a) b)` is the start,
+Hoon 1133: a wet curried gate, as `+uni-ju` (`proofs/Link/Library/JugN.lean`).  `(~(dif by a) b)` is the start,
 the fold runs over `i = (~(int by b) a)` (the entries of `a` at the keys of `b`) and writes `(~(dif in q) r)` where it
 is not `~`.  The model `Jug.difJu` folds over ALL entries of `a` and leaves out those whose key `b` does not
 have: `difJu_fold` says that the two folds end in the same jug.
@@ -15,7 +15,7 @@ namespace Link
 
 open Nock SkaModel SkaModel.Ana Compiler Hoon Pill SkaModel.Jug
 
-/-- **The gate of `+dif-ju`'s `rep:by`** (Hoon 1088..1092). -/
+/-- **The gate of `+dif-ju`'s `rep:by`** (Hoon 1141..1145). -/
 noncomputable def difJuStepN (p : Noun) (q : FinMap Noun Unit) (acc b : JugN) : JugN :=
   if (Treap.tap (Treap.dif q (getJu b p))).isEmpty = true then acc else Treap.put acc p (Treap.dif q (getJu b p))
 

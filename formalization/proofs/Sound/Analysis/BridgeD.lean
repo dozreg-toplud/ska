@@ -1,5 +1,5 @@
 import proofs.Sound.Analysis.AnaInv
-import proofs.Sound.Analysis.FolNorm
+import proofs.Sound.Analysis.SockNorm
 
 /-!
 # The bridge with answers judged at the end of the run
@@ -75,8 +75,12 @@ theorem LocalStableC.app {Inv : GenS M R → Prop} (hL : LocalStableC Inv) {gs g
     (h10 : gs'.st.ticks = gs.st.ticks) (hc : gs'.callees = gs.callees) : Inv gs' :=
   hL gs gs' hi ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ hc
 
-/-- What the bridge needs of a subject sock: well formed, with a normal cape. -/
-def SubOK (s : Sock) : Prop := WellFormed s ∧ NormSock s
+/-- What the bridge needs of a subject sock: well formed.  (A subject sock is
+a product of the scan, and a product may have `[| |]` in its cape: the product
+of `[4 0 1]` joined with a cell is `[[| |] 0 0]`.  The identity a call is
+looked up at has a normal cape all the same, because the lookup goes through
+`+fold-dark`.) -/
+def SubOK (s : Sock) : Prop := WellFormed s
 
 /-- What the bridge asks of `resolve`: it keeps the capes of `gen`, its
 answers only grow, and the `gen` that `fol-loop` makes after the call (the
@@ -114,12 +118,11 @@ theorem GoOKD.inv (hgo : GoOKD Pf Inv n go) {fol : Noun} {sub : Anno} {seat mk :
     (h : go fol sub seat mk bc df gs = some (out, gs')) : Inv gs' :=
   (hgo _ _ _ _ _ _ _ _ _ hi hs h).1
 
-theorem GoOKD.wf (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab ∧ TabNorm tab) (hgo : GoOKD Pf Inv n go) {fol : Noun}
+theorem GoOKD.wf (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hgo : GoOKD Pf Inv n go) {fol : Noun}
     {sub : Anno} {seat mk : Option Noun} {bc df : Bool}
     {gs gs' : GenS M R} {out : FolOut} (hi : Inv gs) (hs : SubOK sub.sock)
     (h : go fol sub seat mk bc df gs = some (out, gs')) : SubOK out.prod.sock :=
-  ⟨folR_wf (fun t ht => (hP gs' t ht).1) n hs.1 ((hgo _ _ _ _ _ _ _ _ _ hi hs h).2.2 0),
-   folR_norm (fun t ht => (hP gs' t ht).2) n hs.2 ((hgo _ _ _ _ _ _ _ _ _ hi hs h).2.2 0)⟩
+  folR_wf (fun t ht => hP gs' t ht) n hs ((hgo _ _ _ _ _ _ _ _ _ hi hs h).2.2 0)
 
 theorem spotHint_invC {Inv : GenS M R → Prop} (hL : LocalStableC Inv) (env : Env R) (tag : Nat)
     (h1 h2 : Noun) (seat : Option Noun) {gen : GenS M R} (hi : Inv gen) :
@@ -162,7 +165,7 @@ theorem fastHint_le {Pf : PFam M R} {Inv : GenS M R → Prop} (hL : LocalStableC
 
 /-- **One level of the state-passing `fol-loop` is in `FolR`, with the
 answers at its end.** -/
-theorem bridge_stepD (env : Env R) (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab ∧ TabNorm tab) (hL : LocalStableC Inv)
+theorem bridge_stepD (env : Env R) (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hL : LocalStableC Inv)
     (hS : PStable Pf) (hres : ResOKD Pf Inv res) (hgo : GoOKD Pf Inv n go)
     {fol : Noun} {sub : Anno} {seat mk : Option Noun} {bc df : Bool} {gs gs' : GenS M R} {out : FolOut}
     (hi : Inv gs) (hsub : SubOK sub.sock) (h : folStep env res go fol sub seat mk bc df gs = some (out, gs')) :
@@ -352,7 +355,7 @@ theorem bridge_stepD (env : Env R) (hP : ∀ g tab, TabIn (Pf g) tab → TabWF t
     split at h
     · rename_i hp
       refine ⟨hgo.inv hi hsub h, hgo.le hi hsub h, fun γ => ?_⟩
-      refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b)))), sub, mk, true,
+      refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C a b)), sub, mk, true,
           df, gs.at γ), (out, gs'.at (γ + 1)))]) (g' := gs'.at (γ + 1)) tabIn_none
           (by simpa using hgo.ch hi hsub h (PLe.refl _ _) _ _) ?_ rfl
       simp only [SkaModel.folStep, hs, if_pos hp]
@@ -454,7 +457,7 @@ end Step
 /-- **The state-passing `fol-loop` is in `FolR`, with the answers at the end
 of each call.** -/
 theorem folLoop_goOKD {Pf : PFam M R} {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
-    (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab ∧ TabNorm tab) (hL : LocalStableC Inv) (hS : PStable Pf) :
+    (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hL : LocalStableC Inv) (hS : PStable Pf) :
     ∀ n, (∀ k, k < n → ResOKD Pf Inv (resolveR env memoF k)) → GoOKD Pf Inv n (folLoop env memoF n)
   | 0 => fun _ _ _ _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
   | n + 1 => fun hres _ _ _ _ _ _ _ _ _ hi hs h => by
@@ -464,7 +467,7 @@ theorem folLoop_goOKD {Pf : PFam M R} {Inv : GenS M R → Prop} (env : Env R) (m
 
 /-- **The run of `+run` on `id` is a run with the answers of its last `gen`.** -/
 theorem run_folTopRD {Pf : PFam M R} {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
-    (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab ∧ TabNorm tab) (hL : LocalStableC Inv) (hS : PStable Pf) {n index : Nat}
+    (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hL : LocalStableC Inv) (hS : PStable Pf) {n index : Nat}
     (hres : ∀ k, k < n → ResOKD Pf Inv (resolveR env memoF k)) {id : Ident} {st : SkaState M R}
     {out : FolOut} {gs' : GenS M R} (hi : Inv (genInit index st)) (hw : SubOK id.1)
     (h : folLoop env memoF n id.2 ⟨id.1, A 1⟩ none none false false (genInit index st) = some (out, gs')) :

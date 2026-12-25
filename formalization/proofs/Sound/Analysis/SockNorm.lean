@@ -6,15 +6,22 @@ import proofs.Sound.Analysis.RunStep
 `+axe-in-less-cape` of `+comp` reads a cell cape as "the axis exists", so the
 proofs about the compilation assume of a bell's cape that it has no cell whose two
 halves both know nothing (`[| |]`, or deeper cells of such).  `+con:ca` and
-`+knit:so` normalize such a cell to `|`.  `NormCape` is that condition.  `NormSock` is
+`+knit-fold:so` normalize such a cell to `|`.  `NormCape` is that condition.  `NormSock` is
 `NormCape` of the cape of a sock (`%void` is normal).
 
-Here: these operations of the analysis keep it: `+con:ca`,
-`+uni:ca`, `+lack:ca`, `+pat:ca`,
-`+knit:so`, `+hed:so`, `+tel:so`, `+pull:so`, `+darn:so`,
-`+app:ca` (whatever the mask), `+double-int`, `+msg-anno`, `+msg-sock`,
-`+patch-prod`, the product of an autocons, the merge of `+run`, and the datum
-`+run` writes (`runDatum_norm`).  The root sock `&+sub` of a poke is normal.
+The analysis keeps `[| |]` in its PRODUCTS: `+knit:so` conses without folding, so the product
+of `[[0 2] [0 3]]` on an unknown subject is `[[| |] 0 0]`, and `+darn:so`, `+purr:so`,
+`+double-int`, `+msg-anno` and the product of an autocons are not normal either.  What is
+normal: the subject sock of an identity (`+fold-dark` at the lookup of a direct call,
+`foldDark_norm`; `+msg-sock`, which conses by `+knit-fold:so`; the root sock `&+sub` of a
+poke), the code requirement (`+app:ca` conses by `+knit-fold:so`), and what `+patch-prod`
+makes of a normal product on a normal subject sock.
+
+Here: these operations keep it: `+con:ca`, `+uni:ca`, `+lack:ca`, `+pat:ca`,
+`+knit-fold:so`, `+hed:so`, `+tel:so`, `+pull:so`, `+app:ca` (whatever the mask),
+`+msg-sock`, `+patch-prod`, and the code requirement of the datum `+run` writes
+(`runDatum_norm`).  `+fold-dark` makes a normal sock (`foldDark_norm`) and returns a
+well-formed normal sock as it is (`foldDark_of_norm`).
 -/
 
 namespace Formalization
@@ -114,14 +121,15 @@ theorem normCape_patLoop (c : Cape) (hc : c ≠ Cape.no) (hn : NormCape c) :
 
 /-! ## `+so` -/
 
-theorem normSock_knit {S1 S2 : Sock} (h1 : NormSock S1) (h2 : NormSock S2) : NormSock (So.knit S1 S2) := by
+theorem normSock_knitFold {S1 S2 : Sock} (h1 : NormSock S1) (h2 : NormSock S2) :
+    NormSock (So.knitFold S1 S2) := by
   cases S1 with
   | void => exact normSock_void
   | mk l d1 =>
   cases S2 with
   | void => exact normSock_void
   | mk r d2 =>
-  simp only [So.knit]
+  simp only [So.knitFold]
   split
   · exact normSock_dunno
   · exact normCape_con h1 h2
@@ -166,54 +174,6 @@ theorem normSock_pull {S s : Sock} {a : Nat} (h : NormSock S) (hp : So.pull S a 
     · cases hp; exact normSock_void
     · cases hp; exact normSock_pullLoop a _ _ h
 
-theorem normSock_darnUp : ∀ (acc : List (Nat × Sock)) (two : Sock), NormSock two →
-    (∀ p ∈ acc, NormSock p.2) → NormSock (So.darnUp two acc)
-  | [], two, h, _ => h
-  | (n, s) :: acc, two, h, ha => by
-    have hs : NormSock s := ha (n, s) (by simp)
-    have ht : ∀ p ∈ acc, NormSock p.2 := fun p hp => ha p (by simp [hp])
-    rw [darnUp_eq]
-    split
-    · exact normSock_darnUp _ _ (normSock_knit h hs) ht
-    · exact normSock_darnUp _ _ (normSock_knit hs h) ht
-
-theorem normSock_darnDown : ∀ (ax : Nat) (one two : Sock) (acc : List (Nat × Sock)) (s : Sock),
-    NormSock one → NormSock two → (∀ p ∈ acc, NormSock p.2) →
-    So.darnDown one ax two acc = some s → NormSock s := by
-  intro ax
-  induction ax using Nat.strongRecOn with
-  | _ ax ih =>
-  intro one two acc s h1 h2 ha hd
-  rw [So.darnDown] at hd
-  split at hd
-  · cases hd; exact normSock_darnUp acc two h2 ha
-  · split at hd
-    · cases hd
-    · split at hd
-      · exact ih (mas ax) (mas_lt ax (by omega)) _ _ _ _ (normSock_hed h1) h2
-          (fun p hp => by
-            simp only [List.mem_cons] at hp
-            rcases hp with rfl | hp
-            · exact normSock_tel h1
-            · exact ha p hp) hd
-      · exact ih (mas ax) (mas_lt ax (by omega)) _ _ _ _ (normSock_tel h1) h2
-          (fun p hp => by
-            simp only [List.mem_cons] at hp
-            rcases hp with rfl | hp
-            · exact normSock_hed h1
-            · exact ha p hp) hd
-
-theorem normSock_darn {one two s : Sock} {ax : Nat} (h1 : NormSock one) (h2 : NormSock two)
-    (hd : So.darn one ax two = some s) : NormSock s := by
-  unfold So.darn at hd
-  split at hd
-  · cases hd; exact h2
-  · split at hd
-    · cases hd; exact normSock_void
-    · split at hd
-      · cases hd; exact normSock_dunno
-      · exact normSock_darnDown ax one two [] s h1 h2 (by simp) hd
-
 /-- **`+app:ca` keeps a normal sock normal, whatever the mask.** -/
 theorem normSock_app : ∀ (c : Cape) (s : Sock), NormSock s → NormSock (Ca.app c s)
   | c, s, h => by
@@ -226,57 +186,10 @@ theorem normSock_app : ∀ (c : Cape) (s : Sock), NormSock s → NormSock (Ca.ap
         · exact normSock_dunno
         · split
           · exact h
-          · exact normSock_knit (normSock_app _ _ (normSock_hed h)) (normSock_app _ _ (normSock_tel h))
+          · exact normSock_knitFold (normSock_app _ _ (normSock_hed h)) (normSock_app _ _ (normSock_tel h))
           · exact h
 
-/-! ## The merges and the products -/
-
-theorem normSock_doubleInt' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
-    NormSock a.sock → NormSock b.sock → NormSock (doubleInt a b).sock := by
-  intro k
-  induction k with
-  | zero => intro _ _ h; omega
-  | succ k ih =>
-  intro a b hk ha hb
-  by_cases hab : a = b
-  · subst hab; rw [doubleInt_self]; exact ha
-  obtain ⟨sa, ra⟩ := a
-  obtain ⟨sb, rb⟩ := b
-  cases sa with
-  | void => rw [doubleInt_void_left rfl hab]; exact hb
-  | mk ca da =>
-  cases sb with
-  | void => rw [doubleInt_void_right rfl (by simp) hab]; exact ha
-  | mk cb db =>
-    apply doubleInt_cases (fun r => NormSock r.sock) hab normSock_dunno
-    intro hno
-    simp only [not_or] at hno
-    have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
-      have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
-    have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
-      have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact normSock_knit (ih _ _ h1 (normSock_hed ha) (normSock_hed hb)) (ih _ _ h2 (normSock_tel ha) (normSock_tel hb))
-
-theorem normSock_doubleInt {a b : Anno} (ha : NormSock a.sock) (hb : NormSock b.sock) :
-    NormSock (doubleInt a b).sock :=
-  normSock_doubleInt' _ a b (Nat.lt_succ_self _) ha hb
-
-theorem normSock_msgAnno (a b : Anno) (ha : NormSock a.sock) (hb : NormSock b.sock) :
-    NormSock (msgAnno a b).sock := by
-  fun_induction msgAnno a b with
-  | case1 => exact ha
-  | case2 => exact hb
-  | case3 => exact ha
-  | case4 _ _ _ _ _ _ _ _ _ ih1 ih2 =>
-    exact normSock_knit (ih1 (normSock_hed ha) (normSock_hed hb)) (ih2 (normSock_tel ha) (normSock_tel hb))
-  | case5 => exact normSock_dunno
-
-theorem normSock_mergeProd (moved : Bool) {a b : Anno} (ha : NormSock a.sock) (hb : NormSock b.sock) :
-    NormSock (mergeProd moved a b).sock := by
-  unfold mergeProd
-  split
-  · exact normSock_msgAnno a b ha hb
-  · exact normSock_doubleInt ha hb
+/-! ## `+msg-sock` and `+patch-prod` -/
 
 theorem normSock_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → NormSock a → NormSock b →
     msgSock a b = some m → NormSock m := by
@@ -295,7 +208,7 @@ theorem normSock_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → N
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
       obtain ⟨h, hh, t, ht, rfl⟩ := hm
       simp only [Sock.data, nsize] at hk
-      exact normSock_knit (ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (normSock_hed ha) (normSock_hed hb) hh)
+      exact normSock_knitFold (ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (normSock_hed ha) (normSock_hed hb) hh)
         (ih (Sock.mk aT ad2) _ _ (by simp only [Sock.data]; omega) (normSock_tel ha) (normSock_tel hb) ht)
     · cases hm
     · cases hm; exact normSock_dunno
@@ -305,7 +218,7 @@ theorem normSock_msgSock {a b m : Sock} (ha : NormSock a) (hb : NormSock b) (hm 
     NormSock m :=
   normSock_msgSock' _ a b m (Nat.lt_succ_self _) ha hb hm
 
-/-- **`+patch-prod` keeps normal socks normal.** -/
+/-- **`+patch-prod` keeps normal socks normal**: it conses by `+knit-fold:so`. -/
 theorem normSock_patchProd {new : Sock} (hn : NormSock new) :
     ∀ (σ : Noun) (S : Sock), NormSock S → NormSock (patchProd S σ new).sock := by
   intro σ
@@ -325,25 +238,90 @@ theorem normSock_patchProd {new : Sock} (hn : NormSock new) :
     by_cases hv : S = Sock.void
     · subst hv; rw [patchProd]; simp; exact normSock_void
     rw [patchProd_cell new hv]
-    exact normSock_knit (ih1 _ (normSock_hed hS)) (ih2 _ (normSock_tel hS))
+    exact normSock_knitFold (ih1 _ (normSock_hed hS)) (ih2 _ (normSock_tel hS))
 
 theorem normSock_patchDatum {d : Datum} {s : Sock} (hd : NormSock d.prod) (hs : NormSock s) :
     NormSock (patchDatum d s).prod :=
   normSock_patchProd hs d.map d.prod hd
 
-theorem normSock_consProd {l r : FolOut} (hl : NormSock l.prod.sock) (hr : NormSock r.prod.sock) :
-    NormSock (consProd l r).1.sock := by
-  unfold consProd
-  split
-  · exact normSock_yes _
-  · exact normSock_knit hl hr
-
-/-- **The datum `+run` writes**: its code requirement `app:ca want bus` is
-normal for a normal `bus`, and its product for normal products. -/
+/-- **The datum `+run` writes**: its code requirement `app:ca want bus` is normal for a normal `bus`.  (Its
+product is the merge of the products as they are, which keeps `[| |]`.) -/
 theorem runDatum_norm {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
-    (hb : NormSock bus) (ho : NormSock out.prod.sock) (hd : NormSock old.prod) :
-    NormSock (runDatum moved bus out gen' old).1.less ∧ NormSock (runDatum moved bus out gen' old).1.prod :=
-  ⟨normSock_app _ _ hb, normSock_mergeProd moved (b := ⟨old.prod, old.map⟩) ho hd⟩
+    (hb : NormSock bus) {r : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some r) :
+    NormSock r.1.less := by
+  unfold runDatum at hr
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+  obtain ⟨pmF, -, oldF, -, rfl⟩ := hr
+  exact normSock_app _ _ hb
+
+/-! ## `+fold-dark` -/
+
+theorem foldDarkGo_no (d : Noun) : foldDarkGo Cape.no d = some (Cape.no, d) := by cases d <;> rfl
+
+theorem foldDarkGo_yes (d : Noun) : foldDarkGo Cape.yes d = some (Cape.yes, d) := by cases d <;> rfl
+
+/-- The walk of `+fold-dark` makes a normal cape. -/
+theorem foldDarkGo_norm : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r → NormCape r.1 := by
+  intro c
+  induction c with
+  | no => intro d r e; rw [foldDarkGo_no] at e; cases e; trivial
+  | yes => intro d r e; rw [foldDarkGo_yes] at e; cases e; trivial
+  | cell ch ct ih1 ih2 =>
+    intro d r e
+    cases d with
+    | atom k => simp [foldDarkGo] at e
+    | cell dh dt =>
+      simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e
+      obtain ⟨l, hl, r', hr, rfl⟩ := e
+      have nl := ih1 dh l hl
+      have nr := ih2 dt r' hr
+      split
+      · trivial
+      · rename_i hno
+        have hk : (l.1.isNo && r'.1.isNo) = false := by
+          cases e1 : l.1.isNo <;> cases e2 : r'.1.isNo <;> simp
+          exact hno ⟨nl.eq_no e1, nr.eq_no e2⟩
+        split
+        · rename_i heq
+          rw [← heq.1, ← heq.2]; exact ⟨hk, nl, nr⟩
+        · exact ⟨hk, nl, nr⟩
+
+/-- **`+fold-dark` makes a normal sock**: the subject sock of an identity has no `[| |]`. -/
+theorem foldDark_norm {S S' : Sock} (e : foldDark S = some S') : NormSock S' := by
+  cases S with
+  | void => cases e; exact normSock_void
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at e
+    obtain ⟨r, hr, rfl⟩ := e
+    exact foldDarkGo_norm c d r hr
+
+theorem foldDarkGo_of_norm : ∀ (c : Cape) (d : Noun), NormCape c → WellFormed (Sock.mk c d) →
+    foldDarkGo c d = some (c, d) := by
+  intro c
+  induction c with
+  | no => intro d _ _; exact foldDarkGo_no d
+  | yes => intro d _ _; exact foldDarkGo_yes d
+  | cell ch ct ih1 ih2 =>
+    intro d hn hw
+    cases d with
+    | atom k => exact absurd rfl (hw [] ch ct k)
+    | cell dh dt =>
+      have hno : ¬ (ch = Cape.no ∧ ct = Cape.no) := by
+        rintro ⟨rfl, rfl⟩
+        exact absurd hn.1 (by simp [Cape.isNo])
+      simp only [foldDarkGo, ih1 dh hn.hed (wf_hed hw), ih2 dt hn.tel (wf_tel hw), Option.bind_some,
+        Option.map_some, if_neg hno, and_self, if_true]
+
+/-- **`+fold-dark` returns a well-formed normal sock as it is**: an identity looked up again is the same
+identity. -/
+theorem foldDark_of_norm {S : Sock} (hn : NormSock S) (hw : WellFormed S) : foldDark S = some S := by
+  cases S with
+  | void => rfl
+  | mk c d => simp only [foldDark, foldDarkGo_of_norm c d hn hw, Option.map_some]
+
+/-- `+fold-dark` twice is `+fold-dark` once. -/
+theorem foldDark_idem {S S' : Sock} (hw : WellFormed S) (e : foldDark S = some S') : foldDark S' = some S' :=
+  foldDark_of_norm (foldDark_norm e) (wf_foldDark hw e)
 
 end SkaModel
 end Formalization

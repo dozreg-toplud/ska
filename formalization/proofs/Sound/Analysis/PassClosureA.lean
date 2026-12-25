@@ -250,25 +250,60 @@ theorem resolveStep_C (env : Env R) (hG : SubC G) {orig : Ident} {resolve : ResG
         have c' := hana idT gs.st low st' hc hk ha
         exact ⟨c', c'.gitG idT⟩
 
+theorem regG_foldDarkGo : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), RegG G c d →
+    foldDarkGo c d = some r → RegG G r.1 r.2 := by
+  intro c
+  induction c with
+  | no => intro d r _ e; rw [foldDarkGo_no] at e; cases e; trivial
+  | yes => intro d r h e; rw [foldDarkGo_yes] at e; cases e; exact h
+  | cell ch ct ih1 ih2 =>
+    intro d r h e
+    cases d with
+    | atom k => simp [foldDarkGo] at e
+    | cell dh dt =>
+      simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e
+      obtain ⟨l, hl, r', hr, rfl⟩ := e
+      have nl := ih1 dh l h.1 hl
+      have nr := ih2 dt r' h.2 hr
+      split
+      · trivial
+      · split
+        · exact h
+        · exact ⟨nl, nr⟩
+
+/-- **`+fold-dark` keeps good regions**: it only folds cells `[| |]` into `|`,
+so every `&` region of the folded sock is one of the sock.  The lookup of a
+direct call (`resolveR`) folds the sock of the site before the `resolve` loop. -/
+theorem sockG_foldDark {s s' : Sock} (h : SockG G s) (e : foldDark s = some s') : SockG G s' := by
+  cases s with
+  | void => cases e; trivial
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at e
+    obtain ⟨r, hr, rfl⟩ := e
+    exact regG_foldDarkGo c d r h hr
+
 theorem runStep_C (env : Env R) (memoF : Memo M) (hG : SubC G) (hS : SafC G) {n : Nat}
     (hres : ∀ k, k < n → ∀ orig, ResC G orig (resolve env memoF k orig)) :
     RunC G (runStep (folLoop env memoF n)) := by
   intro id index st r st' hc hk e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
-  obtain ⟨⟨out, gs⟩, hf, e⟩ := e
-  cases e
+  simp only [Option.bind_eq_some_iff] at e
+  obtain ⟨⟨out, gs⟩, hf, hre⟩ := e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have c0 : ClInv G (genInit index st0).st := hc.congr rfl rfl rfl rfl
-  have hRG : ∀ k, k < n → ResGG G (fun gs : GenS M R => ClInv G gs.st) (resolveR env memoF k) :=
-    fun k hk idT gs r gs' hi hf' hs' hv e => hres k hk idT idT gs r gs' hs' hi ⟨hf', hs', hv⟩ e
+  have hRG : ∀ k, k < n → ResGG G (fun gs : GenS M R => ClInv G gs.st) (resolveR env memoF k) := by
+    intro k hk idT gs r gs' hi hf' hs' hv e
+    simp only [resolveR, Option.bind_eq_some_iff] at e
+    obtain ⟨s, hs, e⟩ := e
+    exact hres k hk idT (s, idT.2) gs r gs' hs' hi ⟨hf', sockG_foldDark hs' hs, foldDark_ne_void hv hs⟩ e
   obtain ⟨c1, p1⟩ := run_folG env memoF hG hS clInv_stable hRG c0 hk.1 hk.2.1 hf
-  obtain ⟨e1, e2, e3, dn, e4⟩ := runEnd_fields id (gitG st0.g id) out gs
+  obtain ⟨e1, e2, e3, dn, e4⟩ := runEnd_fields hre
   have hold : SockG G (gitG st0.g id).core.prod := hc.gitG id
-  show ClInv G (runEnd id (gitG st0.g id) out gs).2
+  obtain ⟨rd, hrd, hcore⟩ := runEnd_core hre
+  show ClInv G st'
   refine ⟨?_, ?_, ?_, ?_, fun i d hi => ?_⟩
-  · rw [runEnd_core]
-    exact gprod_put c1.g_prod (sockG_runDatum hG p1 hold)
+  · rw [hcore]
+    exact gprod_put c1.g_prod (sockG_runDatum hG p1 hold hrd)
   · rw [e3]; exact c1.done_g
   · rw [e1]; exact c1.ord_key
   · rw [e2]; exact c1.stk_key

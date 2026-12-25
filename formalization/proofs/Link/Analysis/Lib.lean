@@ -117,7 +117,8 @@ theorem caOf_lib : CaOf lib :=
 
 theorem soOf_lib : SoOf lib :=
   ⟨so.lib.arm, C so.battery lib, so.lib.arm_at, so_lib_arm, so.knit.arm_at lib,
-    so.hed.arm_at lib, so.tel.arm_at lib, Hoon.Below.cell caOf_lib⟩
+    so.hed.arm_at lib, so.tel.arm_at lib, so.knit_fold.arm_at lib, Hoon.Below.cell caOf_lib,
+    so.cell.arm_at lib, so.dark.arm_at lib⟩
 
 theorem axisOf_lib : AxisOf lib := by
   obtain ⟨ha, _, hm, _, _, _, _, _, _, _, hdv, hmd⟩ := Hoon.arith_layer1
@@ -137,11 +138,11 @@ theorem caIn_pill :
 
 /-- The pill's core of `+so` gives its gates all that they read. -/
 theorem soIn_pill :
-    KnitIn (C so.battery lib) ∧ PurrIn (C so.battery lib) ∧ AxisIn (C so.battery lib) ∧
+    KnitFoldIn (C so.battery lib) ∧ PurrIn (C so.battery lib) ∧ AxisIn (C so.battery lib) ∧
       DarnIn (C so.battery lib) := by
-  have hk : KnitIn (C so.battery lib) := Hoon.Below.cell caOf_lib
+  have hk : KnitFoldIn (C so.battery lib) := Hoon.Below.cell caOf_lib
   have hp : PurrIn (C so.battery lib) :=
-    ⟨so.knit.arm_at lib, so.hed.arm_at lib, so.tel.arm_at lib, hk⟩
+    ⟨so.knit.arm_at lib, so.hed.arm_at lib, so.tel.arm_at lib⟩
   have hx : AxisIn (C so.battery lib) := Hoon.Below.cell axisOf_lib
   exact ⟨hk, hp, hx, hp, hx⟩
 
@@ -194,7 +195,12 @@ theorem ca_yea_pill (c : Cape) :
 theorem so_knit_pill (s1 s2 : Sock) :
     nock (C so.knit.battery (C (C s1.toNoun s2.toNoun) (C so.battery lib))) so.knit.battery
       = some (So.knit s1 s2).toNoun :=
-  so_knit_gate _ soIn_pill.1 s1 s2
+  so_knit_gate _ s1 s2
+
+theorem so_knit_fold_pill (s1 s2 : Sock) :
+    nock (C so.knit_fold.battery (C (C s1.toNoun s2.toNoun) (C so.battery lib))) so.knit_fold.battery
+      = some (So.knitFold s1 s2).toNoun :=
+  so_knit_fold_gate _ soIn_pill.1 s1 s2
 
 theorem so_purr_pill (s1 s2 : Sock) :
     nock (C so.purr.battery (C (C s1.toNoun s2.toNoun) (C so.battery lib))) so.purr.battery

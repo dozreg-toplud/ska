@@ -82,8 +82,7 @@ theorem two_fwdA (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (ans : C
     simp only [nommStepA]
     exact ev_tbind (fun _ e1 => IH hp hP e1) (fun _ _ _ e1 => ev_tbind (fun _ e2 => IH hq hP e2)
       (fun _ _ _ e3 => hN hn e3) e1) hrun'
-  | direct hp hq hcode hy hg =>
-    rename_i p' q' bl k nb
+  | @direct _ _ _ p' q' bl k a nb hp hq hcode hy hg _ =>
     simp only [nommStepA]
     refine ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 => ev_tbind (fun _ e2 => IH hq hP e2)
       (fun g r2 hxg e2 => ?_) e1) hrun'
@@ -100,7 +99,6 @@ theorem two_fwdA (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (ans : C
       cases this
       exact IH hq (img_of hP hxy) e2
     · exact absurd (mink_det_zero (htot x gul hP) hrc) (hnz g)
-  | bare hb => simp [isBare] at hb
   | crash hcr =>
     obtain ⟨k, hk⟩ := hcr gul t x
     have := minkF_det lib gul hrun hk
@@ -111,7 +109,6 @@ theorem two_fwdA (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (ans : C
   | fold hv =>
     cases mink_det_zero (hv x gul hP) hrun
     exact ⟨0, fun _ _ => rfl⟩
-  | bareLit hb => simp [isBare] at hb
 
 /-! ## The forward direction, capped -/
 
@@ -125,17 +122,17 @@ theorem nommA_fwd_ans (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (an
     (hD : ∀ {n : Nat} {bl : Bell} {nb : Nomm} {t : Trace} {y : Noun} {r : Tone}, n ≤ cp → code bl = some nb →
       Fits bl.less y → minkF lib gul n t y bl.fol = some r → Ev (fun m => ans.ask m t y bl) r)
     (hfrm : ∀ b k trap, ans.frm b k trap = (Tag.mean, trap)) :
-    ∀ n P f nm t x r, n ≤ cp + 1 → (isBare f = true → n ≤ cp) → Annot lib code P f nm → P x →
+    ∀ n P f nm t x r, n ≤ cp + 1 → Annot lib code P f nm → P x →
       minkF lib gul n t x f = some r →
       Ev (fun m => nommA lib gul ans m t x nm) r := by
   intro n
   induction n with
-  | zero => intro P f nm t x r _ _ _ _ h; simp [minkF] at h
+  | zero => intro P f nm t x r _ _ _ h; simp [minkF] at h
   | succ n ih =>
-  intro P f nm t x r hn1 hbare hA hP h
+  intro P f nm t x r hn1 hA hP h
   have hn : n ≤ cp := by omega
   have IH : ∀ {P f nm t x r}, Annot lib code P f nm → P x → minkF lib gul n t x f = some r →
-      Ev (fun m => nommA lib gul ans m t x nm) r := fun hA hP h => ih _ _ _ _ _ _ (by omega) (fun _ => hn) hA hP h
+      Ev (fun m => nommA lib gul ans m t x nm) r := fun hA hP h => ih _ _ _ _ _ _ (by omega) hA hP h
   have h0 := h
   rw [minkF_succ_eq] at h
   apply Ev.succ
@@ -159,8 +156,7 @@ theorem nommA_fwd_ans (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (an
     simp only [nommStepA]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => hN hn h3) h1) h
-  | direct hA1 hA2 hcode hy hg =>
-    rename_i b c p q bl k nb
+  | @direct _ b c p q bl k a nb hA1 hA2 hcode hy hg _ =>
     simp only [minkStep] at h
     simp only [nommStepA]
     refine ev_tbind (fun _ h1 => IH hA1 hP h1) (fun y _ hxy h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
@@ -239,14 +235,17 @@ theorem nommA_fwd_ans (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (an
       rw [minkF_invoke]
       cases hs : slot? axis core <;> simp only [hs] at h1 ⊢ <;> exact h1
     exact two_fwdA lib gul code ans cp hN hD (n' + 1) hn IH hA2 hQ hrun
-  | bare hb =>
-    obtain ⟨N0, e0⟩ := hN (hbare hb) h0
+  | @bare _ q =>
+    -- `+mink` runs `q`, the formula under the hint, with the fuel `n`: within the cap
+    simp only [minkStep] at h
+    rw [tbind_zero_id] at h
+    obtain ⟨N0, e0⟩ := hN hn h
     refine ⟨N0 + 2, fun m hm => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStepA]
     rw [nommAS_n0]
     simp only [slot?_one, tbind_zero]
-    rw [show nommA lib gul ans (k + 1) t x (Nomm.n1 f) = some (Tone.zero f) from rfl, tbind_zero]
+    rw [show nommA lib gul ans (k + 1) t x (Nomm.n1 q) = some (Tone.zero q) from rfl, tbind_zero]
     exact e0 (k + 1) (by omega)
   | @memo _ hh f' nm' htot hA1 =>
     have hst : stopTag Tag.memo = false := by decide
@@ -372,9 +371,11 @@ theorem nommA_fwd_ans (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (an
       rw [nommAS_n1, tbind_zero]
       exact e2 (k + 1) (by omega)
     · exact absurd (mink_det_zero hby hb') (hnz _)
-  | bareLit hb hd =>
+  | bareLit hd =>
     obtain rfl := hd x hP
-    obtain ⟨N0, e0⟩ := hN (hbare hb) h0
+    simp only [minkStep] at h
+    rw [tbind_zero_id] at h
+    obtain ⟨N0, e0⟩ := hN hn h
     refine ⟨N0 + 2, fun m hm => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStepA]
@@ -423,8 +424,7 @@ theorem capM_ask_mink {code : Bell → Option Nomm} (hc : CodeOK libT code) {gul
     (h : (CallAns.capM code gul c).ask m t x b = some r) : minkF libT gul c t x b.fol = some r := by
   obtain ⟨hg, hcap⟩ := capM_ask_some h
   obtain ⟨r', hr'⟩ := Option.isSome_iff_exists.mp hg
-  obtain ⟨m0, e0⟩ := nomm_fwd_cap libT gul code hc c c _ b.fol nb t x r' (by omega) (fun _ => Nat.le_refl c)
-    (hc b nb hb) hx hr'
+  obtain ⟨m0, e0⟩ := nomm_fwd_cap libT gul code hc c c _ b.fol nb t x r' (by omega) (hc b nb hb) hx hr'
   have h1 : nommC libT gul code c m t x nb = some r := by
     have h0 : (code b).bind (fun nb => nommC libT gul code c m t x nb) = some r := hcap
     rw [hb] at h0

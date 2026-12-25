@@ -52,7 +52,7 @@ theorem memDone_steps (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = So
     (hsur : sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur)
     (himm : addOps nex.th.there (bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4))
     (hi : nock (C inlFol (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
-    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
         (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) runFol =
       some (C (nextNoun nex) (genSfNoun s1 (Frame.cacheNoun c2) (A 0))))
     (hl : nock (C clFol (C (C (needNoun nedF) (C (A nex.th.there) (C (lazyNoun nex.laz) cape.toNoun)))

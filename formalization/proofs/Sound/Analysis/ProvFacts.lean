@@ -310,6 +310,40 @@ theorem springAt_slot : ∀ (b : Nat) (σ : Noun) (q π : List Bool), 1 ≤ b �
       rw [if_neg (by omega)]
       exact ih (mas b) (mas_lt b h2) t q' π hm hq'
 
+/-! ## Parts that the function made, and `[| |]` along paths -/
+
+theorem made_zero (π : List Bool) : Made (A 0) π := fun a e => by
+  rw [springAt_zero] at e; cases e; rfl
+
+theorem Made.of_app {σ : Noun} {π ρ : List Bool} (h : Made (springAt σ π) ρ) : Made σ (π ++ ρ) :=
+  fun a e => h a (by rw [← springAt_app]; exact e)
+
+theorem Made.app {σ : Noun} {π ρ : List Bool} (h : Made σ (π ++ ρ)) : Made (springAt σ π) ρ :=
+  fun a e => h a (by rw [springAt_app]; exact e)
+
+theorem Made.congr {σ σ' : Noun} {π : List Bool} (he : springAt σ' π = springAt σ π) (h : Made σ' π) :
+    Made σ π := fun a e => h a (by rw [he]; exact e)
+
+/-- A `[| |]` in a part of a sock is one of the sock. -/
+theorem dark_sockAt : ∀ {S : Sock} (π : List Bool) {ρ : List Bool},
+    capeAt (sockAt S π).capeD ρ = Cape.dark → capeAt S.capeD (π ++ ρ) = Cape.dark
+  | _, [], _, h => h
+  | _, false :: π, _, h => dark_hed (dark_sockAt (S := So.hed _) π h)
+  | _, true :: π, _, h => dark_tel (dark_sockAt (S := So.tel _) π h)
+
+theorem isCellO_slotO_cons {o : Option Noun} {b : Bool} {ρ : List Bool} (h : IsCellO (slotO o (b :: ρ))) :
+    IsCellO o := by
+  cases o with
+  | none => exact absurd h id
+  | some n =>
+    cases n with
+    | atom _ => exact absurd h id
+    | cell _ _ => exact trivial
+
+theorem isCellO_slotO {o : Option Noun} : ∀ {π : List Bool}, IsCellO (slotO o π) → π ≠ [] → IsCellO o
+  | [], _, h => absurd rfl h
+  | _ :: _, h, _ => isCellO_slotO_cons h
+
 /-! ## The invariant for a part that may be absent -/
 
 /-- The `exact` half of the invariant: a part whose provenance is an axis is
@@ -322,9 +356,10 @@ structure ProvO (y : Noun) (S : Sock) (σ : Noun) (o : Option Noun) : Prop where
   nonvoid : S ≠ Sock.void
   exact : ExactAt y σ o
   const : ∀ π, springAt σ π = A 0 → FitsOpt (sockAt S π) (slotO o π)
+  dark : ∀ π, Made σ π → capeAt S.capeD π = Cape.dark → IsCellO (slotO o π)
 
 theorem provO_iff {y : Noun} {S : Sock} {σ p : Noun} : ProvO y S σ (some p) ↔ ProvR y S σ p :=
-  ⟨fun h => ⟨h.nonvoid, h.exact, h.const⟩, fun h => ⟨h.nonvoid, h.exact, h.const⟩⟩
+  ⟨fun h => ⟨h.nonvoid, h.exact, h.const, h.dark⟩, fun h => ⟨h.nonvoid, h.exact, h.const, h.dark⟩⟩
 
 theorem fitsOpt_dunno (o : Option Noun) : FitsOpt Sock.dunno o := by
   cases o with
@@ -351,25 +386,64 @@ theorem ProvO.part {y : Noun} {S : Sock} {σ : Noun} {o : Option Noun} (h : Prov
   exact := h.exact.part π
   const := fun ρ e => by
     rw [← slotO_app, ← sockAt_app]; exact h.const (π ++ ρ) (by rw [springAt_app]; exact e)
+  dark := fun ρ hm hd => by
+    rw [← slotO_app]; exact h.dark (π ++ ρ) hm.of_app (dark_sockAt π hd)
 
 theorem ProvO.congr {y : Noun} {S : Sock} {σ σ' : Noun} {o : Option Noun}
     (he : ∀ π, springAt σ' π = springAt σ π) (h : ProvO y S σ o) : ProvO y S σ' o where
   nonvoid := h.nonvoid
   exact := fun π a e ha => h.exact π a (by rw [← he]; exact e) ha
   const := fun π e => h.const π (by rw [← he]; exact e)
+  dark := fun π hm hd => h.dark π (hm.congr (he π)) hd
 
 /-- A part without provenance that the sock knows nothing of. -/
 theorem provO_dunno (y : Noun) (o : Option Noun) : ProvO y Sock.dunno (A 0) o where
   nonvoid := by simp [Sock.dunno]
   exact := exactAt_zero y o
   const := fun π _ => by rw [sockAt_dunno]; exact fitsOpt_dunno _
+  dark := fun π _ hd => absurd hd (capeAt_no_ne_dark π)
 
-/-- A blank sock: only the `exact` half is left. -/
-theorem provO_blank {y : Noun} {S : Sock} {σ : Noun} {o : Option Noun} (hb : S.Blank)
-    (he : ExactAt y σ o) : ProvO y S σ o where
-  nonvoid := fun h => by subst h; exact Sock.Blank.not_void hb
-  exact := he
-  const := fun π _ => fitsOpt_blank (sockAt_blank π hb) _
+/-- What a sock without provenance says in the strict reading: the invariant, for a part that is there. -/
+theorem provO_zero_iff {y : Noun} {S : Sock} {n : Noun} : ProvO y S (A 0) (some n) ↔ FitsStrict S n := by
+  rw [fitsStrict_iff_paths]
+  constructor
+  · intro h
+    exact ⟨by simpa [FitsOpt, sockAt, slotO_nil] using h.const [] rfl, fun π hd => h.dark π (made_zero π) hd⟩
+  · intro h
+    exact ⟨fun e => by subst e; exact h.1, exactAt_zero _ _, fun π _ => fitsOpt_sockAt π h.1,
+      fun π _ hd => h.2 π hd⟩
+
+/-- A part without provenance whose sock knows a cell (`+cell:so`) is there, and is a cell. -/
+theorem provO_zero_cell {y : Noun} {S : Sock} {o : Option Noun} (h : ProvO y S (A 0) o)
+    (hc : So.cell S = true) : IsCellO o := by
+  have hf := h.const [] rfl
+  rw [slotO_nil] at hf
+  cases S with
+  | void => exact absurd rfl h.nonvoid
+  | mk c d =>
+    cases c with
+    | no => simp [So.cell] at hc
+    | yes =>
+      cases d with
+      | atom _ => simp [So.cell] at hc
+      | cell dh dt =>
+        cases o with
+        | none => obtain ⟨_, _, e, hn⟩ := hf; cases e; simp [Cape.isNo] at hn
+        | some n => have e : n = C dh dt := hf; subst e; exact trivial
+    | cell ch ct =>
+      by_cases hn : (Cape.cell ch ct).isNo = true
+      · obtain ⟨π0, e0⟩ := isNo_dark ch ct hn
+        have hd := h.dark π0 (made_zero π0) e0
+        cases π0 with
+        | nil => rw [slotO_nil] at hd; exact hd
+        | cons _ _ => exact isCellO_slotO_cons hd
+      · cases o with
+        | none => obtain ⟨_, _, e, hn'⟩ := hf; cases e; exact absurd hn' hn
+        | some n =>
+          simp only [FitsOpt, sockAt, Fits, FitsCape] at hf
+          rcases hf with hno | ⟨_, _, nh, nt, _, rfl, _, _⟩
+          · exact absurd hno hn
+          · exact trivial
 
 /-! ## Nock 0 -/
 
@@ -404,32 +478,73 @@ theorem knit_ne_void {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.vo
   | mk l d1 =>
     cases Sr with
     | void => exact absurd rfl hr
-    | mk r d2 => simp only [So.knit]; split <;> simp [Sock.dunno]
+    | mk r d2 => simp [So.knit]
 
-theorem fitsOpt_knit_part {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.void) (b : Bool)
-    (π : List Bool) (o : Option Noun) (h : FitsOpt (sockAt (if b then Sr else Sl) π) o) :
-    FitsOpt (sockAt (So.knit Sl Sr) (b :: π)) o := by
+theorem knitFold_ne_void {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.void) :
+    So.knitFold Sl Sr ≠ Sock.void := by
+  rcases knitFold_eq Sl Sr with e | ⟨e, _⟩
+  · rw [e]; exact knit_ne_void hl hr
+  · rw [e]; simp [Sock.dunno]
+
+/-- The part of a cons at a path that is not empty: the part of the head or of the tail. -/
+theorem sockAt_knit {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.void) (b : Bool) (π : List Bool) :
+    sockAt (So.knit Sl Sr) (b :: π) = sockAt (if b then Sr else Sl) π := by
+  cases b
+  · show sockAt (So.hed _) π = _; rw [hed_knit hl hr]; rfl
+  · show sockAt (So.tel _) π = _; rw [tel_knit hl hr]; rfl
+
+/-- A `[| |]` under the root of a cons is one of the head or of the tail. -/
+theorem dark_knit {Sl Sr : Sock} {b : Bool} {ρ : List Bool}
+    (h : capeAt (So.knit Sl Sr).capeD (b :: ρ) = Cape.dark) :
+    capeAt (if b then Sr else Sl).capeD ρ = Cape.dark := by
   cases Sl with
-  | void => exact absurd rfl hl
+  | void => exact absurd h (capeAt_no_ne_dark _)
   | mk l d1 =>
     cases Sr with
-    | void => exact absurd rfl hr
-    | mk r d2 =>
-      simp only [So.knit]
-      split
-      · show FitsOpt (sockAt Sock.dunno (b :: π)) o
-        rw [sockAt_dunno]; exact fitsOpt_dunno o
-      · rename_i hc
-        rw [con_ne_no hc]
-        cases b
-        · simpa [sockAt, So.hed] using h
-        · simpa [sockAt, So.tel] using h
+    | void => exact absurd h (capeAt_no_ne_dark _)
+    | mk r d2 => cases b <;> exact h
 
-/-- **A cons keeps the invariant**: `+knit:so` with `+cons:pi`, on any part
-whose head and tail satisfy it, including the normalization
-`cons:pi ~ ~ = ~`. -/
+/-- The folding cons has no `[| |]` at its root. -/
+theorem knitFold_ne_dark (Sl Sr : Sock) : (So.knitFold Sl Sr).capeD ≠ Cape.dark := by
+  rcases knitFold_eq Sl Sr with e | ⟨e, _⟩
+  · cases Sl with
+    | void => simp [So.knitFold, Sock.capeD]
+    | mk l d1 =>
+      cases Sr with
+      | void => simp [So.knitFold, Sock.capeD]
+      | mk r d2 =>
+        simp only [So.knitFold]
+        split
+        · simp [Sock.dunno, Sock.capeD]
+        · rename_i hc
+          intro hd
+          simp only [Sock.capeD] at hd
+          rw [con_ne_no hc] at hd
+          injection hd with e1 e2
+          subst e1; subst e2
+          exact hc (by simp [Ca.con])
+  · rw [e]; simp [Sock.dunno, Sock.capeD]
+
+theorem dark_knitFold {Sl Sr : Sock} {b : Bool} {ρ : List Bool}
+    (h : capeAt (So.knitFold Sl Sr).capeD (b :: ρ) = Cape.dark) :
+    capeAt (if b then Sr else Sl).capeD ρ = Cape.dark := by
+  rcases knitFold_eq Sl Sr with e | ⟨e, _⟩
+  · rw [e] at h; exact dark_knit h
+  · rw [e] at h; exact absurd h (capeAt_no_ne_dark _)
+
+theorem fitsOpt_knitFold_part {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.void) (b : Bool)
+    (π : List Bool) (o : Option Noun) (h : FitsOpt (sockAt (if b then Sr else Sl) π) o) :
+    FitsOpt (sockAt (So.knitFold Sl Sr) (b :: π)) o := by
+  rcases knitFold_eq Sl Sr with e | ⟨e, _⟩
+  · rw [e, sockAt_knit hl hr]; exact h
+  · rw [e, sockAt_dunno]; exact fitsOpt_dunno o
+
+/-- **A cons keeps the invariant**: `+knit:so` with `+cons:pi`, on a part that is a cell (`ho`: the cons
+ran, or the edit went through the part) and whose head and tail satisfy it, including the normalization
+`cons:pi ~ ~ = ~`.  The cape of the cons is a cell, also `[| |]`: that is true because the part is a cell. -/
 theorem provO_knit {y : Noun} {Sl Sr : Sock} {σl σr : Noun} {o : Option Noun}
-    (hl : ProvO y Sl σl (slotO o [false])) (hr : ProvO y Sr σr (slotO o [true])) :
+    (hl : ProvO y Sl σl (slotO o [false])) (hr : ProvO y Sr σr (slotO o [true]))
+    (ho : IsCellO o := by exact trivial) :
     ProvO y (So.knit Sl Sr) (Pi.cons σl σr) o where
   nonvoid := knit_ne_void hl.nonvoid hr.nonvoid
   exact := by
@@ -450,21 +565,103 @@ theorem provO_knit {y : Noun} {Sl Sr : Sock} {σl σr : Noun} {o : Option Noun}
       have fl := hl.const [] (by rw [h1]; rfl)
       have fr := hr.const [] (by rw [h2]; rfl)
       cases o with
-      | none => exact knit_blank fl fr
+      | none => exact absurd ho id
       | some n =>
         cases n with
-        | atom k => exact Sock.Blank.fits (knit_blank fl fr) _
+        | atom k => exact absurd ho id
         | cell x z =>
           rw [slotO_nil] at fl fr
           exact knit_fits (by simpa [slotO, slotAtPath, sockAt, FitsOpt] using fl)
             (by simpa [slotO, slotAtPath, sockAt, FitsOpt] using fr)
     | cons b ρ =>
       rw [springAt_cons_cons] at e
-      rw [slotO_cons]
-      apply fitsOpt_knit_part hl.nonvoid hr.nonvoid
+      rw [slotO_cons, sockAt_knit hl.nonvoid hr.nonvoid]
       cases b
       · exact hl.const ρ e
       · exact hr.const ρ e
+  dark := by
+    intro π hm hd
+    cases π with
+    | nil => rw [slotO_nil]; exact ho
+    | cons b ρ =>
+      have hm' : Made (if b then σr else σl) ρ := fun a e => hm a (by rw [springAt_cons_cons]; exact e)
+      have hd' := dark_knit hd
+      rw [slotO_cons]
+      cases b
+      · exact hl.dark ρ hm' hd'
+      · exact hr.dark ρ hm' hd'
+
+/-- **The folding cons keeps the invariant**, on any part, maybe absent or an atom: `+knit-fold:so` with
+`+cons:pi`.  It claims no cell at its root. -/
+theorem provO_knitFold {y : Noun} {Sl Sr : Sock} {σl σr : Noun} {o : Option Noun}
+    (hl : ProvO y Sl σl (slotO o [false])) (hr : ProvO y Sr σr (slotO o [true])) :
+    ProvO y (So.knitFold Sl Sr) (Pi.cons σl σr) o where
+  nonvoid := knitFold_ne_void hl.nonvoid hr.nonvoid
+  exact := by
+    intro π a e ha
+    cases π with
+    | nil => exact absurd (cons_ne_atom e).1 ha
+    | cons b ρ =>
+      rw [springAt_cons_cons] at e
+      rw [slotO_cons]
+      cases b
+      · exact hl.exact ρ a e ha
+      · exact hr.exact ρ a e ha
+  const := by
+    intro π e
+    cases π with
+    | nil =>
+      obtain ⟨_, h1, h2⟩ := cons_ne_atom e
+      have fl := hl.const [] (by rw [h1]; rfl)
+      have fr := hr.const [] (by rw [h2]; rfl)
+      cases o with
+      | none => exact knitFold_blank fl fr
+      | some n =>
+        cases n with
+        | atom k => exact Sock.Blank.fits (knitFold_blank fl fr) _
+        | cell x z =>
+          rw [slotO_nil] at fl fr
+          exact knitFold_fits (by simpa [slotO, slotAtPath, sockAt, FitsOpt] using fl)
+            (by simpa [slotO, slotAtPath, sockAt, FitsOpt] using fr)
+    | cons b ρ =>
+      rw [springAt_cons_cons] at e
+      rw [slotO_cons]
+      apply fitsOpt_knitFold_part hl.nonvoid hr.nonvoid
+      cases b
+      · exact hl.const ρ e
+      · exact hr.const ρ e
+  dark := by
+    intro π hm hd
+    cases π with
+    | nil => rw [capeAt_nil] at hd; exact absurd hd (knitFold_ne_dark _ _)
+    | cons b ρ =>
+      have hm' : Made (if b then σr else σl) ρ := fun a e => hm a (by rw [springAt_cons_cons]; exact e)
+      have hd' := dark_knitFold hd
+      rw [slotO_cons]
+      cases b
+      · exact hl.dark ρ hm' hd'
+      · exact hr.dark ρ hm' hd'
+
+/-- The sock `[[| |] 0 0]` without provenance, on a part that is a cell. -/
+theorem provO_darkCell {y : Noun} {o : Option Noun} (ho : IsCellO o) : ProvO y Sock.darkCell (A 0) o where
+  nonvoid := by simp [Sock.darkCell]
+  exact := exactAt_zero y o
+  const := fun π _ => fitsOpt_blank (sockAt_blank π darkCell_blank) _
+  dark := fun π _ hd => by
+    cases π with
+    | nil => rw [slotO_nil]; exact ho
+    | cons b ρ => cases b <;> exact absurd hd (capeAt_no_ne_dark ρ)
+
+/-- **The cons of a join keeps the invariant.**  When the join is sure of the cell (neither side has
+provenance) the part is a cell (`ho`), and the cons may claim it; else the cons folds. -/
+theorem provO_joinKnit {y : Noun} {sure : Bool} {Sl Sr : Sock} {σl σr : Noun} {o : Option Noun}
+    (hl : ProvO y Sl σl (slotO o [false])) (hr : ProvO y Sr σr (slotO o [true]))
+    (ho : sure = true → IsCellO o) :
+    ProvO y (joinKnit sure Sl Sr) (Pi.cons σl σr) o := by
+  unfold joinKnit
+  split
+  · rename_i hs; exact provO_knit hl hr (ho hs)
+  · exact provO_knitFold hl hr
 
 /-! ## `+double-int` -/
 
@@ -486,14 +683,22 @@ theorem provO_doubleInt_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact hp
   | mk cb db =>
-    apply doubleInt_cases (fun r => ProvO y r.sock r.src o) hab (provO_dunno y o)
-    intro hno
+    -- when the join is sure of the cell this side has no provenance, and its sock knows a cell: a cell
+    have hcell : So.cell (Sock.mk ca da) = true → sureB ra rb = true → IsCellO o := fun hc hs => by
+      simp only [sureB, Bool.and_eq_true, decide_eq_true_eq] at hs
+      have hp' := hp
+      simp only at hp'
+      rw [hs.1] at hp'
+      exact provO_zero_cell hp' hc
+    apply doubleInt_cases_cell (fun r => ProvO y r.sock r.src o) hab (provO_dunno y o)
+      (fun hc _ hs => provO_darkCell (hcell hc hs))
+    intro hno hc _
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact provO_knit (ih _ _ h1 y _ (hp.part [false])) (ih _ _ h2 y _ (hp.part [true]))
+    exact provO_joinKnit (ih _ _ h1 y _ (hp.part [false])) (ih _ _ h2 y _ (hp.part [true])) (hcell hc)
 
 theorem provO_doubleInt_right' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
     ∀ (y : Noun) (o : Option Noun), ProvO y b.sock b.src o →
@@ -513,14 +718,22 @@ theorem provO_doubleInt_right' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + S
   cases sa with
   | void => rw [doubleInt_void_left rfl hab]; exact hp
   | mk ca da =>
-    apply doubleInt_cases (fun r => ProvO y r.sock r.src o) hab (provO_dunno y o)
-    intro hno
+    -- when the join is sure of the cell this side has no provenance, and its sock knows a cell: a cell
+    have hcell : So.cell (Sock.mk cb db) = true → sureB ra rb = true → IsCellO o := fun hc hs => by
+      simp only [sureB, Bool.and_eq_true, decide_eq_true_eq] at hs
+      have hp' := hp
+      simp only at hp'
+      rw [hs.2] at hp'
+      exact provO_zero_cell hp' hc
+    apply doubleInt_cases_cell (fun r => ProvO y r.sock r.src o) hab (provO_dunno y o)
+      (fun _ hc hs => provO_darkCell (hcell hc hs))
+    intro hno _ hc
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact provO_knit (ih _ _ h1 y _ (hp.part [false])) (ih _ _ h2 y _ (hp.part [true]))
+    exact provO_joinKnit (ih _ _ h1 y _ (hp.part [false])) (ih _ _ h2 y _ (hp.part [true])) (hcell hc)
 
 /-- **`+double-int` keeps the invariant of its first side.** -/
 theorem provO_doubleInt_left {y : Noun} {o : Option Noun} (a b : Anno) (h : ProvO y a.sock a.src o) :
@@ -571,6 +784,21 @@ theorem editDown_eq : ∀ (ax : Nat) (rec don : Noun) (tack : List (Nat × Noun)
       split
       · rw [ih _ hlt _ _ _ hm, editUp_eq]; simp
       · rw [ih _ hlt _ _ _ hm, editUp_eq]; simp
+
+/-- An edit of a part without provenance by a part without provenance has none. -/
+theorem editAt_zero : ∀ (ax : Nat), editAt (A 0) ax (A 0) = A 0 := by
+  intro ax
+  induction ax using Nat.strongRecOn with
+  | _ ax ih =>
+  rw [editAt.eq_def]
+  split
+  · rfl
+  · split
+    · rfl
+    · have hlt := mas_lt ax (by omega)
+      split
+      · rw [show Pi.hed (A 0) = A 0 from rfl, ih _ hlt]; rfl
+      · rw [show Pi.tel (A 0) = A 0 from rfl, ih _ hlt]; rfl
 
 theorem exactAt_cons {y x z : Noun} {o : Option Noun} (hl : ExactAt y x (slotO o [false]))
     (hr : ExactAt y z (slotO o [true])) : ExactAt y (Pi.cons x z) o := by
@@ -662,26 +890,12 @@ theorem provO_darnDown : ∀ (ax : Nat) (y : Noun) (one two : Sock) (rec don : N
   · rename_i hstop
     simp only [Option.some.injEq] at hd
     subst hd
-    have hax1 : 1 ≤ ax := by
-      rcases hstop with h | _
-      · omega
-      · rcases Nat.lt_or_ge ax 1 with h | h
-        · have : ax = 0 := by omega
-          subst this; simp [edit?, axisPath_zero] at he
-        · exact h
-    rw [editDown_eq _ _ _ _ hax1]
+    subst hstop
+    rw [editDown_eq _ _ _ _ (Nat.le_refl 1)]
     apply provO_up hc
-    rcases hstop with rfl | ⟨_, hno⟩
-    · simp only [edit?_one, Option.some.injEq] at he
-      subst he
-      rw [editAt.eq_def]; simpa using h2
-    · apply provO_blank
-      · cases two with
-        | void => exact absurd rfl h2.nonvoid
-        | mk c d =>
-          refine ⟨c, d, rfl, ?_⟩
-          cases c <;> simp_all [Sock.isNo, Cape.isNo]
-      · exact exactAt_editAt ax y rec don n v n'' h1.exact h2.exact he
+    simp only [edit?_one, Option.some.injEq] at he
+    subst he
+    rw [editAt.eq_def]; simpa using h2
   · rename_i hstop
     split at hd
     · simp at hd
@@ -737,25 +951,14 @@ theorem provO_darn {y : Noun} {one two s : Sock} {rec don : Noun} {ax : Nat} {n 
       · exact absurd rfl h1.nonvoid
       · exact absurd rfl h2.nonvoid
     · rename_i hv
-      have hexact : ExactAt y (if rec = A 0 ∧ don = A 0 then A 0 else Pi.editDown rec ax don []) (some n'') := by
-        split
-        · exact exactAt_zero _ _
-        · rw [editDown_eq _ _ _ _ hax1]; exact exactAt_editAt ax y rec don n v n'' h1.exact h2.exact he
-      split at hd
-      · simp only [Option.some.injEq] at hd
-        subst hd
-        exact provO_blank dunno_blank hexact
-      · rename_i hno
-        split
-        · rename_i hz
-          obtain ⟨rfl, rfl⟩ := hz
-          have f1 : Fits one n := by simpa [FitsOpt, sockAt, slotO_nil] using h1.const [] rfl
-          have f2 : Fits two v := by simpa [FitsOpt, sockAt, slotO_nil] using h2.const [] rfl
-          have fs := darn_fits f1 f2 he (by unfold So.darn; rw [if_neg hax, if_neg hv, if_neg hno]; exact hd)
-          refine ⟨?_, exactAt_zero _ _, fun π _ => fitsOpt_sockAt π fs⟩
-          intro h; subst h; exact fs
-        · have := provO_darnDown ax y one two rec don [] [] [] n v n'' s h1 h2 he CtxProv.nil hd
-          simpa [plug] using this
+      have := provO_darnDown ax y one two rec don [] [] [] n v n'' s h1 h2 he CtxProv.nil hd
+      split
+      · -- neither has provenance: the edited provenance is none too
+        rename_i hz
+        obtain ⟨rfl, rfl⟩ := hz
+        rw [editDown_eq _ _ _ _ hax1, editAt_zero] at this
+        simpa [plug, Pi.editUp] using this
+      · simpa [plug] using this
 
 /-! ## `+compose:pi`: the product of a direct call -/
 
@@ -763,12 +966,14 @@ theorem provO_darn {y : Noun} {one two s : Sock} {rec don : Noun} {ax : Nat} {n 
 that fits `T` there fits `S` there. -/
 def PosLe (T S : Sock) : Prop := ∀ ρ o, FitsOpt (sockAt T ρ) o → FitsOpt (sockAt S ρ) o
 
-/-- A weaker sock keeps the invariant. -/
+/-- A weaker sock that has no `[| |]` of its own keeps the invariant. -/
 theorem ProvO.mono_sock {y : Noun} {T S : Sock} {σ : Noun} {o : Option Noun} (h : ProvO y T σ o)
-    (hne : S ≠ Sock.void) (hle : PosLe T S) : ProvO y S σ o where
+    (hne : S ≠ Sock.void) (hle : PosLe T S)
+    (hdk : ∀ π, capeAt S.capeD π = Cape.dark → capeAt T.capeD π = Cape.dark) : ProvO y S σ o where
   nonvoid := hne
   exact := h.exact
   const := fun π e => hle π _ (h.const π e)
+  dark := fun π hm hd => h.dark π hm (hdk π hd)
 
 /-- A sock that may stand for a cell: it knows nothing, or it knows a cell. -/
 def Cellish : Sock → Prop
@@ -814,10 +1019,37 @@ theorem fitsOpt_of_parts {s : Sock} {o : Option Noun} (hs : Cellish s)
         simp only [slotO, slotAtPath, Option.bind_some, FitsOpt, So.hed, So.tel, Fits] at hh ht
         exact Or.inr ⟨d1, d2, a, b, rfl, rfl, hh, ht⟩
 
-/-- A cons of provenances over a sock that may stand for a cell. -/
+/-- A `[| |]` under the root of a sock that may stand for a cell is one of its head. -/
+theorem dark_hed_inv {S : Sock} {ρ : List Bool} (hs : Cellish S)
+    (h : capeAt S.capeD (false :: ρ) = Cape.dark) : capeAt (So.hed S).capeD ρ = Cape.dark := by
+  match S, hs with
+  | Sock.mk Cape.no d, _ => exact absurd h (capeAt_no_ne_dark _)
+  | Sock.mk Cape.yes (Noun.cell d1 d2), _ => exact absurd h (capeAt_yes_ne_dark _)
+  | Sock.mk (Cape.cell ch ct) (Noun.cell d1 d2), _ => exact h
+
+theorem dark_tel_inv {S : Sock} {ρ : List Bool} (hs : Cellish S)
+    (h : capeAt S.capeD (true :: ρ) = Cape.dark) : capeAt (So.tel S).capeD ρ = Cape.dark := by
+  match S, hs with
+  | Sock.mk Cape.no d, _ => exact absurd h (capeAt_no_ne_dark _)
+  | Sock.mk Cape.yes (Noun.cell d1 d2), _ => exact absurd h (capeAt_yes_ne_dark _)
+  | Sock.mk (Cape.cell ch ct) (Noun.cell d1 d2), _ => exact h
+
+/-- A cons of provenances over a sock that may stand for a cell; where the sock is `[| |]` the part is a
+cell (`hd0`). -/
 theorem provO_cons_cellish {y : Noun} {S : Sock} {x z : Noun} {o : Option Noun} (hs : Cellish S)
-    (hne : S ≠ Sock.void) (hl : ProvO y (So.hed S) x (slotO o [false]))
+    (hne : S ≠ Sock.void) (hd0 : S.capeD = Cape.dark → IsCellO o)
+    (hl : ProvO y (So.hed S) x (slotO o [false]))
     (hr : ProvO y (So.tel S) z (slotO o [true])) : ProvO y S (Pi.cons x z) o where
+  dark := by
+    intro π hm hd
+    cases π with
+    | nil => rw [capeAt_nil] at hd; rw [slotO_nil]; exact hd0 hd
+    | cons b ρ =>
+      have hm' : Made (if b then z else x) ρ := fun a e => hm a (by rw [springAt_cons_cons]; exact e)
+      rw [slotO_cons]
+      cases b
+      · exact hl.dark ρ hm' (dark_hed_inv hs hd)
+      · exact hr.dark ρ hm' (dark_tel_inv hs hd)
   nonvoid := hne
   exact := exactAt_cons hl.exact hr.exact
   const := by
@@ -857,12 +1089,14 @@ subject `x` with the sock `S` and the provenance `σ`; the callee's product
 `p` satisfies it on `y'` with the sock `P` and the provenance `m`; the
 callee's product sock knows, at each part that comes from an axis of its
 subject, no more than `S` there (`hstat`); and it may stand for a cell where
-`m` is a cell (`hshape`). -/
+`m` is a cell (`hshape`); and at such a part it has no `[| |]` that `S` does not have there (`hdk`). -/
 theorem provO_compose {x y' p : Noun} {S P : Sock} {σ m : Noun}
     (hy : ProvO x S σ (some y')) (hp : ProvO y' P m (some p))
     (hstat : ∀ π b, springAt m π = A b → b ≠ 0 →
       ∃ q, axisPath b = some q ∧ PosLe (sockAt S q) (sockAt P π))
-    (hshape : ∀ π, isCellN (springAt m π) = true → Cellish (sockAt P π)) :
+    (hshape : ∀ π, isCellN (springAt m π) = true → Cellish (sockAt P π))
+    (hdk : ∀ π b, springAt m π = A b → b ≠ 0 → ∀ q, axisPath b = some q →
+      ∀ ρ, capeAt (sockAt P π).capeD ρ = Cape.dark → capeAt (sockAt S q).capeD ρ = Cape.dark) :
     ProvO x P (Pi.compose m σ) (some p) := by
   rw [compose_eq]
   suffices H : ∀ m' π, springAt m π = m' →
@@ -876,9 +1110,11 @@ theorem provO_compose {x y' p : Noun} {S P : Sock} {σ m : Noun}
     intro π e
     by_cases hb : b = 0
     · subst hb
-      refine ⟨sockAt_ne_void π hp.nonvoid, exactAt_zero _ _, fun ρ e' => ?_⟩
-      rw [← slotO_app, ← sockAt_app]
-      exact hp.const (π ++ ρ) (by rw [springAt_app, e]; exact springAt_zero ρ)
+      refine ⟨sockAt_ne_void π hp.nonvoid, exactAt_zero _ _, fun ρ e' => ?_, fun ρ _ hd => ?_⟩
+      · rw [← slotO_app, ← sockAt_app]
+        exact hp.const (π ++ ρ) (by rw [springAt_app, e]; exact springAt_zero ρ)
+      · rw [← slotO_app]
+        exact hp.dark (π ++ ρ) (Made.of_app (by rw [e]; exact made_zero ρ)) (dark_sockAt π hd)
     · obtain ⟨q, hq, hle⟩ := hstat π b e hb
       have hx := hp.exact π b e hb
       rw [show Pi.composeLoop σ (A b) = Pi.slot σ b by
@@ -889,17 +1125,69 @@ theorem provO_compose {x y' p : Noun} {S P : Sock} {σ m : Noun}
       have : slotO (some p) π = slotO (some y') q := by
         rw [hx]; simp [slot?, hq, slotO]
       rw [this]
-      exact hs.mono_sock (sockAt_ne_void π hp.nonvoid) hle
+      exact hs.mono_sock (sockAt_ne_void π hp.nonvoid) hle (hdk π b e hb q hq)
   | cell h t ih1 ih2 =>
     intro π e
     have hc := hshape π (by rw [e]; rfl)
     apply provO_cons_cellish hc (sockAt_ne_void π hp.nonvoid)
+    · -- a `[| |]` of the callee's product over a cell of provenances: the callee's own claim
+      intro hd
+      refine hp.dark π (fun a e' => by rw [e] at e'; cases e') ?_
+      have := dark_sockAt (S := P) π (ρ := []) (by rw [capeAt_nil]; exact hd)
+      simpa using this
     · have := ih1 (π ++ [false]) (by rw [springAt_app, e]; rfl)
       rw [sockAt_app, slotO_app] at this
       exact this
     · have := ih2 (π ++ [true]) (by rw [springAt_app, e]; rfl)
       rw [sockAt_app, slotO_app] at this
       exact this
+
+/-! ## `+patch-prod` in the strict reading -/
+
+/-- Where the patched product sock is `[| |]` the product is a cell: at a part without provenance by the
+function's own claim (`ProvO.dark`), at an axis of the subject by what the new subject sock says of the
+subject (`hy`), and at a cell of provenances never, since the patch conses with the folding cons. -/
+theorem patchProd_dark {new : Sock} {y : Noun}
+    (hy : ∀ π, capeAt new.capeD π = Cape.dark → IsCellO (slotAtPath y π)) :
+    ∀ (σ : Noun) (S : Sock) (o : Option Noun), ProvO y S σ o →
+      ∀ π, capeAt (patchProd S σ new).sock.capeD π = Cape.dark → IsCellO (slotO o π) := by
+  intro σ
+  induction σ with
+  | atom a =>
+    intro S o h π hd
+    by_cases ha : a = 0
+    · subst ha
+      rw [patchProd_zero] at hd
+      exact h.dark π (made_zero π) hd
+    · rw [patchProd_atom new ha h.nonvoid] at hd
+      obtain ⟨q, hq⟩ := axisPath_pos a (by omega)
+      rw [pull_eq_sockAt (S := new) (by omega) hq] at hd
+      have he := h.exact [] a rfl ha
+      rw [slotO_nil] at he
+      have := hy (q ++ π) (dark_sockAt q hd)
+      rw [slotAtPath_app] at this
+      rw [he]
+      simpa [slot?, hq] using this
+  | cell h t ih1 ih2 =>
+    intro S o hp π hd
+    rw [patchProd_cell new hp.nonvoid] at hd
+    cases π with
+    | nil => rw [capeAt_nil] at hd; exact absurd hd (knitFold_ne_dark _ _)
+    | cons b ρ =>
+      have hd' := dark_knitFold hd
+      rw [slotO_cons]
+      cases b
+      · exact ih1 _ _ (hp.part [false]) ρ hd'
+      · exact ih2 _ _ (hp.part [true]) ρ hd'
+
+/-- **`+patch-prod` is sound in the strict reading.**  A product that satisfies the provenance invariant for
+a subject `y` fits strictly what `+patch-prod` makes of its sock for any subject sock `new` that `y` fits
+strictly.  This is what `+know` needs of a callee's product. -/
+theorem patchProd_fitsStrict {new : Sock} {y : Noun} (hy : FitsStrict new y) (σ : Noun) (S : Sock) (p : Noun)
+    (hR : ProvR y S σ p) : FitsStrict (patchProd S σ new).sock p := by
+  rw [fitsStrict_iff_paths]
+  exact ⟨patchProd_sound hy.fits σ S p hR,
+    fun π hd => patchProd_dark (fitsStrict_iff_paths.mp hy).2 σ S (some p) (provO_iff.mpr hR) π hd⟩
 
 /-! ## `+distribute` and the paths of the subject it records -/
 

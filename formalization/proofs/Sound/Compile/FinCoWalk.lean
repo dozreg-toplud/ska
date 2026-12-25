@@ -464,7 +464,7 @@ needs of the entries at blocks, and (CAPE-NORM) for the cape of the bell.  The f
 form of the block entries' forms; a request at a soft label is read without its form. -/
 theorem coerceSim_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {b : Bell}
     {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) (R : PreStS S.s1 S.nex)
     (hpc : ∀ e ∈ S.nex.laz.ents, ∀ p, HoonMap.get S.s1.sofp e.o = some p → ∀ c,
       HoonMap.get S.s1.soft p.o = some c → ∀ x ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed x.2.1)

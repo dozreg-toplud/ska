@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # The case `%6` toward `%next`: `+fork-sure`, `+sect`, and the case where the need has no entry
 
 
-`sixNextSimpleCS` (Hoon 4208 to 4249): two labels, `+fork-sure` (two needs of the shape of the sure need at fresh
+`sixNextSimpleCS` (Hoon 4294 to 4335): two labels, `+fork-sure` (two needs of the shape of the sure need at fresh
 registers, a join block whose parameters are the registers of the sure need, and the two labels as blocks that hop
 to the join with the registers of their need), the two branches in a region of their own toward those needs,
 `+sect`, the test toward `%pick`, `+copy`.
@@ -619,13 +619,13 @@ structure SimplePost (s : GenSf TM) (r : NextL LS) (s' : GenSf TM) : Prop where
   /-- (ENT): the block handed back is the one `+copy` has made. -/
   ent : EntN s r s'
 
-/-- **`sixNextSimpleCS` returns** (Hoon 4208 to 4249): from `Fresh`, with (LOOK-0) and the normal form of the
+/-- **`sixNextSimpleCS` returns** (Hoon 4294 to 4335): from `Fresh`, with (LOOK-0) and the normal form of the
 sure need of the goal.  Its entries are not read. -/
 theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
     (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
-    (hhr : Hinted env.cod r) (sup : Option Nomm) (region : List Nat) (laz : Lazy LS) (th : Jmp)
+    (hhr : Hinted env.cod r) (region : List Nat) (laz : Lazy LS) (th : Jmp)
     {s : GenSf TM} (hf : Fresh s) (hl : Look0 laz.sure) (hn : NoPNN laz.sure.ned) (hth : Blk s.g th.there) :
-    Ret (sixNextSimpleCS (R sup p) (R sup q) (R sup r) laz th region)
+    Ret (sixNextSimpleCS (R p) (R q) (R r) laz th region)
       s (SimplePost s) := by
   unfold sixNextSimpleCS
   refine Ret.bind (P := fun o s' => o = s.g.bo ∧ s' = ({ s with g := { s.g with bo := s.g.bo + 1 } } : GenSf TM))
@@ -700,7 +700,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
       (by show s.g.bo < sc.g.bo; omega)⟩
   have g1ok : GoalOK ({ sc with g := { sc.g with id := sc.g.id + 1 } } : GenSf TM) (ofSure s1) :=
     GoalOK.of_sure (by unfold Look0; rw [l1]; exact hl) ⟨fk'.nd1, fun x hx => (fk'.rng1 x hx).2⟩ (fk'.norm hn).2
-  refine Ret.bind (hr hhr sup _ (rid :: region) _ hfD (GoalPre.next g1ok th1)) fun nex1 sA P1 => ?_
+  refine Ret.bind (hr hhr _ (rid :: region) _ hfD (GoalPre.next g1ok th1)) fun nex1 sA P1 => ?_
   refine Ret.bind (P := fun _ s' => sA = s') ⟨_, _, rfl, rfl⟩ fun cbt sA' h => ?_
   subst h
   have rA : sc.g.re ≤ sA.g.re := P1.keeps.g.re
@@ -708,7 +708,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
   have g0ok : GoalOK sA (ofSure s0) :=
     GoalOK.of_sure (by unfold Look0; rw [l0]; exact hl)
       ⟨fk'.nd0, fun x hx => Nat.lt_of_lt_of_le (fk'.rng0 x hx).2 rA⟩ (fk'.norm hn).1
-  refine Ret.bind (hq hhq sup _ (rid :: region) sA P1.fresh (GoalPre.next g0ok (th0.keepF P1.keeps)))
+  refine Ret.bind (hq hhq _ (rid :: region) sA P1.fresh (GoalPre.next g0ok (th0.keepF P1.keeps)))
     fun nex0 s2 P2 => ?_
   have hN1 : GoalOK s2 nex1.laz := P1.need.across P2.keeps P2.retire (fun e he g hg => by cases hg)
   have k12 : KeepsF ({ sc with g := { sc.g with id := sc.g.id + 1 } } : GenSf TM) s2 := P1.keeps.trans P2.keeps
@@ -790,7 +790,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
     · rcases (r1 x (side_regs x h)).1 with h' | h'
       · omega
       · exact (fk'.rng1 x h').1
-  refine Ret.bind (hp hhp sup (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s3 hf3
+  refine Ret.bind (hp hhp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s3 hf3
     (GoalPre.pick ⟨rfl, blkY, npY, by show s2.g.bo < s3.g.bo; omega⟩
       ⟨rfl, blkN, npN, by show s2.g.bo + 1 < s3.g.bo; omega⟩)) fun nexCond s7 P7 => ?_
   have hW7 := hW.across P7.keeps P7.retire (fun e he g hg => by cases hg)
@@ -854,13 +854,13 @@ def LerfOK (q r : Nomm) : Prop :=
 /-- **The goal `%next` of `[%6 p q r]`**, from `LerfOK`, the statement on `+lerf` (the theorem `lerfOK`). -/
 theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) : SixNext env R p q r := by
-  intro hhp hhq hhr sup laz th region s hf h0
+  intro hhp hhq hhr laz th region s hf h0
   obtain ⟨hg, ht⟩ := h0
   unfold sixNextLCS
   cases e : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) with
   | true =>
     rw [if_neg (by simp)]
-    exact (six_simple hp hq hr hhp hhq hhr sup region laz th hf hg.look hg.tidy.norm.1 ht.blk).mono fun rr s' P =>
+    exact (six_simple hp hq hr hhp hhq hhr region laz th hf hg.look hg.tidy.norm.1 ht.blk).mono fun rr s' P =>
       ⟨⟨P.keeps, P.fresh, P.need, fun l p' hl' => Or.inl (P.stay l p' hl'),
         fun e' he' _ => Or.inl (P.ents e' he'), fun e' he' => Or.inl (P.ents e' he'),
         fun x hx => Or.inl (P.regs x hx), P.th⟩, P.ent⟩
@@ -878,7 +878,7 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       obtain ⟨k2, hsame, hbo⟩ := h2
       have b2 : s1.g.bo ≤ s2.g.bo := k2.g.keep.bo
       have r2 : s1.g.re ≤ s2.g.re := k2.g.re
-      refine (six_simple hp hq hr hhp hhq hhr sup region (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)
+      refine (six_simple hp hq hr hhp hhq hhr region (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)
         ((hf.keepM k1.keepsM).keepM k2) (fun h => HoonSet.mem_empty 0 h) trivial hbo).mono fun rr s' P => ?_
       refine ⟨⟨k1.keepsM.keepsF.trans (k2.keepsF.trans P.keeps), P.fresh, P.need, fun l p' hl' => ?_,
         fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩,
@@ -894,7 +894,7 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       obtain ⟨k1, f1, l1, n1, rt1, hb1⟩ := h1
       have b1 : s.g.bo ≤ s1.g.bo := k1.g.keep.bo
       have r1 : s.g.re ≤ s1.g.re := k1.g.re
-      refine (six_simple hp hq hr hhp hhq hhr sup region n.laz n.th f1 l1 n1 hb1).mono fun rr s' P => ?_
+      refine (six_simple hp hq hr hhp hhq hhr region n.laz n.th f1 l1 n1 hb1).mono fun rr s' P => ?_
       refine ⟨⟨k1.trans P.keeps, P.fresh, P.need, fun l p' hl' => (rt1 l p' hl').imp (P.stay l p') id,
         fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩, P.ent.mono b1⟩
       · have := P.ents e' he'; omega

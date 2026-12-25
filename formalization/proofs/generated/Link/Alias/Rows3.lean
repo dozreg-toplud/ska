@@ -16,7 +16,8 @@ namespace Gen.Alias
 
 open Nock
 
-theorem row27_claim_checked : rowCl (store.vars base) table fuel base row27 = true := by kernel_rfl
+theorem row27_checked : rowOK (store.vars base) table fuel base row27 = true := by kernel_rfl
+theorem row27_claim_checked : rowCl (store.vars base) table fuel base row27 = true := by simp only [rowCl, row27_checked, Bool.or_true]
 theorem row27_sock_normal : rowU base row27 = true := by kernel_rfl
 
 theorem row28_claim_checked : rowCl (store.vars base) table fuel base row28 = true := by kernel_rfl
@@ -32,11 +33,11 @@ theorem row31_checked : rowOK (store.vars base) table fuel base row31 = true := 
 theorem row31_claim_checked : rowCl (store.vars base) table fuel base row31 = true := by simp only [rowCl, row31_checked, Bool.or_true]
 theorem row31_sock_normal : rowU base row31 = true := by kernel_rfl
 
-theorem row32_claim_checked : rowCl (store.vars base) table fuel base row32 = true := by kernel_rfl
+theorem row32_checked : rowOK (store.vars base) table fuel base row32 = true := by kernel_rfl
+theorem row32_claim_checked : rowCl (store.vars base) table fuel base row32 = true := by simp only [rowCl, row32_checked, Bool.or_true]
 theorem row32_sock_normal : rowU base row32 = true := by kernel_rfl
 
-theorem row33_checked : rowOK (store.vars base) table fuel base row33 = true := by kernel_rfl
-theorem row33_claim_checked : rowCl (store.vars base) table fuel base row33 = true := by simp only [rowCl, row33_checked, Bool.or_true]
+theorem row33_claim_checked : rowCl (store.vars base) table fuel base row33 = true := by kernel_rfl
 theorem row33_sock_normal : rowU base row33 = true := by kernel_rfl
 
 theorem row34_claim_checked : rowCl (store.vars base) table fuel base row34 = true := by kernel_rfl

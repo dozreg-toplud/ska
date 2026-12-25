@@ -40,11 +40,11 @@ def lit : Nomm → Option Noun
 /-- The product of a literal, `[&+x ~]`. -/
 def litAnno (x : Noun) : Anno := ⟨Sock.mk Cape.yes x, A 0⟩
 
-/-- The sock of a `%10` in `+know` (Hoon lines 1621, 1622: `(darn:so sock.prod.rec p.p.nomm sock.prod.don)` beside
+/-- The sock of a `%10` in `+know` (Hoon lines 1694, 1695: `(darn:so sock.prod.rec p.p.nomm sock.prod.don)` beside
 `(edit:pi src.prod.rec p.p.nomm src.prod.don)`), with the springs `rp`, `dp` of the two parts.  `none` where the
 Hoon does not return.  That is where `+darn:so` does not (`So.darn`: at axis `0` it returns `%void` at a `%void`,
 `*sock` at two socks `[%| *]`, and runs `(cap 0)` otherwise), and ALSO at axis `0` with a spring that is not `~`:
-`+edit:pi` (line 524) returns `~` at two springs `~` and otherwise runs `(cap 0)` in its loop, where the model's
+`+edit:pi` (line 565) returns `~` at two springs `~` and otherwise runs `(cap 0)` in its loop, where the model's
 `Pi.edit` returns a junk `A 0`.  The guard is exact; the axis `0` is excluded on the
 totality side by `NoAx0` (`knowGo_nf_some`). -/
 def darnK (rs : Sock) (rp : Noun) (ax : Nat) (ds : Sock) (dp : Noun) : Option Sock :=
@@ -85,13 +85,13 @@ def knowGo (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → 
     (knowGo fold dat res q sub s.2).bind fun f =>
     match info with
     | none => some ((Nomm.n2 s.1.1 f.1.1 none, Anno.dunno), f.2)
-    | some (b, mk) =>
+    | some (b, mk, _) =>
       let k := s.1.2.sock
       (res b k).map fun v =>
       let prod : Anno := match dat b with
         | none => Anno.dunno
         | some d => let pp := patchProd d.prod d.map k; ⟨pp.sock, Pi.compose pp.src s.1.2.src⟩
-      ((Nomm.n2 s.1.1 f.1.1 (some (v, mk)), prod), (b, k) :: f.2)
+      ((Nomm.n2 s.1.1 f.1.1 (some (v, mk, k)), prod), (b, k) :: f.2)
   | Nomm.n3 p, sub, st =>
     (knowGo fold dat res p sub st).map fun r =>
     match fold, known r.1.2.sock, safeNomm r.1.1 with

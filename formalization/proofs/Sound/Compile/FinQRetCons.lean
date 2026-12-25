@@ -38,17 +38,6 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-! ## (CAPE-NORM), no hot jet, the statics -/
 
-theorem capeNorm_of_normCape : ∀ {c : Cape}, NormCape c → capeNorm c = true
-  | Cape.yes, _ => rfl
-  | Cape.no, _ => rfl
-  | Cape.cell h t, hn => by
-    obtain ⟨h1, h2, h3⟩ := hn
-    simp [capeNorm, h1, capeNorm_of_normCape h2, capeNorm_of_normCape h3]
-
-theorem sockNorm_of_normSock : ∀ {s : Sock}, NormSock s → sockNorm s = true
-  | Sock.void, _ => rfl
-  | Sock.mk _ _, hn => capeNorm_of_normCape hn
-
 /-- (CAPE-NORM) of the bells of the table of the driver, from `InvB`. -/
 theorem sockNorm_tabX {lib : Lib} {L : LongB M} (hB : InvB lib L) (fS : SccFuel M) (j : JX M R)
     (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm) :
@@ -72,6 +61,7 @@ theorem tabOK_tabX {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M R} (hfl
     obtain ⟨p, hp⟩ := hfl b e he
     exact ⟨p.1, by show (Treap.get j.flags b).map (·.1) = some p.1; rw [hp]; rfl⟩
   less := scan_less hB
+  wf := scan_wf hB
   hot := fun b nd h => by rw [tabX_hot] at h; cases h
 
 /-! ## The fields of `RdHyp` at the table of the driver -/

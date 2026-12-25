@@ -500,7 +500,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
     split at h
     · rename_i hp
       refine ⟨(hgo _ _ _ _ _ _ _ _ _ hi hsub h).1, fun γ => ?_⟩
-      refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b)))), sub, mk, true,
+      refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C a b)), sub, mk, true,
           df, gs.at γ), (out, gs'.at (γ + 1)))]) (g' := gs'.at (γ + 1)) tabIn_none
           (by simpa using hgo.ch hi hsub h _ _) ?_ rfl
       simp only [SkaModel.folStep, hs, if_pos hp]
@@ -651,6 +651,22 @@ theorem gCore_put (g : Callgraph M) (i : Ident) (d : FDatum M) :
   simp only [gCore, Graph.put, Treap.get_put]
   split <;> rfl
 
+/-- What `runEnd` returns, when it returns: `runDatum` returned some `rd`
+(it compares the products through `+fold-dark`, which crashes on a cell cape
+over an atom), and the graph of the result is the graph before with the
+identity set to the datum of `rd`. -/
+theorem runEnd_some {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R}
+    {r : (Nat × Bool × Bool) × SkaState M R} (h : runEnd id data out gs = some r) :
+    ∃ rd, runDatum (Treap.has gs.st.moved id) id.1 out gs.gen data.core = some rd ∧
+      gCore r.2.g = Graph.put (gCore gs.st.g) id rd.1 ∧ r.1 = (gs.low, gs.back, rd.2.2) := by
+  unfold runEnd at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨rd, hrd, rfl⟩ := h
+  refine ⟨rd, hrd, ?_, rfl⟩
+  simp only
+  rw [gCore_put]
+  split <;> rfl
+
 /-- **The write of `+run` is a `GStepR.run`**: the graph after `+run` is the
 graph after its `fol-loop` with the identity set to `runDatum` of the run,
 from the datum the identity had when the run began (`hold`: the identity's
@@ -658,16 +674,12 @@ entry is the same at the end of its own `fol-loop`, which `AnaInv.lean`
 proves). -/
 theorem runEnd_gStepR {P : Sock → Noun → TabEntry → Prop} (hP : ∀ tab, TabIn P tab → TabWF tab)
     {n : Nat} {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R}
-    (hF : FolTopR P n id.1 id.2 out gs.gen) (hold : gCore gs.st.g id = some data.core) :
-    GStepR (gCore gs.st.g) (gCore (runEnd id data out gs).2.g) := by
-  have e : gCore (runEnd id data out gs).2.g =
-      Graph.put (gCore gs.st.g) id (runDatum (Treap.has gs.st.moved id) id.1 out gs.gen data.core).1 := by
-    unfold runEnd
-    simp only
-    rw [gCore_put]
-    split <;> rfl
+    (hF : FolTopR P n id.1 id.2 out gs.gen) (hold : gCore gs.st.g id = some data.core)
+    {r : (Nat × Bool × Bool) × SkaState M R} (hr : runEnd id data out gs = some r) :
+    GStepR (gCore gs.st.g) (gCore r.2.g) := by
+  obtain ⟨rd, hrd, e, _⟩ := runEnd_some hr
   rw [e]
-  exact GStepR.run hP hF hold
+  exact GStepR.run hP hF hold hrd
 
 end Ana
 end SkaModel

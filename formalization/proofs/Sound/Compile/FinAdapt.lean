@@ -41,7 +41,7 @@ theorem noJmp_gen0 (t : Nat) : NoJmp (GenSf.ofGen (gen0 : Gen TM)) t :=
 state behind `+run` of a compile.  The compile starts from `gen0`, where `bo-gen` is 1 and nothing jumps. -/
 theorem MemberSteps.runLeaves_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) : RunLeaves S.s1 S.nex.th.there := by
   obtain ⟨h0, hth, hpl⟩ := run_leaves env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run
     stOK_gen0 ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
@@ -69,7 +69,7 @@ theorem laxFlatR_eq : ∀ n : Need, laxFlatR n = laxFlat n
 the state behind `+run` of a compile. -/
 theorem MemberSteps.preStS_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) : PreStS S.s1 S.nex :=
   run_preStS env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
@@ -78,7 +78,7 @@ theorem MemberSteps.preStS_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
 has (COVER) strict of its parts alone. -/
 theorem MemberSteps.reqCov_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ o e, HoonMap.get S.s1.soft o = some e → ∀ q ∈ e.req, ReqCov e q :=
   fun o e he q hq => (run_reqCov env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
@@ -89,7 +89,7 @@ theorem MemberSteps.reqCov_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
 `+run` are apart, and the node of a soft label is apart from the node of every recorded request of its call. -/
 theorem MemberSteps.reqN_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) : ReqN S.s1 :=
   run_reqN env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
@@ -99,7 +99,7 @@ theorem MemberSteps.reqN_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {c
 of the bond of a call open behind `+run` names a register of the need of a try of a recorded request of the call. -/
 theorem MemberSteps.reqFree_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ o e, HoonMap.get S.s1.soft o = some e → ∀ q ∈ e.req, ReqFree S.s1 o e q :=
   run_reqFree env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
@@ -110,7 +110,7 @@ theorem MemberSteps.reqFree_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 open call. -/
 theorem MemberSteps.free_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ x sur, (x, sur) ∈ ((S.nex.th.there, S.nex.laz.sure) :: S.nex.laz.ents.map fun e => (e.o, e.sure)) →
       HoonMap.get S.s1.sofp x = none → ∀ d ∈ flattenNeed sur.ned, ∀ o2 e2, HoonMap.get S.s1.soft o2 = some e2 →
@@ -122,7 +122,7 @@ theorem MemberSteps.free_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {c
 `then.nex` and the label of an entry of the need handed back are the epilogue of no open deferred `%mean`. -/
 theorem MemberSteps.epi_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ x sur, (x, sur) ∈ ((S.nex.th.there, S.nex.laz.sure) :: S.nex.laz.ents.map fun e => (e.o, e.sure)) →
       ∀ o2 e2, HoonMap.get S.s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x :=
@@ -133,7 +133,7 @@ theorem MemberSteps.epi_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
 behind no epilogue of an open deferred `%mean`. -/
 theorem MemberSteps.before_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ x e, HoonMap.get S.s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
       ¬ Before S.s1 x epil S.nex.th.there :=
@@ -144,7 +144,7 @@ theorem MemberSteps.before_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
 `+run` hands back there is no cell, at the sure part and at every entry. -/
 theorem MemberSteps.laxFlat_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     laxFlat S.nex.laz.sure.ned = true ∧ ∀ e ∈ S.nex.laz.ents, laxFlat e.sure.ned = true := by
   obtain ⟨h1, h2⟩ := (S.preStS_of hc hen hsr hcl).laxFlat
@@ -155,7 +155,7 @@ pending registers `PendP` of the state behind `+run` of a compile.  The facts th
 the start state needs hold of a state with no soft call open. -/
 theorem MemberSteps.preR_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) : PreR env.need S.s1 (PendP S.s1 S.nex.laz) :=
   run_preR_of_none env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
@@ -228,7 +228,7 @@ the states of a compile. -/
 (ENT-SHAPE) against the need of its call and holds no `%lax`. -/
 theorem MemberSteps.reqSh_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) : ReqShAll S.s1 :=
   run_reqSh env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
@@ -237,7 +237,7 @@ theorem MemberSteps.reqSh_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
 /-- **THE ADAPTER of (BOND-POS)** (`run_bondPos`). -/
 theorem MemberSteps.bondPos_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) : BondPos S.s1 :=
   (run_bondPos env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
@@ -247,7 +247,7 @@ theorem MemberSteps.bondPos_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 /-- **THE ADAPTER of the three clauses of an entry at a soft label** (`run_entR`). -/
 theorem MemberSteps.entR_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ e ∈ S.nex.laz.ents, ∀ p, HoonMap.get S.s1.sofp e.o = some p → ∀ c, HoonMap.get S.s1.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre :=
@@ -260,7 +260,7 @@ recorded requests and (REQ-SHAPE)), and every call open at s3 was open behind `+
 run of code is read. -/
 theorem MemberSteps.walkT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM) = some ((), S.s3) ∧
       ∃ P', WI env.need S.s3 P' ∧ RI S.s3 P' ∧
@@ -297,11 +297,11 @@ of (RUN) hands back for the need of `nex`): no register of the need of an entry 
 need of the call of the label. -/
 theorem MemberSteps.piece_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ e ∈ S.nex.laz.ents, ∀ p, HoonMap.get S.s1.sofp e.o = some p → ∀ c, HoonMap.get S.s1.soft p.o = some c →
       ∀ x ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed x.2.1 := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (S.nex, S.s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (S.nex, S.s1) := by
     simpa [runModel] using S.run
   have H := (closesP (gul := gul) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ S.s1 S.nex h' trivial
     (EnvIf.any _) stOK_gen0 trivial
@@ -318,7 +318,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 `MemberSteps.walkT_of`. -/
 theorem MemberSteps.sim_T_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) (hcn : capeNorm S.cape = true) :
     CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3 ∧
     (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true :=
@@ -333,7 +333,7 @@ end blurGen
 discharged.  What it still takes: (CAPE-NORM) for the cape of the bell. -/
 theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
     (hcn : capeNorm S.cape = true) :
     FinAt (gul := gul) env.need code b nm str :=

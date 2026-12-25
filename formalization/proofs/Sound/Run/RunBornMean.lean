@@ -4,7 +4,7 @@ import proofs.Sound.Run.RunBlurTrace
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (BORN-MEAN): the soft call of kind `%mean` is born (Hoon lines 4329 to 4336)
+/-! # (BORN-MEAN): the soft call of kind `%mean` is born (Hoon lines 4421 to 4426)
 
 The deferred `[%mean p b q body k]` at `mono` `|` whose trap formula is not `+sound` for the need of the arm:
 
@@ -31,8 +31,8 @@ premises, both facts of the analysis:
 
 * (TRAP-CELL) at `x`: `x` is no atom where `+cell-sure` says the sock of the bell knows a cell (there the cut
   has no branch: `softCut_none_sure`);
-* the sock of the bell is not `%void` (Hoon line 1939, "by this point the sock of a bell is never %void"; the
-  trap's product sock is a cell at line 2700): `+soft-cons` takes `+.k` where the need has nothing.  For a call
+* the sock of the bell is not `%void` (Hoon line 2012, "by this point the sock of a bell is never %void"; the
+  trap's product sock is a cell at line 2786): `+soft-cons` takes `+.k` where the need has nothing.  For a call
   this comes from "the subject fits the bell" (`subjectOf_reb`); a `%mean` has no such annotation.
 
 Contents: `map_unproxy_none`, `hed_ne_void`, `tel_ne_void`, `subjectOf_some`, `born_run_eq2`, `born_kont2`, `born_law2C`.
@@ -75,9 +75,7 @@ theorem knit_mk_ne_void (c : Cape) (d : Noun) {k : Sock} (h : k ≠ Sock.void) :
     So.knit (Sock.mk c d) k ≠ Sock.void := by
   cases k with
   | void => exact absurd rfl h
-  | mk r d2 =>
-    show (if Ca.con c r = Cape.no then Sock.dunno else Sock.mk (Ca.con c r) (C d d2)) ≠ Sock.void
-    split <;> simp [Sock.dunno]
+  | mk r d2 => exact fun e => Sock.noConfusion e
 
 /-- **`kno` of `+soft-emit` is not `%void`** when the callee's sock is not. -/
 theorem softKno_ne_void {e : SoftCall} (h : e.b.less ≠ Sock.void) : softKno e ≠ Sock.void := by

@@ -17,11 +17,16 @@ from what the analysis of the poke gives:
   have one (`datBells`, `pokeDat_mem`).
 * **No crash** (`StepInv`): `+know` with `idc` returns on a nomm with no `%10`
   at axis `0` (`knowGo_nf_some`, `NoAx0Dat` of `poke_datFacts`); `+huge:so`
-  and `+norm-sock` return on `Tidy` socks (`huge_tidy`, `normSockH_tidy`),
-  which `+uni-sock`, `+purr:so`, the meet, the bake, the rebake (`bakeOf_some`,
-  `rebakeG_some`) and `+know`'s products and sites (`knowGo_tp`, from tidy
-  datum products) keep.  Every queued bell has a datum (it is a site of a
-  datum, `BakeEnvOK.calls`) and a bake (bakes are never dropped).
+  and `+norm-sock` return on loosely tidy socks (`huge_tidyLoose`,
+  `normSockH_tidyLoose`).  A loosely tidy sock (`TidyLoose`,
+  `PassMeasureK.lean`) is a tidy one that may hold cells `[| |]`: the sock
+  `[[| |] 0 0]` of a cons of two unknown nouns is loosely tidy and not tidy.
+  `+uni-sock`, `+purr:so`, the meet and `+know`'s products and sites
+  (`knowGo_tp`, from loosely tidy datum products) keep socks loosely tidy.
+  The bake and the rebake (`bakeOf_some`, `rebakeG_some`) are tidy, because
+  each is a code requirement or made by `+norm-sock`.  Every queued bell has
+  a datum (it is a site of a datum, `BakeEnvOK.calls`) and a bake (bakes are
+  never dropped).
 * **Variants**: `+pick:so` returns on a code bell with a tidy code
   requirement because its variants are tidy (`InvB.varsTidy`: a bake is the
   code requirement or a `+norm-sock`, `bakes_norm`).
@@ -39,9 +44,9 @@ namespace Bake
 
 variable {M : Type → Type → Type} [Treap M]
 
-/-! ## Tidy socks through the bake -/
+/-! ## Loosely tidy socks through the bake -/
 
-theorem normCD_tidy : ∀ {c : Cape} {d : Noun}, TidyC c d → ∃ p, normCD c d = some p := by
+theorem normCD_tidyLoose : ∀ {c : Cape} {d : Noun}, TidyLooseC c d → ∃ p, normCD c d = some p := by
   intro c
   induction c with
   | no => intro d _; exact ⟨_, rfl⟩
@@ -51,60 +56,77 @@ theorem normCD_tidy : ∀ {c : Cape} {d : Noun}, TidyC c d → ∃ p, normCD c d
     cases d with
     | atom a => exact absurd hc id
     | cell x y =>
-      obtain ⟨l, hl⟩ := ih1 hc.2.1
-      obtain ⟨r, hr⟩ := ih2 hc.2.2
+      obtain ⟨l, hl⟩ := ih1 hc.1
+      obtain ⟨r, hr⟩ := ih2 hc.2
       simp [normCD, hl, hr]
 
-/-- **`+norm-sock` does not crash on a tidy sock.** -/
-theorem normSockH_tidy {s : Sock} (h : Tidy s) : ∃ s', normSockH s = some s' := by
+/-- **`+norm-sock` does not crash on a loosely tidy sock**: its one crash is
+`-.data` on a cell cape over atom data. -/
+theorem normSockH_tidyLoose {s : Sock} (h : TidyLoose s) : ∃ s', normSockH s = some s' := by
   cases s with
   | void => exact ⟨_, rfl⟩
   | mk c d =>
-    obtain ⟨p, hp⟩ := normCD_tidy (c := c) (d := d) h
+    obtain ⟨p, hp⟩ := normCD_tidyLoose (c := c) (d := d) h
     exact ⟨Sock.mk p.1 p.2, by simp [normSockH, hp]⟩
 
-theorem tidy_uniSock : ∀ (k : Nat) (a b : Sock), So.depth a + So.depth b < k → Tidy a → Tidy b →
-    Tidy (uniSock a b) := by
+/-- `+norm-sock` does not crash on a tidy sock. -/
+theorem normSockH_tidy {s : Sock} (h : Tidy s) : ∃ s', normSockH s = some s' :=
+  normSockH_tidyLoose (tidy_loose h)
+
+theorem tidyLoose_uniSock : ∀ (k : Nat) (a b : Sock), So.depth a + So.depth b < k → TidyLoose a → TidyLoose b →
+    TidyLoose (uniSock a b) := by
   intro k
   induction k with
   | zero => intro _ _ h; omega
   | succ k ih =>
     intro a b hk ha hb
-    refine uniSock_cases a b Tidy ha hb fun ah aT da bh bT db ea eb => ?_
+    refine uniSock_cases a b TidyLoose ha hb fun ah aT da bh bT db ea eb => ?_
     subst ea; subst eb
     have d1 := So.depth_hed_lt (ch := ah) (ct := aT) (d := da)
     have d2 := So.depth_hed_lt (ch := bh) (ct := bT) (d := db)
     have d3 := So.depth_tel_lt (ch := ah) (ct := aT) (d := da)
     have d4 := So.depth_tel_lt (ch := bh) (ct := bT) (d := db)
-    exact tidy_knit (ih _ _ (by omega) (tidy_hed ha) (tidy_hed hb)) (ih _ _ (by omega) (tidy_tel ha) (tidy_tel hb))
+    exact tidyLoose_knit (ih _ _ (by omega) (tidyLoose_hed ha) (tidyLoose_hed hb))
+      (ih _ _ (by omega) (tidyLoose_tel ha) (tidyLoose_tel hb))
 
-theorem tidy_purrData (d1 d2 : Noun) : Tidy (So.purrData d1 d2) := by
+theorem tidyLoose_purrData (d1 d2 : Noun) : TidyLoose (So.purrData d1 d2) := by
   fun_induction So.purrData d1 d2 with
   | case1 => trivial
-  | case2 _ _ _ _ _ ih1 ih2 => exact tidy_knit ih1 ih2
-  | case3 => exact tidy_dunno
+  | case2 _ _ _ _ _ ih1 ih2 => exact tidyLoose_knit ih1 ih2
+  | case3 => exact tidyLoose_dunno
 
-theorem tidy_purr (one two : Sock) : Tidy one → Tidy two → Tidy (So.purr one two) := by
+/-- **`+purr:so` keeps loosely tidy socks.**  The meet of two tidy socks need
+not be tidy: of `[[& |] 5 0]` and `[[& |] 6 0]` it is the cons of two unknown
+socks, `[[| |] 0 0]`. -/
+theorem tidyLoose_purr (one two : Sock) : TidyLoose one → TidyLoose two → TidyLoose (So.purr one two) := by
   fun_induction So.purr one two with
   | case1 => exact fun h _ => h
   | case2 => exact fun _ h => h
   | case3 => exact fun h _ => h
-  | case4 => exact fun _ _ => tidy_dunno
-  | case5 => exact fun _ _ => tidy_purrData _ _
-  | case6 _ _ _ _ _ _ _ ih2 ih1 =>
-    exact fun h1 h2 => tidy_knit (ih2 (tidy_hed h1) (tidy_hed h2)) (ih1 (tidy_tel h1) (tidy_tel h2))
-  | case7 _ _ _ _ _ _ _ _ ih2 ih1 =>
-    exact fun h1 h2 => tidy_knit (ih2 (tidy_hed h1) (tidy_hed h2)) (ih1 (tidy_tel h1) (tidy_tel h2))
-  | case8 => exact fun _ _ => tidy_dunno
+  | case4 => exact fun _ _ => tidyLoose_dunno
+  | case5 => exact fun h _ => h
+  | case6 => exact fun _ _ => tidyLoose_dunno
+  | case7 => exact fun _ _ => tidyLoose_purrData _ _
+  | case8 =>
+    rename_i ih2 ih1
+    exact fun h1 h2 => tidyLoose_knit (ih2 (tidyLoose_hed h1) (tidyLoose_hed h2))
+      (ih1 (tidyLoose_tel h1) (tidyLoose_tel h2))
+  | case9 =>
+    rename_i ih2 ih1
+    exact fun h1 h2 => tidyLoose_knit (ih2 (tidyLoose_hed h1) (tidyLoose_hed h2))
+      (ih1 (tidyLoose_tel h1) (tidyLoose_tel h2))
+  | case10 => exact fun _ _ => tidyLoose_dunno
 
-theorem tidy_meet : ∀ (ks : List Sock) (k : Sock), Tidy k → (∀ k' ∈ ks, Tidy k') → Tidy (meet k ks)
+theorem tidyLoose_meet : ∀ (ks : List Sock) (k : Sock), TidyLoose k → (∀ k' ∈ ks, TidyLoose k') →
+    TidyLoose (meet k ks)
   | [], _, h, _ => h
   | k' :: ks, k, h, hs =>
-    tidy_meet ks _ (tidy_purr _ _ (hs k' List.mem_cons_self) h) (fun x hx => hs x (List.mem_cons_of_mem _ hx))
+    tidyLoose_meet ks _ (tidyLoose_purr _ _ (hs k' List.mem_cons_self) h)
+      (fun x hx => hs x (List.mem_cons_of_mem _ hx))
 
-/-- **The bake returns** on a tidy code requirement and tidy socks of the
-sites, and is tidy. -/
-theorem bakeOf_some {lessc : Sock} {ks : List Sock} (hl : Tidy lessc) (hk : ∀ k ∈ ks, Tidy k) (fixed : Bool) :
+/-- **The bake returns** on a tidy code requirement and loosely tidy socks of
+the sites, and is tidy: it is the code requirement or made by `+norm-sock`. -/
+theorem bakeOf_some {lessc : Sock} {ks : List Sock} (hl : Tidy lessc) (hk : ∀ k ∈ ks, TidyLoose k) (fixed : Bool) :
     ∃ s, bakeOf fixed lessc ks = some s ∧ Tidy s := by
   cases fixed
   · cases ks with
@@ -112,8 +134,8 @@ theorem bakeOf_some {lessc : Sock} {ks : List Sock} (hl : Tidy lessc) (hk : ∀ 
       obtain ⟨s, hs⟩ := normSockH_tidy hl
       exact ⟨s, by simpa [bakeOf] using hs, tidy_normSockH hs⟩
     | cons k0 ks0 =>
-      obtain ⟨both, hb⟩ := normSockH_tidy (tidy_uniSock _ _ _ (Nat.lt_succ_self _) hl
-        (tidy_meet ks0 k0 (hk k0 List.mem_cons_self) fun x hx => hk x (List.mem_cons_of_mem _ hx)))
+      obtain ⟨both, hb⟩ := normSockH_tidyLoose (tidyLoose_uniSock _ _ _ (Nat.lt_succ_self _) (tidy_loose hl)
+        (tidyLoose_meet ks0 k0 (hk k0 List.mem_cons_self) fun x hx => hk x (List.mem_cons_of_mem _ hx)))
       have hbt : Tidy both := tidy_normSockH hb
       obtain ⟨x, hx⟩ := Ana.huge_tidy hl hbt
       cases x
@@ -131,18 +153,18 @@ theorem rebakeG_some {bake : Sock} {old : Option Sock} (hb : Tidy bake) (ho : �
     have hot := ho o rfl
     obtain ⟨x, hx⟩ := Ana.huge_tidy hb hot
     cases x
-    · obtain ⟨s, hs⟩ := normSockH_tidy (tidy_purr _ _ hb hot)
+    · obtain ⟨s, hs⟩ := normSockH_tidyLoose (tidyLoose_purr _ _ (tidy_loose hb) (tidy_loose hot))
       exact ⟨s, g + 1, by simp [rebakeG, hx, hs], tidy_normSockH hs⟩
     · exact ⟨bake, g, by simp [rebakeG, hx], hb⟩
 
-theorem pickFold_some (k : Sock) (hk : Tidy k) :
+theorem pickFold_some (k : Sock) (hk : TidyLoose k) :
     ∀ (l : List Bell) (b : Option Bell), (∀ v ∈ l, Tidy v.less) → (∀ u, b = some u → Tidy u.less) →
       ∃ b', l.foldl (pickGate k) (some b) = some b' ∧ ∀ u, b' = some u → Tidy u.less
   | [], b, _, hb => ⟨b, rfl, hb⟩
   | v :: l, b, hl, hb => by
     have hv := hl v List.mem_cons_self
     have hl' : ∀ w ∈ l, Tidy w.less := fun w hw => hl w (List.mem_cons_of_mem _ hw)
-    obtain ⟨x, hx⟩ := Ana.huge_tidy hv hk
+    obtain ⟨x, hx⟩ := Ana.huge_tidyLoose (tidy_loose hv) hk
     cases x
     · have e : pickGate k (some b) v = some b := by simp [pickGate, hx]
       rw [List.foldl_cons, e]
@@ -161,11 +183,12 @@ theorem pickFold_some (k : Sock) (hk : Tidy k) :
         · exact hv
         · exact hb _ rfl
 
-/-- **`+pick` does not crash** on tidy socks. -/
-theorem pick_some {vars : M Bell (M Bell Unit)} {c : Bell} {k : Sock} (hc : Tidy c.less) (hk : Tidy k)
+/-- **`+pick` does not crash** on a tidy code requirement, tidy variants and
+a loosely tidy sock of the site. -/
+theorem pick_some {vars : M Bell (M Bell Unit)} {c : Bell} {k : Sock} (hc : Tidy c.less) (hk : TidyLoose k)
     (hvars : ∀ v, Treap.has (Treap.gut vars c Treap.empty) v = true → Tidy v.less) : ∃ p, pick vars c k = some p := by
   unfold pick
-  obtain ⟨x, hx⟩ := Ana.huge_tidy hc hk
+  obtain ⟨x, hx⟩ := Ana.huge_tidyLoose (tidy_loose hc) hk
   rw [hx, Option.bind_some]
   cases x
   · exact ⟨_, rfl⟩
@@ -179,14 +202,14 @@ theorem pick_some {vars : M Bell (M Bell Unit)} {c : Bell} {k : Sock} (hc : Tidy
 /-- **The `roll` over the sites returns**, and the callees of `new` are
 callees of its sites. -/
 theorem newFold_some (vars : M Bell (M Bell Unit)) (hvars : VarsTidy vars) :
-    ∀ (l : List Site) (acc : M Bell (List Sock)), (∀ s ∈ l, Tidy s.1.less ∧ Tidy s.2) →
+    ∀ (l : List Site) (acc : M Bell (List Sock)), (∀ s ∈ l, Tidy s.1.less ∧ TidyLoose s.2) →
       ∃ new, l.foldl (newStep vars) (some acc) = some new ∧
         ∀ b ks, Treap.get new b = some ks → Treap.get acc b ≠ none ∨ ∃ k, (b, k) ∈ l
   | [], acc, _ => ⟨acc, rfl, fun b ks h => Or.inl (by rw [h]; simp)⟩
   | s :: l, acc, hl => by
     obtain ⟨p, hp⟩ := pick_some (vars := vars) (hl s List.mem_cons_self).1 (hl s List.mem_cons_self).2
       (fun v hv => hvars s.1 v hv (hl s List.mem_cons_self).1)
-    have hl' : ∀ x ∈ l, Tidy x.1.less ∧ Tidy x.2 := fun x hx => hl x (List.mem_cons_of_mem _ hx)
+    have hl' : ∀ x ∈ l, Tidy x.1.less ∧ TidyLoose x.2 := fun x hx => hl x (List.mem_cons_of_mem _ hx)
     cases p with
     | some v =>
       have h1 : newStep vars (some acc) s = some acc := by simp [newStep, hp]
@@ -227,8 +250,8 @@ def siteBells : Nomm → List Bell
   | Nomm.n12 p q => siteBells p ++ siteBells q
   | Nomm.mean p b q _ _ => siteBells p ++ [b] ++ siteBells q
 
-/-- The sites `r` extends `st` with have a bell of `A` and a tidy sock. -/
-def SitesIn (st r : List Site) (A : List Bell) : Prop := ∀ s ∈ r, s ∈ st ∨ (s.1 ∈ A ∧ Tidy s.2)
+/-- The sites `r` extends `st` with have a bell of `A` and a loosely tidy sock. -/
+def SitesIn (st r : List Site) (A : List Bell) : Prop := ∀ s ∈ r, s ∈ st ∨ (s.1 ∈ A ∧ TidyLoose s.2)
 
 theorem SitesIn.refl (st : List Site) (A : List Bell) : SitesIn st st A := fun _ h => Or.inl h
 
@@ -243,7 +266,8 @@ theorem SitesIn.trans {st l r : List Site} {A B : List Bell} (ha : SitesIn st l 
 theorem SitesIn.mono {st r : List Site} {A B : List Bell} (h : SitesIn st r A) (hs : ∀ x ∈ A, x ∈ B) :
     SitesIn st r B := fun s hm => (h s hm).imp id fun ⟨h1, h2⟩ => ⟨hs _ h1, h2⟩
 
-theorem SitesIn.cons {st l : List Site} {A : List Bell} (h : SitesIn st l A) {b : Bell} {k : Sock} (hk : Tidy k) :
+theorem SitesIn.cons {st l : List Site} {A : List Bell} (h : SitesIn st l A) {b : Bell} {k : Sock}
+    (hk : TidyLoose k) :
     SitesIn st ((b, k) :: l) (A ++ [b]) := fun s hs => by
   rcases List.mem_cons.mp hs with rfl | hs
   · exact Or.inr ⟨List.mem_append_right _ List.mem_cons_self, hk⟩
@@ -251,9 +275,9 @@ theorem SitesIn.cons {st l : List Site} {A : List Bell} (h : SitesIn st l A) {b 
 
 theorem annoTP_lit (x : Noun) : AnnoTP (litAnno x) := ⟨tidy_yes x, piNorm_atom 0⟩
 
-/-- **`+know` keeps tidy socks**: from a subject with a tidy sock and a
-normal provenance, and datums whose products are, the product is, and every
-site it adds is a bell of `siteBells` with a tidy sock. -/
+/-- **`+know` keeps loosely tidy socks**: from a subject with a loosely tidy
+sock and a normal provenance, and datums whose products are, the product is,
+and every site it adds is a bell of `siteBells` with a loosely tidy sock. -/
 theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → Sock → Option Bell)
     (hdat : ∀ b d, dat b = some d → AnnoTP ⟨d.prod, d.map⟩) :
     ∀ (nm : Nomm) (sub : Anno) (st : List Site) (r : (Nomm × Anno) × List Site),
@@ -281,7 +305,7 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
         · cases hprod; exact hs
         · simp only [Option.map_eq_some_iff] at hprod
           obtain ⟨s', hs', rfl⟩ := hprod
-          exact ⟨tidy_pull hs.1 hs', piNorm_slot _ _ hs.2⟩
+          exact ⟨tidyLoose_pull hs.1 hs', piNorm_slot _ _ hs.2⟩
       split at h <;> (cases h; refine ⟨?_, SitesIn.refl _ _⟩)
       · exact ⟨hp.1, piNorm_atom 0⟩
       · exact hp
@@ -299,7 +323,7 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
     split at h
     · cases h
       exact ⟨annoTP_dunno, (a2.trans b2).mono fun x hx => List.mem_append_left _ hx⟩
-    · rename_i b mk
+    · rename_i b mk _a
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨v, _, rfl⟩ := h
       refine ⟨?_, ((a2.trans b2).cons a1.1).mono fun x hx => by simpa [siteBells] using hx⟩
@@ -370,7 +394,7 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
     · cases h; exact ⟨annoTP_lit _, a2.trans b2⟩
     · simp only [Option.map_eq_some_iff] at h
       obtain ⟨s, hs', rfl⟩ := h
-      exact ⟨⟨tidy_darn b1.1 a1.1 (darnK_some hs'), piNorm_edit b1.2 a1.2⟩, a2.trans b2⟩
+      exact ⟨⟨tidyLoose_darn b1.1 a1.1 (darnK_some hs'), piNorm_edit b1.2 a1.2⟩, a2.trans b2⟩
   | n11s tag q body ih =>
     intro sub st r h hs
     simp only [knowGo, Option.map_eq_some_iff] at h
@@ -404,10 +428,10 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
 
 /-! ## The touches -/
 
-/-- Every bake and every sock a callee is told is tidy. -/
+/-- Every bake is tidy and every sock a callee is told is loosely tidy. -/
 def BTidy (st : BSt M) : Prop :=
   (∀ c s, Treap.get st.bak c = some s → Tidy s) ∧
-    ∀ c b ks, Treap.get (Treap.gut st.inn c Treap.empty) b = some ks → ∀ k ∈ ks, Tidy k
+    ∀ c b ks, Treap.get (Treap.gut st.inn c Treap.empty) b = some ks → ∀ k ∈ ks, TidyLoose k
 
 theorem touchStep_out {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : Bell} {ch ch' : List Bell}
     {st st' : BSt M} (h : touchStep E cur new (some (ch, st)) c = some (ch', st')) : st'.out = st.out := by
@@ -422,19 +446,19 @@ theorem touchStep_out {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : 
 bake (perhaps changed), and queues at most the callee, which then has a
 bake. -/
 theorem touchStep_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : Bell} {ch : List Bell}
-    {st : BSt M} (hT : BTidy st) (hnew : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, Tidy k)
+    {st : BSt M} (hT : BTidy st) (hnew : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, TidyLoose k)
     (hc : c ≠ E.root → Tidy c.less) :
     ∃ ch' st', touchStep E cur new (some (ch, st)) c = some (ch', st') ∧ BTidy st' ∧ st'.out = st.out ∧
       (∀ b s, Treap.get st.bak b = some s → ∃ s', Treap.get st'.bak b = some s') ∧
       ∀ b ∈ ch', b ∈ ch ∨ (b = c ∧ ∃ s, Treap.get st'.bak b = some s) := by
   have hm : ∀ b ks, Treap.get (innUpd new cur c (Treap.gut st.inn c Treap.empty)) b = some ks →
-      ∀ k ∈ ks, Tidy k := by
+      ∀ k ∈ ks, TidyLoose k := by
     intro b ks hb k hk
     rcases innUpd_get _ _ _ _ _ hb with h0 | h0
     · exact hT.2 c b ks h0 k hk
     · exact hnew c ks h0 k hk
   have hks : ∀ k ∈ ((Treap.tap (innUpd new cur c (Treap.gut st.inn c Treap.empty))).map Prod.snd).flatten,
-      Tidy k := by
+      TidyLoose k := by
     intro k hk
     obtain ⟨ks, hks, hk⟩ := List.mem_flatten.mp hk
     obtain ⟨⟨b, ks'⟩, hb, rfl⟩ := List.mem_map.mp hks
@@ -455,7 +479,8 @@ theorem touchStep_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
     obtain ⟨ch', st'⟩ := p
     refine ⟨ch', st', rfl, ?_, touchStep_out h, ?_⟩
     · obtain ⟨hinn, -, hcase⟩ := touchStep_cases h
-      have hI2 : ∀ c' b ks, Treap.get (Treap.gut st'.inn c' Treap.empty) b = some ks → ∀ k ∈ ks, Tidy k := by
+      have hI2 : ∀ c' b ks, Treap.get (Treap.gut st'.inn c' Treap.empty) b = some ks →
+          ∀ k ∈ ks, TidyLoose k := by
         intro c' b ks hb k hk
         rw [hinn] at hb
         simp only [Treap.gut, Treap.get_put] at hb
@@ -494,7 +519,7 @@ theorem touchStep_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
 
 /-- **The `roll` over the touched callees returns.** -/
 theorem touchFold_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)}
-    (hnew : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, Tidy k) :
+    (hnew : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, TidyLoose k) :
     ∀ (L ch : List Bell) (st : BSt M), BTidy st → (∀ c ∈ L, c ≠ E.root → Tidy c.less) →
       ∃ ch' st', L.foldl (touchStep E cur new) (some (ch, st)) = some (ch', st') ∧ BTidy st' ∧
         st'.out = st.out ∧ (∀ b s, Treap.get st.bak b = some s → ∃ s', Treap.get st'.bak b = some s') ∧
@@ -542,7 +567,7 @@ structure BakeEnvOK (E : BEnv M) : Prop where
   earlier one.  Owner: the analysis (track F, `skaPoke`'s graph and memo). -/
   calls : (∃ d, E.dat E.root = some d) ∧ ∀ b d, E.dat b = some d → ∀ c ∈ siteBells d.nomm, ∃ d', E.dat c = some d'
   /-- Every bell with a datum has a tidy code requirement, and its datum a
-  tidy product with a normal provenance.  Owner: the analysis (track F:
+  loosely tidy product with a normal provenance.  Owner: the analysis (track F:
   `MemoTP`, `TInv` of `PassMeasureA.lean` carry it for the memo). -/
   tp : ∀ b d, E.dat b = some d → Tidy b.less ∧ AnnoTP ⟨d.prod, d.map⟩
 
@@ -575,12 +600,12 @@ theorem stepInv_step {E : BEnv M} (hE : BakeEnvOK E) (hv : VarsTidy E.vars) (hn 
   have hsites : sitesOf E st cur = some r.2 := by simp [sitesOf, hd, hs, know, hr]
   have hS : SitesIn [] r.2 (siteBells d.nomm) :=
     (knowGo_tp E.fold idc (fun b d hb => (hE.tp b d hb).2) d.nomm _ [] r hr
-      ⟨hR.tidy.1 cur s hs, piNorm_atom 1⟩).2
-  have hS' : ∀ x ∈ r.2, x.1 ∈ siteBells d.nomm ∧ Tidy x.2 := fun x hx =>
+      ⟨tidy_loose (hR.tidy.1 cur s hs), piNorm_atom 1⟩).2
+  have hS' : ∀ x ∈ r.2, x.1 ∈ siteBells d.nomm ∧ TidyLoose x.2 := fun x hx =>
     (hS x hx).resolve_left (List.not_mem_nil)
   obtain ⟨new, hnew, hkeys⟩ := newFold_some E.vars hv r.2 Treap.empty
     (fun x hx => ⟨hless cur d hd x.1 (hS' x hx).1, (hS' x hx).2⟩)
-  have hnewT : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, Tidy k := by
+  have hnewT : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, TidyLoose k := by
     intro b ks hb k hk
     rcases newFold_back E.vars r.2 Treap.empty new hnew b ks hb k hk with ⟨_, h0, _⟩ | hm
     · simp [Treap.get_empty] at h0

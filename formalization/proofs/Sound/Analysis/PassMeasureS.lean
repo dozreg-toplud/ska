@@ -102,25 +102,20 @@ theorem msgCa_lex : ∀ (b a : Cape), msgCa a b ≠ b →
 /-- **`seek` changes finitely often while the first four components stay**:
 when `less-code`, the product, the map and `indi` stay, `seek` stays or the
 pair (cells, `|` leaves) of its cape falls lexicographically. -/
-theorem runDatum_seek_lex (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum)
-    (hl : (runDatum moved bus out gen' old).1.less = old.less)
-    (hp : (runDatum moved bus out gen' old).1.prod = old.prod)
-    (hm : (runDatum moved bus out gen' old).1.map = old.map)
-    (hi : (runDatum moved bus out gen' old).1.indi = old.indi) :
-    let s := (runDatum moved bus out gen' old).1.seek
-    s = old.seek ∨ cellsC s < cellsC old.seek ∨ (cellsC s = cellsC old.seek ∧ nosC s < nosC old.seek) := by
-  intro s
-  rcases (runDatum_indi_seek moved bus out gen' old hl hp hm).2 hi with e | ⟨e, _⟩
+theorem runDatum_seek_lex {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some rd)
+    (hl : rd.1.less = old.less) (hp : rd.1.prod = old.prod) (hm : rd.1.map = old.map)
+    (hi : rd.1.indi = old.indi) :
+    rd.1.seek = old.seek ∨ cellsC rd.1.seek < cellsC old.seek ∨
+      (cellsC rd.1.seek = cellsC old.seek ∧ nosC rd.1.seek < nosC old.seek) := by
+  rcases (runDatum_indi_seek hr hl hp hm).2 hi with e | ⟨e, _⟩
   · exact Or.inl e
-  · by_cases q : s = old.seek
+  · by_cases q : rd.1.seek = old.seek
     · exact Or.inl q
     · right
-      have q' : msgCa gen'.seek old.seek ≠ old.seek := by
-        intro c; exact q (e.trans c)
-      have := msgCa_lex old.seek gen'.seek q'
-      show cellsC s < cellsC old.seek ∨ (cellsC s = cellsC old.seek ∧ nosC s < nosC old.seek)
-      rw [show s = msgCa gen'.seek old.seek from e]
-      exact this
+      have q' : msgCa gen'.seek old.seek ≠ old.seek := fun c => q (e.trans c)
+      rw [e]
+      exact msgCa_lex old.seek gen'.seek q'
 
 /-! ## `indi` -/
 
@@ -201,14 +196,17 @@ theorem lack_idem : ∀ (d : Cape), NormCape d → ∀ y, Ca.lack (Ca.lack y d) 
 
 /-- **The `indi` of an entry after a run is a `+lack:ca` of `dark`** (both
 branches of `+run`), so on a tidy `bus` it is fixed by `+lack:ca` of `dark`. -/
-theorem runDatum_indi_lack (moved : Bool) {bus : Sock} (out : FolOut) (gen' : Gen) (old : Datum)
-    (hb : Tidy bus) :
-    Ca.lack (runDatum moved bus out gen' old).1.indi (darkOf bus) = (runDatum moved bus out gen' old).1.indi := by
+theorem runDatum_indi_lack {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some rd) (hb : Tidy bus) :
+    Ca.lack rd.1.indi (darkOf bus) = rd.1.indi := by
   have hn : NormCape (darkOf bus) := by
     cases bus with
     | void => trivial
     | mk c d => exact tidyC_norm c d hb
-  simp only [runDatum]
+  unfold runDatum at hr
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+  obtain ⟨pmF, -, oldF, -, rfl⟩ := hr
+  simp only
   split
   · exact lack_idem _ hn _
   · exact lack_idem _ hn _

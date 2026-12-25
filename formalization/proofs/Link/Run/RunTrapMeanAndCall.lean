@@ -13,7 +13,7 @@ behind the drop test, by the kind of the key.
 
 * `soundFar_none`: `+sound-far` at the need `[%none ~]` says `&` at every nomm (Hoon: the first branch of the
   arm; model `sfAt`, first pattern).  At a `%mean` with a constant the need of the trap's arm is `[%none ~]`
-  (Hoon 4314), so the test `(sound p.nomm b-ned)` of Hoon 4337 is `&` there and the branch with `+soft-new` and
+  (Hoon 4400), so the test `(sound p.nomm b-ned)` of Hoon 4420 is `&` there and the branch with `+soft-new` and
   `+soft-bond` is not taken: the case `..$@both-mean-const` has ONE branch.
 * `armGrow_meanRead`: the model of `$` at a `%mean` with NO constant, at `mono` `|` (`runLCS2`), in the growing
   form: under every environment the conclusion of the case speaks of, `+mean-konst` gives no constant (the field
@@ -22,7 +22,7 @@ behind the drop test, by the kind of the key.
   case opens its model with this before the composition (key `cache.unfold`): the front part of the first bind is
   then the read `fun s => ((env e).need b).map fun v => (v, s)`, the piece that the leaf `hcn` (the link of
   `+callee-need`) leaves in the context, with the monotony `RunLaws.monoNeed`.
-  The test `(sound p.nomm b-ned)` (Hoon 4337) is written right behind the read, the rest of the branch under each
+  The test `(sound p.nomm b-ned)` (Hoon 4420) is written right behind the read, the rest of the branch under each
   of its values without an inner `if`: the composition splits it once, at the need the read returned, and then
   meets plain binds (`+soft-new` and `+soft-bond` as two binds of the `|` branch).
 -/
@@ -46,11 +46,11 @@ section MeanRead
 variable {ε κ ι : Type} {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonSet S]
 
 /-- **`%mean` with no constant at `mono` `|`, as the read of the need bound to the rest, in the growing form.**
-The test `(sound p.nomm b-ned)` (Hoon 4337) stands right behind the read, with the rest of the branch written out
+The test `(sound p.nomm b-ned)` (Hoon 4420) stands right behind the read, with the rest of the branch written out
 under each of its values: a case settles it once, by the need that the read returned. -/
 theorem armGrow_meanRead {Le : ε → ε → Prop} {R : κ → List ι → κ → Prop} {P : κ → Prop} {E : κ → ε}
     {B : List ι → κ → ε → Prop} (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε}
-    (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p : Nomm}
+    (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p : Nomm}
     {b : Bell} {q : Nomm} {body : Noun} {k : Option Noun} {goal : CGoalL S} {region : List Nat}
     (hk0 : (env e0).konst b = Option.none) {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}
     (h : ArmGrow R P E B (fun e =>
@@ -60,32 +60,32 @@ theorem armGrow_meanRead {Le : ε → ε → Prop} {R : κ → List ι → κ �
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
           let epil ← liftS (emit ⟨[], [Pole.hme b (flattenNeed subNed) body], Termin.hop nex.th⟩)
-          let nexFol1 ← runLCS2 (env e) snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol1 ← runLCS2 (env e) snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop nexFol2.th⟩)
-          let nexTrap ← runLCS2 (env e) snd sup p (CGoalL.next (Lazy.ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
+          let nexTrap ← runLCS2 (env e) snd p (CGoalL.next (Lazy.ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
           copyLS nexTrap nexFol2.laz
         else do
           let subNed ← liftS (needOrdAllocRegs bNed)
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
           let epil ← liftS (emit ⟨[], [Pole.hme b (flattenNeed subNed) body], Termin.hop nex.th⟩)
-          let nexFol1 ← runLCS2 (env e) snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol1 ← runLCS2 (env e) snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop nexFol2.th⟩)
           softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
           let nexArg ← softBond (⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ : NextL S) region
-          let nexTrap ← runLCS2 (env e) snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+          let nexTrap ← runLCS2 (env e) snd p (CGoalL.next nexArg.laz nexArg.th) region
           copyLS nexTrap nexFol2.laz)) g c r run) :
-    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd sup (Nomm.mean p b q body k) goal region) g c r run :=
+    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd (Nomm.mean p b q body k) goal region) g c r run :=
   armGrow_congr L h (fun e hl => by
-    rw [runLCS2_meanRead (env e) snd sup p b q body k goal region
+    rw [runLCS2_meanRead (env e) snd p b q body k goal region
       (by show (env e).konst b = Option.none; rw [W.konst hP hl]; exact hk0)]
     exact congrFun (bind_congr (fun bNed => by cases hsn : snd p bNed <;> simp [hsn])) g)
 
 end MeanRead
 
-/-! ## The direct call of `%2` at `mono` `|` (Hoon 3982 to 4107) -/
+/-! ## The direct call of `%2` at `mono` `|` (Hoon 4068 to 4193) -/
 
 section CallRead
 
@@ -157,12 +157,12 @@ variable [HoonMapKeys Map]
 /-- **The direct call with an ATOM key, behind the drop test, as a read of the callee's need bound to the rest** (the
 counterpart of `callLS_needRead`: `memoNeed` at an atom key is the need read). -/
 theorem callLS_needReadAtom (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (b : Bell) (a : Nat) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat)
+    (b : Bell) (a : Nat) (m : Sock) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false) :
-    callLS env rp rq p q (some (b, some (Noun.atom a))) sup goal region =
+    callLS env rp rq p q (some (b, some (Noun.atom a), m)) goal region =
       ((fun s => (env.need b).map fun v => (v, s) : CMS Map NeedOrd) >>= fun bNed => do
         let subNed ← liftS (needOrdAllocRegs bNed)
-        let callBlock ← keyBlockS env (env.sof (made p sup) p q b bNed) b (Noun.atom a) subNed goal
+        let callBlock ← keyBlockS env (env.sof m p q b bNed) b (Noun.atom a) subNed goal
         let nexArg0 : NextL S := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
         let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
         let nexFol ← (if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, nexArg.th⟩
@@ -188,13 +188,13 @@ theorem callLS_needReadAtom (env : CallEnv) (rp rq : CGoalL S → List Nat → C
     | none => rw [read_none_bind]
     | some v => rw [read_some_bind]
 
-/-- **The direct call with a CELL key, behind the drop test**: no need is read, `b-ned` is `this` (Hoon 4003). -/
+/-- **The direct call with a CELL key, behind the drop test**: no need is read, `b-ned` is `this` (Hoon 4089). -/
 theorem callLS_cell (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (b : Bell) (k1 k2 : Noun) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat)
+    (b : Bell) (k1 k2 : Noun) (m : Sock) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false) :
-    callLS env rp rq p q (some (b, some (Noun.cell k1 k2))) sup goal region = (do
+    callLS env rp rq p q (some (b, some (Noun.cell k1 k2), m)) goal region = (do
         let subNed ← liftS (needOrdAllocRegs NeedOrd.this)
-        let callBlock ← keyBlockS env (env.sof (made p sup) p q b NeedOrd.this) b (Noun.cell k1 k2) subNed goal
+        let callBlock ← keyBlockS env (env.sof m p q b NeedOrd.this) b (Noun.cell k1 k2) subNed goal
         let nexArg0 : NextL S := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
         let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
         let nexFol ← (if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, nexArg.th⟩
@@ -217,7 +217,7 @@ callee's need bound to the rest of the branch (`callLS_needRead`), for ANY goal 
 `e0` only behind the read (`armGrow_sureAt`, taken by `link_grow_call`).  Key `cache.unfold` of a case:
 `refine Formalization.Link.armGrow_callRead L W.toM hP hd ?_`. -/
 theorem armGrow_callRead (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLawsM Le P E env e0) {c : κ}
-    (hP : P c) {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {goal : CGoalL S}
+    (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {m : Sock} {goal : CGoalL S}
     {region : List Nat}
     (hd : ∀ laz th, goal = CGoalL.next laz th → ((env e0).pure b && Lazy.noneEquivalentL laz) = false)
     {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}
@@ -227,7 +227,7 @@ theorem armGrow_callRead (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε
         let callBlock ← (match (generalizing := false) goal with
           | CGoalL.done => do
               let o ← liftS (emit ⟨[], [], jumpOpR b ((env e0).ring b) Option.none (flattenNeed subNed)⟩)
-              if (env e).sof (made p sup) p q b bNed then
+              if (env e).sof m p q b bNed then
                 softNew o 1 b ((env e0).ring b) subNed ((env e).sure b) 0 0
               pure o
           | g => do
@@ -235,28 +235,28 @@ theorem armGrow_callRead (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε
               let (out, pro) ← kerfS nex
               let o ← liftS (emit ⟨[], [callOpR b ((env e0).ring b) Option.none Option.none (flattenNeed subNed) pro],
                 Termin.hop (jmp0 out)⟩)
-              if (env e).sof (made p sup) p q b bNed then
+              if (env e).sof m p q b bNed then
                 softNew o 0 b ((env e0).ring b) subNed ((env e).sure b) pro out
               pure o : CMS Map Nat)
         let nexArg0 : NextL S := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
         let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
         let nexFol ← (if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 (env e) snd sup q (CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
+          else runLCS2 (env e) snd q (CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
         let nexFol ← liftS (pastL (env e0).cod nexFol p region)
-        let nexSub ← runLCS2 (env e) snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← runLCS2 (env e) snd p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz)) g c r run) :
-    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd sup (Nomm.n2 p q (some (b, Option.none))) goal region)
+    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd (Nomm.n2 p q (some (b, Option.none, m))) goal region)
       g c r run :=
   armGrow_congr L h (fun e hl => by
     have hd' : ∀ laz th, goal = CGoalL.next laz th → ((env e).pure b && Lazy.noneEquivalentL laz) = false := by
       intro laz th hg; rw [W.pure hP hl]; exact hd laz th hg
-    rw [runLCS2, callLS_needRead (env e) _ _ p q b sup goal region hd', W.ring hP hl, W.cod hP hl]
+    rw [runLCS2, callLS_needRead (env e) _ _ p q b m goal region hd', W.ring hP hl, W.cod hP hl]
     cases goal <;> rfl)
 
 /-- **The direct call with an ATOM key at `mono` `|`, behind the drop test, in the growing form** (the block of
 the call is `keyBlockS`, written out; `%cam` has no ring, the entry of `+soft-new` has it). -/
 theorem armGrow_callReadAtom (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLawsM Le P E env e0)
-    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {a : Nat}
+    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {a : Nat} {m : Sock}
     {goal : CGoalL S} {region : List Nat}
     (hd : ∀ laz th, goal = CGoalL.next laz th → ((env e0).pure b && Lazy.noneEquivalentL laz) = false)
     {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}
@@ -268,20 +268,20 @@ theorem armGrow_callReadAtom (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 
           let (out, pro) ← kerfS nex
           let o ← liftS (emit ⟨[], [callOp b (some (Noun.atom a)) Option.none (flattenNeed subNed) pro],
             Termin.hop (jmp0 out)⟩)
-          if (env e).sof (made p sup) p q b bNed then
+          if (env e).sof m p q b bNed then
             softNew o 0 b ((env e0).ring b) subNed ((env e).sure b) pro out Option.none (some (Noun.atom a))
           pure o : CMS Map Nat)
         let nexArg0 : NextL S := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
         let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
         let nexFol ← (if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 (env e) snd sup q (CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
+          else runLCS2 (env e) snd q (CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
         let nexFol ← liftS (pastL (env e0).cod nexFol p region)
-        let nexSub ← runLCS2 (env e) snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← runLCS2 (env e) snd p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz)) g c r run) :
-    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd sup (Nomm.n2 p q (some (b, some (Noun.atom a)))) goal
+    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd (Nomm.n2 p q (some (b, some (Noun.atom a), m))) goal
       region) g c r run :=
   armGrow_congr L h (fun e hl => by
-    rw [runLCS2, callLS_needReadAtom (env e) _ _ p q b a sup goal region
+    rw [runLCS2, callLS_needReadAtom (env e) _ _ p q b a m goal region
       (by intro laz th hg; rw [W.pure hP hl]; exact hd laz th hg)]
     simp only [keyBlockS]
     rw [W.ring hP hl, W.cod hP hl] <;> rfl)
@@ -291,7 +291,7 @@ read (`b-ned` is `this`), and the test `sof` is `|` at the need `this` under eve
 (`RunLaws.sofThis`, `CallAgree.sofThis`): the block of the call has no `+soft-new`.  `keyBlockS` at `false`
 stays folded: a case opens it (`simp only [keyBlockS, Bool.false_eq_true, ↓reduceIte, ..]`). -/
 theorem armGrow_callCell (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLaws Le P E env e0)
-    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {k1 k2 : Noun}
+    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {k1 k2 : Noun} {m : Sock}
     {goal : CGoalL S} {region : List Nat}
     (hd : ∀ laz th, goal = CGoalL.next laz th → ((env e0).pure b && Lazy.noneEquivalentL laz) = false)
     {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}
@@ -301,14 +301,14 @@ theorem armGrow_callCell (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε
         let nexArg0 : NextL S := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
         let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
         let nexFol ← (if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 (env e) snd sup q (CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
+          else runLCS2 (env e) snd q (CGoalL.next (Lazy.ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
         let nexFol ← liftS (pastL (env e0).cod nexFol p region)
-        let nexSub ← runLCS2 (env e) snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← runLCS2 (env e) snd p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz : CMS Map (NextL S))) g c r run) :
-    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd sup (Nomm.n2 p q (some (b, some (Noun.cell k1 k2))))
+    ArmGrow R P E B (fun e => runLCS2 (Map := Map) (env e) snd (Nomm.n2 p q (some (b, some (Noun.cell k1 k2), m)))
       goal region) g c r run :=
   armGrow_congr L h (fun e hl => by
-    rw [runLCS2, callLS_cell (env e) _ _ p q b k1 k2 sup goal region
+    rw [runLCS2, callLS_cell (env e) _ _ p q b k1 k2 m goal region
       (by intro laz th hg; rw [W.pure hP hl]; exact hd laz th hg),
       W.sofThis hP hl, (W.drv c hP).sofThis, W.cod hP hl] <;> rfl)
 
@@ -363,7 +363,7 @@ theorem ite_zero (c : Prop) [Decidable c] (a b : Noun) :
     (if c then some (Tone.zero a) else some (Tone.zero b)) = some (Tone.zero (if c then a else b)) := by
   by_cases h : c <;> simp [h]
 
-/-- **The test `sof` of a direct call** (Hoon 4020 to 4026) from the four answers the Nock may ask for: `+sound`,
+/-- **The test `sof` of a direct call** (Hoon 4105 to 4111) from the four answers the Nock may ask for: `+cell-sound`,
 `+need-soft`, `+hinted` at `p`, `+hinted` at `q`.  A name that no simp set opens: the loop decides the test
 `=?  gen  sof` by a case on it, not on the four. -/
 def sofB (s n x y : Bool) : Bool := !s && (n || (x || y))

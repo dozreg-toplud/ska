@@ -49,7 +49,7 @@ variable {gul : Noun}
 /-- **The open law at the root, over answers**: the shape of the adapter `runS_done_enter` (`FinOpen.lean`), from the
 abstract law of the walk.  No law 5.7: the code is the open code. -/
 theorem runS_done_enterO {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {s1 : GenSf TM}
-    {nex : NextL LS} (h : RunEqO (gul := gul) env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex)
+    {nex : NextL LS} (h : RunEqO (gul := gul) env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (ask : Trace → Noun → Bell → Option Tone)
     (mk0 : Noun → Noun → Option Tone) (f : Form)
     (hA : AskOK (gul := gul) env code ask mk0) (hO : OracleO (gul := gul) O code env.need ask mk0) (hF : Fits (gul := gul) code nm subj)
@@ -61,7 +61,7 @@ theorem runS_done_enterO {env : CallEnv} {code : Bell → Option Nomm} {nm : Nom
         rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk
         cases hk),
       fun q hq => (by cases hq), by wold_good⟩
-    (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hA hO (FitsS.ofNone hF)
+    (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hA hO hF
     (fun _ hx => by cases hx) hs
   have he' : RunSpec.blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th
         (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
@@ -80,7 +80,7 @@ theorem runS_done_enterO {env : CallEnv} {code : Bell → Option Nomm} {nm : Nom
 cape of the bell: the chain of `fin_of_cls`, stopped where the laws of the pieces take it. -/
 theorem MemberSteps.pieces_of_cls {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) (hcn : capeNorm S.cape = true) :
     S.runLeaves ∧ CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3 := by
   have h := S.sim_T_of hc hen hsr hcl hcn
@@ -109,7 +109,7 @@ def NaryOKB (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : 
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sf : Bool) (keep : Bool) (was prev : Option NeedOrd)
     (topB : NeedOrd) (out : MemOut TM),
     (∀ a nd, env.need a = some nd → need a = some nd) ∧ EnvOK (gul := gul) env snd code ∧ SureRead (gul := gul) env code ∧
-    Cls (gul := gul) env snd code false sf none nm ∧
+    Cls (gul := gul) env snd code false sf nm ∧
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     (∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧

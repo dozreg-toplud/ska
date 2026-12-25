@@ -8,7 +8,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 This file proves it under (N10-AXIS) of the two branches.
 
 * `Axis10 nm`: the static hypothesis (N10-AXIS): every `%10` inside the formula has an axis that is not 0 (the
-  author's type comment at `+$  nomm`, Hoon 655, enforced at Hoon 2657).  `+lay-of` crashes (`+cap` on the axis 0
+  author's type comment at `+$  nomm`, Hoon 707, enforced at Hoon 2743).  `+lay-of` crashes (`+cap` on the axis 0
   in `+lay-edit`) only there: `layOf_some`.
 * `allocRegsLax_ret`: `+need-ord-alloc-regs` returns on a shape with `AllocO` (`%lax` allowed, no `%both`).
 * `wantEnts_some`: `+lazy-want` is defined under (LOOK0); the want is in normal form and the looked shape of

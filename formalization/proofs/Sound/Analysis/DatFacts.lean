@@ -57,7 +57,7 @@ open Bake
 theorem wf_fitsCape : ∀ (c : Cape) (d : Noun), WellFormed (Sock.mk c d) → FitsCape c d d
   | Cape.yes, _, _ => rfl
   | Cape.no, _, _ => trivial
-  | Cape.cell c1 c2, Noun.atom k, h => Or.inl (h [] c1 c2 k rfl)
+  | Cape.cell c1 c2, Noun.atom k, h => (h [] c1 c2 k rfl).elim
   | Cape.cell c1 c2, Noun.cell d1 d2, h => by
     have h1 : WellFormed (Sock.mk c1 d1) := by simpa [So.hed] using wf_hed h
     have h2 : WellFormed (Sock.mk c2 d2) := by simpa [So.tel] using wf_tel h
@@ -125,7 +125,7 @@ theorem patchProd_inhab {k : Sock} (hk : ∃ y, Fits k y) :
     rw [patchProd, if_neg hne, if_neg hs]
     obtain ⟨y1, h1⟩ := ih1 _ (hed_inhab hy)
     obtain ⟨y2, h2⟩ := ih2 _ (tel_inhab hy)
-    exact ⟨C y1 y2, knit_fits h1 h2⟩
+    exact ⟨C y1 y2, knitFold_fits h1 h2⟩
 
 /-! ## `fol-loop` never makes a `%10` at axis `0` -/
 

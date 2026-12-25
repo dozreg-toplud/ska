@@ -58,11 +58,11 @@ theorem read_some_bind {σ α β : Type} (a : α) (f : α → StateT σ Option �
 
 /-- **The direct call with no key, behind the drop test, as a read of the callee's need bound to the rest.** -/
 theorem callLS_needRead (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm) (b : Bell)
-    (sup : Option Nomm) (goal : CGoalL S) (region : List Nat)
+    (m : Sock) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && noneEquivalentL laz) = false) :
-    callLS env rp rq p q (some (b, Option.none)) sup goal region =
+    callLS env rp rq p q (some (b, Option.none, m)) goal region =
       ((fun s => (env.need b).map fun v => (v, s) : CMS Map NeedOrd) >>= fun bNed => do
-        let sof := env.sof (made p sup) p q b bNed
+        let sof := env.sof m p q b bNed
         let subNed ← liftS (needOrdAllocRegs bNed)
         let subV := flattenNeed subNed
         let callBlock ← (match goal with
@@ -105,24 +105,24 @@ theorem callLS_needRead (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS M
 variable [HoonMapKeys Map]
 
 /-- **The case `%mean` with no constant, as a read of the need of the trap's arm bound to the rest.** -/
-theorem runLCS2_meanRead (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm) (b : Bell)
+theorem runLCS2_meanRead (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p : Nomm) (b : Bell)
     (q : Nomm) (body : Noun) (k : Option Noun) (goal : CGoalL S) (region : List Nat)
     (hk : meanKonst env b = Option.none) :
-    runLCS2 (Map := Map) env snd sup (Nomm.mean p b q body k) goal region =
+    runLCS2 (Map := Map) env snd (Nomm.mean p b q body k) goal region =
       ((fun s => (env.need b).map fun v => (v, s) : CMS Map NeedOrd) >>= fun bNed => do
         let subNed ← liftS (needOrdAllocRegs bNed)
         let subV := flattenNeed subNed
         let nex ← liftS (simpleNextL goal)
         let nex ← liftS (pastIfL snd nex q region)
         let epil ← liftS (emit ⟨[], [Pole.hme b subV body], Termin.hop nex.th⟩)
-        let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+        let nexFol1 ← runLCS2 env snd q (CGoalL.next nex.laz (jmp0 epil)) region
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
         let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
         let nexArg ← (if snd p bNed then pure nexArg0 else do
           softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
           softBond nexArg0 region : CMS Map (NextL S))
-        let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+        let nexTrap ← runLCS2 env snd p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz) := by
   rw [runLCS2]
   simp only [hk]
@@ -175,7 +175,7 @@ whose bell has no code (`got:by`) and at a `%10` at the axis 0 (`+cap`).  `SndD 
 (`proofs/Total/ShapeRun.lean`) excludes both and gives `soundFar_some`; `SndD.sub` hands it to every sub-nomm.  Here
 it is proved at the driver's table for the two nomms that the driver hands to `+run`. -/
 
-/-- **(SOUND-COD) at depth 3 of the nomm that `member` compiles** (`(inlined b ..)`, Hoon 3506): the last clause of
+/-- **(SOUND-COD) at depth 3 of the nomm that `member` compiles** (`(inlined b ..)`, Hoon 3592): the last clause of
 `sweepStatics`, by itself. -/
 theorem sndD_member {T : Drv.Tab} {order : List Bell} (ht : TabOK T) (hm : Members T order) {b : Bell}
     (hb : b ∈ order) {nm : Nomm} (hinl : T.inl b = some nm) : SndD T.code 3 nm := by
@@ -186,7 +186,7 @@ theorem sndD_member {T : Drv.Tab} {order : List Bell} (ht : TabOK T) (hm : Membe
     obtain ⟨m', hm'⟩ := hcall k (infoB_sub_callB nm k hk)
     exact ⟨m', hm', sndD_code ht 2 k m' hm'⟩⟩
 
-/-- The same of the nomm of the unary compile (`+compile-unary`, Hoon 3439: the code of the bell, not inlined). -/
+/-- The same of the nomm of the unary compile (`+compile-unary`, Hoon 3525: the code of the bell, not inlined). -/
 theorem sndD_unary {T : Drv.Tab} (ht : TabOK T) {b : Bell} {m : Nomm} (hc : T.code b = some m) :
     SndD T.code 3 m :=
   sndD_code ht 3 b m hc

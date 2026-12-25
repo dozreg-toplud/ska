@@ -32,14 +32,45 @@ def ConvergedGraphR (G : Entry → Prop) : Prop :=
 
 /-! ## The writes, with runs whose answers change -/
 
+/-! ## The datum at the end of `+run`, where it returns -/
+
+/-- **The end of `+run` returns when the run's product and the old product are
+well formed**: its two calls of `+fold-dark` (on the merged product and on the
+old product) are on well-formed socks (`foldDark_some`). -/
+theorem runDatum_some (moved : Bool) (bus : Sock) {out : FolOut} (gen' : Gen) {old : Datum}
+    (ho : WellFormed out.prod.sock) (hd : WellFormed old.prod) :
+    ∃ rd, runDatum moved bus out gen' old = some rd := by
+  obtain ⟨pmF, hp⟩ := foldDark_some (wf_mergeProd moved (b := ⟨old.prod, old.map⟩) ho hd)
+  obtain ⟨oldF, hf⟩ := foldDark_some hd
+  unfold runDatum
+  simp only [hp, hf, Option.bind_some, Option.map_some]
+  exact ⟨_, rfl⟩
+
+/-- What the datum of the end of `+run` is made of, where it returns: the nomm
+of the run, the code requirement masked with the subject sock, the merge of
+the run's product with the old one, and `changed`, which compares the new
+entry with the old as they are (not through `+fold-dark`). -/
+theorem runDatum_parts {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (h : runDatum moved bus out gen' old = some rd) :
+    rd.1.nomm = out.nomm ∧ rd.1.less = Ca.app (Ca.uni gen'.want (darkOf old.less)) bus ∧
+    (⟨rd.1.prod, rd.1.map⟩ : Anno) = mergeProd moved out.prod ⟨old.prod, old.map⟩ ∧
+    rd.2.2 = decide ((rd.1.less, rd.1.prod, rd.1.map, rd.1.indi, rd.1.seek) ≠
+      (old.less, old.prod, old.map, old.indi, old.seek)) := by
+  unfold runDatum at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨pmF, -, oldF, -, rfl⟩ := h
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
 /-- The writes of the analysis to the graph, with the run of `+run` in `FolR P`, for answers `P` with
-well-formed products at well-formed subject socks. -/
+well-formed products at well-formed subject socks.  The write of a run is the datum that the end of `+run`
+makes (`runDatum`), where it returns: it compares the products through `+fold-dark`, which crashes on a sock
+that is not well formed. -/
 inductive GStepR : Graph → Graph → Prop where
   | start {g : Graph} {i : Sock × Noun} : WellFormed i.1 → GStepR g (g.put i Datum.bunt)
   | run {g : Graph} {i : Sock × Noun} {P : Sock → Noun → TabEntry → Prop} {n : Nat} {out : FolOut}
-      {gen' : Gen} {moved : Bool} {old : Datum} :
+      {gen' : Gen} {moved : Bool} {old : Datum} {rd : Datum × Bool × Bool} :
       (∀ tab, TabIn P tab → TabWF tab) → FolTopR P n i.1 i.2 out gen' → g i = some old →
-      GStepR g (g.put i (runDatum moved i.1 out gen' old).1)
+      runDatum moved i.1 out gen' old = some rd → GStepR g (g.put i rd.1)
   | pop {g : Graph} {i : Sock × Noun} {d : Datum} : g i = some d →
       GStepR g (g.put i (if d.prod = Sock.void then { d with prod := Sock.dunno } else d))
   | cull {g : Graph} {i : Sock × Noun} : GStepR g (g.del i)
@@ -50,9 +81,9 @@ inductive GStepR : Graph → Graph → Prop where
 theorem GStepR.wf {g g' : Graph} (hs : GStepR g g') (hg : GraphWF g) : GraphWF g' := by
   cases hs with
   | start hi => exact graphWF_put hg hi wf_void
-  | run htab h ho =>
+  | run htab h ho hrd =>
     obtain ⟨hi, hd⟩ := hg _ _ ho
-    exact graphWF_put hg hi (runDatum_wf (folTopR_wf htab hi h) hd)
+    exact graphWF_put hg hi (runDatum_wf (folTopR_wf htab hi h) hd hrd)
   | pop ho =>
     obtain ⟨hi, hd⟩ := hg _ _ ho
     refine graphWF_put hg hi ?_
@@ -79,6 +110,16 @@ theorem graphWF_stepsR {g g' : Graph} (hs : GStepsR g g') (hg : GraphWF g) : Gra
 
 /-! ## The entry after `+pop` -/
 
+/-- The cons of a join of two socks that are not `%void` is not `%void`. -/
+theorem joinKnit_nonvoid {sure : Bool} {h t : Sock} (h1 : h ≠ Sock.void) (h2 : t ≠ Sock.void) :
+    joinKnit sure h t ≠ Sock.void := by
+  rcases joinKnit_eq sure h t with e | ⟨-, e, -⟩
+  · rw [e]; exact knit_ne_void h1 h2
+  · rw [e]; simp [Sock.dunno]
+
+theorem joinDark_nonvoid (sure : Bool) : (joinDark sure).sock ≠ Sock.void := by
+  unfold joinDark; split <;> simp [Anno.dunno, Sock.dunno, Sock.darkCell]
+
 theorem msgAnno_ne_void' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
     a.sock ≠ Sock.void → (msgAnno a b).sock ≠ Sock.void := by
   intro k
@@ -99,13 +140,19 @@ theorem msgAnno_ne_void' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.ms
       obtain ⟨rfl, rfl⟩ := heq1
       obtain ⟨rfl, rfl⟩ := heq2
       simp only at hk
-      exact knit_ne_void
-        (ih _ _ (by have := msr_hed_lt (c := Cape.cell ah aT) (by simp) da
-                    have := msr_hed_lt (c := Cape.cell bh bT) (by simp) db; simp only at hk ⊢; omega)
-          (hed_ne_void (s := Sock.mk (Cape.cell ah aT) da) (by simp)))
-        (ih _ _ (by have := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
-                    have := msr_tel_lt (c := Cape.cell bh bT) (by simp) db; simp only at hk ⊢; omega)
-          (tel_ne_void (s := Sock.mk (Cape.cell ah aT) da) (by simp)))
+      have m1 := msr_hed_lt (c := Cape.cell ah aT) (by simp) da
+      have m2 := msr_hed_lt (c := Cape.cell bh bT) (by simp) db
+      have m3 := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
+      have m4 := msr_tel_lt (c := Cape.cell bh bT) (by simp) db
+      split
+      · exact joinDark_nonvoid _
+      · exact joinKnit_nonvoid
+          (ih ⟨So.hed (Sock.mk (Cape.cell ah aT) da), Pi.hed ra⟩ ⟨So.hed (Sock.mk (Cape.cell bh bT) db), Pi.hed rb⟩
+            (by simp only; omega)
+            (hed_ne_void (s := Sock.mk (Cape.cell ah aT) da) (by simp)))
+          (ih ⟨So.tel (Sock.mk (Cape.cell ah aT) da), Pi.tel ra⟩ ⟨So.tel (Sock.mk (Cape.cell bh bT) db), Pi.tel rb⟩
+            (by simp only; omega)
+            (tel_ne_void (s := Sock.mk (Cape.cell ah aT) da) (by simp)))
     · simp [Anno.dunno, Sock.dunno]
 
 theorem doubleInt_ne_void' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
@@ -125,19 +172,20 @@ theorem doubleInt_ne_void' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.
   cases sb with
   | void => rw [doubleInt_void_right rfl ha hab]; exact ha
   | mk cb db =>
-  rw [doubleInt_mk hab]
-  split
-  · simp [Anno.dunno, Sock.dunno]
-  · rename_i hc
-    split
-    · simp [Anno.dunno, Sock.dunno]
-    · simp only [not_or] at hc
-      simp only at hk
-      exact knit_ne_void
-        (ih _ _ (by have := msr_hed_lt hc.1 da; have := msr_hed_lt hc.2 db; simp only at hk ⊢; omega)
-          (hed_ne_void (s := Sock.mk ca da) (by simp)))
-        (ih _ _ (by have := msr_tel_lt hc.1 da; have := msr_tel_lt hc.2 db; simp only at hk ⊢; omega)
-          (tel_ne_void (s := Sock.mk ca da) (by simp)))
+  apply doubleInt_cases (fun r => r.sock ≠ Sock.void) hab (by simp [Anno.dunno, Sock.dunno])
+    (fun _ => by simp [Sock.darkCell])
+  intro hc
+  simp only [not_or] at hc
+  simp only at hk
+  have m1 := msr_hed_lt hc.1 da
+  have m2 := msr_hed_lt hc.2 db
+  have m3 := msr_tel_lt hc.1 da
+  have m4 := msr_tel_lt hc.2 db
+  exact joinKnit_nonvoid
+    (ih ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩
+      (by simp only; omega) (hed_ne_void (s := Sock.mk ca da) (by simp)))
+    (ih ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩
+      (by simp only; omega) (tel_ne_void (s := Sock.mk ca da) (by simp)))
 
 /-- A merge is `%void` only if the run's product is. -/
 theorem mergeProd_void {moved : Bool} {a b : Anno} (h : (mergeProd moved a b).sock = Sock.void) :

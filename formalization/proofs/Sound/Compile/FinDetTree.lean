@@ -9,12 +9,12 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 The law at each node (`FinDetLaw.lean`) composed over a whole nomm, over the calls, and over the table.
 
 * `Inl code nm nm'`: the graph of `+inlined` (`proofs/Total/Inlined.lean`, `inlWalk`): `nm'` is `nm` with some
-  direct calls `[%2 p q [c ~]]`, whose formula part is `+safe-fol-fol`, replaced by `[%7 p' m]`, `m` the inlined
+  direct calls `[%2 p q [c ~ a]]`, whose formula part is `+safe-fol-fol`, replaced by `[%7 p' m]`, `m` the inlined
   nomm of `c`.  The reference runs the nomm of the code table, `+run-shape` runs the inlined nomm.
 * `Tr need PureB nm' g l`: a TREE of one run of `+run-shape` on the inlined nomm `nm'` under the goal `g` with the
   result `l`: at each node the trees of the parts and what the arms of the node do to the `laze`s, as plain
   implications between agreements (the conclusions of `lazeSplit_agr`, `lazeFrom_agr`, `lazeInto_agr`,
-  `lazeCopy_agr`, .. of `FinDetSame.lean`).  At a kept call `[%2 p q [b k]]` the clause `hcl`: the call is DROPPED
+  `lazeCopy_agr`, .. of `FinDetSame.lean`).  At a kept call `[%2 p q [b k a]]` the clause `hcl`: the call is DROPPED
   (the goal asks nothing of the product and `b` is pure, `PureB b`), or `p` is asked whole (a memo key), or the
   goal of `p` holds the need `need b` of the callee.
 * `det_step`, **`det_all`**: under a tree, the law `DetAt` at every fuel, for the nomm of the code table against

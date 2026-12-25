@@ -63,7 +63,7 @@ theorem FinAtW.need_le {need need' : Bell → Option NeedOrd} {code : Bell → O
 /-- **(FIN) at a pessimized shape**, from the same; (SOFT) is `soft_law`. -/
 theorem fin_of_leaves_pes1W (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {nmc : Nomm} (hcb : code b = some nmc)
@@ -113,7 +113,7 @@ theorem fin_of_leaves_pes1W (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
 /-- **(FIN) at a pessimized shape**, with the closing at s3 put in. -/
 theorem fin_of_sim_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
     (hD : DoneAt env.need S.s3 S.nex.th.there)
@@ -125,7 +125,7 @@ theorem fin_of_sim_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
 /-- **(FIN) at a pessimized shape, without D6.** -/
 theorem fin_of_pre_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
@@ -141,7 +141,7 @@ theorem fin_of_pre_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
 /-- **(FIN) at a pessimized shape, from the entry invariant of the walk.** -/
 theorem fin_of_walk_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
@@ -159,7 +159,7 @@ theorem fin_of_walk_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
 /-- **(FIN) at a pessimized shape, from the state behind `+run`.** -/
 theorem fin_of_s1_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
@@ -174,7 +174,7 @@ theorem fin_of_s1_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 /-- **(FIN) at a pessimized shape, from `Cls`**, the same discharged. -/
 theorem fin_of_cls_pesW (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str)
     (hcn : capeNorm S.cape = true)
     {nmc : Nomm} (hcb : code b = some nmc)

@@ -82,11 +82,11 @@ theorem callAgree_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
   konst := rfl
   sure := fun b nd h1 h0 => sureOf_drive hA hD hAs hDs h1 h0
   sof := fun m p q b nd nd' h1 h0 => by
-    show Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T (over run A)) m p q b nd =
-      Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T (over run D)) m p q b nd
+    show Drv.sofTestS T.flag (Drv.sureOf T (over run A)) m p q b nd =
+      Drv.sofTestS T.flag (Drv.sureOf T (over run D)) m p q b nd
     unfold Drv.sofTestS
     rw [sureOf_drive hA hD hAs hDs h1 h0]
-  sofThis := fun m p q b => Drv.sofTestS_this _ _ _ m p q b
+  sofThis := fun m p q b => Drv.sofTestS_this T.flag (Drv.sureOf T (over run D)) m p q b
 
 /-- The same for the environment of `+run-shape`. -/
 theorem shapeAgree_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)

@@ -20,9 +20,9 @@ each recursion pushes the gate itself (`[8 [0 1] ...]`) and slams it with the
 sample edited, so the recursion runs the same battery on the same context.
 
 The generated files name no noun of `+msg-ca`, so its nouns are defined here and
-tied to the pill by the kernel: the arm `msgCaArm` is arm `187` of `ana`
+tied to the pill by the kernel: the arm `msgCaArm` is arm `92` of `ana`
 (`msg_ca_arm_at`), its battery `msgCaBat` is `[7 [0 1] msgCaBody]` (at axis
-`3005` of `ana`), and the body `msgCaBody` is at axis `12023`.
+`1485` of `ana`), and the body `msgCaBody` is at axis `5943`.
 -/
 
 namespace Formalization
@@ -54,8 +54,8 @@ def msgCaBat : Noun := C (A 7) (C (C (A 0) (A 1)) msgCaBody)
 /-- The arm `+msg-ca` of `ana`: the gate with the sample `[| |]`. -/
 def msgCaArm : Noun := C (A 8) (C (C (A 1) (C (A 1) (A 1))) (C (C (A 1) msgCaBat) (C (A 0) (A 1))))
 
-/-- The arm is the pill's: arm `187` of `ana`, whose battery is at axis
-`3005` of `ana`. -/
+/-- The arm is the pill's: arm `92` of `ana`, whose battery is at axis
+`1485` of `ana`. -/
 theorem msg_ca_arm_at : slot? armtab.«s8/msg-ca».cax ana = some msgCaArm := by kernel_rfl
 
 @[nock_exec] theorem msg_ca_arm (c : Noun) :

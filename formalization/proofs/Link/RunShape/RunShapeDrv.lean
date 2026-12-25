@@ -64,7 +64,8 @@ theorem konst_ret {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (hB 
   obtain ⟨m, hm, hm2⟩ := Option.bind_eq_some_iff.mp hv'
   have hcl : ∀ c ∈ callB m, ∃ m', realOf L.code c = some m' := fun c hi =>
     scan_closed hB b m hm c hi
-  obtain ⟨r, hr⟩ := efGo_retI (codeTabOf j.flags L.code).flags m b.less (scan_a10 hB b m hm) fun c hi => by
+  obtain ⟨r, hr⟩ := efGo_retI (codeTabOf j.flags L.code).flags m b.less (scan_wf hB b m hm)
+      (scan_a10 hB b m hm) fun c hi => by
     obtain ⟨m', hm'⟩ := hcl c (infoB_sub_callB m c hi)
     obtain ⟨p, hp, -⟩ := codeTab_flags hfl hm'
     exact ⟨p, hp⟩
@@ -124,11 +125,11 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
     have hj : (fun b => (T.hot b).isSome) = fun _ => false := funext hjet
     show ShapeEnv.mk _ _ (fun b => (T.hot b).isSome) _ T.code _ = ShapeEnv.mk _ _ _ _ _ _
     rw [hj, hcode, codeTab_nomm]; rfl
-  have key : ∀ e, runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run e)) Option.none nm GoalS.done =
-      runShape (envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) Option.none nm GoalS.done := by
+  have key : ∀ e, runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run e)) nm GoalS.done =
+      runShape (envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done := by
     intro e
     rw [← henv e]
-    exact (runShape_pure _ _ nm hpure Option.none GoalS.done).symm
+    exact (runShape_pure _ _ nm hpure GoalS.done).symm
   have W : ShapeLaws (CacheLe (S x).1) P (viewX cacheOf S x)
       (fun e => envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) V :=
     { le := fun e e' hl =>
@@ -148,9 +149,9 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
       simp only [cndFol1_eq, rsGenN_sh] at h1
       exact h1)
     (fun c b ned hP h1 h2 => htie c b ned hP h1 h2 (hjet b))
-    hk nm Option.none GoalS.done rsSt0 c rs hP (by rw [← key V]; exact h)
-  have hf : (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) Option.none nm GoalS.done) =
-      fun e => runShape (envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) Option.none nm GoalS.done :=
+    hk nm GoalS.done rsSt0 c rs hP (by rw [← key V]; exact h)
+  have hf : (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) nm GoalS.done) =
+      fun e => runShape (envS (codeTabOf j.flags L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done :=
     funext key
   rw [hf]
   simp only [rsFol_eq, rsGenN_sh]

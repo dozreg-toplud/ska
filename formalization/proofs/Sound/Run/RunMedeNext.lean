@@ -60,7 +60,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     (sa : GenSf TM) (gb : Gen TM) (o : Nat) (hm : medeL th k laz sa.g = some (o, gb))
     (hok : StOK sa) (hG : GoalN sa laz th) (hns : NoSoftEnt sa laz) (region : List Nat) :
     PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
-      RunEqNA ans gul env code sup (Nomm.n1 k) laz th sa ⟨gb, sa.soft, sa.sofp⟩ ⟨ofSure Sure.bunt, jmp0 o⟩ := by
+      RunEqNA ans gul env code (Nomm.n1 k) laz th sa ⟨gb, sa.soft, sa.sofp⟩ ⟨ofSure Sure.bunt, jmp0 o⟩ := by
   cases th with
   | mk targs tt =>
   have hta : targs = [] := hG.th_args
@@ -449,7 +449,7 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
     (sa sb : GenSf TM) (nex : NextL LS)
     (h : (f >>= fun o => (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))) sa = some (nex, sb))
     (region : List Nat) (hp : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hns : NoSoftEnt sa laz) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n1 k) laz th sa sb nex ∧
+    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n1 k) laz th sa sb nex ∧
       NoSoftEnt sb nex.laz := by
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
@@ -464,8 +464,7 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
   exact ⟨hpre.same (s := sa) rfl hp, hA, hB, NoSoftEnt.ofSure _ _⟩
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need that has no entry at a soft label, `mono` `|`.** -/
-theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) : RunLawN0A ans gul Ev env snd code sup (Nomm.n1 k) := by
+theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) : RunLawN0A ans gul Ev env snd code (Nomm.n1 k) := by
   intro laz th region sa sb nex h hp hok hG hns _
   simp only [runLCS2] at h
   exact mede_law (gul := gul) env code k laz th _ PreOK.envIf (fun s s' o h hok hl => twin_medeL th k laz hok h hl)
@@ -474,10 +473,10 @@ theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-- (RUN) for `[%1 k]` toward a goal with a need, for `runLCX` over any call law and hint setting. -/
 theorem one_next (env : CallEnv) (code : Bell → Option Nomm)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (k : Noun) {pre : GenSf TM → Prop}
+      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (k : Noun) {pre : GenSf TM → Prop}
     (hpre : PreOK pre) :
-    RunLawNGA ans gul NoSoftEnt pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code sup
+    RunLawNGA ans gul NoSoftEnt pre (fun goal region => liftS (runLCX env call hint (Nomm.n1 k) goal region)) env code
       (Nomm.n1 k) := by
   intro laz th region sa sb nex h hp hok hG hns _
   simp only [runLCX] at h
@@ -486,9 +485,8 @@ theorem one_next (env : CallEnv) (code : Bell → Option Nomm)
     (fun s s' o h _ _ => ⟨(liftS_soft h).1, liftS_sofp h, (liftS_soft h).2⟩) sa sb nex h region hp hok hG hns
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need, `mono` `&`.** -/
-theorem one_next_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    RunLawNGA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
-  RunLawNGA.of_noneE (gul := gul) hE (one_next env code _ _ sup k PreOK.none)
+theorem one_next_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
+    RunLawNGA ans gul (Ents E) SoftNone (runH env snd (Nomm.n1 k)) env code (Nomm.n1 k) :=
+  RunLawNGA.of_noneE (gul := gul) hE (one_next env code _ _ k PreOK.none)
 
 end Formalization.SkaModel.RunSpec

@@ -37,7 +37,7 @@ structure MemberSteps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
   g3 : Gen TM
   g4 : Gen TM
   less : b.less = Sock.mk cape dat
-  run : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)
+  run : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)
   col : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2)
   bake : bakeNeed nedF b.less = some bak
   coerce : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3)
@@ -62,12 +62,12 @@ theorem collapseShapeS_eq {nex : NextL LS} {cape : Cape} {g g2 : Gen TM} {nedF :
 
 theorem memberRes_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
-    ∃ nex s1 g2, runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
+    ∃ nex s1 g2, runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
       collapseShapeS nex cape s1.g = some ((r.nedFinal, nex.laz, nex.th.there), g2) ∧
       bakeNeed r.nedFinal (Sock.mk cape dat) = some r.bak ∧ r.laz = nex.laz ∧ r.o = nex.th.there ∧
       st = { s1 with g := g2 } := by
   simp only [memberRes] at h
-  cases hr : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
+  cases hr : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) with
   | none => rw [hr] at h; cases h
   | some x =>
     obtain ⟨nex, s1⟩ := x

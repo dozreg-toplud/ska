@@ -16,7 +16,7 @@ The arms `fastPoke` and `jetRoot` of the poke model were those of the parameter 
   (`+validate-ovum`: `;;(ovum n)` with `p=(list [pax=(lest knot) =sock])`): every path is a
   NON-EMPTY list of atoms and every template the noun of a sock, else the poke crashes (`isLest`, `sockOfNoun?`).
   Then `reg` is `*regs` (reset) or the registrations of the state with `new` emptied; the roll of
-  `+register-template pax tem ~` (`registerTemplateN`, `RegFast.lean`); on a reset `+ska-cole-restore` (Hoon 1395):
+  `+register-template pax tem ~` (`registerTemplateN`, `RegFast.lean`); on a reset `+ska-cole-restore` (Hoon 1448):
   `call.cole` from nothing by `+ska-cole-update` on every bell of the code table (`coleUpdate`, no ring hot); the four
   caches `nary`, `mono`, `inl`, `sure` emptied iff `call.cole` changed (compared by `~(tap by)`, which is equality of
   the treaps: `Treap.ext`).  `pend.jets` is not in the model's state (only `+ska-cole-settle` reads it, from a
@@ -35,7 +35,7 @@ The arms `fastPoke` and `jetRoot` of the poke model were those of the parameter 
 
 ## What is NOT proved
 
-That a `%fast` poke returns: it need not (`?>` of `+register-template`, Hoon 1205, 1224, 1230, on a template that
+That a `%fast` poke returns: it need not (`?>` of `+register-template`, Hoon 1258, 1277, 1283, on a template that
 is `%void`, has no known cell battery, or is a root that is not known whole).  The top statement asks nothing of it.
 -/
 

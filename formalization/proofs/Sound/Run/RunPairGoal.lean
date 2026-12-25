@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 `pair_tail` of `RunPair.lean` is the ending shared by the paths of `[%2 p q info]`: the run of `p` toward a sure need,
 with the need that `q` handed back riding, then `+copy`.  It is stated for a call, whose blocks stand between the goal
-and the two runs, so the need of the goal of `q` has no entries.  A hint with a frame (Hoon lines 4298 to 4302) ends
+and the two runs, so the need of the goal of `q` has no entries.  A hint with a frame (Hoon lines 4384 to 4388) ends
 the same way,
 
 ```
@@ -41,7 +41,7 @@ sure need `surP` are new for `s1`, below `re-gen` of `s5`, no proxies, and not i
 theorem pair_tailGoal_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {surP : Sure LS}
     {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) nexFol.laz.ents
@@ -63,7 +63,7 @@ theorem pair_tailGoal_core (env : CallEnv) (code : Bell → Option Nomm) {pre : 
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
-      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommA libT gul ans fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
@@ -464,7 +464,7 @@ theorem pair_tailGoal_core (env : CallEnv) (code : Bell → Option Nomm) {pre : 
 theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {surP : Sure LS}
     {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned) nexFol.laz.ents
@@ -484,7 +484,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
-      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommA libT gul ans fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =

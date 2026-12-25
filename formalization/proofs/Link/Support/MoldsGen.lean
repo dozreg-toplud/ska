@@ -6,7 +6,7 @@ import proofs.Link.Hoon.TreapMap
 /-!
 # The encoder of the state of `+comp`
 
-`+comp` is a door `|_  gen=line-short` (Hoon line 2973):
+`+comp` is a door `|_  gen=line-short` (Hoon line 3059):
 
     [re-gen bo-gen id-gen mode blocks tags cond cache soft sofp sofs]
 
@@ -50,7 +50,7 @@ theorem genNoun_fold (re bo id : Nat) (d : Bool) (bl : Map Blob) (tg : Map (List
 theorem blob_fold (p : List Nat) (l : List Pole) (f : Termin) :
     C (listNoun A p) (C (listNoun Pole.toNoun l) f.toNoun) = Blob.toNoun ⟨p, l, f⟩ := rfl
 
-/-- `+$  need` (Hoon line 2841). -/
+/-- `+$  need` (Hoon line 2927). -/
 def needNoun : Need → Noun
   | Need.pair p q => C (needNoun p) (needNoun q)
   | Need.both r h t => C (A Tag.both) (C (A r) (C (needNoun h) (needNoun t)))

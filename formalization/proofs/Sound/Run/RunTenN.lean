@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for the edit `[%10 [a v] q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
-Hoon lines 4254 to 4266:
+Hoon lines 4340 to 4352:
 
 ```
 =^  next  gen  (simple-next goal)
@@ -20,7 +20,7 @@ Hoon lines 4254 to 4266:
 The nomm `Nomm.n10 a v q` has the new part `v` (`q.p.nomm`) and the edited noun `q` (`q.nomm`).  At run time the
 code runs `q`, then `v`, then the block of `+into`, as `+mink` does.
 
-1. `annot_ten`, `Fits.ten`, `FitsS.ten`, `ridesOn_ten`: the parts of an edit.
+1. `annot_ten`, `Fits.ten`, `ridesOn_ten`: the parts of an edit.
 2. `ten_next`: the law toward a goal with a need, from the laws of `v` and `q`, in a class of needs with (PIECE).
    It is the composition of `cons_next` (`RunConsN.lean`) with `+into` for `+split` (`into_runS`), the need `rcp`
    of the edited noun in the place of the need of the head and the need `don` of the new part in the place of the
@@ -66,10 +66,6 @@ theorem Fits.ten {code : Bell → Option Nomm} {a : Nat} {v q : Nomm} {subj : No
   have hF' : FolAt (gul := gul) code v subj ∧ FolAt (gul := gul) code q subj := by simpa only [FolAt] using hF
   exact ⟨⟨⟨P, _, hAv, hP⟩, hF'.1⟩, ⟨⟨P, _, hAq, hP⟩, hF'.2⟩⟩
 
-theorem FitsS.ten {code : Bell → Option Nomm} {sup : Option Nomm} {a : Nat} {v q : Nomm} {subj : Noun}
-    (h : FitsS (gul := gul) code sup (Nomm.n10 a v q) subj) : FitsS (gul := gul) code sup v subj ∧ FitsS (gul := gul) code sup q subj :=
-  ⟨⟨h.1.ten.1, h.2⟩, ⟨h.1.ten.2, h.2⟩⟩
-
 /-- A need that may ride on the run of an edit may ride on the runs of its two parts: `+hinted` of an edit is
 the `|` of `+hinted` of the parts (`+hinted`). -/
 theorem ridesOn_ten (cod : Bell → Option Bool) (a : Nat) (v q : Nomm) (l : Lazy LS) (x : Noun)
@@ -90,14 +86,14 @@ theorem ridesOn_ten (cod : Bell → Option Bool) (a : Nat) (v q : Nomm) (l : Laz
 /-! ## 2. The edit toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The edit `[%10 [axe v] q]` toward `[%next laz th]`** (Hoon lines 4256 to 4266), in a class of needs with
+/-- **The edit `[%10 [axe v] q]` toward `[%next laz th]`** (Hoon lines 4342 to 4352), in a class of needs with
 (PIECE) at the states of the run (`hEP`), entries at blocks and at soft labels: `+into`, `+past`, the new part `v`
 toward its need `don`, `+past`, the edited noun `q` toward its need, `+copy`.  From the laws of `v` and `q`.
 `rcp` is the need of the edited noun that `+into` hands back (the Hoon's `rec`). -/
 theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rv rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (axe : Nat) (v q : Nomm)
-    (hv : RunLawNGA ans gul (Ents E) pre rv env code sup v) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (hv : RunLawNGA ans gul (Ents E) pre rv env code v) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s2 s3 s4 s5 s6 s7 : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
     {laz : Lazy LS} {th : Jmp} (G : GoalN s1 laz th) (gE : Ents E s1 laz)
     (hst : StatPre s1 (CGoalL.next laz th) region)
@@ -108,7 +104,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (h4 : liftS (pastL env.cod nexFol0 q region) s4 = some (nexFol, s5))
     (h5 : rq (CGoalL.next nexh.laz nexFol.th) region s5 = some (nexSub, s6))
     (h6 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
-    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n10 axe v q) laz th s1 s7 nex ∧
+    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n10 axe v q) laz th s1 s7 nex ∧
       Ents E s7 nex.laz := by
   have hnorm : NormA laz := hst.norm laz (List.mem_singleton.2 rfl)
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
@@ -198,7 +194,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     PostN.same region ok2 Fh.goalN
       ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nh), fun l h => (by rw [List.mem_singleton.1 h]; exact kh),
         fun l h => (by rw [List.mem_singleton.1 h]; exact ⟨lh, bh⟩)⟩ rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
-  obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (gul := gul) (env := env) (code := code) (sup := none)
+  obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (gul := gul) (env := env) (code := code)
     (nm := Nomm.n0 1) hE v ok2 P0 (RunEqNA.id (ans := default) env code s2 rcp (jmp0 o)) gh2 h2
   have Fh3 : PostNH s1 s3 laz th region nexh := Fh.then Pst.toH
   have hp3 : pre s3 := hpre.same e32 hp2

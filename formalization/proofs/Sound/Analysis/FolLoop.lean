@@ -6,8 +6,8 @@ import proofs.Model.Ska.FolLoop
 # `fol-loop`, for one function, with its callees answered by a table
 
 A Lean model of the trap `fol-loop` inside `+run:ska-callgraph` of
-`nock-compilation.hoon` (the analysis of one formula, about lines 2375 to
-2725), as it is after the commits that made operands any noun, analysed an
+`nock-compilation.hoon` (the analysis of one formula, about lines 2450 to
+2811), as it is after the commits that made operands any noun, analysed an
 atom operand as `[%0 0]` in its place, and inlined a call only under
 `+safe-fol-fol`.
 
@@ -238,7 +238,7 @@ def callStep (tab : Tab) (go : FolGo) (mk : Option Noun) (bc df : Bool) (s f : F
       match d.less with
       | Sock.void => none
       | Sock.mk lc _ =>
-        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨d.less, C fa fb⟩, mk)),
+        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨d.less, C fa fb⟩, mk, Sock.dunno)),
             ⟨d.prod, Pi.compose d.map s.prod.src⟩, false⟩,
           { gen with
             want := Ca.uni gen.want (Ca.uni (distribute Cape.yes f.prod.src)
@@ -315,7 +315,7 @@ def folStep (tab : Tab) (go : FolGo) (fol : Noun) (sub : Anno) (mk : Option Noun
     (So.darn rc.1.prod.sock ax dn.1.prod.sock).map fun s =>
       (⟨Nomm.n10 ax dn.1.nomm rc.1.nomm, ⟨s, Pi.edit rc.1.prod.src ax dn.1.prod.src⟩, false⟩, rc.2)
   | Shape.op11s p a b =>
-    if p = Tag.bare then go (n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b))))) sub mk true df gen
+    if p = Tag.bare then go (n3 (A 2) (slot 1) (quote (C a b))) sub mk true df gen
     else
     (go (C a b) sub mk bc df gen).bind fun q =>
     some (⟨Nomm.n11s p q.1.nomm (C a b), q.1.prod, false⟩, q.2)

@@ -133,7 +133,7 @@ theorem RunS_entry_crash {s : GenSf TM} (w : World σ) (t : Nat) (b : Blob) (rq 
 
 /-! ## 2. The block -/
 
-/-- **The call op of a direct call** (Hoon lines 4026 to 4037): on the registers `v` of the need of the call
+/-- **The call op of a direct call** (Hoon lines 4112 to 4123): on the registers `v` of the need of the call
 (`%cal`, `%caf` with a ring, `%cam` with a memo key that is an atom), or, in the subject version (`md` true), on
 the one register that holds the subject whole (`%csl`, `%csf` with a ring, `%csm` with a memo key).  The run
 does the same with the three ops of a version. -/

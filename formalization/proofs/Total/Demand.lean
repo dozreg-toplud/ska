@@ -4,9 +4,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The cache exactly the Hoon's: what is compiled is what was asked
 
-The Hoon compiles a callee outside the SCC ON DEMAND: `+callee-need` (Hoon 4575) calls `+callee-compiled` (4590 to
-4598) when a compile asks the need of a bell that has no straight in `nary.cache`.  A pure call whose product is not
-used is dropped before that (3984 to 3993, and 4441 in `+run-shape`), so a callee named in the nomm of a member is not
+The Hoon compiles a callee outside the SCC ON DEMAND: `+callee-need` (Hoon 4660) calls `+callee-compiled` (4675 to
+4683) when a compile asks the need of a bell that has no straight in `nary.cache`.  A pure call whose product is not
+used is dropped before that (4069 to 4078, and 4526 in `+run-shape`), so a callee named in the nomm of a member is not
 always compiled.  A driver that compiles every SCC of the list `planU` (the callees the nomm names) has a `nary.cache`
 and a `sure.cache` that hold bells which the Hoon's do not.
 
@@ -52,7 +52,7 @@ def askedScc (T : Drv.Tab) (n : Nat) (so : List Bell × List Bell) (c : Drv.Cach
 
 /-- **`Drv.compileAll`, and beside it what each SCC of the list asked**: the members of the SCC with the bells
 asked by its compile (none where the SCC was in the cache already: `Drv.compileScc` then returns at once, Hoon
-3469 to 3472). -/
+3555 to 3558). -/
 def compileAllD (T : Drv.Tab) (n : Nat) : List (List Bell × List Bell) → Drv.Cache → List Drv.Ev →
     Option ((Drv.Cache × List Drv.Ev) × List (List Bell × List Bell))
   | [], c, log => some ((c, log), [])

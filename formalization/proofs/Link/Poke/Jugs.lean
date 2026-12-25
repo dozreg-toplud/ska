@@ -10,7 +10,7 @@ import proofs.generated.Link.DifJu.SecondFact
 pend.jets  ((uni-ju pend.jets.long-ska.state) ((dif-ju core.reg) old))
 ```
 
-`+uni-ju` and `+dif-ju` (Hoon 1071, 1080) are WET gates that return a wet gate: the arm (1404, 766 of the compiler's
+`+uni-ju` and `+dif-ju` (Hoon 1124, 1133) are WET gates that return a wet gate: the arm (1404, 766 of the compiler's
 core `ana`) builds `[outer-battery ~ ana]`, the outer battery on the sample `a` builds the inner gate `[inner-battery
 a [outer-battery a ana]]`, and the inner battery on `b` computes.  The rows of the inner batteries exist
 (`Gen.DifJu.«s8/dif-ju/$».link` against `Jug.difJu`, `Gen.UniJu.«s8/uni-ju/$».link` against `Jug.uniJu`); the arm that

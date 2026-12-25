@@ -23,8 +23,8 @@ the state and the door of `member` with the state's `code.long-ska`, `jets.long-
     2. the model is the run `runSM` (`proofs/Link/Run/RunSM.lean`: the Hoon at `mono` `&` on every state), the flag of
        the sample is `&`;
     3. the leaf `hcn` is asked at the bells of a set `BS` only, and the binder `hin` says that the direct callees
-       of the nomm are in `BS` (`HT2U` gives the leaf at the direct callees of the code nomm only: Hoon 4004).
-  The rest (`hless`, `hmk`, `hsnd`, `hsup`, the ties to the tables, and the slot fact `hlib` of the library core
+       of the nomm are in `BS` (`HT2U` gives the leaf at the direct callees of the code nomm only: Hoon 4090).
+  The rest (`hless`, `hmk`, `hsnd`, the ties to the tables, and the slot fact `hlib` of the library core
   that the link of `+mean-konst` reads, after `hjh`) is as in `RunGateStmt`.
 * **`ht2u_of_gate`**: `RunGateStmtM D runFol Gen.CalleeNeed.formula1 → HT2U ..` at that instance, under `InvB`, `FlagsOK`,
   `FlagsIn`, `TabOK` of the table, and `hD` (the `fits` of the gate's context at the door).
@@ -46,8 +46,8 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-/-- **The statement of the gate of `+run` at `mono` `&`** (see the head of the file), at the goal `%done`, the
-empty region and no `sup`: every caller of `+run` passes these (Hoon 3439, 3531, 3551) and the bell of the gate knows
+/-- **The statement of the gate of `+run` at `mono` `&`** (see the head of the file), at the goal `%done` and the
+empty region: every caller of `+run` passes these (Hoon 3525, 3617, 3637) and the bell of the gate knows
 them as a constant, so the generated theorem exists at these values only. -/
 def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
   ∀ (lib : Lib) {bat pay sofs : Noun} (g : GenSf (TreapMap Hoon.mugF)) (c : CacheX)
@@ -64,7 +64,6 @@ def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
     (hcr : ∀ (bc : Bell) (u : Noun), Ana.Treap.get callm bc = some u → (ringOfNoun u).toNoun = u)
     (hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v) (hsnd_eq : snd = sndOf cod.nomm)
     (hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)
-    (hsup : ∀ s, (Option.none : Option Nomm) = some s → Formalization.SkaModel.Total.SndD cod.nomm 3 s)
     (hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)
     (BS : Bell → Prop) (hin : ∀ bi ∈ Formalization.SkaModel.Total.infoB nomm, BS bi)
     (hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX)
@@ -75,11 +74,11 @@ def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
           minkR lib gul tr (C fCn (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs)
             pay)))) fCn =
             some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs))))),
-    P c → ∀ r, runSM (env e0) snd (Option.none : Option Nomm) nomm (CGoalL.done : CGoalL LS) ([] : List Nat) g = some r →
-      ArmGrow R P E B (fun e => runSM (env e) snd (Option.none : Option Nomm) nomm (CGoalL.done : CGoalL LS) ([] : List Nat)) g c r
+    P c → ∀ r, runSM (env e0) snd nomm (CGoalL.done : CGoalL LS) ([] : List Nat) g = some r →
+      ArmGrow R P E B (fun e => runSM (env e) snd nomm (CGoalL.done : CGoalL LS) ([] : List Nat)) g c r
         (fun c' => ∀ (gul : Noun) (tr : Trace),
-          minkR lib gul tr (C fRun (C (C (flag true) (C nomm.toNoun (C (goalNoun (CGoalL.done : CGoalL LS)) (C (listNoun A ([] : List Nat))
-            (unitNoun Nomm.toNoun (Option.none : Option Nomm)))))) (C bat (C (genSfNoun g (Frame.cacheNoun c) sofs) pay)))) fRun =
+          minkR lib gul tr (C fRun (C (C (flag true) (C nomm.toNoun (C (goalNoun (CGoalL.done : CGoalL LS))
+            (listNoun A ([] : List Nat))))) (C bat (C (genSfNoun g (Frame.cacheNoun c) sofs) pay)))) fRun =
             some (Tone.zero (C (nextNoun r.1) (genSfNoun r.2 (Frame.cacheNoun c') sofs))))
 
 /-- **The text `HT2U` at the instance of `RunLinkInCompileUnary`, from the gate of `+run` at `mono` `&`**: every binder
@@ -107,10 +106,10 @@ theorem ht2u_of_gate {D : Noun → Prop} (H : RunGateStmtM D runFol Gen.CalleeNe
   have hso : SndOK (sndOf (tabX sccFuelX L j sccs scc inl).code) := sndOK_sndOf _
   have hgen : ∀ (C : Drv.Cache),
       runSM (Drv.envOf (tabX sccFuelX L j sccs scc inl) (S func).1 ml [] C)
-        (sndOf (tabX sccFuelX L j sccs scc inl).code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) =
+        (sndOf (tabX sccFuelX L j sccs scc inl).code) nm CGoalL.done [] (GenSf.ofGen gen0) =
       liftS (runLCHR (S := LS) (Map := TM) (Drv.envOf (tabX sccFuelX L j sccs scc inl) (S func).1 ml [] C)
-        (sndOf (tabX sccFuelX L j sccs scc inl).code) true Option.none nm CGoalL.done []) (GenSf.ofGen gen0) :=
-    fun C => runSM_gen0 hso Option.none nm CGoalL.done []
+        (sndOf (tabX sccFuelX L j sccs scc inl).code) true nm CGoalL.done []) (GenSf.ofGen gen0) :=
+    fun C => runSM_gen0 hso nm CGoalL.done []
   obtain ⟨c', asks, hR, hP', hG, hN⟩ :=
     H rpLib (bat := memBat) (pay := memPay scN (C (Frame.codeNoun j.flags L.code)
         (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN) (sofs := A 0) (GenSf.ofGen gen0) c (hD c) nm
@@ -131,7 +130,7 @@ theorem ht2u_of_gate {D : Noun → Prop} (H : RunGateStmtM D runFol Gen.CalleeNe
         unfold Drv.konstOf
         rw [h2]; rfl)
       (by rw [hnomm])
-      (by rw [hnomm]; exact sndD_unary ht hnm) (fun s hs => by cases hs)
+      (by rw [hnomm]; exact sndD_unary ht hnm)
       (fun b' hb' => by
         obtain ⟨m', hm'⟩ := scan_closed hI func nm hnm b' (RunT2.meanB_sub_callB nm b' hb')
         exact RunT2.meanKonst_code hI j.flags hm')

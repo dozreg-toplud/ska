@@ -120,9 +120,9 @@ theorem memSweep_open (senv : ShapeEnv) (b : Bell) (nm : Nomm) (must keep : Bool
       ((Treap.get topF b).getD NeedOrd.none) = some o)
     (cN : Noun) (c2 : CacheX) (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {c1N : Noun} (l : Laze LS) (st : RSt LS)
-    (hrunM : runShape (S := LS) senv Option.none nm GoalS.done rsSt0 = some (l, st))
+    (hrunM : runShape (S := LS) senv nm GoalS.done rsSt0 = some (l, st))
     (hi : nock (C inlFol (C (C b.toNoun (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C (Nomm.toNoun nm) c1N))
-    (hr : nock (C rsFol (C (C (Nomm.toNoun nm) (C (C (A 1701736292) (A 0)) (A 0)))
+    (hr : nock (C rsFol (C (C (Nomm.toNoun nm) (C (A 1701736292) (A 0)))
         (memDoorT (memGen0 c1N) scN lsN jhN (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun))) rsFol =
       some (C (lazeNoun l) (rsGenN st (Frame.cacheNoun c2)))) :
     nock (C csiMemBody (C (C b.toNoun (C (modeN must) (C (flag keep) (C (mapN mN)

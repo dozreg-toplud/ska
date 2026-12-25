@@ -16,7 +16,7 @@ PROVED at `keep` `|` (**`ifx_step_run`**), from:
   Nock of `+callee-need` at the door) at the predicate `PM` of this walk, and the tie of `sure` (proved here);
 * `memDone_open` (`MemOpen.lean`) behind the walk: T3, T4, T5.
 
-`+inlined` is entered at `b` IN FRONT of the walk (Hoon 3506), so the walk starts at the cache `setInl c1 J`.
+`+inlined` is entered at `b` IN FRONT of the walk (Hoon 3592), so the walk starts at the cache `setInl c1 J`.
 The driver's model reads `nary.cache` and `sure.cache` only (`cacheOf`), so the view, `PX` and the chain `RX` at
 `setInl c1 J` are those of `c1`, by unfolding.
 
@@ -50,7 +50,7 @@ compGate [scN lsN jhN mlN ~ bN] compileSccContext]`, `GEN = genSfNoun g (cacheNo
 
 The nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`, `b ∈ (S x).1`, `bN =
 b.toNoun`).  Over every nomm with `SndD` the text would be false: at a `%mean` whose bell has no code the model
-returns (its `konst` reads "no constant") and `+mean-konst` crashes at `(~(got by code) b)` (Hoon 4306, 4606, 1950). -/
+returns (its `konst` reads "no constant") and `+mean-konst` crashes at `(~(got by code) b)` (Hoon 4392, 4692, 2023). -/
 def HT2 (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN jhN mlN bN : Noun)
     (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),
@@ -71,13 +71,13 @@ def HT2 (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN 
       calleeSureX c1 b = (Drv.envOf T (S x).1 ml [] (over run V)).sure b) →
     ∀ (nm : Nomm) (b : Bell), b ∈ (S x).1 → bN = b.toNoun → T.inl b = some nm → SndD T.code 3 nm →
       ∀ (c : CacheX), P c → ∀ rs,
-      runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 ml [] (over run V)) (sndOf T.code) Option.none nm
+      runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 ml [] (over run V)) (sndOf T.code) nm
         CGoalL.done [] (GenSf.ofGen gen0) = some rs →
       ArmGrow (RX cacheOf T S x) P (viewX cacheOf S x) (BX cacheOf S x)
         (fun C => runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 ml [] (over run C)) (sndOf T.code)
-          Option.none nm CGoalL.done []) (GenSf.ofGen gen0) c rs
+          nm CGoalL.done []) (GenSf.ofGen gen0) c rs
         (fun c' => ∀ (gul : Noun) (tr : Trace),
-          minkR rpLib gul tr (C runFol (C (C (A 1) (C (Nomm.toNoun nm) (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+          minkR rpLib gul tr (C runFol (C (C (A 1) (C (Nomm.toNoun nm) (C (C (A 1701736292) (A 0)) (A 0))))
             (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN lsN jhN mlN bN))) runFol =
             some (Tone.zero (C (nextNoun rs.1) (genSfNoun rs.2 (Frame.cacheNoun c') (A 0)))))
 

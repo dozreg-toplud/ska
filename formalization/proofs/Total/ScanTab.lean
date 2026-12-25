@@ -64,6 +64,13 @@ theorem scan_less {lib : Lib} {L : LongB M} (h : InvB lib L) :
     ∀ b m, realOf L.code b = some m → b.less ≠ Sock.void :=
   h.bellNV
 
+/-- **(T-WF) is a clause of `InvB`**: the sock of a bell of the code table is well formed (no part of it is a cell
+cape over atom data).  `+eval-finalized` and `+mean-konst` need it of the bell they are run on, because they pass
+socks cut from the sock of the bell through `+fold-dark`. -/
+theorem scan_wf {lib : Lib} {L : LongB M} (h : InvB lib L) :
+    ∀ b m, realOf L.code b = some m → WellFormed b.less :=
+  h.bellWF
+
 /-! ## (CALLS-COVER) -/
 
 /-- **(CALLS-COVER)**: every callee of the nomm of an entry of the code table (a direct call or a `%mean`) is in
@@ -99,8 +106,8 @@ theorem cov_n2n {p q : Nomm} (hp : Cov res p st) (hq : Cov res q st) : Cov res (
     simp only [callB, List.mem_append] at hk
     exact hk.elim (hp k) (hq k)
 
-theorem cov_n2s {p q : Nomm} {v : Bell} {mk : Option Noun} (hp : Cov res p st) (hq : Cov res q st)
-    (hv : ∃ s ∈ st, res s.1 s.2 = some v) : Cov res (Nomm.n2 p q (some (v, mk))) st :=
+theorem cov_n2s {p q : Nomm} {v : Bell} {mk : Option Noun} {a : Sock} (hp : Cov res p st) (hq : Cov res q st)
+    (hv : ∃ s ∈ st, res s.1 s.2 = some v) : Cov res (Nomm.n2 p q (some (v, mk, a))) st :=
   fun k hk => by
     simp only [callB, List.mem_cons, List.mem_append] at hk
     rcases hk with rfl | hk

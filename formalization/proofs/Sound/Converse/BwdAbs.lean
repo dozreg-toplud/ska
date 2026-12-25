@@ -18,7 +18,7 @@ reference `nommO libT (A 0) ask (mkOf mk0)` (`BwdRet.lean`), whose direct calls 
 whose indirect calls by an abstract `mk0`:
 
 * `AskOK env code ask mk0`: **what the law takes of the answers**.  `prod`, `prodN`: a product of an answer is a
-  product of the reference (so `Fits`, `SupOK`, `SoundAt`, which speak of the products of the reference, stay as
+  product of the reference (so `Fits` and `SoundAt`, which speak of the products of the reference, stay as
   they are); `pure`: (PURE) of the answers; `sure`: (SURE) of the answers; `read`: (SURE-READ) of the answers;
   `tr`: an answer does not read the content of mean frames (`nommF_blur`).
 * `OracleO O code need ask mk0`: **the oracle answers what `ask` and `mk0` answer**: the clauses of `OracleAt`
@@ -90,12 +90,12 @@ def eqRUNSO (w : World σ) (ask : Trace → Noun → Bell → Option Tone) (mk0 
 
 /-- **(RUN) at one call of `$`, over abstract call answers**: `RunEq` (`proofs/Sound/Run/RunLaw.lean`) with the fuel
 gone. Indexed by the answers `ask`, `mk0`; scoped by "the abstract reference returns". -/
-def RunEqO (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
+def RunEqO (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
     (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (ask : Trace → Noun → Bell → Option Tone)
     (mk0 : Noun → Noun → Option Tone) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    AskOK (gul := gul) env code ask mk0 → OracleO (gul := gul) w.O code env.need ask mk0 → FitsS (gul := gul) code sup nm subj →
+    AskOK (gul := gul) env code ask mk0 → OracleO (gul := gul) w.O code env.need ask mk0 → Fits (gul := gul) code nm subj →
     (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommO libT gul ask (mkOf mk0) w.trace subj nm).isSome = true →
     ∃ f', (eqRUNSO (gul := gul) w ask mk0 sa sb nm goal nex subj f f' rs).blur.holds
@@ -468,12 +468,12 @@ def RunDoneOH (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (s1 : Ge
 /-- The root form at `mono` `&` from the law at one call of `$`. -/
 theorem runDoneOH_of_runEqO {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {s1 : GenSf TM} {nex : NextL LS}
-    (hr : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (h : RunEqO (gul := gul) env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex) :
+    (hr : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (h : RunEqO (gul := gul) env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex) :
     RunDoneOH (gul := gul) env code nm s1 nex := by
   have hP := post_gen0_mono (gul := gul) env snd code nm hc hen nex s1 hr
   have hok1 := hP.ok
-  obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true Option.none nm CGoalL.done [])
+  obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true nm CGoalL.done [])
     (s := GenSf.ofGen gen0) (s' := s1) (a := nex) hr
   have hsn1 : SoftNone s1 := fun x => by rw [hsoft1]; exact HoonMap.get_empty x
   have hsf1 : softFree s1 = true := softFree_of_none hsn1
@@ -483,7 +483,7 @@ theorem runDoneOH_of_runEqO {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {c
         rw [show HoonMap.get (World.enter O st trace).store k = none from HoonMap.get_empty k] at hk
         cases hk),
       fun q hq => (by cases hq), by wold_good⟩
-    (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hA hO (FitsS.ofNone hF)
+    (fun _ hl => by cases hl) List.Pairwise.nil (fun _ _ hr => by cases hr) hA hO hF
     (fun _ hx => by cases hx) hs
   have he' : RunSpec.blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th
         (about subj nex.th.there nex.laz whole ++ riders nex.th.there [])) =

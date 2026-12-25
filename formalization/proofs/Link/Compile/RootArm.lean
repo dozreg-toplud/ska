@@ -25,7 +25,7 @@ model's arm `sccArmX` (`proofs/Total/SccArm.lean`), field by field:
 
 `armEnd_eq` is that equality; **`closingX_arm`** is `closingX_drv` restated on the model's arm: under `BodyLink`
 at `Q := StepQ`, the Nock of `+compile-scc-in` returns `[u.1 u.2]` for `sccArmX .. = some u`.  It is the form the
-poke's chain reads (`+compile-scc`, Hoon 3447, is this under `road-pure`).
+poke's chain reads (`+compile-scc`, Hoon 3533, is this under `road-pure`).
 -/
 
 set_option linter.unusedSectionVars false

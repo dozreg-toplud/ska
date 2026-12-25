@@ -50,9 +50,7 @@ theorem darn_some (one two : Sock) {axe : Nat} (h0 : axe ≠ 0) : ∃ s, So.darn
   · exact ⟨_, rfl⟩
   · split
     · exact ⟨_, rfl⟩
-    · split
-      · exact ⟨_, rfl⟩
-      · exact darnDown_some axe one two [] h0
+    · exact darnDown_some axe one two [] h0
 
 /-! ## `+know` returns -/
 

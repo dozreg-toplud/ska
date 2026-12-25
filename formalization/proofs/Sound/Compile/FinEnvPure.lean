@@ -1,6 +1,8 @@
 import proofs.Sound.Compile.FinEnvRead
 import proofs.Sound.Analysis.PokeFlags
 import proofs.Sound.Analysis.SockFacts
+import proofs.Sound.Analysis.SockNorm
+import proofs.Sound.Analysis.Stat
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -8,8 +10,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `PureOK env code` (`proofs/Sound/Run/RunDirect.lean`), the field `pure` of `EnvOK`, says of the driver's environment:
 a bell whose flag `pure` is `&` returns, on every subject that fits it, whenever its run ends.  It reads `T.flag` and
-`T.code` only.  The flags are written by the SCC loop at the end of `+ska-poke` (Hoon 1878 to 1910), each by
-`+eval-finalized` (1942 to 2040) on the flags written so far; the model is `proofs/Sound/Analysis/PokeFlags.lean`
+`T.code` only.  The flags are written by the SCC loop at the end of `+ska-poke` (Hoon 1951 to 1983), each by
+`+eval-finalized` (2015 to 2115) on the flags written so far; the model is `proofs/Sound/Analysis/PokeFlags.lean`
 (`PokeF.sccLoop`, `efGo`, `haveAx`), tied to the Hoon by execution (the flags of 83 bells, 0 different).
 
 What is proved here:
@@ -20,14 +22,15 @@ What is proved here:
 * `sccLoop_sound`: the SCC loop keeps "every `&` of the flag table is right" (`FlagSound`).  There is NO fixed
   point in it: a member of an SCC reads the flags written so far, and the members of the SCC start at `[| |]`.
 
-**Where `+have` on a known atom matters** (Hoon 2028 to 2039: `?: |(?=(%| cape.sock) ?=(@ data.sock)) |`):
+**Where `+have` on a known atom matters** (Hoon 2103 to 2114: `?: |(?=(%| cape.sock) ?=(@ data.sock)) |`):
 `haveAx_slot` and `haveAx_edit`, at `Nomm.n0` (a fetch that is answered `&` finds its axis in every subject that fits)
 and at `Nomm.n10` (the same of the edit).  If `+have` answered `&` to a fetch one step below a KNOWN ATOM,
 `haveAx_slot` would be false there.
 
 **(CAPE-NORM) is used too**: at a sock whose cape holds `[| |]` over a cell of data, `+have` answers `&` one step
 below and `Fits` lets an atom through.  So the socks that the trap computes are shown normal on the way
-(`knit_norm`, `pullLoop_norm`, `darn_norm`), from (CAPE-NORM) of the bell. -/
+(`knitFold_norm` for the cons, which is `+knit-fold:so`; `pullLoop_norm`; `foldDark_norm` for the edit of a `%10`,
+which the trap passes through `+fold-dark`), from (CAPE-NORM) of the bell. -/
 
 namespace Formalization.SkaModel.RunSpec
 variable {gul : Noun}
@@ -50,15 +53,27 @@ theorem isNo_of_norm : ∀ {c : Cape}, capeNorm c = true → c.isNo = true → c
 
 theorem sockNorm_dunno : sockNorm Sock.dunno = true := rfl
 
-theorem knit_norm {one two : Sock} (h1 : sockNorm one = true) (h2 : sockNorm two = true) :
-    sockNorm (So.knit one two) = true := by
+theorem capeNorm_of_normCape : ∀ {c : Cape}, NormCape c → capeNorm c = true
+  | Cape.yes, _ => rfl
+  | Cape.no, _ => rfl
+  | Cape.cell h t, hn => by
+    obtain ⟨h1, h2, h3⟩ := hn
+    simp [capeNorm, h1, capeNorm_of_normCape h2, capeNorm_of_normCape h3]
+
+theorem sockNorm_of_normSock : ∀ {s : Sock}, NormSock s → sockNorm s = true
+  | Sock.void, _ => rfl
+  | Sock.mk _ _, hn => capeNorm_of_normCape hn
+
+/-- `+knit-fold:so` of two normal socks is normal: it folds `[| |]` into `|`. -/
+theorem knitFold_norm {one two : Sock} (h1 : sockNorm one = true) (h2 : sockNorm two = true) :
+    sockNorm (So.knitFold one two) = true := by
   cases one with
   | void => rfl
   | mk l d1 =>
     cases two with
     | void => rfl
     | mk r d2 =>
-      simp only [So.knit]
+      simp only [So.knitFold]
       by_cases hc : Ca.con l r = Cape.no
       · rw [if_pos hc]; rfl
       · rw [if_neg hc]
@@ -125,59 +140,6 @@ theorem pull_norm {s s' : Sock} {axe : Nat} (hn : sockNorm s = true) (hp : So.pu
   · cases s with
     | void => cases hp; rfl
     | mk c d => cases hp; exact pullLoop_norm axe c d hn
-
-theorem darnUp_norm : ∀ (acc : List (Nat × Sock)) (two : Sock), sockNorm two = true →
-    (∀ p ∈ acc, sockNorm p.2 = true) → sockNorm (So.darnUp two acc) = true
-  | [], _, h, _ => h
-  | (k, s) :: acc, two, h, ha => by
-    rw [darnUp_eq]
-    have hs : sockNorm s = true := ha (k, s) (List.mem_cons_self ..)
-    have hr : ∀ p ∈ acc, sockNorm p.2 = true := fun p hp => ha p (List.mem_cons_of_mem _ hp)
-    split
-    · exact darnUp_norm acc _ (knit_norm h hs) hr
-    · exact darnUp_norm acc _ (knit_norm hs h) hr
-
-theorem darnDown_norm : ∀ (axe : Nat) (one two : Sock) (acc : List (Nat × Sock)) (s : Sock),
-    sockNorm one = true → sockNorm two = true → (∀ p ∈ acc, sockNorm p.2 = true) →
-    So.darnDown one axe two acc = some s → sockNorm s = true := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | ind axe ih =>
-    intro one two acc s h1 h2 ha hd
-    rw [So.darnDown] at hd
-    by_cases hstop : axe = 1 ∨ (one.isNo ∧ two.isNo)
-    · rw [if_pos hstop] at hd
-      cases hd
-      exact darnUp_norm acc two h2 ha
-    · rw [if_neg hstop] at hd
-      by_cases h0 : axe = 0
-      · rw [if_pos h0] at hd; cases hd
-      · rw [if_neg h0] at hd
-        have hm := mas_lt axe (by omega)
-        by_cases hc : cap axe = 2
-        · rw [if_pos hc] at hd
-          refine ih _ hm _ _ _ _ (hed_norm h1) h2 ?_ hd
-          intro p hp
-          rcases List.mem_cons.mp hp with rfl | hp
-          · exact tel_norm h1
-          · exact ha p hp
-        · rw [if_neg hc] at hd
-          refine ih _ hm _ _ _ _ (tel_norm h1) h2 ?_ hd
-          intro p hp
-          rcases List.mem_cons.mp hp with rfl | hp
-          · exact hed_norm h1
-          · exact ha p hp
-
-theorem darn_norm {one two s : Sock} {axe : Nat} (h1 : sockNorm one = true) (h2 : sockNorm two = true)
-    (hd : So.darn one axe two = some s) : sockNorm s = true := by
-  unfold So.darn at hd
-  split at hd
-  · cases hd; exact h2
-  · split at hd
-    · cases hd; rfl
-    · split at hd
-      · cases hd; rfl
-      · exact darnDown_norm axe one two [] s h1 h2 (fun _ h => by cases h) hd
 
 /-! ## 2. The fixed `+have` -/
 
@@ -323,7 +285,7 @@ theorem Ann.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : N
   exact ⟨⟨P, g, hg, hx⟩, fun m t v hv => ⟨Q, g', hq, hQ x gul m t v hx hv⟩⟩
 
 theorem Ann.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell} {k : Option Noun}
-    {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k))) x) :
+    {ka : Sock} {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k, ka))) x) :
     Ann code p x ∧ Ann code q x ∧ ∃ nb, code bl = some nb ∧
       ∀ m t vp, nommF libT gul code m t x p = some (Tone.zero vp) → SkaModel.Fits bl.less vp := by
   obtain ⟨P, f, hA, hx⟩ := h
@@ -331,6 +293,18 @@ theorem Ann.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : 
   refine ⟨⟨P, b, hAp, hx⟩, ⟨P, c, hAq, hx⟩, nb, hnb, fun m t vp hv => ?_⟩
   obtain ⟨y, gul, hy, hm⟩ := img_nomm hc hAp hx hv
   exact hfit y gul vp hy hm
+
+/-- The annotation of a direct call, the part about the sock `ka` of its info `[bl k ka]`: every product of the
+subject formula fits `ka` in the strict reading (`FitsStrict`: a cell of the cape, also `[| |]`, is a cell of the
+noun).  The test `+cell-sound` of the call rests on it. -/
+theorem Ann.directStrict {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell}
+    {k : Option Noun} {ka : Sock} {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k, ka))) x) :
+    ∀ m t vp, nommF libT gul code m t x p = some (Tone.zero vp) → FitsStrict ka vp := by
+  obtain ⟨P, f, hA, hx⟩ := h
+  obtain ⟨b, hAp, hka⟩ := annot_direct_strict (p := p) (q := q) (bl := bl) (k := k) hA rfl
+  intro m t vp hv
+  obtain ⟨y, gul, hy, hm⟩ := img_nomm hc hAp hx hv
+  exact hka y gul vp hy hm
 
 /-! ## 4. The trap `nomm-loop` of `+eval-finalized` -/
 
@@ -379,7 +353,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
     subst e1' e2'
     obtain ⟨np, fp⟩ := ihp sub sp tp hp hn
     obtain ⟨nq, fq⟩ := ihq sub sq tq hq hn
-    refine ⟨knit_norm np nq, ?_⟩
+    refine ⟨knitFold_norm np nq, ?_⟩
     intro x hx ha m t r hr
     obtain ⟨hap, haq⟩ := ha.cons
     cases m with
@@ -390,7 +364,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
       obtain ⟨a, -, fa, hr⟩ := tbind_pure hr (fun w hw => fp x hx hap n t w hw)
       obtain ⟨b, -, fb, hr⟩ := tbind_pure hr (fun w hw => fq x hx haq n t w hw)
       cases hr
-      exact ⟨_, rfl, knit_fits fa fb⟩
+      exact ⟨_, rfl, knitFold_fits fa fb⟩
   | n0 ax =>
     intro sub s tot h hn
     simp only [efGo] at h
@@ -438,7 +412,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
       have := (andS_true (andS_true h1).2).2
       cases this
     | some i =>
-      obtain ⟨bl, key⟩ := i
+      obtain ⟨bl, key, ka⟩ := i
       simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
       obtain ⟨pu, h1, to, -, rfl, e, -⟩ := h
       subst e
@@ -516,7 +490,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
   | n6 p q r _ _ _ =>
     intro sub s tot h _
     simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
-    obtain ⟨_, _, _, _, _, hf, _⟩ := h
+    obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := h
     cases hf
   | n7 p q ihp ihq =>
     intro sub s tot h hn
@@ -554,7 +528,8 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
       simpa using hgot
     obtain ⟨nd, fd⟩ := ihv sub sd td hd hn
     obtain ⟨nr, fr⟩ := ihq sub sr tr hrq hn
-    refine ⟨darn_norm nr nd hdarn, ?_⟩
+    obtain ⟨s0, hd0, hfd⟩ := hdarn
+    refine ⟨sockNorm_of_normSock (foldDark_norm hfd), ?_⟩
     intro x hx ha m t r hr
     obtain ⟨hav, haq⟩ := ha.ten
     cases m with
@@ -568,7 +543,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
       obtain ⟨e, he⟩ := haveAx_edit ax sr tt xx (by omega) hh nr ft'
       simp only [he, Option.some.injEq] at hr
       subst hr
-      exact ⟨e, rfl, darn_fits ft' fx he hdarn⟩
+      exact ⟨e, rfl, (foldDark_genLe hfd).fitsOpt (some e) (darn_fits ft' fx he hd0)⟩
   | n11s tag q body _ =>
     intro sub s tot h _
     simp only [efGo, Option.map_eq_some_iff, Prod.mk.injEq] at h

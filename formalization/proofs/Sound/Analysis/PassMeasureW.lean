@@ -13,7 +13,9 @@ of `allPT` (`allPW`).
   `indi` (`normCape_distribute`, `callStep_ni`, `folStep_ni`, `folR_ni`).
 * The writes: a push writes the bunt entry at a subject that is tidy and not
   `%void` (`runW_bunt`, `push_w`); the subject socks given to `resolve` are not
-  `%void` (the guard of `callStep`, carried by the bridge's `hAS`), and a `%he`
+  `%void` (the guard of `callStep`, carried by the bridge's `hAS`), `+fold-dark`
+  of the sock of the call site keeps that and makes it tidy
+  (`resPWTop_resolveR`), and a `%he`
   turn keeps that (`msgSock_ne_void`); `+run` writes `runW_runDatum`
   (`runEnd_w`); a memo hit writes at an identity that is not on the stack
   (`hit_w`); `+pop` takes its members off the stack (`popGo_w`); `+cull` drops
@@ -255,9 +257,7 @@ theorem msgSock_ne_void' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → a 
       cases t with
       | void => exact absurd rfl h2
       | mk c2 d2 =>
-      unfold So.knit
-      simp only
-      split <;> simp [Sock.dunno]
+      exact knitFold_ne_void h1 h2
     · cases hm
     · cases hm; simp [Sock.dunno]
 
@@ -417,14 +417,16 @@ theorem pop_w {id : Ident} {st st' : SkaState M R} (hi : SInv st) (hw : WInv st)
 (`runW_runDatum`), for a tidy subject, an old `indi` and a run's `indi` that
 are normal. -/
 theorem runEnd_w {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R} (hw : WInv gs.st)
-    (hb : Tidy id.1) (hin : NormCape data.indi) (hg : NormCape gs.gen.indi) :
-    WInv (runEnd id data out gs).2 := by
-  obtain ⟨_, hs, hd, _⟩ := runEnd_fields id data out gs
-  have hR := runW_runDatum (Treap.has gs.st.moved id) out gs.gen data.core hb hin hg
+    (hb : Tidy id.1) (hin : NormCape data.indi) (hg : NormCape gs.gen.indi)
+    {r : (Nat × Bool × Bool) × SkaState M R} (hr : runEnd id data out gs = some r) :
+    WInv r.2 := by
+  obtain ⟨_, hs, hd, _⟩ := runEnd_fields hr
+  obtain ⟨rd, hrd, e⟩ := runEnd_core hr
+  have hR := runW_runDatum hrd hb hin hg
   refine ⟨?_, by rw [hd]; exact hw.done_ni, ?_⟩
-  · rw [runEnd_core]; exact graphNI_put hw.g_ni hR.2.1
+  · rw [e]; exact graphNI_put hw.g_ni hR.2.1
   · intro i hi d hdd
-    rw [runEnd_core] at hdd
+    rw [e] at hdd
     rw [hs] at hi
     by_cases e : i = id
     · subst e
@@ -434,7 +436,7 @@ theorem runEnd_w {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R} (
 
 /-! ## 4. The arms, by induction on the fuel -/
 
-/-- The answers of `resolve`: well formed, tidy, and with a normal `indi`. -/
+/-- The answers of `resolve`: well formed, loosely tidy (`PWT`), and with a normal `indi`. -/
 def PWN : Sock → Noun → TabEntry → Prop := fun s f a => PWT s f a ∧ NormCape a.indi
 
 theorem pwn_wf : ∀ tab, TabIn PWN tab → TabWF tab := fun _ ht s f a hs h => (ht s f a h).1.1 hs
@@ -443,7 +445,8 @@ theorem pwn_tp : ∀ tab, TabIn PWN tab → TabTP tab := fun _ ht s f a hs h => 
 
 theorem pwn_ni : ∀ tab, TabIn PWN tab → TabNI tab := fun _ ht s f a h => (ht s f a h).2
 
-/-- The subject socks `resolve` is asked at: well formed, tidy, not `%void`. -/
+/-- The subject socks `resolve` is asked at: well formed, loosely tidy (`QST`: the sock of a call site may hold
+`[| |]`), not `%void`. -/
 def QSW : Sock → Prop := fun s => QST s ∧ s ≠ Sock.void
 
 theorem qASW : ∀ a, QAT a → a.sock ≠ Sock.void → QSW a.sock := fun a h hv => ⟨qAS a h hv, hv⟩
@@ -455,6 +458,22 @@ theorem qpresW : QPres QAT PWN := fun n _ _ _ _ _ _ _ _ hs h =>
 def ResPW (res : ResGo M R) : Prop :=
   ∀ idT gs r gs', SInv gs.st → TInv gs.st → WInv gs.st → WellFormed idT.1 → Tidy idT.1 →
     idT.1 ≠ Sock.void → res idT gs = some (r, gs') → WInv gs'.st ∧ NormCape r.2.indi
+
+/-- What `resolve` keeps, asked at the sock of a call site, which may hold `[| |]` (loosely tidy, as in
+`ResPTop`). -/
+def ResPWTop (res : ResGo M R) : Prop :=
+  ∀ idT gs r gs', SInv gs.st → TInv gs.st → WInv gs.st → WellFormed idT.1 → TidyLoose idT.1 →
+    idT.1 ≠ Sock.void → res idT gs = some (r, gs') → WInv gs'.st ∧ NormCape r.2.indi
+
+/-- The lookup of a call (`resolveR`: `+fold-dark` of the site sock, then the `resolve` loop) keeps what the
+loop keeps: the folded sock of a loosely tidy sock is tidy (`foldDark_tidy`), and it is `%void` only when the
+site sock is (`foldDark_ne_void`). -/
+theorem resPWTop_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
+    (h : ∀ orig, ResPW (resolve env memoF n orig)) : ResPWTop (resolveR env memoF n) := by
+  intro idT gs r gs' hi ht hw hwf htd hv e
+  simp only [resolveR, Option.bind_eq_some_iff] at e
+  obtain ⟨s, hs, e⟩ := e
+  exact h idT (s, idT.2) gs r gs' hi ht hw (wf_foldDark hwf hs) (foldDark_tidy htd hs) (foldDark_ne_void hv hs) e
 
 /-- What `+analyze` keeps. -/
 def AnaPW (ana : AnaGo M R) : Prop :=
@@ -477,7 +496,7 @@ theorem rInvW_stable (st0 : SkaState M R) : LocalStable (RInvW (M := M) st0) := 
   intro gs gs' h a b e1 e2 e3 e4 c d f g'
   exact ⟨rInvT_stable st0 gs gs' h.1 a b e1 e2 e3 e4 c d f g', h.2.congr e1 e2 e4⟩
 
-theorem resOKQW_of {res : ResGo M R} (h : ResP res) (hT : ResPTop res) (hW : ResPW res)
+theorem resOKQW_of {res : ResGo M R} (h : ResP res) (hT : ResPTop res) (hW : ResPWTop res)
     (st0 : SkaState M R) : ResOKQ QSW PWN (RInvW st0) res := by
   intro idT gs r gs' hi hw e
   obtain ⟨⟨⟨i1, s1, k1⟩, t1⟩, w1⟩ := hi
@@ -536,12 +555,11 @@ theorem resolveStep_w (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyz
 
 theorem runStep_w (env : Env R) (memoF : Memo M) {n : Nat}
     (hres : ∀ k, k < n → ResP (resolveR env memoF k)) (hresT : ∀ k, k < n → ResPTop (resolveR env memoF k))
-    (hresW : ∀ k, k < n → ResPW (resolveR env memoF k)) : RunStkW (runStep (folLoop env memoF n)) := by
+    (hresW : ∀ k, k < n → ResPWTop (resolveR env memoF k)) : RunStkW (runStep (folLoop env memoF n)) := by
   intro id index st r st' hi ht hw hid e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
+  simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, e⟩ := e
-  cases e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have i0 : SInv st0 := hi.congr rfl rfl rfl rfl
   have r0 : RInvW st0 (genInit index st0) :=
@@ -549,9 +567,9 @@ theorem runStep_w (env : Env R) (memoF : Memo M) {n : Nat}
   obtain ⟨d0, hd0⟩ := hi.mem_g hid
   have hti := (ht.mem hd0).1
   obtain ⟨⟨_, w1⟩, hF⟩ := run_folTopRQ env memoF qASW qpresW (rInvW_stable st0)
-    (fun k hk => resOKQW_of (hres k hk) (hresT k hk) (hresW k hk) st0) r0 ⟨hi.wf_stk hid, hti, trivial⟩ hf
+    (fun k hk => resOKQW_of (hres k hk) (hresT k hk) (hresW k hk) st0) r0 ⟨hi.wf_stk hid, tidy_loose hti, trivial⟩ hf
   have hng : NormCape gs.gen.indi := folR_ni pwn_ni n (gen := Gen.init) normCape_no hF
-  exact runEnd_w w1 hti (hw.gitG_ni id) hng
+  exact runEnd_w w1 hti (hw.gitG_ni id) hng e
 
 theorem member_tailW {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hrunT : RunPT run)
     (hrunW : RunStkW run) (hmemW : MemPW mem) {index pass : Nat} {m : Ident} {ms : List Ident}
@@ -723,9 +741,9 @@ theorem allPW (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP 
       · rw [analyze_succ]; exact analyzeStep_w hmN u0 uT u p
       · rw [run_succ]
         exact runStep_w env memoF
-          (fun k hk => resP_of_loop (resl := resolve env memoF k) (allP env memoF hmF n k (Nat.le_of_lt hk)).1)
-          (fun k hk => resPTop_of_loop (resl := resolve env memoF k) (allPT env memoF hmF hmT n k (Nat.le_of_lt hk)).1)
-          (fun k hk idT gs r' gs' => (allPW env memoF hmF hmT hmN n k (Nat.le_of_lt hk)).1 idT idT gs r' gs')
+          (fun k hk => resP_resolveR (allP env memoF hmF n k (Nat.le_of_lt hk)).1)
+          (fun k hk => resPTop_resolveR (allPT env memoF hmF hmT n k (Nat.le_of_lt hk)).1)
+          (fun k hk => resPWTop_resolveR (allPW env memoF hmF hmT hmN n k (Nat.le_of_lt hk)).1)
       · rw [passLoop_succ]; exact passStep_w m0 mT m p
       · rw [memberLoop_succ]; exact memberStep_w u0 uT u m
 

@@ -22,8 +22,14 @@ tail.  It gives `PosLe` (`GenLe.toPosLe`), and unlike `PosLe` it keeps
 cape over atom data), which `PosLe` does not: a sock that no noun fits is
 `PosLe` below every sock.
 
-The operations: `+pull:so` with `+slot:pi` (`statOK_slot`), `+knit:so` with
-`+cons:pi` (`statOK_knit`), `+double-int`
+`GenLe` conses with the folding cons `+knit-fold:so`, so a generalization
+never has a `[| |]` ("a cell, nothing else known") that the generalized sock
+does not have (`GenLe.dark`).  For example `[| |]` does not generalize a sock
+that knows nothing, while `|` generalizes every sock.
+
+The operations: `+pull:so` with `+slot:pi` (`statOK_slot`), `+knit:so` and
+`+knit-fold:so` with `+cons:pi` (`statOK_knit`, `statOK_knitFold`, and
+`statOK_joinKnit` for the cons of a join), `+double-int`
 (`statOK_doubleInt_left`, `statOK_doubleInt_right`), `+darn:so` with
 `+edit:pi` (`statOK_darn`), `+compose:pi` (`statOK_compose`, given the
 callee's own condition on its subject sock), and `+patch-prod`
@@ -40,51 +46,51 @@ open Nock
 `GenLe` itself is defined in `CallGraph.lean`, where `Answers.hitGen` uses
 it. -/
 
-theorem knit_void_inv {S1 S2 : Sock} (h : So.knit S1 S2 = Sock.void) :
+theorem knitFold_void_inv {S1 S2 : Sock} (h : So.knitFold S1 S2 = Sock.void) :
     S1 = Sock.void ∨ S2 = Sock.void := by
   cases S1 with
   | void => exact Or.inl rfl
   | mk l d1 =>
     cases S2 with
     | void => exact Or.inr rfl
-    | mk r d2 => simp only [So.knit] at h; split at h <;> simp [Sock.dunno] at h
+    | mk r d2 => simp only [So.knitFold] at h; split at h <;> simp [Sock.dunno] at h
 
 /-- The head and the tail of a knit of socks that are not `%void`: the two
 socks, unless the knit knows nothing at all. -/
-theorem knit_parts {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) :
-    So.knit S1 S2 = Sock.dunno ∨ (So.hed (So.knit S1 S2) = S1 ∧ So.tel (So.knit S1 S2) = S2) := by
+theorem knitFold_parts {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) :
+    So.knitFold S1 S2 = Sock.dunno ∨ (So.hed (So.knitFold S1 S2) = S1 ∧ So.tel (So.knitFold S1 S2) = S2) := by
   cases S1 with
   | void => exact absurd rfl h1
   | mk l d1 =>
     cases S2 with
     | void => exact absurd rfl h2
     | mk r d2 =>
-      simp only [So.knit]
+      simp only [So.knitFold]
       split
       · exact Or.inl rfl
       · rename_i hc
         rw [con_ne_no hc]
         exact Or.inr ⟨rfl, rfl⟩
 
-theorem sockAt_knit_cons {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) (b : Bool)
+theorem sockAt_knitFold_cons {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) (b : Bool)
     (ρ : List Bool) :
-    sockAt (So.knit S1 S2) (b :: ρ) = Sock.dunno ∨
-      sockAt (So.knit S1 S2) (b :: ρ) = sockAt (if b then S2 else S1) ρ := by
-  rcases knit_parts h1 h2 with he | ⟨eh, et⟩
+    sockAt (So.knitFold S1 S2) (b :: ρ) = Sock.dunno ∨
+      sockAt (So.knitFold S1 S2) (b :: ρ) = sockAt (if b then S2 else S1) ρ := by
+  rcases knitFold_parts h1 h2 with he | ⟨eh, et⟩
   · left; rw [he]; exact sockAt_dunno _
   · right; cases b
     · show sockAt (So.hed _) ρ = _; rw [eh]; rfl
     · show sockAt (So.tel _) ρ = _; rw [et]; rfl
 
-theorem knit_cellish {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) :
-    Cellish (So.knit S1 S2) := by
+theorem knitFold_cellish {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) :
+    Cellish (So.knitFold S1 S2) := by
   cases S1 with
   | void => exact absurd rfl h1
   | mk l d1 =>
     cases S2 with
     | void => exact absurd rfl h2
     | mk r d2 =>
-      simp only [So.knit]
+      simp only [So.knitFold]
       split
       · exact trivial
       · rename_i hc
@@ -111,7 +117,7 @@ theorem GenLe.void_inv {T S : Sock} (h : GenLe T S) : S = Sock.void → T = Sock
   | no => intro h; cases h
   | knit _ _ ih1 ih2 =>
     intro h
-    rcases knit_void_inv h with e | e
+    rcases knitFold_void_inv h with e | e
     · exact hed_void_inv (ih1 e)
     · exact tel_void_inv (ih2 e)
 
@@ -134,14 +140,14 @@ theorem GenLe.part {T S : Sock} (h : GenLe T S) : ∀ ρ, GenLe (sockAt T ρ) (s
           · exact hed_void_inv (h1.void_inv e)
           · exact tel_void_inv (h2.void_inv e)
         subst hT
-        have : So.knit S1 S2 = Sock.void := by
+        have : So.knitFold S1 S2 = Sock.void := by
           rcases hv with e | e
           · rw [e]; cases S2 <;> rfl
           · rw [e]; cases S1 <;> rfl
         simp only [this, sockAt_void]
         exact GenLe.refl _
       · simp only [not_or] at hv
-        rcases sockAt_knit_cons hv.1 hv.2 b ρ with e | e
+        rcases sockAt_knitFold_cons hv.1 hv.2 b ρ with e | e
         · rw [e]; exact GenLe.no _ _
         · rw [e]
           cases b
@@ -156,20 +162,20 @@ theorem GenLe.fitsOpt {T S : Sock} (h : GenLe T S) : ∀ o, FitsOpt T o → Fits
   | no T d => intro o _; exact fitsOpt_blank ⟨Cape.no, d, rfl, rfl⟩ o
   | @knit T S1 S2 h1 h2 ih1 ih2 =>
     intro o hf
-    have hb : T.Blank → (So.knit S1 S2).Blank := fun hT =>
-      knit_blank (ih1 none (hed_blank hT)) (ih2 none (tel_blank hT))
+    have hb : T.Blank → (So.knitFold S1 S2).Blank := fun hT =>
+      knitFold_blank (ih1 none (hed_blank hT)) (ih2 none (tel_blank hT))
     cases o with
     | none => exact hb hf
     | some n =>
       cases n with
       | cell a b =>
-        exact knit_fits (ih1 (some a) (hed_fits hf)) (ih2 (some b) (tel_fits hf))
+        exact knitFold_fits (ih1 (some a) (hed_fits hf)) (ih2 (some b) (tel_fits hf))
       | atom k =>
         cases T with
         | void => exact absurd hf id
         | mk c d =>
           obtain ⟨bh, bt⟩ := hed_tel_blank_of_atom (k := k) hf
-          exact (knit_blank (ih1 none bh) (ih2 none bt)).fits _
+          exact (knitFold_blank (ih1 none bh) (ih2 none bt)).fits _
 
 theorem GenLe.toPosLe {T S : Sock} (h : GenLe T S) : PosLe T S :=
   fun ρ o hf => (h.part ρ).fitsOpt o hf
@@ -187,7 +193,60 @@ theorem GenLe.cellish {T S : Sock} (h : GenLe T S) : Cellish T → Cellish S := 
         · exact tel_void_inv (h2.void_inv e)
       subst hT; exact absurd hc id
     · simp only [not_or] at hv
-      exact knit_cellish hv.1 hv.2
+      exact knitFold_cellish hv.1 hv.2
+
+/-- **A generalization has no `[| |]` of its own**: where the generalizing sock
+says "a cell, nothing else known", the generalized sock says the same.  The
+third way to generalize uses the folding cons, which never makes `[| |]`. -/
+theorem GenLe.dark {T S : Sock} (h : GenLe T S) :
+    ∀ ρ, capeAt S.capeD ρ = Cape.dark → capeAt T.capeD ρ = Cape.dark := by
+  induction h with
+  | refl T => exact fun _ h => h
+  | no T d => intro ρ h; exact absurd h (capeAt_no_ne_dark ρ)
+  | @knit T S1 S2 h1 h2 ih1 ih2 =>
+    intro ρ h
+    cases ρ with
+    | nil => rw [capeAt_nil] at h; exact absurd h (knitFold_ne_dark S1 S2)
+    | cons b ρ =>
+      have h' := dark_knitFold h
+      cases b
+      · exact dark_hed (ih1 ρ h')
+      · exact dark_tel (ih2 ρ h')
+
+theorem foldDarkGo_genLe : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r →
+    GenLe (Sock.mk c d) (Sock.mk r.1 r.2)
+  | Cape.cell ch ct, Noun.cell dh dt, r, h => by
+    simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨l, hl, r', hr, rfl⟩ := h
+    have i1 := foldDarkGo_genLe ch dh l hl
+    have i2 := foldDarkGo_genLe ct dt r' hr
+    split
+    · exact GenLe.no _ _
+    · rename_i hno
+      split
+      · exact GenLe.refl _
+      · have e : So.knitFold (Sock.mk l.1 l.2) (Sock.mk r'.1 r'.2) =
+            Sock.mk (Cape.cell l.1 r'.1) (C l.2 r'.2) := by
+          simp only [So.knitFold, Ca.con]
+          split
+          · rename_i hc; exact absurd hc hno
+          · simp
+        rw [← e]
+        exact GenLe.knit i1 i2
+  | Cape.cell _ _, Noun.atom _, _, h => by simp [foldDarkGo] at h
+  | Cape.yes, d, r, h => by simp only [foldDarkGo, Option.some.injEq] at h; subst h; exact GenLe.refl _
+  | Cape.no, d, r, h => by simp only [foldDarkGo, Option.some.injEq] at h; subst h; exact GenLe.refl _
+
+/-- **`+fold-dark` generalizes by forgetting**: the sock of an identity knows no more than the site sock it
+is made from.  So an entry that is right on the subjects of its identity is right on the subjects of the
+site. -/
+theorem foldDark_genLe {s s' : Sock} (h : foldDark s = some s') : GenLe s s' := by
+  cases s with
+  | void => cases h; exact GenLe.refl _
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact foldDarkGo_genLe c d r hr
 
 theorem GenLe.trans {R S U : Sock} (h1 : GenLe R S) (h2 : GenLe S U) : GenLe R U := by
   induction h2 generalizing R with
@@ -274,9 +333,42 @@ theorem statOK_knit {T Sl Sr : Sock} {σl σr : Noun} (hl : StatOK T Sl σl) (hr
     | nil => exact absurd (cons_ne_atom e).1 hb
     | cons c ρ =>
       rw [springAt_cons_cons] at e
+      rw [sockAt_knit h1 h2]
+      cases c
+      · exact hl.stat h1 ρ b e hb
+      · exact hr.stat h2 ρ b e hb
+  · intro hne π e
+    obtain ⟨h1, h2⟩ := hv hne
+    cases π with
+    | nil =>
+      cases Sl with
+      | void => exact absurd rfl h1
+      | mk l d1 =>
+        cases Sr with
+        | void => exact absurd rfl h2
+        | mk r d2 => exact trivial
+    | cons c ρ =>
+      rw [springAt_cons_cons] at e
+      rw [sockAt_knit h1 h2]
+      cases c
+      · exact hl.shape h1 ρ e
+      · exact hr.shape h2 ρ e
+
+/-- **The folding cons keeps the static condition.** -/
+theorem statOK_knitFold {T Sl Sr : Sock} {σl σr : Noun} (hl : StatOK T Sl σl) (hr : StatOK T Sr σr) :
+    StatOK T (So.knitFold Sl Sr) (Pi.cons σl σr) := by
+  have hv : So.knitFold Sl Sr ≠ Sock.void → Sl ≠ Sock.void ∧ Sr ≠ Sock.void := fun hne =>
+    ⟨fun e => hne (by rw [e]; cases Sr <;> rfl), fun e => hne (by rw [e]; cases Sl <;> rfl)⟩
+  constructor
+  · intro hne π b e hb
+    obtain ⟨h1, h2⟩ := hv hne
+    cases π with
+    | nil => exact absurd (cons_ne_atom e).1 hb
+    | cons c ρ =>
+      rw [springAt_cons_cons] at e
       have key : ∀ (S : Sock) (σ : Noun), StatOK T S σ → S ≠ Sock.void → springAt σ ρ = A b →
-          (sockAt (So.knit Sl Sr) (c :: ρ) = Sock.dunno ∨ sockAt (So.knit Sl Sr) (c :: ρ) = sockAt S ρ) →
-          ∃ q, axisPath b = some q ∧ GenLe (sockAt T q) (sockAt (So.knit Sl Sr) (c :: ρ)) := by
+          (sockAt (So.knitFold Sl Sr) (c :: ρ) = Sock.dunno ∨ sockAt (So.knitFold Sl Sr) (c :: ρ) = sockAt S ρ) →
+          ∃ q, axisPath b = some q ∧ GenLe (sockAt T q) (sockAt (So.knitFold Sl Sr) (c :: ρ)) := by
         intro S σ hS hne' e' hc
         obtain ⟨q, hq, hg⟩ := hS.stat hne' ρ b e' hb
         refine ⟨q, hq, ?_⟩
@@ -284,20 +376,28 @@ theorem statOK_knit {T Sl Sr : Sock} {σl σr : Noun} (hl : StatOK T Sl σl) (hr
         · rw [hc]; exact GenLe.no _ _
         · rw [hc]; exact hg
       cases c
-      · exact key Sl σl hl h1 e (by simpa using sockAt_knit_cons h1 h2 false ρ)
-      · exact key Sr σr hr h2 e (by simpa using sockAt_knit_cons h1 h2 true ρ)
+      · exact key Sl σl hl h1 e (by simpa using sockAt_knitFold_cons h1 h2 false ρ)
+      · exact key Sr σr hr h2 e (by simpa using sockAt_knitFold_cons h1 h2 true ρ)
   · intro hne π e
     obtain ⟨h1, h2⟩ := hv hne
     cases π with
-    | nil => exact knit_cellish h1 h2
+    | nil => exact knitFold_cellish h1 h2
     | cons c ρ =>
       rw [springAt_cons_cons] at e
-      rcases sockAt_knit_cons h1 h2 c ρ with hc | hc
+      rcases sockAt_knitFold_cons h1 h2 c ρ with hc | hc
       · rw [hc]; exact trivial
       · rw [hc]
         cases c
         · exact hl.shape h1 ρ e
         · exact hr.shape h2 ρ e
+
+/-- The cons of a join (`joinKnit`) keeps the static condition. -/
+theorem statOK_joinKnit (sure : Bool) {T Sl Sr : Sock} {σl σr : Noun} (hl : StatOK T Sl σl)
+    (hr : StatOK T Sr σr) : StatOK T (joinKnit sure Sl Sr) (Pi.cons σl σr) := by
+  unfold joinKnit
+  split
+  · exact statOK_knit hl hr
+  · exact statOK_knitFold hl hr
 
 /-- A cons of provenances over a sock that may stand for a cell. -/
 theorem statOK_cons_cellish {T S : Sock} {x z : Noun} (hc : S ≠ Sock.void → Cellish S)
@@ -326,6 +426,18 @@ theorem StatOK.mono {T S S' : Sock} {σ : Noun} (h : StatOK T S σ) (hg : GenLe 
     let ⟨q, hq, h'⟩ := h.stat hne π b e hb
     ⟨q, hq, h'.trans (hg.part π)⟩
   shape := fun _ π e => (hg.part π).cellish (h.shape hne π e)
+
+/-- What `provO_compose` asks of the `[| |]` of a callee's product: a `[| |]` at a part that comes from an
+axis of the callee's subject is a `[| |]` of the subject sock there. -/
+theorem StatOK.darkIncl {S P : Sock} {m : Noun} (hp : StatOK S P m) :
+    ∀ π b, springAt m π = A b → b ≠ 0 → ∀ q, axisPath b = some q →
+      ∀ ρ, capeAt (sockAt P π).capeD ρ = Cape.dark → capeAt (sockAt S q).capeD ρ = Cape.dark := by
+  intro π b e hb q hq ρ hd
+  by_cases hP : P = Sock.void
+  · subst hP; rw [sockAt_void] at hd; exact absurd hd (capeAt_no_ne_dark ρ)
+  obtain ⟨q', hq', hg⟩ := hp.stat hP π b e hb
+  rw [hq] at hq'; cases hq'
+  exact hg.dark ρ hd
 
 /-- **`+compose:pi` keeps the static condition**: the call's subject `[S σ]`
 satisfies it in the caller on `T`, and the callee's product `[P m]`
@@ -377,13 +489,14 @@ theorem statOK_doubleInt_left' {T : Sock} : ∀ (k : Nat) (a b : Anno),
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact hp
   | mk cb db =>
     apply doubleInt_cases (fun r => StatOK T r.sock r.src) hab (statOK_dunno _ _)
+      (fun _ => statOK_zero _ _)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact statOK_knit (ih _ _ h1 (hed_ne_void hne) (hp.part [false]))
+    exact statOK_joinKnit _ (ih _ _ h1 (hed_ne_void hne) (hp.part [false]))
       (ih _ _ h2 (tel_ne_void hne) (hp.part [true]))
 
 theorem statOK_doubleInt_right' {T : Sock} : ∀ (k : Nat) (a b : Anno),
@@ -405,13 +518,14 @@ theorem statOK_doubleInt_right' {T : Sock} : ∀ (k : Nat) (a b : Anno),
   | void => rw [doubleInt_void_left rfl hab]; exact hp
   | mk ca da =>
     apply doubleInt_cases (fun r => StatOK T r.sock r.src) hab (statOK_dunno _ _)
+      (fun _ => statOK_zero _ _)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact statOK_knit (ih _ _ h1 (hed_ne_void hne) (hp.part [false]))
+    exact statOK_joinKnit _ (ih _ _ h1 (hed_ne_void hne) (hp.part [false]))
       (ih _ _ h2 (tel_ne_void hne) (hp.part [true]))
 
 /-- **`+double-int` keeps the static condition of a side that is not
@@ -455,22 +569,10 @@ theorem statOK_darnDown {T : Sock} : ∀ (ax : Nat) (one two : Sock) (rec don : 
   · rename_i hstop
     simp only [Option.some.injEq] at hd
     subst hd
-    rcases Nat.lt_or_ge ax 1 with h0 | hax1
-    · have : ax = 0 := by omega
-      subst this
-      rw [Pi.editDown.eq_def]; simp only [if_neg (by omega : (0 : Nat) ≠ 1), dif_pos (by omega : (0 : Nat) < 2)]
-      exact statOK_zero _ _
-    rw [editDown_eq _ _ _ _ hax1]
+    subst hstop
+    rw [editDown_eq _ _ _ _ (Nat.le_refl 1)]
     apply statOK_up hc
-    rcases hstop with rfl | ⟨_, hno⟩
-    · rw [editAt.eq_def]; simpa using h2
-    · cases two with
-      | void => exact statOK_void _ _
-      | mk c d =>
-        cases c with
-        | no => exact statOK_no _ _ _
-        | yes => simp [Sock.isNo] at hno
-        | cell _ _ => simp [Sock.isNo] at hno
+    rw [editAt.eq_def]; simpa using h2
   · rename_i hstop
     split at hd
     · simp at hd
@@ -504,11 +606,9 @@ theorem statOK_darn {T one two s : Sock} {rec don : Noun} {ax : Nat}
     rw [if_neg hax]
     split at hd
     · simp only [Option.some.injEq] at hd; subst hd; exact statOK_void _ _
-    · split at hd
-      · simp only [Option.some.injEq] at hd; subst hd; exact statOK_dunno _ _
-      · split
-        · exact statOK_zero _ _
-        · exact statOK_darnDown ax one two rec don [] [] s h1 h2 CtxStat.nil hd
+    · split
+      · exact statOK_zero _ _
+      · exact statOK_darnDown ax one two rec don [] [] s h1 h2 CtxStat.nil hd
 
 /-! ## `+patch-prod` -/
 
@@ -534,7 +634,7 @@ theorem statOK_patchProd {new : Sock} : ∀ (σ : Noun) (S : Sock),
     by_cases hS : S = Sock.void
     · subst hS; rw [patchProd]; simp; exact statOK_void _ _
     rw [patchProd_cell new hS]
-    exact statOK_knit (ih1 _) (ih2 _)
+    exact statOK_knitFold (ih1 _) (ih2 _)
 
 end SkaModel
 end Formalization

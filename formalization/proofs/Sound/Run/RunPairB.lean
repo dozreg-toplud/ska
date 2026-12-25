@@ -117,7 +117,7 @@ set_option maxHeartbeats 3200000 in
 theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)
@@ -143,7 +143,7 @@ theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup p subj → FitsS (gul := gul) code sup q subj →
+      OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj → Fits (gul := gul) code q subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
       (nommA libT gul ans n w.trace subj p).isSome = true →
       (∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
@@ -282,7 +282,7 @@ theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
 theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)
@@ -307,7 +307,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup p subj → FitsS (gul := gul) code sup q subj →
+      OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj → Fits (gul := gul) code q subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
       (nommA libT gul ans n w.trace subj p).isSome = true →
       (∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
@@ -349,7 +349,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 theorem pairB_core_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)

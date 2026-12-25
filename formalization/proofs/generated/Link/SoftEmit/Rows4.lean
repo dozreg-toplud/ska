@@ -16,6 +16,18 @@ namespace Gen.SoftEmit
 
 open Nock
 
+theorem row36_claim_checked : rowCl (store.vars base) table fuel base row36 = true := by kernel_rfl
+theorem row36_sock_normal : rowU base row36 = true := by kernel_rfl
+
+theorem row37_claim_checked : rowCl (store.vars base) table fuel base row37 = true := by kernel_rfl
+theorem row37_sock_normal : rowU base row37 = true := by kernel_rfl
+
+theorem row38_claim_checked : rowCl (store.vars base) table fuel base row38 = true := by kernel_rfl
+theorem row38_sock_normal : rowU base row38 = true := by kernel_rfl
+
+theorem row39_claim_checked : rowCl (store.vars base) table fuel base row39 = true := by kernel_rfl
+theorem row39_sock_normal : rowU base row39 = true := by kernel_rfl
+
 theorem row40_claim_checked : rowCl (store.vars base) table fuel base row40 = true := by kernel_rfl
 theorem row40_sock_normal : rowU base row40 = true := by kernel_rfl
 
@@ -30,21 +42,6 @@ theorem row43_sock_normal : rowU base row43 = true := by kernel_rfl
 
 theorem row44_claim_checked : rowCl (store.vars base) table fuel base row44 = true := by kernel_rfl
 theorem row44_sock_normal : rowU base row44 = true := by kernel_rfl
-
-theorem row45_claim_checked : rowCl (store.vars base) table fuel base row45 = true := by kernel_rfl
-theorem row45_sock_normal : rowU base row45 = true := by kernel_rfl
-
-theorem row46_claim_checked : rowCl (store.vars base) table fuel base row46 = true := by kernel_rfl
-theorem row46_sock_normal : rowU base row46 = true := by kernel_rfl
-
-theorem row47_claim_checked : rowCl (store.vars base) table fuel base row47 = true := by kernel_rfl
-theorem row47_sock_normal : rowU base row47 = true := by kernel_rfl
-
-theorem row48_claim_checked : rowCl (store.vars base) table fuel base row48 = true := by kernel_rfl
-theorem row48_sock_normal : rowU base row48 = true := by kernel_rfl
-
-theorem row49_claim_checked : rowCl (store.vars base) table fuel base row49 = true := by kernel_rfl
-theorem row49_sock_normal : rowU base row49 = true := by kernel_rfl
 
 
 end Gen.SoftEmit

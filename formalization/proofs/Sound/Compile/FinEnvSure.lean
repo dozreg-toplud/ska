@@ -162,9 +162,9 @@ theorem envOK_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cach
   pure := hp
   sound := sndOf_sound (gul := gul) T.code
   sure := envOK_sure (gul := gul) hsr
-  sof := sofTestS_sof _ _ _
+  sof := sofTestS_sof T.flag (sureOf T c)
   nolax := fun b ned h => (hnd b ned h).1
-  sofThis := fun nom p q b => sofTestS_this _ _ _ nom p q b
+  sofThis := fun ka p q b => sofTestS_this T.flag (sureOf T c) ka p q b
   surNoLax := hsl
   bell := fun b ned h => (hnd b ned h).2
 

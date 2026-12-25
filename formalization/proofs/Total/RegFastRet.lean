@@ -7,9 +7,9 @@ import proofs.Sound.Analysis.FolHalts
 /-!
 # `+register-fast` returns and keeps the invariant of the registrations
 
-`registerFastN` (`RegFast.lean`) is the model of `+register-fast` (Hoon 1109) on the five nouns of `regs`.  Until
+`registerFastN` (`RegFast.lean`) is the model of `+register-fast` (Hoon 1162) on the five nouns of `regs`.  Until
 here the two facts the totality of the poke needs of it were premises of `fullAnswersXO`: `FastOK env RG` (it
-returns on tidy products at registrations with `RG`, and every return keeps `RG`) and `RegsOK RG X` (emptying `new`
+returns on loosely tidy products at registrations with `RG`, and every return keeps `RG`) and `RegsOK RG X` (emptying `new`
 keeps `RG`; under `RG` every template of `core` is the noun of a tidy sock).  Here `RG` is concrete and both are
 theorems.
 
@@ -20,19 +20,24 @@ theorems.
 * every path in a value of `root` or of `batt` is a cell.
 
 The last clause is what keeps a child registration out of the root branch of `+register-template`
-(`?=([* ~] pax)`, Hoon 1228): the path of a child is `[label parent-path]`, and a parent path that were `~` would
+(`?=([* ~] pax)`, Hoon 1281): the path of a child is `[label parent-path]`, and a parent path that were `~` would
 send it to `?> (all:ca cape.tem)`, which fails on the template of a child.  Paths are made by `+register-fast` only
 (`~[label]` and `[label i.past]`), so they are cells.
 
-**Where the Hoon can crash, and why it does not under `RGN` on tidy products:**
+**Where the Hoon can crash, and why it does not under `RGN` on loosely tidy products** (a sock is loosely tidy when
+it has `0` under every `|` and no cell cape over an atom; unlike a tidy sock it may hold `[| |]`, for example
+`[[| |] 0 0]`):
 
-* `+huge:so` of a stored template against `fore`: both tidy (`huge_tidy`; `fore` by `tidy_pullLoop`).
-* `?> ?=(^ tem)` (1205): the template of a child is `(darn:so [[& |] batt ~] axis i.socks)` with `i.socks` not
+* `+huge:so` of a stored template against `fore`: both loosely tidy (`huge_tidyLoose`; the stored template is
+  tidy, `fore` by `tidyLoose_pullLoop`).
+* `?> ?=(^ tem)` (1258): the template of a child is `(darn:so [[& |] batt ~] axis i.socks)` with `i.socks` not
   `%void` and `axis` in the tail: a cell cape `[& c]` over `[batt d]` (`darn_child`).
-* `-.data.s` of the normalization: the template is tidy (`tidy_darn`, `normCD_tidy`).
-* `?> &(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))` (1224): the head of the normalized template is `[& batt]`
+* `-.data.s` of the normalization: the template is loosely tidy, which means that it has no cell cape over an atom
+  (`tidyLoose_darn`, `normCD_tidyLoose`).  It need not be tidy: `+darn:so` conses with `+knit:so`, which keeps
+  `[| |]`, so the edit at the axis 6 of `[[& |] batt 0]` with the sock `[| 0]` is `[[& | |] batt 0 0]`.
+* `?> &(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))` (1277): the head of the normalized template is `[& batt]`
   with `batt` a cell (`normCD_child`; for a root the whole is known, `normCD_all`).
-* `?> (all:ca cape.tem)` (1230) on a root: `normCD_all`.
+* `?> (all:ca cape.tem)` (1283) on a root: `normCD_all`.
 * the jug and set gates on nouns that are not treaps: `JugOK`; `+uni:in` ends on two sets (`setUniN_spec`).
 
 Theorems: `registerFastN_ret`, `registerFastN_keep`, **`fastOK_N`** (`FastOK env RGN` at
@@ -142,7 +147,7 @@ theorem indexLoop_spec (pax : Noun) : ∀ (b arms : Noun), IsCellN b → JugOK a
       | atom _ => exact ⟨a2, rfl, ha2⟩
       | cell th tt => exact iht a2 ⟨_, _, rfl⟩ ha2
 
-/-- `+index-arms` (Hoon 1234) on a battery that is a cell returns a jug. -/
+/-- `+index-arms` (Hoon 1287) on a battery that is a cell returns a jug. -/
 theorem indexArms_spec (pax h t : Noun) {arms : Noun} (ha : JugOK arms) :
     ∃ arms', indexArms (C h t) pax arms = some arms' ∧ JugOK arms' := by
   obtain ⟨b, hb⟩ := juHas_ret ha (C h t) pax
@@ -193,9 +198,7 @@ theorem knit_ne_void {a b : Sock} (ha : a ≠ Sock.void) (hb : b ≠ Sock.void) 
     cases b with
     | void => exact absurd rfl hb
     | mk c' d' =>
-      unfold So.knit
-      dsimp only
-      split <;> simp [Sock.dunno]
+      simp [So.knit]
 
 /-- The downward loop of `+darn:so` at an axis that is not `0` gives the upward loop of a sock that is not
 `%void`. -/
@@ -210,10 +213,7 @@ theorem darnDown_up : ∀ (ax : Nat), 1 ≤ ax → ∀ (one two : Sock) (acc : L
   split
   · exact ⟨two, h2, rfl⟩
   · rename_i hne
-    have hax2 : 2 ≤ ax := by
-      rcases Nat.lt_or_ge ax 2 with h | h
-      · exact absurd (Or.inl (by omega)) hne
-      · exact h
+    have hax2 : 2 ≤ ax := by omega
     rw [if_neg (by omega)]
     split
     · obtain ⟨t, ht, e⟩ := ih (mas ax) (mas_lt ax hax2) (mas_pos ax hax2) (So.hed one) two
@@ -225,13 +225,13 @@ theorem darnDown_up : ∀ (ax : Nat), 1 ≤ ax → ∀ (one two : Sock) (acc : L
       refine ⟨So.knit (So.hed one) t, knit_ne_void (hed_ne_void h1) ht, ?_⟩
       rw [e, darnUp_eq, if_neg (by decide)]
 
-/-- **The template of a child** (Hoon 1192): the parent's template `i` put into `[[& |] batt ~]` at an axis of the
+/-- **The template of a child** (Hoon 1245): the parent's template `i` put into `[[& |] batt ~]` at an axis of the
 tail is a cell cape `[& c]` over `[batt d]`. -/
 theorem darn_child {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) (b : Noun) {i : Sock} (hi : i ≠ Sock.void) :
     ∃ c d, So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) axis i = some (Sock.mk (Cape.cell Cape.yes c) (C b d)) := by
   unfold So.darn
-  rw [if_neg (by omega), if_neg (by simp [hi]), if_neg (by simp [Sock.isNo])]
-  rw [So.darnDown, if_neg (by simp [Sock.isNo]; omega), if_neg (by omega), if_neg (by omega)]
+  rw [if_neg (by omega), if_neg (by simp [hi])]
+  rw [So.darnDown, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
   obtain ⟨t, ht, e⟩ := darnDown_up (mas axis) (mas_pos axis (by omega))
     (So.tel (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0)))) i
     [(3, So.hed (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))))] (tel_ne_void (by simp)) hi
@@ -241,18 +241,18 @@ theorem darn_child {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) (b : Noun) {
   | mk c d => exact ⟨c, d, by simp [So.darnUp, So.hed, So.knit, Ca.con]⟩
 
 /-- The normalization of a sock that is known whole is the sock, with the cape `&`. -/
-theorem normCD_all : ∀ (c : Cape) (d : Noun), Ca.all c = true → TidyC c d → normCD c d = some (Cape.yes, d)
+theorem normCD_all : ∀ (c : Cape) (d : Noun), Ca.all c = true → TidyLooseC c d → normCD c d = some (Cape.yes, d)
   | Cape.no, _, h, _ => by simp [Ca.all] at h
   | Cape.yes, _, _, _ => rfl
   | Cape.cell _ _, Noun.atom _, _, ht => absurd ht id
   | Cape.cell l r, Noun.cell x y, h, ht => by
     simp only [Ca.all, Bool.and_eq_true] at h
-    simp [normCD, normCD_all l x h.1 ht.2.1, normCD_all r y h.2 ht.2.2]
+    simp [normCD, normCD_all l x h.1 ht.1, normCD_all r y h.2 ht.2]
 
 /-- The normalization of the template of a child: the head is still `[& batt]`. -/
-theorem normCD_child {c : Cape} {b d : Noun} (ht : TidyC c d) :
+theorem normCD_child {c : Cape} {b d : Noun} (ht : TidyLooseC c d) :
     ∃ n, normCD (Cape.cell Cape.yes c) (C b d) = some n ∧ So.hed (Sock.mk n.1 n.2) = Sock.mk Cape.yes b := by
-  obtain ⟨r, hr⟩ := normCD_tidy ht
+  obtain ⟨r, hr⟩ := normCD_tidyLoose ht
   by_cases e : Cape.yes = r.1
   · exact ⟨(Cape.yes, C b r.2), by simp [normCD, hr, ← e], rfl⟩
   · refine ⟨(Cape.cell Cape.yes r.1, C b r.2), ?_, rfl⟩
@@ -354,19 +354,20 @@ theorem pullLoop_mk : ∀ (axe : Nat) (c : Cape) (d : Noun), ∃ c' d', So.pullL
       · split <;> split <;> exact ih _ (mas_lt axe (by omega)) _ _
 
 /-- `sock-loop` returns, and a template it finds is the template of a child: a cell cape `[& c]` over
-`[batt d]`, tidy. -/
-theorem rfSocks_ret {fore : Sock} (hf : Tidy fore) (b : Noun) {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) :
+`[batt d]`, loosely tidy (no cell cape over an atom; it may hold `[| |]`, which `+darn:so` can make). -/
+theorem rfSocks_ret {fore : Sock} (hf : TidyLoose fore) (b : Noun) {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) :
     ∀ (l : List Noun), (∀ s ∈ l, TemOK s) →
       ∃ m, rfSocks fore b axis (listN l) = some m ∧
-        ∀ tem, m = some tem → ∃ c d, tem = Sock.mk (Cape.cell Cape.yes c) (C b d) ∧ TidyC c d
+        ∀ tem, m = some tem → ∃ c d, tem = Sock.mk (Cape.cell Cape.yes c) (C b d) ∧ TidyLooseC c d
   | [], _ => ⟨none, rfl, fun _ h => by cases h⟩
   | s :: l, hl => by
     obtain ⟨i, hi, hti, hiv⟩ := hl s List.mem_cons_self
-    obtain ⟨x, hx⟩ := huge_tidy hti hf
+    obtain ⟨x, hx⟩ := huge_tidyLoose (tidy_loose hti) hf
     obtain ⟨m, hm, hmm⟩ := rfSocks_ret hf b h1 h3 l (fun s hs => hl s (List.mem_cons_of_mem _ hs))
     obtain ⟨c, d, hd⟩ := darn_child h1 h3 b hiv
-    have hT : Tidy (Sock.mk (Cape.cell Cape.yes c) (C b d)) :=
-      tidy_darn (one := Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) (by simp [Tidy, TidyC]) hti hd
+    have hT : TidyLoose (Sock.mk (Cape.cell Cape.yes c) (C b d)) :=
+      tidyLoose_darn (one := Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) (by simp [TidyLoose, TidyLooseC])
+        (tidy_loose hti) hd
     show ∃ m, rfSocks fore b axis (C s (listN l)) = some m ∧ _
     unfold rfSocks
     simp only [hi, hx, Option.bind_some]
@@ -374,11 +375,11 @@ theorem rfSocks_ret {fore : Sock} (hf : Tidy fore) (b : Noun) {axis : Nat} (h1 :
     | true =>
       refine ⟨some (Sock.mk (Cape.cell Cape.yes c) (C b d)), by simp [hd], fun tem ht => ?_⟩
       cases ht
-      exact ⟨c, d, rfl, hT.2.2⟩
+      exact ⟨c, d, rfl, hT.2⟩
     | false => exact ⟨m, by simpa using hm, hmm⟩
 
 /-- **`past-loop` returns** on a list of paths that are cells. -/
-theorem rfPast_ret {reg : Regs} (hR : RGN reg) (label : Nat) {fore : Sock} (hf : Tidy fore) (bh bt : Noun)
+theorem rfPast_ret {reg : Regs} (hR : RGN reg) (label : Nat) {fore : Sock} (hf : TidyLoose fore) (bh bt : Noun)
     {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) (clue : Noun) :
     ∀ (l : List Noun), (∀ p ∈ l, IsCellN p) → ∃ q, rfPast label fore (C bh bt) axis clue reg (listN l) = some q
   | [], _ => ⟨_, rfl⟩
@@ -463,19 +464,19 @@ theorem registerFastN_keep {reg : Regs} (hR : RGN reg) (clue prod : Sock) {p : B
        obtain ⟨past, -, h⟩ := Option.bind_eq_some_iff.mp h
        exact rfPast_keep _ _ _ _ _ hR past p h)
 
-/-- The root registration returns on a product that is known whole and tidy. -/
+/-- The root registration returns on a product that is known whole and loosely tidy. -/
 theorem rfRoot_ret {reg : Regs} (hR : RGN reg) (label : Nat) {pc : Cape} {a b t : Noun} (clue : Noun)
-    (hall : Ca.all pc = true) (hp : TidyC pc (C (C a b) t)) : ∃ p, rfRoot label pc (C (C a b) t) clue reg = some p := by
+    (hall : Ca.all pc = true) (hp : TidyLooseC pc (C (C a b) t)) : ∃ p, rfRoot label pc (C (C a b) t) clue reg = some p := by
   have hn := normCD_all pc (C (C a b) t) hall hp
   obtain ⟨r, hr⟩ := registerTemplateN_ret hR (C (A label) (A 0)) clue hn (bh := a) (bt := b) rfl (fun _ => rfl)
   exact ⟨(false, r), by simp [rfRoot, hr]⟩
 
-/-- The child registration returns on a tidy product, at an axis of the tail. -/
+/-- The child registration returns on a loosely tidy product, at an axis of the tail. -/
 theorem rfChild_ret {reg : Regs} (hR : RGN reg) (label : Nat) {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3)
-    {pc : Cape} {pd : Noun} (hp : TidyC pc pd) (bh bt clue : Noun) :
+    {pc : Cape} {pd : Noun} (hp : TidyLooseC pc pd) (bh bt clue : Noun) :
     ∃ p, rfChild label axis pc pd (C bh bt) clue reg = some p := by
   obtain ⟨fc, fd, hfore⟩ := pullLoop_mk axis pc pd
-  have hft : Tidy (So.pullLoop pc pd axis) := tidy_pullLoop axis pc pd hp
+  have hft : TidyLoose (So.pullLoop pc pd axis) := tidyLoose_pullLoop axis pc pd hp
   obtain ⟨l, hl, hlc⟩ := rfCands_ret hR fc fd
   obtain ⟨q, hq⟩ := rfPast_ret hR label hft bh bt h1 h3 clue l hlc
   refine ⟨q, ?_⟩
@@ -484,8 +485,9 @@ theorem rfChild_ret {reg : Regs} (hR : RGN reg) (label : Nat) {axis : Nat} (h1 :
   simp only [hl, Option.bind_some]
   exact hq
 
-/-- **`+register-fast` returns** on tidy products, at registrations with the invariant. -/
-theorem registerFastN_ret {reg : Regs} (hR : RGN reg) {clue prod : Sock} (hp : Tidy prod) :
+/-- **`+register-fast` returns** on loosely tidy products (no cell cape over an atom; `[| |]` allowed), at
+registrations with the invariant. -/
+theorem registerFastN_ret {reg : Regs} (hR : RGN reg) {clue prod : Sock} (hp : TidyLoose prod) :
     ∃ p, registerFastN clue prod reg = some p := by
   unfold registerFastN
   repeat' split
@@ -502,8 +504,8 @@ theorem registerFastN_ret {reg : Regs} (hR : RGN reg) {clue prod : Sock} (hp : T
 
 /-! ## The two premises are theorems -/
 
-/-- **(FAST)**: at `env.registerFast = registerFastN`, `+register-fast` returns on tidy products at registrations
-with `RGN`, and every return keeps `RGN`. -/
+/-- **(FAST)**: at `env.registerFast = registerFastN`, `+register-fast` returns on loosely tidy products at
+registrations with `RGN`, and every return keeps `RGN`. -/
 theorem fastOK_N {env : Env Regs} (he : env.registerFast = registerFastN) : FastOK env RGN :=
   ⟨fun h f r p hR hp => by rw [he] at hp; exact registerFastN_keep hR h f hp,
    fun h f r hR _ hf hn => by

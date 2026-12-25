@@ -54,7 +54,7 @@ theorem tabOK_tabX0 {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M Regs}
     (hfl : FlagsOK L.code j.flags) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) :
     TabOK (tabX0 sccFuelX L j sccs scc) :=
   let h := QRet.tabOK_tabX hB hfl sccFuelX sccs scc (Treap.empty : M Bell Nomm)
-  ⟨h.a10, h.closed, h.flag, h.less, h.hot⟩
+  { a10 := h.a10, closed := h.closed, flag := h.flag, less := h.less, hot := h.hot, wf := h.wf }
 
 /-- **A run of the driver of the instance is a `RunAt`.**  The list holds SCCs (with their two orders) of bells
 with code, and has (L-ORDER) from the bells of the cache; the cache has strictly normal needs, holds whole

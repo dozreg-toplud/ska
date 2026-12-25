@@ -16,14 +16,32 @@ namespace Gen.SoftEmit
 
 open Nock
 
+theorem row63_claim_checked : rowCl (store.vars base) table fuel base row63 = true := by kernel_rfl
+theorem row63_sock_normal : rowU base row63 = true := by kernel_rfl
+
+theorem row64_claim_checked : rowCl (store.vars base) table fuel base row64 = true := by kernel_rfl
+theorem row64_sock_normal : rowU base row64 = true := by kernel_rfl
+
+theorem row65_claim_checked : rowCl (store.vars base) table fuel base row65 = true := by kernel_rfl
+theorem row65_sock_normal : rowU base row65 = true := by kernel_rfl
+
+theorem row66_claim_checked : rowCl (store.vars base) table fuel base row66 = true := by kernel_rfl
+theorem row66_sock_normal : rowU base row66 = true := by kernel_rfl
+
+theorem row67_claim_checked : rowCl (store.vars base) table fuel base row67 = true := by kernel_rfl
+theorem row67_sock_normal : rowU base row67 = true := by kernel_rfl
+
+theorem row68_claim_checked : rowCl (store.vars base) table fuel base row68 = true := by kernel_rfl
+theorem row68_sock_normal : rowU base row68 = true := by kernel_rfl
+
+theorem row69_claim_checked : rowCl (store.vars base) table fuel base row69 = true := by kernel_rfl
+theorem row69_sock_normal : rowU base row69 = true := by kernel_rfl
+
 theorem row70_claim_checked : rowCl (store.vars base) table fuel base row70 = true := by kernel_rfl
 theorem row70_sock_normal : rowU base row70 = true := by kernel_rfl
 
 theorem row71_claim_checked : rowCl (store.vars base) table fuel base row71 = true := by kernel_rfl
 theorem row71_sock_normal : rowU base row71 = true := by kernel_rfl
-
-theorem row72_claim_checked : rowCl (store.vars base) table fuel base row72 = true := by kernel_rfl
-theorem row72_sock_normal : rowU base row72 = true := by kernel_rfl
 
 
 end Gen.SoftEmit

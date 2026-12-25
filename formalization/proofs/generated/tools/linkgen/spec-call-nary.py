@@ -42,17 +42,17 @@ def HS(x): return ("have hsnd_%s : Formalization.SkaModel.Total.SndD cod.nomm 3 
 HYPS = "['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)']"
 IMP = ['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft',
        'proofs.Sound.Run.RunKeepsDrop', 'proofs.Link.Run.RunTrapHintsCons', 'proofs.Link.Run.RunTrapCases345', 'proofs.Link.Run.RunTrapMeanAndCall', 'proofs.Link.Run.RunTrapCallNary', 'proofs.Link.Support.CacheForm']
-IH = "ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', hyps=['hsnd', 'hsup', 'hmk'])"
+IH = "ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk'])"
 BOOLS = "Bool.false_eq_true, ↓reduceIte"
-# `extra`: the nouns of the blocks; the table reads; the inlined `+made` under a name (`madeRun`); the drop test at
+# `extra`: the nouns of the blocks; the table reads; the drop test at
 # `%done` / `%pick` as one value (`six_flag_same`); the merge of `sof` (`ite_zero`, `sofV_eq`); the soft test behind
 # `+soft-new` (`HoonMap.get_put`)
 EXTRA = ['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt',
          'Tag.jmp', 'Tag.jmf', 'jumpOpR', 'getByB_link', 'unitNoun_link_none', 'unitNoun_link_some', 'gutNone_noun', 'bind_hot_empty',
-         'gutByB_link', 'getByN_link', 'codeEntNoun_mk', '↓ Formalization.Link.madeRun_intro', 'Formalization.Link.madeRun_eval',
+         'gutByB_link', 'getByN_link', 'codeEntNoun_mk',
          'Formalization.Link.six_flag_same', 'Formalization.Link.ite_zero', 'Formalization.Link.sofV_eq', 'HoonMap.get_put']
-XKEY = {'n': ['callOpR', 'Tag.cal', 'Tag.caf'], 'a': ['callOp', 'Tag.cam'], 'c': ['callOp', 'Tag.csm', 'flattenNeed', 'List.headD']}
-USE = ['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/sound/$@with-code', 's6/need-soft/$', 's6/hinted/$',
+XKEY = {'n': ['callOpR', 'Tag.cal', 'Tag.caf'], 'a': ['callOp', 'Tag.cam'], 'c': ['callOp', 'Tag.csm', 'flattenNeed', 'List.headD', 'Formalization.Link.cellSound_this']}
+USE = ['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$/cell-sound/$', 's6/need-soft/$', 's6/hinted/$',
        's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$',
        's6/comp/$/emit/$', 's6/comp/$/soft-new/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$']
 PRE = ['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh']
@@ -64,8 +64,8 @@ def BIFF(rin): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib 
 CSURE = "(link_rw («s6/comp/$/callee-sure».link lib (c := _)) (first | assumption | prove_fits_door_soft! | prove_fits! | rfl | (simp [nock_exec, *]; done)))"
 PIECE = "(rw [Formalization.Link.sure_of_piece hsur (by assumption) (by assumption) (by assumption)])"   # the tie `hsur` at the piece of `hcn`
 ALLOC = '(have hw := Formalization.Link.alloc_this (by assumption); subst hw)'                              # cell key: `sub-v` is one register
-STHIS = ('((rw [show (C (A 1936287860) (A 0) : Noun) = NeedOrd.toNoun NeedOrd.this from rfl]); link_rw («s6/comp/$/sound@with-code».link lib) '
-         '(first | assumption | prove_fits! | prove_fits_door_soft! | rfl | link_part | (simp [nock_exec, *]; done)))')   # cell key: `+sound` at `[%this ~]`
+STHIS = ('((rw [show (C (A 1936287860) (A 0) : Noun) = NeedOrd.toNoun NeedOrd.this from rfl]); link_rw («s6/comp/$/cell-sound».link lib) '
+         '(first | assumption | prove_fits! | prove_fits_door_soft! | rfl | link_part | (simp [nock_exec, *]; done)))')   # cell key: `+cell-sound` at `[%this ~]`
 def SOFTNEW(kin, ki, rinlit, rinm, keylit, keym):
     # the sample of `+soft-new` folded to the nouns of the link, the link, the `softNew` piece and the soft test behind it
     return ("((rw [show ∀ (o : Nat) (bN nN sN : Noun) (pro out : Nat), C (A o) (C (A %d) (C bN (C %s (C nN (C sN (C (A pro) (C (A out) (C (A 0) %s)))))))) = "
@@ -77,18 +77,18 @@ CASES = ['link_case_open', 'link_ite_match', 'link_context_any']
 # undecided test `=?  gen  sof` and `ite_zero` then makes the two gens one noun that no read opens.
 # So `sof` is split by cases as soon as its noun stands in the goal (the `rw` by `rfl` is the guard: it fails where the noun
 # is not there, and after the split it is not there); `link_case_open` then opens the model's `if` by the case `link_case`.
-SOFSPLIT = ('((rw [show (if Formalization.Link.sofB vs vn vx vy = true then (A 0 : Noun) else A 1) = (if Formalization.Link.sofB vs vn vx vy = true then (A 0 : Noun) else A 1) from rfl]); '
-            '(by_cases link_case : Formalization.Link.sofB vs vn vx vy = true <;> simp only [link_case, ↓reduceIte, Bool.false_eq_true, if_true, if_false]))')
+SOFSPLIT = ('((rw [show (if Formalization.Link.sofB (cellSound sk nd) vn vx vy = true then (A 0 : Noun) else A 1) = (if Formalization.Link.sofB (cellSound sk nd) vn vx vy = true then (A 0 : Noun) else A 1) from rfl]); '
+            '(by_cases link_case : Formalization.Link.sofB (cellSound sk nd) vn vx vy = true <;> simp only [link_case, ↓reduceIte, Bool.false_eq_true, if_true, if_false]))')
 
 GOT = ("obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by obtain ⟨m, hm, -⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); "
        "cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hm | some e => exact ⟨e, rfl⟩); ")
-# the four answers of the test `sof` as variables and the model's `sof` as their one value
+# the answers of `+need-soft` and `+hinted` in the test `sof` as variables (`+cell-sound` is total: its answer is the
+# model's term `cellSound sk nd`) and the model's `sof` as their one value
 SOF = ("have hc : ∀ b m, cod.nomm b = some m → ∃ v, cod.pure b = some v := (by intro b m h; cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at h | some e => exact ⟨e.2.1, by simp [CodeTab.pure, hx]⟩); "
-       "obtain ⟨vs, hsm⟩ := Formalization.SkaModel.Total.soundFar_some 3 (made p sup) (Formalization.Link.sndD_made hsnd_p hsup) nd; "
        "obtain ⟨vn, hns⟩ := Formalization.SkaModel.Total.needSoft_some nd ((env e0).sure b) b.less (by obtain ⟨m, hm, -⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); exact hless b m hm); "
        "obtain ⟨vx, hhp⟩ := Formalization.Link.hinted_of_sndD hc hsnd_p; "
        "obtain ⟨vy, hhq⟩ := Formalization.Link.hinted_of_sndD hc hsnd_q; "
-       "have hso : (env e0).sof (made p sup) p q b nd = Formalization.Link.sofB vs vn vx vy := (by rw [hsof, hcod]; cases vs <;> cases vn <;> cases vx <;> cases vy <;> simp [SkaModel.RunSpec.Drv.sofTestS, sndOf, hsm, hns, hhp, hhq, orB, Formalization.Link.sofB]); "
+       "have hso : (env e0).sof sk p q b nd = Formalization.Link.sofB (cellSound sk nd) vn vx vy := (by rw [hsof, hcod]; unfold SkaModel.RunSpec.Drv.sofTestS; generalize cellSound sk nd = vs; cases vs <;> cases vn <;> cases vx <;> cases vy <;> simp [SkaModel.RunSpec.Drv.sofTestS, hns, hhp, hhq, orB, Formalization.Link.sofB]); "
        "clear hc; ")
 NEED = "rcases hnd : (env e0).need b with _ | nd <;> simp (config := { decide := true }) only [hnd, reduceCtorEq] at he; "
 
@@ -139,15 +139,14 @@ def leaf(g, k, r):
         rs = '(unitNoun (fun x => x) (Ana.Treap.get callm b))'
         alts = [GALT, BIFF('(Ana.Treap.get callm b)'), CSURE, PIECE] + CASES + [SOFTNEW(1819042147, 0, rs, 'Ana.Treap.get callm b', '(C (A 0) (A a))', 'some (Noun.atom a)')] + TAIL
     else:
-        # the need is `this`: `+sound` says yes, `sof` is dead (no premise); no read of the callee's need, no leaf `hcn`
-        opn = (head + "have hs1 : soundFar cod.nomm 3 (made p sup) NeedOrd.this = some true := Formalization.Link.soundFar_this _ _; "
-               "have hso : (env e0).sof (made p sup) p q b NeedOrd.this = false := (by rw [hsof]; simp [SkaModel.RunSpec.Drv.sofTestS, sndOf, hs1]); "
+        # the need is `this`: `+cell-sound` says yes, `sof` is dead (no premise); no read of the callee's need, no leaf `hcn`
+        opn = (head + "have hso : (env e0).sof sk p q b NeedOrd.this = false := (by rw [hsof]; simp [SkaModel.RunSpec.Drv.sofTestS, Formalization.Link.cellSound_this]); "
                "simp only [callLS, memoNeed" + (", hdm" if N else "") + ", hso, " + ops + ", bind_assoc, pure_bind, " + BOOLS + "] at he; (try simp only [hcod] at he)")
         unfold = ("refine " + grow + " (" + hd + ") ?_; simp only [Formalization.Link.ite_bindS, bind_assoc, pure_bind, hcod, " + gops + ", " + BOOLS + "]")
         alts = [GALT, BIFF('(Ana.Treap.get callm b)'), CSURE, ALLOC, STHIS] + CASES + TAIL
     note = "# leaf goal `%s`, key kind `%s`%s\n" % ({'D': '%done', 'P': '%pick', 'N': '%next'}[g], {'n': '~', 'a': 'atom', 'c': 'cell'}[k], (', ring ' + ('present' if r else 'absent')) if k == 'n' else '')
-    return (note + T + "@" + tag(g, k, r) + "': dict(like=" + T + "', row=" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key + ")))'),\n"
-      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + rb + gb + "(goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), rounds=90,\n"
+    return (note + T + "@" + tag(g, k, r) + "': dict(like=" + T + "', row=" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key + ", sk)))'),\n"
+      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + gb + "(goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=90,\n"
       "    hyps=" + HYPS + ",\n"
       "    assume=[" + HCN + ",\n            " + ', '.join(repr(a) for a in assume) + "],\n"
       "    cache=dict(growtac='link_grow_call', unfold=" + repr(unfold) + "),\n"
@@ -161,8 +160,8 @@ def leaf(g, k, r):
 
 # THE JOIN: every statement is called with its binders BY NAME (a binder that the trap gets later cannot shift the
 # others); the two induction hypotheses and the names that the script introduces stay by position
-INTRO = "intro gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk"
-REST = "gg soft sofp c rs x_mono x_nomm x_goal x_region x_sup hctx hrun hP he hx_mono hx_nomm hx_goal hx_region hx_sup gul tr Q hk"
+INTRO = "intro gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q hk"
+REST = "gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q hk"
 def call(tg, goal, prem):
     # `{byname:ENTRY -x ..}`: `(n := n)` for every explicit binder of ENTRY's statement but the ones the join gives itself
     own = ([('goal', goal)] if goal != 'goal' else []) + prem
@@ -179,7 +178,7 @@ def keys(g, ind, prem):
     L.append(ind + '  · ' + call(tag(g, 'c', 0), goal, [('hg', 'rfl')] + prem))
     return L
 def join():
-    L = [INTRO, 'rcases info with _ | ⟨b, key⟩',
+    L = [INTRO, 'rcases info with _ | ⟨b, key, sk⟩',
          '· ' + call('nary-call-indirect', 'goal', []),
          '· rcases goal with ⟨zz, oo⟩ | _ | ⟨laz, th⟩']
     L += keys('P', '  ', []) + keys('D', '  ', [])
@@ -191,7 +190,7 @@ def join():
     L += keys('N', '      ', [('hd', 'hd')])
     return ("# THE CASE `%2`: the indirect call (`@nary-call-indirect`), the drop (`@nary-call-pure`) and the leaves of the direct call, by cases; no premise\n# but the trap's binders is left\n"
       + T + "@nary-n2': dict(like=" + T + "', row=" + T + "', at=dict(nomm='(Nomm.n2 p q info)'),\n"
-      "    binders='(p : Nomm) (q : Nomm) (info : Option (Bell × Option Noun)) (goal : CGoalL S) (region : List Nat) (sup : Option Nomm)', trap=dict(rec=False), use=[],\n"
+      "    binders='(p : Nomm) (q : Nomm) (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],\n"
       "    " + IH + ", script=[\n    " + ',\n    '.join(repr(l) for l in L) + "]),\n")
 
 e = ''.join(leaf(*l) for l in LEAVES)
@@ -206,10 +205,10 @@ HEADER = MARK + """ (Hoon 4000 to 4107; model `runLCS2` / `callLS`,
 # `atom`, `cell`) and, at key `~`, whether the callee has a ring (`noring`, `ring`: at a key the ring stays a
 # symbol).  Its premises beyond the trap's binders are `hg` and, at key `~`, `hrn`: the join pays them by cases.
 # NOTHING ELSE IS PINNED: the read of the callee's need (the leaf `hcn`; a callee with no need is no run: `rcases`),
-# the test `sof` (its four answers as variables, the model's `sof` as their one value `sofB`: `link_ite_match`, `ite_zero`,
+# the test `sof` (its answers as the model's `cellSound sk nd` and three variables, the model's `sof` as their one value `sofB`: `link_ite_match`, `ite_zero`,
 # `sofV_eq`), the soft test `(~(has by soft.gen) call-block)` and `(safe-fol-fol q)` are split by the loop inside the
-# one theorem (`link_case_open`, `link_soft_put`, proofs/Link/Run/RunTrapMeanAndCall.lean).  Cell key: the need is `[%this ~]`, `+sound`
-# says yes (`soundFar_this`), `sof` is `|`, `sub-v` is one register (`alloc_this`).
+# one theorem (`link_case_open`, `link_soft_put`, proofs/Link/Run/RunTrapMeanAndCall.lean).  Cell key: the need is `[%this ~]`, `+cell-sound`
+# says yes (`cellSound_this`), `sof` is `|`, `sub-v` is one register (`alloc_this`).
 # What each step of `alts` cures is said in the writer.
 """
 if OUT.startswith('put:'):

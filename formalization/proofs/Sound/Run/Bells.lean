@@ -19,7 +19,7 @@ This file holds the carried form, over a predicate `P` on bells:
 * `finOK P t`: the bell of the terminator `t`, when it holds one (`%jmp`, `%jmf`, `%jsp`, `%jsf`), is in `P`;
 * `blobOK P b`, `BellsB P blocks`: every op and the terminator of a block, of every block of a map;
 * `SoftB P soft`: the bell of every open soft call (`soft.gen`) is in `P` (`+soft-emit` writes ops with it);
-* `nommOK P nm`: the callee of every direct call (`[%2 p q [b key]]`) and the bell of every `%mean` of the nomm is
+* `nommOK P nm`: the callee of every direct call (`[%2 p q ~ b key a]`) and the bell of every `%mean` of the nomm is
   in `P`.  (`Total.callB` lists the same bells: `nommOK_of_callB`, `proofs/Total/StrClosedGlue.lean`.)
 
 The theorems that the walk keeps `BellsB P` and `SoftB P` when the nomm has `nommOK P` are in

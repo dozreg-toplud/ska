@@ -212,13 +212,13 @@ set_option maxHeartbeats 1600000 in
 /-- **(RUN) for `[%1 k]` toward `[%next laz th]`, entries at soft labels included: the law of `+mede`** (M4).
 From (PIECE) of the need (`SoftPiece`) and (TAG) (`KeysOK`: no two entries at one place): what the call hands
 back (`PostN`) and (RUN) (`RunEqNA`).  (DOM) of the state is `hok.dom`. -/
-theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (k : Noun) (laz : Lazy LS)
+theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz : Lazy LS)
     (th : Jmp) (sa sb : GenSf TM) (o : Nat) (hm : medeLS th k laz sa = some (o, sb))
     (hok : StOK sa) (hG : GoalN sa laz th) (hpc : SoftPiece sa laz)
     (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q) (hkeys : KeysOK laz)
     (region : List Nat) (hnormA : NormA laz) (hnormB : NormB laz) :
     PostN sa sb laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
-      RunEqNA ans gul env code sup (Nomm.n1 k) laz th sa sb ⟨ofSure Sure.bunt, jmp0 o⟩ ∧ RecK sa sb := by
+      RunEqNA ans gul env code (Nomm.n1 k) laz th sa sb ⟨ofSure Sure.bunt, jmp0 o⟩ ∧ RecK sa sb := by
   have hdom : SoftDom sa := hok.dom
   cases th with
   | mk targs tt =>
@@ -877,24 +877,23 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
 
 /-- **M4: (RUN) for `[%1 k]` toward a goal with a need in the class of the round** ((PIECE), and the record of
 each call against `env`), `mono` `|`, whatever soft calls are open. -/
-theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) :
-    RunLawNGA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
+theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) :
+    RunLawNGA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) := by
   intro laz th region sa sb nex h hd hok hG hE hpre
   simp only [runLCS2] at h
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
   cases h2'
-  obtain ⟨hA, hB, hK⟩ := mede_nextS (gul := gul) env code sup k laz th sa sb o h1 hok hG hE.piece
+  obtain ⟨hA, hB, hK⟩ := mede_nextS (gul := gul) env code k laz th sa sb o h1 hok hG hE.piece
     (fun q hq => (EntClass.piece env.need).sh _ _ (hE q hq)) (hpre.keys laz (by simp [goalNeeds])) region
     (hpre.norm laz (by simp [goalNeeds])) (hpre.normB laz (by simp [goalNeeds]))
   exact ⟨PreOK.envIf _ _ hK hd, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- **M4: the law of `[%1 k]`, `mono` `|`, in the class of the round** (`PieceE env.need`), with no premise,
 whatever soft calls are open. -/
-theorem law_oneP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+theorem law_oneP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (k : Noun) :
-    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
-  ⟨run_one_flat env snd code sup k (Ents.ofSure _), one_next_P env snd code sup k⟩
+    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) :=
+  ⟨run_one_flat env snd code k (Ents.ofSure _), one_next_P env snd code k⟩
 
 end Formalization.SkaModel.RunSpec

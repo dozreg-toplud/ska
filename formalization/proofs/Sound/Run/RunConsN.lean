@@ -18,7 +18,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
-Hoon lines 3917 to 3929:
+Hoon lines 4003 to 4015:
 
 ```
 =^  [hed=lazy tel=lazy o=@uvar]  gen  (split nex)
@@ -190,13 +190,13 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
 /-! ## 3. The cons toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 3917 to 3929), in a class of needs with (PIECE) at the states
+/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 4003 to 4015), in a class of needs with (PIECE) at the states
 of the run (`hEP`), entries at blocks and at soft labels: `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
 laws of `p` and `q`. -/
 theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s2 s3 s4 s5 s6 s7 : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
     {laz : Lazy LS} {th : Jmp} (G : GoalN s1 laz th) (gE : Ents E s1 laz)
     (hst : StatPre s1 (CGoalL.next laz th) region)
@@ -207,7 +207,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h4 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h5 : rp (CGoalL.next nexh.laz nexFol.th) region s5 = some (nexSub, s6))
     (h6 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
-    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.cons p q) laz th s1 s7 nex ∧
+    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.cons p q) laz th s1 s7 nex ∧
       Ents E s7 nex.laz := by
   have hnorm : NormA laz := hst.norm laz (List.mem_singleton.2 rfl)
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
@@ -289,7 +289,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     PostN.same region ok2 Fh.goalN
       ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nh), fun l h => (by rw [List.mem_singleton.1 h]; exact kh),
         fun l h => (by rw [List.mem_singleton.1 h]; exact ⟨lh, bh⟩)⟩ rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
-  obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (gul := gul) (env := env) (code := code) (sup := none)
+  obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (gul := gul) (env := env) (code := code)
     (nm := Nomm.n0 1) hE q ok2 P0 (RunEqNA.id (ans := default) env code s2 hed (jmp0 o)) gh2 h2
   have Fh3 : PostNH s1 s3 laz th region nexh := Fh.then Pst.toH
   have hp3 : pre s3 := hpre.same e32 hp2

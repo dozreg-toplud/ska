@@ -53,9 +53,9 @@ theorem sweep_step {c : KX sccs0} {must keep : Bool} {top : Drv.Tbl NeedOrd} {V 
       ∀ a ∈ (S x).1, Drv.get (coX sccs0 c').sure a = Drv.get (coX sccs0 c1).sure a)
     (NK : SweepOut → KX sccs0 → Prop)
     (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
-      runShape (S := LS) (Drv.senvOf T (S x).1 e.1 top (over e.2 V)) Option.none nm GoalS.done rsSt0 = some rs →
+      runShape (S := LS) (Drv.senvOf T (S x).1 e.1 top (over e.2 V)) nm GoalS.done rsSt0 = some rs →
       ArmGrow (RX (coX sccs0) T S x) P' (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
-        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 e.1 top (over e.2 C)) Option.none nm GoalS.done)
+        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 e.1 top (over e.2 C)) nm GoalS.done)
         rsSt0 c1 rs
         (fun c' => InlI T S n ent c.1 c'.1 ∧
           ∀ o, memberSweep (Drv.senvOf T (S x).1 e.1 top (over e.2 V)) b nm must keep (Drv.get e.2 b)

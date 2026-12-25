@@ -37,10 +37,11 @@ theorem variant_annotK {lib : Lib} {code code' : Bell → Option Nomm} {E : BEnv
     (hvars : ∀ c v, Treap.has (Treap.gut E.vars c Treap.empty) v = true → v.fol = c.fol ∧ ∃ nb, code' v = some nb)
     (hcode : ∀ c s, Treap.get st.bak c = some s → ∃ nb, code' ⟨s, c.fol⟩ = some nb)
     {t : Bell} {s : Sock} {d : Datum} {nomm : Nomm} {sites : List Site}
-    (hd : E.dat t = some d) (hs : Treap.get st.bak t = some s) (hA : AnnotK lib code (Fits t.less) t.fol d.nomm)
+    (hd : E.dat t = some d) (hs : Treap.get st.bak t = some s) (hsn : s.capeD.noDark = true)
+    (hA : AnnotK lib code (Fits t.less) t.fol d.nomm)
     (hk : know E.fold d.nomm s E.dat (bakeRes E st) = some (nomm, sites)) :
     RunSpec.Drv.AnnotS lib code' (fun x => Fits t.less x ∧ Fits s x) t.fol nomm :=
-  know_annotK hc hdat hA hk (bakeRes_ok hloop hvars hcode hd hs hk)
+  know_annotK hc hdat hA hsn hk (bakeRes_ok hloop hvars hcode hd hs hk)
 
 theorem skaPokeB_soundK {lib : Lib} (hK : FolTopK lib) (env : Env R) {jet : (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
@@ -112,8 +113,13 @@ theorem skaPokeB_soundK {lib : Lib} (hK : FolTopK lib) (env : Env R) {jet : (Bel
       rcases f1 bl ve hve with h0 | ⟨e, hel, rfl, d, sites, hd, hk⟩
       · simp [Treap.get_empty] at h0
       · have hs : Treap.get st.bak e.1 = some e.2 := (Treap.mem_rap _ _ _).mp hel
+        -- a bake has no `[| |]`: it is the code requirement of its bell or made by `+norm-sock`
+        have hsn : e.2.capeD.noDark = true := by
+          rcases bakes_norm hloop e.1 e.2 hs with hq | ⟨s0, hs0⟩
+          · rw [hq]; exact noDark_of_normSock (pokeDat_norm hpi'.base hlk' (by rw [← hEdat]; exact hd))
+          · exact noDark_of_normSock (normSockH_norm hs0)
         have hva := variant_annotK (code := extendCode code dats) (code' := code') hpi'.base.codeOK hdatOK hloop
-          hvars hbake hd hs (hA e.1 d hd) hk
+          hvars hbake hd hs hsn (hA e.1 d hd) hk
         exact hva.mono fun x hx => ⟨himpE _ st hloop e.1 e.2 hs x hx, hx⟩
   refine ⟨hB.1, ⟨_, hpi'⟩, hcodeOK, ?_⟩
   rw [← hc', ← hE]; exact hB.2

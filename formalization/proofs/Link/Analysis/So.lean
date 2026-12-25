@@ -5,15 +5,15 @@ import proofs.generated.Pill.Arm.So
 The arms of the compiler's core `+so` (operations on socks) compute the models in `proofs/Sound/Analysis/Sock.lean`,
 on the nouns `Sock.toNoun`.
 
-Proved here: `hed`, `tel`, `jibe`, which read nothing from their context,
-`knit`, which reads `+con:ca` through the library core, `purr`, which reads
+Proved here: `hed`, `tel`, `jibe`, `knit`, `cell`, `dark`, which read nothing from their
+context, `knit-fold`, which reads `+con:ca` through the library core, `purr`, which reads
 `knit`, `hed`, `tel` from its own core, and `app` of `+ca`, which reads `+so`
-through the library core.  Each agrees with B's model on every sock.
+through the library core.  Each agrees with its model on every sock.
 
 The predicates on contexts say what a library core `lib` gives at the named
 axes (`Lib.lean` proves them of the pill's own library core): `CaOf lib` says that the arm at `ca.lib.axis` builds
 a core that holds `+con:ca`, and `SoOf lib` that the arm at `so.lib.axis`
-builds a core that holds `+knit`, `+hed`, `+tel` of `+so`.
+builds a core that holds `+knit`, `+hed`, `+tel`, `+knit-fold`, `+cell`, `+dark` of `+so`.
 -/
 
 namespace Formalization
@@ -81,7 +81,7 @@ theorem so_jibe_gate (ctx : Noun) (s1 s2 : Sock) :
   · nock_open so.jibe.battery; simp [nock_exec, Sock.toNoun, So.jibe, Tag.void]
   · exact so_jibe_mk ctx d1 c1 c2 d2
 
-/-! ## `+knit:so` -/
+/-! ## `+knit:so`, `+knit-fold:so`, `+cell:so`, `+dark:so` -/
 
 /-- The library core `lib` builds the core of `+ca` with the arm at
 `ca.lib.axis`, and that core holds `+con:ca`. -/
@@ -89,37 +89,96 @@ abbrev CaOf (lib : Noun) : Prop :=
   ∃ f k, slot? ca.lib.axis lib = some f ∧ nock lib f = some k ∧
     slot? ca.con.axis k = some ca.con.arm
 
-/-- What `+knit` reads from its context, the core of `+so`. -/
-abbrev KnitIn (c : Noun) : Prop := Hoon.Below CaOf c
-
 @[nock_exec] theorem so_knit_arm (c : Noun) :
     nock c so.knit.arm = some (C so.knit.battery (C (C (C (A 1) (A 0)) (C (A 1) (A 0))) c)) := by
   nock_open so.knit.arm; simp only [nock_exec]
 
-theorem so_knit_gate (ctx : Noun) (hc : KnitIn ctx) (s1 s2 : Sock) :
+/-- `+knit:so` reads nothing from its context: it keeps the cell of the two capes as it is. -/
+theorem so_knit_gate (ctx : Noun) (s1 s2 : Sock) :
     nock (C so.knit.battery (C (C s1.toNoun s2.toNoun) ctx)) so.knit.battery
       = some (So.knit s1 s2).toNoun := by
+  rcases s1 with _ | ⟨c1, d1⟩ <;> rcases s2 with _ | ⟨c2, d2⟩ <;>
+    (nock_open so.knit.battery; simp [nock_exec, Sock.toNoun, So.knit, Tag.void, Cape.toNoun])
+
+/-- What `+knit-fold` reads from its context, the core of `+so`: `+con:ca` through the library core. -/
+abbrev KnitFoldIn (c : Noun) : Prop := Hoon.Below CaOf c
+
+@[nock_exec] theorem so_knit_fold_arm (c : Noun) :
+    nock c so.knit_fold.arm
+      = some (C so.knit_fold.battery (C (C (C (A 1) (A 0)) (C (A 1) (A 0))) c)) := by
+  nock_open so.knit_fold.arm; simp only [nock_exec]
+
+theorem so_knit_fold_gate (ctx : Noun) (hc : KnitFoldIn ctx) (s1 s2 : Sock) :
+    nock (C so.knit_fold.battery (C (C s1.toNoun s2.toNoun) ctx)) so.knit_fold.battery
+      = some (So.knitFold s1 s2).toNoun := by
   obtain ⟨bat, lib, rfl, f, k, hf, hk, hcon⟩ := hc.elim
   rcases s1 with _ | ⟨c1, d1⟩ <;> rcases s2 with _ | ⟨c2, d2⟩
-  · nock_open so.knit.battery; simp [nock_exec, Sock.toNoun, So.knit, Tag.void]
-  · nock_open so.knit.battery; simp [nock_exec, Sock.toNoun, So.knit, Tag.void]
-  · nock_open so.knit.battery; simp [nock_exec, Sock.toNoun, So.knit, Tag.void]
-  · nock_open so.knit.battery
+  · nock_open so.knit_fold.battery; simp [nock_exec, Sock.toNoun, So.knitFold, Tag.void]
+  · nock_open so.knit_fold.battery; simp [nock_exec, Sock.toNoun, So.knitFold, Tag.void]
+  · nock_open so.knit_fold.battery; simp [nock_exec, Sock.toNoun, So.knitFold, Tag.void]
+  · nock_open so.knit_fold.battery
     simp only [Sock.toNoun]
     cases h : Ca.con c1 c2 <;>
-      simp [nock_exec, hf, hk, hcon, ca_con_arm, ca_con_gate, h, So.knit, Cape.toNoun,
+      simp [nock_exec, hf, hk, hcon, ca_con_arm, ca_con_gate, h, So.knitFold, Cape.toNoun,
         Sock.dunno]
+
+@[nock_exec] theorem so_cell_arm (c : Noun) :
+    nock c so.cell.arm = some (C so.cell.battery (C (C (A 1) (A 0)) c)) := by
+  nock_open so.cell.arm; simp only [nock_exec]
+
+/-- `+cell:so`: the sock knows a cell. -/
+theorem so_cell_gate (ctx : Noun) (s : Sock) :
+    nock (C so.cell.battery (C s.toNoun ctx)) so.cell.battery = some (Hoon.loob (So.cell s)) := by
+  nock_open so.cell.battery
+  rcases s with _ | ⟨c, d⟩
+  · simp [nock_exec, Sock.toNoun, So.cell, Tag.void, Hoon.loob]
+  · rcases c with _ | _ | ⟨ch, ct⟩ <;> rcases d with _ | ⟨dh, dt⟩ <;>
+      simp [nock_exec, Sock.toNoun, Cape.toNoun, So.cell, Hoon.loob]
+
+@[nock_exec] theorem so_dark_arm (c : Noun) :
+    nock c so.dark.arm = some (C so.dark.battery (C (C (A 1) (A 0)) c)) := by
+  nock_open so.dark.arm; simp only [nock_exec]
+
+/-- The loop of `+dark:so` over a cape. -/
+theorem so_dark_loop (x : Noun) : ∀ (c : Cape),
+    nock (C so.dark.loop (C c.toNoun x)) so.dark.loop = some (Hoon.loob (So.capeDark c))
+  | Cape.yes => by
+    nock_open so.dark.loop; simp [nock_exec, Cape.toNoun, So.capeDark, Hoon.loob, eqCode]
+  | Cape.no => by
+    nock_open so.dark.loop; simp [nock_exec, Cape.toNoun, So.capeDark, Hoon.loob, eqCode]
+  | Cape.cell h t => by
+    have i1 := so_dark_loop x h
+    have i2 := so_dark_loop x t
+    nock_open so.dark.loop
+    cases e1 : So.capeDark h <;> cases e2 : So.capeDark t <;>
+      simp [nock_exec, Cape.toNoun, So.capeDark, Hoon.loob, i1, i2, e1, e2]
+
+/-- `+dark:so`: nothing is known but that the noun is a cell, at some depth. -/
+theorem so_dark_gate (ctx : Noun) (s : Sock) :
+    nock (C so.dark.battery (C s.toNoun ctx)) so.dark.battery = some (Hoon.loob (So.dark s)) := by
+  rcases s with _ | ⟨c, d⟩
+  · nock_open so.dark.battery; simp [nock_exec, Sock.toNoun, So.dark, Tag.void, Hoon.loob]
+  · rcases c with _ | _ | ⟨ch, ct⟩
+    · nock_open so.dark.battery; simp [nock_exec, Sock.toNoun, Cape.toNoun, So.dark, Hoon.loob]
+    · nock_open so.dark.battery; simp [nock_exec, Sock.toNoun, Cape.toNoun, So.dark, Hoon.loob]
+    · have h := so_dark_loop (C so.dark.battery (C (Sock.mk (Cape.cell ch ct) d).toNoun ctx)) (Cape.cell ch ct)
+      nock_open so.dark.battery
+      simp only [Sock.toNoun, Cape.toNoun] at h ⊢
+      simp [nock_exec, h, So.dark, So.capeDark]
 
 /-! ## `+app:ca` -/
 
 theorem sock_toNoun_mk (c : Cape) (d : Noun) : (Sock.mk c d).toNoun = C c.toNoun d := rfl
 
 /-- The library core `lib` builds the core of `+so` with the arm at
-`so.lib.axis`, and that core holds `+knit`, `+hed`, `+tel` of `+so`. -/
+`so.lib.axis`, and that core holds `+knit`, `+hed`, `+tel`, `+knit-fold`, `+cell`, `+dark` of
+`+so`, with what `+knit-fold` reads. -/
 abbrev SoOf (lib : Noun) : Prop :=
   ∃ f k, slot? so.lib.axis lib = some f ∧ nock lib f = some k ∧
     slot? so.knit.axis k = some so.knit.arm ∧ slot? so.hed.axis k = some so.hed.arm ∧
-    slot? so.tel.axis k = some so.tel.arm ∧ KnitIn k
+    slot? so.tel.axis k = some so.tel.arm ∧
+    slot? so.knit_fold.axis k = some so.knit_fold.arm ∧ KnitFoldIn k ∧
+    slot? so.cell.axis k = some so.cell.arm ∧ slot? so.dark.axis k = some so.dark.arm
 
 /-- What `+app` reads from its context, the core of `+ca`. -/
 abbrev AppIn (c : Noun) : Prop := Hoon.Below SoOf c
@@ -131,7 +190,7 @@ abbrev AppIn (c : Noun) : Prop := Hoon.Below SoOf c
 theorem ca_app_gate (ctx : Noun) (hc : AppIn ctx) : ∀ (c : Cape) (s : Sock),
     nock (C ca.app.battery (C (C c.toNoun s.toNoun) ctx)) ca.app.battery
       = some (Ca.app c s).toNoun := by
-  obtain ⟨bat, lib, rfl, f, k, hf, hk, hknit, hhed, htel, hkc⟩ := hc.elim
+  obtain ⟨bat, lib, rfl, f, k, hf, hk, hknit, hhed, htel, hkf, hkc, -, -⟩ := hc.elim
   intro c
   induction c with
   | yes =>
@@ -163,12 +222,12 @@ theorem ca_app_gate (ctx : Noun) (hc : AppIn ctx) : ∀ (c : Cape) (s : Sock),
       rw [← hs1]; exact so_hed_gate k (Sock.mk cs d)
     have h2 : nock (C so.tel.battery (C (C cs.toNoun d) k)) so.tel.battery = some s2.toNoun := by
       rw [← hs2]; exact so_tel_gate k (Sock.mk cs d)
-    have hm : Ca.app (Cape.cell ch ct) (Sock.mk cs d) = So.knit (Ca.app ch s1) (Ca.app ct s2) := by
+    have hm : Ca.app (Cape.cell ch ct) (Sock.mk cs d) = So.knitFold (Ca.app ch s1) (Ca.app ct s2) := by
       rw [← hs1, ← hs2]; simp [Ca.app, e, hno]
     rw [hm]
     nock_open ca.app.battery
-    simp [nock_exec, sock_toNoun_mk, Cape.toNoun, hno1, he1, hf, hk, hknit, hhed, htel,
-      so_hed_arm, so_tel_arm, so_knit_arm, h1, h2, ih, it, so_knit_gate k hkc]
+    simp [nock_exec, sock_toNoun_mk, Cape.toNoun, hno1, he1, hf, hk, hkf, hhed, htel,
+      so_hed_arm, so_tel_arm, so_knit_fold_arm, h1, h2, ih, it, so_knit_fold_gate k hkc]
 
 /-! ## `+purr:so` -/
 
@@ -183,16 +242,16 @@ theorem sock_toNoun_inj : ∀ {a b : Sock}, a.toNoun = b.toNoun → a = b
   | Sock.mk _ _, Sock.void, h => by simp [sock_toNoun_void, sock_toNoun_mk] at h
 
 /-- What `+purr` reads from its context, the core of `+so`: the arms `knit`,
-`hed`, `tel` of that core, and what `knit` reads. -/
+`hed`, `tel` of that core. -/
 abbrev PurrIn (c : Noun) : Prop :=
   slot? so.knit.axis c = some so.knit.arm ∧ slot? so.hed.axis c = some so.hed.arm ∧
-    slot? so.tel.axis c = some so.tel.arm ∧ KnitIn c
+    slot? so.tel.axis c = some so.tel.arm
 
 @[nock_exec] theorem so_purr_arm (c : Noun) :
     nock c so.purr.arm = some (C so.purr.battery (C (C (C (A 1) (A 0)) (C (A 1) (A 0))) c)) := by
   nock_open so.purr.arm; simp only [nock_exec]
 
-theorem so_purr_loop (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm) (hkc : KnitIn c) :
+theorem so_purr_loop (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm) :
     ∀ (d1 d2 : Noun),
     nock (C so.purr.loop (C so.purr.battery (C (C (C (A 0) d1) (C (A 0) d2)) c))) so.purr.loop
       = some (So.purrData d1 d2).toNoun
@@ -214,16 +273,16 @@ theorem so_purr_loop (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm) (
     · have e3 : ¬ (Noun.cell a b = Noun.cell x y) := fun h => e (by simpa using h)
       have hm : So.purrData (C a b) (C x y) = So.knit (So.purrData a x) (So.purrData b y) := by
         rw [So.purrData, if_neg e3]
-      have i1 := so_purr_loop c hk hkc a x
-      have i2 := so_purr_loop c hk hkc b y
+      have i1 := so_purr_loop c hk a x
+      have i2 := so_purr_loop c hk b y
       rw [hm]
-      simp [nock_exec, e, hk, so_knit_arm, i1, i2, so_knit_gate c hkc]
+      simp [nock_exec, e, hk, so_knit_arm, i1, i2, so_knit_gate c]
 
 theorem so_purr_gate (c : Noun) (hc : PurrIn c) : ∀ (s1 s2 : Sock),
     nock (C so.purr.battery (C (C s1.toNoun s2.toNoun) c)) so.purr.battery
       = some (So.purr s1 s2).toNoun
   | s1, s2 => by
-    have ⟨hk, hh, ht, hkc⟩ := hc
+    have ⟨hk, hh, ht⟩ := hc
     by_cases e : s1 = s2
     · subst e; nock_open so.purr.battery; rw [So.purr.eq_def, if_pos rfl]; simp [nock_exec]
     have e' : ¬ s1.toNoun = s2.toNoun := fun h => e (sock_toNoun_inj h)
@@ -246,55 +305,78 @@ theorem so_purr_gate (c : Noun) (hc : PurrIn c) : ∀ (s1 s2 : Sock),
     simp only [hno, if_false]
     have hn1 : c1 ≠ Cape.no := fun h => hno (Or.inl h)
     have hn2 : c2 ≠ Cape.no := fun h => hno (Or.inr h)
+    -- a cell against an atom
+    by_cases hat : (So.atomB d1 || So.atomB d2) = true
+    · rw [if_pos hat]
+      have e2 : ¬ (c1.toNoun = c2.toNoun ∧ d1 = d2) := fun ⟨h1, h2⟩ => e' (by rw [h1, h2])
+      have e3 : ¬ (c1 = Cape.yes ∧ c2 = Cape.yes ∧ d1 = d2) := fun ⟨h1, h2, h3⟩ => e (by rw [h1, h2, h3])
+      rw [if_neg e3]
+      nock_open so.purr.battery
+      rcases c1 with _ | _ | ⟨ch, ct⟩ <;> rcases c2 with _ | _ | ⟨ch', ct'⟩ <;>
+        rcases d1 with n1 | ⟨a1, b1⟩ <;> rcases d2 with n2 | ⟨a2, b2⟩ <;>
+        (first
+          | (simp_all [nock_exec, Cape.toNoun, Sock.dunno, sock_toNoun_mk, So.atomB]; done)
+          | (simp_all [nock_exec, Cape.toNoun, Sock.dunno, sock_toNoun_mk, So.atomB]
+             rw [if_neg (by rintro ⟨⟨h1, h2⟩, h3⟩; exact e' h1 h2 h3)]
+             simp [nock_exec]))
+    rw [if_neg hat]
+    obtain ⟨a1, b1, rfl⟩ : ∃ a b, d1 = C a b := by
+      rcases d1 with n | ⟨a, b⟩
+      · simp [So.atomB] at hat
+      · exact ⟨a, b, rfl⟩
+    obtain ⟨a2, b2, rfl⟩ : ∃ a b, d2 = C a b := by
+      rcases d2 with n | ⟨a, b⟩
+      · simp [So.atomB] at hat
+      · exact ⟨a, b, rfl⟩
     rcases c1 with _ | _ | ⟨ch, ct⟩ <;> rcases c2 with _ | _ | ⟨ch', ct'⟩
     all_goals first | exact absurd rfl hn1 | exact absurd rfl hn2 | skip
     all_goals simp only [Cape.toNoun] at e'
     · nock_open so.purr.battery
-      simp [nock_exec, e', Cape.toNoun, so_purr_loop c hk hkc d1 d2]
-    · have r1 := so_purr_gate c hc (So.hed (Sock.mk (Cape.yes) d1)) (So.hed (Sock.mk (Cape.cell ch' ct') d2))
-      have r2 := so_purr_gate c hc (So.tel (Sock.mk (Cape.yes) d1)) (So.tel (Sock.mk (Cape.cell ch' ct') d2))
-      have h1 := so_hed_gate c (Sock.mk (Cape.yes) d1)
-      have h2 := so_hed_gate c (Sock.mk (Cape.cell ch' ct') d2)
-      have h3 := so_tel_gate c (Sock.mk (Cape.yes) d1)
-      have h4 := so_tel_gate c (Sock.mk (Cape.cell ch' ct') d2)
-      generalize hx1 : So.hed (Sock.mk (Cape.yes) d1) = x1 at r1 h1 ⊢
-      generalize hx2 : So.hed (Sock.mk (Cape.cell ch' ct') d2) = x2 at r1 h2 ⊢
-      generalize hx3 : So.tel (Sock.mk (Cape.yes) d1) = x3 at r2 h3 ⊢
-      generalize hx4 : So.tel (Sock.mk (Cape.cell ch' ct') d2) = x4 at r2 h4 ⊢
+      simp [nock_exec, e', Cape.toNoun, so_purr_loop c hk (C a1 b1) (C a2 b2)]
+    · have r1 := so_purr_gate c hc (So.hed (Sock.mk (Cape.yes) (C a1 b1))) (So.hed (Sock.mk (Cape.cell ch' ct') (C a2 b2)))
+      have r2 := so_purr_gate c hc (So.tel (Sock.mk (Cape.yes) (C a1 b1))) (So.tel (Sock.mk (Cape.cell ch' ct') (C a2 b2)))
+      have h1 := so_hed_gate c (Sock.mk (Cape.yes) (C a1 b1))
+      have h2 := so_hed_gate c (Sock.mk (Cape.cell ch' ct') (C a2 b2))
+      have h3 := so_tel_gate c (Sock.mk (Cape.yes) (C a1 b1))
+      have h4 := so_tel_gate c (Sock.mk (Cape.cell ch' ct') (C a2 b2))
+      generalize hx1 : So.hed (Sock.mk (Cape.yes) (C a1 b1)) = x1 at r1 h1 ⊢
+      generalize hx2 : So.hed (Sock.mk (Cape.cell ch' ct') (C a2 b2)) = x2 at r1 h2 ⊢
+      generalize hx3 : So.tel (Sock.mk (Cape.yes) (C a1 b1)) = x3 at r2 h3 ⊢
+      generalize hx4 : So.tel (Sock.mk (Cape.cell ch' ct') (C a2 b2)) = x4 at r2 h4 ⊢
       simp only [sock_toNoun_mk, Cape.toNoun] at h1 h2 h3 h4
       nock_open so.purr.battery
       simp [nock_exec, e', Cape.toNoun, hk, hh, ht, so_hed_arm, so_tel_arm, so_knit_arm, h1, h2,
-        h3, h4, r1, r2, so_knit_gate c hkc]
+        h3, h4, r1, r2, so_knit_gate c]
       subst hx1 hx2 hx3 hx4; rfl
-    · have r1 := so_purr_gate c hc (So.hed (Sock.mk (Cape.cell ch ct) d1)) (So.hed (Sock.mk (Cape.yes) d2))
-      have r2 := so_purr_gate c hc (So.tel (Sock.mk (Cape.cell ch ct) d1)) (So.tel (Sock.mk (Cape.yes) d2))
-      have h1 := so_hed_gate c (Sock.mk (Cape.cell ch ct) d1)
-      have h2 := so_hed_gate c (Sock.mk (Cape.yes) d2)
-      have h3 := so_tel_gate c (Sock.mk (Cape.cell ch ct) d1)
-      have h4 := so_tel_gate c (Sock.mk (Cape.yes) d2)
-      generalize hx1 : So.hed (Sock.mk (Cape.cell ch ct) d1) = x1 at r1 h1 ⊢
-      generalize hx2 : So.hed (Sock.mk (Cape.yes) d2) = x2 at r1 h2 ⊢
-      generalize hx3 : So.tel (Sock.mk (Cape.cell ch ct) d1) = x3 at r2 h3 ⊢
-      generalize hx4 : So.tel (Sock.mk (Cape.yes) d2) = x4 at r2 h4 ⊢
+    · have r1 := so_purr_gate c hc (So.hed (Sock.mk (Cape.cell ch ct) (C a1 b1))) (So.hed (Sock.mk (Cape.yes) (C a2 b2)))
+      have r2 := so_purr_gate c hc (So.tel (Sock.mk (Cape.cell ch ct) (C a1 b1))) (So.tel (Sock.mk (Cape.yes) (C a2 b2)))
+      have h1 := so_hed_gate c (Sock.mk (Cape.cell ch ct) (C a1 b1))
+      have h2 := so_hed_gate c (Sock.mk (Cape.yes) (C a2 b2))
+      have h3 := so_tel_gate c (Sock.mk (Cape.cell ch ct) (C a1 b1))
+      have h4 := so_tel_gate c (Sock.mk (Cape.yes) (C a2 b2))
+      generalize hx1 : So.hed (Sock.mk (Cape.cell ch ct) (C a1 b1)) = x1 at r1 h1 ⊢
+      generalize hx2 : So.hed (Sock.mk (Cape.yes) (C a2 b2)) = x2 at r1 h2 ⊢
+      generalize hx3 : So.tel (Sock.mk (Cape.cell ch ct) (C a1 b1)) = x3 at r2 h3 ⊢
+      generalize hx4 : So.tel (Sock.mk (Cape.yes) (C a2 b2)) = x4 at r2 h4 ⊢
       simp only [sock_toNoun_mk, Cape.toNoun] at h1 h2 h3 h4
       nock_open so.purr.battery
       simp [nock_exec, e', Cape.toNoun, hk, hh, ht, so_hed_arm, so_tel_arm, so_knit_arm, h1, h2,
-        h3, h4, r1, r2, so_knit_gate c hkc]
+        h3, h4, r1, r2, so_knit_gate c]
       subst hx1 hx2 hx3 hx4; rfl
-    · have r1 := so_purr_gate c hc (So.hed (Sock.mk (Cape.cell ch ct) d1)) (So.hed (Sock.mk (Cape.cell ch' ct') d2))
-      have r2 := so_purr_gate c hc (So.tel (Sock.mk (Cape.cell ch ct) d1)) (So.tel (Sock.mk (Cape.cell ch' ct') d2))
-      have h1 := so_hed_gate c (Sock.mk (Cape.cell ch ct) d1)
-      have h2 := so_hed_gate c (Sock.mk (Cape.cell ch' ct') d2)
-      have h3 := so_tel_gate c (Sock.mk (Cape.cell ch ct) d1)
-      have h4 := so_tel_gate c (Sock.mk (Cape.cell ch' ct') d2)
-      generalize hx1 : So.hed (Sock.mk (Cape.cell ch ct) d1) = x1 at r1 h1 ⊢
-      generalize hx2 : So.hed (Sock.mk (Cape.cell ch' ct') d2) = x2 at r1 h2 ⊢
-      generalize hx3 : So.tel (Sock.mk (Cape.cell ch ct) d1) = x3 at r2 h3 ⊢
-      generalize hx4 : So.tel (Sock.mk (Cape.cell ch' ct') d2) = x4 at r2 h4 ⊢
+    · have r1 := so_purr_gate c hc (So.hed (Sock.mk (Cape.cell ch ct) (C a1 b1))) (So.hed (Sock.mk (Cape.cell ch' ct') (C a2 b2)))
+      have r2 := so_purr_gate c hc (So.tel (Sock.mk (Cape.cell ch ct) (C a1 b1))) (So.tel (Sock.mk (Cape.cell ch' ct') (C a2 b2)))
+      have h1 := so_hed_gate c (Sock.mk (Cape.cell ch ct) (C a1 b1))
+      have h2 := so_hed_gate c (Sock.mk (Cape.cell ch' ct') (C a2 b2))
+      have h3 := so_tel_gate c (Sock.mk (Cape.cell ch ct) (C a1 b1))
+      have h4 := so_tel_gate c (Sock.mk (Cape.cell ch' ct') (C a2 b2))
+      generalize hx1 : So.hed (Sock.mk (Cape.cell ch ct) (C a1 b1)) = x1 at r1 h1 ⊢
+      generalize hx2 : So.hed (Sock.mk (Cape.cell ch' ct') (C a2 b2)) = x2 at r1 h2 ⊢
+      generalize hx3 : So.tel (Sock.mk (Cape.cell ch ct) (C a1 b1)) = x3 at r2 h3 ⊢
+      generalize hx4 : So.tel (Sock.mk (Cape.cell ch' ct') (C a2 b2)) = x4 at r2 h4 ⊢
       simp only [sock_toNoun_mk, Cape.toNoun] at h1 h2 h3 h4
       nock_open so.purr.battery
       simp [nock_exec, e', Cape.toNoun, hk, hh, ht, so_hed_arm, so_tel_arm, so_knit_arm, h1, h2,
-        h3, h4, r1, r2, so_knit_gate c hkc]
+        h3, h4, r1, r2, so_knit_gate c]
       subst hx1 hx2 hx3 hx4; rfl
 termination_by s1 s2 => So.depth s1 + So.depth s2
 decreasing_by

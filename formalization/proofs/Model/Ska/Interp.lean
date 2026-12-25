@@ -156,11 +156,6 @@ def execPole (lib : Lib) (O : Oracle σ) (scry : Noun) (st : σ) (pole : Pole)
       (O.call st a true [vs] trace scry).bind fun (ton, st') => afterCall st' regs trace d ton
   | _ => (localPole lib scry pole regs trace).map fun (ton, regs', trace') => (ton, regs', trace', st)
 
-/-- `?=([%11 %bare *] f)`: a formula under a `%bare` hint. -/
-def isBare : Noun → Bool
-  | Noun.cell (Noun.atom 11) (Noun.cell (Noun.atom t) _) => t == Tag.bare
-  | _ => false
-
 end
 
 end SkaModel

@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # `order`: the DFS postorder of the members of an SCC returns
 
-`+compile-scc-in` sweeps over the members in the list `order` (Hoon 3676 to 3697 of
+`+compile-scc-in` sweeps over the members in the list `order` (Hoon 3762 to 3783 of
 `desk/lib/nock-compilation.hoon`): a depth-first walk over `kids` (the callees of a member in the SCC) from the
 roots `~(tap in scc)`, with an explicit stack; a member goes to the output when its kids are done.  In the model of
 the driver (`Drv.compileScc`, `proofs/Sound/Compile/FinEnvDef.lean`) `order` is a PARAMETER.  This file models the loop and
@@ -28,7 +28,7 @@ namespace Formalization.SkaModel.Total
 
 open Formalization.SkaModel Formalization.SkaModel.RunSpec
 
-/-- **The trap of `order`** (Hoon 3680 to 3697), `n` turns at most. -/
+/-- **The trap of `order`** (Hoon 3765 to 3782), `n` turns at most. -/
 def orderGo (kids : Bell → List Bell) :
     Nat → List Bell → List Bell → List (Bell × List Bell) → List Bell → Option (List Bell)
   | 0, _, _, _, _ => Option.none
@@ -57,7 +57,7 @@ def ordMu (kids : Bell → List Bell) (scc vis : List Bell) (stk : List (Bell ×
 /-- The fuel: one more than the measure of the first state. -/
 def ordFuel (kids : Bell → List Bell) (scc : List Bell) : Nat := ordMu kids scc [] [] scc + 1
 
-/-- **`order`** (Hoon 3676): the DFS postorder of the members of `scc` (given in the order of `~(tap in scc)`). -/
+/-- **`order`** (Hoon 3761): the DFS postorder of the members of `scc` (given in the order of `~(tap in scc)`). -/
 def orderM (T : Drv.Tab) (scc : List Bell) : Option (List Bell) :=
   orderGo (Drv.kids T scc) (ordFuel (Drv.kids T scc) scc) [] [] [] scc
 

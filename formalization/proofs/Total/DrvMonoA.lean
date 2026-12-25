@@ -162,23 +162,23 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
           exact sureOf_A h hsub (hrd x hN) hx
         · rw [if_neg hN]
       sof := fun m p q x nd nd' hx => by
-        show (if x ∈ needB (Drv.konS T) nm then Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c') m p q x nd
-          else Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c) m p q x nd) =
-          Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c) m p q x nd
+        show (if x ∈ needB (Drv.konS T) nm then Drv.sofTestS T.flag (Drv.sureOf T c') m p q x nd
+          else Drv.sofTestS T.flag (Drv.sureOf T c) m p q x nd) =
+          Drv.sofTestS T.flag (Drv.sureOf T c) m p q x nd
         by_cases hN : x ∈ needB (Drv.konS T) nm
         · rw [if_pos hN]
           unfold Drv.sofTestS
           rw [sureOf_A h hsub (hrd x hN) hx]
         · rw [if_neg hN]
-      sofThis := fun m p q x => Drv.sofTestS_this _ _ _ m p q x
+      sofThis := fun m p q x => Drv.sofTestS_this T.flag (Drv.sureOf T c) m p q x
       sofThis' := fun m p q x => by
-        show (if x ∈ needB (Drv.konS T) nm then Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c') m p q x NeedOrd.this
-          else Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c) m p q x NeedOrd.this) = false
+        show (if x ∈ needB (Drv.konS T) nm then Drv.sofTestS T.flag (Drv.sureOf T c') m p q x NeedOrd.this
+          else Drv.sofTestS T.flag (Drv.sureOf T c) m p q x NeedOrd.this) = false
         by_cases hN : x ∈ needB (Drv.konS T) nm
         · rw [if_pos hN]
-          exact Drv.sofTestS_this _ _ _ m p q x
+          exact Drv.sofTestS_this T.flag (Drv.sureOf T c') m p q x
         · rw [if_neg hN]
-          exact Drv.sofTestS_this _ _ _ m p q x }
+          exact Drv.sofTestS_this T.flag (Drv.sureOf T c) m p q x }
 
 /-- **`member` in a sweep under a cache above at the asked bells.** -/
 theorem memberSweep_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {nm : Nomm}

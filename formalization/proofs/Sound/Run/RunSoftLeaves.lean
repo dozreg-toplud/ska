@@ -34,11 +34,11 @@ variable {gul : Noun}
 the round of the need handed back. -/
 theorem run_done_post (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     Post s0 s1 CGoalL.done region nex ∧ Ents (PieceE env.need) s1 nex.laz := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -100,8 +100,8 @@ nomm of `Cls`: the label 0 (when below `bo-gen` and no jump target before) and `
 state handed back, and the raw block at `plain` of every open call of kind 0 is the block of its call op alone. -/
 theorem run_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hb : 0 < s0.g.bo) (h0 : NoJmp s0 0) :
     NoJmp s1 0 ∧ NoJmp s1 nex.th.there ∧
     ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 →
@@ -227,8 +227,8 @@ structure PreStS (s : GenSf TM) (nex : NextL LS) : Prop where
 run of a nomm of `Cls`.  No new clause: `Post` with (OWN), `Ents (PieceE ..)`. -/
 theorem run_preStS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) : PreStS s1 nex := by
   obtain ⟨hP, hE⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   have hnew : s0.g.bo ≤ nex.th.there := hP.th_new.resolve_right (fun h => h)

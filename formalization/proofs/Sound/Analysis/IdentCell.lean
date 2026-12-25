@@ -47,17 +47,10 @@ theorem put_cell {g : Callgraph M} {k : Ident} {v : FDatum M} (hg : ∀ i d, Tre
   · rename_i e; rw [e]; exact hk
   · exact hg i d h
 
-theorem runEnd_gcell (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R) (hi : FCell id)
-    (hp : GCell gen.st) : GCell (runEnd id data out gen).2 := by
-  have hs : (runEnd id data out gen).2.stk = gen.st.stk := by
-    unfold runEnd
-    dsimp only
-    split <;> rfl
-  have hg : ∃ dn, (runEnd id data out gen).2.g = Treap.put gen.st.g id dn := by
-    unfold runEnd
-    dsimp only
-    split <;> exact ⟨_, rfl⟩
-  obtain ⟨dn, hg⟩ := hg
+theorem runEnd_gcell {id : Ident} {data : FDatum M} {out : FolOut} {gen : GenS M R}
+    {r : (Nat × Bool × Bool) × SkaState M R} (hi : FCell id) (hp : GCell gen.st)
+    (hr : runEnd id data out gen = some r) : GCell r.2 := by
+  obtain ⟨_, hs, _, dn, hg⟩ := runEnd_fields hr
   refine ⟨fun i d h => ?_, fun i h => hp.2 i (hs ▸ h)⟩
   rw [hg] at h
   exact put_cell hp.1 hi i d h
@@ -101,6 +94,7 @@ theorem armsKeep_cells (env : Env R) : ArmsKeep env (GCell (M := M) (R := R)) FC
   fast := fun _ _ _ _ hp _ => hp
   stats := fun _ _ hp => hp
   call := fun _ fa fb => ⟨fa, fb, rfl⟩
+  fold := fun _ _ hi _ => by obtain ⟨a, b, e⟩ := hi; exact ⟨a, b, e⟩
   recur := fun idT st gc b i hi hp h => by
     rcases recursiveCall_cases h with ⟨-, hm⟩ | ⟨-, j, -, -, he⟩
     · exact hp.2 i hm
@@ -111,7 +105,7 @@ theorem armsKeep_cells (env : Env R) : ArmsKeep env (GCell (M := M) (R := R)) FC
     rcases List.mem_cons.1 h with rfl | h
     · exact hi
     · exact hp.2 i h⟩
-  runEnd := fun id data out gen hi hp => runEnd_gcell id data out gen hi hp
+  runEnd := fun id data out gen r hi hp h => runEnd_gcell hi hp h
   cull := fun n id st st' hp h => cull_gcell hp h
   pop := fun id st st' hp h => popGo_gcell _ _ _ hp.2 hp.1 h
   members := fun n id st ab ms hp hab hms m hm => by

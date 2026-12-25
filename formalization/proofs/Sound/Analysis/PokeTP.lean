@@ -5,9 +5,12 @@ import proofs.Sound.Analysis.PassMeasureW
 # A poke keeps its memo tidy (track F, Gaps 16)
 
 `skaPoke_tpni`: the persistent memo after `+ska-poke` is `MemoTP` (tidy code
-requirements, products and subject socks, normal maps) and `MemoNI` (normal
-`indi`), and every datum of the poke has a tidy code requirement and product
-and a normal map, when the memo before it was so.  The final graph of
+requirements and subject socks, loosely tidy products, normal maps) and
+`MemoNI` (normal `indi`), and every datum of the poke has a tidy code
+requirement, a loosely tidy product and a normal map, when the memo before
+it was so.  A product is only loosely tidy (`TidyLoose`, `PassMeasureK.lean`)
+because it may hold cells `[| |]`: the product of a cons of two unknown nouns
+is `[[| |] 0 0]`.  The final graph of
 `+ska-callgraph` is `GraphTP` (`skaCallgraph_tp`) and `GraphNI`
 (`skaCallgraph_w`); the pruned graph is part of it; the new memo holds the
 old entries and `+memo-final-entry` of pruned ones (`pokeMemo_spec`), whose
@@ -25,15 +28,16 @@ open Nock
 
 variable {M : Type → Type → Type} [Treap M] {R : Type}
 
-/-- **`+ska-poke` keeps `MemoTP` and `MemoNI`**, and its datums are tidy,
-from a root whose subject sock is well formed, tidy and not `%void`. -/
+/-- **`+ska-poke` keeps `MemoTP` and `MemoNI`**, and its datums have tidy
+code requirements and loosely tidy products, from a root whose subject sock
+is well formed, tidy and not `%void`. -/
 theorem skaPoke_tpni (env : Env R) {n : Nat} {root : Ident} {memo memo' : Memo M} {reg reg' : R}
     {pruned : Callgraph M} {dats : M Bell (FDatum M)} {rd : FDatum M}
     (hmF : MemoWF memo) (hmT : MemoTP memo) (hmN : MemoNI memo)
     (hw : WellFormed root.1) (htd : Tidy root.1) (hv : root.1 ≠ Sock.void)
     (h : skaPoke env n root memo reg = some (pruned, dats, memo', rd, reg')) :
     MemoTP memo' ∧ MemoNI memo' ∧
-      ∀ bl d, Treap.get dats bl = some d → Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map := by
+      ∀ bl d, Treap.get dats bl = some d → Tidy d.less ∧ TidyLoose d.prod ∧ PiNorm d.map := by
   unfold skaPoke at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨g, regG⟩, hg, pr, hpr, rd', _, he⟩ := h
@@ -48,7 +52,7 @@ theorem skaPoke_tpni (env : Env R) {n : Nat} {root : Ident} {memo memo' : Memo M
     exact (skaCallgraph_w env memo hmF hmT hmN hw htd hv ha).g_ni
   have psub := (pruneCallgraph_spec hpr).1
   have hP : ∀ i d, Treap.get pr i = some d →
-      Tidy i.1 ∧ Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map ∧ NormCape d.indi := by
+      Tidy i.1 ∧ Tidy d.less ∧ TidyLoose d.prod ∧ PiNorm d.map ∧ NormCape d.indi := by
     intro i d hd
     have hg' : gCore g i = some d.core := by simp [gCore, psub i d hd]
     obtain ⟨a, b, c, e⟩ := hgT i d.core hg'

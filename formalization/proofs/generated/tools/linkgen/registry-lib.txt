@@ -62,6 +62,9 @@ s15/malt | Pill.malt.battery | simp | malt_link
 # argument is that equation.
 s10/so/huge | Pill.so.huge.battery | rw | soHuge_link lib _ _ _ _ _ _ (by assumption)
 s10/so/knit | Pill.so.knit.battery | simp | soKnit_link
+s10/so/knit-fold | Pill.so.knit_fold.battery | simp | soKnitFold_link
+s10/so/cell | Pill.so.cell.battery | simp | soCell_link
+s10/so/dark | Pill.so.dark.battery | simp | soDark_link
 s10/so/purr | Pill.so.purr.battery | simp | soPurr_link
 s10/so/pull | Pill.so.pull.battery | rw | soPull_link lib _ _ _ _ _ (by assumption)
 s10/so/darn | Pill.so.darn.battery | rw | soDarn_link lib _ _ _ _ _ _ (by assumption)

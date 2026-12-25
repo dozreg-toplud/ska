@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The blocks of a hint: (PROL) and (EPIL)
 
-The forms of `[%11 p q]` that emit ops of their own (Hoon lines 4275 to 4302) put one op in a block `[~ ~[op] %hop t]`
+The forms of `[%11 p q]` that emit ops of their own (Hoon lines 4360 to 4387) put one op in a block `[~ ~[op] %hop t]`
 before the code of the hinted formula (the prologue) and one after it (the epilogue).  This file has the law of such a
 block, for the requests of needs that have all their parts (the needs that ride over a hinted nomm have: `ridesOn`):
 

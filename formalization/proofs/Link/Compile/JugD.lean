@@ -3,7 +3,7 @@ import proofs.Link.State.Jug
 /-!
 # The jug arms of the driver: restated functions for the fold links
 
-`+uni-ju` (Hoon 1071) is `?: =(~ b) a`, else `rep:by` over `b` with the gate `|=([[p q] a] (~(put by a) p (~(uni in
+`+uni-ju` (Hoon 1124) is `?: =(~ b) a`, else `rep:by` over `b` with the gate `|=([[p q] a] (~(put by a) p (~(uni in
 (~(get ju a) p)) q)))`.  The model `Jug.uniJu` is that fold on the pairs of `Treap.rap b`.  Here, at the jugs keyed
 and filled by nouns (`pend.jets.long-ska`, `core.jets.long-ska` of the `%fast` branch of `+poke`: `Jug.jugOf`):
 
@@ -23,7 +23,7 @@ open Formalization.SkaModel.Jug
 /-- A jug keyed and filled by nouns. -/
 abbrev JugN := FinMap Noun (FinMap Noun Unit)
 
-/-- **The gate of `+uni-ju`** (Hoon 1077, 1078). -/
+/-- **The gate of `+uni-ju`** (Hoon 1130, 1131). -/
 noncomputable def uniJuStep (p : Noun) (q : FinMap Noun Unit) (a : JugN) : JugN :=
   Treap.put a p (uniIn (getJu a p) q)
 

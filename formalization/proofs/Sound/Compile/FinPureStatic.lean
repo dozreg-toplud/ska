@@ -279,7 +279,7 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
   | n6 p q r _ _ _ =>
     intro sub s tot h _
     simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
-    obtain ⟨_, _, _, _, _, hf, _⟩ := h
+    obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := h
     cases hf
   | n7 p q ihp ihq =>
     intro sub s tot h hn
@@ -444,7 +444,7 @@ theorem efGo_purN {ft : FlagTab} : ∀ (nm : Nomm) (sub s : Sock) (tot : Bool),
   | n6 p q r _ _ _ =>
     intro sub s tot h
     simp only [efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
-    obtain ⟨_, _, _, _, _, hf, _⟩ := h
+    obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := h
     cases hf
   | n7 p q ihp ihq =>
     intro sub s tot h

@@ -44,12 +44,13 @@ theorem row6_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fit
     minkR lib gul t x formula6 = nommG lib gul t x «row6/».nomm :=
   (show store.env «row6/».row.f = formula6 from bell6_formula) ▸ «row6/».runs_nomm lib gul t hx
 
-theorem formula0_fold : (C (A 7) x279) = formula0 := rfl
-theorem formula1_fold : (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 32767)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) Pill.comp.h45709c436243)) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) (C (A 7) x279)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
-theorem formula2_fold : x255 = formula2 := rfl
+theorem formula0_fold : (C (A 7) x281) = formula0 := rfl
+theorem formula1_fold : (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 32767)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) Pill.comp.h45709c436243)) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) (C (A 7) x281)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
+theorem formula2_fold : x257 = formula2 := rfl
 theorem formula6_fold : (C (A 8) (C Pill.nh1039f6d1c8a4 (C (A 8) (C Pill.nh1a5d1190efef Pill.nh76b6e7d47bfe)))) = formula6 := rfl
-theorem formula3_fold : (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) x255) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 6) x260))) (C (A 0) (A 0))))) = formula3 := rfl
+theorem formula3_fold : (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) x257) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 6) x262))) (C (A 0) (A 0))))) = formula3 := rfl
 theorem formula1_fold_nested : (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 32767)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) Pill.comp.h45709c436243)) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) formula0) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
+theorem formula3_fold_nested : (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) formula2) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))) (C (A 6) x262))) (C (A 0) (A 0))))) = formula3 := rfl
 
 end Gen.RegisterTemplate
 end Link

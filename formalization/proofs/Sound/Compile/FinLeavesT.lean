@@ -32,10 +32,10 @@ variable {gul : Noun}
 is read for its static half). -/
 theorem post_gen0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (nex : NextL LS) (s1 : GenSf TM)
-    (h : runModel false env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) (nex : NextL LS) (s1 : GenSf TM)
+    (h : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     Post (GenSf.ofGen gen0) s1 CGoalL.done [] nex := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using h
   exact ((closesP (gul := gul) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩).2.1
@@ -43,7 +43,7 @@ theorem post_gen0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 /-- **`DoneLeaves` from `RunLeaves` and D6.** -/
 theorem MemberSteps.doneLeaves_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) (L : S.runLeaves) : S.doneLeaves := by
   have hP := post_gen0 (gul := gul) env snd code nm hc hen hsr hcl S.nex S.s1 S.run
   have hok := hP.ok

@@ -95,7 +95,7 @@ def CelMono : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 s2 : GenSf TM) (o sub : Nat),
     EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel true env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     kerfS nex s1 = some ((o, sub), s2) → CelFront s2.g o
 
 /-- **(CEL-N)** (a theorem from `WalkPreN`: `celMember`, `proofs/Sound/Optimizer/CelLazy.lean`): of a compile by

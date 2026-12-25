@@ -351,7 +351,7 @@ theorem memberRes_bells {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     obtain ⟨bak, h3, e⟩ := Option.bind_eq_some_iff.1 e
     obtain ⟨sur, h4, e⟩ := Option.map_eq_some_iff.1 e
     cases e
-    have i1 := walkBells false env snd Option.none nm _ _ _ g1 nex h1 hnm (fun _ h => nomatch h)
+    have i1 := walkBells false env snd nm _ _ _ g1 nex h1 hnm
       (BellsB.empty P) (SoftB.empty P)
     exact ⟨((ok_collapseShapeS nex (OkTriv.triv _ _) _ trivial).keep g1.g _ g2 h2 i1.1).1, i1.2⟩
 
@@ -383,7 +383,7 @@ theorem unaryDone_bells {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
   unfold unaryDone at e
   obtain ⟨⟨nex, s1⟩, h1, e⟩ := Option.bind_eq_some_iff.1 e
   obtain ⟨⟨⟨o, sub⟩, s2⟩, h2, e⟩ := Option.bind_eq_some_iff.1 e
-  have i1 := walkBells true env snd Option.none nm _ _ _ s1 nex h1 hnm (fun _ h => nomatch h)
+  have i1 := walkBells true env snd nm _ _ _ s1 nex h1 hnm
     (BellsB.empty P) (SoftB.empty P)
   have i2 := ((ok_kerfS nex (OkTriv.triv _ _)).keep s1 _ s2 h2 i1).1
   exact toStraightF_bells i2.1 e

@@ -369,11 +369,31 @@ theorem laxOrd_cases (s : NeedOrd) (a b : Lay) :
           · rw [if_pos hh] at hc; exact absurd rfl hc
           · rw [if_neg hh]
         exact Or.inr (Or.inr (Or.inl ⟨ha, ta, hb, tb, rfl, hb', z1, z2, hL'.trans e⟩))
-    | w => exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2, hL⟩))
-    | p => exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2, hL⟩))
-    | x => exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2, hL⟩))
-  | w => exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.1), z1, z2, hL⟩))
-  | p => exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.1), z1, z2, hL⟩))
+    | w =>
+      by_cases hw : laxWhole s = true
+      · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+      · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2,
+          hL.trans (if_neg hw)⟩))
+    | p =>
+      by_cases hw : laxWhole s = true
+      · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+      · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2,
+          hL.trans (if_neg hw)⟩))
+    | x =>
+      by_cases hw : laxWhole s = true
+      · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+      · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2,
+          hL.trans (if_neg hw)⟩))
+  | w =>
+    by_cases hw : laxWhole s = true
+    · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.1), z1, z2,
+        hL.trans (if_neg hw)⟩))
+  | p =>
+    by_cases hw : laxWhole s = true
+    · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+    · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.1), z1, z2,
+        hL.trans (if_neg hw)⟩))
   | x => exact absurd rfl h1
 
 /-- A lay that holds the noun whole or as the subject does. -/

@@ -45,12 +45,15 @@ byte.  The second must end with exit code 0, and its output must hold the line
 'Formalization.ska_full' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-lake builds as many files at a time as the machine has threads.  On 16 cores
-with 32 threads the build takes about 9 minutes, and the Lean processes
-together need up to 14 GB of memory; the largest file needs 2.4 GB.  (Measured
-from an empty build directory for the whole tree, `lake build`, which builds a
-few files more than `proofs.Top.Full`.)  On a machine with less memory, set
-`LEAN_NUM_THREADS`, the number of files built at a time: with
-`LEAN_NUM_THREADS=16` the build takes about 10 minutes and 9 GB, with
-`LEAN_NUM_THREADS=8` it stays under 17 minutes and 6 GB.  (These two were
-measured at an earlier state of the tree and not again.)
+lake builds as many files at a time as it has threads to run on.  Held to one
+thread of each core of a 16-core machine (16 of its 32 threads), so that it
+builds 16 files at a time, `lake build proofs.Top.Full` takes about 10 minutes
+from an empty build directory (10 min 29 s for its 3,294 jobs).  The Lean
+processes together held 8.0 GB and 10.5 GB of memory at two samples taken near
+the end of that build; their peak was not measured.  With the file cache of the
+operating system counted, the build reached 17.2 GB.  On all 32 threads the
+build was not measured at this state of the tree.  On a machine with less
+memory, set `LEAN_NUM_THREADS`, the number of files built at a time: with
+`LEAN_NUM_THREADS=8` the build stays under 17 minutes and 6 GB.  The largest
+file needs 2.4 GB.  (The numbers of these last two sentences were measured at
+an earlier state of the tree and not again.)

@@ -16,6 +16,10 @@ namespace Gen.SoftEmit
 
 open Nock
 
+theorem row9_checked : rowOK (store.vars base) table fuel base row9 = true := by kernel_rfl
+theorem row9_claim_checked : rowCl (store.vars base) table fuel base row9 = true := by simp only [rowCl, row9_checked, Bool.or_true]
+theorem row9_sock_normal : rowU base row9 = true := by kernel_rfl
+
 theorem row10_checked : rowOK (store.vars base) table fuel base row10 = true := by kernel_rfl
 theorem row10_claim_checked : rowCl (store.vars base) table fuel base row10 = true := by simp only [rowCl, row10_checked, Bool.or_true]
 theorem row10_sock_normal : rowU base row10 = true := by kernel_rfl
@@ -47,14 +51,6 @@ theorem row16_sock_normal : rowU base row16 = true := by kernel_rfl
 theorem row17_checked : rowOK (store.vars base) table fuel base row17 = true := by kernel_rfl
 theorem row17_claim_checked : rowCl (store.vars base) table fuel base row17 = true := by simp only [rowCl, row17_checked, Bool.or_true]
 theorem row17_sock_normal : rowU base row17 = true := by kernel_rfl
-
-theorem row18_checked : rowOK (store.vars base) table fuel base row18 = true := by kernel_rfl
-theorem row18_claim_checked : rowCl (store.vars base) table fuel base row18 = true := by simp only [rowCl, row18_checked, Bool.or_true]
-theorem row18_sock_normal : rowU base row18 = true := by kernel_rfl
-
-theorem row19_checked : rowOK (store.vars base) table fuel base row19 = true := by kernel_rfl
-theorem row19_claim_checked : rowCl (store.vars base) table fuel base row19 = true := by simp only [rowCl, row19_checked, Bool.or_true]
-theorem row19_sock_normal : rowU base row19 = true := by kernel_rfl
 
 
 end Gen.SoftEmit

@@ -64,11 +64,11 @@ theorem row39_checked : rowOK (store.vars base) table fuel base row39 = true := 
 theorem row39_claim_checked : rowCl (store.vars base) table fuel base row39 = true := by simp only [rowCl, row39_checked, Bool.or_true]
 theorem row39_sock_normal : rowU base row39 = true := by kernel_rfl
 
-theorem row40_checked : rowOK (store.vars base) table fuel base row40 = true := by kernel_rfl
-theorem row40_claim_checked : rowCl (store.vars base) table fuel base row40 = true := by simp only [rowCl, row40_checked, Bool.or_true]
+theorem row40_claim_checked : rowCl (store.vars base) table fuel base row40 = true := by kernel_rfl
 theorem row40_sock_normal : rowU base row40 = true := by kernel_rfl
 
-theorem row41_claim_checked : rowCl (store.vars base) table fuel base row41 = true := by kernel_rfl
+theorem row41_checked : rowOK (store.vars base) table fuel base row41 = true := by kernel_rfl
+theorem row41_claim_checked : rowCl (store.vars base) table fuel base row41 = true := by simp only [rowCl, row41_checked, Bool.or_true]
 theorem row41_sock_normal : rowU base row41 = true := by kernel_rfl
 
 

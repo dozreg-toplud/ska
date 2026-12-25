@@ -4,7 +4,7 @@ import proofs.Sound.Analysis.FolLoopSound
 # The call graph: the memo, recursive calls, patched products, convergence
 
 Models of the arms of `nock-compilation.hoon` that answer a direct call in
-`fol-loop` (the `resolve` loop of `+run`), arm by arm: `+knit-anno`,
+`fol-loop` (the `resolve` loop of `+run`), arm by arm:
 `+patch-prod`, `+msg-anno`, `+msg-sock`, `+cape-size`, `+he-sock`, `+git:mi`,
 `+recursive-call`, `+git-g`.  Maps are given as lists in the order of
 `~(tap by ...)`, and the call graph as a function with the bunt of `datum` as
@@ -24,20 +24,24 @@ open Nock
 
 /-! ## Products -/
 
-/-- `+knit-anno`. -/
-def knitAnno (h t : Anno) : Anno := ⟨So.knit h.sock t.sock, Pi.cons h.src t.src⟩
+/-- The cons of two patched halves in `+patch-prod`: `+knit-fold:so` with `+cons:pi`. -/
+def foldAnno (h t : Anno) : Anno := ⟨So.knitFold h.sock t.sock, Pi.cons h.src t.src⟩
 
 /-- `+patch-prod`: the product of a function, with the provenance of its parts
 in the function's subject, carried over to the subject sock `new`: a part
 that comes from an axis of the subject is what `new` knows there; a part that
 does not come from the subject stays.  `+pull:so` is called on an axis that is
-not `0`, where it does not crash. -/
+not `0`, where it does not crash.
+
+The halves are consed with `+knit-fold:so`: a part whose provenance is a cell need not be a cell on the new
+subject (the function may return an atom of the subject there), so two halves of which nothing is known make
+`|`, not `[| |]`. -/
 def patchProd (s : Sock) (src : Noun) (new : Sock) : Anno :=
   if src = A 0 then ⟨s, src⟩ else
   if s = Sock.void then ⟨s, src⟩ else
   match src with
   | Noun.atom a => ⟨(So.pull new a).getD Sock.void, src⟩
-  | Noun.cell h t => knitAnno (patchProd (So.hed s) h new) (patchProd (So.tel s) t new)
+  | Noun.cell h t => foldAnno (patchProd (So.hed s) h new) (patchProd (So.tel s) t new)
 
 /-- `+msg-sock`: the most specific generalization of two socks.  `none` is a
 crash of the Hoon, on a cape that is a cell over atom data (`-.data`). -/
@@ -48,7 +52,7 @@ def msgSock (a b : Sock) : Option Sock :=
   | a, Sock.void => some a
   | Sock.mk (Cape.cell ah aT) (Noun.cell ad1 ad2), Sock.mk (Cape.cell bh bT) (Noun.cell bd1 bd2) =>
     (msgSock (Sock.mk ah ad1) (Sock.mk bh bd1)).bind fun h =>
-    (msgSock (Sock.mk aT ad2) (Sock.mk bT bd2)).map fun t => So.knit h t
+    (msgSock (Sock.mk aT ad2) (Sock.mk bT bd2)).map fun t => So.knitFold h t
   | Sock.mk (Cape.cell _ _) _, Sock.mk (Cape.cell _ _) _ => none
   | Sock.mk _ _, Sock.mk _ _ => some Sock.dunno
 
@@ -61,9 +65,12 @@ def msgAnno (a b : Anno) : Anno :=
   | ⟨Sock.void, _⟩, b => b
   | a, ⟨Sock.void, _⟩ => a
   | ⟨Sock.mk (Cape.cell ah aT) da, ra⟩, ⟨Sock.mk (Cape.cell bh bT) db, rb⟩ =>
-    knitAnno
-      (msgAnno ⟨So.hed (Sock.mk (Cape.cell ah aT) da), Pi.hed ra⟩ ⟨So.hed (Sock.mk (Cape.cell bh bT) db), Pi.hed rb⟩)
-      (msgAnno ⟨So.tel (Sock.mk (Cape.cell ah aT) da), Pi.tel ra⟩ ⟨So.tel (Sock.mk (Cape.cell bh bT) db), Pi.tel rb⟩)
+    -- as in `+double-int`: `[| |]` is claimed only when neither side has provenance
+    if So.dark (Sock.mk (Cape.cell ah aT) da) || So.dark (Sock.mk (Cape.cell bh bT) db) then
+      joinDark (sureB ra rb) else
+    let h := msgAnno ⟨So.hed (Sock.mk (Cape.cell ah aT) da), Pi.hed ra⟩ ⟨So.hed (Sock.mk (Cape.cell bh bT) db), Pi.hed rb⟩
+    let t := msgAnno ⟨So.tel (Sock.mk (Cape.cell ah aT) da), Pi.tel ra⟩ ⟨So.tel (Sock.mk (Cape.cell bh bT) db), Pi.tel rb⟩
+    ⟨joinKnit (sureB ra rb) h.sock t.sock, Pi.cons h.src t.src⟩
   | _, _ => Anno.dunno
 termination_by Sock.msr a.sock + Sock.msr b.sock
 decreasing_by
@@ -145,7 +152,7 @@ Its facts are in `Stat.lean`; it is defined here for `Answers.hitGen`. -/
 inductive GenLe : Sock → Sock → Prop where
   | refl (T : Sock) : GenLe T T
   | no (T : Sock) (d : Noun) : GenLe T (Sock.mk Cape.no d)
-  | knit {T S1 S2 : Sock} : GenLe (So.hed T) S1 → GenLe (So.tel T) S2 → GenLe T (So.knit S1 S2)
+  | knit {T S1 S2 : Sock} : GenLe (So.hed T) S1 → GenLe (So.tel T) S2 → GenLe T (So.knitFold S1 S2)
 
 /-! ## What the table of a converged run is -/
 
@@ -161,7 +168,11 @@ formula `f` on the subject sock `s`, from the final graph `G`:
   `%he` steps: `+recursive-call` tests the generalized sock, and the Hoon
   patches with the sock the loop began with (`sock.prod.s`);
 * `gen`: the answer for an identity whose subject sock generalizes `s`
-  (`%he`, with the subject `+msg-sock` makes). -/
+  (`%he`, with the subject `+msg-sock` makes);
+* `fold`: the answer for the identity of `s` through `+fold-dark`.  A direct
+  call at the site sock `s` looks up the identity `[(fold-dark s) fol]`
+  (`id-there`), and an entry found there is used as it is.  For example a call
+  whose subject sock is `[[| |] 0 0]` is answered by the entry of `[| 0]`. -/
 inductive Answers (G : Entry → Prop) : Sock → Noun → TabEntry → Prop where
   | exact {e : Entry} : G e → Answers G e.more e.fol e.d.tab
   | hit {e : Entry} {s : Sock} : G e → hitTest e s = some true →
@@ -169,6 +180,8 @@ inductive Answers (G : Entry → Prop) : Sock → Noun → TabEntry → Prop whe
   | hitGen {e : Entry} {s s0 : Sock} : G e → hitTest e s = some true → GenLe s0 s →
       Answers G s0 e.fol (patchDatum e.d s0).tab
   | gen {s s' m : Sock} {f : Noun} {a : TabEntry} : msgSock s s' = some m → Answers G m f a →
+      Answers G s f a
+  | fold {s s' : Sock} {f : Noun} {a : TabEntry} : foldDark s = some s' → Answers G s' f a →
       Answers G s f a
 
 /-- The code table has a nomm for the bell of every entry. -/
@@ -182,6 +195,7 @@ theorem answers_code {G : Entry → Prop} {code : Bell → Option Nomm} (hc : Co
   | hit he _ => exact hc _ he
   | hitGen he _ _ => exact hc _ he
   | gen _ _ ih => exact ih
+  | fold _ _ ih => exact ih
 
 /-! ## What convergence must give for `CodeOK`
 

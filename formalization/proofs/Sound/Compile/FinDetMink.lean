@@ -719,18 +719,19 @@ theorem detM_inline (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {b c g
 inline it).  `hq`: the formula part, walked or `+safe-fol-fol`; `hcal`: the callee's formula, at the fuel of the
 parts, on two subjects that fit the bell and are related as the goal of the subject part relates them. -/
 theorem detM_direct (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {b c : Noun} {p q : Nomm} {bl : Bell}
-    {k : Option Noun} {g gp : GoalS S} {l : Laze S}
+    {k : Option Noun} {a : Sock} {g gp : GoalS S} {l : Laze S}
     (hy : ∀ x gul y, P x → Mink libT gul [] x b (Tone.zero y) → SkaModel.Fits bl.less y)
     (hg : ∀ x gul g, P x → Mink libT gul [] x c (Tone.zero g) → g = bl.fol)
     (hp : DetM (gul := gul) code n P b p gp l)
     (hq : ∀ (x y : Noun) (t t' : Trace) (rq : Tone), P x → P y →
-      Fits (gul := gul) code (Nomm.n2 p q (some (bl, k))) x → Fits (gul := gul) code (Nomm.n2 p q (some (bl, k))) y →
+      Fits (gul := gul) code (Nomm.n2 p q (some (bl, k, a))) x →
+      Fits (gul := gul) code (Nomm.n2 p q (some (bl, k, a))) y →
       AgrL l x y → Forall2 (FrameSame libT) t t' → minkF libT gul n t x c = some rq →
       ∃ rq', minkF libT gul n t' y c = some rq' ∧ RelM (GoalS.next noneL : GoalS S) rq rq')
     (hcal : ∀ (s s' : Noun) (t t' : Trace) (r : Tone), SkaModel.Fits bl.less s → SkaModel.Fits bl.less s' →
       RelV gp s s' → Forall2 (FrameSame libT) t t' → minkF libT gul n t s bl.fol = some r →
       ∃ r', minkF libT gul n t' s' bl.fol = some r' ∧ RelM g r r') :
-    DetM (gul := gul) code (n + 1) P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k))) g l := by
+    DetM (gul := gul) code (n + 1) P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a))) g l := by
   intro x y t t' r px py fx fy hl ht hr
   obtain ⟨fxp, -⟩ := fx.direct hc
   obtain ⟨fyp, -⟩ := fy.direct hc
@@ -960,10 +961,8 @@ theorem detM_two (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu :
     | n7 i1 i2 =>
       cases hT with
       | seven hp hq => exact detM_inline hc hA1 htot hfs (hD _ _ _ _ _ _ hA1 i1 hp) (hD _ _ _ _ _ _ hA2 i2 hq)
-  | bare hb => simp [isBare] at hb
   | crash hcr hfs => exact detM_crash hcr hfs
   | fold hv hfs => exact detM_fold hv hfs
-  | bareLit hb => simp [isBare] at hb
 
 /-- **One more fuel.** -/
 theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu : PureUM PureB)
@@ -988,8 +987,8 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
       cases hT with
       | n1 => exact detM_quote
   | indirect hA1 hA2 => exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.indirect hA1 hA2) hI hT
-  | direct hA1 hA2 hcode hy hg =>
-    exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.direct hA1 hA2 hcode hy hg) hI hT
+  | direct hA1 hA2 hcode hy hg hk =>
+    exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.direct hA1 hA2 hcode hy hg hk) hI hT
   | inline hA1 htot hA2 hfs =>
     exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.inline hA1 htot hA2 hfs) hI hT
   | n3 hA1 =>
@@ -1087,7 +1086,7 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
       cases hT with
       | twelve h1 h2 t1 t2 =>
         exact detM_twelve ((hD _ _ _ _ _ _ hA1 i1 h1).mono t1) ((hD _ _ _ _ _ _ hA2 i2 h2).mono t2)
-  | bare hb =>
+  | bare =>
     cases hI with
     | two i1 i2 =>
       cases i1 with
@@ -1123,7 +1122,7 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
     obtain ⟨-, e2⟩ := hb y gul py
     rw [e2, ← e1]
     exact mink_sameM ht hr
-  | bareLit hb hd =>
+  | bareLit hd =>
     intro x y t t' r px py fx fy hl ht hr
     rw [hd y py, ← hd x px]
     exact mink_sameM ht hr

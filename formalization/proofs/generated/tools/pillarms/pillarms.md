@@ -20,7 +20,7 @@ every arm of the battery with two axes: the axis of the arm in the battery, and 
 core, which is the number a caller writes in `[9 axis ...]`. `runpill.sh` runs this Hoon with the Hoon
 compiler that is in the pill, in about two seconds.
 
-The result is `armtab.json`. On the committed pill it has 1,686 cores and 3,231 arms. Each has a path:
+The result is `armtab.json`. On the committed pill it has 1,691 cores and 3,239 arms. Each has a path:
 
 1. `s6` is the seventh core of that chain, counted from the outside (`s0` is the outer core with `+poke`).
 2. `s6/meet-sure` is the arm `+meet-sure` of that core.

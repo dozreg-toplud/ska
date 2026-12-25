@@ -7,10 +7,10 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 The parts of `csiFixF` (`ClassNock.lean`, section Parts) that are opened here:
 
-* **`csiTop_run`**: `csiTopF` (Hoon 3720: `(~(run by may) |=(s=straight need.s))`) on a subject whose head is the
+* **`csiTop_run`**: `csiTopF` (Hoon 3807: `(~(run by may) |=(s=straight need.s))`) on a subject whose head is the
   map `may` and whose tail has the library at axis 16777215: the map of the needs (`needsOf`).  This is
   `ClassLaws.top` of the pill's formula, for every tail of the subject.
-* **`mayG`**, **`csiMayGate_run`**: the gate of the `%may` roll (Hoon 3717, 3718) reads of its core only the gate
+* **`mayG`**, **`csiMayGate_run`**: the gate of the `%may` roll (Hoon 3804, 3805) reads of its core only the gate
   `member`: on the accumulator `[m c]` and the bell `b`, `(member b %may | m ~ c)`, then `[ray cache]`.
 
 The other parts are opened elsewhere: the DFS of `order` (`csiOrderF`) in `OrderNock.lean`, the `%may` roll itself
@@ -30,7 +30,7 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-/-- The needs of a map of straights (`top` of Hoon 3720). -/
+/-- The needs of a map of straights (`top` of Hoon 3807). -/
 def needsOf (m : FinMap Bell (Straight TM)) : FinMap Bell NeedOrd :=
   ⟨fun k => (m.1 k).map (·.need), by
     obtain ⟨l, hl⟩ := m.2

@@ -4,7 +4,7 @@ import proofs.Sound.Analysis.FolLoopFacts
 # `AnnotWith R`: `Annot` with one more fact at a direct call
 
 `Annot` (`proofs/Model/Ska/NommSem.lean`) says that a nomm stands for a formula on a set of subjects.  Two places of the
-proof need one more fact about the formula part `q` of a direct call `[%2 p q [c k]]`, and each needs another one:
+proof need one more fact about the formula part `q` of a direct call `[%2 p q [c k a]]`, and each needs another one:
 `AnnotS` (`FinAnnotS.lean`) that a droppable formula part returns, `AnnotK` (`FinQRetBase.lean`) what the analysis
 establishes of it.  `AnnotWith R` is `Annot` with the fact `R P c q` there, for the subjects `P` and the formula `c` that
 `q` stands for.  Every other constructor is `Annot`'s.
@@ -25,12 +25,13 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
   | n1 {P k} : AnnotWith R lib code P (quote k) (Nomm.n1 k)
   | indirect {P b c p q} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
       AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n2 p q none)
-  | direct {P b c p q bl k nb} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
+  | direct {P b c p q bl k a nb} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
       code bl = some nb →
       (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Fits bl.less y) →
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → FitsStrict a y) →
       R P c q →
-      AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k)))
+      AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a)))
   | inline {P b c g p q} : AnnotWith R lib code P b p →
       (∀ x gul, P x → Mink lib gul [] x c (Tone.zero g)) →
       AnnotWith R lib code (Img lib P b) g q →
@@ -64,7 +65,7 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
       AnnotWith R lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
       AnnotWith R lib code P (n3 (A 12) b c) (Nomm.n12 p q)
-  | bare {P f} : isBare f = true → AnnotWith R lib code P f (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
+  | bare {P f} : AnnotWith R lib code P (n3 (A 11) (A Tag.bare) f) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) none)
   | memo {P h f nm} : (∀ x gul, P x → ∃ c, Mink lib gul [] x h (Tone.zero c)) →
       AnnotWith R lib code P (n3 (A 2) (slot 1) (quote f)) nm →
       FuelSame lib P h →
@@ -84,8 +85,8 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
   | n8l {P b c y d q} : (∀ x gul, P x → Mink lib gul [] x b (Tone.zero y) ∧ x = d) →
       AnnotWith R lib code (Img8 lib P b) c q →
       AnnotWith R lib code P (n3 (A 8) b c) (Nomm.n7 (Nomm.n1 (C y d)) q)
-  | bareLit {P f d} : isBare f = true → (∀ x, P x → x = d) →
-      AnnotWith R lib code P f (Nomm.n2 (Nomm.n1 d) (Nomm.n1 f) none)
+  | bareLit {P f d} : (∀ x, P x → x = d) →
+      AnnotWith R lib code P (n3 (A 11) (A Tag.bare) f) (Nomm.n2 (Nomm.n1 d) (Nomm.n1 f) none)
 
 
 theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib : Lib} {code : Bell → Option Nomm} {P f nm}
@@ -95,7 +96,7 @@ theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n0 => exact Annot.n0
   | n1 => exact Annot.n1
   | indirect _ _ i1 i2 => exact Annot.indirect i1 i2
-  | direct _ _ hc hy hg _ i1 i2 => exact Annot.direct i1 i2 hc hy hg
+  | direct _ _ hc hy hg hka _ i1 i2 => exact Annot.direct i1 i2 hc hy hg hka
   | inline _ ht _ hfs i1 i2 => exact Annot.inline i1 ht i2 hfs
   | n3 _ i => exact Annot.n3 i
   | n4 _ i => exact Annot.n4 i
@@ -110,7 +111,7 @@ theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n11c _ _ i1 i2 => exact Annot.n11c i1 i2
   | mean _ _ hb hl hc hfc i1 i2 => exact Annot.mean i1 i2 hb hl hc hfc
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
-  | bare hb => exact Annot.bare hb
+  | bare => exact Annot.bare
   | memo hh _ hfs i => exact Annot.memo hh i hfs
   | crash hc hfs => exact Annot.crash hc hfs
   | fold hf hfs => exact Annot.fold hf hfs
@@ -118,7 +119,7 @@ theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | six1 hb _ hfs i => exact Annot.six1 hb i hfs
   | n8g _ _ _ i1 i2 i3 => exact Annot.n8g i1 i2 i3
   | n8l hb _ i => exact Annot.n8l hb i
-  | bareLit hb hd => exact Annot.bareLit hb hd
+  | bareLit hd => exact Annot.bareLit hd
 
 
 theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib : Lib} {code : Bell → Option Nomm} {P f nm}
@@ -128,7 +129,7 @@ theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n0 => exact AnnotWith.n0
   | n1 => exact AnnotWith.n1
   | indirect _ _ i1 i2 => exact AnnotWith.indirect i1 i2
-  | direct _ _ hc hy hg i1 i2 => exact AnnotWith.direct i1 i2 hc hy hg (hR _ _ _)
+  | direct _ _ hc hy hg hka i1 i2 => exact AnnotWith.direct i1 i2 hc hy hg hka (hR _ _ _)
   | inline _ ht _ hfs i1 i2 => exact AnnotWith.inline i1 ht i2 hfs
   | n3 _ i => exact AnnotWith.n3 i
   | n4 _ i => exact AnnotWith.n4 i
@@ -143,7 +144,7 @@ theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n11c _ _ i1 i2 => exact AnnotWith.n11c i1 i2
   | mean _ _ hb hl hc hfc i1 i2 => exact AnnotWith.mean i1 i2 hb hl hc hfc
   | n12 _ _ i1 i2 => exact AnnotWith.n12 i1 i2
-  | bare hb => exact AnnotWith.bare hb
+  | bare => exact AnnotWith.bare
   | memo hh _ hfs i => exact AnnotWith.memo hh i hfs
   | crash hc hfs => exact AnnotWith.crash hc hfs
   | fold hf hfs => exact AnnotWith.fold hf hfs
@@ -151,7 +152,7 @@ theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | six1 hb _ hfs i => exact AnnotWith.six1 hb i hfs
   | n8g _ _ _ i1 i2 i3 => exact AnnotWith.n8g i1 i2 i3
   | n8l hb _ i => exact AnnotWith.n8l hb i
-  | bareLit hb hd => exact AnnotWith.bareLit hb hd
+  | bareLit hd => exact AnnotWith.bareLit hd
 
 
 /-- **The one weakening law**: fewer subjects, a table with more bells, and another premise at a direct call. -/
@@ -165,11 +166,12 @@ theorem AnnotWith.map {R R' : (Noun → Prop) → Noun → Nomm → Prop} {lib :
   | n0 => intro Q _; exact AnnotWith.n0
   | n1 => intro Q _; exact AnnotWith.n1
   | indirect _ _ ih1 ih2 => intro Q hQ; exact AnnotWith.indirect (ih1 hQ) (ih2 hQ)
-  | direct _ hA2 hc hy hg hd ih1 ih2 =>
+  | direct _ hA2 hc hy hg hka hd ih1 ih2 =>
     intro Q hQ
     obtain ⟨nb', hc⟩ := hcc _ _ hc
     exact AnnotWith.direct (ih1 hQ) (ih2 hQ) hc (fun x gul y hx => hy x gul y (hQ x hx))
-      (fun x gul g hx => hg x gul g (hQ x hx)) (hR hQ hA2.toAnnot hd)
+      (fun x gul g hx => hg x gul g (hQ x hx)) (fun x gul y hx => hka x gul y (hQ x hx))
+      (hR hQ hA2.toAnnot hd)
   | inline _ htot _ hfs ih1 ih2 =>
     intro Q hQ
     exact AnnotWith.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ)) (hfs.mono hQ)
@@ -190,7 +192,7 @@ theorem AnnotWith.map {R R' : (Noun → Prop) → Noun → Nomm → Prop} {lib :
     exact AnnotWith.mean (ih1 hQ) (ih2 hQ) (hcc _ _ hb) (fun x gul y hx => hl x gul y (hQ x hx))
       (fun x gul y hx => hc x gul y (hQ x hx)) hfc
   | n12 _ _ ih1 ih2 => intro Q hQ; exact AnnotWith.n12 (ih1 hQ) (ih2 hQ)
-  | bare hb => intro Q _; exact AnnotWith.bare hb
+  | bare => intro Q _; exact AnnotWith.bare
   | memo hh _ hfs ih =>
     intro Q hQ
     exact AnnotWith.memo (fun x gul hx => hh x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
@@ -200,7 +202,7 @@ theorem AnnotWith.map {R R' : (Noun → Prop) → Noun → Nomm → Prop} {lib :
   | six1 hb _ hfs ih => intro Q hQ; exact AnnotWith.six1 (fun x gul hx => hb x gul (hQ x hx)) (ih hQ) (hfs.mono hQ)
   | n8g _ _ _ ih1 ih2 ih3 => intro Q hQ; exact AnnotWith.n8g (ih1 hQ) (ih2 hQ) (ih3 (Img8_mono hQ))
   | n8l hb _ ih => intro Q hQ; exact AnnotWith.n8l (fun x gul hx => hb x gul (hQ x hx)) (ih (Img8_mono hQ))
-  | bareLit hb hd => intro Q hQ; exact AnnotWith.bareLit hb (fun x hx => hd x (hQ x hx))
+  | bareLit hd => intro Q hQ; exact AnnotWith.bareLit (fun x hx => hd x (hQ x hx))
 
 end SkaModel
 end Formalization

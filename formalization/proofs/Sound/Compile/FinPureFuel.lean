@@ -34,8 +34,8 @@ inductive PurN (Ok : Bell → Prop) : Nomm → Prop where
   | cons {p q : Nomm} : PurN Ok p → PurN Ok q → PurN Ok (Nomm.cons p q)
   | n0 (a : Nat) : PurN Ok (Nomm.n0 a)
   | n1 (k : Noun) : PurN Ok (Nomm.n1 k)
-  | call {p q : Nomm} {bl : Bell} {k : Option Noun} : PurN Ok p → PurN Ok q → Ok bl →
-      PurN Ok (Nomm.n2 p q (some (bl, k)))
+  | call {p q : Nomm} {bl : Bell} {k : Option Noun} {ka : Sock} : PurN Ok p → PurN Ok q → Ok bl →
+      PurN Ok (Nomm.n2 p q (some (bl, k, ka)))
   | n3 {p : Nomm} : PurN Ok p → PurN Ok (Nomm.n3 p)
   | n5 {p q : Nomm} : PurN Ok p → PurN Ok q → PurN Ok (Nomm.n5 p q)
   | n7 {p q : Nomm} : PurN Ok p → PurN Ok q → PurN Ok (Nomm.n7 p q)
@@ -105,7 +105,7 @@ theorem annot_pure_fuel {code : Bell → Option Nomm} {Ok : Bell → Prop}
   | n1 =>
     intro _ _
     exact ⟨fun x _ => ⟨_, fun gul => mink_mk_n1 x _⟩, FuelSame.quote _⟩
-  | direct _ _ hcode hy hg ih1 ih2 =>
+  | direct _ _ hcode hy hg _ ih1 ih2 =>
     intro hs hr
     cases hs with
     | call s1 s2 hb =>

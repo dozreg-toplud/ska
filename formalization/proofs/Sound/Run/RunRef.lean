@@ -84,9 +84,9 @@ theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : Cal
 
 /-- **(RUN) at one call toward a goal without a need, at the answers of the reference**: the form before the
 answers were a parameter. -/
-theorem RunEqA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm} {goal : CGoalL LS}
+theorem RunEqA.ref {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {goal : CGoalL LS}
     {sa sb : GenSf TM} {nex : NextL LS}
-    (h : RunEqA (CallAns.ref code gul) gul env code sup nm goal sa sb nex) : RunEq (gul := gul) env code sup nm goal sa sb nex := by
+    (h : RunEqA (CallAns.ref code gul) gul env code nm goal sa sb nex) : RunEq (gul := gul) env code nm goal sa sb nex := by
   intro σ w subj rs fuel f h1 h2 h3 h4 hO hF hr hs
   obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO) hF hr (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
@@ -95,10 +95,10 @@ theorem RunEqA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option N
   exact he
 
 /-- **(RUN) at one call toward a goal with a need, at the answers of the reference.** -/
-theorem RunEqNA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm} {laz : Lazy LS}
+theorem RunEqNA.ref {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {laz : Lazy LS}
     {th : Jmp} {sa sb : GenSf TM} {nex : NextL LS}
-    (h : RunEqNA (CallAns.ref code gul) gul env code sup nm laz th sa sb nex) :
-    RunEqN (gul := gul) env code sup nm laz th sa sb nex := by
+    (h : RunEqNA (CallAns.ref code gul) gul env code nm laz th sa sb nex) :
+    RunEqN (gul := gul) env code nm laz th sa sb nex := by
   intro σ w subj rs fuel f h1 h2 h3 h4 hO hF hr hs
   obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO) hF hr (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
@@ -107,26 +107,23 @@ theorem RunEqNA.ref {env : CallEnv} {code : Bell → Option Nomm} {sup : Option 
   exact he
 
 theorem RunLawGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : RunLawGA (CallAns.ref code gul) gul G pre run env code sup nm) :
-    RunLawG (gul := gul) G pre run env code sup nm := by
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawGA (CallAns.ref code gul) gul G pre run env code nm) :
+    RunLawG (gul := gul) G pre run env code nm := by
   intro goal region sa sb nex hr hf hp hok hg hst
   obtain ⟨a, b, c, d⟩ := h goal region sa sb nex hr hf hp hok hg hst
   exact ⟨a, b, c.ref, d⟩
 
 theorem RunLawNGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : RunLawNGA (CallAns.ref code gul) gul G pre run env code sup nm) :
-    RunLawNG (gul := gul) G pre run env code sup nm := by
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNGA (CallAns.ref code gul) gul G pre run env code nm) :
+    RunLawNG (gul := gul) G pre run env code nm := by
   intro laz th region sa sb nex hr hp hok hg hG hst
   obtain ⟨a, b, c, d⟩ := h laz th region sa sb nex hr hp hok hg hG hst
   exact ⟨a, b, c.ref, d⟩
 
 /-- **The law of a nomm at the answers of the reference**: the form before the answers were a parameter. -/
 theorem LawA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm : Nomm} (h : LawA (CallAns.ref code gul) gul G pre run env code sup nm) :
-    Law (gul := gul) G pre run env code sup nm :=
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} (h : LawA (CallAns.ref code gul) gul G pre run env code nm) :
+    Law (gul := gul) G pre run env code nm :=
   ⟨h.flat.ref, h.next.ref⟩
 
 end Formalization.SkaModel.RunSpec

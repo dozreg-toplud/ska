@@ -43,7 +43,6 @@ import all proofs.generated.Pill.Arm.In
 import all proofs.generated.Pill.Arm.Inlineable
 import all proofs.generated.Pill.Arm.Ja
 import all proofs.generated.Pill.Arm.Ju
-import all proofs.generated.Pill.Arm.Knit_anno
 import all proofs.generated.Pill.Arm.Lent
 import all proofs.generated.Pill.Arm.Levy
 import all proofs.generated.Pill.Arm.Lien
@@ -133,8 +132,8 @@ namespace Cue
 
 open Nock CueRel
 
-theorem last_bit : bits pill 6425761 1 = 1 := by
-  rw [win784 6425761 1 (by decide) (by decide)]; kernel_rfl
+theorem last_bit : bits pill 6434935 1 = 1 := by
+  rw [win785 6434935 1 (by decide) (by decide)]; kernel_rfl
 
 /-- The noun of the derivation is the noun of `proofs/generated/Pill`. -/
 theorem s0_eq : s0 = root := by kernel_rfl

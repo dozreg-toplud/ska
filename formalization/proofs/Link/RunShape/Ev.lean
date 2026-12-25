@@ -31,7 +31,7 @@ theorem ev_n0 {ax : Nat} {v : Noun} (h : slot? ax s = some v) :
 
 theorem ev_n1 {k : Noun} : nommG lib gul t s (.n1 k) = some (Tone.zero k) := by simp only [nommG]
 
-theorem ev_call {p q : Nomm} {b : Bell} {k : Option Noun} {s' f' f v : Noun}
+theorem ev_call {p q : Nomm} {b : Bell} {k : Option Noun × Sock} {s' f' f v : Noun}
     (h1 : nommG lib gul t s p = some (Tone.zero s')) (h2 : nommG lib gul t s q = some (Tone.zero f'))
     (hf : b.fol = f) (h : minkR lib gul t s' f = some (Tone.zero v)) :
     nommG lib gul t s (.n2 p q (some (b, k))) = some (Tone.zero v) := by

@@ -4,13 +4,31 @@ import proofs.Sound.Analysis.ConvergeProd
 # Well-formed socks: kept by every sock operation of the analysis
 
 `WellFormed` (from `AppMask.lean`) says that no part of a sock is a cell cape
-over atom data that knows something.  The proofs of `fol-loop` need it of the
-subject sock of every function.
+over atom data.  The proofs of `fol-loop` need it of the subject sock of every
+function, and `+fold-dark` returns exactly on the well-formed socks
+(`foldDark_some`, `foldDark_wf_of_some`): it is what makes the end of `+run`,
+the lookup of a direct call and `+eval-finalized` return.
 
 Here: every sock operation that makes a product or a subject sock in the
-analysis keeps it (`+knit:so`, `+hed:so`, `+tel:so`, `+pull:so`, `+darn:so`,
-`+double-int`, `+msg-anno`, `+msg-sock`, `+patch-prod`), and it holds of a
-constant `&+d` and of `|+~`.  Then, for one level of `fol-loop`: given a well-formed subject sock and a table whose answers
+analysis keeps it (`+knit:so`, `+knit-fold:so`, `+hed:so`, `+tel:so`,
+`+pull:so`, `+darn:so`, `+purr:so`, `+app:ca`, `+fold-dark`, `+double-int`,
+`+msg-anno`, `+msg-sock`, `+patch-prod`), and it holds of a constant `&+d`, of
+`|+~` and of `[[| |] 0 0]`.  The reason is the same everywhere: a cell cape is
+made by `+knit:so`, by `+knit-fold:so` and by the literal `[[| |] 0 0]` only,
+each time over a cell of data; every other operation returns an argument, a
+part of one, `|+~`, a constant or `%void`.
+
+Where the socks of the analysis come from, so that these lemmas cover them
+all: the root of a `%full` poke is `[&+sub fol]` (`wf_yes`; `+eval-top` pokes
+`%full`); the memo and the code table hold socks that an earlier analysis
+made, and the invariant across pokes carries their well-formedness.  The
+socks of a `%fast` ovum can have any shape, for example
+`[[& [| |]] [bat 5]]`, but they never become a sock of the analysis: they go
+to `+register-template` only, and the analysis hands socks to
+`+register-fast` and gets registrations back (`Env.registerFast` returns a
+flag and the registrations).
+
+Then, for one level of `fol-loop`: given a well-formed subject sock and a table whose answers
 at well-formed subject socks have well-formed products, every product is
 well formed, and every subject sock at which the run reads the table is well
 formed (the run is the same with a table that fails everywhere else).
@@ -58,6 +76,7 @@ theorem wf_hed {S : Sock} (h : WellFormed S) : WellFormed (So.hed S) := h.part [
 
 theorem wf_tel {S : Sock} (h : WellFormed S) : WellFormed (So.tel S) := h.part [true]
 
+/-- The cons keeps well-formedness: its cell of capes stands over a cell of data. -/
 theorem wf_knit {S1 S2 : Sock} (h1 : WellFormed S1) (h2 : WellFormed S2) :
     WellFormed (So.knit S1 S2) := by
   cases S1 with
@@ -70,17 +89,28 @@ theorem wf_knit {S1 S2 : Sock} (h1 : WellFormed S1) (h2 : WellFormed S2) :
   cases ρ with
   | nil =>
     simp only [sockAt, So.knit] at he
-    split at he
-    · simp [Sock.dunno] at he
-    · cases (Sock.mk.inj he).2
+    cases (Sock.mk.inj he).2
   | cons b ρ =>
-    rcases sockAt_knit_cons (S1 := Sock.mk l d1) (S2 := Sock.mk r d2) (by simp) (by simp) b ρ
-      with e | e
-    · rw [e] at he; cases he
-    · rw [e] at he
-      cases b
-      · exact h1 ρ c1 c2 k he
-      · exact h2 ρ c1 c2 k he
+    cases b
+    · exact h1 ρ c1 c2 k he
+    · exact h2 ρ c1 c2 k he
+
+/-- The folding cons keeps well-formedness. -/
+theorem wf_knitFold {S1 S2 : Sock} (h1 : WellFormed S1) (h2 : WellFormed S2) :
+    WellFormed (So.knitFold S1 S2) := by
+  rcases knitFold_eq S1 S2 with e | ⟨e, -⟩
+  · rw [e]; exact wf_knit h1 h2
+  · rw [e]; exact wf_dunno
+
+/-- `[[| |] 0 0]` is well formed. -/
+theorem wf_darkCell : WellFormed Sock.darkCell := wf_knit wf_dunno wf_dunno
+
+/-- The cons of a join keeps well-formedness. -/
+theorem wf_joinKnit {sure : Bool} {S1 S2 : Sock} (h1 : WellFormed S1) (h2 : WellFormed S2) :
+    WellFormed (joinKnit sure S1 S2) := by
+  unfold joinKnit; split
+  · exact wf_knit h1 h2
+  · exact wf_knitFold h1 h2
 
 theorem wf_pull {S s : Sock} {a : Nat} (h : WellFormed S) (hp : So.pull S a = some s) :
     WellFormed s := by
@@ -137,9 +167,201 @@ theorem wf_darn {one two s : Sock} {ax : Nat} (h1 : WellFormed one) (h2 : WellFo
   · cases hd; exact h2
   · split at hd
     · cases hd; exact wf_void
-    · split at hd
-      · cases hd; exact wf_dunno
-      · exact wf_darnDown ax one two [] s h1 h2 (by simp) hd
+    · exact wf_darnDown ax one two [] s h1 h2 (by simp) hd
+
+/-! ## `+purr:so` and `+app:ca` -/
+
+theorem wf_purrData (d1 d2 : Noun) : WellFormed (So.purrData d1 d2) := by
+  fun_induction So.purrData d1 d2 with
+  | case1 d1 => exact wf_yes _
+  | case2 a b c d _ ih1 ih2 => exact wf_knit ih1 ih2
+  | case3 => exact wf_dunno
+
+/-- **`+purr:so` keeps well-formedness.** -/
+theorem wf_purr {one two : Sock} (h1 : WellFormed one) (h2 : WellFormed two) :
+    WellFormed (So.purr one two) := by
+  fun_induction So.purr one two with
+  | case1 one => exact h1
+  | case2 two _ => exact h2
+  | case3 one _ _ => exact h1
+  | case4 => exact wf_dunno
+  | case5 => exact h1
+  | case6 => exact wf_dunno
+  | case7 => exact wf_purrData _ _
+  | case8 c2 d2 d1 ch ct _ _ _ ih1 ih2 => exact wf_knit (ih1 (wf_hed h1) (wf_hed h2)) (ih2 (wf_tel h1) (wf_tel h2))
+  | case9 c1 d1 d2 ch ct _ _ _ _ ih1 ih2 =>
+    exact wf_knit (ih1 (wf_hed h1) (wf_hed h2)) (ih2 (wf_tel h1) (wf_tel h2))
+  | case10 => exact wf_dunno
+
+/-- **`+app:ca` keeps well-formedness.** -/
+theorem wf_app : ∀ (c : Cape) {s : Sock}, WellFormed s → WellFormed (Ca.app c s) := by
+  intro c
+  induction c with
+  | no =>
+    intro s hs
+    cases s with
+    | void => exact wf_void
+    | mk cs d =>
+      simp only [Ca.app]
+      split
+      · exact hs
+      · split
+        · exact wf_dunno
+        · exact hs
+  | yes =>
+    intro s hs
+    cases s with
+    | void => exact wf_void
+    | mk cs d =>
+      simp only [Ca.app]
+      split
+      · exact hs
+      · split
+        · exact wf_dunno
+        · exact hs
+  | cell ch ct ih1 ih2 =>
+    intro s hs
+    cases s with
+    | void => exact wf_void
+    | mk cs d =>
+      simp only [Ca.app]
+      split
+      · exact hs
+      · split
+        · exact wf_dunno
+        · exact wf_knitFold (ih1 (wf_hed hs)) (ih2 (wf_tel hs))
+
+/-! ## `+fold-dark` -/
+
+theorem wf_no (d : Noun) : WellFormed (Sock.mk Cape.no d) := by
+  intro ρ c1 c2 k he
+  cases ρ with
+  | nil => cases he
+  | cons b ρ =>
+    have e : sockAt (Sock.mk Cape.no d) (b :: ρ) = Sock.dunno := by
+      cases b
+      · show sockAt (So.hed _) ρ = _; simp only [So.hed]; exact sockAt_dunno ρ
+      · show sockAt (So.tel _) ρ = _; simp only [So.tel]; exact sockAt_dunno ρ
+    rw [e] at he; cases he
+
+/-- The walk of `+fold-dark` returns on a well-formed sock, with a well-formed sock. -/
+theorem foldDarkGo_some : ∀ (c : Cape) (d : Noun), WellFormed (Sock.mk c d) →
+    ∃ r, foldDarkGo c d = some r ∧ WellFormed (Sock.mk r.1 r.2) := by
+  intro c
+  induction c with
+  | no => intro d h; exact ⟨(Cape.no, d), by cases d <;> rfl, h⟩
+  | yes => intro d h; exact ⟨(Cape.yes, d), by cases d <;> rfl, h⟩
+  | cell ch ct ih1 ih2 =>
+    intro d h
+    cases d with
+    | atom k => exact absurd rfl (h [] ch ct k)
+    | cell dh dt =>
+      obtain ⟨l, hl, wl⟩ := ih1 dh (wf_hed h)
+      obtain ⟨r, hr, wr⟩ := ih2 dt (wf_tel h)
+      refine ⟨_, by simp only [foldDarkGo, hl, hr, Option.bind_some, Option.map_some]; rfl, ?_⟩
+      split
+      · exact wf_dunno
+      · split
+        · exact h
+        · exact wf_knit wl wr
+
+/-- **`+fold-dark` returns on a well-formed sock.** -/
+theorem foldDark_some {S : Sock} (h : WellFormed S) : ∃ S', foldDark S = some S' := by
+  cases S with
+  | void => exact ⟨_, rfl⟩
+  | mk c d =>
+    obtain ⟨r, hr, -⟩ := foldDarkGo_some c d h
+    exact ⟨_, by simp only [foldDark, hr, Option.map_some]; rfl⟩
+
+/-- **`+fold-dark` keeps well-formedness.** -/
+theorem wf_foldDark {S S' : Sock} (h : WellFormed S) (e : foldDark S = some S') : WellFormed S' := by
+  cases S with
+  | void => cases e; exact wf_void
+  | mk c d =>
+    obtain ⟨r, hr, wr⟩ := foldDarkGo_some c d h
+    simp only [foldDark, hr, Option.map_some, Option.some.injEq] at e
+    subst e; exact wr
+
+theorem foldDark_void : foldDark Sock.void = some Sock.void := rfl
+
+/-- `+fold-dark` returns `%void` on `%void` alone. -/
+theorem foldDark_eq_void {S : Sock} (e : foldDark S = some Sock.void) : S = Sock.void := by
+  cases S with
+  | void => rfl
+  | mk c d => simp only [foldDark, Option.map_eq_some_iff] at e; obtain ⟨_, _, h⟩ := e; cases h
+
+theorem foldDark_ne_void {S S' : Sock} (hS : S ≠ Sock.void) (e : foldDark S = some S') : S' ≠ Sock.void :=
+  fun h => hS (foldDark_eq_void (h ▸ e))
+
+/-- The walk of `+fold-dark` returns on a well-formed sock only: where it returns, no cell of the cape stands
+over an atom. -/
+theorem foldDarkGo_wf_of_some : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r →
+    WellFormed (Sock.mk c d) := by
+  intro c
+  induction c with
+  | no => intro d r _; exact wf_no d
+  | yes => intro d r _; exact wf_yes d
+  | cell ch ct ih1 ih2 =>
+    intro d r e
+    cases d with
+    | atom k => simp [foldDarkGo] at e
+    | cell dh dt =>
+      simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e
+      obtain ⟨l, hl, r', hr, -⟩ := e
+      exact wf_knit (S1 := Sock.mk ch dh) (S2 := Sock.mk ct dt) (ih1 dh l hl) (ih2 dt r' hr)
+
+/-- The converse of `foldDark_some`: `+fold-dark` crashes on every sock that is not well formed. -/
+theorem foldDark_wf_of_some {S S' : Sock} (e : foldDark S = some S') : WellFormed S := by
+  cases S with
+  | void => exact wf_void
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at e
+    obtain ⟨r, hr, -⟩ := e
+    exact foldDarkGo_wf_of_some c d r hr
+
+private theorem msgSock_same (a : Sock) : msgSock a a = some a := by
+  unfold msgSock; rw [if_pos rfl]
+
+theorem msgSock_foldDarkGo : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r →
+    msgSock (Sock.mk c d) (Sock.mk r.1 r.2) = some (Sock.mk r.1 r.2)
+  | Cape.cell ch ct, Noun.cell dh dt, r, h => by
+    simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨l, hl, r', hr, rfl⟩ := h
+    have i1 := msgSock_foldDarkGo ch dh l hl
+    have i2 := msgSock_foldDarkGo ct dt r' hr
+    split
+    · unfold msgSock
+      rw [if_neg (by simp)]
+      rfl
+    · rename_i hno
+      split
+      · exact msgSock_same _
+      · rename_i hne
+        unfold msgSock
+        rw [if_neg (by
+          intro e
+          simp only [Sock.mk.injEq, Cape.cell.injEq] at e
+          exact hne ⟨e.1.1.symm, e.1.2.symm⟩)]
+        simp only [i1, i2, Option.bind_some, Option.map_some, Option.some.injEq]
+        simp only [So.knitFold, Ca.con]
+        split
+        · rename_i hc; exact absurd hc hno
+        · simp
+  | Cape.cell _ _, Noun.atom _, _, h => by simp [foldDarkGo] at h
+  | Cape.yes, d, r, h => by
+    simp only [foldDarkGo, Option.some.injEq] at h; subst h; exact msgSock_same _
+  | Cape.no, d, r, h => by
+    simp only [foldDarkGo, Option.some.injEq] at h; subst h; exact msgSock_same _
+
+/-- **The site's sock generalizes to its own `+fold-dark` in one `%he` step**:
+`+msg-sock` of a sock and its folded form is the folded form. -/
+theorem msgSock_foldDark {s s' : Sock} (h : foldDark s = some s') : msgSock s s' = some s' := by
+  cases s with
+  | void => cases h; exact msgSock_same _
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact msgSock_foldDarkGo c d r hr
 
 /-! ## The merges of products and of subjects -/
 
@@ -160,14 +382,14 @@ theorem wf_doubleInt' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact ha
   | mk cb db =>
-    apply doubleInt_cases (fun r => WellFormed r.sock) hab wf_dunno
+    apply doubleInt_cases (fun r => WellFormed r.sock) hab wf_dunno (fun _ => wf_darkCell)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact wf_knit (ih _ _ h1 (wf_hed ha) (wf_hed hb)) (ih _ _ h2 (wf_tel ha) (wf_tel hb))
+    exact wf_joinKnit (ih _ _ h1 (wf_hed ha) (wf_hed hb)) (ih _ _ h2 (wf_tel ha) (wf_tel hb))
 
 /-- **`+double-int` keeps well-formedness.** -/
 theorem wf_doubleInt {a b : Anno} (ha : WellFormed a.sock) (hb : WellFormed b.sock) :
@@ -198,8 +420,12 @@ theorem wf_msgAnno' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.s
       have h2 := msr_hed_lt (c := Cape.cell bh bT) (by simp) db
       have h3 := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
       have h4 := msr_tel_lt (c := Cape.cell bh bT) (by simp) db
-      exact wf_knit (ih _ _ (by simp only; omega) (wf_hed ha) (wf_hed hb))
-        (ih _ _ (by simp only; omega) (wf_tel ha) (wf_tel hb))
+      split
+      · unfold joinDark; split
+        · exact wf_darkCell
+        · exact wf_dunno
+      · exact wf_joinKnit (ih _ _ (by simp only; omega) (wf_hed ha) (wf_hed hb))
+          (ih _ _ (by simp only; omega) (wf_tel ha) (wf_tel hb))
     · exact wf_dunno
 
 /-- **`+msg-anno` keeps well-formedness.** -/
@@ -230,7 +456,7 @@ theorem wf_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → WellFor
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
       obtain ⟨h, hh, t, ht, rfl⟩ := hm
       simp only [Sock.data, nsize] at hk
-      exact wf_knit (ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (wf_hed ha) (wf_hed hb) hh)
+      exact wf_knitFold (ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (wf_hed ha) (wf_hed hb) hh)
         (ih (Sock.mk aT ad2) _ _ (by simp only [Sock.data]; omega) (wf_tel ha) (wf_tel hb) ht)
     · cases hm
     · cases hm; exact wf_dunno
@@ -262,7 +488,7 @@ theorem wf_patchProd {new : Sock} (hn : WellFormed new) :
     by_cases hv : S = Sock.void
     · subst hv; rw [patchProd]; simp; exact wf_void
     rw [patchProd_cell new hv]
-    exact wf_knit (ih1 _ (wf_hed hS)) (ih2 _ (wf_tel hS))
+    exact wf_knitFold (ih1 _ (wf_hed hS)) (ih2 _ (wf_tel hS))
 
 theorem wf_patchDatum {d : Datum} {s : Sock} (hd : WellFormed d.prod) (hs : WellFormed s) :
     WellFormed (patchDatum d s).prod :=

@@ -5,7 +5,7 @@ import proofs.Link.Analysis.AnaBakeFinal
 # The link of `+ska-poke`, with no hypothesis
 
 `+ska-poke` has two halves.  The analysis half runs `+ska-callgraph` and `+prune-callgraph`.  The baking half
-(Hoon 1832 to 1935) bakes the result of the analysis into code: the gates `dat` and `jetted`, `+bake-graph`,
+(Hoon 1905 to 2008) bakes the result of the analysis into code: the gates `dat` and `jetted`, `+bake-graph`,
 `+tarjan`, the loop over `+eval-finalized`, `+ska-cole-update`.
 
 `SkaPokeLink.lean` proves the link of the arm from the link of the baking half

@@ -47,7 +47,7 @@ theorem ccLink_drv (lib : Lib) :
   exact «s6/comp/$/callee-compiled».link lib g c hD sc m cT callsN outC lsN jhN b hrun hl2 hcalls hout hls hjh
     R hR0 hRt P hso hin
 
-/-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 3468 to 3470): `INHit` is a theorem. -/
+/-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 3554 to 3556): `INHit` is a theorem. -/
 theorem inHit_drv (lib : Lib) {outC : Noun} (hD : fits store compile_scc_in_hit_context outC)
     (hl2 : slot? 65535 outC = some layer2) (lsN jhN : Noun) :
     INHit lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC := by

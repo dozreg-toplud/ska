@@ -11,20 +11,20 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The scan with the poke's own `+tarjan` and SCC loop: the model
 
-`skaPokeB` (`proofs/Sound/Analysis/PokeBake.lean`) is `+ska-poke` up to the code table.  The Hoon goes on (1865 to 1910):
+`skaPokeB` (`proofs/Sound/Analysis/PokeBake.lean`) is `+ska-poke` up to the code table.  The Hoon goes on (1938 to 1983):
 `+tarjan` on the graph of `new-code`, flopped (callees first), then the SCC loop, which writes `pure` and `total` of
 every new entry of `code.long-ska` with `+eval-finalized`.  This file is the model of that tail, on the treaps of the
 state, and the scan arm that is `skaPokeB` followed by it:
 
-* `newCodeOf old new`: `new-code` (Hoon 1856), read back from the two code tables: the entries of the new table whose
+* `newCodeOf old new`: `new-code` (Hoon 1929), read back from the two code tables: the entries of the new table whose
   bell has no entry in the old one.  (`skaPokeB` hands back the table with `new-code` already added; the entries it
   added are exactly these, `addCode_get`.)
-* `newJug`, `newGraph`: the jug that `+tarjan` is given (Hoon 1870 to 1875: each new bell with those of its `calls`
+* `newJug`, `newGraph`: the jug that `+tarjan` is given (Hoon 1943 to 1948: each new bell with those of its `calls`
   that are new), as the graph of the model `tarjanM` (`proofs/Sound/Analysis/Tarjan.lean`): keys in the order of `~(rep by g)`,
   kids in the order of `~(rep in kids)`.  `onceK` erases a second entry of a key: nothing on a treap.
-* `newSccs`: `sccs` (Hoon 1865 to 1869): `~` on an empty `new-code` (the Hoon tests `=(~ new-code)`), else the list
+* `newSccs`: `sccs` (Hoon 1938 to 1942): `~` on an empty `new-code` (the Hoon tests `=(~ new-code)`), else the list
   of `tarjanM`, reversed, each component as a set.
-* `sccStepT`, `sccLoopT`: the SCC loop (Hoon 1877 to 1910) on the map of flags: the members of an SCC are put with
+* `sccStepT`, `sccLoopT`: the SCC loop (Hoon 1950 to 1983) on the map of flags: the members of an SCC are put with
   `[| |]` in the order of `~(rep in scc)`, then each gets `+eval-finalized` of the table so far, in the same order.
   The map of flags is the pair `pure`, `total` of the entries of `code.long-ska`; the nomms are those of the table
   the scan leaves (the loop reads the nomm of the member it evaluates, which is there, and the FLAGS of its callees).
@@ -47,11 +47,11 @@ open Formalization.SkaModel.PokeM Formalization.SkaModel.PokeF Formalization.Tar
 
 variable {M : Type → Type → Type} [Treap M] {R H : Type}
 
-/-- **`new-code`** (Hoon 1856), read back from the code table before the poke and the one after it. -/
+/-- **`new-code`** (Hoon 1929), read back from the code table before the poke and the one after it. -/
 def newCodeOf (old new : M Bell (VarEntry M)) : M Bell (VarEntry M) :=
   (Treap.rap new).foldl (fun acc p => if Treap.has old p.1 then acc else Treap.put acc p.1 p.2) Treap.empty
 
-/-- The jug that `+tarjan` is given (Hoon 1870 to 1875). -/
+/-- The jug that `+tarjan` is given (Hoon 1943 to 1948). -/
 def newJug (nc : M Bell (VarEntry M)) : M Bell (M Bell Unit) :=
   (Treap.rap nc).foldl (fun acc p =>
     Treap.put acc p.1 (Treap.silt ((tapKeys p.2.calls).filter fun c => Treap.has nc c))) Treap.empty
@@ -66,20 +66,20 @@ def onceK : Gr Bell → Gr Bell
 def newGraph (nc : M Bell (VarEntry M)) : Gr Bell :=
   onceK ((Treap.rap (newJug nc)).map fun p => (p.1, rapKeys p.2))
 
-/-- **`sccs`** (Hoon 1865 to 1875): `~` when there is no new code, else `+tarjan`'s list flopped, each component
+/-- **`sccs`** (Hoon 1938 to 1948): `~` when there is no new code, else `+tarjan`'s list flopped, each component
 the set of its members. -/
 def newSccs (nc : M Bell (VarEntry M)) : Option (List (M Bell Unit)) :=
   if (Treap.tap nc).isEmpty then some []
   else (tarjanM (newGraph nc)).map fun L => L.reverse.map fun S => Treap.silt S
 
-/-- One SCC of the loop (Hoon 1882 to 1910) on the map of flags. -/
+/-- One SCC of the loop (Hoon 1955 to 1983) on the map of flags. -/
 def sccStepT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) (scc : M Bell Unit) :
     Option (M Bell (Bool × Bool)) :=
   (rapKeys scc).foldl (fun acc b => acc.bind fun f =>
       (evalFin nm (fun c => Treap.get f c) b).map fun pt => Treap.put f b pt)
     (some ((rapKeys scc).foldl (fun acc b => Treap.put acc b (false, false)) fl))
 
-/-- **The SCC loop** (Hoon 1877 to 1910) on the map of flags. -/
+/-- **The SCC loop** (Hoon 1950 to 1983) on the map of flags. -/
 def sccLoopT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) : List (M Bell Unit) → Option (M Bell (Bool × Bool))
   | [] => some fl
   | s :: l => (sccStepT nm fl s).bind fun fl' => sccLoopT nm fl' l
@@ -88,7 +88,7 @@ def sccLoopT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) : List (M 
 def newSeeks (old new : M Bell (VarEntry M)) : List (Bell × Cape) :=
   (Treap.rap (newCodeOf old new)).map fun p => (p.1, p.2.seek)
 
-/-- **The gate `jetted`** of `+ska-poke` (Hoon 1845 to 1850): a bell with a ring, or one that `+cole-match` gives a
+/-- **The gate `jetted`** of `+ska-poke` (Hoon 1918 to 1923): a bell with a ring, or one that `+cole-match` gives a
 ring by the registrations so far, this poke's included; no ring is hot.  The gate has no crash channel in the scan
 model (`Bool`): where `+cole-match` would crash it answers "no". -/
 def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell → Bool :=
@@ -99,10 +99,10 @@ def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell
       | some (some _) => true
       | _ => false
 
-/-- The registrations the analysis of a poke starts from: those of the state with `new` emptied (Hoon 1819). -/
+/-- The registrations the analysis of a poke starts from: those of the state with `new` emptied (Hoon 1892). -/
 def regX (X : RegsX R) : JX M R → R := fun j => X.fresh j.reg
 
-/-- **The scan of a poke with its tail** (`+ska-poke`, Hoon 1812 to 1935): `skaPokeB` at a root identity from the
+/-- **The scan of a poke with its tail** (`+ska-poke`, Hoon 1885 to 2008): `skaPokeB` at a root identity from the
 registrations with `new` emptied, then `+tarjan` on `new-code` (`newSccs`), the SCC loop from the flags of the state
 (`sccLoopT`), and `+ska-cole-update` on the new bells (`coleUpdate`, with no ring hot).  The flags and `call.cole`
 are written into the state; the product carries `(flop new.regs)`. -/

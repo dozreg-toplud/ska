@@ -4,7 +4,8 @@ import proofs.Link.Analysis.Lib
 /-!
 # Library links: the rest of the core `so` of `sur/sock.hoon`
 
-The gates of `+so` that read arms of their context (`+knit`, `+purr`, `+pull`, `+darn`) and `+huge`, from their
+The gates of `+so` that read arms of their context (`+knit-fold`, `+purr`, `+pull`, `+darn`), and `+knit`,
+`+cell`, `+dark` and `+huge`, which read nothing, from their
 November links on the pill (`proofs/Link/Analysis/Lib.lean`: `so_knit_pill`, ..), moved to `minkR`.  The context is
 the pill's own core of `+so`, `C so.battery Pill.lib` (`+huge` reads nothing: any context).  A gate whose model
 is partial (`So.huge`, `So.pull`, `So.darn` return an `Option`: a crash of the Hoon) is linked where the model
@@ -27,7 +28,25 @@ theorem soHuge_link (lib : Lib) (s1 s2 : Sock) (b : Bool) (ctx gul : Noun) (tr :
 theorem soKnit_link (lib : Lib) (s1 s2 : Sock) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C so.knit.battery (C (C s1.toNoun s2.toNoun) (C so.battery Pill.lib))) so.knit.battery
       = some (Tone.zero (So.knit s1 s2).toNoun) :=
-  minkR_of_nock lib gul tr (so_knit_pill s1 s2)
+  minkR_of_nock lib gul tr (so_knit_gate _ s1 s2)
+
+/-- **`+knit-fold:so`**. -/
+theorem soKnitFold_link (lib : Lib) (s1 s2 : Sock) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C so.knit_fold.battery (C (C s1.toNoun s2.toNoun) (C so.battery Pill.lib)))
+      so.knit_fold.battery = some (Tone.zero (So.knitFold s1 s2).toNoun) :=
+  minkR_of_nock lib gul tr (so_knit_fold_pill s1 s2)
+
+/-- **`+cell:so`**: it reads nothing from its context. -/
+theorem soCell_link (lib : Lib) (s : Sock) (ctx gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C so.cell.battery (C s.toNoun ctx)) so.cell.battery
+      = some (Tone.zero (flag (So.cell s))) :=
+  minkR_of_nock lib gul tr (by rw [so_cell_gate]; rfl)
+
+/-- **`+dark:so`**: it reads nothing from its context. -/
+theorem soDark_link (lib : Lib) (s : Sock) (ctx gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C so.dark.battery (C s.toNoun ctx)) so.dark.battery
+      = some (Tone.zero (flag (So.dark s))) :=
+  minkR_of_nock lib gul tr (by rw [so_dark_gate]; rfl)
 
 /-- **`+purr:so`**. -/
 theorem soPurr_link (lib : Lib) (s1 s2 : Sock) (gul : Noun) (tr : Trace) :

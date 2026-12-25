@@ -1,5 +1,6 @@
 import proofs.Link.Analysis.SkaCull
 import proofs.Link.Analysis.MsgCa
+import proofs.Link.Analysis.FoldDark
 
 /-!
 # `+run` of the core of `+ska-callgraph`
@@ -15,6 +16,12 @@ The battery `ska_run.battery` counts the run, reads the old datum with
 the trap's result and writes it into `g`.  The datum construction is its own
 lemma (`run_datum`), so a change to it (for example `less-code` merged with
 the old entry's) changes only that lemma.
+
+The test of `moved` and the two `=?` on `indi` and `seek` compare products
+through `+fold-dark` (`FoldDark.lean`), the two `=?` by the gate `pf` that
+`+run` pushes (`rdPf`, `rd_pf_run`).  `+fold-dark` can crash, so `run_datum`
+gives the noun of `Ana.runEnd` where that returns and a crash where it is
+`none` (`run_datum_crash`).
 -/
 
 namespace Formalization
@@ -53,29 +60,42 @@ def rdMap : Noun :=
   (C (A 10) (C (C (A 893) (C (A 0) (A 5))) (C (A 0) (A 1))))
 
 def rdMoved : Noun :=
-  (C (A 10) (C (C (A 0xfbffe) (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0x1ff7c)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 7) (C (C (A 0) (A 1022)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 84) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fbffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 16380))) (C (A 0) (A 2)))))))) (C (A 0) (A 0xfbffe)))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0xfbffe) (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0x1ff7c)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (A 0) (A 5))) (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3ff7c))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x1ff7d))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 84) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fbffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3ffc))) (C (A 0) (A 2)))))))) (C (A 0) (A 0xfbffe)))))) (C (A 0) (A 1))))
+
+/-- The battery of the gate `pf` of `+run`: `[less-code.d (fold-dark prod.d) map.d]`. -/
+def rdPfBat : Noun :=
+  (C (C (A 0) (A 54)) (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1916))) (C (A 0) (A 2)))))))) (C (A 0) (A 893))))
+
+/-- The sample of the gate `pf` as it is pushed: the bunt of `datum`. -/
+def rdPfBunt : Noun :=
+  (C (A 0) (C (C (A 0) (A 0)) (C (C (A 1) (A 0)) (C (A 1) (C (A 1) (C (C (A 0x64696f76) (A 0)) (A 0)))))))
+
+/-- The push of the gate `pf`. -/
+def rdPf : Noun :=
+  C (A 8) (C (C (A 1) rdPfBunt) (C (C (A 1) rdPfBat) (C (A 0) (A 1))))
 
 def rdIndi2 : Noun :=
-  (C (A 10) (C (C (A 110) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 7) (C (C (A 0) (A 6)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (A 0) (A 253)))))) (C (A 7) (C (C (A 0) (A 1022)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (A 0) (A 253)))))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 110)) (C (A 0) (A 16366)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 171) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 187) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 238)) (C (A 0) (A 32750)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 30)))) (C (A 0) (A 2)))))))) (C (A 0) (A 110)))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 238) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 4094))) (C (A 0) (A 2)))))))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 238)) (C (A 0) (A 0x7fee)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 171) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A armtab.«s8/msg-ca».cax) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 494)) (C (A 0) (A 0xffee)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 0) (A 238)))))) (C (A 0) (A 1))))
 
 def rdSeek : Noun :=
-  (C (A 10) (C (C (A 222) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 7) (C (C (A 0) (A 6)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (A 0) (A 30))))))) (C (A 7) (C (C (A 0) (A 1022)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (A 0) (A 30))))))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 222)) (C (A 0) (A 32734)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 187) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 478)) (C (A 0) (A 65502)))) (C (A 0) (A 2)))))))) (C (A 0) (A 222)))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 478) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 0) (A 238))) (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 4094))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x7fee))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 478)) (C (A 0) (A 0xffde)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A armtab.«s8/msg-ca».cax) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 990)) (C (A 0) (A 0x1ffde)))) (C (A 0) (A 2)))))))) (C (A 0) (A 478)))))) (C (A 0) (A 1))))
 
 def rdChanged : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 7) (C (C (A 0) (A 6)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))) (C (A 7) (C (C (A 0) (A 1022)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0)))))
+  (C (A 6) (C (C (A 5) (C (C (A 7) (C (C (A 0) (A 14)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))) (C (A 7) (C (C (A 0) (A 2046)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0)))))
 
 def rdTick : Noun :=
-  (C (A 10) (C (C (A 0x3f7ffe) (C (A 4) (C (A 0) (A 0x3f7ffe)))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0x7f7ffe) (C (A 4) (C (A 0) (A 0x7f7ffe)))) (C (A 0) (A 1))))
 
 def rdTicks : Noun :=
-  (C (A 10) (C (C (A 0x7efffe) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0xfefffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32764)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 0x3f7ffe)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 0x3f7ffe)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 0xfefffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32764)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0) (A 0))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 3)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0xfefffe) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fefffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 0x7f7ffe)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 0x7f7ffe)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fefffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0) (A 0))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 3)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
 
 def rdFin : Noun :=
-  (C (C (C (A 0) (A 16254)) (C (C (A 0) (A 32510)) (C (A 0) (A 2)))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32764)) (C (A 0) (A 30)))) (C (A 0) (A 2))))))))) (C (A 0) (A 32511)))))
+  (C (C (C (A 0) (A 0x7f7e)) (C (C (A 0) (A 0xfefe)) (C (A 0) (A 2)))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 0) (A 62)))) (C (A 0) (A 2))))))))) (C (A 0) (A 0xfeff)))))
 
 /-- The datum construction of `+run`, the formula after `fol-loop`. -/
 def runDatumF : Noun :=
-  C (A 8) (C rdLess (C (A 8) (C rdDark (C (A 7) (C rdIndi (C (A 8) (C rdNew (C (A 8) (C rdPm (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved (C (A 7) (C rdIndi2 (C (A 7) (C rdSeek (C (A 8) (C rdChanged (C (A 7) (C rdTick (C (A 7) (C rdTicks (rdFin))))))))))))))))))))))))))
+  C (A 8) (C rdLess (C (A 8) (C rdDark (C (A 7) (C rdIndi (C (A 8) (C rdNew (C (A 8) (C rdPm (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved (C (A 8) (C rdPf (C (A 7) (C rdIndi2 (C (A 7) (C rdSeek (C (A 8) (C rdChanged (C (A 7) (C rdTick (C (A 7)
+    (C rdTicks rdFin)))))))))))))))))))))))))))
 
 /-- The run of `fol-loop` in `+run`: its `gen` and the trap, kicked. -/
 def runFolF : Noun :=
@@ -91,7 +111,21 @@ theorem K_lib {K : Noun} (h : slot? 31 K = some ana) : slot? 127 K = some lib :=
   have h' : slot? 31 K = slot? 1 ana := by rw [h]; rfl
   have := slot_spine (by omega) (by omega) h' 2
   simp only [show 2 ^ 2 * (31 + 1) - 1 = 127 from rfl, show 2 ^ 2 * (1 + 1) - 1 = 7 from rfl] at this
-  rw [this, show (7 : Nat) = knit_anno.lib.axis from rfl, knit_anno.lib.arm_at]
+  rw [this, show (7 : Nat) = patch_prod.lib.axis from rfl, patch_prod.lib.arm_at]
+
+/-- The gate `pf` as `+run` pushes it in the context `X`. -/
+def rdPfGate (X : Noun) : Noun := C rdPfBat (C rdPfBunt X)
+
+/-- **The gate `pf`** on a datum, in a context `X` that holds the analysis
+core at axis `0xffff`: `[less-code.d (fold-dark prod.d) map.d]`, a crash where
+`+fold-dark` crashes. -/
+theorem rd_pf_run (X : Noun) (hX : slot? 0xffff X = some ana) (cal nomm less indi seek : Noun) (prod : Sock)
+    (map area : Noun) :
+    nock (C rdPfBat (C (C cal (C nomm (C less (C indi (C seek (C (C prod.toNoun map) area)))))) X)) rdPfBat
+      = (foldDark prod).map fun f => C less (C f.toNoun map) := by
+  nock_open rdPfBat
+  cases e : foldDark prod <;>
+    simp [nock_exec, hX, fold_dark.arm_at, fold_dark_arm, fold_dark_pill, e]
 
 /-! ## The datum construction, piece by piece -/
 
@@ -192,24 +226,38 @@ theorem void_noun_ne {s : Sock} (h : s ≠ Sock.void) : ¬ A 0x64696f76 = s.toNo
   | void => exact absurd rfl h
   | mk c n => intro e; cases e
 
-/-- Whether `+run` puts `id` into `moved`: `&(!?=(%void prod.data) !=(pm [prod map]:data))`. -/
-def movedCond (old : Datum) (pm : Anno) : Prop := old.prod ≠ Sock.void ∧ pm ≠ ⟨old.prod, old.map⟩
+include hK in
+/-- The analysis core in the subject of the datum construction after its
+four pushes: where the calls of `+fold-dark` find it. -/
+theorem dBase_ana (gen : GenS FinMap R) (n1 n2 n3 n4 : Noun) :
+    slot? 0xffff (C n1 (C n2 (C n3 (C n4 (dBase regsNoun K sb x id data out gen))))) = some ana := by
+  unfold dBase
+  simp [nock_exec, hK]
 
-instance (old : Datum) (pm : Anno) : Decidable (movedCond old pm) :=
+/-- Whether `+run` puts `id` into `moved`:
+`&(!?=(%void prod.data) !=([(fold-dark sock.pm) src.pm] [(fold-dark prod.data) map.data]))`,
+with `pmF` and `oldF` the two socks that `+fold-dark` returns. -/
+def movedCond (old : Datum) (pm : Anno) (pmF oldF : Sock) : Prop :=
+  old.prod ≠ Sock.void ∧ (pmF, pm.src) ≠ (oldF, old.map)
+
+instance (old : Datum) (pm : Anno) (pmF oldF : Sock) : Decidable (movedCond old pm pmF oldF) :=
   inferInstanceAs (Decidable (_ ∧ _))
 
 /-- `moved` after the run. -/
-noncomputable def movedSet (old : Datum) (pm : Anno) (id : Ident) (m : FinMap Ident Unit) : FinMap Ident Unit :=
-  if movedCond old pm then Treap.ins m id else m
+noncomputable def movedSet (old : Datum) (pm : Anno) (pmF oldF : Sock) (id : Ident) (m : FinMap Ident Unit) :
+    FinMap Ident Unit :=
+  if movedCond old pm pmF oldF then Treap.ins m id else m
 
 include hcf hK in
-/-- The product and its map into the new datum, and `moved`. -/
-theorem run_datum_moved (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno) (dark less F : Noun) :
+/-- The product and its map into the new datum, and `moved`, where the two
+calls of `+fold-dark` return. -/
+theorem run_datum_moved (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno) (pmF oldF : Sock)
+    (hp : foldDark pm.sock = some pmF) (ho : foldDark data.prod = some oldF) (dark less F : Noun) :
     nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
       (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved F))))))
     = nockW c (C pm.toNoun (C (FDatum.toNoun { dn with prod := pm.sock, map := pm.src }) (C dark (C less
         (dBase regsNoun K sb x id data out
-          { gen with st := { gen.st with moved := movedSet data.core pm id gen.st.moved } }))))) F := by
+          { gen with st := { gen.st with moved := movedSet data.core pm pmF oldF id gen.st.moved } }))))) F := by
   have hl2 := K_layer2 hK
   obtain ⟨want, indi, seek, callees, area, low, back, st⟩ := gen
   obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
@@ -217,22 +265,59 @@ theorem run_datum_moved (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno) (
       in.put.battery = some (Treap.setNoun (Treap.ins moved id)) := put_in_setNoun moved id
   have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
   by_cases hv : data.prod = Sock.void
-  · have hc : ¬ movedCond data.core pm := fun h => h.1 hv
-    simp (disch := ffar_disch) [movedSet, hc, hv, hsv, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, folOutNoun,
+  · have hc : ¬ movedCond data.core pm pmF oldF := fun h => h.1 hv
+    simp only [movedSet, if_neg hc]
+    simp (disch := ffar_disch) [hv, hsv, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, folOutNoun,
       FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun]
   · have hv' := void_noun_ne hv
-    by_cases hp : pm = ⟨data.prod, data.map⟩
-    · have hc : ¬ movedCond data.core pm := fun h => h.2 hp
-      subst hp
-      simp (disch := ffar_disch) [movedSet, hc, hv', dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, folOutNoun,
-        FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun]
-    · have hc : movedCond data.core pm := ⟨hv, hp⟩
-      have hp' : ¬ (pm.sock.toNoun = data.prod.toNoun ∧ pm.src = data.map) := by
-        rintro ⟨e1, e2⟩
-        exact hp (by cases pm; simp only at e1 e2; rw [SkaModel.Ana.Sock.toNoun_inj _ _ e1, e2])
-      simp (disch := ffar_disch) [movedSet, hc, hv', hp', hput, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2,
+    by_cases hq : pmF = oldF ∧ pm.src = data.map
+    · have hc : ¬ movedCond data.core pm pmF oldF := fun h => h.2 (by rw [hq.1, hq.2]; rfl)
+      simp only [movedSet, if_neg hc]
+      obtain ⟨e1, e2⟩ := hq
+      subst e1
+      simp (disch := ffar_disch) [hv', e2, hp, ho, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, hK,
+        folOutNoun, FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun, fold_dark.arm_at,
+        fold_dark_arm, fold_dark_pill]
+    · have hc : movedCond data.core pm pmF oldF :=
+        ⟨hv, fun e => hq ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩⟩
+      have hq' : ¬ (pmF.toNoun = oldF.toNoun ∧ pm.src = data.map) := fun h =>
+        hq ⟨SkaModel.Ana.Sock.toNoun_inj _ _ h.1, h.2⟩
+      simp only [movedSet, if_pos hc]
+      simp (disch := ffar_disch) [hv', hq', hp, ho, hput, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, hK,
         folOutNoun, FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun, in.arm_at, in_arm,
-        in.put.arm_at, put_in_arm]
+        in.put.arm_at, put_in_arm, fold_dark.arm_at, fold_dark_arm, fold_dark_pill]
+
+include hK in
+/-- The same step where the old product is `%void`: `+fold-dark` is not
+called, and `moved` stays. -/
+theorem run_datum_moved_void (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
+    (hv : data.prod = Sock.void) (dark less F : Noun) :
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+      (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved F))))))
+    = nockW c (C pm.toNoun (C (FDatum.toNoun { dn with prod := pm.sock, map := pm.src }) (C dark (C less
+        (dBase regsNoun K sb x id data out gen))))) F := by
+  have hl2 := K_layer2 hK
+  obtain ⟨want, indi, seek, callees, area, low, back, st⟩ := gen
+  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
+  simp [hv, hsv, dBase, rdProd, rdMap, rdMoved, nock_exec, hl2, folOutNoun,
+    FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun]
+
+include hcf hK in
+/-- The same step where the old product is not `%void` and one of the two
+calls of `+fold-dark` crashes: the step crashes. -/
+theorem run_datum_moved_crash (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
+    (hv : data.prod ≠ Sock.void) (h : foldDark pm.sock = none ∨ foldDark data.prod = none)
+    (dark less F : Noun) :
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+      (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved F)))))) = none := by
+  have hv' := void_noun_ne hv
+  rcases h with hp | ho
+  · simp (disch := ffar_disch) [hv', hp, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hK, Anno.toNoun,
+      FDatum.toNoun, fold_dark.arm_at, fold_dark_arm, fold_dark_pill]
+  · cases hp : foldDark pm.sock <;>
+      simp (disch := ffar_disch) [hv', hp, ho, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hK, Anno.toNoun,
+        FDatum.toNoun, fold_dark.arm_at, fold_dark_arm, fold_dark_pill]
 
 theorem sock_toNoun_iff (a b : Sock) : a.toNoun = b.toNoun ↔ a = b :=
   ⟨SkaModel.Ana.Sock.toNoun_inj a b, fun h => h ▸ rfl⟩
@@ -240,56 +325,80 @@ theorem sock_toNoun_iff (a b : Sock) : a.toNoun = b.toNoun ↔ a = b :=
 theorem cape_toNoun_iff (a b : Cape) : a.toNoun = b.toNoun ↔ a = b :=
   ⟨SkaModel.Ana.Cape.toNoun_inj a b, fun h => h ▸ rfl⟩
 
-/-- `indi` of the new datum after the `=?` of `+run`. -/
-def indiSet (dn : FDatum FinMap) (old : Datum) (dark : Cape) : Cape :=
-  if (dn.less, dn.prod, dn.map) = (old.less, old.prod, old.map) ∧ dn.indi ≠ old.indi then
+/-- The push of the gate `pf`. -/
+theorem run_datum_pf (X F : Noun) :
+    nockW c X (C (A 8) (C rdPf F)) = nockW c (C (rdPfGate X) X) F := by
+  simp [rdPf, rdPfGate, nock_exec]
+
+/-- `indi` of the new datum after the `=?` of `+run`; `pmF` and `oldF` are
+the products of the new and of the old datum through `+fold-dark`. -/
+def indiSet (dn : FDatum FinMap) (old : Datum) (dark : Cape) (pmF oldF : Sock) : Cape :=
+  if (dn.less, pmF, dn.map) = (old.less, oldF, old.map) ∧ dn.indi ≠ old.indi then
     Ca.lack (msgCa dn.indi old.indi) dark
   else dn.indi
 
 /-- `seek` of the new datum after the `=?` of `+run`. -/
-def seekSet (dn : FDatum FinMap) (old : Datum) : Cape :=
-  if (dn.less, dn.prod, dn.map, dn.indi) = (old.less, old.prod, old.map, old.indi) ∧ dn.seek ≠ old.seek then
+def seekSet (dn : FDatum FinMap) (old : Datum) (pmF oldF : Sock) : Cape :=
+  if (dn.less, pmF, dn.map, dn.indi) = (old.less, oldF, old.map, old.indi) ∧ dn.seek ≠ old.seek then
     msgCa dn.seek old.seek
   else dn.seek
 
+include hcf in
+/-- The `=?` on `indi` crashes where `+fold-dark` crashes on the product of
+the new datum: `(pf data-new)` is its first computation. -/
+theorem run_datum_indi_crash (X : Noun) (hX : slot? 0xffff X = some ana) (pm : Noun) (dn : FDatum FinMap)
+    (hp : foldDark dn.prod = none) (rest F : Noun) :
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun rest))) (C (A 7) (C rdIndi2 F)) = none := by
+  have hpf := rd_pf_run X hX
+  simp (disch := ffar_disch) [hpf, hp, rdIndi2, rdPfGate, nock_exec, hcf, FDatum.toNoun]
+
 include hcf hK in
-/-- The `=?` on `indi`, through `+msg-ca` and `+lack:ca`. -/
-theorem run_datum_indi (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Noun) (dark : Cape) (less F : Noun) :
-    nockW c (C pm (C dn.toNoun (C dark.toNoun (C less (dBase regsNoun K sb x id data out gen)))))
+/-- The `=?` on `indi`, through the gate `pf`, `+msg-ca` and `+lack:ca`. -/
+theorem run_datum_indi (X : Noun) (hX : slot? 0xffff X = some ana) (gen : GenS FinMap R) (dn : FDatum FinMap)
+    (pmF oldF : Sock) (hp : foldDark dn.prod = some pmF) (ho : foldDark data.prod = some oldF)
+    (pm : Noun) (dark : Cape) (less F : Noun) :
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark.toNoun (C less (dBase regsNoun K sb x id data out gen))))))
       (C (A 7) (C rdIndi2 F))
-    = nockW c (C pm (C (FDatum.toNoun { dn with indi := indiSet dn data.core dark }) (C dark.toNoun (C less
-        (dBase regsNoun K sb x id data out gen))))) F := by
+    = nockW c (C (rdPfGate X) (C pm (C (FDatum.toNoun { dn with indi := indiSet dn data.core dark pmF oldF })
+        (C dark.toNoun (C less (dBase regsNoun K sb x id data out gen)))))) F := by
   have hlib := K_lib hK
   have hla := ca_lack_pill (msgCa dn.indi data.indi) dark
   have hmc := msg_ca_gate ana dn.indi data.indi
-  by_cases h1 : dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map
+  have hpf := rd_pf_run X hX
+  by_cases h1 : dn.less = data.less ∧ pmF = oldF ∧ dn.map = data.map
   · by_cases h2 : dn.indi = data.indi
-    · simp (disch := ffar_disch) [indiSet, FDatum.core, h1, h2, dBase, rdIndi2, nock_exec, hcf, hlib, hK,
-        sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
-    · simp (disch := ffar_disch) [indiSet, FDatum.core, h1, h2, hla, hmc, dBase, rdIndi2, nock_exec, hcf, hlib,
-        hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun, ca.lib.arm_at, ca_lib_arm, ca.lack.arm_at,
-        ca_lack_arm, msg_ca_arm_at, msg_ca_arm]
-  · have h1' : ¬ (dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map) := h1
-    simp (disch := ffar_disch) [indiSet, FDatum.core, h1', dBase, rdIndi2, nock_exec, hcf, hlib, hK,
-      sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
+    · simp (disch := ffar_disch) [indiSet, FDatum.core, h1, h2, hpf, hp, ho, dBase, rdIndi2, rdPfGate, nock_exec,
+        hcf, hlib, hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
+    · simp (disch := ffar_disch) [indiSet, FDatum.core, h1, h2, hpf, hp, ho, hla, hmc, dBase, rdIndi2, rdPfGate,
+        nock_exec, hcf, hlib, hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun, ca.lib.arm_at, ca_lib_arm,
+        ca.lack.arm_at, ca_lack_arm, msg_ca_arm_at, msg_ca_arm]
+  · have h1' : ¬ (dn.less = data.less ∧ pmF = oldF ∧ dn.map = data.map) := h1
+    simp (disch := ffar_disch) [indiSet, FDatum.core, h1', hpf, hp, ho, dBase, rdIndi2, rdPfGate, nock_exec, hcf,
+      hlib, hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
 
 include hcf hK in
-/-- The `=?` on `seek`, through `+msg-ca`. -/
-theorem run_datum_seek (gen : GenS FinMap R) (dn : FDatum FinMap) (pm dark less F : Noun) :
-    nockW c (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+/-- The `=?` on `seek`, through the gate `pf` and `+msg-ca`. -/
+theorem run_datum_seek (X : Noun) (hX : slot? 0xffff X = some ana) (gen : GenS FinMap R) (dn : FDatum FinMap)
+    (pmF oldF : Sock) (hp : foldDark dn.prod = some pmF) (ho : foldDark data.prod = some oldF)
+    (pm dark less F : Noun) :
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen))))))
       (C (A 7) (C rdSeek F))
-    = nockW c (C pm (C (FDatum.toNoun { dn with seek := seekSet dn data.core }) (C dark (C less
-        (dBase regsNoun K sb x id data out gen))))) F := by
+    = nockW c (C (rdPfGate X) (C pm (C (FDatum.toNoun { dn with seek := seekSet dn data.core pmF oldF })
+        (C dark (C less (dBase regsNoun K sb x id data out gen)))))) F := by
   have hmc := msg_ca_gate ana dn.seek data.seek
-  by_cases h1 : dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map ∧ dn.indi = data.indi
+  have hpf := rd_pf_run X hX
+  by_cases h1 : dn.less = data.less ∧ pmF = oldF ∧ dn.map = data.map ∧ dn.indi = data.indi
   · by_cases h2 : dn.seek = data.seek
-    · simp (disch := ffar_disch) [seekSet, FDatum.core, h1, h2, dBase, rdSeek, nock_exec, hcf, hK,
-        sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
-    · simp (disch := ffar_disch) [seekSet, FDatum.core, h1, h2, hmc, dBase, rdSeek, nock_exec, hcf,
-        hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun, msg_ca_arm_at, msg_ca_arm]
-  · have h1' : ¬ (dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map ∧ dn.indi = data.indi) := h1
-    simp (disch := ffar_disch) [seekSet, FDatum.core, h1', dBase, rdSeek, nock_exec, hcf, hK,
-      sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
+    · simp (disch := ffar_disch) [seekSet, FDatum.core, h1, h2, hpf, hp, ho, dBase, rdSeek, rdPfGate, nock_exec,
+        hcf, hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
+    · simp (disch := ffar_disch) [seekSet, FDatum.core, h1, h2, hpf, hp, ho, hmc, dBase, rdSeek, rdPfGate,
+        nock_exec, hcf, hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun, msg_ca_arm_at, msg_ca_arm]
+  · have h1' : ¬ (dn.less = data.less ∧ pmF = oldF ∧ dn.map = data.map ∧ dn.indi = data.indi) := h1
+    -- the Nock compares `[(pf data-new) indi.data-new]`, a cell whose head is the triple of `pf`
+    have h1'' : ¬ ((dn.less = data.less ∧ pmF = oldF ∧ dn.map = data.map) ∧ dn.indi = data.indi) := fun h =>
+      h1 ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩
+    simp (disch := ffar_disch) [seekSet, FDatum.core, h1', h1'', hpf, hp, ho, dBase, rdSeek, rdPfGate, nock_exec,
+      hcf, hK, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun]
 
 /-- Whether the entry changed for its callers: `less-code`, `prod`, `map`,
 `indi` or `seek`. -/
@@ -311,8 +420,8 @@ noncomputable def runNoun (regsNoun : R → Noun) (r : (Nat × Bool × Bool) × 
 
 include hcf hK in
 /-- `changed`, the tick, `ticks` and the write of the datum into `g`. -/
-theorem run_datum_end (gen : GenS FinMap R) (dn : FDatum FinMap) (pm dark less : Noun) :
-    nockW c (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+theorem run_datum_end (X : Noun) (gen : GenS FinMap R) (dn : FDatum FinMap) (pm dark less : Noun) :
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen))))))
       (C (A 8) (C rdChanged (C (A 7) (C rdTick (C (A 7) (C rdTicks rdFin))))))
     = some (runNoun regsNoun ((gen.low, gen.back, chgOf dn data.core),
         runSt id gen.st dn (chgOf dn data.core))) := by
@@ -374,60 +483,166 @@ theorem ins_of_has {m : FinMap Ident Unit} {k : Ident} (h : Treap.has m k = true
     rw [hu]
   · simp [e]
 
-/-- The new datum of `+run`, piece by piece as the Hoon builds it. -/
-noncomputable def runDn (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) :
+/-- The merge of the products in `+run`: `+msg-anno` when `id` is in `moved`,
+else `+double-int`. -/
+noncomputable def runPm (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) : Anno :=
+  mergeProd (Treap.has gen.st.moved id) out.prod ⟨data.prod, data.map⟩
+
+/-- The new datum of `+run` before the two `=?`: the result of `fol-loop`
+with the merged product. -/
+noncomputable def runDn2 (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) :
     FDatum FinMap :=
   let dn1 : FDatum FinMap := ⟨gen.callees, out.nomm, Ca.app (Ca.uni gen.want (darkOf data.less)) id.1,
     Ca.lack gen.indi (darkOf id.1),
     gen.seek, out.prod.sock, out.prod.src, gen.area⟩
-  let pm := mergeProd (Treap.has gen.st.moved id) ⟨dn1.prod, dn1.map⟩ ⟨data.prod, data.map⟩
-  let dn2 := { dn1 with prod := pm.sock, map := pm.src }
-  let dn3 := { dn2 with indi := indiSet dn2 data.core (darkOf id.1) }
-  { dn3 with seek := seekSet dn3 data.core }
+  { dn1 with prod := (runPm id data out gen).sock, map := (runPm id data out gen).src }
+
+/-- The new datum after the `=?` on `indi`. -/
+noncomputable def runDn3 (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R)
+    (pmF oldF : Sock) : FDatum FinMap :=
+  { runDn2 id data out gen with
+    indi := indiSet (runDn2 id data out gen) data.core (darkOf id.1) pmF oldF }
+
+/-- The new datum of `+run`, piece by piece as the Hoon builds it; `pmF` and
+`oldF` are the merged and the old product through `+fold-dark`. -/
+noncomputable def runDn (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R)
+    (pmF oldF : Sock) : FDatum FinMap :=
+  { runDn3 id data out gen pmF oldF with
+    seek := seekSet (runDn3 id data out gen pmF oldF) data.core pmF oldF }
 
 /-- `moved` after the run. -/
-noncomputable def runMoved (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) :
-    FinMap Ident Unit :=
-  movedSet data.core (mergeProd (Treap.has gen.st.moved id) out.prod ⟨data.prod, data.map⟩) id gen.st.moved
+noncomputable def runMoved (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R)
+    (pmF oldF : Sock) : FinMap Ident Unit :=
+  movedSet data.core (runPm id data out gen) pmF oldF id gen.st.moved
 
-theorem runMoved_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) :
-    runMoved id data out gen = if (runDatum (Treap.has gen.st.moved id) id.1 out gen.gen data.core).2.1
-      then Treap.ins gen.st.moved id else gen.st.moved := by
-  unfold runMoved movedSet
+/-- What `runDatum` returns where the two calls of `+fold-dark` return `pmF`
+and `oldF`. -/
+def runRd (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum) (pmF oldF : Sock) :
+    Datum × Bool × Bool :=
+  let less := Ca.app (Ca.uni gen'.want (darkOf old.less)) bus
+  let dark := darkOf bus
+  let indi := Ca.lack gen'.indi dark
+  let pm := mergeProd moved out.prod ⟨old.prod, old.map⟩
+  let moved' := moved || (decide (old.prod ≠ Sock.void) && decide ((pmF, pm.src) ≠ (oldF, old.map)))
+  let indi' :=
+    if (less, pmF, pm.src) = (old.less, oldF, old.map) ∧ indi ≠ old.indi then
+      Ca.lack (msgCa indi old.indi) dark
+    else indi
+  let seek' :=
+    if (less, pmF, pm.src, indi') = (old.less, oldF, old.map, old.indi) ∧ gen'.seek ≠ old.seek then
+      msgCa gen'.seek old.seek
+    else gen'.seek
+  let d : Datum := ⟨out.nomm, less, indi', seek', pm.sock, pm.src⟩
+  (d, moved', decide ((d.less, d.prod, d.map, d.indi, d.seek) ≠ (old.less, old.prod, old.map, old.indi, old.seek)))
+
+theorem runDatum_some {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum} {pmF oldF : Sock}
+    (hp : foldDark (mergeProd moved out.prod ⟨old.prod, old.map⟩).sock = some pmF)
+    (ho : foldDark old.prod = some oldF) :
+    runDatum moved bus out gen' old = some (runRd moved bus out gen' old pmF oldF) := by
+  unfold runDatum runRd
+  simp only [hp, ho, Option.bind_some, Option.map_some]
+
+theorem runDatum_none {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    (h : foldDark (mergeProd moved out.prod ⟨old.prod, old.map⟩).sock = none ∨ foldDark old.prod = none) :
+    runDatum moved bus out gen' old = none := by
+  unfold runDatum
+  rcases h with h | h
+  · simp only [h, Option.bind_none]
+  · cases e : foldDark (mergeProd moved out.prod ⟨old.prod, old.map⟩).sock
+    · simp only [e, Option.bind_none]
+    · simp only [e, h, Option.bind_some, Option.map_none]
+
+theorem runMoved_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R)
+    (pmF oldF : Sock) :
+    runMoved id data out gen pmF oldF
+      = if (runRd (Treap.has gen.st.moved id) id.1 out gen.gen data.core pmF oldF).2.1
+        then Treap.ins gen.st.moved id else gen.st.moved := by
+  unfold runMoved movedSet runPm
   cases hm : Treap.has gen.st.moved id
-  · by_cases hc : movedCond data.core (mergeProd false out.prod ⟨data.prod, data.map⟩)
+  · by_cases hc : movedCond data.core (mergeProd false out.prod ⟨data.prod, data.map⟩) pmF oldF
     · rw [if_pos hc, if_pos]
-      simp only [runDatum, FDatum.core, Bool.false_or, Bool.and_eq_true]
+      simp only [runRd, FDatum.core, Bool.false_or, Bool.and_eq_true]
       exact ⟨decide_eq_true hc.1, decide_eq_true hc.2⟩
     · rw [if_neg hc, if_neg]
-      simp only [runDatum, FDatum.core, Bool.false_or, Bool.and_eq_true]
+      simp only [runRd, FDatum.core, Bool.false_or, Bool.and_eq_true]
       rintro ⟨h1, h2⟩
       exact hc ⟨of_decide_eq_true h1, of_decide_eq_true h2⟩
   · rw [ins_of_has hm]
     split <;> split <;> rfl
 
-/-- **The model's datum construction is the Hoon's, piece by piece.** -/
-theorem runEnd_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) :
-    runEnd id data out gen = ((gen.low, gen.back, chgOf (runDn id data out gen) data.core),
-      runSt id { gen.st with moved := runMoved id data out gen } (runDn id data out gen)
-        (chgOf (runDn id data out gen) data.core)) := by
+/-- **The model's datum construction is the Hoon's, piece by piece**, where
+the two calls of `+fold-dark` return. -/
+theorem runEnd_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R)
+    (pmF oldF : Sock) (hp : foldDark (runPm id data out gen).sock = some pmF)
+    (ho : foldDark data.prod = some oldF) :
+    runEnd id data out gen = some ((gen.low, gen.back, chgOf (runDn id data out gen pmF oldF) data.core),
+      runSt id { gen.st with moved := runMoved id data out gen pmF oldF } (runDn id data out gen pmF oldF)
+        (chgOf (runDn id data out gen pmF oldF) data.core)) := by
   rw [runMoved_eq]
-  cases hb : (runDatum (Treap.has gen.st.moved id) id.1 out gen.gen data.core).2.1
-  · simp only [runEnd, hb, if_false, Bool.false_eq_true]; rfl
-  · simp only [runEnd, hb, if_true]; rfl
+  have hrd := runDatum_some (moved := Treap.has gen.st.moved id) (bus := id.1) (out := out) (gen' := gen.gen)
+    (old := data.core) (pmF := pmF) (oldF := oldF) hp ho
+  cases hb : (runRd (Treap.has gen.st.moved id) id.1 out gen.gen data.core pmF oldF).2.1
+  · simp only [runEnd, hrd, Option.map_some, hb, if_false, Bool.false_eq_true]; rfl
+  · simp only [runEnd, hrd, Option.map_some, hb, if_true]; rfl
+
+/-- The model's datum construction crashes where a call of `+fold-dark`
+crashes. -/
+theorem runEnd_none (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R)
+    (h : foldDark (runPm id data out gen).sock = none ∨ foldDark data.prod = none) :
+    runEnd id data out gen = none := by
+  unfold runEnd
+  rw [runDatum_none (moved := Treap.has gen.st.moved id) (bus := id.1) (out := out) (gen' := gen.gen)
+    (old := data.core) h]
+  rfl
+
+include hcf hK in
+/-- The datum construction crashes where a call of `+fold-dark` crashes: at
+the test of `moved` where the old product is not `%void`, else at the `=?`
+on `indi`. -/
+theorem run_datum_crash (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
+    (h : foldDark pm.sock = none ∨ foldDark data.prod = none) (dark less F : Noun) :
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+      (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved (C (A 8) (C rdPf (C (A 7) (C rdIndi2 F))))))))))
+    = none := by
+  by_cases hv : data.prod = Sock.void
+  · have hp : foldDark pm.sock = none := by
+      rcases h with h | h
+      · exact h
+      · rw [hv] at h; exact absurd h (by simp [foldDark])
+    rw [run_datum_moved_void c regsNoun K hK sb x id data out gen dn pm hv, run_datum_pf c]
+    exact run_datum_indi_crash c hcf _ (dBase_ana regsNoun K hK sb x id data out gen _ _ _ _) _
+      { dn with prod := pm.sock, map := pm.src } hp _ _
+  · exact run_datum_moved_crash c hcf regsNoun K hK sb x id data out gen dn pm hv h dark less _
 
 include hcf hK in
 /-- **The datum construction of `+run`** (`runDatumF`) on the result of
-`fol-loop`: the noun of `runEnd`. -/
+`fol-loop`: the noun of `runEnd`, and a crash where `runEnd` is `none`. -/
 theorem run_datum (gen : GenS FinMap R) :
     nockW c (dBase regsNoun K sb x id data out gen) runDatumF
-      = some (runNoun regsNoun (runEnd id data out gen)) := by
-  rw [runEnd_eq]
+      = (runEnd id data out gen).map (runNoun regsNoun) := by
   unfold runDatumF
-  rw [run_datum_new c hcf regsNoun K hK sb x id data out, run_datum_pm c hcf regsNoun K hK sb x id data out,
-    run_datum_moved c hcf regsNoun K hK sb x id data out, run_datum_indi c hcf regsNoun K hK sb x id data out,
-    run_datum_seek c hcf regsNoun K hK sb x id data out, run_datum_end c hcf regsNoun K hK sb x id data out]
-  rfl
+  rw [run_datum_new c hcf regsNoun K hK sb x id data out, run_datum_pm c hcf regsNoun K hK sb x id data out]
+  cases hp : foldDark (runPm id data out gen).sock with
+  | none =>
+    rw [runEnd_none id data out gen (Or.inl hp)]
+    exact run_datum_crash c hcf regsNoun K hK sb x id data out _ _ (runPm id data out gen) (Or.inl hp) _ _ _
+  | some pmF =>
+    cases ho : foldDark data.prod with
+    | none =>
+      rw [runEnd_none id data out gen (Or.inr ho)]
+      exact run_datum_crash c hcf regsNoun K hK sb x id data out _ _ (runPm id data out gen) (Or.inr ho) _ _ _
+    | some oldF =>
+      rw [runEnd_eq id data out gen pmF oldF hp ho]
+      refine (run_datum_moved c hcf regsNoun K hK sb x id data out _ _ (runPm id data out gen) pmF oldF hp ho
+        _ _ _).trans ?_
+      refine (run_datum_pf c _ _).trans ?_
+      refine (run_datum_indi c hcf regsNoun K hK sb x id data out _
+        (dBase_ana regsNoun K hK sb x id data out _ _ _ _ _) _ (runDn2 id data out gen) pmF oldF hp ho
+        _ _ _ _).trans ?_
+      refine (run_datum_seek c hcf regsNoun K hK sb x id data out _
+        (dBase_ana regsNoun K hK sb x id data out _ _ _ _ _) _ (runDn3 id data out gen pmF oldF) pmF oldF hp ho
+        _ _ _ _).trans ?_
+      exact run_datum_end c hcf regsNoun K hK sb x id data out _ _ (runDn id data out gen pmF oldF) _ _ _
 
 end datum
 

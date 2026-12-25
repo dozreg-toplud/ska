@@ -201,12 +201,12 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact AnnotS.indirect (i1 ha) (i2 hd)
-  | @direct P b c p q bl k nb _ hAc hc hy hg hret i1 i2 =>
+  | @direct P b c p q bl k ka nb _ hAc hc hy hg hka hret i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff] at e
     obtain ⟨a, ha, d, hd, e⟩ := e
-    have keep : AnnotS lib T.code P (n3 (A 2) b c) (Nomm.n2 a d (some (bl, k))) :=
-      AnnotS.direct (i1 ha) (i2 hd) hc hy hg (fun hs => hret (inlWalk_safeFolFol q d hd hs))
+    have keep : AnnotS lib T.code P (n3 (A 2) b c) (Nomm.n2 a d (some (bl, k, ka))) :=
+      AnnotS.direct (i1 ha) (i2 hd) hc hy hg hka (fun hs => hret (inlWalk_safeFolFol q d hd hs))
     by_cases hok : inlTry T S q bl k = true
     · rw [if_pos hok, Option.map_eq_some_iff] at e
       obtain ⟨m, hm, e⟩ := e
@@ -296,11 +296,11 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact AnnotS.n12 (i1 ha) (i2 hd)
-  | bare hb =>
+  | bare =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact AnnotS.bare hb
+    exact AnnotS.bare
   | memo hh _ hfs i => intro nm' e; exact AnnotS.memo hh (i e) hfs
   | crash hc hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.crash hc hfs
   | fold hf hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact AnnotS.fold hf hfs
@@ -316,11 +316,11 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, hd, rfl⟩ := e
     exact AnnotS.n8l hb (i hd)
-  | bareLit hb hd =>
+  | bareLit hd =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact AnnotS.bareLit hb hd
+    exact AnnotS.bareLit hd
 
 end walk
 

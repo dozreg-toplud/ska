@@ -5,7 +5,7 @@ import proofs.Model.Ska.FolLoop
 /-!
 # `AnnotS` and `CodeOKS`: (Q-RET)
 
-`AnnotS` is `Annot` with one more fact at a direct call `[%2 p q [c k]]` whose formula part `q` is `+safe-fol-fol`:
+`AnnotS` is `Annot` with one more fact at a direct call `[%2 p q [c k a]]` whose formula part `q` is `+safe-fol-fol`:
 the formula part RETURNS on every subject of the call, under every scry gate.  `CodeOKS` is the table invariant with
 it.  (INLINE) takes it (`FinInline.lean`); it is a THEOREM of the states that the pokes of the scan reach
 (`FinQRetInv.lean`).

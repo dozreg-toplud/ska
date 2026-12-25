@@ -1175,7 +1175,7 @@ the entry invariant `WalkIn`, `StartOK` of every open call at the entry jump, an
 `bo-gen`; and that the checked walk does not fail ((TRIES-ANY-RE) behind each ask). -/
 theorem fin_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
@@ -1314,7 +1314,7 @@ theorem walkIn_of_s1 {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {laz : 
 the simulation across `+coerce-lazy` (`CoerceSim`); `S1Pre` at s1; and that the checked walk does not fail. -/
 theorem fin_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)

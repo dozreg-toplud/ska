@@ -11,7 +11,7 @@ The model's state keeps `jets.cole : M Bell Noun`, raw nouns (`JX`, `proofs/Tota
 compiler's Nock copies a value of `call.cole` into code (`%caf`, `%jmf`, `%jsf`), the model writes
 `ringOfNoun u` (`proofs/Model/Ska/CompRingCall.lean`), which reads a noun as `[path axe]` and normalizes what is
 not one.  So the two agree only at values that are rings.  The Hoon types the table (`call=(map bell ring)`,
-`+$  ring  [=path axe=@]`, Hoon 748); here it is an invariant of the model's state, with every writer.
+`+$  ring  [=path axe=@]`, Hoon 800); here it is an invariant of the model's state, with every writer.
 
 * `PathN p`: a null-terminated list of atoms (`isKnots`, the test of the `%fast` ovum's mold in `fastRoll`).
 * **`ColeRing cole`**: `∀ b u, Treap.get cole b = some u → (ringOfNoun u).toNoun = u`.
@@ -22,11 +22,11 @@ not one.  So the two agree only at values that are rings.  The Hoon types the ta
 THE WRITERS of `cole` (`pokeSF`, `proofs/Total/PokeFuel.lean`: `jets` is written by the scan of a `%full`, by a
 `%fast`, and by `%jets`, which the top does not have):
 
-* `coleUpdate` (`ColeMatch.lean`: `+ska-cole-update`, Hoon 1356; and `+ska-cole-restore`, Hoon 1395, which is
+* `coleUpdate` (`ColeMatch.lean`: `+ska-cole-update`, Hoon 1409; and `+ska-cole-restore`, Hoon 1448, which is
   `coleUpdate` from the empty table) puts what `coleMatch` gives, and that is `C p (A a)` with `p` THE KEY OF A NODE
-  of the noun `core` (`cmPaths` 124, Hoon 1307): `coleMatch_key`.  So `coleUpdate` keeps `ColeRing` when the keys of
+  of the noun `core` (`cmPaths` 124, Hoon 1360): `coleMatch_key`.  So `coleUpdate` keeps `ColeRing` when the keys of
   `core` are paths: **`coleUpdate_ring`**.
-* the keys of `core` are written by `regPut` (`RegFast.lean`, Hoon 1226) at the `pax` of `registerTemplateN`:
+* the keys of `core` are written by `regPut` (`RegFast.lean`, Hoon 1279) at the `pax` of `registerTemplateN`:
   `regPut_keepP`, `registerTemplateN_keepP`.  Its three callers: `fastRoll` under `isLest pax` (**`fastRoll_keepP`**),
   the root registration at `~[label]` and the child registration at `[label p]`, `p` a member of a set of `root` or
   of `batt` (**`registerFastN_keepP`**, with `rfCands_retP`, `rfPast_keepP`, `rfChild_keepP`).
@@ -129,7 +129,7 @@ theorem cmPaths_key (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (cand
   | Noun.cell (Noun.atom _) _, rg, h => by simp [cmPaths] at h
   | Noun.cell (Noun.cell _ _) (Noun.atom _), rg, h => by simp [cmPaths] at h
 
-/-- **What `+cole-match` gives is the key of a node of `core` with an axis** (Hoon 1307). -/
+/-- **What `+cole-match` gives is the key of a node of `core` with an axis** (Hoon 1360). -/
 theorem coleMatch_key {b : Bell} {seek : Cape} {core arms : Noun} {hot : Noun → Nat → Bool} {rg : Noun}
     (h : coleMatch b seek core arms hot = some (some rg)) : ∃ p s a, Get core p s ∧ rg = C p (A a) := by
   unfold coleMatch at h

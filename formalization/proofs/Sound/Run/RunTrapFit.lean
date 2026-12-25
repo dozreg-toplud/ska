@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 `Annot.mean` says that every product of the trap formula on the subjects of the node fits the
 sock of the bell of the node and is a cell whose head is the formula of the bell (the bell is that of the call
-`[%2 [%0 1] %0 2]` on the product of the trap formula, Hoon lines 2700 to 2710).  Here:
+`[%2 [%0 1] %0 2]` on the product of the trap formula, Hoon lines 2786 to 2796).  Here:
 
 * `capeNorm`, `Drv.sockNorm`: (CAPE-NORM), no `[| |]` in a cape;
 * `annot_mean_trap`: the two premises read back off an `Annot` of a `%mean` nomm;

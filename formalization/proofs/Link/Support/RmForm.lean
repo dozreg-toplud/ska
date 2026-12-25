@@ -12,7 +12,7 @@ at axis 6 of the core, exactly where the door has its `gen`.  So an arm of the `
 the state type and the state noun replaced (`rmy` of `proofs/generated/tools/linkgen/secondfact.py`): the subject is
 `[fol [sample [bat [(rmNoun g) pay]]]]`, the product `[x (rmNoun g')]`, and there is no mode (`drop`).
 
-`pay` is `[start ren run n-in r0 ins proxies unproxy blocks gate-core]` (the pushes of 7116 to 7144 read
+`pay` is `[start ren run n-in r0 ins proxies unproxy blocks gate-core]` (the pushes of 7209 to 7237 read
 backwards): `start` at 2, `ren` at 6, `run` at 14, `n-in` at 30, `r0` at 62, `ins` at 126, `proxies` at 254,
 `unproxy` at 510, `blocks` at 1022.  The parameters of the model (`cond proxies run ren`, `bs`) are tied to it by
 hypotheses of the ENTRIES; the gates `ren` and `unproxy` are gate values with one link hypothesis each (`hren`,

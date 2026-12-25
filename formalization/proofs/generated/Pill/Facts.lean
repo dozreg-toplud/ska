@@ -44,7 +44,6 @@ public import proofs.generated.Pill.Arm.In
 public import proofs.generated.Pill.Arm.Inlineable
 public import proofs.generated.Pill.Arm.Ja
 public import proofs.generated.Pill.Arm.Ju
-public import proofs.generated.Pill.Arm.Knit_anno
 public import proofs.generated.Pill.Arm.Lent
 public import proofs.generated.Pill.Arm.Levy
 public import proofs.generated.Pill.Arm.Lien
@@ -158,7 +157,6 @@ import all proofs.generated.Pill.Arm.In
 import all proofs.generated.Pill.Arm.Inlineable
 import all proofs.generated.Pill.Arm.Ja
 import all proofs.generated.Pill.Arm.Ju
-import all proofs.generated.Pill.Arm.Knit_anno
 import all proofs.generated.Pill.Arm.Lent
 import all proofs.generated.Pill.Arm.Levy
 import all proofs.generated.Pill.Arm.Lien
@@ -236,7 +234,7 @@ import all proofs.generated.Pill.Arm.Zing
 Theorems, checked by evaluation in the kernel of Lean: the formula of the pill run on its trap gives the named
 core, and the named arms stand at their axes.  Written by the script proofs/generated/tools/pill2lean.py from
 pill/steel.pill; do not edit.
-sha256 of the pill: b24b77c7e8f0fa57bbea85f914e18b101a2aa3d42f4b37a9df04bd4149bfdd35 (803221 bytes)
+sha256 of the pill: f971e5bed536ef138b18d65a6d7168fe0bd33182a7502e05ade4343242eaabe4 (804367 bytes)
 -/
 
 /-! The kernel checks these facts on the bodies of the nouns, which it
@@ -587,10 +585,10 @@ theorem ca.lot.arm_at : ∀ x, slot? ca.lot.axis (C ca.battery x) = some ca.lot.
 theorem so.jibe.arm_at : ∀ x, slot? so.jibe.axis (C so.battery x) = some so.jibe.arm := by
   intro x; kernel_rfl
 
-theorem so.huge.arm_at : ∀ x, slot? so.huge.axis (C so.battery x) = some so.huge.arm := by
+theorem so.dark.arm_at : ∀ x, slot? so.dark.axis (C so.battery x) = some so.dark.arm := by
   intro x; kernel_rfl
 
-theorem so.purr.arm_at : ∀ x, slot? so.purr.axis (C so.battery x) = some so.purr.arm := by
+theorem so.huge.arm_at : ∀ x, slot? so.huge.axis (C so.battery x) = some so.huge.arm := by
   intro x; kernel_rfl
 
 theorem so.knit.arm_at : ∀ x, slot? so.knit.axis (C so.battery x) = some so.knit.arm := by
@@ -602,7 +600,16 @@ theorem so.pull.arm_at : ∀ x, slot? so.pull.axis (C so.battery x) = some so.pu
 theorem so.hed.arm_at : ∀ x, slot? so.hed.axis (C so.battery x) = some so.hed.arm := by
   intro x; kernel_rfl
 
+theorem so.knit_fold.arm_at : ∀ x, slot? so.knit_fold.axis (C so.battery x) = some so.knit_fold.arm := by
+  intro x; kernel_rfl
+
+theorem so.purr.arm_at : ∀ x, slot? so.purr.axis (C so.battery x) = some so.purr.arm := by
+  intro x; kernel_rfl
+
 theorem so.darn.arm_at : ∀ x, slot? so.darn.axis (C so.battery x) = some so.darn.arm := by
+  intro x; kernel_rfl
+
+theorem so.cell.arm_at : ∀ x, slot? so.cell.axis (C so.battery x) = some so.cell.arm := by
   intro x; kernel_rfl
 
 theorem so.tel.arm_at : ∀ x, slot? so.tel.axis (C so.battery x) = some so.tel.arm := by
@@ -647,9 +654,7 @@ theorem patch_prod.arm_at : slot? patch_prod.axis ana = some patch_prod.arm := b
 
 theorem msg_anno.arm_at : slot? msg_anno.axis ana = some msg_anno.arm := by kernel_rfl
 
-theorem knit_anno.arm_at : slot? knit_anno.axis ana = some knit_anno.arm := by kernel_rfl
-
-theorem knit_anno.lib.arm_at : slot? knit_anno.lib.axis ana = some lib := by kernel_rfl
+theorem patch_prod.lib.arm_at : slot? patch_prod.lib.axis ana = some lib := by kernel_rfl
 
 theorem msg_sock.arm_at : slot? msg_sock.axis ana = some msg_sock.arm := by kernel_rfl
 

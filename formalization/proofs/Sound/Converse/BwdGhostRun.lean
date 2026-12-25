@@ -49,7 +49,7 @@ theorem naryOKBL_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
     (hK : ∀ e ∈ log, RunSpec.KonstL (e.env T) T.code)
     (hg : Drv.get c.nary b = some s) (hnew : Drv.get c0.nary b = Option.none) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
-      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+      ∃ sf, Cls (gul := gul) (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true) :

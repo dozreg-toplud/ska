@@ -55,15 +55,15 @@ The order below is the order of the argument, from the tools to the final theore
    gives the premise `pokeModel` of the assembly, the three premises about the library (`libSlam`,
    `libFormat`, `mookFormat`), and the link of `+cue`.
 
-5. **`Sound/`: the model compiles correctly.** The code that the model function of `+poke` answers with,
-   run by the model of the interpreter, computes what Nock computes on the formula, and it returns only
-   when Nock does. The subdirectories follow the compiler: `Analysis` (the analysis of a formula), `Run`
-   (the code that `+run` emits), `Compile` and `Converse` (from `+run` to the code in the cache, in the two
-   directions), `Optimizer` (`+optimize` keeps what the code computes), `Interpreter` (from the code to
-   `+eval-top`). The main theorem is `soundOptC` (`Sound/MainTheorem.lean`). What `Top/` takes from it:
-   `soundOptC` is the premise `contract` of the assembly, and the facts that the first state of the compiler
-   has the invariant of the proof and that a `%fast` poke keeps it are the premises `invStart` and
-   `invKept`.
+5. **`Sound/`: the model compiles correctly.** Whenever the model function of `+poke` returns code, that
+   code, run by the model of the interpreter, computes what Nock computes on the formula, and it returns
+   only when Nock does. That the poke returns is not proved here but in `Total/` (item 6). The
+   subdirectories follow the compiler: `Analysis` (the analysis of a formula), `Run` (the code that `+run`
+   emits), `Compile` and `Converse` (from `+run` to the code in the cache, in the two directions),
+   `Optimizer` (`+optimize` keeps what the code computes), `Interpreter` (from the code to `+eval-top`).
+   The main theorem is `soundOptC` (`Sound/MainTheorem.lean`). What `Top/` takes from it: `soundOptC` is
+   the premise `contract` of the assembly, and the facts that the first state of the compiler has the
+   invariant of the proof and that a `%fast` poke keeps it are the premises `invStart` and `invKept`.
 
 6. **`Total/`: the model always returns.** A `%full` poke on a formula that is a cell returns from every
    state that the compiler can reach: no arm on the way crashes and every loop on the way ends. The main
@@ -98,11 +98,11 @@ The imports do not follow this order strictly. For example `Sound/` reads two th
 |---|---|---|
 | `Top/` | [`Top/README.md`](Top/README.md) | 3 |
 | `Nock/` | [`Nock/README.md`](Nock/README.md) | 14 |
-| `Model/` | [`Model/README.md`](Model/README.md) | 65 |
-| `Link/` | [`Link/README.md`](Link/README.md) | 491 |
-| `Sound/` | [`Sound/README.md`](Sound/README.md), and [`Sound/Run/README.md`](Sound/Run/README.md) for its largest subdirectory | 692 |
-| `Total/` | [`Total/README.md`](Total/README.md) | 254 |
+| `Model/` | [`Model/README.md`](Model/README.md) | 63 |
+| `Link/` | [`Link/README.md`](Link/README.md) | 492 |
+| `Sound/` | [`Sound/README.md`](Sound/README.md), and [`Sound/Run/README.md`](Sound/Run/README.md) for its largest subdirectory | 688 |
+| `Total/` | [`Total/README.md`](Total/README.md) | 212 |
 | `generated/` | [`generated/README.md`](generated/README.md), and [`generated/tools/README.md`](generated/tools/README.md), which lists the scripts and the document of each | written by the scripts |
 
 The Hoon of the compiler is `desk/lib/nock-compilation.hoon` at the root of the repository. Where a document
-cites a line of it, the document names the commit that the line numbers belong to.
+cites a line of it, the number is a line of that file as it stands in the same tree as the document.

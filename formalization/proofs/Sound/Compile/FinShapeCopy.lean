@@ -137,7 +137,7 @@ theorem copyR_ord {l r n : Need} (h : CopyR l r n) :
     exact nl'.1 ⟨(uni_eq_none nl'.2.1 nr'.1 e1).1, (uni_eq_none nl'.2.2 nr'.2 e2).1⟩
 
 /-- `+copy-need-make-ops` read on shapes: the shape of the need, and `bo-gen` stays. -/
-theorem copyNeed_ord {l r n : Need} {ops ops' : List Pole} {g g' : Gen TM}
+theorem copyNeed_ord {l r n : Need} {ops ops' : List Pole} {g g' : Comp.Gen TM}
     (h : copyNeed l r ops g = some ((n, ops'), g')) (hl : NormO (needToOrd l)) (hr : NormO (needToOrd r)) :
     needToOrd n = uniOrd (needToOrd l) (needToOrd r) ∧ g'.bo = g.bo := by
   refine ⟨copyR_ord (copyNeed_rel l r ops g g' n ops' h) hl hr, ?_⟩
@@ -288,7 +288,7 @@ theorem mergeEntS_inv {idx : TM (LazyEnt LS)} {x x' : LazyEnt LS} {st st' : GenS
       obtain ⟨g1, e1, rfl⟩ := liftS_inv h'
       exact Or.inr ⟨m, g1, rfl, rfl, e1, rfl⟩
 
-theorem mergeEnt_inv {idx : TM (LazyEnt LS)} {x x' m : LazyEnt LS} {g g' : Gen TM}
+theorem mergeEnt_inv {idx : TM (LazyEnt LS)} {x x' m : LazyEnt LS} {g g' : Comp.Gen TM}
     (hg : HoonMap.get idx x.o = some m) (h : mergeEnt idx x g = some (x', g')) :
     x.way = m.way ∧ ∃ ned ops gC, copyNeed x.sure.ned m.sure.ned [] g = some ((ned, ops), gC) ∧ g'.bo = gC.bo ∧
       sureEmpty (⟨ned, HoonSet.uni x.sure.lok m.sure.lok⟩ : Sure LS) = false ∧
@@ -298,7 +298,7 @@ theorem mergeEnt_inv {idx : TM (LazyEnt LS)} {x x' m : LazyEnt LS} {g g' : Gen T
   dsimp only at h
   by_cases hw : x.way ≠ m.way
   · rw [if_pos hw] at h
-    have h' : (Option.none : Option (LazyEnt LS × Gen TM)) = some (x', g') := h
+    have h' : (Option.none : Option (LazyEnt LS × Comp.Gen TM)) = some (x', g') := h
     cases h'
   · rw [if_neg hw] at h
     obtain ⟨⟨ned, ops⟩, gC, e1, h⟩ := bindC_some h

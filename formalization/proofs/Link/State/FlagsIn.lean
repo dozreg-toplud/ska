@@ -6,7 +6,7 @@ import proofs.Total.InstanceX
 
 The model's state keeps the flags `pure`, `total` of the entries of `code.long-ska` in a map of their own
 (`JX.flags`, `proofs/Total/ScanLoop.lean`); the Hoon keeps them INSIDE the entry (`[nomm pure total]`, the SCC loop
-of `+ska-poke`, Hoon 1877 to 1910), so there "a bell has flags exactly when it has code" is the shape of the table.
+of `+ska-poke`, Hoon 1950 to 1983), so there "a bell has flags exactly when it has code" is the shape of the table.
 The half "a bell with code has flags" is `FlagsOK`, a clause of the invariant (`InvX.flags`).  The other half is
 the clause `OkX.flagsIn` of the states that the frame bridge reads (`OkX.lean`); the invariants `InvXW`, `InvXN`
 that the links of `+compiled-mono` / `+compiled-nary` are asked under do not have it.  The links need it: the gate

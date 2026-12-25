@@ -68,24 +68,12 @@ theorem knit_fits_inv {u v : Sock} {x : Noun} (h : Fits (So.knit u v) x) :
   cases v with
   | void => exact absurd h id
   | mk r d2 =>
-  simp only [So.knit] at h
-  split at h
-  · rename_i hc
-    unfold Ca.con at hc
-    split at hc
-    · rename_i hlr
-      obtain ⟨rfl, rfl⟩ := hlr
-      exact Or.inl ⟨⟨_, _, rfl, rfl⟩, ⟨_, _, rfl, rfl⟩⟩
-    · cases hc
-  · rename_i hc
-    simp only [Fits] at h
-    rw [con_ne_no hc] at h
-    simp only [FitsCape] at h
-    rcases h with hno | ⟨dh, dt, nh, nt, hd, rfl, hh, ht⟩
-    · simp only [Bool.and_eq_true] at hno
-      exact Or.inl ⟨⟨_, _, rfl, hno.1⟩, ⟨_, _, rfl, hno.2⟩⟩
-    · cases hd
-      exact Or.inr ⟨nh, nt, rfl, hh, ht⟩
+  simp only [So.knit, Fits, FitsCape] at h
+  rcases h with hno | ⟨dh, dt, nh, nt, hd, rfl, hh, ht⟩
+  · simp only [Bool.and_eq_true] at hno
+    exact Or.inl ⟨⟨_, _, rfl, hno.1⟩, ⟨_, _, rfl, hno.2⟩⟩
+  · cases hd
+    exact Or.inr ⟨nh, nt, rfl, hh, ht⟩
 
 /-- A sock with a cell among its nouns has every cell of a noun of its head
 and a noun of its tail. -/
@@ -215,6 +203,20 @@ theorem cell_of_other {a b L : Sock} {y : Noun} {yb1 yb2 : Noun} (ha : Sub a L) 
     subst e
     exact Or.inr ⟨yb1, yb2, hy⟩
 
+/-- A noun of a sock whose cape is not `|`, when the data or the noun is an atom: the sock knows the noun
+whole, unless its cape is a cell that knows nothing. -/
+theorem fits_atom_cases {c : Cape} {d y : Noun} (hf : Fits (Sock.mk c d) y) (hc : c ≠ Cape.no)
+    (hat : So.atomB d = true ∨ So.atomB y = true) :
+    (∃ ch ct, c = Cape.cell ch ct ∧ (ch.isNo && ct.isNo) = true) ∨ (c = Cape.yes ∧ d = y) := by
+  cases c with
+  | no => exact absurd rfl hc
+  | yes => exact Or.inr ⟨rfl, hf.symm⟩
+  | cell ch ct =>
+    simp only [Fits, FitsCape] at hf
+    rcases hf with hno | ⟨dh, dt, nh, nt, rfl, rfl, _, _⟩
+    · exact Or.inl ⟨ch, ct, rfl, hno⟩
+    · rcases hat with h | h <;> simp [So.atomB] at h
+
 /-- **The meet of two socks under `L` is under `L`**, when each has a noun. -/
 theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k → Sub a L → Sub b L →
     (∃ y, Fits a y) → (∃ y, Fits b y) → Sub (So.purr a b) L := by
@@ -248,11 +250,39 @@ theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k →
     intro ch ct hc hno; subst hc; exact ha x (Or.inl hno)
   have hblankB : ∀ ch ct, c2 = Cape.cell ch ct → (ch.isNo && ct.isNo) = true → Fits L x := by
     intro ch ct hc hno; subst hc; exact hb x (Or.inl hno)
+  simp only [not_or] at e
+  -- a cell against an atom, or two atoms: the meet is one of them when they are the same sock, else nothing
+  by_cases hat : (So.atomB d1 || So.atomB d2) = true
+  · rw [if_pos hat] at hx
+    split at hx
+    · exact ha x hx
+    · -- `L` holds two different nouns, one of them an atom: it knows nothing
+      have key : ∀ {ca cb : Cape} {da db ua ub : Noun}, Sub (Sock.mk ca da) L → Sub (Sock.mk cb db) L →
+          Fits (Sock.mk ca da) ua → Fits (Sock.mk cb db) ub → ca ≠ Cape.no → cb ≠ Cape.no →
+          (Sock.mk ca da ≠ Sock.mk cb db) → So.atomB da = true →
+          (∀ ch ct, ca = Cape.cell ch ct → (ch.isNo && ct.isNo) = true → Fits L x) →
+          (∀ ch ct, cb = Cape.cell ch ct → (ch.isNo && ct.isNo) = true → Fits L x) → Fits L x := by
+        intro ca cb da db ua ub sa sb fa fb na nb hne hda bA bB
+        rcases fits_atom_cases fa na (Or.inl hda) with ⟨ch, ct, rfl, hno⟩ | ⟨rfl, rfl⟩
+        · exact bA ch ct rfl hno
+        rcases sock_cases L with hl | hcl | hsl
+        · exact hl.fits x
+        · obtain ⟨_, _, rfl⟩ := hcl _ (sa _ fa); simp [So.atomB] at hda
+        · have e' := hsl _ _ (sa _ fa) (sb _ fb)
+          subst e'
+          rcases fits_atom_cases fb nb (Or.inr hda) with ⟨ch, ct, rfl, hno⟩ | ⟨rfl, rfl⟩
+          · exact bB ch ct rfl hno
+          · exact absurd rfl hne
+      simp only [Bool.or_eq_true] at hat
+      rcases hat with h1 | h2
+      · exact key ha hb hya hyb e.1 e.2 hab h1 hblankA hblankB
+      · exact key hb ha hyb hya e.2 e.1 (fun h => hab h.symm) h2 hblankB hblankA
+  rw [if_neg hat] at hx
   cases c1 with
-  | no => exact absurd (Or.inl rfl) e
+  | no => exact absurd rfl e.1
   | yes =>
     cases c2 with
-    | no => exact absurd (Or.inr rfl) e
+    | no => exact absurd rfl e.2
     | yes =>
       simp only [Fits, FitsCape] at hya hyb
       subst hya hyb
@@ -293,7 +323,7 @@ theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k →
       · exact ihk _ _ (by omega) L' h1 h2 h3 h4
       · exact ihk _ _ (by omega) L' h1 h2 h3 h4)
     cases c2 with
-    | no => exact absurd (Or.inr rfl) e
+    | no => exact absurd rfl e.2
     | yes => exact key x hx
     | cell bh bT => exact key x hx
 
@@ -366,9 +396,7 @@ theorem knit_ne_void {u v : Sock} (hu : u ≠ Sock.void) (hv : v ≠ Sock.void) 
   cases v with
   | void => exact absurd rfl hv
   | mk r d2 =>
-  unfold So.knit
-  dsimp only
-  split <;> simp [Sock.dunno]
+  simp [So.knit]
 
 theorem hed_mk_ne_void (c : Cape) (d : Noun) : So.hed (Sock.mk c d) ≠ Sock.void := by
   cases c <;> cases d <;> simp [So.hed, Sock.dunno]

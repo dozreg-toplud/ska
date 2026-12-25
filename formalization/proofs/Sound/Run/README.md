@@ -1,9 +1,9 @@
 # Sound/Run: the code that `+run` emits computes what the nomm computes
 
-Directory: `proofs/Sound/Run/` (270 Lean files, about 160,000 lines, the largest directory of the
+Directory: `proofs/Sound/Run/` (271 Lean files, about 160,000 lines, the largest directory of the
 proof). All paths below are relative to `formalization/`. The Hoon is `desk/lib/nock-compilation.hoon`
-as it stands in the commit `f167d1ecb` of this repository (10,505 lines), and "line N" means a line of
-that file.
+as it stands in the same tree as this document (10,600 lines), and "line N" means a line of that file.
+The line numbers were moved by a script when the file last changed.
 
 This document is a proof sketch. It says what is proved here, where the premises come from, and in which
 order to read the files. It does not describe every file. The summary below is enough for a first
@@ -21,7 +21,7 @@ they hold.
 **The main theorem**, for `mono` `|` (`RunClose.lean`, quoted in full with its premises in section 5.1):
 
     theorem cls_lawRUNSP_done .. (nm : Nomm) ..
-        (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1)) ..
+        (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1)) ..
         (hO : OracleAt (gul := gul) w.O code env.need fuel 0)
         (hF : Fits (gul := gul) code nm subj)
         (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true) :
@@ -61,7 +61,7 @@ full order.
 
 ## 1. What `+run` does, in the words this proof uses
 
-`+run` of the door `+comp` (line 3891) takes a nomm and a goal, adds blocks to `blocks.gen`, and returns a
+`+run` of the door `+comp` (line 3977) takes a nomm and a goal, adds blocks to `blocks.gen`, and returns a
 `next`. The `next` says where the emitted code starts (`then.nex`) and what it wants of the subject
 (`laz.nex`, a `need-lazy`).
 
@@ -98,8 +98,8 @@ Each word below is a Lean definition. The file is `Run.lean` of this directory u
 
 ### 3.1 The model function of `+run`
 
-`runModel mono env snd sup nm goal region` (`LawRun.lean`) is the Lean function written after `$` of
-`+run`. Its arguments `mono`, `nm`, `goal`, `region`, `sup` are those of the Hoon gate. It is a state
+`runModel mono env snd nm goal region` (`LawRun.lean`) is the Lean function written after `$` of
+`+run`. Its arguments `mono`, `nm`, `goal`, `region` are those of the Hoon gate. It is a state
 function: it takes a state `s0` and returns `some (nex, s1)`, or `none` where the Hoon crashes.
 
 The state `GenSf` is `gen` of the door: the counters `re-gen`, `bo-gen`, `id-gen`, the maps `blocks`,
@@ -109,8 +109,10 @@ The state `GenSf` is `gen` of the door: the counters `re-gen`, `bo-gen`, `id-gen
 `+comp`, as functions of the callee: `env.need b` is `(callee-need b)`, `env.sure b` is `(callee-sure b)`,
 `env.pure b` is `pure` of the callee's code entry, `env.ring b` is its ring in `call.cole`, `env.konst b`
 is `(mean-konst b)`. It has two more fields: `env.cod b` is the flag `pure` again, as `+hinted` reads it
-from `code.long-ska` (`none` for a bell without code), and `env.sof` is the test `sof` of lines 4019 to
-4025, which decides whether a direct call is soft. `snd` is the model of `+sound`.
+from `code.long-ska` (`none` for a bell without code), and `env.sof` is the test `sof` of the case `%2`,
+which decides whether a direct call is soft: its first argument is the sock `a` of the info of the call,
+what `+know` knew of the callee's subject at the call site (`+cell-sound`). `snd` is the model of `+sound`,
+which the deferred `%mean` and `+past-if` still read.
 
 For `mono` `|` the model function is `runLCS2`, for `mono` `&` it is `runLCHR`. Both are in
 `proofs/Model/Ska/`, and `proofs/Link` proves that the pill's Nock of `+run` computes them.
@@ -121,7 +123,7 @@ For `mono` `|` the model function is `runLCS2`, for `mono` `&` it is `runLCHR`. 
 
 `nommF lib gul code fuel trace subj nm` (`proofs/Model/Ska/NommSem.lean`) runs a nomm the way `+mink`
 runs a formula. It returns a tone: `[%0 product]`, `[%1 path]` for a blocked scry, or `[%2 trace]`. A
-direct call `[%2 p q [b key]]` runs `p` and `q` and then the nomm of `b` from the table. An indirect call
+direct call `[%2 p q ~ b key a]` runs `p` and `q` and then the nomm of `b` from the table. An indirect call
 runs `+mink` on the formula it computed. A `[%mean p b q ..]` runs `p`, pushes `[%mean trap]` on the
 trace, and runs `q`. This function is what the documents call the *reference run* of a nomm.
 
@@ -190,9 +192,14 @@ code outside the part under study.
 
 ### 3.6 Running code with soft calls open: `RunS`
 
-A soft call is the `$soft-call` of line 3010: a direct call whose callee takes parts that the subject
-formula does not make by a cons. `+run` only records it in `soft.gen`, and `+soft-emit` writes its blocks
-later, from `+soft-done`.
+A soft call is the `$soft-call` of line 3096: a direct call whose callee takes parts of its subject that
+the call site does not know to be there. The test is `+cell-sound` on the sock `a` of the call's info,
+what `+know` knew of the callee's subject: the call is soft when the callee's need wants the two halves
+of a part and `a` does not show a cell there (and a part of the need could miss, or a hint runs in the
+call's two parts). For example a callee that takes `+2` and `+3` of its subject is called softly where
+`a` is `[| 0]`, an unknown noun, and strictly where `a` is `[[| |] 0 0]`, a cell of two unknown nouns.
+`+run` only records a soft call in `soft.gen`, and `+soft-emit` writes its blocks later, from
+`+soft-done`.
 
 `RunS` (`RunSoft.lean`) runs the state as it is, with the calls still recorded. At the block of a
 recorded call it does in two steps what the blocks of `+soft-emit` will do. On entry to the block it
@@ -212,7 +219,7 @@ outcome as it is. A statement `blur a = blur b` says that `a` and `b` are the sa
 blocked path, or crash traces with the same frames in the same order, where two frames of those three
 kinds count as the same whatever they hold.
 
-The reason is line 4303 and below. Where `+mink` pushes the trap itself, the compiled code pushes a
+The reason is line 4389 and below. Where `+mink` pushes the trap itself, the compiled code pushes a
 constant (`%hcp`), or the bell of the trap's arm with its arguments (`%hmp`), or a trap that `+soft-cons`
 rebuilt. The frames differ as nouns and render to the same tank.
 
@@ -226,7 +233,7 @@ say that the frames render alike, and `proofs/Sound/Converse` proves them (`mean
 
 ### 3.8 Forms
 
-A need may hold a part `[%lax g r h t]` (line 2831): the noun comes whole in `r` with `g` 0, or in parts
+A need may hold a part `[%lax g r h t]` (line 2917): the noun comes whole in `r` with `g` 0, or in parts
 with `g` 1, and the maker of the noun chooses. A *form* (`Form`) records the choice for each flag
 register. A law therefore reads "for every form on one side there is a form on the other side". A reader
 who is not interested in `%lax` can read every `f` and `f'` below as "all whole".
@@ -257,7 +264,7 @@ the pair of the two sides.
 So the law says: compiling `nm` in front of a goal gives code that first computes `nm` and then goes on
 as the goal says, and where `nm` crashes the code crashes with the same trace.
 
-**Example: `[%0 6]` toward `[%next [[%this 0v5] ~] ~ 0w7]`.** By lines 3931 to 3936 `+run` emits nothing
+**Example: `[%0 6]` toward `[%next [[%this 0v5] ~] ~ 0w7]`.** By lines 4017 to 4022 `+run` emits nothing
 and returns `then.nex = 0w7` and the need `(from 6 laz)`, whose sure part is
 `[[%none ~] [%this 0v5] [%none ~]]`. So `s1 = s0`. The left side is "enter `0w7` after `0v5` received
 `+6` of the subject, or crash if the subject has no axis 6". On the right the reference returns
@@ -276,9 +283,9 @@ of the subject is carried across the code of `p` by `+copy`. On the left the rid
     theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
         (code : Bell → Option Nomm) (nm : Nomm)
         (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-        (hcl : Cls (gul := gul) env snd code false sf none nm)
+        (hcl : Cls (gul := gul) env snd code false sf nm)
         (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-        (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+        (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
         (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
         (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
         (hw : w.okS s0 [] = true)
@@ -287,7 +294,7 @@ of the subject is carried across the code of `p` by `+copy`. On the left the rid
         (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true) :
         ∃ f', (eqRUNS (gul := gul) w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds
 
-Read aloud: let `+run` with `mono` `|`, toward `%done`, with `sup` `~`, compile the body `nm` of a
+Read aloud: let `+run` with `mono` `|`, toward `%done`, compile the body `nm` of a
 function from the state `s0` and return `nex` and `s1` (`h`). Take any subject that the annotation of
 `nm` allows (`hF`), any oracle that is right below `fuel` (`hO`), and suppose the reference run of `nm`
 on the subject ends within `fuel` (`hs`). Then the code of `s1`, run from `then.nex` with soft calls
@@ -307,17 +314,22 @@ not excluded. Section 6 says who proves them.
    bell's sock (`Annot`, the invariant of the analysis).
 2. `EnvOK env snd code`: eight facts about what the case `%2` reads. For example `pure`: a callee with
    `pure` set neither crashes nor blocks on a subject that fits its bell (when its reference run ends,
-   it ends with a product). And `sound`: where `+sound` says yes of a formula and a need, every product
-   of the formula has the parts of the need. The other six are `sure`, `sof`, `nolax`, `sofThis`,
+   it ends with a product). And `sof`: a direct call that the test `sof` leaves strict either has
+   `+cell-sound` say yes of the sock `a` of its info and the callee's need, or has no part of the need
+   that could miss and no hint in its two parts. In the first case the callee's subject has the parts of
+   the need, because it fits `a` in the strict reading, where a cell of the sock asks for a cell
+   (`Fits.directStrict` and `cellSound_parts`, `RunDirect.lean`); the fit is a premise of the
+   annotation of the call (`Annot.direct`). `sound` is the same statement for `+sound`, which only the
+   deferred `%mean` and `+past-if` read now: where `+sound` says yes of a formula and a need, every
+   product of the formula has the parts of the need. The other five are `sure`, `nolax`, `sofThis`,
    `surNoLax` and `bell`, and the docstring of `EnvOK` (`RunDirect.lean`) says what each states. (The
-   Hoon line numbers in that docstring that lie above line 5000 are from an older text of the Hoon. For
-   example it gives 7998 for `+sound-far`, which is at 8162 now.)
+   Hoon line numbers in that docstring are from an older text of the Hoon.)
 3. `SureRead env code`: the meaning of `+callee-sure`. A subject that is an atom at a node that the
    callee reads first thing crashes the callee at once.
 4. `Cls .. nm`: every case of `$` that the recursion of `$` over `nm` goes through is a proved case.
    Section 7.5 says when it holds. It excludes a direct call whose callee has no need in `env` (unless
    the call has a memo key that is a cell). Real code has none, because the callee of a direct call is a
-   bell of the code table and `+callee-need` (line 4574) answers for every such bell: from the jet, from
+   bell of the code table and `+callee-need` (line 4660) answers for every such bell: from the jet, from
    `map-local` or `top` inside the SCC, and from `nary.cache.gen` outside it, compiling the callee first
    when it is not there.
 5. `StOK s0`, `StatPre s0 ..`, `w.okS s0 []`: the start state and the world are well formed. Every label
@@ -328,7 +340,7 @@ not excluded. Section 6 says who proves them.
    subjects `P` and a formula `f` with `Annot code P f nm`, and the subject is in `P`), so every direct
    call of `nm` meets a subject that fits its bell. It also has (FOL), `FolAt`: at a direct call, a
    formula part that the code does not run, because `+safe-fol-fol` let the compiler skip it (line
-   4099), returns a product whenever its reference run ends. Both hold for every subject that fits the
+   4185), returns a product whenever its reference run ends. Both hold for every subject that fits the
    bell's sock. The first is the invariant of the analysis and the second is what `+safe-fol-fol` checks
    (`CodeOKS.folOK`, `proofs/Sound/Compile/FinInline.lean`).
 
@@ -338,7 +350,7 @@ not excluded. Section 6 says who proves them.
         (code : Bell → Option Nomm) (nm : Nomm)
         (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
         (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-        (h : runModel true env snd none nm CGoalL.done region s0 = some (nex, s1))
+        (h : runModel true env snd nm CGoalL.done region s0 = some (nex, s1))
         (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hsf : softFree s1 = true)
         (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
         (hw : w.ok s0 [] = true)
@@ -349,7 +361,7 @@ not excluded. Section 6 says who proves them.
 
 It is the same sentence for `mono` `&`, with `Run` in the place of `RunS` (`eqRUN` is `eqRUNS` with
 `Run` and `K`). At `mono` `&` `+run` records no soft call, and a `%mean` without a constant is compiled
-as a plain hint (line 4310). So the theorem needs neither `SureRead` nor `Cls`: it holds for every nomm.
+as a plain hint (line 4396). So the theorem needs neither `SureRead` nor `Cls`: it holds for every nomm.
 It has one premise of its own, `hsf`: no soft call is recorded in the state `s1` that `+run` returned.
 That is a theorem for the compile by subject (`fin_mono_open`, `proofs/Sound/Compile/FinMono.lean`,
 gives it together with the run).
@@ -369,7 +381,7 @@ function of `+soft-done`, then run". `DoneOK` says that a list of facts about on
 some calls are already written and the others are still recorded. `hB` says that the oracle does not
 look at the content of mean frames. `hpre` (`RecPre`) says that the requests name registers and labels
 of the state. The directory `proofs/Sound/Compile` uses the theorem at the state behind `+coerce-lazy`,
-with no request, which is where the Hoon calls `+soft-done` (line 3596, `FinOpen.lean`).
+with no request, which is where the Hoon calls `+soft-done` (line 3682, `FinOpen.lean`).
 
 ## 6. Where the premises come from
 
@@ -385,10 +397,10 @@ pokes keep (README of `proofs/Sound`).
 |---|---|---|
 | `runModel .. = some (nex, s1)` | the model function returned | it is the hypothesis. `proofs/Link` ties the model function to the pill, `proofs/Total` proves it returns |
 | `CodeOK` | the invariant of `code.long-ska` | `proofs/Sound/Analysis`, read through the invariant of the state (`codeOKS.toCodeOK`) |
-| `EnvOK`, `SureRead` | what `+callee-need`, `+callee-sure`, `pure`, `+sound` promise | `proofs/Sound/Compile` (`envOK_envOf`, `sureRead_envOf` of `FinEnvSure.lean`, used by `st_env` of `FinEnvRead.lean`), from the invariant of the cache `nary`, `sure` and of `map-local` |
+| `EnvOK`, `SureRead` | what `+callee-need`, `+callee-sure`, `pure`, `+sound` and the test `sof` of a direct call promise | `proofs/Sound/Compile` (`envOK_envOf`, `sureRead_envOf` of `FinEnvSure.lean`, used by `st_env` of `FinEnvRead.lean`), from the invariant of the cache `nary`, `sure` and of `map-local` |
 | `Cls` | the nomm has the side conditions of section 7.5 | `proofs/Sound/Compile` (`clsSide_of_called` of `FinClsSide.lean`), then `Cls.of_side` here |
 | `OracleAt` or `OracleAtA` | the calls are answered as the reference answers them, below the fuel | it stays a premise up to the contract of an entry. There it is proved of ONE oracle, the one that answers every call by running `+mink` with a capped fuel (`minkO`, `proofs/Sound/Compile/FinOracleM.lean`; `srcO_atA`, `proofs/Sound/Compile/FwdOracle.lean`). The README of `proofs/Sound` says how the contract passes from that oracle to the interpreter's own calls |
-| `Fits code nm subj` | the annotation holds on the subject | for a compile by subject, `fits_of_table` (`proofs/Sound/Compile/FinProg.lean`): from `CodeOK`, from (FOL) of the table (`FolOK`) and from "the subject fits the bell's sock". A compile by arguments compiles the nomm with the small callees inlined (`+inlined`, line 3323), and `Fits` of that nomm is `naryBornL_inputs` (`proofs/Sound/Converse/BwdInlFits.lean`) |
+| `Fits code nm subj` | the annotation holds on the subject | for a compile by subject, `fits_of_table` (`proofs/Sound/Compile/FinProg.lean`): from `CodeOK`, from (FOL) of the table (`FolOK`) and from "the subject fits the bell's sock". A compile by arguments compiles the nomm with the small callees inlined (`+inlined`, line 3409), and `Fits` of that nomm is `naryBornL_inputs` (`proofs/Sound/Converse/BwdInlFits.lean`) |
 | `StOK`, `StatPre`, `w.okS` | well-formed start | `stOK_gen0` and `okS_enter` (`proofs/Sound/Compile/FinCompose.lean`); `StatPre` at the goal `%done` with an empty region is three statements about an empty list |
 
 Nothing in this directory is assumed and left open. Every premise in the table is a theorem somewhere
@@ -423,7 +435,7 @@ The law also carries a *class of needs*: a property `G` that is assumed of the g
 of the need returned, so that the conclusion of one call is the premise of the next. At `mono` `|` the
 class is `Ents (PieceE env.need)` (`RunNext.lean`). It says of each entry of the need that stands at a
 soft label that it agrees with the record of its soft call. A *soft label* is the `$soft-part` of line
-3037: the name of an entry of a lazy need that is a need of a part of the subject of a soft call.
+3123: the name of an entry of a lazy need that is a need of a part of the subject of a soft call.
 
 ### 7.2 Tools for running open code
 
@@ -467,11 +479,11 @@ A file whose name ends in `Soft` is the same law for a need that has entries at 
 
 | case of `$` (Hoon lines) | files |
 |---|---|
-| `[p q]` (3896 to 3929) | `RunCons.lean`, `RunConsN.lean`, `RunConsLaw.lean` |
-| `[%0 ax]` (3931) | `RunZero.lean` |
-| `[%1 k]` (3938) | `RunOne.lean`, `RunMedeNext.lean`, `RunMedeLaw.lean` |
-| `[%2 p q ~]`, indirect (3957) | `RunNok.lean`, `RunTwo.lean` |
-| `[%2 p q [b key]]`, `mono` `\|`, not soft | `RunCall.lean`, `RunCallN.lean`, `RunDirect.lean` (the dropped call of a pure callee too) |
+| `[p q]` (3982 to 4015) | `RunCons.lean`, `RunConsN.lean`, `RunConsLaw.lean` |
+| `[%0 ax]` (4017) | `RunZero.lean` |
+| `[%1 k]` (4024) | `RunOne.lean`, `RunMedeNext.lean`, `RunMedeLaw.lean` |
+| `[%2 p q ~]`, indirect (4043) | `RunNok.lean`, `RunTwo.lean` |
+| `[%2 p q ~ b key a]`, `mono` `\|`, not soft | `RunCall.lean`, `RunCallN.lean`, `RunDirect.lean` (the dropped call of a pure callee too) |
 | the same, soft | `RunBorn.lean`, `RunBornCut.lean`, `RunBornTail.lean` |
 | the same, `mono` `&` | `RunMono.lean`, `RunMonoCall.lean` |
 | `[%3 p]`, `[%4 p]`, `[%5 p q]` | `RunLoob.lean`, `RunInc.lean`, `RunOpsNext.lean` |
@@ -499,7 +511,7 @@ with `_H` at the end, and two cases exist only there: `law_two_mono_H` (`RunMono
 Every path of `[%2 p q info]` ends the same way (compile the formula part, `+past`, compile the subject
 part, `+copy`), and the cons shares that ending. It is proved once in `RunPair.lean` and its neighbours.
 
-**How one case goes: `[%7 p q]`.** The Hoon is two lines (4251, 4252): compile `q` toward the goal, then
+**How one case goes: `[%7 p q]`.** The Hoon is two lines (4337, 4338): compile `q` toward the goal, then
 compile `p` toward what that returned. The proof applies the law of `q` and then the law of `p`. The law
 of `p` says that the new code computes `p` on the subject and then does `K` with the product, which is
 "run from `then.nex-q` with the need of `q` met for the product". The law of `q` says that this run
@@ -507,13 +519,13 @@ computes `q` on that product and then does what the goal says. The reference run
 same two steps. The frame of `p`'s call is what keeps the law of `q` true after the blocks of `p` were
 added.
 
-The case passes `sup` (`sup `p.nomm`, line 4251), which `+made` reads at line 4020. So the laws carry
-the premise (SUP), `SupOK` of `RunLaw.lean`: when `sup` is `[~ p0]`, the subject is a product of `p0`.
-For the body of a function `sup` is `~`.
+The case passes nothing else down: the soft test of a direct call inside `q` reads the sock `a` of the
+call's own info (`+cell-sound`), not the formula `p` that made the subject, so the laws carry no premise
+about where the subject came from.
 
 ### 7.5 Every nomm: `RunClose.lean`
 
-`Cls env snd code mono sf sup nm` is an inductive predicate with one constructor for each proved case of
+`Cls env snd code mono sf nm` is an inductive predicate with one constructor for each proved case of
 `$`. For example `ClsG.six` says that `[%6 p q r]` is in the class when `p`, `q` and `r` are. The
 theorems `closesE` (`mono` `|`) and `closes_HA` (`mono` `&`) are the induction, on the derivation of
 `Cls`: every nomm of the class has `LawA`. Each step of the induction is one line that cites the law of
@@ -563,8 +575,8 @@ The general version was made for `proofs/Sound/Converse`. That direction starts 
 returned" and has to produce a run of the reference, so it cannot assume that the reference run of a
 callee ends. It uses the law at answers taken from the code's own run.
 
-The forward direction of the contract uses the general version as well, at the answers `capB code gul c`
-(`proofs/Sound/Compile/FwdOracle.lean`): a call is answered as `+mink` answers it within the fuel `c`.
+The forward direction of the contract uses the general version as well, at the answers `CallAns.capM code gul c`
+(`proofs/Sound/Compile/FinNommAns.lean`): a call is answered as `+mink` answers it within the fuel `c`.
 The reason is the oracle. The forward clause of the contract is proved first under one fixed oracle,
 which answers every call by `+mink` with the fuel capped at `c` (`minkO`), and the law over answers is
 what holds under such an oracle (`srcO_atA`). So a reader of the final theorem cannot ignore `ans`. A
@@ -613,7 +625,7 @@ The two statements that the rest of the proof uses are in `proofs/Total` (file
       ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
         EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
         SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
-        runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+        runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
         PreOptNRest nex s1
 
     theorem walkGivesOptimizerInput : WalkGivesOptimizerInput

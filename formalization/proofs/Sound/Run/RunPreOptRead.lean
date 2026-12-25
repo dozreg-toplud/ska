@@ -83,14 +83,14 @@ theorem preOptRead_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat
 back, at every nomm of `Cls`, `mono` `|`. -/
 theorem run_preOptRead (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     (∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s1.g.blocks o = some b → r ∉ Opt.blockDefs b) ∧
     (∀ e ∈ nex.laz.ents, ∀ p c, HoonMap.get s1.sofp e.o = some p → HoonMap.get s1.soft p.o = some c →
       ∃ b, HoonMap.get s1.g.blocks c.head = some b ∧ b.fin = Termin.hop ⟨[], p.o⟩) ∧
     (∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, q.1 < s1.g.re ∧ ∀ r ∈ flattenNeed q.2.1, r < s1.g.re) := by
-  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
@@ -101,8 +101,8 @@ theorem run_preOptRead (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 theorem run_preOptRead_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s1.g.blocks o = some b → r ∉ Opt.blockDefs b) ∧
     (∀ e ∈ nex.laz.ents, ∀ p c, HoonMap.get s1.sofp e.o = some p → HoonMap.get s1.soft p.o = some c →
       ∃ b, HoonMap.get s1.g.blocks c.head = some b ∧ b.fin = Termin.hop ⟨[], p.o⟩) ∧
@@ -123,12 +123,12 @@ theorem run_post_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm 
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     SoftNone s1 ∧ Post (GenSf.ofGen gen0) s1 CGoalL.done [] nex := by
-  have h' : runH env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runH env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel, runH] using hrun
   have H := (closes_HA (gul := gul) (ans := default) env snd (fun _ => none) codeOK_empty (hst.empty hsound)
-    EntClass.noSoft (Cls.all_H nm false none) rfl).flat CGoalL.done [] (GenSf.ofGen gen0) s1 nex h' trivial
+    EntClass.noSoft (Cls.all_H nm false) rfl).flat CGoalL.done [] (GenSf.ofGen gen0) s1 nex h' trivial
     (fun x => HoonMap.get_empty x) stOK_gen0 trivial
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   exact ⟨H.1, H.2.1⟩
@@ -139,7 +139,7 @@ theorem run_preOptRead_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s1.g.blocks o = some b → r ∉ Opt.blockDefs b) ∧
     (∀ e ∈ nex.laz.ents, ∀ p c, HoonMap.get s1.sofp e.o = some p → HoonMap.get s1.soft p.o = some c →
       ∃ b, HoonMap.get s1.g.blocks c.head = some b ∧ b.fin = Termin.hop ⟨[], p.o⟩) ∧

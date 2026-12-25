@@ -18,7 +18,7 @@ TM (CRX FinMap)` (`Frame.cacheNoun`).  A link needs the model in the type that h
   (`gutByB_link`, `getByB_link`: `gutByT_link`, `getByT_link` with the encoders written out, in the form a run meets them),
   and the product of `+callee-sure` as the run leaves it (`calleeSureX_noun`).
 
-The Hoon (4569, 4589):
+The Hoon (4655, 4675):
 
 ```hoon
 ++  callee-sure
@@ -50,14 +50,14 @@ abbrev CacheX := PokeM.Cache FinMap TM (CRX FinMap)
 
 /-! ## The restated functions -/
 
-/-- **`+callee-sure`** (Hoon 4569) on the cache of the poke model. -/
+/-- **`+callee-sure`** (Hoon 4655) on the cache of the poke model. -/
 noncomputable def calleeSureX (c : CacheX) (b : Bell) : NeedOrd := (Treap.get c.rest.sure b).getD NeedOrd.none
 
-/-- **`+callee-compiled`** (Hoon 4589) on a hit of `nary.cache.gen`, on the cache of the poke model. -/
+/-- **`+callee-compiled`** (Hoon 4675) on a hit of `nary.cache.gen`, on the cache of the poke model. -/
 noncomputable def calleeCompiledX (c : CacheX) (b : Bell) : Option NeedOrd := (Treap.get c.nary b).map (·.need)
 
-/-- **`+callee-compiled`** (Hoon 4589 to 4597) with the map `m` that `+compile-scc-in` returns at a miss: on a hit
-the need of the stored straight, on a miss the need of the callee's straight in `m` (4597 reads `m`, not the
+/-- **`+callee-compiled`** (Hoon 4675 to 4683) with the map `m` that `+compile-scc-in` returns at a miss: on a hit
+the need of the stored straight, on a miss the need of the callee's straight in `m` (4683 reads `m`, not the
 cache). -/
 noncomputable def calleeCompiledM (c : CacheX) (m : FinMap Bell (Straight TM)) (b : Bell) : Option NeedOrd :=
   match Treap.get c.nary b with
@@ -74,25 +74,25 @@ noncomputable def compiledMonoM (c cT : CacheX) (s : Straight TM) (b : Bell) : O
 
 /-- **`+compiled-nary`** with the product `[m cT]` that `+compile-scc` returns at a miss: on
 a hit of `nary.cache.state` the stored straight and the cache as it was, on a miss the straight of `b` in `m`
-(9975 reads `m`, not the cache) and the cache `cT`. -/
+(10075 reads `m`, not the cache) and the cache `cT`. -/
 noncomputable def compiledNaryM (c cT : CacheX) (m : FinMap Bell (Straight TM)) (b : Bell) :
     Option (Straight TM × CacheX) :=
   match Treap.get c.nary b with
   | some s => some (s, c)
   | none => (Treap.get m b).map fun s => (s, cT)
 
-/-- **`+scc-of`** (Hoon 3264) ON A HIT of `sccs` (3268): the stored set, `sccs` as it was.  `none` is a miss
+/-- **`+scc-of`** (Hoon 3350) ON A HIT of `sccs` (3354): the stored set, `sccs` as it was.  `none` is a miss
 (where the Hoon runs `+tarjan`); the compile on demand calls `+scc-of` only at bells that the scan of the root
 reached, where it is a hit. -/
 noncomputable def sccOfHitX (sccs : FinMap Bell (FinMap Bell Unit)) (b : Bell) : Option (FinMap Bell Unit) :=
   Treap.get sccs b
 
-/-- The gate of the `+turn` of `+compile-scc-in` at a hit (Hoon 3470, `|=(b=bell [b (~(got by nary.cache) b)])`):
+/-- The gate of the `+turn` of `+compile-scc-in` at a hit (Hoon 3557, `|=(b=bell [b (~(got by nary.cache) b)])`):
 the bell with its stored straight; `none` where `got:by` crashes. -/
 noncomputable def sccPairX (nary : FinMap Bell (Straight TM)) (b : Bell) : Option (Bell × Straight TM) :=
   (Treap.get nary b).map fun s => (b, s)
 
-/-- **`+compile-scc-in` AT A HIT** (Hoon 3468 to 3470): when every member of the set has a straight in
+/-- **`+compile-scc-in` AT A HIT** (Hoon 3554 to 3556): when every member of the set has a straight in
 `nary.cache`, the map of the members' straights (`gas:by` of the pairs, on the empty map).  `none` is the other
 branch (the passes of the class). -/
 noncomputable def sccInHitX (sc : FinMap Bell Unit) (nary : FinMap Bell (Straight TM)) :
@@ -167,10 +167,10 @@ theorem calleeSureX_noun (c : CacheX) (b : Bell) :
   unfold calleeSureX
   cases Treap.get c.rest.sure b <;> rfl
 
-/-! ## `+callee-need` (Hoon 4574) on the typed tables, at a cache without a miss -/
+/-! ## `+callee-need` (Hoon 4660) on the typed tables, at a cache without a miss -/
 
 /-- **`+callee-need` with no hot jet** (the top issues no `%jets` poke: `jets-hot` is `~`, so the `biff` of Hoon
-4578 is `~`): a member of the SCC reads `map-local`, then `top`, then `[%none ~]`; another bell is
+4664 is `~`): a member of the SCC reads `map-local`, then `top`, then `[%none ~]`; another bell is
 `+callee-compiled` (here: on a hit). -/
 noncomputable def calleeNeedX (scc : FinMap Bell Unit) (ml : FinMap Bell (Straight TM)) (top : FinMap Bell NeedOrd)
     (c : CacheX) (b : Bell) : Option NeedOrd :=

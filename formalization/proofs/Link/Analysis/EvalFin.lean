@@ -4,7 +4,7 @@ import proofs.Sound.Analysis.PokeFlags
 /-!
 # `+eval-finalized` on the code table
 
-The gate `+eval-finalized` (Hoon 1942) takes `[b=bell code=(map bell code-entry)]`: the code table is `CodeTab`
+The gate `+eval-finalized` (Hoon 2015) takes `[b=bell code=(map bell code-entry)]`: the code table is `CodeTab`
 (`proofs/Link/Molds/CodeTab.lean`).  Its trap `nomm-loop` is the model's `PokeF.efGo` on the flag table of the code
 table, `CodeTab.flags` (`pure:(~(got by code) b)`, `total:(~(got by code) b)` of the `%2` case: the `+got:by` crashes
 where the bell is not there, the model's `none`).  The gate: `efFin`, the trap on `less.b` and `nomm:(~(got by code)
@@ -125,8 +125,8 @@ theorem efGo_dropT (ft : PokeF.FlagTab) : ∀ (n : Nomm) (sub : Sock) (r : Sock 
     obtain ⟨rp, hp, rq, hq, rfl⟩ := h
     obtain ⟨rp', hp', e1, e2, e3⟩ := ihp sub rp hp
     obtain ⟨rq', hq', f1, f2, f3⟩ := ihq sub rq hq
-    refine ⟨(So.knit rp'.1 rq'.1, rp'.2.1 && rq'.2.1, rp'.2.2 && rq'.2.2), by simp [PokeF.efGo, hp', hq'], ?_, ?_, ?_⟩
-    · show So.knit rp'.1 rq'.1 = So.knit rp.1 rq.1
+    refine ⟨(So.knitFold rp'.1 rq'.1, rp'.2.1 && rq'.2.1, rp'.2.2 && rq'.2.2), by simp [PokeF.efGo, hp', hq'], ?_, ?_, ?_⟩
+    · show So.knitFold rp'.1 rq'.1 = So.knitFold rp.1 rq.1
       rw [e1, f1]
     · show (rp'.2.1 && rq'.2.1) = (rp.2.1 && rq.2.1)
       rw [e2, f2]
@@ -167,12 +167,10 @@ theorem efGo_dropT (ft : PokeF.FlagTab) : ∀ (n : Nomm) (sub : Sock) (r : Sock 
   | n6 a q s _ ihq ihs =>
     intro sub r h
     simp only [PokeF.efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨ry, hy, rn, hn, rfl⟩ := h
+    obtain ⟨ry, hy, rn, hn, s, hs, rfl⟩ := h
     obtain ⟨ry', hy', e1, _, _⟩ := ihq sub ry hy
     obtain ⟨rn', hn', f1, _, _⟩ := ihs sub rn hn
-    refine ⟨(So.purr ry'.1 rn'.1, false, false), by simp [PokeF.efGo, hy', hn'], ?_, rfl, id⟩
-    show So.purr ry'.1 rn'.1 = So.purr ry.1 rn.1
-    rw [e1, f1]
+    exact ⟨(s, false, false), by simp [PokeF.efGo, hy', hn', e1, f1, hs], rfl, rfl, id⟩
   | n7 p q ihp ihq =>
     intro sub r h
     simp only [PokeF.efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -186,11 +184,11 @@ theorem efGo_dropT (ft : PokeF.FlagTab) : ∀ (n : Nomm) (sub : Sock) (r : Sock 
   | n10 a v q ihv ihq =>
     intro sub r h
     simp only [PokeF.efGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨don, hd, rec, hr, got, hg, s, hs, rfl⟩ := h
+    obtain ⟨don, hd, rec, hr, got, hg, s, ⟨dn, hdn, hs⟩, rfl⟩ := h
     obtain ⟨don', hd', e1, e2, e3⟩ := ihv sub don hd
     obtain ⟨rec', hr', f1, f2, f3⟩ := ihq sub rec hr
     refine ⟨(s, rec'.2.1 && don'.2.1 && got, rec'.2.2 && don'.2.2 && got), ?_, rfl, ?_, ?_⟩
-    · simp [PokeF.efGo, hd', hr', f1, e1, hg, hs]
+    · simp [PokeF.efGo, hd', hr', f1, e1, hg, hdn, hs]
     · show (rec'.2.1 && don'.2.1 && got) = (rec.2.1 && don.2.1 && got)
       rw [e2, f2]
     · exact band_imp (band_imp f3 e3) id

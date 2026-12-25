@@ -58,8 +58,7 @@ structure NeedKeeps
   full : ∀ st s f p st', QRet.InvM (gul := gul) libT st → pk st (Ovum.full s f) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
-/-- `Total.NeedKeeps` is `QRet.NeedKeeps` (`proofs/Sound/Compile/FinGapC.lean`), field by field: the two texts are one
-(checked at the common head `f9abfdea`). -/
+/-- `Total.NeedKeeps` is `QRet.NeedKeeps` (`proofs/Sound/Compile/FinGapC.lean`), field by field: the two texts are one. -/
 theorem NeedKeeps.toFin
     {pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))}
     (h : NeedKeeps (gul := gul) pk) : QRet.NeedKeeps (gul := gul) pk :=

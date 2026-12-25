@@ -18,14 +18,21 @@ again (`[9 2 10 [6 0 11] 0 15]`), so `D` (and with it `fol-new`,
 
 The loop reads nothing else of `D`: of `folSubj` it reads `gen` and the rest,
 of `s` only `sock.prod.s`.  So `ResIsW`, which quantifies over the whole
-`dirSubj`, holds of any `res` that is a function of the identity and `gen`.
+`dirSubj` and over `id-there`, holds of any `rl` that is a function of the
+call's own identity `[sock.prod.s fol-new]`, of `id-there` and of `gen`.
 
 In the `%rec` branch the Hoon patches the product of the function in progress
 with `sock.prod.s` (`(patch-prod [prod map]:d sock.prod.s)`, the sample
-`[... 0 32756]` of the gate at `[9 22 0 0x7ffffff]`), the subject sock the loop
-began with, not with the current `id-there`.  `resolveStepH` is written after
-the Hoon, and `Ana.resolveStep` patches with `orig.1` as well.  The case theorem `resolve_stepW` is stated over
-an evaluator (`nockW c` with `c` equal to `nock` off `FFar`), and `c := nock` is one case.
+`[... 0 32756]` of the gate at `[9 22 0 0x7ffffff]`), the sock of the call's
+site as it is, not with the current `id-there`.  The two differ from the first
+turn on: the trap begins the loop at `[(fold-dark sock.prod.s) fol-new]` (an
+identity knows no `[| |]`; that step is before the loop and not in this file,
+the model has it in `Ana.resolveR`), and a `%he` step generalizes `id-there`
+further.  `resolveStepH` is written after the Hoon with `orig` the pair
+`[sock.prod.s fol-new]`, and `Ana.resolveStep` patches with `orig.1` as well.
+The case theorem `resolve_stepW` is stated over an evaluator (`nockW c` with
+`c` equal to `nock` off `FFar`) and over any `id-there`, and `c := nock` is one
+case.
 -/
 
 namespace Formalization
@@ -35,9 +42,9 @@ open Nock Pill SkaModel Hoon SkaModel.Ana
 
 variable {M : Type → Type → Type} [Treap M] {R : Type}
 
-/-- One turn of the loop `resolve` as the Hoon has it: `Ana.resolveStep`, except
-that the `%rec` branch patches the product with the original subject sock
-`orig.1`. -/
+/-- One turn of the loop `resolve` as the Hoon has it, the text of
+`Ana.resolveStep`: the `%rec` branch patches the product with `orig.1`, the
+sock of the call's site as it is. -/
 def resolveStepH (env : Env R) (resolve : ResGo M R) (analyze : AnaGo M R) (orig idT : Ident)
     (gen : GenS M R) : Option ((Ident × FDatum M) × GenS M R) :=
   match Treap.get gen.st.g idT with

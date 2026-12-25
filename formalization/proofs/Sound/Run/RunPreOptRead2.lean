@@ -86,11 +86,11 @@ theorem rsrc_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex
 theorem run_rsrc_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     ∀ k k' op r, op ∈ reqOps s1.soft k → r ∈ Opt.aliasReads op →
       unproxy s1.g.cond r ∉ (reqOps s1.soft k').filterMap Opt.aliasDst := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using hrun
   have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
     (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
@@ -102,8 +102,8 @@ table), from the first state of the walk. -/
 theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (((needRegs nex).Nodup ∧ ∀ r ∈ needRegs nex, HoonMap.get s1.g.cond r = none) ∧
       (∀ b, HoonMap.get s1.g.blocks nex.th.there = some b → nex.th.args.length = b.par.length) ∧
       ((∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s1.g.re) ∧
@@ -112,7 +112,7 @@ theorem run_preOptRead2_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
       (∀ r ∈ needRegs nex, ∀ k, r ∉ (reqOps s1.soft k).filterMap Opt.aliasDst)) ∧
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ x ∈ flattenNeed e.sure.ned,
       ∀ k op r, op ∈ reqOps s1.soft k → r ∈ Opt.aliasReads op → unproxy s1.g.cond r ≠ x := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using hrun
   have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
     (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
@@ -203,12 +203,12 @@ theorem args_post {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex
 theorem run_args_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     ∀ o b j r, HoonMap.get s1.g.blocks o = some b → j ∈ Opt.getJmps b.fin → some r ∈ j.args →
       ∀ k, unproxy s1.g.cond r ∉ (reqOps s1.soft k).filterMap Opt.aliasDst ∧
         unproxy s1.g.cond r ∉ Total.entSoft nex s1 k := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using hrun
   have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
     (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
@@ -220,7 +220,7 @@ theorem run_preOptRead2_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Boo
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (((needRegs nex).Nodup ∧ ∀ r ∈ needRegs nex, HoonMap.get s1.g.cond r = none) ∧
       (∀ b, HoonMap.get s1.g.blocks nex.th.there = some b → nex.th.args.length = b.par.length) ∧
       ((∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s1.g.re) ∧
@@ -271,10 +271,10 @@ empty table), from the first state of the walk. -/
 theorem run_blkShape_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     BlkShape s1 := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using hrun
   have H := (closesPA_empty (gul := gul) (ans := default) (Ev := False) hst hsound hcl).flat CGoalL.done []
     (GenSf.ofGen gen0) s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
@@ -286,8 +286,8 @@ the statics**, in the texts. -/
 theorem run_shapePreOptN_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {nm : Nomm} (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (∀ o b, HoonMap.get s1.g.blocks o = some b → b.par.Nodup) ∧
     (∀ o b j, HoonMap.get s1.g.blocks o = some b → TotOpt.twoWay b.fin = true → j ∈ Opt.getJmps b.fin →
       j.args = []) ∧
@@ -301,7 +301,7 @@ theorem run_blkShape_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     BlkShape s1 :=
   (run_post_static_H (gul := gul) hst hsound hrun).2.shape blkShape_gen0
 
@@ -316,8 +316,8 @@ statics**, in the text. -/
 theorem run_proxy_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ r ∈ Opt.blockDefs b, HoonMap.get s1.g.cond r = none) ∧
     ∀ k e, HoonMap.get s1.g.cond k = some e → HoonMap.get s1.g.cond e.1 = none :=
   (run_blkShape_static (gul := gul) hst hsound hcl hrun).cel.proxyText
@@ -328,16 +328,16 @@ register between. -/
 theorem run_cel_static {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     ∀ o b i p r, HoonMap.get s1.g.blocks o = Option.some b →
       (b.body.map (renPole (unproxy s1.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
       ∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s1.g.cond)))[j]? = Option.some (Pole.cel r) ∧
         ∀ l, j < l → l < i → ∀ q, (b.body.map (renPole (unproxy s1.g.cond)))[l]? = Option.some q →
           Opt.aliasDst q ≠ Option.some r := by
-  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+  have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using hrun
-  have hns : ¬ BySub s1 := walkNoSub env snd none nm CGoalL.done [] _ s1 nex h' not_bySub_gen0
+  have hns : ¬ BySub s1 := walkNoSub env snd nm CGoalL.done [] _ s1 nex h' not_bySub_gen0
   intro o b i p r hb hp hs
   have e : splitOf p = Glue.splitReg p := by cases p <;> rfl
   exact (run_blkShape_static (gul := gul) hst hsound hcl hrun).cel.celText hns o b i p r hb hp (by rw [e]; exact hs)
@@ -348,7 +348,7 @@ theorem run_proxy_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (∀ o b, HoonMap.get s1.g.blocks o = some b → ∀ r ∈ Opt.blockDefs b, HoonMap.get s1.g.cond r = none) ∧
     ∀ k e, HoonMap.get s1.g.cond k = some e → HoonMap.get s1.g.cond e.1 = none :=
   (run_blkShape_static_H (gul := gul) hst hsound hrun).cel.proxyText
@@ -359,7 +359,7 @@ theorem run_shapePreOptN_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     (∀ o b, HoonMap.get s1.g.blocks o = some b → b.par.Nodup) ∧
     (∀ o b j, HoonMap.get s1.g.blocks o = some b → TotOpt.twoWay b.fin = true → j ∈ Opt.getJmps b.fin →
       j.args = []) ∧

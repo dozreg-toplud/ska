@@ -3,7 +3,7 @@ import proofs.Total.FastPoke
 /-!
 # The scan stores the registrations with `new` emptied, as the Hoon does
 
-`+ska-poke` writes `root`, `core`, `batt` and `arms` of the registrations into `jets.lon` (Hoon 1915 to 1921) and
+`+ska-poke` writes `root`, `core`, `batt` and `arms` of the registrations into `jets.lon` (Hoon 1988 to 1994) and
 hands `(flop new.regs)` to its caller in the product: the stored state has no `new`.  The scan of the model (`scanX`,
 `proofs/Total/ScanLoop.lean`) stored the registrations as the analysis leaves them, `new` included: a value with no
 slot in the state's noun.  It was dead (every reader of the stored registrations goes through `RegsX.fresh`), but no

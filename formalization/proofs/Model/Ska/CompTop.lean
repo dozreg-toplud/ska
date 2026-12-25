@@ -211,6 +211,14 @@ def laxSt (s : NeedOrd) : NeedOrd :=
   | NeedOrd.both _ _ => uniOrd (ordTel s) NeedOrd.this
   | _ => ordTel s
 
+/-- The flag `whole` of `+lax-ord`: the blocks want the noun whole (the shape is a `%this` or
+a `%both`). -/
+def laxWhole (s : NeedOrd) : Bool :=
+  match s with
+  | NeedOrd.this => true
+  | NeedOrd.both _ _ => true
+  | _ => false
+
 theorem uniOrd_this_size (x : NeedOrd) : (uniOrd x NeedOrd.this).size ≤ x.size := by
   unfold uniOrd
   cases x <;> simp [NeedOrd.size]
@@ -239,7 +247,8 @@ set_option linter.unusedVariables false in
 /-- **`+lax-ord`**: the need that the lazy blocks past a fork have of its product, from what
 they may want of it (`s`) and how the branches hold it (`a`, `b`).  A part that the blocks want whole or not at
 all is asked for whole.  Of the rest, a part that both branches have whole is asked for whole; one that both
-make of parts, in parts; any other is `%lax`. -/
+make of parts, in parts; any other is asked for whole where the blocks want it whole (`laxWhole`), and is
+`%lax` otherwise. -/
 def laxOrd (s : NeedOrd) (a b : Lay) : NeedOrd :=
   if hn : s = NeedOrd.none then s else
   let a' := if a = Lay.x then b else a
@@ -251,7 +260,9 @@ def laxOrd (s : NeedOrd) (a b : Lay) : NeedOrd :=
   | Lay.cell ha ta, Lay.cell hb tb =>
     let x := consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb)
     if x = NeedOrd.none then NeedOrd.this else x
-  | a', b' => NeedOrd.lax (laxOrd (laxSh s) (layHed a') (layHed b')) (laxOrd (laxSt s) (layTel a') (layTel b'))
+  | a', b' =>
+    if laxWhole s then NeedOrd.this else
+    NeedOrd.lax (laxOrd (laxSh s) (layHed a') (layHed b')) (laxOrd (laxSt s) (layTel a') (layTel b'))
 termination_by s.size
 decreasing_by
   all_goals first | exact laxSh_size s hn ht | exact laxSt_size s hn ht

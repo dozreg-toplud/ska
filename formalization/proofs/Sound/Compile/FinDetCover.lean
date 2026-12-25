@@ -372,7 +372,7 @@ theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock
   | void => simp [sweepRes] at e
   | mk cape data =>
     simp only [sweepRes, if_true] at e
-    cases e1 : runShape (S := LS) env Option.none nm GoalS.done rsSt0 with
+    cases e1 : runShape (S := LS) env nm GoalS.done rsSt0 with
     | none => rw [e1] at e; cases e
     | some ls =>
       obtain ⟨l, st⟩ := ls
@@ -395,7 +395,7 @@ theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock
             simp only [Option.map_some, Option.some.injEq] at e
             subst e
             have hok : LazeOK st.idg l :=
-              (sr_det (runShape_ret env nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0
+              (sr_det (runShape_ret env nm hs GoalS.done rsSt0
                 (lazeOK_this _)) e1).2.1
             exact ⟨tr_of_runShape hkon hs e1, fun x y hx hy h => cover_laze hok hk e2 e3 hx hy h⟩
 

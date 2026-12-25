@@ -54,10 +54,10 @@ theorem nomm_inj : ∀ {a b : Nomm}, a.toNoun = b.toNoun → a = b := by
     intro b h; cases b <;> simp [Nomm.toNoun, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, Tag.mean] at h ⊢
     refine ⟨ihp h.1, ihq h.2.1, ?_⟩
     refine unitNoun_inj_of (fun x y e => ?_) h.2.2
-    obtain ⟨b1, k1⟩ := x
-    obtain ⟨b2, k2⟩ := y
+    obtain ⟨b1, k1, a1⟩ := x
+    obtain ⟨b2, k2, a2⟩ := y
     simp only [Noun.cell.injEq] at e
-    rw [Bell.toNoun_inj_iff.1 e.1, unitNoun_id_inj e.2]
+    rw [Bell.toNoun_inj_iff.1 e.1, unitNoun_id_inj e.2.1, Sock.toNoun_inj_iff.1 e.2.2]
   | n3 p ih => intro b h; cases b <;> simp [Nomm.toNoun, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, Tag.mean] at h ⊢; exact ih h
   | n4 p ih => intro b h; cases b <;> simp [Nomm.toNoun, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, Tag.mean] at h ⊢; exact ih h
   | n5 p q ihp ihq =>

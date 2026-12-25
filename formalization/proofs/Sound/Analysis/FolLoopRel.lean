@@ -82,6 +82,7 @@ theorem provO_yes (y n : Noun) : ProvO y (Sock.mk Cape.yes n) (A 0) (some n) whe
   nonvoid := by simp
   exact := exactAt_zero _ _
   const := fun π _ => fitsOpt_sockAt π (show Fits (Sock.mk Cape.yes n) n from rfl)
+  dark := fun π _ h => absurd h (capeAt_yes_ne_dark π)
 
 theorem RGood.of_plain {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape} {fol : Noun}
     {sub : Anno} {out : FolOut} (ha : Annot lib code (RSub bus W sub) fol out.nomm)
@@ -419,7 +420,8 @@ theorem rgood_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood
               Fits d.less y := fun X' x gul y hx hm => by
             have R := Gs.prod X' x gul y hx hm
             exact hT.less _ _ d lc dl hd hv.1 hdl y (call_sub_fits (provO_iff.mpr R.prov) R.stat hwf R.req hWs)
-          refine RGood.of_plain (Annot.direct (bl := ⟨d.less, C fa fb⟩) Gs.annot Gf.annot hnb ?_ ?_)
+          refine RGood.of_plain (Annot.direct (bl := ⟨d.less, C fa fb⟩) Gs.annot Gf.annot hnb ?_ ?_
+              (fun _ _ y _ _ => fitsStrict_dunno y))
             ?_ rfl rfl rfl
           · intro x gul y ⟨X', hx⟩ hm; exact hless X' x gul y hx hm
           · intro x gul g ⟨X', hx⟩ hm; exact hg hWf X' x gul g hx hm
@@ -430,7 +432,7 @@ theorem rgood_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood
             obtain ⟨hpR, hpS⟩ := hT.prod _ _ d hd hv.1 y gul p (hless X' x gul y hx m1) m3
             refine ⟨R.req, ?_, statOK_compose hv.1 R.stat hpS⟩
             exact provO_iff.mp (provO_compose (provO_iff.mpr R.prov) (provO_iff.mpr hpR)
-              (hpS.toStatS hpR.nonvoid) (hpS.toShapeOK hpR.nonvoid))
+              (hpS.toStatS hpR.nonvoid) (hpS.toShapeOK hpR.nonvoid) hpS.darkIncl)
     · -- an indirect call
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -511,9 +513,9 @@ the requirement `W` to cover the provenance of axis 2 of the trap: the direct ca
 answers `[2 [0 1] 0 2]` with a direct call of the bell `bl`, the sock of the subject at axis 2 is the formula
 of `bl`, fully known, and the `want` behind the call covers the provenance of that axis. -/
 def GoArm (go : FolGo) : Prop :=
-  ∀ sub mk bc df gen out gen' p q bl k,
+  ∀ sub mk bc df gen out gen' p q bl k a,
     go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen') →
-    out.nomm = Nomm.n2 p q (some (bl, k)) →
+    out.nomm = Nomm.n2 p q (some (bl, k, a)) →
     So.pull sub.sock 2 = some (Sock.mk Cape.yes bl.fol) ∧
     ∀ r, (distribute Cape.yes (Pi.slot sub.src 2)).Has r → gen'.want.Has r
 
@@ -526,9 +528,9 @@ theorem folStep_arm {tab : Tab} {go : FolGo}
     (h2 : ∀ sub mk bc df gen r, go (slot 2) sub mk bc df gen = some r →
       ∃ s, So.pull sub.sock 2 = some s ∧ r.1 = ⟨Nomm.n0 2, ⟨s, Pi.slot sub.src 2⟩, false⟩)
     {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen} {out : FolOut} {p q : Nomm} {bl : Bell}
-    {k : Option Noun}
+    {k : Option Noun} {a : Sock}
     (h : folStep tab go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen'))
-    (hn : out.nomm = Nomm.n2 p q (some (bl, k))) :
+    (hn : out.nomm = Nomm.n2 p q (some (bl, k, a))) :
     So.pull sub.sock 2 = some (Sock.mk Cape.yes bl.fol) ∧
       ∀ r, (distribute Cape.yes (Pi.slot sub.src 2)).Has r → gen'.want.Has r := by
   have hs : shape (n3 (A 2) (slot 1) (slot 2)) = Shape.op2 (A 0) (A 1) (slot 2) := rfl
@@ -644,7 +646,7 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoAr
       have Gco := IH _ _ _ _ _ _ _ _ hco hW2
       -- the two facts of the direct call `[2 [0 1] 0 2]` on the products of the trap formula
       have harm := Gco.annot.arm_call rfl hn
-      obtain ⟨hpl, hwa⟩ := hA _ _ _ _ _ _ _ _ _ _ _ hco hn
+      obtain ⟨hpl, hwa⟩ := hA _ _ _ _ _ _ _ _ _ _ _ _ hco hn
       have htrap : ∀ x gul y, RSub bus W sub x → Mink lib gul [] x (C h1 h2) (Tone.zero y) →
           Fits bl.less y ∧ ∃ t, y = C bl.fol t := by
         intro x gul y ⟨X', hx⟩ hm
@@ -695,6 +697,8 @@ theorem provR_top {S : Sock} (hS : S ≠ Sock.void) (x : Noun) : ProvR x S (A 1)
     rw [springAt_atom 1 π (by omega)] at e
     injection e with e'
     exact absurd e' (pegPath_ne_zero 1 π (by omega))
+  dark := fun π hm _ =>
+    absurd (hm _ (springAt_atom 1 π (by omega))) (pegPath_ne_zero 1 π (by omega))
 
 theorem rp_top {bus : Sock} {W : Cape} {x : Noun} (hx : Fits (Ca.app W bus) x) :
     RP bus W ⟨bus, A 1⟩ x x := by

@@ -18,7 +18,7 @@ pill's formula, in plain `nock`, by hand: the formula of `s6/compile-scc-in/$` i
 (`compile_scc_in_hit_formula`), cut into its parts by the kernel (`fol3_skel`; the nouns below are written by a script
 from the dump's formula, and `fol3_skel` checks them against the table).
 
-Hoon (`desk/lib/nock-compilation.hoon` 3461 to 3655):
+Hoon (`desk/lib/nock-compilation.hoon` 3547 to 3741):
 
 ```hoon
 ?:  (levy ~(tap in scc) ~(has by nary.cache))  ..            ::  csiLevyF, csiHitF
@@ -147,7 +147,7 @@ def csiMayF : Noun :=
 def csiOrderF : Noun :=
   (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 33554431)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 0) (A 4092))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 1) csiOrderBody) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))
 
-/-- The part at axis 131071 of `formula3` (1035 cells): the fixed point, Hoon 3675 to 3762 (itself cut into the DFS of
+/-- The part at axis 131071 of `formula3` (1035 cells): the fixed point, Hoon 3761 to 3848 (itself cut into the DFS of
 `order`, the `%may` roll, `top` and the loop). -/
 def csiFixF : Noun :=
   (C (A 8) (C csiOrderF (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C csiMayF csiMayK))))))
@@ -216,7 +216,7 @@ theorem finGate_run (fb k ml ca mb mu mc rest x acc : Noun) :
 
 /-! ## Behind the roll of `final` -/
 
-/-- **Behind the roll of `final`** (Hoon 3649, 3650): `[m c(nary (~(uni by nary.c) m))]`, on the roll's product. -/
+/-- **Behind the roll of `final`** (Hoon 3735, 3736): `[m c(nary (~(uni by nary.c) m))]`, on the roll's product. -/
 def finKG (p : Noun) : Option Noun :=
   match p with
   | Noun.cell m (Noun.cell nary rest) =>
@@ -235,7 +235,7 @@ theorem finK_run (p FC : Noun) (hl : slot? 16777215 FC = some layer2) : nock (C 
     cases o <;> rfl
 
 
-/-- **`ClassLaws.finK` of the pill** (Hoon 3649, 3650): the map goes into `nary.cache`, the map's value at a
+/-- **`ClassLaws.finK` of the pill** (Hoon 3735, 3736): the map goes into `nary.cache`, the map's value at a
 common key (`+uni:by`). -/
 theorem finKG_law (m : FinMap Bell (Straight TM)) (c : CacheX) : ∃ n' : FinMap Bell (Straight TM),
     (∀ a, Treap.get n' a = (Treap.get m a).or (Treap.get c.nary a)) ∧
@@ -258,7 +258,7 @@ theorem finKG_law (m : FinMap Bell (Straight TM)) (c : CacheX) : ∃ n' : FinMap
 /-- The bunt of `bell`, which the gate of a roll over bells computes for its sample: on the outer context. -/
 def csiBellF : Noun := C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
-/-- The context of the gate `member`: `[done kids map-local core]`, `map-local` the bunt of 3477 and `core` the
+/-- The context of the gate `member`: `[done kids map-local core]`, `map-local` the bunt of 3563 and `core` the
 core of `+compile-scc-in` on its sample. -/
 def memCtxN (dn kd F sam outC : Noun) : Noun := C dn (C kd (C (A 0) (C F (C sam outC))))
 
@@ -269,7 +269,7 @@ theorem tapIn_nock (sc : FinMap Bell Unit) (ctx : Noun) :
   rw [listNoun_listN] at h
   exact h
 
-/-- **The body of `final` on its core** (Hoon 3647 to 3653): the roll of the gate over `~(tap in scc)` from the
+/-- **The body of `final` on its core** (Hoon 3733 to 3739): the roll of the gate over `~(tap in scc)` from the
 sample's `[map-local cache]`, then `finKG`.  An equation of `Option Noun`: the gate `member` is any noun. -/
 theorem finBody_run {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb : nock outC csiBellF = some bb)
     (sc : FinMap Bell Unit) (fb k ml ca mb mu dn kd F rs : Noun) :
@@ -297,7 +297,7 @@ theorem finBody_run {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb
 
 /-! ## The prefix at a miss: the test of the cache, `kids`, `done` -/
 
-/-- **The test of the cache** (Hoon 3468): `(levy ~(tap in scc) ~(has by nary.cache))`. -/
+/-- **The test of the cache** (Hoon 3554): `(levy ~(tap in scc) ~(has by nary.cache))`. -/
 theorem csiLevy_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (sc : FinMap Bell Unit)
     (nary : FinMap Bell (Straight TM)) (F r1 r2 crest : Noun) :
     nock (C F (C (C (FinMap.setNoun sc) (C r1 (C r2 (C (FinMap.toNoun Straight.toNoun nary) crest)))) outC))
@@ -327,7 +327,7 @@ theorem has_csiIntF (a b : FinMap Bell Unit) (k : Bell) :
   show (if (a.1 k).isSome && (b.1 k).isSome then some () else none).isSome = ((a.1 k).isSome && (b.1 k).isSome)
   cases (a.1 k).isSome && (b.1 k).isSome <;> rfl
 
-/-- **The gate of `kids`** (Hoon 3482, 3483): `(~(put by acc) m (~(int in (~(gut by calls.long-ska) m ~)) scc))`. -/
+/-- **The gate of `kids`** (Hoon 3567, 3568): `(~(put by acc) m (~(int in (~(gut by calls.long-ska) m ~)) scc))`. -/
 theorem csiKidsGate_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (L : LongB FinMap)
     (sc : FinMap Bell Unit) (b : Bell) (acc : FinMap Bell (FinMap Bell Unit)) (e ml0 F codeN jetsN rs : Noun) :
     nock (C csiKidsGate (C (C b.toNoun (jugN acc))
@@ -369,7 +369,7 @@ theorem foldlM_someD {α σ : Type} (f : σ → α → σ) : ∀ (l : List α) (
     simp only [List.foldlM_cons, List.foldl_cons, Option.bind_some]
     exact foldlM_someD f l _
 
-/-- **`kids` of the class** (Hoon 3480 to 3483): at each member, its callees that are members. -/
+/-- **`kids` of the class** (Hoon 3565 to 3568): at each member, its callees that are members. -/
 noncomputable def kidsJ (L : LongB FinMap) (sc : FinMap Bell Unit) : FinMap Bell (FinMap Bell Unit) :=
   (Treap.rap sc).foldl (fun s p => Treap.put s p.1 (csiIntF (callsAt L p.1) sc)) Treap.empty
 
@@ -469,7 +469,7 @@ theorem kidsJ_self (L : LongB FinMap) (sc : FinMap Bell Unit) (b : Bell) (hb : b
     rfl
   rw [h2, Bool.and_true]
 
-/-- **`done`** (Hoon 3487) is the model's `Drv.alone`, on a table whose `calls` is `calls.long-ska`. -/
+/-- **`done`** (Hoon 3572) is the model's `Drv.alone`, on a table whose `calls` is `calls.long-ska`. -/
 theorem csiDone_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (L : LongB FinMap) (T : Drv.Tab)
     (hT : ∀ b, T.calls b = tapKeys (callsAt L b)) (sc : FinMap Bell Unit) (ml0 F rs : Noun) :
     nock (C (jugN (kidsJ L sc)) (C ml0 (C F (C (C (FinMap.setNoun sc) rs) outC)))) csiDoneF =
@@ -524,7 +524,7 @@ noncomputable def memCtxP (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Uni
     (c : CacheX) : Noun :=
   memCtxN (flag (Drv.alone T (tapKeys sc))) (jugN (kidsJ L sc)) F (csiSamN L sc codeN jetsN jhN c) outC
 
-/-- **`+compile-scc-in` at a miss** (Hoon 3468 to 3655), up to the branch on `done`: a class alone is the body of
+/-- **`+compile-scc-in` at a miss** (Hoon 3554 to 3741), up to the branch on `done`: a class alone is the body of
 `final` on `[| ~ cache]`; any other class is the fixed point `csiFixF` on the subject with the two gates. -/
 theorem csi_miss_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (L : LongB FinMap) (T : Drv.Tab)
     (hT : ∀ b, T.calls b = tapKeys (callsAt L b)) (sc : FinMap Bell Unit) (F codeN jetsN jhN : Noun) (c : CacheX)
@@ -587,7 +587,7 @@ noncomputable def classNX (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Uni
   classNP (memCtxP L T sc formula3 codeN jetsN jhN outC c) (fun _ _ => none) (fun _ => none) (fun _ _ _ _ => none)
     (fun _ _ _ _ _ _ => none)
 
-/-- **`ClassLaws.alone` of the pill** (Hoon 3655): at a miss, the Nock of `+compile-scc-in` on a class alone is
+/-- **`ClassLaws.alone` of the pill** (Hoon 3741): at a miss, the Nock of `+compile-scc-in` on a class alone is
 `finK` of the roll of the gate of `final` at `keep` `|` over the class, from `[~ cache]`. -/
 theorem csi_alone {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb : nock outC csiBellF = some bb)
     (L : LongB FinMap) (T : Drv.Tab) (hT : ∀ b, T.calls b = tapKeys (callsAt L b)) (sc : FinMap Bell Unit)

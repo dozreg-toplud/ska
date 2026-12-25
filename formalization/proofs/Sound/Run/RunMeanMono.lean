@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `[%mean p b q body k]` at `mono` `&` without a constant
 
-Hoon line 4310: when the callee of the trap is being compiled at `mono` `&` and `+mean-konst` gives no constant,
+Hoon line 4396: when the callee of the trap is being compiled at `mono` `&` and `+mean-konst` gives no constant,
 `+run` compiles the nomm as the dynamic hint `[%11 [%mean p] q]`: the trap formula `p` is run into a register, `%hdp
 %mean` pushes its product, `%hde %mean` pops it.  The plain interpreter of the model does the same at `Nomm.mean`: it
 runs `p` and pushes `[%mean product]`.  So the nomm has the law of `Nomm.n11d Tag.mean p q body` (`law_hintDyn_H`), by
@@ -91,10 +91,10 @@ theorem Fits.meanTrapA {σ : Type} {O : Oracle σ} {env : CallEnv} {n0 k0 : Nat}
   exact ⟨hnb, (hrest m' t c hm').1, (hrest m' t c hm').2, hcell⟩
 
 /-- The model of `$` at `[%mean p b q body k]`, `mono` `&`, no constant: the run of the dynamic hint. -/
-theorem runH_meanMono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm) (b : Bell)
+theorem runH_meanMono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p : Nomm) (b : Bell)
     (q : Nomm) (body : Noun) (k : Option Noun) (hk : meanKonst env b = none) :
-    runH env snd sup (Nomm.mean p b q body k) = runH env snd sup (Nomm.n11d Tag.mean p q body) := by
-  rw [runH_hintDyn env snd sup Tag.mean p q body rfl]
+    runH env snd (Nomm.mean p b q body k) = runH env snd (Nomm.n11d Tag.mean p q body) := by
+  rw [runH_hintDyn env snd Tag.mean p q body rfl]
   funext goal region
   simp only [runH, runLCHR, runLCHG]
   rw [runLCX, hk]
@@ -103,16 +103,16 @@ theorem runH_meanMono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : O
 /-- **The law of `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant**, from a state with no
 soft call open, in every class of needs given entry by entry: from the laws of `p` and `q` and (SOUND) of `EnvOK`. -/
 theorem law_meanMono_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hk : meanKonst env b = none)
-    (hp : LawA ans gul (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : LawA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : LawA ans gul (Ents E) SoftNone (runH env snd p) env code p)
+    (hq : LawA ans gul (Ents E) SoftNone (runH env snd q) env code q) :
+    LawA ans gul (Ents E) SoftNone (runH env snd (Nomm.mean p b q body k)) env code
       (Nomm.mean p b q body k) := by
-  rw [runH_meanMono env snd sup p b q body k hk]
+  rw [runH_meanMono env snd p b q body k hk]
   refine LawA.sameAs (gul := gul) (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h)
     (fun O n _ hO t s _ => ⟨n, Nat.le_refl n, ?_⟩)
-    (law_hintDyn_H env snd code hen sup Tag.mean p q body hE rfl hp hq)
+    (law_hintDyn_H env snd code hen Tag.mean p q body hE rfl hp hq)
   cases n with
   | zero => rfl
   | succ n =>

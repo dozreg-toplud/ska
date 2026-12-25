@@ -1,8 +1,9 @@
 # Model: the arms of the compiler as Lean functions
 
 Directory: `proofs/Model/` (63 Lean files, about 10,000 lines). All paths below are relative to
-`formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands in the commit `f167d1ecb` of
-this repository (10,505 lines), and "line N" means a line of that file.
+`formalization/`. The Hoon is `desk/lib/nock-compilation.hoon` as it stands in the same tree as this
+document (10,600 lines), and "line N" means a line of that file. The line numbers were moved by a script when the file last
+changed.
 
 This directory holds definitions and almost no proofs. This document says what the definitions are for,
 shows one arm next to its definition, and says where the other definitions of the same kind sit.
@@ -11,7 +12,7 @@ shows one arm next to its definition, and says where the other definitions of th
 
 **What a model function is.** For an arm of the compiler, the model function is a Lean function written
 by hand after the Hoon of the arm, on Lean types written after the Hoon types. For example `fromSure`
-(`Ska/CompModel.lean`) is written after `+from-sure` (line 6360), and `Need` after `+$  need`.
+(`Ska/CompModel.lean`) is written after `+from-sure` (line 6453), and `Need` after `+$  need`.
 
 **What it is for.** The final theorem speaks of the Nock in the pill and of nothing else. A model
 function is the middle of a proof in two halves.
@@ -45,7 +46,7 @@ only definitions that the final theorem rests on are those of `core/`.
           emir o b
           pure o
 
-   is `+emit` (line 6353): `=^  o  gen  oo`, then `[o (emir o blob)]`. `Gen` has the fields `re`, `bo`,
+   is `+emit` (line 6446): `=^  o  gen  oo`, then `[o (emir o blob)]`. `Gen` has the fields `re`, `bo`,
    `id`, `drop` (for `?=(%drop mode.gen)`), `blocks`, `tags`, `cond`. `CMS` and `GenSf`
    (`Ska/CollapseSpecSoft.lean`) add the two maps `soft` and `sofp` of the soft calls.
 3. **Atoms of every aura are `Nat`.** A register `@uvre`, a label `@uwoo` and an identifier `@uxid` are
@@ -67,7 +68,7 @@ only the links read them.
 
 ## 2. One arm side by side: `+from-sure`
 
-The Hoon (lines 6360 to 6376):
+The Hoon (lines 6453 to 6469):
 
     ++  from-sure
       ~%  %comp-from-sure  ..ride  ~
@@ -166,9 +167,9 @@ return the second line of the model already says `none`.
 | `+re`, `+oo`, `+emir`, `+emit`, `+add-ops`, `+from-sure`, `+must`, `+must-at`, `+split-need` | `re`, `oo`, `emir`, `emit`, `addOps`, `fromSure`, `must`, `mustAt`, `splitNeed` | `CompModel.lean` |
 | `+from`, `+copy-lazy`, the loops of `+split` and `+into` over the entries of a lazy need | `fromL`, `copyLazyL`, `splitLoop`, `intoLoopL`, `walkLazy` | `CompLazyArms.lean` |
 | `+split`, `+into`, `+copy`, `+past`, `+lazy-bound`, `+mede`, `+collapse-lazy-atom`, `+kern`, `+kerf` | `splitL`, `intoL`, `copyL`, `pastL`, `lazyBound`, `medeL`, `collapseLazyAtomL`, `kern`, `kerf` | `CompLazyRun.lean`, `MedeSpec.lean` |
-| `+lax-ord`, `+lay-of`, `+look-ord`, `+uni-need-ord` | `laxSh`, `layOf`, `lookOrd`, `uniOrd` | `CompTop.lean` |
-| what the case `%2` of `$` reads of the sample of `+comp` | `CallEnv`, `made`, `memoNeed`, `callOp` | `CompCall.lean`, `CompRingCall.lean`, `CompDirectM.lean` |
-| `+sound`, `+sound-far`, `+need-soft`, the test that makes a call soft (line 4020) | `soundFar`, `sndOf`, `needSoft`, and the test `sofTestS` of the driver | `SoundFar.lean`, `SofModel.lean`, and `proofs/Sound/Compile/FinEnvDef.lean` for `sofTestS` |
+| `+lax-ord`, `+lay-of`, `+look-ord`, `+uni-need-ord` | `laxOrd` (with `laxSh`, `laxSt`, `laxWhole`), `layOf`, `lookOrd`, `uniOrd` | `CompTop.lean` |
+| what the case `%2` of `$` reads of the sample of `+comp` | `CallEnv`, `memoNeed`, `callOp` | `CompCall.lean`, `CompRingCall.lean`, `CompDirectM.lean` |
+| `+sound`, `+sound-far`, `+cell-sound`, `+need-soft`, the test that makes a call soft (`sof` at the case `%2` of `+run`) | `soundFar`, `sndOf`, `cellSound`, `needSoft`, and the test `sofTestS` of the driver | `SoundFar.lean`, `SofModel.lean`, and `proofs/Sound/Compile/FinEnvDef.lean` for `sofTestS` |
 | `$` of `+run`, `mono` `&` | `runLCHR` | `CompRunLC.lean`, `CompRunLCH.lean`, `CompRingRunH.lean` |
 | `$` of `+run`, `mono` `\|` | `runLCS2` | `SccLoopSoft.lean`, `SccLoopSoft2.lean` |
 | `+soft-new`, `+soft-bond` and the arms on soft labels | `softNew`, `softBond`, `softFromEnt` | `CollapseSpecSoft.lean`, `SccLoopSoft.lean` |
@@ -247,8 +248,13 @@ functions of the other parts of the compiler are next to their proofs.
 4. That every model function has a link is the claim of `proofs/Link`, and this sketch does not check
    it. The final theorem `ska_full` has no hypothesis, which could not be so if a model function that
    the proof uses had no link.
-5. Some doc comments of the definitions cite a Hoon line that was right for an earlier text of the Hoon
-   (for example `+must` at "line 6477", now 6589). The arm names in them are right.
+5. Some doc comments of the definitions cited a Hoon line that was right for an earlier text of the Hoon.
+   When the Hoon last changed, a script moved every cited number by the difference of the two texts,
+   and the numbers that were found to be off were corrected by comparing the words of the comment with
+   the Hoon. For example the comment of `tagsOnce` in `proofs/Model/Ska/CompLazyArms.lean` cited the
+   test `=(~(wyt by index) (lent ents.second))` of `+copy-lazy` 112 lines above its place, and cites
+   line 6523 now. A comment that quotes no word of the line it cites could not be compared in this
+   way, so a number in such a comment may still be off by a few lines. The arm names are right.
 6. After the second pass, the declarations that the final theorem does not use were deleted from the
    Lean files. A third pass then looked up every path and every name in backquotes of this sketch in
    the tree that was left, and the file counts are counts of that tree.

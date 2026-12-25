@@ -50,8 +50,20 @@ theorem provO_msgAnno_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock
       have h2 := msr_hed_lt (c := Cape.cell bh bT) (by simp) db
       have h3 := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
       have h4 := msr_tel_lt (c := Cape.cell bh bT) (by simp) db
-      exact provO_knit (ih _ _ (by simp only; omega) y _ (hp.part [false]))
-        (ih _ _ (by simp only; omega) y _ (hp.part [true]))
+      -- when the join is sure of the cell this side has no provenance, and its sock knows a cell: a cell
+      have hcell : sureB ra rb = true → IsCellO o := fun hs => by
+        simp only [sureB, Bool.and_eq_true, decide_eq_true_eq] at hs
+        have hp' := hp
+        simp only at hp'
+        rw [hs.1] at hp'
+        exact provO_zero_cell hp' rfl
+      split
+      · unfold joinDark
+        split
+        · rename_i hs; exact provO_darkCell (hcell hs)
+        · exact provO_dunno y o
+      · exact provO_joinKnit (ih _ _ (by simp only; omega) y _ (hp.part [false]))
+          (ih _ _ (by simp only; omega) y _ (hp.part [true])) hcell
     · exact provO_dunno y o
 
 /-- **`+msg-anno` keeps the provenance invariant of its first side.** -/
@@ -86,8 +98,13 @@ theorem statOK_msgAnno_left' {T : Sock} : ∀ (k : Nat) (a b : Anno),
       have h2 := msr_hed_lt (c := Cape.cell bh bT) (by simp) db
       have h3 := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
       have h4 := msr_tel_lt (c := Cape.cell bh bT) (by simp) db
-      exact statOK_knit (ih _ _ (by simp only; omega) (hed_ne_void hne) (hp.part [false]))
-        (ih _ _ (by simp only; omega) (tel_ne_void hne) (hp.part [true]))
+      split
+      · unfold joinDark
+        split
+        · exact statOK_zero _ _
+        · exact statOK_dunno _ _
+      · exact statOK_joinKnit _ (ih _ _ (by simp only; omega) (hed_ne_void hne) (hp.part [false]))
+          (ih _ _ (by simp only; omega) (tel_ne_void hne) (hp.part [true]))
     · exact statOK_dunno _ _
 
 /-- **`+msg-anno` keeps the static condition of a first side that is not
@@ -168,6 +185,10 @@ theorem answers_lessRel {G : Entry → Prop} (hL : LessRel G) {s : Sock} {f : No
     have hg := msgSock_genLe hs hm
     have hmv : m ≠ Sock.void := fun e => hs (hg.void_inv e)
     exact ih hmv lc dl hl y (hg.appFits lc (some y) hy)
+  | @fold s s' f a hf _ ih =>
+    intro hs lc dl hl y hy
+    have hg := foldDark_genLe hf
+    exact ih (fun e => hs (hg.void_inv e)) lc dl hl y (hg.appFits lc (some y) hy)
 
 /-- **The `prod` half of `answers_rel`, with the fuel**: from `ProdRelN K`,
 every answer is right on the runs of its formula with fuel `K`. -/
@@ -190,6 +211,11 @@ theorem answers_relN {lib : Lib} {G : Entry → Prop} {K : Nat} (hP : ProdRelN l
     have hg := msgSock_genLe hs hm
     have hmv : m ≠ Sock.void := fun e => hs (hg.void_inv e)
     obtain ⟨hR, hS⟩ := ih hmv y gul p hy hmk
+    exact ⟨hR, hS.base hg⟩
+  | @fold s s' f a hf _ ih =>
+    intro hs y gul p hy hmk
+    have hg := foldDark_genLe hf
+    obtain ⟨hR, hS⟩ := ih (fun e => hs (hg.void_inv e)) y gul p hy hmk
     exact ⟨hR, hS.base hg⟩
 
 theorem rtabL_of_answers {tab : Tab} {G : Entry → Prop} (hL : LessRel G)

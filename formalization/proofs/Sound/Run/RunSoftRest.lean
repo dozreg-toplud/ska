@@ -96,8 +96,8 @@ theorem preStS_free {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex) (hO : Onc
 `Cls`. -/
 theorem run_free (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
       HoonMap.get s1.sofp x = none → ∀ d ∈ flattenNeed sur.ned, ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 →
@@ -110,8 +110,8 @@ theorem run_free (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
 and the label of every entry of the need handed back are the epilogue of no open deferred `%mean`. -/
 theorem run_epi (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
       ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x := by
@@ -130,8 +130,8 @@ from a state with no open call, `then.nex` is behind no epilogue of an open defe
 `then.nex` to the epilogue passes the block of the bond. -/
 theorem run_before (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ∀ x, HoonMap.get s0.soft x = none) :
     ∀ x e, HoonMap.get s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
       ¬ Before s1 x epil nex.th.there := by
@@ -407,8 +407,8 @@ theorem preStS_pend {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex) (hO : Onc
 and the run of a nomm of `Cls`: the hypotheses `hPR`, `hPD`, `hplt`, `hPP` of `preR_of`. -/
 theorem run_pend (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     (∀ y r, PendP s1 nex.laz y r → ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req,
       r ∉ flattenNeed q.2.1) ∧

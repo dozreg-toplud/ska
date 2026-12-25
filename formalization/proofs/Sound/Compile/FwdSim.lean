@@ -1,7 +1,6 @@
 import proofs.Sound.Converse.BwdToneContract
 import proofs.Sound.Compile.FinOracleM
 import proofs.Sound.Run.RunGate
-import proofs.Sound.Interpreter.NokBare
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -28,8 +27,6 @@ into a state with the invariant and the needs above.
   at `StandsFor` with equal states.
 * **`follows_run`**: a run under `A` is followed by a run under `O`, from every state with the invariant.
 * **`follows_minkO`**: `Follows` of `srcO` and an oracle of the contract: `OracleFwdAt .. n k`, the cap `c < n`.
-  The bare disjunct of `OracleFwdAt.nok` (`nokBare_of_fwd`, `proofs/Sound/Interpreter/NokBare.lean`) is read only where the
-  oracle of `+mink` answers an indirect call of a formula under `%bare` at one more fuel.
 * **`fwd_sim`**: (SIM-FWD), the two together.
 
 `minkO_nok_some` is the ONE lemma that reads the clause `nok` of the definition of `minkO`.
@@ -180,19 +177,15 @@ theorem follows_run {lib : Lib} {N0 : Needs} {Inv : τ → Prop} {ν : τ → Ne
 section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
 
-/-- **What an answer of `minkO` at an indirect call is**: `+mink` at a fuel below `n`, or, at a formula under
-`%bare`, below `n + 1`.  (The one lemma that reads the clause `nok` of the definition.) -/
+/-- **What an answer of `minkO` at an indirect call is**: `+mink` at a fuel below `n`.  (The one lemma that
+reads the clause `nok` of the definition.) -/
 theorem minkO_nok_some {c n : Nat} (hc : c < n) {st st' : σ} {u f g : Noun} {a : Tone}
     (h : (minkO need c).nok st u f g = some (a, st')) :
-    ∃ j, (j < n ∨ (isBare f = true ∧ j < n + 1)) ∧ minkF libT g j [] u f = some a := by
+    ∃ j, j < n ∧ minkF libT g j [] u f = some a := by
   rw [minkO_nok] at h
   obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 h
   cases e
-  by_cases hb : isBare f = true
-  · rw [if_pos hb] at hr
-    exact ⟨c + 1, Or.inr ⟨hb, by omega⟩, hr⟩
-  · rw [if_neg hb] at hr
-    exact ⟨c, Or.inl hc, hr⟩
+  exact ⟨c, hc, hr⟩
 
 /-- **(SIM-FWD), the answers**: an oracle of the contract follows the source.  `N0` is a table the needs of the
 states stay above (the table of the entry state); `hNa`, `hNm`: it knows the needs by arguments of the table
@@ -262,11 +255,8 @@ theorem follows_minkO {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N
     intro s u f a w hI hle hA
     have hA1 : (minkO (σ := Unit) need c).nok () u f gul = some (a, w) := hA
     obtain ⟨j, hj, hr⟩ := minkO_nok_some hc hA1
-    have ans : ∃ ton s', O.nok s u f gul = some (ton, s') ∧ ToneRel libT (ν s') ton a := by
-      rcases hj with hj | ⟨hb, hj⟩
-      · exact hF.nok s u f gul j a hI (Or.inl (Nat.lt_of_lt_of_le hj (Nat.le_add_right _ _))) hr
-      · exact nokBare_of_fwd hF s u f gul j a hI hb hj hr
-    obtain ⟨ton, s', hO, hTR⟩ := ans
+    obtain ⟨ton, s', hO, hTR⟩ :=
+      hF.nok s u f gul j a hI (Nat.lt_of_lt_of_le hj (Nat.le_add_right _ _)) hr
     obtain ⟨hI', hle'⟩ := hS.nok s u f gul ton s' hI hO
     exact ⟨ton, s', hO, standsFor_of_toneRel hTR, hI', Needs.le_trans hle hle'⟩
 

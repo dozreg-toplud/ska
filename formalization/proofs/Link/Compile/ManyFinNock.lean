@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The Nock of `member` at `%done` at a bell WITH an entry in `map-local`
 
-The roll of `final &` behind the sweeps of a class with several members (Hoon 3654, 3756) runs `(member b %done & m ~
+The roll of `final &` behind the sweeps of a class with several members (Hoon 3739, 3841) runs `(member b %done & m ~
 c)` at a bell that the sweeps left an entry `[need 0 ~]` for.  `memDone_run` (`MemNock.lean`) runs the gate at `%done`
 at a bell with NO entry; `memSomeS_run` (`MemShape.lean`) runs the branch of a previous entry outside `%done`.  Here
 the same branch (`memSomeBr`, whose literal is `memSomeL`) is run at `%done`, with the part of `finish` that was kept
@@ -41,7 +41,7 @@ cache
 * **`memDoneP_run`**: the three composed through `finG` behind the front `memPre_run`: the gate of the roll of `final`
   at a bell with an entry.
 
-The debug assertion of this branch (Hoon 3627 to 3632) is not in the formula (`7 [0 1]` in `memSomeL`), so the branch
+The debug assertion of this branch (Hoon 3712 to 3717) is not in the formula (`7 [0 1]` in `memSomeL`), so the branch
 has no crash site of its own.  Every callee is a hypothesis in plain `nock` on nouns, as in `MemNock.lean`.
 -/
 
@@ -71,7 +71,7 @@ end SoftParts
 /-- The part of `finish` at a pessimized shape is the literal (kernel). -/
 theorem memFinSoftBr_eq : memFinSoftBr = memFinSoftL := by unfold memFinSoftBr; kernel_rfl
 
-/-- **The body of `finish` at `%done` with a pessimized shape** (Hoon 3594 to 3608), on its core: where the five
+/-- **The body of `finish` at `%done` with a pessimized shape** (Hoon 3680 to 3693), on its core: where the five
 arms of the door return, the straight of `+to-straight` on the `next` that `+coerce-soft` made. -/
 theorem memFinishD_soft {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
     (fb npN movedN surN' wasN nnewN lazN nedFN bnedN oN surN gen2N nmN s0 mb modeN keepN mlN topN c3N capeN datN folN
@@ -117,7 +117,7 @@ theorem memFinishD_soft {outC bat pay : Noun} (hl2 : slot? 65535 outC = some lay
 def memSubjD (resN gen2N nmN D0 mb bN mdN keepN mlN topN cacheN ctx : Noun) : Noun :=
   C resN (C gen2N (C nmN (C D0 (C (A 0) (C mb (C (C bN (C mdN (C keepN (C mlN (C topN cacheN))))) ctx))))))
 
-/-- **The tail of `member` at `%done` up to the test of a previous entry** (Hoon 3562 to 3615): `was`, `.sur` as
+/-- **The tail of `member` at `%done` up to the test of a previous entry** (Hoon 3648 to 3701): `was`, `.sur` as
 it is kept (`keptSur true keep`: what was found before at `keep` `&`), the write of `sure.cache` at `b`, `moved`,
 the gate `finish`, and the read of `map-local` at `b` (`sprevN`).  An equation of `Option Noun`. -/
 theorem memTailD_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
@@ -198,7 +198,7 @@ theorem memTest_some (x rest nb sb : Noun) :
       nock (C (C (A 0) x) rest) sb := by
   simp [nock_exec, eqCode]
 
-/-- **The branch of a previous entry at `%done`** (Hoon 3622 to 3637): `+msg-need-ord-kept` of the new shape and
+/-- **The branch of a previous entry at `%done`** (Hoon 3708 to 3723): `+msg-need-ord-kept` of the new shape and
 the previous one, `chg`, the map with the product of `finish` put at `b`, the cache.  `hf0`: `(finish ~)` where the
 pessimized shape is the new one; `hf1`: `(finish `np)` where it is not. -/
 theorem memSomeD_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : Bell) (cape : Cape) (dat : Noun)
@@ -268,8 +268,8 @@ theorem memSomeD_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (b : B
 
 /-! ## The gate of the roll of `final` at a bell with an entry -/
 
-/-- **The gate of the roll of `final` on the pill's `member`, at a bell WITH an entry in `map-local`** (Hoon 3494
-to 3637 at `%done`, then 3654): where the Nock of each callee returns, the gate returns the map with the straight
+/-- **The gate of the roll of `final` on the pill's `member`, at a bell WITH an entry in `map-local`** (Hoon 3580
+to 3723 at `%done`, then 3740): where the Nock of each callee returns, the gate returns the map with the straight
 put at `b`, and the cache of `+collapse-shape`'s `gen` with `.sur` as it is kept (`keptSur true keep`) put at `b`
 into `sure.cache`.  `np` is the product of `+msg-need-ord-kept` on the new shape `nnew` and the need of the
 entry.  The straight is that of `+to-straight` on `[%next [[ned.bak ~] ~] ~ o]` where `np = nnew` (`ht3`), and on
@@ -291,7 +291,7 @@ theorem memDoneP_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
     (hi3 : nock (C inlF (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) inlC)) inlF = some (C nmN c1N))
     (hr1 : ∀ x, slot? 12287 (C bat x) = some runA)
     (hr2 : ∀ g, nock (C bat (C g pay)) runA = some (C runF (C runS (C bat (C g pay)))))
-    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
       (C bat (C (memGen0 c1N) pay)))) runF = some (C nexN gen1N))
     (hk1 : ∀ x, slot? 6134 (C bat x) = some colA)
     (hk2 : ∀ g, nock (C bat (C g pay)) colA = some (C colF (C colS (C bat (C g pay)))))

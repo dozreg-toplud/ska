@@ -22,13 +22,13 @@ open Formalization.SkaModel.RunSpec Formalization.SkaModel.Total
 variable {ε κ : Type}
 /-! ## The direct call of `%2` at `mono` `&`, for its case entries
 
-The Hoon of the direct call (3982 to 4106) reads the callee's need from the cache (`+callee-need`: the leaf `hcn` of
+The Hoon of the direct call (4068 to 4192) reads the callee's need from the cache (`+callee-need`: the leaf `hcn` of
 the trap, a read of the environment) unless the memo key is a cell.  The case entries are stated on `callDMSk`, the
 text of `callDMS` (`proofs/Link/Run/RunSM.lean`) below that read, under the read written as `readM`, the form the leaf
 speaks of; `callDMS_read` / `callDMS_this` say that this is `callDMS` where the test "pure callee, product not used"
 says no, and `Grow.stepSMn2` / `Grow.stepSMn2c` turn a case's conclusion into the trap's. -/
 
-/-- **The direct call at `mono` `&` below the read of the callee's need** (Hoon 4011 to 4106 at `mono` `&`). -/
+/-- **The direct call at `mono` `&` below the read of the callee's need** (Hoon 4097 to 4192 at `mono` `&`). -/
 def callDMSk (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (b : Bell) (key : Option Noun) (goal : CGoalL LS) (region : List Nat) (bNed : NeedOrd) : CMS TM (NextL LS) := do
   let subNed ← Comp.liftS (needOrdAllocRegs bNed)
@@ -41,7 +41,7 @@ def callDMSk (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL L
   let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
   copyLS nexSub nexFol.laz
 
-/-- **The test "pure callee, product not used" (Hoon 3990) says no.** -/
+/-- **The test "pure callee, product not used" (Hoon 4076) says no.** -/
 def NoDrop (pu : Bool) (goal : CGoalL LS) : Prop :=
   ∀ laz th, goal = CGoalL.next laz th → (pu && Lazy.noneEquivalentL laz) = false
 
@@ -83,29 +83,29 @@ theorem callDMS_this (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM 
   rfl
 
 /-- **The conclusion of a case of the direct call, at mono `&`** (memo key no cell). -/
-theorem Grow.stepSMn2 {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
+theorem Grow.stepSMn2 {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
+    {key : Option Noun} {m : Sock} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
     {r : NextL LS × GenSf TM} (hkey : ∀ x y, key ≠ some (Noun.cell x y))
     (ht : NoDrop ((env t).pure b) goal) (hB : ∀ e2, B e2 → NoDrop ((env e2).pure b) goal)
     (h : Grow (fun e => readM (fun e => (env e).need b) e >>= fun bNed =>
-      callDMSk (env e) (runSM (env e) snd sup p) (runSM (env e) snd sup q) p q b key goal region bNed) g t B r) :
-    Grow (fun e => runSM (env e) snd sup (Nomm.n2 p q (some (b, key))) goal region) g t B r :=
-  ⟨(congrFun ((runSM_n2d sup p q b key goal region).trans
+      callDMSk (env e) (runSM (env e) snd p) (runSM (env e) snd q) p q b key goal region bNed) g t B r) :
+    Grow (fun e => runSM (env e) snd (Nomm.n2 p q (some (b, key, m))) goal region) g t B r :=
+  ⟨(congrFun ((runSM_n2d p q b key m goal region).trans
       (callDMS_read env t _ _ p q b key goal region ht hkey)) g).trans h.1,
-   fun e2 h2 => (congrFun ((runSM_n2d sup p q b key goal region).trans
+   fun e2 h2 => (congrFun ((runSM_n2d p q b key m goal region).trans
       (callDMS_read env e2 _ _ p q b key goal region (hB e2 h2) hkey)) g).trans (h.2 e2 h2)⟩
 
 /-- **The conclusion of a case of the direct call at a cell memo key, at mono `&`.** -/
-theorem Grow.stepSMn2c {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell}
-    {x y : Noun} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
+theorem Grow.stepSMn2c {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
+    {x y : Noun} {m : Sock} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
     {r : NextL LS × GenSf TM}
     (ht : NoDrop ((env t).pure b) goal) (hB : ∀ e2, B e2 → NoDrop ((env e2).pure b) goal)
-    (h : Grow (fun e => callDMSk (env e) (runSM (env e) snd sup p) (runSM (env e) snd sup q) p q b
+    (h : Grow (fun e => callDMSk (env e) (runSM (env e) snd p) (runSM (env e) snd q) p q b
       (some (Noun.cell x y)) goal region NeedOrd.this) g t B r) :
-    Grow (fun e => runSM (env e) snd sup (Nomm.n2 p q (some (b, Noun.cell x y))) goal region) g t B r :=
-  ⟨(congrFun ((runSM_n2d sup p q b _ goal region).trans
+    Grow (fun e => runSM (env e) snd (Nomm.n2 p q (some (b, some (Noun.cell x y), m))) goal region) g t B r :=
+  ⟨(congrFun ((runSM_n2d p q b _ m goal region).trans
       (callDMS_this (env t) _ _ p q b x y goal region ht)) g).trans h.1,
-   fun e2 h2 => (congrFun ((runSM_n2d sup p q b _ goal region).trans
+   fun e2 h2 => (congrFun ((runSM_n2d p q b _ m goal region).trans
       (callDMS_this (env e2) _ _ p q b x y goal region (hB e2 h2))) g).trans (h.2 e2 h2)⟩
 
 /-- **(HINTED) from the direct callees**: the text of `hinted_of` (`proofs/Total/DrvFinal.lean`) over `infoB` (a

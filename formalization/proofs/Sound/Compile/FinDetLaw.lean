@@ -30,7 +30,7 @@ This file has the law AT EACH NODE of a nomm from the law at its parts with ONE 
 `+run-shape` do to the `laze`s enters as plain implications between agreements (the conclusions of
 `lazeSplit_agr`, `lazeFrom_agr`, `lazeInto_agr`, .. of `FinDetSame.lean`), so no `laze` arithmetic is here.
 
-**The statement at a call** (`det_call`, the nomm `[%2 p q [b k]]` with `code b = some nb`): given the law of `p`
+**The statement at a call** (`det_call`, the nomm `[%2 p q [b k a]]` with `code b = some nb`): given the law of `p`
 at a goal `gp`, the law of `q` at `[%next none]` or `+safe-fol-fol` of `q`, and
 
     hcal : ∀ s s' t t' r, Fits b.less s → Fits b.less s' → RelV gp s s' → t ~ t' →
@@ -634,13 +634,13 @@ theorem det_safe {n : Nat} {h : Nomm} (hs : safeNomm h = true) (l : Laze S) :
 
 /-- **`[%2 p q [b k]]`.**  `hcal`: the nomm of the callee, at the fuel of the parts, on two subjects that fit
 the bell and are related as the goal of `p` relates them. -/
-theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun}
+theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : Sock}
     {g gp : GoalS S} {l : Laze S} (hp : DetAt (gul := gul) code n p gp l)
     (hq : safeFolFol q = true ∨ DetAt (gul := gul) code n q (GoalS.next noneL) l)
     (hcal : ∀ nb, code b = some nb → ∀ (s s' : Noun) (t t' : Trace) (r : Tone), SkaModel.Fits b.less s →
       SkaModel.Fits b.less s' → RelV gp s s' → t.map blurFrame = t'.map blurFrame →
       nommF libT gul code n t s nb = some r → ∃ r', nommF libT gul code n t' s' nb = some r' ∧ RelO g r r') :
-    DetAt (gul := gul) code (n + 1) (Nomm.n2 p q (some (b, k))) g l := by
+    DetAt (gul := gul) code (n + 1) (Nomm.n2 p q (some (b, k, ka))) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq, sx, nbx, hnbx, fitx⟩ := fx.direct hc
   obtain ⟨fyp, fyq, sy, nby, hnby, fity⟩ := fy.direct hc

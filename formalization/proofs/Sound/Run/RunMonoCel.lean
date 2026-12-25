@@ -141,7 +141,7 @@ theorem run_cel_static_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm :
     (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     ∀ o b i p r, HoonMap.get s1.g.blocks o = Option.some b →
       (b.body.map (renPole (unproxy s1.g.cond)))[i]? = Option.some p → Glue.splitReg p = Option.some r →
       (∃ j : Nat, j < i ∧ (b.body.map (renPole (unproxy s1.g.cond)))[j]? = Option.some (Pole.cel r) ∧

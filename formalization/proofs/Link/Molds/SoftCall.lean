@@ -3,7 +3,7 @@ import proofs.Link.Molds.Soft
 /-!
 # The mold `soft-call`: the sample `s` of `+soft-emit`
 
-`+$ soft-call` (Hoon line 3010 of `desk/lib/nock-compilation.hoon`); the model's type is the structure `SoftCall`
+`+$ soft-call` (Hoon line 3096 of `desk/lib/nock-compilation.hoon`); the model's type is the structure `SoftCall`
 (`proofs/Model/Ska/CollapseSpecSoft.lean`) and its encoder `softCallNoun` is (`proofs/Link/Molds/Soft.lean`).  The
 encoder is not recursive: the entry of `proofs/generated/tools/linkgen/molds.txt` names the equation by constructor
 below, not the definition.

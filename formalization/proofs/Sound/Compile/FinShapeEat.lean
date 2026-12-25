@@ -91,7 +91,7 @@ theorem BoM.crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : BoM (crashNe
   | inl n => exact BoM.bind (BoM.ofRe ReM.re) fun _ => BoM.addOps _ _
 
 /-- `+collapse`'s head step: the block handed back is the target or a new block. -/
-theorem collapseHead_inv {nedSure : Need} {there0 r there : Nat} {g g' : Gen TM}
+theorem collapseHead_inv {nedSure : Need} {there0 r there : Nat} {g g' : Comp.Gen TM}
     (h : collapseHead nedSure there0 g = some ((r, there), g')) :
     g.bo ≤ g'.bo ∧ (there = there0 ∨ g.bo ≤ there) := by
   cases nedSure with
@@ -470,7 +470,7 @@ set_option maxHeartbeats 800000 in
 theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Nat)} (hlab : LabOK st)
     (hth : HoonMap.get st.sofp nex.th.there = Option.none)
     (hrun : collapseLazyAtomLS nex st = some (a, st')) : Frm nex.laz.ents st st' ∧ KsS st st' := by
-  have triv : ∀ g' : Gen TM, st.g.bo ≤ g'.bo → Frm nex.laz.ents st ({ st with g := g' } : GenSf TM) :=
+  have triv : ∀ g' : Comp.Gen TM, st.g.bo ≤ g'.bo → Frm nex.laz.ents st ({ st with g := g' } : GenSf TM) :=
     fun g' hb => frm_of_sf (L := []) hlab hb (fun _ => Or.inl rfl) (fun lb hm => absurd hm List.not_mem_nil)
   unfold collapseLazyAtomLS at hrun
   by_cases ha : nex.th.args ≠ []
@@ -527,7 +527,7 @@ theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Na
 theorem BoM.fail {α : Type} : BoM ((fun _ => Option.none) : CM TM α) := fun _ _ _ h => by cases h
 
 theorem BoM.oo : BoM (Comp.oo : CM TM Nat) := fun g a g' e => by
-  have e' : some (g.bo, ({ g with bo := g.bo + 1 } : Gen TM)) = some (a, g') := e
+  have e' : some (g.bo, ({ g with bo := g.bo + 1 } : Comp.Gen TM)) = some (a, g') := e
   cases e'
   exact Nat.le_succ _
 

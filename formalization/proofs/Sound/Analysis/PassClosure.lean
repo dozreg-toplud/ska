@@ -330,14 +330,12 @@ theorem sockG_knit {a b : Sock} (ha : SockG G a) (hb : SockG G b) : SockG G (So.
     cases b with
     | void => trivial
     | mk r d2 =>
-      unfold So.knit
-      simp only
-      split
-      · trivial
-      · unfold Ca.con at *
-        split
-        · trivial
-        · exact ⟨ha, hb⟩
+      exact ⟨ha, hb⟩
+
+theorem sockG_knitFold {a b : Sock} (ha : SockG G a) (hb : SockG G b) : SockG G (So.knitFold a b) := by
+  rcases knitFold_eq a b with e | ⟨e, _⟩
+  · rw [e]; exact sockG_knit ha hb
+  · rw [e]; trivial
 
 theorem sockG_hed (hG : SubC G) {s : Sock} (h : SockG G s) : SockG G (So.hed s) := by
   rcases s with _ | ⟨c, d⟩
@@ -434,20 +432,18 @@ theorem sockG_darn (hG : SubC G) {one two s : Sock} {ax : Nat} (h1 : SockG G one
   · cases hd; exact h2
   · split at hd
     · cases hd; trivial
-    · split at hd
-      · cases hd; trivial
-      · exact sockG_darnDown hG ax one two [] s h1 h2 (by simp) hd
+    · exact sockG_darnDown hG ax one two [] s h1 h2 (by simp) hd
 
 end Regions
 
 /-! ## 5. The formulas `fol-loop` analyses -/
 
 /-- What one formula part must give: its saf value is in `G`, and so is the
-constant `fol-loop` makes of it: the part itself when it is a bare `%11`
-(`[2 [0 1] [1 fol]]`), the body when it is a `%memo` hint
+constant `fol-loop` makes of it: the formula under the hint when it is a bare `%11`
+(`[11 %bare q]` is analysed as `[2 [0 1] [1 q]]`), the body when it is a `%memo` hint
 (`[2 [0 1] [1 f]]`). -/
 def LocG (G : Noun → Prop) (fol : Noun) : Prop :=
-  (∀ v, safV fol = some v → G v) ∧ (∀ p a b, shape fol = Shape.op11s p a b → p = Tag.bare → G fol) ∧
+  (∀ v, safV fol = some v → G v) ∧ (∀ p a b, shape fol = Shape.op11s p a b → p = Tag.bare → G (C a b)) ∧
     (∀ tag h1 h2 f, shape fol = Shape.op11d tag h1 h2 f → tag = Tag.memo → G f)
 
 /-- **The formula invariant**: every part of the formula (itself included) is `LocG`. -/
@@ -472,9 +468,11 @@ theorem safC_nGood (As : List Nat) (B : Nat) : SafC (NGood As B) := fun _ _ h hf
 theorem formG_of {G : Noun → Prop} (hG : SubC G) (hS : SafC G) : ∀ f, G f → FormG G f := by
   have loc : ∀ f, G f → LocG G f := by
     intro f hf
-    refine ⟨fun v hv => hS f v hv hf, fun p a b e _ => hf, fun tag h1 h2 g e _ => ?_⟩
-    rw [shape_op11d e] at hf
-    exact (hG _ _ (hG _ _ hf).2).2
+    refine ⟨fun v hv => hS f v hv hf, fun p a b e _ => ?_, fun tag h1 h2 g e _ => ?_⟩
+    · rw [shape_op11s e] at hf
+      exact (hG _ _ (hG _ _ hf).2).2
+    · rw [shape_op11d e] at hf
+      exact (hG _ _ (hG _ _ hf).2).2
   intro f
   induction f with
   | atom k => exact loc _
@@ -530,8 +528,8 @@ theorem formG_two_quote {G : Noun → Prop} {x : Noun} (hx : G x) (hfx : FormG G
 
 /-- The bare `%11` rewrite. -/
 theorem formG_bare {G : Noun → Prop} {p : Nat} {a b : Noun} (h : FormG G (C (A 11) (C (A p) (C a b))))
-    (hp : p = Tag.bare) : FormG G (n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b))))) :=
-  formG_two_quote ((formG_loc h).2.1 p a b (by simp [shape]) hp) h
+    (hp : p = Tag.bare) : FormG G (n3 (A 2) (slot 1) (quote (C a b))) :=
+  formG_two_quote ((formG_loc h).2.1 p a b (by simp [shape]) hp) h.2.2.2.2
 
 /-- The `%memo` rewrite. -/
 theorem formG_memo {G : Noun → Prop} {tag : Nat} {h1 h2 f : Noun}

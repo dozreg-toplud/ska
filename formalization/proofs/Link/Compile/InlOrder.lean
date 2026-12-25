@@ -5,13 +5,13 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The key set of `+inlined` does not depend on the order of the roots
 
-The Hoon enters `+inlined` (3323) first thing at every compile of a member (`member`, 3507), in the order in which
+The Hoon enters `+inlined` (3409) first thing at every compile of a member (`member`, 3592), in the order in which
 the classes are compiled on demand: a member of the class of the root, then the members of the classes its `+run`
 asks, and so on.  The model writes `inl.cache` once, after the run: `inlWrite` over the bells that have a new
 straight (`newBells`), in the order of the driver's table.  The two end maps are one map:
 
 * **`InlReach T S I b x`**: `x` is reached from `b` by candidate steps (`inlKids` of the code nomm) through bells
-  that have no entry in `I`, `b` and `x` included (an entry stops the walk, Hoon 3332);
+  that have no entry in `I`, `b` and `x` included (an entry stops the walk, Hoon 3418);
 * **`inlEnterO_char`**: where the arm returns (`inlEnterO`, no default), the map it leaves is `I` with the table's
   nomm at the bells reached from `b`;
 * **`inlRoots_char`**: so for the arm entered at a list of roots, one after the other: the bells reached from one of
@@ -270,8 +270,8 @@ of ANOTHER class `X`, compiled earlier in the same poke.
    `NSccX` relates), and the proof of `BodyLink` carries the finer fact "`inl` = the arm at the roots entered so
    far, from the map the class entered with" (the members entered, then the bells below with a new straight).
 No counterexample at the granularity of a class.  What the statement leans on: `+inlined` is entered at `member`
-only (Hoon 3506; the other call, 3363, is the arm's own recursion), a member compiled gets a straight when its
-class ends (the one write of `nary.cache`, Hoon 3650, in the final pass: `c(nary (~(uni by nary.c) m))`, which
+only (Hoon 3592; the other call, 3449, is the arm's own recursion), a member compiled gets a straight when its
+class ends (the one write of `nary.cache`, Hoon 3736, in the final pass: `c(nary (~(uni by nary.c) m))`, which
 keeps every key `nary.c` had, so `nary.cache` only grows), and a bell with a new straight has `T.inl`
 (`demandScc_new_inl`), so its entry is written and a second entry at it is a hit. -/
 

@@ -11,7 +11,12 @@ subject `y` must satisfy for its product sock `S` and provenance `σ` (a
   (both may be absent);
 * `const`: a part without provenance fits the sock there, and where it is
   absent the sock there knows nothing;
-* `nonvoid`: a product sock that is `%void` has no product.
+* `nonvoid`: a product sock that is `%void` has no product;
+* `dark`: where the sock's cape is `[| |]` (a cell of which nothing else is known) and the provenance is not
+  an axis of the subject (it is none, or a cell of provenances), the part is a cell.  It is the strict reading
+  of the cape, part by part: `[| |]` is a claim, made by a cons, by an edit, or by a join of two cells that
+  have no provenance.  Under an axis of the subject nothing is claimed: such a part is the subject's, and
+  another subject may have an atom there.
 
 `patchProd_sound`: under the invariant, the product fits what `+patch-prod`
 makes of the product sock for any subject sock `new` that `y` fits.  So a
@@ -44,12 +49,17 @@ def FitsOpt (s : Sock) : Option Noun → Prop
   | some q => Fits s q
   | none => s.Blank
 
+/-- The part at the path `π` is not an axis of the subject, nor a part of one: its provenance is none, or a
+cell of provenances. -/
+def Made (σ : Noun) (π : List Bool) : Prop := ∀ a, springAt σ π = A a → a = 0
+
 /-- **The provenance invariant** of a product `p` of a function on the subject
 `y`, for the product sock `S` and the provenance `σ`. -/
 structure ProvR (y : Noun) (S : Sock) (σ p : Noun) : Prop where
   nonvoid : S ≠ Sock.void
   exact : ∀ π a, springAt σ π = A a → a ≠ 0 → slotAtPath p π = slot? a y
   const : ∀ π, springAt σ π = A 0 → FitsOpt (sockAt S π) (slotAtPath p π)
+  dark : ∀ π, Made σ π → capeAt S.capeD π = Cape.dark → IsCellO (slotAtPath p π)
 
 theorem hed_ne_void {s : Sock} (h : s ≠ Sock.void) : So.hed s ≠ Sock.void := by
   cases s with
@@ -158,7 +168,7 @@ theorem patchProd_atom {s : Sock} {a : Nat} (new : Sock) (ha : a ≠ 0) (hs : s 
   rw [patchProd]; simp [ha, hs]
 
 theorem patchProd_cell {s : Sock} {h t : Noun} (new : Sock) (hs : s ≠ Sock.void) :
-    patchProd s (C h t) new = knitAnno (patchProd (So.hed s) h new) (patchProd (So.tel s) t new) := by
+    patchProd s (C h t) new = foldAnno (patchProd (So.hed s) h new) (patchProd (So.tel s) t new) := by
   rw [patchProd]; simp [hs]
 
 /-- Where the product is absent, `+patch-prod` makes a sock that knows nothing. -/
@@ -180,13 +190,25 @@ theorem patchProd_blank {new : Sock} {y : Noun} (hy : Fits new y) :
   | cell h t ih1 ih2 =>
     intro S hS hx hc
     rw [patchProd_cell new hS]
-    exact knit_blank
+    exact knitFold_blank
       (ih1 _ (hed_ne_void hS) (fun π a e ha => hx (false :: π) a e ha) (fun π e => hc (false :: π) e))
       (ih2 _ (tel_ne_void hS) (fun π a e ha => hx (true :: π) a e ha) (fun π e => hc (true :: π) e))
 
+/-- The invariant of the head of a product that is a cell with a cell of provenances. -/
+theorem ProvR.hed {y : Noun} {S : Sock} {h t p1 p2 : Noun} (hR : ProvR y S (C h t) (C p1 p2)) :
+    ProvR y (So.hed S) h p1 :=
+  ⟨hed_ne_void hR.nonvoid, fun π a e ha => hR.exact (false :: π) a e ha,
+    fun π e => hR.const (false :: π) e, fun π hm hd => hR.dark (false :: π) hm (dark_hed hd)⟩
+
+/-- The invariant of the tail of a product that is a cell with a cell of provenances. -/
+theorem ProvR.tel {y : Noun} {S : Sock} {h t p1 p2 : Noun} (hR : ProvR y S (C h t) (C p1 p2)) :
+    ProvR y (So.tel S) t p2 :=
+  ⟨tel_ne_void hR.nonvoid, fun π a e ha => hR.exact (true :: π) a e ha,
+    fun π e => hR.const (true :: π) e, fun π hm hd => hR.dark (true :: π) hm (dark_tel hd)⟩
+
 /-- **`+patch-prod` is sound.**  A product that satisfies the provenance
 invariant for a subject `y` fits what `+patch-prod` makes of its sock for
-any subject sock `new` that `y` fits. -/
+any subject sock `new` that `y` fits.  (The strict reading is `patchProd_fitsStrict` of `ProvFacts.lean`.) -/
 theorem patchProd_sound {new : Sock} {y : Noun} (hy : Fits new y) :
     ∀ (σ : Noun) (S : Sock) (p : Noun), ProvR y S σ p → Fits (patchProd S σ new).sock p := by
   intro σ
@@ -205,12 +227,7 @@ theorem patchProd_sound {new : Sock} {y : Noun} (hy : Fits new y) :
     intro S p hR
     rw [patchProd_cell new hR.nonvoid]
     cases p with
-    | cell p1 p2 =>
-      exact knit_fits
-        (ih1 _ _ ⟨hed_ne_void hR.nonvoid, fun π a e ha => hR.exact (false :: π) a e ha,
-          fun π e => hR.const (false :: π) e⟩)
-        (ih2 _ _ ⟨tel_ne_void hR.nonvoid, fun π a e ha => hR.exact (true :: π) a e ha,
-          fun π e => hR.const (true :: π) e⟩)
+    | cell p1 p2 => exact knitFold_fits (ih1 _ _ hR.hed) (ih2 _ _ hR.tel)
     | atom k =>
       have hx : ∀ (b : Bool) π a, springAt (if b then t else h) π = A a → a ≠ 0 → slot? a y = none :=
         fun b π a e ha => by
@@ -221,7 +238,7 @@ theorem patchProd_sound {new : Sock} {y : Noun} (hy : Fits new y) :
         fun b π e => by
           have := hR.const (b :: π) (by cases b <;> exact e)
           cases b <;> simpa [slotAtPath, FitsOpt, sockAt] using this
-      exact (knit_blank
+      exact (knitFold_blank
         (patchProd_blank hy h _ (hed_ne_void hR.nonvoid) (hx false) (hc false))
         (patchProd_blank hy t _ (tel_ne_void hR.nonvoid) (hx true) (hc true))).fits _
 

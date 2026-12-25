@@ -95,7 +95,8 @@ class Gen:
         if t == 'fold':
             return ('Cert.fold', self.ref(c[1]))
         if t == 'bare':
-            return ('Cert.bare', self.ref(f))
+            # `[11 %bare q]`: the certificate names the formula `q` under the hint
+            return ('Cert.bare', self.ref(tail(tail(f))))
         h, tl = NODES[f]
         if t == 'cons':
             return ('Cert.cons', self.conv(c[1], h), self.conv(c[2], tl))
@@ -227,7 +228,8 @@ class Gen:
             return '(bellAt store table %s)' % j
 
         def info(j, k):
-            return ('some', ('Prod.mk', bell(j), key(k)))
+            # `$info-2` is `[b k a]`; `nommOf` gives the sock `a` of the call site as unknown
+            return ('some', ('Prod.mk', bell(j), ('Prod.mk', key(k), 'Sock.dunno')))
         if h in ('Cert.lit', 'Cert.fold'):
             return ('Nomm.n1', noun(t[1]))
         if h == 'Cert.n0':

@@ -333,7 +333,7 @@ def callStep (res : ResGo M R) (go : FolGoS M R) (seat mk : Option Noun) (bc df 
       match r.1.2.less with
       | Sock.void => none
       | Sock.mk lc _ =>
-        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk)),
+        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk, Sock.dunno)),
             ⟨r.1.2.prod, Pi.compose r.1.2.map s.prod.src⟩, false⟩,
           { r.2 with
             want := Ca.uni r.2.want (Ca.uni (distribute Cape.yes f.prod.src)
@@ -430,7 +430,7 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
       (⟨Nomm.n10 ax dn.1.nomm rc.1.nomm, ⟨s, Pi.edit rc.1.prod.src ax dn.1.prod.src⟩, false⟩, rc.2)
   | Shape.op11s p a b =>
     if p = Tag.bare then
-      go (n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b))))) sub seat mk true df gen
+      go (n3 (A 2) (slot 1) (quote (C a b))) sub seat mk true df gen
     else
     (go (C a b) sub seat mk bc df gen).bind fun q =>
     some (⟨Nomm.n11s p q.1.nomm (C a b), q.1.prod, false⟩, q.2)
@@ -511,8 +511,8 @@ def genInit (index : Nat) (st : SkaState M R) : GenS M R :=
 /-- What `+run` makes of the result of `fol-loop` on the identity `id`, whose
 datum was `data` when the run began: `[low back changed]` and the state. -/
 def runEnd (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R) :
-    (Nat × Bool × Bool) × SkaState M R :=
-  let rd := runDatum (Treap.has gen.st.moved id) id.1 out gen.gen data.core
+    Option ((Nat × Bool × Bool) × SkaState M R) :=
+  (runDatum (Treap.has gen.st.moved id) id.1 out gen.gen data.core).map fun rd =>
   let dn : FDatum M := ⟨gen.callees, rd.1.nomm, rd.1.less, rd.1.indi, rd.1.seek, rd.1.prod, rd.1.map, gen.area⟩
   let st := gen.st
   -- when `id` is in `moved` already, the `put` changes nothing (`Treap.ext`)
@@ -528,7 +528,7 @@ def runStep (fol : FolGoS M R) (id : Ident) (index : Nat) (st : SkaState M R) :
     Option ((Nat × Bool × Bool) × SkaState M R) :=
   let st := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   let data := gitG st.g id
-  (fol id.2 ⟨id.1, A 1⟩ none none false false (genInit index st)).map fun r =>
+  (fol id.2 ⟨id.1, A 1⟩ none none false false (genInit index st)).bind fun r =>
     runEnd id data r.1 r.2
 
 /-! ## The arms around a component -/
@@ -681,10 +681,13 @@ def analyzeStep (n : Nat) (memoF : Memo M) (run : RunGo M R) (passLoop : PassGo 
 mutual
 
 /-- `fol-loop`, with fuel.  A direct call starts the `resolve` loop with
-its own identity as `orig`. -/
+its own identity as `orig` and with that identity through `+fold-dark` as the
+identity to look up (`id-there`: an identity knows no `[| |]`). -/
 def folLoop (env : Env R) (memoF : Memo M) : Nat → FolGoS M R
   | 0 => fun _ _ _ _ _ _ _ => none
-  | n + 1 => folStep env (fun i => resolve env memoF n i i) (folLoop env memoF n)
+  | n + 1 => folStep env
+      (fun i gen => (foldDark i.1).bind fun s => resolve env memoF n i (s, i.2) gen)
+      (folLoop env memoF n)
 
 /-- The `resolve` loop, with fuel, for the identity `orig` it began with. -/
 def resolve (env : Env R) (memoF : Memo M) : Nat → Ident → ResGo M R
@@ -714,8 +717,9 @@ def memberLoop (env : Env R) (memoF : Memo M) : Nat → MemGo M R
 end
 
 /-- The `resolve` of a direct call: the loop begun with the call's own
-identity. -/
-def resolveR (env : Env R) (memoF : Memo M) (n : Nat) : ResGo M R := fun i => resolve env memoF n i i
+identity through `+fold-dark`; `orig` is the call's own identity as it is. -/
+def resolveR (env : Env R) (memoF : Memo M) (n : Nat) : ResGo M R :=
+  fun i gen => (foldDark i.1).bind fun s => resolve env memoF n i (s, i.2) gen
 
 /-! ## `+ska-callgraph`, `+prune-callgraph`, `+ska-poke` -/
 

@@ -19,7 +19,7 @@ The case `%6` of the law of the walk `WalkAt` (`FinShapeWalk.lean`).
 * **`walk_n6`**: the case, from the law at the three sub-nomms.
 * `walk_n2_ind`: the case `%2` at an indirect call (no call information).
 * **`walkAt_all`**: the law at every nomm, from the two cases where the entry of a soft call is born as
-  hypotheses: the direct call (`Nomm.n2 p q (some (b, k))`, `walk_n2_dir` of `FinShapeBirth.lean`) and `%mean`
+  hypotheses: the direct call (`Nomm.n2 p q (some (b, k, a))`, `walk_n2_dir` of `FinShapeBirth.lean`) and `%mean`
   (`walk_mean` of `FinShapeMean.lean`); `walkAt_env` (`FinShapeSim.lean`) discharges both on the driver.
 
 Every theorem depends on `propext`, `Classical.choice`, `Quot.sound` only.
@@ -38,17 +38,17 @@ open Lazy
 
 /-! ## Small steps of `+sect` and of the prologue of the fork -/
 
-theorem oo_inv {g g' : Gen TM} {o : Nat} (h : oo g = some (o, g')) : o = g.bo ∧ g'.bo = g.bo + 1 := by
-  have h' : some (g.bo, ({ g with bo := g.bo + 1 } : Gen TM)) = some (o, g') := h
+theorem oo_inv {g g' : Comp.Gen TM} {o : Nat} (h : oo g = some (o, g')) : o = g.bo ∧ g'.bo = g.bo + 1 := by
+  have h' : some (g.bo, ({ g with bo := g.bo + 1 } : Comp.Gen TM)) = some (o, g') := h
   cases h'
   exact ⟨rfl, rfl⟩
 
-theorem idM_inv {g g' : Gen TM} {i : Nat} (h : idM g = some (i, g')) : g'.bo = g.bo := by
-  have h' : some (g.id, ({ g with id := g.id + 1 } : Gen TM)) = some (i, g') := h
+theorem idM_inv {g g' : Comp.Gen TM} {i : Nat} (h : idM g = some (i, g')) : g'.bo = g.bo := by
+  have h' : some (g.id, ({ g with id := g.id + 1 } : Comp.Gen TM)) = some (i, g') := h
   cases h'
   rfl
 
-theorem getCond_inv {g g' : Gen TM} {c : TM (Nat × List Nat)} (h : getCond g = some (c, g')) : g' = g := by
+theorem getCond_inv {g g' : Comp.Gen TM} {c : TM (Nat × List Nat)} (h : getCond g = some (c, g')) : g' = g := by
   have h' : some (g.cond, g) = some (c, g') := h
   cases h'
   rfl
@@ -116,12 +116,12 @@ theorem sectThread_bo (rid o0e o1e : Nat) (cB cW : TM (Nat × List Nat)) :
 /-- **What `+sect` makes**: the two blocks are the next two, and the need of the fork is `+side` of the two
 needs. -/
 theorem sect_inv {nex0 nex1 : NextL LS} {o0e o1e : Nat} {rb : List Nat} {cB cW : TM (Nat × List Nat)}
-    {g g' : Gen TM} {res : Lazy LS × Nat × Nat} (hrun : sect nex0 nex1 o0e o1e rb cB cW g = some (res, g')) :
+    {g g' : Comp.Gen TM} {res : Lazy LS × Nat × Nat} (hrun : sect nex0 nex1 o0e o1e rb cB cW g = some (res, g')) :
     res = ((⟨Sure.bunt, Lazy.side g.bo true g.bo nex0.laz ++ Lazy.side g.bo false (g.bo + 1) nex1.laz⟩ :
       Lazy LS), g.bo, g.bo + 1) ∧ g.bo + 2 ≤ g'.bo := by
   cases rb with
   | nil =>
-    have hrun' : (Option.none : Option ((Lazy LS × Nat × Nat) × Gen TM)) = some (res, g') := hrun
+    have hrun' : (Option.none : Option ((Lazy LS × Nat × Nat) × Comp.Gen TM)) = some (res, g') := hrun
     cases hrun'
   | cons rid rest =>
     simp only [sect] at hrun
@@ -136,7 +136,7 @@ theorem sect_inv {nex0 nex1 : NextL LS} {o0e o1e : Nat} {rb : List Nat} {cB cW :
     have hb4 := setTag_inv e4
     have e5' : some (g4, g4) = some (gg, g5) := e5
     cases e5'
-    have tail : ∀ (gX : Gen TM), ((if nex0.th.args ≠ [] then (fun _ => Option.none)
+    have tail : ∀ (gX : Comp.Gen TM), ((if nex0.th.args ≠ [] then (fun _ => Option.none)
         else if nex1.th.args ≠ [] then (fun _ => Option.none)
         else pure ((⟨Sure.bunt, Lazy.side g.bo true g.bo nex0.laz ++ Lazy.side g.bo false g1.bo nex1.laz⟩ : Lazy LS),
           g.bo, g1.bo)) : CM TM (Lazy LS × Nat × Nat)) gX = some (res, g') →
@@ -144,12 +144,12 @@ theorem sect_inv {nex0 nex1 : NextL LS} {o0e o1e : Nat} {rb : List Nat} {cB cW :
           g.bo, g1.bo) ∧ gX.bo ≤ g'.bo := fun gX h => by
       by_cases a0 : nex0.th.args ≠ []
       · rw [if_pos a0] at h
-        have h' : (Option.none : Option ((Lazy LS × Nat × Nat) × Gen TM)) = some (res, g') := h
+        have h' : (Option.none : Option ((Lazy LS × Nat × Nat) × Comp.Gen TM)) = some (res, g') := h
         cases h'
       · rw [if_neg a0] at h
         by_cases a1 : nex1.th.args ≠ []
         · rw [if_pos a1] at h
-          have h' : (Option.none : Option ((Lazy LS × Nat × Nat) × Gen TM)) = some (res, g') := h
+          have h' : (Option.none : Option ((Lazy LS × Nat × Nat) × Comp.Gen TM)) = some (res, g') := h
           cases h'
         · rw [if_neg a1] at h
           have h' : some (((⟨Sure.bunt, Lazy.side g.bo true g.bo nex0.laz ++
@@ -299,7 +299,7 @@ theorem walk_fork {rpS rqS rrS : GoalS LS → SM LS (Laze LS)}
     {rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)}
     (hP : WalkF rpS rp) (hQ : WalkF rqS rq) (hR : WalkF rrS rr) (hqO : RunOK rqS)
     {gS : GoalS LS} {G1 G0 : CGoalL LS} {rb1 rb0 region : List Nat} {rs : Comp.RSt LS}
-    {sA s1 s2 s4 st' : GenSf TM} {g3 : Gen TM} {ρ : Rens} {nex1 nex0 nexC nex : NextL LS}
+    {sA s1 s2 s4 st' : GenSf TM} {g3 : Comp.Gen TM} {ρ : Rens} {nex1 nex0 nexC nex : NextL LS}
     {K : List (LazyEnt LS)} {yes nuh : Nat}
     (hG1 : ∀ sofs sofp ρ, GoalR sofs sofp ρ gS G1) (hG0 : ∀ sofs sofp ρ, GoalR sofs sofp ρ gS G0)
     (hE1 : gEnts G1 = []) (hE0 : gEnts G0 = []) (hgE : (simpleS gS).ents = [])
@@ -593,26 +593,26 @@ set_option maxHeartbeats 3200000 in
 theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm}
     (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) (hr : WalkAt senv env snd r) :
     WalkAt senv env snd (Nomm.n6 p q r) := by
-  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
-  have hP := hp sup hs.1 hsup
-  have hQ := hq sup hs.2.1 hsup
-  have hR := hr sup hs.2.2 hsup
-  have hqO : RunOK (runShape senv sup q) := runShape_ret senv q sup hs.2.1 hsup
+  intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
+  have hP := hp hs.1
+  have hQ := hq hs.2.1
+  have hR := hr hs.2.2
+  have hqO : RunOK (runShape senv q) := runShape_ret senv q hs.2.1
   rw [runLCS2.eq_def] at hrun
   dsimp only at hrun
-  suffices h : ∃ l rs' ρ', runShape senv sup (Nomm.n6 p q r) gS rs = some (l, rs') ∧ ρ.Le ρ' ∧
+  suffices h : ∃ l rs' ρ', runShape senv (Nomm.n6 p q r) gS rs = some (l, rs') ∧ ρ.Le ρ' ∧
       RelB rs'.sofs st'.sofp ρ' l nex.laz ∧ StI ρ' rs' st' ∧
       (∀ e ∈ nex.laz.ents, e.o < st'.g.bo ∧ sureEmpty e.sure = false) ∧
       Own st'.sofp (nex.laz.ents ++ K) ∧ st.g.bo ≤ st'.g.bo ∧ rs.idg ≤ rs'.idg ∧
       (∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o) ∧
       (∀ i, i < rs.idg → sofsHas rs'.sofs i = sofsHas rs.sofs i) ∧ ThOK st' nex.th.there by
     obtain ⟨l, rs', ρ', eS, le, R', I', fr', O', bo', id', Kf', sf', th'⟩ := h
-    exact ⟨l, rs', ρ', eS, le, R', I', lazeOK_final hs hsup hgo eS, fr', O', bo', id', Kf', sf', th'⟩
+    exact ⟨l, rs', ρ', eS, le, R', I', lazeOK_final hs hgo eS, fr', O', bo', id', Kf', sf', th'⟩
   cases hG with
   | done =>
     dsimp only at hrun
-    have eSh : runShape senv sup (Nomm.n6 p q r) (GoalS.done : GoalS LS) =
-        sixBranch (runShape senv sup p) (runShape senv sup q) (runShape senv sup r) GoalS.done := by
+    have eSh : runShape senv (Nomm.n6 p q r) (GoalS.done : GoalS LS) =
+        sixBranch (runShape senv p) (runShape senv q) (runShape senv r) GoalS.done := by
       rw [runShape]
       intro l h
       cases h
@@ -621,8 +621,8 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       hth hrun
   | pick z o =>
     dsimp only at hrun
-    have eSh : runShape senv sup (Nomm.n6 p q r) (GoalS.pick : GoalS LS) =
-        sixBranch (runShape senv sup p) (runShape senv sup q) (runShape senv sup r) GoalS.pick := by
+    have eSh : runShape senv (Nomm.n6 p q r) (GoalS.pick : GoalS LS) =
+        sixBranch (runShape senv p) (runShape senv q) (runShape senv r) GoalS.pick := by
       rw [runShape]
       intro l h
       cases h
@@ -635,8 +635,8 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     have fr0 : ∀ x ∈ laz.ents, sureEmpty x.sure = false := fun x hx => (hfr x hx).2
     have eq0 : noneEq (⟨SureO.bunt, l.ents⟩ : Laze LS) = noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) :=
       noneEq_rel (relB_bunt R.ents) (fun e he => (hgo.ent e he).2.1) fr0
-    have eSh : runShape senv sup (Nomm.n6 p q r) (GoalS.next l) =
-        sixShape (runShape senv sup p) (runShape senv sup q) (runShape senv sup r) q r l := by
+    have eSh : runShape senv (Nomm.n6 p q r) (GoalS.next l) =
+        sixShape (runShape senv p) (runShape senv q) (runShape senv r) q r l := by
       rw [runShape]
     rw [eSh]
     by_cases hn : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
@@ -697,9 +697,9 @@ then the two sub-runs from one register each. -/
 theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
     (hc : env.cod = senv.pure) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.n2 p q Option.none) := by
-  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
-  have hP := hp sup hs.2.1 hsup
-  have hQ := hq sup hs.2.2 hsup
+  intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
+  have hP := hp hs.2.1
+  have hQ := hq hs.2.2
   have hcp : hinted env.cod p = hinted senv.pure p := by rw [hc]
   have hhp := Total.ShOK.hinted hs.2.1
   rw [runLCS2.eq_def] at hrun
@@ -734,10 +734,10 @@ theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
       (fun k hk => by have := hK k hk; show k.o < g5.bo; omega)
       ⟨by show g4.bo < g5.bo; omega, labOK_none I1.lab _ (by show s2.g.bo ≤ g4.bo; omega)⟩ hrun
   have boN' : g5.bo ≤ st'.g.bo := boN
-  have eSh : runShape senv sup (Nomm.n2 p q Option.none) gS rs = some (l, rs') := by
+  have eSh : runShape senv (Nomm.n2 p q Option.none) gS rs = some (l, rs') := by
     rw [runShape]
     exact eN
-  exact ⟨l, rs', ρ', eSh, le, RN, IN, lazeOK_final hs hsup hgo eSh, frN, ON, by omega, idN,
+  exact ⟨l, rs', ρ', eSh, le, RN, IN, lazeOK_final hs hgo eSh, frN, ON, by omega, idN,
     fun k hk => (KN k hk).trans (K1 k hk), sfN, thN⟩
 
 
@@ -748,8 +748,8 @@ where the entry of a soft call is born (`walkAt_env`, `FinShapeSim.lean`, suppli
 theorem above and in `FinShapeWalk.lean`. -/
 theorem walkAt_all {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     (hc : env.cod = senv.pure) (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
-    (h2 : ∀ (p q : Nomm) (b : Bell) (k : Option Noun), WalkAt senv env snd p → WalkAt senv env snd q →
-      WalkAt senv env snd (Nomm.n2 p q (some (b, k))))
+    (h2 : ∀ (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock), WalkAt senv env snd p → WalkAt senv env snd q →
+      WalkAt senv env snd (Nomm.n2 p q (some (b, k, ka))))
     (hm : ∀ (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun), WalkAt senv env snd p →
       WalkAt senv env snd q → WalkAt senv env snd (Nomm.mean p b q body k)) :
     ∀ nm : Nomm, WalkAt senv env snd nm := by
@@ -762,8 +762,8 @@ theorem walkAt_all {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd →
     cases info with
     | none => exact walk_n2_ind hc ihp ihq
     | some x =>
-      obtain ⟨b, k⟩ := x
-      exact h2 p q b k ihp ihq
+      obtain ⟨b, k, ka⟩ := x
+      exact h2 p q b k ka ihp ihq
   | n3 p ih => exact walk_n3 ih
   | n4 p ih => exact walk_n4 ih
   | n5 p q ihp ihq => exact walk_n5 hc ihp ihq

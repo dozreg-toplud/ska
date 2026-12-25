@@ -159,12 +159,12 @@ theorem calledS_of {env : ShapeEnv} : ∀ nm : Nomm,
     intro h g
     cases info with
     | none =>
-      exact ⟨(fun _ _ e => nomatch e),
+      exact ⟨(fun _ _ _ e => nomatch e),
         ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
         ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
     | some bk =>
-      obtain ⟨b, key⟩ := bk
-      exact ⟨(fun b' k' e => by
+      obtain ⟨b, key, a⟩ := bk
+      exact ⟨(fun b' k' a' e => by
           cases e
           exact ⟨(h _ List.mem_cons_self).1.1, g _ List.mem_cons_self, (h _ List.mem_cons_self).2⟩),
         ihp (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
@@ -224,12 +224,17 @@ structure TabOK (T : Drv.Tab) : Prop where
   closed : ∀ b m, T.code b = some m → ∀ k, k ∈ infoB m → ∃ m', T.code k = some m'
   /-- (T-FLAG), a statement about the model: `code` and `flag` are read off one entry of `code.long-ska`. -/
   flag : ∀ b m, T.code b = some m → ∃ pu, T.flag b = some pu
-  /-- (T-LESS), from the Hoon (the assert `?>  ?=(^ less.b)`, line 3505, and `%void` is what the analysis gives a crash):
+  /-- (T-LESS), from the Hoon (the assert `?>  ?=(^ less.b)`, line 3590, and `%void` is what the analysis gives a crash):
   the sock of a bell of the code table is not `%void`. -/
   less : ∀ b m, T.code b = some m → b.less ≠ Sock.void
   /-- (T-HOT), a statement of this proof about an input of the compile (`jets-hot`): the need of a hot jet is strictly normal (no `%lax`, no
   cell and no `%both` of two `%none`: what `+need-ord-alloc-regs` of the call case takes).  -/
   hot : ∀ b nd, T.hot b = some nd → SNormO nd
+  /-- (T-WF), a statement of this proof about the socks of the scan: the sock of a bell of the code table is well
+  formed, that is, no part of it is a cell cape over atom data (`WellFormed`; for example `[[& |] 7 0]` is well
+  formed and `[[& |] 5]` is not).  `+mean-konst` needs it: `+eval-finalized` passes the join of a `%6` and the edit
+  of a `%10` through `+fold-dark`, which crashes on a cell cape over an atom. -/
+  wf : ∀ b m, T.code b = some m → WellFormed b.less
 
 /-- **(T-MEMBER)**: every member of the SCC is a bell of the code table (`+scc-of` walks `calls.long-ska` from a bell
 of the table), and `+inlined` returns on it, with a nomm that has no `%10` at the axis 0 and whose callees (direct
@@ -271,7 +276,7 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
   refine ⟨nm, hinl, ht.less b m hcode, ?_, ?_⟩
   · refine calledS_of nm (fun k hk => ?_) (fun k hk => ?_)
     · obtain ⟨m', hm'⟩ := hcall k hk
-      obtain ⟨r, hr⟩ := konstOf_ret ht.a10 ht.closed ht.flag hm'
+      obtain ⟨r, hr⟩ := konstOf_ret ht.a10 ht.closed ht.flag hm' (ht.wf k m' hm')
       exact ⟨⟨ht.flag k m' hm', r.isSome, by show Drv.konS T k = _; unfold Drv.konS; rw [hr]; rfl⟩,
         ht.less k m' hm'⟩
     show ∃ n, Drv.needOf T scc ml top c k = some n ∧ NormO n

@@ -11,10 +11,10 @@ link of the walk of `member` at `%done` in ONE exact form (`hrun`).  It is the f
 the roll gate is entered), with the Nock's side said: behind the walk, at the cache `c'`,
 
 * `InlI` from the entry cache of the class to `c'`, at the members entered with `b` among them (`+inlined` is
-  entered at `b` in front of the walk, Hoon 3506; the compiles on demand of the walk enter it below);
+  entered at `b` in front of the walk, Hoon 3592; the compiles on demand of the walk enter it below);
 * for the product `o` of the model's `memberDone` (the walk and the arms behind it, at the driving cache), the
   roll gate of `final` on `[b m cache(c1)]` returns `[(put m b o.str) cache(sureSet c' b o.sur)]`: the map with
-  the straight (Hoon 3620), and the cache of the walk with `sure.cache` written at `b` (3571).
+  the straight (Hoon 3706), and the cache of the walk with `sure.cache` written at `b` (3657).
 
 `P'` is the predicate at which the walk's link is taken (a binder of the theorem of the gate): it must give `PX` and
 that the members' entries of `sure.cache` are as at `c1` (the leaf of `BodyLink` hands both on).
@@ -59,11 +59,11 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
     (hP' : ∀ c', P' c' → PX (coX sccs0) T S c0 U x c' ∧
       ∀ a ∈ (S x).1, Drv.get (coX sccs0 c').sure a = Drv.get (coX sccs0 c1).sure a)
     (hrun : ∀ mN : FinMap Bell (Straight TM), MlNX (S x).1 y.1 y.2.1 mN → ∀ nm, T.inl b = some nm → ∀ rs,
-      runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)) (sndOf T.code) Option.none nm
+      runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)) (sndOf T.code) nm
         CGoalL.done [] (GenSf.ofGen gen0) = some rs →
       ArmGrow (RX (coX sccs0) T S x) P' (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
         (fun C => runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 y.1 [] (over y.2.2 C)) (sndOf T.code)
-          Option.none nm CGoalL.done []) (GenSf.ofGen gen0) c1 rs
+          nm CGoalL.done []) (GenSf.ofGen gen0) c1 rs
         (fun c' => InlI T S n (if keep then (S x).2 ++ (p ++ [b]) else p ++ [b]) c.1 c'.1 ∧
           ∀ o, memberDone (Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)) (sndOf T.code) b nm keep (Drv.get y.2.2 b)
               (Drv.get y.1 b) NeedOrd.none = some o →

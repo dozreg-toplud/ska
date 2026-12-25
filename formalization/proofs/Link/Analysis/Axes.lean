@@ -254,7 +254,7 @@ abbrev DarnIn (c : Noun) : Prop := PurrIn c ∧ AxisIn c
   nock_open so.darn.arm; simp only [nock_exec]
 
 /-- The loop of `+darn` on its way up. -/
-theorem so_darn_up (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm) (hkc : KnitIn c)
+theorem so_darn_up (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm)
     (o x : Noun) : ∀ (acc : List (Nat × Sock)) (two : Sock), (∀ e ∈ acc, e.1 = 2 ∨ e.1 = 3) →
     nock (C so.darn.loop0 (C so.darn.loop1 (C (accN acc)
         (C so.darn.battery (C (C o (C x two.toNoun)) c))))) so.darn.loop0
@@ -270,10 +270,10 @@ theorem so_darn_up (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm) (hk
     rcases hn with rfl | rfl
     · have i := ih (So.knit two s) hr
       nock_open so.darn.loop0
-      simp [nock_exec, accN_cons, hk, so_knit_arm, so_knit_gate c hkc, i, So.darnUp]
+      simp [nock_exec, accN_cons, hk, so_knit_arm, so_knit_gate c, i, So.darnUp]
     · have i := ih (So.knit s two) hr
       nock_open so.darn.loop0
-      simp [nock_exec, accN_cons, hk, so_knit_arm, so_knit_gate c hkc, i, So.darnUp]
+      simp [nock_exec, accN_cons, hk, so_knit_arm, so_knit_gate c, i, So.darnUp]
 
 /-- The loop of `+darn` on its way down. -/
 theorem so_darn_down (c : Noun) (hc : DarnIn c) (two : Sock) : ∀ (axe : Nat) (one : Sock)
@@ -281,9 +281,9 @@ theorem so_darn_down (c : Noun) (hc : DarnIn c) (two : Sock) : ∀ (axe : Nat) (
     nock (C so.darn.loop1 (C (accN acc)
         (C so.darn.battery (C (C one.toNoun (C (A axe) two.toNoun)) c)))) so.darn.loop1
       = (So.darnDown one axe two acc).map Sock.toNoun := by
-  obtain ⟨⟨hk, hh, ht, hkc⟩, hax⟩ := hc
+  obtain ⟨⟨hk, hh, ht⟩, hax⟩ := hc
   obtain ⟨bat, lib, rfl, l1, hl, ⟨hcap, hdiv⟩, ⟨hmas, hadd, hmod, hmul, hdiv'⟩⟩ := hax.elim
-  have up := so_darn_up (C bat lib) hk hkc
+  have up := so_darn_up (C bat lib) hk
   intro axe
   induction axe using Nat.strongRecOn with
   | ind axe ih =>

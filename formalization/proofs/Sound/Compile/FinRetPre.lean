@@ -118,7 +118,7 @@ theorem retPre_s3 (hSP : Total.SoftPre) :
       (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
       EnvStat env (Comp.sndOf code) → (∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true) →
       Total.SofOK env (Comp.sndOf code) → Total.Hinted env.cod nm → Total.Called env nm → Total.Axis10 nm →
-      runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+      runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       Total.PreOptN nex s1 →
       collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
       coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →

@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The tree of a run of `+run-shape`
 
 `FinDetTree.lean` takes a tree `Tr` of one run of `+run-shape` as a hypothesis.  Here the tree is a THEOREM of the
-model: **`runShape_walk`**: under (S-STATIC) (`ShOK`, `SupOK`, of `proofs/Total`), from a goal with the invariant of
+model: **`runShape_walk`**: under (S-STATIC) (`ShOK` of `proofs/Total`), from a goal with the invariant of
 `proofs/Total` (`LazeOK`) and with `KeyFn` (the entries that are not soft have one sure need for an identifier), a run
 of `runShape` that returns gives a tree `Tr env.need (env.pure · = some true) nm goal l` of its result `l`, and `l`
 has `KeyFn` again.
@@ -501,17 +501,16 @@ def KonOK (env : ShapeEnv) : Prop :=
     ∃ v, ∀ x, SkaModel.Fits b.less x → Mink libT (A 0) [] x b.fol (Tone.zero v)
 
 /-- **The tree of a run of `+run-shape`.** -/
-theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup : Option Nomm), ShOK env nm →
-    Formalization.SkaModel.Total.SupOK env sup →
-    WalkOK (fun g l => Tr env.need (PureE env) nm g l) (runShape (S := LS) env sup nm) := by
+theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShOK env nm →
+    WalkOK (fun g l => Tr env.need (PureE env) nm g l) (runShape (S := LS) env nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup hs hsup goal st l st' hg kg e
-    have op := runShape_ret env p sup hs.1 hsup
-    have oq := runShape_ret env q sup hs.2 hsup
-    have wp := ihp sup hs.1 hsup
-    have wq := ihq sup hs.2 hsup
+    intro hs goal st l st' hg kg e
+    have op := runShape_ret env p hs.1
+    have oq := runShape_ret env q hs.2
+    have wp := ihp hs.1
+    have wq := ihq hs.2
     cases goal with
     | pick =>
       rw [runShape] at e
@@ -546,7 +545,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
         split_walk okh okt kh kt hs.2.hinted hs.1.hinted op oq wp wq ea
       exact ⟨Tr.cons (fun a a' b b' h1 h2 => lazeSplit_agr es (ah _ _ h1) h2) t1 t2 a1 a2, kk, ff⟩
   | n0 ax =>
-    intro sup hs hsup goal st l st' hg kg e
+    intro hs goal st l st' hg kg e
     rw [runShape] at e
     split at e
     · rename_i h0
@@ -565,16 +564,16 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
         · exact Or.inl hn
         · exact Or.inr ⟨v, v', e1, e2, relV_simple hv⟩
   | n1 x =>
-    intro sup hs hsup goal st l st' hg kg e
+    intro hs goal st l st' hg kg e
     rw [runShape] at e
     cases e
     exact ⟨Tr.n1, keyFn_nil _, SofLe.refl _⟩
   | n2 p q info ihp ihq =>
-    intro sup hs hsup goal st l st' hg kg e
-    have op := runShape_ret env p sup hs.2.1 hsup
-    have oq := runShape_ret env q sup hs.2.2 hsup
-    have wp := ihp sup hs.2.1 hsup
-    have wq := ihq sup hs.2.2 hsup
+    intro hs goal st l st' hg kg e
+    have op := runShape_ret env p hs.2.1
+    have oq := runShape_ret env q hs.2.2
+    have wp := ihp hs.2.1
+    have wq := ihq hs.2.2
     cases info with
     | none =>
       rw [runShape] at e
@@ -582,8 +581,8 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
         hs.2.1.hinted op oq wp wq (fun n => lazeOK_this n) (fun n => lazeOK_this n) rfl rfl e
       exact ⟨Tr.two t1 t2 a1 a2, kk, ff⟩
     | some bk =>
-      obtain ⟨b, k⟩ := bk
-      obtain ⟨⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩, hsnd⟩ := hs.1 b k rfl
+      obtain ⟨b, k, ka⟩ := bk
+      obtain ⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩ := hs.1 b k ka rfl
       rw [runShape.eq_def] at e
       dsimp only at e
       obtain ⟨pu', s0, e0, ea⟩ := smInv e
@@ -658,7 +657,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
             exact ⟨_, t, fin _ (fun s s' hr => agrL_ned.1 hr), ok, kp, f⟩
           · rename_i hsoft
             obtain ⟨sf, esf', hsf⟩ := softTest_some (ned := ned)
-              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (sndS_made hsnd hsup) hless
+              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (a := ka) hless
               hs.2.1.hinted hs.2.2.hinted
             rw [esf] at esf'
             cases esf'
@@ -678,9 +677,9 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
       · exact Tr.callS tp hsf (fun x y h => (ag x y h).1) hcl
       · exact Tr.callQ tp t2 (fun x y h => (ag x y h).1) (fun x y h => a2 x y (lazePast_agr e2 (ag x y h).2)) hcl
   | n3 p ih =>
-    intro sup hs hsup goal st l st' hg kg e
-    have wp := ih sup hs hsup
-    have fin : runShape (S := LS) env sup p (GoalS.next thisL) st = some (l, st') →
+    intro hs goal st l st' hg kg e
+    have wp := ih hs
+    have fin : runShape (S := LS) env p (GoalS.next thisL) st = some (l, st') →
         Tr env.need (PureE env) (Nomm.n3 p) goal l ∧ KeyFn st'.sofs l.ents ∧ SofLe st.sofs st'.sofs := by
       intro e'
       obtain ⟨t, kk, ff⟩ := wp (GoalS.next thisL) st l st' (lazeOK_this _) (keyFn_nil _) e'
@@ -703,25 +702,25 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
       · exact fin e
       · nofun
   | n4 p ih =>
-    intro sup hs hsup goal st l st' hg kg e
+    intro hs goal st l st' hg kg e
     rw [runShape] at e
-    obtain ⟨t, kk, ff⟩ := ih sup hs hsup (GoalS.next thisL) st l st' (lazeOK_this _) (keyFn_nil _) e
+    obtain ⟨t, kk, ff⟩ := ih hs (GoalS.next thisL) st l st' (lazeOK_this _) (keyFn_nil _) e
     exact ⟨Tr.four t (fun _ _ h => h), kk, ff⟩
   | n5 p q ihp ihq =>
-    intro sup hs hsup goal st l st' hg kg e
+    intro hs goal st l st' hg kg e
     rw [runShape] at e
     obtain ⟨l1, l2, t1, t2, a1, a2, kk, ff⟩ := bin_walk (g1 := GoalS.next thisL) (g2 := GoalS.next thisL)
-      hs.1.hinted (runShape_ret env p sup hs.1 hsup) (runShape_ret env q sup hs.2 hsup) (ihp sup hs.1 hsup)
-      (ihq sup hs.2 hsup) (fun n => lazeOK_this n) (fun n => lazeOK_this n) rfl rfl e
+      hs.1.hinted (runShape_ret env p hs.1) (runShape_ret env q hs.2) (ihp hs.1)
+      (ihq hs.2) (fun n => lazeOK_this n) (fun n => lazeOK_this n) rfl rfl e
     exact ⟨Tr.five t1 t2 a1 a2, kk, ff⟩
   | n6 p q r ihp ihq ihr =>
-    intro sup hs hsup goal st l st' hg kg e
-    have op := runShape_ret env p sup hs.1 hsup
-    have oq := runShape_ret env q sup hs.2.1 hsup
-    have ox := runShape_ret env r sup hs.2.2 hsup
-    have wp := ihp sup hs.1 hsup
-    have wq := ihq sup hs.2.1 hsup
-    have wx := ihr sup hs.2.2 hsup
+    intro hs goal st l st' hg kg e
+    have op := runShape_ret env p hs.1
+    have oq := runShape_ret env q hs.2.1
+    have ox := runShape_ret env r hs.2.2
+    have wp := ihp hs.1
+    have wq := ihq hs.2.1
+    have wx := ihr hs.2.2
     cases goal with
     | next laz =>
       rw [runShape] at e
@@ -765,21 +764,20 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
         exact ⟨Tr.six tc t0 t1 (fun _ _ h => h) ac a0 a1, kk, ff⟩
       · nofun
   | n7 p q ihp ihq =>
-    intro sup hs hsup goal st l st' hg kg e
-    have hsup' : Formalization.SkaModel.Total.SupOK env (some p) := fun s e => by cases e; exact hs.1
-    have oq := runShape_ret env q (some p) hs.2.2 hsup'
+    intro hs goal st l st' hg kg e
+    have oq := runShape_ret env q hs.2
     rw [runShape] at e
     obtain ⟨lq, s1, e1, ea⟩ := smInv e
     obtain ⟨m1, okq, -⟩ := sr_det (oq goal st hg) e1
-    obtain ⟨tq, kq, f1⟩ := ihq (some p) hs.2.2 hsup' goal st lq s1 hg kg e1
-    obtain ⟨tp, kp, f2⟩ := ihp sup hs.2.1 hsup (GoalS.next lq) s1 l st' okq kq ea
+    obtain ⟨tq, kq, f1⟩ := ihq hs.2 goal st lq s1 hg kg e1
+    obtain ⟨tp, kp, f2⟩ := ihp hs.1 (GoalS.next lq) s1 l st' okq kq ea
     exact ⟨Tr.seven tp tq, kp, f1.trans f2⟩
   | n10 a v q ihv ihq =>
-    intro sup hs hsup goal st l st' hg kg e
-    have ov := runShape_ret env v sup hs.2.1 hsup
-    have oq := runShape_ret env q sup hs.2.2 hsup
-    have wv := ihv sup hs.2.1 hsup
-    have wq := ihq sup hs.2.2 hsup
+    intro hs goal st l st' hg kg e
+    have ov := runShape_ret env v hs.2.1
+    have oq := runShape_ret env q hs.2.2
+    have wv := ihv hs.2.1
+    have wq := ihq hs.2.2
     rw [runShape] at e
     obtain ⟨⟨don, rec⟩, s0, e0, ea⟩ := smInv e
     obtain ⟨es, es0⟩ := shLift_inv e0
@@ -794,9 +792,9 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
       (fun xv xv' tt tt' e1 e1' he he' hd hr => relV_simple (lazeInto_agr es he he' hd (ar _ _ hr)))
       (fun tt tt' hr => lazeInto_slot es (ar _ _ hr)) tD tR aD aR, kk, ff⟩
   | n11s tag q body ih =>
-    intro sup hs hsup goal st l st' hg kg e
-    have oq := runShape_ret env q sup hs.2 hsup
-    have wq := ih sup hs.2 hsup
+    intro hs goal st l st' hg kg e
+    have oq := runShape_ret env q hs.2
+    have wq := ih hs.2
     rw [runShape] at e
     split at e
     · obtain ⟨t, kk, ff⟩ := wq goal st l st' hg kg e
@@ -806,11 +804,11 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
       exact ⟨Tr.hintS t (fun v v' h => relV_simple (ag v v' h)) (fun x y h => lazeBound_agr h),
         lazeBound_key okf kf, f⟩
   | n11d tag h q body ihh ihq =>
-    intro sup hs hsup goal st l st' hg kg e
-    have oh := runShape_ret env h sup hs.2.1 hsup
-    have oq := runShape_ret env q sup hs.2.2 hsup
-    have wh := ihh sup hs.2.1 hsup
-    have wq := ihq sup hs.2.2 hsup
+    intro hs goal st l st' hg kg e
+    have oh := runShape_ret env h hs.2.1
+    have oq := runShape_ret env q hs.2.2
+    have wh := ihh hs.2.1
+    have wq := ihq hs.2.2
     rw [runShape] at e
     split at e
     · rename_i hnd
@@ -843,19 +841,19 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
         (fun v v' h => relV_simple (ag v v' h)) (fun x y h => (ag2 x y h).1)
         (fun x y h => lazeBound_agr (ag2 x y h).2), kk, f.trans f3⟩
   | n12 p q ihp ihq =>
-    intro sup hs hsup goal st l st' hg kg e
+    intro hs goal st l st' hg kg e
     rw [runShape] at e
     obtain ⟨l1, l2, t1, t2, a1, a2, kk, ff⟩ := bin_walk (g1 := GoalS.next thisL) (g2 := GoalS.next thisL)
-      hs.1.hinted (runShape_ret env p sup hs.1 hsup) (runShape_ret env q sup hs.2 hsup) (ihp sup hs.1 hsup)
-      (ihq sup hs.2 hsup) (fun n => lazeOK_this n) (fun n => lazeOK_this n) rfl rfl e
+      hs.1.hinted (runShape_ret env p hs.1) (runShape_ret env q hs.2) (ihp hs.1)
+      (ihq hs.2) (fun n => lazeOK_this n) (fun n => lazeOK_this n) rfl rfl e
     exact ⟨Tr.twelve t1 t2 a1 a2, kk, ff⟩
   | mean p b q body k ihp ihq =>
-    intro sup hs hsup goal st l st' hg kg e
+    intro hs goal st l st' hg kg e
     obtain ⟨⟨⟨pu, epu⟩, hneed, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
-    have op := runShape_ret env p sup hshp hsup
-    have oq := runShape_ret env q sup hshq hsup
-    have wp := ihp sup hshp hsup
-    have wq := ihq sup hshq hsup
+    have op := runShape_ret env p hshp
+    have oq := runShape_ret env q hshq
+    have wp := ihp hshp
+    have wq := ihq hshq
     rw [runShape] at e
     obtain ⟨gol, lf, s2, tq, ag, okf, kf, f, m, ek⟩ := hint_walk hg kg hsq oq wq e
     obtain ⟨kon, sa, e1, ea⟩ := smInv ek
@@ -906,9 +904,9 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm) (sup
 
 /-- **The tree of the run of a member** (goal `%done`, the start state of the arm). -/
 theorem tr_of_runShape {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} (hs : ShOK env nm) {l : Laze LS}
-    {st : Comp.RSt LS} (e : runShape (S := LS) env Option.none nm GoalS.done rsSt0 = some (l, st)) :
+    {st : Comp.RSt LS} (e : runShape (S := LS) env nm GoalS.done rsSt0 = some (l, st)) :
     Tr env.need (PureE env) nm GoalS.done l :=
-  (runShape_walk env hkon nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0 l st (lazeOK_this _)
+  (runShape_walk env hkon nm hs GoalS.done rsSt0 l st (lazeOK_this _)
     (keyFn_nil _) e).1
 
 end Drv

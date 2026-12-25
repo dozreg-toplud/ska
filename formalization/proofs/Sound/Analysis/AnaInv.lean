@@ -326,19 +326,22 @@ theorem push_ok {st : SkaState M R} (hi : SInv st) {id : Ident} (hw : WellFormed
 
 /-! ## The write of `+run` -/
 
-theorem runEnd_fields (id : Ident) (data : FDatum M) (out : FolOut) (gs : GenS M R) :
-    (runEnd id data out gs).2.order = gs.st.order ∧ (runEnd id data out gs).2.stk = gs.st.stk ∧
-    (runEnd id data out gs).2.done = gs.st.done ∧
-    (∃ dn, (runEnd id data out gs).2.g = Treap.put gs.st.g id dn) := by
-  unfold runEnd
+theorem runEnd_fields {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R}
+    {r : (Nat × Bool × Bool) × SkaState M R} (h : runEnd id data out gs = some r) :
+    r.2.order = gs.st.order ∧ r.2.stk = gs.st.stk ∧ r.2.done = gs.st.done ∧
+    (∃ dn, r.2.g = Treap.put gs.st.g id dn) := by
+  unfold runEnd at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨rd, _, rfl⟩ := h
   simp only
   split <;> exact ⟨rfl, rfl, rfl, _, rfl⟩
 
 /-- The write at the end of `+run` keeps the invariant. -/
 theorem runEnd_ok {gs : GenS M R} (hi : SInv gs.st) {id : Ident} {data : FDatum M} {out : FolOut}
-    (hstep : GStepR (gCore gs.st.g) (gCore (runEnd id data out gs).2.g)) :
-    SInv (runEnd id data out gs).2 ∧ Keep gs.st.stk (· ≠ id) gs.st (runEnd id data out gs).2 := by
-  obtain ⟨ho, hs, hd, dn, hg⟩ := runEnd_fields id data out gs
+    {r : (Nat × Bool × Bool) × SkaState M R} (hr : runEnd id data out gs = some r)
+    (hstep : GStepR (gCore gs.st.g) (gCore r.2.g)) :
+    SInv r.2 ∧ Keep gs.st.stk (· ≠ id) gs.st r.2 := by
+  obtain ⟨ho, hs, hd, dn, hg⟩ := runEnd_fields hr
   refine ⟨⟨hstep.wf hi.g_wf, hd ▸ hi.done_wf, fun i o h => ?_, fun i => ?_, hs ▸ hi.nodup⟩,
     ⟨⟨[], by rw [hs]; rfl⟩, fun j _ => by rw [ho], fun j hj => by rw [hg, Treap.get_put, if_neg hj]⟩⟩
   · rw [ho] at h
@@ -662,6 +665,16 @@ theorem resP_of_loop {resl : Ident → ResGo M R} (h : ∀ orig, ResPL orig (res
     ResP (fun i => resl i i) :=
   fun idT gs r gs' hi hw e => h idT idT gs r gs' hw hi hw e
 
+/-- The lookup of a call (`resolveR`: `+fold-dark` of the site sock, then the
+`resolve` loop begun with the site's own identity) keeps what the loop keeps:
+the folded sock of a well-formed sock is well formed (`wf_foldDark`). -/
+theorem resP_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
+    (h : ∀ orig, ResPL orig (resolve env memoF n orig)) : ResP (resolveR env memoF n) := by
+  intro idT gs r gs' hi hw e
+  simp only [resolveR, Option.bind_eq_some_iff] at e
+  obtain ⟨s, hs, e⟩ := e
+  exact h idT (s, idT.2) gs r gs' hw hi (wf_foldDark hw hs) e
+
 /-- What `+analyze` keeps. -/
 def AnaP (ana : AnaGo M R) : Prop :=
   ∀ id st low st', SInv st → WellFormed id.1 → Treap.get st.g id = none → ana id st = some (low, st') →
@@ -752,9 +765,8 @@ theorem runStep_ok (env : Env R) (memoF : Memo M) {n : Nat}
     (hres : ∀ k, k < n → ResP (resolveR env memoF k)) : RunP (runStep (folLoop env memoF n)) := by
   intro id index st r st' hi hid e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
+  simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, e⟩ := e
-  cases e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have i0 : SInv st0 := hi.congr rfl rfl rfl rfl
   have r0 : RInv st0 (genInit index st0) := ⟨i0, GStepsR.refl _, Keep.refl' _ rfl rfl rfl⟩
@@ -766,8 +778,8 @@ theorem runStep_ok (env : Env R) (memoF : Memo M) {n : Nat}
     simp only [gCore, e1]
     show Option.map FDatum.core (Treap.get st.g id) = some (gitG st.g id).core
     simp [hd0, gitG, Treap.gut]
-  have hstep := runEnd_gStepR pwf_tab hF hold
-  obtain ⟨i2, k2⟩ := runEnd_ok i1 hstep
+  have hstep := runEnd_gStepR pwf_tab hF hold e
+  obtain ⟨i2, k2⟩ := runEnd_ok i1 e hstep
   refine ⟨i2, gStepsR_trans s1 (gStepsR_one hstep), ?_⟩
   refine (k1.mono (fun j hj => hj.1)).trans (k2.weaken k1.1 (fun j hj => hj.2))
 
@@ -967,7 +979,7 @@ theorem allP (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) : ∀ n, ∀ k,
       · intro orig; rw [resolve_succ]; exact resolveStep_ok env (r orig) a
       · rw [analyze_succ]; exact analyzeStep_ok hmF u p
       · rw [run_succ]
-        exact runStep_ok env memoF (fun k hk => resP_of_loop (resl := resolve env memoF k) (allP env memoF hmF n k (Nat.le_of_lt hk)).1)
+        exact runStep_ok env memoF (fun k hk => resP_resolveR (allP env memoF hmF n k (Nat.le_of_lt hk)).1)
       · rw [passLoop_succ]; exact passStep_ok m p
       · rw [memberLoop_succ]; exact memberStep_ok u m
 

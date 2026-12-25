@@ -54,14 +54,14 @@ abbrev S : Type := LS
 
 theorem formula0_fold : Pill.comp.emir.battery = formula0 := rfl
 theorem formula1_fold : Pill.comp.emit.battery = formula1 := rfl
-theorem formula2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) x532)))) = formula2 := rfl
-theorem formula3_fold : (C (A 8) Pill.comp.h6131cf597782) = formula3 := rfl
-theorem formula4_fold : (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) (C (A 8) Pill.comp.h6131cf597782)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula4 := rfl
-theorem formula5_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 504)))) (C (C (C (A 0) (A 6)) (C (A 0) (A 510))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 504)))) (C (C (A 11) (C (C (A 1851876717) (C (A 1) (A 2057427070488563480409969549402476))) (C (A 0) (A 0)))) (C (A 6) x544))))))) = formula5 := rfl
-theorem formula6_fold : (C (A 8) (C (C (A 0) (A 54)) (C (A 8) (C (C (A 0) (A 119)) (C (A 8) (C (C (A 0) (A 122)) (C (A 8) (C x545 (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))) = formula6 := rfl
-theorem formula7_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 120)))) (C (C (A 11) (C (C (A 1851876717) (C (A 1) (A 2057427070488563480409969549402476))) (C (A 0) (A 0)))) (C (A 6) Pill.comp.h7c979f3a0020)))) = formula7 := rfl
-theorem formula8_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (C (A 0) (A 6)) (C (A 0) (A 8190))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x546)))))) = formula8 := rfl
-theorem formula9_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x554))))) = formula9 := rfl
+theorem formula2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) x524)))) = formula2 := rfl
+theorem formula3_fold : Pill.comp.h467185682394 = formula3 := rfl
+theorem formula4_fold : (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) Pill.comp.h467185682394) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula4 := rfl
+theorem formula5_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 504)))) (C (C (C (A 0) (A 6)) (C (A 0) (A 510))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 504)))) (C (C (A 11) (C (C (A 1851876717) (C (A 1) (A 2057427070488563480409969549402476))) (C (A 0) (A 0)))) (C (A 6) x536))))))) = formula5 := rfl
+theorem formula6_fold : (C (A 8) (C (C (A 0) (A 54)) (C (A 8) (C (C (A 0) (A 119)) (C (A 8) (C (C (A 0) (A 122)) (C (A 8) (C x537 (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))) = formula6 := rfl
+theorem formula7_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 120)))) (C (C (A 11) (C (C (A 1851876717) (C (A 1) (A 2057427070488563480409969549402476))) (C (A 0) (A 0)))) (C (A 6) Pill.comp.habe38eb81b20)))) = formula7 := rfl
+theorem formula8_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (C (A 0) (A 6)) (C (A 0) (A 8190))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x538)))))) = formula8 := rfl
+theorem formula9_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x546))))) = formula9 := rfl
 theorem formula4_fold_nested : (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) formula3) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula4 := rfl
 
 end Gen.CoerceSoft

@@ -8,8 +8,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 SURE: asked on every path through the nomm, before anything that can be observed.  The law, by induction on the
 nomm, with the goal the walk gives each part:
 
-    runShape env sup nm goal st = some (l, st') →
-    ∀ x, Ann env.cod nm x → SupAt env.cod sup x → ¬ HasS l.sure x → ∀ t m r,
+    runShape env nm goal st = some (l, st') →
+    ∀ x, Ann env.cod nm x → ¬ HasS l.sure x → ∀ t m r,
       nommF libT (A 0) env.cod m t x nm = some r → r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks goal v
 
 In words: on a subject that does not have what the sure need asks (`HasS` of `FinShapeSem.lean`: a cell of the
@@ -20,10 +20,9 @@ with, or returns a product that does not have what the sure need of its goal ask
 What the law takes of the environment (`ShEnv env`): `CodeOK` of `env.cod`; a flag `pure` at `&` is right
 (`PureBell`, for (HINTED-LAW) and the calls); the sure need that a direct call reads (`[%none ~]` at a jet, else
 `env.sure`) satisfies (SURE-READ); a need of a callee holds no `%lax`.  `+sound-far` is right with no premise
-(`soundFar_sound`, `FinEnvC.lean`).
-
-`SupAt env.cod sup x`: where `sup` is `[~ s]`, the subject is a product of `s` (the walk sets `sup` to `p` under
-`[%7 p q]`; `+made` reads it at a direct call whose subject formula is `[%0 1]`).
+(`soundFar_sound`, `FinEnvC.lean`).  The test `+cell-sound` of a direct call is right by the annotation: every
+product of the subject formula fits the sock `a` of the info `[b key a]` in the strict reading (`Ann.directStrict`),
+so where `+cell-sound` holds of `a` and the need, the product has the parts of the need (`cellSound_parts`).
 
 Where the trace matters: a sure need rides over a part that is evaluated BEFORE the part that asks it only when
 `+laze-past` lets it (`Past`): the part is not `+hinted`, so by (HINTED-LAW) it ends in a product or in a crash
@@ -48,10 +47,6 @@ structure ShEnv (env : ShapeEnv) (gul : Noun := A 0) : Prop where
   sure : ∀ b, SureReadAt (gul := gul) env.cod b (if env.jet b then NeedOrd.none else env.sure b)
   nolax : ∀ b nd, env.need b = some nd → ordNoLax nd = true
 
-/-- The subject is a product of `sup`, where there is one. -/
-def SupAt (code : Bell → Option Nomm) (sup : Option Nomm) (x : Noun) (gul : Noun := A 0) : Prop :=
-  ∀ s, sup = some s → ∃ x0 m t, nommF libT gul code m t x0 s = some (Tone.zero x)
-
 /-- A product does not have what the sure need of the goal asks. -/
 def GoalLacks : GoalS S → Noun → Prop
   | GoalS.next laz, v => ¬ HasS laz.sure v
@@ -63,18 +58,18 @@ def PLaw (code : Bell → Option Nomm) (t : Trace) (x : Noun) (nm : Nomm) (lack 
   ∀ m r, nommF libT gul code m t x nm = some r → r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ lack v
 
 /-- **The sure law of one result**: on a subject that does not have what `s` asks. -/
-def SureLaw (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (lack : Noun → Prop) (s : SureO S) (gul : Noun := A 0) :
+def SureLaw (code : Bell → Option Nomm) (nm : Nomm) (lack : Noun → Prop) (s : SureO S) (gul : Noun := A 0) :
     Prop :=
-  ∀ x, Ann code nm x → SupAt (gul := gul) code sup x → ¬ HasS s x → ∀ t, PLaw (gul := gul) code t x nm lack
+  ∀ x, Ann code nm x → ¬ HasS s x → ∀ t, PLaw (gul := gul) code t x nm lack
 
-theorem SureLaw.mono {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm} {lack lack' : Noun → Prop}
-    {s : SureO S} (h : SureLaw (gul := gul) code sup nm lack s) (hl : ∀ v, lack v → lack' v) :
-    SureLaw (gul := gul) code sup nm lack' s := fun x ha hs hx t m r hr =>
-  (h x ha hs hx t m r hr).imp id (fun ⟨v, e, l⟩ => ⟨v, e, hl v l⟩)
+theorem SureLaw.mono {code : Bell → Option Nomm} {nm : Nomm} {lack lack' : Noun → Prop}
+    {s : SureO S} (h : SureLaw (gul := gul) code nm lack s) (hl : ∀ v, lack v → lack' v) :
+    SureLaw (gul := gul) code nm lack' s := fun x ha hx t m r hr =>
+  (h x ha hx t m r hr).imp id (fun ⟨v, e, l⟩ => ⟨v, e, hl v l⟩)
 
 /-- A sure need that asks nothing claims nothing. -/
-theorem sureLaw_bunt {code : Bell → Option Nomm} {sup : Option Nomm} {nm : Nomm} {lack : Noun → Prop}
-    {s : SureO S} (h : s = SureO.bunt) : SureLaw (gul := gul) code sup nm lack s := fun x _ _ hx => by
+theorem sureLaw_bunt {code : Bell → Option Nomm} {nm : Nomm} {lack : Noun → Prop}
+    {s : SureO S} (h : s = SureO.bunt) : SureLaw (gul := gul) code nm lack s := fun x _ hx => by
   rw [h] at hx; exact absurd (hasS_bunt x) hx
 
 theorem lacks_none {v : Noun} : ¬ GoalLacks (GoalS.next (noneL : Laze S)) v := fun h => h (hasS_bunt v)
@@ -153,82 +148,82 @@ theorem bin_two {code : Bell → Option Nomm} {t : Trace} {x : Noun} {n : Nat} {
 
 /-- The two cases of a node whose parts `a` then `b` are run for goals that cannot be lacked, the need of `b`
 past `a`. -/
-theorem bin_split {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {a b : Nomm} {l1 l2 l2' l : Laze S}
+theorem bin_split {env : ShapeEnv} (H : ShEnv (gul := gul) env) {a b : Nomm} {l1 l2 l2' l : Laze S}
     {x : Noun} (t : Trace) (hl : Copy l1 l2' l) (hp : Past env a l2 l2')
-    (h1 : SureLaw (gul := gul) env.cod sup a (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod sup b (fun _ => False) l2.sure)
-    (haA : Ann env.cod a x) (haB : Ann env.cod b x) (hs : SupAt (gul := gul) env.cod sup x) (hx : ¬ HasS l.sure x) :
+    (h1 : SureLaw (gul := gul) env.cod a (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod b (fun _ => False) l2.sure)
+    (haA : Ann env.cod a x) (haB : Ann env.cod b x) (hx : ¬ HasS l.sure x) :
     PLaw (gul := gul) env.cod t x a (fun _ => False) ∨
       (PLaw (gul := gul) env.cod t x a (fun _ => True) ∧ PLaw (gul := gul) env.cod t x b (fun _ => False)) := by
   by_cases hA : HasS l1.sure x
   · obtain ⟨hx2, hh⟩ := past_lacks hp (copy_lacks hl hx hA)
-    exact Or.inr ⟨clean_of_hinted H hh haA t, h2 x haB hs hx2 t⟩
-  · exact Or.inl (h1 x haA hs hA t)
+    exact Or.inr ⟨clean_of_hinted H hh haA t, h2 x haB hx2 t⟩
+  · exact Or.inl (h1 x haA hA t)
 
 /-! ## 4. The law at each node, from the laws of its parts -/
 
 /-- `[p q]` under `%pick`. -/
-theorem cons_pick_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm} {l1 l2 l2' l : Laze S}
+theorem cons_pick_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {l1 l2 l2' l : Laze S}
     {lack : Noun → Prop} (hl : Copy l1 l2' l) (hp : Past env p l2 l2')
-    (h1 : SureLaw (gul := gul) env.cod sup p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod sup q (fun _ => False) l2.sure) :
-    SureLaw (gul := gul) env.cod sup (Nomm.cons p q) lack l.sure := by
-  intro x ha hs hx t m r hr
+    (h1 : SureLaw (gul := gul) env.cod p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod q (fun _ => False) l2.sure) :
+    SureLaw (gul := gul) env.cod (Nomm.cons p q) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq⟩ := ha.cons
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hs hx))
+    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hx))
 
 /-- `[%5 p q]`. -/
-theorem five_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm} {l1 l2 l2' l : Laze S}
+theorem five_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {l1 l2 l2' l : Laze S}
     {lack : Noun → Prop} (hl : Copy l1 l2' l) (hp : Past env p l2 l2')
-    (h1 : SureLaw (gul := gul) env.cod sup p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod sup q (fun _ => False) l2.sure) :
-    SureLaw (gul := gul) env.cod sup (Nomm.n5 p q) lack l.sure := by
-  intro x ha hs hx t m r hr
+    (h1 : SureLaw (gul := gul) env.cod p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod q (fun _ => False) l2.sure) :
+    SureLaw (gul := gul) env.cod (Nomm.n5 p q) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq⟩ := ha.five
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hs hx))
+    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hx))
 
 /-- `[%12 p q]`. -/
-theorem twelve_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm} {l1 l2 l2' l : Laze S}
+theorem twelve_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {l1 l2 l2' l : Laze S}
     {lack : Noun → Prop} (hl : Copy l1 l2' l) (hp : Past env p l2 l2')
-    (h1 : SureLaw (gul := gul) env.cod sup p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod sup q (fun _ => False) l2.sure) :
-    SureLaw (gul := gul) env.cod sup (Nomm.n12 p q) lack l.sure := by
-  intro x ha hs hx t m r hr
+    (h1 : SureLaw (gul := gul) env.cod p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod q (fun _ => False) l2.sure) :
+    SureLaw (gul := gul) env.cod (Nomm.n12 p q) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq⟩ := ha.twelve
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hs hx))
+    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hx))
 
 /-- The indirect call `[%2 p q ~]`. -/
-theorem two_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm} {l1 l2 l2' l : Laze S}
+theorem two_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {l1 l2 l2' l : Laze S}
     {lack : Noun → Prop} (hl : Copy l1 l2' l) (hp : Past env p l2 l2')
-    (h1 : SureLaw (gul := gul) env.cod sup p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod sup q (fun _ => False) l2.sure) :
-    SureLaw (gul := gul) env.cod sup (Nomm.n2 p q none) lack l.sure := by
-  intro x ha hs hx t m r hr
+    (h1 : SureLaw (gul := gul) env.cod p (fun _ => False) l1.sure) (h2 : SureLaw (gul := gul) env.cod q (fun _ => False) l2.sure) :
+    SureLaw (gul := gul) env.cod (Nomm.n2 p q none) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq⟩ := ha.two
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hs hx))
+    exact Or.inl (bin_two hr (bin_split H t hl hp h1 h2 hap haq hx))
 
 /-- `[p q]` under `[%next laz]`: the halves of `+laze-split`. -/
-theorem consNext_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm}
+theorem consNext_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm}
     {laz hed tel hed' l1 l2 l2' l : Laze S} (hsp : lazeSplit laz = some (hed, tel)) (hph : Past env q hed hed')
-    (h2 : SureLaw (gul := gul) env.cod sup q (fun v => ¬ HasS tel.sure v) l2.sure) (hp2 : Past env p l2 l2')
-    (h1 : SureLaw (gul := gul) env.cod sup p (fun v => ¬ HasS hed'.sure v) l1.sure) (hl : Copy l1 l2' l) :
-    SureLaw (gul := gul) env.cod sup (Nomm.cons p q) (fun v => ¬ HasS laz.sure v) l.sure := by
-  intro x ha hs hx t m r hr
+    (h2 : SureLaw (gul := gul) env.cod q (fun v => ¬ HasS tel.sure v) l2.sure) (hp2 : Past env p l2 l2')
+    (h1 : SureLaw (gul := gul) env.cod p (fun v => ¬ HasS hed'.sure v) l1.sure) (hl : Copy l1 l2' l) :
+    SureLaw (gul := gul) env.cod (Nomm.cons p q) (fun v => ¬ HasS laz.sure v) l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq⟩ := ha.cons
   have hsplit := lazeSplit_sure hsp
   cases m with
@@ -240,11 +235,11 @@ theorem consNext_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option
     · obtain ⟨hx2, hh⟩ := past_lacks hp2 (copy_lacks hl hx hA)
       rcases tb_first hr (clean_of_hinted H hh hap t n) with rfl | ⟨a, -, -, hr⟩
       · exact Or.inl rfl
-      rcases tb_first hr (h2 x haq hs hx2 t n) with rfl | ⟨b, lb, -, hr⟩
+      rcases tb_first hr (h2 x haq hx2 t n) with rfl | ⟨b, lb, -, hr⟩
       · exact Or.inl rfl
       cases hr
       exact Or.inr ⟨_, rfl, fun hh => lb (lazeSplitSure_has hsplit hh).2⟩
-    · rcases tb_first hr (h1 x hap hs hA t n) with rfl | ⟨a, la, -, hr⟩
+    · rcases tb_first hr (h1 x hap hA t n) with rfl | ⟨a, la, -, hr⟩
       · exact Or.inl rfl
       obtain ⟨la', hh⟩ := past_lacks hph la
       rcases tb_first hr (clean_of_hinted H hh haq t n) with rfl | ⟨b, -, -, hr⟩
@@ -253,9 +248,9 @@ theorem consNext_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option
       exact Or.inr ⟨_, rfl, fun hh => la' (lazeSplitSure_has hsplit hh).1⟩
 
 /-- `[%0 1]`. -/
-theorem zero_one_law {code : Bell → Option Nomm} {sup : Option Nomm} {g : Laze S} :
-    SureLaw (gul := gul) code sup (Nomm.n0 1) (fun v => ¬ HasS g.sure v) g.sure := by
-  intro x _ _ hx t m r hr
+theorem zero_one_law {code : Bell → Option Nomm} {g : Laze S} :
+    SureLaw (gul := gul) code (Nomm.n0 1) (fun v => ¬ HasS g.sure v) g.sure := by
+  intro x _ hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
@@ -265,9 +260,9 @@ theorem zero_one_law {code : Bell → Option Nomm} {sup : Option Nomm} {g : Laze
     exact Or.inr ⟨_, rfl, hx⟩
 
 /-- `[%0 ax]`: `+laze-from`. -/
-theorem zero_law {code : Bell → Option Nomm} {sup : Option Nomm} {ax : Nat} {g l : Laze S}
-    (hf : lazeFrom ax g = some l) : SureLaw (gul := gul) code sup (Nomm.n0 ax) (fun v => ¬ HasS g.sure v) l.sure := by
-  intro x _ _ hx t m r hr
+theorem zero_law {code : Bell → Option Nomm} {ax : Nat} {g l : Laze S}
+    (hf : lazeFrom ax g = some l) : SureLaw (gul := gul) code (Nomm.n0 ax) (fun v => ¬ HasS g.sure v) l.sure := by
+  intro x _ hx t m r hr
   have hfs := lazeFrom_sure hf
   cases m with
   | zero => cases hr
@@ -282,67 +277,67 @@ theorem zero_law {code : Bell → Option Nomm} {sup : Option Nomm} {ax : Nat} {g
       exact Or.inr ⟨_, rfl, fun hh => hx (fromSureS_has hfs hsl hh)⟩
 
 /-- `[%3 p]`. -/
-theorem three_law {code : Bell → Option Nomm} {sup : Option Nomm} {p : Nomm} {lack : Noun → Prop} {s : SureO S}
-    (h : SureLaw (gul := gul) code sup p (fun _ => False) s) : SureLaw (gul := gul) code sup (Nomm.n3 p) lack s := by
-  intro x ha hs hx t m r hr
+theorem three_law {code : Bell → Option Nomm} {p : Nomm} {lack : Noun → Prop} {s : SureO S}
+    (h : SureLaw (gul := gul) code p (fun _ => False) s) : SureLaw (gul := gul) code (Nomm.n3 p) lack s := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (h x ha.three hs hx t n) with rfl | ⟨_, la, -, -⟩
+    rcases tb_first hr (h x ha.three hx t n) with rfl | ⟨_, la, -, -⟩
     · exact Or.inl rfl
     · exact la.elim
 
 /-- `[%4 p]`. -/
-theorem four_law {code : Bell → Option Nomm} {sup : Option Nomm} {p : Nomm} {lack : Noun → Prop} {s : SureO S}
-    (h : SureLaw (gul := gul) code sup p (fun _ => False) s) : SureLaw (gul := gul) code sup (Nomm.n4 p) lack s := by
-  intro x ha hs hx t m r hr
+theorem four_law {code : Bell → Option Nomm} {p : Nomm} {lack : Noun → Prop} {s : SureO S}
+    (h : SureLaw (gul := gul) code p (fun _ => False) s) : SureLaw (gul := gul) code (Nomm.n4 p) lack s := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (h x ha.four hs hx t n) with rfl | ⟨_, la, -, -⟩
+    rcases tb_first hr (h x ha.four hx t n) with rfl | ⟨_, la, -, -⟩
     · exact Or.inl rfl
     · exact la.elim
 
 /-- `[%6 p q r]`: the sure need is that of the test under `%pick`. -/
-theorem six_law {code : Bell → Option Nomm} {sup : Option Nomm} {p q r' : Nomm} {lack : Noun → Prop}
-    {lc lz l : Laze S} (h : SureLaw (gul := gul) code sup p (fun _ => False) lc.sure) (hl : Copy lc lz l)
-    (hz : lz.sure = SureO.bunt) : SureLaw (gul := gul) code sup (Nomm.n6 p q r') lack l.sure := by
-  intro x ha hs hx t m r hr
+theorem six_law {code : Bell → Option Nomm} {p q r' : Nomm} {lack : Noun → Prop}
+    {lc lz l : Laze S} (h : SureLaw (gul := gul) code p (fun _ => False) lc.sure) (hl : Copy lc lz l)
+    (hz : lz.sure = SureO.bunt) : SureLaw (gul := gul) code (Nomm.n6 p q r') lack l.sure := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (h x ha.six.1 hs (copy_bunt_lacks hl hz hx) t n) with rfl | ⟨_, la, -, -⟩
+    rcases tb_first hr (h x ha.six.1 (copy_bunt_lacks hl hz hx) t n) with rfl | ⟨_, la, -, -⟩
     · exact Or.inl rfl
     · exact la.elim
 
 /-- `[%7 p q]`. -/
-theorem seven_law {code : Bell → Option Nomm} (hc : CodeOK libT code) {sup : Option Nomm} {p q : Nomm}
-    {lack : Noun → Prop} {lq l : Laze S} (hq : SureLaw (gul := gul) code (some p) q lack lq.sure)
-    (hp : SureLaw (gul := gul) code sup p (fun v => ¬ HasS lq.sure v) l.sure) : SureLaw (gul := gul) code sup (Nomm.n7 p q) lack l.sure := by
-  intro x ha hs hx t m r hr
+theorem seven_law {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm}
+    {lack : Noun → Prop} {lq l : Laze S} (hq : SureLaw (gul := gul) code q lack lq.sure)
+    (hp : SureLaw (gul := gul) code p (fun v => ¬ HasS lq.sure v) l.sure) : SureLaw (gul := gul) code (Nomm.n7 p q) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq⟩ := ha.seven hc
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (hp x hap hs hx t n) with rfl | ⟨a, la, hpa, hr⟩
+    rcases tb_first hr (hp x hap hx t n) with rfl | ⟨a, la, hpa, hr⟩
     · exact Or.inl rfl
-    exact hq a (haq n t a hpa) (fun s e => by cases e; exact ⟨x, n, t, hpa⟩) la t n r hr
+    exact hq a (haq n t a hpa) la t n r hr
 
 /-- `[%10 [a v] q]`: `+laze-into`. -/
-theorem ten_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {a : Nat} {v q : Nomm}
+theorem ten_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {a : Nat} {v q : Nomm}
     {g don rec rec' lDon lDon' lRec l : Laze S} (hin : lazeInto a g = some (don, rec))
-    (hpr : Past env v rec rec') (hd : SureLaw (gul := gul) env.cod sup v (fun u => ¬ HasS don.sure u) lDon.sure)
-    (hpd : Past env q lDon lDon') (hrc : SureLaw (gul := gul) env.cod sup q (fun u => ¬ HasS rec'.sure u) lRec.sure)
-    (hl : Copy lRec lDon' l) : SureLaw (gul := gul) env.cod sup (Nomm.n10 a v q) (fun u => ¬ HasS g.sure u) l.sure := by
-  intro x ha hs hx t m r hr
+    (hpr : Past env v rec rec') (hd : SureLaw (gul := gul) env.cod v (fun u => ¬ HasS don.sure u) lDon.sure)
+    (hpd : Past env q lDon lDon') (hrc : SureLaw (gul := gul) env.cod q (fun u => ¬ HasS rec'.sure u) lRec.sure)
+    (hl : Copy lRec lDon' l) : SureLaw (gul := gul) env.cod (Nomm.n10 a v q) (fun u => ¬ HasS g.sure u) l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hav, haq⟩ := ha.ten
   have hinto := lazeInto_sure hin
   cases m with
@@ -356,7 +351,7 @@ theorem ten_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm
     · obtain ⟨hxd, hh⟩ := past_lacks hpd (copy_lacks hl hx hR)
       rcases tb_first hr (clean_of_hinted H hh haq t n) with rfl | ⟨tq, -, -, hr⟩
       · exact Or.inl rfl
-      rcases tb_first hr (hd x hav hs hxd t n) with rfl | ⟨xv, lv, -, hr⟩
+      rcases tb_first hr (hd x hav hxd t n) with rfl | ⟨xv, lv, -, hr⟩
       · exact Or.inl rfl
       cases he : edit? a xv tq with
       | none => rw [he] at hr; cases hr; exact Or.inl rfl
@@ -364,7 +359,7 @@ theorem ten_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm
         rw [he] at hr
         cases hr
         exact Or.inr ⟨_, rfl, fun hh => lv (lazeIntoSure_has hinto he hh).1⟩
-    · rcases tb_first hr (hrc x haq hs hR t n) with rfl | ⟨tq, lt, -, hr⟩
+    · rcases tb_first hr (hrc x haq hR t n) with rfl | ⟨tq, lt, -, hr⟩
       · exact Or.inl rfl
       obtain ⟨lt', hh⟩ := past_lacks hpr lt
       rcases tb_first hr (clean_of_hinted H hh hav t n) with rfl | ⟨xv, -, -, hr⟩
@@ -377,25 +372,25 @@ theorem ten_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm
         exact Or.inr ⟨_, rfl, fun hh => lt' (lazeIntoSure_has hinto he hh).2⟩
 
 /-- A static hint that is not of `$hint-static`: the law of its body. -/
-theorem hintS_law {code : Bell → Option Nomm} {sup : Option Nomm} {tag : Nat} {q : Nomm} {body : Noun}
-    {lack : Noun → Prop} {s : SureO S} (h : SureLaw (gul := gul) code sup q lack s) :
-    SureLaw (gul := gul) code sup (Nomm.n11s tag q body) lack s := by
-  intro x ha hs hx t m r hr
+theorem hintS_law {code : Bell → Option Nomm} {tag : Nat} {q : Nomm} {body : Noun}
+    {lack : Noun → Prop} {s : SureO S} (h : SureLaw (gul := gul) code q lack s) :
+    SureLaw (gul := gul) code (Nomm.n11s tag q body) lack s := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (h x ha.hintS hs hx t n) with rfl | ⟨a, la, -, hr⟩
+    rcases tb_first hr (h x ha.hintS hx t n) with rfl | ⟨a, la, -, hr⟩
     · exact Or.inl rfl
     cases hr
     exact Or.inr ⟨_, rfl, la⟩
 
 /-- A dynamic hint that is not of `$hint-dynamic`, with a safe hint formula: the law of its body. -/
-theorem hintD_safe_law {code : Bell → Option Nomm} {sup : Option Nomm} {tag : Nat} {h q : Nomm} {body : Noun}
+theorem hintD_safe_law {code : Bell → Option Nomm} {tag : Nat} {h q : Nomm} {body : Noun}
     {lack : Noun → Prop} {s : SureO S} (hd : hintDynamic tag = false) (hsafe : safeNomm h = true)
-    (hq : SureLaw (gul := gul) code sup q lack s) : SureLaw (gul := gul) code sup (Nomm.n11d tag h q body) lack s := by
-  intro x ha hs hx t m r hr
+    (hq : SureLaw (gul := gul) code q lack s) : SureLaw (gul := gul) code (Nomm.n11d tag h q body) lack s := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
@@ -404,18 +399,18 @@ theorem hintD_safe_law {code : Bell → Option Nomm} {sup : Option Nomm} {tag : 
     rcases tb_first (t := t) (L := fun _ => True) hr (fun w hw => Or.inr
       ((safeNomm_zero h hsafe n t x w hw).imp fun v e => ⟨e, trivial⟩)) with rfl | ⟨c, -, -, hr⟩
     · exact Or.inl rfl
-    rcases tb_first hr (hq x ha.hintD.2 hs hx t n) with rfl | ⟨a, la, -, hr⟩
+    rcases tb_first hr (hq x ha.hintD.2 hx t n) with rfl | ⟨a, la, -, hr⟩
     · exact Or.inl rfl
     cases hr
     exact Or.inr ⟨_, rfl, la⟩
 
 /-- A dynamic hint that is not of `$hint-dynamic`: the need of the body past the hint formula. -/
-theorem hintD_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {tag : Nat} {h q : Nomm} {body : Noun}
+theorem hintD_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {tag : Nat} {h q : Nomm} {body : Noun}
     {lack : Noun → Prop} {lf lf' lt l : Laze S} (hd : hintDynamic tag = false)
-    (hq : SureLaw (gul := gul) env.cod sup q lack lf.sure) (hp : Past env h lf lf')
-    (ht : SureLaw (gul := gul) env.cod sup h (fun _ => False) lt.sure) (hl : Copy lt lf' l) :
-    SureLaw (gul := gul) env.cod sup (Nomm.n11d tag h q body) lack l.sure := by
-  intro x ha hs hx t m r hr
+    (hq : SureLaw (gul := gul) env.cod q lack lf.sure) (hp : Past env h lf lf')
+    (ht : SureLaw (gul := gul) env.cod h (fun _ => False) lt.sure) (hl : Copy lt lf' l) :
+    SureLaw (gul := gul) env.cod (Nomm.n11d tag h q body) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hah, haq⟩ := ha.hintD
   cases m with
   | zero => cases hr
@@ -426,43 +421,43 @@ theorem hintD_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option No
     · obtain ⟨hxf, hh⟩ := past_lacks hp (copy_lacks hl hx hT)
       rcases tb_first hr (clean_of_hinted H hh hah t n) with rfl | ⟨c, -, -, hr⟩
       · exact Or.inl rfl
-      rcases tb_first hr (hq x haq hs hxf t n) with rfl | ⟨a, la, -, hr⟩
+      rcases tb_first hr (hq x haq hxf t n) with rfl | ⟨a, la, -, hr⟩
       · exact Or.inl rfl
       cases hr
       exact Or.inr ⟨_, rfl, la⟩
-    · rcases tb_first hr (ht x hah hs hT t n) with rfl | ⟨_, la, -, -⟩
+    · rcases tb_first hr (ht x hah hT t n) with rfl | ⟨_, la, -, -⟩
       · exact Or.inl rfl
       · exact la.elim
 
 /-- A dynamic hint of `$hint-dynamic`: the sure need is that of the hint formula. -/
-theorem hintDyn_law {code : Bell → Option Nomm} {sup : Option Nomm} {tag : Nat} {h q : Nomm} {body : Noun}
-    {lack : Noun → Prop} {lt lz l : Laze S} (ht : SureLaw (gul := gul) code sup h (fun _ => False) lt.sure)
-    (hl : Copy lt lz l) (hz : lz.sure = SureO.bunt) : SureLaw (gul := gul) code sup (Nomm.n11d tag h q body) lack l.sure := by
-  intro x ha hs hx t m r hr
+theorem hintDyn_law {code : Bell → Option Nomm} {tag : Nat} {h q : Nomm} {body : Noun}
+    {lack : Noun → Prop} {lt lz l : Laze S} (ht : SureLaw (gul := gul) code h (fun _ => False) lt.sure)
+    (hl : Copy lt lz l) (hz : lz.sure = SureO.bunt) : SureLaw (gul := gul) code (Nomm.n11d tag h q body) lack l.sure := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (ht x ha.hintD.1 hs (copy_bunt_lacks hl hz hx) t n) with rfl | ⟨_, la, -, -⟩
+    rcases tb_first hr (ht x ha.hintD.1 (copy_bunt_lacks hl hz hx) t n) with rfl | ⟨_, la, -, -⟩
     · exact Or.inl rfl
     · exact la.elim
 
 /-- `%mean`: the sure need is that of the formula of the trap; its goal is the need of the bell where `+sound`
 holds, and then no product lacks it. -/
-theorem mean_law {code : Bell → Option Nomm} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun}
+theorem mean_law {code : Bell → Option Nomm} {p q : Nomm} {b : Bell} {body : Noun}
     {k : Option Noun} {lack : Noun → Prop} {la lt lz l : Laze S}
     (hla : la.sure = SureO.bunt ∨
       ∃ ned, la.sure = ⟨ned, HoonSet.empty⟩ ∧ soundFar code 3 p ned = some true ∧ ordNoLax ned = true)
-    (ht : SureLaw (gul := gul) code sup p (fun v => ¬ HasS la.sure v) lt.sure) (hl : Copy lt lz l)
-    (hz : lz.sure = SureO.bunt) : SureLaw (gul := gul) code sup (Nomm.mean p b q body k) lack l.sure := by
-  intro x ha hs hx t m r hr
+    (ht : SureLaw (gul := gul) code p (fun v => ¬ HasS la.sure v) lt.sure) (hl : Copy lt lz l)
+    (hz : lz.sure = SureO.bunt) : SureLaw (gul := gul) code (Nomm.mean p b q body k) lack l.sure := by
+  intro x ha hx t m r hr
   cases m with
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
     simp only [nommStep] at hr
-    rcases tb_first hr (ht x ha.mean.1 hs (copy_bunt_lacks hl hz hx) t n) with rfl | ⟨a, la', hpa, -⟩
+    rcases tb_first hr (ht x ha.mean.1 (copy_bunt_lacks hl hz hx) t n) with rfl | ⟨a, la', hpa, -⟩
     · exact Or.inl rfl
     · exfalso
       rcases hla with e | ⟨ned, e, hsd, hnl⟩
@@ -470,32 +465,17 @@ theorem mean_law {code : Bell → Option Nomm} {sup : Option Nomm} {p q : Nomm} 
       · rw [e] at la'
         exact la' (hasS_ned (hasO_of_parts ned a hnl (soundFar_sound code 3 p ned hsd n t x a hpa)))
 
-/-- A product of the subject formula of a call is a product of what `+made` gives. -/
-theorem made_prod {code : Bell → Option Nomm} {p : Nomm} {sup : Option Nomm} {x a : Noun} {n : Nat} {t : Trace}
-    (hpa : nommF libT gul code n t x p = some (Tone.zero a)) (hs : SupAt (gul := gul) code sup x) :
-    ∃ x0 m t', nommF libT gul code m t' x0 (made p sup) = some (Tone.zero a) := by
-  unfold made
-  split
-  · rename_i s
-    cases n with
-    | zero => cases hpa
-    | succ n =>
-      rw [nommF_succ] at hpa
-      simp only [nommStep, slot?_one, Option.some.injEq, Tone.zero.injEq] at hpa
-      subst hpa
-      exact hs s rfl
-  · exact ⟨x, n, t, hpa⟩
-
 /-- **The direct call**: where the need of the callee is the goal of the subject formula (the call is not
-soft), a subject that lacks it crashes the callee at once: `+sound` excludes the lack, or `+need-soft` is `|`
-and neither part is hinted, and then (SURE-READ) of the callee's sure need applies. -/
-theorem call_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm} {b : Bell} {k : Option Noun}
-    {lack : Noun → Prop} {lf0 lf ls l : Laze S}
-    (h0 : SureLaw (gul := gul) env.cod sup q (fun _ => False) lf0.sure) (hpf : Past env p lf0 lf)
-    (hls : SureLaw (gul := gul) env.cod sup p (fun v => ∃ ned, ¬ hasO ned v ∧ ordNoLax ned = true ∧
-      softTest env p q b k ned (if env.jet b then NeedOrd.none else env.sure b) sup = some false) ls.sure)
-    (hl : Copy ls lf l) : SureLaw (gul := gul) env.cod sup (Nomm.n2 p q (some (b, k))) lack l.sure := by
-  intro x ha hs hx t m r hr
+soft), a subject that lacks it crashes the callee at once: `+cell-sound` of the sock of the info excludes the lack
+(every product of the subject formula fits that sock in the strict reading), or `+need-soft` is `|` and neither
+part is hinted, and then (SURE-READ) of the callee's sure need applies. -/
+theorem call_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {b : Bell} {k : Option Noun}
+    {ka : Sock} {lack : Noun → Prop} {lf0 lf ls l : Laze S}
+    (h0 : SureLaw (gul := gul) env.cod q (fun _ => False) lf0.sure) (hpf : Past env p lf0 lf)
+    (hls : SureLaw (gul := gul) env.cod p (fun v => ∃ ned, ¬ hasO ned v ∧ ordNoLax ned = true ∧
+      softTest env p q b k ka ned (if env.jet b then NeedOrd.none else env.sure b) = some false) ls.sure)
+    (hl : Copy ls lf l) : SureLaw (gul := gul) env.cod (Nomm.n2 p q (some (b, k, ka))) lack l.sure := by
+  intro x ha hx t m r hr
   obtain ⟨hap, haq, nb, hnb, hfit⟩ := ha.direct H.hc
   cases m with
   | zero => cases hr
@@ -506,35 +486,30 @@ theorem call_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nom
     · obtain ⟨hx0, hh⟩ := past_lacks hpf (copy_lacks hl hx hA)
       rcases tb_first hr (clean_of_hinted H hh hap t n) with rfl | ⟨a, -, -, hr⟩
       · exact Or.inl rfl
-      rcases tb_first hr (h0 x haq hs hx0 t n) with rfl | ⟨_, lb, -, -⟩
+      rcases tb_first hr (h0 x haq hx0 t n) with rfl | ⟨_, lb, -, -⟩
       · exact Or.inl rfl
       · exact lb.elim
-    · rcases tb_first hr (hls x hap hs hA t n) with rfl | ⟨a, ⟨ned, hna, hnl, hst⟩, hpa, hr⟩
+    · rcases tb_first hr (hls x hap hA t n) with rfl | ⟨a, ⟨ned, hna, hnl, hst⟩, hpa, hr⟩
       · exact Or.inl rfl
       unfold softTest at hst
-      cases hsd : soundS env (made p sup) ned with
-      | none => rw [hsd] at hst; cases hst
-      | some sd =>
+      cases hsd : cellSound ka ned with
+      | true =>
+        exfalso
+        exact hna (hasO_of_parts ned a hnl (cellSound_parts ned ka a hsd (ha.directStrict H.hc n t a hpa)))
+      | false =>
         rw [hsd] at hst
-        simp only [Option.bind_some] at hst
-        cases sd with
-        | true =>
-          exfalso
-          obtain ⟨x0, m', t', hm⟩ := made_prod (gul := gul) hpa hs
-          exact hna (hasO_of_parts ned a hnl (soundFar_sound env.cod 3 _ ned hsd m' t' x0 a hm))
-        | false =>
-          simp only [Bool.false_eq_true, if_false] at hst
-          obtain ⟨hns, hpq⟩ := orB_false hst
-          obtain ⟨-, hhq⟩ := orB_false hpq
-          rcases tb_first hr (clean_of_hinted H hhq haq t n) with rfl | ⟨g, -, -, hr⟩
-          · exact Or.inl rfl
-          rw [hnb] at hr
-          have hr' : nommF libT gul env.cod n t a nb = some r := hr
-          have hparts : hasPartsOrd ned a = false := by
-            cases hpp : hasPartsOrd ned a with
-            | false => rfl
-            | true => exact absurd (hasO_of_parts ned a hnl hpp) hna
-          exact Or.inl (sureAt_of_sureReadAt (H.sure b) hns nb hnb a (hfit n t a hpa) hparts n t r hr')
+        simp only [Bool.false_eq_true, if_false] at hst
+        obtain ⟨hns, hpq⟩ := orB_false hst
+        obtain ⟨-, hhq⟩ := orB_false hpq
+        rcases tb_first hr (clean_of_hinted H hhq haq t n) with rfl | ⟨g, -, -, hr⟩
+        · exact Or.inl rfl
+        rw [hnb] at hr
+        have hr' : nommF libT gul env.cod n t a nb = some r := hr
+        have hparts : hasPartsOrd ned a = false := by
+          cases hpp : hasPartsOrd ned a with
+          | false => rfl
+          | true => exact absurd (hasO_of_parts ned a hnl hpp) hna
+        exact Or.inl (sureAt_of_sureReadAt (H.sure b) hns nb hnb a (hfit n t a hpa) hparts n t r hr')
 
 end Drv
 end Formalization.SkaModel.RunSpec

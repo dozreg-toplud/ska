@@ -194,8 +194,24 @@ theorem msr_tel_lt {c : Cape} (hc : c ≠ Cape.no) (d : Noun) :
       simp only [nsize]
       omega
 
+/-- `sure` of `+double-int` and of `+msg-anno`: neither side has provenance, so a cell that both socks know
+is a cell of the product, and not a cell of the subject the function was analysed under. -/
+def sureB (ra rb : Noun) : Bool := decide (ra = A 0) && decide (rb = A 0)
+
+/-- The cons of the halves of a join: `+knit:so`, which keeps `[| |]`, only when the join is sure of the cell
+(`sureB`); else `+knit-fold:so`. -/
+def joinKnit (sure : Bool) (h t : Sock) : Sock := if sure then So.knit h t else So.knitFold h t
+
+/-- What a join gives when a side knows only cells (`+dark:so`): `[[| |] 0 0]` when the join is sure of the
+cell, else nothing. -/
+def joinDark (sure : Bool) : Anno := if sure then ⟨Sock.darkCell, A 0⟩ else Anno.dunno
+
 /-- `+double-int`: the join of two sock-annotated nouns, which knows only what
-both know and agree on, with the provenance both agree on. -/
+both know and agree on, with the provenance both agree on.
+
+A cell that both socks know is claimed as `[| |]` only when neither side has provenance (`sureB`).  A side with
+provenance may be a cell of the subject, and then it is a cell only on the subjects that the function was
+analysed under, while the product and its provenance are used again under other subjects (`+patch-prod`). -/
 def doubleInt (a b : Anno) : Anno :=
   if a = b then a else
   match a, b with
@@ -204,9 +220,11 @@ def doubleInt (a b : Anno) : Anno :=
   | ⟨Sock.mk ca da, ra⟩, ⟨Sock.mk cb db, rb⟩ =>
     if hc : ca = Cape.no ∨ cb = Cape.no then Anno.dunno else
     if !(ca.isCellB || cb.isCellB || isCellN ra || isCellN rb) then Anno.dunno else
+    if !(So.cell (Sock.mk ca da) && So.cell (Sock.mk cb db)) then Anno.dunno else
+    if So.dark (Sock.mk ca da) || So.dark (Sock.mk cb db) then joinDark (sureB ra rb) else
     let h := doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩
     let t := doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩
-    ⟨So.knit h.sock t.sock, Pi.cons h.src t.src⟩
+    ⟨joinKnit (sureB ra rb) h.sock t.sock, Pi.cons h.src t.src⟩
 termination_by Sock.msr a.sock + Sock.msr b.sock
 decreasing_by
   all_goals simp only [not_or] at hc
@@ -238,22 +256,53 @@ theorem doubleInt_mk {ca cb : Cape} {da db ra rb : Noun}
     doubleInt ⟨Sock.mk ca da, ra⟩ ⟨Sock.mk cb db, rb⟩ =
       if ca = Cape.no ∨ cb = Cape.no then Anno.dunno else
       if !(ca.isCellB || cb.isCellB || isCellN ra || isCellN rb) then Anno.dunno else
+      if !(So.cell (Sock.mk ca da) && So.cell (Sock.mk cb db)) then Anno.dunno else
+      if So.dark (Sock.mk ca da) || So.dark (Sock.mk cb db) then joinDark (sureB ra rb) else
       let h := doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩
       let t := doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩
-      ⟨So.knit h.sock t.sock, Pi.cons h.src t.src⟩ := by
+      ⟨joinKnit (sureB ra rb) h.sock t.sock, Pi.cons h.src t.src⟩ := by
   rw [doubleInt]
   simp only [hne, if_false]
   rfl
 
 /-! ## What `+double-int` knows -/
 
+theorem darkCell_blank : Sock.darkCell.Blank := ⟨_, _, rfl, rfl⟩
+
+theorem joinKnit_blank {sure : Bool} {h t : Sock} (h1 : h.Blank) (h2 : t.Blank) : (joinKnit sure h t).Blank := by
+  unfold joinKnit; split
+  · exact knit_blank h1 h2
+  · exact knitFold_blank h1 h2
+
+theorem joinKnit_fits {sure : Bool} {h t : Sock} {a b : Noun} (h1 : Fits h a) (h2 : Fits t b) :
+    Fits (joinKnit sure h t) (C a b) := by
+  unfold joinKnit; split
+  · exact knit_fits h1 h2
+  · exact knitFold_fits h1 h2
+
+/-- The cons of a join is the cons, or it knows nothing (when the join is not sure of the cell and both halves
+have the cape `|`). -/
+theorem joinKnit_eq (sure : Bool) (h t : Sock) : joinKnit sure h t = So.knit h t ∨
+    (sure = false ∧ joinKnit sure h t = Sock.dunno ∧ ∃ d1 d2, h = Sock.mk Cape.no d1 ∧ t = Sock.mk Cape.no d2) := by
+  unfold joinKnit
+  cases sure with
+  | true => left; rfl
+  | false =>
+    rcases knitFold_eq h t with e | ⟨e, he⟩
+    · left; simpa using e
+    · right; exact ⟨rfl, by simpa using e, he⟩
+
 /-- The cases of `+double-int` on two socks that are not `%void`, from the
-induction hypothesis on the recursive calls. -/
+induction hypothesis on the recursive calls: nothing known (`hd`); the sock `[[| |] 0 0]` when a side knows
+only cells and neither side has provenance (`hk`); the cons of the joins of the heads and of the tails
+(`hr`). -/
 theorem doubleInt_cases (P : Anno → Prop) {ca cb : Cape} {da db ra rb : Noun}
     (hne : (⟨Sock.mk ca da, ra⟩ : Anno) ≠ ⟨Sock.mk cb db, rb⟩)
     (hd : P Anno.dunno)
+    (hk : sureB ra rb = true → P ⟨Sock.darkCell, A 0⟩)
     (hr : ¬ (ca = Cape.no ∨ cb = Cape.no) →
-      P ⟨So.knit (doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩).sock
+      P ⟨joinKnit (sureB ra rb)
+          (doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩).sock
           (doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩).sock,
         Pi.cons (doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩).src
           (doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩).src⟩) :
@@ -264,7 +313,43 @@ theorem doubleInt_cases (P : Anno → Prop) {ca cb : Cape} {da db ra rb : Noun}
   · rename_i hno
     split
     · exact hd
-    · exact hr hno
+    · split
+      · exact hd
+      · split
+        · unfold joinDark; split
+          · rename_i hs; exact hk hs
+          · exact hd
+        · exact hr hno
+
+/-- `doubleInt_cases` with what the test of the join says in the two cases that claim a cell: both socks know
+a cell (`+cell:so`). -/
+theorem doubleInt_cases_cell (P : Anno → Prop) {ca cb : Cape} {da db ra rb : Noun}
+    (hne : (⟨Sock.mk ca da, ra⟩ : Anno) ≠ ⟨Sock.mk cb db, rb⟩)
+    (hd : P Anno.dunno)
+    (hk : So.cell (Sock.mk ca da) = true → So.cell (Sock.mk cb db) = true → sureB ra rb = true →
+      P ⟨Sock.darkCell, A 0⟩)
+    (hr : ¬ (ca = Cape.no ∨ cb = Cape.no) → So.cell (Sock.mk ca da) = true → So.cell (Sock.mk cb db) = true →
+      P ⟨joinKnit (sureB ra rb)
+          (doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩).sock
+          (doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩).sock,
+        Pi.cons (doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩).src
+          (doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩).src⟩) :
+    P (doubleInt ⟨Sock.mk ca da, ra⟩ ⟨Sock.mk cb db, rb⟩) := by
+  rw [doubleInt_mk hne]
+  split
+  · exact hd
+  · rename_i hno
+    split
+    · exact hd
+    · split
+      · exact hd
+      · rename_i hcc
+        simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true] at hcc
+        split
+        · unfold joinDark; split
+          · rename_i hs; exact hk hcc.1 hcc.2 hs
+          · exact hd
+        · exact hr hno hcc.1 hcc.2
 
 theorem doubleInt_blank_left : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
     a.sock.Blank → (doubleInt a b).sock.Blank := by
@@ -283,10 +368,10 @@ theorem doubleInt_blank_left : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Soc
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact ⟨c, d, rfl, hc⟩
   | mk cb db =>
-    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank
+    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank (fun _ => darkCell_blank)
     intro hno
     simp only [not_or] at hno
-    exact knit_blank
+    exact joinKnit_blank
       (ih _ _ (by have := msr_hed_lt hno.1 d; have := msr_hed_lt hno.2 db; simp only at hk ⊢; omega)
         (hed_blank ⟨_, _, rfl, hc⟩))
       (ih _ _ (by have := msr_tel_lt hno.1 d; have := msr_tel_lt hno.2 db; simp only at hk ⊢; omega)
@@ -309,10 +394,10 @@ theorem doubleInt_blank_right : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
   cases sa with
   | void => rw [doubleInt_void_left rfl hab]; exact ⟨c, d, rfl, hc⟩
   | mk ca da =>
-    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank
+    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank (fun _ => darkCell_blank)
     intro hno
     simp only [not_or] at hno
-    exact knit_blank
+    exact joinKnit_blank
       (ih _ _ (by have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 d; simp only at hk ⊢; omega)
         (hed_blank ⟨_, _, rfl, hc⟩))
       (ih _ _ (by have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 d; simp only at hk ⊢; omega)
@@ -336,7 +421,7 @@ theorem doubleInt_fits_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Soc
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact hf
   | mk cb db =>
-    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n)
+    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n) (fun _ => darkCell_blank.fits n)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -345,10 +430,10 @@ theorem doubleInt_fits_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Soc
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
     cases n with
     | cell nh nt =>
-      exact knit_fits (ih _ _ h1 _ (hed_fits hf)) (ih _ _ h2 _ (tel_fits hf))
+      exact joinKnit_fits (ih _ _ h1 _ (hed_fits hf)) (ih _ _ h2 _ (tel_fits hf))
     | atom m =>
       obtain ⟨bh, bt⟩ := hed_tel_blank_of_atom (c := ca) (d := da) (k := m) hf
-      exact (knit_blank (doubleInt_blank_left _ _ _ (Nat.lt_succ_self _) bh)
+      exact (joinKnit_blank (doubleInt_blank_left _ _ _ (Nat.lt_succ_self _) bh)
         (doubleInt_blank_left _ _ _ (Nat.lt_succ_self _) bt)).fits _
 
 /-- The join keeps what holds of a noun of the second side. -/
@@ -369,7 +454,7 @@ theorem doubleInt_fits_right' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
   cases sa with
   | void => rw [doubleInt_void_left rfl hab]; exact hf
   | mk ca da =>
-    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n)
+    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n) (fun _ => darkCell_blank.fits n)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -378,10 +463,10 @@ theorem doubleInt_fits_right' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
     cases n with
     | cell nh nt =>
-      exact knit_fits (ih _ _ h1 _ (hed_fits hf)) (ih _ _ h2 _ (tel_fits hf))
+      exact joinKnit_fits (ih _ _ h1 _ (hed_fits hf)) (ih _ _ h2 _ (tel_fits hf))
     | atom m =>
       obtain ⟨bh, bt⟩ := hed_tel_blank_of_atom (c := cb) (d := db) (k := m) hf
-      exact (knit_blank (doubleInt_blank_right _ _ _ (Nat.lt_succ_self _) bh)
+      exact (joinKnit_blank (doubleInt_blank_right _ _ _ (Nat.lt_succ_self _) bh)
         (doubleInt_blank_right _ _ _ (Nat.lt_succ_self _) bt)).fits _
 
 /-- **`+double-int` knows no more than its first side.** -/

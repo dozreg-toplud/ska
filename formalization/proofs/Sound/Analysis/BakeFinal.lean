@@ -88,7 +88,7 @@ theorem knowGo_res (fold : Bool) (dat : Bell → Option Datum) (res res2 : Bell 
       obtain ⟨v2, hv2⟩ := Option.isSome_iff_exists.mp (hres _ List.mem_cons_self)
       have hv2' : res2 b s'.1.2.sock = some v2 := by rw [ps]; exact hv2
       simp only [hv2', Option.map_some]
-      exact ⟨_, rfl, by simp only [eraseN, es, ef, Option.map_some], by simp only [ps], by simp only [ps, sf]⟩
+      exact ⟨_, rfl, by simp only [eraseN, es, ef, ps, Option.map_some], by simp only [ps], by simp only [ps, sf]⟩
   | n3 p ih =>
     intro sub st r h hres
     simp only [knowGo, Option.map_eq_some_iff] at h

@@ -5,8 +5,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The text of the gate of `+run-shape` at the door of `member`
 
-`member` of `+compile-scc-in` outside `%done` (the `%may` roll and the sweeps, Hoon 3539 to 3549) walks the nomm with
-`+run-shape:comp` (Hoon 4397), not with `+run`.  No link of that gate exists.  This file holds its TEXT, the
+`member` of `+compile-scc-in` outside `%done` (the `%may` roll and the sweeps, Hoon 3625 to 3635) walks the nomm with
+`+run-shape:comp` (Hoon 4483), not with `+run`.  No link of that gate exists.  This file holds its TEXT, the
 counterpart of `HT2` (`MemRun.lean`, the gate of `+run`): **`HRS`**, in the growing form, on the model `runShape`
 under the driver's environment `Drv.senvOf`.  It is a DEFINITION, not a theorem: its owner proves it; the member steps
 of a class with several members take it as a hypothesis.
@@ -14,20 +14,20 @@ of a class with several members take it as a hypothesis.
 What differs from `HT2`:
 
 * the door has `top` (`memDoorT`; `memDoorK` is the door at `top` `~`): the `%may` roll hands `~`, a sweep hands the
-  needs of the `%may` roll (Hoon 3719, 3744), and `+callee-need` reads it at a member with no shape yet (4585);
+  needs of the `%may` roll (Hoon 3805, 3830), and `+callee-need` reads it at a member with no shape yet (4671);
 * the state: `+run-shape` reads and writes `id-gen` and `sofs` of `gen` and, through `+callee-need`, `cache.gen`;
   the rest of `gen` stays the bunt.  `rsGenN st cN` is the noun of `gen` at the model's state `st` and the cache
   noun `cN`; at the start (`rsSt0`) it is `memGen0 cN` (`rsGenN_start`);
-* the sample is `[nomm [%done ~] ~]` (Hoon 3540) and the product `[laze gen]`;
-* the tie of `sure` has the hypothesis that the callee is no jet, as `ShapeLaws.sure` has (Hoon 4455 to 4458: a
+* the sample is `[nomm [%done ~]]` (Hoon 3626) and the product `[laze gen]`;
+* the tie of `sure` has the hypothesis that the callee is no jet, as `ShapeLaws.sure` has (Hoon 4541 to 4544: a
   hot jet reads `[%none ~]`, not `sure.cache`).
 
 As in `HT2`, the nomm is the inlined body of a member whose bell is the door's (`T.inl b = some nm`,
 `b ∈ (S x).1`, `bN = b.toNoun`).  The same narrowing is in `HT2`, where the text for every nomm is false (a `%mean`
 whose bell has no code).
 
-`rsFol` is the formula of the gate on the pill: the arm at axis 1531386 of the door (Hoon 3540 on the pill's
-formula of `member`: `9 1531386`), a `~%` arm.
+`rsFol` is the formula of the gate on the pill: the arm at axis 765690 of the door (Hoon 3626 on the pill's
+formula of `member`: `9 765690`), a `~%` arm.
 -/
 
 set_option linter.unusedSectionVars false
@@ -54,14 +54,14 @@ def memDoorT (g scN lsN jhN mlN topN bN : Noun) : Noun := C memBat (C g (memPayT
 
 /-! ## The arm of `+run-shape` -/
 
-theorem door_rs_at (x : Noun) : slot? 1531386 (C memBat x) = some (doorArm 1007098) :=
+theorem door_rs_at (x : Noun) : slot? 765690 (C memBat x) = some (doorArm 503546) :=
   (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans
-    (doorArm_get 1007098 (by unfold memBat; kernel_rfl))
+    (doorArm_get 503546 (by unfold memBat; kernel_rfl))
 
-theorem door_rs_fast : FastArm (doorArm 1007098) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
+theorem door_rs_fast : FastArm (doorArm 503546) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
 
 /-- The formula of the gate of `+run-shape:comp` on the pill. -/
-def rsFol : Noun := fastBody (doorArm 1007098)
+def rsFol : Noun := fastBody (doorArm 503546)
 
 /-! ## `gen` in the shape walk -/
 
@@ -70,7 +70,7 @@ the cache noun `cN`. -/
 def rsGenN (st : RSt LS) (cN : Noun) : Noun :=
   genSfNoun (GenSf.ofGen { (gen0 : Gen TM) with id := st.idg }) cN (HoonSet.toNoun st.sofs)
 
-/-- At the start of the walk `gen` is the bunt with `cache.gen` set (Hoon 3511, 3512). -/
+/-- At the start of the walk `gen` is the bunt with `cache.gen` set (Hoon 3597, 3598). -/
 theorem rsGenN_start (cN : Noun) : rsGenN rsSt0 cN = memGen0 cN := by
   rw [memGen0_eq]
   show genSfNoun _ cN (HoonSet.toNoun (HoonSet.empty : LS)) = _
@@ -105,12 +105,12 @@ def HRS (T : Drv.Tab) (S : Bell → List Bell × List Bell) (x : Bell) (scN lsN 
       calleeSureX c1 b = (Drv.senvOf T (S x).1 ml top (over run V)).sure b) →
     ∀ (nm : Nomm) (b : Bell), b ∈ (S x).1 → bN = b.toNoun → T.inl b = some nm → SndD T.code 3 nm →
       ∀ (c : CacheX), P c → ∀ rs,
-      runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run V)) Option.none nm GoalS.done rsSt0 = some rs →
+      runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run V)) nm GoalS.done rsSt0 = some rs →
       ArmGrow (RX cacheOf T S x) P (viewX cacheOf S x) (BX cacheOf S x)
-        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) Option.none nm GoalS.done)
+        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) nm GoalS.done)
         rsSt0 c rs
         (fun c' => ∀ (gul : Noun) (tr : Trace),
-          minkR rpLib gul tr (C rsFol (C (C (Nomm.toNoun nm) (C (C (A 1701736292) (A 0)) (A 0)))
+          minkR rpLib gul tr (C rsFol (C (C (Nomm.toNoun nm) (C (A 1701736292) (A 0)))
             (memDoorT (rsGenN rsSt0 (Frame.cacheNoun c)) scN lsN jhN mlN topN bN))) rsFol =
             some (Tone.zero (C (lazeNoun rs.1) (rsGenN rs.2 (Frame.cacheNoun c')))))
 

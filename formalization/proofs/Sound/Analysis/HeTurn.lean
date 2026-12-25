@@ -62,15 +62,15 @@ def heMeasure (s : Sock) : Nat := sockSize s + sockYes s
 theorem sockSize_mk (c : Cape) (d : Noun) : sockSize (Sock.mk c d) = capeSize c := rfl
 theorem sockYes_mk (c : Cape) (d : Noun) : sockYes (Sock.mk c d) = yesCount c := rfl
 
-/-- A knit of two socks with capes has a cape, no larger than the two, and no
+/-- A folding cons (`+knit-fold:so`) of two socks with capes has a cape, no larger than the two, and no
 more leaves `&`. -/
-theorem knit_le (l r : Cape) (d1 d2 : Noun) :
-    So.knit (Sock.mk l d1) (Sock.mk r d2) ≠ Sock.void ∧
-    sockSize (So.knit (Sock.mk l d1) (Sock.mk r d2)) ≤ capeSize l + capeSize r ∧
-    sockYes (So.knit (Sock.mk l d1) (Sock.mk r d2)) ≤ yesCount l + yesCount r := by
+theorem knitFold_le (l r : Cape) (d1 d2 : Noun) :
+    So.knitFold (Sock.mk l d1) (Sock.mk r d2) ≠ Sock.void ∧
+    sockSize (So.knitFold (Sock.mk l d1) (Sock.mk r d2)) ≤ capeSize l + capeSize r ∧
+    sockYes (So.knitFold (Sock.mk l d1) (Sock.mk r d2)) ≤ yesCount l + yesCount r := by
   have hl := capeSize_pos l
   have hr := capeSize_pos r
-  simp only [So.knit]
+  simp only [So.knitFold]
   by_cases hc : Ca.con l r = Cape.no
   · rw [if_pos hc]
     simp only [Sock.dunno, sockSize, sockYes, capeSize, yesCount, ne_eq, reduceCtorEq, not_false_eq_true,
@@ -92,7 +92,7 @@ theorem msgSock_cases {ca cb : Cape} {da db : Noun} {c : Sock} (hne : Sock.mk ca
     (hm : msgSock (Sock.mk ca da) (Sock.mk cb db) = some c) :
     c = Sock.dunno ∨ ∃ ah aT ad1 ad2 bh bT bd1 bd2 h t, ca = Cape.cell ah aT ∧ da = C ad1 ad2 ∧
       cb = Cape.cell bh bT ∧ db = C bd1 bd2 ∧ msgSock (Sock.mk ah ad1) (Sock.mk bh bd1) = some h ∧
-      msgSock (Sock.mk aT ad2) (Sock.mk bT bd2) = some t ∧ c = So.knit h t := by
+      msgSock (Sock.mk aT ad2) (Sock.mk bT bd2) = some t ∧ c = So.knitFold h t := by
   unfold msgSock at hm
   split at hm
   · exact absurd ‹_› hne
@@ -159,7 +159,7 @@ theorem msgSock_le : ∀ (ca : Cape) (da : Noun) (b c : Sock), b ≠ Sock.void �
         cases t0 with
         | void => exact absurd rfl n2
         | mk r d2 =>
-        obtain ⟨k1, k2, k3⟩ := knit_le l r d1 d2
+        obtain ⟨k1, k2, k3⟩ := knitFold_le l r d1 d2
         simp only [sockSize, sockYes, capeSize, yesCount] at s1 s1' y1 s2 s2' y2 k2 k3 ⊢
         exact ⟨k1, by omega, by omega, by omega⟩
 
@@ -250,7 +250,7 @@ theorem msgSock_he_lt_mk : ∀ (ca : Cape) (da : Noun) (cb : Cape) (db : Noun) (
         cases t0 with
         | void => exact absurd rfl n2
         | mk r d2 =>
-        obtain ⟨-, k2, k3⟩ := knit_le l r d1 d2
+        obtain ⟨-, k2, k3⟩ := knitFold_le l r d1 d2
         simp only [heMeasure, sockSize_mk, sockYes_mk] at m1 m2 k2 k3 ⊢
         rcases hor with e | e
         · have := m1.2 e; omega

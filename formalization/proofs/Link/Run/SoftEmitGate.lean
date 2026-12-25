@@ -201,27 +201,21 @@ macro_rules
       | (refine fits_door (mkStore_ok _) ‹fits _ _ (C _ (C _ _))› ?_ ?_ ?_ ?_ <;> (first | link_kernel_rfl | prove_fits_gen))
       | (apply fits_cellI <;> prove_fits_soft_emit!))
 
-/-- What `+knit:so` reads below its core is in a noun `y` of which the bell knows the battery, and in it the arm
-`+ca`. -/
-theorem seCaOf {st : Store} (hS : st.OK) {k : Knowledge} {y : Noun} (h : fits st k y)
-    (e : ((Knowledge.slotD st [false] k).bind (seVal st)).bind (slot? 12) = some ca.lib.arm) : CaOf y := by
-  obtain ⟨b, hb, he⟩ := Option.bind_eq_some_iff.1 e
-  obtain ⟨r, hr, hv⟩ := Option.bind_eq_some_iff.1 hb
-  obtain ⟨z, hz, hd⟩ := slotD_slot (ax := 2) hS (by rfl) hr h
-  have hz' := seVal_sound r _ z hv hd
-  subst hz'
-  cases y with
-  | atom n => simp [nock_exec] at hz
-  | cell u v =>
-    have hu : u = z := by simpa [nock_exec] using hz
-    subst hu
-    exact ⟨ca.lib.arm, C ca.battery (C u v), he, by unfold ca.lib.arm; simp only [nock_exec], ca.con.arm_at _⟩
+/-- The body of `+knit:so` on a first sock `[& f]`, as the nomm of `+soft-emit` has it inline (SKA evaluates the call
+`(knit:so [& fol.b.s] (tel:so less.b.s))` in place, as it does `+tel:so`: `telSoR` of `SoftWalkRe.lean`), run on its gate.
+The text of the nomm follows the pill. -/
+noncomputable def knitSoR (lib : Lib) (gul : Noun) (tr : Trace) (x : Noun) : Option Tone := nommG lib gul tr x
+  (Nomm.n7 (Nomm.n0 1) (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1684631414)) (Nomm.n0 12)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1684631414)) (Nomm.n0 13)) (Nomm.n1 (A 0)) (Nomm.n1 (A 1)))) (Nomm.n1 (A 1684631414)) (Nomm.cons (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 26)) (Nomm.cons (Nomm.n0 25) (Nomm.n0 27)))))
 
-/-- `(knit:so [& fol] (tel:so less))`, the tail under its name, where the context has the arm `+ca`. -/
-theorem seKnit_link (lib : Lib) (f : Noun) (k : Sock) {y : Noun} (hy : CaOf y) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C so.knit.battery (C (C (C (A 0) f) (telN k)) (C so.battery y))) so.knit.battery
-      = some (Tone.zero (So.knit (Sock.mk Cape.yes f) (So.tel k)).toNoun) :=
-  minkR_of_nock lib gul tr (so_knit_gate _ (Hoon.Below.cell hy) (Sock.mk Cape.yes f) (So.tel k))
+theorem knitSoR_fold (lib : Lib) (gul : Noun) (tr : Trace) (x : Noun) : nommG lib gul tr x
+  (Nomm.n7 (Nomm.n0 1) (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1684631414)) (Nomm.n0 12)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1684631414)) (Nomm.n0 13)) (Nomm.n1 (A 0)) (Nomm.n1 (A 1)))) (Nomm.n1 (A 1684631414)) (Nomm.cons (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 26)) (Nomm.cons (Nomm.n0 25) (Nomm.n0 27))))) = knitSoR lib gul tr x := rfl
+
+theorem knitSoR_val (lib : Lib) (gul : Noun) (tr : Trace) (b c f : Noun) (k : Sock) :
+    knitSoR lib gul tr (C b (C (C (C (A 0) f) (telN k)) c))
+      = some (Tone.zero (So.knit (Sock.mk Cape.yes f) (So.tel k)).toNoun) := by
+  unfold knitSoR telN
+  rcases So.tel k with _ | ⟨c2, d2⟩ <;>
+    simp [nommG, nock_exec, eqCode, Sock.toNoun, Cape.toNoun, So.knit, Tag.void]
 
 /-- `+soft-free` from its lists: what the model's test says, on the sets of the run. -/
 theorem seFree {blocks : TreapMap mugF Blob} {las n o : Nat} {dfn : List Nat} {b : Bool}

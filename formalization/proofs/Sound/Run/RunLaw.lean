@@ -20,9 +20,9 @@ equation is `eqRUNA` of `proofs/Sound/Run/LawRun.lean`, unchanged.
 * `NeedsOK`, `WOld`: the third clause of `stateOK` and `World.old` of `proofs/Sound/Run/Run.lean`, as Props.
   (`StOK` of `RunHop.lean` holds the first two clauses of `stateOK`.)
 * `Flat`: the goal is `%done` or `%pick`.  `GoalOK`: the targets of a `%pick` are blocks without parameters,
-  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4108, 4114, 4279).
+  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4208, 4214, 4333).
 * `Post`: what a call of `$` toward a goal without a need hands back.  `then.nex` is a new block or, for `[%1 0]`
-  and `[%1 1]` under `%pick` (line 3933), a target of the goal (`PickT`).  The need handed back names no register
+  and `[%1 1]` under `%pick` (line 4033), a target of the goal (`PickT`).  The need handed back names no register
   twice and no proxy; a new proxy is a new register with a tag that ends in the region of the call (`+proxy`
   takes the tag of a lazy block, and every lazy block that a call makes is in its region).
 * `RunEqA`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
@@ -270,7 +270,7 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   sofp_old : ∀ l, l < sa.g.bo → HoonMap.get sb.sofp l = HoonMap.get sa.sofp l
   cond_old : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k
   /-- `then.nex` is a block without parameters, jumped to without arguments: a new block, or a target of the
-  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 3933) -/
+  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 4033) -/
   th_args : nex.th.args = []
   th_new : sa.g.bo ≤ nex.th.there ∨ PickT goal nex.th.there
   th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []
@@ -396,38 +396,24 @@ of (RUN) only.) -/
 def DoneRiders (goal : CGoalL LS) (rs : List Rider) : Prop :=
   goal = CGoalL.done → ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true
 
-/-- **(SUP)** (`+made`, and the tail of a `%7`, line 4251).  A nomm compiled under `sup = [~ p0]` is
-run on the products of `p0` only: the subject is a product of `p0`, under the plain interpreter, on a subject that
-fits `p0`.  Under `sup = ~` it says nothing. -/
-def SupOK (code : Bell → Option Nomm) (sup : Option Nomm) (subj : Noun) (gul : Noun := A 0) : Prop :=
-  ∀ p0, sup = some p0 → ∃ x m t, Fits (gul := gul) code p0 x ∧ nommF libT gul code m t x p0 = some (Tone.zero subj)
-
-/-- What (RUN) takes of the subject of a nomm compiled under `sup`: `Fits`, and (SUP). -/
-def FitsS (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (subj : Noun) (gul : Noun := A 0) : Prop :=
-  Fits (gul := gul) code nm subj ∧ SupOK (gul := gul) code sup subj
-
-/-- Under no `sup`, `Fits` is all. -/
-theorem FitsS.ofNone {code : Bell → Option Nomm} {nm : Nomm} {subj : Noun} (h : Fits (gul := gul) code nm subj) :
-    FitsS (gul := gul) code Option.none nm subj := ⟨h, fun _ e => by cases e⟩
-
 /-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`: `eqRUNA` up to the content of mean frames, for a world old for `sa`, riders that are in `sa`, and a goal whose targets are
 blocks. -/
-def RunEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
+def RunEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
     (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommA libT gul ans fuel w.trace subj nm).isSome = true →
     ∃ f', (eqRUNSA ans gul w code fuel sa sb nm goal nex subj f f' rs).blur.holds
 
 /-- `RunEqA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `RunEqA`). -/
-def RunEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
+def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
     (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    OracleAt (gul := gul) w.O code env.need fuel 0 → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleAt (gul := gul) w.O code env.need fuel 0 → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT gul code fuel w.trace subj nm).isSome = true →
     ∃ f', (eqRUNS (gul := gul) w code fuel sa sb nm goal nex subj f f' rs).blur.holds
 
@@ -557,39 +543,39 @@ the need that it hands back).  `pre` asks nothing at `mono` `|` and is `SoftNone
 and does not read `sofp.gen`. -/
 def RunLawGA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
-    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
+    (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
-      pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code sup nm goal sa sb nex ∧ G sb nex.laz
+      pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code nm goal sa sb nex ∧ G sb nex.laz
 
 /-- `RunLawGA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Converse` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `RunLawGA`). -/
 def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
-    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
+    (code : Bell → Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
-      pre sb ∧ Post sa sb goal region nex ∧ RunEq (gul := gul) env code sup nm goal sa sb nex ∧ G sb nex.laz
+      pre sb ∧ Post sa sb goal region nex ∧ RunEq (gul := gul) env code nm goal sa sb nex ∧ G sb nex.laz
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`), whatever soft calls are open. -/
 def RunLawA (ans : CallAns) (gul : Noun) (Ev : Prop) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
-  RunLawGA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm
+    (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
+  RunLawGA ans gul G (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm
 
 /-- The model of `$` at `mono` `&`, as `runModel` of `LawRun.lean` has it: `runLCHR` on the code, `soft.gen`
 kept. -/
-def runH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm) :
+def runH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     CGoalL LS → List Nat → CMS TM (NextL LS) :=
-  fun goal region => liftS (runLCHR env snd true sup nm goal region)
+  fun goal region => liftS (runLCHR env snd true nm goal region)
 
 /-- The same at `mono` `&` (`runLCHR`), from a state with no soft call open. -/
 def RunLawHA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
-  RunLawGA ans gul G SoftNone (runH env snd sup nm) env code sup nm
+    (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
+  RunLawGA ans gul G SoftNone (runH env snd nm) env code nm
 
 /-! ## `Run` across a hop and across a frame -/
 

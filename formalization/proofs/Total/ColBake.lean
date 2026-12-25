@@ -204,7 +204,7 @@ theorem memberRes_ret {env : CallEnv} {code : Bell → Option Nomm}
     (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) :
     ∃ nex s1 nedF g2 bak sur,
-      runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
+      runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
       RunPost (GenSf.ofGen gen0) CGoalL.done nex s1 ∧
       collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) ∧ OnlyRe s1.g g2 ∧
       (flattenNeed nedF).Nodup ∧ (∀ x ∈ flattenNeed nedF, s1.g.re ≤ x ∧ x < g2.re) ∧ NoPNN nedF ∧

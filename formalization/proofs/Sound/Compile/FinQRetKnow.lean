@@ -301,13 +301,15 @@ end Pure
 /-! ## `know_annotWith` with `AnnotK` in and `AnnotS` out -/
 
 /-- **A variant's nomm**: `+know` of a code bell's nomm under a bake stands for the code bell's formula on the subjects
-that fit both the code requirement and the bake, and a formula part that `+inlined` may drop returns. -/
+that fit both the code requirement and the bake, and a formula part that `+inlined` may drop returns.  The bake has
+no `[| |]` in its cape (`hs`): `+know` starts from it, and the socks it writes are read in the strict way. -/
 theorem know_annotK {lib : Lib} {code code' : Bell → Option Nomm} {fold : Bool} {dat : Bell → Option Datum}
     {res : Bell → Sock → Option Bell} (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm : Nomm}
     (hA : AnnotK lib code (Fits c.less) c.fol nm) {s : Sock} {n' : Nomm} {sites : List Site}
+    (hs : s.capeD.noDark = true)
     (h : know fold nm s dat res = some (n', sites)) (hres : ResOK code' res sites) :
     RunSpec.Drv.AnnotS lib code' (fun x => Fits c.less x ∧ Fits s x) c.fol n' :=
-  know_annotWith (fun hQP hd hf hA hs => ret_of_detK hA hs (DetK.mono hQP _ (knowGo_detK_safe hd hf hs))) hc hdat hA h hres
+  know_annotWith (fun hQP hd hf hA hs => ret_of_detK hA hs (DetK.mono hQP _ (knowGo_detK_safe hd hf hs))) hc hdat hA hs h hres
 
 end Bake
 

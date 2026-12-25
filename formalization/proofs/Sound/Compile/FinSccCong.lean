@@ -258,18 +258,18 @@ theorem doneMember_cong {T T' : Tab} {scc bs as : List Bell} {c c' : Cache} (hsu
     hA _ (mem_askBells_ask hb hi (by rw [← needB_konR HT hbs scc ml [] c']; exact hx))
   -- the environment of the second run with the need, the sure need and the `sof` test of the first
   have hB : ∀ was prev topB, memberDone (withNSF (envOf T' scc ml [] c') (envOf T scc ml [] c).need
-        (envOf T scc ml [] c).sure (sofTestS (sndOf T'.code) T'.flag (sureOf T c))) (sndOf T'.code) b nm keep was prev topB
+        (envOf T scc ml [] c).sure (sofTestS T'.flag (sureOf T c))) (sndOf T'.code) b nm keep was prev topB
       = memberDone (envOf T' scc ml [] c') (sndOf T'.code) b nm keep was prev topB := fun was prev topB =>
     memberDone_congA (envOf T' scc ml [] c') _ _ _ (sndOf T'.code) b nm keep was prev topB
       (fun x hx => ⟨(needOf_agreeA HT HC scc ml [] x (hab x (hask x hx)) (hask x hx)).symm,
         (sureOf_agreeA HT HC x (hab x (hask x hx)) (hask x hx)).symm, fun m p' q' nd => by
-          show sofTestS (sndOf T'.code) T'.flag (sureOf T c) m p' q' x nd
-            = sofTestS (sndOf T'.code) T'.flag (sureOf T' c') m p' q' x nd
+          show sofTestS T'.flag (sureOf T c) m p' q' x nd
+            = sofTestS T'.flag (sureOf T' c') m p' q' x nd
           simp only [sofTestS]
           rw [sureOf_agreeA HT HC x (hab x (hask x hx)) (hask x hx)]⟩)
   have hC : CallAgree (b :: callB nm) (envOf T scc ml [] c)
       (withNSF (envOf T' scc ml [] c') (envOf T scc ml [] c).need (envOf T scc ml [] c).sure
-        (sofTestS (sndOf T'.code) T'.flag (sureOf T c))) (sndOf T.code) (sndOf T'.code) :=
+        (sofTestS T'.flag (sureOf T c))) (sndOf T.code) (sndOf T'.code) :=
     { need := fun _ _ => rfl
       sure := fun _ _ => rfl
       pure := fun x hx => by
@@ -277,11 +277,11 @@ theorem doneMember_cong {T T' : Tab} {scc bs as : List Bell} {c c' : Cache} (hsu
         rw [HT.flag x (hsb x hx)]
       ring := fun x hx => HT.cole x (hsb x hx)
       cod := fun x hx => HT.flag x (hsb x hx)
-      sof := fun m p q x nd hx hm hp hq => by
-        show sofTestS (sndOf T'.code) T'.flag (sureOf T c) m p q x nd
-          = sofTestS (sndOf T.code) T.flag (sureOf T c) m p q x nd
-        simp only [sofTestS, sndOf]
-        rw [HT.code m nd (fun y hy => hsb y (hm y hy)), hinted_agree p (fun y hy => HT.flag y (hsb y (hp y hy))),
+      sof := fun m p q x nd hx hp hq => by
+        show sofTestS T'.flag (sureOf T c) m p q x nd
+          = sofTestS T.flag (sureOf T c) m p q x nd
+        simp only [sofTestS]
+        rw [hinted_agree p (fun y hy => HT.flag y (hsb y (hp y hy))),
           hinted_agree q (fun y hy => HT.flag y (hsb y (hq y hy)))]
       snd := fun m nd hm => by
         unfold sndOf

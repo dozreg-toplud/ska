@@ -10,7 +10,7 @@ import proofs.Link.Library.JugOps
 The links at a map of the driver are stated at `TKey.enc k` for a key `k` of any key type (`getJuT_link`, `putByT_link`),
 and `uniInT_link` takes the union as any set `u` with the members of the two.  At the key type `Noun` the noun of a key
 is the key itself, so in a run the key stands bare and the rewrite does not find `TKey.enc`.  Here the three links of
-the gate of `+uni-ju` (Hoon 1077: `(~(put by a) p (~(uni in (~(get ju a) p)) q))`) in the words of the run, with the
+the gate of `+uni-ju` (Hoon 1131: `(~(put by a) p (~(uni in (~(get ju a) p)) q))`) in the words of the run, with the
 model's functions (`Jug.getJu`, `Jug.uniIn`) on the right, and the shape of the noun of a map (`treapNoun_cases`).
 -/
 

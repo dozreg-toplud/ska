@@ -3,8 +3,8 @@ import proofs.Link.Compile.NockInst
 
 /-! # The closing induction at every root that the trap of `+compile-unary` enters
 
-The trap of `+compile-unary` of `b` enters `+compile-scc-in` at the class of `b` (Hoon 3428) and, through
-`+callee-compiled` in the walk by subject (4596), at the class of every bell that the walk asks.  Those bells are
+The trap of `+compile-unary` of `b` enters `+compile-scc-in` at the class of `b` (Hoon 3514) and, through
+`+callee-compiled` in the walk by subject (4682), at the class of every bell that the walk asks.  Those bells are
 direct callees of the CODE nomm of `b`; the n-ary compile of the class of `b` may have inlined them, so they need
 not be reached by the asks of that compile (`AskReach` from `b`).  They are reached by calls (`CReach`).
 

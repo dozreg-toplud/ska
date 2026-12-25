@@ -12,7 +12,7 @@ import proofs.Link.Analysis.AnaRestNew
       ?=(^ (cole-match c ?~(d=(dat c) & seek.u.d) core.regs arms.regs hot))
   ==
 ```
-(Hoon 1845 to 1850).  The gate leaf `JetLinkAt jt` of the call of `+bake-graph` (`AnaRest.lean`) says that the gate
+(Hoon 1918 to 1923).  The gate leaf `JetLinkAt jt` of the call of `+bake-graph` (`AnaRest.lean`) says that the gate
 slammed on a bell with a tidy code requirement is the loobean of `jt`.  The model's gate `Total.jetX` has no crash
 channel (it answers "no" where `+cole-match` would crash in `+huge:so`), so the leaf holds only where the model's
 `coleMatch` returns; that is proved from the invariant of the state (`AnaBakeSide.lean`).

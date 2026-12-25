@@ -217,38 +217,31 @@ theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ))
       | ir b c n => exact execEntry_sub ih _ _ _ _ _ _ h1
       | _ => cases h1
     · intro st u f gul r h
-      have h1 : topBody lib poke (interp lib poke k) k st u f gul = some r := h
-      show topBody lib poke (interp lib poke (k + 1)) (k + 1) st u f gul = some r
+      have h1 : topBody lib poke (interp lib poke k) st u f gul = some r := h
+      show topBody lib poke (interp lib poke (k + 1)) st u f gul = some r
       unfold topBody at h1 ⊢
       cases f with
       | atom a => exact h1
       | cell fh ft =>
-        simp only at h1 ⊢
-        by_cases hb : isBare (Noun.cell fh ft) = true
-        · rw [if_pos hb] at h1 ⊢
-          obtain ⟨r0, hr0, rfl⟩ := Option.map_eq_some_iff.mp h1
-          rw [minkF_le lib gul (Nat.le_succ k) [] u (Noun.cell fh ft) r0 hr0]
-          rfl
-        · rw [if_neg hb] at h1 ⊢
-          simp only [Option.bind_eq_some_iff] at h1 ⊢
-          obtain ⟨⟨p, st'⟩, hp, h1⟩ := h1
-          refine ⟨(p, st'), hp, ?_⟩
-          cases p with
-          | ir b c n =>
-            simp only at h1 ⊢
-            by_cases hn : c.nargs = 1 ∧ c.need = NeedOrd.this
-            · rw [if_pos hn] at h1 ⊢
-              simp only [Option.bind_eq_some_iff] at h1 ⊢
-              obtain ⟨b0, hb0, h1⟩ := h1
-              refine ⟨b0, hb0, ?_⟩
-              by_cases hpar : b0.par = []
-              · rw [if_pos hpar] at h1 ⊢
-                exact execBlob_sub ih _ _ _ _ _ _ h1
-              · rw [if_neg hpar] at h1
-                cases h1
-            · rw [if_neg hn] at h1
+        simp only [Option.bind_eq_some_iff] at h1 ⊢
+        obtain ⟨⟨p, st'⟩, hp, h1⟩ := h1
+        refine ⟨(p, st'), hp, ?_⟩
+        cases p with
+        | ir b c n =>
+          simp only at h1 ⊢
+          by_cases hn : c.nargs = 1 ∧ c.need = NeedOrd.this
+          · rw [if_pos hn] at h1 ⊢
+            simp only [Option.bind_eq_some_iff] at h1 ⊢
+            obtain ⟨b0, hb0, h1⟩ := h1
+            refine ⟨b0, hb0, ?_⟩
+            by_cases hpar : b0.par = []
+            · rw [if_pos hpar] at h1 ⊢
+              exact execBlob_sub ih _ _ _ _ _ _ h1
+            · rw [if_neg hpar] at h1
               cases h1
-          | _ => cases h1
+          · rw [if_neg hn] at h1
+            cases h1
+        | _ => cases h1
 
 /-- **What the interpreter answers with `k` levels of calls it answers with more.** -/
 theorem interp_mono (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) {k k' : Nat} (h : k ≤ k') :

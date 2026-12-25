@@ -48,30 +48,25 @@ theorem pc_of_norm : ∀ {n : NeedOrd}, NormO n → ordNoLax n = true → Pc n
 
 /-- **The test `sof` of `+run` is the test of `+run-shape`** on the environments of the driver, where the latter
 returns. -/
-theorem envOf_sof {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} (sup : Option Nomm) (p q : Nomm)
-    (b : Bell) (k : Option Noun) (ned : NeedOrd) (r : Bool)
-    (h : softTest (senvOf T scc ml [] c) p q b k ned
-      (if (senvOf T scc ml [] c).jet b then NeedOrd.none else (senvOf T scc ml [] c).sure b) sup = some r) :
-    (envOf T scc ml [] c).sof (made p sup) p q b ned = r := by
+theorem envOf_sof {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} (p q : Nomm)
+    (b : Bell) (k : Option Noun) (a : Sock) (ned : NeedOrd) (r : Bool)
+    (h : softTest (senvOf T scc ml [] c) p q b k a ned
+      (if (senvOf T scc ml [] c).jet b then NeedOrd.none else (senvOf T scc ml [] c).sure b) = some r) :
+    (envOf T scc ml [] c).sof a p q b ned = r := by
   unfold softTest at h
-  show (!(sndOf T.code (made p sup) ned) &&
+  show (!(cellSound a ned) &&
     (orB (needSoft ned (sureOf T c b) b.less) (orB (hinted T.flag p) (hinted T.flag q))).getD true) = r
-  unfold sndOf
-  have hs : soundS (senvOf T scc ml [] c) (made p sup) ned = soundFar T.code 3 (made p sup) ned := rfl
-  rw [hs] at h
-  cases hsf : soundFar T.code 3 (made p sup) ned with
-  | none => rw [hsf] at h; cases h
-  | some s =>
+  cases hsf : cellSound a ned with
+  | true =>
     rw [hsf] at h
-    cases s with
-    | true =>
-      have h' : some false = some r := h
-      cases h'
-      rfl
-    | false =>
-      have h' : orB (needSoft ned (sureOf T c b) b.less) (orB (hinted T.flag p) (hinted T.flag q)) = some r := h
-      rw [h']
-      rfl
+    have h' : some false = some r := h
+    cases h'
+    rfl
+  | false =>
+    rw [hsf] at h
+    have h' : orB (needSoft ned (sureOf T c b) b.less) (orB (hinted T.flag p) (hinted T.flag q)) = some r := h
+    rw [h']
+    rfl
 
 /-- **The law of the walk at every nomm, on the environments of the driver.** -/
 theorem walkAt_env {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache}
@@ -97,7 +92,7 @@ theorem walkAt_env {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd}
   have hpc : ∀ b n, (senvOf T scc ml [] c).need b = some n → NormO n → Pc n :=
     fun b n h hn => pc_of_norm hn (stOK_need hT hst b n h).1
   walkAt_all rfl hsn
-    (fun p q b k ihp ihq => walk_n2_dir rfl hpu (fun _ => rfl) hpc envOf_sof ihp ihq)
+    (fun p q b k ka ihp ihq => walk_n2_dir rfl hpu (fun _ => rfl) hpc envOf_sof ihp ihq)
     (fun p b q body k ihp ihq => walk_mean hsn hko (fun _ => rfl) hpc ihp ihq) nm
 
 /-- **(SHAPE-SIM) at one compile.**  In the environment of a final compile that returns, under the invariant of

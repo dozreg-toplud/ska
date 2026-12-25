@@ -3,7 +3,7 @@ import proofs.Link.Molds.Sock
 import proofs.Sound.Analysis.Analysis
 
 /-!
-# The mold `identity` (`+$ identity [more=sock fol=^]`, Hoon line 641)
+# The mold `identity` (`+$ identity [more=sock fol=^]`, Hoon line 690)
 
 The model's type is `Ana.Ident`, the pair `Sock × Noun`, with the encoder `Ana.identNoun` (`proofs/Sound/Analysis/Analysis.lean`).
 The encoder is not recursive: a script names the equation `identNoun_mk`.

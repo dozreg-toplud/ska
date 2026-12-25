@@ -36,7 +36,8 @@ def tap_tree(t, out):
 
 def nomm_kids(n):
     """(tag, [sub-nomm ids], extra) of the nomm noun n: tag is 'cons', 0..12 or 'mean';
-    extra: %0 axis, %1 noun id, %2 info (None | (bell id, key id or None)), %10 axis,
+    extra: %0 axis, %1 noun id, %2 info (None | (bell id, key id or None); the third part `a` of
+    `$info-2`, the sock of the callee's subject at the call site, is not returned: no check reads it), %10 axis,
     %11 (tag atom, dynamic?, body id), %mean (bell id, body id, k)"""
     h, t = NODES[n]
     if not is_atom(h):
@@ -50,7 +51,7 @@ def nomm_kids(n):
         p, r = NODES[t]; q, info = NODES[r]
         if is_atom(info):
             return 2, [p, q], None
-        bk = tail(info); b, k = NODES[bk]
+        bk = tail(info); b, ka = NODES[bk]; k = head(ka)
         return 2, [p, q], (b, None if is_atom(k) else tail(k))
     if tag in (3, 4):
         return tag, [t], None

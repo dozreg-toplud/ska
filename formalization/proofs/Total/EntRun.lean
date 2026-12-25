@@ -207,10 +207,10 @@ theorem simpleNextL_retH (goal : CGoalL LS) (g : Gen TM) (hgb : GoalB g goal) (h
 state as it was, or a new block that is no target. -/
 theorem runLCX_n1_thH (env : CallEnv)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (region : List Nat)
+      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
     (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) (ht : TermOK g) :
-    Ret (runLCX env call hint sup (Nomm.n1 k) goal region) g
+    Ret (runLCX env call hint (Nomm.n1 k) goal region) g
       (fun r g' => (KeepsR g g' ∧ r.laz = ofSure Sure.bunt ∧
         (ThNew g g' r.th ∨ ∃ z o, goal = CGoalL.pick z o ∧ (r.th = z ∨ r.th = o))) ∧
         ((∃ z o, goal = CGoalL.pick z o ∧ (r.th = z ∨ r.th = o) ∧ g' = g) ∨
@@ -240,7 +240,7 @@ theorem runLCX_n1_thH (env : CallEnv)
 /-- **`[%0 ax]`** with (ENT), at every axis. -/
 theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (ax : Nat) :
     StepKeepsE env snd R (Nomm.n0 ax) := by
-  intro _ sup goal region s hf h0
+  intro _ goal region s hf h0
   have hgb : GoalB s.g goal := h0.goalB
   have ht : TermOK s.g := hf.term
   simp only [stepS]
@@ -297,7 +297,7 @@ theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
 /-- **`[%1 k]`** with (ENT). -/
 theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (k : Noun) :
     StepKeepsE env snd R (Nomm.n1 k) := by
-  intro _ sup goal region s hf h0
+  intro _ goal region s hf h0
   have ht : TermOK s.g := hf.term
   simp only [stepS]
   cases goal with
@@ -318,7 +318,7 @@ theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
         have h3 := h0.2.old
         omega
   | done =>
-    refine (Ret.liftS (runLCX_n1_thH env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e) ht)).mono
+    refine (Ret.liftS (runLCX_n1_thH env _ _ region k CGoalL.done s.g (fun _ _ e => by cases e) ht)).mono
       fun r s' h => ?_
     obtain ⟨⟨⟨kR, hl, hth⟩, hE⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
@@ -331,7 +331,7 @@ theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
       · cases eg
       · exact EntG.new (by rw [e1]; exact Nat.le_refl _) (by rw [e1]; exact e2)
   | pick z o =>
-    refine (Ret.liftS (runLCX_n1_thH env _ _ sup region k (CGoalL.pick z o) s.g
+    refine (Ret.liftS (runLCX_n1_thH env _ _ region k (CGoalL.pick z o) s.g
       (fun _ _ e => by cases e) ht)).mono fun r s' h => ?_
     obtain ⟨⟨⟨kR, hl, hth⟩, hE⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
@@ -391,8 +391,8 @@ target at the state behind the run. -/
 theorem entryRun {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) : EntryRun env snd nm := by
   intro nex s1 hrun
-  obtain ⟨r, s', e, -, E⟩ := runKeepsE_of hs hso nm hc hx hh Option.none CGoalL.done [] _ fresh_gen0 trivial
-  have e' : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') := e
+  obtain ⟨r, s', e, -, E⟩ := runKeepsE_of hs hso nm hc hx hh CGoalL.done [] _ fresh_gen0 trivial
+  have e' : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') := e
   rw [hrun] at e'
   cases e'
   have hle : (GenSf.ofGen (gen0 : Gen TM)).g.bo ≤ nex.th.there := by

@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The poke's `+tarjan` and SCC loop return
 
-The tail of `+ska-poke` (Hoon 1865 to 1910), in the model `newSccs` / `sccLoopT` of `ScanLoop.lean`:
+The tail of `+ska-poke` (Hoon 1938 to 1983), in the model `newSccs` / `sccLoopT` of `ScanLoop.lean`:
 
 * `newGraph_nodup`, `mem_kids_new`: the graph of `new-code` has distinct keys, and the kids of a new bell are
   those of its `calls` that are new;
@@ -306,7 +306,7 @@ theorem scanTail_ret {lib : Lib} {old : M Bell (VarEntry M)} {L' : LongB M} (hB 
           rw [ho] at he'
           have heL : Treap.get L'.code b = some e := by simpa using he'
           have hnm : realOf L'.code b = some e.nomm := by simp [realOf, heL]
-          refine ⟨e.nomm, hnm, annot_noAx0' (hB.codeOK b e.nomm hnm), fun c hc => ?_⟩
+          refine ⟨scan_wf hB b e.nomm hnm, e.nomm, hnm, annot_noAx0' (hB.codeOK b e.nomm hnm), fun c hc => ?_⟩
           cases hoc : Treap.has old c with
           | true => exact Or.inl (hfl c hoc)
           | false =>

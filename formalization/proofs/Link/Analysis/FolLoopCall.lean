@@ -1,6 +1,7 @@
 import proofs.Link.Analysis.FolLoopLink
 import proofs.Link.Analysis.GitMi
 import proofs.Link.Analysis.FolLoopFacts
+import proofs.Link.Analysis.FoldDark
 
 /-!
 The case `[%2 p=^ q=*]` of the trap `fol-loop` against `Ana.callStep`
@@ -12,15 +13,22 @@ indirect branch (`indi` and `seek` widened through `+uni:ca` and
 `+distribute`), the inline branch (a call of the trap to itself, through
 `GoIsW`, with `+inlineable` at axis `763` of `ana` and `+safe-fol-fol`), or
 kicks the trap `nock-2-direct-non-inlined` (`fol_loop.direct`) on
-`[fol-new [f [s subject]]]` (`dirSubj`).  That trap runs the loop
-`resolve` on `[id-there trap]` and then widens `want`, `indi`, `seek` and puts
-`[seat id-there]` into `callees` with `+put:in` (`fol_loop_direct`).
+`[fol-new [f [s subject]]]` (`dirSubj`).  That trap folds the sock of the
+site (`(fold-dark sock.prod.s)`, the gate at axis `1374` of `ana`, linked in
+`FoldDark.lean`: an identity knows no `[| |]`), runs the loop `resolve` on
+`[id-there trap]` with `id-there` the folded sock and `fol-new`, and then
+widens `want`, `indi`, `seek` and puts `[seat id-there]` into `callees` with
+`+put:in` (`fol_loop_direct`).
 
-The loop `resolve` is the parameter `res`, tied to the pill by `ResIsW`: run
-from the trap with `id-there` set to `[sock.prod.s fol-new]`, the loop returns
-`res` of that identity.  `CalleePutIs` says that `+put:in` on the noun of a
-set of callee entries is the noun of `Treap.ins`; it is a statement about
-nouns only (no Nock), the theorem `calleePutIs` of `FolLoopStep.lean`.
+The loop `resolve` is the parameter `rl`, a function of the identity `orig`
+the call has as it is (`[sock.prod.s fol-new]`) and of the current
+`id-there`, tied to the pill by `ResIsW`: run from the trap on any
+`id-there`, the loop returns `rl orig` of that identity.  The trap as a
+whole then computes the lookup `fun i gen => (foldDark i.1).bind fun s => rl i
+(s, i.2) gen` (the shape of `Ana.resolveR`), which is the `res` of `DirIsW`.
+`CalleePutIs` says that `+put:in` on the noun of a set of callee entries is
+the noun of `Treap.ins`; it is a statement about nouns only (no Nock), the
+theorem `calleePutIs` of `FolLoopStep.lean`.
 
 The loop `resolve` asks `+git:mi` with `fol-new` and `sock.prod.s` of the
 trap, not with the current `id-there`, also after a `%he` generalization
@@ -31,6 +39,10 @@ The theorems are stated over `nockW c` for any `c` that is `nock` off `FFar`:
 `fol_loop_op2` takes the trap `nock-2-direct-non-inlined` as `c` kicks it
 (`DirIsW c`), and `dirIsW_of` gives `DirIsW` for a `c` that runs that trap
 inline with a `c0` (`fol_loop_direct` over `nockW c0`, from `ResIsW c0`).
+
+The info of the `%2` nomm of a direct call is `[[less-code fol-new] memo-key
+*sock]`: the third part, the sock of the site's subject, is written by
+`+know` later and is `*sock` here (`Sock.dunno`).
 -/
 
 namespace Formalization
@@ -49,16 +61,17 @@ noncomputable def dirSubj (regsNoun : R → Noun) (rest fol : Noun) (sub : Anno)
     (bc df : Bool) (gen : GenS FinMap R) (fn fN sN : Noun) : Noun :=
   C fol_loop.direct (C fn (C fN (C sN (folSubj regsNoun rest fol sub seat mk bc df gen))))
 
-/-- The loop `resolve`, entered from the trap with `id-there` `[sock.prod.s fol-new]`
-and run by `c`, computes `res`. -/
-def ResIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : Noun) (res : ResGo FinMap R) :
-    Prop :=
+/-- The loop `resolve`, run by `c` in the trap of a call whose own identity is
+`[sock.prod.s fol-new]`, on any `id-there`, computes `rl` of the call's own
+identity at `id-there`. -/
+def ResIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : Noun)
+    (rl : Ident → ResGo FinMap R) : Prop :=
   ∀ (s f : FolOut) (fa fb fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool)
-    (gen : GenS FinMap R),
-    c (C fol_loop.resolve (C (identNoun (s.prod.sock, C fa fb))
+    (gen : GenS FinMap R) (idT : Ident),
+    c (C fol_loop.resolve (C (identNoun idT)
         (dirSubj regsNoun rest fol sub seat mk bc df gen (C fa fb) f.toNoun s.toNoun)))
         fol_loop.resolve
-      = (res (s.prod.sock, C fa fb) gen).map (resOutNoun regsNoun)
+      = (rl (s.prod.sock, C fa fb) idT gen).map (resOutNoun regsNoun)
 
 /-- `+put:in` on the noun of a set of callee entries. -/
 def CalleePutIs : Prop :=
@@ -74,19 +87,20 @@ theorem rest_layer2 {rest : Noun} (h : slot? 511 rest = some ana) :
   rw [this]; exact ana_layer2
 
 set_option maxHeartbeats 1000000 in
-/-- The trap `nock-2-direct-non-inlined`: `resolve`, the `?>` that the code
-requirement is a cell, and the widening of `gen`. -/
+/-- The trap `nock-2-direct-non-inlined`: `+fold-dark` of the site sock,
+`resolve` from the folded identity, the `?>` that the code requirement is a
+cell, and the widening of `gen`. -/
 theorem fol_loop_direct (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (res : ResGo FinMap R) (rest : Noun)
-    (hana : slot? 511 rest = some ana) (hres : ResIsW c regsNoun rest res) (hput : CalleePutIs)
+    (regsNoun : R → Noun) (rl : Ident → ResGo FinMap R) (rest : Noun)
+    (hana : slot? 511 rest = some ana) (hres : ResIsW c regsNoun rest rl) (hput : CalleePutIs)
     (s f : FolOut) (fa fb fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool)
     (gen : GenS FinMap R) :
     nockW c (dirSubj regsNoun rest fol sub seat mk bc df gen (C fa fb) f.toNoun s.toNoun) fol_loop.direct
-      = ((res (s.prod.sock, C fa fb) gen).bind fun r =>
+      = (((foldDark s.prod.sock).bind fun sd => rl (s.prod.sock, C fa fb) (sd, C fa fb) gen).bind fun r =>
           match r.1.2.less with
           | Sock.void => none
           | Sock.mk lc _ =>
-            some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk)),
+            some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk, Sock.dunno)),
                 ⟨r.1.2.prod, Pi.compose r.1.2.map s.prod.src⟩, false⟩,
               { r.2 with
                 want := Ca.uni r.2.want (Ca.uni (distribute Cape.yes f.prod.src)
@@ -94,13 +108,15 @@ theorem fol_loop_direct (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar
                 indi := Ca.uni r.2.indi (distribute r.1.2.indi s.prod.src),
                 seek := Ca.uni r.2.seek (distribute r.1.2.seek s.prod.src),
                 callees := Treap.ins r.2.callees ⟨seat, r.1.1⟩ })).map (folOutNoun regsNoun) := by
-  have hr := hres s f fa fb fol sub seat mk bc df gen
+  have hr := fun sd : Sock => hres s f fa fb fol sub seat mk bc df gen (sd, C fa fb)
   have hl2 := rest_layer2 hana
   have hlib := rest_lib hana
+  have hfa : slot? 1374 ana = some fold_dark.arm := fold_dark.arm_at
   unfold dirSubj at hr ⊢
   unfold folSubj at hr ⊢
   obtain ⟨ms, ⟨ss, srcs⟩, fs⟩ := s
   obtain ⟨mf, ⟨sf, srcf⟩, ff⟩ := f
+  have hfd := fold_dark_pill ss
   simp only [FolOut.toNoun, Anno.toNoun, identNoun] at hr ⊢
   generalize flag df = n1 at hr ⊢
   generalize flag bc = n2 at hr ⊢
@@ -108,17 +124,25 @@ theorem fol_loop_direct (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar
   generalize hn4 : unitNoun id seat = n4 at hr ⊢
   generalize GenS.toNoun regsNoun gen = n5 at hr ⊢
   generalize sub.toNoun = n6 at hr ⊢
-  generalize ss.toNoun = nss at hr ⊢
+  generalize ss.toNoun = nss at hr hfd ⊢
   generalize sf.toNoun = nsf at hr ⊢
   generalize hms : ms.toNoun = nms at hr ⊢
   generalize hmf : mf.toNoun = nmf at hr ⊢
   generalize flag fs = nfs at hr ⊢
   generalize flag ff = nff at hr ⊢
   nockW_open fol_loop.direct
-  cases e : res (ss, C fa fb) gen with
+  cases efd : foldDark ss with
+  | none =>
+    rw [efd] at hfd
+    simp (disch := ffar_disch) [nock_exec, hcf, hana, hfa, hfd]
+  | some sd =>
+  rw [efd] at hfd
+  replace hr := hr sd
+  simp only [Option.map_some, Option.bind_some] at hfd ⊢
+  cases e : rl (ss, C fa fb) (sd, C fa fb) gen with
   | none =>
     rw [e] at hr
-    simp (disch := ffar_disch) [nock_exec, hcf, hr]
+    simp (disch := ffar_disch) [nock_exec, hcf, hana, hfa, hfd, hr]
   | some r =>
     rw [e] at hr
     obtain ⟨⟨i, d⟩, g⟩ := r
@@ -138,7 +162,7 @@ theorem fol_loop_direct (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar
     generalize unitNoun (fun x => x) da = nda at hr ⊢
     cases less with
     | void =>
-      simp (disch := ffar_disch) [nock_exec, hcf, hr, sock_void_toNoun]
+      simp (disch := ffar_disch) [nock_exec, hcf, hana, hfa, hfd, hr, sock_void_toNoun]
     | mk lc ld =>
       have hu1 := distribute_pill Cape.yes srcf
       rw [cape_yes_toNoun] at hu1
@@ -150,12 +174,12 @@ theorem fol_loop_direct (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar
       have hc3 := ca_uni_pill g.indi (distribute di srcs)
       have hc4 := ca_uni_pill g.seek (distribute dk srcs)
       have hcp := pi_compose_pill dm srcs
-      simp (disch := ffar_disch) [nock_exec, hcf, hr, sock_mk_toNoun, hl2, hlib, hpg, hu1, hu2, hu3, hu4, hc1, hc2, hc3, hc4, hcp,
+      simp (disch := ffar_disch) [nock_exec, hcf, hana, hfa, hfd, hr, sock_mk_toNoun, hl2, hlib, hpg, hu1, hu2, hu3, hu4, hc1, hc2, hc3, hc4, hcp,
         in.arm_at, in_arm, in.put.arm_at, put_in_arm, ca.lib.arm_at, ca_lib_arm, ca.uni.arm_at,
         ca_uni_arm, distribute.arm_at, distribute_arm, pi.lib.arm_at, pi_lib_arm, pi.compose.arm_at,
         pi_compose_arm, folOutNoun, FolOut.toNoun, Anno.toNoun, Nomm.toNoun, GenS.toNoun, hgs, flag]
       subst hms hmf hn3 hdp hga hgb
-      simp [unitNoun, flag, Bell.toNoun, sock_mk_toNoun]
+      simp [unitNoun, flag, Bell.toNoun, sock_mk_toNoun, Sock.dunno, Sock.toNoun, Cape.toNoun]
 
 /-- The trap `nock-2-direct-non-inlined`, kicked by `c`, computes what
 `fol_loop_direct` says of `res`. -/
@@ -168,7 +192,7 @@ def DirIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : N
           match r.1.2.less with
           | Sock.void => none
           | Sock.mk lc _ =>
-            some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk)),
+            some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk, Sock.dunno)),
                 ⟨r.1.2.prod, Pi.compose r.1.2.map s.prod.src⟩, false⟩,
               { r.2 with
                 want := Ca.uni r.2.want (Ca.uni (distribute Cape.yes f.prod.src)
@@ -177,14 +201,17 @@ def DirIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : N
                 seek := Ca.uni r.2.seek (distribute r.1.2.seek s.prod.src),
                 callees := Treap.ins r.2.callees ⟨seat, r.1.1⟩ })).map (folOutNoun regsNoun)
 
-/-- `DirIsW` of a `c` that runs the trap inline with `c0`, from `ResIsW c0`. -/
+/-- `DirIsW` of a `c` that runs the trap inline with `c0`, from `ResIsW c0` of
+the loop per `orig`: the trap computes the lookup that begins the loop at the
+folded sock of the call's own identity (the shape of `Ana.resolveR`). -/
 theorem dirIsW_of (c c0 : Noun → Noun → Option Noun)
     (hd : ∀ s, c s fol_loop.direct = nockW c0 s fol_loop.direct)
-    (hcf0 : ∀ s f, FFar f → c0 s f = nock s f) (regsNoun : R → Noun) (res : ResGo FinMap R)
-    (rest : Noun) (hana : slot? 511 rest = some ana) (hres : ResIsW c0 regsNoun rest res)
-    (hput : CalleePutIs) : DirIsW c regsNoun rest res :=
+    (hcf0 : ∀ s f, FFar f → c0 s f = nock s f) (regsNoun : R → Noun) (rl : Ident → ResGo FinMap R)
+    (rest : Noun) (hana : slot? 511 rest = some ana) (hres : ResIsW c0 regsNoun rest rl)
+    (hput : CalleePutIs) :
+    DirIsW c regsNoun rest (fun i gen => (foldDark i.1).bind fun s => rl i (s, i.2) gen) :=
   fun s f fa fb fol sub seat mk bc df gen =>
-    (hd _).trans (fol_loop_direct c0 hcf0 regsNoun res rest hana hres hput s f fa fb fol sub seat mk bc
+    (hd _).trans (fol_loop_direct c0 hcf0 regsNoun rl rest hana hres hput s f fa fb fol sub seat mk bc
       df gen)
 
 theorem rest_1023 {rest : Noun} (h : slot? 511 rest = some ana) :

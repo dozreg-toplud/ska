@@ -21,7 +21,7 @@
     open='intro r he gul tr; rcases seRun_tree (softEmit_open he hrun) with ⟨hq, rfl⟩ | ⟨axs, opsC, tops, g1, body, ht, ⟨hq, h_ax, h_cut, d1, h_one, h_hed⟩, T⟩ <;> clear he <;> '
          'obtain ⟨kin, ⟨less, fol⟩, rin, ned, sur, plain, head, last, pro, out, aux, key, req⟩ := s <;> dsimp only at *; '
          'subst hq; rotate_left; have h_once := seWyt_link lib h_one; obtain ⟨q0, qs, rfl⟩ := List.exists_cons_of_ne_nil hq; obtain ⟨rl, h_flop, h_rl⟩ := seFlop lib q0 qs; rw [← h_rl] at h_cut; clear h_rl; rotate_left',
-    extra=['softCallNoun_mk', 'Bell.toNoun_mk', 'listNoun', 'seBlob_wut', 'seJmp_wut', '↓telSoR_fold', 'telSoR_val', 'unitNoun_link_none', 'unitNoun_link_some', 'auxNoun_none', 'auxNoun_some', 'seKin_call', 'seKin_tail', 'seKin_mean', 'jmp0',
+    extra=['softCallNoun_mk', 'Bell.toNoun_mk', 'listNoun', 'seBlob_wut', 'seJmp_wut', '↓telSoR_fold', 'telSoR_val', '↓knitSoR_fold', 'knitSoR_val', 'unitNoun_link_none', 'unitNoun_link_some', 'auxNoun_none', 'auxNoun_some', 'seKin_call', 'seKin_tail', 'seKin_mean', 'jmp0',
            'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Tag.mov', 'Tag.brz', 'Tag.jsp', 'Tag.jsf', 'Tag.cam', 'Tag.csm', 'Tag.cal', 'Tag.csl', 'Tag.caf', 'Tag.csf', 'Tag.hdp', 'Tag.hde', 'Tag.hme', 'Tag.mean'],
     alts=[
         '(rw [h_once])',
@@ -34,7 +34,6 @@
         '(rw [seRear_link lib])',
         '(rw [seSnip_link lib])',
         '(rw [seSnocHdp_link lib])',
-        '(link_rw (seKnit_link lib fol less) (exact seCaOf (mkStore_ok _) (by assumption) (by kernel_rfl)))',
         '(rw [zing_link lib])',
         '(rw [siltLS_link lib])',
         '(link_rw («s6/comp/$/soft-emit/$/^0».link lib _ _ _ _ axs ⟨kin, ⟨less, fol⟩, rin, ned, sur, plain, head, last, pro, out, aux, key, q0 :: qs⟩ hl2 hl1) (first | assumption | exact seChk_nil | exact seGot_nil | prove_fits_door | rfl))',

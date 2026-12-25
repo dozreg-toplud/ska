@@ -81,9 +81,12 @@ theorem popGo_next {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R),
 theorem pop_next {id : Ident} {st st' : SkaState M R} (h : pop id st = some st') : st'.next = st.next :=
   popGo_next st.stk st st' h
 
-theorem runEnd_next (id : Ident) (data : FDatum M) (out : FolOut) (gs : GenS M R) :
-    (runEnd id data out gs).2.next = gs.st.next := by
-  unfold runEnd
+theorem runEnd_next {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R}
+    {r : (Nat × Bool × Bool) × SkaState M R} (h : runEnd id data out gs = some r) :
+    r.2.next = gs.st.next := by
+  unfold runEnd at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨rd, _, rfl⟩ := h
   simp only
   split <;> rfl
 
@@ -127,9 +130,8 @@ theorem runStep_n (env : Env R) (memoF : Memo M) {n : Nat}
     (hres : ∀ k, k < n → ResN (resolveR env memoF k)) : RunN (runStep (folLoop env memoF n)) := by
   intro id index st r st' e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
+  simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, e⟩ := e
-  cases e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have hL : LocalStable (fun gs : GenS M R => NStep st0 gs.st) := by
     intro gs gs' h _ _ _ _ _ e6 e7 _ _ _
@@ -139,9 +141,9 @@ theorem runStep_n (env : Env R) (memoF : Memo M) {n : Nat}
     (fun k hk idT gs r gs' hi _ e =>
       ⟨trivial, hi.trans (hres k hk idT gs r gs' e).1, (hres k hk idT gs r gs' e).2⟩)
     (NStep.refl' (st := st0) (st' := (genInit index st0).st) rfl rfl) trivial hf
-  obtain ⟨_, hs, _, _, _⟩ := runEnd_fields id (gitG st0.g id) out gs
+  obtain ⟨_, hs, _, _, _⟩ := runEnd_fields e
   exact (NStep.refl' (st := st) (st' := st0) rfl rfl).trans
-    (i1.trans (NStep.refl' (runEnd_next id _ out gs) hs))
+    (i1.trans (NStep.refl' (runEnd_next e) hs))
 
 theorem memberStep_n {run : RunGo M R} {mem : MemGo M R} (hrun : RunN run) (hmem : MemN mem) :
     MemN (memberStep run mem) := by
@@ -266,8 +268,10 @@ theorem allN (env : Env R) (memoF : Memo M) : ∀ n, ∀ k, k ≤ n → AllN env
       · intro orig; rw [resolve_succ]; exact resolveStep_n env (r orig) a
       · rw [analyze_succ]; exact analyzeStep_n u p
       · rw [run_succ]
-        exact runStep_n env memoF (fun k hk => fun idT gs r' gs' e =>
-          (allN env memoF n k (Nat.le_of_lt hk)).1 idT idT gs r' gs' e)
+        exact runStep_n env memoF (fun k hk => fun idT gs r' gs' e => by
+          simp only [resolveR, Option.bind_eq_some_iff] at e
+          obtain ⟨s, -, e⟩ := e
+          exact (allN env memoF n k (Nat.le_of_lt hk)).1 idT (s, idT.2) gs r' gs' e)
       · rw [passLoop_succ]; exact passStep_n m p
       · rw [memberLoop_succ]; exact memberStep_n u m
 

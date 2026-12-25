@@ -1,5 +1,5 @@
 import proofs.generated.Link.RunShape.SecondFact.s7_need_ordered
-import proofs.generated.Link.RunShape.SecondFact.s15_set_0_4
+import proofs.generated.Link.RunShape.SecondFact.s15_set_0_3
 import proofs.generated.Link.RunShape.SecondFact.s6_sure_ordered
 import proofs.generated.Link.RunShape.SecondFact.s6_laze_way
 import proofs.generated.Link.RunShape.SecondFact.s6_laze_ent
@@ -60,10 +60,11 @@ import proofs.generated.Link.RunShape.SecondFact.s8_eval_finalized_0
 import proofs.generated.Link.RunShape.SecondFact.s8_eval_finalized
 import proofs.generated.Link.RunShape.SecondFact.s6_comp_mean_konst_with_code
 import proofs.generated.Link.RunShape.SecondFact.s6_comp_callee_sure
+import proofs.generated.Link.RunShape.SecondFact.s6_comp_cell_sound
 
 /-
 The second facts of the table `RunShape`: this file imports the file of every arm (`SecondFact/SLUG.lean`, one arm each; what they
 share is in `SecondFact/Common.lean`), so a hand-written file imports this one.
 Written by the link script proofs/generated/tools/linkgen/secondfact.py; do not edit.
-Arms: s7/need-ordered/$ s15/set/$/^0/$#4 s6/sure-ordered/$ s6/laze-way/$ s6/laze-ent/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/uni-need-ord/$ s6/laze-want/$/^0/$ s6/laze-want/$ s6/lax-ord/$ s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$ s6/comp/$/lay-of/$ s6/movable/$ s6/comp/$/laze-soft-ok/$/^0/$ s6/comp/$/laze-soft-ok/$ s6/comp/$/laze-lerf/$ s8/safe-nomm/$ s8/safe-fol-fol/$ s6/comp/$/laze-none-equivalent/$ s6/comp/$/split-sure/$/^0/$ s6/comp/$/laze-split-sure/$ s6/comp/$/laze-ent-if/$ s6/comp/$/laze-split/$/^0/$ s6/comp/$/laze-split/$ s6/comp/$/laze-ent-ne/$ s6/comp/$/laze-copy/$/^1/$ s6/comp/$/laze-copy/$/^3/$ s6/comp/$/laze-copy/$ s6/comp/$/laze-from-sure/$/^2/$ s6/comp/$/laze-from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/laze-from/$/^0/$ s6/comp/$/laze-from/$ s6/gep/$ s6/comp/$/laze-into-sure/$/^0/$ s6/comp/$/laze-into-sure/$/^1/$/^0/$ s6/comp/$/laze-into-sure/$/^1/$ s6/comp/$/laze-into-sure/$ s6/comp/$/laze-into/$/^0/$@for-sure s6/comp/$/laze-into/$@for-sure s6/hinted/$ s6/comp/$/laze-past/$ s6/need-soft/$ s6/need-ord-edit/$ s6/sound-far/$ s6/comp/$/sound/$@with-code s6/comp/$/laze-past-if/$ s6/comp/$/ent-if/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ s6/comp/$/laze-sect/$ s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ s8/eval-finalized/$/^0/$ s8/eval-finalized/$ s6/comp/$/mean-konst/$@with-code s6/comp/$/callee-sure/$.
+Arms: s7/need-ordered/$ s15/set/$/^0/$#3 s6/sure-ordered/$ s6/laze-way/$ s6/laze-ent/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/uni-need-ord/$ s6/laze-want/$/^0/$ s6/laze-want/$ s6/lax-ord/$ s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$ s6/comp/$/lay-of/$ s6/movable/$ s6/comp/$/laze-soft-ok/$/^0/$ s6/comp/$/laze-soft-ok/$ s6/comp/$/laze-lerf/$ s8/safe-nomm/$ s8/safe-fol-fol/$ s6/comp/$/laze-none-equivalent/$ s6/comp/$/split-sure/$/^0/$ s6/comp/$/laze-split-sure/$ s6/comp/$/laze-ent-if/$ s6/comp/$/laze-split/$/^0/$ s6/comp/$/laze-split/$ s6/comp/$/laze-ent-ne/$ s6/comp/$/laze-copy/$/^1/$ s6/comp/$/laze-copy/$/^3/$ s6/comp/$/laze-copy/$ s6/comp/$/laze-from-sure/$/^2/$ s6/comp/$/laze-from-sure/$ s6/comp/$/ent-ne/$ s6/comp/$/laze-from/$/^0/$ s6/comp/$/laze-from/$ s6/gep/$ s6/comp/$/laze-into-sure/$/^0/$ s6/comp/$/laze-into-sure/$/^1/$/^0/$ s6/comp/$/laze-into-sure/$/^1/$ s6/comp/$/laze-into-sure/$ s6/comp/$/laze-into/$/^0/$@for-sure s6/comp/$/laze-into/$@for-sure s6/hinted/$ s6/comp/$/laze-past/$ s6/need-soft/$ s6/need-ord-edit/$ s6/sound-far/$ s6/comp/$/sound/$@with-code s6/comp/$/laze-past-if/$ s6/comp/$/ent-if/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ s6/comp/$/laze-sect/$ s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ s8/eval-finalized/$/^0/$ s8/eval-finalized/$ s6/comp/$/mean-konst/$@with-code s6/comp/$/callee-sure/$ s6/comp/$/cell-sound/$.
 -/

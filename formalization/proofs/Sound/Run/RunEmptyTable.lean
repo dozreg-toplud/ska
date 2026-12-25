@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 /-!
 # The closure at the empty code table: the facts of the walk's state under the statics
 
-The walk (`runLCS2 env snd sup nm`) does not read the code table: `code` enters the closure (`closesPA`,
+The walk (`runLCS2 env snd nm`) does not read the code table: `code` enters the closure (`closesPA`,
 `proofs/Sound/Run/RunClose.lean`) only through its premises `CodeOK`, `EnvOK`, `SureRead` and as a parameter of the
 class `ClsG` that no constructor reads.  The conjuncts of the law that speak of the STATE the walk hands back (`pre`,
 `Post`, the class of the need handed back) do not name the table either.  So they hold under the statics alone: the
@@ -40,8 +40,8 @@ variable {gul : Noun}
 
 /-- **`ClsG` reads neither the code table nor the gate**: no constructor has a premise that names them. -/
 theorem ClsG.code_irrel {gul gul' : Noun} {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {code code' : Bell → Option Nomm} {m sf : Bool} {sup : Option Nomm} {nm : Nomm}
-    (h : ClsG gul env snd code m sf sup nm) : ClsG gul' env snd code' m sf sup nm := by
+    {code code' : Bell → Option Nomm} {m sf : Bool} {nm : Nomm}
+    (h : ClsG gul env snd code m sf nm) : ClsG gul' env snd code' m sf nm := by
   induction h <;>
     first
     | exact ClsG.zero _
@@ -72,13 +72,15 @@ theorem ClsG.code_irrel {gul gul' : Noun} {env : CallEnv} {snd : Nomm → NeedOr
     | (apply ClsG.meanSoft <;> assumption)
 
 /-- **The static half of `EnvOK`**: the fields that do not name the code table (`sof`, `nolax`, `sofThis`,
-`surNoLax`, `bell`; their Hoon lines are in the comment of `EnvOK`, `proofs/Sound/Run/RunDirect.lean`). -/
+`surNoLax`, `bell`; what each says is in the comment of `EnvOK`, `proofs/Sound/Run/RunDirect.lean`).  Since the
+soft test of a direct call reads the sock `ka` of the call's info (`+cell-sound`) and not `+sound`, no field
+reads the parameter `snd`; it is kept so that the statements that name `EnvStat env snd` stand as they are. -/
 structure EnvStat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop where
-  sof : ∀ nom p q b ned, env.sof nom p q b ned = false →
-    snd nom ned = true ∨ (needSoft ned (env.sure b) b.less = some false ∧ hinted env.cod p = some false ∧
+  sof : ∀ ka p q b ned, env.sof ka p q b ned = false →
+    cellSound ka ned = true ∨ (needSoft ned (env.sure b) b.less = some false ∧ hinted env.cod p = some false ∧
       hinted env.cod q = some false)
   nolax : ∀ b ned, env.need b = some ned → ordNoLax ned = true
-  sofThis : ∀ nom p q b, env.sof nom p q b NeedOrd.this = false
+  sofThis : ∀ ka p q b, env.sof ka p q b NeedOrd.this = false
   surNoLax : ∀ b ned, env.need b = some ned → sureNoLax (env.sure b) = true
   bell : ∀ b ned, env.need b = some ned → b.less ≠ Sock.void
 
@@ -105,11 +107,10 @@ theorem EnvStat.empty {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (h : Env
 /-- **The closure at the empty table**, `mono` `|`: `LawA` of every nomm of the class of ANY table, under the
 statics and `hsound`.  Its conjuncts about the state (`pre`, `Post`, the class of the need handed back) are facts
 of the walk under the statics. -/
-theorem closesPA_empty {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {sf : Bool}
-    {sup : Option Nomm} {nm : Nomm} (hst : EnvStat env snd)
+theorem closesPA_empty {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {sf : Bool} {nm : Nomm} (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
-    (hcl : Cls (gul := gul) env snd code false sf sup nm) :
-    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env (fun _ => none) sup nm :=
+    (hcl : Cls (gul := gul) env snd code false sf nm) :
+    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd nm) env (fun _ => none) nm :=
   closesPA (gul := gul) env snd (fun _ => none) codeOK_empty (hst.empty hsound) (sureRead_empty env)
     (ClsG.code_irrel hcl)
 

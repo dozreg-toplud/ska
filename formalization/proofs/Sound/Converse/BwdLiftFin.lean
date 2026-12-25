@@ -126,7 +126,7 @@ theorem runBwdDoneHL_of_abs (env : CallEnv) (code : Bell → Option Nomm) (nm : 
 theorem finMonoBwdXL_of_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {str : Straight TM}
     (h : unaryDone env snd nm = some str)
-    (hR : ∀ nex s1, runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    (hR : ∀ nex s1, runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       RunBwdDoneHL (gul := gul) env code nm s1 nex) :
     FinMonoBwdXL (gul := gul) env.need code nm str := by
   obtain ⟨nex, s1, hr, _, _, hE⟩ := fin_mono_open (gul := gul) env snd code nm hc hen h
@@ -161,8 +161,8 @@ theorem finMonoBwdL_of_abs (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     (hc : ∀ lib' : Lib, CodeOK lib' code) (hen : ∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul)
     {str : Straight TM} (h : unaryDone env snd nm = some str)
     (hL : ∀ (lib' : Lib) nex s1,
-      runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-      @RunEqO lib' ⟨⟩ env code Option.none nm CGoalL.done (GenSf.ofGen gen0) s1 nex gul)
+      runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+      @RunEqO lib' ⟨⟩ env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex gul)
     (hpT : Drv.PureOKT (gul := gul) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
@@ -190,7 +190,7 @@ theorem finMonoBwdL_of_all (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     (h1 : NeedDet (gul := gul) code env.need) (h2 : NeedDetT (gul := gul) code env.need) :
     FinMonoBwdL (gul := gul) env.need code nm str :=
   finMonoBwdL_of_abs env snd code nm hc hen h
-    (fun lib' nex s1 hr => @runEqO_of_runEqA lib' ⟨⟩ gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0)
+    (fun lib' nex s1 hr => @runEqO_of_runEqA lib' ⟨⟩ gul env code nm CGoalL.done (GenSf.ofGen gen0)
       s1 nex (@runEqA_rootH lib' ⟨⟩ gul env snd code nm (hc lib') (hen lib') nex s1 hr))
     hpT hsT hrT h1 h2
 

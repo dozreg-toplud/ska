@@ -103,7 +103,7 @@ decreasing_by
 library's first layer, `+cape-size`, and the pill's library core. -/
 abbrev HeSockIn (c : Noun) : Prop :=
   (∃ l, slot? capeSize.layer1.axis c = some l ∧ AddIn l ∧ LthIn l) ∧
-    slot? cape_size.axis c = some cape_size.arm ∧ slot? knit_anno.lib.axis c = some lib
+    slot? cape_size.axis c = some cape_size.arm ∧ slot? patch_prod.lib.axis c = some lib
 
 @[nock_exec] theorem he_sock_arm (c : Noun) :
     nock c he_sock.arm
@@ -237,7 +237,7 @@ theorem he_sock_gate (ctx : Noun) (hc : HeSockIn ctx) (big smol : Sock) :
 
 theorem heSockIn_ana : HeSockIn ana :=
   ⟨⟨layer1, ana_layer1, arith_layer1.1, arith_layer1.2.2.2.1⟩, cape_size.arm_at,
-    knit_anno.lib.arm_at⟩
+    patch_prod.lib.arm_at⟩
 
 /-- The parameters of the analysis model of `proofs/Sound/Analysis/Analysis.lean` with
 `+he-sock` given by its model and `he-threshold` by its value: what is left

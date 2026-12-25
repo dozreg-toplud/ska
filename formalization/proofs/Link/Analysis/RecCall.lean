@@ -33,8 +33,8 @@ of `FinMap` (read through `gCore`, as `proofs/Sound/Analysis/Analysis.lean` does
 The count `same` is the `+roll` of layer 2 with the gate `recursive_call.cnt`
 (`rc_count`); `he-threshold` is the noun at axis `510` of the context, `32`
 in `ana`.  The loop `recursive_call.loop` is `recLoop` (`rc_loop`): it reads
-`+git-g` at axis `4` of the context, `+he-sock` at `1374`, `+msg-sock` at
-`5502` and the library core at `7` (`RcIn`).
+`+git-g` at axis `4` of the context, `+he-sock` at `2750`, `+msg-sock` at
+`11006` and the library core at `7` (`RcIn`).
 -/
 
 namespace Formalization
@@ -115,9 +115,9 @@ theorem rc_loop (ctx : Noun) (hc : RcIn ctx) (heOn : Bool) (same : Noun) (kid : 
     obtain ⟨hgi, hga, hhi, hha, hma, -, -⟩ := hc
     have hlib : slot? 7 ctx = some lib := hhi.2.2
     have hga' : slot? 4 ctx = some git_g.arm := hga
-    have hha' : slot? 1374 ctx = some he_sock.arm := hha
-    have hma' : slot? 5502 ctx = some msg_sock.arm := hma
-    have hmi : MsgSockIn ctx := ⟨lib, hlib, soKnitOf_of_soOf soOf_lib⟩
+    have hha' : slot? 2750 ctx = some he_sock.arm := hha
+    have hma' : slot? 11006 ctx = some msg_sock.arm := hma
+    have hmi : MsgSockIn ctx := ⟨lib, hlib, soOf_lib⟩
     have hgg := git_g_gate ctx hgi g i
     have hhe := he_sock_gate ctx hhi kid.1 i.1
     have hms := msg_sock_gate ctx hmi kid.1 i.1

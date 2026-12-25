@@ -71,17 +71,17 @@ The name of a file in `SecondFact/` is the name of the arm with every run of oth
 so the arm `s6/meet-sure/$` gives `s6_meet_sure.lean`.
 
 A large table has the same parts split further, so that lake builds them at the same time. There are three
-such splits, and the table `RunTrap` of the trap of `+run` (601 rows) has all three.
+such splits, and the table `RunTrap` of the trap of `+run` (604 rows) has all three.
 
 1. The rows are in `Table0.lean` to `Table7.lean`, and `Tree.lean` puts them together as the table `table`. The
-   check of each row is a file of its own, `Rows0.lean` to `Rows600.lean`, and `Checked.lean` collects them.
+   check of each row is a file of its own, `Rows0.lean` to `Rows603.lean`, and `Checked.lean` collects them.
    A line of `tables.txt` asks for this split with `--shards 8 1000` among its arms, where 8 is the largest
    number of `Table` files and 1000 is the largest number of `Rows` files. The table `SwitchChains` has it too.
 2. The first facts are in `FirstFact/P0.lean` to `FirstFact/P28.lean`, eight bells in each, over the shared
    definitions of `FirstFact/Defs.lean`. `FirstFact.lean` imports them all. `firstfact.py` makes this split by itself
    for a table with more than 40 listed bells, for example `CoerceLazy`.
 3. The files of `SecondFact/` are in import groups. A second file of shared lines, `SecondFact/Common1.lean`, imports what
-   only the later arms need, so that the earlier arms do not wait for it. In `RunTrap` the 132 callees of
+   only the later arms need, so that the earlier arms do not wait for it. In `RunTrap` the 133 callees of
    the trap are the first group, and the 82 files of the cases of the trap are the second. Section 6 says
    how a line of `tables-heavy.txt` asks for a second group.
 

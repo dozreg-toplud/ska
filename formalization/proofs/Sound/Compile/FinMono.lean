@@ -5,20 +5,20 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (FIN) at `mono` `&`: the code of a function of its whole subject
 
-The finish of the code by subject is `+compile-unary` (Hoon 3416 to 3445): after `+compile-scc-in` for the n-ary
-map, `+run` with `mono` `&` toward `[%done ~]` from the bunt of `line-short` (3440), `+kerf` of the `next` handed
-back (3443), and `+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3445).  No `+coerce-lazy`, no `+bake-need`, no
+The finish of the code by subject is `+compile-unary` (Hoon 3501 to 3530): after `+compile-scc-in` for the n-ary
+map, `+run` with `mono` `&` toward `[%done ~]` from the bunt of `line-short` (3525), `+kerf` of the `next` handed
+back (3528), and `+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3530).  No `+coerce-lazy`, no `+bake-need`, no
 `+soft-done`, no pessimized shape: the function takes its subject whole, in one register.
 
 `unaryDone` is that composition, of models that exist: `runModel true` (a `liftS` of `runLCHR`), `kerfS` (the
 model of `+kerf` that reads `sofp.gen`, as the Hoon does), `toStraightF`.
 
-No soft call is opened at `mono` `&`: of the three sites of `+soft-new`, Hoon 4057 and 4069 are behind `?.  mono`,
-and 4337 is behind 4311 (`mono` with no known product: the trap is pushed as it is) and, with a known product,
+No soft call is opened at `mono` `&`: of the three sites of `+soft-new`, Hoon 4142 and 4154 are behind `?.  mono`,
+and 4422 is behind 4396 (`mono` with no known product: the trap is pushed as it is) and, with a known product,
 behind `+sound` of the need `[%none ~]`, which is `&`.  The model agrees by construction (`liftS`).
 
 The sock of the bell is not read: `+compile-unary` passes the bell to the door `comp` only, and the arms it runs
-read of it the code entry alone (`+mean-konst`, 4605, of a callee).  So (FIN) at `mono` `&` has neither
+read of it the code entry alone (`+mean-konst`, 4692, of a callee).  So (FIN) at `mono` `&` has neither
 `SkaModel.Fits` nor (CAPE-NORM), and `Cls` is not a hypothesis either (`Cls.all_H`: every nomm).
 -/
 
@@ -32,11 +32,11 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
-/-- **The finish of the code by subject** (`+compile-unary`, Hoon 3432 to 3445): `+run` with `mono` `&` toward `%done`
+/-- **The finish of the code by subject** (`+compile-unary`, Hoon 3518 to 3531): `+run` with `mono` `&` toward `%done`
 from `gen0`, `+kerf`, `+to-straight` of the need `[%this sub]` at the block of `+kerf`.  Read against the Hoon (see
 the head of the file). -/
 def unaryDone (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Option (Straight TM) :=
-  (runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind fun (nex, s1) =>
+  (runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0)).bind fun (nex, s1) =>
     (kerfS nex s1).bind fun ((o, sub), s2) => toStraightF s2.g.cond s2.g.blocks (Need.this sub) o
 
 /-- **(FIN) at `mono` `&`, the oracle by fuel.**  `FinMono` with `OracleAt O code need fuel 0`: the code by subject
@@ -51,10 +51,10 @@ def FinMonoAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm
 /-- **The post of (RUN) at `mono` `&` at the state that a compile starts from**, for every nomm. -/
 theorem post_gen0_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (nex : NextL LS) (s1 : GenSf TM)
-    (h : runModel true env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (h : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     Post (GenSf.ofGen gen0) s1 CGoalL.done [] nex := by
-  have h' : runH env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := h
-  exact ((closes_H (gul := gul) env snd code hc hen EntClass.noSoft (Cls.all_H nm false none) rfl).flat CGoalL.done [] _ s1 nex h'
+  have h' : runH env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := h
+  exact ((closes_H (gul := gul) env snd code hc hen EntClass.noSoft (Cls.all_H nm false) rfl).flat CGoalL.done [] _ s1 nex h'
     trivial (fun o => HoonMap.get_empty o) stOK_gen0 trivial
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩).2.1
 
@@ -66,13 +66,13 @@ subject. -/
 theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {str : Straight TM}
     (h : unaryDone env snd nm = some str) :
-    ∃ nex s1, runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
+    ∃ nex s1, runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
       softFree s1 = true ∧ str.need = NeedOrd.this ∧
       ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun),
         (execEntry libT O st str [subj] trace gul).map (·.1) =
           Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole) := by
   unfold unaryDone at h
-  cases hr : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
+  cases hr : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) with
   | none => rw [hr] at h; cases h
   | some x =>
     obtain ⟨nex, s1⟩ := x
@@ -91,7 +91,7 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       have hP := post_gen0_mono (gul := gul) env snd code nm hc hen nex s1 hr
       have hok1 := hP.ok
       -- no soft call is open behind the run
-      obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true Option.none nm CGoalL.done [])
+      obtain ⟨hsoft1, _⟩ := liftS_soft (m := runLCHR env snd true nm CGoalL.done [])
         (s := GenSf.ofGen gen0) (s' := s1) (a := nex) hr
       have hsn1 : SoftNone s1 := fun x => by rw [hsoft1]; exact HoonMap.get_empty x
       have hsf1 : softFree s1 = true := softFree_of_none hsn1

@@ -7,7 +7,7 @@ import proofs.Link.Hoon.Layer2
 import proofs.Link.Hoon.Ju
 
 /-!
-# The mold `regs` (`+$  regs`, Hoon line 712) and the jugs on raw nouns
+# The mold `regs` (`+$  regs`, Hoon line 764) and the jugs on raw nouns
 
 The model's type is `Total.Regs` (`proofs/Total/RegFast.lean`), a structure of five NOUNS: its jugs are not opened, so
 no class of maps is needed.  `+has:ju` and `+put:ju` are the models `Hoon.juHasF`, `Hoon.juPutF` at `mugF`, which

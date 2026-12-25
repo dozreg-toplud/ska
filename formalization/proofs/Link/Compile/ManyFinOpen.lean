@@ -89,7 +89,7 @@ theorem memDoneP_compileSccContext (b : Bell) (cape : Cape) (dat : Noun) (hless 
     (sur nnew np : NeedOrd) (str : Straight TM) (dn kd F scN lsN jhN crest0 : Noun) (imm : List (Nat × Noun))
     {nmN c1N nexN gen1N nedFN snedN slokN lazR oN g1 g2 g3 g4 g5 g6 g7 gR bnedN sordN gen3N gen4N gen5N : Noun}
     (hi : nock (C inlFol (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
-    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
       (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) runFol = some (C nexN gen1N))
     (hk : nock (C colFol (C (C nexN cape.toNoun)
       (memDoorK gen1N scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) colFol =
@@ -150,7 +150,7 @@ theorem memDoneP_steps (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = S
     (himm : addOps nex.th.there (bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4))
     (hnp : msgOrdKept (needToOrd bak.1) s.need cape = some np)
     (hi : nock (C inlFol (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
-    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
         (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) runFol =
       some (C (nextNoun nex) (genSfNoun s1 (Frame.cacheNoun c2) (A 0))))
     (hl : nock (C clFol (C (C (needNoun nedF) (C (A nex.th.there) (C (lazyNoun nex.laz) cape.toNoun)))
@@ -208,7 +208,7 @@ theorem coerceSoftM_run {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Nee
   · exact hd1
   · exact (coerceTry_drop fail _ _ h4).trans hd3
 
-/-- `need-new` of the record of `member` is `+need-to-ordered` of the baked need (Hoon 3558). -/
+/-- `need-new` of the record of `member` is `+need-to-ordered` of the baked need (Hoon 3645). -/
 theorem memberRes_needNew {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
     r.needNew = needToOrd r.bak.1 := by
@@ -227,9 +227,9 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
     (nex : NextL LS) (s1 : GenSf TM)
-    (hrunM : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrunM : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hi : nock (C inlFol (C (C b.toNoun (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
-    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
         (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) b.toNoun))) runFol =
       some (C (nextNoun nex) (genSfNoun s1 (Frame.cacheNoun c2) (A 0))))
     (hT3 : ∀ (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) (g : GenSf TM) (cN : Noun), g.g.drop = false →

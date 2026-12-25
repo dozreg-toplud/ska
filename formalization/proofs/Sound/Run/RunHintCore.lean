@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The bracket of a hint: `+past-if`, `epil`, the hinted formula, `+lazy-bound`, `prol`
 
-The forms of `[%11 p q]` that emit ops (Hoon lines 4275 to 4302) share this run:
+The forms of `[%11 p q]` that emit ops (Hoon lines 4361 to 4388) share this run:
 
 ```
 =^  nex=next  gen  (past-if nex q.nomm region)
@@ -43,7 +43,7 @@ variable {gul : Noun}
 /-- (RUN) of the run that does nothing, for the nomm `[%0 1]`: used to read `past_thenN` as a step from a
 goal. -/
 theorem RunEqNA.id (env : CallEnv) (code : Bell → Option Nomm) (s : GenSf TM) (laz : Lazy LS) (th : Jmp) :
-    RunEqNA ans gul env code none (Nomm.n0 1) laz th s s ⟨laz, th⟩ := by
+    RunEqNA ans gul env code (Nomm.n0 1) laz th s s ⟨laz, th⟩ := by
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
   refine ⟨f, ?_⟩
   cases fuel with
@@ -68,7 +68,7 @@ theorem past_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have P0 : PostN s s laz th region ⟨laz, th⟩ :=
     PostN.same region hok hG hst rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
-  obtain ⟨P, _, g', _⟩ := past_thenN (gul := A 0) (env := env) (code := code) (sup := none) (nm := Nomm.n0 1) hE
+  obtain ⟨P, _, g', _⟩ := past_thenN (gul := A 0) (env := env) (code := code) (nm := Nomm.n0 1) hE
     (Nomm.n12 (Nomm.n0 1) (Nomm.n0 1)) hok P0 (RunEqNA.id (ans := default) env code s laz th) g
     (pastL_emit env.cod ⟨laz, th⟩ _ region s hok.nodrop he rfl)
   exact ⟨P, g'⟩

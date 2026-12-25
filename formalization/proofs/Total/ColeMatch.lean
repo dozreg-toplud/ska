@@ -6,20 +6,20 @@ import proofs.Link.Hoon.Axis
 /-!
 # `+cole-match` and `+ska-cole-update`
 
-The tail of `+ska-poke` (Hoon 1935) hands the long state to `+ska-cole-update` (Hoon 1356), which matches the NEW
-bells of the poke against the registered cores (`+cole-match`, Hoon 1294) and writes `call.cole.jets`.  The scan of
+The tail of `+ska-poke` (Hoon 2008) hands the long state to `+ska-cole-update` (Hoon 1409), which matches the NEW
+bells of the poke against the registered cores (`+cole-match`, Hoon 1347) and writes `call.cole.jets`.  The scan of
 the instance did not write `cole`.
 
 The registrations are the parameter `R` of the scan model (`+register-fast` is the field `registerFast` of `Env`).
 What the tail of `+ska-poke` reads of them is the record `RegsX`: the nouns of `core.regs` (a `(jug path sock)`) and
-`arms.regs` (a `(jug ^ path)`), the noun of `(flop new.regs)`, and the registrations with `new` emptied (Hoon 1819:
+`arms.regs` (a `(jug ^ path)`), the noun of `(flop new.regs)`, and the registrations with `new` emptied (Hoon 1892:
 the analysis starts from `[root core batt arms ~]:jets.lon`).
 
 Every definition is computable, and written arm by arm; a crash is `none`.
 
 * `setHasN`: `+has:in` on the noun of a set; `getF mugF` (`proofs/Link/Hoon/Maps.lean`) is `+get:by`.
-* `cmFolD`: `fol-loop` (Hoon 1343 to 1350) on the data of a sock known whole.
-* `cmTemplate`: the body of `template-loop` for one template (Hoon 1325 to 1342).  ITS ONE CRASH is `+huge:so`.
+* `cmFolD`: `fol-loop` (Hoon 1396 to 1403) on the data of a sock known whole.
+* `cmTemplate`: the body of `template-loop` for one template (Hoon 1378 to 1395).  ITS ONE CRASH is `+huge:so`.
 * `cmTemplates`: `template-loop`, the set of templates in the order node, left, right.
 * `cmPaths`: `path-loop`, the map of the cores in the order node, left, right.
 * `coleMatch`: `+cole-match`.  `some none` is `~`, `some (some [path axis])` a ring.
@@ -73,7 +73,7 @@ def setHasN (b : Noun) : Noun → Bool
   | Noun.cell n (Noun.cell l r) => if b = n then true else if gorF mugF b n then setHasN b l else setHasN b r
   | _ => false
 
-/-- `fol-loop` of `+cole-match` (Hoon 1343 to 1350) on the data of a sock that is known whole: the axis of the
+/-- `fol-loop` of `+cole-match` (Hoon 1396 to 1403) on the data of a sock that is known whole: the axis of the
 formula in the battery, looked for in the head first, under cells whose head is a cell. -/
 def cmFolD (fol : Noun) : Noun → Nat → Option Nat
   | Noun.cell (Noun.cell a b) t, axis =>
@@ -89,7 +89,7 @@ def cmFol (fol : Noun) (tf : Sock) (axis : Nat) : Option Nat :=
   | Sock.void => none
   | Sock.mk c d => if Ca.all c then cmFolD fol d axis else none
 
-/-- **One template** (Hoon 1325 to 1342).  Outer `none`: the crash of `+huge:so`. -/
+/-- **One template** (Hoon 1378 to 1395).  Outer `none`: the crash of `+huge:so`. -/
 def cmTemplate (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (path : Noun) (tem : Sock) :
     Option (Option Nat) :=
   let sought : Bool := match tem with
@@ -102,7 +102,7 @@ def cmTemplate (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (path : No
         | none => some none
         | some axe => some (if nest || hot path axe then some axe else none)
 
-/-- **`template-loop`** (Hoon 1317 to 1324) on the noun of the set of templates. -/
+/-- **`template-loop`** (Hoon 1370 to 1377) on the noun of the set of templates. -/
 def cmTemplates (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (path : Noun) : Noun → Option (Option Nat)
   | Noun.cell n (Noun.cell l r) =>
     (sockOfNoun? n).bind fun tem =>
@@ -116,7 +116,7 @@ def cmTemplates (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (path : N
             | none => cmTemplates b seek hot path r
   | _ => some none
 
-/-- **`path-loop`** (Hoon 1306 to 1315) on the noun of `core`. -/
+/-- **`path-loop`** (Hoon 1359 to 1368) on the noun of `core`. -/
 def cmPaths (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (cands : Noun) : Noun → Option (Option Noun)
   | Noun.cell (Noun.cell p q) (Noun.cell l r) =>
     (if setHasN p cands then cmTemplates b seek hot p q else some none).bind fun m =>
@@ -129,14 +129,14 @@ def cmPaths (b : Bell) (seek : Cape) (hot : Noun → Nat → Bool) (cands : Noun
           | none => cmPaths b seek hot cands r
   | _ => some none
 
-/-- **`+cole-match`** (Hoon 1294): the ring of the arm a bell is, by the registered cores.  Outer `none` is a
+/-- **`+cole-match`** (Hoon 1347): the ring of the arm a bell is, by the registered cores.  Outer `none` is a
 crash, `some none` is `~`. -/
 def coleMatch (b : Bell) (seek : Cape) (core arms : Noun) (hot : Noun → Nat → Bool) : Option (Option Noun) :=
   match getF mugF b.fol arms with
   | some (Noun.cell _ cands) => if cands = A 0 then some none else cmPaths b seek hot cands core
   | _ => some none
 
-/-- One step of `+ska-cole-update` (Hoon 1361 to 1368): `+cole-match` of a new bell, and `+cole-put`. -/
+/-- One step of `+ska-cole-update` (Hoon 1414 to 1421): `+cole-match` of a new bell, and `+cole-put`. -/
 def coleStep (core arms : Noun) (hot : Noun → Nat → Bool) (c : M Bell Noun) (p : Bell × Cape) :
     Option (M Bell Noun) :=
   (coleMatch p.1 p.2 core arms hot).map fun r =>
@@ -144,7 +144,7 @@ def coleStep (core arms : Noun) (hot : Noun → Nat → Bool) (c : M Bell Noun) 
     | none => c
     | some rg => Treap.put c p.1 rg
 
-/-- **`+ska-cole-update`** (Hoon 1356) on the new bells with their `seek`. -/
+/-- **`+ska-cole-update`** (Hoon 1409) on the new bells with their `seek`. -/
 def coleUpdate (core arms : Noun) (hot : Noun → Nat → Bool) :
     List (Bell × Cape) → M Bell Noun → Option (M Bell Noun)
   | [], c => some c

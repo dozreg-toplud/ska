@@ -5,7 +5,7 @@ import proofs.Link.Library.Rep
 import proofs.Link.Restated.Jets
 
 /-!
-# `+ska-cole-update` (Hoon 1356) and `+ska-cole-restore` (Hoon 1395) on typed registrations
+# `+ska-cole-update` (Hoon 1409) and `+ska-cole-restore` (Hoon 1448) on typed registrations
 
 The arms fold `+cole-match` and `+cole-put` over a set of bells.  The model `Total.coleUpdate` folds the same over a
 LIST of bells with their capes, on registrations that are nouns, and keeps `call.cole` only.  Here the fold is stated on
@@ -27,7 +27,7 @@ open Nock SkaModel SkaModel.Ana SkaModel.Bake Compiler Hoon SkaModel.Total Pill
 noncomputable def coleMN (c : ColeM Bell Noun) : Noun :=
   C (Treap.toNoun id c.call) (Treap.toNoun Treap.setNoun c.back)
 
-/-- The gate of `+ska-cole-update` (Hoon 1362 to 1369). -/
+/-- The gate of `+ska-cole-update` (Hoon 1415 to 1422). -/
 noncomputable def coleStepR (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit))
     (hot : FinMap Noun Unit) (b : Bell) (c : ColeM Bell Noun) : Option (ColeM Bell Noun) :=
   (Treap.get seek b).bind fun sek =>

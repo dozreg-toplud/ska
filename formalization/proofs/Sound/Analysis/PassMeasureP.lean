@@ -162,13 +162,16 @@ theorem entryM_same {bus : Sock} {d old : Datum} (h : EntrySame d old) : entryM 
   unfold entryM; rw [a, b, c, e, f]
 
 /-- **`changed` of `+run` is the change of the five fields.** -/
-theorem runDatum_changed (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum)
-    (h : (runDatum moved bus out gen' old).2.2 = true) : ¬ EntrySame (runDatum moved bus out gen' old).1 old := by
+theorem runDatum_changed {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some rd)
+    (h : rd.2.2 = true) : ¬ EntrySame rd.1 old := by
   intro hs
-  have e : (runDatum moved bus out gen' old).2.2 = decide (((runDatum moved bus out gen' old).1.less,
-      (runDatum moved bus out gen' old).1.prod, (runDatum moved bus out gen' old).1.map,
-      (runDatum moved bus out gen' old).1.indi, (runDatum moved bus out gen' old).1.seek) ≠
-      (old.less, old.prod, old.map, old.indi, old.seek)) := rfl
+  have e : rd.2.2 = decide ((rd.1.less, rd.1.prod, rd.1.map, rd.1.indi, rd.1.seek) ≠
+      (old.less, old.prod, old.map, old.indi, old.seek)) := by
+    unfold runDatum at hr
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+    obtain ⟨pmF, -, oldF, -, rfl⟩ := hr
+    rfl
   rw [e] at h
   obtain ⟨a, b, c, d, f⟩ := hs
   rw [a, b, c, d, f] at h
@@ -296,21 +299,22 @@ theorem run_changed (env : Env R) (memoF : Memo M) (n : Nat) {id : Ident} {index
   | succ n =>
     rw [run_succ] at h
     unfold runStep at h
-    simp only [Option.map_eq_some_iff] at h
+    simp only [Option.bind_eq_some_iff] at h
     obtain ⟨⟨out, gs⟩, _, e⟩ := h
-    cases e
     obtain ⟨d0, hd0⟩ := hi.mem_g hid
     have hgit : gitG ({ st with stats := { st.stats with runs := st.stats.runs + 1 } } : SkaState M R).g id = d0 := by
       simp [gitG, Treap.gut, hd0]
     have eo : old = d0.core := by simp [gCore, hd0] at ho; exact ho.symm
-    have hn' := (runEnd_get id _ out gs).symm.trans hn
-    rw [hgit] at hn'
+    rw [hgit] at e
+    obtain ⟨rd, hrd, hg, hr1⟩ := runEnd_some e
+    have hn' : some rd.1 = some new := by
+      rw [← hn, hg]; simp [Graph.put]
     have en := Option.some.inj hn'
-    have hc' : (runDatum (Treap.has gs.st.moved id) id.1 out gs.gen
-        (gitG ({ st with stats := { st.stats with runs := st.stats.runs + 1 } } : SkaState M R).g id).core).2.2 = true := hc
-    rw [hgit] at hc'
+    have hc' : rd.2.2 = true := by
+      have := congrArg (fun x : Nat × Bool × Bool => x.2.2) hr1
+      exact this.symm.trans hc
     rw [← en, eo]
-    exact runDatum_changed _ _ _ _ _ hc'
+    exact runDatum_changed hrd hc'
 
 /-! ## 5. The member loop -/
 

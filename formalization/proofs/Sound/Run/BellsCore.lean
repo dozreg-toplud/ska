@@ -122,7 +122,7 @@ theorem ok_toList {α : Type} [Ok α] {o : Option α} (h : Ok.ok P o) : Ok.ok P 
 @[bl_simp] theorem ok_nomm_cons (p q : Nomm) : Ok.ok P (Nomm.cons p q) ↔ (Ok.ok P p ∧ Ok.ok P q) := Iff.rfl
 @[bl_simp] theorem ok_nomm_n0 (a : Nat) : Ok.ok P (Nomm.n0 a) = True := rfl
 @[bl_simp] theorem ok_nomm_n1 (k : Noun) : Ok.ok P (Nomm.n1 k) = True := rfl
-@[bl_simp] theorem ok_nomm_n2 (p q : Nomm) (info : Option (Bell × Option Noun)) :
+@[bl_simp] theorem ok_nomm_n2 (p q : Nomm) (info : Option (Bell × Option Noun × Sock)) :
     Ok.ok P (Nomm.n2 p q info) ↔ (Ok.ok P p ∧ Ok.ok P q ∧ Ok.ok P info) :=
   ⟨fun h => ⟨h.1, h.2.1, fun x e => ⟨h.2.2 x e, OkTriv.triv _ _⟩⟩, fun h => ⟨h.1, h.2.1, fun x e => (h.2.2 x e).1⟩⟩
 @[bl_simp] theorem ok_nomm_n3 (p : Nomm) : Ok.ok P (Nomm.n3 p) ↔ Ok.ok P p := Iff.rfl

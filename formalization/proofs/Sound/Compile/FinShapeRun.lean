@@ -107,12 +107,12 @@ theorem sp_sixShape {rp rq rr : GoalS S → SM S (Laze S)} {q r : Nomm} {laz : L
   | none => exact sp_sixBranch hp
   | some l => exact sp_sixBranch hp
 
-theorem sp_consNext {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option Nomm} {p q : Nomm}
+theorem sp_consNext {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm}
     {rp rq : GoalS S → SM S (Laze S)} {laz : Laze S}
-    (hp : ∀ g, SP (rp g) (fun l => SureLaw (gul := gul) env.cod sup p (GoalLacks g) l.sure))
-    (hq : ∀ g, SP (rq g) (fun l => SureLaw (gul := gul) env.cod sup q (GoalLacks g) l.sure)) :
+    (hp : ∀ g, SP (rp g) (fun l => SureLaw (gul := gul) env.cod p (GoalLacks g) l.sure))
+    (hq : ∀ g, SP (rq g) (fun l => SureLaw (gul := gul) env.cod q (GoalLacks g) l.sure)) :
     SP (consNext env rp rq p q laz)
-      (fun l => SureLaw (gul := gul) env.cod sup (Nomm.cons p q) (fun v => ¬ HasS laz.sure v) l.sure) := by
+      (fun l => SureLaw (gul := gul) env.cod (Nomm.cons p q) (fun v => ¬ HasS laz.sure v) l.sure) := by
   unfold consNext
   refine SP.bind (Q := fun ht => lazeSplit laz = some ht) (SP.lift fun a e => e) fun ht hsp => ?_
   obtain ⟨hed, tel⟩ := ht
@@ -125,30 +125,30 @@ theorem sp_consNext {env : ShapeEnv} (H : ShEnv (gul := gul) env) {sup : Option 
 
 /-! ## 3. The law -/
 
-/-- **L1, (SHAPE-SURE)**: the sure need of every return of `+run-shape` is right, at every nomm, `sup` and
+/-- **L1, (SHAPE-SURE)**: the sure need of every return of `+run-shape` is right, at every nomm and
 goal. -/
-theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : Nomm) (sup : Option Nomm) (goal : GoalS S),
-    SP (runShape env sup nm goal) (fun l => SureLaw (gul := gul) env.cod sup nm (GoalLacks goal) l.sure) := by
+theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : Nomm) (goal : GoalS S),
+    SP (runShape env nm goal) (fun l => SureLaw (gul := gul) env.cod nm (GoalLacks goal) l.sure) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup goal
+    intro goal
     cases goal with
     | pick =>
       rw [runShape]
-      refine SP.bind (ihq sup (GoalS.next noneL)) fun l2 h2 => ?_
+      refine SP.bind (ihq (GoalS.next noneL)) fun l2 h2 => ?_
       refine SP.bind (sp_past env l2 p) fun l2' hp2 => ?_
-      refine SP.bind (ihp sup (GoalS.next noneL)) fun l1 h1 => ?_
+      refine SP.bind (ihp (GoalS.next noneL)) fun l1 h1 => ?_
       exact (sp_copy l1 l2').mono fun l hl =>
         cons_pick_law (gul := gul) H hl hp2 (h1.mono fun v h => lacks_none h) (h2.mono fun v h => lacks_none h)
     | done =>
       rw [runShape]
-      exact (sp_consNext (gul := gul) H (ihp sup) (ihq sup)).mono fun l h => h.mono fun v hv => hv (hasS_simple_this v)
+      exact (sp_consNext (gul := gul) H (ihp) (ihq)).mono fun l h => h.mono fun v hv => hv (hasS_simple_this v)
     | next laz =>
       rw [runShape]
-      exact sp_consNext (gul := gul) H (ihp sup) (ihq sup)
+      exact sp_consNext (gul := gul) H (ihp) (ihq)
   | n0 ax =>
-    intro sup goal
+    intro goal
     rw [runShape]
     refine SP.ite (fun _ => SP.pure (sureLaw_bunt rfl)) (fun h0 => ?_)
     refine SP.ite (fun h1 => SP.pure ?_) (fun h1 => SP.lift fun l hl => ?_)
@@ -156,35 +156,35 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
       exact zero_one_law.mono fun v hv => lacks_simple hv
     · exact (zero_law (gul := gul) hl).mono fun v hv => lacks_simple hv
   | n1 k =>
-    intro sup goal
+    intro goal
     rw [runShape]
     exact SP.pure (sureLaw_bunt rfl)
   | n2 p q info ihp ihq =>
-    intro sup goal
+    intro goal
     cases info with
     | none =>
       rw [runShape]
-      refine SP.bind (ihq sup (GoalS.next thisL)) fun lf h2 => ?_
+      refine SP.bind (ihq (GoalS.next thisL)) fun lf h2 => ?_
       refine SP.bind (sp_past env lf p) fun lf' hp2 => ?_
-      refine SP.bind (ihp sup (GoalS.next thisL)) fun ls h1 => ?_
+      refine SP.bind (ihp (GoalS.next thisL)) fun ls h1 => ?_
       exact (sp_copy ls lf').mono fun l hl =>
         two_law (gul := gul) H hl hp2 (h1.mono fun v h => lacks_this h) (h2.mono fun v h => lacks_this h)
     | some bk =>
-      obtain ⟨b, k⟩ := bk
+      obtain ⟨b, k, ka⟩ := bk
       rw [runShape.eq_def]
       dsimp only
       refine SP.bind (SP.triv _) fun pu _ => ?_
-      refine SP.bind (Q := fun lf0 : Laze S => SureLaw (gul := gul) env.cod sup q (fun _ => False) lf0.sure) ?_
+      refine SP.bind (Q := fun lf0 : Laze S => SureLaw (gul := gul) env.cod q (fun _ => False) lf0.sure) ?_
         fun lf0 h0 => ?_
       · refine SP.ite (fun _ => SP.pure (sureLaw_bunt rfl)) (fun _ => ?_)
-        exact (ihq sup (GoalS.next noneL)).mono fun l h => h.mono fun v hv => lacks_none hv
+        exact (ihq (GoalS.next noneL)).mono fun l h => h.mono fun v hv => lacks_none hv
       refine SP.bind (sp_past env lf0 p) fun lf hpf => ?_
-      refine SP.bind (Q := fun ls : Laze S => SureLaw (gul := gul) env.cod sup p (fun v => ∃ ned, ¬ hasO ned v ∧
+      refine SP.bind (Q := fun ls : Laze S => SureLaw (gul := gul) env.cod p (fun v => ∃ ned, ¬ hasO ned v ∧
         ordNoLax ned = true ∧
-        softTest env p q b k ned (if env.jet b then NeedOrd.none else env.sure b) sup = some false) ls.sure) ?_
+        softTest env p q b k ka ned (if env.jet b then NeedOrd.none else env.sure b) = some false) ls.sure) ?_
         fun ls hls => ?_
       · refine SP.ite (fun _ => ?_) (fun _ => ?_)
-        · exact (ihp sup (GoalS.next noneL)).mono fun l h => h.mono fun v hv => (lacks_none hv).elim
+        · exact (ihp (GoalS.next noneL)).mono fun l h => h.mono fun v hv => (lacks_none hv).elim
         · refine SP.bind (Q := fun ned => ordNoLax ned = true) ?_ fun ned hned => ?_
           · cases k with
             | none => exact SP.lift fun nd e => H.nolax b nd e
@@ -192,28 +192,28 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
               cases kn with
               | atom a => exact SP.lift fun nd e => H.nolax b nd e
               | cell y z => exact SP.pure rfl
-          · refine SP.bind (Q := fun soft => softTest env p q b k ned
-              (if env.jet b then NeedOrd.none else env.sure b) sup = some soft) (SP.lift fun a e => e)
+          · refine SP.bind (Q := fun soft => softTest env p q b k ka ned
+              (if env.jet b then NeedOrd.none else env.sure b) = some soft) (SP.lift fun a e => e)
               fun soft hsoft => ?_
             refine SP.ite (fun hns => ?_) (fun _ => ?_)
             · have e : soft = false := by simpa using hns
               subst e
-              exact (ihp sup (GoalS.next (nedL ned))).mono fun l h => h.mono fun v hv =>
+              exact (ihp (GoalS.next (nedL ned))).mono fun l h => h.mono fun v hv =>
                 ⟨ned, fun ho => hv (hasS_ned ho), hned, hsoft⟩
             · refine SP.bind (SP.triv _) fun i _ => SP.bind (SP.triv _) fun _ _ =>
                 SP.bind (SP.triv _) fun e _ => ?_
-              exact (ihp sup (GoalS.next ⟨SureO.bunt, [e]⟩)).mono fun l h => h.mono fun v hv =>
+              exact (ihp (GoalS.next ⟨SureO.bunt, [e]⟩)).mono fun l h => h.mono fun v hv =>
                 (hv (hasS_bunt v)).elim
       exact (sp_copy ls lf).mono fun l hl => call_law (gul := gul) H h0 hpf hls hl
   | n3 p ih =>
-    intro sup goal
-    have hthis := (ih sup (GoalS.next thisL)).mono fun (l' : Laze S) h =>
+    intro goal
+    have hthis := (ih (GoalS.next thisL)).mono fun (l' : Laze S) h =>
       three_law (gul := gul) (lack := GoalLacks goal) (h.mono fun v hv => lacks_this hv)
     cases goal with
     | next l =>
       rw [runShape]
       refine SP.ite (fun hn => ?_) (fun _ => hthis)
-      exact (ih sup (GoalS.next l)).mono fun l' h => three_law (gul := gul) (h.mono fun v hv =>
+      exact (ih (GoalS.next l)).mono fun l' h => three_law (gul := gul) (h.mono fun v hv =>
         hv (hasS_empty (by simp only [noneEq, Bool.and_eq_true] at hn; exact hn.1) v))
     | done =>
       rw [runShape]
@@ -224,20 +224,20 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
       · exact hthis
       · intro l e; cases e
   | n4 p ih =>
-    intro sup goal
+    intro goal
     rw [runShape]
-    exact (ih sup (GoalS.next thisL)).mono fun l' h => four_law (gul := gul) (h.mono fun v hv => lacks_this hv)
+    exact (ih (GoalS.next thisL)).mono fun l' h => four_law (gul := gul) (h.mono fun v hv => lacks_this hv)
   | n5 p q ihp ihq =>
-    intro sup goal
+    intro goal
     rw [runShape]
-    refine SP.bind (ihq sup (GoalS.next thisL)) fun lq h2 => ?_
+    refine SP.bind (ihq (GoalS.next thisL)) fun lq h2 => ?_
     refine SP.bind (sp_past env lq p) fun lq' hp2 => ?_
-    refine SP.bind (ihp sup (GoalS.next thisL)) fun lp h1 => ?_
+    refine SP.bind (ihp (GoalS.next thisL)) fun lp h1 => ?_
     exact (sp_copy lp lq').mono fun l hl =>
       five_law (gul := gul) H hl hp2 (h1.mono fun v h => lacks_this h) (h2.mono fun v h => lacks_this h)
   | n6 p q r ihp ihq ihr =>
-    intro sup goal
-    have hp := ihp sup (GoalS.pick : GoalS S)
+    intro goal
+    have hp := ihp (GoalS.pick : GoalS S)
     cases goal with
     | next laz =>
       rw [runShape]
@@ -251,52 +251,52 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
       · exact (sp_sixBranch hp).mono fun l ⟨lc, lz, hc, hz, hl⟩ => six_law (gul := gul) (hc.mono fun v hv => hv) hl hz
       · intro l e; cases e
   | n7 p q ihp ihq =>
-    intro sup goal
+    intro goal
     rw [runShape]
-    refine SP.bind (ihq (some p) goal) fun lq hq => ?_
-    exact (ihp sup (GoalS.next lq)).mono fun l hp => seven_law (gul := gul) H.hc hq hp
+    refine SP.bind (ihq goal) fun lq hq => ?_
+    exact (ihp (GoalS.next lq)).mono fun l hp => seven_law (gul := gul) H.hc hq hp
   | n10 a v q ihv ihq =>
-    intro sup goal
+    intro goal
     rw [runShape]
     refine SP.bind (Q := fun dr => lazeInto a (simpleS goal) = some dr) (SP.lift fun x e => e) fun dr hin => ?_
     obtain ⟨don, rec⟩ := dr
     dsimp only
     refine SP.bind (sp_past env rec v) fun rec' hpr => ?_
-    refine SP.bind (ihv sup (GoalS.next don)) fun lDon hd => ?_
+    refine SP.bind (ihv (GoalS.next don)) fun lDon hd => ?_
     refine SP.bind (sp_past env lDon q) fun lDon' hpd => ?_
-    refine SP.bind (ihq sup (GoalS.next rec')) fun lRec hrc => ?_
+    refine SP.bind (ihq (GoalS.next rec')) fun lRec hrc => ?_
     exact (sp_copy lRec lDon').mono fun l hl =>
       (ten_law (gul := gul) H hin hpr hd hpd hrc hl).mono fun u hu => lacks_simple hu
   | n11s tag q body ih =>
-    intro sup goal
+    intro goal
     rw [runShape]
-    refine SP.ite (fun _ => (ih sup goal).mono fun l h => hintS_law (gul := gul) h) (fun _ => ?_)
+    refine SP.ite (fun _ => (ih goal).mono fun l h => hintS_law (gul := gul) h) (fun _ => ?_)
     exact SP.bind (SP.triv _) fun gol _ => SP.bind (SP.triv _) fun lf _ => SP.bind (SP.triv _) fun i _ =>
       SP.pure (sureLaw_bunt rfl)
   | n11d tag h q body ihh ihq =>
-    intro sup goal
+    intro goal
     rw [runShape]
     refine SP.ite (fun hd => ?_) (fun _ => ?_)
     · have hd' : hintDynamic tag = false := by simpa using hd
-      refine SP.bind (ihq sup goal) fun lf hq => ?_
+      refine SP.bind (ihq goal) fun lf hq => ?_
       refine SP.ite (fun hsafe => SP.pure (hintD_safe_law hd' hsafe hq)) (fun _ => ?_)
       refine SP.bind (sp_past env lf h) fun lf' hp => ?_
-      refine SP.bind (ihh sup (GoalS.next noneL)) fun lt ht => ?_
+      refine SP.bind (ihh (GoalS.next noneL)) fun lt ht => ?_
       exact (sp_copy lt lf').mono fun l hl => hintD_law (gul := gul) H hd' hq hp (ht.mono fun v hv => lacks_none hv) hl
     · refine SP.bind (SP.triv _) fun gol _ => SP.bind (SP.triv _) fun lf _ => SP.bind (SP.triv _) fun i _ => ?_
-      refine SP.bind (ihh sup (GoalS.next thisL)) fun lt ht => ?_
+      refine SP.bind (ihh (GoalS.next thisL)) fun lt ht => ?_
       exact (sp_copy lt (lazeBound i lf)).mono fun l hl =>
         hintDyn_law (gul := gul) (ht.mono fun v hv => lacks_this hv) hl rfl
   | n12 p q ihp ihq =>
-    intro sup goal
+    intro goal
     rw [runShape]
-    refine SP.bind (ihq sup (GoalS.next thisL)) fun lq h2 => ?_
+    refine SP.bind (ihq (GoalS.next thisL)) fun lq h2 => ?_
     refine SP.bind (sp_past env lq p) fun lq' hp2 => ?_
-    refine SP.bind (ihp sup (GoalS.next thisL)) fun lp h1 => ?_
+    refine SP.bind (ihp (GoalS.next thisL)) fun lp h1 => ?_
     exact (sp_copy lp lq').mono fun l hl =>
       twelve_law (gul := gul) H hl hp2 (h1.mono fun v h => lacks_this h) (h2.mono fun v h => lacks_this h)
   | mean p b q body k ihp ihq =>
-    intro sup goal
+    intro goal
     rw [runShape]
     refine SP.bind (SP.triv _) fun gol _ => SP.bind (SP.triv _) fun lf _ => SP.bind (SP.triv _) fun i _ => ?_
     refine SP.bind (SP.triv _) fun kon _ => ?_
@@ -308,18 +308,18 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
     · refine SP.ite (fun hs => SP.pure (Or.inr ⟨ned, rfl, by subst hs; exact hsnd, hned⟩)) (fun _ => ?_)
       exact SP.bind (SP.triv _) fun j _ => SP.bind (SP.triv _) fun _ _ => SP.bind (SP.triv _) fun e _ =>
         SP.pure (Or.inl rfl)
-    refine SP.bind (ihp sup (GoalS.next la)) fun lt ht => ?_
+    refine SP.bind (ihp (GoalS.next la)) fun lt ht => ?_
     exact (sp_copy lt (lazeBound i lf)).mono fun l hl => mean_law (gul := gul) hla ht hl rfl
 
 /-- **L1, (SHAPE-SURE)**, written out: a return of `+run-shape`, a subject of the annotation that does not have
 what the sure need of the result asks: the nomm, whenever its run ends, crashes with the trace it was entered
 with, or returns a product that does not have what the sure need of the goal asks. -/
-theorem runShape_sure {env : ShapeEnv} (H : ShEnv (gul := gul) env) {nm : Nomm} {sup : Option Nomm} {goal : GoalS S}
-    {st st' : Comp.RSt S} {l : Laze S} (h : runShape env sup nm goal st = some (l, st')) {x : Noun}
-    (ha : Ann env.cod nm x) (hs : SupAt (gul := gul) env.cod sup x) (hx : ¬ HasS l.sure x) {m : Nat} {t : Trace} {r : Tone}
+theorem runShape_sure {env : ShapeEnv} (H : ShEnv (gul := gul) env) {nm : Nomm} {goal : GoalS S}
+    {st st' : Comp.RSt S} {l : Laze S} (h : runShape env nm goal st = some (l, st')) {x : Noun}
+    (ha : Ann env.cod nm x) (hx : ¬ HasS l.sure x) {m : Nat} {t : Trace} {r : Tone}
     (hr : nommF libT gul env.cod m t x nm = some r) :
     r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks goal v :=
-  runShape_sp (gul := gul) H nm sup goal st l st' h x ha hs hx t m r hr
+  runShape_sp (gul := gul) H nm goal st l st' h x ha hx t m r hr
 
 end Drv
 end Formalization.SkaModel.RunSpec

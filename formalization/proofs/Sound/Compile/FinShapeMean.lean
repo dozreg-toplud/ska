@@ -79,12 +79,12 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     (hpcE : ∀ b n, senv.need b = some n → NormO n → Pc n)
     (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.mean p b q body k) := by
-  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
+  intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hs' : Total.MeanOK senv b k ∧ Total.SndS senv p ∧ Total.SndS senv q ∧ Total.ShOK senv p ∧
       Total.ShOK senv q := hs
   obtain ⟨⟨⟨kon0, hkS0⟩, hneedM, hless⟩, hsp, hsq, hsP, hsQ⟩ := hs'
-  have hP := hp sup hsP hsup
-  have hQ := hq sup hsQ hsup
+  have hP := hp hsP
+  have hQ := hq hsQ
   have hkR : (meanKonst env b).isSome = kon0 := hkoE b kon0 hkS0
   rw [runLCS2.eq_def] at hrun
   dsimp only at hrun
@@ -99,13 +99,13 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
         let nex ← liftS (simpleNextL gL)
         let nex ← liftS (pastIfL snd nex q region)
         let epil ← liftS (emit ⟨[], [fe subNed], Termin.hop nex.th⟩)
-        let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+        let nexFol1 ← runLCS2 env snd q (CGoalL.next nex.laz (jmp0 epil)) region
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [fp subNed], Termin.hop nexFol2.th⟩)
         let nexArg ← (if snd p ned then pure ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ else do
           softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
           softBond ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ region : CMS TM (NextL LS))
-        let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+        let nexTrap ← runLCS2 env snd p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) st = some (nex, st') := by
     have noK : Comp.meanKonstS senv b = some false → meanKonst env b = Option.none →
         ∃ (ned : NeedOrd) (kon : Bool), Comp.meanKonstS senv b = some kon ∧
@@ -182,14 +182,14 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
   -- the side of `+run-shape`, from the subject's run on
   have shape : ∀ {l : Laze LS} {rs' : Comp.RSt LS},
       (if sb = true then
-          (runShape senv sup p (GoalS.next (nedL (needToOrd subNed))) >>= fun lt =>
+          (runShape senv p (GoalS.next (nedL (needToOrd subNed))) >>= fun lt =>
             lazeCopyM lt (lazeBound rsq.idg lf)) ⟨rsq.idg + 1, rsq.sofs⟩
-        else (runShape senv sup p
+        else (runShape senv p
             (GoalS.next ⟨SureO.bunt, [⟨rsq.idg + 1, [], ⟨needToOrd subNed, HoonSet.empty⟩⟩]⟩) >>= fun lt =>
             lazeCopyM lt (lazeBound rsq.idg lf)) ⟨rsq.idg + 1 + 1, HoonSet.put rsq.sofs (rsq.idg + 1)⟩) =
         some (l, rs') →
       (sb = false → needToOrd subNed ≠ NeedOrd.none) →
-      runShape senv sup (Nomm.mean p b q body k) gS rs = some (l, rs') := by
+      runShape senv (Nomm.mean p b q body k) gS rs = some (l, rs') := by
     intro l rs' eL hne
     rw [runShape.eq_def]
     dsimp only
@@ -236,7 +236,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     have boL' : g6.bo ≤ st'.g.bo := boL
     have idL' : rsq.idg + 1 ≤ rs'.idg := idL
     have eSh := shape (by rw [if_pos rfl]; exact eL) (fun h => (by cases h))
-    refine ⟨l, rs', ρ'', eSh, (le1.trans le2).trans leL, RL, IL, lazeOK_final hs hsup hgo eSh, frL, OL,
+    refine ⟨l, rs', ρ'', eSh, (le1.trans le2).trans leL, RL, IL, lazeOK_final hs hgo eSh, frL, OL,
       by omega, by omega, fun k hk => by rw [KL k hk]; exact K3 k hk, fun i hi => ?_, thL⟩
     rw [sfL i (by show i < rsq.idg + 1; omega)]
     show sofsHas rsq.sofs i = _
@@ -287,7 +287,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     have idL' : rsq.idg + 1 + 1 ≤ rs'.idg := idL
     have eSh := shape (by rw [if_neg Bool.false_ne_true]; exact eL) (fun _ => hne)
     refine ⟨l, rs', ρ'', eSh, ((le1.trans le2).trans (Rens.le_addMs _ _ _)).trans leL, RL, IL,
-      lazeOK_final hs hsup hgo eSh, frL, OL, by omega, by omega,
+      lazeOK_final hs hgo eSh, frL, OL, by omega, by omega,
       fun k hk => (KL k hk).trans ((KD k (List.mem_append_right _ hk)).trans (K3 k hk)), fun i hi => ?_, thL⟩
     rw [sfL i (by show i < rsq.idg + 1 + 1; omega), sfb i (by show i < rsq.idg + 1; omega)]
     show sofsHas rsq.sofs i = _

@@ -5,15 +5,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # `+inlined` returns
 
-`member` compiles `(inlined b ..)` (Hoon 3507 of `desk/lib/nock-compilation.hoon`), the nomm of the code table with
-the direct calls of small functions replaced by their code (`+inlined`, Hoon 3324 to 3413).  In the model of the
+`member` compiles `(inlined b ..)` (Hoon 3592 of `desk/lib/nock-compilation.hoon`), the nomm of the code table with
+the direct calls of small functions replaced by their code (`+inlined`, Hoon 3409 to 3498).  In the model of the
 driver (`proofs/Sound/Compile/FinEnvDef.lean`) it is the PARAMETER `Tab.inl`.  This file models the arm and proves that it
 returns.
 
-* `nommSize`: `+nomm-size` (3300 to 3322): the nodes of a nomm, counted until the count is above `inline-max`.
-* `inlWalk T S rec`: the walk over the nomm (3343 to 3413).  At a direct call `[%2 p q info]` with no memo key, a
+* `nommSize`: `+nomm-size` (3385 to 3407): the nodes of a nomm, counted until the count is above `inline-max`.
+* `inlWalk T S rec`: the walk over the nomm (3428 to 3498).  At a direct call `[%2 p q info]` with no memo key, a
   formula `q` that is safe to drop and a callee `c` that is not a hot jet (`inlTry`): `+scc-of c`, and when `c` is
-  alone in its SCC and does not call itself (`inlCand`) the arm calls ITSELF on `c` (`inlined-loop(b c)`, 3364,
+  alone in its SCC and does not call itself (`inlCand`) the arm calls ITSELF on `c` (`inlined-loop(b c)`, 3449,
   `rec c` here), and the call becomes `[%7 p m]` when the code `m` it gets is at most `inline-max` nodes.
 * `inlinedM T S n b`: the arm on the bell `b`: the nomm of the code table (a crash when the bell has none: `got`),
   walked.  `n` bounds the depth of the recursion through the callees.  The caches of the Hoon (`inl.cache`,
@@ -44,10 +44,10 @@ open Formalization.Compiler (TreapMap)
 
 /-! ## The model -/
 
-/-- `inline-max` (Hoon 3297). -/
+/-- `inline-max` (Hoon 3382). -/
 def inlineMax : Nat := 48
 
-/-- The trap of `+nomm-size` (Hoon 3303 to 3322): `n` is the count so far; it stops above `inline-max`. -/
+/-- The trap of `+nomm-size` (Hoon 3389 to 3408): `n` is the count so far; it stops above `inline-max`. -/
 def nommSizeGo : Nomm → Nat → Nat
   | Nomm.cons p q, n => if inlineMax < n then n else nommSizeGo q (nommSizeGo p (n + 1))
   | Nomm.n0 _, n => if inlineMax < n then n else n + 1
@@ -64,22 +64,22 @@ def nommSizeGo : Nomm → Nat → Nat
   | Nomm.n12 p q, n => if inlineMax < n then n else nommSizeGo q (nommSizeGo p (n + 1))
   | Nomm.mean p _ q _ _, n => if inlineMax < n then n else nommSizeGo q (nommSizeGo p (n + 1))
 
-/-- **`+nomm-size`** (Hoon 3300). -/
+/-- **`+nomm-size`** (Hoon 3385). -/
 def nommSize (nm : Nomm) : Nat := nommSizeGo nm 0
 
-/-- The callee is no hot jet, is alone in its SCC and does not call itself (Hoon 3360 to 3363, and `!(hot c)` of
-3358). -/
+/-- The callee is no hot jet, is alone in its SCC and does not call itself (Hoon 3446 to 3448, and `!(hot c)` of
+3444). -/
 def inlCand (T : Drv.Tab) (S : Bell → List Bell × List Bell) (c : Bell) : Bool :=
   (T.hot c).isNone && (match (S c).1 with
     | [_] => true
     | _ => false) && !((T.calls c).contains c)
 
-/-- `+inlined` goes into the callee `c` of `[%2 p q [c k]]`: no memo key, `q` safe to drop (3358), and
+/-- `+inlined` goes into the callee `c` of `[%2 p q [c k]]`: no memo key, `q` safe to drop (3444), and
 `inlCand`. -/
 def inlTry (T : Drv.Tab) (S : Bell → List Bell × List Bell) (q : Nomm) (c : Bell) (k : Option Noun) : Bool :=
   k.isNone && safeFolFol q && inlCand T S c
 
-/-- **The walk of `+inlined`** over a nomm (Hoon 3343 to 3413); `rec c` is `inlined-loop(b c)`. -/
+/-- **The walk of `+inlined`** over a nomm (Hoon 3429 to 3499); `rec c` is `inlined-loop(b c)`. -/
 def inlWalk (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rec : Bell → Option Nomm) : Nomm → Option Nomm
   | Nomm.cons p q => (inlWalk T S rec p).bind fun a => (inlWalk T S rec q).map fun d => Nomm.cons a d
   | Nomm.n0 a => some (Nomm.n0 a)
@@ -88,10 +88,10 @@ def inlWalk (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rec : Bell → 
     (inlWalk T S rec p).bind fun p' => (inlWalk T S rec q).bind fun q' =>
       match info with
       | Option.none => some (Nomm.n2 p' q' Option.none)
-      | some (c, k) =>
+      | some (c, k, a) =>
         if inlTry T S q c k then
-          (rec c).map fun m => if inlineMax < nommSize m then Nomm.n2 p' q' (some (c, k)) else Nomm.n7 p' m
-        else some (Nomm.n2 p' q' (some (c, k)))
+          (rec c).map fun m => if inlineMax < nommSize m then Nomm.n2 p' q' (some (c, k, a)) else Nomm.n7 p' m
+        else some (Nomm.n2 p' q' (some (c, k, a)))
   | Nomm.n3 p => (inlWalk T S rec p).map Nomm.n3
   | Nomm.n4 p => (inlWalk T S rec p).map Nomm.n4
   | Nomm.n5 p q => (inlWalk T S rec p).bind fun a => (inlWalk T S rec q).map fun d => Nomm.n5 a d
@@ -107,7 +107,7 @@ def inlWalk (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rec : Bell → 
   | Nomm.mean p b q body k =>
     (inlWalk T S rec p).bind fun a => (inlWalk T S rec q).map fun d => Nomm.mean a b d body k
 
-/-- **`+inlined`** (Hoon 3324) on the bell `b`, at most `n` deep through the callees. -/
+/-- **`+inlined`** (Hoon 3410) on the bell `b`, at most `n` deep through the callees. -/
 def inlinedM (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nat → Bell → Option Nomm
   | 0, _ => Option.none
   | n + 1, b => (T.code b).bind (inlWalk T S (inlinedM T S n))
@@ -149,12 +149,12 @@ theorem inlWalk_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rec : B
       · exact a2 k h
       · exact d2 k h
     | some ck =>
-      obtain ⟨c, key⟩ := ck
+      obtain ⟨c, key, ka⟩ := ck
       obtain ⟨a, ha, a1, a2⟩ := ihp h10.1 (fun k hk => hc k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
         (fun c' hc' => hr c' (List.mem_cons_of_mem _ (List.mem_append_left _ hc')))
       obtain ⟨d, hd, d1, d2⟩ := ihq h10.2 (fun k hk => hc k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))
         (fun c' hc' => hr c' (List.mem_cons_of_mem _ (List.mem_append_right _ hc')))
-      have keep : Axis10 (Nomm.n2 a d (some (c, key))) ∧ ∀ k, k ∈ callB (Nomm.n2 a d (some (c, key))) → C k := by
+      have keep : Axis10 (Nomm.n2 a d (some (c, key, ka))) ∧ ∀ k, k ∈ callB (Nomm.n2 a d (some (c, key, ka))) → C k := by
         refine ⟨⟨a1, d1⟩, fun k hk => ?_⟩
         rcases List.mem_cons.mp hk with e | h
         · rw [e]; exact hc c List.mem_cons_self
@@ -163,7 +163,7 @@ theorem inlWalk_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rec : B
           · exact d2 k h
       cases ht : inlTry T S q c key with
       | false =>
-        refine ⟨Nomm.n2 a d (some (c, key)), ?_, keep⟩
+        refine ⟨Nomm.n2 a d (some (c, key, ka)), ?_, keep⟩
         simp only [inlWalk, ha, hd, Option.bind_some, ht, Bool.false_eq_true, if_false]
       | true =>
         have hcand : inlCand T S c = true := by
@@ -172,7 +172,7 @@ theorem inlWalk_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rec : B
           exact ht.2
         obtain ⟨m, hm, m1, m2⟩ := hr c List.mem_cons_self hcand
         by_cases hsz : inlineMax < nommSize m
-        · refine ⟨Nomm.n2 a d (some (c, key)), ?_, keep⟩
+        · refine ⟨Nomm.n2 a d (some (c, key, ka)), ?_, keep⟩
           simp only [inlWalk, ha, hd, Option.bind_some, ht, if_true, hm, Option.map_some, hsz]
         · refine ⟨Nomm.n7 a m, ?_, ⟨a1, m1⟩, fun k hk => ?_⟩
           · simp only [inlWalk, ha, hd, Option.bind_some, ht, if_true, hm, Option.map_some, hsz, if_false]

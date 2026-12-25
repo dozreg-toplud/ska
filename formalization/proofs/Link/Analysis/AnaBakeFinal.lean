@@ -5,7 +5,7 @@ import proofs.Link.Analysis.SkaPokeLink
 /-!
 # The call of `+bake-graph` in `+ska-poke`, linked at the environment of (SP-REST)
 
-Pushes 2 to 6 of the baking half `spRest` of `+ska-poke` (Hoon 1845 to 1853): the gate `jetted` and
+Pushes 2 to 6 of the baking half `spRest` of `+ska-poke` (Hoon 1918 to 1926): the gate `jetted` and
 `=^  baked  vars.lon  (bake-graph root-bell dat jetted vars.lon)`.
 
 * `bakeE`: the environment of `+bake-graph` of a `%full` poke, the `E` of `Bake.skaPokeB` inside `Total.scanX`

@@ -4,7 +4,7 @@ import proofs.Link.Compile.Grow
 /-!
 # The final-cache form: the test arm `+callee-need`
 
-`+callee-need` (Hoon 4574) is the smallest arm of the door `comp` through which `cache.gen` can grow: its last
+`+callee-need` (Hoon 4660) is the smallest arm of the door `comp` through which `cache.gen` can grow: its last
 branch is `+callee-compiled`, which on a miss compiles the SCC of the callee and returns a `gen` with a larger
 cache.  The link scripts state such an arm in the final-cache form (`cache=dict(..)` of its entry in
 `proofs/generated/tools/linkgen/spec.txt`; the form is described at the head of that file).

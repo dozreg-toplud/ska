@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The direct call at `mono` `&`: the two blocks of the call and `+mono-try-call`
 
-Hoon lines 4059 to 4087 and 7329 to 7364.
+Hoon lines 4145 to 4173 and 7576 to 7611.
 
 ```
 =^  merged   gen  re

@@ -286,13 +286,21 @@ theorem resolveStep_g (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyz
         obtain ⟨a, b, _⟩ := hana _ _ _ _ hs hg ha
         exact ⟨a, b, rfl⟩
 
+/-- The lookup of a call (`resolveR`: `+fold-dark` of the site sock, then the
+`resolve` loop begun with the site's own identity) keeps what the loop keeps. -/
+theorem resG_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
+    (h : ∀ orig, ResG (resolve env memoF n orig)) : ResG (resolveR env memoF n) := by
+  intro idT gs r gs' hs e
+  simp only [resolveR, Option.bind_eq_some_iff] at e
+  obtain ⟨s, _, e⟩ := e
+  exact h idT (s, idT.2) gs r gs' hs e
+
 theorem runStep_g (env : Env R) (memoF : Memo M) {n : Nat}
     (hres : ∀ k, k < n → ResG (resolveR env memoF k)) : RunG (runStep (folLoop env memoF n)) := by
   intro id index st r st' hs e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
+  simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, e⟩ := e
-  cases e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have hL : LocalStable (fun gs : GenS M R => GG st0 gs.st ∧ Grow st0 gs.st) := by
     intro gs gs' h _ _ e3 _ _ e6 e7 _ _ _
@@ -305,12 +313,12 @@ theorem runStep_g (env : Env R) (memoF : Memo M) {n : Nat}
       exact ⟨trivial, ⟨hi.1.trans a, Grow.trans hi.1 a hi.2 b⟩, c⟩)
     (Inv := fun gs : GenS M R => GG st0 gs.st ∧ Grow st0 gs.st)
     (index := index) (st := st0) ⟨h00, Grow.refl' rfl⟩ trivial hf
-  obtain ⟨_, hs', _, dn, hg⟩ := runEnd_fields id (gitG st0.g id) out gs
-  have e2 := gg_put i1.1.1 hg hs'
+  obtain ⟨_, hs', _, dn, hg⟩ := runEnd_fields e
+  have e2 := gg_put (st' := st') i1.1.1 hg hs'
   have g0 : GG st st0 := GG.refl' hs rfl rfl
-  have g1 : GG st (runEnd id (gitG st0.g id) out gs).2 := (g0.trans i1.1).trans e2.1
+  have g1 : GG st st' := (g0.trans i1.1).trans e2.1
   refine ⟨g1, Grow.trans g0 (i1.1.trans e2.1) (Grow.refl' rfl) ?_⟩
-  exact Grow.trans i1.1 e2.1 i1.2 (Grow.refl' (runEnd_next id _ out gs))
+  exact Grow.trans i1.1 e2.1 i1.2 (Grow.refl' (runEnd_next e))
 
 theorem memberStep_g {run : RunGo M R} {mem : MemGo M R} (hrun : RunG run) (hmem : MemG mem) :
     MemG (memberStep run mem) := by
@@ -465,8 +473,7 @@ theorem allG (env : Env R) (memoF : Memo M) : ∀ n, ∀ k, k ≤ n → AllG env
       · intro orig; rw [resolve_succ]; exact resolveStep_g env (r orig) a
       · rw [analyze_succ]; exact analyzeStep_g u p
       · rw [run_succ]
-        exact runStep_g env memoF (fun k hk => fun idT gs r' gs' hs e =>
-          (allG env memoF n k (Nat.le_of_lt hk)).1 idT idT gs r' gs' hs e)
+        exact runStep_g env memoF (fun k hk => resG_resolveR (allG env memoF n k (Nat.le_of_lt hk)).1)
       · rw [passLoop_succ]; exact passStep_g m p
       · rw [memberLoop_succ]; exact memberStep_g u m
 

@@ -6,9 +6,9 @@ import proofs.generated.Pill.Arm.Double_int
 `edit` and `prune` of the provenance core `+pi`, `+distribute` and
 `+double-int` against the models of `proofs/Sound/Analysis/Pi.lean`.
 
-The upward loop of `edit` is the same noun as the upward loop of `+darn:so`
-(`so.darn.loop0`): both slam the arm at axis `86` of their context, `+knit`
-in `+so` and `cons` in `+pi`.  `pi_edit_up` is its theorem for `cons`.
+The upward loop of `edit` is `pi.edit.loop0`: it slams `cons` of `+pi` on the
+part kept on the way down and the part built so far.  `pi_edit_up` is its
+theorem.
 
 `prune` is `+distribute` with its arguments swapped and its first two tests in
 the other order: `pi_prune_gate` says it computes `distribute`.
@@ -34,22 +34,21 @@ abbrev PiEditIn (c : Noun) : Prop :=
     nock c pi.edit.arm = some (C pi.edit.battery (C (C (A 0) (C (A 0) (A 0))) c)) := by
   nock_open pi.edit.arm; simp only [nock_exec]
 
-/-- The loop of `edit` on its way up, which is the loop of `+darn:so` with
-`cons` of `+pi` at the axis of `+knit:so`. -/
+/-- The loop of `edit` on its way up. -/
 theorem pi_edit_up (c : Noun) (hk : slot? pi.cons.axis c = some pi.cons.arm) (o x : Noun) :
     ∀ (tack : List (Nat × Noun)) (don : Noun),
-    nock (C so.darn.loop0 (C pi.edit.loop1 (C (tackN tack)
-        (C pi.edit.battery (C (C o (C x don)) c))))) so.darn.loop0
+    nock (C pi.edit.loop0 (C pi.edit.loop1 (C (tackN tack)
+        (C pi.edit.battery (C (C o (C x don)) c))))) pi.edit.loop0
       = some (Pi.editUp don tack) := by
   intro tack
   induction tack with
-  | nil => intro don; nock_open so.darn.loop0; simp [nock_exec, tackN, Pi.editUp]
+  | nil => intro don; nock_open pi.edit.loop0; simp [nock_exec, tackN, Pi.editUp]
   | cons e rest ih =>
     intro don
     obtain ⟨n, p⟩ := e
     by_cases hn : n = 2
     · subst hn
-      nock_open so.darn.loop0
+      nock_open pi.edit.loop0
       simp [nock_exec, tackN, hk, pi_cons_arm, pi_cons_gate, Pi.editUp]
       exact ih _
     · have hn' : ¬ (2 = n) := fun h => hn h.symm
@@ -59,7 +58,7 @@ theorem pi_edit_up (c : Noun) (hk : slot? pi.cons.axis c = some pi.cons.arm) (o 
         · rfl
         · exact absurd rfl hn
         · rfl
-      nock_open so.darn.loop0
+      nock_open pi.edit.loop0
       simp [nock_exec, tackN, hk, pi_cons_arm, pi_cons_gate, hn', hup]
       exact ih _
 
@@ -226,7 +225,7 @@ abbrev PiOf (lib : Noun) : Prop :=
     slot? pi.cons.axis k = some pi.cons.arm ∧ PiPegIn k
 
 /-- What `+double-int` reads from its context, the library core: `hed`, `tel`,
-`knit` of `+so` and `hed`, `tel`, `cons` of `+pi`. -/
+`knit`, `knit-fold`, `cell`, `dark` of `+so` and `hed`, `tel`, `cons` of `+pi`. -/
 abbrev DoubleIntOf (lib : Noun) : Prop := SoOf lib ∧ PiOf lib
 
 @[nock_exec] theorem double_int_arm (c : Noun) :
@@ -252,13 +251,14 @@ theorem cape_no_toNoun : Cape.no.toNoun = A 1 := rfl
 theorem cape_cell_toNoun (p q : Cape) : (Cape.cell p q).toNoun = C p.toNoun q.toNoun := rfl
 theorem anno_dunno_toNoun : Anno.dunno.toNoun = C (C (A 1) (A 0)) (A 0) := rfl
 
+set_option maxHeartbeats 4000000 in
 /-- Slamming `+double-int` on two sock-annotated nouns, by induction on the
 measure of the model. -/
 theorem double_int_gate (lib : Noun) (hc : DoubleIntOf lib) : ∀ (n : Nat) (a b : Anno),
     Sock.msr a.sock + Sock.msr b.sock < n →
     nock (C double_int.battery (C (C a.toNoun b.toNoun) lib)) double_int.battery
       = some (doubleInt a b).toNoun := by
-  obtain ⟨⟨f, k, hf, hk, hknit, hshed, hstel, hkc⟩, ⟨g, p, hg, hp, hphed, hptel, hpcons, hpeg⟩⟩ := hc
+  obtain ⟨⟨f, k, hf, hk, hknit, hshed, hstel, hkf, hkc, hscell, hsdark⟩, ⟨g, p, hg, hp, hphed, hptel, hpcons, hpeg⟩⟩ := hc
   intro n
   induction n with
   | zero => intro a b h; omega
@@ -312,18 +312,30 @@ theorem double_int_gate (lib : Noun) (hc : DoubleIntOf lib) : ∀ (n : Nat) (a b
         = some (So.tel (Sock.mk ca da)).toNoun := so_tel_gate k (Sock.mk ca da)
     have h4 : nock (C so.tel.battery (C (C cb.toNoun db) k)) so.tel.battery
         = some (So.tel (Sock.mk cb db)).toNoun := so_tel_gate k (Sock.mk cb db)
+    -- the tests `cell:so` and `dark:so` of the two socks, as four booleans
+    have c1 := so_cell_gate k (Sock.mk ca da)
+    have c2 := so_cell_gate k (Sock.mk cb db)
+    have d1 := so_dark_gate k (Sock.mk ca da)
+    have d2 := so_dark_gate k (Sock.mk cb db)
+    simp only [sock_mk_toNoun] at c1 c2 d1 d2
+    generalize So.cell (Sock.mk ca da) = xa at c1 ⊢
+    generalize So.cell (Sock.mk cb db) = xb at c2 ⊢
+    generalize So.dark (Sock.mk ca da) = ya at d1 ⊢
+    generalize So.dark (Sock.mk cb db) = yb at d2 ⊢
     nock_open double_int.battery
-    rcases ca with _ | _ | ⟨_, _⟩ <;> rcases cb with _ | _ | ⟨_, _⟩ <;>
+    cases xa <;> cases xb <;> cases ya <;> cases yb <;>
+      rcases ca with _ | _ | ⟨_, _⟩ <;> rcases cb with _ | _ | ⟨_, _⟩ <;>
       simp only [ne_eq, not_true_eq_false, reduceCtorEq, not_false_eq_true] at hca hcb <;>
-      rcases ra with _ | ⟨_, _⟩ <;> rcases rb with _ | ⟨_, _⟩ <;>
-      simp only [cape_yes_toNoun, cape_cell_toNoun] at h1 h2 h3 h4 <;>
+      rcases ra with ⟨_ | _⟩ | ⟨_, _⟩ <;> rcases rb with ⟨_ | _⟩ | ⟨_, _⟩ <;>
+      simp only [cape_yes_toNoun, cape_cell_toNoun] at h1 h2 h3 h4 c1 c2 d1 d2 <;>
       simp only [anno_mk_toNoun, sock_mk_toNoun, cape_yes_toNoun, cape_cell_toNoun,
-        Noun.cell.injEq, Noun.atom.injEq, true_and] at hne <;>
-      simp [nock_exec, anno_mk_toNoun, sock_mk_toNoun, cape_yes_toNoun, cape_cell_toNoun,
-        anno_dunno_toNoun, hne, Cape.isCellB, isCellN, hf, hk, hknit, hshed, hstel, hg, hp, hphed,
-        hptel, hpcons, so_hed_arm, so_tel_arm, so_knit_arm, pi_hed_arm, pi_tel_arm, pi_cons_arm,
-        h1, h2, h3, h4, pi_hed_gate p hpeg, pi_tel_gate p hpeg, hh, ht, so_knit_gate k hkc,
-        pi_cons_gate]
+        Noun.cell.injEq, Noun.atom.injEq, true_and, Nat.add_right_cancel_iff] at hne <;>
+      simp [nock_exec, anno_mk_toNoun, sock_mk_toNoun, cape_yes_toNoun, cape_no_toNoun, cape_cell_toNoun,
+        anno_dunno_toNoun, hne, Cape.isCellB, isCellN, hf, hk, hknit, hshed, hstel, hkf, hscell, hsdark,
+        hg, hp, hphed, hptel, hpcons, so_hed_arm, so_tel_arm, so_knit_arm, so_knit_fold_arm, so_cell_arm,
+        so_dark_arm, pi_hed_arm, pi_tel_arm, pi_cons_arm, h1, h2, h3, h4, c1, c2, d1, d2,
+        pi_hed_gate p hpeg, pi_tel_gate p hpeg, hh, ht, so_knit_gate k, so_knit_fold_gate k hkc,
+        pi_cons_gate, joinDark, joinKnit, sureB, Sock.darkCell]
 
 /-- Slamming `+double-int` on two sock-annotated nouns. -/
 theorem double_int_gate' (lib : Noun) (hc : DoubleIntOf lib) (a b : Anno) :

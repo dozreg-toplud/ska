@@ -37,20 +37,28 @@ datum, whether it joins `moved`, and `changed`.  `callees` and `area` are not
 in `Datum`.  The code requirement is `want` united with the old entry's cape
 before the mask (`(app:ca (uni:ca want old) bus)` with
 `old=?@(less-code.data | cape.less-code.data)`, that is `darkOf old.less`),
-so it only grows across the passes of a loop. -/
+so it only grows across the passes of a loop.
+
+The test of `moved` and the two tricks of `indi` and `seek` compare the
+products through `+fold-dark` (`pf` in the Hoon: a product that changed in its
+`[| |]` alone has not moved); `changed` compares them as they are.  `none`
+where `+fold-dark` crashes (a cell cape over atom data).  Both products are
+folded whatever the tests say: the first conjunct of the trick of `indi` is
+`=((pf data-new) (pf data))`. -/
 def runDatum (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum) :
-    Datum × Bool × Bool :=
+    Option (Datum × Bool × Bool) :=
   let less := Ca.app (Ca.uni gen'.want (darkOf old.less)) bus
   let dark := darkOf bus
   let indi := Ca.lack gen'.indi dark
   let pm := mergeProd moved out.prod ⟨old.prod, old.map⟩
-  let moved' := moved || (decide (old.prod ≠ Sock.void) && decide (pm ≠ ⟨old.prod, old.map⟩))
+  (foldDark pm.sock).bind fun pmF => (foldDark old.prod).map fun oldF =>
+  let moved' := moved || (decide (old.prod ≠ Sock.void) && decide ((pmF, pm.src) ≠ (oldF, old.map)))
   let indi' :=
-    if (less, pm.sock, pm.src) = (old.less, old.prod, old.map) ∧ indi ≠ old.indi then
+    if (less, pmF, pm.src) = (old.less, oldF, old.map) ∧ indi ≠ old.indi then
       Ca.lack (msgCa indi old.indi) dark
     else indi
   let seek' :=
-    if (less, pm.sock, pm.src, indi') = (old.less, old.prod, old.map, old.indi) ∧ gen'.seek ≠ old.seek then
+    if (less, pmF, pm.src, indi') = (old.less, oldF, old.map, old.indi) ∧ gen'.seek ≠ old.seek then
       msgCa gen'.seek old.seek
     else gen'.seek
   let d : Datum := ⟨out.nomm, less, indi', seek', pm.sock, pm.src⟩
@@ -58,9 +66,12 @@ def runDatum (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datu
 
 /-- **`+run` keeps the product well formed.** -/
 theorem runDatum_wf {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
-    (ho : WellFormed out.prod.sock) (hd : WellFormed old.prod) :
-    WellFormed (runDatum moved bus out gen' old).1.prod :=
-  wf_mergeProd moved (b := ⟨old.prod, old.map⟩) ho hd
+    (ho : WellFormed out.prod.sock) (hd : WellFormed old.prod) {r : Datum × Bool × Bool}
+    (hr : runDatum moved bus out gen' old = some r) : WellFormed r.1.prod := by
+  unfold runDatum at hr
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+  obtain ⟨pmF, -, oldF, -, rfl⟩ := hr
+  exact wf_mergeProd moved (b := ⟨old.prod, old.map⟩) ho hd
 
 /-! ## The graph and its writes -/
 

@@ -52,11 +52,11 @@ theorem tap_inner (l2 : Noun) (n : FinMap Sock (Ident × FDatum FinMap)) :
   rfl
 
 /-- What `+git:mi` reads from the context `x` of the core `+mi`: what
-`+gut:mi` reads, the pill's library core at axis `7`, and `+patch-prod` with
-`+knit-anno` at their axes. -/
+`+gut:mi` reads, the pill's library core at axis `7`, and `+patch-prod` at
+its axis. -/
 abbrev MiGitIn (x : Noun) : Prop :=
-  GitGIn x ∧ slot? knit_anno.lib.axis x = some lib ∧
-    slot? patch_prod.axis x = some patch_prod.arm ∧ slot? knit_anno.axis x = some knit_anno.arm
+  GitGIn x ∧ slot? patch_prod.lib.axis x = some lib ∧
+    slot? patch_prod.axis x = some patch_prod.arm
 
 @[nock_exec] theorem mi_git_arm (c : Noun) :
     nock c mi.git.arm
@@ -73,8 +73,8 @@ theorem mi_git_loop (x : Noun) (hc : MiGitIn x) (m f : Noun) (s : Sock) :
   | [] => by nock_open mi.git.loop; simp [nock_exec, gitLoop, unitNoun]
   | (k, (i, d)) :: es => by
     have ih := mi_git_loop x hc m f s es
-    obtain ⟨-, hlib, hpp, hka⟩ := hc
-    have hpi : PatchProdIn x := ⟨hka, lib, hlib, soOf_lib, piOf_lib, soPullOf_lib⟩
+    obtain ⟨-, hlib, hpp⟩ := hc
+    have hpi : PatchProdIn x := ⟨lib, hlib, soOf_lib, piOf_lib, soPullOf_lib⟩
     have hpg := patch_prod_gate x hpi s d.map d.prod
     have hlib' : slot? 7 x = some lib := hlib
     have hpp' : slot? 22 x = some patch_prod.arm := hpp
@@ -119,7 +119,7 @@ theorem mi_git_gate (x : Noun) (hc : MiGitIn x) (m : Memo FinMap) (f : Noun) (s 
       = (gitMi m f s).map (unitNoun entryNoun) := by
   have hloop := mi_git_loop x hc (memoNoun m) f s (Treap.tap (gutMi m f))
   have hgut := mi_gut_gate x hc.1 m f
-  obtain ⟨⟨l2, hl2, hby, -, -, -⟩, -, -, -⟩ := hc
+  obtain ⟨⟨l2, hl2, hby, -, -, -⟩, -, -⟩ := hc
   have htap := tap_inner l2 (gutMi m f)
   unfold gitMi
   nock_open mi.git.battery
@@ -128,7 +128,7 @@ theorem mi_git_gate (x : Noun) (hc : MiGitIn x) (m : Memo FinMap) (f : Noun) (s 
 /-! ## On the pill's analysis core -/
 
 theorem miGitIn_ana : MiGitIn ana :=
-  ⟨gitGIn_ana, knit_anno.lib.arm_at, patch_prod.arm_at, knit_anno.arm_at⟩
+  ⟨gitGIn_ana, patch_prod.lib.arm_at, patch_prod.arm_at⟩
 
 theorem mi_git_pill (m : Memo FinMap) (f : Noun) (s : Sock) :
     nock (C mi.git.battery (C (C (memoNoun m) (C f s.toNoun)) (C mi.battery ana))) mi.git.battery

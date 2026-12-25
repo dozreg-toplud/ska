@@ -51,7 +51,7 @@ statement in the same five forms about what the callee returns. `check.py` compu
 together as a least fixed point, because bells call each other in loops.
 
 On the committed dump `check.py pill/skadump.jam --mode none --lean --out FILE` finds a certificate for
-1,681 of the 1,832 bells (the line `ok 1681 failed 151` of its output). For the others it prints the
+1,687 of the 1,838 bells (the line `ok 1687 failed 151` of its output). For the others it prints the
 reason, most often "subject does not fit the callee", for example for the bell `s15/roll/$/^0/$`, a
 trap of `+roll`. A table can still hold such a bell as a row without a
 certificate. Lean then proves nothing about that row, and a call into it is treated as a call with an

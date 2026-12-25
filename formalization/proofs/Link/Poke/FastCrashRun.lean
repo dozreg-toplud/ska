@@ -61,8 +61,9 @@ noncomputable def fsGate : Noun := (slot? 507 fsRoll).getD (A 0)
 noncomputable def fsBunt : Noun := (slot? 30 fsGate).getD (A 0)
 /-- Its battery, `(register-template pax tem ~ reg)`: axis 125 of `fsGate`. -/
 noncomputable def fsStep : Noun := (slot? 125 fsGate).getD (A 0)
-/-- The arm `+register-template` of the compiler's core `ana`. -/
-noncomputable def rtArm : Noun := (slot? 5503 ana).getD (A 0)
+/-- The arm `+register-template` of the compiler's core `ana`.  Its axis is the generated name
+`armtab.«s8/register-template».cax` (`proofs/generated/Pill/Arms.lean`), so that no number of one pill is written here. -/
+noncomputable def rtArm : Noun := (slot? armtab.«s8/register-template».cax ana).getD (A 0)
 /-- The bunt of the sample of its gate. -/
 noncomputable def rtSam : Noun := (slot? 13 rtArm).getD (A 0)
 /-- The battery of its gate. -/
@@ -83,10 +84,11 @@ theorem fsGate_eq : fsGate = C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C fsBunt (C (C
   kernel_rfl
 theorem fsBunt_cell : ∃ x y, fsBunt = C (C (C (A 7) x) (C (A 7) y)) (C (A 0) (A 2)) :=
   ⟨(slot? 9 fsBunt).getD (A 0), (slot? 11 fsBunt).getD (A 0), by kernel_rfl⟩
-theorem fsStep_eq : fsStep = C (A 8) (C (C (A 9) (C (A 5503) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10)
+theorem fsStep_eq : fsStep = C (A 8) (C (C (A 9) (C (A armtab.«s8/register-template».cax) (C (A 0) (A 0xffff))))
+    (C (A 9) (C (A 2) (C (A 10)
     (C (C (A 6) (C (C (A 0) (A 56)) (C (C (A 0) (A 57)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 29))))))
       (C (A 0) (A 2))))))) := by kernel_rfl
-theorem ana_rtArm : slot? 5503 ana = some rtArm := by kernel_rfl
+theorem ana_rtArm : slot? armtab.«s8/register-template».cax ana = some rtArm := by kernel_rfl
 theorem rtArm_eq : rtArm = C (A 8) (C (C (A 1) rtSam) (C (C (A 1) rtBat) (C (A 0) (A 1)))) := by kernel_rfl
 theorem roll_axis : roll.axis = 0x2fbdfc := by kernel_rfl
 

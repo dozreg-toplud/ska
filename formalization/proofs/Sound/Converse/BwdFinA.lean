@@ -70,9 +70,9 @@ def FinMonoAtA (ans : CallAns) (env : CallEnv) (code : Bell → Option Nomm) (nm
 /-- `runS_done_enter` over answers. -/
 theorem runS_done_enterA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm)
+    (hcl : Cls (gul := gul) env snd code false sf nm)
     (nex : NextL LS) (s1 : GenSf TM)
-    (h : runModel false env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (h : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (f : Form)
     (hG : traceG trace)
     (hO : OracleAtA O ans gul code env fuel 0) (hF : Fits (gul := gul) code nm subj)
@@ -98,7 +98,7 @@ theorem runS_done_enterA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
 /-- `fin_tail1` over answers. -/
 theorem law_tail1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str)
     (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
@@ -127,7 +127,7 @@ theorem law_tail1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 /-- `fin_of_leaves1` over answers: no fall at a shape that is not pessimized. -/
 theorem law_of_leaves1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3) :
     FinAtA ans env code b nm str gul := by
@@ -146,7 +146,7 @@ theorem law_of_leaves1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 body is the fall, decided before the oracle; `hcb` is not read. -/
 theorem law_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     (hnb : env.need b = some str.need) :
@@ -196,7 +196,7 @@ theorem law_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
 
 theorem law_of_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
     (hD : DoneAt env.need S.s3 S.nex.th.there) :
@@ -205,7 +205,7 @@ theorem law_of_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 
 theorem law_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
     (hD : DoneAt env.need S.s3 S.nex.th.there)
@@ -215,7 +215,7 @@ theorem law_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 
 theorem law_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
@@ -228,7 +228,7 @@ theorem law_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 
 theorem law_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
@@ -242,7 +242,7 @@ theorem law_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 
 theorem law_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
@@ -257,7 +257,7 @@ theorem law_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 theorem law_of_walk_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
@@ -273,7 +273,7 @@ theorem law_of_walk_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
 
 theorem law_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
@@ -285,7 +285,7 @@ theorem law_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 
 theorem law_of_s1_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
@@ -299,7 +299,7 @@ theorem law_of_s1_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 /-- `fin_of_cls` over answers. -/
 theorem law_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
     (hcn : capeNorm S.cape = true) :
     FinAtA ans env code b nm str gul :=
@@ -312,7 +312,7 @@ theorem law_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-- `fin_of_cls_pesW` (`FinInlineW.lean`) over answers; `code b = some nm` is not asked. -/
 theorem law_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str)
     (hcn : capeNorm S.cape = true)
     (hnb : env.need b = some str.need) :
@@ -329,7 +329,7 @@ theorem law_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 `NaryOK` in one environment. -/
 theorem finAtA_of_member (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm) {keep : Bool} {was prev : Option NeedOrd} {topB : NeedOrd}
+    (hcl : Cls (gul := gul) env snd code false sf nm) {keep : Bool} {was prev : Option NeedOrd} {topB : NeedOrd}
     {out : MemOut TM} (hm : memberDone env snd b nm keep was prev topB = some out)
     (hOw : ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes out.str),
       capeNorm S.cape = true ∧ (pes.isSome = true → env.need b = some out.str.need)) :

@@ -40,70 +40,71 @@ variable {Le : ε → ε → Prop} {P : κ → Prop} {E : κ → ε} {env : ε �
 
 /-- **`hRR` at mono `|`**: the walk `runLCS2` grows with the environment. -/
 theorem RunLaws.monoRR (W : RunLaws Le P E env e0) (snd : Nomm → NeedOrd → Bool) :
-    ∀ (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (e e' : ε), Le e e' →
-      SLe (runLCS2 (Map := TM) (env e) snd sup nm goal region) (runLCS2 (env e') snd sup nm goal region) :=
-  fun sup nm goal region e e' h => runLCS2_le (W.le e e' h) snd nm sup goal region
+    ∀ (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (e e' : ε), Le e e' →
+      SLe (runLCS2 (Map := TM) (env e) snd nm goal region) (runLCS2 (env e') snd nm goal region) :=
+  fun nm goal region e e' h => runLCS2_le (W.le e e' h) snd nm goal region
 
 /-- **`hRR` at mono `&`**: the run `runSM` grows with the environment. -/
 theorem RunLawsM.monoSM (W : RunLawsM Le P E env e0) (snd : Nomm → NeedOrd → Bool) :
-    ∀ (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (e e' : ε), Le e e' →
-      SLe (runSM (env e) snd sup nm goal region) (runSM (env e') snd sup nm goal region) :=
-  fun sup nm goal region e e' h => runSM_le (W.le e e' h) snd nm sup goal region
+    ∀ (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (e e' : ε), Le e e' →
+      SLe (runSM (env e) snd nm goal region) (runSM (env e') snd nm goal region) :=
+  fun nm goal region e e' h => runSM_le (W.le e e' h) snd nm goal region
 
 /-- The generic case's model at mono `|` is the walk, in every environment. -/
-theorem stepS_fun2 (env : ε → CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
+theorem stepS_fun2 (env : ε → CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (goal : CGoalL LS) (region : List Nat) :
-    (fun e => stepS (env e) snd (runLCS2 (env e) snd) sup nm goal region) =
-      (fun e => runLCS2 (env e) snd sup nm goal region) :=
-  funext fun e => (runLCS2_step (env e) snd sup nm goal region).symm
+    (fun e => stepS (env e) snd (runLCS2 (env e) snd) nm goal region) =
+      (fun e => runLCS2 (env e) snd nm goal region) :=
+  funext fun e => (runLCS2_step (env e) snd nm goal region).symm
 
 /-- The generic case's model at mono `&` is the run `runSM`, in every environment (not the direct call, not
 `%mean`). -/
-theorem stepS_funM (env : ε → CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
+theorem stepS_funM (env : ε → CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (goal : CGoalL LS) (region : List Nat)
-    (h2 : ∀ p q b key, nm ≠ Nomm.n2 p q (some (b, key))) (hm : ∀ p b q body k, nm ≠ Nomm.mean p b q body k) :
-    (fun e => stepS (env e) snd (runSM (env e) snd) sup nm goal region) =
-      (fun e => runSM (env e) snd sup nm goal region) :=
-  funext fun e => (runSM_step sup nm goal region h2 hm).symm
+    (h2 : ∀ p q b key a, nm ≠ Nomm.n2 p q (some (b, key, a))) (hm : ∀ p b q body k, nm ≠ Nomm.mean p b q body k) :
+    (fun e => stepS (env e) snd (runSM (env e) snd) nm goal region) =
+      (fun e => runSM (env e) snd nm goal region) :=
+  funext fun e => (runSM_step nm goal region h2 hm).symm
 
 /-- **The conclusion of a generic case, at mono `|`.** -/
-theorem Grow.stepS2 {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {nm : Nomm}
+theorem Grow.stepS2 {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop} {r : NextL LS × GenSf TM}
-    (h : Grow (fun e => stepS (env e) snd (runLCS2 (env e) snd) sup nm goal region) g t B r) :
-    Grow (fun e => runLCS2 (env e) snd sup nm goal region) g t B r := by
+    (h : Grow (fun e => stepS (env e) snd (runLCS2 (env e) snd) nm goal region) g t B r) :
+    Grow (fun e => runLCS2 (env e) snd nm goal region) g t B r := by
   rw [stepS_fun2] at h
   exact h
 
 /-- **The conclusion of a generic case, at mono `&`.** -/
-theorem Grow.stepSM {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {nm : Nomm}
+theorem Grow.stepSM {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop} {r : NextL LS × GenSf TM}
-    (h2 : ∀ p q b key, nm ≠ Nomm.n2 p q (some (b, key))) (hm : ∀ p b q body k, nm ≠ Nomm.mean p b q body k)
-    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) sup nm goal region) g t B r) :
-    Grow (fun e => runSM (env e) snd sup nm goal region) g t B r := by
-  rw [stepS_funM env snd sup nm goal region h2 hm] at h
+    (h2 : ∀ p q b key a, nm ≠ Nomm.n2 p q (some (b, key, a))) (hm : ∀ p b q body k, nm ≠ Nomm.mean p b q body k)
+    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) nm goal region) g t B r) :
+    Grow (fun e => runSM (env e) snd nm goal region) g t B r := by
+  rw [stepS_funM env snd nm goal region h2 hm] at h
   exact h
 
-/-- **The pure callee at mono `&`** (Hoon 3990 to 3999, read before the test of `mono`): at a direct call of a pure
+/-- **The pure callee at mono `&`** (Hoon 4076 to 4085, read before the test of `mono`): at a direct call of a pure
 callee under a `%next` goal that needs nothing, `runSM` is `stepS` of itself (the two texts are the same four
 lines: `callLS` of `stepS`, `callDMS` of `runSM`). -/
-theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm) (b : Bell)
-    (key : Option Noun) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (m : Sock) (laz : Lazy LS) (th : Jmp) (region : List Nat)
     (hp : env.pure b = true) (hl : Lazy.noneEquivalentL laz = true) :
-    runSM env snd sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region =
-      stepS env snd (runSM env snd) sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region := by
+    runSM env snd (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region =
+      stepS env snd (runSM env snd) (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region := by
   simp only [runSM, stepS, callDMS, callLS, hp, hl, Bool.and_self, if_true]
 
 /-- **The conclusion of the generic case of the pure callee, at mono `&`.**  `pure` is read at the environment
 of the answer and at the environments of `B` (`RunLawsM.pure_ans` below gives both from `pure` at `e0`). -/
-theorem Grow.stepSMp {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {laz : Lazy LS} {th : Jmp} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
+theorem Grow.stepSMp {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
+    {key : Option Noun} {m : Sock} {laz : Lazy LS} {th : Jmp} {region : List Nat} {g : GenSf TM} {t : ε}
+    {B : ε → Prop}
     {r : NextL LS × GenSf TM}
     (hl : Lazy.noneEquivalentL laz = true) (ht : (env t).pure b = true) (hB : ∀ e2, B e2 → (env e2).pure b = true)
-    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) sup (Nomm.n2 p q (some (b, key)))
+    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) (Nomm.n2 p q (some (b, key, m)))
       (CGoalL.next laz th) region) g t B r) :
-    Grow (fun e => runSM (env e) snd sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region) g t B r :=
-  ⟨(congrFun (runSM_n2p (env t) snd sup p q b key laz th region ht hl) g).trans h.1,
-   fun e2 h2 => (congrFun (runSM_n2p (env e2) snd sup p q b key laz th region (hB e2 h2) hl) g).trans (h.2 e2 h2)⟩
+    Grow (fun e => runSM (env e) snd (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region) g t B r :=
+  ⟨(congrFun (runSM_n2p (env t) snd p q b key m laz th region ht hl) g).trans h.1,
+   fun e2 h2 => (congrFun (runSM_n2p (env e2) snd p q b key m laz th region (hB e2 h2) hl) g).trans (h.2 e2 h2)⟩
 
 /-- `pure` at the environments a case's conclusion speaks of is `pure` at `e0`. -/
 theorem RunLawsM.pure_ans {ι : Type} {R : κ → List ι → κ → Prop} {B : List ι → κ → ε → Prop}
@@ -121,34 +122,34 @@ theorem RunLawsM.konst_ans {ι : Type} {R : κ → List ι → κ → Prop} {B :
 
 /-- **The conclusion of the generic case of `%mean` at a constant, at mono `&`** (`runSM_meanK`): the constant is
 read at the environment of the answer and at the environments of `B` (`RunLawsM.konst_ans`). -/
-theorem Grow.stepSMk {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell}
+theorem Grow.stepSMk {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun} {n : Noun} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε}
     {B : ε → Prop} {r : NextL LS × GenSf TM}
     (ht : meanKonst (env t) b = some n) (hB : ∀ e2, B e2 → meanKonst (env e2) b = some n)
-    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) sup (Nomm.mean p b q body k) goal region) g t B r) :
-    Grow (fun e => runSM (env e) snd sup (Nomm.mean p b q body k) goal region) g t B r :=
-  ⟨(congrFun (runSM_meanK sup p q b body k ht goal region) g).trans h.1,
-   fun e2 h2 => (congrFun (runSM_meanK sup p q b body k (hB e2 h2) goal region) g).trans (h.2 e2 h2)⟩
+    (h : Grow (fun e => stepS (env e) snd (runSM (env e) snd) (Nomm.mean p b q body k) goal region) g t B r) :
+    Grow (fun e => runSM (env e) snd (Nomm.mean p b q body k) goal region) g t B r :=
+  ⟨(congrFun (runSM_meanK p q b body k ht goal region) g).trans h.1,
+   fun e2 h2 => (congrFun (runSM_meanK p q b body k (hB e2 h2) goal region) g).trans (h.2 e2 h2)⟩
 
-/-- **`%mean` with no constant at mono `&` is the run at the dynamic hint with the tag `%mean`** (Hoon 4310:
+/-- **`%mean` with no constant at mono `&` is the run at the dynamic hint with the tag `%mean`** (Hoon 4396:
 `$(nomm [%11 [%mean p.nomm] q.nomm body.nomm])`): `runSM_meanD`, then `runSM_step` backwards. -/
-theorem runSM_meanD' (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm) (b : Bell)
+theorem runSM_meanD' (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell)
     (body : Noun) (k : Option Noun) (hk : meanKonst env b = Option.none) (goal : CGoalL LS) (region : List Nat) :
-    runSM env snd sup (Nomm.mean p b q body k) goal region =
-      runSM env snd sup (Nomm.n11d Tag.mean p q body) goal region := by
-  rw [runSM_meanD sup p q b body k hk goal region]
-  exact (runSM_step sup (Nomm.n11d Tag.mean p q body) goal region (by intro _ _ _ _ h; cases h)
+    runSM env snd (Nomm.mean p b q body k) goal region =
+      runSM env snd (Nomm.n11d Tag.mean p q body) goal region := by
+  rw [runSM_meanD p q b body k hk goal region]
+  exact (runSM_step (Nomm.n11d Tag.mean p q body) goal region (by intro _ _ _ _ _ h; cases h)
     (by intro _ _ _ _ _ h; cases h)).symm
 
 /-- **The conclusion of `%mean` with no constant, at mono `&`**: the answer of the run at the dynamic hint. -/
-theorem Grow.stepSMd {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell}
+theorem Grow.stepSMd {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε}
     {B : ε → Prop} {r : NextL LS × GenSf TM}
     (ht : meanKonst (env t) b = Option.none) (hB : ∀ e2, B e2 → meanKonst (env e2) b = Option.none)
-    (h : Grow (fun e => runSM (env e) snd sup (Nomm.n11d Tag.mean p q body) goal region) g t B r) :
-    Grow (fun e => runSM (env e) snd sup (Nomm.mean p b q body k) goal region) g t B r :=
-  ⟨(congrFun (runSM_meanD' (env t) snd sup p q b body k ht goal region) g).trans h.1,
-   fun e2 h2 => (congrFun (runSM_meanD' (env e2) snd sup p q b body k (hB e2 h2) goal region) g).trans (h.2 e2 h2)⟩
+    (h : Grow (fun e => runSM (env e) snd (Nomm.n11d Tag.mean p q body) goal region) g t B r) :
+    Grow (fun e => runSM (env e) snd (Nomm.mean p b q body k) goal region) g t B r :=
+  ⟨(congrFun (runSM_meanD' (env t) snd p q b body k ht goal region) g).trans h.1,
+   fun e2 h2 => (congrFun (runSM_meanD' (env e2) snd p q b body k (hB e2 h2) goal region) g).trans (h.2 e2 h2)⟩
 
 /-- The constant of a `%mean` at the environments of a conclusion, from the tie `hkonst` of the trap at `e0`. -/
 theorem RunLawsM.meanKonst_ans {ι : Type} {R : κ → List ι → κ → Prop} {B : List ι → κ → ε → Prop}
@@ -158,12 +159,12 @@ theorem RunLawsM.meanKonst_ans {ι : Type} {R : κ → List ι → κ → Prop} 
   obtain ⟨h1, h2⟩ := W.konst_ans L hP hP' hR
   exact ⟨by unfold meanKonst; rw [h1]; exact h0, fun e2 he2 => by unfold meanKonst; rw [h2 e2 he2]; exact h0⟩
 
-/-- **`$` of `+run` at mono `&`, re-entered at a nomm that the trap built itself** (Hoon 4310: `$(nomm [%11 [%mean
+/-- **`$` of `+run` at mono `&`, re-entered at a nomm that the trap built itself** (Hoon 4396: `$(nomm [%11 [%mean
 p.nomm] q.nomm body.nomm])`): the run `runSM` under a name of its own.  It is the model of the generated entry
 `..$@mono-mean-open` (`proofs/generated/tools/linkgen/spec-38.txt`), which opens this name and leaves `runSM` closed: the run at the new
 nomm is the entry's induction hypothesis. -/
-def runSMre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
+def runSMre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (goal : CGoalL LS)
     (region : List Nat) : CMS TM (NextL LS) :=
-  runSM env snd sup nm goal region
+  runSM env snd nm goal region
 
 end Formalization.Link

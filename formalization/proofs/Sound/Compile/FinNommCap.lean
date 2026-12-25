@@ -19,10 +19,9 @@ BELOW THE FUEL OF `+mink` ON THE FORMULA.  It is said here over the reference ov
   `CallAns.cap code gul c`, the answers whose `nommA` it is (`nommA_cap`): `ask` is `nommC` of the callee at the
   fuel handed, by its own recursion, since the direct callees meet indirect calls too; `CallAns.cap_mono`;
 * **`nomm_fwd_cap`**: where `+mink` returns on the formula with the fuel `n ≤ c + 1`, the nomm returns the same
-  over the answers capped at `c`, at every fuel from some fuel on.  ONE SIDE CONDITION: a formula under `%bare`
-  needs `n ≤ c`, since its nomm is the indirect call of the formula itself, which has the fuel of the whole.  (The
-  interpreter never compiles such a formula: `topBody` runs `+mink` there, so the induction of the assembly asks
-  the fact at formulas that are not under `%bare`.)
+  over the answers capped at `c`, at every fuel from some fuel on.  No side condition: every indirect call of the
+  nomm is of a formula that `+mink` runs at least one fuel below the whole.  At `[11 %bare q]` the nomm is the
+  indirect call of `q`, the formula under the hint, which `+mink` runs with the fuel `n - 1 ≤ c`.
 
 The proof is the script of `nomm_fwd` (`proofs/Sound/Analysis/NommAgree.lean`); the indirect call is the one place that
 differs (`ev_ask`), with the two `%bare` cases (`askNCap_le`).
@@ -104,8 +103,7 @@ theorem two_fwdC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     simp only [nommStep]
     exact ev_tbind (fun _ e1 => IH hp hP e1) (fun _ _ _ e1 => ev_tbind (fun _ e2 => IH hq hP e2)
       (fun _ _ _ e3 => ev_ask hn e3) e1) hrun'
-  | direct hp hq hcode hy hg =>
-    rename_i p' q' bl k nb
+  | @direct _ _ _ p' q' bl k a nb hp hq hcode hy hg _ =>
     simp only [nommStep]
     refine ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 => ev_tbind (fun _ e2 => IH hq hP e2)
       (fun g r2 hxg e2 => ?_) e1) hrun'
@@ -123,7 +121,6 @@ theorem two_fwdC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       cases this
       exact IH hq (img_of hP hxy) e2
     · exact absurd (mink_det_zero (htot x gul hP) hrc) (hnz g)
-  | bare hb => simp [isBare] at hb
   | crash hcr =>
     obtain ⟨k, hk⟩ := hcr gul t x
     have := minkF_det lib gul hrun hk
@@ -134,24 +131,23 @@ theorem two_fwdC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
   | fold hv =>
     cases mink_det_zero (hv x gul hP) hrun
     exact ⟨0, fun _ _ => rfl⟩
-  | bareLit hb => simp [isBare] at hb
 
 /-! ## The forward direction, capped -/
 
 /-- **What `+mink` returns on a formula with a fuel `n ≤ c + 1`, its nomm returns with the indirect calls capped
 at `c`.** -/
 theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : CodeOK lib code) (cp : Nat) :
-    ∀ n P f nm t x r, n ≤ cp + 1 → (isBare f = true → n ≤ cp) → Annot lib code P f nm → P x →
+    ∀ n P f nm t x r, n ≤ cp + 1 → Annot lib code P f nm → P x →
       minkF lib gul n t x f = some r →
       Ev (fun m => nommC lib gul code cp m t x nm) r := by
   intro n
   induction n with
-  | zero => intro P f nm t x r _ _ _ _ h; simp [minkF] at h
+  | zero => intro P f nm t x r _ _ _ h; simp [minkF] at h
   | succ n ih =>
-  intro P f nm t x r hn1 hbare hA hP h
+  intro P f nm t x r hn1 hA hP h
   have hn : n ≤ cp := by omega
   have IH : ∀ {P f nm t x r}, Annot lib code P f nm → P x → minkF lib gul n t x f = some r →
-      Ev (fun m => nommC lib gul code cp m t x nm) r := fun hA hP h => ih _ _ _ _ _ _ (by omega) (fun _ => hn) hA hP h
+      Ev (fun m => nommC lib gul code cp m t x nm) r := fun hA hP h => ih _ _ _ _ _ _ (by omega) hA hP h
   have h0 := h
   rw [minkF_succ_eq] at h
   apply Ev.succ
@@ -175,8 +171,7 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     simp only [nommStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => ev_ask hn h3) h1) h
-  | direct hA1 hA2 hcode hy hg =>
-    rename_i b c p q bl k nb
+  | @direct _ b c p q bl k a nb hA1 hA2 hcode hy hg _ =>
     simp only [minkStep] at h
     simp only [nommStep]
     refine ev_tbind (fun _ h1 => IH hA1 hP h1) (fun y _ hxy h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
@@ -256,14 +251,17 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
       rw [minkF_invoke]
       cases hs : slot? axis core <;> simp only [hs] at h1 ⊢ <;> exact h1
     exact two_fwdC lib gul code hc cp (n' + 1) hn IH hA2 hQ hrun
-  | bare hb =>
+  | @bare _ q =>
+    -- `+mink` runs `q`, the formula under the hint, with the fuel `n`: within the cap
+    simp only [minkStep] at h
+    rw [tbind_zero_id] at h
     refine ⟨n + 2, fun m hm => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStep]
     rw [nommC_n0]
     simp only [slot?_one, tbind_zero]
-    rw [show nommC lib gul code cp (k + 1) t x (Nomm.n1 f) = some (Tone.zero f) from rfl, tbind_zero]
-    exact askNCap_le (by omega) (hbare hb) h0
+    rw [show nommC lib gul code cp (k + 1) t x (Nomm.n1 q) = some (Tone.zero q) from rfl, tbind_zero]
+    exact askNCap_le (by omega) hn h
   | @memo _ hh f' nm' htot hA1 =>
     have hst : stopTag Tag.memo = false := by decide
     simp only [minkStep, hst, Bool.false_eq_true, if_false] at h
@@ -388,13 +386,15 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
       rw [nommC_n1, tbind_zero]
       exact e2 (k + 1) (by omega)
     · exact absurd (mink_det_zero hby hb') (hnz _)
-  | bareLit hb hd =>
+  | bareLit hd =>
     obtain rfl := hd x hP
+    simp only [minkStep] at h
+    rw [tbind_zero_id] at h
     refine ⟨n + 2, fun m hm => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStep]
     rw [nommC_n1, tbind_zero, nommC_n1, tbind_zero]
-    exact askNCap_le (by omega) (hbare hb) h0
+    exact askNCap_le (by omega) hn h
 
 /-! ## Over `nommA` -/
 

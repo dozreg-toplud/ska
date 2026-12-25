@@ -88,7 +88,7 @@ def jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV : List Nat) 
 call (`b-ned` by `memoNeed`, `sof` false or a key) emits `jumpOpR b (env.ring b) ~ sub-v` under
 `%done` with no key and `callOpR b (env.ring b) key ~ sub-v pro` otherwise. -/
 def callLR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
   match info with
   | Option.none => do
@@ -101,7 +101,7 @@ def callLR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) 
       let nexFol ← pastL env.cod nexFol p region
       let nexSub ← rp (CGoalL.next (ofSure (lazyReg rSub)) nexFol.th) region
       copyL nexSub nexFol.laz
-  | some (b, key) =>
+  | some (b, key, a) =>
       let drop : Option Jmp := match goal with
         | CGoalL.next laz th => if env.pure b && noneEquivalentL laz then some th else Option.none
         | _ => Option.none
@@ -115,7 +115,7 @@ def callLR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) 
       | Option.none =>
           match memoNeed key (env.need b) with
           | some bNed =>
-            if key.isNone && env.sof (made p sup) p q b bNed then fun _ => Option.none else do
+            if key.isNone && env.sof a p q b bNed then fun _ => Option.none else do
             let subNed ← needOrdAllocRegs bNed
             let subV := flattenNeed subNed
             let callBlock ← (match key, goal with
@@ -185,11 +185,11 @@ def callDMR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S))
 
 /-- **The case `%2` of `run` with `mono`, rings and memo keys included.** -/
 def callLMR (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
   match mono, info with
-  | true, some (b, key) => callDMR env rp rq p q b key goal region
-  | _, _ => callLR env rp rq p q info sup goal region
+  | true, some (b, key, _) => callDMR env rp rq p q b key goal region
+  | _, _ => callLR env rp rq p q info goal region
 
 end Comp
 end SkaModel

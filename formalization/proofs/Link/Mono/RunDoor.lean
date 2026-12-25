@@ -14,7 +14,7 @@ itself (`runLinkInCompileUnary_of_gate` of `proofs/Link/Mono/RunOfGate.lean` at 
   (the leaf `hcn` of the texts `HT2`, `HT2U`) is this table's;
 * `run_door_fits`: the `fits` of the gate's context at the door of `comp` WITH THE FIRST `gen`.  The bell of the gate
   knows the `gen` of the door as a constant (`re = 0`, `bo = 1`, `id = 0`, no block, no tag, no condition, no soft
-  call: `+run` is entered on a fresh door, Hoon 3439, 3531, 3551), so the fact holds at `gen0` and at no other
+  call: `+run` is entered on a fresh door, Hoon 3525, 3617, 3637), so the fact holds at `gen0` and at no other
   `gen`; the texts `HT2`, `HT2U` ask it there.  The context is written as the row's knowledge below the sample
   (`Knowledge.slotP st [true, true] ROW.k`): the generated gate tables name it by an `abbrev` of this term
   (`run_mono_context` at `mono` `&`), so the fact applies to each of them as it stands;

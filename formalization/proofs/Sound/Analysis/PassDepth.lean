@@ -343,14 +343,21 @@ theorem resolveStep_s (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyz
               obtain ⟨o, _, e⟩ := e
               cases e; exact hsg
 
+/-- The lookup of a call (`resolveR`) keeps what the `resolve` loop keeps. -/
+theorem resS_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
+    (h : ∀ orig, ResS env (resolve env memoF n orig)) : ResS env (resolveR env memoF n) := by
+  intro idT gs r gs' hs hsg e
+  simp only [resolveR, Option.bind_eq_some_iff] at e
+  obtain ⟨s, _, e⟩ := e
+  exact h idT (s, idT.2) gs r gs' hs hsg e
+
 theorem runStep_s (env : Env R) (memoF : Memo M) {n : Nat}
     (hresG : ∀ k, k < n → ResG (resolveR env memoF k)) (hres : ∀ k, k < n → ResS env (resolveR env memoF k)) :
     RunS env (runStep (folLoop env memoF n)) := by
   intro id index st r st' hs hsg e
   unfold runStep at e
-  simp only [Option.map_eq_some_iff] at e
+  simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, e⟩ := e
-  cases e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have hL : LocalStable (fun gs : GenS M R => Sg gs.st ∧ SG env gs.st) := by
     intro gs gs' h _ _ e3 _ _ e6 _ _ _ _
@@ -364,9 +371,10 @@ theorem runStep_s (env : Env R) (memoF : Memo M) {n : Nat}
         (hresG k hk idT gs r gs' hi.1 e).2.2⟩)
     (Inv := fun gs : GenS M R => Sg gs.st ∧ SG env gs.st)
     (index := index) (st := st0) ⟨hs, hsg⟩ trivial hf
-  obtain ⟨_, hs', _⟩ := runEnd_fields id (gitG st0.g id) out gs
-  show StkGood env.he env.threshold (runEnd id (gitG st0.g id) out gs).2.stk
-  rw [hs']; exact i1.2
+  obtain ⟨_, hs', _⟩ := runEnd_fields e
+  have hs'' : st'.stk = gs.st.stk := hs'
+  show StkGood env.he env.threshold st'.stk
+  rw [hs'']; exact i1.2
 
 theorem memberStep_s {env : Env R} {run : RunGo M R} {mem : MemGo M R} (hrunG : RunG run)
     (hrun : RunS env run) (hmem : MemS env mem) : MemS env (memberStep run mem) := by
@@ -530,8 +538,8 @@ theorem allS (env : Env R) (memoF : Memo M) : ∀ n, ∀ k, k ≤ n → AllS env
       · rw [analyze_succ]; exact analyzeStep_s uG u p
       · rw [run_succ]
         exact runStep_s env memoF
-          (fun k hk => fun idT gs r' gs' hs e => (allG env memoF n k (Nat.le_of_lt hk)).1 idT idT gs r' gs' hs e)
-          (fun k hk => fun idT gs r' gs' hs hsg e => (allS env memoF n k (Nat.le_of_lt hk)).1 idT idT gs r' gs' hs hsg e)
+          (fun k hk => resG_resolveR (allG env memoF n k (Nat.le_of_lt hk)).1)
+          (fun k hk => resS_resolveR (allS env memoF n k (Nat.le_of_lt hk)).1)
       · rw [passLoop_succ]; exact passStep_s mG m p
       · rw [memberLoop_succ]; exact memberStep_s uG u m
 

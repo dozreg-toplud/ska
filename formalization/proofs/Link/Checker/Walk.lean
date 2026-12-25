@@ -65,7 +65,7 @@ inductive Cert where
   | mean (p : Cert) (j : Nat) (q : Cert) (body : Ref) (key : Option Ref)
   /-- `[11 [%memo clue] body]`, a direct call of the row `j` -/
   | memo (j : Nat) (key : Option Ref) (body : Ref)
-  /-- `[11 %bare ...]`, the formula `g` itself given to `+mink` -/
+  /-- `[11 %bare g]`: an indirect call of the formula `g` under the hint -/
   | bare (g : Ref)
 
 /-- A bell of the table: what its sock knows, its formula, the certificate of its nomm. -/
@@ -156,7 +156,7 @@ def nommOf (st : Store) (tab : Tr Row) : Cert → Nomm
   | .cons p q => .cons (nommOf st tab p) (nommOf st tab q)
   | .n0 ax => .n0 ax
   | .indirect p q => .n2 (nommOf st tab p) (nommOf st tab q) none
-  | .direct p q j key => .n2 (nommOf st tab p) (nommOf st tab q) (some (bellAt st tab j, key.map st.val))
+  | .direct p q j key => .n2 (nommOf st tab p) (nommOf st tab q) (some (bellAt st tab j, key.map st.val, Sock.dunno))
   | .n3 p => .n3 (nommOf st tab p)
   | .n4 p => .n4 (nommOf st tab p)
   | .n5 p q => .n5 (nommOf st tab p) (nommOf st tab q)
@@ -166,9 +166,9 @@ def nommOf (st : Store) (tab : Tr Row) : Cert → Nomm
   | .n7 p q => .n7 (nommOf st tab p) (nommOf st tab q)
   | .n8 p q => .n7 (.cons (nommOf st tab p) (.n0 1)) (nommOf st tab q)
   | .n9d q _ j key => .n7 (nommOf st tab q)
-      (.n2 (.n0 1) (.n1 (bellAt st tab j).fol) (some (bellAt st tab j, key.map st.val)))
+      (.n2 (.n0 1) (.n1 (bellAt st tab j).fol) (some (bellAt st tab j, key.map st.val, Sock.dunno)))
   | .n9u q ax j key => .n7 (nommOf st tab q)
-      (.n2 (.n0 1) (.n0 ax) (some (bellAt st tab j, key.map st.val)))
+      (.n2 (.n0 1) (.n0 ax) (some (bellAt st tab j, key.map st.val, Sock.dunno)))
   | .n9i q ax => .n7 (nommOf st tab q) (.n2 (.n0 1) (.n0 ax) none)
   | .n9inl q _ _ body => .n7 (nommOf st tab q) (.n7 (.n0 1) (nommOf st tab body))
   | .n10 ax p q => .n10 ax (nommOf st tab p) (nommOf st tab q)
@@ -176,7 +176,7 @@ def nommOf (st : Store) (tab : Tr Row) : Cert → Nomm
   | .n11d tag p q body => .n11d tag (nommOf st tab p) (nommOf st tab q) (st.val body)
   | .mean p j q body key => .mean (nommOf st tab p) (bellAt st tab j) (nommOf st tab q) (st.val body)
       (key.map st.val)
-  | .memo j key body => .n2 (.n0 1) (.n1 (st.val body)) (some (bellAt st tab j, key.map st.val))
+  | .memo j key body => .n2 (.n0 1) (.n1 (st.val body)) (some (bellAt st tab j, key.map st.val, Sock.dunno))
   | .bare g => .n2 (.n0 1) (.n1 (st.val g)) none
 
 /-! ## The check -/
@@ -255,7 +255,7 @@ def chk (st : Store) (tab : Tr Row) (n base : Nat) : Cert → Knowledge → Ref 
         gd (tc.1.beq (.a Tag.memo) && hn.2.beq body && body.beq (.r row.f) && k.le st row.k)
           ((ev st n k tc.2).bind fun _ => some (Knowledge.subst st base k row.cl))
   | .bare g, _, f => (st.arg2 11 f).bind fun hn =>
-      gd (hn.1.beq (.a Tag.bare) && f.beq g) (some .any)
+      gd (hn.1.beq (.a Tag.bare) && hn.2.beq g) (some .any)
 
 /-! ## The check does not read the nouns of a store -/
 

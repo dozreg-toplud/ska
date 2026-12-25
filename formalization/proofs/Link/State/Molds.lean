@@ -8,13 +8,13 @@ The Lean side of the entries of `proofs/generated/tools/linkgen/molds.txt`: for 
 the encoder's equation at the constructor (the three are structures, not recursive: a script names the equation, not
 the definition) and the shape lemmas (every value is a cell).
 
-* **`long-ska`** (Hoon 752): the model has no one type for it (the arms take the long state `LongB M`, the jets
+* **`long-ska`** (Hoon 804): the model has no one type for it (the arms take the long state `LongB M`, the jets
   state `JX M Regs` and nothing for `pend.jets`): `LongSka` is the three together, and its encoder is the bridge's
   (`Frame.longNoun`: what `Frame.bridge` reads and writes at axis 14 of the core is `[%0 long-ska ~ cache]` of
   it).  `back.cole` is not a field: it is written as the inverse jug of `call.cole` (`Jug.backNoun`).
-* **`ska-state`** (Hoon 721): the model's `SkaState FinMap Total.Regs` with the model's `SkaState.toNoun`, the
+* **`ska-state`** (Hoon 773): the model's `SkaState FinMap Total.Regs` with the model's `SkaState.toNoun`, the
   registrations by `Total.Regs.toNoun` (`[root core batt arms new]`).
-* **`comp-cache`** (Hoon 3044): the model's `PokeM.Cache FinMap TM (CRX FinMap)` with `Frame.cacheNoun`.
+* **`comp-cache`** (Hoon 3130): the model's `PokeM.Cache FinMap TM (CRX FinMap)` with `Frame.cacheNoun`.
 
 NOT DONE: no generated arm was tried on these entries.  Every field of the three is a bell-keyed or identity-keyed map
 or set (`FinMap`).

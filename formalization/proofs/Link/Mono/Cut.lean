@@ -14,7 +14,7 @@ hypotheses.  Both are theorems (`compileSccPartsLinkAtMember` of `RunParts.lean`
 
 * `CompileSccPartsLinkAtMember` (`CompiledLinks.lean`): the callee links of the n-ary compile, here
   at the root `b` of the trap.  The closing induction of `+compile-scc` runs under it at the class of `b` (Hoon
-  3428) and at the class of every bell that the walk by subject asks (4596).
+  3514) and at the class of every bell that the walk by subject asks (4682).
 * `RunLinkInCompileUnary` (the text below): the gate of `+run` at `mono` `&` at the door of the trap
   (`HT2U` of `RunGate.lean`), at the state of the call.
 
@@ -23,19 +23,19 @@ the state (the antecedent `ColeRing s.jets.cole`) goes to both hypotheses and to
 the n-ary compile (`manyFin_drv`); "a bell with flags has code" (the antecedent `FlagsIn s.jets.flags s.long.code`,
 `proofs/Link/State/FlagsIn.lean`) goes to both hypotheses and is not read here.
 
-THE PROOF, in the order of the Hoon (3423 to 3448):
+THE PROOF, in the order of the Hoon (3509 to 3534):
 
 1. the model's arm returned, so `demandRun` returned: `unaryCtx` names the plan's cache `U` (with `B1Ctx` at
    `b`), the code nomm, the model's walk under `U`, and says the end cache is a cut of `U`;
-2. `=^  n  cache.gen  (compile-scc-in ..)` (3428): `closeAt` at the root `b`; the Nock returns the member map
+2. `=^  n  cache.gen  (compile-scc-in ..)` (3514): `closeAt` at the root `b`; the Nock returns the member map
    and a cache `c1` that the model reads as the end of a derivation `Dem`;
-3. `(run & nomm [%done ~] ~ ~)` (3441): `RunLinkInCompileUnary` at the predicate `PU`, its leaf given by `leafU` (the closing
+3. `(run & nomm [%done ~] ~)` (3525): `RunLinkInCompileUnary` at the predicate `PU`, its leaf given by `leafU` (the closing
    induction at every ask, the two links of `+callee-compiled`); the walk returns under the cache `c2` that the
    Nock leaves and under no cut of a later cache at an ask;
 4. so `DemU` of `proofs/Total` holds of `c2` (`demU_of_walk`), the bridge gives that the model reads `c2` as the end cache of
    `demandRun` (`bridgeUX_run`), and `c2`, the member map are those of `unaryArmX` (`armEndU_eq`);
-5. `+kerf` (3443: the row of the walk's kernel, `kerf_runs_nomm`; `drop` is `|` behind the walk at `mono` `&`,
-   `runModel_true_drop_gen0`), `+to-straight` (3445: T5, the theorem `ht5_drv`), and the trap's own Nock
+5. `+kerf` (3528: the row of the walk's kernel, `kerf_runs_nomm`; `drop` is `|` behind the walk at `mono` `&`,
+   `runModel_true_drop_gen0`), `+to-straight` (3530: T5, the theorem `ht5_drv`), and the trap's own Nock
    (`cuTrap_compileSccContext`).
 -/
 
@@ -220,7 +220,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   dsimp only at hkerf hts
   have hrs' : liftS (runLCHR (S := LS) (Map := TM)
       (Drv.envOf (TX s q) (OX s q b).1 (r.1.map fun e => (e.1, e.2.need)) [] r.2.1) (sndOf (TX s q).code) true
-      Option.none nm CGoalL.done []) (GenSf.ofGen gen0) = some (nex, s1) := hrs
+      nm CGoalL.done []) (GenSf.ofGen gen0) = some (nex, s1) := hrs
   obtain ⟨c2, asks, ⟨hRD, hA⟩, hP2, ⟨hG1, hG2⟩, hnk2⟩ :=
     HR m (r.1.map fun e => (e.1, e.2.need)) r.2.1 hC hle0
       (PU (TX s q) (OX s q) ((Treap.tap s.long.code).length + 1) q.2 (cacheOf (wsccs s q.2).cache) r.2.1 c1.1)
@@ -252,7 +252,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
   have h5 : unaryDone (Drv.envOf (TX s q) (OX s q b).1 (r.1.map fun e => (e.1, e.2.need)) [] (cacheOf c2))
       (sndOf (TX s q).code) nm = some sm := by
     have e : runModel true (Drv.envOf (TX s q) (OX s q b).1 (r.1.map fun e => (e.1, e.2.need)) [] (cacheOf c2))
-        (sndOf (TX s q).code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := hG1
+        (sndOf (TX s q).code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := hG1
     unfold unaryDone
     rw [e]
     simp only [Option.bind_some]
@@ -262,7 +262,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP RGN s)
       unaryDone (Drv.envOf (TX s q) (OX s q b).1 (r.1.map fun e => (e.1, e.2.need)) [] x)
         (sndOf (TX s q).code) nm = Option.none := fun x hx => by
     have e : runModel true (Drv.envOf (TX s q) (OX s q b).1 (r.1.map fun e => (e.1, e.2.need)) [] x)
-        (sndOf (TX s q).code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = Option.none := hG2 x hx
+        (sndOf (TX s q).code) nm CGoalL.done [] (GenSf.ofGen gen0) = Option.none := hG2 x hx
     unfold unaryDone
     rw [e]
     rfl

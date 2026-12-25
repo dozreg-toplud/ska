@@ -160,6 +160,7 @@ proofs/Link/Support/OnceLay.lean
 proofs/Link/Support/OnceNeedHasNone.lean
 proofs/Link/Support/OnceNommG.lean
 proofs/Link/Support/OnceSoundFar.lean
+proofs/Link/Support/OnceCellSound.lean
 proofs/Link/Support/OnceUsesUp.lean
 proofs/Link/Molds/Op.lean
 proofs/Link/Optimizer/OptBranch.lean
@@ -405,7 +406,6 @@ proofs/Sound/Analysis/FolLoopFacts.lean
 proofs/Sound/Analysis/FolLoopProd.lean
 proofs/Sound/Analysis/FolLoopRel.lean
 proofs/Sound/Analysis/FolLoopSound.lean
-proofs/Sound/Analysis/FolNorm.lean
 proofs/Sound/Analysis/FolRel.lean
 proofs/Sound/Analysis/FolWeight.lean
 proofs/Sound/Analysis/GraphClose.lean
@@ -424,7 +424,6 @@ proofs/Sound/Interpreter/MinkCrash.lean
 proofs/Sound/Interpreter/MinkExec.lean
 proofs/Sound/Interpreter/MinkFuel.lean
 proofs/Sound/Interpreter/MinkTrace.lean
-proofs/Sound/Interpreter/NokBare.lean
 proofs/Sound/Analysis/NommAgree.lean
 proofs/Sound/Analysis/NommSem.lean
 proofs/Sound/Analysis/PassClosure.lean

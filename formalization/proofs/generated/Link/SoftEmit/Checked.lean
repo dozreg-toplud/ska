@@ -66,39 +66,38 @@ theorem tn36_sock_normal : tn36.all (rowU base) = true := Tr.all_node row64_sock
 theorem tn37_sock_normal : tn37.all (rowU base) = true := Tr.all_node row32_sock_normal tn36_sock_normal Tr.all_nil
 theorem tn38_sock_normal : tn38.all (rowU base) = true := Tr.all_node row48_sock_normal Tr.all_nil Tr.all_nil
 theorem tn39_sock_normal : tn39.all (rowU base) = true := Tr.all_node row16_sock_normal tn37_sock_normal tn38_sock_normal
-theorem tn40_sock_normal : tn40.all (rowU base) = true := Tr.all_node row72_sock_normal Tr.all_nil Tr.all_nil
-theorem tn41_sock_normal : tn41.all (rowU base) = true := Tr.all_node row40_sock_normal tn40_sock_normal Tr.all_nil
-theorem tn42_sock_normal : tn42.all (rowU base) = true := Tr.all_node row56_sock_normal Tr.all_nil Tr.all_nil
-theorem tn43_sock_normal : tn43.all (rowU base) = true := Tr.all_node row24_sock_normal tn41_sock_normal tn42_sock_normal
-theorem tn44_sock_normal : tn44.all (rowU base) = true := Tr.all_node row8_sock_normal tn39_sock_normal tn43_sock_normal
-theorem tn45_sock_normal : tn45.all (rowU base) = true := Tr.all_node row68_sock_normal Tr.all_nil Tr.all_nil
-theorem tn46_sock_normal : tn46.all (rowU base) = true := Tr.all_node row36_sock_normal tn45_sock_normal Tr.all_nil
-theorem tn47_sock_normal : tn47.all (rowU base) = true := Tr.all_node row52_sock_normal Tr.all_nil Tr.all_nil
-theorem tn48_sock_normal : tn48.all (rowU base) = true := Tr.all_node row20_sock_normal tn46_sock_normal tn47_sock_normal
-theorem tn49_sock_normal : tn49.all (rowU base) = true := Tr.all_node row44_sock_normal Tr.all_nil Tr.all_nil
-theorem tn50_sock_normal : tn50.all (rowU base) = true := Tr.all_node row60_sock_normal Tr.all_nil Tr.all_nil
-theorem tn51_sock_normal : tn51.all (rowU base) = true := Tr.all_node row28_sock_normal tn49_sock_normal tn50_sock_normal
-theorem tn52_sock_normal : tn52.all (rowU base) = true := Tr.all_node row12_sock_normal tn48_sock_normal tn51_sock_normal
-theorem tn53_sock_normal : tn53.all (rowU base) = true := Tr.all_node row4_sock_normal tn44_sock_normal tn52_sock_normal
-theorem tn54_sock_normal : tn54.all (rowU base) = true := Tr.all_node row66_sock_normal Tr.all_nil Tr.all_nil
-theorem tn55_sock_normal : tn55.all (rowU base) = true := Tr.all_node row34_sock_normal tn54_sock_normal Tr.all_nil
-theorem tn56_sock_normal : tn56.all (rowU base) = true := Tr.all_node row50_sock_normal Tr.all_nil Tr.all_nil
-theorem tn57_sock_normal : tn57.all (rowU base) = true := Tr.all_node row18_sock_normal tn55_sock_normal tn56_sock_normal
-theorem tn58_sock_normal : tn58.all (rowU base) = true := Tr.all_node row42_sock_normal Tr.all_nil Tr.all_nil
-theorem tn59_sock_normal : tn59.all (rowU base) = true := Tr.all_node row58_sock_normal Tr.all_nil Tr.all_nil
-theorem tn60_sock_normal : tn60.all (rowU base) = true := Tr.all_node row26_sock_normal tn58_sock_normal tn59_sock_normal
-theorem tn61_sock_normal : tn61.all (rowU base) = true := Tr.all_node row10_sock_normal tn57_sock_normal tn60_sock_normal
-theorem tn62_sock_normal : tn62.all (rowU base) = true := Tr.all_node row70_sock_normal Tr.all_nil Tr.all_nil
-theorem tn63_sock_normal : tn63.all (rowU base) = true := Tr.all_node row38_sock_normal tn62_sock_normal Tr.all_nil
-theorem tn64_sock_normal : tn64.all (rowU base) = true := Tr.all_node row54_sock_normal Tr.all_nil Tr.all_nil
-theorem tn65_sock_normal : tn65.all (rowU base) = true := Tr.all_node row22_sock_normal tn63_sock_normal tn64_sock_normal
-theorem tn66_sock_normal : tn66.all (rowU base) = true := Tr.all_node row46_sock_normal Tr.all_nil Tr.all_nil
-theorem tn67_sock_normal : tn67.all (rowU base) = true := Tr.all_node row62_sock_normal Tr.all_nil Tr.all_nil
-theorem tn68_sock_normal : tn68.all (rowU base) = true := Tr.all_node row30_sock_normal tn66_sock_normal tn67_sock_normal
-theorem tn69_sock_normal : tn69.all (rowU base) = true := Tr.all_node row14_sock_normal tn65_sock_normal tn68_sock_normal
-theorem tn70_sock_normal : tn70.all (rowU base) = true := Tr.all_node row6_sock_normal tn61_sock_normal tn69_sock_normal
-theorem tn71_sock_normal : tn71.all (rowU base) = true := Tr.all_node row2_sock_normal tn53_sock_normal tn70_sock_normal
-theorem tn72_sock_normal : tn72.all (rowU base) = true := Tr.all_node row0_sock_normal tn35_sock_normal tn71_sock_normal
+theorem tn40_sock_normal : tn40.all (rowU base) = true := Tr.all_node row40_sock_normal Tr.all_nil Tr.all_nil
+theorem tn41_sock_normal : tn41.all (rowU base) = true := Tr.all_node row56_sock_normal Tr.all_nil Tr.all_nil
+theorem tn42_sock_normal : tn42.all (rowU base) = true := Tr.all_node row24_sock_normal tn40_sock_normal tn41_sock_normal
+theorem tn43_sock_normal : tn43.all (rowU base) = true := Tr.all_node row8_sock_normal tn39_sock_normal tn42_sock_normal
+theorem tn44_sock_normal : tn44.all (rowU base) = true := Tr.all_node row68_sock_normal Tr.all_nil Tr.all_nil
+theorem tn45_sock_normal : tn45.all (rowU base) = true := Tr.all_node row36_sock_normal tn44_sock_normal Tr.all_nil
+theorem tn46_sock_normal : tn46.all (rowU base) = true := Tr.all_node row52_sock_normal Tr.all_nil Tr.all_nil
+theorem tn47_sock_normal : tn47.all (rowU base) = true := Tr.all_node row20_sock_normal tn45_sock_normal tn46_sock_normal
+theorem tn48_sock_normal : tn48.all (rowU base) = true := Tr.all_node row44_sock_normal Tr.all_nil Tr.all_nil
+theorem tn49_sock_normal : tn49.all (rowU base) = true := Tr.all_node row60_sock_normal Tr.all_nil Tr.all_nil
+theorem tn50_sock_normal : tn50.all (rowU base) = true := Tr.all_node row28_sock_normal tn48_sock_normal tn49_sock_normal
+theorem tn51_sock_normal : tn51.all (rowU base) = true := Tr.all_node row12_sock_normal tn47_sock_normal tn50_sock_normal
+theorem tn52_sock_normal : tn52.all (rowU base) = true := Tr.all_node row4_sock_normal tn43_sock_normal tn51_sock_normal
+theorem tn53_sock_normal : tn53.all (rowU base) = true := Tr.all_node row66_sock_normal Tr.all_nil Tr.all_nil
+theorem tn54_sock_normal : tn54.all (rowU base) = true := Tr.all_node row34_sock_normal tn53_sock_normal Tr.all_nil
+theorem tn55_sock_normal : tn55.all (rowU base) = true := Tr.all_node row50_sock_normal Tr.all_nil Tr.all_nil
+theorem tn56_sock_normal : tn56.all (rowU base) = true := Tr.all_node row18_sock_normal tn54_sock_normal tn55_sock_normal
+theorem tn57_sock_normal : tn57.all (rowU base) = true := Tr.all_node row42_sock_normal Tr.all_nil Tr.all_nil
+theorem tn58_sock_normal : tn58.all (rowU base) = true := Tr.all_node row58_sock_normal Tr.all_nil Tr.all_nil
+theorem tn59_sock_normal : tn59.all (rowU base) = true := Tr.all_node row26_sock_normal tn57_sock_normal tn58_sock_normal
+theorem tn60_sock_normal : tn60.all (rowU base) = true := Tr.all_node row10_sock_normal tn56_sock_normal tn59_sock_normal
+theorem tn61_sock_normal : tn61.all (rowU base) = true := Tr.all_node row70_sock_normal Tr.all_nil Tr.all_nil
+theorem tn62_sock_normal : tn62.all (rowU base) = true := Tr.all_node row38_sock_normal tn61_sock_normal Tr.all_nil
+theorem tn63_sock_normal : tn63.all (rowU base) = true := Tr.all_node row54_sock_normal Tr.all_nil Tr.all_nil
+theorem tn64_sock_normal : tn64.all (rowU base) = true := Tr.all_node row22_sock_normal tn62_sock_normal tn63_sock_normal
+theorem tn65_sock_normal : tn65.all (rowU base) = true := Tr.all_node row46_sock_normal Tr.all_nil Tr.all_nil
+theorem tn66_sock_normal : tn66.all (rowU base) = true := Tr.all_node row62_sock_normal Tr.all_nil Tr.all_nil
+theorem tn67_sock_normal : tn67.all (rowU base) = true := Tr.all_node row30_sock_normal tn65_sock_normal tn66_sock_normal
+theorem tn68_sock_normal : tn68.all (rowU base) = true := Tr.all_node row14_sock_normal tn64_sock_normal tn67_sock_normal
+theorem tn69_sock_normal : tn69.all (rowU base) = true := Tr.all_node row6_sock_normal tn60_sock_normal tn68_sock_normal
+theorem tn70_sock_normal : tn70.all (rowU base) = true := Tr.all_node row2_sock_normal tn52_sock_normal tn69_sock_normal
+theorem tn71_sock_normal : tn71.all (rowU base) = true := Tr.all_node row0_sock_normal tn35_sock_normal tn70_sock_normal
 
 theorem tn0_claim_checked : tn0.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row63_claim_checked Tr.all_nil Tr.all_nil
 theorem tn1_claim_checked : tn1.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row31_claim_checked tn0_claim_checked Tr.all_nil
@@ -140,44 +139,43 @@ theorem tn36_claim_checked : tn36.all (rowCl (store.vars base) table fuel base) 
 theorem tn37_claim_checked : tn37.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row32_claim_checked tn36_claim_checked Tr.all_nil
 theorem tn38_claim_checked : tn38.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row48_claim_checked Tr.all_nil Tr.all_nil
 theorem tn39_claim_checked : tn39.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row16_claim_checked tn37_claim_checked tn38_claim_checked
-theorem tn40_claim_checked : tn40.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row72_claim_checked Tr.all_nil Tr.all_nil
-theorem tn41_claim_checked : tn41.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row40_claim_checked tn40_claim_checked Tr.all_nil
-theorem tn42_claim_checked : tn42.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row56_claim_checked Tr.all_nil Tr.all_nil
-theorem tn43_claim_checked : tn43.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row24_claim_checked tn41_claim_checked tn42_claim_checked
-theorem tn44_claim_checked : tn44.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row8_claim_checked tn39_claim_checked tn43_claim_checked
-theorem tn45_claim_checked : tn45.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row68_claim_checked Tr.all_nil Tr.all_nil
-theorem tn46_claim_checked : tn46.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row36_claim_checked tn45_claim_checked Tr.all_nil
-theorem tn47_claim_checked : tn47.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row52_claim_checked Tr.all_nil Tr.all_nil
-theorem tn48_claim_checked : tn48.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row20_claim_checked tn46_claim_checked tn47_claim_checked
-theorem tn49_claim_checked : tn49.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row44_claim_checked Tr.all_nil Tr.all_nil
-theorem tn50_claim_checked : tn50.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row60_claim_checked Tr.all_nil Tr.all_nil
-theorem tn51_claim_checked : tn51.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row28_claim_checked tn49_claim_checked tn50_claim_checked
-theorem tn52_claim_checked : tn52.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row12_claim_checked tn48_claim_checked tn51_claim_checked
-theorem tn53_claim_checked : tn53.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row4_claim_checked tn44_claim_checked tn52_claim_checked
-theorem tn54_claim_checked : tn54.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row66_claim_checked Tr.all_nil Tr.all_nil
-theorem tn55_claim_checked : tn55.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row34_claim_checked tn54_claim_checked Tr.all_nil
-theorem tn56_claim_checked : tn56.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row50_claim_checked Tr.all_nil Tr.all_nil
-theorem tn57_claim_checked : tn57.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row18_claim_checked tn55_claim_checked tn56_claim_checked
-theorem tn58_claim_checked : tn58.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row42_claim_checked Tr.all_nil Tr.all_nil
-theorem tn59_claim_checked : tn59.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row58_claim_checked Tr.all_nil Tr.all_nil
-theorem tn60_claim_checked : tn60.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row26_claim_checked tn58_claim_checked tn59_claim_checked
-theorem tn61_claim_checked : tn61.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row10_claim_checked tn57_claim_checked tn60_claim_checked
-theorem tn62_claim_checked : tn62.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row70_claim_checked Tr.all_nil Tr.all_nil
-theorem tn63_claim_checked : tn63.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row38_claim_checked tn62_claim_checked Tr.all_nil
-theorem tn64_claim_checked : tn64.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row54_claim_checked Tr.all_nil Tr.all_nil
-theorem tn65_claim_checked : tn65.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row22_claim_checked tn63_claim_checked tn64_claim_checked
-theorem tn66_claim_checked : tn66.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row46_claim_checked Tr.all_nil Tr.all_nil
-theorem tn67_claim_checked : tn67.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row62_claim_checked Tr.all_nil Tr.all_nil
-theorem tn68_claim_checked : tn68.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row30_claim_checked tn66_claim_checked tn67_claim_checked
-theorem tn69_claim_checked : tn69.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row14_claim_checked tn65_claim_checked tn68_claim_checked
-theorem tn70_claim_checked : tn70.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row6_claim_checked tn61_claim_checked tn69_claim_checked
-theorem tn71_claim_checked : tn71.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row2_claim_checked tn53_claim_checked tn70_claim_checked
-theorem tn72_claim_checked : tn72.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row0_claim_checked tn35_claim_checked tn71_claim_checked
+theorem tn40_claim_checked : tn40.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row40_claim_checked Tr.all_nil Tr.all_nil
+theorem tn41_claim_checked : tn41.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row56_claim_checked Tr.all_nil Tr.all_nil
+theorem tn42_claim_checked : tn42.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row24_claim_checked tn40_claim_checked tn41_claim_checked
+theorem tn43_claim_checked : tn43.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row8_claim_checked tn39_claim_checked tn42_claim_checked
+theorem tn44_claim_checked : tn44.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row68_claim_checked Tr.all_nil Tr.all_nil
+theorem tn45_claim_checked : tn45.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row36_claim_checked tn44_claim_checked Tr.all_nil
+theorem tn46_claim_checked : tn46.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row52_claim_checked Tr.all_nil Tr.all_nil
+theorem tn47_claim_checked : tn47.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row20_claim_checked tn45_claim_checked tn46_claim_checked
+theorem tn48_claim_checked : tn48.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row44_claim_checked Tr.all_nil Tr.all_nil
+theorem tn49_claim_checked : tn49.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row60_claim_checked Tr.all_nil Tr.all_nil
+theorem tn50_claim_checked : tn50.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row28_claim_checked tn48_claim_checked tn49_claim_checked
+theorem tn51_claim_checked : tn51.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row12_claim_checked tn47_claim_checked tn50_claim_checked
+theorem tn52_claim_checked : tn52.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row4_claim_checked tn43_claim_checked tn51_claim_checked
+theorem tn53_claim_checked : tn53.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row66_claim_checked Tr.all_nil Tr.all_nil
+theorem tn54_claim_checked : tn54.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row34_claim_checked tn53_claim_checked Tr.all_nil
+theorem tn55_claim_checked : tn55.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row50_claim_checked Tr.all_nil Tr.all_nil
+theorem tn56_claim_checked : tn56.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row18_claim_checked tn54_claim_checked tn55_claim_checked
+theorem tn57_claim_checked : tn57.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row42_claim_checked Tr.all_nil Tr.all_nil
+theorem tn58_claim_checked : tn58.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row58_claim_checked Tr.all_nil Tr.all_nil
+theorem tn59_claim_checked : tn59.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row26_claim_checked tn57_claim_checked tn58_claim_checked
+theorem tn60_claim_checked : tn60.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row10_claim_checked tn56_claim_checked tn59_claim_checked
+theorem tn61_claim_checked : tn61.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row70_claim_checked Tr.all_nil Tr.all_nil
+theorem tn62_claim_checked : tn62.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row38_claim_checked tn61_claim_checked Tr.all_nil
+theorem tn63_claim_checked : tn63.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row54_claim_checked Tr.all_nil Tr.all_nil
+theorem tn64_claim_checked : tn64.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row22_claim_checked tn62_claim_checked tn63_claim_checked
+theorem tn65_claim_checked : tn65.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row46_claim_checked Tr.all_nil Tr.all_nil
+theorem tn66_claim_checked : tn66.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row62_claim_checked Tr.all_nil Tr.all_nil
+theorem tn67_claim_checked : tn67.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row30_claim_checked tn65_claim_checked tn66_claim_checked
+theorem tn68_claim_checked : tn68.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row14_claim_checked tn64_claim_checked tn67_claim_checked
+theorem tn69_claim_checked : tn69.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row6_claim_checked tn60_claim_checked tn68_claim_checked
+theorem tn70_claim_checked : tn70.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row2_claim_checked tn52_claim_checked tn69_claim_checked
+theorem tn71_claim_checked : tn71.all (rowCl (store.vars base) table fuel base) = true := Tr.all_node row0_claim_checked tn35_claim_checked tn70_claim_checked
 
-theorem table_socks_normal : table.all (rowU base) = true := tn72_sock_normal
+theorem table_socks_normal : table.all (rowU base) = true := tn71_sock_normal
 
 /-- Every row with a claim passes the walk (a row without one is not walked). -/
-theorem table_claims_checked : table.all (rowCl (store.vars base) table fuel base) = true := tn72_claim_checked
+theorem table_claims_checked : table.all (rowCl (store.vars base) table fuel base) = true := tn71_claim_checked
 
 
 end Gen.SoftEmit

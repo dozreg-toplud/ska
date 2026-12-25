@@ -34,10 +34,10 @@ theorem ok_callLMR : Ok.ok (@Comp.callLMR S _ Map _) := by dk_def Comp.callLMR
 
 /-- The walk with hints and rings keeps `drop`, either value of `mono`, any look set and any map. -/
 theorem runLCHR_drop [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool)
-    (sup : Option Nomm) (nm : Nomm) (goal : CGoalL S) (region : List Nat) (g g' : Comp.Gen Map) (nex : NextL S)
-    (e : runLCHR env snd mono sup nm goal region g = some (nex, g')) : g'.drop = g.drop :=
+    (nm : Nomm) (goal : CGoalL S) (region : List Nat) (g g' : Comp.Gen Map) (nex : NextL S)
+    (e : runLCHR env snd mono nm goal region g = some (nex, g')) : g'.drop = g.drop :=
   (ok_runLCX env (OkTriv.triv _) (callLMR env mono) (ok_callLMR env (OkTriv.triv _) mono (OkTriv.triv _))
-    (some (snd, mono)) (OkTriv.triv _) sup (OkTriv.triv _) nm (OkTriv.triv _) goal (OkTriv.triv _) region
+    (some (snd, mono)) (OkTriv.triv _) nm (OkTriv.triv _) goal (OkTriv.triv _) region
     (OkTriv.triv _)).keep g nex g' e
 
 end Formalization.SkaModel.DK
@@ -50,11 +50,11 @@ open Formalization.SkaModel.Raw.RawStGenCheck
 /-- **`drop` is `|` behind `+run` at `mono` `&` from the first state of a compile.** -/
 theorem runModel_true_drop_gen0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS)
     (s1 : GenSf TM) :
-    runModel true env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → s1.g.drop = false := by
+    runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → s1.g.drop = false := by
   intro h
-  have h' : liftS (runLCHR (S := LS) (Map := TM) env snd true none nm CGoalL.done []) (GenSf.ofGen gen0) =
+  have h' : liftS (runLCHR (S := LS) (Map := TM) env snd true nm CGoalL.done []) (GenSf.ofGen gen0) =
       some (nex, s1) := h
-  exact ((DK.ok_liftS ⟨fun g a g' e => DK.runLCHR_drop env snd true none nm CGoalL.done [] g g' a e⟩).keep _ nex s1
+  exact ((DK.ok_liftS ⟨fun g a g' e => DK.runLCHR_drop env snd true nm CGoalL.done [] g g' a e⟩).keep _ nex s1
     h').trans rfl
 
 end Formalization.SkaModel.RunSpec

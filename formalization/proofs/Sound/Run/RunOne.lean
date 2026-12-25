@@ -8,13 +8,13 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for `[%1 p]` toward a goal without a need
 
-The case `[%1 *]` of `$` of `+run` (Hoon lines 3924 to 3936 for a goal `%done` or `%pick`).  It is the base case
+The case `[%1 *]` of `$` of `+run` (Hoon lines 4024 to 4035 for a goal `%done` or `%pick`).  It is the base case
 that shows the hypotheses of `six_flat` (`RunSix.lean`) can be met: `RunLawA` and `RunLawHA` hold of `[%1 k]` for every `k`.
 
-* `%done` (3927): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
+* `%done` (4026): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
   block: under `%done` their nouns have the parts (`DoneRiders`), so the block returns `k`.
-* `%pick` with `k` `0` or `1` (3933, 3934): no code, `then.nex` is the goal's target `z` or `o`.
-* `%pick` with another `k` (3932): `+bomb`, the block `[~ ~ %bom ~]`.  It crashes with the trace it is entered
+* `%pick` with `k` `0` or `1` (4033, 4034): no code, `then.nex` is the goal's target `z` or `o`.
+* `%pick` with another `k` (4032): `+bomb`, the block `[~ ~ %bom ~]`.  It crashes with the trace it is entered
   with, whether a rider's fetch crashes first or not.
 
 `one_flat` is the case for `runLCX` over any call law and hint setting; `run_one_flat` (`mono` `|`) and
@@ -127,11 +127,11 @@ theorem new_block_reqs {s : GenSf TM} (hok : StOK s) (w : World σ) (subj : Noun
 /-- **(RUN) for `[%1 k]` toward a goal without a need**, for `runLCX` over any call law and hint setting. -/
 theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (k : Noun)
+      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (k : Noun)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {G : GenSf TM → Lazy LS → Prop}
     (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLawGA ans gul G pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code sup
+    RunLawGA ans gul G pre (fun goal region => liftS (runLCX env call hint (Nomm.n1 k) goal region)) env code
       (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat hps hok hG _
   refine ⟨hpre.same (liftS_soft h).1 hps, ?_⟩
@@ -301,21 +301,19 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             rfl
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.** -/
-theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLawA ans gul Ev G env snd code sup (Nomm.n1 k) := by
+theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
+    RunLawA ans gul Ev G env snd code (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat
-  have h' : liftS (runLCX env (callL env) Option.none sup (Nomm.n1 k) goal region) sa = some (nex, sb) := by
+  have h' : liftS (runLCX env (callL env) Option.none (Nomm.n1 k) goal region) sa = some (nex, sb) := by
     cases goal with
     | next laz th => cases hflat
     | done => simpa [runLCS2, runLC, runLCG] using h
     | pick z o => simpa [runLCS2, runLC, runLCG] using h
-  exact one_flat (gul := gul) env code _ _ sup k PreOK.envIf hG0 goal region sa sb nex h' hflat
+  exact one_flat (gul := gul) env code _ _ k PreOK.envIf hG0 goal region sa sb nex h' hflat
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `&`.** -/
-theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLawHA ans gul G env snd code sup (Nomm.n1 k) :=
-  one_flat (gul := gul) env code _ _ sup k PreOK.none hG0
+theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
+    RunLawHA ans gul G env snd code (Nomm.n1 k) :=
+  one_flat (gul := gul) env code _ _ k PreOK.none hG0
 
 end Formalization.SkaModel.RunSpec

@@ -25,26 +25,26 @@ open Formalization.SkaModel.Total
 open Formalization.SkaModel.Raw.RawStGenCheck (TM)
 open Lazy
 
-theorem re_inv {g g' : Gen TM} {r : Nat} (h : re g = some (r, g')) : g'.bo = g.bo := by
-  have h' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (r, g') := h
+theorem re_inv {g g' : Comp.Gen TM} {r : Nat} (h : re g = some (r, g')) : g'.bo = g.bo := by
+  have h' : some (g.re, ({ g with re := g.re + 1 } : Comp.Gen TM)) = some (r, g') := h
   cases h'
   rfl
 
-theorem emir_inv {o : Nat} {b : Blob} {g g' : Gen TM} {u : Unit} (h : emir o b g = some (u, g')) :
+theorem emir_inv {o : Nat} {b : Blob} {g g' : Comp.Gen TM} {u : Unit} (h : emir o b g = some (u, g')) :
     g'.bo = g.bo := by
-  have h' : some ((), if g.drop = true then g else ({ g with blocks := HoonMap.put g.blocks o b } : Gen TM)) =
+  have h' : some ((), if g.drop = true then g else ({ g with blocks := HoonMap.put g.blocks o b } : Comp.Gen TM)) =
       some (u, g') := h
   cases h'
   split <;> rfl
 
-theorem pureC_inv {α : Type} {a b : α} {g g' : Gen TM} (h : (pure a : CM TM α) g = some (b, g')) :
+theorem pureC_inv {α : Type} {a b : α} {g g' : Comp.Gen TM} (h : (pure a : CM TM α) g = some (b, g')) :
     a = b ∧ g = g' := by
   have h' : some (a, g) = some (b, g') := h
   cases h'
   exact ⟨rfl, rfl⟩
 
 /-- **Both needs of `+fork-need` have the shape of the need**, and the walk makes no block. -/
-theorem forkNeedGo_ord : ∀ (n : Need) {g g' : Gen TM} {n0 n1 : Need},
+theorem forkNeedGo_ord : ∀ (n : Need) {g g' : Comp.Gen TM} {n0 n1 : Need},
     forkNeedGo n g = some ((n0, n1), g') →
     needToOrd n0 = needToOrd n ∧ needToOrd n1 = needToOrd n ∧ g'.bo = g.bo
   | Need.none, g, g', n0, n1, h => by
@@ -96,7 +96,7 @@ theorem forkNeedGo_ord : ∀ (n : Need) {g g' : Gen TM} {n0 n1 : Need},
       by rw [b3, a3, re_inv e02, re_inv e01, re_inv e002, re_inv e001]⟩
 
 /-- `+fork-need`: the two needs have the shape of the need, and one block (the join) is made. -/
-theorem forkNeed_ord {n n0 n1 : Need} {o o0 o1 : Nat} {g g' : Gen TM}
+theorem forkNeed_ord {n n0 n1 : Need} {o o0 o1 : Nat} {g g' : Comp.Gen TM}
     (h : forkNeed n o o0 o1 g = some ((n0, n1), g')) :
     needToOrd n0 = needToOrd n ∧ needToOrd n1 = needToOrd n ∧ g'.bo = g.bo + 1 := by
   simp only [forkNeed] at h
@@ -112,7 +112,7 @@ theorem forkNeed_ord {n n0 n1 : Need} {o o0 o1 : Nat} {g g' : Gen TM}
 /-- **The fork join.**  The goal of `+run-shape` at `%6`, related by blocks to the goal of `+run` (neither has
 an entry), is related to both goals that `+fork-sure` makes for the branches; `+fork-sure` makes one block. -/
 theorem fork_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {s : SureO LS} {sur s0 s1 : Sure LS}
-    {o o0 o1 : Nat} {g g' : Gen TM} (hR : RelB sofs sofp ρ ⟨s, []⟩ ⟨sur, []⟩)
+    {o o0 o1 : Nat} {g g' : Comp.Gen TM} (hR : RelB sofs sofp ρ ⟨s, []⟩ ⟨sur, []⟩)
     (hrun : forkSure sur o o0 o1 g = some ((s0, s1), g')) :
     RelB sofs sofp ρ ⟨s, []⟩ ⟨s0, []⟩ ∧ RelB sofs sofp ρ ⟨s, []⟩ ⟨s1, []⟩ ∧ g'.bo = g.bo + 1 := by
   simp only [forkSure] at hrun

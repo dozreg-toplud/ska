@@ -7,7 +7,7 @@ import proofs.Model.Checks.Ska.RawStGenCheck
 op `%csm` whose memo key is an ATOM.  These are the forms that only `mono` `&` writes (the pessimistic blocks of
 `monoBlocksR`: `jumpOpR` / `callOpR` with `pes = some _`).  A `%csm` with a CELL key is NOT in the
 mark: the soft walk writes it too (a persistently memoized call: `keyBlockS`, `callOp` with `pes = none` on a
-cell key; Hoon lines 4001 and 4034, "persistent memoization: always %csm").
+cell key; Hoon lines 4087 and 4120, "persistent memoization: always %csm").
 
 This file holds the definition and its carried form only: `opOK` / `finOK` / `blobOK` are the Boolean tests of
 an op, a terminator and a block, `NoSubB` says every block of a block map passes, and `not_bySub_iff` ties the

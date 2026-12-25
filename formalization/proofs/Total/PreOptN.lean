@@ -10,7 +10,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `+optimize`, so the poke returns only if `+optimize` does.
 
 WHAT STANDS BETWEEN THE WALK AND THE STRAIGHT at mono `|` (the compile by arguments does not pass `+kerf`), in
-the Hoon's order (`member`, Hoon 3551 to 3608):
+the Hoon's order (`member`, Hoon 3637 to 3694):
 
 1. `+collapse-shape` (`collapseShapeS`): the shape of the subject, with registers allocated for it (`ned-final`);
 2. `+bake-need` (`bakeNeed`): the need without the leaves that the sock of the bell knows, and the registers to
@@ -164,9 +164,9 @@ theorem preViewN_noSoft {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get 
   simp [softHome_noSoft h, hq, reqOps_empty, e0, fillOps]
 
 /-- **The walk at mono `&` writes no soft call and no soft label.** -/
-theorem runModel_true_sofp {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {nm : Nomm}
+theorem runModel_true_sofp {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {goal : CGoalL LS} {region : List Nat} {s0 s1 : GenSf TM} {nex : NextL LS}
-    (h : runModel true env snd sup nm goal region s0 = some (nex, s1)) : s1.soft = s0.soft ∧ s1.sofp = s0.sofp := by
+    (h : runModel true env snd nm goal region s0 = some (nex, s1)) : s1.soft = s0.soft ∧ s1.sofp = s0.sofp := by
   unfold runModel at h
   simp only [if_true, liftS, Option.map_eq_some_iff] at h
   obtain ⟨p, -, e⟩ := h
@@ -183,7 +183,7 @@ def WalkPreN : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOptN nex s1
 
 /-! ## The steps behind the walk at mono `|` -/
@@ -198,7 +198,7 @@ def FinishOpt : Prop :=
     (out : MemOut TM) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → (∀ p, prev = some p → SNormO p) →
-    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOptN nex s1 → memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
 
 /-- **(OPT-INV) of one compile by arguments**, under the statics of the compile. -/
@@ -213,7 +213,7 @@ def MemberOpt : Prop :=
 theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
     (h : memberDone env snd b nm keep was prev topB = some out) :
-    ∃ nex s1, runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
+    ∃ nex s1, runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
   unfold memberDone at h
   split at h
   · cases h

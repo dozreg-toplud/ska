@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `+past-if`, `+lazy-bound` and the cases `%11` at mono `|`
 
 * `SndOK snd` (SND): `+sound` answers `&` at a need `%none`, `%this` or `%lax` (the first line of `+sound-far`, Hoon
-  7999 on: `?: ?=(?(%none %this %lax) -.ned) &`).  It is a hypothesis on the parameter `snd` of the model and is
+  8266 on: `?: ?=(?(%none %this %lax) -.ned) &`).  It is a hypothesis on the parameter `snd` of the model and is
   PROVED of the instance `sndOf cod` (`sndOK_sndOf`), so it is no premise of the final theorem.
 * `pastIfL_keeps`: `+past-if` returns under (SND): where its test is false the sure need asks
   something (an empty sure need has the need `%none`, where `+sound` holds), so `+ent-ne` does not crash, and the
@@ -183,13 +183,13 @@ theorem RunPost.past {s s1 s' : GenSf TM} {goal : CGoalL LS} {r r' : NextL LS} (
 
 /-- **A sub-run toward the need `H` while the need `W` waits, then `+copy`.** -/
 theorem run_copy {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
-    (hhp : Hinted env.cod p) (sup : Option Nomm) (region : List Nat) {H W : Lazy LS} (th : Jmp) {s : GenSf TM}
+    (hhp : Hinted env.cod p) (region : List Nat) {H W : Lazy LS} (th : Jmp) {s : GenSf TM}
     (hf : Fresh s) (hH : GoalOK s H) (hW : GoalOK s W) (ht : ThOK s th) (hs : SoftApart s W.ents H.ents)
     (ha : ApartT W H) :
     Ret (do
-        let nex1 ← R sup p (CGoalL.next H th) region
+        let nex1 ← R p (CGoalL.next H th) region
         copyLS nex1 W : CMS TM (NextL LS)) s (ConsPost s H W) := by
-  refine Ret.bind (hp hhp sup (CGoalL.next H th) region s hf (GoalPre.next hH ht)) fun nex1 s4 P4 => ?_
+  refine Ret.bind (hp hhp (CGoalL.next H th) region s hf (GoalPre.next hH ht)) fun nex1 s4 P4 => ?_
   have hN4 : GoalOK s4 W := hW.across P4.keeps P4.retire hs
   have hs4 : SoftApart s4 W.ents nex1.laz.ents := hs.post hW.old P4.keeps P4.origin
   have ha4 : ApartT W nex1.laz := ha.post hW P4.originW (fun x hx => P4.regOrigin x hx)
@@ -311,18 +311,18 @@ theorem RunPost.hint {s s1 s2 s3 s4 s5 s6 : GenSf TM} {goal : CGoalL LS} {nex ne
 /-- **`[%11 tag q]`**, the static hint. -/
 theorem runKeeps_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {q : Nomm}
     {body : Noun} (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n11s tag q body) := by
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨-, hhq⟩ := hh
   simp only [stepS]
   split
-  · exact hq hhq sup goal region s hf h0
+  · exact hq hhq goal region s hf h0
   · refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
     obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
     refine Ret.bind (pastIfL_keeps hs q region (hf.keepM k1.keepsM) hg1 ht1) fun nex' s2 L2 => ?_
     have hf2 : Fresh s2 := (hf.keepM k1.keepsM).keepM L2.keeps.keepsM
     refine Ret.bind (emitS_ret _ s2 L2.th.hop) fun epil s3 h => ?_
     obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
-    refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k3.keepsM)
+    refine Ret.bind (hq hhq _ region s3 (hf2.keepM k3.keepsM)
       (GoalPre.next (L2.need.keepL k3) (ThOK.fresh hf2 k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
     refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
     refine Ret.bind (emitS_ret _ s5 L5.th.hop) fun prol s6 h => ?_
@@ -334,18 +334,18 @@ theorem runKeeps_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
 theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {h q : Nomm}
     {body : Noun} (hh' : RunKeepsR env R h) (hq : RunKeepsR env R q) :
     StepKeeps env snd R (Nomm.n11d tag h q body) := by
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨-, hhh, hhq⟩ := hh
   simp only [stepS]
   split
-  · refine Ret.bind (hq hhq sup goal region s hf h0) fun nexFol s1 P1 => ?_
+  · refine Ret.bind (hq hhq goal region s hf h0) fun nexFol s1 P1 => ?_
     split
     · exact Ret.pure P1
     · refine Ret.bind (pastL_keeps (Hinted.some hhh) region P1.fresh P1.need P1.th) fun nexFol' s2 h2 => ?_
       obtain ⟨k2, hg2, hpast⟩ := h2
       have L2 : PastLike s1 s2 nexFol nexFol' := PastLike.of_past P1.fresh P1.th k2 hg2 hpast
       have P2 : RunPost s goal nexFol' s2 := P1.past L2
-      refine (run_copy hh' hhh sup region nexFol'.th P2.fresh (GoalOK.bunt s2) hg2 P2.th
+      refine (run_copy hh' hhh region nexFol'.th P2.fresh (GoalOK.bunt s2) hg2 P2.th
         (fun e he g hg => by cases hg)
         ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩).mono
         fun r s3 C => ?_
@@ -360,7 +360,7 @@ theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
     obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
     have k23 : KeepsL s2 s3 := k2'.trans k3
     have hf2' : Fresh s2' := hf2.keepM k2'.keepsM
-    refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k23.keepsM)
+    refine Ret.bind (hq hhq _ region s3 (hf2.keepM k23.keepsM)
       (GoalPre.next (L2.need.keepL k23) (ThOK.fresh hf2' k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
     refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
     refine Ret.bind (emitS_ret _ s5 L5.th.hop) fun prol s6 h => ?_
@@ -373,7 +373,7 @@ theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
     have r01 : s.g.re ≤ s1.g.re := k1.g.re
     have r12 : s1.g.re ≤ s2.g.re := L2.keeps.g.re
     have hlt : s2.g.re < s6.g.re := by omega
-    refine (run_copy hh' hhh sup region (jmp0 s5.g.bo) P6.fresh (GoalOK.reg hlt) P6.need ht6
+    refine (run_copy hh' hhh region (jmp0 s5.g.bo) P6.fresh (GoalOK.reg hlt) P6.need ht6
       (fun e he g hg => by cases hg)
       ⟨fun e he x hx => (by cases hx), fun x hx hx' => ?_⟩).mono fun r s7 C => ?_
     · rw [lazRegs_reg] at hx'
@@ -390,18 +390,18 @@ theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
 theorem runKeepsE_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {q : Nomm}
     {body : Noun} (hqE : RunKeepsE env R q) : StepKeepsE env snd R (Nomm.n11s tag q body) := by
   have hq := hqE.toR
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨-, hhq⟩ := hh
   simp only [stepS]
   split
-  · exact hqE hhq sup goal region s hf h0
+  · exact hqE hhq goal region s hf h0
   · refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
     obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
     refine Ret.bind (pastIfL_keeps hs q region (hf.keepM k1.keepsM) hg1 ht1) fun nex' s2 L2 => ?_
     have hf2 : Fresh s2 := (hf.keepM k1.keepsM).keepM L2.keeps.keepsM
     refine Ret.bind (emitS_ret _ s2 L2.th.hop) fun epil s3 h => ?_
     obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
-    refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k3.keepsM)
+    refine Ret.bind (hq hhq _ region s3 (hf2.keepM k3.keepsM)
       (GoalPre.next (L2.need.keepL k3) (ThOK.fresh hf2 k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
     refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
     refine Ret.bind (emitS_retH _ s5 L5.th.hop (P4.fresh.keepM L5.keeps.keepsM).term) fun prol s6 h => ?_
@@ -417,11 +417,11 @@ theorem runKeepsE_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
     {body : Noun} (hh' : RunKeepsR env R h) (hqE : RunKeepsE env R q) :
     StepKeepsE env snd R (Nomm.n11d tag h q body) := by
   have hq := hqE.toR
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨-, hhh, hhq⟩ := hh
   simp only [stepS]
   split
-  · refine Ret.bind (hqE hhq sup goal region s hf h0) fun nexFol s1 P1E => ?_
+  · refine Ret.bind (hqE hhq goal region s hf h0) fun nexFol s1 P1E => ?_
     have P1 := P1E.1
     split
     · exact Ret.pure P1E
@@ -429,7 +429,7 @@ theorem runKeepsE_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
       obtain ⟨k2, hg2, hpast⟩ := h2
       have L2 : PastLike s1 s2 nexFol nexFol' := PastLike.of_past P1.fresh P1.th k2 hg2 hpast
       have P2 : RunPost s goal nexFol' s2 := P1.past L2
-      refine (run_copy hh' hhh sup region nexFol'.th P2.fresh (GoalOK.bunt s2) hg2 P2.th
+      refine (run_copy hh' hhh region nexFol'.th P2.fresh (GoalOK.bunt s2) hg2 P2.th
         (fun e he g hg => by cases hg)
         ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩).mono
         fun r s3 C => ?_
@@ -445,7 +445,7 @@ theorem runKeepsE_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
     obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
     have k23 : KeepsL s2 s3 := k2'.trans k3
     have hf2' : Fresh s2' := hf2.keepM k2'.keepsM
-    refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k23.keepsM)
+    refine Ret.bind (hq hhq _ region s3 (hf2.keepM k23.keepsM)
       (GoalPre.next (L2.need.keepL k23) (ThOK.fresh hf2' k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
     refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
     refine Ret.bind (emitS_ret _ s5 L5.th.hop) fun prol s6 h => ?_
@@ -458,7 +458,7 @@ theorem runKeepsE_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
     have r01 : s.g.re ≤ s1.g.re := k1.g.re
     have r12 : s1.g.re ≤ s2.g.re := L2.keeps.g.re
     have hlt : s2.g.re < s6.g.re := by omega
-    refine (run_copy hh' hhh sup region (jmp0 s5.g.bo) P6.fresh (GoalOK.reg hlt) P6.need ht6
+    refine (run_copy hh' hhh region (jmp0 s5.g.bo) P6.fresh (GoalOK.reg hlt) P6.need ht6
       (fun e he g hg => by cases hg)
       ⟨fun e he x hx => (by cases hx), fun x hx hx' => ?_⟩).mono fun r s7 C => ?_
     · rw [lazRegs_reg] at hx'

@@ -44,15 +44,14 @@ open Formalization.Compiler.FastM (fastShape FailsAt fastRoll_failsAt fastShape_
 
 /-! ## The gate of `+register-template` in the pill -/
 
-/-- The battery of the gate of `+register-template` is the formula of row 3 of table `RegisterTemplate`. -/
-theorem rtBat_fol3 : rtBat = Gen.RegisterTemplate.formula3 := by kernel_rfl
-
-/-- What the bell of `s8/register-template/$` knows of the context of its gate is `k181` of table `RegisterTemplate`. -/
-theorem rt_ctxK_eq : Gen.RegisterTemplate.register_template_context = Gen.RegisterTemplate.k181 := by kernel_rfl
+/-- The battery of the gate of `+register-template` is the formula of the row `s8/register-template/$` of table
+`RegisterTemplate`.  The row is named, not numbered: `Gen.RegisterTemplate.register_template_formula` gives the
+formula under the number it has in the table of this pill. -/
+theorem rtBat_fol : rtBat =
+    Gen.RegisterTemplate.store.env Gen.RegisterTemplate.«s8/register-template/$».row.f := by kernel_rfl
 
 /-- **The pill's core `ana` fits the bell of `+register-template`.** -/
 theorem fits_ana : fits Gen.RegisterTemplate.store Gen.RegisterTemplate.register_template_context ana := by
-  rw [rt_ctxK_eq]
   prove_fits_constant
 
 theorem ana_layer2 : slot? 8191 ana = some Pill.layer2 := by kernel_rfl
@@ -69,7 +68,7 @@ theorem stepN_some {pax tem : Noun} {k : Sock} {reg reg' : Regs} (hk : sockOfNou
     reg' h (A 0) []
   rw [e] at hm
   show nock (C rtBat (C (C pax (C tem (C (A 0) reg.toNoun))) ana)) rtBat = some reg'.toNoun
-  rw [rtBat_fol3]
+  rw [rtBat_fol, Gen.RegisterTemplate.register_template_formula]
   exact nock_of_minkR hm
 
 /-- **Where the model's registration is `none`, at registrations with `RGN`, the step gate's Nock does not
@@ -80,7 +79,7 @@ theorem stepN_none {pax tem : Noun} {k : Sock} {reg : Regs} (hR : RGN reg) (hk :
   have hm := registerTemplate_crash (SkaModel.Glue.libP) fits_ana pax k reg ana_layer2 ana_lib hR h (A 0) []
   rw [e] at hm
   show nock (C rtBat (C (C pax (C tem (C (A 0) reg.toNoun))) ana)) rtBat = none
-  rw [rtBat_fol3]
+  rw [rtBat_fol, Gen.RegisterTemplate.register_template_formula]
   exact nock_none_of_minkR_two hm
 
 /-! ## The roll -/

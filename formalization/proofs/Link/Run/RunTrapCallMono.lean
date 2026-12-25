@@ -3,7 +3,7 @@ import proofs.Link.Run.RunTrapCallNary
 /-!
 # Support facts for the direct call of `%2` of the trap of `+run` at `mono` `&`
 
-Hoon 4018 to 4026 of `desk/lib/nock-compilation.hoon`: the test `sof` is computed by `=/` before `mono` is read, and
+Hoon 4104 to 4112 of `desk/lib/nock-compilation.hoon`: the test `sof` is computed by `=/` before `mono` is read, and
 read only where `mono` is `|`.  At `&` a forward run would walk its five ways (`+sound`, `+need-soft`, `+hinted` at
 `p`, `+hinted` at `q`) with the whole rest of the run behind each.  The loop step `link_cut_at` cuts the value to ONE
 variable: the rest of the run is walked once, the ways of the value in a side goal that needs no tie to the model

@@ -69,11 +69,11 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 variable {Le : ε → ε → Prop} {P : κ → Prop} {E : κ → ε} {env : ε → CallEnv} {e0 : ε}
 
 /-- The monotony of a recursive call of the walk (the premise `hm` of `armGrow_bind`). -/
-theorem RunLaws.mono (W : RunLaws Le P E env e0) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (sup : Option Nomm)
+theorem RunLaws.mono (W : RunLaws Le P E env e0) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (goal : CGoalL S) (region : List Nat) :
-    ∀ e e', Le e e' → SLe (runLCS2 (Map := Map) (env e) snd sup nm goal region)
-      (runLCS2 (env e') snd sup nm goal region) :=
-  fun e e' h => runLCS2_le (W.le e e' h) snd nm sup goal region
+    ∀ e e', Le e e' → SLe (runLCS2 (Map := Map) (env e) snd nm goal region)
+      (runLCS2 (env e') snd nm goal region) :=
+  fun e e' h => runLCS2_le (W.le e e' h) snd nm goal region
 
 /-- The monotony of the read of a need (the leaf `+callee-need`). -/
 theorem RunLaws.monoNeed (W : RunLaws Le P E env e0) (b : Bell) :
@@ -108,13 +108,13 @@ theorem RunLaws.sure (W : RunLaws Le P E env e0) {c1 : κ} (hP : P c1) {b : Bell
 /-- **The test `sof` at a callee whose need was read.** -/
 theorem RunLaws.sof (W : RunLaws Le P E env e0) {c1 : κ} (hP : P c1) {b : Bell} {nd : NeedOrd}
     (h1 : (env (E c1)).need b = some nd) (h0 : (env e0).need b = some nd) {e : ε} (hl : Le (E c1) e)
-    (m p q : Nomm) (nd' : NeedOrd) : (env e).sof m p q b nd' = (env e0).sof m p q b nd' :=
+    (m : Sock) (p q : Nomm) (nd' : NeedOrd) : (env e).sof m p q b nd' = (env e0).sof m p q b nd' :=
   ((W.le _ _ hl).sof m p q b nd' nd h1).trans ((W.drv c1 hP).sof m p q b nd' nd h1 h0)
 
-/-- **The test `sof` at the need `this`** (a call with a cell key, Hoon 4003: no need is read): false in every
+/-- **The test `sof` at the need `this`** (a call with a cell key, Hoon 4089: no need is read): false in every
 environment in play. -/
 theorem RunLaws.sofThis (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e)
-    (m p q : Nomm) (b : Bell) : (env e).sof m p q b NeedOrd.this = (env e0).sof m p q b NeedOrd.this :=
+    (m : Sock) (p q : Nomm) (b : Bell) : (env e).sof m p q b NeedOrd.this = (env e0).sof m p q b NeedOrd.this :=
   ((W.le _ _ hl).sofThis' m p q b).trans ((W.drv c hP).sofThis m p q b).symm
 
 end Run
@@ -193,9 +193,9 @@ section Shape
 variable {S : Type} [HoonSet S]
 variable {Le : ε → ε → Prop} {P : κ → Prop} {E : κ → ε} {env : ε → ShapeEnv} {e0 : ε}
 
-theorem ShapeLaws.mono (W : ShapeLaws Le P E env e0) (nm : Nomm) (sup : Option Nomm) (goal : GoalS S) :
-    ∀ e e', Le e e' → SLe (runShape (S := S) (env e) sup nm goal) (runShape (env e') sup nm goal) :=
-  fun e e' h => runShape_le (W.le e e' h) nm sup goal
+theorem ShapeLaws.mono (W : ShapeLaws Le P E env e0) (nm : Nomm) (goal : GoalS S) :
+    ∀ e e', Le e e' → SLe (runShape (S := S) (env e) nm goal) (runShape (env e') nm goal) :=
+  fun e e' h => runShape_le (W.le e e' h) nm goal
 
 theorem ShapeLaws.monoNeed (W : ShapeLaws Le P E env e0) (b : Bell) :
     ∀ e e', Le e e' → SLe (fun s => ((env e).need b).map fun v => (v, s) : StateT σ Option NeedOrd)

@@ -12,7 +12,7 @@ import proofs.Link.Analysis.GitMi
 /-!
 # The molds `datum`, `callgraph`, `memo` of the analysis
 
-Hoon lines 650..720 (`+$  datum`, `+$  callgraph`, `+$  memo`).  The model's types are those of `proofs/Sound/Analysis/Analysis.lean` at
+Hoon lines 702..772 (`+$  datum`, `+$  callgraph`, `+$  memo`).  The model's types are those of `proofs/Sound/Analysis/Analysis.lean` at
 the treap `FinMap`: `Ana.FDatum FinMap`, `Ana.Callgraph FinMap`, `Ana.Memo FinMap`, the encoders `FDatum.toNoun`,
 `Treap.toNoun FDatum.toNoun`, `memoNoun`.  A map stays folded: the links of `+by` are stated on it.
 -/

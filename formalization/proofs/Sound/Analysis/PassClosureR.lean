@@ -29,8 +29,22 @@ def AnnoG (G : Noun → Prop) (a : Anno) : Prop := SockG G a.sock
 
 theorem annoG_dunno : AnnoG G Anno.dunno := trivial
 
-theorem annoG_knit {h t : Anno} (hh : AnnoG G h) (ht : AnnoG G t) : AnnoG G (knitAnno h t) :=
-  sockG_knit hh ht
+theorem annoG_fold {h t : Anno} (hh : AnnoG G h) (ht : AnnoG G t) : AnnoG G (foldAnno h t) :=
+  sockG_knitFold hh ht
+
+theorem sockG_joinKnit (sure : Bool) {a b : Sock} (ha : SockG G a) (hb : SockG G b) :
+    SockG G (joinKnit sure a b) := by
+  unfold joinKnit; split
+  · exact sockG_knit ha hb
+  · exact sockG_knitFold ha hb
+
+/-- `[[| |] 0 0]` has no `&` region. -/
+theorem annoG_darkCell : AnnoG G ⟨Sock.darkCell, A 0⟩ := ⟨trivial, trivial⟩
+
+theorem annoG_joinDark (sure : Bool) : AnnoG G (joinDark sure) := by
+  unfold joinDark; split
+  · exact annoG_darkCell
+  · exact annoG_dunno
 
 theorem sockG_doubleInt' (hG : SubC G) : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
     AnnoG G a → AnnoG G b → AnnoG G (doubleInt a b) := by
@@ -49,14 +63,14 @@ theorem sockG_doubleInt' (hG : SubC G) : ∀ (k : Nat) (a b : Anno), Sock.msr a.
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact ha
   | mk cb db =>
-    apply doubleInt_cases (AnnoG G) hab annoG_dunno
+    apply doubleInt_cases (AnnoG G) hab annoG_dunno (fun _ => annoG_darkCell)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact sockG_knit (ih _ _ h1 (sockG_hed hG ha) (sockG_hed hG hb))
+    exact sockG_joinKnit _ (ih _ _ h1 (sockG_hed hG ha) (sockG_hed hG hb))
       (ih _ _ h2 (sockG_tel hG ha) (sockG_tel hG hb))
 
 /-- **`+double-int` keeps good regions.** -/
@@ -71,9 +85,11 @@ theorem sockG_msgAnno (hG : SubC G) (a b : Anno) (ha : AnnoG G a) (hb : AnnoG G 
   | case1 => exact ha
   | case2 => exact hb
   | case3 => exact ha
-  | case4 _ _ _ _ _ _ _ _ _ ih1 ih2 =>
-    exact sockG_knit (ih1 (sockG_hed hG ha) (sockG_hed hG hb)) (ih2 (sockG_tel hG ha) (sockG_tel hG hb))
-  | case5 => exact annoG_dunno
+  | case4 => exact annoG_joinDark _
+  | case5 =>
+    rename_i ih1 ih2
+    exact sockG_joinKnit _ (ih1 (sockG_hed hG ha) (sockG_hed hG hb)) (ih2 (sockG_tel hG ha) (sockG_tel hG hb))
+  | case6 => exact annoG_dunno
 
 /-- **The merge of `+run` keeps good regions.** -/
 theorem sockG_mergeProd (hG : SubC G) (moved : Bool) {a b : Anno} (ha : AnnoG G a) (hb : AnnoG G b) :
@@ -105,7 +121,7 @@ theorem sockG_patchProd (hG : SubC G) {new : Sock} (hn : SockG G new) :
     by_cases hv : S = Sock.void
     · subst hv; rw [patchProd_void']; exact hS
     rw [patchProd_cell new hv]
-    exact annoG_knit (ih1 _ (sockG_hed hG hS)) (ih2 _ (sockG_tel hG hS))
+    exact annoG_fold (ih1 _ (sockG_hed hG hS)) (ih2 _ (sockG_tel hG hS))
 
 theorem sockG_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → SockG G a → SockG G b →
     msgSock a b = some m → SockG G m := by
@@ -124,7 +140,7 @@ theorem sockG_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → Sock
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
       obtain ⟨h, hh, t, ht, rfl⟩ := hm
       simp only [Sock.data, nsize] at hk
-      exact sockG_knit (ih (Sock.mk ah ad1) (Sock.mk bh bd1) _ (by simp only [Sock.data]; omega) ha.1 hb.1 hh)
+      exact sockG_knitFold (ih (Sock.mk ah ad1) (Sock.mk bh bd1) _ (by simp only [Sock.data]; omega) ha.1 hb.1 hh)
         (ih (Sock.mk aT ad2) (Sock.mk bT bd2) _ (by simp only [Sock.data]; omega) ha.2 hb.2 ht)
     · cases hm
     · cases hm; trivial
@@ -137,9 +153,11 @@ theorem sockG_msgSock {a b m : Sock} (ha : SockG G a) (hb : SockG G b) (hm : msg
 /-- **The product of the datum `+run` writes has good regions**, from a good
 product of `fol-loop` and a good old product. -/
 theorem sockG_runDatum (hG : SubC G) {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
-    (ho : AnnoG G out.prod) (hd : SockG G old.prod) :
-    SockG G (runDatum moved bus out gen' old).1.prod :=
-  sockG_mergeProd hG moved (b := ⟨old.prod, old.map⟩) ho hd
+    (ho : AnnoG G out.prod) (hd : SockG G old.prod) {rd : Datum × Bool × Bool}
+    (hr : runDatum moved bus out gen' old = some rd) : SockG G rd.1.prod := by
+  simp only [runDatum, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+  obtain ⟨_, _, _, _, rfl⟩ := hr
+  exact sockG_mergeProd hG moved (b := ⟨old.prod, old.map⟩) ho hd
 
 end Regions2
 

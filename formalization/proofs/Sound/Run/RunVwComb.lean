@@ -336,7 +336,7 @@ theorem VwF.emit {s1 s0 : GenSf TM} {b : Blob} {surN : Sure LS} {H : List Nat}
   exact ⟨fun F hF => (K F hF).1, fun F X hF _ _ hND _ => ⟨(K F hF).2.1 hND, (K F hF).2.2.1 _⟩,
     fun F X hF _ _ hS _ => ⟨(K F hF).2.2.2.1 hS, (K F hF).2.2.2.2 _ _⟩⟩
 
-/-- **The block `[~ [%inc arg pro]~ %hop t]` of `[%4 p]`** (Hoon lines 4149 to 4159) toward a goal with the one
+/-- **The block `[~ [%inc arg pro]~ %hop t]` of `[%4 p]`** (Hoon lines 4235 to 4245) toward a goal with the one
 register `pro` at the block `t`: it reads the new register `arg` alone, which is the need it hands back, and
 defines `pro`, the one register the goal's block asks for. -/
 theorem VwN.inc {s1 s0 : GenSf TM} {a pro t : Nat} (hbl : s0.g.blocks = s1.g.blocks) (hc : s0.g.cond = s1.g.cond)

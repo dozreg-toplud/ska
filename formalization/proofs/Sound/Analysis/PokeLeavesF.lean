@@ -6,10 +6,10 @@ import proofs.Sound.Analysis.AnaEnds
 # What the poke leaves ask of the analysis (track F, Gaps 16)
 
 * **`poke_bakeTP`**: the field `tp` of `BakeEnvOK` (`PokeBakeOK`) for every
-  poke from an `InvB` state: a datum of `dat` is this poke's (tidy by
-  `skaPoke_tpni`, its bell's code requirement its own by `skaPoke_dat`) or a
-  memo entry (tidy by `MemoTP` of the new memo, stored under its code
-  requirement by `LessKeys`).
+  poke from an `InvB` state: a datum of `dat` is this poke's (a tidy code
+  requirement and a loosely tidy product by `skaPoke_tpni`, its bell's code
+  requirement its own by `skaPoke_dat`) or a memo entry (the same by `MemoTP`
+  of the new memo, stored under its code requirement by `LessKeys`).
 * **`poke_rootDat`**, **`poke_calls`**: the field `calls`: the root has a datum (`pokeMemo_spec`: the root's entry of
   the pruned graph is a datum of the poke), and so does every `%2` info and `%mean` trap of a datum's nomm
   (`annot_siteBells`: `Annot.direct` and, `Annot.mean` give the bell a nomm in the ghost table; `CodeMemo` of
@@ -114,8 +114,8 @@ theorem skaPoke_lessKeys {env : Env R} {n : Nat} {root : Ident} {memo memo' : Me
   exact lessKeys_pokeMemo _ hl
 
 /-- **The field `tp` of `BakeEnvOK`** of every poke from an `InvB` state:
-every bell with a datum has a tidy code requirement, and its datum a tidy
-product with a normal provenance. -/
+every bell with a datum has a tidy code requirement, and its datum a loosely
+tidy product (`AnnoTP`: tidy but for cells `[| |]`) with a normal provenance. -/
 theorem poke_bakeTP {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {s f : Noun} {L : LongB M} {j : J} {hot : H} {n : Nat} {reg : R}
     {pr : Callgraph M} {dats : M Bell (FDatum M)} {memo' : Memo M} {rd : FDatum M} {reg' : R}
@@ -184,7 +184,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | n1 => intro c hc; simp [siteBells] at hc
   | indirect _ _ ih1 ih2 =>
     simp only [siteBells, Option.map, Option.toList, List.append_nil]; exact sites_app ih1 ih2
-  | direct _ _ hc _ _ ih1 ih2 =>
+  | direct _ _ hc _ _ _ ih1 ih2 =>
     simp only [siteBells, Option.map, Option.toList]; exact sites_app (sites_app ih1 ih2) (sites_one ⟨_, hc⟩)
   | inline _ _ _ _hfs ih1 ih2 => exact sites_app ih1 ih2
   | n3 _ ih => exact ih
@@ -200,7 +200,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | n11c _ _ ih1 ih2 => exact sites_app ih1 ih2
   | mean _ _ hb _ _ _hfc ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
   | n12 _ _ ih1 ih2 => exact sites_app ih1 ih2
-  | bare _ => intro c hc; simp [siteBells] at hc
+  | bare => intro c hc; simp [siteBells] at hc
   | memo _ _ _hfs ih => exact ih
   | crash _ => intro c hc; simp [siteBells] at hc
   | fold _ => intro c hc; simp [siteBells] at hc
@@ -208,7 +208,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | six1 _ _ _hfs ih => exact ih
   | n8g _ _ _ ih1 ih2 ih3 => exact sites_app (sites_app ih1 ih2) ih3
   | n8l _ _ ih => simp only [siteBells, List.nil_append]; exact ih
-  | bareLit _ _ => intro c hc; simp [siteBells] at hc
+  | bareLit _ => intro c hc; simp [siteBells] at hc
 
 /-- **The field `calls` of `BakeEnvOK`** of every poke from an `InvB` state:
 the root has a datum (`poke_rootDat`), and every bell a datum's nomm calls has

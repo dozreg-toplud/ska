@@ -10,7 +10,7 @@ import proofs.Sound.Run.RunVwBorn
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4329 to 4343)
+/-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4415 to 4429)
 
 When `+sound` of the trap formula `p` and the need `b-ned` of the arm is false:
 
@@ -35,8 +35,8 @@ The parts of the trap are fetched softly: the push never crashes.  `RunMeanDefer
 
 Premises, beside `EnvOK` and the class holding the born entry (`BornIn`): `CodeOK` and a normal sock of the bell,
 which give (TRAP-CELL) at the subject of the node (`trap_cell`, `RunTrapFit.lean`), and the sock of the bell is not
-`%void`.  They are facts of the analysis (the bell is made from the sock of the product of `p`, Hoon lines 2699 to
-2708; a bell's sock is never `%void`, line 1939).
+`%void`.  They are facts of the analysis (the bell is made from the sock of the product of `p`, Hoon lines 2785 to
+2794; a bell's sock is never `%void`, line 2012).
 
 These steps are inside the proof of `defer_soft`.  Contents: `PostN.ext`, `bracket_pre`, `defer_soft`, and the law
 for a deferred `%mean` with a soft call, `law_meanDefer_soft`.
@@ -183,9 +183,9 @@ interpreter does with `q` in the trace `T t`, and with a product, what the goal 
 soft call of kind `%mean`: a failed try jumps past the prologue block, with the frame pushed by the bond. -/
 theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hen : EnvOK (gul := gul) env snd code) {sup : Option Nomm}
+    (hen : EnvOK (gul := gul) env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (q : Nomm)
-    (hq : RunLawNGA ans gul (Ents E) pre rq env code sup q) (opE : Pole)
+    (hq : RunLawNGA ans gul (Ents E) pre rq env code q) (opE : Pole)
     (hdE : Opt.aliasDst opE = none)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 : GenSf TM} {n1 nf nb : NextL LS}
     {epil : Nat}
@@ -214,7 +214,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O gul w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → traceG (T w.trace) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
-      LabApart sa laz (ridersE rs ++ w.frames) → OracleAtA w.O ans gul code env n 0 → FitsS (gul := gul) code sup q subj →
+      LabApart sa laz (ridersE rs ++ w.frames) → OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code q subj →
       (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
       (nommA libT gul ans n (T w.trace) subj q).isSome = true →
       ∃ f', RunSpec.blur (RunS (gul := gul) (w.tr (T w.trace)) s4 (jmp0 nb.th.there)
@@ -441,7 +441,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
         ((n1.laz, v, f') :: rs) w.trace W1' N1' (RidersApart.post F1 hN hRA v f')
         (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
-          · exact F4 subj _ (T w.trace) v hF.1 (nommA_prod hO hv).choose_spec
+          · exact F4 subj _ (T w.trace) v hF (nommA_prod hO hv).choose_spec
           · exact hH r hr)
         (fun m1 _ => hopE m1)
       rw [World.tr_self] at stepE
@@ -458,7 +458,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       rfl
 
 set_option maxHeartbeats 3200000 in
-/-- **The deferred `%mean` with a soft call** (`+sound` of `p` and `b-ned` false, Hoon lines 4329 to 4336): the
+/-- **The deferred `%mean` with a soft call** (`+sound` of `p` and `b-ned` false, Hoon lines 4415 to 4422): the
 law of what follows `+simple-next`.  The trap formula runs toward the need of the arm as one entry at the main
 label of a soft call of kind `%mean`; the bond fetches the parts softly; with every part there the prologue
 block pushes `[%meaf bell parts]`, with one missing the bond pushes `[%mean S]` and jumps past the prologue
@@ -466,13 +466,13 @@ block; the code of `q` runs, `%hme` pops the frame.  Premises: (TRAP-CELL) and a
 `%void`. -/
 theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
-    (hen : EnvOK (gul := gul) env snd code) {sup : Option Nomm}
+    (hen : EnvOK (gul := gul) env snd code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code sup q)
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hs : snd p bNed = false) (hnlo : ordNoLax bNed = true)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) (hnb : NoBNN subNed) :
-    DeferLawA ans gul E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
+    DeferLawA ans gul E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
       subNed := by
   intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
@@ -750,10 +750,10 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have hhd : hinted env.cod (Nomm.mean p b q body k) = some true := rfl
     have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
       hasParts_hinted env.cod _ r.1 r.2.1 hhd (hRd r hr)
-    have hFh := hF.1.meanDyn.hintD
+    have hFh := hF.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred hFh.1
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans m w.trace subj p with
@@ -809,7 +809,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         obtain ⟨fr, mK, hfr, hmK, hBorn⟩ := born_law2C (gul := gul) PB.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ G4.th_soft b body subNed
           hnlo' hnl' hnd hsc none NeedOrd.none 0 (some (epil, body)) none region (by rw [← hS5]; exact X)
           w c fP ((nb.laz, subj, fc) :: rs) hW4 hN4 hRA4 hdis hH4 hvoid
-          (fun z a hz hza => trap_cell (gul := gul) hc htc hF.1 (nommA_prod hO hcv).choose_spec hz hza)
+          (fun z a hz hza => trap_cell (gul := gul) hc htc hF (nommA_prod hO hcv).choose_spec hz hza)
         have hBorn' : KS (gul := gul) w S5 (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) c fP
               ((nb.laz, subj, fc) :: rs) =
             RunS (gul := gul) { w with store := mK, trace := fr :: w.trace } s4 (jmp0 nb.th.there)
@@ -817,7 +817,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           rw [← hBorn, hS5, riders_cons]
           rfl
         -- the frame of the born blocks is alike to the frame of the reference (the node facts `hot`, `cold`)
-        obtain ⟨hnbT, hfitT, hheadT, hcellT⟩ := Fits.meanTrapA hc hO hF.1 hcv
+        obtain ⟨hnbT, hfitT, hheadT, hcellT⟩ := Fits.meanTrapA hc hO hF hcv
         have hfrE : blurT fr = blurT (Tag.mean, c) := hfr.alike hO hnl' hnd hord hbn hnbT hfitT hheadT hcellT
         -- the two traces are the same up to the content of mean frames
         have hbl : RunSpec.blur (nommA libT gul ans m (fr :: w.trace) subj q) =
@@ -834,7 +834,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
               exact hWx.store k x hk', hWx.frames, by wold_good⟩
         obtain ⟨f', hB⟩ := EQB { w with store := mK } (fun t => fr :: t) subj rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
-          hWm (traceG_mean hfrE hWx.good) hNx hRA hLA hO.pred ⟨hFh.2, hF.2⟩ hH hSq'
+          hWm (traceG_mean hfrE hWx.good) hNx hRA hLA hO.pred hFh.2 hH hSq'
         have hB2 : RunSpec.blur (RunS (gul := gul) { w with store := mK, trace := fr :: w.trace } s4 (jmp0 nb.th.there)
               (riders nb.th.there ((nb.laz, subj, fc) :: rs))) =
             RunSpec.blur (match nommA libT gul ans m (fr :: w.trace) subj q with
@@ -858,15 +858,15 @@ holds the born entry (`BornIn`): from the laws of `p` and `q`.  Of `env` it take
 `%lax` part (`EnvOK`).  Premises that are facts of the analysis: `CodeOK`, a normal bell sock (they give (TRAP-CELL),
 `trap_cell`) and a bell sock that is not `%void`. -/
 theorem law_meanDefer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hk : meanKonst env b = none) (hbn : env.need b = some bNed) (hs : snd p bNed = false)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.mean p b q body k)) env code
       (Nomm.mean p b q body k) :=
-  law_meanDefer_of (gul := gul) env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn hnb =>
+  law_meanDefer_of (gul := gul) env snd code p b q body k bNed hE hk hbn (fun _ hnd hord hnn hnb =>
     defer_soft (gul := gul) env snd code hE hEB hen _ _ p q b body k hp.next hq.next hbn hs (hen.nolax b _ hbn) hc htc hvoid hnd
       hord hnn hnb)
 

@@ -887,6 +887,15 @@ def main():
     # trap of its %mean hint), so that the arm's formula is written out down
     # to that name.
     unlabeled = {'ca': {95: 'lot', 171: 'lack', 87: 'dif'}, 'so': {4: 'jibe'}, 'pi': {}}
+    # the arms of +so without a jet label that came with the cell capes ([| |] kept in a sock):
+    # +knit-fold, +cell and +dark.  Their axes are read from the arm table
+    import json as _json
+    _tab = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pillarms', 'armtab.json')))
+    _so = _tab['alias'].get('lib', 's10') + '/so/'
+    for _hoon, _lean in (('knit-fold', 'knit_fold'), ('cell', 'cell'), ('dark', 'dark')):
+        if _so + _hoon in _tab['arms']:
+            unlabeled['so'][_tab['arms'][_so + _hoon]['cax']] = _lean
+    assert _tab['arms'][_so + 'jibe']['cax'] == 4
     bulk_named = set(i for i, nm in names.items() if nm.split('.')[0] in
                      ('root', 'nok', 'trap', 'core', 'layer0', 'layer1', 'layer2',
                       'layer3', 'layer4'))
@@ -953,7 +962,8 @@ def main():
             x = tail(x)
             ax = 2 * ax + 1
         return ax
-    knit_battery = [i for i, nm in names.items() if nm == 'so.knit.battery'][0]
+    # +knit-fold:so, the cons that folds [| |] into |, pulls +con:ca (+knit:so no longer does)
+    knit_battery = [i for i, nm in names.items() if nm == 'so.knit_fold.battery'][0]
     assert (ca_lib, 15) in pulls(knit_battery), (ca_lib, so_lib, spine_axis(core, lib), pulls(knit_battery))
     name(lib, 'lib')
     facts.append(('core_lib', 'slot? %d core = some lib' % spine_axis(core, lib)))
@@ -997,9 +1007,9 @@ def main():
     # the analysis core `ana` (the |% of +ska-callgraph, the second core above
     # `lib` on the tail spine): the first spine core whose battery holds
     # +patch-prod.  Its arms +patch-prod and +msg-anno carry %fast labels;
-    # +knit-anno, +msg-sock, +safe-nomm and +safe-fol-fol are found through
-    # their callers.  `knit_anno.lib.axis` is the axis of `lib` in `ana`,
-    # through which +knit-anno, +patch-prod and +msg-anno reach +so and +pi.
+    # +msg-sock, +safe-nomm and +safe-fol-fol are found through their
+    # callers.  `patch_prod.lib.axis` is the axis of `lib` in `ana`, through
+    # which +patch-prod and +msg-anno reach +so and +pi.
     (pp_arm,) = arms_of('patch-prod')
     ana = core
     while True:
@@ -1023,18 +1033,16 @@ def main():
     pp_bat = ana_arm(pp_arm, 'patch_prod', True)
     (ma_arm,) = arms_of('msg-anno')
     ma_bat = ana_arm(ma_arm, 'msg_anno', True)
-    # +knit-anno: the one arm that +patch-prod pulls from its context, the core
-    knit_ax = callee(pp_bat, 7)
-    assert callee(ma_bat, 7) == knit_ax
-    knit_bat = ana_arm(slot(knit_ax, ana), 'knit_anno', False)
+    # both reach +so through `lib`, at its axis in their context; +msg-anno
+    # does so after its `=/  sure`, which pushes one value on the subject
     lib_in_ana = spine_axis(ana, lib)
-    # +knit-anno reaches +so and +pi through `lib`, at axis 7 of its context
-    assert set(c for _, c in pulls(knit_bat) if c != 1) == {4 * lib_in_ana + 3}
-    axes.append(('knit_anno.lib', lib_in_ana, 'slot? knit_anno.lib.axis ana = some lib'))
+    assert (so_lib, 4 * lib_in_ana + 3) in pulls(pp_bat)
+    assert (so_lib, 2 * (4 * lib_in_ana + 3) + 1) in pulls(ma_bat)
+    axes.append(('patch_prod.lib', lib_in_ana, 'slot? patch_prod.lib.axis ana = some lib'))
     # +msg-sock: the gate of `ana` that +recursive-call pulls and that pulls
-    # nothing but +knit:so (the arm `knit` of the core of +so, at axis 31)
+    # nothing but +knit-fold:so (the arm `knit-fold` of the core of +so)
     (rc_arm,) = arms_of('recursive-call')
-    knit_so_ax = dict((nm, ax_) for nm, ax_, _ in axes)['so.knit']
+    knit_so_ax = dict((nm, ax_) for nm, ax_, _ in axes)['so.knit_fold']
     cands = []
     for ax_, c in pulls(gate_battery(rc_arm)):
         try:
@@ -1224,8 +1232,8 @@ def main():
     name(door_gate_battery(im_arm), 'ident_mold.battery')
     formulas.add(door_gate_battery(im_arm))
     axes.append(('ident_mold', 186, 'slot? ident_mold.axis ana_tail = some ident_mold.arm'))
-    # +msg-ca (arm 187 of `ana`), its battery [7 [0 1] body] and the body
-    mc_arm = slot(187, ana)
+    # +msg-ca (its axis in `ana` from the arm table), its battery [7 [0 1] body] and the body
+    mc_arm = slot(_tab['arms']['s8/msg-ca']['cax'], ana)
     mc_bat = ana_arm(mc_arm, 'msg_ca', False)
     assert head(mc_bat) == atom(7) and head(tail(mc_bat)) == cell(atom(0), atom(1))
     name(tail(tail(mc_bat)), 'msg_ca.body')
@@ -1404,7 +1412,7 @@ def main():
         return a
     for lname, want, avoid in (('eval_pole', ['imm', 'csm'], []),
                                ('eval_blob', ['lti', 'jsf'], []),
-                               ('eval_top', ['bare', 'full'], ['imm', 'lti']),
+                               ('eval_top', ['full'], ['imm', 'lti', 'meac', 'lose']),
                                ('eval_rend', ['meac', 'meaf'], ['imm', 'lti', 'lose']),
                                ('eval_mook', ['lose'], ['imm', 'lti', 'meac', 'full'])):
         a = tagged(want, avoid)

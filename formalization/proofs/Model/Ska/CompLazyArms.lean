@@ -118,7 +118,7 @@ def seen {α : Type} (key : α → Nat) (l : List α) (k : Nat) : Bool :=
   decide (k ∈ HoonSet.toList ((l.map key).foldl HoonSet.put (HoonSet.empty : S)))
 
 /-- No number is in the list twice.  The test `=(~(wyt by index) (lent ents.second))` of `+copy-lazy` (Hoon line
-6318) on the blocks of the entries: the map made of the list has as many keys as the list has entries. -/
+6523) on the blocks of the entries: the map made of the list has as many keys as the list has entries. -/
 def tagsOnce : List Nat → Bool
   | [] => true
   | x :: rest => !(rest.contains x) && tagsOnce rest

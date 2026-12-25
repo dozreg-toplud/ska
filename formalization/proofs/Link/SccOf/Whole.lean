@@ -5,7 +5,7 @@ import proofs.Link.Compile.CompileScc
 /-!
 # The link of the WHOLE arm `+scc-of` (hit or miss) against the model `sccArmF`
 
-Hoon `+scc-of`, lines 3264 to 3288 of `desk/lib/nock-compilation.hoon`.  The statement the driver needs at the root,
+Hoon `+scc-of`, lines 3350 to 3374 of `desk/lib/nock-compilation.hoon`.  The statement the driver needs at the root,
 on the formula `fso = store.env «s6/scc-of/$».row.f` of the row `s6/scc-of/$` of table `CompileScc` and a context `ctx` known by
 the row's `fits` and with the pill's `ana` at axis `15` (the core of `+tarjan`, a constant part of the pill at a slot
 of the context, as the `hl2` facts of the tables):

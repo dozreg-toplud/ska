@@ -100,15 +100,15 @@ theorem past_th {s s' : GenSf TM} {nex r : NextL LS} (hf : Fresh s) (ht : ThOK s
 `+past`, `p` toward the need of the head while the need that `q` handed back waits, `+copy`. -/
 theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
-    (sup : Option Nomm) (region : List Nat) {H tel : Lazy LS} (thq : Jmp) {s : GenSf TM}
+    (region : List Nat) {H tel : Lazy LS} (thq : Jmp) {s : GenSf TM}
     (hf : Fresh s) (hH : GoalOK s H) (hT : GoalOK s tel) (htq : ThOK s thq)
     (hs : SoftApart s H.ents tel.ents) (ha : ApartT H tel) :
     Ret (do
-        let nex2 ← R sup q (CGoalL.next tel thq) region
+        let nex2 ← R q (CGoalL.next tel thq) region
         let nex2 ← liftS (pastL env.cod nex2 p region)
-        let nex1 ← R sup p (CGoalL.next H nex2.th) region
+        let nex1 ← R p (CGoalL.next H nex2.th) region
         copyLS nex1 nex2.laz : CMS TM (NextL LS)) s (ConsPost s H tel) := by
-  refine Ret.bind (hq hhq sup (CGoalL.next tel thq) region s hf (GoalPre.next hT htq)) fun nex2 s2 P2 => ?_
+  refine Ret.bind (hq hhq (CGoalL.next tel thq) region s hf (GoalPre.next hT htq)) fun nex2 s2 P2 => ?_
   have hH2 : GoalOK s2 H := hH.across P2.keeps P2.retire hs
   have hs2 : SoftApart s2 H.ents nex2.laz.ents := hs.post hH.old P2.keeps P2.origin
   have ha2 : ApartT H nex2.laz := ha.post hH P2.originW (fun x hx => P2.regOrigin x hx)
@@ -120,7 +120,7 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hs3 : SoftApart s3 nex2'.laz.ents H.ents := (past_softApart hpo P2.fresh hs2.symm).keepL k3
   have ha3 : ApartT nex2'.laz H := past_apart hpo hH2.old ha2.symm
   have ht3 : ThOK s3 nex2'.th := past_th P2.fresh P2.th k3 hg3 hpast
-  refine Ret.bind (hp hhp sup (CGoalL.next H nex2'.th) region s3 hf3 (GoalPre.next hH3 ht3))
+  refine Ret.bind (hp hhp (CGoalL.next H nex2'.th) region s3 hf3 (GoalPre.next hH3 ht3))
     fun nex1 s4 P4 => ?_
   have hN4 : GoalOK s4 nex2'.laz := hg3.across P4.keeps P4.retire hs3
   have hs4 : SoftApart s4 nex2'.laz.ents nex1.laz.ents := hs3.post hg3.old P4.keeps P4.origin
@@ -191,14 +191,14 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
 /-- **The case `[p q]` toward a need.** -/
 theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
-    (sup : Option Nomm) (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
+    (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
     (hf : Fresh s) (hg : GoalOK s laz) (ht : ThOK s th) :
     Ret (do
         let (hed, tel, o) ← splitLS ⟨laz, th⟩
         let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
-        let nex2 ← R sup q (CGoalL.next tel nexh.th) region
+        let nex2 ← R q (CGoalL.next tel nexh.th) region
         let nex2 ← liftS (pastL env.cod nex2 p region)
-        let nex1 ← R sup p (CGoalL.next nexh.laz nex2.th) region
+        let nex1 ← R p (CGoalL.next nexh.laz nex2.th) region
         copyLS nex1 nex2.laz : CMS TM (NextL LS)) s
       (fun r s' => RunPost s (CGoalL.next laz th) r s' ∧ EntN s r s') := by
   refine Ret.bind (splitLS_keeps (nex := ⟨laz, th⟩) hf hg ht) fun x s1 P1 => ?_
@@ -227,7 +227,7 @@ theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hT2 : GoalOK s2 tel := hgT'.keepL k2
   have hs2 : SoftApart s2 nexh.laz.ents tel.ents := (past_softApart hpo hf1 hs1').keepL k2
   have ha2 : ApartT nexh.laz tel := past_apart hpo hgT'.old ha1'
-  refine (cons_core hp hq hhp hhq sup region nexh.th (hf1.keepM k2.keepsM) hgh hT2 hth hs2 ha2).mono
+  refine (cons_core hp hq hhp hhq region nexh.th (hf1.keepM k2.keepsM) hgh hT2 hth hs2 ha2).mono
     fun r s5 C => ?_
   have kF : KeepsF s s5 := k1.trans (k2.keepsM.keepsF.trans C.keeps)
   have e21 : s2.sofp = s1.sofp := k2.sofp
@@ -309,7 +309,7 @@ theorem RunPost.of_keepL {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : Next
 handed back is the one the last `+copy` has made. -/
 theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.cons p q) := by
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
   cases goal with
@@ -317,7 +317,7 @@ theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
     refine Ret.bind (P := fun goal' s1 => goal' = CGoalL.next laz th ∧ s = s1) (Ret.pure ⟨rfl, rfl⟩)
       fun goal' s1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    exact (cons_next hp hq hhp hhq sup region hf h0.1 h0.2).mono fun _ _ P => ⟨P.1, P.2.ent⟩
+    exact (cons_next hp hq hhp hhq region hf h0.1 h0.2).mono fun _ _ P => ⟨P.1, P.2.ent⟩
   | done =>
     refine Ret.bind (P := fun goal' s1 => ∃ r o, goal' = CGoalL.next (ofSure (lazyReg r)) (jmp0 o) ∧
       KeepsL s s1 ∧ s.g.re ≤ r ∧ r < s1.g.re ∧ ThOK s1 (jmp0 o)) ?_ fun goal' s1 h1 => ?_
@@ -336,7 +336,7 @@ theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
       rw [hb0] at hbo ⊢
       exact ThOK.fresh hf kl hbo (by omega)
     · obtain ⟨r, o, rfl, kl, hge, hlt, hto⟩ := h1
-      refine (cons_next hp hq hhp hhq sup region (hf.keepM kl.keepsM) (GoalOK.reg hlt) hto).mono
+      refine (cons_next hp hq hhp hhq region (hf.keepM kl.keepsM) (GoalOK.reg hlt) hto).mono
         fun x s' P => ⟨P.1.of_keepL kl (fun e he => by cases he) fun y hy => ?_, (P.2.mono kl.g.keep.bo).ent⟩
       have hy' : y ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hy
       rw [lazRegs_reg] at hy'
@@ -357,7 +357,7 @@ theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
       fun e he => by cases he
     have hap : ApartT (ofSure Sure.bunt : Lazy LS) (ofSure Sure.bunt) :=
       ⟨fun e he => (by cases he), fun x hx => (by rw [lazRegs_bunt] at hx; cases hx)⟩
-    refine (cons_core hp hq hhp hhq sup region (jmp0 s.g.bo) (hf.keepM kl.keepsM) (GoalOK.bunt s1)
+    refine (cons_core hp hq hhp hhq region (jmp0 s.g.bo) (hf.keepM kl.keepsM) (GoalOK.bunt s1)
       (GoalOK.bunt s1) (ThOK.fresh hf kl hbo (by omega)) hsa hap).mono fun r s5 C => ?_
     refine ⟨⟨kl.keepsM.keepsF.trans C.keeps, C.fresh, C.need, fun l p' hp' => ?_, fun e' he' hs => ?_,
       fun e' he' => ?_, fun x hx => ?_, C.th⟩, (C.ent.mono kl.g.keep.bo).ent⟩

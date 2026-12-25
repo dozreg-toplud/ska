@@ -10,7 +10,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for `[%1 k]` toward a goal with a need: the law of `+mede`
 
-The case `[%1 *]` of `$` of `+run` toward `[%next laz then]` (Hoon line 3926) is `+mede`: a new block
+The case `[%1 *]` of `$` of `+run` toward `[%next laz then]` (Hoon line 4038) is `+mede`: a new block
 `[~ ~ %hop then]`, then `+walk-lazy` over the need with a gate that puts, in front of the block of each entry,
 the ops that give the registers of the entry the parts of the constant (`[%imm part r]`), or a crash where the
 constant is an atom and the entry wants parts of it (`+crash-need`).

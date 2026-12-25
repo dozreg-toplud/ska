@@ -14,8 +14,9 @@ subject sock is `bus`, compared lexicographically (`EntryLt`, well founded):
 6. `indiW dark indi` (`proofs/Sound/Analysis/PassMeasureI.lean`);
 7. and 8. cells and `|` leaves of `seek` (`msgCa_lex`).
 
-`runDatum_entry_step`: a run leaves the five fields `changed` compares the same
-(`EntrySame`) or lowers the tuple, on a tidy `bus`, for an old entry that is
+`runDatum_entry_step`: a run that returns (`runDatum .. = some rd`) leaves the
+five fields `changed` compares the same (`EntrySame`) or lowers the tuple, on a
+tidy `bus`, for an old entry that is
 `RunW`: its `less-code` is a mask of `bus`, its `indi` is normal and fixed by
 `+lack:ca` of `dark`.  An old product `%void` is covered (`mergeProd_old_void`):
 the product stays `%void` with the map, or leaves it.  `RunW` holds of the
@@ -108,20 +109,23 @@ theorem runW_bunt {bus : Sock} (hb : Tidy bus) (hv : bus ≠ Sock.void) : RunW b
   ⟨⟨Cape.no, (app_no_tidy hb hv).symm⟩, trivial, lack_no_left _⟩
 
 /-- **`+run` writes a `RunW` entry**, when the run's `indi` is normal. -/
-theorem runW_runDatum (moved : Bool) {bus : Sock} (out : FolOut) (gen' : Gen) (old : Datum)
-    (hb : Tidy bus) (hin : NormCape old.indi) (hg : NormCape gen'.indi) :
-    RunW bus (runDatum moved bus out gen' old).1 := by
-  refine ⟨⟨_, rfl⟩, ?_, runDatum_indi_lack moved out gen' old hb⟩
-  simp only [runDatum]
+theorem runW_runDatum {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some rd)
+    (hb : Tidy bus) (hin : NormCape old.indi) (hg : NormCape gen'.indi) : RunW bus rd.1 := by
+  refine ⟨⟨_, (runDatum_parts hr).2.1⟩, ?_, runDatum_indi_lack hr hb⟩
+  unfold runDatum at hr
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hr
+  obtain ⟨pmF, -, oldF, -, rfl⟩ := hr
+  simp only
   split
   · exact normCape_lack (normCape_msgCa_right _ _ hin)
   · exact normCape_lack hg
 
-theorem kS_app_le {bus : Sock} (hb : Tidy bus) (c : Cape) : kS (Ca.app c bus) ≤ kS bus := by
+theorem kS_app_le (bus : Sock) (c : Cape) : kS (Ca.app c bus) ≤ kS bus := by
   cases bus with
   | void => simp [Ca.app]
   | mk cb db =>
-    rcases genZ_k (genZ_app c (Sock.mk cb db)) (tidy_norm hb) (by simp) with e | e
+    rcases genZ_k (genZ_app c (Sock.mk cb db)) (by simp) with e | e
     · rw [e]; exact Nat.le_refl _
     · exact Nat.le_of_lt e
 
@@ -135,20 +139,20 @@ theorem lex_less (h : kS bus - kS d.less < kS bus - kS old.less) : EntryLt bus d
 
 end
 
-/-- **The step of an entry**: a `+run` on a tidy `bus` from a `RunW` entry with a
-normal product and a normal map leaves the five fields the same or lowers the
-tuple. -/
-theorem runDatum_entry_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : Gen) (old : Datum)
-    (hb : Tidy bus) (hw : RunW bus old) (hn : NormSock old.prod) (hp : PiNorm old.map) :
-    EntrySame (runDatum moved bus out gen' old).1 old ∨ EntryLt bus (runDatum moved bus out gen' old).1 old := by
+/-- **The step of an entry**: a `+run` that returns, on a tidy `bus` from a
+`RunW` entry with a normal map, leaves the five fields the same or lowers the
+tuple.  The product is compared as it is, with its `[| |]`: a product
+`[& 1 2]` that becomes `[[| |] 0 0]` lowers the third number. -/
+theorem runDatum_entry_step {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some rd)
+    (hb : Tidy bus) (hw : RunW bus old) (hp : PiNorm old.map) :
+    EntrySame rd.1 old ∨ EntryLt bus rd.1 old := by
   obtain ⟨⟨c0, h0⟩, hin, hfix⟩ := hw
-  have hlo : kS old.less ≤ kS bus := h0 ▸ kS_app_le hb c0
-  obtain ⟨hl, hlb⟩ := runDatum_less_step moved out gen' old hb h0
+  have hlo : kS old.less ≤ kS bus := h0 ▸ kS_app_le bus c0
+  obtain ⟨hl, hlb⟩ := runDatum_less_step hr hb h0
   -- with `less-code`, the product and the map the same: `indi`, then `seek`
-  have tail : (runDatum moved bus out gen' old).1.less = old.less →
-      (runDatum moved bus out gen' old).1.prod = old.prod →
-      (runDatum moved bus out gen' old).1.map = old.map →
-      EntrySame (runDatum moved bus out gen' old).1 old ∨ EntryLt bus (runDatum moved bus out gen' old).1 old := by
+  have tail : rd.1.less = old.less → rd.1.prod = old.prod → rd.1.map = old.map →
+      EntrySame rd.1 old ∨ EntryLt bus rd.1 old := by
     intro el ep em
     have pre : ∀ (x y : Nat × Nat × Nat), lexM8.rel
         (kS bus - kS old.less, pvS old.prod, kS old.prod, mapL (darkOf old.prod) old.map,
@@ -176,9 +180,9 @@ theorem runDatum_entry_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : G
         | right _ h => exact h
       · intro h
         exact Prod.Lex.right _ (Prod.Lex.right _ (Prod.Lex.right _ (Prod.Lex.right _ (Prod.Lex.right _ h))))
-    obtain ⟨hi, _⟩ := runDatum_indi_seek moved bus out gen' old el ep em
-    by_cases ei : (runDatum moved bus out gen' old).1.indi = old.indi
-    · rcases runDatum_seek_lex moved bus out gen' old el ep em ei with es | es | es
+    obtain ⟨hi, _⟩ := runDatum_indi_seek hr el ep em
+    by_cases ei : rd.1.indi = old.indi
+    · rcases runDatum_seek_lex hr el ep em ei with es | es | es
       · exact Or.inl ⟨el, ep, em, ei, es⟩
       · right
         unfold EntryLt entryM
@@ -201,10 +205,10 @@ theorem runDatum_entry_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : G
   · by_cases hv : old.prod = Sock.void
     · -- the old product is `%void`
       have hm := mergeProd_old_void moved out.prod old.map
-      have ed : (runDatum moved bus out gen' old).1.prod =
-          (mergeProd moved out.prod ⟨old.prod, old.map⟩).sock ∧
-          (runDatum moved bus out gen' old).1.map = (mergeProd moved out.prod ⟨old.prod, old.map⟩).src :=
-        ⟨rfl, rfl⟩
+      have e0 := (runDatum_parts hr).2.2.1
+      have ed : rd.1.prod = (mergeProd moved out.prod ⟨old.prod, old.map⟩).sock ∧
+          rd.1.map = (mergeProd moved out.prod ⟨old.prod, old.map⟩).src :=
+        ⟨congrArg Anno.sock e0, congrArg Anno.src e0⟩
       rw [hv] at ed
       rw [hm] at ed
       by_cases ho : out.prod.sock = Sock.void
@@ -215,12 +219,12 @@ theorem runDatum_entry_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : G
         unfold EntryLt entryM
         rw [hl]
         refine Prod.Lex.right _ (Prod.Lex.left _ _ ?_)
-        show pvS (runDatum moved bus out gen' old).1.prod < pvS old.prod
+        show pvS rd.1.prod < pvS old.prod
         rw [ed.1, hv]
         simp [pvS, ho]
-    · obtain ⟨hpr, hpv⟩ := runDatum_prod_step moved bus out gen' old hv hn
+    · obtain ⟨hpr, hpv⟩ := runDatum_prod_step hr hv
       rcases hpr with hpr | hpr
-      · rcases runDatum_map_step moved bus out gen' old hv hp hpr with hm | hm
+      · rcases runDatum_map_step hr hv hp hpr with hm | hm
         · exact tail hl hpr hm
         · right
           unfold EntryLt entryM
@@ -233,7 +237,7 @@ theorem runDatum_entry_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : G
         unfold EntryLt entryM
         rw [hl]
         refine Prod.Lex.right _ ?_
-        have e1 : pvS (runDatum moved bus out gen' old).1.prod = pvS old.prod := by simp [pvS, hv, hpv]
+        have e1 : pvS rd.1.prod = pvS old.prod := by simp [pvS, hv, hpv]
         rw [e1]
         exact Prod.Lex.right _ (Prod.Lex.left _ _ hpr)
   · right
@@ -255,9 +259,9 @@ theorem run_entry_step (env : Env R) (memoF : Memo M) (n : Nat) {id : Ident} {in
     (hw : ∀ d, gCore st.g id = some d → RunW id.1 d) :
     ∃ old new, gCore st.g id = some old ∧ gCore st'.g id = some new ∧
       (EntrySame new old ∨ EntryLt id.1 new old) := by
-  obtain ⟨old, moved, out, gen', ho, hn⟩ := run_entry env memoF n hi hid h
-  obtain ⟨hti, _, hpo, hmo⟩ := ht.g_tp id old ho
-  exact ⟨old, _, ho, hn, runDatum_entry_step moved out gen' old hti (hw old ho) (tidy_norm hpo) hmo⟩
+  obtain ⟨old, moved, out, gen', rd, ho, hrd, hn⟩ := run_entry env memoF n hi hid h
+  obtain ⟨hti, _, _, hmo⟩ := ht.g_tp id old ho
+  exact ⟨old, _, ho, hn, runDatum_entry_step hrd hti (hw old ho) hmo⟩
 
 end Ana
 

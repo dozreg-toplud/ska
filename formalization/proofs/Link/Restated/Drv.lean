@@ -33,7 +33,7 @@ namespace Link
 
 open Nock SkaModel SkaModel.Comp SkaModel.RunSpec
 
-/-- **`+callee-sure`** (Hoon line 4569). -/
+/-- **`+callee-sure`** (Hoon line 4655). -/
 def calleeSure (c : Drv.Cache) (b : Bell) : NeedOrd := (Drv.get c.sure b).getD NeedOrd.none
 
 end Link

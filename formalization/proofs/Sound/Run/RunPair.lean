@@ -6,8 +6,8 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The ending shared by every path of `[%2 p q info]` (and by the cons)
 
-Every path of the case `%2` ends in the same four steps (Hoon lines 3976 to 3981 for the indirect call, 3989 to
-3993 for the dropped call, 4098 to 4106 for the direct call):
+Every path of the case `%2` ends in the same four steps (Hoon lines 4062 to 4067 for the indirect call, 4075 to
+4079 for the dropped call, 4184 to 4192 for the direct call):
 
 ```
 =^  nex-fol  gen  $(nomm q.nomm, goal [%next <need of the formula> <the blocks of the call>])
@@ -247,7 +247,7 @@ the registers of the need of the subject (the direct call makes them before `+ke
 theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (region : List Nat)
     {s1 s3 s5 s6 s7 : GenSf TM} (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region)
     {surQ surP : Sure LS} {thQ : Jmp}
@@ -279,7 +279,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommA libT gul ans fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =

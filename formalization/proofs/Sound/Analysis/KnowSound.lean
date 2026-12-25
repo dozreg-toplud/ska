@@ -2,6 +2,7 @@ import proofs.Sound.Analysis.Know
 import proofs.Sound.Analysis.NommAgree
 import proofs.Sound.Analysis.AnnotWith
 import proofs.Sound.Analysis.Prov
+import proofs.Sound.Analysis.StrictFacts
 import proofs.Sound.Analysis.SafeFuel
 
 /-!
@@ -349,8 +350,8 @@ variable {lib : Lib} {code code' : Bell → Option Nomm} {fold : Bool} {dat : Be
 a site knows, fits every product of the callee on a subject that fits both
 the code requirement and the site's sock. -/
 def DatOK (lib : Lib) (dat : Bell → Option Datum) : Prop :=
-  ∀ b d, dat b = some d → ∀ (k : Sock) s y gul, Fits b.less s → Fits k s →
-    Mink lib gul [] s b.fol (Tone.zero y) → Fits (patchProd d.prod d.map k).sock y
+  ∀ b d, dat b = some d → ∀ (k : Sock) s y gul, Fits b.less s → FitsStrict k s →
+    Mink lib gul [] s b.fol (Tone.zero y) → FitsStrict (patchProd d.prod d.map k).sock y
 
 /-- What `+know` needs of `res` on the sites `stF`: the variant has the
 callee's formula and a nomm in `code'`, and every subject that fits both the
@@ -365,7 +366,7 @@ original nomm (with the table `code`) on `Q`. -/
 def KnowOK (lib : Lib) (code code' : Bell → Option Nomm) (Q : Noun → Prop) (f : Noun) (nm : Nomm)
     (out : Nomm × Anno) : Prop :=
   Annot lib code' Q f out.1 ∧
-    ∀ x, Q x → ∀ gul t m y, nommF lib gul code m t x nm = some (Tone.zero y) → Fits out.2.sock y
+    ∀ x, Q x → ∀ gul t m y, nommF lib gul code m t x nm = some (Tone.zero y) → FitsStrict out.2.sock y
 
 theorem nommF_succ_inv {gul : Noun} {m : Nat} {t : Trace} {x : Noun} {nm : Nomm} {r : Tone}
     (h : nommF lib gul code m t x nm = some r) :
@@ -407,10 +408,10 @@ theorem safe_known (hc : CodeOK lib code) {P Q : Noun → Prop} {b : Noun} {p : 
   intro x gul hx
   obtain ⟨y, hy⟩ := annot_safe_total hk.1 hs x gul hx
   obtain ⟨m, hm⟩ := mink_nomm hc hA (hQP x hx) hy
-  have := known_fits hkn (hk.2 x hx gul [] m y hm)
+  have := known_fits hkn (hk.2 x hx gul [] m y hm).fits
   subst this; exact hy
 
-theorem fits_litAnno {v y : Noun} (h : y = v) : Fits (litAnno v).sock y := h
+theorem fits_litAnno {v y : Noun} (h : y = v) : FitsStrict (litAnno v).sock y := ⟨h, trivial⟩
 
 theorem wut_eq (d : Noun) : wut d = A (if isCellN d = true then 0 else 1) := by
   cases d <;> rfl
@@ -432,7 +433,7 @@ theorem nommF_n0_zero {gul : Noun} {m : Nat} {t : Trace} {x y : Noun} :
 its literal. -/
 theorem knowGo_n0 {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno) × List Site}
     (h : knowGo fold dat res (Nomm.n0 axis) sub st = some r) {Q : Noun → Prop}
-    (hQ : ∀ x, Q x → Fits sub.sock x) :
+    (hQ : ∀ x, Q x → FitsStrict sub.sock x) :
     r.2 = st ∧ KnowOK lib code code' Q (slot axis) (Nomm.n0 axis) r.1 ∧
       (r.1.1 = Nomm.n0 axis ∨ ∃ d, r.1.1 = Nomm.n1 d ∧ ∀ x, Q x → slot? axis x = some d) := by
   have hslot : ∀ {x gul t m y}, nommF lib gul code m t x (Nomm.n0 axis) = some (Tone.zero y) →
@@ -452,7 +453,7 @@ theorem knowGo_n0 {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno)
   · rename_i hax
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨prod, hprod, h⟩ := h
-    have hfit : ∀ x, Q x → ∀ y, slot? axis x = some y → Fits prod.sock y := by
+    have hfit : ∀ x, Q x → ∀ y, slot? axis x = some y → FitsStrict prod.sock y := by
       intro x hx y hy
       split at hprod
       · cases hprod
@@ -461,16 +462,16 @@ theorem knowGo_n0 {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno)
         subst hy; exact hQ x hx
       · simp only [Option.map_eq_some_iff] at hprod
         obtain ⟨s', hs', rfl⟩ := hprod
-        exact pull_fits (hQ x hx) hy hs'
+        exact pull_fitsStrict (hQ x hx) hy hs'
     have hkn : ∀ d, known prod.sock = some d → ∀ x, Q x → slot? axis x = some d := by
       intro d hd x hx
       split at hprod
       · cases hprod
         rename_i h1; subst h1
-        rw [slot?_one, known_fits hd (hQ x hx)]
+        rw [slot?_one, known_fits hd (hQ x hx).fits]
       · simp only [Option.map_eq_some_iff] at hprod
         obtain ⟨s', hs', rfl⟩ := hprod
-        exact pull_known (hQ x hx) hs' hd
+        exact pull_known (hQ x hx).fits hs' hd
     split at h
     · rename_i d hd
       cases h
@@ -495,7 +496,7 @@ table `code'`, and the product sock fits every product of the original nomm. -/
 def KnowOKD (R' : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib) (code code' : Bell → Option Nomm)
     (Q : Noun → Prop) (f : Noun) (nm : Nomm) (out : Nomm × Anno) : Prop :=
   AnnotWith R' lib code' Q f out.1 ∧
-    ∀ x, Q x → ∀ gul t m y, nommF lib gul code m t x nm = some (Tone.zero y) → Fits out.2.sock y
+    ∀ x, Q x → ∀ gul t m y, nommF lib gul code m t x nm = some (Tone.zero y) → FitsStrict out.2.sock y
 
 theorem KnowOKD.toKnowOK {Q : Noun → Prop} {f : Noun} {nm : Nomm} {out : Nomm × Anno}
     (h : KnowOKD R' lib code code' Q f nm out) : KnowOK lib code code' Q f nm out := ⟨h.1.toAnnot, h.2⟩
@@ -536,7 +537,7 @@ theorem safe_knownD (hc : CodeOK lib code) {P Q : Noun → Prop} {b : Noun} {p :
 
 theorem knowGo_n0D {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno) × List Site}
     (h : knowGo fold dat res (Nomm.n0 axis) sub st = some r) {Q : Noun → Prop}
-    (hQ : ∀ x, Q x → Fits sub.sock x) :
+    (hQ : ∀ x, Q x → FitsStrict sub.sock x) :
     r.2 = st ∧ KnowOKD R' lib code code' Q (slot axis) (Nomm.n0 axis) r.1 ∧
       (r.1.1 = Nomm.n0 axis ∨ ∃ d, r.1.1 = Nomm.n1 d ∧ ∀ x, Q x → slot? axis x = some d) := by
   obtain ⟨h1, K, h3⟩ := knowGo_n0 (lib := lib) (code := code) (code' := code') h hQ
@@ -550,7 +551,7 @@ motive. -/
 def IHK (_R R' : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib) (code code' : Bell → Option Nomm) (fold : Bool) (dat : Bell → Option Datum)
     (res : Bell → Sock → Option Bell) (stF : List Site) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
   ∀ sub st r, knowGo fold dat res nm sub st = some r → r.2 <:+ stF →
-    ∀ Q : Noun → Prop, (∀ x, Q x → P x ∧ Fits sub.sock x) → KnowOKD R' lib code code' Q f nm r.1
+    ∀ Q : Noun → Prop, (∀ x, Q x → P x ∧ FitsStrict sub.sock x) → KnowOKD R' lib code code' Q f nm r.1
 
 /-- The Nock 7 family (`%7`, an inlined `%2`, `%9`): the first nomm gives
 the subject of the second. -/
@@ -572,7 +573,7 @@ theorem seven_core (hc : CodeOK lib code) {P : Noun → Prop} {f b g : Noun} {p 
   have hp2 : pp.2 <:+ stF := (knowGo_suffix fold dat res q _ _ _ hq).trans hq2
   have hQP : ∀ x, Q x → P x := fun x hx => (hQ x hx).1
   have K1 := ih1 sub st pp hp hp2 Q hQ
-  have hQ2 : ∀ z, Img lib Q b z → Img lib P b z ∧ Fits pp.1.2.sock z := by
+  have hQ2 : ∀ z, Img lib Q b z → Img lib P b z ∧ FitsStrict pp.1.2.sock z := by
     rintro z ⟨x, gul, hx, hm⟩
     refine ⟨⟨x, gul, hQP x hx, hm⟩, ?_⟩
     obtain ⟨m, hm'⟩ := mink_nommD hc hA1 (hQP x hx) hm
@@ -638,17 +639,17 @@ theorem n8_core (hc : CodeOK lib code) {P : Noun → Prop} {b c : Noun} {p r' q 
     fun x hx gul t m w hm => slot1_eq (nomm_minkD hc hA2 (hQP x hx) hm)
   have hself' : ∀ x, Q x → ∀ gul, ∃ m, nommF lib gul code m [] x r' = some (Tone.zero x) :=
     fun x hx gul => mink_nommD hc hA2 (hQP x hx) (mink_mk_n0 (slot?_one x))
-  have hQ2 : ∀ z, Img8 lib Q b z → Img8 lib P b z ∧ Fits pp.1.2.sock z := by
+  have hQ2 : ∀ z, Img8 lib Q b z → Img8 lib P b z ∧ FitsStrict pp.1.2.sock z := by
     rintro z ⟨x, y, gul, hx, hy, rfl⟩
     refine ⟨⟨x, y, gul, hQP x hx, hy, rfl⟩, ?_⟩
     rcases hcases with ⟨x1, x2, h1, h2, rfl⟩ | rfl
     · have e1 := Mink.det hy (annot_litD K1.1 x1 (lit_eq h1) x gul hx)
       cases e1
       have e2 := slot1_eq (annot_litD K0.1 x2 (lit_eq h2) x gul hx)
-      exact fits_litAnno (by rw [e2])
+      exact fits_litAnno (v := C y x2) (by rw [e2])
     · obtain ⟨m, hm⟩ := mink_nommD hc hA1 (hQP x hx) hy
       obtain ⟨m', hm'⟩ := hself' x hx gul
-      exact knit_fits (K1.2 x hx gul [] m y hm) (K0.2 x hx gul [] m' x hm')
+      exact knit_fitsStrict (K1.2 x hx gul [] m y hm) (K0.2 x hx gul [] m' x hm')
   have K3 := ih3 pp.1.2 pp.2 qq hq hq2 (Img8 lib Q b) hQ2
   have hsem : ∀ x, Q x → ∀ gul t m y,
       nommF lib gul code m t x (Nomm.n7 (Nomm.cons p r') q) = some (Tone.zero y) →
@@ -751,7 +752,7 @@ theorem knowGo_sound
       refine ⟨AnnotWith.cons K1.1 K2.1, ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', u, w, hu, hw, rfl⟩ := hsem x hx gul t m y hm
-      exact knit_fits (K1.2 x hx gul t m' u hu) (K2.2 x hx gul t m' w hw)
+      exact knit_fitsStrict (K1.2 x hx gul t m' u hu) (K2.2 x hx gul t m' w hw)
   | n0 =>
     intro sub st r h hsuf Q hQ
     exact (knowGo_n0D h (fun x hx => (hQ x hx).2)).2.1
@@ -771,9 +772,9 @@ theorem knowGo_sound
     obtain ⟨s, hs, fq, hf, rfl⟩ := h
     have hs2 : s.2 <:+ stF := (knowGo_suffix fold dat res q _ _ _ hf).trans hsuf
     exact ⟨AnnotWith.indirect (ih1 sub st s hs hs2 Q hQ).1 (ih2 sub s.2 fq hf hsuf Q hQ).1,
-      fun _ _ _ _ _ _ _ => fits_dunno _⟩
-  | direct hA1 hA2 hcode hy hg hdk ih1 ih2 =>
-    rename_i P b c p q bl k nb
+      fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
+  | direct hA1 hA2 hcode hy hg _hka hdk ih1 ih2 =>
+    rename_i P b c p q bl k a nb
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨s, hs, fq, hf, v, hv, rfl⟩ := h
@@ -784,11 +785,15 @@ theorem knowGo_sound
     have hQP : ∀ x, Q x → P x := fun x hx => (hQ x hx).1
     have K1 := ih1 sub st s hs hs2 Q hQ
     have K2 := ih2 sub s.2 fq hf hf2 Q hQ
-    refine ⟨AnnotWith.direct K1.1 K2.1 hnb' (fun x gul y hx hm => hvfit y (hy x gul y (hQP x hx) hm) ?_)
-      (fun x gul g hx hm => (hg x gul g (hQP x hx) hm).trans hvf.symm)
-      (hR hQP hdk hf K2.1.toAnnot), ?_⟩
-    · obtain ⟨m, hm'⟩ := mink_nommD hc hA1 (hQP x hx) hm
+    -- the sock `+know` writes into the info of the call: strictly right on every subject of the callee here
+    have hstrict : ∀ x gul y, Q x → Mink lib gul [] x b (Tone.zero y) → FitsStrict s.1.2.sock y := by
+      intro x gul y hx hm
+      obtain ⟨m, hm'⟩ := mink_nommD hc hA1 (hQP x hx) hm
       exact K1.2 x hx gul [] m y hm'
+    refine ⟨AnnotWith.direct K1.1 K2.1 hnb'
+      (fun x gul y hx hm => hvfit y (hy x gul y (hQP x hx) hm) (hstrict x gul y hx hm).fits)
+      (fun x gul g hx hm => (hg x gul g (hQP x hx) hm).trans hvf.symm)
+      hstrict (hR hQP hdk hf K2.1.toAnnot), ?_⟩
     · intro x hx gul t m y hm
       obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
       simp only [nommStep] at hm'
@@ -797,10 +802,10 @@ theorem knowGo_sound
       rw [hcode, Option.bind_some] at hm'
       dsimp only
       split
-      · exact fits_dunno _
+      · exact fitsStrict_dunno _
       · rename_i d hd
         have hsfit : Fits bl.less s' := hy x gul s' (hQP x hx) (nomm_minkD hc hA1 (hQP x hx) hs')
-        have hk : Fits s.1.2.sock s' := K1.2 x hx gul t m' s' hs'
+        have hk : FitsStrict s.1.2.sock s' := K1.2 x hx gul t m' s' hs'
         exact hdat bl d hd s.1.2.sock s' y gul hsfit hk (nomm_mink hc (hc bl nb hcode) hsfit hm')
   | inline hA1 htot hA2 hfs ih1 ih2 =>
     exact seven_core hc hA1 hA2 ih1 ih2
@@ -830,10 +835,10 @@ theorem knowGo_sound
       · rw [← wut_eq]; exact mink_mk_n3 (safe_knownD hc hA1 hQP K1 hs hd x gul hx)
       · intro x hx gul t m y hm
         obtain ⟨m', z, hz, rfl⟩ := hsem x hx gul t m y hm
-        rw [known_fits hd (K1.2 x hx gul t m' z hz)]
+        rw [known_fits hd (K1.2 x hx gul t m' z hz).fits]
         exact fits_litAnno (wut_eq d)
     · cases h
-      exact ⟨AnnotWith.n3 K1.1, fun _ _ _ _ _ _ _ => fits_dunno _⟩
+      exact ⟨AnnotWith.n3 K1.1, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
   | n4 hA1 ih1 =>
     rename_i P b p
     intro sub st r h hsuf Q hQ
@@ -858,11 +863,11 @@ theorem knowGo_sound
         (FuelSame.four (annot_safe_fuelD K1.1 hs)), ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', a', hz, rfl⟩ := hsem x hx gul t m y hm
-      have e := known_fits hd (K1.2 x hx gul t m' _ hz)
+      have e := known_fits hd (K1.2 x hx gul t m' _ hz).fits
       cases e
       exact fits_litAnno rfl
     · cases h
-      exact ⟨AnnotWith.n4 K1.1, fun _ _ _ _ _ _ _ => fits_dunno _⟩
+      exact ⟨AnnotWith.n4 K1.1, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
   | n5 hA1 hA2 ih1 ih2 =>
     rename_i P b c p q
     intro sub st r h hsuf Q hQ
@@ -892,10 +897,10 @@ theorem knowGo_sound
         exact mink_mk_n5 (safe_knownD hc hA1 hQP K1 hsp hdp x gul hx) (safe_knownD hc hA2 hQP K2 hsq hdq x gul hx)
       · intro x hx gul t m y hm
         obtain ⟨m', u, w, hu, hw, rfl⟩ := hsem x hx gul t m y hm
-        rw [known_fits hdp (K1.2 x hx gul t m' u hu), known_fits hdq (K2.2 x hx gul t m' w hw)]
+        rw [known_fits hdp (K1.2 x hx gul t m' u hu).fits, known_fits hdq (K2.2 x hx gul t m' w hw).fits]
         exact fits_litAnno (eqCode_eq dp dq)
     · cases h
-      exact ⟨AnnotWith.n5 K1.1 K2.1, fun _ _ _ _ _ _ _ => fits_dunno _⟩
+      exact ⟨AnnotWith.n5 K1.1 K2.1, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
   | n6 hA1 hA2 hA3 ih1 ih2 ih3 =>
     rename_i P b c d p q r0
     intro sub st r h hsuf Q hQ
@@ -926,7 +931,7 @@ theorem knowGo_sound
       intro x hx gul t m y hm
       obtain ⟨m', z, hz, ⟨rfl, hzq⟩ | ⟨rfl, _⟩⟩ := hsem x hx gul t m y hm
       · exact K2.2 x hx gul t m' y hzq
-      · cases known_fits hd (K1.2 x hx gul t m' _ hz)
+      · cases known_fits hd (K1.2 x hx gul t m' _ hz).fits
     · rename_i hd hs
       have hp2 : pp.2 <:+ stF := (knowGo_suffix _ dat res r0 _ _ _ h).trans hsuf
       have K1 := ih1 sub st pp hp hp2 Q hQ
@@ -934,7 +939,7 @@ theorem knowGo_sound
       refine ⟨AnnotWith.six1 (safe_knownD hc hA1 hQP K1 hs hd) K3.1 (annot_safe_fuelD K1.1 hs), ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', z, hz, ⟨rfl, _⟩ | ⟨rfl, hzr⟩⟩ := hsem x hx gul t m y hm
-      · cases known_fits hd (K1.2 x hx gul t m' _ hz)
+      · cases known_fits hd (K1.2 x hx gul t m' _ hz).fits
       · exact K3.2 x hx gul t m' y hzr
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨qq, hq, rr, hr, rfl⟩ := h
@@ -947,8 +952,8 @@ theorem knowGo_sound
       refine ⟨AnnotWith.n6 K1.1 K2.1 K3.1, ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', z, hz, ⟨_, hzq⟩ | ⟨_, hzr⟩⟩ := hsem x hx gul t m y hm
-      · exact doubleInt_fits_left _ _ (K2.2 x hx gul t m' y hzq)
-      · exact doubleInt_fits_right _ _ (K3.2 x hx gul t m' y hzr)
+      · exact doubleInt_fitsStrict_left _ _ (K2.2 x hx gul t m' y hzq)
+      · exact doubleInt_fitsStrict_right _ _ (K3.2 x hx gul t m' y hzr)
   | n7 hA1 hA2 ih1 ih2 =>
     exact seven_core hc hA1 hA2 ih1 ih2 (fun _ a1 a2 => AnnotWith.n7 a1 a2)
       (fun _ _ _ _ _ _ hz hzv => mink_mk_n7 hz hzv) (fun _ hz h1 h2 => FuelSame.seven hz h1 h2)
@@ -1013,7 +1018,7 @@ theorem knowGo_sound
       refine ⟨AnnotWith.n10 hax K1.1 K2.1, ?_⟩
       intro x hx gul t m y hm
       obtain ⟨m', a, b, ha, hb, he⟩ := hsem x hx gul t m y hm
-      exact darn_fits (K2.2 x hx gul t m' b hb) (K1.2 x hx gul t m' a ha) he (darnK_some hs')
+      exact darn_fitsStrict (K2.2 x hx gul t m' b hb) (K1.2 x hx gul t m' a ha) he (darnK_some hs')
   | n11s hA1 ih1 =>
     rename_i P tag q f0
     intro sub st r h hsuf Q hQ
@@ -1141,7 +1146,7 @@ theorem knowGo_sound
     refine ⟨AnnotWith.mean K1.1 K2.1 hvc
       (fun x gul y hx hm => hvfit y (hl x gul y (hQP x hx) hm) (by
         obtain ⟨m, hm'⟩ := mink_nommD hc hA1 (hQP x hx) hm
-        exact K1.2 x hx gul [] m y hm'))
+        exact (K1.2 x hx gul [] m y hm').fits))
       (fun x gul y hx hm => by rw [hvf]; exact hcl x gul y (hQP x hx) hm) (by rw [hvf]; exact hfc), ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
@@ -1157,8 +1162,8 @@ theorem knowGo_sound
     obtain ⟨pp, hp, qq, hq, rfl⟩ := h
     have hp2 : pp.2 <:+ stF := (knowGo_suffix fold dat res q _ _ _ hq).trans hsuf
     exact ⟨AnnotWith.n12 (ih1 sub st pp hp hp2 Q hQ).1 (ih2 sub pp.2 qq hq hsuf Q hQ).1,
-      fun _ _ _ _ _ _ _ => fits_dunno _⟩
-  | bare hb =>
+      fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
+  | bare =>
     rename_i P f0
     intro sub st r h hsuf Q hQ
     have e2 : knowGo fold dat res (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f0) none) sub st =
@@ -1171,13 +1176,13 @@ theorem knowGo_sound
     obtain ⟨_, _, hshape⟩ := knowGo_n0D (R' := R') (lib := lib) (code := code) (code' := code') hs (Q := Q) (fun x hx => (hQ x hx).2)
     simp only [knowGo, Option.some.injEq] at hf
     cases hf
-    refine ⟨?_, fun _ _ _ _ _ _ _ => fits_dunno _⟩
+    refine ⟨?_, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
     rcases hshape with e | ⟨d, e, hd⟩
-    · show AnnotWith R' lib code' Q f0 (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
-      rw [e]; exact AnnotWith.bare hb
-    · show AnnotWith R' lib code' Q f0 (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
+    · show AnnotWith R' lib code' Q (n3 (A 11) (A Tag.bare) f0) (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
+      rw [e]; exact AnnotWith.bare
+    · show AnnotWith R' lib code' Q (n3 (A 11) (A Tag.bare) f0) (Nomm.n2 s.1.1 (Nomm.n1 f0) none)
       rw [e]
-      exact AnnotWith.bareLit hb fun x hx => by
+      exact AnnotWith.bareLit fun x hx => by
         have := hd x hx
         simp only [slot?_one, Option.some.injEq] at this
         exact this
@@ -1220,7 +1225,7 @@ theorem knowGo_sound
     obtain ⟨pp, rfl, qq, hq, h⟩ := h
     have hq2 : qq.2 <:+ stF := by split at h <;> (cases h; exact hsuf)
     have hQP : ∀ x, Q x → P x := fun x hx => (hQ x hx).1
-    have hQ2 : ∀ z, Img8 lib Q b z → Img8 lib P b z ∧ Fits (litAnno (C y d)).sock z := by
+    have hQ2 : ∀ z, Img8 lib Q b z → Img8 lib P b z ∧ FitsStrict (litAnno (C y d)).sock z := by
       rintro z ⟨x, y', gul, hx, hy, rfl⟩
       refine ⟨⟨x, y', gul, hQP x hx, hy, rfl⟩, ?_⟩
       obtain ⟨hby, hxd⟩ := hb x gul (hQP x hx)
@@ -1257,11 +1262,11 @@ theorem knowGo_sound
       intro x hx gul t m w hm
       obtain ⟨m', hz, hzq⟩ := hsem x hx gul t m w hm
       exact K1.2 _ hz gul t m' w hzq
-  | bareLit hb hd =>
+  | bareLit hd =>
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨s, rfl, fq, rfl, rfl⟩ := h
-    exact ⟨AnnotWith.bareLit hb fun x hx => hd x (hQ x hx).1, fun _ _ _ _ _ _ _ => fits_dunno _⟩
+    exact ⟨AnnotWith.bareLit fun x hx => hd x (hQ x hx).1, fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
 
 /-- **A variant's nomm**: `+know` of a code bell's nomm under a bake stands
 for the code bell's formula on the subjects that fit both the code
@@ -1272,6 +1277,7 @@ theorem know_annotWith
       R' Q c fq.1.1)
     (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm : Nomm}
     (hA : AnnotWith R lib code (Fits c.less) c.fol nm) {s : Sock} {n' : Nomm} {sites : List Site}
+    (hs : s.capeD.noDark = true)
     (h : know fold nm s dat res = some (n', sites)) (hres : ResOK code' res sites) :
     AnnotWith R' lib code' (fun x => Fits c.less x ∧ Fits s x) c.fol n' := by
   simp only [know, Option.map_eq_some_iff] at h
@@ -1279,22 +1285,23 @@ theorem know_annotWith
   simp only [Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
   exact (knowGo_sound (stF := r.2) hR hc hdat hres hA ⟨s, A 1⟩ [] r hr (List.suffix_refl _) _
-    (fun x hx => hx)).1
+    (fun x hx => ⟨hx.1, fitsStrict_of_noDark hs hx.2⟩)).1
 
 /-- `know_annotWith` with no fact at the direct calls. -/
 theorem know_annot (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm : Nomm}
     (hA : Annot lib code (Fits c.less) c.fol nm) {s : Sock} {n' : Nomm} {sites : List Site}
+    (hs : s.capeD.noDark = true)
     (h : know fold nm s dat res = some (n', sites)) (hres : ResOK code' res sites) :
     Annot lib code' (fun x => Fits c.less x ∧ Fits s x) c.fol n' :=
   (know_annotWith (R := fun _ _ _ => True) (R' := fun _ _ _ => True) (fun _ _ _ _ => trivial) hc hdat
-    (AnnotWith.ofAnnot (fun _ _ _ => trivial) hA) h hres).toAnnot
+    (AnnotWith.ofAnnot (fun _ _ _ => trivial) hA) hs h hres).toAnnot
 
 /-- `DatOK` from the provenance invariant of the datums' products on their
 code requirements (what `MemoEntryOK.prov` and `ProdRel` give). -/
 theorem datOK_of_prov {lib : Lib} {dat : Bell → Option Datum}
     (h : ∀ b d, dat b = some d → ∀ y gul p, Fits b.less y → Mink lib gul [] y b.fol (Tone.zero p) →
       ProvR y d.prod d.map p) : DatOK lib dat :=
-  fun b d hd _ s y gul hl hk hm => patchProd_sound hk d.map d.prod y (h b d hd s gul y hl hm)
+  fun b d hd _ s y gul hl hk hm => patchProd_fitsStrict hk d.map d.prod y (h b d hd s gul y hl hm)
 
 end Sound
 

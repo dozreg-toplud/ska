@@ -11,7 +11,7 @@ The links of table `RegisterTemplate` (`proofs/generated/Link/RegisterTemplate/S
 their one-way links (`+has:ju`, `+put:ju`, `+all:ca`, `+index-arms`, the normalizing trap on the parts that
 normalize), and the test that fires is `[0 0]`, a `[%2 trace]` of `+mink`.
 
-The checks of the Hoon (`desk/lib/nock-compilation.hoon` 1202..1231), each beside the model's `none`:
+The checks of the Hoon (`desk/lib/nock-compilation.hoon` 1255..1284), each beside the model's `none`:
 
 * (R1) `?>  ?=(^ tem)`: `tem = Sock.void`.
 * (R2) the normalizing trap, `[-.cape.s -.data.s]` at a cell cape over an atom datum, under `~+` (row 6 of the

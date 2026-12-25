@@ -12,7 +12,7 @@ need, with the need that the bracket handed back toward the goal of the hint rid
 the entry that `+soft-bond` hands back), where the need that rides was made AFTER the blocks of the call and toward a
 sure goal.
 
-The deferred `%mean` with a soft call (Hoon lines 4329 to 4343) needs both at once, in the other order:
+The deferred `%mean` with a soft call (Hoon lines 4415 to 4429) needs both at once, in the other order:
 
 ```
 =^  nex-arg  gen  ... (soft-new prol %mean ..) (soft-bond nex-arg region)
@@ -52,7 +52,7 @@ takes them): `pair_tailGoal` and `pair_tailG` go on to swap the two. -/
 theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (region : List Nat)
     {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
     {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
@@ -75,7 +75,7 @@ theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
-      OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup p subj →
+      OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommA libT gul ans fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =

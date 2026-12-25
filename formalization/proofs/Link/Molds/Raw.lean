@@ -72,7 +72,7 @@ theorem not_cell_eq (a : Noun) : (∀ h t, ¬a = Noun.cell h t) = (∃ k, a = No
 
 /-! ## `+safe` -/
 
-/-- `+safe` (Hoon 990): `[nomm prod]` of a formula that cannot crash and calls nothing. -/
+/-- `+safe` (Hoon 1043): `[nomm prod]` of a formula that cannot crash and calls nothing. -/
 def safeR : Noun → Option (Noun × Noun)
   | Noun.cell (Noun.cell a b) (Noun.cell c d) =>
     match safeR (Noun.cell a b) with

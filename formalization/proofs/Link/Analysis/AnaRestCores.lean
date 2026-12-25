@@ -8,9 +8,9 @@ import proofs.Link.Hoon.Layer2
 /-!
 # Pushes 10 and 11 of `spRest`: `new-cores` and the edit of `jets.lon`
 
-    =/  new-cores=(jug path sock)                                              ::  Hoon 1912
+    =/  new-cores=(jug path sock)                                              ::  Hoon 1985
       (~(gas ju *(jug path sock)) (turn new.regs |=([p=path s=sock *] [p s])))
-    =.  jets.lon                                                               ::  Hoon 1915
+    =.  jets.lon                                                               ::  Hoon 1988
       %=  jets.lon
         root  root.regs   core  core.regs   batt  batt.regs   arms  arms.regs
         pend  ((uni-ju pend.jets.lon) new-cores)

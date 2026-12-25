@@ -37,26 +37,26 @@ theorem bg_pkGate (X cN gb sam : Noun) (k : Sock) (v : Bell) (best : Option Bell
   unfold pickGate
   cases h1 : So.huge v.less k with
   | none =>
-    simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+    simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
       so_huge_gate, Bell.toNoun, h1]
   | some b1 =>
     cases b1 with
     | false =>
-      simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+      simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
         so_huge_gate, Bell.toNoun, h1, loob]
     | true =>
       cases best with
       | none =>
-        simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+        simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
           so_huge_gate, Bell.toNoun, h1, loob, unitNoun]
       | some u =>
         cases h2 : So.huge u.less v.less with
         | none =>
-          simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+          simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
             so_huge_gate, Bell.toNoun, h1, h2, loob, unitNoun]
         | some b2 =>
           cases b2 <;>
-          simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+          simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
             so_huge_gate, Bell.toNoun, h1, h2, loob, unitNoun]
 
 /-- A fold of a gate that may crash, over an accumulator that may have
@@ -115,16 +115,16 @@ theorem bg_pick (gb rootN datN jetN : Noun) (vars : FinMap Bell (FinMap Bell Uni
   rw [hc] at hget
   cases h1 : So.huge c.less k with
   | none =>
-    simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+    simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
       so_huge_gate, Bell.toNoun, h1]
   | some b1 =>
     cases b1 with
     | false =>
-      simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+      simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
         so_huge_gate, Bell.toNoun, h1, loob, unitNoun]
     | true =>
       simp only [unitNoun] at hrep
-      simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+      simp [nock_exec, patch_prod.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
         so_huge_gate, h1, loob, ana_layer2_slot, in_arm, in.arm_at, in.rep.arm_at, rep_arm, ju_arm, ju.arm_at,
         ju.get.arm_at, ju_get_arm, hget, hrep]
 
@@ -208,13 +208,13 @@ theorem usBat_run : ∀ (n : Nat) (a b : Sock), So.depth a + So.depth b < n →
   by_cases h1 : Ca.all c1 = true
   · rw [congrArg (nock (C usBat _)) usBat_eq]
     rw [h1] at a1
-    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+    simp [nock_exec, h5, Tag.void, tm, patch_prod.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
       ca.all.arm_at, ca_all_arm, a1, h1, loob]
   by_cases h2 : Ca.all c2 = true
   · rw [congrArg (nock (C usBat _)) usBat_eq]
     rw [Bool.not_eq_true] at h1
     rw [h1] at a1; rw [h2] at a2
-    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+    simp [nock_exec, h5, Tag.void, tm, patch_prod.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
       ca.all.arm_at, ca_all_arm, a1, a2, h1, h2, loob]
   rw [Bool.not_eq_true] at h1 h2
   rw [h1] at a1; rw [h2] at a2
@@ -222,13 +222,13 @@ theorem usBat_run : ∀ (n : Nat) (a b : Sock), So.depth a + So.depth b < n →
   · exact absurd h1 (by simp [Ca.all])
   · rw [congrArg (nock (C usBat _)) usBat_eq]
     simp only [Cape.toNoun] at h5 a1
-    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+    simp [nock_exec, h5, Tag.void, tm, patch_prod.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
       ca.all.arm_at, ca_all_arm, a1, a2, h1, h2, loob, Cape.toNoun]
   rcases c2 with _ | _ | ⟨bh, bT⟩
   · exact absurd h2 (by simp [Ca.all])
   · rw [congrArg (nock (C usBat _)) usBat_eq]
     simp only [Cape.toNoun] at h5 a1 a2
-    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+    simp [nock_exec, h5, Tag.void, tm, patch_prod.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
       ca.all.arm_at, ca_all_arm, a1, a2, h1, h2, loob, Cape.toNoun]
   have e1 := So.depth_hed_lt (ch := ah) (ct := aT) (d := d1)
   have e2 := So.depth_hed_lt (ch := bh) (ct := bT) (d := d2)
@@ -245,7 +245,7 @@ theorem usBat_run : ∀ (n : Nat) (a b : Sock), So.depth a + So.depth b < n →
   simp only [tm, Cape.toNoun] at g1 g2 g3 g4 h5 a1 a2
   simp only [h1, h2, Bool.false_eq_true, if_false, reduceCtorEq]
   rw [congrArg (nock (C usBat _)) usBat_eq]
-  simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+  simp [nock_exec, h5, Tag.void, tm, patch_prod.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
     ca.all.arm_at, ca_all_arm, a1, a2, loob, Cape.toNoun, so.lib.arm_at, so_lib_arm,
     so.hed.arm_at, so_hed_arm, so.tel.arm_at, so_tel_arm, so.knit.arm_at, so_knit_arm, g1, g2, g3, g4,
     i1, i2, gk]

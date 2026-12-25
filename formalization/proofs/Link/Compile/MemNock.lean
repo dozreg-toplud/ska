@@ -10,10 +10,10 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `BodyOne` at a class alone is left with one hypothesis about the Nock, the member step `hF` (`ClassNock.lean`), which
 `ifx_step` (`MemStep.lean`) reduces to: the gate of the roll of `final` (`finG csiMemBody ..`) on `[m c]` and `b`
 returns `[(put m b str) cache]`.  Here that gate is run on the pill's formula, in plain `nock`, by hand, down to its
-CALLEES: `csiMemBody` (the body of the gate `member`, the bell `s6/compile-scc-in/$/^2/$`, 1064 cells) is cut into its
+CALLEES: `csiMemBody` (the body of the gate `member`, the bell `s6/compile-scc-in/$/^2/$`, 1054 cells) is cut into its
 parts by the kernel (`csiMemBody_skel`; the nouns are written by a script from the dump's formula).
 
-Hoon (`desk/lib/nock-compilation.hoon` 3494 to 3638), at `%done`:
+Hoon (`desk/lib/nock-compilation.hoon` 3580 to 3724), at `%done`:
 
 ```hoon
 =/  done=?  ?=(%done mode)
@@ -24,7 +24,7 @@ Hoon (`desk/lib/nock-compilation.hoon` 3494 to 3638), at `%done`:
 =.  cache.gen  cache                                          ::  memGen0
 =^  ,res  gen                                                 ::  memRunBr (the other branch: memShapeBr, opaque)
   =.  mode.gen  %run
-  =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~ ~)
+  =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
   =^  [ned-final=need laz=need-lazy o=@uwoo]  gen  (~(collapse-shape comp gen) nex cape.less.b)
   =/  bak=baked  (bake-need ned-final less.b)
   =/  sur  (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
@@ -98,12 +98,12 @@ def memNoneBr : Noun :=
 def memTailF : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 268435455)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 261631))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1020))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 223)) (C (A 6) (C (C (A 0) (A 4086)) (C (C (A 6) (C (C (A 0) (A 126)) (C (C (A 0) (A 5)) (C (A 8) (C (C (A 9) (C (A 5596) (C (A 0) (A 16383)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 479)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))))) (C (A 0) (A 223)))))))) (C (A 7) (C (C (A 10) (C (C (A 523775) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 1073741823)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 1048063))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4092)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 8) (C (C (A 9) (C (A 3007) (C (A 0) (A 1073741823)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736302) (A 0))))))) (C (A 0) (A 2)))))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) memFinishF) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 9098950351328933757483485054051835578249059) (C (C (A 0) (A 1073741823)) (A 0))))) (C (A 0) (A 1)))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 4294967295)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 131054))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 16380))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C memNoneBr memSomeBr)))))))))))))))))
 
-/-- The part at axis 2113929183 of `csiMemBody` (135 cells), kept whole. -/
+/-- The part at axis 2113929183 of `csiMemBody` (130 cells), kept whole. -/
 noncomputable def memShapeBr : Noun := (slot? 2113929183 csiMemBody).getD (A 0)
 
 /-- The part at axis 2113929182 of `csiMemBody`. -/
 def memRunBr : Noun :=
-  (C (A 7) (C (C (A 10) (C (C (A 46) (C (A 1) (A 7239026))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 12287) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))) (C (C (A 0) (A 14)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736292) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 30)) (C (A 9) (C (A 6134) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 14) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 48826) (C (A 0) (A 16383)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 4088)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 11194) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 232))) (C (A 0) (A 2)))))))) (C (A 0) (A 105))))) (C (A 0) (A 16368)))) (C (A 0) (A 2)))))))) (C (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 58)) (C (C (A 0) (A 28)) (C (C (A 0) (A 6)) (C (C (A 0) (A 59)) (C (A 0) (A 2))))))) (C (A 0) (A 62)))))))))))))))))))))))))
+  (C (A 7) (C (C (A 10) (C (C (A 46) (C (A 1) (A 7239026))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 12287) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))) (C (C (A 0) (A 14)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736292) (A 0))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 30)) (C (A 9) (C (A 6134) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 14) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 48826) (C (A 0) (A 16383)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 4088)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 11194) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 232))) (C (A 0) (A 2)))))))) (C (A 0) (A 105))))) (C (A 0) (A 16368)))) (C (A 0) (A 2)))))))) (C (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 58)) (C (C (A 0) (A 28)) (C (C (A 0) (A 6)) (C (C (A 0) (A 59)) (C (A 0) (A 2))))))) (C (A 0) (A 62)))))))))))))))))))))))))
 
 /-- The part at axis 1 of `csiMemBody`. -/
 def memSkel : Noun :=
@@ -115,7 +115,7 @@ end MemParts
 /-- The formula of `member` is the skeleton (kernel). -/
 theorem csiMemBody_skel : csiMemBody = memSkel := by kernel_rfl
 
-/-- **The body of `finish` at `%done` with no pessimized shape** (Hoon 3594 to 3603), on its core: where the four
+/-- **The body of `finish` at `%done` with no pessimized shape** (Hoon 3680 to 3689), on its core: where the four
 arms of the door return, the straight of `+to-straight`. -/
 theorem memFinish_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
     (fb movedN surN' wasN nnewN lazN nedFN bnedN oN surN gen2N nmN s0 mb modeN keepN mlN topN c3N capeN datN folN
@@ -150,11 +150,11 @@ theorem memFinish_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer
   simp [nock_exec, hl2, hl1, hl2', hl3, hd1, hd3, ha1, ha2, ha3, ht1, ht2, ht3, turn.arm_at, turn_arm, hturn]
 
 
-/-- The bunt of `gen` (`line-short`) with `cache.gen` set (Hoon 3511, 3512). -/
+/-- The bunt of `gen` (`line-short`) with `cache.gen` set (Hoon 3597, 3598). -/
 def memGen0 (c1N : Noun) : Noun :=
   C (A 0) (C (A 1) (C (A 0) (C (A 7239026) (C (A 0) (C (A 0) (C (A 0) (C c1N (C (A 0) (C (A 0) (A 0))))))))))
 
-/-- **The front of `member` at `%done`** (Hoon 3503 to 3561): the door of `comp`, `+inlined`, the bunt of `gen`,
+/-- **The front of `member` at `%done`** (Hoon 3589 to 3647): the door of `comp`, `+inlined`, the bunt of `gen`,
 `+run`, `+collapse-shape`, `+bake-need`, `+sure-of`, the record `res`, and `cache` set to `cache.gen`.  Where the
 callees return, the whole is the tail on the subject with `res` and `gen` pushed. -/
 theorem memPre_run {outC : Noun} (capeN datN folN keepN mlN cN dn kd F scN lsN jhN crest0 : Noun)
@@ -168,7 +168,7 @@ theorem memPre_run {outC : Noun} (capeN datN folN keepN mlN cN dn kd F scN lsN j
     (hi3 : nock (C inlF (C (C (C (C capeN datN) folN) (C lsN (C jhN cN))) inlC)) inlF = some (C nmN c1N))
     (hr1 : ∀ x, slot? 12287 (C bat x) = some runA)
     (hr2 : ∀ g, nock (C bat (C g pay)) runA = some (C runF (C runS (C bat (C g pay)))))
-    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
       (C bat (C (memGen0 c1N) pay)))) runF = some (C nexN gen1N))
     (hk1 : ∀ x, slot? 6134 (C bat x) = some colA)
     (hk2 : ∀ g, nock (C bat (C g pay)) colA = some (C colF (C colS (C bat (C g pay)))))
@@ -195,7 +195,7 @@ theorem memPre_run {outC : Noun} (capeN datN folN keepN mlN cN dn kd F scN lsN j
   simp [nock_exec, eqCode_self, hc1, hc2, hc3, hi1, hi2, hi3, hr1, hr2, hr3, hk1, hk2, hk3, hb1, hb2, hb3, hn1, hn2, hn3, hn4,
     hs1, hs2, hs3]
 
-/-- `chg` of `member` at no previous entry (Hoon 3616 to 3619), as a noun: `moved`, or a shape that needs
+/-- `chg` of `member` at no previous entry (Hoon 3702 to 3705), as a noun: `moved`, or a shape that needs
 something (`top` is empty in the final pass, so its entry reads `[%none ~]`). -/
 def memChgV (movedN nnewN : Noun) : Noun :=
   if movedN = A 0 then A 0 else if nnewN = C (A 1701736302) (A 0) then A 1 else A 0
@@ -238,7 +238,7 @@ theorem memChg_cons (s d : Noun) : nock s (C memChgF d) =
   unfold memChgF
   exact nock_cell _ _ _ _
 
-/-- **The tail of `member` at `%done` with no previous entry of `b` in `map-local`** (Hoon 3562 to 3621): `was`,
+/-- **The tail of `member` at `%done` with no previous entry of `b` in `map-local`** (Hoon 3648 to 3707): `was`,
 `.sur` as it is kept (`keptSur`), the write of `sure.cache` at `b`, `moved`, the gate `finish`, `chg`, and the
 put of `(finish ~)` at `b`. -/
 theorem memTail_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
@@ -334,8 +334,8 @@ theorem memTail_run {outC bat pay : Noun} (hl2 : slot? 65535 outC = some layer2)
       simp [nock_exec, eqCode_self, eqCode, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at,
         put_arm, fall.arm_at, fall_arm, fallBattery, unitNoun, keptSur, flag, hget, hputw, hgetm, hputm, hfin, hchg, memChg_cons]
 
-/-- **The gate of the roll of `final` on the pill's `member`, at a bell with no entry in `map-local`** (Hoon 3494 to
-3621 at `%done`, then 3654): where the Nock of each callee returns, the gate returns the map with the straight of
+/-- **The gate of the roll of `final` on the pill's `member`, at a bell with no entry in `map-local`** (Hoon 3580 to
+3707 at `%done`, then 3740): where the Nock of each callee returns, the gate returns the map with the straight of
 `+to-straight` put at `b`, and the cache of `+collapse-shape`'s `gen` with `.sur` as it is kept (`keptSur`) put at
 `b` into `sure.cache`.  Every hypothesis is one callee's Nock in plain `nock`, on nouns: the arm's formula in its
 core (`slot?`), the gate the arm builds, the gate's product on the sample that `member` hands it.
@@ -357,7 +357,7 @@ theorem memDone_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
     (hi3 : nock (C inlF (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) inlC)) inlF = some (C nmN c1N))
     (hr1 : ∀ x, slot? 12287 (C bat x) = some runA)
     (hr2 : ∀ g, nock (C bat (C g pay)) runA = some (C runF (C runS (C bat (C g pay)))))
-    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr3 : nock (C runF (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
       (C bat (C (memGen0 c1N) pay)))) runF = some (C nexN gen1N))
     (hk1 : ∀ x, slot? 6134 (C bat x) = some colA)
     (hk2 : ∀ g, nock (C bat (C g pay)) colA = some (C colF (C colS (C bat (C g pay)))))

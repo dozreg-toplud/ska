@@ -3,7 +3,7 @@ import proofs.Link.Analysis.Cole
 /-!
 # The test `=(~ cands)` of `+cole-match`
 
-The gate of `+cole-match` (Hoon 1302) tests `?:  =(~ cands)  ~` on the set `(~(get ju arms) fol.b)`.  The Nock's
+The gate of `+cole-match` (Hoon 1355) tests `?:  =(~ cands)  ~` on the set `(~(get ju arms) fol.b)`.  The Nock's
 `=` gives `A 0 = setNoun s`, and the split of that test leaves the hypothesis in that orientation: `simp [*]` then
 rewrites every `A 0` of the goal into the set.  Read the other way round, as the model `coleMatchN` writes it
 (`setNoun s = A 0`), the hypothesis rewrites the set into `A 0`, which is what the run needs.

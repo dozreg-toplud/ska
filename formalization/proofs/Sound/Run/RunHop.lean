@@ -7,10 +7,10 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 /-! # The law of an emitted hop block
 
 `=^  o  gen  (emit ~ ~ %hop t)` is the first line of `+copy`, of `+kerf`, of `+split`
-and `+into`, and the two blocks `yes` and `nuh` of the `%6` case under `%done` and `%pick` (4263, 4264) are made
+and `+into`, and the two blocks `yes` and `nuh` of the `%6` case under `%done` and `%pick` (4323, 4324) are made
 by it.
 
-* `StOK s`: the state emits code (`mode.gen` is `%run`, Hoon line 4415), every label and every jump target of
+* `StOK s`: the state emits code (`mode.gen` is `%run`, Hoon line 4501), every label and every jump target of
   its blocks is below `bo-gen`, the blocks do not jump in a circle, and the registers of the blocks and of `cond`
   are below `re-gen`.  (RUN) is false without any of these.
 * `emitS`: the state after `+emit` of a block.
@@ -172,7 +172,7 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   plain1 : c.kin = 1 → HoonMap.get g.blocks c.plain =
     some ⟨[], [], jumpOpR c.b c.rin Option.none (flattenNeed c.ned)⟩
   /-- (PLAIN2X), for the `%mean` step of `+soft-emit`: `plain` of a deferred `%mean` (kind 2) is exactly the prologue
-  block that `$` emitted and `+soft-new` recorded (Hoon lines 4329 and 4337 to 4340): no parameter, the one op `[%hmp
+  block that `$` emitted and `+soft-new` recorded (Hoon lines 4414 and 4422 to 4425): no parameter, the one op `[%hmp
   b v body]` on the registers of the callee's need, and the hop to where the call goes on.  Nothing is ever put in
   front of it, as at kinds 0 and 1 ((OWN)).  The prologue of a constant, `[%hcp n body]`, is never `plain` of an open
   call: there the need is `[%none ~]`, `+sound` of it is `&` in the Hoon, and for a general `snd` the model run fails

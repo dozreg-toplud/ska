@@ -48,13 +48,13 @@ theorem s1All_env {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (Comp.sndOf code))
     (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
+    (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
     S1All env.need s1 nex := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   exact s1All_static (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) (code := code) hst
     (Drv.sndOf_sound_empty (gul := A 0) code)
     (Cls.of_side (gul := A 0) nm
-      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm) none) hrun
+      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm)) hrun
 
 /-- **The text of `Total.SoftPre`**; its first two premises are the static half of `EnvOK` at the flags of the real
 table, and normal socks at the bells of the calls and `%mean`s of the nomm.  A THEOREM (`softPre'`). -/
@@ -63,7 +63,7 @@ def SoftPre' : Prop :=
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
     EnvStat env (Comp.sndOf code) → (∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true) →
     Total.SofOK env (Comp.sndOf code) → Total.Hinted env.cod nm → Total.Called env nm → Total.Axis10 nm →
-    runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     Total.PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
@@ -81,7 +81,7 @@ theorem reqSh_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (Comp.sndOf code))
     (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
@@ -97,7 +97,7 @@ theorem reqNodes_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (Comp.sndOf code))
     (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
@@ -112,7 +112,7 @@ theorem reqNorm_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (Comp.sndOf code))
     (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env (Comp.sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ∀ o e, HoonMap.get s3.soft o = some e → ∀ q ∈ e.req, NormT q.2.1 :=

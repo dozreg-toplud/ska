@@ -17,6 +17,7 @@ import proofs.Sound.Analysis.Sock
 import proofs.Sound.Analysis.EvalFin
 import proofs.Link.Support.OnceHave
 import proofs.Link.Analysis.EvalFin
+import proofs.Link.Library.FoldDark
 import proofs.Link.Molds.Sock
 import proofs.Link.Molds.Nomm
 import proofs.Link.Molds.CodeTab
@@ -42,11 +43,12 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem formula0_fold : (C (A 6) x467) = formula0 := rfl
-theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x467)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
-theorem formula2_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x468) (C (A 6) (C Pill.nhefb8398fa752 (C (C (A 6) x469) (C (A 6) (C Pill.nh81492a56dd8f (C (C (C (C (A 1) (A 0)) (C (A 0) (A 13))) (C (A 1) (C (A 0) (A 0)))) (C (A 6) (C Pill.nhc6585c11e5a4 Pill.nh09907a7ded25))))))))))))) = formula2 := rfl
-theorem formula3_fold : (C (A 8) x471) = formula3 := rfl
-theorem formula4_fold : (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22494) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 2036)))) (C (A 0) (A 2)))))))) x472)) = formula4 := rfl
+theorem formula0_fold : (C (A 6) x469) = formula0 := rfl
+theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x469)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
+theorem formula2_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x470) (C (A 6) (C Pill.nhefb8398fa752 (C (C (A 6) x471) (C (A 6) (C Pill.nh81492a56dd8f (C (C (C (C (A 1) (A 0)) (C (A 0) (A 13))) (C (A 1) (C (A 0) (A 0)))) (C (A 6) (C Pill.nhc6585c11e5a4 Pill.nh6f949715a81b))))))))))))) = formula2 := rfl
+theorem formula11_fold : (C (A 6) x420) = formula11 := rfl
+theorem formula3_fold : (C (A 8) x473) = formula3 := rfl
+theorem formula4_fold : (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22494) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 2036)))) (C (A 0) (A 2)))))))) x474)) = formula4 := rfl
 theorem formula1_fold_nested : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) formula0) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
 
 end Gen.Have

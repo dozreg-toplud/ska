@@ -30,17 +30,17 @@ open Lazy
 
 /-! ## The blocks `+emit` makes -/
 
-theorem emit_inv {b : Blob} {g g' : Gen TM} {o : Nat} (h : emit b g = some (o, g')) :
+theorem emit_inv {b : Blob} {g g' : Comp.Gen TM} {o : Nat} (h : emit b g = some (o, g')) :
     o = g.bo ∧ g'.bo = g.bo + 1 := by
-  have h' : some (g.bo, if g.drop = true then ({ g with bo := g.bo + 1 } : Gen TM)
+  have h' : some (g.bo, if g.drop = true then ({ g with bo := g.bo + 1 } : Comp.Gen TM)
       else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b }) = some (o, g') := h
   cases h'
   refine ⟨rfl, ?_⟩
   split <;> rfl
 
-theorem setTag_inv {o : Nat} {region : List Nat} {g g' : Gen TM} {u : Unit}
+theorem setTag_inv {o : Nat} {region : List Nat} {g g' : Comp.Gen TM} {u : Unit}
     (h : setTag o region g = some (u, g')) : g'.bo = g.bo := by
-  have h' : some ((), if g.drop = true then g else ({ g with tags := HoonMap.put g.tags o region } : Gen TM)) =
+  have h' : some ((), if g.drop = true then g else ({ g with tags := HoonMap.put g.tags o region } : Comp.Gen TM)) =
       some (u, g') := h
   cases h'
   split <;> rfl
@@ -94,7 +94,7 @@ theorem relB_bunt {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEn
 related by blocks; either nothing moved on either side, or one identifier and one block were taken, and the new
 entry is at the block. -/
 theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {cod : Bell → Option Bool}
-    {nom : Nomm} {region : List Nat} {l : Laze LS} {nex nex' : NextL LS} {g g' : Gen TM} {rs : Comp.RSt LS}
+    {nom : Nomm} {region : List Nat} {l : Laze LS} {nex nex' : NextL LS} {g g' : Comp.Gen TM} {rs : Comp.RSt LS}
     (hR : RelB sofs sofp ρ l nex.laz) (hcod : hinted cod nom = hinted env.pure nom)
     (hfresh : sofsHas sofs rs.idg = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo rs.idg g.bo)
     (hrun : pastL cod nex nom region g = some (nex', g')) :
@@ -116,7 +116,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
     cases hh : hinted cod nom with
     | none =>
       rw [hh] at hrun
-      have hrun' : (Option.none : Option (NextL LS × Gen TM)) = some (nex', g') := hrun
+      have hrun' : (Option.none : Option (NextL LS × Comp.Gen TM)) = some (nex', g') := hrun
       cases hrun'
     | some b =>
       cases b with
@@ -151,7 +151,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
 set_option maxHeartbeats 800000 in
 /-- **The arm `+laze-past-if` against `+past-if`.** -/
 theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {snd : Nomm → NeedOrd → Bool}
-    {nom : Nomm} {region : List Nat} {l : Laze LS} {nex nex' : NextL LS} {g g' : Gen TM} {rs : Comp.RSt LS}
+    {nom : Nomm} {region : List Nat} {l : Laze LS} {nex nex' : NextL LS} {g g' : Comp.Gen TM} {rs : Comp.RSt LS}
     (hR : RelB sofs sofp ρ l nex.laz)
     (hsnd : HoonSet.small l.sure.lok = true → soundS env nom l.sure.ned = some (snd nom l.sure.ned))
     (hfresh : sofsHas sofs rs.idg = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo rs.idg g.bo)
@@ -221,7 +221,7 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
 /-- **The arm `+laze-bound` against `+lazy-bound`**: with the fresh identifier that `+run-shape` takes at the
 call, the results are related by blocks, and one block was taken. -/
 theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Nat} {l : Laze LS}
-    {nex nex' : NextL LS} {g g' : Gen TM} {i : Nat} (hR : RelB sofs sofp ρ l nex.laz)
+    {nex nex' : NextL LS} {g g' : Comp.Gen TM} {i : Nat} (hR : RelB sofs sofp ρ l nex.laz)
     (hfresh : sofsHas sofs i = false) (hnew : HoonMap.get sofp g.bo = Option.none) (hmo : ρ.mo i g.bo)
     (hrun : lazyBound nex region g = some (nex', g')) :
     RelB sofs sofp ρ (lazeBound i l) nex'.laz ∧ g'.bo = g.bo + 1 ∧ nex'.th = jmp0 g.bo ∧
@@ -245,7 +245,7 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
     · rename_i hs
       rw [List.mem_singleton.1 hy]; exact ⟨rfl, by simpa using hs⟩
   · rw [if_neg ha] at hrun
-    have hrun' : (Option.none : Option (NextL LS × Gen TM)) = some (nex', g') := hrun
+    have hrun' : (Option.none : Option (NextL LS × Comp.Gen TM)) = some (nex', g') := hrun
     cases hrun'
 
 end Drv

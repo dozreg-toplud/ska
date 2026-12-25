@@ -33,7 +33,7 @@ back to `MidOpt` of its own state, at the block and the register it returns. -/
 def KerfMid : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (o sub : Nat)
     (s2 : GenSf TM), SndOK snd → Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOpt nex s1 → kerfS nex s1 = some ((o, sub), s2) → MidOpt s2.g o sub
 
 /-- (OPT-INV) of one run of `+compile-unary`, under the statics of the run (at `sndOf code`, with `EnvStat` of the
@@ -188,6 +188,7 @@ theorem compileUnaryScan_opt (hU : UnaryOpt) {lib : Lib} {L : LongB M} (hI : Inv
       closed := fun b m hb k hk => scan_closed hI b m hb k (infoB_sub_callB _ _ hk)
       flag := hflag
       less := scan_less hI
+      wf := scan_wf hI
       hot := fun b nd h => by simp [withInl, scanTab] at h }
   have hi : InlOK (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) :=
     { cls := fun b k hk => hcls b k hk

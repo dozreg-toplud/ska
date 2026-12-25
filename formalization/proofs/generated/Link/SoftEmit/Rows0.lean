@@ -52,10 +52,6 @@ theorem row8_checked : rowOK (store.vars base) table fuel base row8 = true := by
 theorem row8_claim_checked : rowCl (store.vars base) table fuel base row8 = true := by simp only [rowCl, row8_checked, Bool.or_true]
 theorem row8_sock_normal : rowU base row8 = true := by kernel_rfl
 
-theorem row9_checked : rowOK (store.vars base) table fuel base row9 = true := by kernel_rfl
-theorem row9_claim_checked : rowCl (store.vars base) table fuel base row9 = true := by simp only [rowCl, row9_checked, Bool.or_true]
-theorem row9_sock_normal : rowU base row9 = true := by kernel_rfl
-
 
 end Gen.SoftEmit
 end Link

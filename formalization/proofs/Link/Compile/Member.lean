@@ -7,14 +7,14 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The member steps of the class from the links of `+run` / `+run-shape`
 
 `armGrowK_many` (`ClassIx.lean`) takes an arm's theorem (`ArmGrowK`) for each member step of the compile of a class:
-`mayOneE`, `sweepOneE`, `finalOneE`.  The Nock of `member` (Hoon 3494 to 3638) calls the gate `+run` (at `%done`,
-3551) or the gate `+run-shape` (in a sweep, 3540) and reads the cache through nothing else but `(~(get by sure.cache)
-b)` behind the walk (3565).  Here the member steps are derived, on the MODEL's side, from the links of the two gates:
+`mayOneE`, `sweepOneE`, `finalOneE`.  The Nock of `member` (Hoon 3580 to 3724) calls the gate `+run` (at `%done`,
+3637) or the gate `+run-shape` (in a sweep, 3626) and reads the cache through nothing else but `(~(get by sure.cache)
+b)` behind the walk (3648).  Here the member steps are derived, on the MODEL's side, from the links of the two gates:
 
-  `ArmGrow R P E B (fun C => runLCS2 (Drv.envOf T scc ml [] (over run C)) (sndOf T.code) none nm CGoalL.done [])
+  `ArmGrow R P E B (fun C => runLCS2 (Drv.envOf T scc ml [] (over run C)) (sndOf T.code) nm CGoalL.done [])
      (GenSf.ofGen gen0) c rs (NRun nm rs)`
 
-and the same for `runShape (Drv.senvOf T scc ml top (over run C)) none nm GoalS.done` from `rsSt0`.  The Nock's
+and the same for `runShape (Drv.senvOf T scc ml top (over run C)) nm GoalS.done` from `rsSt0`.  The Nock's
 side of the gate (`NRun nm rs c'`: the product with the cache `c'`) is abstract and is handed on unchanged.
 
 * `doneS_eq`, `sweepS_eq`: the restated functions as a function of the walk's environment and of the read of
@@ -43,7 +43,7 @@ open Formalization.SkaModel.RunSpec Formalization.SkaModel.Total
 /-! ## The model of `member` reads the environment through the walk -/
 
 theorem memberRes_none {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {less : Sock}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = Option.none) :
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = Option.none) :
     memberRes env snd nm less = Option.none := by
   unfold memberRes
   cases less with
@@ -55,7 +55,7 @@ theorem memberRes_none {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
 /-- Where the walk does not return, `member` at `%done` does not. -/
 theorem memberDone_none {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd}
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = Option.none) :
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = Option.none) :
     memberDone env snd b nm keep was prev topB = Option.none := by
   unfold memberDone
   rw [memberRes_none hrun]
@@ -65,14 +65,14 @@ theorem memberDone_none {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
 /-- **`member` at `%done` under two environments** with the same walk and the same rings. -/
 theorem memberDone_congr {env env' : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} (hring : env.ring = env'.ring)
-    (hrun : runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) =
-      runModel false env' snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)) :
+    (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) =
+      runModel false env' snd nm CGoalL.done [] (GenSf.ofGen gen0)) :
     memberDone env snd b nm keep was prev topB = memberDone env' snd b nm keep was prev topB := by
   unfold memberDone memberRes
   rw [hrun, hring]
 
 theorem sweepRes_none {senv : ShapeEnv} {must : Bool} {nm : Nomm} {less : Sock}
-    (hrun : runShape (S := LS) senv Option.none nm GoalS.done rsSt0 = Option.none) :
+    (hrun : runShape (S := LS) senv nm GoalS.done rsSt0 = Option.none) :
     sweepRes senv must nm less = Option.none := by
   unfold sweepRes
   cases less with
@@ -84,7 +84,7 @@ theorem sweepRes_none {senv : ShapeEnv} {must : Bool} {nm : Nomm} {less : Sock}
 /-- Where the shape walk does not return, `member` in a sweep does not. -/
 theorem memberSweep_none {senv : ShapeEnv} {b : Bell} {nm : Nomm} {must keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd}
-    (hrun : runShape (S := LS) senv Option.none nm GoalS.done rsSt0 = Option.none) :
+    (hrun : runShape (S := LS) senv nm GoalS.done rsSt0 = Option.none) :
     memberSweep senv b nm must keep was prev topB = Option.none := by
   unfold memberSweep
   rw [sweepRes_none hrun]
@@ -94,8 +94,8 @@ theorem memberSweep_none {senv : ShapeEnv} {b : Bell} {nm : Nomm} {must keep : B
 /-- **`member` in a sweep under two environments** with the same shape walk. -/
 theorem memberSweep_congr {senv senv' : ShapeEnv} {b : Bell} {nm : Nomm} {must keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd}
-    (hrun : runShape (S := LS) senv Option.none nm GoalS.done rsSt0 =
-      runShape (S := LS) senv' Option.none nm GoalS.done rsSt0) :
+    (hrun : runShape (S := LS) senv nm GoalS.done rsSt0 =
+      runShape (S := LS) senv' nm GoalS.done rsSt0) :
     memberSweep senv b nm must keep was prev topB = memberSweep senv' b nm must keep was prev topB := by
   unfold memberSweep sweepRes
   rw [hrun]
@@ -139,12 +139,12 @@ theorem get_over_sure {run : Drv.Tbl NeedOrd} {C C' : Drv.Cache} {b : Bell}
 theorem doneS_run {T : Drv.Tab} {scc : List Bell} {keep : Bool} {b : Bell} {V : Drv.Cache} {x : ESw}
     {y : MemOut TM × ESw} (h : doneS T scc keep b V x = some y) :
     ∃ nm rs, T.inl b = some nm ∧
-      runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) Option.none nm CGoalL.done []
+      runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) nm CGoalL.done []
         (GenSf.ofGen gen0) = some rs := by
   rw [doneS_eq] at h
   obtain ⟨nm, hi, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨o, ho, -⟩ := Option.map_eq_some_iff.mp h
-  cases hr : runModel false (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) Option.none nm CGoalL.done []
+  cases hr : runModel false (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) nm CGoalL.done []
       (GenSf.ofGen gen0) with
   | none =>
     rw [memberDone_none hr] at ho
@@ -155,11 +155,11 @@ theorem doneS_run {T : Drv.Tab} {scc : List Bell} {keep : Bool} {b : Bell} {V : 
 theorem sweepS_run {T : Drv.Tab} {scc : List Bell} {must keep : Bool} {top : Drv.Tbl NeedOrd} {b : Bell}
     {V : Drv.Cache} {x : ESw} {y : SweepOut × ESw} (h : sweepS T scc must keep top b V x = some y) :
     ∃ nm rs, T.inl b = some nm ∧
-      runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) Option.none nm GoalS.done rsSt0 = some rs := by
+      runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) nm GoalS.done rsSt0 = some rs := by
   rw [sweepS_eq] at h
   obtain ⟨nm, hi, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨o, ho, -⟩ := Option.map_eq_some_iff.mp h
-  cases hr : runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) Option.none nm GoalS.done rsSt0 with
+  cases hr : runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) nm GoalS.done rsSt0 with
   | none =>
     rw [memberSweep_none hr] at ho
     cases ho
@@ -178,16 +178,16 @@ of `sure.cache` in the environment of a Nock cache nor in `V`. -/
 theorem doneS_arm {keep : Bool} {b : Bell} {V : Drv.Cache} {x : ESw} {y : MemOut TM × ESw} {c : κ}
     {NRun : Nomm → NextL LS × GenSf TM → κ → Prop}
     (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
-      runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) Option.none nm CGoalL.done []
+      runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) nm CGoalL.done []
         (GenSf.ofGen gen0) = some rs →
       ArmGrow R P E B (fun C => runLCS2 (S := LS) (Map := TM)
-        (Drv.envOf T scc x.1 [] (over x.2 C)) (sndOf T.code) Option.none nm
+        (Drv.envOf T scc x.1 [] (over x.2 C)) (sndOf T.code) nm
         CGoalL.done []) (GenSf.ofGen gen0) c rs (NRun nm rs))
     (hEs : ∀ c', P c' → Drv.get (E c').sure b = Option.none) (hVs : Drv.get V.sure b = Option.none)
     (h : doneS T scc keep b V x = some y) :
     ArmGrowK R P E B (fun C x => doneS T scc keep b C x) x c y
       (fun c' => ∃ nm rs, T.inl b = some nm ∧
-        runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) Option.none nm CGoalL.done []
+        runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2 V)) (sndOf T.code) nm CGoalL.done []
           (GenSf.ofGen gen0) = some rs ∧ NRun nm rs c') := by
   obtain ⟨nm, rs, hi, hr⟩ := doneS_run h
   obtain ⟨c', asks, hR, hP', hG, hN⟩ := hrun nm hi rs hr
@@ -208,14 +208,14 @@ theorem doneS_arm {keep : Bool} {b : Bell} {V : Drv.Cache} {x : ESw} {y : MemOut
 theorem sweepS_arm {must keep : Bool} {top : Drv.Tbl NeedOrd} {b : Bell} {V : Drv.Cache} {x : ESw}
     {y : SweepOut × ESw} {c : κ} {NRun : Nomm → Laze LS × RSt LS → κ → Prop}
     (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
-      runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) Option.none nm GoalS.done rsSt0 = some rs →
-      ArmGrow R P E B (fun C => runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 C)) Option.none nm
+      runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) nm GoalS.done rsSt0 = some rs →
+      ArmGrow R P E B (fun C => runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 C)) nm
         GoalS.done) rsSt0 c rs (NRun nm rs))
     (hEs : ∀ c', P c' → Drv.get (E c').sure b = Option.none) (hVs : Drv.get V.sure b = Option.none)
     (h : sweepS T scc must keep top b V x = some y) :
     ArmGrowK R P E B (fun C x => sweepS T scc must keep top b C x) x c y
       (fun c' => ∃ nm rs, T.inl b = some nm ∧
-        runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) Option.none nm GoalS.done rsSt0 = some rs ∧
+        runShape (S := LS) (Drv.senvOf T scc x.1 top (over x.2 V)) nm GoalS.done rsSt0 = some rs ∧
         NRun nm rs c') := by
   obtain ⟨nm, rs, hi, hr⟩ := sweepS_run h
   obtain ⟨c', asks, hR, hP', hG, hN⟩ := hrun nm hi rs hr
@@ -236,16 +236,16 @@ theorem sweepS_arm {must keep : Bool} {top : Drv.Tbl NeedOrd} {b : Bell} {V : Dr
 theorem finalOneE_arm {keep : Bool} {b : Bell} {V : Drv.Cache} {x y : EFin} {c : κ}
     {NRun : Nomm → NextL LS × GenSf TM → κ → Prop}
     (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
-      runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2.2 V)) (sndOf T.code) Option.none nm CGoalL.done []
+      runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2.2 V)) (sndOf T.code) nm CGoalL.done []
         (GenSf.ofGen gen0) = some rs →
       ArmGrow R P E B (fun C => runLCS2 (S := LS) (Map := TM)
-        (Drv.envOf T scc x.1 [] (over x.2.2 C)) (sndOf T.code) Option.none nm
+        (Drv.envOf T scc x.1 [] (over x.2.2 C)) (sndOf T.code) nm
         CGoalL.done []) (GenSf.ofGen gen0) c rs (NRun nm rs))
     (hEs : ∀ c', P c' → Drv.get (E c').sure b = Option.none) (hVs : Drv.get V.sure b = Option.none)
     (h : finalOneE T scc keep V x b = some y) :
     ArmGrowK R P E B (fun C x => finalOneE T scc keep C x b) x c y
       (fun c' => ∃ nm rs, T.inl b = some nm ∧
-        runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2.2 V)) (sndOf T.code) Option.none nm CGoalL.done []
+        runLCS2 (S := LS) (Map := TM) (Drv.envOf T scc x.1 [] (over x.2.2 V)) (sndOf T.code) nm CGoalL.done []
           (GenSf.ofGen gen0) = some rs ∧ NRun nm rs c') := by
   have h' : (doneS T scc keep b V (x.1, x.2.2)).map
       (fun r => ((r.2.1, Drv.put x.2.1 b r.1.str, r.2.2) : EFin)) = some y := h

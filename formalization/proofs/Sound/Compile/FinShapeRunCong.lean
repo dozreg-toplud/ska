@@ -42,15 +42,15 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- `callLS` reads `need` at the callee only. -/
 theorem callLS_cong (env : CallEnv) (n : Bell → Option NeedOrd)
-    (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm) (info : Option (Bell × Option Noun))
-    (h : ∀ b k, info = some (b, k) → n b = env.need b) :
+    (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
+    (h : ∀ b k a, info = some (b, k, a) → n b = env.need b) :
     callLS (withNeed env n) rp rq p q info = callLS env rp rq p q info := by
-  funext sup goal region
+  funext goal region
   cases info with
   | none => rfl
   | some bk =>
-    obtain ⟨b, k⟩ := bk
-    have hb := h b k rfl
+    obtain ⟨b, k, ka⟩ := bk
+    have hb := h b k ka rfl
     unfold callLS
     simp only [withNeed_need, withNeed_sure, withNeed_pure, withNeed_ring, withNeed_cod, withNeed_sof, hb]
     rfl
@@ -61,79 +61,79 @@ theorem meanKonst_withNeed (env : CallEnv) (n : Bell → Option NeedOrd) (b : Be
 
 /-- **(ENV-CONG) of the `+run` model** at `mono` `|`. -/
 theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) :
-    ∀ (nm : Nomm) (sup : Option Nomm), (∀ b ∈ callsOf nm, n b = env.need b) →
-      runLCS2 (S := S) (Map := Map) (withNeed env n) snd sup nm = runLCS2 env snd sup nm := by
+    ∀ (nm : Nomm), (∀ b ∈ callsOf nm, n b = env.need b) →
+      runLCS2 (S := S) (Map := Map) (withNeed env n) snd nm = runLCS2 env snd nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq, withNeed_cod]
   | n0 ax =>
-    intro sup h
+    intro h
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
   | n1 k =>
-    intro sup h
+    intro h
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     cases goal <;> rfl
   | n2 p q info ihp ihq =>
-    intro sup h
+    intro h
     funext goal region
-    have hp : runLCS2 (S := S) (Map := Map) (withNeed env n) snd sup p = runLCS2 env snd sup p :=
-      ihp sup fun b hb => h b (by
+    have hp : runLCS2 (S := S) (Map := Map) (withNeed env n) snd p = runLCS2 env snd p :=
+      ihp fun b hb => h b (by
         cases info with
         | none => simp only [callsOf]; exact List.mem_append_left _ hb
-        | some bk => obtain ⟨c, k⟩ := bk; simp only [callsOf]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hb))
-    have hq : runLCS2 (S := S) (Map := Map) (withNeed env n) snd sup q = runLCS2 env snd sup q :=
-      ihq sup fun b hb => h b (by
+        | some bk => obtain ⟨c, k, ka⟩ := bk; simp only [callsOf]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hb))
+    have hq : runLCS2 (S := S) (Map := Map) (withNeed env n) snd q = runLCS2 env snd q :=
+      ihq fun b hb => h b (by
         cases info with
         | none => simp only [callsOf]; exact List.mem_append_right _ hb
-        | some bk => obtain ⟨c, k⟩ := bk; simp only [callsOf]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hb))
+        | some bk => obtain ⟨c, k, ka⟩ := bk; simp only [callsOf]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hb))
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    rw [hp, hq, callLS_cong env n _ _ p q info (fun b k e => h b (by subst e; simp only [callsOf]; exact List.mem_cons_self))]
+    rw [hp, hq, callLS_cong env n _ _ p q info (fun b k a e => h b (by subst e; simp only [callsOf]; exact List.mem_cons_self))]
   | n3 p ihp =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp]
   | n4 p ihp =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp]
   | n5 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq, withNeed_cod]
   | n6 p q r ihp ihq ihr =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb =>
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb =>
       h b (by simp only [callsOf]; exact List.mem_append_right _ (List.mem_append_left _ hb))
-    have hr := fun sup => ihr sup fun b hb =>
+    have hr := ihr fun b hb =>
       h b (by simp only [callsOf]; exact List.mem_append_right _ (List.mem_append_right _ hb))
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
@@ -141,54 +141,54 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     dsimp only
     simp only [hp, hq, hr]
   | n7 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq]
   | n10 a v q ihv ihq =>
-    intro sup h
-    have hv := fun sup => ihv sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
+    intro h
+    have hv := ihv fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hv, hq, withNeed_cod]
   | n11s tag q body ihq =>
-    intro sup h
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact hb)
+    intro h
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hq]
   | n11d tag hh q body ihh ihq =>
-    intro sup h
-    have hh' := fun sup => ihh sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
+    intro h
+    have hh' := ihh fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hh', hq, withNeed_cod]
   | n12 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [callsOf]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq, withNeed_cod]
   | mean p b q body k ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun c hc =>
+    intro h
+    have hp := ihp fun c hc =>
       h c (by simp only [callsOf]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hc))
-    have hq := fun sup => ihq sup fun c hc =>
+    have hq := ihq fun c hc =>
       h c (by simp only [callsOf]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hc))
     have hn : n b = env.need b := h b (by simp only [callsOf]; exact List.mem_cons_self)
     funext goal region
@@ -200,20 +200,20 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
 end Cong
 
 /-- (ENV-CONG) of `runModel` at `mono` `|`. -/
-theorem runModel_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm)
+theorem runModel_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool)
     (nm : Nomm) (h : ∀ b ∈ callsOf nm, n b = env.need b) :
-    runModel false (withNeed env n) snd sup nm = runModel false env snd sup nm := by
+    runModel false (withNeed env n) snd nm = runModel false env snd nm := by
   funext goal region
   unfold runModel
   simp only [Bool.false_eq_true, if_false]
-  rw [runLCS2_cong env n snd nm sup h]
+  rw [runLCS2_cong env n snd nm h]
 
 /-- **(ENV-CONG) of the run of `member` at `%done`.** -/
 theorem memberRes_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (less : Sock) (h : ∀ b ∈ callsOf nm, n b = env.need b) :
     memberRes (withNeed env n) snd nm less = memberRes env snd nm less := by
   unfold memberRes
-  rw [runModel_cong env n snd Option.none nm h]
+  rw [runModel_cong env n snd nm h]
 
 /-- **(ENV-CONG) of `member` at `%done`.** -/
 theorem memberDone_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) (b : Bell)

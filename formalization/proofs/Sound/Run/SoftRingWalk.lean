@@ -22,15 +22,15 @@ set_option maxHeartbeats 3200000 in
 /-- By the induction on the formula; the recursive calls (also those handed over as runs) are the induction
 hypotheses.  The side goal left is the entry of the deferred `%mean`: kind 2. -/
 theorem ok_runLCS2 [HoonMapKeys Map] : Ok.ok rg (@Comp.runLCS2 S _ Map _ _) := by
-  intro env henv snd _ sup _ nm _
-  induction nm generalizing sup <;> intro goal _ region _ <;> simp only [runLCS2] <;> sr_run
+  intro env henv snd _ nm _
+  induction nm <;> intro goal _ region _ <;> simp only [runLCS2] <;> sr_run
   all_goals exact Or.inl rfl
 
 /-- **The soft walk keeps `SoftQ env.ring`**, for any look set and any map. -/
-theorem runLCS2_softQ [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm)
+theorem runLCS2_softQ [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (nm : Nomm) (goal : CGoalL S) (region : List Nat) (s s' : GenSf Map) (nex : NextL S)
-    (e : runLCS2 env snd sup nm goal region s = some (nex, s')) (h : SoftQ env.ring s) : SoftQ env.ring s' :=
-  (ok_runLCS2 (rg := env.ring) env rfl snd (OkTriv.triv _ _) sup (OkTriv.triv _ _) nm (OkTriv.triv _ _) goal
+    (e : runLCS2 env snd nm goal region s = some (nex, s')) (h : SoftQ env.ring s) : SoftQ env.ring s' :=
+  (ok_runLCS2 (rg := env.ring) env rfl snd (OkTriv.triv _ _) nm (OkTriv.triv _ _) goal
     (OkTriv.triv _ _) region (OkTriv.triv _ _)).keep s nex s' e h
 
 /-- **`+coerce-lazy` keeps `SoftQ rg`**, for every `rg`. -/

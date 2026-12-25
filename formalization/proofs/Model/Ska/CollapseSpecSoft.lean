@@ -28,7 +28,7 @@ namespace Comp
 
 open Nock Lazy Compiler
 
-/-- `$soft-call` (Hoon line 3010): the kind (`%call` 0, `%tail` 1, `%mean` 2),
+/-- `$soft-call` (Hoon line 3096): the kind (`%call` 0, `%tail` 1, `%mean` 2),
 the callee and its ring, its need with the call's registers, what it reads
 first, the blocks `plain`, `head`, `last`, the product and the block after,
 `aux` (the block of the epilogue of a deferred `%mean` and its hint; `~` for
@@ -49,7 +49,7 @@ structure SoftCall where
   key : Option Noun := Option.none
   req : List (Nat × Need × Nat × Nat)
 
-/-- `$soft-part` (Hoon line 3037): what a soft label names.  `o`: the block of the bond of the call (the key of
+/-- `$soft-part` (Hoon line 3123): what a soft label names.  `o`: the block of the bond of the call (the key of
 `soft`); `node` (the Hoon's `at`): the node of the callee's subject, an axis, or 0 for none; `pre`: the prefix.
 For the noun that the entry is a need of: the part at `pre` of that noun is the part at `node` of the subject
 the callee gets. -/

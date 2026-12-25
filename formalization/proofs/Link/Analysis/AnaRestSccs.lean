@@ -8,7 +8,7 @@ import proofs.Link.Analysis.AnaRestNew
 The declarations are in the namespace `AnaR`.  They use `proofs/Link/SccOf/TarjanBunt.lean` (`TjJug`,
 `tarjanLinkAt_jug`).
 
-* `ncJug nc`: the jug of push 8 (Hoon 1870 to 1875): each key of `new-code` with those of its `calls` that are keys;
+* `ncJug nc`: the jug of push 8 (Hoon 1943 to 1948): each key of `new-code` with those of its `calls` that are keys;
   `ncJugN` its noun;
 * `srSccs_empty`: on an empty `new-code` push 8 gives `~`;
 * **`srSccs_tarjan`**: on a nonempty one, when `tarjanM` of the jug's graph (on nouns) returns `L`, push 8 returns

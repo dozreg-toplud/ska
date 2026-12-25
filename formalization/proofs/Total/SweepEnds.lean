@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The sweep loop of `+compile-scc-in` ends
 
-The loop is Hoon lines 3726 to 3763 of `desk/lib/nock-compilation.hoon`; its model is `Drv.sweepLoop`
+The loop is Hoon lines 3812 to 3849 of `desk/lib/nock-compilation.hoon`; its model is `Drv.sweepLoop`
 (`proofs/Sound/Compile/FinEnvDef.lean`, the model only: no proof of `proofs/Sound/Compile` is imported), which takes a fuel, the number
 of sweeps.  That the loop ends is a statement of this proof (the Hoon does not say why it ends), and it is
 proved here, not assumed:
@@ -159,13 +159,13 @@ theorem sumOf_lt {f g : Bell → Nat} : ∀ {l : List Bell}, (∀ b, b ∈ l →
 /-- 1 for `true`. -/
 def ind (c : Bool) : Nat := if c then 1 else 0
 
-/-- **Dirty** (Hoon 3731 to 3734): never compiled, or a callee in the SCC changed at or after the last compile. -/
+/-- **Dirty** (Hoon 3817 to 3820): never compiled, or a callee in the SCC changed at or after the last compile. -/
 def dirtyB (T : Drv.Tab) (scc : List Bell) (ran chg : Drv.Tbl Nat) (b : Bell) : Bool :=
   match Drv.get ran b with
   | Option.none => true
   | some r => (Drv.kids T scc b).any fun k => decide (r ≤ (Drv.get chg k).getD 0)
 
-/-- **Free** (Hoon 3742 to 3744): never compiled, or a shape of the SCC changed at or after the last compile. -/
+/-- **Free** (Hoon 3828 to 3830): never compiled, or a shape of the SCC changed at or after the last compile. -/
 def freeB (ran : Drv.Tbl Nat) (ned : Nat) (b : Bell) : Bool :=
   match Drv.get ran b with
   | Option.none => true

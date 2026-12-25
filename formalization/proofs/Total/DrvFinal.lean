@@ -134,11 +134,11 @@ theorem called_of {env : CallEnv} {kon : Bell → Option Bool}
     intro g
     cases info with
     | none =>
-      exact ⟨(fun _ _ e => nomatch e), ihp (fun k hk => g k (List.mem_append_left _ hk)),
+      exact ⟨(fun _ _ _ e => nomatch e), ihp (fun k hk => g k (List.mem_append_left _ hk)),
         ihq (fun k hk => g k (List.mem_append_right _ hk))⟩
     | some bk =>
-      obtain ⟨b, key⟩ := bk
-      refine ⟨fun b' k' e => ?_, ihp (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk))),
+      obtain ⟨b, key, a⟩ := bk
+      refine ⟨fun b' k' a' e => ?_, ihp (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk))),
         ihq (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))⟩
       cases e
       obtain ⟨n, hn, hs⟩ := g b List.mem_cons_self
@@ -180,8 +180,8 @@ theorem called_of {env : CallEnv} {kon : Bell → Option Bool}
 /-- (SOF) holds of the environment of the driver by the definition of its test `sof`. -/
 theorem sofOK_envOf (T : Drv.Tab) (scc : List Bell) (ml top : Drv.Tbl NeedOrd) (c : Drv.Cache) :
     SofOK (Drv.envOf T scc ml top c) (sndOf T.code) := by
-  intro m p q b nd hh
-  have hh' : Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c) m p q b nd = true := hh
+  intro a p q b nd hh
+  have hh' : Drv.sofTestS T.flag (Drv.sureOf T c) a p q b nd = true := hh
   simp only [Drv.sofTestS, Bool.and_eq_true, Bool.not_eq_true'] at hh'
   exact hh'.1
 
@@ -260,9 +260,9 @@ structure TabS (T : Drv.Tab) : Prop where
 /-- **`EnvStat` of the driver's environment at a state under the invariant `Drv.StOK`**. -/
 theorem envStat_of_stOK {T : Drv.Tab} (hT : Drv.HotOK T) {scc : List Bell} {ml top : Drv.Tbl NeedOrd}
     {c : Drv.Cache} (h : Drv.StOK scc ml top c) : EnvStat (Drv.envOf T scc ml top c) (sndOf T.code) where
-  sof := Drv.sofTestS_sof _ _ _
+  sof := Drv.sofTestS_sof T.flag (Drv.sureOf T c)
   nolax := fun b ned hn => (Drv.stOK_need hT h b ned hn).1
-  sofThis := fun nom p q b => Drv.sofTestS_this _ _ _ nom p q b
+  sofThis := fun ka p q b => Drv.sofTestS_this T.flag (Drv.sureOf T c) ka p q b
   surNoLax := fun b _ _ => Drv.cacheOK_sure h.c b
   bell := fun b ned hn => (Drv.stOK_need hT h b ned hn).2
 
@@ -626,11 +626,11 @@ theorem calledM_of {env : CallEnv} : ∀ nm : Nomm,
     intro g
     cases info with
     | none =>
-      exact ⟨(fun _ _ e => nomatch e), ihp (fun k hk => g k (List.mem_append_left _ hk)),
+      exact ⟨(fun _ _ _ e => nomatch e), ihp (fun k hk => g k (List.mem_append_left _ hk)),
         ihq (fun k hk => g k (List.mem_append_right _ hk))⟩
     | some bk =>
-      obtain ⟨b, key⟩ := bk
-      refine ⟨fun b' k' e => ?_, ihp (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk))),
+      obtain ⟨b, key, a⟩ := bk
+      refine ⟨fun b' k' a' e => ?_, ihp (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk))),
         ihq (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))⟩
       cases e
       obtain ⟨n, hn, hs⟩ := g b List.mem_cons_self
@@ -673,7 +673,7 @@ no hot jet is in the SCC or in the cache of the start ((U-ORDER), a statement ab
 
 (U-ORDER) can be FALSE at a bell whose inlined nomm is not the nomm of the code table: the code by subject
 still names a callee that `+inlined` took out of the code by arguments, the list never compiles it, and the model's
-compile does not return there (the Hoon compiles such a callee on demand, 4594 to 4598; (ORDER) and (INLINE) of
+compile does not return there (the Hoon compiles such a callee on demand, 4680 to 4684; (ORDER) and (INLINE) of
 `proofs/Sound/Compile/FinEnvDef.lean`).  So this theorem says
 nothing at a `func` with an inlined callee: that needs the compile on demand (`DemU` and `demandRun` of
 `DemBridgeU.lean`). -/

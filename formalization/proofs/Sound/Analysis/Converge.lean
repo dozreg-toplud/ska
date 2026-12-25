@@ -59,7 +59,7 @@ theorem app_cape_fits : ∀ (W : Cape) (s : Sock) (lc : Cape) (dl : Noun) (o : O
     by_cases h3 : cs = Cape.no
     · subst h3; exact app_fitsOpt _ (fitsOpt_blank ⟨_, _, rfl, rfl⟩ o)
     have e : Ca.app (Cape.cell wh wt) (Sock.mk cs d) =
-        So.knit (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d))) := by
+        So.knitFold (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d))) := by
       simp [Ca.app, h1, h3]
     rw [e] at he ⊢
     have hA := app_ne_void wh (hed_ne_void (s := Sock.mk cs d) (by simp))
@@ -74,21 +74,21 @@ theorem app_cape_fits : ∀ (W : Cape) (s : Sock) (lc : Cape) (dl : Noun) (o : O
       | mk lb dB => exact ⟨lb, dB, rfl⟩
     rw [hAe, hBe] at he
     by_cases hc : Ca.con la lb = Cape.no
-    · rw [hAe, hBe]; simp only [So.knit, if_pos hc]; exact fitsOpt_dunno o
+    · rw [hAe, hBe]; simp only [So.knitFold, if_pos hc]; exact fitsOpt_dunno o
     have hlc : lc = Cape.cell la lb := by
-      simp only [So.knit, if_neg hc] at he
+      simp only [So.knitFold, if_neg hc] at he
       rw [con_ne_no hc] at he; cases he; rfl
     subst hlc
     by_cases h4 : Cape.cell la lb = cs
     · subst h4
       rw [app_self] at h
-      exact knit_fitsOpt_of (app_fitsOpt _ (fitsOpt_hed h)) (app_fitsOpt _ (fitsOpt_tel h))
+      exact knitFold_fitsOpt_of (app_fitsOpt _ (fitsOpt_hed h)) (app_fitsOpt _ (fitsOpt_tel h))
     have e2 : Ca.app (Cape.cell la lb) (Sock.mk cs d) =
-        So.knit (Ca.app la (So.hed (Sock.mk cs d))) (Ca.app lb (So.tel (Sock.mk cs d))) := by
+        So.knitFold (Ca.app la (So.hed (Sock.mk cs d))) (Ca.app lb (So.tel (Sock.mk cs d))) := by
       simp [Ca.app, h4, h3]
     rw [e2] at h
-    obtain ⟨p1, p2⟩ := knit_fitsOpt_inv h
-    exact knit_fitsOpt_of (ih1 _ la dA _ hAe p1) (ih2 _ lb dB _ hBe p2)
+    obtain ⟨p1, p2⟩ := knitFold_fitsOpt_inv h
+    exact knitFold_fitsOpt_of (ih1 _ la dA _ hAe p1) (ih2 _ lb dB _ hBe p2)
 
 /-! ## `+huge:so` -/
 
@@ -154,11 +154,11 @@ theorem huge_app_fits : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun) (o : Option N
             rw [So.hugeMk.eq_def]; simp only [h1, false_and, if_false]; rw [hl]; simp [h]) hf
         | cell ch ct =>
           have e : Ca.app (Cape.cell ch ct) (Sock.mk c2 (C d2h d2t)) =
-              So.knit (Ca.app ch (So.hed (Sock.mk c2 (C d2h d2t))))
+              So.knitFold (Ca.app ch (So.hed (Sock.mk c2 (C d2h d2t))))
                 (Ca.app ct (So.tel (Sock.mk c2 (C d2h d2t)))) := by
             simp [Ca.app, h1, hn2]
           rw [e] at hf
-          obtain ⟨p1, p2⟩ := knit_fitsOpt_inv hf
+          obtain ⟨p1, p2⟩ := knitFold_fitsOpt_inv hf
           have eh : So.hed (Sock.mk c2 (C d2h d2t)) = Sock.mk (Ca.hed c2) d2h := by
             cases c2 with
             | no => exact absurd rfl hn2
@@ -202,14 +202,15 @@ theorem provO_patchProd {y : Noun} {new : Sock} (hn : new ≠ Sock.void) :
     rw [patchProd_atom new ha hp.nonvoid]
     obtain ⟨q, hq⟩ := axisPath_pos a (by omega)
     rw [pull_eq_sockAt (by omega) hq]
-    refine ⟨sockAt_ne_void q hn, hp.exact, fun π e => ?_⟩
-    rw [springAt_atom a π ha] at e
-    injection e with e'
-    exact absurd e' (pegPath_ne_zero a π ha)
+    refine ⟨sockAt_ne_void q hn, hp.exact, fun π e => ?_, fun π hm _ => ?_⟩
+    · rw [springAt_atom a π ha] at e
+      injection e with e'
+      exact absurd e' (pegPath_ne_zero a π ha)
+    · exact absurd (hm _ (springAt_atom a π ha)) (pegPath_ne_zero a π ha)
   | cell h t ih1 ih2 =>
     intro S o hp
     rw [patchProd_cell new hp.nonvoid]
-    exact provO_knit (ih1 _ _ (hp.part [false])) (ih2 _ _ (hp.part [true]))
+    exact provO_knitFold (ih1 _ _ (hp.part [false])) (ih2 _ _ (hp.part [true]))
 
 /-! ## `+msg-sock` generalizes -/
 
@@ -292,6 +293,15 @@ theorem answers_rel {lib : Lib} {G : Entry → Prop} (hL : LessRel G) (hP : Prod
       exact this
     · obtain ⟨hR, hS⟩ := i2 y gul p hy hmk
       exact ⟨hR, hS.base hg⟩
+  | @fold s s' f a hf _ ih =>
+    -- the entry of the folded identity is right on every subject of the site sock, which knows no less
+    intro hs
+    have hg := foldDark_genLe hf
+    have hsv : s' ≠ Sock.void := fun e => hs (hg.void_inv e)
+    obtain ⟨i1, i2⟩ := ih hsv
+    refine ⟨fun lc dl hl y hy => i1 lc dl hl y (hg.appFits lc (some y) hy), fun y gul p hy hmk => ?_⟩
+    obtain ⟨hR, hS⟩ := i2 y gul p hy hmk
+    exact ⟨hR, hS.base hg⟩
 
 /-- **The table of a converged run is right relative to its call sites.** -/
 theorem rtab_of_answers {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {G : Entry → Prop}

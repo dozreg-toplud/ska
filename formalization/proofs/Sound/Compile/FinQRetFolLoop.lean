@@ -51,8 +51,6 @@ theorem annotK_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop
     exact AnnotK.n11c hh hf
   | crash hcr hfs => subst hF; exact AnnotK.crash (fun gul t s => (mink_ctag_iff).mpr (hcr gul t s)) hfs.ctag
   | fold hv hfs => subst hF; exact AnnotK.fold (fun x gul hx => (mink_ctag_iff).mpr (hv x gul hx)) hfs.ctag
-  | bare hb => subst hF; simp [isBare] at hb
-  | bareLit hb => subst hF; simp [isBare] at hb
   | memo => simp [n3, C, A, Tag.memo] at hF
   | mean => simp [n3, C, A, Tag.mean] at hF
   | _ => simp [n3, n2, n4, C, A, slot, quote] at hF
@@ -75,6 +73,26 @@ theorem RGoodK.of_crash {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {
   safK := fun h => by rw [hsaf] at h; cases h
   kc := fun _ _ => by rw [hn]; rfl
 
+/-- A cons of a join never knows a cell as `&`: `+knit:so` gives a cell cape, and `+knit-fold:so` gives the
+cons of two capes or nothing (`[& &]` is not folded into `&`). -/
+theorem joinKnit_ne_yes (sure : Bool) (one two : Sock) (d : Noun) : joinKnit sure one two ≠ Sock.mk Cape.yes d := by
+  unfold joinKnit
+  split
+  · exact knit_ne_yes one two d
+  · cases one with
+    | void => cases two <;> simp [So.knitFold]
+    | mk l d1 =>
+      cases two with
+      | void => simp [So.knitFold]
+      | mk r d2 =>
+        simp only [So.knitFold]
+        split
+        · intro h; cases h
+        · intro h
+          injection h with h1 _
+          unfold Ca.con at h1
+          split at h1 <;> cases h1
+
 /-- **`+double-int` is `&` only where each side is the join or `%void`.** -/
 theorem doubleInt_yes {a b : Anno} {d : Noun} (h : (doubleInt a b).sock = Sock.mk Cape.yes d) :
     (a.sock = Sock.void ∨ a = doubleInt a b) ∧ (b.sock = Sock.void ∨ b = doubleInt a b) := by
@@ -95,7 +113,8 @@ theorem doubleInt_yes {a b : Anno} {d : Noun} (h : (doubleInt a b).sock = Sock.m
   | mk cb db =>
   revert h
   exact doubleInt_cases (fun r => r.sock = Sock.mk Cape.yes d → False) hab
-    (fun e => by simp [Anno.dunno, Sock.dunno] at e) (fun _ e => knit_ne_yes _ _ _ e)
+    (fun e => by simp [Anno.dunno, Sock.dunno] at e) (fun _ e => by simp [Sock.darkCell] at e)
+    (fun _ e => joinKnit_ne_yes _ _ _ _ e)
 
 /-- **`+double-int` is `%void` only if both sides are.** -/
 theorem doubleInt_void {a b : Anno} (h : (doubleInt a b).sock = Sock.void) :
@@ -161,11 +180,9 @@ theorem darn_void {one two : Sock} {ax : Nat} (h : So.darn one ax two = some Soc
   · cases h; exact Or.inr rfl
   · split at h
     · rename_i hv; exact hv
-    · split at h
-      · simp [Sock.dunno] at h
-      · rename_i hv _
-        simp only [not_or] at hv
-        exact absurd rfl (darnDown_ne_void ax one two [] _ hv.1 hv.2 (by simp) h)
+    · rename_i hv
+      simp only [not_or] at hv
+      exact absurd rfl (darnDown_ne_void ax one two [] _ hv.1 hv.2 (by simp) h)
 
 /-- A branch of a `%6` whose join is `&` and covered: `DetK` or `KC`. -/
 theorem branch_detK {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape} {fol : Noun}
@@ -412,7 +429,9 @@ theorem rgoodK_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IHK : GoRGo
               Fits d.less y := fun X' x gul y hx hm => by
             have R := Gs.prod X' x gul y hx hm
             exact hT.less _ _ d lc dl hd hv.1 hdl y (call_sub_fits (provO_iff.mpr R.prov) R.stat hwf R.req hWs)
+          -- the scan leaves the sock of the info `*sock`, which every noun fits
           refine ⟨AnnotK.direct (bl := ⟨d.less, C fa fb⟩) Ks.annot Kf.annot hnb ?_ ?_
+            (fun _ _ y _ _ => fitsStrict_dunno y)
             (Kf.detK _ hfp hWf), fun _ _ _ => trivial, fun h => (by cases h), fun _ _ => trivial⟩
           · intro x gul y ⟨X', hx⟩ hm; exact hless X' x gul y hx hm
           · intro x gul g ⟨X', hx⟩ hm; exact hg hWf X' x gul g hx hm
@@ -527,7 +546,7 @@ theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code b
       have Gh := IH _ _ _ _ _ _ _ _ hh1 (hW2.of_le (meanArm_mono hM ha))
       have Gco := IH _ _ _ _ _ _ _ _ hco hW2
       have harm := Gco.annot.arm_call rfl hn
-      obtain ⟨hpl, hwa⟩ := hA _ _ _ _ _ _ _ _ _ _ _ hco hn
+      obtain ⟨hpl, hwa⟩ := hA _ _ _ _ _ _ _ _ _ _ _ _ hco hn
       have htrap : ∀ x gul y, RSub bus W sub x → Mink lib gul [] x (C h1 h2) (Tone.zero y) →
           Fits bl.less y ∧ ∃ t, y = C bl.fol t := by
         intro x gul y ⟨X', hx⟩ hm

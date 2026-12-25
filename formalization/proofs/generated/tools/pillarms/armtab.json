@@ -537,6 +537,36 @@
 "cax": 11,
 "kind": "core"
 },
+"s10/so/cell": {
+"abs": null,
+"bax": 30,
+"cax": 46,
+"kind": "gate"
+},
+"s10/so/cell/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s10/so/dark": {
+"abs": null,
+"bax": 12,
+"cax": 20,
+"kind": "gate"
+},
+"s10/so/dark/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s10/so/dark/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s10/so/darn": {
 "abs": null,
 "bax": 14,
@@ -563,8 +593,8 @@
 },
 "s10/so/hed": {
 "abs": null,
-"bax": 111,
-"cax": 175,
+"bax": 430,
+"cax": 686,
 "kind": "gate"
 },
 "s10/so/hed/$": {
@@ -575,8 +605,8 @@
 },
 "s10/so/huge": {
 "abs": null,
-"bax": 12,
-"cax": 20,
+"bax": 52,
+"cax": 84,
 "kind": "gate"
 },
 "s10/so/huge/$": {
@@ -599,9 +629,21 @@
 },
 "s10/so/knit": {
 "abs": null,
-"bax": 54,
-"cax": 86,
+"bax": 106,
+"cax": 170,
 "kind": "gate"
+},
+"s10/so/knit-fold": {
+"abs": null,
+"bax": 431,
+"cax": 687,
+"kind": "gate"
+},
+"s10/so/knit-fold/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
 },
 "s10/so/knit/$": {
 "abs": null,
@@ -611,8 +653,8 @@
 },
 "s10/so/pull": {
 "abs": null,
-"bax": 110,
-"cax": 174,
+"bax": 214,
+"cax": 342,
 "kind": "gate"
 },
 "s10/so/pull/$": {
@@ -629,8 +671,8 @@
 },
 "s10/so/purr": {
 "abs": null,
-"bax": 26,
-"cax": 42,
+"bax": 27,
+"cax": 43,
 "kind": "gate"
 },
 "s10/so/purr/$": {
@@ -647,8 +689,8 @@
 },
 "s10/so/tel": {
 "abs": null,
-"bax": 15,
-"cax": 23,
+"bax": 31,
+"cax": 47,
 "kind": "gate"
 },
 "s10/so/tel/$": {
@@ -14495,8 +14537,8 @@
 },
 "s6/comp/$/callee-need": {
 "abs": null,
-"bax": 16113646,
-"cax": 24502254,
+"bax": 8056814,
+"cax": 12251118,
 "kind": "gate"
 },
 "s6/comp/$/callee-need/$": {
@@ -14512,6 +14554,18 @@
 "kind": "gate"
 },
 "s6/comp/$/callee-sure/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s6/comp/$/cell-sound": {
+"abs": null,
+"bax": 3934,
+"cax": 5982,
+"kind": "gate"
+},
+"s6/comp/$/cell-sound/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -14537,8 +14591,8 @@
 },
 "s6/comp/$/coerce-ord": {
 "abs": null,
-"bax": 125886,
-"cax": 191422,
+"bax": 62942,
+"cax": 95710,
 "kind": "gate"
 },
 "s6/comp/$/coerce-ord/$": {
@@ -14579,8 +14633,8 @@
 },
 "s6/comp/$/coerce-sure": {
 "abs": null,
-"bax": 16113647,
-"cax": 24502255,
+"bax": 8056815,
+"cax": 12251119,
 "kind": "gate"
 },
 "s6/comp/$/coerce-sure/$": {
@@ -14615,8 +14669,8 @@
 },
 "s6/comp/$/collapse-lazy-atom": {
 "abs": null,
-"bax": 4028410,
-"cax": 6125562,
+"bax": 2014202,
+"cax": 3062778,
 "kind": "gate"
 },
 "s6/comp/$/collapse-lazy-atom/$": {
@@ -14831,8 +14885,8 @@
 },
 "s6/comp/$/fork-sure": {
 "abs": null,
-"bax": 15741,
-"cax": 23933,
+"bax": 62965,
+"cax": 95733,
 "kind": "gate"
 },
 "s6/comp/$/fork-sure/$": {
@@ -14843,8 +14897,8 @@
 },
 "s6/comp/$/forl": {
 "abs": null,
-"bax": 1007103,
-"cax": 1531391,
+"bax": 503551,
+"cax": 765695,
 "kind": "gate"
 },
 "s6/comp/$/forl/$": {
@@ -14903,8 +14957,8 @@
 },
 "s6/comp/$/id": {
 "abs": null,
-"bax": 2014199,
-"cax": 3062775,
+"bax": 1007095,
+"cax": 1531383,
 "kind": "value"
 },
 "s6/comp/$/insert-hop": {
@@ -14951,8 +15005,8 @@
 },
 "s6/comp/$/into-sure": {
 "abs": null,
-"bax": 62974,
-"cax": 95742,
+"bax": 31486,
+"cax": 47870,
 "kind": "gate"
 },
 "s6/comp/$/into-sure/$": {
@@ -15077,8 +15131,8 @@
 },
 "s6/comp/$/lax-whole": {
 "abs": null,
-"bax": 2014198,
-"cax": 3062774,
+"bax": 1007094,
+"cax": 1531382,
 "kind": "gate"
 },
 "s6/comp/$/lax-whole/$": {
@@ -15221,8 +15275,8 @@
 },
 "s6/comp/$/laze-into": {
 "abs": null,
-"bax": 62972,
-"cax": 95740,
+"bax": 62966,
+"cax": 95734,
 "kind": "gate"
 },
 "s6/comp/$/laze-into-sure": {
@@ -15365,8 +15419,8 @@
 },
 "s6/comp/$/laze-soft-ok": {
 "abs": null,
-"bax": 503550,
-"cax": 765694,
+"bax": 251774,
+"cax": 382846,
 "kind": "gate"
 },
 "s6/comp/$/laze-soft-ok/$": {
@@ -15383,8 +15437,8 @@
 },
 "s6/comp/$/laze-split": {
 "abs": null,
-"bax": 8056822,
-"cax": 12251126,
+"bax": 4028406,
+"cax": 6125558,
 "kind": "gate"
 },
 "s6/comp/$/laze-split-sure": {
@@ -15419,8 +15473,8 @@
 },
 "s6/comp/$/lazy-bound": {
 "abs": null,
-"bax": 15740,
-"cax": 23932,
+"bax": 62964,
+"cax": 95732,
 "kind": "gate"
 },
 "s6/comp/$/lazy-bound/$": {
@@ -15464,18 +15518,6 @@
 "bax": 1,
 "cax": 2,
 "kind": "inner"
-},
-"s6/comp/$/made": {
-"abs": null,
-"bax": 62942,
-"cax": 95710,
-"kind": "gate"
-},
-"s6/comp/$/made/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
 },
 "s6/comp/$/mean-konst": {
 "abs": null,
@@ -15689,8 +15731,8 @@
 },
 "s6/comp/$/re": {
 "abs": null,
-"bax": 62975,
-"cax": 95743,
+"bax": 31487,
+"cax": 47871,
 "kind": "value"
 },
 "s6/comp/$/run": {
@@ -15701,8 +15743,8 @@
 },
 "s6/comp/$/run-shape": {
 "abs": null,
-"bax": 1007098,
-"cax": 1531386,
+"bax": 503546,
+"cax": 765690,
 "kind": "gate"
 },
 "s6/comp/$/run-shape/$": {
@@ -15845,8 +15887,8 @@
 },
 "s6/comp/$/soft-axes": {
 "abs": null,
-"bax": 503548,
-"cax": 765692,
+"bax": 251772,
+"cax": 382844,
 "kind": "gate"
 },
 "s6/comp/$/soft-axes/$": {
@@ -16007,8 +16049,8 @@
 },
 "s6/comp/$/soft-fits": {
 "abs": null,
-"bax": 62973,
-"cax": 95741,
+"bax": 62967,
+"cax": 95735,
 "kind": "gate"
 },
 "s6/comp/$/soft-fits/$": {
@@ -16115,8 +16157,8 @@
 },
 "s6/comp/$/soft-make": {
 "abs": null,
-"bax": 2014204,
-"cax": 3062780,
+"bax": 1007100,
+"cax": 1531388,
 "kind": "gate"
 },
 "s6/comp/$/soft-make/$": {
@@ -16265,8 +16307,8 @@
 },
 "s6/comp/$/split-need": {
 "abs": null,
-"bax": 3934,
-"cax": 5982,
+"bax": 15740,
+"cax": 23932,
 "kind": "gate"
 },
 "s6/comp/$/split-need/$": {
@@ -18279,6 +18321,18 @@
 "cax": 2,
 "kind": "value"
 },
+"s8/fold-dark": {
+"abs": 2096478,
+"bax": 862,
+"cax": 1374,
+"kind": "gate"
+},
+"s8/fold-dark/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
 "s8/git-g": {
 "abs": 8188,
 "bax": 2,
@@ -18292,9 +18346,9 @@
 "kind": "value"
 },
 "s8/he-sock": {
-"abs": 2096478,
-"bax": 862,
-"cax": 1374,
+"abs": 4192958,
+"bax": 1726,
+"cax": 2750,
 "kind": "gate"
 },
 "s8/he-sock/$": {
@@ -18304,9 +18358,9 @@
 "kind": "value"
 },
 "s8/hint-safe": {
-"abs": 8385916,
-"bax": 3452,
-"cax": 5500,
+"abs": 16771836,
+"bax": 6908,
+"cax": 11004,
 "kind": "gate"
 },
 "s8/hint-safe/$": {
@@ -18346,9 +18400,9 @@
 "kind": "value"
 },
 "s8/int-ju": {
-"abs": 16771834,
-"bax": 6906,
-"cax": 11002,
+"abs": 33543674,
+"bax": 13818,
+"cax": 22010,
 "kind": "gate"
 },
 "s8/int-ju/$": {
@@ -18369,22 +18423,10 @@
 "cax": 2,
 "kind": "inner"
 },
-"s8/knit-anno": {
-"abs": 131036,
-"bax": 60,
-"cax": 92,
-"kind": "gate"
-},
-"s8/knit-anno/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
 "s8/know": {
-"abs": 33543670,
-"bax": 13814,
-"cax": 22006,
+"abs": 67087350,
+"bax": 27638,
+"cax": 44022,
 "kind": "gate"
 },
 "s8/know/$": {
@@ -18478,9 +18520,9 @@
 "kind": "value"
 },
 "s8/msg-ca": {
-"abs": 262075,
-"bax": 123,
-"cax": 187,
+"abs": 131036,
+"bax": 60,
+"cax": 92,
 "kind": "gate"
 },
 "s8/msg-ca/$": {
@@ -18490,9 +18532,9 @@
 "kind": "value"
 },
 "s8/msg-sock": {
-"abs": 8385918,
-"bax": 3454,
-"cax": 5502,
+"abs": 16771838,
+"bax": 6910,
+"cax": 11006,
 "kind": "gate"
 },
 "s8/msg-sock/$": {
@@ -18526,9 +18568,9 @@
 "kind": "value"
 },
 "s8/prune-callgraph": {
-"abs": 33543671,
-"bax": 13815,
-"cax": 22007,
+"abs": 67087351,
+"bax": 27639,
+"cax": 44023,
 "kind": "gate"
 },
 "s8/prune-callgraph/$": {
@@ -18670,9 +18712,9 @@
 "kind": "inner"
 },
 "s8/register-template": {
-"abs": 8385919,
-"bax": 3455,
-"cax": 5503,
+"abs": 16771839,
+"bax": 6911,
+"cax": 11007,
 "kind": "gate"
 },
 "s8/register-template/$": {
@@ -18903,19 +18945,25 @@
 "cax": 2,
 "kind": "inner"
 },
-"s8/ska-callgraph/$/^0/run/$/^0/$/^0/$": {
+"s8/ska-callgraph/$/^0/run/$/^1/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s8/ska-callgraph/$/^0/run/$/^0/$/^0/$/^0/$": {
+"s8/ska-callgraph/$/^0/run/$/^1/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s8/ska-callgraph/$/^0/run/$/^0/$/^1/$": {
+"s8/ska-callgraph/$/^0/run/$/^1/$/^0/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s8/ska-callgraph/$/^0/run/$/^1/$/^1/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -19198,9 +19246,9 @@
 "kind": "inner"
 },
 "s8/uni-sock": {
-"abs": 262074,
-"bax": 122,
-"cax": 186,
+"abs": 131037,
+"bax": 61,
+"cax": 93,
 "kind": "gate"
 },
 "s8/uni-sock/$": {
@@ -19683,6 +19731,21 @@
 "hoon": false,
 "kind": "core"
 },
+"s10/so/cell": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s10/so/dark": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s10/so/dark/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
 "s10/so/darn": {
 "abs": null,
 "hoon": false,
@@ -19714,6 +19777,11 @@
 "kind": "gate"
 },
 "s10/so/knit": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s10/so/knit-fold": {
 "abs": null,
 "hoon": false,
 "kind": "gate"
@@ -25183,6 +25251,11 @@
 "hoon": false,
 "kind": "gate"
 },
+"s6/comp/$/cell-sound": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
 "s6/comp/$/coerce-lazy": {
 "abs": null,
 "hoon": false,
@@ -25692,11 +25765,6 @@
 "abs": null,
 "hoon": false,
 "kind": "brts"
-},
-"s6/comp/$/made": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
 },
 "s6/comp/$/mean-konst": {
 "abs": null,
@@ -27178,6 +27246,11 @@
 "hoon": false,
 "kind": "gate"
 },
+"s8/fold-dark": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
 "s8/git-g": {
 "abs": null,
 "hoon": false,
@@ -27222,11 +27295,6 @@
 "abs": null,
 "hoon": false,
 "kind": "brts"
-},
-"s8/knit-anno": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
 },
 "s8/know": {
 "abs": null,
@@ -27536,19 +27604,24 @@
 "s8/ska-callgraph/$/^0/run/$/^0": {
 "abs": null,
 "hoon": false,
-"kind": "brdt"
+"kind": "brts"
 },
-"s8/ska-callgraph/$/^0/run/$/^0/$/^0": {
+"s8/ska-callgraph/$/^0/run/$/^1": {
 "abs": null,
 "hoon": false,
 "kind": "brdt"
 },
-"s8/ska-callgraph/$/^0/run/$/^0/$/^0/$/^0": {
+"s8/ska-callgraph/$/^0/run/$/^1/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brdt"
+},
+"s8/ska-callgraph/$/^0/run/$/^1/$/^0/$/^0": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"
 },
-"s8/ska-callgraph/$/^0/run/$/^0/$/^1": {
+"s8/ska-callgraph/$/^0/run/$/^1/$/^1": {
 "abs": null,
 "hoon": false,
 "kind": "brdt"

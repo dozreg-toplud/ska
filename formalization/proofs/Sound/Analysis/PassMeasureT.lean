@@ -3,11 +3,19 @@ import proofs.Sound.Analysis.FolRel
 import proofs.Sound.Analysis.ProvFacts
 
 /-!
-# Tidy subject socks and normal maps: an invariant of the graph (track F)
+# Tidy subject socks, loosely tidy products, normal maps: an invariant of the graph
 
 The measure of `PassMeasureK.lean` needs of an entry `Tidy bus` (data `0`
 under every `|`, a cell of data under every cell of the cape, no `[| |]`) and
 `PiNorm` of its old map (no `[~ ~]`).
+
+Two predicates on socks are carried.  `Tidy` holds of the subject sock of an
+identity and of a code requirement (`less-code`): an identity goes through
+`+fold-dark` and a code requirement through `+app:ca`, and neither leaves a
+`[| |]`.  `TidyLoose` is `Tidy` without the clause "no `[| |]`".  It holds of
+a product and of the subject sock at a place inside a formula: the cons of two
+unknown nouns has the product `[[| |] 0 0]`, which is loosely tidy and not
+tidy.
 
 ## 1. Why the hypothesis holds on the real compiler (an argument by reading, not a theorem here)
 
@@ -22,21 +30,27 @@ and templates only feed `+cole-match` and `+register-fast` (a `%fast` hint's
 template), never an identity; `%dire` (bell by `+validate-bell`, data
 unchecked, cape `[| |]` accepted) writes only the compile caches; `%jets ~`
 only the rings.  Inside the analysis every sock comes from `&+d`, `|+~`,
-`%void`, `+pull:so`, `+knit:so`, `+darn:so`, `+double-int`, `+msg-anno`,
-`+patch-prod`, `+msg-sock` (`%he`) and `+app:ca` (`less-code`, the memo key),
-all of which keep `Tidy`.
+`%void`, `+pull:so`, `+knit:so`, `+knit-fold:so`, `+darn:so`, `+double-int`,
+`+msg-anno`, `+patch-prod`, `+msg-sock` (`%he`), `+fold-dark` (the identity of
+a call) and `+app:ca` (`less-code`, the memo key).  All of them keep
+`TidyLoose`.  `+pull:so`, `+knit-fold:so`, `+msg-sock` and `+app:ca` keep
+`Tidy` too, and `+fold-dark` makes a tidy sock of a loosely tidy one
+(`foldDark_tidy`).  `+knit:so` and `+darn:so` do not keep `Tidy`: the cons of
+`[| 0]` with `[| 0]` is `[[| |] 0 0]`, and `+darn:so` of `[| 0]` at the axis
+`2` with `[| 0]` is the same sock.
 
 ## 2. What this file proves
 
-Every one of those operations keeps `Tidy` and `PiNorm` (`AnnoTP` for a
+Every one of those operations keeps `TidyLoose` and `PiNorm` (`AnnoTP` for a
 sock with its map); so does one level of `fol-loop` with a table whose answers
-at tidy subject socks have tidy products (`folStep_tp`), hence every run
-(`folR_tp`, `folTopR_tp`, from `[bus 1]`), and the datum `+run` writes
-(`runDatum_tp`).  `GStepT` is `GStepR` with the side conditions on tidiness
-(the subject of a new identity, the table of a run, the hit of the memo), and
-every write keeps `GraphTP` (`GStepT.tp`): every identity's
-subject sock, `less-code` and product is tidy and every map `PiNorm`.  So
-on a graph built by `GStepT` writes the tidiness that the measure asks for is there.
+at loosely tidy subject socks have loosely tidy products (`folStep_tp`), hence
+every run (`folR_tp`, `folTopR_tp`, from `[bus 1]`), and the datum `+run`
+writes where it returns (`runDatum_tp`: its `less-code` is tidy).  `GStepT` is
+`GStepR` with the side conditions on tidiness (the subject of a new identity,
+the table of a run, the hit of the memo), and every write keeps `GraphTP`
+(`GStepT.tp`): every identity's subject sock and `less-code` is tidy, its
+product loosely tidy and its map `PiNorm`.  So on a graph built by `GStepT`
+writes the tidiness that the measure asks for is there.
 That the writes of the state-passing analysis (`Analysis.lean`) keep these facts is the
 subject of `PassMeasureA.lean`.
 -/
@@ -88,54 +102,92 @@ theorem tidy_pull {S s : Sock} {a : Nat} (h : Tidy S) (hp : So.pull S a = some s
     · cases hp; exact tidy_void
     · cases hp; exact tidy_pullLoop a _ _ h
 
-theorem tidy_darnUp : ∀ (acc : List (Nat × Sock)) (two : Sock), Tidy two →
-    (∀ p ∈ acc, Tidy p.2) → Tidy (So.darnUp two acc)
+theorem tidyLooseC_of_not {c : Cape} (h1 : ¬ c = Cape.no) (h2 : ∀ x y, c = Cape.cell x y → False)
+    (d : Noun) : TidyLooseC c d := by
+  cases c with
+  | no => exact absurd rfl h1
+  | yes => trivial
+  | cell x y => exact (h2 x y rfl).elim
+
+theorem tidyLoose_pullLoop : ∀ (axe : Nat) (c : Cape) (d : Noun), TidyLooseC c d →
+    TidyLoose (So.pullLoop c d axe) := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | _ axe ih =>
+  intro c d hc
+  rw [So.pullLoop.eq_def]
+  split
+  · exact hc
+  · split
+    · exact tidyLoose_dunno
+    · split
+      · exact tidyLoose_dunno
+      · split
+        · split
+          · exact ih _ (mas_lt axe (by omega)) _ _ hc.1
+          · exact ih _ (mas_lt axe (by omega)) _ _ hc.2
+        · split
+          · exact ih _ (mas_lt axe (by omega)) _ _ (tidyLooseC_of_not (by assumption) (by assumption) _)
+          · exact ih _ (mas_lt axe (by omega)) _ _ (tidyLooseC_of_not (by assumption) (by assumption) _)
+
+/-- **`+pull:so` keeps a loosely tidy sock loosely tidy**: the part of
+`[[| |] 0 0]` at the axis `2` is `[| 0]`. -/
+theorem tidyLoose_pull {S s : Sock} {a : Nat} (h : TidyLoose S) (hp : So.pull S a = some s) : TidyLoose s := by
+  unfold So.pull at hp
+  split at hp
+  · cases hp
+  · split at hp
+    · cases hp; exact tidyLoose_void
+    · cases hp; exact tidyLoose_pullLoop a _ _ h
+
+theorem tidyLoose_darnUp : ∀ (acc : List (Nat × Sock)) (two : Sock), TidyLoose two →
+    (∀ p ∈ acc, TidyLoose p.2) → TidyLoose (So.darnUp two acc)
   | [], two, h, _ => h
   | (n, s) :: acc, two, h, ha => by
-    have hs : Tidy s := ha (n, s) (by simp)
-    have ht : ∀ p ∈ acc, Tidy p.2 := fun p hp => ha p (by simp [hp])
+    have hs : TidyLoose s := ha (n, s) (by simp)
+    have ht : ∀ p ∈ acc, TidyLoose p.2 := fun p hp => ha p (by simp [hp])
     rw [darnUp_eq]
     split
-    · exact tidy_darnUp _ _ (tidy_knit h hs) ht
-    · exact tidy_darnUp _ _ (tidy_knit hs h) ht
+    · exact tidyLoose_darnUp _ _ (tidyLoose_knit h hs) ht
+    · exact tidyLoose_darnUp _ _ (tidyLoose_knit hs h) ht
 
-theorem tidy_darnDown : ∀ (ax : Nat) (one two : Sock) (acc : List (Nat × Sock)) (s : Sock),
-    Tidy one → Tidy two → (∀ p ∈ acc, Tidy p.2) →
-    So.darnDown one ax two acc = some s → Tidy s := by
+theorem tidyLoose_darnDown : ∀ (ax : Nat) (one two : Sock) (acc : List (Nat × Sock)) (s : Sock),
+    TidyLoose one → TidyLoose two → (∀ p ∈ acc, TidyLoose p.2) →
+    So.darnDown one ax two acc = some s → TidyLoose s := by
   intro ax
   induction ax using Nat.strongRecOn with
   | _ ax ih =>
   intro one two acc s h1 h2 ha hd
   rw [So.darnDown] at hd
   split at hd
-  · cases hd; exact tidy_darnUp acc two h2 ha
+  · cases hd; exact tidyLoose_darnUp acc two h2 ha
   · split at hd
     · cases hd
     · split at hd
-      · exact ih (mas ax) (mas_lt ax (by omega)) _ _ _ _ (tidy_hed h1) h2
+      · exact ih (mas ax) (mas_lt ax (by omega)) _ _ _ _ (tidyLoose_hed h1) h2
           (fun p hp => by
             simp only [List.mem_cons] at hp
             rcases hp with rfl | hp
-            · exact tidy_tel h1
+            · exact tidyLoose_tel h1
             · exact ha p hp) hd
-      · exact ih (mas ax) (mas_lt ax (by omega)) _ _ _ _ (tidy_tel h1) h2
+      · exact ih (mas ax) (mas_lt ax (by omega)) _ _ _ _ (tidyLoose_tel h1) h2
           (fun p hp => by
             simp only [List.mem_cons] at hp
             rcases hp with rfl | hp
-            · exact tidy_hed h1
+            · exact tidyLoose_hed h1
             · exact ha p hp) hd
 
-/-- **`+darn:so` keeps tidy socks tidy.** -/
-theorem tidy_darn {one two s : Sock} {ax : Nat} (h1 : Tidy one) (h2 : Tidy two)
-    (hd : So.darn one ax two = some s) : Tidy s := by
+/-- **`+darn:so` keeps loosely tidy socks loosely tidy.**  It does not keep
+tidy socks tidy: it conses the path with `+knit:so`, so the edit of `[| 0]` at
+the axis `2` with `[| 0]` is `[[| |] 0 0]`. -/
+theorem tidyLoose_darn {one two s : Sock} {ax : Nat} (h1 : TidyLoose one) (h2 : TidyLoose two)
+    (hd : So.darn one ax two = some s) : TidyLoose s := by
   unfold So.darn at hd
   split at hd
   · cases hd; exact h2
   · split at hd
-    · cases hd; exact tidy_void
-    · split at hd
-      · cases hd; exact tidy_dunno
-      · exact tidy_darnDown ax one two [] s h1 h2 (by simp) hd
+    · cases hd; exact tidyLoose_void
+    · exact tidyLoose_darnDown ax one two [] s h1 h2 (by simp) hd
 
 theorem tidy_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → Tidy a → Tidy b →
     msgSock a b = some m → Tidy m := by
@@ -154,7 +206,7 @@ theorem tidy_msgSock' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → Tidy 
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
       obtain ⟨h, hh, t, ht, rfl⟩ := hm
       simp only [Sock.data, nsize] at hk
-      exact tidy_knit (ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (tidy_hed ha) (tidy_hed hb) hh)
+      exact tidy_knitFold (ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (tidy_hed ha) (tidy_hed hb) hh)
         (ih (Sock.mk aT ad2) _ _ (by simp only [Sock.data]; omega) (tidy_tel ha) (tidy_tel hb) ht)
     · cases hm
     · cases hm; exact tidy_dunno
@@ -249,22 +301,45 @@ theorem piNorm_edit {rec don : Noun} {ax : Nat} (h1 : PiNorm rec) (h2 : PiNorm d
 
 /-! ## Sock-annotated nouns -/
 
-/-- A tidy sock with a normal map. -/
-def AnnoTP (a : Anno) : Prop := Tidy a.sock ∧ PiNorm a.src
+/-- A loosely tidy sock with a normal map.  The sock of a product or of a
+subject inside a formula is only loosely tidy: a cons of two unknown nouns
+gives `[[| |] 0 0]`, which `+fold-dark` folds to `[| 0]` where the sock
+becomes an identity. -/
+def AnnoTP (a : Anno) : Prop := TidyLoose a.sock ∧ PiNorm a.src
 
-theorem annoTP_dunno : AnnoTP Anno.dunno := ⟨tidy_dunno, trivial⟩
+theorem annoTP_dunno : AnnoTP Anno.dunno := ⟨tidyLoose_dunno, trivial⟩
 
-/-- The product of a crash, `[%void 0]`, is tidy with a normal map. -/
-theorem annoTP_void : AnnoTP ⟨Sock.void, A 0⟩ := ⟨tidy_void, trivial⟩
+/-- The product of a crash, `[%void 0]`, is loosely tidy with a normal map. -/
+theorem annoTP_void : AnnoTP ⟨Sock.void, A 0⟩ := ⟨tidyLoose_void, trivial⟩
+
+/-- The sock `[[| |] 0 0]` with no provenance, which a join gives where a side
+knows only cells. -/
+theorem annoTP_darkCell : AnnoTP ⟨Sock.darkCell, A 0⟩ := ⟨tidyLoose_darkCell, trivial⟩
 
 theorem annoTP_hed {s : Sock} {r : Noun} (h : AnnoTP ⟨s, r⟩) : AnnoTP ⟨So.hed s, Pi.hed r⟩ :=
-  ⟨tidy_hed h.1, piNorm_hed h.2⟩
+  ⟨tidyLoose_hed h.1, piNorm_hed h.2⟩
 
 theorem annoTP_tel {s : Sock} {r : Noun} (h : AnnoTP ⟨s, r⟩) : AnnoTP ⟨So.tel s, Pi.tel r⟩ :=
-  ⟨tidy_tel h.1, piNorm_tel h.2⟩
+  ⟨tidyLoose_tel h.1, piNorm_tel h.2⟩
 
-theorem annoTP_knit {h t : Anno} (hh : AnnoTP h) (ht : AnnoTP t) : AnnoTP (knitAnno h t) :=
-  ⟨tidy_knit hh.1 ht.1, piNorm_cons hh.2 ht.2⟩
+/-- The cons of a formula: `+knit:so` on the socks, `+cons:pi` on the maps. -/
+theorem annoTP_knit {h t : Anno} (hh : AnnoTP h) (ht : AnnoTP t) :
+    AnnoTP ⟨So.knit h.sock t.sock, Pi.cons h.src t.src⟩ :=
+  ⟨tidyLoose_knit hh.1 ht.1, piNorm_cons hh.2 ht.2⟩
+
+/-- The cons of `+patch-prod`: `+knit-fold:so` on the socks. -/
+theorem annoTP_fold {h t : Anno} (hh : AnnoTP h) (ht : AnnoTP t) : AnnoTP (foldAnno h t) :=
+  ⟨tidyLoose_knitFold hh.1 ht.1, piNorm_cons hh.2 ht.2⟩
+
+/-- The cons of a join, sure of the cell or not. -/
+theorem annoTP_joinKnit (sure : Bool) {h t : Anno} (hh : AnnoTP h) (ht : AnnoTP t) :
+    AnnoTP ⟨joinKnit sure h.sock t.sock, Pi.cons h.src t.src⟩ :=
+  ⟨tidyLoose_joinKnit sure hh.1 ht.1, piNorm_cons hh.2 ht.2⟩
+
+theorem annoTP_joinDark (sure : Bool) : AnnoTP (joinDark sure) := by
+  unfold joinDark; split
+  · exact annoTP_darkCell
+  · exact annoTP_dunno
 
 theorem annoTP_doubleInt' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
     AnnoTP a → AnnoTP b → AnnoTP (doubleInt a b) := by
@@ -283,28 +358,30 @@ theorem annoTP_doubleInt' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.m
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact ha
   | mk cb db =>
-    apply doubleInt_cases AnnoTP hab annoTP_dunno
+    apply doubleInt_cases AnnoTP hab annoTP_dunno (fun _ => annoTP_darkCell)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
       have := msr_hed_lt hno.1 da; have := msr_hed_lt hno.2 db; simp only at hk; omega
     have h2 : Sock.msr (So.tel (Sock.mk ca da)) + Sock.msr (So.tel (Sock.mk cb db)) < k := by
       have := msr_tel_lt hno.1 da; have := msr_tel_lt hno.2 db; simp only at hk; omega
-    exact annoTP_knit (ih _ _ h1 (annoTP_hed ha) (annoTP_hed hb)) (ih _ _ h2 (annoTP_tel ha) (annoTP_tel hb))
+    exact annoTP_joinKnit _ (ih _ _ h1 (annoTP_hed ha) (annoTP_hed hb)) (ih _ _ h2 (annoTP_tel ha) (annoTP_tel hb))
 
-/-- **`+double-int`** keeps tidy socks and normal maps. -/
+/-- **`+double-int`** keeps loosely tidy socks and normal maps. -/
 theorem annoTP_doubleInt {a b : Anno} (ha : AnnoTP a) (hb : AnnoTP b) : AnnoTP (doubleInt a b) :=
   annoTP_doubleInt' _ a b (Nat.lt_succ_self _) ha hb
 
-/-- **`+msg-anno`** keeps tidy socks and normal maps. -/
+/-- **`+msg-anno`** keeps loosely tidy socks and normal maps. -/
 theorem annoTP_msgAnno (a b : Anno) (ha : AnnoTP a) (hb : AnnoTP b) : AnnoTP (msgAnno a b) := by
   fun_induction msgAnno a b with
   | case1 => exact ha
   | case2 => exact hb
   | case3 => exact ha
-  | case4 _ _ _ _ _ _ _ _ _ ih1 ih2 =>
-    exact annoTP_knit (ih1 (annoTP_hed ha) (annoTP_hed hb)) (ih2 (annoTP_tel ha) (annoTP_tel hb))
-  | case5 => exact annoTP_dunno
+  | case4 => exact annoTP_joinDark _
+  | case5 =>
+    rename_i ih1 ih2
+    exact annoTP_joinKnit _ (ih1 (annoTP_hed ha) (annoTP_hed hb)) (ih2 (annoTP_tel ha) (annoTP_tel hb))
+  | case6 => exact annoTP_dunno
 
 theorem annoTP_mergeProd (moved : Bool) {a b : Anno} (ha : AnnoTP a) (hb : AnnoTP b) :
     AnnoTP (mergeProd moved a b) := by
@@ -316,9 +393,11 @@ theorem annoTP_mergeProd (moved : Bool) {a b : Anno} (ha : AnnoTP a) (hb : AnnoT
 theorem patchProd_void' (σ : Noun) (new : Sock) : patchProd Sock.void σ new = ⟨Sock.void, σ⟩ := by
   rw [patchProd.eq_def]; simp
 
-/-- **`+patch-prod`** keeps a tidy product with a normal map, for a tidy
-subject sock. -/
-theorem annoTP_patchProd {new : Sock} (hn : Tidy new) :
+/-- **`+patch-prod`** keeps a loosely tidy product with a normal map, for a
+loosely tidy subject sock.  The subject sock may be the sock of a call site as
+it is (the `%rec` branch of the `resolve` loop patches with it), which is only
+loosely tidy. -/
+theorem annoTP_patchProd {new : Sock} (hn : TidyLoose new) :
     ∀ (σ : Noun) (S : Sock), AnnoTP ⟨S, σ⟩ → AnnoTP (patchProd S σ new) := by
   intro σ
   induction σ with
@@ -331,16 +410,16 @@ theorem annoTP_patchProd {new : Sock} (hn : Tidy new) :
     rw [patchProd_atom new ha hv]
     refine ⟨?_, trivial⟩
     cases hp : So.pull new a with
-    | none => exact tidy_void
-    | some s' => exact tidy_pull hn hp
+    | none => exact tidyLoose_void
+    | some s' => exact tidyLoose_pull hn hp
   | cell h t ih1 ih2 =>
     intro S hS
     by_cases hv : S = Sock.void
     · subst hv; rw [patchProd_void']; exact hS
     rw [patchProd_cell new hv]
-    exact annoTP_knit (ih1 _ ⟨tidy_hed hS.1, hS.2.2.1⟩) (ih2 _ ⟨tidy_tel hS.1, hS.2.2.2⟩)
+    exact annoTP_fold (ih1 _ ⟨tidyLoose_hed hS.1, hS.2.2.1⟩) (ih2 _ ⟨tidyLoose_tel hS.1, hS.2.2.2⟩)
 
-theorem annoTP_patchDatum {d : Datum} {s : Sock} (hd : AnnoTP ⟨d.prod, d.map⟩) (hs : Tidy s) :
+theorem annoTP_patchDatum {d : Datum} {s : Sock} (hd : AnnoTP ⟨d.prod, d.map⟩) (hs : TidyLoose s) :
     AnnoTP ⟨(patchDatum d s).prod, (patchDatum d s).map⟩ :=
   annoTP_patchProd hs d.map d.prod hd
 
@@ -348,14 +427,17 @@ theorem annoTP_consProd {l r : FolOut} (hl : AnnoTP l.prod) (hr : AnnoTP r.prod)
     AnnoTP (consProd l r).1 := by
   unfold consProd; split
   · exact ⟨trivial, trivial⟩
-  · exact ⟨tidy_knit hl.1 hr.1, piNorm_cons hl.2 hr.2⟩
+  · exact annoTP_knit hl hr
 
 /-! ## `fol-loop` -/
 
-/-- The table's answers at tidy subject socks have tidy products. -/
-def TabTP (tab : Tab) : Prop := ∀ s f a, Tidy s → tab s f = some a → Tidy a.prod
+/-- The table's answers at loosely tidy subject socks have loosely tidy
+products.  The table is asked at the sock of the call site as it is, which may
+hold `[| |]`. -/
+def TabTP (tab : Tab) : Prop := ∀ s f a, TidyLoose s → tab s f = some a → TidyLoose a.prod
 
-/-- A recursion that keeps a tidy subject's product tidy and its map normal. -/
+/-- A recursion that keeps a loosely tidy subject's product loosely tidy and
+its map normal. -/
 def GoTP (go : FolGo) : Prop :=
   ∀ fol sub mk bc df gen out gen', AnnoTP sub → go fol sub mk bc df gen = some (out, gen') → AnnoTP out.prod
 
@@ -421,7 +503,7 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
       · cases hpr; exact hsub
       · simp only [Option.map_eq_some_iff] at hpr
         obtain ⟨s', hs', rfl⟩ := hpr
-        exact ⟨tidy_pull hsub.1 hs', piNorm_slot _ _ hsub.2⟩
+        exact ⟨tidyLoose_pull hsub.1 hs', piNorm_slot _ _ hsub.2⟩
   | op1 p =>
     simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -467,7 +549,7 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
       obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, s', hd, rfl, rfl⟩ := h
       have w1 := IH _ _ _ _ _ _ _ _ hsub h1
       have w2 := IH _ _ _ _ _ _ _ _ hsub h2
-      exact ⟨tidy_darn w2.1 w1.1 hd, piNorm_edit w2.2 w1.2⟩
+      exact ⟨tidyLoose_darn w2.1 w1.1 hd, piNorm_edit w2.2 w1.2⟩
   | op11s p a b =>
     simp only [folStep, hs] at h
     split at h
@@ -497,8 +579,9 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
     obtain ⟨rfl, rfl⟩ := h
     exact annoTP_void
 
-/-- **A run with answers in `P`** keeps a tidy subject's product tidy and its
-map normal, when the answers of `P` at tidy subject socks have tidy products. -/
+/-- **A run with answers in `P`** keeps a loosely tidy subject's product
+loosely tidy and its map normal, when the answers of `P` at loosely tidy
+subject socks have loosely tidy products. -/
 theorem folR_tp {P : Sock → Noun → TabEntry → Prop} (hP : ∀ tab, TabIn P tab → TabTP tab) :
     ∀ (n : Nat) {fol : Noun} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen}
       {out : FolOut}, AnnoTP sub → FolR P n fol sub mk bc df gen out gen' → AnnoTP out.prod
@@ -512,25 +595,28 @@ theorem folR_tp {P : Sock → Noun → TabEntry → Prop} (hP : ∀ tab, TabIn P
 theorem folTopR_tp {P : Sock → Noun → TabEntry → Prop} (hP : ∀ tab, TabIn P tab → TabTP tab)
     {n : Nat} {bus : Sock} {fol : Noun} {out : FolOut} {gen' : Gen} (hb : Tidy bus)
     (h : FolTopR P n bus fol out gen') : AnnoTP out.prod :=
-  folR_tp hP n (sub := ⟨bus, A 1⟩) ⟨hb, trivial⟩ h
+  folR_tp hP n (sub := ⟨bus, A 1⟩) ⟨tidy_loose hb, trivial⟩ h
 
-/-- **The datum `+run` writes**: `less-code` is tidy, the product tidy and the
-map normal. -/
+/-- **The datum `+run` writes**, where the end of `+run` returns: `less-code`
+is tidy, the product loosely tidy and the map normal. -/
 theorem runDatum_tp {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {old : Datum}
+    {rd : Datum × Bool × Bool} (hr : runDatum moved bus out gen' old = some rd)
     (hb : Tidy bus) (ho : AnnoTP out.prod) (hd : AnnoTP ⟨old.prod, old.map⟩) :
-    Tidy (runDatum moved bus out gen' old).1.less ∧
-      AnnoTP ⟨(runDatum moved bus out gen' old).1.prod, (runDatum moved bus out gen' old).1.map⟩ :=
-  ⟨tidy_app _ hb, annoTP_mergeProd moved ho hd⟩
+    Tidy rd.1.less ∧ AnnoTP ⟨rd.1.prod, rd.1.map⟩ := by
+  obtain ⟨-, hl, hp, -⟩ := runDatum_parts hr
+  refine ⟨?_, ?_⟩
+  · rw [hl]; exact tidy_app _ hb
+  · rw [hp]; exact annoTP_mergeProd moved ho hd
 
 /-! ## The graph -/
 
-/-- **The invariant**: every identity's subject sock, `less-code` and product
-is tidy, and every map is normal. -/
+/-- **The invariant**: every identity's subject sock and `less-code` is tidy,
+its product is loosely tidy, and every map is normal. -/
 def GraphTP (g : Graph) : Prop :=
-  ∀ i d, g i = some d → Tidy i.1 ∧ Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map
+  ∀ i d, g i = some d → Tidy i.1 ∧ Tidy d.less ∧ TidyLoose d.prod ∧ PiNorm d.map
 
 theorem graphTP_put {g : Graph} {i : Sock × Noun} {d : Datum} (hg : GraphTP g) (hi : Tidy i.1)
-    (hl : Tidy d.less) (hp : Tidy d.prod) (hm : PiNorm d.map) : GraphTP (g.put i d) := by
+    (hl : Tidy d.less) (hp : TidyLoose d.prod) (hm : PiNorm d.map) : GraphTP (g.put i d) := by
   intro j e hj
   unfold Graph.put at hj
   split at hj
@@ -538,31 +624,33 @@ theorem graphTP_put {g : Graph} {i : Sock × Noun} {d : Datum} (hg : GraphTP g) 
   · exact hg j e hj
 
 /-- The writes of `GStepR` with the side conditions on tidiness: the subject
-sock of a new identity, the answers of the run's table, the hit of the memo. -/
+sock of a new identity, the answers of the run's table, the hit of the memo.
+The write of a run is the datum that the end of `+run` makes where it returns
+(`runDatum .. = some rd`). -/
 inductive GStepT : Graph → Graph → Prop where
   | start {g : Graph} {i : Sock × Noun} : Tidy i.1 → GStepT g (g.put i Datum.bunt)
   | run {g : Graph} {i : Sock × Noun} {P : Sock → Noun → TabEntry → Prop} {n : Nat} {out : FolOut}
-      {gen' : Gen} {moved : Bool} {old : Datum} :
+      {gen' : Gen} {moved : Bool} {old : Datum} {rd : Datum × Bool × Bool} :
       (∀ tab, TabIn P tab → TabTP tab) → FolTopR P n i.1 i.2 out gen' → g i = some old →
-      GStepT g (g.put i (runDatum moved i.1 out gen' old).1)
+      runDatum moved i.1 out gen' old = some rd → GStepT g (g.put i rd.1)
   | pop {g : Graph} {i : Sock × Noun} {d : Datum} : g i = some d →
       GStepT g (g.put i (if d.prod = Sock.void then { d with prod := Sock.dunno } else d))
   | cull {g : Graph} {i : Sock × Noun} : GStepT g (g.del i)
-  | memo {g : Graph} {i : Sock × Noun} {d : Datum} : Tidy i.1 → Tidy d.less → Tidy d.prod →
+  | memo {g : Graph} {i : Sock × Noun} {d : Datum} : Tidy i.1 → Tidy d.less → TidyLoose d.prod →
       PiNorm d.map → GStepT g (g.put i (patchDatum d i.1))
 
 /-- **Every write keeps `GraphTP`.** -/
 theorem GStepT.tp {g g' : Graph} (hs : GStepT g g') (hg : GraphTP g) : GraphTP g' := by
   cases hs with
-  | start hi => exact graphTP_put hg hi tidy_dunno tidy_void trivial
-  | run hP h ho =>
+  | start hi => exact graphTP_put hg hi tidy_dunno tidyLoose_void trivial
+  | run hP h ho hrd =>
     obtain ⟨hi, _, hp, hm⟩ := hg _ _ ho
-    obtain ⟨hl', hpm⟩ := runDatum_tp (moved := _) (gen' := _) hi (folTopR_tp hP hi h) ⟨hp, hm⟩
+    obtain ⟨hl', hpm⟩ := runDatum_tp hrd hi (folTopR_tp hP hi h) ⟨hp, hm⟩
     exact graphTP_put hg hi hl' hpm.1 hpm.2
   | pop ho =>
     obtain ⟨hi, hl, hp, hm⟩ := hg _ _ ho
     split
-    · exact graphTP_put hg hi hl tidy_dunno hm
+    · exact graphTP_put hg hi hl tidyLoose_dunno hm
     · exact graphTP_put hg hi hl hp hm
   | cull =>
     intro j e hj
@@ -571,7 +659,7 @@ theorem GStepT.tp {g g' : Graph} (hs : GStepT g g') (hg : GraphTP g) : GraphTP g
     · cases hj
     · exact hg j e hj
   | memo hi hl hp hm =>
-    have := annoTP_patchDatum (d := _) ⟨hp, hm⟩ hi
+    have := annoTP_patchDatum (d := _) ⟨hp, hm⟩ (tidy_loose hi)
     exact graphTP_put hg hi hl this.1 this.2
 
 end SkaModel

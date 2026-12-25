@@ -12,12 +12,12 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
   =|  gen=line-short
   =.  cache.gen  cache
   =^  nex=next  gen
-    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~ ~)
+    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~)
 ```
 
-The walk by subject (Hoon 3439) is `+run` at `mono` `&` on the code nomm of `func`, in the door of `comp` whose
+The walk by subject (Hoon 3525) is `+run` at `mono` `&` on the code nomm of `func`, in the door of `comp` whose
 `map-local` is the map that `+compile-scc-in` returned and whose `top` is empty.  No class is open while it runs:
-the compiles on demand that it starts (`+callee-need` at Hoon 4004, through `+callee-compiled`) are seen from the
+the compiles on demand that it starts (`+callee-need` at Hoon 4090, through `+callee-compiled`) are seen from the
 empty list of members.
 
 * `RU`, `BU`, **`growLaws_U`**: the binders of the growing form (`Grow.lean`) for this walk, with their seven
@@ -43,8 +43,8 @@ the driving cache of the walk is the plan's cache, which holds straights of bell
 of a `%mean`, bells of other classes), and a compile on demand of such a bell is no step of `DemU` (its clause (U3):
 every ask is a bell of `asksU`).  No cut of the driving cache to the asks helps, since no theorem says that the
 model's walk returns under the cut (only `unaryDone_le`, upward).  At `mono` `&` the Hoon calls `+callee-need` at one
-place, the direct call of a `%2` with no cell key (4004); the `%mean` branch rewrites to a `%11` with no constant
-(4310) and takes `[%none ~]` with one (4314).  By reading.
+place, the direct call of a `%2` with no cell key (4090); the `%mean` branch rewrites to a `%11` with no constant
+(4396) and takes `[%none ~]` with one (4400).  By reading.
 -/
 
 set_option linter.unusedSectionVars false
@@ -85,15 +85,15 @@ theorem runLawsM_U (T : Drv.Tab) (scc : List Bell) (ml : Drv.Tbl NeedOrd) (P : C
 `memDoorK GEN scN lsN (A 0) mlN bN`, `GEN = genSfNoun g (cacheNoun c) ~`: `jets-hot` is empty (the top issues no
 `%jets` poke), `mlN` is the noun of the map that `+compile-scc-in` returned, `ml` the needs of its straights, `V` the
 cache that drives the model's walk.  `runFol` is the formula of the gate of `+run:comp` on the pill; the sample is `[&
-nomm [%done ~] ~ ~]`. -/
+nomm [%done ~] ~]`. -/
 def HT2U (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) (scN lsN mlN bN : Noun)
     (ml : Drv.Tbl NeedOrd) (V : Drv.Cache) : Prop :=
   ∀ (P : CacheX → Prop),
     RunLawsM (CacheLe []) P (cacheOf : CacheX → Drv.Cache) (fun C => Drv.envOf T (S func).1 ml [] C) V →
-    -- the nomm is the code nomm of `func` (Hoon 3439), NOT any nomm: see the note above
+    -- the nomm is the code nomm of `func` (Hoon 3525), NOT any nomm: see the note above
     ∀ (nm : Nomm), T.code func = some nm →
     -- the leaf `hcn`: the Nock of `+callee-need` at the door, at a DIRECT CALLEE of the code nomm that the driving
-    -- cache gives a need (at `mono` `&` the walk asks nowhere else: Hoon 4004; the `%mean` branch does not, 4310)
+    -- cache gives a need (at `mono` `&` the walk asks nowhere else: Hoon 4090; the `%mean` branch does not, 4396)
     (∀ (k : Bell) (g1 : GenSf TM) (c1 : CacheX) (nd : NeedOrd), k ∈ infoB nm → g1.g.drop = false → P c1 →
       (Drv.envOf T (S func).1 ml [] V).need k = some nd →
       ArmGrow (RU T S func) P (cacheOf : CacheX → Drv.Cache) BU
@@ -103,13 +103,13 @@ def HT2U (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) (scN 
             (memDoorK (genSfNoun g1 (Frame.cacheNoun c1) (A 0)) scN lsN (A 0) mlN bN))) Gen.CalleeNeed.formula1 =
             some (Tone.zero (C nd.toNoun (genSfNoun g1 (Frame.cacheNoun c') (A 0)))))) →
     ∀ (c : CacheX), P c → ∀ rs,
-      liftS (runLCHR (S := LS) (Map := TM) (Drv.envOf T (S func).1 ml [] V) (sndOf T.code) true Option.none nm
+      liftS (runLCHR (S := LS) (Map := TM) (Drv.envOf T (S func).1 ml [] V) (sndOf T.code) true nm
         CGoalL.done []) (GenSf.ofGen gen0) = some rs →
       ArmGrow (RU T S func) P (cacheOf : CacheX → Drv.Cache) BU
         (fun C => liftS (runLCHR (S := LS) (Map := TM) (Drv.envOf T (S func).1 ml [] C) (sndOf T.code) true
-          Option.none nm CGoalL.done [])) (GenSf.ofGen gen0) c rs
+          nm CGoalL.done [])) (GenSf.ofGen gen0) c rs
         (fun c' => ∀ (gul : Noun) (tr : Trace),
-          minkR rpLib gul tr (C runFol (C (C (A 0) (C (Nomm.toNoun nm) (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+          minkR rpLib gul tr (C runFol (C (C (A 0) (C (Nomm.toNoun nm) (C (C (A 1701736292) (A 0)) (A 0))))
             (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN lsN (A 0) mlN bN))) runFol =
             some (Tone.zero (C (nextNoun rs.1) (genSfNoun rs.2 (Frame.cacheNoun c') (A 0)))))
 

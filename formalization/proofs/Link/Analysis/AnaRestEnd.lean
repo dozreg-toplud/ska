@@ -6,7 +6,7 @@ import proofs.Total.ScanLoopRet
 /-!
 # The end of `spRest` and the whole tail: `TailLinkAt` is a theorem
 
-    :-  [root-bell (flop new.regs)]                              ::  Hoon 1934
+    :-  [root-bell (flop new.regs)]                              ::  Hoon 2007
     (ska-cole-update lon ~(key by new-code) hot)
 
 `srEnd` (45 cells) on the tail's subject `srTS` (`AnaRestSeek.lean`): `+flop` of `new.regs`, `+key:by` of `new-code`,

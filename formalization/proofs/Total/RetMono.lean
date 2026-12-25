@@ -30,29 +30,29 @@ open Classical in
 /-- **The run at mono `&`, on every state**: the lifted `runLCHR` where no label names a part; elsewhere the run
 of `[%0 1]`, which keeps the bundle from every state (`runKeeps_n0`). -/
 noncomputable def runMS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : RunFn :=
-  fun sup nm goal region s =>
-    if NoPart s then liftS (runLCHR env snd true sup nm goal region) s
-    else runLCS2 env snd sup (Nomm.n0 1) goal region s
+  fun nm goal region s =>
+    if NoPart s then liftS (runLCHR env snd true nm goal region) s
+    else runLCS2 env snd (Nomm.n0 1) goal region s
 
 section
 
 variable {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 
-theorem runMS_at {sup : Option Nomm} {nm : Nomm} {goal : CGoalL LS} {region : List Nat} {s : GenSf TM}
-    (hs : NoPart s) : runMS env snd sup nm goal region s = liftS (runLCHR env snd true sup nm goal region) s :=
+theorem runMS_at {nm : Nomm} {goal : CGoalL LS} {region : List Nat} {s : GenSf TM}
+    (hs : NoPart s) : runMS env snd nm goal region s = liftS (runLCHR env snd true nm goal region) s :=
   if_pos hs
 
 /-- **`RunKeepsR` of the mono run, from the states with no part.** -/
 theorem runMS_keeps {nm : Nomm}
-    (h : Hinted env.cod nm → ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM),
+    (h : Hinted env.cod nm → ∀ (goal : CGoalL LS) (region : List Nat) (s : GenSf TM),
       NoPart s → Fresh s → GoalPre s goal →
-      Ret (liftS (runLCHR env snd true sup nm goal region)) s (RunPost s goal)) :
+      Ret (liftS (runLCHR env snd true nm goal region)) s (RunPost s goal)) :
     RunKeepsR env (runMS env snd) nm := by
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   by_cases hs : NoPart s
-  · exact Ret.congrS (runMS_at hs) (h hh sup goal region s hs hf h0)
-  · exact Ret.congrS (show runMS env snd sup nm goal region s = _ from if_neg hs)
-      ((runKeeps_n0 env snd _ 1).run trivial sup goal region s hf h0)
+  · exact Ret.congrS (runMS_at hs) (h hh goal region s hs hf h0)
+  · exact Ret.congrS (show runMS env snd nm goal region s = _ from if_neg hs)
+      ((runKeeps_n0 env snd _ 1).run trivial goal region s hf h0)
 
 /-- A lifted step, then a continuation that is lifted where there is no part. -/
 theorem lb {α β : Type} {y : CM TM α} {f : α → CMS TM β} {g : α → CM TM β}
@@ -61,25 +61,25 @@ theorem lb {α β : Type} {y : CM TM α} {f : α → CMS TM β} {g : α → CM T
   liftP_bind (fun _ _ => rfl) hf s hs
 
 /-- A sub-run, then a continuation that is lifted where there is no part. -/
-theorem rb {β : Type} {sup : Option Nomm} {nm : Nomm} {goal : CGoalL LS} {region : List Nat}
+theorem rb {β : Type} {nm : Nomm} {goal : CGoalL LS} {region : List Nat}
     {f : NextL LS → CMS TM β} {g : NextL LS → CM TM β}
     (hf : ∀ a (s : GenSf TM), NoPart s → f a s = liftS (g a) s) (s : GenSf TM) (hs : NoPart s) :
-    (runMS env snd sup nm goal region >>= f) s = liftS (runLCHR env snd true sup nm goal region >>= g) s :=
+    (runMS env snd nm goal region >>= f) s = liftS (runLCHR env snd true nm goal region >>= g) s :=
   liftP_bind (fun _ hs => runMS_at hs) hf s hs
 
 /-- The end of most cases: a sub-run, then `+copy` of what it hands back with a need that waited. -/
-theorem rcopy {sup : Option Nomm} {nm : Nomm} {goal : CGoalL LS} {region : List Nat} (w : Lazy LS)
+theorem rcopy {nm : Nomm} {goal : CGoalL LS} {region : List Nat} (w : Lazy LS)
     (s : GenSf TM) (hs : NoPart s) :
-    (runMS env snd sup nm goal region >>= fun nex => copyLS nex w) s =
-      liftS (runLCHR env snd true sup nm goal region >>= fun nex => copyL nex w) s :=
+    (runMS env snd nm goal region >>= fun nex => copyLS nex w) s =
+      liftS (runLCHR env snd true nm goal region >>= fun nex => copyL nex w) s :=
   rb (fun nex s hs => copyLS_lift nex w s hs) s hs
 
 /-! ## The cases that are the text of `stepS` -/
 
-theorem monoStep_cons (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_cons (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.cons p q) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.cons p q) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.cons p q) goal region s =
+      liftS (runLCHR env snd true (Nomm.cons p q) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   refine liftP_bind (fun s hs => ?_) (fun goal' s hs => ?_) s hs
   · cases goal with
@@ -108,10 +108,10 @@ theorem monoStep_cons (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (regio
       refine lb (fun nex2' s hs => ?_) s hs
       exact rcopy _ s hs
 
-theorem monoStep_n0 (sup : Option Nomm) (ax : Nat) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n0 (ax : Nat) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n0 ax) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n0 ax) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n0 ax) goal region s =
+      liftS (runLCHR env snd true (Nomm.n0 ax) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   by_cases h0 : ax = 0
   · rw [if_pos h0, if_pos h0]
@@ -124,10 +124,10 @@ theorem monoStep_n0 (sup : Option Nomm) (ax : Nat) (goal : CGoalL LS) (region : 
       rw [cms_bind_some _ (softFrom_lift ax nex.laz s hs)]
       cases fromL ax nex.laz <;> rfl
 
-theorem monoStep_n1 (sup : Option Nomm) (k : Noun) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n1 (k : Noun) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n1 k) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n1 k) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n1 k) goal region s =
+      liftS (runLCHR env snd true (Nomm.n1 k) goal region) s := by
   simp only [stepS]
   cases goal with
   | next laz th =>
@@ -136,10 +136,10 @@ theorem monoStep_n1 (sup : Option Nomm) (k : Noun) (goal : CGoalL LS) (region : 
   | done => simp only [runLCHR, runLCHG, runLC, runLCG, runLCX]
   | pick z o => simp only [runLCHR, runLCHG, runLC, runLCG, runLCX]
 
-theorem monoStep_n3 (sup : Option Nomm) (p : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n3 (p : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n3 p) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n3 p) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n3 p) goal region s =
+      liftS (runLCHR env snd true (Nomm.n3 p) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   cases goal with
   | next laz th =>
@@ -173,10 +173,10 @@ theorem monoStep_n3 (sup : Option Nomm) (p : Nomm) (goal : CGoalL LS) (region : 
     refine lb (fun oc s hs => ?_) s hs
     exact runMS_at hs
 
-theorem monoStep_n4 (sup : Option Nomm) (p : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n4 (p : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n4 p) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n4 p) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n4 p) goal region s =
+      liftS (runLCHR env snd true (Nomm.n4 p) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   cases goal with
   | done =>
@@ -209,10 +209,10 @@ theorem monoStep_n4 (sup : Option Nomm) (p : Nomm) (goal : CGoalL LS) (region : 
       refine lb (fun o s hs => ?_) s hs
       exact runMS_at hs
 
-theorem monoStep_n5 (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n5 (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n5 p q) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n5 p q) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n5 p q) goal region s =
+      liftS (runLCHR env snd true (Nomm.n5 p q) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   refine lb (fun rp s hs => ?_) s hs
   refine lb (fun rq s hs => ?_) s hs
@@ -241,16 +241,16 @@ theorem monoStep_n5 (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region 
     refine lb (fun nexq' s hs => ?_) s hs
     exact rcopy _ s hs
 
-theorem monoStep_n6 (sup : Option Nomm) (p q r : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n6 (p q r : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n6 p q r) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n6 p q r) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n6 p q r) goal region s =
+      liftS (runLCHR env snd true (Nomm.n6 p q r) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   cases goal with
   | next laz th =>
     dsimp only
-    exact sixNextLCS_lift (Rp := runMS env snd sup p) (Rq := runMS env snd sup q) (Rr := runMS env snd sup r)
-      (rp := runLCHR env snd true sup p) (rq := runLCHR env snd true sup q) (rr := runLCHR env snd true sup r)
+    exact sixNextLCS_lift (Rp := runMS env snd p) (Rq := runMS env snd q) (Rr := runMS env snd r)
+      (rp := runLCHR env snd true p) (rq := runLCHR env snd true q) (rr := runLCHR env snd true r)
       (fun _ _ _ hs => runMS_at hs) (fun _ _ _ hs => runMS_at hs) (fun _ _ _ hs => runMS_at hs)
       q r laz th region s hs
   | done =>
@@ -284,18 +284,18 @@ theorem monoStep_n6 (sup : Option Nomm) (p q r : Nomm) (goal : CGoalL LS) (regio
       · rw [if_neg h1, if_neg h1]
         exact rcopy _ s hs
 
-theorem monoStep_n7 (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n7 (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n7 p q) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n7 p q) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n7 p q) goal region s =
+      liftS (runLCHR env snd true (Nomm.n7 p q) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   refine rb (fun nex s hs => ?_) s hs
   exact runMS_at hs
 
-theorem monoStep_n10 (sup : Option Nomm) (a : Nat) (v q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n10 (a : Nat) (v q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n10 a v q) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n10 a v q) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n10 a v q) goal region s =
+      liftS (runLCHR env snd true (Nomm.n10 a v q) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   refine lb (fun next s hs => ?_) s hs
   refine liftP_bind (intoLS_lift _ _) (fun x s hs => ?_) s hs
@@ -306,10 +306,10 @@ theorem monoStep_n10 (sup : Option Nomm) (a : Nat) (v q : Nomm) (goal : CGoalL L
   refine lb (fun nexDon' s hs => ?_) s hs
   exact rcopy _ s hs
 
-theorem monoStep_n11s (sup : Option Nomm) (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n11s (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n11s tag q body) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n11s tag q body) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n11s tag q body) goal region s =
+      liftS (runLCHR env snd true (Nomm.n11s tag q body) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   by_cases ht : (!(hintStatic tag)) = true
   · rw [if_pos ht, if_pos ht]; exact runMS_at hs
@@ -322,10 +322,10 @@ theorem monoStep_n11s (sup : Option Nomm) (tag : Nat) (q : Nomm) (body : Noun) (
     refine lb (fun prol s hs => ?_) s hs
     rfl
 
-theorem monoStep_n11d (sup : Option Nomm) (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n11d (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n11d tag h q body) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n11d tag h q body) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n11d tag h q body) goal region s =
+      liftS (runLCHR env snd true (Nomm.n11d tag h q body) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   by_cases ht : (!(hintDynamic tag)) = true
   · rw [if_pos ht, if_pos ht]
@@ -345,10 +345,10 @@ theorem monoStep_n11d (sup : Option Nomm) (tag : Nat) (h q : Nomm) (body : Noun)
     refine lb (fun prol s hs => ?_) s hs
     exact rcopy _ s hs
 
-theorem monoStep_n12 (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n12 (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n12 p q) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n12 p q) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n12 p q) goal region s =
+      liftS (runLCHR env snd true (Nomm.n12 p q) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   refine lb (fun nex s hs => ?_) s hs
   refine liftP_bind (kerfS_lift _) (fun x s hs => ?_) s hs
@@ -362,10 +362,10 @@ theorem monoStep_n12 (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region
   exact rcopy _ s hs
 
 /-- The indirect call `[%2 p q ~]`. -/
-theorem monoStep_n2i (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
+theorem monoStep_n2i (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n2 p q Option.none) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.n2 p q Option.none) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n2 p q Option.none) goal region s =
+      liftS (runLCHR env snd true (Nomm.n2 p q Option.none) goal region) s := by
   simp only [stepS, callLS, runLCHR, runLCHG, runLCX, callLMR, callLR]
   refine lb (fun nex s hs => ?_) s hs
   refine liftP_bind (kerfS_lift _) (fun x s hs => ?_) s hs
@@ -578,19 +578,19 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
       by omega, h2, h3, h4⟩
 
 /-- The end of a direct call (`call_tail`), lifted. -/
-theorem callTail_lift (sup : Option Nomm) (p q : Nomm) (region : List Nat) (nexArg : NextL LS) (s : GenSf TM)
+theorem callTail_lift (p q : Nomm) (region : List Nat) (nexArg : NextL LS) (s : GenSf TM)
     (hs : NoPart s) :
     (do
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else runMS env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+          else runMS env snd q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
         let nexFol ← Comp.liftS (pastL env.cod nexFol p region)
-        let nexSub ← runMS env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← runMS env snd p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s =
       Comp.liftS (do
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else runLCHR env snd true sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM TM (NextL LS))
+          else runLCHR env snd true q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM TM (NextL LS))
         let nexFol ← pastL env.cod nexFol p region
-        let nexSub ← runLCHR env snd true sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← runLCHR env snd true p (CGoalL.next nexArg.laz nexFol.th) region
         copyL nexSub nexFol.laz) s := by
   refine liftP_bind (fun s hs => ?_) (fun nexFol s hs => ?_) s hs
   · by_cases hsafe : safeFolFol q = true
@@ -599,13 +599,13 @@ theorem callTail_lift (sup : Option Nomm) (p q : Nomm) (region : List Nat) (nexA
   · refine lb (fun nexFol' s hs => ?_) s hs
     exact rcopy _ s hs
 
-/-- **`[%2 p q [b key]]` at mono `&`**, where the need of the callee is defined and is a shape with `ShapeOK`
+/-- **`[%2 p q [b key a]]` at mono `&`**, where the need of the callee is defined and is a shape with `ShapeOK`
 (the same static clause as at mono `|`). -/
-theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
+theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun} {a : Sock}
     (hb : ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
     (hp : RunKeepsR env (runMS env snd) p) (hq : RunKeepsR env (runMS env snd) q) :
-    RunKeepsR env (runMS env snd) (Nomm.n2 p q (some (b, key))) := by
-  refine runMS_keeps fun hh sup goal region s hs hf h0 => ?_
+    RunKeepsR env (runMS env snd) (Nomm.n2 p q (some (b, key, a))) := by
+  refine runMS_keeps fun hh goal region s hs hf h0 => ?_
   obtain ⟨-, hhp, hhq⟩ := hh
   obtain ⟨bNed, hbn, hsh⟩ := hb
   simp only [runLCHR, runLCHG, runLCX, callLMR, callDMR]
@@ -615,8 +615,8 @@ theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
     have A : ArgPost s s Need.none ⟨ofSure Sure.bunt, th⟩ :=
       ⟨KeepsF.refl s, hf, GoalOK.bunt s, h0.2, fun e he => (by cases he),
         fun x hx => (by rw [lazRegs_bunt] at hx; cases hx), fun _ _ h => h⟩
-    exact Ret.congrS (callTail_lift sup p q region ⟨ofSure Sure.bunt, th⟩ s hs).symm
-      ((call_tail hp hq hhp hhq sup region hf (KeepsF.refl s) (Retire.ofL (KeepsL.refl s) _) A
+    exact Ret.congrS (callTail_lift p q region ⟨ofSure Sure.bunt, th⟩ s hs).symm
+      ((call_tail hp hq hhp hhq region hf (KeepsF.refl s) (Retire.ofL (KeepsL.refl s) _) A
         (fun x hx => by cases hx)).mono fun _ _ P => P.1)
   · split
     · rename_i th heq
@@ -648,8 +648,8 @@ theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
           have : x = subPes := by simpa [flattenNeed] using hx
           omega⟩ trivial ⟨rfl, hblk, hs6 cb, hcb⟩
       dsimp only
-      exact Ret.congrS (callTail_lift sup p q region ⟨ofSure (lazyReg subPes), jmp0 cb⟩ s6 hs6).symm
-        ((call_tail (goal := goal) hp hq hhp hhq sup region hf (kA.keepsM.keepsF.trans km.keepsF)
+      exact Ret.congrS (callTail_lift p q region ⟨ofSure (lazyReg subPes), jmp0 cb⟩ s6 hs6).symm
+        ((call_tail (goal := goal) hp hq hhp hhq region hf (kA.keepsM.keepsF.trans km.keepsF)
           (fun l p' hp' => absurd hp' (by rw [hs l]; exact fun e => by cases e)) A
           (fun x hx => by
             have : x = subPes := by simpa [flattenNeed] using hx
@@ -662,11 +662,11 @@ With a constant of `+mean-konst` the case is the text of `stepS` (the need of th
 `+run`, the case `%mean`, `?:  mono`): the text of `stepS` at `[%11 [%mean p] q]`, so (CALLED) asks nothing of
 the bell there. -/
 
-theorem monoStep_meanK (hsnd : SndOK snd) (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
+theorem monoStep_meanK (hsnd : SndOK snd) (p q : Nomm) (b : Bell) (body : Noun)
     (k : Option Noun) {n : Noun} (hk : meanKonst env b = some n) (goal : CGoalL LS) (region : List Nat)
     (s : GenSf TM) (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.mean p b q body k) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.mean p b q body k) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.mean p b q body k) goal region s =
+      liftS (runLCHR env snd true (Nomm.mean p b q body k) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX, hk]
   refine lb (fun subNed s hs => ?_) s hs
   refine lb (fun nex s hs => ?_) s hs
@@ -679,11 +679,11 @@ theorem monoStep_meanK (hsnd : SndOK snd) (sup : Option Nomm) (p q : Nomm) (b : 
   simp only [hsn, if_true, Bool.not_true, Bool.false_eq_true, if_false, pure_bind]
   exact rcopy _ s hs
 
-theorem monoStep_meanD (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
+theorem monoStep_meanD (p q : Nomm) (b : Bell) (body : Noun)
     (k : Option Noun) (hk : meanKonst env b = Option.none) (goal : CGoalL LS) (region : List Nat)
     (s : GenSf TM) (hs : NoPart s) :
-    stepS env snd (runMS env snd) sup (Nomm.n11d Tag.mean p q body) goal region s =
-      liftS (runLCHR env snd true sup (Nomm.mean p b q body k) goal region) s := by
+    stepS env snd (runMS env snd) (Nomm.n11d Tag.mean p q body) goal region s =
+      liftS (runLCHR env snd true (Nomm.mean p b q body k) goal region) s := by
   have ht : (!(hintDynamic Tag.mean)) = false := by decide
   simp only [stepS, runLCHR, runLCHG, runLCX, hk, ht, Bool.false_eq_true, if_false, if_true]
   refine lb (fun nex s hs => ?_) s hs
@@ -697,11 +697,11 @@ theorem monoStep_meanD (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
 
 /-- A case that is the text of `stepS`: from the case lemma at the mono run. -/
 theorem RunKeepsR.ofStep {nm : Nomm}
-    (e : ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), NoPart s →
-      stepS env snd (runMS env snd) sup nm goal region s = Comp.liftS (runLCHR env snd true sup nm goal region) s)
+    (e : ∀ (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), NoPart s →
+      stepS env snd (runMS env snd) nm goal region s = Comp.liftS (runLCHR env snd true nm goal region) s)
     (h : StepKeeps env snd (runMS env snd) nm) : RunKeepsR env (runMS env snd) nm :=
-  runMS_keeps fun hh sup goal region s hs hf h0 =>
-    Ret.congrS (e sup goal region s hs).symm (h hh sup goal region s hf h0)
+  runMS_keeps fun hh goal region s hs hf h0 =>
+    Ret.congrS (e goal region s hs).symm (h hh goal region s hf h0)
 
 /-- **`[%mean p b q]` at mono `&`**: no hypothesis on the bell. -/
 theorem monoKeeps_mean (hsnd : SndOK snd) {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
@@ -709,12 +709,12 @@ theorem monoKeeps_mean (hsnd : SndOK snd) {p q : Nomm} {b : Bell} {body : Noun} 
     RunKeepsR env (runMS env snd) (Nomm.mean p b q body k) := by
   cases hk : meanKonst env b with
   | some n =>
-    exact RunKeepsR.ofStep (fun sup goal region s hs => monoStep_meanK hsnd sup p q b body k hk goal region s hs)
+    exact RunKeepsR.ofStep (fun goal region s hs => monoStep_meanK hsnd p q b body k hk goal region s hs)
       (runKeeps_mean hsnd (fun h => by rw [hk] at h; cases h) hp hq)
   | none =>
-    refine runMS_keeps fun hh sup goal region s hs hf h0 => ?_
-    exact Ret.congrS (monoStep_meanD sup p q b body k hk goal region s hs).symm
-      (runKeeps_n11d (tag := Tag.mean) (body := body) hsnd hp hq ⟨⟨true, rfl⟩, hh.1, hh.2⟩ sup goal region s hf h0)
+    refine runMS_keeps fun hh goal region s hs hf h0 => ?_
+    exact Ret.congrS (monoStep_meanD p q b body k hk goal region s hs).symm
+      (runKeeps_n11d (tag := Tag.mean) (body := body) hsnd hp hq ⟨⟨true, rfl⟩, hh.1, hh.2⟩ goal region s hf h0)
 
 /-! ## The induction at mono `&` -/
 
@@ -725,7 +725,7 @@ def CalledM (env : CallEnv) : Nomm → Prop
   | Nomm.n0 _ => True
   | Nomm.n1 _ => True
   | Nomm.n2 p q info =>
-      (∀ b key, info = some (b, key) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n) ∧
+      (∀ b key a, info = some (b, key, a) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n) ∧
         CalledM env p ∧ CalledM env q
   | Nomm.n3 p => CalledM env p
   | Nomm.n4 p => CalledM env p
@@ -760,44 +760,44 @@ theorem Called.toM : ∀ {nm : Nomm}, Called env nm → CalledM env nm
 theorem runKeepsM_of (hsnd : SndOK snd) :
     ∀ nm : Nomm, CalledM env nm → Axis10 nm → RunKeepsR env (runMS env snd) nm
   | Nomm.cons p q, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_cons sup p q goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_cons p q goal region s hs)
         (runKeeps_cons (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
   | Nomm.n0 ax, _, _ =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n0 sup ax goal region s hs) (runKeeps_n0 env snd _ ax)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n0 ax goal region s hs) (runKeeps_n0 env snd _ ax)
   | Nomm.n1 k, _, _ =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n1 sup k goal region s hs) (runKeeps_n1 env snd _ k)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n1 k goal region s hs) (runKeeps_n1 env snd _ k)
   | Nomm.n2 p q Option.none, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n2i sup p q goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n2i p q goal region s hs)
         (runKeeps_n2i (runKeepsM_of hsnd p c.2.1 x.1) (runKeepsM_of hsnd q c.2.2 x.2))
-  | Nomm.n2 p q (some (b, key)), c, x =>
-      monoKeeps_n2d (c.1 b key rfl) (runKeepsM_of hsnd p c.2.1 x.1) (runKeepsM_of hsnd q c.2.2 x.2)
+  | Nomm.n2 p q (some (b, key, a)), c, x =>
+      monoKeeps_n2d (c.1 b key a rfl) (runKeepsM_of hsnd p c.2.1 x.1) (runKeepsM_of hsnd q c.2.2 x.2)
   | Nomm.n3 p, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n3 sup p goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n3 p goal region s hs)
         (runKeeps_n3 (runKeepsM_of hsnd p c x))
   | Nomm.n4 p, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n4 sup p goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n4 p goal region s hs)
         (runKeeps_n4 (runKeepsM_of hsnd p c x))
   | Nomm.n5 p q, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n5 sup p q goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n5 p q goal region s hs)
         (runKeeps_n5 (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
   | Nomm.n6 p q r, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n6 sup p q r goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n6 p q r goal region s hs)
         (runKeeps_n6 (lerfOK x.2.1 x.2.2) (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2.1 x.2.1)
           (runKeepsM_of hsnd r c.2.2 x.2.2))
   | Nomm.n7 p q, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n7 sup p q goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n7 p q goal region s hs)
         (runKeeps_n7 (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
   | Nomm.n10 a v q, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n10 sup a v q goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n10 a v q goal region s hs)
         (runKeeps_n10 x.1 (runKeepsM_of hsnd v c.1 x.2.1) (runKeepsM_of hsnd q c.2 x.2.2))
   | Nomm.n11s tag q body, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n11s sup tag q body goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n11s tag q body goal region s hs)
         (runKeeps_n11s hsnd (runKeepsM_of hsnd q c x))
   | Nomm.n11d tag hh q body, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n11d sup tag hh q body goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n11d tag hh q body goal region s hs)
         (runKeeps_n11d hsnd (runKeepsM_of hsnd hh c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
   | Nomm.n12 p q, c, x =>
-      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n12 sup p q goal region s hs)
+      RunKeepsR.ofStep (fun goal region s hs => monoStep_n12 p q goal region s hs)
         (runKeeps_n12 (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
   | Nomm.mean p b q body k, c, x =>
       monoKeeps_mean hsnd (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2)
@@ -811,15 +811,15 @@ the empty state), and hands back the bundle (`RunPost`).  The statics are those 
 the form `CalledM`; there is no (SOF): at mono `&` the test of a soft call is never read. -/
 theorem runBodyM_ret (hsnd : SndOK snd) {nm : Nomm} (hh : Hinted env.cod nm) (hc : CalledM env nm)
     (hx : Axis10 nm) :
-    ∃ r s', runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
+    ∃ r s', runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
       RunPost (GenSf.ofGen gen0) CGoalL.done r s' :=
   Ret.congrS (runMS_at (env := env) (snd := snd) noPart_gen0).symm
-    (runKeepsM_of hsnd nm hc hx hh Option.none CGoalL.done [] _ fresh_gen0 trivial)
+    (runKeepsM_of hsnd nm hc hx hh CGoalL.done [] _ fresh_gen0 trivial)
 
 /-- The same at the instance of `+sound`: (SND) is gone. -/
 theorem runBodyM_ret_inst {code : Bell → Option Nomm} {nm : Nomm} (hh : Hinted env.cod nm)
     (hc : CalledM env nm) (hx : Axis10 nm) :
-    ∃ r s', runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
+    ∃ r s', runModel true env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
       RunPost (GenSf.ofGen gen0) CGoalL.done r s' :=
   runBodyM_ret (sndOK_sndOf code) hh hc hx
 

@@ -9,7 +9,7 @@ import proofs.Link.Molds.Lazy
           [%next laz=need-lazy then=jmp]
       ==
 
-(Hoon `desk/lib/nock-compilation.hoon:2931`).  The model's type is `CGoalL S` (`proofs/Model/Ska/CompLazyRun.lean`),
+(Hoon `desk/lib/nock-compilation.hoon:3017`).  The model's type is `CGoalL S` (`proofs/Model/Ska/CompLazyRun.lean`),
 at the look sets `LS` in a generated table.  The encoder is not recursive: an entry names the three equations at the
 constructors, never the definition.  At `%next` the noun is the noun of the mold `next` (`nextNoun`): `goalNoun_next`.
 First reader: the arm `+simple-next` of the `|^` core inside the trap of `+run`.

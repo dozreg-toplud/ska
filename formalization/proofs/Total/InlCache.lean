@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `inl.cache` in the state of the instance
 
-The Hoon's `+inlined` (3324 to 3413) reads `inl.cache` first (3333) and writes the nomm it makes (3339).  The
+The Hoon's `+inlined` (3410 to 3499) reads `inl.cache` first (3419) and writes the nomm it makes (3425).  The
 instance has the cache in its state (`CRX.inl`, `InstanceX.lean`): `tabX` reads it first, `inlWrite` writes it.
 
 What the cache holds was computed by an EARLIER poke, on a smaller code table.  The invariant `InlInv` says it is
@@ -183,7 +183,7 @@ theorem inlWalk_congr {T T' : Drv.Tab} {S S' : Bell → List Bell × List Bell} 
       simp only [inlWalk]
       rw [ihp (fun c hc => h c (List.mem_append_left _ hc)), ihq (fun c hc => h c (List.mem_append_right _ hc))]
     | some ck =>
-      obtain ⟨c, k⟩ := ck
+      obtain ⟨c, k, a⟩ := ck
       have hp := ihp (fun c' hc => h c' (List.mem_cons_of_mem _ (List.mem_append_left _ hc)))
       have hq := ihq (fun c' hc => h c' (List.mem_cons_of_mem _ (List.mem_append_right _ hc)))
       obtain ⟨h1, h2⟩ := h c List.mem_cons_self

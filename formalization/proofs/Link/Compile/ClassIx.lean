@@ -12,7 +12,7 @@ was).  Here are the folds of a class that is NOT alone, with that list in the in
 
 * **`armGrowK_sweepLoop_ix`**: the sweep loop, `IS x0 pre` in the roll of a sweep behind the members `pre` of the
   DFS order; `g4` enters the roll at `[]`, `g5` / `g6` leave it at the whole order.
-* **`armGrowK_many`**: the compile of a class that is not alone (Hoon 3715 to 3762): the `%may` roll (`IM pre`),
+* **`armGrowK_many`**: the compile of a class that is not alone (Hoon 3801 to 3848): the `%may` roll (`IM pre`),
   the loop, the final pass at `keep` `&` (`IF pre`).
 
 Everything here is about functions and options, as in `GrowK.lean`: no Nock.
@@ -78,7 +78,7 @@ theorem armGrowK_sweepLoop_ix (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈
     try dsimp only
     rw [sweepLoopE]
 
-/-- **The compile of a class that is not alone** (Hoon 3715 to 3762).  An arm's theorem for each member step,
+/-- **The compile of a class that is not alone** (Hoon 3801 to 3848).  An arm's theorem for each member step,
 where the restated function returns under the driving cache `V`, gives one for the compile of the class.  The Nock's
 side: `IM pre` in the `%may` roll behind the members `pre` of the DFS order, `IH` at the head of the sweep loop,
 `IS top x0 pre` in the roll of the sweep that started at `x0`, `IF pre` in the roll of `final` at `keep` `&`,

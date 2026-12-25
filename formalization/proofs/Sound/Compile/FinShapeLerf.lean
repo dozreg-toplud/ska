@@ -113,7 +113,7 @@ theorem softOk_run {lo : NeedOrd} : ∀ (ents : List (LazyEnt LS)) {st st' : Gen
         exact ih
 
 /-- `+need-ord-alloc-regs` gives a need of the shape, and makes no block. -/
-theorem allocRegs_ord : ∀ (n : NeedOrd) {g g' : Gen TM} {nd : Need}, needOrdAllocRegs n g = some (nd, g') →
+theorem allocRegs_ord : ∀ (n : NeedOrd) {g g' : Comp.Gen TM} {nd : Need}, needOrdAllocRegs n g = some (nd, g') →
     needToOrd nd = n ∧ g'.bo = g.bo
   | NeedOrd.none, g, g', nd, h => by
     simp only [needOrdAllocRegs] at h

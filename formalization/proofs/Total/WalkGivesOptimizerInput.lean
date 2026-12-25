@@ -70,7 +70,7 @@ def WalkGivesOptimizerInput : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOptNRest nex s1
 
 /-- **The sixteen fields that are theorems, at the state the walk at mono `|` hands back**, under the statics of
@@ -78,13 +78,13 @@ def WalkGivesOptimizerInput : Prop :=
 theorem preOptN_of_rest {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (sndOf code)) (hnorm : ∀ b, b ∈ callB nm → Drv.sockNorm b.less = true)
     (hcal : Called env nm) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hR : PreOptNRest nex s1) : PreOptN nex s1 := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hsound := Drv.sndOf_sound_empty (gul := A 0) code
-  have hcl : Cls env (sndOf code) code false true Option.none nm (A 0) :=
+  have hcl : Cls env (sndOf code) code false true nm (A 0) :=
     Cls.of_side (gul := A 0) nm
-      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm) none
+      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm)
   obtain ⟨hpar, htwo, harity, hsome⟩ :=
     run_shapePreOptN_static (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) (code := code) hst hsound hcl
       hrun
@@ -124,14 +124,14 @@ def WalkGivesOptimizerInputMono : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     Hinted env.cod nm → CalledM env nm → Axis10 nm →
-    runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    runModel true env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     PreOptRest nex s1
 
 /-- **The ten fields of `PreOpt` that are theorems, at the state the walk at mono `&` hands back**, under
 `EnvStat` alone (those counterparts take no class). -/
 theorem preOpt_of_rest {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hst : EnvStat env (sndOf code)) {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (hrun : runModel true env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hR : PreOptRest nex s1) : PreOpt nex s1 := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hsound := Drv.sndOf_sound_empty (gul := A 0) code
@@ -163,9 +163,9 @@ theorem walkGivesOptimizerInput : WalkGivesOptimizerInput := by
   intro env code nm nex s1 hst hnorm hso hh hcal hax hrun
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hsound := Drv.sndOf_sound_empty (gul := A 0) code
-  have hcl : Cls env (sndOf code) code false true Option.none nm (A 0) :=
+  have hcl : Cls env (sndOf code) code false true nm (A 0) :=
     Cls.of_side (gul := A 0) nm
-      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm) none
+      (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm)
   obtain ⟨r, s', e, post⟩ := runBody_ret_inst hso hh hcal hax
   rw [hrun] at e
   cases e

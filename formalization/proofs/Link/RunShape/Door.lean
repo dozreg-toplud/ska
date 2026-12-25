@@ -80,6 +80,7 @@ theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend scN callsN m
   bound := by prove_fits_run_door
   sect := by prove_fits_run_door
   sound := by prove_fits_run_door
+  csound := by prove_fits_run_door
   konst := by prove_fits_run_door
   csure := by prove_fits_run_door
   nsoft := by unfold compileSccContext; prove_fits

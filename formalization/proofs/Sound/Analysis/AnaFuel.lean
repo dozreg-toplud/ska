@@ -170,7 +170,7 @@ theorem resolveStep_le (env : Env R) {rs rs' : ResGo M R} {an an' : AnaGo M R} (
 theorem runStep_le {fol fol' : FolGoS M R} (hf : GoLe fol fol') (id : Ident) (index : Nat) (st : SkaState M R) :
     OLe (runStep fol id index st) (runStep fol' id index st) := by
   unfold runStep
-  exact OLe.map _ (hf _ _ _ _ _ _ _)
+  exact OLe.bind (hf _ _ _ _ _ _ _) fun _ => OLe.refl _
 
 theorem memberStep_le {run run' : RunGo M R} {ml ml' : MemGo M R}
     (hrun : ∀ i index st, OLe (run i index st) (run' i index st))
@@ -243,8 +243,9 @@ section Rec
 variable (env : Env R) (memoF : Memo M)
 
 theorem folLoop_unfold (n : Nat) :
-    folLoop env memoF (n + 1) = folStep env (fun i => resolve env memoF n i i) (folLoop env memoF n) := by
-  simp only [folLoop]
+    folLoop env memoF (n + 1) = folStep env (resolveR env memoF n) (folLoop env memoF n) := by
+  conv => lhs; unfold folLoop
+  rfl
 
 theorem resolve_unfold (n : Nat) (orig : Ident) :
     resolve env memoF (n + 1) orig = resolveStep env (resolve env memoF n orig) (analyze env memoF n) orig := by
@@ -289,7 +290,8 @@ theorem fuelStep : ∀ n, FuelStep env memoF n
     { fol := by
         intro fol sub seat mk bc df gen
         rw [folLoop_unfold env memoF n, folLoop_unfold env memoF (n + 1)]
-        exact folStep_le env (fun i gen => ih.res i i gen) ih.fol _ _ _ _ _ _ _
+        exact folStep_le env
+          (fun i gen => OLe.bind (OLe.refl _) fun s => ih.res i (s, i.2) gen) ih.fol _ _ _ _ _ _ _
       res := by
         intro orig i gen
         rw [resolve_unfold env memoF n, resolve_unfold env memoF (n + 1)]
@@ -331,7 +333,7 @@ theorem resolve_fuel_le {n m : Nat} (h : n ≤ m) (orig i : Ident) (gen : GenS M
 
 theorem resolveR_fuel_le {n m : Nat} (h : n ≤ m) (i : Ident) (gen : GenS M R) :
     OLe (resolveR env memoF n i gen) (resolveR env memoF m i gen) :=
-  resolve_fuel_le env memoF h i i gen
+  OLe.bind (OLe.refl _) fun s => resolve_fuel_le env memoF h i (s, i.2) gen
 
 theorem analyze_fuel_le {n m : Nat} (h : n ≤ m) (i : Ident) (st : SkaState M R) :
     OLe (analyze env memoF n i st) (analyze env memoF m i st) :=

@@ -38,7 +38,7 @@ open Formalization.Tarjan Formalization.Hoon
 /-- **Behind `+kerf` no jump of a block passes `~`**, under the statics of the run at mono `&`. -/
 theorem unary_some {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL LS} {s1 s2 : GenSf TM}
     {o sub : Nat} (hsnd : SndOK snd) (hh : Hinted env.cod nm) (hc : CalledM env nm) (hx : Axis10 nm)
-    (e1 : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
+    (e1 : runModel true env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hP : PreOpt nex s1) (e2 : kerfS nex s1 = some ((o, sub), s2)) :
     ∀ k b j, HoonMap.get s2.g.blocks k = some b → j ∈ getJmps b.fin → Option.none ∉ j.args := by
   obtain ⟨nex', s1', e1', post⟩ := runBodyM_ret hsnd hh hc hx

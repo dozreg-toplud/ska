@@ -147,7 +147,8 @@ theorem rfStep (h : RfLe env.registerFast rf') : ∀ n, RfStep env rf' memoF n
         intro fol sub seat mk bc df gen
         rw [folLoop_unfold env memoF n, folLoop_unfold (env.withRf rf') memoF n]
         exact (folStep_rfLe env h _ _ _ _ _ _ _ _ _).trans
-          (folStep_le (env.withRf rf') (fun i gen => ih.res i i gen) ih.fol _ _ _ _ _ _ _)
+          (folStep_le (env.withRf rf')
+            (fun i gen => OLe.bind (OLe.refl _) fun s => ih.res i (s, i.2) gen) ih.fol _ _ _ _ _ _ _)
       res := by
         intro orig i gen
         rw [resolve_unfold env memoF n, resolve_unfold (env.withRf rf') memoF n, resolveStep_withRf]

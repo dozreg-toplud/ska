@@ -274,8 +274,8 @@ set_option maxHeartbeats 3200000 in
 /-- The walk with no soft calls (the soft walk runs it at `%1` only), by the induction on the formula.  The
 hint cases read the first argument, so it is taken apart there. -/
 theorem ok_runLCX [HoonMapKeys Map] : Ok.ok (@Comp.runLCX S _ Map _ _) := by
-  intro env _ call hcall hint _ sup _ nm _
-  induction nm generalizing hint sup <;> intro goal _ region _ <;>
+  intro env _ call hcall hint _ nm _
+  induction nm generalizing hint <;> intro goal _ region _ <;>
     first
     | (simp only [runLCX]; dk_run)
     | (rcases hint with _ | ⟨snd, mono⟩ <;> simp only [runLCX] <;> dk_run)

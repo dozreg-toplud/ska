@@ -13,7 +13,7 @@ bell on the subjects of the bell.  Here it is a theorem of the table whose `inl`
 (`withInl`, `inlinedM`, `proofs/Total/Inlined.lean`, read only), from ONE fact of the code table that `CodeOK` does
 not carry:
 
-* (Q-RET), in `AnnotS` / `CodeOKS`: at a direct call `[%2 p q [c k]]` whose formula part `q` is `+safe-fol-fol`, the
+* (Q-RET), in `AnnotS` / `CodeOKS`: at a direct call `[%2 p q [c k a]]` whose formula part `q` is `+safe-fol-fol`, the
   formula part RETURNS on every subject of the call, under every scry gate (`Annot.direct` only says what it returns
   when it does).  `+inlined` drops `q` with the call, so `Annot.inline` needs it.  It is the fact (FOL-A), which is
   (FOL) with every scry gate in place of one: the code of a direct call does not run such a `q` either (Hoon comment
@@ -66,12 +66,12 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.indirect (i1 ha) (i2 hd)
-  | @direct P b c p q bl k nb _ hAc hc hy hg hret i1 i2 =>
+  | @direct P b c p q bl k ka nb _ hAc hc hy hg hka hret i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff] at e
     obtain ⟨a, ha, d, hd, e⟩ := e
-    have keep : Annot lib T.code P (n3 (A 2) b c) (Nomm.n2 a d (some (bl, k))) :=
-      Annot.direct (i1 ha) (i2 hd) hc hy hg
+    have keep : Annot lib T.code P (n3 (A 2) b c) (Nomm.n2 a d (some (bl, k, ka))) :=
+      Annot.direct (i1 ha) (i2 hd) hc hy hg hka
     by_cases hok : inlTry T S q bl k = true
     · rw [if_pos hok, Option.map_eq_some_iff] at e
       obtain ⟨m, hm, e⟩ := e
@@ -161,11 +161,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.n12 (i1 ha) (i2 hd)
-  | bare hb =>
+  | bare =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact Annot.bare hb
+    exact Annot.bare
   | memo hh _ hfs i => intro nm' e; exact Annot.memo hh (i e) hfs
   | crash hc hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.crash hc hfs
   | fold hf hfs => intro nm' e; simp only [inlWalk, Option.some.injEq] at e; subst e; exact Annot.fold hf hfs
@@ -181,11 +181,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, hd, rfl⟩ := e
     exact Annot.n8l hb (i hd)
-  | bareLit hb hd =>
+  | bareLit hd =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, rfl, d, rfl, rfl⟩ := e
-    exact Annot.bareLit hb hd
+    exact Annot.bareLit hd
 
 end walk
 
@@ -218,7 +218,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
   | n0 => intro x _; simp [FolAt]
   | n1 => intro x _; simp [FolAt]
   | indirect _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
-  | direct _ hq _ _ _ hret i1 i2 =>
+  | direct _ hq _ _ _ _ hret i1 i2 =>
     intro x hx
     rw [FolAt]
     refine ⟨i1 x hx, i2 x hx, fun hs m t r hr => ?_⟩
@@ -252,7 +252,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
   | n11c _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | mean _ _ _ _ _ _hfc i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n12 _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
-  | bare _ => intro x _; simp [FolAt]
+  | bare => intro x _; simp [FolAt]
   | memo _ _ _hfs i => exact i
   | crash _ => intro x _; simp [FolAt]
   | fold _ => intro x _; simp [FolAt]
@@ -284,7 +284,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
       obtain ⟨hby, hxd⟩ := hb x gul hx
       subst hxd
       exact ⟨_, _, gul, hx, hby, rfl⟩
-  | bareLit _ _ => intro x _; simp [FolAt]
+  | bareLit _ => intro x _; simp [FolAt]
 
 /-- **(FOL) of the table from `CodeOKS`**: the premise `FolOK` of (PROG) (`FinProg.lean`) is the same fact of the
 analysis as (INLINE)'s. -/

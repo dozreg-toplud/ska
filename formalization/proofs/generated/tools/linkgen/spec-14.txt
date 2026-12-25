@@ -2,12 +2,12 @@
 # Spec entries (format: the head of spec.txt).
 # THE BUNT LINKS OF `sure-ordered` AND `sure` (row `Want`): the run calls the `(set @)` gate at its bunt.  That gate has
 # five bells `s15/set/$/^0/$#1..#5` with ONE formula: the simp set folds the battery of the gate in the subject to the
-# name of the first of the five rows, the call itself has the name of its own row (`#4`, `#3`), so the callee's link does
+# name of the first of the five rows, the call itself has the name of its own row (`{k:s15/set/$/^0/$#of:CALLER}`: the number moves with the pill), so the callee's link does
 # not match.  The alternative brings goal and link to the name of the first row (both names unfold to one noun).
 's6/sure-ordered/$': dict(
-    alts=['((try rw [show {row:s15/set/$/^0/$#4} = {row:s15/set/$/^0/$#1} from rfl]); link_rw (show ∀ {ctx : Noun}, fits store set_g0_4_context ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#4».link lib hc sam hs gul tr) (first | assumption | prove_fits! | rfl))']),
+    alts=['((try rw [show {row:s15/set/$/^0/$#of:s6/sure-ordered/$} = {row:s15/set/$/^0/$#1} from rfl]); link_rw (show ∀ {ctx : Noun}, fits store set_g0_{k:s15/set/$/^0/$#of:s6/sure-ordered/$}_context ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#{k:s15/set/$/^0/$#of:s6/sure-ordered/$}».link lib hc sam hs gul tr) (first | assumption | prove_fits! | rfl))']),
 's7/sure/$': dict(imports=['proofs.Link.Molds.Lazy'], extra=['needNoun', 'Tag.none'],
-    alts=['((try rw [show {row:s15/set/$/^0/$#3} = {row:s15/set/$/^0/$#1} from rfl]); link_rw (show ∀ {ctx : Noun}, fits store set_g0_3_context ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#3».link lib hc sam hs gul tr) (first | assumption | prove_fits! | rfl))']),
+    alts=['((try rw [show {row:s15/set/$/^0/$#of:s7/sure/$} = {row:s15/set/$/^0/$#1} from rfl]); link_rw (show ∀ {ctx : Noun}, fits store set_g0_{k:s15/set/$/^0/$#of:s7/sure/$}_context ctx → ∀ sam : Noun, sam = A 0 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/set/$/^0/$#1} (C sam ctx)) {row:s15/set/$/^0/$#1} = some (Tone.zero (A 0)) from fun hc sam hs gul tr => «s15/set/$/^0#{k:s15/set/$/^0/$#of:s7/sure/$}».link lib hc sam hs gul tr) (first | assumption | prove_fits! | rfl))']),
 # `+dif-ju` (Hoon 1080): a wet curried gate, the pattern of `+uni-ju` (spec-36.txt): two `trap` entries, the inner gate on
 # `[b <outer gate>]` (the outer battery is the leaf `{part:abat}`) and the gate of its `rep:by` over `(~(int by b) a)`.
 # proofs/Link/Library/DifJu.lean: the fold (`difJu_fold`), proofs/Link/Library/IntBy.lean: the links of `+int:by`, `+dif:by`.

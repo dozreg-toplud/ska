@@ -431,7 +431,7 @@ end ClassGrow
 
 /-! ## The restated compile of the class against `Dem.miss` -/
 
-/-- The need of a bell in a cache (`need.u.s` of `+callee-compiled`, Hoon 4592). -/
+/-- The need of a bell in a cache (`need.u.s` of `+callee-compiled`, Hoon 4678). -/
 def needN (e : Drv.Cache) (k : Bell) : Option NeedOrd := (Drv.get e.nary k).map (·.need)
 
 theorem all_false_of_none {c : Drv.Cache} {l : List Bell} (hl : l ≠ [])

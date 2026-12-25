@@ -164,7 +164,7 @@ theorem cull_E (j : Nat) (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = s
 
 /-- The arms the induction follows, as models: the trap `fol-loop`, the
 trap `nock-2-direct-non-inlined` (`rt`, the loop `resolve` begun at the call's
-identity), the loop `resolve` for each `orig`, the gate `+analyze`, the gate
+identity through `+fold-dark`: `Ana.resolveR`), the loop `resolve` for each `orig`, the gate `+analyze`, the gate
 `+run`, the member loop and the pass loop. -/
 structure Lv (R : Type) where
   fol : FolGoS FinMap R
@@ -193,7 +193,7 @@ noncomputable def lv (env : Env R) (memoF : Memo FinMap) : Nat → Lv R
   | j + 1 =>
     let p := lv env memoF j
     { fol := Ana.folStep env p.rt p.fol
-      rt := fun i => p.res i i
+      rt := fun i gen => (foldDark i.1).bind fun s => p.res i (s, i.2) gen
       res := fun orig => resolveStepH env (p.res orig) p.ana orig
       ana := analyzeStepH (cuAt j) memoF p.run p.pass
       run := Ana.runStep p.fol
@@ -259,8 +259,9 @@ theorem lvIs : ∀ j, LvIs regsNoun env memoF K j
         exact fol_loop_step_allW' (E j) (E_hcf j) regsNoun env hsoft _ _ rest (ih.fol rest hana hKr) hana hreg
           (ih.dir rest hana hKr) fol sub seat mk bc df gen
       dir := fun rest hana hKr =>
-        dirIsW_of (E (j + 1)) (E j) (fun _ => E_succ j nf_dir) (E_hcf j) regsNoun _ rest hana
-          (fun s f fa fb fol sub seat mk bc df gen => ih.res rest hana hKr fol sub seat mk bc df gen fa fb f s _)
+        dirIsW_of (E (j + 1)) (E j) (fun _ => E_succ j nf_dir) (E_hcf j) regsNoun (lv env memoF j).res rest hana
+          (fun s f fa fb fol sub seat mk bc df gen idT =>
+            ih.res rest hana hKr fol sub seat mk bc df gen fa fb f s idT)
           calleePutIs
       res := fun rest hana hKr fol sub seat mk bc df gen fa fb f s idT => by
         rw [E_succ j nf_res]

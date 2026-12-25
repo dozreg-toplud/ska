@@ -264,7 +264,7 @@ theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell →
 /-- **What the scan arm keeps**, at any fuels: `InvB`, (CALLS-COVER), (CALLS-IN), the flags; the root bell has
 code; an old entry is kept whole; the bells keep tidy socks; the registrations are those of `skaPokeB` from the
 registrations of the state with `new` emptied, stored with `new` emptied again (the Hoon stores `root`, `core`,
-`batt`, `arms` only, 1915 to 1921). -/
+`batt`, `arms` only, 1988 to 1994). -/
 theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hcov : CallsCover L.code) (hcin : CallsIn L.code)

@@ -8,7 +8,7 @@ import proofs.Sound.Analysis.KnowMeets
 `folLocal_holds`: a run from a state of the nesting (`QN`) returns when every
 `resolve` that its `fol-loop` starts at a state of `GQ` on a `ResPre`
 identity returns.  What is asked of the rest of the compiler is
-`+register-fast` alone (`FastOK`): it returns on tidy socks at
+`+register-fast` alone (`FastOK`): it returns on loosely tidy socks at
 registrations in a predicate `RG` that every successful run keeps (the
 registrations of a poke are its own data, so a crash on bad registrations is
 not excluded by anything else).
@@ -17,10 +17,14 @@ not excluded by anything else).
   Every bind of `fol-loop` composes (`ev_bind`); fuel monotonicity
   (`folLoop_fuel_le`, `resolveR_fuel_le`) turns a return at one fuel into `Ev`.
 * **`FolSafe`** (`folLoop_safe`): a returning `fol-loop` keeps `GQ` and gives
-  a product with `AnnoOK` (well formed, tidy, normal, good regions): the bridge
+  a product with `AnnoOK` (well formed, loosely tidy, good regions): the bridge
   of `PassMeasureA.lean` over `GQB` (`CInv`, `SG`, `TInv`, `WInv`, the stack;
   its `resolve` from `allP2`, `allS`, `allPT`, `allPW`), the bridge of
-  `PassClosureF.lean` for `ClInv`, and `allRG` for the registrations.
+  `PassClosureF.lean` for `ClInv`, and `allRG` for the registrations.  A
+  product is loosely tidy and need not be normal: the product of a cons of two
+  unknown nouns is `[[| |] 0 0]`.  The lookup of a call (`resolveR`) folds the
+  sock of the site with `+fold-dark` before the `resolve` loop, so the loop
+  stands at a normal and tidy identity (`foldDark_norm`, `foldDark_tidy`).
 * The crashes of `fol-loop` do not happen: `+pull:so` and `+darn:so` only crash
   at axis `0`, which `fol-loop` never asks; the answer of `resolve` has a code
   requirement that is not `%void` (`resolve_less`: `CInv.dat`, and a memo hit at
@@ -64,9 +68,9 @@ theorem ev_shift {α : Type} {f : Nat → Option α} (h : Ev (fun n => f (n + 1)
 
 /-! ## 2. What the calls carry -/
 
-/-- The annotations the termination proof carries: well formed, tidy, with
-a normal cape and good regions. -/
-def AnnoOK (G : Noun → Prop) (a : Anno) : Prop := QAT a ∧ NormSock a.sock ∧ AnnoG G a
+/-- The annotations the termination proof carries: well formed, loosely tidy
+with a normal map (`QAT`), with good regions. -/
+def AnnoOK (G : Noun → Prop) (a : Anno) : Prop := QAT a ∧ AnnoG G a
 
 /-- `bare-call` is set only on `[0 1]`, `[1 x]` and `[2 [0 1] [1 x]]`. -/
 def CallOK (fol : Noun) (bc : Bool) : Prop :=
@@ -74,14 +78,17 @@ def CallOK (fol : Noun) (bc : Bool) : Prop :=
 
 theorem callOK_false (fol : Noun) : CallOK fol false := fun h => by cases h
 
-/-- **`+register-fast` returns** on a tidy hint product and a tidy formula
-product at registrations in `RG`, and every successful run keeps `RG`. -/
+/-- **`+register-fast` returns** on a loosely tidy hint product and a loosely
+tidy formula product at registrations in `RG`, and every successful run keeps
+`RG`.  Both socks are products of `fol-loop`, so they may hold cells `[| |]`. -/
 def FastOK (env : Env R) (RG : R → Prop) : Prop :=
-  FastKeep env RG ∧ ∀ h f r, RG r → Tidy h → Tidy f → env.registerFast h f r ≠ none
+  FastKeep env RG ∧ ∀ h f r, RG r → TidyLoose h → TidyLoose f → env.registerFast h f r ≠ none
 
-/-- The `resolve` oracle of `FolLocal`. -/
+/-- The `resolve` oracle of `FolLocal`: the loop begun with any identity
+`orig` returns at a `ResPre` identity `idT`. -/
 def ResOracle (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) (S : List Ident) : Prop :=
-  ∀ orig (gen : GenS M R), GQ env memoF G RG S gen → ResPre G orig → ∃ n r, resolve env memoF n orig orig gen = some r
+  ∀ orig idT (gen : GenS M R), GQ env memoF G RG S gen → ResPre G idT →
+    ∃ n r, resolve env memoF n orig idT gen = some r
 
 /-- A returning `fol-loop` keeps `GQ` and gives a product with `AnnoOK`. -/
 def FolSafe (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) (S : List Ident) : Prop :=
@@ -94,50 +101,52 @@ def FolSafe (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop)
 def GQB (env : Env R) (memoF : Memo M) (S : List Ident) (gs : GenS M R) : Prop :=
   (∃ F, CInv memoF gs.st F) ∧ SG env gs.st ∧ TInv gs.st ∧ WInv gs.st ∧ ∃ N, gs.st.stk = N ++ S
 
-def QAN : Anno → Prop := fun a => QAT a ∧ NormSock a.sock
-def QSN : Sock → Prop := fun s => QSW s ∧ NormSock s
-def PWNN : Sock → Noun → TabEntry → Prop := fun s f a => PWN s f a ∧ (NormSock s → NormSock a.prod)
-
-theorem qASN : ∀ a, QAN a → a.sock ≠ Sock.void → QSN a.sock := fun a h hv => ⟨qASW a h.1 hv, h.2⟩
-
-theorem qpresN : QPres QAN PWNN := fun n _ _ _ _ _ _ _ _ hs h =>
-  ⟨qpresW n hs.1 (folR_monoP (fun _ _ _ h => h.1) n h),
-    folR_norm (fun _ ht s f a hs' e => (ht s f a e).2 hs') n hs.2 h⟩
-
 theorem gqb_stable (env : Env R) (memoF : Memo M) (S : List Ident) : LocalStable (GQB (M := M) env memoF S) := by
   intro gs gs' ⟨⟨F, hc⟩, hsg, ht, hw, N, hN⟩ _ _ e3 e4 e5 e6 e7 _ e9 e10
   refine ⟨⟨F, hc.congr e3 e4 e5 e6 e7 e9 e10⟩, ?_, ht.congr e3 e4, hw.congr e3 e4 e6, N, by rw [e6]; exact hN⟩
   show StkGood _ _ gs'.st.stk
   rw [e6]; exact hsg
 
-theorem resOKN (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF)
+/-- The lookup of a call keeps `GQB` and answers in `PWN`, at a site sock that
+is well formed, loosely tidy and not `%void`: each bridge is asked at the
+lookup (`resP2_resolveR`, `resPTop_resolveR`, `resPWTop_resolveR`), which
+folds the site sock. -/
+theorem resOKW (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF)
     (hmI : MemoNI memoF) (S : List Ident) (k : Nat) :
-    ResOKQ QSN PWNN (GQB env memoF S) (resolveR env memoF k) := by
-  intro idT gs r gs' ⟨⟨F, hc⟩, hsg, ht, hw, N, hN⟩ ⟨⟨⟨hwf, htd⟩, hv⟩, hns⟩ e
+    ResOKQ QSW PWN (GQB env memoF S) (resolveR env memoF k) := by
+  intro idT gs r gs' ⟨⟨F, hc⟩, hsg, ht, hw, N, hN⟩ ⟨⟨hwf, htd⟩, hv⟩ e
   obtain ⟨⟨F', _, c'⟩, _, keep, _, hgen, _, _, _, _, _, hans⟩ :=
-    (allP2 env memoF hmF hmN k k (Nat.le_refl k)).1 idT idT gs r gs' F (HeChain.refl _) rfl hv hc hwf hns hv e
-  have hsg' := (allS env memoF k k (Nat.le_refl k)).1 idT idT gs r gs' hc.s.sg hsg e
-  obtain ⟨ht', htp⟩ := (allPT env memoF hmF hmT k k (Nat.le_refl k)).1 idT idT gs r gs' hwf htd hc.s ht hwf htd e
-  obtain ⟨hw', hni⟩ := (allPW env memoF hmF hmT hmI k k (Nat.le_refl k)).1 idT idT gs r gs' hc.s ht hw hwf htd hv e
+    resP2_resolveR (allP2 env memoF hmF hmN k k (Nat.le_refl k)).1 idT gs r gs' F hc hwf hv e
+  have hsg' : SG env gs'.st := by
+    have e' := e
+    simp only [resolveR, Option.bind_eq_some_iff] at e'
+    obtain ⟨s, _, e'⟩ := e'
+    exact (allS env memoF k k (Nat.le_refl k)).1 idT (s, idT.2) gs r gs' hc.s.sg hsg e'
+  obtain ⟨ht', htp⟩ :=
+    resPTop_resolveR (allPT env memoF hmF hmT k k (Nat.le_refl k)).1 idT gs r gs' hc.s ht hwf htd e
+  obtain ⟨hw', hni⟩ :=
+    resPWTop_resolveR (allPW env memoF hmF hmT hmI k k (Nat.le_refl k)).1 idT gs r gs' hc.s ht hw hwf htd hv e
   obtain ⟨l, el⟩ := keep.1
-  exact ⟨⟨⟨⟨fun _ => AnsW.wf (fun e he => ⟨he.2.1, he.2.2.1⟩) hans hwf, fun _ => htp⟩, hni⟩,
-      fun _ => AnsW.norm (fun e he => he.2.2.2.1) hans hns⟩,
+  exact ⟨⟨⟨fun _ => AnsW.wf (fun e he => ⟨he.2.1, he.2.2.1⟩) hans hwf, fun _ => htp⟩, hni⟩,
     ⟨⟨F', c'⟩, hsg', ht', hw', l ++ N, by rw [el, hN, List.append_assoc]⟩, hgen⟩
 
 /-- **`FolSafe` holds**, from the memo invariants and `FastKeep`. -/
 theorem folLoop_safe (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF)
     (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G) (hmG : MemoG G memoF) {RG : R → Prop}
     (hF : FastKeep env RG) (S : List Ident) : FolSafe env memoF G RG S := by
-  intro n fol sub seat mk bc df gs out gs' ⟨hc, hsg, hcl, ht, hw, hstk, hrg⟩ ⟨hq, hns, hg⟩ hf e
-  obtain ⟨⟨hc', hsg', ht', hw', hstk'⟩, hR⟩ := folLoop_goOKQ env memoF qASN qpresN (gqb_stable env memoF S) n
-    (fun k _ => resOKN env memoF hmF hmT hmN hmI S k) _ _ _ _ _ _ _ _ _ ⟨hc, hsg, ht, hw, hstk⟩ ⟨hq, hns⟩ e
-  have hq' := qpresN n ⟨hq, hns⟩ (hR 0)
+  intro n fol sub seat mk bc df gs out gs' ⟨hc, hsg, hcl, ht, hw, hstk, hrg⟩ ⟨hq, hg⟩ hf e
+  obtain ⟨⟨hc', hsg', ht', hw', hstk'⟩, hR⟩ := folLoop_goOKQ env memoF qASW qpresW (gqb_stable env memoF S) n
+    (fun k _ => resOKW env memoF hmF hmT hmN hmI S k) _ _ _ _ _ _ _ _ _ ⟨hc, hsg, ht, hw, hstk⟩ hq e
+  have hq' := qpresW n hq (hR 0)
   obtain ⟨hcl', hg'⟩ := folLoop_G env memoF hG hS clInv_stable n
-    (fun k _ idT gs r gs' hi hf' hs' hv e' =>
-      (allCl env memoF hG hS hmG k k (Nat.le_refl k)).1 idT idT gs r gs' hs' hi ⟨hf', hs', hv⟩ e')
+    (fun k _ idT gs r gs' hi hf' hs' hv e' => by
+      simp only [resolveR, Option.bind_eq_some_iff] at e'
+      obtain ⟨s, hs, e'⟩ := e'
+      exact (allCl env memoF hG hS hmG k k (Nat.le_refl k)).1 idT (s, idT.2) gs r gs' hs' hi
+        ⟨hf', sockG_foldDark hs' hs, foldDark_ne_void hv hs⟩ e')
     _ _ _ _ _ _ _ _ _ hcl hf hg e
   exact ⟨⟨hc', hsg', hcl', ht', hw', hstk', (allRG env memoF hF n).1 fol sub seat mk bc df gs hrg _ e⟩,
-    hq'.1, hq'.2, hg'⟩
+    hq', hg'⟩
 
 /-! ## 4. The answers of `resolve` have a code requirement -/
 
@@ -169,10 +178,10 @@ theorem AnsW.less {G : Entry → Prop} (hG : ∀ e, G e → e.d.less ≠ Sock.vo
 /-- **The answer of `resolve` has a code requirement.** -/
 theorem resolve_less (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {k : Nat}
     {idT : Ident} {gs gs' : GenS M R} {r : Ident × FDatum M} {F : Entry → Prop} (hc : CInv memoF gs.st F)
-    (hwf : WellFormed idT.1) (hns : NormSock idT.1) (hv : idT.1 ≠ Sock.void)
+    (hwf : WellFormed idT.1) (hv : idT.1 ≠ Sock.void)
     (e : resolveR env memoF k idT gs = some (r, gs')) : r.2.less ≠ Sock.void := by
   obtain ⟨⟨F', _, c'⟩, _, _, _, _, _, _, _, _, _, hans⟩ :=
-    (allP2 env memoF hmF hmN k k (Nat.le_refl k)).1 idT idT gs r gs' F (HeChain.refl _) rfl hv hc hwf hns hv e
+    resP2_resolveR (allP2 env memoF hmF hmN k k (Nat.le_refl k)).1 idT gs r gs' F hc hwf hv e
   refine AnsW.less (fun e he => ?_) hans
   obtain ⟨⟨d, hd, ht⟩, _⟩ := he
   have e1 : d.less = e.d.less := congrArg TabEntry.less ht
@@ -252,13 +261,22 @@ theorem tot_safe (hsafe : FolSafe env memoF G RG S) {fol : Noun} {mk : Option No
   obtain ⟨⟨o, g⟩, N, hN⟩ := ht sub seat gs hj ha hf hc
   exact ⟨o, g, N, hN, hsafe N _ _ _ _ _ _ _ _ _ hj ha hf (hN N (Nat.le_refl N))⟩
 
+/-- **The lookup of a call returns** at a site whose sock is well formed and
+loosely tidy: `+fold-dark` returns on it (`foldDark_some_loose`), the folded
+identity is a `ResPre`, and the oracle answers the loop begun there. -/
 theorem res_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {idT : Ident}
-    {gen : GenS M R} (hj : GQ env memoF G RG S gen) (hp : ResPre G idT) :
+    {gen : GenS M R} (hj : GQ env memoF G RG S gen) (hk : KeyG G idT) (hwf : WellFormed idT.1)
+    (htd : TidyLoose idT.1) :
     ∃ r N, (∀ n, N ≤ n → resolveR env memoF n idT gen = some r) ∧ r.1.2.less ≠ Sock.void := by
-  obtain ⟨n0, r0, h0⟩ := hor idT gen hj hp
+  obtain ⟨s, hs, ts⟩ := foldDark_some_loose htd
+  have hpre : ResPre G (s, idT.2) :=
+    ⟨⟨hk.1, sockG_foldDark hk.2.1 hs, foldDark_ne_void hk.2.2 hs⟩, wf_foldDark hwf hs, foldDark_norm hs, ts⟩
+  obtain ⟨n0, r0, h0⟩ := hor idT (s, idT.2) gen hj hpre
+  have h0' : resolveR env memoF n0 idT gen = some r0 := by
+    simp only [resolveR, hs, Option.bind_some]; exact h0
   obtain ⟨⟨F, hc⟩, _⟩ := hj
-  exact ⟨r0, n0, fun n hn => resolveR_fuel_le env memoF hn idT gen r0 h0,
-    resolve_less env hmF hmN (r := r0.1) (gs' := r0.2) hc hp.2.1 hp.2.2.1 hp.1.2.2 h0⟩
+  exact ⟨r0, n0, fun n hn => resolveR_fuel_le env memoF hn idT gen r0 h0',
+    resolve_less env hmF hmN (r := r0.1) (gs' := r0.2) hc hwf hk.2.2 h0'⟩
 
 /-- **The `%2` case returns**: no call, an inlined call (`hinl`), or a call
 answered by the oracle with a code requirement. -/
@@ -273,7 +291,7 @@ theorem callStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
   · simp only [if_pos hv]; exact ev_some _
   simp only [if_neg hv]
-  have hG0 : SockG G f.prod.sock := hf.2.2
+  have hG0 : SockG G f.prod.sock := hf.2
   cases hfs : f.prod.sock with
   | void => exact absurd (Or.inr hfs) hv
   | mk c d =>
@@ -297,7 +315,7 @@ theorem callStep_ev (hor : ResOracle env memoF G RG S) (hmF : MemoWF memoF) (hmN
     exact ev_bind hN (ev_some _)
   · simp only [if_neg hc]
     obtain ⟨r, N, hN, hl⟩ := res_ev hor hmF hmN (idT := (s.prod.sock, C fa fb)) hj
-      ⟨⟨hG', hs.2.2, fun e => hv (Or.inl e)⟩, hs.1.1, hs.2.1, hs.1.2.1⟩
+      ⟨hG', hs.2, fun e => hv (Or.inl e)⟩ hs.1.1 hs.1.2.1
     refine ev_bind hN ?_
     try dsimp only
     cases hlc : r.1.2.less with
@@ -660,7 +678,9 @@ end All
 
 /-- **`FolLocal` holds**: `+run` and `fol-loop` return with `resolve` as an
 oracle, from the memo invariants and `FastOK` (`+register-fast` returns on
-tidy socks at registrations in `RG`, and keeps `RG`). -/
+loosely tidy socks at registrations in `RG`, and keeps `RG`).  The end of
+`+run` returns too: its two calls of `+fold-dark` are on well-formed socks
+(`runDatum_some`). -/
 theorem folLocal_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G)
     (hmG : MemoG G memoF) {RG : R → Prop} (hfast : FastOK env RG) : FolLocal env memoF G RG := by
@@ -671,12 +691,20 @@ theorem folLocal_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT 
   obtain ⟨d0, hd0⟩ := hc.s.mem_g hm
   have hk := hq.2.1.stk_key m hm
   have ha : AnnoOK G ⟨m.1, A 1⟩ :=
-    ⟨⟨hc.s.wf_stk hm, (hq.2.2.1.mem hd0).1, trivial⟩, (hc.norm m d0 hd0).1, hk.2.1⟩
+    ⟨⟨hc.s.wf_stk hm, tidy_loose (hq.2.2.1.mem hd0).1, trivial⟩, hk.2.1⟩
   have ht := folTot_all hor hmF hmN hG hS hsafe hfast (folW m.2) m.2 none false false (Nat.le_refl _)
   obtain ⟨⟨o', g'⟩, N, hN⟩ := ht ⟨m.1, A 1⟩ none _ hj ha (formG_of hG hS _ hk.1) (callOK_false _)
   have e := hN N (Nat.le_refl N)
   dsimp only at e
-  exact ⟨N + 1, _, by rw [run_succ]; unfold runStep; dsimp only; rw [e]; rfl⟩
+  obtain ⟨-, ho'⟩ := hsafe N _ _ _ _ _ _ _ _ _ hj ha (formG_of hG hS _ hk.1) e
+  obtain ⟨rd, hrd⟩ := runDatum_some (Treap.has g'.st.moved m) m.1 g'.gen (old := (gitG st.g m).core)
+    ho'.1.1 (hc.s.wf_gitG m)
+  have hrun : ∃ r, runEnd m (gitG st.g m) o' g' = some r := by
+    unfold runEnd
+    rw [hrd]
+    exact ⟨_, rfl⟩
+  obtain ⟨r, hr⟩ := hrun
+  exact ⟨N + 1, r, by rw [run_succ]; unfold runStep; dsimp only; rw [e]; exact hr⟩
 
 /-! ## 9. The top theorems -/
 

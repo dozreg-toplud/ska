@@ -871,8 +871,9 @@ class Checker:
                 if NODES[hint] == BARE:
                     if tag != 2 or ex is not None:
                         fail('%bare', tag)
+                    # the indirect call of the HINTED formula `nx`, without the hint
                     tp, _, ep = L.nomm_kids(ks[0]); tq, _, eq = L.nomm_kids(ks[1])
-                    if tq != 1 or eq != f:
+                    if tq != 1 or eq != nx:
                         fail('%bare', 'formula')
                     if tp == 0 and ep == 1:
                         return ANY, ('bare',)

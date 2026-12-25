@@ -16,11 +16,18 @@ subject of the code requirement, if `W` covers its provenance.  The part may be 
 hypothesis is `StatOK`.
 
 The lemmas on `+app:ca` need the subject sock to be well formed
-(`WellFormed`): no part is a cell cape over atom data that knows something.
+(`WellFormed`): no part is a cell cape over atom data.
 Without it the subject half is false: on the sock `[[& |] 5]`, which no noun
 fits, `+app:ca [& &]` knows nothing while `+app:ca [& |]` is the sock
 itself.  `+app:ca` commutes with generalization (`GenLe.appFits`) without
 any such condition, since a generalization's knits are well formed.
+
+`WellFormed` is also what `+fold-dark` needs to return (`foldDark_some` of
+`WellFormedFacts.lean`): `+fold-dark` takes the head of the data under every
+cell of the cape.  Before the analysis kept the cell `[| |]` of two unknown
+capes, the definition let a cell cape stand over an atom when the cape knew
+nothing (`[[| |] 5]`); no operation of the analysis makes such a sock, and
+`+fold-dark` crashes on it.
 -/
 
 namespace Formalization
@@ -28,10 +35,15 @@ namespace SkaModel
 
 open Nock
 
-/-- **A well-formed sock**: no part is a cell cape over atom data, unless it
-knows nothing. -/
+/-- **A well-formed sock**: no part is a cell cape over atom data.  Example: `[[| |] 0 0]` and `[[& |] 7 0]`
+are well formed, `[[| |] 5]` and `[[& [| |]] 7 5]` are not.
+
+That every sock of the analysis is well formed is proved by the `wf_*` lemmas of `WellFormedFacts.lean`, one
+per sock operation, and carried by the invariants of the scan.  Before it was stated, every sock operation of
+the analysis was evaluated on the 187 well-formed socks among all capes of depth at most 2 over eleven small
+nouns, and none gave a sock that is not well formed. -/
 def WellFormed (S : Sock) : Prop :=
-  ∀ ρ c1 c2 k, sockAt S ρ = Sock.mk (Cape.cell c1 c2) (A k) → (Cape.cell c1 c2).isNo = true
+  ∀ ρ c1 c2 k, sockAt S ρ ≠ Sock.mk (Cape.cell c1 c2) (A k)
 
 theorem WellFormed.part {S : Sock} (h : WellFormed S) (π : List Bool) : WellFormed (sockAt S π) :=
   fun ρ c1 c2 k e => h (π ++ ρ) c1 c2 k (by rw [sockAt_app]; exact e)
@@ -75,30 +87,27 @@ theorem knit_fitsOpt_inv {A B : Sock} {o : Option Noun} (h : FitsOpt (So.knit A 
     | void => exact absurd h (fun h => fitsOpt_void_false h)
     | mk r d2 =>
       simp only [So.knit] at h
-      split at h
-      · rename_i hc
-        unfold Ca.con at hc
-        split at hc
-        · rename_i hh
-          obtain ⟨rfl, rfl⟩ := hh
-          exact ⟨fitsOpt_blank ⟨_, _, rfl, rfl⟩ _, fitsOpt_blank ⟨_, _, rfl, rfl⟩ _⟩
-        · cases hc
-      · rename_i hc
-        rw [con_ne_no hc] at h
-        cases o with
-        | none =>
-          obtain ⟨c, d, he, hn⟩ := h
-          cases he
-          simp only [Cape.isNo, Bool.and_eq_true] at hn
-          exact ⟨⟨_, _, rfl, hn.1⟩, ⟨_, _, rfl, hn.2⟩⟩
-        | some n =>
-          simp only [FitsOpt, Fits, FitsCape] at h
-          rcases h with hn | ⟨dh, dt, nh, nt, hd, rfl, hh, ht⟩
-          · simp only [Bool.and_eq_true] at hn
-            exact ⟨fitsOpt_blank ⟨_, _, rfl, hn.1⟩ _, fitsOpt_blank ⟨_, _, rfl, hn.2⟩ _⟩
-          · cases hd
-            exact ⟨by simpa [slotO, slotAtPath, FitsOpt, Fits] using hh,
-              by simpa [slotO, slotAtPath, FitsOpt, Fits] using ht⟩
+      cases o with
+      | none =>
+        obtain ⟨c, d, he, hn⟩ := h
+        cases he
+        simp only [Cape.isNo, Bool.and_eq_true] at hn
+        exact ⟨⟨_, _, rfl, hn.1⟩, ⟨_, _, rfl, hn.2⟩⟩
+      | some n =>
+        simp only [FitsOpt, Fits, FitsCape] at h
+        rcases h with hn | ⟨dh, dt, nh, nt, hd, rfl, hh, ht⟩
+        · simp only [Bool.and_eq_true] at hn
+          exact ⟨fitsOpt_blank ⟨_, _, rfl, hn.1⟩ _, fitsOpt_blank ⟨_, _, rfl, hn.2⟩ _⟩
+        · cases hd
+          exact ⟨by simpa [slotO, slotAtPath, FitsOpt, Fits] using hh,
+            by simpa [slotO, slotAtPath, FitsOpt, Fits] using ht⟩
+
+/-- The same of the folding cons `+knit-fold:so`, which `+app:ca` conses with. -/
+theorem knitFold_fitsOpt_inv {A B : Sock} {o : Option Noun} (h : FitsOpt (So.knitFold A B) o) :
+    FitsOpt A (slotO o [false]) ∧ FitsOpt B (slotO o [true]) := by
+  rcases knitFold_eq A B with e | ⟨-, d1, d2, rfl, rfl⟩
+  · rw [e] at h; exact knit_fitsOpt_inv h
+  · exact ⟨fitsOpt_blank ⟨_, _, rfl, rfl⟩ _, fitsOpt_blank ⟨_, _, rfl, rfl⟩ _⟩
 
 theorem knit_fitsOpt_of {A B : Sock} {o : Option Noun} (hA : FitsOpt A (slotO o [false]))
     (hB : FitsOpt B (slotO o [true])) : FitsOpt (So.knit A B) o := by
@@ -111,6 +120,20 @@ theorem knit_fitsOpt_of {A B : Sock} {o : Option Noun} (hA : FitsOpt A (slotO o 
         (by simpa [slotO, slotAtPath, FitsOpt] using hB)
     | atom k =>
       exact Sock.Blank.fits (knit_blank (by simpa [slotO, slotAtPath, FitsOpt] using hA)
+        (by simpa [slotO, slotAtPath, FitsOpt] using hB)) _
+
+/-- The same of the folding cons `+knit-fold:so`. -/
+theorem knitFold_fitsOpt_of {A B : Sock} {o : Option Noun} (hA : FitsOpt A (slotO o [false]))
+    (hB : FitsOpt B (slotO o [true])) : FitsOpt (So.knitFold A B) o := by
+  cases o with
+  | none => exact knitFold_blank hA hB
+  | some n =>
+    cases n with
+    | cell a b =>
+      exact knitFold_fits (by simpa [slotO, slotAtPath, FitsOpt] using hA)
+        (by simpa [slotO, slotAtPath, FitsOpt] using hB)
+    | atom k =>
+      exact Sock.Blank.fits (knitFold_blank (by simpa [slotO, slotAtPath, FitsOpt] using hA)
         (by simpa [slotO, slotAtPath, FitsOpt] using hB)) _
 
 theorem fitsOpt_of_app_yes {s : Sock} {o : Option Noun} (h : FitsOpt (Ca.app Cape.yes s) o) :
@@ -166,10 +189,10 @@ theorem app_parts (c : Cape) {T : Sock} {o : Option Noun} (h : FitsOpt (Ca.app c
     | yes => exact hT (by simp [Ca.app, h1, h3])
     | cell ch ct =>
       have e : Ca.app (Cape.cell ch ct) (Sock.mk cs d) =
-          So.knit (Ca.app ch (So.hed (Sock.mk cs d))) (Ca.app ct (So.tel (Sock.mk cs d))) := by
+          So.knitFold (Ca.app ch (So.hed (Sock.mk cs d))) (Ca.app ct (So.tel (Sock.mk cs d))) := by
         simp [Ca.app, h1, h3]
       rw [e] at h
-      exact knit_fitsOpt_inv h
+      exact knitFold_fitsOpt_inv h
 
 /-- What `+app:ca` says of the whole, from what it says of the parts, on a
 sock that may stand for a cell. -/
@@ -187,9 +210,9 @@ theorem app_of_parts (c : Cape) {K : Sock} {o : Option Noun} (hK : Cellish K)
         (by simpa [Ca.tel, So.tel, app_self] using ht)
     | cell ch ct =>
       have e : Ca.app (Cape.cell ch ct) (Sock.mk Cape.yes (C d1 d2)) =
-          So.knit (Ca.app ch (So.hed (Sock.mk Cape.yes (C d1 d2))))
+          So.knitFold (Ca.app ch (So.hed (Sock.mk Cape.yes (C d1 d2))))
             (Ca.app ct (So.tel (Sock.mk Cape.yes (C d1 d2)))) := by simp [Ca.app]
-      rw [e]; exact knit_fitsOpt_of hh ht
+      rw [e]; exact knitFold_fitsOpt_of hh ht
   | Sock.mk (Cape.cell c1 c2) (Noun.cell d1 d2), hK =>
     by_cases h1 : c = Cape.cell c1 c2
     · subst h1
@@ -205,10 +228,10 @@ theorem app_of_parts (c : Cape) {K : Sock} {o : Option Noun} (hK : Cellish K)
       exact fitsOpt_of_parts hK (fitsOpt_of_app_yes hh) (fitsOpt_of_app_yes ht)
     | cell ch ct =>
       have e : Ca.app (Cape.cell ch ct) (Sock.mk (Cape.cell c1 c2) (C d1 d2)) =
-          So.knit (Ca.app ch (So.hed (Sock.mk (Cape.cell c1 c2) (C d1 d2))))
+          So.knitFold (Ca.app ch (So.hed (Sock.mk (Cape.cell c1 c2) (C d1 d2))))
             (Ca.app ct (So.tel (Sock.mk (Cape.cell c1 c2) (C d1 d2)))) := by
         simp [Ca.app, h1]
-      rw [e]; exact knit_fitsOpt_of hh ht
+      rw [e]; exact knitFold_fitsOpt_of hh ht
 
 /-! ## Monotonicity of `+app:ca` -/
 
@@ -230,11 +253,19 @@ theorem GenLe.appFits {T S : Sock} (h : GenLe T S) :
     obtain ⟨p1, p2⟩ := app_parts c hf
     have q1 := ih1 _ _ p1
     have q2 := ih2 _ _ p2
-    rcases knit_parts hv.1 hv.2 with he | ⟨eh, et⟩
-    · rw [he]; exact app_fitsOpt c (fitsOpt_dunno o)
-    · apply app_of_parts c (knit_cellish hv.1 hv.2)
-      · rw [eh]; exact q1
-      · rw [et]; exact q2
+    rcases knitFold_eq S1 S2 with ek | ⟨ed, -⟩
+    · rw [ek]
+      have hK : Cellish (So.knit S1 S2) := by
+        cases S1 with
+        | void => exact absurd rfl hv.1
+        | mk l d1 =>
+          cases S2 with
+          | void => exact absurd rfl hv.2
+          | mk r d2 => trivial
+      apply app_of_parts c hK
+      · rw [hed_knit hv.1 hv.2]; exact q1
+      · rw [tel_knit hv.1 hv.2]; exact q2
+    · rw [ed]; exact app_fitsOpt c (fitsOpt_dunno o)
 
 /-- **A larger mask knows more**, on a well-formed sock. -/
 theorem app_mono_cape : ∀ (c W : Cape) (s : Sock) (o : Option Noun), WellFormed s →
@@ -271,17 +302,17 @@ theorem app_mono_cape : ∀ (c W : Cape) (s : Sock) (o : Option Noun), WellForme
     · subst h1
       rw [app_self]
       cases d with
-      | atom k => exact fitsOpt_blank ⟨_, _, rfl, hwf [] ch ct k rfl⟩ o
+      | atom k => exact absurd rfl (hwf [] ch ct k)
       | cell d1 d2 =>
         exact fitsOpt_of_parts trivial (by simpa [So.hed, app_self] using hparts.1)
           (by simpa [So.tel, app_self] using hparts.2)
     by_cases h3 : cs = Cape.no
     · subst h3; exact app_fitsOpt _ (fitsOpt_blank ⟨_, _, rfl, rfl⟩ o)
     have e : Ca.app (Cape.cell ch ct) (Sock.mk cs d) =
-        So.knit (Ca.app ch (So.hed (Sock.mk cs d))) (Ca.app ct (So.tel (Sock.mk cs d))) := by
+        So.knitFold (Ca.app ch (So.hed (Sock.mk cs d))) (Ca.app ct (So.tel (Sock.mk cs d))) := by
       simp [Ca.app, h1, h3]
     rw [e]
-    exact knit_fitsOpt_of hparts.1 hparts.2
+    exact knitFold_fitsOpt_of hparts.1 hparts.2
 
 /-- **`+app:ca` below a path, under a mask**: below the path `q`, a noun of
 `app:ca W s` fits `app:ca c` of what `s` knows there, for every mask `c`
@@ -311,27 +342,26 @@ theorem fitsOpt_app_mask : ∀ (q : List Bool) (W c : Cape) (s : Sock) (o : Opti
       rw [e] at h; exact app_fitsOpt c h
     | cell wh wt =>
       have e : Ca.app (Cape.cell wh wt) (Sock.mk cs d) =
-          So.knit (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d))) := by
+          So.knitFold (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d))) := by
         simp [Ca.app, h1, h3]
       rw [e] at h
       have hA := app_ne_void wh (hed_ne_void (s := Sock.mk cs d) (by simp))
       have hB := app_ne_void wt (tel_ne_void (s := Sock.mk cs d) (by simp))
-      rcases knit_parts hA hB with hk | ⟨eh, et⟩
-      · -- the knit knows nothing: neither do its parts
-        have hb : (So.knit (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d)))).Blank := by
-          rw [hk]; exact dunno_blank
-        obtain ⟨b1, b2⟩ := knit_blank_inv hb
-        apply fitsOpt_blank
+      rcases knitFold_eq (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d))) with
+        ek | ⟨-, d1, d2, e1, e2⟩
+      · rw [ek] at h
         cases b
-        · exact ih wh c _ none (hwf.part [false]) (fun r h => hc r h) (sockAt_blank q b1)
-        · exact ih wt c _ none (hwf.part [true]) (fun r h => hc r h) (sockAt_blank q b2)
-      · cases b
         · have h' : FitsOpt (sockAt (So.hed (So.knit _ _)) q) o := h
-          rw [eh] at h'
+          rw [hed_knit hA hB] at h'
           exact ih wh c _ o (hwf.part [false]) (fun r h => hc r h) h'
         · have h' : FitsOpt (sockAt (So.tel (So.knit _ _)) q) o := h
-          rw [et] at h'
+          rw [tel_knit hA hB] at h'
           exact ih wt c _ o (hwf.part [true]) (fun r h => hc r h) h'
+      · -- the folding cons knows nothing: both halves have the cape `|`, and neither do the parts know
+        apply fitsOpt_blank
+        cases b
+        · exact ih wh c _ none (hwf.part [false]) (fun r h => hc r h) (sockAt_blank q ⟨_, _, e1, rfl⟩)
+        · exact ih wt c _ none (hwf.part [true]) (fun r h => hc r h) (sockAt_blank q ⟨_, _, e2, rfl⟩)
 
 /-! ## The subject half of a call site -/
 

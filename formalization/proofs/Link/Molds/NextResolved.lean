@@ -8,7 +8,7 @@ import proofs.Link.Hoon.TreapMap
 /-!
 # The mold `next-resolved`, and the last trap of `+coerce-soft`
 
-`+$  next-resolved  [%next [[ned=need ~] ~] [~ then=@uwoo]]` (Hoon line 2951 of `desk/lib/nock-compilation.hoon`).
+`+$  next-resolved  [%next [[ned=need ~] ~] [~ then=@uwoo]]` (Hoon line 3037 of `desk/lib/nock-compilation.hoon`).
 The models `coerceSoftM` and `toStraightF` take it unpacked, as `ned` and `o`: the entry of
 `proofs/generated/tools/linkgen/molds.txt` is the pair `Need × Nat` with the constant parts written out (no encoder of its own).
 

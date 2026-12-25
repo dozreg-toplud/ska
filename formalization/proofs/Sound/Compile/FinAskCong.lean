@@ -40,42 +40,42 @@ variable (n n' : Bell → Option NeedOrd) (s s' : Bell → NeedOrd) (j j' : Bell
 variable (pu : Bell → Option Bool) (cd : Bell → Option Nomm) (kn : Bell → Option Bool)
 
 /-- **`+run-shape` reads `need`, `sure`, `jet` only at the bells it asks.** -/
-theorem runShape_congA : ∀ (nm : Nomm) (sup : Option Nomm), (∀ b ∈ needB kn nm, Same n n' s s' j j' b) →
-    runShape (S := S) ⟨n, s, j, pu, cd, kn⟩ sup nm = runShape ⟨n', s', j', pu, cd, kn⟩ sup nm := by
+theorem runShape_congA : ∀ (nm : Nomm), (∀ b ∈ needB kn nm, Same n n' s s' j j' b) →
+    runShape (S := S) ⟨n, s, j, pu, cd, kn⟩ nm = runShape ⟨n', s', j', pu, cd, kn⟩ nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal
     cases goal <;> (conv => lhs; rw [runShape]) <;> (conv => rhs; rw [runShape]) <;> simp only [hp, hq] <;> rfl
   | n0 ax =>
-    intro sup h
+    intro h
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
   | n1 k =>
-    intro sup h
+    intro h
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
   | n2 p q info ihp ihq =>
-    intro sup h
+    intro h
     funext goal
     cases info with
     | none =>
-      have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-      have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+      have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+      have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
       conv => lhs; rw [runShape]
       conv => rhs; rw [runShape]
       simp only [hp, hq]
       rfl
     | some bk =>
-      obtain ⟨b, k⟩ := bk
-      have hp := fun sup => ihp sup fun c hc =>
+      obtain ⟨b, k, ka⟩ := bk
+      have hp := ihp fun c hc =>
         h c (by simp only [needB]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hc))
-      have hq := fun sup => ihq sup fun c hc =>
+      have hq := ihq fun c hc =>
         h c (by simp only [needB]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hc))
       obtain ⟨hn, hs, hj⟩ := h b (by simp only [needB]; exact List.mem_cons_self)
       conv => lhs; rw [runShape.eq_def]
@@ -84,8 +84,8 @@ theorem runShape_congA : ∀ (nm : Nomm) (sup : Option Nomm), (∀ b ∈ needB k
       simp only [hp, hq, hn, hs, hj]
       rfl
   | n3 p ihp =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact hb)
     funext goal
     cases goal with
     | next l =>
@@ -99,27 +99,27 @@ theorem runShape_congA : ∀ (nm : Nomm) (sup : Option Nomm), (∀ b ∈ needB k
       rw [runShape, runShape]
       all_goals first | (intro l e; cases e) | (simp only [hp])
   | n4 p ihp =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hp]
   | n5 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hp, hq]
     rfl
   | n6 p q r ihp ihq ihr =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb =>
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb =>
       h b (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_left _ hb))
-    have hr := fun sup => ihr sup fun b hb =>
+    have hr := ihr fun b hb =>
       h b (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_right _ hb))
     funext goal
     cases goal with
@@ -134,53 +134,53 @@ theorem runShape_congA : ∀ (nm : Nomm) (sup : Option Nomm), (∀ b ∈ needB k
       rw [runShape, runShape]
       all_goals first | (intro l e; cases e) | (simp only [hp, hq, hr])
   | n7 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hp, hq]
   | n10 a v q ihv ihq =>
-    intro sup h
-    have hv := fun sup => ihv sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hv := ihv fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hv, hq]
     rfl
   | n11s tag q body ihq =>
-    intro sup h
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact hb)
+    intro h
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hq]
     rfl
   | n11d tag hh q body ihh ihq =>
-    intro sup h
-    have hh' := fun sup => ihh sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hh' := ihh fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hh', hq]
     rfl
   | n12 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
     simp only [hp, hq]
     rfl
   | mean p b q body k ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun c hc =>
+    intro h
+    have hp := ihp fun c hc =>
       h c (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_left _ hc))
-    have hq := fun sup => ihq sup fun c hc =>
+    have hq := ihq fun c hc =>
       h c (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_right _ hc))
     funext goal
     by_cases hk : kn b = some true
@@ -210,7 +210,7 @@ theorem sweepRes_congA {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd
     (h : ∀ b ∈ needB kn nm, Same n n' s s' j j' b) (must : Bool) (less : Sock) :
     sweepRes ⟨n, s, j, pu, cd, kn⟩ must nm less = sweepRes ⟨n', s', j', pu, cd, kn⟩ must nm less := by
   unfold sweepRes
-  rw [runShape_congA n n' s s' j j' pu cd kn nm Option.none h]
+  rw [runShape_congA n n' s s' j j' pu cd kn nm h]
 
 /-- **`member` in a sweep reads `need`, `sure`, `jet` only at the bells its nomm asks.** -/
 theorem memberSweep_congA {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd} {j j' : Bell → Bool}
@@ -226,7 +226,7 @@ theorem memberSweep_congA {n n' : Bell → Option NeedOrd} {s s' : Bell → Need
 
 /-- An environment with its `need`, `sure` and `sof` replaced. -/
 def withNSF (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell → NeedOrd)
-    (f : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : CallEnv := { env with need := n, sure := s, sof := f }
+    (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool) : CallEnv := { env with need := n, sure := s, sof := f }
 
 /-- "Whether `+mean-konst` gives a constant", of a call environment, as `needB` takes it. -/
 def konR (env : CallEnv) (b : Bell) : Option Bool := some (env.konst b).isSome
@@ -234,7 +234,7 @@ def konR (env : CallEnv) (b : Bell) : Option Bool := some (env.konst b).isSome
 section Run
 
 variable (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell → NeedOrd)
-variable (f : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
+variable (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool)
 
 @[simp] theorem withNSF_need : (withNSF env n s f).need = n := rfl
 @[simp] theorem withNSF_sure : (withNSF env n s f).sure = s := rfl
@@ -250,16 +250,16 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- `callLS` reads `need`, `sure`, `sof` at the callee only. -/
 theorem callLS_congA (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun))
-    (h : ∀ b k, info = some (b, k) → n b = env.need b ∧ s b = env.sure b ∧
+    (info : Option (Bell × Option Noun × Sock))
+    (h : ∀ b k ka, info = some (b, k, ka) → n b = env.need b ∧ s b = env.sure b ∧
       ∀ m p' q' nd, f m p' q' b nd = env.sof m p' q' b nd) :
     callLS (withNSF env n s f) rp rq p q info = callLS env rp rq p q info := by
-  funext sup goal region
+  funext goal region
   cases info with
   | none => rfl
   | some bk =>
-    obtain ⟨b, k⟩ := bk
-    obtain ⟨hn, hs, hf⟩ := h b k rfl
+    obtain ⟨b, k, ka⟩ := bk
+    obtain ⟨hn, hs, hf⟩ := h b k ka rfl
     have hkb : ∀ (sf : Bool) (k : Noun) (subNed : Need) (goal : CGoalL S),
         keyBlockS (Map := Map) (withNSF env n s f) sf b k subNed goal = keyBlockS env sf b k subNed goal :=
       fun sf k subNed goal =>
@@ -270,81 +270,81 @@ theorem callLS_congA (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q 
 
 /-- **The model of `+run` at `mono` `|` reads `need`, `sure`, `sof` only at the bells it asks.** -/
 theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
-    ∀ (nm : Nomm) (sup : Option Nomm),
+    ∀ (nm : Nomm),
       (∀ b ∈ needB (konR env) nm, n b = env.need b ∧ s b = env.sure b ∧
         ∀ m p' q' nd, f m p' q' b nd = env.sof m p' q' b nd) →
-      runLCS2 (S := S) (Map := Map) (withNSF env n s f) snd sup nm = runLCS2 env snd sup nm := by
+      runLCS2 (S := S) (Map := Map) (withNSF env n s f) snd nm = runLCS2 env snd nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq, withNSF_cod]
   | n0 ax =>
-    intro sup h
+    intro h
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
   | n1 k =>
-    intro sup h
+    intro h
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     cases goal <;> rfl
   | n2 p q info ihp ihq =>
-    intro sup h
+    intro h
     funext goal region
-    have hp : runLCS2 (S := S) (Map := Map) (withNSF env n s f) snd sup p = runLCS2 env snd sup p :=
-      ihp sup fun b hb => h b (by
+    have hp : runLCS2 (S := S) (Map := Map) (withNSF env n s f) snd p = runLCS2 env snd p :=
+      ihp fun b hb => h b (by
         cases info with
         | none => simp only [needB]; exact List.mem_append_left _ hb
-        | some bk => obtain ⟨c, k⟩ := bk; simp only [needB]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hb))
-    have hq : runLCS2 (S := S) (Map := Map) (withNSF env n s f) snd sup q = runLCS2 env snd sup q :=
-      ihq sup fun b hb => h b (by
+        | some bk => obtain ⟨c, k, ka⟩ := bk; simp only [needB]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hb))
+    have hq : runLCS2 (S := S) (Map := Map) (withNSF env n s f) snd q = runLCS2 env snd q :=
+      ihq fun b hb => h b (by
         cases info with
         | none => simp only [needB]; exact List.mem_append_right _ hb
-        | some bk => obtain ⟨c, k⟩ := bk; simp only [needB]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hb))
+        | some bk => obtain ⟨c, k, ka⟩ := bk; simp only [needB]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hb))
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    rw [hp, hq, callLS_congA env n s f _ _ p q info (fun b k e => h b (by subst e; simp only [needB]; exact List.mem_cons_self))]
+    rw [hp, hq, callLS_congA env n s f _ _ p q info (fun b k ka e => h b (by subst e; simp only [needB]; exact List.mem_cons_self))]
   | n3 p ihp =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp]
   | n4 p ihp =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp]
   | n5 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq, withNSF_cod]
   | n6 p q r ihp ihq ihr =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb =>
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb =>
       h b (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_left _ hb))
-    have hr := fun sup => ihr sup fun b hb =>
+    have hr := ihr fun b hb =>
       h b (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_right _ hb))
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
@@ -352,54 +352,54 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     dsimp only
     simp only [hp, hq, hr]
   | n7 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq]
   | n10 a v q ihv ihq =>
-    intro sup h
-    have hv := fun sup => ihv sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hv := ihv fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hv, hq, withNSF_cod]
   | n11s tag q body ihq =>
-    intro sup h
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact hb)
+    intro h
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hq]
   | n11d tag hh q body ihh ihq =>
-    intro sup h
-    have hh' := fun sup => ihh sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hh' := ihh fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hh', hq, withNSF_cod]
   | n12 p q ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
-    have hq := fun sup => ihq sup fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
+    intro h
+    have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
+    have hq := ihq fun b hb => h b (by simp only [needB]; exact List.mem_append_right _ hb)
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
     simp only [hp, hq, withNSF_cod]
   | mean p b q body k ihp ihq =>
-    intro sup h
-    have hp := fun sup => ihp sup fun c hc =>
+    intro h
+    have hp := ihp fun c hc =>
       h c (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_left _ hc))
-    have hq := fun sup => ihq sup fun c hc =>
+    have hq := ihq fun c hc =>
       h c (by simp only [needB]; exact List.mem_append_right _ (List.mem_append_right _ hc))
     funext goal region
     cases hk : meanKonst env b with
@@ -422,27 +422,27 @@ end Run
 
 /-- The same for `runModel` at `mono` `|`. -/
 theorem runModel_congA (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell → NeedOrd)
-    (f : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
+    (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (h : ∀ b ∈ needB (konR env) nm, n b = env.need b ∧ s b = env.sure b ∧
       ∀ m p' q' nd, f m p' q' b nd = env.sof m p' q' b nd) :
-    runModel false (withNSF env n s f) snd sup nm = runModel false env snd sup nm := by
+    runModel false (withNSF env n s f) snd nm = runModel false env snd nm := by
   funext goal region
   unfold runModel
   simp only [Bool.false_eq_true, if_false]
-  rw [runLCS2_congA env n s f snd nm sup h]
+  rw [runLCS2_congA env n s f snd nm h]
 
 /-- The run of `member` at `%done`. -/
 theorem memberRes_congA (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell → NeedOrd)
-    (f : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (less : Sock)
+    (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (less : Sock)
     (h : ∀ b ∈ needB (konR env) nm, n b = env.need b ∧ s b = env.sure b ∧
       ∀ m p' q' nd, f m p' q' b nd = env.sof m p' q' b nd) :
     memberRes (withNSF env n s f) snd nm less = memberRes env snd nm less := by
   unfold memberRes
-  rw [runModel_congA env n s f snd Option.none nm h]
+  rw [runModel_congA env n s f snd nm h]
 
 /-- **`member` at `%done` reads `need`, `sure`, `sof` only at the bells its nomm asks.** -/
 theorem memberDone_congA (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell → NeedOrd)
-    (f : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm)
+    (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm)
     (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
     (h : ∀ c ∈ needB (konR env) nm, n c = env.need c ∧ s c = env.sure c ∧
       ∀ m p' q' nd, f m p' q' c nd = env.sof m p' q' c nd) :
@@ -471,7 +471,7 @@ theorem needB_congr {kon kon' : Bell → Option Bool} :
       rw [ihp fun b hb => h b (by simp only [callB]; exact List.mem_append_left _ hb),
         ihq fun b hb => h b (by simp only [callB]; exact List.mem_append_right _ hb)]
     | some bk =>
-      obtain ⟨c, k⟩ := bk
+      obtain ⟨c, k, ka⟩ := bk
       simp only [needB]
       rw [ihp fun b hb => h b (by simp only [callB]; exact List.mem_cons_of_mem _ (List.mem_append_left _ hb)),
         ihq fun b hb => h b (by simp only [callB]; exact List.mem_cons_of_mem _ (List.mem_append_right _ hb))]
@@ -535,7 +535,7 @@ theorem needB_sub_callB (kon : Bell → Option Bool) : ∀ (nm : Nomm) (x : Bell
       simp only [callB, List.mem_append]
       exact hx.imp (ihp x) (ihq x)
     | some bk =>
-      obtain ⟨c, k⟩ := bk
+      obtain ⟨c, k, ka⟩ := bk
       simp only [needB, List.mem_cons, List.mem_append] at hx
       simp only [callB, List.mem_cons, List.mem_append]
       exact hx.imp id (Or.imp (ihp x) (ihq x))

@@ -307,50 +307,17 @@ variable (lib : Lib) (hslam : SlamIsNock lib)
 include hslam hpk hG
 
 set_option maxHeartbeats 16000000 in
-/-- `+eval-top` at depth `k + 1`: an atom formula, a `%bare` one by `+mink`, and
-any other by the poke and `+eval-blob` at depth `k`. -/
+/-- `+eval-top` at depth `k + 1`: an atom formula, and any other by the poke and
+`+eval-blob` at depth `k`. -/
 theorem top_step (k : Nat) (hB : BlobGe lib pk K P k) : TopGe lib pk K (k + 1) := by
   intro cr hc hK s f scry x h
   have h' := iterN_succ_hyb h
-  have hl4 : slot? (read.layer2.axis / 4) (icore cr) = some layer4 := hc.2.1
-  simp only [read.layer2.axis, icore, Nat.reduceDiv, nock_exec] at hl4
   rcases f with fa | ⟨fh, ft⟩
   · exact ⟨(Tone.two [], cr), Ev.succ ⟨0, fun m _ => by simp [SkaModel.interp, topBody]⟩⟩
-  rcases isBare_cases (C fh ft) with ⟨rest, e⟩ | hb
-  · simp only [Noun.cell.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    by_cases hM : ∃ t, Mink lib scry [] s (C (A 11) (C (A Tag.bare) rest)) t
-    · obtain ⟨t, n, hn⟩ := hM
-      refine ⟨(t, cr), Ev.succ ⟨n, fun m hm => ?_⟩⟩
-      simp [SkaModel.interp, topBody, isBare, minkF_le lib scry hm _ _ _ _ hn]
-    · exfalso
-      have hn : nock (C mink.battery (C (C (C s (C (A 11) (C (A Tag.bare) rest))) scry) layer4))
-          mink.battery = none := by
-        cases e : nock (C mink.battery (C (C (C s (C (A 11) (C (A Tag.bare) rest))) scry) layer4))
-          mink.battery with
-        | none => rfl
-        | some y =>
-          obtain ⟨t, -, ht⟩ := (mink_pill_iff lib hslam _ _ _ y).1 e
-          exact absurd ⟨t, ht⟩ hM
-      simp only [Tag.bare] at hn
-      top_simp_at h' [hl4, mink.arm_at, mink_arm, hn, Tag.bare]
-  · have hdisp : ¬ A 11 = fh ∨ (fh = A 11 ∧ ∃ t, ft = A t) ∨
-        (fh = A 11 ∧ ∃ th tt, ft = C th tt ∧ ¬ A Tag.bare = th) := by
-      by_cases h11 : fh = A 11
-      · subst h11
-        rcases ft with t | ⟨th, tt⟩
-        · exact Or.inr (Or.inl ⟨rfl, t, rfl⟩)
-        · refine Or.inr (Or.inr ⟨rfl, th, tt, rfl, fun e => ?_⟩)
-          subst e; simp [isBare] at hb
-      · exact Or.inl fun e => h11 e.symm
-    rcases pokeW_cases (hpk cr hc hK) k (Ovum.full s (C fh ft)) (out_full _ _) with hw | ⟨p, cr', e1, hw⟩
+  · rcases pokeW_cases (hpk cr hc hK) k (Ovum.full s (C fh ft)) (out_full _ _) with hw | ⟨p, cr', e1, hw⟩
     · exfalso
       simp only [pokeW, Ska.axPoke, Ovum.toNoun, Tag.full] at hw
-      rcases hdisp with hd | ⟨rfl, t, rfl⟩ | ⟨rfl, th, tt, rfl, hd⟩
-      · top_simp_at h' [hw, hd]
-      · top_simp_at h' [hw]
-      · simp only [Tag.bare] at hd
-        top_simp_at h' [hw, hd]
+      top_simp_at h' [hw]
     · simp only [pokeW, Ska.axPoke, Ovum.toNoun, Tag.full] at hw
       have hc' := (hpk cr hc hK).2 _ _ e1 (iss_full _ _)
       have hK' : K cr' := hG.keep.full _ _ _ _ _ hK e1
@@ -360,54 +327,51 @@ theorem top_step (k : Nat) (hB : BlobGe lib pk K P k) : TopGe lib pk K (k + 1) :
         ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
       have hreg : HoonMap.toNoun (unitNoun id) (regsOf [s] : TreapMap mugF (Option Noun))
           = C (C (A 0) (C (A 0) s)) (C (A 0) (A 0)) := rfl
-      rcases hdisp with hd | ⟨rfl, t, rfl⟩ | ⟨rfl, th, tt, rfl, hd⟩
-      all_goals (try simp only [Tag.bare] at hd)
-      all_goals first | top_simp_at h' [hw, hd] | top_simp_at h' [hw]
-      all_goals
-        rcases p with _ | ⟨b, c, new⟩ | ps
-        · hyb_simp_at h' []
-        rotate_left
-        · hyb_simp_at h' [Tag.ir, Tag.drop]
-        by_cases h1 : c.nargs = 1
-        rotate_left
-        · have h1' : ¬ 1 = c.nargs := fun e => h1 e.symm
-          hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1']
-        by_cases h2 : c.need = NeedOrd.this
-        rotate_left
-        · have h2' := needOrd_this h2
-          simp only [Tag.this] at h2'
-          hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2']
-        have hg := getF_hoonMap Blob.toNoun c.blocks 0
-        cases e2 : HoonMap.get c.blocks 0 with
-        | none =>
-          rw [e2] at hg
-          simp only [unitNoun] at hg
-          hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2, NeedOrd.toNoun,
-            Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate_nil layer2 hnd _ _ hg]
-        | some b0 =>
+      top_simp_at h' [hw]
+      rcases p with _ | ⟨b, c, new⟩ | ps
+      · hyb_simp_at h' []
+      rotate_left
+      · hyb_simp_at h' [Tag.ir, Tag.drop]
+      by_cases h1 : c.nargs = 1
+      rotate_left
+      · have h1' : ¬ 1 = c.nargs := fun e => h1 e.symm
+        hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1']
+      by_cases h2 : c.need = NeedOrd.this
+      rotate_left
+      · have h2' := needOrd_this h2
+        simp only [Tag.this] at h2'
+        hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2']
+      have hg := getF_hoonMap Blob.toNoun c.blocks 0
+      cases e2 : HoonMap.get c.blocks 0 with
+      | none =>
         rw [e2] at hg
-        obtain ⟨par0, body0, fin0⟩ := b0
-        simp only [unitNoun, Blob.toNoun] at hg
-        by_cases hp0 : par0 = []
-        rotate_left
-        · obtain ⟨q, qs, rfl⟩ := List.exists_cons_of_ne_nil hp0
-          hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2, NeedOrd.toNoun,
-            Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
-            listNoun]
-        subst hp0
-        cases eB : iterN k (blobS cr' (regsOf [s]) [] ⟨[], body0, fin0⟩ c [] scry)
-          eval_blob.battery with
-        | none =>
-          simp only [blobS, icore, Straight.toNoun, argsN, listNoun, hreg, Blob.toNoun, h1, h2,
-            NeedOrd.toNoun, Tag.this] at eB
-          hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2, NeedOrd.toNoun,
-            Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
-            eval_blob.arm, eB, hreg, listNoun]
-        | some y =>
-          have hs := hG.good _ _ _ _ _ _ hK (Or.inr ⟨s, _, rfl⟩) e1
-          obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e2) eB
-          refine ⟨r, Ev.succ ⟨m0, fun m hm' => ?_⟩⟩
-          simp [SkaModel.interp, topBody, hb, e1, h1, h2, e2, hm m hm']
+        simp only [unitNoun] at hg
+        hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2, NeedOrd.toNoun,
+          Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate_nil layer2 hnd _ _ hg]
+      | some b0 =>
+      rw [e2] at hg
+      obtain ⟨par0, body0, fin0⟩ := b0
+      simp only [unitNoun, Blob.toNoun] at hg
+      by_cases hp0 : par0 = []
+      rotate_left
+      · obtain ⟨q, qs, rfl⟩ := List.exists_cons_of_ne_nil hp0
+        hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2, NeedOrd.toNoun,
+          Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
+          listNoun]
+      subst hp0
+      cases eB : iterN k (blobS cr' (regsOf [s]) [] ⟨[], body0, fin0⟩ c [] scry)
+        eval_blob.battery with
+      | none =>
+        simp only [blobS, icore, Straight.toNoun, argsN, listNoun, hreg, Blob.toNoun, h1, h2,
+          NeedOrd.toNoun, Tag.this] at eB
+        hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, h1, h2, NeedOrd.toNoun,
+          Tag.this, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
+          eval_blob.arm, eB, hreg, listNoun]
+      | some y =>
+        have hs := hG.good _ _ _ _ _ _ hK (Or.inr ⟨s, _, rfl⟩) e1
+        obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e2) eB
+        refine ⟨r, Ev.succ ⟨m0, fun m hm' => ?_⟩⟩
+        simp [SkaModel.interp, topBody, e1, h1, h2, e2, hm m hm']
 
 set_option maxHeartbeats 16000000 in
 /-- `+eval-pole` at depth `k + 1`: the ops that stay in the function from

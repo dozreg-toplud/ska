@@ -30,14 +30,14 @@ theorem ok_callDMS : Ok.ok Total.callDMS := by dk_def Total.callDMS
 set_option maxHeartbeats 3200000 in
 /-- By the induction on the formula, as `ok_runLCS2`. -/
 theorem ok_runSM : Ok.ok Total.runSM := by
-  intro env _ snd _ sup _ nm _
-  induction nm generalizing sup <;> intro goal _ region _ <;> simp only [Total.runSM] <;> dk_run
+  intro env _ snd _ nm _
+  induction nm <;> intro goal _ region _ <;> simp only [Total.runSM] <;> dk_run
 
 /-- The run at `mono` `&` keeps `drop`. -/
-theorem runSM_drop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
+theorem runSM_drop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s s' : GenSf TM) (nex : NextL LS)
-    (e : Total.runSM env snd sup nm goal region s = some (nex, s')) : s'.g.drop = s.g.drop :=
-  (ok_runSM env (OkTriv.triv _) snd (OkTriv.triv _) sup (OkTriv.triv _) nm (OkTriv.triv _) goal
+    (e : Total.runSM env snd nm goal region s = some (nex, s')) : s'.g.drop = s.g.drop :=
+  (ok_runSM env (OkTriv.triv _) snd (OkTriv.triv _) nm (OkTriv.triv _) goal
     (OkTriv.triv _) region (OkTriv.triv _)).keep s nex s' e
 
 end Formalization.SkaModel.DK
@@ -48,8 +48,8 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Link
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
 /-- **The mode fact of the run at `mono` `&`, in the linking form** (what `link_drops_soft` reads). -/
-instance keepsDropS_runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
-    (goal : CGoalL LS) (region : List Nat) : KeepsDropS (runSM env snd sup nm goal region) :=
-  ⟨fun s r h => DK.runSM_drop env snd sup nm goal region s r.2 r.1 h⟩
+instance keepsDropS_runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
+    (goal : CGoalL LS) (region : List Nat) : KeepsDropS (runSM env snd nm goal region) :=
+  ⟨fun s r h => DK.runSM_drop env snd nm goal region s r.2 r.1 h⟩
 
 end Formalization.SkaModel.Total

@@ -135,9 +135,9 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | n0 => exact Annot.n0
   | n1 => exact Annot.n1
   | indirect _ _ ih1 ih2 => exact Annot.indirect ih1 ih2
-  | direct _ _ hb hl hf ih1 ih2 =>
+  | direct _ _ hb hl hf hka ih1 ih2 =>
     obtain ⟨nb', hb'⟩ := hcc _ _ hb
-    exact Annot.direct ih1 ih2 hb' hl hf
+    exact Annot.direct ih1 ih2 hb' hl hf hka
   | inline _ hc _ hfs ih1 ih2 => exact Annot.inline ih1 hc ih2 hfs
   | n3 _ ih => exact Annot.n3 ih
   | n4 _ ih => exact Annot.n4 ih
@@ -154,7 +154,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
     obtain ⟨nb, hnb⟩ := hb
     exact Annot.mean ih1 ih2 (hcc _ _ hnb) hl hc hfc
   | n12 _ _ ih1 ih2 => exact Annot.n12 ih1 ih2
-  | bare hb => exact Annot.bare hb
+  | bare => exact Annot.bare
   | memo hs _ hfs ih => exact Annot.memo hs ih hfs
   | crash hc hfs => exact Annot.crash hc hfs
   | fold hv hfs => exact Annot.fold hv hfs
@@ -162,7 +162,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | six1 hb _ hfs ih => exact Annot.six1 hb ih hfs
   | n8g _ _ _ ih1 ih2 ih3 => exact Annot.n8g ih1 ih2 ih3
   | n8l hb _ ih => exact Annot.n8l hb ih
-  | bareLit hb hd => exact Annot.bareLit hb hd
+  | bareLit hd => exact Annot.bareLit hd
 
 /-- `+memo-final-entry` on the entries of `Entry`: the subject of the
 identity masked down to `indi` (the callees, which `Entry` does not keep,

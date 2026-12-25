@@ -436,8 +436,8 @@ section Cases
 
 variable (env : CallEnv)
   (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-    Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (region : List Nat)
+    Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
 
 end Cases
 

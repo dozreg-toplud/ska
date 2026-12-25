@@ -3,7 +3,7 @@ import proofs.Sound.Analysis.DatFacts
 /-!
 # The convergence invariant of the state-passing analysis
 
-With the cull before the first pass (Hoon commit `fefb95d`), the final graph
+With the cull before the first pass (`(cull id st)`, Hoon 2309), the final graph
 of `+ska-callgraph` is converged: every entry is a memo hit, or was written by
 its last run with answers that are entries of the final graph (or the
 versions of them before `+pop` turned a `%void` product into `|+~`).  This
@@ -97,14 +97,6 @@ theorem AnsW.wf {G : Entry → Prop} (hG : ∀ e, G e → WellFormed e.more ∧ 
   | hitGen he _ _ => exact fun hs => wf_patchDatum (hG _ he).2 hs
   | gen hw _ hm _ ih => exact fun hs => ih (wf_msgSock hs hw hm)
 
-theorem AnsW.norm {G : Entry → Prop} (hG : ∀ e, G e → NormSock e.d.prod)
-    {s : Sock} {f : Noun} {a : TabEntry} (h : AnsW G s f a) : NormSock s → NormSock a.prod := by
-  induction h with
-  | exact he => exact fun _ => hG _ he
-  | hit he _ => exact fun hs => normSock_patchDatum (hG _ he) hs
-  | hitGen he _ _ => exact fun hs => normSock_patchDatum (hG _ he) hs
-  | gen _ hn hm _ ih => exact fun hs => ih (normSock_msgSock hs hn hm)
-
 theorem answers_mono {G G' : Entry → Prop} (hG : ∀ e, G e → G' e) {s : Sock} {f : Noun} {a : TabEntry}
     (h : Answers G s f a) : Answers G' s f a := by
   induction h with
@@ -112,6 +104,7 @@ theorem answers_mono {G G' : Entry → Prop} (hG : ∀ e, G e → G' e) {s : Soc
   | hit he ht => exact Answers.hit (hG _ he) ht
   | hitGen he ht hg => exact Answers.hitGen (hG _ he) ht hg
   | gen hm _ ih => exact Answers.gen hm ih
+  | fold hf _ ih => exact Answers.fold hf ih
 
 /-- The subject socks of the `resolve` loop: from the sock `s` it began
 with, each `%he` step goes to `+msg-sock` of the current sock and a partner
@@ -135,18 +128,6 @@ theorem HeChain.genLe {s t : Sock} (h : HeChain s t) (hs : s ≠ Sock.void) : Ge
   | snoc _ _ _ hm ih =>
     exact ih.trans (msgSock_genLe (fun e => hs (ih.void_inv e)) hm)
 
-theorem knit_nv {a b : Sock} (ha : a ≠ Sock.void) (hb : b ≠ Sock.void) : So.knit a b ≠ Sock.void := by
-  cases a with
-  | void => exact absurd rfl ha
-  | mk c1 d1 =>
-    cases b with
-    | void => exact absurd rfl hb
-    | mk c2 d2 =>
-      simp only [So.knit]
-      split
-      · exact fun e => Sock.noConfusion e
-      · exact fun e => Sock.noConfusion e
-
 theorem msgSock_nv' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → a ≠ Sock.void →
     msgSock a b = some m → m ≠ Sock.void := by
   intro k
@@ -164,7 +145,7 @@ theorem msgSock_nv' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → a ≠ S
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
       obtain ⟨h, hh, t, ht, rfl⟩ := hm
       simp only [Sock.data, nsize] at hk
-      exact knit_nv (ih _ _ _ (by simp only [Sock.data]; omega) (fun e => Sock.noConfusion e) hh)
+      exact knitFold_ne_void (ih _ _ _ (by simp only [Sock.data]; omega) (fun e => Sock.noConfusion e) hh)
         (ih _ _ _ (by simp only [Sock.data]; omega) (fun e => Sock.noConfusion e) ht)
     · cases hm
     · cases hm; exact fun e => Sock.noConfusion e
@@ -196,9 +177,10 @@ def calleesOf (st : SkaState M R) (m : Ident) : M CalleeEntry Unit := (gitG st.g
 /-- The `+pop` of an entry: a `%void` product becomes `|+~`. -/
 def postPop (d : FDatum M) : FDatum M := if d.prod = Sock.void then { d with prod := Sock.dunno } else d
 
-/-- The entries of a memo have normal code requirements and products. -/
+/-- The entries of a memo have normal code requirements.  (Their products are not normal: the scan keeps
+`[| |]` in a product, for example the product `[[| |] 0 0]` of `[[0 2] [0 3]]` on an unknown subject.) -/
 def MemoNorm (m : Memo M) : Prop :=
-  ∀ f ms s e, Treap.get m f = some ms → Treap.get ms s = some e → NormSock e.2.less ∧ NormSock e.2.prod
+  ∀ f ms s e, Treap.get m f = some ms → Treap.get ms s = some e → NormSock e.2.less
 
 /-- A memo hit of the persistent memo, as `+analyze` puts it in the graph. -/
 def MemoHitE (memoF : Memo M) (e : Entry) : Prop :=
@@ -319,9 +301,8 @@ structure CInv (memoF : Memo M) (st : SkaState M R) (F : Entry → Prop) : Prop 
   tkeys : ∀ j, Treap.get st.ticks j ≠ none → Treap.get st.order j ≠ none
   /-- No identity of the graph has a `%void` subject sock. -/
   nv : ∀ i d, Treap.get st.g i = some d → i.1 ≠ Sock.void
-  /-- The identities, code requirements and products of the graph have
-  normal capes. -/
-  norm : ∀ i d, Treap.get st.g i = some d → NormSock i.1 ∧ NormSock d.less ∧ NormSock d.prod
+  /-- The identities and code requirements of the graph have normal capes. -/
+  norm : ∀ i d, Treap.get st.g i = some d → NormSock i.1 ∧ NormSock d.less
   /-- Every entry is a memo hit of `memoF` that `order` does not hold, or its
   nomm has no `%10` at axis `0`, its code requirement has a noun, and its
   product is not `%void` once `order` does not hold it (`DatFacts.lean`). -/
@@ -638,14 +619,11 @@ theorem pop_frozen {memoF : Memo M} {id : Ident} {st st' : SkaState M R} {F : En
     by_cases hi : i ∈ ab0 ++ [id]
     · rw [hgP i hi] at hd
       obtain ⟨d0, hd0, rfl⟩ := Option.map_eq_some_iff.mp hd
-      obtain ⟨n1, n2, n3⟩ := hc.norm i d0 hd0
-      refine ⟨n1, ?_, ?_⟩
-      · unfold postPop; split
-        · exact n2
-        · exact n2
-      · unfold postPop; split
-        · exact normSock_dunno
-        · exact n3
+      obtain ⟨n1, n2⟩ := hc.norm i d0 hd0
+      refine ⟨n1, ?_⟩
+      unfold postPop; split
+      · exact n2
+      · exact n2
     · rw [hgN i hi] at hd; exact hc.norm i d hd
   · -- the datums
     intro i d hd

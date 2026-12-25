@@ -20,7 +20,7 @@ cache above it.
 * `doneMember_le`, `sweepMember_le` (THEOREMS): the driver's member compiles return the same output and
   `map-local`, and write the same sure need, so `CacheLe` is kept.
 * `compileScc_le` (THEOREM): `+compile-scc-in` returns the same straights, and `CacheLe X` is kept, where the two
-  caches agree on "the SCC is in the cache" (the hit test, Hoon 3469).
+  caches agree on "the SCC is in the cache" (the hit test, Hoon 3554).
 * `compileUnary_le` (THEOREM): `+compile-unary` returns the same straight.
 -/
 
@@ -88,7 +88,7 @@ theorem memberRes_le {env env' : CallEnv} (h : CallLe env env') {snd : Nomm → 
   | void => simp at hr
   | mk cape dat =>
     dsimp only at hr ⊢
-    exact bind_le (fun a ha => runModel_le h false snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) a ha) hr
+    exact bind_le (fun a ha => runModel_le h false snd nm CGoalL.done [] (GenSf.ofGen gen0) a ha) hr
 
 /-- **`member` at `%done`** returns the same under a larger environment. -/
 theorem memberDone_le {env env' : CallEnv} (h : CallLe env env') {snd : Nomm → NeedOrd → Bool} {b : Bell}
@@ -111,7 +111,7 @@ theorem sweepRes_le {senv senv' : ShapeEnv} (h : ShapeLe senv senv') {must : Boo
   | void => simp at hr
   | mk cape dat =>
     dsimp only at hr ⊢
-    exact bind_le (fun a ha => runShape_le h nm Option.none GoalS.done rsSt0 a ha) hr
+    exact bind_le (fun a ha => runShape_le h nm GoalS.done rsSt0 a ha) hr
 
 /-- **`member` in a sweep** returns the same under a larger environment. -/
 theorem memberSweep_le {senv senv' : ShapeEnv} (h : ShapeLe senv senv') {b : Bell} {nm : Nomm} {must keep : Bool}
@@ -130,7 +130,7 @@ theorem memberSweep_le {senv senv' : ShapeEnv} (h : ShapeLe senv senv') {b : Bel
 theorem unaryDone_le {env env' : CallEnv} (h : CallLeM env env') {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {s : Straight TM} (hd : unaryDone env snd nm = some s) : unaryDone env' snd nm = some s := by
   unfold unaryDone at hd ⊢
-  exact bind_le (fun a ha => runModel_true_le h snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) a ha) hd
+  exact bind_le (fun a ha => runModel_true_le h snd nm CGoalL.done [] (GenSf.ofGen gen0) a ha) hd
 
 /-! ## The order of two caches -/
 
@@ -239,12 +239,12 @@ theorem envOf_le (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) :
   konst := rfl
   sure := fun b nd hb => sureOf_of_need h hsub hb
   sof := fun m p q b nd nd' hb => by
-    show Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c') m p q b nd =
-      Drv.sofTestS (sndOf T.code) T.flag (Drv.sureOf T c) m p q b nd
+    show Drv.sofTestS T.flag (Drv.sureOf T c') m p q b nd =
+      Drv.sofTestS T.flag (Drv.sureOf T c) m p q b nd
     unfold Drv.sofTestS
     rw [sureOf_of_need h hsub hb]
-  sofThis := fun m p q b => Drv.sofTestS_this _ _ _ m p q b
-  sofThis' := fun m p q b => Drv.sofTestS_this _ _ _ m p q b
+  sofThis := fun m p q b => Drv.sofTestS_this T.flag (Drv.sureOf T c) m p q b
+  sofThis' := fun m p q b => Drv.sofTestS_this T.flag (Drv.sureOf T c') m p q b
 
 /-- **The environment of `+run-shape` under a cache is below the one under a larger cache.** -/
 theorem senvOf_le (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) :

@@ -37,9 +37,6 @@ theorem row82_sock_normal : rowU base row82 = true := by kernel_rfl
 theorem row83_claim_checked : rowCl (store.vars base) table fuel base row83 = true := by kernel_rfl
 theorem row83_sock_normal : rowU base row83 = true := by kernel_rfl
 
-theorem row84_claim_checked : rowCl (store.vars base) table fuel base row84 = true := by kernel_rfl
-theorem row84_sock_normal : rowU base row84 = true := by kernel_rfl
-
 
 end Gen.SoftDone
 end Link

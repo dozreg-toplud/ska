@@ -219,7 +219,7 @@ theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK 
 /-- **`[%12 p q]`**. -/
 theorem runKeepsE_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n12 p q) := by
-  intro hh sup goal region s hf h0
+  intro hh goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
   simp only [stepS]
   refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g h0.goalB)) fun nex s1 h => ?_
@@ -256,7 +256,7 @@ theorem runKeepsE_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
       have a : x = s3.g.re := by simpa using hx
       have b : x = s2.g.re := by simpa using hx'
       omega)⟩
-  refine (cons_core hp hq hhp hhq sup region (jmp0 s4.g.bo) hf5 hH hT
+  refine (cons_core hp hq hhp hhq region (jmp0 s4.g.bo) hf5 hH hT
     (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
   have hre01 : s.g.re ≤ s1.g.re := k1.re
   have hre12 : s1.g.re ≤ s2.g.re := km.g.re

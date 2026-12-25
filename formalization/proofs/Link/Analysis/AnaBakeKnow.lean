@@ -473,12 +473,14 @@ theorem kw_mean (resB resS resC : Noun) (hres : ∀ b k, nock (C resB (C (C b.to
 
 set_option maxHeartbeats 8000000 in
 /-- **`[%2 *]`**: a direct call is a site; `res` names its variant, and its
-product is the callee's, patched for what the site knows (`dat`). -/
+product is the callee's, patched for what the site knows (`dat`).  The info
+of the folded nomm is `[v k.u.info.nomm k]`: the variant, the memo key as it
+was, and the sock `k` of the site's subject in place of the old one. -/
 theorem kw_n2 (datF : Bell → Option (FDatum FinMap)) (datB datS datC resB resS resC : Noun)
     (hdat : ∀ b : Bell, nock (C datB (C b.toNoun datC)) datB = some (unitNoun FDatum.toNoun (datF b)))
     (hd : ∀ b, dat b = (datF b).map fun d => d.core)
     (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB = (res b k).map Bell.toNoun)
-    (p q : Nomm) (info : Option (Bell × Option Noun))
+    (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
     (hp : KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) p)
     (hq : KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) q) :
     KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) (Nomm.n2 p q info) := by
@@ -492,7 +494,7 @@ theorem kw_n2 (datF : Bell → Option (FDatum FinMap)) (datB datS datC resB resS
   · kw_simp [hp, hr]
   rcases hr2 : knowGo fold dat res q ⟨s, src⟩ stp with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
   · kw_simp [hp, hq, hr, hr2]
-  rcases info with _ | ⟨b, mk⟩
+  rcases info with _ | ⟨b, mk, k0⟩
   · kw_simp [hp, hq, hr, hr2, unitNoun]
   have hv := hres b sp
   have hdb := hdat b

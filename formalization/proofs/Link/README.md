@@ -97,7 +97,7 @@ Three variations of this form occur.
 
 ## 3. Where the two generated steps come from
 
-Nearly all links are generated: `proofs/generated/Link/` holds 621 files of them, one per arm, trap or
+Nearly all links are generated: `proofs/generated/Link/` holds 623 files of them, one per arm, trap or
 gate. Writing them by hand was not possible, and it is not needed,
 because the compiler itself knows what each arm's Nock does: that is what SKA computes. The proof asks the
 compiler in the pill to analyse its own `+poke`, and saves the answer in the file `pill/skadump.jam`, which
@@ -171,7 +171,11 @@ it, in the following way.
 The relation `Annot lib code P f n` (`proofs/Model/Ska/NommSem.lean`) says that the `nomm` `n` stands for the
 formula `f` on the subjects in the set `P`. It has one rule for each thing that SKA does to a formula. For
 example the rule `direct` allows a `[2 b c]` to become a call of the bell `bl` when, on every subject of
-`P`, the formula `c` returns the formula of `bl` and `b` returns a noun that fits the sock of `bl`.
+`P`, the formula `c` returns the formula of `bl` and `b` returns a noun that fits the sock of `bl`. The
+rule has a third condition, about the sock `a` in the info of the call (`[%2 p q ~ bl key a]`): what `b`
+returns fits `a` in the strict reading, `FitsStrict` (`proofs/Model/Ska/Sock.lean`), in which every cell
+of the cape claims a cell. The `nomm` that the checker builds from a certificate writes the sock that
+knows nothing there (`Sock.dunno`, `nommOf` of `Checker/Walk.lean`), so the condition holds of it at once.
 
 A certificate is a tree with the shape of the formula that names, at each node, the rule that applies. The
 script `check.py` finds the certificates from the dump. The Lean function `chk` (`Checker/Walk.lean`)
@@ -326,10 +330,10 @@ over the classes, and uses the generated link of the gate of `+run` at each memb
 
 | directory | files | what it holds |
 |---|---:|---|
-| `Checker/` | 10 | The first step: the noun store and knowledge (`Store.lean`), certificates and the walk `chk` (`Walk.lean`), its soundness (`Check.lean`, `FuelSame.lean`), the test of a table (`Table.lean`), and the first fact as an equation (`Readable.lean`). |
-| `Support/` | 23 | What every generated proof of the second step imports: the tactics (`SecondFactBase.lean`), the library links in the form the scripts use (`StdLib.lean`), and the statement forms for arms of a door with state. |
+| `Checker/` | 11 | The first step: the noun store and knowledge (`Store.lean`), certificates and the walk `chk` (`Walk.lean`), its soundness (`Check.lean`, `FuelSame.lean`), the test of a table (`Table.lean`), and the first fact as an equation (`Readable.lean`). |
+| `Support/` | 24 | What every generated proof of the second step imports: the tactics (`SecondFactBase.lean`), the library links in the form the scripts use (`StdLib.lean`), and the statement forms for arms of a door with state. |
 | `Molds/` | 23 | The Lean type and the encoder of each mold that occurs in a gate header, one file per group of molds (`Straight.lean`, `Nomm.lean`, `Sock.lean`). |
-| `Hoon/` | 53 | Arms of the pill's hoon.hoon against hand-written models: lists, `+by`, `+in`, `+ju`, bit arithmetic, `+mink`, `+cue`. |
+| `Hoon/` | 51 | Arms of the pill's hoon.hoon against hand-written models: lists, `+by`, `+in`, `+ju`, bit arithmetic, `+mink`, `+cue`. |
 | `Library/` | 36 | The same library arms as links in the form of section 2, one file per core of the library, and the library `libP` that the model of the interpreter uses. |
 | `Restated/` | 40 | Model functions restated with the Hoon's data structures, each with its equation to the model. |
 | `Interpreter/` | 21 | The links of the interpreter's arms, and `Connect.lean`, which states `Top`, `Mook`, `Run` and `Mock` of `core/Statement.lean` through the model. |
@@ -341,7 +345,7 @@ over the classes, and uses the generated link of the gate of `+run` at each memb
 | `Mono/` | 14 | The link of the trap of `+compile-unary`, the two generated links of the gate of `+run` in the form that `Compile/` asks for, and the two closed links `compiledMonoLinkAtRings` and `compiledNaryLinkAtRings` (`CompiledLinksProved.lean`). |
 | `Optimizer/` | 21 | Hand-written facts for the links of `+optimize` and its five passes. |
 | `Poke/` | 13 | The walk of the gate of `+poke`, the link of `+optimize` as `+poke` calls it, and the `%fast` branch. |
-| `State/` | 20 | The bridge between the compiler's core and the state of the model, the invariants of the cores, and the link of `+poke` (`PokeLinkAtRings.lean`). |
+| `State/` | 21 | The bridge between the compiler's core and the state of the model, the invariants of the cores, and the link of `+poke` (`PokeLinkAtRings.lean`). |
 
 The generated files are not here. They are under `proofs/generated/Link/`, one directory per table, and
 the scripts that write them are under `proofs/generated/tools/linkgen/`, each with its own document.

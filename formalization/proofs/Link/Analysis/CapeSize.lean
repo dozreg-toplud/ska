@@ -97,7 +97,7 @@ theorem slot_spine {s v : Noun} {k r : Nat} (hk : 0 < k) (hr : 0 < r)
 /-- `ana` holds the library's first layer at axis `16383`: through `lib`. -/
 theorem ana_layer1 : slot? capeSize.layer1.axis ana = some layer1 := by
   have h : slot? 7 ana = slot? 1 lib := by
-    rw [show (7 : Nat) = knit_anno.lib.axis from rfl, knit_anno.lib.arm_at]; rfl
+    rw [show (7 : Nat) = patch_prod.lib.axis from rfl, patch_prod.lib.arm_at]; rfl
   have := slot_spine (by omega) (by omega) h 11
   simp only [show 2 ^ 11 * (7 + 1) - 1 = 16383 from rfl,
     show 2 ^ 11 * (1 + 1) - 1 = 4095 from rfl] at this

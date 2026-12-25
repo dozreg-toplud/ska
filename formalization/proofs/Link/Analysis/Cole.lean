@@ -5,7 +5,7 @@ import proofs.Total.ColeMatch
 import proofs.Link.Hoon.TapIn
 
 /-!
-# `+cole-match` (Hoon 1294): its three loops, restated for a run of the Nock
+# `+cole-match` (Hoon 1347): its three loops, restated for a run of the Nock
 
 The model `Total.coleMatch` (`proofs/Total/ColeMatch.lean`) reads the registrations as nouns and answers `~` at a noun that is
 no treap, where the Nock crashes.  The restated functions here (`folT`, `tmplsR`, `pathsR`) are `none` there; on the nouns of typed maps

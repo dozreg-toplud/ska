@@ -7,7 +7,7 @@ import proofs.Link.Hoon.Basic
 /-!
 # The registrations after the analysis of a poke: `new.regs` is a list of triples
 
-The tail of `+ska-poke` reads `new.regs` twice (Hoon 1913, 1934):
+The tail of `+ska-poke` reads `new.regs` twice (Hoon 1986, 2007):
 
     (turn new.regs |=([p=path s=sock *] [p s]))        ::  push 10, `new-cores`
     (flop new.regs)                                     ::  the product
@@ -15,7 +15,7 @@ The tail of `+ska-poke` reads `new.regs` twice (Hoon 1913, 1934):
 The gate of the `turn` crashes on an element that is no `[p [s c]]`, and `+flop` crashes on a noun that does not
 end in `~`.  The model reads the same noun with total functions (`Jug.newPairs`, `Total.flopN`).  Here is the fact
 that makes the two agree, as a theorem about the model: `+register-fast` only conses `[pax [tem clue]]` onto
-`new` (`Total.regPut`, Hoon 1225), and the analysis of a poke starts from `new = ~` (`XN.fresh`, Hoon 1819), so
+`new` (`Total.regPut`, Hoon 1278), and the analysis of a poke starts from `new = ~` (`XN.fresh`, Hoon 1892), so
 
 * `NewTri`: a noun that is a list of triples;
 * `registerFastN_tri`: `+register-fast` keeps `NewTri` of `new`;

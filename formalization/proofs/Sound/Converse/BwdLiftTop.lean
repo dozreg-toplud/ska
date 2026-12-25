@@ -42,7 +42,7 @@ at every library and every oracle that is right for the answers it is what the r
 there ((BAKE), the one-directional (COERCE) and the open law over answers, all three at that library). -/
 theorem bwd_tail1L (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
     {pes : Option NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm pes str)
-    (hL : ∀ lib' : Lib, @RunEqO lib' ⟨⟩ env code Option.none nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex gul)
+    (hL : ∀ lib' : Lib, @RunEqO lib' ⟨⟩ env code nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex gul)
     (hpT : Drv.PureOKT (gul := gul) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
@@ -83,7 +83,7 @@ theorem bwd_tail1L (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 at every scry gate. -/
 theorem finBwdXL_of_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) {str : Straight TM} (S : MemberSteps env snd b nm Option.none str)
-    (hL : ∀ lib' : Lib, @RunEqO lib' ⟨⟩ env code Option.none nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex gul)
+    (hL : ∀ lib' : Lib, @RunEqO lib' ⟨⟩ env code nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex gul)
     (hpT : Drv.PureOKT (gul := gul) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
@@ -102,7 +102,7 @@ theorem finBwdXL_of_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
 /-- `finBwdXL_of_open` at a pessimized shape. -/
 theorem finBwdXL_of_open_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) {np : NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm (some np) str)
-    (hL : ∀ lib' : Lib, @RunEqO lib' ⟨⟩ env code Option.none nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex gul)
+    (hL : ∀ lib' : Lib, @RunEqO lib' ⟨⟩ env code nm CGoalL.done (GenSf.ofGen gen0) S.s1 S.nex gul)
     (hpT : Drv.PureOKT (gul := gul) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
       Drv.SureAtT (gul := gul) code b ned)
@@ -154,7 +154,7 @@ theorem finBwdL_of_cls_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     (nm : Nomm) {str : Straight TM} (S : MemberSteps env snd b nm Option.none str)
     (hc : ∀ lib' : Lib, CodeOK lib' code) (hen : ∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul)
     (hsr : ∀ lib' : Lib, @SureRead lib' ⟨⟩ env code gul) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf Option.none nm)
+    (hcl : Cls (gul := gul) env snd code false sf nm)
     (hpT : Drv.PureOKT (gul := gul) env code) (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
     (hcn : capeNorm S.cape = true)
     (h1 : NeedDet (gul := gul) code env.need) (h2 : NeedDetT (gul := gul) code env.need) :
@@ -164,7 +164,7 @@ theorem finBwdL_of_cls_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
   have D := S.doneLeaves_of (hc libS) (hen libS) (hsr libS) hcl (P libS).1
   finBwdL_of_exact h1 h2
     (finBwdXL_of_open env snd code b nm S
-      (fun lib' => @runEqO_of_runEqA lib' ⟨⟩ gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0) S.s1
+      (fun lib' => @runEqO_of_runEqA lib' ⟨⟩ gul env code nm CGoalL.done (GenSf.ofGen gen0) S.s1
         S.nex (@runEqA_root lib' ⟨⟩ gul env snd code nm (hc lib') (hen lib') (hsr lib') sf hcl S.nex S.s1 S.run))
       hpT (fun b _ _ hn => Drv.sureAtT_of_sureReadAtT (hrT b) hn) hrT (fun lib' => (P lib').2)
       (fun lib' => @bake_law lib' ⟨⟩ env snd b nm Option.none str S D) (straight_law S D))
@@ -174,7 +174,7 @@ theorem finBwdL_of_cls_pes_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
     (nm : Nomm) {np : NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm (some np) str)
     (hc : ∀ lib' : Lib, CodeOK lib' code) (hen : ∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul)
     (hsr : ∀ lib' : Lib, @SureRead lib' ⟨⟩ env code gul) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf Option.none nm)
+    (hcl : Cls (gul := gul) env snd code false sf nm)
     (hpT : Drv.PureOKT (gul := gul) env code) (hrT : ∀ b, Drv.SureReadAtT (gul := gul) code b (env.sure b))
     (hcn : capeNorm S.cape = true)
     {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
@@ -186,7 +186,7 @@ theorem finBwdL_of_cls_pes_cn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
   have D := S.doneLeaves_of (hc libS) (hen libS) (hsr libS) hcl (P libS).1
   finBwdL_of_exact h1 h2
     (finBwdXL_of_open_pes env snd code b nm S
-      (fun lib' => @runEqO_of_runEqA lib' ⟨⟩ gul env code Option.none nm CGoalL.done (GenSf.ofGen gen0) S.s1
+      (fun lib' => @runEqO_of_runEqA lib' ⟨⟩ gul env code nm CGoalL.done (GenSf.ofGen gen0) S.s1
         S.nex (@runEqA_root lib' ⟨⟩ gul env snd code nm (hc lib') (hen lib') (hsr lib') sf hcl S.nex S.s1 S.run))
       hpT (fun b _ _ hn => Drv.sureAtT_of_sureReadAtT (hrT b) hn) hrT (fun lib' => (P lib').2)
       (fun lib' => @bake_law lib' ⟨⟩ env snd b nm (some np) str S D)
@@ -226,7 +226,7 @@ def NaryOKBL (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b :
     (topB : NeedOrd) (out : MemOut TM),
     (∀ a nd, env.need a = some nd → need a = some nd) ∧ (∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul) ∧
     (∀ lib' : Lib, @SureRead lib' ⟨⟩ env code gul) ∧
-    Cls (gul := gul) env snd code false sf none nm ∧
+    Cls (gul := gul) env snd code false sf nm ∧
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     (∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧
@@ -274,7 +274,7 @@ theorem finBwdL_of_env (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (nm : Nomm) (hc : ∀ lib' : Lib, CodeOK lib' code) {nmc : Nomm} (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
     (hen : ∀ lib' : Lib, @EnvOK lib' ⟨⟩ env snd code gul)
     (hsr : ∀ lib' : Lib, @SureRead lib' ⟨⟩ env code gul) {sf : Bool}
-    (hcl : Cls (gul := gul) env snd code false sf none nm)
+    (hcl : Cls (gul := gul) env snd code false sf nm)
     {keep : Bool} {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
     (hm : memberDone env snd b nm keep was prev topB = some out)
     (hOw : ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes out.str),

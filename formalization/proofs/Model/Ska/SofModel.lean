@@ -66,6 +66,17 @@ def needSoft : NeedOrd → NeedOrd → Sock → Option Bool
   | NeedOrd.both h t, sur, k => (cellSure sur k).bind fun c =>
       if c then orB (needSoft h (ordHed sur) (So.hed k)) (needSoft t (ordTel sur) (So.tel k)) else some true
 
+/-- **`+cell-sound`**: no noun of unknown shape is taken apart to meet the need `ned` of the subject of a call:
+where parts are wanted, the sock `k` of the subject at the call site knows a cell (`+cell:so`).  A `%none`, a
+`%this` and a `%lax` want no part; under `%void` no execution reaches the call. -/
+def cellSound : Sock → NeedOrd → Bool
+  | _, NeedOrd.none => true
+  | _, NeedOrd.this => true
+  | _, NeedOrd.lax _ _ => true
+  | Sock.void, _ => true
+  | k, NeedOrd.both h t => So.cell k && (cellSound (So.hed k) h && cellSound (So.tel k) t)
+  | k, NeedOrd.pair h t => So.cell k && (cellSound (So.hed k) h && cellSound (So.tel k) t)
+
 end Comp
 end SkaModel
 end Formalization

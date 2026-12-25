@@ -25,22 +25,23 @@ theorem orB3_false : ∀ {a b c : Option Bool}, (orB a (orB b c)).getD true = fa
   intro a b c
   rcases a with _ | (_ | _) <;> rcases b with _ | (_ | _) <;> rcases c with _ | (_ | _) <;> simp [orB]
 
-/-- **The field `sof`** of the driver's test. -/
-theorem sofTestS_sof (snd : Nomm → NeedOrd → Bool) (cod : Bell → Option Bool) (sure : Bell → NeedOrd) :
-    ∀ nom p q b ned, sofTestS snd cod sure nom p q b ned = false →
-      snd nom ned = true ∨ (needSoft ned (sure b) b.less = some false ∧ hinted cod p = some false ∧
+/-- **The field `sof`** of the driver's test: where the test says "not soft", `+cell-sound` holds of the sock of
+the call's info, or `+need-soft` is `|` and neither part is hinted. -/
+theorem sofTestS_sof (cod : Bell → Option Bool) (sure : Bell → NeedOrd) :
+    ∀ ka p q b ned, sofTestS cod sure ka p q b ned = false →
+      cellSound ka ned = true ∨ (needSoft ned (sure b) b.less = some false ∧ hinted cod p = some false ∧
         hinted cod q = some false) := by
-  intro nom p q b ned h
+  intro ka p q b ned h
   unfold sofTestS at h
-  cases hs : snd nom ned with
+  cases hs : cellSound ka ned with
   | true => exact Or.inl rfl
   | false => rw [hs] at h; exact Or.inr (orB3_false (by simpa using h))
 
-/-- **The field `sofThis`** of the driver's test at `+sound` of a code table. -/
-theorem sofTestS_this (code : Bell → Option Nomm) (cod : Bell → Option Bool) (sure : Bell → NeedOrd)
-    (nom p q : Nomm) (b : Bell) : sofTestS (sndOf code) cod sure nom p q b NeedOrd.this = false := by
-  have h := (Total.sndOK_sndOf code nom).2.1
-  simp [sofTestS, h]
+/-- **The field `sofThis`** of the driver's test: `+cell-sound` holds at the need `[%this ~]`, whatever the
+sock. -/
+theorem sofTestS_this (cod : Bell → Option Bool) (sure : Bell → NeedOrd)
+    (ka : Sock) (p q : Nomm) (b : Bell) : sofTestS cod sure ka p q b NeedOrd.this = false := by
+  simp [sofTestS, cellSound]
 
 /-! ## 2. `+sound-far` is sound -/
 

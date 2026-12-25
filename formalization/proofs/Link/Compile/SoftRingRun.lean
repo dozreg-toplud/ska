@@ -29,18 +29,18 @@ open Formalization.Hoon Lazy
 
 /-- **Behind the soft run from a state with no soft call**: every entry is of kind 2 or holds the ring of its
 bell in the environment. -/
-theorem softQ_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {nm : Nomm}
+theorem softQ_run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {goal : CGoalL LS} {region : List Nat} {g0 : Gen TM} {nex : NextL LS} {s1 : GenSf TM}
-    (h : runModel false env snd sup nm goal region (GenSf.ofGen g0) = some (nex, s1)) :
+    (h : runModel false env snd nm goal region (GenSf.ofGen g0) = some (nex, s1)) :
     SR.SoftQ env.ring s1 :=
-  SR.runLCS2_softQ env snd sup nm goal region (GenSf.ofGen g0) s1 nex h (SR.SoftQ.empty rfl)
+  SR.runLCS2_softQ env snd nm goal region (GenSf.ofGen g0) s1 nex h (SR.SoftQ.empty rfl)
 
 /-- **The gen that `+soft-done` gets has `SoftRing`**, in the form of the member steps: the run from the first
 state of a compile, a state `st` with its `soft.gen` (the one behind `+collapse-shape`), and `+coerce-lazy`. -/
 theorem softRing_done {env : CallEnv} (hrg : ∀ b u, env.ring b = some u → (ringOfNoun u).toNoun = u)
-    {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {nm : Nomm} {goal : CGoalL LS} {region : List Nat}
+    {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {goal : CGoalL LS} {region : List Nat}
     {g0 : Gen TM} {nex : NextL LS} {s1 : GenSf TM}
-    (hrun : runModel false env snd sup nm goal region (GenSf.ofGen g0) = some (nex, s1))
+    (hrun : runModel false env snd nm goal region (GenSf.ofGen g0) = some (nex, s1))
     {st : GenSf TM} (hst : st.soft = s1.soft)
     {ned : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {u : Unit} {s3 : GenSf TM}
     (hco : coerceLazyLS ned less o laz st = some (u, s3)) : SoftRing s3 :=

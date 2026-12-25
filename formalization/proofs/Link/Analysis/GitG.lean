@@ -98,7 +98,7 @@ theorem git_g_gate (ctx : Noun) (hc : GitGIn ctx) (g : Callgraph FinMap) (i : Id
 /-- `ana` holds the library's second layer at axis `8191`: through `lib`. -/
 theorem ana_layer2 : slot? gitG.layer2.axis ana = some layer2 := by
   have h : slot? 7 ana = slot? 1 lib := by
-    rw [show (7 : Nat) = knit_anno.lib.axis from rfl, knit_anno.lib.arm_at]; rfl
+    rw [show (7 : Nat) = patch_prod.lib.axis from rfl, patch_prod.lib.arm_at]; rfl
   have := slot_spine (by omega) (by omega) h 10
   simp only [show 2 ^ 10 * (7 + 1) - 1 = 8191 from rfl,
     show 2 ^ 10 * (1 + 1) - 1 = 2047 from rfl] at this

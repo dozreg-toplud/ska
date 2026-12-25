@@ -10,7 +10,7 @@ the first two are proved at the pill's core `compileSccContext` (`CompileScc.lea
 
 * the five arms on the core of `+compile-scc-in`'s gate: `comp` (1398, a gate with no hint), `+inlined` (1526),
   `+bake-need` (48826), `+need-to-ordered` (44780) (three gates under a `%fast` hint), `+sure-of` (11194, no hint);
-* `comp` (Hoon 3882 to 3890) is run by hand: its gate's formula is `8 [1 bunt-of-gen] [1 battery] 0 1`, so its
+* `comp` (Hoon 3968 to 3976) is run by hand: its gate's formula is `8 [1 bunt-of-gen] [1 battery] 0 1`, so its
   product on any sample `sam` is the door `[memBat memGenB compGate sam compileSccContext]`, with `memBat` the battery
   `armtab.«s6/comp/$».bat`;
 * the arms of the door: `+run` (12287), `+collapse-shape` (6134), `+coerce-lazy` (24060), `+add-ops` (191230),
@@ -91,7 +91,7 @@ theorem surArm_plain : PlainArm armtab.«s6/sure-of».arm := by unfold PlainArm 
 
 noncomputable section DoorParts
 
-/-- The formula of the gate `comp` (Hoon 3882 to 3890): it pushes the bunt of `gen` and the battery of the door. -/
+/-- The formula of the gate `comp` (Hoon 3968 to 3976): it pushes the bunt of `gen` and the battery of the door. -/
 def compGate : Noun := plainBody armtab.«s6/comp».arm
 /-- The battery of the door `comp` makes. -/
 def memBat : Noun := armtab.«s6/comp/$».bat
@@ -179,7 +179,7 @@ theorem memDone_compileSccContext (b : Bell) (cape : Cape) (dat : Noun) (hless :
     (str : Straight TM) (dn kd F scN lsN jhN crest0 : Noun) (imm : List (Nat × Noun))
     {nmN c1N nexN gen1N nedFN snedN slokN lazR oN g1 g2 g3 g4 g5 g6 g7 gR bnedN sordN nnewN gen3N gen4N gen5N : Noun}
     (hi : nock (C inlFol (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
-    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (C (A 0) (A 0)))))
+    (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
       (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) runFol = some (C nexN gen1N))
     (hk : nock (C colFol (C (C nexN cape.toNoun)
       (memDoorK gen1N scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) colFol =

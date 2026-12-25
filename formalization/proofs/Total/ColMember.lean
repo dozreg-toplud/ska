@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `+coerce-lazy` of `finish` returns at the state of `member`
 
 `coerceLazy_member`: after the run of the body toward `%done` (`RunPost`) and `+collapse-shape`, the first step of
-`finish` (`coerceLazyLS` of `finishS`, Hoon 3590) returns, with no clause left open.
+`finish` (`coerceLazyLS` of `finishS`, Hoon 3681) returns, with no clause left open.
 
 This was under (LAX-LOOK): no look of a sure need of the lazy need, that the bell's cape does not know and that
 `+coerce-lazy` keeps, goes through a `%lax` of that need at a place down to which the collapsed shape is cells (where

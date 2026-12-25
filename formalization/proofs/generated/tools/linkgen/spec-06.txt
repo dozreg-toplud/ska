@@ -5,10 +5,13 @@
 # The context `ctx` of the trap is the context of the gate (`..ride`): the library at 7 (255 of the core, the `hlib`
 # of `+have`), layer one at 16383 (524287 of the core).
 's8/eval-finalized/$/^0/$': dict(model='PokeF.efGo', call='PokeF.efGo code.flags sub nomm', partial=True,
-    binders='(code : CodeTab) (sub : Sock) (nomm : Nomm)', imports=['proofs.Sound.Analysis.EvalFin', 'proofs.Link.Analysis.EvalFin'],
+    binders='(code : CodeTab) (sub : Sock) (nomm : Nomm)', imports=['proofs.Sound.Analysis.EvalFin', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Library.FoldDark'],
     extra=['CodeTab.flags', 'Bake.hintFree', 'Sock.dunno', 'hintSafe', 'Tag.fast', 'Tag.memo', 'unitNoun_link_none', 'unitNoun_link_some', 'unitNoun'],
     # `+got:by` on the code table at the callee's bell of a `%2`: `gotCode_link`; a split the generic steps left
-    alts=['(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))', 'k10_cases'],
+    # `+fold-dark` at the end of the cases `%6` and `%10` (Hoon 2063, 2074): the gate has no name among the generated nouns
+    # of the pill, so no line of registry-lib.txt; `foldDark_link` takes the formula of the row and the kernel checks it
+    alts=['(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))', 'k10_cases',
+          '(link_rw (foldDark_link lib (f := {row:s8/fold-dark/$})) (first | assumption | link_kernel_rfl))'],
     # the `?&` of the `%2` and `%5` cases taken apart into the cases of the run (`andS_eq_some`, proofs/Link/Analysis/EvalFin.lean)
     pre=['try simp only [andS_eq_some, CodeTab.flags, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.some.injEq, reduceCtorEq] at he',
          "try (repeat' k10_cases)", 'try subst_vars'],

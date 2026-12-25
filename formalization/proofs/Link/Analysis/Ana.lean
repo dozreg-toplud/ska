@@ -20,7 +20,7 @@ namespace Link
 
 open Nock SkaModel SkaModel.Ana Compiler Hoon Pill
 
-/-- `+he-sock` (Hoon 786), the gate of the pill: `heSock`. -/
+/-- `+he-sock` (Hoon 838), the gate of the pill: `heSock`. -/
 theorem heSock_link (lib : Lib) {ctx : Noun} (hl1 : slot? 16383 ctx = some layer1) (hcs : slot? 22495 ctx = some cape_size.arm)
     (hlib : slot? 7 ctx = some Pill.lib) (big smol : Sock) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C he_sock.battery (C (C big.toNoun smol.toNoun) ctx)) he_sock.battery
@@ -28,17 +28,17 @@ theorem heSock_link (lib : Lib) {ctx : Noun} (hl1 : slot? 16383 ctx = some layer
   minkR_of_nock lib gul tr
     (he_sock_gate ctx ⟨⟨layer1, hl1, arith_layer1.1, arith_layer1.2.2.2.1⟩, hcs, hlib⟩ big smol)
 
-/-- `+inlineable` (Hoon 961), in any context. -/
+/-- `+inlineable` (Hoon 1014), in any context. -/
 theorem inlineable_link (lib : Lib) (ctx fol : Noun) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C Pill.inlineable.battery (C fol ctx)) Pill.inlineable.battery
       = some (Tone.zero (flag (SkaModel.inlineable fol))) :=
   minkR_of_nock lib gul tr (inlineable_gate' ctx fol)
 
-/-- `+recursive-call` (Hoon 862) in a context whose `he-threshold` (axis 510) is `thr`: where the model answers. -/
+/-- `+recursive-call` (Hoon 914) in a context whose `he-threshold` (axis 510) is `thr`: where the model answers. -/
 theorem recursiveCall_link (lib : Lib) {ctx : Noun} (thr : Nat) (ht : slot? 510 ctx = some (A thr))
     (hl1 : slot? 16383 ctx = some layer1) (hl2 : slot? 8191 ctx = some layer2) (hlib : slot? 7 ctx = some Pill.lib)
     (hcs : slot? 22495 ctx = some cape_size.arm) (hgg : slot? 4 ctx = some git_g.arm)
-    (hhe : slot? 1374 ctx = some he_sock.arm) (hms : slot? 5502 ctx = some msg_sock.arm)
+    (hhe : slot? he_sock.axis ctx = some he_sock.arm) (hms : slot? msg_sock.axis ctx = some msg_sock.arm)
     (kid : Ident) (stk : List Ident) (g : Callgraph FinMap) (r : Option (Bool × Ident))
     (e : recursiveCall heSock thr kid stk (gCore g) = some r) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C recursive_call.battery (C (C (identNoun kid)
@@ -51,7 +51,7 @@ theorem recursiveCall_link (lib : Lib) {ctx : Noun} (thr : Nat) (ht : slot? 510 
     ⟨layer1, hl1, gte.arm_at, arith_layer1.2.2.2.1⟩, ⟨_, hl2, roll.arm_at⟩⟩ thr ht kid stk g).trans ?_)
   rw [e]; rfl
 
-/-! ## `+cole-put` (Hoon 1390), a ring as its noun -/
+/-! ## `+cole-put` (Hoon 1443), a ring as its noun -/
 
 theorem colePutM_call (b : Bell) (r : Noun) (c : FinMap Bell Noun) (k : FinMap Noun (FinMap Bell Unit)) :
     (colePutM b r ⟨c, k⟩).call = Treap.put c b r := rfl

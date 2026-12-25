@@ -30,9 +30,10 @@ The table of callees is a separate invariant, `CodeOK`: an inductive `Annot`
 cannot hold the callee's annotation, which for a recursive function would hold
 the caller's again.
 
-`%bare` is an indirect call of the hinted formula itself, which the fixed
-`+eval-top` gives to `+mink`; `%memo` is the memoized call `[2 [0 1] 1 f]`
-with the clue dropped.
+`[11 %bare f]` is an indirect call of `f`, the formula under the hint, without
+the hint: `fol-loop` analyses `[2 [0 1] 1 f]` in its place, and `+eval-top`
+has no case for `%bare`.  `[11 [%memo h] f]` is the memoized call
+`[2 [0 1] 1 f]` with the clue dropped.
 
 `NommAgree.lean` proves that `Annot` and `CodeOK` make `nommF` agree with
 `minkF`.
@@ -49,7 +50,7 @@ def Nomm.toNoun : Nomm → Noun
   | n0 p => C (A 0) (A p)
   | n1 p => C (A 1) p
   | n2 p q info =>
-      C (A 2) (C p.toNoun (C q.toNoun (unitNoun (fun i => C i.1.toNoun (unitNoun id i.2)) info)))
+      C (A 2) (C p.toNoun (C q.toNoun (unitNoun (fun i => C i.1.toNoun (C (unitNoun id i.2.1) i.2.2.toNoun)) info)))
   | n3 p => C (A 3) p.toNoun
   | n4 p => C (A 4) p.toNoun
   | n5 p q => C (A 5) (C p.toNoun q.toNoun)
@@ -72,18 +73,18 @@ def Nomm.toNoun : Nomm → Noun
 def CodeOK (lib : Lib) (code : Bell → Option Nomm) : Prop :=
   ∀ bl nb, code bl = some nb → Annot lib code (Fits bl.less) bl.fol nb
 
-/-- **The bell of a direct call has a nomm**: a nomm `[%2 p q `[bl k]]` that
+/-- **The bell of a direct call has a nomm**: a nomm `[%2 p q `[bl k a]]` that
 satisfies `Annot` calls a bell of the table. -/
 theorem Annot.n2_code {lib : Lib} {code : Bell → Option Nomm} :
-    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun},
-      n = Nomm.n2 p q (some (bl, k)) → ∃ nb, code bl = some nb := by
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun} {a : Sock},
+      n = Nomm.n2 p q (some (bl, k, a)) → ∃ nb, code bl = some nb := by
   intro P f n h
   induction h with
-  | direct _ _ hc _ _ _ _ => intro p q bl k e; cases e; exact ⟨_, hc⟩
+  | direct _ _ hc _ _ _ _ => intro p q bl k a e; cases e; exact ⟨_, hc⟩
   | memo _ _ _hfs ih => exact ih
   | six0 _ _ _hfs ih => exact ih
   | six1 _ _ _hfs ih => exact ih
-  | _ => intro p q bl k e; cases e
+  | _ => intro p q bl k a e; cases e
 
 end SkaModel
 end Formalization

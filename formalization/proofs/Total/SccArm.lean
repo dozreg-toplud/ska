@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # `+compile-scc` of the instance
 
 The `%dire` poke by arguments (`[%dire b |]`) goes `+scc-of`, then `+compiled-nary`:
-a hit of `nary.cache`, else `+compile-scc` (Hoon 3448, which is `+compile-scc-in`, 3461, on a road of its own).  No
+a hit of `nary.cache`, else `+compile-scc` (Hoon 3533, which is `+compile-scc-in`, 3546, on a road of its own).  No
 `%full` and no `%fast` poke calls it.  The interpreter's steps do (`+eval-mook` at a `%meaf` frame issues `[%dire b
 |]`; `+eval-blob` at a `%caf` and at a tail call).
 
@@ -76,7 +76,7 @@ theorem demandScc_keys {T : Drv.Tab} {n : Nat} {pl : List (List Bell × List Bel
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- The straights of the bells `l`, read off a table of the driver: the map `+compile-scc-in` hands back (Hoon
-3470 to 3472 for a cached SCC, `n-ary-map` else). -/
+3556 to 3557 for a cached SCC, `n-ary-map` else). -/
 def readMembers {α : Type} (t : Drv.Tbl α) (l : List Bell) : M Bell α :=
   l.foldl (fun acc b => match Drv.get t b with
     | some s => Treap.put acc b s
@@ -142,9 +142,9 @@ def sccRunX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell U
   demandScc (tabX fS L j sccs scc inl) n
     (plan (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) (Treap.tap L.code).length func) (tapKeys scc) c
 
-/-- **`+compile-scc`** (Hoon 3448, 3461) in the poke model: the straights of the members of the set it was handed,
+/-- **`+compile-scc`** (Hoon 3533, 3546) in the poke model: the straights of the members of the set it was handed,
 and the cache with what was compiled: `nary.cache`, `sure.cache`, and `inl.cache` with the bells `+inlined` was
-entered at from the members compiled.  Of an empty set: the empty map and the cache as it was (Hoon 3469). -/
+entered at from the members compiled.  Of an empty set: the empty map and the cache as it was (Hoon 3554). -/
 def sccArmX (fS : SccFuel M) (fC : UnaFuel M R) :
     M Bell Unit → LongB M → JX M R → H → PokeM.Cache M TM (CRX M) →
       Option (M Bell (Straight TM) × PokeM.Cache M TM (CRX M)) :=
@@ -338,6 +338,7 @@ theorem compilePlanScan_stable {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov
       closed := fun b m hb k hk => scan_closed hI b m hb k (infoB_sub_callB _ _ hk)
       flag := hflag
       less := scan_less hI
+      wf := scan_wf hI
       hot := fun b nd h => by simp [withInl, scanTab] at h }
   have hi : InlOK (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) :=
     { cls := fun b k hk => hcls b k hk

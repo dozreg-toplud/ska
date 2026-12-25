@@ -11,18 +11,18 @@ The state of the model (`StX M H`) is wider than the pill's `state-0` in three p
 in none of them; the frame bridge (`FrBridge (StX M H) OkX`) reads only such states, and puts only such states
 back.  One line per clause on why the frame needs it:
 
-* `new`: the stored registrations have `new = ~`.  The Hoon stores `root`, `core`, `batt`, `arms` (1915 to 1921,
-  9992 to 9998) and hands `new.regs` to its caller: `jets.long-ska` has no slot for it.
+* `new`: the stored registrations have `new = ~`.  The Hoon stores `root`, `core`, `batt`, `arms` (1988 to 1994,
+  10092 to 10098) and hands `new.regs` to its caller: `jets.long-ska` has no slot for it.
 * `flagsIn`, `flagsOn`: a bell has flags exactly when it has code.  The Hoon keeps `pure` and `total` INSIDE the
   entry of `code.long-ska` (`[nomm pure total]`); the model keeps them in a map of their own (`JX.flags`).
 * `coleIn`: a bell with a ring has code.  `back.cole` is no part of the model's state; the frame writes it as the
-  inverse jug of `call.cole`.  `+cole-put` (Hoon 1389 to 1392) ADDS the bell under its ring and never removes it
-  from another, so `back` is the inverse jug only while no bell is given a ring twice: `+ska-cole-update` (1356)
-  runs on the bells of the new code (each once), `+ska-cole-restore` (1395) empties `call` and `back` and runs it
+  inverse jug of `call.cole`.  `+cole-put` (Hoon 1442 to 1445) ADDS the bell under its ring and never removes it
+  from another, so `back` is the inverse jug only while no bell is given a ring twice: `+ska-cole-update` (1409)
+  runs on the bells of the new code (each once), `+ska-cole-restore` (1448) empties `call` and `back` and runs it
   on the bells of `code`.  A bell with a ring and no code could get code and a second ring from a later `%full`.
 * `codeCell`, `memoCell`: a bell with code has a formula that is a cell, and so has a
-  formula with an entry in the memo.  The mold's types: `+$  bell  [less=sock fol=^]` (Hoon 642), `+$  memo  (map ^
-  ..)` (746); the model's `Bell` and `Memo` hold any noun.  The two go together: the bake reads the memo under the
+  formula with an entry in the memo.  The mold's types: `+$  bell  [less=sock fol=^]` (Hoon 691), `+$  memo  (map ^
+  ..)` (798); the model's `Bell` and `Memo` hold any noun.  The two go together: the bake reads the memo under the
   formula of a bell (`Total.skaPokeB_codeCell`, `proofs/Total/CodeCellScan.lean`).  With `Top.code_notVoid` the
   bells of the code table are bells that `+validate-bell` accepts.
 

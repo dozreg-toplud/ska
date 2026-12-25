@@ -216,7 +216,7 @@ clause of the run (of `RunPost`), at every sub-run
 (the block handed back is new or a target of the goal; if it is new or was no target it is none behind the run; an
 old label that is no target of the goal and was no target is none behind the run). -/
 def EntryRun (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
-  ∀ nex s1, runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+  ∀ nex s1, runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     ¬ Tgt s1.g.blocks nex.th.there
 
 /-- **`TailHyp.straight` from (ENTRY-RUN)**: `StraightPre` behind `+soft-done` from the statics, the three

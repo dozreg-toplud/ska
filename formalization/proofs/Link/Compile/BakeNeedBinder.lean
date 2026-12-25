@@ -3,7 +3,7 @@ import proofs.Link.Support.SecondFactBase
 /-!
 # A binder that nothing fixes, in the induction hypothesis of `bakeGo`
 
-The loop of `+bake-need` (Hoon line 3779, model `bakeGo`, `proofs/Model/Ska/BakeNeed.lean`) makes its second
+The loop of `+bake-need` (Hoon line 3865, model `bakeGo`, `proofs/Model/Ska/BakeNeed.lean`) makes its second
 recursive call on the list of the first call's result only.  The induction hypothesis of that call quantifies over
 the whole first result, a need and a list.  Once the binds are taken apart, the need is a binder that occurs
 nowhere, and `link_rec` cannot fix it.  The equation below drops such a binder; a script names it in an alternative.
