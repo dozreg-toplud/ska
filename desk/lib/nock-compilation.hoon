@@ -10076,8 +10076,8 @@
 --
 ::
 |%
-::  This core with the state of an installed core of any version. Functions
-::  compiled by another version don't hold
+::  This core with the state of an installed core of any version, which its
+::  +peek gives at /state. Functions compiled by another version don't hold
 ::
 ++  load      ::  +4
   |=  old=state-any
@@ -10093,7 +10093,8 @@
   |=  pax=path
   ^-  (unit (pair @tas *))
   ?+  pax  ~
-    [%ver ~]  `[%ud `@ud`version]
+    [%ver ~]    `[%ud `@ud`version]
+    [%state ~]  `[%noun state]
   ==
 ::
 ++  poke      ::  +23
