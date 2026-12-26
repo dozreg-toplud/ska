@@ -3804,13 +3804,29 @@
   ::  compile, .chg the tick of its last change (of its shape, or of what
   ::  it reads first thing), .ned the tick of the last change of a shape
   ::
-  =^  may=(map bell straight)  cache
-    !@  dedicated-shape-pass  [~ cache]
-    %+  roll  order
-    |=  [b=bell m=(map bell straight) c=_cache]
-    [ray cache]:(member b %may | m ~ c)
+  ::  Two sweeps.  The first has nothing for a callee across a back edge;
+  ::  the second reads every callee from what the first found, so a member
+  ::  gets what one more turn of its cycle reads.  A third would add what
+  ::  only a third turn reads: the next level of a noun that the cycle
+  ::  walks, and a walk has no last level.
   ::
-  =/  top=(map bell need-ordered)  (~(run by may) |=(s=straight need.s))
+  =^  top=(map bell need-ordered)  cache
+    !@  dedicated-shape-pass  [~ cache]
+    =/  sweep
+      |=  [top=(map bell need-ordered) cache=comp-cache]
+      ^-  [(map bell need-ordered) comp-cache]
+      %+  roll  order
+      |=  [b=bell top=_top c=_cache]
+      =/  r  (member b %may | ~ top c)
+      =/  new=need-ordered  need:(~(got by ray.r) b)
+      :_  cache.r
+      %+  ~(put by top)  b
+      ?~  old=(~(get by top) b)  new
+      (uni-need-ord u.old new)
+    ::
+    =^  one=(map bell need-ordered)  cache  (sweep ~ cache)
+    (sweep one cache)
+  ::
   =/  st=[any=? tick=@ud ned=@ud ran=(map bell @ud) chg=(map bell @ud)]
     [| 0 0 ~ ~]
   =/  counter=@ud  0
