@@ -624,10 +624,10 @@ theorem viewE_unpM {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat} {b : Blob
     (hb : viewE ents s k = some b) : k ≠ 0 ∧ ∃ bu, HoonMap.get (unpM s.g) k = some bu ∧ bu.fin = b.fin := by
   unfold viewE noZero at hb
   by_cases hk : k = 0
-  · rw [if_pos hk] at hb; cases hb
-  · rw [if_neg hk] at hb
+  · rw [ite_eq_left hk] at hb; cases hb
+  · rw [ite_eq_right hk] at hb
     unfold preViewN at hb
-    rw [if_neg hk] at hb
+    rw [ite_eq_right hk] at hb
     obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
     exact ⟨hk, renBlob (unproxy s.g.cond) b0, by rw [get_unpM, hb0]; rfl, rfl⟩
 
@@ -640,9 +640,9 @@ theorem viewE_of_unpM {ents : List (LazyEnt LS)} {s : GenSf TM} {k : Nat} {bu : 
   | none =>
     exfalso
     unfold viewE noZero at hv
-    rw [if_neg hk] at hv
+    rw [ite_eq_right hk] at hv
     unfold preViewN at hv
-    rw [if_neg hk, hb0] at hv
+    rw [ite_eq_right hk, hb0] at hv
     cases hv
   | some b =>
     obtain ⟨_, bu', h1, h2⟩ := viewE_unpM hv

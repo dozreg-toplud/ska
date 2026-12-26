@@ -59,7 +59,7 @@ theorem VwG.copyNeedFront {s s' : GenSf TM} {a b n : Need} {K : List Pole} {g4 :
     refine ⟨hso, hsp, hc5, fun x hx => by rw [hblk, hx]; rfl, fun x b0 hb0 => ?_, fun e _ => Iff.rfl,
       fun r hr => ?_⟩
     · by_cases hx : x = o
-      · refine ⟨K, by rw [hblk, hb0]; simp only [if_pos hx]; rfl, ?_, fun _ ρ hρ => C.cov ρ (List.mem_append.1 hρ),
+      · refine ⟨K, by rw [hblk, hb0]; simp only [ite_eq_left hx]; rfl, ?_, fun _ ρ hρ => C.cov ρ (List.mem_append.1 hρ),
           fun ρ hρ => ?_, fun d hd => ?_, fun ρ hρ => ?_⟩
         · -- (READ): a move out of a register of the merged need, or an immediate
           intro i op ρ hi hρ
@@ -85,7 +85,7 @@ theorem VwG.copyNeedFront {s s' : GenSf TM} {a b n : Need} {K : List Pole} {g4 :
         · unfold EntsAt at hρ
           obtain ⟨e, he, _⟩ := hρ
           cases he
-      · refine ⟨[], by rw [hblk, hb0]; simp only [if_neg hx]; rfl, RdOps.nil _, fun h => absurd h hx,
+      · refine ⟨[], by rw [hblk, hb0]; simp only [ite_eq_right hx]; rfl, RdOps.nil _, fun h => absurd h hx,
           fun ρ hρ => ?_, fun d hd => (by cases hd), fun ρ hρ => ?_⟩
         · unfold EntsAt at hρ
           obtain ⟨e, he, _⟩ := hρ

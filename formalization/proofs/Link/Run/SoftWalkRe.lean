@@ -29,15 +29,15 @@ simproc_decl iteHyp (ite _ _ _) := fun e => do
     if d.isImplementationDetail then continue
     let t ← instantiateMVars d.type
     if t == c then
-      return .visit { expr := a, proof? := some (← mkAppOptM ``if_pos #[c, inst, d.toExpr, α, a, b]) }
+      return .visit { expr := a, proof? := some (← mkAppOptM ``ite_eq_left #[c, inst, d.toExpr, α, a, b]) }
     if t == mkNot c then
-      return .visit { expr := b, proof? := some (← mkAppOptM ``if_neg #[c, inst, d.toExpr, α, a, b]) }
+      return .visit { expr := b, proof? := some (← mkAppOptM ``ite_eq_right #[c, inst, d.toExpr, α, a, b]) }
     if let some (_, x, y) := c.eq? then
       if y.isConstOf ``Bool.true then
         if let some (_, x', y') := t.eq? then
           if x' == x && y'.isConstOf ``Bool.false then
-            let hn ← mkAppM ``ne_true_of_eq_false #[d.toExpr]
-            return .visit { expr := b, proof? := some (← mkAppOptM ``if_neg #[c, inst, hn, α, a, b]) }
+            let hn ← mkAppM ``Bool.ne_true_of_eq_false #[d.toExpr]
+            return .visit { expr := b, proof? := some (← mkAppOptM ``ite_eq_right #[c, inst, hn, α, a, b]) }
   return .continue
 
 open Lean Meta in

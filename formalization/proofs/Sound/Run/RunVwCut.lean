@@ -86,11 +86,11 @@ theorem entOwnL_oneK {s : GenSf TM} {e : LazyEnt LS} (k : Nat) (hs : softHome s 
   show ([e].filter fun e => softHome s e.o == Option.none && e.o == k).flatMap
     (fun e => flattenNeed e.sure.ned) = _
   by_cases h : e.o = k
-  · rw [if_pos h, List.filter_cons_of_pos (by
+  · rw [ite_eq_left h, List.filter_cons_of_pos (by
       show (softHome s e.o == Option.none && e.o == k) = true
       rw [hs, h]; simp)]
     simp
-  · rw [if_neg h, List.filter_cons_of_neg (by
+  · rw [ite_eq_right h, List.filter_cons_of_neg (by
       show ¬ ((softHome s e.o == Option.none && e.o == k) = true)
       simp [h])]
     rfl
@@ -149,9 +149,9 @@ theorem defs_fill0 {l : List Nat} {fin : Termin} {r : Nat} (h : r ∈ blockDefs 
 /-- The home of a label behind the cut: the cut block for the new labels. -/
 def cutHome (n o x : Nat) : Nat := if n ≤ x then o else x
 
-theorem cutHome_lt {n o x : Nat} (h : x < n) : cutHome n o x = x := if_neg (by omega)
+theorem cutHome_lt {n o x : Nat} (h : x < n) : cutHome n o x = x := ite_eq_right (by omega)
 
-theorem cutHome_ge {n o x : Nat} (h : n ≤ x) : cutHome n o x = o := if_pos h
+theorem cutHome_ge {n o x : Nat} (h : n ≤ x) : cutHome n o x = o := ite_eq_left h
 
 /-! ## 2. The cut -/
 
@@ -289,29 +289,29 @@ theorem rawTgt (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) {x : Nat} {b0 : Blob}
   have hb1 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = some b0 := hb0
   rw [cutG_blocks] at hb1
   by_cases h1 : x = o
-  · rw [if_pos h1] at hb1; cases hb1
+  · rw [ite_eq_left h1] at hb1; cases hb1
     exact Or.inl ⟨h1, by simpa [finTargets] using hw⟩
-  rw [if_neg h1] at hb1
+  rw [ite_eq_right h1] at hb1
   by_cases h2 : x = s.g.bo + 2
-  · rw [if_pos h2] at hb1; cases hb1
+  · rw [ite_eq_left h2] at hb1; cases hb1
     exact Or.inr (Or.inl ⟨h2, hw⟩)
-  rw [if_neg h2] at hb1
+  rw [ite_eq_right h2] at hb1
   by_cases h3 : x = s.g.bo + 4
-  · rw [if_pos h3] at hb1; cases hb1
+  · rw [ite_eq_left h3] at hb1; cases hb1
     exact Or.inr (Or.inr (Or.inl ⟨h3, by simpa [finTargets, jmp0] using hw⟩))
-  rw [if_neg h3] at hb1
+  rw [ite_eq_right h3] at hb1
   by_cases h4 : x = s.g.bo + 1
-  · rw [if_pos h4] at hb1; cases hb1
+  · rw [ite_eq_left h4] at hb1; cases hb1
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inr h4, by simpa [finTargets] using hw⟩)))
-  rw [if_neg h4] at hb1
+  rw [ite_eq_right h4] at hb1
   by_cases h5 : x = s.g.bo
-  · rw [if_pos h5] at hb1; cases hb1
+  · rw [ite_eq_left h5] at hb1; cases hb1
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨Or.inl h5, by simpa [finTargets] using hw⟩)))
-  rw [if_neg h5] at hb1
+  rw [ite_eq_right h5] at hb1
   by_cases h6 : x = s.g.bo + 3
-  · rw [if_pos h6] at hb1; cases hb1
+  · rw [ite_eq_left h6] at hb1; cases hb1
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h6, by simpa [finTargets, jmp0] using hw⟩))))
-  rw [if_neg h6] at hb1
+  rw [ite_eq_right h6] at hb1
   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨h1, (C.ok.lab _ _ hb1).1, b0, hb1, hw⟩))))
 
 /-- No block jumps to an old label behind the cut that no block jumped to before. -/
@@ -337,11 +337,11 @@ theorem viewOld (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) {k : Nat} (hko : k �
   · rw [viewE_ne _ _ hk0, viewE_ne _ _ hk0]
     have hraw : HoonMap.get (sC).g.blocks k = HoonMap.get s.g.blocks k := by
       show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks k = _
-      rw [cutG_blocks, if_neg hko, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_neg (by omega)]
+      rw [cutG_blocks, ite_eq_right hko, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+        ite_eq_right (by omega)]
     have hown : entOwnL ([e0, e1] ++ F) sC k = entOwnL ([e] ++ F) s k := by
-      rw [C.ownB, C.ownA, if_neg (by rw [C.he0]; omega), if_neg (by rw [C.he1]; omega),
-        if_neg (by rw [C.he]; exact fun h => hko h.symm)]
+      rw [C.ownB, C.ownA, ite_eq_right (by rw [C.he0]; omega), ite_eq_right (by rw [C.he1]; omega),
+        ite_eq_right (by rw [C.he]; exact fun h => hko h.symm)]
       rfl
     have hsoft : entSoftL ([e0, e1] ++ F) sC k = entSoftL ([e] ++ F) s k := by
       rw [C.softB, C.softA]
@@ -370,7 +370,7 @@ theorem viewAo (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) :
     viewE ([e] ++ F) s o = some ⟨[], fillOps (flattenNeed t ++ entOwnL F s o) ++
       b.body.map (renPole (unproxy s.g.cond)), renFin (unproxy s.g.cond) b.fin⟩ := by
   have h := viewE_at (ents := [e] ++ F) (own := flattenNeed t ++ entOwnL F s o) C.ho0 C.hb
-    (reqOps_nil C.noHead) (by rw [C.ownA, if_pos C.he, C.hen])
+    (reqOps_nil C.noHead) (by rw [C.ownA, ite_eq_left C.he, C.hen])
     (by rw [C.softA]; exact C.softNil F C.noHead)
   rw [h, C.hpar]
   rfl
@@ -382,10 +382,10 @@ theorem viewBo (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) :
   have hraw : HoonMap.get (sC).g.blocks o =
       some { b with body := [], fin := Termin.hop ⟨[], s.g.bo + 4⟩ } := by
     show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks o = _
-    rw [cutG_blocks, if_pos rfl]
+    rw [cutG_blocks, ite_eq_left rfl]
   have h := viewE_at (ents := [e0, e1] ++ F) (s := sC) (own := entOwnL F s o) C.ho0 hraw
     (reqOps_nil C.noHead)
-    (by rw [C.ownB, if_neg (by rw [C.he0]; omega), if_neg (by rw [C.he1]; omega)]; rfl)
+    (by rw [C.ownB, ite_eq_right (by rw [C.he0]; omega), ite_eq_right (by rw [C.he1]; omega)]; rfl)
     (by rw [C.softB]; exact C.softNil F C.noHead)
   rw [h]
   show some (⟨b.par.map _, fillOps (entOwnL F s o) ++ [], Termin.hop ⟨[], s.g.bo + 4⟩⟩ : Blob) = _
@@ -400,10 +400,10 @@ theorem viewB4 (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) (hF : FlightOK s F) :
   have hraw : HoonMap.get (sC).g.blocks (s.g.bo + 4) =
       some ⟨[], [], Termin.brz R (jmp0 s.g.bo) (jmp0 (s.g.bo + 1))⟩ := by
     show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 4) = _
-    rw [cutG_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have h := viewE_at (ents := [e0, e1] ++ F) (s := sC) (own := []) (by omega) hraw
     (reqOps_nil (C.noHeadNew (by omega)))
-    (by rw [C.ownB, if_neg (by rw [C.he0]; omega), if_neg (by rw [C.he1]; omega),
+    (by rw [C.ownB, ite_eq_right (by rw [C.he0]; omega), ite_eq_right (by rw [C.he1]; omega),
           C.flightNil hF (by omega)]; rfl)
     (by rw [C.softB]; exact C.softNil F (C.noHeadNew (by omega)))
   rw [h]
@@ -418,10 +418,10 @@ theorem viewB0 (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) (hF : FlightOK s F) :
   have hraw : HoonMap.get (sC).g.blocks s.g.bo =
       some ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, s.g.bo + 3⟩⟩ := by
     show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks s.g.bo = _
-    rw [cutG_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have h := viewE_at (ents := [e0, e1] ++ F) (s := sC) (own := flattenNeed t0) (by omega) hraw
     (reqOps_nil (C.noHeadNew (Nat.le_refl _)))
-    (by rw [C.ownB, if_pos C.he0, if_neg (by rw [C.he1]; omega), C.flightNil hF (Nat.le_refl _), C.hn0,
+    (by rw [C.ownB, ite_eq_left C.he0, ite_eq_right (by rw [C.he1]; omega), C.flightNil hF (Nat.le_refl _), C.hn0,
           List.nil_append, List.append_nil])
     (by rw [C.softB]; exact C.softNil F (C.noHeadNew (Nat.le_refl _)))
   rw [h]
@@ -437,10 +437,10 @@ theorem viewB1 (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) (hF : FlightOK s F) :
   have hraw : HoonMap.get (sC).g.blocks (s.g.bo + 1) =
       some ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, s.g.bo + 3⟩⟩ := by
     show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 1) = _
-    rw [cutG_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have h := viewE_at (ents := [e0, e1] ++ F) (s := sC) (own := flattenNeed t1) (by omega) hraw
     (reqOps_nil (C.noHeadNew (Nat.le_succ _)))
-    (by rw [C.ownB, if_neg (by rw [C.he0]; omega), if_pos C.he1, C.flightNil hF (Nat.le_succ _), C.hn1,
+    (by rw [C.ownB, ite_eq_right (by rw [C.he0]; omega), ite_eq_left C.he1, C.flightNil hF (Nat.le_succ _), C.hn1,
           List.nil_append, List.append_nil])
     (by rw [C.softB]; exact C.softNil F (C.noHeadNew (Nat.le_succ _)))
   rw [h]
@@ -456,11 +456,11 @@ theorem viewB3 (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) (hF : FlightOK s F) :
   have hraw : HoonMap.get (sC).g.blocks (s.g.bo + 3) =
       some ⟨flattenNeed t, [], Termin.hop (jmp0 (s.g.bo + 2))⟩ := by
     show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 3) = _
-    rw [cutG_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_pos rfl]
+    rw [cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right (by omega), ite_eq_left rfl]
   have h := viewE_at (ents := [e0, e1] ++ F) (s := sC) (own := []) (by omega) hraw
     (reqOps_nil (C.noHeadNew (by omega)))
-    (by rw [C.ownB, if_neg (by rw [C.he0]; omega), if_neg (by rw [C.he1]; omega),
+    (by rw [C.ownB, ite_eq_right (by rw [C.he0]; omega), ite_eq_right (by rw [C.he1]; omega),
           C.flightNil hF (by omega)]; rfl)
     (by rw [C.softB]; exact C.softNil F (C.noHeadNew (by omega)))
   rw [h]
@@ -476,10 +476,10 @@ theorem viewB2 (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) (hF : FlightOK s F) :
   have ho := C.ho
   have hraw : HoonMap.get (sC).g.blocks (s.g.bo + 2) = some ⟨[], b.body, b.fin⟩ := by
     show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 2) = _
-    rw [cutG_blocks, if_neg (by omega), if_pos rfl]
+    rw [cutG_blocks, ite_eq_right (by omega), ite_eq_left rfl]
   have h := viewE_at (ents := [e0, e1] ++ F) (s := sC) (own := []) (by omega) hraw
     (reqOps_nil (C.noHeadNew (by omega)))
-    (by rw [C.ownB, if_neg (by rw [C.he0]; omega), if_neg (by rw [C.he1]; omega),
+    (by rw [C.ownB, ite_eq_right (by rw [C.he0]; omega), ite_eq_right (by rw [C.he1]; omega),
           C.flightNil hF (by omega)]; rfl)
     (by rw [C.softB]; exact C.softNil F (C.noHeadNew (by omega)))
   rw [h]
@@ -784,7 +784,7 @@ theorem vw (C : CutV s o b tag g t t0 t1 R j0 e e0 e1) {tgt : Nat} {gS : List Na
         have := (C.ok.soft.req c e' hc' q hq).2 z hz
         have hR := C.hR
         show HoonMap.get (HoonMap.put s.g.cond R (g, tag)) z = none
-        rw [HoonMap.get_put, if_neg (by omega)]
+        rw [HoonMap.get_put, ite_eq_right (by omega)]
         exact hAP.2 c e' hc' q hq z hz
     · intro o' c hc q hq hg
       have hc' : HoonMap.get s.soft o' = some c := hc

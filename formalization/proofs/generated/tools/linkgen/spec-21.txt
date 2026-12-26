@@ -79,7 +79,7 @@
               subj='C {fol} (C {e} (C dr (C {row:s6/comp/$/laze-into/$} (C (C {axe} lz) {ctx}))))'),
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 's6/comp/$/laze-into/$@for-sure': dict(row='s6/comp/$/laze-into/$', model='lazeInto', partial=True, recursive=False, imports=['proofs.Link.Run.Gates', 'proofs.Link.Molds.Jmp'], extra=['listNoun_nil_link'],
-    open='(rw [lazeInto_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨don, rec⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, if_true, if_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
+    open='(rw [lazeInto_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨don, rec⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, ite_true, ite_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
     fold=[dict(thm='turnM_link', gate='s6/comp/$/laze-into/$/^0/$@for-sure', item='e'),
           dict(thm='turnT_link', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.1'),
           dict(thm='turnT_link', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.2')],

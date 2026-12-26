@@ -52,9 +52,9 @@ theorem trimGuard_cases {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
     rw [hu] at h
     simp only [Option.map_some, Option.some.injEq] at h
     by_cases hc : brCheck (keptOf uns (trimOpened bl)) bl topo = true
-    · rw [if_pos hc] at h
+    · rw [ite_eq_left hc] at h
       exact Or.inl ⟨uns, rfl, hc, by simp only [trimTraceHints, hu, Option.map_some, h]⟩
-    · rw [if_neg hc] at h
+    · rw [ite_eq_right hc] at h
       exact Or.inr ⟨h.symm, by simp only [trimTraceHints, hu, Option.map_some, Option.isSome_some]⟩
 
 /-- The pass returns exactly where `trimTraceHints` returns. -/

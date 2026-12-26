@@ -127,7 +127,7 @@ theorem cold_reg {B N K M : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → N
   -- the chain of the tries
   obtain ⟨SG, hfirst, hdefs, hne⟩ := pesFold_seg (L0 := fail) (e := plain) (K := K)
     (f := fun nxt (rm : Nat × Need) => monoTryLoop fail rm.2 rm.1 nxt) (fun _ _ => rfl) req plain gW first g6
-    hfold hdW R3.lab (by omega) (by unfold prevL; rw [if_pos hbW]) hrnd hrK (by omega)
+    hfold hdW R3.lab (by omega) (by unfold prevL; rw [ite_eq_left hbW]) hrnd hrK (by omega)
     (fun rm hrm => by have := (hrs rm hrm).1; omega)
   have h4re := SG.re
   have hlt := hne hrne
@@ -246,7 +246,7 @@ theorem cold_reg {B N K M : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → N
   have hfi : first + 1 = g6.bo := by
     rw [hfirst]
     unfold prevL
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     omega
   refine ⟨hfi, by omega, _, RC, fun x b j hx hb hj hjp r hr => ?_, fun r hr => ?_,
     fun b hb => (SG.shape first b (by omega) hb).1⟩
@@ -263,12 +263,12 @@ theorem cold_reg {B N K M : Nat} {g2 gp gf gW g6 : Comp.Gen TM} {lo1 : Nat → N
       · unfold prevL at c
         by_cases cx : x = fail + 1
         · omega
-        · rw [if_neg cx] at c
+        · rw [ite_eq_right cx] at c
           omega
     obtain ⟨y, b', hy, hb', hd⟩ := hdefs r hr
     refine ⟨y, b', by omega, ?_, hb', hd⟩
     show (if y < gW.bo then _ else gW.bo) ≤ x
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     omega
   · obtain ⟨y, b', hy, hb', hd⟩ := hdefs r hr
     exact ⟨y, b', by omega, hb', hd⟩

@@ -171,48 +171,48 @@ theorem up_this_both (d : Nat) (x y : NeedOrd) : Up (d + 1) NeedOrd.this (NeedOr
 
 /-! ## The cases of `+uni-need-ord` -/
 
-theorem uni_same (a : NeedOrd) : uniOrd a a = a := by rw [uniOrd.eq_def, if_pos rfl]
+theorem uni_same (a : NeedOrd) : uniOrd a a = a := by rw [uniOrd.eq_def, ite_eq_left rfl]
 
 theorem uni_this_pair (p q : NeedOrd) : uniOrd NeedOrd.this (NeedOrd.pair p q) = NeedOrd.both p q := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_pair_this (p q : NeedOrd) : uniOrd (NeedOrd.pair p q) NeedOrd.this = NeedOrd.both p q := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_this_both (p q : NeedOrd) : uniOrd NeedOrd.this (NeedOrd.both p q) = NeedOrd.both p q := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_both_this (p q : NeedOrd) : uniOrd (NeedOrd.both p q) NeedOrd.this = NeedOrd.both p q := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_this_lax (p q : NeedOrd) : uniOrd NeedOrd.this (NeedOrd.lax p q) = NeedOrd.this := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_lax_this (p q : NeedOrd) : uniOrd (NeedOrd.lax p q) NeedOrd.this = NeedOrd.this := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_both_lax (h t p q : NeedOrd) : uniOrd (NeedOrd.both h t) (NeedOrd.lax p q) = NeedOrd.both h t := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_lax_both (h t p q : NeedOrd) : uniOrd (NeedOrd.lax p q) (NeedOrd.both h t) = NeedOrd.both h t := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_pair_both (p q h t : NeedOrd) :
     uniOrd (NeedOrd.pair p q) (NeedOrd.both h t) = uniBoth (uniOrd p h) (uniOrd q t) := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_both_pair (p q h t : NeedOrd) :
     uniOrd (NeedOrd.both h t) (NeedOrd.pair p q) = uniBoth (uniOrd h p) (uniOrd t q) := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_pair_lax (p q h t : NeedOrd) :
     uniOrd (NeedOrd.pair p q) (NeedOrd.lax h t) = consOrd (uniOrd h p) (uniOrd t q) := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_lax_pair (p q h t : NeedOrd) :
     uniOrd (NeedOrd.lax h t) (NeedOrd.pair p q) = consOrd (uniOrd h p) (uniOrd t q) := by
-  rw [uniOrd, if_neg (by simp)]
+  rw [uniOrd, ite_eq_right (by simp)]
 theorem uni_both_both {h t h' t' : NeedOrd} (e : NeedOrd.both h t ≠ NeedOrd.both h' t') :
     uniOrd (NeedOrd.both h t) (NeedOrd.both h' t') = uniBoth (uniOrd h h') (uniOrd t t') := by
-  rw [uniOrd, if_neg e]
+  rw [uniOrd, ite_eq_right e]
 theorem uni_pair_pair {h t h' t' : NeedOrd} (e : NeedOrd.pair h t ≠ NeedOrd.pair h' t') :
     uniOrd (NeedOrd.pair h t) (NeedOrd.pair h' t') = consOrd (uniOrd h h') (uniOrd t t') := by
-  rw [uniOrd, if_neg e]
+  rw [uniOrd, ite_eq_right e]
 theorem uni_lax_lax {h t h' t' : NeedOrd} (e : NeedOrd.lax h t ≠ NeedOrd.lax h' t') :
     uniOrd (NeedOrd.lax h t) (NeedOrd.lax h' t') = NeedOrd.lax (uniOrd h h') (uniOrd t t') := by
-  rw [uniOrd, if_neg e]
+  rw [uniOrd, ite_eq_right e]
 
 theorem cons_pair_of {x y : NeedOrd} (h : ¬(x = NeedOrd.none ∧ y = NeedOrd.none)) :
-    consOrd x y = NeedOrd.pair x y := by unfold consOrd; rw [if_neg h]
+    consOrd x y = NeedOrd.pair x y := by unfold consOrd; rw [ite_eq_right h]
 
 theorem uniBoth_of {x y : NeedOrd} (h : ¬(x = NeedOrd.none ∧ y = NeedOrd.none)) :
     uniBoth x y = NeedOrd.both x y := by unfold uniBoth; rw [cons_pair_of h]
@@ -474,73 +474,73 @@ theorem dn_msgOrd : ∀ (a b : NeedOrd) (less : Cape) (d : Nat), DN d a → DN d
   | none =>
     intro b less d ha hb
     cases b with
-    | none => rw [msgOrd.eq_def, if_pos rfl]; exact ha
-    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact hb
+    | none => rw [msgOrd.eq_def, ite_eq_left rfl]; exact ha
+    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact hb
     | pair p q =>
       obtain ⟨d', rfl⟩ := dsucc (one_le_pair p q) hb.2
-      rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less hb
+      rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less hb
     | both p q =>
       obtain ⟨d', rfl⟩ := dsucc (one_le_both p q) hb.2
-      rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less hb
-    | lax p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less d ha) hb
+      rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less hb
+    | lax p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less d ha) hb
   | this =>
     intro b less d ha hb
     cases b with
-    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact ha
-    | this => rw [msgOrd.eq_def, if_pos rfl]; exact ha
+    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact ha
+    | this => rw [msgOrd.eq_def, ite_eq_left rfl]; exact ha
     | pair p q =>
       obtain ⟨d', rfl⟩ := dsucc (one_le_pair p q) hb.2
-      rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less hb
+      rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less hb
     | both p q =>
       obtain ⟨d', rfl⟩ := dsucc (one_le_both p q) hb.2
-      rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less hb
-    | lax p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less d ha) hb
+      rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less hb
+    | lax p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less d ha) hb
   | pair p q ihp ihq =>
     intro b less d ha hb
     obtain ⟨d', rfl⟩ := dsucc (one_le_pair p q) ha.2
     cases b with
-    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less ha
-    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less ha
+    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less ha
+    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less ha
     | pair p' q' =>
       by_cases e : NeedOrd.pair p q = NeedOrd.pair p' q'
-      · rw [msgOrd.eq_def, if_pos e]; exact ha
-      · rw [msgOrd.eq_def, if_neg e]
+      · rw [msgOrd.eq_def, ite_eq_left e]; exact ha
+      · rw [msgOrd.eq_def, ite_eq_right e]
         exact dn_cons (ihp p' _ d' (dn_pair_parts ha).1 (dn_pair_parts hb).1)
           (ihq q' _ d' (dn_pair_parts ha).2 (dn_pair_parts hb).2)
     | both p' q' =>
-      rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]
+      rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]
       exact dn_both (ihp p' _ d' (dn_pair_parts ha).1 (dn_both_parts hb).1)
         (ihq q' _ d' (dn_pair_parts ha).2 (dn_both_parts hb).2)
-    | lax p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less _ ha) hb
+    | lax p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less _ ha) hb
   | both p q ihp ihq =>
     intro b less d ha hb
     obtain ⟨d', rfl⟩ := dsucc (one_le_both p q) ha.2
     cases b with
-    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less ha
-    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_msgOne _ less ha
+    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less ha
+    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_msgOne _ less ha
     | pair p' q' =>
-      rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]
+      rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]
       exact dn_both (ihp p' _ d' (dn_both_parts ha).1 (dn_pair_parts hb).1)
         (ihq q' _ d' (dn_both_parts ha).2 (dn_pair_parts hb).2)
     | both p' q' =>
       by_cases e : NeedOrd.both p q = NeedOrd.both p' q'
-      · rw [msgOrd.eq_def, if_pos e]; exact ha
-      · rw [msgOrd.eq_def, if_neg e]
+      · rw [msgOrd.eq_def, ite_eq_left e]; exact ha
+      · rw [msgOrd.eq_def, ite_eq_right e]
         exact dn_both (ihp p' _ d' (dn_both_parts ha).1 (dn_both_parts hb).1)
           (ihq q' _ d' (dn_both_parts ha).2 (dn_both_parts hb).2)
-    | lax p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less _ ha) hb
+    | lax p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less _ ha) hb
   | lax p q ihp ihq =>
     intro b less d ha hb
     obtain ⟨d', rfl⟩ := dsucc (one_le_lax p q) ha.2
     cases b with
-    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
-    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
-    | pair p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
-    | both p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
+    | none => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
+    | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
+    | pair p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
+    | both p' q' => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact dn_uni (dn_msgNone _ less _ hb) ha
     | lax p' q' =>
       by_cases e : NeedOrd.lax p q = NeedOrd.lax p' q'
-      · rw [msgOrd.eq_def, if_pos e]; exact ha
-      · rw [msgOrd.eq_def, if_neg e]
+      · rw [msgOrd.eq_def, ite_eq_left e]; exact ha
+      · rw [msgOrd.eq_def, ite_eq_right e]
         exact dn_lax (ihp p' _ d' (dn_lax_parts ha).1 (dn_lax_parts hb).1)
           (ihq q' _ d' (dn_lax_parts ha).2 (dn_lax_parts hb).2)
 

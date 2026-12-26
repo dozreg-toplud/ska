@@ -222,7 +222,7 @@ theorem blockStep_split3 (O : Oracle σ) (scry : Noun) (r rh rt rn : Nat) (j : J
   have hr2 : read r (HoonMap.put m rh (some a)) = some (Noun.cell a b) := by
     rw [read_put_ne _ _ _ _ hne]; exact hr
   have hg : HoonMap.get (HoonMap.put (HoonMap.put m rh (some a)) rt (some b)) r = some (some (Noun.cell a b)) := by
-    rw [HoonMap.get_put, if_neg hne2, HoonMap.get_put, if_neg hne]
+    rw [HoonMap.get_put, ite_eq_right hne2, HoonMap.get_put, ite_eq_right hne]
     unfold read at hr
     cases e : HoonMap.get m r with
     | none => rw [e] at hr; cases hr
@@ -303,7 +303,7 @@ theorem trim_regs : ∀ (n : Need) (x : Noun), ∀ k ∈ flattenNeed (trim n x),
   | Need.lax _ _ _ _, _, k, hk => by simpa [trim] using hk
   | Need.pair h t, Noun.cell a b, k, hk => by
     by_cases hf : fits h a = true
-    · simp only [trim, hf, if_true, flattenNeed, List.mem_append] at hk ⊢
+    · simp only [trim, hf, ite_true, flattenNeed, List.mem_append] at hk ⊢
       rcases hk with hk | hk
       · exact Or.inl (trim_regs h a k hk)
       · exact Or.inr (trim_regs t b k hk)
@@ -314,7 +314,7 @@ theorem trim_regs : ∀ (n : Need) (x : Noun), ∀ k ∈ flattenNeed (trim n x),
   | Need.pair _ _, Noun.atom _, k, hk => by simp [trim, flattenNeed] at hk
   | Need.both r h t, Noun.cell a b, k, hk => by
     by_cases hf : fits h a = true
-    · simp only [trim, hf, if_true, flattenNeed, List.mem_cons, List.mem_append] at hk ⊢
+    · simp only [trim, hf, ite_true, flattenNeed, List.mem_cons, List.mem_append] at hk ⊢
       rcases hk with hk | hk | hk
       · exact Or.inl hk
       · exact Or.inr (Or.inl (trim_regs h a k hk))
@@ -371,7 +371,7 @@ theorem MonoExt.emit' {s : GenSf TM} (h : StOK s) (b : Blob) (hnb : ∀ t ∈ fi
   ⟨StOK_emit h b hb hd hu hnb, Nat.le_succ _, Nat.le_refl _, rfl, rfl, rfl, rfl, fun o ho => by
     rw [get_unpM_emitS]
     show (if o = s.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt ho)]⟩
+    rw [ite_eq_right (Nat.ne_of_lt ho)]⟩
 
 theorem MonoExt.emit {s : GenSf TM} (h : StOK s) (hsn : ∀ t, HoonMap.get s.soft t = none) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
@@ -379,7 +379,7 @@ theorem MonoExt.emit {s : GenSf TM} (h : StOK s) (hsn : ∀ t, HoonMap.get s.sof
   ⟨StOK_emit h b hb hd hu (fun t _ => hsn t), Nat.le_succ _, Nat.le_refl _, rfl, rfl, rfl, rfl, fun o ho => by
     rw [get_unpM_emitS]
     show (if o = s.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt ho)]⟩
+    rw [ite_eq_right (Nat.ne_of_lt ho)]⟩
 
 /-- The two halves of a cell, after the block that took it apart: the blocks of the head, then those of the
 tail.  The laws of the two halves are premises (`Hh`, `Ht`); `mB` is the store that the need is filled on in
@@ -405,7 +405,7 @@ theorem mono_seq {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq 
   obtain ⟨mF0, f0, A0⟩ := fillNeed_agree_some whole (trim h a) a hA f1
   have A02 : Agree N mF0 m2 := Agree.trans A0 (A1.le hNh)
   by_cases hf : fits h a = true
-  · rw [hf, if_pos rfl] at e1
+  · rw [hf, ite_eq_left rfl] at e1
     have hrb2 : read rt m2 = some b := by
       rw [read_agree A1 hrt, read_congr (fillNeed_get whole (trim h a) a m1 mFh f1 rt
         (fun hk => hrth (trim_regs h a rt hk)))]
@@ -414,13 +414,13 @@ theorem mono_seq {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq 
     obtain ⟨mF1, f3, A3⟩ := fillNeed_agree_some whole (trim t b) b A02 f2
     refine ⟨m3, mF1, ?_, ?_, Agree.trans A3 (A2.le hNt)⟩
     · rw [e1, e2, hf, Bool.true_and]
-    · rw [f0, hf, if_pos rfl]
+    · rw [f0, hf, ite_eq_left rfl]
       exact f3
   · have hf' : fits h a = false := by simpa using hf
-    rw [hf', if_neg (by decide)] at e1
+    rw [hf', ite_eq_right (by decide)] at e1
     refine ⟨m2, mF0, ?_, ?_, A02⟩
-    · rw [e1, hf', Bool.false_and, if_neg (by decide)]
-    · rw [f0, hf', if_neg (by decide)]
+    · rw [e1, hf', Bool.false_and, ite_eq_right (by decide)]
+    · rw [f0, hf', ite_eq_right (by decide)]
       rfl
 
 /-- A hop block of non-proxy registers in the open code of the state that has just emitted it. -/
@@ -428,20 +428,20 @@ theorem get_unpM_emit_self (s : GenSf TM) (b : Blob) (h : renBlob (unproxy s.g.c
     HoonMap.get (unpM (emitS s b).g) s.g.bo = some b := by
   rw [get_unpM_emitS]
   show (if s.g.bo = s.g.bo then some (renBlob (unproxy s.g.cond) b) else _) = _
-  rw [if_pos rfl, h]
+  rw [ite_eq_left rfl, h]
 
 /-- A block in the open code of the state that has just emitted it: its registers read through `cond.gen`. -/
 theorem get_unpM_emit_self' (s : GenSf TM) (b b' : Blob) (h : renBlob (unproxy s.g.cond) b = b') :
     HoonMap.get (unpM (emitS s b).g) s.g.bo = some b' := by
   rw [get_unpM_emitS]
   show (if s.g.bo = s.g.bo then some (renBlob (unproxy s.g.cond) b) else _) = _
-  rw [if_pos rfl, h]
+  rw [ite_eq_left rfl, h]
 
 theorem get_unpM_emit_old (s : GenSf TM) (b : Blob) {o : Nat} (h : o < s.g.bo) :
     HoonMap.get (unpM (emitS s b).g) o = HoonMap.get (unpM s.g) o := by
   rw [get_unpM_emitS]
   show (if o = s.g.bo then _ else _) = _
-  rw [if_neg (Nat.ne_of_lt h)]
+  rw [ite_eq_right (Nat.ne_of_lt h)]
 
 /-! ### Induction along `+mono-try-call`
 
@@ -655,7 +655,7 @@ theorem mono_ind_ext {fail : Nat} {P : Need → Nat → Nat → GenSf TM → Nat
     obtain ⟨oh, sH, hlh, hrun⟩ := liftS_bind_some hrun
     by_cases hrn : r = rn
     · simp [hrn, liftS, crashM] at hrun
-    rw [if_neg hrn] at hrun
+    rw [ite_eq_right hrn] at hrun
     exact cell (some rn) h t r o s s' o' ot sT oh sH hp (by simpa using hrn) hlt hlh
       (iht _ _ _ _ _ hlt) (ih _ _ _ _ _ hlh) hrun
 
@@ -859,7 +859,7 @@ theorem mono_loopU (fail : Nat) (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' :
             rfl
           · have k1 : k ≠ s.g.re := by omega
             have k2 : k ≠ s.g.re + 1 := by omega
-            simp only [HoonMap.get_put, k1, k2, if_false]
+            simp only [HoonMap.get_put, k1, k2, ite_false]
           · rw [read_put_ne _ _ _ _ (by omega), read_put_ne _ _ _ _ (Nat.succ_ne_self _)]; exact read_put _ _ _
           · rw [read_put_ne _ _ _ _ (by omega)]; exact read_put _ _ _
       obtain ⟨m', mF, e, f, A⟩ := mono_seq (O := O) (scry := scry) (bl := bl) (X := X) (rq := rq) (N := s.g.re) (h := h)

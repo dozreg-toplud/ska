@@ -56,14 +56,14 @@ def put [DecidableEq κ] (m : FinMap κ ν) (k : κ) (v : ν) : FinMap κ ν :=
   ⟨fun k' => if k' = k then some v else m.1 k', k :: m.supp, fun k' h => by
     by_cases e : k' = k
     · exact e ▸ List.mem_cons_self
-    · simp only [e, if_false] at h
+    · simp only [e, ite_false] at h
       exact List.mem_cons_of_mem _ (m.mem_supp h)⟩
 
 def del [DecidableEq κ] (m : FinMap κ ν) (k : κ) : FinMap κ ν :=
   ⟨fun k' => if k' = k then none else m.1 k', m.supp, fun k' h => by
     by_cases e : k' = k
     · simp [e] at h
-    · simp only [e, if_false] at h
+    · simp only [e, ite_false] at h
       exact m.mem_supp h⟩
 
 /-! ## The noun -/
@@ -148,7 +148,7 @@ noncomputable def decode? (kn : Noun) : Option κ := by
 theorem decode?_enc (k : κ) : decode? (TKey.enc k) = some k := by
   have h : ∃ k', TKey.enc k' = TKey.enc k := ⟨k, rfl⟩
   unfold decode?
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact congrArg some (TKey.enc_inj _ _ (Classical.choose_spec h))
 
 /-- The entry of `m` named by a pair of its noun. -/
@@ -232,8 +232,8 @@ theorem putF_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) (v : ν) :
       simp [put, this, h1]
   · rintro ⟨k', v', h1, rfl, rfl⟩
     by_cases e : k' = k
-    · subst e; simp only [put, if_true, Option.some.injEq] at h1; subst h1; exact Or.inl ⟨rfl, rfl⟩
-    · simp only [put, e, if_false] at h1
+    · subst e; simp only [put, ite_true, Option.some.injEq] at h1; subst h1; exact Or.inl ⟨rfl, rfl⟩
+    · simp only [put, e, ite_false] at h1
       exact Or.inr ⟨fun h => e (TKey.enc_inj _ _ h), k', v', h1, rfl, rfl⟩
 
 theorem delF_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) :
@@ -249,7 +249,7 @@ theorem delF_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) :
   · rintro ⟨k', v', h1, rfl, rfl⟩
     by_cases e : k' = k
     · simp [del, e] at h1
-    · simp only [del, e, if_false] at h1
+    · simp only [del, e, ite_false] at h1
       exact ⟨fun h => e (TKey.enc_inj _ _ h), k', v', h1, rfl, rfl⟩
 
 theorem getF_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) :

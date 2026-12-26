@@ -122,7 +122,7 @@ theorem sccsHitX {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc :
     show sccX sccFuelX L sccs scc x = tapKeys sc
     unfold sccX
     by_cases hm : x ∈ tapKeys scc
-    · rw [if_pos hm]
+    · rw [ite_eq_left hm]
       have hxs : CReach L.code func x ∧ CReach L.code x func := by
         rw [mem_tapKeys, ← Treap.has_iff] at hm
         exact (hscc x).mp hm
@@ -132,7 +132,7 @@ theorem sccsHitX {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc :
         rw [hS.cls x sc hsc y, hscc y]
         exact ⟨fun h => ⟨hxs.1.trans h.1, h.2.trans hxs.2⟩, fun h => ⟨hxs.2.trans h.1, h.2.trans hxs.1⟩⟩
       rw [this]
-    · rw [if_neg hm]
+    · rw [ite_eq_right hm]
       unfold sccRead
       rw [sccArmF_hit hsc]
 
@@ -247,7 +247,7 @@ theorem leafMissX (hcc : CCLink lib fcc fso fin D) (hso : SOLink lib fso Dso) (h
   intro bat pay fr' g hD hrun hl2 hcalls hout hls hjh gul tr
   have hg' : Treap.get c.1.nary k = none := (get_tap c.1.nary k).symm.trans hg
   have hs' : Treap.get c'.1.nary k = some s := (get_tap c'.1.nary k).symm.trans hs
-  have hmk : Treap.get m k = some s := by rw [hm k, if_pos hmem]; exact hs'
+  have hmk : Treap.get m k = some s := by rw [hm k, ite_eq_left hmem]; exact hs'
   obtain ⟨c1, asks, -, -, ⟨-, h2⟩, hr⟩ := hcc bat pay fr' g c.1 hD sc m c'.1 callsN outC lsN jhN k hrun hl2 hcalls hout hls hjh
     (fun _ _ _ => True) (fun _ => trivial) (fun _ _ _ _ _ _ _ => trivial) (fun _ => True)
     (fun _ => hso outC hDso c.1.sccs callsN k hl2o sc (by unfold sccOfHitX; rw [c.2]; exact hsc))

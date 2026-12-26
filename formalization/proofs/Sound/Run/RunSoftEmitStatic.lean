@@ -198,7 +198,7 @@ theorem softEmit_tries {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
     cases e0
     exact hnt rfl
   unfold softEmit at hE
-  rw [if_neg hreq, hax] at hE
+  rw [ite_eq_right hreq, hax] at hE
   obtain ⟨⟨opsC', topsC'⟩, gc, hc', hE⟩ := bindC_some hE
   rw [hc] at hc'
   cases hc'
@@ -266,7 +266,7 @@ theorem GExt.emit {g : Gen TM} (hd : g.drop = false) (b : Blob) :
     GExt g { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } :=
   ⟨hd, rfl, Nat.le_succ _, fun k hk => by
     show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _
-    rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]⟩
+    rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hk)]⟩
 
 theorem GExt.re {g : Gen TM} (hd : g.drop = false) (n : Nat) : GExt g { g with re := n } :=
   ⟨hd, rfl, Nat.le_refl _, fun _ _ => rfl⟩
@@ -437,7 +437,7 @@ theorem kind1_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
       · simp [Opt.finRegs, jmp0, Opt.jmpRegs] at hx
     · exact HoonMap.get_empty t
   unfold softEmitRest at hrest
-  rw [if_neg (by rw [hk]; decide), if_pos hk] at hrest
+  rw [ite_eq_right (by rw [hk]; decide), ite_eq_left hk] at hrest
   obtain ⟨pes, gp, hp1, hrest⟩ := bindC_some hrest
   have hd2 : g2.drop = false := by rw [hg2]; exact hok.nodrop
   obtain ⟨ep, egp⟩ := emitC_at hd2 hp1

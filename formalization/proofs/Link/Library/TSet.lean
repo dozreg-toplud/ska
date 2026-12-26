@@ -110,14 +110,14 @@ theorem delInF_fs (s : FinMap κ Unit) (k : κ) :
       · rintro ⟨hne, k', h, rfl⟩
         refine ⟨k', ?_, rfl⟩
         have hk : k' ≠ k := fun e => hne (by rw [e])
-        simp only [Treap.has, Treap.get_del, if_neg hk]
+        simp only [Treap.has, Treap.get_del, ite_eq_right hk]
         exact h
       · rintro ⟨k', h, rfl⟩
         simp only [Treap.has, Treap.get_del] at h
         by_cases e : k' = k
-        · rw [if_pos e] at h
+        · rw [ite_eq_left e] at h
           cases h
-        · rw [if_neg e] at h
+        · rw [ite_eq_right e] at h
           exact ⟨fun e' => e (TKey.enc_inj _ _ e'), k', h, rfl⟩)]
 
 /-- **`+del:in`** on a set of the driver: `Treap.del`. -/
@@ -138,15 +138,15 @@ theorem difInT_link (lib : Lib) (a b : FinMap κ Unit) (gul : Noun) (tr : Trace)
       refine ⟨k, ?_, rfl⟩
       have hb : ¬ Treap.has b k = true := fun hb => hn ⟨k, hb, rfl⟩
       show (Treap.get (Treap.dif a b) k).isSome = true
-      rw [Treap.get_dif, if_neg hb]
+      rw [Treap.get_dif, ite_eq_right hb]
       exact h
     · rintro ⟨k, h0, rfl⟩
       have h : (Treap.get (Treap.dif a b) k).isSome = true := h0
       rw [Treap.get_dif] at h
       by_cases hb : Treap.has b k = true
-      · rw [if_pos hb] at h
+      · rw [ite_eq_left hb] at h
         cases h
-      · rw [if_neg hb] at h
+      · rw [ite_eq_right hb] at h
         refine ⟨⟨k, h, rfl⟩, ?_⟩
         rintro ⟨k', h', e⟩
         apply hb

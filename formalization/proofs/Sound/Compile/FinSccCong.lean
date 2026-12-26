@@ -392,12 +392,12 @@ theorem sweepOne_cong {T T' : Tab} {scc bs as : List Bell} (hsub : ∀ x ∈ scc
   simp only [hd] at h h'
   cases hdd : swDirty T scc st b with
   | false =>
-    simp only [hdd, Bool.not_false, if_true, Option.some.injEq] at h h'
+    simp only [hdd, Bool.not_false, ite_true, Option.some.injEq] at h h'
     subst h
     subst h'
     exact ⟨rfl, rfl, HC⟩
   | true =>
-    simp only [hdd, Bool.not_true, Bool.false_eq_true, if_false, Option.map_eq_some_iff] at h h'
+    simp only [hdd, Bool.not_true, Bool.false_eq_true, ite_false, Option.map_eq_some_iff] at h h'
     obtain ⟨⟨o, ml1, c1⟩, hm, rfl⟩ := h
     obtain ⟨⟨o', ml1', c1'⟩, hm', rfl⟩ := h'
     obtain ⟨eo, e2, HC2⟩ := sweepMember_cong hsub hA hab HT HC true _ top ml hb hm hm'
@@ -459,12 +459,12 @@ theorem sweepLoop_cong {T T' : Tab} {scc order bs as : List Bell} (hsub : ∀ x 
       rw [e1, e2] at h'
       cases ha : sy.any with
       | false =>
-        simp only [ha, Bool.not_false, if_true, Option.some.injEq] at h h'
+        simp only [ha, Bool.not_false, ite_true, Option.some.injEq] at h h'
         subst h
         subst h'
         exact hx
       | true =>
-        simp only [ha, Bool.not_true, Bool.false_eq_true, if_false] at h h'
+        simp only [ha, Bool.not_true, Bool.false_eq_true, ite_false] at h h'
         exact ih k' _ (mly, cy, lgy) (mly, cy', lgy') r r' ⟨rfl, HCy⟩ h h'
 
 /-- One member of the final pass. -/
@@ -555,12 +555,12 @@ theorem compileScc_congA {T T' : Tab} {fuel fuel' : Nat} {scc order bs as : List
     rw [hnot']
     exact Bool.false_ne_true
   unfold compileScc at h h'
-  rw [if_neg hn] at h
-  rw [if_neg hn', alone_agree hsub HT] at h'
+  rw [ite_eq_right hn] at h
+  rw [ite_eq_right hn', alone_agree hsub HT] at h'
   by_cases hal : alone T scc = true
-  · rw [if_pos hal] at h h'
+  · rw [ite_eq_left hal] at h h'
     exact final_cong hsub hA hab HT false [] HC h h'
-  · rw [if_neg hal] at h h'
+  · rw [ite_eq_right hal] at h h'
     simp only [Option.bind_eq_some_iff] at h h'
     obtain ⟨m, hmay, x, hx, hf⟩ := h
     obtain ⟨m', hmay', x', hx', hf'⟩ := h'

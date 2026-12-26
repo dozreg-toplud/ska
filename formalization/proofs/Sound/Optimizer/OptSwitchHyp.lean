@@ -311,7 +311,7 @@ theorem revFold_count_adds {o k : Nat} {b : Blob} (hmem : o ∈ topo) (hb : Hoon
     · subst e
       refine Nat.le_trans ?_ (revFold_count_mono ks _)
       unfold revStep
-      rw [hb]; simp only [if_pos hmem]
+      rw [hb]; simp only [ite_eq_left hmem]
       have := inner_count_adds k' k (getJmps b.fin) acc
       omega
     · exact revFold_count_adds hmem hb ks _ (by rcases List.mem_cons.mp h with h | h; exact absurd h.symm e; exact h)

@@ -78,8 +78,8 @@ theorem OpsV.frontEnt {s : GenSf TM} {gb : Gen TM} {e : LazyEnt LS} {Eb : List (
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest
     exact e
-  have hat : ∀ x, x = e.o → at1 e.o K x = K := fun x hx => by unfold at1; rw [if_pos hx]
-  have hnat : ∀ x, x ≠ e.o → at1 e.o K x = [] := fun x hx => by unfold at1; rw [if_neg hx]
+  have hat : ∀ x, x = e.o → at1 e.o K x = K := fun x hx => by unfold at1; rw [ite_eq_left hx]
+  have hnat : ∀ x, x ≠ e.o → at1 e.o K x = [] := fun x hx => by unfold at1; rw [ite_eq_right hx]
   have hin : ∀ ρ, ρ ∈ nw → EntsAt Eb e.o ρ := fun ρ h => by
     obtain ⟨q, hq, hρ⟩ := (hEr ρ).1 h
     exact ⟨q, hq, hEb q hq, hρ⟩

@@ -104,8 +104,8 @@ theorem intoLS_lift (nex : NextL LS) (axe : Nat) (s : GenSf TM) (hs : ∀ l, Hoo
   unfold intoLoopLS intoLoopL
   refine liftP_bind (fun _ _ => rfl) (fun ⟨sh, st⟩ s hs => ?_) s hs
   by_cases hc : nex.laz.ents.isEmpty = true
-  · simp only [hc, if_true]; rfl
-  · simp only [hc, if_false]
+  · simp only [hc, ite_true]; rfl
+  · simp only [hc, ite_false]
     exact liftP_bind (spinInto_lift axe nex.laz.ents) (fun ⟨hd, tl⟩ _ _ => rfl) s hs
 
 /-- **(RUN) for the edit `[%10 [a v] q]` toward `[%next laz th]`, `mono` `&`** (`runH`), from a state with no

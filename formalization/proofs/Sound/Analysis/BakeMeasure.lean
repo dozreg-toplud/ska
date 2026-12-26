@@ -57,14 +57,14 @@ theorem normCD_canon : ∀ {c : Cape} {d : Noun} {p : Cape × Noun}, normCD c d 
     have cl := normCD_canon hl
     have cr := normCD_canon hr
     by_cases hnn : l.1 = Cape.no ∧ r.1 = Cape.no
-    · rw [if_pos hnn]; rfl
-    · rw [if_neg hnn]
+    · rw [ite_eq_left hnn]; rfl
+    · rw [ite_eq_right hnn]
       by_cases hy : (l.1 = Cape.yes ∨ l.1 = Cape.no) ∧ l.1 = r.1
-      · rw [if_pos hy]
+      · rw [ite_eq_left hy]
         rcases hy with ⟨hy1 | hy1, hy2⟩
         · simp only [hy1]; trivial
         · exact absurd ⟨hy1, hy2 ▸ hy1⟩ hnn
-      · rw [if_neg hy]
+      · rw [ite_eq_right hy]
         refine ⟨l.2, r.2, rfl, cl, cr, hnn, fun ⟨h1, h2⟩ => hy ⟨Or.inl h1, h1.trans h2.symm⟩⟩
 
 theorem normSockH_canon {s s' : Sock} (h : normSockH s = some s') : Canon s' := by

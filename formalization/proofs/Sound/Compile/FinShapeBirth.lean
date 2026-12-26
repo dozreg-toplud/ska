@@ -145,9 +145,9 @@ theorem softBond_inv {nex nexA : NextL LS} {region : List Nat} {st st' : GenSf T
     | some y => rw [hx] at f8; cases f8; rfl
   unfold entNe at hE
   by_cases hse : sureEmpty nex.laz.sure = true
-  · rw [if_pos hse] at hE
+  · rw [ite_eq_left hse] at hE
     cases hE
-  · rw [if_neg hse] at hE
+  · rw [ite_eq_right hse] at hE
     cases hE
     refine ⟨c, l, o, h, n, hl, by omega, by omega, by omega, hc, ?_, rfl, rfl, rfl, by simpa using hse⟩
     show g8.bo = st.g.bo + 4
@@ -211,7 +211,7 @@ theorem birth_rel {ρ : Rens} {rs : Comp.RSt LS} {st : GenSf TM} {n c : Nat} {su
     exact ⟨⟨Pc.norm hpc, HoonSet.mem_empty 0⟩, hse, Nat.lt_succ_self _⟩
   · rw [List.mem_singleton.1 h1, List.mem_singleton.1 h2]
   · unfold lazeEntNe
-    rw [if_neg (by rw [hse]; exact Bool.false_ne_true)]
+    rw [ite_eq_right (by rw [hse]; exact Bool.false_ne_true)]
 
 /-- A fresh label with its entry in front of entries that are owned. -/
 theorem own_cons_fresh {sofp : TM SoftPart} {K : List (LazyEnt LS)} {e : LazyEnt LS} {pp : SoftPart}
@@ -226,7 +226,7 @@ theorem own_cons_fresh {sofp : TM SoftPart} {K : List (LazyEnt LS)} {e : LazyEnt
       exact hK k hk (ek.trans h))
     rw [hz]
     split <;> omega
-  · rw [if_neg h] at hp
+  · rw [ite_eq_right h] at hp
     have := hO lb p hp
     have hb : (e.o == lb) = false := by
       simp
@@ -264,19 +264,19 @@ theorem walk_qpast {senv : ShapeEnv} {env : CallEnv} {p : Nomm}
       (∀ i, i < rs.idg → sofsHas rs1.sofs i = sofsHas rs.sofs i) ∧ ThOK s2 nexFol.th.there := by
     cases sff with
     | true =>
-      rw [if_pos rfl] at e2
+      rw [ite_eq_left rfl] at e2
       have e2' : some ((⟨Lazy.ofSure Sure.bunt, th⟩ : NextL LS), sB) = some (nexFol, s2) := e2
       cases e2'
-      exact ⟨noneL, rs, ρ, by rw [if_pos rfl]; rfl, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI, lazeOK_none _,
+      exact ⟨noneL, rs, ρ, by rw [ite_eq_left rfl]; rfl, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI, lazeOK_none _,
         fun x hx => absurd hx List.not_mem_nil, hO, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl,
         fun _ _ => rfl, hth⟩
     | false =>
-      rw [if_neg Bool.false_ne_true] at e2
+      rw [ite_eq_right Bool.false_ne_true] at e2
       obtain ⟨l2, rs1, ρ1, eS2, le1, R1, I1, ok1, fr1, O1, bo1, id1, K1, sf1, th1⟩ :=
         hQ (GoalS.next noneL) (CGoalL.next (Lazy.ofSure Sure.bunt) th) region rs sB s2 ρ nexFol K'
           (GoalR.next _ (relB_bunt BlkE.nil)) (lazeOK_none _) hI (fun e he => absurd he List.not_mem_nil) hO hK
           (fun lb hlb => by rw [List.mem_singleton.1 hlb]; exact hth) e2
-      exact ⟨l2, rs1, ρ1, by rw [if_neg Bool.false_ne_true]; exact eS2, le1, R1, I1, ok1, fr1, O1, bo1, id1, K1,
+      exact ⟨l2, rs1, ρ1, by rw [ite_eq_right Bool.false_ne_true]; exact eS2, le1, R1, I1, ok1, fr1, O1, bo1, id1, K1,
         sf1, th1⟩
   obtain ⟨lf0, rs1, ρ1, eQ, le1, R1, I1, ok1, fr1, O1, bo1, id1, K1, sf1, th1⟩ := first
   obtain ⟨l2', rs2, ρ2, pre3, eS3, le3, R3, I3, sof3, id3, bo3, ents3, hpre3, thP3⟩ :=
@@ -345,7 +345,7 @@ theorem walk_callTail {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
   rw [hsf] at e1'
   cases sof with
   | false =>
-    rw [if_neg Bool.false_ne_true] at e1'
+    rw [ite_eq_right Bool.false_ne_true] at e1'
     have e1'' : some ((⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 cb⟩ : NextL LS), sC) = some (nexArg, sD) := e1'
     cases e1''
     obtain ⟨lf0, rs1, lf, rs2, ρ2, eQ, eP, le2, R3, I3, ok3, fr3, O3, bo3, id3, K3, sf3, th3⟩ :=
@@ -362,10 +362,10 @@ theorem walk_callTail {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
     refine ⟨lf0, rs1, lf, rs2, l, rs', ρ', eQ, eP, ?_, fun h => (by cases h), le2.trans leL, RL, IL, frL, OL,
       by omega, by omega, fun k hk => (KL k hk).trans (K3 k hk),
       fun i hi => (sfL i (by omega)).trans (sf3 i hi), thL⟩
-    rw [if_neg Bool.false_ne_true]
+    rw [ite_eq_right Bool.false_ne_true]
     exact eL
   | true =>
-    rw [if_pos rfl] at e1'
+    rw [ite_eq_left rfl] at e1'
     obtain ⟨c, l0, o, h, n, rfl, ho, hh, hn, hc, bD, spD, soD, rfl, hse⟩ := softBond_inv e1'
     have hne := ord_ne_of_sure hse
     have bD' : sD.g.bo = sC.g.bo + 4 := bD
@@ -375,13 +375,13 @@ theorem walk_callTail {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
         show lb < sD.g.bo
         by_cases e : lb = n
         · omega
-        · rw [if_neg e] at hq
+        · rw [ite_eq_right e] at hq
           have := hI.lab lb q hq
           omega
       · have hx' : sD.g.bo ≤ x := hx
-        rw [soD, HoonMap.get_put, if_neg (by omega), HoonMap.get_del]
+        rw [soD, HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_del]
         have hcb' : cb < sC.g.bo := hcb.1
-        rw [if_neg (by show ¬ x = cb; omega)]
+        rw [ite_eq_right (by show ¬ x = cb; omega)]
         exact hI.top x (by omega)
     have OD : Own sD.sofp ([(⟨n, [], ⟨subNed, HoonSet.empty⟩⟩ : LazyEnt LS)] ++ K) := by
       rw [spD]
@@ -397,13 +397,13 @@ theorem walk_callTail {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
       · have := hK k hk
         omega
     have thD : ThOK sD h := ⟨by omega, by
-      rw [spD, HoonMap.get_put, if_neg (by omega)]
+      rw [spD, HoonMap.get_put, ite_eq_right (by omega)]
       exact labOK_none hI.lab _ (by omega)⟩
     have KD : ∀ k ∈ K, HoonMap.get sD.sofp k.o = HoonMap.get sC.sofp k.o := fun k hk => by
       have := hK k hk
-      rw [spD, HoonMap.get_put, if_neg (by omega)]
+      rw [spD, HoonMap.get_put, ite_eq_right (by omega)]
     have hsnD : HoonMap.get sD.sofp n = some ⟨o, 1, 1⟩ := by
-      rw [spD, HoonMap.get_put, if_pos rfl]
+      rw [spD, HoonMap.get_put, ite_eq_left rfl]
     obtain ⟨lf0, rs1, lf, rs2, ρ2, eQ, eP, le2, R3, I3, ok3, fr3, O3, bo3, id3, K3, sf3, th3⟩ :=
       walk_qpast hQ hcp hp' ID OD hKD thD e2 eP3
     have bo3' : sD.g.bo ≤ g3.bo := bo3
@@ -435,7 +435,7 @@ theorem walk_callTail {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
       le2.trans ((Rens.le_addMs _ _ _).trans leL), RL, IL, frL, OL, by omega, by omega,
       fun k hk => (KL k hk).trans ((K3 k (List.mem_append_right _ hk)).trans (KD k hk)),
       fun i hi => (sfL i (by show i < rs2.idg + 1; omega)).trans ((sfb i (by omega)).trans (sf3 i hi)), thL⟩
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     exact eL
 
 /-! ## The direct call -/
@@ -462,7 +462,7 @@ theorem shape_callDrop {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Nou
      dsimp only
      refine sm_bind (a := pu) (st1 := rs) (by rw [hpu]; rfl) ?_
      refine sm_bind eQ (sm_bind eP ?_)
-     rw [hd, if_pos rfl]
+     rw [hd, ite_eq_left rfl]
      exact eL)
   | pick => simp [dropG] at hdrop
   | done => simp [dropG] at hdrop
@@ -489,10 +489,10 @@ theorem shape_call {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {
    dsimp only
    refine sm_bind (a := pu) (st1 := rs) (by rw [hpu]; rfl) ?_
    refine sm_bind eQ (sm_bind eP ?_)
-   rw [hdrop, if_neg Bool.false_ne_true]
+   rw [hdrop, ite_eq_right Bool.false_ne_true]
    cases sofS with
    | false =>
-     rw [if_neg Bool.false_ne_true] at eL
+     rw [ite_eq_right Bool.false_ne_true] at eL
      obtain ⟨ls, rs3, eLs, eC⟩ := sm_bind_inv eL
      refine sm_bind ?_ eC
      refine sm_bind (a := ned) (st1 := rs2) ?_ ?_
@@ -504,7 +504,7 @@ theorem shape_call {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {
      · refine sm_bind (a := false) (st1 := rs2) (by rw [hsoft]; rfl) ?_
        exact eLs
    | true =>
-     rw [if_pos rfl] at eL
+     rw [ite_eq_left rfl] at eL
      obtain ⟨ls, rs3, eLs, eC⟩ := sm_bind_inv eL
      refine sm_bind ?_ eC
      refine sm_bind (a := ned) (st1 := rs2) ?_ ?_
@@ -517,7 +517,7 @@ theorem shape_call {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {
        have hE : lazeEntNe (⟨rs2.idg, [], ⟨ned, HoonSet.empty⟩⟩ : LazeEnt LS) =
            some ⟨rs2.idg, [], ⟨ned, HoonSet.empty⟩⟩ := by
          unfold lazeEntNe
-         rw [if_neg (by simp [sureEmptyO, hne rfl])]
+         rw [ite_eq_right (by simp [sureEmptyO, hne rfl])]
        refine sm_bind (a := rs2.idg) (st1 := ⟨rs2.idg + 1, rs2.sofs⟩) rfl ?_
        refine sm_bind (a := ()) (st1 := ⟨rs2.idg + 1, HoonSet.put rs2.sofs rs2.idg⟩) rfl ?_
        refine sm_bind (a := ⟨rs2.idg, [], ⟨ned, HoonSet.empty⟩⟩)
@@ -533,12 +533,12 @@ theorem softNew_step {ρ : Rens} {rs : Comp.RSt LS} {s sC : GenSf TM} {o cb : Na
     cb = o ∧ StI ρ rs sC ∧ sC.sofp = s.sofp ∧ sC.g = s.g ∧ sC.isSoft o = sof := by
   cases sof with
   | false =>
-    rw [if_neg Bool.false_ne_true] at e6
+    rw [ite_eq_right Bool.false_ne_true] at e6
     have e6' : some (o, s) = some (cb, sC) := e6
     cases e6'
     exact ⟨rfl, hI, rfl, rfl, by show (HoonMap.get s.soft o).isSome = false; rw [hsoft0]; rfl⟩
   | true =>
-    rw [if_pos rfl] at e6
+    rw [ite_eq_left rfl] at e6
     obtain ⟨u, s6, e, e6r⟩ := bind_some e6
     obtain ⟨c, hc⟩ := hm s
     rw [hc] at e
@@ -548,10 +548,10 @@ theorem softNew_step {ρ : Rens} {rs : Comp.RSt LS} {s sC : GenSf TM} {o cb : Na
     refine ⟨rfl, hI.withTop hI.lab (Nat.le_refl _) (fun x hx => ?_), rfl, rfl, ?_⟩
     · have hx' : s.g.bo ≤ x := hx
       show HoonMap.get (HoonMap.put s.soft o c) x = Option.none
-      rw [HoonMap.get_put, if_neg (by omega)]
+      rw [HoonMap.get_put, ite_eq_right (by omega)]
       exact hI.top x hx'
     · show (HoonMap.get (HoonMap.put s.soft o c) o).isSome = true
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
       rfl
 
 set_option maxHeartbeats 1600000 in
@@ -736,10 +736,10 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
       have hG' := GoalR.next (sofs := rs.sofs) (sofp := st.sofp) (ρ := ρ) th0 R
       dsimp only at hrun
       by_cases h : (env.pure b && noneEquivalentL laz) = true
-      · rw [if_pos h] at hrun
+      · rw [ite_eq_left h] at hrun
         dsimp only at hrun
         n2_drop (Option.none)
-      · rw [if_neg h] at hrun
+      · rw [ite_eq_right h] at hrun
         dsimp only at hrun
         have hdr : (pu && dropG (GoalS.next l)) = false := by
           show (pu && noneEq l) = false
@@ -769,10 +769,10 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
         have hG' := GoalR.next (sofs := rs.sofs) (sofp := st.sofp) (ρ := ρ) th0 R
         dsimp only at hrun
         by_cases h : (env.pure b && noneEquivalentL laz) = true
-        · rw [if_pos h] at hrun
+        · rw [ite_eq_left h] at hrun
           dsimp only at hrun
           n2_drop (some kk)
-        · rw [if_neg h] at hrun
+        · rw [ite_eq_right h] at hrun
           dsimp only at hrun
           have hdr : (pu && dropG (GoalS.next l)) = false := by
             show (pu && noneEq l) = false

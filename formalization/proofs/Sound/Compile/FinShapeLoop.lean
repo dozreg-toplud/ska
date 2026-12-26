@@ -41,17 +41,17 @@ def sv (c : Cache) (k : Bell) : NeedOrd := (get c.sure k).getD NeedOrd.none
 
 theorem nv_put_ne {top ml : Tbl NeedOrd} {b k : Bell} (v : NeedOrd) (h : b ≠ k) :
     nv top (put ml b v) k = nv top ml k := by
-  unfold nv; rw [get_put, if_neg h]
+  unfold nv; rw [get_put, ite_eq_right h]
 
 theorem nv_put_eq (top ml : Tbl NeedOrd) (b : Bell) (v : NeedOrd) : nv top (put ml b v) b = v := by
-  unfold nv; rw [get_put, if_pos rfl]; rfl
+  unfold nv; rw [get_put, ite_eq_left rfl]; rfl
 
 theorem sv_put_ne {c : Cache} {b k : Bell} (v : NeedOrd) (h : b ≠ k) :
     sv { c with sure := put c.sure b v } k = sv c k := by
-  unfold sv; show (get (put c.sure b v) k).getD _ = _; rw [get_put, if_neg h]
+  unfold sv; show (get (put c.sure b v) k).getD _ = _; rw [get_put, ite_eq_right h]
 
 theorem sv_put_eq (c : Cache) (b : Bell) (v : NeedOrd) : sv { c with sure := put c.sure b v } b = v := by
-  unfold sv; show (get (put c.sure b v) b).getD _ = _; rw [get_put, if_pos rfl]; rfl
+  unfold sv; show (get (put c.sure b v) b).getD _ = _; rw [get_put, ite_eq_left rfl]; rfl
 
 /-! ## A sweep compile that reports no change changed nothing that is read -/
 
@@ -116,11 +116,11 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
     intro k hk
     cases o.chg
     · rfl
-    · show get (put y.1.chg b (y.1.tick + 1)) k = _; rw [get_put, if_neg hk]
+    · show get (put y.1.chg b (y.1.tick + 1)) k = _; rw [get_put, ite_eq_right hk]
   have hB : o.chg = true →
       get (if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg) b = some (y.1.tick + 1) := by
     intro h; rw [h]
-    show get (put y.1.chg b (y.1.tick + 1)) b = _; rw [get_put, if_pos rfl]
+    show get (put y.1.chg b (y.1.tick + 1)) b = _; rw [get_put, ite_eq_left rfl]
   have hC : o.chg = false → get (if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg) b = get y.1.chg b := by
     intro h; rw [h]; rfl
   refine ⟨?_, ?_⟩
@@ -129,12 +129,12 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
     rw [get_put] at hr'
     by_cases hbb : b = b'
     · subst hbb
-      rw [if_pos rfl] at hr'
+      rw [ite_eq_left rfl] at hr'
       cases hr'
       refine ⟨Nat.succ_le_succ (Nat.zero_le _), Nat.le_refl _, ⟨scc, y.2.1, top, y.2.2.1, b, Kind.must, kp⟩,
         List.mem_cons_self, rfl, rfl, rfl, rfl, rfl, ⟨o, _, _, hs, ?_, ?_⟩, ?_⟩
-      · show get (put y.2.1 b o.need) b = some o.need; rw [get_put, if_pos rfl]
-      · show get (put y.2.2.1.sure b o.sur) b = some o.sur; rw [get_put, if_pos rfl]
+      · show get (put y.2.1 b o.need) b = some o.need; rw [get_put, ite_eq_left rfl]
+      · show get (put y.2.2.1.sure b o.sur) b = some o.sur; rw [get_put, ite_eq_left rfl]
       · intro k hk
         change (get (if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg) k).getD 0 < y.1.tick + 1 at hk
         show nv top y.2.1 k = nv top (put y.2.1 b o.need) k ∧
@@ -149,12 +149,12 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
             exact ⟨h1.symm, h2.symm⟩
         · rw [nv_put_ne _ hkb, sv_put_ne _ hkb]
           exact ⟨rfl, rfl⟩
-    · rw [if_neg hbb] at hr'
+    · rw [ite_eq_right hbb] at hr'
       obtain ⟨h1, hle, e, he, e1, e2, e3, e4, e5, ⟨o', m', c'', hs', hg1, hg2⟩, hk⟩ := hy.1 b' r hr'
       refine ⟨h1, Nat.le_succ_of_le hle, e, List.mem_cons_of_mem _ he, e1, e2, e3, e4, e5,
         ⟨o', m', c'', hs', ?_, ?_⟩, ?_⟩
-      · show get (put y.2.1 b o.need) b' = _; rw [get_put, if_neg hbb]; exact hg1
-      · show get (put y.2.2.1.sure b o.sur) b' = _; rw [get_put, if_neg hbb]; exact hg2
+      · show get (put y.2.1 b o.need) b' = _; rw [get_put, ite_eq_right hbb]; exact hg1
+      · show get (put y.2.2.1.sure b o.sur) b' = _; rw [get_put, ite_eq_right hbb]; exact hg2
       · intro k hk'
         change (get (if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg) k).getD 0 < r at hk'
         show nv top e.ml k = nv top (put y.2.1 b o.need) k ∧
@@ -196,15 +196,15 @@ theorem sweepOne_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y y' : Tic
   unfold sweepOne at h
   cases hr : get y.1.ran b with
   | none =>
-    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [hr, Bool.not_true, Bool.false_eq_true, ite_false] at h
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
     exact run_fix hb _ _ hy hs
   | some r =>
     cases hd : ((kids T scc b).any fun k => decide (r ≤ (get y.1.chg k).getD 0)) with
-    | false => simp only [hr, hd, Bool.not_false, if_true] at h; cases h; exact hy
+    | false => simp only [hr, hd, Bool.not_false, ite_true] at h; cases h; exact hy
     | true =>
-      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, ite_false] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
       exact run_fix hb _ _ hy hs
@@ -223,18 +223,18 @@ theorem sweepOne_any {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y y' : Tic
   unfold sweepOne at h
   cases hr : get y.1.ran b with
   | none =>
-    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [hr, Bool.not_true, Bool.false_eq_true, ite_false] at h
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨⟨o, ml', c'⟩, -, rfl⟩ := h
     exact Or.inr rfl
   | some r =>
     cases hd : ((kids T scc b).any fun k => decide (r ≤ (get y.1.chg k).getD 0)) with
     | false =>
-      simp only [hr, hd, Bool.not_false, if_true] at h
+      simp only [hr, hd, Bool.not_false, ite_true] at h
       cases h
       exact Or.inl ⟨by unfold dirtyB; rw [hr]; exact hd, rfl⟩
     | true =>
-      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, ite_false] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨⟨o, ml', c'⟩, -, rfl⟩ := h
       exact Or.inr rfl
@@ -282,12 +282,12 @@ theorem sweepLoop_fix {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} (hor
     have hr' : SwFix T scc top r := foldlM_inv_mem (sweepOne T scc top) (SwFix T scc top) order (st, x) r
       (fun s a s' ha hs hh => sweepOne_fix (hord a ha) hs hh) hx hr
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at h
+    · rw [ite_eq_left ha] at h
       cases h
       have ha' : r.1.any = false := by simpa using ha
       obtain ⟨hrr, hall⟩ := round_clean order (st, x) r hr ha'
       exact ⟨st, hx, hall⟩
-    · rw [if_neg ha] at h
+    · rw [ite_eq_right ha] at h
       exact sweepLoop_fix hord k { r.1 with any := false } r.2 x'
         (show SwFix T scc top ({ r.1 with any := false }, r.2) from hr') h
 

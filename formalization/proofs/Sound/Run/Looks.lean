@@ -30,7 +30,7 @@ theorem mem_looksIns (x y : Nat) (l : List Nat) : y ∈ looksIns x l ↔ y = x �
     · simp [h1]
     · by_cases h2 : a = x
       · subst h2; simp
-      · simp only [h1, h2, if_false, List.mem_cons, ih]
+      · simp only [h1, h2, ite_false, List.mem_cons, ih]
         constructor
         · rintro (h | h | h)
           · exact Or.inr (Or.inl h)
@@ -56,7 +56,7 @@ theorem looksIns_desc (x : Nat) {l : List Nat} (h : Desc l) : Desc (looksIns x l
     rw [List.pairwise_cons] at h
     unfold looksIns
     by_cases h1 : a < x
-    · simp only [h1, if_true]
+    · simp only [h1, ite_true]
       refine List.pairwise_cons.2 ⟨?_, List.pairwise_cons.2 h⟩
       intro b hb
       rcases List.mem_cons.1 hb with rfl | hb
@@ -64,9 +64,9 @@ theorem looksIns_desc (x : Nat) {l : List Nat} (h : Desc l) : Desc (looksIns x l
       · exact Nat.lt_trans (h.1 b hb) h1
     · by_cases h2 : a = x
       · subst h2
-        simp only [Nat.lt_irrefl, if_false, if_true]
+        simp only [Nat.lt_irrefl, ite_false, ite_true]
         exact List.pairwise_cons.2 h
-      · simp only [h1, h2, if_false]
+      · simp only [h1, h2, ite_false]
         refine List.pairwise_cons.2 ⟨?_, ih h.2⟩
         intro b hb
         rcases (mem_looksIns x b r).1 hb with rfl | hb

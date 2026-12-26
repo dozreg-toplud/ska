@@ -55,19 +55,19 @@ theorem layEdit_some : ∀ (axe : Nat), axe ≠ 0 → ∀ (rec don : Lay), ∃ l
     intro h0 rec don
     rw [layEdit]
     by_cases h1 : axe = 1
-    · exact ⟨don, by rw [if_pos h1]⟩
-    rw [if_neg h1]
+    · exact ⟨don, by rw [ite_eq_left h1]⟩
+    rw [ite_eq_right h1]
     by_cases hx : rec = Lay.x
-    · exact ⟨Lay.x, by rw [if_pos hx]⟩
-    rw [if_neg hx, dif_neg h0]
+    · exact ⟨Lay.x, by rw [ite_eq_left hx]⟩
+    rw [ite_eq_right hx, dite_eq_right h0]
     have h2 : 2 ≤ axe := by omega
     have hm := mas_pos axe h2
     have hml := mas_lt axe h2
     by_cases hc : cap axe = 2
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       obtain ⟨l, hl⟩ := ih (mas axe) hml (by omega) (layHed rec) don
       exact ⟨Lay.cell l (layTel rec), by rw [hl]; rfl⟩
-    · rw [if_neg hc]
+    · rw [ite_eq_right hc]
       obtain ⟨l, hl⟩ := ih (mas axe) hml (by omega) (layTel rec) don
       exact ⟨Lay.cell (layHed rec) l, by rw [hl]; rfl⟩
 
@@ -135,7 +135,7 @@ theorem allocRegsLax_ret : ∀ (ord : NeedOrd) (g : Gen TM), AllocO ord →
     obtain ⟨o2, n2, r2, p2, e2⟩ := h2
     have hne : ¬(h = Need.none ∧ t = Need.none) :=
       fun hh => hnn ⟨by rw [← e1, hh.1]; rfl, by rw [← e2, hh.2]; rfl⟩
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     have le1 := o1.le
     have le2 := o2.le
     refine Ret.pure ⟨o1.trans o2, ?_, ?_, ⟨hne, p1, p2⟩, by simp [needToOrd, e1, e2]⟩
@@ -248,10 +248,10 @@ theorem lazySoftOk_ret (lo : NeedOrd) : ∀ (es : List (LazyEnt LS)) (s : GenSf 
     obtain ⟨rfl, hb⟩ := h1
     cases b with
     | false =>
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       exact Ret.pure ⟨rfl, fun hf => by cases hf⟩
     | true =>
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       exact (lazySoftOk_ret lo rest s fun e' he' => h e' (List.mem_cons_of_mem _ he')).mono fun b' s2 h2 =>
         ⟨h2.1, fun hb' e' he' => by
           rcases List.mem_cons.1 he' with he' | he'
@@ -294,7 +294,7 @@ theorem lerfGateS_bunt {s : GenSf TM} {l : Need} {o : Nat} (hpl : HoonMap.get s.
     obtain ⟨⟨rfl, hg⟩, hsoft, hsofp⟩ := h1
     have k : KeepsL s s1 := ⟨by rw [hg]; exact KeepsR.refl _, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     dsimp only
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     exact Ret.pure k
 
 /-- **The gate of `+lerf` returns** at a label with `GateOK`, for a need `l` of the shape
@@ -325,8 +325,8 @@ theorem lerfGateS_ret {s : GenSf TM} {l : Need} {oLaz : Nat} {sur : Sure LS} {lo
     have hord' : lookOrd (needToOrd sur.ned) sur.lok = some (needToOrd t) := hord
     dsimp only
     by_cases hn : t = Need.none
-    · rw [if_pos hn]; exact Ret.pure (finL s1 k1)
-    · rw [if_neg hn]
+    · rw [ite_eq_left hn]; exact Ret.pure (finL s1 k1)
+    · rw [ite_eq_right hn]
       have hre1 : s.g.re ≤ s1.g.re := k1.g.re
       have hlt1 : ∀ x ∈ flattenNeed t, x < s1.g.re := fun x hx => by
         rcases hreg' x hx with h' | h'
@@ -360,12 +360,12 @@ theorem lerfGateS_ret {s : GenSf TM} {l : Need} {oLaz : Nat} {sur : Sure LS} {lo
         · cases hp'
         · rw [k.sofp] at hp'; exact hp'
       · show HoonMap.get (HoonMap.del s3.sofp oLaz) x = _
-        rw [HoonMap.get_del, if_neg hx, k.sofp]
+        rw [HoonMap.get_del, ite_eq_right hx, k.sofp]
     by_cases hn : t = Need.none
-    · rw [if_pos hn]; exact fin s1 k1
-    · rw [if_neg hn]
+    · rw [ite_eq_left hn]; exact fin s1 k1
+    · rw [ite_eq_right hn]
       show Ret (ite _ crashS _) s1 _
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       have ht1 : Tag s1.g sp.o := (htS sp hs).keep k1.g.keep
       refine Ret.bind (Ret.liftL (meetMoves_ret t l s1.g ht1 (by rw [hl]; exact hmov sp hs _ hord')))
         fun ops s2 k2 => ?_
@@ -413,8 +413,8 @@ theorem Ret.joinIf {α β : Type} {c : Prop} [Decidable c] {m : CMS TM α} {a : 
     (h1 : c → P a s) (h2 : ¬c → Ret m s P) (hk : ∀ x s', P x s' → Ret (k x) s' Q) :
     Ret (if c then k a else m >>= k) s Q := by
   by_cases hc : c
-  · rw [if_pos hc]; exact hk a s (h1 hc)
-  · rw [if_neg hc]; exact Ret.bind (h2 hc) hk
+  · rw [ite_eq_left hc]; exact hk a s (h1 hc)
+  · rw [ite_eq_right hc]; exact Ret.bind (h2 hc) hk
 
 /-- **`+lerf` returns**, under (N10-AXIS) of the two branches: what `LerfOK` asks. -/
 theorem lerfOK {q r : Nomm} (hq : Axis10 q) (hr : Axis10 r) : LerfOK q r := by
@@ -443,10 +443,10 @@ theorem lerfOK {q r : Nomm} (hq : Axis10 q) (hr : Axis10 r) : LerfOK q r := by
   obtain ⟨rfl, hok⟩ := h1
   cases ok with
   | false =>
-    rw [if_pos (by simp)]
+    rw [ite_eq_left (by simp)]
     exact Ret.pure (KeepsL.refl s)
   | true =>
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     have hmov := hok rfl
     refine Ret.bind (Ret.liftS (allocRegsLax_ret (laxOrd w a b) s.g (laxOrd_alloc _ w a b (Nat.le_refl _))))
       fun l s2 h2 => ?_

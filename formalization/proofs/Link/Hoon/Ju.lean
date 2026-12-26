@@ -217,10 +217,10 @@ theorem ju_del_gate {mug : Noun → Nat} (ctx : Noun) (hc : JuIn mug ctx) (b c a
       nock_open ju.del.battery
       by_cases e0 : e = A 0
       · subst e0
-        simp only [if_true] at h
+        simp only [ite_true] at h
         simp [nock_exec, hby, hin, by_arm, in_arm, hju, del_arm, del_in_arm,
           del_in_gate ctx ⟨hgo, hmo⟩ c (unUnit g) _ hd, del_gate ctx ⟨hgo, hmo⟩ b a out h]
-      · simp only [e0, if_false] at h
+      · simp only [e0, ite_false] at h
         have e0' : ¬ (A 0 = e) := Ne.symm e0
         simp [nock_exec, hby, hin, by_arm, in_arm, hju, del_in_arm, put_arm, e0',
           del_in_gate ctx ⟨hgo, hmo⟩ c (unUnit g) e hd, put_gate ctx ⟨hgo, hmo⟩ b e a out h]
@@ -264,8 +264,8 @@ theorem juGetF_some {mug : Noun → Nat} {a b : Noun} (h : IsMap mug a) :
     juGetF mug b a = some (if hx : ∃ s, Get a b s then hx.choose else A 0) := by
   unfold juGetF
   by_cases hx : ∃ s, Get a b s
-  · rw [getF_some h hx.choose_spec, dif_pos hx]; rfl
-  · rw [getF_none h (fun s hs => hx ⟨s, hs⟩), dif_neg hx]; rfl
+  · rw [getF_some h hx.choose_spec, dite_eq_left hx]; rfl
+  · rw [getF_none h (fun s hs => hx ⟨s, hs⟩), dite_eq_right hx]; rfl
 
 open Classical in
 /-- `+put:ju` on a map whose values are sets: the set under `b` gains `c`,

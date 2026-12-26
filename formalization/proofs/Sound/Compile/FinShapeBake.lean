@@ -30,8 +30,8 @@ theorem toOrd_eq_none {a : Need} : needToOrd a = NeedOrd.none ↔ a = Need.none 
 theorem toOrd_consNeed (a b : Need) : needToOrd (consNeed a b) = consOrd (needToOrd a) (needToOrd b) := by
   unfold consNeed consOrd
   by_cases h : a = Need.none ∧ b = Need.none
-  · rw [if_pos h, if_pos ⟨toOrd_eq_none.2 h.1, toOrd_eq_none.2 h.2⟩]; rfl
-  · rw [if_neg h, if_neg (fun h' => h ⟨toOrd_eq_none.1 h'.1, toOrd_eq_none.1 h'.2⟩)]; rfl
+  · rw [ite_eq_left h, ite_eq_left ⟨toOrd_eq_none.2 h.1, toOrd_eq_none.2 h.2⟩]; rfl
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h ⟨toOrd_eq_none.1 h'.1, toOrd_eq_none.1 h'.2⟩)]; rfl
 
 /-- `+need-fits` reads the shape of a need. -/
 theorem needFits_toOrd : ∀ (ned : Need) (d : Noun), needFits ned d = ordFits (needToOrd ned) d
@@ -64,11 +64,11 @@ theorem bakeGo_ord : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r :
     simp only [needToOrd, bakeNeedOrd, hf, Option.bind_some]
     cases fit with
     | true =>
-      simp only [if_true, Option.map_eq_some_iff] at h
+      simp only [ite_true, Option.map_eq_some_iff] at h
       obtain ⟨i, -, rfl⟩ := h
       rfl
     | false =>
-      simp only [Bool.false_eq_true, if_false, Option.some.injEq] at h
+      simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at h
       subst h
       rfl
   | Need.this x, k, imm, r, h => by
@@ -79,11 +79,11 @@ theorem bakeGo_ord : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r :
     simp only [needToOrd, bakeNeedOrd, hf, Option.bind_some]
     cases fit with
     | true =>
-      simp only [if_true, Option.map_eq_some_iff] at h
+      simp only [ite_true, Option.map_eq_some_iff] at h
       obtain ⟨i, -, rfl⟩ := h
       rfl
     | false =>
-      simp only [Bool.false_eq_true, if_false, Option.some.injEq] at h
+      simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at h
       subst h
       rfl
   | Need.lax g x a b, k, imm, r, h => by
@@ -91,11 +91,11 @@ theorem bakeGo_ord : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r :
     obtain ⟨fit, hf, h⟩ := h
     cases fit with
     | true =>
-      simp only [if_true, Option.map_eq_some_iff] at h
+      simp only [ite_true, Option.map_eq_some_iff] at h
       obtain ⟨i, hi, -⟩ := h
       simp only [bakeAll] at hi
       cases hi
-    | false => simp only [Bool.false_eq_true, if_false] at h; cases h
+    | false => simp only [Bool.false_eq_true, ite_false] at h; cases h
   | Need.pair p q, k, imm, r, h => by
     simp only [bakeGo, Option.bind_eq_some_iff] at h
     obtain ⟨fit, hf, h⟩ := h
@@ -104,13 +104,13 @@ theorem bakeGo_ord : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r :
     simp only [needToOrd, bakeNeedOrd, hf, Option.bind_some]
     cases fit with
     | true =>
-      simp only [if_true, Option.map_eq_some_iff] at h
+      simp only [ite_true, Option.map_eq_some_iff] at h
       obtain ⟨i, -, rfl⟩ := h
       rfl
     | false =>
-      simp only [Bool.false_eq_true, if_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      simp only [Bool.false_eq_true, ite_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨l, hl, r', hr, rfl⟩ := h
-      simp only [Bool.false_eq_true, if_false, bakeGo_ord p _ _ l hl, bakeGo_ord q _ _ r' hr, Option.bind_some,
+      simp only [Bool.false_eq_true, ite_false, bakeGo_ord p _ _ l hl, bakeGo_ord q _ _ r' hr, Option.bind_some,
         Option.map_some, toOrd_consNeed]
   | Need.both x a b, k, imm, r, h => by
     simp only [bakeGo, Option.bind_eq_some_iff] at h
@@ -120,13 +120,13 @@ theorem bakeGo_ord : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r :
     simp only [needToOrd, bakeNeedOrd, hf, Option.bind_some]
     cases fit with
     | true =>
-      simp only [if_true, Option.map_eq_some_iff] at h
+      simp only [ite_true, Option.map_eq_some_iff] at h
       obtain ⟨i, -, rfl⟩ := h
       rfl
     | false =>
-      simp only [Bool.false_eq_true, if_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      simp only [Bool.false_eq_true, ite_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨l, hl, r', hr, rfl⟩ := h
-      simp only [Bool.false_eq_true, if_false, bakeGo_ord a _ _ l hl, bakeGo_ord b _ _ r' hr, Option.bind_some,
+      simp only [Bool.false_eq_true, ite_false, bakeGo_ord a _ _ l hl, bakeGo_ord b _ _ r' hr, Option.bind_some,
         Option.map_some, ← toOrd_consNeed]
       cases consNeed l.1 r'.1 <;> rfl
 
@@ -143,7 +143,7 @@ theorem shape_of_sum {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
   | void => cases h1
   | mk cape dat =>
     unfold sweepRes at h1
-    simp only [if_true, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h1
+    simp only [ite_true, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h1
     obtain ⟨⟨l, st1⟩, -, col, hcol, shape, hshape, sur, -, rfl⟩ := h1
     unfold memberRes at h2
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h2

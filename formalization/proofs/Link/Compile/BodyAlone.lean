@@ -106,9 +106,9 @@ theorem ifx_end {lib : Lib} {fin lsN jhN outC : Noun} {sc : FinMap Bell Unit}
     rw [← hS1]
     by_cases ha : a ∈ (S x).1
     · obtain ⟨s, -, hs⟩ := hin a ha
-      rw [if_pos ha, hn' a, hs]
+      rw [ite_eq_left ha, hn' a, hs]
       rfl
-    · rw [if_neg ha]
+    · rw [ite_eq_right ha]
       exact (hout a ha).2
   · -- the bells entered are the bells with a new straight
     show b ∈ bs ↔ (Treap.get n' b ≠ none ∧ Treap.get c.1.nary b = none)

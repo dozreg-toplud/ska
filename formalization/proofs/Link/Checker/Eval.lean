@@ -81,7 +81,7 @@ theorem m_9 {x c core arm y : Noun} {ax : Nat} (h1 : M lib gul x c core)
 theorem m_10 {x v tgt tg w y : Noun} {ax : Nat} (h0 : ax ≠ 0) (h1 : M lib gul x tgt tg)
     (h2 : M lib gul x v w) (h3 : edit? ax w tg = some y) :
     M lib gul x (C (A 10) (C (C (A ax) v) tgt)) y := by
-  unfold M at *; rw [minkR_op10, if_neg h0, h1, tbind_zero, h2, tbind_zero, h3]; rfl
+  unfold M at *; rw [minkR_op10, ite_eq_right h0, h1, tbind_zero, h2, tbind_zero, h3]; rfl
 
 theorem m_11s {x nx y : Noun} (tag : Nat) (h : M lib gul x nx y) :
     M lib gul x (C (A 11) (C (A tag) nx)) y := by

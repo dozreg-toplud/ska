@@ -131,8 +131,8 @@ theorem allocRegs_ord : ∀ (n : NeedOrd) {g g' : Comp.Gen TM} {nd : Need}, need
     obtain ⟨a1, a2⟩ := allocRegs_ord p e1
     obtain ⟨b1, b2⟩ := allocRegs_ord q e2
     by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; cases h
+    · rw [ite_eq_right hc] at h
       obtain ⟨rfl, rfl⟩ := pureC_inv h
       exact ⟨by simp only [needToOrd, a1, b1], by rw [b2, a2]⟩
   | NeedOrd.both p q, g, g', nd, h => by
@@ -143,8 +143,8 @@ theorem allocRegs_ord : ∀ (n : NeedOrd) {g g' : Comp.Gen TM} {nd : Need}, need
     obtain ⟨a1, a2⟩ := allocRegs_ord p e1
     obtain ⟨b1, b2⟩ := allocRegs_ord q e2
     by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; cases h
+    · rw [ite_eq_right hc] at h
       obtain ⟨rfl, rfl⟩ := pureC_inv h
       exact ⟨by simp only [needToOrd, a1, b1], by rw [b2, a2, re_inv e0]⟩
   | NeedOrd.lax p q, g, g', nd, h => by
@@ -215,7 +215,7 @@ theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : N
     exact ⟨_, hsh, Or.inl ⟨hr.symm, rfl, hs.symm⟩⟩
   | true =>
     dsimp only [Bool.not_true] at h2
-    rw [if_neg (by simp)] at h2
+    rw [ite_eq_right (by simp)] at h2
     obtain ⟨l1, s3, e3, h3⟩ := bind_some h2
     clear h2
     obtain ⟨g3, f3, hs3⟩ := liftS_inv e3
@@ -226,9 +226,9 @@ theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : N
           (pure (some (⟨⟨⟨x.1, nex.laz.sure.lok⟩, []⟩, jmp0 o⟩ : NextL LS)) : CMS TM (Option (NextL LS)))) sX =
           some (res, st') := by
       by_cases hd : s.g.drop = true
-      · rw [if_pos hd] at h5
+      · rw [ite_eq_left hd] at h5
         exact ⟨_, h5⟩
-      · rw [if_neg hd] at h5
+      · rw [ite_eq_right hd] at h5
         obtain ⟨u, s6, e6, h6⟩ := bind_some h5
         exact ⟨_, h6⟩
     obtain ⟨⟨ned, ops⟩, s7, e7, h7⟩ := bind_some h6

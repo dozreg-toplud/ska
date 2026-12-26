@@ -564,7 +564,7 @@ theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) 
     have ho0 : o = 0 := by cases hπG; rfl
     subst ho0
     have h0 : g.rev 0 = [] := awa_rev_zero ht hI.rev
-    rw [if_pos h0] at hst
+    rw [ite_eq_left h0] at hst
     cases hst
     rw [h0] at him hed
     simp only [aliasStartImms, Option.some.injEq] at him
@@ -594,7 +594,7 @@ theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) 
     have hpbq' : HoonMap.get g.new q = some pbq := by rw [← hGq q hqpre]; exact hpbq
     have hq : q ∈ g.rev o := by rw [← hjgo]; exact hA.lst q pbq jg hqpre hpbq' hjg (hjgo ▸ hopre)
     have h0 : g.rev o ≠ [] := List.ne_nil_of_mem hq
-    rw [if_neg h0] at hst
+    rw [ite_eq_right h0] at hst
     obtain ⟨lq, mq, hlq, hmq, -, -, -⟩ := hI.ends q bq jq pbq hqpre hbq hjq hpbq'
     obtain ⟨himq, hnq⟩ := hA.ends q bq jq lq mq p' hqpre hbq hjq hlq hmq hπq
     refine ⟨fun n r hr => Or.inl (himq n r (ast_imms_sub him hq hmq n r hr)), ?_, hold⟩
@@ -748,7 +748,7 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
       · rw [sst_drop_new h2 hd, hnew0] at hpb; cases hpb
       · obtain ⟨info, imms, b, edges, loc0, rb, rf, e1, e2, e3, e4, e5, e6, e7, e8⟩ := awa_block_parts h2 hd
         subst e8
-        simp only [HoonMap.get_put, if_true, Option.some.injEq] at hpb
+        simp only [HoonMap.get_put, ite_true, Option.some.injEq] at hpb
         subst hpb
         obtain ⟨⟨j0, hj0, hj0t⟩, hkeep⟩ := afin_jmps e7 hj
         exact hkeep (by rw [← hj0t]; exact hI.pend q b j0 hoT hopre e3 hj0)
@@ -772,7 +772,7 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
         (fun k x => hsrc q b k x (ssk_bpath_reach (bpath_sub hGs hπ) q List.mem_cons_self) ⟨pre, l, g, hto, h1, hd⟩ hb)
         (by rw [List.take_length]; exact e6)
       have hGo' : HoonMap.get gF.new q = some { par := b.par, body := rb.1, fin := rf.1 } := by
-        rw [hGo]; simp only [HoonMap.get_put, if_true]
+        rw [hGo]; simp only [HoonMap.get_put, ite_true]
       exact ⟨fun n r hr => lift hGo' (hT0.imm n r hr), fun r i x hr hx => lift hGo' (hT0.names r i x hr hx)⟩
   · -- the `old` of the definitions of a walked jumping block
     have hπb : BPath bl (q :: p) := bpath_sub hGs hπ
@@ -800,7 +800,7 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
       rw [hb] at e3; cases e3
       subst e8
       have hGo' : HoonMap.get gF.new q = some { par := b.par, body := rb.1, fin := rf.1 } := by
-        rw [hGo]; simp only [HoonMap.get_put, if_true]
+        rw [hGo]; simp only [HoonMap.get_put, ite_true]
       show Av (q :: p) (rb.2.old d)
       rcases List.mem_append.mp hdd with hm | hm
       · -- a parameter keeps its own name

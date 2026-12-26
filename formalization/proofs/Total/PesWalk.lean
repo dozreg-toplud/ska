@@ -185,11 +185,11 @@ theorem goW {p q : NeedOrd} {h t : Need} {req : List (Nat × Need)} {g g' : Comp
   by_cases c : hed = Need.none ∧ tel = Need.none
   · have hrun' : (if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, q2 ++ (q1 ++ req)) :
         CM TM (Need × List (Nat × Need))) g2 = some ((nd, req'), g') := hrun
-    rw [if_pos c] at hrun'
+    rw [ite_eq_left c] at hrun'
     cases hrun'
   · have hrun' : (if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, q2 ++ (q1 ++ req)) :
         CM TM (Need × List (Nat × Need))) g2 = some ((nd, req'), g') := hrun
-    rw [if_neg c] at hrun'
+    rw [ite_eq_right c] at hrun'
     have e3 : some ((mk hed tel, q2 ++ (q1 ++ req)), g2) = some ((nd, req'), g') := hrun'
     cases e3
     exact ⟨u1.trans u2, c2.trans c1, q2 ++ q1, hed, tel, rfl, (List.append_assoc _ _ _).symm,

@@ -82,13 +82,13 @@ theorem compileUnary_opt (hU : UnaryOpt) {T : Drv.Tab} {scc order : List Bell} (
     | some nd => exact ⟨nd, rfl, snormO_shapeOK nd (ht.hot k nd hhot)⟩
     | none =>
       by_cases hs : k ∈ scc
-      · simp only [if_pos hs]
+      · simp only [ite_eq_left hs]
         refine ⟨_, rfl, ?_⟩
         rw [get_map]
         cases h1 : Drv.get r.1 k with
         | some s => exact snormO_shapeOK _ (p3 k s h1)
         | none => trivial
-      · simp only [if_neg hs]
+      · simp only [ite_eq_right hs]
         obtain ⟨s, hs'⟩ := Option.isSome_iff_exists.mp (p2 k (Or.inl (hord k hk hhot hs)))
         rw [hs']
         exact ⟨s.need, rfl, snormO_shapeOK _ (p1 k s hs')⟩

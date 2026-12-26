@@ -65,12 +65,12 @@ theorem ifRe_some {c : Bool} {a p : Nat} {g g' : Comp.Gen TM}
       ((c = true ∧ p = g.re ∧ g'.re = g.re + 1) ∨ (c = false ∧ p = a ∧ g'.re = g.re)) := by
   cases c with
   | true =>
-    rw [if_pos rfl] at h
+    rw [ite_eq_left rfl] at h
     have h' : some (g.re, { g with re := g.re + 1 }) = some (p, g') := h
     cases h'
     exact ⟨rfl, rfl, rfl, rfl, Or.inl ⟨rfl, rfl, rfl⟩⟩
   | false =>
-    rw [if_neg (by simp)] at h
+    rw [ite_eq_right (by simp)] at h
     have h' : some (a, g) = some (p, g') := h
     cases h'
     exact ⟨rfl, rfl, rfl, rfl, Or.inr ⟨rfl, rfl, rfl⟩⟩
@@ -350,11 +350,11 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
       intro op hop
       rcases List.mem_append.1 hop with c' | c'
       · by_cases e : h = Need.none
-        · rw [if_pos e] at c'; cases c'
-        · rw [if_neg e] at c'; exact Or.inl ⟨e, List.mem_singleton.1 c'⟩
+        · rw [ite_eq_left e] at c'; cases c'
+        · rw [ite_eq_right e] at c'; exact Or.inl ⟨e, List.mem_singleton.1 c'⟩
       · by_cases e : t = Need.none
-        · rw [if_pos e] at c'; cases c'
-        · rw [if_neg e] at c'; exact Or.inr ⟨e, List.mem_singleton.1 c'⟩
+        · rw [ite_eq_left e] at c'; cases c'
+        · rw [ite_eq_right e] at c'; exact Or.inr ⟨e, List.mem_singleton.1 c'⟩
     have hsrh : src ≠ rh := by omega
     have hsrt : src ≠ rt := by omega
     obtain ⟨e6x, e6bo, e6re, e6c, e6d, e6get, R6⟩ := reg_emit (B := B) (lo0 := lo0) (fun _ => g.bo + 2)
@@ -483,7 +483,7 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
       (by intro x b j hx hb hj y hy hy' hlt
           have h1 : j.there = g.bo := (R3'.jmp x b j hx hb hj).2.1
           show j.there < (if y < g1.bo then lo0 else y)
-          rw [if_neg (by omega)]; omega)
+          rw [ite_eq_right (by omega)]; omega)
       (fun x r _ _ hh => Or.inl (Or.inl hh)) (fun x r _ hh => Or.inr hh)
       (fun r hh => Or.inl hh) (fun r hh => hh.elim)
       (fun r hh => Or.inl hh) (fun r hh => Or.inr hh)
@@ -630,19 +630,19 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
           · show j.there < (if y < g5.bo then (if y < g4.bo then (if y < g3.bo then
               (if y < g2.bo then (if y < g1.bo then lo0 else y) else y) else lot y) else loh y) else g.bo + 2)
             by_cases c5 : y < g5.bo
-            · rw [if_pos c5]
+            · rw [ite_eq_left c5]
               by_cases c4 : y < g4.bo
-              · rw [if_pos c4]
+              · rw [ite_eq_left c4]
                 by_cases c3 : y < g3.bo
-                · rw [if_pos c3, if_neg (by omega)]
+                · rw [ite_eq_left c3, ite_eq_right (by omega)]
                   exact hlt
-                · rw [if_neg c3]
+                · rw [ite_eq_right c3]
                   have := RT.lob y (by omega) c4
                   omega
-              · rw [if_neg c4]
+              · rw [ite_eq_right c4]
                 have := RH.lob y (by omega) c5
                 omega
-            · rw [if_neg c5]; omega)
+            · rw [ite_eq_right c5]; omega)
       (fun x r _ _ hh => Or.inl hh) (fun x r _ hh => hh)
       (fun r hh => Or.inl hh) (fun r hh => hh.elim)
       (fun r hh => hh) (fun r hh => hh.elim) (fun r _ hh => hh)

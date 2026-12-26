@@ -322,7 +322,7 @@ theorem proxy_inv {r o p : Nat} {g g' : Gen TM} (h : proxy r o g = some (p, g'))
   have h' : (if g.drop = true then some (g.re, ({ g with re := g.re + 1 } : Gen TM)) else
       (HoonMap.get g.tags o).map fun tag =>
         (g.re, ({ g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } : Gen TM))) = some (p, g') := h
-  rw [if_neg (by rw [hd]; simp)] at h'
+  rw [ite_eq_right (by rw [hd]; simp)] at h'
   cases ht : HoonMap.get g.tags o with
   | none => rw [ht] at h'; cases h'
   | some tag =>
@@ -345,15 +345,15 @@ theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : L
       hg rfl s s' e'⟩
   · intro k hk
     show HoonMap.get (HoonMap.put g.cond g.re (r, tag)) k = _
-    rw [HoonMap.get_put, if_neg (by omega)]
+    rw [HoonMap.get_put, ite_eq_right (by omega)]
   · intro k e hk
     have hk' : HoonMap.get (HoonMap.put g.cond g.re (r, tag)) k = some e := hk
     rw [HoonMap.get_put] at hk'
     by_cases hkk : k = g.re
-    · rw [if_pos hkk] at hk'
+    · rw [ite_eq_left hkk] at hk'
       cases hk'
       exact Or.inr ⟨by omega, by show k < g.re + 1; omega, by show r < g.re + 1; omega, hTg⟩
-    · rw [if_neg hkk] at hk'
+    · rw [ite_eq_right hkk] at hk'
       exact Or.inl hk'
   · intro s e hs _
     subst e
@@ -361,17 +361,17 @@ theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : L
       fun o b hb x hx => Nat.lt_succ_of_lt (hs.uses o b hb x hx), hs.sofp, hs.tagl,
       hs.dom.same (Nat.le_refl _) rfl rfl rfl rfl hs.soft.regs (fun x hx hn => by
         show HoonMap.get (HoonMap.put s.g.cond s.g.re (r, tag)) x = none
-        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]; exact hn), hs.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_succ _) (fun _ h => h) (fun _ _ h => h),
+        rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hx)]; exact hn), hs.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_succ _) (fun _ h => h) (fun _ _ h => h),
       hs.zero⟩
     intro k e hk
     have hk' : HoonMap.get (HoonMap.put s.g.cond s.g.re (r, tag)) k = some e := hk
     rw [HoonMap.get_put] at hk'
     show k < s.g.re + 1 ∧ e.1 < s.g.re + 1
     by_cases hkk : k = s.g.re
-    · rw [if_pos hkk] at hk'
+    · rw [ite_eq_left hkk] at hk'
       cases hk'
       exact ⟨by omega, by show r < s.g.re + 1; omega⟩
-    · rw [if_neg hkk] at hk'
+    · rw [ite_eq_right hkk] at hk'
       have := hs.cond k e hk'
       omega
 
@@ -393,7 +393,7 @@ theorem addOps_inv {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g =
       (HoonMap.get g.blocks o).map fun b =>
         ((), ({ g with blocks := HoonMap.put g.blocks o { b with body := K ++ b.body } } : Gen TM))) =
       some ((), g') := h
-  rw [if_neg (by rw [hd]; simp)] at h'
+  rw [ite_eq_right (by rw [hd]; simp)] at h'
   cases hb : HoonMap.get g.blocks o with
   | none => rw [hb] at h'; cases h'
   | some b =>
@@ -432,18 +432,18 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
         exact hS.prepB hP (by rw [e']) (hS.cel.prep (by rw [e']) (fun x => by rw [e']; exact hP.blocks x)
           (fun x _ => by
             by_cases hx : x = o
-            · rw [if_pos hx]; exact ⟨hKc, hKp⟩
-            · rw [if_neg hx]; exact ⟨opsCel_nil, noPx_nil _⟩))
+            · rw [ite_eq_left hx]; exact ⟨hKc, hKp⟩
+            · rw [ite_eq_right hx]; exact ⟨opsCel_nil, noPx_nil _⟩))
           (fun hs => (hS.monoC (es hs)).prep (K := fun x => if x = o then K else [])
             (fun _ _ _ _ _ hn => by rw [e']; exact hn) (fun x => by rw [e']; exact hP.blocks x)
             (fun x b hb => by
               by_cases hx : x = o
-              · rw [if_pos hx]; subst hx
+              · rw [ite_eq_left hx]; subst hx
                 exact Or.inr ⟨hKc, hc (es hs) x (hok.bare.lab x b0 hb0).1 rfl b hb⟩
-              · rw [if_neg hx]; exact Or.inl rfl))
-          (hS.once.ofPrep1 hP (by rw [e']) o (fun x hx => if_neg hx)
-            (by show (opDsts (if o = o then K else [])).Nodup; rw [if_pos rfl]; exact hKn)
-            (by show DefFresh s (opDsts (if o = o then K else [])); rw [if_pos rfl]; exact hKf)),
+              · rw [ite_eq_right hx]; exact Or.inl rfl))
+          (hS.once.ofPrep1 hP (by rw [e']) o (fun x hx => ite_eq_right hx)
+            (by show (opDsts (if o = o then K else [])).Nodup; rw [ite_eq_left rfl]; exact hKn)
+            (by show DefFresh s (opDsts (if o = o then K else [])); rw [ite_eq_left rfl]; exact hKf)),
       fun _ s s' e e' x _ hcx => by
         subst e
         intro b' hg'
@@ -473,27 +473,27 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
     rfl, rfl, rfl, ?_⟩
   · intro x _ hn
     show HoonMap.get (HoonMap.put g.blocks o _) x = _
-    rw [HoonMap.get_put, if_neg hn]
+    rw [HoonMap.get_put, ite_eq_right hn]
   · intro x b hb
     by_cases hx : x = o
     · subst hx
       rw [hb0] at hb
       cases hb
       exact ⟨{ b0 with body := K ++ b0.body },
-        by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, if_pos rfl], rfl⟩
-    · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, if_neg hx]; exact hb, rfl⟩
+        by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, ite_eq_left rfl], rfl⟩
+    · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, ite_eq_right hx]; exact hb, rfl⟩
   · intro s e hs hn
     subst e
     exact StOK_prep hs hP (fun x p hp y hy => by
       by_cases hx : x = o
-      · rw [if_pos hx] at hp; exact hK p hp y hy
-      · rw [if_neg hx] at hp; cases hp) (NoPl.at1 (hn o (hs.lab o b0 hb0).1 rfl).1 (hn o (hs.lab o b0 hb0).1 rfl).2)
+      · rw [ite_eq_left hx] at hp; exact hK p hp y hy
+      · rw [ite_eq_right hx] at hp; cases hp) (NoPl.at1 (hn o (hs.lab o b0 hb0).1 rfl).1 (hn o (hs.lab o b0 hb0).1 rfl).2)
   · intro b hb
     rw [get_unpM] at hb ⊢
     rw [hb0] at hb
     simp only [Option.map_some, Option.some.injEq] at hb
     show (HoonMap.get (HoonMap.put g.blocks o _) o).map _ = _
-    rw [HoonMap.get_put, if_pos rfl, ← hb]
+    rw [HoonMap.get_put, ite_eq_left rfl, ← hb]
     simp only [Option.map_some, renBlob, List.map_append]
 
 /-! ### A step without the clause (BLK-SHAPE)
@@ -576,27 +576,27 @@ theorem stepU_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g
     rfl, rfl, rfl, ?_⟩
   · intro x _ hn
     show HoonMap.get (HoonMap.put g.blocks o _) x = _
-    rw [HoonMap.get_put, if_neg hn]
+    rw [HoonMap.get_put, ite_eq_right hn]
   · intro x b hb
     by_cases hx : x = o
     · subst hx
       rw [hb0] at hb
       cases hb
       exact ⟨{ b0 with body := K ++ b0.body },
-        by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, if_pos rfl], rfl⟩
-    · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, if_neg hx]; exact hb, rfl⟩
+        by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, ite_eq_left rfl], rfl⟩
+    · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, ite_eq_right hx]; exact hb, rfl⟩
   · intro s e hs hn
     subst e
     exact StOK_prep hs hP (fun x p hp y hy => by
       by_cases hx : x = o
-      · rw [if_pos hx] at hp; exact hK p hp y hy
-      · rw [if_neg hx] at hp; cases hp) (NoPl.at1 (hn o (hs.lab o b0 hb0).1 rfl).1 (hn o (hs.lab o b0 hb0).1 rfl).2)
+      · rw [ite_eq_left hx] at hp; exact hK p hp y hy
+      · rw [ite_eq_right hx] at hp; cases hp) (NoPl.at1 (hn o (hs.lab o b0 hb0).1 rfl).1 (hn o (hs.lab o b0 hb0).1 rfl).2)
   · intro b hb
     rw [get_unpM] at hb ⊢
     rw [hb0] at hb
     simp only [Option.map_some, Option.some.injEq] at hb
     show (HoonMap.get (HoonMap.put g.blocks o _) o).map _ = _
-    rw [HoonMap.get_put, if_pos rfl, ← hb]
+    rw [HoonMap.get_put, ite_eq_left rfl, ← hb]
     simp only [Option.map_some, renBlob, List.map_append]
 
 /-! ## 2. What a step means at its block -/

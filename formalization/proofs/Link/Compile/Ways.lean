@@ -113,8 +113,8 @@ theorem ways_ord : ∀ (ents : List (WayEnt LS)) (ned : NeedOrd) (lok : LS) (ord
       rw [HoonMap.get_put]
       by_cases e : g = f
       · simp [e]
-      · simp only [e, if_false]
-        cases hs : (HoonMap.get m f).isSome <;> simp only [hs, if_true, if_false, Bool.false_eq_true] at hg
+      · simp only [e, ite_false]
+        cases hs : (HoonMap.get m f).isSome <;> simp only [hs, ite_true, ite_false, Bool.false_eq_true] at hg
         · rcases List.mem_cons.mp hg with h1 | h1
           · exact absurd h1 e
           · exact h g h1

@@ -426,14 +426,15 @@
 # `%11` static (Hoon 4267 to 4279; `mono` is not read).  The test `?=(hint-static p.nomm)` is settled before the run:
 # three branches (`%bout`, `%xray`, another tag), the tag a literal in the first two (the Nock compares it with the two
 # constants), both orientations of the two inequalities in the third; `hs` is the value of the model's test, for the
-# model's hypothesis (`open`) and for the model in the goal (`cache.unfold`).  `subst hsnd_eq`: the link of `+past-if`
-# is stated at `sndOf code.nomm`; its premise `h_snd` is `hpi` (from `hsnd` of the part by `soundFar_some`), closed by
+# model's hypothesis (`open`) and for the model in the goal (`cache.unfold`).  `hs` is under `PLift` because
+# `assumption` would else compare it with its goal, which evaluates `hintStatic` at the literal tag and does not end.
+# `subst hsnd_eq`: the link of `+past-if` is stated at `sndOf code.nomm`; its premise `h_snd` is `hpi` (from `hsnd` of the part by `soundFar_some`), closed by
 # the entry's own `disch`.
 's6/comp/$/run/$/^0/$@both-hint-static': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n11s tag q body)'),
     call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) nomm goal region',
     binders='(mono : Bool) (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False),
     cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) nomm goal region)', growtac='link_grow_past',
-               unfold='unfold Formalization.SkaModel.Total.stepS; (try simp (config := { decide := true }) only [hs, Bool.not_true, Bool.not_false, ↓reduceIte])'),
+               unfold='unfold Formalization.SkaModel.Total.stepS; (try simp (config := { decide := true }) only [hs.down, Bool.not_true, Bool.not_false, ↓reduceIte])'),
     ih=dict(vars=['q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']),
     disch='(first | (intro s hs; cases hs; assumption) | (intro _; exact hpi _))',
     # the cures (proofs/Link/Run/RunTrapHintsCons.lean), as `@both-hint-dynamic` of spec-27.txt has them
@@ -441,7 +442,7 @@
     imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
     alts=['link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
     use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/past-if/$', 's6/comp/$/lazy-bound/$'],
-    open="haveI := hRRd; subst hsnd_eq; have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hpi : ∀ ned, (soundFar cod.nomm 3 q ned).isSome = true := fun ned => (by obtain ⟨r, hr⟩ := Formalization.SkaModel.Total.soundFar_some 3 q hsnd_q ned; simp [hr]); rcases (by omega : (tag = 1953853282 ∨ tag = 2036429432) ∨ (¬ (tag = 1953853282) ∧ ¬ (1953853282 = tag) ∧ ¬ (tag = 2036429432) ∧ ¬ (2036429432 = tag))) with (hb | hb) | ⟨hb, hb', hx, hx'⟩ <;> (first | (have hs : hintStatic tag = true := (by rw [hb]; decide)) | (have hs : hintStatic tag = false := (by simp [hintStatic, HintTag.bout, HintTag.xray, hb, hx]))) <;> (try simp (config := { decide := true }) only [hs, Bool.not_true, Bool.not_false, ↓reduceIte] at he) <;> (try subst hb)"),
+    open="haveI := hRRd; subst hsnd_eq; have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hpi : ∀ ned, (soundFar cod.nomm 3 q ned).isSome = true := fun ned => (by obtain ⟨r, hr⟩ := Formalization.SkaModel.Total.soundFar_some 3 q hsnd_q ned; simp [hr]); rcases (by omega : (tag = 1953853282 ∨ tag = 2036429432) ∨ (¬ (tag = 1953853282) ∧ ¬ (1953853282 = tag) ∧ ¬ (tag = 2036429432) ∧ ¬ (2036429432 = tag))) with (hb | hb) | ⟨hb, hb', hx, hx'⟩ <;> (first | (have hs : PLift (hintStatic tag = true) := ⟨by rw [hb]; decide⟩) | (have hs : PLift (hintStatic tag = false) := ⟨by simp [hintStatic, HintTag.bout, HintTag.xray, hb, hx]⟩)) <;> (try simp (config := { decide := true }) only [hs.down, Bool.not_true, Bool.not_false, ↓reduceIte] at he) <;> (try subst hb)"),
 # the statement at `|` (the trap's, at the constructor), from the generic case at `RR := fun e => runLCS2 (env e) snd`
 's6/comp/$/run/$/^0/$@nary-hint-static': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n11s tag q body)'),
     binders='(tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],

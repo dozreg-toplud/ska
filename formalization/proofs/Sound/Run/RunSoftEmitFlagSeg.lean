@@ -331,7 +331,7 @@ theorem flag_seg {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
       rw [hm'a y hyB, hEoff y hyF, List.reverse_reverse]
       unfold closedFill
       refine fillTries_agree (N := s.g.re) _ _ _ (fun x hx => ?_) y hy
-      rw [← hmK, HoonMap.get_put, if_neg (by omega)]
+      rw [← hmK, HoonMap.get_put, ite_eq_right (by omega)]
       exact hf2 (fun y => y < s.g.re)
         (fun y hy => (P'.frame y hy).trans (fillOwn_agree H.own a a' hag y hy)) x hx
     · rw [read_agree hm'a hfB, hfF, hEf, List.all_reverse, fits_tops]

@@ -68,7 +68,7 @@ theorem awr_del_nodup {rev : Nat → List Nat} {k o : Nat} (h : ∀ o', (rev o')
 
 theorem awr_del_gone {rev : Nat → List Nat} {k o : Nat} (h : ∀ o', (rev o').Nodup) : o ∉ delJu rev k o k := by
   unfold delJu updA
-  simp only [if_true]
+  simp only [ite_true]
   exact (h k).not_mem_erase
 
 /-- The edges of a dropped block: deleted, and only they. -/
@@ -261,7 +261,7 @@ theorem arev_walk {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} :
       · rw [e, HoonMap.get_put] at hk
         by_cases ek : k = o
         · subst ek; exact Or.inr hR
-        · simp only [ek, if_false] at hk; exact Or.inl hk
+        · simp only [ek, ite_false] at hk; exact Or.inl hk
     · exact Or.inr hk
 
 /-- **Every block `+alias` keeps is reachable** in the blocks before, on

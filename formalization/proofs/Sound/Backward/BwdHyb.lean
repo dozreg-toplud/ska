@@ -44,7 +44,7 @@ theorem refS_eq {code : Bell → Option Nomm} {b : Bell} {y : Noun} {t : Trace} 
     (hb : code b = some nm) (hr : nommF libT gul code m t y nm = some r) : refS (gul := gul) code b y t = some r := by
   have h : ∃ r, ∃ nm m, code b = some nm ∧ nommF libT gul code m t y nm = some r := ⟨r, nm, m, hb, hr⟩
   unfold refS
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   obtain ⟨nm', m', hb', hr'⟩ := Classical.choose_spec h
   rw [hb] at hb'
   cases hb'
@@ -54,10 +54,10 @@ theorem refS_some {code : Bell → Option Nomm} {b : Bell} {y : Noun} {t : Trace
     (h : refS (gul := gul) code b y t = some r) : ∃ nm m, code b = some nm ∧ nommF libT gul code m t y nm = some r := by
   unfold refS at h
   by_cases hex : ∃ r, ∃ nm m, code b = some nm ∧ nommF libT gul code m t y nm = some r
-  · rw [dif_pos hex] at h
+  · rw [dite_eq_left hex] at h
     cases h
     exact Classical.choose_spec hex
-  · rw [dif_neg hex] at h
+  · rw [dite_eq_right hex] at h
     cases h
 
 /-- The outcome of the reference of the bell on SOME subject that fits it and splits to the arguments, if it
@@ -76,10 +76,10 @@ theorem refA_some {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
   unfold refA at h
   by_cases hex : ∃ r, ∃ nm x m, code b = some nm ∧ SkaModel.Fits b.less x ∧
       (need b).bind (fun nd => split nd x) = some vals ∧ nommF libT gul code m t x nm = some r
-  · rw [dif_pos hex] at h
+  · rw [dite_eq_left hex] at h
     cases h
     exact Classical.choose_spec hex
-  · rw [dif_neg hex] at h
+  · rw [dite_eq_right hex] at h
     cases h
 
 theorem refA_of {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {b : Bell} {vals : List Noun}
@@ -89,7 +89,7 @@ theorem refA_of {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {
   have h : ∃ r, ∃ nm x m, code b = some nm ∧ SkaModel.Fits b.less x ∧
       (need b).bind (fun nd => split nd x) = some vals ∧ nommF libT gul code m t x nm = some r :=
     ⟨r, nm, x, m, hb, hx, hv, hr⟩
-  exact ⟨Classical.choose h, by unfold refA; rw [dif_pos h]⟩
+  exact ⟨Classical.choose h, by unfold refA; rw [dite_eq_left h]⟩
 
 /-- The outcome of `+mink` on an indirect call, if it returns with some fuel. -/
 noncomputable def refN (u f : Noun) (gul : Noun := A 0) : Option Tone :=
@@ -107,7 +107,7 @@ theorem refN_eq {u f : Noun} {m : Nat} {r : Tone} (hr : minkF libT gul m [] u f 
     refN (gul := gul) u f = some r := by
   have h : ∃ r, ∃ m, minkF libT gul m [] u f = some r := ⟨r, m, hr⟩
   unfold refN
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   obtain ⟨m', hr'⟩ := Classical.choose_spec h
   exact congrArg some (minkF_det hr' hr)
 
@@ -115,10 +115,10 @@ theorem refN_some {u f : Noun} {r : Tone} (h : refN (gul := gul) u f = some r) :
     ∃ m, minkF libT gul m [] u f = some r := by
   unfold refN at h
   by_cases hex : ∃ r, ∃ m, minkF libT gul m [] u f = some r
-  · rw [dif_pos hex] at h
+  · rw [dite_eq_left hex] at h
     cases h
     exact Classical.choose_spec hex
-  · rw [dif_neg hex] at h
+  · rw [dite_eq_right hex] at h
     cases h
 
 /-! ## 2. The hybrid -/
@@ -275,9 +275,9 @@ theorem hybL_trace (hT : TraceBlind O) (hargs : ArgsDet (gul := gul) code need) 
     | none =>
       rw [hybL_call_none h1, hybL_call_none h2]
       by_cases hg : g = gul
-      · rw [if_pos hg, if_pos hg]
+      · rw [ite_eq_left hg, ite_eq_left hg]
         exact sameAnswer_map st (fallL_blur hargs b m vals ht)
-      · rw [if_neg hg, if_neg hg]
+      · rw [ite_eq_right hg, ite_eq_right hg]
         exact ⟨rfl, rfl⟩
 
 /-- **The hybrid of a backward oracle is right at every fuel.** -/
@@ -290,7 +290,7 @@ theorem hybL_at (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (h
       obtain ⟨m', r', hr', hsa⟩ := hO.args st b nm x vals t a hb hx hv h1
       exact sameAnswer_det (nommF_det code gul hr' hr) hsa
     | none =>
-      rw [hybL_call_none h1, if_pos rfl]
+      rw [hybL_call_none h1, ite_eq_left rfl]
       obtain ⟨r0, h0⟩ := refA_of (gul := gul) hb hx hv hr
       obtain ⟨nm0, x0, m0, hb0, hx0, hv0, hr0⟩ := refA_some (gul := gul) h0
       rw [hb] at hb0
@@ -308,7 +308,7 @@ theorem hybL_at (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (h
       obtain ⟨m', r', hr', hsa⟩ := hO.subj st b nm x t a hb hx h1
       exact sameAnswer_det (nommF_det code gul hr' hr) hsa
     | none =>
-      rw [hybL_call_none h1, if_pos rfl]
+      rw [hybL_call_none h1, ite_eq_left rfl]
       have e2 : fallL (gul := gul) code need b true [x] t = some r := refS_eq (gul := gul) hb hr
       rw [e2]
       exact ⟨rfl, rfl⟩
@@ -319,7 +319,7 @@ theorem hybL_at (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (h
       obtain ⟨m', r', hr', hsa⟩ := hO.soft st b nm nd x y t a hb hn hx hxy h1
       exact sameAnswer_det (nommF_det code gul hr' hr) hsa
     | none =>
-      rw [hybL_call_none h1, if_pos rfl]
+      rw [hybL_call_none h1, ite_eq_left rfl]
       obtain ⟨r', hr', hbl⟩ := hdet b nm nd x y t m r hb hn hx hxy hr
       have e2 : fallL (gul := gul) code need b true [y] t = some r' := refS_eq (gul := gul) hb hr'
       rw [e2]
@@ -331,7 +331,7 @@ theorem hybL_at (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (h
       obtain ⟨m', r', hr', ha⟩ := hO.nok st u f a h1
       rw [ha, minkF_det hr' hr]
     | none =>
-      rw [hybL_nok_none h1, if_pos rfl, refN_eq hr]
+      rw [hybL_nok_none h1, ite_eq_left rfl, refN_eq hr]
       rfl
   trace := hybL_trace (gul := gul) hT hargs
 
@@ -345,7 +345,7 @@ theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need) (hdet : NeedDet (gul 
       cases h
       exact hO.args st b nm x vals t a hb hx hv h1
     | none =>
-      rw [hybL_call_none h1, if_pos rfl] at h
+      rw [hybL_call_none h1, ite_eq_left rfl] at h
       obtain ⟨r0, h0, ha⟩ := Option.map_eq_some_iff.1 h
       have h0' : refA (gul := gul) code need b vals t = some r0 := h0
       obtain ⟨nm0, x0, m0, hb0, hx0, hv0, hr0⟩ := refA_some (gul := gul) h0'
@@ -361,7 +361,7 @@ theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need) (hdet : NeedDet (gul 
       cases h
       exact hO.subj st b nm x t a hb hx h1
     | none =>
-      rw [hybL_call_none h1, if_pos rfl] at h
+      rw [hybL_call_none h1, ite_eq_left rfl] at h
       obtain ⟨r0, h0, ha⟩ := Option.map_eq_some_iff.1 h
       have h0' : refS (gul := gul) code b x t = some r0 := h0
       obtain ⟨nm0, m0, hb0, hr0⟩ := refS_some (gul := gul) h0'
@@ -376,7 +376,7 @@ theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need) (hdet : NeedDet (gul 
       cases h
       exact hO.soft st b nm nd x y t a hb hn hx hxy h1
     | none =>
-      rw [hybL_call_none h1, if_pos rfl] at h
+      rw [hybL_call_none h1, ite_eq_left rfl] at h
       obtain ⟨r0, h0, ha⟩ := Option.map_eq_some_iff.1 h
       have h0' : refS (gul := gul) code b y t = some r0 := h0
       obtain ⟨nm0, m0, hb0, hr0⟩ := refS_some (gul := gul) h0'
@@ -396,7 +396,7 @@ theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need) (hdet : NeedDet (gul 
       cases h
       exact hO.nok st u f a h1
     | none =>
-      rw [hybL_nok_none h1, if_pos rfl] at h
+      rw [hybL_nok_none h1, ite_eq_left rfl] at h
       obtain ⟨r0, h0, ha⟩ := Option.map_eq_some_iff.1 h
       obtain ⟨m, hm⟩ := refN_some (gul := gul) h0
       exact ⟨m, r0, hm, ha.symm⟩

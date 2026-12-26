@@ -259,10 +259,10 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
       if k = s0.g.bo then some (renBlob (unproxy s0.g.cond) b) else viewE F s1 k := by
     intro k
     by_cases hk : k = s0.g.bo
-    · rw [if_pos hk, hk]
+    · rw [ite_eq_left hk, hk]
       exact viewE_emitS_new F s0 b h0 (entOwn_nil (fun e he => Nat.ne_of_lt (hF0 e he))) (entSoft_nil hhead)
         (reqOps_nil hhead)
-    · rw [if_neg hk, viewE_emitS_old F s0 b hk, hV]
+    · rw [ite_eq_right hk, viewE_emitS_old F s0 b hk, hV]
   have hno : ∀ y b0 j, viewE F s1 y = some b0 → j ∈ getJmps b0.fin → j.there ≠ s0.g.bo := by
     intro y b0 j hy hj
     rw [← hV] at hy
@@ -290,7 +290,7 @@ theorem vw_emit {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (La
       have ho0 : (HoonMap.get s0.soft o).isSome = true := ho
       obtain ⟨c, hcc⟩ := Option.isSome_iff_exists.1 ho0
       obtain ⟨g1, g2⟩ := gFrom_emit hG' hno hg (Nat.ne_of_lt (hok0.key_lt hcc))
-      rw [hG' z, if_neg g2] at hz
+      rw [hG' z, ite_eq_right g2] at hz
       exact Or.inl ⟨z, bz, g1, hz, hx⟩
     · have hc0 : HoonMap.get s0.soft o = some c' := hc'
       rw [hso] at hc0

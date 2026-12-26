@@ -82,9 +82,9 @@ theorem glueF_out (F : Nat → Form) (d : Form) (x : Nat) : ∀ (es : List (Lazy
     have ih := glueF_out F d x es (fun e' he' => h e' (by simp [he']))
     constructor
     · show (if x ∈ flattenNeed e.sure.ned then _ else _) = _
-      rw [if_neg h1]; exact ih.1
+      rw [ite_eq_right h1]; exact ih.1
     · show (if x ∈ flattenNeed e.sure.ned then _ else _) = _
-      rw [if_neg h1]; exact ih.2
+      rw [ite_eq_right h1]; exact ih.2
 
 theorem glueF_in (F : Nat → Form) (d : Form) (x : Nat) : ∀ (es : List (LazyEnt LS)),
     es.Pairwise (fun a b => ∀ y ∈ flattenNeed a.sure.ned, y ∉ flattenNeed b.sure.ned) →
@@ -96,16 +96,16 @@ theorem glueF_in (F : Nat → Form) (d : Form) (x : Nat) : ∀ (es : List (LazyE
     rcases List.mem_cons.1 he with rfl | he'
     · constructor
       · show (if x ∈ flattenNeed e.sure.ned then _ else _) = _
-        rw [if_pos hx]
+        rw [ite_eq_left hx]
       · show (if x ∈ flattenNeed e.sure.ned then _ else _) = _
-        rw [if_pos hx]
+        rw [ite_eq_left hx]
     · have h1 : x ∉ flattenNeed a.sure.ned := fun h => ha e he' x h hx
       have ih := glueF_in F d x es hr e he' hx
       constructor
       · show (if x ∈ flattenNeed a.sure.ned then _ else _) = _
-        rw [if_neg h1]; exact ih.1
+        rw [ite_eq_right h1]; exact ih.1
       · show (if x ∈ flattenNeed a.sure.ned then _ else _) = _
-        rw [if_neg h1]; exact ih.2
+        rw [ite_eq_right h1]; exact ih.2
 
 /-- The registers of a need named once: those of the sure part, those of each entry, and no register in two of
 these. -/
@@ -134,7 +134,7 @@ theorem fillReq_nolook (m : Regs) (o : Nat) (l : Need) (v : Noun) (f : Form) :
     rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a)
   show (if (HoonSet.toList (HoonSet.empty : LS)).all (fun a => (slot? a v).isSome) then
     fillNeed f l v m else none) = _
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 /-- **A request more on the reference side.**  The need `l` lies in registers from `N` up, apart from the
 requests `M`, and the noun fits it.  An entry that holds with the request of `l` after the first request holds
@@ -239,7 +239,7 @@ theorem lerf_open {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : 
         ({ g1 with bo := g1.bo + 1, blocks := HoonMap.put g1.blocks g1.bo ⟨[], [], Termin.hop th⟩ } : Gen TM)) =
           some (gg, g2') := hget
     cases hget'
-    rw [if_neg (by show ¬ g1.drop = true; rw [hd1]; simp)] at h
+    rw [ite_eq_right (by show ¬ g1.drop = true; rw [hd1]; simp)] at h
     obtain ⟨u, g3, hw, h⟩ := bindC_some h
     unfold walkLazy at hw
     obtain ⟨u1, g2a, hb, hw⟩ := bindC_some hw
@@ -512,11 +512,11 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       HoonMap.get (unpM g') x = HoonMap.get (unpM s.g) x := by
     intro x hx hne
     rw [frB x (Nat.ne_of_lt hx) (by omega), sw.frameU hok2.gok x (by rw [hbo2]; omega) hne, U2,
-      if_neg (Nat.ne_of_lt hx)]
+      ite_eq_right (Nat.ne_of_lt hx)]
   have hbN : HoonMap.get (unpM g') s.g.bo = some ⟨bt0.par, K ++ bt0.body, bt0.fin⟩ := by
     refine hu5 bt0 ?_
     rw [hU4, sw.frameU hok2.gok s.g.bo (by rw [hbo2]; omega) (fun ⟨e, he, heq⟩ => by
-      have := hentlt e he; omega), U2, if_pos rfl]
+      have := hentlt e he; omega), U2, ite_eq_left rfl]
   have frontG : ∀ x b, HoonMap.get (unpM s.g) x = some b → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
       ∃ K, HoonMap.get (unpM g') x = some ⟨b.par, K ++ b.body, b.fin⟩ := fun x b hb hne =>
     front_of_eq (fr x (unpM_lt hok (by rw [hb]; rfl)) (fun ⟨e, he, heq⟩ =>
@@ -525,7 +525,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       ∃ b', HoonMap.get (unpM g') x = some b' ∧ b'.par = b.par := by
     intro x b hb
     have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
-    obtain ⟨b3, hb3, e3⟩ := sw.keepU hok2.gok x b (by rw [U2, if_neg (Nat.ne_of_lt hx)]; exact hb)
+    obtain ⟨b3, hb3, e3⟩ := sw.keepU hok2.gok x b (by rw [U2, ite_eq_right (Nat.ne_of_lt hx)]; exact hb)
     obtain ⟨b5, hb5, e5⟩ := sa.keepU ok4 x b3 (by rw [hU4]; exact hb3)
     exact ⟨b5, hb5, e5.trans e3⟩
   have cr := copyNeed_rel _ _ _ _ _ _ _ hc
@@ -617,7 +617,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
           ok3S sw.re_le rfl ok5S rfl (hc5.trans hc4) (hbo5.trans hbo4)
           (by
             rw [sw.frameU hok2.gok s.g.bo (by rw [hbo2]; omega) (fun ⟨e, he, heq⟩ => by
-              have := hentlt e he; omega), U2, if_pos rfl])
+              have := hentlt e he; omega), U2, ite_eq_left rfl])
           hbN frB (fun p hp x hx => (C.kregs p hp x hx).imp id (Or.imp id (·.1)))
           (fun x hx => (C.regs x hx).imp id (Or.imp id (·.1)))
       names := by
@@ -639,7 +639,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
           ok3S sw.re_le ok5S rfl (hc5.trans hc4) (hbo5.trans hbo4)
           (by
             rw [sw.frameU hok2.gok s.g.bo (by rw [hbo2]; omega) (fun ⟨e, he, heq⟩ => by
-              have := hentlt e he; omega), U2, if_pos rfl])
+              have := hentlt e he; omega), U2, ite_eq_left rfl])
           hbN frB (fun p hp x hx => (C.kregs p hp x hx).imp id (Or.imp id (·.1)))
       soft := rfl
       sofp_old := fun _ _ => rfl
@@ -791,7 +791,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
       (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
   have hbR : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop th⟩).g) s.g.bo = some bt0 := by
-    rw [UR, if_pos rfl]
+    rw [UR, ite_eq_left rfl]
   have hregR : RegsBelow s.g.re bt0 := unpM_regs hokh hbR
   -- the registers of the riders and of the other frames
   obtain ⟨hRl, _⟩ := List.pairwise_cons.1 hRA
@@ -917,11 +917,11 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
           rw [heq, hbj] at h1'; cases h1'
         · rw [hns e he] at h1; cases h1
       refine Or.inl ⟨?_, ?_⟩
-      · rw [UR, if_neg hjo, hbj]; rfl
+      · rw [UR, ite_eq_right hjo, hbj]; rfl
       · rw [runSoft_eq, fr j.there hjlt hne, hbj]; rfl
     | some b =>
       have hR1 : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop th⟩).g) j.there = some b := by
-        rw [UR, if_neg hjo]; exact hbj
+        rw [UR, ite_eq_right hjo]; exact hbj
       have hregb : RegsBelow s.g.re b := unpM_regs hok hbj
       obtain ⟨rank, hrank, _⟩ := hok.acyc
       have htl := unpM_targets hok rank hrank hbj
@@ -1018,7 +1018,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
             cases fillReq a2 ⟨e.o, e.sure, v, F e.o⟩ <;> rfl
           rw [hfe]
           have hb2 : HoonMap.get (unpM s2.g) e.o = some b := by
-            rw [U2, heq, if_neg hjo]; exact hbj
+            rw [U2, heq, ite_eq_right hjo]; exact hbj
           obtain ⟨b3, hb3, R3⟩ := hF e he b hb2
           have hb'3 : b' = b3 := by
             have h5 := frB j.there hjo (by omega)

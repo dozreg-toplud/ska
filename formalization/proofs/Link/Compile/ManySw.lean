@@ -198,7 +198,7 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
         rw [hfree]
         exact hNK
       have hgot : Treap.get (Treap.put mN b (holdS r.1.need)) b = some (holdS r.1.need) := by
-        rw [Treap.get_put, if_pos rfl]
+        rw [Treap.get_put, ite_eq_left rfl]
       have hG := swG_yes compileSccContext_layer2 csiMemBody (memCtxN dn (jugN kd) F (C scN (C lsN (C (A 0) crest0))) compileSccContext)
         (FinMap.toNoun NeedOrd.toNoun tm) kd b (if st.any then A 0 else A 1) st.tick st.ned ran chg mN
         (Treap.put mN b (holdS r.1.need)) (Frame.cacheNoun c1.1) (Frame.cacheNoun (sureSet c'.1 b r.1.sur))
@@ -214,8 +214,8 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
         show Treap.get (Treap.put ran b (st.tick + 1)) a = Drv.get (Drv.put st.ran b (st.tick + 1)) a
         rw [Treap.get_put, drv_get_put]
         by_cases e' : a = b
-        · rw [if_pos e', if_pos e'.symm]
-        · rw [if_neg e', if_neg (Ne.symm e')]
+        · rw [ite_eq_left e', ite_eq_left e'.symm]
+        · rw [ite_eq_right e', ite_eq_right (Ne.symm e')]
           exact hran a
       · intro a
         show Treap.get (if r.1.chg then Treap.put chg b (st.tick + 1) else chg) a =
@@ -226,8 +226,8 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
           show Treap.get (Treap.put chg b (st.tick + 1)) a = Drv.get (Drv.put st.chg b (st.tick + 1)) a
           rw [Treap.get_put, drv_get_put]
           by_cases e' : a = b
-          · rw [if_pos e', if_pos e'.symm]
-          · rw [if_neg e', if_neg (Ne.symm e')]
+          · rw [ite_eq_left e', ite_eq_left e'.symm]
+          · rw [ite_eq_right e', ite_eq_right (Ne.symm e')]
             exact hchg a
       · rw [rollB_snoc _ p b a0 _ hpre, hNsw]
         exact hG

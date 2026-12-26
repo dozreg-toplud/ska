@@ -228,7 +228,7 @@ theorem sccInHitX_some (sc : FinMap Bell Unit) (nary : FinMap Bell (Straight TM)
   have h2 : ((tapKeys sc).all fun p => Treap.has nary p) = true := h
   refine ⟨L.foldl (fun m p => Treap.put m p.1 p.2) (Treap.empty : FinMap Bell (Straight TM)), ?_, fun a => ?_⟩
   · unfold sccInHitX
-    rw [if_pos h2, hL]
+    rw [ite_eq_left h2, hL]
     rfl
   · rw [hg a, Treap.get_empty]
 

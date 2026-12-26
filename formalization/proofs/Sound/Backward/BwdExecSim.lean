@@ -346,13 +346,13 @@ theorem execBlob_simES (hT : ToneSimS TS) (hpush : ∀ t f, P t → P (f :: t)) 
       · exact ⟨e, q1, hB, Or.inr ⟨hE, rfl⟩⟩
     rw [execBlob]
     by_cases hp : params ≠ [] ∨ par ≠ []
-    · simp only [hp, if_true] at hr ⊢
+    · simp only [hp, ite_true] at hr ⊢
       cases ep : evalPass params par regs with
       | none => rw [ep] at hr; cases hr
       | some regs' =>
         rw [ep] at hr
         exact hf s regs' t _ [] r hr q hI hP
-    · simp only [hp, if_false] at hr ⊢
+    · simp only [hp, ite_false] at hr ⊢
       cases body with
       | cons p rest =>
         simp only at hr ⊢
@@ -423,13 +423,13 @@ theorem execBlob_simES (hT : ToneSimS TS) (hpush : ∀ t f, P t → P (f :: t)) 
                   (HoonMap.get c.blocks o.there >>= fun b' => execBlob lib B c scry q regs t b' o.args)
                 else some (Tone.two t, q)) = some (ton', q') ∧ ((TS r.2 r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e))
             by_cases c0 : v = Noun.atom 0
-            · rw [if_pos c0] at hr'; simp only [if_pos c0]
+            · rw [ite_eq_left c0] at hr'; simp only [ite_eq_left c0]
               exact hop z hr'
-            · rw [if_neg c0] at hr'; simp only [if_neg c0]
+            · rw [ite_eq_right c0] at hr'; simp only [ite_eq_right c0]
               by_cases c1 : v = Noun.atom 1
-              · rw [if_pos c1] at hr'; simp only [if_pos c1]
+              · rw [ite_eq_left c1] at hr'; simp only [ite_eq_left c1]
                 exact hop o hr'
-              · rw [if_neg c1] at hr'; simp only [if_neg c1]
+              · rw [ite_eq_right c1] at hr'; simp only [ite_eq_right c1]
                 cases hr'
                 exact ⟨_, q, rfl, Or.inl ⟨hT.refl _ _, hI⟩⟩
         | brz x z o =>
@@ -498,11 +498,11 @@ noncomputable def Oracle.escAt (G : Trace → Prop) (e : Tone) (B : Oracle τ) :
 
 theorem Oracle.escAt_in {G : Trace → Prop} {t : Trace} (h : G t) (q : τ) (b : Bell) (m : Bool)
     (vals : List Noun) (gul : Noun) : (B.escAt G e).call q b m vals t gul = B.call q b m vals t gul :=
-  if_pos h
+  ite_eq_left h
 
 theorem Oracle.escAt_out {G : Trace → Prop} {t : Trace} (h : ¬ G t) (q : τ) (b : Bell) (m : Bool)
     (vals : List Noun) (gul : Noun) : (B.escAt G e).call q b m vals t gul = some (e, q) :=
-  if_neg h
+  ite_eq_right h
 
 /-- **A simulation at the traces of `G` is a simulation at every trace into the oracle that escapes outside
 `G`.**  So a run under `A` is followed by a run under `B.escAt G e` whatever its traces are

@@ -79,7 +79,7 @@ theorem stepKeepsS {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
   show ∀ b' nd, Treap.get p0.2.rest.sure b' = some nd → ordNoLax nd = true
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -89,7 +89,7 @@ theorem stepKeepsS {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.unary] at hu
       exact unaryArmX_sure (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hc0 hI.sure hu
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0

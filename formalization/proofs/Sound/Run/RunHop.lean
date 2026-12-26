@@ -72,17 +72,17 @@ theorem NodesOK.put {M : TM SoftPart} (h : NodesOK M) (n : Nat) (q : SoftPart)
   intro l1 l2 p1 p2 h1 h2 hne ho
   rw [HoonMap.get_put] at h1 h2
   by_cases e1 : l1 = n
-  · rw [if_pos e1] at h1
+  · rw [ite_eq_left e1] at h1
     have e2 : l2 ≠ n := fun e => hne (e1.trans e.symm)
-    rw [if_neg e2] at h2
+    rw [ite_eq_right e2] at h2
     cases h1
     exact hq l2 p2 e2 h2 ho.symm
-  · rw [if_neg e1] at h1
+  · rw [ite_eq_right e1] at h1
     by_cases e2 : l2 = n
-    · rw [if_pos e2] at h2
+    · rw [ite_eq_left e2] at h2
       cases h2
       exact (hq l1 p1 e1 h1 ho).symm
-    · rw [if_neg e2] at h2
+    · rw [ite_eq_right e2] at h2
       exact h l1 l2 p1 p2 h1 h2 hne ho
 
 /-- (NODES) with no label alive. -/
@@ -520,7 +520,7 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
     · subst hx; exact Or.inr (ho b' hb')
     · refine Or.inl ⟨b', hb', rfl, fun htg => ?_⟩
       have htg' : (HoonMap.get (HoonMap.put s.g.tags o region) x).isSome = true := htg
-      rw [HoonMap.get_put, if_neg hx] at htg'
+      rw [HoonMap.get_put, ite_eq_right hx] at htg'
       exact htg') (by
     intro k c hc
     have H := h.shape k c hc
@@ -529,12 +529,12 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
       fun hk ep body ha => ?_⟩
     rotate_left 2
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.plain = none
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl k c hc).2)]
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl k c hc).2)]
       exact H.ptag hk
     · show HoonMap.get (HoonMap.put s.g.tags o region) ep = none
       obtain ⟨ep', body', ha', hlt⟩ := H.aux2 hk
       rw [ha] at ha'; cases ha'
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (Nat.lt_trans hlt (hl k c hc).2))]
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (Nat.lt_trans hlt (hl k c hc).2))]
       exact H.etag hk ep body ha
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.head = none
       rw [HoonMap.get_put]
@@ -546,7 +546,7 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
         rw [hc] at this; cases this
       · exact H.htag
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.last = none
-      rw [HoonMap.get_put, if_neg (hl k c hc).1]
+      rw [HoonMap.get_put, ite_eq_right (hl k c hc).1]
       exact H.ltag)
 
 /-- With no soft call open (DOM) says nothing. -/
@@ -651,7 +651,7 @@ theorem zero_keep {bo bo' : Nat} {bl bl' : TM Blob} (h : 0 < bo ∧ HoonMap.get 
 /-- (ZERO) behind a `put` at a label that is not 0. -/
 theorem zero_put {bo bo' : Nat} {bl : TM Blob} (h : 0 < bo ∧ HoonMap.get bl 0 = none) (hbo : bo ≤ bo') {o : Nat}
     (ho : o ≠ 0) (b : Blob) : 0 < bo' ∧ HoonMap.get (HoonMap.put bl o b) 0 = none :=
-  ⟨Nat.lt_of_lt_of_le h.1 hbo, by rw [HoonMap.get_put, if_neg (fun e => ho e.symm)]; exact h.2⟩
+  ⟨Nat.lt_of_lt_of_le h.1 hbo, by rw [HoonMap.get_put, ite_eq_right (fun e => ho e.symm)]; exact h.2⟩
 
 /-- The block of the bond of an open soft call is below `bo-gen`. -/
 theorem StOKw.key_lt {s : GenSf TM} (h : StOKw s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
@@ -775,14 +775,14 @@ theorem StOKw_emit {s : GenSf TM} (h : StOKw s) (b : Blob) (hb : ∀ t ∈ finTa
       split
       · rfl
       · exact ho
-    · simp only [emitS, HoonMap.get_put, Nat.ne_of_lt hl, if_false]
+    · simp only [emitS, HoonMap.get_put, Nat.ne_of_lt hl, ite_false]
       exact hn
   case rkS =>
     intro o e he hk
     have he' : HoonMap.get s.soft o = some e := he
     have h1 : o ≠ s.g.bo := Nat.ne_of_lt (h.key_lt he')
     have h2 : e.out ≠ s.g.bo := Nat.ne_of_lt (h.soft.out o e he' hk)
-    simp only [h1, h2, if_false]
+    simp only [h1, h2, ite_false]
     exact hrankS o e he' hk
   case uses =>
     intro o b' hg
@@ -811,11 +811,11 @@ theorem StOKw_emit {s : GenSf TM} (h : StOKw s) (b : Blob) (hb : ∀ t ∈ finTa
       subst hg
       have h1 : t ≠ s.g.bo := Nat.ne_of_lt (hb t ht)
       have h2 := le_sum_map rank _ t ht
-      simp only [h1, ho, if_true, if_false]
+      simp only [h1, ho, ite_true, ite_false]
       omega
     · rename_i ho
       have h1 : t ≠ s.g.bo := Nat.ne_of_lt ((h.lab o b' hg).2 t ht)
-      simp only [h1, ho, if_false]
+      simp only [h1, ho, ite_false]
       exact hrank o b' hg t ht
   case defs =>
     intro o b' hg
@@ -831,22 +831,22 @@ theorem SoftShape.emit {s : GenSf TM} (h : SoftShape s)
   h.mono (s' := emitS s b) (fun o c' hc' => ⟨c', hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
     (fun o c hc x _ b0 hx => ⟨b0, by
       show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) x = some b0
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl x b0 hx))]; exact hx, rfl, rfl⟩)
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl x b0 hx))]; exact hx, rfl, rfl⟩)
     (fun o c hc x _ hx => hx) (fun o c hc r _ hx => hx)
     (fun o c hc b0 hx => by
       show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) c.plain = some b0
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl _ b0 hx))]; exact hx)
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl _ b0 hx))]; exact hx)
     (fun o c hc b' hb' p hp' => by
       obtain ⟨b2, g2, _⟩ := (h o c hc).bond
       have hb2 : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) o = some b' := hb'
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl o b2 g2))] at hb2
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl o b2 g2))] at hb2
       exact Or.inr ⟨b', hb2, hp'⟩)
     (fun o c hc b0 hx => by
       show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) c.last = some b0
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl _ b0 hx))]; exact hx)
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl _ b0 hx))]; exact hx)
     (fun o c _ _ ep _ _ b0 hx hn => ⟨⟨[], by
       show HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) ep = some b0
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hl _ b0 hx))]; exact hx⟩, hn⟩)
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl _ b0 hx))]; exact hx⟩, hn⟩)
 
 /-- `StOK` after `+emit` of a block whose jumps go below `bo-gen`, to no block of a bond, and whose registers are
 below `re-gen`. -/
@@ -895,14 +895,14 @@ theorem softJump_target {O : Oracle σ} {scry : Noun} {s : GenSf TM} {rq : List 
           rw [h3] at h
           simp only [Option.bind_some] at h
           by_cases hk1 : e.kin = 1
-          · rw [if_pos hk1] at h
+          · rw [ite_eq_left hk1] at h
             cases hc : O.call st e.b true [S] tr scry with
             | none => rw [hc] at h; cases h
             | some r => rw [hc] at h; cases h
-          · rw [if_neg hk1] at h
+          · rw [ite_eq_right hk1] at h
             refine ⟨hk1, ?_⟩
             by_cases hk0 : e.kin = 0
-            · rw [if_pos hk0] at h
+            · rw [ite_eq_left hk0] at h
               cases hc : O.call st e.b true [S] tr scry with
               | none => rw [hc] at h; cases h
               | some r =>
@@ -917,12 +917,12 @@ theorem softJump_target {O : Oracle σ} {scry : Noun} {s : GenSf TM} {rq : List 
                   · simp only [Sum.inr.injEq, Prod.mk.injEq] at h
                     exact h.2.2.2.symm
                   · cases h
-            · rw [if_neg hk0] at h
+            · rw [ite_eq_right hk0] at h
               by_cases hk2 : e.kin = 2
-              · rw [if_pos hk2] at h
+              · rw [ite_eq_left hk2] at h
                 simp only [Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
                 exact h.2.2.2.symm
-              · rw [if_neg hk2] at h; cases h
+              · rw [ite_eq_right hk2] at h; cases h
 
 /-- The hook of a well formed state sends the run to a block below `bo-gen` that is below the block of the bond
 in the rank. -/
@@ -1069,8 +1069,8 @@ theorem mapM_filter_map {α β γ : Type} (A : β → Bool) (T : β → Option �
   | q :: L => by
     rw [List.map_cons, List.filter_cons, List.filter_cons]
     by_cases h : A (u q) = true
-    · rw [if_pos h, if_pos h, List.mapM_cons, List.mapM_cons, mapM_filter_map A T u L]
-    · rw [if_neg h, if_neg h, mapM_filter_map A T u L]
+    · rw [ite_eq_left h, ite_eq_left h, List.mapM_cons, List.mapM_cons, mapM_filter_map A T u L]
+    · rw [ite_eq_right h, ite_eq_right h, mapM_filter_map A T u L]
 
 /-- Only the block, the need and the noun of a request at a soft label count. -/
 theorem pend_of_labsU {s : GenSf TM} {rq' rq : List Req} (h : labsU s rq' = labsU s rq) (o : Nat) :
@@ -1432,8 +1432,8 @@ theorem ReqN.walk {s s' : GenSf TM} {Lo : List Nat} {R : Nat → List (Nat × Ne
       b y.2.2.1 (fun l _ p hp ho => hLb l p hp c (by rw [ho]; exact hc0) y hy) x hx⟩
   · rw [hsofp] at hl
     by_cases hin : l ∈ Lo
-    · rw [if_pos hin] at hl; cases hl
-    · rw [if_neg hin] at hl
+    · rw [ite_eq_left hin] at hl; cases hl
+    · rw [ite_eq_right hin] at hl
       rw [hsoft] at hc'
       obtain ⟨c, hc0, rfl⟩ := Option.map_eq_some_iff.1 hc'
       rcases List.mem_append.1 hx with hx | hx
@@ -1551,7 +1551,7 @@ theorem BondPos.step {s s' : GenSf TM} (h : BondPos s) (al : BAlg)
 
 /-- The open code of an old block is the same behind an `+emit`. -/
 theorem BFr.emit {s : GenSf TM} (hok : StOK s) (b : Blob) : BFr s (emitS s b) :=
-  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)])
+  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt ho)])
 
 /-- The registers of the needs of the recorded requests of a call, oldest record first. -/
 def recRegs (c : SoftCall) : List Nat := c.req.reverse.flatMap fun q => flattenNeed q.2.1
@@ -1744,11 +1744,11 @@ theorem NoPl.nil (s : GenSf TM) : NoPl s (fun _ => []) := ⟨fun _ _ _ => ⟨rfl
 theorem NoPl.at1 {s : GenSf TM} {x : Nat} {K : List Pole} (hb : HoonMap.get s.soft x = none)
     (hpl : ∀ o c, HoonMap.get s.soft o = some c → c.plain ≠ x ∧ c.last ≠ x) :
     NoPl s (fun y => if y = x then K else []) :=
-  ⟨fun o c hc => ⟨if_neg (hpl o c hc).1, if_neg (hpl o c hc).2⟩, fun o c hc p hp => by
+  ⟨fun o c hc => ⟨ite_eq_right (hpl o c hc).1, ite_eq_right (hpl o c hc).2⟩, fun o c hc p hp => by
     by_cases e : o = x
     · rw [e, hb] at hc; cases hc
     · have hp' : p ∈ (if o = x then K else []) := hp
-      rw [if_neg e] at hp'; cases hp'⟩
+      rw [ite_eq_right e] at hp'; cases hp'⟩
 
 /-- `plain` of an open call is the head of no open call: the head hops to the block of a bond; `plain` of a call or of
 a deferred `%mean` hops to where the call goes on, which is no block of a bond, and `plain` of a tail call jumps to

@@ -249,7 +249,7 @@ theorem doubleInt_void_right {a b : Anno} (h : b.sock = Sock.void) (ha : a.sock 
   subst h
   cases sa with
   | void => exact absurd rfl ha
-  | mk ca da => rw [doubleInt]; simp only [hne, if_false]; intro _ h; cases h
+  | mk ca da => rw [doubleInt]; simp only [hne, ite_false]; intro _ h; cases h
 
 theorem doubleInt_mk {ca cb : Cape} {da db ra rb : Noun}
     (hne : (⟨Sock.mk ca da, ra⟩ : Anno) ≠ ⟨Sock.mk cb db, rb⟩) :
@@ -262,7 +262,7 @@ theorem doubleInt_mk {ca cb : Cape} {da db ra rb : Noun}
       let t := doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩
       ⟨joinKnit (sureB ra rb) h.sock t.sock, Pi.cons h.src t.src⟩ := by
   rw [doubleInt]
-  simp only [hne, if_false]
+  simp only [hne, ite_false]
   rfl
 
 /-! ## What `+double-int` knows -/

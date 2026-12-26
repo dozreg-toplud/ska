@@ -135,12 +135,12 @@ theorem structLoop_keeps {Kp : Map Blob → Map Blob → Prop} (H : DriverHyp fu
     obtain ⟨k3, j3, i3⟩ := H.middle b2 topo rev _ _ j2 h3
     simp only at h
     by_cases hc : (c1 || c2 || c3) = false
-    · simp only [hc, Bool.not_false, if_true, Option.some.injEq] at h
+    · simp only [hc, Bool.not_false, ite_true, Option.some.injEq] at h
       subst h
       simp only [Bool.or_eq_false_iff] at hc
       exact ⟨kt k1 (kt k2 k3), j3, i3 (i2 (i1 hc.1.1) hc.1.2) hc.2⟩
     · simp only [Bool.not_eq_false] at hc
-      simp only [hc, Bool.not_true, if_false, Bool.false_eq_true] at h
+      simp only [hc, Bool.not_true, ite_false, Bool.false_eq_true] at h
       obtain ⟨topo', ht, h⟩ := Option.bind_eq_some_iff.mp h
       obtain ⟨k4, j4, i4⟩ := structLoop_keeps H kt n b3 topo' _ r j3 (H.topo _ _ j3 ht) h
       exact ⟨kt k1 (kt k2 (kt k3 k4)), j4, i4⟩
@@ -169,9 +169,9 @@ theorem optLoop_keeps (H : DriverHyp fuel P BInv TInv) : ∀ (n : Nat) (s s' : S
     obtain ⟨⟨ch, s1⟩, h1, h⟩ := h
     obtain ⟨k1, j1⟩ := optimizeOnce_keeps H hb h1
     cases ch
-    · simp only [Bool.false_eq_true, if_false, Option.some.injEq] at h
+    · simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at h
       subst h; exact ⟨k1, j1⟩
-    · simp only [if_true] at h
+    · simp only [ite_true] at h
       obtain ⟨k2, j2⟩ := optLoop_keeps H n s1 s' j1 h
       exact ⟨keeps_trans k1 k2, j2⟩
 

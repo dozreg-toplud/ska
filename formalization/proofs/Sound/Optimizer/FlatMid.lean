@@ -46,7 +46,7 @@ def FlatMid (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List Pol
 theorem midView_get {g : Comp.Gen TM} {o : Nat} {giv : List Nat} {k : Nat} (hk : k ≠ 0) :
     midView g o giv (fun _ => []) k = (HoonMap.get g.blocks k).map (renBlob (unproxy g.cond)) := by
   unfold midView
-  rw [if_neg hk]
+  rw [ite_eq_right hk]
   cases HoonMap.get g.blocks k with
   | none => rfl
   | some b => simp [renBlob]
@@ -97,7 +97,7 @@ theorem flatMid_bake {g3 g4 : Comp.Gen TM} {o : Nat} {giv giv' : List Nat} {b : 
     obtain ⟨c', hc', rfl⟩ := Option.map_eq_some_iff.mp hk
     rw [hget] at hc'
     by_cases ko : k = o
-    · rw [if_pos ko] at hc'
+    · rw [ite_eq_left ko] at hc'
       cases hc'
       refine ⟨renBlob (unproxy g3.cond) b, by rw [ko, hb]; rfl, rfl, rfl, fun q hq => ?_⟩
       obtain ⟨q0, hq0, rfl⟩ := List.mem_map.mp (show q ∈ (List.map (fun (x : Nat × Noun) => Pole.imm x.2 x.1) bk ++
@@ -106,7 +106,7 @@ theorem flatMid_bake {g3 g4 : Comp.Gen TM} {o : Nat} {giv giv' : List Nat} {b : 
       · obtain ⟨x, -, rfl⟩ := List.mem_map.mp hi
         exact Or.inr ⟨rfl, rfl⟩
       · exact Or.inl (List.mem_map.mpr ⟨q0, hbd, rfl⟩)
-    · rw [if_neg ko] at hc'
+    · rw [ite_eq_right ko] at hc'
       exact ⟨renBlob (unproxy g3.cond) c', by rw [hc']; rfl, rfl, rfl, fun q hq => Or.inl hq⟩
 
 /-- **`+to-straight` takes `FlatMid` to a poison certificate of the straight.** -/
@@ -130,13 +130,13 @@ theorem flatMid_straight {g : Comp.Gen TM} {o : Nat} {ned : Need} {str : Straigh
     intro k b hk
     rw [HoonMap.get_put] at hk
     by_cases c : k = 0
-    · rw [if_pos c] at hk
+    · rw [ite_eq_left c] at hk
       cases hk
       exact Or.inl ⟨c, rfl⟩
-    · rw [if_neg c, HoonMap.get_del] at hk
+    · rw [ite_eq_right c, HoonMap.get_del] at hk
       by_cases c2 : k = o
-      · rw [if_pos c2] at hk; cases hk
-      · rw [if_neg c2] at hk
+      · rw [ite_eq_left c2] at hk; cases hk
+      · rw [ite_eq_right c2] at hk
         exact Or.inr ⟨c, by rw [midView_get c]; exact hk⟩
   have blk' : ∀ k b, (HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) k).map (renBlob (unproxy g.cond)) =
       some b → ∃ k', midView g o (flattenNeed ned) (fun _ => []) k' = some b := by

@@ -65,8 +65,8 @@ noncomputable def checkS (C : GenSf TM → Prop) : CMS TM Unit := fun s => if C 
 theorem checkS_some {C : GenSf TM → Prop} {s s' : GenSf TM} (h : checkS C s = some ((), s')) : s' = s ∧ C s := by
   unfold checkS at h
   by_cases hc : C s
-  · rw [if_pos hc] at h; cases h; exact ⟨rfl, hc⟩
-  · rw [if_neg hc] at h; cases h
+  · rw [ite_eq_left hc] at h; cases h; exact ⟨rfl, hc⟩
+  · rw [ite_eq_right hc] at h; cases h
 
 /-- `+soft-ask` with the check of (TRIES-ANY-RE) of every open call behind it. -/
 noncomputable def softAskT (l src : Nat) (ned : Need) (x : Nat) : CMS TM Unit := do
@@ -157,8 +157,8 @@ theorem sureNoneT_model {o : Nat} {sof : Option SoftPart} {up : Option (Nat × N
   unfold sureNoneT at h
   unfold sureNoneS
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h ⊢; exact h
-  · rw [if_neg ht] at h ⊢
+  · rw [ite_eq_left ht] at h ⊢; exact h
+  · rw [ite_eq_right ht] at h ⊢
     cases up with
     | none => exact h
     | some u =>
@@ -209,19 +209,19 @@ theorem sureLoopT_model (o blk : Nat) (sof : Option SoftPart) : ∀ (nd : Need) 
       simp only [sureLoopT] at h
       simp only [sureLoopS]
       by_cases haw : askWhole sof hh t tp tq = true
-      · rw [if_pos haw] at h ⊢; exact softAskT_model h
-      rw [if_neg haw] at h ⊢
+      · rw [ite_eq_left haw] at h ⊢; exact softAskT_model h
+      rw [ite_eq_right haw] at h ⊢
       obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
       exact bindS_mk (sureLoopT_model o blk sof hh _ _ tp s s1 h1) (sureLoopT_model o blk sof t _ _ tq s1 s' h2)
     | both d th tt =>
       simp only [sureLoopT] at h
       simp only [sureLoopS]
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h ⊢
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h ⊢
         by_cases haw : askWhole sof hh t th tt = true
-        · rw [if_pos haw] at h ⊢; exact softAskT_model h
-        rw [if_neg haw] at h ⊢
+        · rw [ite_eq_left haw] at h ⊢; exact softAskT_model h
+        rw [ite_eq_right haw] at h ⊢
         obtain ⟨u0, s0, h0, h⟩ := bindS_some h
         obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
         exact bindS_mk h0 (bindS_mk (sureLoopT_model o blk sof hh _ _ th s0 s1 h1)
@@ -246,7 +246,7 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   cases h0'
   obtain ⟨sane, s0, h0, h⟩ := bindS_some h
   cases sane with
-  | false => rw [if_pos (by rfl)] at h; exact (crashS_ne h).elim
+  | false => rw [ite_eq_left (by rfl)] at h; exact (crashS_ne h).elim
   | true =>
     have hs0 : s0 = s ∧ ∀ p, HoonMap.get s.sofp o = some p → softSane o sur s = some (true, s) := by
       cases hp : HoonMap.get s.sofp o with
@@ -264,7 +264,7 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
         subst this
         exact ⟨rfl, fun _ _ => h0'⟩
     obtain ⟨rfl, hsane⟩ := hs0
-    simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
     obtain ⟨lok, s1, h1, h⟩ := bindS_some h
     obtain ⟨g1, h1', rfl⟩ := liftS_some h1
     cases hl : coerceLok sur.lok less ned with
@@ -282,8 +282,8 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
       obtain ⟨g2, h2', rfl⟩ := liftS_some h2
       dsimp only at h
       by_cases hc1 : ((HoonMap.get s0.sofp o).isSome && !(pre ++ lop).isEmpty) = true
-      · rw [if_pos hc1] at h; exact (crashS_ne h).elim
-      · rw [if_neg hc1] at h
+      · rw [ite_eq_left hc1] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hc1] at h
         obtain ⟨u3, s3, h3, h⟩ := bindS_some h
         refine ⟨lok, opn, pre, tgt, lop, g2, s3, hsane, rfl, hop, h2', fun hsome => ?_, h3, h⟩
         rw [hsome] at hc1
@@ -303,13 +303,13 @@ theorem coerceLazyT_model {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
     | none => rfl
     | some p => exact hsane p hp
   refine bindS_mk hs ?_
-  rw [if_neg (by simp)]
+  rw [ite_eq_right (by simp)]
   refine bindS_mk (a := lok) (s1 := s) (by show liftS _ s = _; unfold liftS; rw [hlok]; rfl) ?_
   rw [hop]
   dsimp only
   refine bindS_mk (a := (tgt, lop)) (s1 := ⟨g1, s.soft, s.sofp⟩) (by unfold liftS; rw [hsrl]; rfl) ?_
   dsimp only
-  rw [if_neg (by
+  rw [ite_eq_right (by
     cases hp : HoonMap.get s.sofp o with
     | none => simp
     | some p => have := hsoft (by rw [hp]; rfl); rw [this]; simp)]
@@ -498,7 +498,7 @@ theorem step_front {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r d : Nat} {e
     have hb2' : HoonMap.get (fronted s o bO [Pole.mov r d]).g.blocks o2 = some bO2 := hb2
     rw [fronted_blk] at hb2'
     by_cases ho : o2 = o
-    · rw [if_pos ho] at hb2'
+    · rw [ite_eq_left ho] at hb2'
       cases hb2'
       subst ho
       have h2' : HoonMap.get s.soft o2 = some e2 := h2
@@ -509,7 +509,7 @@ theorem step_front {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r d : Nat} {e
       rintro (hyd | hin)
       · exact hf.1 (Or.inr (by rw [hyd]; exact hd))
       · exact hf.2 bO hbO hin
-    · rw [if_neg ho] at hb2'
+    · rw [ite_eq_right ho] at hb2'
       exact hf.2 bO2 hb2'
 
 /-- **The step at ops put in front of a block that is no block of a bond** (or no ops at all). -/
@@ -540,14 +540,14 @@ theorem step_ops {s s' : GenSf TM} {P : Nat → Nat → Prop} {x : Nat} {ops : L
     have hb2' : HoonMap.get (fronted s x bX ops).g.blocks o2 = some bO2 := hb2
     rw [fronted_blk] at hb2'
     by_cases ho : o2 = x
-    · rw [if_pos ho] at hb2'
+    · rw [ite_eq_left ho] at hb2'
       cases hb2'
       subst ho
       have h2' : HoonMap.get s.soft o2 = some e2 := h2
       rcases hx with hn | rfl
       · rw [hn] at h2'; cases h2'
       · exact hf.2 bX hbX
-    · rw [if_neg ho] at hb2'
+    · rw [ite_eq_right ho] at hb2'
       exact hf.2 bO2 hb2'
 
 /-- **The step where only `re-gen` grows**, with the new pending registers `N` of the call `o`. -/
@@ -656,11 +656,11 @@ theorem none_soft {l : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)} {tg
     WI need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt)) := by
   unfold sureNoneT at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     obtain ⟨_, rfl⟩ := pureS_some h
     subst ht
     exact same_soft hW
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => exact (crashS_ne h).elim
     | some u =>
@@ -724,8 +724,8 @@ theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat �
     | this d =>
       simp only [sureLoopT] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h
         have hsome := hW.pre.ok.sofp l p hp
         cases he : HoonMap.get s.soft p.o with
         | none => rw [he] at hsome; cases hsome
@@ -733,9 +733,9 @@ theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat �
     | pair tp tq =>
       simp only [sureLoopT] at h
       by_cases haw : askWhole (some p) hh t tp tq = true
-      · rw [if_pos haw] at h
+      · rw [ite_eq_left haw] at h
         exact step_ask hW h hp hr hP hnd
-      rw [if_neg haw] at h
+      rw [ite_eq_right haw] at h
       obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
       have hnd' : (flattenNeed tp ++ flattenNeed tq).Nodup := hnd
       have hnl' : noLax tp = true ∧ noLax tq = true := by simpa [noLax] using hnl
@@ -753,12 +753,12 @@ theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat �
     | both d th tt =>
       simp only [sureLoopT] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h
         by_cases haw : askWhole (some p) hh t th tt = true
-        · rw [if_pos haw] at h
+        · rw [ite_eq_left haw] at h
           exact step_ask hW h hp hr hP hnd
-        rw [if_neg haw] at h
+        rw [ite_eq_right haw] at h
         obtain ⟨u0, s0, h0, h⟩ := bindS_some h
         obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
         have hnd0 : (d :: (flattenNeed th ++ flattenNeed tt)).Nodup := hnd
@@ -854,10 +854,10 @@ theorem none_free {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s s'
     (htgt : ∀ d ∈ flattenNeed tgt, FreeAt s P o d) : WI need s' P ∧ WExt s P s' P := by
   unfold sureNoneT at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     obtain ⟨_, rfl⟩ := pureS_some h
     exact ⟨hW, WExt.refl _ P⟩
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => exact (crashS_ne h).elim
     | some u =>
@@ -932,8 +932,8 @@ theorem loop_free {o : Nat} {P : Nat → Nat → Prop} : ∀ (nd : Need) (up : O
     | this d =>
       simp only [sureLoopT] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h
         exact ops_free h hW hB (fun p hp y hy => by
           rw [List.mem_singleton] at hp
           subst hp
@@ -949,7 +949,7 @@ theorem loop_free {o : Nat} {P : Nat → Nat → Prop} : ∀ (nd : Need) (up : O
         · exact htgt y hin)
     | pair tp tq =>
       simp only [sureLoopT] at h
-      rw [if_neg (by simp [askWhole])] at h
+      rw [ite_eq_right (by simp [askWhole])] at h
       obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
       have A := loop_free hh (some (r, 2, x)) _ tp s s1 h1 hW hB
         (fun y hy => hned y (by simp [flattenNeed, hy]))
@@ -963,9 +963,9 @@ theorem loop_free {o : Nat} {P : Nat → Nat → Prop} : ∀ (nd : Need) (up : O
     | both d th tt =>
       simp only [sureLoopT] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h
-        rw [if_neg (by simp [askWhole])] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h
+        rw [ite_eq_right (by simp [askWhole])] at h
         obtain ⟨u0, s0, h0, h⟩ := bindS_some h
         obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
         have F := ops_free h0 hW hB (fun p hp y hy => by
@@ -1213,8 +1213,8 @@ theorem allocRegs_fresh : ∀ (n : NeedOrd) (g g' : Gen TM) (nd : Need), needOrd
     obtain ⟨a1, b1, c1⟩ := allocRegs_fresh p g g1 hh e1
     obtain ⟨a2, b2, c2⟩ := allocRegs_fresh q g1 g2 t e2
     by_cases hc : hh = Need.none ∧ t = Need.none
-    · rw [if_pos hc] at h; simp [crashM] at h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; simp [crashM] at h
+    · rw [ite_eq_right hc] at h
       have h' : some (Need.pair hh t, g2) = some (nd, g') := h
       cases h'
       refine ⟨reOnly_trans a1 a2, by omega, fun r hr => ?_⟩
@@ -1233,8 +1233,8 @@ theorem allocRegs_fresh : ∀ (n : NeedOrd) (g g' : Gen TM) (nd : Need), needOrd
     obtain ⟨a2, b2, c2⟩ := allocRegs_fresh q g1 g2 t e2
     have b1' : g.re + 1 ≤ g1.re := b1
     by_cases hc : hh = Need.none ∧ t = Need.none
-    · rw [if_pos hc] at h; simp [crashM] at h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; simp [crashM] at h
+    · rw [ite_eq_right hc] at h
       have h' : some (Need.both g.re hh t, g2) = some (nd, g') := h
       cases h'
       refine ⟨reOnly_trans (g := g) (g1 := g1) a1 a2, by omega, fun r hr => ?_⟩

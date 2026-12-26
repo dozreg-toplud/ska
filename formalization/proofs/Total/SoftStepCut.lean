@@ -66,10 +66,10 @@ theorem tryOps_reads {tries : List (Nat × Nat × Need)} {op : Pole} {r : Nat} (
 def preCut (soft : TM SoftCall) (h : Nat) (X : List Pole) (k : Nat) : List Pole :=
   if k = h then X else reqOps soft k
 
-theorem preCut_head (soft : TM SoftCall) (h : Nat) (X : List Pole) : preCut soft h X h = X := if_pos rfl
+theorem preCut_head (soft : TM SoftCall) (h : Nat) (X : List Pole) : preCut soft h X h = X := ite_eq_left rfl
 
 theorem preCut_ne (soft : TM SoftCall) {h k : Nat} (X : List Pole) (hk : k ≠ h) :
-    preCut soft h X k = reqOps soft k := if_neg hk
+    preCut soft h X k = reqOps soft k := ite_eq_right hk
 
 /-! ## The tries among the parts handed on -/
 
@@ -439,15 +439,15 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
     intro k hk
     unfold midView
     by_cases h0 : k = 0
-    · rw [if_pos h0, if_pos h0]
-    · rw [if_neg h0, if_neg h0]
+    · rw [ite_eq_left h0, ite_eq_left h0]
+    · rw [ite_eq_right h0, ite_eq_right h0]
       show (HoonMap.get (HoonMap.put g1.blocks e.head _) k).map _ = _
-      rw [hget, if_neg hk, preCut_ne _ _ hk, hcd]
+      rw [hget, ite_eq_right hk, preCut_ne _ _ hk, hcd]
   have hhG : e.head ≠ 0 → midView s.g ent giv (reqOps s.soft) e.head =
       some ⟨[], bH.body.map (renPole (unproxy s.g.cond)) ++ (reqOne e).map (renPole (unproxy s.g.cond)), renFin (unproxy s.g.cond) bH.fin⟩ := by
     intro h0
     unfold midView
-    rw [if_neg h0, hbH, reqOps_some hinj he]
+    rw [ite_eq_right h0, hbH, reqOps_some hinj he]
     simp only [Option.map_some, hpH, List.map_nil, List.map_append]
   have hhG' : e.head ≠ 0 → midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
       (preCut s.soft e.head (tryOps (softTriesP topsC))) e.head =
@@ -455,9 +455,9 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
         ((opsC ++ softMoves topsC) ++ tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond)), renFin (unproxy s.g.cond) bH.fin⟩ := by
     intro h0
     unfold midView
-    rw [if_neg h0]
+    rw [ite_eq_right h0]
     show (HoonMap.get (HoonMap.put g1.blocks e.head _) e.head).map _ = _
-    rw [hget, if_pos rfl, preCut_head, hcd]
+    rw [hget, ite_eq_left rfl, preCut_head, hcd]
     simp only [Option.map_some, List.map_nil, List.map_append, List.append_assoc]
   have hsubG : ∀ r ∈ ((reqOne e).map (renPole (unproxy s.g.cond))).filterMap aliasDst,
       r ∈ (((opsC ++ softMoves topsC) ++ tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond))).filterMap aliasDst := by
@@ -600,8 +600,8 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
   · -- ent
     obtain ⟨b, hb, hp⟩ := hM.ent
     by_cases hk : ent = e.head
-    · exact ⟨_, by rw [hget, if_pos hk], rfl⟩
-    · exact ⟨b, by rw [hget, if_neg hk]; exact hb, hp⟩
+    · exact ⟨_, by rw [hget, ite_eq_left hk], rfl⟩
+    · exact ⟨b, by rw [hget, ite_eq_right hk]; exact hb, hp⟩
   · -- regs, the definitions
     intro k b hb x hx
     show x < g1.re
@@ -655,17 +655,17 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
       intro k hk
       unfold midView
       by_cases h0 : k = 0
-      · rw [if_pos h0, if_pos h0]
-      · rw [if_neg h0, if_neg h0]
+      · rw [ite_eq_left h0, ite_eq_left h0]
+      · rw [ite_eq_right h0, ite_eq_right h0]
         show (HoonMap.get (HoonMap.put g1.blocks e.head _) k).map _ = _
-        rw [hget, if_neg hk, preCut_ne _ _ hk, hcd]
+        rw [hget, ite_eq_right hk, preCut_ne _ _ hk, hcd]
     by_cases h0 : e.head = 0
     · have : midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
           (preCut s.soft e.head (tryOps (softTriesP topsC))) = midView s.g ent giv (reqOps s.soft) := by
         funext k
         by_cases hk : k = e.head
         · unfold midView
-          rw [if_pos (hk.trans h0), if_pos (hk.trans h0)]
+          rw [ite_eq_left (hk.trans h0), ite_eq_left (hk.trans h0)]
         · exact hvoth k hk
       rw [this]
       exact hM.view
@@ -674,12 +674,12 @@ theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat}
         (B := ((opsC ++ softMoves topsC) ++ tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond)))
         (fin := renFin (unproxy s.g.cond) bH.fin) hM.view ?_ ?_ hvoth ?_ ?_ ?_ ?_
       · unfold midView
-        rw [if_neg h0, hbH, reqOps_some hinj he]
+        rw [ite_eq_right h0, hbH, reqOps_some hinj he]
         simp only [Option.map_some, hpH, List.map_nil, List.map_append]
       · unfold midView
-        rw [if_neg h0]
+        rw [ite_eq_right h0]
         show (HoonMap.get (HoonMap.put g1.blocks e.head _) e.head).map _ = _
-        rw [hget, if_pos rfl, preCut_head, hcd]
+        rw [hget, ite_eq_left rfl, preCut_head, hcd]
         simp only [Option.map_some, List.map_nil, List.map_append, List.append_assoc]
       · -- hsub
         intro r hr

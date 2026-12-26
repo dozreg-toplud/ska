@@ -280,7 +280,7 @@ theorem runLCS2_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag 
       runLCS2 env snd q := by
   funext goal region
   rw [runLCS2, h]
-  simp only [Bool.not_false, if_true, hs]
+  simp only [Bool.not_false, ite_true, hs]
   funext s
   simp only [bind, StateT.bind]
   cases runLCS2 env snd q goal region s with
@@ -294,7 +294,7 @@ theorem runH_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : N
   funext goal region
   simp only [runH, runLCHR, runLCHG]
   rw [runLCX, h]
-  simp only [Bool.not_false, if_true, hs]
+  simp only [Bool.not_false, ite_true, hs]
   congr 1
   funext g
   simp only [bind, StateT.bind]

@@ -71,8 +71,8 @@ theorem dfs_mono (bl : Map Blob) : ∀ (n m o : Nat) (acc r : List Nat × List N
     refine Option.map_eq_some_iff.2 ⟨r1, ?_, rfl⟩
     refine foldlM_mono _ _ _ _ _ (fun j _ acc r2 h2 => ?_) h1
     by_cases hj : j.there ∈ acc.2
-    · simp only [hj, if_true] at h2 ⊢; exact h2
-    · simp only [hj, if_false] at h2 ⊢; exact dfs_mono bl n m j.there acc r2 (by omega) h2
+    · simp only [hj, ite_true] at h2 ⊢; exact h2
+    · simp only [hj, ite_false] at h2 ⊢; exact dfs_mono bl n m j.there acc r2 (by omega) h2
 
 theorem bbTopo_mono (bl : Map Blob) : FuelMono fun n => Opt.bbTopo n bl := by
   intro n m r hn h
@@ -93,12 +93,12 @@ theorem hopChain_mono (bl : Map Blob) (rev : Map (List Nat)) : ∀ (n m o : Nat)
       by_cases h1 : Opt.getJa rev t.there = []
       · simp [h1] at h
       · by_cases h2 : Opt.getJa rev t.there = [o]
-        · simp only [h1, h2, if_false, ne_eq, not_true_eq_false] at h ⊢
+        · simp only [h1, h2, ite_false, ne_eq, not_true_eq_false] at h ⊢
           obtain ⟨b1, hb1, h⟩ := Option.bind_eq_some_iff.1 h
           obtain ⟨seg, hseg, h⟩ := Option.bind_eq_some_iff.1 h
           rw [hb1, Option.bind_some, hseg, Option.bind_some]
           exact hopChain_mono bl rev n m _ _ _ _ r (by omega) h
-        · simp only [h1, h2, if_false, ne_eq, not_false_eq_true, if_true] at h ⊢; exact h
+        · simp only [h1, h2, ite_false, ne_eq, not_false_eq_true, ite_true] at h ⊢; exact h
     | _ => simp only [e] at h ⊢; exact h
 
 theorem removeHops_mono (bl : Map Blob) (rev : Map (List Nat)) (topo : List Nat) :
@@ -109,8 +109,8 @@ theorem removeHops_mono (bl : Map Blob) (rev : Map (List Nat)) (topo : List Nat)
   refine ⟨r1, foldlM_mono _ _ _ _ _ (fun o _ acc r2 h2 => ?_) h1, e⟩
   simp only [Opt.hopsStep] at h2 ⊢
   by_cases ho : o ∈ acc.2
-  · simp only [ho, if_true] at h2 ⊢; exact h2
-  · simp only [ho, if_false] at h2 ⊢
+  · simp only [ho, ite_true] at h2 ⊢; exact h2
+  · simp only [ho, ite_false] at h2 ⊢
     obtain ⟨b, hb, h2⟩ := Option.bind_eq_some_iff.1 h2
     rw [hb, Option.bind_some]
     obtain ⟨r3, h3, e3⟩ := Option.map_eq_some_iff.1 h2
@@ -123,23 +123,23 @@ theorem rewriteJump_mono (bl : Map Blob) : ∀ (n m : Nat) (j r : Jmp), n ≤ m 
   | n + 1, m + 1, j, r, hn, h => by
     simp only [Opt.rewriteJump] at h ⊢
     by_cases ha : j.args = []
-    · simp only [ha, ne_eq, not_true_eq_false, if_false] at h ⊢
+    · simp only [ha, ne_eq, not_true_eq_false, ite_false] at h ⊢
       obtain ⟨nex, hnex, h⟩ := Option.bind_eq_some_iff.1 h
       rw [hnex, Option.bind_some]
       by_cases hp : nex.par = []
       · by_cases hb : nex.body = []
-        · simp only [hp, hb, ne_eq, not_true_eq_false, if_false] at h ⊢
+        · simp only [hp, hb, ne_eq, not_true_eq_false, ite_false] at h ⊢
           cases e : nex.fin with
           | hop t =>
             simp only [e] at h ⊢
             by_cases hta : t.args = []
-            · simp only [hta, ne_eq, not_true_eq_false, if_false] at h ⊢
+            · simp only [hta, ne_eq, not_true_eq_false, ite_false] at h ⊢
               exact rewriteJump_mono bl n m t r (by omega) h
-            · simp only [hta, ne_eq, not_false_eq_true, if_true] at h ⊢; exact h
+            · simp only [hta, ne_eq, not_false_eq_true, ite_true] at h ⊢; exact h
           | _ => simp only [e] at h ⊢; exact h
-        · simp only [hp, hb, ne_eq, not_true_eq_false, not_false_eq_true, if_false, if_true] at h ⊢; exact h
+        · simp only [hp, hb, ne_eq, not_true_eq_false, not_false_eq_true, ite_false, ite_true] at h ⊢; exact h
       · simp [hp] at h
-    · simp only [ha, ne_eq, not_false_eq_true, if_true] at h ⊢; exact h
+    · simp only [ha, ne_eq, not_false_eq_true, ite_true] at h ⊢; exact h
 
 theorem rewriteHop_mono (bl : Map Blob) (rd : Nat → List Nat) : ∀ (n m : Nat) (j r : Jmp), n ≤ m →
     Opt.rewriteHop bl rd n j = some r → Opt.rewriteHop bl rd m j = some r
@@ -150,19 +150,19 @@ theorem rewriteHop_mono (bl : Map Blob) (rd : Nat → List Nat) : ∀ (n m : Nat
     obtain ⟨nex, hnex, h⟩ := Option.bind_eq_some_iff.1 h
     rw [hnex, Option.bind_some]
     by_cases hb : nex.body = []
-    · simp only [hb, ne_eq, not_true_eq_false, if_false] at h ⊢
+    · simp only [hb, ne_eq, not_true_eq_false, ite_false] at h ⊢
       cases e : nex.fin with
       | hop t =>
         simp only [e] at h ⊢
         by_cases hp : (nex.par.all fun p => (rd p).all (· = j.there)) = true
-        · simp only [hp, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+        · simp only [hp, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
           obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.1 h
           rw [hs, Option.bind_some]
           exact rewriteHop_mono bl rd n m _ r (by omega) h
         · simp only [Bool.not_eq_true] at hp
-          simp only [hp, Bool.not_false, if_true] at h ⊢; exact h
+          simp only [hp, Bool.not_false, ite_true] at h ⊢; exact h
       | _ => simp only [e] at h ⊢; exact h
-    · simp only [hb, ne_eq, not_false_eq_true, if_true] at h ⊢; exact h
+    · simp only [hb, ne_eq, not_false_eq_true, ite_true] at h ⊢; exact h
 
 theorem middleFin_mono (bl : Map Blob) (rd : Nat → List Nat) (n m : Nat) (f f' : Termin) (hn : n ≤ m)
     (h : Opt.middleFin bl rd n f = some f') : Opt.middleFin bl rd m f = some f' := by

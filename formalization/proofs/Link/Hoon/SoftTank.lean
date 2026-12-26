@@ -90,6 +90,9 @@ theorem isTanks_eq : ∀ n, isTanks n = isListOf isTank n
   | Noun.atom a => by simp [isTanks, isListOf]
   | Noun.cell h tl => by simp [isTanks, isListOf, isTanks_eq tl]
 
+theorem isTank_leaf (d : Noun) : isTank (Noun.cell (Noun.atom leafTag) d) = isListOf atomB d := by
+  cases d <;> simp [isTank]
+
 theorem isTank_other (a : Nat) (d : Noun) (h1 : ¬ a = leafTag) (h2 : ¬ a = palmTag) (h3 : ¬ a = roseTag) :
     isTank (C (A a) d) = false := by
   cases d <;> simp [isTank, h1, h2, h3]
@@ -301,7 +304,8 @@ theorem tank_mold (l2 l1 : Noun) (hT : TankIn l2 l1) : ∀ n, MoldOn lib gul tan
     · simp [mink_exec, nock_exec, hT.cord, F9, cord_mold lib gul l2 (A a) t, isTank, atomB]
     · by_cases h1 : a = leafTag
       · subst h1
-        simp [mink_exec, nock_exec, hT.tape, F1, htape d t, isTank, leafTag]
+        rw [isTank_leaf]
+        simp [mink_exec, nock_exec, hT.tape, F1, htape d t, leafTag]
         cases isListOf atomB d <;> simp
       have h1' := Ne.symm h1
       simp only [leafTag] at h1 h1'

@@ -166,7 +166,7 @@ theorem prune_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, PFar f �
         by.has.arm_at, has_arm, hh, e1, h1]
 
 theorem evOne_ne (lf : Noun) (j : Nat) {s f : Noun} (h : f ≠ lf) : evOne lf j s f = nock s f := by
-  cases j <;> simp only [evOne, if_neg h]
+  cases j <;> simp only [evOne, ite_eq_right h]
 
 /-- Under `evOne` of the loop, `j` deep, the loop computes `pruneLoop` at
 fuel `j`, exactly. -/
@@ -176,7 +176,7 @@ theorem pruneE_is (ctx : Noun) (hl2 : slot? 8191 ctx = some layer2) (g : Callgra
       = (pruneLoop g j q out).map (Treap.toNoun FDatum.toNoun)
   | 0, _, _ => by simp [evOne, pruneLoop]
   | j + 1, q, out => by
-    simp only [evOne, if_true]
+    simp only [evOne, ite_true]
     rw [prune_stepW (evOne prune_cg.loop j) (fun _ _ h => evOne_ne _ j h.ne) ctx hl2 g root
       (pruneLoop g j) (pruneE_is ctx hl2 g root j) q out, pruneLoop_succ]
 

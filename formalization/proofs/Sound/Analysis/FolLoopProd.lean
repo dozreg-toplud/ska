@@ -358,7 +358,7 @@ theorem rprod_op11s_plain (IH : GoRProd lib bus W K go) {p : Nat} {a b : Noun}
   have hf := shape_eq hs (by simp)
   simp only [Shape.fol] at hf
   subst hf
-  simp only [folStep, hs, hp, if_false, Option.bind_eq_some_iff, Option.some.injEq,
+  simp only [folStep, hs, hp, ite_false, Option.bind_eq_some_iff, Option.some.injEq,
     Prod.mk.injEq] at h
   obtain ⟨⟨q, g1⟩, h1, rfl, rfl⟩ := h
   have Gq := IH _ _ _ _ _ _ _ _ h1 hW

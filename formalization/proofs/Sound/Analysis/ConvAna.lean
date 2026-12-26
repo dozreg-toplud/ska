@@ -56,7 +56,7 @@ theorem push_cinv {memoF : Memo M} {st : SkaState M R} {F : Entry → Prop} (hc 
     fun e he => by
       obtain ⟨⟨d, hd, _⟩, _⟩ := hc.frz.sub e he
       have hi := hneid _ (by rw [hd]; simp)
-      simp only [pushSt, calleesOf, gitG, Treap.gut, Treap.get_put, if_neg hi]
+      simp only [pushSt, calleesOf, gitG, Treap.gut, Treap.get_put, ite_eq_right hi]
   unfold pushSt at hmem hcalF ⊢
   refine ⟨⟨i1, fun m => hc.tick m, ⟨fun i o hio => ?_, ?_⟩, ⟨fun e he => hc.frz.ok.mono (fun _ h => h) hcalF he,
     fun i d h1 h2 => ?_, fun e he => ?_,
@@ -69,36 +69,36 @@ theorem push_cinv {memoF : Memo M} {st : SkaState M R} {F : Entry → Prop} (hc 
     · exact Nat.lt_succ_of_lt (hc.ord.1 i o hio)
   · show (id :: st.stk).Pairwise _
     refine List.pairwise_cons.mpr ⟨fun b hb oa ob h1 h2 => ?_, hc.ord.2.imp_of_mem (fun {a b} ha hb hab oa ob h1 h2 => ?_)⟩
-    · simp only [Treap.get_put, if_pos rfl] at h1
+    · simp only [Treap.get_put, ite_eq_left rfl] at h1
       cases h1
       have hbi : b ≠ id := fun e => hn (e ▸ hb)
-      simp only [Treap.get_put, if_neg hbi] at h2
+      simp only [Treap.get_put, ite_eq_right hbi] at h2
       exact hc.ord.1 b ob h2
     · have hai : a ≠ id := fun e => hn (e ▸ ha)
       have hbi : b ≠ id := fun e => hn (e ▸ hb)
-      simp only [Treap.get_put, if_neg hai] at h1
-      simp only [Treap.get_put, if_neg hbi] at h2
+      simp only [Treap.get_put, ite_eq_right hai] at h1
+      simp only [Treap.get_put, ite_eq_right hbi] at h2
       exact hab oa ob h1 h2
   · have hi : i ≠ id := by intro e; subst e; simp [Treap.get_put] at h2
-    simp only [Treap.get_put, if_neg hi] at h1 h2
+    simp only [Treap.get_put, ite_eq_right hi] at h1 h2
     exact hc.frz.cover i d h1 h2
   · obtain ⟨⟨d, hd, hl⟩, ho⟩ := hc.frz.sub e he
     have hi := hneid _ (by rw [hd]; simp)
-    exact ⟨⟨d, by simp only [Treap.get_put, if_neg hi]; exact hd, hl⟩,
-      by simp only [Treap.get_put, if_neg hi]; exact ho⟩
+    exact ⟨⟨d, by simp only [Treap.get_put, ite_eq_right hi]; exact hd, hl⟩,
+      by simp only [Treap.get_put, ite_eq_right hi]; exact ho⟩
   · obtain ⟨hF, hk, hge⟩ := hc.frz.done f ms s ent h1 h2
     have hi := hneid _ (by rw [hge]; simp)
-    exact ⟨hF, hk, by simp only [Treap.get_put, if_neg hi]; exact hge⟩
+    exact ⟨hF, hk, by simp only [Treap.get_put, ite_eq_right hi]; exact hge⟩
   · by_cases hm : m = id
     · subst hm
       intro d _ hr
       simp only [ranOf, Treap.gut, htn, Option.getD_none] at hr
       omega
-    · simp only [Treap.get_put, if_neg hm] at hmo
+    · simp only [Treap.get_put, ite_eq_right hm] at hmo
       exact memOK_bound (hmem m _ ((hc.s.ord_stk m).mp ⟨o, hmo⟩) (hc.mem m o hmo)) (Nat.le_succ _)
   · by_cases hj' : j = id
     · subst hj'; simp [Treap.get_put]
-    · simp only [Treap.get_put, if_neg hj']; exact hc.tkeys j hj
+    · simp only [Treap.get_put, ite_eq_right hj']; exact hc.tkeys j hj
   · simp only [Treap.get_put] at hd
     split at hd
     · rename_i e; rw [e]; exact hnv
@@ -112,20 +112,20 @@ theorem push_cinv {memoF : Memo M} {st : SkaState M R} {F : Entry → Prop} (hc 
     · rename_i e
       cases hd
       refine Or.inr ⟨trivial, ⟨A 0, fits_dunno _⟩, fun ho => ?_⟩
-      simp only [Treap.get_put, if_pos e] at ho
+      simp only [Treap.get_put, ite_eq_left e] at ho
       cases ho
     · rename_i e
       have := hc.dat i d hd
-      simpa only [Treap.get_put, if_neg e] using this
+      simpa only [Treap.get_put, ite_eq_right e] using this
   · obtain ⟨hcl, hfc⟩ := hc.clo hm
     refine ⟨closed_put_new (st := st) hcl rfl (fun c => not_inCallees_empty c), fun i d h1 h2 c hce => ?_⟩
     have hi : i ≠ id := by intro e; subst e; simp [Treap.get_put] at h2
-    simp only [Treap.get_put, if_neg hi] at h1 h2
+    simp only [Treap.get_put, ite_eq_right hi] at h1 h2
     have hc0 := hfc i d h1 h2 c hce
     have hci : c ≠ id := fun e => hcl i d h1 c hce (by rw [e]; exact hg)
-    simp only [Treap.get_put, if_neg hci]; exact hc0
+    simp only [Treap.get_put, ite_eq_right hci]; exact hc0
   · have hi : i ≠ id := hneid i (by rw [h1]; simp)
-    exact ⟨by simp only [Treap.get_put, if_neg hi]; exact h1, by simp only [Treap.get_put, if_neg hi]; exact h2⟩
+    exact ⟨by simp only [Treap.get_put, ite_eq_right hi]; exact h1, by simp only [Treap.get_put, ite_eq_right hi]; exact h2⟩
   · simp only [Treap.get_put] at hxo
     split at hxo
     · cases hxo; exact Nat.le_refl _
@@ -221,7 +221,7 @@ theorem hit_cinv {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {s
     · refine hc.frz.ok.mono hF (fun e he => ?_) he
       obtain ⟨⟨d, hd, _⟩, _⟩ := hc.frz.sub e he
       have hi := hneid _ (by rw [hd]; simp)
-      simp only [calleesOf, gitG, Treap.gut, Treap.get_put, if_neg hi]
+      simp only [calleesOf, gitG, Treap.gut, Treap.get_put, ite_eq_right hi]
     · exact Or.inr ⟨hit.1, hit.2, h, rfl⟩
   · simp only [Treap.get_put] at h1
     split at h1
@@ -230,7 +230,7 @@ theorem hit_cinv {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {s
   · rcases he with he | rfl
     · obtain ⟨⟨d, hd, hl⟩, ho⟩ := hc.frz.sub e he
       have hi := hneid _ (by rw [hd]; simp)
-      exact ⟨⟨d, by simp only [Treap.get_put, if_neg hi]; exact hd, hl⟩, ho⟩
+      exact ⟨⟨d, by simp only [Treap.get_put, ite_eq_right hi]; exact hd, hl⟩, ho⟩
     · exact ⟨⟨hit.2, by simp [entOf, Treap.get_put], rfl⟩, hno⟩
   · rcases he with he | rfl
     · exact hc.frz.wf e he
@@ -238,7 +238,7 @@ theorem hit_cinv {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {s
   · rcases putMi_get h1 h2 with ⟨ms', e1, e2⟩ | ⟨rfl, rfl⟩
     · obtain ⟨hF', hk, hge⟩ := hc.frz.done f ms' s ent e1 e2
       have hi := hneid _ (by rw [hge]; simp)
-      exact ⟨Or.inl hF', hk, by simp only [Treap.get_put, if_neg hi]; exact hge⟩
+      exact ⟨Or.inl hF', hk, by simp only [Treap.get_put, ite_eq_right hi]; exact hge⟩
     · exact ⟨Or.inr rfl, rfl, by simp [Treap.get_put]⟩
   · exact memOK_frame hc.s ((hc.s.ord_stk m).mp ⟨o, hmo⟩) k1 (fun _ _ => rfl) hF (hc.mem m o hmo)
   · simp only [Treap.get_put] at hd
@@ -262,7 +262,7 @@ theorem hit_cinv {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {s
     · cases h1; exact absurd hce (hnc c)
     · exact hfc i d h1 h2 c hce
   · have hi := hneid i (by rw [h1]; simp)
-    exact ⟨by simp only [Treap.get_put, if_neg hi]; exact h1, h2⟩
+    exact ⟨by simp only [Treap.get_put, ite_eq_right hi]; exact h1, h2⟩
 
 /-- **`+analyze` keeps the convergence invariant.** -/
 theorem analyzeStep_ok2 {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {n : Nat} {run : RunGo M R} {pass : PassGo M R}
@@ -380,8 +380,8 @@ theorem analyzeStep_ok2 {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm me
             have hxs := (c3.s.ord_stk x).mp ⟨o, hxo⟩
             rw [a1] at hxs; exact hx hxs
           · obtain ⟨d, hd⟩ := c2.s.mem_g (by rw [hs2]; exact List.mem_cons_self)
-            rw [a6, if_pos (List.mem_append_right [] (List.mem_singleton.mpr rfl)), hd]; exact ⟨_, rfl⟩
-          · rw [a4, if_pos (List.mem_append_right [] (List.mem_singleton.mpr rfl))] at ho; cases ho
+            rw [a6, ite_eq_left (List.mem_append_right [] (List.mem_singleton.mpr rfl)), hd]; exact ⟨_, rfl⟩
+          · rw [a4, ite_eq_left (List.mem_append_right [] (List.mem_singleton.mpr rfl))] at ho; cases ho
           · exfalso
             have hxs := (c3.s.ord_stk x).mp ⟨o, hxo⟩
             rw [a1] at hxs; exact hx hxs

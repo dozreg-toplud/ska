@@ -70,7 +70,7 @@ theorem nInv_init (E : BEnv M) : NInv E (bakeInit E) where
     · assumption
     · simp [Treap.get_empty] at h
   bak c s h hc := by
-    simp only [bakeInit, Treap.get_put, if_neg hc, Treap.get_empty] at h
+    simp only [bakeInit, Treap.get_put, ite_eq_right hc, Treap.get_empty] at h
     cases h
   ok c s h := by
     simp only [bakeInit, Treap.get_put, Treap.get_empty] at h
@@ -82,13 +82,13 @@ theorem fixed_flag {E : BEnv M} {st : BSt M} (hI : NInv E st) {c : Bell} (hc : c
     (E.frozen || Treap.has (if E.jetted c then Treap.put st.fix c () else st.fix) c) = bakeFixed E c := by
   unfold bakeFixed
   cases hj : E.jetted c
-  · simp only [Bool.false_eq_true, if_false, Bool.or_false]
+  · simp only [Bool.false_eq_true, ite_false, Bool.or_false]
     cases hh : Treap.has st.fix c
     · simp
     · rcases hI.fix c hh with h | h
       · exact absurd h hc
       · rw [hj] at h; cases h
-  · simp only [if_true, Bool.or_true]
+  · simp only [ite_true, Bool.or_true]
     simp [Treap.has, Treap.get_put]
 
 /-- **A touch keeps the invariant.** -/
@@ -119,7 +119,7 @@ theorem touchStep_nInv {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
           constructor
           · intro hf
             rw [hf] at hbo
-            simp only [bakeOf, if_true, Option.some.injEq] at hbo
+            simp only [bakeOf, ite_true, Option.some.injEq] at hbo
             subst hbo
             cases ho : Treap.get st.bak c' with
             | none => rw [ho] at hre; simp only [rebakeG, Option.some.injEq, Prod.mk.injEq] at hre; exact hre.1.symm
@@ -156,7 +156,7 @@ theorem touchStep_noTie {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
   rcases hcase with ⟨_, _, hch⟩ | ⟨hchg, hbak, _⟩
   · exact absurd hch hne
   intro s hs hsub
-  rw [hbak, Treap.get_put, if_pos rfl] at hs
+  rw [hbak, Treap.get_put, ite_eq_left rfl] at hs
   cases hs
   rw [ho] at hre hchg
   have hne' : bake' ≠ o := fun e => hchg (by rw [e])
@@ -166,7 +166,7 @@ theorem touchStep_noTie {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
     exact hne' (canon_ext (canon_of_rebakeG ((bakeOf_canon hbo).2 rfl) hre) ((hI.bak c o ho hc).2 hf) hsub
       (rebakeG_grows hre))
   · rw [hf] at hbo
-    simp only [bakeOf, if_true, Option.some.injEq] at hbo
+    simp only [bakeOf, ite_true, Option.some.injEq] at hbo
     subst hbo
     have := (hI.bak c o ho hc).1 hf
     subst this
@@ -181,7 +181,7 @@ theorem touchStep_noTie {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
 `both` is `%void`. -/
 theorem bakeOf_void {ks : List Sock} {s : Sock} (h : bakeOf false Sock.void ks = some s) : s = Sock.void := by
   unfold bakeOf at h
-  simp only [Bool.false_eq_true, if_false] at h
+  simp only [Bool.false_eq_true, ite_false] at h
   split at h
   · simp only [normSockH, Option.some.injEq] at h; exact h.symm
   · simp only [Option.bind_eq_some_iff] at h
@@ -189,10 +189,10 @@ theorem bakeOf_void {ks : List Sock} {s : Sock} (h : bakeOf false Sock.void ks =
     cases both with
     | void =>
       simp only [So.huge, Option.some.injEq] at hh; subst hh
-      simp only [if_true, Option.some.injEq] at h; exact h.symm
+      simp only [ite_true, Option.some.injEq] at h; exact h.symm
     | mk c d =>
       simp only [So.huge, Option.some.injEq] at hh; subst hh
-      simp only [Bool.false_eq_true, if_false, normSockH, Option.some.injEq] at h; exact h.symm
+      simp only [Bool.false_eq_true, ite_false, normSockH, Option.some.injEq] at h; exact h.symm
 
 /-- **The old bake of a bell whose bake changes has a noun** (under `NInv`):
 the bell is not fixed (a fixed bake never changes), so its old bake is
@@ -225,7 +225,7 @@ theorem touchStep_old_fits {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} 
       | mk cc dd => exact ⟨dd, canon_self ((hI.bak c _ ho hc).2 hf)⟩
     · exact hx
   · rw [hf] at hbo
-    simp only [bakeOf, if_true, Option.some.injEq] at hbo
+    simp only [bakeOf, ite_true, Option.some.injEq] at hbo
     subst hbo
     have := (hI.bak c o ho hc).1 hf
     subst this

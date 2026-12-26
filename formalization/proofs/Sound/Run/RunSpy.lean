@@ -75,7 +75,7 @@ theorem spy_run {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (w : World σ) (
       some ⟨[], [Pole.spy (unproxy s1.g.cond (s1.g.re + 1)) (unproxy s1.g.cond s1.g.re)
         (unproxy s1.g.cond pro)], Termin.hop ⟨[], out⟩⟩ := by
     rw [get_unpM_emitS]
-    exact if_pos rfl
+    exact ite_eq_left rfl
   rw [RunS_block w _ _ _ hb (hok.soft_none (Nat.le_refl _)), blockStep_spy]
   rfl
 
@@ -122,8 +122,8 @@ theorem spy_out_eq (gul : Noun) (trace : Trace) (vp vq : Noun) (K : Noun → Opt
       | some (Tone.zero u) => K u
       | r => r) := by
   by_cases hg : gul = A 0
-  · simp only [if_pos hg]
-  · simp only [if_neg hg]
+  · simp only [ite_eq_left hg]
+  · simp only [ite_eq_right hg]
     cases libT.slam gul (C vp vq) with
     | none => rfl
     | some res =>
@@ -157,10 +157,10 @@ theorem spy_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
           | ScryRes.val v =>
             RunS (gul := gul) w s1 (jmp0 t) (⟨t, ⟨Need.this pro, HoonSet.empty⟩, v, whole⟩ :: riders t rs) := by
   by_cases hg : gul = A 0
-  · rw [if_pos hg]
+  · rw [ite_eq_left hg]
     subst hg
     exact spy_run hok t pro w _
-  rw [if_neg hg]
+  rw [ite_eq_right hg]
   have hok2 : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
   have ht : t < s1.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hu0 : unproxy s1.g.cond s1.g.re = s1.g.re := unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))
@@ -172,13 +172,13 @@ theorem spy_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
     rw [get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (⟨[], [Pole.spy (unproxy s1.g.cond (s1.g.re + 1))
       (unproxy s1.g.cond s1.g.re) (unproxy s1.g.cond pro)], Termin.hop (jmp0 t)⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1, hu2]
+    rw [ite_eq_left rfl, hu0, hu1, hu2]
   have hfr : ∀ x, x < s1.g.bo → HoonMap.get (unpM (emitS (reS (reS s1)) ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro],
       Termin.hop (jmp0 t)⟩).g) x = HoonMap.get (unpM (reS (reS s1)).g) x := by
     intro x hx
     rw [get_unpM_emitS]
     show (if x = s1.g.bo then _ else _) = _
-    exact if_neg (Nat.ne_of_lt hx)
+    exact ite_eq_right (Nat.ne_of_lt hx)
   have hsoB : HoonMap.get (emitS (reS (reS s1)) ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro],
       Termin.hop (jmp0 t)⟩).soft s1.g.bo = none := hok.soft_none (Nat.le_refl _)
   have rQe : ∀ y, y ∈ lazyRegs (ofSure (lazyReg s1.g.re : Sure LS)) → y = s1.g.re :=
@@ -236,10 +236,10 @@ theorem spy_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
     rw [fills_cons, fillReq_this]
     exact hf1
   have g1 : HoonMap.get m2 s1.g.re = some (some vq) := by
-    rw [fills_get _ _ _ hf1 s1.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, if_neg (by omega),
-      HoonMap.get_put, if_pos rfl]
+    rw [fills_get _ _ _ hf1 s1.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, ite_eq_right (by omega),
+      HoonMap.get_put, ite_eq_left rfl]
   have g2 : HoonMap.get m2 (s1.g.re + 1) = some (some vp) := by
-    rw [fills_get _ _ _ hf1 (s1.g.re + 1) (hno _ (Nat.le_succ _)), HoonMap.get_put, if_pos rfl]
+    rw [fills_get _ _ _ hf1 (s1.g.re + 1) (hno _ (Nat.le_succ _)), HoonMap.get_put, ite_eq_left rfl]
   have hfil : ((riders s1.g.bo ((ofSure (lazyReg s1.g.re), vq, fq) ::
       (ofSure (lazyReg (s1.g.re + 1)), vp, fP) :: rs)) ++ w.frames).filter (·.o == s1.g.bo) =
       ridersS s1.g.bo ((ofSure (lazyReg s1.g.re), vq, fq) :: (ofSure (lazyReg (s1.g.re + 1)), vp, fP) :: rs) := by
@@ -347,8 +347,8 @@ theorem spy_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
           intro k hk
           simp only [HoonMap.get_put]
           by_cases hkp : k = pro
-          · rw [if_pos hkp, if_pos hkp]
-          · rw [if_neg hkp, if_neg hkp, if_neg (by omega), if_neg (by omega)]
+          · rw [ite_eq_left hkp, ite_eq_left hkp]
+          · rw [ite_eq_right hkp, ite_eq_right hkp, ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-! ## 2. The annotation, and the riders -/
 
@@ -442,7 +442,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   have hG3 : GoalN s3 (ofSure (lazyReg s1.g.re)) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond)
         ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro], Termin.hop (jmp0 out)⟩,
-      (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
+      (by rw [hs3, get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
       fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3),
       CelG.ofSure _ (by rw [hs3]; exact CelLab.emitS_new (reS (reS s1)) (by ops_celO))⟩
     rotate_right 1

@@ -146,7 +146,7 @@ theorem muk_loop (c : Noun) (hc : MukNeeds c) (key nb h1 syd len : Nat) : ∀ (i
     intro hi _
     nock_open muk.loop
     simp only [nock_op6, nock_op5, nock_op1, nock_op0, Option.bind_some, slotLit, pick_eqCode,
-      if_true, mukLoop_zero]
+      ite_true, mukLoop_zero]
   | succ i ih =>
     intro hi hle
     have h1 : ¬ (0 = i + 1) := by omega
@@ -189,23 +189,23 @@ theorem mukTail_three (tl h1 : Nat) :
       h1 ^^^ mukK1 (0 ^^^ tl / 2 ^ (2 ^ 3 * 2) % 2 ^ (2 ^ 3 * 1) * 2 ^ (2 ^ 0 * 16) ^^^
         tl / 2 ^ (2 ^ 3 * 1) % 2 ^ (2 ^ 3 * 1) * 2 ^ (2 ^ 0 * 8) ^^^
         tl / 2 ^ (2 ^ 3 * 0) % 2 ^ (2 ^ 3 * 1)) := by
-  delta mukTail; exact if_pos rfl
+  delta mukTail; exact ite_eq_left rfl
 
 theorem mukTail_two (tl h1 : Nat) :
     mukTail tl 2 h1 =
       h1 ^^^ mukK1 (0 ^^^ tl / 2 ^ (2 ^ 3 * 1) % 2 ^ (2 ^ 3 * 1) * 2 ^ (2 ^ 0 * 8) ^^^
         tl / 2 ^ (2 ^ 3 * 0) % 2 ^ (2 ^ 3 * 1)) := by
   delta mukTail
-  rw [if_neg (by decide), if_pos rfl]
+  rw [ite_eq_right (by decide), ite_eq_left rfl]
 
 theorem mukTail_one (tl h1 : Nat) :
     mukTail tl 1 h1 = h1 ^^^ mukK1 (0 ^^^ tl / 2 ^ (2 ^ 3 * 0) % 2 ^ (2 ^ 3 * 1)) := by
   delta mukTail
-  rw [if_neg (by decide), if_neg (by decide), if_pos rfl]
+  rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl]
 
 theorem mukTail_zero (tl h1 : Nat) : mukTail tl 0 h1 = h1 := by
   delta mukTail
-  rw [if_neg (by decide), if_neg (by decide), if_neg (by decide)]
+  rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_right (by decide)]
 
 /-- Slamming the `+muk` gate on `[syd len key]`. -/
 theorem muk_gate (c : Noun) (hc : MukNeeds c) (syd len key : Nat) :

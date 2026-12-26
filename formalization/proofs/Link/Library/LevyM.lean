@@ -49,7 +49,7 @@ theorem levyM_link (lib : Lib) {α : Type} (pn : α → Noun) (g : α → Option
       simp only [List.map_cons, allOpt, hGx, Option.bind_some]
       cases b with
       | true =>
-        simp only [if_true] at hr ⊢
+        simp only [ite_true] at hr ⊢
         exact ih hr (fun y hy z hz => hn y (by simp [hy]) z hz)
       | false => simpa using hr
   have h := levyM_gate c bp bs bc G (L.map pn) r hG (by

@@ -189,15 +189,15 @@ theorem SplW.fam : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       have hcK : ∀ x, ∀ p ∈ at1 o K x, p ∈ K := fun x p hp => by
         unfold at1 at hp
         by_cases hx : x = o
-        · rw [if_pos hx] at hp; exact hp
-        · rw [if_neg hx] at hp; cases hp
+        · rw [ite_eq_left hx] at hp; exact hp
+        · rw [ite_eq_right hx] at hp; cases hp
       have hunp := unpM_prep P (fun x p hp y hy => by
         rcases S.kregs p (hcK x p hp) y hy with h | h
         · exact hnc1 y h
         · exact cond_none_of_ge hok h)
       have hKb : ∀ o' c, HoonMap.get s.soft o' = some c → at1 o K o' = [] := fun o' c hc => by
         unfold at1
-        rw [if_neg (fun e => by rw [e, hts] at hc; cases hc)]
+        rw [ite_eq_right (fun e => by rw [e, hts] at hc; cases hc)]
       obtain ⟨hH1, f1⟩ := hH.prep (sb := ⟨gb, s.soft, s.sofp⟩) hok rfl hcd (K := at1 o K) hunp
         (fun y p hp x hx => by
           rcases S.kregs p (hcK y p hp) x hx with h | h
@@ -256,20 +256,20 @@ theorem SplW.fam : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         · rw [ea] at hb; rw [List.mem_singleton.1 hb]
       have hu := unpM_prep hprep (fun z q hq y hy => by
           by_cases hz : z = p.o
-          · rw [if_pos hz] at hq
+          · rw [ite_eq_left hz] at hq
             rcases S.opRegs q hq y hy with h1 | h1
             · exact hnc1 y h1
             · rcases (hregs y h1).2 with h2 | h2
               · exact hnc1 y h2
               · exact cond_none_of_ge hok h2
-          · rw [if_neg hz] at hq; cases hq)
+          · rw [ite_eq_right hz] at hq; cases hq)
       obtain ⟨hH1, f1, kb⟩ := hH.bond (sb := s1) hok hsoft hc (K := K)
         (fun y hy => by
           rw [hunp1, hu y]
           cases HoonMap.get (unpM s.g) y with
           | none => rfl
-          | some b => simp only [Option.map_some, if_neg hy, List.nil_append])
-        (by rw [hunp1, hu p.o, if_pos rfl])
+          | some b => simp only [Option.map_some, ite_eq_right hy, List.nil_append])
+        (by rw [hunp1, hu p.o, ite_eq_left rfl])
         (fun q hq x hx => by
           rcases S.opRegs q hq x hx with h1 | h1
           · exact Or.inr (hF x h1)
@@ -293,7 +293,7 @@ theorem SplW.fam : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         obtain ⟨bb, hbb, _⟩ := (hok.dom.shape p.o c hc).bond
         exact ⟨renBlob (unproxy s.g.cond) bb, by rw [get_unpM, hbb] <;> rfl⟩
       have hblk1 : HoonMap.get (unpM s1.g) p.o = some ⟨b0.par, K ++ b0.body, b0.fin⟩ := by
-        rw [hunp1, hu p.o, hb0, if_pos rfl] <;> rfl
+        rw [hunp1, hu p.o, hb0, ite_eq_left rfl] <;> rfl
       refine key s1 rest hok1 hH1 f1 hcond hle (by rw [hre]; exact hprep.re_le) hsoft
         (fun l hl' hd => hkeep l hl' (by
           rcases hd with h | h
@@ -591,15 +591,15 @@ theorem IntW.fam {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, p ∈ C ++ Mu := fun x p hp => by
         unfold at1 at hp
         by_cases hx : x = o
-        · rw [if_pos hx] at hp; exact hp
-        · rw [if_neg hx] at hp; cases hp
+        · rw [ite_eq_left hx] at hp; exact hp
+        · rw [ite_eq_right hx] at hp; cases hp
       have hunp := unpM_prep P (fun x p hp y hy => by
         rcases ((hKf p (hcK x p hp)).2 y hy).2 with h | h
         · exact hnc1 y h
         · exact cond_none_of_ge hok h)
       have hKb : ∀ o' c, HoonMap.get s.soft o' = some c → at1 o (C ++ Mu) o' = [] := fun o' c hc => by
         unfold at1
-        rw [if_neg (fun e => by rw [e, hts] at hc; cases hc)]
+        rw [ite_eq_right (fun e => by rw [e, hts] at hc; cases hc)]
       obtain ⟨hH1, f1⟩ := hH.prep (sb := ⟨gb, s.soft, s.sofp⟩) hok rfl hcd (K := at1 o (C ++ Mu)) hunp
         (fun y p hp x hx => by
           rcases ((hKf p (hcK y p hp)).2 x hx).2 with h | h
@@ -648,18 +648,18 @@ theorem IntW.fam {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       have hunp1 : unpM s1.g = unpM g1 := by rw [hgg]; rfl
       have hu := unpM_prep hprep (fun z q hq y hy => by
           by_cases hz : z = p.o
-          · rw [if_pos hz] at hq
+          · rw [ite_eq_left hz] at hq
             rcases (hK q hq y hy).2 with h2 | h2
             · exact hnc1 y h2
             · exact cond_none_of_ge hok h2
-          · rw [if_neg hz] at hq; cases hq)
+          · rw [ite_eq_right hz] at hq; cases hq)
       obtain ⟨hH1, f1, kb⟩ := hH.bond (sb := s1) hok hsoft hc (K := K)
         (fun y hy => by
           rw [hunp1, hu y]
           cases HoonMap.get (unpM s.g) y with
           | none => rfl
-          | some b => simp only [Option.map_some, if_neg hy, List.nil_append])
-        (by rw [hunp1, hu p.o, if_pos rfl])
+          | some b => simp only [Option.map_some, ite_eq_right hy, List.nil_append])
+        (by rw [hunp1, hu p.o, ite_eq_left rfl])
         (fun q hq x hx => by
           rcases (hK q hq x hx).2 with h2 | h2
           · exact Or.inr (hF x h2)
@@ -678,7 +678,7 @@ theorem IntW.fam {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         obtain ⟨bb, hbb, _⟩ := (hok.dom.shape p.o c hc).bond
         exact ⟨renBlob (unproxy s.g.cond) bb, by rw [get_unpM, hbb] <;> rfl⟩
       have hblk1 : HoonMap.get (unpM s1.g) p.o = some ⟨b0.par, K ++ b0.body, b0.fin⟩ := by
-        rw [hunp1, hu p.o, hb0, if_pos rfl] <;> rfl
+        rw [hunp1, hu p.o, hb0, ite_eq_left rfl] <;> rfl
       refine key s1 rest hok1 hH1 f1 hcond hle (by rw [hre]; exact hprep.re_le) hsoft
         (fun l hl' hd => hkeep l hl' (by
           rcases hd with h | h

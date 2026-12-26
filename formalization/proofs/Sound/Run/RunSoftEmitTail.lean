@@ -103,7 +103,7 @@ theorem fit_run {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq :
     (hXL : X.Inert last) (hrL : rq.filter (·.o == last) = [])
     (st : σ) {m : Regs} (tr : Trace) (hf : read f m = some (A 0)) :
     runSoft O bl X rq scry st m tr ⟨[], last⟩ = runSoft O bl X rq scry st m tr lt := by
-  rw [runSoft_brz hbL hXL hrL st tr hf, if_pos rfl]
+  rw [runSoft_brz hbL hXL hrL st tr hf, ite_eq_left rfl]
 
 /-! ## 3. `flag` of `+soft-emit`, unfolded -/
 

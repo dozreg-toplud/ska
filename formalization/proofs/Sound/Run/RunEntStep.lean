@@ -896,8 +896,8 @@ theorem PathE.from0 {cn e : Need} (hP : PathE cn e 0) (ax : Nat) (hax : 2 ≤ ax
     rw [hfl] at hy
     exact hoff y hy
   by_cases hc : cap ax = 2
-  · rw [if_pos hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
-  · rw [if_neg hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
+  · rw [ite_eq_left hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
+  · rw [ite_eq_right hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
 
 /-- The three clauses of the need of the noun that holds the noun at `ax`, at the place that `+soft-from` and
 `+soft-make` give: the node kept, the prefix grown by `ax` (1 at the node 0). -/
@@ -905,9 +905,9 @@ theorem EntR.grow {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hE : EntR cn 
     (hax : 2 ≤ ax) : EntR cn node (fromPath e ax) (if node = 0 then 1 else Hoon.pegF ax pre) := by
   by_cases hn : node = 0
   · subst hn
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     exact ⟨ShapeE.zero _ _ _, RegsE.from hE.regs ax (by omega), PathE.one _ _⟩
-  rw [if_neg hn]
+  rw [ite_eq_right hn]
   by_cases h0 : pre = 0
   · subst h0
     rw [zpeg_zero]
@@ -958,12 +958,12 @@ theorem IntoN.sibEntR {cn : Need} {p : SoftPart} :
           have he' : sureEmpty (⟨if (if h then nt else nh) = Need.none then Need.none
               else fromPath (if h then nt else nh) (2 * s + (if h then 1 else 0)), HoonSet.empty⟩ : Sure LS) =
               false := he
-          rw [if_pos e0, sureEmpty_none] at he'
+          rw [ite_eq_left e0, sureEmpty_none] at he'
           cases he'
         obtain ⟨node, pre, hr, epl⟩ := hpl hoff
         show EntR cn pl.1 (if (if h then nt else nh) = Need.none then Need.none
           else fromPath (if h then nt else nh) (2 * s + (if h then 1 else 0))) pl.2
-        rw [if_neg hoff, epl]
+        rw [ite_eq_right hoff, epl]
         show EntR cn node _ (if node = 0 then 1 else Hoon.pegF (2 * s + (if h then 1 else 0)) pre)
         have hd := hJ (if h then 1 else 0) (by cases h <;> decide) (node, pre) hr
         have hoffS : EntR cn node (if h then nt else nh) pre := by
@@ -1020,8 +1020,8 @@ theorem softInto_entR {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
         intro l q hq
         rw [HoonMap.get_del] at hq
         by_cases hl' : l = e.o
-        · rw [if_pos hl'] at hq; cases hq
-        · rw [if_neg hl'] at hq; rw [hbo1]; exact (hok.soft.lab l q hq).1
+        · rw [ite_eq_left hl'] at hq; cases hq
+        · rw [ite_eq_right hl'] at hq; rw [hbo1]; exact (hok.soft.lab l q hq).1
       have hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩
           ((dd, (⟨nd, ld⟩ : Sure LS), bd) ::
             (dl, (⟨Need.none, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS), bl) :: L) s' :=
@@ -1070,9 +1070,9 @@ theorem softInto_entR {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
             exact W
         by_cases hn0 : node = 0
         · subst hn0
-          rw [if_pos rfl]
+          rw [ite_eq_left rfl]
           exact ⟨ShapeE.zero _ _ _, W.regs, PathE.one _ _⟩
-        · rw [if_neg hn0, zpeg_one_left]; exact W
+        · rw [ite_eq_right hn0, zpeg_one_left]; exact W
       · rcases List.mem_append.1 hb with hb | hb
         · -- a sibling of the way
           obtain ⟨x, hx, hbx⟩ := List.mem_flatMap.1 hb

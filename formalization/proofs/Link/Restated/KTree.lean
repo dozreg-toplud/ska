@@ -648,22 +648,22 @@ theorem joinF_spec (hu : UniLaw uni) (jv : ν → ν → Option ν) : ∀ (n : N
         rw [joinF_node]
         simp only [size] at hs
         by_cases he : eqb (node ka va la ra) (node kb vb lb rb) = true
-        · rw [if_pos he, ← eqb_iff.1 he]
+        · rw [ite_eq_left he, ← eqb_iff.1 he]
           exact JoinSpec.refl ha
-        rw [if_neg he]
+        rw [ite_eq_right he]
         by_cases mo : morF mugF (TKey.enc ka) (TKey.enc kb) = true
-        · rw [if_pos mo]
+        · rw [ite_eq_left mo]
           by_cases e : kb = ka
           · subst e
-            rw [if_pos rfl]
+            rw [ite_eq_left rfl]
             have hL := ih la lb (by omega) ha.1 hb.1
             have hR := ih ra rb (by omega) ha.2.1 hb.2.1
             cases hj : jv va vb with
             | none => exact JoinSpec.same_none hu ha hb hj hL hR
             | some v => exact JoinSpec.same_some ha hb hj hL hR
-          rw [if_neg e]
+          rw [ite_eq_right e]
           by_cases g : gorF mugF (TKey.enc kb) (TKey.enc ka) = true
-          · rw [if_pos g]
+          · rw [ite_eq_left g]
             refine JoinSpec.union hu (ih la (node kb vb lb nil) (by simp only [size]; omega) ha.1 hb.cutR)
               (ih (node ka va la ra) rb (by simp only [size]; omega) ha hb.2.1)
               (fun _ _ h => has_node.2 (Or.inr (Or.inl h))) (fun _ _ h => has_cutR h) (fun _ _ h => h)
@@ -674,7 +674,7 @@ theorem joinF_spec (hu : UniLaw uni) (jv : ν → ν → Option ν) : ∀ (n : N
             · have hne : k ≠ ka := fun ek => gor_absurd e g (ek ▸ g2)
               exact Or.inl ⟨has_left_of ha hne (gorF_trans mugF g2 g) hau, has_node.2 (Or.inr (Or.inl h2))⟩
             · exact Or.inr (Or.inl ⟨hau, h2⟩)
-          · rw [if_neg g]
+          · rw [ite_eq_right g]
             have g' : gorF mugF (TKey.enc ka) (TKey.enc kb) = true := gorF_of_not mugF g
             refine JoinSpec.union hu (ih ra (node kb vb nil rb) (by simp only [size]; omega) ha.2.1 hb.cutL)
               (ih (node ka va la ra) lb (by simp only [size]; omega) ha hb.1)
@@ -686,10 +686,10 @@ theorem joinF_spec (hu : UniLaw uni) (jv : ν → ν → Option ν) : ∀ (n : N
             · exact Or.inr (Or.inl ⟨hau, h2⟩)
             · have hne : k ≠ ka := fun ek => gor_absurd e (ek ▸ g2) g'
               exact Or.inl ⟨has_right_of ha hne (gorF_trans mugF g' g2) hau, has_node.2 (Or.inr (Or.inr h2))⟩
-        · rw [if_neg mo]
+        · rw [ite_eq_right mo]
           have hne : ka ≠ kb := fun h => mo (by rw [h]; exact morF_refl mugF _)
           by_cases g : gorF mugF (TKey.enc ka) (TKey.enc kb) = true
-          · rw [if_pos g]
+          · rw [ite_eq_left g]
             refine JoinSpec.union hu (ih (node ka va la nil) lb (by simp only [size]; omega) ha.cutR hb.1)
               (ih ra (node kb vb lb rb) (by simp only [size]; omega) ha.2.1 hb)
               (fun _ _ h => has_cutR h) (fun _ _ h => has_node.2 (Or.inr (Or.inl h)))
@@ -700,7 +700,7 @@ theorem joinF_spec (hu : UniLaw uni) (jv : ν → ν → Option ν) : ∀ (n : N
             · have hk : k ≠ kb := fun ek => gor_absurd hne g (ek ▸ g1)
               exact Or.inl ⟨has_node.2 (Or.inr (Or.inl h1)), has_left_of hb hk (gorF_trans mugF g1 g) hbw⟩
             · exact Or.inr (Or.inl ⟨h1, hbw⟩)
-          · rw [if_neg g]
+          · rw [ite_eq_right g]
             have g' : gorF mugF (TKey.enc kb) (TKey.enc ka) = true := gorF_of_not mugF g
             refine JoinSpec.union hu (ih (node ka va nil ra) rb (by simp only [size]; omega) ha.cutL hb.2.1)
               (ih la (node kb vb lb rb) (by simp only [size]; omega) ha.1 hb)

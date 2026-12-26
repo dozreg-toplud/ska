@@ -106,13 +106,13 @@ theorem execBlob_sub (hle : OracleSub O O') :
     obtain ⟨par, body, fin⟩ := b
     rw [execBlob]
     by_cases hp : params ≠ [] ∨ par ≠ []
-    · simp only [hp, if_true] at hr ⊢
+    · simp only [hp, ite_true] at hr ⊢
       cases e : evalPass params par regs with
       | none => rw [e] at hr; cases hr
       | some regs' =>
         rw [e] at hr
         exact hf st regs' t _ [] r hr
-    · simp only [hp, if_false] at hr ⊢
+    · simp only [hp, ite_false] at hr ⊢
       cases body with
       | cons p rest =>
         simp only at hr ⊢
@@ -159,13 +159,13 @@ theorem execBlob_sub (hle : OracleSub O O') :
                 else if v = A 1 then (HoonMap.get s.blocks o.there >>= fun b' => f st regs t b' o.args)
                 else some (Tone.two t, st)) = some r := hr
             by_cases c0 : v = A 0
-            · rw [if_pos c0] at hr' ⊢
+            · rw [ite_eq_left c0] at hr' ⊢
               exact hop_sub f hf st regs t z r hr'
-            · rw [if_neg c0] at hr' ⊢
+            · rw [ite_eq_right c0] at hr' ⊢
               by_cases c1 : v = A 1
-              · rw [if_pos c1] at hr' ⊢
+              · rw [ite_eq_left c1] at hr' ⊢
                 exact hop_sub f hf st regs t o r hr'
-              · rw [if_neg c1] at hr' ⊢
+              · rw [ite_eq_right c1] at hr' ⊢
                 exact hr'
         | brz x z o =>
           simp only at hr ⊢
@@ -225,11 +225,11 @@ theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ))
       | cell fh ft =>
         simp only at h1 ⊢
         by_cases hb : isBare (Noun.cell fh ft) = true
-        · rw [if_pos hb] at h1 ⊢
+        · rw [ite_eq_left hb] at h1 ⊢
           obtain ⟨r0, hr0, rfl⟩ := Option.map_eq_some_iff.mp h1
           rw [minkF_le lib gul (Nat.le_succ k) [] u (Noun.cell fh ft) r0 hr0]
           rfl
-        · rw [if_neg hb] at h1 ⊢
+        · rw [ite_eq_right hb] at h1 ⊢
           simp only [Option.bind_eq_some_iff] at h1 ⊢
           obtain ⟨⟨p, st'⟩, hp, h1⟩ := h1
           refine ⟨(p, st'), hp, ?_⟩
@@ -237,16 +237,16 @@ theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ))
           | ir b c n =>
             simp only at h1 ⊢
             by_cases hn : c.nargs = 1 ∧ c.need = NeedOrd.this
-            · rw [if_pos hn] at h1 ⊢
+            · rw [ite_eq_left hn] at h1 ⊢
               simp only [Option.bind_eq_some_iff] at h1 ⊢
               obtain ⟨b0, hb0, h1⟩ := h1
               refine ⟨b0, hb0, ?_⟩
               by_cases hpar : b0.par = []
-              · rw [if_pos hpar] at h1 ⊢
+              · rw [ite_eq_left hpar] at h1 ⊢
                 exact execBlob_sub ih _ _ _ _ _ _ h1
-              · rw [if_neg hpar] at h1
+              · rw [ite_eq_right hpar] at h1
                 cases h1
-            · rw [if_neg hn] at h1
+            · rw [ite_eq_right hn] at h1
               cases h1
           | _ => cases h1
 
@@ -262,11 +262,11 @@ theorem evalRend_mono (lib : Lib) (hle : OracleSub O O') {k k' : Nat} (hk : k �
     {r : Noun × σ} (h : evalRend lib O k st fr = some r) : evalRend lib O' k' st fr = some r := by
   unfold evalRend at h ⊢
   by_cases h1 : fr.1 = Tag.meac
-  · rw [if_pos h1] at h ⊢
+  · rw [ite_eq_left h1] at h ⊢
     exact h
-  · rw [if_neg h1] at h ⊢
+  · rw [ite_eq_right h1] at h ⊢
     by_cases h2 : fr.1 = Tag.meaf
-    · rw [if_pos h2] at h ⊢
+    · rw [ite_eq_left h2] at h ⊢
       cases hd : fr.2 with
       | atom a => rw [hd] at h; cases h
       | cell hh tl =>
@@ -274,7 +274,7 @@ theorem evalRend_mono (lib : Lib) (hle : OracleSub O O') {k k' : Nat} (hk : k �
         simp only [Option.bind_eq_some_iff] at h ⊢
         obtain ⟨vs, hvs, a, ha, ⟨ton, st'⟩, hc, h⟩ := h
         exact ⟨vs, hvs, a, ha, (ton, st'), hle.call _ _ _ _ _ _ _ hc, h⟩
-    · rw [if_neg h2] at h ⊢
+    · rw [ite_eq_right h2] at h ⊢
       obtain ⟨tank, ht, rfl⟩ := Option.map_eq_some_iff.mp h
       rw [rendF_le lib hk fr tank ht]
       rfl

@@ -187,8 +187,8 @@ theorem peg_eq_pegPath : ∀ (b : Nat) (p : Nat) (q : List Bool), 1 ≤ b → ax
     | b + 4, _ =>
       rw [peg]
       by_cases hm : (b + 4) % 2 = 1
-      · simp only [hm, decide_true, if_true]; omega
-      · simp only [hm, decide_false, if_false, Bool.false_eq_true]; omega
+      · simp only [hm, decide_true, ite_true]; omega
+      · simp only [hm, decide_false, ite_false, Bool.false_eq_true]; omega
 
 theorem springAt_atom : ∀ (p : Nat) (π : List Bool), p ≠ 0 → springAt (A p) π = A (pegPath p π)
   | _, [], _ => rfl
@@ -233,9 +233,9 @@ theorem pullLoop_eq_sockAt : ∀ (a : Nat) (c : Cape) (d : Noun) (q : List Bool)
     have hm := mas_pos a h2
     by_cases hcn : c = Cape.no
     · subst hcn
-      simp only [if_true]
+      simp only [ite_true]
       rcases cap_cases a h2 with hc | hc <;> simp [hc, sockAt, So.hed, So.tel, sockAt_dunno]
-    · simp only [hcn, if_false]
+    · simp only [hcn, ite_false]
       cases d with
       | atom k =>
         simp only
@@ -247,31 +247,31 @@ theorem pullLoop_eq_sockAt : ∀ (a : Nat) (c : Cape) (d : Noun) (q : List Bool)
         | yes =>
           simp only
           rcases cap_cases a h2 with hc | hc
-          · simp only [hc, if_true, decide_false, Bool.false_eq_true]
+          · simp only [hc, ite_true, decide_false, Bool.false_eq_true]
             exact ih' _ _ _ hm hq'
           · simp only [hc, decide_true]
-            rw [if_neg (by omega)]
+            rw [ite_eq_right (by omega)]
             exact ih' _ _ _ hm hq'
         | cell ch ct =>
           simp only
           rcases cap_cases a h2 with hc | hc
-          · simp only [hc, if_true, decide_false, Bool.false_eq_true]
+          · simp only [hc, ite_true, decide_false, Bool.false_eq_true]
             exact ih' _ _ _ hm hq'
           · simp only [hc, decide_true]
-            rw [if_neg (by omega)]
+            rw [ite_eq_right (by omega)]
             exact ih' _ _ _ hm hq'
 
 /-- **`+pull:so` is the sock at the path of the axis.** -/
 theorem pull_eq_sockAt {S : Sock} {a : Nat} {q : List Bool} (ha : 1 ≤ a) (hq : axisPath a = some q) :
     So.pull S a = some (sockAt S q) := by
   unfold So.pull
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   cases S with
   | void => simp [sockAt_void]
   | mk c d => simp only [Option.some.injEq]; exact pullLoop_eq_sockAt a c d q ha hq
 
 theorem Pi.slot_atom {p b : Nat} (hp : p ≠ 0) (hb : b ≠ 1) : Pi.slot (A p) b = A (peg p b) := by
-  rw [Pi.slot.eq_def, if_neg hb]
+  rw [Pi.slot.eq_def, ite_eq_right hb]
   cases p with
   | zero => exact absurd rfl hp
   | succ k => rfl
@@ -295,19 +295,19 @@ theorem springAt_slot : ∀ (b : Nat) (σ : Noun) (q π : List Bool), 1 ≤ b �
   cases σ with
   | atom p =>
     by_cases hp : p = 0
-    · subst hp; rw [Pi.slot.eq_def, if_neg hb1]; simp [springAt_zero]
+    · subst hp; rw [Pi.slot.eq_def, ite_eq_right hb1]; simp [springAt_zero]
     · rw [Pi.slot_atom hp hb1, peg_eq_pegPath b p _ h1 hq0,
         springAt_atom _ _ (pegPath_ne_zero _ _ hp), springAt_atom _ _ hp, pegPath_pegPath]
   | cell h t =>
-    rw [Pi.slot.eq_def, if_neg hb1]
+    rw [Pi.slot.eq_def, ite_eq_right hb1]
     simp only
-    rw [dif_neg (by omega)]
+    rw [dite_eq_right (by omega)]
     have hm := mas_pos b h2
     rcases cap_cases b h2 with hc | hc
-    · simp only [hc, if_true, decide_false, Bool.false_eq_true, List.cons_append]
+    · simp only [hc, ite_true, decide_false, Bool.false_eq_true, List.cons_append]
       exact ih (mas b) (mas_lt b h2) h q' π hm hq'
     · simp only [hc, decide_true, List.cons_append]
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
       exact ih (mas b) (mas_lt b h2) t q' π hm hq'
 
 /-! ## Parts that the function made, and `[| |]` along paths -/
@@ -761,7 +761,7 @@ theorem editUp_eq (don : Noun) (k : Nat) (p : Noun) (tack : List (Nat × Noun)) 
       if k = 2 then Pi.editUp (Pi.cons don p) tack else Pi.editUp (Pi.cons p don) tack := by
   by_cases hk : k = 2
   · subst hk; simp [Pi.editUp]
-  · rw [if_neg hk]
+  · rw [ite_eq_right hk]
     match k, hk with
     | 0, _ => rfl
     | 1, _ => rfl
@@ -841,7 +841,7 @@ theorem exactAt_editAt : ∀ (ax : Nat) (y rec don n v n'' : Noun), ExactAt y re
         simp only at he
         split
         · rename_i hc
-          rw [if_pos hc] at he
+          rw [ite_eq_left hc] at he
           obtain ⟨h', he', rfl⟩ := Option.map_eq_some_iff.mp he
           apply exactAt_cons
           · rw [slotO_some_cell_false]
@@ -849,7 +849,7 @@ theorem exactAt_editAt : ∀ (ax : Nat) (y rec don n v n'' : Noun), ExactAt y re
           · rw [slotO_some_cell_true]
             have := hr.part [true]; rwa [slotO_some_cell_true] at this
         · rename_i hc
-          rw [if_neg hc] at he
+          rw [ite_eq_right hc] at he
           obtain ⟨t', he', rfl⟩ := Option.map_eq_some_iff.mp he
           apply exactAt_cons
           · rw [slotO_some_cell_false]
@@ -903,23 +903,23 @@ theorem provO_darnDown : ∀ (ax : Nat) (y : Noun) (one two : Sock) (rec don : N
       have h2' : 2 ≤ ax := by omega
       have hlt := mas_lt ax h2'
       rw [edit?_cap h2'] at he
-      rw [Pi.editDown.eq_def, if_neg (by omega), dif_neg (by omega)]
+      rw [Pi.editDown.eq_def, ite_eq_right (by omega), dite_eq_right (by omega)]
       cases n with
       | atom _ => simp at he
       | cell nh nt =>
         simp only at he
         split at hd
         · rename_i hcap
-          rw [if_pos hcap] at he
-          rw [if_pos hcap]
+          rw [ite_eq_left hcap] at he
+          rw [ite_eq_left hcap]
           obtain ⟨h', he', rfl⟩ := Option.map_eq_some_iff.mp he
           have := ih _ hlt y _ _ (Pi.hed rec) don _ ((2, Pi.tel rec) :: tack) ((2, nt) :: ctx) nh v h' s
             (by have := h1.part [false]; rwa [slotO_some_cell_false] at this) h2 he'
             (CtxProv.cons (by have := h1.part [true]; rwa [slotO_some_cell_true] at this) hc) hd
           simpa [plug] using this
         · rename_i hcap
-          rw [if_neg hcap] at he
-          rw [if_neg hcap]
+          rw [ite_eq_right hcap] at he
+          rw [ite_eq_right hcap]
           obtain ⟨t', he', rfl⟩ := Option.map_eq_some_iff.mp he
           have := ih _ hlt y _ _ (Pi.tel rec) don _ ((3, Pi.hed rec) :: tack) ((3, nh) :: ctx) nt v t' s
             (by have := h1.part [true]; rwa [slotO_some_cell_true] at this) h2 he'
@@ -939,7 +939,7 @@ theorem provO_darn {y : Noun} {one two s : Sock} {rec don : Noun} {ax : Nat} {n 
     subst he; subst hd
     simpa using h2
   · rename_i hax
-    rw [if_neg hax]
+    rw [ite_eq_right hax]
     have hax1 : 1 ≤ ax := by
       rcases Nat.lt_or_ge ax 1 with h | h
       · have : ax = 0 := by omega
@@ -1214,7 +1214,7 @@ theorem distribute_has : ∀ (s : Noun) (c : Cape) (π r : List Bool) (a : Nat) 
       cases a' with
       | zero => exact absurd rfl ha'
       | succ k =>
-        simp only [hcn, if_false, Ca.pat, Nat.add_one_ne_zero, Option.getD_some]
+        simp only [hcn, ite_false, Ca.pat, Nat.add_one_ne_zero, Option.getD_some]
         rw [patLoop_has (k + 1) c q' (by omega) hq']
         exact ⟨π ++ r, by simp, hc⟩
   | cell sh st ih1 ih2 =>
@@ -1224,7 +1224,7 @@ theorem distribute_has : ∀ (s : Noun) (c : Cape) (π r : List Bool) (a : Nat) 
     | cons b π' =>
       have hcn : c ≠ Cape.no := by intro h; subst h; exact hc
       unfold distribute
-      simp only [hcn, if_false]
+      simp only [hcn, ite_false]
       cases c with
       | no => exact absurd rfl hcn
       | yes =>

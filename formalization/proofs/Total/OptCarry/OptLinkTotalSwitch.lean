@@ -43,7 +43,7 @@ theorem len_filter_add {α : Type} (p : α → Bool) : ∀ l : List α,
   | [] => rfl
   | a :: l => by
     have := len_filter_add p l
-    cases h : p a <;> simp only [List.filter_cons, h, Bool.not_true, Bool.not_false, if_true, if_false,
+    cases h : p a <;> simp only [List.filter_cons, h, Bool.not_true, Bool.not_false, ite_true, ite_false,
       Bool.false_eq_true, List.length_cons] <;> omega
 
 theorem hsort_some {α : Type} (lt : α → α → Bool) : ∀ (n : Nat) (l : List α), l.length ≤ n →

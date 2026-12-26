@@ -250,11 +250,11 @@ theorem ana_yes (cu : Ident → SkaState FinMap R → Option (SkaState FinMap R)
   cases back with
   | true =>
     have e := hcull (C (A low) (C (flag true) (flag ch)))
-    simp only [flag, if_true] at e ⊢
+    simp only [flag, ite_true] at e ⊢
     simp (disch := ffar_disch) [nock_exec, e]
   | false =>
     have e := hcull (C (A low) (C (flag false) (flag ch)))
-    simp only [flag, Bool.false_eq_true, if_false] at e ⊢
+    simp only [flag, Bool.false_eq_true, ite_false] at e ⊢
     cases hab : Ana.above id st.stk with
     | none =>
       rw [hab] at habv
@@ -301,8 +301,8 @@ theorem analyze_stepW (memoF : Memo FinMap) (hmemo : slot? 122 K = some (memoNou
     | some r =>
       simp only [Option.bind_some]
       by_cases hl : r.1.1 = st.next
-      · simp only [hl, if_true, ne_eq, not_true_eq_false, if_false]
-      · simp only [hl, if_false, ne_eq, not_false_eq_true, if_true]
+      · simp only [hl, ite_true, ne_eq, not_true_eq_false, ite_false]
+      · simp only [hl, ite_false, ne_eq, not_false_eq_true, ite_true]
         rfl
   · simp only [Option.bind_some, unitNoun]
     rw [ana_test_hit, ana_hitb c hcf regsNoun K hK id hit st]
@@ -371,14 +371,14 @@ theorem cull_runW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
     by_cases hd : Treap.tap dead = []
     · have h0 := (setNoun_nil_iff dead).2 hd
       rw [h0] at hdead
-      simp only [hd, if_true]
+      simp only [hd, ite_true]
       unfold cullS0
       nockW_open ska_cg.cull.battery
       simp (disch := ffar_disch) [nock_exec, hcf, SkaState.toNoun, Stats.toNoun, hK22, habv, hl2, silt_arm_at, hsilt, hl, in_arm,
         in.arm_at, in.dif.arm_at, dif_in_arm, hdead]
     · have h0 : ¬ Treap.setNoun dead = A 0 := fun e => hd ((setNoun_nil_iff dead).1 e)
       have h0' : ¬ A 0 = Treap.setNoun dead := fun e => h0 e.symm
-      simp only [hd, if_false]
+      simp only [hd, ite_false]
       have hwyt := wyt_loop layer2 (arith_layer1.1 : Below AddIn layer2) in.battery (Treap.setNoun dead)
         (Tree.of_isSet (FinMap.isSet_setNoun dead))
       rw [wyt_setNoun] at hwyt

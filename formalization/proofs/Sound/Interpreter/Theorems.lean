@@ -33,7 +33,7 @@ theorem execBlob_par {lib : Lib} {O : Oracle σ} {c : Straight Map} {scry : Noun
     execBlob lib O c scry st regs t b [] = none := by
   rw [execBlob]
   have : ([] : List (Option Nat)) ≠ [] ∨ b.par ≠ [] := Or.inr hpar
-  rw [if_pos this]
+  rw [ite_eq_left this]
   simp [evalPass, evalPassLoop, hpar]
 
 /-- `+eval-top` on a formula that is a cell, once the compiler answered: the
@@ -44,22 +44,22 @@ theorem topBody_cell {lib : Lib} {poke : σ → Ovum → Option (Prod Map × σ)
     (hp : poke st (Ovum.full s (C f₁ f₂)) = some (Prod.ir b c new, st1))
     (hn : c.nargs = 1) (hneed : c.need = NeedOrd.this) :
     topBody lib poke O k st s (C f₁ f₂) scry = execEntry lib O st1 c [s] [] scry := by
-  simp only [topBody, hb, Bool.false_eq_true, if_false, hp, Option.bind_some, hn, hneed, and_self,
-    if_true, execEntry]
+  simp only [topBody, hb, Bool.false_eq_true, ite_false, hp, Option.bind_some, hn, hneed, and_self,
+    ite_true, execEntry]
   cases HoonMap.get c.blocks 0 with
   | none => rfl
   | some blk =>
     simp only [Option.bind_some]
     by_cases hpar : blk.par = []
-    · rw [if_pos hpar]
-    · rw [if_neg hpar, execBlob_par hpar]
+    · rw [ite_eq_left hpar]
+    · rw [ite_eq_right hpar, execBlob_par hpar]
 
 theorem topBody_cell_inv {lib : Lib} {poke : σ → Ovum → Option (Prod Map × σ)} {O : Oracle σ}
     {k : Nat} {st : σ} {s f₁ f₂ scry : Noun} {x : Tone × σ} (hb : isBare (C f₁ f₂) = false)
     (h : topBody lib poke O k st s (C f₁ f₂) scry = some x) :
     ∃ b c new st1, poke st (Ovum.full s (C f₁ f₂)) = some (Prod.ir b c new, st1) ∧
       c.nargs = 1 ∧ c.need = NeedOrd.this ∧ execEntry lib O st1 c [s] [] scry = some x := by
-  simp only [topBody, hb, Bool.false_eq_true, if_false, Option.bind_eq_some_iff] at h
+  simp only [topBody, hb, Bool.false_eq_true, ite_false, Option.bind_eq_some_iff] at h
   obtain ⟨⟨p, st1⟩, hp, h⟩ := h
   cases p with
   | nil => simp at h
@@ -69,11 +69,11 @@ theorem topBody_cell_inv {lib : Lib} {poke : σ → Ovum → Option (Prod Map ×
     by_cases hc : c.nargs = 1 ∧ c.need = NeedOrd.this
     · refine ⟨b, c, new, st1, hp, hc.1, hc.2, ?_⟩
       rw [← topBody_cell (k := k) hb hp hc.1 hc.2]
-      simp only [topBody, hb, Bool.false_eq_true, if_false, hp, Option.bind_some, hc.1, hc.2,
-        and_self, if_true]
-      rw [if_pos hc] at h
+      simp only [topBody, hb, Bool.false_eq_true, ite_false, hp, Option.bind_some, hc.1, hc.2,
+        and_self, ite_true]
+      rw [ite_eq_left hc] at h
       exact h
-    · rw [if_neg hc] at h; simp at h
+    · rw [ite_eq_right hc] at h; simp at h
 
 theorem minkF_atom (lib : Lib) (gul : Noun) (j : Nat) (t : Trace) (u : Noun) (a : Nat)
     {r : Tone} (h : minkF lib gul j t u (A a) = some r) : r = Tone.two t := by
@@ -249,7 +249,7 @@ theorem interp_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} 
       | cell f₁ f₂ =>
         cases hb : isBare (C f₁ f₂) with
         | true =>
-          simp only [interp, topBody, hb, if_true, Option.map_eq_some_iff, Prod.mk.injEq] at h
+          simp only [interp, topBody, hb, ite_true, Option.map_eq_some_iff, Prod.mk.injEq] at h
           obtain ⟨r, hr, rfl, rfl⟩ := h
           exact ⟨r, ⟨k, hr⟩, toneRel_mink_self lib _ hr⟩
         | false =>

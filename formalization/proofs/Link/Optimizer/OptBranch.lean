@@ -62,7 +62,7 @@ theorem rub2_cases {bl : TreapMap Hoon.mugF Blob} {o : Nat} {par : List Nat} {bo
        (nz ≠ no ∧ r = (ch, HoonMap.put new o ⟨par, body ++ [], fin⟩))) := by
   by_cases h1 : za = []
   · by_cases h2 : oa = []
-    · rw [if_pos h1, if_pos h2] at h
+    · rw [ite_eq_left h1, ite_eq_left h2] at h
       unfold rubG2 at h
       cases hz : HoonMap.get bl zt with
       | none => rw [hz] at h; cases h
@@ -74,10 +74,10 @@ theorem rub2_cases {bl : TreapMap Hoon.mugF Blob} {o : Nat} {par : List Nat} {bo
           dsimp only at h
           refine ⟨h1, h2, nz, rfl, no, rfl, ?_⟩
           by_cases h3 : nz = no
-          · rw [if_pos h3] at h; cases h; exact Or.inl ⟨h3, rfl⟩
-          · rw [if_neg h3] at h; cases h; exact Or.inr ⟨h3, rfl⟩
-    · rw [if_pos h1, if_neg h2] at h; cases h
-  · rw [if_neg h1] at h; cases h
+          · rw [ite_eq_left h3] at h; cases h; exact Or.inl ⟨h3, rfl⟩
+          · rw [ite_eq_right h3] at h; cases h; exact Or.inr ⟨h3, rfl⟩
+    · rw [ite_eq_left h1, ite_eq_right h2] at h; cases h
+  · rw [ite_eq_right h1] at h; cases h
 
 theorem rubG2_eq (bl : TreapMap Hoon.mugF Blob) (o : Nat) (par : List Nat) (body epi : List Pole) (fin : Termin) (ch : Bool)
     (new : TreapMap Hoon.mugF Blob) (za oa : List (Option Nat)) (zt ot : Nat) (hf : ∀ j, Termin.hop j ≠ fin) :
@@ -87,7 +87,7 @@ theorem rubG2_eq (bl : TreapMap Hoon.mugF Blob) (o : Nat) (par : List Nat) (body
   unfold rubTwo rubG2
   by_cases h1 : za = []
   · by_cases h2 : oa = []
-    · rw [if_pos h1, if_pos h2, if_pos ⟨h1, h2⟩]
+    · rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left ⟨h1, h2⟩]
       dsimp only
       cases HoonMap.get bl zt with
       | none => rfl
@@ -98,8 +98,8 @@ theorem rubG2_eq (bl : TreapMap Hoon.mugF Blob) (o : Nat) (par : List Nat) (body
           by_cases h3 : nz = no
           · simp [h3, rubBlob, hf]
           · simp [h3, rubBlob]
-    · rw [if_pos h1, if_neg h2, if_neg (fun h => h2 h.2)]; rfl
-  · rw [if_neg h1, if_neg (fun h => h1 h.1)]; rfl
+    · rw [ite_eq_left h1, ite_eq_right h2, ite_eq_right (fun h => h2 h.2)]; rfl
+  · rw [ite_eq_right h1, ite_eq_right (fun h => h1 h.1)]; rfl
 
 theorem rubG_eq (bl : TreapMap Hoon.mugF Blob) (o : Nat) (b : Blob) (ch : Bool) (new : TreapMap Hoon.mugF Blob) :
     rubG bl o b ch new

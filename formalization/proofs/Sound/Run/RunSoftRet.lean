@@ -147,14 +147,14 @@ theorem Ret.emit {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) (b : Blob) :
     Nat.le_refl _, rfl⟩
   show HoonMap.get (HoonMap.put g.blocks g.bo b) x = _
   have := K.bo
-  rw [HoonMap.get_put, if_neg (by omega)]
+  rw [HoonMap.get_put, ite_eq_right (by omega)]
   exact K.blk x hx hn
 
 theorem Ret.emir {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) (R : Nat) (hR : R ∈ W) (b : Blob) :
     Ret (emir R b : CM TM Unit) g0 g W (fun _ g' => g'.re = g.re) := by
   refine ⟨(), _, emirC_eq g R b K.drop, ⟨K.drop, K.bo, K.re, fun x hx hn => ?_⟩, Nat.le_refl _, rfl⟩
   show HoonMap.get (HoonMap.put g.blocks R b) x = _
-  rw [HoonMap.get_put, if_neg (fun (h : x = R) => hn (h ▸ hR))]
+  rw [HoonMap.get_put, ite_eq_right (fun (h : x = R) => hn (h ▸ hR))]
   exact K.blk x hx hn
 
 /-- A step returns (no frame). -/
@@ -212,8 +212,8 @@ theorem sureAt_some : ∀ (axe : Nat) (sur : NeedOrd) (k : Sock), axe ≠ 0 → 
     intro sur k h0 hk
     rw [sureAt]
     by_cases h1 : axe = 1
-    · rw [dif_pos h1]; exact cellSure_some sur hk
-    · rw [dif_neg h1, dif_neg h0]
+    · rw [dite_eq_left h1]; exact cellSure_some sur hk
+    · rw [dite_eq_right h1, dite_eq_right h0]
       split
       · exact ih (mas axe) (mas_lt axe (by omega)) _ _ (mas_ne_zero axe (by omega)) (hed_ne_void hk)
       · exact ih (mas axe) (mas_lt axe (by omega)) _ _ (mas_ne_zero axe (by omega)) (tel_ne_void hk)
@@ -222,11 +222,11 @@ theorem softHalves_some {node pre : Nat} (h : node ≠ 0 → pre ≠ 0) :
     ∃ ph pt, softHalves node pre = some (ph, pt) ∧ (ph.1 ≠ 0 → ph.2 ≠ 0) ∧ (pt.1 ≠ 0 → pt.2 ≠ 0) := by
   unfold softHalves
   by_cases hn : node = 0
-  · rw [if_pos hn]; exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => Nat.one_ne_zero⟩
-  · rw [if_neg hn]
+  · rw [ite_eq_left hn]; exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => Nat.one_ne_zero⟩
+  · rw [ite_eq_right hn]
     by_cases hp : pre = 1
-    · rw [if_pos hp]; exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => Nat.one_ne_zero⟩
-    · rw [if_neg hp, if_neg (h hn)]
+    · rw [ite_eq_left hp]; exact ⟨_, _, rfl, fun _ => Nat.one_ne_zero, fun _ => Nat.one_ne_zero⟩
+    · rw [ite_eq_right hp, ite_eq_right (h hn)]
       have hm : mas pre ≠ 0 := mas_ne_zero pre (by have := h hn; omega)
       split
       · exact ⟨_, _, rfl, fun _ => hm, fun _ => Nat.one_ne_zero⟩
@@ -285,13 +285,13 @@ theorem softCutM_ex (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) (org : Nat
     have IHt := softCutM_ex sur hk org t hn.2
     rw [softCutM_pair]
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop]
+    · rw [ite_eq_left htop]
       obtain ⟨b, hb⟩ := sureAt_some node sur k htop.1 hk
       rw [hb]
       cases b with
       | false => exact Ex.pure _ _
       | true => exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
-    · rw [if_neg htop]
+    · rw [ite_eq_right htop]
       exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
   | Need.both r h t, hn => fun src x node pre got chk g hp => by
     simp only [noLax, Bool.and_eq_true] at hn
@@ -299,13 +299,13 @@ theorem softCutM_ex (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) (org : Nat
     have IHt := softCutM_ex sur hk org t hn.2
     rw [softCutM_both]
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop]
+    · rw [ite_eq_left htop]
       obtain ⟨b, hb⟩ := sureAt_some node sur k htop.1 hk
       rw [hb]
       cases b with
       | false => exact Ex.pure _ _
       | true => exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
-    · rw [if_neg htop]
+    · rw [ite_eq_right htop]
       exact cutGoH_ex sur k org _ IHh IHt src x node pre hp got chk g
 
 /-- **The loop of the cuts returns.** -/
@@ -466,7 +466,7 @@ theorem alloc_ex : ∀ (lo : NeedOrd) (g : Gen TM), OrdN lo → Ex (needOrdAlloc
     refine Ex.bind (alloc_ex q g1 h.2.2) (fun tN g2 e2 => ?_)
     have a1 := (alloc_sem p g g1 hN e1).2.2.2.2.1
     have a2 := (alloc_sem q g1 g2 tN e2).2.2.2.2.1
-    rw [if_neg (fun hc => h.1 ⟨by rw [← a1, hc.1]; rfl, by rw [← a2, hc.2]; rfl⟩)]
+    rw [ite_eq_right (fun hc => h.1 ⟨by rw [← a1, hc.1]; rfl, by rw [← a2, hc.2]; rfl⟩)]
     exact Ex.pure _ _
   | NeedOrd.both p q, g, h => by
     rw [needOrdAllocRegs]
@@ -475,7 +475,7 @@ theorem alloc_ex : ∀ (lo : NeedOrd) (g : Gen TM), OrdN lo → Ex (needOrdAlloc
     refine Ex.bind (alloc_ex q g1 h.2.2) (fun tN g2 e2 => ?_)
     have a1 := (alloc_sem p g0 g1 hN e1).2.2.2.2.1
     have a2 := (alloc_sem q g1 g2 tN e2).2.2.2.2.1
-    rw [if_neg (fun hc => h.1 ⟨by rw [← a1, hc.1]; rfl, by rw [← a2, hc.2]; rfl⟩)]
+    rw [ite_eq_right (fun hc => h.1 ⟨by rw [← a1, hc.1]; rfl, by rw [← a2, hc.2]; rfl⟩)]
     exact Ex.pure _ _
   | NeedOrd.lax p q, g, h => by
     rw [needOrdAllocRegs]
@@ -501,7 +501,7 @@ theorem monoTryLoop_ret {g0 : Gen TM} {W : List Nat} (fail : Nat) : ∀ (ned : N
       rcases hr with hr | ⟨h, t, e⟩
       · exact fun e => hr (by simp [flattenNeed, e])
       · cases e
-    rw [monoTryLoop, if_neg hne]
+    rw [monoTryLoop, ite_eq_right hne]
     exact (Ret.emit K _).post (fun _ _ _ _ => trivial)
   | pair h t ihh iht =>
     intro r o g K hn hlt _
@@ -537,7 +537,7 @@ theorem monoTryLoop_ret {g0 : Gen TM} {W : List Nat} (fail : Nat) : ∀ (ned : N
       (Or.inl (fun hx => by have := ht' rt hx; omega))) (fun ot g3 K3 l3 _ => ?_)
     refine Ret.bind (ihh rh ot g3 K3 hn.1 (fun x hx => by have := hh' x hx; omega)
       (Or.inl (fun hx => by have := hh' rh hx; omega))) (fun oh g4 K4 _ _ => ?_)
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     refine Ret.bind (Ret.emit K4 _) (fun os g5 K5 _ _ => ?_)
     exact (Ret.emit K5 _).post (fun _ _ _ _ => trivial)
 
@@ -674,21 +674,21 @@ theorem cutTops_all (sur : NeedOrd) (k : Sock) (Pr : Need → Prop)
   | Need.this r, node, pre => fun h0 p hp' => by
     rw [cutTops] at hp'
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
-    · rw [if_neg htop] at hp'; cases hp'
+    · rw [ite_eq_left htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
+    · rw [ite_eq_right htop] at hp'; cases hp'
   | Need.pair h t, node, pre => fun h0 p hp' => by
     rw [cutTops] at hp'
     by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
-    · rw [if_pos htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
-    · rw [if_neg htop] at hp'
+    · rw [ite_eq_left htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
+    · rw [ite_eq_right htop] at hp'
       rcases List.mem_append.1 hp' with h1 | h1
       · exact cutTops_all sur k Pr hp hb h _ _ (hp h t h0).1 p h1
       · exact cutTops_all sur k Pr hp hb t _ _ (hp h t h0).2 p h1
   | Need.both r h t, node, pre => fun h0 p hp' => by
     rw [cutTops] at hp'
     by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
-    · rw [if_pos htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
-    · rw [if_neg htop] at hp'
+    · rw [ite_eq_left htop] at hp'; rw [List.mem_singleton.1 hp']; exact h0
+    · rw [ite_eq_right htop] at hp'
       rcases List.mem_append.1 hp' with h1 | h1
       · exact cutTops_all sur k Pr hp hb h _ _ (hb r h t h0).1 p h1
       · exact cutTops_all sur k Pr hp hb t _ _ (hb r h t h0).2 p h1
@@ -785,13 +785,13 @@ theorem softEmitMean_ret {g0 g : Gen TM} {e : SoftCall} {o : Nat} (H : RetPre g0
   refine Ret.bindW (softWalksM_ret wal fail0 g3 K3 hw) (fun fail g4 K4 _ _ => ?_)
   refine Ret.bindW (Ret.blobAt K4 H.lab.2.1 (by simp) hpla) (fun pla' g5 K5 _ q => ?_)
   obtain ⟨rfl, rfl⟩ := q
-  rw [if_neg (by simp [hpp, hpf])]
+  rw [ite_eq_right (by simp [hpp, hpf])]
   have K5' : Keep g0 g5 [e.plain] := K4.mono (by simp)
   refine Ret.bindW (Ret.emir K5' e.plain (by simp) _) (fun _ g6 K6 _ _ => ?_)
   refine Ret.bindW (hflag fail g6 K6) (fun f g7 K7 _ _ => ?_)
   refine Ret.bindW (Ret.blobAt K7 hlt (by simp [hn1, hn2, hn3]) hepi) (fun epi' g8 K8 _ q => ?_)
   obtain ⟨rfl, rfl⟩ := q
-  rw [if_neg (by simp [hep, hef]), if_neg (by simp [hel])]
+  rw [ite_eq_right (by simp [hep, hef]), ite_eq_right (by simp [hel])]
   have K9 : Keep g0 g8 [e.head, e.last, e.plain, ep] := K7.mono (fun x hx => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
     rcases hx with h | h | h
@@ -858,7 +858,7 @@ theorem softEmit_ret {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
     have hfacts := tries_facts H hax hc
     refine Ret.step hc c2 ?_
     dsimp only
-    rw [if_neg (by simp [htag])]
+    rw [ite_eq_right (by simp [htag])]
     -- the head
     obtain ⟨hb, hbg, hbp, hbf⟩ := H.head
     have hh : (hopOf e.head true : CM TM (Blob × Jmp)) g1 = some ((hb, jmp0 o), g1) := by

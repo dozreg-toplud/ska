@@ -97,7 +97,7 @@ theorem hasO_uniBoth {a b : NeedOrd} {x y : Noun} (ha : hasO a x) (hb : hasO b y
     hasO (uniBoth a b) (Noun.cell x y) := by
   by_cases h : a = NeedOrd.none ∧ b = NeedOrd.none
   · simp [uniBoth, consOrd, h, hasO]
-  · simp only [uniBoth, consOrd, if_neg h]
+  · simp only [uniBoth, consOrd, ite_eq_right h]
     exact ⟨ha, hb⟩
 
 theorem hasO_must {n : NeedOrd} {x : Noun} (h : hasO n x) : hasO (lazeMust n) x := by
@@ -258,14 +258,14 @@ theorem splitLokS_has {lok h t : S} {a b : Noun} (e : splitLokS lok = some (h, t
       split at hr
       · rename_i hc
         cases hr
-        simp only [if_pos hc] at hs
+        simp only [ite_eq_left hc] at hs
         refine ⟨fun m hm => ?_, i2⟩
         rcases (HoonSet.mem_put _ _ _).1 hm with rfl | hm
         · exact hs
         · exact i1 m hm
       · rename_i hc
         cases hr
-        simp only [if_neg hc] at hs
+        simp only [ite_eq_right hc] at hs
         refine ⟨i1, fun m hm => ?_⟩
         rcases (HoonSet.mem_put _ _ _).1 hm with rfl | hm
         · exact hs
@@ -306,25 +306,25 @@ theorem fromOrd_has : ∀ (ax : Nat) (ned n : NeedOrd) (x v : Noun), fromOrd ax 
     rw [fromOrd] at hf
     by_cases h1 : ax = 1
     · subst h1
-      simp only [if_true] at hf
+      simp only [ite_true] at hf
       cases hf
       rw [slot?_one] at hs
       cases hs
       exact hv
-    · rw [if_neg h1] at hf
+    · rw [ite_eq_right h1] at hf
       by_cases h0 : ax = 0
-      · rw [if_pos h0] at hf; cases hf
-      · rw [if_neg h0] at hf
+      · rw [ite_eq_left h0] at hf; cases hf
+      · rw [ite_eq_right h0] at hf
         have h2 : 2 ≤ ax := by omega
         rw [slot?_cap h2] at hs
         cases x with
         | atom _ => cases hs
         | cell xa xb =>
           by_cases hc : cap ax = 2
-          · simp only [if_pos hc] at hf hs
+          · simp only [ite_eq_left hc] at hf hs
             obtain ⟨n', hn', rfl⟩ := Option.map_eq_some_iff.1 hf
             exact ⟨ih _ (mas_lt ax h2) ned n' xa v hn' hs hv, hasO_none _⟩
-          · simp only [if_neg hc] at hf hs
+          · simp only [ite_eq_right hc] at hf hs
             obtain ⟨n', hn', rfl⟩ := Option.map_eq_some_iff.1 hf
             exact ⟨hasO_none _, ih _ (mas_lt ax h2) ned n' xb v hn' hs hv⟩
 
@@ -334,21 +334,21 @@ theorem fromSureS_has {ax : Nat} {s s' : SureO S} {x v : Noun} (e : fromSureS ax
     (hs : slot? ax x = some v) (hv : HasS s v) : HasS s' x := by
   unfold fromSureS at e
   by_cases h0 : ax = 0
-  · rw [if_pos h0] at e; cases e
-  · rw [if_neg h0] at e
+  · rw [ite_eq_left h0] at e; cases e
+  · rw [ite_eq_right h0] at e
     by_cases hz : 0 ∈ HoonSet.toList s.lok
-    · rw [if_pos hz] at e; cases e
-    rw [if_neg hz] at e
+    · rw [ite_eq_left hz] at e; cases e
+    rw [ite_eq_right hz] at e
     have hpeg : ∀ m ∈ HoonSet.toList (setRun (Hoon.pegF ax) s.lok), (slot? m x).isSome = true := by
       intro m hm
       obtain ⟨a, ha, rfl⟩ := (mem_setRunS _ _ _).1 hm
       rw [slot_zpeg_all ax (by omega) x a, hs]
       exact hv.2 a ha
     by_cases hn : s.ned = NeedOrd.none
-    · rw [if_pos hn] at e
+    · rw [ite_eq_left hn] at e
       by_cases h1 : ax = 1
-      · rw [if_pos h1] at e; cases e
-      · rw [if_neg h1] at e
+      · rw [ite_eq_left h1] at e; cases e
+      · rw [ite_eq_right h1] at e
         cases e
         refine ⟨hasO_none _, ?_⟩
         show ∀ a ∈ HoonSet.toList (if HoonSet.isEmpty s.lok then setOne ax else setRun (Hoon.pegF ax) s.lok),
@@ -359,7 +359,7 @@ theorem fromSureS_has {ax : Nat} {s s' : SureO S} {x v : Noun} (e : fromSureS ax
           subst hm
           rw [hs]; rfl
         · exact hpeg
-    · rw [if_neg hn] at e
+    · rw [ite_eq_right hn] at e
       obtain ⟨n, hn', rfl⟩ := Option.map_eq_some_iff.1 e
       exact ⟨fromOrd_has ax s.ned n x v hn' hs hv.1, hpeg⟩
 
@@ -401,18 +401,18 @@ theorem intoGo_has : ∀ (a : Nat) (ned : NeedOrd) (tack : List (Bool × NeedOrd
   induction a using Nat.strongRecOn with
   | ind a ih =>
     intro ned tack nd nr xv tq r whole hg he hn ht
-    rw [intoGo] at hg
+    rw [intoGo.eq_def] at hg
     by_cases h1 : a = 1
     · subst h1
-      simp only [if_true, Option.some.injEq, Prod.mk.injEq] at hg
+      simp only [ite_true, Option.some.injEq, Prod.mk.injEq] at hg
       obtain ⟨rfl, rfl⟩ := hg
       rw [edit?_one] at he
       cases he
       exact ⟨hn, tack_wrap tack _ tq whole ht (hasO_none _)⟩
-    · rw [if_neg h1] at hg
+    · rw [ite_eq_right h1] at hg
       by_cases h0 : a = 0
-      · rw [if_pos h0] at hg; cases hg
-      · rw [if_neg h0] at hg
+      · rw [ite_eq_left h0] at hg; cases hg
+      · rw [ite_eq_right h0] at hg
         have h2 : 2 ≤ a := by omega
         have hm := mas_lt a h2
         rw [edit?_cap h2] at he
@@ -420,9 +420,9 @@ theorem intoGo_has : ∀ (a : Nat) (ned : NeedOrd) (tack : List (Bool × NeedOrd
         | atom _ => cases he
         | cell th tt =>
           by_cases hc : cap a = 2
-          · simp only [if_pos hc] at he
+          · simp only [ite_eq_left hc] at he
             obtain ⟨rh, hrh, rfl⟩ := Option.map_eq_some_iff.1 he
-            simp only [hc, decide_true, if_true] at hg
+            simp only [hc, decide_true, ite_true] at hg
             cases ned with
             | none => exact ih _ hm _ _ nd nr xv th rh whole hg hrh (hasO_none _) ⟨tt, hasO_none _, ht⟩
             | this => exact ih _ hm _ _ nd nr xv th rh whole hg hrh (hasO_this _) ⟨tt, hasO_this _, ht⟩
@@ -430,9 +430,9 @@ theorem intoGo_has : ∀ (a : Nat) (ned : NeedOrd) (tack : List (Bool × NeedOrd
             | lax p q => exact ih _ hm _ _ nd nr xv th rh whole hg hrh hn.1 ⟨tt, hn.2, ht⟩
             | both l r' =>
               exact ih _ hm _ _ nd nr xv th rh whole hg hrh (hasO_must hn.1) ⟨tt, hasO_must hn.2, ht⟩
-          · simp only [if_neg hc] at he
+          · simp only [ite_eq_right hc] at he
             obtain ⟨rt, hrt, rfl⟩ := Option.map_eq_some_iff.1 he
-            simp only [hc, decide_false, Bool.false_eq_true, if_false] at hg
+            simp only [hc, decide_false, Bool.false_eq_true, ite_false] at hg
             cases ned with
             | none => exact ih _ hm _ _ nd nr xv tt rt whole hg hrt (hasO_none _) ⟨th, hasO_none _, ht⟩
             | this => exact ih _ hm _ _ nd nr xv tt rt whole hg hrt (hasO_this _) ⟨th, hasO_this _, ht⟩
@@ -468,8 +468,8 @@ theorem intoLokS_has {a : Nat} {lok d rl : S} {xv tq r : Noun} (e : intoLokS a l
       | some u =>
         obtain ⟨ha1, hu1, hpe, -⟩ := gep_some' hg
         by_cases hu : u = 1
-        · simp only [if_pos hu]; exact ⟨i1, i2⟩
-        · simp only [if_neg hu]
+        · simp only [ite_eq_left hu]; exact ⟨i1, i2⟩
+        · simp only [ite_eq_right hu]
           refine ⟨fun m hm => ?_, i2⟩
           rcases (HoonSet.mem_put _ _ _).1 hm with rfl | hm
           · rw [hpe, slot_zpeg_all a ha1 r m, hse.1] at hsl
@@ -491,8 +491,8 @@ theorem lazeIntoSure_has {a : Nat} {s don rec : SureO S} {xv tq r : Noun}
     HasS don xv ∧ HasS rec tq := by
   unfold lazeIntoSure at e
   by_cases h0 : a = 0
-  · rw [if_pos h0] at e; cases e
-  · rw [if_neg h0] at e
+  · rw [ite_eq_left h0] at e; cases e
+  · rw [ite_eq_right h0] at e
     cases hl : intoLokS a s.lok with
     | none => rw [hl] at e; cases e
     | some p =>
@@ -505,13 +505,13 @@ theorem lazeIntoSure_has {a : Nat} {s don rec : SureO S} {xv tq r : Noun}
       have hned : hasO nd xv ∧ hasO nr tq := by
         unfold intoNed at hn
         by_cases h1 : a = 1
-        · rw [if_pos h1] at hn
+        · rw [ite_eq_left h1] at hn
           cases hn
           subst h1
           rw [edit?_one] at he
           cases he
           exact ⟨hs.1, hasO_none _⟩
-        · rw [if_neg h1] at hn
+        · rw [ite_eq_right h1] at hn
           exact intoGo_has a s.ned [] nd nr xv tq r tq hn he hs.1 rfl
       exact ⟨⟨hned.1, k1⟩, ⟨hned.2, k2⟩⟩
 
@@ -552,11 +552,11 @@ theorem sureLook_has : ∀ (axe : Nat) (new : NeedOrd) (x : Noun), hasO new x �
     intro new x hn hs
     rw [sureLook]
     by_cases h1 : axe ≤ 1
-    · rw [dif_pos h1]
+    · rw [dite_eq_left h1]
       split
       · exact hasO_this _
       · exact hn
-    · rw [dif_neg h1]
+    · rw [dite_eq_right h1]
       have h2 : 2 ≤ axe := by omega
       rw [slot?_cap h2] at hs
       cases x with
@@ -565,9 +565,9 @@ theorem sureLook_has : ∀ (axe : Nat) (new : NeedOrd) (x : Noun), hasO new x �
         obtain ⟨k1, k2⟩ := ordHalves_has new xa xb hn
         apply ordRebuild_has
         by_cases hc : cap axe = 2
-        · simp only [if_pos hc] at hs ⊢
+        · simp only [ite_eq_left hc] at hs ⊢
           exact hasO_cons (ih _ (mas_lt axe h2) _ xa k1 hs) k2
-        · simp only [if_neg hc] at hs ⊢
+        · simp only [ite_eq_right hc] at hs ⊢
           exact hasO_cons k1 (ih _ (mas_lt axe h2) _ xb k2 hs)
 
 /-- **`+look-ord`**: a shape with looks that are axes of the noun asks no more than the shape. -/
@@ -657,9 +657,9 @@ theorem sureAt_has : ∀ (z : Nat) (s : NeedOrd) (k : Sock) (x : Noun) (a : Nat)
         | cell xa xb =>
           have hs' : slot? (mas z) (if cap z = 2 then xa else xb) = some (Noun.atom a) := hs
           by_cases hc : cap z = 2
-          · rw [if_pos hc] at h hs'
+          · rw [ite_eq_left hc] at h hs'
             exact ih (mas z) (mas_lt z hz) _ _ xa a (fits_hed hn hf).1 (fits_hed hn hf).2 (ordHed_has ho) h hs'
-          · rw [if_neg hc] at h hs'
+          · rw [ite_eq_right hc] at h hs'
             exact ih (mas z) (mas_lt z hz) _ _ xb a (fits_tel hn hf).1 (fits_tel hn hf).2 (ordTel_has ho) h hs'
 
 /-- **The root of a compile**: where `+sure-at` of `+sure-of` of a sure need says "a cell" and a subject that

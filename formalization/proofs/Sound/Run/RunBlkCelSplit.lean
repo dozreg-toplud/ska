@@ -227,14 +227,14 @@ theorem frontD_intoLoop {D : Nat → Prop} (o : Nat) : ∀ (axe : Nat) (ned : Ne
     intro ned tack ops g a g' h hn hD hops
     by_cases h1 : axe ≤ 1
     · unfold Comp.intoLoop at h
-      rw [dif_pos h1] at h
+      rw [dite_eq_left h1] at h
       obtain ⟨u, g1, e1, h⟩ := bindC_some h
       have h' : some ((ned, rollTack tack), g1) = some (a, g') := h
       cases h'
       exact frontD_addOps e1 hops
     · have hm : mas axe < axe := mas_lt axe (by omega)
       unfold Comp.intoLoop at h
-      rw [dif_neg h1] at h
+      rw [dite_eq_right h1] at h
       cases ned with
       | none => exact ih _ hm _ _ _ g a g' h hn hD hops
       | this r =>
@@ -304,16 +304,16 @@ theorem frontD_intoSure {D : Nat → Prop} {axe : Nat} {sur sd sr : Sure LS} {o 
   obtain ⟨_, _, _, hn'⟩ := intoSure_some h
   unfold Comp.intoNeed at hn'
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at hn'
+  · rw [ite_eq_left h0] at hn'
     have h' : (none : Option ((Need × Need) × Gen TM)) = some ((sd.ned, sr.ned), g') := hn'
     cases h'
-  · rw [if_neg h0] at hn'
+  · rw [ite_eq_right h0] at hn'
     by_cases h1 : axe = 1
-    · rw [if_pos h1] at hn'
+    · rw [ite_eq_left h1] at hn'
       have h' : some ((sur.ned, Need.none), g) = some ((sd.ned, sr.ned), g') := hn'
       have e : g = g' := congrArg Prod.snd (Option.some.inj h')
       rw [← e]; exact FrontD.refl D g
-    · rw [if_neg h1] at hn'
+    · rw [ite_eq_right h1] at hn'
       exact frontD_intoLoop o axe sur.ned [] [] g _ g' hn' hn hD (fun p hp => by cases hp)
 
 /-- A piece at a new label: the blocks, the proxies and the registers are as they were. -/
@@ -340,7 +340,7 @@ theorem softIntoLoop_frontD {D : Nat → Prop} (p : SoftPart) (way : LazyWay) (b
     intro ned s out st st' res hs h
     by_cases h1 : rut ≤ 1
     · unfold softIntoLoop at h
-      rw [dif_pos h1] at h
+      rw [dite_eq_left h1] at h
       have h' : some ((bd, out), st) = some (res, st') := h
       cases h'; exact FrontD.refl D _
     · cases ned with
@@ -350,22 +350,22 @@ theorem softIntoLoop_frontD {D : Nat → Prop} (p : SoftPart) (way : LazyWay) (b
           (Nat.le_trans (by omega : 1 ≤ 2 * s) (Nat.le_add_right _ _)) hrest)
       | none =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : some ((bd, out), st) = some (res, st') := h
         cases h'; exact FrontD.refl D _
       | this r =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
         cases h'
       | both r hh t =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
         cases h'
       | lax g r hh t =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
         cases h'
 

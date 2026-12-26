@@ -295,7 +295,7 @@ theorem mergeEnt_keeps {idx : TM (LazyEnt LS)} {e m : LazyEnt LS} {g : Gen TM}
   unfold mergeEnt
   rw [hm]
   show Ret (if e.way ≠ m.way then _ else _) g _
-  rw [if_neg (fun h => h hw)]
+  rw [ite_eq_right (fun h => h hw)]
   refine Ret.bind (copyNeed_keeps e.sure.ned m.sure.ned [] g).eqn fun x g1 h1 => ?_
   obtain ⟨n, ops⟩ := x
   obtain ⟨⟨k1, r1⟩, eq1⟩ := h1
@@ -321,7 +321,7 @@ theorem mergeEnt_keeps {idx : TM (LazyEnt LS)} {e m : LazyEnt LS} {g : Gen TM}
   · show (entNe (⟨e.o, e.way, ⟨n, HoonSet.uni e.sure.lok m.sure.lok⟩⟩ : LazyEnt LS)).map (fun e' => (e', g2)) =
       some _
     unfold entNe
-    rw [if_neg (by rw [hemp']; exact Bool.false_ne_true)]
+    rw [ite_eq_right (by rw [hemp']; exact Bool.false_ne_true)]
     rfl
   · have r1' : RegsLe g.re g1.re (flattenNeed e.sure.ned ++ flattenNeed m.sure.ned) (flattenNeed n) := r1
     rw [hre2]; exact r1'
@@ -546,17 +546,17 @@ theorem copyLazyLS_keeps {o : Nat} {first second : Lazy LS} {s : GenSf TM} (hb :
       omega
     exact ⟨kl.trans k3, goalOK_copy (kl.trans k3) h1 h2 ha rfl hnp R hents hkeys⟩
   by_cases hE2 : second.ents.isEmpty = true
-  · rw [if_pos hE2]
+  · rw [ite_eq_left hE2]
     exact Ret.pure (fin first.ents s2 (KeepsL.refl _) (fun e' he' => Or.inl he') h1.tidy.keys
       (fun x => by simp only [List.count_append]; omega))
-  · rw [if_neg hE2]
+  · rw [ite_eq_right hE2]
     by_cases hE1 : first.ents.isEmpty = true
-    · rw [if_pos hE1]
+    · rw [ite_eq_left hE1]
       exact Ret.pure (fin second.ents s2 (KeepsL.refl _) (fun e' he' => Or.inr (Or.inl he')) h2.tidy.keys
         (fun x => by simp only [List.count_append]; omega))
-    · rw [if_neg hE1]
+    · rw [ite_eq_right hE1]
       have hto : tagsOnce (second.ents.map fun e => e.o) = true := tagsOnce_of_nodup _ h2.tidy.keys
-      rw [if_neg (by rw [hto]; exact Bool.false_ne_true)]
+      rw [ite_eq_right (by rw [hto]; exact Bool.false_ne_true)]
       have hM : ∀ e ∈ first.ents,
           MergeOK1 s2 (index (Map := TM) (fun e : LazyEnt LS => e.o) second.ents) e := by
         intro e he m hm

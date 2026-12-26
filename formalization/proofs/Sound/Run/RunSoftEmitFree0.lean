@@ -313,38 +313,38 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
   have kSame : ∀ x, x ≠ e.head → x ≠ e.last → x ≠ e.plain → x < s.g.bo →
       HoonMap.get (unpM g') x = HoonMap.get (unpM s.g) x := by
     intro x h1 h2 h3 h4
-    rw [gU, gBlk, if_neg h2, if_neg h1, gLold x (by omega), pBlk _ (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg h3, if_neg (by omega), get_unpM]
+    rw [gU, gBlk, ite_eq_right h2, ite_eq_right h1, gLold x (by omega), pBlk _ (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right h3, ite_eq_right (by omega), get_unpM]
   have kH : HoonMap.get (unpM g') e.head =
       some ⟨[], bH.body.map (renPole (unproxy s.g.cond)) ++
         (opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond)), Termin.hop (jmp0 o)⟩ := by
-    rw [gU, gBlk, if_neg hhl, if_pos rfl, hfH]
+    rw [gU, gBlk, ite_eq_right hhl, ite_eq_left rfl, hfH]
     simp only [Option.map_some, renBlob, List.map_append, List.map_nil]
     rfl
   have kO : HoonMap.get (unpM g') o =
       some ⟨[], bO.body.map (renPole (unproxy s.g.cond)), Termin.hop (jmp0 e.last)⟩ := by
     rw [kSame o (fun h => hho h.symm) (fun h => hlo h.symm) (fun h => hpo h.symm) lO]; exact uO
   have kL : HoonMap.get (unpM g') e.last = some ⟨[], [], Termin.hop (jmp0 first)⟩ := by
-    rw [gU, gBlk, if_pos rfl]; rfl
+    rw [gU, gBlk, ite_eq_left rfl]; rfl
   have kF : HoonMap.get (unpM g') (s.g.bo + 2) =
       some ⟨[], kon.map (renPole (unproxy s.g.cond)), Termin.hop (jmp0 (s.g.bo + 1))⟩ := by
-    rw [gU, gBlk, if_neg (by omega), if_neg (by omega), gLold _ (by omega), pBlk _ (by omega), if_pos rfl]
+    rw [gU, gBlk, ite_eq_right (by omega), ite_eq_right (by omega), gLold _ (by omega), pBlk _ (by omega), ite_eq_left rfl]
     rfl
   have kPes : HoonMap.get (unpM g') (s.g.bo + 1) =
       some ⟨[], [softCallS e (unproxy s.g.cond rub) (g2.re + 1)], Termin.hop ⟨[some (g2.re + 1)], s.g.bo⟩⟩ := by
-    rw [gU, gBlk, if_neg (by omega), if_neg (by omega), gLold _ (by omega), pBlk _ (by omega), if_neg (by omega), if_pos rfl]
+    rw [gU, gBlk, ite_eq_right (by omega), ite_eq_right (by omega), gLold _ (by omega), pBlk _ (by omega), ite_eq_right (by omega), ite_eq_left rfl]
     simp only [Option.map_some, renBlob, List.map_cons, List.map_nil, renPole_softCallS, renFin, renJmp,
       Option.map_some, u1]
   have kPl : HoonMap.get (unpM g') e.plain =
       some ⟨[], [softCallP e (flattenNeed e.ned) g2.re], Termin.hop ⟨[some g2.re], s.g.bo⟩⟩ := by
-    rw [gU, gBlk, if_neg hpl, if_neg hph, gLold _ (by omega), pBlk _ (by omega), if_neg (by omega), if_neg (by omega),
-      if_pos rfl]
+    rw [gU, gBlk, ite_eq_right hpl, ite_eq_right hph, gLold _ (by omega), pBlk _ (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_left rfl]
     simp only [Option.map_some, renBlob, List.map_cons, List.map_nil, renPole_softCallP, renFin, renJmp,
       Option.map_some, u0, hmapN]
   have kM : HoonMap.get (unpM g') s.g.bo =
       some ⟨[g2.re + 2], [Pole.mov (g2.re + 2) e.pro], Termin.hop (jmp0 e.out)⟩ := by
-    rw [gU, gBlk, if_neg (by omega), if_neg (by omega), gLold _ (by omega), pBlk _ (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [gU, gBlk, ite_eq_right (by omega), ite_eq_right (by omega), gLold _ (by omega), pBlk _ (by omega), ite_eq_right (by omega),
+      ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
     simp only [Option.map_some, renBlob, List.map_cons, List.map_nil, renPole, renFin, renJmp, u2, uPro]
     rfl
   have hbl : ∀ y, sP.g.bo ≤ y → y < gL.bo →
@@ -353,7 +353,7 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     intro y hy _
     have hy' : s.g.bo + 3 ≤ y := by omega
     refine ⟨?_, hXn y (by omega)⟩
-    rw [gU, gBlk, if_neg (by omega), if_neg (by omega), get_unpM]
+    rw [gU, gBlk, ite_eq_right (by omega), ite_eq_right (by omega), get_unpM]
     show _ = (HoonMap.get gL.blocks y).map (renBlob (unproxy gL.cond))
     rw [hext.cond.trans pCond]
   -- the walks in the closed code
@@ -361,7 +361,7 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     rw [← p0Cond, ← p0Re]
     refine RW O scry (unpM g') X' rq (fun y hy hy2 => ⟨?_, hXn y (by omega)⟩)
     rw [p0Bo] at hy
-    rw [gU, gBlk, if_neg (by omega), if_neg (by omega), get_unpM, pCond]
+    rw [gU, gBlk, ite_eq_right (by omega), ite_eq_right (by omega), get_unpM, pCond]
     exact congrArg _ (hext.blocks y hy2)
   -- the relation on points
   let D2 : Nat → Prop := FailD s e (bO.body.map (renPole (unproxy s.g.cond)))
@@ -394,7 +394,7 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
         Or.inl ⟨rfl, rfl, rfl, hA, hpo, hpl, fun r hr => by cases hr⟩⟩
     · have hAD' := hAD hkonD
       rw [softJump_subj, hsub] at hw
-      simp only [Option.bind_some, if_neg (show ¬ e.kin = 1 by rw [hk]; decide), if_pos hk] at hw
+      simp only [Option.bind_some, ite_eq_right (show ¬ e.kin = 1 by rw [hk]; decide), ite_eq_left hk] at hw
       cases hcall : O.call st2 e.b true [S] tr2 scry with
       | none => rw [hcall] at hw; cases hw
       | some r0 =>
@@ -438,7 +438,7 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
                 some (Tone.zero (A 0), store (g2.re + 1) p b2, tr2, s1) := hexec
             have hget : HoonMap.get (store (g2.re + 1) p b2) (g2.re + 1) = some (some p) := by
               show HoonMap.get (HoonMap.put b2 (g2.re + 1) (some p)) (g2.re + 1) = _
-              rw [HoonMap.get_put, if_pos rfl]
+              rw [HoonMap.get_put, ite_eq_left rfl]
             refine ⟨_, .inr (s1, HoonMap.put (HoonMap.put (store (g2.re + 1) p b2) (g2.re + 2) (some p)) e.pro
               (some p), tr2, jmp0 e.out), Flow.done _, ?_, ?_⟩
             · rw [hK]
@@ -453,9 +453,9 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
                 (some p)) e.pro (some p)) y = HoonMap.get (HoonMap.put mo3 e.pro (some p)) y
               simp only [HoonMap.get_put]
               by_cases hyp : y = e.pro
-              · rw [if_pos hyp, if_pos hyp]
-              · rw [if_neg hyp, if_neg hyp, if_neg (show ¬ y = g2.re + 2 by omega),
-                  if_neg (show ¬ y = g2.re + 1 by omega)]
+              · rw [ite_eq_left hyp, ite_eq_left hyp]
+              · rw [ite_eq_right hyp, ite_eq_right hyp, ite_eq_right (show ¬ y = g2.re + 2 by omega),
+                  ite_eq_right (show ¬ y = g2.re + 1 by omega)]
                 exact hAD' y hy
           | one b =>
             have et : t1 = Tone.one b := by
@@ -568,7 +568,7 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
             have hro := runOps_one_zero hO1
             have hget : HoonMap.get (store g2.re p m') g2.re = some (some p) := by
               show HoonMap.get (HoonMap.put m' g2.re (some p)) g2.re = _
-              rw [HoonMap.get_put, if_pos rfl]
+              rw [HoonMap.get_put, ite_eq_left rfl]
             refine ⟨_, .inr (s0, store e.pro p m, tr, jmp0 e.out), .inr (s0, store e.pro p m, tr, jmp0 e.out),
               .inr (s0, HoonMap.put (HoonMap.put (store g2.re p m') (g2.re + 2) (some p)) e.pro (some p), tr,
                 jmp0 e.out), uP, ?_, Flow.done _, ?_, ?_⟩
@@ -583,9 +583,9 @@ theorem free0_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
                 (some p)) e.pro (some p)) y = HoonMap.get (HoonMap.put m e.pro (some p)) y
               simp only [HoonMap.get_put]
               by_cases hyp : y = e.pro
-              · rw [if_pos hyp, if_pos hyp]
-              · rw [if_neg hyp, if_neg hyp, if_neg (show ¬ y = g2.re + 2 by omega),
-                  if_neg (show ¬ y = g2.re by omega)]
+              · rw [ite_eq_left hyp, ite_eq_left hyp]
+              · rw [ite_eq_right hyp, ite_eq_right hyp, ite_eq_right (show ¬ y = g2.re + 2 by omega),
+                  ite_eq_right (show ¬ y = g2.re by omega)]
                 exact hag y hy
           | one b =>
             have hO1 : execPole libT O scry st (softCallP e (flattenNeed e.ned) e.pro) m tr =
@@ -764,7 +764,7 @@ theorem kind0_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
   have ebo : g2.bo = s.g.bo := by rw [hg2]
   -- the text
   unfold softEmitRest at hrest
-  rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk] at hrest
+  rw [ite_eq_right (by rw [hk]; decide), ite_eq_right (by rw [hk]; decide), ite_eq_left hk] at hrest
   obtain ⟨pes, gp, hp1, hrest⟩ := bindC_some hrest
   obtain ⟨proOpt, ga, ha, hp1⟩ := bindC_some hp1
   obtain ⟨e1, e2⟩ := reC_at ha
@@ -835,17 +835,17 @@ theorem kind0_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
     intro x b hb
     rw [pBlk] at hb
     by_cases h1 : x = s.g.bo + 2
-    · rw [if_pos h1] at hb; exact Or.inl ⟨h1, (Option.some.inj hb).symm⟩
-    · rw [if_neg h1] at hb
+    · rw [ite_eq_left h1] at hb; exact Or.inl ⟨h1, (Option.some.inj hb).symm⟩
+    · rw [ite_eq_right h1] at hb
       by_cases h2 : x = s.g.bo + 1
-      · rw [if_pos h2] at hb; exact Or.inr (Or.inl ⟨h2, (Option.some.inj hb).symm⟩)
-      · rw [if_neg h2] at hb
+      · rw [ite_eq_left h2] at hb; exact Or.inr (Or.inl ⟨h2, (Option.some.inj hb).symm⟩)
+      · rw [ite_eq_right h2] at hb
         by_cases h3 : x = e.plain
-        · rw [if_pos h3] at hb; exact Or.inr (Or.inr (Or.inl ⟨h3, (Option.some.inj hb).symm⟩))
-        · rw [if_neg h3] at hb
+        · rw [ite_eq_left h3] at hb; exact Or.inr (Or.inr (Or.inl ⟨h3, (Option.some.inj hb).symm⟩))
+        · rw [ite_eq_right h3] at hb
           by_cases h4 : x = s.g.bo
-          · rw [if_pos h4] at hb; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, (Option.some.inj hb).symm⟩)))
-          · rw [if_neg h4] at hb; exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h3, hb⟩)))
+          · rw [ite_eq_left h4] at hb; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h4, (Option.some.inj hb).symm⟩)))
+          · rw [ite_eq_right h4] at hb; exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h3, hb⟩)))
   have hokP : StOK (⟨gf, HoonMap.empty, HoonMap.empty⟩ : GenSf TM) := by
     refine ⟨pDrop, ?_, ⟨fun x => if x = s.g.bo + 2 then 2 * rank e.out + 3 else if x = s.g.bo + 1 then
         2 * rank e.out + 2 else if x = s.g.bo then 2 * rank e.out + 1 else 2 * rank x, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
@@ -876,34 +876,34 @@ theorem kind0_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
       · subst eb
         simp only [finTargets, jmp0, List.mem_singleton] at ht
         subst ht; subst h
-        simp only [if_pos, if_neg (show ¬ s.g.bo + 1 = s.g.bo + 2 by omega)]
+        simp only [ite_eq_left, ite_eq_right (show ¬ s.g.bo + 1 = s.g.bo + 2 by omega)]
         omega
       · subst eb
         simp only [finTargets, List.mem_singleton] at ht
         subst ht; subst h
-        simp only [if_pos, if_neg (show ¬ s.g.bo + 1 = s.g.bo + 2 by omega),
-          if_neg (show ¬ s.g.bo = s.g.bo + 2 by omega), if_neg (show ¬ s.g.bo = s.g.bo + 1 by omega)]
+        simp only [ite_eq_left, ite_eq_right (show ¬ s.g.bo + 1 = s.g.bo + 2 by omega),
+          ite_eq_right (show ¬ s.g.bo = s.g.bo + 2 by omega), ite_eq_right (show ¬ s.g.bo = s.g.bo + 1 by omega)]
         omega
       · subst eb
         simp only [finTargets, List.mem_singleton] at ht
         subst ht; subst h
-        simp only [if_pos, if_neg (show ¬ s.g.bo = s.g.bo + 2 by omega),
-          if_neg (show ¬ s.g.bo = s.g.bo + 1 by omega), if_neg (show ¬ e.plain = s.g.bo + 2 by omega),
-          if_neg (show ¬ e.plain = s.g.bo + 1 by omega), if_neg (show ¬ e.plain = s.g.bo by omega)]
+        simp only [ite_eq_left, ite_eq_right (show ¬ s.g.bo = s.g.bo + 2 by omega),
+          ite_eq_right (show ¬ s.g.bo = s.g.bo + 1 by omega), ite_eq_right (show ¬ e.plain = s.g.bo + 2 by omega),
+          ite_eq_right (show ¬ e.plain = s.g.bo + 1 by omega), ite_eq_right (show ¬ e.plain = s.g.bo by omega)]
         omega
       · subst eb
         simp only [finTargets, jmp0, List.mem_singleton] at ht
         subst ht; subst h
-        simp only [if_pos, if_neg (show ¬ s.g.bo = s.g.bo + 2 by omega),
-          if_neg (show ¬ s.g.bo = s.g.bo + 1 by omega), if_neg (show ¬ e.out = s.g.bo + 2 by omega),
-          if_neg (show ¬ e.out = s.g.bo + 1 by omega), if_neg (show ¬ e.out = s.g.bo by omega)]
+        simp only [ite_eq_left, ite_eq_right (show ¬ s.g.bo = s.g.bo + 2 by omega),
+          ite_eq_right (show ¬ s.g.bo = s.g.bo + 1 by omega), ite_eq_right (show ¬ e.out = s.g.bo + 2 by omega),
+          ite_eq_right (show ¬ e.out = s.g.bo + 1 by omega), ite_eq_right (show ¬ e.out = s.g.bo by omega)]
         omega
       · have hl := hok.lab x b hb0
         have ht' := hl.2 t ht
         have hr := hrank x b hb0 t ht
-        simp only [if_neg (show ¬ x = s.g.bo + 2 by omega), if_neg (show ¬ x = s.g.bo + 1 by omega),
-          if_neg (show ¬ x = s.g.bo by omega), if_neg (show ¬ t = s.g.bo + 2 by omega),
-          if_neg (show ¬ t = s.g.bo + 1 by omega), if_neg (show ¬ t = s.g.bo by omega)]
+        simp only [ite_eq_right (show ¬ x = s.g.bo + 2 by omega), ite_eq_right (show ¬ x = s.g.bo + 1 by omega),
+          ite_eq_right (show ¬ x = s.g.bo by omega), ite_eq_right (show ¬ t = s.g.bo + 2 by omega),
+          ite_eq_right (show ¬ t = s.g.bo + 1 by omega), ite_eq_right (show ¬ t = s.g.bo by omega)]
         omega
     · intro x c hc
       rw [hs0 x] at hc; cases hc
@@ -1096,8 +1096,8 @@ theorem soft_emit_free0 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
       simp only at hpO hfO
       rw [hpO, hfO]
   have hbOP : HoonMap.get sP.g.blocks o = some ⟨[], bO.body, Termin.hop (jmp0 e.last)⟩ := by
-    rw [hW.2.1 o (by rw [pBo]; omega), pBlk, if_neg (by omega), if_neg (by omega), if_neg hop,
-      if_neg (by omega), hbO]
+    rw [hW.2.1 o (by rw [pBo]; omega), pBlk, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right hop,
+      ite_eq_right (by omega), hbO]
     exact congrArg some ebO
   have hFY' : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p,
       x ∉ ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten := by

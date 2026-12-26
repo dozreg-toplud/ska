@@ -56,8 +56,8 @@ theorem KeepsCD.emir (o : Nat) (b : Blob) : KeepsCD (Map := Map) (emir o b : CM 
       some (a, g') := h
   cases h'
   by_cases hd : g.drop = true
-  · rw [if_pos hd]; exact ⟨rfl, rfl⟩
-  · rw [if_neg hd]; exact ⟨rfl, rfl⟩
+  · rw [ite_eq_left hd]; exact ⟨rfl, rfl⟩
+  · rw [ite_eq_right hd]; exact ⟨rfl, rfl⟩
 
 theorem KeepsCD.emit (b : Blob) : KeepsCD (Map := Map) (emit b : CM Map Nat) :=
   KeepsCD.bind KeepsCD.oo fun o => KeepsCD.bind (KeepsCD.emir o b) fun _ => KeepsCD.pure o
@@ -260,8 +260,8 @@ theorem softDone_keeps [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × S
     {g' : Gen Map} (h : softDone softEmit tapS st = some g') : g'.cond = st.g.cond ∧ g'.drop = st.g.drop := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
-  · rw [if_pos hd] at h; cases h; exact ⟨rfl, rfl⟩
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact ⟨rfl, rfl⟩
+  · rw [ite_eq_right hd] at h
     cases hl : softDoneL softEmit (tapS st.soft) st.g with
     | none => rw [hl] at h; cases h
     | some p =>

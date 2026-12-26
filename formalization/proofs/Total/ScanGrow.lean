@@ -40,7 +40,7 @@ theorem coleUpdate_frame (core arms : Noun) (hot : Noun → Nat → Bool) (b : B
     | none => rfl
     | some rg =>
       show Treap.get (Treap.put c p.1 rg) b = Treap.get c b
-      rw [Treap.get_put, if_neg (fun e => hl p List.mem_cons_self e.symm)]
+      rw [Treap.get_put, ite_eq_right (fun e => hl p List.mem_cons_self e.symm)]
 
 /-- **The scan arm of a `%full` poke gives `GrowS`**: a bell with code keeps its entry and its ring. -/
 theorem scanArmX_grow {lib : Lib} {env : Env Regs}

@@ -44,18 +44,18 @@ open Formalization.SkaModel.Glue Formalization.SkaModel.Path Formalization.Compi
 /-- The register of a part `[org x]`: `org` itself at `x = 1`, the register of the table `got` otherwise. -/
 def partReg (got : SoftGot) (e : Nat × Nat) : Option Nat := if e.2 = 1 then Option.some e.1 else got.lookup e
 
-theorem partReg_one (got : SoftGot) (o : Nat) : partReg got (o, 1) = Option.some o := if_pos rfl
+theorem partReg_one (got : SoftGot) (o : Nat) : partReg got (o, 1) = Option.some o := ite_eq_left rfl
 
 theorem partReg_ne (got : SoftGot) (o : Nat) {y : Nat} (h : y ≠ 1) : partReg got (o, y) = got.lookup (o, y) :=
-  if_neg h
+  ite_eq_right h
 
 theorem partReg_mono {got got' : SoftGot}
     (h : ∀ key v, got.lookup key = Option.some v → got'.lookup key = Option.some v) {e : Nat × Nat} {v : Nat}
     (hv : partReg got e = Option.some v) : partReg got' e = Option.some v := by
   unfold partReg at hv ⊢
   by_cases h1 : e.2 = 1
-  · rw [if_pos h1] at hv ⊢; exact hv
-  · rw [if_neg h1] at hv ⊢; exact h _ _ hv
+  · rw [ite_eq_left h1] at hv ⊢; exact hv
+  · rw [ite_eq_right h1] at hv ⊢; exact h _ _ hv
 
 /-- Every checked part has its register in the set. -/
 def ChkC (got : SoftGot) (chk : SoftChk) (C : Nat → Prop) : Prop :=
@@ -531,8 +531,8 @@ theorem cutGo_cel {u : Nat → Nat} {B org : Nat} (hu : ∀ v, B ≤ v → u v =
     (got1 := gotTwo useH useT org x rh rt got) hu hpfx ?_ ?_ ?_ hx hg h01 h12 h2A ST.le hrhB hrtB hrhU hrtU ?_ ?_
     hgot hgotU hNu hNuC hC horg hchk hS (fun key v h => gotTwo_cases h) mon1 SH.dst SH.tab SH.gotB HA HB
   · by_cases hc : chk.contains (org, x) = true
-    · right; exact ⟨if_pos hc, by simpa using hc⟩
-    · left; exact if_neg hc
+    · right; exact ⟨ite_eq_left hc, by simpa using hc⟩
+    · left; exact ite_eq_right hc
   · rcases hRh with ⟨c, _⟩ | ⟨c, c1', _⟩
     · left; rw [c]; cases useH <;> rfl
     · cases useH with
@@ -581,7 +581,7 @@ theorem softCut_cel (u : Nat → Nat) (B : Nat) (hu : ∀ v, B ≤ v → u v = v
       cases hk'
       exact ⟨fun _ _ h => h, fun C _ _ hc => cutC_nil hc⟩
     · have hne : src ≠ r := fun e => hsrc (by rw [e]; exact List.mem_singleton.2 rfl)
-      rw [if_neg hne] at hk
+      rw [ite_eq_right hne] at hk
       have hk' := Option.some.inj hk
       cases hk'
       exact ⟨fun _ _ h => h, fun C hr _ hc => cutC_mov (hr r (List.mem_singleton.2 rfl)) hc⟩
@@ -640,7 +640,7 @@ theorem softCut_cel (u : Nat → Nat) (B : Nat) (hu : ∀ v, B ≤ v → u v = v
       hgotU, hS, hk => by
     rw [softCutM_both] at hk
     have hne : src ≠ r := fun e => hsrc (by rw [e]; exact List.mem_cons_self)
-    simp only [if_neg hne] at hk
+    simp only [ite_eq_right hne] at hk
     have hS' := hS (fun e => by cases e)
     have hN' : ([r] ++ (flattenNeed h ++ flattenNeed t)).Nodup := hN
     have hB' : ∀ r' ∈ [r] ++ (flattenNeed h ++ flattenNeed t), r' < B := hB

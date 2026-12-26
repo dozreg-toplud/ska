@@ -95,7 +95,7 @@ theorem Holds.this_iff {r : Nat} {v : Noun} {m : Regs} :
 theorem Holds.put {n : Need} {v : Noun} {m : Regs} (h : Holds n v m) {d : Nat} (hd : d ∉ flattenNeed n)
     (u : Option Noun) : Holds n v (HoonMap.put m d u) :=
   Holds.congr n v m _ (fun x hx => by
-    rw [HoonMap.get_put, if_neg (fun (e : x = d) => hd (by rw [← e]; exact hx))]) h
+    rw [HoonMap.get_put, ite_eq_right (fun (e : x = d) => hd (by rw [← e]; exact hx))]) h
 
 theorem Holds.both_inv {x : Nat} {h t : Need} {v : Noun} {m : Regs} (hh : Holds (Need.both x h t) v m) :
     ∃ a b, v = Noun.cell a b ∧ HoonMap.get m x = some (some v) ∧ Holds h a m ∧ Holds t b m := by
@@ -203,16 +203,16 @@ theorem lopS_defd {S D : List Nat} : ∀ (K : List Pole) (m : Regs), Defd S m �
         intro x hx
         rw [HoonMap.get_put]
         by_cases hxd : x = d
-        · rw [if_pos hxd]; exact ⟨u, rfl⟩
-        · rw [if_neg hxd]; exact hx
+        · rw [ite_eq_left hxd]; exact ⟨u, rfl⟩
+        · rw [ite_eq_right hxd]; exact hx
       obtain ⟨a, ea, k1, k2, k3⟩ := lopS_defd K (HoonMap.put m d (some u)) (fun x hx => hput x (hd x hx)) hK
       refine ⟨a, by rw [← e]; exact ea, fun x hx => k1 x (hput x hx), fun x hx => ?_, fun x hx => ?_⟩
       · simp only [List.filterMap_cons, ed, List.mem_cons] at hx
         rcases hx with rfl | hx
-        · exact k1 x ⟨u, by rw [HoonMap.get_put, if_pos rfl]⟩
+        · exact k1 x ⟨u, by rw [HoonMap.get_put, ite_eq_left rfl]⟩
         · exact k2 x hx
       · simp only [List.filterMap_cons, ed, List.mem_cons, not_or] at hx
-        rw [k3 x hx.2, HoonMap.get_put, if_neg hx.1]
+        rw [k3 x hx.2, HoonMap.get_put, ite_eq_right hx.1]
     cases p with
     | mov s d =>
       obtain ⟨u, hu⟩ := hd s hp.1
@@ -240,8 +240,8 @@ theorem lopS_srcs {S D : List Nat} : ∀ (K : List Pole) (T : Nat → Prop) (m1 
         (fun x hx => Or.inl (hS x hx)) (fun x hx => by
           rw [HoonMap.get_put, HoonMap.get_put]
           by_cases hxd : x = d
-          · rw [if_pos hxd, if_pos hxd]
-          · rw [if_neg hxd, if_neg hxd]; exact hT x (hx.elim id (fun e => (hxd e).elim))) hK e1
+          · rw [ite_eq_left hxd, ite_eq_left hxd]
+          · rw [ite_eq_right hxd, ite_eq_right hxd]; exact hT x (hx.elim id (fun e => (hxd e).elim))) hK e1
       refine ⟨b, by rw [← e2]; exact eb, fun x hx => hb x ?_⟩
       simp only [List.filterMap_cons, ed, List.mem_cons] at hx
       rcases hx with hx | hx | hx
@@ -275,7 +275,7 @@ theorem copyDo_mov {l r n : Need} {s d : Nat}
     (hd : d ∈ flattenNeed l ∨ d ∈ flattenNeed r) : CopyDo l r n [Pole.mov s d] := by
   intro σ O scry st tr v m h
   refine ⟨_, runOps_mov_last O scry st tr s d m v (hs v m h), hl v m h, hr v m h, fun x hx hx' => ?_⟩
-  rw [HoonMap.get_put, if_neg]
+  rw [HoonMap.get_put, ite_eq_right]
   intro e; subst e
   rcases hd with hd | hd
   · exact hx hd
@@ -506,13 +506,13 @@ private theorem copyNeed_sem_both_both {rl : Nat} {hl tl : Need} {x : Nat} {hr t
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       have hx3 : HoonMap.get m3 x = some (some (Noun.cell va vb)) := by
         rw [hfr x (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]; exact hx
-      refine ⟨HoonMap.put m3 rl (some (Noun.cell va vb)), ?_, ⟨by rw [HoonMap.get_put, if_pos rfl],
+      refine ⟨HoonMap.put m3 rl (some (Noun.cell va vb)), ?_, ⟨by rw [HoonMap.get_put, ite_eq_left rfl],
         k1.put (by regs_tac) _, k3.put (by regs_tac) _⟩, ⟨?_, k2.put (by regs_tac) _, k4.put (by regs_tac) _⟩,
         fun y hy hy' => ?_⟩
       · rw [runOps_append, hrun]
         exact runOps_mov_last O scry st tr' x rl m3 _ hx3
-      · rw [HoonMap.get_put, if_neg (by regs_tac)]; exact hx3
-      · rw [HoonMap.get_put, if_neg (by regs_tac),
+      · rw [HoonMap.get_put, ite_eq_right (by regs_tac)]; exact hx3
+      · rw [HoonMap.get_put, ite_eq_right (by regs_tac),
           hfr y (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]
 
 set_option maxHeartbeats 1600000 in
@@ -565,12 +565,12 @@ private theorem copyNeed_sem_both_pair {rl : Nat} {hl tl p q : Need}
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       have hx3 : HoonMap.get m3 g.re = some (some (Noun.cell va vb)) := by
         rw [hfr g.re (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]; exact hx
-      refine ⟨HoonMap.put m3 rl (some (Noun.cell va vb)), ?_, ⟨by rw [HoonMap.get_put, if_pos rfl],
+      refine ⟨HoonMap.put m3 rl (some (Noun.cell va vb)), ?_, ⟨by rw [HoonMap.get_put, ite_eq_left rfl],
         k1.put (by regs_tac) _, k3.put (by regs_tac) _⟩, ⟨k2.put (by regs_tac) _, k4.put (by regs_tac) _⟩,
         fun y hy hy' => ?_⟩
       · rw [runOps_append, hrun]
         exact runOps_mov_last O scry st tr' g.re rl m3 _ hx3
-      · rw [HoonMap.get_put, if_neg (by regs_tac),
+      · rw [HoonMap.get_put, ite_eq_right (by regs_tac),
           hfr y (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]
 
 set_option maxHeartbeats 1600000 in
@@ -592,7 +592,7 @@ private theorem copyNeed_sem_pair_pair {pl ql pr qr : Need}
       (by regs_tac) (fun y hy => Nat.lt_of_lt_of_le (hlt y (by regs_tac)) rea)
     have hc : consNeed a b = Need.pair a b := by
       unfold consNeed
-      rw [if_neg]
+      rw [ite_eq_right]
       rintro ⟨e1, e2⟩
       exact hpo.1 ⟨(aba e1).1, (aba e1).2, (abb e2).1, (abb e2).2⟩
     rw [hc]
@@ -747,11 +747,11 @@ private theorem copyNeed_sem_lax_lax {gl rl : Nat} {hl tl : Need} {gr rr : Nat} 
         rw [lopS_append, e0]; exact e1
       have hget3 : ∀ x, x ≠ gr → x ≠ rr →
           HoonMap.get (HoonMap.put (HoonMap.put m0 gr (some G)) rr (some R)) x = HoonMap.get m0 x :=
-        fun x h1 h2 => by rw [HoonMap.get_put, if_neg h2, HoonMap.get_put, if_neg h1]
+        fun x h1 h2 => by rw [HoonMap.get_put, ite_eq_right h2, HoonMap.get_put, ite_eq_right h1]
       have hgr3 : HoonMap.get (HoonMap.put (HoonMap.put m0 gr (some G)) rr (some R)) gr = some (some G) := by
-        rw [HoonMap.get_put, if_neg n5.2.2.2.2.1, HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_right n5.2.2.2.2.1, HoonMap.get_put, ite_eq_left rfl]
       have hrr3 : HoonMap.get (HoonMap.put (HoonMap.put m0 gr (some G)) rr (some R)) rr = some (some R) := by
-        rw [HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_left rfl]
       have hdef3 : ∀ x, (∃ u, HoonMap.get m0 x = some (some u)) →
           ∃ u, HoonMap.get (HoonMap.put (HoonMap.put m0 gr (some G)) rr (some R)) x = some (some u) := by
         intro x hx
@@ -856,9 +856,9 @@ private theorem copyNeed_sem_lax_pair {gl rl : Nat} {hl tl p q : Need}
       have q3 : Holds tl vb (HoonMap.put (HoonMap.put m0 gl (some (A 1))) rl (some (A 0))) :=
         (k3.put n1.2.2.1 _).put n2.2.2.1 _
       have eg : HoonMap.get (HoonMap.put (HoonMap.put m0 gl (some (A 1))) rl (some (A 0))) gl = some (some (A 1)) := by
-        rw [HoonMap.get_put, if_neg n3, HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_right n3, HoonMap.get_put, ite_eq_left rfl]
       have er : HoonMap.get (HoonMap.put (HoonMap.put m0 gl (some (A 1))) rl (some (A 0))) rl = some (some (A 0)) := by
-        rw [HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_left rfl]
       refine ⟨HoonMap.put (HoonMap.put m0 gl (some (A 1))) rl (some (A 0)), ?_, ?_,
         ⟨(k2.put n1.2.1 _).put n2.2.1 _, (k4.put n1.2.2.2 _).put n2.2.2.2 _⟩, fun y hy hy' => ?_⟩
       · rw [runOps_append, hrun]
@@ -870,7 +870,7 @@ private theorem copyNeed_sem_lax_pair {gl rl : Nat} {hl tl p q : Need}
         · exact ⟨_, er⟩
         · exact Holds.defd hl va _ q1 x hx
         · exact Holds.defd tl vb _ q3 x hx
-      · rw [HoonMap.get_put, if_neg (by regs_tac), HoonMap.get_put, if_neg (by regs_tac),
+      · rw [HoonMap.get_put, ite_eq_right (by regs_tac), HoonMap.get_put, ite_eq_right (by regs_tac),
           hfr y (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]
     · refine lop_app (lop_parts la lb (fun y hy => by regs_tac) (fun y hy => by regs_tac)
         (fun y hy => by regs_tac) (fun y hy => by regs_tac)) ?_
@@ -911,7 +911,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     cases h'
     refine ⟨[Pole.mov rl rr], rfl, rfl, Nat.le_refl _, ?_, ?_, ?_, fun e => (by cases e),
       fun v => (by rw [fits_this, fits_this]; rfl), copyDo_mov (fun v m hh => Holds.this_iff.1 hh)
-        (fun v m hh => Holds.this_iff.2 ?_) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
+        (fun v m hh => Holds.this_iff.2 ?_) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl]))
         (Or.inr (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
       fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
@@ -920,14 +920,14 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     · intro p hp x hx; cases hp with
       | head => regs_tac
       | tail _ hp => cases hp
-    · rw [HoonMap.get_put, if_neg (by regs_tac)]; exact Holds.this_iff.1 hh
+    · rw [HoonMap.get_put, ite_eq_right (by regs_tac)]; exact Holds.this_iff.1 hh
   | Need.this rl, Need.both x hd tl, ops, g, g', n, ops', h, _, _, _, hnd, hlt => by
     simp only [copyNeed] at h
     have h' : some ((Need.both x hd tl, Pole.mov x rl :: ops), g) = some ((n, ops'), g') := h
     cases h'
     refine ⟨[Pole.mov x rl], rfl, rfl, Nat.le_refl _, ?_, ?_, ?_, fun e => (by cases e),
       fun v => (by rw [fits_this]; rfl), copyDo_mov (fun v m hh => (by obtain ⟨a, b, _, h1, _⟩ := hh.both_inv; exact h1))
-        (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
+        (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl]))
         (fun v m hh => hh.put ?_ _) (Or.inl (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
       fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
@@ -945,7 +945,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     refine ⟨[Pole.mov g.re rl], rfl, rfl, Nat.le_succ _, ?_, ?_, ?_, fun e => (by cases e),
       fun v => (by rw [fits_this]; cases v <;> rfl),
       copyDo_mov (fun v m hh => (by obtain ⟨a, b, _, h1, _⟩ := hh.both_inv; exact h1))
-        (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
+        (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl]))
         (fun v m hh => ?_) (Or.inl (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
       fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
@@ -966,7 +966,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     refine ⟨[Pole.mov x rr], rfl, rfl, Nat.le_refl _, ?_, ?_, ?_, fun e => (by cases e),
       fun v => (by rw [fits_this, Bool.and_true]),
       copyDo_mov (fun v m hh => (by obtain ⟨a, b, _, h1, _⟩ := hh.both_inv; exact h1))
-        (fun v m hh => hh.put ?_ _) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
+        (fun v m hh => hh.put ?_ _) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl]))
         (Or.inr (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
       fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
@@ -984,7 +984,7 @@ theorem copyNeed_sem : ∀ (l r : Need) (ops : List Pole) (g g' : Gen TM) (n : N
     refine ⟨[Pole.mov g.re rr], rfl, rfl, Nat.le_succ _, ?_, ?_, ?_, fun e => (by cases e),
       fun v => (by rw [fits_this, Bool.and_true]; cases v <;> rfl),
       copyDo_mov (fun v m hh => (by obtain ⟨a, b, _, h1, _⟩ := hh.both_inv; exact h1))
-        (fun v m hh => ?_) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]))
+        (fun v m hh => ?_) (fun v m hh => Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl]))
         (Or.inr (by simp [flattenNeed])),
       fun y hy => by cov_tac, lop_one (by simp [LopIn, flattenNeed]),
       fun y hy hd => by have := hlt y; ndst_tac, dnd_single _⟩
@@ -1091,7 +1091,7 @@ theorem get_index_none {α : Type} (key : α → Nat) (k : Nat) : ∀ (l : List 
   | [], _, _ => rfl
   | a :: l, acc, h => by
     rw [List.foldl_cons, get_index_none key k l _ (fun e he => h e (by simp [he])), HoonMap.get_put,
-      if_neg (fun e => h a (by simp) e.symm)]
+      ite_eq_right (fun e => h a (by simp) e.symm)]
 
 theorem seen_false {α : Type} (key : α → Nat) (l : List α) (k : Nat) (h : ∀ e ∈ l, key e ≠ k) :
     seen (S := LS) key l k = false := by
@@ -1126,11 +1126,11 @@ theorem fillWhole_rel (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) (m1
   · right
     rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
     by_cases hr : x = r
-    · rw [if_pos hr, if_pos hr]
-    · rw [if_neg hr, if_neg hr]
+    · rw [ite_eq_left hr, ite_eq_left hr]
+    · rw [ite_eq_right hr, ite_eq_right hr]
       by_cases hg : x = g
-      · rw [if_pos hg, if_pos hg]
-      · rw [if_neg hg, if_neg hg]
+      · rw [ite_eq_left hg, ite_eq_left hg]
+      · rw [ite_eq_right hg, ite_eq_right hg]
         rcases hx with hx | hx
         · simp only [List.mem_cons] at hx
           rcases hx with hx | hx | hx
@@ -1153,8 +1153,8 @@ theorem fillNeed_rel (f : Form) : ∀ (n : Need) (v : Noun) (m1 m2 a1 a2 : Regs)
     cases h1; cases h2
     rw [HoonMap.get_put, HoonMap.get_put]
     by_cases hr : x = r
-    · rw [if_pos hr, if_pos hr]
-    · rw [if_neg hr, if_neg hr]
+    · rw [ite_eq_left hr, ite_eq_left hr]
+    · rw [ite_eq_right hr, ite_eq_right hr]
       exact hx.elim (fun h => by simp [flattenNeed] at h; exact (hr h).elim) id
   | Need.pair p q, Noun.cell a b, m1, m2, a1, a2, h1, h2 => fun x hx => by
     simp only [fillNeed] at h1 h2
@@ -1192,8 +1192,8 @@ theorem fillNeed_rel (f : Form) : ∀ (n : Need) (v : Noun) (m1 m2 a1 a2 : Regs)
           · right
             rw [HoonMap.get_put, HoonMap.get_put]
             by_cases hr : x = r
-            · rw [if_pos hr, if_pos hr]
-            · rw [if_neg hr, if_neg hr]
+            · rw [ite_eq_left hr, ite_eq_left hr]
+            · rw [ite_eq_right hr, ite_eq_right hr]
               rcases hx with hx | hx
               · simp only [flattenNeed, List.mem_cons, List.mem_append] at hx
                 rcases hx with hx | hx | hx
@@ -1210,10 +1210,10 @@ theorem fillNeed_rel (f : Form) : ∀ (n : Need) (v : Noun) (m1 m2 a1 a2 : Regs)
   | Need.lax g r hd tl, Noun.cell a b, m1, m2, a1, a2, h1, h2 => fun x hx => by
     rw [fillNeed_lax_cell] at h1 h2
     by_cases hc : f.isWhole g = true ∨ ¬(fits hd a = true ∧ fits tl b = true)
-    · rw [if_pos hc] at h1 h2
+    · rw [ite_eq_left hc] at h1 h2
       cases h1; cases h2
       exact fillWhole_rel _ g r hd tl _ m1 m2 x hx
-    · rw [if_neg hc] at h1 h2
+    · rw [ite_eq_right hc] at h1 h2
       cases e1 : fillNeed f hd a (HoonMap.put (HoonMap.put m1 g (some (A 1))) r (some (f.rest r))) with
       | none => rw [e1] at h1; cases h1
       | some b1 =>
@@ -1230,11 +1230,11 @@ theorem fillNeed_rel (f : Form) : ∀ (n : Need) (v : Noun) (m1 m2 a1 a2 : Regs)
             · right
               rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
               by_cases hr : x = r
-              · rw [if_pos hr, if_pos hr]
-              · rw [if_neg hr, if_neg hr]
+              · rw [ite_eq_left hr, ite_eq_left hr]
+              · rw [ite_eq_right hr, ite_eq_right hr]
                 by_cases hg : x = g
-                · rw [if_pos hg, if_pos hg]
-                · rw [if_neg hg, if_neg hg]
+                · rw [ite_eq_left hg, ite_eq_left hg]
+                · rw [ite_eq_right hg, ite_eq_right hg]
                   rcases hx with hx | hx
                   · simp only [flattenNeed, List.mem_cons, List.mem_append] at hx
                     rcases hx with hx | hx | hx | hx
@@ -1326,7 +1326,7 @@ theorem copy_entry {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut g
       cases c1 : (HoonSet.toList lok1).all (fun x => (slot? x v).isSome) with
       | false => exact Or.inl rfl
       | true =>
-        simp only [if_true, Bool.true_and]
+        simp only [ite_true, Bool.true_and]
         cases el : fillNeed F l v y with
         | none =>
           rw [el] at fl
@@ -1336,7 +1336,7 @@ theorem copy_entry {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut g
           cases c2 : (HoonSet.toList lok2).all (fun x => (slot? x v).isSome) with
           | false => rfl
           | true =>
-            simp only [if_true]
+            simp only [ite_true]
             cases en : fillNeed f n v y' with
             | none => rfl
             | some z => rw [en] at fm; cases fm
@@ -1348,7 +1348,7 @@ theorem copy_entry {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut g
           cases c2 : (HoonSet.toList lok2).all (fun x => (slot? x v).isSome) with
           | false => exact Or.inl rfl
           | true =>
-            simp only [if_true]
+            simp only [ite_true]
             rw [← fl, ← fr] at fm
             simp only [Option.isSome_some, Bool.true_and] at fm
             cases er : fillNeed F r v y1 with

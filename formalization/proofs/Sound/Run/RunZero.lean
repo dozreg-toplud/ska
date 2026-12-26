@@ -65,14 +65,14 @@ theorem slot_zpeg (a : Nat) (ha : 1 ≤ a) (s : Noun) : ∀ (b : Nat), 1 ≤ b �
       cases h : slot? a s <;> simp [h]
     by_cases b2 : b = 2
     · subst b2
-      rw [if_neg (by decide), if_pos rfl, show a * 2 = 2 * a + 0 by omega, zslot_bit a ha 0 (by decide)]
+      rw [ite_eq_right (by decide), ite_eq_left rfl, show a * 2 = 2 * a + 0 by omega, zslot_bit a ha 0 (by decide)]
       congr 1; funext t; rw [zslot_two]; rfl
     by_cases b3 : b = 3
     · subst b3
-      rw [if_neg (by decide), if_neg (by decide), if_pos rfl, show a * 2 + 1 = 2 * a + 1 by omega,
+      rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl, show a * 2 + 1 = 2 * a + 1 by omega,
         zslot_bit a ha 1 (by decide)]
       congr 1; funext t; rw [zslot_three]; rfl
-    rw [if_neg b1, if_neg b2, if_neg b3, if_neg (by omega)]
+    rw [ite_eq_right b1, ite_eq_right b2, ite_eq_right b3, ite_eq_right (by omega)]
     have hm : 1 ≤ Hoon.pegF a (b / 2) := Nat.le_trans ha (zpeg_ge a (b / 2) (by omega))
     have hb' : slot? b = fun t => (slot? (b / 2) t).bind (child (decide (b % 2 = 1))) := by
       funext t; exact slot?_step b (by omega) t
@@ -99,22 +99,22 @@ theorem capmas_zpeg (a : Nat) (ha : 2 ≤ a) : ∀ b, 1 ≤ b →
     intro hb
     rw [zpeg_eq a b, zpeg_eq (mas a) b]
     by_cases b1 : b = 1
-    · rw [if_pos b1, if_pos b1]; exact ⟨rfl, rfl⟩
-    rw [if_neg b1, if_neg b1]
+    · rw [ite_eq_left b1, ite_eq_left b1]; exact ⟨rfl, rfl⟩
+    rw [ite_eq_right b1, ite_eq_right b1]
     by_cases b2 : b = 2
-    · rw [if_pos b2, if_pos b2]
+    · rw [ite_eq_left b2, ite_eq_left b2]
       have e : a * 2 / 2 = a := by omega
       refine ⟨?_, ?_⟩
       · rw [cap_four _ (by omega), e]
       · rw [mas_four _ (by omega), e]; omega
-    rw [if_neg b2, if_neg b2]
+    rw [ite_eq_right b2, ite_eq_right b2]
     by_cases b3 : b = 3
-    · rw [if_pos b3, if_pos b3]
+    · rw [ite_eq_left b3, ite_eq_left b3]
       have e : (a * 2 + 1) / 2 = a := by omega
       refine ⟨?_, ?_⟩
       · rw [cap_four _ (by omega), e]
       · rw [mas_four _ (by omega), e]; omega
-    rw [if_neg b3, if_neg b3, if_neg (by omega), if_neg (by omega)]
+    rw [ite_eq_right b3, ite_eq_right b3, ite_eq_right (by omega), ite_eq_right (by omega)]
     obtain ⟨i1, i2⟩ := ih (b / 2) (by omega) (by omega)
     have hge := zpeg_ge a (b / 2) (by omega)
     have e : (b % 2 + Hoon.pegF a (b / 2) * 2) / 2 = Hoon.pegF a (b / 2) := by omega
@@ -227,13 +227,13 @@ theorem fillNeed_fromPath (f : Form) (ned : Need) : ∀ (ax : Nat), 1 ≤ ax →
       | cell a b =>
         have hs' : slot? (mas ax) (if cap ax = 2 then a else b) = some v := hs
         by_cases hc : cap ax = 2
-        · rw [if_pos hc] at hs' ⊢
+        · rw [ite_eq_left hc] at hs' ⊢
           show (fillNeed f (fromPath ned (mas ax)) a m).bind (fillNeed f Need.none b) = _
           rw [ih (mas ax) (mas_lt ax h2) (mas_pos ax h2) a v m hs']
           cases fillNeed f ned v m with
           | none => rfl
           | some m' => exact fillNeed_none f b m'
-        · rw [if_neg hc] at hs' ⊢
+        · rw [ite_eq_right hc] at hs' ⊢
           show (fillNeed f Need.none a m).bind (fillNeed f (fromPath ned (mas ax)) b) = _
           rw [fillNeed_none]
           exact ih (mas ax) (mas_lt ax h2) (mas_pos ax h2) b v m hs'
@@ -257,11 +257,11 @@ theorem fillNeed_fromPath_none (f : Form) (ned : Need) : ∀ (ax : Nat), 1 ≤ a
       | cell a b =>
         have hs' : slot? (mas ax) (if cap ax = 2 then a else b) = none := hs
         by_cases hc : cap ax = 2
-        · rw [if_pos hc] at hs' ⊢
+        · rw [ite_eq_left hc] at hs' ⊢
           show (fillNeed f (fromPath ned (mas ax)) a m).bind (fillNeed f Need.none b) = _
           rw [ih (mas ax) (mas_lt ax h2) (mas_pos ax h2) a m hs']
           rfl
-        · rw [if_neg hc] at hs' ⊢
+        · rw [ite_eq_right hc] at hs' ⊢
           show (fillNeed f Need.none a m).bind (fillNeed f (fromPath ned (mas ax)) b) = _
           rw [fillNeed_none]
           exact ih (mas ax) (mas_lt ax h2) (mas_pos ax h2) b m hs'
@@ -282,8 +282,8 @@ theorem fromSure_look0 {ax : Nat} {sur sur' : Sure LS} (h : fromSure ax sur = so
   intro h0
   unfold fromSure at h
   by_cases ha : ax = 0
-  · rw [if_pos ha] at h; cases h
-  · rw [if_neg ha, if_pos h0] at h; cases h
+  · rw [ite_eq_left ha] at h; cases h
+  · rw [ite_eq_right ha, ite_eq_left h0] at h; cases h
 
 /-- What `+from-sure` gives at an axis above 1. -/
 theorem fromSure_cases {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur') :
@@ -291,15 +291,15 @@ theorem fromSure_cases {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fro
       sur'.lok = (if HoonSet.isEmpty sur.lok then setOne ax else setRun (Hoon.pegF ax) sur.lok)) ∨
     (sur.ned ≠ Need.none ∧ sur'.ned = fromPath sur.ned ax ∧ sur'.lok = setRun (Hoon.pegF ax) sur.lok) := by
   unfold fromSure at h
-  rw [if_neg (by omega)] at h
+  rw [ite_eq_right (by omega)] at h
   by_cases h0 : 0 ∈ HoonSet.toList sur.lok
-  · rw [if_pos h0] at h; cases h
-  rw [if_neg h0] at h
+  · rw [ite_eq_left h0] at h; cases h
+  rw [ite_eq_right h0] at h
   by_cases hn : sur.ned = Need.none
-  · rw [if_pos hn, if_neg (by omega)] at h
+  · rw [ite_eq_left hn, ite_eq_right (by omega)] at h
     cases h
     exact Or.inl ⟨hn, rfl, rfl⟩
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     cases h
     exact Or.inr ⟨hn, rfl, rfl⟩
 
@@ -323,13 +323,13 @@ theorem looks_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSur
   rcases fromSure_cases hax h with ⟨_, _, hl⟩ | ⟨_, _, hl⟩
   · rw [hl]
     by_cases he : HoonSet.isEmpty sur.lok = true
-    · rw [if_pos he, (HoonSet.isEmpty_iff _).1 he]
+    · rw [ite_eq_left he, (HoonSet.isEmpty_iff _).1 he]
       rw [Bool.eq_iff_iff, List.all_eq_true, List.all_eq_true]
       constructor
       · intro _ a ha; cases ha
       · intro _ y hy
         rw [(zmem_setOne _ _).1 hy, hs]; rfl
-    · rw [if_neg he]; exact run
+    · rw [ite_eq_right he]; exact run
   · rw [hl]; exact run
 
 /-- On a noun without a part at `ax` a look fails, or the need is the need at `ax`. -/
@@ -340,12 +340,12 @@ theorem looks_from_none {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fr
   · refine Or.inl ?_
     rw [hl]
     by_cases he : HoonSet.isEmpty sur.lok = true
-    · rw [if_pos he]
+    · rw [ite_eq_left he]
       rw [Bool.eq_false_iff]
       intro hall
       have := (List.all_eq_true.1 hall) ax ((zmem_setOne _ _).2 rfl)
       rw [hs] at this; cases this
-    · rw [if_neg he]
+    · rw [ite_eq_right he]
       rw [Bool.eq_false_iff]
       intro hall
       cases hl' : HoonSet.toList sur.lok with
@@ -463,14 +463,14 @@ theorem softCut_from0 (sur : NeedOrd) (k : Sock) (ned : Need) : ∀ (ax : Nat), 
       | atom n => cases hs
       | cell a b =>
         have hs' : slot? (mas ax) (if cap ax = 2 then a else b) = some v := hs
-        have hh : softHalves 0 P = some ((0, 1), (0, 1)) := by unfold softHalves; rw [if_pos rfl]
+        have hh : softHalves 0 P = some ((0, 1), (0, 1)) := by unfold softHalves; rw [ite_eq_left rfl]
         by_cases hc : cap ax = 2
-        · rw [if_pos hc] at hs' ⊢
+        · rw [ite_eq_left hc] at hs' ⊢
           rw [softCut_pair_cell, hh]
           simp only [Option.getD_some]
           rw [softCut_none, cut_right]
           exact ih (mas ax) (mas_lt ax h2) (mas_pos ax h2) a v 1 hs'
-        · rw [if_neg hc] at hs' ⊢
+        · rw [ite_eq_right hc] at hs' ⊢
           rw [softCut_pair_cell, hh]
           simp only [Option.getD_some]
           rw [softCut_none, cut_left]
@@ -503,14 +503,14 @@ theorem softCut_from (sur : NeedOrd) (k : Sock) (ned : Need) (node : Nat) (hnode
             if cap ax = 2 then some ((node, Hoon.pegF (mas ax) pre), (0, 1))
             else some ((0, 1), (node, Hoon.pegF (mas ax) pre)) := by
           unfold softHalves
-          rw [if_neg hnode, if_neg (by omega), if_neg (by omega), c1, c2]
+          rw [ite_eq_right hnode, ite_eq_right (by omega), ite_eq_right (by omega), c1, c2]
         by_cases hc : cap ax = 2
-        · rw [if_pos hc] at hs' hh ⊢
+        · rw [ite_eq_left hc] at hs' hh ⊢
           rw [softCut_pair_cell, hh]
           simp only [Option.getD_some]
           rw [softCut_none, cut_right]
           exact ih (mas ax) (mas_lt ax h2) (mas_pos ax h2) a v hs'
-        · rw [if_neg hc] at hs' hh ⊢
+        · rw [ite_eq_right hc] at hs' hh ⊢
           rw [softCut_pair_cell, hh]
           simp only [Option.getD_some]
           rw [softCut_none, cut_left]
@@ -524,9 +524,9 @@ theorem softCut_fromRec (sur : NeedOrd) (k : Sock) (ned : Need) (node pre ax : N
       softCut sur k ned v node pre := by
   by_cases hn : node = 0
   · subst hn
-    rw [if_pos rfl, softCut_from0 sur k ned ax hax s v 1 hs]
+    rw [ite_eq_left rfl, softCut_from0 sur k ned ax hax s v 1 hs]
     exact (softCut_zero sur k ned v pre).symm
-  · rw [if_neg hn]
+  · rw [ite_eq_right hn]
     by_cases hp : pre = 0
     · subst hp
       rw [zpeg_zero, softCut_pre0, softCut_from0 sur k ned ax hax s v 1 hs]
@@ -600,9 +600,9 @@ theorem ShapeE.from {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hpre : 1 �
       have IH := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
       rw [zfromPath_step e h2]
       by_cases hc : cap ax = 2
-      · rw [if_pos hc, ShapeE]
+      · rw [ite_eq_left hc, ShapeE]
         exact Or.inr (Or.inr (Or.inr ⟨by omega, Or.inl ⟨by rw [c1]; exact hc, by rw [c2]; exact IH⟩⟩))
-      · rw [if_neg hc, ShapeE]
+      · rw [ite_eq_right hc, ShapeE]
         exact Or.inr (Or.inr (Or.inr ⟨by omega, Or.inr ⟨by rw [c1]; exact hc, by rw [c2]; exact IH⟩⟩))
 
 /-- **`+soft-from` meets `ShapeTr`**: the need that `+from-sure` gives, at the label whose prefix is grown by the
@@ -613,7 +613,7 @@ theorem shapeTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromS
   show ShapeE cn p.node sur'.ned (if p.node = 0 then 1 else Hoon.pegF ax p.pre)
   by_cases hn : p.node = 0
   · rw [hn]; exact ShapeE.zero _ _ _
-  rw [if_neg hn]
+  rw [ite_eq_right hn]
   by_cases h0 : p.pre = 0
   · rw [h0, zpeg_zero]; exact ShapeE.pre0 _ _ _
   rcases fromSure_cases hax h with ⟨h1, h2, _⟩ | ⟨_, h2, _⟩
@@ -645,9 +645,9 @@ theorem PathE.from {cn e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hP : PathE cn e
       have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
       rw [zfromPath_step e h2]
       by_cases hc : cap ax = 2
-      · rw [if_pos hc, PathE]
+      · rw [ite_eq_left hc, PathE]
         exact Or.inr (Or.inr ⟨by omega, by omega, Or.inl ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
-      · rw [if_neg hc, PathE]
+      · rw [ite_eq_right hc, PathE]
         exact Or.inr (Or.inr ⟨by omega, by omega, Or.inr ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
 
 /-- (ENT-REG) of the need of the noun that holds the noun at `ax`: it has the same registers. -/
@@ -678,8 +678,8 @@ theorem entR_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure
     · rw [h2]; simp [PathE]
     · rw [h2]
       by_cases hn : p.node = 0
-      · rw [if_pos hn]; exact PathE.one _ _
-      rw [if_neg hn]
+      · rw [ite_eq_left hn]; exact PathE.one _ _
+      rw [ite_eq_right hn]
       by_cases h0 : p.pre = 0
       · have hp0 : PathE cn sur.ned 0 := by rw [← h0]; exact hE.path
         have hoff := PathE.zero_off hp0
@@ -691,8 +691,8 @@ theorem entR_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure
           rw [hfl] at hy
           exact hoff y hy
         by_cases hc : cap ax = 2
-        · rw [if_pos hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
-        · rw [if_neg hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
+        · rw [ite_eq_left hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
+        · rw [ite_eq_right hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
       · exact PathE.from (by omega) hE.path ax (by omega)
 
 /-- **The gate of `+soft-from`**: an entry at a block is as it was; an entry at a soft label is at the fresh label
@@ -723,8 +723,8 @@ theorem softFromEnt_spec {ax : Nat} {e e' : LazyEnt LS} {s s1 : GenSf TM} (h : s
       · cases h2
     subst e2
     by_cases hz : p.node ≠ 0 ∧ p.pre = 0
-    · rw [if_pos hz] at hb; cases hb
-    rw [if_neg hz] at hb
+    · rw [ite_eq_left hz] at hb; cases hb
+    rw [ite_eq_right hz] at hb
     obtain ⟨u, s3, h3, hc⟩ := bind_some hb
     have h3' : some ((), (⟨s2.g, s2.soft, HoonMap.del s2.sofp e.o⟩ : GenSf TM)) = some (u, s3) := h3
     cases h3'
@@ -847,7 +847,7 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
         (fun l hl => by
           have hl' : s.g.bo + 1 ≤ l := hl
           show HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l = none
-          rw [hs1, if_neg (by omega)]
+          rw [hs1, ite_eq_right (by omega)]
           split
           · rfl
           · exact hnew l (by omega))
@@ -857,22 +857,22 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
       have Iold : ∀ l q, l < s.g.bo + 1 → HoonMap.get s'.sofp l = some q →
           HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l = some q := I.old
       have hnewl : HoonMap.get s'.sofp s.g.bo = some (fromPart ax p) := by
-        rw [Ikeep s.g.bo (by omega) (fun x hx => Nat.ne_of_lt (hlt' x hx)), hs1, if_pos rfl]
+        rw [Ikeep s.g.bo (by omega) (fun x hx => Nat.ne_of_lt (hlt' x hx)), hs1, ite_eq_left rfl]
       refine ⟨I.g, by omega, I.soft, ?_, ?_, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inr ⟨p, hp, Nat.le_refl _, hnewl⟩⟩ ?_,
         ?_, fun hN => I.nodes ((hN.del e.o).put s.g.bo (fromPart ax p) (fun l q hl hq ho => ?_))⟩
       rotate_right
       · -- (NODES): the new name has the node of the label that is retired
         rw [HoonMap.get_del] at hq
         by_cases hle : l = e.o
-        · rw [if_pos hle] at hq; cases hq
-        · rw [if_neg hle] at hq
+        · rw [ite_eq_left hle] at hq; cases hq
+        · rw [ite_eq_right hle] at hq
           exact (hN l e.o q p hq hp hle ho).symm
       · intro l hl hall
-        rw [Ikeep l (by omega) (fun x hx => hall x (List.mem_cons_of_mem _ hx)), hs1, if_neg (by omega),
-          if_neg (fun h => hall e (List.mem_cons_self ..) h.symm)]
+        rw [Ikeep l (by omega) (fun x hx => hall x (List.mem_cons_of_mem _ hx)), hs1, ite_eq_right (by omega),
+          ite_eq_right (fun h => hall e (List.mem_cons_self ..) h.symm)]
       · intro l q hl hsome
         have := Iold l q (by omega) hsome
-        rw [hs1, if_neg (by omega)] at this
+        rw [hs1, ite_eq_right (by omega)] at this
         split at this
         · cases this
         · exact this
@@ -882,11 +882,11 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
           | none => rfl
           | some q =>
             have := Iold x.o q (by omega) hg
-            rw [hs1, if_neg (by omega), if_pos rfl] at this
+            rw [hs1, ite_eq_right (by omega), ite_eq_left rfl] at this
             cases this
         · refine I.gone x hx ?_
           show (HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) x.o).isSome = true
-          rw [hs1, if_neg (Nat.ne_of_lt (hlt' x hx)), if_neg (hne x hx)]
+          rw [hs1, ite_eq_right (Nat.ne_of_lt (hlt' x hx)), ite_eq_right (hne x hx)]
           exact hsome
       · intro l p' hl hsome
         by_cases hlb : l = s.g.bo
@@ -896,14 +896,14 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
           exact ⟨by omega, e, List.mem_cons_self .., p, hp, rfl, rfl⟩
         · obtain ⟨a, x, hx, q, hq, hpo⟩ := I.new l p' (by show s.g.bo + 1 ≤ l; omega) hsome
           have hq' : HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) x.o = some q := hq
-          rw [hs1, if_neg (Nat.ne_of_lt (hlt' x hx)), if_neg (hne x hx)] at hq'
+          rw [hs1, ite_eq_right (Nat.ne_of_lt (hlt' x hx)), ite_eq_right (hne x hx)] at hq'
           exact ⟨a, x, List.mem_cons_of_mem _ hx, q, hq', hpo⟩
       · refine Rel2.imp I.rel (fun a b _ hb hab => ?_)
         obtain ⟨hw, hsu, hcase⟩ := hab
         refine ⟨hw, hsu, ?_⟩
         have hbo : HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) b.o =
             HoonMap.get s.sofp b.o := by
-          rw [hs1, if_neg (Nat.ne_of_lt (hlt' b hb)), if_neg (hne b hb)]
+          rw [hs1, ite_eq_right (Nat.ne_of_lt (hlt' b hb)), ite_eq_right (hne b hb)]
         rcases hcase with ⟨h1', h2'⟩ | ⟨q, h1', h2', h3'⟩
         · exact Or.inl ⟨by rw [← hbo]; exact h1', h2'⟩
         · exact Or.inr ⟨q, by rw [← hbo]; exact h1', by have : s.g.bo + 1 ≤ a.o := h2'; omega, h3'⟩
@@ -925,14 +925,14 @@ theorem softFrom_spec {ax : Nat} {laz laz1 : Lazy LS} {s s1 : GenSf TM} (h : sof
     laz1.sure = laz.sure ∧ SFInv ax laz.ents s s1 laz1.ents := by
   unfold softFrom at h
   by_cases he : laz.ents.isEmpty = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     cases h
     refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew hnd⟩
     rw [List.isEmpty_iff] at he
     rw [he] at hin; cases hin
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     by_cases ha : (!(laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true
-    · rw [if_pos ha] at h
+    · rw [ite_eq_left ha] at h
       cases h
       refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew hnd⟩
       cases hg : HoonMap.get s.sofp e.o with
@@ -941,7 +941,7 @@ theorem softFrom_spec {ax : Nat} {laz laz1 : Lazy LS} {s s1 : GenSf TM} (h : sof
         have : (laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome) = true :=
           List.any_eq_true.2 ⟨e, hin, by rw [hg]; rfl⟩
         rw [this] at ha; cases ha
-    · rw [if_neg ha] at h
+    · rw [ite_eq_right ha] at h
       cases hx : softFromEnts ax laz.ents s with
       | none =>
         have h' : (softFromEnts ax laz.ents s).bind (fun p => some ((⟨laz.sure, p.1⟩ : Lazy LS), p.2)) = some (laz1, s1) := h
@@ -1164,7 +1164,7 @@ theorem pend_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} (subj v : Noun) (
       have b2 : atBond sb x ⟨e2.o, e2.sure, subj, f⟩ = (p.o == x) := by simp only [atBond, hp2, fromPart]
       rw [b1, b2]
       by_cases hpx : (p.o == x) = true
-      · rw [if_pos hpx, if_pos hpx]
+      · rw [ite_eq_left hpx, ite_eq_left hpx]
         have t1 : takePend sa ⟨e.o, e.sure, v, f⟩ =
             if noLax e.sure.ned then some ⟨v, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩
             else Option.none := by simp only [takePend, hp, Option.bind_some]
@@ -1175,7 +1175,7 @@ theorem pend_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} (subj v : Noun) (
           simp only [takePend, hp2, Option.bind_some, fromPart, noLax_fromSure hax hsu]
         rw [t1, t2]
         by_cases hnl : noLax e.sure.ned = true
-        · rw [if_pos hnl, if_pos hnl]
+        · rw [ite_eq_left hnl, ite_eq_left hnl]
           show CutR cal (cutAll sur k [_]) (cutAll sur k [_])
           rw [cutAll_one, cutAll_one]
           have ec : cutOne sur k ⟨subj, e2.sure.ned, HoonSet.toList e2.sure.lok, p.node,
@@ -1185,9 +1185,9 @@ theorem pend_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} (subj v : Noun) (
             rw [looks_from hax hsu subj v hs, softCut_fromSure sur k hax hsu p.node p.pre subj v hs]
           rw [ec]
           exact CutR.refl _ _
-        · rw [if_neg hnl, if_neg hnl]
+        · rw [ite_eq_right hnl, ite_eq_right hnl]
           trivial
-      · rw [if_neg hpx, if_neg hpx]
+      · rw [ite_eq_right hpx, ite_eq_right hpx]
         exact TakenR.refl _ _ _ _
 
 /-! ## 6. The run toward a need: the goal's target under the need handed back -/
@@ -1666,7 +1666,7 @@ theorem bomb_run {sa : GenSf TM} (hok : StOK sa) (miss : Option Nat) (w : World 
     RunS (gul := gul) w (emitS sa ⟨[], [], Termin.bom miss⟩) ⟨[], sa.g.bo⟩ rq = some (Tone.two w.trace) := by
   have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom miss⟩).g) sa.g.bo =
       some ⟨[], [], Termin.bom miss⟩ := by
-    rw [get_unpM_emitS]; exact if_pos rfl
+    rw [get_unpM_emitS]; exact ite_eq_left rfl
   rw [RunS_block w _ _ _ hb (hok.soft_none (Nat.le_refl _)), blockStep_bom]
   rfl
 
@@ -1679,11 +1679,11 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
   obtain ⟨rfl, rfl⟩ := bomb_eq hok miss h
   have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom miss⟩).g) sa.g.bo =
       some ⟨[], [], Termin.bom miss⟩ := by
-    rw [get_unpM_emitS]; exact if_pos rfl
+    rw [get_unpM_emitS]; exact ite_eq_left rfl
   refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom miss⟩) rfl hps,
     ⟨⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
     Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_,
-    (fun o b ho hb' _ => front_of_eq (by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]) hb'), rfl,
+    (fun o b ho hb' _ => front_of_eq (by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt ho)]) hb'), rfl,
     Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, fun q hq => (by cases hq), EntReg.ofSure _ _ _, hok.soft_none (Nat.le_refl _),
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
@@ -1699,10 +1699,10 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
       (fun x hx => by simp [Opt.finRegs] at hx)⟩, ?_, Ents.ofSure _ _ _⟩
   · intro o ho _ _ _
-    rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
+    rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt ho)]
   · intro o b hb'
     refine ⟨b, ?_, rfl⟩
-    rw [get_unpM_emitS, if_neg (Nat.ne_of_lt (unpM_lt hok (by rw [hb']; rfl)))]
+    rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt (unpM_lt hok (by rw [hb']; rfl)))]
     exact hb'
   · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
     refine ⟨f, ?_⟩
@@ -1723,20 +1723,20 @@ theorem zero_next {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf
   have h' : zeroRun ax (CGoalL.next laz th) sa = some (nex, sb) := h
   unfold zeroRun at h'
   by_cases h0 : ax = 0
-  · rw [if_pos h0] at h'
+  · rw [ite_eq_left h0] at h'
     subst h0
     exact zero_next_bomb (gul := gul) hpre env code region _ h' hps hok hG
-  · rw [if_neg h0] at h'
+  · rw [ite_eq_right h0] at h'
     obtain ⟨nex0, s1, hn, h'⟩ := bind_some h'
     have hn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nex0, s1) := hn
     cases hn'
     by_cases h1 : ax = 1
-    · rw [if_pos h1] at h'
+    · rw [ite_eq_left h1] at h'
       have h'' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nex, sb) := h'
       cases h''
       subst h1
       exact zero_next_one (gul := gul) env code region hps hok hG hcl hst
-    · rw [if_neg h1] at h'
+    · rw [ite_eq_right h1] at h'
       obtain ⟨laz1, s2, hsf, h'⟩ := bind_some h'
       cases hfl : fromL ax laz1 with
       | none => rw [hfl] at h'; cases h'
@@ -1871,7 +1871,7 @@ whose registers are old: the fresh register holds the part at `ax`. -/
 theorem zfills_get {s : GenSf TM} {rs : List Rider} (hN : NeedsOK s (rs.map (·.1))) (o : Nat) (m m2 : Regs)
     (v : Noun) (h : fills (HoonMap.put m s.g.re (some v)) (ridersS o rs) = some m2) :
     HoonMap.get m2 s.g.re = some (some v) := by
-  rw [fills_get _ _ _ h s.g.re (fun q hq hin => ?_), HoonMap.get_put, if_pos rfl]
+  rw [fills_get _ _ _ h s.g.re (fun q hq hin => ?_), HoonMap.get_put, ite_eq_left rfl]
   simp only [ridersS, List.mem_map] at hq
   obtain ⟨rd, hrd, rfl⟩ := hq
   exact Nat.lt_irrefl _ (hN.sure_lt rd hrd _ hin)
@@ -2004,7 +2004,7 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
     Post sa (emitS (reS sa) ⟨[], [], fin⟩) goal region ⟨ofSure sur', jmp0 sa.g.bo⟩ := by
   refine ⟨StOK_emit (StOK_re hok) _ hT (by simp [Opt.blockDefs]) (fun x hx => hU x (by simpa using hx)) hTs,
     Nat.le_succ _, Nat.le_succ _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _),
-    ⟨renBlob (unproxy sa.g.cond) ⟨[], [], fin⟩, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩,
+    ⟨renBlob (unproxy sa.g.cond) ⟨[], [], fin⟩, (by rw [get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩,
     fun q hq => (by cases hq), ?_, ?_, ?_, fun _ _ h => Or.inl h, fun _ _ => rfl,
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq),
     laxOK_iff.2 ⟨hZ.lax, fun e he => by cases he⟩, ⟨hZ.norm, fun q hq => by cases hq⟩, ⟨hZ.normB, fun e he => by cases he⟩, keysOK_ofSure _,
@@ -2041,7 +2041,7 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt ho)]; rfl
+    rw [ite_eq_right (Nat.ne_of_lt ho)]; rfl
   · intro r hr
     rw [lazyRegs_ofSure, hZ.regs] at hr
     rw [List.mem_singleton.1 hr]; exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
@@ -2060,13 +2060,13 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
   unfold zeroRun at h'
   by_cases h0 : ax = 0
   · -- `+bomb`
-    rw [if_pos h0] at h'
+    rw [ite_eq_left h0] at h'
     subst h0
     obtain ⟨rfl, rfl⟩ := bomb_eq hok _ h'
     refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom _⟩) rfl hps,
       ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
       Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl,
-      Or.inl (Nat.le_refl _), ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩, fun q hq => (by cases hq),
+      Or.inl (Nat.le_refl _), ⟨_, (by rw [get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩, fun q hq => (by cases hq),
       (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
       (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
       fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
@@ -2080,7 +2080,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
         (fun x hx => by simp [Opt.finRegs] at hx), fun hs => ChainN.ofSame hs rfl, fun hS => hS.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new, fun _ _ _ => Total.VwF.bom (s1 := sa) (s0 := sa) _ rfl rfl rfl rfl rfl hok⟩, ?_, hG0 _ _⟩
     · intro x hx
-      rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
+      rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
       refine ⟨f, ?_⟩
       cases fuel with
@@ -2091,7 +2091,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
             | some (Tone.zero v) => KS (gul := gul) w sa goal v f rs
             | x => x)
         rw [nommA_zero_none ans gul n w.trace subj 0 (slot?_zero subj), bomb_run hok]
-  · rw [if_neg h0] at h'
+  · rw [ite_eq_right h0] at h'
     obtain ⟨nex0, s1, hn, h'⟩ := bind_some h'
     -- `+soft-from` and `+from` of a need with a sure part only
     have tail : ∀ (r : Nat) (j : Jmp), nex0 = ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, j⟩ →
@@ -2099,11 +2099,11 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       intro r j hn0
       subst hn0
       by_cases h1 : ax = 1
-      · rw [if_pos h1] at h'
+      · rw [ite_eq_left h1] at h'
         have h'' : some ((⟨ofSure ⟨Need.this r, HoonSet.empty⟩, j⟩ : NextL LS), s1) = some (nex, sb) := h'
         cases h''
         exact ⟨rfl, _, Or.inl ⟨h1, rfl⟩, rfl⟩
-      · rw [if_neg h1] at h'
+      · rw [ite_eq_right h1] at h'
         obtain ⟨laz1, s2, hsf, h'⟩ := bind_some h'
         have hsf' : softFrom ax (ofSure ⟨Need.this r, HoonSet.empty⟩) s1 = some (laz1, s2) := hsf
         rw [softFrom_ofSure] at hsf'
@@ -2126,7 +2126,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
           some ⟨[], [], Termin.don sa.g.re⟩ := by
         rw [get_unpM_emitS]
         show (if sa.g.bo = sa.g.bo then some (⟨[], [], Termin.don (unproxy sa.g.cond sa.g.re)⟩ : Blob) else _) = _
-        rw [if_pos rfl, hu]
+        rw [ite_eq_left rfl, hu]
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.don sa.g.re⟩) rfl hps,
         zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]) (by simp [finTargets])
           (by simp [finTargets]) (by simp [Opt.finRegs]) (newOK_nojmp List.nodup_nil rfl) (by simp [finTargets])
@@ -2175,7 +2175,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         rw [get_unpM_emitS]
         show (if sa.g.bo = sa.g.bo then some (⟨[], [], Termin.brn (unproxy sa.g.cond sa.g.re)
           (renJmp (unproxy sa.g.cond) z) (renJmp (unproxy sa.g.cond) o)⟩ : Blob) else _) = _
-        rw [if_pos rfl, hu]
+        rw [ite_eq_left rfl, hu]
         have e1 : renJmp (unproxy sa.g.cond) z = ⟨[], z.there⟩ := by simp [renJmp, hza]
         have e2 : renJmp (unproxy sa.g.cond) o = ⟨[], o.there⟩ := by simp [renJmp, hoa]
         rw [e1, e2]
@@ -2184,7 +2184,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         intro x hx
         rw [get_unpM_emitS]
         show (if x = sa.g.bo then _ else _) = _
-        rw [if_neg (Nat.ne_of_lt hx)]; rfl
+        rw [ite_eq_right (Nat.ne_of_lt hx)]; rfl
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.brn sa.g.re z o⟩) rfl hps,
         zero_flat_post hok hZ _ region _
           (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
@@ -2222,25 +2222,25 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
             have hrun := zero_via_run (gul := gul) hok hZ hfr rfl rfl rfl _ hb z.there bz hbz hpz hsz w subj (A 0) hv f rs hW hN
               hRA (fun m2 hm => by simp [finStep, read, hm])
             rw [hrun]
-            simp only [KS, if_true]
+            simp only [KS, ite_true]
             rw [← ez]
           · by_cases hv1 : v = A 1
             · subst hv1
               have hrun := zero_via_run (gul := gul) hok hZ hfr rfl rfl rfl _ hb o.there bo hbo hpo hsoo w subj (A 1) hv f rs hW
                 hN hRA (fun m2 hm => by simp [finStep, read, hm, h10])
               rw [hrun]
-              simp only [KS, if_neg h10, if_true]
+              simp only [KS, ite_eq_right h10, ite_true]
               rw [← eo]
             · rw [RunS_block w _ _ _ hb (hok.soft_none (Nat.le_refl _)), blockStep_nopar _ _ _ rfl, e']
               cases hf : fills (HoonMap.put w.store sa.g.re (some v)) (ridersS sa.g.bo rs) with
               | none =>
                 rw [blockRest_fail _ _ _ _ _ _ _ (by rw [fills_cons, hZ.fill, hv]; exact hf)]
-                simp only [KS, if_neg hv0, if_neg hv1, crash]
+                simp only [KS, ite_eq_right hv0, ite_eq_right hv1, crash]
                 rfl
               | some m2 =>
                 rw [blockRest_fin _ _ _ _ _ _ _ m2 (by rw [fills_cons, hZ.fill, hv]; exact hf)]
                 have hr := zfills_get hN _ _ _ v hf
-                simp only [finStep, read, hr, KS, if_neg hv0, if_neg hv1, crash, Option.bind_some]
+                simp only [finStep, read, hr, KS, ite_eq_right hv0, ite_eq_right hv1, crash, Option.bind_some]
                 rfl
 
 /-! ## 9. The law, both modes -/
@@ -2277,13 +2277,13 @@ theorem softFrom_noSoft (ax : Nat) {laz : Lazy LS} {s : GenSf TM} (h : NoSoftEnt
     softFrom ax laz s = some (laz, s) := by
   unfold softFrom
   by_cases he : laz.ents.isEmpty = true
-  · rw [if_pos he]
-  · rw [if_neg he]
+  · rw [ite_eq_left he]
+  · rw [ite_eq_right he]
     have ha : (!(laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true := by
       rw [Bool.not_eq_true', List.any_eq_false]
       intro e he'
       rw [h e he']; simp
-    rw [if_pos ha]
+    rw [ite_eq_left ha]
 
 /-- **The model of `$` at `[%0 ax]`, `mono` `&`**, toward a goal whose need has no entry at a soft label, is the
 model at `mono` `|`: `+soft-from` does nothing there. -/
@@ -2294,9 +2294,9 @@ theorem runH_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
   unfold zeroRun
   simp only [runH, runLCHR, runLCHG, runLCX]
   by_cases h0 : ax = 0
-  · simp only [if_pos h0]
+  · simp only [ite_eq_left h0]
     cases goal <;> rfl
-  · simp only [if_neg h0]
+  · simp only [ite_eq_right h0]
     rw [liftS_bind]
     refine cms_bind_congr _ _ _ _ (fun nex0 s1 hsn => ?_)
     have hno : NoSoftEnt s1 nex0.laz := by
@@ -2312,9 +2312,9 @@ theorem runH_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
         obtain ⟨_, rfl⟩ := simple_pick hok z o hsn
         exact NoSoftEnt.ofSure _ _
     by_cases h1 : ax = 1
-    · simp only [if_pos h1]
+    · simp only [ite_eq_left h1]
       rfl
-    · simp only [if_neg h1]
+    · simp only [ite_eq_right h1]
       rw [cms_bind_some _ (softFrom_noSoft ax hno)]
       cases fromL ax nex0.laz <;> rfl
 

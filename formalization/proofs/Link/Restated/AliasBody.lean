@@ -90,10 +90,10 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     simp only [aliasOpB, aliasOp]
     have hs := h.imml n
     by_cases hl : st'.imml n = []
-    · rw [if_neg (fun hc => hs.nonempty.1 hc hl), if_neg (fun hc => hc hl)]
+    · rw [ite_eq_right (fun hc => hs.nonempty.1 hc hl), ite_eq_right (fun hc => hc hl)]
       exact ⟨rfl, ⟨h.old, MapFn.put h.loc d (RegOf.mk' rfl rfl NSetOf.empty NSetOf.empty rfl rfl rfl rfl),
         h.imml.put n d⟩⟩
-    · rw [if_pos (hs.nonempty.2 hl), if_pos hl, hs.root]
+    · rw [ite_eq_left (hs.nonempty.2 hl), ite_eq_left hl, hs.root]
       exact ⟨rfl, ⟨h.old.put _ _, h.loc, h.imml⟩⟩
   | mov s d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
@@ -113,13 +113,13 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     refine OptRel.bind (h.loc _) fun ti ti' hti => ?_
     have hI := NSetOf.int (RegOf.hed hhi) (RegOf.tel hti)
     by_cases hl : hi'.hedOf.filter (· ∈ ti'.telOf) = []
-    · rw [if_neg (fun hc => hI.nonempty.1 hc hl), if_neg (fun hc => hc hl)]
+    · rw [ite_eq_right (fun hc => hI.nonempty.1 hc hl), ite_eq_right (fun hc => hc hl)]
       refine OptRel.bind (InfoOf.jab (MapFn.put h.loc d
         (RegOf.mk' rfl rfl NSetOf.empty NSetOf.empty rfl rfl rfl rfl)) _ fun x y hxy => hxy.addHed d)
         fun l1 l1' hl1 => ?_
       exact OptRel.map (InfoOf.jab hl1 _ fun x y hxy => hxy.addTel d)
         fun l2 l2' hl2 => ⟨rfl, ⟨h.old, hl2, h.imml⟩⟩
-    · rw [if_pos (hI.nonempty.2 hl), if_pos hl, hI.root]
+    · rw [ite_eq_left (hI.nonempty.2 hl), ite_eq_left hl, hI.root]
       exact ⟨rfl, ⟨h.old.put _ _, h.loc, h.imml⟩⟩
   | hed s d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
@@ -146,9 +146,9 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     refine OptRel.bind (h.loc _) fun ai ai' hai => ?_
     rw [RegOf.cell hai]
     by_cases hc : ai'.isCell = true
-    · rw [if_pos hc, if_pos hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]
       exact ⟨rfl, h⟩
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_right hc, ite_eq_right hc]
       exact OptRel.map (InfoOf.jab h.loc _ fun x y hxy => hxy.setIsCell)
         fun l l' hl => ⟨rfl, ⟨h.old, hl, h.imml⟩⟩
   | lob p =>
@@ -156,17 +156,17 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
     refine OptRel.bind (h.loc _) fun ai ai' hai => ?_
     rw [RegOf.lobTest hai]
     by_cases hc : (ai'.isLoob || ai'.loobImm) = true
-    · rw [if_pos hc, if_pos hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]
       exact ⟨rfl, h⟩
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_right hc, ite_eq_right hc]
       exact OptRel.map (InfoOf.jab h.loc _ fun x y hxy => hxy.setIsLoob)
         fun l l' hl => ⟨rfl, ⟨h.old, hl, h.imml⟩⟩
   | equ l r =>
     simp only [aliasOpB, aliasOp, h.old.fn]
     by_cases hc : st'.old l = st'.old r
-    · rw [if_pos hc, if_pos hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]
       exact ⟨rfl, h⟩
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_right hc, ite_eq_right hc]
       exact ⟨rfl, h⟩
   | hsp n f => exact ⟨rfl, h⟩
   | hse n f => exact ⟨rfl, h⟩

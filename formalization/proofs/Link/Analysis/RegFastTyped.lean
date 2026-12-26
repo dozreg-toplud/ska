@@ -70,7 +70,7 @@ theorem rfSockT_eq (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl :
       cases h with
       | false => simpa [Tem.toNoun] using ih
       | true =>
-        simp only [Option.bind_some, if_true]
+        simp only [Option.bind_some, ite_true]
         cases So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C battD (A 0))) axis i.1 with
         | none => rfl
         | some tem =>
@@ -154,10 +154,10 @@ theorem rfRootsT (fc : Cape) (fd : Noun) (reg : Regs) :
     · rw [e, a]
       exact ⟨_, .yes (hb.trans (by rw [e])) a (juGetF_jug reg.root fd)⟩
     · have a' : Ca.all fc = false := by simpa using a
-      rw [e, a', if_neg (by simp), fs_empty]
+      rw [e, a', ite_eq_right (by simp), fs_empty]
       exact ⟨_, .part (hb.trans (by rw [e])) a'⟩
   · have e' : Treap.has reg.root fd = false := by simpa using e
-    rw [e', if_neg (by simp), fs_empty]
+    rw [e', ite_eq_right (by simp), fs_empty]
     exact ⟨_, .no (hb.trans (by rw [e']))⟩
 
 theorem rfBattsT (fc : Cape) (fd : Noun) (reg : Regs) :
@@ -170,9 +170,9 @@ theorem rfBattsT (fc : Cape) (fd : Noun) (reg : Regs) :
   | cell a b =>
     dsimp only
     by_cases hc : Ca.all c = true
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       exact .yes e hc (juGetF_jug reg.batt (C a b))
-    · rw [if_neg hc, fs_empty]
+    · rw [ite_eq_right hc, fs_empty]
       exact .part e (by simpa using hc)
 
 /-- **The ways of `+register-fast`** from the label on, read off the model. -/
@@ -181,7 +181,7 @@ theorem rfRegT_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg 
     (h : Regs.registerFast (Sock.mk cc (Noun.cell name (Noun.cell (Noun.cell dh dt) rest))) (Sock.mk pc pd) reg
       = some r) :
     ∃ k, RfRegT reg label (Noun.cell name (Noun.cell (Noun.cell dh dt) rest)) (Noun.cell dh dt) pc pd k r := by
-  simp only [Regs.registerFast, hc, hl, hs, Bool.not_true, Bool.false_eq_true, if_false] at h
+  simp only [Regs.registerFast, hc, hl, hs, Bool.not_true, Bool.false_eq_true, ite_false] at h
   split at h
   · cases h; exact ⟨_, .noDad ‹_›⟩
   · rename_i hp
@@ -197,7 +197,7 @@ theorem rfRegT_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg 
   · rename_i ax hp
     by_cases h1 : 1 < ax
     · by_cases h3 : cap ax = 3
-      · rw [if_neg (by simp [h1, h3])] at h
+      · rw [ite_eq_right (by simp [h1, h3])] at h
         obtain ⟨c, d, e⟩ := pullLoop_mk 2 pc pd
         rw [e] at h
         cases d with
@@ -218,9 +218,9 @@ theorem rfRegT_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg 
             refine ⟨k, .child hp h1 h3 e (by simpa using hb) ef hr (rfBattsT fc fd reg) (setUniN_fs _ _) ?_ h⟩
             rw [tapF_fs, listNoun_listN]
             rfl
-      · rw [if_pos (by simp [h3])] at h
+      · rw [ite_eq_left (by simp [h3])] at h
         cases h; exact ⟨_, .left hp h1 h3⟩
-    · rw [if_pos (by simp [h1])] at h
+    · rw [ite_eq_left (by simp [h1])] at h
       cases h; exact ⟨_, .low hp h1⟩
 
 /-- **Which way a call of `+register-fast` went** (Hoon 1162 to 1248); the number is the part of the proof
@@ -256,32 +256,32 @@ theorem rfWayT_of {clue prod : Sock} {reg : Regs} {r : Bool × Regs} (h : Regs.r
   rcases prod with _ | ⟨pc, pd⟩
   · cases h; exact ⟨_, .prodVoid _ _⟩
   cases hc : Ca.all cc with
-  | false => simp only [Regs.registerFast, hc, Bool.not_false, if_true] at h; cases h; exact ⟨_, .cluePart hc⟩
+  | false => simp only [Regs.registerFast, hc, Bool.not_false, ite_true] at h; cases h; exact ⟨_, .cluePart hc⟩
   | true =>
     rcases cd with k | ⟨n, k | ⟨k | ⟨dh, dt⟩, t⟩⟩
-    · simp only [Regs.registerFast, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h
+    · simp only [Regs.registerFast, hc, Bool.not_true, Bool.false_eq_true, ite_false] at h; cases h
       exact ⟨_, .clueAtom hc⟩
-    · simp only [Regs.registerFast, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h
+    · simp only [Regs.registerFast, hc, Bool.not_true, Bool.false_eq_true, ite_false] at h; cases h
       exact ⟨_, .clueShort hc⟩
-    · simp only [Regs.registerFast, hc, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h
+    · simp only [Regs.registerFast, hc, Bool.not_true, Bool.false_eq_true, ite_false] at h; cases h
       exact ⟨_, .dadAtom hc⟩
     · have key : ∀ label, labelOf n = some label → RfLabel n label →
           ∃ k, RfWayT reg k (Sock.mk cc (Noun.cell n (Noun.cell (Noun.cell dh dt) t))) (Sock.mk pc pd) r := by
         intro label hl hL
         cases hs : saneTas label with
         | false =>
-          simp only [Regs.registerFast, hc, hl, hs, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_false,
-            if_true] at h
+          simp only [Regs.registerFast, hc, hl, hs, Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_false,
+            ite_true] at h
           cases h; exact ⟨_, .insane hc hL hs⟩
         | true => obtain ⟨k, hr⟩ := rfRegT_of hc hl hs h; exact ⟨k, .reg hc hL hs hr⟩
       rcases n with a | ⟨a | ⟨x, y⟩, b | ⟨y', z⟩⟩
       · exact key a rfl (.one a)
       · exact key _ rfl (.two a b)
-      · simp only [Regs.registerFast, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h
+      · simp only [Regs.registerFast, hc, labelOf, Bool.not_true, Bool.false_eq_true, ite_false] at h; cases h
         exact ⟨_, .nameTail hc⟩
-      · simp only [Regs.registerFast, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h
+      · simp only [Regs.registerFast, hc, labelOf, Bool.not_true, Bool.false_eq_true, ite_false] at h; cases h
         exact ⟨_, .nameHead hc⟩
-      · simp only [Regs.registerFast, hc, labelOf, Bool.not_true, Bool.false_eq_true, if_false] at h; cases h
+      · simp only [Regs.registerFast, hc, labelOf, Bool.not_true, Bool.false_eq_true, ite_false] at h; cases h
         exact ⟨_, .nameHead hc⟩
 
 /-- The number is one of eight. -/

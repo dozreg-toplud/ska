@@ -94,7 +94,7 @@ theorem intoLoop_eqH (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
     intro ned tack ops h0
     by_cases h1 : axe = 1
     · subst h1
-      rw [intoLoop, intoLoopH.eq_def]
+      rw [intoLoop.eq_def, intoLoopH.eq_def]
       simp
     · have h2 : 2 ≤ axe := by omega
       have hm := mas_lt axe h2
@@ -104,12 +104,12 @@ theorem intoLoop_eqH (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
       have hl : ¬ axe ≤ 1 := by omega
       by_cases hc : cap axe = 2 <;> cases ned with
       | none =>
-        rw [intoLoop, intoLoopH.eq_def]
-        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
+        rw [intoLoop.eq_def, intoLoopH.eq_def]
+        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
         exact ih _ hm _ _ _ hm0
       | this r =>
-        rw [intoLoop, intoLoopH.eq_def]
-        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
+        rw [intoLoop.eq_def, intoLoopH.eq_def]
+        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
         funext g
         simp only [bind, StateT.bind]
         cases re g with
@@ -120,12 +120,12 @@ theorem intoLoop_eqH (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
           | none => rfl
           | some b => simp only [Option.bind_some]; rw [ih _ hm _ _ _ hm0]
       | pair p q =>
-        rw [intoLoop, intoLoopH.eq_def]
-        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
+        rw [intoLoop.eq_def, intoLoopH.eq_def]
+        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
         exact ih _ hm _ _ _ hm0
       | both r hh t =>
-        rw [intoLoop, intoLoopH.eq_def]
-        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
+        rw [intoLoop.eq_def, intoLoopH.eq_def]
+        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
         funext g
         simp only [bind, StateT.bind]
         cases mustAt o hh g with
@@ -139,8 +139,8 @@ theorem intoLoop_eqH (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
             obtain ⟨⟨b1, b2⟩, gb⟩ := b
             simp only [Option.bind_some]; rw [ih _ hm _ _ _ hm0]
       | lax g r hh t =>
-        rw [intoLoop, intoLoopH.eq_def]
-        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
+        rw [intoLoop.eq_def, intoLoopH.eq_def]
+        simp only [hl, h1, h0, hc, dite_false, dite_true, decide_true, decide_false, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true]
         rw [intoLoopH.eq_def]
         simp only [h1, h0, hc, dite_false, dite_true]
         exact ih _ hm _ _ _ hm0
@@ -152,7 +152,7 @@ theorem intoNeed_eqH (axe : Nat) (ned : Need) (o : Nat) :
   · simp [h0]
   · by_cases h1 : axe = 1
     · simp [h1]
-    · simp only [h0, h1, if_false]
+    · simp only [h0, h1, ite_false]
       exact intoLoop_eqH o axe ned [] [] h0
 
 /-- **`+weld`** of the two ops of `+lax-parts` in front of `ops`, the first list in the OPEN form in which the run

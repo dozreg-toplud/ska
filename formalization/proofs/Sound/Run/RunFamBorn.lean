@@ -53,7 +53,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
   -- an old block of the open code
   have unpOld : ∀ k, k < s1.g.bo → HoonMap.get (unpM (bornS s1 B c region).g) k = HoonMap.get (unpM s1.g) k :=
     fun k hk => by
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   -- a block of the open code behind the birth: a hop block, the block of the call, or an old block
   have unpC : ∀ k b, HoonMap.get (unpM (bornS s1 B c region).g) k = some b →
       bregs b = [] ∨ (k = s1.g.bo ∧ b = renBlob (unproxy s1.g.cond) B) ∨
@@ -96,7 +96,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
   have softOld : ∀ o c0, HoonMap.get s1.soft o = some c0 →
       HoonMap.get (bornS s1 B c region).soft o = some c0 := fun o c0 hc0 => by
     have := hok.key_lt hc0
-    rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hc0
+    rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hc0
   -- the families
   have famNew : ∀ x, Fam (bornS s1 B c region) (s1.g.bo + 2) (bornRec c s1.g.bo) x ↔ x ∈ flattenNeed c.ned := by
     intro x
@@ -106,7 +106,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
       · exact h1
       · have hq'' : q ∈ c.req := hq'
         rw [hq] at hq''; cases hq''
-      · rw [bornS_unpM, if_neg (by omega), if_pos rfl] at hb
+      · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_left rfl] at hb
         cases hb
         simp [hopB] at h1
     · exact fun hx => Or.inl hx
@@ -210,8 +210,8 @@ theorem FamHome.softAsk {s s' : GenSf TM} {l src : Nat} {ned : Need} {x : Nat} (
     FamHome s' ∧ FamFr s s' ∧ FamKeep s s' := by
   obtain ⟨p, node, pre, c, hp, _, hc, rfl⟩ := softAsk_some ha hok.nodrop
   exact h.record hok rfl (q := (src, ned, node, pre)) hc
-    (by show HoonMap.get (HoonMap.put s.soft p.o _) p.o = _; rw [HoonMap.get_put, if_pos rfl])
-    (fun o ho => by show HoonMap.get (HoonMap.put s.soft p.o _) o = _; rw [HoonMap.get_put, if_neg ho])
+    (by show HoonMap.get (HoonMap.put s.soft p.o _) p.o = _; rw [HoonMap.get_put, ite_eq_left rfl])
+    (fun o ho => by show HoonMap.get (HoonMap.put s.soft p.o _) o = _; rw [HoonMap.get_put, ite_eq_right ho])
     hsrc (hned p c hp hc)
 
 /-! ## The birth as the step in front of the two parts of a soft call -/
@@ -252,13 +252,13 @@ theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re
   · rcases hx with hx | ⟨e, he, hp, _⟩
     · cases hx
     · have he' : e ∈ [(⟨s1.g.bo + 4, [], ⟨c.ned, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
-      rw [List.mem_singleton.1 he', bornS_sofp, if_pos rfl] at hp
+      rw [List.mem_singleton.1 he', bornS_sofp, ite_eq_left rfl] at hp
       cases hp
   · have he' : e ∈ [(⟨s1.g.bo + 4, [], ⟨c.ned, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
     rw [List.mem_singleton.1 he'] at hp hr
-    rw [bornS_sofp, if_pos rfl] at hp
+    rw [bornS_sofp, ite_eq_left rfl] at hp
     cases hp
-    exact ⟨bornRec c s1.g.bo, by rw [bornS_soft, if_pos rfl], Or.inl hr⟩
+    exact ⟨bornRec c s1.g.bo, by rw [bornS_soft, ite_eq_left rfl], Or.inl hr⟩
 
 /-! ## (NAMES) across the birth of a soft call -/
 

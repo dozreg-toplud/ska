@@ -63,7 +63,7 @@ theorem aw_new {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {topo : L
       ((awk_walk pre _ g1 h1).2 o hopre).2.2
     unfold aliasBlock at h2
     dsimp only at h2
-    rw [if_pos hd] at h2
+    rw [ite_eq_left hd] at h2
     obtain ⟨b2, -, rfl⟩ := Option.map_eq_some_iff.mp h2
     rw [hfr] at hb'
     simp only at hb'
@@ -72,7 +72,7 @@ theorem aw_new {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {topo : L
   · obtain ⟨st0, rb, rf, hA, -, hrb, hrf, hg2⟩ := aStart_some (c := ⟨NeedOrd.none, 0, bl⟩) h2 hd hb
     refine ⟨pre, l, g1, g2, b, st0, rb, rf, hto, h1, h2, h3, hd, hb, hA, hrb, hrf, by rw [hg2], ?_⟩
     rw [hfr, hg2] at hb'
-    simp only [HoonMap.get_put, if_true, Option.some.injEq] at hb'
+    simp only [HoonMap.get_put, ite_true, Option.some.injEq] at hb'
     exact hb'.symm
 
 /-! ## The end after -/
@@ -293,7 +293,7 @@ theorem alias_closed (hT : TopoInvR bl topo rev) (h : aliasWalk pick nargs bl to
     rw [htopo] at hnd0
     exact (List.nodup_cons.mp (List.nodup_append.mp hnd0).2.1).1 hm
   rw [← hjt, ((awk_walk lt g2t g h3t).2 _ htlt).2.2, hg4]
-  simp only [HoonMap.get_put, if_true]; rfl
+  simp only [HoonMap.get_put, ite_true]; rfl
 
 end
 
@@ -311,11 +311,11 @@ theorem idxOf_filter_lt (p : Nat → Bool) : ∀ (L : List Nat) {a b : Nat}, a �
     · have hxb : x ≠ b := fun e => by subst e; simp at hlt
       have ha' : a ∈ L := (List.mem_cons.mp ha).resolve_left (Ne.symm hxa)
       rw [List.idxOf_cons, List.idxOf_cons, beq_false_of_ne hxa, beq_false_of_ne hxb] at hlt
-      simp only [cond_false] at hlt
+      simp only [Bool.false_eq_true, ↓reduceIte] at hlt
       have ih := idxOf_filter_lt p L (b := b) ha' hpa (by omega)
       by_cases hpx : p x = true
       · rw [List.filter_cons_of_pos hpx, List.idxOf_cons, List.idxOf_cons, beq_false_of_ne hxa, beq_false_of_ne hxb]
-        simp only [cond_false]; omega
+        simp only [Bool.false_eq_true, ↓reduceIte]; omega
       · rw [List.filter_cons_of_neg hpx]; exact ih
 
 /-- **`TopoOK` of `topo` filtered** by the blocks of a map whose blocks jump

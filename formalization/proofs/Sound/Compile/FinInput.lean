@@ -68,7 +68,7 @@ theorem isRun_map (r0 n : Nat) : ∀ (ins : List Nat) (i : Nat), isRun ins r0 i 
     have hl' : (i + 1) + rs.length ≤ n := by omega
     rw [List.map_cons, isRun_map r0 n rs (i + 1) h2 hl']
     have e : renReg r0 n (r0 + i) = i := by
-      unfold renReg; rw [if_neg (by omega), if_pos (by omega)]; omega
+      unfold renReg; rw [ite_eq_right (by omega), ite_eq_left (by omega)]; omega
     rw [e]; rfl
 
 /-- The ordered need that `+rewrite-input` makes is the need without its registers, whatever `+rer` is. -/
@@ -121,7 +121,7 @@ theorem allocL_get : ∀ (l : List Nat) (st : RSt) (r : Nat), r ∉ l →
     show HoonMap.get (allocL l (st.1 + 1, HoonMap.put st.2 a st.1)).2 r = _
     rw [allocL_get l _ r h2]
     show HoonMap.get (HoonMap.put st.2 a st.1) r = _
-    rw [HoonMap.get_put, if_neg h1]
+    rw [HoonMap.get_put, ite_eq_right h1]
 
 /-- The numbers given are below `re-gen`, and no number is given twice. -/
 def StInv (st : RSt) : Prop :=
@@ -138,30 +138,30 @@ theorem stInv_put {st : RSt} {r : Nat} (hi : StInv st) (hg : HoonMap.get st.2 r 
     rw [HoonMap.get_put] at h'
     show v < st.1 + 1
     by_cases e : a = r
-    · rw [if_pos e] at h'; cases h'; omega
-    · rw [if_neg e] at h'; have := hi.1 a v h'; omega
+    · rw [ite_eq_left e] at h'; cases h'; omega
+    · rw [ite_eq_right e] at h'; have := hi.1 a v h'; omega
   · have ha' : HoonMap.get (HoonMap.put st.2 r st.1) a = some v := ha
     have hb' : HoonMap.get (HoonMap.put st.2 r st.1) b = some v := hb
     rw [HoonMap.get_put] at ha' hb'
     by_cases ea : a = r
-    · rw [if_pos ea] at ha'
+    · rw [ite_eq_left ea] at ha'
       cases ha'
       by_cases eb : b = r
       · rw [ea, eb]
-      · rw [if_neg eb] at hb'; have := hi.1 b _ hb'; omega
-    · rw [if_neg ea] at ha'
+      · rw [ite_eq_right eb] at hb'; have := hi.1 b _ hb'; omega
+    · rw [ite_eq_right ea] at ha'
       by_cases eb : b = r
-      · rw [if_pos eb] at hb'; cases hb'; have := hi.1 a _ ha'; omega
-      · rw [if_neg eb] at hb'; exact hi.2 a b v ha' hb'
+      · rw [ite_eq_left eb] at hb'; cases hb'; have := hi.1 a _ ha'; omega
+      · rw [ite_eq_right eb] at hb'; exact hi.2 a b v ha' hb'
 
 theorem agr_put {F : Nat → Nat} {st : RSt} {r : Nat} (hg : HoonMap.get st.2 r = none)
     (h : AgrS F (st.1 + 1, HoonMap.put st.2 r st.1)) : AgrS F st ∧ F r = st.1 := by
   refine ⟨fun a v ha => h a v ?_, h r st.1 ?_⟩
   · show HoonMap.get (HoonMap.put st.2 r st.1) a = some v
-    rw [HoonMap.get_put, if_neg (fun e => by rw [e, hg] at ha; cases ha)]
+    rw [HoonMap.get_put, ite_eq_right (fun e => by rw [e, hg] at ha; cases ha)]
     exact ha
   · show HoonMap.get (HoonMap.put st.2 r st.1) r = some st.1
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
 
 /-- Registers met for the first time, all distinct: they get `re-gen, re-gen + 1, ..` in order. -/
 theorem allocL_spec : ∀ (l : List Nat) (st : RSt), l.Nodup → (∀ r ∈ l, HoonMap.get st.2 r = none) → StInv st →
@@ -173,7 +173,7 @@ theorem allocL_spec : ∀ (l : List Nat) (st : RSt), l.Nodup → (∀ r ∈ l, H
     have hf' : ∀ a ∈ l, HoonMap.get (st.1 + 1, HoonMap.put st.2 r st.1).2 a = none := by
       intro a ha
       show HoonMap.get (HoonMap.put st.2 r st.1) a = none
-      rw [HoonMap.get_put, if_neg (fun (e : a = r) => hnd.1 (e ▸ ha))]
+      rw [HoonMap.get_put, ite_eq_right (fun (e : a = r) => hnd.1 (e ▸ ha))]
       exact hf a (List.mem_cons_of_mem _ ha)
     obtain ⟨i, g⟩ := allocL_spec l (st.1 + 1, HoonMap.put st.2 r st.1) hnd.2 hf' (stInv_put hi hg)
     refine ⟨i, fun F hF => ?_⟩
@@ -242,7 +242,7 @@ theorem rewriteInputGo_alloc : ∀ (ned : Need) (st : RSt) (x : NeedOrd) (st' : 
       intro a ha
       refine ⟨(hf' a (List.mem_cons_of_mem _ ha)).1, ?_⟩
       show HoonMap.get (HoonMap.put st.2 r0 st.1) a = none
-      rw [HoonMap.get_put, if_neg (fun (e : a = r0) => hnd0.1 (e ▸ ha))]
+      rw [HoonMap.get_put, ite_eq_right (fun (e : a = r0) => hnd0.1 (e ▸ ha))]
       exact (hf' a (List.mem_cons_of_mem _ ha)).2
     have e1 := rewriteInputGo_alloc hh _ l st1 h1 hnd0.2.1 fun a ha => fr a (List.mem_append_left _ ha)
     subst e1

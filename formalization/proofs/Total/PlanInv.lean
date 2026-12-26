@@ -66,7 +66,7 @@ theorem planInv_step {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 C :
   by_cases hall : ((S k).1.all fun b => (Drv.get C.nary b).isSome) = true
   · have e : r.2.1 = C := by
       unfold Drv.compileScc at h
-      rw [if_pos hall] at h
+      rw [ite_eq_left hall] at h
       cases h
       rfl
     rw [e] at ha ⊢

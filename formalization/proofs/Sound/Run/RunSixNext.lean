@@ -75,7 +75,7 @@ theorem sectFold_id (rid : Nat) (yes : Bool) (made : TM (Nat × List Nat))
       | some e =>
         obtain ⟨df, tag⟩ := e
         have hin : tag.any (· == rid) = true := List.any_eq_true.2 ⟨rid, hm k _ em, by simp⟩
-        simp only [hin, if_true]
+        simp only [hin, ite_true]
     rw [List.foldlM_cons]
     show (sectStep rid yes made acc k g).bind (fun p => l.foldlM (sectStep rid yes made) p.1 p.2) = _
     rw [e]
@@ -115,8 +115,8 @@ theorem sectThread_plain (rid o0e o1e : Nat) (cB cW : TM (Nat × List Nat)) (g g
       split at h
       · rename_i t0 t1 f0 f1
         by_cases ht : t0.there ≠ t1.there
-        · rw [if_pos ht] at h; cases h
-        rw [if_neg ht] at h
+        · rw [ite_eq_left ht] at h; cases h
+        rw [ite_eq_right ht] at h
         cases ebt : HoonMap.get g.blocks t0.there with
         | none => rw [ebt] at h; cases h
         | some bt =>
@@ -161,18 +161,18 @@ theorem sect_plain (nex0 nex1 : NextL LS) (o0e o1e rid : Nat) (region : List Nat
   have e5' : some ((sixMid s nex0.th nex1.th (rid :: region)).g, sixMid s nex0.th nex1.th (rid :: region)) =
       some (gg, se) := e5
   cases e5'
-  rw [if_neg (by rw [show (sixMid s nex0.th nex1.th (rid :: region)).g.drop = s.g.drop from rfl, hd]; simp)] at h
+  rw [ite_eq_right (by rw [show (sixMid s nex0.th nex1.th (rid :: region)).g.drop = s.g.drop from rfl, hd]; simp)] at h
   rw [liftS_bind] at h
   obtain ⟨u6, sf, e6, h⟩ := bind_some h
   obtain ⟨gf, e6', rfl⟩ := liftS_some e6
   have hgf := sectThread_plain rid o0e o1e cB cW _ gf e6' h0 h1
   subst hgf
   by_cases ha0 : nex0.th.args ≠ []
-  · rw [if_pos ha0] at h; simp [liftS] at h
-  rw [if_neg ha0] at h
+  · rw [ite_eq_left ha0] at h; simp [liftS] at h
+  rw [ite_eq_right ha0] at h
   by_cases ha1 : nex1.th.args ≠ []
-  · rw [if_pos ha1] at h; simp [liftS] at h
-  rw [if_neg ha1] at h
+  · rw [ite_eq_left ha1] at h; simp [liftS] at h
+  rw [ite_eq_right ha1] at h
   have h' : some ((sideNeed s.g.bo (s.g.bo + 1) nex0.laz nex1.laz, s.g.bo, s.g.bo + 1),
       sixMid s nex0.th nex1.th (rid :: region)) = some (res, s') := h
   cases h'
@@ -547,22 +547,22 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
     rcases hb o b hg with h1 | ⟨h1, h2, _, _⟩
     · have ho := (h.lab o b h1).1
       have ht' := (h.lab o b h1).2 t ht
-      simp only [ho, ht', if_true]
+      simp only [ho, ht', ite_true]
       exact hrank o b h1 t ht
     · have ho : ¬ o < s.g.bo := by omega
-      simp only [ho, if_false]
+      simp only [ho, ite_false]
       by_cases htb : t < s.g.bo
       · have := hM t htb
-        simp only [htb, if_true]
+        simp only [htb, ite_true]
         omega
-      · simp only [htb, if_false]
+      · simp only [htb, ite_false]
         rcases h2 t ht with h | h <;> omega
   case acycS =>
     intro o e he hk
     rw [hso] at he
     have h1 : o < s.g.bo := h.key_lt he
     have h2 : e.out < s.g.bo := h.soft.out o e he hk
-    simp only [h1, h2, if_true]
+    simp only [h1, h2, ite_true]
     exact hrankS o e he hk
   case defs =>
     intro o b hg x hx
@@ -684,12 +684,12 @@ theorem Forked.names {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
 theorem Forked.celKeep {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) : CelKeep s0 sF :=
   CelKeep.ofOld fun o ho => by
-    rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    rw [F.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 theorem Forked.parKeep {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) : ParKeep s0 sF :=
   ParKeep.ofOld fun o ho => by
-    rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    rw [F.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- The three new blocks of `+fork-sure` have no op: every label at or above the old `bo-gen` is guarded. -/
 theorem Forked.celNew {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
@@ -715,14 +715,14 @@ theorem Forked.rawOnce {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Na
     intro o b hg
     rw [F.raw] at hg
     by_cases c1 : o = s0.g.bo + 1
-    · rw [if_pos c1] at hg; cases hg; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-    rw [if_neg c1] at hg
+    · rw [ite_eq_left c1] at hg; cases hg; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+    rw [ite_eq_right c1] at hg
     by_cases c0 : o = s0.g.bo
-    · rw [if_pos c0] at hg; cases hg; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-    rw [if_neg c0] at hg
+    · rw [ite_eq_left c0] at hg; cases hg; exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+    rw [ite_eq_right c0] at hg
     by_cases c2 : o = s0.g.bo + 2
-    · rw [if_pos c2] at hg; exact Or.inr (Or.inr ⟨c2, (Option.some.inj hg).symm⟩)
-    rw [if_neg c2] at hg
+    · rw [ite_eq_left c2] at hg; exact Or.inr (Or.inr ⟨c2, (Option.some.inj hg).symm⟩)
+    rw [ite_eq_right c2] at hg
     exact Or.inl hg
   have nodef : ∀ b : Blob, b.par = [] → b.body = [] → Opt.blockDefs b = [] := fun b h1 h2 => by
     unfold Opt.blockDefs; rw [h1, h2]; rfl
@@ -755,7 +755,7 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
     (hthc : CelLab s0 th.there) (hfr : DefFresh s0 (flattenNeed laz.sure.ned)) : BlkShape sF := by
   have gbo : HoonMap.get sF.g.blocks (s0.g.bo + 2) =
       some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩ := by
-    rw [F.raw, if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [F.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have nsm : ∀ l : List Nat, Option.none ∉ l.map some := by
     intro l hm
     obtain ⟨x, _, hx⟩ := List.mem_map.1 hm
@@ -764,7 +764,7 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
   have hC : BlkCel sF := h.cel.fresh F.cond
     (fun o b hb => by
       have := (hok o b hb).1
-      rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]; exact hb)
+      rw [F.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]; exact hb)
     (fun o b hg => by
       rw [F.raw] at hg
       split at hg
@@ -796,7 +796,7 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
     | none => rw [hb] at ho; cases ho
     | some b =>
       have := (hok o b hb).1
-      rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega), hb]; rfl
+      rw [F.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), hb]; rfl
   · intro o b hg
     rw [F.raw] at hg
     split at hg
@@ -812,7 +812,7 @@ theorem Forked.shape {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
           refine Or.inr ⟨by omega, newOK_hop (t := ⟨[], th.there⟩) hnd rfl (by simp)
             (jmpOK_nil rfl fun b2 h2 => ?_)⟩
           have h2' : HoonMap.get sF.g.blocks th.there = some b2 := h2
-          rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)] at h2'
+          rw [F.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at h2'
           exact hthb b2 h2'
         · exact Or.inl hg
 
@@ -835,7 +835,7 @@ target. -/
 theorem Forked.ej {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) : EJ s0.g.bo s0 sF (fun t => t = th.there) :=
   EJ.news hok.elt F.soft
-    (fun o ho => by rw [F.raw o, if_neg (by omega), if_neg (by omega), if_neg (by omega)])
+    (fun o ho => by rw [F.raw o, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)])
     (fun o b ho hb t ht => by
       rw [F.raw o] at hb
       split at hb
@@ -943,17 +943,17 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
       else HoonMap.get s0.g.blocks o := by
     intro o; rw [hbl]; simp only [HoonMap.get_put]
   have g1 : HoonMap.get sF.g.blocks (s0.g.bo + 1) =
-      some ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, s0.g.bo + 2⟩⟩ := by rw [hget, if_pos rfl]
+      some ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, s0.g.bo + 2⟩⟩ := by rw [hget, ite_eq_left rfl]
   have g0 : HoonMap.get sF.g.blocks s0.g.bo =
       some ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, s0.g.bo + 2⟩⟩ := by
-    rw [hget, if_neg (show ¬ s0.g.bo = s0.g.bo + 1 by omega), if_pos rfl]
+    rw [hget, ite_eq_right (show ¬ s0.g.bo = s0.g.bo + 1 by omega), ite_eq_left rfl]
   have gj : HoonMap.get sF.g.blocks (s0.g.bo + 2) =
       some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩ := by
-    rw [hget, if_neg (show ¬ s0.g.bo + 2 = s0.g.bo + 1 by omega), if_neg (show ¬ s0.g.bo + 2 = s0.g.bo by omega),
-      if_pos rfl]
+    rw [hget, ite_eq_right (show ¬ s0.g.bo + 2 = s0.g.bo + 1 by omega), ite_eq_right (show ¬ s0.g.bo + 2 = s0.g.bo by omega),
+      ite_eq_left rfl]
   have gold : ∀ o, o < s0.g.bo → HoonMap.get sF.g.blocks o = HoonMap.get s0.g.blocks o := fun o ho => by
-    rw [hget, if_neg (show ¬ o = s0.g.bo + 1 by omega), if_neg (show ¬ o = s0.g.bo by omega),
-      if_neg (show ¬ o = s0.g.bo + 2 by omega)]
+    rw [hget, ite_eq_right (show ¬ o = s0.g.bo + 1 by omega), ite_eq_right (show ¬ o = s0.g.bo by omega),
+      ite_eq_right (show ¬ o = s0.g.bo + 2 by omega)]
   obtain ⟨bt, hbt, _⟩ := hG.th_blk
   have htt : th.there < s0.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hnedlt : ∀ x ∈ flattenNeed laz.sure.ned, x < s0.g.re := fun x hx =>
@@ -972,26 +972,26 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
       (fun o b hg ho t ht => by
         rw [hget] at hg
         by_cases h1 : o = s0.g.bo + 1
-        · rw [if_pos h1] at hg; cases hg
+        · rw [ite_eq_left h1] at hg; cases hg
           simp only [finTargets, List.mem_singleton] at ht
           subst ht; exact hok.soft_none (by omega)
-        rw [if_neg h1] at hg
+        rw [ite_eq_right h1] at hg
         by_cases h2 : o = s0.g.bo
-        · rw [if_pos h2] at hg; cases hg
+        · rw [ite_eq_left h2] at hg; cases hg
           simp only [finTargets, List.mem_singleton] at ht
           subst ht; exact hok.soft_none (by omega)
-        rw [if_neg h2] at hg
+        rw [ite_eq_right h2] at hg
         by_cases h3 : o = s0.g.bo + 2
-        · rw [if_pos h3] at hg; cases hg
+        · rw [ite_eq_left h3] at hg; cases hg
           simp only [finTargets, List.mem_singleton] at ht
           subst ht; exact hG.th_soft
-        rw [if_neg h3] at hg
+        rw [ite_eq_right h3] at hg
         have := (hok.lab o b hg).1; omega)
       (fun x _ h => by rw [htg] at h; exact h)
     intro o b hg
     rw [hget] at hg
     by_cases h1 : o = s0.g.bo + 1
-    · rw [if_pos h1] at hg
+    · rw [ite_eq_left h1] at hg
       cases hg
       subst h1
       refine Or.inr ⟨⟨by omega, by omega⟩, ?_, ?_, ?_⟩
@@ -1003,9 +1003,9 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
       · intro x hx
         simp only [List.flatMap_nil, List.nil_append, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] at hx
         exact (fresh x (Or.inr hx)).2
-    rw [if_neg h1] at hg
+    rw [ite_eq_right h1] at hg
     by_cases h2 : o = s0.g.bo
-    · rw [if_pos h2] at hg
+    · rw [ite_eq_left h2] at hg
       cases hg
       subst h2
       refine Or.inr ⟨⟨by omega, by omega⟩, ?_, ?_, ?_⟩
@@ -1017,9 +1017,9 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
       · intro x hx
         simp only [List.flatMap_nil, List.nil_append, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] at hx
         exact (fresh x (Or.inl hx)).2
-    rw [if_neg h2] at hg
+    rw [ite_eq_right h2] at hg
     by_cases h3 : o = s0.g.bo + 2
-    · rw [if_pos h3] at hg
+    · rw [ite_eq_left h3] at hg
       cases hg
       subst h3
       refine Or.inr ⟨⟨by omega, by omega⟩, ?_, ?_, ?_⟩
@@ -1031,7 +1031,7 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
         simp only [Opt.blockDefs, List.filterMap_nil, List.append_nil, List.mem_append, or_self] at hx
         have := hnedlt x hx; omega
       · intro x hx; simp [Opt.finRegs, Opt.jmpRegs] at hx
-    rw [if_neg h3] at hg
+    rw [ite_eq_right h3] at hg
     exact Or.inl hg
   refine ⟨hok', rfl, rfl, hbo, hre, hco, htg, hso, hsp, ?_, rfl, rfl, sh0, sh1, nd0, nd1, apart, fresh, ?_, ?_, ?_, hget⟩
   · intro o ho

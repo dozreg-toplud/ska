@@ -101,7 +101,7 @@ def swNee (old : Option (Straight TM)) (new : Straight TM) : Bool :=
 theorem need_noun_ne {a b : NeedOrd} (h : a ≠ b) : a.toNoun ≠ b.toNoun := by
   intro e
   have h1 := flag_bne_noun a b
-  rw [if_pos e] at h1
+  rw [ite_eq_left e] at h1
   have h2 : (a != b) = true := by simp [h]
   rw [h2] at h1
   cases h1
@@ -243,7 +243,7 @@ theorem swG_yes {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (mb mc topN
     | none => exact ⟨A 0, rfl, by simp [flag]⟩
     | some s =>
       refine ⟨C (A 0) (Straight.toNoun s), rfl, ?_⟩
-      rw [if_neg (by simp), hs6 s]
+      rw [ite_eq_right (by simp), hs6 s]
       by_cases e : s.need = s'.need
       · simp [e, flag]
       · have e' := need_noun_ne e
@@ -270,7 +270,7 @@ theorem swG_yes {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (mb mc topN
   rw [csiSwGate_skel]
   unfold csiSwGateL csiSwDirty csiSwYes csiSwMemF csiSwNeeF csiSwOutF
   cases fr <;> cases nee <;> cases chgB <;>
-    simp only [flag, Bool.false_eq_true, Bool.not_true, Bool.not_false, if_false, if_true] at hmem hfN hneN <;>
+    simp only [flag, Bool.false_eq_true, Bool.not_true, Bool.not_false, ite_false, ite_true] at hmem hfN hneN <;>
     simp [nock_exec, hl2, hl1, by.arm_at, in.arm_at, ju.arm_at, gte.arm_at, by.get.arm_at, by.gut.arm_at,
       by.put.arm_at, by.got.arm_at, in.any.arm_at, ju.get.arm_at, swAny_arm, any_in_gate_M, pick_bind,
       cond3_eqCode, nock_ite, Option.bind_assoc, csiSwAnyGate, hgr, hju, hdN, hfN, hmem, hgm, hgotN, hs2, hneN,

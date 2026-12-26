@@ -265,7 +265,7 @@ theorem mergeF_toMap {mug : Noun → Nat} : ∀ (n : Nat) (l r : Noun), sizeOf l
             · have e := ih lr (C m' (C rl rr)) (by simp at hs ⊢; omega) hlr hr
               simp only [toMap_node] at e
               rw [toMap_node, toMap_node]
-              simp only [mergeF, mergeInF, mm, if_true]
+              simp only [mergeF, mergeInF, mm, ite_true]
               rw [e]
               cases mergeInF mug lr (C m' (C rl rr)) <;> simp
             · have e := ih (C m (C ll lr)) rl (by simp at hs ⊢; omega) hl hrl
@@ -289,13 +289,13 @@ theorem delF_toMap {mug : Noun → Nat} (b : Noun) : ∀ (a : Noun), IsSet mug a
     | node hl hr _ _ =>
       rw [toMap_node]
       by_cases e : b = m
-      · simp only [delF, delInF, e, if_true]
+      · simp only [delF, delInF, e, ite_true]
         exact mergeF_toMap _ l r (Nat.lt_succ_self _) hl hr
       · by_cases g : gorF mug b m = true
-        · simp only [delF, delInF, e, g, if_true, if_false]
+        · simp only [delF, delInF, e, g, ite_true, ite_false]
           rw [ihl hl]
           cases delInF mug b l <;> simp
-        · simp only [delF, delInF, e, g, if_false]
+        · simp only [delF, delInF, e, g, ite_false]
           rw [ihr hr]
           cases delInF mug b r <;> simp
 

@@ -190,11 +190,11 @@ theorem bornS_soft (k : Nat) : HoonMap.get (bornS s1 B c region).soft k =
     if k = s1.g.bo + 2 then some (bornRec c s1.g.bo) else if k = s1.g.bo then none else HoonMap.get s1.soft k := by
   simp only [bornS, bondS, bond3, newS, emitS, HoonMap.get_put, HoonMap.get_del, bornRec]
   by_cases h2 : k = s1.g.bo + 2
-  · rw [if_pos (by omega : k = s1.g.bo + 1 + 1), if_pos h2]
-  · rw [if_neg (by omega : ¬k = s1.g.bo + 1 + 1), if_neg h2]
+  · rw [ite_eq_left (by omega : k = s1.g.bo + 1 + 1), ite_eq_left h2]
+  · rw [ite_eq_right (by omega : ¬k = s1.g.bo + 1 + 1), ite_eq_right h2]
     by_cases h0 : k = s1.g.bo
-    · rw [if_pos h0, if_pos h0]
-    · rw [if_neg h0, if_neg h0, if_neg h0]
+    · rw [ite_eq_left h0, ite_eq_left h0]
+    · rw [ite_eq_right h0, ite_eq_right h0, ite_eq_right h0]
 
 theorem bornS_sofp (k : Nat) : HoonMap.get (bornS s1 B c region).sofp k =
     if k = s1.g.bo + 4 then some ⟨s1.g.bo + 2, 1, 1⟩ else HoonMap.get s1.sofp k := by
@@ -310,7 +310,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
   have h1 : StOKw (emitS s1 B) := StOKw_emit h.w B hb hd hu
   have hB : HoonMap.get (emitS s1 B).g.blocks s1.g.bo = some B := by
     show HoonMap.get (HoonMap.put s1.g.blocks s1.g.bo B) s1.g.bo = some B
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   have h2 : StOKw (newS (emitS s1 B) s1.g.bo c) := by
     refine StOK_softMod h1 _ (fun k e he => ?_) (fun l p hp => ?_)
     · have he' : HoonMap.get (HoonMap.put s1.soft s1.g.bo c) k = some e := he
@@ -354,20 +354,20 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           show ep < (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.bo
           rw [bond3_g_bo, hn2]; omega⟩
         · show (HoonMap.get (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.blocks (s1.g.bo + 2)).isSome = true
-          rw [hk2, if_neg (by omega), if_pos rfl]; rfl
+          rw [hk2, ite_eq_right (by omega), ite_eq_left rfl]; rfl
         · have := hb _ (hout hk)
           show c.out < (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.bo
           rw [bond3_g_bo, hn2]; omega
         · show rank c.out < rank (s1.g.bo + 2)
           have r1 := hrank (s1.g.bo + 2) (hopB (s1.g.bo + 1))
             (by show HoonMap.get (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.blocks (s1.g.bo + 2) = _
-                rw [hk2, if_neg (by omega), if_pos rfl]) (s1.g.bo + 1) (by simp [hopB, finTargets, jmp0])
+                rw [hk2, ite_eq_right (by omega), ite_eq_left rfl]) (s1.g.bo + 1) (by simp [hopB, finTargets, jmp0])
           have r2 := hrank (s1.g.bo + 1) (hopB s1.g.bo)
             (by show HoonMap.get (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.blocks (s1.g.bo + 1) = _
-                rw [hk2, if_neg (by omega), if_neg (by omega), if_pos rfl]) s1.g.bo (by simp [hopB, finTargets, jmp0])
+                rw [hk2, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]) s1.g.bo (by simp [hopB, finTargets, jmp0])
           have r3 := hrank s1.g.bo B
             (by show HoonMap.get (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.blocks s1.g.bo = _
-                rw [hk2, if_neg (by omega), if_neg (by omega), if_neg (by omega), hB]) _ (hout hk)
+                rw [hk2, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), hB]) _ (hout hk)
           omega
       · rw [HoonMap.get_del] at he
         split at he
@@ -379,13 +379,13 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
       · rw [HoonMap.get_del]
         have hp' : HoonMap.get s1.sofp l = some p := hp
         have hlt : p.o < s1.g.bo := h.lab_lt hp'
-        rw [if_neg (by omega)]
+        rw [ite_eq_right (by omega)]
         show (HoonMap.get (HoonMap.put s1.soft s1.g.bo c) p.o).isSome = true
-        rw [HoonMap.get_put, if_neg (by omega)]
+        rw [HoonMap.get_put, ite_eq_right (by omega)]
         exact h.sofp l p hp'
   have h6 := StOK_name h5 ⟨s1.g.bo + 2, 1, 1⟩ (by
     show (HoonMap.get (HoonMap.put _ (s1.g.bo + 2) (bornRec c s1.g.bo)) (s1.g.bo + 2)).isSome = true
-    rw [HoonMap.get_put, if_pos rfl]; rfl)
+    rw [HoonMap.get_put, ite_eq_left rfl]; rfl)
   have h6' : StOKw (bornS s1 B c region) := h6
   -- (DOM) of the born state: the head (`bo-gen` + 3) is the one block that jumps to the block of the bond
   -- (`bo-gen` + 2), which is tagged and hops to `last` (`bo-gen` + 1), which hops to the block of the call
@@ -400,15 +400,15 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
       -- (PLAIN-NB): the new `plain` is `bo-gen`, where the record no longer is; an old `plain` is below
       rw [bornS_soft] at hc'
       by_cases h2 : o = s1.g.bo + 2
-      · rw [if_pos h2] at hc'; cases hc'
+      · rw [ite_eq_left h2] at hc'; cases hc'
         show HoonMap.get (bornS s1 B c region).soft c.plain = none
-        rw [hpl, bornS_soft, if_neg (by omega), if_pos rfl]
-      · rw [if_neg h2] at hc'
+        rw [hpl, bornS_soft, ite_eq_right (by omega), ite_eq_left rfl]
+      · rw [ite_eq_right h2] at hc'
         by_cases h0 : o = s1.g.bo
-        · rw [if_pos h0] at hc'; cases hc'
-        · rw [if_neg h0] at hc'
+        · rw [ite_eq_left h0] at hc'; cases hc'
+        · rw [ite_eq_right h0] at hc'
           have := h.plain_lt hc'
-          rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+          rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
           exact h.dom.plainNB o c' hc'), fun o c1 o' c2 h1 h2 hne x hx hx' => (by
       -- (OWN-APART): the four blocks of the new call are new; its epilogue is a label of no open call
       have hnew : ∀ y, OwnLab (s1.g.bo + 2) (bornRec c s1.g.bo) y →
@@ -428,91 +428,91 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
         · exact hepO hk2 y body ha k ck hk hy'
       rw [bornS_soft] at h1 h2
       by_cases a2 : o = s1.g.bo + 2
-      · rw [if_pos a2] at h1; cases h1
+      · rw [ite_eq_left a2] at h1; cases h1
         have b2 : o' ≠ s1.g.bo + 2 := fun e => hne (a2.trans e.symm)
-        rw [if_neg b2] at h2
+        rw [ite_eq_right b2] at h2
         by_cases b0 : o' = s1.g.bo
-        · rw [if_pos b0] at h2; cases h2
-        · rw [if_neg b0] at h2
+        · rw [ite_eq_left b0] at h2; cases h2
+        · rw [ite_eq_right b0] at h2
           subst a2
           exact hcross x o' c2 h2 hx hx'
-      · rw [if_neg a2] at h1
+      · rw [ite_eq_right a2] at h1
         by_cases a0 : o = s1.g.bo
-        · rw [if_pos a0] at h1; cases h1
-        · rw [if_neg a0] at h1
+        · rw [ite_eq_left a0] at h1; cases h1
+        · rw [ite_eq_right a0] at h1
           by_cases b2 : o' = s1.g.bo + 2
-          · rw [if_pos b2] at h2; cases h2
+          · rw [ite_eq_left b2] at h2; cases h2
             subst b2
             exact hcross x o c1 h1 hx' hx
-          · rw [if_neg b2] at h2
+          · rw [ite_eq_right b2] at h2
             by_cases b0 : o' = s1.g.bo
-            · rw [if_pos b0] at h2; cases h2
-            · rw [if_neg b0] at h2
+            · rw [ite_eq_left b0] at h2; cases h2
+            · rw [ite_eq_right b0] at h2
               exact h.dom.apart o c1 o' c2 h1 h2 hne x hx hx')⟩
   rotate_right
   · -- (SHAPE): the three hop blocks of the new call; an old call keeps its blocks
     have hold : ∀ x b, HoonMap.get s1.g.blocks x = some b → HoonMap.get (bornS s1 B c region).g.blocks x = some b := by
       intro x b hx
       have := (h.lab x b hx).1
-      rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]; exact hx
+      rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]; exact hx
     have told : ∀ x, x < s1.g.bo → HoonMap.get s1.g.tags x = none →
         HoonMap.get (bornS s1 B c region).g.tags x = none := by
       intro x hx hn
-      rw [bornS_tags, if_neg (by omega)]; exact hn
+      rw [bornS_tags, ite_eq_right (by omega)]; exact hn
     intro k c' hc'
     rw [bornS_soft] at hc'
     by_cases h2 : k = s1.g.bo + 2
-    · rw [if_pos h2] at hc'; cases hc'
+    · rw [ite_eq_left h2] at hc'; cases hc'
       subst h2
-      refine ⟨⟨hopB (s1.g.bo + 2), by rw [bornS_blocks]; exact if_pos rfl, rfl, rfl⟩,
-        ⟨hopB (s1.g.bo + 1), by rw [bornS_blocks, if_neg (by omega), if_pos rfl], rfl, rfl⟩,
+      refine ⟨⟨hopB (s1.g.bo + 2), by rw [bornS_blocks]; exact ite_eq_left rfl, rfl, rfl⟩,
+        ⟨hopB (s1.g.bo + 1), by rw [bornS_blocks, ite_eq_right (by omega), ite_eq_left rfl], rfl, rfl⟩,
         ⟨hopB s1.g.bo, by
           show HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 1) = _
-          rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl], rfl, by
+          rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl], rfl, by
           show (hopB s1.g.bo).fin = Termin.hop (jmp0 c.plain)
           rw [hpl]; rfl⟩,
         by show HoonMap.get (bornS s1 B c region).g.tags (s1.g.bo + 3) = none
-           rw [bornS_tags, if_neg (by omega)]; exact tagN _ (by omega),
+           rw [bornS_tags, ite_eq_right (by omega)]; exact tagN _ (by omega),
         by show HoonMap.get (bornS s1 B c region).g.tags (s1.g.bo + 1) = none
-           rw [bornS_tags, if_neg (by omega)]; exact tagN _ (by omega),
+           rw [bornS_tags, ite_eq_right (by omega)]; exact tagN _ (by omega),
         hnd, hnp, hsl, hbv, fun hk => by
           -- (PLAIN0): the block of the call is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
-          rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl, hB0 hk]
+          rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, hB0 hk]
           rfl, hkin, ⟨by show c.plain + 2 = s1.g.bo + 2; rw [hpl], rfl, rfl⟩, fun hk => by
           obtain ⟨ep, body, ha⟩ := hax hk
           exact ⟨ep, body, ha, by show ep < c.plain; rw [hpl]; exact hep hk ep body ha⟩, fun hk => by
           show HoonMap.get (bornS s1 B c region).g.cond c.pro = none
           rw [bornS_cond]; exact hpn hk, fun hk => ⟨B, by
             show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some B
-            rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl],
+            rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl],
             hB2 hk⟩, fun _ => by
           show HoonMap.get (bornS s1 B c region).g.tags c.plain = none
-          rw [hpl, bornS_tags, if_neg (by omega)]; exact tagN _ (Nat.le_refl _), fun b hb p hp => by
+          rw [hpl, bornS_tags, ite_eq_right (by omega)]; exact tagN _ (Nat.le_refl _), fun b hb p hp => by
           have hb' : HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 2) = some b := hb
-          rw [bornS_blocks, if_neg (by omega), if_pos rfl] at hb'
+          rw [bornS_blocks, ite_eq_right (by omega), ite_eq_left rfl] at hb'
           cases hb'
           simp [hopB] at hp, fun hk => by
           -- (PLAIN1): the block of a tail call is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
-          rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+          rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
           exact congrArg some (hB1 hk), fun hk ep body ha => by
           -- (PLAIN2X): the prologue block of a deferred `%mean` is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
-          rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+          rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
           exact congrArg some (hB2x hk ep body ha), by
           -- (LAST-EMPTY): `last` is the hop block that `+soft-bond` emits
           show HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 c.plain)⟩
-          rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl, hpl]; rfl, hnl2,
+          rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, hpl]; rfl, hnl2,
           fun hk ep body ha => by
             -- (EPI-SHAPE): the epilogue of a new deferred `%mean` is an old block, kept
             obtain ⟨⟨b, g, r⟩, _⟩ := hepS hk ep body ha
             exact ⟨b, hold _ b g, r⟩,
           fun hk ep body ha => told _ (hep hk ep body ha) (hepS hk ep body ha).2⟩
-    · rw [if_neg h2] at hc'
+    · rw [ite_eq_right h2] at hc'
       by_cases h0 : k = s1.g.bo
-      · rw [if_pos h0] at hc'; cases hc'
-      · rw [if_neg h0] at hc'
+      · rw [ite_eq_left h0] at hc'; cases hc'
+      · rw [ite_eq_right h0] at hc'
         have H := h.dom.shape k c' hc'
         obtain ⟨b1, g1, p1, f1⟩ := H.head
         obtain ⟨b2, g2, p2, f2⟩ := H.bond
@@ -525,7 +525,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
             obtain ⟨b, g, f⟩ := H.plain2 hk
             exact ⟨b, hold _ b g, f⟩, fun hk => told _ (h.plain_lt hc') (H.ptag hk), fun b hb p hp => by
             have hk := h.key_lt hc'
-            rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+            rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
             exact H.bpure b hb p hp, fun hk => hold _ _ (H.plain1 hk),
             fun hk ep body ha => hold _ _ (H.plain2x hk ep body ha), hold _ _ H.lastE, H.nolax2,
             fun hk ep body ha => by
@@ -535,107 +535,107 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
   · rw [bornS_blocks] at hx
     rw [bornS_soft] at hc'
     by_cases h3 : x = s1.g.bo + 3
-    · rw [if_pos h3] at hx; cases hx
+    · rw [ite_eq_left h3] at hx; cases hx
       simp [hopB, finTargets, jmp0] at ht
       subst ht
-      rw [if_pos rfl] at hc'; cases hc'
+      rw [ite_eq_left rfl] at hc'; cases hc'
       refine ⟨h3.symm, ?_⟩
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hsN _ (by omega)
-    · rw [if_neg h3] at hx
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hsN _ (by omega)
+    · rw [ite_eq_right h3] at hx
       by_cases h2 : x = s1.g.bo + 2
-      · rw [if_pos h2] at hx; cases hx
+      · rw [ite_eq_left h2] at hx; cases hx
         simp [hopB, finTargets, jmp0] at ht
         subst ht
-        rw [if_neg (by omega), if_neg (by omega), hsN _ (by omega)] at hc'; cases hc'
-      · rw [if_neg h2] at hx
+        rw [ite_eq_right (by omega), ite_eq_right (by omega), hsN _ (by omega)] at hc'; cases hc'
+      · rw [ite_eq_right h2] at hx
         by_cases h1 : x = s1.g.bo + 1
-        · rw [if_pos h1] at hx; cases hx
+        · rw [ite_eq_left h1] at hx; cases hx
           simp [hopB, finTargets, jmp0] at ht
           subst ht
-          rw [if_neg (by omega), if_pos rfl] at hc'; cases hc'
-        · rw [if_neg h1] at hx
+          rw [ite_eq_right (by omega), ite_eq_left rfl] at hc'; cases hc'
+        · rw [ite_eq_right h1] at hx
           by_cases h0 : x = s1.g.bo
-          · rw [if_pos h0] at hx; cases hx
+          · rw [ite_eq_left h0] at hx; cases hx
             have := hb t ht
-            rw [if_neg (by omega), if_neg (by omega), hnb t ht] at hc'; cases hc'
-          · rw [if_neg h0] at hx
+            rw [ite_eq_right (by omega), ite_eq_right (by omega), hnb t ht] at hc'; cases hc'
+          · rw [ite_eq_right h0] at hx
             have hxl := h.lab x b hx
             have htl := hxl.2 t ht
-            rw [if_neg (by omega), if_neg (by omega)] at hc'
+            rw [ite_eq_right (by omega), ite_eq_right (by omega)] at hc'
             obtain ⟨d1, d2⟩ := h.dom.pred x b hx t ht c' hc'
             refine ⟨d1, ?_⟩
-            rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact d2
+            rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact d2
   · rw [bornS_soft] at hc'
     by_cases h2 : o = s1.g.bo + 2
-    · rw [if_pos h2] at hc'; cases hc'
+    · rw [ite_eq_left h2] at hc'; cases hc'
       have hk' : c.kin ≠ 1 := hk
       have hm := hout hk'
       have := hb _ hm
       show HoonMap.get (bornS s1 B c region).soft c.out = none
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hnb _ hm
-    · rw [if_neg h2] at hc'
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hnb _ hm
+    · rw [ite_eq_right h2] at hc'
       by_cases h0 : o = s1.g.bo
-      · rw [if_pos h0] at hc'; cases hc'
-      · rw [if_neg h0] at hc'
+      · rw [ite_eq_left h0] at hc'; cases hc'
+      · rw [ite_eq_right h0] at hc'
         have := h.soft.out o c' hc' hk
-        rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact h.dom.out o c' hc' hk
+        rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact h.dom.out o c' hc' hk
   · rw [bornS_sofp] at hl
     by_cases h4 : l = s1.g.bo + 4
-    · rw [if_pos h4] at hl; cases hl
+    · rw [ite_eq_left h4] at hl; cases hl
       have hc2 : HoonMap.get (bornS s1 B c region).soft (s1.g.bo + 2) = some c' := hc'
-      rw [bornS_soft, if_pos rfl] at hc2; cases hc2
+      rw [bornS_soft, ite_eq_left rfl] at hc2; cases hc2
       refine ⟨by show s1.g.bo + 3 ≠ s1.g.bo + 2; omega, ?_⟩
       show HoonMap.get (bornS s1 B c region).soft (s1.g.bo + 3) = none
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hsN _ (by omega)
-    · rw [if_neg h4] at hl
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hsN _ (by omega)
+    · rw [ite_eq_right h4] at hl
       have hlt : sp.o < s1.g.bo := h.lab_lt hl
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)] at hc'
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)] at hc'
       obtain ⟨d1, d2⟩ := h.dom.lab l sp c' hl hc'
       have d3 := h.dom.hlt l sp c' hl hc'
       refine ⟨d1, ?_⟩
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact d2
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact d2
   · rw [bornS_blocks] at hx
     rw [bornS_tags] at htg
     by_cases h2 : x = s1.g.bo + 2
-    · rw [if_neg (by omega), if_pos h2] at hx; cases hx
+    · rw [ite_eq_right (by omega), ite_eq_left h2] at hx; cases hx
       simp [hopB, finTargets, jmp0] at ht
       subst ht
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hsN _ (by omega)
-    · rw [if_neg h2] at htg
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hsN _ (by omega)
+    · rw [ite_eq_right h2] at htg
       by_cases hxl : x < s1.g.bo
-      · rw [if_neg (by omega), if_neg h2, if_neg (by omega), if_neg (by omega)] at hx
+      · rw [ite_eq_right (by omega), ite_eq_right h2, ite_eq_right (by omega), ite_eq_right (by omega)] at hx
         have htl := (h.lab x b hx).2 t ht
-        rw [bornS_soft, if_neg (by omega), if_neg (by omega)]; exact h.dom.tag x b hx htg t ht
+        rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact h.dom.tag x b hx htg t ht
       · rw [tagN x (by omega)] at htg; cases htg
   · rw [bornS_sofp] at hl
     rw [bornS_bo]
     by_cases h4 : l = s1.g.bo + 4
-    · rw [if_pos h4] at hl; cases hl
+    · rw [ite_eq_left h4] at hl; cases hl
       have hc2 : HoonMap.get (bornS s1 B c region).soft (s1.g.bo + 2) = some c' := hc'
-      rw [bornS_soft, if_pos rfl] at hc2; cases hc2
+      rw [bornS_soft, ite_eq_left rfl] at hc2; cases hc2
       show s1.g.bo + 3 < s1.g.bo + 5; omega
-    · rw [if_neg h4] at hl
+    · rw [ite_eq_right h4] at hl
       have hlt : sp.o < s1.g.bo := h.lab_lt hl
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)] at hc'
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)] at hc'
       have := h.dom.hlt l sp c' hl hc'; omega
   · -- (NODES): the main label is the one label of the new call
     intro l1 l2 p1 p2 h1 h2 hne ho
     rw [bornS_sofp] at h1 h2
     by_cases e1 : l1 = s1.g.bo + 4
-    · rw [if_pos e1] at h1; cases h1
+    · rw [ite_eq_left e1] at h1; cases h1
       by_cases e2 : l2 = s1.g.bo + 4
       · exact absurd (e1.trans e2.symm) hne
-      · rw [if_neg e2] at h2
+      · rw [ite_eq_right e2] at h2
         have := h.lab_lt h2
         have ho' : s1.g.bo + 2 = p2.o := ho
         omega
-    · rw [if_neg e1] at h1
+    · rw [ite_eq_right e1] at h1
       by_cases e2 : l2 = s1.g.bo + 4
-      · rw [if_pos e2] at h2; cases h2
+      · rw [ite_eq_left e2] at h2; cases h2
         have := h.lab_lt h1
         have ho' : p1.o = s1.g.bo + 2 := ho
         omega
-      · rw [if_neg e2] at h2
+      · rw [ite_eq_right e2] at h2
         exact h.dom.nodes l1 l2 p1 p2 h1 h2 hne ho
 
 /-- (DEFS) of the born state: the hop blocks write nothing; the block of the call and the soft call write
@@ -683,27 +683,27 @@ theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List N
   intro o c' hc' b' hb' op hop y hy
   rw [bornS_soft] at hc'
   by_cases h2 : o = s1.g.bo + 2
-  · rw [bornS_unpM, if_neg (by omega), if_pos h2] at hb'
+  · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_left h2] at hb'
     cases hb'
     cases hop
-  · rw [if_neg h2] at hc'
+  · rw [ite_eq_right h2] at hc'
     by_cases h0 : o = s1.g.bo
-    · rw [if_pos h0] at hc'; cases hc'
-    · rw [if_neg h0] at hc'
+    · rw [ite_eq_left h0] at hc'; cases hc'
+    · rw [ite_eq_right h0] at hc'
       have hlt : o < s1.g.bo := by
         have hk := hok.soft.key o c' hc'
         cases hb0 : HoonMap.get s1.g.blocks o with
         | none => rw [hb0] at hk; cases hk
         | some b0 => exact (hok.lab o b0 hb0).1
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb'
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb'
       obtain ⟨hr, hl⟩ := hB o c' hc' b' hb' op hop y hy
       refine ⟨hr, fun l p hp hpo => ?_⟩
       rw [bornS_sofp] at hp
       by_cases h4 : l = s1.g.bo + 4
-      · rw [if_pos h4] at hp; cases hp
+      · rw [ite_eq_left h4] at hp; cases hp
         have : s1.g.bo + 2 = o := hpo
         omega
-      · rw [if_neg h4] at hp; exact hl l p hp hpo
+      · rw [ite_eq_right h4] at hp; exact hl l p hp hpo
 
 /-- **(REC-W) across the birth of a call** (`RunRecW.lean`): the new call has no record, and the calls that were open
 keep their records and the open code of the blocks of their bonds. -/
@@ -712,7 +712,7 @@ theorem bornS_recW {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
   intro o c' hc'
   rw [bornS_soft] at hc'
   by_cases h2 : o = s1.g.bo + 2
-  · rw [if_pos h2] at hc'
+  · rw [ite_eq_left h2] at hc'
     cases hc'
     have e : recRegs (bornRec c s1.g.bo) = [] := by
       unfold recRegs
@@ -720,10 +720,10 @@ theorem bornS_recW {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
       rw [hq]; rfl
     rw [e]
     exact ⟨List.nodup_nil, fun _ _ r hr => by cases hr⟩
-  · rw [if_neg h2] at hc'
+  · rw [ite_eq_right h2] at hc'
     by_cases h0 : o = s1.g.bo
-    · rw [if_pos h0] at hc'; cases hc'
-    · rw [if_neg h0] at hc'
+    · rw [ite_eq_left h0] at hc'; cases hc'
+    · rw [ite_eq_right h0] at hc'
       have hlt : o < s1.g.bo := by
         have hk := hok.soft.key o c' hc'
         cases hb0 : HoonMap.get s1.g.blocks o with
@@ -731,7 +731,7 @@ theorem bornS_recW {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
         | some b0 => exact (hok.lab o b0 hb0).1
       obtain ⟨h1, hd⟩ := h o c' hc'
       refine ⟨h1, fun b hb => ?_⟩
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
       exact hd b hb
 
 /-- **The frame of (OWN) across the birth of a call**: the new call has its `plain` block at `bo-gen` of the
@@ -850,7 +850,7 @@ theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) 
   have gold : ∀ k, k < s1.g.bo →
       HoonMap.get (bornS s1 B c region).g.blocks k = HoonMap.get s1.g.blocks k := by
     intro k hk
-    rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   have hop3 : ∀ t b2, HoonMap.get (bornS s1 B c region).g.blocks t = some b2 → b2.par = [] →
       NewOK (bornS s1 B c region) (hopB t) := fun t b2 h2 hp =>
     newOK_hop (t := jmp0 t) (by simp [hopB]) rfl (by simp [jmp0])
@@ -873,7 +873,7 @@ theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) 
             · cases hg; exact Or.inr ⟨hBx, hBc⟩
             · exact Or.inl hg)
   refine h.fresh hok ?_ ?_ hC
-    (fun hs => absurd (hs (s1.g.bo + 2)) (by rw [bornS_soft, if_pos rfl]; simp)) hO
+    (fun hs => absurd (hs (s1.g.bo + 2)) (by rw [bornS_soft, ite_eq_left rfl]; simp)) hO
   · intro k hk
     cases hk0 : HoonMap.get s1.g.blocks k with
     | none => rw [hk0] at hk; cases hk
@@ -885,17 +885,17 @@ theorem bornS_shape {s1 : GenSf TM} (h : BlkShape s1) (hok : Lab s1) (B : Blob) 
     · rename_i e
       cases hg
       exact Or.inr ⟨by omega, hop3 _ (hopB (s1.g.bo + 1))
-        (by rw [bornS_blocks, if_neg (by omega), if_pos rfl]) rfl⟩
+        (by rw [bornS_blocks, ite_eq_right (by omega), ite_eq_left rfl]) rfl⟩
     · split at hg
       · rename_i e
         cases hg
         exact Or.inr ⟨by omega, hop3 _ (hopB s1.g.bo)
-          (by rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl]) rfl⟩
+          (by rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]) rfl⟩
       · split at hg
         · rename_i e
           cases hg
           exact Or.inr ⟨by omega, hop3 _ B
-            (by rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]) hBp⟩
+            (by rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]) hBp⟩
         · split at hg
           · rename_i e
             cases hg
@@ -976,20 +976,20 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
           fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd⟩
     exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2.1 hBc.2.2.1 hBc.2.2.2 hBd.1 hBd.2
   celKeep := fun o ho hc b hb => hc b (by
-    rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+    rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
     exact hb)
   parKeep := fun o ho hc b hb => hc b (by
-    rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+    rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
     exact hb)
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
   frame := fun o ho => by
-    rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-  soft_old := fun o ho => by rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
-  sofp_old := fun l hl => by rw [bornS_sofp, if_neg (by omega)]
+    rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
+  soft_old := fun o ho => by rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
+  sofp_old := fun l hl => by rw [bornS_sofp, ite_eq_right (by omega)]
   cond_old := fun k _ => by rw [bornS_cond]
   cond := fun k e he => Or.inl (by rw [bornS_cond] at he; exact he)
-  tags := fun o ho => by rw [bornS_tags, if_neg (by omega)]
+  tags := fun o ho => by rw [bornS_tags, ite_eq_right (by omega)]
   owns := owns_bornS B c region hpl hq h
 
 /-- **Nothing old is changed** by the block of the call, `+soft-new` and `+soft-bond`: a call that is no
@@ -1064,7 +1064,7 @@ variable {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
 /-- Away from the main label, the born state has the soft labels of `s1`. -/
 theorem bornS_sofp_ne {k : Nat} (hk : k ≠ s1.g.bo + 4) :
     HoonMap.get (bornS s1 B c region).sofp k = HoonMap.get s1.sofp k := by
-  rw [bornS_sofp, if_neg hk]
+  rw [bornS_sofp, ite_eq_right hk]
 
 /-- A request away from the main label is at no label of the call at the block of the bond. -/
 theorem atBond_born_ne (hok : StOK s1) (q : Req) (hq : q.o ≠ s1.g.bo + 4) :
@@ -1086,15 +1086,15 @@ theorem pend_born (hok : StOK s1) (P L : List Req) (q : Req) (hq : q.o = s1.g.bo
       some [⟨q.v, q.sur.ned, HoonSet.toList q.sur.lok, 1, 1⟩] := by
   unfold pend
   have h1 : atBond (bornS s1 B c region) (s1.g.bo + 2) q = true := by
-    unfold atBond; rw [hq, bornS_sofp, if_pos rfl]; simp
+    unfold atBond; rw [hq, bornS_sofp, ite_eq_left rfl]; simp
   have h2 : L.filter (atBond (bornS s1 B c region) (s1.g.bo + 2)) = [] :=
     List.filter_eq_nil_iff.2 (fun q' hq' => by rw [atBond_born_ne B c region hok q' (hL q' hq')]; simp)
   have h0 : P.filter (atBond (bornS s1 B c region) (s1.g.bo + 2)) = [] :=
     List.filter_eq_nil_iff.2 (fun q' hq' => by rw [atBond_born_ne B c region hok q' (hP q' hq')]; simp)
-  rw [List.filter_append, h0, List.nil_append, List.filter_cons, if_pos h1, h2]
+  rw [List.filter_append, h0, List.nil_append, List.filter_cons, ite_eq_left h1, h2]
   show (takePend (bornS s1 B c region) q).bind (fun a => some [a]) = _
   unfold takePend
-  rw [hq, bornS_sofp, if_pos rfl]
+  rw [hq, bornS_sofp, ite_eq_left rfl]
   simp [hnl]
 
 /-- Away from the block of the bond, the born state's bonds read the requests as those of `s1`. -/
@@ -1105,7 +1105,7 @@ theorem pend_born_ne (hok : StOK s1) (L : List Req) {o : Nat} (ho : o ≠ s1.g.b
     intro q
     by_cases hq : q.o = s1.g.bo + 4
     · unfold atBond
-      rw [hq, bornS_sofp, if_pos rfl, hok.sofp_none (by omega)]
+      rw [hq, bornS_sofp, ite_eq_left rfl, hok.sofp_none (by omega)]
       simp only [beq_eq_false_iff_ne]
       omega
     · unfold atBond; rw [bornS_sofp_ne B c region hq]
@@ -1156,18 +1156,18 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
                 | t => some (t, r.2)).map (·.1)) := by
   -- the blocks and the hooks of the born state
   have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
-    rw [hs3, bornS_unpM, if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_left rfl]; rfl
   have hb2 : HoonMap.get (unpM s3.g) (s1.g.bo + 2) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 1))⟩ := by
-    rw [hs3, bornS_unpM, if_neg (by omega), if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have hb1 : HoonMap.get (unpM s3.g) (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩ := by
-    rw [hs3, bornS_unpM, if_neg (by omega), if_neg (by omega), if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have hso3 : HoonMap.get s3.soft (s1.g.bo + 3) = none := by
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso1 : HoonMap.get s3.soft (s1.g.bo + 1) = none := by
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso2 : HoonMap.get s3.soft (s1.g.bo + 2) =
       some (bornRec (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) s1.g.bo) := by
-    rw [hs3, bornS_soft, if_pos rfl]
+    rw [hs3, bornS_soft, ite_eq_left rfl]
   -- where the requests are
   have hR : ∀ q ∈ riders (s1.g.bo + 3) rs, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
     rcases mem_riders hq with h | h
@@ -1189,7 +1189,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     rw [hLL', List.filter_cons, List.filter_cons, filter_o_nil (fun q hq => by
       rcases hrest q hq with h | h <;> omega)]
     simp only [beq_iff_eq]
-    rw [if_neg (by intro e; exact h3 e.symm), if_neg (by intro e; exact h4 e.symm)]
+    rw [ite_eq_right (by intro e; exact h3 e.symm), ite_eq_right (by intro e; exact h4 e.symm)]
   have fill_bunt : ∀ m, fillReq m (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) = some m := fun m => by
     show fillReq m ⟨s1.g.bo + 3, ⟨Need.none, HoonSet.empty⟩, x, fP⟩ = some m
     rw [fillReq_nolook]; rfl
@@ -1215,7 +1215,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
       (softCut sur bl.less subNed x 1 1).map fun c => ⟨c.own ++ [], c.tries ++ []⟩ := by
     rw [cutAll_one]
     unfold cutOne
-    rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
+    rw [ite_eq_left (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
   have hfill : (softX w.O gul s3 LL).fill (s1.g.bo + 2) m1 =
       some ((softCut sur bl.less subNed x 1 1).map fun c =>
         fillTries (c.tries ++ []) (fillOwn (c.own ++ []) m1)) := by
@@ -1241,19 +1241,19 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
   rw [hcut, hct, Option.map_some, Option.bind_some]
   simp only [List.append_nil, filter_tryFails hct]
   by_cases hnil : ct.tries = []
-  · rw [if_pos hnil]
-    rw [if_pos (by rw [hnil]; rfl), Option.bind_some]
+  · rw [ite_eq_left hnil]
+    rw [ite_eq_left (by rw [hnil]; rfl), Option.bind_some]
     rw [show jmp0 (s1.g.bo + 1) = ⟨[], s1.g.bo + 1⟩ from rfl]
     rw [runSoft_hop_block (s1.g.bo + 1) _ hb1 (softX_inert hso1), fN _ (by omega) (by omega) (by omega)]
     rfl
-  · rw [if_neg hnil]
-    rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
+  · rw [ite_eq_right hnil]
+    rw [ite_eq_right (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
     simp only [newRec, bornRec, softKno_mk0]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
         (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less with
     | none => rfl
     | some S =>
-      simp only [Option.bind_some, Nat.zero_ne_one, if_false, if_true, ite_true]
+      simp only [Option.bind_some, Nat.zero_ne_one, ite_false, ite_true]
       cases hc : w.O.call w.st bl true [S] w.trace gul with
       | none => rfl
       | some r =>
@@ -1272,7 +1272,7 @@ theorem riders_filter_ne {t x : Nat} (hx : x ≠ t) : ∀ (rs : List Rider),
     have : (ridersE ((l, v, f) :: rs)) = entries v l f ++ ridersE rs := by simp [ridersE]
     rw [this, List.filter_append, riders_filter_ne hx rs]
     simp only [beq_iff_eq]
-    rw [if_neg (fun e => hx e.symm)]
+    rw [ite_eq_right (fun e => hx e.symm)]
 
 /-- Requests honoured on two stores that agree at a register leave them agreeing there. -/
 theorem fills_loc : ∀ (l : List Req) (m m' a a' : Regs), fills m l = some a → fills m' l = some a' →
@@ -1290,7 +1290,7 @@ theorem fills_loc : ∀ (l : List Req) (m m' a a' : Regs), fills m l = some a �
         refine fills_loc l y y' a a' h h' x ?_
         unfold fillReq at e1 e2
         split at e1
-        · rw [if_pos (by assumption)] at e2
+        · rw [ite_eq_left (by assumption)] at e2
           exact fillNeed_rel q.f q.sur.ned q.v m m' y y' e1 e2 x (Or.inr hx)
         · cases e1
 
@@ -1330,7 +1330,7 @@ theorem born_out {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (regi
       rw [List.filter_append, List.filter_append, riders_filter_ne (by omega)]
       have : ridersE ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) =
           ⟨s1.g.bo + 4, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersE rs := by simp [ridersE, entries, softLaz]
-      rw [this, List.filter_cons, if_neg (by simp; omega)])
+      rw [this, List.filter_cons, ite_eq_right (by simp; omega)])
     (jmp0 out) hout
   rw [← e, RunS_eq]
 
@@ -1377,15 +1377,15 @@ theorem born_kont {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     show HoonMap.get (HoonMap.put (F m1) pro (some v)) y = HoonMap.get R y
     by_cases hyp : y = pro
     · subst hyp
-      rw [gOut' _ (Or.inr rfl), HoonMap.get_put, HoonMap.get_put, if_pos rfl, if_pos rfl]
-    · rw [HoonMap.get_put, if_neg hyp]
+      rw [gOut' _ (Or.inr rfl), HoonMap.get_put, HoonMap.get_put, ite_eq_left rfl, ite_eq_left rfl]
+    · rw [HoonMap.get_put, ite_eq_right hyp]
       by_cases hyS : y ∈ flattenNeed subNed
-      · rw [gOut' _ (Or.inl hyS), HoonMap.get_put, if_neg hyp]
+      · rw [gOut' _ (Or.inl hyS), HoonMap.get_put, ite_eq_right hyp]
         exact hF.loc _ _ y (gOut y (Or.inl hyS))
       · rw [hF.out _ y hyS]
         have h1 := fills_loc (ridersS out rs) w.store (HoonMap.put (F w.store) pro (some v)) m1 R
           (by rw [← ridersS_atO out t rs, fills_atO]; exact hm1) hR y
-          (by rw [HoonMap.get_put, if_neg hyp, hF.out _ y hyS])
+          (by rw [HoonMap.get_put, ite_eq_right hyp, hF.out _ y hyS])
         exact h1
   -- the run
   have stepA := RunS_agreeW (gul := gul) hok out ⟨bt, hbt, hpt⟩ hso { w with store := F w.store } (store pro v (F m1))
@@ -1525,7 +1525,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   dsimp only
   have hFl := cut_loc hct
   by_cases hnil : ct.tries = []
-  · rw [if_pos hnil]
+  · rw [ite_eq_left hnil]
     -- no try: the noun fits, and the call op asks the oracle on the parts
     have hfx : fits subNed x = true := softCut_nil_fits sur bl.less subNed x 1 1 ct hct hnil
     obtain ⟨m0, hm0⟩ : ∃ m0, fillNeed whole subNed x HoonMap.empty = some m0 := by
@@ -1548,15 +1548,15 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr (by wold_good))
     -- the block of the call
     have hblk0 := call_blk (s1 := s1) out pro bl pl subNed hpl hpc hsc
-    rw [get_unpM_emitS, if_pos rfl] at hblk0
+    rw [get_unpM_emitS, ite_eq_left rfl] at hblk0
     have hbc : HoonMap.get (unpM (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
         (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region).g) s1.g.bo =
         some ⟨[], [pl], Termin.hop ⟨[], out⟩⟩ := by
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
       exact hblk0
     have hsoc : HoonMap.get (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
         (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region).soft s1.g.bo = none := by
-      rw [bornS_soft, if_neg (by omega), if_pos rfl]
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_left rfl]
     have hfc : (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames).filter
         (·.o == s1.g.bo) = [] := by
       refine filter_o_nil (fun q hq => ?_)
@@ -1583,7 +1583,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     · exact hcont _ hFl v
     · rfl
     · exact hbl
-  · rw [if_neg hnil]
+  · rw [ite_eq_right hnil]
     -- tries: the subject version on `subjectOf`
     obtain ⟨S, hS, hreb⟩ := subjectOf_reb sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
       (fillTries ct.tries (fillOwn ct.own m1))
@@ -1613,13 +1613,13 @@ theorem EnvIf.born {Ev : Prop} {need : Bell → Option NeedOrd} {s1 : GenSf TM} 
   intro hE o c' hc' hk
   rw [bornS_soft] at hc'
   by_cases h2 : o = s1.g.bo + 2
-  · rw [if_pos h2] at hc'
+  · rw [ite_eq_left h2] at hc'
     cases hc'
     exact hc hk
-  · rw [if_neg h2] at hc'
+  · rw [ite_eq_right h2] at hc'
     by_cases h0 : o = s1.g.bo
-    · rw [if_pos h0] at hc'; cases hc'
-    · rw [if_neg h0] at hc'
+    · rw [ite_eq_left h0] at hc'; cases hc'
+    · rw [ite_eq_right h0] at hc'
       exact h hE o c' hc' hk
 
 end Formalization.SkaModel.RunSpec

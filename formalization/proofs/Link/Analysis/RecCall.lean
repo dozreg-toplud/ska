@@ -77,10 +77,10 @@ theorem rc_count (c bat sstk gN ctx e : Noun) (km : Noun) (kf : Noun) :
     nock_open roll.loop
     by_cases h : i.2 = kf
     · have ih1 := ih (k + 1)
-      simp only [h, if_true] at hc
+      simp only [h, ite_true] at hc
       simp [nock_exec, listNoun_cons, hc, ih1, h]
       omega
-    · simp only [h, if_false, Nat.add_zero] at hc
+    · simp only [h, ite_false, Nat.add_zero] at hc
       simp [nock_exec, listNoun_cons, hc, ih, h]
 
 /-- `he-threshold` in `ana`. -/
@@ -137,7 +137,7 @@ theorem rc_loop (ctx : Noun) (hc : RcIn ctx) (heOn : Bool) (same : Noun) (kid : 
     obtain ⟨im, ifol⟩ := i
     simp only at hf
     subst hf
-    simp only [ne_eq, not_true_eq_false, if_false, hitTest, FDatum.core]
+    simp only [ne_eq, not_true_eq_false, ite_false, hitTest, FDatum.core]
     cases h1 : So.huge d.less km with
     | none =>
       rw [h1] at hu1

@@ -75,17 +75,17 @@ theorem FinOK.ext {bl bl' : TM Blob} {f : Termin} (h : FinOK bl f) (e : Ext bl b
 theorem Ext.put_new {bl : TM Blob} {o : Nat} (hn : HoonMap.get bl o = none) (b : Blob) :
     Ext bl (HoonMap.put bl o b) := fun k b0 h => by
   refine ⟨b0, ?_, id⟩
-  rw [HoonMap.get_put, if_neg (fun e => by rw [e, hn] at h; cases h)]; exact h
+  rw [HoonMap.get_put, ite_eq_right (fun e => by rw [e, hn] at h; cases h)]; exact h
 
 /-- A block put over a block: a parameter stays. -/
 theorem Ext.put_old {bl : TM Blob} {o : Nat} {b0 b : Blob} (hb : HoonMap.get bl o = some b0)
     (hp : b0.par ≠ [] → b.par ≠ []) : Ext bl (HoonMap.put bl o b) := fun k b1 h => by
   rw [HoonMap.get_put]
   by_cases e : k = o
-  · rw [if_pos e]
+  · rw [ite_eq_left e]
     rw [e, hb] at h; cases h
     exact ⟨b, rfl, hp⟩
-  · rw [if_neg e]; exact ⟨b1, h, id⟩
+  · rw [ite_eq_right e]; exact ⟨b1, h, id⟩
 
 /-- The clauses of (TERM) on single blocks. -/
 structure TermL (bl : TM Blob) (bo : Nat) : Prop where
@@ -116,11 +116,11 @@ theorem TermL.put_new {bl : TM Blob} {bo o : Nat} {b : Blob} (h : TermL bl bo)
   · rw [HoonMap.get_put] at hx
     by_cases ek : k = o
     · rw [ek]; exact ⟨h0, hlt⟩
-    · rw [if_neg ek] at hx; exact h.lab k x hx
+    · rw [ite_eq_right ek] at hx; exact h.lab k x hx
   · rw [HoonMap.get_put] at hx
     by_cases ek : k = o
-    · rw [if_pos ek] at hx; cases hx; exact hf.ext e
-    · rw [if_neg ek] at hx; exact (h.fin k x hx).ext e
+    · rw [ite_eq_left ek] at hx; cases hx; exact hf.ext e
+    · rw [ite_eq_right ek] at hx; exact (h.fin k x hx).ext e
 
 /-- **A block put over a block**: the new terminator is well formed in the map before, and a parameter stays. -/
 theorem TermL.put_old {bl : TM Blob} {bo o : Nat} {b0 b : Blob} (h : TermL bl bo)
@@ -131,11 +131,11 @@ theorem TermL.put_old {bl : TM Blob} {bo o : Nat} {b0 b : Blob} (h : TermL bl bo
   · rw [HoonMap.get_put] at hx
     by_cases ek : k = o
     · rw [ek]; exact h.lab o b0 hb
-    · rw [if_neg ek] at hx; exact h.lab k x hx
+    · rw [ite_eq_right ek] at hx; exact h.lab k x hx
   · rw [HoonMap.get_put] at hx
     by_cases ek : k = o
-    · rw [if_pos ek] at hx; cases hx; exact hf.ext e
-    · rw [if_neg ek] at hx; exact (h.fin k x hx).ext e
+    · rw [ite_eq_left ek] at hx; cases hx; exact hf.ext e
+    · rw [ite_eq_right ek] at hx; exact (h.fin k x hx).ext e
 
 /-- The largest rank of a list of labels. -/
 def lmax (f : Nat → Nat) : List Nat → Nat
@@ -158,13 +158,13 @@ theorem Acyc.put_new {bl : TM Blob} {bo o : Nat} {b : Blob} (h : Acyc bl) (hl : 
   refine ⟨fun x => if x = o then lmax rank (finTargets b.fin) + 1 else rank x, fun k x hx t htt => ?_⟩
   rw [HoonMap.get_put] at hx
   by_cases ek : k = o
-  · rw [if_pos ek] at hx; cases hx
+  · rw [ite_eq_left ek] at hx; cases hx
     dsimp only
-    rw [if_neg (hne t (ht t htt)), if_pos ek]
+    rw [ite_eq_right (hne t (ht t htt)), ite_eq_left ek]
     exact Nat.lt_succ_of_le (le_lmax rank htt)
-  · rw [if_neg ek] at hx
+  · rw [ite_eq_right ek] at hx
     dsimp only
-    rw [if_neg (hne t ((hl.fin k x hx).tgt t htt)), if_neg ek]
+    rw [ite_eq_right (hne t ((hl.fin k x hx).tgt t htt)), ite_eq_right ek]
     exact hr k x hx t htt
 
 /-- A block put over a block with the same targets. -/
@@ -175,9 +175,9 @@ theorem Acyc.put_same {bl : TM Blob} {o : Nat} {b0 b : Blob} (h : Acyc bl)
   refine ⟨rank, fun k x hx t htt => ?_⟩
   rw [HoonMap.get_put] at hx
   by_cases ek : k = o
-  · rw [if_pos ek] at hx; cases hx
+  · rw [ite_eq_left ek] at hx; cases hx
     rw [ek]; exact hr o b0 hb t (by rw [← ht]; exact htt)
-  · rw [if_neg ek] at hx; exact hr k x hx t htt
+  · rw [ite_eq_right ek] at hx; exact hr k x hx t htt
 
 /-- (TERM) of a block map with its `bo-gen`. -/
 structure TermB (bl : TM Blob) (bo : Nat) : Prop where

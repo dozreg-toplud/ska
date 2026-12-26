@@ -194,13 +194,13 @@ theorem folLoop_slot {env : Env R} {memoF : Memo M} {n p : Nat} {sub : Anno} {se
   | succ n =>
     rw [folLoop_succ] at h
     have hs : shape (slot p) = Shape.op0 p := rfl
-    simp only [folStep, hs, if_neg hp] at h
+    simp only [folStep, hs, ite_eq_right hp] at h
     by_cases h1 : p = 1
     · subst h1
-      simp only [if_true, Option.map_some, Option.some.injEq] at h
+      simp only [ite_true, Option.map_some, Option.some.injEq] at h
       subst h
       exact ⟨rfl, fun _ => rfl, fun h => absurd rfl h⟩
-    · simp only [if_neg h1, Option.map_map, Option.map_eq_some_iff] at h
+    · simp only [ite_eq_right h1, Option.map_map, Option.map_eq_some_iff] at h
       obtain ⟨s', hs', rfl⟩ := h
       exact ⟨rfl, fun e => absurd e h1, fun _ => hs'⟩
 
@@ -225,7 +225,7 @@ theorem twoSlot_n2 {env : Env R} {memoF : Memo M} {n : Nat} {sub : Anno} {seat m
     have hf1 : f1.1.prod.sock = Sock.mk Cape.yes (C x y) := by
       have := e2 (by decide); rw [hb] at this; exact (Option.some.inj this).symm
     unfold callStep at h3
-    rw [if_neg (by rw [hs1, hf1]; simp [hv])] at h3
+    rw [ite_eq_right (by rw [hs1, hf1]; simp [hv])] at h3
     rw [hf1] at h3
     simp only [Bool.true_eq_false, and_false, false_and, ↓reduceIte, Option.bind_eq_some_iff] at h3
     obtain ⟨r, _, h3⟩ := h3
@@ -285,8 +285,8 @@ theorem callStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : 
     Ev (fun n => callStep (resolveR env memoF n) (folLoop env memoF n) seat mk bc df s f gen) := by
   unfold callStep
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
-  · simp only [if_pos hv]; exact ev_some _
-  simp only [if_neg hv]
+  · simp only [ite_eq_left hv]; exact ev_some _
+  simp only [ite_eq_right hv]
   have hG0 : SockG G f.prod.sock := hf.2
   cases hfs : f.prod.sock with
   | void => exact absurd (Or.inr hfs) hv
@@ -304,12 +304,12 @@ theorem callStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : 
   | cell fa fb =>
   have hG' : G (C fa fb) := hG0
   by_cases hc : mk = none ∧ df = false ∧ inlineable (C fa fb) = true ∧ safeFolFol f.nomm = true
-  · simp only [if_pos hc]
+  · simp only [ite_eq_left hc]
     obtain ⟨o, g, N, hN, -⟩ := tot_safe hsafe (hinl fa fb hc.1 hc.2.1 rfl hc.2.2.1) (sub := s.prod) (seat := seat)
       (gs := { gen with want := Ca.uni gen.want (distribute Cape.yes f.prod.src) }) hj hs
       (formG_of hG hS _ hG') (callOK_false _)
     exact ev_bind hN (ev_some _)
-  · simp only [if_neg hc]
+  · simp only [ite_eq_right hc]
     obtain ⟨r, N, hN, hl⟩ := res_ev hor hmF hmN (idT := (s.prod.sock, C fa fb)) hj
       ⟨hG', hs.2, fun e => hv (Or.inl e)⟩ hs.1.1 hs.1.2.1
     refine ev_bind hN ?_
@@ -340,7 +340,7 @@ theorem meanArm_tot (hsafe : FolSafe env memoF G S) {tag : Nat} {h : FolOut} {se
       obtain ⟨p, q, b, k, hn2⟩ := twoSlot_n2 e1 hc.2.2 hpull
       obtain ⟨arm, harm⟩ : ∃ arm, meanArm (folLoop env memoF N) tag h seat mk false gs = some (arm, g) := by
         unfold meanArm
-        rw [if_neg hnc, hpull, Option.bind_some]
+        rw [ite_eq_right hnc, hpull, Option.bind_some]
         have hn2' : o.nomm = Nomm.n2 p q (some (b, k)) := hn2
         simp only [e1, Option.bind_some, hn2']
         exact ⟨_, rfl⟩
@@ -348,11 +348,11 @@ theorem meanArm_tot (hsafe : FolSafe env memoF G S) {tag : Nat} {h : FolOut} {se
         folLoop_fuel_le env memoF hn fol sub seat mk bc df gen) tag h seat mk false gs _ harm, hs'.1⟩
     · refine ⟨none, gs, 0, fun n _ => ?_, hj⟩
       unfold meanArm
-      rw [if_neg hnc, hpull, Option.bind_some]
+      rw [ite_eq_right hnc, hpull, Option.bind_some]
       split
       · exact absurd ⟨_, _, rfl⟩ hb
       · rfl
-  · exact ⟨none, gs, 0, fun n _ => by unfold meanArm; rw [if_pos hc], hj⟩
+  · exact ⟨none, gs, 0, fun n _ => by unfold meanArm; rw [ite_eq_left hc], hj⟩
 
 end Tot
 
@@ -427,12 +427,12 @@ theorem folStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : M
   | op0 p =>
     simp only [folStep, hsh]
     by_cases h0 : p = 0
-    · simp only [if_pos h0, Option.map_some]; exact ev_some _
+    · simp only [ite_eq_left h0, Option.map_some]; exact ev_some _
     by_cases h1 : p = 1
-    · simp only [if_neg h0, if_pos h1, Option.map_some]; exact ev_some _
+    · simp only [ite_eq_right h0, ite_eq_left h1, Option.map_some]; exact ev_some _
     obtain ⟨s', hs'⟩ : ∃ s', So.pull sub.sock p = some s' := by
-      unfold So.pull; rw [if_neg h0]; cases sub.sock <;> exact ⟨_, rfl⟩
-    simp only [if_neg h0, if_neg h1, hs', Option.map_some]; exact ev_some _
+      unfold So.pull; rw [ite_eq_right h0]; cases sub.sock <;> exact ⟨_, rfl⟩
+    simp only [ite_eq_right h0, ite_eq_right h1, hs', Option.map_some]; exact ev_some _
   | op1 p => simp only [folStep, hsh]; exact ev_some _
   | op2 a b q =>
     obtain rfl := shape_op2 hsh
@@ -542,8 +542,8 @@ theorem folStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : M
     have hb := callOK_bc hc (by simp) (by simp) (by simp)
     subst hb
     by_cases h0 : ax = 0
-    · simp only [if_pos h0]; exact ev_some _
-    simp only [if_neg h0]
+    · simp only [ite_eq_left h0]; exact ev_some _
+    simp only [ite_eq_right h0]
     have hi : NoInl (C (A 10) (C (C (A ax) don) (C r1 r2))) mk false df → inlineable don = true ∧ inlineable (C r1 r2) = true := fun hN => inl_ten (noInl_inl hN (by simp))
     obtain ⟨o1, g1, N1, hN1, j1, -⟩ := tot_safe hsafe (hgo1 don mk false df (by simp only [folW, C]; omega)
       (fun hN => Or.inl (hi hN).1)) hj ha hf.2.2.2.1.2.2 (callOK_false _) (seat := seat)
@@ -561,11 +561,11 @@ theorem folStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : M
     have hb := callOK_bc hc (by simp) (by simp) (by simp)
     subst hb
     by_cases hp : p = Tag.bare
-    · simp only [if_pos hp]
+    · simp only [ite_eq_left hp]
       exact hgo1 _ mk true df (by simp only [folW, C, A, slot, n3, quote]; have := folW_pos (C a b); omega)
         (fun _ => inl_flag (by simp [inlineable, quote]) (Or.inl rfl))
         sub seat gs hj ha (formG_bare hf hp) (fun _ => Or.inr (Or.inr ⟨_, rfl⟩))
-    · simp only [if_neg hp]
+    · simp only [ite_eq_right hp]
       obtain ⟨o1, g1, N1, hN1, -⟩ := tot_safe hsafe (hgo1 (C a b) mk false df (by simp only [folW, C]; omega)
         (fun hN => Or.inl (by simpa [inlineable] using noInl_inl hN (by simp)))) hj ha hf.2.2.2.2
         (callOK_false _) (seat := seat)
@@ -584,11 +584,11 @@ theorem folStep_ev (hor : ResOracle env memoF G S) (hmF : MemoWF memoF) (hmN : M
     refine ev_bind hNh ?_
     try dsimp only
     by_cases hm : tag = Tag.memo ∧ oh.saf = true ∧ oh.prod.sock ≠ Sock.void
-    · simp only [if_pos hm]
+    · simp only [ite_eq_left hm]
       exact hgo1 _ (some oh.prod.sock.data) false df (by simp only [folW, C, A, slot, n3, quote]; have := folW_pos (C h1 h2); omega)
         (fun _ => inl_flag (by simp [inlineable, quote]) (Or.inr (Or.inl (by simp))))
         sub _ gh jh ha (formG_memo hf hm.1) (callOK_false _)
-    · simp only [if_neg hm]
+    · simp only [ite_eq_right hm]
       obtain ⟨arm, ga, Na, hNa, ja⟩ := meanArm_tot (tag := tag) (seat := (spotHint env tag h1 h2 seat gs).1) hsafe
         (fun sub' gs' j' a' => hgo1 _ mk false true (by simp only [folW, C, A, slot, n3]; have := folW_pos (C h1 h2); omega)
           (fun _ => inl_flag (by simp [inlineable]) (Or.inr (Or.inr rfl))) sub' _ gs' j' a' (formG_two_slot 2)

@@ -105,14 +105,14 @@ theorem reqOps_del {sf : TM SoftCall} (hinj : HeadInj sf) {o : Nat} {e : SoftCal
     (h : HoonMap.get sf o = some e) (k : Nat) :
     reqOps (HoonMap.del sf o) k = if k = e.head then [] else reqOps sf k := by
   by_cases hk : k = e.head
-  · rw [if_pos hk]
+  · rw [ite_eq_left hk]
     refine reqOps_none fun x e' hx hh => ?_
     rw [HoonMap.get_del] at hx
     split at hx
     · cases hx
     · rename_i hxo
       exact hxo (hinj x e' o e hx h (hh.trans hk))
-  · rw [if_neg hk]
+  · rw [ite_eq_right hk]
     by_cases hex : ∃ x e', HoonMap.get sf x = some e' ∧ e'.head = k
     · obtain ⟨x, e', hx, rfl⟩ := hex
       have hxo : x ≠ o := by
@@ -120,7 +120,7 @@ theorem reqOps_del {sf : TM SoftCall} (hinj : HeadInj sf) {o : Nat} {e : SoftCal
         rw [hxo, h] at hx
         cases hx
         exact hk rfl
-      rw [reqOps_some hinj hx, reqOps_some (headInj_del hinj o) (by rw [HoonMap.get_del, if_neg hxo]; exact hx)]
+      rw [reqOps_some hinj hx, reqOps_some (headInj_del hinj o) (by rw [HoonMap.get_del, ite_eq_right hxo]; exact hx)]
     · rw [reqOps_none fun x e' hx hh => hex ⟨x, e', hx, hh⟩]
       refine reqOps_none fun x e' hx hh => ?_
       rw [HoonMap.get_del] at hx
@@ -217,7 +217,7 @@ theorem softDoneL_mid (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : N
         rcases List.mem_cons.1 ((hmem x e').1 h) with h1 | h1
         · cases h1; exact absurd rfl hxo
         · exact h1
-    · rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+    · rw [hyb_soft, ite_eq_right (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
       exact (hmem x e').2 (List.mem_cons_of_mem _ hx)
 
 /-- **`SoftMid` from the invariant of the open calls at s3 and the step of one `softEmit`.** -/
@@ -235,7 +235,7 @@ theorem softMid_of_step (hP : SoftPre) (hS : SoftStepN) : SoftMid := by
   have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT).noLab fun l => HoonMap.get_empty l
   unfold Comp.softDone at hD
-  rw [if_neg (by rw [hM.live]; exact Bool.false_ne_true)] at hD
+  rw [ite_eq_right (by rw [hM.live]; exact Bool.false_ne_true)] at hD
   cases hl : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
   | none => rw [hl] at hD; cases hD
   | some p =>
@@ -258,7 +258,7 @@ theorem softStep_noreq {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
     MidN g' ent giv (reqOps (HoonMap.del s.soft o)) := by
   have hg : g' = s.g := by
     unfold softEmit at hE
-    rw [if_pos hr] at hE
+    rw [ite_eq_left hr] at hE
     have hE' : some ((), s.g) = some ((), g') := hE
     cases hE'
     rfl
@@ -359,7 +359,7 @@ theorem census_noreq {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hr : e.req =
     (hE : softEmit o e g = some ((), g')) (N0 : Nat) : Census g g' N0 (fun _ => False) := by
   have hg : g' = g := by
     unfold softEmit at hE
-    rw [if_pos hr] at hE
+    rw [ite_eq_left hr] at hE
     have hE' : some ((), g) = some ((), g') := hE
     cases hE'
     rfl

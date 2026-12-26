@@ -214,7 +214,7 @@ theorem soft_cons (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
         · show runOps O scry st m tr (Pole.imm d (u g.re) :: rest) = _
           rw [hur]
           exact runOps_imm_cons O scry st tr d g.re rest m
-        · rw [HoonMap.get_put, if_neg (by
+        · rw [HoonMap.get_put, ite_eq_right (by
             have hy' : y < g.re ∨ g.re + 1 ≤ y := hy
             omega)]
   | Need.pair h t, axe, k, g, g', wal, kon, rub, hk => by
@@ -281,6 +281,6 @@ theorem soft_cons (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
             exact runOps_con_cons O scry st tr (u rh) (u rt) g2.re rest m2 a b
               ((read_congr (f2 _ (Or.inl hrh))).trans v1) v2
           · have hy' : y < g.re ∨ g2.re + 1 ≤ y := hy
-            rw [HoonMap.get_put, if_neg (by omega), f2 y (by omega), f1 y (by omega)]
+            rw [HoonMap.get_put, ite_eq_right (by omega), f2 y (by omega), f1 y (by omega)]
 
 end Formalization.SkaModel.RunSpec

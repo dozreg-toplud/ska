@@ -108,12 +108,12 @@ theorem asked_old (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall}
     (x = o ∧ e = { c with req := q :: c.req }) ∨ (x ≠ o ∧ HoonMap.get s.soft x = some e) := by
   rw [asked_soft] at h
   by_cases hx : x = o
-  · rw [if_pos hx] at h; cases h; exact Or.inl ⟨hx, rfl⟩
-  · rw [if_neg hx] at h; exact Or.inr ⟨hx, h⟩
+  · rw [ite_eq_left hx] at h; cases h; exact Or.inl ⟨hx, rfl⟩
+  · rw [ite_eq_right hx] at h; exact Or.inr ⟨hx, h⟩
 
 theorem asked_none (hc : HoonMap.get s.soft o = some c) {x : Nat} (h : HoonMap.get s.soft x = none) :
     HoonMap.get (asked s o c q).soft x = none := by
-  rw [asked_soft, if_neg (fun hx => by rw [hx, hc] at h; cases h)]; exact h
+  rw [asked_soft, ite_eq_right (fun hx => by rw [hx, hc] at h; cases h)]; exact h
 
 theorem asked_some (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall}
     (h : HoonMap.get (asked s o c q).soft x = some e) :

@@ -114,15 +114,15 @@ theorem MustN.cut {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) (sur 
     | atom n =>
       by_cases hc : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true
       · have e1 : softCut sur k (Need.pair p q) (Noun.atom n) node pre =
-            some ⟨[], [(node, Noun.atom n, Need.pair p q)]⟩ := by unfold softCut; rw [if_pos hc]
+            some ⟨[], [(node, Noun.atom n, Need.pair p q)]⟩ := by unfold softCut; rw [ite_eq_left hc]
         have e2 : softCut sur k (Need.both hr p q) (Noun.atom n) node pre =
-            some ⟨[(hr, Noun.atom n)], [(node, Noun.atom n, Need.pair p q)]⟩ := by unfold softCut; rw [if_pos hc]
+            some ⟨[(hr, Noun.atom n)], [(node, Noun.atom n, Need.pair p q)]⟩ := by unfold softCut; rw [ite_eq_left hc]
         rw [e1]
         exact ⟨_, e2, rfl, List.mem_singleton.2 rfl, Or.inr ⟨rfl, hN⟩⟩
       · have e1 : softCut sur k (Need.pair p q) (Noun.atom n) node pre = Option.none := by
-          unfold softCut; rw [if_neg hc]
+          unfold softCut; rw [ite_eq_right hc]
         have e2 : softCut sur k (Need.both hr p q) (Noun.atom n) node pre = Option.none := by
-          unfold softCut; rw [if_neg hc]
+          unfold softCut; rw [ite_eq_right hc]
         rw [e1]
         exact e2
     | cell a b =>
@@ -164,7 +164,7 @@ theorem HalfG.cut {G : List Taken} {v : Noun} {n : Need} {l : List Nat} {np : Na
     | some c => cases c; simp
   · have hall : l.all (fun a => (slot? a v).isSome) = true :=
       List.all_eq_true.2 fun a ha => by rw [hl a ha, slot?_one]; rfl
-    simp only [cutAll_nil, cutOne, hall, if_true, softCut_none]
+    simp only [cutAll_nil, cutOne, hall, ite_true, softCut_none]
 
 set_option maxHeartbeats 800000 in
 /-- **`SplitCut` for every need with no `%lax`** (`+split-need`, through `+soft-split`, line
@@ -205,10 +205,10 @@ theorem splitCut_needW {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Nou
     | true =>
       cases h2 : lt.all (fun a => (slot? a y).isSome) with
       | false =>
-        simp only [Bool.and_false, Bool.false_eq_true, if_false, if_true, Option.map_none]
+        simp only [Bool.and_false, Bool.false_eq_true, ite_false, ite_true, Option.map_none]
         cases softCut sur k nh x (descend np 0).1 (descend np 0).2 <;> simp [SplitRel]
       | true =>
-        simp only [Bool.and_self, if_true]
+        simp only [Bool.and_self, ite_true]
         rw [← ew, ← ep]
         exact hR
   cases S with
@@ -329,14 +329,14 @@ theorem splitCut_needW {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Nou
             hW _ r _ hPm (by simp [flattenNeed]), ?_, ?_⟩
           · intro z hz _
             rcases List.mem_cons.1 hz with rfl | hz
-            · rw [HoonMap.get_put, if_pos rfl]
+            · rw [HoonMap.get_put, ite_eq_left rfl]
             · have hzr : z.1 ≠ r := fun e => hrn (e ▸ okp.mem hz)
-              rw [HoonMap.get_put, if_neg hzr]
+              rw [HoonMap.get_put, ite_eq_right hzr]
               rcases List.mem_append.1 hz with hz | hz
               · exact hown z (List.mem_append_left _ (hsubx z hz))
               · exact hown z (List.mem_append_right _ (hsuby z hz))
           · intro z _ hz
-            rw [HoonMap.get_put, if_neg (fun e => hz (r, Noun.cell x y) (List.mem_cons_self ..) e.symm)]
+            rw [HoonMap.get_put, ite_eq_right (fun e => hz (r, Noun.cell x y) (List.mem_cons_self ..) e.symm)]
 
 /-- `splitCut_needW` for a `P` that every write below `N` keeps.  (`splitCut_needW` asks only that a write into a
 register of the need keeps `P`: so its steps can be chained along the way of `+into-need`, where the need of a
@@ -395,10 +395,10 @@ theorem splitFold_spec (f : Option (LS × LS) → Nat → Option (LS × LS)) (hf
   | a :: l, h, t, h', t', e => by
     rw [List.foldl_cons, hf] at e
     by_cases a0 : a = 0
-    · rw [if_pos a0, foldl_none_fix f hf0] at e; cases e
-    rw [if_neg a0] at e
+    · rw [ite_eq_left a0, foldl_none_fix f hf0] at e; cases e
+    rw [ite_eq_right a0] at e
     by_cases a3 : a = 1 ∨ a = 2 ∨ a = 3
-    · rw [if_pos a3] at e
+    · rw [ite_eq_left a3] at e
       obtain ⟨i1, i2, i3⟩ := splitFold_spec f hf0 hf l h t h' t' e
       refine ⟨fun b hb => ?_, fun z => ?_, fun z => ?_⟩
       · rcases List.mem_cons.1 hb with rfl | hb
@@ -424,10 +424,10 @@ theorem splitFold_spec (f : Option (LS × LS) → Nat → Option (LS × LS)) (hf
           · rcases List.mem_cons.1 hb with rfl | hb
             · omega
             · exact Or.inr ⟨b, hb, r⟩
-    · rw [if_neg a3] at e
+    · rw [ite_eq_right a3] at e
       have a4 : 4 ≤ a := by omega
       by_cases hc : cap a = 2
-      · rw [if_pos hc] at e
+      · rw [ite_eq_left hc] at e
         obtain ⟨i1, i2, i3⟩ := splitFold_spec f hf0 hf l _ t h' t' e
         refine ⟨fun b hb => ?_, fun z => ?_, fun z => ?_⟩
         · rcases List.mem_cons.1 hb with rfl | hb
@@ -454,7 +454,7 @@ theorem splitFold_spec (f : Option (LS × LS) → Nat → Option (LS × LS)) (hf
             · rcases List.mem_cons.1 hb with rfl | hb
               · exact absurd hc r.2.1
               · exact Or.inr ⟨b, hb, r⟩
-      · rw [if_neg hc] at e
+      · rw [ite_eq_right hc] at e
         obtain ⟨i1, i2, i3⟩ := splitFold_spec f hf0 hf l h _ h' t' e
         refine ⟨fun b hb => ?_, fun z => ?_, fun z => ?_⟩
         · rcases List.mem_cons.1 hb with rfl | hb
@@ -718,42 +718,42 @@ theorem descend_zero_one (np : Nat × Nat) (i : Nat) (h : (descend np i).1 = 0) 
   by_cases hn : node = 0
   · subst hn; rw [descend_zero]
   · unfold descend softHalves at h ⊢
-    simp only [if_neg hn] at h ⊢
+    simp only [ite_eq_right hn] at h ⊢
     by_cases h1 : pre = 1
-    · simp only [if_pos h1, Option.getD_some] at h ⊢; split <;> rfl
-    · simp only [if_neg h1] at h ⊢
+    · simp only [ite_eq_left h1, Option.getD_some] at h ⊢; split <;> rfl
+    · simp only [ite_eq_right h1] at h ⊢
       by_cases h0 : pre = 0
-      · simp only [if_pos h0, Option.getD_none] at h ⊢; split <;> rfl
-      · simp only [if_neg h0] at h ⊢
+      · simp only [ite_eq_left h0, Option.getD_none] at h ⊢; split <;> rfl
+      · simp only [ite_eq_right h0] at h ⊢
         by_cases hc : cap pre = 2
-        · simp only [if_pos hc, Option.getD_some] at h ⊢
+        · simp only [ite_eq_left hc, Option.getD_some] at h ⊢
           by_cases hi : i = 0
-          · simp only [if_pos hi] at h ⊢; exact absurd h hn
-          · simp only [if_neg hi] at h ⊢
-        · simp only [if_neg hc, Option.getD_some] at h ⊢
+          · simp only [ite_eq_left hi] at h ⊢; exact absurd h hn
+          · simp only [ite_eq_right hi] at h ⊢
+        · simp only [ite_eq_right hc, Option.getD_some] at h ⊢
           by_cases hi : i = 0
-          · simp only [if_pos hi] at h ⊢
-          · simp only [if_neg hi] at h ⊢; exact absurd h hn
+          · simp only [ite_eq_left hi] at h ⊢
+          · simp only [ite_eq_right hi] at h ⊢; exact absurd h hn
 
 /-- The prefix that `+soft-make` records for a half is the prefix of the half of the place. -/
 theorem descend_fix (np : Nat × Nat) (i : Nat) :
     (if (descend np i).1 = 0 then 1 else Hoon.pegF 1 (descend np i).2) = (descend np i).2 := by
   rw [zpeg_one_left]
   by_cases h : (descend np i).1 = 0
-  · rw [if_pos h, descend_zero_one np i h]
-  · rw [if_neg h]
+  · rw [ite_eq_left h, descend_zero_one np i h]
+  · rw [ite_eq_right h]
 
 /-- The place that `+soft-rel` gives at the axis 2 or 3 is the half of the place. -/
 theorem softRel_half {node pre : Nat} {i : Nat} (hi : i < 2) {np : Nat × Nat}
     (h : softRel node pre (2 + i) = some np) : np = descend (node, pre) i := by
   by_cases hn : node = 0
   · subst hn
-    unfold softRel at h; rw [if_pos rfl] at h
+    unfold softRel at h; rw [ite_eq_left rfl] at h
     rw [descend_zero]; exact (Option.some.inj h).symm
   · by_cases hp : pre = 0
     · subst hp; rw [softRel_pre0 hn] at h; cases h
     · have h1 : softRel node pre 1 = some (node, pre) := by
-        unfold softRel; rw [if_neg hn, gep_one (by omega)]; rfl
+        unfold softRel; rw [ite_eq_right hn, gep_one (by omega)]; rfl
       have h2 := softRel_step hn (by omega) (Nat.le_refl 1) hi h1
       rw [show 2 * 1 + i = 2 + i from by omega] at h2
       rw [h2] at h; exact (Option.some.inj h).symm
@@ -826,7 +826,7 @@ theorem descend_sub (np : Nat × Nat) (i : Nat) : Sub np.1 (descend np i).1 := b
     · rw [e1, e2]; exact ⟨Or.inl rfl, Sub.refl _⟩
   by_cases hi : i = 0
   · subst hi; exact key.1
-  · have e : descend np i = descend np 1 := by unfold descend; rw [if_neg hi, if_neg (by omega)]
+  · have e : descend np i = descend np 1 := by unfold descend; rw [ite_eq_right hi, ite_eq_right (by omega)]
     rw [e]; exact key.2
 
 /-- **The two halves of a place are apart**, with everything inside them (`+soft-rel`, at the
@@ -865,10 +865,10 @@ theorem softMake_half {p : SoftPart} {i : Nat} (hi : i < 2) {way : LazyWay} {sur
   unfold softMake at h
   unfold mkPiece
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h ⊢
+  · rw [ite_eq_left he] at h ⊢
     have h' : some (([] : List (LazyEnt LS)), s) = some (b, s') := h
     cases h'; rfl
-  · rw [if_neg he] at h ⊢
+  · rw [ite_eq_right he] at h ⊢
     cases hr : softRel p.node p.pre (2 + i) with
     | none =>
       rw [hr] at h
@@ -936,18 +936,18 @@ theorem mkPiece_half {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} 
     HalfG (softG s' j v b) v sur.ned (HoonSet.toList sur.lok) d := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     cases h
     unfold sureEmpty at he
     simp only [Bool.and_eq_true, decide_eq_true_eq] at he
     exact Or.inr ⟨rfl, he.1, (HoonSet.small_iff _).1 he.2⟩
   · have hs' := hs (by simpa using he)
-    rw [if_neg he] at h
+    rw [ite_eq_right he] at h
     cases h
     left
     have hg : HoonMap.get s'.sofp s.g.bo = some ⟨j, d.1, d.2⟩ := by
       rw [hs']; show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
     rw [softG_cons_some (e := ⟨s.g.bo, way, sur⟩) hg]
     simp [softG]
 
@@ -1014,13 +1014,13 @@ theorem softSplit_gate {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt
         (mkPiece_half e3 ?_ x) (mkPiece_half e4 (fun _ => rfl) y)
       intro hne
       unfold mkPiece at e3 e4
-      rw [if_neg (by rw [hne]; simp)] at e3
+      rw [ite_eq_right (by rw [hne]; simp)] at e3
       cases e3
       by_cases he : sureEmpty (⟨nt, lt⟩ : Sure LS) = true
-      · rw [if_pos he] at e4; cases e4; rfl
-      · rw [if_neg he] at e4; cases e4
+      · rw [ite_eq_left he] at e4; cases e4; rfl
+      · rw [ite_eq_right he] at e4; cases e4
         show HoonMap.get (HoonMap.put _ (_ + 1) _) _ = _
-        rw [HoonMap.get_put, if_neg (Nat.succ_ne_self _).symm]
+        rw [HoonMap.get_put, ite_eq_right (Nat.succ_ne_self _).symm]
 
 /-! ## 6. The state after `+soft-split` -/
 
@@ -1034,16 +1034,16 @@ theorem mkPiece_st {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s
         HoonMap.get s1.sofp s.g.bo = some ⟨j, d.1, d.2⟩)) := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     cases h
     exact ⟨rfl, rfl, Nat.le_refl _, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     cases h
     refine ⟨rfl, rfl, Nat.le_succ _, fun l hl => ?_, Or.inr ⟨rfl, rfl, ?_⟩⟩
     · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) l = _
-      rw [HoonMap.get_put, if_neg hl]
+      rw [HoonMap.get_put, ite_eq_right hl]
     · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
 
 /-- The labels after `mkPiece`: the old ones, and the label of the piece when it asks something. -/
 theorem mkPiece_labs {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
@@ -1052,13 +1052,13 @@ theorem mkPiece_labs {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} 
     HoonMap.get s.sofp l = some q ∨ (sureEmpty sur = false ∧ q = ⟨j, d.1, d.2⟩) := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h; cases h; exact Or.inl hq
-  · rw [if_neg he] at h; cases h
+  · rw [ite_eq_left he] at h; cases h; exact Or.inl hq
+  · rw [ite_eq_right he] at h; cases h
     have hq' : HoonMap.get (HoonMap.put s.sofp s.g.bo (⟨j, d.1, d.2⟩ : SoftPart)) l = some q := hq
     rw [HoonMap.get_put] at hq'
     by_cases hl : l = s.g.bo
-    · rw [if_pos hl] at hq'; cases hq'; exact Or.inr ⟨Bool.eq_false_iff.2 he, rfl⟩
-    · rw [if_neg hl] at hq'; exact Or.inl hq'
+    · rw [ite_eq_left hl] at hq'; cases hq'; exact Or.inr ⟨Bool.eq_false_iff.2 he, rfl⟩
+    · rw [ite_eq_right hl] at hq'; exact Or.inl hq'
 
 /-- **(NODES) after `+soft-make`** of a piece whose node is apart from the nodes of the labels
 of its call. -/
@@ -1068,8 +1068,8 @@ theorem mkPiece_nodes {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS}
     NodesOK s1.sofp := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h; cases h; exact hN
-  · rw [if_neg he] at h; cases h
+  · rw [ite_eq_left he] at h; cases h; exact hN
+  · rw [ite_eq_right he] at h; cases h
     exact hN.put _ _ (fun l q _ hq ho => hd (Bool.eq_false_iff.2 he) l q hq ho)
 
 /-- **The labels behind `+soft-split`** (for (REQ-NODES)): an old label, or a piece at a node inside the node of the
@@ -1098,8 +1098,8 @@ theorem nodes_rest {M : TM SoftPart} (hN : NodesOK M) {eo : Nat} {p : SoftPart} 
     (hn : Sub p.node n) : NApart n q.node := by
   rw [HoonMap.get_del] at hq
   by_cases hle : l = eo
-  · rw [if_pos hle] at hq; cases hq
-  · rw [if_neg hle] at hq
+  · rw [ite_eq_left hle] at hq; cases hq
+  · rw [ite_eq_right hle] at hq
     exact (hN eo l p q hg hq (fun e => hle e.symm) ho.symm).sub hn
 
 /-- `mkPiece` keeps a state well formed but for (DOM), when the call is open. -/
@@ -1108,8 +1108,8 @@ theorem mkPiece_w {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s 
     (hj : (HoonMap.get s.soft j).isSome = true) : StOKw s1 := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h; cases h; exact hw
-  · rw [if_neg he] at h; cases h
+  · rw [ite_eq_left he] at h; cases h; exact hw
+  · rw [ite_eq_right he] at h; cases h
     exact StOK_name hw ⟨j, d.1, d.2⟩ hj
 
 /-- **The state after `+soft-split` is well formed**, and its labels: the label of the entry is retired, every
@@ -1134,15 +1134,15 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
   have hA : StOK (⟨g1, s.soft, s.sofp⟩ : GenSf TM) :=
     StOK_prep hok hprep (fun o q hq x hx => by
       by_cases ho : o = p.o
-      · rw [if_pos ho] at hq; exact hK q hq x hx
-      · rw [if_neg ho] at hq; cases hq)
+      · rw [ite_eq_left ho] at hq; exact hK q hq x hx
+      · rw [ite_eq_right ho] at hq; cases hq)
       (NoPl.of_bond hok (fun x hx => by
         by_cases ho : x = p.o
         · rw [ho]; exact hok.sofp e.o p hg
-        · exact absurd (if_neg ho) hx) (fun o _ _ q hq => by
+        · exact absurd (ite_eq_right ho) hx) (fun o _ _ q hq => by
         by_cases ho : o = p.o
-        · rw [if_pos ho] at hq; exact hKp q hq
-        · rw [if_neg ho] at hq; cases hq))
+        · rw [ite_eq_left ho] at hq; exact hKp q hq
+        · rw [ite_eq_right ho] at hq; cases hq))
   have hB : StOK (⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ : GenSf TM) := hA.retire e.o
   have hj : (HoonMap.get s.soft p.o).isSome = true := hok.sofp e.o p hg
   obtain ⟨a1, a2, a3, a4, a5⟩ := mkPiece_st e3
@@ -1171,8 +1171,8 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
     by_cases hl : l < s.g.bo
     · rw [hold l hl, HoonMap.get_del] at hq
       by_cases hle : l = e.o
-      · rw [if_pos hle] at hq; cases hq
-      · rw [if_neg hle] at hq; exact Or.inl ⟨hl, hle, hq⟩
+      · rw [ite_eq_left hle] at hq; cases hq
+      · rw [ite_eq_right hle] at hq; exact Or.inl ⟨hl, hle, hq⟩
     · right
       refine ⟨by omega, ?_⟩
       by_cases hl3 : l = s3.g.bo
@@ -1185,13 +1185,13 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
               rw [HoonMap.get_del] at hq'
               by_cases hle : l = e.o
               · omega
-              · rw [if_neg hle] at hq'; exact absurd (hok.soft.lab l q hq').1 hl
+              · rw [ite_eq_right hle] at hq'; exact absurd (hok.soft.lab l q hq').1 hl
             · have eao' : _ = g1.bo + 1 := eao
               exfalso; omega
           · rw [a4' l hl0, HoonMap.get_del] at hq
             by_cases hle : l = e.o
             · omega
-            · rw [if_neg hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
+            · rw [ite_eq_right hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
         · rw [hl3, hgt] at hq
           cases hq
           exact ⟨rfl, by omega, ⟨_, List.mem_append_right _ (by rw [eb]; exact List.mem_singleton.2 rfl), hl3.symm⟩⟩
@@ -1203,7 +1203,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
             rw [HoonMap.get_del] at hq'
             by_cases hle : l = e.o
             · omega
-            · rw [if_neg hle] at hq'; exact absurd (hok.soft.lab l q hq').1 hl
+            · rw [ite_eq_right hle] at hq'; exact absurd (hok.soft.lab l q hq').1 hl
           · have hgh' : HoonMap.get s3.sofp s.g.bo = some ⟨p.o, d0.1, d0.2⟩ := by rw [← hbo1]; exact hgh
             rw [hl0, hgh'] at hq
             cases hq
@@ -1213,7 +1213,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
         · rw [a4' l hl0, HoonMap.get_del] at hq
           by_cases hle : l = e.o
           · omega
-          · rw [if_neg hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
+          · rw [ite_eq_right hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
   have hdom : SoftDom s' := by
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
       (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
@@ -1235,9 +1235,9 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
       · exact ⟨l, q, h1, rfl⟩
       · exact ⟨e.o, p, hg, h1.symm⟩
   refine ⟨hw'.ok hdom, hsoft, hgg, hle, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [hold e.o helt, HoonMap.get_del, if_pos rfl]
+  · rw [hold e.o helt, HoonMap.get_del, ite_eq_left rfl]
   · intro l hl hne
-    rw [hold l hl, HoonMap.get_del, if_neg hne]
+    rw [hold l hl, HoonMap.get_del, ite_eq_right hne]
   · intro l q hl hq
     rcases hlab l q hq with ⟨h1, _, _⟩ | ⟨_, h1, h2, h3⟩
     · omega
@@ -1342,8 +1342,8 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     have e0 : ((⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) :: R) = [(⟨e.o, e.sure, Noun.cell x y, f⟩ : Req)] ++ R := rfl
     have hq : HoonMap.get s.sofp (⟨e.o, e.sure, Noun.cell x y, f⟩ : Req).o = some p := hg
     rw [e0, pend_append, pend_one, atBond_at hq, takePend_at hq]
-    simp only [beq_self_eq_true, if_true]
-    rw [if_pos hnl]
+    simp only [beq_self_eq_true, ite_true]
+    rw [ite_eq_left hnl]
     cases pend s R p.o <;> rfl
   have hp' : pend s' (bh.map (fun b => (⟨b.o, b.sure, x, fh⟩ : Req)) ++
       bt.map (fun b => (⟨b.o, b.sure, y, ft⟩ : Req)) ++ R) p.o = (pend s R p.o).map fun R' =>

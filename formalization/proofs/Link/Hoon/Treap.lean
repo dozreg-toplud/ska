@@ -33,7 +33,7 @@ theorem dorF_refl (a : Noun) : dorF a a = true := by
 
 theorem korF_refl (f : Noun → Nat) (a : Noun) : korF f a a = true := by
   unfold korF
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
   exact dorF_refl a
 
 

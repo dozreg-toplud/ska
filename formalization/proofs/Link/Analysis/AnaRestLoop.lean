@@ -145,8 +145,8 @@ theorem jabF_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) {v w : ν} (g 
       simp [FinMap.put, this, h1]
   · rintro ⟨k', v', h1, rfl, rfl⟩
     by_cases e : k' = k
-    · subst e; simp only [FinMap.put, if_true, Option.some.injEq] at h1; subst h1; exact Or.inl ⟨rfl, rfl⟩
-    · simp only [FinMap.put, e, if_false] at h1
+    · subst e; simp only [FinMap.put, ite_true, Option.some.injEq] at h1; subst h1; exact Or.inl ⟨rfl, rfl⟩
+    · simp only [FinMap.put, e, ite_false] at h1
       exact Or.inr ⟨fun h => e (TKey.enc_inj _ _ h), k', v', h1, rfl, rfl⟩
 
 /-- The pre-order of `+rep:in` on the noun of a set lists its `rap`. -/
@@ -422,7 +422,7 @@ theorem lp_loc2 (hE : EvalFinAt) (nc : FinMap Bell (VarEntry FinMap)) (S : FinMa
     | some e =>
       rw [he, Option.bind_some] at hb
       by_cases hx : (∃ fb, s.get b = some (C e.nomm.toNoun fb)) ∧ WF s
-      · rw [if_pos hx] at hb
+      · rw [ite_eq_left hx] at hb
         obtain ⟨⟨fb, hfb⟩, hw⟩ := hx
         cases hg : efGo (accFt s) b.less e.nomm with
         | none => rw [hg] at hb; cases hb
@@ -431,7 +431,7 @@ theorem lp_loc2 (hE : EvalFinAt) (nc : FinMap Bell (VarEntry FinMap)) (S : FinMa
           cases hb
           exact lp_g2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr hE b e.nomm fb rr s
             hfb hw hg _ _ _ _
-      · rw [if_neg hx] at hb; cases hb
+      · rw [ite_eq_right hx] at hb; cases hb
   have hr := rep_gate_opt (fun M : FinMap Bell Noun => M.toNoun id) (onKey (st2 nc)) in.battery layer2 lpG2
     lpBell _ S.setNoun (Tree.of_isSet (FinMap.isSet_setNoun S)) M1 M2 (by rw [foldO_onKey]; exact h) hf
   have hb := lp_bell
@@ -578,10 +578,10 @@ theorem st1_fold (hA : AddsTo T nc T') : ∀ (L : List Bell) (K : Bell → Prop)
       · by_cases hc : c = x
         · subst hc; exact ⟨e, (false, false), hT', by simp, by rw [get_put']; simp; rfl⟩
         · obtain ⟨e', p, h1, h2, h3⟩ := (h c).1 (hk.resolve_right hc)
-          exact ⟨e', p, h1, by simp [hc, h2], by rw [get_put', if_neg hc]; exact h3⟩
+          exact ⟨e', p, h1, by simp [hc, h2], by rw [get_put', ite_eq_right hc]; exact h3⟩
       · have hc : c ≠ x := fun e => hk (Or.inr e)
         obtain ⟨h1, h2⟩ := (h c).2 (fun h' => hk (Or.inl h'))
-        exact ⟨by rw [get_put', if_neg hc]; exact h1, by simp [hc, h2]⟩
+        exact ⟨by rw [get_put', ite_eq_right hc]; exact h1, by simp [hc, h2]⟩
     have hd' := List.nodup_cons.1 hd
     obtain ⟨M1, hf, hinv⟩ := st1_fold hA L (fun c => K c ∨ c = x) _ _ hd'.2
       (fun b hb => ⟨fun h' => h'.elim (hL b (List.mem_cons_of_mem _ hb)).1 (fun e => hd'.1 (e ▸ hb)),
@@ -640,14 +640,14 @@ theorem st2_fold (hA : AddsTo T nc T') : ∀ (L : List Bell) (K : Bell → Prop)
         · by_cases hc : c = x
           · subst hc; exact ⟨e, rr.2, hT', by simp, by rw [get_put']; simp⟩
           · obtain ⟨e', p, h1, h2, h3⟩ := (h c).1 hk
-            exact ⟨e', p, h1, by simp [hc, h2], by rw [get_put', if_neg hc]; exact h3⟩
+            exact ⟨e', p, h1, by simp [hc, h2], by rw [get_put', ite_eq_right hc]; exact h3⟩
         · have hc : c ≠ x := fun e => hk (e ▸ hxK)
           obtain ⟨h1, h2⟩ := (h c).2 hk
-          exact ⟨by rw [get_put', if_neg hc]; exact h1, by simp [hc, h2]⟩
+          exact ⟨by rw [get_put', ite_eq_right hc]; exact h1, by simp [hc, h2]⟩
       obtain ⟨M2, hf, hinv⟩ := st2_fold hA L K _ _ G (fun b hb => hL b (List.mem_cons_of_mem _ hb)) h1 hG
       refine ⟨M2, ?_, hinv⟩
       have hex : (∃ fb, FinMap.get M x = some (C e.nomm.toNoun fb)) ∧ WF M := ⟨⟨_, h3⟩, wf_of_acc h⟩
-      simp only [foldO, st2, he, Option.bind_some, if_pos hex, accFt_of h, hr, Option.map_some]
+      simp only [foldO, st2, he, Option.bind_some, ite_eq_left hex, accFt_of h, hr, Option.map_some]
       exact hf
 
 open Classical in
@@ -815,7 +815,7 @@ noncomputable def decE (v : Noun) : Option (Nomm × Bool × Bool) :=
 
 theorem decE_spec {v : Noun} (h : ∃ e, v = Link.codeEntNoun e) : (decE v).map Link.codeEntNoun = some v := by
   unfold decE
-  rw [dif_pos h, Option.map_some, ← Classical.choose_spec h]
+  rw [dite_eq_left h, Option.map_some, ← Classical.choose_spec h]
 
 /-- **A well formed accumulator is the noun-valued image of a code table.** -/
 theorem typed_ex {M : FinMap Bell Noun} (hw : WF M) :

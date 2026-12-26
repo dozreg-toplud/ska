@@ -58,7 +58,7 @@ theorem allocRegs_ret : ∀ (ord : NeedOrd) (g : Gen TM), ShapeOK ord →
     obtain ⟨o2, n2, r2, p2, l2, e2⟩ := h2
     have hne : ¬(h = Need.none ∧ t = Need.none) :=
       fun hh => hnn ⟨by rw [← e1, hh.1]; rfl, by rw [← e2, hh.2]; rfl⟩
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     have le1 := o1.le
     have le2 := o2.le
     refine Ret.pure ⟨o1.trans o2, ?_, ?_, ⟨hne, p1, p2⟩, by simp [noLax, l1, l2], by simp [needToOrd, e1, e2]⟩
@@ -82,7 +82,7 @@ theorem allocRegs_ret : ∀ (ord : NeedOrd) (g : Gen TM), ShapeOK ord →
     obtain ⟨o2, n2, r2, p2, l2, e2⟩ := h2
     have hne : ¬(h = Need.none ∧ t = Need.none) :=
       fun hh => hnn ⟨by rw [← e1, hh.1]; rfl, by rw [← e2, hh.2]; rfl⟩
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     have le1 := o1.le
     have le2 := o2.le
     have le1' : g.re + 1 ≤ g1.re := le1
@@ -138,11 +138,11 @@ theorem SoftBlk.fresh {g g' : Gen TM} {b : Blob} {t : Jmp} {c : SoftCall} (hT : 
     (hb : g'.blocks = HoonMap.put g.blocks g.bo b) (ht : g'.tags = g.tags) (hbo : g'.bo = g.bo + 1)
     (htag : HoonMap.get g.tags g.bo = none) (hp : b.par = []) (hf : b.fin = Termin.hop t)
     (ho : t.there = c.out) (hpl : c.plain = g.bo) (hl : c.last = g.bo) : SoftBlk g' c := by
-  refine ⟨⟨b, t, by rw [hpl, hb, HoonMap.get_put, if_pos rfl], hp, hf, ho⟩, by rw [hpl, hbo]; exact Nat.lt_succ_self _,
+  refine ⟨⟨b, t, by rw [hpl, hb, HoonMap.get_put, ite_eq_left rfl], hp, hf, ho⟩, by rw [hpl, hbo]; exact Nat.lt_succ_self _,
     by rw [hpl, ht]; exact htag, fun hj => ?_, Or.inl (hl.trans hpl.symm)⟩
   obtain ⟨k, bk, tk, hk, hbk, hfk, etk, -⟩ := hj
   rw [hpl] at hk etk
-  rw [hb, HoonMap.get_put, if_neg (Nat.ne_of_lt hk)] at hbk
+  rw [hb, HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hk)] at hbk
   have h1 := (hT.loc.fin k bk hbk).tgt tk.there (by rw [hfk]; simp [finTargets])
   rw [etk, hT.fresh (Nat.le_refl _)] at h1
   cases h1
@@ -190,14 +190,14 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
     obtain ⟨g4, e4, rfl⟩ := liftS_law eq4
     have e4' : some ((), if s3.g.drop = true then s3.g else { s3.g with tags := HoonMap.put s3.g.tags s1.g.bo region }) =
         some ((), g4) := e4
-    rw [if_neg (by rw [d3]; simp)] at e4'
+    rw [ite_eq_right (by rw [d3]; simp)] at e4'
     cases e4'
     refine ⟨?_, ?_⟩
     · show HoonMap.get s3.g.blocks s.g.bo = _
-      rw [(hx3 d2).1, HoonMap.get_put, if_neg (by omega), (hx2 d1).1, HoonMap.get_put, if_neg (by omega),
-        (hx1 hd).1, HoonMap.get_put, if_pos rfl]
+      rw [(hx3 d2).1, HoonMap.get_put, ite_eq_right (by omega), (hx2 d1).1, HoonMap.get_put, ite_eq_right (by omega),
+        (hx1 hd).1, HoonMap.get_put, ite_eq_left rfl]
     · show HoonMap.get (HoonMap.put s3.g.tags s1.g.bo region) s.g.bo = none
-      rw [HoonMap.get_put, if_neg (by omega), (hx3 d2).2, (hx2 d1).2, (hx1 hd).2]
+      rw [HoonMap.get_put, ite_eq_right (by omega), (hx3 d2).2, (hx2 d1).2, (hx1 hd).2]
       exact (hf _ (Nat.le_refl _)).2.2.1
   have hc4 : HoonMap.get s4.soft call = some c := by rw [hsoft4, hsoft3, hsoft2, hsoft1]; exact hc
   have es4 : s4.soft = s.soft := by rw [hsoft4, hsoft3, hsoft2, hsoft1]
@@ -215,7 +215,7 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
     ⟨_, _, by simp [Comp.liftS, liftO, entNe, ofSure, hse], rfl, rfl⟩ fun e s7 h7 => ?_
   obtain ⟨rfl, rfl⟩ := h7
   have hsp : HoonMap.get (HoonMap.put s4.sofp s4.g.bo (⟨s1.g.bo, 1, 1⟩ : SoftPart)) s4.g.bo =
-      some ⟨s1.g.bo, 1, 1⟩ := by rw [HoonMap.get_put, if_pos rfl]
+      some ⟨s1.g.bo, 1, 1⟩ := by rw [HoonMap.get_put, ite_eq_left rfl]
   have blkO : Blk s4.g s1.g.bo := hbk4 _ (hb2.keep k3.keep)
   have blkH : Blk s4.g s2.g.bo := hbk4 _ hb3
   refine Ret.pure ⟨⟨kR.keep.trans (Keeps.same rfl rfl rfl (Nat.le_succ _)), kR.re⟩,
@@ -223,10 +223,10 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
     ?gone, ⟨({ c with head := s2.g.bo, last := s.g.bo } : SoftCall), ?there, ?ent⟩⟩
   case gone =>
     show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) call = none
-    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_del, ite_eq_left rfl]
   case there =>
     show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) (s.g.bo + 1) = _
-    rw [HoonMap.get_put, if_pos hbo1.symm]
+    rw [HoonMap.get_put, ite_eq_left hbo1.symm]
   case ent =>
     intro hd' hk
     have K : Keeps s.g ({ s4.g with bo := s4.g.bo + 1 } : Gen TM) :=
@@ -240,22 +240,22 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
     have hl' : s4.g.bo + 1 ≤ l := hl
     refine ⟨?_, ?_, ?_⟩
     · show HoonMap.get (HoonMap.put s4.sofp s4.g.bo _) l = none
-      rw [HoonMap.get_put, if_neg (by omega), ep4]; exact (hf l (by omega)).1
+      rw [HoonMap.get_put, ite_eq_right (by omega), ep4]; exact (hf l (by omega)).1
     · show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) l = none
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del, if_neg (by omega), es4]
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_del, ite_eq_right (by omega), es4]
       exact (hf l (by omega)).2.1
     · exact ⟨kR.keep.untag l (Or.inr (by omega)) (hf l (by omega)).2.2.1,
         (kR.keep.term hf.term).le (Nat.le_succ s4.g.bo)⟩
   case plain =>
     show HoonMap.get (HoonMap.put s4.sofp s4.g.bo _) s2.g.bo = none
-    rw [HoonMap.get_put, if_neg (by omega), ep4]; exact (hf _ (by omega)).1
+    rw [HoonMap.get_put, ite_eq_right (by omega), ep4]; exact (hf _ (by omega)).1
   case old => show s2.g.bo < s4.g.bo + 1; omega
   case sofp =>
     show HoonMap.get (HoonMap.put s4.sofp s4.g.bo _) l = HoonMap.get s.sofp l
-    rw [HoonMap.get_put, if_neg (by omega), ep4]
+    rw [HoonMap.get_put, ite_eq_right (by omega), ep4]
   case soft =>
     show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) l = HoonMap.get s.soft l
-    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del, if_neg hl, es4]
+    rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_del, ite_eq_right hl, es4]
   case goal =>
     have gate : GateOK ({ g := { s4.g with bo := s4.g.bo + 1 }, soft := HoonMap.put (HoonMap.del s4.soft call) s1.g.bo ({ c with head := s2.g.bo, last := s.g.bo } : SoftCall), sofp := HoonMap.put s4.sofp s4.g.bo ⟨s1.g.bo, 1, 1⟩ } : GenSf TM) s4.g.bo ⟨ned, HoonSet.empty⟩ := by
       refine ⟨fun h0 => HoonSet.mem_empty 0 h0, hreg.le kR.re, ⟨fun hn => ?_, fun sp hs => ?_⟩, fun sp hs => ?_⟩
@@ -263,7 +263,7 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
       · rw [hsp] at hs; cases hs
         exact ⟨({ c with head := s2.g.bo, last := s.g.bo } : SoftCall), (by
           show HoonMap.get (HoonMap.put _ s1.g.bo _) s1.g.bo = _
-          rw [HoonMap.get_put, if_pos rfl]), blkH, Or.inr Nat.one_ne_zero⟩
+          rw [HoonMap.get_put, ite_eq_left rfl]), blkH, Or.inr Nat.one_ne_zero⟩
       · rw [hsp] at hs; cases hs
         exact ⟨softLook_empty _, hnl, blkO⟩
     refine ⟨fun h0 => HoonSet.mem_empty 0 h0,
@@ -319,11 +319,11 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
     ⟨(hf0 l hl).1, by
       show HoonMap.get (HoonMap.put s0.soft call c) l = none
       have hl' : s0.g.bo ≤ l := hl
-      rw [HoonMap.get_put, if_neg (by omega)]; exact (hf0 l hl).2.1, (hf0 l hl).2.2⟩
+      rw [HoonMap.get_put, ite_eq_right (by omega)]; exact (hf0 l hl).2.1, (hf0 l hl).2.2⟩
   have hbo0 : ({ s0 with soft := HoonMap.put s0.soft call c } : GenSf TM).g.bo = s0.g.bo := rfl
   have hc : HoonMap.get ({ s0 with soft := HoonMap.put s0.soft call c } : GenSf TM).soft call = some c := by
     show HoonMap.get (HoonMap.put s0.soft call c) call = some c
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   refine (softBond_keeps region hf hc hcl hcb hreg hne hnp hnl hE hpc).mono fun r s' h => ?_
   obtain ⟨kR, hf', hg, ht, el, hsofp, hsoft, hgone, c', hc', hE'⟩ := h
   refine ⟨⟨kR, fun l hl p hp => ?_, ⟨fun l c0 hc0 => ?_, fun l hl _ => (hf' l hl).2.1, fun l c1 hc1 => ?new⟩⟩, hf', hg, ht,
@@ -338,7 +338,7 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
     · have hlc : l ≠ call := fun e => by rw [e, hgone] at hc1; cases hc1
       rw [hsoft l hlc hlo] at hc1
       have hc1' : HoonMap.get (HoonMap.put s0.soft call c) l = some c1 := hc1
-      rw [HoonMap.get_put, if_neg hlc] at hc1'
+      rw [HoonMap.get_put, ite_eq_right hlc] at hc1'
       exact Or.inl ⟨l, c1, hc1', SameBlk.refl c1⟩
   · have hl' : l < s0.g.bo := hl
     have := hsofp l (by show l ≠ s0.g.bo + 3; omega)
@@ -348,7 +348,7 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
     refine ⟨c0, ?_, rfl⟩
     rw [hsoft l hlc hlo]
     show HoonMap.get (HoonMap.put s0.soft call c) l = some c0
-    rw [HoonMap.get_put, if_neg hlc]; exact hc0
+    rw [HoonMap.get_put, ite_eq_right hlc]; exact hc0
   · rw [el] at he
     rw [List.mem_singleton.1 he]; show s0.g.bo ≤ s0.g.bo + 3; omega
   · rw [el] at hx
@@ -462,9 +462,9 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} 
   refine Ret.bind (P := fun nexArg s7 => ArgPost s6 s7 subNed nexArg) ?_ fun nexArg s7 A =>
     arg_copy (w := ⟨nexFol2.laz, jmp0 s5.g.bo⟩) hp hhp region hf P6 A (fun x hx => (hrg' x hx).1) hapart
   by_cases hsn : snd p bNed = true
-  · rw [if_pos hsn]
+  · rw [ite_eq_left hsn]
     exact Ret.pure (ArgPost.plain hf6 hregs6 hnp ht6)
-  · rw [if_neg hsn]
+  · rw [ite_eq_right hsn]
     have hne : subNed ≠ Need.none := fun e => hsn (by rw [← hto, e]; exact (hs p).1)
     refine Ret.bind (softNew_ret _ _ _ _ _ _ _ _ _ _ s6) fun _ s6a h6a => ?_
     exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2.1) (by omega) ht6.blk h6a hregs6 hne
@@ -607,7 +607,7 @@ theorem call_tail {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R
   have b06 : s.g.bo ≤ s6.g.bo := K.g.keep.bo
   have hret7 : Retire s s7 (goalEnts goal) := fun l p' hl => (hret l p' hl).imp (fun h => A.stay l p' h) id
   by_cases hsafe : safeFolFol q = true
-  · rw [if_pos hsafe]
+  · rw [ite_eq_left hsafe]
     refine Ret.bind (P := fun r s' => r = (⟨ofSure Sure.bunt, nexArg.th⟩ : NextL LS) ∧ s7 = s')
       (Ret.pure ⟨rfl, rfl⟩) fun r s' h => ?_
     obtain ⟨rfl, rfl⟩ := h
@@ -639,7 +639,7 @@ theorem call_tail {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R
     · rcases hx with h | h
       · exact Or.inl (hnew x (A.regs x h))
       · exact (hWr x h).elim
-  · rw [if_neg hsafe]
+  · rw [ite_eq_right hsafe]
     refine (cons_core hp hq hhp hhq region nexArg.th A.fresh A.need (GoalOK.bunt s7) A.th
       (fun e he g hg => by cases hg)
       ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩).mono
@@ -688,7 +688,7 @@ theorem call_rest {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R
     exact Ret.pure (ArgPost.plain hf0 hreg0 hnp ht0)
   · have : s6.isSoft cb = true := by
       rw [es]; show (HoonMap.get (HoonMap.put s0.soft cb c) cb).isSome = true
-      rw [HoonMap.get_put, if_pos rfl]; rfl
+      rw [HoonMap.get_put, ite_eq_left rfl]; rfl
     rw [this]
     exact softBond_arg region hf0 hnone hcl ht0.blk es hreg0 (hsof hs1) hnp hnl hE hpc
 
@@ -763,7 +763,7 @@ theorem runKeepsE_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
     -- the call that is dropped
     by_cases hdrop : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
     · obtain ⟨laz, th, rfl, hd⟩ := hdrop
-      simp only [hd, if_true]
+      simp only [hd, ite_true]
       have A : ArgPost s s Need.none ⟨ofSure Sure.bunt, th⟩ :=
         ⟨KeepsF.refl s, hf, GoalOK.bunt s, h0.2, fun e he => (by cases he),
           fun x hx => (by rw [lazRegs_bunt] at hx; cases hx), fun _ _ h => h⟩

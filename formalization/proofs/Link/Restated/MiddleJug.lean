@@ -127,7 +127,7 @@ theorem rdTest_eq {rd : M Nat (M Nat Unit)} {rd' : Nat → List Nat} (h : RdOf r
     · simpa using hne
     · have hm : memJu rd p o := (h p o).2 ho
       have hin : (o, ()) ∈ Treap.tap (Treap.del (getJu rd p) t) := by
-        rw [Treap.mem_tap, Treap.get_del, if_neg hne]
+        rw [Treap.mem_tap, Treap.get_del, ite_eq_right hne]
         exact hm
       rw [he] at hin
       cases hin
@@ -136,9 +136,9 @@ theorem rdTest_eq {rd : M Nat (M Nat Unit)} {rd' : Nat → List Nat} (h : RdOf r
     rintro ⟨o, u⟩ ho
     rw [Treap.mem_tap, Treap.get_del] at ho
     by_cases e : o = t
-    · rw [if_pos e] at ho
+    · rw [ite_eq_left e] at ho
       cases ho
-    · rw [if_neg e] at ho
+    · rw [ite_eq_right e] at ho
       have := ha o ((h p o).1 ho)
       exact e (by simpa using this)
 
@@ -162,8 +162,8 @@ theorem rewriteHopT_eq (bl : Map Blob) {rd : M Nat (M Nat Unit)} {rd' : Nat → 
     | some nex =>
       simp only [Option.bind_some]
       by_cases hb : nex.body ≠ []
-      · rw [if_pos hb, if_pos hb]
-      · rw [if_neg hb, if_neg hb]
+      · rw [ite_eq_left hb, ite_eq_left hb]
+      · rw [ite_eq_right hb, ite_eq_right hb]
         have hb' : nex.body = [] := by simpa using hb
         cases hf : nex.fin with
         | hop t =>

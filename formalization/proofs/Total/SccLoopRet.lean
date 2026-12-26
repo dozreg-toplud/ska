@@ -133,7 +133,7 @@ theorem efFold_ret (nm : Bell → Option Nomm) (D : Bell → Prop) :
     refine efFold_ret nm D l _ (fun c => ?_) (fun b' hb' => hl b' (List.mem_cons_of_mem _ hb'))
     by_cases h : c = b
     · subst h; simp [hDb]
-    · simp only [h, if_false]; exact hf c
+    · simp only [h, ite_false]; exact hf c
 
 /-- **One SCC of the loop returns**: its members get flags, the others keep theirs. -/
 theorem sccStep_ret (nm : Bell → Option Nomm) (ft : FlagTab) (S : List Bell)

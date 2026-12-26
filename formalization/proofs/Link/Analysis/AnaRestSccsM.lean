@@ -108,14 +108,14 @@ theorem popLoop_map {f : V → W} (hf : Function.Injective f) (v : V) :
       intro x
       by_cases hx : x = p
       · subst hx
-        rw [if_pos rfl, if_pos rfl]
-      · rw [if_neg hx, if_neg (fun e => hx (hf e)), h x]
+        rw [ite_eq_left rfl, ite_eq_left rfl]
+      · rw [ite_eq_right hx, ite_eq_right (fun e => hx (hf e)), h x]
     rw [List.map_cons, popLoop_cons, popLoop_cons]
     by_cases hv : v = p
     · subst hv
-      rw [if_pos rfl, if_pos rfl]
+      rw [ite_eq_left rfl, ite_eq_left rfl]
       exact ⟨rfl, rfl, hc⟩
-    · rw [if_neg hv, if_neg (fun e => hv (hf e))]
+    · rw [ite_eq_right hv, ite_eq_right (fun e => hv (hf e))]
       exact popLoop_map hf v stk (p :: out) _ _ hc
 
 theorem enter_rel {f : V → W} (hf : Function.Injective f) (v : V) {a : St V} {a' : St W} (h : StRel f a a') :
@@ -127,8 +127,8 @@ theorem enter_rel {f : V → W} (hf : Function.Injective f) (v : V) {a : St V} {
     show (if f x = f v then some a'.idx else a'.vis (f x)) = if x = v then some a.idx else a.vis x
     by_cases hx : x = v
     · subst hx
-      rw [if_pos rfl, if_pos rfl, h.idx]
-    · rw [if_neg hx, if_neg (fun e => hx (hf e)), h.vis]
+      rw [ite_eq_left rfl, ite_eq_left rfl, h.idx]
+    · rw [ite_eq_right hx, ite_eq_right (fun e => hx (hf e)), h.vis]
   · show f v :: a'.stk = (v :: a.stk).map f
     rw [h.stk]
     rfl
@@ -136,8 +136,8 @@ theorem enter_rel {f : V → W} (hf : Function.Injective f) (v : V) {a : St V} {
     show (if f x = f v then true else a'.cur (f x)) = if x = v then true else a.cur x
     by_cases hx : x = v
     · subst hx
-      rw [if_pos rfl, if_pos rfl]
-    · rw [if_neg hx, if_neg (fun e => hx (hf e)), h.cur]
+      rw [ite_eq_left rfl, ite_eq_left rfl]
+    · rw [ite_eq_right hx, ite_eq_right (fun e => hx (hf e)), h.cur]
   · exact h.fin
 
 theorem kidsLoop_some (G : Gr V) (rec : V → List V → St V → Option (Nat × St V)) (k : V) (ks : List V) (lo : Nat)
@@ -210,13 +210,13 @@ theorem connect_map {f : V → W} (hf : Function.Injective f) (G : Gr V) :
     obtain ⟨e, h1⟩ := hr
     rw [e, h1.stk]
     by_cases hi : a.idx = r.1
-    · rw [if_pos hi, if_pos hi]
+    · rw [ite_eq_left hi, ite_eq_left hi]
       refine OptRel.map (popLoop_map hf v r.2.stk [] r.2.cur r'.2.cur h1.cur) (fun q q' hq => ?_)
       refine ⟨rfl, ⟨h1.idx, h1.vis, hq.2.1, hq.2.2, ?_⟩⟩
       show q'.1 :: r'.2.fin = (q.1 :: r.2.fin).map (List.map f)
       rw [hq.1, h1.fin]
       rfl
-    · rw [if_neg hi, if_neg hi]
+    · rw [ite_eq_right hi, ite_eq_right hi]
       exact ⟨e, h1⟩
 
 theorem outer_some (G : Gr V) (n : Nat) (v : V) (kids : List V) (rest : Gr V) (acc : St V) {i : Nat}
@@ -487,7 +487,7 @@ theorem cover_sccs (nc : FinMap Bell (VarEntry FinMap)) (sccs : List (FinMap Bel
         · assumption
         · omega
       · rintro ⟨e, he⟩
-        rw [if_pos (newGraph_vert_of he)] at hc
+        rw [ite_eq_left (newGraph_vert_of he)] at hc
         exact List.count_pos_iff.1 (by omega)
     have hk : ∀ (S : List Bell) (x : Bell),
         x ∈ (FinMap.rap (Treap.silt S : FinMap Bell Unit)).map Prod.fst ↔ x ∈ S :=

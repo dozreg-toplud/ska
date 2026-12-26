@@ -126,12 +126,12 @@ theorem knitFold_eq (one two : Sock) : So.knitFold one two = So.knit one two ∨
       simp only [So.knitFold, So.knit]
       by_cases h : Ca.con l r = Cape.no
       · right
-        simp only [h, if_true, true_and]
+        simp only [h, ite_true, true_and]
         unfold Ca.con at h
         split at h
         · rename_i e; exact ⟨d1, d2, by rw [e.1], by rw [e.2]⟩
         · cases h
-      · left; simp only [h, if_false]; rw [con_ne_no h]
+      · left; simp only [h, ite_false]; rw [con_ne_no h]
 
 theorem hed_knit {one two : Sock} (h1 : one ≠ Sock.void) (h2 : two ≠ Sock.void) :
     So.hed (So.knit one two) = one := by
@@ -317,24 +317,24 @@ theorem pullLoop_fits : ∀ (axe : Nat) (c : Cape) (d n m : Noun), 1 ≤ axe →
             simp only [FitsCape, Noun.cell.injEq] at hf
             obtain ⟨rfl, rfl⟩ := hf
             by_cases hc : cap axe = 2
-            · simp only [hc, if_true] at hs ⊢
+            · simp only [hc, ite_true] at hs ⊢
               exact ih _ hlt Cape.yes _ _ _ hpos rfl hs
-            · simp only [hc, if_false] at hs ⊢
+            · simp only [hc, ite_false] at hs ⊢
               exact ih _ hlt Cape.yes _ _ _ hpos rfl hs
           | cell ch ct =>
             simp only [FitsCape] at hf
             rcases hf with hno | ⟨dh', dt', nh', nt', hd, hn, hh, ht⟩
             · simp only [Bool.and_eq_true] at hno
               by_cases hc : cap axe = 2
-              · simp only [hc, if_true] at hs ⊢
+              · simp only [hc, ite_true] at hs ⊢
                 exact ih _ hlt _ _ _ _ hpos (FitsCape_isNo hno.1 _ _) hs
-              · simp only [hc, if_false] at hs ⊢
+              · simp only [hc, ite_false] at hs ⊢
                 exact ih _ hlt _ _ _ _ hpos (FitsCape_isNo hno.2 _ _) hs
             · cases hd; cases hn
               by_cases hc : cap axe = 2
-              · simp only [hc, if_true] at hs ⊢
+              · simp only [hc, ite_true] at hs ⊢
                 exact ih _ hlt _ _ _ _ hpos hh hs
-              · simp only [hc, if_false] at hs ⊢
+              · simp only [hc, ite_false] at hs ⊢
                 exact ih _ hlt _ _ _ _ hpos ht hs
 
 /-- **`+pull:so` and Nock 0.**  If a noun fits a sock, its part at an axis
@@ -477,7 +477,7 @@ theorem darnUp_eq (two : Sock) (k : Nat) (s : Sock) (acc : List (Nat × Sock)) :
       if k = 2 then So.darnUp (So.knit two s) acc else So.darnUp (So.knit s two) acc := by
   by_cases hk : k = 2
   · subst hk; simp [So.darnUp]
-  · rw [if_neg hk]
+  · rw [ite_eq_right hk]
     match k, hk with
     | 0, _ => rfl
     | 1, _ => rfl
@@ -529,13 +529,13 @@ theorem darnDown_fits : ∀ (axe : Nat) (one two : Sock) (acc : List (Nat × Soc
         simp only at he
         split at hd
         · rename_i hcap
-          rw [if_pos hcap] at he
+          rw [ite_eq_left hcap] at he
           obtain ⟨h', he', rfl⟩ := Option.map_eq_some_iff.mp he
           have := ih _ hlt _ _ _ ((2, t) :: ctx) h v h' s (hed_fits h1) h2 he'
             (Forall2.cons ⟨rfl, tel_fits h1⟩ hc) hd
           simpa [plug] using this
         · rename_i hcap
-          rw [if_neg hcap] at he
+          rw [ite_eq_right hcap] at he
           obtain ⟨t', he', rfl⟩ := Option.map_eq_some_iff.mp he
           have := ih _ hlt _ _ _ ((3, h) :: ctx) t v t' s (tel_fits h1) h2 he'
             (Forall2.cons ⟨rfl, hed_fits h1⟩ hc) hd
@@ -625,7 +625,7 @@ theorem hugeMk_blank : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun),
         cases l with
         | false => simp at h
         | true =>
-          simp only [if_true] at h
+          simp only [ite_true] at h
           have ih1 := hugeMk_blank d1h _ _ _ hl (isNo_hed h2)
           have ih2 := hugeMk_blank d1t _ _ _ h (isNo_tel h2)
           cases c1 with
@@ -664,7 +664,7 @@ theorem hugeMk_sound : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 n : Noun),
         cases l with
         | false => simp at h
         | true =>
-          simp only [if_true] at h
+          simp only [ite_true] at h
           cases hc1 : c1.isNo with
           | true => exact FitsCape_isNo hc1 _ _
           | false =>
@@ -709,7 +709,7 @@ theorem app_blank : ∀ (c : Cape) (s : Sock), s.Blank → (Ca.app c s).Blank :=
     unfold Ca.app
     split
     · exact ⟨cs, ds, rfl, hcs⟩
-    · rw [if_pos (Or.inl rfl)]; exact dunno_blank
+    · rw [ite_eq_left (Or.inl rfl)]; exact dunno_blank
   | cell ch ct ih1 ih2 =>
     intro s hs
     have hs' := hs
@@ -745,7 +745,7 @@ theorem app_fits : ∀ (c : Cape) (s : Sock) (n : Noun), Fits s n → Fits (Ca.a
       unfold Ca.app
       split
       · exact hf
-      · rw [if_pos (Or.inl rfl)]; exact fits_dunno _
+      · rw [ite_eq_left (Or.inl rfl)]; exact fits_dunno _
   | cell ch ct ih1 ih2 =>
     intro s n hf
     cases s with

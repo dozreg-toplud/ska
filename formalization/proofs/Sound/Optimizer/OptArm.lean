@@ -46,10 +46,10 @@ theorem optLoop_need {fuel : Nat} {P : Passes Map} : ∀ (n : Nat) {s s' : Strai
     obtain ⟨r, hr, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨a, b⟩ := optimizeOnce_need hr
     by_cases hc : r.1 = true
-    · rw [if_pos hc] at h
+    · rw [ite_eq_left hc] at h
       obtain ⟨a', b'⟩ := optLoop_need n h
       exact ⟨a'.trans a, b'.trans b⟩
-    · rw [if_neg hc] at h
+    · rw [ite_eq_right hc] at h
       cases h; exact ⟨a, b⟩
 
 /-- **(O1): `+optimize` keeps the need and the argument count**, for any passes. -/

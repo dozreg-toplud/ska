@@ -84,14 +84,14 @@ theorem plainOf_spec {bl : Map Blob} {p : Nat} {t : SPlain} (h : plainOf bl p = 
   have hmd := (immInto_spec himm).2
   refine ⟨b, l, r, hb, heq, ?_, ?_, himm, by simpa using hu⟩
   · by_cases e : md = l
-    · rw [if_pos e]; exact Or.inr ⟨e.symm, rfl⟩
-    · rw [if_neg e]
+    · rw [ite_eq_left e]; exact Or.inr ⟨e.symm, rfl⟩
+    · rw [ite_eq_right e]
       rcases hmd with h1 | h1
       · exact absurd h1 e
       · exact Or.inl ⟨rfl, h1.symm⟩
   · by_cases e : md = l
-    · rw [if_pos e]; intro h1; exact hlr (e.symm.trans h1)
-    · rw [if_neg e]; exact e
+    · rw [ite_eq_left e]; intro h1; exact hlr (e.symm.trans h1)
+    · rw [ite_eq_right e]; exact e
 
 /-! ## Counting the mentions of a test register -/
 
@@ -560,10 +560,10 @@ theorem plain_tree2 {bl out out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Nat �
     · exact ho' h1
     · omega
   refine ⟨b, nb, nf, hb, ?_, root, fun k bk hk hbk => ?_, fun k hko hkR => ?_, fun k hk => ?_, hle, rfl⟩
-  · rw [HoonMap.get_put, if_pos rfl]
+  · rw [HoonMap.get_put, ite_eq_left rfl]
     refine congrArg some (congrArg (fun B => (⟨b.par, B ++ nb, nf⟩ : Blob)) (List.filter_congr fun op _ => ?_))
     cases op <;> rfl
-  · rw [HoonMap.get_put, if_neg (hRo k hk)] at hbk
+  · rw [HoonMap.get_put, ite_eq_right (hRo k hk)] at hbk
     by_cases hku : k ∈ used
     · obtain ⟨b2, hb2, ok⟩ := nodes k hku
       rw [hb2] at hbk; cases hbk; exact ok
@@ -575,14 +575,14 @@ theorem plain_tree2 {bl out out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Nat �
         · exact absurd hk hkp
         · rw [hab k hk.1] at hbk; cases hbk
   · have hku : k ∉ used := fun h => hkR (hus k h)
-    rw [HoonMap.get_put, if_neg hko, fr k hku, get_foldl_del, if_neg (fun h => hkR (Or.inl h))]
+    rw [HoonMap.get_put, ite_eq_right hko, fr k hku, get_foldl_del, ite_eq_right (fun h => hkR (Or.inl h))]
   · have hko : k ≠ o := fun e => by omega
     have hkp : k ∉ pl.map Prod.fst := fun h => by have := hold k h; omega
     have hku : k ∉ used := fun h => by
       rcases hus k h with h1 | h1
       · exact hkp h1
       · omega
-    rw [HoonMap.get_put, if_neg hko, fr k hku, get_foldl_del, if_neg hkp]
+    rw [HoonMap.get_put, ite_eq_right hko, fr k hku, get_foldl_del, ite_eq_right hkp]
     exact hab k (by omega)
 
 end Opt

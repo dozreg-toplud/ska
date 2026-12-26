@@ -34,15 +34,15 @@ theorem needToOrd_eq_none {n : Need} : needToOrd n = NeedOrd.none ↔ n = Need.n
 theorem needToOrd_consNeed (a b : Need) : needToOrd (consNeed a b) = consOrd (needToOrd a) (needToOrd b) := by
   unfold consNeed consOrd
   by_cases h : a = Need.none ∧ b = Need.none
-  · rw [if_pos h, if_pos ⟨needToOrd_eq_none.2 h.1, needToOrd_eq_none.2 h.2⟩]; rfl
-  · rw [if_neg h, if_neg (fun h' => h ⟨needToOrd_eq_none.1 h'.1, needToOrd_eq_none.1 h'.2⟩)]; rfl
+  · rw [ite_eq_left h, ite_eq_left ⟨needToOrd_eq_none.2 h.1, needToOrd_eq_none.2 h.2⟩]; rfl
+  · rw [ite_eq_right h, ite_eq_right (fun h' => h ⟨needToOrd_eq_none.1 h'.1, needToOrd_eq_none.1 h'.2⟩)]; rfl
 
 theorem needToOrd_wrap (n a b : Need) :
     needToOrd (wrapN (split3 n).1 (consNeed a b)) = ordRebuild (needToOrd n) (needToOrd (consNeed a b)) := by
   unfold consNeed
   by_cases h : a = Need.none ∧ b = Need.none
-  · rw [if_pos h]; cases n <;> rfl
-  · rw [if_neg h]; cases n <;> rfl
+  · rw [ite_eq_left h]; cases n <;> rfl
+  · rw [ite_eq_right h]; cases n <;> rfl
 
 theorem ordHalves_ord (n : Need) :
     ordHalves (needToOrd n) = (if n.isLax then (NeedOrd.none, NeedOrd.none)
@@ -52,7 +52,7 @@ theorem ordHalves_ord (n : Need) :
 theorem sureLook_step (axe : Nat) (h1 : ¬ axe ≤ 1) (new : NeedOrd) :
     sureLook axe new = ordRebuild new (if cap axe = 2 then consOrd (sureLook (mas axe) (ordHalves new).1)
       (ordHalves new).2 else consOrd (ordHalves new).1 (sureLook (mas axe) (ordHalves new).2)) := by
-  rw [sureLook]; rw [dif_neg h1]
+  rw [sureLook]; rw [dite_eq_right h1]
 
 /-- **The shape of one look**: `+sure-require-look` at one axis does on the need what the trap of `+look-ord`
 does on its shape. -/
@@ -87,15 +87,15 @@ theorem lookPath_ord : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
         intro n hnl lop g g' n' lop' h
         rw [lookPath_step n hnl axe h1] at h
         rw [sureLook_step axe h1, ordHalves_ord, hnl]
-        simp only [Bool.false_eq_true, if_false]
+        simp only [Bool.false_eq_true, ite_false]
         by_cases hc : cap axe = 2
-        · simp only [hc, if_true] at h ⊢
+        · simp only [hc, ite_true] at h ⊢
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
           obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h''
           rw [needToOrd_wrap, needToOrd_consNeed, ih (mas axe) hml hm _ lop g g1 x lop1 hx]
-        · simp only [hc, if_false] at h ⊢
+        · simp only [hc, ite_false] at h ⊢
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -104,7 +104,7 @@ theorem lookPath_ord : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
       cases n with
       | lax g0 r p q =>
         rw [lookPath.eq_def] at h
-        simp only [dif_neg h1] at h
+        simp only [dite_eq_right h1] at h
         obtain ⟨w, g1, -, h⟩ := bindC_some h
         rw [key (Need.this w) rfl _ _ _ _ _ h, sureLook_step axe h1, sureLook_step axe h1]
         rfl
@@ -124,13 +124,13 @@ theorem lookFold_ord : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
       unfold Comp.lookStep
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         rfl
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
-          rw [if_neg ha1, if_neg ha0, lookPath_ord a (by omega) n lop g g1 n1 lop1 hs]
+        · simp only [ha1, ha0, ite_false] at hs
+          rw [ite_eq_right ha1, ite_eq_right ha0, lookPath_ord a (by omega) n lop g g1 n1 lop1 hs]
     rw [List.foldlM_cons, step]
     exact lookFold_ord l n1 lop1 g1 g' n' lop' h
 
@@ -229,9 +229,9 @@ theorem proxy_frame {r o p : Nat} {g g' : Gen TM} (e : proxy r o g = some (p, g'
     g'.blocks = g.blocks ∧ g'.tags = g.tags ∧ g'.bo = g.bo ∧ g'.drop = g.drop := by
   unfold proxy at e
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at e
+  · rw [ite_eq_left hd] at e
     cases e; exact ⟨rfl, rfl, rfl, rfl⟩
-  · rw [if_neg hd] at e
+  · rw [ite_eq_right hd] at e
     obtain ⟨t, -, et⟩ := Option.map_eq_some_iff.mp e
     cases et; exact ⟨rfl, rfl, rfl, rfl⟩
 
@@ -245,9 +245,9 @@ theorem emit_fields (b : Blob) (g : Gen TM) :
       (g.drop = false → g'.blocks = HoonMap.put g.blocks g.bo b)) := by
   refine ⟨_, _, emit_eq b g, rfl, ?_⟩
   by_cases hd : g.drop = true
-  · rw [if_pos hd]
+  · rw [ite_eq_left hd]
     exact ⟨rfl, rfl, rfl, rfl, fun _ => rfl, fun h => by rw [hd] at h; cases h⟩
-  · rw [if_neg hd]
+  · rw [ite_eq_right hd]
     exact ⟨rfl, rfl, rfl, rfl, fun h => absurd h hd, fun _ => rfl⟩
 
 /-- `+copy-tag` to two labels by the fields of the state, at a block with a tag. -/
@@ -283,10 +283,10 @@ theorem insertHop_fields {a o1 o2 : Nat} {g : Gen TM} (hh : HopB g a) :
       fun _ => ⟨b, j, hb, hp, hf, rfl⟩⟩
 
 private theorem gpn {ν : Type} (m : TM ν) (v : ν) {k k' : Nat} (h : k' ≠ k) :
-    HoonMap.get (HoonMap.put m k v) k' = HoonMap.get m k' := by rw [HoonMap.get_put, if_neg h]
+    HoonMap.get (HoonMap.put m k v) k' = HoonMap.get m k' := by rw [HoonMap.get_put, ite_eq_right h]
 
 private theorem gpe {ν : Type} (m : TM ν) (v : ν) (k : Nat) :
-    HoonMap.get (HoonMap.put m k v) k = some v := by rw [HoonMap.get_put, if_pos rfl]
+    HoonMap.get (HoonMap.put m k v) k = some v := by rw [HoonMap.get_put, ite_eq_left rfl]
 
 private theorem gps {ν : Type} (m : TM ν) (v : ν) (k k' : Nat) (h : (HoonMap.get m k').isSome = true) :
     (HoonMap.get (HoonMap.put m k v) k').isSome = true := by
@@ -465,13 +465,13 @@ theorem meet_all : ∀ n : Nat,
     · intro o l t g hn hP hlt hO
       rw [meet.eq_def]
       by_cases ht : t = Need.none
-      · rw [if_pos ht]; exact Ret.pure (KeepsR.refl g)
-      rw [if_neg ht]
+      · rw [ite_eq_left ht]; exact Ret.pure (KeepsR.refl g)
+      rw [ite_eq_right ht]
       by_cases hmv : movable (needToOrd l) (needToOrd t) = true
-      · rw [if_pos hmv]
+      · rw [ite_eq_left hmv]
         refine Ret.bind (meetMoves_ret t l g hP.1 hmv) fun ops g1 k1 => ?_
         exact (addOps_retR ((hP.keep k1.keep).2.1.blk) ops).mono fun _ _ h => k1.trans h.1
-      rw [if_neg hmv]
+      rw [ite_eq_right hmv]
       have htn : needToOrd t ≠ NeedOrd.none := fun h => ht (needToOrd_eq_none.1 h)
       cases l with
       | none => simp [needToOrd, MeetO, htn] at hO

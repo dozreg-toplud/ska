@@ -139,7 +139,7 @@ theorem finAtS_of_naryL {N : Needs} (hc : CodeOK libT code) {b : Bell} {nm nmc :
     obtain ⟨hnb, hf2⟩ := hfall
     obtain ⟨y, hreb, hrun⟩ := hf2 (escH (gul := gul) (σ := σ) code need e) q trace gul
     have hL : LegitCall code need b true [y] :=
-      ⟨by rw [hcb]; rfl, by rw [if_pos rfl]; exact ⟨y, rfl, Reb.fits hb hreb⟩⟩
+      ⟨by rw [hcb]; rfl, by rw [ite_eq_left rfl]; exact ⟨y, rfl, Reb.fits hb hreb⟩⟩
     obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
     have hM : Mink libT gul trace subj b.fol r := (nomm_agree libT gul code hc hin hb trace r).2 ⟨fuel, hr⟩
     obtain ⟨m, hm'⟩ := (nomm_agree libT gul code hc (hc b nmc hcb) hb trace r).1 hM

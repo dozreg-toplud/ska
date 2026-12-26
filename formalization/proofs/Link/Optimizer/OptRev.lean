@@ -37,8 +37,8 @@ theorem revStepO_eq (bl : TreapMap Hoon.mugF Blob) (ts : S) (acc : TreapMap Hoon
   unfold revStepO revStepC
   simp only [h]
   by_cases hm : o ∈ HoonSet.toList ts
-  · rw [if_pos hm, if_pos hm]; exact foldlM_some_jmp o _ acc
-  · rw [if_neg hm, if_neg hm]
+  · rw [ite_eq_left hm, ite_eq_left hm]; exact foldlM_some_jmp o _ acc
+  · rw [ite_eq_right hm, ite_eq_right hm]
 
 theorem revFold (bl : TreapMap Hoon.mugF Blob) (ts : S) : ∀ (ks : List Nat) (acc : TreapMap Hoon.mugF (List Nat)),
     (∀ k ∈ ks, (HoonMap.get bl k).isSome) →

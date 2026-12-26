@@ -73,12 +73,12 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     have keep : Annot lib T.code P (n3 (A 2) b c) (Nomm.n2 a d (some (bl, k, ka))) :=
       Annot.direct (i1 ha) (i2 hd) hc hy hg hka
     by_cases hok : inlTry T S q bl k = true
-    · rw [if_pos hok, Option.map_eq_some_iff] at e
+    · rw [ite_eq_left hok, Option.map_eq_some_iff] at e
       obtain ⟨m, hm, e⟩ := e
       subst e
       by_cases hs : inlineMax < nommSize m
-      · rw [if_pos hs]; exact keep
-      · rw [if_neg hs]
+      · rw [ite_eq_left hs]; exact keep
+      · rw [ite_eq_right hs]
         simp only [inlTry, Bool.and_eq_true] at hok
         obtain ⟨⟨-, hq⟩, -⟩ := hok
         refine Annot.inline (g := bl.fol) (i1 ha) (fun x gul hx => ?_) ?_
@@ -88,7 +88,7 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
           subst this
           exact hmg
         · exact (hgo bl m hm).mono (fun y ⟨x, gul, hx, hmy⟩ => hy x gul y hx hmy)
-    · rw [if_neg hok, Option.some.injEq] at e
+    · rw [ite_eq_right hok, Option.some.injEq] at e
       subst e; exact keep
   | inline _ ht _ hfs i1 i2 =>
     intro nm' e

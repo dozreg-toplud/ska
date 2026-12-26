@@ -329,11 +329,11 @@ theorem subst_sound {st stC : Store} (hC : stC.OK) {base : Nat}
       | void => exact hs.elim
       | _ => cases hv
     | false =>
-      simp only [cond_false]
+      simp only [Bool.cond_false]
       cases hb : Nat.blt i base with
       | true =>
         have hi : i < base := (Nat.blt_eq).mp hb
-        simp only [cond_true]
+        simp only [Bool.cond_true]
         refine fits_mkWhenS hC fun hc => ?_
         rw [hagree i hi] at hc
         refine ih S y hs (h0 ?_) (h1 ?_)
@@ -345,7 +345,7 @@ theorem subst_sound {st stC : Store} (hC : stC.OK) {base : Nat}
           · rw [(Nat.blt_eq).mpr h'] at hb; cases hb
           · exact h'
         obtain ⟨n, rfl⟩ : ∃ n, i = base + n := ⟨i - base, by omega⟩
-        simp only [cond_false]
+        simp only [Bool.cond_false]
         rw [show base + n - base = n by omega, axisPathK_eq]
         have key : ∀ S', fits stC S' s → (∀ c, ∃ a b, rho s c n = C a b) → fits stC (Knowledge.subst stC base S' k) y := by
           intro S' hs' hr
@@ -359,7 +359,7 @@ theorem subst_sound {st stC : Store} (hC : stC.OK) {base : Nat}
           cases hca : Knowledge.cellAt stC p S with
           | true => exact key S hs fun c => cellAt_rho hC hp hca hs c
           | false =>
-            simp only [cond_false]
+            simp only [Bool.cond_false]
             cases hk : (Knowledge.slotP stC p S).keyOf with
             | none => trivial
             | some m =>
@@ -367,7 +367,7 @@ theorem subst_sound {st stC : Store} (hC : stC.OK) {base : Nat}
               cases hcb : Knowledge.cellAt stC p (Knowledge.strip stC m S) with
               | false => trivial
               | true =>
-                simp only [cond_true]
+                simp only [Bool.cond_true]
                 refine fits_mkWhenS hC fun hc => ?_
                 have hs' := strip_sound hC hc hs
                 exact key _ hs' fun c => cellAt_rho hC hp hcb hs' c

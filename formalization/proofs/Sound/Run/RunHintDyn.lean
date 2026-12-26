@@ -54,7 +54,7 @@ theorem pastIfL_re (snd : Nomm → NeedOrd → Bool) (nex : NextL LS) (nom : Nom
     liftS (pastIfL snd nex nom region) (reS s) = some (nex', reS s') ∧ s'.g.re = s.g.re := by
   by_cases hc : HoonSet.small nex.laz.sure.lok = true ∧ snd nom (needToOrd nex.laz.sure.ned) = true
   · unfold pastIfL at h ⊢
-    rw [if_pos hc] at h ⊢
+    rw [ite_eq_left hc] at h ⊢
     have h' : some (nex, s) = some (nex', s') := h
     cases h'
     exact ⟨rfl, rfl⟩
@@ -62,7 +62,7 @@ theorem pastIfL_re (snd : Nomm → NeedOrd → Bool) (nex : NextL LS) (nom : Nom
     · exact (hc ⟨h1, h2⟩).elim
     · refine ⟨?_, rfl⟩
       unfold pastIfL
-      rw [if_neg hc]
+      rw [ite_eq_right hc]
       have hd' : (reS s).g.drop = false := hd
       simp [liftS, emit, oo, emir, setTag, hd', bind, StateT.bind, pure, StateT.pure, liftO, entNe, he]
       refine ⟨?_, ?_⟩

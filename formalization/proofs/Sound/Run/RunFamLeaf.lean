@@ -176,23 +176,23 @@ theorem FamHome.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob)
     (fun k e hk => Or.inl hk) (fun r _ => rfl) (fun y b' hb' x hx => by
       rw [get_unpM_emitS] at hb'
       by_cases hy : y = s.g.bo
-      · rw [if_pos hy] at hb'; cases hb'
+      · rw [ite_eq_left hy] at hb'; cases hb'
         exact Or.inl (hp x hx)
-      · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩)
-  · rw [get_unpM_emitS, if_neg (hne o c hc)]
+      · rw [ite_eq_right hy] at hb'; exact Or.inr ⟨b', hb', hx⟩)
+  · rw [get_unpM_emitS, ite_eq_right (hne o c hc)]
   · rw [get_unpM_emitS] at hb'
     by_cases hy : y = s.g.bo
-    · rw [if_pos hy] at hb'; cases hb'
+    · rw [ite_eq_left hy] at hb'; cases hb'
       exact Or.inl (hb x hx)
-    · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+    · rw [ite_eq_right hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
   · rw [get_unpM_emitS] at hb'
     by_cases hy : y = s.g.bo
-    · rw [if_pos hy] at hb'; cases hb'
+    · rw [ite_eq_left hy] at hb'; cases hb'
       rcases List.mem_append.1 hx with hx | hx
       · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
         exact Or.inl (hb x (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)))
       · exact Or.inl (hb x (List.mem_append_right _ hx))
-    · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+    · rw [ite_eq_right hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
 
 /-- A register below `re-gen` that is in no family stays in none across a frame of the families. -/
 theorem FamFr.noFam {sa sb : GenSf TM} (h : FamFr sa sb) {x : Nat} (n : NoFam sa x) (hx : x < sa.g.re) :
@@ -210,29 +210,29 @@ theorem FamHome.hop {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : s
     FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   have hbond : ∀ o c, HoonMap.get sa.soft o = some c →
       HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o := fun o c hc => by
-    rw [hU, if_neg (Nat.ne_of_lt (hok.key_lt hc))]
+    rw [hU, ite_eq_right (Nat.ne_of_lt (hok.key_lt hc))]
   refine (fun (k : FamHome sb ∧ FamFr sa sb) => ⟨k.1, k.2, FamKeep.same hso hbond⟩) ?_
   refine h.frame hok hso hbond (fun y b' hb' x hx => ?_) (fun y b' hb' x hx => ?_)
     (fun k e hk => Or.inl (by rw [← hcond]; exact hk)) (fun r _ => by rw [hcond]) (fun y b' hb' x hx => by
       rw [hU] at hb'
       by_cases hy : y = sa.g.bo
-      · rw [if_pos hy] at hb'; cases hb'
+      · rw [ite_eq_left hy] at hb'; cases hb'
         rw [hp0] at hx; cases hx
-      · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩)
+      · rw [ite_eq_right hy] at hb'; exact Or.inr ⟨b', hb', hx⟩)
   · rw [hU] at hb'
     by_cases hy : y = sa.g.bo
-    · rw [if_pos hy] at hb'; cases hb'
+    · rw [ite_eq_left hy] at hb'; cases hb'
       exact absurd hx (hb0 x)
-    · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+    · rw [ite_eq_right hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
   · rw [hU] at hb'
     by_cases hy : y = sa.g.bo
-    · rw [if_pos hy] at hb'; cases hb'
+    · rw [ite_eq_left hy] at hb'; cases hb'
       refine absurd ?_ (hb0 x)
       rcases List.mem_append.1 hx with hx | hx
       · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
         exact List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)
       · exact List.mem_append_right _ hx
-    · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
+    · rw [ite_eq_right hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
 
 /-- **(FAM-HOME) across ops put in front of ONE block that is the block of no bond**, when the ops name registers that
 are in no family and the proxies are the same (`FamHome.prep` at one block). -/
@@ -252,20 +252,20 @@ theorem FamHome.prep1 {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hok' 
       (HoonMap.get (unpM sa.g) y).map fun b => ⟨b.par, (if y = o then K else []) ++ b.body, b.fin⟩ := by
     intro y
     by_cases hy : y = o
-    · rw [hy, hat, hb, if_pos rfl]; rfl
-    · rw [if_neg hy]
+    · rw [hy, hat, hb, ite_eq_left rfl]; rfl
+    · rw [ite_eq_right hy]
       by_cases hlt : y < sa.g.bo
       · rw [hfr y hy hlt]
         cases HoonMap.get (unpM sa.g) y <;> rfl
       · rw [hnone sa hok y (Nat.le_of_not_lt hlt), hnone sb hok' y (by rw [hbo]; exact Nat.le_of_not_lt hlt)]
         rfl
   have hKb : ∀ o' c, HoonMap.get sa.soft o' = some c → (if o' = o then K else []) = [] := fun o' c hc => by
-    rw [if_neg (fun e => by rw [e, ho] at hc; cases hc)]
+    rw [ite_eq_right (fun e => by rw [e, ho] at hc; cases hc)]
   obtain ⟨a, b⟩ := h.prep hok hso hcond (K := fun y => if y = o then K else []) hunp
     (fun y p hp x hx => by
       by_cases hy : y = o
-      · rw [if_pos hy] at hp; exact hK p hp x hx
-      · rw [if_neg hy] at hp; cases hp) hKb
+      · rw [ite_eq_left hy] at hp; exact hK p hp x hx
+      · rw [ite_eq_right hy] at hp; cases hp) hKb
   refine ⟨a, b, FamKeep.same hso (fun o' c hc => ?_)⟩
   rw [hunp, hKb o' c hc]
   cases HoonMap.get (unpM sa.g) o' <;> rfl
@@ -362,7 +362,7 @@ theorem FamHome.emitRe {sa s : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hoks 
     · exact k1.noFam hn
   obtain ⟨h2, f2⟩ := h1.emit hoks b hreg hpr
   exact ⟨h2, f1.trans f2 hre, k1.trans (FamKeep.same rfl (fun o c hc => by
-    rw [get_unpM_emitS, if_neg (hne o c hc)]))⟩
+    rw [get_unpM_emitS, ite_eq_right (hne o c hc)]))⟩
 
 /-- (GOAL-FREE) and (PEND-FAM) of a need without entries whose registers are in no family. -/
 theorem FamG.ofSureFree {s : GenSf TM} {sur : Sure LS} (h : FamHome s)

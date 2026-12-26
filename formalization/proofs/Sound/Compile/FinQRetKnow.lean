@@ -42,7 +42,7 @@ theorem kc_go {fold : Bool} {dat : Bell → Option Datum} {res : Bell → Sock �
   | Nomm.n0 a, _, _, _, h, hk => by
     have h0 : a = 0 := hk
     subst h0
-    simp only [knowGo, if_true, Option.some.injEq] at h
+    simp only [knowGo, ite_true, Option.some.injEq] at h
     subst h
     exact (rfl : (0 : Nat) = 0)
   | Nomm.n1 _, _, _, _, _, hk => hk.elim

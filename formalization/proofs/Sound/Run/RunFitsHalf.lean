@@ -31,7 +31,7 @@ theorem softOk_half {axs : List (Nat × Nat)} {nd pr x r i : Nat} (hi : i < 2) (
   | some a =>
     by_cases hn : nd = 0
     · simp [softOk, hl, hn] at h
-    · simp only [softOk, hl, if_neg hn] at h
+    · simp only [softOk, hl, ite_eq_right hn] at h
       cases hg : gep pr (Hoon.pegF (2 + i) x) with
       | none => rw [hg] at h; simp at h
       | some y0 =>
@@ -62,12 +62,12 @@ theorem softOk_half {axs : List (Nat × Nat)} {nd pr x r i : Nat} (hi : i < 2) (
               · have hc2 : cap pr = 2 := by rw [hcap]; simp [cap]
                 refine ⟨?_, by simp [mas]⟩
                 unfold descend softHalves
-                simp only [if_neg hn, if_neg h1, if_neg hp0, if_pos hc2]
+                simp only [ite_eq_right hn, ite_eq_right h1, ite_eq_right hp0, ite_eq_left hc2]
                 simp
               · have hc3 : cap pr ≠ 2 := by rw [hcap]; simp [cap]
                 refine ⟨?_, by simp [mas]⟩
                 unfold descend softHalves
-                simp only [if_neg hn, if_neg h1, if_neg hp0, if_neg hc3]
+                simp only [ite_eq_right hn, ite_eq_right h1, ite_eq_right hp0, ite_eq_right hc3]
                 simp
             rw [hd.1]
             rw [hd.2, zpeg_left x hx] at hmas

@@ -128,7 +128,7 @@ theorem consOrd_none {a b : NeedOrd} (h : consOrd a b = NeedOrd.none) : a = Need
 theorem consOrd_pair {a b : NeedOrd} (h : ¬ (a = NeedOrd.none ∧ b = NeedOrd.none)) :
     consOrd a b = NeedOrd.pair a b := by
   unfold consOrd
-  rw [if_neg h]
+  rw [ite_eq_right h]
 
 /-- `msgNone` of a normal shape is `%none` only at `%none`. -/
 theorem msgNone_none : ∀ (d : NeedOrd) (less : Cape), SNormO d → msgNone d less = NeedOrd.none → d = NeedOrd.none
@@ -262,13 +262,13 @@ theorem msgOne_this_pesW (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (less : Cap
   | pair p q =>
     simp only [SNormO] at hd
     cases less with
-    | cell lh lt => simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, if_true]; exact key p q hd.1 hd.2.1 hd.2.2 lh lt
+    | cell lh lt => simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]; exact key p q hd.1 hd.2.1 hd.2.2 lh lt
     | no => simp only [msgOne]; trivial
     | yes => simp only [msgOne]; trivial
   | both p q =>
     simp only [SNormO] at hd
     cases less with
-    | cell lh lt => simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, if_true]; exact key p q hd.1 hd.2.1 hd.2.2 lh lt
+    | cell lh lt => simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]; exact key p q hd.1 hd.2.1 hd.2.2 lh lt
     | no => simp only [msgOne]; trivial
     | yes => simp only [msgOne]; trivial
   | none => exact hc.elim
@@ -314,8 +314,8 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
   | none =>
     intro old less np hn ho hk
     by_cases e : needToOrd Need.none = old
-    · rw [msgOrdKept.eq_def, if_pos e] at hk; cases hk; exact pesW_self _ hn
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · rw [msgOrdKept.eq_def, ite_eq_left e] at hk; cases hk; exact pesW_self _ hn
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | lax a b => simp only [SNormO] at ho
       | none => exact absurd rfl e
@@ -333,8 +333,8 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
   | this r =>
     intro old less np hn ho hk
     by_cases e : needToOrd (Need.this r) = old
-    · rw [msgOrdKept.eq_def, if_pos e] at hk; cases hk; exact pesW_self _ hn
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · rw [msgOrdKept.eq_def, ite_eq_left e] at hk; cases hk; exact pesW_self _ hn
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | lax a b => simp only [SNormO] at ho
       | this => exact absurd rfl e
@@ -354,8 +354,8 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
     have hn' := hn
     simp only [SNormN] at hn'
     by_cases e : needToOrd (Need.pair h t) = old
-    · rw [msgOrdKept.eq_def, if_pos e] at hk; cases hk; exact pesW_self _ hn
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · rw [msgOrdKept.eq_def, ite_eq_left e] at hk; cases hk; exact pesW_self _ hn
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | lax a b => simp only [SNormO] at ho
       | this => simp only [needToOrd] at hk; cases hk; trivial
@@ -411,8 +411,8 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
     have hn' := hn
     simp only [SNormN] at hn'
     by_cases e : needToOrd (Need.both r h t) = old
-    · rw [msgOrdKept.eq_def, if_pos e] at hk; cases hk; exact pesW_self _ hn
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · rw [msgOrdKept.eq_def, ite_eq_left e] at hk; cases hk; exact pesW_self _ hn
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | lax a b => simp only [SNormO] at ho
       | this => simp only [needToOrd] at hk; cases hk; trivial
@@ -546,9 +546,9 @@ theorem bakeGo_norm : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (ou
             | Need.pair x y => (Need.both r0 x y, r.2)
             | _ => (Need.this r0, r.2)).1
           by_cases c : l.1 = Need.none ∧ r.1 = Need.none
-          · have e2 : consNeed l.1 r.1 = Need.none := by unfold consNeed; rw [if_pos c]
+          · have e2 : consNeed l.1 r.1 = Need.none := by unfold consNeed; rw [ite_eq_left c]
             rw [e2]; trivial
-          · have e2 : consNeed l.1 r.1 = Need.pair l.1 r.1 := by unfold consNeed; rw [if_neg c]
+          · have e2 : consNeed l.1 r.1 = Need.pair l.1 r.1 := by unfold consNeed; rw [ite_eq_right c]
             rw [e2]
             show SNormN (Need.both r0 l.1 r.1)
             simp only [SNormN]

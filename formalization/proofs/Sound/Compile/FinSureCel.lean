@@ -34,11 +34,11 @@ theorem sureNoneG_front {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need}
     (hlt : ∀ y ∈ flattenNeed tgt, y < g.re) : FrontCel g g' ∧ g.re ≤ g'.re := by
   unfold sureNoneG at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     have h' : some ((), g) = some ((), g') := h
     cases h'
     exact ⟨FrontCel.refl g, Nat.le_refl _⟩
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => simp [crashM] at h
     | some u' =>
@@ -110,8 +110,8 @@ theorem sureLoopG_front (o : Nat) :
     | this d =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; simp [crashM] at h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; simp [crashM] at h
+      · rw [ite_eq_right hrd] at h
         exact ⟨frontCel_addOps h (OpsCel.of_noSplit (fun p hp => by
           simp only [List.mem_singleton] at hp; subst hp; rfl)), by rw [addOps_re h]; exact Nat.le_refl _⟩
     | lax gg d th tt =>
@@ -130,8 +130,8 @@ theorem sureLoopG_front (o : Nat) :
     | both d th tt =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; simp [crashM] at h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; simp [crashM] at h
+      · rw [ite_eq_right hrd] at h
         obtain ⟨u0, g0, h0, h⟩ := bindC_some h
         obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
         have hnd' : (d :: (flattenNeed th ++ flattenNeed tt)).Nodup := hnd
@@ -256,11 +256,11 @@ theorem sureNoneG_once {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} 
     FrontO (fun d => d ∈ flattenNeed tgt ∨ (g.re ≤ d ∧ d < g'.re)) g g' ∧ g.re ≤ g'.re := by
   unfold sureNoneG at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     have h' : some ((), g) = some ((), g') := h
     cases h'
     exact ⟨FrontO.refl _ g, Nat.le_refl _⟩
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => simp [crashM] at h
     | some u' =>
@@ -370,8 +370,8 @@ theorem sureLoopG_once (o : Nat) :
     | this d =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; simp [crashM] at h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; simp [crashM] at h
+      · rw [ite_eq_right hrd] at h
         exact ⟨frontO_addOps_in h (nodup_one d) (fun y hy => hy), by rw [addOps_re h]; exact Nat.le_refl _⟩
     | lax gg d th tt =>
       simp only [sureLoopG] at h
@@ -394,8 +394,8 @@ theorem sureLoopG_once (o : Nat) :
     | both d th tt =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; simp [crashM] at h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; simp [crashM] at h
+      · rw [ite_eq_right hrd] at h
         obtain ⟨u0, g0, h0, h⟩ := bindC_some h
         obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
         have hnd' : (d :: (flattenNeed th ++ flattenNeed tt)).Nodup := hnd

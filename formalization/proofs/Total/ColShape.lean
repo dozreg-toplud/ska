@@ -201,7 +201,7 @@ theorem lokLess_eq (lok : S) (less : Cape) :
 theorem lokStep_some (less : Cape) (acc : S) {a : Nat} (ha : a ≠ 0) :
     lokStep less (some acc) a = some (if axeInCape a less then acc else HoonSet.put acc a) := by
   unfold lokStep axeInLessCape
-  rw [if_neg ha]; rfl
+  rw [ite_eq_right ha]; rfl
 
 theorem lokFold_some (less : Cape) : ∀ (l : List Nat) (acc : S), 0 ∉ l →
     ∃ s, l.foldl (lokStep less) (some acc) = some s ∧
@@ -215,8 +215,8 @@ theorem lokFold_some (less : Cape) : ∀ (l : List Nat) (acc : S), 0 ∉ l →
     refine ⟨s, hs, fun y hy => ?_⟩
     rcases hm y hy with h1 | h1
     · by_cases c : axeInCape a less = true
-      · rw [if_pos c] at h1; exact Or.inl h1
-      · rw [if_neg c] at h1
+      · rw [ite_eq_left c] at h1; exact Or.inl h1
+      · rw [ite_eq_right c] at h1
         rcases (HoonSet.mem_put _ _ _).1 h1 with rfl | h1
         · exact Or.inr List.mem_cons_self
         · exact Or.inl h1
@@ -237,7 +237,7 @@ theorem lookFold_some : ∀ (l : List Nat) (ned : NeedOrd), 0 ∉ l → ∃ w, l
     have ha : a ≠ 0 := fun e => h (e ▸ List.mem_cons_self)
     have hv : ∃ v, Comp.lookStep ned a = some v := by
       unfold Comp.lookStep
-      rw [if_neg ha]
+      rw [ite_eq_right ha]
       split <;> exact ⟨_, rfl⟩
     obtain ⟨v, hv⟩ := hv
     obtain ⟨w, hw⟩ := lookFold_some r v (fun h' => h (List.mem_cons_of_mem _ h'))
@@ -350,7 +350,7 @@ theorem allocRegsB_ret : ∀ (ord : NeedOrd) (g : Gen TM), AllocB ord →
     obtain ⟨o2, n2, r2, p2, e2⟩ := h2
     have hne : ¬(h = Need.none ∧ t = Need.none) :=
       fun hh => hnn ⟨by rw [← e1, hh.1]; rfl, by rw [← e2, hh.2]; rfl⟩
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     have le1 := o1.le
     have le2 := o2.le
     refine Ret.pure ⟨o1.trans o2, ?_, ?_, ⟨hne, p1, p2⟩, by simp [needToOrd, e1, e2]⟩
@@ -374,7 +374,7 @@ theorem allocRegsB_ret : ∀ (ord : NeedOrd) (g : Gen TM), AllocB ord →
     obtain ⟨o2, n2, r2, p2, e2⟩ := h2
     have hne : ¬(h = Need.none ∧ t = Need.none) :=
       fun hh => hnn ⟨by rw [← e1, hh.1]; rfl, by rw [← e2, hh.2]; rfl⟩
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     have le1 := o1.le
     have le2 := o2.le
     have le1' : g.re + 1 ≤ g1.re := le1
@@ -407,7 +407,7 @@ theorem collapseShapeS_ret {nex : NextL LS} (cape : Cape) (g : Gen TM) (ha : nex
   obtain ⟨nedF, g', e, p⟩ := allocRegsB_ret o g ao
   refine ⟨nedF, g', ?_, p.1, p.2.1, p.2.2.1, p.2.2.2.1, p.2.2.2.2 ▸ ao⟩
   unfold collapseShapeS
-  rw [if_neg (by rw [ha]; exact fun h => h rfl), ho]
+  rw [ite_eq_right (by rw [ha]; exact fun h => h rfl), ho]
   simp only [Option.bind_some, e, Option.map_some]
 
 end Formalization.SkaModel.Total

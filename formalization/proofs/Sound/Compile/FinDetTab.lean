@@ -107,8 +107,8 @@ theorem leO_msgOrdKept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd), S
   | this =>
     intro old less np hn ho h
     by_cases e : NeedOrd.this = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at h; cases h; exact leO_refl _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at h; cases h; exact leO_refl _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases old with
       | this => exact absurd rfl e
       | lax _ _ => exact ho.elim
@@ -122,8 +122,8 @@ theorem leO_msgOrdKept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd), S
   | both a b _ _ =>
     intro old less np hn ho h
     by_cases e : NeedOrd.both a b = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at h; cases h; exact leO_refl _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at h; cases h; exact leO_refl _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases old with
       | lax _ _ => exact ho.elim
       | this => simp only [Option.some.injEq] at h; subst h; exact leO_this _
@@ -141,8 +141,8 @@ theorem leO_msgOrdKept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd), S
   | pair a b iha ihb =>
     intro old less np hn ho h
     by_cases e : NeedOrd.pair a b = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at h; cases h; exact leO_refl _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at h; cases h; exact leO_refl _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases old with
       | lax _ _ => exact ho.elim
       | this => simp only [Option.some.injEq] at h; subst h; exact leO_this _

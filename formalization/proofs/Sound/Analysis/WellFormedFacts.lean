@@ -320,7 +320,7 @@ theorem foldDark_wf_of_some {S S' : Sock} (e : foldDark S = some S') : WellForme
     exact foldDarkGo_wf_of_some c d r hr
 
 private theorem msgSock_same (a : Sock) : msgSock a a = some a := by
-  unfold msgSock; rw [if_pos rfl]
+  unfold msgSock; rw [ite_eq_left rfl]
 
 theorem msgSock_foldDarkGo : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r →
     msgSock (Sock.mk c d) (Sock.mk r.1 r.2) = some (Sock.mk r.1 r.2)
@@ -331,14 +331,14 @@ theorem msgSock_foldDarkGo : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldD
     have i2 := msgSock_foldDarkGo ct dt r' hr
     split
     · unfold msgSock
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       rfl
     · rename_i hno
       split
       · exact msgSock_same _
       · rename_i hne
         unfold msgSock
-        rw [if_neg (by
+        rw [ite_eq_right (by
           intro e
           simp only [Sock.mk.injEq, Cape.cell.injEq] at e
           exact hne ⟨e.1.1.symm, e.1.2.symm⟩)]
@@ -478,7 +478,7 @@ theorem wf_patchProd {new : Sock} (hn : WellFormed new) :
     by_cases ha : a = 0
     · subst ha; rw [patchProd_zero]; exact hS
     by_cases hv : S = Sock.void
-    · subst hv; rw [patchProd]; simp only [if_neg (by simp [ha] : ¬ A a = A 0), if_true]; exact wf_void
+    · subst hv; rw [patchProd]; simp only [ite_eq_right (by simp [ha] : ¬ A a = A 0), ite_true]; exact wf_void
     rw [patchProd_atom new ha hv]
     cases hp : So.pull new a with
     | none => exact wf_void
@@ -506,7 +506,7 @@ noncomputable def tabOnWF (tab : Tab) : Tab := fun s f =>
   @ite _ (WellFormed s) (Classical.propDecidable _) (tab s f) none
 
 theorem tabOnWF_eq {tab : Tab} {s : Sock} (hs : WellFormed s) (f : Noun) : tabOnWF tab s f = tab s f := by
-  unfold tabOnWF; rw [@if_pos _ (Classical.propDecidable _) hs]
+  unfold tabOnWF; rw [@ite_eq_left _ (Classical.propDecidable _) hs]
 
 /-- What a run of the recursion `go` gives on a well-formed subject sock: a
 well-formed product, and the same result from `go'` (the recursion with the
@@ -521,11 +521,11 @@ theorem callStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF g
     WellFormed out.prod.sock ∧ callStep (tabOnWF tab) go' mk bc df s f gen = some (out, gen') := by
   unfold callStep at h ⊢
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
-  · rw [if_pos hv] at h ⊢
+  · rw [ite_eq_left hv] at h ⊢
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨wf_void, rfl⟩
-  rw [if_neg hv] at h ⊢
+  rw [ite_eq_right hv] at h ⊢
   have dflt : ∀ (o : FolOut) (g : Gen), some (o, g) = some (out, gen') → o.prod = Anno.dunno →
       WellFormed out.prod.sock ∧ some (o, g) = some (out, gen') := by
     intro o g e hp
@@ -549,13 +549,13 @@ theorem callStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF g
   simp only at h ⊢
   split at h
   · rename_i hc
-    rw [if_pos hc]
+    rw [ite_eq_left hc]
     simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h ⊢
     obtain ⟨i, hi, rfl, rfl⟩ := h
     obtain ⟨w, e⟩ := IH _ _ _ _ _ _ _ _ hs hi
     exact ⟨w, i, e, rfl, rfl⟩
   · rename_i hc
-    rw [if_neg hc, tabOnWF_eq hs]
+    rw [ite_eq_right hc, tabOnWF_eq hs]
     simp only [Option.bind_eq_some_iff] at h ⊢
     obtain ⟨dd, hd, h⟩ := h
     refine ⟨?_, dd, hd, h⟩
@@ -570,8 +570,8 @@ theorem meanArm_wf {go go' : FolGo} (IH : GoWF go go') {tag : Nat} {h : FolOut} 
     (hm : meanArm go tag h mk bc gen = some r) : meanArm go' tag h mk bc gen = some r := by
   unfold meanArm at hm ⊢
   split at hm
-  · rename_i hc; rw [if_pos hc]; exact hm
-  · rename_i hc; rw [if_neg hc]
+  · rename_i hc; rw [ite_eq_left hc]; exact hm
+  · rename_i hc; rw [ite_eq_right hc]
     simp only [Option.bind_eq_some_iff] at hm ⊢
     obtain ⟨bat, hb, hm⟩ := hm
     refine ⟨bat, hb, ?_⟩
@@ -657,12 +657,12 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
     simp only [folStep, hs] at h ⊢
     split at h
     · rename_i hx
-      rw [if_pos hx]
+      rw [ite_eq_left hx]
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨wf_void, rfl⟩
     · rename_i hx
-      rw [if_neg hx]
+      rw [ite_eq_right hx]
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h ⊢
       obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, s', hd, rfl, rfl⟩ := h
       obtain ⟨w1, e1⟩ := IH _ _ _ _ _ _ _ _ hsub h1
@@ -672,10 +672,10 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
     simp only [folStep, hs] at h ⊢
     split at h
     · rename_i hp
-      rw [if_pos hp]
+      rw [ite_eq_left hp]
       exact IH _ _ _ _ _ _ _ _ hsub h
     · rename_i hp
-      rw [if_neg hp]
+      rw [ite_eq_right hp]
       simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h ⊢
       obtain ⟨⟨q1, g1⟩, h1, rfl, rfl⟩ := h
       obtain ⟨w1, e1⟩ := IH _ _ _ _ _ _ _ _ hsub h1
@@ -688,14 +688,14 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
     · rename_i hc
       obtain ⟨w, e⟩ := IH _ _ _ _ _ _ _ _ hsub h
       refine ⟨w, _, e1', ?_⟩
-      simp only [if_pos hc]
+      simp only [ite_eq_left hc]
       exact e
     · rename_i hc
       simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨arm, harm, ⟨fr, g3⟩, h3, rfl, rfl⟩ := h
       obtain ⟨w3, e3⟩ := IH _ _ _ _ _ _ _ _ hsub h3
       refine ⟨w3, _, e1', ?_⟩
-      simp only [if_neg hc, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq]
+      simp only [ite_eq_right hc, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq]
       exact ⟨arm, meanArm_wf IH wh harm, _, e3, rfl, rfl⟩
   | op11c x y h1 h2 f =>
     simp only [folStep, hs] at h ⊢

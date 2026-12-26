@@ -64,8 +64,8 @@ theorem lerfGate_noSofp {D : Nat → Prop} (l : Need) (oLaz : Nat) (sur : Sure L
   obtain ⟨t, lop⟩ := p
   simp only
   by_cases hn : t = Need.none
-  · rw [if_pos hn, if_pos hn]; exact NoSofpAt.pure ()
-  · rw [if_neg hn, if_neg hn]; exact NoSofpAt.lift _
+  · rw [ite_eq_left hn, ite_eq_left hn]; exact NoSofpAt.pure ()
+  · rw [ite_eq_right hn, ite_eq_right hn]; exact NoSofpAt.lift _
 
 /-! ## 2. The product of the case has the parts of `lo` -/
 
@@ -365,7 +365,7 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hp0 laz
   unfold sixNextLC at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
-  · rw [if_pos hne, liftS_bind] at h
+  · rw [ite_eq_left hne, liftS_bind] at h
     obtain ⟨ler, s1, hl, h2⟩ := bind_some h
     have e1 : s1.soft = sa.soft := (liftS_soft hl).1
     have e2 : s1.sofp = sa.sofp := liftS_sofp hl
@@ -379,7 +379,7 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
     obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
       (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once)) hVL
     exact ⟨S, P', R', g⟩
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
     obtain ⟨S, P, R, g, _⟩ := six_next_simple_H (gul := gul) env code hE rp rq rr p q r hp hq hr laz th region hnone sa sb nex h
       hp0 hok hG hpre

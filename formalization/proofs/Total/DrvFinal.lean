@@ -221,12 +221,12 @@ theorem finalStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
     | some nd => exact ⟨nd, rfl, snormO_shapeOK nd (ht.hot k nd hh)⟩
     | none =>
       by_cases hs : k ∈ scc
-      · simp only [if_pos hs]
+      · simp only [ite_eq_left hs]
         refine ⟨_, rfl, ?_⟩
         cases h1 : Drv.get ml k with
         | some n => exact snormO_shapeOK n (hml k n h1)
         | none => trivial
-      · simp only [if_neg hs]
+      · simp only [ite_eq_right hs]
         obtain ⟨s, hs', hn⟩ := ho b hb nm hinl k hk hh hs
         rw [hc, hs']
         exact ⟨s.need, rfl, snormO_shapeOK _ hn⟩
@@ -304,15 +304,15 @@ theorem sweepOne_cok {T : Drv.Tab} {scc : List Bell} {top : Drv.Tbl NeedOrd} (x 
   unfold Drv.sweepOne at h
   cases hr : Drv.get x.1.ran b with
   | none =>
-    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [hr, Bool.not_true, Bool.false_eq_true, ite_false] at h
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
     exact Drv.sweepMember_ok hs hx.1 hx.2
   | some r =>
     cases hd : ((Drv.kids T scc b).any fun k => decide (r ≤ (Drv.get x.1.chg k).getD 0)) with
-    | false => simp only [hr, hd, Bool.not_false, if_true] at h; cases h; exact hx
+    | false => simp only [hr, hd, Bool.not_false, ite_true] at h; cases h; exact hx
     | true =>
-      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, ite_false] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
       exact Drv.sweepMember_ok hs hx.1 hx.2
@@ -328,8 +328,8 @@ theorem sweepLoop_cok {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl NeedO
       Drv.foldlM_inv (Drv.sweepOne T scc top) (fun y => Drv.TblOK y.2.1 ∧ Drv.CacheOK y.2.2.1)
         (fun s a s' hs hh => sweepOne_cok s a s' hs hh) order (st, x) r hx hr
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at h; cases h; exact hx
-    · rw [if_neg ha] at h; exact sweepLoop_cok k _ r.2 x' hr' h
+    · rw [ite_eq_left ha] at h; cases h; exact hx
+    · rw [ite_eq_right ha] at h; exact sweepLoop_cok k _ r.2 x' hr' h
 
 /-- **The cache that the sweeps hand to the final pass is under the invariant.** -/
 theorem sweeps_cok {T : Drv.Tab} {scc order : List Bell} {c : Drv.Cache} {log : List Drv.Ev}
@@ -370,13 +370,13 @@ theorem compileScc_cok {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : D
     (h : Drv.compileScc T fuel scc order c log = some r) : Drv.StrOK r.1 ∧ Drv.CacheOK r.2.1 := by
   unfold Drv.compileScc at h
   by_cases hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     cases h
     exact ⟨fun b s hg => hc.nary b s (Drv.get_filterMap _ scc b s hg), hc⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : Drv.alone T scc = true
-    · rw [if_pos hal] at h; exact final_cok Drv.tblOK_nil hc h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_left hal] at h; exact final_cok Drv.tblOK_nil hc h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h2 := sweeps_cok hc hm hx
@@ -489,8 +489,8 @@ theorem get_append {α : Type} : ∀ (l m : Drv.Tbl α) (k : Bell),
   | (a, v) :: l, m, k => by
     show (if a = k then some v else Drv.get (l ++ m) k) = (if a = k then some v else Drv.get l k).or (Drv.get m k)
     by_cases e : a = k
-    · simp only [if_pos e]; rfl
-    · simp only [if_neg e]; exact get_append l m k
+    · simp only [ite_eq_left e]; rfl
+    · simp only [ite_eq_right e]; exact get_append l m k
 
 /-- **The final pass returns**: `nary.cache` keeps strictly normal needs, keeps its bells and gets every member
 of the SCC. -/
@@ -545,8 +545,8 @@ theorem get_cached {nary : Drv.Tbl (Straight TM)} (hn : NaryOK nary) : ∀ scc :
       have h' : (if b = k then some s0 else
           Drv.get (l.filterMap (fun b => (Drv.get nary b).map fun s => (b, s))) k) = some s := h
       by_cases ek : b = k
-      · rw [if_pos ek] at h'; cases h'; exact hn b _ hb
-      · rw [if_neg ek] at h'; exact get_cached hn l k s h'
+      · rw [ite_eq_left ek] at h'; cases h'; exact hn b _ hb
+      · rw [ite_eq_right ek] at h'; exact get_cached hn l k s h'
 
 theorem get_map {α β : Type} (f : α → β) : ∀ (l : Drv.Tbl α) (k : Bell),
     Drv.get (l.map fun e => (e.1, f e.2)) k = (Drv.get l k).map f
@@ -555,8 +555,8 @@ theorem get_map {α β : Type} (f : α → β) : ∀ (l : Drv.Tbl α) (k : Bell)
     show (if a = k then some (f v) else Drv.get (l.map fun e => (e.1, f e.2)) k)
       = (if a = k then some v else Drv.get l k).map f
     by_cases e : a = k
-    · simp only [if_pos e, Option.map_some]
-    · simp only [if_neg e]; exact get_map f l k
+    · simp only [ite_eq_left e, Option.map_some]
+    · simp only [ite_eq_right e]; exact get_map f l k
 
 /-! ## `+compile-scc-in` and the list of SCCs -/
 
@@ -591,7 +591,7 @@ theorem compileScc_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm 
       refine ⟨fuel, r, fun n => ?_, p1, p2, p3⟩
       unfold Drv.compileScc
       rw [h1, h2]
-      simp only [Bool.false_eq_true, if_false, hmay, Option.bind_some, hx n]
+      simp only [Bool.false_eq_true, ite_false, hmay, Option.bind_some, hx n]
       exact hr
 
 /-- **(L-ORDER)**, a statement about the model and not about the Hoon: in the list of SCCs that `Drv.compileAll` takes, a callee of a member whose
@@ -697,13 +697,13 @@ theorem compileUnary_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (h
     | some nd => exact ⟨nd, rfl, snormO_shapeOK nd (ht.hot k nd hhot)⟩
     | none =>
       by_cases hs : k ∈ scc
-      · simp only [if_pos hs]
+      · simp only [ite_eq_left hs]
         refine ⟨_, rfl, ?_⟩
         rw [get_map]
         cases h1 : Drv.get r.1 k with
         | some s => exact snormO_shapeOK _ (p3 k s h1)
         | none => trivial
-      · simp only [if_neg hs]
+      · simp only [ite_eq_right hs]
         obtain ⟨s, hs'⟩ := Option.isSome_iff_exists.mp (p2 k (Or.inl (hord k hk hhot hs)))
         rw [hs']
         exact ⟨s.need, rfl, snormO_shapeOK _ (p1 k s hs')⟩

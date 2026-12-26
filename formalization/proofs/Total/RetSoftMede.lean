@@ -47,12 +47,12 @@ theorem lookFold_lop_noLax : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g 
       unfold RunSpec.lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         exact ⟨rfl, hn⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           exact lookPath_lop_noLax a (by omega) n lop g g1 n1 lop1 hn hs
     rw [step.1] at h
     exact lookFold_lop_noLax l n1 lop g1 g' n' lop' step.2 h
@@ -195,7 +195,7 @@ theorem pegF_three (x : Nat) : Hoon.pegF x 3 = x * 2 + 1 := by rw [Hoon.pegF]; s
 /-- `+gep` returns on two axes that are not 0. -/
 theorem gep_isSome {a b : Nat} (ha : a ≠ 0) (hb : b ≠ 0) : (gep a b).isSome = true := by
   unfold gep
-  simp only [if_neg ha, if_neg hb]
+  simp only [ite_eq_right ha, ite_eq_right hb]
   repeat' split
   all_goals rfl
 
@@ -204,9 +204,9 @@ theorem softRel_some {node pre x : Nat} (hx : x ≠ 0) (hp : node = 0 ∨ pre �
     ∃ r, softRel node pre x = some r := by
   unfold softRel
   by_cases hn : node = 0
-  · exact ⟨_, by rw [if_pos hn]⟩
+  · exact ⟨_, by rw [ite_eq_left hn]⟩
   · have hpre : pre ≠ 0 := hp.resolve_left hn
-    rw [if_neg hn]
+    rw [ite_eq_right hn]
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 (gep_isSome hx hpre)
     obtain ⟨y, hy⟩ := Option.isSome_iff_exists.1 (gep_isSome hpre hx)
     rw [hd, hy]
@@ -234,25 +234,25 @@ theorem softAsk_ret {s : GenSf TM} {l src x : Nat} {ned : Need} {p : SoftPart} {
     · have h0' : HoonMap.get (HoonMap.put s.soft p.o c') l' = some c0 := h0
       rw [HoonMap.get_put] at h0'
       by_cases hl : l' = p.o
-      · rw [if_pos hl] at h0'
+      · rw [ite_eq_left hl] at h0'
         cases h0'
         exact ⟨p.o, c, hc, rfl, rfl, rfl, rfl⟩
-      · rw [if_neg hl] at h0'
+      · rw [ite_eq_right hl] at h0'
         exact ⟨l', c0, h0', SameBlk.refl c0⟩
     · show ∃ c', HoonMap.get (HoonMap.put s.soft p.o _) l' = some c' ∧ c'.head = c0.head
       rw [HoonMap.get_put]
       by_cases hl : l' = p.o
-      · rw [if_pos hl]
+      · rw [ite_eq_left hl]
         rw [hl, hc] at h0
         cases h0
         exact ⟨_, rfl, rfl⟩
-      · rw [if_neg hl]
+      · rw [ite_eq_right hl]
         exact ⟨c0, h0, rfl⟩
     · show HoonMap.get (HoonMap.put s.soft p.o _) l' = none
       rw [HoonMap.get_put]
       by_cases hl : l' = p.o
       · rw [hl, hc] at hn; cases hn
-      · rw [if_neg hl]; exact hn
+      · rw [ite_eq_right hl]; exact hn
 
 /-- `+crash-need` with an immediate atom returns at a label with `LoopOK`, at an axis that is not 0. -/
 theorem crashNeedS_ret {s : GenSf TM} {o : Nat} (h : LoopOK s o) (n : Nat) (ned : Need) {x : Nat} (hx : x ≠ 0) :
@@ -385,7 +385,7 @@ theorem medeGateS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} (h : GateOK s o s
     obtain ⟨ned, lop⟩ := nl
     obtain ⟨k1, -⟩ := h1
     show Ret (ite _ crashS _) s1 _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     have hb1 : Blk s1.g o := (h.loop.plain hs).keep k1.g.keep
     refine Ret.bind (Ret.liftL (addOps_retRR hb1 lop)) fun _ s2 k2 => ?_
     refine Ret.bind (medeLoopS_ret ned som 1 s2 (hb1.keep k2.g.keep) ((h.loop.keep k1).keep k2) Nat.one_ne_zero)
@@ -403,7 +403,7 @@ theorem medeGateS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} (h : GateOK s o s
     have hlop' : lop = [] := hlop hnl
     subst hlop'
     show Ret (ite _ crashS _) s1 _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     have hb1 : Blk s1.g sp.o := hbsp.keep k1.g.keep
     refine Ret.bind (Ret.liftL (addOps_retRR hb1 [])) fun _ s2 k2 => ?_
     refine Ret.bind (medeLoopS_ret ned som 1 s2 (hb1.keep k2.g.keep) ((h.loop.keep k1).keep k2) Nat.one_ne_zero)
@@ -416,7 +416,7 @@ theorem medeGateS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} (h : GateOK s o s
       · cases hp'
       · rw [k.sofp] at hp'; exact hp'
     · show HoonMap.get (HoonMap.del s3.sofp o) l = _
-      rw [HoonMap.get_del, if_neg hl, k.sofp]
+      rw [HoonMap.get_del, ite_eq_right hl, k.sofp]
 
 /-! ## The walk and `+mede` -/
 

@@ -67,11 +67,11 @@ theorem laySlot_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (a : Lay) (s v : Noun)
       subst e1
       rw [slot?_one] at hs
       cases hs
-      rw [laySlot.eq_def, dif_pos (Nat.le_refl 1)]; exact hf
+      rw [laySlot.eq_def, dite_eq_left (Nat.le_refl 1)]; exact hf
     · have h2 : 2 ≤ axe := by omega
       have hm := mas_pos axe h2
       rw [slot?_cap h2] at hs
-      rw [laySlot.eq_def, dif_neg h1]
+      rw [laySlot.eq_def, dite_eq_right h1]
       cases s with
       | atom k => cases hs
       | cell x y =>
@@ -84,13 +84,13 @@ theorem laySlot_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (a : Lay) (s v : Noun)
           have hh := fitsLay_halves hf
           simp only [layHed, layTel] at hh
           by_cases hc : cap axe = 2
-          · simp only [hc, if_true] at hs
+          · simp only [hc, ite_true] at hs
             show fitsLay (if cap axe = 2 then laySlot hd (mas axe) else laySlot tl (mas axe)) v = true
-            rw [if_pos hc]
+            rw [ite_eq_left hc]
             exact laySlot_fits (mas axe) hm hd x v hh.1 hs
-          · simp only [hc, if_false] at hs
+          · simp only [hc, ite_false] at hs
             show fitsLay (if cap axe = 2 then laySlot hd (mas axe) else laySlot tl (mas axe)) v = true
-            rw [if_neg hc]
+            rw [ite_eq_right hc]
             exact laySlot_fits (mas axe) hm tl y v hh.2 hs
 termination_by axe => axe
 decreasing_by all_goals exact mas_lt axe (by omega)
@@ -134,15 +134,15 @@ theorem layEdit_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (rec don lay : Lay) (t
     · subst h1
       have e : edit? 1 x t = some x := rfl
       rw [e] at he; cases he
-      rw [layEdit] at hl; simp only [if_true] at hl
+      rw [layEdit] at hl; simp only [ite_true] at hl
       cases hl; exact hd
     · have h2 : 2 ≤ axe := by omega
       have hm := mas_pos axe h2
       rw [layEdit] at hl
-      simp only [h1, if_false] at hl
+      simp only [h1, ite_false] at hl
       by_cases hx : rec = Lay.x
       · subst hx; rw [fitsLay_x] at hr; cases hr
-      · simp only [hx, if_false] at hl
+      · simp only [hx, ite_false] at hl
         have h0 : ¬ axe = 0 := by omega
         simp only [h0, dite_false] at hl
         rw [edit?_cap h2] at he
@@ -152,7 +152,7 @@ theorem layEdit_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (rec don lay : Lay) (t
           simp only at he
           have hh := fitsLay_halves hr
           by_cases hc : cap axe = 2
-          · simp only [hc, if_true] at he hl
+          · simp only [hc, ite_true] at he hl
             cases e1 : edit? (mas axe) x th with
             | none => rw [e1] at he; cases he
             | some r1 =>
@@ -165,7 +165,7 @@ theorem layEdit_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (rec don lay : Lay) (t
                 subst he; subst hl
                 show (fitsLay l1 r1 && fitsLay (layTel rec) tt) = true
                 rw [layEdit_fits (mas axe) hm (layHed rec) don l1 th x r1 hh.1 hd e1 e2, hh.2]; rfl
-          · simp only [hc, if_false] at he hl
+          · simp only [hc, ite_false] at he hl
             cases e1 : edit? (mas axe) x tt with
             | none => rw [e1] at he; cases he
             | some r1 =>
@@ -222,7 +222,7 @@ theorem law_layOf (code : Bell → Option Nomm) : lawLayOf (gul := gul) code := 
         · subst hp
           have : slot? 0 s = none := rfl
           rw [this] at es; cases es
-        · rw [if_neg hp] at hl
+        · rw [ite_eq_right hp] at hl
           subst hl
           exact laySlot_fits p (by omega) sub s v hs es
     | n1 k => simp only [layOf, Option.some.injEq] at hl; subst hl; exact fitsLay_w v
@@ -275,8 +275,8 @@ theorem law_layOf (code : Bell → Option Nomm) : lawLayOf (gul := gul) code := 
           simp only [Option.bind_some] at hl
           simp only [nommStep] at h'
           by_cases h0 : ax = 0
-          · rw [if_pos h0] at h'; cases h'
-          · rw [if_neg h0] at h'
+          · rw [ite_eq_left h0] at h'; cases h'
+          · rw [ite_eq_right h0] at h'
             obtain ⟨x, hx, h'⟩ := tbind_zero h'
             obtain ⟨y, hy, h'⟩ := tbind_zero h'
             cases ee : edit? ax y x with
@@ -335,24 +335,24 @@ theorem laxOrd_cases (s : NeedOrd) (a b : Lay) :
       laxOrd s a b =
         NeedOrd.lax (laxOrd (laxSh s) (layHed a') (layHed b')) (laxOrd (laxSt s) (layTel a') (layTel b'))) := by
   by_cases hn : s = NeedOrd.none
-  · left; rw [laxOrd]; simp only [dif_pos hn]; exact hn
+  · left; rw [laxOrd]; simp only [dite_eq_left hn]; exact hn
   by_cases ht : s = NeedOrd.this
   · right; left
-    rw [laxOrd]; simp only [dif_neg hn, dif_pos ht, ite_self]
+    rw [laxOrd]; simp only [dite_eq_right hn, dite_eq_left ht, ite_self]
   have z1 := laxSh_size s hn ht
   have z2 := laxSt_size s hn ht
   obtain ⟨L, hL⟩ : ∃ L, L = laxOrd s a b := ⟨_, rfl⟩
   rw [← hL]
   rw [laxOrd] at hL
-  simp only [dif_neg hn, dif_neg ht] at hL
+  simp only [dite_eq_right hn, dite_eq_right ht] at hL
   generalize ha' : (if a = Lay.x then b else a) = a' at hL
   generalize hb' : (if b = Lay.x then a' else b) = b' at hL
   by_cases h1 : a' = Lay.x
-  · rw [if_pos h1] at hL; exact Or.inr (Or.inl hL)
-  rw [if_neg h1] at hL
+  · rw [ite_eq_left h1] at hL; exact Or.inr (Or.inl hL)
+  rw [ite_eq_right h1] at hL
   by_cases h2 : a' = Lay.w ∧ b' = Lay.w
-  · rw [if_pos h2] at hL; exact Or.inr (Or.inl hL)
-  rw [if_neg h2] at hL
+  · rw [ite_eq_left h2] at hL; exact Or.inr (Or.inl hL)
+  rw [ite_eq_right h2] at hL
   cases a' with
   | cell ha ta =>
     cases b' with
@@ -360,40 +360,40 @@ theorem laxOrd_cases (s : NeedOrd) (a b : Lay) :
       have hL' : L = if Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
           then NeedOrd.this else Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) := hL
       by_cases hc : Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
-      · rw [if_pos hc] at hL'; exact Or.inr (Or.inl hL')
-      · rw [if_neg hc] at hL'
+      · rw [ite_eq_left hc] at hL'; exact Or.inr (Or.inl hL')
+      · rw [ite_eq_right hc] at hL'
         have e : Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) =
             NeedOrd.pair (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) := by
           unfold Compiler.consOrd at hc ⊢
           by_cases hh : laxOrd (laxSh s) ha hb = NeedOrd.none ∧ laxOrd (laxSt s) ta tb = NeedOrd.none
-          · rw [if_pos hh] at hc; exact absurd rfl hc
-          · rw [if_neg hh]
+          · rw [ite_eq_left hh] at hc; exact absurd rfl hc
+          · rw [ite_eq_right hh]
         exact Or.inr (Or.inr (Or.inl ⟨ha, ta, hb, tb, rfl, hb', z1, z2, hL'.trans e⟩))
     | w =>
       by_cases hw : laxWhole s = true
-      · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+      · exact Or.inr (Or.inl (hL.trans (ite_eq_left hw)))
       · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2,
-          hL.trans (if_neg hw)⟩))
+          hL.trans (ite_eq_right hw)⟩))
     | p =>
       by_cases hw : laxWhole s = true
-      · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+      · exact Or.inr (Or.inl (hL.trans (ite_eq_left hw)))
       · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2,
-          hL.trans (if_neg hw)⟩))
+          hL.trans (ite_eq_right hw)⟩))
     | x =>
       by_cases hw : laxWhole s = true
-      · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+      · exact Or.inr (Or.inl (hL.trans (ite_eq_left hw)))
       · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.2), z1, z2,
-          hL.trans (if_neg hw)⟩))
+          hL.trans (ite_eq_right hw)⟩))
   | w =>
     by_cases hw : laxWhole s = true
-    · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+    · exact Or.inr (Or.inl (hL.trans (ite_eq_left hw)))
     · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.1), z1, z2,
-        hL.trans (if_neg hw)⟩))
+        hL.trans (ite_eq_right hw)⟩))
   | p =>
     by_cases hw : laxWhole s = true
-    · exact Or.inr (Or.inl (hL.trans (if_pos hw)))
+    · exact Or.inr (Or.inl (hL.trans (ite_eq_left hw)))
     · exact Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hb', h1, (fun _ _ _ _ h => by cases h.1), z1, z2,
-        hL.trans (if_neg hw)⟩))
+        hL.trans (ite_eq_right hw)⟩))
   | x => exact absurd rfl h1
 
 /-- A lay that holds the noun whole or as the subject does. -/
@@ -424,14 +424,14 @@ theorem laxOrd_all : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
       · exfalso
         rcases hf with hf | hf
         · have hax' : a ≠ Lay.x := by rcases hf with rfl | rfl <;> simp
-          rw [if_neg hax'] at ea
+          rw [ite_eq_right hax'] at ea
           rcases hf with rfl | rfl <;> cases ea
         · have hbx : b ≠ Lay.x := by rcases hf with rfl | rfl <;> simp
-          rw [if_neg hbx] at eb
+          rw [ite_eq_right hbx] at eb
           rcases hf with rfl | rfl <;> cases eb
       · rcases hv with hv | hv
         · have hax' : a ≠ Lay.x := fun h => by rw [h, fitsLay_x] at hv; cases hv
-          rw [if_neg hax'] at ea
+          rw [ite_eq_right hax'] at ea
           rw [ea] at hv
           cases v with
           | atom k => simp [fitsLay] at hv
@@ -440,7 +440,7 @@ theorem laxOrd_all : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
             show (hasPartsOrd _ x && hasPartsOrd _ y) = true
             rw [p1 x (Or.inl hv.1), p2 y (Or.inl hv.2)]; rfl
         · have hbx : b ≠ Lay.x := fun h => by rw [h, fitsLay_x] at hv; cases hv
-          rw [if_neg hbx] at eb
+          rw [ite_eq_right hbx] at eb
           rw [eb] at hv
           cases v with
           | atom k => simp [fitsLay] at hv
@@ -453,8 +453,8 @@ theorem laxOrd_all : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
       have hbx : b' ≠ Lay.x := by
         intro h
         by_cases hb0 : b = Lay.x
-        · rw [if_pos hb0] at eb; exact hax (eb.trans h)
-        · rw [if_neg hb0] at eb; exact hb0 (eb.trans h)
+        · rw [ite_eq_left hb0] at eb; exact hax (eb.trans h)
+        · rw [ite_eq_right hb0] at eb; exact hb0 (eb.trans h)
       have hflat : LayFlat a' ∨ LayFlat b' := by
         cases a' with
         | w => exact Or.inl (Or.inl rfl)
@@ -511,8 +511,8 @@ theorem alloc_sem : ∀ (lo : NeedOrd) (g g' : Gen TM) (l : Need), needOrdAllocR
     obtain ⟨r1, le1, nd1, rg1, o1, n1⟩ := alloc_sem p g g1 hh e1
     obtain ⟨r2, le2, nd2, rg2, o2, n2⟩ := alloc_sem q g1 g2 tt e2
     by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; cases h
+    · rw [ite_eq_right hc] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       refine ⟨re_only_trans r1 r2, Nat.le_trans le1 le2, ?_, ?_, by simp [needToOrd, o1, o2], ⟨hc, n1, n2⟩⟩
       · show (flattenNeed hh ++ flattenNeed tt).Nodup
@@ -534,8 +534,8 @@ theorem alloc_sem : ∀ (lo : NeedOrd) (g g' : Gen TM) (l : Need), needOrdAllocR
     obtain ⟨r2, le2, nd2, rg2, o2, n2⟩ := alloc_sem q g1 g2 tt e2
     have le1' : g.re + 1 ≤ g1.re := le1
     by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; cases h
+    · rw [ite_eq_right hc] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       refine ⟨re_only_trans (re_only_trans rfl r1) r2, by omega, ?_, ?_, by simp [needToOrd, o1, o2], ⟨n1, n2⟩⟩
       · show (g.re :: (flattenNeed hh ++ flattenNeed tt)).Nodup
@@ -599,8 +599,8 @@ theorem alloc_noBNN : ∀ (lo : NeedOrd) (g g' : Gen TM) (l : Need), needOrdAllo
     obtain ⟨hh, g1, e1, h⟩ := bindC_some h
     obtain ⟨tt, g2, e2, h⟩ := bindC_some h
     by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; cases h
+    · rw [ite_eq_right hc] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       exact ⟨alloc_noBNN p g g1 hh e1, alloc_noBNN q g1 g2 tt e2⟩
   | NeedOrd.both p q, g, g', l, h => by
@@ -609,8 +609,8 @@ theorem alloc_noBNN : ∀ (lo : NeedOrd) (g g' : Gen TM) (l : Need), needOrdAllo
     obtain ⟨hh, g1, e1, h⟩ := bindC_some h
     obtain ⟨tt, g2, e2, h⟩ := bindC_some h
     by_cases hc : hh = Need.none ∧ tt = Need.none
-    · rw [if_pos hc] at h; cases h
-    · rw [if_neg hc] at h
+    · rw [ite_eq_left hc] at h; cases h
+    · rw [ite_eq_right hc] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       exact ⟨hc, alloc_noBNN p g0 g1 hh e1, alloc_noBNN q g1 g2 tt e2⟩
   | NeedOrd.lax p q, g, g', l, h => by

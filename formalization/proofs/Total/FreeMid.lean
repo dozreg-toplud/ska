@@ -36,7 +36,7 @@ theorem midView_ne0 {g : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre : Nat → 
       ⟨b.par.map (unproxy g.cond), (b.body ++ pre k).map (renPole (unproxy g.cond)),
         renFin (unproxy g.cond) b.fin⟩ := by
   unfold midView
-  rw [if_neg hk]
+  rw [ite_eq_right hk]
 
 set_option maxHeartbeats 1600000 in
 /-- **`MidN` behind the free path** (see the head of the file). -/
@@ -83,17 +83,17 @@ theorem free_mid {gB gR g6 g' : Comp.Gen TM} {ent : Nat} {giv : List Nat} {preB 
     intro k' d hd
     rw [hpre'] at hd
     by_cases c : k' = h
-    · rw [if_pos c] at hd
+    · rw [ite_eq_left c] at hd
       exact absurd hd List.not_mem_nil
-    · rw [if_neg c] at hd
+    · rw [ite_eq_right c] at hd
       exact hd
   have hsubO : ∀ k op, op ∈ pre' k → op ∈ preB k ∧ k ≠ h := by
     intro k op hop
     rw [hpre'] at hop
     by_cases c : k = h
-    · rw [if_pos c] at hop
+    · rw [ite_eq_left c] at hop
       exact absurd hop List.not_mem_nil
-    · rw [if_neg c] at hop
+    · rw [ite_eq_right c] at hop
       exact ⟨hop, c⟩
   have hdsub : ∀ (b : Blob) (r : Nat), r ∈ blockDefs b → r ∈ b.par ++ (b.body.flatMap poleRegs ++ finRegs b.fin) := by
     intro b r hr

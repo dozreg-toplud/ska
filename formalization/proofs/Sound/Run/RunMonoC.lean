@@ -171,7 +171,7 @@ theorem CelLab.emitS_old {s : GenSf TM} {o : Nat} (h : CelLab s o) (ho : o < s.g
 /-- The block that `+emit` has just written, when its body is guarded. -/
 theorem CelLab.emitS_new (s : GenSf TM) {b : Blob} (hb : OpsCel b.body) : CelLab (RunSpec.emitS s b) s.g.bo := by
   intro b' hg
-  simp only [RunSpec.emitS, HoonMap.get_put, if_true] at hg
+  simp only [RunSpec.emitS, HoonMap.get_put, ite_true] at hg
   cases hg
   exact hb
 
@@ -255,13 +255,13 @@ theorem NoPar.emitS_old {s : GenSf TM} {o : Nat} (h : NoPar s o) (ho : o < s.g.b
     NoPar (RunSpec.emitS s b) o := by
   intro b' hg
   simp only [RunSpec.emitS, HoonMap.get_put] at hg
-  rw [if_neg (Nat.ne_of_lt ho)] at hg
+  rw [ite_eq_right (Nat.ne_of_lt ho)] at hg
   exact h b' hg
 
 /-- The block that `+emit` has just written, when it has no parameter. -/
 theorem NoPar.emitS_new (s : GenSf TM) {b : Blob} (hb : b.par = []) : NoPar (RunSpec.emitS s b) s.g.bo := by
   intro b' hg
-  simp only [RunSpec.emitS, HoonMap.get_put, if_true] at hg
+  simp only [RunSpec.emitS, HoonMap.get_put, ite_true] at hg
   cases hg
   exact hb
 
@@ -328,7 +328,7 @@ macro "par_keep" : tactic => `(tactic| first
   | exact ParKeep.emitS _ _
   | exact ParKeep.ofOld (fun o ho => by
       simp only [RunSpec.emitS, HoonMap.get_put]
-      repeat (rw [if_neg (by omega)])))
+      repeat (rw [ite_eq_right (by omega)])))
 
 /-! ## 5. (G) -/
 
@@ -435,7 +435,7 @@ theorem MonoC.proxy {s s' : GenSf TM} (h : MonoC s) (eb : s'.g.blocks = s.g.bloc
     (hu : ∀ o b, HoonMap.get s.g.blocks o = some b →
       ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : MonoC s' := by
   refine h.step (fun o b x hb hx hn => ?_) fun o b hg => Or.inl (by rw [← eb]; exact hg)
-  rw [ec, HoonMap.get_put, if_neg (by have := hu o b hb x (List.mem_append_left _ hx); omega)]
+  rw [ec, HoonMap.get_put, ite_eq_right (by have := hu o b hb x (List.mem_append_left _ hx); omega)]
   exact hn
 
 /-- **The body block of a step of `+mono-try-call`**: `[~ M %hop oh]` with `M` a mono body of `r`, under the
@@ -510,7 +510,7 @@ theorem MonoC.emitTry {s : GenSf TM} (h : MonoC s)
     (hf : CelLab s fail) (hfl : fail < s.g.bo) :
     MonoC (RunSpec.emitS (RunSpec.emitS s ⟨[], M, Termin.hop (jmp0 oh)⟩) ⟨[], [], Termin.clq r (jmp0 s.g.bo) (jmp0 fail)⟩) := by
   refine (h.emitMono hl hM hw hr hoh hlt).emitClq (fun b hb => ?_) (Nat.ne_of_lt hfl) (hf.emitS_old hfl _)
-  simp only [RunSpec.emitS, HoonMap.get_put, if_true] at hb
+  simp only [RunSpec.emitS, HoonMap.get_put, ite_true] at hb
   cases hb
   exact Or.inr hM
 
@@ -532,7 +532,7 @@ macro "cel_keep" : tactic => `(tactic| first
   | exact CelKeep.emitS _ _
   | exact CelKeep.ofOld (fun o ho => by
       simp only [RunSpec.emitS, HoonMap.get_put]
-      repeat (rw [if_neg (by omega)])))
+      repeat (rw [ite_eq_right (by omega)])))
 
 /-- (G) of what a site hands back when it is a block just emitted with a sure need: the body of the block is
 guarded (no op, or no `%hed` / `%tal`). -/

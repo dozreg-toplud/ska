@@ -294,11 +294,11 @@ theorem hk_sites {ρ : Nat → Nat}
         exact ⟨d, hd, h' d hd⟩
     let f : Nat → Nat × Option Nat := fun k =>
       if k < L then (o, some k) else if k < L + M then (t.there, none) else f1 (k - (L + M))
-    have f1e : ∀ k, k < L → f k = (o, some k) := fun k h => by simp only [f, if_pos h]
+    have f1e : ∀ k, k < L → f k = (o, some k) := fun k h => by simp only [f, ite_eq_left h]
     have f2e : ∀ k, L ≤ k → k < L + M → f k = (t.there, none) := fun k h h' => by
-      simp only [f, if_neg (show ¬ k < L by omega), if_pos h']
+      simp only [f, ite_eq_right (show ¬ k < L by omega), ite_eq_left h']
     have f3e : ∀ k, L + M ≤ k → f k = f1 (k - (L + M)) := fun k h => by
-      simp only [f, if_neg (show ¬ k < L by omega), if_neg (show ¬ k < L + M by omega)]
+      simp only [f, ite_eq_right (show ¬ k < L by omega), ite_eq_right (show ¬ k < L + M by omega)]
     -- the values of `f1` lie in the chain of `t.there`, which does not hold `o`
     have h1o : ∀ k, k < (b1.body ++ T1).length → (f1 k).1 ≠ o := fun k hk => hno _ (H1.mem k hk).1
     have hcase : ∀ k : Nat, k < L ∨ (L ≤ k ∧ k < L + M) ∨ L + M ≤ k := fun k => by omega

@@ -44,12 +44,12 @@ theorem fromOrd_eq (x : NeedOrd) : ∀ (a : Nat), a ≠ 0 → fromOrd a x = some
   | ind a ih =>
     intro h0
     by_cases h1 : a = 1
-    · subst h1; rw [fromOrd, if_pos rfl, embO_le (Nat.le_refl 1)]
+    · subst h1; rw [fromOrd, ite_eq_left rfl, embO_le (Nat.le_refl 1)]
     · have h2 : 2 ≤ a := by omega
-      rw [fromOrd, if_neg h1, if_neg h0, embO_step h2]
+      rw [fromOrd, ite_eq_right h1, ite_eq_right h0, embO_step h2]
       by_cases hc : cap a = 2
-      · rw [if_pos hc, if_pos hc, ih _ (mas_lt a h2) (mas_ne0 h2)]; rfl
-      · rw [if_neg hc, if_neg hc, ih _ (mas_lt a h2) (mas_ne0 h2)]; rfl
+      · rw [ite_eq_left hc, ite_eq_left hc, ih _ (mas_lt a h2) (mas_ne0 h2)]; rfl
+      · rw [ite_eq_right hc, ite_eq_right hc, ih _ (mas_lt a h2) (mas_ne0 h2)]; rfl
 
 theorem emb_apart {u v : NeedOrd} (h : Apart u v) (a : Nat) : Apart (emb a u) (emb a v) := by
   by_cases hu : u = NeedOrd.none
@@ -97,17 +97,17 @@ theorem fromSure_rel {axe : Nat} {s : SureO LS} {t t' : Sure LS} (hn : s.ned = n
   unfold fromSure at h
   unfold fromSureS
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at h; cases h
-  rw [if_neg h0] at h; rw [if_neg h0]
+  · rw [ite_eq_left h0] at h; cases h
+  rw [ite_eq_right h0] at h; rw [ite_eq_right h0]
   by_cases hz : 0 ∈ HoonSet.toList t.lok
-  · rw [if_pos hz] at h; cases h
-  rw [if_neg hz] at h; rw [if_neg (show ¬ 0 ∈ HoonSet.toList s.lok from by rw [tl]; exact hz)]
+  · rw [ite_eq_left hz] at h; cases h
+  rw [ite_eq_right hz] at h; rw [ite_eq_right (show ¬ 0 ∈ HoonSet.toList s.lok from by rw [tl]; exact hz)]
   by_cases hnn : t.ned = Need.none
   · have hs : s.ned = NeedOrd.none := by rw [hn, hnn]; rfl
-    rw [if_pos hnn] at h; rw [if_pos hs]
+    rw [ite_eq_left hnn] at h; rw [ite_eq_left hs]
     by_cases h1 : axe = 1
-    · rw [if_pos h1] at h; cases h
-    rw [if_neg h1] at h; rw [if_neg h1]
+    · rw [ite_eq_left h1] at h; cases h
+    rw [ite_eq_right h1] at h; rw [ite_eq_right h1]
     cases h
     refine ⟨_, rfl, rfl, fun y => ?_⟩
     show y ∈ HoonSet.toList (if HoonSet.isEmpty s.lok = true then (setOne axe : LS)
@@ -115,10 +115,10 @@ theorem fromSure_rel {axe : Nat} {s : SureO LS} {t t' : Sure LS} (hn : s.ned = n
       y ∈ HoonSet.toList (if HoonSet.isEmpty t.lok = true then (setOne axe : LS) else setRun (Hoon.pegF axe) t.lok)
     rw [hie]
     by_cases he : HoonSet.isEmpty t.lok = true
-    · rw [if_pos he, if_pos he]
-    · rw [if_neg he, if_neg he, zmem_setRun, zmem_setRun, tl]
+    · rw [ite_eq_left he, ite_eq_left he]
+    · rw [ite_eq_right he, ite_eq_right he, zmem_setRun, zmem_setRun, tl]
   · have hs : s.ned ≠ NeedOrd.none := fun e => hnn (ord_eq_none.1 (by rw [← hn]; exact e))
-    rw [if_neg hnn] at h; rw [if_neg hs, fromOrd_eq _ axe h0]
+    rw [ite_eq_right hnn] at h; rw [ite_eq_right hs, fromOrd_eq _ axe h0]
     cases h
     refine ⟨_, rfl, ?_, fun y => ?_⟩
     · show embO axe s.ned = needToOrd (fromPath t.ned axe)
@@ -132,16 +132,16 @@ theorem fromSure_ord {axe : Nat} {t t' : Sure LS} (h : fromSure axe t = some t')
       ∀ y, y ∈ HoonSet.toList t'.lok ↔ FLk axe t.lok y := by
   unfold fromSure at h
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at h; cases h
-  rw [if_neg h0] at h
+  · rw [ite_eq_left h0] at h; cases h
+  rw [ite_eq_right h0] at h
   by_cases hz : 0 ∈ HoonSet.toList t.lok
-  · rw [if_pos hz] at h; cases h
-  rw [if_neg hz] at h
+  · rw [ite_eq_left hz] at h; cases h
+  rw [ite_eq_right hz] at h
   by_cases hn : t.ned = Need.none
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     by_cases h1 : axe = 1
-    · rw [if_pos h1] at h; cases h
-    rw [if_neg h1] at h
+    · rw [ite_eq_left h1] at h; cases h
+    rw [ite_eq_right h1] at h
     have hem : ¬ HoonSet.isEmpty t.lok = true := fun he => by
       have : sureEmpty t = true := by
         unfold sureEmpty
@@ -149,12 +149,12 @@ theorem fromSure_ord {axe : Nat} {t t' : Sure LS} (h : fromSure axe t = some t')
         refine ⟨hn, (HoonSet.small_iff _).2 fun a ha => ?_⟩
         rw [(HoonSet.isEmpty_iff _).1 he] at ha; exact absurd ha List.not_mem_nil
       rw [hne] at this; cases this
-    rw [if_neg hem] at h
+    rw [ite_eq_right hem] at h
     cases h
     refine ⟨h0, ?_, fun _ => h1, fun y => zmem_setRun _ _ _⟩
     show needToOrd Need.none = _
     rw [hn]; exact (emb_none axe).symm
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     cases h
     refine ⟨h0, ?_, fun e => absurd e hn, fun y => zmem_setRun _ _ _⟩
     show needToOrd (fromPath t.ned axe) = _
@@ -165,12 +165,12 @@ theorem fromSureS_char {axe : Nat} (h0 : axe ≠ 0) (s : SureO LS) (h1 : s.ned =
     (hem : s.ned = NeedOrd.none → HoonSet.toList s.lok ≠ []) (hz : 0 ∉ HoonSet.toList s.lok) :
     ∃ lk, fromSureS axe s = some ⟨emb axe s.ned, lk⟩ ∧ ∀ y, y ∈ HoonSet.toList lk ↔ FLk axe s.lok y := by
   unfold fromSureS
-  rw [if_neg h0, if_neg (show ¬ 0 ∈ HoonSet.toList s.lok from hz)]
+  rw [ite_eq_right h0, ite_eq_right (show ¬ 0 ∈ HoonSet.toList s.lok from hz)]
   by_cases hn : s.ned = NeedOrd.none
   · have he : ¬ HoonSet.isEmpty s.lok = true := fun he => hem hn ((HoonSet.isEmpty_iff _).1 he)
-    rw [if_pos hn, if_neg (h1 hn), if_neg he, hn, emb_none]
+    rw [ite_eq_left hn, ite_eq_right (h1 hn), ite_eq_right he, hn, emb_none]
     exact ⟨_, rfl, fun y => zmem_setRun _ _ _⟩
-  · rw [if_neg hn, fromOrd_eq _ axe h0, emb_ne hn]
+  · rw [ite_eq_right hn, fromOrd_eq _ axe h0, emb_ne hn]
     exact ⟨_, rfl, fun y => zmem_setRun _ _ _⟩
 
 /-- A soft entry of the `laze` against a block that is not empty and has no empty entry asks for something. -/
@@ -233,14 +233,14 @@ theorem sfr_of_softFrom {axe : Nat} {z z1 : Lazy LS} {s s1 : GenSf TM} (h : soft
     z1.sure = z.sure ∧ SFR axe z.ents s z1.ents s1 := by
   unfold softFrom at h
   by_cases he : z.ents.isEmpty = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     cases h
     refine ⟨rfl, sfr_same axe _ _ (fun e hin => ?_)⟩
     rw [List.isEmpty_iff] at he
     rw [he] at hin; cases hin
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     by_cases ha : (!(z.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true
-    · rw [if_pos ha] at h
+    · rw [ite_eq_left ha] at h
       cases h
       refine ⟨rfl, sfr_same axe _ _ (fun e hin => ?_)⟩
       cases hg : HoonMap.get s.sofp e.o with
@@ -249,7 +249,7 @@ theorem sfr_of_softFrom {axe : Nat} {z z1 : Lazy LS} {s s1 : GenSf TM} (h : soft
         have : (z.ents.any fun e => (HoonMap.get s.sofp e.o).isSome) = true :=
           List.any_eq_true.2 ⟨e, hin, by rw [hg]; rfl⟩
         rw [this] at ha; cases ha
-    · rw [if_neg ha] at h
+    · rw [ite_eq_right ha] at h
       cases hx : softFromEnts axe z.ents s with
       | none =>
         have h' : (softFromEnts axe z.ents s).bind (fun p => some ((⟨z.sure, p.1⟩ : Lazy LS), p.2)) =
@@ -291,8 +291,8 @@ theorem fromEnts_cons {axe : Nat} {e : LazyEnt LS} {rest es' : List (LazyEnt LS)
   obtain ⟨r, h3, h4⟩ := Option.map_eq_some_iff.1 h
   have h2' : (if sureEmpty t' = true then Option.none else some (⟨e.o, e.way, t'⟩ : LazyEnt LS)) = some e' := h2
   by_cases hs : sureEmpty t' = true
-  · rw [if_pos hs] at h2'; cases h2'
-  · rw [if_neg hs] at h2'
+  · rw [ite_eq_left hs] at h2'; cases h2'
+  · rw [ite_eq_right hs] at h2'
     cases h2'
     exact ⟨t', r, h1, by simpa using hs, h3, h4.symm⟩
 
@@ -329,10 +329,10 @@ theorem noneAt_embO : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned : NeedOrd) (a : Na
       have IH := ih (mas axe) (mas_lt axe h2) (ax_mas_pos axe h2) ned a ha h
       rw [embO_step h2]
       by_cases hc : cap axe = 2
-      · rw [if_pos hc]
-        exact noneAt_pair.2 ⟨pegF_ge axe h2 a ha, by rw [c1, if_pos hc, c2]; exact IH⟩
-      · rw [if_neg hc]
-        exact noneAt_pair.2 ⟨pegF_ge axe h2 a ha, by rw [c1, if_neg hc, c2]; exact IH⟩
+      · rw [ite_eq_left hc]
+        exact noneAt_pair.2 ⟨pegF_ge axe h2 a ha, by rw [c1, ite_eq_left hc, c2]; exact IH⟩
+      · rw [ite_eq_right hc]
+        exact noneAt_pair.2 ⟨pegF_ge axe h2 a ha, by rw [c1, ite_eq_right hc, c2]; exact IH⟩
 
 theorem lkS_emb {axe : Nat} (h0 : axe ≠ 0) {s : SureO LS} {lk : LS} (hS : LkSs s)
     (k : ∀ y, y ∈ HoonSet.toList lk ↔ FLk axe s.lok y) : LkSs (⟨emb axe s.ned, lk⟩ : SureO LS) := by
@@ -451,17 +451,17 @@ theorem sfr_block {axe c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : Gen
           have hyl := hfr y (List.mem_cons_of_mem _ hy)
           refine ⟨q, ?_, hqo⟩
           show HoonMap.get (HoonMap.put (HoonMap.del st.sofp x.o) st.g.bo (fromPart axe p0)) y.o = some q
-          rw [hs1, if_neg (by omega), if_neg (fun e => hx_ne y hy e.symm)]; exact hq)
+          rw [hs1, ite_eq_right (by omega), ite_eq_right (fun e => hx_ne y hy e.symm)]; exact hq)
         (fun l q hq => by
           have hq' : HoonMap.get (HoonMap.put (HoonMap.del st.sofp x.o) st.g.bo (fromPart axe p0)) l = some q := hq
           show l < st.g.bo + 1
           rw [hs1] at hq'
           by_cases e1 : l = st.g.bo
           · omega
-          · rw [if_neg e1] at hq'
+          · rw [ite_eq_right e1] at hq'
             by_cases e2 : l = x.o
-            · rw [if_pos e2] at hq'; cases hq'
-            · rw [if_neg e2] at hq'
+            · rw [ite_eq_left e2] at hq'; cases hq'
+            · rw [ite_eq_right e2] at hq'
               have := hlab l q hq'; omega)
         (fun y hy => by
           show y.o < st.g.bo + 1
@@ -472,13 +472,13 @@ theorem sfr_block {axe c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : Gen
       · refine ⟨by omega, F.lab, fun lb hl hne => ?_, fun lb hl hn => ?_⟩
         · rw [F.old lb (by show lb < st.g.bo + 1; omega) (fun y hy => hne y (List.mem_cons_of_mem _ hy))]
           show HoonMap.get (HoonMap.put (HoonMap.del st.sofp x.o) st.g.bo (fromPart axe p0)) lb = _
-          rw [hs1, if_neg (by omega), if_neg (fun e => hne x List.mem_cons_self e.symm)]
+          rw [hs1, ite_eq_right (by omega), ite_eq_right (fun e => hne x List.mem_cons_self e.symm)]
         · apply F.non lb (by show lb < st.g.bo + 1; omega)
           show HoonMap.get (HoonMap.put (HoonMap.del st.sofp x.o) st.g.bo (fromPart axe p0)) lb = _
-          rw [hs1, if_neg (by omega)]
+          rw [hs1, ite_eq_right (by omega)]
           by_cases e2 : lb = x.o
-          · rw [if_pos e2]
-          · rw [if_neg e2]; exact hn
+          · rw [ite_eq_left e2]
+          · rw [ite_eq_right e2]; exact hn
       · rw [List.map_cons, List.map_cons, hsu]
       · intro y hy
         rcases List.mem_cons.1 hy with rfl | hy
@@ -488,7 +488,7 @@ theorem sfr_block {axe c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : Gen
           rw [F.old st.g.bo (by show st.g.bo < st.g.bo + 1; omega) (fun z hz e => by
             have := hfr z (List.mem_cons_of_mem _ hz); omega)]
           show HoonMap.get (HoonMap.put (HoonMap.del st.sofp x.o) st.g.bo (fromPart axe p0)) st.g.bo = _
-          rw [hs1, if_pos rfl]
+          rw [hs1, ite_eq_left rfl]
         · obtain ⟨w1, w2, w3, z, hz, w4⟩ := hb1 y hy
           have w1' : st.g.bo + 1 ≤ y.o := w1
           exact ⟨by omega, w2, w3, z, List.mem_cons_of_mem _ hz, w4⟩

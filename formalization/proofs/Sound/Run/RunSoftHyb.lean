@@ -47,11 +47,11 @@ theorem mem_epiOf {e : SoftCall} {x : Nat} : x ∈ epiOf e ↔ e.kin = 2 ∧ ∃
   | some a =>
     obtain ⟨ep, body⟩ := a
     by_cases hk : e.kin = 2
-    · simp only [if_pos hk, List.mem_singleton]
+    · simp only [ite_eq_left hk, List.mem_singleton]
       constructor
       · rintro rfl; exact ⟨hk, body, rfl⟩
       · rintro ⟨_, body', hb⟩; cases hb; rfl
-    · simp only [if_neg hk]
+    · simp only [ite_eq_right hk]
       constructor
       · intro h; cases h
       · rintro ⟨h, _⟩; exact absurd h hk
@@ -233,8 +233,8 @@ theorem SStep.other (_H : SStep s o e π g') {o2 : Nat} {e2 : SoftCall}
     (h2 : HoonMap.get (hyb s o g').soft o2 = some e2) : o2 ≠ o ∧ HoonMap.get s.soft o2 = some e2 := by
   rw [hyb_soft] at h2
   by_cases h : o2 = o
-  · rw [if_pos h] at h2; cases h2
-  · rw [if_neg h] at h2; exact ⟨h, h2⟩
+  · rw [ite_eq_left h] at h2; cases h2
+  · rw [ite_eq_right h] at h2; exact ⟨h, h2⟩
 
 theorem SStep.soft_none (_H : SStep s o e π g') {x : Nat} (h : HoonMap.get s.soft x = none) :
     HoonMap.get (hyb s o g').soft x = none := by
@@ -672,13 +672,13 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
         rank (π x) * (g'.bo + 1) + (if x < s.g.bo then g'.bo else x)
       rcases blk x b hb with h0 | hC
       · have hl := hok.lab x b h0
-        rw [H.wok.idp x hl.1, H.wok.idp t (hl.2 t ht), if_pos hl.1, if_pos (hl.2 t ht)]
+        rw [H.wok.idp x hl.1, H.wok.idp t (hl.2 t ht), ite_eq_left hl.1, ite_eq_left (hl.2 t ht)]
         exact rank_lt (hr1 x b h0 t ht) (Nat.le_refl _)
       · obtain ⟨htlt, hcase⟩ := hC.tgt t ht
         rcases hcase with ⟨h1, e1, h3⟩ | ⟨b0, hb0, ht0⟩
         · have h1 : s.g.bo ≤ t := h1
           have h3 : x < s.g.bo ∨ t < x := h3
-          rw [e1, if_neg (Nat.not_lt.2 h1)]
+          rw [e1, ite_eq_right (Nat.not_lt.2 h1)]
           split <;> omega
         · refine rank_lt (hr1 (π x) b0 hb0 (π t) ht0) ?_
           split <;> omega
@@ -688,7 +688,7 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
       have h4 := hok.soft.out o2 e2 h2' hk
       show rank (π e2.out) * (g'.bo + 1) + (if e2.out < s.g.bo then g'.bo else e2.out) <
         rank (π o2) * (g'.bo + 1) + (if o2 < s.g.bo then g'.bo else o2)
-      rw [H.wok.idp o2 h3, H.wok.idp e2.out h4, if_pos h3, if_pos h4]
+      rw [H.wok.idp o2 h3, H.wok.idp e2.out h4, ite_eq_left h3, ite_eq_left h4]
       exact rank_lt (hr2 o2 e2 h2' hk) (Nat.le_refl _)
   · intro x b hb r hr
     rcases blk x b hb with h0 | hC
@@ -874,7 +874,7 @@ theorem hybOK_of {need : Bell → Option NeedOrd} (rq : List Req) (t : Jmp) :
     have hnd' := List.nodup_cons.1 hnd
     refine ih (hyb s o g') H.allOK hnl hnd'.2 (fun x e' hx => ?_) (H.rq hrq) (Nat.lt_of_lt_of_le ht hW.bo)
       (fun o2 e2 h2 => H.start (H.other h2).1 (H.other h2).2 ht (hst o2 e2 (H.other h2).2))
-    rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+    rw [hyb_soft, ite_eq_right (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
     exact hmem x e' (List.mem_cons_of_mem _ hx)
 
 /-- **`DoneOK` from the invariant at the one state behind `softRecord`** (with `RqOK` of the requests left and
@@ -984,7 +984,7 @@ theorem softDoneL_sok : ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Ge
     have H : SStep s o e π g1 := ⟨hA, he, hnl, hW⟩
     have hnd' := List.nodup_cons.1 hnd
     refine ih (hyb s o g1) gF H.sok' hnl hnd'.2 (fun x e' hx => ?_) e2
-    rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+    rw [hyb_soft, ite_eq_right (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
     exact hmem x e' (List.mem_cons_of_mem _ hx)
 
 /-- **The whole `StOK` of the closed state, from the static part of the invariant.**  Behind `+soft-done` of a state
@@ -995,7 +995,7 @@ theorem softDone_ofGen {st : GenSf TM} (hS : SOK st) {g' : Gen TM}
   have hS' : SOK ⟨st.g, st.soft, HoonMap.empty⟩ := hS.noLab (fun l => HoonMap.get_empty l)
   have h' : softDone softEmit TreapMap.tap (⟨st.g, st.soft, HoonMap.empty⟩ : GenSf TM) = some g' := h
   unfold Comp.softDone at h'
-  rw [if_neg (by rw [hS.ok.nodrop]; exact Bool.false_ne_true)] at h'
+  rw [ite_eq_right (by rw [hS.ok.nodrop]; exact Bool.false_ne_true)] at h'
   cases hl : softDoneL softEmit (TreapMap.tap st.soft) st.g with
   | none => rw [hl] at h'; cases h'
   | some p =>

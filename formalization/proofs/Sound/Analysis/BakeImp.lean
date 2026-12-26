@@ -161,10 +161,10 @@ theorem purrData_sub : ∀ (d1 d2 : Noun) (L : Sock), Fits L d1 → Fits L d2 �
     intro x hx
     rw [So.purrData.eq_def] at hx
     by_cases e : d1 = d2
-    · rw [if_pos e] at hx
+    · rw [ite_eq_left e] at hx
       simp only [Fits, FitsCape] at hx
       rw [hx]; exact h1
-    rw [if_neg e] at hx
+    rw [ite_eq_right e] at hx
     have hblank : (¬ ∃ p q r s, d1 = C p q ∧ d2 = C r s) → Fits L x := by
       intro hnc
       rcases sock_cases L with hb | hc | hs
@@ -227,8 +227,8 @@ theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k →
   intro a b L hk ha hb ⟨ya, hya⟩ ⟨yb, hyb⟩ x hx
   rw [So.purr.eq_def] at hx
   by_cases hab : a = b
-  · rw [if_pos hab] at hx; exact ha x hx
-  rw [if_neg hab] at hx
+  · rw [ite_eq_left hab] at hx; exact ha x hx
+  rw [ite_eq_right hab] at hx
   cases a with
   | void => exact absurd hya id
   | mk c1 d1 =>
@@ -237,11 +237,11 @@ theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k →
   | mk c2 d2 =>
   dsimp only at hx
   by_cases e : c1 = Cape.no ∨ c2 = Cape.no
-  · rw [if_pos e] at hx
+  · rw [ite_eq_left e] at hx
     rcases e with rfl | rfl
     · exact ha x trivial
     · exact hb x trivial
-  rw [if_neg e] at hx
+  rw [ite_eq_right e] at hx
   have ihk : ∀ (a' b' : Sock), So.depth a' + So.depth b' < k → ∀ L', Sub a' L' → Sub b' L' →
       (∃ y, Fits a' y) → (∃ y, Fits b' y) → Sub (So.purr a' b') L' :=
     fun a' b' hd L' => ih a' b' L' hd
@@ -253,7 +253,7 @@ theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k →
   simp only [not_or] at e
   -- a cell against an atom, or two atoms: the meet is one of them when they are the same sock, else nothing
   by_cases hat : (So.atomB d1 || So.atomB d2) = true
-  · rw [if_pos hat] at hx
+  · rw [ite_eq_left hat] at hx
     split at hx
     · exact ha x hx
     · -- `L` holds two different nouns, one of them an atom: it knows nothing
@@ -277,7 +277,7 @@ theorem purr_sub : ∀ (k : Nat) (a b L : Sock), So.depth a + So.depth b < k →
       rcases hat with h1 | h2
       · exact key ha hb hya hyb e.1 e.2 hab h1 hblankA hblankB
       · exact key hb ha hyb hya e.2 e.1 (fun h => hab h.symm) h2 hblankB hblankA
-  rw [if_neg hat] at hx
+  rw [ite_eq_right hat] at hx
   cases c1 with
   | no => exact absurd rfl e.1
   | yes =>
@@ -414,8 +414,8 @@ theorem uniSock_void : ∀ (k : Nat) (a b : Sock), So.depth a + So.depth b < k �
   intro a b hk hu
   rw [uniSock.eq_def] at hu
   by_cases hab : a = b
-  · rw [if_pos hab] at hu; subst hu; exact ⟨rfl, hab.symm⟩
-  rw [if_neg hab] at hu
+  · rw [ite_eq_left hab] at hu; subst hu; exact ⟨rfl, hab.symm⟩
+  rw [ite_eq_right hab] at hu
   cases a with
   | void => exact ⟨rfl, hu⟩
   | mk ca da =>
@@ -425,17 +425,17 @@ theorem uniSock_void : ∀ (k : Nat) (a b : Sock), So.depth a + So.depth b < k �
   | mk cb db =>
   dsimp only at hu
   by_cases e1 : Ca.all ca = true
-  · rw [if_pos e1] at hu; cases hu
-  rw [if_neg e1] at hu
+  · rw [ite_eq_left e1] at hu; cases hu
+  rw [ite_eq_right e1] at hu
   by_cases e2 : Ca.all cb = true
-  · rw [if_pos e2] at hu; cases hu
-  rw [if_neg e2] at hu
+  · rw [ite_eq_left e2] at hu; cases hu
+  rw [ite_eq_right e2] at hu
   by_cases e3 : ca = Cape.no
-  · rw [if_pos e3] at hu; cases hu
-  rw [if_neg e3] at hu
+  · rw [ite_eq_left e3] at hu; cases hu
+  rw [ite_eq_right e3] at hu
   by_cases e4 : cb = Cape.no
-  · rw [if_pos e4] at hu; cases hu
-  rw [if_neg e4] at hu
+  · rw [ite_eq_left e4] at hu; cases hu
+  rw [ite_eq_right e4] at hu
   cases ca with
   | yes => cases hu
   | no => exact absurd rfl e3
@@ -504,10 +504,10 @@ theorem bakeOf_ok {fixed : Bool} {lessc s : Sock} {ks : List Sock} (h : bakeOf f
       obtain ⟨both, hb, hv, hh, h⟩ := h
       cases hv with
       | false =>
-        simp only [Bool.false_eq_true, if_false] at h
+        simp only [Bool.false_eq_true, ite_false] at h
         exact normSockH_ok h
       | true =>
-      rw [if_pos rfl, Option.some.injEq] at h
+      rw [ite_eq_left rfl, Option.some.injEq] at h
       rw [← h]
       by_cases e : both = lessc
       · exact Or.inl e
@@ -665,9 +665,9 @@ theorem touchFold_pred (E : BEnv M) {Q I : Bell → Sock → Prop}
       simp only [Treap.gut, Treap.get_put] at hb
       by_cases e : c' = c
       · subst e
-        simp only [if_true, Option.getD_some] at hb
+        simp only [ite_true, Option.getD_some] at hb
         exact hm b ks hb k hk
-      · rw [if_neg e] at hb
+      · rw [ite_eq_right e] at hb
         exact hI.2 c' b ks hb k hk
     rcases hcase with ⟨_, hbak, _⟩ | ⟨hc, fixed, bake, bake', g, g', -, hbake, hre, hcase⟩
     · exact ⟨fun c' s hs => hI.1 c' s (by rw [← hbak]; exact hs), hI2⟩

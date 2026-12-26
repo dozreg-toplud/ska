@@ -232,7 +232,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         have e1 : HoonMap.get s7.sofp l = HoonMap.get s1.sofp l :=
           P.sofp_old l (by show l < s1.g.bo; omega) (fun y hy => (noE hy).elim)
         rw [e1, KF.sofp l,
-          if_neg (fun hmem => by
+          ite_eq_right (fun hmem => by
             obtain ⟨y, hy, hyo⟩ := List.mem_map.1 hmem
             exact hno y hy hyo)]
         rfl
@@ -1093,7 +1093,7 @@ theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS))
       (emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
         some (nexArg, s3'') := hw
-  rw [hns, if_neg (by decide)] at hw2
+  rw [hns, ite_eq_right (by decide)] at hw2
   have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS),
       emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
         some (nexArg, s3'') := hw2
@@ -1124,7 +1124,7 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, none, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hdrop, hbn, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hdrop, hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -1367,11 +1367,11 @@ theorem KS_pick_crash {s : GenSf TM} {z o : Jmp} (hG : GoalOK s (CGoalL.pick z o
       else crash w) = _
   rw [h1, h2]
   by_cases a : v = A 0
-  · rw [if_pos a]
-  · rw [if_neg a]
+  · rw [ite_eq_left a]
+  · rw [ite_eq_right a]
     by_cases c : v = A 1
-    · rw [if_pos c]
-    · rw [if_neg c]; rfl
+    · rw [ite_eq_left c]
+    · rw [ite_eq_right c]; rfl
 
 /-- The world and the riders of a state, with one more rider whose registers were made since: old for the state
 with `re-gen` above those registers, and apart. -/
@@ -1462,7 +1462,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   -- `+simple-next` toward the `%pick`, as the case `[%0 1]`
   have hz : zeroRun 1 goal (rew sa M) = some (nz, sx) := by
     unfold zeroRun
-    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
@@ -1487,7 +1487,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS))
       (emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
         some (nexArg, s3'') := hw
-  rw [hns, if_neg (by decide)] at hw2
+  rw [hns, ite_eq_right (by decide)] at hw2
   have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS),
       emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
         some (nexArg, s3'') := hw2
@@ -1607,7 +1607,7 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
       RunEqA ans gul env code (Nomm.n2 p q (some (b, none, ka))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -1746,7 +1746,7 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
       frame := fun o ho => by
         rw [get_unpM_emitS]
         show (if o = sa.g.bo then _ else _) = _
-        rw [if_neg (Nat.ne_of_lt ho)]
+        rw [ite_eq_right (Nat.ne_of_lt ho)]
         rfl
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
@@ -1771,7 +1771,7 @@ theorem jump_blk {s0 : GenSf TM} (bl : Bell) (fin : Termin) (subNed : Need)
     exact e _ hsc
   rw [get_unpM_emitS]
   show (if s0.g.bo = s0.g.bo then some (renBlob (unproxy s0.g.cond) ⟨[], [], fin⟩) else _) = _
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
   rcases hfin with rfl | ⟨n, rfl⟩ <;> simp only [renBlob, renFin, List.map, huv]
 
 set_option maxHeartbeats 1600000 in
@@ -1880,7 +1880,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (EnvIf Ev env.need) sb ∧ Post sa sb CGoalL.done region nex ∧
       RunEqA ans gul env code (Nomm.n2 p q (some (b, none, ka))) CGoalL.done sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -1899,7 +1899,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
         true then softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 sa.g.bo⟩ : NextL LS) region
       else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 sa.g.bo⟩ : NextL LS))
       (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩) = some (nexArg, s3'') := hw
-  rw [hns, if_neg (by decide)] at hw2
+  rw [hns, ite_eq_right (by decide)] at hw2
   have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 sa.g.bo⟩ : NextL LS),
       emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩) = some (nexArg, s3'') := hw2
   cases hw'
@@ -2141,7 +2141,7 @@ theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, some (Noun.atom a), ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -2168,7 +2168,7 @@ theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   cases goal with
   | next laz th => exact hflat.elim
   | done =>
-    simp only [hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+    simp only [hbn, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
     have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -2178,7 +2178,7 @@ theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       (CallNeedOKA.ofNeed hen hbn hsof) hM hnd hreg hord hnn hnb (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
       (fun _ => Or.inr (Or.inr ⟨_, rfl⟩)) hcb h hps hok hG hst
   | pick z o =>
-    simp only [hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+    simp only [hbn, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
     have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -2252,7 +2252,7 @@ theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka))) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hdrop, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hdrop, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -2280,7 +2280,7 @@ theorem two_csmS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   cases goal with
   | next laz th => exact hflat.elim
   | done =>
-    simp only [memoNeed, hsof, Bool.false_eq_true, if_false] at h
+    simp only [memoNeed, hsof, Bool.false_eq_true, ite_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
     have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -2291,7 +2291,7 @@ theorem two_csmS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       (CallNeedOKA.whole hen hsof) hM hnd hreg hord hnn hnb (fun pro => Pole.csm b r pro (Noun.cell kh kt))
       (fun _ => ⟨r, rfl, Or.inr (Or.inr ⟨_, rfl⟩)⟩) hcb h hps hok hG hst
   | pick z o =>
-    simp only [memoNeed, hsof, Bool.false_eq_true, if_false] at h
+    simp only [memoNeed, hsof, Bool.false_eq_true, ite_false] at h
     obtain ⟨subNed, s0, ha, h⟩ := bind_some h
     have hnb := alloc_rew_noBNN ha
     obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha

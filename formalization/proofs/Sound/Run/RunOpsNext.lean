@@ -269,8 +269,8 @@ theorem collapseS_none {nex : NextL LS} {s s' : GenSf TM}
   refine ⟨?_, hn⟩
   unfold collapseLazyAtomLS at h
   by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  · rw [if_neg ha, hn] at h
+  · rw [ite_eq_left ha] at h; cases h
+  · rw [ite_eq_right ha, hn] at h
     have h' : some ((Option.none : Option (Nat × Nat)), s) = some (Option.none, s') := h
     cases h'; rfl
 
@@ -350,7 +350,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
       KS_none hok hn rfl hG.th_blk hG.th_soft w (A n) whole rs
         (fun q hq r hr => ((hW.frames q hq).2 r hr).1) hN]
     refine RunS_drop_freshN hok tt ⟨bt, hbt, hpt⟩ hG.th_soft w _ rfl _
-      (fun m => ⟨_, fillReq_this _ _ _ _ _, fun k hk => by rw [HoonMap.get_put, if_neg (by omega)]⟩)
+      (fun m => ⟨_, fillReq_this _ _ _ _ _, fun k hk => by rw [HoonMap.get_put, ite_eq_right (by omega)]⟩)
       (fun e he y hy => ?_)
     rcases List.mem_append.1 he with h1 | h1
     · obtain ⟨rd, hrd, hall⟩ := riders_regs h1
@@ -382,21 +382,21 @@ theorem collapseGateS_lift (r o oLaz : Nat) (sur : Sure LS) (s : GenSf TM)
   refine liftP_bind (fun _ _ => rfl) (fun ⟨ned, lop⟩ s hs => ?_) s hs
   dsimp only
   by_cases hn : ned = Need.none
-  · rw [if_pos hn, if_pos hn]; rfl
-  · rw [if_neg hn, if_neg hn]
+  · rw [ite_eq_left hn, ite_eq_left hn]; rfl
+  · rw [ite_eq_right hn, ite_eq_right hn]
     refine liftP_bind (fun _ _ => rfl) (fun _ s hs => ?_) s hs
     cases ned with
     | none => exact absurd rfl hn
     | this r' =>
       dsimp only
       by_cases e : r = r'
-      · rw [if_pos e, if_pos e]; rfl
-      · rw [if_neg e, if_neg e]
+      · rw [ite_eq_left e, ite_eq_left e]; rfl
+      · rw [ite_eq_right e, ite_eq_right e]
     | lax g r' h t =>
       dsimp only
       by_cases e : r = r'
-      · rw [if_pos e, if_pos e]; rfl
-      · rw [if_neg e, if_neg e]
+      · rw [ite_eq_left e, ite_eq_left e]; rfl
+      · rw [ite_eq_right e, ite_eq_right e]
     | pair a b =>
       dsimp only
       refine liftP_bind (fun _ _ => rfl) (fun src s hs => ?_) s hs
@@ -414,12 +414,12 @@ theorem collapseLS_lift (nex : NextL LS) (s : GenSf TM) (hs : ∀ l, HoonMap.get
     collapseLazyAtomLS nex s = liftS (collapseLazyAtomL nex) s := by
   unfold collapseLazyAtomLS collapseLazyAtomL
   by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha, if_pos ha]; rfl
-  · rw [if_neg ha, if_neg ha]
+  · rw [ite_eq_left ha, ite_eq_left ha]; rfl
+  · rw [ite_eq_right ha, ite_eq_right ha]
     cases hn : noneEquivalentL nex.laz with
     | true => rfl
     | false =>
-      simp only [Bool.false_eq_true, if_false]
+      simp only [Bool.false_eq_true, ite_false]
       refine liftP_bind (fun _ _ => rfl) (fun ⟨nedSure, lop⟩ s hs => ?_) s hs
       refine liftP_bind (fun _ _ => rfl) (fun _ s hs => ?_) s hs
       refine liftP_bind (fun _ _ => rfl) (fun ⟨r, there⟩ s hs => ?_) s hs
@@ -429,8 +429,8 @@ theorem collapseLS_lift (nex : NextL LS) (s : GenSf TM) (hs : ∀ l, HoonMap.get
         fun _ => rfl
       rw [eL, eR]
       by_cases hd : s.g.drop = true
-      · rw [if_pos hd, if_pos hd]; rfl
-      · rw [if_neg hd, if_neg hd]
+      · rw [ite_eq_left hd, ite_eq_left hd]; rfl
+      · rw [ite_eq_right hd, ite_eq_right hd]
         refine liftP_bind (g := fun _ => pure (some (r, there))) (fun s hs => ?_) (fun _ _ _ => rfl) s hs
         unfold walkLazyS walkLazy
         exact liftP_bind (collapseGateS_lift r there there _)
@@ -476,14 +476,14 @@ theorem inc_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
     rw [get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (⟨[], [Pole.inc (unproxy s1.g.cond s1.g.re)
       (unproxy s1.g.cond pro)], Termin.hop (jmp0 t)⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1]
+    rw [ite_eq_left rfl, hu0, hu1]
   have hfr : ∀ x, x < s1.g.bo →
       HoonMap.get (unpM (emitS (reS s1) ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩).g) x =
         HoonMap.get (unpM s1.g) x := by
     intro x hx
     rw [get_unpM_emitS]
     show (if x = s1.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt hx)]; rfl
+    rw [ite_eq_right (Nat.ne_of_lt hx)]; rfl
   have hsoB : HoonMap.get (emitS (reS s1) ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩).soft s1.g.bo =
       none := hok.soft_none (Nat.le_refl _)
   have hfq : ∀ m, fillReq m ⟨s1.g.bo, lazyReg s1.g.re, v, f1⟩ = some (HoonMap.put m s1.g.re (some v)) :=
@@ -576,8 +576,8 @@ theorem inc_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
           intro k hk
           rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
           by_cases hkp : k = pro
-          · rw [if_pos hkp, if_pos hkp]
-          · rw [if_neg hkp, if_neg hkp, if_neg (by omega)]
+          · rw [ite_eq_left hkp, ite_eq_left hkp]
+          · rw [ite_eq_right hkp, ite_eq_right hkp, ite_eq_right (by omega)]
 
 set_option maxHeartbeats 1600000 in
 /-- **`[%4 p]` toward a goal with a need** (Hoon lines 4236 to 4246), after the step that made the one register
@@ -636,7 +636,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 t) region ⟨ofSure (lazyReg s1.g.re), jmp0 s1.g.bo⟩ :=
     X0.postN hok1 _ _ s1.g.re s1.g.bo (Nat.le_refl _) (by show s1.g.re < s1.g.re + 1; omega)
       (cond_none_of_ge hok1 (Nat.le_refl _)) (Nat.le_refl _)
-      ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok1.soft_none (Nat.le_refl _))
+      ⟨_, (by rw [get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩ (hok1.soft_none (Nat.le_refl _))
       (CelLab.emitS_new (reS s1) (by ops_celO))
       (Jmps.emitOf (sa := s1) (s := reS s1) rfl rfl (Nat.le_refl _) _ (fun x hx => by
         simp [finTargets, jmp0] at hx; exact Or.inr hx))
@@ -750,7 +750,7 @@ theorem four_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         CMS TM (Nat × Nat))) sa = some ((pro, th'), s1') := h2
     obtain ⟨r0, s2, h21, h2⟩ := bind_some h2
     cases (re_eq sa).symm.trans h21
-    rw [if_pos hG.th_args] at h2
+    rw [ite_eq_left hG.th_args] at h2
     have h2' : some ((sa.g.re, th.there), reS sa) = some ((pro, th'), s1') := h2
     cases h2'
     obtain ⟨arg, s3, h3, h⟩ := bind_some h
@@ -795,7 +795,7 @@ theorem four_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         CM TM (Nat × Nat))) sa = some ((pro, th'), s1') := h2
     obtain ⟨r0, s2, h21, h2⟩ := liftS_bind_some h2
     cases (re_eq sa).symm.trans h21
-    rw [if_pos hG.th_args] at h2
+    rw [ite_eq_left hG.th_args] at h2
     have h2' : some ((sa.g.re, th.there), reS sa) = some ((pro, th'), s1') := h2
     cases h2'
     obtain ⟨arg, s3, h3, h⟩ := liftS_bind_some h
@@ -857,9 +857,9 @@ theorem forl_fin_ej {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo) 
     EJ s.g.bo s (emitS s2 ⟨[], [], fin⟩) (fun t => t = o) ∧ NoJmp (emitS s2 ⟨[], [], fin⟩) (s.g.bo + 3) := by
   refine ⟨EJ.news hok.elt hso (fun x hx => ?_) (fun x b hx hb t ht => ?_), ?_⟩
   · simp only [emitS, HoonMap.get_put]
-    rw [if_neg (by omega), hg]
+    rw [ite_eq_right (by omega), hg]
     simp only [forlS, emitS, reS, HoonMap.get_put]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   · simp only [emitS, HoonMap.get_put] at hb
     split at hb
     · cases hb; exact Or.inl (hfT t ht).1
@@ -938,8 +938,8 @@ theorem forl_riders {s1 : GenSf TM} (hok : StOK s1) (r o : Nat) (bt : Blob)
         intro k hk
         rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
         by_cases hkr : k = r
-        · rw [if_pos hkr, if_pos hkr]
-        · rw [if_neg hkr, if_neg hkr, if_neg (by omega)]
+        · rw [ite_eq_left hkr, ite_eq_left hkr]
+        · rw [ite_eq_right hkr, ite_eq_right hkr, ite_eq_right (by omega)]
   have F := forl_run (gul := gul) hok r o bt hbt hpt hst hr hrc w (ridersS 0 rs) (ridersE rs) hEl hFl
   exact ⟨key (s1.g.bo + 1) s1.g.re (A 0) (by omega) (Nat.le_refl _) F.1,
     key (s1.g.bo + 2) (s1.g.re + 1) (A 1) (by omega) (Nat.le_succ _) F.2⟩
@@ -1053,7 +1053,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     X0.postN hok1 _ _ (forlS s1 r o).g.re (forlS s1 r o).g.bo (by omega)
       (by show (forlS s1 r o).g.re < (forlS s1 r o).g.re + 1; omega)
       (cond_none_of_ge hok2 (Nat.le_refl _)) (by omega)
-      ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok2.soft_none (Nat.le_refl _))
+      ⟨_, (by rw [get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩ (hok2.soft_none (Nat.le_refl _))
       (CelLab.emitS_new (reS (forlS s1 r o)) opsCel_nil)
       F.1 F.2.1 (F.2.2 _ (by omega))
       (by
@@ -1162,14 +1162,14 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         show (if (forlS s1 r o).g.bo = (forlS s1 r o).g.bo then some (⟨[], [],
           Termin.clq (unproxy (forlS s1 r o).g.cond (forlS s1 r o).g.re) (jmp0 (s1.g.bo + 1))
             (jmp0 (s1.g.bo + 2))⟩ : Blob) else _) = _
-        rw [if_pos rfl, hu0]
+        rw [ite_eq_left rfl, hu0]
       have hfr3 : ∀ x, x < (forlS s1 r o).g.bo →
           HoonMap.get (unpM (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re
             (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩).g) x = HoonMap.get (unpM (forlS s1 r o).g) x := by
         intro x hx
         rw [get_unpM_emitS]
         show (if x = (forlS s1 r o).g.bo then _ else _) = _
-        rw [if_neg (Nat.ne_of_lt hx)]; rfl
+        rw [ite_eq_right (Nat.ne_of_lt hx)]; rfl
       obtain ⟨_, hbz, hbo⟩ := forlS_blk hok1 r o hrc
       show RunSpec.blur (RunS (gul := gul) w (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re
           (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) ⟨[], (forlS s1 r o).g.bo⟩
@@ -1195,10 +1195,10 @@ theorem three_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   intro laz th region sa sb nex h hps hok hG hE hst
   rw [runLCS2] at h
   by_cases hn : noneEquivalentL laz = true
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     obtain ⟨hpb, PP, EE, gb⟩ := hp laz th region sa sb nex h hps hok hG hE hst
     exact ⟨hpb, PP, EE.loob_none hok hG hn, gb⟩
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     obtain ⟨a, s1, h1, h⟩ := bind_some h
     cases a with
     | none =>
@@ -1227,10 +1227,10 @@ theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have h : liftS (runLCHR env snd true (Nomm.n3 p) (CGoalL.next laz th) region) sa = some (nex, sb) := h
   simp only [runLCHR, runLCHG, runLCX] at h
   by_cases hn : noneEquivalentL laz = true
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     obtain ⟨hpb, PP, EE, gb⟩ := hp laz th region sa sb nex h hps hok hG hE hst
     exact ⟨hpb, PP, EE.loob_none hok hG hn, gb⟩
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     obtain ⟨a, s1, h1, h⟩ := liftS_bind_some h
     have hso1 : s1.soft = sa.soft := by
       obtain ⟨g', _, e⟩ := liftS_some h1
@@ -1625,14 +1625,14 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     show (if (forlS s1 r o).g.bo = (forlS s1 r o).g.bo then some (⟨[], [],
       Termin.eqq (unproxy s1.g.cond sa.g.re) (unproxy s1.g.cond (sa.g.re + 1)) (jmp0 (s1.g.bo + 1))
         (jmp0 (s1.g.bo + 2))⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1]
+    rw [ite_eq_left rfl, hu0, hu1]
   have hfr3 : ∀ x, x < (forlS s1 r o).g.bo →
       HoonMap.get (unpM (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1)
         (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩).g) x = HoonMap.get (unpM (forlS s1 r o).g) x := by
     intro x hx
     rw [get_unpM_emitS]
     show (if x = (forlS s1 r o).g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt hx)]
+    rw [ite_eq_right (Nat.ne_of_lt hx)]
   have hNd : ∀ y, sa.g.re ≤ y → y < sa.g.re + 2 → NoDef (emitS (forlS s1 r o) ⟨[], [],
       Termin.eqq sa.g.re (sa.g.re + 1) (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩) y := fun y h1 h2 =>
     F.2.1 y (by omega) (fun h => by have := mem_regs_thisS h; omega) (hdz y h1 h2)
@@ -1921,9 +1921,9 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               omega
             have h1 : HoonMap.get m2 (sa.g.re + 1) = some (some vq) := by
               rw [fills_get _ _ _ hf1 (sa.g.re + 1) (hno _ (by omega)), HoonMap.get_put,
-                if_neg (by omega), HoonMap.get_put, if_pos rfl]
+                ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
             have h2 : HoonMap.get m2 sa.g.re = some (some vp) := by
-              rw [fills_get _ _ _ hf1 sa.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, if_pos rfl]
+              rw [fills_get _ _ _ hf1 sa.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, ite_eq_left rfl]
             by_cases hv : vp = vq
             · rw [ht1 hv]; simp [finStep, read, h1, h2, hv, jmp0]
             · rw [ht2 hv]; simp [finStep, read, h1, h2, hv, jmp0]
@@ -1975,8 +1975,8 @@ theorem fills_two_get {s : GenSf TM} {rs : List Rider} (hN : NeedsOK s (rs.map (
     omega
   refine ⟨?_, ?_⟩
   · rw [fills_get _ _ _ hf1 (s.g.re + 1) (hno _ (by omega)), HoonMap.get_put,
-      if_neg (by omega), HoonMap.get_put, if_pos rfl]
-  · rw [fills_get _ _ _ hf1 s.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, if_pos rfl]
+      ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
+  · rw [fills_get _ _ _ hf1 s.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, ite_eq_left rfl]
 
 /-- **A new block with a body, under riders alone**, when the body and the end of the block leave the registers
 as the riders made them and jump to `t`: the riders are honoured at the block on the one side and at `t` on the
@@ -2076,13 +2076,13 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
     rw [get_unpM_emitS]
     show (if sa.g.bo = sa.g.bo then some (⟨[], [Pole.equ (unproxy sa.g.cond sa.g.re)
       (unproxy sa.g.cond (sa.g.re + 1))], Termin.hop (jmp0 tt)⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1]
+    rw [ite_eq_left rfl, hu0, hu1]
   have hfr : ∀ x, x < sa.g.bo → HoonMap.get (unpM (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
       Termin.hop (jmp0 tt)⟩).g) x = HoonMap.get (unpM (reS (reS sa)).g) x := by
     intro x hx
     rw [get_unpM_emitS]
     show (if x = sa.g.bo then _ else _) = _
-    exact if_neg (Nat.ne_of_lt hx)
+    exact ite_eq_right (Nat.ne_of_lt hx)
   have hND : ∀ y, sa.g.re ≤ y → NoDef (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
       Termin.hop (jmp0 tt)⟩) y := fun y hy =>
     NoDef.emitOf (sa := sa) (s := reS (reS sa)) hok hy rfl rfl rfl _ (by simp [Opt.blockDefs, Opt.aliasDst])
@@ -2295,7 +2295,7 @@ theorem five_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have h3 : (if th.args = [] then liftS (emit ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
         Termin.hop (jmp0 th.there)⟩) else fun _ => Option.none : CMS TM Nat) (reS (reS sa)) =
         some (ob, s3) := h3
-    rw [if_pos hG.th_args] at h3
+    rw [ite_eq_left hG.th_args] at h3
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
     exact five_next_none (gul := gul) env code PreOK.envIf hE _ _ p q hp hq region hok hps hG hn h4 h5 h6 h7
   | some x =>
@@ -2343,7 +2343,7 @@ theorem five_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have h3 : liftS (if th.args = [] then emit ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
         Termin.hop (jmp0 th.there)⟩ else fun _ => Option.none : CM TM Nat) (reS (reS sa)) =
         some (ob, s3) := h3
-    rw [if_pos hG.th_args] at h3
+    rw [ite_eq_left hG.th_args] at h3
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
     exact five_next_none (gul := gul) env code PreOK.none hE (runH env snd p) (runH env snd q) p q hp hq region
       hok hps hG hn h4 h5 h6 h7

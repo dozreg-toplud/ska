@@ -103,7 +103,7 @@ theorem stepMono_need {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {l
   obtain ⟨s', hs', h⟩ := Option.map_eq_some_iff.mp h
   cases h
   refine ⟨p0.1, hs', ?_⟩
-  simp only [if_true] at hp0
+  simp only [ite_true] at hp0
   unfold compiledMono at hp0
   split at hp0
   · rename_i s0 hs0

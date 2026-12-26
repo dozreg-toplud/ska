@@ -101,9 +101,9 @@ theorem need_sure_A (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {x :
     rw [hh] at hn
     dsimp only at hn ⊢
     by_cases hs : x ∈ scc
-    · rw [if_pos hs] at hn ⊢
+    · rw [ite_eq_left hs] at hn ⊢
       exact Or.inl ⟨hn, h.2 x (Or.inr (hsub x hs))⟩
-    · rw [if_neg hs] at hn ⊢
+    · rw [ite_eq_right hs] at hn ⊢
       obtain ⟨s, hs', rfl⟩ := Option.map_eq_some_iff.mp hn
       have hA := hx hh hs
       rw [h.1 x hA s hs']
@@ -115,7 +115,7 @@ theorem sureOf_A (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {x : Be
   unfold Drv.sureOf
   rcases need_sure_A h hsub hx hn with ⟨-, e⟩ | ⟨-, e⟩
   · rw [e]
-  · rw [if_pos e, if_pos e]
+  · rw [ite_eq_left e, ite_eq_left e]
 
 /-- The environment of `+run` that reads as `env'` at the bells `N` and as `env` elsewhere. -/
 def envA (env env' : CallEnv) (N : List Bell) : CallEnv :=
@@ -139,7 +139,7 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
     (sndOf T.code) b nm keep was prev topB
     (fun x hx => by
       rw [eN] at hx
-      exact ⟨if_pos hx, if_pos hx, fun m p q nd => if_pos hx⟩)
+      exact ⟨ite_eq_left hx, ite_eq_left hx, fun m p q nd => ite_eq_left hx⟩)
   rw [← hc]
   refine memberDone_le (env' := envA (Drv.envOf T scc ml top c) (Drv.envOf T scc ml top c') (needB (Drv.konS T) nm))
     ?_ ho
@@ -147,9 +147,9 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
     { need := fun x nd hx => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.needOf T scc ml top c' x else Drv.needOf T scc ml top c x) = some nd
         by_cases hN : x ∈ needB (Drv.konS T) nm
-        · rw [if_pos hN]
+        · rw [ite_eq_left hN]
           rcases need_sure_A h hsub (hrd x hN) hx with ⟨e, -⟩ | ⟨e, -⟩ <;> exact e
-        · rw [if_neg hN]
+        · rw [ite_eq_right hN]
           exact hx
       pure := rfl
       ring := rfl
@@ -158,26 +158,26 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
       sure := fun x nd hx => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.sureOf T c' x else Drv.sureOf T c x) = Drv.sureOf T c x
         by_cases hN : x ∈ needB (Drv.konS T) nm
-        · rw [if_pos hN]
+        · rw [ite_eq_left hN]
           exact sureOf_A h hsub (hrd x hN) hx
-        · rw [if_neg hN]
+        · rw [ite_eq_right hN]
       sof := fun m p q x nd nd' hx => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.sofTestS T.flag (Drv.sureOf T c') m p q x nd
           else Drv.sofTestS T.flag (Drv.sureOf T c) m p q x nd) =
           Drv.sofTestS T.flag (Drv.sureOf T c) m p q x nd
         by_cases hN : x ∈ needB (Drv.konS T) nm
-        · rw [if_pos hN]
+        · rw [ite_eq_left hN]
           unfold Drv.sofTestS
           rw [sureOf_A h hsub (hrd x hN) hx]
-        · rw [if_neg hN]
+        · rw [ite_eq_right hN]
       sofThis := fun m p q x => Drv.sofTestS_this T.flag (Drv.sureOf T c) m p q x
       sofThis' := fun m p q x => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.sofTestS T.flag (Drv.sureOf T c') m p q x NeedOrd.this
           else Drv.sofTestS T.flag (Drv.sureOf T c) m p q x NeedOrd.this) = false
         by_cases hN : x ∈ needB (Drv.konS T) nm
-        · rw [if_pos hN]
+        · rw [ite_eq_left hN]
           exact Drv.sofTestS_this T.flag (Drv.sureOf T c') m p q x
-        · rw [if_neg hN]
+        · rw [ite_eq_right hN]
           exact Drv.sofTestS_this T.flag (Drv.sureOf T c) m p q x }
 
 /-- **`member` in a sweep under a cache above at the asked bells.** -/
@@ -193,7 +193,7 @@ theorem memberSweep_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X)
       else (Drv.get c.sure x).getD NeedOrd.none)
     (s' := fun x => (Drv.get c'.sure x).getD NeedOrd.none)
     (j := fun x => (T.hot x).isSome) (j' := fun x => (T.hot x).isSome) (pu := T.flag) (cd := T.code)
-    (kn := Drv.konS T) (nm := nm) (fun x hx => ⟨if_pos hx, if_pos hx, rfl⟩) b must keep was prev topB
+    (kn := Drv.konS T) (nm := nm) (fun x hx => ⟨ite_eq_left hx, ite_eq_left hx, rfl⟩) b must keep was prev topB
   have e : memberSweep (Drv.senvOf T scc ml top c') b nm must keep was prev topB =
       memberSweep ⟨Drv.needOf T scc ml top c', fun x => (Drv.get c'.sure x).getD NeedOrd.none,
         fun x => (T.hot x).isSome, T.flag, T.code, Drv.konS T⟩ b nm must keep was prev topB := rfl
@@ -203,21 +203,21 @@ theorem memberSweep_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X)
     { need := fun x nd hx => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.needOf T scc ml top c' x else Drv.needOf T scc ml top c x) = some nd
         by_cases hN : x ∈ needB (Drv.konS T) nm
-        · rw [if_pos hN]
+        · rw [ite_eq_left hN]
           rcases need_sure_A h hsub (hrd x hN) hx with ⟨e, -⟩ | ⟨e, -⟩ <;> exact e
-        · rw [if_neg hN]
+        · rw [ite_eq_right hN]
           exact hx
       sure := fun x nd hx hj => by
         show (if x ∈ needB (Drv.konS T) nm then (Drv.get c'.sure x).getD NeedOrd.none
           else (Drv.get c.sure x).getD NeedOrd.none) = (Drv.get c.sure x).getD NeedOrd.none
         by_cases hN : x ∈ needB (Drv.konS T) nm
-        · rw [if_pos hN]
+        · rw [ite_eq_left hN]
           rcases need_sure_A h hsub (hrd x hN) hx with ⟨-, e⟩ | ⟨-, e⟩
           · rw [e]
           · have hj' : (T.hot x).isSome = false := hj
             rw [e] at hj'
             cases hj'
-        · rw [if_neg hN]
+        · rw [ite_eq_right hN]
       jet := rfl
       pure := rfl
       cod := rfl
@@ -293,7 +293,7 @@ theorem finalOne_leA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {keep
   by_cases e : b = k
   · subst e
     exact hsub b hb
-  · rw [if_neg e] at hk''
+  · rw [ite_eq_right e] at hk''
     exact hk k hk''
 
 /-- **The final pass under a larger cache**: the same straights, the caches in order. -/
@@ -375,10 +375,10 @@ theorem sweepLoop_leA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {ord
       Drv.sweepLoop T scc order top k { r'.1 with any := false } r'.2) = some y' ∧ SwLeA A X y y'
     rw [hRr.1]
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at hy ⊢
+    · rw [ite_eq_left ha] at hy ⊢
       cases hy
       exact ⟨x', rfl, hR⟩
-    · rw [if_neg ha] at hy ⊢
+    · rw [ite_eq_right ha] at hy ⊢
       exact sweepLoop_leA hsub hA hord k _ r.2 r'.2 y hRr.2 hy
 
 /-- **(MONO-SCC-A): `+compile-scc-in` of a class that neither cache holds, under a cache above at the asked
@@ -393,11 +393,11 @@ theorem compileScc_leA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {or
   unfold Drv.compileScc at hr ⊢
   rw [hnot'] 
   rw [hnot] at hr
-  simp only [Bool.false_eq_true, if_false] at hr ⊢
+  simp only [Bool.false_eq_true, ite_false] at hr ⊢
   by_cases ha : Drv.alone T scc = true
-  · rw [if_pos ha] at hr ⊢
+  · rw [ite_eq_left ha] at hr ⊢
     exact final_leA hsub hA h hr
-  · rw [if_neg ha] at hr ⊢
+  · rw [ite_eq_right ha] at hr ⊢
     obtain ⟨m, hm, hr⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨x, hx, hr⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨m', hm', hRm⟩ := foldlM_rel2 (SwLeA A X) order (([] : Drv.Tbl NeedOrd), c, log) ([], c', log')
@@ -436,9 +436,9 @@ theorem sweepLoop_fuelA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {o
       Drv.sweepLoop T scc order top k' { r.1 with any := false } r.2) = some y''
     rw [hRr.1] at hy''
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha]
+    · rw [ite_eq_left ha]
       exact ⟨x, rfl⟩
-    · rw [if_neg ha] at hy hy'' ⊢
+    · rw [ite_eq_right ha] at hy hy'' ⊢
       exact sweepLoop_fuelA hsub hA hord k' k _ r.2 r'.2 y y' hRr.2 hy hy''
 
 /-- **(FUEL): a compile that returns under `c` at the fuel `F`, and under a cache above at the asked bells at the
@@ -453,11 +453,11 @@ theorem compileScc_fuelA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {
   unfold Drv.compileScc at hr hr' ⊢
   rw [hnot'] at hr'
   rw [hnot] at hr ⊢
-  simp only [Bool.false_eq_true, if_false] at hr hr' ⊢
+  simp only [Bool.false_eq_true, ite_false] at hr hr' ⊢
   by_cases ha : Drv.alone T scc = true
-  · rw [if_pos ha] at hr ⊢
+  · rw [ite_eq_left ha] at hr ⊢
     exact hr
-  · rw [if_neg ha] at hr hr' ⊢
+  · rw [ite_eq_right ha] at hr hr' ⊢
     obtain ⟨m, hm, hr⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨x, hx, hr⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨m', hm', hr'⟩ := Option.bind_eq_some_iff.mp hr'

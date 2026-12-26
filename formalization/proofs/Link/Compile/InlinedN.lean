@@ -274,7 +274,7 @@ theorem inlWalkN_spec (hhot : ∀ x, hot x = (T.hot x).isSome) (hcalls : ∀ x, 
         ihq d J1 (fun x hx => hK x (List.mem_cons_of_mem _ (List.mem_append_right _ hx))) i1 hd
       obtain ⟨s, hs, hSs⟩ := hsc cb hKc
       by_cases ht : inlTry T S q cb k = true
-      · rw [if_pos ht] at h
+      · rw [ite_eq_left ht] at h
         obtain ⟨m, hm, rfl⟩ := Option.map_eq_some_iff.mp h
         obtain ⟨J3, w3, f3, i3⟩ := hrec cb hKc J2 m i2 hm
         have ht' := ht
@@ -289,20 +289,20 @@ theorem inlWalkN_spec (hhot : ∀ x, hot x = (T.hot x).isSome) (hcalls : ∀ x, 
           rw [hcalls, show oneB s = oneL (tapKeys s) from rfl, h4, h5]
           rfl
         refine ⟨J3, ?_, ?_, i3⟩
-        · simp only [inlWalkN, w1, Option.bind_some, w2, if_pos c1, setInl_sccs, hs, if_pos c2, w3,
+        · simp only [inlWalkN, w1, Option.bind_some, w2, ite_eq_left c1, setInl_sccs, hs, ite_eq_left c2, w3,
             Option.map_some]
         · show (inlKids T S p ++ inlKids T S q ++ (if inlTry T S q cb k = true then [cb] else [])).foldlM
             (inlEnterO T S n) I = some J3
-          rw [if_pos ht]
+          rw [ite_eq_left ht]
           refine foldlM_app _ _ _ _ _ _ (foldlM_app _ _ _ _ _ _ f1 f2) ?_
           rw [List.foldlM_cons, f3]
           rfl
-      · rw [if_neg ht] at h
+      · rw [ite_eq_right ht] at h
         cases h
         refine ⟨J2, ?_, ?_, i2⟩
         · simp only [inlWalkN, w1, Option.bind_some, w2, setInl_sccs, hs]
           by_cases c1 : (k.isNone && safeFolFol q && !hot cb) = true
-          · rw [if_pos c1]
+          · rw [ite_eq_left c1]
             have c2 : ¬ (oneB s && !((calls cb).contains cb)) = true := by
               intro c2
               apply ht
@@ -312,11 +312,11 @@ theorem inlWalkN_spec (hhot : ∀ x, hot x = (T.hot x).isSome) (hcalls : ∀ x, 
               rw [hcalls] at c2
               simp only [Bool.and_eq_true] at c1 c2 ⊢
               exact ⟨c1.1, ⟨c1.2, c2.1⟩, c2.2⟩
-            rw [if_neg c2]
-          · rw [if_neg c1]
+            rw [ite_eq_right c2]
+          · rw [ite_eq_right c1]
         · show (inlKids T S p ++ inlKids T S q ++ (if inlTry T S q cb k = true then [cb] else [])).foldlM
             (inlEnterO T S n) I = some J2
-          rw [if_neg ht]
+          rw [ite_eq_right ht]
           exact foldlM_app _ _ _ _ _ _ (foldlM_app _ _ _ _ _ _ f1 f2) rfl
   | n3 p ihp =>
     intro r I hK hI h
@@ -447,7 +447,7 @@ theorem inlinedN_spec (hcode : ∀ x, code x = T.code x) (hhot : ∀ x, hot x = 
         rfl
       refine ⟨I, ?_, ?_, hI⟩
       · simp only [inlinedN, inlinedStep, setInl_inl, hg]
-      · rw [inlEnterO, if_pos hh]
+      · rw [inlEnterO, ite_eq_left hh]
     | none =>
       have hh : ¬ Treap.has I b = true := by
         unfold Treap.has
@@ -460,7 +460,7 @@ theorem inlinedN_spec (hcode : ∀ x, code x = T.code x) (hhot : ∀ x, hot x = 
       refine ⟨Treap.put J b m, ?_, ?_, ?_⟩
       · simp only [inlinedN, inlinedStep, setInl_inl, hg, hcode, hc, Option.bind_some, w, Option.map_some,
           setInl_setInl]
-      · rw [inlEnterO, if_neg hh, hc]
+      · rw [inlEnterO, ite_eq_right hh, hc]
         show ((inlKids T S nm).foldlM (inlEnterO T S n) I).map (fun a => inlPut T a b) = some (Treap.put J b m)
         rw [f]
         show some (inlPut T J b) = some (Treap.put J b m)
@@ -469,11 +469,11 @@ theorem inlinedN_spec (hcode : ∀ x, code x = T.code x) (hhot : ∀ x, hot x = 
       · intro x v hx
         rw [Treap.get_put] at hx
         by_cases e : x = b
-        · rw [if_pos e] at hx
+        · rw [ite_eq_left e] at hx
           cases hx
           rw [e]
           exact hm
-        · rw [if_neg e] at hx
+        · rw [ite_eq_right e] at hx
           exact iJ x v hx
 
 end Spec

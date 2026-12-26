@@ -164,7 +164,7 @@ theorem inlWalk_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rec : B
       cases ht : inlTry T S q c key with
       | false =>
         refine ⟨Nomm.n2 a d (some (c, key, ka)), ?_, keep⟩
-        simp only [inlWalk, ha, hd, Option.bind_some, ht, Bool.false_eq_true, if_false]
+        simp only [inlWalk, ha, hd, Option.bind_some, ht, Bool.false_eq_true, ite_false]
       | true =>
         have hcand : inlCand T S c = true := by
           unfold inlTry at ht
@@ -173,9 +173,9 @@ theorem inlWalk_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rec : B
         obtain ⟨m, hm, m1, m2⟩ := hr c List.mem_cons_self hcand
         by_cases hsz : inlineMax < nommSize m
         · refine ⟨Nomm.n2 a d (some (c, key, ka)), ?_, keep⟩
-          simp only [inlWalk, ha, hd, Option.bind_some, ht, if_true, hm, Option.map_some, hsz]
+          simp only [inlWalk, ha, hd, Option.bind_some, ht, ite_true, hm, Option.map_some, hsz]
         · refine ⟨Nomm.n7 a m, ?_, ⟨a1, m1⟩, fun k hk => ?_⟩
-          · simp only [inlWalk, ha, hd, Option.bind_some, ht, if_true, hm, Option.map_some, hsz, if_false]
+          · simp only [inlWalk, ha, hd, Option.bind_some, ht, ite_true, hm, Option.map_some, hsz, ite_false]
           · rcases List.mem_append.mp hk with h | h
             · exact a2 k h
             · exact m2 k h

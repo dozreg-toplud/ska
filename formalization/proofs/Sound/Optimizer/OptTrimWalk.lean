@@ -122,12 +122,12 @@ theorem traceKey_hunkE : traceKey (Pole.hde Tag.hunk 0 (A 0)) = none := by
 
 theorem brOp_hunkP (g : List (Option TKey)) : brOp g (Pole.hdp Tag.hunk 0 (A 0)) = some (none :: g) := by
   have hs : stopTag Tag.hunk = true := by simp [stopTag]
-  simp only [brOp, traceKey_hunkP, hs, if_true]
+  simp only [brOp, traceKey_hunkP, hs, ite_true]
 
 theorem brOp_hunkE {g g1 : List (Option TKey)} (h : brOp g (Pole.hde Tag.hunk 0 (A 0)) = some g1) :
     g = none :: g1 := by
   have hs : stopTag Tag.hunk = true := by simp [stopTag]
-  simp only [brOp, traceKey_hunkE, hs, if_true] at h
+  simp only [brOp, traceKey_hunkE, hs, ite_true] at h
   match g, h with
   | none :: g0, h => simp only [Option.some.injEq] at h; rw [h]
   | some _ :: _, h => simp at h
@@ -199,7 +199,7 @@ theorem trimBody_openE {E : TKey → Bool} : ∀ (l : List Pole) (g g' : List (O
           refine trimBody_openE l _ g' _ uns h2 fun k he => ?_
           have hne : k ≠ k0 := fun e' => by rw [e', hE] at he; cases he
           rw [frameCount_none]
-          simp only [Cnt.set, hne, if_false]
+          simp only [Cnt.set, hne, ite_false]
           exact ho k he
         | false =>
           rw [eraseOp_pop e hE] at h1
@@ -210,7 +210,7 @@ theorem trimBody_openE {E : TKey → Bool} : ∀ (l : List Pole) (g g' : List (O
           have hne : k ≠ k0 := fun e' => by rw [e', hE] at he; cases he
           have := ho k he
           rw [frameCount_none] at this
-          split <;> simp only [Cnt.set, hne, if_false] <;> exact this
+          split <;> simp only [Cnt.set, hne, ite_false] <;> exact this
       | false =>
         rw [eraseOp_out e hE] at h1
         unfold brOp at h1
@@ -240,10 +240,10 @@ theorem trimBody_openE {E : TKey → Bool} : ∀ (l : List Pole) (g g' : List (O
               simp only [frameCount] at this
               by_cases hk : k = k'
               · subst hk
-                simp only [if_true] at this
+                simp only [ite_true] at this
                 split <;> simp [Cnt.set] <;> omega
               · have hne : (some k' = some k) = False := by simp; exact fun h => hk h.symm
-                simp only [hne, if_false] at this
+                simp only [hne, ite_false] at this
                 split <;> simp [Cnt.set, hk] <;> omega
             · cases h1
           | none :: g0, h1, _ => simp at h1
@@ -304,7 +304,7 @@ theorem walk_step_safeE {E : TKey → Bool} {K : Nat → List (Option TKey)} {o 
     cases hE : E k with
     | true => simp [hE]
     | false =>
-      simp only [hq', Bool.false_eq_true, if_false, Uns.add, Bool.or_eq_true, decide_eq_true_eq]
+      simp only [hq', Bool.false_eq_true, ite_false, Uns.add, Bool.or_eq_true, decide_eq_true_eq]
       exact Or.inl (Or.inr (hle.pos hk hE))
 
 /-- **The walk up to `E`**, from a prefix with the invariant. -/

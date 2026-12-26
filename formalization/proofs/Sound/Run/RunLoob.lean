@@ -56,8 +56,8 @@ theorem collapseS_isNone {nex : NextL LS} {s s' : GenSf TM} {a : Option (Nat × 
     (h : collapseLazyAtomLS nex s = some (a, s')) : a.isNone = noneEquivalentL nex.laz := by
   unfold collapseLazyAtomLS at h
   by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  · rw [if_neg ha] at h
+  · rw [ite_eq_left ha] at h; cases h
+  · rw [ite_eq_right ha] at h
     cases hn : noneEquivalentL nex.laz with
     | true =>
       rw [hn] at h
@@ -70,10 +70,10 @@ theorem collapseS_isNone {nex : NextL LS} {s s' : GenSf TM} {a : Option (Nat × 
       obtain ⟨⟨r, there⟩, s3, h3, h⟩ := bind_some h
       obtain ⟨g, s4, h4, h⟩ := bind_some h
       by_cases hd : g.g.drop = true
-      · rw [if_pos hd] at h
+      · rw [ite_eq_left hd] at h
         have h' : some (some (r, there), s4) = some (a, s') := h
         cases h'; rfl
-      · rw [if_neg hd] at h
+      · rw [ite_eq_right hd] at h
         obtain ⟨u', s5, h5, h⟩ := bind_some h
         have h' : some (some (r, there), s5) = some (a, s') := h
         cases h'; rfl
@@ -155,8 +155,8 @@ theorem via2_run {sa sb : GenSf TM} (hok : StOK sa)
           exact absurd (hN.sure_lt rd hrd _ hin) (by omega)
         refine hjump m2 ?_ ?_
         · rw [fills_get _ _ _ hm' (sa.g.re + 1) (hno _ (Nat.le_succ _)), HoonMap.get_put,
-            if_neg (by omega), HoonMap.get_put, if_pos rfl]
-        · rw [fills_get _ _ _ hm' sa.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, if_pos rfl])
+            ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
+        · rw [fills_get _ _ _ hm' sa.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, ite_eq_left rfl])
     rwa [eS, eS] at this
   have stepC : RunS (gul := gul) w sa ⟨[], t⟩ ((⟨t, lazyReg (sa.g.re + 1), v1, f1⟩ :: ⟨t, lazyReg sa.g.re, v2, f2⟩ ::
         ridersS t rs) ++ ridersE rs) =
@@ -287,12 +287,12 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     rw [hs3, get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (⟨[], [], Termin.eqq (unproxy s1.g.cond s1.g.re)
       (unproxy s1.g.cond (s1.g.re + 1)) ⟨[], zt⟩ ⟨[], ot⟩⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1]
+    rw [ite_eq_left rfl, hu0, hu1]
   have hfr : ∀ x, x < s1.g.bo → HoonMap.get (unpM s3.g) x = HoonMap.get (unpM s1.g) x := by
     intro x hx
     rw [hs3, get_unpM_emitS]
     show (if x = s1.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt hx)]; rfl
+    rw [ite_eq_right (Nat.ne_of_lt hx)]; rfl
   have rQ : ∀ r, r ∈ flattenNeed (lazyReg (s1.g.re + 1) : Sure LS).ned → r = s1.g.re + 1 := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
@@ -539,14 +539,14 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     rw [get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (⟨[], [], Termin.clq (unproxy s1.g.cond s1.g.re)
       ⟨[], zt⟩ ⟨[], ot⟩⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0]
+    rw [ite_eq_left rfl, hu0]
   have hfr : ∀ x, x < s1.g.bo →
       HoonMap.get (unpM (emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩).g) x =
         HoonMap.get (unpM s1.g) x := by
     intro x hx
     rw [get_unpM_emitS]
     show (if x = s1.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt hx)]; rfl
+    rw [ite_eq_right (Nat.ne_of_lt hx)]; rfl
   have Pq : Post s1 (emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩)
       (CGoalL.pick ⟨[], zt⟩ ⟨[], ot⟩) region ⟨ofSure (lazyReg s1.g.re), jmp0 s1.g.bo⟩ :=
     zero_flat_post hok hZ _ region _
@@ -756,16 +756,16 @@ theorem doneS_fam {s : GenSf TM} (hok : StOK s) (hH : FamHome s) : FamHome (done
 theorem doneS_blk0 {s : GenSf TM} (hok : StOK s) :
     HoonMap.get (unpM (doneS s).g) s.g.bo = some ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩ := by
   have hu0 : unproxy s.g.cond s.g.re = s.g.re := unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))
-  rw [doneS, get_unpM_emitS, if_neg (by show s.g.bo ≠ s.g.bo + 1; omega), get_unpM_emitS]
+  rw [doneS, get_unpM_emitS, ite_eq_right (by show s.g.bo ≠ s.g.bo + 1; omega), get_unpM_emitS]
   show (if s.g.bo = s.g.bo then some (⟨[], [Pole.imm (A 0) (unproxy s.g.cond s.g.re)],
     Termin.don (unproxy s.g.cond s.g.re)⟩ : Blob) else _) = _
-  rw [if_pos rfl, hu0]
+  rw [ite_eq_left rfl, hu0]
 
 theorem doneS_blk1 {s : GenSf TM} (hok : StOK s) :
     HoonMap.get (unpM (doneS s).g) (s.g.bo + 1) =
       some ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.don (s.g.re + 1)⟩ := by
   have hu1 : unproxy s.g.cond (s.g.re + 1) = s.g.re + 1 := unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))
-  rw [doneS, get_unpM_emitS, if_pos (by rfl)]
+  rw [doneS, get_unpM_emitS, ite_eq_left (by rfl)]
   show some (⟨[], [Pole.imm (A 1) (unproxy s.g.cond (s.g.re + 1))],
     Termin.don (unproxy s.g.cond (s.g.re + 1))⟩ : Blob) = _
   rw [hu1]
@@ -899,7 +899,7 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
       · exact Nat.le_succ _))).same rfl)
     (EJ.news hok.elt rfl (fun o ho => by
         simp only [doneS, emitS, reS, HoonMap.get_put]
-        rw [if_neg (by omega), if_neg (by omega)]) (fun o b ho hb t ht => by
+        rw [ite_eq_right (by omega), ite_eq_right (by omega)]) (fun o b ho hb t ht => by
         simp only [doneS, emitS, reS, HoonMap.get_put] at hb
         split at hb
         · cases hb; simp [finTargets] at ht

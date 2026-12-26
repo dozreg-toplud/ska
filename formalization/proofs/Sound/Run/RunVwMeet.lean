@@ -135,8 +135,8 @@ theorem front1_vw {s : GenSf TM} {g' : Gen TM} {o tgt : Nat} {gS : List Nat} {e 
     (heo : e.o = o) (hE : ∀ r ∈ flattenNeed e.sure.ned, r ∉ gS) :
     VwG s ⟨g', s.soft, s.sofp⟩ [e] tgt gS [] tgt gS := by
   have hok := M.ok
-  have hat : at1 o K o = K := by unfold at1; rw [if_pos rfl]
-  have hnat : ∀ x, x ≠ o → at1 o K x = [] := fun x hx => by unfold at1; rw [if_neg hx]
+  have hat : at1 o K o = K := by unfold at1; rw [ite_eq_left rfl]
+  have hnat : ∀ x, x ≠ o → at1 o K x = [] := fun x hx => by unfold at1; rw [ite_eq_right hx]
   have eK : ∀ x b K', HoonMap.get s.g.blocks x = some b →
       HoonMap.get g'.blocks x = some ⟨b.par, K' ++ b.body, b.fin⟩ → K' = at1 o K x := fun x b K' h0 h1 =>
     front_inj h1 (by rw [hb x, h0]; rfl)
@@ -452,12 +452,12 @@ theorem vw_kern (o r : Nat) (t : Need) :
     omega
   · have hk'' : k < g.re := hk'
     show HoonMap.get g'.cond k = HoonMap.get g.cond k
-    rw [hc', HoonMap.get_put, if_neg (by omega)]
+    rw [hc', HoonMap.get_put, ite_eq_right (by omega)]
   · rw [hc', HoonMap.get_put]
     rcases hcel d hd' with h' | h'
-    · rw [if_neg (by have := (pre.treg d h').1; omega)]; exact (pre.treg d h').2
+    · rw [ite_eq_right (by have := (pre.treg d h').1; omega)]; exact (pre.treg d h').2
     · have h1 : g.re + 1 ≤ d := h'.1
-      rw [if_neg (by omega)]; exact pre.ok.cond_none (by omega)
+      rw [ite_eq_right (by omega)]; exact pre.ok.cond_none (by omega)
   · exact RdOps.map _ hrK (fun ρ hρ => by
       have e1 : ρ = g.re := hρ
       show unproxy g'.cond ρ ∈ gS
@@ -889,7 +889,7 @@ theorem vw_lax (HC : CutVw) {o g r : Nat} {h tt t : Need}
   have hc3 : ∀ x, x ≠ R → HoonMap.get G3.cond x = HoonMap.get G.cond x := fun x hx => by
     rw [hG3]
     show HoonMap.get (HoonMap.put G.cond R (g, tag)) x = _
-    rw [HoonMap.get_put, if_neg hx]
+    rw [HoonMap.get_put, ite_eq_right hx]
   have ok3 := sC.ok pre.ok
   have fresh3 : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → x < G3.re ∧ HoonMap.get G3.cond x = none :=
     fun x hx => by
@@ -1005,11 +1005,11 @@ theorem vw_all (HM : ∀ o l t, MeetVw (do let ops ← meetMoves o l t; addOps o
     · intro o l t hn
       rw [meet.eq_def]
       by_cases ht : t = Need.none
-      · rw [if_pos ht, ht]; exact vw_none o l
-      rw [if_neg ht]
+      · rw [ite_eq_left ht, ht]; exact vw_none o l
+      rw [ite_eq_right ht]
       by_cases hmv : movable (needToOrd l) (needToOrd t) = true
-      · rw [if_pos hmv]; exact HM o l t
-      rw [if_neg hmv]
+      · rw [ite_eq_left hmv]; exact HM o l t
+      rw [ite_eq_right hmv]
       cases l with
       | none => intro g g' so sp h _; first | cases h | exact (noneC_some h).elim
       | both _ _ _ => intro g g' so sp h _; first | cases h | exact (noneC_some h).elim

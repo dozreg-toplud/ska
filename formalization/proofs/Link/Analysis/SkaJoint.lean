@@ -74,12 +74,12 @@ def E : Nat → Noun → Noun → Option Noun
   | j + 1 => fun s f => if FFar f then nock s f else nockW (E j) s f
 
 theorem E_far (j : Nat) {s f : Noun} (h : FFar f) : E j s f = nock s f := by
-  cases j <;> simp only [E, if_pos h]
+  cases j <;> simp only [E, ite_eq_left h]
 
-theorem E_zero {s f : Noun} (h : ¬ FFar f) : E 0 s f = none := by simp only [E, if_neg h]
+theorem E_zero {s f : Noun} (h : ¬ FFar f) : E 0 s f = none := by simp only [E, ite_eq_right h]
 
 theorem E_succ (j : Nat) {s f : Noun} (h : ¬ FFar f) : E (j + 1) s f = nockW (E j) s f := by
-  simp only [E, if_neg h]
+  simp only [E, ite_eq_right h]
 
 theorem E_le_nock : ∀ (j : Nat) (s f : Noun), Below? (E j s f) (nock s f)
   | 0, s, f => by

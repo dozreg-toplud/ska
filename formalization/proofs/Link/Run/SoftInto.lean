@@ -70,12 +70,12 @@ theorem softIntoLoop_eqH (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt S)) 
       | lax g r a b => simp [hl, h1]
       | pair pn qn =>
         by_cases hc : cap rut = 2
-        · simp only [hl, h1, h0, hs, hc, dite_false, dite_true, if_true]
+        · simp only [hl, h1, h0, hs, hc, dite_false, dite_true, ite_true]
           cases needFrom (Hoon.pegF s 3) qn with
           | none => rfl
           | some nf => simp only []; congr 1; funext b; exact ih _ hm _ _ _ hm0 (hp 2 (by omega))
         · have h3 : cap rut = 3 := (Compiler.cap_cases rut h2).resolve_left hc
-          simp only [hl, h1, h0, hs, h3, dite_false, if_false, show ¬ (3 : Nat) = 2 by decide]
+          simp only [hl, h1, h0, hs, h3, dite_false, ite_false, show ¬ (3 : Nat) = 2 by decide]
           cases needFrom (Hoon.pegF s 2) pn with
           | none => rfl
           | some nf => simp only []; congr 1; funext b; exact ih _ hm _ _ _ hm0 (hp 3 (by omega))

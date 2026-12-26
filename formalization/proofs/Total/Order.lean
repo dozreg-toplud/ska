@@ -68,12 +68,12 @@ theorem ordUnv_le (kids : Bell → List Bell) (vis : List Bell) (k : Bell) : ∀
     have ih := ordUnv_le kids vis k scc
     simp only [ordUnv]
     by_cases h1 : u ∈ vis
-    · simp only [h1, List.mem_cons, or_true, if_true]
+    · simp only [h1, List.mem_cons, or_true, ite_true]
       omega
     · by_cases h2 : u = k
-      · simp only [h2, List.mem_cons, true_or, if_true]
+      · simp only [h2, List.mem_cons, true_or, ite_true]
         omega
-      · simp only [h1, List.mem_cons, h2, or_self, if_false]
+      · simp only [h1, List.mem_cons, h2, or_self, ite_false]
         omega
 
 /-- Visiting a member that was not visited takes its weight off. -/
@@ -85,16 +85,16 @@ theorem ordUnv_visit (kids : Bell → List Bell) (vis : List Bell) (k : Bell) (h
     by_cases h2 : u = k
     · subst h2
       have := ordUnv_le kids vis u scc
-      simp only [hk, List.mem_cons, true_or, if_true, if_false]
+      simp only [hk, List.mem_cons, true_or, ite_true, ite_false]
       omega
     · have ih := ordUnv_visit kids vis k hk scc (by
         rcases List.mem_cons.mp h with e | h
         · exact absurd e.symm h2
         · exact h)
       by_cases h1 : u ∈ vis
-      · simp only [h1, List.mem_cons, or_true, if_true]
+      · simp only [h1, List.mem_cons, or_true, ite_true]
         omega
-      · simp only [h1, List.mem_cons, h2, or_self, if_false]
+      · simp only [h1, List.mem_cons, h2, or_self, ite_false]
         omega
 
 /-- The invariant of the trap: everything is a member; a visited member is in the output or on the stack; a
@@ -122,7 +122,7 @@ theorem orderGo_ret {kids : Bell → List Bell} {scc : List Bell} (hk : ∀ b k,
   | n + 1, vis, out, [], r :: roots, hI, hm => by
     by_cases hr : r ∈ vis
     · have e : orderGo kids (n + 1) vis out [] (r :: roots) = orderGo kids n vis out [] roots := by
-        simp only [orderGo, hr, if_true]
+        simp only [orderGo, hr, ite_true]
       rw [e]
       refine orderGo_ret hk n vis out [] roots ⟨hI.hout, hI.hstk, fun x hx => hI.hroots x (List.mem_cons_of_mem _ hx),
         hI.hvis, fun x hx => ?_⟩ ?_
@@ -135,7 +135,7 @@ theorem orderGo_ret {kids : Bell → List Bell} {scc : List Bell} (hk : ∀ b k,
         omega
     · have e : orderGo kids (n + 1) vis out [] (r :: roots) =
           orderGo kids n (r :: vis) out [(r, kids r)] roots := by
-        simp only [orderGo, hr, if_false]
+        simp only [orderGo, hr, ite_false]
       rw [e]
       have hrs : r ∈ scc := hI.hroots r List.mem_cons_self
       refine orderGo_ret hk n (r :: vis) out [(r, kids r)] roots ⟨hI.hout, fun f hf => ?_,
@@ -176,7 +176,7 @@ theorem orderGo_ret {kids : Bell → List Bell} {scc : List Bell} (hk : ∀ b k,
     by_cases hkv : k ∈ vis
     · have e : orderGo kids (n + 1) vis out ((b, k :: ks) :: stk) roots =
           orderGo kids n vis out ((b, ks) :: stk) roots := by
-        simp only [orderGo, hkv, if_true]
+        simp only [orderGo, hkv, ite_true]
       rw [e]
       refine orderGo_ret hk n vis out ((b, ks) :: stk) roots ⟨hI.hout, fun f hf => ?_, hI.hroots, fun x hx => ?_,
         hI.hall⟩ ?_
@@ -192,7 +192,7 @@ theorem orderGo_ret {kids : Bell → List Bell} {scc : List Bell} (hk : ∀ b k,
         omega
     · have e : orderGo kids (n + 1) vis out ((b, k :: ks) :: stk) roots =
           orderGo kids n (k :: vis) out ((k, kids k) :: (b, ks) :: stk) roots := by
-        simp only [orderGo, hkv, if_false]
+        simp only [orderGo, hkv, ite_false]
       rw [e]
       have hks : k ∈ scc := hb.2 k List.mem_cons_self
       refine orderGo_ret hk n (k :: vis) out ((k, kids k) :: (b, ks) :: stk) roots ⟨hI.hout, fun f hf => ?_,

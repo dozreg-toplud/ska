@@ -76,13 +76,13 @@ theorem inlWalk_kids (T : Drv.Tab) (S : Bell → List Bell × List Bell) (rec : 
         obtain ⟨c0, k, ka⟩ := ck
         dsimp only at h hc
         by_cases ht : inlTry T S q c0 k = true
-        · rw [if_pos ht] at h hc
+        · rw [ite_eq_left ht] at h hc
           have e : c = c0 := by simpa using hc
           subst e
           obtain ⟨m, hm, -⟩ := Option.map_eq_some_iff.mp h
           rw [hm]
           rfl
-        · rw [if_neg ht] at hc
+        · rw [ite_eq_right ht] at hc
           simp at hc
   | n3 p ih =>
     intro r h c hc
@@ -177,8 +177,8 @@ theorem inlEnterO_eq (T : Drv.Tab) (S : Bell → List Bell × List Bell) :
   | n + 1, acc, b, h => by
     rw [inlEnterO, inlEnter]
     by_cases hb : Treap.has acc b = true
-    · rw [if_pos hb, if_pos hb]
-    · rw [if_neg hb, if_neg hb]
+    · rw [ite_eq_left hb, ite_eq_left hb]
+    · rw [ite_eq_right hb, ite_eq_right hb]
       rw [inlinedM] at h
       cases hc : T.code b with
       | none =>

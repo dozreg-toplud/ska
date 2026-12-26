@@ -220,14 +220,14 @@ theorem sureNoneG_sem (o : Nat) (f : Form) (u : Nat → Nat) (up : Option (Nat �
       ∀ v, SDo g.re (K.map (renPole u)) (fun m => UpOK up v m) (fillNeed f tgt v) := by
   unfold sureNoneG at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     have h' : some ((), g) = some ((), g') := h
     cases h'
     subst ht
     refine ⟨[], (Prep.refl g).of_eq (fun x => (at1_nil o x).symm), fun p hp => (by cases hp),
       fun p hp => (by cases hp), fun v => ?_⟩
     exact (SDo.nil g.re _).congr (fun m _ => (fillNeed_none f v m).symm)
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => simp [crashM] at h
     | some u' =>
@@ -411,7 +411,7 @@ theorem fill_laxParts (f : Form) (g r : Nat) (th tt : Need) (a b : Noun) (m : Re
     fillNeed f (Need.lax g r th tt) (Noun.cell a b) m =
       (fillNeed f (Need.pair th tt) (Noun.cell a b) m).bind
         (fun m => some (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)))) := by
-  rw [fillNeed_lax_cell, if_neg (by simp [hw, flatN_fits th a hh, flatN_fits tt b ht]), hr,
+  rw [fillNeed_lax_cell, ite_eq_right (by simp [hw, flatN_fits th a hh, flatN_fits tt b ht]), hr,
     fillNeed_put f r _ th a _ hrn.1, fillNeed_put f g _ th a _ hg.1]
   have e : fillNeed f (Need.pair th tt) (Noun.cell a b) m = (fillNeed f th a m).bind (fillNeed f tt b) := by
     simp only [fillNeed]
@@ -612,8 +612,8 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
     | this d =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; simp [crashM] at h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; simp [crashM] at h
+      · rw [ite_eq_right hrd] at h
         have hd : d < g.re ∧ u d = d := ⟨hI.tlt d (by simp [flattenNeed]), hI.ut d (by simp [flattenNeed])⟩
         refine ⟨[Pole.mov r d], OutK.add hI.drop h
           (fun p hp y hy => by
@@ -641,7 +641,7 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
       have hrd : r ≠ d := fun e => hr.2.1 (by simp [flattenNeed, e])
       have hk : kernNeed r (Need.lax gg d th tt) g = some (laxWholeOps r gg d th tt, g) := by
         show (if r = d then crashM else pure (laxWholeOps r gg d th tt ++ [])) g = _
-        rw [if_neg hrd, List.append_nil]; rfl
+        rw [ite_eq_right hrd, List.append_nil]; rfl
       obtain ⟨k, s⟩ := kern_out o f u hk h hI ⟨hr.1, hr.2.2⟩ hF
       refine ⟨_, k, fun v => ?_⟩
       cases v with
@@ -676,8 +676,8 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
     | both d th tt =>
       simp only [sureLoopG] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; simp [crashM] at h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; simp [crashM] at h
+      · rw [ite_eq_right hrd] at h
         obtain ⟨u0, g0, h0, h⟩ := bindC_some h
         obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
         have hF' : FormFor f hh th ∧ FormFor f t tt := hF

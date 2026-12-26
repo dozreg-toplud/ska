@@ -83,12 +83,12 @@ theorem tj_pop {CTX : Noun} (hL : slot? 32767 CTX = some layer2) (LO IX V KIDS I
     simp only [popLoop]
     by_cases e : V = p
     · subst e
-      simp only [if_true]
+      simp only [ite_true]
       refine ⟨OUT', CUR', ho', hc', ?_⟩
       conv => lhs; rw [tjPopBat_eq]
       simp [tjPopCore, tjConnCore, tjAccN, listNoun, nock_exec, hL, in.arm_at, in_arm, in.put.arm_at, put_in_arm,
         in.del.arm_at, del_in_arm, hd, hp]
-    · simp only [e, if_false]
+    · simp only [e, ite_false]
       revert ih
       cases popLoop V stk (p :: out) (fun x => if x = p then false else cur x) with
       | none =>

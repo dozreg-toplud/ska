@@ -187,12 +187,12 @@ theorem SureSh.trans {blk : Nat} {sof : Option SoftPart} {s s1 s2 : GenSf TM} {K
     h2.drop.trans h1.drop, Nat.le_trans h1.re h2.re, ?_, fun x hx => ?_⟩
   · rw [h2.blocks k]
     by_cases hk : k = blk
-    · rw [if_pos hk, if_pos hk, h1.blocks k, if_pos hk, map_addB_addB]
-    · rw [if_neg hk, if_neg hk, h1.blocks k, if_neg hk]
+    · rw [ite_eq_left hk, ite_eq_left hk, h1.blocks k, ite_eq_left hk, map_addB_addB]
+    · rw [ite_eq_right hk, ite_eq_right hk, h1.blocks k, ite_eq_right hk]
   · rw [h2.soft k]
     by_cases hk : sof.map (·.o) = some k
-    · rw [if_pos hk, if_pos hk, h1.soft k, if_pos hk, map_addQ_addQ]
-    · rw [if_neg hk, if_neg hk, h1.soft k, if_neg hk]
+    · rw [ite_eq_left hk, ite_eq_left hk, h1.soft k, ite_eq_left hk, map_addQ_addQ]
+    · rw [ite_eq_right hk, ite_eq_right hk, h1.soft k, ite_eq_right hk]
   · rw [h1.noq h, h2.noq h]
     rfl
   · exact nodup_ranges (b := s1.g.re) h1.nd h2.nd (fun x hx => (h1.fresh x hx).2) (fun y hy => (h2.fresh y hy).1)
@@ -224,9 +224,9 @@ theorem sureSh_addOps {blk : Nat} (sof : Option SoftPart) {ops : List Pole} {s s
   show HoonMap.get (HoonMap.put s.g.blocks blk (addB ops b)) k = _
   rw [HoonMap.get_put]
   by_cases hk : k = blk
-  · rw [if_pos hk, if_pos hk, hk, hb]
+  · rw [ite_eq_left hk, ite_eq_left hk, hk, hb]
     rfl
-  · rw [if_neg hk, if_neg hk]
+  · rw [ite_eq_right hk, ite_eq_right hk]
 
 /-- `+kern-need` and `+add-ops` at the block. -/
 theorem sureSh_kern {blk r : Nat} {nd : Need} {s s' : GenSf TM} {u : Unit}
@@ -244,9 +244,9 @@ theorem sureSh_kern {blk r : Nat} {nd : Need} {s s' : GenSf TM} {u : Unit}
   · show HoonMap.get (HoonMap.put g1.blocks blk (addB ops b)) k = _
     rw [HoonMap.get_put]
     by_cases hk : k = blk
-    · rw [if_pos hk, if_pos hk, hk, hb0]
+    · rw [ite_eq_left hk, ite_eq_left hk, hk, hb0]
       rfl
-    · rw [if_neg hk, if_neg hk, eg1]
+    · rw [ite_eq_right hk, ite_eq_right hk, eg1]
   · show g1.cond = s.g.cond
     rw [eg1]
   · show g1.drop = s.g.drop
@@ -265,10 +265,10 @@ theorem sureSh_ask {o blk src x : Nat} {nd : Need} {p : SoftPart} {s s' : GenSf 
   rw [HoonMap.get_put]
   by_cases hk : k = p.o
   · have e2 : (some p).map (·.o) = some k := by rw [hk]; rfl
-    rw [if_pos hk, if_pos e2, hk, hc]
+    rw [ite_eq_left hk, ite_eq_left e2, hk, hc]
     rfl
   · have e2 : ¬ (some p).map (·.o) = some k := fun e => hk (Option.some.inj e).symm
-    rw [if_neg hk, if_neg e2]
+    rw [ite_eq_right hk, ite_eq_right e2]
 
 /-! ## `sure-loop` -/
 
@@ -363,10 +363,10 @@ theorem sureNoneS_sh {o blk : Nat} {sof : Option SoftPart} {nd : Need} {up : Opt
     LoopSh blk sof nd up tgt s s' := by
   unfold sureNoneS at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     cases h
     exact LoopSh.nil s (by rw [ht]; rfl)
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => cases h
     | some u0 =>
@@ -461,9 +461,9 @@ theorem sureLoopS_sh {o blk : Nat} {sof : Option SoftPart} (hb : sof = Option.no
     | this d =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h
+      · rw [ite_eq_left hrd] at h
         cases h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_right hrd] at h
         exact LoopSh.ops h hd (fun a => rfl) ⟨fun y hy => by rw [reads_mov hy]; exact hr0, trivial⟩
     | lax g d th tt =>
       simp only [sureLoopS] at h
@@ -476,11 +476,11 @@ theorem sureLoopS_sh {o blk : Nat} {sof : Option SoftPart} (hb : sof = Option.no
     | pair tp tq =>
       simp only [sureLoopS] at h
       by_cases hw : askWhole sof hh t tp tq = true
-      · rw [if_pos hw] at h
+      · rw [ite_eq_left hw] at h
         cases sof with
         | none => simp [askWhole] at hw
         | some p => exact LoopSh.ask h hd hp rfl hr0
-      · rw [if_neg hw] at h
+      · rw [ite_eq_right hw] at h
         obtain ⟨u1, s1, e1, h⟩ := coBind h
         have L1 := ihh _ _ _ _ _ _ e1 hd hp
         obtain ⟨K1, Q1, F1, S1, -⟩ := id L1
@@ -489,15 +489,15 @@ theorem sureLoopS_sh {o blk : Nat} {sof : Option SoftPart} (hb : sof = Option.no
     | both d th tt =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h
+      · rw [ite_eq_left hrd] at h
         cases h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_right hrd] at h
         by_cases hw : askWhole sof hh t th tt = true
-        · rw [if_pos hw] at h
+        · rw [ite_eq_left hw] at h
           cases sof with
           | none => simp [askWhole] at hw
           | some p => exact LoopSh.ask h hd hp rfl hr0
-        · rw [if_neg hw] at h
+        · rw [ite_eq_right hw] at h
           obtain ⟨u0, s0, e0, h⟩ := coBind h
           have L0 : LoopSh blk sof (Need.both r hh t) up (Need.this d) s s0 :=
             LoopSh.ops e0 hd (fun a => rfl) ⟨fun y hy => by rw [reads_mov hy]; exact hr0, trivial⟩
@@ -569,9 +569,9 @@ theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s
       rfl
   rw [es0] at h
   by_cases hsn : (!sane) = true
-  · rw [if_pos hsn] at h
+  · rw [ite_eq_left hsn] at h
     cases h
-  · rw [if_neg hsn] at h
+  · rw [ite_eq_right hsn] at h
     obtain ⟨lok, s1, e1, h⟩ := coBind h
     obtain ⟨g1, hg1, rfl⟩ := coLift e1
     obtain ⟨l0, -, el⟩ := Option.map_eq_some_iff.mp hg1
@@ -589,9 +589,9 @@ theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s
       sureSh_re _ _ eg2 hre2 ndL frL
     have hd2 : g2.drop = false := by rw [eg2]; exact hd
     by_cases hcr : ((HoonMap.get s.sofp o).isSome && !(pre ++ lop).isEmpty) = true
-    · rw [if_pos hcr] at h
+    · rw [ite_eq_left hcr] at h
       cases h
-    · rw [if_neg hcr] at h
+    · rw [ite_eq_right hcr] at h
       obtain ⟨u3, s3, e3, h⟩ := coBind h
       have S2 := sureSh_addOps (HoonMap.get s.sofp o) e3 hd2
       have hb : HoonMap.get s.sofp o = Option.none → coBlk (HoonMap.get s.sofp o) o = o := fun e => by
@@ -702,12 +702,12 @@ theorem FoldSh.step {ned : Need} {s0 s s' : GenSf TM} {St : List CoStep} {o : Na
     Nat.le_trans h.re S.re, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [S.blocks k, coP_cons, h.blocks k]
     by_cases hk : k = coBlk (HoonMap.get s.sofp o) o
-    · rw [if_pos hk, if_pos hk.symm, map_addB_addB]
-    · rw [if_neg hk, if_neg (fun e => hk e.symm), List.nil_append]
+    · rw [ite_eq_left hk, ite_eq_left hk.symm, map_addB_addB]
+    · rw [ite_eq_right hk, ite_eq_right (fun e => hk e.symm), List.nil_append]
   · rw [S.soft k, coQ_cons, h.soft k]
     by_cases hk : (HoonMap.get s.sofp o).map (·.o) = some k
-    · rw [if_pos hk, if_pos hk, map_addQ_addQ]
-    · rw [if_neg hk, if_neg hk, List.nil_append]
+    · rw [ite_eq_left hk, ite_eq_left hk, map_addQ_addQ]
+    · rw [ite_eq_right hk, ite_eq_right hk, List.nil_append]
   · intro e he
     rcases List.mem_cons.mp he with rfl | he
     · show HoonMap.get s.sofp o = HoonMap.get s0.sofp o
@@ -798,8 +798,8 @@ theorem dsts_coP (St : List CoStep) (k : Nat) :
   | cons e St ih =>
     rw [coP_cons, dsts_append, ih, List.flatMap_cons]
     by_cases hk : coBlk e.sof e.o = k
-    · rw [if_pos hk, if_pos hk]
-    · rw [if_neg hk, if_neg hk]
+    · rw [ite_eq_left hk, ite_eq_left hk]
+    · rw [ite_eq_right hk, ite_eq_right hk]
       rfl
 
 theorem reqRegs_coQ (St : List CoStep) (k : Nat) :
@@ -809,8 +809,8 @@ theorem reqRegs_coQ (St : List CoStep) (k : Nat) :
   | cons e St ih =>
     rw [coQ_cons, reqRegs_append, ih, List.flatMap_cons]
     by_cases hk : e.sof.map (·.o) = some k
-    · rw [if_pos hk, if_pos hk]
-    · rw [if_neg hk, if_neg hk]
+    · rw [ite_eq_left hk, ite_eq_left hk]
+    · rw [ite_eq_right hk, ite_eq_right hk]
       rfl
 
 /-- The ops in front of a block and the requests of a call are among the definitions of the steps, counted. -/
@@ -820,7 +820,7 @@ theorem coD_ops_req (St : List CoStep) (k c a : Nat) :
   refine count_flatMap_le _ _ _ a St fun e _ => ?_
   rw [List.count_append]
   by_cases h1 : coBlk e.sof e.o = k <;> by_cases h2 : e.sof.map (·.o) = some c <;>
-    simp only [if_pos, if_neg, h1, h2, List.count_nil, not_false_eq_true] <;> omega
+    simp only [ite_eq_left, ite_eq_right, h1, h2, List.count_nil, not_false_eq_true] <;> omega
 
 /-- The ops in front of two blocks are among the definitions of the steps, counted. -/
 theorem coD_ops_ops (St : List CoStep) {k k' : Nat} (hk : k ≠ k') (a : Nat) :
@@ -830,12 +830,12 @@ theorem coD_ops_ops (St : List CoStep) {k k' : Nat} (hk : k ≠ k') (a : Nat) :
   rw [List.count_append]
   by_cases h1 : coBlk e.sof e.o = k
   · have h2 : ¬ coBlk e.sof e.o = k' := fun h2 => hk (h1.symm.trans h2)
-    rw [if_pos h1, if_neg h2, List.count_nil]
+    rw [ite_eq_left h1, ite_eq_right h2, List.count_nil]
     omega
   · by_cases h2 : coBlk e.sof e.o = k'
-    · rw [if_neg h1, if_pos h2, List.count_nil]
+    · rw [ite_eq_right h1, ite_eq_left h2, List.count_nil]
       omega
-    · rw [if_neg h1, if_neg h2, List.count_nil]
+    · rw [ite_eq_right h1, ite_eq_right h2, List.count_nil]
       omega
 
 /-- The requests of two calls are among the definitions of the steps, counted. -/
@@ -846,12 +846,12 @@ theorem coD_req_req (St : List CoStep) {c c' : Nat} (hc : c ≠ c') (a : Nat) :
   rw [List.count_append]
   by_cases h1 : e.sof.map (·.o) = some c
   · have h2 : ¬ e.sof.map (·.o) = some c' := fun h2 => hc (Option.some.inj (h1.symm.trans h2))
-    rw [if_pos h1, if_neg h2, List.count_nil]
+    rw [ite_eq_left h1, ite_eq_right h2, List.count_nil]
     omega
   · by_cases h2 : e.sof.map (·.o) = some c'
-    · rw [if_neg h1, if_pos h2, List.count_nil]
+    · rw [ite_eq_right h1, ite_eq_left h2, List.count_nil]
       omega
-    · rw [if_neg h1, if_neg h2, List.count_nil]
+    · rw [ite_eq_right h1, ite_eq_right h2, List.count_nil]
       omega
 
 /-- The definitions of the steps are, counted, the registers of the needs of the entries and the new ones. -/
@@ -887,9 +887,9 @@ theorem FoldSh.rdP {ned : Need} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh
       rw [coP_cons]
       refine RdP.append ?_ (RdP.mono (fun x hx => Or.inr hx) (ih fun e he => hl e (List.mem_cons_of_mem _ he)))
       by_cases hk : coBlk e.sof e.o = k
-      · rw [if_pos hk]
+      · rw [ite_eq_left hk]
         exact hl e List.mem_cons_self
-      · rw [if_neg hk]
+      · rw [ite_eq_right hk]
         trivial
   exact key St h.rd
 
@@ -899,9 +899,9 @@ theorem FoldSh.srcQ {ned : Need} {s0 s : GenSf TM} {St : List CoStep} (h : FoldS
   intro q hq
   obtain ⟨e, he, hq⟩ := List.mem_flatMap.mp hq
   by_cases hk : e.sof.map (·.o) = some k
-  · rw [if_pos hk] at hq
+  · rw [ite_eq_left hk] at hq
     exact h.src e he q hq
-  · rw [if_neg hk] at hq
+  · rw [ite_eq_right hk] at hq
     cases hq
 
 end Formalization.SkaModel.Total

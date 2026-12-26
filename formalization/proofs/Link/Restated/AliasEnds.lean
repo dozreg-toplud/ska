@@ -74,8 +74,8 @@ theorem aliasFoldT_rel {rev : M Nat (M Nat Unit)} {rev' : Nat → List Nat} (h :
     (hn : RevNodup rev') (o go cut : Nat) : FinR (aliasFoldT rev o go cut) (aliasFold rev' o go cut) := by
   unfold aliasFoldT aliasFold
   by_cases e : go = cut
-  · rw [if_pos e, if_pos e]; exact ⟨rfl, h, rfl⟩
-  · rw [if_neg e, if_neg e]; exact ⟨rfl, h.del hn cut o, rfl⟩
+  · rw [ite_eq_left e, ite_eq_left e]; exact ⟨rfl, h, rfl⟩
+  · rw [ite_eq_right e, ite_eq_right e]; exact ⟨rfl, h.del hn cut o, rfl⟩
 
 /-- **The end on the restated function against the model.** -/
 theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT M)} {loc' : AInfo}
@@ -87,29 +87,29 @@ theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT 
   | clq s z o' =>
     simp only [aliasFinB, aliasFin, ho.fn]
     by_cases hc : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos hc, if_pos hc]; trivial
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]; trivial
+    · rw [ite_eq_right hc, ite_eq_right hc]
       refine OptRel.map (hl _) fun ic ic' hic => ?_
       rw [hic.cell, hic.cellImm, hic.clqTest]
       by_cases h1 : (ic'.isCell || ic'.cellImm) = true
-      · rw [if_pos h1, if_pos h1]; exact aliasFoldT_rel hr hn _ _ _
-      · rw [if_neg h1, if_neg h1]
+      · rw [ite_eq_left h1, ite_eq_left h1]; exact aliasFoldT_rel hr hn _ _ _
+      · rw [ite_eq_right h1, ite_eq_right h1]
         by_cases h2 : (ic'.isLoob || ic'.atomImm) = true
-        · rw [if_pos h2, if_pos h2]; exact aliasFoldT_rel hr hn _ _ _
-        · rw [if_neg h2, if_neg h2]; exact ⟨rfl, hr, rfl⟩
+        · rw [ite_eq_left h2, ite_eq_left h2]; exact aliasFoldT_rel hr hn _ _ _
+        · rw [ite_eq_right h2, ite_eq_right h2]; exact ⟨rfl, hr, rfl⟩
   | eqq l r z o' =>
     simp only [aliasFinB, aliasFin, ho.fn]
     by_cases hc : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos hc, if_pos hc]; trivial
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]; trivial
+    · rw [ite_eq_right hc, ite_eq_right hc]
       by_cases h1 : old' l ≠ old' r
-      · rw [if_pos h1, if_pos h1]; exact ⟨rfl, hr, rfl⟩
-      · rw [if_neg h1, if_neg h1]; exact aliasFoldT_rel hr hn _ _ _
+      · rw [ite_eq_left h1, ite_eq_left h1]; exact ⟨rfl, hr, rfl⟩
+      · rw [ite_eq_right h1, ite_eq_right h1]; exact aliasFoldT_rel hr hn _ _ _
   | brn s z o' =>
     simp only [aliasFinB, aliasFin, ho.fn]
     by_cases hc : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos hc, if_pos hc]; trivial
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]; trivial
+    · rw [ite_eq_right hc, ite_eq_right hc]
       refine OptRel.map (hl _) fun ic ic' hic => ?_
       rw [hic.hasImm]
       cases hi : ic'.hasImm with
@@ -117,7 +117,7 @@ theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT 
         have hlb : ic'.loobImm = false := by unfold InfoReg.loobImm; rw [hi]
         rw [hic.isLoob hlb]
         by_cases h1 : ic'.isLoob = true
-        · simp only [h1, if_true]; exact ⟨rfl, hr, rfl⟩
+        · simp only [h1, ite_true]; exact ⟨rfl, hr, rfl⟩
         · simp only [h1]; exact ⟨rfl, hr, rfl⟩
       | some v =>
         rcases v with n | ⟨p, q⟩
@@ -129,8 +129,8 @@ theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT 
   | brz s z o' =>
     simp only [aliasFinB, aliasFin, ho.fn]
     by_cases hc : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos hc, if_pos hc]; trivial
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]; trivial
+    · rw [ite_eq_right hc, ite_eq_right hc]
       refine OptRel.map (hl _) fun ic ic' hic => ?_
       rw [hic.hasImm, hic.cell]
       cases ic'.hasImm with
@@ -142,8 +142,8 @@ theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT 
           rw [decide_eq_false hv]; exact aliasFoldT_rel hr hn _ _ _
       | none =>
         by_cases h1 : ic'.isCell = true
-        · rw [if_pos h1]; exact aliasFoldT_rel hr hn _ _ _
-        · rw [if_neg h1]; exact ⟨rfl, hr, rfl⟩
+        · rw [ite_eq_left h1]; exact aliasFoldT_rel hr hn _ _ _
+        · rw [ite_eq_right h1]; exact ⟨rfl, hr, rfl⟩
   | hop t =>
     simp only [aliasFinB, aliasFin, ho.fn]
     exact ⟨rfl, hr, rfl⟩
@@ -180,10 +180,10 @@ theorem aliasStartT_rel {ji : Map (InfoRegT M) → Map (InfoRegT M) → Map (Inf
     | cons q t' =>
       refine OptRel.bind (foldlM_rel (fun a b x hab => OptRel.map (hi x) fun i1 i1' h1 => hji.rel hab h1)
         (q :: t') i0 i0' h0) fun inf inf' hinf => ?_
-      rw [if_pos (List.cons_ne_nil _ _), if_pos (List.cons_ne_nil _ _)]
+      rw [ite_eq_left (List.cons_ne_nil _ _), ite_eq_left (List.cons_ne_nil _ _)]
       exact hinf
     | nil =>
-      simp only [List.foldlM_nil, Option.pure_def, Option.bind_some, ne_eq, not_true_eq_false, if_false]
+      simp only [List.foldlM_nil, Option.pure_def, Option.bind_some, ne_eq, not_true_eq_false, ite_false]
       cases hpb : HoonMap.get g.new p with
       | none => trivial
       | some pb =>
@@ -192,44 +192,44 @@ theorem aliasStartT_rel {ji : Map (InfoRegT M) → Map (InfoRegT M) → Map (Inf
         | brn s z o' =>
           dsimp only
           by_cases c1 : z.there = o ∧ o'.there ≠ o
-          · rw [if_pos c1, if_pos c1]
+          · rw [ite_eq_left c1, ite_eq_left c1]
             exact InfoOf.jab h0 s fun x y hxy => hxy.setImm 0 (Or.inl rfl)
-          · rw [if_neg c1, if_neg c1]
+          · rw [ite_eq_right c1, ite_eq_right c1]
             by_cases c2 : o'.there = o ∧ z.there ≠ o
-            · rw [if_pos c2, if_pos c2]
+            · rw [ite_eq_left c2, ite_eq_left c2]
               exact InfoOf.jab h0 s fun x y hxy => hxy.setImm 1 (Or.inr rfl)
-            · rw [if_neg c2, if_neg c2]
+            · rw [ite_eq_right c2, ite_eq_right c2]
               by_cases c3 : z.there = o'.there ∧ z.there = o
-              · rw [if_pos c3, if_pos c3]
+              · rw [ite_eq_left c3, ite_eq_left c3]
                 exact InfoOf.jab h0 s fun x y hxy => hxy.setIsLoob
-              · rw [if_neg c3, if_neg c3]; trivial
+              · rw [ite_eq_right c3, ite_eq_right c3]; trivial
         | brz s z o' =>
           dsimp only
           by_cases c1 : z.there = o ∧ o'.there ≠ o
-          · rw [if_pos c1, if_pos c1]
+          · rw [ite_eq_left c1, ite_eq_left c1]
             exact InfoOf.jab h0 s fun x y hxy => hxy.setImm 0 (Or.inl rfl)
-          · rw [if_neg c1, if_neg c1]
+          · rw [ite_eq_right c1, ite_eq_right c1]
             by_cases c2 : o'.there = o ∧ z.there ≠ o
-            · rw [if_pos c2, if_pos c2]
+            · rw [ite_eq_left c2, ite_eq_left c2]
               obtain ⟨si0, hs0, hl0⟩ := brzInv_loob hb hpb hfin hgi
               refine OptRel.bindE (h0 s) fun si si' _ hsi' hsi => ?_
               have e : si' = si0 := by rw [hs0] at hsi'; exact (Option.some.inj hsi').symm
               subst e
               rw [hsi.isLoob hl0]
               by_cases c3 : si'.isLoob = true
-              · rw [if_pos c3, if_pos c3]
+              · rw [ite_eq_left c3, ite_eq_left c3]
                 exact InfoOf.jab h0 s fun x y hxy => hxy.setImm 1 (Or.inr rfl)
-              · rw [if_neg c3, if_neg c3]; exact h0
-            · rw [if_neg c2, if_neg c2]; exact h0
+              · rw [ite_eq_right c3, ite_eq_right c3]; exact h0
+            · rw [ite_eq_right c2, ite_eq_right c2]; exact h0
         | clq s z o' =>
           dsimp only
           by_cases c1 : z.there = o ∧ o'.there ≠ o
-          · rw [if_pos c1, if_pos c1]
+          · rw [ite_eq_left c1, ite_eq_left c1]
             exact InfoOf.jab h0 s fun x y hxy => hxy.setIsCell
-          · rw [if_neg c1, if_neg c1]
+          · rw [ite_eq_right c1, ite_eq_right c1]
             by_cases c2 : o'.there = o
-            · rw [if_pos c2, if_pos c2]; exact h0
-            · rw [if_neg c2, if_neg c2]; trivial
+            · rw [ite_eq_left c2, ite_eq_left c2]; exact h0
+            · rw [ite_eq_right c2, ite_eq_right c2]; trivial
         | eqq l r z o' => exact h0
         | hop t => exact h0
         | jmp a v => exact h0
@@ -267,8 +267,8 @@ theorem entryInfoT_rel (nargs : Nat) : InfoOf (entryInfoT nargs : Map (InfoRegT 
   unfold entryInfoT entryInfo
   rw [get_entryFold, HoonMap.get_empty]
   by_cases h : k < nargs
-  · rw [if_pos (List.mem_range.2 h), if_pos h]; exact RegOf.bunt
-  · rw [if_neg (fun c => h (List.mem_range.1 c)), if_neg h]; trivial
+  · rw [ite_eq_left (List.mem_range.2 h), ite_eq_left h]; exact RegOf.bunt
+  · rw [ite_eq_right (fun c => h (List.mem_range.1 c)), ite_eq_right h]; trivial
 
 /-! ## The parameter loop -/
 
@@ -325,9 +325,9 @@ theorem paramInfoT_rel {ins : List (Option (InfoRegT M))} {ins' : List (Option I
       foldl_join_rel (And.right hf : ListRel RegOf t t') (And.left hf : RegOf x x')
     by_cases c : (x :: t).length = ins.length
     · have c' : (x' :: t').length = ins'.length := by rw [← hfl, c, hl]
-      rw [if_pos c, if_pos c']; exact hj
+      rw [ite_eq_left c, ite_eq_left c']; exact hj
     · have c' : ¬ (x' :: t').length = ins'.length := fun c' => c (by rw [hfl, c', hl])
-      rw [if_neg c, if_neg c']
+      rw [ite_eq_right c, ite_eq_right c']
       exact ⟨hj.cell, hj.loob, NSetOf.empty, NSetOf.empty, rfl, rfl, rfl, hj.hasImm⟩
 
 /-- **The parameter loop** on the same edges: the parameters as they are, and related facts. -/

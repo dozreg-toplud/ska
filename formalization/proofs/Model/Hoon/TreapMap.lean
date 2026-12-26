@@ -118,10 +118,10 @@ theorem putF_toNoun (mug : Noun → Nat) (f : ν → Noun) (b : Nat) (c : ν) :
       · simp [toNoun, put, putF, e']
     · by_cases g : gorF mug (A b) (A p) = true
       · simp only [toNoun] at il
-        simp only [toNoun, put, putF, e, g, il, hl, Noun.atom.injEq, if_false, if_true]
+        simp only [toNoun, put, putF, e, g, il, hl, Noun.atom.injEq, ite_false, ite_true]
         split <;> rfl
       · simp only [toNoun] at ir
-        simp only [toNoun, put, putF, e, g, ir, hr, Noun.atom.injEq, if_false, Bool.false_eq_true]
+        simp only [toNoun, put, putF, e, g, ir, hr, Noun.atom.injEq, ite_false, Bool.false_eq_true]
         split <;> rfl
 
 theorem mergeF_toNoun (mug : Noun → Nat) (f : ν → Noun) :
@@ -146,8 +146,8 @@ theorem mergeF_toNoun (mug : Noun → Nat) (f : ν → Noun) :
         simp only [toNoun]
         rw [mergeF]
         by_cases m : morF mug (A p) (A p') = true
-        · simp only [m, if_true, i1, toNoun]
-        · simp only [m, if_false, Bool.false_eq_true, i2, toNoun]
+        · simp only [m, ite_true, i1, toNoun]
+        · simp only [m, ite_false, Bool.false_eq_true, i2, toNoun]
 
 theorem delF_toNoun (mug : Noun → Nat) (f : ν → Noun) (b : Nat) :
     ∀ t : Tr ν, delF mug (A b) (t.toNoun f) = some ((t.del mug b).toNoun f)
@@ -188,8 +188,8 @@ theorem getF_after_put {mug : Noun → Nat} {a out k v : Noun} (h : IsMap mug a)
     (hg : ∀ k' v', Get out k' v' ↔ (k' = k ∧ v' = v) ∨ (k' ≠ k ∧ Get a k' v')) (k' : Noun) :
     getF mug k' out = if k' = k then some (C (A 0) v) else getF mug k' a := by
   by_cases e : k' = k
-  · subst e; simp only [if_true]; exact getF_some ho ((hg _ _).2 (Or.inl ⟨rfl, rfl⟩))
-  · simp only [e, if_false]
+  · subst e; simp only [ite_true]; exact getF_some ho ((hg _ _).2 (Or.inl ⟨rfl, rfl⟩))
+  · simp only [e, ite_false]
     by_cases hv : ∃ w, Get a k' w
     · obtain ⟨w, hw⟩ := hv
       rw [getF_some h hw, getF_some ho ((hg _ _).2 (Or.inr ⟨e, hw⟩))]
@@ -204,9 +204,9 @@ theorem getF_after_del {mug : Noun → Nat} {a out k : Noun} (h : IsMap mug a) (
     (hg : ∀ k' v', Get out k' v' ↔ k' ≠ k ∧ Get a k' v') (k' : Noun) :
     getF mug k' out = if k' = k then some (A 0) else getF mug k' a := by
   by_cases e : k' = k
-  · subst e; simp only [if_true]
+  · subst e; simp only [ite_true]
     exact getF_none ho (fun w hw => ((hg _ _).1 hw).1 rfl)
-  · simp only [e, if_false]
+  · simp only [e, ite_false]
     by_cases hv : ∃ w, Get a k' w
     · obtain ⟨w, hw⟩ := hv
       rw [getF_some h hw, getF_some ho ((hg _ _).2 ⟨e, hw⟩)]
@@ -247,8 +247,8 @@ theorem get_put (m : TreapMap mug ν) (k : Nat) (v : ν) (k' : Nat) :
   simp only [Noun.atom.injEq] at e1
   simp only [get, put]
   by_cases e : k' = k
-  · simp only [e, if_true] at e1 ⊢; simpa [unitNoun] using e1
-  · simp only [e, if_false] at e1 ⊢; exact Option.some.inj e1
+  · simp only [e, ite_true] at e1 ⊢; simpa [unitNoun] using e1
+  · simp only [e, ite_false] at e1 ⊢; exact Option.some.inj e1
 
 theorem get_del (m : TreapMap mug ν) (k k' : Nat) :
     get (del m k) k' = if k' = k then none else get m k' := by
@@ -262,8 +262,8 @@ theorem get_del (m : TreapMap mug ν) (k k' : Nat) :
   simp only [Noun.atom.injEq] at e1
   simp only [get, del]
   by_cases e : k' = k
-  · simp only [e, if_true] at e1 ⊢; simpa [unitNoun] using e1
-  · simp only [e, if_false] at e1 ⊢; exact Option.some.inj e1
+  · simp only [e, ite_true] at e1 ⊢; simpa [unitNoun] using e1
+  · simp only [e, ite_false] at e1 ⊢; exact Option.some.inj e1
 
 end TreapMap
 

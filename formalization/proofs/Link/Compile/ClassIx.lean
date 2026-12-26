@@ -59,19 +59,19 @@ theorem armGrowK_sweepLoop_ix (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈
           r c1 y (IE y) := by
       intro c1 hP1 hI1
       by_cases ha : (!r.1.any) = true
-      · rw [if_pos ha] at hy
+      · rw [ite_eq_left ha] at hy
         cases hy
         refine (armGrowK_const L (m := fun _ : Drv.Tick × ESw => some x) hP1 rfl
           (g5 x r c1 hP1 hI1 (by simpa using ha))).congr (fun e => ?_)
         try dsimp only
-        rw [if_pos ha]
-      · rw [if_neg ha] at hy
+        rw [ite_eq_left ha]
+      · rw [ite_eq_right ha] at hy
         have h3 := armGrowK_sweepLoop_ix L hsub hord V top IH IS IE hS g4 g5 g6 k { r.1 with any := false } r.2 y
           c1 hy hP1 (g6 x r c1 hP1 hI1 (by simpa using ha))
         refine (ArmGrowK.pre (g := r) (fun r : Drv.Tick × ESw => (({ r.1 with any := false }, r.2) :
           Drv.Tick × ESw)) h3).congr (fun e => ?_)
         try dsimp only
-        rw [if_neg ha]
+        rw [ite_eq_right ha]
     have h4 := armGrowK_bind L (monoK_foldlM (fun C x b => sweepOneE T scc top C x b) order
       (fun b hb => sweepOneE_mono hsub (hord b hb))) h1 h2
     refine h4.congr (fun e => ?_)
@@ -103,7 +103,7 @@ theorem armGrowK_many (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b 
     (h0 : IM [] ([], []) c) :
     ArmGrowK R P E B (fun C (_ : Unit) => sccE T fuel scc order C) () c r (IEnd r) := by
   unfold sccE at h
-  rw [if_neg ha] at h
+  rw [ite_eq_right ha] at h
   obtain ⟨m, hm, h⟩ := Option.bind_eq_some_iff.mp h
   try dsimp only at h
   obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.mp h
@@ -131,7 +131,7 @@ theorem armGrowK_many (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b 
   refine (ArmGrowK.pre (g := ()) (fun _ : Unit => (([], []) : ESw)) hall).congr (fun e => ?_)
   try dsimp only
   unfold sccE
-  rw [if_neg ha]
+  rw [ite_eq_right ha]
 
 end ClassIx
 

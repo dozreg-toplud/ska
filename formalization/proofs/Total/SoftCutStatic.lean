@@ -545,7 +545,7 @@ theorem softCut_static (B : Nat) (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (n
       cases hk'
       exact cutS_top node (Need.this r) hN hgot (fun _ _ _ _ h => by cases h)
     · have hne : src ≠ r := fun e => hsrc (by rw [e]; exact List.mem_singleton.2 rfl)
-      rw [if_neg hne] at hk
+      rw [ite_eq_right hne] at hk
       have hk' := Option.some.inj hk
       cases hk'
       exact cutS_mov hgot
@@ -588,7 +588,7 @@ theorem softCut_static (B : Nat) (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (n
     rw [softCutM_both] at hk
     refine ⟨?_, fun h => by cases h⟩
     have hne : src ≠ r := fun e => hsrc (by rw [e]; exact List.mem_cons_self)
-    simp only [if_neg hne] at hk
+    simp only [ite_eq_right hne] at hk
     have hN' : ([r] ++ (flattenNeed h ++ flattenNeed t)).Nodup := hN
     have hB' : ∀ r' ∈ [r] ++ (flattenNeed h ++ flattenNeed t), r' < B := hB
     have hNht : (flattenNeed h ++ flattenNeed t).Nodup := (List.nodup_append.1 hN').2.1

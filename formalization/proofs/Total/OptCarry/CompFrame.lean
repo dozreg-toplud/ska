@@ -46,8 +46,8 @@ theorem evalPassLoop_frame : ∀ (args : List (Option Nat)) (par : List Nat) (re
   | [], par, regs, R, h, r, _ => by
     simp only [evalPassLoop] at h
     by_cases hp : par = []
-    · rw [if_pos hp, Option.some.injEq] at h; rw [h]
-    · rw [if_neg hp] at h; cases h
+    · rw [ite_eq_left hp, Option.some.injEq] at h; rw [h]
+    · rw [ite_eq_right hp] at h; cases h
   | _ :: _, [], _, _, h, _, _ => by simp [evalPassLoop] at h
   | a :: args, p :: par, regs, R, h, r, hr => by
     simp only [evalPassLoop] at h

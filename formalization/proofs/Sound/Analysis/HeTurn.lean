@@ -28,7 +28,7 @@ open Nock Compiler
 both are socks with capes and the second cape is no larger. -/
 theorem heSock_size {x y : Sock} (h : heSock x y = true) (hne : x ≠ y) :
     ∃ cx dx cy dy, x = Sock.mk cx dx ∧ y = Sock.mk cy dy ∧ capeSize cy ≤ capeSize cx := by
-  rw [heSock.eq_def, if_neg hne] at h
+  rw [heSock.eq_def, ite_eq_right hne] at h
   cases x with
   | void => simp at h
   | mk cx dx =>
@@ -39,7 +39,7 @@ theorem heSock_size {x y : Sock} (h : heSock x y = true) (hne : x ≠ y) :
   simp only at h
   apply Classical.byContradiction
   intro hlt
-  rw [if_pos (by omega)] at h
+  rw [ite_eq_left (by omega)] at h
   simp at h
 
 /-! ## The measure of a `%he` turn -/
@@ -72,19 +72,19 @@ theorem knitFold_le (l r : Cape) (d1 d2 : Noun) :
   have hr := capeSize_pos r
   simp only [So.knitFold]
   by_cases hc : Ca.con l r = Cape.no
-  · rw [if_pos hc]
+  · rw [ite_eq_left hc]
     simp only [Sock.dunno, sockSize, sockYes, capeSize, yesCount, ne_eq, reduceCtorEq, not_false_eq_true,
       true_and]
     omega
-  · rw [if_neg hc]
+  · rw [ite_eq_right hc]
     unfold Ca.con at hc ⊢
     by_cases h2 : l = Cape.no ∧ r = Cape.no
-    · rw [if_pos h2] at hc; exact absurd rfl hc
-    · rw [if_neg h2]
+    · rw [ite_eq_left h2] at hc; exact absurd rfl hc
+    · rw [ite_eq_right h2]
       simp [sockSize, sockYes, capeSize, yesCount]
 
 theorem msgSock_self (a : Sock) : msgSock a a = some a := by
-  rw [msgSock.eq_def, if_pos rfl]
+  rw [msgSock.eq_def, ite_eq_left rfl]
 
 /-- The two ways `+msg-sock` of two different socks with capes returns: `|+~`,
 or the knit of the `+msg-sock` of the halves of two cells over cells. -/
@@ -173,17 +173,17 @@ theorem msgSock_he_lt_mk : ∀ (ca : Cape) (da : Noun) (cb : Cape) (db : Noun) (
     intro da cb db c hh hne hm
     obtain ⟨_, _, _, _, h3, h4, hsz⟩ := heSock_size hh hne
     cases h3; cases h4
-    rw [heSock.eq_def, if_neg hne] at hh
+    rw [heSock.eq_def, ite_eq_right hne] at hh
     simp only at hh
-    rw [if_neg (by omega)] at hh
+    rw [ite_eq_right (by omega)] at hh
     cases cb <;> simp at hh
   | no =>
     intro da cb db c hh hne hm
     obtain ⟨_, _, _, _, h3, h4, hsz⟩ := heSock_size hh hne
     cases h3; cases h4
-    rw [heSock.eq_def, if_neg hne] at hh
+    rw [heSock.eq_def, ite_eq_right hne] at hh
     simp only at hh
-    rw [if_neg (by omega)] at hh
+    rw [ite_eq_right (by omega)] at hh
     cases cb <;> simp at hh
   | cell ah aT ih1 ih2 =>
     intro da cb db c hh hne hm
@@ -201,9 +201,9 @@ theorem msgSock_he_lt_mk : ∀ (ca : Cape) (da : Noun) (cb : Cape) (db : Noun) (
       · subst e; simp only [sockSize_mk] at hx; omega
       · obtain ⟨cx, dx, cy, dy, rfl, hy, hs⟩ := heSock_size hx' e
         cases hy; simp only [sockSize_mk] at hx; omega
-    rw [heSock.eq_def, if_neg hne] at hh
+    rw [heSock.eq_def, ite_eq_right hne] at hh
     simp only at hh
-    rw [if_neg (by simp only [capeSize]; omega)] at hh
+    rw [ite_eq_right (by simp only [capeSize]; omega)] at hh
     cases cb with
     | yes =>
       simp only [Bool.or_eq_true] at hh

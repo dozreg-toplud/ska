@@ -120,7 +120,7 @@ structure Scope (G : BG) (Av : Nat → Nat → Prop) : Prop where
 /-- The graph without its block 0. -/
 def noZero (G : BG) : BG := fun k => if k = 0 then none else G k
 
-theorem noZero_ne (G : BG) {k : Nat} (h : k ≠ 0) : noZero G k = G k := if_neg h
+theorem noZero_ne (G : BG) {k : Nat} (h : k ≠ 0) : noZero G k = G k := ite_eq_right h
 
 /-- **`Live G o r`**: the register `r` is read, on some way down from the head of the block `o`, before an op or a
 parameter defines it (the least scope; "live at the head of `o`"). -/

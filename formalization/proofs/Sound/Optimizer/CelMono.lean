@@ -48,10 +48,10 @@ theorem proxy_blocks {r o p : Nat} {g g' : Comp.Gen TM} (h : proxy r o g = some 
       else (HoonMap.get g.tags o).map fun tag =>
         (g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) })) = some (p, g') := h
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at h'
+  · rw [ite_eq_left hd] at h'
     cases h'
     rfl
-  · rw [if_neg hd] at h'
+  · rw [ite_eq_right hd] at h'
     obtain ⟨tag, -, et⟩ := Option.map_eq_some_iff.mp h'
     cases et
     rfl
@@ -70,19 +70,19 @@ theorem kernGate_front {u : Nat → Nat} {g0 : Comp.Gen TM} {r o l : Nat} {sur :
       let ops ← kernNeed src ned
       addOps l ops) g1 = some (un, g') := h
   by_cases hn : ned = Need.none
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     cases h
     exact F1
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     obtain ⟨u2, g2, e2, hB⟩ := bindC_some h
     have F2 := F1.ops (condS_nosplit u hlop) e2
     obtain ⟨src, g3, e3, hC⟩ := bindC_some hB
     have F3 : FrontC u g0 g3 := by
       by_cases ho : l = o
-      · rw [if_pos ho] at e3
+      · rw [ite_eq_left ho] at e3
         cases e3
         exact F2
-      · rw [if_neg ho] at e3
+      · rw [ite_eq_right ho] at e3
         exact F2.same (proxy_blocks e3)
     obtain ⟨ops, g4, e4, hD⟩ := bindC_some hC
     obtain ⟨hg4, -⟩ := kernNeed_sh e4
@@ -112,10 +112,10 @@ theorem kern_front {u : Nat → Nat} {o r : Nat} {laz : Lazy LS} {g g' : Comp.Ge
       walkLazy (kernGate g.re o) o laz
       pure g.re) { g with re := g.re + 1 } = some (r, g') := h
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at h
+  · rw [ite_eq_left hd] at h
     cases h
     exact frontC_refl u _
-  · rw [if_neg hd] at h
+  · rw [ite_eq_right hd] at h
     obtain ⟨un, g3, e3, h⟩ := bindC_some h
     cases h
     unfold walkLazy at e3
@@ -239,8 +239,8 @@ theorem celMono (hW : WalkPre) : QRetO.CelMono := by
     intro k x hx
     rcases List.mem_append.1 hx with hx | hx
     · by_cases hk : k = s1.g.bo
-      · rw [if_pos hk] at hx; exact List.mem_append_left _ hx
-      · rw [if_neg hk] at hx; cases hx
+      · rw [ite_eq_left hk] at hx; exact List.mem_append_left _ hx
+      · rw [ite_eq_right hk] at hx; cases hx
     · obtain ⟨e, he, -, hxe⟩ := mem_entRegsL.1 hx
       exact List.mem_append_right _ (List.mem_flatMap.2 ⟨e, he, hxe⟩)
   have dfix : ∀ k x, x ∈ dsts (P k) → unproxy g2.cond x = x := by
@@ -257,8 +257,8 @@ theorem celMono (hW : WalkPre) : QRetO.CelMono := by
     refine ⟨?_, hWs.fnd k, fun x hx y hy e => ?_⟩
     · refine hP.need.1.sublist (List.Sublist.append ?_ (filter_flatMap_sublist _ _ _))
       by_cases hk : k = s1.g.bo
-      · rw [if_pos hk]; exact List.Sublist.refl _
-      · rw [if_neg hk]; exact List.nil_sublist _
+      · rw [ite_eq_left hk]; exact List.Sublist.refl _
+      · rw [ite_eq_right hk]; exact List.nil_sublist _
     · have h1 := needlt x (RAsub k x hx)
       have h2 : s1.g.re + 1 ≤ y := (hWs.fresh k y hy).1
       omega
@@ -282,7 +282,7 @@ theorem celMono (hW : WalkPre) : QRetO.CelMono := by
   rw [HoonMap.get_put] at h00'
   by_cases hk : k = s1.g.bo
   · -- the block of `+kerf`: its body is its front
-    rw [if_pos hk] at h00'
+    rw [ite_eq_left hk] at h00'
     cases h00'
     have ebody : (renBlob (unproxy g2.cond) (addB (P k) ⟨[], [], Termin.hop nex.th⟩)).body =
         (P k).map (renPole (unproxy g2.cond)) := by
@@ -290,7 +290,7 @@ theorem celMono (hW : WalkPre) : QRetO.CelMono := by
       rw [List.append_nil]
     rw [ebody] at hq ⊢
     exact Or.inl (G i q s hq hs)
-  · rw [if_neg hk] at h00'
+  · rw [ite_eq_right hk] at h00'
     simp only [ren2 k b00 h00'] at hq ⊢
     by_cases hi : i < ((P k).map (renPole (unproxy g2.cond))).length
     · exact Or.inl (guard_app_left G hi hq hs)
@@ -317,7 +317,7 @@ theorem celMono (hW : WalkPre) : QRetO.CelMono := by
               List.mem_filterMap.2 ⟨q', List.mem_of_getElem? hq2, hd⟩
             rw [dpk k] at hmem
             rcases List.mem_append.1 ((hWs.perm k).subset hmem) with h1 | h1
-            · rw [if_neg hk, List.nil_append] at h1
+            · rw [ite_eq_right hk, List.nil_append] at h1
               exact hent' h1
             · have h2 : s1.g.re + 1 ≤ s := (hWs.fresh k s h1).1
               omega
@@ -338,12 +338,12 @@ theorem celMono (hW : WalkPre) : QRetO.CelMono := by
           obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
           have hjk0 : j0.there = k := hjk
           by_cases ho' : o' = s1.g.bo
-          · rw [if_pos ho'] at h30'
+          · rw [ite_eq_left ho'] at h30'
             cases h30'
             have ej : j0 = nex.th := by simpa [getJmps] using hj0
             rw [ej] at hjk0
             exact absurd hjk0.symm hkth
-          · rw [if_neg ho'] at h30'
+          · rw [ite_eq_right ho'] at h30'
             obtain ⟨r1, z, w, ef, es, ne⟩ := hy o' b30 j0 h30' hj0 hjk0
             refine ⟨renJmp (unproxy g2.cond) z, renJmp (unproxy g2.cond) w, ?_, ne⟩
             rw [ef]

@@ -107,12 +107,12 @@ theorem lookFold_dst : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         exact ⟨⟨[], rfl, fun p hp => by cases hp⟩, fun x hx => hx⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           exact lookPath_dst a (by omega) n lop g g1 n1 lop1 hs
     obtain ⟨⟨K1, e1, d1⟩, x1⟩ := step
     obtain ⟨⟨K2, e2, d2⟩, x2⟩ := lookFold_dst l n1 lop1 g1 g' n' lop' h
@@ -195,8 +195,8 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
     intro o p hp' x hx
     have hp'' : p ∈ (if o = th then Kh else []) := hp'
     by_cases ho : o = th
-    · rw [if_pos ho] at hp''; exact hK p hp'' x hx
-    · rw [if_neg ho] at hp''; cases hp''
+    · rw [ite_eq_left ho] at hp''; exact hK p hp'' x hx
+    · rw [ite_eq_right ho] at hp''; cases hp''
   have hU := unpM_prep hp (fun o p hp' x hx => (hK1 o p hp' x hx).2)
   have hbo : gp.bo = s.g.bo := by rw [hp.rest]
   refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (NoPl.at1Or hnb (hpl.imp id (fun h o' c hc => ⟨((h o' c hc).2.1).symm, ((h o' c hc).1).symm⟩))), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
@@ -205,25 +205,25 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
     fun x hx hd => ?_, fun hH hNF => ?_, fun ep x hKx _ hq => ?_, fun hS => hS.prep hp (fun o _ => by
       show OpsCel (if o = th then Kh else []) ∧ NoPx s.g.cond (opDsts (if o = th then Kh else []))
       by_cases ho : o = th
-      · rw [if_pos ho]
+      · rw [ite_eq_left ho]
         exact ⟨hKc, fun d hd => by
           obtain ⟨p, hp', hpd⟩ := List.mem_filterMap.1 hd
           exact (hK p hp' d (aliasDst_mem hpd)).2⟩
-      · rw [if_neg ho]; exact ⟨opsCel_nil, noPx_nil _⟩)
+      · rw [ite_eq_right ho]; exact ⟨opsCel_nil, noPx_nil _⟩)
       (fun o => by
         show (if o = th then Kh else []) = [] ∨ CelLab s o
         by_cases ho : o = th
         · subst ho; exact Or.inr hcl
-        · rw [if_neg ho]; exact Or.inl rfl)
-      (hS.once.ofPrep1 hp rfl th (fun o ho => if_neg ho)
-        (by show (opDsts (if th = th then Kh else [])).Nodup; rw [if_pos rfl]; exact hKn)
-        (by show DefFresh s (opDsts (if th = th then Kh else [])); rw [if_pos rfl]; exact hKf)),
+        · rw [ite_eq_right ho]; exact Or.inl rfl)
+      (hS.once.ofPrep1 hp rfl th (fun o ho => ite_eq_right ho)
+        (by show (opDsts (if th = th then Kh else [])).Nodup; rw [ite_eq_left rfl]; exact hKn)
+        (by show DefFresh s (opDsts (if th = th then Kh else [])); rw [ite_eq_left rfl]; exact hKf)),
     CelKeep.prep (s' := ⟨gp, s.soft, s.sofp⟩) (K := fun x => if x = th then Kh else [])
       (fun o => by rw [hp.blocks]) (fun o _ => by
         show OpsCel (if o = th then Kh else [])
         by_cases ho : o = th
-        · rw [if_pos ho]; exact hKc
-        · rw [if_neg ho]; exact opsCel_nil),
+        · rw [ite_eq_left ho]; exact hKc
+        · rw [ite_eq_right ho]; exact opsCel_nil),
     ParKeep.prep (s' := ⟨gp, s.soft, s.sofp⟩) (K := fun x => if x = th then Kh else [])
       (fun o => by rw [hp.blocks]),
     fun o ho b hb => by
@@ -238,30 +238,30 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
       (fun y p hp' hm => by
         have hp'' : p ∈ (if y = th then Kh else []) := hp'
         by_cases hy : y = th
-        · rw [if_pos hy] at hp''; exact hKx p hp'' hm
-        · rw [if_neg hy] at hp''; cases hp'')
+        · rw [ite_eq_left hy] at hp''; exact hKx p hp'' hm
+        · rw [ite_eq_right hy] at hp''; cases hp'')
   · refine hx.prepU rfl _ hU (fun o p hp' d hd' e => ?_)
     have hp'' : p ∈ (if o = th then Kh else []) := hp'
     by_cases ho : o = th
-    · rw [if_pos ho] at hp''
+    · rw [ite_eq_left ho] at hp''
       exact hd p hp'' (by rw [hd', e])
-    · rw [if_neg ho] at hp''; cases hp''
+    · rw [ite_eq_right ho] at hp''; cases hp''
   · obtain ⟨a, b⟩ := hH.prep (sb := ⟨gp, s.soft, s.sofp⟩) hok rfl (by show gp.cond = s.g.cond; rw [hp.rest])
       (K := fun x => if x = th then Kh else []) hU
       (fun y p hp' x hx => by
         have hp'' : p ∈ (if y = th then Kh else []) := hp'
         by_cases hy : y = th
-        · rw [if_pos hy] at hp''; exact hNF p hp'' x hx
-        · rw [if_neg hy] at hp''; cases hp'')
+        · rw [ite_eq_left hy] at hp''; exact hNF p hp'' x hx
+        · rw [ite_eq_right hy] at hp''; cases hp'')
       (fun o c hc => by
         show (if o = th then Kh else []) = []
-        rw [if_neg (fun e => by rw [e, hnb] at hc; cases hc)])
+        rw [ite_eq_right (fun e => by rw [e, hnb] at hc; cases hc)])
     refine ⟨a, b, FamKeep.same rfl (fun o c hc => ?_)⟩
     have hne : ¬ o = th := fun e => by rw [e, hnb] at hc; cases hc
     have e : HoonMap.get (unpM gp) o = (HoonMap.get (unpM s.g) o).map fun b =>
         ⟨b.par, (if o = th then Kh else []) ++ b.body, b.fin⟩ := hU o
     show HoonMap.get (unpM gp) o = _
-    rw [e, if_neg hne]
+    rw [e, ite_eq_right hne]
     cases HoonMap.get (unpM s.g) o <;> rfl
 
 /-- One more block `bom`. -/
@@ -286,7 +286,7 @@ theorem HeadOK.emitBom {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK
     H.celKeep.trans (CelKeep.emitS _ _) H.bo_le,
     H.parKeep.trans (ParKeep.emitS _ _) H.bo_le,
     fun o ho => (H.celNew o ho).emitS (fun _ => opsCel_nil)⟩
-  rw [get_unpM_emitS, if_neg (by have := H.bo_le; omega)]
+  rw [get_unpM_emitS, ite_eq_right (by have := H.bo_le; omega)]
   exact H.old x hx
 
 /-! ## 3. The state half: `PostN` from the head and the walk -/
@@ -437,7 +437,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
           have hne : x ≠ th := fun e => by
             have h1 : HoonMap.get s.soft th = none := hG.th_soft
             rw [← e, hc] at h1; cases h1
-          rw [H.old x hx, if_neg hne]
+          rw [H.old x hx, ite_eq_right hne]
           cases HoonMap.get (unpM s.g) x <;> rfl) H.sofp).trans (hwk.ownAll (fun q hq p hp => by
         rw [about_eq] at hq
         rcases List.mem_cons.1 hq with rfl | hq
@@ -457,8 +457,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
       frame := fun x hx hl hne _ => by
         have hK : (if x = th then Kh else []) = ([] : List Pole) := by
           by_cases hxt : x = th
-          · rw [if_pos hxt]; exact hKl (hl hxt)
-          · rw [if_neg hxt]
+          · rw [ite_eq_left hxt]; exact hKl (hl hxt)
+          · rw [ite_eq_right hxt]
         rw [hunp x, hKnil x hx hne, H.old x hx, hK]
         cases HoonMap.get (unpM s.g) x <;> rfl
       soft_keys := fun x _ hx => by rw [hsoft' x, hx]; rfl
@@ -476,8 +476,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
       sofp_old := fun l _ hl => by
         rw [hwk.sofp l, about_eq, List.map_cons]
         by_cases hlo : l = o
-        · rw [if_pos (by rw [hlo]; exact List.mem_cons_self), ← H.sofp, hlo, hno]
-        · rw [if_neg (by
+        · rw [ite_eq_left (by rw [hlo]; exact List.mem_cons_self), ← H.sofp, hlo, hno]
+        · rw [ite_eq_right (by
             intro hm
             rcases List.mem_cons.1 hm with h1 | h1
             · exact hlo h1
@@ -667,8 +667,8 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
     intro o p hp' x hx
     have hp'' : p ∈ (if o = th then (laxWholeOps r g0 r hh t).tail else []) := hp'
     by_cases ho : o = th
-    · rw [if_pos ho] at hp''; exact hG.ncond x (hsub x (hKreg p hp'' x hx))
-    · rw [if_neg ho] at hp''; cases hp''
+    · rw [ite_eq_left ho] at hp''; exact hG.ncond x (hsub x (hKreg p hp'' x hx))
+    · rw [ite_eq_right ho] at hp''; cases hp''
   have hU := unpM_prep hp hK1
   have hfit : (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) = true := by
     rw [List.all_eq_true]
@@ -680,14 +680,14 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
     intro m
     show (if (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) then
       fillNeed whole (Need.lax g0 r hh t) (A n) m else none) = _
-    rw [if_pos hfit]
+    rw [ite_eq_left hfit]
     rfl
   have hqthis : ∀ m : Regs, fillReq m ⟨th, ⟨Need.this r, lok⟩, A n, whole⟩ =
       some (HoonMap.put m r (some (A n))) := by
     intro m
     show (if (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) then
       fillNeed whole (Need.this r) (A n) m else none) = _
-    rw [if_pos hfit, fillNeed_this]
+    rw [ite_eq_left hfit, fillNeed_this]
   have hlop : ∀ m1 : Regs, lopS (laxWholeOps r g0 r hh t).tail (HoonMap.put m1 r (some (A n))) =
       some (fillWhole (fun _ => A 0) g0 r hh t (A n) m1) := by
     intro m1
@@ -715,7 +715,7 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
   refine RunS_prep (s' := ⟨g3, s.soft, s.sofp⟩) hok (Stable.true _) _ hU rfl rfl
     (fun k _ => by show HoonMap.get g3.cond k = _; rw [hp.rest]) (fun x e he => ?_) th hG.th_blk hso w _ _ ?_ ?_ ?_ ?_
   · show (if x = th then _ else []) = ([] : List Pole)
-    rw [if_neg (fun e' => by rw [e', hso] at he; cases he)]
+    rw [ite_eq_right (fun e' => by rw [e', hso] at he; cases he)]
   · refine labsU_of_labs ?_
     rw [labs_append, labs_append, labs_append, labs_append, labs_about hno, labs_about hno, hent]
   · intro q hq x hx
@@ -731,7 +731,7 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
     · exact ((hW.frames q hq').2 x hx).1
   · intro x hx st tr a a' hA _
     show EntryRel w.O gul s.g.re (fun _ => True) (if x = th then _ else []) st tr _ a' _
-    rw [if_neg hx]
+    rw [ite_eq_right hx]
     have e : ((about (A n) th (⟨⟨Need.this r, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs) ++ w.frames).filter
         (·.o == x) = ((about (A n) th (⟨⟨Need.lax g0 r hh t, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs) ++
           w.frames).filter (·.o == x) := by
@@ -740,7 +740,7 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
     rw [e]
     exact entryRel_same _ _ _ _ rfl hA
   · show EntryRel w.O gul s.g.re (fun _ => True) (if th = th then _ else []) w.st w.trace _ w.store _
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     obtain ⟨Rest, hRest⟩ : ∃ Rest : List Req, Rest = ((entries (A n) (⟨⟨Need.lax g0 r hh t, lok⟩, ents⟩ : Lazy LS)
         whole ++ riders th rs) ++ w.frames).filter (·.o == th) := ⟨_, rfl⟩
     have e1 : ((about (A n) th (⟨⟨Need.lax g0 r hh t, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs) ++
@@ -826,7 +826,7 @@ theorem looks_one_of_fill {m : Regs} {o : Nat} {sur : Sure LS} {n : Nat} {f : Fo
       cases a with
       | zero => rfl
       | succ a => rw [slot?_cap (by omega)] at h1; simp [A] at h1
-  · rw [if_neg hall] at h'; cases h'
+  · rw [ite_eq_right hall] at h'; cases h'
 
 set_option maxHeartbeats 1600000 in
 /-- **The state half of (COLLAPSE), and the walk at every atom**, from the state `s3` after the head. -/
@@ -989,7 +989,7 @@ theorem collapse_crash {s s3 s' : GenSf TM} {ned0 : Need} {lok : LS} {ents : Lis
   have hth : th < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have HE := H.emitBom
   have hb3 : HoonMap.get (unpM (emitS s3 ⟨[], [], Termin.bom Option.none⟩).g) s3.g.bo =
-      some ⟨[], [], Termin.bom Option.none⟩ := by rw [get_unpM_emitS]; exact if_pos rfl
+      some ⟨[], [], Termin.bom Option.none⟩ := by rw [get_unpM_emitS]; exact ite_eq_left rfl
   have hos3 : HoonMap.get (emitS s3 ⟨[], [], Termin.bom Option.none⟩).soft s3.g.bo = none :=
     H.ok.soft_none (Nat.le_refl _)
   obtain ⟨P, hno, walk⟩ := collapse_post region hok hG hkeys hnE HE hKl hKd (Or.inl H.bo_le) ⟨_, hb3, rfl⟩ hos3 hr3 hrn hw
@@ -1068,12 +1068,12 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     fun x hx => by rw [eL]; exact List.mem_append_left _ hx
   have hlt0 : ∀ x ∈ flattenNeed ned0, x < s.g.re := fun x hx => hG.regs x (hin0 x hx)
   unfold collapseLazyAtomLS at h
-  rw [if_neg (fun h => h rfl)] at h
+  rw [ite_eq_right (fun h => h rfl)] at h
   by_cases hne : noneEquivalentL (⟨⟨ned0, lok⟩, ents⟩ : Lazy LS) = true
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     have h' : some ((none : Option (Nat × Nat)), s) = some (some (r, o), s') := h
     cases h'
-  rw [if_neg hne] at h
+  rw [ite_eq_right hne] at h
   obtain ⟨⟨nedSure, lop⟩, s1, e1, h1⟩ := bind_some h
   clear h
   obtain ⟨g1, e1', hs1⟩ := liftS_some e1
@@ -1140,7 +1140,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
   have fin : ∀ (Kh : List Pole), HeadOK s s3 th Kh →
       walkLazyS (collapseGateS r' o') o' ⟨⟨Need.this r', lok⟩, ents⟩ s3 = some ((), s') ∧ r' = r ∧ o' = o := by
     intro Kh H
-    rw [if_neg (by show ¬ s3.g.drop = true; rw [H.ok.nodrop]; simp)] at h4
+    rw [ite_eq_right (by show ¬ s3.g.drop = true; rw [H.ok.nodrop]; simp)] at h4
     obtain ⟨u2, s5, hw, hp⟩ := bind_some h4
     have hp' : some (some (r', o'), s5) = some (some (r, o), s') := hp
     cases hp'

@@ -72,8 +72,8 @@ theorem finalOne_stat {T : Tab} {scc : List Bell} {keep : Bool} {x x' : FinSt} {
   change get (put x.1 b o'.str.need) k = some n at hk
   rw [get_put] at hk
   by_cases e : b = k
-  · rw [if_pos e] at hk; cases hk; exact hn
-  · rw [if_neg e] at hk; exact hml k n hk
+  · rw [ite_eq_left e] at hk; cases hk; exact hn
+  · rw [ite_eq_right e] at hk; exact hml k n hk
 
 /-- The fold of the final pass, at a given return. -/
 theorem finalFold_stat {T : Tab} {scc : List Bell} {keep : Bool} : ∀ (l : List Bell) (x y : FinSt),
@@ -95,14 +95,14 @@ theorem finalFold_stat {T : Tab} {scc : List Bell} {keep : Bool} : ∀ (l : List
         intro k s' hk
         rw [hs, get_put] at hk
         by_cases ek : b = k
-        · rw [if_pos ek] at hk; cases hk; exact hsn
-        · rw [if_neg ek] at hk; exact hf k s' hk
+        · rw [ite_eq_left ek] at hk; cases hk; exact hsn
+        · rw [ite_eq_right ek] at hk; exact hf k s' hk
       obtain ⟨m2, n2, f2, g2⟩ := finalFold_stat l x1 y m1 hf1 h
       refine ⟨m2, n2.trans n1, f2, fun k hk => g2 k ?_⟩
       by_cases ek : b = k
-      · left; rw [hs, get_put, if_pos ek]; rfl
+      · left; rw [hs, get_put, ite_eq_left ek]; rfl
       · rcases hk with hk | hk
-        · left; rw [hs, get_put, if_neg ek]; exact hk
+        · left; rw [hs, get_put, ite_eq_right ek]; exact hk
         · rcases List.mem_cons.mp hk with hk | hk
           · exact absurd hk.symm ek
           · exact Or.inr hk
@@ -155,11 +155,11 @@ theorem compileScc_stat {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cach
     Total.NaryOK c'.nary ∧ ∀ k, (get c.nary k).isSome = true ∨ k ∈ scc → (get c'.nary k).isSome = true := by
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl, rfl⟩ := h
     exact ⟨hn, fun k hk => hk.elim id (fun hk => List.all_eq_true.mp hall k hk)⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     have key : ∀ (keep : Bool) (ml : Tbl NeedOrd) (c1 : Cache) (log1 : List Ev), MlN ml → c1.nary = c.nary →
         final T scc keep ml c1 log1 = some (fin, c', log') →
         Total.NaryOK c'.nary ∧ ∀ k, (get c.nary k).isSome = true ∨ k ∈ scc → (get c'.nary k).isSome = true := by
@@ -181,9 +181,9 @@ theorem compileScc_stat {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cach
             rw [h1] at this
             cases this
     by_cases hal : alone T scc = true
-    · rw [if_pos hal] at h
+    · rw [ite_eq_left hal] at h
       exact key false [] c log (fun _ _ h => by cases h) rfl h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hmay, x, hx, hf⟩ := h
       obtain ⟨hxn, hxc⟩ := sweeps_stat ht hm ho hmay hx

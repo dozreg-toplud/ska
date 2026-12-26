@@ -133,24 +133,24 @@ theorem dec_sound {a : Nat} {KV : Nat → Nat × Noun} {b e i i' : Nat} {n : Nou
     have := rub_len hr
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     refine ⟨put m b (A x), ?_, ?_⟩
-    · simp only [cueAt, h0, if_true, hr]
+    · simp only [cueAt, h0, ite_true, hr]
       congr 2; omega
     · intro j hj
       have ⟨h1, h2⟩ := hm j hj
       refine ⟨by omega, ?_⟩
-      simp only [put]; rw [if_neg (by omega)]; exact h2
+      simp only [put]; rw [ite_eq_right (by omega)]; exact h2
   | @atomK b p x i h0 hr hk =>
     intro fuel m hf hm
     have := rub_len hr
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     refine ⟨put m b (A x), ?_, ?_⟩
-    · simp only [cueAt, h0, if_true, hr]
+    · simp only [cueAt, h0, ite_true, hr]
       congr 2; omega
     · intro j hj
       by_cases hji : j < i
       · have ⟨h1, h2⟩ := hm j hji
         refine ⟨by omega, ?_⟩
-        simp only [put]; rw [if_neg (by omega)]; exact h2
+        simp only [put]; rw [ite_eq_right (by omega)]; exact h2
       · have : j = i := by omega
         subst this; rw [hk]; simp [put]; omega
   | @cell b e₁ e i i₁ i₂ h t h0 h1 d₁ d₂ ih₁ ih₂ =>
@@ -163,7 +163,7 @@ theorem dec_sound {a : Nat} {KV : Nat → Nat × Noun} {b e i i' : Nat} {n : Nou
     refine ⟨put m₂ b (C h t), ?_, ?_⟩
     · have hb : b + 2 + (e₁ - (b + 2)) = e₁ := by omega
       simp only [cueAt, h0, h1, c₁, hb, c₂]
-      simp only [Nat.one_ne_zero, if_false, if_true]
+      simp only [Nat.one_ne_zero, ite_false, ite_true]
       congr 2; omega
     · intro j hj
       have ⟨hp, hv⟩ := hm₂ j hj
@@ -174,7 +174,7 @@ theorem dec_sound {a : Nat} {KV : Nat → Nat × Noun} {b e i i' : Nat} {n : Nou
         · by_cases a2 : j < i₁
           · have := k₁.2 j (by omega) a2; omega
           · have := k₂.2 j (by omega) hj; omega
-      simp only [put]; rw [if_neg hne]; exact hv
+      simp only [put]; rw [ite_eq_right hne]; exact hv
   | @cellK b e₁ e i i₁ i₂ h t h0 h1 d₁ d₂ hk ih₁ ih₂ =>
     intro fuel m hf hm
     have l₁ := d₁.len; have l₂ := d₂.len
@@ -185,7 +185,7 @@ theorem dec_sound {a : Nat} {KV : Nat → Nat × Noun} {b e i i' : Nat} {n : Nou
     refine ⟨put m₂ b (C h t), ?_, ?_⟩
     · have hb : b + 2 + (e₁ - (b + 2)) = e₁ := by omega
       simp only [cueAt, h0, h1, c₁, hb, c₂]
-      simp only [Nat.one_ne_zero, if_false, if_true]
+      simp only [Nat.one_ne_zero, ite_false, ite_true]
       congr 2; omega
     · intro j hj
       by_cases hj2 : j < i₂
@@ -197,7 +197,7 @@ theorem dec_sound {a : Nat} {KV : Nat → Nat × Noun} {b e i i' : Nat} {n : Nou
           · by_cases a2 : j < i₁
             · have := k₁.2 j (by omega) a2; omega
             · have := k₂.2 j (by omega) hj2; omega
-        simp only [put]; rw [if_neg hne]; exact hv
+        simp only [put]; rw [ite_eq_right hne]; exact hv
       · have : j = i₂ := by omega
         subst this; rw [hk]; simp [put]; omega
   | @ref b p q j i n h0 h1 hr hj hk =>
@@ -208,7 +208,7 @@ theorem dec_sound {a : Nat} {KV : Nat → Nat × Noun} {b e i i' : Nat} {n : Nou
     rw [hk] at hq
     refine ⟨m, ?_, hm.mono (by omega)⟩
     simp only [cueAt, h0, h1, hr, hq]
-    simp only [Nat.one_ne_zero, if_false]
+    simp only [Nat.one_ne_zero, ite_false]
     congr 2; omega
 
 /-! ## Bits -/
@@ -351,13 +351,13 @@ theorem matOK_cases {W s z p x : Nat} (h : matOK W s z p x = true) :
   cases hz : Nat.beq z 0 with
   | true =>
     rw [hz] at h
-    simp only [cond_true, Bool.and_eq_true, Nat.beq_eq] at h
+    simp only [Bool.cond_true, Bool.and_eq_true, Nat.beq_eq] at h
     exact Or.inl ⟨Nat.eq_of_beq_eq_true hz, h.1.1, h.1.2, h.2⟩
   | false =>
     rw [hz] at h
     have hz' := Nat.ne_of_beq_eq_false hz
     obtain ⟨c, rfl⟩ : ∃ c, z = c + 1 := ⟨z - 1, by omega⟩
-    simp only [cond_false, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq,
+    simp only [Bool.cond_false, Bool.and_eq_true, Nat.beq_eq, Nat.add_eq, Nat.mul_eq,
       Nat.sub_eq, Nat.pow_eq, Nat.add_sub_cancel] at h
     exact Or.inr ⟨c, rfl, h.1.1, h.1.2, h.2⟩
 

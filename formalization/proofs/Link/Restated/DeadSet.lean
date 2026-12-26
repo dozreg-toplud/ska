@@ -85,10 +85,10 @@ theorem deadBodyT_rel : ∀ (rest nb : List Pole) (s : FinMap Nat Unit) (l : Lis
     | some d =>
       by_cases hm : d ∈ l
       · have hm' : Treap.has s d = true := (h d).2 hm
-        simp only [hm, hm', if_true]
+        simp only [hm, hm', ite_true]
         exact deadBodyT_rel rest _ _ _ (h.gas _)
       · have hm' : ¬ Treap.has s d = true := fun x => hm ((h d).1 x)
-        simp only [hm, hm', if_false]
+        simp only [hm, hm', ite_false]
         exact deadBodyT_rel rest _ _ _ h
 
 theorem deadStepT_rel (bl : Map Blob) (a : Map Blob × FinMap Nat Unit) (b : Map Blob × List Nat) (o : Nat)

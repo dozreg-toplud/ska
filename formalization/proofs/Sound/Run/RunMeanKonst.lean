@@ -277,7 +277,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   cases hs : snd p NeedOrd.none with
   | false =>
     rw [hs] at ha
-    simp only [Bool.false_eq_true, if_false] at ha
+    simp only [Bool.false_eq_true, ite_false] at ha
     obtain ⟨u, s5a, hnew, hbond⟩ := bind_some ha
     rw [softNew_eq] at hnew
     cases hnew
@@ -288,7 +288,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     cases hbond
   | true =>
     rw [hs] at ha
-    simp only [if_true] at ha
+    simp only [ite_true] at ha
     have ha' : some ((⟨ofSure Sure.bunt, jmp0 prol⟩ : NextL LS), s5) = some (na, s5') := ha
     cases ha'
     obtain ⟨nt, s6, h6, h7⟩ := bind_some h
@@ -320,7 +320,7 @@ theorem konst_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     simp [liftS] at h
   | true =>
     rw [hs] at h
-    simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
     obtain ⟨nt, s6, h6, h7⟩ := liftS_bind_some h
     exact konst_core (gul := gul) env snd code PreOK.none hE hen hc (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r))
       p q b n body k hk hp hq hps hok hG hg hS h1 h2 h2q h3 h5 h6 h7

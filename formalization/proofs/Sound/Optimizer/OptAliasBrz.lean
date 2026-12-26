@@ -116,7 +116,7 @@ theorem aliasBlock_walked {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob
              rev := rf.2.1
              folded := rf.2.2 } := by
   unfold aliasBlock at h
-  rw [if_neg hw] at h
+  rw [ite_eq_right hw] at h
   obtain ⟨info, -, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨imms, -, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
@@ -132,7 +132,7 @@ theorem aliasBlock_dropped {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blo
     ∃ b, HoonMap.get bl o = some b ∧
       g' = { g with folded := true, rev := (getJmps b.fin).foldl (fun acc j => delJu acc j.there o) g.rev } := by
   unfold aliasBlock at h
-  rw [if_pos hw] at h
+  rw [ite_eq_left hw] at h
   obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp h
   exact ⟨b, hb, rfl⟩
 
@@ -147,11 +147,11 @@ theorem brzInv_block {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g 
     simp only [HoonMap.get_put] at hb'
     by_cases e : p = o
     · subst e
-      rw [if_pos rfl, Option.some.injEq] at hb'
+      rw [ite_eq_left rfl, Option.some.injEq] at hb'
       subst hb'
       obtain ⟨si, hsi, hn⟩ := afin_brz hrf hf
       exact ⟨rb.2.loc, si, by simp [updA], hsi, hn⟩
-    · rw [if_neg e] at hb'
+    · rw [ite_eq_right e] at hb'
       obtain ⟨ip, si, h1, h2, h3⟩ := hg p b' s z o' hb' hf
       exact ⟨ip, si, by simp [updA, e, h1], h2, h3⟩
 
@@ -180,8 +180,8 @@ theorem revNodup_delJu {rev : Nat → List Nat} (h : RevNodup rev) (k o : Nat) :
   intro k'
   unfold delJu updA
   by_cases e : k' = k
-  · rw [if_pos e]; exact (h k).erase o
-  · rw [if_neg e]; exact h k'
+  · rw [ite_eq_left e]; exact (h k).erase o
+  · rw [ite_eq_right e]; exact h k'
 
 /-- `aliasFin` changes `rev` only by `delJu`. -/
 theorem afin_revNodup {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : Bool} {o : Nat} {fin : Termin}
@@ -276,10 +276,10 @@ theorem noLti_block {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g g
     simp only [HoonMap.get_put] at hb'
     by_cases e : p = o
     · subst e
-      rw [if_pos rfl, Option.some.injEq] at hb'
+      rw [ite_eq_left rfl, Option.some.injEq] at hb'
       subst hb'
       exact afin_nolti hrf (hbl p b hb)
-    · rw [if_neg e] at hb'
+    · rw [ite_eq_right e] at hb'
       exact hg p b' hb'
 
 theorem noLti_walk {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} (hbl : NoLti bl) :

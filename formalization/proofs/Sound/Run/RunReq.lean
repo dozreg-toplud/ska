@@ -103,7 +103,7 @@ theorem fillNeed_lax_cell (f : Form) (g r : Nat) (h t : Need) (a b : Noun) (m : 
   simp only [fillNeed]
   by_cases hw : f.isWhole g = true
   · simp [hw]
-  · simp only [hw, Bool.false_eq_true, if_false, false_or]
+  · simp only [hw, Bool.false_eq_true, ite_false, false_or]
     have hh := fillNeed_isSome f h a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r)))
     cases h1 : fillNeed f h a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r))) with
     | none =>
@@ -240,10 +240,10 @@ theorem fillNeed_comm (f : Form) (G : Regs → Option Regs) :
       (G m).bind (fun m' => fillNeed f (Need.lax g r hh t) (Noun.cell a b) m')
     rw [e]
     by_cases hw : f.isWhole g = true ∨ ¬(fits hh a = true ∧ fits t b = true)
-    · simp only [hw, if_true, Option.bind_some]
+    · simp only [hw, ite_true, Option.bind_some]
       rw [fillWhole_comm G _ g r hh t _ m h]
       cases G m <;> rfl
-    · simp only [hw, if_false]
+    · simp only [hw, ite_false]
       have hg := h g (by simp [flattenNeed])
       have hr := h r (by simp [flattenNeed])
       have hp := fun m0 => fillNeed_comm f G hh a m0 (fun r hr => h r (by simp [flattenNeed, hr]))
@@ -311,7 +311,7 @@ theorem fillReq_bunt (m : Regs) (o : Nat) (v : Noun) (f : Form) : fillReq m ⟨o
     rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a)
   show (if (HoonSet.toList (Sure.bunt : Sure LS).lok).all (fun a => (slot? a v).isSome) then
     fillNeed f (Sure.bunt : Sure LS).ned v m else none) = some m
-  rw [if_pos h]; rfl
+  rw [ite_eq_left h]; rfl
 
 /-- Requests that do nothing, in front of a list. -/
 theorem fills_noop : ∀ (pre l : List Req) (m : Regs), (∀ q ∈ pre, ∀ m, fillReq m q = some m) →

@@ -72,7 +72,7 @@
     alts=['(link_rw (levy_link lib (pn := fun (p : Bell) => p.toNoun) (p := fun (p : Bell) => Ana.Treap.has nary p)) (first | assumption | rfl | (intro p hp gul tr; exact hasByT_link lib Straight.toNoun nary p gul tr) | (simp [listNoun]; done)))',
           # the test of `+levy` after the split of the model's `if`: the case's hypothesis is the test itself (a `∀`,
           # which `simp [*]` does not rewrite to `True`)
-          '(simp only [if_pos (by assumption : ∀ x : Bell, x ∈ Total.tapKeys sc → Ana.Treap.has nary x = true)])'],
+          '(simp only [ite_eq_left (by assumption : ∀ x : Bell, x ∈ Total.tapKeys sc → Ana.Treap.has nary x = true)])'],
     extra=['gasPairs_link', 'tapInB_link'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)']),
 # `+compiled-nary`, an arm of the core of the state (`s3`).  The context is written out

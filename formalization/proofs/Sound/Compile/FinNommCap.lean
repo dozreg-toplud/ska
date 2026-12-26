@@ -264,7 +264,7 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     exact askNCap_le (by omega) (hbare hb) h0
   | @memo _ hh f' nm' htot hA1 =>
     have hst : stopTag Tag.memo = false := by decide
-    simp only [minkStep, hst, Bool.false_eq_true, if_false] at h
+    simp only [minkStep, hst, Bool.false_eq_true, ite_false] at h
     have hf : minkF lib gul n t x f' = some r := by
       rcases tbind_eq_some h with ⟨_, _, h1⟩ | ⟨hh', hnz⟩
       · rw [tbind_zero_id] at h1; exact h1
@@ -282,8 +282,8 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     obtain ⟨m0, e0⟩ := two_fwdC lib gul code hc cp (n' + 1) hn IH hA1 hP hrun
     exact ⟨m0, fun m hm => e0 (m + 1) (by omega)⟩
   | n10 hax hA1 hA2 =>
-    simp only [minkStep, hax, if_false] at h
-    simp only [nommStep, hax, if_false]
+    simp only [minkStep, hax, ite_false] at h
+    simp only [nommStep, hax, ite_false]
     refine ev_tbind (fun _ h1 => IH hA2 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA1 hP h2)
       (fun _ _ _ h3 => ⟨0, fun _ _ => ?_⟩) h1) h
     split at h3 <;> simp_all
@@ -298,12 +298,12 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
   | n11c hA1 hA2 =>
     simp only [minkStep] at h
-    simp only [nommStep, stopTag_zero, Bool.false_eq_true, if_false]
+    simp only [nommStep, stopTag_zero, Bool.false_eq_true, ite_false]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
   | mean hA1 hA2 =>
     have hst : stopTag Tag.mean = true := by decide
-    simp only [minkStep, hst, if_true] at h
+    simp only [minkStep, hst, ite_true] at h
     simp only [nommStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
@@ -314,7 +314,7 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
       (fun _ _ _ h3 => ⟨0, fun _ _ => ?_⟩) h1) h
     split at h3
     · simp_all
-    · rw [if_neg (by assumption)]
+    · rw [ite_eq_right (by assumption)]
       cases hsl : lib.slam gul _ <;> simp only [hsl, Option.bind_none, Option.bind_some] at h3 ⊢
       · exact h3
       · rename_i res

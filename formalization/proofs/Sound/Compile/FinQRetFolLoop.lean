@@ -233,7 +233,7 @@ theorem rgoodK_op0 {p : Nat} (hs : shape fol = Shape.op0 p)
     show AxisIn _ _
     have hp0 : p ≠ 0 := by
       rintro rfl
-      simp only [if_true, Option.some.injEq] at hpr
+      simp only [ite_true, Option.some.injEq] at hpr
       subst hpr
       cases he
     intro x hx
@@ -493,7 +493,7 @@ theorem rgoodK_op11s_plain (IHK : GoRGoodK lib code bus W go) {p : Nat} {a b : N
   have hf := shape_eq hs (by simp)
   simp only [Shape.fol] at hf
   subst hf
-  simp only [folStep, hs, hp, if_false, Option.bind_eq_some_iff, Option.some.injEq,
+  simp only [folStep, hs, hp, ite_false, Option.bind_eq_some_iff, Option.some.injEq,
     Prod.mk.injEq] at h
   obtain ⟨⟨q, g1⟩, h1, rfl, rfl⟩ := h
   have Gq := IHK _ _ _ _ _ _ _ _ h1 hW

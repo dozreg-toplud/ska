@@ -120,14 +120,14 @@ theorem kidHas_put (kid : WayKid LS) (f g : Nat) (v : List (WayEnt LS) × List (
     kidHas (kidPut kid f v) g = (decide (g = f) || kidHas kid g) := by
   unfold kidPut
   by_cases hh : kidHas kid f = true
-  · rw [if_pos hh]
+  · rw [ite_eq_left hh]
     by_cases e : g = f
     · subst e
       simp only [decide_true, Bool.true_or]
       unfold kidHas at hh ⊢
       rw [List.any_eq_true] at hh ⊢
       obtain ⟨x, hx, hxf⟩ := hh
-      exact ⟨(g, v), List.mem_map.2 ⟨x, hx, by rw [if_pos hxf]⟩, by simp⟩
+      exact ⟨(g, v), List.mem_map.2 ⟨x, hx, by rw [ite_eq_left hxf]⟩, by simp⟩
     · simp only [e, decide_false, Bool.false_or]
       unfold kidHas
       rw [List.any_map]
@@ -138,7 +138,7 @@ theorem kidHas_put (kid : WayKid LS) (f g : Nat) (v : List (WayEnt LS) × List (
         simp [hx', Ne.symm e, e]
       · have hx' : ¬ x.1 = f := by simpa using hx
         simp [hx']
-  · rw [if_neg hh]
+  · rw [ite_eq_right hh]
     simp only [kidHas, List.any_cons]
     by_cases e : g = f
     · subst e; simp
@@ -148,7 +148,7 @@ theorem kidGut_put (kid : WayKid LS) (f g : Nat) (v : List (WayEnt LS) × List (
     kidGut (kidPut kid f v) g = if g = f then v else kidGut kid g := by
   unfold kidPut
   by_cases hh : kidHas kid f = true
-  · rw [if_pos hh]
+  · rw [ite_eq_left hh]
     unfold kidGut
     have hp : ∀ x : Nat × List (WayEnt LS) × List (WayEnt LS),
         ((if (x.1 == f) = true then (f, v) else x).1 == g) = (x.1 == g) := by
@@ -172,22 +172,22 @@ theorem kidGut_put (kid : WayKid LS) (f g : Nat) (v : List (WayEnt LS) × List (
         obtain ⟨x, hx, hxf⟩ := hh
         have := List.find?_eq_none.1 hfd x hx
         exact absurd hxf this
-      · rw [if_neg e]
+      · rw [ite_eq_right e]
     | some x =>
       simp only [Option.map_some]
       have hxg : x.1 = g := by
         have := List.find?_some hfd
         simpa using this
       by_cases e : g = f
-      · rw [if_pos e, if_pos (by simp [hxg, e])]
-      · rw [if_neg e, if_neg (by simp [hxg, e])]
-  · rw [if_neg hh]
+      · rw [ite_eq_left e, ite_eq_left (by simp [hxg, e])]
+      · rw [ite_eq_right e, ite_eq_right (by simp [hxg, e])]
+  · rw [ite_eq_right hh]
     unfold kidGut
     simp only [List.find?_cons]
     by_cases e : g = f
     · subst e; simp
     · have : (f == g) = false := by simp [Ne.symm e]
-      rw [this, if_neg e]
+      rw [this, ite_eq_right e]
 
 /-! ## The trap on a block -/
 
@@ -254,9 +254,9 @@ theorem fold_fork (f : Nat) (y : Bool) : ∀ (blk : List (WayEnt LS)) (x : WayEn
     refine ⟨rfl, rfl, rfl, fun g => kidHas_put _ _ _ _, fun g => ?_⟩
     simp only [kidGut_put]
     by_cases e : g = f
-    · rw [if_pos e, if_pos e]
+    · rw [ite_eq_left e, ite_eq_left e]
       cases y <;> simp [wpush, wtl, hx]
-    · rw [if_neg e, if_neg e]
+    · rw [ite_eq_right e, ite_eq_right e]
   | cons x2 r ih =>
     intro x s h
     obtain ⟨tw, hx⟩ := h x (by simp)
@@ -270,19 +270,19 @@ theorem fold_fork (f : Nat) (y : Bool) : ∀ (blk : List (WayEnt LS)) (x : WayEn
     have hg : ∀ g, kidGut (wstep s x).2.2.2 g = if g = f then wpush y [wtl x] (kidGut s.2.2.2 f) else kidGut s.2.2.2 g := by
       intro g; rw [hs]; simp only [kidGut_put]
       by_cases e : g = f
-      · rw [if_pos e, if_pos e]; cases y <;> simp [wpush, wtl, hx]
-      · rw [if_neg e, if_neg e]
+      · rw [ite_eq_left e, ite_eq_left e]; cases y <;> simp [wpush, wtl, hx]
+      · rw [ite_eq_right e, ite_eq_right e]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · rw [a1, hs]
     · rw [a2, hs]
     · rw [a3, hk f]
-      simp only [decide_true, Bool.true_or, if_true]
+      simp only [decide_true, Bool.true_or, ite_true]
       rw [hs]
     · intro g; rw [a4, hk]; cases decide (g = f) <;> simp
-    · intro g; rw [a5, hg f, if_pos rfl]
+    · intro g; rw [a5, hg f, ite_eq_left rfl]
       by_cases e : g = f
-      · rw [if_pos e, if_pos e, wpush_push]; rfl
-      · rw [if_neg e, if_neg e, hg, if_neg e]
+      · rw [ite_eq_left e, ite_eq_left e, wpush_push]; rfl
+      · rw [ite_eq_right e, ite_eq_right e, hg, ite_eq_right e]
 
 /-! ## The trap on two lists related by blocks -/
 
@@ -355,8 +355,8 @@ theorem block_step {R : Nat → Nat → Prop} (hR : Ren1 R) {s s' : WSt} (e : Wa
       · show F2 R (if kidHas s.2.2.2 f then s.2.2.1 else f :: s.2.2.1).reverse _
         rw [a3, ← hkf.1]
         by_cases hh : kidHas s.2.2.2 f = true
-        · rw [if_pos hh, if_pos hh]; exact h.ord
-        · rw [if_neg hh, if_neg hh, List.reverse_cons, List.reverse_cons]
+        · rw [ite_eq_left hh, ite_eq_left hh]; exact h.ord
+        · rw [ite_eq_right hh, ite_eq_right hh, List.reverse_cons, List.reverse_cons]
           exact forall₂_snoc h.ord hf'
       · intro g g' hg
         have hkg := h.kid g g' hg
@@ -371,7 +371,7 @@ theorem block_step {R : Nat → Nat → Prop} (hR : Ren1 R) {s s' : WSt} (e : Wa
         · show SideR R (kidGut (kidPut s.2.2.2 f _) g) _
           rw [kidGut_put, a5]
           by_cases eg : g = f
-          · rw [if_pos eg, if_pos (hiff.1 eg)]
+          · rw [ite_eq_left eg, ite_eq_left (hiff.1 eg)]
             -- the new entry on the left against the block on the right
             have hnew : BlkW R [(tw, e.2.1, e.2.2)] ((x0 :: blk').map wtl) := by
               have := BlkW.cons (R := R) (tw, e.2.1, e.2.2) ((x0 :: blk').map wtl) (r := []) (rs := [])
@@ -399,20 +399,20 @@ theorem block_step {R : Nat → Nat → Prop} (hR : Ren1 R) {s s' : WSt} (e : Wa
               exact this
             cases y with
             | true =>
-              simp only [if_true, wpush]
+              simp only [ite_true, wpush]
               refine ⟨?_, hkf.2.2⟩
               show BlkW R ((tw, e.2.1, e.2.2) :: (kidGut s.2.2.2 f).1).reverse
                 (((x0 :: blk').map wtl).reverse ++ (kidGut s'.2.2.2 f').1).reverse
               rw [List.reverse_cons, List.reverse_append, List.reverse_reverse]
               exact BlkW.append hkf.2.1 hnew
             | false =>
-              simp only [Bool.false_eq_true, if_false, wpush]
+              simp only [Bool.false_eq_true, ite_false, wpush]
               refine ⟨hkf.2.1, ?_⟩
               show BlkW R ((tw, e.2.1, e.2.2) :: (kidGut s.2.2.2 f).2).reverse
                 (((x0 :: blk').map wtl).reverse ++ (kidGut s'.2.2.2 f').2).reverse
               rw [List.reverse_cons, List.reverse_append, List.reverse_reverse]
               exact BlkW.append hkf.2.2 hnew
-          · rw [if_neg eg, if_neg (fun e' => eg (hiff.2 e'))]
+          · rw [ite_eq_right eg, ite_eq_right (fun e' => eg (hiff.2 e'))]
             exact hkg.2
 
 theorem scan_rel {R : Nat → Nat → Prop} (hR : Ren1 R) {A B : List (WayEnt LS)} (h : BlkW R A B) :

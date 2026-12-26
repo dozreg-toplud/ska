@@ -184,8 +184,8 @@ theorem kerfMid : KerfMid := by
     intro k x hx
     rcases List.mem_append.1 hx with hx | hx
     · by_cases hk : k = s1.g.bo
-      · rw [if_pos hk] at hx; exact List.mem_append_left _ hx
-      · rw [if_neg hk] at hx; cases hx
+      · rw [ite_eq_left hk] at hx; exact List.mem_append_left _ hx
+      · rw [ite_eq_right hk] at hx; cases hx
     · obtain ⟨e, he, -, hxe⟩ := mem_entRegsL.1 hx
       exact List.mem_append_right _ (List.mem_flatMap.2 ⟨e, he, hxe⟩)
   have dfix : ∀ k x, x ∈ dsts (P k) → unproxy g2.cond x = x := by
@@ -206,24 +206,24 @@ theorem kerfMid : KerfMid := by
     unfold pvOf
     by_cases h0 : k = 0
     · subst h0
-      rw [swL_zero, if_pos rfl, if_pos rfl, entO, List.append_nil, dsts_fillOps]
+      rw [swL_zero, ite_eq_left rfl, ite_eq_left rfl, entO, List.append_nil, dsts_fillOps]
     · by_cases hko : k = s1.g.bo
       · subst hko
-        rw [swL_self, if_neg (by omega), ent0, if_neg h0, if_pos rfl]
+        rw [swL_self, ite_eq_right (by omega), ent0, ite_eq_right h0, ite_eq_left rfl]
         simp [dsts_nil]
-      · rw [swL_other h0 hko, if_neg hko, if_neg h0, if_neg hko, dsts_fillOps, List.nil_append]
+      · rw [swL_other h0 hko, ite_eq_right hko, ite_eq_right h0, ite_eq_right hko, dsts_fillOps, List.nil_append]
         rfl
   -- what the view defines is below `re-gen`
   have vdef : ∀ x, GDefd (preView nex s1) x → x < s1.g.re := by
     rintro x ⟨k, b, hb, hx⟩
     unfold preView at hb
     by_cases hk : k = 0
-    · rw [if_pos hk] at hb
+    · rw [ite_eq_left hk] at hb
       cases hb
       have hx' : x ∈ ([] : List Nat) ++ dsts (fillOps (flattenNeed nex.laz.sure.ned)) := hx
       rw [List.nil_append, dsts_fillOps] at hx'
       exact post.need.regs.2 x hx'
-    · rw [if_neg hk] at hb
+    · rw [ite_eq_right hk] at hb
       obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
       rcases mem_blockDefs.1 hx with h1 | h1 | h1
       · obtain ⟨y, hy, rfl⟩ := List.mem_map.1 h1
@@ -240,20 +240,20 @@ theorem kerfMid : KerfMid := by
     intro k x hx
     unfold pvOf at hx
     by_cases h0 : k = 0
-    · rw [if_pos h0] at hx
+    · rw [ite_eq_left h0] at hx
       refine ⟨0, ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩, by simp [preView], ?_⟩
       show x ∈ ([] : List Nat) ++ dsts (fillOps (flattenNeed nex.laz.sure.ned))
       rw [List.nil_append]; exact hx
     · by_cases hko : k = s1.g.bo
-      · rw [if_neg h0, if_pos hko] at hx; cases hx
-      · rw [if_neg h0, if_neg hko] at hx
+      · rw [ite_eq_right h0, ite_eq_left hko] at hx; cases hx
+      · rw [ite_eq_right h0, ite_eq_right hko] at hx
         have hx' : x ∈ entRegsL nex.laz.ents k := by rw [dsts_fillOps] at hx; exact hx
         obtain ⟨e, he, hek, -⟩ := mem_entRegsL.1 hx'
         obtain ⟨b0, hb0⟩ := Option.isSome_iff_exists.mp (entblk e he)
         rw [hek] at hb0
         refine ⟨k, ⟨b0.par.map (unproxy s1.g.cond),
           fillOps (entRegs nex k) ++ b0.body.map (renPole (unproxy s1.g.cond)), renFin (unproxy s1.g.cond) b0.fin⟩,
-          by simp only [preView, if_neg h0, hb0, Option.map_some], ?_⟩
+          by simp only [preView, ite_eq_right h0, hb0, Option.map_some], ?_⟩
         exact mem_blockDefs.2 (Or.inr (Or.inl hx))
   have RAnd : ∀ k, ((if k = s1.g.bo then flattenNeed nex.laz.sure.ned else []) ++ entRegsL nex.laz.ents k ++
       FA k).Nodup := by
@@ -262,8 +262,8 @@ theorem kerfMid : KerfMid := by
     refine ⟨?_, hW.fnd k, fun x hx y hy e => ?_⟩
     · refine hP.need.1.sublist (List.Sublist.append ?_ (filter_flatMap_sublist _ _ _))
       by_cases hk : k = s1.g.bo
-      · rw [if_pos hk]; exact List.Sublist.refl _
-      · rw [if_neg hk]; exact List.nil_sublist _
+      · rw [ite_eq_left hk]; exact List.Sublist.refl _
+      · rw [ite_eq_right hk]; exact List.nil_sublist _
     · have h1 := needlt x (RAsub k x hx)
       have h2 : s1.g.re + 1 ≤ y := (hW.fresh k y hy).1
       omega
@@ -276,10 +276,10 @@ theorem kerfMid : KerfMid := by
     have h2 := blk2 k
     rw [hb''] at h2
     by_cases hk : k = s1.g.bo
-    · rw [if_pos hk] at h2
+    · rw [ite_eq_left hk] at h2
       cases h2
       exact ⟨_, Or.inl ⟨hk, rfl⟩, hb'', rfl⟩
-    · rw [if_neg hk] at h2
+    · rw [ite_eq_right hk] at h2
       obtain ⟨b0, hb0, e⟩ := Option.map_eq_some_iff.mp h2.symm
       subst e
       exact ⟨b0, Or.inr ⟨hk, hb0⟩, hb'', rfl⟩
@@ -356,15 +356,15 @@ theorem kerfMid : KerfMid := by
       unfold preView at hb
       by_cases hk : k = 0
       · subst hk
-        rw [if_pos rfl] at hb
+        rw [ite_eq_left rfl] at hb
         cases hb
         refine ⟨[], by simp [pvOf], ?_⟩
         show unpG g2 (swL s1.g.bo 0) = some ⟨[], (P (swL s1.g.bo 0)).map _ ++ [], Termin.hop nex.th⟩
         rw [swL_zero]
         unfold unpG
-        rw [blk2, if_pos rfl]
+        rw [blk2, ite_eq_left rfl]
         simp [renBlob, addB, renFin, thfix]
-      · rw [if_neg hk] at hb
+      · rw [ite_eq_right hk] at hb
         obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
         have hko : k ≠ s1.g.bo := fun e => by rw [e, noO] at hb0; cases hb0
         refine ⟨b0.body.map (renPole (unproxy s1.g.cond)), by simp [pvOf, hk, hko], ?_⟩
@@ -373,15 +373,15 @@ theorem kerfMid : KerfMid := by
           renFin (unproxy s1.g.cond) b0.fin⟩
         rw [swL_other hk hko]
         unfold unpG
-        rw [blk2, if_neg hko, hb0]
+        rw [blk2, ite_eq_right hko, hb0]
         show some (renBlob (unproxy g2.cond) (addB (P k) b0)) = _
         rw [ren2 k b0 hb0]
     · -- non
       intro k hk
       unfold preView at hk
       by_cases h0 : k = 0
-      · rw [if_pos h0] at hk; cases hk
-      · rw [if_neg h0] at hk
+      · rw [ite_eq_left h0] at hk; cases hk
+      · rw [ite_eq_right h0] at hk
         have hb0 : HoonMap.get s1.g.blocks k = none := by
           cases h : HoonMap.get s1.g.blocks k with
           | none => rfl
@@ -390,20 +390,20 @@ theorem kerfMid : KerfMid := by
         · subst hko
           rw [swL_self]
           unfold unpG
-          rw [blk2, if_neg (by omega), no0]; rfl
+          rw [blk2, ite_eq_right (by omega), no0]; rfl
         · rw [swL_other h0 hko]
           unfold unpG
-          rw [blk2, if_neg hko, hb0]; rfl
+          rw [blk2, ite_eq_right hko, hb0]; rfl
     · -- tgt
       intro k b j hb hj
       unfold preView at hb
       by_cases hk : k = 0
-      · rw [if_pos hk] at hb
+      · rw [ite_eq_left hk] at hb
         cases hb
         have hj' : j = nex.th := by simpa [getJmps] using hj
         subst hj'
         exact tb _ thblk
-      · rw [if_neg hk] at hb
+      · rw [ite_eq_right hk] at hb
         obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
         have hj' : j ∈ getJmps (renFin (unproxy s1.g.cond) b0.fin) := hj
         rw [getJmps_ren] at hj'

@@ -83,7 +83,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     cases he
     have hm2 : (if (hopS sa ⟨[], tt⟩).g.drop = true then (pure sa.g.bo : CM TM Nat) else
         (walkLazy (medeGate k) sa.g.bo laz >>= fun _ => pure sa.g.bo)) (hopS sa ⟨[], tt⟩).g = some (o, gb) := hm
-    rw [if_neg (by rw [hok1.nodrop]; simp)] at hm2
+    rw [ite_eq_right (by rw [hok1.nodrop]; simp)] at hm2
     obtain ⟨u, g2, hw, hp⟩ := bindC_some hm2
     have hp' : some (sa.g.bo, g2) = some (o, gb) := hp
     cases hp'
@@ -116,10 +116,10 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     rw [get_unpM_emitS]
     rfl
   have hget_new : HoonMap.get (unpM gb) sa.g.bo = some ⟨[], K sa.g.bo, Termin.hop ⟨[], tt⟩⟩ := by
-    rw [hunp, hunp1, if_pos rfl]; simp
+    rw [hunp, hunp1, ite_eq_left rfl]; simp
   have hget_old : ∀ x, x ≠ sa.g.bo → HoonMap.get (unpM gb) x =
       (HoonMap.get (unpM sa.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩ := by
-    intro x hx; rw [hunp, hunp1, if_neg hx]
+    intro x hx; rw [hunp, hunp1, ite_eq_right hx]
   -- the blocks of the entries of the need are old
   have hlt_o : ∀ q ∈ entries (A 0) laz whole, q.o < sa.g.bo := fun q hq => EntAt.lt hok (hG.ent q hq)
   -- no entry of the need is at the block of a bond

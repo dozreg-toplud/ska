@@ -71,8 +71,8 @@ theorem loopC_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (P : Regs → Pro
     fun u m _ _ => ⟨[], rfl, fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩⟩
   · by_cases h1 : y = sp.o <;> simp [h1]
   · by_cases h1 : y = sp.o
-    · subst h1; rw [if_pos rfl, hc]; simp
-    · rw [if_neg h1]
+    · subst h1; rw [ite_eq_left rfl, hc]; simp
+    · rw [ite_eq_right h1]
 
 /-- An ask: one record, read from a register that holds the part. -/
 theorem loopC_ask (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs → Prop} {Src : Nat → Prop}
@@ -116,8 +116,8 @@ theorem loopC_mov (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs → Pro
     fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩⟩
   · by_cases h1 : y = sp.o <;> simp [h1]
   · by_cases h1 : y = sp.o
-    · subst h1; rw [if_pos rfl, hc]; simp
-    · rw [if_neg h1]
+    · subst h1; rw [ite_eq_left rfl, hc]; simp
+    · rw [ite_eq_right h1]
   · simp only [List.mem_singleton] at hq; subst hq; simp [flattenNeed]
   · simp only [List.mem_singleton] at hp; subst hp
     simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -131,10 +131,10 @@ theorem loopC_mov (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs → Pro
     by_cases hy' : y = d
     · subst hy'
       have : cal.contains y = true := List.contains_iff_mem.2 hy
-      rw [if_pos this]; rfl
-    · rw [HoonMap.get_put, if_neg hy']
+      rw [ite_eq_left this]; rfl
+    · rw [HoonMap.get_put, ite_eq_right hy']
       split
-      · rw [HoonMap.get_put, if_neg hy']; rfl
+      · rw [HoonMap.get_put, ite_eq_right hy']; rfl
       · rfl
 
 /-- **Two loops one after the other** (the halves of a cell), after ops `Kp` in front of the block of the bond
@@ -163,8 +163,8 @@ theorem loopC_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {P : Regs → Pro
   · by_cases h1 : y = sp.o <;> simp [h1]
   · rw [L2.soft, L1.soft]
     by_cases h1 : y = sp.o
-    · rw [if_pos h1, if_pos h1, softCall_req_req]
-    · rw [if_neg h1, if_neg h1, if_neg h1, h0s]
+    · rw [ite_eq_left h1, ite_eq_left h1, softCall_req_req]
+    · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right h1, h0s]
   · rcases List.mem_append.1 hx with hx | hx
     · rcases List.mem_append.1 hx with hx | hx
       · exact hqq _ (L2.kb x hx)
@@ -257,7 +257,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
         (fun m d w hm hd' => hPw m d w hm (List.mem_append.2 (Or.inl hd'))) hf'.1 (fun m hm => (hH m hm).1)
         (fun r hr => hS r (by simp [flattenNeed, hr]))
       have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd
-      have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+      have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, ite_eq_left rfl]
       obtain ⟨K2, KB2, R2, L2⟩ := coerceLoop_soft cal sur kk q (upDownS up 3) (2 * x + 1) tq b
         (descend (ndn, pr) 1).1 (descend (ndn, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 (by omega)
         (place_step hx hpl (by omega)) (huu.imp (fun e => by rw [e]; rfl) (fun e => e.2)) hl'.2 nh1
@@ -290,15 +290,15 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
     | this d =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h
         exact ⟨_, _, _, loopC_mov cal sur kk hc h hd hsr hvr⟩
     | pair tp tq =>
       simp only [sureLoopS] at h
       by_cases haw : askWhole (some sp) p q tp tq = true
-      · rw [if_pos haw] at h
+      · rw [ite_eq_left haw] at h
         exact ⟨_, _, _, loopC_ask cal sur kk h hd hp hc hpl hl hsr hvr⟩
-      rw [if_neg haw] at h
+      rw [ite_eq_right haw] at h
       obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
       rw [e2] at h1
       rw [e3] at h2
@@ -312,7 +312,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
         (fun m d w hm hd' => hPw m d w hm (List.mem_append.2 (Or.inl hd'))) hf'.1 (fun m hm => (hH m hm).2.1)
         (fun y hy => hS y (by simp [flattenNeed, hy]))
       have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd
-      have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+      have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, ite_eq_left rfl]
       obtain ⟨K2, KB2, R2, L2⟩ := coerceLoop_soft cal sur kk q (some (r, 3, x)) (2 * x + 1) tq b
         (descend (ndn, pr) 1).1 (descend (ndn, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 (by omega)
         (place_step hx hpl (by omega)) (Or.inr haw'.2) hl'.2 nh1
@@ -332,12 +332,12 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
     | both d th tt =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      rw [ite_eq_right hrd] at h
       by_cases haw : askWhole (some sp) p q th tt = true
-      · rw [if_pos haw] at h
+      · rw [ite_eq_left haw] at h
         exact ⟨_, _, _, loopC_ask cal sur kk h hd hp hc hpl hl hsr hvr⟩
-      rw [if_neg haw] at h
+      rw [ite_eq_right haw] at h
       obtain ⟨u0, s0, h0, h⟩ := bindS_some h
       obtain ⟨g0, h0', rfl⟩ := liftS_some h0
       have hp0 := prep_addOps _ _ _ _ hd h0'
@@ -356,7 +356,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
         (fun m d' w hm hd' => hPw m d' w hm (List.mem_cons_of_mem _ (List.mem_append.2 (Or.inl hd')))) hf'.1
         (fun m hm => (hH m hm).2.1) (fun y hy => hS y (by simp [flattenNeed, hy]))
       have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd0
-      have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+      have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, ite_eq_left rfl]
       obtain ⟨K2, KB2, R2, L2⟩ := coerceLoop_soft cal sur kk q (some (r, 3, x)) (2 * x + 1) tt b
         (descend (ndn, pr) 1).1 (descend (ndn, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 (by omega)
         (place_step hx hpl (by omega)) (Or.inr haw'.2) hl'.2 nh1
@@ -390,7 +390,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
           have : cal.contains y = true := List.contains_iff_mem.2 hy
           show HoonMap.get (HoonMap.put m y (some (Noun.cell a b))) y =
             HoonMap.get (if cal.contains y then HoonMap.put m' y (some (Noun.cell a b)) else m') y
-          rw [if_pos this, HoonMap.get_put, HoonMap.get_put, if_pos rfl, if_pos rfl]
+          rw [ite_eq_left this, HoonMap.get_put, HoonMap.get_put, ite_eq_left rfl, ite_eq_left rfl]
 
 /-! ## 2. The gate at an entry at a soft label -/
 
@@ -426,7 +426,7 @@ theorem laxOpenPath_cut (sur : NeedOrd) (k : Sock) (ned tgt : Need) (axe : Nat) 
     cases v with
     | atom n => rw [slot_atom_none ha] at hs; cases hs
     | cell a b =>
-      rw [slot_cell_cap ha, if_pos h2] at hs
+      rw [slot_cell_cap ha, ite_eq_left h2] at hs
       show softCut sur k (consNeed kl.1 tq) (Noun.cell a b) nd pr = _
       rw [softCut_consNeed]
       simp only [softCut]
@@ -438,7 +438,7 @@ theorem laxOpenPath_cut (sur : NeedOrd) (k : Sock) (ned tgt : Need) (axe : Nat) 
     cases v with
     | atom n => rw [slot_atom_none ha] at hs; cases hs
     | cell a b =>
-      rw [slot_cell_cap ha, if_neg h2] at hs
+      rw [slot_cell_cap ha, ite_eq_right h2] at hs
       show softCut sur k (consNeed tp kl.1) (Noun.cell a b) nd pr = _
       rw [softCut_consNeed]
       simp only [softCut]
@@ -531,12 +531,12 @@ theorem coerceGate_soft (cal : List Nat) (sur0 : NeedOrd) (kk : Sock) {nedF : Ne
       softCut sur0 kk su.ned subj sp.node sp.pre else Option.none) _
     rw [hlooks]
     by_cases hall : (HoonSet.toList lok).all (fun a => (slot? a subj).isSome) = true
-    · rw [if_pos hall] at hcut3 ⊢
+    · rw [ite_eq_left hall] at hcut3 ⊢
       have e := laxOpen_cut sur0 kk nedF su.ned (looks lok) subj sp.node sp.pre hnl (fun a ha =>
         List.all_eq_true.1 hall a ((mem_looks a lok).1 ha))
       rw [hop] at e
       rw [← e]; exact hcut3
-    · rw [if_neg hall] at hcut3 ⊢; exact hcut3
+    · rw [ite_eq_right hall] at hcut3 ⊢; exact hcut3
   -- no op in front of the block of the bond
   obtain ⟨g4, h4', rfl⟩ := liftS_some hadd
   have hd1 : g1.drop = false := by rw [hg]; exact hd
@@ -548,12 +548,12 @@ theorem coerceGate_soft (cal : List Nat) (sur0 : NeedOrd) (kk : Sock) {nedF : Ne
       (softRel sp.node sp.pre 1 = some np ∨ (sp.node ≠ 0 ∧ sp.pre = 0)) ∧
       softCut sur0 kk tgt subj np.1 np.2 = softCut sur0 kk tgt subj sp.node sp.pre := by
     by_cases hn : sp.node = 0
-    · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [if_pos hn]), ?_⟩
+    · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [ite_eq_left hn]), ?_⟩
       rw [hn, softCut_zero sur0 kk tgt subj sp.pre]
     · by_cases h0 : sp.pre = 0
       · exact ⟨(sp.node, sp.pre), Or.inr ⟨hn, h0⟩, rfl⟩
       · refine ⟨(sp.node, sp.pre), Or.inl ?_, rfl⟩
-        unfold softRel; rw [if_neg hn, gep_one (by omega)]; rfl
+        unfold softRel; rw [ite_eq_right hn, gep_one (by omega)]; rfl
   have hnotF : ∀ x ∈ flattenNeed tgt, x ∉ flattenNeed nedF := fun x hx hF => by
     rcases hregT x hx with h' | h'
     · exact (hnF x hF).2 (hsb.subset h')

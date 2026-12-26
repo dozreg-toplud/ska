@@ -228,7 +228,7 @@ theorem normSock_patchProd {new : Sock} (hn : NormSock new) :
     by_cases ha : a = 0
     · subst ha; rw [patchProd_zero]; exact hS
     by_cases hv : S = Sock.void
-    · subst hv; rw [patchProd]; simp only [if_neg (by simp [ha] : ¬ A a = A 0), if_true]; exact normSock_void
+    · subst hv; rw [patchProd]; simp only [ite_eq_right (by simp [ha] : ¬ A a = A 0), ite_true]; exact normSock_void
     rw [patchProd_atom new ha hv]
     cases hp : So.pull new a with
     | none => exact normSock_void
@@ -310,7 +310,7 @@ theorem foldDarkGo_of_norm : ∀ (c : Cape) (d : Noun), NormCape c → WellForme
         rintro ⟨rfl, rfl⟩
         exact absurd hn.1 (by simp [Cape.isNo])
       simp only [foldDarkGo, ih1 dh hn.hed (wf_hed hw), ih2 dt hn.tel (wf_tel hw), Option.bind_some,
-        Option.map_some, if_neg hno, and_self, if_true]
+        Option.map_some, ite_eq_right hno, and_self, ite_true]
 
 /-- **`+fold-dark` returns a well-formed normal sock as it is**: an identity looked up again is the same
 identity. -/

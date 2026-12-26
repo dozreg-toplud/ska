@@ -122,7 +122,7 @@ theorem registerTemplate_crash (lib : Lib) {ctx : Noun} (hctx : fits store regis
       | true => simp [Total.Regs.tem, hb] at hreg
       | false =>
         rw [hb] at hhas
-        simp only [Total.Regs.tem, hb, Bool.false_eq_true, if_false] at hreg
+        simp only [Total.Regs.tem, hb, Bool.false_eq_true, ite_false] at hreg
         clear hb hn ho
         cases nc with
         | no => simp only [Cape.toNoun] at hhas hcore hnt; rt_run
@@ -134,7 +134,7 @@ theorem registerTemplate_crash (lib : Lib) {ctx : Noun} (hctx : fits store regis
             | atom b => simp only [Cape.toNoun] at hhas hcore hnt; rt_run
             | cell bh bt =>
               exfalso
-              simp only [So.hed, Ca.all, Bool.not_true, Bool.false_eq_true, if_false, Total.Regs.put,
+              simp only [So.hed, Ca.all, Bool.not_true, Bool.false_eq_true, ite_false, Total.Regs.put,
                 Total.Tem.cape_mk] at hreg
               split at hreg <;> cases hreg
         | cell ch ct =>
@@ -147,7 +147,7 @@ theorem registerTemplate_crash (lib : Lib) {ctx : Noun} (hctx : fits store regis
               cases h with
               | atom b => simp only [Cape.toNoun] at hhas hcore hnt; rt_run
               | cell bh bt =>
-                simp only [So.hed, hall, Bool.not_true, Bool.false_eq_true, if_false, Total.Regs.put,
+                simp only [So.hed, hall, Bool.not_true, Bool.false_eq_true, ite_false, Total.Regs.put,
                   Total.Tem.cape_mk] at hreg
                 cases pt with
                 | cons p1 pt => simp at hreg

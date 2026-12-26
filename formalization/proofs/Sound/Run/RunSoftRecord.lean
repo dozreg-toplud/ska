@@ -76,8 +76,8 @@ theorem softRecord_step {s s1 : GenSf TM} (hok : StOK s) {q : Req} {p : SoftPart
     intro l
     rw [hwk.sofp l]
     by_cases hl : l = q.o
-    · rw [if_pos hl, if_pos (by rw [hl]; simp)]
-    · rw [if_neg hl, if_neg (by simpa using hl)]
+    · rw [ite_eq_left hl, ite_eq_left (by rw [hl]; simp)]
+    · rw [ite_eq_right hl, ite_eq_right (by simpa using hl)]
   have hsoft : ∀ y, HoonMap.get s1.soft y = (HoonMap.get s.soft y).map fun e => { e with req := R y ++ e.req } :=
     fun y => hwk.soft y
   refine ⟨rfl, hwk.ok hok1 (NoPl.nil _), by omega, hwk.bo, hcond, hsofp, ?_⟩
@@ -99,7 +99,7 @@ theorem softRecord_step {s s1 : GenSf TM} (hok : StOK s) {q : Req} {p : SoftPart
     · exact hA a ha
   have hB1 : ∀ b ∈ B, HoonMap.get s1.sofp b.o = HoonMap.get s.sofp b.o := by
     intro b hb
-    rw [hsofp, if_neg (hB b hb)]
+    rw [hsofp, ite_eq_right (hB b hb)]
   refine runSoft_prepB hStable (fun y => y < s.g.bo) (fun _ => []) ?_ ?_ ?_ ?_ st m _ tr t ht hta
     (Agree.put_right (Agree.refl _ _) _ _ (Nat.le_refl _)) (read_put _ _ _)
   · intro y _
@@ -189,7 +189,7 @@ theorem softRecord_run (O : Oracle σ) (scry : Noun) (t : Jmp) :
     obtain ⟨hapq, haprest⟩ := List.pairwise_cons.1 hap
     cases hp : HoonMap.get s.sofp q.o with
     | none =>
-      rw [if_pos (by rw [hp]; rfl)] at h
+      rw [ite_eq_left (by rw [hp]; rfl)] at h
       have e : (q :: acc).reverse ++ rest = acc.reverse ++ q :: rest := by simp
       have := softRecord_run O scry t rest s store (q :: acc) sR rq1 store1 h hok
         (fun a ha => by
@@ -201,7 +201,7 @@ theorem softRecord_run (O : Oracle σ) (scry : Noun) (t : Jmp) :
       rw [e] at this
       exact this
     | some p =>
-      rw [if_neg (by rw [hp]; simp)] at h
+      rw [ite_eq_right (by rw [hp]; simp)] at h
       cases hm : (do let x ← liftS re; kernGateS x q.o q.o q.sur; pure x : CMS TM Nat) s with
       | none => rw [hm] at h; cases h
       | some xs =>

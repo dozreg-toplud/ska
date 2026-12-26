@@ -35,7 +35,7 @@ theorem memberLoop_clean (env : Env R) (memoF : Memo M) :
       simp only [memberStep, Option.some.injEq, Prod.mk.injEq] at h
       exact ⟨h.1.symm, h.2.symm⟩
     | cons m ms =>
-      simp only [memberStep, hc m List.mem_cons_self, if_true] at h
+      simp only [memberStep, hc m List.mem_cons_self, ite_true] at h
       exact memberLoop_clean env memoF n index pass ms st r st' (fun x hx => hc x (List.mem_cons_of_mem _ hx)) h
 
 /-! ## 5. What (i) rests on

@@ -65,10 +65,10 @@ theorem CellAt.ne {X : NeedOrd} {a : Nat} (h : CellAt X a) : X ≠ NeedOrd.none 
 
 theorem cellAt_pair {p q : NeedOrd} {a : Nat} (h2 : 2 ≤ a) :
     CellAt (NeedOrd.pair p q) a ↔ (if cap a = 2 then CellAt p (mas a) else CellAt q (mas a)) := by
-  simp only [CellAt]; rw [if_neg (by omega)]
+  simp only [CellAt]; rw [ite_eq_right (by omega)]
 
 theorem cellAt_pair_le {p q : NeedOrd} {a : Nat} (h1 : a ≤ 1) : CellAt (NeedOrd.pair p q) a := by
-  simp only [CellAt]; rw [if_pos h1]; trivial
+  simp only [CellAt]; rw [ite_eq_left h1]; trivial
 
 /-- A shape is not `%none` and a cell at one axis. -/
 theorem noneAt_not_cell : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → ¬ CellAt X a := by
@@ -84,8 +84,8 @@ theorem noneAt_not_cell : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → ¬ CellAt 
     obtain ⟨h2, h⟩ := h
     rw [cellAt_pair h2] at hc
     by_cases e : cap a = 2
-    · rw [if_pos e] at h hc; exact ihp _ h hc
-    · rw [if_neg e] at h hc; exact ihq _ h hc
+    · rw [ite_eq_left e] at h hc; exact ihp _ h hc
+    · rw [ite_eq_right e] at h hc; exact ihq _ h hc
 
 /-- **A look that arrives at a cell leaves the shape as it is.** -/
 theorem sureLook_cell : ∀ (X : NeedOrd) (a : Nat), CellAt X a → sureLook a X = X := by
@@ -98,16 +98,16 @@ theorem sureLook_cell : ∀ (X : NeedOrd) (a : Nat), CellAt X a → sureLook a X
   | pair p q ihp ihq =>
     intro a h
     by_cases h1 : a ≤ 1
-    · rw [sureLook, dif_pos h1, if_neg (by simp)]
+    · rw [sureLook, dite_eq_left h1, ite_eq_right (by simp)]
     · have h2 : 2 ≤ a := by omega
       rw [cellAt_pair h2] at h
-      rw [sureLook, dif_neg h1]
+      rw [sureLook, dite_eq_right h1]
       simp only [ordHalves, ordRebuild]
       by_cases hc : cap a = 2
-      · rw [if_pos hc] at h
-        rw [if_pos hc, ihp _ h, cons_ne_l h.ne]
-      · rw [if_neg hc] at h
-        rw [if_neg hc, ihq _ h, cons_ne_r _ h.ne]
+      · rw [ite_eq_left hc] at h
+        rw [ite_eq_left hc, ihp _ h, cons_ne_l h.ne]
+      · rw [ite_eq_right hc] at h
+        rw [ite_eq_right hc, ihq _ h, cons_ne_r _ h.ne]
 
 /-- The union of a shape with the path to an axis where it is `%none` is not `%none`. -/
 theorem uni_path_ne : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → uniOrd (pathO a) X ≠ NeedOrd.none := by
@@ -124,11 +124,11 @@ theorem uni_path_ne : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → uniOrd (pathO 
     show uniOrd (embO a NeedOrd.this) _ ≠ _
     rw [embO_step h2]
     by_cases hc : cap a = 2
-    · rw [if_pos hc] at h
-      rw [if_pos hc, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l, cons_ne_l (ihp _ h)]
+    · rw [ite_eq_left hc] at h
+      rw [ite_eq_left hc, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l, cons_ne_l (ihp _ h)]
       simp
-    · rw [if_neg hc] at h
-      rw [if_neg hc, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l, cons_ne_r _ (ihq _ h)]
+    · rw [ite_eq_right hc] at h
+      rw [ite_eq_right hc, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l, cons_ne_r _ (ihq _ h)]
       simp
 
 /-- The path to an axis, one step down. -/
@@ -137,14 +137,14 @@ theorem cellAt_path {a b : Nat} (ha : 2 ≤ a) (hb : 2 ≤ b) :
   show CellAt (embO a NeedOrd.this) b ↔ _
   rw [embO_step ha]
   by_cases hc : cap a = 2
-  · rw [if_pos hc, cellAt_pair hb]
+  · rw [ite_eq_left hc, cellAt_pair hb]
     by_cases hd : cap b = 2
-    · rw [if_pos hd]; simp [hc, hd]
-    · rw [if_neg hd]; simp [hc, hd, CellAt]
-  · rw [if_neg hc, cellAt_pair hb]
+    · rw [ite_eq_left hd]; simp [hc, hd]
+    · rw [ite_eq_right hd]; simp [hc, hd, CellAt]
+  · rw [ite_eq_right hc, cellAt_pair hb]
     by_cases hd : cap b = 2
-    · rw [if_pos hd]; simp [hc, hd, CellAt]
-    · rw [if_neg hd]; simp [hc, hd]
+    · rw [ite_eq_left hd]; simp [hc, hd, CellAt]
+    · rw [ite_eq_right hd]; simp [hc, hd]
 
 /-- **The cells of a union with a path**: a cell of the shape stays, and the path brings its own. -/
 theorem cellAt_uni_path : ∀ (X : NeedOrd) (a b : Nat), NoneAt X a →
@@ -168,44 +168,44 @@ theorem cellAt_uni_path : ∀ (X : NeedOrd) (a b : Nat), NoneAt X a →
           show uniOrd (embO a NeedOrd.this) _ ≠ _
           rw [embO_step ha]
           by_cases hc : cap a = 2
-          · rw [if_pos hc, uni_pair_pair' (fun x => pathO_ne _ x.1)]; unfold consOrd; split <;> simp
-          · rw [if_neg hc, uni_pair_pair' (fun x => pathO_ne _ x.2)]; unfold consOrd; split <;> simp)
+          · rw [ite_eq_left hc, uni_pair_pair' (fun x => pathO_ne _ x.1)]; unfold consOrd; split <;> simp
+          · rw [ite_eq_right hc, uni_pair_pair' (fun x => pathO_ne _ x.2)]; unfold consOrd; split <;> simp)
       | both _ _ => exact absurd hu (by
           show uniOrd (embO a NeedOrd.this) _ ≠ _
           rw [embO_step ha]
           by_cases hc : cap a = 2
-          · rw [if_pos hc, uni_pair_pair' (fun x => pathO_ne _ x.1)]; unfold consOrd; split <;> simp
-          · rw [if_neg hc, uni_pair_pair' (fun x => pathO_ne _ x.2)]; unfold consOrd; split <;> simp)
+          · rw [ite_eq_left hc, uni_pair_pair' (fun x => pathO_ne _ x.1)]; unfold consOrd; split <;> simp
+          · rw [ite_eq_right hc, uni_pair_pair' (fun x => pathO_ne _ x.2)]; unfold consOrd; split <;> simp)
       | lax _ _ => exact absurd hu (by
           show uniOrd (embO a NeedOrd.this) _ ≠ _
           rw [embO_step ha]
           by_cases hc : cap a = 2
-          · rw [if_pos hc, uni_pair_pair' (fun x => pathO_ne _ x.1)]; unfold consOrd; split <;> simp
-          · rw [if_neg hc, uni_pair_pair' (fun x => pathO_ne _ x.2)]; unfold consOrd; split <;> simp)
+          · rw [ite_eq_left hc, uni_pair_pair' (fun x => pathO_ne _ x.1)]; unfold consOrd; split <;> simp
+          · rw [ite_eq_right hc, uni_pair_pair' (fun x => pathO_ne _ x.2)]; unfold consOrd; split <;> simp)
     · have hb : 2 ≤ b := by omega
       rw [cellAt_pair hb, cellAt_path ha hb] at h
       show CellAt (uniOrd (embO a NeedOrd.this) _) b
       rw [embO_step ha]
       by_cases hc : cap a = 2
-      · rw [if_pos hc] at hN
-        rw [if_pos hc, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l, cons_ne_l (uni_path_ne _ _ hN),
+      · rw [ite_eq_left hc] at hN
+        rw [ite_eq_left hc, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l, cons_ne_l (uni_path_ne _ _ hN),
           cellAt_pair hb]
         by_cases hd : cap b = 2
-        · rw [if_pos hd] at h ⊢
+        · rw [ite_eq_left hd] at h ⊢
           exact ihp _ _ hN (h.imp id (fun x => x.2))
-        · rw [if_neg hd] at h ⊢
+        · rw [ite_eq_right hd] at h ⊢
           rcases h with h | h
           · exact h
           · exact absurd (h.1.1 hc) hd
-      · rw [if_neg hc] at hN
-        rw [if_neg hc, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l, cons_ne_r _ (uni_path_ne _ _ hN),
+      · rw [ite_eq_right hc] at hN
+        rw [ite_eq_right hc, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l, cons_ne_r _ (uni_path_ne _ _ hN),
           cellAt_pair hb]
         by_cases hd : cap b = 2
-        · rw [if_pos hd] at h ⊢
+        · rw [ite_eq_left hd] at h ⊢
           rcases h with h | h
           · exact h
           · exact absurd (h.1.2 hd) hc
-        · rw [if_neg hd] at h ⊢
+        · rw [ite_eq_right hd] at h ⊢
           exact ihq _ _ hN (h.imp id (fun x => x.2))
 
 /-- **The cells of a union with a path, backward**: a cell of the union is one of the shape or one of the path. -/
@@ -228,21 +228,21 @@ theorem cellAt_of_uni_path : ∀ (X : NeedOrd) (a b : Nat), NoneAt X a →
       change CellAt (uniOrd (embO a NeedOrd.this) _) b at h
       rw [embO_step ha] at h
       by_cases hc : cap a = 2
-      · rw [if_pos hc] at hN
-        rw [if_pos hc, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l, cons_ne_l (uni_path_ne _ _ hN),
+      · rw [ite_eq_left hc] at hN
+        rw [ite_eq_left hc, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l, cons_ne_l (uni_path_ne _ _ hN),
           cellAt_pair hb] at h
         by_cases hd : cap b = 2
-        · rw [if_pos hd] at h ⊢
+        · rw [ite_eq_left hd] at h ⊢
           exact (ihp _ _ hN h).imp id (fun x => ⟨⟨fun _ => hd, fun _ => hc⟩, x⟩)
-        · rw [if_neg hd] at h ⊢
+        · rw [ite_eq_right hd] at h ⊢
           exact Or.inl h
-      · rw [if_neg hc] at hN
-        rw [if_neg hc, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l, cons_ne_r _ (uni_path_ne _ _ hN),
+      · rw [ite_eq_right hc] at hN
+        rw [ite_eq_right hc, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l, cons_ne_r _ (uni_path_ne _ _ hN),
           cellAt_pair hb] at h
         by_cases hd : cap b = 2
-        · rw [if_pos hd] at h ⊢
+        · rw [ite_eq_left hd] at h ⊢
           exact Or.inl h
-        · rw [if_neg hd] at h ⊢
+        · rw [ite_eq_right hd] at h ⊢
           exact (ihq _ _ hN h).imp id (fun x => ⟨⟨fun e => absurd e hc, fun e => absurd e hd⟩, x⟩)
 
 /-- **`+look-ord` over looks taken descendants first.**  From a shape that at every look is `%none` or a cell:
@@ -263,7 +263,7 @@ theorem lookFold_desc : ∀ (l : List Nat) (X : NeedOrd),
     rcases haX with hN | hC
     · have e : Comp.lookStep X a = some (uniOrd (pathO a) X) := by
         unfold Comp.lookStep
-        rw [if_neg (by omega), if_neg (by omega), sureLook_free X a hN]
+        rw [ite_eq_right (by omega), ite_eq_right (by omega), sureLook_free X a hN]
       have hX' : ∀ b ∈ r, 2 ≤ b ∧ (NoneAt (uniOrd (pathO a) X) b ∨ CellAt (uniOrd (pathO a) X) b) := by
         intro b hb
         obtain ⟨hb2, hbX⟩ := hX b (by simp [hb])
@@ -297,7 +297,7 @@ theorem lookFold_desc : ∀ (l : List Nat) (X : NeedOrd),
         exact hf
     · have e : Comp.lookStep X a = some X := by
         unfold Comp.lookStep
-        rw [if_neg (by omega), if_neg (by omega), sureLook_cell X a hC]
+        rw [ite_eq_right (by omega), ite_eq_right (by omega), sureLook_cell X a hC]
       obtain ⟨m, hs, hm, hp, hc, hf⟩ := ih X (fun b hb => hX b (by simp [hb])) hD'.2
       refine ⟨m, List.Sublist.cons a hs, hm, hp, ?_, ?_⟩
       · intro c hc'
@@ -330,14 +330,14 @@ theorem off_step {a b : Nat} (ha : 2 ≤ a) :
   show NoneAt (embO a NeedOrd.this) b ↔ _
   rw [embO_step ha]
   by_cases hc : cap a = 2
-  · rw [if_pos hc, noneAt_pair]
+  · rw [ite_eq_left hc, noneAt_pair]
     by_cases hd : cap b = 2
-    · rw [if_pos hd]; simp [hc, hd, Off]
-    · rw [if_neg hd]; simp [hc, hd, NoneAt]
-  · rw [if_neg hc, noneAt_pair]
+    · rw [ite_eq_left hd]; simp [hc, hd, Off]
+    · rw [ite_eq_right hd]; simp [hc, hd, NoneAt]
+  · rw [ite_eq_right hc, noneAt_pair]
     by_cases hd : cap b = 2
-    · rw [if_pos hd]; simp [hc, hd, NoneAt]
-    · rw [if_neg hd]; simp [hc, hd, Off]
+    · rw [ite_eq_left hd]; simp [hc, hd, NoneAt]
+    · rw [ite_eq_right hd]; simp [hc, hd, Off]
 
 theorem off_ge {a b : Nat} (h : Off a b) : 2 ≤ a := by
   by_cases h1 : a ≤ 1
@@ -621,7 +621,7 @@ theorem choose_on {α β : Type} [Inhabited β] {P : α → β → Prop} (l : Li
   refine ⟨fun i => if hi : ∃ m, P i m then Classical.choose hi else default, fun i hi => ?_⟩
   have hex := h i hi
   show P i (if hi : ∃ m, P i m then Classical.choose hi else default)
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   exact Classical.choose_spec hex
 
 theorem looks_descFirst {lok : LS} (h2 : ∀ a ∈ looks lok, 2 ≤ a) : DescFirst (looks lok) :=

@@ -88,7 +88,7 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
       unfold rub; rw [zeros_high (by omega)]
     show nock _ _ = none
     nock_open cueTrap
-    simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb0, if_true, hra,
+    simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb0, ite_true, hra,
       rub_arm, hrg, hr]
     rfl
   | succ fuel ih =>
@@ -98,19 +98,19 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
     · -- an atom
       cases hr : rub j (b + 1) with
       | none =>
-        simp only [TrapRes, cueAt, hb0, hr, if_true]
+        simp only [TrapRes, cueAt, hb0, hr, ite_true]
         nock_open cueTrap
-        simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb0, if_true, hra,
+        simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb0, ite_true, hra,
           rub_arm, hrg, hr]
         rfl
       | some pq =>
         obtain ⟨p, q⟩ := pq
         obtain ⟨M', hev, hmap, hget⟩ := put_by (C bat t) ⟨hgor, hmor⟩ M (A b) (A q) hM.1
         have hput := nock_of_eval hev
-        simp only [TrapRes, cueAt, hb0, hr, if_true]
+        simp only [TrapRes, cueAt, hb0, hr, ite_true]
         refine ⟨M', mapRep_put hM hmap hget, ?_⟩
         nock_open cueTrap
-        simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb0, if_true, hra,
+        simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb0, ite_true, hra,
           rub_arm, hrg, hr, Option.map_some, hby, by_arm, put_arm, hput]
         done
     · have hb1 : bits j b 1 = 1 := by omega
@@ -120,15 +120,15 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
       have h3 := bits_one_lt j (b + 1)
       by_cases hc0 : bits j (b + 1) 1 = 0
       · -- a cell: its head at `2 + b`, then its tail
-        simp only [TrapRes, cueAt, hn0, hc0, if_true, if_false, e2]
+        simp only [TrapRes, cueAt, hn0, hc0, ite_true, ite_false, e2]
         have hu := ih (2 + b) m M hM (by omega)
         cases hu' : cueAt j fuel (2 + b) m with
         | none =>
           simp only [hu', TrapRes] at hu
           simp only [TrapRes]
           nock_open cueTrap
-          simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc0, z1, Noun.atom.injEq, if_true,
-            if_false, ht.2.1, add_arm, hadd, hu]
+          simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc0, z1, Noun.atom.injEq, ite_true,
+            ite_false, ht.2.1, add_arm, hadd, hu]
         | some r =>
           obtain ⟨pu, hd, mu⟩ := r
           simp only [hu', TrapRes] at hu
@@ -140,8 +140,8 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
             simp only [hv', TrapRes] at hv
             simp only [TrapRes]
             nock_open cueTrap
-            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc0, z1, Noun.atom.injEq, if_true,
-              if_false, ht.2.1, add_arm, hadd, hou, hv]
+            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc0, z1, Noun.atom.injEq, ite_true,
+              ite_false, ht.2.1, add_arm, hadd, hou, hv]
           | some r =>
             obtain ⟨pv, tl, mv⟩ := r
             simp only [hv', TrapRes] at hv
@@ -152,19 +152,19 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
             simp only [TrapRes]
             refine ⟨M', mapRep_put hMv hmap hget, ?_⟩
             nock_open cueTrap
-            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc0, z1, Noun.atom.injEq, if_true,
-              if_false, ht.2.1, add_arm, hadd, hou, hov, hby, by_arm, put_arm, hput]
+            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc0, z1, Noun.atom.injEq, ite_true,
+              ite_false, ht.2.1, add_arm, hadd, hou, hov, hby, by_arm, put_arm, hput]
             rw [Nat.add_assoc]
       · -- a reference back to the noun at bit `q`
         have hc1 : bits j (b + 1) 1 = 1 := by omega
         have hn1 : (bits j (b + 1) 1 = 0) = False := by simp [hc1]
-        simp only [TrapRes, cueAt, hn0, hn1, if_false, e2]
+        simp only [TrapRes, cueAt, hn0, hn1, ite_false, e2]
         cases hr : rub j (2 + b) with
         | none =>
           simp only [TrapRes]
           nock_open cueTrap
-          simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc1, z1, Noun.atom.injEq, if_true,
-            if_false, ht.2.1, add_arm, hadd, hra, rub_arm, hrg, hr]
+          simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc1, z1, Noun.atom.injEq, ite_true,
+            ite_false, ht.2.1, add_arm, hadd, hra, rub_arm, hrg, hr]
           rfl
         | some pq =>
           obtain ⟨p, q⟩ := pq
@@ -175,8 +175,8 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
             have hgn := get_gate (C bat t) ⟨hsome, hgor⟩ (A q) M (A 0)
               (getF_none hM.1 fun v hv => by rw [(hM.2 q v).1 hv] at hg; cases hg)
             nock_open cueTrap
-            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc1, z1, Noun.atom.injEq, if_true,
-              if_false, ht.2.1, add_arm, hadd, hra, rub_arm, hrg, hr, Option.map_some, hby, by_arm,
+            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc1, z1, Noun.atom.injEq, ite_true,
+              ite_false, ht.2.1, add_arm, hadd, hra, rub_arm, hrg, hr, Option.map_some, hby, by_arm,
               get_arm, hgn, hneed, need_arm, need_gate_nil]
           | some v =>
             have hgs := get_gate (C bat t) ⟨hsome, hgor⟩ (A q) M (C (A 0) v)
@@ -184,8 +184,8 @@ theorem cue_trap {mug : Noun → Nat} (bat t : Noun) (hc : CueIn mug (C bat t)) 
             simp only [TrapRes]
             refine ⟨M, hM, ?_⟩
             nock_open cueTrap
-            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc1, z1, Noun.atom.injEq, if_true,
-              if_false, ht.2.1, add_arm, hadd, hra, rub_arm, hrg, hr, Option.map_some, hby, by_arm,
+            simp only [nock_exec, hcut, cut_arm, hcg, cut_bits, hb1, hc1, z1, Noun.atom.injEq, ite_true,
+              ite_false, ht.2.1, add_arm, hadd, hra, rub_arm, hrg, hr, Option.map_some, hby, by_arm,
               get_arm, hgs, hneed, need_arm, need_gate]
 
 /-! ## The gate -/

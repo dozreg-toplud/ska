@@ -348,7 +348,7 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
           exact (not_sameAnswer_none h1).elim
       rw [askT_none hS] at hask
       cases hask
-      rw [totO_call_none hc, if_pos rfl]
+      rw [totO_call_none hc, ite_eq_left rfl]
       exact ⟨rfl, rfl⟩
   subj := fun st b nm x t r hb hx hask => by
     cases hc : O.call st b true [x] t gul with
@@ -371,7 +371,7 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
           exact (not_sameAnswer_none h1).elim
       rw [askT_none hS] at hask
       cases hask
-      rw [totO_call_none hc, if_pos rfl]
+      rw [totO_call_none hc, ite_eq_left rfl]
       exact ⟨rfl, rfl⟩
   soft := fun st b nm nd x y t r hb hn hx hreb hask => by
     cases hc : O.call st b true [y] t gul with
@@ -394,7 +394,7 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
           exact (not_sameAnswer_none h1).elim
       rw [askT_none hS] at hask
       cases hask
-      rw [totO_call_none hc, if_pos rfl]
+      rw [totO_call_none hc, ite_eq_left rfl]
       exact ⟨rfl, rfl⟩
   nok := fun st u f r hmk => by
     cases hc : O.nok st u f gul with
@@ -414,7 +414,7 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
           cases h1
       rw [mkT_none hN] at hmk
       cases hmk
-      rw [totO_nok_none hc, if_pos rfl]
+      rw [totO_nok_none hc, ite_eq_left rfl]
   trace := fun st b m vals t t' g ht => by
     have h := (hO.fwd 0).trace st b m vals t t' g ht
     cases h1 : O.call st b m vals t g with
@@ -435,9 +435,9 @@ theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOr
       | none =>
         rw [totO_call_none h1, totO_call_none h2]
         by_cases hg : g = gul
-        · rw [if_pos hg, if_pos hg]
+        · rw [ite_eq_left hg, ite_eq_left hg]
           exact ⟨hf.tr t t' ht, rfl⟩
-        · rw [if_neg hg, if_neg hg]
+        · rw [ite_eq_right hg, ite_eq_right hg]
           exact ⟨rfl, rfl⟩
 
 end Tot

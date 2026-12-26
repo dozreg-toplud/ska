@@ -161,7 +161,7 @@ theorem app_no_fitsOpt {s : Sock} (hs : s ≠ Sock.void) (o : Option Noun) : Fit
     simp only [Ca.app]
     split
     · rename_i h; subst h; exact fitsOpt_blank ⟨_, _, rfl, rfl⟩ o
-    · rw [if_pos (by simp)]; exact fitsOpt_dunno o
+    · rw [ite_eq_left (by simp)]; exact fitsOpt_dunno o
 
 /-- What `+app:ca` says of a part, from what it says of the whole. -/
 theorem app_parts (c : Cape) {T : Sock} {o : Option Noun} (h : FitsOpt (Ca.app c T) o) :
@@ -374,15 +374,15 @@ theorem distribute_hed (c : Cape) (h t : Noun) (q : List Bool) (hq : (distribute
     (distribute c (C h t)).Has q := by
   cases c with
   | no => rw [show Ca.hed Cape.no = Cape.no from rfl, distribute_no] at hq; exact absurd hq id
-  | yes => simp only [distribute]; rw [if_neg (by simp), uni_has]; exact Or.inl hq
-  | cell p r => simp only [distribute]; rw [if_neg (by simp), uni_has]; exact Or.inl hq
+  | yes => simp only [distribute]; rw [ite_eq_right (by simp), uni_has]; exact Or.inl hq
+  | cell p r => simp only [distribute]; rw [ite_eq_right (by simp), uni_has]; exact Or.inl hq
 
 theorem distribute_tel (c : Cape) (h t : Noun) (q : List Bool) (hq : (distribute (Ca.tel c) t).Has q) :
     (distribute c (C h t)).Has q := by
   cases c with
   | no => rw [show Ca.tel Cape.no = Cape.no from rfl, distribute_no] at hq; exact absurd hq id
-  | yes => simp only [distribute]; rw [if_neg (by simp), uni_has]; exact Or.inr hq
-  | cell p r => simp only [distribute]; rw [if_neg (by simp), uni_has]; exact Or.inr hq
+  | yes => simp only [distribute]; rw [ite_eq_right (by simp), uni_has]; exact Or.inr hq
+  | cell p r => simp only [distribute]; rw [ite_eq_right (by simp), uni_has]; exact Or.inr hq
 
 /-- **The subject half of a call site.**  The call's subject `y'`
 satisfies the invariant on a subject `X'` of `app:ca W bus` with the sock

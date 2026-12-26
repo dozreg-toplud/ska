@@ -63,7 +63,7 @@ with any fuel up to `c + 1`.  (The code by subject of a bell whose formula is un
 formula, asked at the same fuel.) -/
 theorem minkO_nok_bare (st : σ) {u f gul : Noun} {j : Nat} {r : Tone} (hb : isBare f = true) (hj : j ≤ c + 1)
     (h : minkF libT gul j [] u f = some r) : (minkO need c).nok st u f gul = some (r, st) := by
-  rw [minkO_nok, if_pos hb, minkF_le libT gul hj [] u f r h]
+  rw [minkO_nok, ite_eq_left hb, minkF_le libT gul hj [] u f r h]
   rfl
 
 /-- A call by subject. -/
@@ -76,7 +76,7 @@ theorem minkO_args_some {st st' : σ} {b : Bell} {vals : List Noun} {t : Trace} 
     (h : (minkO need c).call st b false vals t gul = some (ton, st')) :
     ∃ x, SkaModel.Fits b.less x ∧ (need b).bind (fun nd => split nd x) = some vals ∧
       minkF libT gul c t x b.fol = some ton ∧ st' = st := by
-  simp only [minkO, Bool.false_eq_true, if_false] at h
+  simp only [minkO, Bool.false_eq_true, ite_false] at h
   split at h
   · rename_i hex
     obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 h
@@ -92,8 +92,8 @@ theorem minkO_args_of {b : Bell} {vals : List Noun} {x : Noun} (hx : SkaModel.Fi
       (minkO need c).call st b false vals t gul = (minkF libT gul c t x' b.fol).map fun r => (r, st) := by
   have hex : ∃ x, SkaModel.Fits b.less x ∧ (need b).bind (fun nd => split nd x) = some vals := ⟨x, hx, hv⟩
   refine ⟨Classical.choose hex, (Classical.choose_spec hex).1, (Classical.choose_spec hex).2, ?_⟩
-  simp only [minkO, Bool.false_eq_true, if_false]
-  rw [dif_pos hex]
+  simp only [minkO, Bool.false_eq_true, ite_false]
+  rw [dite_eq_left hex]
 
 /-- The law (ORACLE-M) reads: `+mink` at the same fuel on two subjects that fit a bell and agree at its need
 (`agO`), at every gate and fuel (`Drv.BellM`; `Drv.bellM_all`; at the pokes `QRet.bellMJ`, no premise). -/

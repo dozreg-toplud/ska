@@ -52,8 +52,8 @@ theorem par_vals {m m2 : Regs} {tv : Nat → Option (Option Noun)} : ∀ {xs ys 
     rw [List.nodup_cons] at hnd
     show _ = if z = y then tv x else parVal tv xs ys z
     by_cases hzy : z = y
-    · rw [if_pos hzy, hzy, e]; exact hv x (by simp)
-    · rw [if_neg hzy]
+    · rw [ite_eq_left hzy, hzy, e]; exact hv x (by simp)
+    · rw [ite_eq_right hzy]
       exact par_vals h hnd.2 (fun w hw => hv w (by simp [hw])) z ((List.mem_cons.1 hz).resolve_left hzy)
 
 /-- The pass at a join, with the registers one by one. -/
@@ -108,7 +108,7 @@ theorem copyTag_inv {frm : Nat} {tos : List Nat} {g g' : Gen TM} (h : copyTag fr
       (HoonMap.get g.tags frm).map fun region =>
         ((), ({ g with tags := tos.foldl (fun m o => HoonMap.put m o region) g.tags } : Gen TM))) =
       some ((), g') := h
-  rw [if_neg (by rw [hd]; simp)] at h'
+  rw [ite_eq_right (by rw [hd]; simp)] at h'
   cases ht : HoonMap.get g.tags frm with
   | none => rw [ht] at h'; cases h'
   | some tag =>
@@ -165,7 +165,7 @@ theorem insertHop_inv {a o1 o2 : Nat} {g g' : Gen TM} (h : insertHop a o1 o2 g =
             blocks := HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a
               { b with body := [], fin := Termin.hop ⟨[], o1⟩ } } : Gen TM))
         | _ => Option.none) = some ((), g') := h
-  rw [if_neg (by rw [hd]; simp)] at h'
+  rw [ite_eq_right (by rw [hd]; simp)] at h'
   cases hb : HoonMap.get g.blocks a with
   | none => rw [hb] at h'; cases h'
   | some b =>
@@ -176,10 +176,10 @@ theorem insertHop_inv {a o1 o2 : Nat} {g g' : Gen TM} (h : insertHop a o1 o2 g =
     | hop j =>
       simp only at h'
       by_cases hp : par = []
-      · rw [if_neg (fun hn => hn hp)] at h'
+      · rw [ite_eq_right (fun hn => hn hp)] at h'
         simp only [Option.some.injEq, Prod.mk.injEq, true_and] at h'
         exact ⟨_, j, rfl, rfl, hp, h'.symm⟩
-      · rw [if_pos hp] at h'; cases h'
+      · rw [ite_eq_left hp] at h'; cases h'
     | _ => simp at h'
 
 /-- The state after `+meet-lax` made its blocks at the block `o` (which held `b`, with the tag `tag`), for the
@@ -227,7 +227,7 @@ theorem meetLax_open {o g r : Nat} {h tt t : Need} {G G' : Gen TM}
   have hpe' : R = p := hpe.symm
   subst hpe'
   have htag'' : HoonMap.get (HoonMap.put (HoonMap.put G.tags G.bo tag) (G.bo + 1) tag) o = some tag' := htag'
-  rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), htag0] at htag''
+  rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega), htag0] at htag''
   cases htag''
   obtain ⟨oif, g7, ei, hm⟩ := bindC_some hm
   obtain ⟨rfl, rfl⟩ := emitC_inv ei hd
@@ -238,8 +238,8 @@ theorem meetLax_open {o g r : Nat} {h tt t : Need} {G G' : Gen TM}
       G.bo ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, G.bo + 1 + 1 + 1⟩⟩)
       (G.bo + 1) ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, G.bo + 1 + 1 + 1⟩⟩)
       (G.bo + 1 + 1 + 1 + 1) ⟨[], [], Termin.brz R (jmp0 G.bo) (jmp0 (G.bo + 1))⟩) o = some b := hb
-  rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega),
-    HoonMap.get_put, if_neg (by omega)] at hb'
+  rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega),
+    HoonMap.get_put, ite_eq_right (by omega)] at hb'
   obtain ⟨_, G4, hm0, hm1⟩ := bindC_some hm
   exact ⟨tag, b, j0, t0, t1, R, G4, htag0, hb', hpar, hfin, hR, sh0, sh1, nd0, nd1, hap01, hfresh, hm0, hm1⟩
 
@@ -352,11 +352,11 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
   have ho : o < s.g.bo := (h.lab o bo hbo).1
   obtain ⟨rank', hr'⟩ : ∃ rank' : Nat → Nat, ∀ x, rank' x =
       if x = o then 6 * rank o + 5 else if s.g.bo ≤ x then 6 * rank o + rk x else 6 * rank x := ⟨_, fun _ => rfl⟩
-  have r_o : rank' o = 6 * rank o + 5 := by rw [hr', if_pos rfl]
+  have r_o : rank' o = 6 * rank o + 5 := by rw [hr', ite_eq_left rfl]
   have r_new : ∀ x, s.g.bo ≤ x → rank' x = 6 * rank o + rk x := fun x hx => by
-    rw [hr', if_neg (by omega), if_pos hx]
+    rw [hr', ite_eq_right (by omega), ite_eq_left hx]
   have r_old : ∀ x, x ≠ o → x < s.g.bo → rank' x = 6 * rank x := fun x h1 h2 => by
-    rw [hr', if_neg h1, if_neg (by omega)]
+    rw [hr', ite_eq_right h1, ite_eq_right (by omega)]
   refine ⟨hd, ?_, ⟨rank', ?_, ?acycS⟩, ?_, hcond, ?_,
     fun l p hp => by rw [hso]; rw [hsp] at hp; exact h.sofp l p hp, htagl,
     h.dom.blocks hbol hso hsp (fun x b' hb' => by
@@ -550,7 +550,7 @@ theorem cutG_blkCel {s s' : GenSf TM} (h : BlkCel s) (hok : Lab s) {o : Nat} {b 
     (htc : ∀ x ∈ flattenNeed t, x < s.g.re ∧ HoonMap.get s.g.cond x = none) : BlkCel s' := by
   have gb := fun x => (congrArg (fun m => HoonMap.get m x) e).trans (cutG_blocks s.g o b tag g t t0 t1 R x)
   have key : ∀ x, x < s.g.re → HoonMap.get s'.g.cond x = HoonMap.get s.g.cond x := fun x hx => by
-    rw [ec, HoonMap.get_put, if_neg (by omega)]
+    rw [ec, HoonMap.get_put, ite_eq_right (by omega)]
   have cls : ∀ x bx, HoonMap.get s'.g.blocks x = some bx →
       (bx.par = b.par ∧ bx.body = []) ∨ (bx.par = [] ∧ bx.body = b.body) ∨ (bx.par = [] ∧ bx.body = []) ∨
       (bx.par = flattenNeed t ∧ bx.body = []) ∨ HoonMap.get s.g.blocks x = some bx := by
@@ -576,11 +576,11 @@ theorem cutG_blkCel {s s' : GenSf TM} (h : BlkCel s) (hok : Lab s) {o : Nat} {b 
     · subst hxo
       rw [hb] at hx; cases hx
       exact ⟨s.g.bo + 2, ⟨[], b.body, b.fin⟩, [], by
-        rw [gb, if_neg (by have := (hok _ b hb).1; omega), if_pos rfl], fun _ => rfl, rfl⟩
+        rw [gb, ite_eq_right (by have := (hok _ b hb).1; omega), ite_eq_left rfl], fun _ => rfl, rfl⟩
     · have := (hok x bx hx).1
       exact ⟨x, bx, [], by
-        rw [gb, if_neg hxo, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-          if_neg (by omega)]
+        rw [gb, ite_eq_right hxo, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+          ite_eq_right (by omega)]
         exact hx, fun _ => rfl, rfl⟩
   refine ⟨fun x bx hg d hd => ?_, fun k e hk => ?_, fun x bx hg => ?_⟩
   · have hd' : d ∈ bx.par ∨ d ∈ bx.body.filterMap Opt.aliasDst := List.mem_append.1 hd
@@ -684,7 +684,7 @@ theorem cutG_parKeep {s s' : GenSf TM} {o : Nat} {b : Blob} {tag : List Nat} {g 
   split at hg
   · cases hg
     exact Or.inl hpar
-  · rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hg
+  · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hg
     exact Or.inr ⟨bx, hg, rfl⟩
 
 /-- **Every label at or above the old `bo-gen` is guarded behind the cut**, when the body that `o` held is. -/
@@ -706,7 +706,7 @@ theorem cutG_monoC {s s' : GenSf TM} (h : MonoC s) (hl : Lab s) {o : Nat} {b : B
     (hu : ∀ x bx, HoonMap.get s.g.blocks x = some bx → ∀ r ∈ bx.body.flatMap Opt.poleRegs, r < s.g.re) :
     MonoC s' := by
   refine h.step (fun x bx r hbx hr hn => ?_) fun x bx hg => ?_
-  · rw [ec, HoonMap.get_put, if_neg (by have := hu x bx hbx r hr; omega)]
+  · rw [ec, HoonMap.get_put, ite_eq_right (by have := hu x bx hbx r hr; omega)]
     exact hn
   · rcases cut_cases e hg with ⟨-, hold⟩ | ⟨-, hbd, hfin⟩ | ⟨hnil, htg⟩
     · exact Or.inl hold
@@ -731,33 +731,33 @@ theorem cutG_rawOnce {s s' : GenSf TM} (h : RawOnceB s) (hok : Lab s) {o : Nat} 
     intro x b' hg
     rw [gb] at hg
     by_cases h0 : x = o
-    · rw [if_pos h0] at hg; exact Or.inl ⟨h0, (Option.some.inj hg).symm⟩
-    rw [if_neg h0] at hg
+    · rw [ite_eq_left h0] at hg; exact Or.inl ⟨h0, (Option.some.inj hg).symm⟩
+    rw [ite_eq_right h0] at hg
     by_cases h2 : x = s.g.bo + 2
-    · rw [if_pos h2] at hg; exact Or.inr (Or.inl ⟨h2, (Option.some.inj hg).symm⟩)
-    rw [if_neg h2] at hg
+    · rw [ite_eq_left h2] at hg; exact Or.inr (Or.inl ⟨h2, (Option.some.inj hg).symm⟩)
+    rw [ite_eq_right h2] at hg
     by_cases h4 : x = s.g.bo + 4
-    · rw [if_pos h4] at hg; cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    rw [if_neg h4] at hg
+    · rw [ite_eq_left h4] at hg; cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+    rw [ite_eq_right h4] at hg
     by_cases h1 : x = s.g.bo + 1
-    · rw [if_pos h1] at hg; cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    rw [if_neg h1] at hg
+    · rw [ite_eq_left h1] at hg; cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+    rw [ite_eq_right h1] at hg
     by_cases hbo : x = s.g.bo
-    · rw [if_pos hbo] at hg; cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    rw [if_neg hbo] at hg
+    · rw [ite_eq_left hbo] at hg; cases hg; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
+    rw [ite_eq_right hbo] at hg
     by_cases h3 : x = s.g.bo + 3
-    · rw [if_pos h3] at hg; exact Or.inr (Or.inr (Or.inl ⟨h3, (Option.some.inj hg).symm⟩))
-    rw [if_neg h3] at hg
+    · rw [ite_eq_left h3] at hg; exact Or.inr (Or.inr (Or.inl ⟨h3, (Option.some.inj hg).symm⟩))
+    rw [ite_eq_right h3] at hg
     exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h0, (hok x b' hg).1, hg⟩)))
   have fv : ∀ x y, (if x = s.g.bo + 2 then some o else if x ≠ o ∧ x < s.g.bo then some x else none) = some y →
       (x = s.g.bo + 2 ∧ y = o) ∨ (x ≠ o ∧ x < s.g.bo ∧ y = x) := by
     intro x y h'
     by_cases c : x = s.g.bo + 2
-    · rw [if_pos c] at h'; exact Or.inl ⟨c, (Option.some.inj h').symm⟩
-    · rw [if_neg c] at h'
+    · rw [ite_eq_left c] at h'; exact Or.inl ⟨c, (Option.some.inj h').symm⟩
+    · rw [ite_eq_right c] at h'
       by_cases c2 : x ≠ o ∧ x < s.g.bo
-      · rw [if_pos c2] at h'; exact Or.inr ⟨c2.1, c2.2, (Option.some.inj h').symm⟩
-      · rw [if_neg c2] at h'; cases h'
+      · rw [ite_eq_left c2] at h'; exact Or.inr ⟨c2.1, c2.2, (Option.some.inj h').symm⟩
+      · rw [ite_eq_right c2] at h'; cases h'
   have ho : o < s.g.bo := (hok o b hb).1
   refine h.ofMap (fun x => if x = s.g.bo + 2 then some o else if x ≠ o ∧ x < s.g.bo then some x else none)
     (fun x => if x = s.g.bo + 3 then flattenNeed t else [])
@@ -775,31 +775,31 @@ theorem cutG_rawOnce {s s' : GenSf TM} (h : RawOnceB s) (hok : Lab s) {o : Nat} 
     · rw [e2] at hr; simp [Opt.blockDefs, hbp] at hr
     · refine Or.inr ⟨o, b, ?_, hb, ?_⟩
       · show (if x = s.g.bo + 2 then some o else if x ≠ o ∧ x < s.g.bo then some x else none) = some o
-        rw [if_pos e1]
+        rw [ite_eq_left e1]
       · rw [e2] at hr
         unfold Opt.blockDefs at hr ⊢
         rw [hbp]; exact hr
     · refine Or.inl ?_
       show r ∈ (if x = s.g.bo + 3 then flattenNeed t else [])
-      rw [if_pos e1]
+      rw [ite_eq_left e1]
       rw [e2] at hr
       simpa [Opt.blockDefs] using hr
     · simp [Opt.blockDefs, hp, hbd] at hr
     · refine Or.inr ⟨x, b', ?_, hg0, hr⟩
       show (if x = s.g.bo + 2 then some o else if x ≠ o ∧ x < s.g.bo then some x else none) = some x
-      rw [if_neg (by omega), if_pos ⟨h0, hlt⟩]
+      rw [ite_eq_right (by omega), ite_eq_left ⟨h0, hlt⟩]
   · rcases fv x x0 e1 with ⟨a1, a2⟩ | ⟨a1, a2, a3⟩ <;> rcases fv x' x0 e2 with ⟨b1, b2⟩ | ⟨b1, b2, b3⟩ <;> omega
   · show DefFresh s (if x = s.g.bo + 3 then flattenNeed t else [])
     by_cases c : x = s.g.bo + 3
-    · rw [if_pos c]; exact hfr
-    · rw [if_neg c]; exact defFresh_nil s
+    · rw [ite_eq_left c]; exact hfr
+    · rw [ite_eq_right c]; exact defFresh_nil s
   · have hr1 : r ∈ (if x = s.g.bo + 3 then flattenNeed t else []) := hr
     have hr2 : r ∈ (if x' = s.g.bo + 3 then flattenNeed t else []) := hr'
     by_cases c : x = s.g.bo + 3
     · by_cases c' : x' = s.g.bo + 3
       · omega
-      · rw [if_neg c'] at hr2; cases hr2
-    · rw [if_neg c] at hr1; cases hr1
+      · rw [ite_eq_right c'] at hr2; cases hr2
+    · rw [ite_eq_right c] at hr1; cases hr1
 
 /-- (BLK-SHAPE) the cut of `+meet-lax` (`cutG`): the block `o` (without parameters, `meetLax_open`) is cut: `o`
 hops to the test of the flag, the test goes to two blocks that hop with the registers of their copy of the need
@@ -819,18 +819,18 @@ theorem cutG_shape {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s) {o : Nat} {b
     obtain ⟨x, _, hx⟩ := List.mem_map.1 hm
     cases hx
   have g2 : HoonMap.get s'.g.blocks (s.g.bo + 2) = some ⟨[], b.body, b.fin⟩ := by
-    rw [gb, if_neg (by omega), if_pos rfl]
+    rw [gb, ite_eq_right (by omega), ite_eq_left rfl]
   have g4 : HoonMap.get s'.g.blocks (s.g.bo + 4) = some ⟨[], [], Termin.brz R (jmp0 s.g.bo) (jmp0 (s.g.bo + 1))⟩ := by
-    rw [gb, if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [gb, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have g1 : HoonMap.get s'.g.blocks (s.g.bo + 1) =
       some ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, s.g.bo + 3⟩⟩ := by
-    rw [gb, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [gb, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have g0 : HoonMap.get s'.g.blocks s.g.bo =
       some ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, s.g.bo + 3⟩⟩ := by
-    rw [gb, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [gb, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have g3 : HoonMap.get s'.g.blocks (s.g.bo + 3) = some ⟨flattenNeed t, [], Termin.hop (jmp0 (s.g.bo + 2))⟩ := by
-    rw [gb, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_pos rfl]
+    rw [gb, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_left rfl]
   have nil : ∀ {k : Nat} {bk : Blob}, HoonMap.get s'.g.blocks k = some bk → bk.par = [] →
       ∀ b2, HoonMap.get s'.g.blocks k = some b2 → b2.par = [] := by
     intro k bk hk hp b2 h2
@@ -919,25 +919,25 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
       exact this
     have B := cutG_blocks s.g o b tag g t t0 t1 R
     have bo' : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks o =
-        some { b with body := [], fin := Termin.hop ⟨[], s.g.bo + 4⟩ } := by rw [B, if_pos rfl]
+        some { b with body := [], fin := Termin.hop ⟨[], s.g.bo + 4⟩ } := by rw [B, ite_eq_left rfl]
     have b2 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 2) = some ⟨[], b.body, b.fin⟩ := by
-      rw [B, if_neg (by omega), if_pos rfl]
+      rw [B, ite_eq_right (by omega), ite_eq_left rfl]
     have b4 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 4) =
         some ⟨[], [], Termin.brz R (jmp0 s.g.bo) (jmp0 (s.g.bo + 1))⟩ := by
-      rw [B, if_neg (by omega), if_neg (by omega), if_pos rfl]
+      rw [B, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
     have b1 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 1) =
         some ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, s.g.bo + 3⟩⟩ := by
-      rw [B, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+      rw [B, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
     have b0 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks s.g.bo =
         some ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, s.g.bo + 3⟩⟩ := by
-      rw [B, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+      rw [B, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
     have b3 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 3) =
         some ⟨flattenNeed t, [], Termin.hop (jmp0 (s.g.bo + 2))⟩ := by
-      rw [B, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-        if_pos rfl]
+      rw [B, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+        ite_eq_left rfl]
     have bx : ∀ x, x ≠ o → x ≠ s.g.bo + 2 → x ≠ s.g.bo + 4 → x ≠ s.g.bo + 1 → x ≠ s.g.bo → x ≠ s.g.bo + 3 →
         HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = HoonMap.get s.g.blocks x := fun x h1 h2 h3 h4 h5 h6 => by
-      rw [B, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6]
+      rw [B, ite_eq_right h1, ite_eq_right h2, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6]
     refine EJ.cut (s' := ⟨cutG s.g o b tag g t t0 t1 R, s.soft, s.sofp⟩) (hg.elt hsl) o b hb ho rfl ?_ ?_ ?_
       ⟨s.g.bo + 2, _, b2, rfl⟩ _
     · intro x bx' hbx
@@ -985,71 +985,71 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
     intro t' ht' hj x bx hbx
     rw [cutG_blocks] at hbx
     by_cases h1 : x = o
-    · rw [if_pos h1] at hbx; cases hbx; simp [finTargets]; omega
-    rw [if_neg h1] at hbx
+    · rw [ite_eq_left h1] at hbx; cases hbx; simp [finTargets]; omega
+    rw [ite_eq_right h1] at hbx
     by_cases h2 : x = G.bo + 2
-    · rw [if_pos h2] at hbx; cases hbx; exact hj o b hb
-    rw [if_neg h2] at hbx
+    · rw [ite_eq_left h2] at hbx; cases hbx; exact hj o b hb
+    rw [ite_eq_right h2] at hbx
     by_cases h3 : x = G.bo + 4
-    · rw [if_pos h3] at hbx; cases hbx; simp [finTargets, jmp0]; omega
-    rw [if_neg h3] at hbx
+    · rw [ite_eq_left h3] at hbx; cases hbx; simp [finTargets, jmp0]; omega
+    rw [ite_eq_right h3] at hbx
     by_cases h4 : x = G.bo + 1
-    · rw [if_pos h4] at hbx; cases hbx; simp [finTargets]; omega
-    rw [if_neg h4] at hbx
+    · rw [ite_eq_left h4] at hbx; cases hbx; simp [finTargets]; omega
+    rw [ite_eq_right h4] at hbx
     by_cases h5 : x = G.bo
-    · rw [if_pos h5] at hbx; cases hbx; simp [finTargets]; omega
-    rw [if_neg h5] at hbx
+    · rw [ite_eq_left h5] at hbx; cases hbx; simp [finTargets]; omega
+    rw [ite_eq_right h5] at hbx
     by_cases h6 : x = G.bo + 3
-    · rw [if_pos h6] at hbx; cases hbx; simp [finTargets, jmp0]; omega
-    rw [if_neg h6] at hbx
+    · rw [ite_eq_left h6] at hbx; cases hbx; simp [finTargets, jmp0]; omega
+    rw [ite_eq_right h6] at hbx
     exact hj x bx hbx
   · intro x hx
     show HoonMap.get (HoonMap.put (HoonMap.put G.tags G.bo tag) (G.bo + 1) tag) x = _
-    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]
+    rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega)]
   · intro k hk
     show HoonMap.get (HoonMap.put G.cond R (g, tag)) k = _
-    rw [HoonMap.get_put, if_neg (by omega)]
+    rw [HoonMap.get_put, ite_eq_right (by omega)]
   · intro k e hk
     have hk' : HoonMap.get (HoonMap.put G.cond R (g, tag)) k = some e := hk
     rw [HoonMap.get_put] at hk'
     by_cases hkk : k = R
-    · rw [if_pos hkk] at hk'
+    · rw [ite_eq_left hkk] at hk'
       cases hk'
       exact Or.inr ⟨by omega, by show k < R + 1; omega, by show g < R + 1; omega, htag⟩
-    · rw [if_neg hkk] at hk'
+    · rw [ite_eq_right hkk] at hk'
       exact Or.inl hk'
   · intro x hx hn
-    rw [cutG_blocks, if_neg hn, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega)]
+    rw [cutG_blocks, ite_eq_right hn, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right (by omega)]
   · intro x b0 hb0
     by_cases hxo : x = o
     · subst hxo
       rw [hb] at hb0
       cases hb0
-      exact ⟨{ b with body := [], fin := Termin.hop ⟨[], G.bo + 4⟩ }, by rw [cutG_blocks, if_pos rfl], rfl⟩
+      exact ⟨{ b with body := [], fin := Termin.hop ⟨[], G.bo + 4⟩ }, by rw [cutG_blocks, ite_eq_left rfl], rfl⟩
     · obtain ⟨s, hsg, hs⟩ := hok
       have hx : x < G.bo := by rw [← hsg]; exact (hs.lab x b0 (by rw [hsg]; exact hb0)).1
       exact ⟨b0, by
-        rw [cutG_blocks, if_neg hxo, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-          if_neg (by omega)]
+        rw [cutG_blocks, ite_eq_right hxo, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+          ite_eq_right (by omega)]
         exact hb0, rfl⟩
   · intro s hsg hs hn
     subst hsg
     refine StOK_cut hs o b hb hd (by show s.g.bo ≤ s.g.bo + 5; omega) (by show s.g.re ≤ R + 1; omega) ?_
       (fun r hr hx => by
         show HoonMap.get (HoonMap.put s.g.cond R (g, tag)) r = none
-        rw [HoonMap.get_put, if_neg (by omega)]; exact hx) rfl rfl
+        rw [HoonMap.get_put, ite_eq_right (by omega)]; exact hx) rfl rfl
       (hn o ho rfl).1 (fun o' c hc => ((hn o ho rfl).2 o' c hc).1) (fun x hx => by
         show (HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x).isSome = true
         rw [cutG_blocks]
         by_cases hxo : x = o
-        · rw [if_pos hxo]; rfl
+        · rw [ite_eq_left hxo]; rfl
         · cases hbx : HoonMap.get s.g.blocks x with
           | none => rw [hbx] at hx; cases hx
           | some bx =>
             have := (hs.lab x bx hbx).1
-            rw [if_neg hxo, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-              if_neg (by omega)]; rfl)
+            rw [ite_eq_right hxo, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+              ite_eq_right (by omega)]; rfl)
       (cutRk s.g.bo) (cutRk_lt s.g.bo) ?_ (fun x t' htg => by
         have h' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo tag) (s.g.bo + 1) tag) x = some t' := htg
         rw [HoonMap.get_put, HoonMap.get_put] at h'
@@ -1058,23 +1058,23 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
         · omega
         · by_cases h2 : x = s.g.bo
           · omega
-          · rw [if_neg h1, if_neg h2] at h'
+          · rw [ite_eq_right h1, ite_eq_right h2] at h'
             have := hs.tagl x t' h'; omega)
       (by rw [htag]; rfl)
       (fun x _ hx htg' => by
         have h' : (HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo tag) (s.g.bo + 1) tag) x).isSome =
           true := htg'
-        rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)] at h'
+        rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega)] at h'
         exact h')
     · intro k e hk
       have hk' : HoonMap.get (HoonMap.put s.g.cond R (g, tag)) k = some e := hk
       show k < R + 1 ∧ e.1 < R + 1
       rw [HoonMap.get_put] at hk'
       by_cases hkk : k = R
-      · rw [if_pos hkk] at hk'
+      · rw [ite_eq_left hkk] at hk'
         cases hk'
         exact ⟨by omega, by show g < R + 1; omega⟩
-      · rw [if_neg hkk] at hk'
+      · rw [ite_eq_right hkk] at hk'
         have := hs.cond k e hk'
         omega
     · intro x b' hx
@@ -1088,7 +1088,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
         (∀ y ∈ b'.par ++ Opt.blockDefs b', y < R + 1) ∧
         ∀ y ∈ b'.body.flatMap Opt.poleRegs ++ Opt.finRegs b'.fin, y < R + 1)
       by_cases h1 : x = o
-      · rw [if_pos h1] at hx'
+      · rw [ite_eq_left h1] at hx'
         cases hx'
         refine Or.inr ⟨Or.inl h1, ?_, ?_, ?_⟩
         · intro t' ht'
@@ -1098,9 +1098,9 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
           simp [Opt.blockDefs, hpar] at hy
         · intro y hy
           simp [Opt.finRegs, Opt.jmpRegs] at hy
-      rw [if_neg h1] at hx'
+      rw [ite_eq_right h1] at hx'
       by_cases h2 : x = s.g.bo + 2
-      · rw [if_pos h2] at hx'
+      · rw [ite_eq_left h2] at hx'
         cases hx'
         refine Or.inr ⟨Or.inr (by omega), ?_, ?_, ?_⟩
         · intro t' ht'
@@ -1113,9 +1113,9 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
         · intro y hy
           have := hs.uses o b hb y hy
           omega
-      rw [if_neg h2] at hx'
+      rw [ite_eq_right h2] at hx'
       by_cases h3 : x = s.g.bo + 4
-      · rw [if_pos h3] at hx'
+      · rw [ite_eq_left h3] at hx'
         cases hx'
         refine Or.inr ⟨Or.inr (by omega), ?_, ?_, ?_⟩
         · intro t' ht'
@@ -1128,9 +1128,9 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
         · intro y hy
           simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hy
           omega
-      rw [if_neg h3] at hx'
+      rw [ite_eq_right h3] at hx'
       by_cases h4 : x = s.g.bo + 1
-      · rw [if_pos h4] at hx'
+      · rw [ite_eq_left h4] at hx'
         cases hx'
         refine Or.inr ⟨Or.inr (by omega), ?_, ?_, ?_⟩
         · intro t' ht'
@@ -1143,9 +1143,9 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
           simp only [List.flatMap_nil, List.nil_append, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] at hy
           have := (hfresh y (Or.inr hy)).2
           omega
-      rw [if_neg h4] at hx'
+      rw [ite_eq_right h4] at hx'
       by_cases h5 : x = s.g.bo
-      · rw [if_pos h5] at hx'
+      · rw [ite_eq_left h5] at hx'
         cases hx'
         refine Or.inr ⟨Or.inr (by omega), ?_, ?_, ?_⟩
         · intro t' ht'
@@ -1158,9 +1158,9 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
           simp only [List.flatMap_nil, List.nil_append, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] at hy
           have := (hfresh y (Or.inl hy)).2
           omega
-      rw [if_neg h5] at hx'
+      rw [ite_eq_right h5] at hx'
       by_cases h6 : x = s.g.bo + 3
-      · rw [if_pos h6] at hx'
+      · rw [ite_eq_left h6] at hx'
         cases hx'
         refine Or.inr ⟨Or.inr (by omega), ?_, ?_, ?_⟩
         · intro t' ht'
@@ -1173,7 +1173,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
           omega
         · intro y hy
           simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hy
-      rw [if_neg h6] at hx'
+      rw [ite_eq_right h6] at hx'
       exact Or.inl ⟨h1, hx'⟩
 
 /-- **The open code of the blocks of `+meet-lax`.** -/
@@ -1209,19 +1209,19 @@ theorem cut_unp {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t 
     rw [List.map_map]
     exact List.map_congr_left fun x hx => by simp [hl x hx]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [get_unpM, cutG_blocks, if_pos rfl]
+  · rw [get_unpM, cutG_blocks, ite_eq_left rfl]
     simp [renBlob, renFin, renJmp, hpar]
-  · rw [get_unpM, cutG_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl, hc]
+  · rw [get_unpM, cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, hc]
     simp [renBlob, renFin, renJmp, jmp0, unproxy_put_self]
-  · rw [get_unpM, cutG_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_pos rfl, hc]
+  · rw [get_unpM, cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_left rfl, hc]
     simp only [Option.map_some, renBlob, renFin, renJmp, List.map_nil,
       mapfix _ (fun x hx => ufresh x (Or.inl hx))]
-  · rw [get_unpM, cutG_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl, hc]
+  · rw [get_unpM, cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, hc]
     simp only [Option.map_some, renBlob, renFin, renJmp, List.map_nil,
       mapfix _ (fun x hx => ufresh x (Or.inr hx))]
-  · rw [get_unpM, cutG_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_pos rfl, hc]
+  · rw [get_unpM, cutG_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right (by omega), ite_eq_left rfl, hc]
     simp only [Option.map_some, renBlob, renFin, renJmp, jmp0, List.map_nil, List.map_congr_left ut, List.map_id']
   · intro bu hbu
     rw [get_unpM, hb] at hbu
@@ -1230,10 +1230,10 @@ theorem cut_unp {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t 
     subst hsg
     have hpar' : bu.par = [] := by rw [← hbu]; simp [renBlob, hpar]
     refine ⟨?_, hpar'⟩
-    rw [get_unpM, cutG_blocks, if_neg (by omega), if_pos rfl, hc]
+    rw [get_unpM, cutG_blocks, ite_eq_right (by omega), ite_eq_left rfl, hc]
     simp only [Option.map_some, Option.some.injEq]
     have e := renBlob_cond (c := s.g.cond) (c' := HoonMap.put s.g.cond R (g, tag)) (N := s.g.re)
-      (fun k hk => by rw [HoonMap.get_put, if_neg (by omega)]) ⟨[], b.body, b.fin⟩ (fun x hx => by cases hx)
+      (fun k hk => by rw [HoonMap.get_put, ite_eq_right (by omega)]) ⟨[], b.body, b.fin⟩ (fun x hx => by cases hx)
       (fun x hx => hs.uses o b hb x hx)
     rw [e, ← hbu]
     obtain ⟨par, body, fin⟩ := b
@@ -1308,8 +1308,8 @@ theorem cut_use {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t 
   · have hk' : HoonMap.get (HoonMap.put G.cond R (g, tag)) k = some e := hk
     rw [HoonMap.get_put] at hk'
     by_cases hkR : k = R
-    · rw [if_pos hkR] at hk'; cases hk'; exact Or.inr ⟨by omega, Or.inr hg⟩
-    · rw [if_neg hkR] at hk'; exact Or.inl hk'
+    · rw [ite_eq_left hkR] at hk'; cases hk'; exact Or.inr ⟨by omega, Or.inr hg⟩
+    · rw [ite_eq_right hkR] at hk'; exact Or.inl hk'
 
 /-! ## 4. The law of `+meet-lax` -/
 
@@ -1340,15 +1340,15 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
   have hc3 : ∀ x, x ≠ R → HoonMap.get G3.cond x = HoonMap.get G.cond x := fun x hx => by
     rw [hG3]
     show HoonMap.get (HoonMap.put G.cond R (g, tag)) x = _
-    rw [HoonMap.get_put, if_neg hx]
+    rw [HoonMap.get_put, ite_eq_right hx]
   have tg0 : HoonMap.get G3.tags G.bo = some tag := by
     rw [hG3]
     show HoonMap.get (HoonMap.put (HoonMap.put G.tags G.bo tag) (G.bo + 1) tag) G.bo = _
-    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
   have tg1 : HoonMap.get G3.tags (G.bo + 1) = some tag := by
     rw [hG3]
     show HoonMap.get (HoonMap.put (HoonMap.put G.tags G.bo tag) (G.bo + 1) tag) (G.bo + 1) = _
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   have ok3 := sC.ok pre.ok
   have fresh3 : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → x < G3.re ∧ HoonMap.get G3.cond x = none :=
     fun x hx => by
@@ -1539,11 +1539,11 @@ theorem meet_all : ∀ n : Nat,
     · intro o l t hn
       rw [meet.eq_def]
       by_cases ht : t = Need.none
-      · rw [if_pos ht, ht]; exact meetLaw_none o l
-      rw [if_neg ht]
+      · rw [ite_eq_left ht, ht]; exact meetLaw_none o l
+      rw [ite_eq_right ht]
       by_cases hmv : movable (needToOrd l) (needToOrd t) = true
-      · rw [if_pos hmv]; exact meetLaw_moves o l t
-      rw [if_neg hmv]
+      · rw [ite_eq_left hmv]; exact meetLaw_moves o l t
+      rw [ite_eq_right hmv]
       cases l with
       | none => intro g g' h _; first | cases h | exact (noneC_some h).elim
       | both _ _ _ => intro g g' h _; first | cases h | exact (noneC_some h).elim

@@ -75,16 +75,16 @@ theorem iterN_succ_hyb {k : Nat} {s f x : Noun} (h : iterN (k + 1) s f = some x)
   nockW_mono (iterN_le_hyb k) s f x h
 
 theorem hyb_top (k : Nat) (s : Noun) : hyb k s eval_top.battery = iterN k s eval_top.battery :=
-  if_pos (Or.inl rfl)
+  ite_eq_left (Or.inl rfl)
 theorem hyb_blob (k : Nat) (s : Noun) : hyb k s eval_blob.battery = iterN k s eval_blob.battery :=
-  if_pos (Or.inr (Or.inl rfl))
+  ite_eq_left (Or.inr (Or.inl rfl))
 theorem hyb_pole (k : Nat) (s : Noun) : hyb k s eval_pole.battery = iterN k s eval_pole.battery :=
-  if_pos (Or.inr (Or.inr rfl))
+  ite_eq_left (Or.inr (Or.inr rfl))
 theorem hyb0_blob (k : Nat) (s : Noun) : hyb0 k s eval_blob.battery = iterN k s eval_blob.battery :=
-  if_pos (Or.inr (Or.inl rfl))
+  ite_eq_left (Or.inr (Or.inl rfl))
 
 theorem hyb_hop {k : Nat} {s f : Noun} (h : f = hopB) : hyb k s f = nockW (hyb0 k) s f := by
-  subst h; unfold hyb; rw [if_neg (by decide), if_pos rfl]
+  subst h; unfold hyb; rw [ite_eq_right (by decide), ite_eq_left rfl]
 
 /-- A noun cut at depth `n`: two nouns whose cuts differ differ, and a cut is
 cheap to compare where a battery is not. -/
@@ -106,9 +106,9 @@ theorem Far.out {f : Noun} (h : Far f) : ¬ InR f ∧ ¬ f = hopB := by
   rintro (e | e | e) <;> subst e <;> simp_all
 
 theorem hyb_out {k : Nat} {s f : Noun} (h : Far f) : hyb k s f = nock s f := by
-  unfold hyb; rw [if_neg h.out.1, if_neg h.out.2]
+  unfold hyb; rw [ite_eq_right h.out.1, ite_eq_right h.out.2]
 
-theorem hyb0_out {k : Nat} {s f : Noun} (h : Far f) : hyb0 k s f = nock s f := if_neg h.out.1
+theorem hyb0_out {k : Nat} {s f : Noun} (h : Far f) : hyb0 k s f = nock s f := ite_eq_right h.out.1
 
 /-! ## From some level on -/
 
@@ -489,9 +489,9 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
     rcases pokeW_dire (hpk cr hc hK) k a false (hG.answered cr a false hK (hpb a rfl)) with
       hw | ⟨p, cr', e1, hw⟩
     · exfalso
-      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
+      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hw
       pole_simp_at h' [Tag.dire, hw]
-    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
+    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hw
     pole_simp_at h' [Tag.dire, hw]
     have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
     have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
@@ -543,9 +543,9 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
     rcases pokeW_dire (hpk cr hc hK) k a true (hG.answered cr a true hK (hpb a rfl)) with
       hw | ⟨p, cr', e1, hw⟩
     · exfalso
-      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
+      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, ite_true, Tag.dire] at hw
       pole_simp_at h' [Tag.dire, hw]
-    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
+    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, ite_true, Tag.dire] at hw
     pole_simp_at h' [Tag.dire, hw]
     have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
     have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
@@ -672,7 +672,7 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
       obtain ⟨r, m0, hm⟩ := hB cr hc hK regs' trace ⟨[], bbody, bfin⟩ s [] scry y hs ⟨hb.1, hb.2⟩ eB
       refine ⟨r, m0, fun m hm' => ?_⟩
       dsimp only
-      rw [execBlob, if_pos hp]
+      rw [execBlob, ite_eq_left hp]
       simp [e1, hm m hm']
   have hp' : params = [] ∧ bpar = [] := by simpa using hp
   obtain ⟨rfl, rfl⟩ := hp'
@@ -797,9 +797,9 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     rcases pokeW_dire (hpk cr hc hK) k a false (hG.answered cr a false hK (hb.2 a rfl)) with
       hw | ⟨p, cr', e1, hw⟩
     · exfalso
-      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
+      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hw
       blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
-    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
+    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hw
     blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
     have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
     have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1
@@ -847,9 +847,9 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     rcases pokeW_dire (hpk cr hc hK) k a true (hG.answered cr a true hK (hb.2 a rfl)) with
       hw | ⟨p, cr', e1, hw⟩
     · exfalso
-      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
+      simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, ite_true, Tag.dire] at hw
       blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
-    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hw
+    simp only [pokeW, Ska.axPoke, Ovum.toNoun, flag, ite_true, Tag.dire] at hw
     blob_simp_at h' [Blob.toNoun, Termin.toNoun, Tag.dire, hw]
     have hc' := (hpk cr hc hK).2 _ _ e1 (iss_dire _ _)
     have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e1

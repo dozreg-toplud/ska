@@ -47,7 +47,7 @@ theorem sureGet_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
   · rw [hAs b hb, hDs b hb]
   · unfold Drv.needOf at h1 h0
     rw [hh] at h1 h0
-    simp only [if_neg hb] at h1 h0
+    simp only [ite_eq_right hb] at h1 h0
     have a1 : (Drv.get A.nary b).isSome = true := by
       have h1' : (Drv.get A.nary b).map (·.need) = some nd := h1
       cases hg : Drv.get A.nary b with
@@ -69,7 +69,7 @@ theorem sureOf_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
   cases hh : T.hot b with
   | some x => rfl
   | none =>
-    simp only [Option.isSome_none, Bool.false_eq_true, if_false]
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false]
     rw [sureGet_drive hA hD hAs hDs hh h1 h0]
 
 /-- **The environment of `+run` under a cache below `U` reads as the one under another cache below `U`.** -/

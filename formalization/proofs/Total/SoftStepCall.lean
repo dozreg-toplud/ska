@@ -115,7 +115,7 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
         (fun nxt (rm : Nat × Need) => monoTryLoop fail rm.2 rm.1 nxt) e.plain : CM TM Nat) gW = some (first, g6) ∧
       (g6.drop = false → g' = { g6 with blocks := (HoonMap.put (HoonMap.put g6.blocks e.head ⟨[], ops, hfin⟩) e.last ⟨[], [], Termin.hop (jmp0 first)⟩) }) := by
   unfold softEmitRest at hrest
-  rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk] at hrest
+  rw [ite_eq_right (by rw [hk]; decide), ite_eq_right (by rw [hk]; decide), ite_eq_left hk] at hrest
   obtain ⟨pes, gp, hp1, hrest⟩ := bindC_some hrest
   obtain ⟨proOpt, ga, ha, hp1⟩ := bindC_some hp1
   obtain ⟨e1, e2⟩ := reC_at ha
@@ -188,11 +188,11 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
             omega
   have hoL : o < g2.bo := hlab2 o _ hbO
   have hbOf : HoonMap.get gf.blocks o = some ⟨[], bodyO, Termin.hop (jmp0 e.last)⟩ := by
-    rw [hgetf, if_neg (by omega), hgetp, if_neg (by omega), hgete, if_neg hopl, if_neg (by omega)]
+    rw [hgetf, ite_eq_right (by omega), hgetp, ite_eq_right (by omega), hgete, ite_eq_right hopl, ite_eq_right (by omega)]
     exact hbO
   obtain ⟨_, SW, _⟩ := softWalksM_grow (P := fun x => x = fail0) (g0 := gf) wal fail0 gf gW fail hw1
     (Grow.refl _ hdf hlabf)
-    ⟨by omega, by rw [hgetf, if_pos ef]; rfl, Or.inl rfl⟩
+    ⟨by omega, by rw [hgetf, ite_eq_left ef]; rfl, Or.inl rfl⟩
   have hbOW := SW.get (by omega : o < gf.bo) hbOf
   cases hF : softFreeF gW.blocks e.last ((tries.map fun (_, _, n) => flattenNeed n).flatten)
       (softFuel gW.blocks) [o] [] with
@@ -500,7 +500,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       have := hop_jmp hj
       subst this
       have hb2 : HoonMap.get g3.blocks g2.bo = some b2 := hb2
-      rw [h3bl, if_neg (by omega), if_pos rfl] at hb2
+      rw [h3bl, ite_eq_right (by omega), ite_eq_left rfl] at hb2
       cases hb2
       rfl)
     (fun htw => by
@@ -540,7 +540,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       exact ⟨by omega, by rw [hrp, h3re]; omega⟩)
     h2re (by rw [h3re]; omega) hle (by rw [h3re]; omega) (by rw [h3bo]; omega)
     (fun b2 hb2 => by
-      rw [h3bl, if_pos rfl] at hb2
+      rw [h3bl, ite_eq_left rfl] at hb2
       cases hb2
       rfl)
     hf1 hw1 hfold
@@ -603,7 +603,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   have hG0 : G 0 = some ⟨[], fillOps giv, Termin.hop ⟨[], ent⟩⟩ := by
     rw [hG]
     unfold midView
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
   have vAt : ∀ k, k ≠ 0 → ∀ par body fin, HoonMap.get gA.blocks k = some ⟨par, body, fin⟩ →
       G k = some ⟨par.map (unproxy s.g.cond), body.map (renPole (unproxy s.g.cond)) ++
         (preA k).map (renPole (unproxy s.g.cond)), renFin (unproxy s.g.cond) fin⟩ := by
@@ -616,16 +616,16 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     simp only [hG', midView_ne0 hk', hgc, hb, Option.map_some, List.map_append]
   have hGh : G e.head = some ⟨[], (bH.body ++ (opsC ++ softMoves topsC)).map (renPole (unproxy s.g.cond)) ++
       (tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond)), Termin.hop ⟨[], o⟩⟩ := by
-    have h1 := vAt e.head hh0 [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin (by rw [hAb, if_pos rfl])
+    have h1 := vAt e.head hh0 [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin (by rw [hAb, ite_eq_left rfl])
     rw [hpreA_h, hfH] at h1
     exact h1
   have hGo : G o = some ⟨[], bodyO.map (renPole (unproxy s.g.cond)), Termin.hop ⟨[], e.last⟩⟩ := by
-    have h1 := vAt o ho0 [] bodyO (Termin.hop (jmp0 e.last)) (by rw [hAb, if_neg (by omega)]; exact hbO)
+    have h1 := vAt o ho0 [] bodyO (Termin.hop (jmp0 e.last)) (by rw [hAb, ite_eq_right (by omega)]; exact hbO)
     rw [hpreA_ne o (by omega), hreq0 o (by simp [ownL]) (by omega)] at h1
     simp only [List.map_nil, List.append_nil] at h1
     exact h1
   have hGl : G e.last = some ⟨[], [], Termin.hop ⟨[], e.plain⟩⟩ := by
-    have h1 := vAt e.last hl0 [] [] (Termin.hop (jmp0 e.plain)) (by rw [hAb, if_neg (by omega)]; exact hbL)
+    have h1 := vAt e.last hl0 [] [] (Termin.hop (jmp0 e.plain)) (by rw [hAb, ite_eq_right (by omega)]; exact hbL)
     rw [hpreA_ne e.last (by omega), hreq0 e.last (by simp [ownL]) (by omega)] at h1
     exact h1
   -- the state behind the merge
@@ -653,11 +653,11 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     by_cases h1 : k = e.head
     · have h2 : k ≠ e.plain := by omega
       have h3 : k ≠ s.g.bo := by omega
-      simp only [if_pos h1, if_neg h2, if_neg h3]
-    · simp only [if_neg h1]
+      simp only [ite_eq_left h1, ite_eq_right h2, ite_eq_right h3]
+    · simp only [ite_eq_right h1]
   have hpA : HoonMap.get gA.blocks e.plain =
       some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩ := by
-    rw [hAb, if_neg (by omega)]
+    rw [hAb, ite_eq_right (by omega)]
     exact hpl
   have hprepA : preA e.plain = [] := by
     rw [hpreA_ne e.plain (by omega)]
@@ -671,7 +671,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     rw [softCallP_ren, softCallP_reads] at hr ⊢
     exact hr
   have hmA : HoonMap.get gA.blocks s.g.bo = none := by
-    rw [hAb, if_neg (by omega)]
+    rw [hAb, ite_eq_right (by omega)]
     cases hb : HoonMap.get s.g.blocks s.g.bo with
     | none => rfl
     | some b => exact absurd (hok.lab _ b hb).1 (Nat.lt_irrefl _)
@@ -709,13 +709,13 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   have hGh' : G' e.head = some ⟨[], (bH.body ++ (opsC ++ softMoves topsC)).map (renPole (unproxy s.g.cond)),
       Termin.hop ⟨[], o⟩⟩ := by
     have h1 := vAt' e.head hh0 [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin
-      (by rw [hgb, if_neg (by omega), if_pos rfl])
-    rw [hpre', if_pos rfl, hfH] at h1
+      (by rw [hgb, ite_eq_right (by omega), ite_eq_left rfl])
+    rw [hpre', ite_eq_left rfl, hfH] at h1
     simp only [List.map_nil, List.append_nil] at h1
     exact h1
   have hGl' : G' e.last = some ⟨[], [], Termin.hop ⟨[], first⟩⟩ := by
-    have h1 := vAt' e.last hl0 [] [] (Termin.hop (jmp0 first)) (by rw [hgb, if_pos rfl])
-    rw [hpre', if_neg (by omega), hreq0 e.last (by simp [ownL]) (by omega)] at h1
+    have h1 := vAt' e.last hl0 [] [] (Termin.hop (jmp0 first)) (by rw [hgb, ite_eq_left rfl])
+    rw [hpre', ite_eq_right (by omega), hreq0 e.last (by simp [ownL]) (by omega)] at h1
     exact h1
   -- the jumps of the view before
   have hGj : ∀ x b j, G x = some b → j ∈ getJmps b.fin → (x = 0 ∧ j.there = ent) ∨
@@ -769,7 +769,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   have hfreshG : ∀ x, g2.bo ≤ x → G x = none := by
     intro x hx
     have hx0 : x ≠ 0 := by omega
-    rw [hG, midView_ne0 hx0, hAb, if_neg (by omega)]
+    rw [hG, midView_ne0 hx0, hAb, ite_eq_right (by omega)]
     cases hb : HoonMap.get s.g.blocks x with
     | none => rfl
     | some b =>
@@ -787,8 +787,8 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     by_cases hx0 : x = 0
     · rw [hx0, hG]
       unfold midView
-      rw [if_pos rfl, if_pos rfl]
-    · rw [hG, midView_ne0 hx0, midView_ne0 hx0, hAc, hAb, if_neg hx, hpreA_ne x hx]
+      rw [ite_eq_left rfl, ite_eq_left rfl]
+    · rw [hG, midView_ne0 hx0, midView_ne0 hx0, hAc, hAb, ite_eq_right hx, hpreA_ne x hx]
   -- a path of the view from a block behind `out` stays behind `out`, and is a path of the view before the step
   have hLA : ∀ x z, GFrom G x z → Reach s e.out x →
       Reach s e.out z ∧ GFrom (midView s.g ent giv (reqOps s.soft)) x z := by
@@ -908,15 +908,15 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     by_cases hx0 : x = 0
     · rw [hx0, hGM, hG']
       unfold midView
-      rw [if_pos rfl, if_pos rfl]
-    · rw [hGM, hG', midView_ne0 hx0, midView_ne0 hx0, hgc, hMc, hgb, if_neg hxl, if_neg hxh, R.keep x hx, hMb,
-        if_neg hxh, hpre', if_neg hxh, hpreA_ne x hxh]
+      rw [ite_eq_left rfl, ite_eq_left rfl]
+    · rw [hGM, hG', midView_ne0 hx0, midView_ne0 hx0, hgc, hMc, hgb, ite_eq_right hxl, ite_eq_right hxh, R.keep x hx, hMb,
+        ite_eq_right hxh, hpre', ite_eq_right hxh, hpreA_ne x hxh]
   have hnewG : ∀ x, g3.bo ≤ x → G' x = (HoonMap.get g6.blocks x).map (renBlob (unproxy s.g.cond)) := by
     intro x hx
     have hx0 : x ≠ 0 := by omega
     have hxl : x ≠ e.last := by omega
     have hxh : x ≠ e.head := by omega
-    rw [hG', midView_ne0 hx0, hgc, hgb, if_neg hxl, if_neg hxh, hpre', if_neg hxh, hreqhi x (by omega)]
+    rw [hG', midView_ne0 hx0, hgc, hgb, ite_eq_right hxl, ite_eq_right hxh, hpre', ite_eq_right hxh, hreqhi x (by omega)]
     cases HoonMap.get g6.blocks x with
     | none => rfl
     | some b =>
@@ -1018,11 +1018,11 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       rw [MX.hoth x hxp (by omega)] at hb
       cases hb0 : HoonMap.get s.g.blocks x with
       | none =>
-        rw [hG, midView_ne0 hx0, hAb, if_neg hxh, hb0] at hb
+        rw [hG, midView_ne0 hx0, hAb, ite_eq_right hxh, hb0] at hb
         cases hb
       | some b0 =>
         obtain ⟨pa, ba, fa⟩ := b0
-        rw [vAt x hx0 pa ba fa (by rw [hAb, if_neg hxh]; exact hb0)] at hb
+        rw [vAt x hx0 pa ba fa (by rw [hAb, ite_eq_right hxh]; exact hb0)] at hb
         cases hb
         rw [hpreA_ne x hxh] at hr
         have hlive := hK0.live _ hbO x (renBlob (unproxy s.g.cond) ⟨pa, ba, fa⟩) hR
@@ -1189,11 +1189,11 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
             intro hpar
             cases hb0 : HoonMap.get s.g.blocks z with
             | none =>
-              rw [hG, midView_ne0 hz0', hAb, if_neg hzh, hb0] at hbz0
+              rw [hG, midView_ne0 hz0', hAb, ite_eq_right hzh, hb0] at hbz0
               cases hbz0
             | some b0 =>
               obtain ⟨pa, ba, fa⟩ := b0
-              rw [vAt z hz0' pa ba fa (by rw [hAb, if_neg hzh]; exact hb0)] at hbz0
+              rw [vAt z hz0' pa ba fa (by rw [hAb, ite_eq_right hzh]; exact hb0)] at hbz0
               cases hbz0
               obtain ⟨x0, hx0, e0⟩ := List.mem_map.1 hpar
               have h1 := hM.regs.1 z _ hb0 x0 (List.mem_append_left _ hx0)
@@ -1276,47 +1276,47 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       have hk0 := (hok.lab k b0 hb0).1
       rw [hgb]
       by_cases hkl : k = e.last
-      · rw [if_pos hkl]
+      · rw [ite_eq_left hkl]
         rw [hkl, hbL] at hb0
         cases hb0
         exact ⟨_, rfl, rfl⟩
-      · rw [if_neg hkl]
+      · rw [ite_eq_right hkl]
         by_cases hkh : k = e.head
-        · rw [if_pos hkh]
+        · rw [ite_eq_left hkh]
           rw [hkh, hbH] at hb0
           cases hb0
           exact ⟨_, rfl, hpH.symm⟩
-        · rw [if_neg hkh, R.keep k (by omega), h3bl]
+        · rw [ite_eq_right hkh, R.keep k (by omega), h3bl]
           by_cases hkp : k = e.plain
-          · rw [if_pos hkp]
+          · rw [ite_eq_left hkp]
             rw [hkp, hpl] at hb0
             cases hb0
             exact ⟨_, rfl, rfl⟩
-          · rw [if_neg hkp, if_neg (by omega), h2bl, hbl]
+          · rw [ite_eq_right hkp, ite_eq_right (by omega), h2bl, hbl]
             exact ⟨b0, hb0, rfl⟩
     · intro k b hb
       rw [hgb] at hb
       by_cases hkl : k = e.last
-      · rw [if_pos hkl] at hb
+      · rw [ite_eq_left hkl] at hb
         cases hb
         refine ⟨fun p hp => absurd hp List.not_mem_nil, Or.inr ⟨fun r hr => ?_, fun j hj hn => ?_⟩⟩
         · simp [finRegs, jmp0, jmpRegs] at hr
         · have e' := hop_jmp hj
           subst e'
           simp [jmp0] at hn
-      · rw [if_neg hkl] at hb
+      · rw [ite_eq_right hkl] at hb
         by_cases hkh : k = e.head
-        · rw [if_pos hkh] at hb
+        · rw [ite_eq_left hkh] at hb
           cases hb
           refine ⟨fun p hp => ?_, Or.inl ⟨e.head, bH, hbH, rfl⟩⟩
           rcases List.mem_append.1 hp with c | c
           · exact Or.inl ⟨e.head, bH, hbH, c⟩
           · exact Or.inr (hcut p c)
-        · rw [if_neg hkh] at hb
+        · rw [ite_eq_right hkh] at hb
           by_cases hx : k < g3.bo
           · rw [R.keep k hx, h3bl] at hb
             by_cases hkp : k = e.plain
-            · rw [if_pos hkp] at hb
+            · rw [ite_eq_left hkp] at hb
               cases hb
               refine ⟨fun p hp => Or.inr ?_, Or.inr ⟨fun r hr => ?_, fun j hj hn => ?_⟩⟩
               · rw [List.mem_singleton.1 hp, softCallP_regs]
@@ -1330,9 +1330,9 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
               · have e' := hop_jmp hj
                 subst e'
                 simp at hn
-            · rw [if_neg hkp] at hb
+            · rw [ite_eq_right hkp] at hb
               by_cases hkm : k = g2.bo
-              · rw [if_pos hkm] at hb
+              · rw [ite_eq_left hkm] at hb
                 cases hb
                 refine ⟨fun p hp => Or.inr ?_, Or.inr ⟨fun r hr => ?_, fun j hj hn => ?_⟩⟩
                 · rw [List.mem_singleton.1 hp]
@@ -1345,7 +1345,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
                 · have e' := hop_jmp hj
                   subst e'
                   simp [jmp0] at hn
-              · rw [if_neg hkm, h2bl, hbl] at hb
+              · rw [ite_eq_right hkm, h2bl, hbl] at hb
                 exact ⟨fun p hp => Or.inl ⟨k, b, hb, hp⟩, Or.inl ⟨k, b, hb, rfl⟩⟩
           · obtain ⟨h1, h2⟩ := hnew k b (by omega) hb
             exact ⟨fun p hp => Or.inr (h1 p hp), Or.inr ⟨h2, fun j hj => R.nn k b j (by omega) hb hj⟩⟩
@@ -1356,8 +1356,8 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     intro k
     rw [hpre']
     by_cases hkh : k = e.head
-    · rw [if_pos hkh, if_pos hkh]
-    · rw [if_neg hkh, if_neg hkh, hpreA_ne k hkh]
+    · rw [ite_eq_left hkh, ite_eq_left hkh]
+    · rw [ite_eq_right hkh, ite_eq_right hkh, hpreA_ne k hkh]
   · intro k hk'
     rw [hpreA_ne k (by omega)]
     exact hreqhi k (by omega)
@@ -1391,18 +1391,18 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
           (by rw [finTargets_getJmps, hfin]; exact List.mem_map.2 ⟨j, hj, rfl⟩)
         omega
   · intro bl hbl'
-    rw [hMblk, if_neg (by omega), if_neg (by omega), hAb, if_neg (by omega), hbL] at hbl'
+    rw [hMblk, ite_eq_right (by omega), ite_eq_right (by omega), hAb, ite_eq_right (by omega), hbL] at hbl'
     cases hbl'
     rfl
   · -- the blocks behind
     intro x hx hxl
-    rw [hgb, if_neg hxl, hMb]
+    rw [hgb, ite_eq_right hxl, hMb]
     by_cases hxh : x = e.head
-    · rw [if_pos hxh, if_pos hxh]
-    · rw [if_neg hxh, if_neg hxh, R.keep x hx]
-  · rw [hgb, if_pos rfl]
+    · rw [ite_eq_left hxh, ite_eq_left hxh]
+    · rw [ite_eq_right hxh, ite_eq_right hxh, R.keep x hx]
+  · rw [hgb, ite_eq_left rfl]
   · intro x hx
-    rw [hgb, if_neg (by omega), if_neg (by omega)]
+    rw [hgb, ite_eq_right (by omega), ite_eq_right (by omega)]
   · -- a jump of a new block
     intro x b j b2 hx hb hj hb2
     obtain ⟨_, hT, _⟩ := R.jmp x b j hx hb hj
@@ -1411,7 +1411,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       · constructor <;> omega
       · constructor <;> omega
       · constructor <;> omega
-    rw [hgb, if_neg hne.1, if_neg hne.2] at hb2
+    rw [hgb, ite_eq_right hne.1, ite_eq_right hne.2] at hb2
     exact hb2
   · -- the registers defined by the new blocks
     intro r hr

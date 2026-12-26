@@ -106,7 +106,7 @@ theorem rewriteJump_start {bl : Map Blob} {n : Nat} {j j' : Jmp} (h : rewriteJum
   cases n with
   | zero => simp [rewriteJump] at h
   | succ n =>
-    simp only [rewriteJump, ha, ne_eq, not_true_eq_false, if_false] at h
+    simp only [rewriteJump, ha, ne_eq, not_true_eq_false, ite_false] at h
     cases e : HoonMap.get bl j.there with
     | none => rw [e] at h; simp at h
     | some b => exact ⟨b, rfl⟩
@@ -115,7 +115,7 @@ theorem rewriteJump_args {bl : Map Blob} {n : Nat} {j j' : Jmp} (h : rewriteJump
     (ha : j.args ≠ []) : j' = j := by
   cases n with
   | zero => simp [rewriteJump] at h
-  | succ n => simp only [rewriteJump, if_pos ha, Option.some.injEq] at h; exact h.symm
+  | succ n => simp only [rewriteJump, ite_eq_left ha, Option.some.injEq] at h; exact h.symm
 
 theorem rewriteHop_start {bl : Map Blob} {rd : Nat → List Nat} {n : Nat} {j j' : Jmp}
     (h : rewriteHop bl rd n j = some j') : ∃ b, HoonMap.get bl j.there = some b := by
@@ -159,23 +159,23 @@ theorem jump_walk : ∀ (n : Nat) (j j' : Jmp), rewriteJump c.blocks n j = some 
       intro e; subst e; exact ⟨b1, hb1, rfl, fun R t st => ⟨[], Steps.refl _⟩⟩
     simp only [rewriteJump] at h
     by_cases ha : j.args ≠ []
-    · rw [if_pos ha] at h; exact done (Option.some.inj h).symm
-    · rw [if_neg ha, hb1, Option.bind_some] at h
+    · rw [ite_eq_left ha] at h; exact done (Option.some.inj h).symm
+    · rw [ite_eq_right ha, hb1, Option.bind_some] at h
       simp only [ne_eq, Decidable.not_not] at ha
       by_cases hp : b1.par ≠ []
-      · rw [if_pos hp] at h; cases h
-      · rw [if_neg hp] at h
+      · rw [ite_eq_left hp] at h; cases h
+      · rw [ite_eq_right hp] at h
         simp only [ne_eq, Decidable.not_not] at hp
         by_cases hb : b1.body ≠ []
-        · rw [if_pos hb] at h; exact done (Option.some.inj h).symm
-        · rw [if_neg hb] at h
+        · rw [ite_eq_left hb] at h; exact done (Option.some.inj h).symm
+        · rw [ite_eq_right hb] at h
           simp only [ne_eq, Decidable.not_not] at hb
           cases hf : b1.fin with
           | hop t1 =>
             simp only [hf] at h
             by_cases ht : t1.args ≠ []
-            · rw [if_pos ht] at h; exact done (Option.some.inj h).symm
-            · rw [if_neg ht] at h
+            · rw [ite_eq_left ht] at h; exact done (Option.some.inj h).symm
+            · rw [ite_eq_right ht] at h
               simp only [ne_eq, Decidable.not_not] at ht
               obtain ⟨b1', hb1'⟩ := rewriteJump_start h ht
               obtain ⟨b2, hb2, ha2, hs⟩ := jump_walk n t1 j' h b1' hb1'
@@ -206,15 +206,15 @@ theorem hop_walk (hpc : PassOK c.blocks) : ∀ (n : Nat) (V V' : Jmp),
       intro e; subst e; exact ⟨[], J, b1, R, Steps.refl _, hb1, hm, hck, hag⟩
     simp only [rewriteHop, hb1, Option.bind_some] at h
     by_cases hb : b1.body ≠ []
-    · rw [if_pos hb] at h; exact done (Option.some.inj h).symm
-    · rw [if_neg hb] at h
+    · rw [ite_eq_left hb] at h; exact done (Option.some.inj h).symm
+    · rw [ite_eq_right hb] at h
       simp only [ne_eq, Decidable.not_not] at hb
       cases hf : b1.fin with
       | hop t1 =>
         simp only [hf] at h
         by_cases hall : (b1.par.all fun p => (readersOf c.blocks p).all (· = V.there)) = true
         · rw [hall] at h
-          simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+          simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
           obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.mp h
           have hlen : J.length = b1.par.length := by
             rw [← mkSub_len _ _ _ _ hs]; simpa using congrArg List.length hm
@@ -252,7 +252,7 @@ theorem hop_walk (hpc : PassOK c.blocks) : ∀ (n : Nat) (V V' : Jmp),
             (fun es z k hz hk => hargs _ z k (steps_trans hs1 hz) hk)
           obtain ⟨es2, J2, b2, R2, hs2, hb2, hm2, hc2, hag2⟩ := ih
           exact ⟨_, J2, b2, R2, steps_trans hs1 hs2, hb2, hm2, hc2, hag2⟩
-        · simp only [hall, Bool.not_false, if_true] at h
+        · simp only [hall, Bool.not_false, ite_true] at h
           exact done (Option.some.inj h).symm
       | _ => simp only [hf] at h; exact done (Option.some.inj h).symm
 

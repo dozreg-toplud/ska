@@ -38,7 +38,7 @@ theorem fillOwn_get_notin : ∀ (own : List (Nat × Noun)) (m : Regs) (y : Nat),
   | a :: own, m, y, h => by
     show HoonMap.get (fillOwn own (HoonMap.put m a.1 (some a.2))) y = HoonMap.get m y
     rw [fillOwn_get_notin own _ y (fun b hb => h b (List.mem_cons_of_mem _ hb)), HoonMap.get_put,
-      if_neg (fun e => h a (List.mem_cons.2 (Or.inl rfl)) e.symm)]
+      ite_eq_right (fun e => h a (List.mem_cons.2 (Or.inl rfl)) e.symm)]
 
 /-- The register that the loop of `+soft-emit` reads a source through: one step of `cond.gen`. -/
 def condOrg (cond : TM (Nat × List Nat)) (src : Nat) : Nat :=

@@ -214,8 +214,8 @@ theorem kernBoth_regs {h t : Need} {kh kt : Nat → List Pole → CM TM (List Po
   have hre2' : g.re + 1 ≤ g2.re := hre2
   have hre4' : g2.re + 1 ≤ g4.re := hre4
   by_cases hrd : r = d
-  · rw [if_pos hrd] at hk; simp [crashM] at hk
-  · rw [if_neg hrd] at hk
+  · rw [ite_eq_left hrd] at hk; simp [crashM] at hk
+  · rw [ite_eq_right hrd] at hk
     have hk' : some ((_ : List Pole), g4) = some (ops', g') := hk
     cases hk'
     refine ⟨?_, by omega, fun p hp => ?_⟩
@@ -269,8 +269,8 @@ theorem kernLoop_regs : ∀ (ned : Need), KernRegs ned (fun r ops => kernLoop r 
     intro r ops g g' ops' h
     simp only [kernLoop] at h
     by_cases hrd : r = d
-    · rw [if_pos hrd] at h; simp [crashM] at h
-    · rw [if_neg hrd] at h
+    · rw [ite_eq_left hrd] at h; simp [crashM] at h
+    · rw [ite_eq_right hrd] at h
       have h' : some (Pole.mov r d :: ops, g) = some (ops', g') := h
       cases h'
       refine ⟨rfl, Nat.le_refl _, fun p hp => ?_⟩
@@ -311,8 +311,8 @@ theorem kernLoop_regs : ∀ (ned : Need), KernRegs ned (fun r ops => kernLoop r 
     intro r ops g g' ops' h
     simp only [kernLoop] at h
     by_cases hrd : r = d
-    · rw [if_pos hrd] at h; simp [crashM] at h
-    · rw [if_neg hrd] at h
+    · rw [ite_eq_left hrd] at h; simp [crashM] at h
+    · rw [ite_eq_right hrd] at h
       have h' : some (laxWholeOps r gg d hh t ++ ops, g) = some (ops', g') := h
       cases h'
       refine ⟨rfl, Nat.le_refl _, fun p hp => ?_⟩

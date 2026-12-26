@@ -55,38 +55,38 @@ variable {s1 : GenSf TM} {B : Blob} {c : SoftCall} {region : List Nat} {Fl : Lis
 
 theorem rawOld {k : Nat} (hk : k < s1.g.bo) :
     HoonMap.get (bornS s1 B c region).g.blocks k = HoonMap.get s1.g.blocks k := by
-  rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- The born entry is homed at the new head. -/
 theorem home (hl : eb.o = s1.g.bo + 4) : softHome (bornS s1 B c region) eb.o = some (s1.g.bo + 3) := by
   unfold softHome
-  rw [hl, bornS_sofp, if_pos rfl]
+  rw [hl, bornS_sofp, ite_eq_left rfl]
   show (HoonMap.get (bornS s1 B c region).soft (s1.g.bo + 2)).map (·.head) = _
-  rw [bornS_soft, if_pos rfl]
+  rw [bornS_soft, ite_eq_left rfl]
   rfl
 
 /-- An old label has the home it had. -/
 theorem homeOld (hok : StOK s1) {l : Nat} (h : l < s1.g.bo) :
     softHome (bornS s1 B c region) l = softHome s1 l := by
   unfold softHome
-  rw [bornS_sofp, if_neg (by omega)]
+  rw [bornS_sofp, ite_eq_right (by omega)]
   cases hp : HoonMap.get s1.sofp l with
   | none => rfl
   | some p =>
     have hlt : p.o < s1.g.bo := sofpKeyLt hok hp
     show (HoonMap.get (bornS s1 B c region).soft p.o).map (·.head) = (HoonMap.get s1.soft p.o).map (·.head)
-    rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+    rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- **The view at an old block is the same**, with the born entry among the entries behind. -/
 theorem viewOld (hok : StOK s1) (hok3 : StOK (bornS s1 B c region)) (hl : eb.o = s1.g.bo + 4)
     (hF : FlightOK s1 Fl) {k : Nat} (hk : k < s1.g.bo) :
     viewE (eb :: Fl) (bornS s1 B c region) k = viewE Fl s1 k :=
   viewE_oldAt (E := [eb]) hok hok3 (by rw [get_unpM, get_unpM, rawOld hk]; rfl)
-    (fun o ho => by rw [bornS_soft, if_neg (by omega), if_neg (by omega)])
-    (fun l hl' => by rw [bornS_sofp, if_neg (by omega)]) (fun x _ => rfl)
+    (fun o ho => by rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)])
+    (fun l hl' => by rw [bornS_sofp, ite_eq_right (by omega)]) (fun x _ => rfl)
     (fun e he => by rw [List.mem_singleton.1 he, hl]; omega)
     (fun e he p hp => by
-      rw [List.mem_singleton.1 he, hl, bornS_sofp, if_pos rfl] at hp
+      rw [List.mem_singleton.1 he, hl, bornS_sofp, ite_eq_left rfl] at hp
       cases hp
       exact Nat.le_add_right _ _) hF hk
 
@@ -101,13 +101,13 @@ theorem viewNew (hok : StOK s1) (hq : c.req = []) (hl : eb.o = s1.g.bo + 4) (hF 
   have hreq : reqOps (bornS s1 B c region).soft k = [] := reqOps_nil_req (fun o c' hc' hh => by
     rw [bornS_soft] at hc'
     by_cases h2 : o = s1.g.bo + 2
-    · rw [if_pos h2] at hc'
+    · rw [ite_eq_left h2] at hc'
       cases hc'
       exact hq
-    · rw [if_neg h2] at hc'
+    · rw [ite_eq_right h2] at hc'
       by_cases h0 : o = s1.g.bo
-      · rw [if_pos h0] at hc'; cases hc'
-      · rw [if_neg h0] at hc'
+      · rw [ite_eq_left h0] at hc'; cases hc'
+      · rw [ite_eq_right h0] at hc'
         have := hok.head_lt hc'
         omega)
   have hown : entOwnL (eb :: Fl) (bornS s1 B c region) k = [] := by
@@ -152,25 +152,25 @@ theorem newJmp {body : List Pole} {fin : Termin} {out : Nat} (hok : StOK s1)
     exact ⟨rfl, by show t ≠ s1.g.bo + 3; omega⟩
   rw [bornS_blocks] at hb0
   by_cases h3 : y = s1.g.bo + 3
-  · rw [if_pos h3] at hb0
+  · rw [ite_eq_left h3] at hb0
     exact hop _ (by omega) (Option.some.inj hb0).symm
-  · rw [if_neg h3] at hb0
+  · rw [ite_eq_right h3] at hb0
     by_cases h2 : y = s1.g.bo + 2
-    · rw [if_pos h2] at hb0
+    · rw [ite_eq_left h2] at hb0
       exact hop _ (by omega) (Option.some.inj hb0).symm
-    · rw [if_neg h2] at hb0
+    · rw [ite_eq_right h2] at hb0
       by_cases h1 : y = s1.g.bo + 1
-      · rw [if_pos h1] at hb0
+      · rw [ite_eq_left h1] at hb0
         exact hop _ (by omega) (Option.some.inj hb0).symm
-      · rw [if_neg h1] at hb0
+      · rw [ite_eq_right h1] at hb0
         by_cases h0 : y = s1.g.bo
-        · rw [if_pos h0] at hb0
+        · rw [ite_eq_left h0] at hb0
           have e := (Option.some.inj hb0).symm
           rw [e] at hj0
           obtain ⟨e0, hlt⟩ := hfin j0 hj0
           rw [e0]
           exact ⟨rfl, by show out ≠ s1.g.bo + 3; omega⟩
-        · rw [if_neg h0] at hb0
+        · rw [ite_eq_right h0] at hb0
           exact absurd (hok.lab _ _ hb0).1 (Nat.not_lt.2 hy)
 
 /-! ## 2. What is live at a block with fills behind its body -/
@@ -272,15 +272,15 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
   have hFl : ∀ {F : List (LazyEnt LS)}, FlightOK s1 F → FlightOK s1 (E ++ F) := fun hF e he =>
     (List.mem_append.1 he).elim (hE e) (hF e)
   have raw3 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).g.blocks (s1.g.bo + 3) =
-      some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by rw [bornS_blocks, if_pos rfl]; rfl
+      some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by rw [bornS_blocks, ite_eq_left rfl]; rfl
   have raw2 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).g.blocks (s1.g.bo + 2) =
       some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 1))⟩ := by
-    rw [bornS_blocks, if_neg (by omega), if_pos rfl]; rfl
+    rw [bornS_blocks, ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have raw1 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).g.blocks (s1.g.bo + 1) =
       some ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩ := by
-    rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_pos rfl]; rfl
+    rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have raw0 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).g.blocks s1.g.bo = some ⟨[], body, fin⟩ := by
-    rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
   have hnj : ∀ y b0, HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).g.blocks y = some b0 →
       s1.g.bo + 3 ∉ finTargets b0.fin := by
     intro y b0 hb0 hm
@@ -293,21 +293,21 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
       exact (BornVw.newJmp hok hfin hy hb0 j0 hj0).2 e
   -- the new half of `src` is free: no block jumps to the new target, which is no block of a bond
   have hso3 : HoonMap.get (bornS s1 ⟨[], body, fin⟩ c region).soft (s1.g.bo + 3) = none := by
-    rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+    rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
     exact hok.soft_none (by omega)
   -- (REQ-NP): the born record has no request, the old records and the proxies are the same
   have hnp : ReqNP s1 → ReqNP (bornS s1 ⟨[], body, fin⟩ c region) := fun h o c' hc' q hq' z hz => by
     rw [bornS_soft] at hc'
     by_cases h2 : o = s1.g.bo + 2
-    · rw [if_pos h2] at hc'
+    · rw [ite_eq_left h2] at hc'
       cases hc'
       have hq2 : q ∈ c.req := hq'
       rw [hq] at hq2
       cases hq2
-    · rw [if_neg h2] at hc'
+    · rw [ite_eq_right h2] at hc'
       by_cases hz' : o = s1.g.bo
-      · rw [if_pos hz'] at hc'; cases hc'
-      · rw [if_neg hz'] at hc'
+      · rw [ite_eq_left hz'] at hc'; cases hc'
+      · rw [ite_eq_right hz'] at hc'
         exact h o c' hc' q hq' z hz
   refine ⟨fun F hF hA => ?_, fun F X hF hA hFr hX hND hNS => ⟨?_, ArgNS.of_noJmp hnj _⟩,
     fun F X hF hA hFr hX h0 =>
@@ -374,29 +374,29 @@ theorem VwG.born {s1 : GenSf TM} {body : List Pole} {fin : Termin} {out : Nat} {
     intro o c' hc' q hq' hd
     rw [bornS_soft] at hc'
     by_cases h2 : o = s1.g.bo + 2
-    · rw [if_pos h2] at hc'
+    · rw [ite_eq_left h2] at hc'
       cases hc'
       have hq2 : q ∈ c.req := hq'
       rw [hq] at hq2
       cases hq2
-    · rw [if_neg h2] at hc'
+    · rw [ite_eq_right h2] at hc'
       by_cases hz : o = s1.g.bo
-      · rw [if_pos hz] at hc'; cases hc'
-      · rw [if_neg hz] at hc'
+      · rw [ite_eq_left hz] at hc'; cases hc'
+      · rw [ite_eq_right hz] at hc'
         exact h0.1.1 o c' hc' q hq' (BornVw.defB hok hok3 hl (hFl hF) hd (hok.key_lt hc'))
   · -- (SRC-AP)
     intro o c' hc' q hq' e he hh
     rw [bornS_soft] at hc'
     by_cases h2 : o = s1.g.bo + 2
-    · rw [if_pos h2] at hc'
+    · rw [ite_eq_left h2] at hc'
       cases hc'
       have hq2 : q ∈ c.req := hq'
       rw [hq] at hq2
       cases hq2
-    · rw [if_neg h2] at hc'
+    · rw [ite_eq_right h2] at hc'
       by_cases hz : o = s1.g.bo
-      · rw [if_pos hz] at hc'; cases hc'
-      · rw [if_neg hz] at hc'
+      · rw [ite_eq_left hz] at hc'; cases hc'
+      · rw [ite_eq_right hz] at hc'
         have he' : e ∈ eb :: (E ++ F) := he
         rcases List.mem_cons.1 he' with h1 | h1
         · exfalso

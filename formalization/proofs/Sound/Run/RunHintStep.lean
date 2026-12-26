@@ -242,8 +242,8 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
         rw [List.mem_singleton.1 hp]; exact splitOf_of_noDst hd)),
       fun q hq => (hG.cel.entC q hq).emitS_old ((hG.ent q hq).lt hok) _,
       fun q hq => (hG.cel.entP q hq).emitS_old ((hG.ent q hq).lt hok) _⟩)
-    region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
-    ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
+    region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt hx)])
+    ⟨_, by rw [get_unpM_emitS, ite_eq_left rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))
     (hst.normB laz (List.mem_singleton.2 rfl)) (hst.keys laz (List.mem_singleton.2 rfl))
     (Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht))
@@ -267,10 +267,10 @@ theorem pastIfL_cases (snd : Nomm → NeedOrd → Bool) (nex : NextL LS) (nom : 
     (sureEmpty nex.laz.sure = false ∧ s' = pastS s nex.th region ∧ nex' = pastNex s nex) := by
   unfold pastIfL at h
   by_cases hc : HoonSet.small nex.laz.sure.lok = true ∧ snd nom (needToOrd nex.laz.sure.ned) = true
-  · rw [if_pos hc] at h
+  · rw [ite_eq_left hc] at h
     simp [liftS, pure, StateT.pure] at h
     exact Or.inl ⟨h.1.symm, h.2.symm, hc.1, hc.2⟩
-  · rw [if_neg hc] at h
+  · rw [ite_eq_right hc] at h
     cases he : sureEmpty nex.laz.sure with
     | true =>
       simp [liftS, emit, oo, emir, setTag, hd, bind, StateT.bind, pure, StateT.pure, liftO, entNe, he] at h
@@ -302,7 +302,7 @@ theorem pastL_emit (cod : Bell → Option Bool) (nex : NextL LS) (nom : Nomm) (r
     (hd : s.g.drop = false) (he : sureEmpty nex.laz.sure = false) (hh : hinted cod nom = some true) :
     liftS (pastL cod nex nom region) s = some (pastNex s nex, pastS s nex.th region) := by
   unfold pastL
-  rw [if_neg (by rw [he]; exact Bool.false_ne_true)]
+  rw [ite_eq_right (by rw [he]; exact Bool.false_ne_true)]
   simp only [hh]
   simp [liftS, emit, oo, emir, setTag, hd, bind, StateT.bind, pure, StateT.pure, pastS, pastNex, tagS, emitS]
 
@@ -317,7 +317,7 @@ theorem fillReq_empty (m : Regs) (o : Nat) (sur : Sure LS) (v : Noun) (f : Form)
     rw [(HoonSet.small_iff sur.lok).1 h.2 a ha, slot?_one]
     rfl
   show (if (HoonSet.toList sur.lok).all (fun a => (slot? a v).isSome) then fillNeed f sur.ned v m else none) = _
-  rw [if_pos hall, h.1]
+  rw [ite_eq_left hall, h.1]
   rfl
 
 end Formalization.SkaModel.RunSpec

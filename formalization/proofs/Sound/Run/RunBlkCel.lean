@@ -127,7 +127,7 @@ theorem BySub.emitS {s : GenSf TM} (h : BySub s)
   h.mono fun o b0 h0 => ⟨o, b0, [], by
     simp only [RunSpec.emitS, HoonMap.get_put]
     have := hl o b0 h0
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     exact h0, fun _ => rfl, rfl⟩
 
 /-- **An op that calls by subject with no memo key or with an atom key**: the third branch of `BySub`. -/
@@ -254,7 +254,7 @@ theorem BlkCel.emitS {s : GenSf TM} (h : BlkCel s) (hl : ∀ o b, HoonMap.get s.
         noPx_nil _⟩⟩
   · simp only [RunSpec.emitS, HoonMap.get_put]
     have := hl o b0 h0
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     exact h0
 
 /-- **Ops put in front of blocks** (`Prep`, `+add-ops`): at every block the ops are guarded among themselves and
@@ -342,15 +342,15 @@ theorem BlkCel.proxy {s s' : GenSf TM} (h : BlkCel s) (eb : s'.g.blocks = s.g.bl
   refine ⟨fun o b hg d hd => ?_, fun k e hk => ?_, fun o b hg =>
     (h.cel o b (by rw [← eb]; exact hg)).state (fun hs => hs.same eb)⟩
   · rw [eb] at hg
-    rw [ec, HoonMap.get_put, if_neg (by have := hdefs o b hg d (List.mem_append_right _ hd); omega)]
+    rw [ec, HoonMap.get_put, ite_eq_right (by have := hdefs o b hg d (List.mem_append_right _ hd); omega)]
     exact h.pdef o b hg d hd
   · rw [ec, HoonMap.get_put] at hk
     rw [ec, HoonMap.get_put]
     split at hk
     · cases hk
-      rw [if_neg (by show r ≠ s.g.re; omega)]
+      rw [ite_eq_right (by show r ≠ s.g.re; omega)]
       exact hrn
-    · rw [if_neg (by have := (hcond k e hk).2; omega)]
+    · rw [ite_eq_right (by have := (hcond k e hk).2; omega)]
       exact h.pbase k e hk
 
 /-! ## 4.  The clauses of `proofs/Total/PreOpt.lean` from the invariant -/
@@ -526,8 +526,8 @@ theorem kernBoth_cel {h t : Need} {kh kt : Nat → List Pole → CM TM (List Pol
     (fun x hx => by have := hreg x (List.mem_append_left _ hx); show x < g2.re + 1; omega)
   have le2' : g2.re + 1 ≤ g4.re := le2
   by_cases hrd : r = d
-  · rw [if_pos hrd] at hk; simp [crashM] at hk
-  · rw [if_neg hrd] at hk
+  · rw [ite_eq_left hrd] at hk; simp [crashM] at hk
+  · rw [ite_eq_right hrd] at hk
     have hk' : some ((_ : List Pole), g4) = some (ops', g') := hk
     cases hk'
     -- the two parts in front of `ops`

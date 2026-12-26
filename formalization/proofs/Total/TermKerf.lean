@@ -99,18 +99,18 @@ theorem addOps_fin {o : Nat} {ops : List Pole} {g g' : Gen TM} {a : Unit}
     (e : addOps o ops g = some (a, g')) : FinSame g g' := by
   unfold addOps at e
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at e
+  · rw [ite_eq_left hd] at e
     cases e; exact FinSame.refl g
-  · rw [if_neg hd] at e
+  · rw [ite_eq_right hd] at e
     obtain ⟨b, hb, eb⟩ := Option.map_eq_some_iff.mp e
     cases eb
     refine ⟨rfl, fun k b' h => ?_⟩
     have h' : HoonMap.get (HoonMap.put g.blocks o { b with body := ops ++ b.body }) k = some b' := h
     rw [HoonMap.get_put] at h'
     by_cases ek : k = o
-    · rw [if_pos ek] at h'; cases h'
+    · rw [ite_eq_left ek] at h'; cases h'
       exact ⟨b, by rw [ek]; exact hb, rfl⟩
-    · rw [if_neg ek] at h'; exact ⟨b', h', rfl⟩
+    · rw [ite_eq_right ek] at h'; exact ⟨b', h', rfl⟩
 
 theorem proxy_fin {r o p : Nat} {g g' : Gen TM} (e : proxy r o g = some (p, g')) : FinSame g g' := by
   obtain ⟨hb, -, hbo, -⟩ := proxy_frame e
@@ -137,8 +137,8 @@ theorem kernGate_retF {sur : Sure LS} (h0 : Look0 sur) {g : Gen TM} {r o oLaz : 
   have f1 := h1.finSame
   show Ret (if ned = Need.none then (Pure.pure () : CM TM Unit) else _) g1 _
   by_cases hn : ned = Need.none
-  · rw [if_pos hn]; exact Ret.pure ⟨k1, f1⟩
-  · rw [if_neg hn]
+  · rw [ite_eq_left hn]; exact Ret.pure ⟨k1, f1⟩
+  · rw [ite_eq_right hn]
     refine Ret.bind ((addOps_retR (hb.keep k1.keep) lop).of_law (Q := fun _ g' => FinSame g1 g')
       fun _ _ e => addOps_fin e) fun _ g2 h2 => ?_
     obtain ⟨⟨k2, e2⟩, f2⟩ := h2
@@ -153,7 +153,7 @@ theorem kernGate_retF {sur : Sure LS} (h0 : Look0 sur) {g : Gen TM} {r o oLaz : 
       · exact hrn h
       · omega
     by_cases ho : oLaz = o
-    · rw [if_pos ho]
+    · rw [ite_eq_left ho]
       refine Ret.bind (P := fun src g' => src = r ∧ g' = g2) ⟨r, g2, rfl, rfl, rfl⟩ fun src g3 h => ?_
       obtain ⟨rfl, rfl⟩ := h
       refine Ret.bind (kernNeed_ret hr2 hrn2 hlt2) fun ops g4 h4 => ?_
@@ -161,7 +161,7 @@ theorem kernGate_retF {sur : Sure LS} (h0 : Look0 sur) {g : Gen TM} {r o oLaz : 
       exact ((addOps_retR (hb2.keep k4.keep) ops).of_law (Q := fun _ g' => FinSame g4 g')
         fun _ _ e => addOps_fin e).mono fun _ g5 h5 =>
           ⟨((k1.trans k2).trans k4).trans h5.1.1, ((f1.trans f2).trans h4.finSame).trans h5.2⟩
-    · rw [if_neg ho]
+    · rw [ite_eq_right ho]
       have ht2 : Tag g2 oLaz := ((ht ho).keep k1.keep).keep k2.keep
       refine Ret.bind ((proxy_retR ht2 r).of_law (Q := fun _ g' => FinSame g2 g')
         fun _ _ e => proxy_fin e) fun src g3 h3 => ?_

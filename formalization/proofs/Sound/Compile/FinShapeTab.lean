@@ -88,7 +88,7 @@ theorem sweepOne_keep {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {c0 : Cach
   unfold sweepOne at h
   cases hr : get x.1.ran b with
   | none =>
-    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [hr, Bool.not_true, Bool.false_eq_true, ite_false] at h
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
     refine ⟨(sweepMember_nary hs).trans hx.1, ?_⟩
@@ -98,9 +98,9 @@ theorem sweepOne_keep {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {c0 : Cach
     · exact hx.2 e he
   | some r =>
     cases hd : ((kids T scc b).any fun k => decide (r ≤ (get x.1.chg k).getD 0)) with
-    | false => simp only [hr, hd, Bool.not_false, if_true] at h; cases h; exact hx
+    | false => simp only [hr, hd, Bool.not_false, ite_true] at h; cases h; exact hx
     | true =>
-      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, ite_false] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
       refine ⟨(sweepMember_nary hs).trans hx.1, ?_⟩
@@ -119,8 +119,8 @@ theorem sweepLoop_keep {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {c0
     have hr' : SwKeep c0 log0 r.2 := foldlM_inv (sweepOne T scc top) (fun y => SwKeep c0 log0 y.2)
       (fun s a s' hs hh => sweepOne_keep s a s' hs hh) order (st, x) r hx hr
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at h; cases h; exact hx
-    · rw [if_neg ha] at h; exact sweepLoop_keep k _ r.2 x' hr' h
+    · rw [ite_eq_left ha] at h; cases h; exact hx
+    · rw [ite_eq_right ha] at h; exact sweepLoop_keep k _ r.2 x' hr' h
 
 /-! ## The final pass: its compiles, its straights -/
 
@@ -190,7 +190,7 @@ theorem final_parts {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd}
         rw [get_put] at hg
         by_cases e : b = a
         · exact e ▸ hb
-        · rw [if_neg e] at hg; exact hz a s hg) (fun _ _ h => by cases h) hf
+        · rw [ite_eq_right e] at hg; exact hz a s hg) (fun _ _ h => by cases h) hf
   have hall : ∀ a ∈ scc, (get fin1 a).isSome = true :=
     foldlM_reach (finalOne T scc keep) (fun a (z : FinSt) => (get z.2.1 a).isSome = true)
       (fun z b z' hh => by
@@ -198,7 +198,7 @@ theorem final_parts {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd}
         simp only [Option.map_eq_some_iff] at hh
         obtain ⟨⟨o, ml', c'⟩, hd, rfl⟩ := hh
         show (get (put z.2.1 b o.str) b).isSome = true
-        rw [get_put, if_pos rfl]; rfl)
+        rw [get_put, ite_eq_left rfl]; rfl)
       (fun z b z' a hz hh => by
         unfold finalOne at hh
         simp only [Option.map_eq_some_iff] at hh
@@ -206,8 +206,8 @@ theorem final_parts {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd}
         show (get (put z.2.1 b o.str) a).isSome = true
         rw [get_put]
         by_cases e : b = a
-        · rw [if_pos e]; rfl
-        · rw [if_neg e]; exact hz) scc _ _ hf
+        · rw [ite_eq_left e]; rfl
+        · rw [ite_eq_right e]; exact hz) scc _ _ hf
   refine ⟨?_, hdom, hall, ?_⟩
   · show fin1 ++ c1.nary = fin1 ++ c.nary
     rw [hn]
@@ -253,20 +253,20 @@ theorem finalOne_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k 
   · show get (put z.1 b o'.str.need) k = _
     rw [get_put]
     by_cases hbk : b = k
-    · rw [if_pos hbk, hneed, ← hbk, hg]
-    · rw [if_neg hbk]; exact j1 k
+    · rw [ite_eq_left hbk, hneed, ← hbk, hg]
+    · rw [ite_eq_right hbk]; exact j1 k
   · show get (put z.2.2.1.sure b o'.sur) k = _
     rw [get_put]
     by_cases hbk : b = k
-    · rw [if_pos hbk, hsur', ← hbk, hsur]
-    · rw [if_neg hbk]; exact j2 k
+    · rw [ite_eq_left hbk, hsur', ← hbk, hsur]
+    · rw [ite_eq_right hbk]; exact j2 k
   · change get (put z.2.1 b o'.str) b' = some s at hs
     rw [get_put] at hs
     by_cases hbk : b = b'
-    · rw [if_pos hbk] at hs
+    · rw [ite_eq_left hbk] at hs
       cases hs
       rw [← hbk, hg, hneed]
-    · rw [if_neg hbk] at hs
+    · rw [ite_eq_right hbk] at hs
       exact j4 b' s hs
 
 /-! ## One SCC -/
@@ -337,11 +337,11 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
   have hmem := compileScc_mem hc h
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl, rfl⟩ := h
     exact ⟨ht, fun a => ⟨Or.inl, fun h => h.elim id (fun ha => List.all_eq_true.mp hall a ha)⟩⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     have hnone : ∀ a ∈ scc, get c.nary a = Option.none := by
       intro a ha
       cases hg : get c.nary a with
@@ -352,7 +352,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
         exact List.all_eq_true.mpr fun k hk => hw a ha (by rw [hg]; rfl) k hk
     by_cases hal : alone T scc = true
     · -- a lone function
-      rw [if_pos hal] at h
+      rw [ite_eq_left hal] at h
       obtain ⟨b, rfl, hbc⟩ := alone_one hal
       obtain ⟨-, -, -, hev⟩ := final_parts h
       refine tab_of_final rfl (fun e he => Or.inl he) hnone ht h (fun hmono e he hnin hk => ?_)
@@ -365,7 +365,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
           unfold needOf at hn
           rw [hhot a, hscc] at hn
           have hne : a ∉ [b] := fun hm => ha ((List.mem_singleton.mp hm).trans hb'.symm)
-          simp only [if_neg hne] at hn
+          simp only [ite_eq_right hne] at hn
           unfold tabNeed
           rw [← hnary]
           exact hn
@@ -373,7 +373,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
           rw [hb'] at hi hcall
           exact hbc (hso.cov b (hso.mem b List.mem_cons_self) nm hi b hcall List.mem_cons_self)
     · -- a recursive SCC
-      rw [if_neg hal] at h
+      rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : SwOK m := foldlM_inv (mayOne T scc) SwOK (fun s a s' hs hh => mayOne_ok hmem s a s' hs hh)
@@ -409,7 +409,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
           unfold needOf at hnd
           rw [hhot a] at hnd
           by_cases ha : a ∈ scc
-          · simp only [if_pos ha, Option.some.injEq] at hnd
+          · simp only [ite_eq_left ha, Option.some.injEq] at hnd
             obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hall' a ha)
             have hx1 := hfy.2.2.2 a s hs
             rw [j1 a, hx1] at hnd
@@ -419,7 +419,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
             show (get (y2 ++ y3.nary) a).map (·.need) = _
             rw [get_append, hs]
             rfl
-          · simp only [if_neg ha] at hnd
+          · simp only [ite_eq_right ha] at hnd
             apply hmono
             unfold tabNeed
             rw [← k2.1, ← j3]
@@ -428,7 +428,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
         have hsome : ∃ nd, needOf T scc z.1 [] z.2.2.1 b = some nd := by
           unfold needOf
           rw [hhot b]
-          simp only [if_pos hb]
+          simp only [ite_eq_left hb]
           exact ⟨_, rfl⟩
         obtain ⟨nd, hnd⟩ := hsome
         exact ⟨nd, hnd, G b nd hnd⟩
@@ -482,19 +482,19 @@ theorem envOK_ovr {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell
   nolax := fun a ned hn => by
     rw [ovr_need] at hn
     by_cases hab : a = b
-    · rw [if_pos hab] at hn; exact (hnl ned hn).1
-    · rw [if_neg hab] at hn; exact hen.nolax a ned hn
+    · rw [ite_eq_left hab] at hn; exact (hnl ned hn).1
+    · rw [ite_eq_right hab] at hn; exact hen.nolax a ned hn
   sofThis := hen.sofThis
   surNoLax := fun a ned hn => by
     rw [ovr_need] at hn
     by_cases hab : a = b
     · subst hab; exact hsl
-    · rw [if_neg hab] at hn; exact hen.surNoLax a ned hn
+    · rw [ite_eq_right hab] at hn; exact hen.surNoLax a ned hn
   bell := fun a ned hn => by
     rw [ovr_need] at hn
     by_cases hab : a = b
-    · rw [if_pos hab] at hn; subst hab; exact (hnl ned hn).2
-    · rw [if_neg hab] at hn; exact hen.bell a ned hn
+    · rw [ite_eq_left hab] at hn; subst hab; exact (hnl ned hn).2
+    · rw [ite_eq_right hab] at hn; exact hen.bell a ned hn
 
 end Drv
 end Formalization.SkaModel.RunSpec

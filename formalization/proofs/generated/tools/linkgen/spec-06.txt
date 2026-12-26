@@ -102,10 +102,10 @@
               vars=[('tack', '(list [h=? n=need-ordered])'), ('ned', 'need-ordered'), ('axe', '@')],
               subj='C {fol} (C {tack} (C {ned} (C (C ld lr) (C {row:s6/comp/$/laze-into-sure/$} (C (C {axe} sur) {ctx})))))')),
 's6/comp/$/laze-into-sure/$': dict(model='lazeIntoSure', partial=True, recursive=False, rounds=100,
-    alts=['(rw [if_neg (show ¬axe = 1 by omega)] at hned)', '(rw [«s6/comp/$/laze-into-sure/$/^1».link lib [] sned axe hl2 hl1 (nd, nr) (A 0) sned.toNoun (A axe) hwk hned rfl rfl rfl])'],
+    alts=['(rw [ite_eq_right (show ¬axe = 1 by omega)] at hned)', '(rw [«s6/comp/$/laze-into-sure/$/^1».link lib [] sned axe hl2 hl1 (nd, nr) (A 0) sned.toNoun (A axe) hwk hned rfl rfl rfl])'],
     # the knowledge of the trap's context, taken before the run peeks into `ctx` (with the peeked slot in the context
     # `prove_fits` no longer closes it)
     pre=['have hwk : fits store laze_into_sure_walk_context ctx := by prove_fits'], imports=['proofs.Link.Run.LazeInto'],
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)'],
-    open='rcases sur with ⟨sned, slok⟩; unfold lazeIntoSure; intro r he gul tr; by_cases h0 : axe = 0; (simp [h0] at he); simp only [h0, if_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨⟨ld, lr⟩, hlok, ⟨nd, nr⟩, hned, rfl⟩ := he; rw [intoLokS_eq, Option.map_eq_some_iff] at hlok; obtain ⟨⟨d0, r0⟩, h1, hpost⟩ := hlok; unfold intoNed at hned; rw [intoGo_eq] at hned',
+    open='rcases sur with ⟨sned, slok⟩; unfold lazeIntoSure; intro r he gul tr; by_cases h0 : axe = 0; (simp [h0] at he); simp only [h0, ite_false, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨⟨ld, lr⟩, hlok, ⟨nd, nr⟩, hned, rfl⟩ := he; rw [intoLokS_eq, Option.map_eq_some_iff] at hlok; obtain ⟨⟨d0, r0⟩, h1, hpost⟩ := hlok; unfold intoNed at hned; rw [intoGo_eq] at hned',
     fold=dict(thm='roll_link', gate='s6/comp/$/laze-into-sure/$/^0/$', item='axe_lok', acc=['lok_don', 'lok_rec'])),

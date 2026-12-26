@@ -219,7 +219,7 @@ theorem preViewN_blk_defs (nex : NextL LS) {s : GenSf TM} {k : Nat} {b : Blob} (
     (hq : ∀ r ∈ reqDst s k, HoonMap.get s.g.cond r = none) :
     ∃ vb, preViewN nex s k = some vb ∧ vb.par = b.par ∧
       vb.body.filterMap aliasDst = entOwn nex s k ++ (b.body.filterMap aliasDst ++ reqDst s k) ++ entSoft nex s k := by
-  refine ⟨_, by unfold preViewN; rw [if_neg hk, hb]; rfl, ?_, ?_⟩
+  refine ⟨_, by unfold preViewN; rw [ite_eq_right hk, hb]; rfl, ?_, ?_⟩
   · exact map_unproxy_id (fun r hr => hprox r (List.mem_append_left _ hr))
   · show (fillOps (entOwn nex s k) ++ (b.body ++ reqOps s.soft k).map (renPole (unproxy s.g.cond)) ++
         fillOps (entSoft nex s k)).filterMap aliasDst = _
@@ -247,7 +247,7 @@ theorem preViewN_mem_defs (nex : NextL LS) {s : GenSf TM}
     cases hg : HoonMap.get s.g.blocks k with
     | none =>
       unfold preViewN at hv
-      rw [if_neg hk, hg] at hv
+      rw [ite_eq_right hk, hg] at hv
       cases hv
     | some b =>
       obtain ⟨vb', hv', hp, hd⟩ := preViewN_blk_defs nex hk hg (hprox k b hg) (hq k)
@@ -301,7 +301,7 @@ theorem onceAll_preViewN {nex : NextL LS} {s : GenSf TM} (hraw : RawOnce s)
     · cases hg : HoonMap.get s.g.blocks o with
       | none =>
         unfold preViewN at hv
-        rw [if_neg hk, hg] at hv
+        rw [ite_eq_right hk, hg] at hv
         cases hv
       | some b =>
         obtain ⟨vb', hv', hp, hd⟩ := preViewN_blk_defs nex hk hg (hprox o b hg) (hq o)

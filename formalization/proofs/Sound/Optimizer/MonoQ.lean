@@ -77,14 +77,14 @@ theorem poisAnn_unary {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o : 
     intro k b hk
     rw [HoonMap.get_put] at hk
     by_cases k0 : k = 0
-    · rw [if_pos k0] at hk
+    · rw [ite_eq_left k0] at hk
       cases hk
       exact ⟨o, hs⟩
-    · rw [if_neg k0, HoonMap.get_del] at hk
+    · rw [ite_eq_right k0, HoonMap.get_del] at hk
       by_cases ko : k = o
-      · rw [if_pos ko] at hk
+      · rw [ite_eq_left ko] at hk
         cases hk
-      · rw [if_neg ko] at hk
+      · rw [ite_eq_right ko] at hk
         exact ⟨k, hk⟩
   have hZ : PoisFlatV (HoonMap.get (HoonMap.put (HoonMap.del blocks o) 0 start)) (fun _ => False) := by
     refine ⟨?_, fun _ _ _ _ _ _ _ _ _ hz => hz, fun _ _ _ _ _ _ _ hz => hz, fun _ _ _ _ _ hz => hz⟩
@@ -149,7 +149,7 @@ theorem stepKeepsMono {P : Straight TM → Prop} {A : Arms M TM (JX M R) H (CRX 
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -177,7 +177,7 @@ theorem stepKeepsMono {P : Straight TM → Prop} {A : Arms M TM (JX M R) H (CRX 
         exact hok
       · exact hMc b' s0 hb
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0

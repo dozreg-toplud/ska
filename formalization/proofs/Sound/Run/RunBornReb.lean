@@ -97,7 +97,7 @@ theorem kno_shape {k : Sock} (hk : k ≠ Sock.void) (f : Noun) :
     refine ⟨r, d, rfl, ?_⟩
     show (if Ca.con Cape.yes r = Cape.no then Sock.dunno else Sock.mk (Ca.con Cape.yes r) (C f d)) = _
     have hc : Ca.con Cape.yes r = Cape.cell Cape.yes r := by simp [Ca.con]
-    rw [hc, if_neg (by simp)]
+    rw [hc, ite_eq_right (by simp)]
 
 /-- The tail of a cell that fits a sock fits the tail of the sock (no premise on the cape). -/
 theorem fits_tel_any {k : Sock} {a b : Noun} (hf : SkaModel.Fits k (C a b)) : SkaModel.Fits (So.tel k) b := by

@@ -90,7 +90,7 @@ theorem pi_edit_down (c : Noun) (hc : PiEditIn c) : ∀ (ax : Nat), 1 ≤ ax →
     rw [masF_eq_mas] at hmas'
     have ih' := ih (SkaModel.mas ax) (SkaModel.mas_lt ax h2) (SkaModel.mas_pos ax h2)
     have hlt : ¬ ax < 2 := by omega
-    rw [Pi.editDown.eq_def, if_neg a1, dif_neg hlt]
+    rw [Pi.editDown.eq_def, ite_eq_right a1, dite_eq_right hlt]
     rcases cap_cases ax h2 with hc2 | hc3
     · simp [nock_exec, hne, hl, hcap, hmas, Hoon.cap_arm, Hoon.mas_arm, hcap', hmas', hc2,
         hhed, htel, pi_hed_arm, pi_tel_arm, pi_hed_gate _ hpeg, pi_tel_gate _ hpeg]
@@ -287,7 +287,7 @@ theorem double_int_gate (lib : Noun) (hc : DoubleIntOf lib) : ∀ (n : Nat) (a b
     | mk cb db =>
     rw [doubleInt_mk hab]
     by_cases hno : ca = Cape.no ∨ cb = Cape.no
-    · rw [if_pos hno]
+    · rw [ite_eq_left hno]
       nock_open double_int.battery
       rcases ca with _ | _ | ⟨_, _⟩ <;> rcases cb with _ | _ | ⟨_, _⟩ <;>
         simp only [reduceCtorEq, or_false, false_or, or_true, true_or] at hno <;>
@@ -295,7 +295,7 @@ theorem double_int_gate (lib : Noun) (hc : DoubleIntOf lib) : ∀ (n : Nat) (a b
           cape_cell_toNoun, Noun.cell.injEq, Noun.atom.injEq, true_and] at hne <;>
         simp [nock_exec, anno_mk_toNoun, sock_mk_toNoun, cape_yes_toNoun, cape_no_toNoun,
           cape_cell_toNoun, anno_dunno_toNoun, hne]
-    rw [if_neg hno]
+    rw [ite_eq_right hno]
     simp only [not_or] at hno
     obtain ⟨hca, hcb⟩ := hno
     simp only at hlt

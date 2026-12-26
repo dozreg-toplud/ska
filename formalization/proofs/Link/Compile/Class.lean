@@ -276,9 +276,9 @@ theorem sweepLoop_restated (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl 
     have e2 : erSw r.2 = embSw C r'.2 := congrArg (·.2) hr
     rw [e1]
     by_cases ha : (!r'.1.any) = true
-    · rw [if_pos ha, if_pos ha]
+    · rw [ite_eq_left ha, ite_eq_left ha]
       exact congrArg some h
-    · rw [if_neg ha, if_neg ha]
+    · rw [ite_eq_right ha, ite_eq_right ha]
       exact sweepLoop_restated T scc order top C k _ r.2 r'.2 e2
 
 theorem final_restated (T : Drv.Tab) (scc : List Bell) (keep : Bool) (C : Drv.Cache) (ml run : Drv.Tbl NeedOrd)
@@ -305,11 +305,11 @@ theorem compileScc_restated (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (
     (Drv.compileScc T fuel scc order C log).map (fun r => (r.1, r.2.1)) =
       (sccE T fuel scc order C).map fun r => (r.1, classEnd C r) := by
   unfold Drv.compileScc sccE
-  rw [if_neg (by rw [hmiss]; exact Bool.false_ne_true)]
+  rw [ite_eq_right (by rw [hmiss]; exact Bool.false_ne_true)]
   by_cases ha : Drv.alone T scc = true
-  · rw [if_pos ha, if_pos ha]
+  · rw [ite_eq_left ha, ite_eq_left ha]
     exact final_restated T scc false C [] [] log
-  · rw [if_neg ha, if_neg ha]
+  · rw [ite_eq_right ha, ite_eq_right ha]
     refine map_sim_bind (er := erSw) (emb := embSw C)
       (foldlM_sim erSw (embSw C) order (fun b _ x y hxy => mayOne_restated T scc C x y b hxy) ([], C, log) ([], [])
         rfl) ?_
@@ -413,9 +413,9 @@ theorem sweepLoopE_mono (hsub : ∀ b ∈ scc, b ∈ X) {order : List Bell} (hor
     refine Option.bind_eq_some_iff.mpr ⟨z, hz', ?_⟩
     try dsimp only at hy ⊢
     by_cases ha : (!z.1.any) = true
-    · rw [if_pos ha] at hy ⊢
+    · rw [ite_eq_left ha] at hy ⊢
       exact hy
-    · rw [if_neg ha] at hy ⊢
+    · rw [ite_eq_right ha] at hy ⊢
       exact sweepLoopE_mono hsub hord k C C' hl ({ z.1 with any := false }, z.2) r hy
 
 end Mono

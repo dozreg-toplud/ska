@@ -283,7 +283,7 @@ theorem rp_mute_rest_ne (n : Nat) (hn : n ≠ 0) (q G x : Noun)
   by_cases h1 : n = 1
   · subst h1
     have hne : (A 0 = A 1) = False := by simp
-    simp only [nock_exec, Option.bind_some, hne, if_false, if_true] at hx
+    simp only [nock_exec, Option.bind_some, hne, ite_false, ite_true] at hx
     obtain ⟨a, _, hx⟩ := Option.bind_eq_some_iff.1 hx
     obtain ⟨b, _, hx⟩ := Option.bind_eq_some_iff.1 hx
     exact ⟨b, (Option.some.inj hx).symm⟩
@@ -372,7 +372,7 @@ theorem rp_rest_one (r T ctx L5 : Noun) (hl5 : slot? 31 ctx = some L5)
     nock (C (C (A 1) r) (C rpBat (C T ctx))) rpRest = none := by
   have hne : (A 0 = A 1) = False := by simp
   unfold rpRest
-  simp only [nock_exec, Option.bind_some, hl5, hmean, hne, if_false]
+  simp only [nock_exec, Option.bind_some, hl5, hmean, hne, ite_false]
   unfold rpMeanArm
   simp [nock_exec, rp_mean_none]
 

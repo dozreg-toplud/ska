@@ -111,13 +111,13 @@ theorem emit_retC (b : Blob) (g : Gen TM) (hf : FinB g b) :
       else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := e
   cases e'
   by_cases hd : g.drop = true
-  · rw [if_pos hd]; exact ⟨rfl, Or.inl hd, fun _ _ => rfl⟩
-  · rw [if_neg hd]
+  · rw [ite_eq_left hd]; exact ⟨rfl, Or.inl hd, fun _ _ => rfl⟩
+  · rw [ite_eq_right hd]
     refine ⟨rfl, Or.inr ?_, fun k hk => ?_⟩
     · show HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo = some b
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
     · show HoonMap.get (HoonMap.put g.blocks g.bo b) k = HoonMap.get g.blocks k
-      rw [HoonMap.get_put, if_neg hk]
+      rw [HoonMap.get_put, ite_eq_right hk]
 
 /-- `+add-ops` returns at a block, and `re-gen` is the same. -/
 theorem addOps_retR {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) :
@@ -126,9 +126,9 @@ theorem addOps_retR {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) :
     fun _ g' h => ⟨⟨h.1, Nat.le_of_eq h.2.symm⟩, h.2⟩
   unfold addOps at e
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at e
+  · rw [ite_eq_left hd] at e
     cases e; rfl
-  · rw [if_neg hd] at e
+  · rw [ite_eq_right hd] at e
     obtain ⟨b, -, eb⟩ := Option.map_eq_some_iff.mp e
     cases eb; rfl
 
@@ -139,9 +139,9 @@ theorem proxy_retR {g : Gen TM} {o : Nat} (h : Tag g o) (r : Nat) :
     fun _ g' h => ⟨⟨h.1, by rw [h.2.2]; exact Nat.le_succ _⟩, h.2⟩
   unfold proxy at e
   by_cases hd : g.drop = true
-  · simp only [hd, if_true] at e
+  · simp only [hd, ite_true] at e
     cases e; exact ⟨rfl, rfl⟩
-  · simp only [hd, Bool.false_eq_true, if_false] at e
+  · simp only [hd, Bool.false_eq_true, ite_false] at e
     obtain ⟨t, -, et⟩ := Option.map_eq_some_iff.mp e
     cases et; exact ⟨rfl, rfl⟩
 
@@ -170,7 +170,7 @@ theorem kernBoth_ret {kh kt : Nat → List Pole → CM TM (List Pole)} {r d : Na
   refine Ret.bind (re_retR g2) fun rh g3 h => ?_
   obtain ⟨rfl, rfl⟩ := h
   refine Ret.bind (hkh g2.re _ _ (by omega) (Nat.lt_succ_self _)) fun ops2 g4 h4 => ?_
-  rw [if_neg hrd]
+  rw [ite_eq_right hrd]
   exact Ret.pure ((((OnlyRe.step g).trans h2).trans (OnlyRe.step g2)).trans h4)
 
 /-- **`+kern-need` returns**: the source register is below `re-gen` and is no register of the need, and the
@@ -181,7 +181,7 @@ theorem kernLoop_ret : ∀ (ned : Need) (r : Nat) (ops : List Pole) (g : Gen TM)
     simp only [kernLoop]; exact Ret.pure (OnlyRe.refl g)
   | Need.this d, r, ops, g, _, hn, _ => by
     simp only [kernLoop]
-    rw [if_neg (fun e => hn (by simp [flattenNeed, e]))]
+    rw [ite_eq_right (fun e => hn (by simp [flattenNeed, e]))]
     exact Ret.pure (OnlyRe.refl g)
   | Need.pair p q, r, ops, g, hr, _, hlt => by
     simp only [kernLoop]
@@ -212,7 +212,7 @@ theorem kernLoop_ret : ∀ (ned : Need) (r : Nat) (ops : List Pole) (g : Gen TM)
         (fun y hy => by have := hlt y (by simp [flattenNeed, hy]); omega)
   | Need.lax gg d hh t, r, ops, g, _, hn, _ => by
     simp only [kernLoop]
-    rw [if_neg (fun e => hn (by simp [flattenNeed, e]))]
+    rw [ite_eq_right (fun e => hn (by simp [flattenNeed, e]))]
     exact Ret.pure (OnlyRe.refl g)
 
 theorem kernNeed_ret {ned : Need} {r : Nat} {g : Gen TM} (hr : r < g.re) (hn : r ∉ flattenNeed ned)

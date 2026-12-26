@@ -146,7 +146,7 @@ theorem rend_of_mack (lib : Lib) {h' t' h t : Noun}
     (hr : (∃ r, Mink lib (A 0) [] (C h' t') h' r) → ∃ r, Mink lib (A 0) [] (C h t) h r)
     {k : Nat} {z : Noun} (h1 : rendF lib k (Tag.mean, C h' t') = some z) :
     ∃ k', rendF lib k' (Tag.mean, C h t) = some z := by
-  simp only [rendF, if_true] at h1
+  simp only [rendF, ite_true] at h1
   cases hm : minkF lib (A 0) k [] (C h' t') h' with
   | none => rw [hm] at h1; simp at h1
   | some r =>
@@ -155,7 +155,7 @@ theorem rend_of_mack (lib : Lib) {h' t' h t : Noun}
     · obtain ⟨v, rfl⟩ := hzr
       simp only [Option.some.injEq] at h1
       obtain ⟨k', hk'⟩ := hz v ⟨k, hm⟩
-      exact ⟨k', by simp only [rendF, if_true, hk', h1]⟩
+      exact ⟨k', by simp only [rendF, ite_true, hk', h1]⟩
     · have h1' : leafHash = z := by
         cases r with
         | zero v => exact absurd ⟨v, rfl⟩ hzr
@@ -163,7 +163,7 @@ theorem rend_of_mack (lib : Lib) {h' t' h t : Noun}
         | two tr => simpa using h1
       obtain ⟨r2, k', hk'⟩ := hr ⟨r, k, hm⟩
       refine ⟨k', ?_⟩
-      simp only [rendF, if_true, hk']
+      simp only [rendF, ite_true, hk']
       cases r2 with
       | zero v2 => exact absurd ⟨v2, (Mink.det (hz' v2 ⟨k', hk'⟩) ⟨k, hm⟩).symm⟩ hzr
       | one _ => exact congrArg some h1'

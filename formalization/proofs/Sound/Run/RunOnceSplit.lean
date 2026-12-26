@@ -157,14 +157,14 @@ theorem frontO_at1 {D : Nat → Prop} {o : Nat} {K : List Pole} {g g' : Gen TM}
   have key : ∀ (z r : Nat), r ∈ opDsts (if z = o then K else []) → z = o ∧ r ∈ opDsts K := by
     intro z r hz
     by_cases e : z = o
-    · rw [if_pos e] at hz; exact ⟨e, hz⟩
-    · rw [if_neg e] at hz; exact (List.not_mem_nil hz).elim
+    · rw [ite_eq_left e] at hz; exact ⟨e, hz⟩
+    · rw [ite_eq_right e] at hz; exact (List.not_mem_nil hz).elim
   refine ⟨fun x => if x = o then K else [], P.blocks, fun x => ?_, fun x y r hx hy => ?_,
     fun x d hx => hD d (key x d hx).2⟩
   · show (opDsts (if x = o then K else [])).Nodup
     by_cases e : x = o
-    · rw [if_pos e]; exact hn
-    · rw [if_neg e]; exact List.nodup_nil
+    · rw [ite_eq_left e]; exact hn
+    · rw [ite_eq_right e]; exact List.nodup_nil
   · rw [(key x r hx).1, (key y r hy).1]
 
 /-- **(ONCE) of one step of `+split`** at a block: the ops write registers of the need, each once, and none of

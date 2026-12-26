@@ -87,15 +87,15 @@ theorem compileScc_drv {T : Tab} (ht : Total.TabOK T) {fuel : Nat} {scc order : 
     (h : compileScc T fuel scc order c log = some (fin, c', log')) : LogDrv T log' := by
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, -, rfl⟩ := h
     exact hl
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : alone T scc = true
-    · rw [if_pos hal] at h
+    · rw [ite_eq_left hal] at h
       exact final_drv hmb ho hsame (fun _ _ h => by cases h) rfl hl h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have k1 : SwKeep c log m := foldlM_inv (mayOne T scc) (SwKeep c log)
@@ -246,9 +246,9 @@ theorem inl_of_walk {T : Tab} {S : Bell → List Bell × List Bell} {rec : Bell 
         obtain ⟨m, hm, rfl⟩ := Option.map_eq_some_iff.mp h
         obtain ⟨nc, hnc, hI⟩ := hrec c m hm
         by_cases hbig : inlineMax < nommSize m
-        · rw [if_pos hbig]
+        · rw [ite_eq_left hbig]
           exact Inl.call (ihp p' hp) (ihq q' hq)
-        · rw [if_neg hbig]
+        · rw [ite_eq_right hbig]
           have hsafe : safeFolFol q = true := by
             unfold inlTry at ht
             simp only [Bool.and_eq_true] at ht

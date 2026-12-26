@@ -247,7 +247,7 @@ theorem scoMiss_read {L : LongB FinMap} {sccs : FinMap Bell (FinMap Bell Unit)} 
     · obtain ⟨a, s, ha, rfl, rfl⟩ := (sccsN_get sccs _ _).mp hold
       refine ⟨a, s, ?_, rfl, scoSetN_setNoun s⟩
       show Treap.get (decJugC (M := FinMap) (b :: tapKeys L.code) sccs SC') a = some s
-      rw [decJugC_get, if_neg (by simp [Treap.has, ha]), ha]
+      rw [decJugC_get, ite_eq_right (by simp [Treap.has, ha]), ha]
     · obtain ⟨c, rfl, hc⟩ := (scoReach_dec L.code sccs b kn).mp hreach
       have hkn := hc.nonkey hb
       have hcm := mem_cands.mpr (hc.code_or hin)
@@ -258,7 +258,7 @@ theorem scoMiss_read {L : LongB FinMap} {sccs : FinMap Bell (FinMap Bell Unit)} 
         rcases jugGet_spec hmap c.toNoun with ⟨v', hj', hg'⟩ | ⟨-, hno⟩
         · rw [hj', get_fun hmap hg' hg]
         · exact absurd hg (hno vn)
-      rw [decJugC_get, if_pos ⟨hcm, by simp [Treap.has, hkn]⟩, hj]
+      rw [decJugC_get, ite_eq_left ⟨hcm, by simp [Treap.has, hkn]⟩, hj]
       rfl
 
 /-! ## The link of the miss -/

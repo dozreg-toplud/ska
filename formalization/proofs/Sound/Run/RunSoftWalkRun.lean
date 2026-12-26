@@ -212,12 +212,12 @@ theorem soft_walk_run : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat) 
           simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, unproxy_fix hcr])
       refine ⟨hX, fun y hy => ?_, Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩, ?_⟩
       · show HoonMap.get (HoonMap.put s.g.blocks s.g.bo _) y = _
-        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hy)]
+        rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hy)]
       intro σ O scry bl X rq H st m tr x _
       obtain ⟨hb, hI, hf⟩ := H s.g.bo (Nat.le_refl _) (Nat.lt_succ_self _)
       rw [hblk] at hb
       refine ⟨HoonMap.put m res (some d), d, rfl, ?_, read_put _ _ _, fun y _ hy => by
-        rw [HoonMap.get_put, if_neg hy]⟩
+        rw [HoonMap.get_put, ite_eq_right hy]⟩
       rw [runSoft_stepI (j := ⟨[], s.g.bo⟩) hb hI, hf, blockStep_imm1]
       rfl
   | Need.pair h t, src, k, res, nxt, s, s', n, hrun, hok, hsn, hnx, hsrc, hrs, hres => by
@@ -413,12 +413,12 @@ theorem soft_walk_run : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat) 
       intro y hy
       rw [frH y (by omega), frT y (by rw [eKbo]; omega)]
       show HoonMap.get (HoonMap.put sB.g.blocks sB.g.bo _) y = _
-      rw [HoonMap.get_put, if_neg (by omega), blB, blA]
+      rw [HoonMap.get_put, ite_eq_right (by omega), blB, blA]
       show HoonMap.get (HoonMap.put (HoonMap.put s.g.blocks s.g.bo _) (s.g.bo + 1) _) y = _
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega)]
     refine ⟨X1.trans Z1, fun y hy => ?_, Or.inr ⟨?_, Nat.lt_succ_self _⟩, ?_⟩
     · show HoonMap.get (HoonMap.put (HoonMap.put sH.g.blocks sH.g.bo _) (sH.g.bo + 1) _) y = _
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_right (by omega)]
       exact rawF y hy
     · show s.g.bo ≤ sH.g.bo + 1
       omega
@@ -439,7 +439,7 @@ theorem soft_walk_run : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat) 
     cases x with
     | atom v =>
       refine ⟨HoonMap.put m res (some (Noun.atom v)), Noun.atom v, by simp [walkN], ?_, read_put _ _ _,
-        fun y _ hy => by rw [HoonMap.get_put, if_neg hy]⟩
+        fun y _ hy => by rw [HoonMap.get_put, ite_eq_right hy]⟩
       show runSoft O bl X rq scry st m tr ⟨[], sH.g.bo + 1⟩ = _
       rw [runSoft_stepI (j := ⟨[], sH.g.bo + 1⟩) hbQ hIQ, hfQ, blockStep_clq O scry _ _ _ st m tr _ _ hx]
       show runSoft O bl X rq scry st m tr ⟨[], s.g.bo + 1⟩ = _
@@ -483,7 +483,7 @@ theorem soft_walk_run : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat) 
           blockStep_mer1 O scry _ _ _ _ st _ tr _ (by omega) (read_put _ _ _)]
         rfl
       · have hy' : y < s.g.re ∨ sH.g.re ≤ y := hy
-        rw [HoonMap.get_put, if_neg hyr, HoonMap.get_put, if_neg (by omega),
+        rw [HoonMap.get_put, ite_eq_right hyr, HoonMap.get_put, ite_eq_right (by omega),
           fT y (by rw [eKre]; omega) (by omega), fH y (by omega) (by omega)]
         exact celStore_out h t _ _ a b m y (by omega) (by omega)
 

@@ -289,14 +289,14 @@ theorem compileScc_bq (hQ : MemQ T Q) {fuel : Nat} {scc order : List Bell} {c : 
     (h : Drv.compileScc T fuel scc order c log = some r) : NaryQ Q r.1 ∧ NaryQ Q r.2.1.nary := by
   unfold Drv.compileScc at h
   by_cases hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     cases h
     exact ⟨get_cachedQ hc scc, hc⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : Drv.alone T scc = true
-    · rw [if_pos hal] at h
+    · rw [ite_eq_left hal] at h
       exact final_bq hQ hc h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : m.2.1.nary = c.nary :=
@@ -471,7 +471,7 @@ theorem stepBells {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {st : CSt
       CacheB st.long.code p0.2.mono p0.2.nary from ⟨BL.optArm_bells hs.1 hs', hs.2⟩
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · rename_i s0 hs0
@@ -494,7 +494,7 @@ theorem stepBells {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {st : CSt
       · rw [h3] at hk'
         exact hC.1 k s hk'
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · rename_i s0 hs0

@@ -591,11 +591,11 @@ theorem hop_noReach {s : GenSf TM} (hok : StOK s) {th : Jmp} (ht : th.there < s.
   have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo (⟨[], [], Termin.hop th⟩ : Blob)) y = some b0 := hb0
   rw [HoonMap.get_put] at hb0'
   by_cases hy : y = s.g.bo
-  · rw [if_pos hy] at hb0'
+  · rw [ite_eq_left hy] at hb0'
     cases hb0'
     simp [finTargets] at hin
     omega
-  · rw [if_neg hy] at hb0'
+  · rw [ite_eq_right hy] at hb0'
     have := (hok.lab y b0 hb0').2 _ hin
     omega
 

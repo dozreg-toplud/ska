@@ -150,7 +150,7 @@ theorem tj_connect {CTX : Noun} {Gm : Gr Noun} (hL : slot? 32767 CTX = some laye
       simp only [tjConnCore, tjAccN] at hen hkr
       by_cases e : s.idx = lo
       · subst e
-        simp only [if_true] at h
+        simp only [ite_true] at h
         have hp := tj_pop hL (A s.idx) (A s.idx) v KS (A s2.idx) VIS2 FIN2 s2.stk [] s2.cur (A 0) CUR2 tjSet_nil hc2
         revert hp
         cases hpl : popLoop v s2.stk [] s2.cur with
@@ -166,7 +166,7 @@ theorem tj_connect {CTX : Noun} {Gm : Gr Noun} (hL : slot? 32767 CTX = some laye
             ⟨VIS2, CUR', C OUT' FIN2, rfl, hv2, hc', ⟨OUT', FIN2, rfl, ho', hf2⟩⟩, ?_⟩
           conv => lhs; rw [tjConn_eq]
           simp [tjConnCore, tjAccN, nock_exec, hen, hkr, tjAfter_eq, tjPopBr_eq, hpop]
-      · simp only [e, if_false, Option.some.injEq] at h
+      · simp only [e, ite_false, Option.some.injEq] at h
         subst h
         refine ⟨tjAccN (A s2.idx) VIS2 (listNoun id s2.stk) CUR2 FIN2, ⟨VIS2, CUR2, FIN2, rfl, hv2, hc2, hf2⟩, ?_⟩
         conv => lhs; rw [tjConn_eq]

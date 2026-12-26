@@ -139,9 +139,9 @@ theorem RumRaw.view {g : Comp.Gen TM} {N0 : Nat} {R : Nat → Prop} (h : RumRaw 
     intro o1 b hb
     unfold midView at hb
     by_cases k0 : o1 = 0
-    · rw [if_pos k0] at hb
+    · rw [ite_eq_left k0] at hb
       exact Or.inl ⟨k0, (Option.some.inj hb).symm⟩
-    · rw [if_neg k0] at hb
+    · rw [ite_eq_right k0] at hb
       obtain ⟨c, hc', rfl⟩ := Option.map_eq_some_iff.mp hb
       exact Or.inr ⟨k0, c, hc', rfl⟩
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -271,7 +271,7 @@ theorem softDoneL_rum (hS : SoftStepN) (hC : SoftCensus) {need : Bell → Option
           · cases h1; exact absurd rfl hxo
           · exact h1
       · intro hx
-        rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+        rw [hyb_soft, ite_eq_right (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
         exact (hmem x e').2 (List.mem_cons_of_mem _ hx)
     obtain ⟨Rm, hCen⟩ := hC need s ent giv o e g1 N0 hA hnl he hl hst hM hN (hCL (o, e) List.mem_cons_self) e1
     obtain ⟨R', hR', hc'⟩ := ih (hyb s o g1) gF (fun r => R r ∨ Rm r) hA1 hnl hnd'.2 hmem' I1.loc
@@ -298,7 +298,7 @@ theorem softRum_of_census (hP : SoftPre) (hC : SoftCensus) : Opt.SoftRum := by
   have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT).noLab fun l => HoonMap.get_empty l
   unfold Comp.softDone at hD
-  rw [if_neg (by rw [hM.live]; exact Bool.false_ne_true)] at hD
+  rw [ite_eq_right (by rw [hM.live]; exact Bool.false_ne_true)] at hD
   cases hl : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
   | none => rw [hl] at hD; cases hD
   | some p =>

@@ -387,13 +387,13 @@ theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
               | some S =>
                 simp only [Option.bind_some]
                 by_cases hk1 : e.kin = 1
-                · simp only [if_pos hk1]
+                · simp only [ite_eq_left hk1]
                   cases O.call st e.b true [S] tr scry with
                   | none => trivial
                   | some r => exact rfl
-                · simp only [if_neg hk1]
+                · simp only [ite_eq_right hk1]
                   by_cases hk0 : e.kin = 0
-                  · simp only [if_pos hk0]
+                  · simp only [ite_eq_left hk0]
                     cases O.call st e.b true [S] tr scry with
                     | none => trivial
                     | some r =>
@@ -408,11 +408,11 @@ theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
                             (fun h => hprx hk0 (Option.some.inj h)))⟩, hJ hk1⟩
                         | one v => exact rfl
                         | two v => exact rfl
-                  · simp only [if_neg hk0]
+                  · simp only [ite_eq_right hk0]
                     by_cases hk2 : e.kin = 2
-                    · simp only [if_pos hk2]
+                    · simp only [ite_eq_left hk2]
                       exact ⟨rfl, rfl, rfl, ⟨hA, hPa⟩, hJ hk1⟩
-                    · simp only [if_neg hk2]; trivial
+                    · simp only [ite_eq_right hk2]; trivial
 
 /-- **The hooks of a state and of a state that has the records `R` more at the call `o`** respect stores that
 agree below `N`: when the nouns that the new records and the requests at the labels take apart in the second

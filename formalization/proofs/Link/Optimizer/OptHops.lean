@@ -74,10 +74,10 @@ theorem hopChainG_eq (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (L
       obtain ⟨args, o1⟩ := t
       simp only [hopChainG, hopChainT]
       by_cases h1 : getJa rev o1 = []
-      · simp only [if_pos h1]; rfl
+      · simp only [ite_eq_left h1]; rfl
       · by_cases h2 : getJa rev o1 = [o]
         · have h2' : ¬ (getJa rev o1 ≠ [o]) := fun h => h h2
-          simp only [if_neg h1, if_pos h2, if_neg h2']
+          simp only [ite_eq_right h1, ite_eq_left h2, ite_eq_right h2']
           cases HoonMap.get bl o1 with
           | none => rfl
           | some b1 =>
@@ -87,7 +87,7 @@ theorem hopChainG_eq (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (L
             | none => rfl
             | some seg => simp only [Option.bind_some]; exact hopChainG_eq bl rev onew new n o1 _ _ _
         · have h2' : getJa rev o1 ≠ [o] := h2
-          simp only [if_neg h1, if_neg h2, if_pos h2']; rfl
+          simp only [ite_eq_right h1, ite_eq_right h2, ite_eq_left h2']; rfl
     | _ => rfl
 
 /-- The gate of the `+roll`. -/
@@ -107,8 +107,8 @@ theorem hopsStepG_cases {fuel : Nat} {bl : TreapMap Hoon.mugF Blob} {rev : Treap
     (¬ o ∈ HoonSet.toList saw ∧ ∃ b, HoonMap.get bl o = some b ∧ hopChainG bl rev o new fuel o b [] saw = some r) := by
   unfold hopsStepG at h
   by_cases hm : o ∈ HoonSet.toList saw
-  · rw [if_pos hm] at h; cases h; exact Or.inl ⟨hm, rfl⟩
-  · rw [if_neg hm] at h
+  · rw [ite_eq_left hm] at h; cases h; exact Or.inl ⟨hm, rfl⟩
+  · rw [ite_eq_right hm] at h
     cases hb : HoonMap.get bl o with
     | none => rw [hb] at h; cases h
     | some b => rw [hb] at h; exact Or.inr ⟨hm, b, rfl, h⟩

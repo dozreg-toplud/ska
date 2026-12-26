@@ -347,7 +347,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have b2 : s1.g.bo + 1 ≤ s3.g.bo := P23.bo_le
     have e2 : HoonMap.get (unpM (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩).g) s1.g.bo =
         some ⟨[], [opE], Termin.hop (renJmp (unproxy s1.g.cond) n1.th)⟩ := by
-      rw [get_unpM_emitS, if_pos rfl]
+      rw [get_unpM_emitS, ite_eq_left rfl]
       show some (⟨[], [renPole (unproxy s1.g.cond) opE], Termin.hop (renJmp (unproxy s1.g.cond) n1.th)⟩ : Blob) = _
       rw [hrE s1.g.cond (fun x hx => by rw [F3c]; exact (huE x hx).2)]
     obtain ⟨K3, e3⟩ := P23.front s1.g.bo _ (Nat.lt_succ_self _) e2
@@ -483,7 +483,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨prol, s5, h5, h⟩ := bind_some h
   obtain ⟨na, s5', ha, h⟩ := bind_some h
   rw [hs] at ha
-  simp only [Bool.false_eq_true, if_false] at ha
+  simp only [Bool.false_eq_true, ite_false] at ha
   obtain ⟨nt, s6, h6, h7c⟩ := bind_some h
   have h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb) :=
     (copyLS_noSofp (D := fun _ => False) nt nb.laz).toLift h7c
@@ -569,9 +569,9 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hbo5 : S5.g.bo = s4.g.bo + 5 := by rw [hS5]; rfl
   have hb5 : ∃ bk, HoonMap.get (unpM S5.g) (s4.g.bo + 3) = some bk ∧ bk.par = [] := by
     refine ⟨hopB (s4.g.bo + 2), ?_, rfl⟩
-    rw [hS5, bornS_unpM, if_pos rfl]
+    rw [hS5, bornS_unpM, ite_eq_left rfl]
   have hso5 : HoonMap.get S5.soft (s4.g.bo + 3) = none := by
-    rw [hS5, bornS_soft, if_neg (by omega), if_neg (by omega)]
+    rw [hS5, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
     exact PB.ok.soft_none (by omega)
   -- the pass of (HOME): the bracket, then the birth; the registers of `sub-ned` are at home of the new call
   -- by the names behind the bracket (the last conclusion of `bracket_pre`, from the field `names` of the posts)
@@ -725,14 +725,14 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       · rcases hx with hx | ⟨e, he, hp', _⟩
         · cases hx
         · have he' : e ∈ [(⟨s4.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
-          rw [List.mem_singleton.1 he', bornS_sofp, if_pos rfl] at hp'
+          rw [List.mem_singleton.1 he', bornS_sofp, ite_eq_left rfl] at hp'
           cases hp'
       · have he' : e ∈ [(⟨s4.g.bo + 4, [], ⟨subNed, HoonSet.empty⟩⟩ : LazyEnt LS)] := he
         rw [List.mem_singleton.1 he'] at hp' hr
-        rw [bornS_sofp, if_pos rfl] at hp'
+        rw [bornS_sofp, ite_eq_left rfl] at hp'
         cases hp'
         exact ⟨bornRec (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none)
-          s4.g.bo, by rw [bornS_soft, if_pos rfl], Or.inl hr⟩)
+          s4.g.bo, by rw [bornS_soft, ite_eq_left rfl], Or.inl hr⟩)
   -- the view of the whole case from `rew sx R`, with no guard: an old label that is soft behind the birth was
   -- soft behind the bracket (the birth keeps the old labels), so soft in `sx`
   refine ⟨hpb, PP, VW (fun l hl h => PB.toPostN1.toPostN0.softWas hG l hl (by

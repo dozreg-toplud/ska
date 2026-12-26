@@ -89,17 +89,17 @@ def CutAv (G : BG) (N : Nat → Prop) (D T : List Nat) (o oin : Nat) (k r : Nat)
 theorem cutAv_o {G : BG} {N : Nat → Prop} {D T : List Nat} {o oin r : Nat} :
     CutAv G N D T o oin o r ↔ (Live G o r ∨ N r) := by
   unfold CutAv
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 theorem cutAv_oin {G : BG} {N : Nat → Prop} {D T : List Nat} {o oin r : Nat} (h : oin ≠ o) :
     CutAv G N D T o oin oin r ↔ (Live G o r ∨ r ∈ D ∨ N r) := by
   unfold CutAv
-  rw [if_neg h, if_pos rfl]
+  rw [ite_eq_right h, ite_eq_left rfl]
 
 theorem cutAv_mid {G : BG} {N : Nat → Prop} {D T : List Nat} {o oin k r : Nat} (h1 : k ≠ o) (h2 : k ≠ oin) :
     CutAv G N D T o oin k r ↔ (Live G o r ∨ (r ∈ D ∧ r ∉ T) ∨ N r) := by
   unfold CutAv
-  rw [if_neg h1, if_neg h2]
+  rw [ite_eq_right h1, ite_eq_right h2]
 
 /-- **(K-CUT)**: the cut of `+meet-lax` on any graph.  What is live behind at the cut block or at a block that is
 none of the six is live there before, or is a new register (`N`).
@@ -422,7 +422,7 @@ theorem erase_pair {s d x : Nat} (h : x ∈ [s, d].erase d) : x = s := by
   · subst e
     rw [List.erase_cons_head] at h
     exact List.mem_singleton.1 h
-  · rw [List.erase_cons, if_neg (by simpa using e), List.erase_cons_head] at h
+  · rw [List.erase_cons, ite_eq_right (by simpa using e), List.erase_cons_head] at h
     exact List.mem_singleton.1 h
 
 theorem aliasReads_mov {s d x : Nat} (h : x ∈ aliasReads (Pole.mov s d)) : x = s := erase_pair h

@@ -25,7 +25,7 @@
                        call='indexArmsT batt pax arms', renc='{}.jugNoun', rtype='FinMap Noun (FinMap Total.Pax Unit)',
                        hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)'],
                        pre=['have hloop := fun (r : FinMap Noun (FinMap Total.Pax Unit)) (e : indexLoopT pax batt arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms/$/^0».link lib (ctx := ctx) batt pax arms hl2 r batt pax.toNoun arms.jugNoun (by prove_fits) e rfl rfl rfl gul tr'],
-                       open='unfold indexArmsT; intro r he gul tr; by_cases hh : Ana.Treap.has (SkaModel.Jug.getJu arms batt) pax = true <;> simp only [hh, if_true, if_false, Bool.false_eq_true, Option.some.injEq] at he <;> (try have hl := hloop _ he)'),
+                       open='unfold indexArmsT; intro r he gul tr; by_cases hh : Ana.Treap.has (SkaModel.Jug.getJu arms batt) pax = true <;> simp only [hh, ite_true, ite_false, Bool.false_eq_true, Option.some.injEq] at he <;> (try have hl := hloop _ he)'),
 # the normalizing trap of `+register-template`: its context is `[s=tem ..sock]`
 's8/register-template/$/^0/$': dict(model='normTrap', call='normTrap s', partial=True, imports=['proofs.Link.Molds.Regs'],
                                    extra=['Cape.toNoun_eq_atom', 'Cape.atom_eq_toNoun'],

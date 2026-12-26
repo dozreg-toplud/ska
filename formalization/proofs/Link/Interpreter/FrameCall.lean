@@ -216,8 +216,8 @@ theorem call_sound {n k : Nat} (hK : KOK S K) (hchk : SummsOK P S K fol sm n)
       have e1 := formulaOf_sound hK eg hg
       subst e1
       by_cases hfo : fol f = true
-      · rw [if_pos hfo]; exact h3 k x hx
-      · rw [if_neg hfo]; exact ⟨.unk, by simp, trivial⟩
+      · rw [ite_eq_left hfo]; exact h3 k x hx
+      · rw [ite_eq_right hfo]; exact ⟨.unk, by simp, trivial⟩
 
 theorem slot3_cell' (h p : Noun) : slot? 3 (C h p) = some p := by
   rw [slot?_step 3 (by decide)]

@@ -119,13 +119,13 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     intro k b hb
     rw [hblk] at hb
     by_cases h1 : k = p
-    · rw [if_pos h1] at hb
+    · rw [ite_eq_left h1] at hb
       exact Or.inl ⟨h1, (Option.some.inj hb).symm⟩
-    · rw [if_neg h1] at hb
+    · rw [ite_eq_right h1] at hb
       by_cases h2 : k = m
-      · rw [if_pos h2] at hb
+      · rw [ite_eq_left h2] at hb
         exact Or.inr (Or.inl ⟨h2, (Option.some.inj hb).symm⟩)
-      · rw [if_neg h2] at hb
+      · rw [ite_eq_right h2] at hb
         exact Or.inr (Or.inr ⟨h1, h2, hb⟩)
   have hdlt : ∀ k' d, d ∈ (pre k').filterMap aliasDst → d < gB.re := by
     intro k' d hd0
@@ -150,7 +150,7 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     by_cases hx : x = 0
     · rw [hx] at hb
       unfold midView at hb
-      rw [if_pos rfl] at hb
+      rw [ite_eq_left rfl] at hb
       cases hb
       have := hop_jmp hj
       rw [this]
@@ -180,7 +180,7 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     have := (hGlt k b hb).2 i mm hdd
     omega
   · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0
-      (show HoonMap.get gM.blocks p = some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ by rw [hblk, if_pos rfl])
+      (show HoonMap.get gM.blocks p = some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ by rw [hblk, ite_eq_left rfl])
     rw [hprep, hcond] at h1
     have e1 : renFin (unproxy gB.cond) (Termin.hop ⟨[some a], m⟩) = Termin.hop ⟨[some a], m⟩ := by
       show Termin.hop ⟨[some (unproxy gB.cond a)], m⟩ = _
@@ -189,7 +189,7 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     exact h1
   · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hm0
       (show HoonMap.get gM.blocks m = some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ by
-        rw [hblk, if_neg hpm.symm, if_pos rfl])
+        rw [hblk, ite_eq_right hpm.symm, ite_eq_left rfl])
     rw [hprem, hcond] at h1
     have e1 : ([mm] : List Nat).map (unproxy gB.cond) = [mm] := by
       show [unproxy gB.cond mm] = _
@@ -202,8 +202,8 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
   · intro x hxp hxm
     unfold midView
     by_cases hx : x = 0
-    · rw [if_pos hx, if_pos hx]
-    · rw [if_neg hx, if_neg hx, hblk, if_neg hxp, if_neg hxm, hcond]
+    · rw [ite_eq_left hx, ite_eq_left hx]
+    · rw [ite_eq_right hx, ite_eq_right hx, hblk, ite_eq_right hxp, ite_eq_right hxm, hcond]
 
 set_option maxHeartbeats 3200000 in
 /-- **`MidN` behind the merge block** (see the head of the file). -/
@@ -252,13 +252,13 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     intro k b hb
     rw [hblk] at hb
     by_cases h1 : k = p
-    · rw [if_pos h1] at hb
+    · rw [ite_eq_left h1] at hb
       exact Or.inl ⟨h1, (Option.some.inj hb).symm⟩
-    · rw [if_neg h1] at hb
+    · rw [ite_eq_right h1] at hb
       by_cases h2 : k = m
-      · rw [if_pos h2] at hb
+      · rw [ite_eq_left h2] at hb
         exact Or.inr (Or.inl ⟨h2, (Option.some.inj hb).symm⟩)
-      · rw [if_neg h2] at hb
+      · rw [ite_eq_right h2] at hb
         exact Or.inr (Or.inr ⟨h1, h2, hb⟩)
   have hdlt : ∀ k' d, d ∈ (pre k').filterMap aliasDst → d < gB.re := by
     intro k' d hd0
@@ -290,7 +290,7 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     · have := hop_jmp hj
       subst this
       have hb2 : HoonMap.get gM.blocks m = some b2 := hb2
-      rw [hblk, if_neg hpm.symm, if_pos rfl] at hb2
+      rw [hblk, ite_eq_right hpm.symm, ite_eq_left rfl] at hb2
       cases hb2
       rfl
     · have := hop_jmp hj
@@ -346,8 +346,8 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
   · -- ent
     obtain ⟨b, hb, hp⟩ := hMB.ent
     by_cases hk : ent = p
-    · exact ⟨_, by rw [hblk, if_pos hk], rfl⟩
-    · exact ⟨b, by rw [hblk, if_neg hk, if_neg hentm]; exact hb, hp⟩
+    · exact ⟨_, by rw [hblk, ite_eq_left hk], rfl⟩
+    · exact ⟨b, by rw [hblk, ite_eq_right hk, ite_eq_right hentm]; exact hb, hp⟩
   · -- regs, the definitions
     intro k b hb x hx
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩

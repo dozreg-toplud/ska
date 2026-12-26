@@ -174,13 +174,13 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
     intro sub s tot h hn
     simp only [efGo] at h
     by_cases h0 : ax = 0
-    · rw [if_pos h0] at h; simp at h
-    · rw [if_neg h0] at h
+    · rw [ite_eq_left h0] at h; simp at h
+    · rw [ite_eq_right h0] at h
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
       obtain ⟨s', hp, g, hh, rfl, rfl, -⟩ := h
       have hh' : haveAx sub ax = true := by
         unfold haveO at hh
-        rw [if_neg h0] at hh
+        rw [ite_eq_right h0] at hh
         simpa using hh
       refine ⟨0 + 1, fun x hx _ => ?_⟩
       obtain ⟨v, hv⟩ := haveAx_slot ax sub x (by omega) hh' hn hx
@@ -313,7 +313,7 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
       simp [haveO] at hgot
     have hh : haveAx sr ax = true := by
       unfold haveO at hgot
-      rw [if_neg ha0] at hgot
+      rw [ite_eq_right ha0] at hgot
       simpa using hgot
     obtain ⟨nr, fr⟩ := efGo_pure (gul := A 0) hc hS q sub sr tr hrq hn
     obtain ⟨Nd, gd⟩ := ihv sub sd td hd hn
@@ -326,7 +326,7 @@ theorem efGo_static {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : 
     obtain ⟨e, he⟩ := haveAx_edit ax sr tt xx (by omega) hh nr ft'
     refine ⟨e, statV_step fun gul t k => ?_⟩
     simp only [nommStep]
-    rw [if_neg ha0]
+    rw [ite_eq_right ha0]
     refine stat_bind (st gul t k) ?_
     refine stat_bind (sx gul t k) ?_
     simp only [he]
@@ -541,10 +541,10 @@ theorem sccFold_static {code : Bell → Option Nomm} (hc : CodeOK libT code)
       have hct : (if c = b then some pt else f c) = some (true, tot) := hct
       by_cases hcb : c = b
       · subst hcb
-        rw [if_pos rfl] at hct
+        rw [ite_eq_left rfl] at hct
         cases hct
         exact evalFin_static hc hn hf he
-      · rw [if_neg hcb] at hct
+      · rw [ite_eq_right hcb] at hct
         exact hf c tot hct
 
 /-- **One SCC of the loop keeps the flag table static.** -/
@@ -555,9 +555,9 @@ theorem sccStep_static {code : Bell → Option Nomm} (hc : CodeOK libT code)
   intro c tot hct
   have hct : (if c ∈ scc then some (false, false) else ft c) = some (true, tot) := hct
   by_cases hm : c ∈ scc
-  · rw [if_pos hm] at hct
+  · rw [ite_eq_left hm] at hct
     cases hct
-  · rw [if_neg hm] at hct
+  · rw [ite_eq_right hm] at hct
     exact hf c tot hct
 
 /-- **The SCC loop of `+ska-poke` keeps the flag table static.** -/

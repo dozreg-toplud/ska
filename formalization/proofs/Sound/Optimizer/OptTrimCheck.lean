@@ -82,14 +82,14 @@ theorem brJmps_spec {g : List (Option TKey)} : ∀ (js : List Jmp) (stk stk' : S
       rw [hs] at h
       simp only at h
       by_cases e : h0 = g
-      · rw [if_pos e] at h
+      · rw [ite_eq_left e] at h
         subst e
         obtain ⟨a, b, c⟩ := brJmps_spec js stk stk' h
         refine ⟨fun j' hj' => ?_, b, fun x hx => c x (fun j' hj' => hx j' (List.mem_cons_of_mem _ hj'))⟩
         rcases List.mem_cons.mp hj' with rfl | hj'
         · exact b _ _ hs
         · exact a j' hj'
-      · rw [if_neg e] at h
+      · rw [ite_eq_right e] at h
         cases h
     | none =>
       rw [hs] at h
@@ -102,10 +102,10 @@ theorem brJmps_spec {g : List (Option TKey)} : ∀ (js : List Jmp) (stk stk' : S
       · apply b
         by_cases e : x = j.there
         · subst e; rw [hs] at hx; cases hx
-        · simp only [updA, if_neg e]; exact hx
+        · simp only [updA, ite_eq_right e]; exact hx
       · rw [c x (fun j' hj' => hx j' (List.mem_cons_of_mem _ hj'))]
         have e : x ≠ j.there := fun e => hx j List.mem_cons_self e.symm
-        simp only [updA, if_neg e]
+        simp only [updA, ite_eq_right e]
 
 /-- The invariant of the walk of the check: the blocks done so far (`pre`) that have a stack are bracketed at the
 stacks found so far. -/
@@ -123,7 +123,7 @@ theorem fwd_notMem {bl : Map Blob} {pre rest : List Nat} {o : Nat} (ht : TopoOK 
   intro hm
   rcases List.mem_append.mp hm with hm | hm
   · have h1 : (pre ++ o :: rest).idxOf j.there < pre.length := by
-      rw [List.idxOf_append, if_pos hm]; exact List.idxOf_lt_length_of_mem hm
+      rw [List.idxOf_append, ite_eq_left hm]; exact List.idxOf_lt_length_of_mem hm
     omega
   · simp only [List.mem_singleton] at hm
     rw [hm, idxOf_pre hop] at hlt

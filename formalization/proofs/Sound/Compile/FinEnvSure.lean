@@ -84,18 +84,18 @@ theorem needSoft_step {h t : NeedOrd} (ihh : AtomAt h) (iht : AtomAt t) {sur : N
         · obtain ⟨z, a, hz, s1, s2⟩ := ihh _ _ xa hh h1
           obtain ⟨⟨w, hw, cw, mw⟩, -⟩ := axis_child z hz
           refine ⟨w, a, by omega, ?_, ?_⟩
-          · rw [sureAt_step hw, if_pos cw, mw]; exact s1
+          · rw [sureAt_step hw, ite_eq_left cw, mw]; exact s1
           · rw [slot?_cap hw]
             show slot? (mas w) (if cap w = 2 then xa else xb) = _
-            rw [if_pos cw, mw]; exact s2
+            rw [ite_eq_left cw, mw]; exact s2
         · obtain ⟨z, a, hz, s1, s2⟩ := iht _ _ xb ht h1
           obtain ⟨-, ⟨w, hw, cw, mw⟩⟩ := axis_child z hz
           have hne : ¬ cap w = 2 := by rw [cw]; decide
           refine ⟨w, a, by omega, ?_, ?_⟩
-          · rw [sureAt_step hw, if_neg hne, mw]; exact s1
+          · rw [sureAt_step hw, ite_eq_right hne, mw]; exact s1
           · rw [slot?_cap hw]
             show slot? (mas w) (if cap w = 2 then xa else xb) = _
-            rw [if_neg hne, mw]; exact s2
+            rw [ite_eq_right hne, mw]; exact s2
 
 /-- **Where `+need-soft` is false and the subject lacks a part of the need, `+sure-at` is `&` at an axis where
 the subject is an atom.** -/

@@ -98,13 +98,13 @@ theorem softWalks_reg (B lo0 : Nat) : ∀ (wal : List SoftWalk) (nxt : Nat) (g :
       obtain ⟨x, b, hx, hb, hdf, hlx⟩ := d2 hn
       refine ⟨x, b, by omega, hb, hdf, ?_⟩
       show (if x < g1.bo then lo1 x else lo2 x) = lo0
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
       exact hlx
     · obtain ⟨x, b, hx, hb, hdf, hlx⟩ := d1 w' hw' hn
       have hx1 : x < g1.bo := R1.lab x b hb
       refine ⟨x, b, hx, by rw [R2.keep x hx1]; exact hb, hdf, ?_⟩
       show (if x < g1.bo then lo1 x else lo2 x) = lo0
-      rw [if_pos hx1]
+      rw [ite_eq_left hx1]
       exact hlx
 
 /-! ## The chain of the tries -/
@@ -138,8 +138,8 @@ theorem seg_reg {L0 e B lo0 : Nat} {g g' : Comp.Gen TM} {src dfs : Nat → Prop}
     intro x hx
     unfold prevL
     by_cases c : x = L0 + 1
-    · rw [if_pos c]; exact ⟨by omega, Or.inl rfl⟩
-    · rw [if_neg c]; exact ⟨by omega, Or.inr (by omega)⟩
+    · rw [ite_eq_left c]; exact ⟨by omega, Or.inl rfl⟩
+    · rw [ite_eq_right c]; exact ⟨by omega, Or.inr (by omega)⟩
   have hbd : ∀ x b, g.bo ≤ x → HoonMap.get g'.blocks x = some b → blockDefs b = b.body.filterMap aliasDst := by
     intro x b hx hb
     show b.par ++ b.body.filterMap aliasDst = _
@@ -159,8 +159,8 @@ theorem seg_reg {L0 e B lo0 : Nat} {g g' : Comp.Gen TM} {src dfs : Nat → Prop}
         · omega
         · unfold prevL at hlt p2 ⊢
           by_cases c' : x = L0 + 1
-          · rw [if_pos c'] at p2; omega
-          · rw [if_neg c'] at hlt; omega
+          · rw [ite_eq_left c'] at p2; omega
+          · rw [ite_eq_right c'] at hlt; omega
   · intro x b i r hx hb hr
     rcases h.reads x b i r hx hb hr with c | ⟨y, b', hy, hb', hd⟩
     · exact Or.inr (Or.inr (Or.inl c))

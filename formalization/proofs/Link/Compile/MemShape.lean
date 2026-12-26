@@ -129,12 +129,12 @@ theorem memShapePre_run {outC : Noun} (must : Bool) (capeN datN folN keepN mlN t
   unfold memShapeL
   cases must
   · unfold colAx at hl1
-    simp only [Bool.false_eq_true, if_false] at hl1
+    simp only [Bool.false_eq_true, ite_false] at hl1
     unfold modeN
     simp [nock_exec, eqCode_self, eqCode, hc1, hc2, hc3, hi1, hi2, hi3, hr1, hr2, hr3, hl1, hl2, hl3, hb1, hb2, hb3,
       hs1, hs2, hs3]
   · unfold colAx at hl1
-    simp only [if_true] at hl1
+    simp only [ite_true] at hl1
     unfold modeN
     simp [nock_exec, eqCode_self, eqCode, hc1, hc2, hc3, hi1, hi2, hi3, hr1, hr2, hr3, hl1, hl2, hl3, hb1, hb2, hb3,
       hs1, hs2, hs3]

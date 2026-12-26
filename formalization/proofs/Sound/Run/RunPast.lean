@@ -54,10 +54,10 @@ theorem pastL_cases (cod : Bell → Option Bool) (nex : NextL LS) (nom : Nomm) (
       nex' = pastNex s nex) := by
   unfold pastL at h
   by_cases he : sureEmpty nex.laz.sure = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     simp [liftS, pure, StateT.pure] at h
     exact Or.inl ⟨h.1.symm, h.2.symm, Or.inl he⟩
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     cases hh : hinted cod nom with
     | none => rw [hh] at h; simp [liftS] at h
     | some b =>
@@ -91,7 +91,7 @@ theorem Names.past {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) (
     Names sa (pastS s t region) R E :=
   h.trans
     (Names.newBare hok (sb := pastS s t region) rfl rfl
-      (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+      (fun x hx => by rw [pastS_get, ite_eq_right (Nat.ne_of_lt hx)])
       (fun x b hx hb y hy => by
         rw [pastS_get] at hb
         split at hb
@@ -106,7 +106,7 @@ theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht :
     (by simp [Opt.finRegs, Opt.jmpRegs, ha]) (by simp [finTargets]; exact hts)
   have d1 := a.dom.tagged s.g.bo region (fun b0 hb t' ht' => by
     have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop t⟩) s.g.bo = some b0 := hb
-    rw [HoonMap.get_put, if_pos rfl] at hb'
+    rw [HoonMap.get_put, ite_eq_left rfl] at hb'
     cases hb'
     simp [finTargets] at ht'
     subst ht'; exact hts) (fun k c hc => ⟨Nat.ne_of_lt (h.last_lt hc), h.plain_lt hc⟩)
@@ -120,7 +120,7 @@ theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht :
       show o < s.g.bo + 1
       by_cases h1 : o = s.g.bo
       · omega
-      · rw [if_neg h1] at hx'
+      · rw [ite_eq_right h1] at hx'
         have := h.tagl o x hx'; omega)
 
 /-- The registers of the need that `+past` hands back are those of its argument, in the same order. -/
@@ -168,8 +168,8 @@ theorem RunNexS_past {s : GenSf TM} (hok : StOK s) (nex : NextL LS) (region : Li
   have ep : entries subj (pastNex s nex).laz f = ⟨s.g.bo, nex.laz.sure, subj, f⟩ :: entries subj nex.laz f := rfl
   have es : (pastNex s nex).laz.sure = Sure.bunt := rfl
   have key := RunS_hop_need (gul := gul) (s' := pastS s nex.th region) hok
-    (fun o ho => by rw [pastS_get, if_neg (by omega)]) s.g.bo nex.th.there b
-    (by rw [pastS_get, if_pos rfl, renBlob_hop _ _ ha])
+    (fun o ho => by rw [pastS_get, ite_eq_right (by omega)]) s.g.bo nex.th.there b
+    (by rw [pastS_get, ite_eq_left rfl, renBlob_hop _ _ ha])
     (hok.soft_none (Nat.le_refl _)) hb hpar w w.frames subj f nex.laz rs
     (about subj s.g.bo (pastNex s nex).laz f ++ riders s.g.bo rs) []
     [⟨s.g.bo, Sure.bunt, subj, f⟩] [] ⟨s.g.bo, nex.laz.sure, subj, f⟩
@@ -240,16 +240,16 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
     have eo : ∀ q ∈ entries (A 0) nex0.laz whole, q.o < s4.g.bo := fun q hq => (P.ent q hq).2.lt P.ok
     have U : ∀ x, x < s4.g.bo →
         HoonMap.get (unpM (pastS s4 nex0.th region).g) x = HoonMap.get (unpM s4.g) x := fun x hx => by
-      rw [pastS_get, if_neg (by omega)]
+      rw [pastS_get, ite_eq_right (by omega)]
     have T : ∀ x, x < s4.g.bo →
         HoonMap.get (pastS s4 nex0.th region).g.tags x = HoonMap.get s4.g.tags x := fun x hx => by
-      rw [pastS_tags, if_neg (by omega)]
+      rw [pastS_tags, ite_eq_right (by omega)]
     have mem : ∀ q, q ∈ entries (A 0) (pastNex s4 nex0).laz whole ↔
         q = ⟨s4.g.bo, nex0.laz.sure, A 0, whole⟩ ∨ q ∈ entries (A 0) nex0.laz whole := fun q => by
       rw [entries_past]; exact List.mem_cons
     have no : HoonMap.get s4.sofp s4.g.bo = none := P.ok.sofp_none (Nat.le_refl _)
     have hnew : HoonMap.get (unpM (pastS s4 nex0.th region).g) s4.g.bo =
-        some (renBlob (unproxy s4.g.cond) ⟨[], [], Termin.hop nex0.th⟩) := by rw [pastS_get, if_pos rfl]
+        some (renBlob (unproxy s4.g.cond) ⟨[], [], Termin.hop nex0.th⟩) := by rw [pastS_get, ite_eq_left rfl]
     -- (G), (K): the new block has no op
     have hK5 : CelKeep s4 (pastS s4 nex0.th region) := fun o ho h => (h.emitS_old ho _).same rfl
     have hN5 : CelLab (pastS s4 nex0.th region) s4.g.bo :=
@@ -375,7 +375,7 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             rcases (mem q).1 hq with rfl | hq
             · rcases ht' with ht' | ⟨p, hp, _⟩
               · have ht2 : HoonMap.get (pastS s4 nex0.th region).g.tags s4.g.bo = some t := ht'
-                rw [pastS_tags, if_pos rfl] at ht2
+                rw [pastS_tags, ite_eq_left rfl] at ht2
                 exact Or.inl (by rw [← Option.some.inj ht2]; exact List.suffix_refl _)
               · have hp2 : HoonMap.get s4.sofp s4.g.bo = some p := hp
                 rw [no] at hp2; cases hp2

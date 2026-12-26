@@ -123,12 +123,12 @@ variable {code : Bell → Option Nomm} {c : Nat}
 theorem capB_askN_bare {f : Noun} (hb : isBare f = true) (m : Nat) (t : Trace) (u : Noun) :
     (capB code gul c).askN m t u f = minkF libT gul (min m (c + 1)) t u f := by
   show minkF libT gul (if isBare f = true then min m (c + 1) else min m c) t u f = _
-  rw [if_pos hb]
+  rw [ite_eq_left hb]
 
 theorem capB_askN_plain {f : Noun} (hb : ¬ isBare f = true) (m : Nat) (t : Trace) (u : Noun) :
     (capB code gul c).askN m t u f = minkF libT gul (min m c) t u f := by
   show minkF libT gul (if isBare f = true then min m (c + 1) else min m c) t u f = _
-  rw [if_neg hb]
+  rw [ite_eq_right hb]
 
 /-- **What `+mink` returns with a fuel `n ≤ c + 1` on the formula of an annotated nomm, under `%bare` or not, the
 reference over the answers of the forward half returns** at some fuel. -/
@@ -203,7 +203,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         have hr' : minkF libT gul c t x b.fol = some r := capM_ask_mink hc hb hx hr
         have hv' := up hv
         have hL : LegitCall code need b false vals :=
-          ⟨by rw [hb]; rfl, by rw [if_neg (by decide)]; exact ⟨x, hx, hv'⟩⟩
+          ⟨by rw [hb]; rfl, by rw [ite_eq_right (by decide)]; exact ⟨x, hx, hv'⟩⟩
         rw [legitCut_call_in _ hL]
         cases hn : need b with
         | none => rw [hn] at hv'; cases hv'
@@ -226,7 +226,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
           exact ⟨hsame r r2 (s1.trans s2), rfl⟩
       subj := fun st b nm x t r m _ hb hx hr _ => by
         have hr' : minkF libT gul c t x b.fol = some r := capM_ask_mink hc hb hx hr
-        have hL : LegitCall code need b true [x] := ⟨by rw [hb]; rfl, by rw [if_pos rfl]; exact ⟨x, rfl, hx⟩⟩
+        have hL : LegitCall code need b true [x] := ⟨by rw [hb]; rfl, by rw [ite_eq_left rfl]; exact ⟨x, rfl, hx⟩⟩
         rw [legitCut_call_in _ hL, minkO_subj, hr']
         exact ⟨rfl, rfl⟩
       soft := fun st b nm nd x y t r m _ hb hn hx hy hr _ => by
@@ -234,7 +234,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         obtain ⟨r1, h1, s1⟩ := minkO_two hB hb (hle b nd hn) hx (Reb.fits hx hy)
           (Drv.agO_of_sameOn nd _ _ (Reb.sameOn hy)) gul t hr'
         have hL : LegitCall code need b true [y] :=
-          ⟨by rw [hb]; rfl, by rw [if_pos rfl]; exact ⟨y, rfl, Reb.fits hx hy⟩⟩
+          ⟨by rw [hb]; rfl, by rw [ite_eq_left rfl]; exact ⟨y, rfl, Reb.fits hx hy⟩⟩
         rw [legitCut_call_in _ hL, minkO_subj, h1]
         exact ⟨hsame r r1 s1, rfl⟩
       nok := fun st u f r m _ hr => by
@@ -265,7 +265,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
                 exact key x
               | cons _ _ => exact ⟨rfl, rfl⟩
           | false =>
-            simp only [minkO, Bool.false_eq_true, if_false]
+            simp only [minkO, Bool.false_eq_true, ite_false]
             split
             · exact key _
             · exact ⟨rfl, rfl⟩

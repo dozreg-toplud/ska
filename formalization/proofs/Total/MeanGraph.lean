@@ -226,15 +226,15 @@ variable {D : MD}
 
 theorem MD.g1_old {x : Nat} (h1 : x ≠ D.plain) (h2 : x ≠ D.N) : D.G1 x = D.G0 x := by
   show (if x = D.plain ∨ x = D.N then D.G4 x else D.G0 x) = _
-  rw [if_neg (fun h => h.elim h1 h2)]
+  rw [ite_eq_right (fun h => h.elim h1 h2)]
 
 theorem MD.g2_old {x : Nat} (h1 : x ≠ D.head) (h2 : ¬ (D.gp.bo ≤ x ∧ x < D.gL.bo)) : D.G2 x = D.G1 x := by
   show (if x = D.head ∨ (D.gp.bo ≤ x ∧ x < D.gL.bo) then D.G4 x else D.G1 x) = _
-  rw [if_neg (fun h => h.elim h1 h2)]
+  rw [ite_eq_right (fun h => h.elim h1 h2)]
 
 theorem MD.g3_old {x : Nat} (h1 : x ≠ D.last) (h2 : ¬ (D.gj.bo ≤ x ∧ x < D.gW.bo)) : D.G3 x = D.G2 x := by
   show (if x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo) then D.G4 x else D.G2 x) = _
-  rw [if_neg (fun h => h.elim h1 h2)]
+  rw [ite_eq_right (fun h => h.elim h1 h2)]
 
 /-- The labels, for `omega`. -/
 theorem MeanCx.lbl (C : MeanCx D) : D.plain + 2 = D.o ∧ D.last + 1 = D.o ∧ D.head = D.o + 1 ∧ D.ep < D.plain ∧
@@ -252,12 +252,12 @@ theorem MeanCx.rg (C : MeanCx D) : D.B ≤ D.M ∧ D.gj.re = D.M + 1 ∧ D.gj.re
 
 theorem MeanCx.g1_p (C : MeanCx D) : D.G1 D.plain = some ⟨[], [D.hmp], Termin.hop ⟨[none], D.N⟩⟩ := by
   show (if D.plain = D.plain ∨ D.plain = D.N then D.G4 D.plain else D.G0 D.plain) = _
-  rw [if_pos (Or.inl rfl)]
+  rw [ite_eq_left (Or.inl rfl)]
   exact C.h4p
 
 theorem MeanCx.g1_J (C : MeanCx D) : D.G1 D.N = some ⟨[D.M], [], Termin.hop ⟨[], D.out⟩⟩ := by
   show (if D.N = D.plain ∨ D.N = D.N then D.G4 D.N else D.G0 D.N) = _
-  rw [if_pos (Or.inr rfl)]
+  rw [ite_eq_left (Or.inr rfl)]
   exact C.h4J
 
 theorem MeanCx.x1 (C : MeanCx D) : GExt D.G0 D.G1 (· = D.N) (homeOf (· = D.N) D.plain)
@@ -326,13 +326,13 @@ theorem MeanCx.g1_h (C : MeanCx D) : D.G1 D.head = some D.bh := by
 
 theorem MeanCx.g2_h (C : MeanCx D) : D.G2 D.head = some D.bh' := by
   show (if D.head = D.head ∨ (D.gp.bo ≤ D.head ∧ D.head < D.gL.bo) then D.G4 D.head else D.G1 D.head) = _
-  rw [if_pos (Or.inl rfl)]
+  rw [ite_eq_left (Or.inl rfl)]
   exact C.h4h
 
 theorem MeanCx.g2_new (C : MeanCx D) {x : Nat} (h1 : D.gp.bo ≤ x) (h2 : x < D.gL.bo) :
     D.G2 x = (HoonMap.get D.gL.blocks x).map (renBlob D.u) := by
   show (if x = D.head ∨ (D.gp.bo ≤ x ∧ x < D.gL.bo) then D.G4 x else D.G1 x) = _
-  rw [if_pos (Or.inr ⟨h1, h2⟩)]
+  rw [ite_eq_left (Or.inr ⟨h1, h2⟩)]
   exact C.h4c x h1 h2
 
 theorem MeanCx.g2_newB (C : MeanCx D) {x : Nat} {b0 : Blob} (h1 : D.gp.bo ≤ x)
@@ -968,13 +968,13 @@ theorem MeanCx.g2_reg (C : MeanCx D) {k : Nat} {b : Blob} (h : D.G2 k = some b) 
 
 theorem MeanCx.g3_l (C : MeanCx D) : D.G3 D.last = some D.bl' := by
   show (if D.last = D.last ∨ (D.gj.bo ≤ D.last ∧ D.last < D.gW.bo) then D.G4 D.last else D.G2 D.last) = _
-  rw [if_pos (Or.inl rfl)]
+  rw [ite_eq_left (Or.inl rfl)]
   exact C.h4l
 
 theorem MeanCx.g3_new (C : MeanCx D) {x : Nat} (h1 : D.gj.bo ≤ x) (h2 : x < D.gW.bo) :
     D.G3 x = (HoonMap.get D.gW.blocks x).map (renBlob D.u) := by
   show (if x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo) then D.G4 x else D.G2 x) = _
-  rw [if_pos (Or.inr ⟨h1, h2⟩)]
+  rw [ite_eq_left (Or.inr ⟨h1, h2⟩)]
   exact C.h4w x h1 h2
 
 theorem MeanCx.g3_cases (C : MeanCx D) {x : Nat} {b : Blob} (h : D.G3 x = some b) :
@@ -1313,15 +1313,15 @@ theorem MeanCx.x4 (C : MeanCx D) :
     intro x h1 h2 h3
     by_cases c3 : x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo)
     · show D.G4 x = (if x = D.last ∨ (D.gj.bo ≤ x ∧ x < D.gW.bo) then D.G4 x else D.G2 x)
-      rw [if_pos c3]
+      rw [ite_eq_left c3]
     · rw [MD.g3_old (fun h => c3 (Or.inl h)) (fun h => c3 (Or.inr h))]
       by_cases c2 : x = D.head ∨ (D.gp.bo ≤ x ∧ x < D.gL.bo)
       · show D.G4 x = (if x = D.head ∨ (D.gp.bo ≤ x ∧ x < D.gL.bo) then D.G4 x else D.G1 x)
-        rw [if_pos c2]
+        rw [ite_eq_left c2]
       · rw [MD.g2_old (fun h => c2 (Or.inl h)) (fun h => c2 (Or.inr h))]
         by_cases c1 : x = D.plain ∨ x = D.N
         · show D.G4 x = (if x = D.plain ∨ x = D.N then D.G4 x else D.G0 x)
-          rw [if_pos c1]
+          rw [ite_eq_left c1]
         · rw [MD.g1_old (fun h => c1 (Or.inl h)) (fun h => c1 (Or.inr h))]
           exact C.h4o x (fun h => c1 (Or.inl h)) (fun h => c1 (Or.inr h)) (fun h => c2 (Or.inl h))
             (fun h => c2 (Or.inr h)) (fun h => c3 (Or.inl h)) (fun h => c3 (Or.inr h)) h1 h2 h3

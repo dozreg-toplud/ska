@@ -212,20 +212,20 @@ theorem frontO_addOps {D : Nat → Prop} {o : Nat} {K : List Pole} {g g' : Gen T
       have key : ∀ (z r : Nat), r ∈ opDsts (if z = o then K else []) → z = o ∧ r ∈ opDsts K := by
         intro z r hz
         by_cases e : z = o
-        · rw [if_pos e] at hz; exact ⟨e, hz⟩
-        · rw [if_neg e] at hz; exact (List.not_mem_nil hz).elim
+        · rw [ite_eq_left e] at hz; exact ⟨e, hz⟩
+        · rw [ite_eq_right e] at hz; exact (List.not_mem_nil hz).elim
       refine ⟨fun x => if x = o then K else [], fun x => ?_, fun x => ?_, fun x y r hx hy => ?_,
         fun x d hx => hD d (key x d hx).2⟩
       · show HoonMap.get (HoonMap.put g.blocks o { b0 with body := K ++ b0.body }) x = _
         simp only [HoonMap.get_put]
         by_cases hxo : x = o
         · subst hxo; simp [hb]
-        · simp only [hxo, if_false]
+        · simp only [hxo, ite_false]
           cases HoonMap.get g.blocks x <;> rfl
       · show (opDsts (if x = o then K else [])).Nodup
         by_cases e : x = o
-        · rw [if_pos e]; exact hn
-        · rw [if_neg e]; exact List.nodup_nil
+        · rw [ite_eq_left e]; exact hn
+        · rw [ite_eq_right e]; exact List.nodup_nil
       · rw [(key x r hx).1, (key y r hy).1]
 
 /-- `+add-ops` of ops into registers of `l`. -/
@@ -362,7 +362,7 @@ theorem lookPath_once : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : Lis
         obtain ⟨_, hnd2, hd1⟩ := List.nodup_append.1 hnd
         obtain ⟨hndp, hndq, hdpq⟩ := List.nodup_append.1 hnd2
         by_cases hc : cap axe = 2
-        · simp only [hc, if_true] at h
+        · simp only [hc, ite_true] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -383,7 +383,7 @@ theorem lookPath_once : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : Lis
               · rcases (dK y hy).1 with h0 | h0
                 · exact hdpq y h0 y hmem rfl
                 · have := hlt' y (List.mem_append_right _ (List.mem_append_right _ hmem)); omega
-        · simp only [hc, if_false] at h
+        · simp only [hc, ite_false] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -429,13 +429,13 @@ theorem lookFold_once : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : 
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         exact ⟨⟨[], rfl, List.nodup_nil, fun x hx => (List.not_mem_nil hx).elim⟩, Nat.le_refl _, hnd,
           fun y hy => Or.inl hy⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           obtain ⟨hre, _, hn1, ho⟩ := lookPath_out (by omega) hs hnd hlt
           exact ⟨lookPath_once a (by omega) n lop g g1 n1 lop1 hs hnd hlt, hre, hn1, ho⟩
     obtain ⟨⟨K1, e1, nd1, d1⟩, hre1, hn1, ho1⟩ := step
@@ -636,8 +636,8 @@ theorem kernBoth_once {h t : Need} {kh kt : Nat → List Pole → CM TM (List Po
     (fun x hx => by have := hreg x (List.mem_append_left _ hx); show x < g2.re + 1; omega)
   have le2' : g2.re + 1 ≤ g4.re := le2
   by_cases hrd : r = d
-  · rw [if_pos hrd] at hk; simp [crashM] at hk
-  · rw [if_neg hrd] at hk
+  · rw [ite_eq_left hrd] at hk; simp [crashM] at hk
+  · rw [ite_eq_right hrd] at hk
     have hk' : some ((_ : List Pole), g4) = some (ops', g') := hk
     cases hk'
     obtain ⟨Ka, ea, na, da⟩ : ∃ Ka, (if ops1 ≠ ops then Pole.tal d g.re :: ops1 else ops1) = Ka ++ ops ∧

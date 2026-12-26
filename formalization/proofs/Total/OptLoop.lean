@@ -68,7 +68,7 @@ theorem structLoop_total (ρ : Nat → Nat) (L : List Nat) : ∀ (bl : Map Blob)
     obtain ⟨e5, I5, t5, l5⟩ := hF5 fuel n' (by omega) (by omega)
     refine ⟨?_, I5, t5, lexLe_trans l5 l13⟩
     simp only [Opt.structLoop, hF1 fuel (by omega), Option.bind_some, h2, hF3 fuel (by omega), hc',
-      Bool.not_true, Bool.false_eq_true, if_false, hF4 fuel (by omega), e5]
+      Bool.not_true, Bool.false_eq_true, ite_false, hF4 fuel (by omega), e5]
 
 end
 

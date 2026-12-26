@@ -51,8 +51,8 @@ theorem memberDone_str {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Be
     refine ⟨_, hs, ?_⟩
     intro np' e
     by_cases c : np = r.needNew
-    · rw [if_pos c] at e; cases e
-    · rw [if_neg c] at e; cases e; exact ⟨p, rfl, hk⟩
+    · rw [ite_eq_left c] at e; cases e
+    · rw [ite_eq_right c] at e; cases e; exact ⟨p, rfl, hk⟩
 
 /-- `finish` that returns has run its four steps. -/
 theorem finishS_parts {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r : MemRes LS} {pes : Option NeedOrd}

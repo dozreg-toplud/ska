@@ -298,7 +298,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   have b2 : ∀ q ∈ entries (A 0) second whole, q.o < s.g.bo := fun q hq => EntAt.lt hok (C.ent q hq)
   have frm : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) second whole, q.o ≠ x) →
       HoonMap.get (unpM gb) x = HoonMap.get (unpM s.g) x := fun x hx hno => by
-    rw [hunp x, U1, if_neg (Nat.ne_of_lt hx), triK_nil_of (fun t ht e => by
+    rw [hunp x, U1, ite_eq_right (Nat.ne_of_lt hx), triK_nil_of (fun t ht e => by
       rcases X.blk t ht with h | ⟨_, h⟩
       · omega
       · exact hno _ h e)]
@@ -307,7 +307,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       ∃ b', HoonMap.get (unpM gb) x = some b' ∧ b'.par = b.par := fun x b hb => by
     have hx := unpM_lt hok (by rw [hb]; rfl)
     refine ⟨⟨b.par, triK T x ++ b.body, b.fin⟩, ?_, rfl⟩
-    rw [hunp x, U1, if_neg (Nat.ne_of_lt hx), hb]; rfl
+    rw [hunp x, U1, ite_eq_right (Nat.ne_of_lt hx), hb]; rfl
   have hPN : (lazyRegs nex.laz).Perm ((T.flatMap fun t => flattenNeed t.n) ++ regsOf U) := by
     have := regsOf_perm X.news
     rwa [regsOf_about, regsOf_append, regsOf_triNew] at this
@@ -346,7 +346,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     · exact Or.inr ⟨q, X.stay q h, rfl, hr⟩
   rw [show nex = ⟨nex.laz, jmp0 s.g.bo⟩ from by rw [← X.th]]
   refine ⟨hok', rfl, rfl, by show s.g.bo ≤ gb.bo; omega, hre', htg, hcd, frm, keep, rfl, Nat.le_refl _,
-    ⟨_, by show HoonMap.get (unpM gb) s.g.bo = _; rw [hunp, U1, if_pos rfl]; rfl, rfl⟩, ?_, hregs, hndN, ?_,
+    ⟨_, by show HoonMap.get (unpM gb) s.g.bo = _; rw [hunp, U1, ite_eq_left rfl]; rfl, rfl⟩, ?_, hregs, hndN, ?_,
     fun k e hke => Or.inl (by rw [← hcd]; exact hke), ?_,
     (Jmps.emit s (T := fun t => t = first.th.there) ⟨[], [], Termin.hop first.th⟩ (fun t ht => by
       simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
@@ -461,7 +461,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     have hUl : (U.filter lab).Perm ((entries (A 0) nex.laz whole).filter lab) := by
       have h1 := (X.news.filter lab).symm
       rw [List.filter_append, hTnew, List.nil_append, about_eq, List.filter_cons] at h1
-      rwa [if_neg (by rw [hlab]; show ¬ (HoonMap.get s.sofp s.g.bo).isSome = true; rw [hbo_no]; simp)] at h1
+      rwa [ite_eq_right (by rw [hlab]; show ¬ (HoonMap.get s.sofp s.g.bo).isSome = true; rw [hbo_no]; simp)] at h1
     obtain ⟨U', hU'⟩ : ∃ U' : List Req,
         U' = U.filter (fun q => !lab q) ++ (entries (A 0) nex.laz whole).filter lab := ⟨_, rfl⟩
     have hUU : U.Perm U' := by
@@ -546,7 +546,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       RunS (gul := gul) w (hopS s first.th) (jmp0 s.g.bo) (riders s.g.bo ((first.laz, v, F) :: (second, v, F) :: rs))
     rw [RunS_reqEqU (s := ⟨gb, s.soft, s.sofp⟩) w _ eN lN, RunS_reqEqU (s := hopS s first.th) w _ eO lO]
     refine hrun w s.g.bo v f [] (U'.map (reV v f) ++ riders s.g.bo rs) (hok.soft_none (Nat.le_refl _))
-      ⟨_, by rw [U1, if_pos rfl], rfl⟩ (fun q hq x hx => ?_)
+      ⟨_, by rw [U1, ite_eq_left rfl], rfl⟩ (fun q hq x hx => ?_)
     simp only [List.nil_append, List.mem_append] at hq
     rcases hq with (hq | hq) | hq
     · obtain ⟨q0, hq0, rfl⟩ := List.mem_map.1 hq

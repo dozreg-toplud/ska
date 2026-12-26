@@ -68,9 +68,9 @@ theorem sweepLoop_fuel (st : SkaState M R) (was : M Ident Unit) :
   | n + 1, seen, (i, k :: ks) :: rest, out => fun a h => by
     simp only [sweepLoop] at h ⊢
     by_cases hc : Treap.has seen k = true ∨ Treap.has was k = false
-    · rw [if_pos hc] at h ⊢
+    · rw [ite_eq_left hc] at h ⊢
       exact sweepLoop_fuel st was n _ _ _ a h
-    · rw [if_neg hc] at h ⊢
+    · rw [ite_eq_right hc] at h ⊢
       exact sweepLoop_fuel st was n _ _ _ a h
 
 theorem liveLoop_fuel (st : SkaState M R) (members : M Ident Unit) :
@@ -81,9 +81,9 @@ theorem liveLoop_fuel (st : SkaState M R) (members : M Ident Unit) :
   | n + 1, i :: q, live => fun a h => by
     simp only [liveLoop] at h ⊢
     by_cases hc : Treap.has live i = true ∨ Treap.has members i = false
-    · rw [if_pos hc] at h ⊢
+    · rw [ite_eq_left hc] at h ⊢
       exact liveLoop_fuel st members n _ _ a h
-    · rw [if_neg hc] at h ⊢
+    · rw [ite_eq_right hc] at h ⊢
       exact liveLoop_fuel st members n _ _ a h
 
 theorem sweep_fuel (n : Nat) (id : Ident) (was : M Ident Unit) (st : SkaState M R) :
@@ -102,9 +102,9 @@ theorem pruneLoop_fuel (g : Callgraph M) :
   | n + 1, i :: q, out => fun a h => by
     simp only [pruneLoop] at h ⊢
     by_cases hc : Treap.has out i = true
-    · rw [if_pos hc] at h ⊢
+    · rw [ite_eq_left hc] at h ⊢
       exact pruneLoop_fuel g n _ _ a h
-    · rw [if_neg hc] at h ⊢
+    · rw [ite_eq_right hc] at h ⊢
       exact OLe.bind (OLe.refl _) (fun d => pruneLoop_fuel g n _ _) a h
 
 /-! ## Each step is monotone in the arms it calls -/
@@ -208,8 +208,8 @@ theorem passStep_le (n : Nat) {ml ml' : MemGo M R} {pl pl' : PassGo M R}
   split
   · exact OLe.refl _
   · by_cases hc : r.1.2 = false ∧ r.2.next = st.next
-    · rw [if_pos hc, if_pos hc]; exact passEnd_le n hpl _ _ _ _
-    · rw [if_neg hc, if_neg hc]; exact hpl _ _ _ _
+    · rw [ite_eq_left hc, ite_eq_left hc]; exact passEnd_le n hpl _ _ _ _
+    · rw [ite_eq_right hc, ite_eq_right hc]; exact hpl _ _ _ _
 
 theorem cullPass_le (n : Nat) {pl pl' : PassGo M R}
     (hpl : ∀ id index pass st, OLe (pl id index pass st) (pl' id index pass st))

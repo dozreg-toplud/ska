@@ -179,18 +179,18 @@ theorem tag_walk (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) (s 
           j ∈ getJmps (Termin.eqq l r ⟨[], t.hit⟩ ⟨[], t.miss⟩) := by
         intro j hj; subst hj; split <;> simp [getJmps]
       by_cases e : h = A t.c
-      · rw [if_pos e] at htk2
+      · rw [ite_eq_left e] at htk2
         obtain ⟨bh, hbh⟩ := Option.isSome_iff_exists.mp (hhit t List.mem_cons_self)
         have tgt : tagTarget (t :: rest) mis (Noun.cell h tl) = t.hit := by
-          simp only [tagTarget, chainPick_cons, if_pos e]
+          simp only [tagTarget, chainPick_cons, ite_eq_left e]
         rw [tgt]
         refine ⟨_, R2, bh, hbh, Steps.step s1 (steps_trans hs2 (Steps.step (Step.jump rfl rfl rfl htk2 hbh)
           (Steps.refl _))), Reach.jump (j := ⟨[], t.hit⟩) hry hby (by simp [getJmps]), fun k hk => hfr2 k (hregs k hk).1 (hregs k hk).2.1⟩
-      · rw [if_neg e] at htk2
+      · rw [ite_eq_right e] at htk2
         obtain ⟨es3, R', bT, hbT, hsT, hrT, hfr⟩ := tail ⟨t.y, ⟨[], [], Termin.eqq l r ⟨[], t.hit⟩ ⟨[], t.miss⟩⟩, [], R2,
           x.t, x.st⟩ _ rfl rfl rfl htk2 rs2 hry hby rfl (by simp [getJmps])
         have tgt : tagTarget (t :: rest) mis (Noun.cell h tl) = tagTarget rest mis (Noun.cell h tl) := by
-          simp only [tagTarget, chainPick_cons, if_neg e]
+          simp only [tagTarget, chainPick_cons, ite_eq_right e]
         rw [tgt]
         refine ⟨_, R', bT, hbT, Steps.step s1 (steps_trans hs2 hsT), hrT, fun k hk => ?_⟩
         rw [hfr k (hregs k hk).2.2]
@@ -210,7 +210,7 @@ theorem treeGo_good (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) 
       obtain rfl : n = n' := Nat.succ.inj heq
       by_cases hd' : d' = d
       · subst hd'
-        simp only [if_true] at h
+        simp only [ite_true] at h
         cases hg : HoonMap.get c.blocks (if ltOf c0 v then l else r) with
         | none => simp [hg] at h
         | some b'' =>
@@ -231,7 +231,7 @@ theorem treeGo_good (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) 
     · rename_i n' c0 r0 d' r' hit mis heq
       by_cases hc : d' = d ∧ r' = r0 ∧ r0 ≠ d ∧ r0 ∈ rs
       · obtain ⟨rfl, rfl, hne, hin⟩ := hc
-        simp only [hne, hin, ne_eq, not_false_eq_true, and_self, if_true, Option.some.injEq] at h
+        simp only [hne, hin, ne_eq, not_false_eq_true, and_self, ite_true, Option.some.injEq] at h
         refine ⟨r', hin, A c0, ?_⟩
         have hv' : read d' (store r' (A c0) regs) = some v := by rw [read_store_other (Ne.symm hne)]; exact hv
         have hr0 : read r' (store r' (A c0) regs) = some (A c0) := read_store_self _ _ _

@@ -96,7 +96,7 @@ theorem lack_self (d : Cape) : CapeNo (Ca.lack d d) := by
   cases d with
   | yes => exact CapeNo.no
   | no => exact CapeNo.no
-  | cell bh bT => rw [lack_cell_right _ bh bT (by simp)]; rw [if_pos rfl]; exact CapeNo.no
+  | cell bh bT => rw [lack_cell_right _ bh bT (by simp)]; rw [ite_eq_left rfl]; exact CapeNo.no
 
 /-- **`+lack:ca` by a fixed cape is monotone in `CapeLe`.** -/
 theorem lack_mono : ∀ (d x y : Cape), CapeLe x y → CapeLe (Ca.lack x d) (Ca.lack y d) := by

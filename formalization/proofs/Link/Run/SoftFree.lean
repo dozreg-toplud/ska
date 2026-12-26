@@ -74,10 +74,10 @@ theorem softFreeT_eq (blocks : Map Blob) (las : Nat) (dfs : FinMap Nat Unit) (df
     unfold softFreeT softFreeF
     by_cases hi : i = las ∨ i ∈ l
     · have hi' : i = las ∨ i ∈ HoonSet.toList seen := hi.imp id (h i).2
-      rw [if_pos hi, if_pos hi']
+      rw [ite_eq_left hi, ite_eq_left hi']
       exact softFreeT_eq blocks las dfs dfn hd n todo seen l h
     · have hi' : ¬ (i = las ∨ i ∈ HoonSet.toList seen) := fun c => hi (c.imp id (h i).1)
-      rw [if_neg hi, if_neg hi']
+      rw [ite_eq_right hi, ite_eq_right hi']
       cases HoonMap.get blocks i with
       | none => rfl
       | some b =>

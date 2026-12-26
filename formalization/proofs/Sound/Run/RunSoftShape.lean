@@ -134,18 +134,18 @@ theorem tries_inner (sur : NeedOrd) (k : Sock) (e : Need) (a : Nat) :
   | this r =>
     rw [cutTops] at hp
     by_cases htop : a ≠ 0 ∧ (1 : Nat) = 1
-    · rw [if_pos htop] at hp
+    · rw [ite_eq_left htop] at hp
       rw [List.mem_singleton.1 hp] at hn
       cases hn
-    · rw [if_neg htop] at hp; cases hp
+    · rw [ite_eq_right htop] at hp; cases hp
   | pair h t =>
     rw [cutTops] at hp
     by_cases htop : a ≠ 0 ∧ (1 : Nat) = 1 ∧ sureAt a sur k = some false
-    · rw [if_pos htop] at hp
+    · rw [ite_eq_left htop] at hp
       rw [List.mem_singleton.1 hp] at hn
       cases hn
       exact hxn
-    · rw [if_neg htop] at hp
+    · rw [ite_eq_right htop] at hp
       have hx2 := tryNeed_sub hn x hxn
       rcases List.mem_append.1 hp with h1 | h1
       · exact List.mem_append_left _ (cutTops_regs sur k h _ _ p h1 x hx2)
@@ -153,11 +153,11 @@ theorem tries_inner (sur : NeedOrd) (k : Sock) (e : Need) (a : Nat) :
   | both r h t =>
     rw [cutTops] at hp
     by_cases htop : a ≠ 0 ∧ (1 : Nat) = 1 ∧ sureAt a sur k = some false
-    · rw [if_pos htop] at hp
+    · rw [ite_eq_left htop] at hp
       rw [List.mem_singleton.1 hp] at hn
       cases hn
       exact hxn
-    · rw [if_neg htop] at hp
+    · rw [ite_eq_right htop] at hp
       have hx2 := tryNeed_sub hn x hxn
       rcases List.mem_append.1 hp with h1 | h1
       · exact List.mem_append_left _ (cutTops_regs sur k h _ _ p h1 x hx2)
@@ -207,7 +207,7 @@ theorem cover_root (sur : NeedOrd) (k : Sock) : ∀ (e n : Need) (a : Nat), 1 �
   | Need.lax _ _ _ _, n, a, _, _, hl, _ => by simp [noLax] at hl
   | Need.this r, n, a, ha, hr, _, _ => by
     have htop : a ≠ 0 ∧ (1 : Nat) = 1 := ⟨by omega, rfl⟩
-    rw [cutTops, if_pos htop, coverAtS_eq]
+    rw [cutTops, ite_eq_left htop, coverAtS_eq]
     have hl : ([(a, Need.this r)] : List (Nat × Need)).reverse.lookup a = some (Need.this r) := by
       simp
     rw [hl]
@@ -226,12 +226,12 @@ theorem cover_root (sur : NeedOrd) (k : Sock) : ∀ (e n : Need) (a : Nat), 1 �
     have hnd' : (flattenNeed h ++ flattenNeed t).Nodup := hnd
     obtain ⟨nh, nt, _⟩ := List.nodup_append.1 hnd'
     by_cases htop : a ≠ 0 ∧ (1 : Nat) = 1 ∧ sureAt a sur k = some false
-    · rw [cutTops, if_pos htop, coverAtS_eq]
+    · rw [cutTops, ite_eq_left htop, coverAtS_eq]
       have hk : ([(a, Need.pair h t)] : List (Nat × Need)).reverse.lookup a = some (Need.pair h t) := by
         simp
       rw [hk]
       exact coversS_refl (Need.pair h t) (by simp [noLax, hl.1, hl.2])
-    · rw [cutTops, if_neg htop, halves_one (by omega)]
+    · rw [cutTops, ite_eq_right htop, halves_one (by omega)]
       obtain ⟨k0, k1, k2⟩ := cover_kids sur k h t a ha hnd'
         (cover_root sur k h h (2 * a) (by omega) (RootR.refl h) hl.1 nh)
         (cover_root sur k t t (2 * a + 1) (by omega) (RootR.refl t) hl.2 nt)
@@ -251,7 +251,7 @@ theorem cover_root (sur : NeedOrd) (k : Sock) : ∀ (e n : Need) (a : Nat), 1 �
         exact hnd
     obtain ⟨nh, nt, _⟩ := List.nodup_append.1 hkids
     by_cases htop : a ≠ 0 ∧ (1 : Nat) = 1 ∧ sureAt a sur k = some false
-    · rw [cutTops, if_pos htop, coverAtS_eq]
+    · rw [cutTops, ite_eq_left htop, coverAtS_eq]
       have hk : ([(a, Need.both r h t)] : List (Nat × Need)).reverse.lookup a = some (Need.both r h t) := by
         simp
       rw [hk]
@@ -262,7 +262,7 @@ theorem cover_root (sur : NeedOrd) (k : Sock) : ∀ (e n : Need) (a : Nat), 1 �
         subst e1
         simp only [coversS, Bool.and_eq_true]
         exact ⟨coversS_refl h hl.1, coversS_refl t hl.2⟩
-    · rw [cutTops, if_neg htop, halves_one (by omega)]
+    · rw [cutTops, ite_eq_right htop, halves_one (by omega)]
       obtain ⟨k0, k1, k2⟩ := cover_kids sur k h t a ha hkids
         (cover_root sur k h h (2 * a) (by omega) (RootR.refl h) hl.1 nh)
         (cover_root sur k t t (2 * a + 1) (by omega) (RootR.refl t) hl.2 nt)
@@ -289,8 +289,8 @@ theorem triesRegs_this (sur : NeedOrd) (k : Sock) (r a : Nat) :
     triesRegs (cutTops sur k (Need.this r) a 1) = [] := by
   rw [cutTops]
   by_cases htop : a ≠ 0 ∧ (1 : Nat) = 1
-  · rw [if_pos htop]; rfl
-  · rw [if_neg htop]; rfl
+  · rw [ite_eq_left htop]; rfl
+  · rw [ite_eq_right htop]; rfl
 
 /-- (COVER) of a leaf of the callee's need by the parts of a need that asks nothing of the callee's below it. -/
 theorem cover_leaf (sur : NeedOrd) (k : Sock) {cn e : Need} {a node : Nat} (hne : node ≠ a)
@@ -302,10 +302,10 @@ theorem cover_leaf (sur : NeedOrd) (k : Sock) {cn e : Need} {a node : Nat} (hne 
   · rw [triesRegs_this, coverAtS_eq, lookup_none_of (fun p hp e => by
       rw [cutTops] at hp
       by_cases htop : node ≠ 0 ∧ (1 : Nat) = 1
-      · rw [if_pos htop] at hp
+      · rw [ite_eq_left htop] at hp
         rw [List.mem_singleton.1 (List.mem_reverse.1 hp)] at e
         exact hne e
-      · rw [if_neg htop] at hp; cases hp)]
+      · rw [ite_eq_right htop] at hp; cases hp)]
     rcases hc with rfl | ⟨r', rfl⟩ | ⟨g, r', h, t, rfl⟩ <;> rfl
   · cases e1
 
@@ -390,15 +390,15 @@ theorem cutTops_pre (sur : NeedOrd) (k : Sock) (h t : Need) {node pre : Nat} (hn
       if pre = 0 then [] else if cap pre = 2 then cutTops sur k h node (mas pre) else cutTops sur k t node (mas pre) := by
   by_cases h0 : pre = 0
   · subst h0
-    rw [halves_zero hn, if_pos rfl]
+    rw [halves_zero hn, ite_eq_left rfl]
     show cutTops sur k h 0 1 ++ cutTops sur k t 0 1 = []
     rw [cutTops_zero, cutTops_zero]; rfl
-  · rw [halves_pre hn h0 h1, if_neg h0]
+  · rw [halves_pre hn h0 h1, ite_eq_right h0]
     by_cases hc : cap pre = 2
-    · rw [if_pos hc, if_pos hc]
+    · rw [ite_eq_left hc, ite_eq_left hc]
       show cutTops sur k h node (mas pre) ++ cutTops sur k t 0 1 = _
       rw [cutTops_zero, List.append_nil]
-    · rw [if_neg hc, if_neg hc]
+    · rw [ite_eq_right hc, ite_eq_right hc]
       show cutTops sur k h 0 1 ++ cutTops sur k t node (mas pre) = _
       rw [cutTops_zero, List.nil_append]
 
@@ -413,9 +413,9 @@ theorem shape_cov (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) (hnd : (fl
     rw [ShapeE] at hs
     rcases hs with rfl | rfl | ⟨rfl, hs⟩ | ⟨h1, _⟩
     · rw [cutTops_zero]; exact coverAtS_nil _ _
-    · rw [cutTops, if_neg (fun hc => by cases hc.2)]; exact coverAtS_nil _ _
+    · rw [cutTops, ite_eq_right (fun hc => by cases hc.2)]; exact coverAtS_nil _ _
     · exact cover_at sur k cn 1 node _ (Nat.le_refl 1) hs hl hnd
-    · rw [cutTops, if_neg (fun hc => h1 hc.2)]; exact coverAtS_nil _ _
+    · rw [cutTops, ite_eq_right (fun hc => h1 hc.2)]; exact coverAtS_nil _ _
   | Need.pair h t, pre, hs, hl => by
     rw [ShapeE] at hs
     have hl' := hl
@@ -424,18 +424,18 @@ theorem shape_cov (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) (hnd : (fl
     · rw [cutTops_zero]; exact coverAtS_nil _ _
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero]; exact coverAtS_nil _ _
-      · rw [cutTops, if_neg (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), if_pos rfl]
+      · rw [cutTops, ite_eq_right (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), ite_eq_left rfl]
         exact coverAtS_nil _ _
     · exact cover_at sur k cn 1 node _ (Nat.le_refl 1) hs hl hnd
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero]; exact coverAtS_nil _ _
-      · rw [cutTops, if_neg (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1]
+      · rw [cutTops, ite_eq_right (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1]
         by_cases h0 : pre = 0
-        · rw [if_pos h0]; exact coverAtS_nil _ _
-        · rw [if_neg h0]
+        · rw [ite_eq_left h0]; exact coverAtS_nil _ _
+        · rw [ite_eq_right h0]
           rcases hs with ⟨hc, hs⟩ | ⟨hc, hs⟩
-          · rw [if_pos hc]; exact shape_cov sur k cn node hnd h (mas pre) hs hl'.1
-          · rw [if_neg hc]; exact shape_cov sur k cn node hnd t (mas pre) hs hl'.2
+          · rw [ite_eq_left hc]; exact shape_cov sur k cn node hnd h (mas pre) hs hl'.1
+          · rw [ite_eq_right hc]; exact shape_cov sur k cn node hnd t (mas pre) hs hl'.2
   | Need.both r h t, pre, hs, hl => by
     rw [ShapeE] at hs
     have hl' := hl
@@ -444,18 +444,18 @@ theorem shape_cov (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) (hnd : (fl
     · rw [cutTops_zero]; exact coverAtS_nil _ _
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero]; exact coverAtS_nil _ _
-      · rw [cutTops, if_neg (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), if_pos rfl]
+      · rw [cutTops, ite_eq_right (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), ite_eq_left rfl]
         exact coverAtS_nil _ _
     · exact cover_at sur k cn 1 node _ (Nat.le_refl 1) hs hl hnd
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero]; exact coverAtS_nil _ _
-      · rw [cutTops, if_neg (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1]
+      · rw [cutTops, ite_eq_right (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1]
         by_cases h0 : pre = 0
-        · rw [if_pos h0]; exact coverAtS_nil _ _
-        · rw [if_neg h0]
+        · rw [ite_eq_left h0]; exact coverAtS_nil _ _
+        · rw [ite_eq_right h0]
           rcases hs with ⟨hc, hs⟩ | ⟨hc, hs⟩
-          · rw [if_pos hc]; exact shape_cov sur k cn node hnd h (mas pre) hs hl'.1
-          · rw [if_neg hc]; exact shape_cov sur k cn node hnd t (mas pre) hs hl'.2
+          · rw [ite_eq_left hc]; exact shape_cov sur k cn node hnd h (mas pre) hs hl'.1
+          · rw [ite_eq_right hc]; exact shape_cov sur k cn node hnd t (mas pre) hs hl'.2
 
 /-- **Every register of the need of a try of a need of (ENT-SHAPE) is a register of the callee's need.** -/
 theorem shape_tries (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) :
@@ -466,43 +466,43 @@ theorem shape_tries (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) :
   | Need.this r, pre, _, x, hx => by
     by_cases h1 : pre = 1
     · subst h1; rw [triesRegs_this] at hx; cases hx
-    · rw [cutTops, if_neg (fun hc => h1 hc.2)] at hx; cases hx
+    · rw [cutTops, ite_eq_right (fun hc => h1 hc.2)] at hx; cases hx
   | Need.pair h t, pre, hs, x, hx => by
     rw [ShapeE] at hs
     rcases hs with rfl | rfl | ⟨rfl, hs⟩ | ⟨h1, hs⟩
     · rw [cutTops_zero] at hx; cases hx
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero] at hx; cases hx
-      · rw [cutTops, if_neg (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), if_pos rfl] at hx
+      · rw [cutTops, ite_eq_right (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), ite_eq_left rfl] at hx
         cases hx
     · exact ShapeAt.inner cn 1 node _ hs x (tries_inner sur k _ _ x hx)
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero] at hx; cases hx
-      · rw [cutTops, if_neg (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
+      · rw [cutTops, ite_eq_right (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
         by_cases h0 : pre = 0
-        · rw [if_pos h0] at hx; cases hx
-        · rw [if_neg h0] at hx
+        · rw [ite_eq_left h0] at hx; cases hx
+        · rw [ite_eq_right h0] at hx
           rcases hs with ⟨hc, hs⟩ | ⟨hc, hs⟩
-          · rw [if_pos hc] at hx; exact shape_tries sur k cn node h (mas pre) hs x hx
-          · rw [if_neg hc] at hx; exact shape_tries sur k cn node t (mas pre) hs x hx
+          · rw [ite_eq_left hc] at hx; exact shape_tries sur k cn node h (mas pre) hs x hx
+          · rw [ite_eq_right hc] at hx; exact shape_tries sur k cn node t (mas pre) hs x hx
   | Need.both r h t, pre, hs, x, hx => by
     rw [ShapeE] at hs
     rcases hs with rfl | rfl | ⟨rfl, hs⟩ | ⟨h1, hs⟩
     · rw [cutTops_zero] at hx; cases hx
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero] at hx; cases hx
-      · rw [cutTops, if_neg (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), if_pos rfl] at hx
+      · rw [cutTops, ite_eq_right (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), ite_eq_left rfl] at hx
         cases hx
     · exact ShapeAt.inner cn 1 node _ hs x (tries_inner sur k _ _ x hx)
     · by_cases hn : node = 0
       · subst hn; rw [cutTops_zero] at hx; cases hx
-      · rw [cutTops, if_neg (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
+      · rw [cutTops, ite_eq_right (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
         by_cases h0 : pre = 0
-        · rw [if_pos h0] at hx; cases hx
-        · rw [if_neg h0] at hx
+        · rw [ite_eq_left h0] at hx; cases hx
+        · rw [ite_eq_right h0] at hx
           rcases hs with ⟨hc, hs⟩ | ⟨hc, hs⟩
-          · rw [if_pos hc] at hx; exact shape_tries sur k cn node h (mas pre) hs x hx
-          · rw [if_neg hc] at hx; exact shape_tries sur k cn node t (mas pre) hs x hx
+          · rw [ite_eq_left hc] at hx; exact shape_tries sur k cn node h (mas pre) hs x hx
+          · rw [ite_eq_right hc] at hx; exact shape_tries sur k cn node t (mas pre) hs x hx
 
 /-- **(C) of an ask from (ENT-SHAPE)**: the request `q` of a need of `ShapeE` at its part, with no `%lax`,
 has the strict cover of its parts alone (`ReqCov` of `RunSoftTries.lean`), when the callee's need names no

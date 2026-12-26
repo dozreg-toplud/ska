@@ -159,7 +159,7 @@ theorem Scope.addEntry {G : BG} {Av : Nat → Nat → Prop} {sure : List Nat} {t
 /-! ## The two fields -/
 
 theorem preViewN_zero (nex : NextL LS) (s : GenSf TM) :
-    preViewN nex s 0 = some ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩ := if_pos rfl
+    preViewN nex s 0 = some ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩ := ite_eq_left rfl
 
 /-! ## `down` and `psrc`: parameters at or below a block -/
 
@@ -207,15 +207,15 @@ theorem view_term {G : BG} {bl : TM Blob} {bo : Nat} {sure : List Nat} {th : Jmp
   refine ⟨fun o => if o = 0 then rank th.there + 1 else rank o, fun o b j hob hj => ?_⟩
   have hj0 := hZ o b j hob hj
   show (if j.there = 0 then rank th.there + 1 else rank j.there) < (if o = 0 then rank th.there + 1 else rank o)
-  rw [if_neg hj0]
+  rw [ite_eq_right hj0]
   by_cases ho : o = 0
   · subst ho
     rw [h0] at hob
     cases hob
     have hj' : j = th := by simpa [getJmps] using hj
     subst hj'
-    rw [if_pos rfl]; omega
-  · rw [if_neg ho]
+    rw [ite_eq_left rfl]; omega
+  · rw [ite_eq_right ho]
     obtain ⟨b0, hb0, hjj⟩ := hG o b ho hob
     exact hr o b0 hb0 _ (hjj j hj)
 

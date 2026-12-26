@@ -86,8 +86,8 @@ theorem pullLoop_isNo_blank : ∀ (axe : Nat) (c : Cape) (d : Noun), c.isNo = tr
   · rename_i hax
     have hlt := mas_lt axe (by omega)
     by_cases hcn : c = Cape.no
-    · simp only [hcn, if_true]; exact dunno_blank
-    · simp only [hcn, if_false]
+    · simp only [hcn, ite_true]; exact dunno_blank
+    · simp only [hcn, ite_false]
       cases d with
       | atom _ => exact dunno_blank
       | cell dh dt =>
@@ -118,8 +118,8 @@ theorem pullLoop_blank_of_none : ∀ (axe : Nat) (c : Cape) (d y : Noun), 1 ≤ 
     have hlt := mas_lt axe h2
     have hpos := mas_pos axe h2
     by_cases hcn : c = Cape.no
-    · simp only [hcn, if_true]; exact dunno_blank
-    · simp only [hcn, if_false]
+    · simp only [hcn, ite_true]; exact dunno_blank
+    · simp only [hcn, ite_false]
       cases d with
       | atom _ => exact dunno_blank
       | cell dh dt =>
@@ -131,8 +131,8 @@ theorem pullLoop_blank_of_none : ∀ (axe : Nat) (c : Cape) (d y : Noun), 1 ≤ 
           subst hf
           simp only at hs ⊢
           by_cases hc : cap axe = 2
-          · simp only [hc, if_true] at hs ⊢; exact ih _ hlt Cape.yes dh dh hpos rfl hs
-          · simp only [hc, if_false] at hs ⊢; exact ih _ hlt Cape.yes dt dt hpos rfl hs
+          · simp only [hc, ite_true] at hs ⊢; exact ih _ hlt Cape.yes dh dh hpos rfl hs
+          · simp only [hc, ite_false] at hs ⊢; exact ih _ hlt Cape.yes dt dt hpos rfl hs
         | cell ch ct =>
           simp only [FitsCape] at hf
           simp only
@@ -144,13 +144,13 @@ theorem pullLoop_blank_of_none : ∀ (axe : Nat) (c : Cape) (d y : Noun), 1 ≤ 
           · cases hd; subst hn
             simp only at hs
             by_cases hc : cap axe = 2
-            · simp only [hc, if_true] at hs ⊢; exact ih _ hlt _ _ _ hpos hh hs
-            · simp only [hc, if_false] at hs ⊢; exact ih _ hlt _ _ _ hpos ht hs
+            · simp only [hc, ite_true] at hs ⊢; exact ih _ hlt _ _ _ hpos hh hs
+            · simp only [hc, ite_false] at hs ⊢; exact ih _ hlt _ _ _ hpos ht hs
 
 theorem pull_blank_of_none {s s' : Sock} {a : Nat} {y : Noun} (hf : Fits s y) (ha : a ≠ 0)
     (hs : slot? a y = none) (hp : So.pull s a = some s') : s'.Blank := by
   unfold So.pull at hp
-  rw [if_neg ha] at hp
+  rw [ite_eq_right ha] at hp
   cases s with
   | void => exact absurd hf id
   | mk c d =>

@@ -182,7 +182,7 @@ theorem blockStep_merge (O : Oracle σ) (scry : Noun) (mg pro d t o : Nat) (st :
       | none => cases hd
       | some v' => cases hd; rfl
   have hg2 : HoonMap.get (HoonMap.put m mg (some v)) mg = some (some v) := by
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   simp [blockStep, evalPass, evalPassLoop, move, hg, hne, runOps, execPole, localPole, finStep, hg2]
 
 /-! ## 3. The blocks of the call after `+kerf` -/
@@ -252,7 +252,7 @@ theorem monoS2_ej {s1 : GenSf TM} (hok : StOK s1) (plO : Nat → Pole) (plP : Na
     EJ s1.g.bo s1 (monoS2 plO plP s1 out pro) (fun t => t = out) := by
   refine EJ.news hok.elt rfl (fun o ho => ?_) (fun o b ho hb t ht => ?_)
   · simp only [monoS2, emitS, reS, HoonMap.get_put]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   · simp only [monoS2, emitS, reS, HoonMap.get_put] at hb
     split at hb
     · cases hb; simp [finTargets] at ht; omega
@@ -517,8 +517,8 @@ theorem mono_block {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) (out 
     rcases DL with ⟨e, hn⟩ | ⟨h1, h2, _⟩
     · subst hn
       refine ⟨w.store, m1, m1, ?_, ?_, by simp [trim, fillNeed], Agree.refl _ _⟩
-      · simp only [fits, if_true]; rw [e]
-      · simp only [fits, if_true]; rw [← e, hfo]; exact hS1
+      · simp only [fits, ite_true]; rw [e]
+      · simp only [fits, ite_true]; rw [← e, hfo]; exact hS1
     · rw [e2bo] at h1
       obtain ⟨m', mF, J, hmF, AF⟩ := PL w.O gul (unpM s3.g) (softX w.O gul s3 RQ) RQ
         (fun y hy1 hy2 => ⟨rfl, softX_inert (hso3 y (by rw [e2bo] at hy1; omega)),
@@ -1399,7 +1399,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   -- `+simple-next` toward the goal, as the case `[%0 1]`
   have hz : zeroRun 1 goal (rew sa M) = some (nz, sx) := by
     unfold zeroRun
-    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hps0 : SoftNone (rew sa M) := hps
@@ -1592,7 +1592,7 @@ theorem two_monoH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     SoftNone sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callDMR at h
-  simp only [hdrop, hbn, Bool.false_eq_true, if_false] at h
+  simp only [hdrop, hbn, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := liftS_bind_some h
   obtain ⟨M, rfl, hM, hnd, hreg, hord, _⟩ := alloc_rew' ha
   obtain ⟨⟨subPes, callBlock⟩, s3, hcb, h⟩ := liftS_bind_some h
@@ -1612,9 +1612,9 @@ theorem two_monoH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (fun hsp s d => callOpR_pes_sub b (env.ring b) key hbn hord hsp _ s d) hcb
     ?_ h5 h6 h7
   by_cases hs : safeFolFol q = true
-  · rw [if_pos hs] at h4 ⊢
+  · rw [ite_eq_left hs] at h4 ⊢
     exact h4
-  · rw [if_neg hs] at h4 ⊢
+  · rw [ite_eq_right hs] at h4 ⊢
     exact h4
 
 set_option maxHeartbeats 1600000 in
@@ -1669,9 +1669,9 @@ theorem two_monoH_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (callOpR_pes b (env.ring b) key _) (fun hsp s d => callOpR_pes_sub b (env.ring b) key hbn hord hsp _ s d)
     hcb ?_ h5 h6 h7
   by_cases hs : safeFolFol q = true
-  · rw [if_pos hs] at h4 ⊢
+  · rw [ite_eq_left hs] at h4 ⊢
     exact h4
-  · rw [if_neg hs] at h4 ⊢
+  · rw [ite_eq_right hs] at h4 ⊢
     exact h4
 
 /-! ## 8. The tail call at `mono` `&`: toward `%done` with no memo key -/
@@ -1877,8 +1877,8 @@ theorem mono_tail_block {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) 
     rcases DL with ⟨e, hn⟩ | ⟨h1, h2, _⟩
     · subst hn
       refine ⟨w.store, m1, m1, ?_, ?_, by simp [trim, fillNeed], Agree.refl _ _⟩
-      · simp only [fits, if_true]; rw [e]
-      · simp only [fits, if_true]; rw [← e, hfo]; exact hS1
+      · simp only [fits, ite_true]; rw [e]
+      · simp only [fits, ite_true]; rw [← e, hfo]; exact hS1
     · rw [e2bo] at h1
       obtain ⟨m', mF, J, hmF, AF⟩ := PL w.O gul (unpM s3.g) (softX w.O gul s3 RQ) RQ
         (fun y hy1 hy2 => ⟨rfl, softX_inert (hso3 y (by rw [e2bo] at hy1; omega)),
@@ -1926,7 +1926,7 @@ theorem monoT2_ej {s0 : GenSf TM} (hok : StOK s0) (b : Bell) (rin : Option Ring)
     rcases jumpOpR_some_cases b rin s0.g.re (flattenNeed subNed) with e | ⟨n, e⟩ <;> rw [e] <;> rfl
   refine EJ.news hok.elt rfl (fun o ho => ?_) (fun o bk ho hb t ht => ?_)
   · simp only [monoT2, emitS, reS, HoonMap.get_put]
-    rw [if_neg (by omega), if_neg (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega)]
   · simp only [monoT2, emitS, reS, HoonMap.get_put] at hb
     split at hb
     · cases hb
@@ -2173,9 +2173,9 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have h4' : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 callBlock⟩ : CMS TM (NextL LS))
       else liftS (rq (CGoalL.next (ofSure Sure.bunt) (jmp0 callBlock)) region)) s3 = some (nexFol0, s4) := by
     by_cases hs : safeFolFol q = true
-    · rw [if_pos hs] at h4 ⊢
+    · rw [ite_eq_left hs] at h4 ⊢
       exact h4
-    · rw [if_neg hs] at h4 ⊢
+    · rw [ite_eq_right hs] at h4 ⊢
       exact h4
   obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tail_core (gul := gul) env code PreOK.none hE (fun g r => liftS (rp g r))
     (fun g r => liftS (rq g r)) p q hp hq region
@@ -2337,7 +2337,7 @@ theorem callDMR_noNeed (env : CallEnv) (rp rq : CGoalL LS → List Nat → CM TM
   unfold callDMR
   cases goal with
   | next laz th =>
-    simp only [hdrop laz th rfl, Bool.false_eq_true, if_false, hmb]
+    simp only [hdrop laz th rfl, Bool.false_eq_true, ite_false, hmb]
     rfl
   | done => simp only [hmb]; rfl
   | pick z o => simp only [hmb]; rfl

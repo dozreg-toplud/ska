@@ -134,11 +134,11 @@ theorem standH_law (a b : Frame) (h : standH lib N a = standH lib N b) : standHO
   unfold standHO
   by_cases ta : Tame lib N a
   · have tb := (tame_congr h1).1 ta
-    rw [if_pos ta, if_pos tb]
+    rw [ite_eq_left ta, ite_eq_left tb]
     exact standO_law a b h1
   · have tb : ¬ Tame lib N b := fun tb => ta ((tame_congr h1).2 tb)
-    simp only [standH, if_neg ta, if_neg tb] at h2
-    rw [if_neg ta, if_neg tb]
+    simp only [standH, ite_eq_right ta, ite_eq_right tb] at h2
+    rw [ite_eq_right ta, ite_eq_right tb]
     exact Option.some.inj h2
 
 theorem standH_T : ∀ {t t' : Trace}, t.map (standH lib N) = t'.map (standH lib N) →
@@ -160,7 +160,7 @@ the three node facts. -/
 theorem standH_of_standT {f m : Frame} (hs : stopTag m.1 = true) (h : standT lib N f = standT lib N m) :
     standH lib N f = standH lib N m := by
   unfold standH
-  rw [if_pos ⟨m, hs, h⟩, if_pos ⟨m, hs, rfl⟩, h]
+  rw [ite_eq_left ⟨m, hs, h⟩, ite_eq_left ⟨m, hs, rfl⟩, h]
 
 /-! ## 3. The read-off -/
 
@@ -173,27 +173,27 @@ theorem standHO_stands {f g m : Frame} (h : standHO lib N f = standHO lib N g) (
     exact pickFrame_spec ⟨m1, ((standT_iff.1 e1).1 _).2 (frameRel_self hs1)⟩
   unfold standHO at h
   by_cases tg : Tame lib N g
-  · rw [if_pos tg] at h
+  · rw [ite_eq_left tg] at h
     have hge := picked tg
     obtain ⟨m0, hs0, e0⟩ := tg
     have hgm0 : ∀ x, FrameRel lib N g x ↔ FrameRel lib N m0 x := (standT_iff.1 e0).1
     have hem0 : FrameRel lib N (standO lib N g) m0 := frameRel_symm_stop ((hgm0 _).1 hge) hs0
     have hem : FrameRel lib N (standO lib N g) m := frameRel_fwd hem0 ((hgm0 _).1 hg)
     by_cases tf : Tame lib N f
-    · rw [if_pos tf] at h
+    · rw [ite_eq_left tf] at h
       have hfe := picked tf
       rw [h] at hfe
       exact frameRel_fwd hfe hem
-    · rw [if_neg tf] at h
+    · rw [ite_eq_right tf] at h
       rw [h]
       exact hem
-  · rw [if_neg tg] at h
+  · rw [ite_eq_right tg] at h
     by_cases tf : Tame lib N f
-    · rw [if_pos tf] at h
+    · rw [ite_eq_left tf] at h
       have hfe := picked tf
       rw [h] at hfe
       exact absurd (Tame.of_stop (frameRel_target_stop hfe)) tg
-    · rw [if_neg tf] at h
+    · rw [ite_eq_right tf] at h
       rw [h]
       exact hg
 

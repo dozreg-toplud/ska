@@ -24,7 +24,7 @@ theorem pegF_eq_peg (a : Nat) : ∀ b, Hoon.pegF a b = SkaModel.peg a b := by
     | 2 => rw [Hoon.pegF_eq]; simp [SkaModel.peg]
     | 3 => rw [Hoon.pegF_eq]; simp [SkaModel.peg]
     | b + 4 =>
-      rw [Hoon.pegF_eq, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      rw [Hoon.pegF_eq, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
         ih ((b + 4) / 2) (by omega)]
       simp only [SkaModel.peg]
 
@@ -108,7 +108,7 @@ theorem pi_slot_gate (ctx : Noun) (hc : PiSlotIn ctx) : ∀ (ax : Nat), 1 ≤ ax
     rw [capF_eq_cap] at hcap'
     rw [masF_eq_mas] at hmas'
     have ih' := ih (SkaModel.mas ax) (SkaModel.mas_lt ax h2) (SkaModel.mas_pos ax h2)
-    rw [Pi.slot.eq_def, if_neg a1]
+    rw [Pi.slot.eq_def, ite_eq_right a1]
     rcases pin with (_ | p) | ⟨h, t⟩
     · simp [nock_exec, hne]
     · have hg := Hoon.peg_gate l1 hpegs (p + 1) (by omega) ax (by omega)

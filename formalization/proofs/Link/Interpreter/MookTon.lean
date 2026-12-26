@@ -38,7 +38,7 @@ theorem rend_hunk_ton (ctx h t ton ton' : Noun) :
   unfold rendSlam
   conv => lhs; arg 2; unfold mook.rend.battery
   conv => rhs; arg 2; unfold mook.rend.battery
-  simp only [nock_exec, Tag.hunk, if_true]
+  simp only [nock_exec, Tag.hunk, ite_true]
   conv => lhs; arg 2; unfold mook.rend.hunk
   conv => rhs; arg 2; unfold mook.rend.hunk
   simp [nock_exec]
@@ -51,7 +51,7 @@ theorem rend_spot_ton (ctx dat ton ton' : Noun) :
   unfold rendSlam
   conv => lhs; arg 2; unfold mook.rend.battery
   conv => rhs; arg 2; unfold mook.rend.battery
-  simp only [nock_exec, Tag.spot, Noun.atom.injEq, if_true, if_false,
+  simp only [nock_exec, Tag.spot, Noun.atom.injEq, ite_true, ite_false,
     show ¬ (0x6b6e7568 = 0x746f7073) from by decide, show ¬ (0x65736f6c = 0x746f7073) from by decide,
     show ¬ (0x646e6168 = 0x746f7073) from by decide, show ¬ (0x6e61656d = 0x746f7073) from by decide]
   conv => lhs; arg 2; unfold mook.rend.spot

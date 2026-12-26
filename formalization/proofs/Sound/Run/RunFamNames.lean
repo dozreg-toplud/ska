@@ -54,9 +54,9 @@ theorem Unused.emitPop {s : GenSf TM} {x : Nat} (hu : Unused s x) (b : Blob)
   have hc : (emitS s b).g.cond = s.g.cond := rfl
   refine ⟨fun y b' hb' hy => ?_, fun b' hb' hm => ?_, by rw [hc]; exact hu.nprox,
     fun k e hk => hu.ndef k e (by rw [← hc]; exact hk), fun y e' he' => hu.call y e' he'⟩
-  · rw [get_unpM_emitS, if_neg hy] at hb'
+  · rw [get_unpM_emitS, ite_eq_right hy] at hb'
     exact hu.blk y b' hb'
-  · rw [get_unpM_emitS, if_pos rfl] at hb'
+  · rw [get_unpM_emitS, ite_eq_left rfl] at hb'
     cases hb'
     have hx' : ∃ y ∈ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x = unproxy s.g.cond y := by
       rcases List.mem_append.1 hm with hx | hx

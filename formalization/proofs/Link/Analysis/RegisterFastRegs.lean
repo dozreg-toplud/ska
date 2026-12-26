@@ -146,11 +146,11 @@ theorem registerFastIs_regs (env : Env Regs5) (he : env.registerFast = registerF
   | none =>
     have hn : ¬ ∃ p : Bool × Regs5, regFastRun h f r.toNoun = some (C (flag p.1) p.2.toNoun) := by
       rintro ⟨p, hp⟩; rw [e] at hp; cases hp
-    simp only [registerFastQ, dif_neg hn, Option.map_none]
+    simp only [registerFastQ, dite_eq_right hn, Option.map_none]
   | some x =>
     obtain ⟨p, rfl⟩ := registerFast_five e
     have hp : ∃ p : Bool × Regs5, regFastRun h f r.toNoun = some (C (flag p.1) p.2.toNoun) := ⟨p, e⟩
-    simp only [registerFastQ, dif_pos hp, Option.map_some]
+    simp only [registerFastQ, dite_eq_left hp, Option.map_some]
     exact e.symm.trans (Classical.choose_spec hp)
 
 /-! ## The link of `+register-fast` as a statement, and the comparison of the two environments -/
@@ -185,7 +185,7 @@ theorem rfLe_of_pays (hp : Link.RegisterFastLink) (h f : Sock) (r : Total.Regs) 
   simp only [Option.some.injEq, Noun.cell.injEq] at e2
   have hq : Classical.choose hx = (p.1, Regs5.of p.2) :=
     Prod.ext (regs_flag_inj e2.1.symm) (regsNoun_inj (by simpa only [Regs5.toNoun, Noun.cell.injEq] using e2.2.symm))
-  simp only [registerFastQ, dif_pos hx, hq]
+  simp only [registerFastQ, dite_eq_left hx, hq]
 
 /-- **The environment of the pill's decoded run follows the top's environment along `Regs5.of`**, under (P-RF). -/
 theorem envMap_five (hp : Link.RegisterFastLink) :

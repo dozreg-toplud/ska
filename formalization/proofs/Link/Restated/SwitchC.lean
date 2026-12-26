@@ -265,9 +265,9 @@ theorem casesLoopC_eq : ∀ (ces : List SCase) (saw : S) (sawL : List Nat) (acc 
   | x :: t, saw, sawL, acc, h => by
     unfold casesLoopC casesAcc
     by_cases hx : x.c ∈ sawL
-    · rw [if_pos ((h x.c).2 hx), if_pos hx]
+    · rw [ite_eq_left ((h x.c).2 hx), ite_eq_left hx]
       exact casesLoopC_eq t saw sawL acc h
-    · rw [if_neg (fun e => hx ((h x.c).1 e)), if_neg hx]
+    · rw [ite_eq_right (fun e => hx ((h x.c).1 e)), ite_eq_right hx]
       exact casesLoopC_eq t _ _ _ (h.put x.c)
 
 /-- **`cases` of the model is the Nock's**: the sort never runs out of the fuel `casesOf` gives it. -/
@@ -296,7 +296,7 @@ theorem casesC_ne_nil (x : SCase) (t : List SCase) : casesC S (x :: t) ≠ [] :=
   rw [casesLoopC_eq (x :: t) (HoonSet.empty : S) [] [] SawOf.empty]
   apply qsortT_ne_nil
   unfold casesAcc
-  rw [if_neg (by simp)]
+  rw [ite_eq_right (by simp)]
   exact casesAcc_ne_nil t _ _ (by simp)
 
 /-! ## The labels of the plain case -/
@@ -313,8 +313,8 @@ theorem freshIdsC_eq : ∀ (f : Nat) (ids : List Nat) (ned nex : Nat), ned < f +
   | f + 1, ids, ned, nex, h, _ => by
     unfold freshIdsC freshIds
     by_cases hl : ids.length ≥ ned
-    · rw [if_pos hl, if_pos hl]
-    · rw [if_neg hl, if_neg hl]
+    · rw [ite_eq_left hl, ite_eq_left hl]
+    · rw [ite_eq_right hl, ite_eq_right hl]
       exact freshIdsC_eq f (nex :: ids) ned (nex + 1) (by simp only [List.length_cons]; omega) (by omega)
 
 /-! ## The walk -/
@@ -420,7 +420,7 @@ theorem switchPlainC_rel (bl out : BlM) (fuel o : Nat) (ps : List (Nat × SPlain
       rw [List.map_cons]
       have := List.length_pos_iff.mpr hne
       omega
-    rw [if_neg hlen]
+    rw [ite_eq_right hlen]
     rw [freshIdsC_eq _ _ _ _ (by omega) (by omega)]
     simp only [Option.bind_some]
     generalize freshIds _ _ _ nex = fr
@@ -445,28 +445,28 @@ theorem switchWalkC_eq (bl : BlM) (rev : RevM) (fuel : Nat) : ∀ (topo : List N
   | o :: rest, out, done, doneL, nex, h => by
     unfold switchWalkC switchWalk
     by_cases ho : o ∈ doneL
-    · rw [if_pos ((h o).2 ho), if_pos ho]
+    · rw [ite_eq_left ((h o).2 ho), ite_eq_left ho]
       exact switchWalkC_eq bl rev fuel rest out done doneL nex h
-    · rw [if_neg (fun e => ho ((h o).1 e)), if_neg ho, ← chainOf_U]
+    · rw [ite_eq_right (fun e => ho ((h o).1 e)), ite_eq_right ho, ← chainOf_U]
       cases chainOf bl rev fuel o with
       | none => rfl
       | some cs =>
         simp only [Option.bind_some]
         by_cases hc : cs.length ≥ 4
-        · rw [if_pos hc, if_pos hc]
+        · rw [ite_eq_left hc, ite_eq_left hc]
           rcases switchTagC_rel bl out fuel o cs h with ⟨e1, e2⟩ | ⟨out', d', dL', e1, e2, h'⟩
           · rw [e1, e2]; rfl
           · rw [e1, e2]
             exact switchWalkC_eq bl rev fuel rest out' d' dL' nex h'
-        · rw [if_neg hc, if_neg hc, ← plainsOf_U]
+        · rw [ite_eq_right hc, ite_eq_right hc, ← plainsOf_U]
           cases plainsOf bl rev fuel o with
           | none => rfl
           | some ps =>
             simp only [Option.bind_some]
             by_cases hp : ps.length < 4
-            · rw [if_pos hp, if_pos hp]
+            · rw [ite_eq_left hp, ite_eq_left hp]
               exact switchWalkC_eq bl rev fuel rest out done doneL nex h
-            · rw [if_neg hp, if_neg hp]
+            · rw [ite_eq_right hp, ite_eq_right hp]
               rcases switchPlainC_rel bl out fuel o ps nex h with ⟨e1, e2⟩ | ⟨out', d', dL', nex', e1, e2, h'⟩
               · rw [e1, e2]; rfl
               · rw [e1, e2]

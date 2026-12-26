@@ -446,11 +446,11 @@ theorem callStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go)
     (hs : AnnoTP s.prod) (h : callStep tab go mk bc df s f gen = some (out, gen')) : AnnoTP out.prod := by
   unfold callStep at h
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
-  · rw [if_pos hv] at h
+  · rw [ite_eq_left hv] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨trivial, trivial⟩
-  rw [if_neg hv] at h
+  rw [ite_eq_right hv] at h
   have dflt : ∀ (o : FolOut) (g : Gen), some (o, g) = some (out, gen') → o.prod = Anno.dunno →
       AnnoTP out.prod := by
     intro o g e hp

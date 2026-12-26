@@ -379,21 +379,21 @@ theorem evOne_le_nock (lf : Noun) : ∀ (j : Nat) (s f : Noun), Below? (evOne lf
   | 0, s, f => by
     by_cases h : f = lf
     · intro a ha; simp [evOne, h] at ha
-    · simp only [evOne, if_neg h]; exact Below?.refl _
+    · simp only [evOne, ite_eq_right h]; exact Below?.refl _
   | j + 1, s, f => by
     by_cases h : f = lf
-    · simp only [evOne, if_pos h]
+    · simp only [evOne, ite_eq_left h]
       rw [nock_eq_nockW]
       exact nockW_mono (evOne_le_nock lf j) s f
-    · simp only [evOne, if_neg h]; exact Below?.refl _
+    · simp only [evOne, ite_eq_right h]; exact Below?.refl _
 
 theorem iterN_le_evOne (lf : Noun) : ∀ (j : Nat) (s f : Noun), Below? (iterN j s f) (evOne lf j s f)
   | 0, _, _ => fun _ h => by simp [iterN] at h
   | j + 1, s, f => by
     by_cases h : f = lf
-    · simp only [evOne, if_pos h, iterN_succ]
+    · simp only [evOne, ite_eq_left h, iterN_succ]
       exact nockW_mono (iterN_le_evOne lf j) s f
-    · simp only [evOne, if_neg h]; exact iterN_sound _ s f
+    · simp only [evOne, ite_eq_right h]; exact iterN_sound _ s f
 
 /-- The subject of the loop `live` of `+cull`: `[loop [live [q [members c0]]]]`
 with `c0 = [cull-battery [[id st] K]]`, the subject of `+cull`. -/

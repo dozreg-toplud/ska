@@ -90,7 +90,7 @@ theorem cokFold_some (less : Cape) {ned : Need} (hn : noLax ned = true) : ∀ (l
     have hstep : ∃ acc', cokStep less ned (some acc) a = some acc' ∧
         ∀ y ∈ HoonSet.toList acc', y ∈ HoonSet.toList acc ∨ y = a := by
       unfold cokStep axeInLessCape
-      rw [if_neg ha]
+      rw [ite_eq_right ha]
       by_cases c : axeInCape a less = true
       · exact ⟨acc, by simp [c], fun y hy => Or.inl hy⟩
       · cases b with
@@ -202,8 +202,8 @@ theorem sureNoneS_ret {o blk : Nat} {sof : Option SoftPart} {up : Option (Nat ×
     Ret (sureNoneS o sof up tgt : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
   unfold sureNoneS
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht]; exact Ret.pure (KeepsL.refl s)
-  · rw [if_neg ht]
+  · rw [ite_eq_left ht]; exact Ret.pure (KeepsL.refl s)
+  · rw [ite_eq_right ht]
     cases hup : up with
     | none => exact absurd hup (hu ht)
     | some u =>
@@ -292,7 +292,7 @@ theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (u
     | none => simp only [sureLoopS]; exact Ret.pure (KeepsL.refl s)
     | this d =>
       simp only [sureLoopS]
-      rw [if_neg (fun e => hr.2 (by simp [flattenNeed, e]))]
+      rw [ite_eq_right (fun e => hr.2 (by simp [flattenNeed, e]))]
       exact Ret.liftL (addOps_retRR h.hblk _)
     | lax gg d th tt =>
       simp only [sureLoopS]
@@ -300,13 +300,13 @@ theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (u
     | pair tp tq =>
       simp only [sureLoopS]
       by_cases haw : askWhole sof hh t tp tq = true
-      · rw [if_pos haw]
+      · rw [ite_eq_left haw]
         cases hs : sof with
         | none => rw [hs] at haw; simp [askWhole] at haw
         | some sp =>
           obtain ⟨c, hc, -, hp⟩ := h.hloop.soft sp (by rw [h.hsof, hs])
           exact softAsk_ret (by rw [h.hsof, hs]) hc h.hx hp
-      rw [if_neg haw]
+      rw [ite_eq_right haw]
       refine Ret.bind (ihh _ _ tp s (h.sub (KeepsL.refl s) (xDown_ne sof h.hx 2 (Or.inl rfl))
         (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupn 2)
         (fun hu => by cases hu))) fun _ s1 k1 => ?_
@@ -315,15 +315,15 @@ theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (u
         (fun hu => by cases hu))).mono fun _ _ k2 => k1.trans k2
     | both d th tt =>
       simp only [sureLoopS]
-      rw [if_neg (fun e => hr.2 (by simp [flattenNeed, e]))]
+      rw [ite_eq_right (fun e => hr.2 (by simp [flattenNeed, e]))]
       by_cases haw : askWhole sof hh t th tt = true
-      · rw [if_pos haw]
+      · rw [ite_eq_left haw]
         cases hs : sof with
         | none => rw [hs] at haw; simp [askWhole] at haw
         | some sp =>
           obtain ⟨c, hc, -, hp⟩ := h.hloop.soft sp (by rw [h.hsof, hs])
           exact softAsk_ret (by rw [h.hsof, hs]) hc h.hx hp
-      rw [if_neg haw]
+      rw [ite_eq_right haw]
       refine Ret.bind (Ret.liftL (addOps_retRR h.hblk _)) fun _ s0 k0 => ?_
       refine Ret.bind (ihh _ _ th s0 (h.sub k0 (xDown_ne sof h.hx 2 (Or.inl rfl))
         (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupn 2)
@@ -372,7 +372,7 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     refine Ret.bind (P := fun b s' => b = true ∧ s = s') ⟨true, s, rfl, rfl, rfl⟩ fun b s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
     show Ret (ite _ crashS _) s _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     refine Ret.bind hlokR fun l' s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
     have hsb := laxOpen_sub ned sur.ned (looks l')
@@ -384,7 +384,7 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     obtain ⟨tgt, lop⟩ := nl
     obtain ⟨k1, -, hreg, hord⟩ := h1
     show Ret (ite _ crashS _) s1 _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     have hb1 : Blk s1.g o := (hg.loop.plain hsf).keep k1.g.keep
     refine Ret.bind (Ret.liftL (addOps_retRR hb1 _)) fun _ s2 k2 => ?_
     have k12 := k1.trans k2
@@ -411,7 +411,7 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
       ⟨true, s, by simp [softSane, hsf, hlook], rfl, rfl⟩ fun b s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
     show Ret (ite _ crashS _) s _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     refine Ret.bind hlokR fun l' s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
     have hsb := laxOpen_sub ned sur.ned (looks l')
@@ -429,7 +429,7 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     have hlop' : lop = [] := hlop hnlo
     subst hlop'
     show Ret (ite _ crashS _) s1 _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     have hb1 : Blk s1.g sp.o := hbsp.keep k1.g.keep
     refine Ret.bind (Ret.liftL (addOps_retRR hb1 _)) fun _ s2 k2 => ?_
     have k12 := k1.trans k2

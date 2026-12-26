@@ -135,7 +135,7 @@ theorem exists_mono_sub (g : Nat → BT L)
       exact ⟨n, hn, fun j hj he => hc3 ⟨j, hj, he⟩⟩
     have ⟨nxt, hnxt⟩ : ∃ nxt : Nat → Nat, ∀ n, N ≤ n → n < nxt n ∧ BTEmb (g n) (g (nxt n)) :=
       ⟨fun n => if h : N ≤ n then Classical.choose (hN n h) else n + 1, fun n h => by
-        simp only [dif_pos h]; exact Classical.choose_spec (hN n h)⟩
+        simp only [dite_eq_left h]; exact Classical.choose_spec (hN n h)⟩
     have hφN : ∀ k, N ≤ iter nxt N k := by
       intro k
       induction k with
@@ -253,18 +253,18 @@ theorem children_good (m : Nat → BT L) (hm : Bad m)
     intro i j hij he
     simp only [splice] at he
     by_cases hj : j < idx k0
-    · rw [if_pos (by omega : i < idx k0), if_pos hj] at he
+    · rw [ite_eq_left (by omega : i < idx k0), ite_eq_left hj] at he
       exact hm i j hij he
-    · rw [if_neg hj] at he
+    · rw [ite_eq_right hj] at he
       by_cases hi : i < idx k0
-      · rw [if_pos hi] at he
+      · rw [ite_eq_left hi] at he
         have hle := hk0 (k0 + (j - idx k0)) trivial
         exact hm i _ (by omega) ((hidx (k0 + (j - idx k0))).emb he)
-      · rw [if_neg hi] at he
+      · rw [ite_eq_right hi] at he
         exact hgb _ _ (by omega) he
-  have h1 := hmin (idx k0) _ hh (fun k hk => by simp only [splice]; rw [if_pos hk])
+  have h1 := hmin (idx k0) _ hh (fun k hk => by simp only [splice]; rw [ite_eq_left hk])
   have h2 : splice m g (idx k0) k0 (idx k0) = g k0 := by
-    simp only [splice]; rw [if_neg (Nat.lt_irrefl _), Nat.sub_self, Nat.add_zero]
+    simp only [splice]; rw [ite_eq_right (Nat.lt_irrefl _), Nat.sub_self, Nat.add_zero]
   have h3 := (hidx k0).size_lt
   rw [h2] at h1
   omega

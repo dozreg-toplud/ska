@@ -87,11 +87,11 @@ theorem glue_agree : ∀ (L : List Req), (regsOf L).Nodup → ∀ q ∈ L, ∀ x
   | p :: L, hn, q, hq, x, hx => by
     have hn' := nodup_regsOf_append (L1 := [p]) (L2 := L) hn
     rcases List.mem_cons.1 hq with rfl | hq
-    · simp only [glue, if_pos hx]; exact ⟨trivial, trivial⟩
+    · simp only [glue, ite_eq_left hx]; exact ⟨trivial, trivial⟩
     · by_cases hp : x ∈ flattenNeed p.sur.ned
       · exact absurd hx (hn'.2.2 p (List.mem_singleton.2 rfl) q hq x hp)
       · have ih := glue_agree L hn'.2.1 q hq x hx
-        simp only [glue, if_neg hp]; exact ih
+        simp only [glue, ite_eq_right hp]; exact ih
 
 /-- A request in a form that is its own on its registers is honoured the same. -/
 theorem fillReq_reF (F : Form) (q : Req) (m : Regs)

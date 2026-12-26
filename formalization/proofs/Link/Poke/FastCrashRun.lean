@@ -168,7 +168,7 @@ theorem ipokeR_fast (tl ib ovo cr : Noun) :
 theorem ipokeB_fast {cr : Noun} (h15 : slot? 15 cr = some vcore) (r : Bool) {p : Noun} (hs : fastShape p = true) :
     nock (C ipokeBat (C (C (A Tag.fast) (C (flag r) p)) cr)) ipokeB = some (C (A Tag.fast) (C (flag r) p)) := by
   have hv := vovum_fast_run r p
-  rw [hs, if_pos rfl] at hv
+  rw [hs, ite_eq_left rfl] at hv
   have hv' : nock (C vovumBat (C (C (A Tag.fast) (C (flag r) p)) vcore)) vovumBat =
       some (C (A Tag.fast) (C (flag r) p)) := hv
   unfold ipokeB

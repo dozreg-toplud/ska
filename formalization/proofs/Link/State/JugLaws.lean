@@ -50,7 +50,7 @@ theorem memJu_putJu {a : M κ (M ν Unit)} {k k' : κ} {v v' : ν} :
   rw [getJu_putJu]
   by_cases h : k' = k
   · subst h
-    rw [if_pos rfl, Treap.get_put]
+    rw [ite_eq_left rfl, Treap.get_put]
     by_cases hv : v' = v <;> simp [hv]
   · simp [h]
 
@@ -126,9 +126,9 @@ theorem get_delFold {ν₁ μ : Type} (k : κ) : ∀ (l : List (κ × μ)) (a : 
     · exact Or.inl ⟨h1, q, List.mem_cons_of_mem _ hq, h2⟩
     · rw [Treap.get_del] at h1
       by_cases h : k = p.1
-      · rw [if_pos h] at h1
+      · rw [ite_eq_left h] at h1
         exact Or.inl ⟨h1, p, List.mem_cons_self, h.symm⟩
-      · rw [if_neg h] at h1
+      · rw [ite_eq_right h] at h1
         refine Or.inr ⟨h1, ?_⟩
         rintro ⟨q, hq, e⟩
         rcases List.mem_cons.mp hq with rfl | hq
@@ -171,11 +171,11 @@ theorem get_difStep_other {b c : M κ (M ν Unit)} {p : κ × M ν Unit} {k : κ
   | some r =>
     dsimp only
     by_cases hE : (Treap.tap (Treap.dif p.2 r)).isEmpty = true
-    · rw [if_pos hE]
-    · rw [if_neg hE, Treap.get_put]
+    · rw [ite_eq_left hE]
+    · rw [ite_eq_right hE, Treap.get_put]
       by_cases hk : k = p.1
       · exact absurd ⟨hk.symm, r, by rw [hk]; exact e, by simpa using hE⟩ h
-      · rw [if_neg hk]
+      · rw [ite_eq_right hk]
 
 theorem get_difStep_act {b c : M κ (M ν Unit)} {p : κ × M ν Unit} {k : κ} {r : M ν Unit} (hk : p.1 = k)
     (hb : Treap.get b k = some r) (hE : (Treap.tap (Treap.dif p.2 r)).isEmpty = false) :

@@ -76,7 +76,7 @@ theorem memberSweep_step {senv : ShapeEnv} {b : Bell} {nm : Nomm} {must keep : B
       have hsur : ∀ w, was = some w → keep = true → SuDown (keptSur false keep was r.sur) w := by
         intro w hw hk
         subst hw; subst hk
-        simp only [keptSur, Bool.not_true, Bool.false_eq_true, if_false]
+        simp only [keptSur, Bool.not_true, Bool.false_eq_true, ite_false]
         exact meetSure_down _ _
       cases prev with
       | none =>
@@ -109,11 +109,11 @@ theorem get_put {α : Type} (l : Drv.Tbl α) (b k : Bell) (v : α) :
     Drv.get (Drv.put l b v) k = if b = k then some v else Drv.get l k := rfl
 
 theorem get_put_self {α : Type} (l : Drv.Tbl α) (b : Bell) (v : α) : Drv.get (Drv.put l b v) b = some v := by
-  rw [get_put, if_pos rfl]
+  rw [get_put, ite_eq_left rfl]
 
 theorem get_put_ne {α : Type} (l : Drv.Tbl α) {b k : Bell} (h : b ≠ k) (v : α) :
     Drv.get (Drv.put l b v) k = Drv.get l k := by
-  rw [get_put, if_neg h]
+  rw [get_put, ite_eq_right h]
 
 /-- Writing the value that is there changes no reading. -/
 theorem get_put_same {α : Type} {l : Drv.Tbl α} {b : Bell} {v : α} (h : Drv.get l b = some v) (k : Bell) :
@@ -453,7 +453,7 @@ theorem sweepOne_step {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl NeedO
     obtain ⟨nm, hm, e1, e2⟩ := sweepMember_inv hr
     obtain ⟨f1, f2, f3⟩ := memberSweep_step hm (fun p hp => hi.norm b p hp)
     rw [hr]
-    simp only [Bool.not_true, Bool.false_eq_true, if_false, Option.map_some]
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, Option.map_some]
     refine ⟨_, rfl, ⟨?_, ?_, ?_, ?_⟩, Or.inr ⟨rfl, ?_⟩⟩
     · intro k n hk
       rw [e1] at hk
@@ -523,11 +523,11 @@ theorem sweepLoop_ends {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl Need
     rcases dr with e | ⟨ar, tr⟩
     · refine ⟨1, ?_⟩
       subst e
-      simp only [Drv.sweepLoop, hf, Option.bind_some, ha, Bool.not_false, if_true, Option.isSome_some]
+      simp only [Drv.sweepLoop, hf, Option.bind_some, ha, Bool.not_false, ite_true, Option.isSome_some]
     · rw [hm] at tr
       obtain ⟨k, hk⟩ := ih _ tr { r.1 with any := false } r.2 rfl rfl ⟨ir.norm, ir.ned, ir.chg, ir.nary⟩
       refine ⟨k + 1, ?_⟩
-      simp only [Drv.sweepLoop, hf, Option.bind_some, ar, Bool.not_true, Bool.false_eq_true, if_false]
+      simp only [Drv.sweepLoop, hf, Option.bind_some, ar, Bool.not_true, Bool.false_eq_true, ite_false]
       exact hk
   exact key _ st x rfl ha hi
 
@@ -544,8 +544,8 @@ theorem sweepLoop_mono (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl Need
       rw [hf] at h
       simp only [Option.bind_some] at h ⊢
       split
-      · rename_i hc; rw [if_pos hc] at h; exact h
-      · rename_i hc; rw [if_neg hc] at h; exact sweepLoop_mono T scc order top k _ _ _ h
+      · rename_i hc; rw [ite_eq_left hc] at h; exact h
+      · rename_i hc; rw [ite_eq_right hc] at h; exact sweepLoop_mono T scc order top k _ _ _ h
 
 /-- What the loop returns has the invariant: a `map-local` of strictly normal shapes, the `nary.cache` of the
 start. -/

@@ -265,14 +265,14 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
   have d1 := b.dom.tagged s.g.bo region (fun b0 hb t' ht' => by
     have hb' : HoonMap.get (HoonMap.put (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop j0⟩) (s.g.bo + 1)
       ⟨[], [], Termin.hop j1⟩) s.g.bo = some b0 := hb
-    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl] at hb'
+    rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl] at hb'
     cases hb'
     simp [finTargets] at ht'
     subst ht'; exact hs0) (fun k c hc => ⟨Nat.ne_of_lt (h.last_lt hc), h.plain_lt hc⟩)
   have d2 := d1.tagged (s.g.bo + 1) region (fun b0 hb t' ht' => by
     have hb' : HoonMap.get (HoonMap.put (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop j0⟩) (s.g.bo + 1)
       ⟨[], [], Termin.hop j1⟩) (s.g.bo + 1) = some b0 := hb
-    rw [HoonMap.get_put, if_pos rfl] at hb'
+    rw [HoonMap.get_put, ite_eq_left rfl] at hb'
     cases hb'
     simp [finTargets] at ht'
     subst ht'; exact hs1) (fun k c hc => ⟨Nat.ne_of_lt (Nat.lt_succ_of_lt (h.last_lt hc)),
@@ -289,7 +289,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
       · omega
       · by_cases h2' : o = s.g.bo
         · omega
-        · rw [if_neg h1', if_neg h2'] at ht'
+        · rw [ite_eq_right h1', ite_eq_right h2'] at ht'
           have := h.tagl o t ht'; omega)
 
 theorem sixMid_tags (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
@@ -345,9 +345,9 @@ theorem sixMid_goal {s : GenSf TM} (hok : StOK s) (j0 j1 : Jmp) (region : List N
     GoalOK (sixMid s j0 j1 region) (CGoalL.pick (jmp0 s.g.bo) (jmp0 (s.g.bo + 1)) : CGoalL LS) :=
   ⟨rfl, rfl,
     ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) s.g.bo = _
-           rw [sixMid_get, if_neg (by omega), if_pos rfl], rfl⟩,
+           rw [sixMid_get, ite_eq_right (by omega), ite_eq_left rfl], rfl⟩,
     ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) (s.g.bo + 1) = _
-           rw [sixMid_get, if_pos rfl], rfl⟩,
+           rw [sixMid_get, ite_eq_left rfl], rfl⟩,
     hok.soft_none (Nat.le_refl _), hok.soft_none (Nat.le_succ _), sixMid_cel0 s j0 j1 region,
     sixMid_cel1 s j0 j1 region⟩
 
@@ -365,8 +365,8 @@ theorem entries_side (v : Noun) (f : Form) (fk : Nat) (y : Bool) (o : Nat) (l : 
   unfold Lazy.side entIf entries
   rw [List.map_append, List.map_map]
   by_cases h : sureEmpty l.sure = true
-  · rw [if_pos h, if_pos h]; rfl
-  · rw [if_neg h, if_neg h]; rfl
+  · rw [ite_eq_left h, ite_eq_left h]; rfl
+  · rw [ite_eq_right h, ite_eq_right h]; rfl
 
 /-- The requests of the entries of the need of the fork. -/
 theorem entries_sideNeed (v : Noun) (f : Form) (yes nuh : Nat) (l0 l1 : Lazy LS) :
@@ -441,12 +441,12 @@ theorem sideNeed_forkEnts (yes : Nat) (l0 l1 : Lazy LS) :
   · refine ⟨⟨yes, [(yes, true)], l0.sure⟩, ?_, rfl, rfl⟩
     rw [hS]
     refine List.mem_append_left _ (List.mem_append_left _ ?_)
-    rw [entIf, if_neg (hE l0.sure r hr)]
+    rw [entIf, ite_eq_right (hE l0.sure r hr)]
     exact List.mem_singleton.2 rfl
   · refine ⟨⟨yes + 1, [(yes, false)], l1.sure⟩, ?_, rfl, rfl⟩
     rw [hS]
     refine List.mem_append_right _ (List.mem_append_left _ ?_)
-    rw [entIf, if_neg (hE l1.sure r hr)]
+    rw [entIf, ite_eq_right (hE l1.sure r hr)]
     exact List.mem_singleton.2 rfl
 
 /-- The view of the state behind the two hop blocks: the tags are not read. -/
@@ -473,10 +473,10 @@ theorem reqEq_noop {pre E : List Req} (h : ∀ q ∈ pre, ∀ m, fillReq m q = s
 theorem entIf_reqEq (o : Nat) (v : Noun) (f : Form) (l : Lazy LS) :
     ReqEq ((if sureEmpty l.sure then [] else [(⟨o, l.sure, v, f⟩ : Req)]) ++ entries v l f) (about v o l f) := by
   by_cases h : sureEmpty l.sure = true
-  · rw [if_pos h, about_eq]
+  · rw [ite_eq_left h, about_eq]
     exact (reqEq_noop (pre := [⟨o, l.sure, v, f⟩]) (E := entries v l f)
       (fun q hq m => by rw [List.mem_singleton.1 hq]; exact sureEmpty_noop _ h o v f m)).symm
-  · rw [if_neg h]; exact ReqEq.refl _
+  · rw [ite_eq_right h]; exact ReqEq.refl _
 
 /-- **The entries of the need of the fork do what the two needs do**, each sure need at the block of its
 branch: a sure need that `+side` drops asks for nothing. -/
@@ -490,13 +490,13 @@ theorem entIf_regs (o : Nat) (l : Lazy LS) :
       lazyRegs l := by
   rw [lazyRegs_eq, regsOf_append]
   by_cases h : sureEmpty l.sure = true
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     have hn : l.sure.ned = Need.none := by
       unfold sureEmpty at h
       simp only [Bool.and_eq_true, decide_eq_true_eq] at h
       exact h.1
     rw [hn]; rfl
-  · rw [if_neg h]; simp [regsOf]
+  · rw [ite_eq_right h]; simp [regsOf]
 
 /-- The registers of the need of the fork are those of the two needs. -/
 theorem sideNeed_regs (yes nuh : Nat) (l0 l1 : Lazy LS) :
@@ -562,11 +562,11 @@ theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q r : Nom
     obtain ⟨u1, s4a, ht1, h⟩ := bind_some h
     obtain ⟨u2, s5, ht2, h⟩ := bind_some h
     by_cases ha0 : nex0.th.args ≠ []
-    · rw [if_pos ha0] at h; cases h
-    rw [if_neg ha0] at h
+    · rw [ite_eq_left ha0] at h; cases h
+    rw [ite_eq_right ha0] at h
     by_cases ha1 : nex1.th.args ≠ []
-    · rw [if_pos ha1] at h; cases h
-    rw [if_neg ha1] at h
+    · rw [ite_eq_left ha1] at h; cases h
+    rw [ite_eq_right ha1] at h
     obtain ⟨nexCond, s6, hc, h⟩ := bind_some h
     exact ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6,
       ⟨h1, h0, ⟨s3, s4, s4a, hy, hn, ht1, ht2⟩, Classical.not_not.1 ha0, Classical.not_not.1 ha1, hc⟩, h⟩
@@ -596,11 +596,11 @@ theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q r : N
     rw [liftS_bind] at h
     obtain ⟨u2, s5, ht2, h⟩ := bind_some h
     by_cases ha0 : nex0.th.args ≠ []
-    · rw [if_pos ha0] at h; simp [liftS] at h
-    rw [if_neg ha0] at h
+    · rw [ite_eq_left ha0] at h; simp [liftS] at h
+    rw [ite_eq_right ha0] at h
     by_cases ha1 : nex1.th.args ≠ []
-    · rw [if_pos ha1] at h; simp [liftS] at h
-    rw [if_neg ha1] at h
+    · rw [ite_eq_left ha1] at h; simp [liftS] at h
+    rw [ite_eq_right ha1] at h
     rw [liftS_bind] at h
     obtain ⟨nexCond, s6, hc, h⟩ := bind_some h
     exact ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6,
@@ -966,8 +966,8 @@ theorem mid_runs {s0 s2 : GenSf TM} (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B :
         rw [List.nil_append, labs_append, labs_append, labs_append, labs_about nt0, labs_riders nt0,
           List.append_assoc]
       have := RunS_hop_need (gul := gul) B.ok
-        (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) s2.g.bo nex0.th.there bk0
-        (by rw [U5, if_neg (by omega), if_pos rfl, renBlob_hop _ _ ha0])
+        (fun o ho => by rw [U5, ite_eq_right (by omega), ite_eq_right (by omega)]) s2.g.bo nex0.th.there bk0
+        (by rw [U5, ite_eq_right (by omega), ite_eq_left rfl, renBlob_hop _ _ ha0])
         (by rw [so5]; exact B.ok.soft_none (Nat.le_refl _)) hbk0 hpar0 w
         (entries subj nex1.laz fb ++ w.frames) subj fb nex0.laz rs
         ([(⟨s2.g.bo, Sure.bunt, subj, fb⟩ : Req)] ++
@@ -1036,8 +1036,8 @@ theorem mid_runs {s0 s2 : GenSf TM} (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B :
         rw [List.nil_append, labs_append, labs_append, labs_append, labs_about nt1, labs_riders nt1,
           List.append_assoc]
       have := RunS_hop_need (gul := gul) B.ok
-        (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) (s2.g.bo + 1)
-        nex1.th.there bk1 (by rw [U5, if_pos rfl, renBlob_hop _ _ ha1])
+        (fun o ho => by rw [U5, ite_eq_right (by omega), ite_eq_right (by omega)]) (s2.g.bo + 1)
+        nex1.th.there bk1 (by rw [U5, ite_eq_left rfl, renBlob_hop _ _ ha1])
         (by rw [so5]; exact B.ok.soft_none (Nat.le_succ _)) hbk1 hpar1 w
         (entries subj nex0.laz fb ++ w.frames) subj fb nex1.laz rs
         ([(⟨s2.g.bo + 1, Sure.bunt, subj, fb⟩ : Req)] ++
@@ -1132,14 +1132,14 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
   have up5 : ∀ o, EntAt s2 o → EntAt s5 o := fun o h => by
     have b := h.lt B.ok
     rcases h with ⟨hb, hs⟩ | hl
-    · exact Or.inl ⟨by rw [U5, if_neg (by omega), if_neg (by omega)]; exact hb, by rw [so5]; exact hs⟩
+    · exact Or.inl ⟨by rw [U5, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hb, by rw [so5]; exact hs⟩
     · exact Or.inr (by rw [sp5]; exact hl)
   have hL5 : ∀ y ∈ entries (A 0) (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) whole, EntAt s5 y.o := by
     intro y hy
     rcases sideNeed_blocks hy with h | h | h | h
-    · exact Or.inl ⟨by rw [h, U5, if_neg (by omega), if_pos rfl]; rfl,
+    · exact Or.inl ⟨by rw [h, U5, ite_eq_right (by omega), ite_eq_left rfl]; rfl,
         by rw [h, so5]; exact B.ok.soft_none (Nat.le_refl _)⟩
-    · exact Or.inl ⟨by rw [h, U5, if_pos rfl]; rfl, by rw [h, so5]; exact B.ok.soft_none (Nat.le_succ _)⟩
+    · exact Or.inl ⟨by rw [h, U5, ite_eq_left rfl]; rfl, by rw [h, so5]; exact B.ok.soft_none (Nat.le_succ _)⟩
     · exact up5 _ (B.e0 y h).2
     · exact up5 _ (B.e1 y h).2
   have thS : HoonMap.get s6.soft nexCond.th.there = none := by
@@ -1314,10 +1314,10 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have T5 : ∀ o, HoonMap.get s5.g.tags o = if o = s2.g.bo + 1 then some rb else if o = s2.g.bo then some rb
       else HoonMap.get s2.g.tags o := by rw [hs5]; exact sixMid_tags s2 _ _ rb
   have tag26 : ∀ o, o < s2.g.bo → HoonMap.get s6.g.tags o = HoonMap.get s2.g.tags o :=
-    fun o ho => by rw [PC.tags o (by omega), T5, if_neg (by omega), if_neg (by omega)]
+    fun o ho => by rw [PC.tags o (by omega), T5, ite_eq_right (by omega), ite_eq_right (by omega)]
   have tagY : HoonMap.get s6.g.tags s2.g.bo = some rb := by
-    rw [PC.tags _ (by omega), T5, if_neg (by omega), if_pos rfl]
-  have tagN : HoonMap.get s6.g.tags (s2.g.bo + 1) = some rb := by rw [PC.tags _ (by omega), T5, if_pos rfl]
+    rw [PC.tags _ (by omega), T5, ite_eq_right (by omega), ite_eq_left rfl]
+  have tagN : HoonMap.get s6.g.tags (s2.g.bo + 1) = some rb := by rw [PC.tags _ (by omega), T5, ite_eq_left rfl]
   -- the last step
   have CP : CopyPre s6 nexCond (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) :=
     tail_copyPre B hs5 hok5 PC
@@ -1340,7 +1340,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · have := (PC.regs x h).1; omega
         · rw [sideNeed_regs] at h; exact List.mem_append.1 h),
     L.once,
-    ⟨((Owns.sameF so5 (BFr.of_lt B.ok (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)])) sp5).trans PC.own.old (by omega)).trans (Owns.sameF L.soft (L.bfr PC.ok CP) L.sofp) (by omega),
+    ⟨((Owns.sameF so5 (BFr.of_lt B.ok (fun o ho => by rw [U5, ite_eq_right (by omega), ite_eq_right (by omega)])) sp5).trans PC.own.old (by omega)).trans (Owns.sameF L.soft (L.bfr PC.ok CP) L.sofp) (by omega),
       fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩,
     (((show EJ s2.g.bo s2 s5 (fun t => t = nex0.th.there ∨ t = nex1.th.there) from by
         rw [hs5]; exact sixMid_ej B.ok _ _ rb ht0 ht1 ha0 B.ns0).trans (PC.edges hok5.elt) (by omega)
@@ -1437,7 +1437,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     have n5 : Names s2 s5 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
         (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o) :=
       Names.newBare B.ok so5 hc5
-        (fun x hx => by rw [U5, if_neg (by omega), if_neg (by omega)])
+        (fun x hx => by rw [U5, ite_eq_right (by omega), ite_eq_right (by omega)])
         (fun x b hx hb y hy => by
           rw [U5] at hb
           split at hb
@@ -1457,7 +1457,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     -- the pass of (HOME): two hop blocks that name no register, the test, the need of the fork, `+copy`
     rintro hH ⟨hF0, hQ0⟩ ⟨hF1, hQ1⟩
     obtain ⟨hH5, f5, _⟩ := hH.newBare B.ok so5 hc5
-      (fun x hx => by rw [U5, if_neg (by omega), if_neg (by omega)])
+      (fun x hx => by rw [U5, ite_eq_right (by omega), ite_eq_right (by omega)])
       (fun x b hx hb y hy => by
         rw [U5] at hb
         split at hb
@@ -1524,11 +1524,11 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · omega
         · omega
         · exact hn0 q h
-        · exact hn1 q h), PC.frame o (by omega), U5, if_neg (by omega), if_neg (by omega)]
+        · exact hn1 q h), PC.frame o (by omega), U5, ite_eq_right (by omega), ite_eq_right (by omega)]
   · -- every old block stays
     intro o b hb
     have ho := unpM_lt B.ok (by rw [hb]; rfl)
-    exact L.keep o b (by rw [PC.frame o (by omega), U5, if_neg (by omega), if_neg (by omega)]; exact hb)
+    exact L.keep o b (by rw [PC.frame o (by omega), U5, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hb)
   · -- the entries of the need handed back
     intro x hx
     obtain ⟨hex, e, he, heo⟩ := L.ent x hx
@@ -1799,7 +1799,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           · have hK : KS (gul := gul) w s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) v fp
                 ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs) =
                 some (Tone.two w.trace) := by
-              simp only [KS, hv0, hv1, if_false, crash]
+              simp only [KS, hv0, hv1, ite_false, crash]
             refine ⟨whole, ?_⟩
             show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
               RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n6 p q r) with

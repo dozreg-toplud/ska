@@ -318,7 +318,7 @@ theorem Wrote.get {p : Pole} {m : Regs} {t : Tone} {a : Regs} (h : Wrote p m t a
     (hx : Opt.aliasDst p ≠ some x) : HoonMap.get a x = HoonMap.get m x := by
   rcases h with ⟨rfl, _⟩ | ⟨d, u, hd, rfl⟩
   · rfl
-  · rw [HoonMap.get_put, if_neg (fun e => hx (by rw [hd, e]))]
+  · rw [HoonMap.get_put, ite_eq_right (fun e => hx (by rw [hd, e]))]
 
 /-- A register with something in it has something in it after an op. -/
 theorem Wrote.mono {p : Pole} {m : Regs} {t : Tone} {a : Regs} (h : Wrote p m t a) (x : Nat)
@@ -335,7 +335,7 @@ theorem Wrote.dst {p : Pole} {m : Regs} {z : Noun} {a : Regs} (h : Wrote p m (To
   rcases h with ⟨_, h0⟩ | ⟨d', u, hd', rfl⟩
   · rw [h0 z rfl] at hd; cases hd
   · rw [hd] at hd'; cases hd'
-    rw [HoonMap.get_put, if_pos rfl]; rfl
+    rw [HoonMap.get_put, ite_eq_left rfl]; rfl
 
 /-- **A body leaves every register that is the destination of none of its ops**, a register with something in it
 has something in it after, **and a body that goes on has written the destination of each of its ops.** -/
@@ -405,7 +405,7 @@ theorem evalPassLoop_get : ∀ (args : List (Option Nat)) (par : List Nat) (m m'
       have h' : evalPassLoop args par (poison p m) = some m' := h
       rw [evalPassLoop_get args par _ m' h' x hxr]
       show HoonMap.get (HoonMap.put m p none) x = _
-      rw [HoonMap.get_put, if_neg hxp]
+      rw [HoonMap.get_put, ite_eq_right hxp]
     | some r =>
       have h0 : (move r p m).bind (evalPassLoop args par) = some m' := h
       cases e : move r p m with
@@ -421,7 +421,7 @@ theorem evalPassLoop_get : ∀ (args : List (Option Nat)) (par : List Nat) (m m'
           rw [eg] at e
           have e' : some (HoonMap.put m p u) = some m1 := e
           cases e'
-          rw [HoonMap.get_put, if_neg hxp]
+          rw [HoonMap.get_put, ite_eq_right hxp]
 
 theorem evalPass_get (args : List (Option Nat)) (par : List Nat) (m m' : Regs) (h : evalPass args par m = some m')
     (x : Nat) (hx : x ∉ par) : HoonMap.get m' x = HoonMap.get m x := by

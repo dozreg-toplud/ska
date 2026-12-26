@@ -104,15 +104,15 @@ theorem patchProd_inhab {k : Sock} (hk : ∃ y, Fits k y) :
     intro s hy
     by_cases h0 : a = 0
     · subst h0
-      rw [patchProd, if_pos rfl]
+      rw [patchProd, ite_eq_left rfl]
       exact hy
     · have hs : s ≠ Sock.void := by rintro rfl; obtain ⟨y, hy⟩ := hy; exact hy
       have hne : Noun.atom a ≠ A 0 := fun h => h0 (by cases h; rfl)
-      rw [patchProd, if_neg hne, if_neg hs]
+      rw [patchProd, ite_eq_right hne, ite_eq_right hs]
       obtain ⟨y, hky⟩ := hk
       obtain ⟨r, hr⟩ : ∃ r, So.pull k a = some r := by
         unfold So.pull
-        rw [if_neg h0]
+        rw [ite_eq_right h0]
         cases k with
         | void => exact absurd hky id
         | mk c d => exact ⟨_, rfl⟩
@@ -122,7 +122,7 @@ theorem patchProd_inhab {k : Sock} (hk : ∃ y, Fits k y) :
     intro s hy
     have hs : s ≠ Sock.void := by rintro rfl; obtain ⟨y, hy⟩ := hy; exact hy
     have hne : Noun.cell h t ≠ A 0 := fun h => by cases h
-    rw [patchProd, if_neg hne, if_neg hs]
+    rw [patchProd, ite_eq_right hne, ite_eq_right hs]
     obtain ⟨y1, h1⟩ := ih1 _ (hed_inhab hy)
     obtain ⟨y2, h2⟩ := ih2 _ (tel_inhab hy)
     exact ⟨C y1 y2, knitFold_fits h1 h2⟩

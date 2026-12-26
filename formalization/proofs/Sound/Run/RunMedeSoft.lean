@@ -52,7 +52,7 @@ def descend (np : Nat × Nat) (i : Nat) : Nat × Nat :=
 
 theorem softHalves_one' {node : Nat} (h : node ≠ 0) :
     softHalves node 1 = some ((Hoon.pegF node 2, 1), (Hoon.pegF node 3, 1)) := by
-  unfold softHalves; rw [if_neg h, if_pos rfl]
+  unfold softHalves; rw [ite_eq_right h, ite_eq_left rfl]
 
 theorem descend_one {node : Nat} (h : node ≠ 0) {i : Nat} (hi : i < 2) :
     descend (node, 1) i = (Hoon.pegF node (2 + i), 1) := by
@@ -68,7 +68,7 @@ theorem descend_zero (p i : Nat) : descend (0, p) i = (0, 1) := by
 theorem softRel_step {node pre x : Nat} (hn : node ≠ 0) (hp : 1 ≤ pre) (hx : 1 ≤ x) {i : Nat} (hi : i < 2)
     {np : Nat × Nat} (h : softRel node pre x = some np) : softRel node pre (2 * x + i) = some (descend np i) := by
   unfold softRel at h ⊢
-  rw [if_neg hn] at h ⊢
+  rw [ite_eq_right hn] at h ⊢
   have hxi : 1 ≤ 2 * x + i := by omega
   by_cases ux : under x pre
   · obtain ⟨d, hd, e⟩ := ux
@@ -105,7 +105,7 @@ theorem softRel_step {node pre x : Nat} (hn : node ≠ 0) (hp : 1 ≤ pre) (hx :
       have epre : pre = Hoon.pegF (2 * x + (cap d - 2)) (mas d) := by
         rw [e, ← ec, mpeg_assoc x (by omega) (mas d) hm, ← hdc]
       have hsh : softHalves node d = if cap d = 2 then some ((node, mas d), (0, 1)) else some ((0, 1), (node, mas d)) := by
-        unfold softHalves; rw [if_neg hn, if_neg (by omega), if_neg (by omega)]
+        unfold softHalves; rw [ite_eq_right hn, ite_eq_right (by omega), ite_eq_right (by omega)]
       by_cases hci : cap d - 2 = i
       · rw [hci] at epre
         rw [gep_under hxi hm epre]
@@ -177,7 +177,7 @@ theorem wr_loc : ∀ (K : List (Nat × Noun)), Loc (fun x => ∃ y ∈ K, y.1 = 
     · intro m x hx
       show HoonMap.get (wr K (HoonMap.put m y.1 (some y.2))) x = _
       rw [ih.out _ x (fun ⟨z, hz, e⟩ => hx ⟨z, List.mem_cons_of_mem _ hz, e⟩), HoonMap.get_put,
-        if_neg (fun e => hx ⟨y, List.mem_cons_self .., e.symm⟩)]
+        ite_eq_right (fun e => hx ⟨y, List.mem_cons_self .., e.symm⟩)]
     · intro m m' x h
       show HoonMap.get (wr K (HoonMap.put m y.1 (some y.2))) x = HoonMap.get (wr K (HoonMap.put m' y.1 (some y.2))) x
       refine ih.loc _ _ x ?_
@@ -298,7 +298,7 @@ theorem Prep.congr {K K' : Nat → List Pole} {g g' : Gen TM} (h : Prep K g g') 
 /-- `+soft-rel` at a soft part whose node is not 0 and whose prefix is 0 crashes. -/
 theorem softRel_pre0 {node x : Nat} (hn : node ≠ 0) : softRel node 0 x = Option.none := by
   unfold softRel
-  rw [if_neg hn, (gep_crash' (a := x) (b := 0)).2 (Or.inr rfl)]
+  rw [ite_eq_right hn, (gep_crash' (a := x) (b := 0)).2 (Or.inr rfl)]
   rfl
 
 theorem addOps_re {o : Nat} {ops : List Pole} {g g' : Gen TM} {u : Unit} (h : addOps o ops g = some (u, g')) :
@@ -583,8 +583,8 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
       · simp [h1, h2]
   · rw [L2.soft, L1.soft]
     by_cases h1 : y = sp.o
-    · rw [if_pos h1, if_pos h1, softCall_req_req]
-    · rw [if_neg h1, if_neg h1, if_neg h1, h0s]
+    · rw [ite_eq_left h1, ite_eq_left h1, softCall_req_req]
+    · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right h1, h0s]
   · rcases List.mem_append.1 hx with hx | hx
     · rcases List.mem_append.1 hx with hx | hx
       · exact hqq _ (L2.kb x hx)
@@ -650,12 +650,12 @@ theorem place_step {sp : SoftPart} {x nd pr : Nat} (hx : 1 ≤ x)
   rcases hpl with hpl | h
   · by_cases hn : sp.node = 0
     · left
-      have e : softRel sp.node sp.pre x = some (0, 1) := by unfold softRel; rw [if_pos hn]
+      have e : softRel sp.node sp.pre x = some (0, 1) := by unfold softRel; rw [ite_eq_left hn]
       rw [hpl] at e
       simp only [Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, rfl⟩ := e
       rw [descend_zero]
-      unfold softRel; rw [if_pos hn]
+      unfold softRel; rw [ite_eq_left hn]
     · by_cases h0 : sp.pre = 0
       · exact Or.inr ⟨hn, h0⟩
       · exact Or.inl (softRel_step hn (by omega) hx hi hpl)
@@ -709,8 +709,8 @@ theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd 
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
   · by_cases h1 : y = sp.o
-    · subst h1; rw [if_pos rfl, hc]; simp
-    · rw [if_neg h1]
+    · subst h1; rw [ite_eq_left rfl, hc]; simp
+    · rw [ite_eq_right h1]
 
 theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som : Noun} {nd pr : Nat}
     {sp : SoftPart} {c : SoftCall} {s s' : GenSf TM} (hc : HoonMap.get s.soft sp.o = some c)
@@ -727,18 +727,18 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
   · by_cases h1 : y = sp.o
-    · subst h1; rw [if_pos rfl, hc]; simp
-    · rw [if_neg h1]
+    · subst h1; rw [ite_eq_left rfl, hc]; simp
+    · rw [ite_eq_right h1]
   · simp only [List.mem_singleton] at hq; subst hq; simp [flattenNeed]
   · show HoonMap.get (HoonMap.put (fillOwnC cal [] m) r (some som)) y =
       HoonMap.get (if cal.contains r then HoonMap.put m r (some som) else m) y
     by_cases hy' : y = r
     · subst hy'
       have : cal.contains y = true := List.contains_iff_mem.2 hy
-      rw [if_pos this]; rfl
-    · rw [HoonMap.get_put, if_neg hy']
+      rw [ite_eq_left this]; rfl
+    · rw [HoonMap.get_put, ite_eq_right hy']
       split
-      · rw [HoonMap.get_put, if_neg hy']; rfl
+      · rw [HoonMap.get_put, ite_eq_right hy']; rfl
       · rfl
 
 /-- **The loop of the gate of `+mede` at a soft label** (with `+crash-need`): what it leaves
@@ -774,7 +774,7 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
     obtain ⟨KB1, KH1, R1, L1⟩ := medeLoop_soft cal sur kk p a (2 * x + 0) (descend (nd, pr) 0).1
       (descend (nd, pr) 0).2 s s1 c h1 hd hp hc hne (by omega) (place_step hx hpl (by omega)) hl.1 nd1
     have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd
-    have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+    have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, ite_eq_left rfl]
     obtain ⟨KB2, KH2, R2, L2⟩ := medeLoop_soft cal sur kk q b (2 * x + 1) (descend (nd, pr) 1).1
       (descend (nd, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 hne (by omega)
       (place_step hx hpl (by omega)) hl.2 nh1
@@ -821,7 +821,7 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
       (descend (nd, pr) 0).2 ⟨g0, s.soft, s.sofp⟩ s1 c h1 hd0 hp hc hne (by omega) (place_step hx hpl (by omega))
       hl.1 nd1
     have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd0
-    have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+    have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, ite_eq_left rfl]
     obtain ⟨KB2, KH2, R2, L2⟩ := medeLoop_soft cal sur kk q b (2 * x + 1) (descend (nd, pr) 1).1
       (descend (nd, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 hne (by omega)
       (place_step hx hpl (by omega)) hl.2 nh1
@@ -863,7 +863,7 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
         have : cal.contains y = true := List.contains_iff_mem.2 hy
         show HoonMap.get (HoonMap.put m y (some (C a b))) y =
           HoonMap.get (if cal.contains y then HoonMap.put m' y (some (C a b)) else m') y
-        rw [if_pos this, HoonMap.get_put, HoonMap.get_put, if_pos rfl, if_pos rfl]
+        rw [ite_eq_left this, HoonMap.get_put, HoonMap.get_put, ite_eq_left rfl, ite_eq_left rfl]
 
 /-! ## 4. The gate of `+mede` at a soft label -/
 
@@ -940,7 +940,7 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
   obtain ⟨hg1, hre1, hnd', hreg', _⟩ := sureRequireLook_sem su s.g g1 ned' lop h3' hnd hlt
   by_cases hl0 : lop = []
   · subst hl0
-    rw [if_neg (by simp)] at h
+    rw [ite_eq_right (by simp)] at h
     obtain ⟨u1, s4, h4, h⟩ := bind_some h
     obtain ⟨g4, h4', rfl⟩ := liftS_some h4
     have hd1 : g1.drop = false := by rw [hg1]; exact hd
@@ -956,12 +956,12 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
         softCut sur kk ned' som np.1 np.2 = softCut sur kk ned' som sp.node sp.pre ∧
         ((sp.node = 0 ∧ np = (0, 1)) ∨ (sp.node ≠ 0 ∧ np = (sp.node, sp.pre))) := by
       by_cases hn : sp.node = 0
-      · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [if_pos hn]), ?_, Or.inl ⟨hn, rfl⟩⟩
+      · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [ite_eq_left hn]), ?_, Or.inl ⟨hn, rfl⟩⟩
         rw [hn, softCut_zero sur kk ned' som sp.pre]
       · by_cases h0 : sp.pre = 0
         · exact ⟨(sp.node, sp.pre), Or.inr ⟨hn, h0⟩, rfl, Or.inr ⟨hn, rfl⟩⟩
         · refine ⟨(sp.node, sp.pre), Or.inl ?_, rfl, Or.inr ⟨hn, rfl⟩⟩
-          unfold softRel; rw [if_neg hn, gep_one (by omega)]; rfl
+          unfold softRel; rw [ite_eq_right hn, gep_one (by omega)]; rfl
     obtain ⟨KB, KH, R, L⟩ := medeLoop_soft cal sur kk ned' som 1 np.1 np.2 ⟨g4, s.soft, s.sofp⟩ s5 c h5 hd4 hp hc
       hne (Nat.le_refl _) hnp hnl' hnd'
     have hre5 := L.prep.re_le
@@ -995,8 +995,8 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       refine ⟨AR, e, fun t ht x hx => hD _ (r t ht x hx), ?_⟩
       rw [hcutnp] at cr
       refine CutRel.of_cutR hcut ?_
-      simpa only [cutOne, List.all_nil, if_true] using cr
-  · rw [if_pos (by simp [hl0])] at h
+      simpa only [cutOne, List.all_nil, ite_true] using cr
+  · rw [ite_eq_left (by simp [hl0])] at h
     cases h
 
 /-! ## 5. The hooks at the block of a bond, records and immediates for some of the nouns -/
@@ -1007,7 +1007,7 @@ theorem fillOwnC_out_cal (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : 
   | y :: own, m, x, hx => by
     rw [fillOwnC_cons, fillOwnC_out_cal cal own _ x hx]
     split
-    · rw [HoonMap.get_put, if_neg (fun e => hx (by rw [e]; exact List.contains_iff_mem.1 (by assumption)))]
+    · rw [HoonMap.get_put, ite_eq_right (fun e => hx (by rw [e]; exact List.contains_iff_mem.1 (by assumption)))]
     · rfl
 
 theorem Loc.top {D : Nat → Prop} {f : Regs → Regs} (h : Loc D f) : Loc (fun _ => True) f :=

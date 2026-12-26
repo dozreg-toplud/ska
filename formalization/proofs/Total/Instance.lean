@@ -86,7 +86,7 @@ noncomputable def fuelOf (P : Nat → Prop) : Nat := if h : ∃ n, P n then Clas
 
 theorem fuelOf_spec {P : Nat → Prop} (h : ∃ n, P n) : P (fuelOf P) := by
   unfold fuelOf
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact Classical.choose_spec h
 
 /-! ## The write-back keeps `NaryOK` -/
@@ -100,7 +100,7 @@ theorem get_foldr_put {α : Type} (m : M Bell α) : ∀ (l : Drv.Tbl α) (k : Be
     · subst e
       simp
     · have e' : ¬ k0 = k := fun h => e h.symm
-      simp only [if_neg e, if_neg e']
+      simp only [ite_eq_right e, ite_eq_right e']
       exact get_foldr_put m l k
 
 theorem tbl_get_mem {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), Drv.get l k = some v → (k, v) ∈ l
@@ -108,11 +108,11 @@ theorem tbl_get_mem {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), Drv.
   | (k0, v0) :: l, k, v, h => by
     simp only [Drv.get] at h
     by_cases e : k0 = k
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       cases h
       subst e
       exact List.mem_cons_self ..
-    · rw [if_neg e] at h
+    · rw [ite_eq_right e] at h
       exact List.mem_cons_of_mem _ (tbl_get_mem l k v h)
 
 theorem tbl_get_of_mem {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), (k, v) ∈ l →
@@ -122,8 +122,8 @@ theorem tbl_get_of_mem {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), (
     simp only [Drv.get]
     by_cases e : k0 = k
     · subst e
-      rw [if_pos rfl, hu v0 (List.mem_cons_self ..)]
-    · rw [if_neg e]
+      rw [ite_eq_left rfl, hu v0 (List.mem_cons_self ..)]
+    · rw [ite_eq_right e]
       rcases List.mem_cons.mp h with h | h
       · cases h
         exact absurd rfl e

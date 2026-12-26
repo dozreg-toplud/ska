@@ -29,7 +29,7 @@ theorem addOps_fronted {s s' : GenSf TM} {o : Nat} {ops : List Pole} (hd : s.g.d
     ∃ bO, HoonMap.get s.g.blocks o = some bO ∧ s' = fronted s o bO ops := by
   obtain ⟨g1, h1, rfl⟩ := liftS_some h
   unfold addOps at h1
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)] at h1
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true)] at h1
   cases hb : HoonMap.get s.g.blocks o with
   | none => rw [hb] at h1; cases h1
   | some bO =>
@@ -51,8 +51,8 @@ theorem fronted_prep (hbO : HoonMap.get s.g.blocks o = some bO) (ops : List Pole
   refine ⟨fun x => ?_, rfl, Nat.le_refl _⟩
   rw [fronted_blk]
   by_cases hx : x = o
-  · subst hx; rw [if_pos rfl, hbO, if_pos rfl]; rfl
-  · rw [if_neg hx, if_neg hx]
+  · subst hx; rw [ite_eq_left rfl, hbO, ite_eq_left rfl]; rfl
+  · rw [ite_eq_right hx, ite_eq_right hx]
     cases HoonMap.get s.g.blocks x <;> rfl
 
 /-- A block of the open code behind is the block of the bond with the ops in front, or an old block. -/
@@ -64,13 +64,13 @@ theorem fronted_unp (hbO : HoonMap.get s.g.blocks o = some bO) (ops : List Pole)
       (x ≠ o ∧ HoonMap.get (unpM s.g) x = some b) := by
   rw [get_unpM, fronted_blk] at h
   by_cases hx : x = o
-  · rw [if_pos hx] at h
+  · rw [ite_eq_left hx] at h
     simp only [Option.map_some, Option.some.injEq] at h
     refine Or.inl ⟨hx, ?_, by rw [get_unpM, hbO]; rfl⟩
     rw [← h]
     show renBlob (unproxy s.g.cond) _ = _
     simp only [renBlob, List.map_append]
-  · rw [if_neg hx] at h
+  · rw [ite_eq_right hx] at h
     exact Or.inr ⟨hx, by rw [get_unpM]; exact h⟩
 
 theorem fronted_fin (hbO : HoonMap.get s.g.blocks o = some bO) (ops : List Pole) {x : Nat} {b' : Blob}

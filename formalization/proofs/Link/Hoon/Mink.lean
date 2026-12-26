@@ -69,7 +69,7 @@ theorem capF_cases (a : Nat) (h : 2 ≤ a) : capF a = 2 ∨ capF a = 3 := by
     · simp [a2]
     by_cases a3 : a = 3
     · simp [a3]
-    rw [if_neg a2, if_neg a3, if_neg (by omega)]
+    rw [ite_eq_right a2, ite_eq_right a3, ite_eq_right (by omega)]
     exact ih (a / 2) (by omega) (by omega)
 
 theorem masF_lt : ∀ (a : Nat), 2 ≤ a → masF a < a := by
@@ -79,10 +79,10 @@ theorem masF_lt : ∀ (a : Nat), 2 ≤ a → masF a < a := by
     intro ha
     rw [masF_eq]
     by_cases h : a = 2 ∨ a = 3
-    · simp only [h, if_true]; omega
-    rw [if_neg h, if_neg (show ¬ a < 2 by omega)]
+    · simp only [h, ite_true]; omega
+    rw [ite_eq_right h, ite_eq_right (show ¬ a < 2 by omega)]
     by_cases h' : a / 2 = 2 ∨ a / 2 = 3
-    · rw [masF_eq, if_pos h']; omega
+    · rw [masF_eq, ite_eq_left h']; omega
     have := ih (a / 2) (by omega) (by omega)
     omega
 
@@ -104,8 +104,8 @@ theorem axisPath_cap_mas : ∀ (a : Nat), 2 ≤ a →
         (axisPath (masF (a / 2))).map (· ++ [decide (a % 2 = 1)]) := by
       rw [show a % 2 + masF (a / 2) * 2 = 2 * masF (a / 2) + a % 2 by omega,
         axisPath_step _ (by omega), h1, h2]
-    rw [if_neg (show ¬ (a = 2 ∨ a = 3) by omega), if_neg (show ¬ a < 2 by omega), if_neg a2,
-      if_neg a3, if_neg (show ¬ a < 2 by omega), axisPath_step a ha,
+    rw [ite_eq_right (show ¬ (a = 2 ∨ a = 3) by omega), ite_eq_right (show ¬ a < 2 by omega), ite_eq_right a2,
+      ite_eq_right a3, ite_eq_right (show ¬ a < 2 by omega), axisPath_step a ha,
       ih (a / 2) (by omega) (by omega), e1]
     cases axisPath (masF (a / 2)) <;> rfl
 

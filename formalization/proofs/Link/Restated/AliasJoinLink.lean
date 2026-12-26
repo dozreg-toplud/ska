@@ -56,12 +56,12 @@ theorem uniG_some {x y r : KTr κ ν} (h : uniG x y = some r) : x.Ok ∧ y.Ok �
   classical
   unfold uniG at h
   by_cases c : x.Ok ∧ y.Ok
-  · rw [if_pos c] at h; exact ⟨c.1, c.2, (Option.some.inj h).symm⟩
-  · rw [if_neg c] at h; cases h
+  · rw [ite_eq_left c] at h; exact ⟨c.1, c.2, (Option.some.inj h).symm⟩
+  · rw [ite_eq_right c] at h; cases h
 
 theorem uniG_ok {x y : KTr κ ν} (hx : x.Ok) (hy : y.Ok) : uniG x y = some (uniK x y) := by
   classical
-  unfold uniG; rw [if_pos ⟨hx, hy⟩]
+  unfold uniG; rw [ite_eq_left ⟨hx, hy⟩]
 
 /-- **The guarded loop**: the branches of `joinF` at `uniK`, with no value at fuel 0 and each `+uni:by` guarded. -/
 noncomputable def joinP (jv : ν → ν → Option ν) : Nat → KTr κ ν → KTr κ ν → Option (KTr κ ν)
@@ -131,12 +131,12 @@ theorem joinP_eq (jv : ν → ν → Option ν) : ∀ (n : Nat) (a b : KTr κ ν
         simp only [size] at hs
         rw [joinF_node, joinP_node]
         by_cases c1 : eqb (node ka va la ra) (node kb vb lb rb) = true
-        · rw [if_pos c1, if_pos c1]
-        rw [if_neg c1, if_neg c1]
+        · rw [ite_eq_left c1, ite_eq_left c1]
+        rw [ite_eq_right c1, ite_eq_right c1]
         by_cases c2 : morF mugF (TKey.enc ka) (TKey.enc kb) = true
-        · rw [if_pos c2, if_pos c2]
+        · rw [ite_eq_left c2, ite_eq_left c2]
           by_cases c3 : kb = ka
-          · rw [if_pos c3, if_pos c3]
+          · rw [ite_eq_left c3, ite_eq_left c3]
             have s1 : la.size + lb.size < n := by omega
             have s2 : ra.size + rb.size < n := by omega
             rw [ih _ _ s1 ha.1 hb.1, ih _ _ s2 ha.2.1 hb.2.1]
@@ -144,29 +144,29 @@ theorem joinP_eq (jv : ν → ν → Option ν) : ∀ (n : Nat) (a b : KTr κ ν
             cases jv va vb with
             | some v => rfl
             | none => exact uniG_ok (J _ _ s1 ha.1 hb.1) (J _ _ s2 ha.2.1 hb.2.1)
-          rw [if_neg c3, if_neg c3]
+          rw [ite_eq_right c3, ite_eq_right c3]
           by_cases c4 : gorF mugF (TKey.enc kb) (TKey.enc ka) = true
-          · rw [if_pos c4, if_pos c4]
+          · rw [ite_eq_left c4, ite_eq_left c4]
             have s1 : la.size + (node kb vb lb nil).size < n := by simp only [size]; omega
             have s2 : (node ka va la ra).size + rb.size < n := by simp only [size]; omega
             rw [ih _ _ s1 ha.1 hb.cutR, ih _ _ s2 ha hb.2.1]
             simp only [Option.bind_some]
             exact uniG_ok (J _ _ s1 ha.1 hb.cutR) (J _ _ s2 ha hb.2.1)
-          · rw [if_neg c4, if_neg c4]
+          · rw [ite_eq_right c4, ite_eq_right c4]
             have s1 : ra.size + (node kb vb nil rb).size < n := by simp only [size]; omega
             have s2 : (node ka va la ra).size + lb.size < n := by simp only [size]; omega
             rw [ih _ _ s1 ha.2.1 hb.cutL, ih _ _ s2 ha hb.1]
             simp only [Option.bind_some]
             exact uniG_ok (J _ _ s1 ha.2.1 hb.cutL) (J _ _ s2 ha hb.1)
-        rw [if_neg c2, if_neg c2]
+        rw [ite_eq_right c2, ite_eq_right c2]
         by_cases c4 : gorF mugF (TKey.enc ka) (TKey.enc kb) = true
-        · rw [if_pos c4, if_pos c4]
+        · rw [ite_eq_left c4, ite_eq_left c4]
           have s1 : (node ka va la nil).size + lb.size < n := by simp only [size]; omega
           have s2 : ra.size + (node kb vb lb rb).size < n := by simp only [size]; omega
           rw [ih _ _ s1 ha.cutR hb.1, ih _ _ s2 ha.2.1 hb]
           simp only [Option.bind_some]
           exact uniG_ok (J _ _ s1 ha.cutR hb.1) (J _ _ s2 ha.2.1 hb)
-        · rw [if_neg c4, if_neg c4]
+        · rw [ite_eq_right c4, ite_eq_right c4]
           have s1 : (node ka va nil ra).size + rb.size < n := by simp only [size]; omega
           have s2 : la.size + (node kb vb lb rb).size < n := by simp only [size]; omega
           rw [ih _ _ s1 ha.cutL hb.2.1, ih _ _ s2 ha.1 hb]
@@ -349,8 +349,8 @@ theorem joinInfoP_joinP : ∀ (n : Nat) (a b : InfoTree),
           · intro h; cases h; exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩
           · rintro ⟨⟨rfl, rfl⟩, rfl, rfl⟩; rfl
         by_cases c : KTr.eqb (KTr.node ka va la ra) (KTr.node kb vb lb rb) = true
-        · rw [if_pos c]; simp only [if_pos (e ▸ c), ite_self]
-        · rw [if_neg c]; simp only [if_neg (e ▸ c)]
+        · rw [ite_eq_left c]; simp only [ite_eq_left (e ▸ c), ite_self]
+        · rw [ite_eq_right c]; simp only [ite_eq_right (e ▸ c)]
           simp only [ih, ← morT_eq, ← gorT_eq]
           rfl
 
@@ -474,21 +474,21 @@ theorem joinImmsP_joinP : ∀ (n : Nat) (a b : ImmsTree), joinImmsP n a b = KTr.
           · intro h; cases h; exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩
           · rintro ⟨⟨rfl, rfl⟩, rfl, rfl⟩; rfl
         by_cases c : KTr.eqb (KTr.node ka va la ra) (KTr.node kb vb lb rb) = true
-        · rw [if_pos c]; simp only [if_pos (e ▸ c), ite_self]
-        · rw [if_neg c]; simp only [if_neg (e ▸ c)]
+        · rw [ite_eq_left c]; simp only [ite_eq_left (e ▸ c), ite_self]
+        · rw [ite_eq_right c]; simp only [ite_eq_right (e ▸ c)]
           have ek : ∀ k : Noun, (TKey.enc k : Noun) = k := fun _ => rfl
           simp only [ih, ek, ← morT_eq, ← gorT_eq]
           by_cases c2 : morF mugF ka kb = true
-          · rw [if_pos c2, if_pos c2]
+          · rw [ite_eq_left c2, ite_eq_left c2]
             by_cases c3 : kb = ka
-            · rw [if_pos c3, if_pos c3]
+            · rw [ite_eq_left c3, ite_eq_left c3]
               by_cases c4 : (Treap.tap (intIn va vb)).isEmpty = true
-              · have hv : immsV va vb = none := by unfold immsV; rw [if_pos c4]
-                rw [if_pos c4, hv]
-              · have hv : immsV va vb = some (intIn va vb) := by unfold immsV; rw [if_neg c4]
-                rw [if_neg c4, hv]
-            · rw [if_neg c3, if_neg c3]
-          · rw [if_neg c2, if_neg c2]
+              · have hv : immsV va vb = none := by unfold immsV; rw [ite_eq_left c4]
+                rw [ite_eq_left c4, hv]
+              · have hv : immsV va vb = some (intIn va vb) := by unfold immsV; rw [ite_eq_right c4]
+                rw [ite_eq_right c4, hv]
+            · rw [ite_eq_right c3, ite_eq_right c3]
+          · rw [ite_eq_right c2, ite_eq_right c2]
 
 /-- **`+uni:by`** in the loop of `join-imms`. -/
 theorem uniImms_link (lib : Lib) (x y r : ImmsTree) (h : KTr.uniG x y = some r) (gul : Noun) (tr : Trace) :

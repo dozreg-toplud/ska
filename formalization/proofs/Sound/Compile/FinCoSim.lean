@@ -80,8 +80,8 @@ theorem sureNoneS_block (o : Nat) (up : Option (Nat × Nat × Nat)) (tgt : Need)
     sureNoneS o Option.none up tgt = (liftS (sureNoneG o up tgt) : CMS TM Unit) := by
   unfold sureNoneS sureNoneG
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht, if_pos ht, liftS_pure']
-  · rw [if_neg ht, if_neg ht]
+  · rw [ite_eq_left ht, ite_eq_left ht, liftS_pure']
+  · rw [ite_eq_right ht, ite_eq_right ht]
     cases up with
     | none => exact liftS_crash'.symm
     | some u => obtain ⟨r, a, pos⟩ := u; rfl
@@ -114,19 +114,19 @@ theorem sureLoopS_block (o : Nat) : ∀ (nd : Need) (up : Option (Nat × Nat × 
     | this d =>
       simp only [sureLoopS, sureLoopG]
       by_cases hrd : r = d
-      · rw [if_pos hrd, if_pos hrd]; exact liftS_crash'.symm
-      · rw [if_neg hrd, if_neg hrd]
+      · rw [ite_eq_left hrd, ite_eq_left hrd]; exact liftS_crash'.symm
+      · rw [ite_eq_right hrd, ite_eq_right hrd]
     | lax g d th tt => simp only [sureLoopS, sureLoopG]
     | pair tp tq =>
       simp only [sureLoopS, sureLoopG]
-      rw [if_neg (by simp [askWhole])]
+      rw [ite_eq_right (by simp [askWhole])]
       simp only [liftS_bind]
       rw [sureLoopS_block o hh, sureLoopS_block o t]
     | both d th tt =>
       simp only [sureLoopS, sureLoopG]
       by_cases hrd : r = d
-      · rw [if_pos hrd, if_pos hrd]; exact liftS_crash'.symm
-      · rw [if_neg hrd, if_neg hrd, if_neg (by simp [askWhole])]
+      · rw [ite_eq_left hrd, ite_eq_left hrd]; exact liftS_crash'.symm
+      · rw [ite_eq_right hrd, ite_eq_right hrd, ite_eq_right (by simp [askWhole])]
         simp only [liftS_bind]
         rw [sureLoopS_block o hh, sureLoopS_block o t]
 
@@ -142,7 +142,7 @@ theorem coerceLazyS_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   obtain ⟨sane, s1, h1, hb⟩ := bindS_some ha
   have hs := pureS_some h1
   rw [hs.1, hs.2] at hb
-  simp only [Bool.not_true, Bool.false_eq_true, if_false] at hb
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false] at hb
   obtain ⟨lok, s2, h2, hc⟩ := bindS_some hb
   obtain ⟨g2, h2', e2⟩ := liftS_some h2
   rw [e2] at hc
@@ -154,7 +154,7 @@ theorem coerceLazyS_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   obtain ⟨g3, h3', e3⟩ := liftS_some h3
   rw [e3] at hd
   dsimp only at hd
-  rw [if_neg (by simp)] at hd
+  rw [ite_eq_right (by simp)] at hd
   obtain ⟨u4, s4, h4, he⟩ := bindS_some hd
   obtain ⟨g4, h4', e4⟩ := liftS_some h4
   rw [e4, sureLoopS_block] at he

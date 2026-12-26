@@ -78,7 +78,7 @@ theorem putInF_setNoun (m : FinMap κ Unit) (k : κ) :
     by_cases e : k' = k
     · subst e
       exact Or.inl rfl
-    · simp only [put, e, if_false] at h1
+    · simp only [put, e, ite_false] at h1
       exact Or.inr ⟨k', h1, rfl⟩
 
 end FinMap

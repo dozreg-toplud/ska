@@ -116,12 +116,12 @@ theorem noEmp_putJu {a : FinMap κ (FinMap ν Unit)} (h : NoEmp a) (k : κ) (v :
   intro k' s hs
   have hs' : (if k' = k then some (Treap.put (getJu a k) v ()) else a.1 k') = some s := hs
   by_cases e : k' = k
-  · rw [if_pos e] at hs'
+  · rw [ite_eq_left e] at hs'
     cases hs'
     refine ⟨v, ?_⟩
     show (if v = v then some () else (getJu a k).1 v) = some ()
-    rw [if_pos rfl]
-  · rw [if_neg e] at hs'
+    rw [ite_eq_left rfl]
+  · rw [ite_eq_right e] at hs'
     exact h k' s hs'
 
 theorem noEmp_invFold : ∀ (l : List (ν × κ)) (a : FinMap κ (FinMap ν Unit)), NoEmp a →
@@ -236,15 +236,15 @@ theorem colePutM_same {c : ColeM Bell Noun} {b : Bell} {r : Noun} (hc : ColeCohM
     funext k
     show (if k = b then some r else call.1 k) = call.1 k
     by_cases e : k = b
-    · rw [if_pos e, e, hb']
-    · rw [if_neg e]
+    · rw [ite_eq_left e, e, hb']
+    · rw [ite_eq_right e]
   have e2 : S.put b () = S := by
     apply Subtype.ext
     funext k
     show (if k = b then some () else S.1 k) = S.1 k
     by_cases e : k = b
-    · rw [if_pos e, e, hSb']
-    · rw [if_neg e]
+    · rw [ite_eq_left e, e, hSb']
+    · rw [ite_eq_right e]
   have e3 : back.put r (((back.get r).getD FinMap.empty).put b ()) = back := by
     have e4 : (back.get r).getD FinMap.empty = S := by
       show (back.1 r).getD FinMap.empty = S
@@ -255,8 +255,8 @@ theorem colePutM_same {c : ColeM Bell Noun} {b : Bell} {r : Noun} (hc : ColeCohM
     funext k
     show (if k = r then some S else back.1 k) = back.1 k
     by_cases e : k = r
-    · rw [if_pos e, e, hS']
-    · rw [if_neg e]
+    · rw [ite_eq_left e, e, hS']
+    · rw [ite_eq_right e]
   show ColeM.mk (call.put b r) (back.put r (((back.get r).getD FinMap.empty).put b ())) = ColeM.mk call back
   rw [e1, e3]
 
@@ -297,11 +297,11 @@ theorem backInv_step {seek : FinMap Bell Cape} {core : FinMap Noun (FinMap Sock 
           refine ⟨coleCohM_put rg h.coh hb, fun b' r hr => ?_, noEmp_putJu h.ne rg b⟩
           have hr' : (if b' = b then some rg else c.call.1 b') = some r := hr
           by_cases e : b' = b
-          · rw [if_pos e] at hr'
+          · rw [ite_eq_left e] at hr'
             cases hr'
             subst e
             exact ⟨sek, hk, hm⟩
-          · rw [if_neg e] at hr'
+          · rw [ite_eq_right e] at hr'
             exact h.det b' r hr'
 
 /-- **The fold of `+ska-cole-update` keeps the invariant**, over any list of bells. -/

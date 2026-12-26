@@ -127,7 +127,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
   have hbc : ∃ e, Treap.get st.long.code b = some e := by
     cases m with
     | true =>
-      simp only [if_true] at hp0
+      simp only [ite_true] at hp0
       unfold compiledMono at hp0
       split at hp0
       · rename_i s0 hs0
@@ -136,7 +136,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
         rw [hA.unary] at hu
         exact (unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu).1
     | false =>
-      simp only [Bool.false_eq_true, if_false] at hp0
+      simp only [Bool.false_eq_true, ite_false] at hp0
       unfold compiledNary at hp0
       split at hp0
       · rename_i s0 hs0
@@ -158,7 +158,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     rfl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -204,7 +204,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
           exact ⟨e0, he0⟩
         · exact hI.monoK b' s0 hb2
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
@@ -247,17 +247,17 @@ theorem fastPokeN_cache {st : CSt M TM (JX M Regs) H (CRX M)} {reset : Bool} {p 
   obtain ⟨reg, -, h⟩ := Option.bind_eq_some_iff.mp h
   cases reset with
   | false =>
-    simp only [Bool.false_eq_true, if_false, Option.some.injEq] at h
+    simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at h
     subst h
     exact Or.inl rfl
   | true =>
-    simp only [if_true] at h
+    simp only [ite_true] at h
     obtain ⟨cole, -, rfl⟩ := Option.map_eq_some_iff.mp h
     by_cases he : Treap.tap cole = Treap.tap st.jets.cole
     · left
-      simp only [he, if_true]
+      simp only [he, ite_true]
     · right
-      simp only [he, if_false]
+      simp only [he, ite_false]
 
 /-- **A `%fast` poke keeps `InvXD lib` when it returns.** -/
 theorem fastKeepsD (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fastPokeN) {lib : Lib}

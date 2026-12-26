@@ -90,24 +90,24 @@ theorem darnDown_up : ∀ (ax : Nat), 1 ≤ ax → ∀ (one two : Sock) (acc : L
   · exact ⟨two, h2, rfl⟩
   · rename_i hne
     have hax2 : 2 ≤ ax := by omega
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     split
     · obtain ⟨t, ht, e⟩ := ih (mas ax) (mas_lt ax hax2) (mas_pos ax hax2) (So.hed one) two
         ((2, So.tel one) :: acc) (hed_ne_void h1) h2
       refine ⟨So.knit t (So.tel one), knit_ne_void ht (tel_ne_void h1), ?_⟩
-      rw [e, darnUp_eq, if_pos rfl]
+      rw [e, darnUp_eq, ite_eq_left rfl]
     · obtain ⟨t, ht, e⟩ := ih (mas ax) (mas_lt ax hax2) (mas_pos ax hax2) (So.tel one) two
         ((3, So.hed one) :: acc) (tel_ne_void h1) h2
       refine ⟨So.knit (So.hed one) t, knit_ne_void (hed_ne_void h1) ht, ?_⟩
-      rw [e, darnUp_eq, if_neg (by decide)]
+      rw [e, darnUp_eq, ite_eq_right (by decide)]
 
 /-- **The template of a child** (Hoon 1245): the parent's template `i` put into `[[& |] batt ~]` at an axis of the
 tail is a cell cape `[& c]` over `[batt d]`. -/
 theorem darn_child {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) (b : Noun) {i : Sock} (hi : i ≠ Sock.void) :
     ∃ c d, So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) axis i = some (Sock.mk (Cape.cell Cape.yes c) (C b d)) := by
   unfold So.darn
-  rw [if_neg (by omega), if_neg (by simp [hi])]
-  rw [So.darnDown, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  rw [ite_eq_right (by omega), ite_eq_right (by simp [hi])]
+  rw [So.darnDown, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
   obtain ⟨t, ht, e⟩ := darnDown_up (mas axis) (mas_pos axis (by omega))
     (So.tel (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0)))) i
     [(3, So.hed (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))))] (tel_ne_void (by simp)) hi

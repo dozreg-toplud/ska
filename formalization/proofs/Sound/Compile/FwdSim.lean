@@ -57,13 +57,13 @@ theorem legitCut_call_in {code : Bell → Option Nomm} {need : Bell → Option N
     {m : Bool} {vals : List Noun} (hL : LegitCall code need b m vals) (st : σ) (t : Trace) (g : Noun) :
     (legitCut code need A).call st b m vals t g = A.call st b m vals t g := by
   show (open Classical in if LegitCall code need b m vals then A.call st b m vals t g else none) = _
-  rw [if_pos hL]
+  rw [ite_eq_left hL]
 
 theorem legitCut_call_out {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} (A : Oracle σ) {b : Bell}
     {m : Bool} {vals : List Noun} (hL : ¬ LegitCall code need b m vals) (st : σ) (t : Trace) (g : Noun) :
     (legitCut code need A).call st b m vals t g = none := by
   show (open Classical in if LegitCall code need b m vals then A.call st b m vals t g else none) = _
-  rw [if_neg hL]
+  rw [ite_eq_right hL]
 
 theorem legitCut_call_some {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {A : Oracle σ} {b : Bell}
     {st : σ} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} {r : Tone × σ}
@@ -189,9 +189,9 @@ theorem minkO_nok_some {c n : Nat} (hc : c < n) {st st' : σ} {u f g : Noun} {a 
   obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 h
   cases e
   by_cases hb : isBare f = true
-  · rw [if_pos hb] at hr
+  · rw [ite_eq_left hb] at hr
     exact ⟨c + 1, Or.inr ⟨hb, by omega⟩, hr⟩
-  · rw [if_neg hb] at hr
+  · rw [ite_eq_right hb] at hr
     exact ⟨c, Or.inl hc, hr⟩
 
 /-- **(SIM-FWD), the answers**: an oracle of the contract follows the source.  `N0` is a table the needs of the
@@ -249,7 +249,7 @@ theorem follows_minkO {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N
       obtain ⟨rr, h0, e⟩ := Option.map_eq_some_iff.1 hr
       exact fin x rr hx (argsFor_args hNa hle hv) h0 e.symm
     | true =>
-      rw [if_pos rfl] at hl
+      rw [ite_eq_left rfl] at hl
       obtain ⟨y, rfl, hy⟩ := hl
       obtain ⟨nd, hnd⟩ := hNm b nm hnm
       rw [minkO_subj] at hA2

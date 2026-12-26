@@ -248,7 +248,7 @@ theorem hinted_law {code : Bell → Option Nomm} (hc : CodeOK libT code) {fl : B
     | zero => cases hr
     | succ n =>
       rw [nommF_succ] at hr
-      simp only [nommStep, stopTag_dynamic hd', Bool.false_eq_true, if_false] at hr
+      simp only [nommStep, stopTag_dynamic hd', Bool.false_eq_true, ite_false] at hr
       rcases tbind_clean hr (fun w hw => ihh hh' x hah n t w hw) with rfl | ⟨c, -, hr⟩
       · exact Or.inl rfl
       rcases tbind_clean hr (fun w hw => ihq hq x haq n t w hw) with rfl | ⟨a, -, hr⟩

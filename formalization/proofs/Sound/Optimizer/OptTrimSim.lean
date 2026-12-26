@@ -181,7 +181,7 @@ theorem zero_trace {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole
     split at he
     · cases he
     · simp only [brOp, traceKey] at hb
-      rw [if_neg (by assumption)] at hb
+      rw [ite_eq_right (by assumption)] at hb
       simp only at hb
       split at hb
       · simp at hb
@@ -193,7 +193,7 @@ theorem zero_trace {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole
     split at he
     · cases he
     · simp only [brOp, traceKey] at hb
-      rw [if_neg (by assumption)] at hb
+      rw [ite_eq_right (by assumption)] at hb
       simp only at hb
       split at hb
       · split at hb <;> simp_all
@@ -261,7 +261,7 @@ theorem push_exec {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole}
     simp only [traceKey] at he
     split at he
     · rename_i hn
-      simp only [execPole, localPole, stopTag_of hn, if_true, Option.map_eq_some_iff, Option.bind_eq_some_iff] at h
+      simp only [execPole, localPole, stopTag_of hn, ite_true, Option.map_eq_some_iff, Option.bind_eq_some_iff] at h
       obtain ⟨_, ⟨v, _, h⟩, h'⟩ := h
       simp only [Option.some.injEq] at h; subst h
       simp only [Prod.mk.injEq] at h'
@@ -303,7 +303,7 @@ theorem pop_exec {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole} 
     simp only [traceKey] at he
     split at he
     · rename_i hn
-      simp only [execPole, localPole, stopTag_of hn, if_true] at h
+      simp only [execPole, localPole, stopTag_of hn, ite_true] at h
       exact pop h
     · cases he
   | hme a v f => simp only [execPole, localPole] at h; exact pop h
@@ -458,24 +458,24 @@ theorem kept_pole {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole}
       | some v =>
         exact push _ (n, v) he (by simp [execPole, localPole, stopTag_of hn, ea])
           (by simp [execPole, localPole, stopTag_of hn, ea])
-    · simp only [brOp, traceKey, if_neg hn] at hb
+    · simp only [brOp, traceKey, ite_eq_right hn] at hb
       by_cases hs : stopTag n = true
-      · simp only [hs, if_true, Option.some.injEq] at hb; subst hb
+      · simp only [hs, ite_true, Option.some.injEq] at hb; subst hb
         cases ea : read p R with
         | none => simp [execPole, localPole, hs, ea, TAg]
         | some v =>
-          simp only [execPole, localPole, hs, if_true, ea, Option.bind_some, Option.map_some]
+          simp only [execPole, localPole, hs, ite_true, ea, Option.bind_some, Option.map_some]
           exact ⟨rfl, rfl, rfl, fun _ _ => TrR.keep _ (fun k e => by cases e) hr⟩
-      · simp only [hs, Bool.false_eq_true, if_false, Option.some.injEq] at hb; subst hb
+      · simp only [hs, Bool.false_eq_true, ite_false, Option.some.injEq] at hb; subst hb
         simp [execPole, localPole, hs, TAg, hr]
   | hde n p f =>
     by_cases hn : n = Tag.spot ∨ n = Tag.mean
     · have he : traceKey (Pole.hde n p f) = some (false, TKey.clue n p) := by simp [traceKey, hn]
       refine pop _ he fun u => ?_
       cases u <;> simp [execPole, localPole, stopTag_of hn, popTrace]
-    · simp only [brOp, traceKey, if_neg hn] at hb
+    · simp only [brOp, traceKey, ite_eq_right hn] at hb
       by_cases hs : stopTag n = true
-      · simp only [hs, if_true] at hb
+      · simp only [hs, ite_true] at hb
         have hg : gm = none :: g1 := by
           rcases gm with _ | ⟨_ | k', g0⟩
           · cases hb
@@ -483,9 +483,9 @@ theorem kept_pole {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole}
           · cases hb
         subst hg
         obtain ⟨f, t1, t1', rfl, rfl, h1⟩ := hr.inv_keep (fun k e => by cases e)
-        simp only [execPole, localPole, hs, if_true, popTrace, Option.bind_some, Option.map_some]
+        simp only [execPole, localPole, hs, ite_true, popTrace, Option.bind_some, Option.map_some]
         exact ⟨rfl, rfl, rfl, fun _ _ => h1⟩
-      · simp only [hs, Bool.false_eq_true, if_false, Option.some.injEq] at hb; subst hb
+      · simp only [hs, Bool.false_eq_true, ite_false, Option.some.injEq] at hb; subst hb
         simp [execPole, localPole, hs, TAg, hr]
   | hmp a v f =>
     cases ea : v.mapM (read · R) with
@@ -562,7 +562,7 @@ theorem kept_poleE {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole
         rw [eraseOp_pop e hE] at hb
         have hg := brOp_hunkE hb
         subst hg
-        have hb' : brOp (some k :: g1) op = some g1 := by simp only [brOp, e, if_true]
+        have hb' : brOp (some k :: g1) op = some g1 := by simp only [brOp, e, ite_true]
         exact kept_pole (hr.key hnd) hb' hk hc
 
 end
@@ -747,14 +747,14 @@ theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
       obtain ⟨-, rfl, rfl, htr2⟩ := drop_pole htr hg1 he hd hpole
       refine ⟨[], _, Steps.refl _, rfl, rfl, rfl, rfl, hreach, ?_, b0, pre ++ [p], g1, hb0, hfin,
         by rw [hpre]; simp, hpre1, htr2⟩
-      simp only [hbd, List.filter_cons, tkeep, hk, Bool.not_true, Bool.false_eq_true, if_false]
+      simp only [hbd, List.filter_cons, tkeep, hk, Bool.not_true, Bool.false_eq_true, ite_false]
     | false =>
       have hkp := kept_poleE (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1
         (trimDrop_false hk) hcr
       obtain ⟨t2', h2', htr2⟩ := hkp.fwd hpole
       refine ⟨_, _, Steps.step (Step.op (x := ⟨lab, { b with body := b.body.filter (tkeep uns opened) }, [], regs, t', st⟩)
         (rest := rest.filter (tkeep uns opened)) rfl hq
-        (by simp only [hbd, List.filter_cons, tkeep, hk, Bool.not_false, if_true]) h2') (Steps.refl _),
+        (by simp only [hbd, List.filter_cons, tkeep, hk, Bool.not_false, ite_true]) h2') (Steps.refl _),
         rfl, rfl, rfl, rfl, hreach, rfl, b0, pre ++ [p], g1, hb0, hfin, by rw [hpre]; simp, hpre1, htr2 n rfl⟩
   | @jump j b2 hp hq hbd htk hb2 =>
     simp only at hp hq hbd htk hb2
@@ -791,7 +791,7 @@ theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
       cases hk : trimDrop uns opened q with
       | true => exact (hnd ⟨rfl, hq, q, rest, hb, hk⟩).elim
       | false =>
-        simp only [List.filter_cons, tkeep, hk, Bool.not_false, if_true, List.cons.injEq] at hbd
+        simp only [List.filter_cons, tkeep, hk, Bool.not_false, ite_true, List.cons.injEq] at hbd
         obtain ⟨rfl, rfl⟩ := hbd
         obtain ⟨b0, pre, gm, g1, hb0, hfin, hpre, hgm, htr, hg1, hpre1, hcr⟩ := trimI_op TB TS hE hr0 hb
         simp only at hb0 hfin hgm htr hpre1 hcr
@@ -864,7 +864,7 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI E c.blocks K uns opened x x')
   obtain ⟨hl, hpe, hrg, hst, hreach, hb', -⟩ := hr
   by_cases hne : x.params ≠ [] ∨ x.b.par ≠ []
   · have hne' : x'.params ≠ [] ∨ x'.b.par ≠ [] := by rw [hpe, hb']; exact hne
-    unfold endOf; rw [if_pos hne, if_pos hne']
+    unfold endOf; rw [ite_eq_left hne, ite_eq_left hne']
   · have hne' : ¬ (x'.params ≠ [] ∨ x'.b.par ≠ []) := by rw [hpe, hb']; exact hne
     simp only [not_or, ne_eq, Decidable.not_not] at hne
     obtain ⟨hp, hq⟩ := hne
@@ -886,7 +886,7 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI E c.blocks K uns opened x x')
         have hb'' : x'.b.body = [] := by rw [hb']; simp [hbd]
         have hf : x'.b.fin = x.b.fin := by rw [hb']
         unfold endOf
-        rw [if_neg hne', if_neg (by simp [hp, hq]), hb'', hbd, hf]
+        rw [ite_eq_right hne', ite_eq_right (by simp [hp, hq]), hb'', hbd, hf]
         cases e : x.b.fin <;> simp [finQuiet, e] at hq' ⊢
     | cons p rest =>
       cases hk : trimDrop uns opened p with
@@ -898,7 +898,7 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI E c.blocks K uns opened x x')
         have hb'' : x'.b.body = p :: rest.filter (tkeep uns opened) := by
           rw [hb']; simp [hbd, List.filter_cons, tkeep, hk]
         unfold endOf
-        rw [if_neg hne', if_neg (by simp [hp, hq]), hb'', hbd]
+        rw [ite_eq_right hne', ite_eq_right (by simp [hp, hq]), hb'', hbd]
         simp only
         rw [hst, hrg]
         revert hkp
@@ -935,7 +935,7 @@ theorem trim_reads {x x' : Cfg σ Map} {k : Nat} (hr : TrimI E c.blocks K uns op
     | true => exact (hnd ⟨hp0, hq0, p, rest, hbd, hkd⟩).elim
     | false =>
       rw [hbd] at hk
-      simp only [List.filter_cons, tkeep, hkd, Bool.not_false, if_true] at hk
+      simp only [List.filter_cons, tkeep, hkd, Bool.not_false, ite_true] at hk
       rcases hk with ⟨p', rest', h, hk⟩ | ⟨h, -⟩
       · simp only [List.cons.injEq] at h
         obtain ⟨rfl, -⟩ := h
@@ -1038,7 +1038,7 @@ theorem trim_keeps_ofE (c : Straight Map) {E : TKey → Bool} {K : Nat → List 
       | true => exact (hnd ⟨hp0, hq0, q, rest0, hbd, hk⟩).elim
       | false =>
         rw [hbd] at hb
-        simp only [List.filter_cons, tkeep, hk, Bool.not_false, if_true, List.cons.injEq] at hb
+        simp only [List.filter_cons, tkeep, hk, Bool.not_false, ite_true, List.cons.injEq] at hb
         obtain ⟨rfl, -⟩ := hb
         obtain ⟨b1, pre, gm, g1, -, -, -, -, htr, hg1, -, hcr⟩ := trimI_op TB TS hE hn0 hbd
         have hkp := kept_poleE (lib := lib) (O := O) (gul := gul) (st := y.st) (R := y.regs) htr hg1

@@ -223,7 +223,7 @@ theorem fold_put_spec (f : Nat → Option (Option Blob)) : ∀ (l : List Nat) (m
         intro k' hk'
         cases kb with
         | none => rfl
-        | some b1 => simp only; rw [HoonMap.get_put, if_neg hk']
+        | some b1 => simp only; rw [HoonMap.get_put, ite_eq_right hk']
       have hma : HoonMap.get (match kb with
           | Option.none => m0
           | some b1 => HoonMap.put m0 a b1) a = match kb with
@@ -231,7 +231,7 @@ theorem fold_put_spec (f : Nat → Option (Option Blob)) : ∀ (l : List Nat) (m
           | Option.none => HoonMap.get m0 a := by
         cases kb with
         | none => rfl
-        | some b1 => simp only; rw [HoonMap.get_put, if_pos rfl]
+        | some b1 => simp only; rw [HoonMap.get_put, ite_eq_left rfl]
       refine ⟨fun hk => ?_, fun hk => ?_⟩
       · have hka : k ≠ a := fun e => hk (e ▸ List.mem_cons_self)
         have hkl : k ∉ l := fun e => hk (List.mem_cons_of_mem _ e)
@@ -330,7 +330,7 @@ theorem toStraightF_spec {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o
     have hin : rewriteInput (rer cond (hasProxies cond) true (renReg sub 1)) (Need.this sub) (0, HoonMap.empty) =
         some (NeedOrd.this, (0, HoonMap.empty)) := by
       unfold rewriteInput
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       have := (IsP.bind (isP_rer cond (hasProxies cond) (renReg sub 1) sub)
         (fun _ _ => IsP.pure (rfl : NeedOrd.this = NeedOrd.this))) (0, (HoonMap.empty : TM Nat))
       exact this
@@ -339,7 +339,7 @@ theorem toStraightF_spec {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o
     cases hp : hasProxies cond with
     | false =>
       rw [hp] at h
-      simp only [Bool.not_false, if_true] at h
+      simp only [Bool.not_false, ite_true] at h
       obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
       refine ⟨rfl, ?_⟩
       have e : (fun r => renReg sub 1 (unproxy cond r)) = renReg sub 1 := by
@@ -347,7 +347,7 @@ theorem toStraightF_spec {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o
       rw [e]; exact hnew
     | true =>
       rw [hp] at h
-      simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
       obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
       refine ⟨rfl, ?_⟩
       rw [mapBlocks_eq (ρ := fun r => renReg sub 1 (unproxy cond r)) (fun r => by
@@ -394,9 +394,9 @@ theorem chase_chain {g : Comp.Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM B
     | hop t =>
       rw [hf] at hc
       by_cases hby : bypassable br b = true
-      · simp only [hby, if_true] at hc
+      · simp only [hby, ite_true] at hc
         by_cases ha : j.args = []
-        · rw [if_pos ha] at hc
+        · rw [ite_eq_left ha] at hc
           have ht : t.there ∈ finTargets b.fin := by rw [hf]; simp [finTargets]
           obtain ⟨b2, hb2⟩ := Option.isSome_iff_exists.mp (h.chase.tgt _ b hb t.there ht)
           obtain ⟨hch, h0, ho, hk⟩ := chase_chain h hbs br rank hr n t jc b2
@@ -406,8 +406,8 @@ theorem chase_chain {g : Comp.Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM B
           rw [hf] at h3
           cases h3
           exact ⟨Chain.step hb h1 h2 hf ha h4 hch, h0, ho, hk⟩
-        · rw [if_neg ha] at hc; cases hc
-      · simp only [hby, Bool.false_eq_true, if_false] at hc
+        · rw [ite_eq_right ha] at hc; cases hc
+      · simp only [hby, Bool.false_eq_true, ite_false] at hc
         exact stop (Option.some.inj hc).symm (by simpa using hby)
     | clq s z o' => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
     | eqq l r z o' => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
@@ -645,9 +645,9 @@ theorem straight_optOK {g : Comp.Gen TM} {o sub : Nat} {str : Straight TM} (hpre
   have hbs := strBs_of hs
   have ho0 : o ≠ 0 := fun e => by rw [e, hpre.zero] at hs; cases hs
   have hbs0 : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) 0 = some start := by
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   have hbso : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) o = none := by
-    rw [HoonMap.get_put, if_neg ho0, HoonMap.get_del, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right ho0, HoonMap.get_del, ite_eq_left rfl]
   obtain ⟨rank, hr⟩ := hpre.chase.acyc
   -- the blocks renamed, before the chase
   have eK : mapG (renBlob fun r => renReg sub 1 (unproxy g.cond r)) (HoonMap.get g.blocks) =
@@ -671,7 +671,7 @@ theorem straight_optOK {g : Comp.Gen TM} {o sub : Nat} {str : Straight TM} (hpre
     intro k b hb hnot
     obtain ⟨kb, hkb, hg⟩ := (renameBlocks_get hren k).2 b hb
     unfold keepBlock at hkb
-    rw [if_neg hnot] at hkb
+    rw [ite_eq_right hnot] at hkb
     obtain ⟨fin', hf, rfl⟩ := Option.map_eq_some_iff.mp hkb
     rw [hg]; rfl
   have raw : ∀ k b, HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) k = some b →

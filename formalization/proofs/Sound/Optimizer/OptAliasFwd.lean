@@ -41,7 +41,7 @@ variable {σ : Type} {lib : Lib} {O : Oracle σ} {c c' : Straight Map} {gul : No
 theorem endOf_op {x : Path.Cfg σ Map} {p : Pole} {rest : List Pole} (hp : x.params = []) (hq : x.b.par = [])
     (hb : x.b.body = p :: rest) : Path.endOf lib O gul x = endPole (execPole lib O gul x.st p x.regs x.t) := by
   unfold Path.endOf
-  rw [if_neg (by simp [hp, hq]), hb]
+  rw [ite_eq_right (by simp [hp, hq]), hb]
   simp only
   cases execPole lib O gul x.st p x.regs x.t with
   | none => rfl
@@ -202,7 +202,7 @@ theorem alias_fwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
   obtain ⟨es, hfe, hlab, ht, hst, hm⟩ := hr
   rcases hm with hp | ⟨s, hl⟩ | hd
   · unfold Path.endOf at he
-    rw [if_pos hp.1] at he
+    rw [ite_eq_left hp.1] at he
     cases he
   · have hq0 : x.b.par = [] := by rw [hl.bx]
     have hq0' : x'.b.par = [] := by rw [hl.bx']

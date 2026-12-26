@@ -92,10 +92,10 @@ theorem aliasStartL_eq (g : AGenL) (o p : Nat) (t : List Nat) :
   cases t with
   | nil =>
     show ((HoonMap.get g.new p).bind fun pb => refineFinL o inf pb.fin) = _
-    rw [if_neg (by simp)]
+    rw [ite_eq_right (by simp)]
     congr 1; funext pb
     exact refineFinL_eq o inf pb.fin
-  | cons a t => rw [if_pos (by simp)]; rfl
+  | cons a t => rw [ite_eq_left (by simp)]; rfl
 
 /-! ## The edges -/
 
@@ -160,7 +160,7 @@ theorem finL_eq (g : AGenL) (o : Nat) (fin : Termin) : finL g o fin = aliasFinT 
   cases fin with
   | clq s z o' =>
     unfold finL aliasFinT aliasFinB
-    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, if_true, if_false, ne_eq,
+    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, ite_true, ite_false, ne_eq,
       not_true_eq_false, not_false_eq_true, or_self, or_true, or_false, true_or, false_or, Option.map_none]
     cases HoonMap.get g.infoLocal (rnT g.old s) with
     | none => rfl
@@ -171,14 +171,14 @@ theorem finL_eq (g : AGenL) (o : Nat) (fin : Termin) : finL g o fin = aliasFinT 
       cases ic.isCell <;> cases c1 <;> cases ic.isLoob <;> cases c2 <;> rfl
   | eqq l r z o' =>
     unfold finL aliasFinT aliasFinB
-    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, if_true, if_false, ne_eq,
+    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, ite_true, ite_false, ne_eq,
       not_true_eq_false, not_false_eq_true, or_self, or_true, or_false, true_or, false_or, Option.map_none]
     by_cases h3 : rnT g.old l = rnT g.old r
-    · simp only [h3, if_true, not_true_eq_false, if_false, Option.map_some, foldL_eq]
-    · simp only [h3, if_false, not_false_eq_true, if_true, Option.map_some]
+    · simp only [h3, ite_true, not_true_eq_false, ite_false, Option.map_some, foldL_eq]
+    · simp only [h3, ite_false, not_false_eq_true, ite_true, Option.map_some]
   | brn s z o' =>
     unfold finL aliasFinT aliasFinB
-    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, if_true, if_false, ne_eq,
+    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, ite_true, ite_false, ne_eq,
       not_true_eq_false, not_false_eq_true, or_self, or_true, or_false, true_or, false_or, Option.map_none]
     cases HoonMap.get g.infoLocal (rnT g.old s) with
     | none => rfl
@@ -196,7 +196,7 @@ theorem finL_eq (g : AGenL) (o : Nat) (fin : Termin) : finL g o fin = aliasFinT 
           · simp [A]
   | brz s z o' =>
     unfold finL aliasFinT aliasFinB
-    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, if_true, if_false, ne_eq,
+    by_cases h1 : z.args = [] <;> by_cases h2 : o'.args = [] <;> simp only [h1, h2, ite_true, ite_false, ne_eq,
       not_true_eq_false, not_false_eq_true, or_self, or_true, or_false, true_or, false_or, Option.map_none]
     cases HoonMap.get g.infoLocal (rnT g.old s) with
     | none => rfl
@@ -262,19 +262,19 @@ theorem aliasBlockL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti 
     by_cases ho : o = 0
     · subst ho
       unfold aliasBlockP
-      simp only [if_true, ne_eq, not_true_eq_false, and_false, if_false, entryLoopT_run, Option.bind_some]
+      simp only [ite_true, ne_eq, not_true_eq_false, and_false, ite_false, entryLoopT_run, Option.bind_some]
       show _ = ((aliasStartImmsT (M := FinMap) joinImmsT g.imms []).bind _)
       show _ = (HoonMap.get bl 0).bind _
       congr 1; funext b
       exact aliasLiveL_eq g hn 0 b [] _ _
     · unfold aliasBlockP
-      simp only [ho, if_false, ne_eq, not_false_eq_true, and_self, if_true]
+      simp only [ho, ite_false, ne_eq, not_false_eq_true, and_self, ite_true]
       cases hb : HoonMap.get bl o with
       | none => rfl
       | some b => rw [Option.map_some, Option.map_some, getJmpsH_eq b.fin (hbl o b hb)]
   | cons p t =>
     unfold aliasBlockP
-    simp only [reduceCtorEq, false_and, if_false]
+    simp only [reduceCtorEq, false_and, ite_false]
     rw [← aliasStartL_eq g o p t]
     cases HoonMap.get g.info p with
     | none => rfl
@@ -384,8 +384,8 @@ theorem aliasNoLti_put {m : TreapMap mugF Blob} (hm : Opt.NoLti m) (o : Nat) (b 
   intro k b' hk
   rw [HoonMap.get_put] at hk
   by_cases e : k = o
-  · rw [if_pos e] at hk; cases hk; exact hb
-  · rw [if_neg e] at hk; exact hm k b' hk
+  · rw [ite_eq_left e] at hk; cases hk; exact hb
+  · rw [ite_eq_right e] at hk; exact hm k b' hk
 
 theorem aliasLiveL_nolti (bl : TreapMap mugF Blob) (hbl : Opt.NoLti bl) (g : AGenL) (hn : Opt.NoLti g.new)
     (o : Nat) (b : Blob) (hb : HoonMap.get bl o = some b) (pre : List Nat)
@@ -412,11 +412,11 @@ theorem aliasBlockL_nolti (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoL
   | nil =>
     simp only [aliasBlockP] at h
     by_cases ho : o = 0
-    · rw [if_pos ho] at h
+    · rw [ite_eq_left ho] at h
       obtain ⟨inf, -, h⟩ := Option.bind_eq_some_iff.1 h
       obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.1 h
       exact aliasLiveL_nolti bl hbl g hn o b hb [] inf _ g' h
-    · rw [if_neg ho] at h
+    · rw [ite_eq_right ho] at h
       obtain ⟨b, hb, h⟩ := Option.map_eq_some_iff.1 h
       subst h; exact hn
   | cons p t =>

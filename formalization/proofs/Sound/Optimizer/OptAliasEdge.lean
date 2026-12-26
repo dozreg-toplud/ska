@@ -218,7 +218,7 @@ theorem aedge_mem {g : AGen Map} {o q : Nat} {pre : List Nat} {edges : List (Nat
 
 theorem aedge_read_put {u p : Nat} {w : Option Noun} {regs : Map (Option Noun)} (h : u ≠ p) :
     read u (HoonMap.put regs p w) = read u regs := by
-  simp only [read, HoonMap.get_put, h, if_false]
+  simp only [read, HoonMap.get_put, h, ite_false]
 
 /-- **`+eval-pass` on distinct parameters that are no arguments**: each
 parameter gets the value of its argument (none for `~` or poison), every
@@ -242,7 +242,7 @@ theorem aedge_pass : ∀ (args : List (Option Nat)) (par : List Nat) (regs R : M
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
       have hg := Opt.evalPassLoop_frame args par _ R h p hpn
-      simp only [HoonMap.get_put, if_true] at hg
+      simp only [HoonMap.get_put, ite_true] at hg
       simp only [List.getElem?_cons_zero]
       cases a with
       | none =>
@@ -389,12 +389,12 @@ theorem ast_start_keys {g : AGen Map} {o q : Nat} {pre : List Nat} {info iq : AI
     have plain : ∀ r i, info0 r = some i → i = {} ∨ (∃ i', iq r = some i' ∧ i' ≠ {}) ∨ r ∈ Path.finReads pb.fin :=
       fun r i hr => (hj r i hr).elim Or.inl (fun e => Or.inr (Or.inl e))
     by_cases ht : t ≠ []
-    · rw [if_pos ht] at h; cases h; exact plain
+    · rw [ite_eq_left ht] at h; cases h; exact plain
     have htn : t = [] := Classical.byContradiction ht
     subst htn
     have hqp : q = p := by simpa using hq
     subst hqp
-    rw [if_neg (fun e => e rfl)] at h
+    rw [ite_eq_right (fun e => e rfl)] at h
     obtain ⟨pb', hpb', h⟩ := Option.bind_eq_some_iff.mp h
     rw [hpb] at hpb'; cases hpb'
     have jab : ∀ s (f : InfoReg → InfoReg) m', s ∈ Path.finReads pb.fin → jabA info0 s f = some m' →
@@ -473,7 +473,7 @@ theorem aedge_param_none {ins : List (Option InfoReg)} (h : none ∈ ins) {x : N
     rw [heq] at hlt
     have hne : ¬ ((hd :: tl).length = ins.length) := by omega
     rw [heq] at hx
-    simp only [hne, if_false] at hx
+    simp only [hne, ite_false] at hx
     rcases hx with hx | hx | hx | hx | hx <;> simp at hx
 
 /-- **The parameter loop keeps the names in `D`** when the facts of `q`'s

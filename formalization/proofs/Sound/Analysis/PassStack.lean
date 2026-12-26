@@ -154,7 +154,7 @@ theorem heSock_of_btEmb : ∀ {s t : BT Sock}, BTEmb s t → ∀ {cx cy : Cape} 
   | leaf a =>
     intro cx cy dx dy hx hy ex ey
     rw [← capeBT_leaf hx ex] at *
-    rw [capeBT_leaf hy ey, heSock.eq_def, if_pos rfl]
+    rw [capeBT_leaf hy ey, heSock.eq_def, ite_eq_left rfl]
   | @left s t1 t2 _ ih =>
     intro cx cy dx dy hx hy ex ey
     obtain ⟨a, b, d1, d2, rfl, rfl, e1, _⟩ := capeBT_node ey
@@ -164,7 +164,7 @@ theorem heSock_of_btEmb : ∀ {s t : BT Sock}, BTEmb s t → ∀ {cx cy : Cape} 
     split
     · rfl
     · simp only
-      rw [if_neg (by simp only [capeSize]; omega)]
+      rw [ite_eq_right (by simp only [capeSize]; omega)]
       cases cx <;> simp [So.hed, hi]
   | @right s t1 t2 _ ih =>
     intro cx cy dx dy hx hy ex ey
@@ -175,7 +175,7 @@ theorem heSock_of_btEmb : ∀ {s t : BT Sock}, BTEmb s t → ∀ {cx cy : Cape} 
     split
     · rfl
     · simp only
-      rw [if_neg (by simp only [capeSize]; omega)]
+      rw [ite_eq_right (by simp only [capeSize]; omega)]
       cases cx <;> simp [So.tel, hi]
   | @node s1 s2 t1 t2 _ _ ih1 ih2 =>
     intro cx cy dx dy hx hy ex ey
@@ -189,7 +189,7 @@ theorem heSock_of_btEmb : ∀ {s t : BT Sock}, BTEmb s t → ∀ {cx cy : Cape} 
     split
     · rfl
     · simp only
-      rw [if_neg (by simp only [capeSize]; omega)]
+      rw [ite_eq_right (by simp only [capeSize]; omega)]
       simp [So.hed, So.tel, h1, h2]
 
 /-! ## With `+he-sock` and finitely many leaves -/
@@ -279,7 +279,7 @@ theorem noStackSeq_heSock (hK : KruskalBT) (th : Nat) (Fs : List Noun) (Ls : Lis
   let toL : Sock → L := fun a => if h : a ∈ Ls then ⟨a, h⟩ else ⟨d0, hd0⟩
   have hinjL : ∀ x y, x ∈ Ls → y ∈ Ls → toL x = toL y → x = y := by
     intro x y hx hy e
-    simp only [toL, dif_pos hx, dif_pos hy] at e
+    simp only [toL, dite_eq_left hx, dite_eq_left hy] at e
     exact congrArg Subtype.val e
   let tree : Ident → BT Sock := fun i => match i.1 with
     | Sock.mk c d => capeBT c d

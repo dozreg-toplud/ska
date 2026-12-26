@@ -202,13 +202,13 @@ theorem mapFold_tr {rr : Nat → RM TM Nat} {ρ : (Nat × TM Nat) → Nat → Na
     | some b =>
       simp only [Option.bind_some, hb] at h ⊢
       by_cases hby : k ≠ 0 ∧ bypassable true b = true
-      · rw [if_pos hby] at h
+      · rw [ite_eq_left hby] at h
         have ek : keepBlock bs (ρ stf) k b = some Option.none := by
           unfold keepBlock
-          rw [if_pos hby]
+          rw [ite_eq_left hby]
         rw [ek]
         exact mapFold_tr hrr bs stf l new st newF stE h hE
-      · rw [if_neg hby] at h
+      · rw [ite_eq_right hby] at h
         cases hr : rewriteBlob rr bs b st with
         | none =>
           rw [hr] at h
@@ -224,7 +224,7 @@ theorem mapFold_tr {rr : Nat → RM TM Nat} {ρ : (Nat × TM Nat) → Nat → Na
           refine ⟨fun w => w2 (w1 w), bl1.trans bl2, ?_⟩
           have ek : keepBlock bs (ρ stf) k b = some (some b1) := by
             unfold keepBlock
-            rw [if_neg hby]
+            rw [ite_eq_right hby]
             have := v1 (bl2.trans hE)
             cases hc : chaseFin bs (ρ stf) b.fin with
             | none => rw [hc] at this; cases this
@@ -264,7 +264,7 @@ theorem trO_rerF (ren : Nat → Nat) (stf : Nat × TM Nat) (r' : Nat) :
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨id, Below.refl _, fun hb => ?_⟩
-    simp only [baseOf, Bool.false_eq_true, if_false, hb _ _ hg]
+    simp only [baseOf, Bool.false_eq_true, ite_false, hb _ _ hg]
   | none =>
     rw [hg] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
@@ -273,27 +273,27 @@ theorem trO_rerF (ren : Nat → Nat) (stf : Nat × TM Nat) (r' : Nat) :
     · have hx' : HoonMap.get (HoonMap.put st.2 r' st.1) x = some v := hx
       rw [HoonMap.get_put] at hx'
       by_cases e : x = r'
-      · rw [if_pos e] at hx'; cases hx'; exact Nat.lt_succ_self _
-      · rw [if_neg e] at hx'; exact Nat.lt_succ_of_lt (w.1 x v hx')
+      · rw [ite_eq_left e] at hx'; cases hx'; exact Nat.lt_succ_self _
+      · rw [ite_eq_right e] at hx'; exact Nat.lt_succ_of_lt (w.1 x v hx')
     · have hx' : HoonMap.get (HoonMap.put st.2 r' st.1) x = some v := hx
       have hz' : HoonMap.get (HoonMap.put st.2 r' st.1) z = some v := hz
       rw [HoonMap.get_put] at hx' hz'
       by_cases e1 : x = r' <;> by_cases e2 : z = r'
       · rw [e1, e2]
-      · rw [if_pos e1] at hx'; rw [if_neg e2] at hz'; cases hx'
+      · rw [ite_eq_left e1] at hx'; rw [ite_eq_right e2] at hz'; cases hx'
         exact absurd (w.1 z _ hz') (Nat.lt_irrefl _)
-      · rw [if_neg e1] at hx'; rw [if_pos e2] at hz'; cases hz'
+      · rw [ite_eq_right e1] at hx'; rw [ite_eq_left e2] at hz'; cases hz'
         exact absurd (w.1 x _ hx') (Nat.lt_irrefl _)
-      · rw [if_neg e1] at hx'; rw [if_neg e2] at hz'
+      · rw [ite_eq_right e1] at hx'; rw [ite_eq_right e2] at hz'
         exact w.2 x z v hx' hz'
     · show HoonMap.get (HoonMap.put st.2 r' st.1) x = some v
       rw [HoonMap.get_put]
       by_cases e : x = r'
       · rw [e, hg] at hx; cases hx
-      · rw [if_neg e]; exact hx
+      · rw [ite_eq_right e]; exact hx
     · have : HoonMap.get stf.2 r' = some st.1 :=
-        hb _ _ (by show HoonMap.get (HoonMap.put st.2 r' st.1) r' = _; rw [HoonMap.get_put, if_pos rfl])
-      simp only [baseOf, Bool.false_eq_true, if_false, this]
+        hb _ _ (by show HoonMap.get (HoonMap.put st.2 r' st.1) r' = _; rw [HoonMap.get_put, ite_eq_left rfl])
+      simp only [baseOf, Bool.false_eq_true, ite_false, this]
 
 theorem trO_rer (cond : TM (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (stf : Nat × TM Nat)
     (r : Nat) : TrO stf (rer cond proxies run ren r) (some (renOf cond proxies run ren stf r)) := by
@@ -301,7 +301,7 @@ theorem trO_rer (cond : TM (Nat × List Nat)) (proxies run : Bool) (ren : Nat �
   | true =>
     intro st y st' h
     unfold rer at h
-    simp only [if_true, Option.some.injEq, Prod.mk.injEq] at h
+    simp only [ite_true, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨id, Below.refl _, fun _ => by simp [renOf, baseOf]⟩
   | false =>
@@ -310,7 +310,7 @@ theorem trO_rer (cond : TM (Nat × List Nat)) (proxies run : Bool) (ren : Nat �
         | Option.none => some (st.1, (st.1 + 1, HoonMap.put st.2 (if proxies = true then unproxy cond r else r) st.1)) : RM TM Nat) := by
       funext st
       unfold rer
-      simp only [Bool.false_eq_true, if_false]
+      simp only [Bool.false_eq_true, ite_false]
       cases HoonMap.get st.2 (if proxies = true then unproxy cond r else r) <;> rfl
     rw [e]
     exact trO_rerF ren stf _
@@ -321,7 +321,7 @@ theorem rer_false_step {cond : TM (Nat × List Nat)} {proxies : Bool} {ren : Nat
     {st st' : Nat × TM Nat} {y : Nat} (h : rer cond proxies false ren r st = some (y, st')) :
     (HoonMap.get st'.2 (if proxies = true then unproxy cond r else r)).isSome = true ∧ st'.1 ≤ st.1 + 1 := by
   unfold rer at h
-  simp only [Bool.false_eq_true, if_false] at h
+  simp only [Bool.false_eq_true, ite_false] at h
   cases hg : HoonMap.get st.2 (if proxies = true then unproxy cond r else r) with
   | some r1 =>
     rw [hg] at h
@@ -332,7 +332,7 @@ theorem rer_false_step {cond : TM (Nat × List Nat)} {proxies : Bool} {ren : Nat
     rw [hg] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨by show (HoonMap.get (HoonMap.put st.2 _ st.1) _).isSome = true; rw [HoonMap.get_put, if_pos rfl]; rfl,
+    exact ⟨by show (HoonMap.get (HoonMap.put st.2 _ st.1) _).isSome = true; rw [HoonMap.get_put, ite_eq_left rfl]; rfl,
       Nat.le_refl _⟩
 
 theorem rm_bind {α β : Type} {m : RM TM α} {f : α → RM TM β} {st st' : Nat × TM Nat} {y : β}
@@ -448,7 +448,7 @@ theorem renReg_injN (r0 n : Nat) : RInj (renReg r0 n) := by
 
 theorem baseOf_inj {ren : Nat → Nat} {stf : Nat × TM Nat} (hw : WFm stf) : RInj (baseOf false ren stf) := by
   intro a b h
-  simp only [baseOf, Bool.false_eq_true, if_false] at h
+  simp only [baseOf, Bool.false_eq_true, ite_false] at h
   cases ha : HoonMap.get stf.2 a with
   | some va =>
     cases hb : HoonMap.get stf.2 b with
@@ -505,7 +505,7 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
     obtain ⟨⟨input, st1⟩, hin, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨nargs, hcnt, h⟩ := Option.bind_eq_some_iff.mp h
     unfold rewriteInput at hin
-    rw [if_pos rfl] at hin
+    rw [ite_eq_left rfl] at hin
     obtain ⟨c1, w1, b1, k1⟩ := rewriteInputGo_spec cond (hasProxies cond) _ _ ned _ input st1 hin
     rw [c1] at hcnt
     cases hcnt
@@ -529,7 +529,7 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
       · cases hp : hasProxies cond with
         | false =>
           rw [hp] at h
-          simp only [Bool.not_false, Bool.and_self, if_true] at h
+          simp only [Bool.not_false, Bool.and_self, ite_true] at h
           obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
           have e : (fun r => renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length (unproxy cond r)) =
               renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length := by
@@ -537,7 +537,7 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
           rw [e]; exact hnew
         | true =>
           rw [hp] at h
-          simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true, if_false] at h
+          simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true, ite_false] at h
           obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
           rw [mapBlocks_eq (ρ := fun r => renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length (unproxy cond r))
             (fun r => by
@@ -546,7 +546,7 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
           exact hnew
     | false =>
       rw [hrun] at h hin k1
-      simp only [Bool.false_and, Bool.false_eq_true, if_false] at h
+      simp only [Bool.false_and, Bool.false_eq_true, ite_false] at h
       obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp h
       unfold mapBlocks at hnew
       obtain ⟨⟨newF, stE⟩, hfold, e⟩ := Option.map_eq_some_iff.mp hnew
@@ -560,7 +560,7 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
         baseOf_inj (wE wst1), fun r hr => ?_, ?_⟩
       · obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (m1 r hr)
         have hlt := wst1.1 r v hv
-        simp only [baseOf, Bool.false_eq_true, if_false, bE r v hv]
+        simp only [baseOf, Bool.false_eq_true, ite_false, bE r v hv]
         show v < (flattenNeed ned).length
         omega
       · have e : (fun r => baseOf false (renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length) stE
@@ -569,8 +569,8 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
           funext r
           unfold renOf
           cases hp : hasProxies cond with
-          | false => simp only [Bool.false_eq_true, if_false]; rw [unproxy_id hp]
-          | true => simp only [if_true]
+          | false => simp only [Bool.false_eq_true, ite_false]; rw [unproxy_id hp]
+          | true => simp only [ite_true]
         rw [e]
         exact hren
 
@@ -587,9 +587,9 @@ theorem straight_optOK_gen {g : Comp.Gen TM} {o : Nat} {str : Straight TM} (hpre
   have hbs := strBs_of hs
   have ho0 : o ≠ 0 := fun e => by rw [e, hpre.zero] at hs; cases hs
   have hbs0 : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) 0 = some start := by
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   have hbso : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) o = none := by
-    rw [HoonMap.get_put, if_neg ho0, HoonMap.get_del, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right ho0, HoonMap.get_del, ite_eq_left rfl]
   obtain ⟨rank, hr⟩ := hpre.chase.acyc
   -- the blocks renamed, before the chase
   have eK : mapG (renBlob fun r => ρ (unproxy g.cond r)) (HoonMap.get g.blocks) =
@@ -613,7 +613,7 @@ theorem straight_optOK_gen {g : Comp.Gen TM} {o : Nat} {str : Straight TM} (hpre
     intro k b hb hnot
     obtain ⟨kb, hkb, hg⟩ := (renameBlocks_get hren k).2 b hb
     unfold keepBlock at hkb
-    rw [if_neg hnot] at hkb
+    rw [ite_eq_right hnot] at hkb
     obtain ⟨fin', hf, rfl⟩ := Option.map_eq_some_iff.mp hkb
     rw [hg]; rfl
   have raw : ∀ k b, HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) k = some b →
@@ -756,16 +756,16 @@ theorem midN_inv {g : Comp.Gen TM} {o : Nat} {giv : List Nat} (hz : HoonMap.get 
       have hb' : (HoonMap.get g.blocks 0).map (renBlob (unproxy g.cond)) = some b := hb
       rw [hz] at hb'; cases hb'
     unfold midView
-    rw [if_neg k0]
+    rw [ite_eq_right k0]
     simp only [List.append_nil]
     exact hb
   have hv0 : midView g o giv (fun _ => []) 0 = some ⟨[], fillOps giv, Termin.hop ⟨[], o⟩⟩ := by
     unfold midView
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
   have hvk : ∀ k b, k ≠ 0 → midView g o giv (fun _ => []) k = some b → unpG g k = some b := by
     intro k b k0 h
     unfold midView at h
-    rw [if_neg k0] at h
+    rw [ite_eq_right k0] at h
     simp only [List.append_nil] at h
     exact h
   have hj0 : (⟨[], o⟩ : Jmp) ∈ getJmps (Termin.hop ⟨[], o⟩) := List.mem_singleton.mpr rfl

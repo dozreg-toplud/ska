@@ -85,9 +85,9 @@ theorem tbl_mem_isSome {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), (
   | (k0, v0) :: l, k, v, h => by
     show (if k0 = k then some v0 else Drv.get l k).isSome = true
     by_cases e : k0 = k
-    · rw [if_pos e]
+    · rw [ite_eq_left e]
       rfl
-    · rw [if_neg e]
+    · rw [ite_eq_right e]
       rcases List.mem_cons.mp h with h | h
       · exact absurd (congrArg Prod.fst h).symm e
       · exact tbl_mem_isSome l k v h
@@ -108,7 +108,7 @@ theorem finalOne_fin {T : Drv.Tab} {scc : List Bell} {keep : Bool} {x y : Drv.Fi
   obtain ⟨e, -⟩ := doneMember_inl hr
   refine ⟨e, ?_, fun k hk => ?_⟩
   · show (if b = b then some o.str else Drv.get x.2.1 b).isSome = true
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     rfl
   · show (if b = k then some o.str else Drv.get x.2.1 k).isSome = true
     split
@@ -258,7 +258,7 @@ theorem wanted_head {e : List Bell × List Bell} {es : List (List Bell × List B
     (hany : e.1.any (fun m => decide (m ∈ wanted es roots)) = true) :
     ∀ k, k ∈ e.1 → k ∈ wanted (e :: es) roots := by
   intro k hk
-  rw [wanted_cons, if_pos hany]
+  rw [wanted_cons, ite_eq_left hany]
   exact List.mem_append_left _ hk
 
 theorem wanted_any {a : Bell} {e : List Bell × List Bell} {es : List (List Bell × List Bell)} {roots : List Bell}
@@ -599,7 +599,7 @@ theorem pruneC_sureDom {c0 c : Drv.Cache} (keep : List Bell) (h0 : SureDom c0) (
     have hq : ((Drv.get c0.nary b).isSome || decide (b ∈ keep)) = true := by
       simp only [Bool.or_eq_true, decide_eq_true_eq]
       exact hp.imp (h0 b) id
-    rw [if_pos hq]
+    rw [ite_eq_left hq]
     exact h b hb
   · cases hb
 
@@ -734,7 +734,7 @@ theorem stepKeepsDom {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
   have hd1 : SureDom (cacheOf ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) := hI.dom
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -746,7 +746,7 @@ theorem stepKeepsDom {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
         (mem_tapKeys q.1 b).mpr ((has_iff q.1 b).mp ((hscc b).mpr ⟨CReach.refl _, CReach.refl _⟩))
       exact unaryArmX_dom (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hfm hd1 hu
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
@@ -772,7 +772,7 @@ theorem stepKeepsOne {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
   show ∀ k s, Treap.get p0.2.mono k = some s → s.need = NeedOrd.this ∧ s.nargs = 1
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -790,7 +790,7 @@ theorem stepKeepsOne {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
         exact ht
       · exact hI.one k s hk
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
@@ -839,7 +839,7 @@ theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -851,7 +851,7 @@ theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hbc hq'
       exact unaryArmX_whole (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hS' hcls hJ.inl hI.whole hu
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0

@@ -51,12 +51,12 @@ theorem intoLoop_retRR (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bo
   induction axe using Nat.strongRecOn with
   | ind axe ih =>
     intro ned tack ops g hb
-    rw [intoLoop]
+    rw [intoLoop.eq_def]
     by_cases h1 : axe ≤ 1
-    · rw [dif_pos h1]
+    · rw [dite_eq_left h1]
       refine Ret.bind (addOps_retRR hb ops) fun _ g1 k1 => ?_
       exact Ret.pure k1
-    · rw [dif_neg h1]
+    · rw [dite_eq_right h1]
       have hm := mas_lt axe (by omega)
       cases ned with
       | none => exact ih _ hm _ _ _ g hb
@@ -75,10 +75,10 @@ theorem intoLoop_retRR (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bo
 theorem intoNeed_retRR {axe : Nat} {ned : Need} {o : Nat} {g : Gen TM} (ha : axe ≠ 0) (hb : Blk g o) :
     RetR (intoNeed axe ned o : CM TM (Need × Need)) g := by
   unfold intoNeed
-  rw [if_neg ha]
+  rw [ite_eq_right ha]
   by_cases h1 : axe = 1
-  · rw [if_pos h1]; exact Ret.pure (KeepsR.refl g)
-  · rw [if_neg h1]; exact intoLoop_retRR o axe ned [] [] g hb
+  · rw [ite_eq_left h1]; exact Ret.pure (KeepsR.refl g)
+  · rw [ite_eq_right h1]; exact intoLoop_retRR o axe ned [] [] g hb
 
 /-! ## The need: what the loop leaves -/
 
@@ -93,8 +93,8 @@ def Follows : Nat → List (Bool × Need) → Prop
 theorem noLax_consNeed (a b : Need) : noLax (consNeed a b) = (noLax a && noLax b) := by
   unfold consNeed
   by_cases h : a = Need.none ∧ b = Need.none
-  · rw [if_pos h, h.1, h.2]; rfl
-  · rw [if_neg h]; rfl
+  · rw [ite_eq_left h, h.1, h.2]; rfl
+  · rw [ite_eq_right h]; rfl
 
 theorem count_rollSibs (x : Nat) : ∀ sibs : List (Bool × Need),
     (flattenNeed (rollSibs sibs)).count x = (tackRegs sibs).count x
@@ -105,8 +105,8 @@ theorem count_rollSibs (x : Nat) : ∀ sibs : List (Bool × Need),
     show (flattenNeed (Comp.side h (rollSibs rest) off)).count x = _
     unfold Comp.side
     cases h
-    · rw [if_neg (by simp), flatten_consNeed, List.count_append, List.flatMap_cons, List.count_append, ih]
-    · rw [if_pos rfl, flatten_consNeed, List.count_append, List.flatMap_cons, List.count_append, ih]
+    · rw [ite_eq_right (by simp), flatten_consNeed, List.count_append, List.flatMap_cons, List.count_append, ih]
+    · rw [ite_eq_left rfl, flatten_consNeed, List.count_append, List.flatMap_cons, List.count_append, ih]
       exact Nat.add_comm _ _
 
 theorem noPNN_rollSibs : ∀ sibs : List (Bool × Need), (∀ x ∈ sibs, NoPNN x.2) → NoPNN (rollSibs sibs)
@@ -117,8 +117,8 @@ theorem noPNN_rollSibs : ∀ sibs : List (Bool × Need), (∀ x ∈ sibs, NoPNN 
     show NoPNN (Comp.side h (rollSibs rest) off)
     unfold Comp.side
     cases h
-    · rw [if_neg (by simp)]; exact noPNN_consNeed o i
-    · rw [if_pos rfl]; exact noPNN_consNeed i o
+    · rw [ite_eq_right (by simp)]; exact noPNN_consNeed o i
+    · rw [ite_eq_left rfl]; exact noPNN_consNeed i o
 
 theorem noLax_rollSibs : ∀ sibs : List (Bool × Need), (∀ x ∈ sibs, noLax x.2 = true) →
     noLax (rollSibs sibs) = true
@@ -129,8 +129,8 @@ theorem noLax_rollSibs : ∀ sibs : List (Bool × Need), (∀ x ∈ sibs, noLax 
     show noLax (Comp.side h (rollSibs rest) off) = true
     unfold Comp.side
     cases h
-    · rw [if_neg (by simp), noLax_consNeed, o, i]; rfl
-    · rw [if_pos rfl, noLax_consNeed, o, i]; rfl
+    · rw [ite_eq_right (by simp), noLax_consNeed, o, i]; rfl
+    · rw [ite_eq_left rfl, noLax_consNeed, o, i]; rfl
 
 /-- `+must-at` keeps "no `%lax`". -/
 theorem mustAt_noLax {o : Nat} {ned : Need} {g g' : Gen TM} {r : Nat} {n : Need}
@@ -169,9 +169,9 @@ theorem intoLoop_law (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
   induction axe using Nat.strongRecOn with
   | ind axe ih =>
     intro ned tack ops g g' nd nr h
-    rw [intoLoop] at h
+    rw [intoLoop.eq_def] at h
     by_cases h1 : axe ≤ 1
-    · rw [dif_pos h1] at h
+    · rw [dite_eq_left h1] at h
       obtain ⟨u, g1, hu, h⟩ := bindO_some h
       obtain ⟨e1, e2⟩ := addOps_cnt hu
       obtain ⟨e, rfl⟩ := pureO_some h
@@ -180,7 +180,7 @@ theorem intoLoop_law (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
         fun hn => ⟨hn, fun _ hx => (by cases hx)⟩⟩
       rw [show tackRegs [] = [] from rfl, List.append_nil]
       exact RegsLe.refl _ _ _
-    · rw [dif_neg h1] at h
+    · rw [dite_eq_right h1] at h
       have hm := mas_lt axe (by omega)
       have h2 : 2 ≤ axe := by omega
       have fin : ∀ (ned' off : Need) (ops' : List Pole) (g2 : Gen TM) (k : Nat), g2.re = k →
@@ -230,7 +230,7 @@ theorem intoLoop_law (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
           ops g g.re rfl h (Nat.le_refl _) rfl ?_ ?_ ?_
         · intro x n
           cases decide (cap axe = 2) <;> intro hn _ <;>
-            simp only [flattenNeed, List.count_append, Bool.false_eq_true, if_false, if_true] at hn ⊢ <;> omega
+            simp only [flattenNeed, List.count_append, Bool.false_eq_true, ite_false, ite_true] at hn ⊢ <;> omega
         · intro hn
           cases decide (cap axe = 2)
           · exact ⟨hn.2.2, hn.2.1⟩
@@ -257,7 +257,7 @@ theorem intoLoop_law (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
         have hb := c1_spec (g.re + 1) x
         have hc := c1_spec r x
         cases decide (cap axe = 2) <;> intro hn hle <;>
-          simp only [flattenNeed, count_cons_c1, List.count_nil, Bool.false_eq_true, if_false, if_true] at hn ⊢ <;>
+          simp only [flattenNeed, count_cons_c1, List.count_nil, Bool.false_eq_true, ite_false, ite_true] at hn ⊢ <;>
           omega
       | both r hh t =>
         have h' : (mustAt o hh >>= fun l => mustAt o t >>= fun r' =>
@@ -275,7 +275,7 @@ theorem intoLoop_law (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
           have := a3 x
           have := b3 x
           cases decide (cap axe = 2) <;> intro hn hle <;>
-            simp only [flattenNeed, List.count_append, count_cons_c1, Bool.false_eq_true, if_false, if_true]
+            simp only [flattenNeed, List.count_append, count_cons_c1, Bool.false_eq_true, ite_false, ite_true]
               at hn ⊢ <;> omega
         · intro hn
           cases decide (cap axe = 2)
@@ -292,7 +292,7 @@ theorem intoLoop_law (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool
           _ g g.re rfl h (Nat.le_refl _) rfl ?_ ?_ (fun hn => by cases hn)
         · intro x n
           cases decide (cap axe = 2) <;> intro hn _ <;>
-            simp only [flattenNeed, List.count_append, count_cons_c1, Bool.false_eq_true, if_false, if_true]
+            simp only [flattenNeed, List.count_append, count_cons_c1, Bool.false_eq_true, ite_false, ite_true]
               at hn ⊢ <;> omega
         · intro hn
           cases decide (cap axe = 2)
@@ -313,17 +313,17 @@ theorem intoNeed_law {axe : Nat} {ned nd nr : Need} {o : Nat} {g g' : Gen TM}
     (h : intoNeed axe ned o g = some ((nd, nr), g')) : IntoT axe ned nd nr g g' := by
   unfold intoNeed at h
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at h; cases h
-  rw [if_neg h0] at h
+  · rw [ite_eq_left h0] at h; cases h
+  rw [ite_eq_right h0] at h
   by_cases h1 : axe = 1
-  · rw [if_pos h1] at h
+  · rw [ite_eq_left h1] at h
     obtain ⟨e, rfl⟩ := pureO_some h
     cases e
     refine ⟨h0, Nat.le_refl _, rfl, ⟨[], (by show axe ≤ 1; omega), rfl, fun _ _ hx => (by cases hx)⟩, ?_,
       fun hn => ⟨hn, trivial⟩, fun hn => ⟨hn, rfl⟩⟩
     rw [show flattenNeed Need.none = [] from rfl, List.append_nil]
     exact RegsLe.refl _ _ _
-  · rw [if_neg h1] at h
+  · rw [ite_eq_right h1] at h
     obtain ⟨i1, i2, sibs, iF, iE, iR, iN, iL⟩ := intoLoop_law o axe ned [] [] g g' nd nr h
     rw [List.append_nil, rollTack_rev] at iE
     subst iE
@@ -358,7 +358,7 @@ theorem intoLok_ret {axe : Nat} {lok : LS} (ha : axe ≠ 0) (h0 : 0 ∉ HoonSet.
     have ha' : a ≠ 0 := fun e => h0 (by rw [e]; exact List.mem_cons_self)
     have hr : 0 ∉ rest := fun e => h0 (List.mem_cons_of_mem _ e)
     obtain ⟨d, r⟩ := acc
-    simp only [List.foldl_cons, intoStep, Option.bind_some, if_neg ha]
+    simp only [List.foldl_cons, intoStep, Option.bind_some, ite_eq_right ha]
     split
     next hg => rcases gep_crash'.1 hg with e | e
                · exact absurd e ha
@@ -406,8 +406,8 @@ theorem IntoSureT.look0 {axe : Nat} {sur sd sr : Sure LS} {g g' : Gen TM} (T : I
   · have h' : 0 ∈ HoonSet.toList sr.lok := h
     rw [hs] at h'
     by_cases h1 : axe = 1
-    · rw [if_pos h1] at h'; exact h0 (R 0 h')
-    · rw [if_neg h1] at h'
+    · rw [ite_eq_left h1] at h'; exact h0 (R 0 h')
+    · rw [ite_eq_right h1] at h'
       rcases (HoonSet.mem_put _ _ _).1 h' with e | e
       · exact T.ned.ax e.symm
       · exact h0 (R 0 e)
@@ -438,13 +438,13 @@ theorem softLook_under {p : SoftPart} {lok lh : LS} {ax : Nat} (hax : 1 ≤ ax)
   · exact Or.inl hn
   · right
     show LookOK (if node = 0 then 1 else Hoon.pegF 1 pre) _
-    rw [if_neg hn]
+    rw [ite_eq_right hn]
     unfold softRel at hr
     by_cases hpn : p.node = 0
-    · rw [if_pos hpn] at hr
+    · rw [ite_eq_left hpn] at hr
       have hr' : ((0 : Nat), (1 : Nat)) = (node, pre) := Option.some.inj hr
       cases hr'; exact absurd rfl hn
-    rw [if_neg hpn] at hr
+    rw [ite_eq_right hpn] at hr
     have hold := h.resolve_left hpn
     intro z hz
     obtain ⟨a, ha, ea, hz2⟩ := hmem z hz
@@ -528,9 +528,9 @@ theorem softIntoLoop_tidy (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)
       exact ⟨rfl, Nat.le_refl _, rfl, [], rfl, List.nodup_nil, fun _ hy => (by cases hy),
         fun x => (by simp [regsE]), fun _ _ hy => (by cases hy)⟩
     by_cases h1 : rut ≤ 1
-    · rw [dif_pos h1] at h
+    · rw [dite_eq_left h1] at h
       exact stop h
-    · rw [dif_neg h1] at h
+    · rw [dite_eq_right h1] at h
       have hm := mas_lt rut (by omega)
       have hc := cap_23' rut (by omega)
       cases ned with
@@ -550,9 +550,9 @@ theorem softIntoLoop_tidy (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)
             (∀ x, (flattenNeed on).count x + (flattenNeed off).count x = (flattenNeed (Need.pair pn qn)).count x) ∧
             (NoPNN (Need.pair pn qn) → NoPNN on ∧ NoPNN off) := by
           by_cases hc2 : cap rut = 2
-          · exact ⟨pn, qn, by rw [if_pos hc2], by rw [if_pos hc2], fun x => (by simp [flattenNeed]),
+          · exact ⟨pn, qn, by rw [ite_eq_left hc2], by rw [ite_eq_left hc2], fun x => (by simp [flattenNeed]),
               fun hn => ⟨hn.2.1, hn.2.2⟩⟩
-          · exact ⟨qn, pn, by rw [if_neg hc2], by rw [if_neg hc2],
+          · exact ⟨qn, pn, by rw [ite_eq_right hc2], by rw [ite_eq_right hc2],
               fun x => (by simp [flattenNeed, Nat.add_comm]), fun hn => ⟨hn.2.2, hn.2.1⟩⟩
         obtain ⟨on, off, honE, hoffE, hcnt, hnorm⟩ := key
         rw [honE, hoffE] at h'
@@ -569,8 +569,8 @@ theorem softIntoLoop_tidy (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)
           have hnfE : nf = off ∨ (nf = fromPath off sib ∧ off ≠ Need.none) := by
             unfold needFrom at hnf
             by_cases ho : off = Need.none
-            · rw [if_pos ho] at hnf; left; exact (Option.some.inj hnf).symm
-            · rw [if_neg ho, if_neg (by omega)] at hnf; right; exact ⟨(Option.some.inj hnf).symm, ho⟩
+            · rw [ite_eq_left ho] at hnf; left; exact (Option.some.inj hnf).symm
+            · rw [ite_eq_right ho, ite_eq_right (by omega)] at hnf; right; exact ⟨(Option.some.inj hnf).symm, ho⟩
           have hfl : flattenNeed nf = flattenNeed off := by
             rcases hnfE with e | ⟨e, _⟩
             · rw [e]
@@ -745,9 +745,9 @@ theorem softMake_sharpAt {p : SoftPart} {x i : Nat} (hx : x ≠ 0) (hi : 1 ≤ i
         p'.o = p.o ∧ (p'.node = 0 ∨ p'.pre ≠ 0) ∧ softLook p' sur.lok = some true) := by
   unfold softMake
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he]
+  · rw [ite_eq_left he]
     exact Ret.pure ⟨KeepsR.refl _, rfl, fun _ _ => rfl, Nat.zero_le _, fun _ h => (by cases h)⟩
-  · rw [if_neg he]
+  · rw [ite_eq_right he]
     obtain ⟨⟨node, pre⟩, hr⟩ := softRel_some (node := p.node) (pre := p.pre) (x := x) hx hp
     rw [hr]
     refine Ret.bind (softName_ret _ _) fun n s4 h4 => ?_
@@ -760,18 +760,18 @@ theorem softMake_sharpAt {p : SoftPart} {x i : Nat} (hx : x ≠ 0) (hi : 1 ≤ i
         · have : s.g.bo + 1 ≤ l := hl
           omega
       show HoonMap.get (HoonMap.put s.sofp s.g.bo _) l = _
-      rw [HoonMap.get_put, if_neg hne]
+      rw [HoonMap.get_put, ite_eq_right hne]
     · have hy' : y = ⟨s.g.bo, way, sur⟩ := by simpa using hy
       subst hy'
       refine ⟨rfl, Nat.le_refl _, Nat.lt_succ_self _,
         ⟨p.o, node, if node = 0 then 1 else Hoon.pegF i pre⟩, ?_, rfl, ?_, hlk node pre hr⟩
       · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
-        rw [HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_left rfl]
       · by_cases hn : node = 0
         · exact Or.inl hn
         · right
           show (if node = 0 then 1 else Hoon.pegF i pre) ≠ 0
-          rw [if_neg hn]
+          rw [ite_eq_right hn]
           have h1 : 1 ≤ pre := (softRel_pre hr).resolve_left hn
           have := mpeg_pos hi h1; omega
 
@@ -793,7 +793,7 @@ theorem softIntoLoop_sharp {p : SoftPart} (hp : p.node = 0 ∨ p.pre ≠ 0) (way
   | nil =>
     intro rut i out s hF _ _
     have hF' : rut ≤ 1 := hF
-    rw [softIntoLoop.eq_def, dif_pos hF']
+    rw [softIntoLoop.eq_def, dite_eq_left hF']
     exact Ret.pure ⟨KeepsR.refl _, rfl, fun _ _ => rfl, rfl, [], rfl, fun l => (by simp [cntAt]),
       fun _ hy => (by cases hy)⟩
   | cons x rest ih =>
@@ -810,16 +810,16 @@ theorem softIntoLoop_sharp {p : SoftPart} (hp : p.node = 0 ∨ p.pre ≠ 0) (way
       unfold Comp.side consNeed
       by_cases hc2 : cap rut = 2
       · have hht : h = true := by rw [hh']; simpa using hc2
-        rw [hht, if_pos rfl]
+        rw [hht, ite_eq_left rfl]
         by_cases hb : rollSibs rest = Need.none ∧ off = Need.none
-        · left; rw [if_pos hb]
-        · right; rw [if_neg hb]; exact ⟨_, _, rfl, by rw [if_pos hc2], by rw [if_pos hc2]⟩
+        · left; rw [ite_eq_left hb]
+        · right; rw [ite_eq_right hb]; exact ⟨_, _, rfl, by rw [ite_eq_left hc2], by rw [ite_eq_left hc2]⟩
       · have hhf : h = false := by rw [hh']; simpa using hc2
-        rw [hhf, if_neg (by simp)]
+        rw [hhf, ite_eq_right (by simp)]
         by_cases hb : off = Need.none ∧ rollSibs rest = Need.none
-        · left; rw [if_pos hb]
-        · right; rw [if_neg hb]; exact ⟨_, _, rfl, by rw [if_neg hc2], by rw [if_neg hc2]⟩
-    rw [softIntoLoop.eq_def, dif_neg (by omega)]
+        · left; rw [ite_eq_left hb]
+        · right; rw [ite_eq_right hb]; exact ⟨_, _, rfl, by rw [ite_eq_right hc2], by rw [ite_eq_right hc2]⟩
+    rw [softIntoLoop.eq_def, dite_eq_right (by omega)]
     rcases hval with e0 | ⟨pn, qn, e0, hon, hoffE⟩
     · rw [e0]
       exact Ret.pure ⟨KeepsR.refl _, rfl, fun _ _ => rfl, rfl, [], rfl, fun l => (by simp [cntAt]),
@@ -832,8 +832,8 @@ theorem softIntoLoop_sharp {p : SoftPart} (hp : p.node = 0 ∨ p.pre ≠ 0) (way
       obtain ⟨nf, hnf, hnl⟩ : ∃ nf, needFrom sib off = some nf ∧ noLax nf = true := by
         unfold needFrom
         by_cases ho : off = Need.none
-        · exact ⟨off, by rw [if_pos ho], hoff⟩
-        · exact ⟨fromPath off sib, by rw [if_neg ho, if_neg (by omega)],
+        · exact ⟨off, by rw [ite_eq_left ho], hoff⟩
+        · exact ⟨fromPath off sib, by rw [ite_eq_right ho, ite_eq_right (by omega)],
             by rw [noLax_fromPath off sib hsib]; exact hoff⟩
       rw [hnf]
       dsimp only
@@ -960,7 +960,7 @@ theorem intoEntS_sharp {axe : Nat} (ha : axe ≠ 0) {e : LazyEnt LS} {s : GenSf 
         left
         have hr' : softRel 0 p.pre 1 = some (node, pre) := hr
         unfold softRel at hr'
-        rw [if_pos rfl] at hr'
+        rw [ite_eq_left rfl] at hr'
         have e' : ((0 : Nat), (1 : Nat)) = (node, pre) := Option.some.inj hr'
         exact (congrArg Prod.fst e').symm
       obtain ⟨k6, hsoft6, hsame6, len6, hx6⟩ := h6
@@ -981,11 +981,11 @@ theorem intoEntS_sharp {axe : Nat} (ha : axe ≠ 0) {e : LazyEnt LS} {s : GenSf 
         fun l hl' => ?_⟩, fun x hxm => ?_, fun l q hq' => ?_⟩
       · rw [hsame7 l (Or.inl (by omega)), hsame6 l (Or.inl (by omega)), hsame5 l (Or.inl (by omega)), hdel l]
         by_cases hle : l = e.o
-        · rw [if_pos hle]; exact Or.inr ⟨rfl, e, List.mem_cons_self, hle.symm⟩
-        · rw [if_neg hle]; exact Or.inl rfl
+        · rw [ite_eq_left hle]; exact Or.inr ⟨rfl, e, List.mem_cons_self, hle.symm⟩
+        · rw [ite_eq_right hle]; exact Or.inl rfl
       · have hl7 : s7.g.bo ≤ l := hl'
         rw [hsame7 l (Or.inr hl7), hsame6 l (Or.inr (by omega)), hsame5 l (Or.inr (by omega)), hdel l,
-          if_neg (by omega)]
+          ite_eq_right (by omega)]
       · have hxm' : x ∈ bd ∨ x ∈ news ∨ x ∈ bl := by
           rcases hxm with h | h
           · left; rw [← r1']; exact h
@@ -1053,11 +1053,11 @@ theorem intoLoopLS_sharp {axe : Nat} (ha : axe ≠ 0) {laz : Lazy LS} {o : Nat} 
     ⟨k1, hsoft1, fun l _ => Or.inl (by rw [hsofp1]), fun l _ => by rw [hsofp1]⟩
   dsimp only
   by_cases hE : laz.ents.isEmpty = true
-  · rw [if_pos hE]
+  · rw [ite_eq_left hE]
     have hnil : laz.ents = [] := List.isEmpty_iff.1 hE
     exact Ret.pure ⟨by rw [hnil]; exact fr1, hl0.1, hl0.2, n1, n2,
       fun x hx => (by rcases hx with hx | hx <;> simp at hx), fun l p _ => by simp [cntAt]⟩
-  · rw [if_neg hE]
+  · rw [ite_eq_right hE]
     have hents : ∀ e ∈ laz.ents, GateOK s1 e.o e.sure ∧ e.o < s1.g.bo := fun e he =>
       ⟨(hg.ents.1 e he).frame fr1 (by rw [hsofp1]), Nat.lt_of_lt_of_le (hg.old e he) k1.keep.bo⟩
     have hpair : SanePair s1 laz.ents := by
@@ -1090,14 +1090,14 @@ theorem intoLoopLS_tidy {axe : Nat} {laz hed tel : Lazy LS} {o : Nat} {s s' : Ge
   have c4 := T.norm
   dsimp only at h
   by_cases hE : laz.ents.isEmpty = true
-  · rw [if_pos hE] at h
+  · rw [ite_eq_left hE] at h
     obtain ⟨e, rfl⟩ := pureO_some h
     cases e
     have hnil : laz.ents = [] := List.isEmpty_iff.1 hE
     refine ⟨(⟨g1, s.soft, s.sofp⟩ : GenSf TM), c2, c1, c3, c4, ?_⟩
     rw [hnil]
     exact SpinT.nil _
-  · rw [if_neg hE] at h
+  · rw [ite_eq_right hE] at h
     obtain ⟨⟨hs, ts⟩, s2, h2, h⟩ := bindO_some h
     obtain ⟨e, rfl⟩ := pureO_some h
     cases e

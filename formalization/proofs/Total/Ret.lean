@@ -291,14 +291,14 @@ theorem plainOK_lazy {g g1 g2 : Gen TM} {b : Blob} {j : Jmp} {o : Nat} {region :
   cases e1'
   cases e2'
   by_cases hd : g.drop = true
-  · simp only [hd, if_true]
+  · simp only [hd, ite_true]
     exact ⟨Or.inl rfl, Or.inl rfl, Nat.lt_succ_self _⟩
   · simp only [hd]
     refine ⟨Or.inr ?_, Or.inr ⟨b, j, ?_, hp, hf⟩, Nat.lt_succ_self _⟩
     · show (HoonMap.get (HoonMap.put g.tags g.bo region) g.bo).isSome = true
-      rw [HoonMap.get_put, if_pos rfl]; rfl
+      rw [HoonMap.get_put, ite_eq_left rfl]; rfl
     · show HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo = some b
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
 
 /-- **Two lazy blocks are made**: `+emit` twice, then `+set-tag` at each label (`+sect`, and the case `%6` toward
 a goal with no need). -/
@@ -321,7 +321,7 @@ theorem plainOK_lazy2 {g g1 g2 g3 g4 : Gen TM} {b0 b1 : Blob} {j0 j1 : Jmp} {o0 
     by_cases hd : g.drop = true <;> simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure]
   cases e2'
   by_cases hd : g.drop = true
-  · simp only [hd, if_true] at e3
+  · simp only [hd, ite_true] at e3
     have e3' : some ((), ({ g with bo := g.bo + 1 + 1 } : Gen TM)) = some ((), g3) := by
       rw [← e3]; simp [setTag, hd]
     cases e3'
@@ -330,7 +330,7 @@ theorem plainOK_lazy2 {g g1 g2 g3 g4 : Gen TM} {b0 b1 : Blob} {j0 j1 : Jmp} {o0 
     cases e4'
     exact ⟨⟨Or.inl hd, Or.inl hd, by show g.bo < g.bo + 1 + 1; omega⟩,
       ⟨Or.inl hd, Or.inl hd, by show g.bo + 1 < g.bo + 1 + 1; omega⟩⟩
-  · simp only [hd, if_false] at e3
+  · simp only [hd, ite_false] at e3
     have hd' : g.drop = false := by simpa using hd
     have e3' : some ((), ({ g with
         bo := g.bo + 1 + 1,
@@ -347,13 +347,13 @@ theorem plainOK_lazy2 {g g1 g2 g3 g4 : Gen TM} {b0 b1 : Blob} {j0 j1 : Jmp} {o0 
     refine ⟨⟨Or.inr ?_, Or.inr ⟨b0, j0, ?_, hp0, hf0⟩, by show g.bo < g.bo + 1 + 1; omega⟩,
       ⟨Or.inr ?_, Or.inr ⟨b1, j1, ?_, hp1, hf1⟩, by show g.bo + 1 < g.bo + 1 + 1; omega⟩⟩
     · show (HoonMap.get (HoonMap.put (HoonMap.put g.tags g.bo r0) (g.bo + 1) r1) g.bo).isSome = true
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl]; rfl
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]; rfl
     · show HoonMap.get (HoonMap.put (HoonMap.put g.blocks g.bo b0) (g.bo + 1) b1) g.bo = some b0
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
     · show (HoonMap.get (HoonMap.put (HoonMap.put g.tags g.bo r0) (g.bo + 1) r1) (g.bo + 1)).isSome = true
-      rw [HoonMap.get_put, if_pos rfl]; rfl
+      rw [HoonMap.get_put, ite_eq_left rfl]; rfl
     · show HoonMap.get (HoonMap.put (HoonMap.put g.blocks g.bo b0) (g.bo + 1) b1) (g.bo + 1) = some b1
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
 
 /-- The step returns and keeps the state in the sense of `Keeps`. -/
 def RetK {α : Type} (m : CM TM α) (g : Gen TM) : Prop := Ret m g (fun _ g' => Keeps g g')
@@ -379,7 +379,7 @@ theorem emit_frame (g : Gen TM) (b : Blob) :
   Join.frame (g := g) (g' := { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })
     (fun x hx => Or.inl (by
       show HoonMap.get (HoonMap.put g.blocks g.bo b) x = _
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)])) (fun _ _ h => h)
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hx)])) (fun _ _ h => h)
 
 /-- `+emit` returns, the label is `bo-gen`, and it is a block afterwards. -/
 theorem emit_ret (b : Blob) (g : Gen TM) (hf : FinB g b) :
@@ -399,9 +399,9 @@ theorem emit_ret (b : Blob) (g : Gen TM) (hf : FinB g b) :
       · rfl
       · exact h
     · show HoonMap.get (HoonMap.put g.blocks g.bo b) o = some b'
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt ho)]; exact hb
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt ho)]; exact hb
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo).isSome = true
-      rw [HoonMap.get_put, if_pos rfl]; rfl
+      rw [HoonMap.get_put, ite_eq_left rfl]; rfl
 
 theorem addOps_frame (g : Gen TM) {o : Nat} {b : Blob} (eb : HoonMap.get g.blocks o = some b) (ops : List Pole) :
     (∀ o' b', o' < g.bo → HoonMap.get g.blocks o' = some b' → b'.par = [] →
@@ -414,9 +414,9 @@ theorem addOps_frame (g : Gen TM) {o : Nat} {b : Blob} (eb : HoonMap.get g.block
       show HoonMap.get (HoonMap.put g.blocks o _) x = _ ∨ _
       rw [HoonMap.get_put]
       by_cases e : x = o
-      · rw [if_pos e, e]
+      · rw [ite_eq_left e, e]
         exact Or.inr ⟨b, _, eb, rfl, rfl, fun t' h => Or.inl ⟨t', h, rfl⟩⟩
-      · rw [if_neg e]; exact Or.inl rfl) (fun _ _ h => h)
+      · rw [ite_eq_right e]; exact Or.inl rfl) (fun _ _ h => h)
 
 /-- `+add-ops` returns at a block. -/
 theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK (addOps o ops : CM TM Unit) g := by
@@ -439,11 +439,11 @@ theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK
         ((HoonMap.get g.tags o').isSome = true → b'.par = [] → b''.par = [])
       rw [HoonMap.get_put]
       by_cases e : o' = o
-      · rw [if_pos e]
+      · rw [ite_eq_left e]
         rw [e, eb] at hb'
         cases hb'
         exact ⟨_, t, rfl, hf, Or.inl rfl, fun _ hp => hp⟩
-      · rw [if_neg e]; exact ⟨b', t, hb', hf, Or.inl rfl, fun _ hp => hp⟩
+      · rw [ite_eq_right e]; exact ⟨b', t, hb', hf, Or.inl rfl, fun _ hp => hp⟩
 
 /-- `+proxy` returns in a lazy block with a tag. -/
 theorem proxy_ret {g : Gen TM} {o : Nat} (h : Tag g o) (r : Nat) : RetK (proxy r o : CM TM Nat) g := by
@@ -507,7 +507,7 @@ theorem lookFold_ret : ∀ (l : List Nat) (n : Need × List Pole) (g : Gen TM), 
     all_goals first
       | exact lookPath_ret a n.1 n.2 g
       | exact absurd ‹a = 0› ha
-      | (rw [if_neg ha]; exact lookPath_ret a n.1 n.2 g)
+      | (rw [ite_eq_right ha]; exact lookPath_ret a n.1 n.2 g)
 
 /-- `+sure-require-look` returns when no looked-at axis is 0 (its `?<` is its only crash
 site). -/

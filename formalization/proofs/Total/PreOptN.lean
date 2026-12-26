@@ -168,7 +168,7 @@ theorem runModel_true_sofp {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm
     {goal : CGoalL LS} {region : List Nat} {s0 s1 : GenSf TM} {nex : NextL LS}
     (h : runModel true env snd nm goal region s0 = some (nex, s1)) : s1.soft = s0.soft ∧ s1.sofp = s0.sofp := by
   unfold runModel at h
-  simp only [if_true, liftS, Option.map_eq_some_iff] at h
+  simp only [ite_true, liftS, Option.map_eq_some_iff] at h
   obtain ⟨p, -, e⟩ := h
   cases e
   exact ⟨rfl, rfl⟩

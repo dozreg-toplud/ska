@@ -147,7 +147,7 @@ theorem afn_jump {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f :
       have hxy : x = y := by
         have := hl.symm.trans ((congrArg R he).trans hr)
         rw [hx, hy] at this; cases this; rfl
-      simp only [hxy, if_true] at hj
+      simp only [hxy, ite_true] at hj
       simp only [Option.some.injEq] at h; subst h
       exact afn_fold_jump (by rw [← hj]) jz
   | brn s z o' =>
@@ -163,7 +163,7 @@ theorem afn_jump {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f :
     have hI := hf _ ic v hic (by rw [hs, hv])
     have hv01 : (v = A 0 ∧ j = z) ∨ (v = A 1 ∧ j = o') := by
       by_cases h0 : v = A 0
-      · simp only [h0, if_true, Option.some.injEq] at hj; exact Or.inl ⟨h0, hj.symm⟩
+      · simp only [h0, ite_true, Option.some.injEq] at hj; exact Or.inl ⟨h0, hj.symm⟩
       · by_cases h1 : v = A 1
         · simp [h1, A] at hj; exact Or.inr ⟨h1, hj.symm⟩
         · simp [h0, h1] at hj
@@ -223,7 +223,7 @@ theorem afn_jump {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f :
           rw [hI.2.2.1 _ hw, hz]
         · split at hz <;> cases hz
       subst e
-      simp only [hv0, if_true] at hj
+      simp only [hv0, ite_true] at hj
       exact afn_fold_jump (by rw [← hj]) jz
     · rename_i hz
       have hv0 : v ≠ A 0 := by
@@ -237,7 +237,7 @@ theorem afn_jump {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f :
             exact fun e => by cases e
           · cases hz
       subst e
-      simp only [hv0, if_false] at hj
+      simp only [hv0, ite_false] at hj
       exact afn_fold_jump (by rw [← hj]) jz
   | hop t =>
     simp only [aliasFin, Option.some.injEq] at h
@@ -262,7 +262,7 @@ theorem afn_goesTo {R : Nat → Option Noun} {fin : Termin} {j : Jmp} (h : taken
     obtain ⟨v, hv, hj⟩ := Option.bind_eq_some_iff.mp h
     simp only [GoesTo]
     by_cases h0 : v = A 0
-    · subst h0; simp only [if_true, Option.some.injEq] at hj; subst hj; exact Or.inl ⟨hv, rfl⟩
+    · subst h0; simp only [ite_true, Option.some.injEq] at hj; subst hj; exact Or.inl ⟨hv, rfl⟩
     · by_cases h1 : v = A 1
       · subst h1; simp [A] at hj; subst hj; exact Or.inr ⟨hv, rfl⟩
       · simp [h0, h1] at hj
@@ -271,8 +271,8 @@ theorem afn_goesTo {R : Nat → Option Noun} {fin : Termin} {j : Jmp} (h : taken
     obtain ⟨v, hv, hj⟩ := Option.map_eq_some_iff.mp h
     simp only [GoesTo]
     by_cases h0 : v = A 0
-    · subst h0; simp only [if_true] at hj; subst hj; exact Or.inl ⟨hv, rfl⟩
-    · simp only [h0, if_false] at hj; subst hj; exact Or.inr ⟨v, hv, h0, rfl⟩
+    · subst h0; simp only [ite_true] at hj; subst hj; exact Or.inl ⟨hv, rfl⟩
+    · simp only [h0, ite_false] at hj; subst hj; exact Or.inr ⟨v, hv, h0, rfl⟩
   | clq s z o' =>
     simp only [takenR] at h
     obtain ⟨v, hv, hj⟩ := Option.map_eq_some_iff.mp h
@@ -303,7 +303,7 @@ theorem afn_endOf {lib : Lib} {O : Oracle σ} {gul : Noun} {x : Path.Cfg σ Map}
     (hq : x.b.par = []) (hb : x.b.body = []) :
     Path.endOf lib O gul x = endR O gul (fun k => read k x.regs) x.st x.t x.b.fin := by
   unfold Path.endOf
-  simp only [hp, hq, ne_eq, not_true_eq_false, or_self, if_false, hb]
+  simp only [hp, hq, ne_eq, not_true_eq_false, or_self, ite_false, hb]
   cases x.b.fin <;> rfl
 
 theorem afn_mapM {old : Nat → Nat} {R : Nat → Option Noun} :
@@ -364,7 +364,7 @@ theorem afn_end {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : 
       subst e
       rw [hI.2.2.1 _ hm]
       have : ¬ (n = A 0 ∨ n = A 1) := fun e => e.elim (fun e => hn0 e) (fun e => hn1 e)
-      simp only [this, if_false, endR]
+      simp only [this, ite_false, endR]
   | brz s z o' =>
     simp only [aliasFin] at h
     split at h

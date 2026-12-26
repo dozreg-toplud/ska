@@ -57,10 +57,10 @@ theorem addOps_gkeep {g g' : Gen TM} {o : Nat} {ops : List Pole} (h : addOps o o
       refine ⟨fun k b' hk => ?_, fun k hk => ?_, fun k hk => ?_⟩
       · rw [HoonMap.get_put] at hk
         by_cases c : k = o
-        · rw [if_pos c] at hk
+        · rw [ite_eq_left c] at hk
           cases hk
           exact ⟨b, by rw [c]; exact hb, rfl, fun _ hby => bypassable_body hby⟩
-        · rw [if_neg c] at hk
+        · rw [ite_eq_right c] at hk
           exact ⟨b', hk, rfl, fun _ hby => hby⟩
       · show (HoonMap.get (HoonMap.put g.blocks o _) k).isSome = true
         rw [HoonMap.get_put]
@@ -352,10 +352,10 @@ theorem memberDone_ret {env : CallEnv} {code : Bell → Option Nomm}
     simp only [hres, Option.bind_some, hnp]
     by_cases c : np = r.needNew
     · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
-      rw [if_pos c, hs]
+      rw [ite_eq_left c, hs]
       rfl
     · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hpes r st p np rfl hres hnp c)
-      rw [if_neg c, hs]
+      rw [ite_eq_right c, hs]
       rfl
 
 end Formalization.SkaModel.Total

@@ -88,19 +88,19 @@ theorem needOrdEdit_parts : ∀ (a : Nat) (ned : NeedOrd) (e : NeedOrd × NeedOr
     rw [needOrdEdit.eq_def] at he
     by_cases ha : a = 1
     · subst ha
-      rw [if_pos rfl] at he
+      rw [ite_eq_left rfl] at he
       cases he
       rw [edit?_one] at hr
       cases hr
       exact h1
-    · rw [if_neg ha] at he
+    · rw [ite_eq_right ha] at he
       rcases ned with ⟨h, t⟩ | ⟨h, t⟩ | _ | _ | ⟨h, t⟩
       all_goals first
         | exact hp_leaf rfl r
         | (simp only [] at he
            by_cases hlt : a < 2
-           · rw [dif_pos hlt] at he; cases he
-           · rw [dif_neg hlt] at he
+           · rw [dite_eq_left hlt] at he; cases he
+           · rw [dite_eq_right hlt] at he
              have ha2 : 2 ≤ a := by omega
              rw [edit?_cap ha2] at hr
              cases tt with
@@ -108,13 +108,13 @@ theorem needOrdEdit_parts : ∀ (a : Nat) (ned : NeedOrd) (e : NeedOrd × NeedOr
              | cell th tl =>
                simp only [] at hr
                by_cases hc : cap a = 2
-               · rw [if_pos hc] at he hr
+               · rw [ite_eq_left hc] at he hr
                  obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.1 he
                  obtain ⟨rh, hrh, rfl⟩ := Option.map_eq_some_iff.1 hr
                  obtain ⟨p1, p2⟩ := consOrd_parts h2
                  have := ih (mas a) (mas_lt a ha2) h r' hr' x th rh hrh h1 p1
                  simp [hasPartsOrd, this, p2]
-               · rw [if_neg hc] at he hr
+               · rw [ite_eq_right hc] at he hr
                  obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.1 he
                  obtain ⟨rh, hrh, rfl⟩ := Option.map_eq_some_iff.1 hr
                  obtain ⟨p1, p2⟩ := consOrd_parts h2

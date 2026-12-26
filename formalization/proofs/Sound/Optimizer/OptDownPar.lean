@@ -137,9 +137,9 @@ theorem mkSub_mem : ∀ (P : List Nat) (V : List (Option Nat)) (s0 s : Nat → O
     rcases mkSub_mem ps as _ s h q v hv with h1 | h1
     · exact Or.inl (List.mem_cons_of_mem _ h1)
     · by_cases e : q = p
-      · simp only [e, if_true, Option.some.injEq] at h1
+      · simp only [e, ite_true, Option.some.injEq] at h1
         subst h1; exact Or.inl List.mem_cons_self
-      · simp only [e, if_false] at h1
+      · simp only [e, ite_false] at h1
         exact Or.inr h1
 
 theorem passArg_some {s : Nat → Option (Option Nat)} {a : Option Nat} {r : Nat} (h : passArg s a = some r) :

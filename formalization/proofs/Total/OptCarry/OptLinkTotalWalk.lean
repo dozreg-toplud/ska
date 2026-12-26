@@ -150,7 +150,7 @@ theorem idx_lt_pre {pre l : List Nat} {q : Nat} (h : q ∈ pre) : (pre ++ l).idx
       have := ih h'
       simp only [List.cons_append, List.idxOf_cons, List.length_cons]
       have : (a == q) = false := by simpa using e
-      rw [this]; simp only [cond_false]; omega
+      rw [this]; simp only [Bool.false_eq_true, ↓reduceIte]; omega
 
 /-- **Every read of a reachable block** is in `SqR` or written before it in
 the block (`ReadsIn` and `DefFirst`). -/
@@ -209,7 +209,7 @@ theorem afold_walk {rev : Nat → List Nat} {o : Nat} (hn : ∀ o', (rev o').Nod
   · have ec : t = cut := ht.resolve_left e
     subst ec
     have : go ≠ t := fun h => e h.symm
-    simp only [Opt.aliasFold, if_neg this] at hm
+    simp only [Opt.aliasFold, ite_eq_right this] at hm
     exact absurd hm (Opt.awr_del_gone hn)
 
 theorem afold_args {rev : Nat → List Nat} {o go cut : Nat} :
@@ -260,41 +260,41 @@ theorem afin_walk {old : Nat → Nat} {loc : Opt.AInfo} {rev : Nat → List Nat}
   | clq s z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos ha] at h; cases h
-    · rw [if_neg ha] at h
+    · rw [ite_eq_left ha] at h; cases h
+    · rw [ite_eq_right ha] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       obtain ⟨ic, hic, hrf⟩ := Option.map_eq_some_iff.mp h
       by_cases c1 : (ic.isCell || ic.cellImm) = true
-      · rw [if_pos c1] at hrf
+      · rw [ite_eq_left c1] at hrf
         exact F z o' _ _ (Or.inl ⟨rfl, rfl⟩) hrf.symm
-      · rw [if_neg c1] at hrf
+      · rw [ite_eq_right c1] at hrf
         by_cases c2 : (ic.isLoob || ic.atomImm) = true
-        · rw [if_pos c2] at hrf
+        · rw [ite_eq_left c2] at hrf
           exact F z o' _ _ (Or.inr ⟨rfl, rfl⟩) hrf.symm
-        · rw [if_neg c2] at hrf
+        · rw [ite_eq_right c2] at hrf
           subst hrf
           obtain ⟨k1, k2⟩ := K z o' hz ho (Termin.clq (old s) z o') rfl (Or.inl rfl)
           exact ⟨by simp [TestFact, hic], k1, k2⟩
   | eqq l r z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos ha] at h; cases h
-    · rw [if_neg ha] at h
+    · rw [ite_eq_left ha] at h; cases h
+    · rw [ite_eq_right ha] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       by_cases c : old l ≠ old r
-      · rw [if_pos c, Option.some.injEq] at h
+      · rw [ite_eq_left c, Option.some.injEq] at h
         subst h
         obtain ⟨k1, k2⟩ := K z o' hz ho (Termin.eqq (old l) (old r) z o') rfl (Or.inl rfl)
         exact ⟨trivial, k1, k2⟩
-      · rw [if_neg c, Option.some.injEq] at h
+      · rw [ite_eq_right c, Option.some.injEq] at h
         exact F z o' _ _ (Or.inl ⟨rfl, rfl⟩) h.symm
   | brn s z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos ha] at h; cases h
-    · rw [if_neg ha] at h
+    · rw [ite_eq_left ha] at h; cases h
+    · rw [ite_eq_right ha] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       obtain ⟨ic, hic, hrf⟩ := Option.map_eq_some_iff.mp h
@@ -319,8 +319,8 @@ theorem afin_walk {old : Nat → Nat} {loc : Opt.AInfo} {rev : Nat → List Nat}
   | brz s z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · rw [if_pos ha] at h; cases h
-    · rw [if_neg ha] at h
+    · rw [ite_eq_left ha] at h; cases h
+    · rw [ite_eq_right ha] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       obtain ⟨ic, hic, hrf⟩ := Option.map_eq_some_iff.mp h

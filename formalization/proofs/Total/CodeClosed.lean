@@ -83,7 +83,7 @@ theorem step_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · rename_i s0 hs0
@@ -92,7 +92,7 @@ theorem step_code {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
       rw [hA.unary] at hu
       exact (unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu).1
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · rename_i s0 hs0

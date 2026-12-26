@@ -44,12 +44,12 @@ theorem lookFold_blocks : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' 
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         rfl
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           exact lookPath_blocks a (by omega) n lop g g1 n1 lop1 hs
     exact (lookFold_blocks l n1 lop1 g1 g' n' lop' h).trans step
 

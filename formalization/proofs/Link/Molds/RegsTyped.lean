@@ -128,9 +128,9 @@ theorem registerTemplateT_inv {pax : Pax} {clue : Noun} {tem : Sock} {reg r : Re
       juHasF_jug reg.core pax ⟨Sock.mk nc nd, tp⟩
     unfold Regs.tem at h
     by_cases e : Treap.has (getJu reg.core pax) (⟨Sock.mk nc nd, tp⟩ : Tem) = true
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       exact .inl ⟨by rw [hh, e], by cases h; rfl⟩
-    · rw [if_neg e] at h
+    · rw [ite_eq_right e] at h
       refine .inr ⟨by rw [hh]; simpa using e, ?_⟩
       dsimp only at h
       split at h
@@ -151,14 +151,14 @@ theorem registerTemplateT_inv {pax : Pax} {clue : Noun} {tem : Sock} {reg r : Re
         obtain ⟨ph, pt⟩ := pax
         cases pt with
         | nil =>
-          simp only [List.isEmpty_nil, if_true, Tem.cape_mk, Tem.data_mk] at h
+          simp only [List.isEmpty_nil, ite_true, Tem.cape_mk, Tem.data_mk] at h
           by_cases hal : Ca.all nc = true
-          · simp only [hal, Bool.not_true, Bool.false_eq_true, if_false] at h
+          · simp only [hal, Bool.not_true, Bool.false_eq_true, ite_false] at h
             cases h
             exact .inl ⟨ph, _, rfl, hal, juPutF_jug reg.root _ (⟨ph, []⟩ : Pax), rfl⟩
           · simp [hal] at h
         | cons p1 pt =>
-          simp only [List.isEmpty_cons, Bool.false_eq_true, if_false] at h
+          simp only [List.isEmpty_cons, Bool.false_eq_true, ite_false] at h
           cases h
           exact .inr ⟨ph, p1, pt, _, rfl, juPutF_jug reg.batt (C bh bt) (⟨ph, p1 :: pt⟩ : Pax), rfl⟩
 

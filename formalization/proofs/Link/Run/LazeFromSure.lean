@@ -19,7 +19,7 @@ open Nock Pill Hoon SkaModel SkaModel.Comp Compiler
 theorem fromSureS_axe {axe : Nat} {s r : SureO LS} (he : fromSureS axe s = some r) : axe ≠ 0 := by
   intro h0
   unfold fromSureS at he
-  rw [if_pos h0] at he; cases he
+  rw [ite_eq_left h0] at he; cases he
 
 /-- Where the model's `+laze-from-sure` returns, no look is `0`. -/
 theorem fromSureS_nz {axe : Nat} {s r : SureO LS} (he : fromSureS axe s = some r) :
@@ -28,8 +28,8 @@ theorem fromSureS_nz {axe : Nat} {s r : SureO LS} (he : fromSureS axe s = some r
   subst hy0
   unfold fromSureS at he
   by_cases ha : axe = 0
-  · rw [if_pos ha] at he; cases he
-  · rw [if_neg ha, if_pos hy] at he; cases he
+  · rw [ite_eq_left ha] at he; cases he
+  · rw [ite_eq_right ha, ite_eq_left hy] at he; cases he
 
 /-- The test `=(~ lok.sur)` on the noun of a look set. -/
 theorem lfs_empty (s : LS) : (A 0 = HoonSet.toNoun s) = (HoonSet.isEmpty s = true) := by

@@ -96,10 +96,10 @@ theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc
       intro a ha
       by_cases hab : a = e.b
       · subst hab
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         obtain ⟨nd, h1, h2⟩ := htab.2 nm hinl ha
         rw [h1, h2]
-      · rw [if_neg hab]
+      · rw [ite_eq_right hab]
     have hm' : memberDone (ovr (e.env T) e.b (Drv.tabNeed c e.b)) (sndOf T.code) e.b nm e.keep (Drv.get e.c.sure e.b)
         (Drv.get e.ml e.b) NeedOrd.none = some out := by
       unfold ovr
@@ -110,13 +110,13 @@ theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc
     · intro a nd hn'
       rw [ovr_need] at hn'
       by_cases hab : a = e.b
-      · rw [if_pos hab] at hn'; rw [hab]; exact hn'
-      · rw [if_neg hab] at hn'; exact htab.1 a nd hab hn'
+      · rw [ite_eq_left hab] at hn'; rw [hab]; exact hn'
+      · rw [ite_eq_right hab] at hn'; exact htab.1 a nd hab hn'
     · refine envOK_ovr henv hsr (fun n hn' => ?_) (cacheOK_sure (hlok e he).c e.b)
       rw [htb'] at hn'
       cases hn'
       exact hcok.nary e.b out.str hg
-    · exact ⟨capeNorm_of_run htb hn hmem hls h he hk S, fun _ => by rw [ovr_need, if_pos rfl]; exact htb'⟩
+    · exact ⟨capeNorm_of_run htb hn hmem hls h he hk S, fun _ => by rw [ovr_need, ite_eq_left rfl]; exact htb'⟩
 
 /-- Two pairs of `sccs.cache` and SCC handed that give every bell its class give one table. -/
 theorem tabX0_scc {L : LongB M} {j : JX M Regs} {sccs sccs' : M Bell (M Bell Unit)} {scc scc' : M Bell Unit}
@@ -187,7 +187,7 @@ theorem fast_shape (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
   simp only [Option.bind_eq_some_iff] at hq
   obtain ⟨reg, -, hq⟩ := hq
   by_cases hr : reset = true
-  · rw [if_pos hr] at hq
+  · rw [ite_eq_left hr] at hq
     simp only [Option.map_eq_some_iff] at hq
     obtain ⟨cole, -, rfl⟩ := hq
     by_cases ht : Treap.tap cole = Treap.tap st.jets.cole
@@ -195,10 +195,10 @@ theorem fast_shape (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
       have hc : cole = st.jets.cole := treap_eq_of_tap ht
       subst hc
       refine ⟨XN.fresh reg, ?_⟩
-      simp only [if_pos]
+      simp only [ite_eq_left]
     · left
-      exact if_neg ht
-  · rw [if_neg hr] at hq
+      exact ite_eq_right ht
+  · rw [ite_eq_right hr] at hq
     cases hq
     exact Or.inr ⟨_, rfl⟩
 

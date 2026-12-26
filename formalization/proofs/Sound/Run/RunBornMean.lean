@@ -232,18 +232,18 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
                 (jmp0 out)).map (·.1) := by
   -- the blocks and the hooks of the born state
   have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
-    rw [hs3, bornS_unpM, if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_left rfl]; rfl
   have hb2 : HoonMap.get (unpM s3.g) (s1.g.bo + 2) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 1))⟩ := by
-    rw [hs3, bornS_unpM, if_neg (by omega), if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have hb1 : HoonMap.get (unpM s3.g) (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩ := by
-    rw [hs3, bornS_unpM, if_neg (by omega), if_neg (by omega), if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have hso3 : HoonMap.get s3.soft (s1.g.bo + 3) = none := by
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso1 : HoonMap.get s3.soft (s1.g.bo + 1) = none := by
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso2 : HoonMap.get s3.soft (s1.g.bo + 2) =
       some (bornRec (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) s1.g.bo) := by
-    rw [hs3, bornS_soft, if_pos rfl]
+    rw [hs3, bornS_soft, ite_eq_left rfl]
   -- where the requests are
   have hR : ∀ q ∈ riders (s1.g.bo + 3) rs, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
     rcases mem_riders hq with h | h
@@ -265,7 +265,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
     rw [hLL', List.filter_cons, List.filter_cons, filter_o_nil (fun q hq => by
       rcases hrest q hq with h | h <;> omega)]
     simp only [beq_iff_eq]
-    rw [if_neg (by intro e; exact h3 e.symm), if_neg (by intro e; exact h4 e.symm)]
+    rw [ite_eq_right (by intro e; exact h3 e.symm), ite_eq_right (by intro e; exact h4 e.symm)]
   have fill_bunt : ∀ m, fillReq m (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) = some m := fun m => by
     show fillReq m ⟨s1.g.bo + 3, ⟨Need.none, HoonSet.empty⟩, x, fP⟩ = some m
     rw [fillReq_nolook]; rfl
@@ -291,7 +291,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
       (softCut sur bl.less subNed x 1 1).map fun c => ⟨c.own ++ [], c.tries ++ []⟩ := by
     rw [cutAll_one]
     unfold cutOne
-    rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
+    rw [ite_eq_left (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
   have hfill : (softX w.O gul s3 LL).fill (s1.g.bo + 2) m1 =
       some ((softCut sur bl.less subNed x 1 1).map fun c =>
         fillTries (c.tries ++ []) (fillOwn (c.own ++ []) m1)) := by
@@ -317,13 +317,13 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
   rw [hcut, hct, Option.map_some, Option.bind_some]
   simp only [List.append_nil, filter_tryFails hct]
   by_cases hnil : ct.tries = []
-  · rw [if_pos hnil]
-    rw [if_pos (by rw [hnil]; rfl), Option.bind_some]
+  · rw [ite_eq_left hnil]
+    rw [ite_eq_left (by rw [hnil]; rfl), Option.bind_some]
     rw [show jmp0 (s1.g.bo + 1) = ⟨[], s1.g.bo + 1⟩ from rfl]
     rw [runSoft_hop_block (s1.g.bo + 1) _ hb1 (softX_inert hso1), fN _ (by omega) (by omega) (by omega)]
     rfl
-  · rw [if_neg hnil]
-    rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
+  · rw [ite_eq_right hnil]
+    rw [ite_eq_right (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
     simp only [newRec, bornRec, softKno_mk2]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
         (fillTries ct.tries (fillOwn ct.own m1)) subNed 1
@@ -470,7 +470,7 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
   dsimp only
   have hFl := cut_loc hct
   by_cases hnil : ct.tries = []
-  · rw [if_pos hnil]
+  · rw [ite_eq_left hnil]
     -- no failed try: the noun fits, and the prologue block reads the parts and pushes `[%meaf bell parts]`
     have hfx : fits subNed x = true := softCut_nil_fits sur bl.less subNed x 1 1 ct hct hnil
     obtain ⟨m0, hm0⟩ : ∃ m0, fillNeed whole subNed x HoonMap.empty = some m0 := by
@@ -492,13 +492,13 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     have hbc : HoonMap.get (unpM (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
         (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).g) s1.g.bo =
         some ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop ⟨[], out⟩⟩ := by
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
       show some (⟨[], [Pole.hmp bl ((flattenNeed subNed).map (unproxy s1.g.cond)) body],
         Termin.hop ⟨[], out⟩⟩ : Blob) = _
       rw [map_unproxy_none (v := flattenNeed subNed) hsc]
     have hsoc : HoonMap.get (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
         (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).soft s1.g.bo = none := by
-      rw [bornS_soft, if_neg (by omega), if_pos rfl]
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_left rfl]
     have hfc : (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames).filter
         (·.o == s1.g.bo) = [] := by
       refine filter_o_nil (fun q hq => ?_)
@@ -532,7 +532,7 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     show Option.map _ ((HoonMap.get _ s1.g.bo).bind _) = _
     rw [hbc, Option.bind_some, stepX_inert (softX_inert hsoc), hfc, hst]
     exact hcont _ hFl (Tag.meaf, C bl.toNoun (listNoun id vals))
-  · rw [if_neg hnil]
+  · rw [ite_eq_right hnil]
     -- a failed try: the subject taken back from the pieces is pushed as the trap, `[%mean S]`
     obtain ⟨S, hS⟩ := subjectOf_some sur bl.less (ct.tries.map fun t => (t.1, t.2.1))
       (fillTries ct.tries (fillOwn ct.own m1)) subNed x 1 (So.knit (Sock.mk Cape.yes bl.fol) (So.tel bl.less)) ct (by omega) hct hnl

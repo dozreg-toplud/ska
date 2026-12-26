@@ -124,11 +124,11 @@ theorem Quiet.emit {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (hok : StOK s)
     (hb : x ∉ (renBlob (unproxy s.g.cond) b).body.flatMap Opt.poleRegs ++
       Opt.finRegs (renBlob (unproxy s.g.cond) b).fin) : Quiet (emitS s b) ep x := by
   refine h.newBlocks hok hep rfl rfl (fun y hy => ?_) (fun y b' hy hb' => ?_)
-  · rw [get_unpM_emitS, if_neg (by omega)]
+  · rw [get_unpM_emitS, ite_eq_right (by omega)]
   · rw [get_unpM_emitS] at hb'
     by_cases e : y = s.g.bo
-    · rw [if_pos e] at hb'; cases hb'; exact hb
-    · rw [if_neg e] at hb'
+    · rw [ite_eq_left e] at hb'; cases hb'; exact hb
+    · rw [ite_eq_right e] at hb'
       rw [hok.unpM_none hy] at hb'; cases hb'
 
 /-- **(QUIET) across a change of the calls alone**: the open code and the proxies the same, and no call of the
@@ -191,11 +191,11 @@ theorem Quiet.hop {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hok : StO
     (hcond : sb.g.cond = sa.g.cond) {b0 : Blob}
     (hU : ∀ y, HoonMap.get (unpM sb.g) y = if y = sa.g.bo then some b0 else HoonMap.get (unpM sa.g) y)
     (hb0 : ∀ z, z ∉ b0.body.flatMap Opt.poleRegs ++ Opt.finRegs b0.fin) (hep : ep < sa.g.bo) : Quiet sb ep x := by
-  refine h.newBlocks hok hep hso hcond (fun y hy => by rw [hU, if_neg (by omega)]) (fun y b hy hb => ?_)
+  refine h.newBlocks hok hep hso hcond (fun y hy => by rw [hU, ite_eq_right (by omega)]) (fun y b hy hb => ?_)
   rw [hU] at hb
   by_cases e : y = sa.g.bo
-  · rw [if_pos e] at hb; cases hb; exact hb0 x
-  · rw [if_neg e, hok.unpM_none hy] at hb; cases hb
+  · rw [ite_eq_left e] at hb; cases hb; exact hb0 x
+  · rw [ite_eq_right e, hok.unpM_none hy] at hb; cases hb
 
 /-- **(QUIET) across ops put in front of ONE block**, which may be the block `ep`.  The analogue of
 `FamHome.prep1`. -/
@@ -209,8 +209,8 @@ theorem Quiet.prep1 {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hok : S
       (HoonMap.get (unpM sa.g) y).map fun b => ⟨b.par, (if y = o then K else []) ++ b.body, b.fin⟩ := by
     intro y
     by_cases hy : y = o
-    · rw [hy, hat, hb, if_pos rfl]; rfl
-    · rw [if_neg hy]
+    · rw [hy, hat, hb, ite_eq_left rfl]; rfl
+    · rw [ite_eq_right hy]
       by_cases hlt : y < sa.g.bo
       · rw [hfr y hy hlt]
         cases HoonMap.get (unpM sa.g) y <;> rfl
@@ -218,8 +218,8 @@ theorem Quiet.prep1 {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hok : S
         rfl
   exact h.prep hok hso hcond (K := fun y => if y = o then K else []) hunp (fun y p hp hm => by
     by_cases hy : y = o
-    · rw [if_pos hy] at hp; exact hK p hp hm
-    · rw [if_neg hy] at hp; cases hp)
+    · rw [ite_eq_left hy] at hp; exact hK p hp hm
+    · rw [ite_eq_right hy] at hp; cases hp)
 
 /-! ## The leaves of (NAMES) that the cases use directly -/
 

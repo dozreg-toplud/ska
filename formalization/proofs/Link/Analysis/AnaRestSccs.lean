@@ -67,7 +67,7 @@ theorem keysIn_get (nc : FinMap Bell (VarEntry FinMap)) (S : FinMap Bell Unit) (
         | some v => exact ⟨v, rfl⟩
     · cases h
   · rintro ⟨h1, e, h2⟩
-    rw [if_pos]
+    rw [ite_eq_left]
     exact ⟨by simp [FinMap.get, h1], by simp [FinMap.get, h2]⟩
 
 theorem ncJug_get (nc : FinMap Bell (VarEntry FinMap)) (b : Bell) :
@@ -89,14 +89,14 @@ theorem ncJug_foldl (nc : FinMap Bell (VarEntry FinMap)) :
       simp only [List.foldl_cons]
       rw [ih _ (fun q hq => hL q (List.mem_cons_of_mem _ hq)) b]
       by_cases h1 : ∃ q ∈ L, q.1 = b
-      · rw [if_pos h1, if_pos (by obtain ⟨q, hq, e⟩ := h1; exact ⟨q, List.mem_cons_of_mem _ hq, e⟩)]
-      · rw [if_neg h1]
+      · rw [ite_eq_left h1, ite_eq_left (by obtain ⟨q, hq, e⟩ := h1; exact ⟨q, List.mem_cons_of_mem _ hq, e⟩)]
+      · rw [ite_eq_right h1]
         by_cases h2 : p.1 = b
-        · rw [if_pos ⟨p, List.mem_cons_self, h2⟩]
+        · rw [ite_eq_left ⟨p, List.mem_cons_self, h2⟩]
           subst h2
           have hp : nc.1 p.1 = some p.2 := hL p List.mem_cons_self
           simp [FinMap.get, FinMap.put, hp]
-        · rw [if_neg (by rintro ⟨q, hq, e⟩; rcases List.mem_cons.1 hq with rfl | hq; exact h2 e; exact h1 ⟨q, hq, e⟩)]
+        · rw [ite_eq_right (by rintro ⟨q, hq, e⟩; rcases List.mem_cons.1 hq with rfl | hq; exact h2 e; exact h1 ⟨q, hq, e⟩)]
           simp [FinMap.get, FinMap.put, Ne.symm h2]
   apply Subtype.ext
   funext b

@@ -80,13 +80,13 @@ theorem pesCel : QRetO.PesCel := by
   by_cases c : req1 = [] ∨ g1.drop = true
   · have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', o) : CM TM (Need × Nat)) else _) g1 =
         some ((nd, first), g5) := hrun
-    rw [if_pos c] at hrun'
+    rw [ite_eq_left c] at hrun'
     have e5 : some ((nd', o), g1) = some ((nd, first), g5) := hrun'
     cases e5
     rw [hb1, c1]; exact hL
   · have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', o) : CM TM (Need × Nat)) else _) g1 =
         some ((nd, first), g5) := hrun
-    rw [if_neg c] at hrun'
+    rw [ite_eq_right c] at hrun'
     obtain ⟨⟨wal, kon, rub⟩, g2, hS, hrun'⟩ := bindO_some hrun'
     obtain ⟨fail, g3, hE, hrun'⟩ := bindO_some hrun'
     obtain ⟨first', g5', hfold, hrun'⟩ := bindO_some hrun'

@@ -86,7 +86,7 @@ theorem stepKeepsN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -105,7 +105,7 @@ theorem stepKeepsN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
         hcls hJ.inl hJ.nary hJ.cok hI.nary hu
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
@@ -160,7 +160,7 @@ theorem stepAnswersN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
         = some p0 ∧ OptOK p0.1 := by
     cases m with
     | true =>
-      simp only [if_true]
+      simp only [ite_true]
       cases hm : Treap.get st.cache.mono b with
       | some s0 =>
         exact ⟨(s0, ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))), by simp [compiledMono, hm],
@@ -180,7 +180,7 @@ theorem stepAnswersN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
         · rw [← e]
           exact hok
     | false =>
-      simp only [Bool.false_eq_true, if_false]
+      simp only [Bool.false_eq_true, ite_false]
       cases hm : Treap.get st.cache.nary b with
       | some s0 =>
         exact ⟨(s0, ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))), by simp [compiledNary, hm],

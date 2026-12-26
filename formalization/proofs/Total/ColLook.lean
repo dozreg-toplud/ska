@@ -81,8 +81,8 @@ theorem inO_mono : ∀ (s s' : NeedOrd) (a : Nat), InO s a → LeO s s' → InO 
       · exact Or.inl h
       · refine Or.inr ?_
         split
-        · rename_i c; rw [if_pos c] at h; exact inO_mono p p' _ h hl.1
-        · rename_i c; rw [if_neg c] at h; exact inO_mono q q' _ h hl.2
+        · rename_i c; rw [ite_eq_left c] at h; exact inO_mono p p' _ h hl.1
+        · rename_i c; rw [ite_eq_right c] at h; exact inO_mono q q' _ h hl.2
 
 /-- `+axe-in-need` on a need with no `%lax`, on its shape. -/
 theorem axeInNeedL_ord : ∀ (ned : Need) (a : Nat), noLax ned = true →
@@ -115,12 +115,12 @@ theorem axeInNeedL_ord : ∀ (ned : Need) (a : Nat), noLax ned = true →
 
 theorem sureLook_low {a : Nat} (h : a ≤ 1) (n : NeedOrd) :
     sureLook a n = if n = NeedOrd.none then NeedOrd.this else n := by
-  rw [sureLook, dif_pos h]
+  rw [sureLook, dite_eq_left h]
 
 theorem sureLook_deep {a : Nat} (h : ¬ a ≤ 1) (n : NeedOrd) :
     sureLook a n = ordRebuild n (if cap a = 2 then consOrd (sureLook (mas a) (ordHalves n).1) (ordHalves n).2
       else consOrd (ordHalves n).1 (sureLook (mas a) (ordHalves n).2)) := by
-  rw [sureLook, dif_neg h]
+  rw [sureLook, dite_eq_right h]
 
 /-- The rebuild under a `%this`, a `%both` or a `%lax` is whole. -/
 theorem rebuild_whole {n : NeedOrd} (hn : n ≠ NeedOrd.none) (hp : ∀ p q, n ≠ NeedOrd.pair p q) (x : NeedOrd) :
@@ -133,10 +133,10 @@ theorem rebuild_whole {n : NeedOrd} (hn : n ≠ NeedOrd.none) (hp : ∀ p q, n �
   | lax _ _ => cases x <;> simp [ordRebuild]
 
 theorem cons_ne_left {u v : NeedOrd} (h : u ≠ NeedOrd.none) : consOrd u v = NeedOrd.pair u v := by
-  unfold consOrd; rw [if_neg (fun c => h c.1)]
+  unfold consOrd; rw [ite_eq_right (fun c => h c.1)]
 
 theorem cons_ne_right {u v : NeedOrd} (h : v ≠ NeedOrd.none) : consOrd u v = NeedOrd.pair u v := by
-  unfold consOrd; rw [if_neg (fun c => h c.2)]
+  unfold consOrd; rw [ite_eq_right (fun c => h c.2)]
 
 /-- `+look-ord` never gives `%none`. -/
 theorem sureLook_ne_none : ∀ (a : Nat) (n : NeedOrd), sureLook a n ≠ NeedOrd.none := by
@@ -210,11 +210,11 @@ theorem inO_sureLook : ∀ (a : Nat) (n : NeedOrd), InO (sureLook a n) a := by
         · rename_i c
           rw [cons_ne_left (sureLook_ne_none _ _)]
           simp only [InO]
-          exact Or.inr (by rw [if_pos c]; exact ih _ hm _)
+          exact Or.inr (by rw [ite_eq_left c]; exact ih _ hm _)
         · rename_i c
           rw [cons_ne_right (sureLook_ne_none _ _)]
           simp only [InO]
-          exact Or.inr (by rw [if_neg c]; exact ih _ hm _)
+          exact Or.inr (by rw [ite_eq_right c]; exact ih _ hm _)
       · rcases rebuild_whole (fun c => hw (Or.inl c)) (fun p q c => hw (Or.inr ⟨p, q, c⟩)) _ with e | ⟨x, y, e⟩
         · rw [e]; trivial
         · rw [e]; trivial
@@ -248,10 +248,10 @@ theorem leO_sureLook : ∀ (P n : NeedOrd) (a : Nat), LeO n P → InO P a → ax
         else consOrd NeedOrd.none (sureLook (mas a) NeedOrd.none)) _
       split
       · rename_i c
-        rw [if_pos c] at hi' hx
+        rw [ite_eq_left c] at hi' hx
         exact leO_cons_le (leO_sureLook pp _ _ (leO_none _) hi' hx (laxOn_none _ _)) (leO_none _)
       · rename_i c
-        rw [if_neg c] at hi' hx
+        rw [ite_eq_right c] at hi' hx
         exact leO_cons_le (leO_none _) (leO_sureLook pq _ _ (leO_none _) hi' hx (laxOn_none _ _))
     | pair p q =>
       simp only [LeO] at hl
@@ -260,10 +260,10 @@ theorem leO_sureLook : ∀ (P n : NeedOrd) (a : Nat), LeO n P → InO P a → ax
       show LeO (if cap a = 2 then consOrd (sureLook (mas a) p) q else consOrd p (sureLook (mas a) q)) _
       split
       · rename_i c
-        rw [if_pos c] at hi' hx hlx'
+        rw [ite_eq_left c] at hi' hx hlx'
         exact leO_cons_le (leO_sureLook pp _ _ hl.1 hi' hx hlx') hl.2
       · rename_i c
-        rw [if_neg c] at hi' hx hlx'
+        rw [ite_eq_right c] at hi' hx hlx'
         exact leO_cons_le hl.1 (leO_sureLook pq _ _ hl.2 hi' hx hlx')
 
 /-- **`+look-ord` at an axis makes no `%lax` on the way of another look.** -/
@@ -318,15 +318,15 @@ theorem laxOn_sureLook : ∀ (P n : NeedOrd) (b a : Nat), LaxOn P (sureLook b n)
           refine ⟨h.1, ?_⟩
           obtain ⟨-, h⟩ := h
           split
-          · rename_i c; rw [if_pos c] at h; exact laxOn_sureLook pp _ _ _ h
-          · rename_i c; rw [if_neg c] at h; exact h
+          · rename_i c; rw [ite_eq_left c] at h; exact laxOn_sureLook pp _ _ _ h
+          · rename_i c; rw [ite_eq_right c] at h; exact h
         · rw [cons_ne_right (sureLook_ne_none _ _)] at h
           simp only [LaxOn] at h
           refine ⟨h.1, ?_⟩
           obtain ⟨-, h⟩ := h
           split
-          · rename_i c; rw [if_pos c] at h; exact h
-          · rename_i c; rw [if_neg c] at h; exact laxOn_sureLook pq _ _ _ h
+          · rename_i c; rw [ite_eq_left c] at h; exact h
+          · rename_i c; rw [ite_eq_right c] at h; exact laxOn_sureLook pq _ _ _ h
 
 /-! ## 3. The fold of `+look-ord`, and (COVER) -/
 
@@ -341,15 +341,15 @@ theorem leO_lookFold (P : NeedOrd) : ∀ (l : List Nat) (n t : NeedOrd), LeO n P
   | a :: r, n, t, hl, hc, e => by
     rw [List.foldlM_cons] at e
     by_cases h1 : a = 1
-    · have e1 : Comp.lookStep n a = some n := by unfold Comp.lookStep; rw [if_pos h1]
+    · have e1 : Comp.lookStep n a = some n := by unfold Comp.lookStep; rw [ite_eq_left h1]
       rw [e1] at e
       exact leO_lookFold P r n t hl (fun b hb => hc b (List.mem_cons_of_mem _ hb)) e
     · by_cases h0 : a = 0
-      · have e1 : Comp.lookStep n a = none := by unfold Comp.lookStep; rw [if_neg h1, if_pos h0]
+      · have e1 : Comp.lookStep n a = none := by unfold Comp.lookStep; rw [ite_eq_right h1, ite_eq_left h0]
         rw [e1] at e
         cases e
       · have e1 : Comp.lookStep n a = some (sureLook a n) := by
-          unfold Comp.lookStep; rw [if_neg h1, if_neg h0]
+          unfold Comp.lookStep; rw [ite_eq_right h1, ite_eq_right h0]
         rw [e1] at e
         obtain ⟨c1, c2, c3⟩ := hc a List.mem_cons_self h1
         refine leO_lookFold P r _ t (leO_sureLook P n a hl c1 c2 c3) (fun b hb hb1 => ?_) e
@@ -453,23 +453,23 @@ theorem laxOn_laxOpenPath_self (ned tgt : Need) (axe : Nat) (lop : List Pole) :
   | case2 p q g r h t axe lop _ hc kl ih =>
     intro hl
     have h2 := (laxOn_consNeed hl).2
-    rw [if_pos hc] at h2
+    rw [ite_eq_left hc] at h2
     exact ih h2
   | case3 p q g r h t axe lop _ hc kl ih =>
     intro hl
     have h2 := (laxOn_consNeed hl).2
-    rw [if_neg hc] at h2
+    rw [ite_eq_right hc] at h2
     exact ih h2
   | case4 p q tp tq axe lop hle => simp only [needToOrd, LaxOn]; intro hl; omega
   | case5 p q tp tq axe lop _ hc kl ih =>
     intro hl
     have h2 := (laxOn_consNeed hl).2
-    rw [if_pos hc] at h2
+    rw [ite_eq_left hc] at h2
     exact ih h2
   | case6 p q tp tq axe lop _ hc kl ih =>
     intro hl
     have h2 := (laxOn_consNeed hl).2
-    rw [if_neg hc] at h2
+    rw [ite_eq_right hc] at h2
     exact ih h2
   | case7 ned tgt axe lop hx1 hx2 =>
     intro hl
@@ -494,18 +494,18 @@ theorem laxOn_laxOpenPath_keep (ned tgt : Need) (axe : Nat) (lop : List Pole) :
     intro b hn hl
     obtain ⟨h1, h2⟩ := laxOn_consNeed hl
     by_cases hb : cap b = 2
-    · rw [if_pos hb] at h2
-      exact ih (mas b) (fun h3 => hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [if_pos hb]; exact h3⟩)) h2
-    · rw [if_neg hb] at h2
-      exact hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [if_neg hb]; exact h2⟩)
+    · rw [ite_eq_left hb] at h2
+      exact ih (mas b) (fun h3 => hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [ite_eq_left hb]; exact h3⟩)) h2
+    · rw [ite_eq_right hb] at h2
+      exact hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [ite_eq_right hb]; exact h2⟩)
   | case6 p q tp tq axe lop _ hc kl ih =>
     intro b hn hl
     obtain ⟨h1, h2⟩ := laxOn_consNeed hl
     by_cases hb : cap b = 2
-    · rw [if_pos hb] at h2
-      exact hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [if_pos hb]; exact h2⟩)
-    · rw [if_neg hb] at h2
-      exact ih (mas b) (fun h3 => hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [if_neg hb]; exact h3⟩)) h2
+    · rw [ite_eq_left hb] at h2
+      exact hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [ite_eq_left hb]; exact h2⟩)
+    · rw [ite_eq_right hb] at h2
+      exact ih (mas b) (fun h3 => hn (by simp only [needToOrd, LaxOn]; exact ⟨h1, by rw [ite_eq_right hb]; exact h3⟩)) h2
   | case7 => exact fun b hn => hn
 
 theorem leO_laxOpenFold (ned : Need) : ∀ (lok : List Nat) (acc : Need × List Pole),

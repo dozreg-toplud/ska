@@ -40,12 +40,12 @@ noncomputable def gate (G : Trace → Prop) (O : Oracle σ) : Oracle σ where
 theorem gate_call_in {G : Trace → Prop} (O : Oracle σ) {t : Trace} (h : G t) (st : σ) (b : Bell) (m : Bool)
     (vals : List Noun) (gul : Noun) : (gate G O).call st b m vals t gul = O.call st b m vals t gul := by
   show (open Classical in if G t then O.call st b m vals t gul else none) = _
-  rw [if_pos h]
+  rw [ite_eq_left h]
 
 theorem gate_call_out {G : Trace → Prop} (O : Oracle σ) {t : Trace} (h : ¬ G t) (st : σ) (b : Bell) (m : Bool)
     (vals : List Noun) (gul : Noun) : (gate G O).call st b m vals t gul = none := by
   show (open Classical in if G t then O.call st b m vals t gul else none) = _
-  rw [if_neg h]
+  rw [ite_eq_right h]
 
 /-- An answer of the cut oracle is an answer of the oracle. -/
 theorem gate_call_le {G : Trace → Prop} (O : Oracle σ) (st : σ) (b : Bell) (m : Bool) (vals : List Noun)

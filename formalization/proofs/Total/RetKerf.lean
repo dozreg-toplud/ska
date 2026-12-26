@@ -47,13 +47,13 @@ theorem kernTail_ret {ned : Need} {lop : List Pole} {g : Gen TM} {r o oLaz : Nat
   have hlt2 : ∀ x ∈ flattenNeed ned, x < g2.re := fun x hx => by have := hlt x hx; omega
   have hr2 : r < g2.re := by omega
   by_cases ho : oLaz = o
-  · rw [if_pos ho]
+  · rw [ite_eq_left ho]
     refine Ret.bind (P := fun src g' => src = r ∧ g' = g2) ⟨r, g2, rfl, rfl, rfl⟩ fun src g3 h => ?_
     obtain ⟨rfl, rfl⟩ := h
     refine Ret.bind (kernNeed_ret hr2 hrn hlt2) fun ops g4 h4 => ?_
     have k4 := h4.keepsR
     exact (addOps_retR (hb2.keep k4.keep) ops).mono fun _ g5 h5 => (k2.trans k4).trans h5.1
-  · rw [if_neg ho]
+  · rw [ite_eq_right ho]
     have ht2 : Tag g2 oLaz := (ht ho).keep k2.keep
     refine Ret.bind (proxy_retR ht2 r) fun src g3 ⟨k3, es, e3⟩ => ?_
     subst es
@@ -87,8 +87,8 @@ theorem kernGateS_ret {s : GenSf TM} {r o oLaz : Nat} {sur : Sure LS} (h : GateO
     have hreg' : ∀ x ∈ flattenNeed ned, x ∈ flattenNeed sur.ned ∨ (s.g.re ≤ x ∧ x < s1.g.re) := hreg
     dsimp only
     by_cases hn : ned = Need.none
-    · rw [if_pos hn]; exact Ret.pure (finL s1 k1)
-    · rw [if_neg hn]
+    · rw [ite_eq_left hn]; exact Ret.pure (finL s1 k1)
+    · rw [ite_eq_right hn]
       have hre1 : s.g.re ≤ s1.g.re := k1.g.re
       have hrn1 : r ∉ flattenNeed ned := fun hx => by
         rcases hreg' r hx with h' | h'
@@ -123,12 +123,12 @@ theorem kernGateS_ret {s : GenSf TM} {r o oLaz : Nat} {sur : Sure LS} (h : GateO
         · cases hp'
         · rw [k.sofp] at hp'; exact hp'
       · show HoonMap.get (HoonMap.del s3.sofp oLaz) l = _
-        rw [HoonMap.get_del, if_neg hl, k.sofp]
+        rw [HoonMap.get_del, ite_eq_right hl, k.sofp]
     by_cases hn : ned = Need.none
-    · rw [if_pos hn]; exact fin s1 k1
-    · rw [if_neg hn]
+    · rw [ite_eq_left hn]; exact fin s1 k1
+    · rw [ite_eq_right hn]
       show Ret (ite _ crashS _) s1 _
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       have ht1 : Tag s1.g sp.o := (htS sp hs).keep k1.g.keep
       refine Ret.bind (Ret.liftL ((proxy_retR ht1 r).mono fun _ _ hh => hh.1)) fun src s2 k2 => ?_
       have hs2 : HoonMap.get s2.sofp oLaz = some sp := by rw [k2.sofp, k1.sofp]; exact hs

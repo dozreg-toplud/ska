@@ -54,10 +54,10 @@ theorem fastPokeN_some {st : SX} {rs : Bool} {p : Noun}
     refine ⟨reg, hr, ?_⟩
     cases rs with
     | false =>
-      simp only [Bool.false_eq_true, if_false, Option.some.injEq] at h
+      simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at h
       exact Or.inl ⟨rfl, h.symm⟩
     | true =>
-      simp only [if_true] at h
+      simp only [ite_true] at h
       cases hc : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code)
           (Treap.empty : FinMap Bell Ring) with
       | none => rw [hc] at h; cases h

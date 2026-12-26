@@ -352,9 +352,9 @@ theorem mergeEnts_tidy (idx : TM (LazyEnt LS)) : ∀ (f1 : List (LazyEnt LS)) (g
       | some m =>
         rw [hi] at he
         by_cases hw : e.way ≠ m.way
-        · simp only [if_pos hw] at he
+        · simp only [ite_eq_left hw] at he
           cases he
-        · simp only [if_neg hw] at he
+        · simp only [ite_eq_right hw] at he
           obtain ⟨⟨ned, ops⟩, ga, hcn, he⟩ := bindC_some he
           obtain ⟨u, gb, hao, he⟩ := bindC_some he
           have he' : (entNe (S := LS) ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map
@@ -395,19 +395,19 @@ theorem copyLazyL_tidy (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out :
     ⟨⟨keysOK_iff.2 h1, hn, normE_iff.2 (fun e he => (h2 e he).1)⟩, laxOK_iff.2 ⟨hx, fun e he => (h2 e he).2⟩⟩
   dsimp only at h
   by_cases h2 : second.ents.isEmpty = true
-  · rw [if_pos h2] at h
+  · rw [ite_eq_left h2] at h
     obtain ⟨rfl, rfl⟩ := pureC_some h
     exact fin _ (keysOK_iff.1 K1) (fun e he => ⟨normE_iff.1 E1 e he, hle1 e he⟩)
-  · rw [if_neg h2] at h
+  · rw [ite_eq_right h2] at h
     by_cases h1 : first.ents.isEmpty = true
-    · rw [if_pos h1] at h
+    · rw [ite_eq_left h1] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       exact fin _ (keysOK_iff.1 K2) (fun e he => ⟨normE_iff.1 E2 e he, hle2 e he⟩)
-    · rw [if_neg h1] at h
+    · rw [ite_eq_right h1] at h
       by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
-      · rw [if_pos ht] at h
+      · rw [ite_eq_left ht] at h
         cases h
-      · rw [if_neg ht] at h
+      · rw [ite_eq_right ht] at h
         obtain ⟨merged, gc, hm, h⟩ := bindC_some h
         obtain ⟨rfl, rfl⟩ := pureC_some h
         obtain ⟨hos, hT⟩ := mergeEnts_tidy _ first.ents gb gc merged hm
@@ -586,9 +586,9 @@ theorem mergeEnts_normB (idx : TM (LazyEnt LS)) : ∀ (f1 : List (LazyEnt LS)) (
       | some m =>
         rw [hi] at he
         by_cases hw : e.way ≠ m.way
-        · simp only [if_pos hw] at he
+        · simp only [ite_eq_left hw] at he
           cases he
-        · simp only [if_neg hw] at he
+        · simp only [ite_eq_right hw] at he
           obtain ⟨⟨ned, ops⟩, ga, hcn, he⟩ := bindC_some he
           obtain ⟨u, gb, hao, he⟩ := bindC_some he
           have he' : (entNe (S := LS) ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map
@@ -620,19 +620,19 @@ theorem copyLazyL_normB (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out 
   have hn : NoBNN n := R.normB N1 N2 B1.1 B2.1
   dsimp only at h
   by_cases h2 : second.ents.isEmpty = true
-  · rw [if_pos h2] at h
+  · rw [ite_eq_left h2] at h
     obtain ⟨rfl, rfl⟩ := pureC_some h
     exact ⟨hn, B1.2⟩
-  · rw [if_neg h2] at h
+  · rw [ite_eq_right h2] at h
     by_cases h1 : first.ents.isEmpty = true
-    · rw [if_pos h1] at h
+    · rw [ite_eq_left h1] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       exact ⟨hn, B2.2⟩
-    · rw [if_neg h1] at h
+    · rw [ite_eq_right h1] at h
       by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
-      · rw [if_pos ht] at h
+      · rw [ite_eq_left ht] at h
         cases h
-      · rw [if_neg ht] at h
+      · rw [ite_eq_right ht] at h
         obtain ⟨merged, gc, hm, h⟩ := bindC_some h
         obtain ⟨rfl, rfl⟩ := pureC_some h
         have hT := mergeEnts_normB _ first.ents gb gc merged hm

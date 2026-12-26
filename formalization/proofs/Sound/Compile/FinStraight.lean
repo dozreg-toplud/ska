@@ -197,9 +197,9 @@ theorem move_entry (O : Oracle σ) (scry : Noun) {g : Gen TM} {o : Nat} {start :
       exact ⟨fun e => htgt0 k b0 hg (by rw [← e]; exact ht'), fun e => hback k b0 hg (by rw [← e]; exact ht')⟩
   have hsame : ∀ k, (k ≠ 0 ∧ k ≠ o) → HoonMap.get R1 k = HoonMap.get (unpM g) k := by
     intro k hk
-    rw [hR1, get_unpM, HoonMap.get_put, if_neg hk.1, HoonMap.get_del, if_neg hk.2]
+    rw [hR1, get_unpM, HoonMap.get_put, ite_eq_right hk.1, HoonMap.get_del, ite_eq_right hk.2]
   have h0 : HoonMap.get R1 0 = some (renBlob (unproxy g.cond) start) := by
-    rw [hR1, HoonMap.get_put, if_pos rfl]; rfl
+    rw [hR1, HoonMap.get_put, ite_eq_left rfl]; rfl
   have ho : HoonMap.get (unpM g) o = some (renBlob (unproxy g.cond) start) := by
     rw [get_unpM, hs]; rfl
   refine runFrom_step_rel (R := Same) (J := fun j => j.there ≠ 0 ∧ j.there ≠ o) (j := jmp0 o) (j' := jmp0 0)
@@ -232,7 +232,7 @@ theorem straight_law_of {g : Gen TM} {ned : Need} {o : Nat} {str : Straight TM}
       = (HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) k).map (renBlob (unproxy g.cond)) :=
     fun k => get_mapVals _ _ _
   have hb0 : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) 0 = some start := by
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   have hbl : ∀ k, HoonMap.get (mapVals (renBlob (ρ ∘ unproxy g.cond)) (HoonMap.put (HoonMap.del g.blocks o) 0 start)) k
       = (HoonMap.get (mapVals (renBlob (unproxy g.cond)) (HoonMap.put (HoonMap.del g.blocks o) 0 start)) k).map
         (renBlob ρ) := by
@@ -279,10 +279,10 @@ theorem bake_sublist : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (r
       show (flattenNeed (if l.1 = Need.none ∧ rr.1 = Need.none then Need.this r else Need.both r l.1 rr.1)).Sublist
         (r :: (flattenNeed hh ++ flattenNeed t))
       by_cases hcn : l.1 = Need.none ∧ rr.1 = Need.none
-      · rw [if_pos hcn]
-        exact List.Sublist.cons₂ r (List.nil_sublist _)
-      · rw [if_neg hcn]
-        exact List.Sublist.cons₂ r (List.Sublist.append (bake_sublist hh _ _ _ hp) (bake_sublist t _ _ _ hq))
+      · rw [ite_eq_left hcn]
+        exact List.Sublist.cons_cons r (List.nil_sublist _)
+      · rw [ite_eq_right hcn]
+        exact List.Sublist.cons_cons r (List.Sublist.append (bake_sublist hh _ _ _ hp) (bake_sublist t _ _ _ hq))
 
 /-- What the loads of the baked registers change in the blocks: the body of the block `o`. -/
 theorem addOps_shape {g3 g4 : Gen TM} {o : Nat} {ops : List Pole} (hd : g3.drop = false)
@@ -290,7 +290,7 @@ theorem addOps_shape {g3 g4 : Gen TM} {o : Nat} {ops : List Pole} (hd : g3.drop 
     g4.cond = g3.cond ∧ ∀ k b, HoonMap.get g4.blocks k = some b →
       ∃ b', HoonMap.get g3.blocks k = some b' ∧ b.fin = b'.fin := by
   unfold addOps at hadd
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)] at hadd
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true)] at hadd
   cases hb : HoonMap.get g3.blocks o with
   | none => rw [hb] at hadd; cases hadd
   | some b3 =>
@@ -301,10 +301,10 @@ theorem addOps_shape {g3 g4 : Gen TM} {o : Nat} {ops : List Pole} (hd : g3.drop 
     have hk' : HoonMap.get (HoonMap.put g3.blocks o ({ b3 with body := ops ++ b3.body } : Blob)) k = some b := hk
     rw [HoonMap.get_put] at hk'
     by_cases e : k = o
-    · rw [if_pos e] at hk'
+    · rw [ite_eq_left e] at hk'
       cases hk'
       exact ⟨b3, by rw [e]; exact hb, rfl⟩
-    · rw [if_neg e] at hk'
+    · rw [ite_eq_right e] at hk'
       exact ⟨b, hk', rfl⟩
 
 /-- **(STRAIGHT) at the states of a compile** with no pessimized shape, from what `+soft-done` leaves. -/

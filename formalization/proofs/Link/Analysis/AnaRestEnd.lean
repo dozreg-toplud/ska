@@ -138,7 +138,7 @@ theorem fresh_fold {seek : FinMap Bell Cape} {core : FinMap Noun (FinMap Sock Un
           (Link.Fast.noEmp_putJu hn rg b) hd'.2 (fun b' hb' => ?_) hf'
         have hne : b' ≠ b := fun e => hd'.1 (e ▸ hb')
         show (if b' = b then some rg else c.call.1 b') = none
-        rw [if_neg hne]
+        rw [ite_eq_right hne]
         exact hfr b' (List.mem_cons_of_mem _ hb')
 
 /-! ## The gate `+ska-cole-update` at the pill's core -/

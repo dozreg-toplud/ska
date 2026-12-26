@@ -45,8 +45,8 @@ theorem KeepsRe.emir (o : Nat) (b : Blob) : KeepsRe (Map := Map) (emir o b : CM 
       some (a, g') := h
   cases h'
   by_cases hd : g.drop = true
-  · rw [if_pos hd]; exact Nat.le_refl _
-  · rw [if_neg hd]; exact Nat.le_refl _
+  · rw [ite_eq_left hd]; exact Nat.le_refl _
+  · rw [ite_eq_right hd]; exact Nat.le_refl _
 
 theorem KeepsRe.emit (b : Blob) : KeepsRe (Map := Map) (emit b : CM Map Nat) :=
   KeepsRe.bind KeepsRe.oo fun o => KeepsRe.bind (KeepsRe.emir o b) fun _ => KeepsRe.pure o
@@ -249,8 +249,8 @@ theorem softDone_reLe [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × So
     {g' : Gen Map} (h : softDone softEmit tapS st = some g') : st.g.re ≤ g'.re := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
-  · rw [if_pos hd] at h; cases h; exact Nat.le_refl _
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact Nat.le_refl _
+  · rw [ite_eq_right hd] at h
     cases hl : softDoneL softEmit (tapS st.soft) st.g with
     | none => rw [hl] at h; cases h
     | some p =>

@@ -68,9 +68,9 @@ theorem addOps_cnt {o : Nat} {ops : List Pole} {g g' : Gen TM} {u : Unit} (h : a
     g'.re = g.re ∧ g'.bo = g.bo := by
   unfold addOps at h
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at h
+  · rw [ite_eq_left hd] at h
     cases h; exact ⟨rfl, rfl⟩
-  · rw [if_neg hd] at h
+  · rw [ite_eq_right hd] at h
     obtain ⟨b, -, eb⟩ := Option.map_eq_some_iff.mp h
     cases eb; exact ⟨rfl, rfl⟩
 
@@ -191,8 +191,8 @@ theorem softFromEnt_tidy {ax : Nat} {e e' : LazyEnt LS} {s s' : GenSf TM} (h : s
     obtain ⟨q, s2, h2, h⟩ := bindO_some h
     obtain ⟨rfl, -⟩ := softSaneGot_law h2
     by_cases hz : p.node ≠ 0 ∧ p.pre = 0
-    · rw [if_pos hz] at h; cases h
-    rw [if_neg hz] at h
+    · rw [ite_eq_left hz] at h; cases h
+    rw [ite_eq_right hz] at h
     obtain ⟨u, s3, h3, h⟩ := bindO_some h
     have e3 : some ((), ({ s with sofp := HoonMap.del s.sofp e.o } : GenSf TM)) = some (u, s3) := h3
     cases e3
@@ -252,15 +252,15 @@ theorem softFrom_tidy {ax : Nat} {laz laz' : Lazy LS} {s s' : GenSf TM} (h : sof
     ((∀ e ∈ laz.ents, e.o < s.g.bo) → (laz.ents.map fun e => e.o).Nodup → (laz'.ents.map fun e => e.o).Nodup) := by
   unfold softFrom at h
   by_cases hE : laz.ents.isEmpty = true
-  · rw [if_pos hE] at h
+  · rw [ite_eq_left hE] at h
     cases h
     exact ⟨Nat.le_refl _, rfl, rfl, OriginW.refl _ _, fun _ h => h⟩
-  · rw [if_neg hE] at h
+  · rw [ite_eq_right hE] at h
     by_cases hA : (!(laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true
-    · rw [if_pos hA] at h
+    · rw [ite_eq_left hA] at h
       cases h
       exact ⟨Nat.le_refl _, rfl, rfl, OriginW.refl _ _, fun _ h => h⟩
-    · rw [if_neg hA] at h
+    · rw [ite_eq_right hA] at h
       have h' : (softFromEnts ax laz.ents s).bind (fun p => some ((⟨laz.sure, p.1⟩ : Lazy LS), p.2)) =
           some (laz', s') := h
       obtain ⟨p, hp, h2⟩ := Option.bind_eq_some_iff.1 h'
@@ -549,10 +549,10 @@ theorem softMake_tidy {p : SoftPart} {x i : Nat} {way : LazyWay} {sur : Sure LS}
       ∃ n, r = [⟨n, way, sur⟩] ∧ sureEmpty sur = false ∧ s.g.bo ≤ n ∧ n < s'.g.bo) := by
   unfold softMake at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     obtain ⟨rfl, rfl⟩ := pureO_some h
     exact ⟨rfl, Nat.le_refl _, Or.inl ⟨rfl, he⟩⟩
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     cases hr : softRel p.node p.pre x with
     | none => rw [hr] at h; cases h
     | some np =>
@@ -788,14 +788,14 @@ theorem splitLoopS_tidy {laz hed tel : Lazy LS} {o : Nat} {s s' : GenSf TM}
   obtain ⟨c1, c2, c3, c4⟩ := splitSure_cnt hg1
   dsimp only at h
   by_cases hE : laz.ents.isEmpty = true
-  · rw [if_pos hE] at h
+  · rw [ite_eq_left hE] at h
     obtain ⟨e, rfl⟩ := pureO_some h
     cases e
     have hnil : laz.ents = [] := List.isEmpty_iff.1 hE
     refine ⟨(⟨g1, s.soft, s.sofp⟩ : GenSf TM), c2, c1, c3, c4, ?_⟩
     rw [hnil]
     exact SpinT.nil _
-  · rw [if_neg hE] at h
+  · rw [ite_eq_right hE] at h
     obtain ⟨⟨hs, ts⟩, s2, h2, h⟩ := bindO_some h
     obtain ⟨e, rfl⟩ := pureO_some h
     cases e
@@ -811,10 +811,10 @@ theorem pastL_law {cod : Bell → Option Bool} {nex r : NextL LS} {nom : Nomm} {
       sureEmpty nex.laz.sure = false) := by
   unfold pastL at h
   by_cases he : sureEmpty nex.laz.sure = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     obtain ⟨rfl, -⟩ := pureO_some h
     exact Or.inl rfl
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     cases hh : hinted cod nom with
     | none => rw [hh] at h; cases h
     | some b =>

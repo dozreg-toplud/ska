@@ -89,10 +89,10 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
     intro x
     rw [g.prep.blocks x, hKq]
     by_cases h1 : x = sp.o
-    · simp only [if_pos h1]
+    · simp only [ite_eq_left h1]
     · by_cases h2 : x = c.head
-      · simp only [if_neg h1, if_pos h2]
-      · simp only [if_neg h1, if_neg h2]; rfl
+      · simp only [ite_eq_right h1, ite_eq_left h2]
+      · simp only [ite_eq_right h1, ite_eq_right h2]; rfl
   have eK : ∀ x b K', HoonMap.get s.g.blocks x = some b →
       HoonMap.get s'.g.blocks x = some ⟨b.par, K' ++ b.body, b.fin⟩ → K' = immOps (Kq x) :=
     fun x b K' h0 h1 => Total.front_inj h1 (by rw [hblk, h0]; rfl)
@@ -100,11 +100,11 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
     intro x q hq
     rw [hKq] at hq
     by_cases h1 : x = sp.o
-    · rw [if_pos h1] at hq; exact g.kb q hq
-    · rw [if_neg h1] at hq
+    · rw [ite_eq_left h1] at hq; exact g.kb q hq
+    · rw [ite_eq_right h1] at hq
       by_cases h2 : x = c.head
-      · rw [if_pos h2] at hq; exact Or.inr (g.kh q hq)
-      · rw [if_neg h2] at hq; cases hq
+      · rw [ite_eq_left h2] at hq; exact Or.inr (g.kh q hq)
+      · rw [ite_eq_right h2] at hq; cases hq
   -- the records
   obtain ⟨Rq, hRq⟩ : ∃ Rq : Nat → List Rec, ∀ y, Rq y = if y = sp.o then R else [] := ⟨_, fun _ => rfl⟩
   have hsoft : ∀ c0, HoonMap.get s'.soft c0 =
@@ -112,8 +112,8 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
     intro c0
     rw [g.soft, hRq]
     by_cases h1 : c0 = sp.o
-    · subst h1; rw [if_pos rfl, if_pos rfl, hc]; rfl
-    · rw [if_neg h1, if_neg h1]; cases HoonMap.get s.soft c0 <;> rfl
+    · subst h1; rw [ite_eq_left rfl, ite_eq_left rfl, hc]; rfl
+    · rw [ite_eq_right h1, ite_eq_right h1]; cases HoonMap.get s.soft c0 <;> rfl
   have eR : ∀ c0 e R', HoonMap.get s.soft c0 = some e →
       HoonMap.get s'.soft c0 = some { e with req := R' ++ e.req } → R' = Rq c0 :=
     fun c0 e R' h0 h1 => Total.recs_inj h1 (by rw [hsoft, h0]; rfl)
@@ -121,8 +121,8 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
     intro c0 y hy
     rw [hRq] at hy
     by_cases h1 : c0 = sp.o
-    · rw [if_pos h1] at hy; exact ⟨h1, hy⟩
-    · rw [if_neg h1] at hy; cases hy
+    · rw [ite_eq_left h1] at hy; exact ⟨h1, hy⟩
+    · rw [ite_eq_right h1] at hy; cases hy
   refine ⟨fun ρ => ρ ∈ flattenNeed su.ned ∧ ∃ q ∈ KB, q.1 = ρ, fun ρ hρ => hρ.1,
     ⟨⟨fun x b hb => ?_, fun x hx => by rw [hblk, hx]; rfl, fun o e he => ?_⟩,
       ⟨fun x b K' h0 h1 d hd => ?_, fun c0 e R' h0 h1 y hy ρ hρ => ?_⟩, hre, fun k _ => by rw [hcond],
@@ -137,7 +137,7 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
     · rcases hρ with ⟨hx, _⟩ | ⟨⟨p0, hp0, hpo, _⟩, _, q, hq, e⟩
       · rw [hx, hlab] at hb; cases hb
       · rw [hp] at hp0; cases hp0
-        exact mem_dst_immOps.2 ⟨q, by rw [hKq, if_pos hpo.symm]; exact hq, e⟩
+        exact mem_dst_immOps.2 ⟨q, by rw [hKq, ite_eq_left hpo.symm]; exact hq, e⟩
   · -- the records: their sources are defined in front of the head, they cover the registers not in `B`
     refine ⟨Rq o, by rw [hsoft, he]; rfl, fun y hy => Or.inr ?_, fun ρ hρ => Or.inr ?_⟩
     · obtain ⟨ho, hyR⟩ := hRin o y hy
@@ -146,27 +146,27 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
       obtain ⟨b, hb⟩ := hbh
       obtain ⟨⟨q, hq, e⟩, _⟩ := g.recs y hyR
       exact ⟨b, immOps (Kq c.head), hb, by rw [hblk, hb]; rfl,
-        mem_dst_immOps.2 ⟨q, by rw [hKq, if_neg hne, if_pos rfl]; exact hq, e⟩⟩
+        mem_dst_immOps.2 ⟨q, by rw [hKq, ite_eq_right hne, ite_eq_left rfl]; exact hq, e⟩⟩
     · obtain ⟨⟨p0, hp0, hpo, hr⟩, hnB⟩ := hρ
       rw [hp] at hp0; cases hp0
       rcases hcov ρ hr with h' | h'
       · rcases hcv ρ h' with ⟨q, hq, e⟩ | ⟨z, hz, hz'⟩
         · exact absurd ⟨hr, q, hq, e⟩ hnB
-        · exact ⟨z, by rw [hRq, if_pos hpo.symm]; exact hz, hz'⟩
+        · exact ⟨z, by rw [hRq, ite_eq_left hpo.symm]; exact hz, hz'⟩
       · simp [opDsts] at h'
   · -- (DEFS-AT) at a block
     rw [eK x b K' h0 h1] at hd
     obtain ⟨q, hq, rfl⟩ := mem_dst_immOps.1 hd
     rw [hKq] at hq
     by_cases hx1 : x = sp.o
-    · rw [if_pos hx1] at hq
+    · rw [ite_eq_left hx1] at hq
       rcases g.kb q hq with h' | h'
       · exact Or.inr (Or.inr ⟨⟨sp, hp, hx1.symm, h'⟩, h', q, hq, rfl⟩)
       · exact Or.inl h'.1
-    · rw [if_neg hx1] at hq
+    · rw [ite_eq_right hx1] at hq
       by_cases hx2 : x = c.head
-      · rw [if_pos hx2] at hq; exact Or.inl (g.kh q hq).1
-      · rw [if_neg hx2] at hq; cases hq
+      · rw [ite_eq_left hx2] at hq; exact Or.inl (g.kh q hq).1
+      · rw [ite_eq_right hx2] at hq; cases hq
   · -- (DEFS-AT) of the records
     rw [eR c0 e R' h0 h1] at hy
     obtain ⟨ho, hyR⟩ := hRin c0 y hy
@@ -189,7 +189,7 @@ theorem medeGateS_soft_fw {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : 
   · rw [eR c0 e R' h0 h1] at hy
     obtain ⟨_, hyR⟩ := hRin c0 y hy
     exact (hDlt ρ ((g.recs y hyR).2 ρ hρ)).2
-  · rw [g.sofp, HoonMap.get_del, if_neg hx]
+  · rw [g.sofp, HoonMap.get_del, ite_eq_right hx]
 
 /-! ## 2. The walk: a fold of gates that split the registers of an entry -/
 

@@ -468,7 +468,7 @@ theorem touchStep_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
     exfalso
     by_cases hr : c = E.root
     · simp [touchStep, hr] at h
-    · simp only [touchStep, Option.bind_some, if_neg hr, Option.bind_eq_none_iff] at h
+    · simp only [touchStep, Option.bind_some, ite_eq_right hr, Option.bind_eq_none_iff] at h
       obtain ⟨bake, hb, hbt⟩ := bakeOf_some (hc hr) hks
         (E.frozen || Treap.has (if E.jetted c then Treap.put st.fix c () else st.fix) c)
       obtain ⟨s, g', hs, _⟩ := rebakeG_some hbt (fun o ho => hT.1 c o ho) st.grew
@@ -486,9 +486,9 @@ theorem touchStep_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
         simp only [Treap.gut, Treap.get_put] at hb
         by_cases e : c' = c
         · subst e
-          simp only [if_true, Option.getD_some] at hb
+          simp only [ite_true, Option.getD_some] at hb
           exact hm b ks hb k hk
-        · rw [if_neg e] at hb
+        · rw [ite_eq_right e] at hb
           exact hT.2 c' b ks hb k hk
       rcases hcase with ⟨_, hbak, _⟩ | ⟨hr, fixed, bake, bake', g, g', -, hbo, hre, hcase⟩
       · exact ⟨fun c' s hs => hT.1 c' s (by rw [← hbak]; exact hs), hI2⟩
@@ -514,7 +514,7 @@ theorem touchStep_some {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
             · exact ⟨_, rfl⟩
             · exact ⟨s, hs⟩
           · rcases List.mem_cons.mp hb with rfl | hb
-            · exact Or.inr ⟨rfl, bake', by rw [hbak, Treap.get_put, if_pos rfl]⟩
+            · exact Or.inr ⟨rfl, bake', by rw [hbak, Treap.get_put, ite_eq_left rfl]⟩
             · exact Or.inl hb
 
 /-- **The `roll` over the touched callees returns.** -/
@@ -639,10 +639,10 @@ theorem stepInv_step {E : BEnv M} (hE : BakeEnvOK E) (hv : VarsTidy E.vars) (hn 
     simp only [Treap.gut, Treap.get_put] at hb
     by_cases e : b = cur
     · subst e
-      simp only [if_true, Option.getD_some] at hb
+      simp only [ite_true, Option.getD_some] at hb
       obtain ⟨ks, hks⟩ := (has_keySet new c).mp hb
       exact ⟨d, hd, hnewK c ks hks⟩
-    · rw [if_neg e] at hb
+    · rw [ite_eq_right e] at hb
       exact hR.out b c hb
 
 /-- `StepInv` of the first state: the root has a datum and its bake is its tidy code

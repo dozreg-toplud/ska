@@ -88,14 +88,14 @@ theorem lookPath_nolax : ∀ (axe : Nat) (n : Need) (lop : List Pole) (g g' : Ge
     · rw [lookPath_step n (noLax_isLax n hn) axe h1 lop] at h
       obtain ⟨hs1, hs2⟩ := nolax_split3 n hn
       by_cases hc : cap axe = 2
-      · rw [if_pos hc] at h
+      · rw [ite_eq_left hc] at h
         obtain ⟨xl, g1, e1, h⟩ := bindC_some h
         obtain ⟨x, lop1⟩ := xl
         have h' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
         cases h'
         obtain ⟨hx, rfl⟩ := lookPath_nolax (mas axe) _ lop g g' x _ e1 hs1
         exact ⟨nolax_wrapN _ _ (noLax_consNeed _ _ hx hs2), rfl⟩
-      · rw [if_neg hc] at h
+      · rw [ite_eq_right hc] at h
         obtain ⟨xl, g1, e1, h⟩ := bindC_some h
         obtain ⟨x, lop1⟩ := xl
         have h' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
@@ -117,14 +117,14 @@ theorem lookFold_noLax : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' :
     obtain ⟨⟨m, lop1⟩, g1, e1, h2⟩ := bindC_some h
     unfold lookStep at e1
     by_cases ha : a = 1
-    · rw [if_pos ha] at e1
+    · rw [ite_eq_left ha] at e1
       have e1' : some ((n, lop), g) = some ((m, lop1), g1) := e1
       cases e1'
       exact lookFold_noLax l _ _ _ g' n' lop' h2 hn
-    · rw [if_neg ha] at e1
+    · rw [ite_eq_right ha] at e1
       by_cases h0 : a = 0
-      · rw [if_pos h0] at e1; cases e1
-      · rw [if_neg h0] at e1
+      · rw [ite_eq_left h0] at e1; cases e1
+      · rw [ite_eq_right h0] at e1
         obtain ⟨hm, rfl⟩ := lookPath_nolax a n lop g g1 m _ e1 hn
         exact lookFold_noLax l _ _ _ g' n' lop' h2 hm
 
@@ -148,12 +148,12 @@ theorem normT_consNeed {a b : Need} (ha : NormT a) (hb : NormT b) : NormT (consN
 /-- `+cons-need` with a first half that is not `%none` is the cell. -/
 theorem consNeed_left {a b : Need} (ha : a ≠ Need.none) : consNeed a b = Need.pair a b := by
   unfold consNeed
-  rw [if_neg (fun h => ha h.1)]
+  rw [ite_eq_right (fun h => ha h.1)]
 
 /-- `+cons-need` with a second half that is not `%none` is the cell. -/
 theorem consNeed_right {a b : Need} (hb : b ≠ Need.none) : consNeed a b = Need.pair a b := by
   unfold consNeed
-  rw [if_neg (fun h => hb h.2)]
+  rw [ite_eq_right (fun h => hb h.2)]
 
 /-- The halves of a normal need, as the loop of `+sure-require-look` takes it apart, are normal. -/
 theorem normT_split3 (n : Need) (h : NormT n) : NormT (split3 n).2.1 ∧ NormT (split3 n).2.2 := by
@@ -226,7 +226,7 @@ theorem lookPath_norm : ∀ (axe : Nat) (n : Need) (lop : List Pole) (g g' : Gen
       obtain ⟨hs1, hs2⟩ := nolax_split3 n hn
       obtain ⟨ht1, ht2⟩ := normT_split3 n hnt
       by_cases hc : cap axe = 2
-      · rw [if_pos hc] at h
+      · rw [ite_eq_left hc] at h
         obtain ⟨xl, g1, e1, h⟩ := bindC_some h
         obtain ⟨x, lop1⟩ := xl
         have h' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
@@ -234,7 +234,7 @@ theorem lookPath_norm : ∀ (axe : Nat) (n : Need) (lop : List Pole) (g g' : Gen
         obtain ⟨hx, hx0⟩ := lookPath_norm (mas axe) _ lop g g' x _ e1 hs1 ht1
         rw [consNeed_left hx0]
         exact normT_wrapN_pair _ (fun h => hx0 h.1) hx ht2
-      · rw [if_neg hc] at h
+      · rw [ite_eq_right hc] at h
         obtain ⟨xl, g1, e1, h⟩ := bindC_some h
         obtain ⟨x, lop1⟩ := xl
         have h' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
@@ -256,14 +256,14 @@ theorem lookFold_norm : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : 
     obtain ⟨⟨m, lop1⟩, g1, e1, h2⟩ := bindC_some h
     unfold lookStep at e1
     by_cases ha : a = 1
-    · rw [if_pos ha] at e1
+    · rw [ite_eq_left ha] at e1
       have e1' : some ((n, lop), g) = some ((m, lop1), g1) := e1
       cases e1'
       exact lookFold_norm l _ _ _ g' n' lop' h2 hn hnt
-    · rw [if_neg ha] at e1
+    · rw [ite_eq_right ha] at e1
       by_cases h0 : a = 0
-      · rw [if_pos h0] at e1; cases e1
-      · rw [if_neg h0] at e1
+      · rw [ite_eq_left h0] at e1; cases e1
+      · rw [ite_eq_right h0] at e1
         obtain ⟨hm, -⟩ := lookPath_nolax a n lop g g1 m _ e1 hn
         exact lookFold_norm l _ _ _ g' n' lop' h2 hm (lookPath_norm a n lop g g1 m _ e1 hn hnt).1
 
@@ -282,12 +282,12 @@ theorem fromPath_norm (t : Need) (ht : NormT t) (h0 : t ≠ Need.none) :
   | a => by
     rw [fromPath]
     by_cases h1 : a ≤ 1
-    · rw [dif_pos h1]; exact ⟨ht, h0⟩
-    · rw [dif_neg h1]
+    · rw [dite_eq_left h1]; exact ⟨ht, h0⟩
+    · rw [dite_eq_right h1]
       have ih := fromPath_norm t ht h0 (mas a)
       by_cases hc : cap a = 2
-      · rw [if_pos hc]; exact ⟨⟨fun h => ih.2 h.1, ih.1, trivial⟩, fun h => nomatch h⟩
-      · rw [if_neg hc]; exact ⟨⟨fun h => ih.2 h.2, trivial, ih.1⟩, fun h => nomatch h⟩
+      · rw [ite_eq_left hc]; exact ⟨⟨fun h => ih.2 h.1, ih.1, trivial⟩, fun h => nomatch h⟩
+      · rw [ite_eq_right hc]; exact ⟨⟨fun h => ih.2 h.2, trivial, ih.1⟩, fun h => nomatch h⟩
 termination_by a => a
 decreasing_by exact mas_lt a (by omega)
 

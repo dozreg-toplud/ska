@@ -124,7 +124,7 @@ theorem nl_meetSure (a : NeedOrd) : ∀ b : NeedOrd, ordNoLax b = true → ordNo
       · exact nl_meetEnd _ (ihp _ hb.1) (ihq _ hb.2)
     | both p' q' =>
       simp only [ordNoLax, Bool.and_eq_true] at hb
-      simp only [meetSure, reduceCtorEq, if_false]
+      simp only [meetSure, reduceCtorEq, ite_false]
       exact nl_meetEnd _ (ihp _ hb.1) (ihq _ hb.2)
   | both p q ihp ihq =>
     intro b hb
@@ -134,7 +134,7 @@ theorem nl_meetSure (a : NeedOrd) : ∀ b : NeedOrd, ordNoLax b = true → ordNo
     | lax _ _ => simp [ordNoLax] at hb
     | pair p' q' =>
       simp only [ordNoLax, Bool.and_eq_true] at hb
-      simp only [meetSure, reduceCtorEq, if_false]
+      simp only [meetSure, reduceCtorEq, ite_false]
       exact nl_meetEnd _ (ihp _ hb.1) (ihq _ hb.2)
     | both p' q' =>
       simp only [ordNoLax, Bool.and_eq_true] at hb
@@ -150,11 +150,11 @@ theorem nl_meetSure (a : NeedOrd) : ∀ b : NeedOrd, ordNoLax b = true → ordNo
     | lax _ _ => simp [ordNoLax] at hb
     | pair p' q' =>
       simp only [ordNoLax, Bool.and_eq_true] at hb
-      simp only [meetSure, reduceCtorEq, if_false]
+      simp only [meetSure, reduceCtorEq, ite_false]
       exact nl_meetEnd _ (ihp _ hb.1) (ihq _ hb.2)
     | both p' q' =>
       simp only [ordNoLax, Bool.and_eq_true] at hb
-      simp only [meetSure, reduceCtorEq, if_false]
+      simp only [meetSure, reduceCtorEq, ite_false]
       exact nl_meetEnd _ (ihp _ hb.1) (ihq _ hb.2)
 
 theorem nl_msgCap {r : NeedOrd} (h : ordNoLax r = true) : ordNoLax (msgCap r) = true := by
@@ -204,23 +204,23 @@ theorem nl_msgOrd_l {a b : NeedOrd} (less : Cape) (ha : a = NeedOrd.none ∨ a =
     (hb : ordNoLax b = true) : ordNoLax (msgOrd a b less) = true := by
   rcases ha with rfl | rfl <;> cases b with
   | none => first
-    | (rw [msgOrd.eq_def, if_pos rfl]; rfl)
-    | (rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; rfl)
+    | (rw [msgOrd.eq_def, ite_eq_left rfl]; rfl)
+    | (rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; rfl)
   | this => first
-    | (rw [msgOrd.eq_def, if_pos rfl]; rfl)
-    | (rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; rfl)
+    | (rw [msgOrd.eq_def, ite_eq_left rfl]; rfl)
+    | (rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; rfl)
   | lax _ _ => simp [ordNoLax] at hb
-  | pair p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact nl_msgOne _ less hb
-  | both p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact nl_msgOne _ less hb
+  | pair p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact nl_msgOne _ less hb
+  | both p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact nl_msgOne _ less hb
 
 theorem nl_msgOrd_r {a : NeedOrd} (less : Cape) (ha : ordNoLax a = true) :
     ordNoLax (msgOrd a NeedOrd.none less) = true := by
   cases a with
-  | none => rw [msgOrd.eq_def, if_pos rfl]; rfl
-  | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; rfl
+  | none => rw [msgOrd.eq_def, ite_eq_left rfl]; rfl
+  | this => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; rfl
   | lax _ _ => simp [ordNoLax] at ha
-  | pair p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact nl_msgOne _ less ha
-  | both p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, if_false]; exact nl_msgOne _ less ha
+  | pair p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact nl_msgOne _ less ha
+  | both p q => rw [msgOrd.eq_def]; simp only [reduceCtorEq, ite_false]; exact nl_msgOne _ less ha
 
 /-- **`+msg-need-ord-kept` keeps "no `%lax`".** -/
 theorem nl_msgOrdKept (new : NeedOrd) : ∀ (old : NeedOrd) (less : Cape) (r : NeedOrd),
@@ -344,7 +344,7 @@ theorem nl_bakeNeedOrd (n : NeedOrd) : ∀ (k : Sock) (r : NeedOrd), bakeNeedOrd
       cases f with
       | true => cases h; rfl
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases h1 : bakeNeedOrd p (So.hed k) with
         | none => rw [h1] at h; cases h
         | some a =>
@@ -361,7 +361,7 @@ theorem nl_bakeNeedOrd (n : NeedOrd) : ∀ (k : Sock) (r : NeedOrd), bakeNeedOrd
       cases f with
       | true => cases h; rfl
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases h1 : bakeNeedOrd p (So.hed k) with
         | none => rw [h1] at h; cases h
         | some a =>
@@ -493,16 +493,16 @@ theorem get_append {α : Type} (l r : Tbl α) (b : Bell) :
   | cons x l ih =>
     obtain ⟨k, v⟩ := x
     by_cases hk : k = b
-    · simp only [List.cons_append, get, if_pos hk]
-    · simp only [List.cons_append, get, if_neg hk]; exact ih
+    · simp only [List.cons_append, get, ite_eq_left hk]
+    · simp only [List.cons_append, get, ite_eq_right hk]; exact ih
 
 theorem get_map {α β : Type} (f : α → β) : ∀ (l : Tbl α) (b : Bell),
     get (l.map fun e => (e.1, f e.2)) b = (get l b).map f
   | [], _ => rfl
   | (k, v) :: l, b => by
     by_cases hk : k = b
-    · simp only [List.map_cons, get, if_pos hk, Option.map_some]
-    · simp only [List.map_cons, get, if_neg hk]; exact get_map f l b
+    · simp only [List.map_cons, get, ite_eq_left hk, Option.map_some]
+    · simp only [List.map_cons, get, ite_eq_right hk]; exact get_map f l b
 
 theorem get_filterMap {α : Type} (m : Tbl α) : ∀ (l : List Bell) (b : Bell) (s : α),
     get (l.filterMap fun b => (get m b).map fun s => (b, s)) b = some s → get m b = some s
@@ -515,8 +515,8 @@ theorem get_filterMap {α : Type} (m : Tbl α) : ∀ (l : List Bell) (b : Bell) 
     | some v =>
       simp only [List.filterMap_cons, hk, Option.map_some, get] at h
       by_cases e : k = b
-      · rw [if_pos e] at h; cases h; subst e; exact hk
-      · rw [if_neg e] at h; exact get_filterMap m l b s h
+      · rw [ite_eq_left e] at h; cases h; subst e; exact hk
+      · rw [ite_eq_right e] at h; exact get_filterMap m l b s h
 
 /-- A table of needs (`map-local`, `top`, `sure.cache`) with no `%lax`. -/
 abbrev TblOK (m : Tbl NeedOrd) : Prop := ∀ b nd, get m b = some nd → ordNoLax nd = true
@@ -534,16 +534,16 @@ theorem tblOK_put {m : Tbl NeedOrd} (hm : TblOK m) (b : Bell) {v : NeedOrd} (hv 
   intro k nd h
   rw [get_put] at h
   by_cases e : b = k
-  · rw [if_pos e] at h; cases h; exact hv
-  · rw [if_neg e] at h; exact hm k nd h
+  · rw [ite_eq_left e] at h; cases h; exact hv
+  · rw [ite_eq_right e] at h; exact hm k nd h
 
 theorem strOK_put {m : Tbl (Straight TM)} (hm : StrOK m) (b : Bell) {s : Straight TM}
     (h1 : ordNoLax s.need = true) (h2 : b.less ≠ Sock.void) : StrOK (put m b s) := by
   intro k s' h
   rw [get_put] at h
   by_cases e : b = k
-  · rw [if_pos e] at h; cases h; subst e; exact ⟨h1, h2⟩
-  · rw [if_neg e] at h; exact hm k s' h
+  · rw [ite_eq_left e] at h; cases h; subst e; exact ⟨h1, h2⟩
+  · rw [ite_eq_right e] at h; exact hm k s' h
 
 theorem strOK_append {l r : Tbl (Straight TM)} (hl : StrOK l) (hr : StrOK r) : StrOK (l ++ r) := by
   intro b s h
@@ -593,7 +593,7 @@ theorem stOK_need {T : Tab} (hT : HotOK T) {scc : List Bell} {ml top : Tbl NeedO
     rw [hh] at hn
     simp only at hn
     by_cases hb : b ∈ scc
-    · rw [if_pos hb] at hn
+    · rw [ite_eq_left hb] at hn
       simp only [Option.some.injEq] at hn
       subst hn
       refine ⟨?_, h.mem b hb⟩
@@ -603,7 +603,7 @@ theorem stOK_need {T : Tab} (hT : HotOK T) {scc : List Bell} {ml top : Tbl NeedO
         cases h2 : get top b with
         | some nd => exact h.top b nd h2
         | none => rfl
-    · rw [if_neg hb] at hn
+    · rw [ite_eq_right hb] at hn
       simp only [Option.map_eq_some_iff] at hn
       obtain ⟨s, hs, rfl⟩ := hn
       exact h.c.nary b s hs
@@ -694,7 +694,7 @@ theorem sweepOne_ok {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} (hmem : ∀ 
   unfold sweepOne at h
   cases hr : get x.1.ran b with
   | none =>
-    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [hr, Bool.not_true, Bool.false_eq_true, ite_false] at h
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
     obtain ⟨h1, h2⟩ := sweepMember_ok hs hx.1 hx.2.1
@@ -705,9 +705,9 @@ theorem sweepOne_ok {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} (hmem : ∀ 
     · exact hx.2.2 e he
   | some r =>
     cases hd : ((kids T scc b).any fun k => decide (r ≤ (get x.1.chg k).getD 0)) with
-    | false => simp only [hr, hd, Bool.not_false, if_true] at h; cases h; exact hx
+    | false => simp only [hr, hd, Bool.not_false, ite_true] at h; cases h; exact hx
     | true =>
-      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, ite_false] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
       obtain ⟨h1, h2⟩ := sweepMember_ok hs hx.1 hx.2.1
@@ -727,8 +727,8 @@ theorem sweepLoop_ok {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd}
     have hr' : SwOK r.2 := foldlM_inv (sweepOne T scc top) (fun y => SwOK y.2)
       (fun s a s' hs hh => sweepOne_ok hmem htop s a s' hs hh) order (st, x) r hx hr
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at h; cases h; exact hx
-    · rw [if_neg ha] at h; exact sweepLoop_ok hmem htop k _ r.2 x' hr' h
+    · rw [ite_eq_left ha] at h; cases h; exact hx
+    · rw [ite_eq_right ha] at h; exact sweepLoop_ok hmem htop k _ r.2 x' hr' h
 
 theorem finalOne_ok {T : Tab} {scc : List Bell} {keep : Bool} (hmem : ∀ b ∈ scc, b.less ≠ Sock.void)
     (x : FinSt) (b : Bell) (x' : FinSt) (hx : FinOK x) (h : finalOne T scc keep x b = some x') : FinOK x' := by
@@ -780,10 +780,10 @@ theorem compileScc_mem {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cache
   · intro b hb
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (List.all_eq_true.mp hall b hb)
     exact (hc.nary b s hs).2
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : alone T scc = true
-    · rw [if_pos hal] at h; exact final_mem h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_left hal] at h; exact final_mem h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, -, x, -, hf⟩ := h
       exact final_mem hf
@@ -795,14 +795,14 @@ theorem compileScc_ok {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cache}
   have hmem := compileScc_mem hc h
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl⟩ := h
     exact ⟨fun b s hg => hc.nary b s (get_filterMap _ scc b s hg), hc, hl⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : alone T scc = true
-    · rw [if_pos hal] at h; exact final_ok hmem tblOK_nil hc hl h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_left hal] at h; exact final_ok hmem tblOK_nil hc hl h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : SwOK m := foldlM_inv (mayOne T scc) SwOK (fun s a s' hs hh => mayOne_ok hmem s a s' hs hh)

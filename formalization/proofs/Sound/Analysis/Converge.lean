@@ -74,9 +74,9 @@ theorem app_cape_fits : ∀ (W : Cape) (s : Sock) (lc : Cape) (dl : Noun) (o : O
       | mk lb dB => exact ⟨lb, dB, rfl⟩
     rw [hAe, hBe] at he
     by_cases hc : Ca.con la lb = Cape.no
-    · rw [hAe, hBe]; simp only [So.knitFold, if_pos hc]; exact fitsOpt_dunno o
+    · rw [hAe, hBe]; simp only [So.knitFold, ite_eq_left hc]; exact fitsOpt_dunno o
     have hlc : lc = Cape.cell la lb := by
-      simp only [So.knitFold, if_neg hc] at he
+      simp only [So.knitFold, ite_eq_right hc] at he
       rw [con_ne_no hc] at he; cases he; rfl
     subst hlc
     by_cases h4 : Cape.cell la lb = cs
@@ -143,7 +143,7 @@ theorem huge_app_fits : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun) (o : Option N
       cases l with
       | false => simp at h
       | true =>
-        simp only [if_true] at h
+        simp only [ite_true] at h
         cases c1 with
         | no => exact absurd rfl hn1
         | yes =>
@@ -151,7 +151,7 @@ theorem huge_app_fits : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun) (o : Option N
             simp [Ca.app, hn2]
           rw [e] at hf
           exact hugeMk_fitsOpt (c1 := Cape.yes) (d1 := C d1h d1t) (by
-            rw [So.hugeMk.eq_def]; simp only [h1, false_and, if_false]; rw [hl]; simp [h]) hf
+            rw [So.hugeMk.eq_def]; simp only [h1, false_and, ite_false]; rw [hl]; simp [h]) hf
         | cell ch ct =>
           have e : Ca.app (Cape.cell ch ct) (Sock.mk c2 (C d2h d2t)) =
               So.knitFold (Ca.app ch (So.hed (Sock.mk c2 (C d2h d2t))))

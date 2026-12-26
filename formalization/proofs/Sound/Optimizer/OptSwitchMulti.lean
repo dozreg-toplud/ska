@@ -96,7 +96,7 @@ theorem stree_shape (d mis : Nat) (P S : Nat → Prop) (hd : S d) (hm : P mis) :
     subst eL; subst eR
     refine ⟨lid :: rid :: (usedL ++ usedR), by simp, fun k hk => ?_, fun k hk => ?_, rfl, ?_, ?_⟩
     · simp only [List.mem_cons, List.mem_append, not_or] at hk
-      rw [HoonMap.get_put, if_neg hk.2.1, frR k hk.2.2.2, HoonMap.get_put, if_neg hk.1, frL k hk.2.2.1]
+      rw [HoonMap.get_put, ite_eq_right hk.2.1, frR k hk.2.2.2, HoonMap.get_put, ite_eq_right hk.1, frL k hk.2.2.1]
     · rw [HoonMap.get_put]
       split
       · exact ⟨_, rfl, okR⟩
@@ -161,7 +161,7 @@ theorem tag_nodes {bl out out' : Map Blob} {fuel o : Nat} {t0 : STest} {tl : Lis
     subst e; rcases hk with e | e
     · exact hoy e
     · exact ho e
-  rw [HoonMap.get_put, if_neg hko, HoonMap.get_put] at hb'
+  rw [HoonMap.get_put, ite_eq_right hko, HoonMap.get_put] at hb'
   split at hb'
   · cases hb'
     obtain ⟨-, rj, rm⟩ := root
@@ -182,7 +182,7 @@ theorem tag_nodes {bl out out' : Map Blob} {fuel o : Nat} {t0 : STest} {tl : Lis
         rcases hk with e | e
         · exact absurd e hkt
         · exact e
-      rw [if_pos hk2] at hb'; cases hb'
+      rw [ite_eq_left hk2] at hb'; cases hb'
 
 /-! ## Two chains of one walk are disjoint -/
 

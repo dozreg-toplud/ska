@@ -142,7 +142,7 @@ theorem gut_gate {mug : Noun → Nat} (ctx : Noun) (hc : FallIn ctx ∧ SomeIn c
   nock_open by.gut.battery
   rcases hout with rfl | ⟨v, rfl⟩
   · simp only [nock_exec, hc.1, get_arm, get_gate ctx hc.2 b a _ h, fall_arm, fall_gate_nil,
-      if_true]
+      ite_true]
   · simp [nock_exec, hc.1, get_arm, get_gate ctx hc.2 b a _ h, fall_arm, fall_gate_some]
 
 end Hoon

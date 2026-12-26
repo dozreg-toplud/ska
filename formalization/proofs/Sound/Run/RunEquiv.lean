@@ -246,8 +246,8 @@ theorem RunS_hop_at {s : GenSf TM} (hok : StOK s) (th : Jmp) (ha : th.args = [])
       exact hok.not_label (o := th.there) (by rw [hb]; rfl))
   rw [jmp_eta th ha]
   refine RunS_hop (s' := emitS s ⟨[], [], Termin.hop ⟨[], th.there⟩⟩) hok
-    (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]) s.g.bo th.there b
-    (by rw [get_unpM_emitS, if_pos rfl]; rfl) (hok.soft_none (Nat.le_refl _)) hb hpar w w rfl rfl rfl _ _
+    (fun o ho => by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt ho)]) s.g.bo th.there b
+    (by rw [get_unpM_emitS, ite_eq_left rfl]; rfl) (hok.soft_none (Nat.le_refl _)) hb hpar w w rfl rfl rfl _ _
     (fun x _ => HSame.of_labs rfl rfl rfl (by show labs s _ = labs s _; simp only [labs_append, l1, l2]) x) ?_ ?_
   · simp only [List.filter_append, filter_atO_self, filter_atO_ne (Nat.ne_of_gt ht), zE, zF, List.append_nil,
       List.nil_append]

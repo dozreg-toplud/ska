@@ -480,7 +480,7 @@ theorem awa_end {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     awa_abinv_mono hab1 hsubF hsubD
   have hfd : ∀ x, x ∈ finRegs bo.fin → DoneE bl (pre ++ [o]) p bo x := fun x hx => awi_fin_done hS hπ hbo hj0 hx
   refine ⟨rb.2.loc, rb.2.imml, { par := bo.par, body := rb.1, fin := rf.1 }, as_upd_self _ _ _, as_upd_self _ _ _,
-    by simp only [HoonMap.get_put, if_true],
+    by simp only [HoonMap.get_put, ite_true],
     ?_, hok2, hab2, ?_⟩
   · intro x hx
     obtain ⟨y, hy, rfl⟩ := awa_fin_reads hfin (hnl o bo hbo) x hx
@@ -600,7 +600,7 @@ theorem awa_block_parts {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} 
         (updA g.info o (some rb.2.loc)) (updA g.imms o (some rb.2.imml)) rf.2.1 rf.2.2 := by
   unfold aliasBlock at h
   dsimp only at h
-  rw [if_neg hne] at h
+  rw [ite_eq_right hne] at h
   obtain ⟨info, h1, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨imms, h2, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨b, h3, h⟩ := Option.bind_eq_some_iff.mp h
@@ -702,7 +702,7 @@ theorem awa_start {pick : List Nat → Nat} {nargs : Nat}
     have e : b = b1 := Option.some.inj (hb.symm.trans e3)
     subst e
     have hA := aStart_of_parts e1 e2 e4 e5
-    rw [if_pos hrev0] at e1
+    rw [ite_eq_left hrev0] at e1
     cases e1
     rw [hrev0] at e2 e4
     simp only [aliasStartImms, Option.some.injEq] at e2
@@ -736,7 +736,7 @@ theorem awa_start {pick : List Nat → Nat} {nargs : Nat}
     have e : b = b1 := Option.some.inj (hb.symm.trans e3)
     subst e
     have hA := aStart_of_parts e1 e2 e4 e5
-    rw [if_neg hne] at e1
+    rw [ite_eq_right hne] at e1
     have hπ : BPath c.blocks (o :: epath (es1 ++ [(x'.lab, j0.there)])) := hyo ▸ hat.1
     have hRo : Reach c.blocks o := ssk_bpath_reach hπ o List.mem_cons_self
     obtain ⟨hokS, habS⟩ := awa_start_jump hS hpn ht hI.oldw hRo hb hopre hB hlq hmq hpb hfr hok hab hqrev hj'

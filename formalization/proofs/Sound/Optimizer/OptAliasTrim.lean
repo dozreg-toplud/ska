@@ -68,10 +68,10 @@ theorem brOp_rename {g g1 : List (Option TKey)} {op : Pole} (h : brOp g op = som
     simp only [renameP]
     by_cases hn : n = Tag.spot ∨ n = Tag.mean
     · have hp : σ p = f p := hk p (by simp [opKeyRegs, traceKey, hn, keyRegs])
-      simp only [brOp, traceKey, hn, if_true, Option.some.injEq] at h ⊢
+      simp only [brOp, traceKey, hn, ite_true, Option.some.injEq] at h ⊢
       subst h
       simp [renKey, hp]
-    · simp only [brOp, traceKey, hn, if_false] at h ⊢
+    · simp only [brOp, traceKey, hn, ite_false] at h ⊢
       split at h
       · rename_i hs; cases h; simp [hs]
       · rename_i hs; cases h; simp [hs]
@@ -79,7 +79,7 @@ theorem brOp_rename {g g1 : List (Option TKey)} {op : Pole} (h : brOp g op = som
     simp only [renameP]
     by_cases hn : n = Tag.spot ∨ n = Tag.mean
     · have hp : σ p = f p := hk p (by simp [opKeyRegs, traceKey, hn, keyRegs])
-      simp only [brOp, traceKey, hn, if_true] at h ⊢
+      simp only [brOp, traceKey, hn, ite_true] at h ⊢
       split at h
       · rename_i k' g0
         split at h
@@ -89,7 +89,7 @@ theorem brOp_rename {g g1 : List (Option TKey)} {op : Pole} (h : brOp g op = som
           simp [renKey, hp]
         · cases h
       · cases h
-    · simp only [brOp, traceKey, hn, if_false] at h ⊢
+    · simp only [brOp, traceKey, hn, ite_false] at h ⊢
       split at h
       · rename_i hs
         split at h
@@ -213,12 +213,12 @@ theorem opKeyRegs_reads {op : Pole} {x : Nat} (h : x ∈ opKeyRegs op) : x ∈ a
   cases op
   case hdp n p fm =>
     by_cases hn : n = Tag.spot ∨ n = Tag.mean
-    · simp only [opKeyRegs, traceKey, hn, if_true, keyRegs, List.mem_singleton] at h
+    · simp only [opKeyRegs, traceKey, hn, ite_true, keyRegs, List.mem_singleton] at h
       subst h; simp [aliasReads, aliasDst, poleRegs]
     · simp [opKeyRegs, traceKey, hn] at h
   case hde n p fm =>
     by_cases hn : n = Tag.spot ∨ n = Tag.mean
-    · simp only [opKeyRegs, traceKey, hn, if_true, keyRegs, List.mem_singleton] at h
+    · simp only [opKeyRegs, traceKey, hn, ite_true, keyRegs, List.mem_singleton] at h
       subst h; simp [aliasReads, aliasDst, poleRegs]
     · simp [opKeyRegs, traceKey, hn] at h
   case hmp a v fm => simpa [opKeyRegs, traceKey, keyRegs, aliasReads, aliasDst, poleRegs] using h
@@ -286,8 +286,8 @@ theorem trb_idx_l {pre l : List Nat} {o o' : Nat} (hnd : (pre ++ o :: l).Nodup) 
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp hnd).2.2 o h' o List.mem_cons_self rfl
   have ho'pre : o' ∉ pre := fun h' => (List.nodup_append.mp hnd).2.2 o' h' o' (List.mem_cons_of_mem _ ho') rfl
   have hoo' : o ≠ o' := fun e => ((List.nodup_append.mp hnd).2.1 |> List.nodup_cons.mp).1 (e ▸ ho')
-  rw [idxOf_pre hopre, List.idxOf_append, if_neg ho'pre, List.idxOf_cons, beq_false_of_ne hoo']
-  simp only [cond_false]
+  rw [idxOf_pre hopre, List.idxOf_append, ite_eq_right ho'pre, List.idxOf_cons, beq_false_of_ne hoo']
+  simp only [Bool.false_eq_true, ↓reduceIte]
   omega
 
 section

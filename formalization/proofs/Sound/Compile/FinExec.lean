@@ -89,7 +89,7 @@ theorem execBody_par (st : σ) (regs : Regs) (tr : Trace) (b : Blob) (params : L
     execBody O s scry f st regs tr b params =
       (evalPass params b.par regs).bind fun regs' => f st regs' tr ⟨[], b.body, b.fin⟩ [] := by
   unfold execBody
-  rw [if_pos h]
+  rw [ite_eq_left h]
   rfl
 
 theorem execBody_cons (st : σ) (regs : Regs) (tr : Trace) (p : Pole) (rest : List Pole) (fin : Termin) :
@@ -99,7 +99,7 @@ theorem execBody_cons (st : σ) (regs : Regs) (tr : Trace) (p : Pole) (rest : Li
         | Tone.zero _ => f x.2.2.2 x.2.1 x.2.2.1 ⟨[], rest, fin⟩ []
         | _ => some (x.1, x.2.2.2) := by
   unfold execBody
-  rw [if_neg (by simp)]
+  rw [ite_eq_right (by simp)]
   show (execPole libT O scry st p regs tr).bind _ = _
   cases execPole libT O scry st p regs tr with
   | none => rfl
@@ -110,7 +110,7 @@ theorem execBody_cons (st : σ) (regs : Regs) (tr : Trace) (p : Pole) (rest : Li
 theorem execBody_nil (st : σ) (regs : Regs) (tr : Trace) (fin : Termin) :
     execBody O s scry f st regs tr ⟨[], [], fin⟩ [] = (finStep O scry fin st regs tr).bind (execCont s f) := by
   unfold execBody
-  rw [if_neg (by simp)]
+  rw [ite_eq_right (by simp)]
   cases fin with
   | lti n r z o =>
     show (read r regs).bind _ = ((read r regs).bind _).bind _
@@ -132,11 +132,11 @@ theorem execBody_nil (st : σ) (regs : Regs) (tr : Trace) (fin : Termin) :
     | some v =>
       simp only [Option.bind_some]
       by_cases h0 : v = A 0
-      · rw [if_pos h0, if_pos h0]; rfl
-      · rw [if_neg h0, if_neg h0]
+      · rw [ite_eq_left h0, ite_eq_left h0]; rfl
+      · rw [ite_eq_right h0, ite_eq_right h0]
         by_cases h1 : v = A 1
-        · rw [if_pos h1, if_pos h1]; rfl
-        · rw [if_neg h1, if_neg h1]; rfl
+        · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+        · rw [ite_eq_right h1, ite_eq_right h1]; rfl
   | brz r z o =>
     show (read r regs).bind _ = ((read r regs).bind _).bind _
     cases read r regs <;> rfl

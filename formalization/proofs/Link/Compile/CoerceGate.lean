@@ -73,7 +73,7 @@ theorem coerceSoftM_cases {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : N
     simp [StateT.pure, pure] at h
     exact Or.inl ⟨rfl, h.symm⟩
   | cons p l =>
-    simp only [reduceCtorEq, Bool.false_eq_true, or_self, if_false, StateT.bind, bind, Option.bind_eq_some_iff] at h
+    simp only [reduceCtorEq, Bool.false_eq_true, or_self, ite_false, StateT.bind, bind, Option.bind_eq_some_iff] at h
     obtain ⟨⟨⟨ws, kon, rub⟩, g2⟩, h2, ⟨fail, g3⟩, h3, ⟨first, g4⟩, h4, h5⟩ := h
     have hd2 : g2.drop = false := by
       rw [← hd1]; exact (keepsDrop_softConsM' [] nd 1 b.less).keeps _ _ h2

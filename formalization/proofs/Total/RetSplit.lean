@@ -112,7 +112,7 @@ theorem splitLok_ret {lok : LS} (h0 : 0 ∉ HoonSet.toList lok) : ∃ r, splitLo
     have ha : a ≠ 0 := fun e => h0 (by rw [e]; exact List.mem_cons_self)
     have hr : 0 ∉ rest := fun e => h0 (List.mem_cons_of_mem _ e)
     obtain ⟨h, t⟩ := acc
-    simp only [List.foldl_cons, Option.bind_some, if_neg ha]
+    simp only [List.foldl_cons, Option.bind_some, ite_eq_right ha]
     split
     · exact ih hr _
     · split
@@ -146,12 +146,12 @@ theorem half_mem {lok lh lt : LS} (hl : splitLok lok = some (lh, lt)) {i : Nat} 
     ∃ a ∈ HoonSet.toList lok, a = Hoon.pegF (2 + i) z ∧ 2 ≤ z := by
   obtain ⟨_, h2, h3⟩ := splitLok_spec hl
   rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
-  · rw [if_pos rfl] at hz
+  · rw [ite_eq_left rfl] at hz
     obtain ⟨a, ha, h4, hc, rfl⟩ := (h2 z).1 hz
     refine ⟨a, ha, ?_, mas_ge2 h4⟩
     have hp := peg_capmas (a := a) (by omega)
     rw [hc] at hp; exact hp.symm
-  · rw [if_neg (by omega)] at hz
+  · rw [ite_eq_right (by omega)] at hz
     obtain ⟨a, ha, h4, hc, rfl⟩ := (h3 z).1 hz
     have hc3 : cap a = 3 := (cap_23' a (by omega)).resolve_left hc
     refine ⟨a, ha, ?_, mas_ge2 h4⟩
@@ -193,13 +193,13 @@ theorem softLook_half {p : SoftPart} {lok lh lt : LS} (hl : splitLok lok = some 
   · exact Or.inl hn
   · right
     show LookOK (if node = 0 then 1 else Hoon.pegF 1 pre) _
-    rw [if_neg hn]
+    rw [ite_eq_right hn]
     unfold softRel at hr
     by_cases hpn : p.node = 0
-    · rw [if_pos hpn] at hr
+    · rw [ite_eq_left hpn] at hr
       have hr' : ((0 : Nat), (1 : Nat)) = (node, pre) := Option.some.inj hr
       cases hr'; exact absurd rfl hn
-    rw [if_neg hpn] at hr
+    rw [ite_eq_right hpn] at hr
     have hold := h.resolve_left hpn
     intro z hz
     obtain ⟨a, ha, ea, hz2⟩ := half_mem hl hi hz
@@ -328,10 +328,10 @@ theorem sanePair_of_cnt {s : GenSf TM} {es : List (LazyEnt LS)}
 theorem softRel_pre {node pre x n' p' : Nat} (h : softRel node pre x = some (n', p')) : n' = 0 ∨ 1 ≤ p' := by
   unfold softRel at h
   by_cases hn : node = 0
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     have h' : ((0 : Nat), (1 : Nat)) = (n', p') := Option.some.inj h
     exact Or.inl (congrArg Prod.fst h').symm
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     cases hg : gep x pre with
     | none => rw [hg] at h; cases h
     | some d =>
@@ -370,9 +370,9 @@ theorem softMake_sharp {p : SoftPart} {x : Nat} (hx : x ≠ 0) (hp : p.node = 0 
         p'.o = p.o ∧ (p'.node = 0 ∨ p'.pre ≠ 0) ∧ softLook p' sur.lok = some true) := by
   unfold softMake
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he]
+  · rw [ite_eq_left he]
     exact Ret.pure ⟨KeepsR.refl _, rfl, fun _ _ => rfl, Nat.zero_le _, fun _ h => (by cases h)⟩
-  · rw [if_neg he]
+  · rw [ite_eq_right he]
     obtain ⟨⟨node, pre⟩, hr⟩ := softRel_some (node := p.node) (pre := p.pre) (x := x) hx hp
     rw [hr]
     refine Ret.bind (softName_ret _ _) fun n s4 h4 => ?_
@@ -385,18 +385,18 @@ theorem softMake_sharp {p : SoftPart} {x : Nat} (hx : x ≠ 0) (hp : p.node = 0 
         · have : s.g.bo + 1 ≤ l := hl
           omega
       show HoonMap.get (HoonMap.put s.sofp s.g.bo _) l = _
-      rw [HoonMap.get_put, if_neg hne]
+      rw [HoonMap.get_put, ite_eq_right hne]
     · have hy' : y = ⟨s.g.bo, way, sur⟩ := by simpa using hy
       subst hy'
       refine ⟨rfl, Nat.le_refl _, Nat.lt_succ_self _,
         ⟨p.o, node, if node = 0 then 1 else Hoon.pegF 1 pre⟩, ?_, rfl, ?_, hlk node pre hr⟩
       · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
-        rw [HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_left rfl]
       · by_cases hn : node = 0
         · exact Or.inl hn
         · right
           show (if node = 0 then 1 else Hoon.pegF 1 pre) ≠ 0
-          rw [if_neg hn]
+          rw [ite_eq_right hn]
           have h1 : 1 ≤ pre := (softRel_pre hr).resolve_left hn
           rw [zpeg_left pre h1]; omega
 
@@ -465,12 +465,12 @@ theorem splitEntS_sharp {e : LazyEnt LS} {s : GenSf TM} (hG : GateOK s e.o e.sur
     have hl0 := look0_half hl
     refine Ret.bind (softMake_sharp (x := 2) (by omega) hpp e.way (sur := h) (s := s4) fun node pre hr => by
       have h' := softLook_half hl hsl (i := 0) (by omega) hr
-      rw [if_pos (rfl : (0 : Nat) = 0)] at h'
+      rw [ite_eq_left (rfl : (0 : Nat) = 0)] at h'
       exact h') fun bh s5 h5 => ?_
     obtain ⟨k5, hsoft5, hsame5, len5, hx5⟩ := h5
     refine Ret.bind (softMake_sharp (x := 3) (by omega) hpp e.way (sur := t) (s := s5) fun node pre hr => by
       have h' := softLook_half hl hsl (i := 1) (by omega) hr
-      rw [if_neg (by omega : ¬ (1 : Nat) = 0)] at h'
+      rw [ite_eq_right (by omega : ¬ (1 : Nat) = 0)] at h'
       exact h') fun bt s6 h6 => ?_
     obtain ⟨k6, hsoft6, hsame6, len6, hx6⟩ := h6
     have b4 : s.g.bo ≤ s4.g.bo := k4.keep.bo
@@ -484,10 +484,10 @@ theorem splitEntS_sharp {e : LazyEnt LS} {s : GenSf TM} (hG : GateOK s e.o e.sur
       fun x hxm => ?_, fun l q hq' => ?_⟩
     · rw [hsame6 l (Or.inl (by omega)), hsame5 l (Or.inl (by omega)), hdel l]
       by_cases hle : l = e.o
-      · rw [if_pos hle]; exact Or.inr ⟨rfl, e, List.mem_cons_self, hle.symm⟩
-      · rw [if_neg hle]; exact Or.inl rfl
+      · rw [ite_eq_left hle]; exact Or.inr ⟨rfl, e, List.mem_cons_self, hle.symm⟩
+      · rw [ite_eq_right hle]; exact Or.inl rfl
     · have hl6 : s6.g.bo ≤ l := hl'
-      rw [hsame6 l (Or.inr hl6), hsame5 l (Or.inr (by omega)), hdel l, if_neg (by omega)]
+      rw [hsame6 l (Or.inr hl6), hsame5 l (Or.inr (by omega)), hdel l, ite_eq_right (by omega)]
     · rcases hxm with hxm | hxm
       · obtain ⟨xs, xlo, xhi, p', hp', po, pn, pl⟩ := hx5 x hxm
         refine ⟨by rw [xs]; exact hl0.1, by rw [xs]; exact (n1.le k5.re).le k6.re,
@@ -644,11 +644,11 @@ theorem splitLoopS_sharp {laz : Lazy LS} {o : Nat} {s : GenSf TM} (hg : GoalOK s
     ⟨k1, hsoft1, fun l _ => Or.inl (by rw [hsofp1]), fun l _ => by rw [hsofp1]⟩
   dsimp only
   by_cases hE : laz.ents.isEmpty = true
-  · rw [if_pos hE]
+  · rw [ite_eq_left hE]
     have hnil : laz.ents = [] := List.isEmpty_iff.1 hE
     exact Ret.pure ⟨by rw [hnil]; exact fr1, hl0.1, hl0.2, n1, n2,
       fun x hx => (by rcases hx with hx | hx <;> simp at hx), fun l p _ => by simp [cntAt]⟩
-  · rw [if_neg hE]
+  · rw [ite_eq_right hE]
     have hents : ∀ e ∈ laz.ents, GateOK s1 e.o e.sure ∧ e.o < s1.g.bo := fun e he =>
       ⟨(hg.ents.1 e he).frame fr1 (by rw [hsofp1]), Nat.lt_of_lt_of_le (hg.old e he) k1.keep.bo⟩
     have hpair : SanePair s1 laz.ents := by

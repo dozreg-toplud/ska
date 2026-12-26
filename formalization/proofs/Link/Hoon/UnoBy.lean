@@ -168,14 +168,14 @@ theorem look_get {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) : ∀ k v, lo
     rw [look_node, Get_node]
     by_cases e : k = p
     · subst e
-      simp only [if_true, Option.some.injEq, true_and]
+      simp only [ite_true, Option.some.injEq, true_and]
       constructor
       · rintro rfl; exact Or.inl rfl
       · rintro (rfl | h | h)
         · rfl
         · exact absurd rfl (hL _ _ h).1
         · exact absurd rfl (hR _ _ h).1
-    · simp only [e, if_false, false_and, false_or]
+    · simp only [e, ite_false, false_and, false_or]
       rw [← ihl, ← ihr]
       cases e1 : look l k with
       | none => simp
@@ -305,7 +305,7 @@ theorem unoBy_same {mug : Noun → Nat} {V : Noun → Prop} {f : Noun → Noun �
       have c3 : look lb k' = none := eq_none_of (fun c => (B1 c).1) (fun h => h rfl)
       have c4 : look rb k' = none := eq_none_of (fun c => (B2 c).1) (fun h => h rfl)
       simp [mergeO, c1, c2, c3, c4]
-    · simp only [e, if_false]
+    · simp only [e, ite_false]
       have d1 : look la k' ≠ none → look ra k' = none ∧ look rb k' = none := by
         intro c
         have g := A1 c
@@ -400,7 +400,7 @@ theorem unoBy_domA {mug : Noun → Nat} {V : Noun → Prop} {f : Noun → Noun �
         · rw [look_pair_nil] at h
           by_cases ek : k = kb
           · subst ek; exact ⟨e, g, hmo⟩
-          · rw [if_neg ek] at h
+          · rw [ite_eq_right ek] at h
             have o := ord_of_look hlb hLb h
             have gk := gorF_trans mug o.2.1 g
             refine ⟨fun hk' => ?_, gk, ?_⟩
@@ -451,7 +451,7 @@ theorem unoBy_domA {mug : Noun → Nat} {V : Noun → Prop} {f : Noun → Noun �
         · rw [look_nil_pair] at h
           by_cases ek : k = kb
           · subst ek; exact ⟨e, g', hmo⟩
-          · rw [if_neg ek] at h
+          · rw [ite_eq_right ek] at h
             have o := ord_of_look' hrb hRb h
             have gk := gorF_trans mug g' o.2.1
             refine ⟨fun hk' => ?_, gk, ?_⟩
@@ -524,7 +524,7 @@ theorem unoBy_domB {mug : Noun → Nat} {V : Noun → Prop} {f : Noun → Noun �
         · rw [look_pair_nil] at h
           by_cases ek : k = ka
           · subst ek; exact ⟨e', g, hmo⟩
-          · rw [if_neg ek] at h
+          · rw [ite_eq_right ek] at h
             have o := ord_of_look hla hLa h
             have gk := gorF_trans mug o.2.1 g
             refine ⟨fun hk' => ?_, gk, ?_⟩
@@ -568,7 +568,7 @@ theorem unoBy_domB {mug : Noun → Nat} {V : Noun → Prop} {f : Noun → Noun �
         · rw [look_nil_pair] at h
           by_cases ek : k = ka
           · subst ek; exact ⟨e', g', hmo⟩
-          · rw [if_neg ek] at h
+          · rw [ite_eq_right ek] at h
             have o := ord_of_look' hra hRa h
             have gk := gorF_trans mug g' o.2.1
             refine ⟨fun hk' => ?_, gk, ?_⟩

@@ -69,15 +69,15 @@ theorem split_step_recW {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure
   have hcK : ∀ x, ∀ p ∈ at1 o K x, p ∈ K := fun x p hp => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact hp
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact hp
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases S.kregs p (hcK x p hp) y hy with h | h
     · exact hnc y h
     · exact cond_none_of_ge hok h)
   refine hW.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o K) hunp (fun o' c hc p hp => ?_)
   unfold at1 at hp
-  rw [if_neg (fun e => by rw [e, hts] at hc; cases hc)] at hp
+  rw [ite_eq_right (fun e => by rw [e, hts] at hc; cases hc)] at hp
   cases hp
 
 set_option maxHeartbeats 800000 in
@@ -97,19 +97,19 @@ theorem softSplit_recW {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt
   have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
   have hu := unpM_prep hprep (fun z q hq y hy => by
       by_cases hz : z = p.o
-      · rw [if_pos hz] at hq
+      · rw [ite_eq_left hz] at hq
         rcases S.opRegs q hq y hy with h1 | h1
         · exact hnc y h1
         · rcases (hregs y h1).2 with h2 | h2
           · exact hnc y h2
           · exact cond_none_of_ge hok h2
-      · rw [if_neg hz] at hq; cases hq)
+      · rw [ite_eq_right hz] at hq; cases hq)
   refine hW.prepU hsoft (fun z => if z = p.o then K else []) (fun o' => by rw [hunp1]; exact hu o')
     (fun o' c hc q hq d hd => ?_)
   have hqK : q ∈ K := by
     by_cases hz : o' = p.o
-    · rw [if_pos hz] at hq; exact hq
-    · rw [if_neg hz] at hq; cases hq
+    · rw [ite_eq_left hz] at hq; exact hq
+    · rw [ite_eq_right hz] at hq; cases hq
   exact hN d (S.dfs hnd hreg q hqK d hd).1
 
 set_option maxHeartbeats 1600000 in
@@ -232,15 +232,15 @@ theorem into_step_recW {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : S
   have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, p ∈ C ++ Mu := fun x p hp => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact hp
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact hp
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases ((hKf p (hcK x p hp)).2 y hy).2 with h | h
     · exact hnc y h
     · exact cond_none_of_ge hok h)
   refine hW.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o (C ++ Mu)) hunp (fun o' c hc p hp => ?_)
   unfold at1 at hp
-  rw [if_neg (fun e => by rw [e, hts] at hc; cases hc)] at hp
+  rw [ite_eq_right (fun e => by rw [e, hts] at hc; cases hc)] at hp
   cases hp
 
 set_option maxHeartbeats 800000 in
@@ -259,17 +259,17 @@ theorem softInto_recW {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : Li
   have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
   have hu := unpM_prep hprep (fun z q hq y hy => by
       by_cases hz : z = p.o
-      · rw [if_pos hz] at hq
+      · rw [ite_eq_left hz] at hq
         rcases (hK q hq y hy).2 with h2 | h2
         · exact hnc y h2
         · exact cond_none_of_ge hok h2
-      · rw [if_neg hz] at hq; cases hq)
+      · rw [ite_eq_right hz] at hq; cases hq)
   refine hW.prepU hsoft (fun z => if z = p.o then K else []) (fun o' => by rw [hunp1]; exact hu o')
     (fun o' c hc q hq d hd => ?_)
   have hqK : q ∈ K := by
     by_cases hz : o' = p.o
-    · rw [if_pos hz] at hq; exact hq
-    · rw [if_neg hz] at hq; cases hq
+    · rw [ite_eq_left hz] at hq; exact hq
+    · rw [ite_eq_right hz] at hq; cases hq
   rcases (I.dfs hnd hreg hnl q hqK d hd).1 with h1 | h1
   · exact hN d h1
   · exact NoDef.of_ge hok h1

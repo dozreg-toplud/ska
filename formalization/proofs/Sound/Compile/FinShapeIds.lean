@@ -105,13 +105,13 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
   have hse := sureEmptyO_eq hR.ned hR.lok
   unfold pastL at hrun
   by_cases he : sureEmpty nex.laz.sure = true
-  · rw [if_pos he] at hrun
+  · rw [ite_eq_left he] at hrun
     have hrun' : some (nex, g) = some (nex', g') := hrun
     cases hrun'
     refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
     unfold lazePast
-    rw [if_pos (by rw [hse]; exact he)]; rfl
-  · rw [if_neg he] at hrun
+    rw [ite_eq_left (by rw [hse]; exact he)]; rfl
+  · rw [ite_eq_right he] at hrun
     have he' : ¬ sureEmptyO l.sure = true := by rw [hse]; exact he
     cases hh : hinted cod nom with
     | none =>
@@ -126,7 +126,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
         cases hrun'
         refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
         unfold lazePast
-        rw [if_neg he', ← hcod, hh]; rfl
+        rw [ite_eq_right he', ← hcod, hh]; rfl
       | true =>
         rw [hh] at hrun
         dsimp only at hrun
@@ -142,7 +142,7 @@ theorem past_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv} {
             hfresh hnew hmo F2.nil hR.ned hR.lok hR.ents), rfl, Or.inr ⟨rfl, by rw [hb2, hb1], rfl,
               [⟨g.bo, [], nex.laz.sure⟩], rfl, fun y hy => ?_⟩⟩
         · unfold lazePast
-          rw [if_neg he', ← hcod, hh]; rfl
+          rw [ite_eq_right he', ← hcod, hh]; rfl
         · rw [List.mem_singleton.1 hy]
           exact ⟨rfl, by simpa using he⟩
 
@@ -165,14 +165,14 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
     Bool.eq_iff_iff.2 (by rw [HoonSet.small_iff, HoonSet.small_iff, toList_ext hR.lok])
   unfold pastIfL at hrun
   by_cases hc : HoonSet.small nex.laz.sure.lok = true ∧ snd nom (needToOrd nex.laz.sure.ned) = true
-  · rw [if_pos hc] at hrun
+  · rw [ite_eq_left hc] at hrun
     have hrun' : some (nex, g) = some (nex', g') := hrun
     cases hrun'
     refine ⟨l, rs, ?_, hR, rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
     have h1 : HoonSet.small l.sure.lok = true := by rw [hsm]; exact hc.1
     unfold lazePastIf
-    rw [if_pos h1, hsnd h1, hR.ned, hc.2]; rfl
-  · rw [if_neg hc] at hrun
+    rw [ite_eq_left h1, hsnd h1, hR.ned, hc.2]; rfl
+  · rw [ite_eq_right hc] at hrun
     obtain ⟨o, g1, e1, hrun⟩ := bindC_some hrun
     obtain ⟨u, g2, e2, hrun⟩ := bindC_some hrun
     obtain ⟨e, g3, e3, hrun⟩ := bindC_some hrun
@@ -186,8 +186,8 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
     have e4' : (if sureEmpty nex.laz.sure = true then Option.none
         else some (⟨g.bo, [], nex.laz.sure⟩ : LazyEnt LS)) = some e := e4
     by_cases hs : sureEmpty nex.laz.sure = true
-    · rw [if_pos hs] at e4'; cases e4'
-    · rw [if_neg hs] at e4'
+    · rw [ite_eq_left hs] at e4'; cases e4'
+    · rw [ite_eq_right hs] at e4'
       cases e4'
       have hs' : sureEmptyO l.sure = false := by rw [hse]; simpa using hs
       have eN : lazeEntNe (⟨rs.idg, [], l.sure⟩ : LazeEnt LS) = some ⟨rs.idg, [], l.sure⟩ := by
@@ -209,9 +209,9 @@ theorem pastIf_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {env : ShapeEnv}
             cases hv : snd nom l.sure.ned with
             | false => rfl
             | true => exact absurd ⟨by rw [← hsm]; exact h1, by rw [← hR.ned]; exact hv⟩ hc
-          rw [if_pos h1, hsnd h1, hb]
+          rw [ite_eq_left h1, hsnd h1, hb]
           exact fin
-        · rw [if_neg h1]
+        · rw [ite_eq_right h1]
           exact fin
       · rw [List.mem_singleton.1 hy]
         exact ⟨rfl, by simpa using hs⟩
@@ -232,7 +232,7 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
   obtain ⟨rfl, hb1⟩ := emit_inv e1
   have hb2 := setTag_inv e2
   by_cases ha : nex.th.args = []
-  · rw [if_pos ha] at hrun
+  · rw [ite_eq_left ha] at hrun
     have hrun' : some ((⟨⟨Sure.bunt, entIf g.bo [] nex.laz.sure ++ nex.laz.ents⟩, jmp0 g.bo⟩ : NextL LS), g2) =
         some (nex', g') := hrun
     cases hrun'
@@ -244,7 +244,7 @@ theorem bound_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {region : List Na
     · exact absurd hy List.not_mem_nil
     · rename_i hs
       rw [List.mem_singleton.1 hy]; exact ⟨rfl, by simpa using hs⟩
-  · rw [if_neg ha] at hrun
+  · rw [ite_eq_right ha] at hrun
     have hrun' : (Option.none : Option (NextL LS × Comp.Gen TM)) = some (nex', g') := hrun
     cases hrun'
 

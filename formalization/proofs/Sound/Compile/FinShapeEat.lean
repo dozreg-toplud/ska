@@ -59,8 +59,8 @@ theorem BoM.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} (hm : BoM m
 theorem BoM.ite {α : Type} {c : Prop} [Decidable c] {a b : CM TM α} (ha : BoM a) (hb : BoM b) :
     BoM (if c then a else b) := by
   by_cases h : c
-  · rw [if_pos h]; exact ha
-  · rw [if_neg h]; exact hb
+  · rw [ite_eq_left h]; exact ha
+  · rw [ite_eq_right h]; exact hb
 
 theorem BoM.ofRe {α : Type} {m : CM TM α} (h : ReM m) : BoM m := fun g a g' e =>
   Nat.le_of_eq (h g a g' e).bo.symm
@@ -182,8 +182,8 @@ theorem SfM.crash {α : Type} {L : List Nat} : SfM L (crashS : CMS TM α) := fun
 theorem SfM.ite {α : Type} {L : List Nat} {c : Prop} [Decidable c] {a b : CMS TM α} (ha : SfM L a)
     (hb : SfM L b) : SfM L (if c then a else b) := by
   by_cases h : c
-  · rw [if_pos h]; exact ha
-  · rw [if_neg h]; exact hb
+  · rw [ite_eq_left h]; exact ha
+  · rw [ite_eq_right h]; exact hb
 
 theorem SfM.mono {α : Type} {L L' : List Nat} {m : CMS TM α} (h : SfM L m) (hL : ∀ x ∈ L, x ∈ L') :
     SfM L' m := fun s a s' e => by
@@ -223,8 +223,8 @@ theorem SfM.softEnd (l : Nat) : SfM [l] (softEnd l : CMS TM Unit) := fun s a s' 
   show HoonMap.get (HoonMap.del s.sofp l) lb = HoonMap.get s.sofp lb ∨ _
   rw [HoonMap.get_del]
   by_cases hl : lb = l
-  · rw [if_pos hl]; exact Or.inr ⟨by rw [hl]; exact List.mem_singleton.2 rfl, rfl⟩
-  · rw [if_neg hl]; exact Or.inl rfl
+  · rw [ite_eq_left hl]; exact Or.inr ⟨by rw [hl]; exact List.mem_singleton.2 rfl, rfl⟩
+  · rw [ite_eq_right hl]; exact Or.inl rfl
 
 theorem SfM.softLookA {L : List Nat} (sof : Option SoftPart) (lok : LS) :
     SfM L (softLookA sof lok : CMS TM Unit) := by
@@ -444,11 +444,11 @@ theorem medeLS_frm {th : Jmp} {som : Noun} {laz : Lazy LS} {st st' : GenSf TM} {
   have ho : o = st.g.bo := by
     obtain ⟨s, s1, e1, hrun⟩ := bind_some hrun
     by_cases hd : s.g.drop = true
-    · rw [if_pos hd] at hrun
+    · rw [ite_eq_left hd] at hrun
       have hrun' : some (st.g.bo, s1) = some (o, st') := hrun
       cases hrun'
       rfl
-    · rw [if_neg hd] at hrun
+    · rw [ite_eq_right hd] at hrun
       obtain ⟨u, s2, e2, hrun⟩ := bind_some hrun
       have hrun' : some (st.g.bo, s2) = some (o, st') := hrun
       cases hrun'
@@ -474,15 +474,15 @@ theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Na
     fun g' hb => frm_of_sf (L := []) hlab hb (fun _ => Or.inl rfl) (fun lb hm => absurd hm List.not_mem_nil)
   unfold collapseLazyAtomLS at hrun
   by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at hrun
+  · rw [ite_eq_left ha] at hrun
     cases hrun
-  · rw [if_neg ha] at hrun
+  · rw [ite_eq_right ha] at hrun
     by_cases hn : noneEquivalentL nex.laz = true
-    · rw [if_pos hn] at hrun
+    · rw [ite_eq_left hn] at hrun
       have hrun' : some ((Option.none : Option (Nat × Nat)), st) = some (a, st') := hrun
       cases hrun'
       exact ⟨triv st.g (Nat.le_refl _), KsS.refl _⟩
-    · rw [if_neg hn] at hrun
+    · rw [ite_eq_right hn] at hrun
       obtain ⟨⟨nedSure, lop⟩, s1, e1, hrun⟩ := bind_some hrun
       obtain ⟨g1, f1, rfl⟩ := liftS_inv e1
       have b1 := (sureRequireLook_reM _ _ _ _ f1).bo
@@ -501,13 +501,13 @@ theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Na
           some (s, s4) := e4
       cases e4'
       by_cases hd : g3.drop = true
-      · rw [if_pos hd] at hrun
+      · rw [ite_eq_left hd] at hrun
         have hrun' : some (some (r, there),
             ({ ({ ({ st with g := g1 } : GenSf TM) with g := g2 } : GenSf TM) with g := g3 } : GenSf TM)) =
             some (a, st') := hrun
         cases hrun'
         exact ⟨triv g3 (by omega), KsS.refl _⟩
-      · rw [if_neg hd] at hrun
+      · rw [ite_eq_right hd] at hrun
         obtain ⟨u2, s5, e5, hrun⟩ := bind_some hrun
         have hrun' : some (some (r, there), s5) = some (a, st') := hrun
         cases hrun'
@@ -616,12 +616,12 @@ theorem meet_bo_all : ∀ n : Nat,
     · intro o l t hn
       rw [meet.eq_def]
       by_cases ht : t = Need.none
-      · rw [if_pos ht]; exact BoM.pure _
-      rw [if_neg ht]
+      · rw [ite_eq_left ht]; exact BoM.pure _
+      rw [ite_eq_right ht]
       by_cases hmv : movable (needToOrd l) (needToOrd t) = true
-      · rw [if_pos hmv]
+      · rw [ite_eq_left hmv]
         exact BoM.bind (meetMoves_bo o t l) fun _ => BoM.addOps _ _
-      rw [if_neg hmv]
+      rw [ite_eq_right hmv]
       cases l with
       | none => exact BoM.fail
       | both _ _ _ => exact BoM.fail
@@ -716,11 +716,11 @@ theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {st st' : GenSf TM} (hlab : L
   have hs1 := lazySoftOk_state lo _ _ _ _ e1
   rw [hs1] at hrun
   by_cases hk : (!ok) = true
-  · rw [if_pos hk] at hrun
+  · rw [ite_eq_left hk] at hrun
     have hrun' : some ((Option.none : Option (NextL LS)), ({ st with g := st.g } : GenSf TM)) =
         some (some nx, st') := hrun
     cases hrun'
-  rw [if_neg hk] at hrun
+  rw [ite_eq_right hk] at hrun
   obtain ⟨l, s2, e2, hrun⟩ := bind_some hrun
   obtain ⟨g2, f2, rfl⟩ := liftS_inv e2
   have b2 : g2.bo = st.g.bo := (allocRegs_ord lo f2).2
@@ -750,9 +750,9 @@ theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {st st' : GenSf TM} (hlab : L
   have hnx : nx.th.there = g2.bo := by
     obtain ⟨s, sa, ea, hr⟩ := bind_some hrun
     by_cases hd : s.g.drop = true
-    · rw [if_pos hd] at hr
+    · rw [ite_eq_left hd] at hr
       exact restInv _ hr
-    · rw [if_neg hd] at hr
+    · rw [ite_eq_right hd] at hr
       obtain ⟨u, sb, eb, hr⟩ := bind_some hr
       exact restInv _ hr
   obtain ⟨hb4, hs, hks⟩ := tail _ _ _ hrun

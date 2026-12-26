@@ -78,7 +78,7 @@ CASES = ['link_case_open', 'link_ite_match', 'link_context_any']
 # So `sof` is split by cases as soon as its noun stands in the goal (the `rw` by `rfl` is the guard: it fails where the noun
 # is not there, and after the split it is not there); `link_case_open` then opens the model's `if` by the case `link_case`.
 SOFSPLIT = ('((rw [show (if Formalization.Link.sofB (cellSound sk nd) vn vx vy = true then (A 0 : Noun) else A 1) = (if Formalization.Link.sofB (cellSound sk nd) vn vx vy = true then (A 0 : Noun) else A 1) from rfl]); '
-            '(by_cases link_case : Formalization.Link.sofB (cellSound sk nd) vn vx vy = true <;> simp only [link_case, ↓reduceIte, Bool.false_eq_true, if_true, if_false]))')
+            '(by_cases link_case : Formalization.Link.sofB (cellSound sk nd) vn vx vy = true <;> simp only [link_case, ↓reduceIte, Bool.false_eq_true, ite_true, ite_false]))')
 
 GOT = ("obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by obtain ⟨m, hm, -⟩ := hsnd.2 b (by simp [Formalization.SkaModel.Total.infoB]); "
        "cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.nomm, hx] at hm | some e => exact ⟨e, rfl⟩); ")

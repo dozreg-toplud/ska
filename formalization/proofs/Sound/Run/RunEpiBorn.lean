@@ -43,45 +43,45 @@ variable (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat)
 theorem PFr.born (hok : StOK s1) : PFr s1.g.bo s1 (bornS s1 B c region) :=
   PFr.of_lt hok
     (fun o ho => by
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)])
-    (fun o ho => by rw [bornS_soft, if_neg (by omega), if_neg (by omega)])
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)])
+    (fun o ho => by rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)])
 
 /-- The one jump of the head is to the block of the bond. -/
 theorem edge_born_head (hok : StOK s1) {y : Nat} (he : Edge (bornS s1 B c region) (s1.g.bo + 3) y) :
     y = s1.g.bo + 2 := by
   rcases he.targ with ⟨b, hb, hy⟩ | ⟨c', hc', _, _⟩
-  · rw [bornS_unpM, if_pos rfl] at hb
+  · rw [bornS_unpM, ite_eq_left rfl] at hb
     cases hb
     simpa [hopB, finTargets, jmp0] using hy
-  · rw [bornS_soft, if_neg (by omega), if_neg (by omega), hok.soft_none (by omega)] at hc'
+  · rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega), hok.soft_none (by omega)] at hc'
     cases hc'
 
 /-- The block of the bond hops to `last`, and the call goes on at `c.out`. -/
 theorem edge_born_bond {y : Nat} (he : Edge (bornS s1 B c region) (s1.g.bo + 2) y) :
     y = s1.g.bo + 1 ∨ (c.kin ≠ 1 ∧ y = c.out) := by
   rcases he.targ with ⟨b, hb, hy⟩ | ⟨c', hc', hk, e⟩
-  · rw [bornS_unpM, if_neg (by omega), if_pos rfl] at hb
+  · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_left rfl] at hb
     cases hb
     exact Or.inl (by simpa [hopB, finTargets, jmp0] using hy)
-  · rw [bornS_soft, if_pos rfl] at hc'
+  · rw [bornS_soft, ite_eq_left rfl] at hc'
     cases hc'
     exact Or.inr ⟨hk, e.symm⟩
 
 theorem edge_born_last (hok : StOK s1) {y : Nat} (he : Edge (bornS s1 B c region) (s1.g.bo + 1) y) :
     y = s1.g.bo := by
   rcases he.targ with ⟨b, hb, hy⟩ | ⟨c', hc', _, _⟩
-  · rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_pos rfl] at hb
+  · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl] at hb
     cases hb
     simpa [hopB, finTargets, jmp0] using hy
-  · rw [bornS_soft, if_neg (by omega), if_neg (by omega), hok.soft_none (by omega)] at hc'
+  · rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega), hok.soft_none (by omega)] at hc'
     cases hc'
 
 theorem edge_born_plain {y : Nat} (he : Edge (bornS s1 B c region) s1.g.bo y) : y ∈ finTargets B.fin := by
   rcases he.targ with ⟨b, hb, hy⟩ | ⟨c', hc', _, _⟩
-  · rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl] at hb
+  · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl] at hb
     cases hb
     simpa only [renBlob, finTargets_renFin] using hy
-  · rw [bornS_soft, if_neg (by omega), if_pos rfl] at hc'
+  · rw [bornS_soft, ite_eq_right (by omega), ite_eq_left rfl] at hc'
     cases hc'
 
 /-- **The frame of the edges of a birth** (the counterpart of `bornS_jmps`): the hop blocks go to new blocks; the block
@@ -91,9 +91,9 @@ theorem EJ.born (hok : StOK s1) {T : Nat → Prop} (hB : ∀ t ∈ finTargets B.
   have hold : ∀ u t, u < s1.g.bo → (Edge (bornS s1 B c region) u t ↔ Edge s1 u t) := by
     intro u t hu
     have e1 : HoonMap.get (unpM (bornS s1 B c region).g) u = HoonMap.get (unpM s1.g) u := by
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
     have e2 : HoonMap.get (bornS s1 B c region).soft u = HoonMap.get s1.soft u := by
-      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
     unfold Edge
     rw [e1, e2]
   have new : ∀ t, s1.g.bo ≤ t ∨ T t → (s1.g.bo ≤ t ∧ (fun _ : Nat => (none : Option Nat)) t = none) ∨
@@ -121,7 +121,7 @@ theorem EJ.born (hok : StOK s1) {T : Nat → Prop} (hB : ∀ t ∈ finTargets B.
       exact new t (hB t (edge_born_plain s1 B c region he))
     · exfalso
       rcases he.targ with ⟨b, hb, _⟩ | ⟨c', hc', _, _⟩
-      · rw [bornS_unpM, if_neg h3, if_neg h2, if_neg h1, if_neg h0] at hb
+      · rw [bornS_unpM, ite_eq_right h3, ite_eq_right h2, ite_eq_right h1, ite_eq_right h0] at hb
         have hs : (HoonMap.get (unpM s1.g) u).isSome = true := by rw [hb]; rfl
         rw [get_unpM] at hs
         cases hg : HoonMap.get s1.g.blocks u with
@@ -129,7 +129,7 @@ theorem EJ.born (hok : StOK s1) {T : Nat → Prop} (hB : ∀ t ∈ finTargets B.
         | some b0 =>
           have := (hok.lab u b0 hg).1
           omega
-      · rw [bornS_soft, if_neg h2, if_neg h0, hok.soft_none hu] at hc'
+      · rw [bornS_soft, ite_eq_right h2, ite_eq_right h0, hok.soft_none hu] at hc'
         cases hc'
 
 /-- **The ways from the head of a call just born**: to an old block, on from a target of the block of the call

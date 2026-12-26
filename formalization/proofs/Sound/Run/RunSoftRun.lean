@@ -186,12 +186,12 @@ theorem gate_run (w : World σ) {s s' : GenSf TM} (hok : StOK s) {p : SoftPart} 
     rw [hunp1]
     exact unpM_prep hprep (fun z q hq y hy => by
       by_cases hz : z = p.o
-      · rw [if_pos hz] at hq; exact hKc q hq y hy
-      · rw [if_neg hz] at hq; cases hq) x
+      · rw [ite_eq_left hz] at hq; exact hKc q hq y hy
+      · rw [ite_eq_right hz] at hq; cases hq) x
   case hE =>
     intro x hx hbx st tr a a' hA
     have hxp : x ≠ p.o := fun e0 => by rw [← e0, hx] at hpo; cases hpo
-    rw [if_neg hxp, hfil x (by rw [← isSome_unpM]; exact hbx)]
+    rw [ite_eq_right hxp, hfil x (by rw [← isSome_unpM]; exact hbx)]
     exact entryRel_same w.O gul st tr rfl hA
   case hEB =>
     intro x c hc st tr a a' hA
@@ -200,9 +200,9 @@ theorem gate_run (w : World σ) {s s' : GenSf TM} (hok : StOK s) {p : SoftPart} 
   case hR =>
     intro x c hc J hJ
     by_cases hxp : x = p.o
-    · rw [if_pos hxp, hxp, List.cons_append, List.append_assoc]
+    · rw [ite_eq_left hxp, hxp, List.cons_append, List.append_assoc]
       exact hresp c (by rw [← hxp]; exact hc) J hJ
-    · rw [if_neg hxp]
+    · rw [ite_eq_right hxp]
       have hp0 : pend s ((E :: R) ++ w.frames) x = pend s (R ++ w.frames) x := by
         rw [List.cons_append, pend_cons_other hg (fun e0 => hxp e0.symm)]
       have hp : pend s' ((Pc ++ R) ++ w.frames) x = pend s ((E :: R) ++ w.frames) x := by

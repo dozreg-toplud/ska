@@ -167,7 +167,7 @@ theorem softCut_nil_fits (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun
 theorem softHalves_one {node : Nat} (h : node ≠ 0) :
     (softHalves node 1).getD ((0, 1), (0, 1)) = ((2 * node, 1), (2 * node + 1, 1)) := by
   unfold softHalves
-  rw [if_neg h, if_pos rfl]
+  rw [ite_eq_right h, ite_eq_left rfl]
   have e2 : Hoon.pegF node 2 = 2 * node := by rw [Hoon.pegF]; simp; omega
   have e3 : Hoon.pegF node 3 = 2 * node + 1 := by rw [Hoon.pegF]; simp; omega
   simp only [Option.getD_some, e2, e3]
@@ -399,7 +399,7 @@ theorem fillOwn_get_mem : ∀ (own : List (Nat × Noun)) (m : Regs) (o : Nat × 
     show HoonMap.get (fillOwn own (HoonMap.put m y.1 (some y.2))) o.1 = _
     obtain ⟨hy, hnd'⟩ := List.nodup_cons.1 (by simpa only [List.map_cons] using hnd)
     rcases List.mem_cons.1 ho with rfl | ho
-    · rw [fillOwn_get_out own _ _ (fun z hz e => hy (List.mem_map.2 ⟨z, hz, e⟩)), HoonMap.get_put, if_pos rfl]
+    · rw [fillOwn_get_out own _ _ (fun z hz e => hy (List.mem_map.2 ⟨z, hz, e⟩)), HoonMap.get_put, ite_eq_left rfl]
     · exact fillOwn_get_mem own _ o ho hnd'
 
 /-! ## 3. The subject of the callee -/

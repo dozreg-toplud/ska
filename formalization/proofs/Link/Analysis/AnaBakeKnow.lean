@@ -82,7 +82,7 @@ theorem lit_cases (n : Nomm) :
   | cons p q =>
     refine Or.inr ⟨rfl, _, _, rfl, ?_⟩
     unfold eqCode
-    exact if_neg fun h => nomm_toNoun_ne_atom p 1 h.symm
+    exact ite_eq_right fun h => nomm_toNoun_ne_atom p 1 h.symm
   | _ => exact Or.inr ⟨rfl, _, _, rfl, by simp [eqCode, Tag.mean]⟩
 
 /-- A test that `hfTags` reads (a tree of `[6 x [1 0] y]` over leaves `[5 [1 t] [0 ax]]`), on any subject that holds
@@ -179,7 +179,7 @@ theorem kw_n3 (p : Nomm) (hp : KwAt fold dat res subN datG resG p) :
   rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
   · kw_simp [hp, hr]
   have hs := safe_nomm_gate ana np
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hp ⊢
   · kw_simp [hp, hr]
   · rcases sp with _ | ⟨c, d⟩
     · kw_simp [hp, hr]
@@ -203,7 +203,7 @@ theorem kw_n4 (p : Nomm) (hp : KwAt fold dat res subN datG resG p) :
   rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
   · kw_simp [hp, hr]
   have hs := safe_nomm_gate ana np
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hp ⊢
   · kw_simp [hp, hr]
   · rcases sp with _ | ⟨c, d⟩
     · kw_simp [hp, hr]
@@ -229,7 +229,7 @@ theorem kw_n7 (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt 
   rcases hr2 : knowGo fold dat res q ⟨sp, srcp⟩ stp with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
   · kw_simp [hp, hq, hr, hr2]
   have hs := safe_nomm_gate ana np
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hp hq ⊢
   · kw_simp [hp, hq, hr, hr2]
   · rcases lit_cases nq with ⟨x, rfl⟩ | ⟨hl, a, b, e, h1⟩
     · cases hsf : safeNomm np <;> rw [hsf] at hs <;> kw_simp [hp, hq, hr, hr2, hs, hsf, lit_n1]
@@ -248,7 +248,7 @@ theorem kw_n11s (tag : Nat) (q : Nomm) (body : Noun) (hq : KwAt fold dat res sub
   rcases hr : knowGo fold dat res q ⟨s, src⟩ st with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
   · kw_simp [hq, hr]
   have hh := fun S => hf_run S kwHfS 2034 tag kwHfS_tags
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hq ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hq ⊢
   · kw_simp [hq, hr]
   · cases hf : hintFree tag <;> rw [hf] at hh
     · kw_simp [hq, hr, hh]
@@ -273,7 +273,7 @@ theorem kw_n11d (tag : Nat) (h q : Nomm) (body : Noun) (hh' : KwAt fold dat res 
   · kw_simp [hh', hq, hr, hr2]
   have hh := fun S => hf_run S kwHfD 8164 tag kwHfD_tags
   have hs := safe_nomm_gate ana nh
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hh' hq ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hh' hq ⊢
   · kw_simp [hh', hq, hr, hr2]
   · cases hf : hintFree tag <;> rw [hf] at hh
     · kw_simp [hh', hq, hr, hr2, hh]
@@ -299,7 +299,7 @@ theorem kw_cons (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwA
   · kw_simp [hp, hq, hr, hr2]
   have hk := so_knit_pill sp sq
   have hc := pi_cons_gate (C pi.battery lib) srcp srcq
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hp hq ⊢
   · kw_simp [hp, hq, hr, hr2, so.lib.arm_at, so_lib_arm, so.knit.arm_at, so_knit_arm, hk, pi.lib.arm_at, pi_lib_arm,
       pi.cons.arm_at, pi_cons_arm, hc, nock_ite, ite_same_some]
   · rcases lit_cases np with ⟨x, rfl⟩ | ⟨hl, a, b, e, h1⟩
@@ -326,7 +326,7 @@ theorem kw_n5 (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt 
   · kw_simp [hp, hq, hr, hr2]
   have hsp := safe_nomm_gate ana np
   have hsq := safe_nomm_gate ana nq
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hp hq ⊢
   · kw_simp [hp, hq, hr, hr2]
   rcases sp with _ | ⟨cp, dp⟩
   · kw_simp [hp, hq, hr, hr2]
@@ -345,7 +345,7 @@ theorem kw_n5 (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt 
   by_cases hd : dp = dq
   · subst hd
     kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq, hsq, hsfq, eqCode_self]
-  · have h5 : eqCode dp dq = A 1 := by unfold eqCode; exact if_neg hd
+  · have h5 : eqCode dp dq = A 1 := by unfold eqCode; exact ite_eq_right hd
     kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq, hsq, hsfq, h5, hd]
 
 set_option maxHeartbeats 4000000 in
@@ -357,7 +357,7 @@ theorem kw_n0fold (p : Nat) (s2 : Sock) (src2 : Noun) (s : Sock) (src : Noun) (s
           | true, some d => ((Nomm.n1 d, ⟨s2, A 0⟩), st)
           | _, _ => ((Nomm.n0 p, ⟨s2, src2⟩), st))) := by
   rw [kwN0Fold_eq]
-  cases fold <;> simp only [kwT, loob, if_true, Bool.false_eq_true, if_false]
+  cases fold <;> simp only [kwT, loob, ite_true, Bool.false_eq_true, ite_false]
   · kw_simp []
   · rcases s2 with _ | ⟨c, d⟩
     · kw_simp []
@@ -377,18 +377,18 @@ theorem kw_n0 (p : Nat) : KwAt fold dat res subN datG resG (Nomm.n0 p) := by
   · subst h0
     kw_simp [eqCode_atom]
   have h0' : ¬ (0 = p) := fun e => h0 e.symm
-  rw [if_neg h0]
+  rw [ite_eq_right h0]
   by_cases h1 : p = 1
   · subst h1
     have hf1 := hf s src
     simp only [kwT] at hf1
-    cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hf1
+    cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hf1
     · kw_simp [eqCode_atom, hf1]
     · rcases s with _ | ⟨c, d⟩ <;> simp only [sock_void_toNoun, sock_toNoun_mk, Tag.void] at hf1
       · kw_simp [eqCode_atom, hf1]
       · cases hall : Ca.all c <;> kw_simp [eqCode_atom, hf1, hall]
   · have h1' : ¬ (1 = p) := fun e => h1 e.symm
-    rw [if_neg h1]
+    rw [ite_eq_right h1]
     have hpull := so_pull_pill s p
     have hslot := pi_slot_pill src p (by omega)
     rcases hpl : So.pull s p with _ | s2 <;> rw [hpl] at hpull
@@ -396,7 +396,7 @@ theorem kw_n0 (p : Nat) : KwAt fold dat res subN datG resG (Nomm.n0 p) := by
         pi_lib_arm, pi.slot.arm_at, pi_slot_arm, hslot]
     have hf2 := hf s2 (Pi.slot src p)
     simp only [kwT] at hf2
-    cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hf2
+    cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hf2
     · kw_simp [eqCode_atom, h0', h1', so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm, hpull, hpl, pi.lib.arm_at,
         pi_lib_arm, pi.slot.arm_at, pi_slot_arm, hslot, hf2]
     · rcases s2 with _ | ⟨c, d⟩ <;> simp only [sock_void_toNoun, sock_toNoun_mk, Tag.void, Option.map_some] at hf2 hpull
@@ -441,7 +441,7 @@ theorem kw_n6 (p q r : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwA
   have hg := kw_n6gen fold dat res subN datG resG p q r hq hr' np sp srcp s src stp
   have hs := safe_nomm_gate ana np
   simp only [KwAt, kwT, Nomm.toNoun] at hp hq hr' hg
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq hr' hg ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hp hq hr' hg ⊢
   · kw_simp [hp, hr, hg]
   rcases sp with _ | ⟨c, d⟩ <;> simp only [sock_void_toNoun, sock_toNoun_mk, Tag.void] at hg
   · kw_simp [hp, hr, hg]
@@ -534,7 +534,7 @@ theorem kw_moleTrap (lib : Lib) (gul : Noun) (t : Trace) (a : Nat) (ha : 1 ≤ a
           | some u => Tone.zero u
           | none => Tone.two t) := by
   have h0 : ¬ (a = 0) := by omega
-  simp only [mink_exec, kwMoleTrap_eq, nock_exec, h0, if_false]
+  simp only [mink_exec, kwMoleTrap_eq, nock_exec, h0, ite_false]
   cases edit? a x y <;> rfl
 
 /-- **The slam of `+mole`** on the trap, on any subject that holds layer 4
@@ -559,7 +559,7 @@ theorem kw_n10lit (a : Nat) (ha : 1 ≤ a) (v q nd nr : Nomm) (pd pr : Noun) (s 
           | true, some x, some y => edit? a x y
           | _, _, _ => none)) := by
   rw [kwN10Lit_eq]
-  cases fold <;> simp only [kwT, loob, if_true, Bool.false_eq_true, if_false]
+  cases fold <;> simp only [kwT, loob, ite_true, Bool.false_eq_true, ite_false]
   · kw_simp [unitN]
   · rcases lit_cases nd with ⟨x, rfl⟩ | ⟨hl, a1, b1, e, h1⟩
     · rcases lit_cases nr with ⟨y, rfl⟩ | ⟨hl2, a2, b2, e2, h2⟩
@@ -620,7 +620,7 @@ theorem kw_n10 (a : Nat) (ha : 1 ≤ a) (v q : Nomm) (hv : KwAt fold dat res sub
   have hrest := fun l => kw_n10rest fold subN datG resG a ha v q nd nr sd sr srcd srcr l s src str
   simp only [KwAt, kwT, Nomm.toNoun] at hv hq hl hrest
   have hn := hrest none
-  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hv hq hl hrest hn ⊢
+  cases fold <;> simp only [loob, ite_true, Bool.false_eq_true, ite_false] at hv hq hl hrest hn ⊢
   · kw_simp [hv, hq, hr, hr2, hl, hn]
   rcases hld : lit nd with _ | x <;> simp only [hld] at hl
   · kw_simp [hv, hq, hr, hr2, hl, hn, hld]
@@ -688,7 +688,7 @@ theorem know_gate (dat : Bell → Option Datum) (res : Bell → Sock → Option 
     nock (C kwBat (C (C n.toNoun (C sub.toNoun (C datG resG))) ana)) kwBat
       = (know true n sub dat res).map fun r => C r.1.toNoun (listN (r.2.map siteN)) := by
   have h := hT sub (A 1) []
-  simp only [kwT, loob, if_true, List.map_nil, show listN [] = A 0 from rfl] at h
+  simp only [kwT, loob, ite_true, List.map_nil, show listN [] = A 0 from rfl] at h
   rw [congrArg (nock (C kwBat _)) kwBat_eq]
   unfold know
   rcases hr : knowGo true dat res n ⟨sub, A 1⟩ [] with _ | ⟨⟨n', ⟨s', src'⟩⟩, st'⟩ <;> rw [hr] at h

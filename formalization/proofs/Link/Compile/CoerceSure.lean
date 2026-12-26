@@ -84,8 +84,8 @@ theorem sureNoneS_none {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} 
       liftS (do let ops ← kernNeed r (fromPath tgt a); addOps o ops) s = some rs) := by
   unfold sureNoneS at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h; exact Or.inl ⟨ht, (Option.some.inj h).symm⟩
-  · rw [if_neg ht] at h
+  · rw [ite_eq_left ht] at h; exact Or.inl ⟨ht, (Option.some.inj h).symm⟩
+  · rw [ite_eq_right ht] at h
     rcases up with _ | ⟨r, a, pos⟩
     · cases h
     · exact Or.inr ⟨ht, r, a, pos, rfl, h⟩
@@ -98,8 +98,8 @@ theorem sureNoneS_some {o : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)
       softAsk o r (fromPath tgt a) pos s = some rs) := by
   unfold sureNoneS at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h; exact Or.inl ⟨ht, (Option.some.inj h).symm⟩
-  · rw [if_neg ht] at h
+  · rw [ite_eq_left ht] at h; exact Or.inl ⟨ht, (Option.some.inj h).symm⟩
+  · rw [ite_eq_right ht] at h
     rcases up with _ | ⟨r, a, pos⟩
     · cases h
     · exact Or.inr ⟨ht, r, a, pos, rfl, h⟩
@@ -131,7 +131,7 @@ theorem coerceLazyS_cases {ned : Need} {o : Nat} {sur : Sure S} {less : Cape}
   cases hp : HoonMap.get sofp o with
   | none =>
     simp only [coerceLazyS, sofpGet, bind, StateT.bind, hp, Option.bind_some, pure, StateT.pure, Bool.not_true, Bool.false_eq_true,
-      if_false, Option.isSome_none, Bool.false_and] at h
+      ite_false, Option.isSome_none, Bool.false_and] at h
     obtain ⟨⟨lok, s1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨⟨tgt, lop⟩, s2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨u, s3⟩, h3, h4⟩ := Option.bind_eq_some_iff.mp h
@@ -151,7 +151,7 @@ theorem coerceLazyS_cases {ned : Need} {o : Nat} {sur : Sure S} {less : Cape}
     cases b with
     | false => simp [crashS] at h
     | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, if_false, Option.isSome_some, Bool.true_and, bind, StateT.bind] at h
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, Option.isSome_some, Bool.true_and, bind, StateT.bind] at h
     obtain ⟨⟨lok, s1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨⟨⟨tgt, lop⟩, s2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨g0, h1', e1⟩ := liftS_step.mp h1
@@ -160,7 +160,7 @@ theorem coerceLazyS_cases {ned : Need} {o : Nat} {sur : Sure S} {less : Cape}
     obtain ⟨g1, h2', e2⟩ := liftS_step.mp h2
     cases e2
     by_cases hl : (laxOpen ned sur.ned (looks lok)).2 ++ lop = []
-    · simp only [hl, List.isEmpty_nil, Bool.not_true, Bool.false_eq_true, if_false, StateT.bind] at h
+    · simp only [hl, List.isEmpty_nil, Bool.not_true, Bool.false_eq_true, ite_false, StateT.bind] at h
       obtain ⟨⟨u, s3⟩, h3, h4⟩ := Option.bind_eq_some_iff.mp h
       obtain ⟨g2, h3', e3⟩ := liftS_step.mp h3
       cases e3

@@ -214,7 +214,7 @@ theorem soft_moves_this (u : Nat → Nat) (N : Nat) (O : Oracle σ) (scry : Noun
       refine ⟨s1, s2, ?_, s4⟩
       have hx : u a'.2.1 ≠ d := hS _ (List.mem_cons_of_mem _ ha') _ (List.mem_cons.2 (Or.inl rfl)) d rfl
       rw [← s3]
-      exact read_congr (by rw [HoonMap.get_put, if_neg hx])
+      exact read_congr (by rw [HoonMap.get_put, ite_eq_right hx])
     obtain ⟨m', hr, hf⟩ := ih l' (HoonMap.put m d (some b.2.1)) (HoonMap.put mm d (some b.2.1)) hl'
       (fun t ht => hD t (List.mem_cons_of_mem _ ht))
       (fun t ht t' ht' => hS t (List.mem_cons_of_mem _ ht) t' (List.mem_cons_of_mem _ ht'))
@@ -536,7 +536,7 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     by_cases hreq : e.req = []
     · have hg : g' = s.g := by
         unfold softEmit at hE
-        rw [if_pos hreq] at hE
+        rw [ite_eq_left hreq] at hE
         cases hE; rfl
       have hin := softX_noreq (O := O) (scry := scry) he hreq hp
       refine ⟨[], ?_, fun _ _ => by rw [hg], fun st tr m3 m3' hA => ?_, fun st m tr => ?_⟩
@@ -549,7 +549,7 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
         simp only [softX, he] at this
         exact Or.inr this
     · unfold softEmit at hE
-      rw [if_neg hreq] at hE
+      rw [ite_eq_right hreq] at hE
       cases hax : softAxes e.ned 1 [] with
       | none => rw [hax] at hE; cases hE
       | some axs =>
@@ -577,13 +577,13 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
             fun st tr m3 m3' hA => notry_fill hok he hR hc hnt' hp O scry st tr m3 m3' hA,
             fun st m tr => notry_jump hok he hR hc hnt' hp O scry st m tr⟩
           · rw [get_unpM]
-            simp only [HoonMap.get_put, if_true, Bool.false_eq_true, if_false, Option.map_some]
+            simp only [HoonMap.get_put, ite_true, Bool.false_eq_true, ite_false, Option.map_some]
             unfold renBlob
             simp only [hcd, hfH, List.map_append, List.map_nil]
             rfl
           · intro x hx
             rw [get_unpM, get_unpM]
-            simp only [HoonMap.get_put, if_neg hx, hbl, hcd, Bool.false_eq_true, if_false]
+            simp only [HoonMap.get_put, ite_eq_right hx, hbl, hcd, Bool.false_eq_true, ite_false]
   obtain ⟨K, kH, kS, kK, kJ⟩ := key
   exact emit_head_le e.head o e.last _ _ K hho hlo uH kH uO kS
     (fun x b hb => unpM_regs hok hb)

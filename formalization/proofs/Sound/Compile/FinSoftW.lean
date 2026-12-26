@@ -369,7 +369,7 @@ theorem coerceSoftW_go {p q : NeedOrd} {h t : Need} {req : List (Nat × Need)} {
   · have hrun' : some ((mk hed tel, new2 ++ (new1 ++ req)), g2') = some ((nd, req'), g2) := by
       have h0 : (if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, new2 ++ (new1 ++ req)) :
         CM TM (Need × List (Nat × Need))) g2' = some ((nd, req'), g2) := hrun
-      rw [if_neg c] at h0
+      rw [ite_eq_right c] at h0
       exact h0
     cases hrun'
     exact ⟨hed, tel, new2 ++ new1, rfl, (List.append_assoc _ _ _).symm, WSpec.pair W1 W2 hh ht hd⟩

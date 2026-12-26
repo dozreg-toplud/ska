@@ -76,7 +76,7 @@ theorem step_entry {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     show Treap.get p0.2.mono b = some p0.1
     unfold compiledMono at hp0
     split at hp0
@@ -89,7 +89,7 @@ theorem step_entry {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
       rw [Treap.get_put]
       simp
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     show Treap.get p0.2.nary b = some p0.1
     unfold compiledNary at hp0
     split at hp0
@@ -151,14 +151,14 @@ theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArm
       have hm : Treap.get st'.cache.mono b = some c := hE
       refine ⟨⟨⟨c', hc'⟩, fun c1 h1 => hC'.keeps b c c1 (Or.inl hm) h1,
         fun args ha => hC'.entry b c args (Or.inl hm) ha⟩, fun s args _ ha => ?_⟩
-      simp only [if_true, Option.some.injEq] at ha
+      simp only [ite_true, Option.some.injEq] at ha
       subst ha
       exact Nat.le_of_eq (hOne st' hI' b c hm)
     | false =>
       have hm : Treap.get st'.cache.nary b = some c := hE
       refine ⟨⟨⟨c', hc'⟩, fun c1 h1 => hC'.keeps b c c1 (Or.inr hm) h1,
         fun args ha => hC'.entry b c args (Or.inr hm) ha⟩, fun s args _ ha => ?_⟩
-      simp only [Bool.false_eq_true, if_false] at ha
+      simp only [Bool.false_eq_true, ite_false] at ha
       exact Nat.le_of_eq (nary_fit (hInv st' hI') hm ha)
   full := fun st s f r c st' hI hk hj h => by
     have hN1 := hscan st s f r hI hk

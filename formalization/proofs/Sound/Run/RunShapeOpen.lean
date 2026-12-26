@@ -56,7 +56,7 @@ theorem ShapeE.cons_head {cn : Need} {node : Nat} {tp tq x : Need} {pre : Nat}
     · exact absurd h h1
     · exact ShapeE.none_up hp2 (hx hc2 h)
     · exact ShapeE.none_up hp2 h
-  · have e : consNeed x tq = Need.pair x tq := by unfold consNeed; rw [if_neg hc]
+  · have e : consNeed x tq = Need.pair x tq := by unfold consNeed; rw [ite_eq_right hc]
     rw [e]
     exact ShapeE.wrap_head (n := Need.pair tp tq) rfl hs h1 hx
 
@@ -81,7 +81,7 @@ theorem ShapeE.cons_tail {cn : Need} {node : Nat} {tp tq x : Need} {pre : Nat}
     · exact absurd h h1
     · exact ShapeE.none_up hp2 h
     · exact ShapeE.none_up hp2 (hx hc2 h)
-  · have e : consNeed tp x = Need.pair tp x := by unfold consNeed; rw [if_neg hc]
+  · have e : consNeed tp x = Need.pair tp x := by unfold consNeed; rw [ite_eq_right hc]
     rw [e]
     exact ShapeE.wrap_tail (n := Need.pair tp tq) rfl hs h1 hx
 
@@ -215,9 +215,9 @@ theorem SubSh.halves {cn : Need} {p : SoftPart} {x : Nat} {e h t : Need} (hx : 1
       ∃ np, softRel p.node p.pre x = some np ∧ (n', p') = descend np i := by
     intro i hi n' p' hr
     by_cases hn : p.node = 0
-    · refine ⟨(0, 1), by unfold softRel; rw [if_pos hn], ?_⟩
+    · refine ⟨(0, 1), by unfold softRel; rw [ite_eq_left hn], ?_⟩
       rw [descend_zero]
-      unfold softRel at hr; rw [if_pos hn] at hr
+      unfold softRel at hr; rw [ite_eq_left hn] at hr
       exact (Option.some.inj hr).symm
     · obtain ⟨hp1, _⟩ := softRel_pos hn hr
       obtain ⟨np, hnp⟩ := softRel_total hn hp1 hx

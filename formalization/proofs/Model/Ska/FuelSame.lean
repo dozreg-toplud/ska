@@ -414,8 +414,8 @@ theorem FuelSame.ten {v tg : Noun} (axis : Nat) (hz : RetsOn lib P tg) (h1 : Fue
   | succ j =>
     rw [minkF_at_ten] at hx ⊢
     by_cases hax : axis = 0
-    · rw [if_pos hax]; exact ⟨_, rfl⟩
-    · rw [if_neg hax] at hx ⊢
+    · rw [ite_eq_left hax]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right hax] at hx ⊢
       obtain ⟨ra, ha⟩ := tb_ret hx
       obtain ⟨u, hu, -⟩ := hz.zero px ha
       rw [hu] at hx

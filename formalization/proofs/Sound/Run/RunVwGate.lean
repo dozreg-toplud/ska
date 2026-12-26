@@ -123,10 +123,10 @@ theorem mem_dst_take {L : List Pole} {i r : Nat} :
   · rintro ⟨j, op, hj, hd⟩
     rw [List.getElem?_take] at hj
     by_cases hji : j < i
-    · rw [if_pos hji] at hj; exact ⟨j, op, hji, hj, hd⟩
-    · rw [if_neg hji] at hj; cases hj
+    · rw [ite_eq_left hji] at hj; exact ⟨j, op, hji, hj, hd⟩
+    · rw [ite_eq_right hji] at hj; cases hj
   · rintro ⟨j, op, hji, hj, hd⟩
-    exact ⟨j, op, by rw [List.getElem?_take, if_pos hji]; exact hj, hd⟩
+    exact ⟨j, op, by rw [List.getElem?_take, ite_eq_left hji]; exact hj, hd⟩
 
 /-! ## 4. The two blocks of a gate -/
 

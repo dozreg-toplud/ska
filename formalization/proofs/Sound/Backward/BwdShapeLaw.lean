@@ -260,9 +260,9 @@ theorem ten_lawT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {a : Nat} {v q :
   have hinto := lazeInto_sure hin
   refine TLaw.of_step ?_
   by_cases h0 : a = 0
-  · simp only [nommStep, if_pos h0]
+  · simp only [nommStep, ite_eq_left h0]
     exact ⟨_, Ev.const _, Or.inl rfl⟩
-  simp only [nommStep, if_neg h0]
+  simp only [nommStep, ite_eq_right h0]
   have fin : ∀ xv tq, (¬ HasS don.sure xv ∨ ¬ HasS rec.sure tq) →
       ∃ r, SkaModel.Ev (fun _ : Nat => match edit? a xv tq with
         | none => some (Tone.two t)
@@ -297,7 +297,7 @@ theorem hintD_safe_lawT {code : Bell → Option Nomm} {tag : Nat} {h q : Nomm} {
     (hq : SureLawT (gul := gul) code q lack s) : SureLawT (gul := gul) code (Nomm.n11d tag h q body) lack s := by
   intro x ha hx t
   refine TLaw.of_step ?_
-  simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, if_false]
+  simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, ite_false]
   exact out_tbind (safeT hsafe t x) (Or.inl rfl) fun c _ _ =>
     out_tbind (hq x ha.hintD.2 hx t) (Or.inl rfl) fun a _ la => ⟨_, Ev.const _, Or.inr ⟨a, rfl, la⟩⟩
 
@@ -310,7 +310,7 @@ theorem hintD_lawT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {tag : Nat} {h
   intro x ha hx t
   obtain ⟨hah, haq⟩ := ha.hintD
   refine TLaw.of_step ?_
-  simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, if_false]
+  simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, ite_false]
   by_cases hT : HasS lt.sure x
   · obtain ⟨hxf, hh⟩ := past_lacks hp (copy_lacks hl hx hT)
     exact out_tbind (cleanT H hh hah t) (Or.inl rfl) fun c _ _ =>
@@ -374,7 +374,7 @@ theorem call_lawT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {p q : Nomm} {b
       exact hna (hasO_of_parts ned a hnl (cellSound_parts ned ka a hsd (ha.directStrict H.hc n t a hpa)))
     | false =>
       rw [hsd] at hst
-      simp only [Bool.false_eq_true, if_false] at hst
+      simp only [Bool.false_eq_true, ite_false] at hst
       obtain ⟨hns, hpq⟩ := orB_false hst
       obtain ⟨-, hhq⟩ := orB_false hpq
       refine out_tbind (cleanT H hhq haq t) (Or.inl rfl) fun g _ _ => ?_

@@ -66,9 +66,9 @@ theorem unpM_emit_cases {s : GenSf TM} {b : Blob} (hren : renBlob (unproxy s.g.c
     (y = s.g.bo ∧ bk = b) ∨ (y ≠ s.g.bo ∧ HoonMap.get (unpM s.g) y = some bk) := by
   rw [get_unpM_emitS] at h
   by_cases e : y = s.g.bo
-  · rw [if_pos e, hren] at h
+  · rw [ite_eq_left e, hren] at h
     exact Or.inl ⟨e, (Option.some.inj h).symm⟩
-  · rw [if_neg e] at h
+  · rw [ite_eq_right e] at h
     exact Or.inr ⟨e, h⟩
 
 /-- **The last two blocks of a step of `+mono-try-call` in the open code**: the block that takes the cell apart

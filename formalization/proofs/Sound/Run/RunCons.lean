@@ -92,7 +92,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       parKeep := ParKeep.emitS _ _
       bo_le := Nat.le_succ _
       re_le := Nat.le_refl _
-      frame := fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
+      frame := fun o ho => by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt ho)]
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
@@ -101,7 +101,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       owns := Owns.sameF rfl (BFr.emit hok _) }
   have hb0 : HoonMap.get (unpM (emitS s1 ⟨[], [], Termin.bom none⟩).g) s1.g.bo =
       some ⟨[], [], Termin.bom none⟩ := by
-    rw [get_unpM_emitS]; exact if_pos rfl
+    rw [get_unpM_emitS]; exact ite_eq_left rfl
   obtain ⟨s3, hs3⟩ : ∃ s3 : GenSf TM, s3 = emitS s1 ⟨[], [], Termin.bom none⟩ := ⟨_, rfl⟩
   rw [← hs3] at h4 X0 hb0
   have X : CallExt s1 s3 region := X0

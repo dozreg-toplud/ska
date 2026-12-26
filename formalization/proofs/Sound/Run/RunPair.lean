@@ -59,7 +59,7 @@ theorem hasParts_of_crashFree {sur : Sure LS} (h : crashFree sur = true) (v : No
     simp only [beq_iff_eq] at this
     rw [this, slot?_one]; rfl
   unfold hasParts fillReq
-  simp only [hl, if_true]
+  simp only [hl, ite_true]
   cases hn : sur.ned with
   | none => simp [fillNeed]
   | this r => simp [fillNeed]

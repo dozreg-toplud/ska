@@ -52,7 +52,7 @@ theorem ev_n5_eq {p q : Nomm} {a b : Noun} (h1 : nommG lib gul t s p = some (Ton
 theorem ev_n5_ne {p q : Nomm} {a b : Noun} (h1 : nommG lib gul t s p = some (Tone.zero a))
     (h2 : nommG lib gul t s q = some (Tone.zero b)) (h : a ≠ b) :
     nommG lib gul t s (.n5 p q) = some (Tone.zero (A 1)) := by
-  simp only [nommG, h1, h2, tbind_zero, eqCode, if_neg h]
+  simp only [nommG, h1, h2, tbind_zero, eqCode, ite_eq_right h]
 
 theorem ne_atoms {a b : Nat} (h : a ≠ b) : A a ≠ A b := fun e => h (Noun.atom.inj e)
 theorem ne_atom_cell {a : Nat} {x y : Noun} : A a ≠ C x y := fun e => Noun.noConfusion e
@@ -73,7 +73,7 @@ theorem ev_n7 {p q : Nomm} {s' v : Noun} (h1 : nommG lib gul t s p = some (Tone.
 theorem ev_n10 {a : Nat} {q w : Nomm} {tg x v : Noun} (ha : a ≠ 0) (h1 : nommG lib gul t s q = some (Tone.zero tg))
     (h2 : nommG lib gul t s w = some (Tone.zero x)) (h : edit? a x tg = some v) :
     nommG lib gul t s (.n10 a w q) = some (Tone.zero v) := by
-  simp only [nommG, if_neg ha, h1, h2, tbind_zero, h]; rfl
+  simp only [nommG, ite_eq_right ha, h1, h2, tbind_zero, h]; rfl
 
 theorem ev_n11s {tag : Nat} {q : Nomm} {body v : Noun} (h : nommG lib gul t s q = some (Tone.zero v)) :
     nommG lib gul t s (.n11s tag q body) = some (Tone.zero v) := by simp only [nommG, h]

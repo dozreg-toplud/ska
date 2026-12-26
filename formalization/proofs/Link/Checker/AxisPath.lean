@@ -50,7 +50,7 @@ theorem axisPathAcc_eq : ∀ (fuel axis : Nat) (acc : List Bool),
         | true => exact absurd (Nat.le_of_ble_eq_true h) (by omega)
       have hd : Nat.beq ((axis + 2) % 2) 1 = decide ((axis + 2) % 2 = 1) := by
         rcases Nat.mod_two_eq_zero_or_one (axis + 2) with h | h <;> rw [h] <;> rfl
-      rw [axisPathAcc, hb, cond_false, ih, hd, axisPathFuel_succ _ _ (by omega)]
+      rw [axisPathAcc, hb, Bool.cond_false, ih, hd, axisPathFuel_succ _ _ (by omega)]
       cases axisPathFuel fuel ((axis + 2) / 2) with
       | none => rfl
       | some path => simp only [Option.map_some, List.append_assoc, List.singleton_append]

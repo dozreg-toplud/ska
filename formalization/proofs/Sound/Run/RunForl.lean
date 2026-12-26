@@ -235,18 +235,18 @@ theorem forlS_blk {s : GenSf TM} (hok : StOK s) (r o : Nat) (hrc : HoonMap.get s
   have hu1 : unproxy s.g.cond (s.g.re + 1) = s.g.re + 1 := unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))
   have hur : unproxy s.g.cond r = r := unproxy_fix hrc
   refine ⟨?_, ?_, ?_⟩
-  · rw [forlS, get_unpM_emitS, if_neg (by show s.g.bo ≠ s.g.bo + 1 + 1; omega), get_unpM_emitS,
-      if_neg (by show s.g.bo ≠ s.g.bo + 1; omega), get_unpM_emitS]
+  · rw [forlS, get_unpM_emitS, ite_eq_right (by show s.g.bo ≠ s.g.bo + 1 + 1; omega), get_unpM_emitS,
+      ite_eq_right (by show s.g.bo ≠ s.g.bo + 1; omega), get_unpM_emitS]
     show (if s.g.bo = s.g.bo then some (⟨[unproxy s.g.cond r], [], Termin.hop (jmp0 o)⟩ : Blob) else _) = _
-    rw [if_pos rfl, hur]
-  · rw [forlS, get_unpM_emitS, if_neg (by show s.g.bo + 1 ≠ s.g.bo + 1 + 1; omega), get_unpM_emitS]
+    rw [ite_eq_left rfl, hur]
+  · rw [forlS, get_unpM_emitS, ite_eq_right (by show s.g.bo + 1 ≠ s.g.bo + 1 + 1; omega), get_unpM_emitS]
     show (if s.g.bo + 1 = s.g.bo + 1 then some (⟨[], [Pole.imm (A 0) (unproxy s.g.cond s.g.re)],
       Termin.hop ⟨[some (unproxy s.g.cond s.g.re)], s.g.bo⟩⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0]
+    rw [ite_eq_left rfl, hu0]
   · rw [forlS, get_unpM_emitS]
     show (if s.g.bo + 2 = s.g.bo + 2 then some (⟨[], [Pole.imm (A 1) (unproxy s.g.cond (s.g.re + 1))],
       Termin.hop ⟨[some (unproxy s.g.cond (s.g.re + 1))], s.g.bo⟩⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu1]
+    rw [ite_eq_left rfl, hu1]
 
 /-- (FORL) for one of the two blocks: the block `j` that puts `c` into the new register `ri` and hops to `barg`
 with it. -/
@@ -262,8 +262,8 @@ theorem forl_run_aux {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
         whole⟩ : Req)]).map (atO o) ++ E) := by
   have hfr : ∀ x, x < s.g.bo → HoonMap.get (unpM (forlS s r o).g) x = HoonMap.get (unpM s.g) x := by
     intro x hx
-    rw [forlS, get_unpM_emitS, if_neg (by show x ≠ s.g.bo + 1 + 1; omega), get_unpM_emitS,
-      if_neg (by show x ≠ s.g.bo + 1; omega), get_unpM_emitS, if_neg (by show x ≠ s.g.bo; omega)]
+    rw [forlS, get_unpM_emitS, ite_eq_right (by show x ≠ s.g.bo + 1 + 1; omega), get_unpM_emitS,
+      ite_eq_right (by show x ≠ s.g.bo + 1; omega), get_unpM_emitS, ite_eq_right (by show x ≠ s.g.bo; omega)]
     rfl
   cases hf : fills w.store S with
   | none =>
@@ -279,7 +279,7 @@ theorem forl_run_aux {s : GenSf TM} (hok : StOK s) (r o : Nat) (b : Blob)
       (by show j ≠ s.g.bo; omega) _ _ hblk (forlS_blk hok r o hrc).1 o b hb hpar w S _ E hE hF
       (HoonMap.put m1 ri (some c)) (HoonMap.put (HoonMap.put m1 ri (some c)) r (some c)) ?_ ?_ ?_
     · exact blockStep_imm_hopArg _ _ c ri s.g.bo j _ _ _ m1 _ (by rw [fills_atO]; exact hf)
-    · exact blockStep_arg_hop _ _ r ri o s.g.bo _ _ _ c (by rw [HoonMap.get_put, if_pos rfl]) (by omega)
+    · exact blockStep_arg_hop _ _ r ri o s.g.bo _ _ _ c (by rw [HoonMap.get_put, ite_eq_left rfl]) (by omega)
     · rw [fills_append, hf]
       show fills m1 [_] = _
       rw [fills_cons, fillReq_two]

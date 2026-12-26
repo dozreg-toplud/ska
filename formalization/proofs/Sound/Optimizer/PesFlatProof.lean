@@ -221,7 +221,7 @@ theorem pesFlat : Opt.PesFlat := by
   · -- no request: the blocks of before, block 0 fills more
     have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', o) : CM TM (Need × Nat)) else _) g1 =
         some ((nd, first), g5) := hrun
-    rw [if_pos c] at hrun'
+    rw [ite_eq_left c] at hrun'
     have e2 : some ((nd', o), g1) = some ((nd, first), g5) := hrun'
     cases e2
     have hreq : req1 = [] := by
@@ -245,7 +245,7 @@ theorem pesFlat : Opt.PesFlat := by
   · -- requests: the block `fail` and the chain of the tries
     have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', o) : CM TM (Need × Nat)) else _) g1 =
         some ((nd, first), g5) := hrun
-    rw [if_neg c] at hrun'
+    rw [ite_eq_right c] at hrun'
     obtain ⟨⟨wal, kon, rub⟩, g2, hS, hrun'⟩ := bindO_some hrun'
     obtain ⟨fail, g3, hE, hrun'⟩ := bindO_some hrun'
     obtain ⟨first', g5', hfold, hrun'⟩ := bindO_some hrun'
@@ -268,7 +268,7 @@ theorem pesFlat : Opt.PesFlat := by
       rw [hget3] at hx
       by_cases cx : x = g2.bo
       · omega
-      · rw [if_neg cx, hb2] at hx; have := hlab x bl hx; omega
+      · rw [ite_eq_right cx, hb2] at hx; have := hlab x bl hx; omega
     have hreqne : ∃ rm ∈ req1, rm.2 ≠ Need.none := by
       cases hq : req1 with
       | nil => exact absurd (Or.inl hq) c
@@ -285,7 +285,7 @@ theorem pesFlat : Opt.PesFlat := by
       (fun rm hrm => by have := givlt rm.1 (W.src rm hrm).1; omega)
     have hbo5 : g3.bo < g5.bo := hlt hreqne
     have hfirst' : first = g5.bo - 1 := by
-      rw [hfirst]; unfold prevL; rw [if_neg (by omega)]
+      rw [hfirst]; unfold prevL; rw [ite_eq_right (by omega)]
     have c5 : g5.cond = g4.cond := S.cond.trans (hc3.trans (c2.trans c1))
     have hre35 : g3.re ≤ g5.re := S.re
     have hd5 : g5.drop = false := S.drop.trans (hd3.trans hd2)
@@ -304,9 +304,9 @@ theorem pesFlat : Opt.PesFlat := by
       rw [e0, SP.zero] at hbt; cases hbt
     -- the blocks of the new state
     have K1 : ∀ x, x < g2.bo → HoonMap.get g5.blocks x = HoonMap.get g4.blocks x := fun x hx => by
-      rw [S.keep x (by omega), hget3, if_neg (by omega), hb2]
+      rw [S.keep x (by omega), hget3, ite_eq_right (by omega), hb2]
     have K2 : HoonMap.get g5.blocks g2.bo = some ⟨[], kon, jumpOpR b rin (some rub) []⟩ := by
-      rw [S.keep g2.bo (by omega), hget3, if_pos rfl]
+      rw [S.keep g2.bo (by omega), hget3, ite_eq_left rfl]
     have tri : ∀ k bl, HoonMap.get g5.blocks k = some bl → (k < g2.bo ∧ HoonMap.get g4.blocks k = some bl) ∨
         (k = g2.bo ∧ bl = ⟨[], kon, jumpOpR b rin (some rub) []⟩) ∨ g3.bo ≤ k := by
       intro k bl hk

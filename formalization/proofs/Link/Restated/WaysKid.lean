@@ -55,10 +55,10 @@ theorem find_map_same (kid : WayKid S) (f : Nat) (v : KidVal S) (hh : kidHas kid
   | nil => simp [kidHas] at hh
   | cons a t ih =>
     by_cases ha : (a.1 == f) = true
-    · simp only [List.map_cons, List.find?_cons, ha, if_true, beq_self_eq_true]
+    · simp only [List.map_cons, List.find?_cons, ha, ite_true, beq_self_eq_true]
     · have ha' : (a.1 == f) = false := by simpa using ha
       have ht : kidHas t f = true := by simpa [kidHas, ha'] using hh
-      simp only [List.map_cons, List.find?_cons, ha', Bool.false_eq_true, if_false]
+      simp only [List.map_cons, List.find?_cons, ha', Bool.false_eq_true, ite_false]
       exact ih ht
 
 theorem find_map_other (kid : WayKid S) (f f' : Nat) (v : KidVal S) (hf : f' ≠ f) :
@@ -71,10 +71,10 @@ theorem find_map_other (kid : WayKid S) (f f' : Nat) (v : KidVal S) (hf : f' ≠
     · have e : a.1 = f := by simpa using ha
       have h1 : (f == f') = false := by simpa using (fun h : f = f' => hf h.symm)
       have h2 : (a.1 == f') = false := by rw [e]; exact h1
-      simp only [List.map_cons, ha, if_true, List.find?_cons, h1, h2]
+      simp only [List.map_cons, ha, ite_true, List.find?_cons, h1, h2]
       exact ih
     · have ha' : (a.1 == f) = false := by simpa using ha
-      simp only [List.map_cons, List.find?_cons, ha', Bool.false_eq_true, if_false]
+      simp only [List.map_cons, List.find?_cons, ha', Bool.false_eq_true, ite_false]
       cases (a.1 == f') with
       | false => exact ih
       | true => rfl
@@ -88,11 +88,11 @@ theorem KidOf.put {m : Map (KidVal S)} {kid : WayKid S} (h : KidOf m kid) (f : N
   by_cases hf : f' = f
   · subst hf
     by_cases hh : kidHas kid f' = true
-    · simp only [hh, if_true, find_map_same kid f' v hh, Option.map_some]
+    · simp only [hh, ite_true, find_map_same kid f' v hh, Option.map_some]
     · have hh' : kidHas kid f' = false := by simpa using hh
       simp [hh', List.find?_cons]
   · by_cases hh : kidHas kid f = true
-    · simp only [hf, hh, if_true, if_false, find_map_other kid f f' v hf]
+    · simp only [hf, hh, ite_true, ite_false, find_map_other kid f f' v hf]
     · have hh' : kidHas kid f = false := by simpa using hh
       have h1 : (f == f') = false := by simpa using (fun e : f = f' => hf e.symm)
       simp [hf, hh', List.find?_cons, h1]

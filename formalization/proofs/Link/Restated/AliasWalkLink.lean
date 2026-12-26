@@ -66,11 +66,11 @@ theorem entryLoopT_range (nargs : Nat) : ∀ (k r : Nat) (info : TreapMap mugF (
       = some ((List.range' r k).foldl (fun m r => HoonMap.put m r InfoRegT.bunt) info)
   | 0, r, info, h => by
     unfold entryLoopT
-    rw [if_pos (by omega)]
+    rw [ite_eq_left (by omega)]
     rfl
   | k + 1, r, info, h => by
     unfold entryLoopT
-    rw [if_neg (by omega), entryLoopT_range nargs k (r + 1) _ (by omega)]
+    rw [ite_eq_right (by omega), entryLoopT_range nargs k (r + 1) _ (by omega)]
     rfl
 
 /-- **The trap returns the restated function's `entryInfoT`** from `r = 0` and the empty map. -/
@@ -261,8 +261,8 @@ theorem fs_shape (s : FinMap Nat Unit) :
 theorem wut_setNoun (s : FinMap Nat Unit) :
     wut (Treap.setNoun s) = if Treap.tap s = [] then A 1 else A 0 := by
   rcases fs_shape s with ⟨h1, h2⟩ | ⟨l, r, h1, h2⟩
-  · rw [h1, if_pos (List.isEmpty_iff.1 h2)]; rfl
-  · rw [h1, if_neg (fun e => by rw [e] at h2; cases h2)]; rfl
+  · rw [h1, ite_eq_left (List.isEmpty_iff.1 h2)]; rfl
+  · rw [h1, ite_eq_right (fun e => by rw [e] at h2; cases h2)]; rfl
 
 /-- `n.res` of a set of registers that is not `~`: the restated function's `rootOf`. -/
 theorem slot2_setNoun (s : FinMap Nat Unit) (h : ¬ Treap.tap s = []) :

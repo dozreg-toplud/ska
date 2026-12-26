@@ -601,14 +601,14 @@ theorem FamHome.recordsN {sa : GenSf TM} {po : Nat} {c : SoftCall} (hc : HoonMap
       fun o => HoonMap.get_put _ _ _ _
     obtain ⟨hm, grm, kpm⟩ := FamHome.recordsN hc R'
       (⟨sa.g, HoonMap.put sa.soft po { c with req := R' ++ c.req }, sa.sofp⟩ : GenSf TM) h hap rfl
-      (by show HoonMap.get (HoonMap.put sa.soft po _) po = _; rw [hgetm, if_pos rfl])
-      (fun o ho => by show HoonMap.get (HoonMap.put sa.soft po _) o = _; rw [hgetm, if_neg ho])
+      (by show HoonMap.get (HoonMap.put sa.soft po _) po = _; rw [hgetm, ite_eq_left rfl])
+      (fun o ho => by show HoonMap.get (HoonMap.put sa.soft po _) o = _; rw [hgetm, ite_eq_right ho])
       (fun z' hz' => hsrc z' (List.mem_cons_of_mem _ hz'))
       (fun z1 hz1 z2 hz2 => hsn z1 (List.mem_cons_of_mem _ hz1) z2 (List.mem_cons_of_mem _ hz2))
       (fun z' hz' => hned z' (List.mem_cons_of_mem _ hz'))
     have hcm : HoonMap.get (⟨sa.g, HoonMap.put sa.soft po { c with req := R' ++ c.req }, sa.sofp⟩ : GenSf TM).soft
         po = some { c with req := R' ++ c.req } := by
-      show HoonMap.get (HoonMap.put sa.soft po _) po = _; rw [hgetm, if_pos rfl]
+      show HoonMap.get (HoonMap.put sa.soft po _) po = _; rw [hgetm, ite_eq_left rfl]
     have hzR : z ∈ z :: R' := List.mem_cons_self ..
     have hapm : BondApart (⟨sa.g, HoonMap.put sa.soft po { c with req := R' ++ c.req }, sa.sofp⟩ : GenSf TM) := by
       intro o e o' e' he he' hne hh
@@ -618,19 +618,19 @@ theorem FamHome.recordsN {sa : GenSf TM} {po : Nat} {c : SoftCall} (hc : HoonMap
       have hex : ∃ e0, HoonMap.get sa.soft o' = some e0 := by
         by_cases ho' : o' = po
         · exact ⟨c, by rw [ho']; exact hc⟩
-        · rw [if_neg ho'] at he2; exact ⟨e', he2⟩
+        · rw [ite_eq_right ho'] at he2; exact ⟨e', he2⟩
       obtain ⟨e0, he0⟩ := hex
       by_cases ho : o = po
-      · rw [if_pos ho] at he1
+      · rw [ite_eq_left ho] at he1
         cases he1
         exact hap o c o' e0 (by rw [ho]; exact hc) he0 hne hh
-      · rw [if_neg ho] at he1
+      · rw [ite_eq_right ho] at he1
         exact hap o e o' e0 he1 he0 hne hh
     obtain ⟨hb, grb, kpb⟩ := hm.recordNW (sb := sb) hapm hg (q := z) hcm hpo
       (fun o ho => by
         rw [hoth o ho]
         show _ = HoonMap.get (HoonMap.put sa.soft po _) o
-        rw [hgetm, if_neg ho])
+        rw [hgetm, ite_eq_right ho])
       (fun o e' he' hf => by
         rcases kpm o e' _ he' hf with ⟨e, he, hfe⟩ | ⟨_, z', hz', hx⟩
         · exact hsrc z hzR o e he hfe
@@ -648,14 +648,14 @@ theorem FamHome.recordsN {sa : GenSf TM} {po : Nat} {c : SoftCall} (hc : HoonMap
             have he1 : HoonMap.get (HoonMap.put sa.soft po { c with req := R' ++ c.req }) y = some e' := he'
             rw [hgetm] at he1
             by_cases hy : y = po
-            · rw [if_pos hy] at he1
+            · rw [ite_eq_left hy] at he1
               cases he1
               obtain ⟨a, b, d⟩ := U.call po c hc
               refine ⟨a, b, fun q hq => ?_⟩
               rcases List.mem_append.1 hq with hq | hq
               · exact ⟨hsn q (List.mem_cons_of_mem _ hq) z hzR x hx, fun hxq => hex ⟨q, hq, hxq⟩⟩
               · exact d q hq
-            · rw [if_neg hy] at he1
+            · rw [ite_eq_right hy] at he1
               exact U.call y e' he1)
     refine ⟨hb, fun o e x he hf => ?_, fun o e' x he' hf => ?_⟩
     · obtain ⟨e1, he1, hf1⟩ := grm o e x he hf

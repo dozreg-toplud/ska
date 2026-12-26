@@ -112,10 +112,10 @@ theorem midView_same {g g' : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre pre' :
   intro k b' hb'
   unfold midView at hb' ⊢
   by_cases h0 : k = 0
-  · rw [if_pos h0] at hb' ⊢
+  · rw [ite_eq_left h0] at hb' ⊢
     cases hb'
     exact ⟨_, rfl, rfl, rfl⟩
-  · rw [if_neg h0] at hb' ⊢
+  · rw [ite_eq_right h0] at hb' ⊢
     cases hg : HoonMap.get g'.blocks k with
     | none => rw [hg] at hb'; cases hb'
     | some b =>

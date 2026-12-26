@@ -266,7 +266,7 @@ theorem frameCount_pos {k : TKey} : ∀ {g : List (Option TKey)}, some k ∈ g �
   | f :: g, h => by
     unfold frameCount
     rcases List.mem_cons.mp h with h | h
-    · subst h; simp only [if_true]; omega
+    · subst h; simp only [ite_true]; omega
     · have := frameCount_pos h; omega
 
 /-- The rule at a block's start only adds to the unsafe keys. -/

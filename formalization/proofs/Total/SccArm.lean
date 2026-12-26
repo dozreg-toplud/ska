@@ -98,11 +98,11 @@ theorem get_foldl_read {α : Type} (t : Drv.Tbl α) : ∀ (l : List Bell) (acc :
       | some v =>
         simp only [hb, Treap.get_put] at h1
         by_cases e : k = b
-        · rw [if_pos e] at h1
+        · rw [ite_eq_left e] at h1
           cases h1
           subst e
           exact Or.inl hb
-        · rw [if_neg e] at h1
+        · rw [ite_eq_right e] at h1
           exact Or.inr h1
 
 theorem get_foldl_read_some {α : Type} (t : Drv.Tbl α) : ∀ (l : List Bell) (acc : M Bell α) (k : Bell) (s : α),
@@ -117,7 +117,7 @@ theorem get_foldl_read_some {α : Type} (t : Drv.Tbl α) : ∀ (l : List Bell) (
     by_cases e : k = b
     · subst e
       right
-      simp only [ht, Treap.get_put, if_true]
+      simp only [ht, Treap.get_put, ite_true]
     · rcases h with h | h
       · exact Or.inl ((List.mem_cons.mp h).resolve_left e)
       · right
@@ -125,7 +125,7 @@ theorem get_foldl_read_some {α : Type} (t : Drv.Tbl α) : ∀ (l : List Bell) (
         | none => exact h
         | some v =>
           show Treap.get (Treap.put acc b v) k = some s
-          rw [Treap.get_put, if_neg e]
+          rw [Treap.get_put, ite_eq_right e]
           exact h
 
 /-- An entry of `readMembers` is an entry of the table. -/

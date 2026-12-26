@@ -54,7 +54,7 @@ theorem softDone_text (lib : Lib) {bat pay cN sofs : Noun} (g : GenSf (TreapMap 
       minkR lib gul tr (C bat (C (genSfNoun g cN sofs) pay)) formula1
         = some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN sofs))) := by
   intro g' h gul tr
-  simp only [softDone, hrun, Bool.false_eq_true, if_false, Option.map_eq_some_iff] at h
+  simp only [softDone, hrun, Bool.false_eq_true, ite_false, Option.map_eq_some_iff] at h
   obtain ⟨rs, h1, rfl⟩ := h
   exact «s6/comp/$/soft-done».link lib rfl hl2 (softEmit_se lib hctxE hl2 hl1) g.g rs hctx hrun h1 gul tr
 

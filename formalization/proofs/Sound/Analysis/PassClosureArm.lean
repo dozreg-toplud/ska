@@ -177,10 +177,10 @@ theorem popGo_C {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R),
         · rename_i h; rw [h]; exact hc.stk_key top (by rw [hl]; exact List.mem_cons_self)
         · exact hc.g_key i d hi'
     by_cases e : top = id
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       cases h
       exact c2
-    · rw [if_neg e] at h
+    · rw [ite_eq_right e] at h
       exact popGo_C rest st2 st' rfl c2 h
 
 theorem pop_C {id : Ident} {st st' : SkaState M R} (hc : ClInv G st) (h : pop id st = some st') : ClInv G st' :=
@@ -343,9 +343,9 @@ theorem memberStep_C {run : RunGo M R} {mem : MemGo M R} (hrun : RunC G run) (hm
     split at e
     · exact hmem _ _ _ _ _ _ hc e
     · by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact key _ e rfl rfl rfl rfl
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact key _ e rfl rfl rfl rfl
 
 theorem passStep_C {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemC G mem)

@@ -395,12 +395,12 @@ theorem finalFold_spec (E : BEnv M) (st : BSt M) :
       · simp only [Treap.has, Treap.gut, Treap.get_put] at h
         by_cases hc : c = e.1
         · subst hc
-          simp only [if_true, Option.getD_some, Treap.get_put] at h
+          simp only [ite_true, Option.getD_some, Treap.get_put] at h
           split at h
           · rename_i hv'
             exact Or.inr ⟨e, List.mem_cons_self, rfl, hv'⟩
           · exact Or.inl (by simp only [Treap.has, Treap.gut]; exact h)
-        · rw [if_neg hc] at h
+        · rw [ite_eq_right hc] at h
           exact Or.inl (by simp only [Treap.has, Treap.gut]; exact h)
       · exact Or.inr ⟨e', List.mem_cons_of_mem _ he', h⟩
 

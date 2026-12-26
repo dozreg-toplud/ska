@@ -85,7 +85,7 @@ theorem meetO_comm {α : Type} [DecidableEq α] (x y : Option α) : meetO x y = 
   unfold meetO
   by_cases h : x = y
   · subst h; rfl
-  · rw [if_neg h, if_neg (Ne.symm h)]
+  · rw [ite_eq_right h, ite_eq_right (Ne.symm h)]
 
 theorem meetO_idem {α : Type} [DecidableEq α] (x : Option α) : meetO x x = x := by
   unfold meetO; simp
@@ -100,7 +100,7 @@ theorem meetO_assoc {α : Type} [DecidableEq α] (x y z : Option α) :
     · simp [h2]; exact fun h => h.symm
   · by_cases h2 : y = z
     · subst h2; simp [h1]
-    · rw [if_neg h1, if_neg h2]
+    · rw [ite_eq_right h1, ite_eq_right h2]
       by_cases h3 : x = none
       · subst h3; simp
       · simp [h3]
@@ -161,12 +161,12 @@ theorem loobC_joinReg (a b : InfoReg) : (joinReg a b).loobC = (a.loobC && b.loob
   rw [e1]
   by_cases h : a.hasImm = b.hasImm
   · have e2 : (joinReg a b).loobImm = a.loobImm :=
-      loobImm_congr (by rw [joinReg_hasImm]; unfold meetO; rw [if_pos h])
+      loobImm_congr (by rw [joinReg_hasImm]; unfold meetO; rw [ite_eq_left h])
     have e3 := loobImm_congr h
     rw [e2, ← e3]
     cases a.loobImm <;> simp
   · have e2 : (joinReg a b).loobImm = false := by
-      unfold InfoReg.loobImm; rw [joinReg_hasImm]; unfold meetO; rw [if_neg h]
+      unfold InfoReg.loobImm; rw [joinReg_hasImm]; unfold meetO; rw [ite_eq_right h]
     rw [e2]; simp
 
 theorem joinReg_congr {a a' b b' : InfoReg} (ha : InfoEq a a') (hb : InfoEq b b') :
@@ -214,8 +214,8 @@ theorem joinReg_idem (a : InfoReg) : InfoEq (joinReg a a) a where
 theorem joinRegE_eq (a b : InfoReg) : InfoEq (joinRegE a b) (joinReg a b) := by
   unfold joinRegE
   by_cases h : a = b
-  · subst h; rw [if_pos rfl]; exact (joinReg_idem a).symm
-  · rw [if_neg h]; exact InfoEq.refl _
+  · subst h; rw [ite_eq_left rfl]; exact (joinReg_idem a).symm
+  · rw [ite_eq_right h]; exact InfoEq.refl _
 
 theorem joinRegE_congr {a a' b b' : InfoReg} (ha : InfoEq a a') (hb : InfoEq b b') :
     InfoEq (joinRegE a b) (joinRegE a' b') :=
@@ -496,8 +496,8 @@ theorem updA_eq {a a' : AInfo} (h : AInfoEq a a') (x : Nat) {v v' : InfoReg} (hv
     AInfoEq (updA a x (some v)) (updA a' x (some v')) := fun k => by
   unfold updA
   by_cases e : k = x
-  · rw [if_pos e, if_pos e]; exact hv
-  · rw [if_neg e, if_neg e]; exact h k
+  · rw [ite_eq_left e, ite_eq_left e]; exact hv
+  · rw [ite_eq_right e, ite_eq_right e]; exact h k
 
 /-- **The parameter loop under a permutation of the edges** and related facts. -/
 theorem aliasPars_perm (g : AGen Map) :

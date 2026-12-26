@@ -193,7 +193,7 @@ theorem classNF_may {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb
           ((orderM T (tapKeys sc)).getD []) (C (A 0) (Frame.cacheNoun c))).bind
         (classNF L T sc codeN jetsN jhN outC c ((orderM T (tapKeys sc)).getD [])).mayK := by
   conv => lhs; arg 2; rw [fol3_skel]
-  rw [csi_miss_run hl2 L T hT sc formula3 codeN jetsN jhN c hmiss, if_neg (by rw [hal]; decide)]
+  rw [csi_miss_run hl2 L T hT sc formula3 codeN jetsN jhN c hmiss, ite_eq_right (by rw [hal]; decide)]
   have hS0 : slot? 8388607 (fixS (C csiFinBody (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))
       (C (C csiMemBody (C csiMemBunt (memCtxP L T sc formula3 codeN jetsN jhN outC c)))
         (memCtxP L T sc formula3 codeN jetsN jhN outC c))))

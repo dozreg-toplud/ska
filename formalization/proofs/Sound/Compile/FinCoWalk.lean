@@ -160,8 +160,8 @@ theorem WkC.of_gate {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s' : G
     fun o e he m hm => ?_, fun o m hm => ?_, fun o z hz => ?_, fun o z hz y hy m v hm => ?_, fun o e he => ?_⟩
   · rw [hG.soft o]
     by_cases h : o = sp.o
-    · subst h; rw [if_pos rfl, hc]; simp
-    · rw [if_neg h]
+    · subst h; rw [ite_eq_left rfl, hc]; simp
+    · rw [ite_eq_right h]
       cases HoonMap.get s.soft o <;> simp [h]
   · have h1 : x ≠ sp.o := fun e => by rw [e, hc] at hxs; cases hxs
     have h2 : ([⟨l, su, subj, whole⟩] : List Req).filter (·.o == x) = [] := filter_o_nil (fun q hq e => by
@@ -170,36 +170,36 @@ theorem WkC.of_gate {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s' : G
       have e' : l = x := e
       rw [← e', hp] at hxp; cases hxp)
     rw [h2]
-    simp only [if_neg h1, List.map_nil]
+    simp only [ite_eq_right h1, List.map_nil]
     exact @OpsSem.nil _ _ N P
   · by_cases h : o = sp.o
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       have hid : K.map (renPole (unproxy s.g.cond)) = K := by
         have : K.map (renPole (unproxy s.g.cond)) = K.map id := List.map_congr_left (fun p hp' =>
           renPole_id _ p (fun r hr => unproxy_fix (hfix r (hG.kreg p hp' r hr))))
         rw [this, List.map_id]
       rw [hid]
       exact hG.ksem m hm
-    · simp only [if_neg h, List.map_nil]; rfl
+    · simp only [ite_eq_right h, List.map_nil]; rfl
   · by_cases h : o = sp.o
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       exact wr_keeps (D := fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)) hPw KB m hG.kb hm
-    · simp only [if_neg h]; exact hm
+    · simp only [ite_eq_right h]; exact hm
   · by_cases h : o = sp.o
-    · simp only [if_pos h] at hz
+    · simp only [ite_eq_left h] at hz
       exact (hG.recs z hz).1
-    · simp only [if_neg h] at hz; cases hz
+    · simp only [ite_eq_right h] at hz; cases hz
   · by_cases h : o = sp.o
-    · simp only [if_pos h] at hz
+    · simp only [ite_eq_left h] at hz
       exact hPw m y v hm ((hG.recs z hz).2 y hy)
-    · simp only [if_neg h] at hz; cases hz
+    · simp only [ite_eq_right h] at hz; cases hz
   · by_cases h : o = sp.o
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       subst h
       have hec : e = c := by rw [hc] at he; exact (Option.some.inj he).symm
       subst hec
       have hb : atBond s sp.o ⟨l, su, subj, whole⟩ = true := by simp [atBond, hp]
-      refine ⟨[⟨subj, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩], by rw [pend_one, if_pos hb, hT]; rfl,
+      refine ⟨[⟨subj, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩], by rw [pend_one, ite_eq_left hb, hT]; rfl,
         fun q hq => ?_, fun u m hu hm => ?_⟩
       · exact (hG.kb q hq).imp (fun h1 => ⟨_, List.mem_singleton.2 rfl, h1⟩) id
       · obtain ⟨AR, h1, h2, h3⟩ := hG.cut u m hu hm
@@ -210,8 +210,8 @@ theorem WkC.of_gate {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s' : G
     · have hb : atBond s o ⟨l, su, subj, whole⟩ = false := by
         simp [atBond, hp]; exact fun e' => h e'.symm
       refine ⟨[], by rw [pend_one, hb]; simp, fun q hq => ?_, fun u m _ _ => ?_⟩
-      · simp only [if_neg h] at hq; cases hq
-      · simp only [if_neg h]
+      · simp only [ite_eq_right h] at hq; cases hq
+      · simp only [ite_eq_right h]
         exact ⟨[], rfl, fun x hx => (by obtain ⟨t, ht, _⟩ := hx; cases ht), CutRel.same _ _⟩
 
 /-- **Two walks one after the other**, over requests apart in their registers, which are below `re-gen`. -/
@@ -340,13 +340,13 @@ theorem wkC_entry {N : Nat} {nedF : Need} {less : Cape} {d subj : Noun} {o : Nat
   rcases hE with ⟨hp, hs, hlf⟩ | ⟨sp, c, hp, hc, hnl⟩
   · obtain ⟨g', hg, rfl⟩ := coerceLazyS_block hp h
     have hg' : coerceGateF nedF less o su s.g = some ((), g') := by
-      unfold coerceGateF; rw [if_pos hlf]; exact hg
+      unfold coerceGateF; rw [ite_eq_left hlf]; exact hg
     obtain ⟨⟨fe, K, _, w⟩, _⟩ := coerce_gate N nedF less d subj hcn hfc o su s.g g' hg' hJ hw
     exact ⟨fe, K, _, _, WkC.of_wk w hw.ck hp hs⟩
   · have hPw : ∀ (m : Regs) (x : Nat) (w : Noun), Holds nedF subj m → x ∉ flattenNeed nedF →
         Holds nedF subj (HoonMap.put m x (some w)) := fun m x w hm hx =>
       Holds.congr nedF subj m _ (fun y hy => by
-        rw [HoonMap.get_put, if_neg (fun e => hx (by rw [← e]; exact hy))]) hm
+        rw [HoonMap.get_put, ite_eq_right (fun e => hx (by rw [← e]; exact hy))]) hm
     have hlt : ∀ x ∈ flattenNeed su.ned, x < N := fun x hx => hw.lt x (hmem x hx)
     obtain ⟨K, KB, R, hG⟩ := coerceGate_soft (List.range N) c.sur c.b.less (P := fun a => Holds nedF subj a)
       h hw.drop hp hc hcn hfc hfit (fun m hm => hm) hnl

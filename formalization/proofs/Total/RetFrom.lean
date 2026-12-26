@@ -71,7 +71,7 @@ theorem softLook_true {p : SoftPart} {lok : LS} :
   unfold softLook
   by_cases h : p.node = 0
   · simp [h]
-  · rw [if_neg h, allO_true]
+  · rw [ite_eq_right h, allO_true]
     simp only [h, false_or, LookOK]
     constructor
     · intro H a ha
@@ -173,7 +173,7 @@ theorem softLook_from {ax : Nat} (hax : 2 ≤ ax) {p : SoftPart} (hp : p.node = 
   · exact Or.inl hn
   · right
     show LookOK (if p.node = 0 then 1 else Hoon.pegF ax p.pre) sur'.lok
-    rw [if_neg hn]
+    rw [ite_eq_right hn]
     exact lookOK_from hax (Nat.pos_of_ne_zero (hp.resolve_left hn)) hf (h.resolve_left hn)
 
 /-! ## `+from` entry by entry -/
@@ -267,7 +267,7 @@ theorem softFromEnt_sharp (ax : Nat) {e : LazyEnt LS} {s : GenSf TM} (h : SoftSa
     refine Ret.bind (P := fun q s' => p = q ∧ s = s') ⟨p, s, by simp [softSaneGot, hq, hl], rfl, rfl⟩
       fun q s2 h2 => ?_
     obtain ⟨rfl, rfl⟩ := h2
-    simp only [if_neg hz]
+    simp only [ite_eq_right hz]
     refine Ret.bind (P := fun _ s' => s' = { s with sofp := HoonMap.del s.sofp e.o }) ⟨(), _, rfl, rfl⟩
       fun _ s3 h3 => ?_
     subst h3
@@ -275,12 +275,12 @@ theorem softFromEnt_sharp (ax : Nat) {e : LazyEnt LS} {s : GenSf TM} (h : SoftSa
     obtain ⟨rfl, rfl⟩ := h4
     refine Ret.pure (Or.inr ⟨p, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩)
     · show HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo _) s.g.bo = _
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
     · show HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo _) e.o = _
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt ho), HoonMap.get_del, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt ho), HoonMap.get_del, ite_eq_left rfl]
     · intro l h1 h2
       show HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo _) l = _
-      rw [HoonMap.get_put, if_neg h1, HoonMap.get_del, if_neg h2]
+      rw [HoonMap.get_put, ite_eq_right h1, HoonMap.get_del, ite_eq_right h2]
 
 /-- **The `spin` of `+soft-from`, entry by entry**: under (SOFT-SANE), with every entry below `bo-gen` and no two
 entries at one soft label. -/
@@ -458,7 +458,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
           · exact Or.inl hn0
           · right
             show (if p.node = 0 then 1 else Hoon.pegF ax p.pre) ≠ 0
-            rw [if_neg hn0]
+            rw [ite_eq_right hn0]
             have := mpeg_pos (a := ax) (by omega) (Nat.pos_of_ne_zero (hpp.resolve_left hn0))
             omega
       · rcases hcase with ⟨hn, eo⟩ | ⟨p, hp, _, hgp⟩

@@ -61,14 +61,14 @@ theorem chase_chases (bl : TM Blob) (br : Bool) : ∀ (j j' : Jmp), chase bl br 
     simp only [Option.bind_eq_bind, Option.bind_some] at h
     by_cases hbp : bypassable br b = true
     · obtain ⟨t, rfl⟩ := bypassable_shape hbp
-      simp only [hbp, if_true] at h
+      simp only [hbp, ite_true] at h
       by_cases ha : j.args = []
-      · rw [if_pos ha] at h; exact Chases.step hb hbp ha (ih t j' h)
-      · rw [if_neg ha] at h; cases h
+      · rw [ite_eq_left ha] at h; exact Chases.step hb hbp ha (ih t j' h)
+      · rw [ite_eq_right ha] at h; cases h
     · have hbf : bypassable br b = false := by simpa using hbp
       have e : some j = some j' := by
         split at h
-        · rw [if_neg hbp] at h; exact h
+        · rw [ite_eq_right hbp] at h; exact h
         · exact h
       cases e
       exact Chases.stop hb hbf
@@ -163,8 +163,8 @@ theorem finStep_chase (O : Oracle σ) (scry : Noun) (bl : TM Blob) (F : Nat → 
           | some y =>
             simp only [Option.bind_some]
             by_cases hxy : x = y
-            · rw [if_pos hxy, if_pos hxy]; exact ⟨rfl, rfl, rfl, true, z, z', rfl, rfl, chase_chases bl true z z' hz⟩
-            · rw [if_neg hxy, if_neg hxy]; exact ⟨rfl, rfl, rfl, true, o, o', rfl, rfl, chase_chases bl true o o' ho⟩
+            · rw [ite_eq_left hxy, ite_eq_left hxy]; exact ⟨rfl, rfl, rfl, true, z, z', rfl, rfl, chase_chases bl true z z' hz⟩
+            · rw [ite_eq_right hxy, ite_eq_right hxy]; exact ⟨rfl, rfl, rfl, true, o, o', rfl, rfl, chase_chases bl true o o' ho⟩
   | brn s z o =>
     simp only [chaseFin] at h
     cases hz : chase bl true z with
@@ -182,11 +182,11 @@ theorem finStep_chase (O : Oracle σ) (scry : Noun) (bl : TM Blob) (F : Nat → 
         | some v =>
           simp only [Option.bind_some]
           by_cases h0 : v = A 0
-          · rw [if_pos h0, if_pos h0]; exact ⟨rfl, rfl, rfl, true, z, z', rfl, rfl, chase_chases bl true z z' hz⟩
-          · rw [if_neg h0, if_neg h0]
+          · rw [ite_eq_left h0, ite_eq_left h0]; exact ⟨rfl, rfl, rfl, true, z, z', rfl, rfl, chase_chases bl true z z' hz⟩
+          · rw [ite_eq_right h0, ite_eq_right h0]
             by_cases h1 : v = A 1
-            · rw [if_pos h1, if_pos h1]; exact ⟨rfl, rfl, rfl, true, o, o', rfl, rfl, chase_chases bl true o o' ho⟩
-            · rw [if_neg h1, if_neg h1]; exact rfl
+            · rw [ite_eq_left h1, ite_eq_left h1]; exact ⟨rfl, rfl, rfl, true, o, o', rfl, rfl, chase_chases bl true o o' ho⟩
+            · rw [ite_eq_right h1, ite_eq_right h1]; exact rfl
   | brz s z o =>
     simp only [chaseFin] at h
     cases hz : chase bl true z with
@@ -204,8 +204,8 @@ theorem finStep_chase (O : Oracle σ) (scry : Noun) (bl : TM Blob) (F : Nat → 
         | some v =>
           simp only [Option.bind_some]
           by_cases h0 : v = A 0
-          · rw [if_pos h0, if_pos h0]; exact ⟨rfl, rfl, rfl, true, z, z', rfl, rfl, chase_chases bl true z z' hz⟩
-          · rw [if_neg h0, if_neg h0]; exact ⟨rfl, rfl, rfl, true, o, o', rfl, rfl, chase_chases bl true o o' ho⟩
+          · rw [ite_eq_left h0, ite_eq_left h0]; exact ⟨rfl, rfl, rfl, true, z, z', rfl, rfl, chase_chases bl true z z' hz⟩
+          · rw [ite_eq_right h0, ite_eq_right h0]; exact ⟨rfl, rfl, rfl, true, o, o', rfl, rfl, chase_chases bl true o o' ho⟩
   | hop t =>
     simp only [chaseFin] at h
     cases ht : chase bl false t with

@@ -119,11 +119,11 @@ theorem lookPath_reM : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
       · have hnl : n.isLax = false := by simpa using hl
         rw [lookPath_step n hnl axe h1]
         by_cases hc : cap axe = 2
-        · rw [if_pos hc]
+        · rw [ite_eq_left hc]
           exact ReM.bind (lookPath_reM (mas axe) hm _ lop) fun x => by
             obtain ⟨x1, l1⟩ := x
             exact ReM.pure _
-        · rw [if_neg hc]
+        · rw [ite_eq_right hc]
           exact ReM.bind (lookPath_reM (mas axe) hm _ lop) fun x => by
             obtain ⟨x1, l1⟩ := x
             exact ReM.pure _
@@ -139,11 +139,11 @@ theorem lookFold_reM : ∀ (l : List Nat) (n : Need × List Pole), ReM (lookFold
   | a :: l, n => ReM.bind (by
       unfold lookStep
       by_cases e1 : a = 1
-      · rw [if_pos e1]; exact ReM.pure _
-      · rw [if_neg e1]
+      · rw [ite_eq_left e1]; exact ReM.pure _
+      · rw [ite_eq_right e1]
         by_cases e0 : a = 0
-        · rw [if_pos e0]; exact ReM.none
-        · rw [if_neg e0]; exact lookPath_reM a (by omega) _ _) fun n1 => lookFold_reM l n1
+        · rw [ite_eq_left e0]; exact ReM.none
+        · rw [ite_eq_right e0]; exact lookPath_reM a (by omega) _ _) fun n1 => lookFold_reM l n1
 
 /-- `+sure-require-look` takes registers only. -/
 theorem sureRequireLook_reM (sur : Sure LS) : ReM (sureRequireLook sur : CM TM (Need × List Pole)) := by
@@ -202,10 +202,10 @@ theorem addOps_coKeeps {o : Nat} {ops : List Pole} {s : GenSf TM} {g' : Gen TM} 
     (h : addOps o ops s.g = some (u, g')) : CoKeeps s ⟨g', s.soft, s.sofp⟩ := by
   unfold addOps at h
   by_cases hd : s.g.drop = true
-  · rw [if_pos hd] at h
+  · rw [ite_eq_left hd] at h
     cases h
     exact CoKeeps.refl s
-  · rw [if_neg hd] at h
+  · rw [ite_eq_right hd] at h
     cases hb : HoonMap.get s.g.blocks o with
     | none => rw [hb] at h; cases h
     | some b0 =>
@@ -217,14 +217,14 @@ theorem addOps_coKeeps {o : Nat} {ops : List Pole} {s : GenSf TM} {g' : Gen TM} 
       · show ∃ K, HoonMap.get (HoonMap.put s.g.blocks o ({ b0 with body := ops ++ b0.body } : Blob)) k = _
         rw [HoonMap.get_put]
         by_cases e : k = o
-        · rw [if_pos e]
+        · rw [ite_eq_left e]
           rw [e, hb] at hk
           cases hk
           exact ⟨ops, rfl⟩
-        · rw [if_neg e]
+        · rw [ite_eq_right e]
           exact ⟨[], hk⟩
       · show HoonMap.get (HoonMap.put s.g.blocks o ({ b0 with body := ops ++ b0.body } : Blob)) k = none
-        rw [HoonMap.get_put, if_neg (fun e => by rw [e, hb] at hk; cases hk)]
+        rw [HoonMap.get_put, ite_eq_right (fun e => by rw [e, hb] at hk; cases hk)]
         exact hk
 
 /-- A step of `CMS` that, when it returns, kept the state in the sense of `CoKeeps`. -/
@@ -282,7 +282,7 @@ theorem KeM.softAsk (l src : Nat) (ned : Need) (x : Nat) : KeM (softAsk l src ne
   intro s a s' h
   by_cases hd : s.g.drop = true
   · unfold Comp.softAsk at h
-    rw [if_pos hd] at h
+    rw [ite_eq_left hd] at h
     cases h
     exact CoKeeps.refl _
   · obtain ⟨p, node, pre, c, _, _, hc, rfl⟩ := softAsk_some h (by simpa using hd)
@@ -291,14 +291,14 @@ theorem KeM.softAsk (l src : Nat) (ned : Need) (x : Nat) : KeM (softAsk l src ne
     · show ∃ rq, HoonMap.get (HoonMap.put s.soft p.o { c with req := (src, ned, node, pre) :: c.req }) o = _
       rw [HoonMap.get_put]
       by_cases e : o = p.o
-      · rw [if_pos e]
+      · rw [ite_eq_left e]
         rw [e, hc] at hc0
         cases hc0
         exact ⟨[(src, ned, node, pre)], rfl⟩
-      · rw [if_neg e]
+      · rw [ite_eq_right e]
         exact ⟨[], hc0⟩
     · show HoonMap.get (HoonMap.put s.soft p.o { c with req := (src, ned, node, pre) :: c.req }) o = none
-      rw [HoonMap.get_put, if_neg (fun e => by rw [e, hc] at hc0; cases hc0)]
+      rw [HoonMap.get_put, ite_eq_right (fun e => by rw [e, hc] at hc0; cases hc0)]
       exact hc0
 
 theorem sureNoneS_keM (o : Nat) (sof : Option SoftPart) (up : Option (Nat × Nat × Nat)) (tgt : Need) :

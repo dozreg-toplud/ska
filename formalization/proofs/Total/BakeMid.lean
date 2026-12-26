@@ -191,7 +191,7 @@ theorem bakeGo_count : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (o
             | _ => (Need.this r0, r.2)) := (Option.some.inj e).symm
           rw [flatten_both_count]
           by_cases c : l.1 = Need.none ∧ r.1 = Need.none
-          · have e2 : consNeed l.1 r.1 = Need.none := by unfold consNeed; rw [if_pos c]
+          · have e2 : consNeed l.1 r.1 = Need.none := by unfold consNeed; rw [ite_eq_left c]
             rw [e2] at eo
             have eo' : out = (Need.this r0, r.2) := eo
             rw [eo']
@@ -199,7 +199,7 @@ theorem bakeGo_count : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (o
             have z2 : (flattenNeed r.1).count a = 0 := by rw [c.2]; rfl
             show [r0].count a + (r.2.map Prod.fst).count a = _
             omega
-          · have e2 : consNeed l.1 r.1 = Need.pair l.1 r.1 := by unfold consNeed; rw [if_neg c]
+          · have e2 : consNeed l.1 r.1 = Need.pair l.1 r.1 := by unfold consNeed; rw [ite_eq_right c]
             rw [e2] at eo
             have eo' : out = (Need.both r0 l.1 r.1, r.2) := eo
             rw [eo']
@@ -689,7 +689,7 @@ theorem addOps_live {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole} {b : Blob} 
         if k = o then some ⟨b.par, ops ++ b.body, b.fin⟩ else HoonMap.get g.blocks k) ∧
       g'.cond = g.cond ∧ g'.re = g.re ∧ g'.drop = g.drop := by
   unfold addOps at h
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true), hb] at h
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true), hb] at h
   cases h
   exact ⟨fun k => HoonMap.get_put _ _ _ _, rfl, rfl, rfl⟩
 
@@ -710,8 +710,8 @@ theorem bakeMid : BakeMid := by
     intro k b' h
     rw [hget] at h
     by_cases ko : k = o
-    · rw [if_pos ko] at h; cases h; exact Or.inl ⟨ko, rfl⟩
-    · rw [if_neg ko] at h; exact Or.inr ⟨ko, h⟩
+    · rw [ite_eq_left ko] at h; cases h; exact Or.inl ⟨ko, rfl⟩
+    · rw [ite_eq_right ko] at h; exact Or.inr ⟨ko, h⟩
   have old : ∀ k b', HoonMap.get g4.blocks k = some b' →
       ∃ b0, HoonMap.get g3.blocks k = some b0 ∧ b0.par = b'.par ∧ b0.fin = b'.fin := by
     intro k b' h
@@ -759,7 +759,7 @@ theorem bakeMid : BakeMid := by
         · exact hdis r hr c
         · exact hM.given.2.2 r hr0 o b hb (List.mem_append.mpr (Or.inr c))
     · exact hM.given.2.2 r hr0 k b' h' hd
-  · exact ⟨⟨b.par, immOps bak.2 ++ b.body, b.fin⟩, by rw [hget, if_pos rfl], hpar⟩
+  · exact ⟨⟨b.par, immOps bak.2 ++ b.body, b.fin⟩, by rw [hget, ite_eq_left rfl], hpar⟩
   · intro k b' h x hx
     rw [hre]
     rcases hget' k b' h with ⟨ko, e⟩ | ⟨_, h'⟩
@@ -794,12 +794,12 @@ theorem bakeMid : BakeMid := by
         midView g o l (fun _ => []) 0 = some ⟨[], fillOps l, Termin.hop ⟨[], o⟩⟩ := by
       intro g l
       unfold midView
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
     have hvk : ∀ k, k ≠ 0 → k ≠ o → midView g4 o (flattenNeed bak.1) (fun _ => []) k =
         midView g3 o (flattenNeed nedF) (fun _ => []) k := by
       intro k k0 ko
       unfold midView
-      rw [if_neg k0, if_neg k0, hget, if_neg ko, hcond]
+      rw [ite_eq_right k0, ite_eq_right k0, hget, ite_eq_right ko, hcond]
     by_cases o0 : o = 0
     · have hv0' : ∀ (g : Comp.Gen TM) (l : List Nat),
           midView g o l (fun _ => []) 0 = some ⟨[], fillOps l, Termin.hop ⟨[], 0⟩⟩ := by
@@ -813,14 +813,14 @@ theorem bakeMid : BakeMid := by
           some ⟨b.par.map (unproxy g3.cond), b.body.map (renPole (unproxy g3.cond)),
             renFin (unproxy g3.cond) b.fin⟩ := by
         unfold midView
-        rw [if_neg o0, hb]
+        rw [ite_eq_right o0, hb]
         simp only [List.append_nil]
         rfl
       have hbo' : midView g4 o (flattenNeed bak.1) (fun _ => []) o =
           some ⟨b.par.map (unproxy g3.cond), immOps bak.2 ++ b.body.map (renPole (unproxy g3.cond)),
             renFin (unproxy g3.cond) b.fin⟩ := by
         unfold midView
-        rw [if_neg o0, hget, if_pos rfl, hcond]
+        rw [ite_eq_right o0, hget, ite_eq_left rfl, hcond]
         simp only [List.append_nil]
         show some (⟨b.par.map (unproxy g3.cond), (immOps bak.2 ++ b.body).map (renPole (unproxy g3.cond)),
           renFin (unproxy g3.cond) b.fin⟩ : Blob) = _

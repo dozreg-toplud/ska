@@ -298,13 +298,13 @@ theorem into_own {axe o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List
       zd = ⟨sd, don.flatten⟩ ∧ zr = ⟨sr, rec.flatten⟩ := by
     dsimp only at hrun
     by_cases he : z.ents.isEmpty = true
-    · rw [if_pos he] at hrun
+    · rw [ite_eq_left he] at hrun
       have hrun' : some (((⟨sd, []⟩ : Lazy LS), (⟨sr, []⟩ : Lazy LS)), ({ st with g := g1 } : GenSf TM)) =
           some ((zd, zr), st') := hrun
       cases hrun'
       have e0 : z.ents = [] := List.isEmpty_iff.1 he
       exact ⟨[], [], by rw [e0]; rfl, rfl, rfl⟩
-    · rw [if_neg he] at hrun
+    · rw [ite_eq_right he] at hrun
       obtain ⟨⟨don, rec⟩, s2, e2, hrun⟩ := bind_some hrun
       have hrun' : some (((⟨sd, don.flatten⟩ : Lazy LS), (⟨sr, rec.flatten⟩ : Lazy LS)), s2) =
           some ((zd, zr), st') := hrun
@@ -339,13 +339,13 @@ theorem split_own {o : Nat} {z zd zr : Lazy LS} {st st' : GenSf TM} {K : List (L
       zd = ⟨sd, don.flatten⟩ ∧ zr = ⟨sr, rec.flatten⟩ := by
     dsimp only at hrun
     by_cases he : z.ents.isEmpty = true
-    · rw [if_pos he] at hrun
+    · rw [ite_eq_left he] at hrun
       have hrun' : some (((⟨sd, []⟩ : Lazy LS), (⟨sr, []⟩ : Lazy LS)), ({ st with g := g1 } : GenSf TM)) =
           some ((zd, zr), st') := hrun
       cases hrun'
       have e0 : z.ents = [] := List.isEmpty_iff.1 he
       exact ⟨[], [], by rw [e0]; rfl, rfl, rfl⟩
-    · rw [if_neg he] at hrun
+    · rw [ite_eq_right he] at hrun
       obtain ⟨⟨don, rec⟩, s2, e2, hrun⟩ := bind_some hrun
       have hrun' : some (((⟨sd, don.flatten⟩ : Lazy LS), (⟨sr, rec.flatten⟩ : Lazy LS)), s2) =
           some ((zd, zr), st') := hrun
@@ -415,7 +415,7 @@ theorem sfr_lab {axe : Nat} {es es' : List (LazyEnt LS)} {st st' : GenSf TM} (h 
     refine ⟨by omega, fun lb hl hn => ?_, fun y hy => ?_, fun lb hl => ?_⟩
     · refine i2 lb (by show lb < st.g.bo + 1; omega) ?_
       show HoonMap.get (HoonMap.put (HoonMap.del st.sofp e.o) st.g.bo (fromPart axe p)) lb = Option.none
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del]
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_del]
       split
       · rfl
       · exact hn
@@ -500,24 +500,24 @@ theorem copy_lab {o : Nat} {z1 z2 z : Lazy LS} {st st' : GenSf TM}
   obtain ⟨u, s2, e2, hrun⟩ := bind_some hrun
   obtain ⟨g2, eA, rfl⟩ := liftS_inv e2
   by_cases c2 : z2.ents.isEmpty = true
-  · rw [if_pos c2] at hrun
+  · rw [ite_eq_left c2] at hrun
     have hrun' : some ((⟨⟨ned, HoonSet.uni z1.sure.lok z2.sure.lok⟩, z1.ents⟩ : Lazy LS),
         (⟨g2, st.soft, st.sofp⟩ : GenSf TM)) = some (z, st') := hrun
     cases hrun'
     exact Nat.le_add_right _ _
-  · rw [if_neg c2] at hrun
+  · rw [ite_eq_right c2] at hrun
     by_cases c1 : z1.ents.isEmpty = true
-    · rw [if_pos c1] at hrun
+    · rw [ite_eq_left c1] at hrun
       have hrun' : some ((⟨⟨ned, HoonSet.uni z1.sure.lok z2.sure.lok⟩, z2.ents⟩ : Lazy LS),
           (⟨g2, st.soft, st.sofp⟩ : GenSf TM)) = some (z, st') := hrun
       cases hrun'
       exact Nat.le_add_left _ _
-    · rw [if_neg c1] at hrun
+    · rw [ite_eq_right c1] at hrun
       by_cases ct : (!(tagsOnce (z2.ents.map fun e => e.o))) = true
-      · rw [if_pos ct] at hrun
+      · rw [ite_eq_left ct] at hrun
         have hrun' : (Option.none : Option (Lazy LS × GenSf TM)) = some (z, st') := hrun
         cases hrun'
-      · rw [if_neg ct] at hrun
+      · rw [ite_eq_right ct] at hrun
         obtain ⟨merged, s3, eM, hrun⟩ := bind_some hrun
         have hrun' : some ((⟨⟨ned, HoonSet.uni z1.sure.lok z2.sure.lok⟩, merged ++ z2.ents.filter fun e =>
             !(seen (S := LS) (fun e : LazyEnt LS => e.o) z1.ents e.o)⟩ : Lazy LS), s3) = some (z, st') := hrun

@@ -53,14 +53,14 @@ theorem compileStepF_reg (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs)
     simp only [Option.bind_some]
     cases m with
     | true =>
-      simp only [if_true]
+      simp only [ite_true]
       refine (congrArg (fun x => Option.bind x _)
         (compiledMono_reg A0 env fold frozen { st with cache := { st.cache with sccs := q.2 } } r b q.1)).trans ?_
       cases compiledMono (armsI A0 env fold frozen) { st with cache := { st.cache with sccs := q.2 } } b q.1 with
       | none => rfl
       | some p => simp only [Option.bind_some]; cases opt p.1 <;> rfl
     | false =>
-      simp only [Bool.false_eq_true, if_false]
+      simp only [Bool.false_eq_true, ite_false]
       refine (congrArg (fun x => Option.bind x _)
         (compiledNary_reg A0 env fold frozen { st with cache := { st.cache with sccs := q.2 } } r b q.1)).trans ?_
       cases compiledNary (armsI A0 env fold frozen) { st with cache := { st.cache with sccs := q.2 } } b q.1 with
@@ -108,19 +108,19 @@ theorem fast_needOf (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fol
   simp only [Option.bind_eq_some_iff] at hq
   obtain ⟨reg, -, hq⟩ := hq
   by_cases hr : reset = true
-  · rw [if_pos hr] at hq
+  · rw [ite_eq_left hr] at hq
     simp only [Option.map_eq_some_iff] at hq
     obtain ⟨cole, -, rfl⟩ := hq
     by_cases ht : Treap.tap cole = Treap.tap st.jets.cole
     · right
       have hc : cole = st.jets.cole := treap_eq_of_tap ht
       subst hc
-      refine ⟨if_pos rfl, ?_⟩
-      simp only [if_pos]
+      refine ⟨ite_eq_left rfl, ?_⟩
+      simp only [ite_eq_left]
       exact needOf_reg A0 env fold frozen opt st _
     · left
-      exact if_neg ht
-  · rw [if_neg hr] at hq
+      exact ite_eq_right ht
+  · rw [ite_eq_right hr] at hq
     cases hq
     exact Or.inr ⟨rfl, needOf_reg A0 env fold frozen opt st _⟩
 

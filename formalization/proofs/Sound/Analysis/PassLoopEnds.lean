@@ -405,9 +405,9 @@ theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT :
       split at h
       · exact memberLoop_le env memoF hmF hmT hRW n index pass ms st r st' hi ht hw h
       · by_cases hp : pass > 1
-        · simp only [hp, if_true] at h
+        · simp only [hp, ite_true] at h
           exact key _ h rfl rfl rfl rfl rfl
-        · simp only [hp, if_false] at h
+        · simp only [hp, ite_false] at h
           exact key _ h rfl rfl rfl rfl rfl
 
 /-! ## 6. The pass loop -/
@@ -437,7 +437,7 @@ theorem passLoop_of_on {env : Env R} {memoF : Memo M} {n : Nat} {id : Ident} {in
   · rename_i hc; exact absurd h4 hc
   · first
     | rfl
-    | exact if_neg h6
+    | exact ite_eq_right h6
 
 /-- The invariants along a sequence of passes. -/
 theorem passOn_inv (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)

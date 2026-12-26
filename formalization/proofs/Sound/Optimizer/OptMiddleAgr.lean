@@ -325,7 +325,7 @@ theorem passLoop_agr : ∀ (A A' : List (Option Nat)) (P : List Nat) (R R' : Map
 theorem evalPass_ok {A : List (Option Nat)} {P : List Nat} (h : ∀ a ∈ A, ∀ k, a = some k → k ∉ P)
     (R : Map (Option Noun)) : evalPass A P R = evalPassLoop A P R := by
   unfold evalPass
-  rw [if_pos]
+  rw [ite_eq_left]
   rw [List.all_eq_true]
   intro a ha
   cases a with
@@ -359,7 +359,7 @@ theorem pass_sub : ∀ (P : List Nat) (A V : List (Option Nat)) (R R1 R' : Map (
     obtain ⟨rfl, rfl⟩ := mkSub_nil hs
     cases A with
     | nil =>
-      simp only [evalPassLoop, if_true, Option.some.injEq] at he
+      simp only [evalPassLoop, ite_true, Option.some.injEq] at he
       subst he; intro k; simp
     | cons => simp at hm
   | p :: ps, A, V, R, R1, R', s0, s, he, hn, hs, hm => by

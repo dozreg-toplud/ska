@@ -60,7 +60,7 @@ theorem darnK_some {rs ds s : Sock} {rp dp : Noun} {ax : Nat} (h : darnK rs rp a
 theorem darnK_of_ne (rs ds : Sock) (rp dp : Noun) {ax : Nat} (hax : ax ≠ 0) :
     darnK rs rp ax ds dp = So.darn rs ax ds := by
   unfold darnK
-  rw [if_neg (fun h => hax h.1)]
+  rw [ite_eq_right (fun h => hax h.1)]
 
 /-- `+know` on a nomm, the subject's sock-anno `sub` and the sites so far:
 the folded nomm, its product, and the sites (latest first).  `fold` is the

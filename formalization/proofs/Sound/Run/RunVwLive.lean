@@ -204,7 +204,7 @@ theorem mem_entSoftL {ents : List (LazyEnt LS)} {s : GenSf TM} {k x : Nat} :
 
 theorem viewE_zero (ents : List (LazyEnt LS)) (s : GenSf TM) : viewE ents s 0 = none := by
   unfold viewE noZero
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 theorem viewE_ne (ents : List (LazyEnt LS)) (s : GenSf TM) {k : Nat} (hk : k ≠ 0) :
     viewE ents s k = (HoonMap.get s.g.blocks k).map fun b =>
@@ -213,9 +213,9 @@ theorem viewE_ne (ents : List (LazyEnt LS)) (s : GenSf TM) {k : Nat} (hk : k ≠
           fillOps (entSoftL ents s k),
         renFin (unproxy s.g.cond) b.fin⟩ := by
   unfold viewE noZero
-  rw [if_neg hk]
+  rw [ite_eq_right hk]
   unfold preViewN
-  rw [if_neg hk]
+  rw [ite_eq_right hk]
   rfl
 
 /-! ## 6. The view the same: a `cond` write -/

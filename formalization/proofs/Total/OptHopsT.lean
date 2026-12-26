@@ -62,7 +62,7 @@ theorem hopChain_saw (bl : Map Blob) (rev : Map (List Nat)) (P Q : Nat → Prop)
       by_cases h1 : Opt.getJa rev t.there = []
       · simp [h1] at h
       · by_cases h2 : Opt.getJa rev t.there = [c]
-        · simp only [h1, h2, if_false, ne_eq, not_true_eq_false] at h
+        · simp only [h1, h2, ite_false, ne_eq, not_true_eq_false] at h
           obtain ⟨b1, hb1, h⟩ := Option.bind_eq_some_iff.1 h
           obtain ⟨seg, -, h⟩ := Option.bind_eq_some_iff.1 h
           intro x hx
@@ -72,7 +72,7 @@ theorem hopChain_saw (bl : Map Blob) (rev : Map (List Nat)) (P Q : Nat → Prop)
             · exact Or.inr hq
             · exact Or.inl hx
           · exact Or.inr hx
-        · simp only [h1, h2, if_false, ne_eq, not_false_eq_true, if_true, Option.some.injEq, Prod.mk.injEq] at h
+        · simp only [h1, h2, ite_false, ne_eq, not_false_eq_true, ite_true, Option.some.injEq, Prod.mk.injEq] at h
           obtain ⟨-, rfl⟩ := h
           exact fun x hx => Or.inl hx
     | _ =>
@@ -99,8 +99,8 @@ theorem hopsFold_drop (fuel : Nat) (bl : Map Blob) (rev : Map (List Nat)) {topo 
     refine hopsFold_drop fuel bl rev hn hf l (pre ++ [o]) acc1 r (by rw [e]; simp) h ?_ ?_
     · unfold Opt.hopsStep at ha
       by_cases ho : o ∈ acc.2
-      · simp only [ho, if_true, Option.some.injEq] at ha; subst ha; exact h1
-      · simp only [ho, if_false] at ha
+      · simp only [ho, ite_true, Option.some.injEq] at ha; subst ha; exact h1
+      · simp only [ho, ite_false] at ha
         obtain ⟨b, hb, ha⟩ := Option.bind_eq_some_iff.1 ha
         obtain ⟨⟨bout, saw'⟩, hc, ha⟩ := Option.map_eq_some_iff.1 ha
         subst ha
@@ -111,18 +111,18 @@ theorem hopsFold_drop (fuel : Nat) (bl : Map Blob) (rev : Map (List Nat)) {topo 
         simp only [HoonMap.get_put]
         rcases hsaw x hx with hx | hx
         · have hxo : x ≠ o := fun h => ho (h ▸ hx)
-          simp only [hxo, if_false]; exact h1 x hx
+          simp only [hxo, ite_false]; exact h1 x hx
         · have hxo : x ≠ o := fun h => hol (h ▸ hx)
-          simp only [hxo, if_false]
+          simp only [hxo, ite_false]
           cases e2 : HoonMap.get acc.1 x with
           | none => rfl
           | some _ => exact absurd (List.mem_cons_of_mem _ hx) (hpl x (h2 x (by simp [e2])))
     · unfold Opt.hopsStep at ha
       intro k hk
       by_cases ho : o ∈ acc.2
-      · simp only [ho, if_true, Option.some.injEq] at ha; subst ha
+      · simp only [ho, ite_true, Option.some.injEq] at ha; subst ha
         exact List.mem_append_left _ (h2 k hk)
-      · simp only [ho, if_false] at ha
+      · simp only [ho, ite_false] at ha
         obtain ⟨b, hb, ha⟩ := Option.bind_eq_some_iff.1 ha
         obtain ⟨⟨bout, saw'⟩, hc, ha⟩ := Option.map_eq_some_iff.1 ha
         subst ha

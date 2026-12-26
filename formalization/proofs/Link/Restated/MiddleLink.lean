@@ -56,8 +56,8 @@ theorem rdTest_tap (s : FinMap Nat Unit) : Treap.tap s = [] ↔ A 0 = Treap.setN
 theorem rdTest_if (s : FinMap Nat Unit) :
     (if A 0 = Treap.setNoun s then Treap.setNoun s else A 1) = flag ((Treap.tap s).isEmpty) := by
   by_cases h : A 0 = Treap.setNoun s
-  · rw [if_pos h, (rdTest_noun s).1 h, ← h]; rfl
-  · rw [if_neg h]
+  · rw [ite_eq_left h, (rdTest_noun s).1 h, ← h]; rfl
+  · rw [ite_eq_right h]
     have e : (Treap.tap s).isEmpty = false := by
       cases e : (Treap.tap s).isEmpty with
       | false => rfl
@@ -107,8 +107,8 @@ theorem rewriteHopL_eq (bl : TreapMap mugF Blob) (rd : FinMap Nat (FinMap Nat Un
       obtain ⟨par, body, fin⟩ := nex
       dsimp only
       by_cases hb : body ≠ []
-      · rw [if_pos hb, if_pos hb]
-      · rw [if_neg hb, if_neg hb]
+      · rw [ite_eq_left hb, ite_eq_left hb]
+      · rw [ite_eq_right hb, ite_eq_right hb]
         cases fin <;> try rfl
         dsimp only [rdTestT]
         by_cases h : (par.all fun p => (Treap.tap (Treap.del (getJu rd p) j.there)).isEmpty) = true <;>

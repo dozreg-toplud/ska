@@ -391,7 +391,7 @@ theorem iterN_complete {s f p : Noun} (h : nock s f = some p) : ∃ k, iterN k s
     have h3' := nock_of_eval h3
     rw [nock_op0, slot?_step 3 (by omega)] at h3'
     simp only [Nat.reduceDiv, slot?_one, Option.bind_some, child, Nat.reduceMod, decide_true,
-      if_true, Option.some.injEq] at h3'
+      ite_true, Option.some.injEq] at h3'
     subst h3'
     refine ⟨max k1 k2 + 1, ?_⟩
     have e1 := L (show k1 ≤ max k1 k2 + 1 by omega) h1

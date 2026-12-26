@@ -194,9 +194,9 @@ theorem eval_pass_gate (c : Noun) (hc : EvalPassIn c) (args : List (Option Nat))
   nock_open eval_pass.battery
   rw [evalPass_eq]
   by_cases ha : args.all (argOK par) = true
-  · rw [if_pos ha]; rw [ha] at hlv
+  · rw [ite_eq_left ha]; rw [ha] at hlv
     simp [nock_exec, hl2, hlevy, levy_arm, hlv, hloop]
-  · rw [if_neg ha]; simp only [Bool.not_eq_true] at ha; rw [ha] at hlv
+  · rw [ite_eq_right ha]; simp only [Bool.not_eq_true] at ha; rw [ha] at hlv
     simp [nock_exec, hl2, hlevy, levy_arm, hlv]
 
 end Compiler

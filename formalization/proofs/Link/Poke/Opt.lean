@@ -75,7 +75,7 @@ theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · rename_i s0 hs0
@@ -100,7 +100,7 @@ theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
       rw [← e]
       exact hok
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · rename_i s0 hs0

@@ -184,7 +184,7 @@ theorem fin_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hrun' : blur (Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
       blur (nommF libT gul code fuel trace subj nm) := by
     unfold Eqn.holdsIn at hrun
-    rw [if_pos hsf1] at hrun
+    rw [ite_eq_left hsf1] at hrun
     unfold Eqn.holds Eqn.blur eqRUN RunNex at hrun
     simp only [World.enter, riders, List.flatMap_nil, List.append_nil] at hrun
     cases hn : nommF libT gul code fuel trace subj nm with

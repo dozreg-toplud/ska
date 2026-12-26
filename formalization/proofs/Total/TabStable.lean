@@ -171,9 +171,9 @@ theorem orderGo_congr {kids kids' : Bell → List Bell} (P : Bell → Prop) (hk 
     simp only [orderGo]
     rw [hk r hPr]
     by_cases hv : r ∈ vis
-    · simp only [if_pos hv]
+    · simp only [ite_eq_left hv]
       exact orderGo_congr P hk hcl n vis out [] roots hs (fun x hx => hr x (List.mem_cons_of_mem _ hx))
-    · simp only [if_neg hv]
+    · simp only [ite_eq_right hv]
       exact orderGo_congr P hk hcl n (r :: vis) out [(r, kids r)] roots
         (fun f hf k hkf => by
           rw [List.mem_singleton.mp hf] at hkf
@@ -192,9 +192,9 @@ theorem orderGo_congr {kids kids' : Bell → List Bell} (P : Bell → Prop) (hk 
     simp only [orderGo]
     rw [hk k hPk]
     by_cases hv : k ∈ vis
-    · simp only [if_pos hv]
+    · simp only [ite_eq_left hv]
       exact orderGo_congr P hk hcl n vis out ((b, ks) :: stk) roots hs1 hr
-    · simp only [if_neg hv]
+    · simp only [ite_eq_right hv]
       exact orderGo_congr P hk hcl n (k :: vis) out ((k, kids k) :: (b, ks) :: stk) roots
         (fun f hf x hx => by
           rcases List.mem_cons.mp hf with rfl | hf
@@ -317,14 +317,14 @@ theorem tabStable : TabStable M := by
         rw [Treap.get_put] at hg
         by_cases eb : b' = b
         · subst eb
-          rw [if_pos rfl] at hg
+          rw [ite_eq_left rfl] at hg
           cases hg
           rw [sccT_unique hsc0 hsc]
           exact hr
-        · rw [if_neg eb, Treap.get_empty] at hg
+        · rw [ite_eq_right eb, Treap.get_empty] at hg
           cases hg
       have hi' := inlInv_scan (j := j) (j' := j') hB hin hB' hcov' hold hi
-      have h' := hi' _ hsc' b r (by rw [Treap.get_put, if_pos rfl])
+      have h' := hi' _ hsc' b r (by rw [Treap.get_put, ite_eq_left rfl])
       show inlinedM (tab0X L' j') (ordX sccFuelX L' j' sccs' scc') ((Treap.tap L'.code).length + 1) b =
         inlinedM (tab0X L j) (ordX sccFuelX L j sccs scc) ((Treap.tap L.code).length + 1) b
       rw [hr]

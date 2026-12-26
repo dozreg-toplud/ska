@@ -174,8 +174,8 @@ theorem mergeEnt_det {sofs : LS} {sec : List (LazeEnt LS)} {en1 en2 e1' e2' : La
     (es : en1.sure = en2.sure) (hsf : sofsHas sofs en1.o = false) (h1 : lazeMergeEnt sofs sec en1 = some e1')
     (h2 : lazeMergeEnt sofs sec en2 = some e2') : e1'.sure = e2'.sure := by
   unfold lazeMergeEnt at h1 h2
-  rw [if_neg (by simp [hsf])] at h1
-  rw [if_neg (by rw [← eo]; simp [hsf])] at h2
+  rw [ite_eq_right (by simp [hsf])] at h1
+  rw [ite_eq_right (by rw [← eo]; simp [hsf])] at h2
   rw [← eo] at h2
   cases hl : lastE sec en1.o with
   | none => rw [hl] at h1 h2; cases h1; cases h2; exact es
@@ -609,7 +609,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
         generalize hdrop : (pu' && _) = drop at e3
         cases drop with
         | true =>
-          rw [if_pos rfl] at e3
+          rw [ite_eq_left rfl] at e3
           obtain ⟨m, ok, -⟩ := sr_det (op (GoalS.next noneL) s2 (lazeOK_none _)) e3
           obtain ⟨t, kp, f⟩ := wp (GoalS.next noneL) s2 ls s3 (lazeOK_none _) (keyFn_nil _) e3
           refine ⟨_, t, Or.inl ?_, ok, kp, f⟩
@@ -621,7 +621,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
           | pick => cases hg1
           | done => cases hg1
         | false =>
-          rw [if_neg Bool.false_ne_true] at e3
+          rw [ite_eq_right Bool.false_ne_true] at e3
           obtain ⟨ned, s2a, en, ee⟩ := smInv e3
           have hned : s2 = s2a ∧ NormO ned ∧ ((∀ s s', agO ned s s' → s = s') ∨ env.need b = some ned) := by
             cases k with

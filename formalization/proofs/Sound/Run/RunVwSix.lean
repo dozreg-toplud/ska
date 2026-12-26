@@ -153,7 +153,7 @@ theorem viewE_emitS_ents (ents : List (LazyEnt LS)) (s : GenSf TM) (b : Blob) (h
         fillOps (entSoftL ents (emitS s b) s.g.bo), renFin (unproxy s.g.cond) b.fin⟩ := by
   rw [viewE_ne ents (emitS s b) h0]
   show (HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) s.g.bo).map _ = _
-  rw [HoonMap.get_put, if_pos rfl]
+  rw [HoonMap.get_put, ite_eq_left rfl]
   show some (⟨b.par.map (unproxy s.g.cond),
     fillOps (entOwnL ents (emitS s b) s.g.bo) ++ (b.body ++ reqOps s.soft s.g.bo).map (renPole (unproxy s.g.cond)) ++
       fillOps (entSoftL ents (emitS s b) s.g.bo), renFin (unproxy s.g.cond) b.fin⟩ : Blob) = _
@@ -398,14 +398,14 @@ theorem lab_emitHop {s : GenSf TM} (hok : StOK s) {j : Jmp} (ht : j.there < s.g.
   have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo (hopB j)) o = some b0 := hb
   rw [HoonMap.get_put] at hb'
   by_cases ho : o = s.g.bo
-  · rw [if_pos ho] at hb'
+  · rw [ite_eq_left ho] at hb'
     have e : hopB j = b0 := Option.some.inj hb'
     subst e
     refine ⟨by rw [ho]; exact Nat.lt_succ_self _, fun t ht' => ?_⟩
     have e' : t = j.there := by simpa [finTargets] using ht'
     rw [e']
     exact Nat.lt_succ_of_lt ht
-  · rw [if_neg ho] at hb'
+  · rw [ite_eq_right ho] at hb'
     obtain ⟨a, c⟩ := hok.lab o b0 hb'
     exact ⟨Nat.lt_succ_of_lt a, fun t ht' => Nat.lt_succ_of_lt (c t ht')⟩
 
@@ -442,11 +442,11 @@ theorem forkMid_onTop {s : GenSf TM} {j0 j1 : Jmp} {E0 E1 S F : List (LazyEnt LS
       have h' : (if k = s.g.bo + 1 then some (hopB j1) else if k = s.g.bo then some (hopB j0)
           else HoonMap.get s.g.blocks k) = some b0 := (get_emit2 s (hopB j0) (hopB j1) k).symm.trans h
       by_cases h1 : k = s.g.bo + 1
-      · rw [if_pos h1] at h'; exact Or.inr (Option.some.inj h').symm
-      · rw [if_neg h1] at h'
+      · rw [ite_eq_left h1] at h'; exact Or.inr (Option.some.inj h').symm
+      · rw [ite_eq_right h1] at h'
         by_cases h2 : k = s.g.bo
-        · rw [if_pos h2] at h'; exact Or.inl (Option.some.inj h').symm
-        · rw [if_neg h2] at h'
+        · rw [ite_eq_left h2] at h'; exact Or.inl (Option.some.inj h').symm
+        · rw [ite_eq_right h2] at h'
           exact absurd (hok.lab k b0 h').1 (Nat.not_lt.2 hk)
     refine ⟨fun r hr => ?_, ?_⟩
     · obtain ⟨b0, hb0, hm⟩ := viewE_args_raw hb' hj hr
@@ -1088,7 +1088,7 @@ theorem fresh_nc (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) {x : Nat} (hx 
 
 theorem rawOld (S : ForkSure s0 sF a0 a1 pj t) {k : Nat} (hk : k < s0.g.bo) :
     HoonMap.get sF.g.blocks k = HoonMap.get s0.g.blocks k := by
-  rw [S.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  rw [S.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- The view at an old block is the same. -/
 theorem viewOld (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {k : Nat}
@@ -1120,7 +1120,7 @@ theorem view2 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0
       renFin (unproxy sF.g.cond) (Termin.hop ⟨[], t⟩)⟩ := by
   obtain ⟨a, b, c⟩ := S.newNil hok0 hF (k := s0.g.bo + 2) (by omega)
   exact viewE_rawAt (by omega)
-    (by rw [S.raw, if_neg (by omega), if_neg (by omega), if_pos rfl]) a b c
+    (by rw [S.raw, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]) a b c
 
 /-- The view at the first copy. -/
 theorem view0 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) :
@@ -1128,14 +1128,14 @@ theorem view0 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0
       renFin (unproxy sF.g.cond) (Termin.hop ⟨a0.map some, s0.g.bo + 2⟩)⟩ := by
   obtain ⟨a, b, c⟩ := S.newNil hok0 hF (k := s0.g.bo) (Nat.le_refl _)
   have := S.t_lt
-  exact viewE_rawAt (by omega) (by rw [S.raw, if_neg (by omega), if_pos rfl]) a b c
+  exact viewE_rawAt (by omega) (by rw [S.raw, ite_eq_right (by omega), ite_eq_left rfl]) a b c
 
 /-- The view at the second copy. -/
 theorem view1 (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) :
     viewE Fl sF (s0.g.bo + 1) = some ⟨[], [],
       renFin (unproxy sF.g.cond) (Termin.hop ⟨a1.map some, s0.g.bo + 2⟩)⟩ := by
   obtain ⟨a, b, c⟩ := S.newNil hok0 hF (k := s0.g.bo + 1) (Nat.le_succ _)
-  exact viewE_rawAt (by omega) (by rw [S.raw, if_pos rfl]) a b c
+  exact viewE_rawAt (by omega) (by rw [S.raw, ite_eq_left rfl]) a b c
 
 theorem gFrom (S : ForkSure s0 sF a0 a1 pj t) (hok0 : StOK s0) (hF : FlightOK s0 Fl) {x z : Nat}
     (hg : GFrom (viewE Fl sF) x z) (hx : x < s0.g.bo) : GFrom (viewE Fl s0) x z ∧ z < s0.g.bo :=

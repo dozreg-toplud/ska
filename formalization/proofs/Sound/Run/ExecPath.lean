@@ -139,16 +139,16 @@ theorem step_run {x y : Cfg σ Map} {e : List (Nat × Nat)} (h : Step lib O c gu
     run lib O c gul x = run lib O c gul y := by
   cases h with
   | pass hne hR =>
-    unfold run; rw [execBlob]; simp only [hne, if_true, hR, Option.bind_eq_bind, Option.bind_some]
+    unfold run; rw [execBlob]; simp only [hne, ite_true, hR, Option.bind_eq_bind, Option.bind_some]
   | op hp hq hb hpole =>
     unfold run; rw [execBlob]
-    simp only [hp, hq, ne_eq, not_true, or_self, if_false, hb, Option.bind_eq_bind, hpole, Option.bind_some]
+    simp only [hp, hq, ne_eq, not_true, or_self, ite_false, hb, Option.bind_eq_bind, hpole, Option.bind_some]
   | @jump j b' hp hq hb ht hb' =>
     obtain ⟨lab, ⟨par, body, fin⟩, params, regs, t, st⟩ := x
     simp only at hp hq hb ht ⊢
     subst hp hq hb
     unfold run; rw [execBlob]
-    simp only [ne_eq, not_true, or_self, if_false, Option.bind_eq_bind]
+    simp only [ne_eq, not_true, or_self, ite_false, Option.bind_eq_bind]
     cases fin with
     | lti n r z o =>
       simp only [taken, Option.map_eq_some_iff] at ht
@@ -167,7 +167,7 @@ theorem step_run {x y : Cfg σ Map} {e : List (Nat × Nat)} (h : Step lib O c gu
       obtain ⟨v, hv, hj⟩ := ht
       simp only [hv, Option.bind_some]
       by_cases h0 : v = A 0
-      · simp only [h0, if_true, Option.some.injEq] at hj ⊢; subst hj; simp [hb']
+      · simp only [h0, ite_true, Option.some.injEq] at hj ⊢; subst hj; simp [hb']
       · by_cases h1 : v = A 1
         · subst h1; simp at hj; subst hj; simp [hb']
         · simp [h0, h1] at hj
@@ -200,7 +200,7 @@ theorem endOf_run {x : Cfg σ Map} {r : Tone × σ} (h : endOf lib O gul x = som
   split at h
   · simp at h
   rename_i hne
-  simp only [hne, if_false]
+  simp only [hne, ite_false]
   cases body with
   | cons p rest =>
     simp only [Option.bind_eq_bind] at h ⊢
@@ -221,7 +221,7 @@ theorem endOf_run {x : Cfg σ Map} {r : Tone × σ} (h : endOf lib O gul x = som
       · simp [h0] at h
       · by_cases h1 : v = A 1
         · simp [h1] at h
-        · simp only [h0, h1, or_self, if_false, Option.some.injEq] at h; simp [h0, h1, h]
+        · simp only [h0, h1, or_self, ite_false, Option.some.injEq] at h; simp [h0, h1, h]
     | jmp => exact h
     | jmf => exact h
     | jsp => exact h
@@ -298,10 +298,10 @@ theorem run_iff_path (x : Cfg σ Map) (r : Tone × σ) :
         | Termin.brn r0 z o, h, hf =>
           obtain ⟨v, hv, h⟩ := Option.bind_eq_some_iff.mp h
           by_cases h0 : v = A 0
-          · simp only [h0, if_true] at h; refine jump z ?_ h; simp [taken, hf, hv, h0]
+          · simp only [h0, ite_true] at h; refine jump z ?_ h; simp [taken, hf, hv, h0]
           · by_cases h1 : v = A 1
             · simp only [h1] at h; simp at h; refine jump o ?_ h; simp [taken, hf, hv, h1]
-            · simp only [h0, h1, if_false, Option.some.injEq] at h; subst h
+            · simp only [h0, h1, ite_false, Option.some.injEq] at h; subst h
               exact fin0 (by simp [endOf, hq, hb, hf, hv, h0, h1])
         | Termin.brz r0 z o, h, hf =>
           obtain ⟨v, hv, h⟩ := Option.bind_eq_some_iff.mp h
@@ -443,7 +443,7 @@ theorem run_poison {x : Cfg σ Map} {k : Nat} (hk : ReadsAt gul x k) (hr : read 
   simp only at hp hq hk hr ⊢
   subst hp hq
   unfold run; rw [execBlob]
-  simp only [ne_eq, not_true, or_self, if_false, Option.bind_eq_bind]
+  simp only [ne_eq, not_true, or_self, ite_false, Option.bind_eq_bind]
   rcases hk with ⟨p, rest, hb, hk⟩ | ⟨hb, hk⟩
   · subst hb; simp [execPole_poison hk hr]
   · subst hb

@@ -110,7 +110,7 @@ theorem hopChain_isSome {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
       have hj : t ∈ Opt.getJmps b0.fin := by rw [← hf, ht]; simp [Opt.getJmps]
       have hpre : o ∈ Opt.getJa rev t.there := hi.2 o b0 t ho hb hj
       have hne : Opt.getJa rev t.there ≠ [] := fun h => by rw [h] at hpre; cases hpre
-      simp only [hne, if_false]
+      simp only [hne, ite_false]
       split
       · rfl
       · obtain ⟨i, hi'⟩ := List.mem_iff_getElem?.1 ho
@@ -169,7 +169,7 @@ theorem rewriteJump_isSome {bl : Map Blob} (hc : Closed bl) (har : ArityOK bl) {
         have := har o b j0 nex hb hj0 (by rw [ht]; exact hnex)
         rw [hl, hargs'] at this
         exact List.length_eq_zero_iff.1 this.symm
-      simp only [hnex, Option.bind_some, hpar, ne_eq, not_true_eq_false, if_false]
+      simp only [hnex, Option.bind_some, hpar, ne_eq, not_true_eq_false, ite_false]
       split
       · rfl
       · split

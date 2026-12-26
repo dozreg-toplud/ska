@@ -46,7 +46,7 @@ theorem minkR_eq_some {lib : Lib} {gul : Noun} {t : Trace} {s f : Noun} {r : Ton
     · cases h
   · intro h
     have hm : ∃ r, Mink lib gul t s f r := ⟨r, h⟩
-    rw [dif_pos hm]
+    rw [dite_eq_left hm]
     exact congrArg some (Mink.det (Classical.choose_spec hm) h)
 
 /-- What `minkR` returns, `minkF` returns with all fuel from some point on. -/

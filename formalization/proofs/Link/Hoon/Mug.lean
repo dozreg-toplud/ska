@@ -111,11 +111,11 @@ theorem mum_loop (c : Noun) (hc : MugNeeds c) (k1 k2 k3 : Noun) (fal key : Nat) 
     nock_open mug.loop
     by_cases hz : mukF syd (metF 3 key) key / 2 ^ (2 ^ 0 * 31) ^^^
         mukF syd (metF 3 key) key % 2 ^ (2 ^ 0 * 31) = 0
-    · rw [if_pos hz]
+    · rw [ite_eq_left hz]
       simp only [nock_exec, Noun.atom.injEq, h8, ↓reduceIte, hmk, hmix, hr, he, muk_arm,
         mix_arm, rsh_arm, end_arm, hmukg, hmixg, hrsh _ 0 _ _ (BiteIs.cell 0 _),
         hend _ 0 _ _ (BiteIs.cell 0 _), hz, ih (i + 1) (syd + 1) (by omega)]
-    · rw [if_neg hz]
+    · rw [ite_eq_right hz]
       simp only [nock_exec, Noun.atom.injEq, h8, ↓reduceIte, hmk, hmix, hr, he, muk_arm,
         mix_arm, rsh_arm, end_arm, hmukg, hmixg, hrsh _ 0 _ _ (BiteIs.cell 0 _),
         hend _ 0 _ _ (BiteIs.cell 0 _), Ne.symm hz]

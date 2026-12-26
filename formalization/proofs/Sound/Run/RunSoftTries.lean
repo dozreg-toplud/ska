@@ -124,14 +124,14 @@ theorem softCutM_tops (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
     rw [softCutM] at hk
     rw [cutTops]
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
-      rw [if_pos htop]; rfl
-    · rw [if_neg htop] at hk
+      rw [ite_eq_left htop]; rfl
+    · rw [ite_eq_right htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
-      rw [if_neg htop]; rfl
+      rw [ite_eq_right htop]; rfl
   | Need.pair h t => by
     have IHh := softCutM_tops sur k org h
     have IHt := softCutM_tops sur k org t
@@ -141,7 +141,7 @@ theorem softCutM_tops (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
     rw [softCutM_pair] at hk
     rw [cutTops]
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hsu : sureAt node sur k with
       | none => rw [hsu] at hk; simp [crashM] at hk
       | some bb =>
@@ -150,13 +150,13 @@ theorem softCutM_tops (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
           rw [hsu] at hk
           have hk' := Option.some.inj hk
           cases hk'
-          rw [if_pos ⟨htop.1, htop.2, rfl⟩]; rfl
+          rw [ite_eq_left ⟨htop.1, htop.2, rfl⟩]; rfl
         | true =>
           rw [hsu] at hk
-          rw [if_neg (fun hc => by cases hc.2.2)]
+          rw [ite_eq_right (fun hc => by cases hc.2.2)]
           exact cutGoH_tops sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk
-    · rw [if_neg htop] at hk
-      rw [if_neg (fun hc => htop ⟨hc.1, hc.2.1⟩)]
+    · rw [ite_eq_right htop] at hk
+      rw [ite_eq_right (fun hc => htop ⟨hc.1, hc.2.1⟩)]
       exact cutGoH_tops sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk
   | Need.both r h t => by
     have IHh := softCutM_tops sur k org h
@@ -167,7 +167,7 @@ theorem softCutM_tops (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
     rw [softCutM_both] at hk
     rw [cutTops]
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hsu : sureAt node sur k with
       | none => rw [hsu] at hk; simp [crashM] at hk
       | some bb =>
@@ -176,13 +176,13 @@ theorem softCutM_tops (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
           rw [hsu] at hk
           have hk' := Option.some.inj hk
           cases hk'
-          rw [if_pos ⟨htop.1, htop.2, rfl⟩]; rfl
+          rw [ite_eq_left ⟨htop.1, htop.2, rfl⟩]; rfl
         | true =>
           rw [hsu] at hk
-          rw [if_neg (fun hc => by cases hc.2.2)]
+          rw [ite_eq_right (fun hc => by cases hc.2.2)]
           exact cutGoH_tops sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk
-    · rw [if_neg htop] at hk
-      rw [if_neg (fun hc => htop ⟨hc.1, hc.2.1⟩)]
+    · rw [ite_eq_right htop] at hk
+      rw [ite_eq_right (fun hc => htop ⟨hc.1, hc.2.1⟩)]
       exact cutGoH_tops sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk
 
 /-- **The loop over the requests hands on the parts of each request, in the order of the requests.** -/
@@ -296,27 +296,27 @@ theorem cutTops_under (sur : NeedOrd) (k : Sock) : ∀ (ned : Need), UnderSpec (
   | Need.this r => fun node pre => by
     rw [cutTops]
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop]
+    · rw [ite_eq_left htop]
       exact ⟨fun h0 => absurd h0 htop.1, single_under node _⟩
-    · rw [if_neg htop]
+    · rw [ite_eq_right htop]
       exact ⟨fun _ => rfl, fun _ => ⟨fun p hp => (by cases hp), List.Pairwise.nil⟩⟩
   | Need.pair h t => fun node pre => by
     have IHh := cutTops_under sur k h
     have IHt := cutTops_under sur k t
     rw [cutTops]
     by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
-    · rw [if_pos htop]
+    · rw [ite_eq_left htop]
       exact ⟨fun h0 => absurd h0 htop.1, single_under node _⟩
-    · rw [if_neg htop]
+    · rw [ite_eq_right htop]
       exact halves_under IHh IHt node pre
   | Need.both r h t => fun node pre => by
     have IHh := cutTops_under sur k h
     have IHt := cutTops_under sur k t
     rw [cutTops]
     by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
-    · rw [if_pos htop]
+    · rw [ite_eq_left htop]
       exact ⟨fun h0 => absurd h0 htop.1, single_under node _⟩
-    · rw [if_neg htop]
+    · rw [ite_eq_right htop]
       exact halves_under IHh IHt node pre
 
 /-- The parts of requests whose nodes are pairwise apart are pairwise apart. -/
@@ -568,7 +568,7 @@ axes none of which holds the other are apart (`softRel_apart`). -/
 theorem softRel_pos {node pre x : Nat} {np : Nat × Nat} (hn : node ≠ 0) (h : softRel node pre x = some np) :
     1 ≤ pre ∧ 1 ≤ x := by
   unfold softRel at h
-  rw [if_neg hn] at h
+  rw [ite_eq_right hn] at h
   refine ⟨?_, ?_⟩
   · apply Classical.byContradiction
     intro hc
@@ -586,7 +586,7 @@ theorem softRel_cases {node pre x n' p' : Nat} (hn : node ≠ 0) (h : softRel no
       (¬ under x pre ∧ ¬ under pre x ∧ n' = 0) := by
   obtain ⟨hp, hx⟩ := softRel_pos hn h
   unfold softRel at h
-  rw [if_neg hn] at h
+  rw [ite_eq_right hn] at h
   by_cases u1 : under x pre
   · obtain ⟨d, hd, e⟩ := u1
     rw [gep_under hx hd e] at h
@@ -609,7 +609,7 @@ theorem softRel_cases {node pre x n' p' : Nat} (hn : node ≠ 0) (h : softRel no
 /-- At the node 0 every request has the node 0. -/
 theorem softRel_zero {pre x n' p' : Nat} (h : softRel 0 pre x = some (n', p')) : n' = 0 := by
   unfold softRel at h
-  rw [if_pos rfl] at h
+  rw [ite_eq_left rfl] at h
   cases h; rfl
 
 /-- **The node of a request is 0 or a part of the node of its label.** -/
@@ -702,15 +702,15 @@ theorem cutTops_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (node pre : N
   | Need.this r, node, pre => fun p hp x hx => by
     rw [cutTops] at hp
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hp
+    · rw [ite_eq_left htop] at hp
       rw [List.mem_singleton.1 hp] at hx; exact hx
-    · rw [if_neg htop] at hp; cases hp
+    · rw [ite_eq_right htop] at hp; cases hp
   | Need.pair h t, node, pre => fun p hp x hx => by
     rw [cutTops] at hp
     by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
-    · rw [if_pos htop] at hp
+    · rw [ite_eq_left htop] at hp
       rw [List.mem_singleton.1 hp] at hx; exact hx
-    · rw [if_neg htop] at hp
+    · rw [ite_eq_right htop] at hp
       show x ∈ flattenNeed h ++ flattenNeed t
       rcases List.mem_append.1 hp with h1 | h1
       · exact List.mem_append_left _ (cutTops_regs sur k h _ _ p h1 x hx)
@@ -718,9 +718,9 @@ theorem cutTops_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (node pre : N
   | Need.both r h t, node, pre => fun p hp x hx => by
     rw [cutTops] at hp
     by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
-    · rw [if_pos htop] at hp
+    · rw [ite_eq_left htop] at hp
       rw [List.mem_singleton.1 hp] at hx; exact hx
-    · rw [if_neg htop] at hp
+    · rw [ite_eq_right htop] at hp
       show x ∈ r :: (flattenNeed h ++ flattenNeed t)
       refine List.mem_cons_of_mem _ ?_
       rcases List.mem_append.1 hp with h1 | h1

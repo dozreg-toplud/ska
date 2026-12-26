@@ -97,7 +97,7 @@ theorem softDoneL_cel {need : Bell → Option NeedOrd} (ent : Nat) (giv : List N
         rcases List.mem_cons.1 ((hmem x e').1 h) with h1 | h1
         · cases h1; exact absurd rfl hxo
         · exact h1
-    · rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+    · rw [hyb_soft, ite_eq_right (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
       exact (hmem x e').2 (List.mem_cons_of_mem _ hx)
 
 /-- **`+soft-done` of a member keeps the cell guard**, when the steps with tries do: the statement of `SoftMid` with
@@ -126,7 +126,7 @@ theorem celDone_of_step (hP : SoftPre) (env : CallEnv) (code : Bell → Option N
   have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT').noLab fun l => HoonMap.get_empty l
   unfold Comp.softDone at hD
-  rw [if_neg (by rw [hM.live]; exact Bool.false_ne_true)] at hD
+  rw [ite_eq_right (by rw [hM.live]; exact Bool.false_ne_true)] at hD
   cases hl : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
   | none => rw [hl] at hD; cases hD
   | some p =>

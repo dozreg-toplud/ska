@@ -28,9 +28,9 @@
          'simp only [need_fits_formula] at hfn hft hfp hfb'],
     # at `%pair` / `%both` the test calls +need-fits on the opened encoder too: `hfp`, `hfb`, as in +bake-need-ord.
     # the model's hypotheses after a test of the run (`Ca.all`, a `%void` sock): the binds taken apart again, the test of
-    # `bakeTest` settled by the case (`if_pos` / `if_neg`): by `simp only .. at *`, which leaves the induction hypotheses as they are
+    # `bakeTest` settled by the case (`ite_eq_left` / `ite_eq_right`): by `simp only .. at *`, which leaves the induction hypotheses as they are
     alts=['((try subst_vars) <;> (simp only [forall_need_drop, needFits, bakeAll.eq_1, needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, So.hed, So.tel, Sock.dunno, Sock.toNoun_mk, Sock.toNoun_void, Cape.toNoun, Tag.void, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat link_cases_hyp)) <;> (try subst_vars))',
-          '((simp only [if_pos ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [if_neg ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),
+          '((simp only [ite_eq_left ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [ite_eq_right ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),
 # `+nomm-size` (Hoon line 3299): the trap, model `Total.nommSizeGo` (proofs/Total/Inlined.lean), its gate derived
 's6/nomm-size/$/^0/$': dict(model='Total.nommSizeGo', call='Total.nommSizeGo nomm n', imports=['proofs.Total.Inlined'],
     extra=['Total.inlineMax'], pre=['try (simp only [Total.inlineMax] at *)'],
@@ -73,4 +73,4 @@
          '  rw [need_fits_formula]; exact «s6/need-fits@need-ordered».link lib (by prove_fits) NeedOrd.this som true (by simp [ordFits]) gul tr',
          'simp only [need_fits_formula] at hfn hft'],
     alts=['((try subst_vars) <;> (simp only [ordFits, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, So.hed, So.tel, Sock.dunno, Sock.toNoun_mk, Sock.toNoun_void, Cape.toNoun, Tag.void, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Prod.exists, ↓reduceIte, Bool.false_eq_true, reduceCtorEq, true_and, and_true, exists_eq_left, exists_eq_right, exists_and_left] at *) <;> (try (repeat link_cases_hyp)) <;> (try subst_vars))',
-          '((simp only [if_pos ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [if_neg ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),
+          '((simp only [ite_eq_left ‹Ca.all _ = true›] at *) <;> (try subst_vars))', '((simp only [ite_eq_right ‹¬Ca.all _ = true›] at *) <;> (try subst_vars))']),

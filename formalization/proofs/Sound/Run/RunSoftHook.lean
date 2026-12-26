@@ -96,13 +96,13 @@ theorem softX_keep {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) {
               rw [hS] at h'
               simp only [Option.bind_some] at h'
               by_cases hk1 : e.kin = 1
-              · rw [if_pos hk1] at h'
+              · rw [ite_eq_left hk1] at h'
                 cases hO : O.call st e.b true [S] tr scry with
                 | none => rw [hO] at h'; cases h'
                 | some r => rw [hO] at h'; cases h'
-              · rw [if_neg hk1] at h'
+              · rw [ite_eq_right hk1] at h'
                 by_cases hk0 : e.kin = 0
-                · rw [if_pos hk0] at h'
+                · rw [ite_eq_left hk0] at h'
                   cases hO : O.call st e.b true [S] tr scry with
                   | none => rw [hO] at h'; cases h'
                   | some r =>
@@ -116,19 +116,19 @@ theorem softX_keep {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) {
                         at h'
                       rw [← h'.2.1]
                       show HoonMap.get (HoonMap.put a e.pro (some p)) y = _
-                      rw [HoonMap.get_put, if_neg (by omega)]
+                      rw [HoonMap.get_put, ite_eq_right (by omega)]
                     | one b =>
                       rw [hr1] at h'
                       simp [afterCall] at h'
                     | two t =>
                       rw [hr1] at h'
                       simp [afterCall] at h'
-                · rw [if_neg hk0] at h'
+                · rw [ite_eq_right hk0] at h'
                   by_cases hk2 : e.kin = 2
-                  · rw [if_pos hk2] at h'
+                  · rw [ite_eq_left hk2] at h'
                     simp only [Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h'
                     rw [← h'.2.1]
-                  · rw [if_neg hk2] at h'; cases h'
+                  · rw [ite_eq_right hk2] at h'; cases h'
 
 /-! ## 3. The hooks of two states on stores that agree on a set -/
 
@@ -214,13 +214,13 @@ theorem softX_respD {D : Nat → Prop} (O : Oracle σ) (scry : Noun)
           | some S =>
             simp only [Option.bind_some]
             by_cases hk1 : e.kin = 1
-            · simp only [if_pos hk1]
+            · simp only [ite_eq_left hk1]
               cases O.call st e.b true [S] tr scry with
               | none => trivial
               | some r => exact rfl
-            · simp only [if_neg hk1]
+            · simp only [ite_eq_right hk1]
               by_cases hk0 : e.kin = 0
-              · simp only [if_pos hk0]
+              · simp only [ite_eq_left hk0]
                 cases O.call st e.b true [S] tr scry with
                 | none => trivial
                 | some r =>
@@ -234,10 +234,10 @@ theorem softX_respD {D : Nat → Prop} (O : Oracle σ) (scry : Noun)
                     | zero v => exact ⟨rfl, rfl, rfl, hB, hJ hk1⟩
                     | one v => exact rfl
                     | two v => exact rfl
-              · simp only [if_neg hk0]
+              · simp only [ite_eq_right hk0]
                 by_cases hk2 : e.kin = 2
-                · simp only [if_pos hk2]
+                · simp only [ite_eq_left hk2]
                   exact ⟨rfl, rfl, rfl, hA, hJ hk1⟩
-                · simp only [if_neg hk2]; trivial
+                · simp only [ite_eq_right hk2]; trivial
 
 end Formalization.SkaModel.RunSpec

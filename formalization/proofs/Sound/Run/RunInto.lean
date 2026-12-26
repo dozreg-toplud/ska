@@ -107,7 +107,7 @@ theorem copS_put (r : Nat) (x : Option Noun) : ∀ (K : List Pole) (m : Regs),
       have hs : s ≠ r := fun e => hp (by simp [Opt.poleRegs, e])
       have hd : r ≠ d := fun e => hp (by simp [Opt.poleRegs, e])
       simp only [copS]
-      rw [HoonMap.get_put, if_neg hs]
+      rw [HoonMap.get_put, ite_eq_right hs]
       cases HoonMap.get m s with
       | none => rfl
       | some u =>
@@ -142,7 +142,7 @@ theorem copS_get : ∀ (K : List Pole) (m m2 : Regs), copS K m = some m2 → ∀
     | imm n d =>
       have hd : x ≠ d := fun e => hp (by simp [Opt.poleRegs, e])
       simp only [copS] at h
-      rw [copS_get K _ m2 h x hK, HoonMap.get_put, if_neg hd]
+      rw [copS_get K _ m2 h x hK, HoonMap.get_put, ite_eq_right hd]
     | mov s d =>
       have hd : x ≠ d := fun e => hp (by simp [Opt.poleRegs, e])
       simp only [copS] at h
@@ -150,7 +150,7 @@ theorem copS_get : ∀ (K : List Pole) (m m2 : Regs), copS K m = some m2 → ∀
       | none => rw [e] at h; cases h
       | some u =>
         rw [e] at h
-        rw [copS_get K _ m2 h x hK, HoonMap.get_put, if_neg hd]
+        rw [copS_get K _ m2 h x hK, HoonMap.get_put, ite_eq_right hd]
     | con h' t d =>
       have hd : x ≠ d := fun e => hp (by simp [Opt.poleRegs, e])
       simp only [copS] at h
@@ -162,7 +162,7 @@ theorem copS_get : ∀ (K : List Pole) (m m2 : Regs), copS K m = some m2 → ∀
         | none => rw [e2] at h; cases h
         | some b =>
           rw [e2] at h
-          rw [copS_get K _ m2 h x hK, HoonMap.get_put, if_neg hd]
+          rw [copS_get K _ m2 h x hK, HoonMap.get_put, ite_eq_right hd]
     | _ => simp [copS] at h
 
 /-- Such ops on two stores that agree below `N`, where they name registers below `N`. -/
@@ -417,8 +417,8 @@ theorem side_perm (h : Bool) (a off : Need) :
     (flattenNeed (Comp.side h a off)).Perm (flattenNeed a ++ flattenNeed off) := by
   unfold Comp.side
   cases h
-  · rw [if_neg Bool.false_ne_true, flatten_consNeed]; exact List.perm_append_comm
-  · rw [if_pos rfl, flatten_consNeed]
+  · rw [ite_eq_right Bool.false_ne_true, flatten_consNeed]; exact List.perm_append_comm
+  · rw [ite_eq_left rfl, flatten_consNeed]
 
 theorem fillNeed_consNeed (f : Form) (p q : Need) (a b : Noun) (m : Regs) :
     fillNeed f (consNeed p q) (Noun.cell a b) m = (fillNeed f p a m).bind (fillNeed f q b) := by
@@ -542,7 +542,7 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
       · rw [edit?_zero] at he; cases he
       · rw [edit?_one] at he; exact (Option.some.inj he).symm
     have e : ∀ y : Option Regs, y.bind (fillNeed fr (rollSibs []) r) = y := fun y => by cases y <;> rfl
-    rw [intoForm_eq, if_pos h1, e, hx]
+    rw [intoForm_eq, ite_eq_left h1, e, hx]
     exact ⟨fun e' => e', fun m2 e' => ⟨m2, m2, e', rfl, Agree.refl _ _⟩⟩
   | step N N1 M axe hb ned nh nt c mm nd sibs C Mu h2 eh S hN hnd' hregs hK hc hm I ih =>
     intro hnd hlt hlax x d r he m
@@ -560,7 +560,7 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
       cases hb with
       | true =>
         have hcap : cap axe = 2 := of_decide_eq_true eh.symm
-        rw [if_pos hcap] at he'
+        rw [ite_eq_left hcap] at he'
         cases hea : edit? (mas axe) d a with
         | none => rw [hea] at he'; cases he'
         | some a' =>
@@ -572,13 +572,13 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
           have ih' := ih hnh hnhb lxh a' d a hea
           obtain ⟨g1, g2, g3, g4, g5⟩ := I'.facts hnh hnhb
           have eF : intoForm fd fr axe ned = splitForm (intoForm fd fr (mas axe) nh) fr ned := by
-            rw [intoForm_eq, if_neg (by omega), if_pos hcap, intoForm_sim fd fr (mas axe) sh]
+            rw [intoForm_eq, ite_eq_right (by omega), ite_eq_left hcap, intoForm_sim fd fr (mas axe) sh]
           rw [eF]
           obtain ⟨s1, s2⟩ := S.sem hnd hlt hlax (intoForm fd fr (mas axe) nh) fr a' b O scry st tr m
           have eN : (fillNeed fd nd d m).bind (fillNeed fr (rollSibs ((true, nt) :: sibs)) (Noun.cell a b)) =
               ((fillNeed fd nd d m).bind (fillNeed fr (rollSibs sibs) a)).bind (fillNeed fr nt b) := by
             rw [Option.bind_assoc]; congr 1; funext m1; exact fillNeed_consNeed fr _ _ a b m1
-          rw [if_pos rfl, eN]
+          rw [ite_eq_left rfl, eN]
           refine ⟨fun e => ?_, fun m2 e => ?_⟩
           · have s1' := s1 e
             cases e1 : fillNeed (intoForm fd fr (mas axe) nh) nh a' m with
@@ -636,7 +636,7 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
                   exact tot
       | false =>
         have hcap : ¬ cap axe = 2 := of_decide_eq_false eh.symm
-        rw [if_neg hcap] at he'
+        rw [ite_eq_right hcap] at he'
         cases heb : edit? (mas axe) d b with
         | none => rw [heb] at he'; cases he'
         | some b' =>
@@ -648,7 +648,7 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
           have ih' := ih hnt hntb lxt b' d b heb
           obtain ⟨g1, g2, g3, g4, g5⟩ := I'.facts hnt hntb
           have eF : intoForm fd fr axe ned = splitForm fr (intoForm fd fr (mas axe) nt) ned := by
-            rw [intoForm_eq, if_neg (by omega), if_neg hcap, intoForm_sim fd fr (mas axe) st']
+            rw [intoForm_eq, ite_eq_right (by omega), ite_eq_right hcap, intoForm_sim fd fr (mas axe) st']
           rw [eF]
           obtain ⟨s1, s2⟩ := S.sem hnd hlt hlax fr (intoForm fd fr (mas axe) nt) a b' O scry st tr m
           have eN : (fillNeed fd nd d m).bind (fillNeed fr (rollSibs ((false, nh) :: sibs)) (Noun.cell a b)) =
@@ -663,7 +663,7 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
                   · exact hdj r' hin r' h3 rfl
                   · have := hregs r' (List.mem_append_left _ hin); omega))
             rw [e0, ← Option.bind_assoc, e1, Option.bind_assoc]
-          rw [if_neg Bool.false_ne_true, eN]
+          rw [ite_eq_right Bool.false_ne_true, eN]
           refine ⟨fun e => ?_, fun m2 e => ?_⟩
           · have s1' := s1 e
             cases e1 : fillNeed fr nh a m with
@@ -736,7 +736,7 @@ theorem intoLoop_specL (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bo
       (Prep.refl g).congr (fun y => by split <;> rfl)
     by_cases h1 : axe ≤ 1
     · unfold intoLoop at h
-      rw [dif_pos h1] at h
+      rw [dite_eq_left h1] at h
       obtain ⟨u, g1, e1, h⟩ := bindC_some h
       have h' : some ((ned, rollTack tack), g1) = some ((nd, nr), g') := h
       cases h'
@@ -746,7 +746,7 @@ theorem intoLoop_specL (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bo
       rw [hre]; exact IntoL.stop _ _ _ h1
     · have h2 : 2 ≤ axe := by omega
       unfold intoLoop at h
-      rw [dif_neg h1] at h
+      rw [dite_eq_right h1] at h
       have fin : ∀ (hb : Bool) (nh nt : Need) (c mm : List Pole) (g2 : Gen TM), hb = decide (cap axe = 2) →
           SplitL g.re ned nh nt (c ++ mm) → Prep (fun x => if x = o then mm else []) g g2 →
           (flattenNeed nh ++ flattenNeed nt).Nodup → (∀ z ∈ flattenNeed nh ++ flattenNeed nt, z < g2.re) →
@@ -934,16 +934,16 @@ theorem intoNeed_specL {axe : Nat} {ned nd nr : Need} {o : Nat} {g g' : Gen TM}
       Prep (fun x => if x = o then C ++ Mu else []) g g' := by
   unfold intoNeed at h
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at h; cases h
-  rw [if_neg h0] at h
+  · rw [ite_eq_left h0] at h; cases h
+  rw [ite_eq_right h0] at h
   refine ⟨by omega, ?_⟩
   by_cases h1 : axe = 1
-  · rw [if_pos h1] at h
+  · rw [ite_eq_left h1] at h
     have h' : some ((ned, Need.none), g) = some ((nd, nr), g') := h
     cases h'
     exact ⟨[], [], [], IntoL.stop _ _ _ (by omega), rfl,
       (Prep.refl g).congr (fun y => by split <;> rfl)⟩
-  · rw [if_neg h1] at h
+  · rw [ite_eq_right h1] at h
     obtain ⟨sibs, C, Mu, I, enr, hp⟩ := intoLoop_specL o axe ned [] [] g g' nd nr h hd hnd hreg
     refine ⟨sibs, C, Mu, I, ?_, hp.congr (fun y => by by_cases hy : y = o <;> simp [hy])⟩
     rw [enr, List.append_nil, rollTack_rev]
@@ -1104,7 +1104,7 @@ theorem intoSure_ax {axe : Nat} {sur sd sr : Sure LS} {o : Nat} {g g' : Gen TM}
   obtain ⟨_, _, _, hn⟩ := intoSure_some h
   unfold intoNeed at hn
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at hn; cases hn
+  · rw [ite_eq_left h0] at hn; cases hn
   · omega
 
 set_option maxHeartbeats 1600000 in
@@ -1147,8 +1147,8 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
   have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, ∀ y ∈ Opt.poleRegs p, p ∈ C ++ Mu := fun x p hp y _ => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact hp
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact hp
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases ((hKf p (hcK x p hp y hy)).2 y hy).2 with h | h
     · exact hnc y h
@@ -1188,7 +1188,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
     intro x0 st0 tr a a' hAg
     by_cases hx : x0 = o
     · subst hx
-      rw [show at1 x0 (C ++ Mu) x0 = (C ++ Mu) from if_pos rfl]
+      rw [show at1 x0 (C ++ Mu) x0 = (C ++ Mu) from ite_eq_left rfl]
       have f1 : (((⟨x0, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
           ⟨x0, sur, x, F⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
         filter_cons_eq (⟨x0, sur, x, F⟩ : Req) _
@@ -1200,7 +1200,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
       rw [esr]
       exact into_entry I hnd hlt hlax hl hedit x0 fd fr _
         (fun q hq z hz => hctx q (List.mem_filter.1 hq).1 z hz) w.O gul st0 tr a a' hAg
-    · rw [show at1 o (C ++ Mu) x0 = [] from if_neg hx]
+    · rw [show at1 o (C ++ Mu) x0 = [] from ite_eq_right hx]
       have f1 : (((⟨o, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
         filter_cons_ne (q := (⟨o, sur, x, F⟩ : Req)) (Ne.symm hx)
@@ -1214,7 +1214,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
   exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o (C ++ Mu)) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
-    (fun x0 e he => if_neg (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
+    (fun x0 e he => ite_eq_right (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]))
     (fun q hq z hz => by
       have hq' := (List.mem_filter.1 hq).1
@@ -1295,14 +1295,14 @@ theorem FK.intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool 
     intro ned tack ops g a g' h
     by_cases h1 : axe ≤ 1
     · unfold Comp.intoLoop at h
-      rw [dif_pos h1] at h
+      rw [dite_eq_left h1] at h
       obtain ⟨u, g1, e1, h⟩ := bindC_some h
       have h' : some ((ned, rollTack tack), g1) = some (a, g') := h
       cases h'
       exact FK.addOps _ _ g u _ e1
     · have hm : mas axe < axe := mas_lt axe (by omega)
       unfold Comp.intoLoop at h
-      rw [dif_neg h1] at h
+      rw [dite_eq_right h1] at h
       cases ned with
       | none => exact ih _ hm _ _ _ g a g' h
       | this r =>
@@ -1320,15 +1320,15 @@ theorem FK.intoNeed (axe : Nat) (ned : Need) (o : Nat) : FK (intoNeed axe ned o 
   intro g a g' h
   unfold Comp.intoNeed at h
   by_cases h0 : axe = 0
-  · rw [if_pos h0] at h
+  · rw [ite_eq_left h0] at h
     have h' : (none : Option ((Need × Need) × Gen TM)) = some (a, g') := h
     cases h'
-  · rw [if_neg h0] at h
+  · rw [ite_eq_right h0] at h
     by_cases h1 : axe = 1
-    · rw [if_pos h1] at h
+    · rw [ite_eq_left h1] at h
       have h' : some ((ned, Need.none), g) = some (a, g') := h
       cases h'; exact FinKeep.refl _
-    · rw [if_neg h1] at h
+    · rw [ite_eq_right h1] at h
       exact FK.intoLoop o axe ned [] [] g a g' h
 
 theorem FK.intoSure (axe : Nat) (sur : Sure LS) (o : Nat) : FK (intoSure axe sur o : CM TM (Sure LS × Sure LS)) :=
@@ -1348,7 +1348,7 @@ theorem softIntoLoop_fk (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)) 
     intro ned s out st st' res hs h
     by_cases h1 : rut ≤ 1
     · unfold softIntoLoop at h
-      rw [dif_pos h1] at h
+      rw [dite_eq_left h1] at h
       have h' : some ((bd, out), st) = some (res, st') := h
       cases h'; exact FinKeep.refl _
     · cases ned with
@@ -1360,22 +1360,22 @@ theorem softIntoLoop_fk (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)) 
         rw [eb] at f; exact f
       | none =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : some ((bd, out), st) = some (res, st') := h
         cases h'; exact FinKeep.refl _
       | this r =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
         cases h'
       | both r hh t =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
         cases h'
       | lax g r hh t =>
         unfold softIntoLoop at h
-        rw [dif_neg h1] at h
+        rw [dite_eq_right h1] at h
         have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
         cases h'
 
@@ -1472,8 +1472,8 @@ theorem into_step_nodef {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : 
   have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, p ∈ C ++ Mu := fun x p hp => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact hp
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact hp
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases ((hKf p (hcK x p hp)).2 y hy).2 with h | h
     · exact hnc y h

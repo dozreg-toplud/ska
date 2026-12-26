@@ -301,7 +301,7 @@ theorem law_lawRUN_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Ca
     rs fuel f (okS_of_ok hok hsf0 hw) hA hD hO hF hrd hs
   refine ⟨f', ?_⟩
   unfold Eqn.holdsIn
-  rw [if_pos hsf, ← eqRUNS_free w code fuel hok hok1 hsf0 hsf]
+  rw [ite_eq_left hsf, ← eqRUNS_free w code fuel hok hok1 hsf0 hsf]
   exact hE'
 
 end Formalization.SkaModel.RunSpec

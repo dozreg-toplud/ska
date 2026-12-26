@@ -29,7 +29,7 @@ theorem Mk.nonempty {j : Nat} {way : LazyWay} {s s2 : GenSf TM} {L : PieceL} (h 
     rcases List.mem_cons.1 hx with rfl | hx
     · unfold mkPiece at hm
       by_cases he : sureEmpty sur = true
-      · rw [if_pos he] at hm
+      · rw [ite_eq_left he] at hm
         cases hm
         cases hb'
       · exact Bool.eq_false_iff.2 he

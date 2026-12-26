@@ -136,9 +136,9 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (scry
     refine LB.bind (read p m) (fun v => ?_)
     by_cases hv : v = A 0 ∨ v = A 1
     · show LB (if v = A 0 ∨ v = A 1 then _ else _) (if v = A 0 ∨ v = A 1 then _ else _)
-      rw [if_pos hv, if_pos hv]; exact hfine _ _
+      rw [ite_eq_left hv, ite_eq_left hv]; exact hfine _ _
     · show LB (if v = A 0 ∨ v = A 1 then _ else _) (if v = A 0 ∨ v = A 1 then _ else _)
-      rw [if_neg hv, if_neg hv]; exact hboom _
+      rw [ite_eq_right hv, ite_eq_right hv]; exact hboom _
   | equ l r => exact LB.bind (read l m) (fun _ => LB.bind (read r m) (fun _ => hfine _ _))
   | hsp n f => exact hfine _ _
   | hse n f => exact hfine _ _
@@ -146,7 +146,7 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (scry
     show LB (if stopTag n then _ else _) (if stopTag n then _ else _)
     cases stopTag n with
     | true =>
-      simp only [if_true]
+      simp only [ite_true]
       exact LB.bind (read p m) (fun v => ⟨rfl, rfl, by simp [h]⟩)
     | false => exact hfine _ _
   | hde n p f =>
@@ -161,8 +161,8 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (scry
   | spy e p d =>
     show LB (if scry = A 0 then _ else _) (if scry = A 0 then _ else _)
     by_cases hs : scry = A 0
-    · rw [if_pos hs, if_pos hs]; exact hboom _
-    · rw [if_neg hs, if_neg hs]
+    · rw [ite_eq_left hs, ite_eq_left hs]; exact hboom _
+    · rw [ite_eq_right hs, ite_eq_right hs]
       refine LB.bind (read e m) (fun ref => LB.bind (read p m) (fun pax => LB.bind _ (fun res =>
         LB.bind _ (fun dr => ?_))))
       cases dr with
@@ -334,12 +334,12 @@ theorem finStep_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
     refine OB.bind (read r m) (fun v => ?_)
     by_cases h0 : v = A 0
     · show OB (if v = A 0 then _ else _) (if v = A 0 then _ else _)
-      rw [if_pos h0, if_pos h0]; exact ⟨rfl, rfl, h, rfl⟩
+      rw [ite_eq_left h0, ite_eq_left h0]; exact ⟨rfl, rfl, h, rfl⟩
     · show OB (if v = A 0 then _ else _) (if v = A 0 then _ else _)
-      rw [if_neg h0, if_neg h0]
+      rw [ite_eq_right h0, ite_eq_right h0]
       by_cases h1 : v = A 1
-      · rw [if_pos h1, if_pos h1]; exact ⟨rfl, rfl, h, rfl⟩
-      · rw [if_neg h1, if_neg h1]; exact ⟨blur_two h, rfl⟩
+      · rw [ite_eq_left h1, ite_eq_left h1]; exact ⟨rfl, rfl, h, rfl⟩
+      · rw [ite_eq_right h1, ite_eq_right h1]; exact ⟨blur_two h, rfl⟩
   | brz r z o => exact OB.bind (read r m) (fun v => ⟨rfl, rfl, h, rfl⟩)
   | hop t => exact ⟨rfl, rfl, h, rfl⟩
   | jmp a v => exact OB.bind (v.mapM (read · m)) (fun vs => jump_blur hB h scry st a false vs)
@@ -465,7 +465,7 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
             simp only [Option.bind_some]
             obtain ⟨h1, h2⟩ := hB st e.b true [S] tr tr' scry h
             by_cases k1 : e.kin = 1
-            · simp only [if_pos k1]
+            · simp only [ite_eq_left k1]
               cases c1 : O.call st e.b true [S] tr scry with
               | none =>
                 cases c2 : O.call st e.b true [S] tr' scry with
@@ -477,9 +477,9 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
                 | some r2 =>
                   rw [c1, c2] at h1 h2
                   exact ⟨h1, Option.some.inj h2⟩
-            · simp only [if_neg k1]
+            · simp only [ite_eq_right k1]
               by_cases k0 : e.kin = 0
-              · simp only [if_pos k0]
+              · simp only [ite_eq_left k0]
                 cases c1 : O.call st e.b true [S] tr scry with
                 | none =>
                   cases c2 : O.call st e.b true [S] tr' scry with
@@ -507,11 +507,11 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
                       obtain ⟨b', e', hbb⟩ := blur_two_inv hb
                       rw [e']
                       exact ⟨hbb, rfl⟩
-              · simp only [if_neg k0]
+              · simp only [ite_eq_right k0]
                 by_cases k2 : e.kin = 2
-                · simp only [if_pos k2]
+                · simp only [ite_eq_left k2]
                   exact ⟨rfl, rfl, by simp [h, blurFrame], rfl⟩
-                · simp only [if_neg k2]
+                · simp only [ite_eq_right k2]
                   trivial
 
 end Formalization.SkaModel.RunSpec

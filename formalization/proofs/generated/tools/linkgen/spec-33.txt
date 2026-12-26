@@ -37,9 +37,9 @@
     # hypothesis of each branch is the model's calls in a row (the `spinT` that `spin_link` asks for among them)
     open=('unfold copyLazyLS; simp only [index_malt, tagsOnce_wyt, mergeEntsS_spin, seen_has]; intro r he gul tr; '
           'by_cases h1 : second.ents = [] <;> by_cases h2 : first.ents = [] <;> '
-          'simp only [h1, h2, List.isEmpty_nil, List.isEmpty_iff, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he <;> '
+          'simp only [h1, h2, List.isEmpty_nil, List.isEmpty_iff, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he <;> '
           '(try (by_cases hk : (HoonMapKeys.keys ((second.ents.map fun e => (e.o, e)).foldl (fun m p => HoonMap.put m p.1 p.2) (HoonMap.empty : TreapMap Hoon.mugF (LazyEnt S)))).length = second.ents.length <;> '
-          'simp only [hk, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true, if_false, ↓reduceIte] at he))'),
+          'simp only [hk, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_true, ite_false, ↓reduceIte] at he))'),
     extra=['maltP_link', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'crashS', 'unitNoun_link_none', 'unitNoun_link_some'],
     fold=[dict(thm='turnT_link', item=('e', 'lazy-ent'), res='[@uwoo lazy-ent]', step='(e.o, e)'),
           dict(thm='spin_link', gate='s6/comp/$/copy-lazy/$/^1/$', item='e', sofs='(A 0)',
@@ -73,7 +73,7 @@
 # THE GATE: the axis split into 0, 1 and two or more before the run (the tests `=(0 axe)`, `=(1 axe)` then read
 # literals; a hypothesis `1 = axe` of the script's own split rewrites every `1` of the goal into `axe`)
 's6/comp/$/into-need/$': dict(door=True, model='intoNeedH', recursive=False, imports=['proofs.Link.Run.IntoNeed'],
-    open='unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, if_true, if_false, reduceCtorEq] at he ⊢)',
+    open='unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, ite_true, ite_false, reduceCtorEq] at he ⊢)',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # `+into-sure` (model `intoSure`, its `+into-need` by `intoNeed_eqH`): `%+  roll  (looks lok.sur)` over a
 # gate that reads `axe` of the sample (its context is the gate of the arm), then `+into-need`.

@@ -81,7 +81,7 @@ theorem patLoop_has : ∀ (a : Nat) (c : Cape) (q : List Bool), 1 ≤ a → axis
     obtain ⟨q', hq', rfl⟩ := Option.map_eq_some_iff.mp hq
     have ih' := ih (mas a) (mas_lt a h2) c q' (mas_pos a h2) hq'
     rcases cap_cases a h2 with hc | hc
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       simp only [hc]
       cases p with
       | nil => simp [Cape.Has]
@@ -89,7 +89,7 @@ theorem patLoop_has : ∀ (a : Nat) (c : Cape) (q : List Bool), 1 ≤ a → axis
         cases x with
         | false => simp [Cape.Has, ih']
         | true => simp [Cape.Has]
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
       simp only [hc, decide_true]
       cases p with
       | nil => simp [Cape.Has]

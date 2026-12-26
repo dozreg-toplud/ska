@@ -241,7 +241,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj he)
     have hm2 : (if (hopS sa ⟨[], tt⟩).g.drop = true then (pure sa.g.bo : CMS TM Nat) else
         (walkLazyS (medeGateS k) sa.g.bo laz >>= fun _ => pure sa.g.bo)) (hopS sa ⟨[], tt⟩) = some (o, sb) := hm
-    rw [if_neg (by rw [hok1.nodrop]; simp)] at hm2
+    rw [ite_eq_right (by rw [hok1.nodrop]; simp)] at hm2
     obtain ⟨u, s2, hw, hp⟩ := bind_some hm2
     have hp' : some (sa.g.bo, s2) = some (o, sb) := hp
     cases hp'
@@ -349,10 +349,10 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
     rw [get_unpM_emitS]
     rfl
   have hget_new : HoonMap.get (unpM sb.g) sa.g.bo = some ⟨[], K sa.g.bo, Termin.hop ⟨[], tt⟩⟩ := by
-    rw [hunp, hunp1, if_pos rfl]; simp
+    rw [hunp, hunp1, ite_eq_left rfl]; simp
   have hget_old : ∀ x, x ≠ sa.g.bo → HoonMap.get (unpM sb.g) x =
       (HoonMap.get (unpM sa.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩ := by
-    intro x hx; rw [hunp, hunp1, if_neg hx]
+    intro x hx; rw [hunp, hunp1, ite_eq_right hx]
   have fA : ∀ x, x ≠ sa.g.bo →
       (about k sa.g.bo laz whole).filter (·.o == x) = (entries k laz whole).filter (·.o == x) := by
     intro x hx
@@ -398,7 +398,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
       · -- a soft label keeps its part, or is retired and is the label of an entry
         rw [wk.sofp l]
         by_cases hl : l ∈ (about k sa.g.bo laz whole).map (·.o)
-        · rw [if_pos hl]
+        · rw [ite_eq_left hl]
           obtain ⟨q, hq, e⟩ := List.mem_map.1 hl
           rcases habout q hq with e0 | ⟨q', hq', ho, _⟩
           · refine Or.inl ?_
@@ -406,17 +406,17 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
             rw [e1]; exact hbo_p.symm
           · obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq'
             exact Or.inr ⟨rfl, e', he', by rw [← e]; exact ho⟩
-        · rw [if_neg hl]; exact Or.inl rfl
+        · rw [ite_eq_right hl]; exact Or.inl rfl
       · -- nothing jumps to the new block
         have hb' : HoonMap.get (HoonMap.put sa.g.blocks sa.g.bo ⟨[], [], Termin.hop ⟨[], tt⟩⟩) k0 = some b := hb
         rw [HoonMap.get_put] at hb'
         by_cases hk : k0 = sa.g.bo
-        · rw [if_pos hk] at hb'
+        · rw [ite_eq_left hk] at hb'
           cases hb'
           intro hm
           simp [finTargets] at hm
           omega
-        · rw [if_neg hk] at hb'
+        · rw [ite_eq_right hk] at hb'
           intro hm
           have := (hok.lab k0 b hb').2 _ hm
           omega
@@ -517,7 +517,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
         rcases habout q hq' with e' | ⟨q', hq'', ho, _⟩
         · omega
         · exact hq q' hq'' (ho.trans e0)
-      rw [hsofp, if_neg hnm]
+      rw [hsofp, ite_eq_right hnm]
     case tags =>
       intro o _
       show HoonMap.get sb.g.tags o = _
@@ -801,7 +801,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
           obtain ⟨z, hz, hy⟩ := hy
           have := hP e' he' q hq
           unfold read at this ⊢
-          rw [HoonMap.get_put, if_neg (fun e0 => (wk.rh x z hz y hy).2 e'.head q hq e0.symm)]
+          rw [HoonMap.get_put, ite_eq_right (fun e0 => (wk.rh x z hz y hy).2 e'.head q hq e0.symm)]
           exact this
         case hPK =>
           intro m hP e' he' q hq

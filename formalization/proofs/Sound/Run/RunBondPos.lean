@@ -55,39 +55,39 @@ theorem shape_triesAt (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) :
   | Need.this r, pre, _, x, hx => by
     by_cases h1 : pre = 1
     · subst h1; rw [triesRegs_this] at hx; cases hx
-    · rw [cutTops, if_neg (fun hc => h1 hc.2)] at hx; cases hx
+    · rw [cutTops, ite_eq_right (fun hc => h1 hc.2)] at hx; cases hx
   | Need.pair h t, pre, hs, x, hx => by
     by_cases hn : node = 0
     · subst hn; rw [cutTops_zero] at hx; cases hx
     rw [ShapeE] at hs
     rcases hs with rfl | rfl | ⟨rfl, hs⟩ | ⟨h1, hs⟩
     · exact absurd rfl hn
-    · rw [cutTops, if_neg (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), if_pos rfl] at hx
+    · rw [cutTops, ite_eq_right (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), ite_eq_left rfl] at hx
       cases hx
     · exact ⟨hn, ShapeAt.belowAt cn 1 node _ hs x (tries_inner sur k _ _ x hx)⟩
-    · rw [cutTops, if_neg (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
+    · rw [cutTops, ite_eq_right (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
       by_cases h0 : pre = 0
-      · rw [if_pos h0] at hx; cases hx
-      · rw [if_neg h0] at hx
+      · rw [ite_eq_left h0] at hx; cases hx
+      · rw [ite_eq_right h0] at hx
         rcases hs with ⟨hc, hs⟩ | ⟨hc, hs⟩
-        · rw [if_pos hc] at hx; exact shape_triesAt sur k cn node h (mas pre) hs x hx
-        · rw [if_neg hc] at hx; exact shape_triesAt sur k cn node t (mas pre) hs x hx
+        · rw [ite_eq_left hc] at hx; exact shape_triesAt sur k cn node h (mas pre) hs x hx
+        · rw [ite_eq_right hc] at hx; exact shape_triesAt sur k cn node t (mas pre) hs x hx
   | Need.both r h t, pre, hs, x, hx => by
     by_cases hn : node = 0
     · subst hn; rw [cutTops_zero] at hx; cases hx
     rw [ShapeE] at hs
     rcases hs with rfl | rfl | ⟨rfl, hs⟩ | ⟨h1, hs⟩
     · exact absurd rfl hn
-    · rw [cutTops, if_neg (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), if_pos rfl] at hx
+    · rw [cutTops, ite_eq_right (fun hc => by cases hc.2.1), cutTops_pre sur k h t hn (by omega), ite_eq_left rfl] at hx
       cases hx
     · exact ⟨hn, ShapeAt.belowAt cn 1 node _ hs x (tries_inner sur k _ _ x hx)⟩
-    · rw [cutTops, if_neg (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
+    · rw [cutTops, ite_eq_right (fun hc => h1 hc.2.1), cutTops_pre sur k h t hn h1] at hx
       by_cases h0 : pre = 0
-      · rw [if_pos h0] at hx; cases hx
-      · rw [if_neg h0] at hx
+      · rw [ite_eq_left h0] at hx; cases hx
+      · rw [ite_eq_right h0] at hx
         rcases hs with ⟨hc, hs⟩ | ⟨hc, hs⟩
-        · rw [if_pos hc] at hx; exact shape_triesAt sur k cn node h (mas pre) hs x hx
-        · rw [if_neg hc] at hx; exact shape_triesAt sur k cn node t (mas pre) hs x hx
+        · rw [ite_eq_left hc] at hx; exact shape_triesAt sur k cn node h (mas pre) hs x hx
+        · rw [ite_eq_right hc] at hx; exact shape_triesAt sur k cn node t (mas pre) hs x hx
 
 /-- A state with no soft call open has (BOND-POS). -/
 theorem BondPos.none {s : GenSf TM} (h : SoftNone s) : BondPos s :=

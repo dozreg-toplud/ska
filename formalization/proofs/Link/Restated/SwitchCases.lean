@@ -102,9 +102,9 @@ theorem testInner_eq (u : Nat → Nat) (s y n : Nat) (yb : Blob) :
                   dsimp only
                   by_cases c2 : (l = hd ∧ r = md) ∨ (l = md ∧ r = hd)
                   · by_cases c3 : u hd = 2 ∧ u md = 2
-                    · rw [if_neg (fun h => h c2), if_neg (fun h => h c3), if_neg (fun h => h c2), if_neg (fun h => h c3)]
-                    · rw [if_neg (fun h => h c2), if_pos c3, if_neg (fun h => h c2), if_pos c3]
-                  · rw [if_pos c2, if_pos c2]
+                    · rw [ite_eq_right (fun h => h c2), ite_eq_right (fun h => h c3), ite_eq_right (fun h => h c2), ite_eq_right (fun h => h c3)]
+                    · rw [ite_eq_right (fun h => h c2), ite_eq_left c3, ite_eq_right (fun h => h c2), ite_eq_left c3]
+                  · rw [ite_eq_left c2, ite_eq_left c2]
               · simp only [c1, not_false_eq_true, ↓reduceIte]
           · simp only [hn, not_false_eq_true, ↓reduceIte]
     | _ => rfl
@@ -126,11 +126,11 @@ theorem testOfU_cases {u : Nat → Nat} {bl : BlM} {rev : RevM} {p : Nat} {rs : 
   · rename_i s y n heq
     refine Or.inr ⟨s, y, n, heq, ?_⟩
     by_cases hj : Opt.getJa rev y = [p]
-    · rw [if_neg (fun h => h hj)] at he
+    · rw [ite_eq_right (fun h => h hj)] at he
       obtain ⟨yb, hyb, he⟩ := Option.bind_eq_some_iff.mp he
       refine Or.inr ⟨hj, yb, hyb, ?_⟩
       exact (Option.some.inj ((testInner_eq u s y n yb).symm.trans he)).symm
-    · rw [if_pos hj] at he
+    · rw [ite_eq_left hj] at he
       exact Or.inl ⟨hj, (Option.some.inj he).symm⟩
   · rename_i hne
     exact Or.inl ⟨fun s y n h => hne s y n h, (Option.some.inj he).symm⟩
@@ -161,7 +161,7 @@ theorem chainOfU_cases {u : Nat → Nat} {bl : BlM} {rev : RevM} {n p : Nat} {rs
     clear he1
     refine ⟨nb, hnb, ?_⟩
     by_cases h1 : nb.par = [] ∧ nb.body = []
-    · rw [if_neg (fun h => h h1)] at he
+    · rw [ite_eq_right (fun h => h h1)] at he
       refine Or.inr ⟨h1.1, h1.2, ?_⟩
       by_cases h2 : Opt.getJa rev t.miss = [p, t.y] ∨ Opt.getJa rev t.miss = [t.y, p]
       · simp only [h2, not_true_eq_false, ↓reduceIte] at he
@@ -178,7 +178,7 @@ theorem chainOfU_cases {u : Nat → Nat} {bl : BlM} {rev : RevM} {n p : Nat} {rs
             exact Or.inl ⟨h3, by rw [← Option.some.inj he]⟩
       · simp only [h2, not_false_eq_true, ↓reduceIte] at he
         exact Or.inl ⟨h2, by rw [← Option.some.inj he]⟩
-    · rw [if_pos h1] at he
+    · rw [ite_eq_left h1] at he
       exact Or.inl ⟨h1, by rw [← Option.some.inj he]⟩
 
 /-! ## The two ops of the block of the yes side, in three classes

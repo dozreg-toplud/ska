@@ -43,10 +43,10 @@ theorem pathO_ne (a : Nat) : pathO a ≠ NeedOrd.none := embO_ne (by simp) a
 theorem pathO_pc (a : Nat) : Pc (pathO a) := embO_pc (x := NeedOrd.this) (by simp) (by simp [Pc]) a
 
 theorem cons_ne_l {a : NeedOrd} (h : a ≠ NeedOrd.none) (b : NeedOrd) : consOrd a b = NeedOrd.pair a b := by
-  unfold consOrd; rw [if_neg (fun x => h x.1)]
+  unfold consOrd; rw [ite_eq_right (fun x => h x.1)]
 
 theorem cons_ne_r (a : NeedOrd) {b : NeedOrd} (h : b ≠ NeedOrd.none) : consOrd a b = NeedOrd.pair a b := by
-  unfold consOrd; rw [if_neg (fun x => h x.2)]
+  unfold consOrd; rw [ite_eq_right (fun x => h x.2)]
 
 /-- A look into a shape that is `%none`: the path to the axis. -/
 theorem sureLook_none : ∀ (a : Nat), sureLook a NeedOrd.none = pathO a := by
@@ -54,17 +54,17 @@ theorem sureLook_none : ∀ (a : Nat), sureLook a NeedOrd.none = pathO a := by
   induction a using Nat.strongRecOn with
   | ind a ih =>
     by_cases h1 : a ≤ 1
-    · rw [sureLook, dif_pos h1, if_pos rfl]; exact (embO_le h1 _).symm
+    · rw [sureLook, dite_eq_left h1, ite_eq_left rfl]; exact (embO_le h1 _).symm
     · have h2 : 2 ≤ a := by omega
-      rw [sureLook, dif_neg h1]
+      rw [sureLook, dite_eq_right h1]
       show ordRebuild NeedOrd.none _ = _
       simp only [ordHalves, ordRebuild]
       rw [ih _ (mas_lt a h2)]
       show _ = embO a NeedOrd.this
       rw [embO_step h2]
       by_cases hc : cap a = 2
-      · rw [if_pos hc, if_pos hc, cons_ne_l (pathO_ne _)]
-      · rw [if_neg hc, if_neg hc, cons_ne_r _ (pathO_ne _)]
+      · rw [ite_eq_left hc, ite_eq_left hc, cons_ne_l (pathO_ne _)]
+      · rw [ite_eq_right hc, ite_eq_right hc, cons_ne_r _ (pathO_ne _)]
 
 /-- **A look at an axis where the shape is `%none` is the union with the path to the axis.** -/
 theorem sureLook_free : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → sureLook a X = uniOrd (pathO a) X := by
@@ -78,15 +78,15 @@ theorem sureLook_free : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → sureLook a X
     intro a h
     simp only [NoneAt] at h
     obtain ⟨h2, h⟩ := h
-    rw [sureLook, dif_neg (by omega)]
+    rw [sureLook, dite_eq_right (by omega)]
     simp only [ordHalves, ordRebuild]
     show _ = uniOrd (embO a NeedOrd.this) _
     rw [embO_step h2]
     by_cases hc : cap a = 2
-    · rw [if_pos hc] at h
-      rw [if_pos hc, if_pos hc, ihp _ h, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l]
-    · rw [if_neg hc] at h
-      rw [if_neg hc, if_neg hc, ihq _ h, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l]
+    · rw [ite_eq_left hc] at h
+      rw [ite_eq_left hc, ite_eq_left hc, ihp _ h, uni_pair_pair' (fun x => pathO_ne _ x.1), uni_none_l]
+    · rw [ite_eq_right hc] at h
+      rw [ite_eq_right hc, ite_eq_right hc, ihq _ h, uni_pair_pair' (fun x => pathO_ne _ x.2), uni_none_l]
 
 /-- Two shapes `%none` at an axis: their union is. -/
 theorem noneAt_uni : ∀ (X Y : NeedOrd) (a : Nat), NoneAt X a → NoneAt Y a → NoneAt (uniOrd X Y) a := by
@@ -114,8 +114,8 @@ theorem noneAt_uni : ∀ (X Y : NeedOrd) (a : Nat), NoneAt X a → NoneAt Y a �
         · simp only [NoneAt]
           refine ⟨hX.1, ?_⟩
           by_cases hc : cap a = 2
-          · rw [if_pos hc] at hX hY ⊢; exact ihp _ _ hX.2 hY.2
-          · rw [if_neg hc] at hX hY ⊢; exact ihq _ _ hX.2 hY.2
+          · rw [ite_eq_left hc] at hX hY ⊢; exact ihp _ _ hX.2 hY.2
+          · rw [ite_eq_right hc] at hX hY ⊢; exact ihq _ _ hX.2 hY.2
 
 /-- A shape `%none` at an axis agrees with the path to the axis. -/
 theorem agr_of_noneAt : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → Agr X (pathO a) := by
@@ -132,8 +132,8 @@ theorem agr_of_noneAt : ∀ (X : NeedOrd) (a : Nat), NoneAt X a → Agr X (pathO
     show Agr _ (embO a NeedOrd.this)
     rw [embO_step h2]
     by_cases hc : cap a = 2
-    · rw [if_pos hc] at h ⊢; simp only [Agr]; exact ⟨ihp _ h, Agr.none_r _⟩
-    · rw [if_neg hc] at h ⊢; simp only [Agr]; exact ⟨Agr.none_r _, ihq _ h⟩
+    · rw [ite_eq_left hc] at h ⊢; simp only [Agr]; exact ⟨ihp _ h, Agr.none_r _⟩
+    · rw [ite_eq_right hc] at h ⊢; simp only [Agr]; exact ⟨Agr.none_r _, ihq _ h⟩
 
 /-- A path agrees with itself. -/
 theorem agr_path_self : ∀ (a : Nat), Agr (pathO a) (pathO a) := by
@@ -147,8 +147,8 @@ theorem agr_path_self : ∀ (a : Nat), Agr (pathO a) (pathO a) := by
       show Agr (embO a NeedOrd.this) (embO a NeedOrd.this)
       rw [embO_step h2]
       by_cases hc : cap a = 2
-      · rw [if_pos hc]; simp only [Agr]; exact ⟨ih _ (mas_lt a h2), trivial⟩
-      · rw [if_neg hc]; simp only [Agr]; exact ⟨trivial, ih _ (mas_lt a h2)⟩
+      · rw [ite_eq_left hc]; simp only [Agr]; exact ⟨ih _ (mas_lt a h2), trivial⟩
+      · rw [ite_eq_right hc]; simp only [Agr]; exact ⟨trivial, ih _ (mas_lt a h2)⟩
 
 /-! ## `+look-ord` of free looks that part -/
 
@@ -303,10 +303,10 @@ theorem noneAt_of_uni : ∀ (X Y : NeedOrd) (a : Nat), Apart X Y → Pc X → Pc
       simp only [NoneAt] at h ⊢
       simp only [Pc] at hX hY
       by_cases hc : cap a = 2
-      · simp only [if_pos hc] at h ⊢
+      · simp only [ite_eq_left hc] at h ⊢
         obtain ⟨x, y⟩ := ihp p' (mas a) hA.1 hX.2.1 hY.2.1 h.2
         exact ⟨⟨h.1, x⟩, ⟨h.1, y⟩⟩
-      · simp only [if_neg hc] at h ⊢
+      · simp only [ite_eq_right hc] at h ⊢
         obtain ⟨x, y⟩ := ihq q' (mas a) hA.2 hX.2.2 hY.2.2 h.2
         exact ⟨⟨h.1, x⟩, ⟨h.1, y⟩⟩
 

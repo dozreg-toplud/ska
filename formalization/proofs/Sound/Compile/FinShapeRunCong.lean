@@ -205,7 +205,7 @@ theorem runModel_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm 
     runModel false (withNeed env n) snd nm = runModel false env snd nm := by
   funext goal region
   unfold runModel
-  simp only [Bool.false_eq_true, if_false]
+  simp only [Bool.false_eq_true, ite_false]
   rw [runLCS2_cong env n snd nm h]
 
 /-- **(ENV-CONG) of the run of `member` at `%done`.** -/

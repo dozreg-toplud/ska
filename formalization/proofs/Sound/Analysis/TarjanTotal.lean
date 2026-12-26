@@ -188,7 +188,7 @@ theorem popLoop_split (v : V) (rest : List V) :
     have hvX : v ∉ X := fun h => hv (List.mem_cons_of_mem _ h)
     obtain ⟨cur', h1, h2⟩ := popLoop_split v rest X (p :: out) (fun x => if x = p then false else cur x) hvX
     refine ⟨cur', ?_, fun x => ?_⟩
-    · simp only [List.cons_append, popLoop, hpv, if_false]
+    · simp only [List.cons_append, popLoop, hpv, ite_false]
       rw [h1]; simp
     · rw [h2]
       by_cases e1 : x ∈ X
@@ -209,7 +209,7 @@ theorem tjInv_pop {a : St V} (hI : TjInv a) {X rest : List V} {v : V} (hs : a.st
     have hcur := hI.cur x
     rw [hs] at hcur
     by_cases e : x ∈ X ∨ x = v
-    · simp only [e, if_true]
+    · simp only [e, ite_true]
       constructor
       · intro h; cases h
       · intro hr
@@ -220,7 +220,7 @@ theorem tjInv_pop {a : St V} (hI : TjInv a) {X rest : List V} {v : V} (hs : a.st
         · have : 0 < X.count x := List.count_pos_iff.2 e
           omega
         · subst e; simp at h1; omega
-    · simp only [e, if_false]
+    · simp only [e, ite_false]
       rw [hcur]
       simp only [List.mem_append, List.mem_cons]
       constructor
@@ -296,7 +296,7 @@ theorem kidsLoop_ok {G : Gr V} {U : List V} {n : Nat} {rec : V → List V → St
     | some ki =>
       have hL' : TjLoB s0 (if acc.cur k then min lo ki else lo) := by
         by_cases hc : acc.cur k = true
-        · simp only [hc, if_true]
+        · simp only [hc, ite_true]
           exact tjLoB_min hL (stk_cases hI0 hE ((hI.cur k).1 hc) e)
         · simp only [hc]; exact hL
       obtain ⟨lo', acc', h1, h2, h3, h4, h5, h6, h7⟩ := kidsLoop_ok hU hrec hI0 ks _ acc hksU hm hI hIU hE hL'
@@ -325,7 +325,7 @@ theorem tjInU_enter {U : List V} {s : St V} (h : TjInU U s) {v : V} (hv : v ∈ 
   simp only [enter] at hu
   by_cases e : u = v
   · exact e ▸ hv
-  · simp only [e, if_false] at hu; exact h u hu
+  · simp only [e, ite_false] at hu; exact h u hu
 
 /-- **`connect` meets its spec at every fuel.** -/
 theorem connect_ok {G : Gr V} {U : List V} (hU : ∀ u w, w ∈ kidsOf G u → w ∈ U) :
@@ -354,11 +354,11 @@ theorem connect_ok {G : Gr V} {U : List V} (hU : ∀ u w, w ∈ kidsOf G u → w
         ⟨hEa.vis_ext, hEa.vis_new, hEa.idx_le, ⟨[], rfl, by simp⟩⟩, tjInv_pop h3 hX' hc, h4, hCloA, hva, h7,
         fun _ => rfl⟩
       simp only [connect, h1]
-      rw [if_pos hl]
+      rw [ite_eq_left hl]
       simp only [hX', hp]
     · refine ⟨lo, a, ?_, hEa, h3, h4, hCloA, hva, h7, fun h => absurd h.symm hl⟩
       simp only [connect, h1]
-      rw [if_neg hl]
+      rw [ite_eq_right hl]
 
 /-- **The outer fold**: from an empty stack, every root pops back to it. -/
 theorem outer_ok {G : Gr V} {U : List V} (hU : ∀ u w, w ∈ kidsOf G u → w ∈ U)
@@ -431,8 +431,8 @@ theorem kidsOf_sub (G : Gr V) (u w : V) (h : w ∈ kidsOf G u) : w ∈ tjVerts G
     rw [kidsOf_cons] at h
     simp only [tjVerts, List.mem_cons, List.mem_append]
     by_cases e : q.1 = u
-    · rw [if_pos e] at h; exact Or.inr (Or.inl h)
-    · rw [if_neg e] at h; exact Or.inr (Or.inr (ih h))
+    · rw [ite_eq_left e] at h; exact Or.inr (Or.inl h)
+    · rw [ite_eq_right e] at h; exact Or.inr (Or.inr (ih h))
 
 theorem kidsOf_key {G : Gr V} (hk : (G.map Prod.fst).Nodup) : ∀ p ∈ G, kidsOf G p.1 = p.2 := by
   induction G with
@@ -444,7 +444,7 @@ theorem kidsOf_key {G : Gr V} (hk : (G.map Prod.fst).Nodup) : ∀ p ∈ G, kidsO
     rcases List.mem_cons.1 hp with rfl | hp
     · simp
     · have hne : q.1 ≠ p.1 := fun h => hk.1 (h ▸ List.mem_map_of_mem hp)
-      rw [if_neg hne]; exact ih hk.2 p hp
+      rw [ite_eq_right hne]; exact ih hk.2 p hp
 
 theorem fuelOf_eq (G : Gr V) : fuelOf G = (tjVerts G).length + 1 := by
   induction G with
@@ -478,8 +478,8 @@ theorem tarjanM_count (G : Gr V) (hne : G ≠ []) (hk : (G.map Prod.fst).Nodup) 
       · exact h ▸ h7 p hp
       · exact h5 p.1 rfl (h7 p hp) u (by rw [kidsOf_key hk p hp]; exact h)
     by_cases e : u ∈ tjVerts G
-    · rw [if_pos e, if_pos (this.2 e)]
-    · rw [if_neg e]
+    · rw [ite_eq_left e, ite_eq_left (this.2 e)]
+    · rw [ite_eq_right e]
       have : (s.vis u).isSome = false := by
         cases h : (s.vis u).isSome
         · rfl

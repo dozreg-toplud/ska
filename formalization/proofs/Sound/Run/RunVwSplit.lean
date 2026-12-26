@@ -346,8 +346,8 @@ theorem OpsV.frontSure {s : GenSf TM} {gb : Gen TM} {o : Nat} {E : List (LazyEnt
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest
     exact e
-  have hat : ∀ x, x = o → at1 o K x = K := fun x hx => by unfold at1; rw [if_pos hx]
-  have hnat : ∀ x, x ≠ o → at1 o K x = [] := fun x hx => by unfold at1; rw [if_neg hx]
+  have hat : ∀ x, x = o → at1 o K x = K := fun x hx => by unfold at1; rw [ite_eq_left hx]
+  have hnat : ∀ x, x ≠ o → at1 o K x = [] := fun x hx => by unfold at1; rw [ite_eq_right hx]
   refine ⟨rfl, rfl, hcd, fun x hx => ?_, fun x b hb => ?_, fun e _ => Iff.rfl, fun r hr => (V.nws r hr).symm⟩
   · show HoonMap.get gb.blocks x = none
     rw [P.blocks x, hx]; rfl
@@ -792,7 +792,7 @@ theorem splitLS_parts {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o 
         (pure ((⟨sh, r.1.flatten⟩ : Lazy LS), (⟨st, r.2.flatten⟩ : Lazy LS)) : CMS TM _)))
       (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = some ((hed, tel), s') := hl
   by_cases hE : nex.laz.ents.isEmpty = true
-  · rw [if_pos hE] at hl
+  · rw [ite_eq_left hE] at hl
     have hl' : some (((⟨sh, []⟩ : Lazy LS), (⟨st, []⟩ : Lazy LS)),
         (⟨g1, s.soft, s.sofp⟩ : GenSf TM)) = some ((hed, tel), s') := hl
     cases hl'
@@ -800,7 +800,7 @@ theorem splitLS_parts {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o 
     refine ⟨rfl, g1, [], [], hg, ?_, rfl, rfl⟩
     rw [he0]
     rfl
-  · rw [if_neg hE] at hl
+  · rw [ite_eq_right hE] at hl
     have hl2 : (spinSplit splitEntS nex.laz.ents >>= fun r =>
         (pure ((⟨sh, r.1.flatten⟩ : Lazy LS), (⟨st, r.2.flatten⟩ : Lazy LS)) : CMS TM _))
         (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = some ((hed, tel), s') := hl
@@ -833,7 +833,7 @@ theorem intoLS_parts {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : L
         (pure ((⟨sh, r.1.flatten⟩ : Lazy LS), (⟨st, r.2.flatten⟩ : Lazy LS)) : CMS TM _)))
       (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = some ((don, rcp), s') := hl
   by_cases hE : nex.laz.ents.isEmpty = true
-  · rw [if_pos hE] at hl
+  · rw [ite_eq_left hE] at hl
     have hl' : some (((⟨sh, []⟩ : Lazy LS), (⟨st, []⟩ : Lazy LS)),
         (⟨g1, s.soft, s.sofp⟩ : GenSf TM)) = some ((don, rcp), s') := hl
     cases hl'
@@ -841,7 +841,7 @@ theorem intoLS_parts {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : L
     refine ⟨rfl, g1, [], [], hg, ?_, rfl, rfl⟩
     rw [he0]
     rfl
-  · rw [if_neg hE] at hl
+  · rw [ite_eq_right hE] at hl
     have hl2 : (spinSplit (intoEntS axe) nex.laz.ents >>= fun r =>
         (pure ((⟨sh, r.1.flatten⟩ : Lazy LS), (⟨st, r.2.flatten⟩ : Lazy LS)) : CMS TM _))
         (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = some ((don, rcp), s') := hl
@@ -1160,11 +1160,11 @@ theorem mkPiece_regsV {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS}
     ρ ∈ flattenNeed sur.ned ↔ ∃ q ∈ b, ρ ∈ flattenNeed q.sure.ned := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     cases h
     rw [sureEmpty_ned he]
     simp [flattenNeed]
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     cases h
     simp
 

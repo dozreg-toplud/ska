@@ -111,10 +111,10 @@ theorem bakeTest_some {n : Need} (hl : noLax n = true) (k : Sock) :
   | mk c d =>
     simp only [bakeTest]
     by_cases hc : Ca.all c = true
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       obtain ⟨b, hb⟩ := needFits_some n d hl
       exact ⟨b, hb, fun e => ⟨c, d, rfl, hc, e ▸ hb⟩⟩
-    · rw [if_neg hc]
+    · rw [ite_eq_right hc]
       exact ⟨false, rfl, fun h => by cases h⟩
 
 theorem noLax_cons_of {a b : Need} (ha : noLax a = true) (hb : noLax b = true) : noLax (consNeed a b) = true := by
@@ -155,7 +155,7 @@ theorem bakeGo_some : ∀ (n : Need) (k : Sock) (imm : List (Nat × Noun)), noLa
       obtain ⟨l, hl', nl⟩ := bakeGo_some p (So.hed k) imm hl.1
       obtain ⟨r, hr, nr⟩ := bakeGo_some q (So.tel k) l.2 hl.2
       have hc := noLax_cons_of nl nr
-      refine ⟨_, by simp only [bakeGo, hb, Option.bind_some, Bool.false_eq_true, if_false, hl', hr,
+      refine ⟨_, by simp only [bakeGo, hb, Option.bind_some, Bool.false_eq_true, ite_false, hl', hr,
         Option.map_some]; rfl, ?_⟩
       split
       · rename_i u v e

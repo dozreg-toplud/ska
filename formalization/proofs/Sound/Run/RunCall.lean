@@ -270,7 +270,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
       frame := fun o ho => by
         rw [get_unpM_emitS]
         show (if o = s1.g.bo then _ else _) = _
-        rw [if_neg (Nat.ne_of_lt ho)]
+        rw [ite_eq_right (Nat.ne_of_lt ho)]
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
@@ -296,7 +296,7 @@ theorem call_blk {s1 : GenSf TM} (out pro : Nat) (bl : Bell) (pl : Pole) (subNed
     exact e _ hsc
   rw [get_unpM_emitS]
   show (if s1.g.bo = s1.g.bo then some (renBlob (unproxy s1.g.cond) ⟨[], [pl], Termin.hop (jmp0 out)⟩) else _) = _
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
   cases md with
   | false =>
     rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;>
@@ -348,7 +348,7 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       HoonMap.get (unpM s1.g) y := fun y hy => by
     rw [get_unpM_emitS]
     show (if y = s1.g.bo then _ else HoonMap.get (unpM s1.g) y) = _
-    rw [if_neg (Nat.ne_of_lt hy)]
+    rw [ite_eq_right (Nat.ne_of_lt hy)]
   have eS : ∀ y, ((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs).map (atO y) =
       ⟨y, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS y rs := by
     intro y; rw [List.map_cons, ridersS_atO]; rfl

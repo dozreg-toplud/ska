@@ -395,7 +395,7 @@ theorem hintD_safe_law {code : Bell → Option Nomm} {tag : Nat} {h q : Nomm} {b
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
-    simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, if_false] at hr
+    simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, ite_false] at hr
     rcases tb_first (t := t) (L := fun _ => True) hr (fun w hw => Or.inr
       ((safeNomm_zero h hsafe n t x w hw).imp fun v e => ⟨e, trivial⟩)) with rfl | ⟨c, -, -, hr⟩
     · exact Or.inl rfl
@@ -416,7 +416,7 @@ theorem hintD_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {tag : Nat} {h q
   | zero => cases hr
   | succ n =>
     rw [nommF_succ] at hr
-    simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, if_false] at hr
+    simp only [nommStep, stopTag_dynamic hd, Bool.false_eq_true, ite_false] at hr
     by_cases hT : HasS lt.sure x
     · obtain ⟨hxf, hh⟩ := past_lacks hp (copy_lacks hl hx hT)
       rcases tb_first hr (clean_of_hinted H hh hah t n) with rfl | ⟨c, -, -, hr⟩
@@ -498,7 +498,7 @@ theorem call_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {b :
         exact hna (hasO_of_parts ned a hnl (cellSound_parts ned ka a hsd (ha.directStrict H.hc n t a hpa)))
       | false =>
         rw [hsd] at hst
-        simp only [Bool.false_eq_true, if_false] at hst
+        simp only [Bool.false_eq_true, ite_false] at hst
         obtain ⟨hns, hpq⟩ := orB_false hst
         obtain ⟨-, hhq⟩ := orB_false hpq
         rcases tb_first hr (clean_of_hinted H hhq haq t n) with rfl | ⟨g, -, -, hr⟩

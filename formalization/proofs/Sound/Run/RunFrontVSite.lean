@@ -240,8 +240,8 @@ theorem pastHop_onTop {s : GenSf TM} {E F : List (LazyEnt LS)} {th : Jmp} (sur :
       have h' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo (hopB th)) k = some b0 := h
       rw [HoonMap.get_put] at h'
       by_cases h2 : k = s.g.bo
-      · rw [if_pos h2] at h'; exact (Option.some.inj h').symm
-      · rw [if_neg h2] at h'
+      · rw [ite_eq_left h2] at h'; exact (Option.some.inj h').symm
+      · rw [ite_eq_right h2] at h'
         exact absurd (hok.lab k b0 h').1 (Nat.not_lt.2 hk)
     refine ⟨fun r hr => ?_, ?_⟩
     · obtain ⟨b0, hb0, hm⟩ := viewE_args_raw hb' hj hr
@@ -360,22 +360,22 @@ theorem kerf_vw {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       (hok.soft_none (Nat.le_refl _)) (fun k b hb => ?_)
     · rw [KF.sofp l]
       by_cases hl : l ∈ (entries (A 0) laz whole).map (·.o)
-      · rw [if_pos hl]
+      · rw [ite_eq_left hl]
         obtain ⟨q, hq, hqo⟩ := List.mem_map.1 hl
         obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
         exact Or.inr ⟨rfl, e, he, hqo⟩
-      · rw [if_neg hl]; exact Or.inl rfl
+      · rw [ite_eq_right hl]; exact Or.inl rfl
     · rw [List.mem_singleton.1 hx, hr]; exact Nat.le_refl _
     · exact hG.regs ρ (frCL_regs (o := s.g.bo) (x := e.o) (Or.inr ⟨e, he, rfl, hρ⟩))
     · have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop th⟩) k = some b := hb
       rw [HoonMap.get_put] at hb'
       by_cases hk : k = s.g.bo
-      · rw [if_pos hk] at hb'
+      · rw [ite_eq_left hk] at hb'
         cases hb'
         intro hm
         simp [finTargets] at hm
         omega
-      · rw [if_neg hk] at hb'
+      · rw [ite_eq_right hk] at hb'
         intro hm
         have := (hok.lab k b hb').2 _ hm
         omega
@@ -469,12 +469,12 @@ theorem mede_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {k : Noun} {gb : Gen T
     · have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop th⟩) k = some b := hb
       rw [HoonMap.get_put] at hb'
       by_cases hk : k = s.g.bo
-      · rw [if_pos hk] at hb'
+      · rw [ite_eq_left hk] at hb'
         cases hb'
         intro hm
         simp [finTargets] at hm
         omega
-      · rw [if_neg hk] at hb'
+      · rw [ite_eq_right hk] at hb'
         intro hm
         have := (hok.lab k b hb').2 _ hm
         omega

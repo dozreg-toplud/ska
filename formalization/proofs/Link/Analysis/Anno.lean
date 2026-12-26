@@ -141,7 +141,7 @@ theorem msgSock_self (a : Sock) : msgSock a a = some a := by
 
 /-- One step of `msgSock` on two different socks. -/
 macro "msg_unfold " h:ident : tactic => `(tactic|
-  (first | rw [msgSock.eq_def, dif_neg $h] | rw [msgSock.eq_def, if_neg $h]))
+  (first | rw [msgSock.eq_def, dite_eq_right $h] | rw [msgSock.eq_def, ite_eq_right $h]))
 
 /-- The cases of `+msg-sock` that do not recurse. -/
 macro "msg_simp" : tactic => `(tactic|
@@ -232,7 +232,7 @@ theorem msgAnno_self (a : Anno) : msgAnno a a = a := by
 
 /-- One step of `msgAnno` on two different annotated socks. -/
 macro "anno_unfold " h:ident : tactic => `(tactic|
-  (first | rw [msgAnno.eq_def, dif_neg $h] | rw [msgAnno.eq_def, if_neg $h]))
+  (first | rw [msgAnno.eq_def, dite_eq_right $h] | rw [msgAnno.eq_def, ite_eq_right $h]))
 
 /-- The cases of `+msg-anno` that do not recurse. -/
 macro "anno_simp" : tactic => `(tactic|

@@ -53,7 +53,7 @@ theorem ca_dif_gate (ctx : Noun) (hc : DifIn ctx) : ∀ (a b : Cape),
       · rw [e]; nock_open ca.dif.battery; simp [nock_exec, Ca.dif, Cape.toNoun]
       have e' : ¬ (C ah.toNoun aT.toNoun = C bh.toNoun bT.toNoun) := fun h =>
         e (cape_toNoun_inj (show (Cape.cell ah aT).toNoun = (Cape.cell bh bT).toNoun from h))
-      rw [Ca.dif, if_neg e]
+      rw [Ca.dif, ite_eq_right e]
       nock_open ca.dif.battery
       cases h1 : Ca.dif ah bh <;> cases h2 : Ca.dif aT bT <;> simp only [h1, h2] at i1 i2 <;>
         simp [nock_exec, Cape.toNoun, e', hf, hk, hcon, ca_con_arm, ca_con_gate, i1, i2]

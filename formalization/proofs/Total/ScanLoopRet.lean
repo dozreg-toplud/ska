@@ -271,9 +271,9 @@ theorem scanTail_ret {lib : Lib} {old : M Bell (VarEntry M)} {L' : LongB M} (hB 
         have hpos : 0 < L.flatten.count b := List.count_pos_iff.mpr hb'
         by_cases hv : b ∈ tjVerts (newGraph (newCodeOf old L'.code))
         · exact newGraph_vert hv
-        · rw [if_neg hv] at hc; omega
+        · rw [ite_eq_right hv] at hc; omega
       · rintro ⟨e, he⟩
-        rw [if_pos (newGraph_vert_of he)] at hc
+        rw [ite_eq_left (newGraph_vert_of he)] at hc
         obtain ⟨S, hS, hbS⟩ := List.mem_flatten.mp (List.count_pos_iff.mp (by omega : 0 < L.flatten.count b))
         exact List.mem_flatten.mpr ⟨S, List.mem_reverse.mpr hS, hbS⟩
     have hmapflat : ∀ (l : List (List Bell)) (x : Bell),
@@ -362,9 +362,9 @@ theorem newSccs_mem {nc : M Bell (VarEntry M)} {sccs : List (M Bell Unit)} (hs :
         List.count_pos_iff.mpr (List.mem_flatten.mpr ⟨S, List.mem_reverse.mp hS, hbS⟩)
       by_cases hv : b ∈ tjVerts (newGraph nc)
       · exact newGraph_vert hv
-      · rw [if_neg hv] at hc; omega
+      · rw [ite_eq_right hv] at hc; omega
     · rintro ⟨e, he⟩
-      rw [if_pos (newGraph_vert_of he)] at hc
+      rw [ite_eq_left (newGraph_vert_of he)] at hc
       obtain ⟨S, hS, hbS⟩ := List.mem_flatten.mp (List.count_pos_iff.mp (by omega : 0 < L.flatten.count b))
       exact ⟨_, ⟨S, List.mem_reverse.mpr hS, rfl⟩, (mem_rap_silt S b).mpr hbS⟩
 

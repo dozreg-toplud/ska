@@ -77,7 +77,7 @@ theorem pastIfL_keeps {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {nex : 
     Ret (Comp.liftS (pastIfL snd nex nom region) : CMS TM (NextL LS)) s (fun r s' => PastLike s s' nex r) := by
   by_cases htest : HoonSet.small nex.laz.sure.lok = true ∧ snd nom (needToOrd nex.laz.sure.ned) = true
   · have e : (pastIfL snd nex nom region : CM TM (NextL LS)) = pure nex := by
-      unfold pastIfL; rw [if_pos htest]
+      unfold pastIfL; rw [ite_eq_left htest]
     rw [e]
     exact ⟨nex, s, rfl, KeepsL.refl s, hg, ht, fun e he => Or.inr he, fun x hx => hx⟩
   · have he : sureEmpty nex.laz.sure = false := by
@@ -92,7 +92,7 @@ theorem pastIfL_keeps {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {nex : 
         pastL (fun _ => Option.none) nex (Nomm.n12 (Nomm.n0 0) (Nomm.n0 0)) region := by
       have hl : ∀ x : LazyEnt LS, (liftO (some x) : CM TM (LazyEnt LS)) = pure x := fun _ => rfl
       unfold pastIfL pastL
-      rw [if_neg htest]
+      rw [ite_eq_right htest]
       simp [hinted, entNe, he, hl]
     rw [e]
     exact (pastL_keeps ⟨true, rfl⟩ region hf hg ht).mono fun r s' h => PastLike.of_past hf ht h.1 h.2.1 h.2.2
@@ -120,7 +120,7 @@ theorem lazyBound_keeps {nex : NextL LS} (region : List Nat) {s : GenSf TM} (hf 
       subst eo
       refine Ret.bind (setTag_retT k1 s.g.bo region (Nat.le_refl _) (by omega)) fun _ g2 h2 => ?_
       obtain ⟨k2, -, hbo2, -, hb2, -⟩ := h2
-      rw [if_pos ht.args]
+      rw [ite_eq_left ht.args]
       refine Ret.pure ⟨k2, ?_, hb2 _ eb, by rw [hbo2, hbo]⟩
       simp [entIf, he]
     refine (Ret.liftS core).mono fun r s' h => ?_

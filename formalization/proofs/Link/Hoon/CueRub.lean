@@ -115,7 +115,7 @@ theorem rub_loop (bat t : Noun) (ht : GthIn t ∧ AddIn t) (hcut : CutIn (C bat 
       cut_bits, hlt, decide_false, Noun.atom.injEq]
     have h2 := bits_one_lt a (i + k)
     by_cases hb : bits a (i + k) 1 = 0
-    · rw [if_pos (show 0 = bits a (i + k) 1 by omega)]
+    · rw [ite_eq_left (show 0 = bits a (i + k) 1 by omega)]
       simp only [nock_exec]
       rw [ih (k + 1) (by omega)]
       have e : i + (k + 1) = i + k + 1 := by omega
@@ -127,7 +127,7 @@ theorem rub_loop (bat t : Noun) (ht : GthIn t ∧ AddIn t) (hcut : CutIn (C bat 
       simp only [Function.comp_apply]
       rw [show k + (z + 1) = k + 1 + z by omega]
     · have hb1 : bits a (i + k) 1 = 1 := by omega
-      rw [if_neg (show ¬ 0 = bits a (i + k) 1 by omega)]
+      rw [ite_eq_right (show ¬ 0 = bits a (i + k) 1 by omega)]
       simp [nock_exec, hb1, zeros]
 
 /-! ## The gate -/

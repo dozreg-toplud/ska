@@ -44,11 +44,11 @@ theorem levyM_loop (c bp bs bc : Noun) (g : Noun → Option Bool) : ∀ (l : Lis
     nock_open levy.loop
     cases b with
     | true =>
-      simp only [if_true] at hr
+      simp only [ite_true] at hr
       have hxs := ih r hr (fun y hy => hf y (by simp [hy]))
       simp [nock_exec, hx, hxs]
     | false =>
-      simp only [Bool.false_eq_true, if_false, Option.some.injEq] at hr
+      simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at hr
       subst hr
       simp [nock_exec, hx]
 

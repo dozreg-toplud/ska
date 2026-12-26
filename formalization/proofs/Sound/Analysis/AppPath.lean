@@ -86,7 +86,7 @@ theorem hed_tel_knitFold {A B : Sock} (hA : A ≠ Sock.void) (hB : B ≠ Sock.vo
     | mk r d2 =>
       simp only [So.knitFold] at hn ⊢
       split
-      · rename_i hc; rw [if_pos hc] at hn; exact absurd ⟨_, _, rfl, rfl⟩ hn
+      · rename_i hc; rw [ite_eq_left hc] at hn; exact absurd ⟨_, _, rfl, rfl⟩ hn
       · rename_i hc
         rw [con_ne_no hc]
         exact ⟨rfl, rfl⟩

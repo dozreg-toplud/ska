@@ -87,7 +87,7 @@ theorem callLS_needRead (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS M
   unfold callLS
   cases goal with
   | next laz th =>
-    simp only [hd laz th rfl, Bool.false_eq_true, if_false]
+    simp only [hd laz th rfl, Bool.false_eq_true, ite_false]
     cases hn : env.need b with
     | none => rw [read_none_bind]
     | some v => rw [read_some_bind]
@@ -146,8 +146,8 @@ theorem needOf_G {T : Drv.Tab} (hhot : ∀ b, T.hot b = Option.none) {scc : List
   unfold Drv.needOf calleeNeedG
   rw [hhot b]
   by_cases hb : b ∈ scc
-  · rw [if_pos hb, if_pos ((hscc b).mpr hb), hml b hb, htop b hb]
-  · rw [if_neg hb, if_neg (fun h => hb ((hscc b).mp h))]
+  · rw [ite_eq_left hb, ite_eq_left ((hscc b).mpr hb), hml b hb, htop b hb]
+  · rw [ite_eq_right hb, ite_eq_right (fun h => hb ((hscc b).mp h))]
     rfl
 
 /-- The same at the environment of `+run`. -/

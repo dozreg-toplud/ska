@@ -36,7 +36,7 @@ theorem compileScc_keepS {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c :
   refine ⟨Drv.compileScc_keep hw h a s hg, ?_⟩
   by_cases hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true
   · unfold Drv.compileScc at h
-    rw [if_pos hall] at h
+    rw [ite_eq_left hall] at h
     cases h
     rfl
   · have hnot := all_false_of_not hall
@@ -114,7 +114,7 @@ theorem compileAll_facts {T : Drv.Tab} (ht : TabOK T) {fuel : Nat} :
           exfalso
           have h1' := h1
           unfold Drv.compileScc at h1'
-          rw [if_pos hall] at h1'
+          rw [ite_eq_left hall] at h1'
           cases h1'
           rw [hx] at hx1
           cases hx1

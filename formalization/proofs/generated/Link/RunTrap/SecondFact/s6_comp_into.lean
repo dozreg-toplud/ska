@@ -47,7 +47,7 @@ theorem «s6/comp/$/into».link (lib : Lib) {bat pay cache sofs : Noun} (g : Gen
         fun g' ca' so' sp' sam hs hd gul tr => «s7/lazy-ent».link lib (ctx := (C bat (C (genNoun g' (C ca' (C so' (C sp' sofs)))) pay))) (by prove_fits_door!) sam hs  gul tr
     (try simp only [sureNoun, Sure.bunt, needNoun, Tag.none, HoonSet.toNoun_empty, (show sureNoun (Sure.bunt : Sure S) = C (C (A 1701736302) (A 0)) (A 0) from by first | rfl | kernel_rfl)] at h_lazy_ent)
     skip))
-  unfold intoLS intoLoopLS; simp only [spinSplit_T]; intro r he gul tr; obtain ⟨⟨sur, ents⟩, th⟩ := nex; dsimp only at he; by_cases h1 : ents = [] <;> simp only [h1, List.isEmpty_nil, List.isEmpty_iff, if_true, if_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he; intros
+  unfold intoLS intoLoopLS; simp only [spinSplit_T]; intro r he gul tr; obtain ⟨⟨sur, ents⟩, th⟩ := nex; dsimp only at he; by_cases h1 : ents = [] <;> simp only [h1, List.isEmpty_nil, List.isEmpty_iff, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he; intros
   all_goals (obtain ⟨⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩, g_soft, g_sofp⟩ := g; dsimp only at hrun; subst hrun)
   all_goals (try (simp only [bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true, liftS, genSfNoun, softFrame] at *))
   all_goals (try link_hyps)

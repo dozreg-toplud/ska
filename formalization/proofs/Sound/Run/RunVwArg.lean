@@ -122,7 +122,7 @@ theorem gFrom_emit {G G' : BG} {n : Nat} {b : Blob} (hG' : ∀ k, G' k = if k = 
   induction h with
   | refl x => exact ⟨GFrom.refl x, hx⟩
   | @step x z bx j hbx hj _ ih =>
-    have hb0 : G x = some bx := by rw [hG' x, if_neg hx] at hbx; exact hbx
+    have hb0 : G x = some bx := by rw [hG' x, ite_eq_right hx] at hbx; exact hbx
     obtain ⟨h1, h2⟩ := ih (hno x bx j hb0 hj)
     exact ⟨GFrom.step hb0 hj h1, h2⟩
 
@@ -136,14 +136,14 @@ theorem ArgND.emit {G G' : BG} {n : Nat} {b : Blob} (h0 : ArgND G)
   intro y b' j hb' hj r hr hd
   obtain ⟨z, bz, hg, hz, hrz⟩ := hd
   by_cases hy : y = n
-  · rw [hG' y, if_pos hy] at hb'
+  · rw [hG' y, ite_eq_left hy] at hb'
     cases hb'
     obtain ⟨h1, h2⟩ := gFrom_emit hG' hno hg (hself j hj)
-    rw [hG' z, if_neg h2] at hz
+    rw [hG' z, ite_eq_right h2] at hz
     exact hnew j hj r hr ⟨z, bz, h1, hz, hrz⟩
-  · rw [hG' y, if_neg hy] at hb'
+  · rw [hG' y, ite_eq_right hy] at hb'
     obtain ⟨h1, h2⟩ := gFrom_emit hG' hno hg (hno y b' j hb' hj)
-    rw [hG' z, if_neg h2] at hz
+    rw [hG' z, ite_eq_right h2] at hz
     exact h0 y b' j hb' hj r hr ⟨z, bz, h1, hz, hrz⟩
 
 /-- **(ARG-NS) toward a new block that nothing jumps to**: no jump's target reaches it. -/
@@ -153,10 +153,10 @@ theorem ArgNS.emit_new {G G' : BG} {n : Nat} {b : Blob} (hG' : ∀ k, G' k = if 
   intro y b' j hb' hj r hr hg _
   have hne : j.there ≠ n := by
     by_cases hy : y = n
-    · rw [hG' y, if_pos hy] at hb'
+    · rw [hG' y, ite_eq_left hy] at hb'
       cases hb'
       exact hself j hj
-    · rw [hG' y, if_neg hy] at hb'
+    · rw [hG' y, ite_eq_right hy] at hb'
       exact hno y b' j hb' hj
   exact (gFrom_emit hG' hno hg hne).2 rfl
 
@@ -168,10 +168,10 @@ theorem ArgNS.emit_old {G G' : BG} {n t : Nat} {b : Blob} {s : List Nat} (h0 : A
     (hnew : ∀ j ∈ getJmps b.fin, ∀ r, some r ∈ j.args → r ∉ s) : ArgNS G' t s := by
   intro y b' j hb' hj r hr hg hrs
   by_cases hy : y = n
-  · rw [hG' y, if_pos hy] at hb'
+  · rw [hG' y, ite_eq_left hy] at hb'
     cases hb'
     exact hnew j hj r hr hrs
-  · rw [hG' y, if_neg hy] at hb'
+  · rw [hG' y, ite_eq_right hy] at hb'
     exact h0 y b' j hb' hj r hr (gFrom_emit hG' hno hg (hno y b' j hb' hj)).1 hrs
 
 /-! ## 4b. A region put anew, with new registers: the form for the cut

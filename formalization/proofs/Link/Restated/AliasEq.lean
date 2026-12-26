@@ -103,19 +103,19 @@ theorem aliasBlockT_rel (hji : JoinLaw ji) (hjm : JoinImmsLaw jm)
   dsimp only
   by_cases hd : g.rev o = [] ∧ o ≠ 0
   · have hd' : preOf gen.rev o = [] ∧ o ≠ 0 := ⟨he.2 hd.1, hd.2⟩
-    rw [if_pos hd, if_pos hd']
+    rw [ite_eq_left hd, ite_eq_left hd']
     cases HoonMap.get bl o with
     | none => trivial
     | some b => exact ⟨h.new, h.old, h.info, h.imms, foldl_delJu_rel o _ h.rev hn, rfl⟩
   · have hd' : ¬ (preOf gen.rev o = [] ∧ o ≠ 0) := fun c => hd ⟨he.1 c.1, c.2⟩
-    rw [if_neg hd, if_neg hd']
+    rw [ite_eq_right hd, ite_eq_right hd']
     have hinfo : OptRel InfoOf
         (if preOf gen.rev o = [] then some (entryInfoT nargs)
           else aliasStartT ji gen.info gen.new o (preOf gen.rev o))
         (if g.rev o = [] then some (entryInfo nargs) else aliasStart g o (g.rev o)) := by
       by_cases c : g.rev o = []
-      · rw [if_pos c, if_pos (he.2 c)]; exact entryInfoT_rel nargs
-      · rw [if_neg c, if_neg (fun c' => c (he.1 c')), h.new]
+      · rw [ite_eq_left c, ite_eq_left (he.2 c)]; exact entryInfoT_rel nargs
+      · rw [ite_eq_right c, ite_eq_right (fun c' => c (he.1 c')), h.new]
         exact OptRel.rightR (R := InfoOf) (E := AInfoEq) (fun _ _ _ hab hbc => InfoOf.rightEq hab hbc)
           (aliasStartT_rel hji h.info hb o _) (aliasStart_perm g o hp)
     refine OptRel.bind hinfo fun inf inf' hinf => ?_
@@ -200,8 +200,8 @@ theorem get_revJugFold (rev : Map (List Nat)) (o : Nat) : ∀ (L : List Nat) (a 
   | x :: L, a => by
     rw [List.foldl_cons, get_revJugFold rev o L]
     by_cases hL : o ∈ L ∧ (HoonMap.get rev o).isSome = true
-    · rw [if_pos hL, if_pos ⟨List.mem_cons_of_mem _ hL.1, hL.2⟩]
-    · rw [if_neg hL]
+    · rw [ite_eq_left hL, ite_eq_left ⟨List.mem_cons_of_mem _ hL.1, hL.2⟩]
+    · rw [ite_eq_right hL]
       unfold revJugStep
       by_cases e : x = o
       · subst e
@@ -210,12 +210,12 @@ theorem get_revJugFold (rev : Map (List Nat)) (o : Nat) : ∀ (L : List Nat) (a 
         | some l => simp [Treap.get_put]
       · have hc : ¬ (o ∈ x :: L ∧ (HoonMap.get rev o).isSome = true) := fun c =>
           hL ⟨(List.mem_cons.1 c.1).resolve_left (fun e' => e e'.symm), c.2⟩
-        rw [if_neg hc]
+        rw [ite_eq_right hc]
         cases HoonMap.get rev x with
         | none => rfl
         | some l =>
           dsimp only
-          rw [Treap.get_put, if_neg (fun e' => e e'.symm)]
+          rw [Treap.get_put, ite_eq_right (fun e' => e e'.symm)]
 
 /-- `(~(run by rev) (bake silt (list @uwoo)))` against the model's lists without duplicates. -/
 theorem revJugT_rel [MapKeys Map] (rev : Map (List Nat)) :
@@ -228,7 +228,7 @@ theorem revJugT_rel [MapKeys Map] (rev : Map (List Nat)) :
   | none => simp [Treap.get_empty, dedupN]
   | some l =>
     have hk : o ∈ MapKeys.keys rev := (MapKeys.mem_keys rev o).2 (by rw [hg]; rfl)
-    rw [if_pos ⟨hk, rfl⟩]
+    rw [ite_eq_left ⟨hk, rfl⟩]
     simp only [Option.map_some, Option.getD_some]
     rw [awr_dedup_mem]
     exact setOf_silt l x

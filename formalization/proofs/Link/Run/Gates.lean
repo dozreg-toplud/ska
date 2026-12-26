@@ -94,7 +94,7 @@ theorem lazeSoftOk_eq (sofs : S) (lo : NeedOrd) :
     show _ = (if !sofsHas sofs e.o then some true else (lookOrd e.sure.ned e.sure.lok).map fun w => movable lo w).bind _
     cases sofsHas sofs e.o with
     | true =>
-      simp only [Bool.not_true, Bool.false_eq_true, if_false]
+      simp only [Bool.not_true, Bool.false_eq_true, ite_false]
       cases lookOrd e.sure.ned e.sure.lok <;> rfl
     | false => rfl
 

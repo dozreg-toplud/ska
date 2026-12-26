@@ -161,7 +161,7 @@ theorem medeGate_noSofp {D : Nat → Prop} (som : Noun) (o : Nat) (sur : Sure LS
     NoSofpAt D (medeGateS som o sur) (medeGate som o sur) := by
   unfold medeGateS medeGate
   refine NoSofpAt.sofp o hD ?_
-  simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, if_false, pure_bind]
+  simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false, pure_bind]
   refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨ned, lop⟩ := p
   exact NoSofpAt.bind (NoSofpAt.lift _) (fun _ => NoSofpAt.unit (medeLoop_noSofp o hD som ned 1))
@@ -997,7 +997,7 @@ theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
     | some c => exact absurd (Or.inl rfl) (hnh o c e)
   have hbond : ∀ o' c, HoonMap.get s.soft o' = some c → at1 o (K ++ lop) o' = [] := fun o' c hc' => by
     simp only [at1]
-    rw [if_neg (fun e => by rw [e, hsoft] at hc'; cases hc')]
+    rw [ite_eq_right (fun e => by rw [e, hsoft] at hc'; cases hc')]
   have hok' : StOK ⟨g', s.soft, s.sofp⟩ := StOK_prep hok hP2
     (fun y p hp x hx => (hat y p hp x hx).elim (fun h => Nat.lt_of_lt_of_le (hreg x h).1 hP2.re_le) (fun h => h.2))
     (NoPl.at1 hsoft (fun o' c hc' => ⟨fun e => hnh o' c hc' (Or.inr (Or.inl e.symm)),

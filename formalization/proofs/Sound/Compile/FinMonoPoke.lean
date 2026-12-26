@@ -218,7 +218,7 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A)
           MonoCert st.long st.jets (cacheOf st.cache) l cf x s)
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -234,14 +234,14 @@ theorem stepRunM {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A)
       have hx' : Treap.get (Treap.put u.2.mono b u.1.1) x = some s := hx
       rw [Treap.get_put] at hx'
       by_cases hxb : x = b
-      · rw [if_pos hxb] at hx'
+      · rw [ite_eq_left hxb] at hx'
         cases hx'
         subst hxb
         exact Or.inr hmo
-      · rw [if_neg hxb, unaryArmX_mono_eq hu] at hx'
+      · rw [ite_eq_right hxb, unaryArmX_mono_eq hu] at hx'
         exact Or.inl hx'
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0

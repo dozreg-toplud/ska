@@ -579,14 +579,14 @@ theorem statOK_darnDown {T : Sock} : ∀ (ax : Nat) (one two : Sock) (rec don : 
     · rename_i h0
       have h2' : 2 ≤ ax := by omega
       have hlt := mas_lt ax h2'
-      rw [Pi.editDown.eq_def, if_neg (by omega), dif_neg (by omega)]
+      rw [Pi.editDown.eq_def, ite_eq_right (by omega), dite_eq_right (by omega)]
       split at hd
       · rename_i hcap
-        rw [if_pos hcap]
+        rw [ite_eq_left hcap]
         exact ih _ hlt _ _ (Pi.hed rec) don _ ((2, Pi.tel rec) :: tack) s (h1.part [false]) h2
           (CtxStat.cons (h1.part [true]) hc) hd
       · rename_i hcap
-        rw [if_neg hcap]
+        rw [ite_eq_right hcap]
         exact ih _ hlt _ _ (Pi.tel rec) don _ ((3, Pi.hed rec) :: tack) s (h1.part [true]) h2
           (CtxStat.cons (h1.part [false]) hc) hd
 
@@ -603,7 +603,7 @@ theorem statOK_darn {T one two s : Sock} {rec don : Noun} {ax : Nat}
     subst hd
     simpa using h2
   · rename_i hax
-    rw [if_neg hax]
+    rw [ite_eq_right hax]
     split at hd
     · simp only [Option.some.injEq] at hd; subst hd; exact statOK_void _ _
     · split

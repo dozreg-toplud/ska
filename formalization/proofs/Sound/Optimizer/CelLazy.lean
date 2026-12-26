@@ -103,12 +103,12 @@ theorem lookFold_nosplit : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g'
     unfold RunSpec.lookStep at hs
     by_cases ha1 : a = 1
     · subst ha1
-      simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+      simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
       exact hl0
     · by_cases ha0 : a = 0
       · simp [ha0] at hs
-      · simp only [ha1, ha0, if_false] at hs
+      · simp only [ha1, ha0, ite_false] at hs
         exact lookPath_nosplit a (by omega) n lop g g1 n1 lop1 hs hl0
 
 /-- **`+sure-require-look` returns no `%hed` / `%tal`.** -/
@@ -221,7 +221,7 @@ theorem kernBoth_sp {u : Nat → Nat} {kh kt : Nat → List Pole → CM TM (List
   obtain ⟨H, rfl, cH⟩ := hh g2.re _ _ g4 ops2 e4
   by_cases hrd : r = d
   · simp [hrd, crashM] at h
-  · simp only [hrd, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+  · simp only [hrd, ite_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     by_cases hT : T = []
     · subst hT
@@ -250,7 +250,7 @@ theorem kernLoop_sp (u : Nat → Nat) : ∀ (ned : Need), KSp u (fun r acc => ke
     simp only [kernLoop] at h
     by_cases hrd : r = d
     · simp [hrd, crashM] at h
-    · simp only [hrd, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    · simp only [hrd, ite_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨[Pole.mov r d], rfl, condS_nosplit u (noSplit_mov r d)⟩
   | Need.pair p q => by
@@ -268,7 +268,7 @@ theorem kernLoop_sp (u : Nat → Nat) : ∀ (ned : Need), KSp u (fun r acc => ke
     simp only [kernLoop] at h
     by_cases hrd : r = d
     · simp [hrd, crashM] at h
-    · simp only [hrd, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    · simp only [hrd, ite_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨laxWholeOps r gg d hh t, rfl, condS_nosplit u (noSplit_laxWhole r gg d hh t)⟩
 
@@ -302,21 +302,21 @@ theorem FrontC.ops {u : Nat → Nat} {g0 g g' : Comp.Gen TM} {blk : Nat} {ops : 
     (h : FrontC u g0 g) (hc : CondS u ops) (ha : addOps blk ops g = some (un, g')) : FrontC u g0 g' := by
   unfold addOps at ha
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at ha
+  · rw [ite_eq_left hd] at ha
     cases ha
     exact h
-  · rw [if_neg hd] at ha
+  · rw [ite_eq_right hd] at ha
     obtain ⟨b, hb, e⟩ := Option.map_eq_some_iff.mp ha
     cases e
     intro k b' hb'
     have hb'' : HoonMap.get (HoonMap.put g.blocks blk { b with body := ops ++ b.body }) k = some b' := hb'
     rw [HoonMap.get_put] at hb''
     by_cases hk : k = blk
-    · rw [if_pos hk] at hb''
+    · rw [ite_eq_left hk] at hb''
       cases hb''
       obtain ⟨b0, K, h0, rfl, cK⟩ := h blk b hb
       exact ⟨b0, ops ++ K, by rw [hk]; exact h0, by simp [addB, List.append_assoc], condS_append hc cK⟩
-    · rw [if_neg hk] at hb''
+    · rw [ite_eq_right hk] at hb''
       exact h k b' hb''
 
 theorem frontC_lift {u : Nat → Nat} {g0 : Comp.Gen TM} {blk : Nat} {ops : List Pole} {s s' : GenSf TM} {un : Unit}
@@ -340,10 +340,10 @@ theorem softAsk_g {o src x : Nat} {nd : Need} {s s' : GenSf TM} {un : Unit}
     (h : softAsk o src nd x s = some (un, s')) : s'.g = s.g := by
   unfold softAsk at h
   by_cases hd : s.g.drop = true
-  · rw [if_pos hd] at h
+  · rw [ite_eq_left hd] at h
     cases h
     rfl
-  · rw [if_neg hd] at h
+  · rw [ite_eq_right hd] at h
     obtain ⟨p, -, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨np, -, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
@@ -359,10 +359,10 @@ theorem sureNoneS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {o : Nat} {sof : Op
     (h : sureNoneS o sof up tgt s = some (un, s')) (hF : FrontC u g0 s.g) : FrontC u g0 s'.g := by
   unfold sureNoneS at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     cases h
     exact hF
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => cases h
     | some u0 =>
@@ -425,9 +425,9 @@ theorem sureLoopS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {o blk : Nat} {sof 
     | this d =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h
+      · rw [ite_eq_left hrd] at h
         cases h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_right hrd] at h
         exact frontC_lift (condS_nosplit u (noSplit_mov r d)) h hF
     | lax g d th tt =>
       simp only [sureLoopS] at h
@@ -435,21 +435,21 @@ theorem sureLoopS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {o blk : Nat} {sof 
     | pair tp tq =>
       simp only [sureLoopS] at h
       by_cases hw : askWhole sof hh t tp tq = true
-      · rw [if_pos hw] at h
+      · rw [ite_eq_left hw] at h
         exact frontC_ask h hF
-      · rw [if_neg hw] at h
+      · rw [ite_eq_right hw] at h
         obtain ⟨u1, s1, e1, h⟩ := coBind h
         exact iht _ _ _ _ _ _ h (ihh _ _ _ _ _ _ e1 hF)
     | both d th tt =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h
+      · rw [ite_eq_left hrd] at h
         cases h
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_right hrd] at h
         by_cases hw : askWhole sof hh t th tt = true
-        · rw [if_pos hw] at h
+        · rw [ite_eq_left hw] at h
           exact frontC_ask h hF
-        · rw [if_neg hw] at h
+        · rw [ite_eq_right hw] at h
           obtain ⟨u0, s0, e0, h⟩ := coBind h
           have F0 := frontC_lift (condS_nosplit u (noSplit_mov r d)) e0 hF
           obtain ⟨u1, s1, e1, h⟩ := coBind h
@@ -480,9 +480,9 @@ theorem coerceLazyS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {ned : Need} {o :
       rfl
   rw [es0] at h
   by_cases hsn : (!sane) = true
-  · rw [if_pos hsn] at h
+  · rw [ite_eq_left hsn] at h
     cases h
-  · rw [if_neg hsn] at h
+  · rw [ite_eq_right hsn] at h
     obtain ⟨lok, s1, e1, h⟩ := coBind h
     obtain ⟨g1, hg1, rfl⟩ := coLift e1
     obtain ⟨l0, -, el⟩ := Option.map_eq_some_iff.mp hg1
@@ -498,9 +498,9 @@ theorem coerceLazyS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {ned : Need} {o :
     obtain ⟨eg2, -⟩ := sureRequireLook_sh _ _ _ _ _ hg2
     have hlop := sureRequireLook_nosplit _ _ _ _ _ hg2
     by_cases hcr : ((HoonMap.get s.sofp o).isSome && !(pre ++ lop).isEmpty) = true
-    · rw [if_pos hcr] at h
+    · rw [ite_eq_left hcr] at h
       cases h
-    · rw [if_neg hcr] at h
+    · rw [ite_eq_right hcr] at h
       obtain ⟨u3, s3, e3, h⟩ := coBind h
       have F2 : FrontC u g0 g2 := hF.same (by rw [eg2])
       have F3 := frontC_lift (s := { s with g := g2 }) (condS_nosplit u (noSplit_append hpre hlop)) e3 F2

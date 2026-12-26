@@ -385,7 +385,7 @@ theorem cutGo_sem (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
     · obtain ⟨a, b, e⟩ := hchk x (by simpa using hc)
       rw [hslot] at e; cases e
     · refine CutRes.crash_iff.2 ⟨m, ?_⟩
-      rw [if_neg hc]
+      rw [ite_eq_right hc]
       exact runOps_cel_atom O scry st tr (u src) _ m n hread
   | cell a b =>
     show CutRes O scry st tr m _ rest _ ((hardCut sur k h a ph.1 ph.2).bind fun X =>
@@ -431,19 +431,19 @@ theorem cutGo_sem (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
         (∀ y, (got.lookup (org, Hoon.pegF x 2) = none → y ≠ rh) → HoonMap.get m1 y = HoonMap.get m y) ∧
         (h ≠ Need.none → read rh m1 = some a) := by
       by_cases hc : (!decide (h ≠ Need.none) || (got.lookup (org, Hoon.pegF x 2)).isSome) = true
-      · refine ⟨m, fun K rest' => by rw [if_pos hc]; rfl, fun _ _ => rfl, fun hne' => ?_⟩
+      · refine ⟨m, fun K rest' => by rw [ite_eq_left hc]; rfl, fun _ _ => rfl, fun hne' => ?_⟩
         have hi : (got.lookup (org, Hoon.pegF x 2)).isSome = true := by simpa [hne'] using hc
         rcases hRh with e | ⟨e, _⟩
         · exact (hrh.2.2 e).2
         · rw [e] at hi; cases hi
       · refine ⟨HoonMap.put m (u rh) (some a), fun K rest' => ?_, fun y hy => ?_, fun _ => ?_⟩
-        · rw [if_neg hc]
+        · rw [ite_eq_right hc]
           exact runOps_hed O scry st tr (u src) (u rh) _ m a b hread
         · have hn' : got.lookup (org, Hoon.pegF x 2) = none := by
             cases hl : got.lookup (org, Hoon.pegF x 2) with
             | none => rfl
             | some r' => exact absurd (by simp [hl]) hc
-          rw [hurh, HoonMap.get_put, if_neg (hy hn')]
+          rw [hurh, HoonMap.get_put, ite_eq_right (hy hn')]
         · rw [hurh]; exact read_put _ _ _
     obtain ⟨m1, r1, m1o, m1r⟩ := H1
     refine CutRes.pre (m1 := m1)
@@ -495,20 +495,20 @@ theorem cutGo_sem (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
           (∀ y, (got.lookup (org, Hoon.pegF x 3) = none → y ≠ rt) → HoonMap.get m3 y = HoonMap.get m2 y) ∧
           (t ≠ Need.none → read rt m3 = some b) := by
         by_cases hc : (!decide (t ≠ Need.none) || (got.lookup (org, Hoon.pegF x 3)).isSome) = true
-        · refine ⟨m2, fun K rest' => by rw [if_pos hc]; rfl, fun _ _ => rfl, fun hne' => ?_⟩
+        · refine ⟨m2, fun K rest' => by rw [ite_eq_left hc]; rfl, fun _ _ => rfl, fun hne' => ?_⟩
           have hi : (got.lookup (org, Hoon.pegF x 3)).isSome = true := by simpa [hne'] using hc
           rcases hRt with e | ⟨e, _⟩
           · rw [keep2 rt hrt.1 hrt.2.1 (fun en => by have := hneH en; have := (hrt.2.2 e).1; omega)]
             exact (hrt.2.2 e).2
           · rw [e] at hi; cases hi
         · refine ⟨HoonMap.put m2 (u rt) (some b), fun K rest' => ?_, fun y hy => ?_, fun _ => ?_⟩
-          · rw [if_neg hc]
+          · rw [ite_eq_right hc]
             exact runOps_tal O scry st tr (u src) (u rt) _ m2 a b hread2
           · have hn' : got.lookup (org, Hoon.pegF x 3) = none := by
               cases hl : got.lookup (org, Hoon.pegF x 3) with
               | none => rfl
               | some r' => exact absurd (by simp [hl]) hc
-            rw [hurt, HoonMap.get_put, if_neg (hy hn')]
+            rw [hurt, HoonMap.get_put, ite_eq_right (hy hn')]
           · rw [hurt]; exact read_put _ _ _
       obtain ⟨m3, r3, m3o, m3r⟩ := H3
       refine CutRes.pre (m1 := m3) (e2'.trans (r3 ob rest)) ?_
@@ -687,24 +687,24 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
     rw [softCutM] at hk
     have hur : u r = r := (hn r (by simp [flattenNeed])).2
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨rfl, Nat.le_refl _, ?_⟩
       intro σ O scry st tr m v rest _ _ _ _ hread _ _ _
       have e : hardCut sur k (Need.this r) v node pre = some ⟨[], [(node, v, Need.this r)]⟩ := by
-        rw [hardCut, if_pos htop]
+        rw [hardCut, ite_eq_left htop]
       rw [e]
       exact CutRes.ok_iff.2 ⟨m, rfl, CutPost.top _ _ _ _ _ _ _ _ _ _ _ _ _ (hread (by simp))⟩
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨rfl, Nat.le_refl _, ?_⟩
       intro σ O scry st tr m v rest _ _ _ hnin hread _ _ _
       have hsr : src ≠ r := fun e => hnin (by rw [e, hur]; simp [flattenNeed])
-      rw [if_neg hsr]
+      rw [ite_eq_right hsr]
       have e : hardCut sur k (Need.this r) v node pre = some ⟨[(r, v)], []⟩ := by
-        rw [hardCut, if_neg htop]
+        rw [hardCut, ite_eq_right htop]
       rw [e]
       refine CutRes.ok_iff.2 ⟨HoonMap.put m r (some v), ?_, ⟨fun _ _ => rfl, ?_, All2.nil, fun _ _ e => Or.inl e,
         fun _ _ _ => rfl, fun _ _ e => Or.inl e⟩⟩
@@ -741,19 +741,19 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
         cases v with
         | atom n =>
           have e : hardCut sur k (Need.pair h t) (Noun.atom n) node pre = none := by
-            rw [hardCut, if_neg hgo]
+            rw [hardCut, ite_eq_right hgo]
           rw [e]
           exact S
         | cell a b =>
           have e : hardCut sur k (Need.pair h t) (Noun.cell a b) node pre =
               ((hardCut sur k h a ph.1 ph.2).bind fun X =>
                 (hardCut sur k t b pt.1 pt.2).map fun Y => (⟨X.own ++ Y.own, X.tops ++ Y.tops⟩ : HCut)) := by
-            rw [hardCut, if_neg hgo]
+            rw [hardCut, ite_eq_right hgo]
             simp only [hh, Option.getD_some]
           rw [e]
           exact S
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hs : sureAt node sur k with
       | none => rw [hs] at hk; simp [crashM] at hk
       | some bb =>
@@ -765,13 +765,13 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
           refine ⟨rfl, Nat.le_refl _, ?_⟩
           intro σ O scry st tr m v rest _ _ _ _ hread _ _ _
           have e : hardCut sur k (Need.pair h t) v node pre = some ⟨[], [(node, v, Need.pair h t)]⟩ := by
-            cases v <;> rw [hardCut, if_pos ⟨htop.1, htop.2, hs⟩]
+            cases v <;> rw [hardCut, ite_eq_left ⟨htop.1, htop.2, hs⟩]
           rw [e]
           exact CutRes.ok_iff.2 ⟨m, rfl, CutPost.top _ _ _ _ _ _ _ _ _ _ _ _ _ (hread (by simp))⟩
         | true =>
           rw [hs] at hk
           exact go hk (fun hc => by rw [hs] at hc; cases hc.2.2)
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       exact go hk (fun hc => htop ⟨hc.1, hc.2.1⟩)
   | Need.both r h t, hn => by
     have IHh := soft_cut u B hu sur k org V h (fun r' hr => hn r' (by simp [flattenNeed, hr]))
@@ -802,7 +802,7 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
         have hsr : src ≠ r := fun e => hnin (by rw [e, hur]; simp [flattenNeed])
         have hne : u src ≠ r := fun e => hnin (by rw [e]; simp [flattenNeed])
         have hrd := hread (by simp)
-        rw [if_neg hsr]
+        rw [ite_eq_right hsr]
         have hstep : runOps O scry st m tr (([Pole.mov src r] ++ ops').map (renPole u) ++ rest) =
             runOps O scry st (HoonMap.put m r (some v)) tr (ops'.map (renPole u) ++ rest) := by
           show runOps O scry st m tr (Pole.mov (u src) (u r) :: _) = _
@@ -817,7 +817,7 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
         cases v with
         | atom n =>
           have e : hardCut sur k (Need.both r h t) (Noun.atom n) node pre = none := by
-            rw [hardCut, if_neg hgo]
+            rw [hardCut, ite_eq_right hgo]
           rw [e]
           exact CutRes.none_congr S
         | cell a b =>
@@ -825,7 +825,7 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
               ((hardCut sur k h a ph.1 ph.2).bind fun X =>
                 (hardCut sur k t b pt.1 pt.2).map fun Y =>
                   (⟨(r, Noun.cell a b) :: (X.own ++ Y.own), X.tops ++ Y.tops⟩ : HCut)) := by
-            rw [hardCut, if_neg hgo]
+            rw [hardCut, ite_eq_right hgo]
             simp only [hh, Option.getD_some]
           rw [e]
           replace S : CutRes O scry st tr (HoonMap.put m r (some (Noun.cell a b))) _ rest _
@@ -846,7 +846,7 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
               · subst e0; simp [flattenNeed]
               · exact P.own a' e0
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hs : sureAt node sur k with
       | none => rw [hs] at hk; simp [crashM] at hk
       | some bb =>
@@ -858,13 +858,13 @@ theorem soft_cut (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (
           refine ⟨rfl, Nat.le_refl _, ?_⟩
           intro σ O scry st tr m v rest _ _ _ _ hread _ _ _
           have e : hardCut sur k (Need.both r h t) v node pre = some ⟨[], [(node, v, Need.both r h t)]⟩ := by
-            cases v <;> rw [hardCut, if_pos ⟨htop.1, htop.2, hs⟩]
+            cases v <;> rw [hardCut, ite_eq_left ⟨htop.1, htop.2, hs⟩]
           rw [e]
           exact CutRes.ok_iff.2 ⟨m, rfl, CutPost.top _ _ _ _ _ _ _ _ _ _ _ _ _ (hread (by simp))⟩
         | true =>
           rw [hs] at hk
           exact go hk (fun hc => by rw [hs] at hc; cases hc.2.2)
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       exact go hk (fun hc => htop ⟨hc.1, hc.2.1⟩)
 
 end Formalization.SkaModel.RunSpec

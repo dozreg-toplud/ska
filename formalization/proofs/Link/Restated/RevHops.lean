@@ -161,11 +161,11 @@ theorem hopChainT_rel (bl : Map Blob) (rev : Map (List Nat)) :
       · rename_i t ht
         simp only [ht]
         by_cases h1 : getJa rev t.there = []
-        · simp only [if_pos h1]
+        · simp only [ite_eq_left h1]
           trivial
         · by_cases h2 : getJa rev t.there = [o]
           · have h2' : ¬ (getJa rev t.there ≠ [o]) := fun h => h h2
-            simp only [if_neg h1, if_neg h2']
+            simp only [ite_eq_right h1, ite_eq_right h2']
             cases HoonMap.get bl t.there with
             | none => trivial
             | some b1 =>
@@ -176,7 +176,7 @@ theorem hopChainT_rel (bl : Map Blob) (rev : Map (List Nat)) :
                 simp only [Option.bind_some]
                 exact hopChainT_rel bl rev n t.there _ _ _ _ (hs.put t.there)
           · have h2' : getJa rev t.there ≠ [o] := h2
-            simp only [if_neg h1, if_pos h2']
+            simp only [ite_eq_right h1, ite_eq_left h2']
             exact ⟨rfl, hs⟩
       · rename_i hne
         split
@@ -192,7 +192,7 @@ theorem hopsStepT_rel (fuel : Nat) (bl : Map Blob) (rev : Map (List Nat))
   · have hm' : o ∈ HoonSet.toList a.2 := (r.2 o).2 hm
     simpa [hm, hm', OptRel] using r
   · have hm' : o ∉ HoonSet.toList a.2 := fun x => hm ((r.2 o).1 x)
-    simp only [hm, hm', if_false]
+    simp only [hm, hm', ite_false]
     cases HoonMap.get bl o with
     | none => simp [OptRel]
     | some blk =>

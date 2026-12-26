@@ -35,9 +35,9 @@ theorem chainAt_born (hok : StOK s1) (hok' : StOK (bornS s1 B c region))
     rcases Nat.lt_or_ge u s1.g.bo with hu | hu
     · exfalso
       have e1 : HoonMap.get (unpM (bornS s1 B c region).g) u = HoonMap.get (unpM s1.g) u := by
-        rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+        rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
       have e2 : HoonMap.get (bornS s1 B c region).soft u = HoonMap.get s1.soft u := by
-        rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+        rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
       have he0 : Edge s1 u t := by
         unfold Edge at he ⊢
         rw [e1, e2] at he
@@ -69,14 +69,14 @@ theorem chainAt_born (hok : StOK s1) (hok' : StOK (bornS s1 B c region))
     · exfalso
       subst u4
       rcases he.targ with ⟨b, hb, _⟩ | ⟨c2, hc2, _, _⟩
-      · rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+      · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
         rw [get_unpM] at hb
         cases hg : HoonMap.get s1.g.blocks (s1.g.bo + 4) with
         | none => rw [hg] at hb; cases hb
         | some b0 =>
           have := (hok.lab _ b0 hg).1
           omega
-      · rw [bornS_soft, if_neg (by omega), if_neg (by omega), hok.soft_none (by omega)] at hc2
+      · rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega), hok.soft_none (by omega)] at hc2
         cases hc2
     omega
   · intro u he
@@ -102,14 +102,14 @@ theorem chainAt_born (hok : StOK s1) (hok' : StOK (bornS s1 B c region))
     · exfalso
       subst u4
       rcases he.targ with ⟨b, hb, _⟩ | ⟨c2, hc2, _, _⟩
-      · rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+      · rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
         rw [get_unpM] at hb
         cases hg : HoonMap.get s1.g.blocks (s1.g.bo + 4) with
         | none => rw [hg] at hb; cases hb
         | some b0 =>
           have := (hok.lab _ b0 hg).1
           omega
-      · rw [bornS_soft, if_neg (by omega), if_neg (by omega), hok.soft_none (by omega)] at hc2
+      · rw [bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega), hok.soft_none (by omega)] at hc2
         cases hc2
     omega
 
@@ -124,10 +124,10 @@ theorem ChainN.born (hok : StOK s1) (hok' : StOK (bornS s1 B c region))
     exact ⟨by omega, h⟩
   · exfalso
     have h := hc'
-    rw [bornS_soft, if_neg h2] at h
+    rw [bornS_soft, ite_eq_right h2] at h
     by_cases h0 : o = s1.g.bo
-    · rw [if_pos h0] at h; cases h
-    · rw [if_neg h0] at h
+    · rw [ite_eq_left h0] at h; cases h
+    · rw [ite_eq_right h0] at h
       have := hok.key_lt h
       omega
 

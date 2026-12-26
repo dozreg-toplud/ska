@@ -106,7 +106,7 @@ theorem dfs_spec {bl : Map Blob} {ρ : Nat → Nat}
         obtain ⟨M, h1, hMn, hMo, hMs, hMb, hMf⟩ := hi
         have step : FoldInv bl o out saw a ∧ (∀ x ∈ acc.1, x ∈ a.1) ∧ j.there ∈ a.1 := by
           by_cases hj : j.there ∈ acc.2
-          · simp only [hj, if_true, Option.some.injEq] at ha
+          · simp only [hj, ite_true, Option.some.injEq] at ha
             subst ha
             refine ⟨⟨M, h1, hMn, hMo, hMs, hMb, hMf⟩, fun _ h => h, ?_⟩
             rw [h1]
@@ -116,7 +116,7 @@ theorem dfs_spec {bl : Map Blob} {ρ : Nat → Nat}
               · exact List.mem_append_right _ e'
               · exact absurd (Nat.lt_trans hlt (hg _ e e')) (Nat.lt_irrefl _)
             · exact List.mem_append_left _ e
-          · simp only [hj, if_false] at ha
+          · simp only [hj, ite_false] at ha
             obtain ⟨outA, sawA⟩ := acc
             obtain ⟨outA', sawA'⟩ := a
             simp only at h1 hMs hj ⊢

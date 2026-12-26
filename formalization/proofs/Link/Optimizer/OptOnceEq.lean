@@ -119,7 +119,7 @@ theorem structG_eq (K : KeepN P) : ∀ (n : Nat) (bl : BlM) (tt : List Nat) (rev
           cases hc : (c1 || c2 || c3) with
           | false => simp
           | true =>
-            simp only [if_true, Bool.not_true, Bool.false_eq_true, if_false]
+            simp only [ite_true, Bool.not_true, Bool.false_eq_true, ite_false]
             rw [← ht]
             cases h4 : bbTopoC LS fuel b3 with
             | none => rfl
@@ -184,7 +184,7 @@ theorem optLoopG_eq (K : KeepN P)
       obtain ⟨c, s2⟩ := r
       have i2 := optOnce_keepI K hb h
       cases c with
-      | true => simp only [Option.bind_some, if_true]; exact optLoopG_eq K onc ho n s2 i2
+      | true => simp only [Option.bind_some, ite_true]; exact optLoopG_eq K onc ho n s2 i2
       | false => simp
 
 /-- The Hoon's `+alias` and `+trim-trace-hints` keep `Opt.NoLti`. -/

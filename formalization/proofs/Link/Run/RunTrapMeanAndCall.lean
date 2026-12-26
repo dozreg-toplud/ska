@@ -102,13 +102,13 @@ theorem ite_bindS {m : Type → Type} [Monad m] {α β : Type} (c : Prop) [Decid
 theorem withSoft_pos {α : Type} {o : Nat} {A B : CMS Map α} {s : GenSf Map} {r : α × GenSf Map}
     (h : s.isSoft o = true) (he : A s = some r) : withSoft (fun sf => if sf o then A else B) s = some r := by
   show (if s.isSoft o = true then A else B) s = some r
-  rw [if_pos h]; exact he
+  rw [ite_eq_left h]; exact he
 
 /-- `(~(has by soft.gen) o)` where it is `|`: the step of the model is the `|` branch. -/
 theorem withSoft_neg {α : Type} {o : Nat} {A B : CMS Map α} {s : GenSf Map} {r : α × GenSf Map}
     (h : s.isSoft o = false) (he : B s = some r) : withSoft (fun sf => if sf o then A else B) s = some r := by
   show (if s.isSoft o = true then A else B) s = some r
-  rw [if_neg (by rw [h]; exact Bool.false_ne_true)]; exact he
+  rw [ite_eq_right (by rw [h]; exact Bool.false_ne_true)]; exact he
 
 /-- The block that `+soft-new` has just entered is soft. -/
 theorem isSoft_put (s : GenSf Map) (o : Nat) (v : SoftCall) :
@@ -173,7 +173,7 @@ theorem callLS_needReadAtom (env : CallEnv) (rp rq : CGoalL S → List Nat → C
   unfold callLS
   cases goal with
   | next laz th =>
-    simp only [hd laz th rfl, Bool.false_eq_true, if_false, memoNeed]
+    simp only [hd laz th rfl, Bool.false_eq_true, ite_false, memoNeed]
     cases hn : env.need b with
     | none => rw [read_none_bind]
     | some v => rw [read_some_bind]
@@ -204,7 +204,7 @@ theorem callLS_cell (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (
         copyLS nexSub nexFol.laz) := by
   unfold callLS
   cases goal with
-  | next laz th => simp only [hd laz th rfl, Bool.false_eq_true, if_false, memoNeed]
+  | next laz th => simp only [hd laz th rfl, Bool.false_eq_true, ite_false, memoNeed]
   | done => simp only [memoNeed]
   | pick z o => simp only [memoNeed]
 

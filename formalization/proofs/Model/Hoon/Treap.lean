@@ -34,10 +34,10 @@ theorem dorF_antisymm : ∀ {a b : Noun}, dorF a b = true → dorF b a = true �
       simp only [dorF] at h1 h2
       by_cases e : h = h'
       · subst e
-        rw [if_pos rfl] at h1 h2
+        rw [ite_eq_left rfl] at h1 h2
         rw [iht h1 h2]
-      · rw [if_neg e] at h1
-        rw [if_neg (Ne.symm e)] at h2
+      · rw [ite_eq_right e] at h1
+        rw [ite_eq_right (Ne.symm e)] at h2
         exact absurd (ihh h1 h2) e
 
 theorem dorF_trans : ∀ {a b c : Noun}, dorF a b = true → dorF b c = true → dorF a c = true := by
@@ -67,24 +67,24 @@ theorem dorF_trans : ∀ {a b c : Noun}, dorF a b = true → dorF b c = true →
         simp only [dorF] at h1 h2 ⊢
         by_cases e1 : h = h'
         · subst e1
-          rw [if_pos rfl] at h1
+          rw [ite_eq_left rfl] at h1
           by_cases e2 : h = h''
           · subst e2
-            rw [if_pos rfl] at h2 ⊢
+            rw [ite_eq_left rfl] at h2 ⊢
             exact iht h1 h2
-          · rw [if_neg e2] at h2 ⊢
+          · rw [ite_eq_right e2] at h2 ⊢
             exact h2
-        · rw [if_neg e1] at h1
+        · rw [ite_eq_right e1] at h1
           by_cases e2 : h' = h''
           · subst e2
-            rw [if_pos rfl] at h2
-            rw [if_neg e1]
+            rw [ite_eq_left rfl] at h2
+            rw [ite_eq_right e1]
             exact h1
-          · rw [if_neg e2] at h2
+          · rw [ite_eq_right e2] at h2
             by_cases e3 : h = h''
             · subst e3
               exact absurd (dorF_antisymm h1 h2) e1
-            · rw [if_neg e3]
+            · rw [ite_eq_right e3]
               exact ihh h1 h2
 
 theorem dorF_total : ∀ (a b : Noun), dorF a b = true ∨ dorF b a = true := by
@@ -105,9 +105,9 @@ theorem dorF_total : ∀ (a b : Noun), dorF a b = true ∨ dorF b a = true := by
       simp only [dorF]
       by_cases e : h = h'
       · subst e
-        rw [if_pos rfl, if_pos rfl]
+        rw [ite_eq_left rfl, ite_eq_left rfl]
         exact iht t'
-      · rw [if_neg e, if_neg (Ne.symm e)]
+      · rw [ite_eq_right e, ite_eq_right (Ne.symm e)]
         exact ihh h'
 
 /-- The common shape of `+gor` and `+mor`: by the key `f`, and by `+dor` when
@@ -119,11 +119,11 @@ theorem korF_antisymm (f : Noun → Nat) {a b : Noun}
     (h1 : korF f a b = true) (h2 : korF f b a = true) : a = b := by
   unfold korF at h1 h2
   by_cases e : f a = f b
-  · rw [if_pos e] at h1
-    rw [if_pos e.symm] at h2
+  · rw [ite_eq_left e] at h1
+    rw [ite_eq_left e.symm] at h2
     exact dorF_antisymm h1 h2
-  · rw [if_neg e] at h1
-    rw [if_neg (Ne.symm e)] at h2
+  · rw [ite_eq_right e] at h1
+    rw [ite_eq_right (Ne.symm e)] at h2
     simp only [decide_eq_true_eq] at h1 h2
     omega
 
@@ -131,28 +131,28 @@ theorem korF_trans (f : Noun → Nat) {a b c : Noun}
     (h1 : korF f a b = true) (h2 : korF f b c = true) : korF f a c = true := by
   unfold korF at h1 h2 ⊢
   by_cases e1 : f a = f b
-  · rw [if_pos e1] at h1
+  · rw [ite_eq_left e1] at h1
     by_cases e2 : f b = f c
-    · rw [if_pos e2] at h2
-      rw [if_pos (e1.trans e2)]
+    · rw [ite_eq_left e2] at h2
+      rw [ite_eq_left (e1.trans e2)]
       exact dorF_trans h1 h2
-    · rw [if_neg e2] at h2
+    · rw [ite_eq_right e2] at h2
       simp only [decide_eq_true_eq] at h2
       have e3 : ¬ f a = f c := by omega
-      rw [if_neg e3]
+      rw [ite_eq_right e3]
       simp only [decide_eq_true_eq]
       omega
-  · rw [if_neg e1] at h1
+  · rw [ite_eq_right e1] at h1
     simp only [decide_eq_true_eq] at h1
     by_cases e2 : f b = f c
     · have e3 : ¬ f a = f c := by omega
-      rw [if_neg e3]
+      rw [ite_eq_right e3]
       simp only [decide_eq_true_eq]
       omega
-    · rw [if_neg e2] at h2
+    · rw [ite_eq_right e2] at h2
       simp only [decide_eq_true_eq] at h2
       have e3 : ¬ f a = f c := by omega
-      rw [if_neg e3]
+      rw [ite_eq_right e3]
       simp only [decide_eq_true_eq]
       omega
 
@@ -160,9 +160,9 @@ theorem korF_total (f : Noun → Nat) (a b : Noun) :
     korF f a b = true ∨ korF f b a = true := by
   unfold korF
   by_cases e : f a = f b
-  · rw [if_pos e, if_pos e.symm]
+  · rw [ite_eq_left e, ite_eq_left e.symm]
     exact dorF_total a b
-  · rw [if_neg e, if_neg (Ne.symm e)]
+  · rw [ite_eq_right e, ite_eq_right (Ne.symm e)]
     simp only [decide_eq_true_eq]
     omega
 

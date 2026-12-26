@@ -185,8 +185,8 @@ theorem emit_grow {P : Nat → Prop} {g0 g g' : Gen TM} {a : Nat} {b : Blob} (h 
   rw [emit_eqF b G.drop] at h
   cases h
   have hne : ∀ k, k < g.bo → HoonMap.get (HoonMap.put g.blocks g.bo b) k = HoonMap.get g.blocks k := fun k hk => by
-    rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
-  have hself : HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo = some b := by rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hk)]
+  have hself : HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo = some b := by rw [HoonMap.get_put, ite_eq_left rfl]
   refine ⟨⟨G.drop, Nat.le_succ_of_le G.bo, fun k hk => ?_, fun k x hk hx => ?_⟩, ⟨Nat.le_succ _, hne⟩,
     ⟨Nat.lt_succ_self _, ?_, Or.inr G.bo⟩, hself, G.bo⟩
   · show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _
@@ -195,14 +195,14 @@ theorem emit_grow {P : Nat → Prop} {g0 g g' : Gen TM} {a : Nat} {b : Blob} (h 
     show k < g.bo + 1 ∧ NewOK P g0.bo (HoonMap.put g.blocks g.bo b) k x
     rw [HoonMap.get_put] at hx'
     by_cases ek : k = g.bo
-    · rw [if_pos ek] at hx'; cases hx'
+    · rw [ite_eq_left ek] at hx'; cases hx'
       refine ⟨(by omega), hb, hl, fun j hjm => ?_⟩
       obtain ⟨L, ha⟩ := hj j hjm
       obtain ⟨b', hb'⟩ := Option.isSome_iff_exists.mp L.blk
       refine ⟨(by rw [ek]; exact L.lt), L.tgt, b', (by rw [hne _ L.lt]; exact hb'), fun hn => ?_⟩
       obtain ⟨b'', hb'', hp⟩ := ha hn
       rw [hb'] at hb''; cases hb''; exact hp
-    · rw [if_neg ek] at hx'
+    · rw [ite_eq_right ek] at hx'
       obtain ⟨hlt, N⟩ := G.new k x hk hx'
       refine ⟨Nat.lt_succ_of_lt hlt, N.bom, N.nolti, fun j hjm => ?_⟩
       obtain ⟨h1, h2, b', hb', hp⟩ := N.jmp j hjm
@@ -494,8 +494,8 @@ theorem TgQ.put {Q : Nat → Prop} {bl : TM Blob} {o : Nat} {b : Blob} (h : TgQ 
   intro k x hx
   rw [HoonMap.get_put] at hx
   by_cases e : k = o
-  · rw [if_pos e] at hx; cases hx; exact hq
-  · rw [if_neg e] at hx; exact h k x hx
+  · rw [ite_eq_left e] at hx; cases hx; exact hq
+  · rw [ite_eq_right e] at hx; exact h k x hx
 
 /-- New blocks on top of a state whose targets are in `Q` jump into `Q`, when the old labels `P` they may jump
 to and every new label are in `Q`. -/
@@ -586,7 +586,7 @@ theorem Grow.inv {rk : Prop} {Q : Nat → Prop} {P : Nat → Prop} {g g' : Gen T
   refine ⟨B', fun x => if x < g.bo then B' * r1 x else B' * m + (x - g.bo) + 1,
     ⟨G.drop, ⟨Nat.lt_of_lt_of_le hl.pos G.bo, fun k b hb => ?_, fun k b hb => ?_⟩, G.bo,
       fun k b h => ⟨b, (by rw [G.old k (hl.lab k b h).2]; exact h), rfl⟩, (by omega), fun hk o b hb t ht => ?_,
-      fun x hx => (by show (if x < g.bo then _ else _) = _; rw [if_pos hx]), G.tgQ hq hP hn⟩, fun hk x L => ?_⟩
+      fun x hx => (by show (if x < g.bo then _ else _) = _; rw [ite_eq_left hx]), G.tgQ hq hP hn⟩, fun hk x L => ?_⟩
   · by_cases hk : k < g.bo
     · rw [G.old k hk] at hb
       exact ⟨(hl.lab k b hb).1, Nat.lt_of_lt_of_le (hl.lab k b hb).2 G.bo⟩
@@ -608,26 +608,26 @@ theorem Grow.inv {rk : Prop} {Q : Nat → Prop} {P : Nat → Prop} {g g' : Gen T
     by_cases ho : o < g.bo
     · rw [G.old o ho] at hb
       have htl : t < g.bo := hl.ltS ((hl.fin o b hb).tgt t ht)
-      rw [if_pos htl, if_pos ho]
+      rw [ite_eq_left htl, ite_eq_left ho]
       exact mul_lt_l (by omega) (hr hk o b hb t ht)
     · have N := (G.new o b (Nat.le_of_not_lt ho) hb).2
       rw [finTargets_jmps] at ht
       obtain ⟨j, hj, rfl⟩ := List.mem_map.mp ht
       obtain ⟨h1, h2, -⟩ := N.jmp j hj
-      rw [if_neg ho]
+      rw [ite_eq_right ho]
       by_cases htl : j.there < g.bo
-      · rw [if_pos htl]
+      · rw [ite_eq_left htl]
         have hle := Nat.mul_le_mul_left B' (hm hk j.there (h2.resolve_right (Nat.not_le_of_lt htl)) htl)
         omega
-      · rw [if_neg htl]; omega
+      · rw [ite_eq_right htl]; omega
   · show (if x < g.bo then B' * r1 x else B' * m + (x - g.bo) + 1) < B' * (m + 1)
     rw [Nat.mul_succ]
     have hxl := L.lt
     by_cases hx : x < g.bo
-    · rw [if_pos hx]
+    · rw [ite_eq_left hx]
       have hle := Nat.mul_le_mul_left B' (hm hk x (L.tgt.resolve_right (Nat.not_le_of_lt hx)) hx)
       omega
-    · rw [if_neg hx]; omega
+    · rw [ite_eq_right hx]; omega
 
 /-- **A block that is there gets another body and terminator** (`+emir` at `head`, `last`, `plain`, `epil`): the
 same parameters, a terminator that is well formed, and targets of a smaller rank. -/
@@ -642,16 +642,16 @@ theorem Inv.put {rk : Prop} {Q : Nat → Prop} {gi g : Gen TM} {r r1 : Nat → N
     show ∃ b'', HoonMap.get (HoonMap.put g.blocks o b) k = some b'' ∧ b''.par = x.par
     rw [HoonMap.get_put]
     by_cases e : k = o
-    · rw [if_pos e]
+    · rw [ite_eq_left e]
       rw [e, hb] at hb'; cases hb'
       exact ⟨b, rfl, hp.trans hp'⟩
-    · rw [if_neg e]; exact ⟨b', hb', hp'⟩
+    · rw [ite_eq_right e]; exact ⟨b', hb', hp'⟩
   · have hx' : HoonMap.get (HoonMap.put g.blocks o b) k = some x := hx
     rw [HoonMap.get_put] at hx'
     by_cases e : k = o
-    · rw [if_pos e] at hx'; cases hx'
+    · rw [ite_eq_left e] at hx'; cases hx'
       rw [e]; exact hr hk t ht
-    · rw [if_neg e] at hx'; exact I.rank hk k x hx' t ht
+    · rw [ite_eq_right e] at hx'; exact I.rank hk k x hx' t ht
 
 theorem emir_eqF {g : Gen TM} (o : Nat) (b : Blob) (hd : g.drop = false) :
     emir o b g = some ((), { g with blocks := HoonMap.put g.blocks o b }) := by
@@ -794,7 +794,7 @@ theorem emir_ne {g g' : Gen TM} {o : Nat} {b : Blob} {u : Unit} (he : emir o b g
     (hd : g.drop = false) {x : Nat} (hx : x ≠ o) : HoonMap.get g'.blocks x = HoonMap.get g.blocks x := by
   rw [emir_facts he hd]
   show HoonMap.get (HoonMap.put g.blocks o b) x = _
-  rw [HoonMap.get_put, if_neg hx]
+  rw [HoonMap.get_put, ite_eq_right hx]
 
 /-- **The `%mean` branch of `+soft-emit`** with the flag path of the tries. -/
 theorem softEmitMean_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
@@ -1168,8 +1168,8 @@ theorem softDone_termL {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Trea
     TermL g3.blocks g3.bo ∧ Ext s3.g.blocks g3.blocks := by
   unfold Comp.softDone at h
   by_cases hd : s3.g.drop = true
-  · rw [if_pos hd] at h; cases h; exact ⟨hl, Ext.refl _⟩
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact ⟨hl, Ext.refl _⟩
+  · rw [ite_eq_right hd] at h
     cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
     | none => rw [hL] at h; cases h
     | some p =>
@@ -1197,8 +1197,8 @@ theorem softDone_tgt {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapM
     ht.elim (fun ht => (hq k b hb).1 t ht) (fun ht => (hq k b hb).2 t ht)
   unfold Comp.softDone at h
   by_cases hd : s3.g.drop = true
-  · rw [if_pos hd] at h; cases h; exact fin hq0
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact fin hq0
+  · rw [ite_eq_right hd] at h
     cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
     | none => rw [hL] at h; cases h
     | some p =>
@@ -1218,8 +1218,8 @@ theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Treap
     TermOK g3 ∧ Ext s3.g.blocks g3.blocks := by
   unfold Comp.softDone at h
   by_cases hd : s3.g.drop = true
-  · rw [if_pos hd] at h; cases h; exact ⟨ht, Ext.refl _⟩
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact ⟨ht, Ext.refl _⟩
+  · rw [ite_eq_right hd] at h
     cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
     | none => rw [hL] at h; cases h
     | some p =>

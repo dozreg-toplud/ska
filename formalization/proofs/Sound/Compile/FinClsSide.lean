@@ -119,9 +119,9 @@ theorem clsSide_of_run {T : Tab} (hT : HotOK T) (htb : Total.TabOK T)
   refine clsSide_of_called (env := envOf T e.scc e.ml [] e.c) ?_ ?_ ?_ nm hcal hnorm
   · intro a n hn
     by_cases hab : a = e.b
-    · exact ⟨nd, by rw [ovr_need, if_pos hab, hnd]⟩
+    · exact ⟨nd, by rw [ovr_need, ite_eq_left hab, hnd]⟩
     · refine ⟨n, ?_⟩
-      rw [ovr_need, if_neg hab]
+      rw [ovr_need, ite_eq_right hab]
       show needOf T e.scc e.ml e.top e.c a = some n
       rw [htop]
       exact hn
@@ -133,7 +133,7 @@ theorem clsSide_of_run {T : Tab} (hT : HotOK T) (htb : Total.TabOK T)
     by_cases hab : a = e.b
     · rw [hab, hless]
       exact Sock.noConfusion
-    · rw [ovr_need, if_neg hab] at hn
+    · rw [ovr_need, ite_eq_right hab] at hn
       exact (stOK_need hT hst a n hn).2
 
 /-- **`Cls` of the inlined nomm of the member at a `done` event of a run of the driver**: the closure of

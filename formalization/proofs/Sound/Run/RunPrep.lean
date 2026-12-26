@@ -280,13 +280,13 @@ theorem prep_addOps (g g' : Gen TM) (o : Nat) (ops : List Pole) (hd : g.drop = f
   | none => rw [hb] at h; simp at h
   | some b =>
     rw [hb] at h
-    simp only [Bool.false_eq_true, if_false, Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at h
+    simp only [Bool.false_eq_true, ite_false, Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at h
     subst h
     refine ⟨fun x => ?_, by cases g; simp only at hd; subst hd; rfl, Nat.le_refl _⟩
     simp only [HoonMap.get_put]
     by_cases hx : x = o
     · subst hx; simp [hb]
-    · simp only [hx, if_false]
+    · simp only [hx, ite_false]
       cases HoonMap.get g.blocks x <;> rfl
 
 /-- **The open code of a state with ops in front of its blocks**, when no register of the ops is a proxy. -/
@@ -924,7 +924,7 @@ theorem fillOwnC_all (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs
   | x :: own, m, h => by
     show fillOwnC cal own (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
       fillOwn own (HoonMap.put m x.1 (some x.2))
-    rw [if_pos (List.contains_iff_mem.2 (h x (List.mem_cons_self ..)))]
+    rw [ite_eq_left (List.contains_iff_mem.2 (h x (List.mem_cons_self ..)))]
     exact fillOwnC_all cal own _ (fun y hy => h y (List.mem_cons_of_mem _ hy))
 
 /-- **Below `N`, `fillOwn` is `fillOwnC` of the registers below `N`.** -/
@@ -935,8 +935,8 @@ theorem fillOwn_C {N : Nat} : ∀ (own : List (Nat × Noun)) (m : Regs),
     show Agree N (fillOwn own (HoonMap.put m x.1 (some x.2)))
       (fillOwnC (List.range N) own (if (List.range N).contains x.1 then HoonMap.put m x.1 (some x.2) else m))
     by_cases hc : (List.range N).contains x.1 = true
-    · rw [if_pos hc]; exact fillOwn_C own _
-    · rw [if_neg hc]
+    · rw [ite_eq_left hc]; exact fillOwn_C own _
+    · rw [ite_eq_right hc]
       have hx : N ≤ x.1 := by
         apply Nat.le_of_not_lt
         intro h
@@ -1094,13 +1094,13 @@ theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle �
           | some S =>
             simp only [Option.bind_some]
             by_cases hk1 : e.kin = 1
-            · simp only [if_pos hk1]
+            · simp only [ite_eq_left hk1]
               cases O.call st e.b true [S] tr scry with
               | none => trivial
               | some r => exact rfl
-            · simp only [if_neg hk1]
+            · simp only [ite_eq_right hk1]
               by_cases hk0 : e.kin = 0
-              · simp only [if_pos hk0]
+              · simp only [ite_eq_left hk0]
                 cases O.call st e.b true [S] tr scry with
                 | none => trivial
                 | some r =>
@@ -1114,11 +1114,11 @@ theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle �
                     | zero v => exact ⟨rfl, rfl, rfl, ⟨hB, hP _ _ hPa hV'⟩, hJ hk1⟩
                     | one v => exact rfl
                     | two v => exact rfl
-              · simp only [if_neg hk0]
+              · simp only [ite_eq_right hk0]
                 by_cases hk2 : e.kin = 2
-                · simp only [if_pos hk2]
+                · simp only [ite_eq_left hk2]
                   exact ⟨rfl, rfl, rfl, ⟨hA, hPa⟩, hJ hk1⟩
-                · simp only [if_neg hk2]; trivial
+                · simp only [ite_eq_right hk2]; trivial
 
 /-- **The hooks of a state and of a later state that has ops in front of blocks**, on a set `C` of blocks of the
 first state: `HookOK`, when the soft calls with a bond in `C` and the old proxies are the same, no op is in front

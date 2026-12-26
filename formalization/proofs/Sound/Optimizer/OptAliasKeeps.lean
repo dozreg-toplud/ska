@@ -388,8 +388,8 @@ theorem apass_loop (f : Nat → Nat) : ∀ (args : List (Option Nat)) (par : Lis
     have keep : ∀ (w w' : Option Noun), (∀ u, some u ∈ args → (HoonMap.get (HoonMap.put R p w) u).isSome →
         (HoonMap.get (HoonMap.put R' p w') (f u)).isSome) := by
       intro w w' u hm hs
-      rw [HoonMap.get_put, if_neg (hup u hm)] at hs
-      rw [HoonMap.get_put, if_neg (hfp u hm)]
+      rw [HoonMap.get_put, ite_eq_right (hup u hm)] at hs
+      rw [HoonMap.get_put, ite_eq_right (hfp u hm)]
       exact hpr u (List.mem_cons_of_mem _ hm) hs
     cases a with
     | none =>
@@ -410,7 +410,7 @@ theorem apass_check {f : Nat → Nat} {args : List (Option Nat)} {par : List Nat
     (h : ∀ u, some u ∈ args → f u ∉ par) :
     evalPass (args.map (Option.map f)) par R = evalPassLoop (args.map (Option.map f)) par R := by
   unfold evalPass
-  rw [if_pos]
+  rw [ite_eq_left]
   rw [List.all_eq_true]
   intro a ha
   obtain ⟨a0, ha0, rfl⟩ := List.mem_map.mp ha
@@ -702,7 +702,7 @@ theorem akj_jump {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     awa_block_parts h2o (fun e => hne e.1)
   rw [hbo] at f3; cases f3
   have hA0 := aStart_of_parts f1 f2 f4 f5
-  rw [if_neg hne] at f1
+  rw [ite_eq_right hne] at f1
   have hau : ∀ u, some u ∈ j.args → DoneE c.blocks (A ++ q :: mid) (epath es) bq u := fun u hu =>
     awi_fin_done hS hπ hbq hj (jmp_finRegs hj hu)
   have htT : TopoOK c.blocks ((A ++ q :: mid) ++ j.there :: lo) := htopo ▸ hTo
@@ -735,7 +735,7 @@ theorem akj_jump {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
   · rw [(hfl q hql).2.2, ((awk_block h2o).2 q hqo).2.2]
     exact hframe.2.2.trans hpbq
   · rw [(hfl _ hol).2.2, f8]
-    simp only [HoonMap.get_put, if_true]
+    simp only [HoonMap.get_put, ite_true]
 
 end
 

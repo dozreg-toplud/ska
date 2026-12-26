@@ -89,24 +89,24 @@ theorem libP_rendLeaf : RendLeafIs libP := by
   unfold rendBaseP
   by_cases e1 : tag = Tag.hand
   · subst e1; rw [rendLeaf_hand] at h; cases h
-  · rw [if_neg e1]
+  · rw [ite_eq_right e1]
     by_cases e2 : tag = Tag.spot
     · subst e2; rw [rendLeaf_spot] at h; cases h
-    · rw [if_neg e2]
+    · rw [ite_eq_right e2]
       by_cases e3 : tag = Tag.hunk
       · subst e3
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         cases dat with
         | cell a b => rw [rendLeaf_hunk_cell] at h; cases h
         | atom a => exact h
-      · rw [if_neg e3]; exact h
+      · rw [ite_eq_right e3]; exact h
 
 /-- **`HandIs` of `libP`.** -/
 theorem libP_hand : HandIs libP mugF layer4 := by
   intro dat
   show _ = rendBaseP Tag.hand dat
   unfold rendBaseP handTank
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 /-- **Leaf: `+rend:mook` of the pill on `%spot` and on `%hunk` of a cell
 does not depend on the trace.** -/
@@ -132,11 +132,11 @@ theorem libP_rendRest (h : RendRestTonFree) : RendRestIs libP layer4 := by
   refine ⟨fun hh t ton => ?_, fun dat ton => ?_⟩
   · show _ = rendBaseP Tag.hunk (C hh t)
     unfold rendBaseP
-    rw [if_neg (by simp [Tag.hunk, Tag.hand]), if_neg (by simp [Tag.hunk, Tag.spot]), if_pos rfl]
+    rw [ite_eq_right (by simp [Tag.hunk, Tag.hand]), ite_eq_right (by simp [Tag.hunk, Tag.spot]), ite_eq_left rfl]
     exact h.1 hh t ton
   · show _ = rendBaseP Tag.spot dat
     unfold rendBaseP
-    rw [if_neg (by simp [Tag.spot, Tag.hand]), if_pos rfl]
+    rw [ite_eq_right (by simp [Tag.spot, Tag.hand]), ite_eq_left rfl]
     exact h.2 dat ton
 
 theorem libP_softTank (h : SoftTankUnit) : SoftTankIs libP layer4 := by

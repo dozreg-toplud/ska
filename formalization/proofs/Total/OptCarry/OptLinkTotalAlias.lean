@@ -96,19 +96,19 @@ theorem aliasFin_some (old : Nat → Nat) (loc : Opt.AInfo) (rev : Nat → List 
   cases fin with
   | clq s z o' =>
     have hz := h2 rfl z (by simp [Opt.getJmps]); have ho := h2 rfl o' (by simp [Opt.getJmps])
-    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, if_false, Option.isSome_map]
+    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, ite_false, Option.isSome_map]
     exact hs s (by simp [Opt.finRegs]) rfl (fun _ _ _ _ e => by cases e)
   | eqq l r z o' =>
     have hz := h2 rfl z (by simp [Opt.getJmps]); have ho := h2 rfl o' (by simp [Opt.getJmps])
-    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, if_false]
+    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, ite_false]
     split <;> rfl
   | brn s z o' =>
     have hz := h2 rfl z (by simp [Opt.getJmps]); have ho := h2 rfl o' (by simp [Opt.getJmps])
-    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, if_false, Option.isSome_map]
+    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, ite_false, Option.isSome_map]
     exact hs s (by simp [Opt.finRegs]) rfl (fun _ _ _ _ e => by cases e)
   | brz s z o' =>
     have hz := h2 rfl z (by simp [Opt.getJmps]); have ho := h2 rfl o' (by simp [Opt.getJmps])
-    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, if_false, Option.isSome_map]
+    simp only [Opt.aliasFin, hz, ho, ne_eq, not_true_eq_false, or_self, ite_false, Option.isSome_map]
     exact hs s (by simp [Opt.finRegs]) rfl (fun _ _ _ _ e => by cases e)
   | _ => rfl
 

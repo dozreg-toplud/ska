@@ -584,33 +584,33 @@ theorem meetLaw_kern (o r : Nat) (t : Need) :
   rw [unproxy_put_self] at hK
   obtain ⟨st, hcK, _, hu⟩ := leaf_ops (Tg := fun tag => HoonMap.get g.tags o = some tag) (g2 := g2) pre.ok pre.ho
     (by rw [hg2]) (by omega)
-    (fun k hk' => by rw [hc2, HoonMap.get_put, if_neg (by omega)])
+    (fun k hk' => by rw [hc2, HoonMap.get_put, ite_eq_right (by omega)])
     (fun k e hk' => by
       rw [hc2, HoonMap.get_put] at hk'
       by_cases hkk : k = g.re
-      · rw [if_pos hkk] at hk'
+      · rw [ite_eq_left hkk] at hk'
         cases hk'
         exact Or.inr ⟨by omega, by omega, by show r < g2.re; omega, htag⟩
-      · rw [if_neg hkk] at hk'
+      · rw [ite_eq_right hkk] at hk'
         exact Or.inl hk') ha hregK
     (fun k e hk' => by
       rw [hc2, HoonMap.get_put] at hk'
       by_cases hkk : k = g.re
-      · rw [if_pos hkk] at hk'
+      · rw [ite_eq_left hkk] at hk'
         cases hk'
         refine Or.inr ?_
         show HoonMap.get g2.cond r = none
-        rw [hc2, HoonMap.get_put, if_neg (by omega)]
+        rw [hc2, HoonMap.get_put, ite_eq_right (by omega)]
         exact pre.lnc r (by simp [flattenNeed])
-      · rw [if_neg hkk] at hk'
+      · rw [ite_eq_right hkk] at hk'
         exact Or.inl hk')
     (kernNeed_cel hk pre.nodup (fun x hx => Nat.lt_succ_of_lt (pre.treg x hx).1)).1
     (fun d hd => by
       rw [hc2, HoonMap.get_put]
       rcases (kernNeed_cel hk pre.nodup (fun x hx => Nat.lt_succ_of_lt (pre.treg x hx).1)).2 d hd with h' | h'
-      · rw [if_neg (by have := (pre.treg d h').1; omega)]; exact (pre.treg d h').2
+      · rw [ite_eq_right (by have := (pre.treg d h').1; omega)]; exact (pre.treg d h').2
       · have h1 : g.re + 1 ≤ d := h'.1
-        rw [if_neg (by omega)]; exact pre.ok.cond_none (by omega))
+        rw [ite_eq_right (by omega)]; exact pre.ok.cond_none (by omega))
     (kernNeed_once hk pre.nodup (fun x hx => Nat.lt_succ_of_lt (pre.treg x hx).1)).1
     (fun d hd => by
       rcases (kernNeed_once hk pre.nodup (fun x hx => Nat.lt_succ_of_lt (pre.treg x hx).1)).2.2 d hd with h' | h'
@@ -622,10 +622,10 @@ theorem meetLaw_kern (o r : Nat) (t : Need) :
       (fun k e hk' => by
         rw [hc2, HoonMap.get_put] at hk'
         by_cases hkk : k = g.re
-        · rw [if_pos hkk] at hk'
+        · rw [ite_eq_left hkk] at hk'
           cases hk'
           exact Or.inr ⟨by omega, Or.inr (Or.inl (by simp [flattenNeed]))⟩
-        · rw [if_neg hkk] at hk'
+        · rw [ite_eq_right hkk] at hk'
           exact Or.inl hk')
       (fun p hp x hx => by
         rw [hc2]
@@ -640,7 +640,7 @@ theorem meetLaw_kern (o r : Nat) (t : Need) :
   rw [hc2] at hu
   have DF : DefsG g g' (fun x => x ∈ flattenNeed t) :=
     leaf_dfs (g2 := g2) pre.ok (by rw [hg2]) (by omega)
-      (fun k hk' => by rw [hc2, HoonMap.get_put, if_neg (by omega)]) ha _ (fun p hp d hd => by
+      (fun k hk' => by rw [hc2, HoonMap.get_put, ite_eq_right (by omega)]) ha _ (fun p hp d hd => by
         rw [hc2]
         rcases KD.2 p hp with h0 | h0
         · cases h0
@@ -743,8 +743,8 @@ theorem meet_halves {o : Nat} {p q tp tq : Need} {r1 r2 : CM TM Unit} (ihp : Mee
   refine ⟨hp1, Holds.congr tq vb m1 m3 keep hq1, ?_, ?_⟩
   · intro x hx
     by_cases hxp : x ∈ flattenNeed tp
-    · simp only [hxp, if_true]; exact hp2 x hxp
-    · simp only [hxp, if_false]
+    · simp only [hxp, ite_true]; exact hp2 x hxp
+    · simp only [hxp, ite_false]
       have hxq : x ∈ flattenNeed tq := (List.mem_append.1 hx).resolve_left hxp
       rw [keep x hxq]; exact hq2 x hxq
   · intro x hx hn
@@ -846,16 +846,16 @@ theorem meetLaw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} 
   have hgn : gt ∉ flattenNeed th ++ flattenNeed tt := fun hx => hg (by simp [hx])
   have hgr : gt ≠ r := fun e => hg (by simp [e])
   have eg : HoonMap.get (HoonMap.put (HoonMap.put m1 gt (some (A 1))) r (some (A 0))) gt = some (some (A 1)) := by
-    rw [HoonMap.get_put, if_neg hgr, HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right hgr, HoonMap.get_put, ite_eq_left rfl]
   have er : HoonMap.get (HoonMap.put (HoonMap.put m1 gt (some (A 1))) r (some (A 0))) r = some (some (A 0)) := by
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   have k1' : Holds th va (HoonMap.put (HoonMap.put m1 gt (some (A 1))) r (some (A 0))) :=
     (k1.put (fun hx => hgn (List.mem_append_left _ hx)) _).put (fun hx => hr (List.mem_append_left _ hx)) _
   have k2' : Holds tt vb (HoonMap.put (HoonMap.put m1 gt (some (A 1))) r (some (A 0))) :=
     (k2.put (fun hx => hgn (List.mem_append_right _ hx)) _).put (fun hx => hr (List.mem_append_right _ hx)) _
   have hother : ∀ x, x ≠ gt → x ≠ r →
       HoonMap.get (HoonMap.put (HoonMap.put m1 gt (some (A 1))) r (some (A 0))) x = HoonMap.get m1 x := fun x a b => by
-    rw [HoonMap.get_put, if_neg b, HoonMap.get_put, if_neg a]
+    rw [HoonMap.get_put, ite_eq_right b, HoonMap.get_put, ite_eq_right a]
   refine ⟨Holds.lax_iff.2 ⟨?_, Or.inr ⟨eg, va, vb, rfl, k1', k2'⟩⟩, ?_, ?_⟩
   · intro x hx
     rcases List.mem_cons.1 hx with rfl | hx
@@ -868,10 +868,10 @@ theorem meetLaw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} 
   · intro x hx
     have hx' : x ∈ gt :: r :: (flattenNeed th ++ flattenNeed tt) := hx
     by_cases hxr : x = r
-    · subst hxr; simp only [if_true]; exact er
+    · subst hxr; simp only [ite_true]; exact er
     · by_cases hxg : x = gt
-      · subst hxg; simp only [hxr, if_false, if_true]; exact eg
-      · simp only [hxr, hxg, if_false]
+      · subst hxg; simp only [hxr, ite_false, ite_true]; exact eg
+      · simp only [hxr, hxg, ite_false]
         rw [hother x hxg hxr]
         have hx'' : x ∈ flattenNeed th ++ flattenNeed tt := by
           simp only [List.mem_cons] at hx'
@@ -942,8 +942,8 @@ theorem meetLaw_pair_both {o rt : Nat} {p q th tt : Need} {rw' r1 r2 : CM TM Uni
   · intro x hx
     have hx' : x ∈ rt :: (flattenNeed th ++ flattenNeed tt) := hx
     by_cases hxr : x = rt
-    · subst hxr; simp only [if_true]; exact w2 x (by simp [flattenNeed])
-    · simp only [hxr, if_false]
+    · subst hxr; simp only [ite_true]; exact w2 x (by simp [flattenNeed])
+    · simp only [hxr, ite_false]
       have hx'' : x ∈ flattenNeed th ++ flattenNeed tt := (List.mem_cons.1 hx').resolve_left hxr
       rw [keep x hx'']; exact k3 x hx''
   · intro x hx hn
@@ -1080,12 +1080,12 @@ theorem wholeLaw_pair {o d : Nat} {p q : Need} {rp rq : Nat → CM TM Unit}
   refine hseq.mono (fun _ h => h)
     ⟨fun _ => ⟨trivial, fits_this _ _, fits_this _ _⟩, fun _ => fits_this _ _⟩ ?_
   rintro m m3 _ ⟨m1, ⟨_, _, _, k4⟩, rfl⟩
-  refine ⟨Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl]), fun x hx => ?_, fun x hx hn => ?_⟩
+  refine ⟨Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl]), fun x hx => ?_, fun x hx hn => ?_⟩
   · simp only [flattenNeed, List.mem_singleton] at hx
     subst hx
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   · have hxd : x ≠ d := fun e => hn (by rw [e]; simp [flattenNeed])
-    rw [HoonMap.get_put, if_neg hxd]
+    rw [HoonMap.get_put, ite_eq_right hxd]
     exact k4 x (by rw [hreA']; omega) (fun h => by
       simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at h
       omega)

@@ -167,8 +167,8 @@ theorem readOKT_put {T : Tab} {c : Cache} (hr : ReadOKT (gul := gul) T c) (b : B
   intro k s hg
   rw [get_put] at hg
   by_cases e : b = k
-  · rw [if_pos e] at hg; cases hg; subst e; exact h
-  · rw [if_neg e] at hg; exact hr k s hg
+  · rw [ite_eq_left e] at hg; cases hg; subst e; exact h
+  · rw [ite_eq_right e] at hg; exact hr k s hg
 
 theorem sweepMember_read2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {must keep : Bool} {top : Tbl NeedOrd}
     {b : Bell} {ml : Tbl NeedOrd} {c : Cache} {o : SweepOut} {ml' : Tbl NeedOrd} {c' : Cache}
@@ -233,7 +233,7 @@ theorem sweepOne_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {to
   unfold sweepOne at h
   cases hr : get x.1.ran b with
   | none =>
-    simp only [hr, Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [hr, Bool.not_true, Bool.false_eq_true, ite_false] at h
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
     refine ⟨sweepMember_read2 H hs hst hx.2.1, ?_⟩
@@ -243,9 +243,9 @@ theorem sweepOne_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {to
     · exact hx.2.2 e he
   | some r =>
     cases hd : ((kids T scc b).any fun k => decide (r ≤ (get x.1.chg k).getD 0)) with
-    | false => simp only [hr, hd, Bool.not_false, if_true] at h; cases h; exact hx.2
+    | false => simp only [hr, hd, Bool.not_false, ite_true] at h; cases h; exact hx.2
     | true =>
-      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [hr, hd, Bool.not_true, Bool.false_eq_true, ite_false] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
       refine ⟨sweepMember_read2 H hs hst hx.2.1, ?_⟩
@@ -264,8 +264,8 @@ theorem sweepLoop_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc order : List Be
     have hr' : SwRd2 (gul := gul) T r.2 := foldlM_inv (sweepOne T scc top) (fun y => SwRd2 (gul := gul) T y.2)
       (fun s a s' hs hh => sweepOne_rd2 (gul := gul) H hmem htop s a s' hs hh) order (st, x) r hx hr
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at h; cases h; exact hx
-    · rw [if_neg ha] at h; exact sweepLoop_rd2 H hmem htop k _ r.2 x' hr' h
+    · rw [ite_eq_left ha] at h; cases h; exact hx
+    · rw [ite_eq_right ha] at h; exact sweepLoop_rd2 H hmem htop k _ r.2 x' hr' h
 
 theorem finalOne_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {scc : List Bell} {keep : Bool}
     (hmem : ∀ b ∈ scc, b.less ≠ Sock.void) (x : FinSt) (b : Bell) (x' : FinSt) (hx : FinRd2 (gul := gul) T x)
@@ -312,15 +312,15 @@ theorem compileScc_rd2 {T : Tab} (H : RdHyp2 (gul := gul) T) {fuel : Nat} {scc o
   have hmem := compileScc_mem hc h
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl⟩ := h
     exact ⟨hr, hlr⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : alone T scc = true
-    · rw [if_pos hal] at h
+    · rw [ite_eq_left hal] at h
       exact final_rd2 (gul := gul) H hmem tblOK_nil hc hl hr hlr hmb ho hsame (fun _ _ h => by cases h) rfl h
-    · rw [if_neg hal] at h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : SwRd2 (gul := gul) T m := foldlM_inv (mayOne T scc) (SwRd2 (gul := gul) T)

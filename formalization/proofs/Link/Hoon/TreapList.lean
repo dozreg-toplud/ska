@@ -63,7 +63,7 @@ theorem toNoun_inj : ∀ {a b : Tr ν}, (∀ f : ν → Noun, a.toNoun f = b.toN
     have ev : v' = v := by
       by_cases e : v' = v
       · exact e
-      · rw [if_neg e] at hv; simp at hv
+      · rw [ite_eq_right e] at hv; simp at hv
     subst ev
     have hl : ∀ f : ν → Noun, l.toNoun f = l'.toNoun f := fun f => by
       have := h f; simp only [toNoun, Noun.cell.injEq] at this; exact this.2.1

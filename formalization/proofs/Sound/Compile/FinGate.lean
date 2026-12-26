@@ -236,7 +236,7 @@ theorem axeInNeedL_slot : ∀ (a : Nat) (ned : Need) (v : Noun), 1 ≤ a → fit
     by_cases h1 : a ≤ 1
     · have e : a = 1 := by omega
       subst e; simp
-    · rw [axeInNeedL.eq_def, dif_neg h1] at h
+    · rw [axeInNeedL.eq_def, dite_eq_right h1] at h
       have h2 : 2 ≤ a := by omega
       have hm := mas_lt a h2
       have hp := mas_pos a h2
@@ -252,8 +252,8 @@ theorem axeInNeedL_slot : ∀ (a : Nat) (ned : Need) (v : Noun), 1 ≤ a → fit
           rw [slot_cell_cap h2]
           try dsimp only at h
           by_cases hc : cap a = 2
-          · rw [if_pos hc] at h ⊢; exact ih (mas a) hm p x hp hf.1 h
-          · rw [if_neg hc] at h ⊢; exact ih (mas a) hm q y hp hf.2 h
+          · rw [ite_eq_left hc] at h ⊢; exact ih (mas a) hm p x hp hf.1 h
+          · rw [ite_eq_right hc] at h ⊢; exact ih (mas a) hm q y hp hf.2 h
       | both r hh t =>
         cases v with
         | atom k => simp [fits] at hf
@@ -262,8 +262,8 @@ theorem axeInNeedL_slot : ∀ (a : Nat) (ned : Need) (v : Noun), 1 ≤ a → fit
           rw [slot_cell_cap h2]
           try dsimp only at h
           by_cases hc : cap a = 2
-          · rw [if_pos hc] at h ⊢; exact ih (mas a) hm hh x hp hf.1 h
-          · rw [if_neg hc] at h ⊢; exact ih (mas a) hm t y hp hf.2 h
+          · rw [ite_eq_left hc] at h ⊢; exact ih (mas a) hm hh x hp hf.1 h
+          · rw [ite_eq_right hc] at h ⊢; exact ih (mas a) hm t y hp hf.2 h
 
 /-- An axis that `+axe-in-less-cape` finds in a NORMALIZED cape is in every noun that the sock
 fits.  (For the cape `[| |]` it says that the axis 2 is in, and `Fits` lets an atom through.) -/
@@ -276,7 +276,7 @@ theorem axeInCape_slot : ∀ (a : Nat) (c : Cape) (d n : Noun), 1 ≤ a → cape
     by_cases h1 : a ≤ 1
     · have e : a = 1 := by omega
       subst e; simp
-    · rw [axeInCape.eq_def, dif_neg h1] at h
+    · rw [axeInCape.eq_def, dite_eq_right h1] at h
       have h2 : 2 ≤ a := by omega
       cases c with
       | yes => simp at h
@@ -291,8 +291,8 @@ theorem axeInCape_slot : ∀ (a : Nat) (c : Cape) (d n : Noun), 1 ≤ a → cape
           rw [slot_cell_cap h2]
           try dsimp only at h
           by_cases hc : cap a = 2
-          · rw [if_pos hc] at h ⊢; exact ih (mas a) (mas_lt a h2) ch dh nh (mas_pos a h2) hn.1.2 f1 h
-          · rw [if_neg hc] at h ⊢; exact ih (mas a) (mas_lt a h2) ct dt nt (mas_pos a h2) hn.2 f2 h
+          · rw [ite_eq_left hc] at h ⊢; exact ih (mas a) (mas_lt a h2) ch dh nh (mas_pos a h2) hn.1.2 f1 h
+          · rw [ite_eq_right hc] at h ⊢; exact ih (mas a) (mas_lt a h2) ct dt nt (mas_pos a h2) hn.2 f2 h
 
 /-- One step of the fold of `coerceLok`. -/
 def lokStep (less : Cape) (ned : Need) (acc : Option LS) (axe : Nat) : Option LS :=
@@ -463,13 +463,13 @@ theorem lookPath_laxFlat : ∀ (axe : Nat) (n : Need) (lop : List Pole) (g g' : 
         rw [lookPath_step n hl axe h1 lop] at h
         obtain ⟨hs1, hs2⟩ := laxFlat_split3 n hl hn
         by_cases hc : cap axe = 2
-        · rw [if_pos hc] at h
+        · rw [ite_eq_left hc] at h
           obtain ⟨xl, g1, e1, h⟩ := bindC_some h
           obtain ⟨x, lop1⟩ := xl
           have h' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
           cases h'
           exact laxFlat_wrapN _ _ (laxFlat_consNeed _ _ (lookPath_laxFlat (mas axe) _ lop g g' x _ e1 hs1) hs2)
-        · rw [if_neg hc] at h
+        · rw [ite_eq_right hc] at h
           obtain ⟨xl, g1, e1, h⟩ := bindC_some h
           obtain ⟨x, lop1⟩ := xl
           have h' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
@@ -489,14 +489,14 @@ theorem lookFold_laxFlat : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g'
     obtain ⟨⟨m, lop1⟩, g1, e1, h2⟩ := bindC_some h
     unfold lookStep at e1
     by_cases ha : a = 1
-    · rw [if_pos ha] at e1
+    · rw [ite_eq_left ha] at e1
       have e1' : some ((n, lop), g) = some ((m, lop1), g1) := e1
       cases e1'
       exact lookFold_laxFlat l _ _ _ g' n' lop' h2 hn
-    · rw [if_neg ha] at e1
+    · rw [ite_eq_right ha] at e1
       by_cases h0 : a = 0
-      · rw [if_pos h0] at e1; cases e1
-      · rw [if_neg h0] at e1
+      · rw [ite_eq_left h0] at e1; cases e1
+      · rw [ite_eq_right h0] at e1
         exact lookFold_laxFlat l _ _ _ g' n' lop' h2 (lookPath_laxFlat a n lop g g1 m _ e1 hn)
 
 /-- **`+sure-require-look` keeps (LAXFLAT).** -/
@@ -624,7 +624,7 @@ theorem laxOpenPath_sem (ned tgt : Need) (axe : Nat) (lop : List Pole)
         have hfg := hfm g (by simp [flattenNeed]) (by rw [hfo]; exact hgk)
         have hfr := hfm r (by simp [flattenNeed]) (by rw [hfo]; exact hrk)
         have e0 : ∀ m : Regs, HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)) = putGR g r m := fun _ => rfl
-        rw [fillNeed_lax_cell, if_neg (by simp [hfg.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2]), hfr.2, e0,
+        rw [fillNeed_lax_cell, ite_eq_right (by simp [hfg.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2]), hfr.2, e0,
           fillNeed_consNeed, bind_lopS_append,
           ihs f (fun y hy hy' => hfm y (by simp [flattenNeed, hy]) (by
             rw [hfo]; intro e
@@ -712,7 +712,7 @@ theorem laxOpenPath_sem (ned tgt : Need) (axe : Nat) (lop : List Pole)
         have hfg := hfm g (by simp [flattenNeed]) (by rw [hfo]; exact hgk)
         have hfr := hfm r (by simp [flattenNeed]) (by rw [hfo]; exact hrk)
         have e0 : ∀ m : Regs, HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)) = putGR g r m := fun _ => rfl
-        rw [fillNeed_lax_cell, if_neg (by simp [hfg.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2]), hfr.2, e0,
+        rw [fillNeed_lax_cell, ite_eq_right (by simp [hfg.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2]), hfr.2, e0,
           fillNeed_consNeed, bind_lopS_append,
           fillNeed_putGR f g r h a m (fun e => hgk (List.mem_append_left _ e))
             (fun e => hrk (List.mem_append_left _ e))]
@@ -898,8 +898,8 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
   intro o sur g g' h hJ hw
   unfold coerceGateF at h
   by_cases hlf : laxFlat sur.ned = true
-  case neg => rw [if_neg hlf] at h; simp [crashM] at h
-  rw [if_pos hlf] at h
+  case neg => rw [ite_eq_right hlf] at h; simp [crashM] at h
+  rw [ite_eq_left hlf] at h
   unfold coerceGate at h
   obtain ⟨lok, g0, h0, h⟩ := bindC_some h
   have h0' : coerceLok sur.lok less nedF = some lok ∧ g0 = g := by

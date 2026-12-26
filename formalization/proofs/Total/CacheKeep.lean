@@ -92,8 +92,8 @@ theorem tbl_mem_some {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), (k,
   | (a, w) :: l, k, v, h => by
     show ∃ v', (if a = k then some w else Drv.get l k) = some v'
     by_cases e : a = k
-    · exact ⟨w, by rw [if_pos e]⟩
-    · rw [if_neg e]
+    · exact ⟨w, by rw [ite_eq_left e]⟩
+    · rw [ite_eq_right e]
       rcases List.mem_cons.mp h with h | h
       · cases h; exact absurd rfl e
       · exact tbl_mem_some l k v h

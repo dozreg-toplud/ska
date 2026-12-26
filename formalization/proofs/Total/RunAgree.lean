@@ -108,7 +108,7 @@ theorem compileScc_hit {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : D
     (hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true)
     (h : Drv.compileScc T fuel scc order c log = some r) : r.2.1 = c := by
   unfold Drv.compileScc at h
-  rw [if_pos hall] at h
+  rw [ite_eq_left hall] at h
   cases h
   rfl
 

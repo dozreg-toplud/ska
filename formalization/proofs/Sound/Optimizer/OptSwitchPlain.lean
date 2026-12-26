@@ -116,15 +116,15 @@ theorem plain_walk (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) (
         j ∈ getJmps (Termin.eqq l r ⟨[], p.2.hit⟩ ⟨[], p.2.miss⟩) := by
       intro j hj; subst hj; split <;> simp [getJmps]
     by_cases e : v = A p.2.c
-    · rw [if_pos e] at htk
+    · rw [ite_eq_left e] at htk
       obtain ⟨bh, hbh⟩ := Option.isSome_iff_exists.mp (hhit p List.mem_cons_self)
-      have tgt : plainTarget (p :: rest) mis v = p.2.hit := by rw [plainTarget_cons, if_pos e]
+      have tgt : plainTarget (p :: rest) mis v = p.2.hit := by rw [plainTarget_cons, ite_eq_left e]
       rw [tgt]
       refine ⟨_, _, bh, hbh, Steps.step s1 (Steps.step (Step.jump rfl rfl rfl htk hbh) (Steps.refl _)),
         Reach.jump (j := ⟨[], p.2.hit⟩) hreach hby (by simp [getJmps]), fun k hk => ?_⟩
       exact get_store_ne (hregs k hk).1 _ _
-    · rw [if_neg e] at htk
-      have tgt : plainTarget (p :: rest) mis v = plainTarget rest mis v := by rw [plainTarget_cons, if_neg e]
+    · rw [ite_eq_right e] at htk
+      have tgt : plainTarget (p :: rest) mis v = plainTarget rest mis v := by rw [plainTarget_cons, ite_eq_right e]
       rw [tgt]
       have hrm : Reach c.blocks p.2.miss := Reach.jump (j := ⟨[], p.2.miss⟩) hreach hby (by simp [getJmps])
       cases rest with
@@ -217,18 +217,18 @@ theorem plain_tree {bl out out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Nat ×
     · omega
     · exact ho' h1
   refine ⟨b, nb, nf, hb, ?_, fun v => ?_, fun k k1 k2 k3 => ?_, hle, rfl⟩
-  · rw [HoonMap.get_put, if_pos rfl]
+  · rw [HoonMap.get_put, ite_eq_left rfl]
     refine congrArg some (congrArg (fun B => (⟨b.par, B ++ nb, nf⟩ : Blob)) (List.filter_congr fun op _ => ?_))
     cases op <;> rfl
   · rw [go _ (fun k hk => ?_) v, pickHit_cases hc']
     · rfl
-    · rw [HoonMap.get_put, if_neg (huo k hk)]
+    · rw [HoonMap.get_put, ite_eq_right (huo k hk)]
   · have k4 : k ∉ used := fun hk => by
       rcases hus k hk with h1 | h1
       · omega
       · exact k2 h1
-    rw [HoonMap.get_put, if_neg k1, fr k k4, get_foldl_del]
-    simp only [k2, if_false]
+    rw [HoonMap.get_put, ite_eq_right k1, fr k k4, get_foldl_del]
+    simp only [k2, ite_false]
 
 /-- The labels inside a plain chain's region: the tests after the head, and
 every label from `nex` up. -/
@@ -265,7 +265,7 @@ theorem plainD_off {o r k : Nat} (h : k ≠ o) (p : Pole) : plainD o r k p = fal
 
 theorem gBody_plain (o r : Nat) (nb B : List Pole) :
     gBody (plainD o r) (plainE o nb) o B = B.filter (plainKeep r) ++ nb := by
-  simp only [gBody, plainE, if_pos rfl]
+  simp only [gBody, plainE, ite_eq_left rfl]
   congr 1
   exact List.filter_congr fun p _ => by simp [plainD]
 
@@ -360,13 +360,13 @@ theorem plain_head {σ : Type} (lib : Lib) (O : Oracle σ) (gul : Noun) (c : Str
       ∀ k, k ∉ plainRegs (p0 :: pl) → HoonMap.get R' k = HoonMap.get x.regs k := by
     have hbx : HoonMap.get c.blocks x.lab = some b := by rw [hh']; exact hb
     by_cases e : v = A p0.2.c
-    · rw [if_pos e] at htk
+    · rw [ite_eq_left e] at htk
       obtain ⟨bh, hbh⟩ := Option.isSome_iff_exists.mp (H.hits p0 List.mem_cons_self).1
-      rw [plainTarget_cons, if_pos e]
+      rw [plainTarget_cons, ite_eq_left e]
       exact ⟨_, x.regs, bh, hbh, Steps.step (Step.jump hp hq hbd htk hbh) (Steps.refl _),
         Reach.jump (j := ⟨[], p0.2.hit⟩) hreach hbx (by rw [hfin]; simp [getJmps]), fun _ _ => rfl⟩
-    · rw [if_neg e] at htk
-      rw [plainTarget_cons, if_neg e]
+    · rw [ite_eq_right e] at htk
+      rw [plainTarget_cons, ite_eq_right e]
       obtain ⟨t1, rest, hpl, hm0⟩ := H.miss0
       have hblk := H.blocks
       rw [hpl] at hblk

@@ -61,7 +61,7 @@ theorem compileUnary_hit {T : Drv.Tab} {n : Nat} {X O : List Bell} {func : Bell}
     rfl
   unfold Drv.compileUnary
   unfold Drv.compileScc
-  rw [if_pos hall]
+  rw [ite_eq_left hall]
   simp only [Option.bind_some]
   rw [hnm]
   simp only [Option.bind_some]

@@ -448,61 +448,61 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
   have hok' : StOK (fronted s x bX ops) :=
     StOK_prep hR.ok (fronted_prep hbX _) (fun y p hp z hz => by
       by_cases hy : y = x
-      · rw [if_pos hy] at hp; exact hlt p hp z hz
-      · rw [if_neg hy] at hp; cases hp)
+      · rw [ite_eq_left hy] at hp; exact hlt p hp z hz
+      · rw [ite_eq_right hy] at hp; cases hp)
       ⟨fun o2 e2 he => (by
         show (if e2.plain = x then ops else []) = [] ∧ (if e2.last = x then ops else []) = []
         refine ⟨?_, ?_⟩
         · by_cases hx : e2.plain = x
           · cases hops : ops with
-            | nil => rw [if_pos hx]
+            | nil => rw [ite_eq_left hx]
             | cons a l => exact absurd hx ((hown (by rw [hops]; exact List.cons_ne_nil _ _) o2 e2 he).1)
-          · rw [if_neg hx]
+          · rw [ite_eq_right hx]
         · by_cases hx : e2.last = x
           · cases hops : ops with
-            | nil => rw [if_pos hx]
+            | nil => rw [ite_eq_left hx]
             | cons a l => exact absurd hx ((hown (by rw [hops]; exact List.cons_ne_nil _ _) o2 e2 he).2.1)
-          · rw [if_neg hx]), fun o2 e2 he p hp => (by
+          · rw [ite_eq_right hx]), fun o2 e2 he p hp => (by
         have hp' : p ∈ (if o2 = x then ops else []) := hp
         by_cases hx : o2 = x
-        · rw [if_pos hx] at hp'; exact (hbond e2 (by rw [← hx]; exact he)).1 p hp'
-        · rw [if_neg hx] at hp'; cases hp')⟩
+        · rw [ite_eq_left hx] at hp'; exact (hbond e2 (by rw [← hx]; exact he)).1 p hp'
+        · rw [ite_eq_right hx] at hp'; cases hp')⟩
   have hreach := fun (a y : Nat) (h : Reach (fronted s x bX ops) a y) => fronted_reach hbX _ h
   have hold : ∀ y b, y ≠ x → HoonMap.get (fronted s x bX ops).g.blocks y = some b →
       HoonMap.get s.g.blocks y = some b := by
     intro y b hy hb
-    rw [fronted_blk, if_neg hy] at hb; exact hb
+    rw [fronted_blk, ite_eq_right hy] at hb; exact hb
   have hnew : ∀ b, HoonMap.get (fronted s x bX ops).g.blocks x = some b →
       b = ⟨bX.par, ops ++ bX.body, bX.fin⟩ := by
     intro b hb
-    rw [fronted_blk, if_pos rfl] at hb; exact (Option.some.inj hb).symm
+    rw [fronted_blk, ite_eq_left rfl] at hb; exact (Option.some.inj hb).symm
   -- a block that the ops do not go to is the same block behind
   have hsame : ∀ y b, HoonMap.get s.g.blocks y = some b → (ops = [] ∨ y ≠ x) →
       HoonMap.get (fronted s x bX ops).g.blocks y = some b := by
     intro y b hb h
     rw [fronted_blk]
     by_cases hy : y = x
-    · rw [if_pos hy]
+    · rw [ite_eq_left hy]
       rcases h with h | h
       · subst hy; rw [hbX] at hb; cases hb; subst h; rfl
       · exact absurd hy h
-    · rw [if_neg hy]; exact hb
+    · rw [ite_eq_right hy]; exact hb
   have hback : ∀ y b, HoonMap.get (fronted s x bX ops).g.blocks y = some b → (ops = [] ∨ y ≠ x) →
       HoonMap.get s.g.blocks y = some b := by
     intro y b hb h
     rw [fronted_blk] at hb
     by_cases hy : y = x
-    · rw [if_pos hy] at hb
+    · rw [ite_eq_left hy] at hb
       rcases h with h | h
       · subst hy; subst h; rw [hbX, ← hb]; rfl
       · exact absurd hy h
-    · rw [if_neg hy] at hb; exact hb
+    · rw [ite_eq_right hy] at hb; exact hb
   have hfin : ∀ y b, HoonMap.get s.g.blocks y = some b →
       ∃ b', HoonMap.get (fronted s x bX ops).g.blocks y = some b' ∧ b'.fin = b.fin := by
     intro y b hb
     by_cases hy : y = x
     · subst hy; rw [hbX] at hb; cases hb
-      exact ⟨⟨bX.par, ops ++ bX.body, bX.fin⟩, by rw [fronted_blk, if_pos rfl], rfl⟩
+      exact ⟨⟨bX.par, ops ++ bX.body, bX.fin⟩, by rw [fronted_blk, ite_eq_left rfl], rfl⟩
     · exact ⟨b, hsame y b hb (Or.inr hy), rfl⟩
   have hjmp : ∀ y b, HoonMap.get (unpM (fronted s x bX ops).g) y = some b →
       ∃ b0, HoonMap.get (unpM s.g) y = some b0 ∧ b.fin = b0.fin := fun y b hb => fronted_fin hbX _ hb
@@ -555,10 +555,10 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     intro o e he r hr z bz hbz
     rw [fronted_blk] at hbz
     by_cases hz : z = x
-    · rw [if_pos hz] at hbz
+    · rw [ite_eq_left hz] at hbz
       cases hbz
       exact hR.par o e he r hr x bX hbX
-    · rw [if_neg hz] at hbz
+    · rw [ite_eq_right hz] at hbz
       exact hR.par o e he r hr z bz hbz
   refine ⟨hok', fun o2 e2 h2 => ?_, hR.nodup, hR.disj, hR.lt, hparF,
     fun o e o' e' h h' hne r hr => hR.nedOth o e o' e' h h' hne r (hr.mono hP')⟩
@@ -628,13 +628,13 @@ theorem triesAll_ops {x : Nat} {bX : Blob} {ops : List Pole} (hT : TriesAll s)
   rw [fronted_blk] at hb2
   by_cases h2x : o2 = x
   · subst h2x
-    rw [if_pos rfl] at hb2
+    rw [ite_eq_left rfl] at hb2
     cases hb2
     rcases List.mem_append.1 hp with hp | hp
     · obtain ⟨q, hq, hyq⟩ := tries_regs hcut t ht y hyt
       exact hreq e2 h2' p hp y hy q hq hyq
     · exact t1 bX hbX p hp y hy t ht hyt
-  · rw [if_neg h2x] at hb2
+  · rw [ite_eq_right h2x] at hb2
     exact t1 bO2 hb2 p hp y hy t ht hyt
 
 /-- **(d) The `%mov r d` of `+coerce-lazy` in front of the body of the block of the bond** of the open call `e`

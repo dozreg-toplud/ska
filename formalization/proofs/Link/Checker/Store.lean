@@ -176,7 +176,7 @@ theorem envF_stable (tr : Tr Ent) : ∀ i k, i < k → envF tr k i = envF tr (i 
         cases hb : (h.lt i && t.lt i) with
         | false => simp [hb]
         | true =>
-          simp only [hb, cond_true]
+          simp only [hb, Bool.cond_true]
           have hh : h.lt i = true := by cases hx : h.lt i <;> simp [hx] at hb; rfl
           have ht : t.lt i = true := by cases hx : t.lt i <;> simp [hx] at hb; rfl
           congr 1
@@ -223,7 +223,7 @@ theorem mkStore_ok (tr : Tr Ent) : (mkStore tr).OK := by
               else A 0
           | none => A 0) = _
         rw [hg]
-        simp only [hb, cond_true]
+        simp only [hb, Bool.cond_true]
         congr 1
         · cases h with
           | a n => rfl
@@ -330,7 +330,7 @@ theorem strip_sound {st : Store} (hS : st.OK) {i : Nat} (hc : ∃ h t, st.env i 
     | true =>
       have : j = i := by simpa using e
       subst this
-      simp only [cond_true]
+      simp only [Bool.cond_true]
       cases hw : st.kidsW j with
       | none => exact h
       | some p =>
@@ -536,7 +536,7 @@ theorem editD_sound {st : Store} (hS : st.OK) : ∀ (p : List Bool) (v k r : Kno
       obtain ⟨h, t, rfl, ha, hc⟩ := split_sound hS es hx
       cases b with
       | false =>
-        simp only [cond_false] at e
+        simp only [Bool.cond_false] at e
         cases e1 : Knowledge.editD st rest v a with
         | none => rw [e1] at e; cases e
         | some r1 =>
@@ -545,7 +545,7 @@ theorem editD_sound {st : Store} (hS : st.OK) : ∀ (p : List Bool) (v k r : Kno
           obtain ⟨y, ey, hy⟩ := ih v a r1 w h e1 ha hw
           exact ⟨C y t, by simp [editAtPath, ey], fits_mkCell hy hc⟩
       | true =>
-        simp only [cond_true] at e
+        simp only [Bool.cond_true] at e
         cases e1 : Knowledge.editD st rest v c with
         | none => rw [e1] at e; cases e
         | some r1 =>

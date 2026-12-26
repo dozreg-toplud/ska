@@ -258,25 +258,25 @@ theorem rend_leaf (mug : Noun → Nat) (ctx l2 : Noun) (hl2 : slot? mook.layer2.
   by_cases h1 : tag = Tag.hunk
   · subst h1
     rcases dat with a | ⟨_, _⟩
-    · simp only [if_true] at h; cases h
+    · simp only [ite_true] at h; cases h
       nock_open mook.rend.battery
-      simp only [nock_exec, Tag.hunk, if_true]
+      simp only [nock_exec, Tag.hunk, ite_true]
       nock_open mook.rend.hunk
       simp [nock_exec, leafN, tape, listNoun, mookDot, Tag.leaf]
     · simp at h
   by_cases h2 : tag = Tag.lose
   · subst h2
-    simp only [h1, if_false, if_true] at h
+    simp only [h1, ite_false, ite_true] at h
     rcases dat with a | ⟨_, _⟩
     · cases h
       nock_open mook.rend.battery
-      simp only [nock_exec, Tag.lose, Noun.atom.injEq, if_true, if_false,
+      simp only [nock_exec, Tag.lose, Noun.atom.injEq, ite_true, ite_false,
         show ¬ (0x6b6e7568 = 0x65736f6c) from by decide]
       nock_open mook.rend.lose
       simp [nock_exec, hl2, hrip, rip_arm, hg, leafN, tape_eq, Tag.leaf]
     · cases h
       nock_open mook.rend.battery
-      simp only [nock_exec, Tag.lose, Noun.atom.injEq, if_true, if_false,
+      simp only [nock_exec, Tag.lose, Noun.atom.injEq, ite_true, ite_false,
         show ¬ (0x6b6e7568 = 0x65736f6c) from by decide]
       nock_open mook.rend.lose
       simp [nock_exec, leafN, tape, listNoun, mookDot, Tag.leaf]
@@ -287,7 +287,7 @@ theorem rend_leaf (mug : Noun → Nat) (ctx l2 : Noun) (hl2 : slot? mook.layer2.
   have h3' : ¬ (0x646e6168 = tag) := fun e => h3 (by rw [← e]; rfl)
   by_cases h4 : tag = Tag.mean
   · subst h4
-    simp only [h1, h2, h3, if_false, if_true] at h
+    simp only [h1, h2, h3, ite_false, ite_true] at h
     rcases dat with a | ⟨_, _⟩
     · cases h
       nock_open mook.rend.battery
@@ -299,10 +299,10 @@ theorem rend_leaf (mug : Noun → Nat) (ctx l2 : Noun) (hl2 : slot? mook.layer2.
   by_cases h5 : tag = Tag.spot
   · subst h5; simp [Tag.spot, Tag.hunk, Tag.lose, Tag.hand, Tag.mean] at h
   have h5' : ¬ (0x746f7073 = tag) := fun e => h5 (by rw [← e]; rfl)
-  simp only [h1, h2, h3, h4, h5, if_false, Option.some.injEq] at h
+  simp only [h1, h2, h3, h4, h5, ite_false, Option.some.injEq] at h
   subst h
   nock_open mook.rend.battery
-  simp only [nock_exec, Noun.atom.injEq, if_false, h1', h2', h3', h4', h5']
+  simp only [nock_exec, Noun.atom.injEq, ite_false, h1', h2', h3', h4', h5']
   nock_open mook.rend.other
   simp [nock_exec, hl2, hrip, rip_arm, hg, rend_loop, weldPair, leafN, tape_eq, mookDot, Tag.leaf]
   rfl
@@ -316,7 +316,7 @@ theorem rend_hand (mug : Noun → Nat) (ctx l2 : Noun) (hl2 : slot? mook.layer2.
   obtain ⟨hscow, _, _, _, hmug, hms⟩ := hr
   unfold rendSlam
   nock_open mook.rend.battery
-  simp only [nock_exec, Tag.hand, Noun.atom.injEq, if_true, if_false,
+  simp only [nock_exec, Tag.hand, Noun.atom.injEq, ite_true, ite_false,
     show ¬ (0x6b6e7568 = 0x646e6168) from by decide, show ¬ (0x65736f6c = 0x646e6168) from by decide]
   nock_open mook.rend.hand
   simp [nock_exec, hl2, hscow, scow_arm, hmug, mug_arm, hms dat, Tag.leaf]
@@ -391,7 +391,7 @@ theorem rend_frame_iff (lib : Lib) (ctx : Noun) (hc : MookIn ctx) (hslam : SlamI
     | none =>
       simp only [Option.bind_none, reduceCtorEq, false_iff, not_exists]
       intro k hk
-      simp only [rendF, if_true] at hk
+      simp only [rendF, ite_true] at hk
       cases hr : minkF lib (A 0) k [] (C h t) h with
       | none => rw [hr] at hk; simp at hk
       | some r =>
@@ -403,18 +403,18 @@ theorem rend_frame_iff (lib : Lib) (ctx : Noun) (hc : MookIn ctx) (hslam : SlamI
       have hpill : (if A 0 = unitN (mackUnit r) then some leafHash else
           (slot? 3 (unitN (mackUnit r))).bind fun v => some (rendProduct lib v))
           = rendF lib n (Tag.mean, C h t) := by
-        simp only [rendF, if_true, hn]
+        simp only [rendF, ite_true, hn]
         cases r <;> simp [mackUnit, unitN, nock_exec]
       simp only [Option.bind_some, hpill]
       constructor
       · intro hx; exact ⟨n, hx⟩
       · rintro ⟨k, hk⟩
-        simp only [rendF, if_true] at hk
+        simp only [rendF, ite_true] at hk
         cases hr : minkF lib (A 0) k [] (C h t) h with
         | none => rw [hr] at hk; simp at hk
         | some r' =>
           cases minkF_det lib (A 0) hn hr
-          simp only [rendF, if_true, hn]
+          simp only [rendF, ite_true, hn]
           rw [hr] at hk
           exact hk
   · rw [show Frame.toNoun (tag, C h t) = C (A tag) (C h t) from rfl,

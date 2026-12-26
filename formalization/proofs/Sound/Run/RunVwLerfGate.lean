@@ -72,12 +72,12 @@ theorem lerfGate_open {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure
     · exact ⟨hy.2, by rw [hc1]; exact pre.ok.cond_none hy.1, fun hl => by have := (pre.lreg y hl).2; omega⟩
   refine ⟨t, lop, g1, h1, hg1, hre1, ?_⟩
   by_cases hne : t = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     obtain ⟨_, hgg⟩ := pureC_some h
     subst hgg
     subst hne
     exact Or.inl ⟨rfl, sureRequireLook_none sur g g1 lop h1, rfl⟩
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     obtain ⟨u, g2, ha, hm⟩ := bindC_some h
     have hLo := sureRequireLook_once h1 pre.nodup (fun y hy => Nat.lt_of_lt_of_le (pre.sreg y hy).1 pre.hN)
     obtain ⟨s2, hc2, hre2, hbo2, _⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags x = some tag) ha ok1

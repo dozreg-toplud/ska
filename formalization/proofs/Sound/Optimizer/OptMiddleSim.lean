@@ -320,13 +320,13 @@ theorem mid_endOf {x x' : Cfg σ Map} (hr : MidI fuel c.blocks x x') : endOf lib
       rcases hne with h | h
       · exact Or.inl (fun e => h (hpe.mpr e))
       · exact Or.inr h
-    rw [if_pos hne, if_pos hne']
+    rw [ite_eq_left hne, ite_eq_left hne']
   · have hne' : ¬ (params' ≠ [] ∨ par ≠ []) := by
       intro h; apply hne
       rcases h with h | h
       · exact Or.inl (fun e => h (hpe.mp e))
       · exact Or.inr h
-    rw [if_neg hne, if_neg hne']
+    rw [ite_eq_right hne, ite_eq_right hne']
     simp only [not_or, ne_eq, Decidable.not_not] at hne
     obtain ⟨rfl, rfl⟩ := hne
     have hfin : fin = b0.fin := by

@@ -110,7 +110,7 @@ theorem vw_emitA {s1 s0 : GenSf TM} {b : Blob} {H gs sr : List Nat} {F : List (L
       have ho0 : (HoonMap.get s0.soft o).isSome = true := ho
       obtain ⟨c, hcc⟩ := Option.isSome_iff_exists.1 ho0
       obtain ⟨g1, g2⟩ := gFrom_emit hG' hno hg (Nat.ne_of_lt (hok0.key_lt hcc))
-      rw [hG' z, if_neg g2] at hz
+      rw [hG' z, ite_eq_right g2] at hz
       exact Or.inl ⟨z, bz, g1, hz, hx⟩
     · have hc0 : HoonMap.get s0.soft o = some c' := hc'
       rw [hso] at hc0

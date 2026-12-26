@@ -82,7 +82,7 @@ theorem fillOwnC_loc (cal : List Nat) : ∀ (own : List (Nat × Noun)),
     · intro m x hx
       rw [fillOwnC_cons, ih.out _ x (fun ⟨z, hz, e⟩ => hx ⟨z, List.mem_cons_of_mem _ hz, e⟩)]
       split
-      · rw [HoonMap.get_put, if_neg (fun e => hx ⟨y, List.mem_cons_self .., e.symm⟩)]
+      · rw [HoonMap.get_put, ite_eq_right (fun e => hx ⟨y, List.mem_cons_self .., e.symm⟩)]
       · rfl
     · intro m m' x h
       rw [fillOwnC_cons, fillOwnC_cons]
@@ -290,7 +290,7 @@ theorem fillOwn_loc : ∀ (own : List (Nat × Noun)), Loc (fun x => ∃ y ∈ ow
     · intro m x hx
       show HoonMap.get (fillOwn own (HoonMap.put m y.1 (some y.2))) x = _
       rw [ih.out _ x (fun ⟨z, hz, e⟩ => hx ⟨z, List.mem_cons_of_mem _ hz, e⟩), HoonMap.get_put,
-        if_neg (fun e => hx ⟨y, List.mem_cons_self .., e.symm⟩)]
+        ite_eq_right (fun e => hx ⟨y, List.mem_cons_self .., e.symm⟩)]
     · intro m m' x h
       show HoonMap.get (fillOwn own (HoonMap.put m y.1 (some y.2))) x =
         HoonMap.get (fillOwn own (HoonMap.put m' y.1 (some y.2))) x
@@ -399,13 +399,13 @@ theorem jumpTom_rel {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle 
     | some S =>
       simp only [Option.bind_some]
       by_cases hk1 : e.kin = 1
-      · simp only [if_pos hk1]
+      · simp only [ite_eq_left hk1]
         cases O.call st e.b true [S] tr scry with
         | none => trivial
         | some r => exact rfl
-      · simp only [if_neg hk1]
+      · simp only [ite_eq_right hk1]
         by_cases hk0 : e.kin = 0
-        · simp only [if_pos hk0]
+        · simp only [ite_eq_left hk0]
           cases O.call st e.b true [S] tr scry with
           | none => trivial
           | some r =>
@@ -419,11 +419,11 @@ theorem jumpTom_rel {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle 
               | zero v => exact ⟨rfl, rfl, rfl, ⟨hB, hP _ _ hPa hV'⟩, hJ hk1⟩
               | one v => exact rfl
               | two v => exact rfl
-        · simp only [if_neg hk0]
+        · simp only [ite_eq_right hk0]
           by_cases hk2 : e.kin = 2
-          · simp only [if_pos hk2]
+          · simp only [ite_eq_left hk2]
             exact ⟨rfl, rfl, rfl, ⟨hA, hPa⟩, hJ hk1⟩
-          · simp only [if_neg hk2]; trivial
+          · simp only [ite_eq_right hk2]; trivial
 
 /-- The nouns of the recorded requests have the needs of the recorded requests. -/
 theorem takeRec_regs {u : Nat → Nat} {a : Regs} {req : List (Nat × Need × Nat × Nat)} {A : List Taken}

@@ -309,11 +309,11 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
             | some (Tone.zero _) => RunS (gul := gul) w s3 thA (riders thA.there rs')
             | x => x)) := by
     by_cases hsf : safeFolFol q = true
-    · rw [if_pos hsf] at h4
+    · rw [ite_eq_left hsf] at h4
       have hz : zeroRun 1 (CGoalL.next (ofSure Sure.bunt) thA) s3 = some (nexFol0, s4) := by
         unfold zeroRun
-        rw [if_neg (by decide), cms_bind_some _ (show liftS (simpleNextL (CGoalL.next (ofSure Sure.bunt) thA)) s3 =
-          some (⟨ofSure Sure.bunt, thA⟩, s3) from rfl), if_pos rfl]
+        rw [ite_eq_right (by decide), cms_bind_some _ (show liftS (simpleNextL (CGoalL.next (ofSure Sure.bunt) thA)) s3 =
+          some (⟨ofSure Sure.bunt, thA⟩, s3) from rfl), ite_eq_left rfl]
         exact h4
       obtain ⟨a, b, c, d⟩ := zero_next (gul := gul) hE hpre env code 1 (ofSure Sure.bunt) thA region s3 s4 nexFol0 hz hp3 X.ok
         hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
@@ -337,7 +337,7 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
         show _ = RunSpec.blur (RunS (gul := gul) w s3 thA (riders thA.there rs'))
         rw [← hK]
         exact hE'
-    · rw [if_neg hsf] at h4
+    · rw [ite_eq_right hsf] at h4
       obtain ⟨a, b, c, d⟩ := hq (ofSure Sure.bunt) thA region s3 s4 nexFol0 h4 hp3 X.ok hG3 (Ents.ofSure E s3 _)
         (StatPre.of_sure trivial rfl trivial)
       refine ⟨q, a, b, c, d, ?_⟩
@@ -756,7 +756,7 @@ theorem two_dropS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hpure, hnone, Bool.and_self, if_true] at h
+  simp only [hpure, hnone, Bool.and_self, ite_true] at h
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
@@ -777,16 +777,16 @@ theorem two_dropH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     SoftNone sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callDMR at h
-  simp only [hpure, hnone, Bool.and_self, if_true] at h
+  simp only [hpure, hnone, Bool.and_self, ite_true] at h
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
   refine drop_core env code hc hen.pure PreOK.none hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q b key
     hp hq region hok hps hG hpure hnone ?_ h5 h6 h7
   by_cases hs : safeFolFol q = true
-  · rw [if_pos hs] at h4 ⊢
+  · rw [ite_eq_left hs] at h4 ⊢
     exact h4
-  · rw [if_neg hs] at h4 ⊢
+  · rw [ite_eq_right hs] at h4 ⊢
     exact h4
 
 end Formalization.SkaModel.RunSpec

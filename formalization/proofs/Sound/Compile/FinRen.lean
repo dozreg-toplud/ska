@@ -44,7 +44,7 @@ theorem RenRel.put (hi : Inj ren) {R R' : Map (Option Noun)} (h : RenRel ren R R
   simp only [HoonMap.get_put]
   by_cases e : r = d
   · subst e; simp
-  · rw [if_neg (fun h' => e (hi _ _ h')), if_neg e]; exact h r
+  · rw [ite_eq_right (fun h' => e (hi _ _ h')), ite_eq_right e]; exact h r
 
 theorem RenRel.store (hi : Inj ren) {R R' : Map (Option Noun)} (h : RenRel ren R R') (d : Nat) (v : Noun) :
     RenRel ren (store d v R) (store (ren d) v R') := h.put hi d (some v)
@@ -355,11 +355,11 @@ theorem finStep_ren (O : Oracle σ) (scry : Noun) (fin : Termin) (st : σ) (tr :
     | some v =>
       simp only [Option.bind_some]
       by_cases h0 : v = A 0
-      · rw [if_pos h0, if_pos h0]; exact ⟨rfl, rfl, h, rfl⟩
-      · rw [if_neg h0, if_neg h0]
+      · rw [ite_eq_left h0, ite_eq_left h0]; exact ⟨rfl, rfl, h, rfl⟩
+      · rw [ite_eq_right h0, ite_eq_right h0]
         by_cases h1 : v = A 1
-        · rw [if_pos h1, if_pos h1]; exact ⟨rfl, rfl, h, rfl⟩
-        · rw [if_neg h1, if_neg h1]; exact rfl
+        · rw [ite_eq_left h1, ite_eq_left h1]; exact ⟨rfl, rfl, h, rfl⟩
+        · rw [ite_eq_right h1, ite_eq_right h1]; exact rfl
   | brz r z o =>
     simp only [finStep, renFin, h.rd r]
     cases read r R with

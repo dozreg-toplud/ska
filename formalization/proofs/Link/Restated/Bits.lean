@@ -26,7 +26,7 @@ theorem metF_mono (a b : Nat) (h : a ≤ b) : Hoon.metF 0 a ≤ Hoon.metF 0 b :=
 /-- A test `b < a` of the model's hypothesis in the case `a ≤ b`: `simp` writes the case's hypothesis `¬b < a` as
 `a ≤ b`, after which it no longer settles the `if` (the loop of `+gep` then splits the same test for ever). -/
 theorem if_lt_of_le {α : Sort _} {a b : Nat} (x y : α) (h : a ≤ b) : (if b < a then x else y) = y :=
-  if_neg (Nat.not_lt.mpr h)
+  ite_eq_right (Nat.not_lt.mpr h)
 
 end Link
 end Formalization

@@ -170,7 +170,7 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
   have hsrcN : ∀ q ∈ e.req, ∀ q' ∈ e.req, q.1 ∉ flattenNeed q'.2.1 := fun q hq q' hq' hm =>
     hR.src q hq q' hq' (by rw [unproxy_fix (hR.nprox q' hq' _ hm)]; exact hm)
   unfold softEmit at hE
-  rw [if_neg hreq] at hE
+  rw [ite_eq_right hreq] at hE
   cases hax : softAxes e.ned 1 [] with
   | none => rw [hax] at hE; cases hE
   | some axs =>
@@ -200,7 +200,7 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
       have hbl : g1.blocks = s.g.blocks := by have := congrArg Comp.Gen.blocks hg1; exact this
       have hdr : g1.drop = false := by have := congrArg Comp.Gen.drop hg1; exact this.trans hM.live
       have hE' : some ((), if g1.drop then g1 else { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (hed.body ++ (opsC ++ softMoves topsC)) hed.fin) }) = some ((), g') := hE2
-      rw [if_neg (by rw [hdr]; exact Bool.false_ne_true)] at hE'
+      rw [ite_eq_right (by rw [hdr]; exact Bool.false_ne_true)] at hE'
       cases hE'
       rw [hbl, hbH] at hb1
       cases hb1
@@ -210,7 +210,7 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
 theorem softEmit_noreq {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hreq : e.req = [])
     (hE : softEmit o e g = some ((), g')) : g' = g := by
   unfold softEmit at hE
-  rw [if_pos hreq] at hE
+  rw [ite_eq_left hreq] at hE
   have hE' : some ((), g) = some ((), g') := hE
   cases hE'
   rfl

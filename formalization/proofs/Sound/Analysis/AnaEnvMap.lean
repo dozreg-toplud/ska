@@ -81,8 +81,8 @@ theorem OMap.ite {f : α → β} {c c' : Prop} [Decidable c] [Decidable c'] (h :
     {a' b' : Option β} (ha : OMap f a a') (hb : OMap f b b') :
     OMap f (if c then a else b) (if c' then a' else b') := by
   by_cases hc : c
-  · rw [if_pos hc, if_pos (h.1 hc)]; exact ha
-  · rw [if_neg hc, if_neg (fun x => hc (h.2 x))]; exact hb
+  · rw [ite_eq_left hc, ite_eq_left (h.1 hc)]; exact ha
+  · rw [ite_eq_right hc, ite_eq_right (fun x => hc (h.2 x))]; exact hb
 
 end OMap
 
@@ -201,15 +201,15 @@ theorem spotHint_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') (ta
   unfold spotHint
   rw [he.softSpot]
   by_cases hc : tag = Tag.spot ∧ h1 = A 1
-  · simp only [if_pos hc]
+  · simp only [ite_eq_left hc]
     cases env.softSpot h2 with
     | none => rfl
     | some pot =>
       dsimp only
       by_cases ha : gen.area = none
-      · rw [if_pos (show (gen.mapR φ).area = none from ha), if_pos ha]; rfl
-      · rw [if_neg (show ¬ (gen.mapR φ).area = none from ha), if_neg ha]
-  · simp only [if_neg hc]
+      · rw [ite_eq_left (show (gen.mapR φ).area = none from ha), ite_eq_left ha]; rfl
+      · rw [ite_eq_right (show ¬ (gen.mapR φ).area = none from ha), ite_eq_right ha]
+  · simp only [ite_eq_right hc]
 
 omit [Treap M] in
 theorem fastHint_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') (tag : Nat) (h f : FolOut)
@@ -271,8 +271,8 @@ theorem runEnd_map (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R
   congr 1
   funext rd
   by_cases c : rd.2.1 = true
-  · simp only [Function.comp, if_pos c]; rfl
-  · simp only [Function.comp, if_neg c]; rfl
+  · simp only [Function.comp, ite_eq_left c]; rfl
+  · simp only [Function.comp, ite_eq_right c]; rfl
 
 theorem runStep_map {fol : FolGoS M R} {fol' : FolGoS M R'} (hf : GoMap φ fol fol') (id : Ident) (index : Nat)
     (st : SkaState M R) :
@@ -342,8 +342,8 @@ theorem popGo_map (id : Ident) : ∀ (l : List Ident) (st : SkaState M R),
   | top :: rest, st => by
     simp only [popGo]
     by_cases ht : top = id
-    · simp only [if_pos ht]; rfl
-    · simp only [if_neg ht]
+    · simp only [ite_eq_left ht]; rfl
+    · simp only [ite_eq_right ht]
       exact popGo_map id rest
         (let st1 : SkaState M R :=
           { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top }
@@ -363,17 +363,17 @@ theorem memberStep_map {run : RunGo M R} {run' : RunGo M R'} {ml : MemGo M R} {m
   | m :: ms, st => by
     simp only [memberStep]
     by_cases hd : dirty m st = false
-    · rw [if_pos hd, if_pos (show dirty m (st.mapR φ) = false from hd)]
+    · rw [ite_eq_left hd, ite_eq_left (show dirty m (st.mapR φ) = false from hd)]
       exact hml _ _ _ _
-    · rw [if_neg hd, if_neg (show ¬ dirty m (st.mapR φ) = false from hd)]
+    · rw [ite_eq_right hd, ite_eq_right (show ¬ dirty m (st.mapR φ) = false from hd)]
       by_cases hp : pass > 1
-      · simp only [hp, if_true]
+      · simp only [hp, ite_true]
         refine OMap.bind1 fun o => OMap.bind (hrun _ _ _) fun r => ?_
         dsimp only
         split
         · exact OMap.pure rfl
         · exact OMap.map (hml _ _ _ _) fun _ => rfl
-      · simp only [hp, if_false]
+      · simp only [hp, ite_false]
         refine OMap.bind1 fun o => OMap.bind (hrun _ _ _) fun r => ?_
         dsimp only
         split

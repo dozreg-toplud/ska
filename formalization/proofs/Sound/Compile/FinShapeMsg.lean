@@ -122,9 +122,9 @@ theorem msgNone_idem : ∀ (x : NeedOrd) (c : Cape), msgNone (msgNone x c) c = m
       · rw [e]; simp [msgNone]
       · rw [e]
         by_cases hn : msgNone p lh = NeedOrd.none ∧ msgNone q lt = NeedOrd.none
-        · rw [consOrd, if_pos hn]; simp [msgNone]
+        · rw [consOrd, ite_eq_left hn]; simp [msgNone]
         · have hc : consOrd (msgNone p lh) (msgNone q lt) = NeedOrd.pair (msgNone p lh) (msgNone q lt) := by
-            rw [consOrd, if_neg hn]
+            rw [consOrd, ite_eq_right hn]
           rw [hc, msgNone_pair_cell, ihp, ihq, e]
           exact hc
   | both h t ihh iht =>
@@ -165,13 +165,13 @@ theorem msgNone_both_noLax (h t : NeedOrd) (c : Cape) (a b : NeedOrd) :
 
 /-- **(MSG-REFL)**: a shape met with itself is itself. -/
 theorem msgKept_refl (s : NeedOrd) (c : Cape) : msgOrdKept s s c = some s := by
-  rw [msgOrdKept.eq_def, if_pos rfl]
+  rw [msgOrdKept.eq_def, ite_eq_left rfl]
 
 theorem kept_this {s : NeedOrd} (c : Cape) (hl : ∀ a b, s ≠ NeedOrd.lax a b) :
     msgOrdKept s NeedOrd.this c = some NeedOrd.this := by
   by_cases e : s = NeedOrd.this
   · subst e; exact msgKept_refl _ _
-  · rw [msgOrdKept.eq_def, if_neg e]
+  · rw [msgOrdKept.eq_def, ite_eq_right e]
     cases s with
     | this => exact absurd rfl e
     | lax a b => exact absurd rfl (hl a b)
@@ -181,7 +181,7 @@ theorem kept_this {s : NeedOrd} (c : Cape) (hl : ∀ a b, s ≠ NeedOrd.lax a b)
 
 theorem kept_none_r {s : NeedOrd} (c : Cape) (hn : s ≠ NeedOrd.none) (hl : ∀ a b, s ≠ NeedOrd.lax a b) :
     msgOrdKept s NeedOrd.none c = some (msgOrd s NeedOrd.none c) := by
-  rw [msgOrdKept.eq_def, if_neg hn]
+  rw [msgOrdKept.eq_def, ite_eq_right hn]
   cases s with
   | none => exact absurd rfl hn
   | lax a b => exact absurd rfl (hl a b)
@@ -191,15 +191,15 @@ theorem kept_none_r {s : NeedOrd} (c : Cape) (hn : s ≠ NeedOrd.none) (hl : ∀
 
 theorem kept_none_pair (p q : NeedOrd) (c : Cape) :
     msgOrdKept NeedOrd.none (NeedOrd.pair p q) c = some (msgNone (NeedOrd.pair p q) c) := by
-  rw [msgOrdKept.eq_def, if_neg (by simp), ← msgOrd_none_pair]
+  rw [msgOrdKept.eq_def, ite_eq_right (by simp), ← msgOrd_none_pair]
 
 theorem kept_none_both (h t : NeedOrd) (c : Cape) :
     msgOrdKept NeedOrd.none (NeedOrd.both h t) c = some (msgNone (NeedOrd.both h t) c) := by
-  rw [msgOrdKept.eq_def, if_neg (by simp), ← msgOrd_none_both]
+  rw [msgOrdKept.eq_def, ite_eq_right (by simp), ← msgOrd_none_both]
 
 theorem kept_this_both (h t : NeedOrd) (c : Cape) :
     msgOrdKept NeedOrd.this (NeedOrd.both h t) c = some (msgOne NeedOrd.this (NeedOrd.both h t) c) := by
-  rw [msgOrdKept.eq_def, if_neg (by simp), ← msgOrd_this_both]
+  rw [msgOrdKept.eq_def, ite_eq_right (by simp), ← msgOrd_this_both]
 
 /-- Two `%both`s (or a `%both` against one that the parts already answer) meet by parts. -/
 theorem fix_bb {h t a b : NeedOrd} {c : Cape} (ha : msgOrdKept h a (capeHed c) = some a)
@@ -207,14 +207,14 @@ theorem fix_bb {h t a b : NeedOrd} {c : Cape} (ha : msgOrdKept h a (capeHed c) =
     msgOrdKept (NeedOrd.both h t) (NeedOrd.both a b) c = some (NeedOrd.both a b) := by
   by_cases e : NeedOrd.both h t = NeedOrd.both a b
   · rw [← e]; exact msgKept_refl _ _
-  · rw [msgOrdKept.eq_def, if_neg e]
+  · rw [msgOrdKept.eq_def, ite_eq_right e]
     show ((msgOrdKept h a (capeHed c)).bind fun x => (msgOrdKept t b (capeTel c)).map fun y => NeedOrd.both x y) = _
     rw [ha, hb]; rfl
 
 theorem fix_pb {h t a b : NeedOrd} {c : Cape} (ha : msgOrdKept h a (capeHed c) = some a)
     (hb : msgOrdKept t b (capeTel c) = some b) :
     msgOrdKept (NeedOrd.pair h t) (NeedOrd.both a b) c = some (NeedOrd.both a b) := by
-  rw [msgOrdKept.eq_def, if_neg (by simp)]
+  rw [msgOrdKept.eq_def, ite_eq_right (by simp)]
   show ((msgOrdKept h a (capeHed c)).bind fun x => (msgOrdKept t b (capeTel c)).map fun y => NeedOrd.both x y) = _
   rw [ha, hb]; rfl
 
@@ -223,11 +223,11 @@ theorem fix_pp {h t a b : NeedOrd} {c : Cape} (ha : msgOrdKept h a (capeHed c) =
     msgOrdKept (NeedOrd.pair h t) (NeedOrd.pair a b) c = some (NeedOrd.pair a b) := by
   by_cases e : NeedOrd.pair h t = NeedOrd.pair a b
   · rw [← e]; exact msgKept_refl _ _
-  · rw [msgOrdKept.eq_def, if_neg e]
+  · rw [msgOrdKept.eq_def, ite_eq_right e]
     show ((msgOrdKept h a (capeHed c)).bind fun x => (msgOrdKept t b (capeTel c)).map fun y => consOrd x y) = _
     rw [ha, hb]
     show some (consOrd a b) = _
-    rw [consOrd, if_neg hn]
+    rw [consOrd, ite_eq_right hn]
 
 /-! ## A shape against its own `msgNone` -/
 
@@ -249,10 +249,10 @@ theorem kept_msgNone : ∀ (x : NeedOrd) (c : Cape), msgOrdKept x (msgNone x c) 
       · rw [hm, e]; exact kept_this _ (by simp)
       · by_cases hn : msgNone p lh = NeedOrd.none ∧ msgNone q lt = NeedOrd.none
         · have hc : msgNone (NeedOrd.pair p q) (Cape.cell lh lt) = NeedOrd.none := by
-            rw [hm, e, consOrd, if_pos hn]
+            rw [hm, e, consOrd, ite_eq_left hn]
           rw [hc, kept_none_r _ (by simp) (by simp), msgOrd_pair_none, hc]
         · have hc : msgNone (NeedOrd.pair p q) (Cape.cell lh lt) = NeedOrd.pair (msgNone p lh) (msgNone q lt) := by
-            rw [hm, e, consOrd, if_neg hn]
+            rw [hm, e, consOrd, ite_eq_right hn]
           rw [hc]
           exact fix_pp (c := Cape.cell lh lt) (ihp lh) (ihq lt) hn
   | both h t ihh iht =>
@@ -317,7 +317,7 @@ theorem kept_none : ∀ (s p : NeedOrd) (c : Cape), msgOrdKept s p c = some Need
   induction s with
   | none =>
     intro p c h hne
-    rw [msgOrdKept.eq_def, if_neg hne] at h
+    rw [msgOrdKept.eq_def, ite_eq_right hne] at h
     cases p with
     | none => exact absurd rfl hne
     | this => cases h
@@ -332,7 +332,7 @@ theorem kept_none : ∀ (s p : NeedOrd) (c : Cape), msgOrdKept s p c = some Need
       exact ⟨by simp [msgNone], msgNone_none_of h' ⟨p, q, Or.inr rfl⟩⟩
   | this =>
     intro p c h hne
-    rw [msgOrdKept.eq_def, if_neg hne] at h
+    rw [msgOrdKept.eq_def, ite_eq_right hne] at h
     cases p with
     | this => exact absurd rfl hne
     | none =>
@@ -359,11 +359,11 @@ theorem kept_none : ∀ (s p : NeedOrd) (c : Cape), msgOrdKept s p c = some Need
         rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with e | e <;> rw [e] at h' <;> cases h'
   | lax a b _ _ =>
     intro p c h hne
-    rw [msgOrdKept.eq_def, if_neg hne] at h
+    rw [msgOrdKept.eq_def, ite_eq_right hne] at h
     cases p <;> cases h
   | pair x y ihx ihy =>
     intro p c h hne
-    rw [msgOrdKept.eq_def, if_neg hne] at h
+    rw [msgOrdKept.eq_def, ite_eq_right hne] at h
     cases p with
     | this => cases h
     | lax a b => cases h
@@ -408,7 +408,7 @@ theorem kept_none : ∀ (s p : NeedOrd) (c : Cape), msgOrdKept s p c = some Need
       simp [consOrd, msgCap, ordRegs, splitMax]
   | both x y _ _ =>
     intro p c h hne
-    rw [msgOrdKept.eq_def, if_neg hne] at h
+    rw [msgOrdKept.eq_def, ite_eq_right hne] at h
     cases p with
     | this => cases h
     | lax a b => cases h
@@ -440,7 +440,7 @@ theorem msgKept_idem : ∀ (s p : NeedOrd) (c : Cape) (np : NeedOrd),
     intro p c np h
     by_cases e : NeedOrd.none = p
     · subst e; rw [msgKept_refl] at h; cases h; exact msgKept_refl _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases p with
       | none => exact absurd rfl e
       | this => cases h; exact kept_this _ (by simp)
@@ -459,7 +459,7 @@ theorem msgKept_idem : ∀ (s p : NeedOrd) (c : Cape) (np : NeedOrd),
     intro p c np h
     by_cases e : NeedOrd.this = p
     · subst e; rw [msgKept_refl] at h; cases h; exact msgKept_refl _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases p with
       | this => exact absurd rfl e
       | none =>
@@ -492,14 +492,14 @@ theorem msgKept_idem : ∀ (s p : NeedOrd) (c : Cape) (np : NeedOrd),
     intro p c np h
     by_cases e : NeedOrd.lax a b = p
     · subst e; rw [msgKept_refl] at h; cases h; exact msgKept_refl _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases p <;> cases h
   | pair x y ihx ihy =>
     intro p c np h
     by_cases e : NeedOrd.pair x y = p
     · subst e; rw [msgKept_refl] at h; cases h; exact msgKept_refl _ _
     · have h0 := h
-      rw [msgOrdKept.eq_def, if_neg e] at h
+      rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases p with
       | this => cases h; exact kept_this _ (by simp)
       | lax a b => cases h
@@ -514,18 +514,18 @@ theorem msgKept_idem : ∀ (s p : NeedOrd) (c : Cape) (np : NeedOrd),
       | pair x' y' =>
         obtain ⟨a, b, ha, hb, rfl⟩ := bind_map_some' h
         by_cases hn : a = NeedOrd.none ∧ b = NeedOrd.none
-        · have hc : consOrd a b = NeedOrd.none := by rw [consOrd, if_pos hn]
+        · have hc : consOrd a b = NeedOrd.none := by rw [consOrd, ite_eq_left hn]
           rw [hc] at h0 ⊢
           obtain ⟨h1, -⟩ := kept_none _ _ _ h0 e
           rw [kept_none_r _ (by simp) (by simp), msgOrd_pair_none, h1]
-        · have hc : consOrd a b = NeedOrd.pair a b := by rw [consOrd, if_neg hn]
+        · have hc : consOrd a b = NeedOrd.pair a b := by rw [consOrd, ite_eq_right hn]
           rw [hc]
           exact fix_pp (ihx _ _ _ ha) (ihy _ _ _ hb) hn
   | both x y ihx ihy =>
     intro p c np h
     by_cases e : NeedOrd.both x y = p
     · subst e; rw [msgKept_refl] at h; cases h; exact msgKept_refl _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at h
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at h
       cases p with
       | this => cases h; exact kept_this _ (by simp)
       | lax a b => cases h

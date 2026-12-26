@@ -242,7 +242,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   obtain ⟨prol, s5, h5, h⟩ := bind_some h
   obtain ⟨na, s5', ha, h⟩ := bind_some h
   rw [hs] at ha
-  simp only [if_true] at ha
+  simp only [ite_true] at ha
   have ha' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ : NextL LS), s5) = some (na, s5') := ha
   cases ha'
   obtain ⟨nt, s6, h6, h7c⟩ := bind_some h
@@ -545,7 +545,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nz, sx, hsn, h⟩ := bind_some h
   have hz : zeroRun 1 goal (rew sa M) = some (nz, sx) := by
     unfold zeroRun
-    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG

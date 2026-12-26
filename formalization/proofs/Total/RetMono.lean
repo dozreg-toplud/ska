@@ -40,7 +40,7 @@ variable {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
 
 theorem runMS_at {nm : Nomm} {goal : CGoalL LS} {region : List Nat} {s : GenSf TM}
     (hs : NoPart s) : runMS env snd nm goal region s = liftS (runLCHR env snd true nm goal region) s :=
-  if_pos hs
+  ite_eq_left hs
 
 /-- **`RunKeepsR` of the mono run, from the states with no part.** -/
 theorem runMS_keeps {nm : Nomm}
@@ -51,7 +51,7 @@ theorem runMS_keeps {nm : Nomm}
   intro hh goal region s hf h0
   by_cases hs : NoPart s
   · exact Ret.congrS (runMS_at hs) (h hh goal region s hs hf h0)
-  · exact Ret.congrS (show runMS env snd nm goal region s = _ from if_neg hs)
+  · exact Ret.congrS (show runMS env snd nm goal region s = _ from ite_eq_right hs)
       ((runKeeps_n0 env snd _ 1).run trivial goal region s hf h0)
 
 /-- A lifted step, then a continuation that is lifted where there is no part. -/
@@ -114,13 +114,13 @@ theorem monoStep_n0 (ax : Nat) (goal : CGoalL LS) (region : List Nat) (s : GenSf
       liftS (runLCHR env snd true (Nomm.n0 ax) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   by_cases h0 : ax = 0
-  · rw [if_pos h0, if_pos h0]
+  · rw [ite_eq_left h0, ite_eq_left h0]
     cases goal <;> rfl
-  · rw [if_neg h0, if_neg h0]
+  · rw [ite_eq_right h0, ite_eq_right h0]
     refine lb (fun nex s hs => ?_) s hs
     by_cases h1 : ax = 1
-    · rw [if_pos h1, if_pos h1]; rfl
-    · rw [if_neg h1, if_neg h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+    · rw [ite_eq_right h1, ite_eq_right h1]
       rw [cms_bind_some _ (softFrom_lift ax nex.laz s hs)]
       cases fromL ax nex.laz <;> rfl
 
@@ -145,8 +145,8 @@ theorem monoStep_n3 (p : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf
   | next laz th =>
     dsimp only
     by_cases hn : noneEquivalentL laz = true
-    · rw [if_pos hn, if_pos hn]; exact runMS_at hs
-    · rw [if_neg hn, if_neg hn]
+    · rw [ite_eq_left hn, ite_eq_left hn]; exact runMS_at hs
+    · rw [ite_eq_right hn, ite_eq_right hn]
       refine liftP_bind (collapseLS_lift _) (fun a s hs => ?_) s hs
       cases a with
       | none => rfl
@@ -201,8 +201,8 @@ theorem monoStep_n4 (p : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf
         dsimp only
         refine lb (fun r s hs => ?_) s hs
         by_cases ha : th.args = []
-        · rw [if_pos ha, if_pos ha]; rfl
-        · rw [if_neg ha, if_neg ha]; rfl
+        · rw [ite_eq_left ha, ite_eq_left ha]; rfl
+        · rw [ite_eq_right ha, ite_eq_right ha]; rfl
     · obtain ⟨pro, th'⟩ := x
       dsimp only
       refine lb (fun arg s hs => ?_) s hs
@@ -230,8 +230,8 @@ theorem monoStep_n5 (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : Gen
       | none =>
         dsimp only
         by_cases ha : th.args = []
-        · rw [if_pos ha, if_pos ha]
-        · rw [if_neg ha, if_neg ha]; rfl
+        · rw [ite_eq_left ha, ite_eq_left ha]
+        · rw [ite_eq_right ha, ite_eq_right ha]; rfl
       | some x =>
         obtain ⟨r, o⟩ := x
         dsimp only
@@ -262,11 +262,11 @@ theorem monoStep_n6 (p q r : Nomm) (goal : CGoalL LS) (region : List Nat) (s : G
     refine lb (fun _ s hs => ?_) s hs
     refine lb (fun _ s hs => ?_) s hs
     by_cases h0 : nex0.th.args ≠ []
-    · rw [if_pos h0, if_pos h0]; rfl
-    · rw [if_neg h0, if_neg h0]
+    · rw [ite_eq_left h0, ite_eq_left h0]; rfl
+    · rw [ite_eq_right h0, ite_eq_right h0]
       by_cases h1 : nex1.th.args ≠ []
-      · rw [if_pos h1, if_pos h1]; rfl
-      · rw [if_neg h1, if_neg h1]
+      · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+      · rw [ite_eq_right h1, ite_eq_right h1]
         exact rcopy _ s hs
   | pick z o =>
     dsimp only
@@ -277,11 +277,11 @@ theorem monoStep_n6 (p q r : Nomm) (goal : CGoalL LS) (region : List Nat) (s : G
     refine lb (fun _ s hs => ?_) s hs
     refine lb (fun _ s hs => ?_) s hs
     by_cases h0 : nex0.th.args ≠ []
-    · rw [if_pos h0, if_pos h0]; rfl
-    · rw [if_neg h0, if_neg h0]
+    · rw [ite_eq_left h0, ite_eq_left h0]; rfl
+    · rw [ite_eq_right h0, ite_eq_right h0]
       by_cases h1 : nex1.th.args ≠ []
-      · rw [if_pos h1, if_pos h1]; rfl
-      · rw [if_neg h1, if_neg h1]
+      · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+      · rw [ite_eq_right h1, ite_eq_right h1]
         exact rcopy _ s hs
 
 theorem monoStep_n7 (p q : Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
@@ -312,8 +312,8 @@ theorem monoStep_n11s (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL LS) (r
       liftS (runLCHR env snd true (Nomm.n11s tag q body) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   by_cases ht : (!(hintStatic tag)) = true
-  · rw [if_pos ht, if_pos ht]; exact runMS_at hs
-  · rw [if_neg ht, if_neg ht]
+  · rw [ite_eq_left ht, ite_eq_left ht]; exact runMS_at hs
+  · rw [ite_eq_right ht, ite_eq_right ht]
     refine lb (fun nex s hs => ?_) s hs
     refine lb (fun nex' s hs => ?_) s hs
     refine lb (fun epil s hs => ?_) s hs
@@ -328,14 +328,14 @@ theorem monoStep_n11d (tag : Nat) (h q : Nomm) (body : Noun) (goal : CGoalL LS) 
       liftS (runLCHR env snd true (Nomm.n11d tag h q body) goal region) s := by
   simp only [stepS, runLCHR, runLCHG, runLCX]
   by_cases ht : (!(hintDynamic tag)) = true
-  · rw [if_pos ht, if_pos ht]
+  · rw [ite_eq_left ht, ite_eq_left ht]
     refine rb (fun nexFol s hs => ?_) s hs
     by_cases hsafe : safeNomm h = true
-    · rw [if_pos hsafe, if_pos hsafe]; rfl
-    · rw [if_neg hsafe, if_neg hsafe]
+    · rw [ite_eq_left hsafe, ite_eq_left hsafe]; rfl
+    · rw [ite_eq_right hsafe, ite_eq_right hsafe]
       refine lb (fun nexFol' s hs => ?_) s hs
       exact rcopy _ s hs
-  · rw [if_neg ht, if_neg ht]
+  · rw [ite_eq_right ht, ite_eq_right ht]
     refine lb (fun nex s hs => ?_) s hs
     refine lb (fun nex' s hs => ?_) s hs
     refine lb (fun toke s hs => ?_) s hs
@@ -421,7 +421,7 @@ theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen TM)
     intro r o g _ hx hr hb ho _
     simp only [monoTryLoop]
     have hne : ¬ r = rn := fun e => by have := hx rn (by simp [flattenNeed]); omega
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     refine (emit_retT _ g (FinB.hop0 hb)).mono fun o' g' h => ?_
     obtain ⟨k, ho', hb', -, hbo⟩ := h
     exact ⟨k, hb', by omega⟩
@@ -471,7 +471,7 @@ theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen TM)
       (hfl.keep (k12.trans k3).keep)) fun oh g4 h4 => ?_
     obtain ⟨k4, hb4, ho4⟩ := h4
     have hne : ¬ r = rn := fun e => by have := hx rn (by simp [flattenNeed]); omega
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     refine Ret.bind (emit_retT _ g4 (FinB.hop0 hb4)) fun os g5 h5 => ?_
     obtain ⟨k5, hos, hb5, hre5, hbo5⟩ := h5
     refine (emit_retT _ g5 (FinB.clq (z := jmp0 os) (o := jmp0 fail) hb5 rfl
@@ -594,8 +594,8 @@ theorem callTail_lift (p q : Nomm) (region : List Nat) (nexArg : NextL LS) (s : 
         copyL nexSub nexFol.laz) s := by
   refine liftP_bind (fun s hs => ?_) (fun nexFol s hs => ?_) s hs
   · by_cases hsafe : safeFolFol q = true
-    · rw [if_pos hsafe, if_pos hsafe]; rfl
-    · rw [if_neg hsafe, if_neg hsafe]; exact runMS_at hs
+    · rw [ite_eq_left hsafe, ite_eq_left hsafe]; rfl
+    · rw [ite_eq_right hsafe, ite_eq_right hsafe]; exact runMS_at hs
   · refine lb (fun nexFol' s hs => ?_) s hs
     exact rcopy _ s hs
 
@@ -611,7 +611,7 @@ theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun} {a : Sock}
   simp only [runLCHR, runLCHG, runLCX, callLMR, callDMR]
   by_cases hdrop : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
   · obtain ⟨laz, th, rfl, hd⟩ := hdrop
-    simp only [hd, if_true]
+    simp only [hd, ite_true]
     have A : ArgPost s s Need.none ⟨ofSure Sure.bunt, th⟩ :=
       ⟨KeepsF.refl s, hf, GoalOK.bunt s, h0.2, fun e he => (by cases he),
         fun x hx => (by rw [lazRegs_bunt] at hx; cases hx), fun _ _ h => h⟩
@@ -676,7 +676,7 @@ theorem monoStep_meanK (hsnd : SndOK snd) (p q : Nomm) (b : Bell) (body : Noun)
   refine lb (fun nexFol2 s hs => ?_) s hs
   refine lb (fun prol s hs => ?_) s hs
   have hsn : snd p NeedOrd.none = true := (hsnd p).1
-  simp only [hsn, if_true, Bool.not_true, Bool.false_eq_true, if_false, pure_bind]
+  simp only [hsn, ite_true, Bool.not_true, Bool.false_eq_true, ite_false, pure_bind]
   exact rcopy _ s hs
 
 theorem monoStep_meanD (p q : Nomm) (b : Bell) (body : Noun)
@@ -685,7 +685,7 @@ theorem monoStep_meanD (p q : Nomm) (b : Bell) (body : Noun)
     stepS env snd (runMS env snd) (Nomm.n11d Tag.mean p q body) goal region s =
       liftS (runLCHR env snd true (Nomm.mean p b q body k) goal region) s := by
   have ht : (!(hintDynamic Tag.mean)) = false := by decide
-  simp only [stepS, runLCHR, runLCHG, runLCX, hk, ht, Bool.false_eq_true, if_false, if_true]
+  simp only [stepS, runLCHR, runLCHG, runLCX, hk, ht, Bool.false_eq_true, ite_false, ite_true]
   refine lb (fun nex s hs => ?_) s hs
   refine lb (fun nex' s hs => ?_) s hs
   refine lb (fun toke s hs => ?_) s hs

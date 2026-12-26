@@ -104,7 +104,7 @@ theorem blockStep_bom (O : Oracle σ) (scry : Noun) (miss : Option Nat) (o : Nat
 
 /-- The open code of an old block is the same behind a register and an `+emit`. -/
 theorem BFr.emitRe {s : GenSf TM} (hok : StOK s) (b : Blob) : BFr s (emitS (reS s) b) :=
-  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (show o ≠ (reS s).g.bo from Nat.ne_of_lt ho)]; rfl)
+  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, ite_eq_right (show o ≠ (reS s).g.bo from Nat.ne_of_lt ho)]; rfl)
 
 theorem entries_ofSure (v : Noun) (s : Sure LS) (f : Form) : entries v (ofSure s) f = [] := rfl
 
@@ -154,7 +154,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     have hok1 := StOK_re hok
     have hb : HoonMap.get (unpM (emitS (reS sa) ⟨[], [Pole.imm k sa.g.re], Termin.don sa.g.re⟩).g) sa.g.bo =
         some ⟨[], [Pole.imm k (unproxy sa.g.cond sa.g.re)], Termin.don (unproxy sa.g.cond sa.g.re)⟩ := by
-      rw [get_unpM_emitS]; exact if_pos rfl
+      rw [get_unpM_emitS]; exact ite_eq_left rfl
     refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS])
         (by simp [Opt.poleRegs, Opt.finRegs, reS]) (by simp [finTargets]),
       Nat.le_succ _, Nat.le_succ _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
@@ -172,7 +172,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
-      rw [if_neg (Nat.ne_of_lt ho)]; rfl
+      rw [ite_eq_right (Nat.ne_of_lt ho)]; rfl
     · intro q hq; cases hq
     · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
     · intro σ w subj rs fuel f hW hN _ hDR _ _ _ hS
@@ -218,7 +218,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
           rw [fillReq_bunt]; rfl
         · rfl) t ht
     by_cases hk0 : k = A 0
-    · rw [if_pos hk0] at h
+    · rw [ite_eq_left hk0] at h
       simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       have hz : z.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inl rfl)
@@ -237,10 +237,10 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
               | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.pick z o) v whole rs
               | x => x)
           rw [href, old z hz (hok.not_label (by rw [hbz]; rfl)), hk0]
-          simp only [KS, if_true]
-    · rw [if_neg hk0] at h
+          simp only [KS, ite_true]
+    · rw [ite_eq_right hk0] at h
       by_cases hk1 : k = A 1
-      · rw [if_pos hk1] at h
+      · rw [ite_eq_left hk1] at h
         simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         have ho' : o.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inr rfl)
@@ -260,8 +260,8 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
                 | x => x)
             rw [href, old o ho' (hok.not_label (by rw [hbo]; rfl)), hk1]
             have h10 : ¬ (A 1 : Noun) = A 0 := by decide
-            simp only [KS, if_neg h10, if_true]
-      · rw [if_neg hk1] at h
+            simp only [KS, ite_eq_right h10, ite_true]
+      · rw [ite_eq_right hk1] at h
         simp only [bombL] at h
         rw [liftS_bind] at h
         obtain ⟨ob, s2, hob, h⟩ := bind_some h
@@ -271,7 +271,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         obtain ⟨rfl, rfl⟩ := h
         have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom Option.none⟩).g) sa.g.bo =
             some ⟨[], [], Termin.bom Option.none⟩ := by
-          rw [get_unpM_emitS]; exact if_pos rfl
+          rw [get_unpM_emitS]; exact ite_eq_left rfl
         refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
           Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, ⟨trivial, fun e he => by cases he⟩, keysOK_ofSure _, fun q hq => (by cases hq),
           fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl,
@@ -283,7 +283,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             ⟨FamG.ofSureFree kk.1 (fun x hx => by cases hx), kk.2.1⟩, Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
               (fun x hx => by simp [Opt.finRegs] at hx), fun h => ChainN.ofSame h rfl, fun h => h.emitEnd hok.toLab _ _ rfl, by cel_keep, by par_keep, by cel_new, fun _ _ _ => Total.VwF.bom (s1 := sa) (s0 := sa) _ rfl rfl rfl rfl rfl hok⟩, ?_, hG0 _ _⟩
         · intro x hx
-          rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
+          rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt hx)]
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
         · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -297,7 +297,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
                 | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.pick z o) v whole rs
                 | x => x)
             rw [href, RunS_block w _ _ _ hb (hok.soft_none (Nat.le_refl _)), blockStep_bom]
-            simp only [KS, if_neg hk0, if_neg hk1, crash]
+            simp only [KS, ite_eq_right hk0, ite_eq_right hk1, crash]
             rfl
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.** -/

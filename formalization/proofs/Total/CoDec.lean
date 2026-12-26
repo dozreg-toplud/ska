@@ -321,14 +321,14 @@ theorem CoDec.site (D : CoDec G G' m sur giv Pn pc) {r : Nat} {s : Nat × Option
       · -- the front
         refine Or.inl ⟨hk, i, op, get_app_l _ h1, hd, ?_⟩
         show some i = some (coFwd (pc k) (Pn k) i)
-        rw [coFwd, if_pos (get_lt h1)]
+        rw [coFwd, ite_eq_left (get_lt h1)]
       · rcases app_cases h1 with h2 | ⟨j2, e2, h2⟩
         · -- the body of the walk
           refine Or.inr ⟨hk, ⟨b', hb', List.mem_append_right _ (List.mem_append_left _ (site_dsts h2 hd))⟩,
             some ((fillOps (pc k).EO).length + j1), ⟨_, op, hG, get_app_r _ (get_app_l _ h2), hd⟩, ?_⟩
           show some i = coBack (pc k) (Pn k) (some ((fillOps (pc k).EO).length + j1))
           have := get_lt h2
-          rw [coBack, if_pos (by omega)]
+          rw [coBack, ite_eq_left (by omega)]
           congr 1
           omega
         · rcases app_cases h2 with h3 | ⟨j3, e3, h3⟩
@@ -341,7 +341,7 @@ theorem CoDec.site (D : CoDec G G' m sur giv Pn pc) {r : Nat} {s : Nat × Option
               · -- a new fill
                 refine Or.inl ⟨hk, (Pn k).length + j4, op, get_app_r _ h5, hd, ?_⟩
                 show some i = some (coFwd (pc k) (Pn k) ((Pn k).length + j4))
-                rw [coFwd, if_neg (by omega)]
+                rw [coFwd, ite_eq_right (by omega)]
                 congr 1
                 omega
               · -- an old fill
@@ -349,7 +349,7 @@ theorem CoDec.site (D : CoDec G G' m sur giv Pn pc) {r : Nat} {s : Nat × Option
                   some ((fillOps (pc k).EO).length + ((pc k).M.length + ((pc k).C.length + j5))),
                   ⟨_, op, hG, get_app_r _ (get_app_r _ (get_app_r _ (get_app_l _ h5))), hd⟩, ?_⟩
                 show some i = coBack (pc k) (Pn k) _
-                rw [coBack, if_neg (by omega)]
+                rw [coBack, ite_eq_right (by omega)]
                 congr 1
                 omega
 

@@ -104,10 +104,10 @@ theorem enc_of_decode {κ : Type} [TKey κ] {kn : Noun} {k : κ} (h : FinMap.dec
     TKey.enc k = kn := by
   unfold FinMap.decode? at h
   by_cases hx : ∃ k' : κ, TKey.enc k' = kn
-  · rw [dif_pos hx] at h
+  · rw [dite_eq_left hx] at h
     cases h
     exact Classical.choose_spec hx
-  · rw [dif_neg hx] at h
+  · rw [dite_eq_right hx] at h
     cases h
 
 /-- `~(tap by m)` of a finite map lists the keys in strictly decreasing `+gor` order of their nouns. -/
@@ -150,7 +150,7 @@ theorem stripS_sureSet (c : CacheX) {X : List Bell} {b : Bell} (hb : b ∈ X) (v
     have hne : k ≠ b := fun e => by
       rw [e] at hk
       simp [hb] at hk
-    rw [Treap.get_put, if_neg hne])
+    rw [Treap.get_put, ite_eq_right hne])
   show ({ nary := Treap.tap c.nary,
           sure := (Treap.tap (Treap.put c.rest.sure b v)).filter fun p => !decide (p.1 ∈ X) } : Drv.Cache) =
     { nary := Treap.tap c.nary, sure := (Treap.tap c.rest.sure).filter fun p => !decide (p.1 ∈ X) }

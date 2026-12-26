@@ -87,7 +87,7 @@ theorem hopChain_spec (bl : Map Blob) (rev : Map (List Nat)) : ∀ (n o : Nat) (
             simp only [Option.some.injEq] at hseg
             subst hseg
             have hops : hopSeg t.args b1.par [] = some ((t.args.zip b1.par).reverse.map argOp) := by
-              rw [hopSeg_eq, if_pos hlen, List.append_nil]
+              rw [hopSeg_eq, ite_eq_left hlen, List.append_nil]
             refine ⟨_, F1, MTail.link (hf ▸ ht) hpre' hb1 hops hm, ?_, ?_, ?_⟩
             · rw [hout]; simp
             · intro x hx
@@ -186,7 +186,7 @@ theorem hops_blocks {fuel : Nat} {bl : Map Blob} {rev : Map (List Nat)} {topo : 
       obtain ⟨acc1, h1, h2⟩ := Option.bind_eq_some_iff.mp hr
       obtain ⟨j1, -, -, -, -⟩ := hopsFold_spec fuel bl rev rest acc1 r (List.nodup_cons.mp hn).2 h2
       unfold hopsStep at h1
-      simp only [List.not_mem_nil, if_false] at h1
+      simp only [List.not_mem_nil, ite_false] at h1
       obtain ⟨b, hb, h1⟩ := Option.bind_eq_some_iff.mp h1
       obtain ⟨⟨bout, saw'⟩, hc, h1⟩ := Option.map_eq_some_iff.mp h1
       cases h1
@@ -242,7 +242,7 @@ theorem revFold_adds {bl : Map Blob} {topo : List Nat} {o : Nat} {b : Blob} {j :
     · subst e
       apply revFold_mono
       unfold revStep
-      rw [hb]; simp only [if_pos hmem]
+      rw [hb]; simp only [ite_eq_left hmem]
       exact inner_adds _ _ _ _ hj
     · exact revFold_adds hmem hb hj ks _ (by rcases List.mem_cons.mp h with h | h; exact absurd h.symm e; exact h)
 

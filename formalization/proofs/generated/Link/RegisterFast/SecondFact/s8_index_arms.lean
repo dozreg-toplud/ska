@@ -31,7 +31,7 @@ theorem «s8/index-arms».link (lib : Lib) {ctx : Noun} (hctx : fits store index
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula1 (C (C batt (C pax.toNoun arms.jugNoun)) ctx)) formula1 = some (Tone.zero r.jugNoun) := by
   link_no_info (
   have hloop := fun (r : FinMap Noun (FinMap Total.Pax Unit)) (e : indexLoopT pax batt arms = some r) (gul : Noun) (tr : Trace) => «s8/index-arms/$/^0».link lib (ctx := ctx) batt pax arms hl2 r batt pax.toNoun arms.jugNoun (by prove_fits) e rfl rfl rfl gul tr
-  unfold indexArmsT; intro r he gul tr; by_cases hh : Ana.Treap.has (SkaModel.Jug.getJu arms batt) pax = true <;> simp only [hh, if_true, if_false, Bool.false_eq_true, Option.some.injEq] at he <;> (try have hl := hloop _ he); intros
+  unfold indexArmsT; intro r he gul tr; by_cases hh : Ana.Treap.has (SkaModel.Jug.getJu arms batt) pax = true <;> simp only [hh, ite_true, ite_false, Bool.false_eq_true, Option.some.injEq] at he <;> (try have hl := hloop _ he); intros
   all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, Option.bind_eq_some_iff, Option.pure_def, Option.bind_eq_bind, Option.map_eq_map, reduceCtorEq] at *))
   all_goals (try contradiction)
   all_goals (try (repeat link_cases_hyp))

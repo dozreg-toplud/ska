@@ -115,7 +115,7 @@ theorem MemberSteps.ok4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
     fun o c hc _ _ => (by
     rw [show HoonMap.get (GenSf.ofGen S.g3).soft o = none from HoonMap.get_empty o] at hc; cases hc)⟩, hre⟩
   by_cases e : o = S.nex.th.there
-  · rw [if_pos e] at hp'
+  · rw [ite_eq_left e] at hp'
     obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hp'
     have hx' : x = y.1 := by simpa [Opt.poleRegs] using hx
     have hb : bakeGo S.nedF b.less [] = some S.bak := S.bake
@@ -123,7 +123,7 @@ theorem MemberSteps.ok4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
     · cases e'
     · rw [hre, hx']
       exact (S.re_chain.2 _ e').2
-  · rw [if_neg e] at hp'
+  · rw [ite_eq_right e] at hp'
     cases hp'
 
 /-- **The blocks behind the loads, as (SOFT) and the four facts of `straight_law_of` read them**: the block of

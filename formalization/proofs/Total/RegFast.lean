@@ -199,7 +199,7 @@ open Classical in
 /-- A sock as a template: `none` where it is `%void` or not tidy. -/
 noncomputable def Tem.ofSock? (k : Sock) : Option Tem := if h : Tidy k ∧ k ≠ Sock.void then some ⟨k, h⟩ else none
 
-theorem Tem.ofSock?_of {k : Sock} (h : Tidy k ∧ k ≠ Sock.void) : Tem.ofSock? k = some ⟨k, h⟩ := dif_pos h
+theorem Tem.ofSock?_of {k : Sock} (h : Tidy k ∧ k ≠ Sock.void) : Tem.ofSock? k = some ⟨k, h⟩ := dite_eq_left h
 
 theorem Tem.ofSock?_some {k : Sock} {t : Tem} (h : Tem.ofSock? k = some t) : t.1 = k := by
   unfold Tem.ofSock? at h

@@ -358,7 +358,7 @@ theorem rests_get_mem (d : Nat → Noun) : ∀ (rs : List Nat) (m : Regs) (x : N
     by_cases hin : x ∈ rs
     · exact rests_get_mem d rs _ x hin
     · rcases List.mem_cons.1 hx with rfl | hx
-      · rw [rests_get d rs _ x hin, HoonMap.get_put, if_pos rfl]
+      · rw [rests_get d rs _ x hin, HoonMap.get_put, ite_eq_left rfl]
       · exact (hin hx).elim
 
 /-- A `%lax` part met whole: what its registers hold. -/
@@ -371,9 +371,9 @@ theorem fillWhole_vals (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) (m
   obtain ⟨hg, hr, _⟩ := hnd
   unfold fillWhole
   refine ⟨?_, ?_, fun x hx => rests_get_mem d _ _ x hx⟩
-  · rw [rests_get d _ _ g (fun e => hg (by simp [e])), HoonMap.get_put, if_neg (fun e => hg (by simp [e])),
-      HoonMap.get_put, if_pos rfl]
-  · rw [rests_get d _ _ r hr, HoonMap.get_put, if_pos rfl]
+  · rw [rests_get d _ _ g (fun e => hg (by simp [e])), HoonMap.get_put, ite_eq_right (fun e => hg (by simp [e])),
+      HoonMap.get_put, ite_eq_left rfl]
+  · rw [rests_get d _ _ r hr, HoonMap.get_put, ite_eq_left rfl]
 
 theorem fillWhole_defd (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) (m : Regs)
     (hnd : (g :: r :: (flattenNeed h ++ flattenNeed t)).Nodup) :
@@ -394,7 +394,7 @@ theorem holds_fill (f : Form) : ∀ (n : Need) (v : Noun) (m m1 : Regs), fillNee
     rw [fillNeed_this] at h
     cases h
     show HoonMap.get (HoonMap.put m r (some v)) r = some (some v)
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   | Need.pair p q, Noun.cell a b, m, m1, h, hnd => by
     have hnd' : (flattenNeed p ++ flattenNeed q).Nodup := hnd
     rw [List.nodup_append] at hnd'
@@ -420,7 +420,7 @@ theorem holds_fill (f : Form) : ∀ (n : Need) (v : Noun) (m m1 : Regs), fillNee
       refine ⟨?_, Holds.congr hd a mp m1 (fun x hx => fillNeed_get f tl b mp m1 h' x (fun hq => hht x hx x hq rfl))
         (holds_fill f hd a _ mp e hnh), holds_fill f tl b mp m1 h' hnt⟩
       rw [fillNeed_get f tl b mp m1 h' r (fun hq => hr (by simp [hq])),
-        fillNeed_get f hd a _ mp e r (fun hq => hr (by simp [hq])), HoonMap.get_put, if_pos rfl]
+        fillNeed_get f hd a _ mp e r (fun hq => hr (by simp [hq])), HoonMap.get_put, ite_eq_left rfl]
   | Need.both _ _ _, Noun.atom _, _, _, h, _ => by simp [fillNeed] at h
   | Need.lax g r hd tl, Noun.atom k, m, m1, h, hnd => by
     have h' : some (fillWhole f.rest g r hd tl (Noun.atom k) m) = some m1 := h
@@ -447,10 +447,10 @@ theorem holds_fill (f : Form) : ∀ (n : Need) (v : Noun) (m m1 : Regs), fillNee
         have eg : HoonMap.get m1 g = some (some (A 1)) := by
           rw [fillNeed_get f tl b mp m1 h' g (fun hq => hg (by simp [hq])),
             fillNeed_get f hd a _ mp e g (fun hq => hg (by simp [hq])), HoonMap.get_put,
-            if_neg (fun e => hg (by simp [e])), HoonMap.get_put, if_pos rfl]
+            ite_eq_right (fun e => hg (by simp [e])), HoonMap.get_put, ite_eq_left rfl]
         have er : HoonMap.get m1 r = some (some (f.rest r)) := by
           rw [fillNeed_get f tl b mp m1 h' r (fun hq => hr (by simp [hq])),
-            fillNeed_get f hd a _ mp e r (fun hq => hr (by simp [hq])), HoonMap.get_put, if_pos rfl]
+            fillNeed_get f hd a _ mp e r (fun hq => hr (by simp [hq])), HoonMap.get_put, ite_eq_left rfl]
         refine ⟨fun x hx => ?_, Or.inr ⟨eg, hh, ht⟩⟩
         rcases List.mem_cons.1 hx with rfl | hx
         · exact ⟨_, eg⟩
@@ -502,7 +502,7 @@ theorem holds_form : ∀ (n : Need) (v : Noun) (m2 m m1 : Regs), Holds n v m2 �
     cases h
     simp only [flattenNeed, List.mem_singleton] at hx
     subst hx
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
     exact hh.symm
   | Need.pair p q, Noun.cell a b, m2, m, m1, hh, hnd, h => fun x hx => by
     have hnd' : (flattenNeed p ++ flattenNeed q).Nodup := hnd
@@ -532,7 +532,7 @@ theorem holds_form : ∀ (n : Need) (v : Noun) (m2 m m1 : Regs), Holds n v m2 �
       simp only [flattenNeed, List.mem_cons, List.mem_append] at hx
       rcases hx with rfl | hx | hx
       · rw [fillNeed_get _ tl b mp m1 h' x (fun hq => hr (by simp [hq])),
-          fillNeed_get _ hd a _ mp e x (fun hq => hr (by simp [hq])), HoonMap.get_put, if_pos rfl]
+          fillNeed_get _ hd a _ mp e x (fun hq => hr (by simp [hq])), HoonMap.get_put, ite_eq_left rfl]
         exact hh.1.symm
       · rw [fillNeed_get _ tl b mp m1 h' x (fun hq => hht x hx x hq rfl)]
         exact holds_form hd a m2 _ mp hh.2.1 hnh e x hx
@@ -546,14 +546,14 @@ theorem holds_form : ∀ (n : Need) (v : Noun) (m2 m m1 : Regs), Holds n v m2 �
     rw [fillNeed_lax_cell] at h
     rcases hh.2 with ⟨hg, hr⟩ | ⟨hg, hh1, hh2⟩
     · have hw : (formOf m2).isWhole g = true := decide_eq_true hg
-      rw [if_pos (Or.inl hw)] at h
+      rw [ite_eq_left (Or.inl hw)] at h
       cases h
       exact whole_form g r hd tl _ m2 m hh.1 hg hr hnd
     · have hw : ¬((formOf m2).isWhole g = true) := by
         show ¬(decide (HoonMap.get m2 g = some (some (A 0))) = true)
         rw [decide_eq_true_eq, hg]
         intro e; cases e
-      rw [if_neg (by
+      rw [ite_eq_right (by
         rw [Holds.fits hd a m2 hh1, Holds.fits tl b m2 hh2]
         intro e
         rcases e with e | e
@@ -571,10 +571,10 @@ theorem holds_form : ∀ (n : Need) (v : Noun) (m2 m m1 : Regs), Holds n v m2 �
         rcases List.mem_cons.1 hx with rfl | hx'
         · rw [fillNeed_get _ tl b mp m1 h' x (fun hq => hgn (by simp [hq])),
             fillNeed_get _ hd a _ mp e x (fun hq => hgn (by simp [hq])), HoonMap.get_put,
-            if_neg (fun e => hgn (by simp [e])), HoonMap.get_put, if_pos rfl, hg]
+            ite_eq_right (fun e => hgn (by simp [e])), HoonMap.get_put, ite_eq_left rfl, hg]
         · rcases List.mem_cons.1 hx' with rfl | hx''
           · rw [fillNeed_get _ tl b mp m1 h' x (fun hq => hrn (by simp [hq])),
-              fillNeed_get _ hd a _ mp e x (fun hq => hrn (by simp [hq])), HoonMap.get_put, if_pos rfl]
+              fillNeed_get _ hd a _ mp e x (fun hq => hrn (by simp [hq])), HoonMap.get_put, ite_eq_left rfl]
             exact formOf_rest_get (hh.1 x hx)
           · rcases List.mem_append.1 hx'' with hx3 | hx3
             · rw [fillNeed_get _ tl b mp m1 h' x (fun hq => hht x hx3 x hq rfl)]
@@ -674,7 +674,7 @@ theorem pass_list : ∀ (xs ys : List Nat) (as' : List (Option Nat)) (ps' : List
     obtain ⟨u, hu⟩ := hd x (by simp)
     rw [List.nodup_cons] at hnd
     have hput : ∀ z, z ≠ y → HoonMap.get (HoonMap.put m y (some u)) z = HoonMap.get m z :=
-      fun z hz => by rw [HoonMap.get_put, if_neg hz]
+      fun z hz => by rw [HoonMap.get_put, ite_eq_right hz]
     have hxy : ∀ w ∈ xs, w ≠ y := fun w hw e => hdis w (by simp [hw]) (by simp [e])
     obtain ⟨m2, e2, p2, f2⟩ := pass_list xs ys as' ps' (HoonMap.put m y (some u)) (by simpa using hl)
       (fun w hw => by rw [hput w (hxy w hw)]; exact hd w (by simp [hw]))
@@ -684,7 +684,7 @@ theorem pass_list : ∀ (xs ys : List Nat) (as' : List (Option Nat)) (ps' : List
       unfold move
       rw [hu]
       exact e2
-    · rw [f2 y hnd.1, HoonMap.get_put, if_pos rfl, hu]
+    · rw [f2 y hnd.1, HoonMap.get_put, ite_eq_left rfl, hu]
     · exact Par.mono p2 (fun w hw => hput w (hxy w hw))
     · rw [f2 z (fun h => hz (by simp [h])), hput z (fun e => hz (by simp [e]))]
 
@@ -750,7 +750,7 @@ theorem join_entry {N : Nat} {n0 ned : Need} (hs : Shape n0 ned) (lok : LS) (v :
       (fillReq m ⟨o0, ⟨n0, lok⟩, v, f0⟩).bind (fun m' => fills m' RS) := fills_cons _ _ _
   by_cases hc : (HoonSet.toList lok).all (fun a => (slot? a v).isSome) = true
   · have eR : ∀ (mm : Regs) (o : Nat) (n : Need) (f : Form), fillReq mm ⟨o, ⟨n, lok⟩, v, f⟩ = fillNeed f n v mm :=
-      fun mm o n f => by unfold fillReq; rw [if_pos hc]
+      fun mm o n f => by unfold fillReq; rw [ite_eq_left hc]
     rw [hcp, eR m o0 n0 f0]
     cases eA : fillNeed f0 n0 v m with
     | none =>
@@ -798,7 +798,7 @@ theorem join_entry {N : Nat} {n0 ned : Need} (hs : Shape n0 ned) (lok : LS) (v :
             exact ⟨a1, mB', m2, by show fillReq mB ⟨t, ⟨ned, lok⟩, v, formOf m2⟩ = some a1; rw [eR mB t ned]; exact eC,
               eB', hp, fun x hx => (heq x).symm.trans (hr x hx)⟩
   · have eR : ∀ (mm : Regs) (o : Nat) (n : Need) (f : Form), fillReq mm ⟨o, ⟨n, lok⟩, v, f⟩ = none :=
-      fun mm o n f => by unfold fillReq; rw [if_neg hc]
+      fun mm o n f => by unfold fillReq; rw [ite_eq_right hc]
     refine ⟨whole, Or.inl ⟨?_, ?_⟩⟩
     · rw [hsw]
       cases fills m RS with
@@ -834,7 +834,7 @@ theorem sureEmpty_noop (sur : Sure LS) (h : sureEmpty sur = true) (o : Nat) (v :
     intro a ha
     rw [(HoonSet.small_iff sur.lok).1 h.2 a ha, slot?_one]; rfl
   unfold fillReq
-  rw [if_pos hall]
+  rw [ite_eq_left hall]
   show fillNeed f sur.ned v m = some m
   rw [h.1]; exact fillNeed_none f v m
 

@@ -68,8 +68,8 @@ theorem Quiet.atCollapseHeadS {r o : Nat} {lok : LS} {s s' : GenSf TM} (hok : St
     (fun y p hp hm => ?_)
   · by_cases hy : y = o
     · subst hy
-      rw [hb0, hK b0 hb0, if_pos rfl]; rfl
-    · rw [if_neg hy]
+      rw [hb0, hK b0 hb0, ite_eq_left rfl]; rfl
+    · rw [ite_eq_right hy]
       by_cases hlt : y < s.g.bo
       · rw [st.frameU hok.gok y hlt hy]
         cases HoonMap.get (unpM s.g) y <;> rfl
@@ -84,13 +84,13 @@ theorem Quiet.atCollapseHeadS {r o : Nat} {lok : LS} {s s' : GenSf TM} (hok : St
         rw [h1, h2]; rfl
   · have hp' : p ∈ (if y = o then K else []) := hp
     by_cases hy : y = o
-    · rw [if_pos hy] at hp'
+    · rw [ite_eq_left hy] at hp'
       rcases hKr p hp' x hm with h1 | h1 | h1
       · omega
       · exact hxr h1
       · have e : x = r := by simpa [flattenNeed] using h1
         exact hxr e
-    · rw [if_neg hy] at hp'; cases hp'
+    · rw [ite_eq_right hy] at hp'; cases hp'
 
 /-- The walk of `+collapse-lazy-atom` over the entries keeps a register that is quiet at a block, no block of an entry, and is neither `r` nor of the need
 of an entry. -/
@@ -134,7 +134,7 @@ theorem Quiet.atCollapseWalkS (N r o : Nat) {ep x : Nat} (hxr : x ≠ r) :
     have u1 := Quiet.atCollapseGateS hok h1 hJ.1 hJ.2 (hsreg e hme) hndp (pre.blk e hme) hep (fun _ => hne e hme) hx hxr
       (hxe e hme) hu
     have hsp : ∀ e' ∈ rest, HoonMap.get s1.sofp e'.o = HoonMap.get s.sofp e'.o := fun e' he' => by
-      rw [w1.sofp, if_neg (fun hm => by
+      rw [w1.sofp, ite_eq_right (fun hm => by
         rw [List.map_singleton, List.mem_singleton] at hm
         have hm' : e'.o = e.o := hm
         exact hnd.1 (hm' ▸ List.mem_map_of_mem he'))]

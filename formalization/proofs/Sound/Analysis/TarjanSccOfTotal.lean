@@ -285,10 +285,10 @@ theorem scoSub_ok2 {CA SC B : Noun} (hO : ScoOK CA SC) :
   | n + 1, x :: q, SUB, r, hI, h => by
     rcases getF_map hI.map x with ⟨v, hv, e⟩ | ⟨hn, e⟩
     · simp only [scoSub, e, Option.bind_some] at h
-      rw [if_pos (by intro h'; cases h')] at h
+      rw [ite_eq_left (by intro h'; cases h')] at h
       exact scoSub_ok2 hO n q SUB r (subInv_pop hI hv) h
     · simp only [scoSub, e, Option.bind_some] at h
-      rw [if_neg (by simp)] at h
+      rw [ite_eq_right (by simp)] at h
       obtain ⟨cs, hc1, hc2, hc3⟩ := scoCs_spec hO x
       obtain ⟨SUB', hp1, hp2, hp3⟩ := putF_spec mugF SUB x cs hI.map
       rw [hc1, Option.bind_some, hp1, Option.bind_some] at h
@@ -364,13 +364,13 @@ theorem scoSub_ok {CA SC B : Noun} (hO : ScoOK CA SC) :
   | n + 1, x :: q, SUB, hI, hm => by
     rcases getF_map hI.map x with ⟨v, hv, e⟩ | ⟨hn, e⟩
     · simp only [scoSub, e, Option.bind_some]
-      rw [if_pos (by intro h'; cases h')]
+      rw [ite_eq_left (by intro h'; cases h')]
       refine scoSub_ok hO n q SUB (subInv_pop hI hv) ?_
       unfold scoMeas at hm ⊢
       simp only [List.length_cons] at hm
       omega
     · simp only [scoSub, e, Option.bind_some]
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       obtain ⟨cs, hc1, hc2, hc3⟩ := scoCs_spec hO x
       obtain ⟨SUB', hp1, hp2, hp3⟩ := putF_spec mugF SUB x cs hI.map
       rw [hc1, Option.bind_some, hp1, Option.bind_some]
@@ -382,18 +382,18 @@ theorem scoSub_ok {CA SC B : Noun} (hO : ScoOK CA SC) :
         (g := fun u => if ∃ v, Get SUB' u v then 0 else 1 + scoW CA SC u)
         (fun u _ => by
           by_cases h1 : ∃ v, Get SUB' u v
-          · simp only [h1, if_true]; exact Nat.zero_le _
+          · simp only [h1, ite_true]; exact Nat.zero_le _
           · have h2 : ¬ ∃ v, Get SUB u v := by
               rintro ⟨w, hw⟩
               apply h1
               by_cases e : u = x
               · exact ⟨cs, (hp3 u cs).2 (Or.inl ⟨e, rfl⟩)⟩
               · exact ⟨w, (hp3 u w).2 (Or.inr ⟨e, hw⟩)⟩
-            simp only [h1, h2, if_false]; exact Nat.le_refl _)
+            simp only [h1, h2, ite_false]; exact Nat.le_refl _)
         hxU (by
           have h1 : ∃ v, Get SUB' x v := ⟨cs, (hp3 x cs).2 (Or.inl ⟨rfl, rfl⟩)⟩
           have h2 : ¬ ∃ v, Get SUB x v := fun ⟨w, hw⟩ => hn w hw
-          simp only [h1, h2, if_true, if_false, hw]; omega)
+          simp only [h1, h2, ite_true, ite_false, hw]; omega)
       unfold scoMeas at hm ⊢
       simp only [List.length_cons, List.length_append] at hm ⊢
       omega

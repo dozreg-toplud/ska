@@ -138,7 +138,7 @@ theorem preViewN_psrcA {nex : NextL LS} {s : GenSf TM} (hok : StOK s) (hS : SrcN
   have e : preViewN nex s c.head = some ⟨b.par.map (unproxy s.g.cond),
       fillOps (entOwn nex s c.head) ++ (b.body ++ reqOps s.soft c.head).map (renPole (unproxy s.g.cond)) ++
         fillOps (entSoft nex s c.head), renFin (unproxy s.g.cond) b.fin⟩ := by
-    unfold preViewN; rw [if_neg hk0, hb]; rfl
+    unfold preViewN; rw [ite_eq_right hk0, hb]; rfl
   cases hz with
   | refl =>
     rw [e] at hbz

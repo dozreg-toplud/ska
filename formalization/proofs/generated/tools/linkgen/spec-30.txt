@@ -19,7 +19,7 @@
     alts=["(simp only [kernBoth, re, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right'] at he; (try link_hyps); (try link_drops))",
           "(simp only [crashM, reduceCtorEq, stateT_pure_some] at *)",
           # the test `!=(ops-1 ops)` once split: the model's `if ops1 ≠ ops` read with it in the hypotheses
-          "(simp only [*, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, ite_true, ite_false, if_true, if_false] at *)"]),
+          "(simp only [*, ne_eq, not_true_eq_false, not_false_eq_true, ↓reduceIte, ite_true, ite_false] at *)"]),
 # the gate: the face `r` clashes with the product's binder `r` of the generated statement
 's6/comp/$/kern-need/$': dict(door=True, recursive=False, model='kernLoop', rename={'r': 'src'}, call='kernLoop src ned []',
     open='intro r he gul tr; rw [kernLoop_eq] at he',
@@ -40,7 +40,7 @@
 # (the gate splits `ned` at its test, after which the trap's `x_ned = needNoun ned` cannot be read back: the trap's
 # link is taken at the gate's `ned` before the split, opened per constructor, and closes the goal at the end)
 's6/comp/$/need-from/$': dict(partial=True, recursive=False,
-    open='unfold needFrom; intro r he gul tr; have htr := fun (h0 : axe ≠ 0) => «s6/comp/$/need-from/$/^0».link lib (ctx := ctx) axe ned hl1 h0 _ _ (by prove_fits) rfl rfl gul tr; cases ned <;> simp only [needNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at htr <;> (try (simp only [eq_self_iff_true, if_true, ↓reduceIte, Option.some.injEq] at he; subst he))',
+    open='unfold needFrom; intro r he gul tr; have htr := fun (h0 : axe ≠ 0) => «s6/comp/$/need-from/$/^0».link lib (ctx := ctx) axe ned hl1 h0 _ _ (by prove_fits) rfl rfl gul tr; cases ned <;> simp only [needNoun, Tag.none, Tag.this, Tag.both, Tag.lax] at htr <;> (try (simp only [eq_self_iff_true, ite_true, ↓reduceIte, Option.some.injEq] at he; subst he))',
     hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 # `+mono-try-call`: three pushes from the sample (`=/  r  sub.pes`, `=/  fail  o.pes`, `=/  o  opt`), then the trap
 # (`$(ned +.ned, r r-t)` edits `ned` in the sample: `pes`, `opt` stay the opaque `rest`); the model's loop
@@ -55,7 +55,7 @@
           # the crash of `?<` / `%lax` in the model's hypothesis; the model's `if r = rn` read with the run's split
           '(simp only [crashM, reduceCtorEq, stateT_pure_some] at *)',
           # (not `simp only [*] at *`: it turned the two equal facts `hdrop` into `True`)
-          '(simp (disch := assumption) only [if_neg, if_pos] at *)'],
+          '(simp (disch := assumption) only [ite_eq_right, ite_eq_left] at *)'],
     imports=['proofs.Link.Molds.PoleList'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 's6/comp/$/mono-try-call/$': dict(door=True, model='monoTryCall', recursive=False, opaque=True,

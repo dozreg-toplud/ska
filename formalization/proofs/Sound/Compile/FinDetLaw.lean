@@ -283,10 +283,10 @@ theorem det_twelve {n : Nat} {p q : Nomm} {g : GoalS S} {l : Laze S}
   have eb : b = b' := agrL_this.1 hb
   subst ea; subst eb
   by_cases hg : gul = A 0
-  · simp only [if_pos hg] at hk2 ⊢
+  · simp only [ite_eq_left hg] at hk2 ⊢
     cases hk2
     exact ⟨_, rfl, ht⟩
-  · simp only [if_neg hg] at hk2 ⊢
+  · simp only [ite_eq_right hg] at hk2 ⊢
     cases hs : libT.slam gul (C a b) with
     | none => rw [hs] at hk2; cases hk2
     | some res =>
@@ -327,17 +327,17 @@ theorem det_six {n : Nat} {p q r : Nomm} {g : GoalS S} {l : Laze S}
   refine sim_bind hr (fun rp e => hp x y t t' rp fxp fyp hl ht e) (fun c c' _ _ hc hk => ?_)
   obtain ⟨h0, h1⟩ := hc
   by_cases c0 : c = A 0
-  · rw [if_pos c0] at hk
-    rw [if_pos (h0.1 c0)]
+  · rw [ite_eq_left c0] at hk
+    rw [ite_eq_left (h0.1 c0)]
     exact hq x y t t' res fxq fyq hl ht hk
-  · rw [if_neg c0] at hk
-    rw [if_neg (fun e => c0 (h0.2 e))]
+  · rw [ite_eq_right c0] at hk
+    rw [ite_eq_right (fun e => c0 (h0.2 e))]
     by_cases c1 : c = A 1
-    · rw [if_pos c1] at hk
-      rw [if_pos (h1.1 c1)]
+    · rw [ite_eq_left c1] at hk
+      rw [ite_eq_left (h1.1 c1)]
       exact hr' x y t t' res fxr fyr hl ht hk
-    · rw [if_neg c1] at hk
-      rw [if_neg (fun e => c1 (h1.2 e))]
+    · rw [ite_eq_right c1] at hk
+      rw [ite_eq_right (fun e => c1 (h1.2 e))]
       cases hk
       exact ⟨_, rfl, ht⟩
 
@@ -367,10 +367,10 @@ theorem det_ten {n : Nat} {a : Nat} {v q : Nomm} {g : GoalS S} {don rec l : Laze
   rw [nommF_succ] at hr ⊢
   simp only [nommStep] at hr ⊢
   by_cases ha : a = 0
-  · rw [if_pos ha] at hr ⊢
+  · rw [ite_eq_left ha] at hr ⊢
     cases hr
     exact ⟨_, rfl, ht⟩
-  rw [if_neg ha] at hr ⊢
+  rw [ite_eq_right ha] at hr ⊢
   refine sim_bind hr (fun rp e => hq x y t t' rp fxq fyq hl ht e) (fun tt tt' _ _ htt hk => ?_)
   refine sim_bind hk (fun rp e => hv x y t t' rp fxv fyv hl ht e) (fun xv xv' _ _ hxv hk2 => ?_)
   cases he : edit? a xv tt with
@@ -425,8 +425,8 @@ theorem det_hintD {n : Nat} {tag : Nat} {h q : Nomm} {body : Noun} {g gh : GoalS
   refine sim_bind hr (fun rp e => hh x y t t' rp fxh fyh hl ht e) (fun c c' _ _ hc hk => ?_)
   refine sim_bind hk (fun rp e => hq x y _ _ rp fxq fyq hl ?_ e) (fun v v' _ _ hv hk2 => ?_)
   · by_cases hs : stopTag tag = true
-    · rw [if_pos hs, if_pos hs, htr c c' hc hs, List.map_cons, List.map_cons, ht]
-    · rw [if_neg hs, if_neg hs]; exact ht
+    · rw [ite_eq_left hs, ite_eq_left hs, htr c c' hc hs, List.map_cons, List.map_cons, ht]
+    · rw [ite_eq_right hs, ite_eq_right hs]; exact ht
   · cases hk2
     exact ⟨_, rfl, hv⟩
 

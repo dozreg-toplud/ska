@@ -76,12 +76,12 @@ theorem sco_csg {CTX : Noun} (hL : slot? 65535 CTX = some layer2) (B CA SC Q SUB
     have hh := has_gate layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ c SC o hg
     by_cases e : o = A 0
     · subst e
-      simp only [ne_eq, not_true_eq_false, if_false] at h
+      simp only [ne_eq, not_true_eq_false, ite_false] at h
       have hp := put_in_gate layer2 gorIn_morIn_layer2 c N r h
       rw [smCsG_eq]
       simp [scoT, scoM0, nock_exec, hL, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, in.arm_at, in_arm,
         in.put.arm_at, put_in_arm, hp, loob]
-    · simp only [Option.bind_some, ne_eq, e, not_false_eq_true, if_true, Option.some.injEq] at h
+    · simp only [Option.bind_some, ne_eq, e, not_false_eq_true, ite_true, Option.some.injEq] at h
       subst h
       rw [smCsG_eq]
       simp [scoT, scoM0, nock_exec, hL, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, e, loob]
@@ -114,10 +114,10 @@ theorem scoCs_set {CA SC k r : Noun} (h : scoCs CA SC k = some r) : IsSet mugF r
     | some o =>
       rw [hg', Option.bind_some] at hr
       by_cases e : o = A 0
-      · simp only [e, ne_eq, not_true_eq_false, if_false] at hr
+      · simp only [e, ne_eq, not_true_eq_false, ite_false] at hr
         obtain ⟨out, ho, hs, -⟩ := putInF_spec mugF a c ha
         rw [ho] at hr; cases hr; exact hs
-      · simp only [ne_eq, e, not_false_eq_true, if_true, Option.some.injEq] at hr
+      · simp only [ne_eq, e, not_false_eq_true, ite_true, Option.some.injEq] at hr
         subst hr; exact ha
 
 /-- **`cs`**: the `+rep:in` of `(~(gut by calls) i.q ~)` with the gate of
@@ -160,7 +160,7 @@ theorem sco_trap {CTX : Noun} (hL : slot? 65535 CTX = some layer2) (B CA SC : No
       rw [hg, Option.bind_some] at h
       have hh := has_gate layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ x SUB o hg
       by_cases e : o = A 0
-      · simp only [e, ne_eq, not_true_eq_false, if_false] at h
+      · simp only [e, ne_eq, not_true_eq_false, ite_false] at h
         cases hc : scoCs CA SC x with
         | none => rw [hc] at h; cases h
         | some cs =>
@@ -179,7 +179,7 @@ theorem sco_trap {CTX : Noun} (hL : slot? 65535 CTX = some layer2) (B CA SC : No
             simp [scoT, scoM0, nock_exec, hL, smTrapNo_eq, smHasQ_eq, smMain_eq, smRec_eq, by.arm_at, by_arm,
               by.has.arm_at, has_arm, hh, e, loob, hcs, in.arm_at, in_arm, in.tap.arm_at, htap, weld.arm_at,
               weld_arm, hw, by.put.arm_at, put_arm, hpb, ih]
-      · simp only [ne_eq, e, not_false_eq_true, if_true] at h
+      · simp only [ne_eq, e, not_false_eq_true, ite_true] at h
         have ih := sco_trap hL B CA SC hCA n q SUB r h
         simp only [scoT, scoM0] at ih
         rw [smTrap_eq]

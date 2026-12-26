@@ -153,9 +153,9 @@ theorem rwBody (body : List Pole) :
 theorem rwArgs (j : Jmp) : RwOK Inv Agr (rewriteArgs rr j) (fun F j' => j' = renJmp (F ∘ pre) j) := by
   unfold rewriteArgs
   by_cases h : j.args = []
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     exact RwOK.pure _ fun F => (renJmp_nil _ h).trans (by obtain ⟨a, t⟩ := j; cases h; rfl) |>.symm
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     refine RwOK.bind (RwOK.mapM (h := fun F a => a.map (F ∘ pre)) (fun a => ?_) j.args) fun args1 =>
       RwOK.pure _ fun F e => by rw [e]; rfl
     cases a with
@@ -275,7 +275,7 @@ theorem mapFold_spec : ∀ (ks : List Nat) (new : TM Blob) (st : RSt) (res : TM 
       rw [hb] at h'
       simp only [Option.bind_some] at h'
       by_cases hsk : k0 ≠ 0 ∧ bypassable true b0 = true
-      · rw [if_pos hsk] at h'
+      · rw [ite_eq_left hsk] at h'
         obtain ⟨i, a, g⟩ := mapFold_spec ks new st res h' hi
         refine ⟨i, a, fun F hF k hk => g F hF k ?_⟩
         rcases hk with hk | hk
@@ -289,7 +289,7 @@ theorem mapFold_spec : ∀ (ks : List Nat) (new : TM Blob) (st : RSt) (res : TM 
             · rw [hsk.2] at e; cases e
           · exact Or.inl hk
         · exact Or.inr hk
-      · rw [if_neg hsk] at h'
+      · rw [ite_eq_right hsk] at h'
         cases hr : rewriteBlob rr bs b0 st with
         | none =>
           rw [hr] at h'
@@ -309,7 +309,7 @@ theorem mapFold_spec : ∀ (ks : List Nat) (new : TM Blob) (st : RSt) (res : TM 
             rw [hb] at hb'
             cases hb'
             obtain ⟨f, hf, rfl⟩ := sp1 F (a F hF)
-            exact ⟨f, hf, by rw [HoonMap.get_put, if_pos rfl]⟩
+            exact ⟨f, hf, by rw [HoonMap.get_put, ite_eq_left rfl]⟩
           · rcases hk with hk | hk
             · rcases List.mem_cons.1 hk with rfl | hk
               · exact absurd rfl e
@@ -317,7 +317,7 @@ theorem mapFold_spec : ∀ (ks : List Nat) (new : TM Blob) (st : RSt) (res : TM 
             · right
               intro b hb' hkept
               obtain ⟨f, hf, hg⟩ := hk b hb' hkept
-              exact ⟨f, hf, by rw [HoonMap.get_put, if_neg e]; exact hg⟩
+              exact ⟨f, hf, by rw [HoonMap.get_put, ite_eq_right e]; exact hg⟩
 
 /-- **The map path**: for every renaming that agrees with the last state, the blocks are the kept blocks chased. -/
 theorem mapBlocks_spec {st0 : RSt} {new : TM Blob} (h : mapBlocks rr bs st0 = some new) (hi : Inv st0) :
@@ -364,7 +364,7 @@ theorem renFold_spec (bs : TM Blob) (ren : Nat → Nat) : ∀ (ks : List Nat) (n
       simp only [Option.bind_some] at h'
       unfold keepBlock at h'
       by_cases hsk : k0 ≠ 0 ∧ bypassable true b0 = true
-      · rw [if_pos hsk] at h'
+      · rw [ite_eq_left hsk] at h'
         refine renFold_spec bs ren ks new res h' k ?_
         rcases hk with hk | hk
         · rcases List.mem_cons.1 hk with rfl | hk
@@ -377,7 +377,7 @@ theorem renFold_spec (bs : TM Blob) (ren : Nat → Nat) : ∀ (ks : List Nat) (n
             · rw [hsk.2] at e; cases e
           · exact Or.inl hk
         · exact Or.inr hk
-      · rw [if_neg hsk] at h'
+      · rw [ite_eq_right hsk] at h'
         cases hc : chaseFin bs ren b0.fin with
         | none =>
           rw [hc] at h'
@@ -393,7 +393,7 @@ theorem renFold_spec (bs : TM Blob) (ren : Nat → Nat) : ∀ (ks : List Nat) (n
             intro b hb' _
             rw [hb] at hb'
             cases hb'
-            exact ⟨f, hc, by rw [HoonMap.get_put, if_pos rfl]⟩
+            exact ⟨f, hc, by rw [HoonMap.get_put, ite_eq_left rfl]⟩
           · rcases hk with hk | hk
             · rcases List.mem_cons.1 hk with rfl | hk
               · exact absurd rfl e
@@ -401,7 +401,7 @@ theorem renFold_spec (bs : TM Blob) (ren : Nat → Nat) : ∀ (ks : List Nat) (n
             · right
               intro b hb' hkept
               obtain ⟨f', hf, hg⟩ := hk b hb' hkept
-              exact ⟨f', hf, by rw [HoonMap.get_put, if_neg e]; exact hg⟩
+              exact ⟨f', hf, by rw [HoonMap.get_put, ite_eq_right e]; exact hg⟩
 
 /-- **The renaming path**: the blocks are the kept blocks chased. -/
 theorem renameBlocks_spec {bs : TM Blob} {ren : Nat → Nat} {new : TM Blob} (h : renameBlocks bs ren = some new) :

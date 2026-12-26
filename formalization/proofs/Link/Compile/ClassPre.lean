@@ -88,7 +88,7 @@ theorem armGrowK_alone (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b
     (h0 : IF [] ([], [], []) c) :
     ArmGrowK R P E B (fun C (_ : Unit) => sccE T fuel scc order C) () c r (IEnd r) := by
   unfold sccE at h
-  rw [if_pos ha] at h
+  rw [ite_eq_left ha] at h
   have h1 := (armGrowK_final_ix L hsub V IF false hF ([], []) r c h hP h0).run
     (run' := IEnd r) (fun c' hP' hc' => by
       obtain ⟨y, hy, e⟩ := hc'
@@ -97,7 +97,7 @@ theorem armGrowK_alone (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b
   refine (ArmGrowK.pre (g := ()) (fun _ : Unit => (([], []) : ESw)) h1).congr (fun e => ?_)
   try dsimp only
   unfold sccE
-  rw [if_pos ha]
+  rw [ite_eq_left ha]
 
 end ClassPre
 

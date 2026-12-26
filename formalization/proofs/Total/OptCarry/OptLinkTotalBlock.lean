@@ -80,8 +80,8 @@ theorem aliasBlock_some (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l �
       AClo info ∧ (g.rev o = [] → info = Opt.entryInfo nargs) ∧
       (g.rev o ≠ [] → ∀ x, (∀ q ∈ g.rev o, ∀ i, g.info q = some i → (i x).isSome) → (info x).isSome) := by
     by_cases hp : g.rev o = []
-    · rw [if_pos hp]; exact ⟨_, rfl, aclo_entry nargs, fun _ => rfl, fun h => absurd hp h⟩
-    · rw [if_neg hp]
+    · rw [ite_eq_left hp]; exact ⟨_, rfl, aclo_entry nargs, fun _ => rfl, fun h => absurd hp h⟩
+    · rw [ite_eq_right hp]
       obtain ⟨p, t, hpt⟩ : ∃ p t, g.rev o = p :: t := by
         cases e : g.rev o with
         | nil => exact absurd e hp
@@ -143,7 +143,7 @@ theorem aliasBlock_some (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l �
       folded := rf.2.2 }
   refine ⟨g', ?_, rb.2.loc, rb.2.imml, ?_, ?_, Bb.clo, Bb.imm, ?_, ?_⟩
   · simp only [Opt.aliasBlock]
-    rw [if_neg hnot, ei, Option.bind_some, eim, Option.bind_some, hb, Option.bind_some, ees, Option.bind_some, ep,
+    rw [ite_eq_right hnot, ei, Option.bind_some, eim, Option.bind_some, hb, Option.bind_some, ees, Option.bind_some, ep,
       Option.bind_some, eb, Option.bind_some, ef, Option.map_some]
   · exact updA_self _ _ _
   · exact updA_self _ _ _

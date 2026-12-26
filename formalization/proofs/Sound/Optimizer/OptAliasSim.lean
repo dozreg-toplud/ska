@@ -904,7 +904,7 @@ theorem akd_exec {pick : List Nat → Nat} {st st2 : ABody} {op : Pole}
           · cases hc
       refine ⟨regs, ?_⟩
       simp only [execPole, localPole, hv, Option.bind_some]
-      rw [if_pos (by rcases hl with rfl | rfl <;> simp [A])]
+      rw [ite_eq_left (by rcases hl with rfl | rfl <;> simp [A])]
       rfl
     · obtain ⟨_, _, h⟩ := Option.map_eq_some_iff.mp h; cases h
   | equ l r =>

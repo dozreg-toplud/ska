@@ -407,17 +407,17 @@ theorem detM_six {n : Nat} {P : Noun → Prop} {b c d : Noun} {p q r : Nomm} {g 
   refine sim_bindM hr (fun rp e => hp x y t t' rp px py fxp fyp hl ht e) (fun u u' _ _ hu hk => ?_)
   obtain ⟨h0, h1⟩ := hu
   by_cases c0 : u = A 0
-  · rw [if_pos c0] at hk
-    rw [if_pos (h0.1 c0)]
+  · rw [ite_eq_left c0] at hk
+    rw [ite_eq_left (h0.1 c0)]
     exact hq x y t t' res px py fxq fyq hl ht hk
-  · rw [if_neg c0] at hk
-    rw [if_neg (fun e => c0 (h0.2 e))]
+  · rw [ite_eq_right c0] at hk
+    rw [ite_eq_right (fun e => c0 (h0.2 e))]
     by_cases c1 : u = A 1
-    · rw [if_pos c1] at hk
-      rw [if_pos (h1.1 c1)]
+    · rw [ite_eq_left c1] at hk
+      rw [ite_eq_left (h1.1 c1)]
       exact hr' x y t t' res px py fxr fyr hl ht hk
-    · rw [if_neg c1] at hk
-      rw [if_neg (fun e => c1 (h1.2 e))]
+    · rw [ite_eq_right c1] at hk
+      rw [ite_eq_right (fun e => c1 (h1.2 e))]
       cases hk
       exact ⟨_, rfl, ht⟩
 
@@ -449,7 +449,7 @@ theorem detM_ten {n : Nat} {P : Noun → Prop} {a : Nat} {v tg : Noun} {p q : No
   obtain ⟨fxv, fxq⟩ := fx.ten
   obtain ⟨fyv, fyq⟩ := fy.ten
   rw [minkF_at_ten] at hr ⊢
-  rw [if_neg ha] at hr ⊢
+  rw [ite_eq_right ha] at hr ⊢
   refine sim_bindM hr (fun rp e => hq x y t t' rp px py fxq fyq hl ht e) (fun tt tt' _ _ htt hk => ?_)
   refine sim_bindM hk (fun rp e => hv x y t t' rp px py fxv fyv hl ht e) (fun xv xv' _ _ hxv hk2 => ?_)
   cases he : edit? a xv tt with
@@ -504,9 +504,9 @@ theorem detM_hintD {n : Nat} {P : Noun → Prop} {tag : Nat} {h f : Noun} {p q :
   refine sim_bindM hr (fun rp e => hh x y t t' rp px py fxh fyh hl ht e) (fun c c' _ _ hcc hk => ?_)
   refine sim_bindM hk (fun rp e => hq x y _ _ rp px py fxq fyq hl ?_ e) (fun v v' _ _ hv hk2 => ?_)
   · by_cases hs : stopTag tag = true
-    · rw [if_pos hs, if_pos hs, htr c c' hcc hs]
+    · rw [ite_eq_left hs, ite_eq_left hs, htr c c' hcc hs]
       exact Forall2.cons (FrameSame.refl _) ht
-    · rw [if_neg hs, if_neg hs]; exact ht
+    · rw [ite_eq_right hs, ite_eq_right hs]; exact ht
   · cases hk2
     exact ⟨_, rfl, hv⟩
 
@@ -584,10 +584,10 @@ theorem detM_twelve {n : Nat} {P : Noun → Prop} {b c : Noun} {p q : Nomm} {g :
   cases agrL_this.1 hu
   cases agrL_this.1 hw
   by_cases hg : gul = A 0
-  · simp only [if_pos hg] at hk2 ⊢
+  · simp only [ite_eq_left hg] at hk2 ⊢
     cases hk2
     exact ⟨_, rfl, ht⟩
-  · simp only [if_neg hg] at hk2 ⊢
+  · simp only [ite_eq_right hg] at hk2 ⊢
     cases hs : libT.slam gul (C u w) with
     | none => rw [hs] at hk2; cases hk2
     | some res =>

@@ -72,8 +72,8 @@ theorem uniSock_cases (a b : Sock) (P : Sock → Prop) (h1 : P a) (h2 : P b)
     P (uniSock a b) := by
   rw [uniSock.eq_def]
   by_cases hab : a = b
-  · rw [if_pos hab]; exact h1
-  rw [if_neg hab]
+  · rw [ite_eq_left hab]; exact h1
+  rw [ite_eq_right hab]
   cases a with
   | void => exact h2
   | mk ca da =>
@@ -82,17 +82,17 @@ theorem uniSock_cases (a b : Sock) (P : Sock → Prop) (h1 : P a) (h2 : P b)
   | mk cb db =>
   dsimp only
   by_cases e1 : Ca.all ca = true
-  · rw [if_pos e1]; exact h1
-  rw [if_neg e1]
+  · rw [ite_eq_left e1]; exact h1
+  rw [ite_eq_right e1]
   by_cases e2 : Ca.all cb = true
-  · rw [if_pos e2]; exact h2
-  rw [if_neg e2]
+  · rw [ite_eq_left e2]; exact h2
+  rw [ite_eq_right e2]
   by_cases e3 : ca = Cape.no
-  · rw [if_pos e3]; exact h2
-  rw [if_neg e3]
+  · rw [ite_eq_left e3]; exact h2
+  rw [ite_eq_right e3]
   by_cases e4 : cb = Cape.no
-  · rw [if_pos e4]; exact h1
-  rw [if_neg e4]
+  · rw [ite_eq_left e4]; exact h1
+  rw [ite_eq_right e4]
   cases ca with
   | yes => exact h1
   | no => exact absurd rfl e3
@@ -175,7 +175,7 @@ theorem normCD_isNo : ∀ {c : Cape} {d : Noun} {p : Cape × Noun}, c.isNo = tru
     simp only [Cape.isNo, Bool.and_eq_true] at hc
     simp only [normCD, Option.bind_eq_some_iff, Option.map_eq_some_iff] at e
     obtain ⟨l, hl, r, hr, rfl⟩ := e
-    rw [if_pos ⟨normCD_isNo hc.1 hl, normCD_isNo hc.2 hr⟩]
+    rw [ite_eq_left ⟨normCD_isNo hc.1 hl, normCD_isNo hc.2 hr⟩]
 
 theorem normCD_fits : ∀ {c : Cape} {d x : Noun} {p : Cape × Noun}, FitsCape c d x → normCD c d = some p →
     FitsCape p.1 p.2 x

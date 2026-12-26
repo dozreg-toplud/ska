@@ -150,7 +150,7 @@ theorem member_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
             by_cases hp : 1 < pass <;>
             simp (disch := ffar_disch) [hp, hdm, hla', nock_exec, hcf, listNoun, hd, h94, h95, hl1, hl2, hgth, hgot,
               hr, gth.arm_at, gth_arm, by_arm, by.arm_at, by.got.arm_at, got_arm, loob, SkaState.toNoun,
-              Stats.toNoun, runSubj] <;> simp only [hp, if_true, if_false] at hla' <;> subst hla' <;>
+              Stats.toNoun, runSubj] <;> simp only [hp, ite_true, ite_false] at hla' <;> subst hla' <;>
             simp (disch := ffar_disch) [hp, hdm, nock_exec, hcf, listNoun, hd, h94, h95, hl1, hl2, hgth, hgot,
               hr, gth.arm_at, gth_arm, by_arm, by.arm_at, by.got.arm_at, got_arm, loob, SkaState.toNoun,
               Stats.toNoun, runSubj]
@@ -159,7 +159,7 @@ theorem member_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
             rw [er] at hr
             simp only [Option.map_some, runNoun, SkaState.toNoun, Stats.toNoun] at hr
             simp only [Option.bind_some]
-            by_cases hp : 1 < pass <;> simp only [hp, if_true, if_false] at hla' <;> subst hla' <;>
+            by_cases hp : 1 < pass <;> simp only [hp, ite_true, ite_false] at hla' <;> subst hla' <;>
             by_cases hl : low < index
             all_goals first
               | (nockW_open ska_analyze.loop0

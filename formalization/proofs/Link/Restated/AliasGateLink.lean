@@ -127,7 +127,7 @@ theorem get_revJugT (rev : TreapMap mugF (List Nat)) (k : Nat) :
   | none => simp
   | some l =>
     have hk : k ∈ MapKeys.keys rev := (MapKeys.mem_keys rev k).2 (by rw [hg]; rfl)
-    rw [if_pos ⟨hk, rfl⟩]
+    rw [ite_eq_left ⟨hk, rfl⟩]
 
 /-- **`(~(run by rev) (bake silt (list @uwoo)))`**: the noun of the restated function's jug `revJugT rev`. -/
 theorem revRun_link (lib : Lib) (rev : TreapMap mugF (List Nat)) {bs obat fs a octx : Noun} (gul : Noun) (tr : Trace) :

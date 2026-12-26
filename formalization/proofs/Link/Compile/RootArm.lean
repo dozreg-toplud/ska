@@ -100,7 +100,7 @@ theorem get_foldl_read_mem {α : Type} (t : Drv.Tbl α) : ∀ (l : List Bell) (a
         simp only [hb, Treap.get_put] at h1
         by_cases e : k = b
         · exact Or.inl (List.mem_cons.mpr (Or.inl e))
-        · rw [if_neg e] at h1
+        · rw [ite_eq_right e] at h1
           exact Or.inr h1
 
 /-- The read of `readMembers`: the table's entry at a bell of the list, nothing elsewhere. -/
@@ -109,7 +109,7 @@ theorem get_readMembers {α : Type} (t : Drv.Tbl α) (l : List Bell) (k : Bell) 
   cases h2 : Treap.get (readMembers (M := M) t l) k with
   | none =>
     by_cases hk : k ∈ l
-    · rw [if_pos hk]
+    · rw [ite_eq_left hk]
       cases h : Drv.get t k with
       | none => rfl
       | some s =>
@@ -117,11 +117,11 @@ theorem get_readMembers {α : Type} (t : Drv.Tbl α) (l : List Bell) (k : Bell) 
         unfold readMembers at h2
         rw [h2] at this
         cases this
-    · rw [if_neg hk]
+    · rw [ite_eq_right hk]
   | some s =>
     have h3 := readMembers_get h2
     rcases get_foldl_read_mem t l _ k s h2 with h1 | h1
-    · rw [if_pos h1, h3]
+    · rw [ite_eq_left h1, h3]
     · simp [Treap.get_empty] at h1
 
 /-- No entry at a bell, on the test of `newBells`. -/

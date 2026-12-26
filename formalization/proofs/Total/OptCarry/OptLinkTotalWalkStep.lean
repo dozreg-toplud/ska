@@ -24,11 +24,11 @@ set_option linter.unusedSectionVars false
 variable {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map]
 
 theorem get_put_eq' {ν : Type} (m : Map ν) (k : Nat) (v : ν) : HoonMap.get (HoonMap.put m k v) k = some v := by
-  rw [HoonMap.get_put, if_pos rfl]
+  rw [HoonMap.get_put, ite_eq_left rfl]
 
 theorem get_put_ne' {ν : Type} (m : Map ν) {k k' : Nat} (v : ν) (h : k' ≠ k) :
     HoonMap.get (HoonMap.put m k v) k' = HoonMap.get m k' := by
-  rw [HoonMap.get_put, if_neg h]
+  rw [HoonMap.get_put, ite_eq_right h]
 
 /-- **A dropped block keeps `WInv`.** -/
 theorem winv_drop {pick : List Nat → Nat} {n : Nat} {bl : Map Blob} {pre l : List Nat} {o : Nat}
@@ -39,7 +39,7 @@ theorem winv_drop {pick : List Nat → Nat} {n : Nat} {bl : Map Blob} {pre l : L
   have A := (Opt.arev_step I.tok W.rev h).1
   unfold Opt.aliasBlock at h
   dsimp only at h
-  rw [if_pos hd] at h
+  rw [ite_eq_left hd] at h
   obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp h
   obtain ⟨n1, n2, n3⟩ := Opt.awr_drop o (Opt.getJmps b.fin) g.rev W.rev.nodup
   refine ⟨A, fun t ht => W.none t (fun h' => ht (List.mem_append_left _ h')), ?_, ?_, ?_⟩
@@ -163,7 +163,7 @@ theorem winv_kept {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] 
   have hg2 := hg'
   unfold Opt.aliasBlock at hg2
   dsimp only at hg2
-  rw [if_neg hd] at hg2
+  rw [ite_eq_right hd] at hg2
   obtain ⟨info, -, hg2⟩ := Option.bind_eq_some_iff.mp hg2
   obtain ⟨imms, -, hg2⟩ := Option.bind_eq_some_iff.mp hg2
   obtain ⟨b', hb', hg2⟩ := Option.bind_eq_some_iff.mp hg2
@@ -259,7 +259,7 @@ theorem winv_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] 
       · obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1
           (I.tok.2.2.1 o (List.mem_append_right _ List.mem_cons_self))
         have hs : (Opt.aliasBlock pick n bl g o).isSome := by
-          unfold Opt.aliasBlock; dsimp only; rw [if_pos hd, hb]; rfl
+          unfold Opt.aliasBlock; dsimp only; rw [ite_eq_left hd, hb]; rfl
         obtain ⟨g', h⟩ := Option.isSome_iff_exists.1 hs
         exact ⟨g', h, winv_drop I W hop hd h⟩
       · exact winv_kept hpick I W hop hd (hK [] o l g rfl rfl hd)

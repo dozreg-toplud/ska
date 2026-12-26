@@ -141,10 +141,10 @@ theorem softCut_hard (sur : NeedOrd) (k : Sock) (hk : ∀ a, a ≠ 0 → sureAt 
     exact HardSoft.ok _ ⟨[], []⟩ _ rfl rfl (List.Perm.refl _)
   | Need.this r, v, node, pre => by
     by_cases hc : node ≠ 0 ∧ pre = 1
-    · rw [hardCut, if_pos hc]
+    · rw [hardCut, ite_eq_left hc]
       simp only [softCut]
       exact HardSoft.ok _ ⟨[(r, v)], []⟩ _ rfl rfl (List.Perm.refl _)
-    · rw [hardCut, if_neg hc]
+    · rw [hardCut, ite_eq_right hc]
       simp only [softCut]
       exact HardSoft.ok _ ⟨[], []⟩ _ rfl rfl (List.Perm.refl _)
   | Need.pair h t, v, node, pre => by
@@ -152,30 +152,30 @@ theorem softCut_hard (sur : NeedOrd) (k : Sock) (hk : ∀ a, a ≠ 0 → sureAt 
     · obtain ⟨hn, hp, hs⟩ := hc
       subst hp
       have e : hardCut sur k (Need.pair h t) v node 1 = some ⟨[], [(node, v, Need.pair h t)]⟩ := by
-        cases v <;> rw [hardCut, if_pos ⟨hn, rfl, hs⟩]
+        cases v <;> rw [hardCut, ite_eq_left ⟨hn, rfl, hs⟩]
       rw [e]
       exact hardSoft_top sur k (node, v, Need.pair h t)
     · cases v with
       | atom n =>
-        rw [hardCut, if_neg hc, softCut, if_neg (soft_not_try hk hc)]
+        rw [hardCut, ite_eq_right hc, softCut, ite_eq_right (soft_not_try hk hc)]
         exact HardSoft.crash
       | cell a b =>
-        rw [hardCut, if_neg hc, softCut]
+        rw [hardCut, ite_eq_right hc, softCut]
         exact HardSoft.go [] (softCut_hard sur k hk h a _ _) (softCut_hard sur k hk t b _ _)
   | Need.both r h t, v, node, pre => by
     by_cases hc : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
     · obtain ⟨hn, hp, hs⟩ := hc
       subst hp
       have e : hardCut sur k (Need.both r h t) v node 1 = some ⟨[], [(node, v, Need.both r h t)]⟩ := by
-        cases v <;> rw [hardCut, if_pos ⟨hn, rfl, hs⟩]
+        cases v <;> rw [hardCut, ite_eq_left ⟨hn, rfl, hs⟩]
       rw [e]
       exact hardSoft_top sur k (node, v, Need.both r h t)
     · cases v with
       | atom n =>
-        rw [hardCut, if_neg hc, softCut, if_neg (soft_not_try hk hc)]
+        rw [hardCut, ite_eq_right hc, softCut, ite_eq_right (soft_not_try hk hc)]
         exact HardSoft.crash
       | cell a b =>
-        rw [hardCut, if_neg hc, softCut]
+        rw [hardCut, ite_eq_right hc, softCut]
         exact HardSoft.go [(r, Noun.cell a b)] (softCut_hard sur k hk h a _ _) (softCut_hard sur k hk t b _ _)
 
 /-! ## 2. The cut of the meaning of a top -/
@@ -207,7 +207,7 @@ theorem softCut_top (sur : NeedOrd) (k : Sock) : ∀ (n : Need) (x : Noun) (nd :
   | Need.pair h t, Noun.atom j, nd, hn, hd => by
     have hs : sureAt nd sur k = some false := hd nd (by simp [cellNodes])
     refine ⟨⟨[], [(nd, Noun.atom j, Need.pair h t)]⟩, ?_, fun hf => by simp [fits] at hf, fun _ => by simp⟩
-    rw [softCut, if_pos ⟨hn, rfl, by rw [hs]; simp⟩]
+    rw [softCut, ite_eq_left ⟨hn, rfl, by rw [hs]; simp⟩]
   | Need.pair h t, Noun.cell a b, nd, hn, hd => by
     have e := softHalves_one hn
     obtain ⟨X, ex, fx, gx⟩ := softCut_top sur k h a (2 * nd) (by omega) (fun a ha => hd a (by simp [cellNodes, ha]))
@@ -235,7 +235,7 @@ theorem softCut_top (sur : NeedOrd) (k : Sock) : ∀ (n : Need) (x : Noun) (nd :
     have hs : sureAt nd sur k = some false := hd nd (by simp [cellNodes])
     refine ⟨⟨[(r, Noun.atom j)], [(nd, Noun.atom j, Need.pair h t)]⟩, ?_, fun hf => by simp [fits] at hf,
       fun _ => by simp⟩
-    rw [softCut, if_pos ⟨hn, rfl, by rw [hs]; simp⟩]
+    rw [softCut, ite_eq_left ⟨hn, rfl, by rw [hs]; simp⟩]
   | Need.both r h t, Noun.cell a b, nd, hn, hd => by
     have e := softHalves_one hn
     obtain ⟨X, ex, fx, gx⟩ := softCut_top sur k h a (2 * nd) (by omega) (fun a ha => hd a (by simp [cellNodes, ha]))
@@ -540,9 +540,9 @@ theorem sureAt_down (b : Nat) (hb : b ≤ 1) (a : Nat) (sur : NeedOrd) (k : Sock
     have hm : mas a < a := mas_lt a ha2
     have hp : mas a ≠ 0 := by have := mas_pos a ha2; omega
     by_cases hc : cap a = 2
-    · rw [if_pos hc] at h ⊢
+    · rw [ite_eq_left hc] at h ⊢
       exact sureAt_down b hb (mas a) _ _ hp (sureNoLax_hed hs) h
-    · rw [if_neg hc] at h ⊢
+    · rw [ite_eq_right hc] at h ⊢
       exact sureAt_down b hb (mas a) _ _ hp (sureNoLax_tel hs) h
 termination_by a
 decreasing_by all_goals first | assumption | omega
@@ -582,19 +582,19 @@ theorem hardCut_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) :
     exact fun _ ht => (by cases ht)
   | Need.this r, v, node, pre, H, hH => by
     by_cases hc : node ≠ 0 ∧ pre = 1
-    · rw [hardCut, if_pos hc] at hH
+    · rw [hardCut, ite_eq_left hc] at hH
       cases hH
       intro t ht
       have e : t = (node, v, Need.this r) := by simpa using ht
       subst e
       exact ⟨hc.1, fun a ha => by simp [cellNodes] at ha⟩
-    · rw [hardCut, if_neg hc] at hH
+    · rw [hardCut, ite_eq_right hc] at hH
       cases hH
       exact fun _ ht => (by cases ht)
   | Need.pair h t, v, node, pre, H, hH => by
     by_cases hc : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
     · have e : hardCut sur k (Need.pair h t) v node pre = some ⟨[], [(node, v, Need.pair h t)]⟩ := by
-        cases v <;> rw [hardCut, if_pos hc]
+        cases v <;> rw [hardCut, ite_eq_left hc]
       rw [e] at hH
       cases hH
       intro t' ht
@@ -602,9 +602,9 @@ theorem hardCut_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) :
       subst e'
       exact ⟨hc.1, cellNodes_low hs _ node hc.1 hc.2.2⟩
     · cases v with
-      | atom n => rw [hardCut, if_neg hc] at hH; cases hH
+      | atom n => rw [hardCut, ite_eq_right hc] at hH; cases hH
       | cell a b =>
-        rw [hardCut, if_neg hc] at hH
+        rw [hardCut, ite_eq_right hc] at hH
         cases hx : hardCut sur k h a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
             ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
         | none => rw [hx] at hH; cases hH
@@ -623,7 +623,7 @@ theorem hardCut_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) :
   | Need.both r h t, v, node, pre, H, hH => by
     by_cases hc : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
     · have e : hardCut sur k (Need.both r h t) v node pre = some ⟨[], [(node, v, Need.both r h t)]⟩ := by
-        cases v <;> rw [hardCut, if_pos hc]
+        cases v <;> rw [hardCut, ite_eq_left hc]
       rw [e] at hH
       cases hH
       intro t' ht
@@ -631,9 +631,9 @@ theorem hardCut_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) :
       subst e'
       exact ⟨hc.1, cellNodes_low hs _ node hc.1 hc.2.2⟩
     · cases v with
-      | atom n => rw [hardCut, if_neg hc] at hH; cases hH
+      | atom n => rw [hardCut, ite_eq_right hc] at hH; cases hH
       | cell a b =>
-        rw [hardCut, if_neg hc] at hH
+        rw [hardCut, ite_eq_right hc] at hH
         cases hx : hardCut sur k h a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
             ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
         | none => rw [hx] at hH; cases hH

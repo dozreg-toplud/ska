@@ -189,7 +189,7 @@ theorem escH_atA {env : CallEnv} {e : Tone} (hle : ∀ a nd, env.need a = some n
         have hr' : nommF libT gul code m t x nm = some r := by rw [← ref_ask hb]; exact hr
         have hv' := up hv
         have hL : LegitCall code need b false vals :=
-          ⟨by rw [hb]; rfl, by rw [if_neg (by decide)]; exact ⟨x, hx, hv'⟩⟩
+          ⟨by rw [hb]; rfl, by rw [ite_eq_right (by decide)]; exact ⟨x, hx, hv'⟩⟩
         rw [escH_call_legit hL]
         obtain ⟨r0, h0⟩ := refA_of (gul := gul) hb hx hv' hr'
         obtain ⟨nm0, x0, m0, hb0, hx0, hv0, hr0⟩ := refA_some (gul := gul) h0
@@ -203,7 +203,7 @@ theorem escH_atA {env : CallEnv} {e : Tone} (hle : ∀ a nd, env.need a = some n
         exact sameAnswer_of_blurO I st (o := some r') (o' := some r) (alike_of_toneSame hsame)
       subj := fun st b nm x t r m _ hb hx hr _ => by
         have hr' : nommF libT gul code m t x nm = some r := by rw [← ref_ask hb]; exact hr
-        have hL : LegitCall code need b true [x] := ⟨by rw [hb]; rfl, by rw [if_pos rfl]; exact ⟨x, rfl, hx⟩⟩
+        have hL : LegitCall code need b true [x] := ⟨by rw [hb]; rfl, by rw [ite_eq_left rfl]; exact ⟨x, rfl, hx⟩⟩
         rw [escH_call_legit hL]
         have e3 : fallL (gul := gul) code need b true [x] t = some r := refS_eq (gul := gul) hb hr'
         rw [e3]
@@ -212,7 +212,7 @@ theorem escH_atA {env : CallEnv} {e : Tone} (hle : ∀ a nd, env.need a = some n
         have hr' : nommF libT gul code m t x nm = some r := by rw [← ref_ask hb]; exact hr
         obtain ⟨m', r', hr'', hsame⟩ := hS b nm nd x y t m r hb (hle b nd hn) hx hy hr'
         have hL : LegitCall code need b true [y] :=
-          ⟨by rw [hb]; rfl, by rw [if_pos rfl]; exact ⟨y, rfl, Reb.fits hx hy⟩⟩
+          ⟨by rw [hb]; rfl, by rw [ite_eq_left rfl]; exact ⟨y, rfl, Reb.fits hx hy⟩⟩
         rw [escH_call_legit hL]
         have e3 : fallL (gul := gul) code need b true [y] t = some r' := refS_eq (gul := gul) hb hr''
         rw [e3]
@@ -225,9 +225,9 @@ theorem escH_atA {env : CallEnv} {e : Tone} (hle : ∀ a nd, env.need a = some n
         by_cases hL : LegitCall code need b m vals
         · rw [escH, hybL_call_none (escO_call_legit hL), hybL_call_none (escO_call_legit hL)]
           by_cases hg : g = gul
-          · rw [if_pos hg, if_pos hg]
+          · rw [ite_eq_left hg, ite_eq_left hg]
             exact sameAnswer_of_blurO I st (fallL_blurH hargs b m vals ht)
-          · rw [if_neg hg, if_neg hg]
+          · rw [ite_eq_right hg, ite_eq_right hg]
             exact ⟨rfl, rfl⟩
         · rw [escH_call_esc hL, escH_call_esc hL]
           exact ⟨rfl, rfl⟩

@@ -102,9 +102,9 @@ theorem sweep_step {c : KX sccs0} {must keep : Bool} {top : Drv.Tbl NeedOrd} {V 
   · show Treap.get (Treap.put mN b (holdS o.need)) a = (Drv.get (Drv.put e.1 b o.need) a).map holdS
     rw [Treap.get_put, drv_get_put]
     by_cases e' : a = b
-    · rw [if_pos e', if_pos e'.symm]
+    · rw [ite_eq_left e', ite_eq_left e'.symm]
       rfl
-    · rw [if_neg e', if_neg (Ne.symm e')]
+    · rw [ite_eq_right e', ite_eq_right (Ne.symm e')]
       exact hm1 a
   · have hs' : (Option.none : Option (Straight TM)) = some s := hs
     cases hs'
@@ -112,16 +112,16 @@ theorem sweep_step {c : KX sccs0} {must keep : Bool} {top : Drv.Tbl NeedOrd} {V 
     rw [drv_get_put] at ha'
     by_cases e' : b = a
     · exact e' ▸ hb
-    · rw [if_neg e'] at ha'
+    · rw [ite_eq_right e'] at ha'
       exact hm3 a ha'
   · show Drv.get (Treap.tap (Treap.put c'.1.rest.sure b o.sur)) a = Drv.get (Drv.put e.2 b o.sur) a
     rw [get_tap, Treap.get_put, drv_get_put]
     by_cases e' : a = b
-    · rw [if_pos e', if_pos e'.symm]
-    · rw [if_neg e', if_neg (Ne.symm e'), ← hs1 a ha, ← hkeep a ha]
+    · rw [ite_eq_left e', ite_eq_left e'.symm]
+    · rw [ite_eq_right e', ite_eq_right (Ne.symm e'), ← hs1 a ha, ← hkeep a ha]
       exact (get_tap c'.1.rest.sure a).symm
   · show Drv.get (Drv.put e.2 b o.sur) a = Option.none
-    rw [drv_get_put, if_neg (fun e' : b = a => ha (e' ▸ hb))]
+    rw [drv_get_put, ite_eq_right (fun e' : b = a => ha (e' ▸ hb))]
     exact hs2 a ha
 
 end Step

@@ -55,10 +55,10 @@ theorem known_fits {s : Sock} {n v : Noun} (hk : Bake.known s = some n) (hv : Sk
   | mk c d =>
     have hk' : (if Ca.all c = true then some d else none) = some n := hk
     by_cases ha : Ca.all c = true
-    · rw [if_pos ha] at hk'
+    · rw [ite_eq_left ha] at hk'
       cases hk'
       exact fitsCape_all c _ v ha hv
-    · rw [if_neg ha] at hk'
+    · rw [ite_eq_right ha] at hk'
       cases hk'
 
 /-- A constant of `+mean-konst`: the trap `nomm-loop` says `pure` on the bell's sock, with a fully known
@@ -75,7 +75,7 @@ theorem meanKonstF_some {code : Bell → Option Nomm} {pu : Bell → Option Bool
   cases pur with
   | false => simp at hif'
   | true =>
-    rw [if_pos rfl] at hif'
+    rw [ite_eq_left rfl] at hif'
     exact ⟨s, tot, he, hif'⟩
 
 /-- **(MEAN) of `+mean-konst`**: on every subject that fits the bell, whenever the run of the arm's nomm ends,

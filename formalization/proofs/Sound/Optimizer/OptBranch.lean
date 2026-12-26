@@ -252,7 +252,7 @@ theorem endOf_taken {x : Cfg σ Map} (hp : x.params = []) (hq : x.b.par = []) (h
     | skip
   rename_i r z o
   obtain ⟨j, hj⟩ := ht
-  simp only [ne_eq, not_true_eq_false, or_self, if_false]
+  simp only [ne_eq, not_true_eq_false, or_self, ite_false]
   simp only [Option.bind_eq_some_iff] at hj
   obtain ⟨v, hv, hj⟩ := hj
   simp only [hv, Option.bind_some]
@@ -350,7 +350,7 @@ theorem rub_fwd_end {x x' : Cfg σ Map} {r : Tone × σ} (he : endOf lib O gul x
           · simp [endOf] at he
           · simp [endOf] at he
           · simp [endOf] at he
-          · simp only [endOf, ne_eq, not_true_eq_false, or_self, if_false, Option.bind_eq_some_iff] at he
+          · simp only [endOf, ne_eq, not_true_eq_false, or_self, ite_false, Option.bind_eq_some_iff] at he
             obtain ⟨v, hv, he⟩ := he
             split at he
             · cases he
@@ -501,10 +501,10 @@ theorem rub_bwd_end {x x' : Cfg σ Map} {r : Tone × σ} (he : endOf lib O gul x
           rcases hf with ⟨s, rfl, rfl⟩ | ⟨s, rfl, rfl⟩ | ⟨l, r0, rfl, rfl⟩ | ⟨s, rfl, rfl⟩
           · simp [endOf, rubBlob] at he
           · simp [endOf, rubBlob] at he
-          · simp only [endOf, rubBlob, ne_eq, not_true_eq_false, or_self, if_false, List.nil_append] at he
+          · simp only [endOf, rubBlob, ne_eq, not_true_eq_false, or_self, ite_false, List.nil_append] at he
             simp only [execPole, localPole] at he
             cases hl : read l regs <;> cases hr : read r0 regs <;> simp [hl, hr] at he
-          · simp only [endOf, rubBlob, ne_eq, not_true_eq_false, or_self, if_false, List.nil_append] at he
+          · simp only [endOf, rubBlob, ne_eq, not_true_eq_false, or_self, ite_false, List.nil_append] at he
             simp only [execPole, localPole] at he
             cases hv : read s regs with
             | none => simp [hv] at he
@@ -512,7 +512,7 @@ theorem rub_bwd_end {x x' : Cfg σ Map} {r : Tone × σ} (he : endOf lib O gul x
               simp only [hv, Option.bind_some] at he
               by_cases hl : v = A 0 ∨ v = A 1
               · simp [hl] at he
-              · simp only [hl, if_false] at he
+              · simp only [hl, ite_false] at he
                 simp only [Option.map_some, Option.some.injEq] at he
                 subst he
                 simp only [not_or] at hl

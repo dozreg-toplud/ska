@@ -161,7 +161,7 @@ theorem get_both (f : Form) (r : Nat) (p q : Need) (hr : r ∉ flattenNeed p ++ 
       rw [e1] at e
       have g2 := fillNeed_get f q v m1 a e r (fun h => hr (List.mem_append_right _ h))
       have g1 := fillNeed_get f p u _ m1 e1 r (fun h => hr (List.mem_append_left _ h))
-      rw [g2, g1, HoonMap.get_put, if_pos rfl]
+      rw [g2, g1, HoonMap.get_put, ite_eq_left rfl]
 
 /-- A register of `+must-at` that is not new holds the noun once the need is filled. -/
 theorem MustL.old {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL N h hr nh Kh)
@@ -174,7 +174,7 @@ theorem MustL.old {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL
   | this _ =>
     rw [fillNeed_this] at e
     cases e
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
   | pair p q _ hw => omega
   | none _ hw => omega
   | lax g r h t _ hw => omega
@@ -236,7 +236,7 @@ theorem MustL.sem {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL
       (fillNeed f (Need.this hr) x m).map (HoonMap.put · hr (some x))
     rw [bind_lopS_nil, fillNeed_this]
     show some (HoonMap.put m hr (some x)) = some (HoonMap.put (HoonMap.put m hr (some x)) hr (some x))
-    rw [put_same (HoonMap.put m hr (some x)) hr (some x) (by rw [HoonMap.get_put, if_pos rfl])]
+    rw [put_same (HoonMap.put m hr (some x)) hr (some x) (by rw [HoonMap.get_put, ite_eq_left rfl])]
   | pair p q _ hw =>
     show (fillNeed f (Need.both hr p q) x m).bind (lopS []) =
       (fillNeed f (Need.pair p q) x m).map (HoonMap.put · hr (some x))
@@ -364,11 +364,11 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
     have hFg : F.isWhole g = false := by
       rw [← hFd]
       show (if g = g then false else _) = false
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
     have hFr : F.rest r = A 0 := by
       rw [← hFd]
       show (if r = r then A 0 else _) = A 0
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
     have hFi : ∀ z, z ∈ flattenNeed nh ++ flattenNeed nt →
         F.isWhole z = (pickF (flattenNeed nh) fh ft).isWhole z ∧ F.rest z = (pickF (flattenNeed nh) fh ft).rest z := by
       intro z hz
@@ -377,9 +377,9 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
       have hzr : z ≠ r := fun e => hr (e ▸ hz)
       constructor
       · show (if z = g then false else _) = _
-        rw [if_neg hzg]
+        rw [ite_eq_right hzg]
       · show (if z = r then A 0 else _) = _
-        rw [if_neg hzr]
+        rw [ite_eq_right hzr]
     have hFh : ∀ z ∈ flattenNeed nh, F.isWhole z = fh.isWhole z ∧ F.rest z = fh.rest z := fun z hz => by
       obtain ⟨a, b⟩ := hFi z (List.mem_append_left _ hz)
       obtain ⟨c, d⟩ := pickF_in (flattenNeed nh) fh ft hz
@@ -391,7 +391,7 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
     have hF : fillNeed F (Need.lax g r nh nt) (Noun.cell x y) m =
         ((fillNeed fh nh x m).bind (fillNeed ft nt y)).map
           (fun a => HoonMap.put (HoonMap.put a g (some (A 1))) r (some (A 0))) := by
-      rw [fillNeed_lax_cell, if_neg (fun hc => hc.elim (fun h1 => by rw [hFg] at h1; cases h1)
+      rw [fillNeed_lax_cell, ite_eq_right (fun hc => hc.elim (fun h1 => by rw [hFg] at h1; cases h1)
         (fun h2 => h2 ⟨fx, fy⟩)), hFr, fillNeed_congr F fh nh x _ hFh,
         fillNeed_put fh r _ nh x _ (fun e => hr (List.mem_append_left _ e)),
         fillNeed_put fh g _ nh x m (fun e => hgi (List.mem_append_left _ e))]
@@ -537,7 +537,7 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
             have a1 : Agree N b2 (HoonMap.put b2 hr (some x)) :=
               mh.agreeP hndh Fh x m b1 eb1 b2 (fillNeed_get Ft t y b1 b2 eb2 hr hhrt)
             have a2 : Agree N (HoonMap.put b2 hr (some x)) (HoonMap.put (HoonMap.put b2 hr (some x)) tl (some y)) :=
-              mt.agreeP hndt Ft y b1 b2 eb2 _ (by rw [HoonMap.get_put, if_neg (fun e => hne e.symm)])
+              mt.agreeP hndt Ft y b1 b2 eb2 _ (by rw [HoonMap.get_put, ite_eq_right (fun e => hne e.symm)])
             exact a1.trans a2
 
 
@@ -953,8 +953,8 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
   have hcK : ∀ x, ∀ p ∈ at1 o K x, ∀ y ∈ Opt.poleRegs p, p ∈ K := fun x p hp y _ => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact hp
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact hp
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases S.kregs p (hcK x p hp y hy) y hy with h | h
     · exact hnc y h
@@ -993,7 +993,7 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
     intro x0 st0 tr a a' hAg
     by_cases hx : x0 = o
     · subst hx
-      rw [show at1 x0 K x0 = K from if_pos rfl]
+      rw [show at1 x0 K x0 = K from ite_eq_left rfl]
       have f1 : (((⟨x0, sur, Noun.cell x y, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
           ⟨x0, sur, Noun.cell x y, F⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
         filter_cons_eq (⟨x0, sur, Noun.cell x y, F⟩ : Req) _
@@ -1004,7 +1004,7 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
       subst hF
       exact split_entry S hnd hlt hlax hl x y x0 fh ft _
         (fun q hq z hz => hctx q (List.mem_filter.1 hq).1 z hz) w.O gul st0 tr a a' hAg
-    · rw [show at1 o K x0 = [] from if_neg hx]
+    · rw [show at1 o K x0 = [] from ite_eq_right hx]
       have f1 : (((⟨o, sur, Noun.cell x y, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
         filter_cons_ne (q := (⟨o, sur, Noun.cell x y, F⟩ : Req)) (Ne.symm hx)
@@ -1018,7 +1018,7 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
   exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
-    (fun x0 e he => if_neg (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
+    (fun x0 e he => ite_eq_right (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]))
     (fun q hq z hz => by
       have hq' := (List.mem_filter.1 hq).1
@@ -1212,9 +1212,9 @@ theorem FK.re : FK (re : CM TM Nat) := fun g a g' h => by
 theorem FK.addOps (o : Nat) (K : List Pole) : FK (addOps o K : CM TM Unit) := fun g a g' h => by
   unfold Comp.addOps at h
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at h
+  · rw [ite_eq_left hd] at h
     cases h; exact FinKeep.refl _
-  · rw [if_neg hd] at h
+  · rw [ite_eq_right hd] at h
     cases hb : HoonMap.get g.blocks o with
     | none => rw [hb] at h; cases h
     | some b =>
@@ -1408,8 +1408,8 @@ theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sur
   have hcK : ∀ x, ∀ p ∈ at1 o K x, p ∈ K := fun x p hp => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact hp
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact hp
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases S.kregs p (hcK x p hp) y hy with h | h
     · exact hnc y h

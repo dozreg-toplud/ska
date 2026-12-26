@@ -118,8 +118,8 @@ theorem envOf_congr {T : Drv.Tab} {X : List Bell} {ml ml' top : Drv.Tbl NeedOrd}
     | none =>
       dsimp only
       by_cases hb : b ∈ X
-      · rw [if_pos hb, if_pos hb, hml b hb]
-      · rw [if_neg hb, if_neg hb, hn b]
+      · rw [ite_eq_left hb, ite_eq_left hb, hml b hb]
+      · rw [ite_eq_right hb, ite_eq_right hb, hn b]
   have e2 : Drv.sureOf T c = Drv.sureOf T c' := by
     funext b
     unfold Drv.sureOf
@@ -140,7 +140,7 @@ theorem get_filterMap_if {α : Type} (m : Drv.Tbl α) : ∀ (l : List Bell) (b :
         simp only [List.filterMap_cons, hg, Option.map_none]
         rw [ih, hg]
         simp only [ite_self]
-      | some s => simp only [List.filterMap_cons, hg, Option.map_some, Drv.get, if_true, List.mem_cons, true_or]
+      | some s => simp only [List.filterMap_cons, hg, Option.map_some, Drv.get, ite_true, List.mem_cons, true_or]
     · have e : (b ∈ k :: l) = (b ∈ l) := by
         simp only [List.mem_cons, eq_iff_iff]
         exact ⟨fun h => h.resolve_left (fun e => hk e.symm), Or.inr⟩
@@ -150,13 +150,13 @@ theorem get_filterMap_if {α : Type} (m : Drv.Tbl α) : ∀ (l : List Bell) (b :
         rw [ih]
         simp only [e]
       | some s =>
-        simp only [List.filterMap_cons, hg, Option.map_some, Drv.get, if_neg hk]
+        simp only [List.filterMap_cons, hg, Option.map_some, Drv.get, ite_eq_right hk]
         rw [ih]
         simp only [e]
 
 theorem get_filterMap_in {α : Type} (m : Drv.Tbl α) (l : List Bell) (b : Bell) (h : b ∈ l) :
     Drv.get (l.filterMap fun b => (Drv.get m b).map fun s => (b, s)) b = Drv.get m b := by
-  rw [get_filterMap_if, if_pos h]
+  rw [get_filterMap_if, ite_eq_left h]
 
 theorem get_needs (t : Drv.Tbl (Straight TM)) (b : Bell) :
     Drv.get (t.map fun e => (e.1, e.2.need)) b = (Drv.get t b).map (fun s => s.need) :=
@@ -169,7 +169,7 @@ theorem compileScc_tbl {T : Drv.Tab} {n : Nat} {X O : List Bell} {C : Drv.Cache}
   intro b hb
   by_cases hall : (X.all fun b => (Drv.get C.nary b).isSome) = true
   · unfold Drv.compileScc at h
-    rw [if_pos hall] at h
+    rw [ite_eq_left hall] at h
     cases h
     exact get_filterMap_in C.nary X b hb
   · obtain ⟨fin, c1, l1⟩ := r
@@ -192,7 +192,7 @@ theorem compileUnary_hitD {T : Drv.Tab} {n f : Nat} {X O : List Bell} {func : Be
   unfold Drv.compileUnary
   rw [hr]
   unfold Drv.compileScc
-  rw [if_pos hall]
+  rw [ite_eq_left hall]
   simp only [Option.bind_some]
   cases T.code func with
   | none => rfl
@@ -369,7 +369,7 @@ theorem prune_reads {c0 c' U : Drv.Cache} {W : List Bell} (b1 : CacheLe [] c' U)
         rcases w2 k (by rw [hc]; rfl) with h | h
         · rw [h]; rfl
         · rw [decide_eq_true h]; exact Bool.or_true _
-      rw [if_pos hcond, b1.1 k s hc]
+      rw [ite_eq_left hcond, b1.1 k s hc]
     | none =>
       by_cases hcond : ((Drv.get c0.nary k).isSome || decide (k ∈ W)) = true
       · exfalso
@@ -378,14 +378,14 @@ theorem prune_reads {c0 c' U : Drv.Cache} {W : List Bell} (b1 : CacheLe [] c' U)
           rw [hc] at this; cases this
         · have := w1 k (of_decide_eq_true h)
           rw [hc] at this; cases this
-      · rw [if_neg hcond]
+      · rw [ite_eq_right hcond]
   · show Drv.get c'.sure k = Drv.get (U.sure.filter fun p => (Drv.get c0.sure p.1).isSome || decide (p.1 ∈ W)) k
     rw [get_filter_key (fun x => (Drv.get c0.sure x).isSome || decide (x ∈ W)) U.sure k]
     by_cases hs : (Drv.get c'.nary k).isSome = true
     · have e1 : Drv.get U.sure k = Drv.get c'.sure k := b1.2 k (Or.inl hs)
       by_cases hcond : ((Drv.get c0.sure k).isSome || decide (k ∈ W)) = true
-      · rw [if_pos hcond, e1]
-      · rw [if_neg hcond, ← e1]
+      · rw [ite_eq_left hcond, e1]
+      · rw [ite_eq_right hcond, ← e1]
         have hc2 : ¬ k ∈ W := fun hk => hcond (by rw [decide_eq_true hk]; exact Bool.or_true _)
         have hc0 : (Drv.get c0.nary k).isSome = true := (w2 k hs).resolve_right hc2
         rw [hle0.2 k (Or.inl hc0)]
@@ -405,7 +405,7 @@ theorem prune_reads {c0 c' U : Drv.Cache} {W : List Bell} (b1 : CacheLe [] c' U)
         rcases Bool.or_eq_true_iff.mp hcond with h | h
         · rw [hc0] at h; cases h
         · exact hs (w1 k (of_decide_eq_true h))
-      rw [if_neg hcond, hc']
+      rw [ite_eq_right hcond, hc']
 
 /-! ## (DEM-BRIDGE-U) -/
 
@@ -511,7 +511,7 @@ theorem bridgeU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         List.all_eq_true.mpr fun b hb => by
           rw [delKey_nary_ne (k := a) (b := b) Cp (fun e => haX (e ▸ hb))]; exact List.all_eq_true.mp hallP' b hb
       unfold Drv.compileScc
-      rw [if_pos hall']
+      rw [ite_eq_left hall']
       exact ⟨_, rfl⟩
     · have hnot := all_false_of_not hallP'
       obtain ⟨hXn, hXs'⟩ := members_none (hIp.whole func) hnot

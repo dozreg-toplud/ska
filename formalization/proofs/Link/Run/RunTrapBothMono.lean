@@ -91,7 +91,7 @@ theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm)
     (hp : env.pure b = true) (hl : Lazy.noneEquivalentL laz = true) :
     runSM env snd (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region =
       stepS env snd (runSM env snd) (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region := by
-  simp only [runSM, stepS, callDMS, callLS, hp, hl, Bool.and_self, if_true]
+  simp only [runSM, stepS, callDMS, callLS, hp, hl, Bool.and_self, ite_true]
 
 /-- **The conclusion of the generic case of the pure callee, at mono `&`.**  `pure` is read at the environment
 of the answer and at the environments of `B` (`RunLawsM.pure_ans` below gives both from `pure` at `e0`). -/

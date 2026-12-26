@@ -50,11 +50,11 @@ theorem msgCa_cases (a b : Cape) :
       cases b with
       | cell bh bT =>
         left; refine ⟨ah, aT, bh, bT, rfl, rfl, e, ?_⟩
-        rw [msgCa.eq_def]; simp only [if_neg e]; try rfl
-      | no => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [if_neg e]; try rfl
-      | yes => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [if_neg e]; try rfl
-    | no => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [if_neg e]; try rfl
-    | yes => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [if_neg e]; try rfl
+        rw [msgCa.eq_def]; simp only [ite_eq_right e]; try rfl
+      | no => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [ite_eq_right e]; try rfl
+      | yes => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [ite_eq_right e]; try rfl
+    | no => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [ite_eq_right e]; try rfl
+    | yes => right; refine ⟨e, ?_⟩; rw [msgCa.eq_def]; simp only [ite_eq_right e]; try rfl
 
 /-- **A change of `+msg-ca` lowers (cells, `|` leaves) lexicographically.** -/
 theorem msgCa_lex : ∀ (b a : Cape), msgCa a b ≠ b →
@@ -171,8 +171,8 @@ theorem lack_idem : ∀ (d : Cape), NormCape d → ∀ y, Ca.lack (Ca.lack y d) 
     · subst hy; rw [lack_no_left, lack_no_left]
     rw [lack_cell_right _ _ _ hy]
     by_cases e : y = Cape.cell dh dt
-    · rw [if_pos e, lack_no_left]
-    rw [if_neg e]
+    · rw [ite_eq_left e, lack_no_left]
+    rw [ite_eq_right e]
     have i1 := ih1 hn.2.1 (Ca.hed y)
     have i2 := ih2 hn.2.2 (Ca.tel y)
     generalize hp : Ca.lack (Ca.hed y) dh = p at i1 ⊢
@@ -189,10 +189,10 @@ theorem lack_idem : ∀ (d : Cape), NormCape d → ∀ y, Ca.lack (Ca.lack y d) 
         have e2 := lack_eq_self dt hn.2.2 _ (hq.trans c.2)
         subst e1; subst e2
         exact absurd hn.1 (by decide)
-      rw [if_neg hne]
+      rw [ite_eq_right hne]
       show Ca.con (Ca.lack p dh) (Ca.lack q dt) = _
       rw [i1, i2]
-      unfold Ca.con; rw [if_neg hc]
+      unfold Ca.con; rw [ite_eq_right hc]
 
 /-- **The `indi` of an entry after a run is a `+lack:ca` of `dark`** (both
 branches of `+run`), so on a tidy `bus` it is fixed by `+lack:ca` of `dark`. -/

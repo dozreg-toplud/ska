@@ -55,7 +55,7 @@ theorem get_put_ne_none {κ ν : Type} [DecidableEq κ] [TKey κ] {m : M κ ν} 
 
 theorem get_put_self_ne_none {κ ν : Type} [DecidableEq κ] [TKey κ] (m : M κ ν) (k : κ) (v : ν) :
     Treap.get (Treap.put m k v) k ≠ none := by
-  rw [Treap.get_put, if_pos rfl]; simp
+  rw [Treap.get_put, ite_eq_left rfl]; simp
 
 theorem GG.refl' {st st' : SkaState M R} (h : Sg st) (hg : st'.g = st.g) (hs : st'.stk = st.stk) :
     GG st st' :=
@@ -142,8 +142,8 @@ theorem cull_struct {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n i
         (Treap.get (Treap.dif (Treap.silt (ab0 ++ [id]) : M Ident Unit) live) k).isSome := rfl
     rw [e, Treap.get_dif] at hk
     by_cases hl : Treap.has live k = true
-    · rw [if_pos hl] at hk; cases hk
-    · rw [if_neg hl] at hk
+    · rw [ite_eq_left hl] at hk; cases hk
+    · rw [ite_eq_right hl] at hk
       rcases List.mem_append.mp ((hmem k).mp hk) with h1 | h1
       · exact h1
       · rw [List.mem_singleton.mp h1] at hl; exact absurd hid hl
@@ -158,8 +158,8 @@ theorem cull_struct {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n i
     refine ⟨ab0, rest, fun k => Treap.has dead k, hs, hnin, hdead, fun k => ?_, by rw [a1]⟩
     rw [a4]
     by_cases hk : Treap.has dead k = true
-    · rw [if_pos ((hL k).mpr hk), if_pos hk]
-    · rw [if_neg (fun h => hk ((hL k).mp h)), if_neg hk]
+    · rw [ite_eq_left ((hL k).mpr hk), ite_eq_left hk]
+    · rw [ite_eq_right (fun h => hk ((hL k).mp h)), ite_eq_right hk]
 
 theorem mem_new {id : Ident} {st0 st : SkaState M R} (h0 : Sg st0) (hn : ¬ GIn st0 id) {N : List Ident}
     (eN : st.stk = N ++ st0.stk) (hm : id ∈ st.stk) : id ∈ N := by
@@ -353,9 +353,9 @@ theorem memberStep_g {run : RunGo M R} {mem : MemGo M R} (hrun : RunG run) (hmem
     split at e
     · exact hmem _ _ _ _ _ _ hs e
     · by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact key _ e rfl rfl rfl
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact key _ e rfl rfl rfl
 
 theorem passStep_g {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemG mem) (hpass : PassG pass) :

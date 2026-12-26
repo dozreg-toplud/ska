@@ -252,14 +252,14 @@ theorem sccFold_frame (nm : Bell → Option Nomm) (c : Bell) : ∀ (l : List Bel
       rw [he] at h
       simp only [Option.map_some] at h
       rw [sccFold_frame nm c l _ f' (fun hm => hc (List.mem_cons_of_mem _ hm)) h]
-      exact if_neg (fun (e : c = b) => hc (by rw [e]; exact List.mem_cons_self))
+      exact ite_eq_right (fun (e : c = b) => hc (by rw [e]; exact List.mem_cons_self))
 
 /-- One SCC of the loop writes at its members only. -/
 theorem sccStep_frame (nm : Bell → Option Nomm) (c : Bell) (ft ft' : FlagTab) (scc : List Bell) (hc : c ∉ scc)
     (h : sccStep nm ft scc = some ft') : ft' c = ft c := by
   unfold sccStep at h
   rw [sccFold_frame nm c scc _ ft' hc h]
-  exact if_neg hc
+  exact ite_eq_right hc
 
 /-- **The SCC loop writes at the members of its SCCs only.** -/
 theorem sccLoop_frame (nm : Bell → Option Nomm) (c : Bell) : ∀ (l : List (List Bell)) (ft ft' : FlagTab),

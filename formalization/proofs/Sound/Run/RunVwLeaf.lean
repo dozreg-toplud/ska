@@ -96,8 +96,8 @@ theorem filter_flatMap_ite {α β : Type} (p : α → Bool) (f : α → List β)
   | a :: l => by
     rw [List.filter_cons, List.flatMap_cons]
     by_cases h : p a = true
-    · rw [if_pos h, if_pos h, List.flatMap_cons, filter_flatMap_ite p f l]
-    · rw [if_neg h, if_neg h, filter_flatMap_ite p f l]
+    · rw [ite_eq_left h, ite_eq_left h, List.flatMap_cons, filter_flatMap_ite p f l]
+    · rw [ite_eq_right h, ite_eq_right h, filter_flatMap_ite p f l]
       rfl
 
 theorem flatMap_congr_mem {α β : Type} {f g : α → List β} :
@@ -180,9 +180,9 @@ theorem SrcAp.entsEq {ents ents' F : List (LazyEnt LS)} {s s' : GenSf TM}
     obtain ⟨e, he0, hx0⟩ := List.mem_flatMap.1 hx
     unfold softF at hx0
     by_cases hb : (softHome s e.o == some c.head) = true
-    · rw [if_pos hb] at hx0
+    · rw [ite_eq_left hb] at hx0
       exact h o c hc' q hq e (List.mem_append_left _ he0) (by simpa using hb) hx0
-    · rw [if_neg hb] at hx0
+    · rw [ite_eq_right hb] at hx0
       cases hx0
   · exact h o c hc' q hq e' (List.mem_append_right _ he) (by rw [← hF e' he]; exact hh) hm
 
@@ -549,10 +549,10 @@ theorem viewE_emitS_if {s0 : GenSf TM} (b : Blob) {F : List (LazyEnt LS)} (hok0 
     obtain ⟨bh, hbh, _, _⟩ := (hok0.dom.shape o c hc').head
     exact Nat.ne_of_lt (hok0.lab _ _ hbh).1
   by_cases hk : k = s0.g.bo
-  · rw [if_pos hk, hk]
+  · rw [ite_eq_left hk, hk]
     exact viewE_emitS_new F s0 b h0 (entOwn_nil (fun e he => Nat.ne_of_lt (hF0 e he))) (entSoft_nil hhead)
       (reqOps_nil hhead)
-  · rw [if_neg hk, viewE_emitS_old F s0 b hk]
+  · rw [ite_eq_right hk, viewE_emitS_old F s0 b hk]
 
 /-- No block of the view jumps to `bo-gen`. -/
 theorem viewE_noJmpBo {s0 : GenSf TM} {F : List (LazyEnt LS)} (hok0 : StOK s0) :

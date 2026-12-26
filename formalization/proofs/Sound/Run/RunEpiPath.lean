@@ -197,7 +197,7 @@ theorem PFr.of_lt {s s' : GenSf TM} (hok : StOK s)
 
 /-- The path frame of an `+emit`. -/
 theorem PFr.emit {s : GenSf TM} (hok : StOK s) (b : Blob) : PFr s.g.bo s (emitS s b) :=
-  PFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]) (fun _ _ => rfl)
+  PFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt ho)]) (fun _ _ => rfl)
 
 /-! ## 3. The ways from `then.nex` -/
 
@@ -279,7 +279,7 @@ theorem BornP.emit {n : Nat} {s : GenSf TM} {th0 : Nat} (hok : StOK s) (h0 : Bor
   · have hyt : y ∈ finTargets b.fin := by
       rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c1, hc1, _, _⟩
       · have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) s.g.bo = some b0 := hb0
-        rw [HoonMap.get_put, if_pos rfl] at hb0'
+        rw [HoonMap.get_put, ite_eq_left rfl] at hb0'
         cases hb0'
         exact ht
       · have hc1' : HoonMap.get s.soft s.g.bo = some c1 := hc1
@@ -367,7 +367,7 @@ theorem EJ.emit {s : GenSf TM} (hok : StOK s) {T : Nat → Prop} (b : Blob)
   have hold : ∀ u t, u < s.g.bo → Edge (emitS s b) u t → Edge s u t := by
     intro u t hu he
     rcases he with ⟨b', j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
-    · rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hu)] at hb'
+    · rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt hu)] at hb'
       exact Or.inl ⟨b', j, hb', hj, e⟩
     · exact Or.inr ⟨c, hc, hk, e⟩
   refine ⟨fun _ => none, ⟨fun u t hu he => ?_, (fun _ _ _ _ hc _ => by cases hc), fun u t hu _ he => ?_,
@@ -391,7 +391,7 @@ theorem EJ.emit {s : GenSf TM} (hok : StOK s) {T : Nat → Prop} (b : Blob)
       cases hc'
   · have hy := (Edge.lt hok he).1
     rcases he with ⟨b', j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
-    · exact Or.inl ⟨b', j, by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hy)]; exact hb', hj, e⟩
+    · exact Or.inl ⟨b', j, by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt hy)]; exact hb', hj, e⟩
     · exact Or.inr ⟨c, hc, hk, e⟩
 
 /-- The frame of the edges when the two states have the same edges. -/
@@ -449,7 +449,7 @@ theorem EJ.cut {s s' : GenSf TM} (hok : ELt s) (o : Nat) (bo : Blob) (hbo : Hoon
     fun hc hk e => Or.inr ⟨_, by rw [← hso]; exact hc, hk, e⟩
   obtain ⟨h, hdef⟩ : ∃ h : Nat → Option Nat,
       ∀ t, h t = if s.g.bo ≤ t ∧ ∃ y, Edge s' y t then some o else none := ⟨_, fun _ => rfl⟩
-  have H1 : ∀ t, s.g.bo ≤ t → (∃ y, Edge s' y t) → h t = some o := fun t h1 h2 => by rw [hdef, if_pos ⟨h1, h2⟩]
+  have H1 : ∀ t, s.g.bo ≤ t → (∃ y, Edge s' y t) → h t = some o := fun t h1 h2 => by rw [hdef, ite_eq_left ⟨h1, h2⟩]
   have H2 : ∀ t c, h t = some c → c = o ∧ ∃ y, Edge s' y t := fun t c hc => by
     rw [hdef] at hc
     split at hc
@@ -641,13 +641,13 @@ theorem EJ.trans {n n1 : Nat} {s s1 s' : GenSf TM} {T T' : Nat → Prop} (h1 : E
       (match f2 u with
         | none => none
         | some c => if c < n then some c else f1 c) := ⟨_, fun _ => rfl⟩
-  have F1 : ∀ t, t < n1 → h t = f1 t := fun t ht => by rw [hdef, if_pos ht]
+  have F1 : ∀ t, t < n1 → h t = f1 t := fun t ht => by rw [hdef, ite_eq_left ht]
   have F2 : ∀ t c, n1 ≤ t → f2 t = some c → c < n → h t = some c := fun t c ht hf hc => by
-    rw [hdef, if_neg (by omega), hf]; exact if_pos hc
+    rw [hdef, ite_eq_right (by omega), hf]; exact ite_eq_left hc
   have F3 : ∀ t c, n1 ≤ t → f2 t = some c → n ≤ c → h t = f1 c := fun t c ht hf hc => by
-    rw [hdef, if_neg (by omega), hf]; exact if_neg (by omega)
+    rw [hdef, ite_eq_right (by omega), hf]; exact ite_eq_right (by omega)
   have F4 : ∀ t, n1 ≤ t → f2 t = none → h t = none := fun t ht hf => by
-    rw [hdef, if_neg (by omega), hf]
+    rw [hdef, ite_eq_right (by omega), hf]
   refine ⟨h, ⟨fun u t hu he => ?_, fun u t c hu hc he => ?_, fun u t hu hc he => ?_, fun u c hu hc => ?_,
     fun y t he => ?_⟩⟩
   · rcases H2.old u t (by omega) he with ⟨ht, he1⟩ | ⟨ht, hf⟩

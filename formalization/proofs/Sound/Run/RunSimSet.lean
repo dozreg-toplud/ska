@@ -44,7 +44,7 @@ theorem AgreeD.put {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (d : Nat
 theorem AboveD.put (D : Nat → Prop) (m : Regs) (d : Nat) (u : Option Noun) (hd : D d) :
     AboveD D m (HoonMap.put m d u) := by
   intro x hx
-  rw [HoonMap.get_put, if_neg (fun e => hx (by rw [e]; exact hd))]
+  rw [HoonMap.get_put, ite_eq_right (fun e => hx (by rw [e]; exact hd))]
 
 theorem read_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') {s : Nat} (hs : D s) : read s m' = read s m := by
   unfold read; rw [h s hs]

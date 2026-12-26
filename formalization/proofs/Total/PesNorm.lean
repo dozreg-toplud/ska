@@ -75,7 +75,7 @@ theorem toStraightF_need {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned :
     | some x =>
       have hx : x.1 = needToOrd ned := by
         unfold rewriteInput at hin
-        simp only [if_true] at hin
+        simp only [ite_true] at hin
         exact rewriteInputGo_shape _ ned _ x.1 x.2 hin
       rw [hin] at h
       simp only [Option.bind_some] at h

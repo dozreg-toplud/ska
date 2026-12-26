@@ -171,7 +171,7 @@ theorem splitLokS_ret (lok : LS) (h0 : 0 ∉ HoonSet.toList lok) :
     have hr : 0 ∉ r := fun e => h0 (List.mem_cons_of_mem _ e)
     obtain ⟨h, t⟩ := acc
     rw [List.foldl_cons]
-    simp only [Option.bind_some, if_neg hx]
+    simp only [Option.bind_some, ite_eq_right hx]
     split
     · exact ih _ ha hr
     · rename_i h13
@@ -227,10 +227,10 @@ theorem lazeSplit_ret {n : Nat} {laz : Laze LS} (h : LazeOK n laz) :
   rw [es]
   simp only [Option.bind_some]
   by_cases hemp : laz.ents.isEmpty = true
-  · rw [if_pos hemp]
+  · rw [ite_eq_left hemp]
     exact ⟨_, _, rfl, ⟨ha, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩,
       ⟨hb, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩
-  · rw [if_neg hemp]
+  · rw [ite_eq_right hemp]
     obtain ⟨hs, ehs, q1, q2⟩ := halves_ret lazeSplitSure (fun s hs => lazeSplitSure_ret hs) h.ent
     refine ⟨_, _, by rw [ehs]; rfl, ⟨ha, fun e he => (q1 e he).1, wayFn_sub h.way fun e he => (q1 e he).2⟩,
       ⟨hb, fun e he => (q2 e he).1, wayFn_sub h.way fun e he => (q2 e he).2⟩, fun e he => (q1 e he).2,
@@ -297,8 +297,8 @@ theorem intoLokS_ret {axe : Nat} (ha : axe ≠ 0) (lok : LS) (h0 : 0 ∉ HoonSet
       | some u =>
         have hu := gep_some_ne hg
         by_cases hu1 : u = 1
-        · simp only [if_pos hu1]; exact ih _ hk hr
-        · simp only [if_neg hu1]
+        · simp only [ite_eq_left hu1]; exact ih _ hk hr
+        · simp only [ite_eq_right hu1]
           exact ih _ ⟨(by rw [HoonSet.mem_put]; rintro (e | e); exact hu e.symm; exact hk.1 e), hk.2⟩ hr
 
 theorem foldTack_norm : ∀ (tack : List (Bool × NeedOrd)) (acc : NeedOrd), NormO acc → (∀ e ∈ tack, NormO e.2) →
@@ -325,10 +325,10 @@ theorem intoGo_ret : ∀ (axe : Nat) (ned : NeedOrd) (tack : List (Bool × NeedO
   induction axe using Nat.strongRecOn with
   | _ axe ih =>
     intro ned tack ha hn ht
-    rw [intoGo]
+    rw [intoGo.eq_def]
     by_cases h1 : axe = 1
-    · rw [if_pos h1]; exact ⟨_, _, rfl, hn, foldTack_norm tack _ (by simp [NormO]) ht⟩
-    · rw [if_neg h1, if_neg ha]
+    · rw [ite_eq_left h1]; exact ⟨_, _, rfl, hn, foldTack_norm tack _ (by simp [NormO]) ht⟩
+    · rw [ite_eq_right h1, ite_eq_right ha]
       have hlt : mas axe < axe := mas_lt axe (by omega)
       have hm : mas axe ≠ 0 := mas_ne0 (by omega)
       cases ned with
@@ -362,7 +362,7 @@ theorem lazeIntoSure_ret {axe : Nat} (ha : axe ≠ 0) {s : SureO LS} (h : SureOK
     · exact ⟨_, _, rfl, h.1, by simp [NormO]⟩
     · exact intoGo_ret axe s.ned [] ha h.1 (fun _ he => nomatch he)
   obtain ⟨nd, nr, en, h3, h4⟩ := hn
-  exact ⟨_, _, by unfold lazeIntoSure; rw [if_neg ha, el]; simp only [Option.bind_some, en]; rfl, ⟨h3, h1⟩,
+  exact ⟨_, _, by unfold lazeIntoSure; rw [ite_eq_right ha, el]; simp only [Option.bind_some, en]; rfl, ⟨h3, h1⟩,
     ⟨h4, h2⟩⟩
 
 /-- **`+laze-into` returns** at an axis that is not 0. -/
@@ -374,10 +374,10 @@ theorem lazeInto_ret {n axe : Nat} (hax : axe ≠ 0) {laz : Laze LS} (h : LazeOK
   rw [es]
   simp only [Option.bind_some]
   by_cases hemp : laz.ents.isEmpty = true
-  · rw [if_pos hemp]
+  · rw [ite_eq_left hemp]
     exact ⟨_, _, rfl, ⟨ha, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩,
       ⟨hb, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩
-  · rw [if_neg hemp]
+  · rw [ite_eq_right hemp]
     obtain ⟨hs, ehs, q1, q2⟩ := halves_ret (lazeIntoSure axe) (fun s hs => lazeIntoSure_ret hax hs) h.ent
     refine ⟨_, _, by rw [ehs]; rfl, ⟨ha, fun e he => (q1 e he).1, wayFn_sub h.way fun e he => (q1 e he).2⟩,
       ⟨hb, fun e he => (q2 e he).1, wayFn_sub h.way fun e he => (q2 e he).2⟩, fun e he => (q1 e he).2,
@@ -393,8 +393,8 @@ theorem fromOrd_ret : ∀ (axe : Nat) (ned : NeedOrd), axe ≠ 0 → NormO ned �
     intro ned ha hn hne
     rw [fromOrd]
     by_cases h1 : axe = 1
-    · rw [if_pos h1]; exact ⟨_, rfl, hn, hne⟩
-    · rw [if_neg h1, if_neg ha]
+    · rw [ite_eq_left h1]; exact ⟨_, rfl, hn, hne⟩
+    · rw [ite_eq_right h1, ite_eq_right ha]
       obtain ⟨x, ex, nx, xne⟩ := ih _ (mas_lt axe (by omega)) ned (mas_ne0 (by omega)) hn hne
       split
       · exact ⟨_, by rw [ex]; rfl, by simp only [NormO]; exact ⟨fun h => xne h.1, nx, trivial⟩, by simp⟩
@@ -403,9 +403,9 @@ theorem fromOrd_ret : ∀ (axe : Nat) (ned : NeedOrd), axe ≠ 0 → NormO ned �
 theorem fromSureS_ret {ax : Nat} (hax : 2 ≤ ax) {s : SureO LS} (h : SureOK s) :
     ∃ s', fromSureS ax s = some s' ∧ SureOK s' ∧ sureEmptyO s' = false := by
   unfold fromSureS
-  rw [if_neg (by omega), if_neg (show ¬ 0 ∈ HoonSet.toList s.lok from h.2)]
+  rw [ite_eq_right (by omega), ite_eq_right (show ¬ 0 ∈ HoonSet.toList s.lok from h.2)]
   by_cases hn : s.ned = NeedOrd.none
-  · rw [if_pos hn, if_neg (by omega)]
+  · rw [ite_eq_left hn, ite_eq_right (by omega)]
     refine ⟨_, rfl, ⟨by simp [NormO], ?_⟩, ?_⟩
     · dsimp only
       split
@@ -423,7 +423,7 @@ theorem fromSureS_ret {ax : Nat} (hax : 2 ≤ ax) {s : SureO LS} (h : SureOK s) 
         have h1 := hs2 _ ((zmem_setRun _ _ _).2 ⟨x, hx, rfl⟩)
         have h2 := setRun_ge hax h.2 _ ((zmem_setRun _ _ _).2 ⟨x, hx, rfl⟩)
         omega
-  · rw [if_neg hn]
+  · rw [ite_eq_right hn]
     obtain ⟨n, en, nn, nne⟩ := fromOrd_ret ax s.ned (by omega) h.1 hn
     refine ⟨_, by rw [en]; rfl, ⟨nn, fun h0 => by have := setRun_ge hax h.2 0 h0; omega⟩, ?_⟩
     simp [sureEmptyO, nne]
@@ -514,13 +514,13 @@ theorem lazeCopy_ret {n : Nat} (sofs : LS) {a b : Laze LS} (ha : LazeOK n a) (hb
   unfold lazeCopy
   dsimp only
   by_cases h2 : b.ents.isEmpty = true
-  · rw [if_pos h2]
+  · rw [ite_eq_left h2]
     exact ⟨_, rfl, ⟨hsur, ha.ent, ha.way⟩, fun e he => FromG.mem (List.mem_append_left _ he)⟩
-  · rw [if_neg h2]
+  · rw [ite_eq_right h2]
     by_cases h1 : a.ents.isEmpty = true
-    · rw [if_pos h1]
+    · rw [ite_eq_left h1]
       exact ⟨_, rfl, ⟨hsur, hb.ent, hb.way⟩, fun e he => FromG.mem (List.mem_append_right _ he)⟩
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       obtain ⟨ms, ems, q⟩ := mapM_some (lazeMergeEnt sofs b.ents) (fun y => EntOK n y ∧ FromG a.ents y) a.ents
         (fun e he => by
           obtain ⟨e', ee, q1, q2, q3⟩ := lazeMergeEnt_ret sofs (ha.ent e he) hb.ent (fun m hm => hc e he m hm)
@@ -566,9 +566,9 @@ theorem lazeBound_ok {i : Nat} {lf : Laze LS} (h : LazeOK i lf) :
     LazeOK (i + 1) (lazeBound i lf) ∧ ∀ e ∈ (lazeBound i lf).ents, e.o = i ∨ e ∈ lf.ents := by
   unfold lazeBound lazeEntIf
   by_cases hs : sureEmptyO lf.sure = true
-  · rw [if_pos hs]
+  · rw [ite_eq_left hs]
     exact ⟨⟨sureOK_bunt, fun e he => (h.ent e he).mono (Nat.le_succ i), h.way⟩, fun e he => Or.inr he⟩
-  · rw [if_neg hs]
+  · rw [ite_eq_right hs]
     refine ⟨lazeOK_cons h.sure (by simpa using hs) (Nat.lt_succ_self i) h.ent h.way, ?_⟩
     intro e he
     rcases List.mem_cons.1 he with rfl | he
@@ -582,8 +582,8 @@ theorem lazePast_ret {env : ShapeEnv} {laz : Laze LS} {nom : Nomm} {st : RSt LS}
       ∀ e ∈ l.ents, st.idg ≤ e.o ∨ e ∈ laz.ents) := by
   unfold lazePast
   by_cases hs : sureEmptyO laz.sure = true
-  · rw [if_pos hs]; exact SR.pure ⟨Nat.le_refl _, h, fun e he => Or.inr he⟩
-  · rw [if_neg hs]
+  · rw [ite_eq_left hs]; exact SR.pure ⟨Nat.le_refl _, h, fun e he => Or.inr he⟩
+  · rw [ite_eq_right hs]
     obtain ⟨b, eb⟩ := hh
     refine SR.bind (SR.lift eb (Q := fun a st' => b = a ∧ st = st') ⟨rfl, rfl⟩) ?_
     rintro _ _ ⟨rfl, rfl⟩
@@ -613,14 +613,14 @@ theorem lazePastIf_ret {env : ShapeEnv} {laz : Laze LS} {nom : Nomm} {st : RSt L
   have hk : SR (if HoonSet.small laz.sure.lok then shLiftS (soundS env nom laz.sure.ned) else Pure.pure false :
       SM LS Bool) st (fun keep st' => st = st' ∧ (keep = false → sureEmptyO laz.sure = false)) := by
     by_cases hs : HoonSet.small laz.sure.lok = true
-    · rw [if_pos hs]
+    · rw [ite_eq_left hs]
       obtain ⟨b, eb⟩ := hh laz.sure.ned
       refine SR.lift eb ⟨rfl, fun hb => ?_⟩
       subst hb
       have hne : laz.sure.ned ≠ NeedOrd.none := fun e => by
         rw [e, soundS_none] at eb; cases eb
       simp [sureEmptyO, hne]
-    · rw [if_neg hs]
+    · rw [ite_eq_right hs]
       exact SR.pure ⟨rfl, fun _ => by simp [sureEmptyO, hs]⟩
   refine SR.bind hk ?_
   rintro keep _ ⟨rfl, hkeep⟩
@@ -1515,15 +1515,15 @@ theorem needOrdEdit_some : ∀ (axe : Nat) (ned : NeedOrd), axe ≠ 0 → ∃ e,
     intro ned ha
     rw [needOrdEdit.eq_def]
     by_cases h1 : axe = 1
-    · rw [if_pos h1]; exact ⟨_, rfl⟩
-    · rw [if_neg h1]
+    · rw [ite_eq_left h1]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right h1]
       cases ned with
       | none => exact ⟨_, rfl⟩
       | this => exact ⟨_, rfl⟩
       | lax _ _ => exact ⟨_, rfl⟩
       | pair h t =>
         dsimp only
-        rw [dif_neg (by omega)]
+        rw [dite_eq_right (by omega)]
         split
         · obtain ⟨e, ee⟩ := ih _ (mas_lt axe (by omega)) h (mas_ne0 (by omega))
           exact ⟨_, by rw [ee]; rfl⟩
@@ -1531,7 +1531,7 @@ theorem needOrdEdit_some : ∀ (axe : Nat) (ned : NeedOrd), axe ≠ 0 → ∃ e,
           exact ⟨_, by rw [ee]; rfl⟩
       | both h t =>
         dsimp only
-        rw [dif_neg (by omega)]
+        rw [dite_eq_right (by omega)]
         split
         · obtain ⟨e, ee⟩ := ih _ (mas_lt axe (by omega)) h (mas_ne0 (by omega))
           exact ⟨_, by rw [ee]; rfl⟩
@@ -1586,7 +1586,7 @@ theorem sfAt_some {cod : Bell → Option Nomm} {dep : Nat} {rec : Nomm → NeedO
       cases ned <;> simp only [sfAt] <;> first
         | exact ⟨_, rfl⟩
         | (rcases hb with h0 | ⟨m, em, hm⟩
-           · rw [if_pos h0]; exact ⟨_, rfl⟩
+           · rw [ite_eq_left h0]; exact ⟨_, rfl⟩
            · split
              · exact ⟨_, rfl⟩
              · rw [em]; exact hm _)

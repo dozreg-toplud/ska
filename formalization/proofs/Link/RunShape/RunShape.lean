@@ -304,7 +304,7 @@ theorem softTest_cases {cod : CodeTab} {p q : Nomm} {b : Bell} {k : Option Noun}
   | true => rw [h1'] at h; simp at h; exact .inl ⟨rfl, h⟩
   | false =>
     rw [h1'] at h
-    simp only [Bool.false_eq_true, if_false] at h
+    simp only [Bool.false_eq_true, ite_false] at h
     have h2' : orB (needSoft ned sur b.less) (orB (hinted cod.pure p) (hinted cod.pure q)) = some r := h
     rcases e1 : needSoft ned sur b.less with _ | _ | _ <;> rw [e1] at h2'
     · cases h2'
@@ -411,7 +411,7 @@ theorem walk_n0 (ax : Nat) : 𝕎 (.n0 ax) := by
   · subst h0; cases h; cases goal <;> link_eval_encoded
   by_cases h1 : ax = 1
   · subst h1; cases h; cases goal <;> link_eval_encoded
-  rw [if_neg h0, if_neg h1] at h
+  rw [ite_eq_right h0, ite_eq_right h1] at h
   obtain ⟨h2, h3⟩ := shLift_some h
   obtain ⟨r, s'⟩ := rs; subst h3
   cases goal <;> (have f := D.ffrom (lib := lib) h2 s' c; link_eval_encoded)
@@ -425,11 +425,11 @@ theorem walk_n3 (p : Nomm) (ihp : 𝕎 p) : 𝕎 (.n3 p) := by
     have fn := D.fnoneq (lib := lib) l s c
     cases hn : noneEq l with
     | true =>
-      rw [hn] at fn h; simp only [if_true] at h ⊢
+      rw [hn] at fn h; simp only [ite_true] at h ⊢
       refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
       link_door D; rw [D.enter]; link_eval_encoded
     | false =>
-      rw [hn] at fn h; simp only [Bool.false_eq_true, if_false] at h ⊢
+      rw [hn] at fn h; simp only [Bool.false_eq_true, ite_false] at h ⊢
       refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
       link_door D; rw [D.enter]; link_eval_encoded
   | pick =>
@@ -560,10 +560,10 @@ theorem walk_n6 (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r) : �
     dsimp only [sixShape] at h ⊢
     cases hn : noneEq (⟨SureO.bunt, laz.ents⟩ : Laze LS) with
     | true =>
-      simp only [hn, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+      simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
       exact six _ _ (.inr (.inr ⟨laz, rfl, hn, rfl⟩)) s c rs hP h
     | false =>
-      simp only [hn, Bool.not_false, if_true] at h ⊢
+      simp only [hn, Bool.not_false, ite_true] at h ⊢
       replace h := sm_bind.mp h; obtain ⟨st, s1, h1, h⟩ := h
       cases h1
       replace h := sm_bind.mp h; obtain ⟨ler, s2, h2, h⟩ := h
@@ -618,14 +618,14 @@ theorem walk_n11s (tag : Nat) (q : Nomm) (body : Noun) (ihq : 𝕎 q) : 𝕎 (.n
   simp only [runShape, lazePastIf_envS] at h ⊢
   cases ht : hintStatic tag with
   | false =>
-    simp only [ht, Bool.not_false, if_true] at h ⊢
+    simp only [ht, Bool.not_false, ite_true] at h ⊢
     refine armGrow_run (ihq _ s c rs hP h) fun c' r1 gul tr => ?_
     have h' := (hintStatic_false_iff tag).mp ht
     obtain ⟨t1, t2⟩ := h'
     link_door D; rw [D.enter]
     cases goal <;> link_eval_encoded
   | true =>
-    simp only [ht, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+    simp only [ht, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
     replace h := sm_bind.mp h; obtain ⟨gol, s1, h1, h⟩ := h
     replace h := sm_bind.mp h; obtain ⟨lf, s2, h2, h⟩ := h
     replace h := sm_bind.mp h; obtain ⟨i, s3, h3, h⟩ := h
@@ -644,20 +644,20 @@ theorem walk_n11d (tag : Nat) (hn q : Nomm) (body : Noun) (ihh : 𝕎 hn) (ihq :
   simp only [runShape, lazePastIf_envS] at h ⊢
   cases ht : hintDynamic tag with
   | false =>
-    simp only [ht, Bool.not_false, if_true] at h ⊢
+    simp only [ht, Bool.not_false, ite_true] at h ⊢
     have h' := (hintDynamic_false_iff tag).mp ht
     replace h := sm_bind.mp h; obtain ⟨lf, s1, h1, h⟩ := h
     refine armGrow_bind L (W.mono q _) (ihq _ s c _ hP h1) fun c1 hP1 r1 => ?_
     have fs := D.fsafeN (lib := lib) hn
     cases hs : safeNomm hn with
     | true =>
-      simp only [hs, if_true] at h fs ⊢
+      simp only [hs, ite_true] at h fs ⊢
       refine armGrow_const L hP1 h fun gul tr => ?_
       cases h
       link_door D; rw [D.enter]
       cases goal <;> link_eval_encoded
     | false =>
-      simp only [hs, Bool.false_eq_true, if_false] at h fs ⊢
+      simp only [hs, Bool.false_eq_true, ite_false] at h fs ⊢
       replace h := sm_bind.mp h; obtain ⟨lf', s2, h2, h⟩ := h
       replace h := sm_bind.mp h; obtain ⟨lt, s3, h3, h⟩ := h
       refine armGrow_bind_const L h2 hP1 ?_
@@ -670,7 +670,7 @@ theorem walk_n11d (tag : Nat) (hn q : Nomm) (body : Noun) (ihh : 𝕎 hn) (ihq :
       link_door D; rw [D.enter]
       cases goal <;> link_eval_encoded
   | true =>
-    simp only [ht, Bool.not_true, Bool.false_eq_true, if_false] at h ⊢
+    simp only [ht, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
     replace h := sm_bind.mp h; obtain ⟨gol, s1, h1, h⟩ := h
     replace h := sm_bind.mp h; obtain ⟨lf, s2, h2, h⟩ := h
     replace h := sm_bind.mp h; obtain ⟨i, s3, h3, h⟩ := h
@@ -746,13 +746,13 @@ theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihq : �
   link_door D
   cases hs : safeFolFol q with
   | true =>
-    simp only [hs, if_true] at h fsf ⊢
+    simp only [hs, ite_true] at h fsf ⊢
     refine armGrow_const L hP h ?_
     cases h
     intro gul t
     unfold qS nodeQ; link_eval_encoded
   | false =>
-    simp only [hs, Bool.false_eq_true, if_false] at h fsf ⊢
+    simp only [hs, Bool.false_eq_true, ite_false] at h fsf ⊢
     refine armGrow_run (ihq _ s1 c _ hP h) fun c' r1 gul t => ?_
     unfold qS nodeQ; link_eval_encoded
 
@@ -778,11 +778,11 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
   link_door D
   cases dr with
   | true =>
-    simp only [if_true] at h4 ⊢
+    simp only [ite_true] at h4 ⊢
     refine armGrow_run (ihp _ s3 c1 _ hP1 h4) fun c' r1 gul t => ?_
     unfold qS nodeP; link_eval_encoded
   | false =>
-    simp only [Bool.false_eq_true, if_false] at h4 ⊢
+    simp only [Bool.false_eq_true, ite_false] at h4 ⊢
     replace h4 := sm_bind.mp h4; obtain ⟨ned, s5, h7, h4⟩ := h4
     replace h4 := sm_bind.mp h4; obtain ⟨sof, s6, h8, h4⟩ := h4
     obtain ⟨h8a, h8b⟩ := shLift_some h8
@@ -804,7 +804,7 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
         · subst e; exact h8a
       cases sof with
       | false =>
-        simp only [subSoft, Bool.not_false, if_true] at h4 ⊢
+        simp only [subSoft, Bool.not_false, ite_true] at h4 ⊢
         refine armGrow_run (ihp _ s6 c2 _ hP2 h4) fun c' r1 gul t => ?_
         have fcs := D.fcsure (lib := lib) b s6 c2
         rcases softTest_cases h8c with ⟨t1, e1⟩ | ⟨t1, t2, e1⟩ | ⟨t1, t2, t3, e1⟩ | ⟨t1, t2, t3, t4⟩
@@ -818,7 +818,7 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
           have g4 := D.fhint (lib := lib) t4
           rcases hn with ⟨x, y, rfl, rfl, rfl⟩ | ⟨rfl | ⟨a, rfl⟩, fn⟩ <;> (unfold qS nodeP; link_eval_encoded)
       | true =>
-        simp only [subSoft, Bool.not_true, Bool.false_eq_true, if_false] at h4 ⊢
+        simp only [subSoft, Bool.not_true, Bool.false_eq_true, ite_false] at h4 ⊢
         replace h4 := sm_bind.mp h4; obtain ⟨i, s7, h9, h4⟩ := h4
         replace h4 := sm_bind.mp h4; obtain ⟨u, s8, h10, h4⟩ := h4
         replace h4 := sm_bind.mp h4; obtain ⟨en, s9, h11, h4⟩ := h4
@@ -920,7 +920,7 @@ theorem walk_n2 (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
   intro goal s c rs hP h
   have hjet : ∀ e, (envS cod kon (nd e) (su e)).jet b = false := fun _ => rfl
   have hsu : ∀ e, (envS cod kon (nd e) (su e)).sure b = su e b := fun _ => rfl
-  simp only [runShape_n2, hjet, hsu, Bool.false_eq_true, if_false] at h ⊢
+  simp only [runShape_n2, hjet, hsu, Bool.false_eq_true, ite_false] at h ⊢
   replace h := sm_bind.mp h; obtain ⟨pu, s1, h1, h⟩ := h
   obtain ⟨h1a, h1b⟩ := shLift_some h1
   dsimp only at h1a h1b; subst h1b
@@ -1015,11 +1015,11 @@ theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Nou
             { s2 with idg := s2.idg + 1 })))))) := by
     cases kn with
     | true =>
-      simp only [if_true] at h5 ⊢
+      simp only [ite_true] at h5 ⊢
       refine armGrow_const L hP1 h5 ?_
       cases h5; exact ⟨rfl, .inl ⟨trivial, rfl, rfl⟩⟩
     | false =>
-      simp only [Bool.false_eq_true, if_false] at h5 ⊢
+      simp only [Bool.false_eq_true, ite_false] at h5 ⊢
       obtain ⟨h5a, h5b⟩ := shLift_some h5
       dsimp only at h5a h5b; subst h5b
       exact armGrow_run (hleaf b _ c1 ned hP1 h5a) fun c' r => ⟨rfl, .inr ⟨trivial, r⟩⟩
@@ -1041,7 +1041,7 @@ theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Nou
   link_door D; rw [D.enter]
   cases snd with
   | true =>
-    simp only [if_true] at h7
+    simp only [ite_true] at h7
     cases h7
     rcases r2 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, r2⟩
     · obtain ⟨w, rfl⟩ := Option.isSome_iff_exists.mp hvk
@@ -1050,7 +1050,7 @@ theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Nou
       subst hv0
       cases goal <;> link_eval_encoded
   | false =>
-    simp only [Bool.false_eq_true, if_false] at h7
+    simp only [Bool.false_eq_true, ite_false] at h7
     replace h7 := sm_bind.mp h7; obtain ⟨j, s10, h11, h7⟩ := h7
     replace h7 := sm_bind.mp h7; obtain ⟨u, s11, h12, h7⟩ := h7
     replace h7 := sm_bind.mp h7; obtain ⟨en, s12, h13, h7⟩ := h7

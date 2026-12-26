@@ -36,11 +36,11 @@ theorem coleCohM_put {c : ColeM κ ρ} {b : κ} (r : ρ) (h : ColeCohM c) (hb : 
   by_cases e : b' = b
   · subst e
     by_cases er : r' = r
-    · subst er; simp only [if_true, true_iff]; exact ⟨_, rfl, by simp⟩
+    · subst er; simp only [ite_true, true_iff]; exact ⟨_, rfl, by simp⟩
     · have h1 := h b' r'
       simp only [FinMap.get] at hb h1
       rw [hb] at h1
-      simp only [er, if_false, if_true, Option.some.injEq]
+      simp only [er, ite_false, ite_true, Option.some.injEq]
       constructor
       · intro hh; exact absurd hh.symm er
       · intro hh; exact absurd (h1.2 hh) (by simp)
@@ -48,7 +48,7 @@ theorem coleCohM_put {c : ColeM κ ρ} {b : κ} (r : ρ) (h : ColeCohM c) (hb : 
     · subst er
       have h1 := h b' r'
       simp only [FinMap.get] at h1
-      simp only [e, if_false, if_true]
+      simp only [e, ite_false, ite_true]
       constructor
       · intro hc
         obtain ⟨S, hS, hSb⟩ := h1.1 hc
@@ -56,13 +56,13 @@ theorem coleCohM_put {c : ColeM κ ρ} {b : κ} (r : ρ) (h : ColeCohM c) (hb : 
         simp [e, hS, hSb]
       · rintro ⟨S, hS, hSb⟩
         cases hS
-        simp only [e, if_false] at hSb
+        simp only [e, ite_false] at hSb
         rcases hbk : c.back.1 r' with _ | S0
         · rw [hbk] at hSb; exact absurd hSb (by show (none : Option Unit) ≠ some (); simp)
         · rw [hbk] at hSb; exact h1.2 ⟨S0, hbk, hSb⟩
     · have h1 := h b' r'
       simp only [FinMap.get] at h1
-      simp only [e, er, if_false]
+      simp only [e, er, ite_false]
       exact h1
 
 end Compiler

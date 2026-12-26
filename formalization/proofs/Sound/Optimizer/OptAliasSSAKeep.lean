@@ -36,7 +36,7 @@ theorem fidx_len (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat), (l.filter 
     by_cases ha : p a = true
     · rw [List.filter_cons_of_pos ha, List.length_cons] at h
       obtain ⟨j, rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-      simp only [ha, if_true, List.length_cons]
+      simp only [ha, ite_true, List.length_cons]
       rw [fidx_len p l j (by omega)]
     · rw [List.filter_cons_of_neg ha] at h
       simp only [ha, List.length_cons]
@@ -51,9 +51,9 @@ theorem fidx_head (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat),
     · rw [List.filter_cons_of_pos ha]
       cases j with
       | zero => simp [ha]
-      | succ j => simp only [ha, if_true, List.drop_succ_cons]; exact fidx_head p l j
+      | succ j => simp only [ha, ite_true, List.drop_succ_cons]; exact fidx_head p l j
     · rw [List.filter_cons_of_neg ha]
-      simp only [ha, Bool.false_eq_true, if_false, List.drop_succ_cons]; exact fidx_head p l j
+      simp only [ha, Bool.false_eq_true, ite_false, List.drop_succ_cons]; exact fidx_head p l j
 
 theorem fidx_drop (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat),
     (l.filter p).drop j = (l.drop (fidx p l j)).filter p
@@ -64,9 +64,9 @@ theorem fidx_drop (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat),
     · rw [List.filter_cons_of_pos ha]
       cases j with
       | zero => simp [ha]
-      | succ j => simp only [ha, if_true, List.drop_succ_cons]; exact fidx_drop p l j
+      | succ j => simp only [ha, ite_true, List.drop_succ_cons]; exact fidx_drop p l j
     · rw [List.filter_cons_of_neg ha]
-      simp only [ha, Bool.false_eq_true, if_false, List.drop_succ_cons]; exact fidx_drop p l j
+      simp only [ha, Bool.false_eq_true, ite_false, List.drop_succ_cons]; exact fidx_drop p l j
 
 theorem filt_defs (p : Pole → Bool) (hp : ∀ op, p op = false → aliasDst op = none) :
     ∀ l : List Pole, (l.filter p).filterMap aliasDst = l.filterMap aliasDst
@@ -86,10 +86,10 @@ theorem fidx_defs (p : Pole → Bool) (hp : ∀ op, p op = false → aliasDst op
       cases j with
       | zero => simp [ha]
       | succ j =>
-        simp only [ha, if_true, List.take_succ_cons, List.filterMap_cons]
+        simp only [ha, ite_true, List.take_succ_cons, List.filterMap_cons]
         rw [fidx_defs p hp l j]
     · rw [List.filter_cons_of_neg ha]
-      simp only [ha, Bool.false_eq_true, if_false, List.take_succ_cons, List.filterMap_cons]
+      simp only [ha, Bool.false_eq_true, ite_false, List.take_succ_cons, List.filterMap_cons]
       rw [hp a (by simpa using ha), fidx_defs p hp l j]
 
 theorem fidx_mono (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), j₁ ≤ j₂ → fidx p l j₁ ≤ fidx p l j₂
@@ -97,14 +97,14 @@ theorem fidx_mono (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), j
   | a :: l, j₁, j₂, h => by
     unfold fidx
     by_cases ha : p a = true
-    · simp only [ha, if_true]
+    · simp only [ha, ite_true]
       cases j₁ with
       | zero => cases j₂ <;> simp
       | succ j₁ =>
         cases j₂ with
         | zero => omega
         | succ j₂ => have := fidx_mono p l j₁ j₂ (by omega); simp only; omega
-    · simp only [ha, Bool.false_eq_true, if_false]
+    · simp only [ha, Bool.false_eq_true, ite_false]
       have := fidx_mono p l j₁ j₂ h; omega
 
 theorem fidx_lt_of (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), j₁ < j₂ → j₁ < (l.filter p).length →
@@ -114,7 +114,7 @@ theorem fidx_lt_of (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), 
     unfold fidx
     by_cases ha : p a = true
     · rw [List.filter_cons_of_pos ha, List.length_cons] at hl
-      simp only [ha, if_true]
+      simp only [ha, ite_true]
       cases j₁ with
       | zero =>
         cases j₂ with
@@ -125,7 +125,7 @@ theorem fidx_lt_of (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), 
         | zero => omega
         | succ j₂ => have := fidx_lt_of p l j₁ j₂ (by omega) (by omega); simp only; omega
     · rw [List.filter_cons_of_neg ha] at hl
-      simp only [ha, Bool.false_eq_true, if_false]
+      simp only [ha, Bool.false_eq_true, ite_false]
       have := fidx_lt_of p l j₁ j₂ h hl; omega
 
 section filt

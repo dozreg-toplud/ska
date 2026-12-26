@@ -107,7 +107,7 @@ theorem tjInv2_enter {G : Gr V} {s : St V} (h : TjInv2 G s) (v : V) : TjInv2 G (
   simp only [enter] at hu ⊢
   by_cases e : u = v
   · simp [e] at hu; omega
-  · simp only [e, if_false] at hu; have := h.lt u i hu; omega
+  · simp only [e, ite_false] at hu; have := h.lt u i hu; omega
 
 theorem some_inj2 {a b : Nat × St V} (h1 : x = some a) (h2 : x = some b) : a = b :=
   Option.some.inj (h1.symm.trans h2)
@@ -145,12 +145,12 @@ theorem kidsLoop_ok2 {G : Gr V} {U : List V} {n : Nat} {rec : V → List V → S
         · exact Nat.le_refl _
       have hL1 : TjLoB s0 (if acc.cur k then min lo ki else lo) := by
         by_cases hc : acc.cur k = true
-        · simp only [hc, if_true]
+        · simp only [hc, ite_true]
           exact tjLoB_min hL (stk_cases hI0 hE ((hI.cur k).1 hc) e)
         · simp only [hc]; exact hL
       have hB1 : TjBR G s0 v (if acc.cur k then min lo ki else lo) := by
         by_cases hc : acc.cur k = true
-        · simp only [hc, if_true]
+        · simp only [hc, ite_true]
           apply tjBR_min hL.1 hB
           have hk := (hI.cur k).1 hc
           by_cases h0 : s0.vis k = none
@@ -170,7 +170,7 @@ theorem kidsLoop_ok2 {G : Gr V} {U : List V} {n : Nat} {rec : V → List V → S
         rw [e] at hj'
         cases hj'
         have hc : acc.cur k' = true := (hI.cur k').2 (stk_sub hE hs)
-        simp only [hc, if_true] at i6
+        simp only [hc, ite_true] at i6
         exact Nat.le_trans i6 (Nat.min_le_right _ _)
       · exact i5 k' hk' hs j hj
     | none =>
@@ -234,7 +234,7 @@ theorem kidsLoop_ok2 {G : Gr V} {U : List V} {n : Nat} {rec : V → List V → S
 theorem mem_of_count {s : St V} (hI : TjInv s) {w : V} (h : (s.vis w).isSome = true) :
     w ∈ s.stk ∨ w ∈ s.fin.flatten := by
   have hc := hI.count w
-  rw [h, if_pos rfl] at hc
+  rw [h, ite_eq_left rfl] at hc
   have : w ∈ s.stk ++ s.fin.flatten := List.count_pos_iff.1 (by omega)
   exact List.mem_append.1 this
 
@@ -282,9 +282,9 @@ theorem connect_ok2 {G : Gr V} {U : List V} (hU : ∀ u w, w ∈ kidsOf G u → 
         simp only [enter] at this
         by_cases e : x = v
         · simp [e] at this
-        · simp only [e, if_false] at this; exact ⟨this, e⟩
+        · simp only [e, ite_false] at this; exact ⟨this, e⟩
       obtain ⟨cur', hp, hc⟩ := popLoop_split v s.stk X [] a.cur hvX
-      rw [if_pos hl] at h
+      rw [ite_eq_left hl] at h
       simp only [hX', hp, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       have hXa : ∀ x ∈ X, x ∈ a.stk := fun x hx => by rw [hX']; exact List.mem_append_left _ hx
@@ -342,7 +342,7 @@ theorem connect_ok2 {G : Gr V} {U : List V} (hU : ∀ u w, w ∈ kidsOf G u → 
         rcases List.mem_cons.1 hS with rfl | hS
         · simp
         · exact k7.ne S hS
-    · rw [if_neg hl] at h
+    · rw [ite_eq_right hl] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       refine ⟨hF, k2, fun x hx hx0 => ?_, hLE, k7⟩

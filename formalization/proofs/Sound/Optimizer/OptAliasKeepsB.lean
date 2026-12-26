@@ -54,7 +54,7 @@ theorem alias_zero {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {topo
     have hl0 : (0 : Nat) ∉ l := (List.nodup_cons.mp hnd).1
     refine ⟨l, g2, b0, st0, rb, rf, rfl, h2, hb0, hA, hold, hrb, hrf, ?_⟩
     rw [((awk_walk l g2 g h3).2 0 hl0).2.2, hg2]
-    simp only [HoonMap.get_put, if_true]
+    simp only [HoonMap.get_put, ite_true]
 
 section
 variable {σ : Type} {lib : Lib} {O : Oracle σ} {gul : Noun}

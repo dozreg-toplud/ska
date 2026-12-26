@@ -197,14 +197,14 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     rw [get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (renBlob (unproxy s1.g.cond)
       ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩) else _) = _
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, hu1, hu2, hu3]
   have hfr : ∀ x, x < s1.g.bo → HoonMap.get (unpM (emitS (reS (reS s1))
         ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩).g) x = HoonMap.get (unpM s1.g) x :=
     fun x hx => by
       rw [get_unpM_emitS]
       show (if x = s1.g.bo then _ else HoonMap.get (unpM s1.g) x) = _
-      rw [if_neg (Nat.ne_of_lt hx)]
+      rw [ite_eq_right (Nat.ne_of_lt hx)]
   -- the requests at the block: the two products, then the sure parts of the riders
   have eS : ∀ x, ((⟨0, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ : Req) ::
         ⟨0, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ :: ridersS 0 rs).map (atO x) =
@@ -231,12 +231,12 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     omega
   have hrd1 : read s1.g.re m1 = some vp := by
     have : HoonMap.get m1 s1.g.re = some (some vp) := by
-      rw [fills_get _ _ _ hm1 s1.g.re (fun q hq => noR q hq _ (Nat.le_refl _)), HoonMap.get_put, if_pos rfl]
+      rw [fills_get _ _ _ hm1 s1.g.re (fun q hq => noR q hq _ (Nat.le_refl _)), HoonMap.get_put, ite_eq_left rfl]
     simp [read, this]
   have hrd2 : read (s1.g.re + 1) m1 = some vq := by
     have : HoonMap.get m1 (s1.g.re + 1) = some (some vq) := by
       rw [fills_get _ _ _ hm1 (s1.g.re + 1) (fun q hq => noR q hq _ (Nat.le_succ _)), HoonMap.get_put,
-        if_neg (Nat.succ_ne_self _), HoonMap.get_put, if_pos rfl]
+        ite_eq_right (Nat.succ_ne_self _), HoonMap.get_put, ite_eq_left rfl]
     simp [read, this]
   have hst := blockStep_nok w.O gul s1.g.re (s1.g.re + 1) pro s1.g.bo out
     (⟨s1.g.bo, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::

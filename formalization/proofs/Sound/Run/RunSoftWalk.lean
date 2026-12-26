@@ -59,8 +59,8 @@ theorem pend_one (s : GenSf TM) (q : Req) (o : Nat) :
     pend s [q] o = if atBond s o q = true then (takePend s q).map fun t => [t] else some [] := by
   unfold pend
   by_cases h : atBond s o q = true
-  · rw [if_pos h, List.filter_cons_of_pos h, List.filter_nil, mapM_one]
-  · rw [if_neg h, List.filter_cons_of_neg h, List.filter_nil]; rfl
+  · rw [ite_eq_left h, List.filter_cons_of_pos h, List.filter_nil, mapM_one]
+  · rw [ite_eq_right h, List.filter_cons_of_neg h, List.filter_nil]; rfl
 
 theorem cutAll_one (sur : NeedOrd) (k : Sock) (t : Taken) :
     cutAll sur k [t] = (cutOne sur k t).map fun c => ⟨c.own ++ [], c.tries ++ []⟩ := by
@@ -494,10 +494,10 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     · exact Or.inl h
     · exact Or.inr ⟨a, b, c, q, hq, Or.inl ⟨hQ, ht⟩⟩
   · by_cases hl : l ∈ L.map (·.o)
-    · rw [if_pos hl]
+    · rw [ite_eq_left hl]
       obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hl
       exact hno q hq
-    · rw [if_neg hl]
+    · rw [ite_eq_right hl]
   · show HoonMap.get s.soft o = _
     cases HoonMap.get s.soft o <;> rfl
   · have : pend s L o = some [] := by
@@ -519,11 +519,11 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     intro q hq
     rw [h1.sofp]
     by_cases hm : q.o ∈ L1.map (·.o)
-    · rw [if_pos hm]
+    · rw [ite_eq_left hm]
       cases hs : HoonMap.get s.sofp q.o with
       | none => rfl
       | some p => exact absurd hm (hlab q hq (by rw [hs]; rfl))
-    · rw [if_neg hm]
+    · rw [ite_eq_right hm]
   have hsp' : ∀ l p, HoonMap.get s1.sofp l = some p → HoonMap.get s.sofp l = some p := by
     intro l p hl
     rw [h1.sofp] at hl
@@ -611,7 +611,7 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
         NApart.symm (b1 p.node (fun q1 hq1 p1 hp1 ho1 => ?_) x1 hx1)) x2 hx2
       refine hN q1.o q.o p1 p hp1 (hsp' _ _ hp) (fun e => ?_) (ho1.trans ho.symm)
       have hno : HoonMap.get s1.sofp q.o = none := by
-        rw [h1.sofp, if_pos (List.mem_map.2 ⟨q1, hq1, e⟩)]
+        rw [h1.sofp, ite_eq_left (List.mem_map.2 ⟨q1, hq1, e⟩)]
       rw [hno] at hp; cases hp
     · rcases List.mem_append.1 hx with hx | hx
       · exact b2 m (fun q hq p hp ho => hm q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
@@ -719,8 +719,8 @@ theorem WkS.bondPos {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : Gen
   · intro l' p' hl'
     rw [W.sofp l'] at hl'
     by_cases hm : l' ∈ L.map (·.o)
-    · rw [if_pos hm] at hl'; cases hl'
-    · rw [if_neg hm] at hl'; exact ⟨l', p', hl', rfl, al.subRefl _⟩
+    · rw [ite_eq_left hm] at hl'; cases hl'
+    · rw [ite_eq_right hm] at hl'; exact ⟨l', p', hl', rfl, al.subRefl _⟩
   · intro o c' hc' b' hb'
     obtain ⟨c, hc, _⟩ := old o c' hc'
     have hK : K o = [] := W.nil o (List.filter_eq_nil_iff.2 fun q hq hqo => by

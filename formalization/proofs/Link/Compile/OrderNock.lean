@@ -221,11 +221,11 @@ theorem ord_trap {S0 : Noun} (hl : slot? 8388607 S0 = some layer2) (kd : FinMap 
         csiOrderBody := rfl
     rw [e0]
     by_cases hr : r ∈ vis
-    · simp only [hr, if_true] at h
+    · simp only [hr, ite_true] at h
       rw [(hV r).mpr hr] at hh
       rw [ord_root_skip hl _ _ _ _ _ hh]
       exact ord_trap hl kd hk n vis V out [] roots o hV h
-    · simp only [hr, if_false] at h
+    · simp only [hr, ite_false] at h
       have e : Treap.has V r = false := by
         cases hx : Treap.has V r with
         | false => rfl
@@ -251,11 +251,11 @@ theorem ord_trap {S0 : Noun} (hl : slot? 8388607 S0 = some layer2) (kd : FinMap 
         (stkN stk)) (FinMap.setNoun V) (bellsN out) S0) csiOrderBody := rfl
     rw [e0]
     by_cases hr : k ∈ vis
-    · simp only [hr, if_true] at h
+    · simp only [hr, ite_true] at h
       rw [(hV k).mpr hr] at hh
       rw [ord_kid_skip hl _ _ _ _ _ _ _ _ hh]
       exact ord_trap hl kd hk n vis V out ((b, ks) :: stk) roots o hV h
-    · simp only [hr, if_false] at h
+    · simp only [hr, ite_false] at h
       have e : Treap.has V k = false := by
         cases hx : Treap.has V k with
         | false => rfl
@@ -325,9 +325,9 @@ theorem orderGo_congr {kids kids' : Bell → List Bell} {scc : List Bell} (hk : 
     simp only [orderGo]
     rw [← hk r hrs]
     by_cases h : r ∈ vis
-    · simp only [h, if_true]
+    · simp only [h, ite_true]
       exact orderGo_congr hk hc n vis out [] roots hs hr'
-    · simp only [h, if_false]
+    · simp only [h, ite_false]
       refine orderGo_congr hk hc n (r :: vis) out [(r, kids r)] roots (fun f hf k hkf => ?_) hr'
       rw [List.mem_singleton.mp hf] at hkf
       exact hc r k hkf
@@ -344,9 +344,9 @@ theorem orderGo_congr {kids kids' : Bell → List Bell} {scc : List Bell} (hk : 
     simp only [orderGo]
     rw [← hk k hks]
     by_cases h : k ∈ vis
-    · simp only [h, if_true]
+    · simp only [h, ite_true]
       exact orderGo_congr hk hc n vis out ((b, ks) :: stk) roots hs1 hr
-    · simp only [h, if_false]
+    · simp only [h, ite_false]
       refine orderGo_congr hk hc n (k :: vis) out ((k, kids k) :: (b, ks) :: stk) roots (fun f hf x hx => ?_) hr
       rcases List.mem_cons.mp hf with rfl | hf
       · exact hc k x hx

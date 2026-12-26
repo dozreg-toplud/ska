@@ -111,13 +111,13 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
     by_cases ht : Treap.tap cole = Treap.tap s.jets.cole
     · have hn : FinMap.toNoun Ring.toNoun s.jets.cole = FinMap.toNoun Ring.toNoun cole :=
         ((cole_test cole s.jets.cole).mpr ht).symm
-      rw [if_pos hn]
-      simp only [if_pos ht]
+      rw [ite_eq_left hn]
+      simp only [ite_eq_left ht]
       rfl
     · have hn : ¬ FinMap.toNoun Ring.toNoun s.jets.cole = FinMap.toNoun Ring.toNoun cole :=
         fun e => ht ((cole_test cole s.jets.cole).mp e.symm)
-      rw [if_neg hn]
-      simp only [if_neg ht]
+      rw [ite_eq_right hn]
+      simp only [ite_eq_right ht]
       have hdrop := cacheNoun_drop s.cache
       show _ = some (C (A 0) (Gate.gCtx corB2 corB6 (Gate.gSt (C (Gate.gJets root'.jugNoun core'.jugNoun batt'.jugNoun arms'.jugNoun (A 0)
         (FinMap.toNoun Ring.toNoun cole) (backNoun cole)) (lrestNoun s.long)) (A 0)

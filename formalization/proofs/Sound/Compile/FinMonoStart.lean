@@ -47,7 +47,7 @@ theorem get_filterMap_mem {α : Type} (m : Tbl α) : ∀ (l : List Bell) (b : Be
           | none => rfl
           | some s => rw [get_filterMap m l k s hf] at hg; cases hg
         · rw [get_filterMap_mem m l k h', hg]
-      | some s => simp only [List.filterMap_cons, hg, Option.map_some, get, if_true]
+      | some s => simp only [List.filterMap_cons, hg, Option.map_some, get, ite_true]
     · have h' : b ∈ l := by
         rcases List.mem_cons.mp h with e | h'
         · exact absurd e.symm hk
@@ -57,7 +57,7 @@ theorem get_filterMap_mem {α : Type} (m : Tbl α) : ∀ (l : List Bell) (b : Be
         simp only [List.filterMap_cons, hg, Option.map_none]
         exact get_filterMap_mem m l b h'
       | some s =>
-        simp only [List.filterMap_cons, hg, Option.map_some, get, if_neg hk]
+        simp only [List.filterMap_cons, hg, Option.map_some, get, ite_eq_right hk]
         exact get_filterMap_mem m l b h'
 
 /-- **Behind `+compile-scc-in`**, every member of the SCC has its straight in the table handed back, and it is
@@ -74,18 +74,18 @@ theorem compileScc_fin {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cache
     rw [h1, get_append, hs]
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
-  · rw [if_pos hall] at h
+  · rw [ite_eq_left hall] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, rfl⟩ := h
     intro a ha
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (List.all_eq_true.mp hall a ha)
     exact ⟨s, by rw [get_filterMap_mem c.nary scc a ha, hs], hs⟩
-  · rw [if_neg hall] at h
+  · rw [ite_eq_right hall] at h
     by_cases hal : alone T scc = true
-    · rw [if_pos hal] at h
+    · rw [ite_eq_left hal] at h
       obtain ⟨h1, -, h3, -⟩ := final_parts h
       exact key _ h1 h3
-    · rw [if_neg hal] at h
+    · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       obtain ⟨h1, -, h3, -⟩ := final_parts hf
@@ -103,14 +103,14 @@ theorem compileUnary_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) {fuel :
   rw [hhot a] at ha'
   simp only at ha'
   by_cases hm : a ∈ scc
-  · rw [if_pos hm] at ha'
+  · rw [ite_eq_left hm] at ha'
     obtain ⟨s, hs, hs'⟩ := compileScc_fin h a hm
     rw [get_map (fun s : Straight TM => s.need) fin a, hs] at ha'
     simp only [Option.map_some, Option.getD_some, Option.some.injEq] at ha'
     unfold tabNeed
     rw [hs', ← ha']
     rfl
-  · rw [if_neg hm] at ha'
+  · rw [ite_eq_right hm] at ha'
     exact ha'
 
 /-- **`MonoOK` of the code by subject that `+compile-unary` builds behind a run of the driver from a start

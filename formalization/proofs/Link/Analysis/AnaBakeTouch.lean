@@ -249,12 +249,12 @@ theorem bg_bake (tb chN bakN stR a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb r
             (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN (loob false) idcN pb (bgG0 gb rootN datN jetN varsN)))))))
           ks k (fun p _ s => bg_meetGate _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ p s)
         rw [meet_foldlM] at hroll
-        simp only [tgS, bgW, bgG0, loob, Bool.false_eq_true, if_false, Option.map_some] at hroll
+        simp only [tgS, bgW, bgG0, loob, Bool.false_eq_true, ite_false, Option.map_some] at hroll
         have hsb := bg_meetBunt
           (C (C k.toNoun (listN (ks.map Sock.toNoun))) (C (m.toNoun socksN) (C tb (C (C (C c.less.toNoun c.fol) (C chN (C bakN (C (FinMap.setNoun fix) stR))))
             (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN (loob false) idcN pb (bgG0 gb rootN datN jetN varsN)))))))
           k.toNoun (by simp only [nock_exec, tgS, bgW, bgG0]; kernel_rfl) (by simp only [nock_exec])
-        simp only [tgS, bgW, bgG0, loob, Bool.false_eq_true, if_false] at hsb
+        simp only [tgS, bgW, bgG0, loob, Bool.false_eq_true, ite_false] at hsb
         have hu := usBat_run (So.depth c.less + So.depth (meet k ks) + 1) c.less (meet k ks) (by omega)
         have hnb := nmBat_run ana (uniSock c.less (meet k ks))
         cases hb : normSockH (uniSock c.less (meet k ks)) with
@@ -394,7 +394,7 @@ theorem bg_touchRest (a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb rootN datN j
         simp [nock_exec, hbake, by.arm_at, by_arm, by.get.arm_at, get_arm, hold, hreb, hrb, h5, he]
       · have h5 : eqCode (C (A 0) bake'.toNoun) (unitNoun Sock.toNoun (Treap.get bak c)) = A 1 := by
           unfold eqCode
-          rw [if_neg]
+          rw [ite_eq_right]
           intro h
           apply he
           cases hq : Treap.get bak c with
@@ -443,14 +443,14 @@ theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jet
   rw [congrArg (nock (C bgTouchGB _)) bgTouchGB_eq, bgTgGut_eq, bgTgInn_eq, bgTgFix_eq]
   by_cases hr : c = E.root
   · subst hr
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     simp only [bstN, tgS, bgW, bgG0, Bell.toNoun] at hupd ⊢
     simp [nock_exec, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut, hupd, by.put.arm_at, put_arm, hinn,
       eqCode_self]
   · have h5 : eqCode (C c.less.toNoun c.fol) (C E.root.less.toNoun E.root.fol) = A 1 := by
       unfold eqCode
-      exact if_neg fun h => hr (bell_toNoun_inj h)
-    rw [if_neg hr]
+      exact ite_eq_right fun h => hr (bell_toNoun_inj h)
+    rw [ite_eq_right hr]
     have hpf : nock (C in.put.battery (C (C c.less.toNoun c.fol) (C in.battery (C (FinMap.setNoun fix) layer2))))
         in.put.battery = some (FinMap.setNoun (Treap.put fix c ())) :=
       put_in_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.putInF_setNoun fix c)

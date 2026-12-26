@@ -353,7 +353,7 @@ theorem finMonoAtA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hrun' : blur (Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
       blur (nommA libT gul ans fuel trace subj nm) := by
     unfold Eqn.holdsIn at hrun
-    rw [if_pos hsf1] at hrun
+    rw [ite_eq_left hsf1] at hrun
     unfold Eqn.holds Eqn.blur eqRUNA RunNex at hrun
     simp only [World.enter, riders, List.flatMap_nil, List.append_nil] at hrun
     cases hn : nommA libT gul ans fuel trace subj nm with

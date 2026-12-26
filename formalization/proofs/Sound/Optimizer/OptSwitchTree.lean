@@ -54,7 +54,7 @@ theorem casesAcc_spec : ∀ (ces : List SCase) (saw : List Nat) (acc : List SCas
   | y :: t, saw, acc, hs, hn => by
     by_cases hy : y.c ∈ saw
     · have := casesAcc_spec t saw acc hs hn
-      simp only [casesAcc, hy, if_true]
+      simp only [casesAcc, hy, ite_true]
       refine ⟨this.1, fun a x => ?_⟩
       rw [this.2 a x]
       by_cases hya : y.c = a
@@ -72,7 +72,7 @@ theorem casesAcc_spec : ∀ (ces : List SCase) (saw : List Nat) (acc : List SCas
         obtain ⟨z, hz, hzc⟩ := List.mem_map.mp h
         exact hy (hzc ▸ hs z hz)
       have := casesAcc_spec t (y.c :: saw) (y :: acc) hs' hn'
-      simp only [casesAcc, hy, if_false]
+      simp only [casesAcc, hy, ite_false]
       refine ⟨this.1, fun a x => ?_⟩
       rw [this.2 a x]
       by_cases hya : y.c = a
@@ -239,12 +239,12 @@ theorem pick_split {all tl : List SCase} {h0 : SCase} {haf mis : Nat} {v : Noun}
   have hall : pickHit all mis v = pickHit (all.take haf ++ h0 :: tl) mis v := by rw [e]
   rw [hall]
   cases hl : ltOf h0.c v
-  · simp only [Bool.false_eq_true, if_false]
+  · simp only [Bool.false_eq_true, ite_false]
     refine pickHit_right fun x hx he => ?_
     have := hpw'.2.2 x hx h0 List.mem_cons_self
     subst he
     simp [ltOf, this] at hl
-  · simp only [if_true]
+  · simp only [ite_true]
     refine pickHit_left fun x hx he => ?_
     cases v with
     | cell _ _ => simp [ltOf] at hl
@@ -320,23 +320,23 @@ theorem stree_go (d mis : Nat) (rs : List Nat) : ∀ (n : Nat) (cas : List SCase
       (List.nodup_append.mp ndA).2.2 k hk k (List.mem_append_left _ hk') rfl
     refine ⟨lid :: rid :: (usedL ++ usedR), by simp, fun k hk => ?_, fun M hM v => ?_⟩
     · simp only [List.mem_cons, List.mem_append, not_or] at hk
-      rw [HoonMap.get_put, if_neg hk.2.1, frR k hk.2.2.2, HoonMap.get_put, if_neg hk.1, frL k hk.2.2.1]
+      rw [HoonMap.get_put, ite_eq_right hk.2.1, frR k hk.2.2.2, HoonMap.get_put, ite_eq_right hk.1, frL k hk.2.2.1]
     · have oL : HoonMap.get (HoonMap.put rout rid (⟨[], rb, rf⟩ : Blob)) lid = some ⟨[], lb, lf⟩ := by
-        rw [HoonMap.get_put, if_neg hlr, frR lid hlR, HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_right hlr, frR lid hlR, HoonMap.get_put, ite_eq_left rfl]
       have oR : HoonMap.get (HoonMap.put rout rid (⟨[], rb, rf⟩ : Blob)) rid = some ⟨[], rb, rf⟩ := by
-        rw [HoonMap.get_put, if_pos rfl]
+        rw [HoonMap.get_put, ite_eq_left rfl]
       have mL := (hM lid (by simp)).trans oL
       have mR := (hM rid (by simp)).trans oR
       have aL : ∀ k ∈ usedL, HoonMap.get M k = HoonMap.get lout k := by
         intro k hk
         have hne1 : k ≠ rid := fun h => hrL (h ▸ hk)
         have hne2 : k ≠ lid := fun h => hlL (h ▸ hk)
-        rw [hM k (by simp [hk]), HoonMap.get_put, if_neg hne1, frR k (hLR k hk), HoonMap.get_put,
-          if_neg hne2]
+        rw [hM k (by simp [hk]), HoonMap.get_put, ite_eq_right hne1, frR k (hLR k hk), HoonMap.get_put,
+          ite_eq_right hne2]
       have aR : ∀ k ∈ usedR, HoonMap.get M k = HoonMap.get rout k := by
         intro k hk
         have hne1 : k ≠ rid := fun h => hrR (h ▸ hk)
-        rw [hM k (by simp [hk]), HoonMap.get_put, if_neg hne1]
+        rw [hM k (by simp [hk]), HoonMap.get_put, ite_eq_right hne1]
       rw [pick_split hpw hd]
       cases hl : ltOf h0.c v
       · simp [treeGo, hl, mR, goR M aR v]
@@ -466,17 +466,17 @@ theorem tag_tree {bl out out' : Map Blob} {fuel o : Nat} {t0 : STest} {tl : List
   have hus : ∀ k ∈ used, k ∈ tagIds (t0 :: tl) := fun k hk => by
     show k ∈ tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss
     rw [eu]; exact List.mem_append_left _ hk
-  refine ⟨b, nb, nf, hb, by rw [HoonMap.get_put, if_pos rfl]; rfl, ?_, fun v => ?_, fun k k1 k2 k3 => ?_, rfl⟩
-  · rw [HoonMap.get_put, if_neg (Ne.symm hoy), HoonMap.get_put, if_pos rfl]
+  refine ⟨b, nb, nf, hb, by rw [HoonMap.get_put, ite_eq_left rfl]; rfl, ?_, fun v => ?_, fun k k1 k2 k3 => ?_, rfl⟩
+  · rw [HoonMap.get_put, ite_eq_right (Ne.symm hoy), HoonMap.get_put, ite_eq_left rfl]
   · rw [go _ (fun k hk => ?_) v, pickHit_cases hc', pickHit_tag]
     · rfl
     · have h1 : k ≠ o := fun e => ho (e ▸ hus k hk)
       have h2 : k ≠ t0.y := fun e => hy (e ▸ hus k hk)
-      rw [HoonMap.get_put, if_neg h1, HoonMap.get_put, if_neg h2]
+      rw [HoonMap.get_put, ite_eq_right h1, HoonMap.get_put, ite_eq_right h2]
   · have k4 : k ∉ used := fun hk => k3 (hus k hk)
-    rw [HoonMap.get_put, if_neg k1, HoonMap.get_put, if_neg k2, fr k k4, get_foldl_del]
+    rw [HoonMap.get_put, ite_eq_right k1, HoonMap.get_put, ite_eq_right k2, fr k k4, get_foldl_del]
     have : k ∉ tl.map STest.y ++ (t0 :: tl).dropLast.map STest.miss := k3
-    simp only [this, if_false]
+    simp only [this, ite_false]
 
 end Opt
 end SkaModel

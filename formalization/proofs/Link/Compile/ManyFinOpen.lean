@@ -292,11 +292,11 @@ theorem memDoneP_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     have key := memDoneP_steps b cape dat hless' keep mN s hprev cN c2 dn kd F scN lsN jhN crest0 nex s1
       r.nedFinal g2 r.bak r.sur np s3 g3 g4 str hd1 hd3 hcol hbak hsur himm hnp hi hr hl hd
       (fun e => by
-        rw [if_pos e] at hfp
+        rw [ite_eq_left e] at hfp
         exact nock_of_minkR (hT5 g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) r.bak.1 nex.th.there
           hd4 str hfp (A 0) []))
       (fun e => by
-        rw [if_neg e] at hfp
+        rw [ite_eq_right e] at hfp
         obtain ⟨⟨⟨nd, first⟩, g5⟩, hcs, hts⟩ := Option.bind_eq_some_iff.mp hfp
         exact ⟨_, _,
           nock_of_minkR (hCS g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) np r.bak.1 nex.th.there

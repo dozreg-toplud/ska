@@ -173,13 +173,13 @@ theorem vovum_shape (c : Noun) (hc : slot? 84 c = some (gateArm vcapeBat))
           | some bb => exact ⟨b, true, bb, rfl, e⟩
           | none =>
             have := vovum_dire c hc hb b true
-            simp only [flag, if_true, e, Option.map_none] at this
+            simp only [flag, ite_true, e, Option.map_none] at this
             rw [this] at h0; cases h0
         · cases e : Bell.ofNoun? b with
           | some bb => exact ⟨b, false, bb, rfl, e⟩
           | none =>
             have := vovum_dire c hc hb b false
-            simp only [flag, Bool.false_eq_true, if_false, e, Option.map_none] at this
+            simp only [flag, Bool.false_eq_true, ite_false, e, Option.map_none] at this
             rw [this] at h0; cases h0
         · have h1 : ¬ (1 = a) := by omega
           have h0 : ¬ (0 = a) := by omega

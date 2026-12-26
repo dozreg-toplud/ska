@@ -47,19 +47,19 @@ theorem RunS_reqEqP {s : GenSf TM} (w : World σ) (j : Jmp) {L L' : List Req} (h
 /-- A label at or above the main label of a born call is no block. -/
 theorem celLab_bornS_ge {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat) {o : Nat}
     (ho : s1.g.bo + 4 ≤ o) : CelLab (bornS s1 B c region) o := fun b hb => by
-  rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+  rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
   exact absurd (hok.lab _ b hb).1 (by omega)
 
 /-- A label at or above the main label of a born call is no block. -/
 theorem noPar_bornS_ge {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat) {o : Nat}
     (ho : s1.g.bo + 4 ≤ o) : NoPar (bornS s1 B c region) o := fun b hb => by
-  rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+  rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
   exact absurd (hok.lab _ b hb).1 (by omega)
 
 /-- The head of a born call is a hop block: it is guarded. -/
 theorem celLab_bornS_head (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) :
     CelLab (bornS s1 B c region) (s1.g.bo + 3) :=
-  CelLab.of_get (b := hopB (s1.g.bo + 2)) (by rw [bornS_blocks, if_pos rfl]) opsCel_nil
+  CelLab.of_get (b := hopB (s1.g.bo + 2)) (by rw [bornS_blocks, ite_eq_left rfl]) opsCel_nil
 
 /-- What `pair_tailG` asks of the need `lazP` of the subject, in the state `s3` after the blocks of the call
 from `s1`: its registers are new for `s1` and below `re-gen`, none twice, none a proxy; it is well formed; it is
@@ -790,11 +790,11 @@ theorem direct_tailG_core (env : CallEnv) (code : Bell → Option Nomm) {pre : G
             | some (Tone.zero _) => RunS (gul := gul) w s3 thA (riders thA.there rs')
             | x => x)) := by
     by_cases hsf : safeFolFol q = true
-    · rw [if_pos hsf] at h4
+    · rw [ite_eq_left hsf] at h4
       have hz : zeroRun 1 (CGoalL.next (ofSure Sure.bunt) thA) s3 = some (nexFol0, s4) := by
         unfold zeroRun
-        rw [if_neg (by decide), cms_bind_some _ (show liftS (simpleNextL (CGoalL.next (ofSure Sure.bunt) thA)) s3 =
-          some (⟨ofSure Sure.bunt, thA⟩, s3) from rfl), if_pos rfl]
+        rw [ite_eq_right (by decide), cms_bind_some _ (show liftS (simpleNextL (CGoalL.next (ofSure Sure.bunt) thA)) s3 =
+          some (⟨ofSure Sure.bunt, thA⟩, s3) from rfl), ite_eq_left rfl]
         exact h4
       obtain ⟨a, b, c, d⟩ := zero_next (gul := gul) hE hpre env code 1 (ofSure Sure.bunt) thA region s3 s4 nexFol0 hz hp3 X.ok
         hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
@@ -818,7 +818,7 @@ theorem direct_tailG_core (env : CallEnv) (code : Bell → Option Nomm) {pre : G
         show _ = RunSpec.blur (RunS (gul := gul) w s3 thA (riders thA.there rs'))
         rw [← hK]
         exact hE'
-    · rw [if_neg hsf] at h4
+    · rw [ite_eq_right hsf] at h4
       obtain ⟨a, b, c, d⟩ := hq (ofSure Sure.bunt) thA region s3 s4 nexFol0 h4 hp3 X.ok hG3 (Ents.ofSure E s3 _)
         (StatPre.of_sure trivial rfl trivial)
       refine ⟨q, a, b, c, d, ?_⟩
@@ -1080,14 +1080,14 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hok3 : StOK s3 := X0.ok
   -- the need of the subject: the callee's need, one entry at the main label of the call
   have hsp3 : HoonMap.get s3.sofp (s1.g.bo + 4) = some ⟨s1.g.bo + 2, 1, 1⟩ := by
-    rw [hs3, bornS_sofp, if_pos rfl]
+    rw [hs3, bornS_sofp, ite_eq_left rfl]
   have hsf3 : HoonMap.get s3.soft (s1.g.bo + 2) =
       some (bornRec (newRec s1.g.bo 0 b rin subNed (env.sure b) pro out aux ckey) s1.g.bo) := by
-    rw [hs3, bornS_soft, if_pos rfl]
+    rw [hs3, bornS_soft, ite_eq_left rfl]
   have htg3 : HoonMap.get s3.g.tags (s1.g.bo + 2) = some region := by
-    rw [hs3, bornS_tags, if_pos rfl]
+    rw [hs3, bornS_tags, ite_eq_left rfl]
   have htg4 : HoonMap.get s3.g.tags (s1.g.bo + 4) = none := by
-    rw [hs3, bornS_tags, if_neg (by omega)]
+    rw [hs3, bornS_tags, ite_eq_right (by omega)]
     cases ht : HoonMap.get s1.g.tags (s1.g.bo + 4) with
     | none => rfl
     | some t => have := hok1.tagl _ t ht; omega
@@ -1160,10 +1160,10 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have htb3 : ∃ bk, HoonMap.get (unpM s3.g) (jmp0 (s1.g.bo + 3)).there = some bk ∧ bk.par = [] := by
     refine ⟨hopB (s1.g.bo + 2), ?_, rfl⟩
     show HoonMap.get (unpM s3.g) (s1.g.bo + 3) = _
-    rw [hs3, bornS_unpM, if_pos rfl]
+    rw [hs3, bornS_unpM, ite_eq_left rfl]
   have hts3 : HoonMap.get s3.soft (jmp0 (s1.g.bo + 3)).there = none := by
     show HoonMap.get s3.soft (s1.g.bo + 3) = none
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
     exact hok1.soft_none (by omega)
   obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tailG_core (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X
@@ -1202,7 +1202,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         rw [e]; show s1.g.bo ≤ s1.g.bo + 4; omega))
       (fun l hl h => by
         have hl' : l < s1.g.bo := hl
-        rw [hs3, bornS_sofp, if_neg (by omega)] at h
+        rw [hs3, bornS_sofp, ite_eq_right (by omega)] at h
         exact h)
       (fun r hr => Or.inl (by
         have hr' : r ∈ lazyRegs (softLaz (s1.g.bo + 4) subNed) := Total.mem_sideRegs_lazy.1 hr
@@ -1490,7 +1490,7 @@ theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, none, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hdrop, hbn, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hdrop, hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -1646,7 +1646,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nz, sx, hsn, hcb⟩ := bind_some hcb
   have hz : zeroRun 1 goal (rew sa M) = some (nz, sx) := by
     unfold zeroRun
-    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
@@ -1789,7 +1789,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       RunEqA ans gul env code (Nomm.n2 p q (some (b, none, ka))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   have hflat : Flat (CGoalL.pick z o) := trivial
   unfold callLS at h
-  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -1797,7 +1797,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   obtain ⟨nz, sx, hsn, hcb⟩ := bind_some hcb
   have hz : zeroRun 1 (CGoalL.pick z o) (rew sa M) = some (nz, sx) := by
     unfold zeroRun
-    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) (CGoalL.pick z o) := hG
@@ -1954,18 +1954,18 @@ theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Ri
               w.O.call w.st bl true [S] w.trace gul).map (·.1)) := by
   -- the blocks and the hooks of the born state
   have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
-    rw [hs3, bornS_unpM, if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_left rfl]; rfl
   have hb2 : HoonMap.get (unpM s3.g) (s1.g.bo + 2) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 1))⟩ := by
-    rw [hs3, bornS_unpM, if_neg (by omega), if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have hb1 : HoonMap.get (unpM s3.g) (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩ := by
-    rw [hs3, bornS_unpM, if_neg (by omega), if_neg (by omega), if_pos rfl]; rfl
+    rw [hs3, bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]; rfl
   have hso3 : HoonMap.get s3.soft (s1.g.bo + 3) = none := by
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso1 : HoonMap.get s3.soft (s1.g.bo + 1) = none := by
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso2 : HoonMap.get s3.soft (s1.g.bo + 2) =
       some (bornRec (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) s1.g.bo) := by
-    rw [hs3, bornS_soft, if_pos rfl]
+    rw [hs3, bornS_soft, ite_eq_left rfl]
   -- where the requests are
   have hR : ∀ q ∈ riders (s1.g.bo + 3) rs, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
     rcases mem_riders hq with h | h
@@ -1987,7 +1987,7 @@ theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Ri
     rw [hLL', List.filter_cons, List.filter_cons, filter_o_nil (fun q hq => by
       rcases hrest q hq with h | h <;> omega)]
     simp only [beq_iff_eq]
-    rw [if_neg (by intro e; exact h3 e.symm), if_neg (by intro e; exact h4 e.symm)]
+    rw [ite_eq_right (by intro e; exact h3 e.symm), ite_eq_right (by intro e; exact h4 e.symm)]
   have fill_bunt : ∀ m, fillReq m (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) = some m := fun m => by
     show fillReq m ⟨s1.g.bo + 3, ⟨Need.none, HoonSet.empty⟩, x, fP⟩ = some m
     rw [fillReq_nolook]; rfl
@@ -2013,7 +2013,7 @@ theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Ri
       (softCut sur bl.less subNed x 1 1).map fun c => ⟨c.own ++ [], c.tries ++ []⟩ := by
     rw [cutAll_one]
     unfold cutOne
-    rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
+    rw [ite_eq_left (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
   have hfill : (softX w.O gul s3 LL).fill (s1.g.bo + 2) m1 =
       some ((softCut sur bl.less subNed x 1 1).map fun c =>
         fillTries (c.tries ++ []) (fillOwn (c.own ++ []) m1)) := by
@@ -2039,19 +2039,19 @@ theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Ri
   rw [hcut, hct, Option.map_some, Option.bind_some]
   simp only [List.append_nil, filter_tryFails hct]
   by_cases hnil : ct.tries = []
-  · rw [if_pos hnil]
-    rw [if_pos (by rw [hnil]; rfl), Option.bind_some]
+  · rw [ite_eq_left hnil]
+    rw [ite_eq_left (by rw [hnil]; rfl), Option.bind_some]
     rw [show jmp0 (s1.g.bo + 1) = ⟨[], s1.g.bo + 1⟩ from rfl]
     rw [runSoft_hop_block (s1.g.bo + 1) _ hb1 (softX_inert hso1), fN _ (by omega) (by omega) (by omega)]
     rfl
-  · rw [if_neg hnil]
-    rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
+  · rw [ite_eq_right hnil]
+    rw [ite_eq_right (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
     simp only [newRec, bornRec, softKno_mk1]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
         (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less with
     | none => rfl
     | some S =>
-      simp only [Option.bind_some, if_true, ite_true]
+      simp only [Option.bind_some, ite_true]
       cases hc : w.O.call w.st bl true [S] w.trace gul with
       | none => rfl
       | some r => rfl
@@ -2092,7 +2092,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
   | some ct =>
   dsimp only
   by_cases hnil : ct.tries = []
-  · rw [if_pos hnil]
+  · rw [ite_eq_left hnil]
     -- no try: the noun fits, and the jump op asks the oracle on the parts
     have hfx : fits subNed x = true := softCut_nil_fits sur bl.less subNed x 1 1 ct hct hnil
     obtain ⟨m0, hm0⟩ : ∃ m0, fillNeed whole subNed x HoonMap.empty = some m0 := by
@@ -2115,14 +2115,14 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
       (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr (by wold_good))
     -- the block of the call
     have hblk0 := jump_blk (s0 := s1) bl fin subNed hfin hsc
-    rw [get_unpM_emitS, if_pos rfl] at hblk0
+    rw [get_unpM_emitS, ite_eq_left rfl] at hblk0
     have hbc : HoonMap.get (unpM (bornS s1 ⟨[], [], fin⟩
         (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region).g) s1.g.bo = some ⟨[], [], fin⟩ := by
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+      rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
       exact hblk0
     have hsoc : HoonMap.get (bornS s1 ⟨[], [], fin⟩
         (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region).soft s1.g.bo = none := by
-      rw [bornS_soft, if_neg (by omega), if_pos rfl]
+      rw [bornS_soft, ite_eq_right (by omega), ite_eq_left rfl]
     have hfc : (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames).filter
         (·.o == s1.g.bo) = [] := by
       refine filter_o_nil (fun q hq => ?_)
@@ -2146,7 +2146,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
     show RunSpec.blur (Option.map _ ((HoonMap.get _ s1.g.bo).bind _)) = _
     rw [hbc, Option.bind_some, stepX_inert (softX_inert hsoc), hfc, hst]
     exact hbl
-  · rw [if_neg hnil]
+  · rw [ite_eq_right hnil]
     -- tries: the subject version on `subjectOf`
     obtain ⟨S, hS, hreb⟩ := subjectOf_reb sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
       (fillTries ct.tries (fillOwn ct.own m1))
@@ -2178,13 +2178,13 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
     NewNeed E s0 (bornS s1 B c region) region (softLaz (s1.g.bo + 4) subNed) := by
   have hnl : noLax subNed = true := by rw [noLax_ord]; exact hnlo
   have hsp3 : HoonMap.get (bornS s1 B c region).sofp (s1.g.bo + 4) = some ⟨s1.g.bo + 2, 1, 1⟩ := by
-    rw [bornS_sofp, if_pos rfl]
+    rw [bornS_sofp, ite_eq_left rfl]
   have hsf3 : HoonMap.get (bornS s1 B c region).soft (s1.g.bo + 2) = some (bornRec c s1.g.bo) := by
-    rw [bornS_soft, if_pos rfl]
+    rw [bornS_soft, ite_eq_left rfl]
   have htg3 : HoonMap.get (bornS s1 B c region).g.tags (s1.g.bo + 2) = some region := by
-    rw [bornS_tags, if_pos rfl]
+    rw [bornS_tags, ite_eq_left rfl]
   have htg4 : HoonMap.get (bornS s1 B c region).g.tags (s1.g.bo + 4) = none := by
-    rw [bornS_tags, if_neg (by omega)]
+    rw [bornS_tags, ite_eq_right (by omega)]
     cases ht : HoonMap.get s1.g.tags (s1.g.bo + 4) with
     | none => rfl
     | some t => have := hok1.tagl _ t ht; omega
@@ -2265,7 +2265,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     (EnvIf Ev env.need) sb ∧ Post sa sb CGoalL.done region nex ∧
       RunEqA ans gul env code (Nomm.n2 p q (some (b, none, ka))) CGoalL.done sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
@@ -2314,11 +2314,11 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   have htb3 : ∃ bk, HoonMap.get (unpM s3.g) (jmp0 (sa.g.bo + 3)).there = some bk ∧ bk.par = [] := by
     refine ⟨hopB (sa.g.bo + 2), ?_, rfl⟩
     show HoonMap.get (unpM s3.g) ((rew sa M).g.bo + 3) = _
-    rw [hs3, bornS_unpM, if_pos rfl]
+    rw [hs3, bornS_unpM, ite_eq_left rfl]
     rfl
   have hts3 : HoonMap.get s3.soft (jmp0 (sa.g.bo + 3)).there = none := by
     show HoonMap.get s3.soft ((rew sa M).g.bo + 3) = none
-    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]
+    rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]
     exact hok0.soft_none (by omega)
   obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tailG_core (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X
@@ -2567,7 +2567,7 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.n2 p q (some (b, some (Noun.atom a), ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
-  simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+  simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   have hnb := alloc_rew_noBNN ha
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha

@@ -84,11 +84,11 @@ theorem liveLoop_ends (st : SkaState M R) (members : M Ident Unit) :
   | n + 1, i :: q, live, hn => by
     simp only [liveLoop]
     by_cases hc : Treap.has live i = true ∨ Treap.has members i = false
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       refine liveLoop_ends st members n q live ?_
       simp only [List.length_cons] at hn
       omega
-    · rw [if_neg hc]
+    · rw [ite_eq_right hc]
       have hl : ¬ Treap.has live i = true := fun h => hc (Or.inl h)
       have hm : Treap.has members i = true := by
         cases e : Treap.has members i
@@ -120,11 +120,11 @@ theorem sweepLoop_ends (st : SkaState M R) (was : M Ident Unit) :
   | n + 1, seen, (i, k :: ks) :: rest, out, hn => by
     simp only [sweepLoop]
     by_cases hc : Treap.has seen k = true ∨ Treap.has was k = false
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       refine sweepLoop_ends st was n seen ((i, ks) :: rest) out ?_
       simp only [stackPot, List.map_cons, List.sum_cons, List.length_cons] at hn ⊢
       omega
-    · rw [if_neg hc]
+    · rw [ite_eq_right hc]
       have hl : ¬ Treap.has seen k = true := fun h => hc (Or.inl h)
       have hm : Treap.has was k = true := by
         cases e : Treap.has was k

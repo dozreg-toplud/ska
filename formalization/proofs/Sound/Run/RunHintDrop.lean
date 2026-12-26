@@ -150,7 +150,7 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
     ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n11d tag h q body) goal nex subj f f' rs).blur.holds := by
   have hn : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) =
       tbind (nommA libT gul ans n w.trace subj h) fun _ => nommA libT gul ans n w.trace subj q := by
-    simp only [nommA, nommStepA, tbind_ret, stopTag_dynamic hd, Bool.false_eq_true, if_false]
+    simp only [nommA, nommStepA, tbind_ret, stopTag_dynamic hd, Bool.false_eq_true, ite_false]
   have hSh : (nommA libT gul ans n w.trace subj h).isSome = true := by
     cases hpv : nommA libT gul ans n w.trace subj h with
     | none => rw [hn, hpv] at hS; cases hS
@@ -300,7 +300,7 @@ theorem runLCS2_hintDrop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag 
       hintDropS env.cod (runLCS2 env snd hh) (runLCS2 env snd q) hh := by
   funext goal region
   rw [runLCS2, h]
-  simp only [Bool.not_false, if_true, hs, Bool.false_eq_true, if_false]
+  simp only [Bool.not_false, ite_true, hs, Bool.false_eq_true, ite_false]
   rfl
 
 /-- The same at `mono` `&`. -/
@@ -311,7 +311,7 @@ theorem runH_hintDrop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : N
   funext goal region
   simp only [runH, runLCHR, runLCHG]
   rw [runLCX, h]
-  simp only [Bool.not_false, if_true, hs, Bool.false_eq_true, if_false]
+  simp only [Bool.not_false, ite_true, hs, Bool.false_eq_true, ite_false]
   rfl
 
 /-- **The law of `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not safe, `mono` `|`**, whatever soft

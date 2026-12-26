@@ -82,10 +82,10 @@ theorem memberDone_need {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
   obtain ⟨x1, -, g3, -, x3, -, hf⟩ := hf
   unfold finPes at hf
   by_cases e : np = r.needNew
-  · rw [if_pos e] at hf
+  · rw [ite_eq_left e] at hf
     have h1 : s.need = needToOrd r.bak.1 := Total.toStraightF_need hf
     rw [h1, e, memberRes_needNew hr]
-  · rw [if_neg e] at hf
+  · rw [ite_eq_right e] at hf
     simp only [Option.map_some, Option.bind_eq_some_iff] at hf
     obtain ⟨⟨⟨nd, first⟩, g'⟩, hc, hs⟩ := hf
     have h1 : s.need = needToOrd nd := Total.toStraightF_need hs

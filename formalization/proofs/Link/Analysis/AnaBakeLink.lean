@@ -188,11 +188,11 @@ theorem usBat_run : ∀ (n : Nat) (a b : Sock), So.depth a + So.depth b < n →
   rw [uniSock.eq_def]
   by_cases hab : a = b
   · subst hab
-    rw [if_pos rfl, congrArg (nock (C usBat _)) usBat_eq]
+    rw [ite_eq_left rfl, congrArg (nock (C usBat _)) usBat_eq]
     simp [nock_exec]
-  rw [if_neg hab]
+  rw [ite_eq_right hab]
   have h5 : eqCode a.toNoun b.toNoun = A 1 := by
-    unfold eqCode; rw [if_neg fun h => hab (Sock.toNoun_inj _ _ h)]
+    unfold eqCode; rw [ite_eq_right fun h => hab (Sock.toNoun_inj _ _ h)]
   rcases a with _ | ⟨c1, d1⟩ <;> rcases b with _ | ⟨c2, d2⟩
   · exact absurd rfl hab
   · rw [congrArg (nock (C usBat _)) usBat_eq]
@@ -243,7 +243,7 @@ theorem usBat_run : ∀ (n : Nat) (a b : Sock), So.depth a + So.depth b < n →
   have gk := so_knit_pill (uniSock (So.hed (Sock.mk (Cape.cell ah aT) d1)) (So.hed (Sock.mk (Cape.cell bh bT) d2)))
     (uniSock (So.tel (Sock.mk (Cape.cell ah aT) d1)) (So.tel (Sock.mk (Cape.cell bh bT) d2)))
   simp only [tm, Cape.toNoun] at g1 g2 g3 g4 h5 a1 a2
-  simp only [h1, h2, Bool.false_eq_true, if_false, reduceCtorEq]
+  simp only [h1, h2, Bool.false_eq_true, ite_false, reduceCtorEq]
   rw [congrArg (nock (C usBat _)) usBat_eq]
   simp [nock_exec, h5, Tag.void, tm, patch_prod.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
     ca.all.arm_at, ca_all_arm, a1, a2, loob, Cape.toNoun, so.lib.arm_at, so_lib_arm,
@@ -336,7 +336,7 @@ theorem bg_newGate (sitesN restN curN wb qsN qN stN frN idcN pb gb rootN datN je
       simp only [unitNoun] at hg
       have hgut := gut_gate (mug := mugF) layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
         _ (A 0) (new.toNoun socksN) _ hg (Or.inl rfl)
-      simp only [if_true, Option.getD_none, socksN, listNoun] at hgut hput
+      simp only [ite_true, Option.getD_none, socksN, listNoun] at hgut hput
       simp [nock_exec, bgW, bgG0, hp, ana_layer2_slot, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut,
         by.put.arm_at, put_arm, hput, Bell.toNoun, socksN]
       rfl
@@ -344,7 +344,7 @@ theorem bg_newGate (sitesN restN curN wb qsN qN stN frN idcN pb gb rootN datN je
       simp only [unitNoun] at hg
       have hgut := gut_gate (mug := mugF) layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
         _ (A 0) (new.toNoun socksN) _ hg (Or.inr ⟨_, rfl⟩)
-      simp only [reduceCtorEq, if_false, Option.getD_some, socksN, listNoun] at hgut hput
+      simp only [reduceCtorEq, ite_false, Option.getD_some, socksN, listNoun] at hgut hput
       simp [nock_exec, bgW, bgG0, hp, ana_layer2_slot, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut,
         by.put.arm_at, put_arm, hput, Bell.toNoun, socksN]
       rfl

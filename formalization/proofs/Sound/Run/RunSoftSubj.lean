@@ -176,7 +176,7 @@ theorem subj_fail {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     | cons t' _ =>
       have := memF t' (by rw [hCt]; exact List.mem_cons_self ..)
       rw [h0] at this; cases this
-  rw [if_neg hne] at hw
+  rw [ite_eq_right hne] at hw
   obtain ⟨S, hS, eS⟩ := Option.map_eq_some_iff.1 hw
   refine ⟨S, eS.symm, ?_⟩
   -- the lists of the walk
@@ -638,12 +638,12 @@ theorem softCutM_src (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
       some ((ops, tops, got', chk'), g') := hk
     rw [softCutM] at hk
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨Nat.le_refl _, hgot, fun t ht => ?_⟩
       rw [List.mem_singleton.1 ht]; exact hs
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
       exact ⟨Nat.le_refl _, hgot, fun t ht => by cases ht⟩
@@ -655,7 +655,7 @@ theorem softCutM_src (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
       some ((ops, tops, got', chk'), g') := hk
     rw [softCutM_pair] at hk
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hsu : sureAt node sur k with
       | none => rw [hsu] at hk; simp [crashM] at hk
       | some bb =>
@@ -669,7 +669,7 @@ theorem softCutM_src (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
         | true =>
           rw [hsu] at hk
           exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
   | Need.both r h t => by
     have IHh := softCutM_src sur k org h
@@ -679,7 +679,7 @@ theorem softCutM_src (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
       some ((ops, tops, got', chk'), g') := hk
     rw [softCutM_both] at hk
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hsu : sureAt node sur k with
       | none => rw [hsu] at hk; simp [crashM] at hk
       | some bb =>
@@ -693,7 +693,7 @@ theorem softCutM_src (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
         | true =>
           rw [hsu] at hk
           exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
 
 /-- The loop over the requests: the sources of the parts handed on are below `re-gen` behind the cuts. -/

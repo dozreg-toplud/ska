@@ -166,7 +166,7 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
     (h : evalRend lib (SkaModel.interp lib pk m) m cr (Tag.meaf, C hd tl) = some r) :
     nock (rendS cr Tag.meaf (C hd tl)) eval_rend.battery = some (C r.1 r.2) ∧ CorIn r.2 := by
   have hne : ¬ Tag.meaf = Tag.meac := by decide
-  simp only [evalRend, hne, if_false, if_true, Option.bind_eq_some_iff] at h
+  simp only [evalRend, hne, ite_false, ite_true, Option.bind_eq_some_iff] at h
   obtain ⟨vs, e1, a, e2, ⟨ton, cr''⟩, e3, h⟩ := h
   have ha := bell_ofNoun_toNoun e2
   subst ha
@@ -187,7 +187,7 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
   have hlm := hlist tl
   simp [listMoldF, nock_exec, e1] at hlm
   have hp := (hpk cr hc hK).1.2 a false _ e4
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hp
   have hloop := eval_rend_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new))
     (C (A Tag.meaf) (C a.toNoun tl)) vs 0 HoonMap.empty
   rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
@@ -275,7 +275,7 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
   | none =>
     exfalso
     have hw := hbad hd false e2
-    simp only [pokeN, Ska.axPoke, flag, Bool.false_eq_true, if_false, Tag.dire] at hw
+    simp only [pokeN, Ska.axPoke, flag, Bool.false_eq_true, ite_false, Tag.dire] at hw
     simp [hw] at h
   | some a =>
   have hPa : P cr a := hfr hd tl a rfl e2
@@ -283,7 +283,7 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
   subst ha
   obtain ⟨⟨p, cr'⟩, e4⟩ := hG.answered cr a false hK hPa
   have hp := (hpk cr hc hK).1.2 a false _ e4
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hp
   simp [hp] at h
   have hc' := (hpk cr hc hK).2 _ _ e4 (iss_dire _ _)
   have hK' : K cr' := hG.keep.dire _ _ _ _ _ hK e4
@@ -324,7 +324,7 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
   apply ev_of (m0 + 1)
   · intro m hm'
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    simp only [evalRend, hne, if_false, if_true, e1, e2, Option.bind_some, SkaModel.interp,
+    simp only [evalRend, hne, ite_false, ite_true, e1, e2, Option.bind_some, SkaModel.interp,
       callBody, e4, execEntry, e5, hm m' (by omega)]
     exact rfl
   · cases ton <;> simp
@@ -343,7 +343,7 @@ theorem eval_rend_le (lib : Lib) (hslam : SlamIsNock lib)
   obtain ⟨tag, dat⟩ := fr
   by_cases h1 : tag = Tag.meac
   · subst h1
-    simp only [evalRend, if_true, Option.some.injEq] at h
+    simp only [evalRend, ite_true, Option.some.injEq] at h
     subst h
     exact ⟨eval_rend_meac lib hst cr hc dat, hc⟩
   by_cases h2 : tag = Tag.meaf
@@ -352,7 +352,7 @@ theorem eval_rend_le (lib : Lib) (hslam : SlamIsNock lib)
     · have hne : ¬ Tag.meaf = Tag.meac := by decide
       simp [evalRend, hne] at h
     exact eval_rend_meaf_le lib hslam pk hpk hG hst hlist cr hc hK m hd tl r h
-  simp only [evalRend, h1, h2, if_false, Option.map_eq_some_iff] at h
+  simp only [evalRend, h1, h2, ite_false, Option.map_eq_some_iff] at h
   obtain ⟨t, ht, rfl⟩ := h
   refine ⟨eval_rend_mook_some cr hc tag dat t h1 h2 ?_, hc⟩
   exact (mook_pill_iff lib hslam hrb hst hm _ _).2 ⟨m, _, by rw [mookF_one, ht]; rfl, rfl⟩
@@ -542,13 +542,13 @@ theorem eval_mook_le (lib : Lib) (hslam : SlamIsNock lib)
       gth_gate _ hgth.2, weld_arm, weld_gate, scag_arm, scag_gate _ hdec, slag_arm,
       slag_gate _ hdec, sub_arm, sub_gate _ hsub.2 512 tr.length (by omega), hlen, hmsg'',
       flop_arm]
-    simp only [skip, hlen, if_true] at hL
+    simp only [skip, hlen, ite_true] at hL
     rw [← listN_cons, appendN_listN]
     simpa [flop_gate _ homoIn_layer2, Toon.toNoun, listNoun_eq_listN, Frame.toNoun, Tag.lose] using hL
   · simp [nock_exec, hl2, hl1, lent.arm_at, flop.arm_at, hgth,
       lent_arm, lent_gate, gth_arm, gth_gate _ hgth.2, hlen, flop_arm,
       flop_gate _ homoIn_layer2]
-    simp only [skip, hlen, if_false] at hL
+    simp only [skip, hlen, ite_false] at hL
     simpa [Toon.toNoun, listNoun_eq_listN] using hL
 
 

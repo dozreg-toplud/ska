@@ -44,11 +44,11 @@ theorem rvs_addJa {acc : Map (List Nat)} {k x o p : Nat} (h : p ∈ getJa (addJa
   rw [HoonMap.get_put] at h
   by_cases e : o = k
   · subst e
-    simp only [if_true, Option.getD_some, List.mem_cons] at h
+    simp only [ite_true, Option.getD_some, List.mem_cons] at h
     rcases h with h | h
     · exact Or.inl ⟨rfl, h⟩
     · exact Or.inr h
-  · simp only [e, if_false] at h
+  · simp only [e, ite_false] at h
     exact Or.inr h
 
 theorem rvs_inner {bl : Map Blob} {topo : List Nat} {x : Nat} {v : Blob} (hx : x ∈ topo)

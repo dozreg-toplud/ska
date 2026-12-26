@@ -200,11 +200,11 @@ theorem fillTries_fail : ∀ (T : List (Nat × Noun × Need)) (m : Regs) (x : Na
       rfl
     by_cases hT : ∃ t' ∈ T, x ∈ flattenNeed t'.2.2
     · obtain ⟨t0, ht0, hx0⟩ := hT
-      rw [if_pos ⟨t0, ht0, hx0⟩, if_pos ⟨t0, List.mem_cons_of_mem _ ht0, hx0⟩]
-    · rw [if_neg hT, hs]
+      rw [ite_eq_left ⟨t0, ht0, hx0⟩, ite_eq_left ⟨t0, List.mem_cons_of_mem _ ht0, hx0⟩]
+    · rw [ite_eq_right hT, hs]
       by_cases hx : x ∈ flattenNeed t.2.2
-      · rw [rests_get_mem _ _ _ _ hx, if_pos ⟨t, List.mem_cons_self .., hx⟩]
-      · rw [rests_get _ _ _ _ hx, if_neg]
+      · rw [rests_get_mem _ _ _ _ hx, ite_eq_left ⟨t, List.mem_cons_self .., hx⟩]
+      · rw [rests_get _ _ _ _ hx, ite_eq_right]
         rintro ⟨t0, ht0, hx0⟩
         rcases List.mem_cons.1 ht0 with rfl | ht0
         · exact hx hx0
@@ -215,8 +215,8 @@ theorem fillTries_perm {T T' : List (Nat × Noun × Need)} (hp : T'.Perm T) (hf 
   rw [fillTries_fail T' m x (fun t ht => hf t (hp.mem_iff.1 ht)), fillTries_fail T m x hf]
   by_cases h : ∃ t ∈ T, x ∈ flattenNeed t.2.2
   · obtain ⟨t, ht, hx⟩ := h
-    rw [if_pos ⟨t, hp.mem_iff.2 ht, hx⟩, if_pos ⟨t, ht, hx⟩]
-  · rw [if_neg (fun ⟨t, ht, hx⟩ => h ⟨t, hp.mem_iff.1 ht, hx⟩), if_neg h]
+    rw [ite_eq_left ⟨t, hp.mem_iff.2 ht, hx⟩, ite_eq_left ⟨t, ht, hx⟩]
+  · rw [ite_eq_right (fun ⟨t, ht, hx⟩ => h ⟨t, hp.mem_iff.1 ht, hx⟩), ite_eq_right h]
 
 /-- With different keys, a pair is looked up exactly when it is in the list. -/
 theorem lookup_iff_mem : ∀ (l : List (Nat × Noun)), (l.map (·.1)).Nodup → ∀ (a : Nat) (b : Noun),
@@ -262,8 +262,8 @@ theorem jumpTom_congr (O : Oracle σ) (scry : Noun) (e : SoftCall) (st : σ) (m 
   unfold jumpTom
   rw [subjectOf_congr h]
   by_cases h0 : tom = []
-  · rw [if_pos h0, if_pos (hn.2 h0)]
-  · rw [if_neg h0, if_neg (fun h1 => h0 (hn.1 h1))]
+  · rw [ite_eq_left h0, ite_eq_left (hn.2 h0)]
+  · rw [ite_eq_right h0, ite_eq_right (fun h1 => h0 (hn.1 h1))]
 
 /-- The nodes of the two halves of a place: both none of the callee's, the two nodes below the node, or the node
 on one side and none on the other. -/
@@ -277,18 +277,18 @@ theorem halves_cases (node pre : Nat) :
       ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 = node) := by
   unfold softHalves
   by_cases hn : node = 0
-  · rw [if_pos hn]; exact Or.inl ⟨rfl, rfl⟩
-  rw [if_neg hn]
+  · rw [ite_eq_left hn]; exact Or.inl ⟨rfl, rfl⟩
+  rw [ite_eq_right hn]
   by_cases hp1 : pre = 1
-  · rw [if_pos hp1]
+  · rw [ite_eq_left hp1]
     exact Or.inr (Or.inl ⟨hn, pegF_two node (by omega), pegF_three node (by omega)⟩)
-  rw [if_neg hp1]
+  rw [ite_eq_right hp1]
   by_cases hp0 : pre = 0
-  · rw [if_pos hp0]; exact Or.inl ⟨rfl, rfl⟩
-  rw [if_neg hp0]
+  · rw [ite_eq_left hp0]; exact Or.inl ⟨rfl, rfl⟩
+  rw [ite_eq_right hp0]
   by_cases hc : cap pre = 2
-  · rw [if_pos hc]; exact Or.inr (Or.inr (Or.inl ⟨hn, rfl, rfl⟩))
-  · rw [if_neg hc]; exact Or.inr (Or.inr (Or.inr ⟨hn, rfl, rfl⟩))
+  · rw [ite_eq_left hc]; exact Or.inr (Or.inr (Or.inl ⟨hn, rfl, rfl⟩))
+  · rw [ite_eq_right hc]; exact Or.inr (Or.inr (Or.inr ⟨hn, rfl, rfl⟩))
 
 /-- The tries of the two halves of a cell, each at nodes under its own and different, are at nodes under the
 node and different. -/
@@ -649,7 +649,7 @@ theorem splitCut_thisW {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Nou
     cases h2 : lt.all (fun a => (slot? a y).isSome) with
     | false => simp [SplitRel]
     | true =>
-      simp only [Bool.and_self, if_true, Option.map_some, Option.bind_some, List.append_nil, List.nil_append,
+      simp only [Bool.and_self, ite_true, Option.map_some, Option.bind_some, List.append_nil, List.nil_append,
         List.cons_append, SplitRel]
       refine ⟨List.Perm.refl _, List.nodup_nil, by simp, by simp [hne], fun _ _ _ ht' => (by cases ht'),
         fun _ _ _ ht' => (by cases ht'), ?_, ?_⟩
@@ -668,8 +668,8 @@ theorem splitCut_thisW {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Nou
         · intro z hz _
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
           subst hz
-          rw [HoonMap.get_put, if_pos rfl]
+          rw [HoonMap.get_put, ite_eq_left rfl]
         · intro z _ hz
-          rw [HoonMap.get_put, if_neg (fun e => hz (r, Noun.cell x y) (by simp) e.symm)]
+          rw [HoonMap.get_put, ite_eq_right (fun e => hz (r, Noun.cell x y) (by simp) e.symm)]
 
 end Formalization.SkaModel.RunSpec

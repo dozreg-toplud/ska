@@ -62,16 +62,16 @@ theorem srcStep_rd {r o oL src : Nat} {ga g2 : Gen TM}
     (hcr : HoonMap.get ga.cond r = none) :
     g2.blocks = ga.blocks ∧ g2.drop = false ∧ unproxy g2.cond src = r ∧ (src = r ∨ src = ga.re) := by
   by_cases ho : oL = o
-  · rw [if_pos ho] at h2
+  · rw [ite_eq_left ho] at h2
     have h2' : some (r, ga) = some (src, g2) := h2
     cases h2'
     exact ⟨rfl, hda, by unfold unproxy; rw [hcr], Or.inl rfl⟩
-  · rw [if_neg ho] at h2
+  · rw [ite_eq_right ho] at h2
     have h2' : (if ga.drop = true then some (ga.re, ({ ga with re := ga.re + 1 } : Gen TM)) else
         (HoonMap.get ga.tags oL).map fun tag =>
           (ga.re, ({ ga with re := ga.re + 1, cond := HoonMap.put ga.cond ga.re (r, tag) } : Gen TM))) =
         some (src, g2) := h2
-    rw [if_neg (by rw [hda]; simp)] at h2'
+    rw [ite_eq_right (by rw [hda]; simp)] at h2'
     cases htag : HoonMap.get ga.tags oL with
     | none => rw [htag] at h2'; cases h2'
     | some tag =>
@@ -113,8 +113,8 @@ theorem frontV_gate {r src oL : Nat} {sur : Sure LS} {g g1 ga g2 g' : Gen TM} {K
   · show RdOps (· = r) ((at1 oL (K ++ lop) x).map (renPole (unproxy g'.cond)))
     unfold at1
     by_cases hx : x = oL
-    · rw [if_pos hx]; exact hall
-    · rw [if_neg hx]; exact RdOps.nil _
+    · rw [ite_eq_left hx]; exact hall
+    · rw [ite_eq_right hx]; exact RdOps.nil _
   · obtain ⟨hx, hρ⟩ := hρ
     show ρ = r ∨ ρ ∈ opDsts (at1 oL (K ++ lop) x)
     have e : at1 oL (K ++ lop) x = K ++ lop := by simp [at1, hx]
@@ -158,7 +158,7 @@ theorem collapseGate_frontV {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so :
       rw [e] at k2
       simp [noLax] at k2
   by_cases hne : ned' = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     have hgg : g1 = g' := by
       have h' : some ((), g1) = some ((), g') := h
       cases h'; rfl
@@ -173,7 +173,7 @@ theorem collapseGate_frontV {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so :
     · rcases hcl ρ hρ.2 with h' | h'
       · exact absurd h' (by simp [flattenNeed])
       · exact absurd h' (by simp)
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     obtain ⟨ua, ga, ha, h⟩ := bindC_some h
     have hPa := prep_addOps g1 ga oL lop hd1 ha
     have hda : ga.drop = false := by rw [hPa.rest]; exact hd1
@@ -197,7 +197,7 @@ theorem collapseGate_frontV {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so :
     | this r' =>
       dsimp only at h
       by_cases hrr : r = r'
-      · rw [if_pos hrr] at h
+      · rw [ite_eq_left hrr] at h
         have hgg : ga = g' := by
           have h' : some ((), ga) = some ((), g') := h
           cases h'; rfl
@@ -206,7 +206,7 @@ theorem collapseGate_frontV {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so :
           ((Prep.refl ga).of_eq (fun x => by show [] = if x = oL then [] else []; split <;> rfl))
           (by unfold unproxy; rw [hca, hcr]) (RdOps.nil _) hrl
           (fun ρ hρ => Or.inl (by rw [hrr]; simpa [flattenNeed] using hρ)) hcl (fun _ => rfl)
-      · rw [if_neg hrr] at h
+      · rw [ite_eq_right hrr] at h
         obtain ⟨src, g2, h2, h4⟩ := bindC_some h
         refine fin [Pole.mov src r'] src g2 h2 h4 (RdOps.cons (fun ρ hρ => rdMov hρ) (RdOps.nil _))
           (fun ρ hρ => Or.inr ?_)
@@ -215,7 +215,7 @@ theorem collapseGate_frontV {r o oL : Nat} {sur : Sure LS} {g g' : Gen TM} (so :
     | lax g0 r' hh t =>
       dsimp only at h
       have hrr : r ≠ r' := fun e => hlax g0 hh t (by rw [e])
-      rw [if_neg hrr] at h
+      rw [ite_eq_right hrr] at h
       obtain ⟨src, g2, h2, h4⟩ := bindC_some h
       refine fin (laxWholeOps src g0 r' hh t) src g2 h2 h4 (rdOps_laxWhole src g0 r' hh t)
         (fun ρ hρ => Or.inr ?_)
@@ -299,7 +299,7 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
   have hCn : ∀ x b ρ, HoonMap.get s.g.blocks x = some b → Total.FrC oL sur x ρ → ρ = r := fun x b ρ hb hc => by
     rw [hc.1, hlab] at hb; cases hb
   by_cases hne : ned' = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     obtain rfl := softEnd_some h
     have hlop := hl0 hne
     subst hlop
@@ -315,14 +315,14 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
       rcases hcov ρ hρ with h' | h'
       · rw [hne] at h'; simp [flattenNeed] at h'
       · simp [opDsts] at h'
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     by_cases hl1 : lop ≠ []
-    · rw [if_pos hl1] at h
+    · rw [ite_eq_left hl1] at h
       have h2 : (Option.none : Option (Unit × GenSf TM)) = some ((), s') := h
       cases h2
     have hlop : lop = [] := Classical.not_not.1 hl1
     subst hlop
-    rw [if_neg (fun hh => hh rfl)] at h
+    rw [ite_eq_right (fun hh => hh rfl)] at h
     obtain ⟨src, s4, h4, h⟩ := bind_some h
     obtain ⟨g2, h4', rfl⟩ := liftS_some h4
     obtain ⟨tag, htag, rfl, rfl⟩ := proxy_some h4' hd1
@@ -351,8 +351,8 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
       intro c0 y hy
       have hy' : y ∈ (if c0 = p.o then [(g1.re, ned', node', pre')] else []) := hy
       by_cases ho : c0 = p.o
-      · rw [if_pos ho] at hy'; exact ⟨ho, List.mem_singleton.1 hy'⟩
-      · rw [if_neg ho] at hy'; cases hy'
+      · rw [ite_eq_left ho] at hy'; exact ⟨ho, List.mem_singleton.1 hy'⟩
+      · rw [ite_eq_right ho] at hy'; cases hy'
     have hs0 : ∀ c0, HoonMap.get (HoonMap.put s.soft p.o { c with req := (g1.re, ned', node', pre') :: c.req }) c0 =
         (HoonMap.get s.soft c0).map fun e =>
           { e with req := (fun x => if x = p.o then [(g1.re, ned', node', pre')] else []) c0 ++ e.req } := by
@@ -360,10 +360,10 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
       rw [HoonMap.get_put]
       by_cases ho : c0 = p.o
       · subst ho
-        rw [if_pos rfl, hc']
+        rw [ite_eq_left rfl, hc']
         simp
-      · rw [if_neg ho]
-        simp only [if_neg ho]
+      · rw [ite_eq_right ho]
+        simp only [ite_eq_right ho]
         cases HoonMap.get s.soft c0 <;> rfl
     have hsrc0 : ∀ c0, ∀ y ∈ (fun x => if x = p.o then [(g1.re, ned', node', pre')] else []) c0,
         unproxy (HoonMap.put g1.cond g1.re (r, tag)) y.1 = r := by
@@ -376,7 +376,7 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
       (fun c0 y hy ρ hρ => ?_) (fun c0 y hy => ?_) (fun c0 y hy ρ hρ => ?_),
       Total.FrontSrc.ofRecs (fun x => if x = p.o then [(g1.re, ned', node', pre')] else []) hs0 hsrc0⟩
     · show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) k = _
-      rw [HoonMap.get_put, if_neg (by omega), hc1]
+      rw [HoonMap.get_put, ite_eq_right (by omega), hc1]
     · obtain ⟨p0, hp0, hpo, hρ⟩ := hd
       rw [hp] at hp0
       have e0 : p0 = p := (Option.some.inj hp0).symm
@@ -384,7 +384,7 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
       rcases hcov ρ hρ with h' | h'
       · refine Or.inr ⟨(g1.re, ned', node', pre'), ?_, h'⟩
         show _ ∈ (if c0 = p.o then [(g1.re, ned', node', pre')] else [])
-        rw [if_pos hpo.symm]; exact List.mem_singleton.2 rfl
+        rw [ite_eq_left hpo.symm]; exact List.mem_singleton.2 rfl
       · simp [opDsts] at h'
     · obtain ⟨ho, ey⟩ := hR hy
       rw [ey] at hρ
@@ -397,7 +397,7 @@ theorem collapseGateS_soft_fw (N r o oL : Nat) (v : Noun) (sur : Sure LS) (s s' 
     · obtain ⟨_, ey⟩ := hR hy
       rw [ey] at hρ
       show HoonMap.get (HoonMap.put g1.cond g1.re (r, tag)) ρ = none
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hregn ρ hρ)), hc1]
+      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hregn ρ hρ)), hc1]
       exact hnpn ρ hρ
 
 /-- **`FrontW` of the gate of `+collapse-lazy-atom` at one entry** whose need does not name `r`, at a block or at
@@ -451,7 +451,7 @@ theorem collapseGateS_stepFw (N r o : Nat) (e : LazyEnt LS) (rest : List (LazyEn
     · exact hp
   refine ⟨⟨hJ1, hw1.nextS w1, fun e' he' => hr0 e' (List.mem_cons_of_mem _ he'),
     fun x p hp => fw1.fv.new x (hlab0 x p (hold x p hp))⟩, fw1, fs1, fun x hx => ?_⟩
-  rw [w1.sofp, if_neg (by simpa using hx)]
+  rw [w1.sofp, ite_eq_right (by simpa using hx)]
 
 /-- **`FrontW` of `+walk-lazy` with the gate of `+collapse-lazy-atom`** over `[[%this r] lok]` at the block `o`
 and the entries, at blocks or at soft labels, no two at one: the sources are the register `r`; the requests are
@@ -770,12 +770,12 @@ theorem collapseWalk_vw {N r o : Nat} {lok : LS} {ents : List (LazyEnt LS)} {s s
     intro l
     rw [hwk.sofp l]
     by_cases hl : l ∈ (about (A 0) o (⟨⟨Need.this r, lok⟩, ents⟩ : Lazy LS) whole).map (·.o)
-    · rw [if_pos hl]
+    · rw [ite_eq_left hl]
       obtain ⟨q, hq, hqo⟩ := List.mem_map.1 hl
       rcases hLo q hq with h1 | ⟨e, he, h1⟩
       · left; rw [← hqo, h1, hno]
       · exact Or.inr ⟨rfl, e, he, h1.trans hqo⟩
-    · rw [if_neg hl]; exact Or.inl rfl
+    · rw [ite_eq_right hl]; exact Or.inl rfl
   refine VwG.ofFrontK fw.toV fw.toAt fw.hsn (fw.hu hok) fw.hnpK fw.hnpR
     (fun k b hb => by
       cases hp : HoonMap.get s.sofp k with

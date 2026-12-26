@@ -81,10 +81,10 @@ theorem get_cachedQ {Q : Bell → Straight TM → Prop} {nary : Drv.Tbl (Straigh
       have h' : (if b = k then some s0 else
           Drv.get (l.filterMap (fun b => (Drv.get nary b).map fun s => (b, s))) k) = some s := h
       by_cases ek : b = k
-      · rw [if_pos ek] at h'
+      · rw [ite_eq_left ek] at h'
         cases h'
         exact ek ▸ hn b _ hb
-      · rw [if_neg ek] at h'; exact get_cachedQ hn l k s h'
+      · rw [ite_eq_right ek] at h'; exact get_cachedQ hn l k s h'
 
 /-! ## The final pass -/
 
@@ -203,7 +203,7 @@ theorem compileScc_q (hQ : MemberQ Q) {T : Drv.Tab} {scc order : List Bell} (ht 
       have h' : Drv.final T scc true x.1 x.2.1 x.2.2 = some r := by
         unfold Drv.compileScc at h
         rw [h1, h2] at h
-        simpa only [Bool.false_eq_true, if_false, hmay, Option.bind_some, hx n] using h
+        simpa only [Bool.false_eq_true, ite_false, hmay, Option.bind_some, hx n] using h
       exact final_q hQ ht hm ho htl hsame hq true x.1 x.2.1 x.2.2 hxn hxc hts
         (sweeps_cok hco hmay (hx 0)).2 h'
 

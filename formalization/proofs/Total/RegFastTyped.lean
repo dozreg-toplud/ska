@@ -222,7 +222,7 @@ theorem Regs.registerTemplate_ret (reg : Regs) (pax : Pax) (clue : Noun) {c : Ca
   simp only [Regs.registerTemplate, hn, Option.bind_some, ho, Regs.tem]
   split
   · exact ⟨reg, rfl⟩
-  · simp only [hh, Ca.all, Bool.not_true, Bool.false_eq_true, if_false, Regs.put, Tem.cape_mk]
+  · simp only [hh, Ca.all, Bool.not_true, Bool.false_eq_true, ite_false, Regs.put, Tem.cape_mk]
     split
     · rename_i hx
       simp [hroot hx]

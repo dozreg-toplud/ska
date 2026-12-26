@@ -94,8 +94,8 @@ theorem sectThread_bo (rid o0e o1e : Nat) (cB cW : TM (Nat × List Nat)) :
       split at h
       · rename_i t0 t1 f0 f1
         by_cases ht : t0.there ≠ t1.there
-        · rw [if_pos ht] at h; cases h
-        rw [if_neg ht] at h
+        · rw [ite_eq_left ht] at h; cases h
+        rw [ite_eq_right ht] at h
         cases ebt : HoonMap.get g.blocks t0.there with
         | none => rw [ebt] at h; cases h
         | some bt =>
@@ -143,25 +143,25 @@ theorem sect_inv {nex0 nex1 : NextL LS} {o0e o1e : Nat} {rb : List Nat} {cB cW :
         res = ((⟨Sure.bunt, Lazy.side g.bo true g.bo nex0.laz ++ Lazy.side g.bo false g1.bo nex1.laz⟩ : Lazy LS),
           g.bo, g1.bo) ∧ gX.bo ≤ g'.bo := fun gX h => by
       by_cases a0 : nex0.th.args ≠ []
-      · rw [if_pos a0] at h
+      · rw [ite_eq_left a0] at h
         have h' : (Option.none : Option ((Lazy LS × Nat × Nat) × Comp.Gen TM)) = some (res, g') := h
         cases h'
-      · rw [if_neg a0] at h
+      · rw [ite_eq_right a0] at h
         by_cases a1 : nex1.th.args ≠ []
-        · rw [if_pos a1] at h
+        · rw [ite_eq_left a1] at h
           have h' : (Option.none : Option ((Lazy LS × Nat × Nat) × Comp.Gen TM)) = some (res, g') := h
           cases h'
-        · rw [if_neg a1] at h
+        · rw [ite_eq_right a1] at h
           have h' : some (((⟨Sure.bunt, Lazy.side g.bo true g.bo nex0.laz ++
               Lazy.side g.bo false g1.bo nex1.laz⟩ : Lazy LS), g.bo, g1.bo), gX) = some (res, g') := h
           cases h'
           exact ⟨rfl, Nat.le_refl _⟩
     by_cases hd : g4.drop = true
-    · rw [if_pos hd] at hrun
+    · rw [ite_eq_left hd] at hrun
       obtain ⟨hr, hb⟩ := tail _ hrun
       rw [hb1] at hr
       exact ⟨hr, by omega⟩
-    · rw [if_neg hd] at hrun
+    · rw [ite_eq_right hd] at hrun
       obtain ⟨u6, g6, e6, hrun⟩ := bindC_some hrun
       obtain ⟨hr, hb⟩ := tail _ hrun
       have hb6 := sectThread_bo _ _ _ _ _ _ _ _ e6
@@ -534,15 +534,15 @@ theorem walk_sixInline {rpS rqS rrS : GoalS LS → SM LS (Laze LS)}
   have bT : gT.bo = gN.bo := setTag_inv fT
   have bU : gU.bo = gT.bo := setTag_inv fU
   by_cases a0 : nex0.th.args ≠ []
-  · rw [if_pos a0] at hrun
+  · rw [ite_eq_left a0] at hrun
     have h' : (Option.none : Option (NextL LS × GenSf TM)) = some (nex, st') := hrun
     cases h'
-  rw [if_neg a0] at hrun
+  rw [ite_eq_right a0] at hrun
   by_cases a1 : nex1.th.args ≠ []
-  · rw [if_pos a1] at hrun
+  · rw [ite_eq_left a1] at hrun
     have h' : (Option.none : Option (NextL LS × GenSf TM)) = some (nex, st') := hrun
     cases h'
-  rw [if_neg a1] at hrun
+  rw [ite_eq_right a1] at hrun
   obtain ⟨nexC, s4, eP, eC⟩ := bind_some hrun
   exact walk_fork hP hQ hR hqO (g3 := gU) hG hG hE hE hgE ok hI hO hK hth hth e1 e0 hy hn (by omega) eP eC
 
@@ -554,7 +554,7 @@ theorem sixShape_some {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {la
     (e : lazeLerf rs.sofs laz q r = some (some l'))
     (hb : sixBranch rp rq rr (GoalS.next l') rs = some x) : sixShape rp rq rr q r laz rs = some x := by
   unfold sixShape
-  rw [if_pos hn]
+  rw [ite_eq_left hn]
   exact sm_bind (m := (MonadState.get : SM LS (Comp.RSt LS))) (a := rs) (st1 := rs) rfl
     (sm_bind (m := shLiftS (lazeLerf rs.sofs laz q r)) (a := some l') (st1 := rs) (by rw [e]; rfl) hb)
 
@@ -564,7 +564,7 @@ theorem sixShape_none {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {la
     (e : lazeLerf rs.sofs laz q r = some Option.none)
     (hb : sixBranch rp rq rr (GoalS.next thisL) rs = some x) : sixShape rp rq rr q r laz rs = some x := by
   unfold sixShape
-  rw [if_pos hn]
+  rw [ite_eq_left hn]
   exact sm_bind (m := (MonadState.get : SM LS (Comp.RSt LS))) (a := rs) (st1 := rs) rfl
     (sm_bind (m := shLiftS (lazeLerf rs.sofs laz q r)) (a := Option.none) (st1 := rs) (by rw [e]; rfl) hb)
 
@@ -573,7 +573,7 @@ theorem sixShape_empty {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {l
     (hb : sixBranch rp rq rr (GoalS.next ⟨laz.sure, []⟩) rs = some x) :
     sixShape rp rq rr q r laz rs = some x := by
   unfold sixShape
-  rw [if_neg hn]
+  rw [ite_eq_right hn]
   exact hb
 
 /-- Entries that need something are not "none-equivalent". -/
@@ -640,7 +640,7 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       rw [runShape]
     rw [eSh]
     by_cases hn : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
-    · rw [if_pos hn] at hrun
+    · rw [ite_eq_left hn] at hrun
       have hnS : (!(noneEq (⟨SureO.bunt, l.ents⟩ : Laze LS))) = true := by rw [eq0]; exact hn
       obtain ⟨ler, s1, eL, hrun2⟩ := bind_some hrun
       clear hrun
@@ -673,7 +673,7 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
             (fun k hk => Nat.lt_of_lt_of_le (hK k hk) F.bo) hrun2
         exact ⟨l2, rs', ρ', sixShape_some hnS eLz eS, le, R', I', fr', O', Nat.le_trans F.bo bo', id',
           fun k hk => (Kf' k hk).trans (K1 k hk), sf', th'⟩
-    · rw [if_neg hn] at hrun
+    · rw [ite_eq_right hn] at hrun
       have hnS : ¬ ((!(noneEq (⟨SureO.bunt, l.ents⟩ : Laze LS))) = true) := by rw [eq0]; exact hn
       have ht : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by
         cases hb : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) with

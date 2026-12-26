@@ -198,7 +198,7 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
     obtain ⟨g5, e5, rfl⟩ := liftS_law q5
     obtain ⟨g6, e6, rfl⟩ := liftS_law q6
     exact plainOK_lazy2 e3 e4 e5 e6 rfl rfl rfl rfl
-  rw [if_neg (fun h => h P2.th.args), if_neg (fun h => h (P1.th.keepF P2.keeps).args)]
+  rw [ite_eq_right (fun h => h P2.th.args), ite_eq_right (fun h => h (P1.th.keepF P2.keeps).args)]
   have k26 : KeepsL s2 s6 := ⟨kr6, by rw [hsofp6, hsofp5, k4.sofp, k3.sofp],
     SoftHeads.of_eq (by
       obtain ⟨g3, -, e3⟩ := liftS_law q3

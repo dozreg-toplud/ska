@@ -302,8 +302,8 @@ theorem nb_mono {x x' : Option Noun} {k k' : Noun → Option Noun} (hx : Below? 
     rw [hx _ rfl]
     simp only [nb] at h ⊢
     split at h
-    · rw [if_pos (by assumption)]; exact hk p r h
-    · rw [if_neg (by assumption)]; exact h
+    · rw [ite_eq_left (by assumption)]; exact hk p r h
+    · rw [ite_eq_right (by assumption)]; exact h
 
 theorem slamArm_mono {c1 c2 : Noun → Noun → Option Noun} (hc : ∀ s f, Below? (c1 s f) (c2 s f))
     (S arm smp : Noun) : Below? (slamArm c1 S arm smp) (slamArm c2 S arm smp) :=
@@ -425,7 +425,7 @@ theorem nstep_exact (lib : Lib) (ctx gul : Noun) (hc : MinkIn ctx)
       by_cases h0 : ax = 0
       · subst h0; simp [Tone.toNoun]
       have h0' : ¬ (0 = ax) := fun h => h0 h.symm
-      simp only [h0, h0', if_false, slamArm_edit _ _ _ hc ax (by omega), tbind_map, Option.map_if]
+      simp only [h0, h0', ite_false, slamArm_edit _ _ _ hc ax (by omega), tbind_map, Option.map_ite]
       congr 1; funext tg; congr 1; funext x
       cases edit? ax x tg <;> simp [unitN, nock_exec, Tone.toNoun]
     | 10, Noun.cell (Noun.cell (Noun.cell _ _) _) _ =>
@@ -448,7 +448,7 @@ theorem nstep_exact (lib : Lib) (ctx gul : Noun) (hc : MinkIn ctx)
       by_cases hg : gul = A 0
       · subst hg; simp [Tone.toNoun]
       have hg' : ¬ (A 0 = gul) := fun h => hg h.symm
-      simp only [hg, hg', if_false, hslam]
+      simp only [hg, hg', ite_false, hslam]
       cases slamGate nock gul (C r p) with
       | none => rfl
       | some res =>

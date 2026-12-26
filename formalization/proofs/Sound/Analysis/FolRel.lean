@@ -85,7 +85,7 @@ theorem folR_slot2 {k : Nat} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen
     obtain ⟨tab, go, g', _, _, h, _⟩ := h
     simp only [folStep, shape_slot2, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨pr, hpr, rfl, rfl⟩ := h
-    simp only [show ¬ (2 : Nat) = 0 by omega, show ¬ (2 : Nat) = 1 by omega, if_false,
+    simp only [show ¬ (2 : Nat) = 0 by omega, show ¬ (2 : Nat) = 1 by omega, ite_false,
       Option.map_eq_some_iff] at hpr
     obtain ⟨s, hs, rfl⟩ := hpr
     exact ⟨s, hs, rfl⟩
@@ -311,7 +311,7 @@ theorem folR_rgood {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : C
       have hf := shape_eq hs (by simp)
       simp only [Shape.fol] at hf
       subst hf
-      simp only [folStep, hs, if_true] at h
+      simp only [folStep, hs, ite_true] at h
       exact rgood_bareR (IH _ _ _ _ _ _ _ _ h hW') (hgo _ _ _ _ _ _ _ _ h)
     · exact rgood_op11s_plain IH hs hp h hW'
   | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_of_goR hgo) (goSafN_of_goR hgo) hs h hW'
@@ -457,7 +457,7 @@ theorem folR_rprod {lib : Lib} {bus : Sock} {W : Cape} {K : Nat}
       have hf := shape_eq hs (by simp)
       simp only [Shape.fol] at hf
       subst hf
-      simp only [folStep, hs, if_true] at h
+      simp only [folStep, hs, ite_true] at h
       exact rprod_bareR (hgo _ _ _ _ _ _ _ _ h)
     · exact rprod_op11s_plain IH hs hp h hW'
   | op11d tag h1 h2 f => exact rprod_op11d IH hM hs h hW'

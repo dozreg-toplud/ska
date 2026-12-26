@@ -103,8 +103,8 @@ theorem fillReq_agreeD {D : Nat → Prop} (q : Req) (m m' : Regs) (h : AgreeD D 
     SRelD D (fillReq m q) (fillReq m' q) := by
   unfold fillReq
   by_cases hc : ((HoonSet.toList q.sur.lok).all fun a => (slot? a q.v).isSome) = true
-  · rw [if_pos hc, if_pos hc]; exact fillNeed_agreeD _ _ _ h
-  · rw [if_neg hc, if_neg hc]; trivial
+  · rw [ite_eq_left hc, ite_eq_left hc]; exact fillNeed_agreeD _ _ _ h
+  · rw [ite_eq_right hc, ite_eq_right hc]; trivial
 
 /-- Requests honoured on two stores that agree on `D`. -/
 theorem fills_agreeD {D : Nat → Prop} :

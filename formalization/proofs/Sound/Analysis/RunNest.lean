@@ -233,8 +233,8 @@ theorem hugeMk_tidyLoose : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyLoose
     intro c1 c2 d2 h1 _
     unfold So.hugeMk
     by_cases e : c1 = c2 ∧ Noun.atom a = d2
-    · rw [if_pos e]; exact ⟨_, rfl⟩
-    · rw [if_neg e]
+    · rw [ite_eq_left e]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right e]
       cases c1 with
       | cell _ _ => exact absurd h1 id
       | no => exact ⟨_, rfl⟩
@@ -244,14 +244,14 @@ theorem hugeMk_tidyLoose : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyLoose
     obtain ⟨hx, hy, hn1⟩ := tidyLooseC_cell h1
     unfold So.hugeMk
     by_cases e : c1 = c2 ∧ Noun.cell x y = d2
-    · rw [if_pos e]; exact ⟨_, rfl⟩
-    · rw [if_neg e]
+    · rw [ite_eq_left e]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right e]
       cases d2 with
       | atom b =>
         cases c2 with
         | cell _ _ => exact absurd h2 id
-        | no => exact ⟨false, by simp only [hn1, if_false]⟩
-        | yes => exact ⟨false, by simp only [hn1, if_false]⟩
+        | no => exact ⟨false, by simp only [hn1, ite_false]⟩
+        | yes => exact ⟨false, by simp only [hn1, ite_false]⟩
       | cell u v =>
         obtain ⟨hu, hv, _⟩ := tidyLooseC_cell h2
         obtain ⟨l, hl⟩ := ihx _ _ _ hx hu
@@ -530,18 +530,18 @@ theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : 
     refine ⟨K + 1, ?_⟩
     rw [analyze_succ]
     unfold analyzeStep
-    simp only [hm, hrK, Option.bind_some, hr1, ne_eq, not_true_eq_false, if_false]
+    simp only [hm, hrK, Option.bind_some, hr1, ne_eq, not_true_eq_false, ite_false]
     cases hb : r1.2.1
-    · simp only [Bool.false_eq_true, if_false, hab, Option.bind_some]
+    · simp only [Bool.false_eq_true, ite_false, hab, Option.bind_some]
       by_cases hl : ab.length = 1
-      · simp only [hl, not_true_eq_false, if_false]
+      · simp only [hl, not_true_eq_false, ite_false]
         unfold pop; rw [hpop]; exact ⟨_, rfl⟩
-      · simp only [hl, not_false_eq_true, if_true, hcp]; exact ⟨_, rfl⟩
-    · simp only [if_true, hcp]; exact ⟨_, rfl⟩
+      · simp only [hl, not_false_eq_true, ite_true, hcp]; exact ⟨_, rfl⟩
+    · simp only [ite_true, hcp]; exact ⟨_, rfl⟩
   · refine ⟨n1 + 1, (r1.1, st2), ?_⟩
     rw [analyze_succ]
     unfold analyzeStep
-    simp only [hm, hr', Option.bind_some, ne_eq, hr1, not_false_eq_true, if_true]
+    simp only [hm, hr', Option.bind_some, ne_eq, hr1, not_false_eq_true, ite_true]
 
 /-! ## 4. The mutual induction -/
 

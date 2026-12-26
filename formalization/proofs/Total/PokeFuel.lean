@@ -136,7 +136,7 @@ theorem optArm_ret {Ps : Nat → Opt.Passes Map} {s : Straight Map} (h : OptIn P
   obtain ⟨F, s', hF'⟩ := optimizeF_totalN hP hF s rfl hI hJ hR
   have hex : ∃ k : Nat × Nat, (Opt.optimizeF k.2 (Ps k.1) s).isSome := ⟨(sfuel, F), by simp [hF' F (Nat.le_refl _)]⟩
   unfold optArm
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   exact Option.isSome_iff_exists.mp hex.choose_spec
 
 /-- **(OPT-IN) at the root of every `%full` poke**: the straight `+compiled-mono` gives has `OptIn`.  Proved at

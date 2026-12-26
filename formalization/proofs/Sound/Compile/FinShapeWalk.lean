@@ -664,7 +664,7 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   rw [runLCS2.eq_def] at hrun
   dsimp only at hrun
   by_cases h0 : ax = 0
-  · rw [if_pos h0] at hrun
+  · rw [ite_eq_left h0] at hrun
     obtain ⟨g1, eB, rfl⟩ := liftS_inv hrun
     unfold bombL at eB
     obtain ⟨o, gb, ee, eB⟩ := bindC_some eB
@@ -674,24 +674,24 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     refine ⟨noneL, rs, ρ, ?_, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI.gen (by omega), lazeOK_none _,
       fun e he => absurd he List.not_mem_nil, hO.right, by show st.g.bo ≤ g1.bo; omega, Nat.le_refl _,
       fun _ _ => rfl, fun _ _ => rfl, thOK_fresh hI.lab (by omega)⟩
-    rw [runShape, if_pos h0]
+    rw [runShape, ite_eq_left h0]
     rfl
-  · rw [if_neg h0] at hrun
+  · rw [ite_eq_right h0] at hrun
     obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
     obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
     obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
     by_cases h1 : ax = 1
-    · rw [if_pos h1] at hrun
+    · rw [ite_eq_left h1] at hrun
       have hrun' : some (next, ({ st with g := g1 } : GenSf TM)) = some (nex, st') := hrun
       cases hrun'
       refine ⟨simpleS gS, rs, ρ, ?_, Rens.Le.refl ρ, R, hI.gen b1, hgo, fun x hx => ?_, by rw [en]; exact hO, b1,
         Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, ⟨tb, tn⟩⟩
-      · rw [runShape, if_neg h0, if_pos h1]
+      · rw [runShape, ite_eq_right h0, ite_eq_left h1]
         rfl
       · rw [en] at hx
         have := (hfr x hx).1
         exact ⟨by show x.o < g1.bo; omega, (hfr x hx).2⟩
-    · rw [if_neg h1] at hrun
+    · rw [ite_eq_right h1] at hrun
       obtain ⟨z1, s2, eF, hrun⟩ := bind_some hrun
       cases eFr : fromL ax z1 with
       | none =>
@@ -724,7 +724,7 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         obtain ⟨OF, KF⟩ := from_own (K := K) lab1 fr1 F hO' hK1 eF eFr
         have fb : g1.bo ≤ st'.g.bo := F.bo
         have eS : runShape senv (Nomm.n0 ax) gS rs = some (l', rs) := by
-          rw [runShape, if_neg h0, if_neg h1]
+          rw [runShape, ite_eq_right h0, ite_eq_right h1]
           show (lazeFrom ax (simpleS gS)).map (·, rs) = _
           rw [eL]; rfl
         exact ⟨l', rs, ρ, eS, Rens.Le.refl ρ, RF,
@@ -1097,14 +1097,14 @@ theorem walk_n11d {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     obtain ⟨lf, rs1, ρ1, eS1, le1, R1, I1, ok1, fr1, O1, bo1, id1, K1, sf1, th1⟩ :=
       hQ gS gL region rs st s1 ρ nexFol K hG hgo hI hfr hO hK hth e1
     by_cases hsafe : safeNomm h = true
-    · rw [if_pos hsafe] at hrun
+    · rw [ite_eq_left hsafe] at hrun
       have hrun' : some (nexFol, s1) = some (nex, st') := hrun
       cases hrun'
       refine ⟨lf, rs1, ρ1, ?_, le1, R1, I1, ok1, fr1, O1, bo1, id1, K1, sf1, th1⟩
       rw [runShape]
       simp only [ht, Bool.not_false, ↓reduceIte]
-      exact sm_bind eS1 (by rw [if_pos hsafe]; rfl)
-    · rw [if_neg hsafe] at hrun
+      exact sm_bind eS1 (by rw [ite_eq_left hsafe]; rfl)
+    · rw [ite_eq_right hsafe] at hrun
       obtain ⟨l, rs', ρ', eT, leT, RT, IT, frT, OT, boT, idT, KT, sfT, thT⟩ :=
         walk_tail (senv := senv) (y := h) (g1 := noneL) (z1 := Sure.bunt) hH hch hhh
           (fun _ _ _ => relB_bunt BlkE.nil) lazeOK_none R1 ok1 I1 fr1 O1
@@ -1112,7 +1112,7 @@ theorem walk_n11d {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       have eSh : runShape senv (Nomm.n11d tag h q body) gS rs = some (l, rs') := by
         rw [runShape]
         simp only [ht, Bool.not_false, ↓reduceIte]
-        exact sm_bind eS1 (by rw [if_neg hsafe]; exact eT)
+        exact sm_bind eS1 (by rw [ite_eq_right hsafe]; exact eT)
       exact ⟨l, rs', ρ', eSh, le1.trans leT, RT, IT, lazeOK_final hs hgo eSh, frT, OT, Nat.le_trans bo1 boT,
         Nat.le_trans id1 idT, fun k hk => by rw [KT k hk, K1 k hk],
         fun i hi => by rw [sfT i (Nat.lt_of_lt_of_le hi id1), sf1 i hi], thT⟩
@@ -1278,21 +1278,21 @@ theorem walk_n1 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     rw [runLCX.eq_def] at e
     dsimp only at e
     by_cases h0 : k = A 0
-    · rw [if_pos h0] at e
+    · rw [ite_eq_left h0] at e
       have e' : some ((⟨Lazy.ofSure Sure.bunt, z⟩ : NextL LS), st.g) = some (nex, g1) := e
       cases e'
       exact ⟨noneL, rs, ρ, eSh, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI, lazeOK_none _,
         fun e he => absurd he List.not_mem_nil, hO.right, Nat.le_refl _, Nat.le_refl _,
         fun _ _ => rfl, fun _ _ => rfl, hth _ List.mem_cons_self⟩
-    · rw [if_neg h0] at e
+    · rw [ite_eq_right h0] at e
       by_cases h1 : k = A 1
-      · rw [if_pos h1] at e
+      · rw [ite_eq_left h1] at e
         have e' : some ((⟨Lazy.ofSure Sure.bunt, o⟩ : NextL LS), st.g) = some (nex, g1) := e
         cases e'
         exact ⟨noneL, rs, ρ, eSh, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI, lazeOK_none _,
           fun e he => absurd he List.not_mem_nil, hO.right, Nat.le_refl _, Nat.le_refl _,
           fun _ _ => rfl, fun _ _ => rfl, hth _ (List.mem_cons_of_mem _ (List.mem_singleton.2 rfl))⟩
-      · rw [if_neg h1] at e
+      · rw [ite_eq_right h1] at e
         unfold bombL at e
         obtain ⟨o', gb, ee, e⟩ := bindC_some e
         have e' : some ((⟨Lazy.ofSure Sure.bunt, jmp0 o'⟩ : NextL LS), gb) = some (nex, g1) := e
@@ -1358,11 +1358,11 @@ theorem walk_n4 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         obtain ⟨r, sr, er, e2⟩ := bind_some e2
         obtain ⟨gr, fr', rfl⟩ := liftS_inv er
         by_cases ha : th.args = []
-        · rw [if_pos ha] at e2
+        · rw [ite_eq_left ha] at e2
           have e2' : some ((r, th.there), ({ s1 with g := gr } : GenSf TM)) = some ((pro, th'), s2) := e2
           cases e2'
           exact ⟨rfl, Nat.le_of_eq (re_inv fr').symm, rfl⟩
-        · rw [if_neg ha] at e2
+        · rw [ite_eq_right ha] at e2
           cases e2
     obtain ⟨arg, s3, e3, hrun⟩ := bind_some hrun
     obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
@@ -1432,17 +1432,17 @@ theorem walk_n3 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       noneEq_rel R (fun e he => (hgo.ent e he).2.1) (fun x hx => (hfr x hx).2)
     dsimp only at hrun
     by_cases hn : noneEquivalentL laz = true
-    · rw [if_pos hn] at hrun
+    · rw [ite_eq_left hn] at hrun
       have eSh : runShape senv (Nomm.n3 p) (GoalS.next l) = runShape senv p (GoalS.next l) := by
         rw [runShape]
-        rw [if_pos (by rw [hne]; exact hn)]
+        rw [ite_eq_left (by rw [hne]; exact hn)]
       rw [eSh]
       exact hP (GoalS.next l) (CGoalL.next laz th) region rs st st' ρ nex K (GoalR.next th R) hgo hI hfr hO hK
         hth hrun
-    · rw [if_neg hn] at hrun
+    · rw [ite_eq_right hn] at hrun
       have eSh : runShape senv (Nomm.n3 p) (GoalS.next l) = runShape senv p (GoalS.next thisL) := by
         rw [runShape]
-        rw [if_neg (by rw [hne]; exact hn)]
+        rw [ite_eq_right (by rw [hne]; exact hn)]
       rw [eSh]
       obtain ⟨a, s1, e1, hrun⟩ := bind_some hrun
       obtain ⟨F, ks⟩ := collapse_frm hI.lab (hth _ (List.mem_singleton.2 rfl)).2 e1
@@ -1541,13 +1541,13 @@ theorem walk_n5 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
     | none =>
       dsimp only at eo
       by_cases ha : th.args = []
-      · rw [if_pos ha] at eo
+      · rw [ite_eq_left ha] at eo
         obtain ⟨g4, f4, rfl⟩ := liftS_inv eo
         obtain ⟨rfl, b4'⟩ := emit_inv f4
         have b4 : g4.bo = s3.g.bo + 1 := b4'
         exact key (I1.same rfl (by show s3.g.bo ≤ g4.bo; omega)) O1 K1 (by show st.g.bo ≤ g4.bo; omega)
           ⟨by show s3.g.bo < g4.bo; omega, labOK_none I1.lab _ (Nat.le_refl _)⟩
-      · rw [if_neg ha] at eo
+      · rw [ite_eq_right ha] at eo
         cases eo
     | some x =>
       obtain ⟨r, o''⟩ := x
@@ -1678,7 +1678,7 @@ theorem simAt_of_walk {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache}
         rfl
     have hl : rsw.l = l := by
       unfold sweepRes at hsw
-      simp only [if_true, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsw
+      simp only [ite_true, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsw
       obtain ⟨⟨l', st1⟩, hl', col, -, shape, -, sur, -, rfl⟩ := hsw
       rw [hshape] at hl'
       exact (Prod.mk.inj (Option.some.inj hl')).1.symm

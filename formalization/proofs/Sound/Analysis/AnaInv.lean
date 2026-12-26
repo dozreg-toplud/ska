@@ -78,8 +78,8 @@ theorem get_dif {κ ν μ : Type} [DecidableEq κ] [TKey κ] (a : M κ ν) (b : 
     · rintro ⟨v, hv⟩
       exact List.mem_map.mpr ⟨(k, v), (mem_tap b k v).mpr hv, rfl⟩
   by_cases h : has b k = true
-  · rw [if_pos (e.mpr h), if_pos h]
-  · rw [if_neg (fun h' => h (e.mp h')), if_neg h]
+  · rw [ite_eq_left (e.mpr h), ite_eq_left h]
+  · rw [ite_eq_right (fun h' => h (e.mp h')), ite_eq_right h]
 
 end Treap
 
@@ -91,10 +91,10 @@ theorem above_eq {id : Ident} : ∀ {stk : List Ident} {ab : List Ident}, above 
   | i :: stk, ab, h => by
     unfold above at h
     by_cases e : id = i
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       cases h; subst e
       exact ⟨[], stk, rfl, rfl, by simp⟩
-    · rw [if_neg e] at h
+    · rw [ite_eq_right e] at h
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨ab', h', rfl⟩ := h
       obtain ⟨ab0, rest, rfl, rfl, hn⟩ := above_eq h'
@@ -105,8 +105,8 @@ theorem above_of_mem {id : Ident} : ∀ {stk : List Ident}, id ∈ stk → ∃ a
   | i :: stk, h => by
     unfold above
     by_cases e : id = i
-    · rw [if_pos e]; exact ⟨_, rfl⟩
-    · rw [if_neg e]
+    · rw [ite_eq_left e]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right e]
       have : id ∈ stk := by simp [e] at h; exact h
       obtain ⟨ab, hab⟩ := above_of_mem this
       exact ⟨_, by rw [hab]; rfl⟩
@@ -298,7 +298,7 @@ theorem hit_ok {memoF : Memo M} (hmF : MemoWF memoF) {st : SkaState M R} (hi : S
     · exact ⟨_, rfl⟩
     · exact ⟨d, hd⟩
   · simp only [Treap.get_put]
-    rw [if_neg]
+    rw [ite_eq_right]
     rintro rfl
     exact hi.not_mem hg hj
 
@@ -316,13 +316,13 @@ theorem push_ok {st : SkaState M R} (hi : SInv st) {id : Ident} (hw : WellFormed
   · simp only [Treap.get_put]
     split
     · exact ⟨_, rfl⟩
-    · rw [Treap.get_put, if_neg ‹_›] at ho; exact hi.ord_g i o ho
+    · rw [Treap.get_put, ite_eq_right ‹_›] at ho; exact hi.ord_g i o ho
   · simp only [Treap.get_put, List.mem_cons]
     split
     · rename_i e; exact ⟨fun _ => Or.inl e, fun _ => ⟨_, rfl⟩⟩
     · rename_i e; rw [hi.ord_stk i]; exact ⟨Or.inr, fun h => h.resolve_left e⟩
-  · simp only [Treap.get_put]; rw [if_neg]; rintro rfl; exact hn hj
-  · simp only [Treap.get_put]; rw [if_neg]; rintro rfl; exact hn hj
+  · simp only [Treap.get_put]; rw [ite_eq_right]; rintro rfl; exact hn hj
+  · simp only [Treap.get_put]; rw [ite_eq_right]; rintro rfl; exact hn hj
 
 /-! ## The write of `+run` -/
 
@@ -343,7 +343,7 @@ theorem runEnd_ok {gs : GenS M R} (hi : SInv gs.st) {id : Ident} {data : FDatum 
     SInv r.2 ∧ Keep gs.st.stk (· ≠ id) gs.st r.2 := by
   obtain ⟨ho, hs, hd, dn, hg⟩ := runEnd_fields hr
   refine ⟨⟨hstep.wf hi.g_wf, hd ▸ hi.done_wf, fun i o h => ?_, fun i => ?_, hs ▸ hi.nodup⟩,
-    ⟨⟨[], by rw [hs]; rfl⟩, fun j _ => by rw [ho], fun j hj => by rw [hg, Treap.get_put, if_neg hj]⟩⟩
+    ⟨⟨[], by rw [hs]; rfl⟩, fun j _ => by rw [ho], fun j hj => by rw [hg, Treap.get_put, ite_eq_right hj]⟩⟩
   · rw [ho] at h
     obtain ⟨d, e⟩ := hi.ord_g i o h
     rw [hg, Treap.get_put]
@@ -403,10 +403,10 @@ theorem popGo_ok {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R), st
       have hne : j ≠ top := fun e => hnr (e ▸ hj)
       simp [st2, Treap.get_del, Treap.get_put, hne]
     by_cases e : top = id
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       cases h
       exact ⟨i2, gStepsR_one hstep, ⟨[], by rw [e]; rfl⟩, k2⟩
-    · rw [if_neg e] at h
+    · rw [ite_eq_right e] at h
       obtain ⟨i', s', ⟨pre, hpre⟩, k'⟩ := popGo_ok rest st2 st' rfl i2 h
       refine ⟨i', gStepsR_trans (gStepsR_one hstep) s', ⟨top :: pre, by rw [hpre]; rfl⟩, fun j hj => ?_⟩
       have hjr : j ∈ rest := by rw [hpre]; simp [hj]
@@ -537,8 +537,8 @@ theorem cull_ok {n : Nat} {id : Ident} {st st' : SkaState M R} (hi : SInv st) (h
         (Treap.get (Treap.dif (Treap.silt (ab0 ++ [id]) : M Ident Unit) live) k).isSome := rfl
     rw [e, Treap.get_dif] at hk
     by_cases hl : Treap.has live k = true
-    · rw [if_pos hl] at hk; cases hk
-    · rw [if_neg hl] at hk; exact ⟨hl, hk⟩
+    · rw [ite_eq_left hl] at hk; cases hk
+    · rw [ite_eq_right hl] at hk; exact ⟨hl, hk⟩
   have hnd2 : ((ab0 ++ [id]) ++ rest).Nodup := by simpa using hnd
   have hkeep : ∀ j ∈ id :: rest, Treap.has dead j ≠ true := by
     intro j hj hd
@@ -560,14 +560,14 @@ theorem cull_ok {n : Nat} {id : Ident} {st st' : SkaState M R} (hi : SInv st) (h
       · cases ho
       · rename_i hn
         obtain ⟨d, hd⟩ := hi.ord_g i o ho
-        exact ⟨d, by rw [a4, if_neg hn]; exact hd⟩
+        exact ⟨d, by rw [a4, ite_eq_right hn]; exact hd⟩
     · rw [a3, a1]
       simp only [List.mem_filter, Bool.not_eq_true', ← hi.ord_stk i]
       by_cases hd : Treap.has dead i = true
       · simp [(hL i).mpr hd, hd]
       · have : Treap.has dead i = false := by simpa using hd
         simp only [this, Bool.false_eq_true, not_false_eq_true, and_true]
-        rw [if_neg (fun h => hd ((hL i).mp h))]
+        rw [ite_eq_right (fun h => hd ((hL i).mp h))]
     · rw [a1]; exact hi.nodup.filter _
     · rw [a1, hs, List.filter_append, List.filter_cons]
       have hid' : Treap.has dead id ≠ true := hkeep id (by simp)
@@ -576,9 +576,9 @@ theorem cull_ok {n : Nat} {id : Ident} {st st' : SkaState M R} (hi : SInv st) (h
         intro j hj
         have := hkeep j (List.mem_cons_of_mem _ hj)
         simpa using this
-      simp only [show (!Treap.has dead id) = true by simpa using hid', if_true, hr]
-    · rw [a3, if_neg (fun h => hkeep j hj ((hL j).mp h))]
-    · rw [a4, if_neg (fun h => hkeep j hj ((hL j).mp h))]
+      simp only [show (!Treap.has dead id) = true by simpa using hid', ite_true, hr]
+    · rw [a3, ite_eq_right (fun h => hkeep j hj ((hL j).mp h))]
+    · rw [a4, ite_eq_right (fun h => hkeep j hj ((hL j).mp h))]
 
 /-! ## `+sweep` -/
 
@@ -832,10 +832,10 @@ theorem memberStep_ok {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hme
     split at e
     · exact hmem index pass ms st r st' bo bg hi hbo hbg hms' e
     · by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact member_tail (st1 := { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } })
           hrun hmem hi rfl rfl rfl rfl hbo hbg hm hms' e
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact member_tail (st1 := st) hrun hmem hi rfl rfl rfl rfl hbo hbg hm hms' e
 
 theorem passStep_ok {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemP mem) (hpass : PassP pass) :

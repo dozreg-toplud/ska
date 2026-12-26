@@ -38,8 +38,8 @@ theorem NoB.kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM TM (List Pole
   refine NoB.bind (hh _ _) (fun ops2 => ?_)
   show NoB (if r = d then crashM else Pure.pure _)
   by_cases e : r = d
-  · rw [if_pos e]; exact NoB.crash
-  · rw [if_neg e]; exact NoB.pure _
+  · rw [ite_eq_left e]; exact NoB.crash
+  · rw [ite_eq_right e]; exact NoB.pure _
 
 theorem NoB.kernLoop : ∀ (ned : Need) (r : Nat) (ops : List Pole), NoB (kernLoop r ned ops : CM TM (List Pole)) := by
   intro ned
@@ -126,8 +126,8 @@ theorem FinS.softAsk (l src : Nat) (ned : Need) (x : Nat) : FinS (softAsk l src 
   FinS.of_same fun s a s' h => by
     unfold Comp.softAsk at h
     by_cases hd : s.g.drop = true
-    · rw [if_pos hd] at h; cases h; rfl
-    · rw [if_neg hd] at h
+    · rw [ite_eq_left hd] at h; cases h; rfl
+    · rw [ite_eq_right hd] at h
       cases h1 : HoonMap.get s.sofp l with
       | none => rw [h1] at h; cases h
       | some p =>

@@ -579,9 +579,9 @@ theorem bodyK_rel {walk : KOut → KSet → Option KSet} {walk' : TreapMap Hoon.
     cases e : traceKey op with
     | none =>
       cases hn : notCrashing op
-      · simp only [bodyK, trimBody, e, hn, Bool.false_eq_true, if_false]
+      · simp only [bodyK, trimBody, e, hn, Bool.false_eq_true, ite_false]
         exact bodyK_rel fin o ho hw body _ _ _ _ hc (hu.add hc)
-      · simp only [bodyK, trimBody, e, hn, if_true]
+      · simp only [bodyK, trimBody, e, hn, ite_true]
         exact bodyK_rel fin o ho hw body _ _ _ _ hc hu
     | some p =>
       obtain ⟨b, k⟩ := p
@@ -749,13 +749,13 @@ theorem frameStep_brOp {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = 
       cases b
       · have e1 : eraseOp E op = Pole.hde Tag.hunk 0 (A 0) := by simp [eraseOp, e, hk]
         rw [e1]
-        simp only [frameT, e, hd, Bool.false_eq_true, if_false]
+        simp only [frameT, e, hd, Bool.false_eq_true, ite_false]
         unfold brOp
         rw [trimHunk_e]
         rcases g with _ | ⟨_ | i, t⟩ <;> simp [frameStep, stopTag]
       · have e1 : eraseOp E op = Pole.hdp Tag.hunk 0 (A 0) := by simp [eraseOp, e, hk]
         rw [e1]
-        simp only [frameT, e, hd, Bool.false_eq_true, if_false]
+        simp only [frameT, e, hd, Bool.false_eq_true, ite_false]
         unfold brOp
         rw [trimHunk_p]
         simp [frameStep, stopTag]
@@ -763,13 +763,13 @@ theorem frameStep_brOp {E : Opt.TKey → Bool} {s od : KSet} (hE : ∀ k, E k = 
       cases b
       · have e1 : eraseOp E op = op := by simp [eraseOp, e, hk]
         rw [e1]
-        simp only [frameT, e, hd, if_true]
+        simp only [frameT, e, hd, ite_true]
         unfold brOp
         rw [e]
         rcases g with _ | ⟨_ | i, t⟩ <;> simp [frameStep]
       · have e1 : eraseOp E op = op := by simp [eraseOp, e, hk]
         rw [e1]
-        simp only [frameT, e, hd, if_true]
+        simp only [frameT, e, hd, ite_true]
         unfold brOp
         rw [e]
         rfl
@@ -834,7 +834,7 @@ theorem jumpsK_rel {walk : KStk → Bool} {walk' : Stk → Bool} (hw : ∀ stk f
     | none => exact jumpsK_rel hw e js _ _ (hs.put j.there e)
     | some had =>
       by_cases h : had = e
-      · simp only [h, if_true]
+      · simp only [h, ite_true]
         exact jumpsK_rel hw e js stk f hs
       · simp [h]
 
@@ -949,9 +949,9 @@ theorem trimGuardT_eq (b : BlM) (topo : List Nat) (rev : RevM) (h : Opt.NoLti b)
     rfl
   rw [hn]
   by_cases hc : brCheck (keptOf u (trimOpened b)) b topo = true
-  · rw [if_pos hc, if_pos hc]
+  · rw [ite_eq_left hc, ite_eq_left hc]
     exact trimRunT_eq b hu hod
-  · rw [if_neg hc, if_neg hc]
+  · rw [ite_eq_right hc, ite_eq_right hc]
 
 end
 

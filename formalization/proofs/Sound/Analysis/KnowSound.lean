@@ -104,7 +104,7 @@ theorem mink_mk_n10 {x v t a b u : Noun} {axis : Nat} (hax : axis ≠ 0)
   obtain ⟨n2, e2⟩ := h2
   refine ⟨max n1 n2 + 1, ?_⟩
   rw [minkF_succ_eq]
-  simp only [minkStep, hax, if_false]
+  simp only [minkStep, hax, ite_false]
   rw [minkF_lift (Nat.le_max_right _ _) e2, tbind_zero, minkF_lift (Nat.le_max_left _ _) e1, tbind_zero]
   simp only [he]
 
@@ -170,17 +170,17 @@ theorem pullLoop_slot : ∀ (axe : Nat) (c : Cape) (d n v : Noun), 1 ≤ axe →
           · simp only [Bool.and_eq_true] at hno
             exfalso
             by_cases hc : cap axe = 2
-            · simp only [hc, if_true] at hk
+            · simp only [hc, ite_true] at hk
               rw [pullLoop_isNo (mas axe) ch dh hno.1] at hk
               cases hk
-            · simp only [hc, if_false] at hk
+            · simp only [hc, ite_false] at hk
               rw [pullLoop_isNo (mas axe) ct dt hno.2] at hk
               cases hk
           · cases hd
             by_cases hc : cap axe = 2
-            · simp only [hc, if_true] at hk ⊢
+            · simp only [hc, ite_true] at hk ⊢
               exact ih _ hlt _ _ _ _ hpos fh hk
-            · simp only [hc, if_false] at hk ⊢
+            · simp only [hc, ite_false] at hk ⊢
               exact ih _ hlt _ _ _ _ hpos ft hk
         · rename_i hnc
           cases c with
@@ -190,9 +190,9 @@ theorem pullLoop_slot : ∀ (axe : Nat) (c : Cape) (d n v : Noun), 1 ≤ axe →
             simp only [FitsCape] at hf
             subst hf
             by_cases hc : cap axe = 2
-            · simp only [hc, if_true] at hk ⊢
+            · simp only [hc, ite_true] at hk ⊢
               exact ih _ hlt Cape.yes _ _ _ hpos (show FitsCape Cape.yes dh dh from rfl) hk
-            · simp only [hc, if_false] at hk ⊢
+            · simp only [hc, ite_false] at hk ⊢
               exact ih _ hlt Cape.yes _ _ _ hpos (show FitsCape Cape.yes dt dt from rfl) hk
 
 /-- **A part that a sock knows whole is there**: Nock 0 at that axis returns
@@ -984,7 +984,7 @@ theorem knowGo_sound
           nommF lib gul code m' t x q = some (Tone.zero b) ∧ edit? axis a b = some y := by
       intro x hx gul t m y hm
       obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
-      simp only [nommStep, hax, if_false] at hm'
+      simp only [nommStep, hax, ite_false] at hm'
       obtain ⟨b, hb, hm'⟩ := tbind_zero_inv hm'
       obtain ⟨a, ha, hm'⟩ := tbind_zero_inv hm'
       split at hm'
@@ -1193,7 +1193,7 @@ theorem knowGo_sound
     exact ⟨AnnotWith.memo (fun x gul hx => hh x gul (hQP x hx)) K1.1 (hfs.mono hQP), K1.2⟩
   | crash hcr hfs =>
     intro sub st r h hsuf Q hQ
-    simp only [knowGo, if_true, Option.some.injEq] at h
+    simp only [knowGo, ite_true, Option.some.injEq] at h
     cases h
     refine ⟨AnnotWith.crash hcr (hfs.mono fun x hx => (hQ x hx).1), ?_⟩
     intro x hx gul t m y hm

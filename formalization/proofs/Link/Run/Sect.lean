@@ -68,9 +68,9 @@ theorem sectStep_dot {rid : Nat} {yes : Bool} {made : TM (Nat × List Nat)} {k d
   unfold sectStepN insideN
   simp only [hm] at h
   split at h
-  · rename_i hi; cases h; rw [if_pos hi]; rfl
+  · rename_i hi; cases h; rw [ite_eq_left hi]; rfl
   · rename_i hi
-    rw [if_neg hi]
+    rw [ite_eq_right hi]
     split at h
     · rename_i u hu; cases h; simp only [hu]; rfl
     · rename_i hu; cases h; simp only [hu]; cases yes <;> rfl
@@ -280,13 +280,13 @@ theorem sect_open {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0e o1e : Nat} {
   cases e5
   dsimp only at h
   rw [d4] at h
-  simp only [Bool.false_eq_true, if_false] at h
+  simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨⟨⟨⟩, g9⟩, e6, h⟩ := cm_bind h
   by_cases ha0 : a0 = []
-  case neg => rw [if_pos ha0] at h; exact absurd h (by simp)
+  case neg => rw [ite_eq_left ha0] at h; exact absurd h (by simp)
   by_cases ha1 : a1 = []
-  case neg => rw [if_neg (fun hc => hc ha0), if_pos ha1] at h; exact absurd h (by simp)
-  rw [if_neg (fun hc => hc ha0), if_neg (fun hc => hc ha1)] at h
+  case neg => rw [ite_eq_right (fun hc => hc ha0), ite_eq_left ha1] at h; exact absurd h (by simp)
+  rw [ite_eq_right (fun hc => hc ha0), ite_eq_right (fun hc => hc ha1)] at h
   have hr' := Option.some.inj h
   subst ha0 ha1 hr'
   unfold sectThread at e6

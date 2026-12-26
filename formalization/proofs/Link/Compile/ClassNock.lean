@@ -390,7 +390,7 @@ theorem foldl_put_get (g : Bell → FinMap Bell Unit) : ∀ (l : List (Bell × U
 theorem kidsJ_get (L : LongB FinMap) (sc : FinMap Bell Unit) (b : Bell) (hb : b ∈ tapKeys sc) :
     Treap.get (kidsJ L sc) b = some (csiIntF (callsAt L b) sc) := by
   unfold kidsJ
-  rw [foldl_put_get (fun b => csiIntF (callsAt L b) sc), if_pos]
+  rw [foldl_put_get (fun b => csiIntF (callsAt L b) sc), ite_eq_left]
   exact (mem_rapKeys sc b).mpr ((mem_tapKeys sc b).mp hb)
 
 /-- **`kids`** on the core of `+compile-scc-in` under `map-local`. -/
@@ -597,7 +597,7 @@ theorem csi_alone {outC bb : Noun} (hl2 : slot? 65535 outC = some layer2) (hbb :
       (rollB ((classNX L T sc codeN jetsN jhN outC c).fin false) (tapKeys sc) (C (A 0) (Frame.cacheNoun c))).bind
         (classNX L T sc codeN jetsN jhN outC c).finK := by
   conv => lhs; arg 2; rw [fol3_skel]
-  rw [csi_miss_run hl2 L T hT sc formula3 codeN jetsN jhN c hmiss, if_pos hal]
+  rw [csi_miss_run hl2 L T hT sc formula3 codeN jetsN jhN c hmiss, ite_eq_left hal]
   exact finBody_run hl2 hbb sc csiFinBody (A 1) (A 0) (Frame.cacheNoun c) csiMemBody csiMemBunt
     (flag (Drv.alone T (tapKeys sc))) (jugN (kidsJ L sc)) formula3 (C (C codeN (C jetsN (callsNoun L)))
       (C jhN (Frame.cacheNoun c)))

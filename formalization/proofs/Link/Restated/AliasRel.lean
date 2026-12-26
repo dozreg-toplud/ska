@@ -134,7 +134,7 @@ theorem get_intFold (b : M Nat Unit) (k : Nat) : ∀ (L : List (Nat × Unit)) (a
     rw [List.foldl_cons, get_intFold b k L, List.mem_cons]
     obtain ⟨x, u⟩ := p
     by_cases hb : Treap.has b x = true
-    · rw [if_pos hb, Treap.get_put]
+    · rw [ite_eq_left hb, Treap.get_put]
       have hb' : Treap.get b x = some () := by
         unfold Treap.has at hb
         cases hg : Treap.get b x with
@@ -143,7 +143,7 @@ theorem get_intFold (b : M Nat Unit) (k : Nat) : ∀ (L : List (Nat × Unit)) (a
       by_cases e : k = x
       · subst e; simp [hb']
       · simp [e]
-    · rw [if_neg hb]
+    · rw [ite_eq_right hb]
       have hb' : ¬ Treap.get b x = some () := by
         intro hg
         apply hb
@@ -265,9 +265,9 @@ theorem joinRegT_loobImm {a b : InfoRegT M} (h : (joinRegT a b).loobImm = true) 
   unfold InfoRegT.loobImm at h ⊢
   rw [e] at h
   by_cases hab : a.hasImm = b.hasImm
-  · rw [if_pos hab] at h
+  · rw [ite_eq_left hab] at h
     exact ⟨h, by rw [← hab]; exact h⟩
-  · rw [if_neg hab] at h
+  · rw [ite_eq_right hab] at h
     simp at h
 
 /-- **`join-reg`** on the restated function against the model's. -/
@@ -314,8 +314,8 @@ theorem MapFn.put {α β : Type} {R : α → β → Prop} {m : Map α} {f : Nat 
   rw [HoonMap.get_put]
   unfold updA
   by_cases e : k' = k
-  · rw [if_pos e, if_pos e]; exact hx
-  · rw [if_neg e, if_neg e]; exact h k'
+  · rw [ite_eq_left e, ite_eq_left e]; exact hx
+  · rw [ite_eq_right e, ite_eq_right e]; exact h k'
 
 /-- **A map of facts against the model's function.** -/
 abbrev InfoOf (m : Map (InfoRegT M)) (f : AInfo) : Prop := MapFn RegOf m f
@@ -369,9 +369,9 @@ theorem JugOf.put {κ : Type} [DecidableEq κ] [TKey κ] {J : M κ (M Nat Unit)}
   dsimp only
   by_cases e : m = n
   · subst e
-    rw [if_pos rfl, if_pos rfl]
+    rw [ite_eq_left rfl, ite_eq_left rfl]
     exact (h m).put d
-  · rw [if_neg e, if_neg e]
+  · rw [ite_eq_right e, ite_eq_right e]
     exact h m
 
 /-- `+del:ju` (`delJuB`): the pair deleted. -/
@@ -392,7 +392,7 @@ theorem memJu_delJuB {κ : Type} [DecidableEq κ] [TKey κ] (a : M κ (M Nat Uni
       · rintro ⟨hm, hn⟩
         exfalso
         have hin : (v', ()) ∈ Treap.tap (Treap.del (getJu a k') v) := by
-          rw [Treap.mem_tap, Treap.get_del, if_neg (fun e => hn ⟨rfl, e⟩)]
+          rw [Treap.mem_tap, Treap.get_del, ite_eq_right (fun e => hn ⟨rfl, e⟩)]
           exact hm
         rw [List.isEmpty_iff] at he
         rw [he] at hin
@@ -416,11 +416,11 @@ theorem JugOf.del {J : M Nat (M Nat Unit)} {f : Nat → List Nat} (h : JugOf J f
   unfold delJu updA
   by_cases e : k' = k
   · subst e
-    rw [if_pos rfl, (hn k').mem_erase_iff]
+    rw [ite_eq_left rfl, (hn k').mem_erase_iff]
     constructor
     · rintro ⟨h1, h2⟩; exact ⟨fun e => h2 ⟨rfl, e⟩, h1⟩
     · rintro ⟨h1, h2⟩; exact ⟨h2, fun e => h1 e.2⟩
-  · rw [if_neg e]
+  · rw [ite_eq_right e]
     simp [e]
 
 /-! ## The two parameters of the restated function -/

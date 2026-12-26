@@ -63,7 +63,7 @@ theorem CacheLe.delKey {X : List Bell} {c cn : Drv.Cache} (h : CacheLe X c cn) {
   have hbk : b ≠ k := fun e => by rw [e, hk] at hb; cases hb
   show Drv.get (cn.nary.filter fun p => !decide (p.1 = k)) b = some s
   rw [get_filter_key (fun x => !decide (x = k)) cn.nary b]
-  simp only [decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not, hbk, not_false_eq_true, if_true]
+  simp only [decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not, hbk, not_false_eq_true, ite_true]
   exact h.1 b s hb
 
 /-! ## Two compiles of one class under two caches with a common upper cache -/
@@ -77,25 +77,25 @@ theorem delClass_nary_in {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∈ 
     Drv.get (delClass C X).nary b = Option.none := by
   show Drv.get (C.nary.filter fun p => !decide (p.1 ∈ X)) b = Option.none
   rw [get_filter_key (fun x => !decide (x ∈ X)) C.nary b]
-  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, if_false]
+  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]
 
 theorem delClass_sure_in {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∈ X) :
     Drv.get (delClass C X).sure b = Option.none := by
   show Drv.get (C.sure.filter fun p => !decide (p.1 ∈ X)) b = Option.none
   rw [get_filter_key (fun x => !decide (x ∈ X)) C.sure b]
-  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, if_false]
+  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]
 
 theorem delClass_nary_out {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∉ X) :
     Drv.get (delClass C X).nary b = Drv.get C.nary b := by
   show Drv.get (C.nary.filter fun p => !decide (p.1 ∈ X)) b = _
   rw [get_filter_key (fun x => !decide (x ∈ X)) C.nary b]
-  simp only [hb, decide_false, Bool.not_false, if_true]
+  simp only [hb, decide_false, Bool.not_false, ite_true]
 
 theorem delClass_sure_out {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∉ X) :
     Drv.get (delClass C X).sure b = Drv.get C.sure b := by
   show Drv.get (C.sure.filter fun p => !decide (p.1 ∈ X)) b = _
   rw [get_filter_key (fun x => !decide (x ∈ X)) C.sure b]
-  simp only [hb, decide_false, Bool.not_false, if_true]
+  simp only [hb, decide_false, Bool.not_false, ite_true]
 
 /-- A cache with nothing at `X` that is below `C` is below `C` without `X`, for the compiles of `X`. -/
 theorem CacheLe.delClass {X : List Bell} {c C : Drv.Cache} (h : CacheLe [] c C)

@@ -70,7 +70,7 @@ theorem folT_all (fol : Noun) : ∀ (d : Noun) (c : Cape) (n : Nat), Ca.all c = 
   | Noun.cell (Noun.cell a b) t, c, n, h => by
     obtain ⟨c1, h1, e1⟩ := so_hed_all h (Noun.cell a b) t
     obtain ⟨c2, h2, e2⟩ := so_tel_all h (Noun.cell a b) t
-    rw [folT, cmFolD, if_pos h, e1, e2, folT_all fol (Noun.cell a b) c1 _ h1, folT_all fol t c2 _ h2]
+    rw [folT, cmFolD, ite_eq_left h, e1, e2, folT_all fol (Noun.cell a b) c1 _ h1, folT_all fol t c2 _ h2]
     rfl
 
 theorem folT_eq (fol : Noun) (tf : Sock) (n : Nat) : folT fol tf n = cmFol fol tf n := by
@@ -80,8 +80,8 @@ theorem folT_eq (fol : Noun) (tf : Sock) (n : Nat) : folT fol tf n = cmFol fol t
     unfold cmFol
     simp only
     by_cases h : Ca.all c = true
-    · rw [if_pos h, folT_all fol d c n h]
-    · rw [if_neg h]
+    · rw [ite_eq_left h, folT_all fol d c n h]
+    · rw [ite_eq_right h]
       rcases d with _ | ⟨_ | ⟨_, _⟩, _⟩ <;> simp [folT, h]
 
 theorem pegF_pos {n : Nat} (h : 1 ≤ n) : 1 ≤ pegF n 2 ∧ 1 ≤ pegF n 3 := by

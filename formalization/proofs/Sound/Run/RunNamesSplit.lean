@@ -118,8 +118,8 @@ theorem SplW.names : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
       have hcK : ∀ x, ∀ p ∈ at1 o K x, p ∈ K := fun x p hp => by
         unfold at1 at hp
         by_cases hx : x = o
-        · rw [if_pos hx] at hp; exact hp
-        · rw [if_neg hx] at hp; cases hp
+        · rw [ite_eq_left hx] at hp; exact hp
+        · rw [ite_eq_right hx] at hp; cases hp
       have hunp := unpM_prep P (fun x p hp y hy => by
         rcases S.kregs p (hcK x p hp) y hy with h | h
         · exact hnc1 y h
@@ -155,24 +155,24 @@ theorem SplW.names : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
         · rw [ea] at hb; rw [List.mem_singleton.1 hb]
       have hu := unpM_prep hprep (fun z q hq y hy => by
           by_cases hz : z = p.o
-          · rw [if_pos hz] at hq
+          · rw [ite_eq_left hz] at hq
             rcases S.opRegs q hq y hy with h1 | h1
             · exact hnc1 y h1
             · rcases (hregs y h1).2 with h2 | h2
               · exact hnc1 y h2
               · exact cond_none_of_ge hok h2
-          · rw [if_neg hz] at hq; cases hq)
+          · rw [ite_eq_right hz] at hq; cases hq)
       exact key s1 rest ⟨hok1,
         Names.prep (sb := s1) hok hsoft hcond (K := fun z => if z = p.o then K else [])
           (fun y => by rw [hunp1]; exact hu y)
           (fun y q hq x hx => by
             have hq' : q ∈ (if y = p.o then K else []) := hq
             by_cases hz : y = p.o
-            · rw [if_pos hz] at hq'
+            · rw [ite_eq_left hz] at hq'
               rcases S.opRegs q hq' x hx with h1 | h1
               · exact Or.inr h1
               · exact (hregs x h1).2.symm
-            · rw [if_neg hz] at hq'; cases hq') _,
+            · rw [ite_eq_right hz] at hq'; cases hq') _,
         hcond, hle, by rw [hre]; exact hprep.re_le, hsoft,
         fun l hl' hd => hkeep l hl' (by
           rcases hd with h | h
@@ -214,8 +214,8 @@ theorem IntW.names {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
       have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, p ∈ C ++ Mu := fun x p hp => by
         unfold at1 at hp
         by_cases hx : x = o
-        · rw [if_pos hx] at hp; exact hp
-        · rw [if_neg hx] at hp; cases hp
+        · rw [ite_eq_left hx] at hp; exact hp
+        · rw [ite_eq_right hx] at hp; cases hp
       have hunp := unpM_prep P (fun x p hp y hy => by
         rcases ((hKf p (hcK x p hp)).2 y hy).2 with h | h
         · exact hnc1 y h
@@ -241,20 +241,20 @@ theorem IntW.names {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
       have hunp1 : unpM s1.g = unpM g1 := by rw [hgg]; rfl
       have hu := unpM_prep hprep (fun z q hq y hy => by
           by_cases hz : z = p.o
-          · rw [if_pos hz] at hq
+          · rw [ite_eq_left hz] at hq
             rcases (hK q hq y hy).2 with h2 | h2
             · exact hnc1 y h2
             · exact cond_none_of_ge hok h2
-          · rw [if_neg hz] at hq; cases hq)
+          · rw [ite_eq_right hz] at hq; cases hq)
       exact key s1 rest ⟨hok1,
         Names.prep (sb := s1) hok hsoft hcond (K := fun z => if z = p.o then K else [])
           (fun y => by rw [hunp1]; exact hu y)
           (fun y q hq x hx => by
             have hq' : q ∈ (if y = p.o then K else []) := hq
             by_cases hz : y = p.o
-            · rw [if_pos hz] at hq'
+            · rw [ite_eq_left hz] at hq'
               exact (hK q hq' x hx).2.symm
-            · rw [if_neg hz] at hq'; cases hq') _,
+            · rw [ite_eq_right hz] at hq'; cases hq') _,
         hcond, hle, by rw [hre]; exact hprep.re_le, hsoft,
         fun l hl' hd => hkeep l hl' (by
           rcases hd with h | h

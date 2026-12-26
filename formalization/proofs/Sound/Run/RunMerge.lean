@@ -44,9 +44,9 @@ theorem get_index {α : Type} (key : α → Nat) (k : Nat) : ∀ (l : List α) (
   | a :: l, acc => by
     rw [List.foldl_cons, get_index key k l, HoonMap.get_put, List.filter_cons]
     by_cases h : key a = k
-    · rw [if_pos h.symm, if_pos (beq_iff_eq.2 h), List.getLast?_cons]
+    · rw [ite_eq_left h.symm, ite_eq_left (beq_iff_eq.2 h), List.getLast?_cons]
       cases (l.filter fun e => key e == k).getLast? <;> rfl
-    · rw [if_neg (fun e => h e.symm), if_neg (by simpa using h)]
+    · rw [ite_eq_right (fun e => h e.symm), ite_eq_right (by simpa using h)]
 
 /-- An entry that the index gives is an entry of the list, under the key. -/
 theorem index_mem {α : Type} (key : α → Nat) (l : List α) {k : Nat} {m : α}
@@ -269,9 +269,9 @@ theorem mergeEnts_mer (idx : TM (LazyEnt LS)) : ∀ (f1 : List (LazyEnt LS)) (g 
       rw [hi] at he
       have hk : m.o = e.o := hidx _ _ hi
       by_cases hw : e.way ≠ m.way
-      · simp only [if_pos hw] at he
+      · simp only [ite_eq_left hw] at he
         cases he
-      · simp only [if_neg hw] at he
+      · simp only [ite_eq_right hw] at he
         obtain ⟨⟨ned, ops⟩, ga, hcn, he⟩ := bindC_some he
         obtain ⟨u, gb, hao, he⟩ := bindC_some he
         have he' : (entNe (S := LS) ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map
@@ -308,24 +308,24 @@ theorem copyLazyL_mer (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out : 
   rw [entries_entReq, entries_entReq, entries_entReq]
   dsimp only at h
   by_cases h2 : second.ents.isEmpty = true
-  · rw [if_pos h2] at h
+  · rw [ite_eq_left h2] at h
     obtain ⟨rfl, rfl⟩ := pureC_some h
     refine ⟨n, K, [], rfl, M0 (Mer.nil _), ?_⟩
     rw [List.isEmpty_iff.1 h2]
     have := Split.nil (first.ents.map entReq) []
     rwa [List.append_nil] at this
-  · rw [if_neg h2] at h
+  · rw [ite_eq_right h2] at h
     by_cases h1 : first.ents.isEmpty = true
-    · rw [if_pos h1] at h
+    · rw [ite_eq_left h1] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       refine ⟨n, K, [], rfl, M0 (Mer.nil _), ?_⟩
       rw [List.isEmpty_iff.1 h1]
       exact Split.nil [] (second.ents.map entReq)
-    · rw [if_neg h1] at h
+    · rw [ite_eq_right h1] at h
       by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
-      · rw [if_pos ht] at h
+      · rw [ite_eq_left ht] at h
         cases h
-      · rw [if_neg ht] at h
+      · rw [ite_eq_right ht] at h
         obtain ⟨merged, gc, hm, h⟩ := bindC_some h
         obtain ⟨rfl, rfl⟩ := pureC_some h
         obtain ⟨T, MT, ST, _⟩ := mergeEnts_mer _ first.ents gb gc merged hm (fun k m hk => (index_mem _ _ hk).2)
@@ -365,9 +365,9 @@ theorem mergeEnts_filter (idx : TM (LazyEnt LS)) (P : Nat → Bool) : ∀ (f1 : 
       rw [hi] at he
       have hP : P e.o = false := H e (by simp) (by rw [hi]; rfl)
       by_cases hw : e.way ≠ m.way
-      · simp only [if_pos hw] at he
+      · simp only [ite_eq_left hw] at he
         cases he
-      · simp only [if_neg hw] at he
+      · simp only [ite_eq_right hw] at he
         obtain ⟨⟨ned, ops⟩, ga, hcn, he⟩ := bindC_some he
         obtain ⟨u, gb, hao, he⟩ := bindC_some he
         have he' : (entNe (S := LS) ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map
@@ -392,19 +392,19 @@ theorem copyLazyL_filter (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out
   obtain ⟨u, gb, hao, h⟩ := bindC_some h
   dsimp only at h
   by_cases h2 : second.ents.isEmpty = true
-  · rw [if_pos h2] at h
+  · rw [ite_eq_left h2] at h
     obtain ⟨rfl, rfl⟩ := pureC_some h
     rw [List.isEmpty_iff.1 h2]; simp
-  · rw [if_neg h2] at h
+  · rw [ite_eq_right h2] at h
     by_cases h1 : first.ents.isEmpty = true
-    · rw [if_pos h1] at h
+    · rw [ite_eq_left h1] at h
       obtain ⟨rfl, rfl⟩ := pureC_some h
       rw [List.isEmpty_iff.1 h1]; simp
-    · rw [if_neg h1] at h
+    · rw [ite_eq_right h1] at h
       by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
-      · rw [if_pos ht] at h
+      · rw [ite_eq_left ht] at h
         cases h
-      · rw [if_neg ht] at h
+      · rw [ite_eq_right ht] at h
         obtain ⟨merged, gc, hm, h⟩ := bindC_some h
         obtain ⟨rfl, rfl⟩ := pureC_some h
         show (merged ++ _).filter _ = _
@@ -445,7 +445,7 @@ theorem triK_nil_of {T : List Tri} {x : Nat} (h : ∀ t ∈ T, t.o ≠ x) : triK
   | cons t T ih =>
     show triK T x ++ at1 t.o t.K x = []
     rw [ih (fun t' ht' => h t' (List.mem_cons_of_mem _ ht')),
-      show at1 t.o t.K x = [] from if_neg (fun e => h t (by simp) e.symm)]
+      show at1 t.o t.K x = [] from ite_eq_right (fun e => h t (by simp) e.symm)]
     rfl
 
 set_option maxHeartbeats 800000 in
@@ -484,8 +484,8 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       y ∈ flattenNeed r.ned ∨ (s.g.re ≤ y ∧ y < ga.re) := fun x p hp y hy => by
     unfold at1 at hp
     by_cases hx : x = o
-    · rw [if_pos hx] at hp; exact CO.kregs p hp y hy
-    · rw [if_neg hx] at hp; cases hp
+    · rw [ite_eq_left hx] at hp; exact CO.kregs p hp y hy
+    · rw [ite_eq_right hx] at hp; cases hp
   have hunp := unpM_prep P (fun x p hp y hy => by
     rcases hcK x p hp y hy with h | h | h
     · exact hnc y (List.mem_append_left _ h)
@@ -538,7 +538,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     intro x st tr a a' hAg
     by_cases hx : x = o
     · subst hx
-      rw [show at1 x K0 x = K0 from if_pos rfl]
+      rw [show at1 x K0 x = K0 from ite_eq_left rfl]
       have f1 : (((⟨x, l, v, F⟩ : Req) :: ⟨x, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
           ⟨x, l, v, F⟩ :: ⟨x, r, v, F⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
         (filter_cons_eq (⟨x, l, v, F⟩ : Req) _).trans (congrArg _ (filter_cons_eq (⟨x, r, v, F⟩ : Req) _))
@@ -551,7 +551,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
         obtain ⟨h1, h2⟩ := hctx q (List.mem_filter.1 hq).1 y hy
         exact ⟨h1, fun h => h2 (List.mem_append_left _ h), fun h => h2 (List.mem_append_right _ h)⟩)
         w.O gul st tr a a' hAg
-    · rw [show at1 o K0 x = [] from if_neg hx]
+    · rw [show at1 o K0 x = [] from ite_eq_right hx]
       have f1 : (((⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
         (filter_cons_ne (q := (⟨o, l, v, F⟩ : Req)) (Ne.symm hx)).trans
@@ -565,7 +565,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
   exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K0) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
-    (fun x e he => if_neg (fun h => by rw [h, hts'] at he; cases he)) o0 hb hso w _ _
+    (fun x e he => ite_eq_right (fun h => by rw [h, hts'] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto']))
     (fun q hq y hy => by
       have hq' := (List.mem_filter.1 hq).1
@@ -745,11 +745,11 @@ theorem mem_triK {T : List Tri} {x : Nat} {p : Pole} : p ∈ triK T x ↔ ∃ t 
       · exact ⟨t', List.mem_cons_of_mem _ ht', h⟩
       · unfold at1 at h
         by_cases hx : x = t.o
-        · rw [if_pos hx] at h; exact ⟨t, by simp, hx.symm, h⟩
-        · rw [if_neg hx] at h; cases h
+        · rw [ite_eq_left hx] at h; exact ⟨t, by simp, hx.symm, h⟩
+        · rw [ite_eq_right hx] at h; cases h
     · rintro ⟨t', ht', hx, hp⟩
       rcases List.mem_cons.1 ht' with rfl | ht'
-      · exact Or.inr (by unfold at1; rw [if_pos hx.symm]; exact hp)
+      · exact Or.inr (by unfold at1; rw [ite_eq_left hx.symm]; exact hp)
       · exact Or.inl ⟨t', ht', hx, hp⟩
 
 /-- The requests of the two needs at the merges, all in one form. -/
@@ -823,11 +823,11 @@ theorem ReqEq.cons_fill {q q' : Req} {L L' : List Req} (ho : q.o = q'.o) (hf : �
   intro x m
   simp only [List.filter_cons, ho]
   by_cases hx : (q'.o == x) = true
-  · rw [if_pos hx, if_pos hx, fills_cons, fills_cons, hf]
+  · rw [ite_eq_left hx, ite_eq_left hx, fills_cons, fills_cons, hf]
     cases fillReq m q' with
     | none => rfl
     | some m1 => exact h x m1
-  · rw [if_neg hx, if_neg hx]
+  · rw [ite_eq_right hx, ite_eq_right hx]
     exact h x m
 
 /-- The same requests in two forms that say the same of their registers. -/
@@ -856,7 +856,7 @@ theorem pickForm_out (f : Form) (v : Noun) : ∀ (T : List Tri) (x : Nat), x ∉
   | t :: T, x, h => by
     rw [List.flatMap_cons, List.mem_append, not_or] at h
     show (if x ∈ t.regs then _ else pickForm f v T x) = f
-    rw [if_neg h.1]
+    rw [ite_eq_right h.1]
     exact pickForm_out f v T x h.2
 
 theorem pickForm_in (f : Form) (v : Noun) : ∀ (T : List Tri), (T.flatMap Tri.regs).Nodup → ∀ t ∈ T, ∀ x ∈ t.regs,
@@ -866,8 +866,8 @@ theorem pickForm_in (f : Form) (v : Noun) : ∀ (T : List Tri), (T.flatMap Tri.r
     rw [List.flatMap_cons, List.nodup_append] at hnd
     show (if x ∈ t0.regs then _ else pickForm f v T x) = _
     rcases List.mem_cons.1 ht with rfl | ht'
-    · rw [if_pos hx]
-    · rw [if_neg (fun h0 => hnd.2.2 x h0 x (List.mem_flatMap.2 ⟨t, ht', hx⟩) rfl)]
+    · rw [ite_eq_left hx]
+    · rw [ite_eq_right (fun h0 => hnd.2.2 x h0 x (List.mem_flatMap.2 ⟨t, ht', hx⟩) rfl)]
       exact pickForm_in f v T hnd.2.1 t ht' x hx
 
 theorem mergeForm_out (f : Form) (v : Noun) (T : List Tri) (x : Nat) (h : x ∉ T.flatMap Tri.regs) :
@@ -1016,15 +1016,15 @@ theorem triK_nodup : ∀ (T : List Tri), (T.flatMap Tri.regs).Nodup →
       (fun t' h' => hd t' (List.mem_cons_of_mem _ h')) x, ?_, fun a ha b hb e => ?_⟩
     · unfold at1
       by_cases c : x = t.o
-      · rw [if_pos c]; exact hn t List.mem_cons_self
-      · rw [if_neg c]; exact List.nodup_nil
+      · rw [ite_eq_left c]; exact hn t List.mem_cons_self
+      · rw [ite_eq_right c]; exact List.nodup_nil
     · subst e
       obtain ⟨t', ht', _, hr'⟩ := triK_dst ha
       have hb' : a ∈ t.K.filterMap Opt.aliasDst := by
         unfold at1 at hb
         by_cases c : x = t.o
-        · rw [if_pos c] at hb; exact hb
-        · rw [if_neg c] at hb; simp at hb
+        · rw [ite_eq_left c] at hb; exact hb
+        · rw [ite_eq_right c] at hb; simp at hb
       exact n3 a (hd t List.mem_cons_self a hb') a
         (List.mem_flatMap.2 ⟨t', ht', hd t' (List.mem_cons_of_mem _ ht') a hr'⟩) rfl
 

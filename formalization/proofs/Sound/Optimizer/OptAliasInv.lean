@@ -175,7 +175,7 @@ theorem awi_block_drop {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {
     (h : aliasBlock pick nargs bl g o = some g') (h0 : g.rev o = []) (ho : o ≠ 0) : g'.old = g.old := by
   unfold aliasBlock at h
   dsimp only at h
-  rw [if_pos ⟨h0, ho⟩] at h
+  rw [ite_eq_left ⟨h0, ho⟩] at h
   obtain ⟨b, -, rfl⟩ := Option.map_eq_some_iff.mp h
   rfl
 

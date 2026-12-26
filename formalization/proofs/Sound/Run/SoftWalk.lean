@@ -232,9 +232,9 @@ theorem Wlk.emit (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
   obtain ⟨rfl, rfl⟩ := emitC_at hW.nodrop h
   obtain ⟨π', hdef⟩ : ∃ π' : Nat → Nat, ∀ y, π' y = if y = g.bo then R else π y := ⟨_, fun _ => rfl⟩
   have hπ : ∀ x, x < g.bo → π' x = π x := fun x hx => by
-    rw [hdef, if_neg (Nat.ne_of_lt hx)]
+    rw [hdef, ite_eq_right (Nat.ne_of_lt hx)]
   have hself : π' g.bo = R := by
-    rw [hdef, if_pos rfl]
+    rw [hdef, ite_eq_left rfl]
   refine ⟨π', hπ, Nat.le_succ _, Nat.le_refl _,
     ⟨Nat.le_succ_of_le hW.bo, hW.re, hW.nodrop, hW.cond, hW.tags, fun x hx => ?_, fun x b' hx => ?_,
       fun x b' hx => ?_⟩, fun f hf => ?_⟩
@@ -242,7 +242,7 @@ theorem Wlk.emit (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
   · have hx' : HoonMap.get (HoonMap.put g.blocks g.bo b) x = some b' := hx
     rw [HoonMap.get_put] at hx'
     by_cases e : x = g.bo
-    · rw [if_pos e] at hx'
+    · rw [ite_eq_left e] at hx'
       cases hx'
       subst e
       refine ⟨Nat.lt_succ_self _, Or.inr ⟨by rw [hself]; exact hR, fun t ht' => ?_, fun r hr' => ?_,
@@ -262,7 +262,7 @@ theorem Wlk.emit (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
         · rcases hK _ (h1 P.bo0) with h2 | ⟨h2, _⟩
           · exact absurd (hP.old_bo _ _ h2) (Nat.lt_irrefl _)
           · exact Or.inr h2
-    · rw [if_neg e] at hx'
+    · rw [ite_eq_right e] at hx'
       obtain ⟨h1, h2⟩ := hW.blk x b' hx'
       refine ⟨Nat.lt_succ_of_lt h1, h2.imp id fun hc => hc.mono h1 (Nat.le_succ _) (Nat.le_refl _) hπ⟩
   · show (HoonMap.get (HoonMap.put g.blocks g.bo b) x).isSome = true
@@ -283,7 +283,7 @@ theorem Wlk.emir (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
   intro π g a g' hW hK h
   have h' : some ((), if g.drop then g else ({ g with blocks := HoonMap.put g.blocks R b } : Gen TM)) =
       some (a, g') := h
-  rw [if_neg (by rw [hW.nodrop]; exact Bool.false_ne_true)] at h'
+  rw [ite_eq_right (by rw [hW.nodrop]; exact Bool.false_ne_true)] at h'
   cases h'
   have hRl := hP.own_lt R hR
   have hπR := hW.idp R hRl
@@ -293,7 +293,7 @@ theorem Wlk.emir (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
   · have hx' : HoonMap.get (HoonMap.put g.blocks R b) x = some b' := hx
     rw [HoonMap.get_put] at hx'
     by_cases e : x = R
-    · rw [if_pos e] at hx'
+    · rw [ite_eq_left e] at hx'
       cases hx'
       subst e
       refine ⟨Nat.lt_of_lt_of_le hRl hW.bo, Or.inr ⟨by rw [hπR]; exact hR, fun t ht' => ?_, fun r hr' => ?_,
@@ -313,7 +313,7 @@ theorem Wlk.emir (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
         · rcases hK _ (h1 P.bo0) with h2 | ⟨h2, _⟩
           · exact absurd (hP.old_bo _ _ h2) (Nat.lt_irrefl _)
           · exact Or.inr h2
-    · rw [if_neg e] at hx'
+    · rw [ite_eq_right e] at hx'
       obtain ⟨h1, h2⟩ := hW.blk x b' hx'
       exact ⟨h1, h2.imp id fun hc => hc.mono h1 (Nat.le_refl _) (Nat.le_refl _) (fun _ _ => rfl)⟩
   · show (HoonMap.get (HoonMap.put g.blocks R b) x).isSome = true
@@ -587,12 +587,12 @@ theorem softCutM_cls (S : Nat → Prop) (lo : Nat) (N : Nat → Prop) (sur : Nee
       some ((ops, tops, got', chk'), g') := hk
     rw [softCutM] at hk
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨rfl, Nat.le_refl _, hgot, fun p hp => (by cases hp), fun t ht => ?_⟩
       rw [List.mem_singleton.1 ht]; exact ⟨hs, hN⟩
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨rfl, Nat.le_refl _, hgot, fun p hp x' hx' => ?_, fun t ht => by cases ht⟩
@@ -609,7 +609,7 @@ theorem softCutM_cls (S : Nat → Prop) (lo : Nat) (N : Nat → Prop) (sur : Nee
       some ((ops, tops, got', chk'), g') := hk
     rw [softCutM_pair] at hk
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hsu : sureAt node sur k with
       | none => rw [hsu] at hk; simp [crashM] at hk
       | some bb =>
@@ -624,7 +624,7 @@ theorem softCutM_cls (S : Nat → Prop) (lo : Nat) (N : Nat → Prop) (sur : Nee
           rw [hsu] at hk
           exact cutGoH_cls sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hlo hs hgot
             (fun p hp => by cases hp)
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       exact cutGoH_cls sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hlo hs hgot
         (fun p hp => by cases hp)
   | Need.both r h t, hN => by
@@ -642,7 +642,7 @@ theorem softCutM_cls (S : Nat → Prop) (lo : Nat) (N : Nat → Prop) (sur : Nee
       · exact Or.inl hs
       · exact Or.inr (hN _ (by simp [flattenNeed]))
     by_cases htop : node ≠ 0 ∧ pre = 1
-    · rw [if_pos htop] at hk
+    · rw [ite_eq_left htop] at hk
       cases hsu : sureAt node sur k with
       | none => rw [hsu] at hk; simp [crashM] at hk
       | some bb =>
@@ -656,7 +656,7 @@ theorem softCutM_cls (S : Nat → Prop) (lo : Nat) (N : Nat → Prop) (sur : Nee
         | true =>
           rw [hsu] at hk
           exact cutGoH_cls sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hlo hs hgot hpfx
-    · rw [if_neg htop] at hk
+    · rw [ite_eq_right htop] at hk
       exact cutGoH_cls sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hlo hs hgot hpfx
 
 /-- **The registers of the cuts of all requests**: only `re-gen` grows; the ops and the sources of the parts

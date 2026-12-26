@@ -353,7 +353,7 @@ theorem popGo_eff {id : Ident} : ∀ (pre : List Ident) (st st' : SkaState M R) 
       (∃ j ∈ pre ++ [id], ent = (j, postPop (gitG st.g j)) ∧ f = j.2))
   | [], st, st', rest, hs, _, _, h => by
     rw [hs] at h
-    simp only [List.nil_append, popGo, if_true] at h
+    simp only [List.nil_append, popGo, ite_true] at h
     cases h
     refine ⟨rfl, rfl, rfl, fun j => ?_, fun j => ?_, fun j => ?_, fun f ms s ent h1 h2 => ?_⟩
     · simp only [List.nil_append, List.mem_singleton, Treap.get_del]
@@ -372,7 +372,7 @@ theorem popGo_eff {id : Ident} : ∀ (pre : List Ident) (st st' : SkaState M R) 
     rw [hs] at h
     have hx : x ≠ id := by
       intro e; subst e; simp at hnd
-    simp only [List.cons_append, popGo, if_neg hx] at h
+    simp only [List.cons_append, popGo, ite_eq_right hx] at h
     have hnd' : (pre ++ id :: rest).Nodup := (List.nodup_cons.mp (by simpa using hnd)).2
     have hxn : x ∉ pre ++ id :: rest := (List.nodup_cons.mp (by simpa using hnd)).1
     obtain ⟨dx, hdx⟩ := hin x (by simp)
@@ -381,7 +381,7 @@ theorem popGo_eff {id : Ident} : ∀ (pre : List Ident) (st st' : SkaState M R) 
       intro j hj
       have hjx : j ≠ x := by
         rintro rfl; exact hxn (by simp at hj ⊢; rcases hj with hj | hj <;> simp [hj])
-      simp only [st2, Treap.get_put, if_neg hjx]
+      simp only [st2, Treap.get_put, ite_eq_right hjx]
       exact hin j (by simp at hj ⊢; rcases hj with hj | hj <;> simp [hj])
     obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ := popGo_eff pre st2 st' rest rfl hnd' hin2 (by
       simpa [st2, gitG, postPop] using h)
@@ -478,7 +478,7 @@ theorem pop_frozen {memoF : Memo M} {id : Ident} {st st' : SkaState M R} {F : En
       exact ⟨entOf (e.more, e.fol) dc, ⟨Or.inr ⟨_, hinP _ oc hco hle, dc, hdc, Or.inl rfl⟩, hce⟩, rfl, rfl, htc⟩
   have hcalP : ∀ x ∈ ab0 ++ [id], calleesOf st' x = calleesOf st x := fun x hx => by
     obtain ⟨d, hd⟩ := hin x hx
-    simp only [calleesOf, gitG, Treap.gut, a6, if_pos hx, hd, Option.map_some, Option.getD_some, postPop]
+    simp only [calleesOf, gitG, Treap.gut, a6, ite_eq_left hx, hd, Option.map_some, Option.getD_some, postPop]
     split <;> rfl
   have hok : FrozenOK memoF F' (calleesOf st') := by
     intro e he
@@ -486,7 +486,7 @@ theorem pop_frozen {memoF : Memo M} {id : Ident} {st st' : SkaState M R} {F : En
     · refine hc.frz.ok.mono hFF' (fun e he => ?_) he
       have hn : (e.more, e.fol) ∉ ab0 ++ [id] := fun hx => by
         obtain ⟨o, ho⟩ := hmemP _ hx; rw [(hc.frz.sub e he).2] at ho; cases ho
-      simp only [calleesOf, gitG, Treap.gut, a6, if_neg hn]
+      simp only [calleesOf, gitG, Treap.gut, a6, ite_eq_right hn]
     · obtain ⟨P, hrun, hP⟩ := hans x hx d hd
       refine Or.inl ⟨P, fun s f a hp => ?_, hrun⟩
       show Answers (FC F' (calleesOf st' x)) s f a
@@ -501,21 +501,21 @@ theorem pop_frozen {memoF : Memo M} {id : Ident} {st st' : SkaState M R} {F : En
         · exact RunEntryR.pop hrun (by assumption)
         · exact hrun
   have hgP : ∀ x ∈ ab0 ++ [id], Treap.get st'.g x = (Treap.get st.g x).map postPop := fun x hx => by
-    rw [a6, if_pos hx]
+    rw [a6, ite_eq_left hx]
   have hgN : ∀ x, x ∉ ab0 ++ [id] → Treap.get st'.g x = Treap.get st.g x := fun x hx => by
-    rw [a6, if_neg hx]
+    rw [a6, ite_eq_right hx]
   have hoN : ∀ x, x ∉ ab0 ++ [id] → Treap.get st'.order x = Treap.get st.order x := fun x hx => by
-    rw [a4, if_neg hx]
-  have hoP : ∀ x ∈ ab0 ++ [id], Treap.get st'.order x = none := fun x hx => by rw [a4, if_pos hx]
+    rw [a4, ite_eq_right hx]
+  have hoP : ∀ x ∈ ab0 ++ [id], Treap.get st'.order x = none := fun x hx => by rw [a4, ite_eq_left hx]
   have htN : ∀ x, x ∉ ab0 ++ [id] → Treap.gut st'.ticks x (0, 0) = Treap.gut st.ticks x (0, 0) := fun x hx => by
-    unfold Treap.gut; rw [a5, if_neg hx]
+    unfold Treap.gut; rw [a5, ite_eq_right hx]
   have hpopNot : ∀ x o, Treap.get st.order x = some o → o < index → x ∉ ab0 ++ [id] := fun x o hxo hlt hx =>
     absurd (hup x hx o hxo) (by omega)
   refine ⟨F', hFF', ⟨pop_ok hc.s h hs |>.1, fun m => ?_, ⟨fun i o hio => ?_, ?_⟩, ⟨hok, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
     fun hm => ?_⟩⟩
   · -- ticks
     by_cases hm : m ∈ ab0 ++ [id]
-    · simp only [ranOf, chgOf, Treap.gut, a5, if_pos hm, Option.getD_none]; omega
+    · simp only [ranOf, chgOf, Treap.gut, a5, ite_eq_left hm, Option.getD_none]; omega
     · simp only [ranOf, chgOf, htN m hm, a3]; exact hc.tick m
   · -- orders below next
     by_cases hi : i ∈ ab0 ++ [id]
@@ -605,8 +605,8 @@ theorem pop_frozen {memoF : Memo M} {id : Ident} {st st' : SkaState M R} {F : En
     intro j hj
     rw [a5] at hj; rw [a4]
     split
-    · rename_i hjP; rw [if_pos hjP] at hj; exact absurd rfl hj
-    · rename_i hjP; rw [if_neg hjP] at hj; exact hc.tkeys j hj
+    · rename_i hjP; rw [ite_eq_left hjP] at hj; exact absurd rfl hj
+    · rename_i hjP; rw [ite_eq_right hjP] at hj; exact hc.tkeys j hj
   · -- no `%void` identity
     intro i d hd
     by_cases hi : i ∈ ab0 ++ [id]

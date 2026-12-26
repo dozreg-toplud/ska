@@ -36,14 +36,14 @@ theorem zpeg_ge (a : Nat) : ∀ b, 1 ≤ b → a ≤ Hoon.pegF a b := by
     intro hb
     rw [zpeg_eq]
     by_cases b1 : b = 1
-    · rw [if_pos b1]; exact Nat.le_refl _
-    rw [if_neg b1]
+    · rw [ite_eq_left b1]; exact Nat.le_refl _
+    rw [ite_eq_right b1]
     by_cases b2 : b = 2
-    · rw [if_pos b2]; omega
-    rw [if_neg b2]
+    · rw [ite_eq_left b2]; omega
+    rw [ite_eq_right b2]
     by_cases b3 : b = 3
-    · rw [if_pos b3]; omega
-    rw [if_neg b3, if_neg (by omega)]
+    · rw [ite_eq_left b3]; omega
+    rw [ite_eq_right b3, ite_eq_right (by omega)]
     have := ih (b / 2) (by omega) (by omega)
     omega
 
@@ -55,14 +55,14 @@ theorem zpeg_left : ∀ b, 1 ≤ b → Hoon.pegF 1 b = b := by
     intro hb
     rw [zpeg_eq]
     by_cases b1 : b = 1
-    · rw [if_pos b1]; exact b1.symm
-    rw [if_neg b1]
+    · rw [ite_eq_left b1]; exact b1.symm
+    rw [ite_eq_right b1]
     by_cases b2 : b = 2
-    · rw [if_pos b2]; omega
-    rw [if_neg b2]
+    · rw [ite_eq_left b2]; omega
+    rw [ite_eq_right b2]
     by_cases b3 : b = 3
-    · rw [if_pos b3]; omega
-    rw [if_neg b3, if_neg (by omega), ih (b / 2) (by omega) (by omega)]
+    · rw [ite_eq_left b3]; omega
+    rw [ite_eq_right b3, ite_eq_right (by omega), ih (b / 2) (by omega) (by omega)]
     omega
 
 theorem zslot_bit (m : Nat) (hm : 1 ≤ m) (bit : Nat) (hb : bit < 2) (s : Noun) :
@@ -83,7 +83,7 @@ theorem mpeg_step (a : Nat) {b : Nat} (hb : 1 ≤ b) {i : Nat} (hi : i < 2) :
   · have : b = 1 ∧ i = 1 := by omega
     obtain ⟨rfl, rfl⟩ := this
     simp [zpeg_one]; omega
-  rw [if_neg (by omega), if_neg h2, if_neg h3, if_neg (by omega)]
+  rw [ite_eq_right (by omega), ite_eq_right h2, ite_eq_right h3, ite_eq_right (by omega)]
   have e1 : (2 * b + i) % 2 = i := by omega
   have e2 : (2 * b + i) / 2 = b := by omega
   rw [e1, e2]; omega
@@ -237,7 +237,7 @@ theorem pegF_pow' : ∀ (a d m : Nat), m < 2 ^ d → Hoon.pegF a (2 ^ d + m) = a
       subst d0
       have : m = 1 := by simp at h3; omega
       subst this; simp
-    rw [if_neg (by omega), if_neg h2, if_neg h3, if_neg (by omega)]
+    rw [ite_eq_right (by omega), ite_eq_right h2, ite_eq_right h3, ite_eq_right (by omega)]
     have e1 : (2 ^ (d + 1) + m) / 2 = 2 ^ d + m / 2 := by omega
     have e2 : (2 ^ (d + 1) + m) % 2 = m % 2 := by omega
     rw [e1, e2, ih (m / 2) (by omega), p2]
@@ -251,7 +251,7 @@ theorem gep_crash' {a b : Nat} : gep a b = Option.none ↔ a = 0 ∨ b = 0 := by
   · simp [a0]
   by_cases b0 : b = 0
   · simp [b0]
-  simp only [a0, b0, if_false, or_self, iff_false]
+  simp only [a0, b0, ite_false, or_self, iff_false]
   split
   · simp
   split
@@ -266,20 +266,20 @@ theorem gep_some' {a b r : Nat} (h : gep a b = some (some r)) :
   · simp [a0] at h
   by_cases b0 : b = 0
   · simp [b0] at h
-  simp only [a0, b0, if_false] at h
+  simp only [a0, b0, ite_false] at h
   by_cases ab : a = b
-  · simp only [ab, if_true, Option.some.injEq] at h
+  · simp only [ab, ite_true, Option.some.injEq] at h
     subst h; subst ab
     refine ⟨by omega, Nat.le_refl _, ?_, fun _ => rfl⟩
     rw [pegF_eq']; simp
-  rw [if_neg ab] at h
+  rw [ite_eq_right ab] at h
   by_cases ba : b < a
   · simp [ba] at h
-  rw [if_neg ba] at h
+  rw [ite_eq_right ba] at h
   generalize hd : Hoon.metF 0 b - Hoon.metF 0 a = d at h
   by_cases ht : b / 2 ^ d ≠ a
   · simp [ht] at h
-  simp only [ht, if_false, Option.some.injEq] at h
+  simp only [ht, ite_false, Option.some.injEq] at h
   simp only [ne_eq, Decidable.not_not] at ht
   rw [Nat.and_two_pow_sub_one_eq_mod, Nat.or_comm] at h
   have hm : b % 2 ^ d < 2 ^ d := Nat.mod_lt _ (Nat.two_pow_pos d)
@@ -304,15 +304,15 @@ theorem gep_none' {a b : Nat} (h : gep a b = some Option.none) : ∀ k, b / 2 ^ 
   · simp [a0] at h
   by_cases b0 : b = 0
   · simp [b0] at h
-  simp only [a0, b0, if_false] at h
+  simp only [a0, b0, ite_false] at h
   by_cases ab : a = b
   · simp [ab] at h
-  rw [if_neg ab] at h
+  rw [ite_eq_right ab] at h
   intro k hk
   by_cases ba : b < a
   · have : b / 2 ^ k ≤ b := Nat.div_le_self _ _
     omega
-  rw [if_neg ba] at h
+  rw [ite_eq_right ba] at h
   have hm := metF_div_pow' k b (by omega)
   rw [hk] at hm
   have hd : Hoon.metF 0 b - Hoon.metF 0 a = k := by omega

@@ -111,7 +111,7 @@ theorem get_inlPut_ne (A : M Bell Nomm) {b x : Bell} (h : x ≠ b) :
   | none => rfl
   | some v =>
     show Treap.get (Treap.put A b v) x = Treap.get A x
-    rw [Treap.get_put, if_neg h]
+    rw [Treap.get_put, ite_eq_right h]
 
 theorem get_inlPut_self (A : M Bell Nomm) (b : Bell)
     (h : Treap.get A b = none ∨ Treap.get A b = T.inl b) : Treap.get (inlPut T A b) b = T.inl b := by
@@ -124,7 +124,7 @@ theorem get_inlPut_self (A : M Bell Nomm) (b : Bell)
     · rw [h, hv]
   | some v =>
     show Treap.get (Treap.put A b v) b = some v
-    rw [Treap.get_put, if_pos rfl]
+    rw [Treap.get_put, ite_eq_left rfl]
 
 /-- **A fold of a step that writes what it reaches writes what the roots reach**, each root through bells with no
 entry in the START map. -/
@@ -183,7 +183,7 @@ theorem inlEnterO_char : ∀ (n : Nat) (I : M Bell Nomm) (b : Bell) (J : M Bell 
   | n + 1, I, b, J, h => by
     rw [inlEnterO] at h
     by_cases hb : Treap.has I b = true
-    · rw [if_pos hb] at h
+    · rw [ite_eq_left hb] at h
       cases h
       intro x
       refine ⟨fun hr => ?_, fun _ => rfl⟩
@@ -191,7 +191,7 @@ theorem inlEnterO_char : ∀ (n : Nat) (I : M Bell Nomm) (b : Bell) (J : M Bell 
       unfold Treap.has at hb
       rw [h0] at hb
       cases hb
-    · rw [if_neg hb] at h
+    · rw [ite_eq_right hb] at h
       have h0 : Treap.get I b = none := by
         unfold Treap.has at hb
         cases hg : Treap.get I b with

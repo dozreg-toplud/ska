@@ -36,7 +36,7 @@ theorem fold_some : ∀ (l : List Noun) (reg reg' : Regs), fastRoll (listN l) re
     l.foldlM (fun acc x => stepN x acc) reg.toNoun = some reg'.toNoun
   | [], reg, reg', h => by
     have h' : fastRoll (A 0) reg = some reg' := h
-    simp only [fastRoll, if_true, Option.some.injEq] at h'
+    simp only [fastRoll, ite_true, Option.some.injEq] at h'
     subst h'
     rfl
   | Noun.atom a :: l, reg, reg', h => by

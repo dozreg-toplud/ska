@@ -125,7 +125,7 @@ theorem awk_block {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g g' 
     refine ⟨fun x hx => awk_body_old b.body _ rb.1 rb.2 hrb x (hx b hb), fun k hk => ⟨?_, ?_, ?_⟩⟩
     · exact as_upd_other _ _ hk
     · exact as_upd_other _ _ hk
-    · simp only [HoonMap.get_put, hk, if_false]
+    · simp only [HoonMap.get_put, hk, ite_false]
 
 /-- **A part of `topo` walked changes `old` only at the destinations of the
 ops of its blocks, and the stored facts, immediates and new blocks only at its

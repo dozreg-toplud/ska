@@ -138,7 +138,7 @@ theorem celFront_addOps {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole}
           (renBlob (unproxy g.cond)) = some b' := hk
       rw [HoonMap.get_put] at hk'
       by_cases ko : k = o
-      · rw [if_pos ko] at hk'
+      · rw [ite_eq_left ko] at hk'
         simp only [Option.map_some, Option.some.injEq] at hk'
         subst hk'
         refine Or.inr ⟨ko, renBlob (unproxy g.cond) b, ops.map (renPole (unproxy g.cond)),
@@ -147,7 +147,7 @@ theorem celFront_addOps {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole}
         · intro p hp
           obtain ⟨p0, hp0, rfl⟩ := List.mem_map.mp hp
           rw [splitReg_ren, hops p0 hp0]; rfl
-      · rw [if_neg ko] at hk'
+      · rw [ite_eq_right ko] at hk'
         exact Or.inl ⟨ko, hk'⟩
 
 /-- **The straight of one run of `+compile-unary` has a cell annotation**, under (CEL-U). -/

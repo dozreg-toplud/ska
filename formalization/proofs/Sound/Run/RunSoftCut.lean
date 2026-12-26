@@ -88,20 +88,20 @@ theorem gep_out {a b : Nat}
   · simp [a0] at h
   by_cases b0 : b = 0
   · simp [b0] at h
-  simp only [a0, b0, if_false] at h
+  simp only [a0, b0, ite_false] at h
   by_cases ab : a = b
   · subst ab
     have : a / 2 ^ k < a := Nat.div_lt_self (by omega) (Nat.one_lt_two_pow (by omega))
     omega
-  rw [if_neg ab] at h
+  rw [ite_eq_right ab] at h
   by_cases ba : b < a
   · have : b / 2 ^ k ≤ b := Nat.div_le_self _ _
     omega
-  rw [if_neg ba] at h
+  rw [ite_eq_right ba] at h
   have hm := metF0_div_pow k b (by omega)
   rw [hu] at hm
   have hd : Hoon.metF 0 b - Hoon.metF 0 a = k := by omega
-  simp only [hd, hu, ne_eq, not_true_eq_false, if_false, Option.map_some, Option.some.injEq,
+  simp only [hd, hu, ne_eq, not_true_eq_false, ite_false, Option.map_some, Option.some.injEq,
     decide_eq_true_eq] at h
   have h1 : 2 ^ k ≤ (b &&& (2 ^ k - 1)) ||| 2 ^ k := Nat.right_le_or
   have h2 := two_le_pow hk
@@ -110,16 +110,16 @@ theorem gep_out {a b : Nat}
 /-- `+gep` at the axis 1 answers the axis itself. -/
 theorem gep_one {b : Nat} (hb : 1 ≤ b) : gep 1 b = some (some b) := by
   unfold gep
-  rw [if_neg (by omega), if_neg (by omega)]
+  rw [ite_eq_right (by omega), ite_eq_right (by omega)]
   by_cases b1 : 1 = b
-  · rw [if_pos b1, ← b1]
-  rw [if_neg b1, if_neg (by omega)]
+  · rw [ite_eq_left b1, ← b1]
+  rw [ite_eq_right b1, ite_eq_right (by omega)]
   obtain ⟨k, hk⟩ := div_pow_one1 b hb
   have hm := metF0_div_pow k b (by omega)
   rw [hk] at hm
   have h11 : Hoon.metF 0 1 = 1 := by rw [metF0_pos 1 (by omega)]; rw [Hoon.metF]; simp
   have hd : Hoon.metF 0 b - Hoon.metF 0 1 = k := by omega
-  simp only [hd, hk, ne_eq, not_true_eq_false, if_false, Option.some.injEq]
+  simp only [hd, hk, ne_eq, not_true_eq_false, ite_false, Option.some.injEq]
   rw [Nat.and_two_pow_sub_one_eq_mod, Nat.or_comm]
   have hmod : b % 2 ^ k < 2 ^ k := Nat.mod_lt _ (Nat.two_pow_pos k)
   have e := Nat.two_pow_add_eq_or_of_lt hmod 1
@@ -266,38 +266,38 @@ theorem LookOK.head {node pre axe : Nat} (h : LookOK node pre axe) (h2 : 2 ≤ a
       (mas axe) := by
   unfold softHalves
   by_cases hn : node = 0
-  · rw [if_pos hn]; exact Or.inl rfl
-  rw [if_neg hn]
+  · rw [ite_eq_left hn]; exact Or.inl rfl
+  rw [ite_eq_right hn]
   by_cases hp1 : pre = 1
   · exact absurd ⟨hn, hp1⟩ (h.top h2)
-  rw [if_neg hp1]
+  rw [ite_eq_right hp1]
   by_cases hp0 : pre = 0
-  · rw [if_pos hp0]; exact Or.inl rfl
-  rw [if_neg hp0]
+  · rw [ite_eq_left hp0]; exact Or.inl rfl
+  rw [ite_eq_right hp0]
   by_cases hcp : cap pre = 2
-  · rw [if_pos hcp]
+  · rw [ite_eq_left hcp]
     refine Or.inr fun hu => ?_
     rcases h with h | h
     · exact hn h
     · exact h (under_mas (by omega) h2 (by rw [hcp, hc]) hu)
-  · rw [if_neg hcp]; exact Or.inl rfl
+  · rw [ite_eq_right hcp]; exact Or.inl rfl
 
 theorem LookOK.tail {node pre axe : Nat} (h : LookOK node pre axe) (h2 : 2 ≤ axe) (hc : cap axe = 3) :
     LookOK ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2
       (mas axe) := by
   unfold softHalves
   by_cases hn : node = 0
-  · rw [if_pos hn]; exact Or.inl rfl
-  rw [if_neg hn]
+  · rw [ite_eq_left hn]; exact Or.inl rfl
+  rw [ite_eq_right hn]
   by_cases hp1 : pre = 1
   · exact absurd ⟨hn, hp1⟩ (h.top h2)
-  rw [if_neg hp1]
+  rw [ite_eq_right hp1]
   by_cases hp0 : pre = 0
-  · rw [if_pos hp0]; exact Or.inl rfl
-  rw [if_neg hp0]
+  · rw [ite_eq_left hp0]; exact Or.inl rfl
+  rw [ite_eq_right hp0]
   by_cases hcp : cap pre = 2
-  · rw [if_pos hcp]; exact Or.inl rfl
-  · rw [if_neg hcp]
+  · rw [ite_eq_left hcp]; exact Or.inl rfl
+  · rw [ite_eq_right hcp]
     have hcp3 : cap pre = 3 := by rcases cap_cases pre (by omega) with e | e <;> simp_all
     refine Or.inr fun hu => ?_
     rcases h with h | h
@@ -353,10 +353,10 @@ theorem softCut_wrapN_atom (sur : NeedOrd) (k : Sock) (o : Option Nat) (x t : Ne
   cases o with
   | none =>
     simp only [wrapN]
-    rw [softCut, if_neg (ht' _)]
+    rw [softCut, ite_eq_right (ht' _)]
   | some r =>
     simp only [wrapN]
-    rw [softCut, if_neg (ht' _)]
+    rw [softCut, ite_eq_right (ht' _)]
 
 /-- The loop of `+sure-require-look` only puts ops in front of `lop`, and only `re-gen` grows. -/
 theorem lookPath_ops : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List Pole) (g g' : Comp.Gen TM) (n' : Need)
@@ -390,7 +390,7 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
       subst e1
       rw [lookPath.eq_def] at h
       simp only [Nat.le_refl, dite_true] at h
-      simp only [slot?_one, Option.isSome_some, if_true]
+      simp only [slot?_one, Option.isSome_some, ite_true]
       cases n with
       | none =>
         simp only [re, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
@@ -428,7 +428,7 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
       · have hnl : n.isLax = false := by simpa using hl
         rw [lookPath_step n hnl axe h1] at h
         by_cases hc : cap axe = 2
-        · simp only [hc, if_true] at h
+        · simp only [hc, ite_true] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -442,17 +442,17 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
             trivial
           | cell a b =>
             rw [slot?_cap h2]
-            simp only [hc, if_true]
+            simp only [hc, ite_true]
             rw [softCut_wrapN sur k _ _ _ _ _ _ _, softCut_split3 sur k n hnl a b node pre]
             have IH := ih (mas axe) hml hm _ lop1 g g1 x hx hcal a _ _ (hlk.head h2 hc)
             have := CutR.bind2 IH (CutR.refl cal (softCut sur k (split3 n).2.2 b
               ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2))
               (optOwn (split3 n).1 (Noun.cell a b))
             by_cases hs : (slot? (mas axe) a).isSome = true
-            · simpa only [hs, if_true] using this
-            · simpa only [hs, Bool.false_eq_true, if_false, Option.bind_none] using this
+            · simpa only [hs, ite_true] using this
+            · simpa only [hs, Bool.false_eq_true, ite_false, Option.bind_none] using this
         · have hc3 : cap axe = 3 := by rcases cap_cases axe h2 with e | e <;> simp_all
-          simp only [hc, if_false] at h
+          simp only [hc, ite_false] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -466,7 +466,7 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
             trivial
           | cell a b =>
             rw [slot?_cap h2]
-            simp only [hc, if_false]
+            simp only [hc, ite_false]
             rw [softCut_wrapN sur k _ _ _ _ _ _ _, softCut_split3 sur k n hnl a b node pre]
             have IH := ih (mas axe) hml hm _ lop1 g g1 x hx hcal b _ _ (hlk.tail h2 hc3)
             cases hA : softCut sur k (split3 n).2.1 a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
@@ -479,8 +479,8 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
               have := CutR.bind2 (CutR.refl cal (some xa)) IH (optOwn (split3 n).1 (Noun.cell a b))
               simp only [Option.bind_some] at this
               by_cases hs : (slot? (mas axe) b).isSome = true
-              · simpa only [hs, if_true] using this
-              · simpa only [hs, Bool.false_eq_true, if_false, Option.map_none] using this
+              · simpa only [hs, ite_true] using this
+              · simpa only [hs, Bool.false_eq_true, ite_false, Option.map_none] using this
 
 
 theorem noLax_wrapN (o : Option Nat) (x t : Need) : noLax (wrapN o (Need.pair x t)) = (noLax x && noLax t) := by
@@ -538,12 +538,12 @@ theorem lookFold_ops : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         exact ⟨⟨[], rfl⟩, rfl, Nat.le_refl _⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           exact lookPath_ops a (by omega) n lop g g1 n1 lop1 hs
     obtain ⟨⟨K1, hK1⟩, hg1, hre1⟩ := step
     refine ⟨⟨K2 ++ K1, by rw [hK2, hK1, List.append_assoc]⟩, ?_, by omega⟩
@@ -560,7 +560,7 @@ theorem lookFold_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (l : List
   | [], n, lop, g, g', n', h, _, v, node, pre, _ => by
     cases h
     refine ⟨?_, rfl⟩
-    simp only [List.all_nil, if_true]
+    simp only [List.all_nil, ite_true]
     exact CutR.refl _ _
   | a :: l, n, lop, g, g', n', h, hcal, v, node, pre, hlk => by
     simp only [lookFold] at h
@@ -572,14 +572,14 @@ theorem lookFold_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (l : List
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         refine ⟨rfl, Nat.le_refl _, ?_, rfl⟩
-        simp only [slot?_one, Option.isSome_some, if_true]
+        simp only [slot?_one, Option.isSome_some, ite_true]
         exact CutR.refl _ _
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           obtain ⟨⟨K1, hK1⟩, _, hre1⟩ := lookPath_ops a (by omega) n lop g g1 n1 lop1 hs
           have e : lop1 = lop := by
             rw [hK1] at hK2
@@ -629,7 +629,7 @@ theorem softLook_ok {p : SoftPart} {lok : LS} (h : softLook p lok = some true) :
   unfold softLook at h
   by_cases hn : p.node = 0
   · exact Or.inl hn
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     have := allO_true h a ha
     refine Or.inr (gep_out' (fun e => ?_) (fun d e => ?_))
     · rw [e] at this; cases this
@@ -646,7 +646,7 @@ theorem sureRequireLook_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) (su : Su
   rw [sureRequireLook_eq] at h
   have := lookFold_cut cal sur k _ _ _ g g' ned' h hcal v p.node p.pre
     (fun a ha => softLook_ok hl a ((mem_looks a _).1 ha))
-  simpa only [cutOne, List.all_nil, if_true, all_looks] using this
+  simpa only [cutOne, List.all_nil, ite_true, all_looks] using this
 
 /-! ## 3. The place that `+soft-ask` records -/
 
@@ -657,17 +657,17 @@ theorem gep_pos {a b r : Nat} (h : gep a b = some (some r)) : r ≠ 0 := by
   · simp [a0] at h
   by_cases b0 : b = 0
   · simp [b0] at h
-  simp only [a0, b0, if_false] at h
+  simp only [a0, b0, ite_false] at h
   by_cases ab : a = b
-  · simp only [ab, if_true, Option.some.injEq] at h; omega
-  rw [if_neg ab] at h
+  · simp only [ab, ite_true, Option.some.injEq] at h; omega
+  rw [ite_eq_right ab] at h
   by_cases ba : b < a
   · simp [ba] at h
-  rw [if_neg ba] at h
+  rw [ite_eq_right ba] at h
   generalize hd : Hoon.metF 0 b - Hoon.metF 0 a = d at h
   by_cases ht : b / 2 ^ d ≠ a
   · simp [ht] at h
-  simp only [ht, if_false, Option.some.injEq] at h
+  simp only [ht, ite_false, Option.some.injEq] at h
   rw [Nat.and_two_pow_sub_one_eq_mod, Nat.or_comm] at h
   have hm : b % 2 ^ d < 2 ^ d := Nat.mod_lt _ (Nat.two_pow_pos d)
   have e := Nat.two_pow_add_eq_or_of_lt hm 1
@@ -681,10 +681,10 @@ theorem gep_pos {a b r : Nat} (h : gep a b = some (some r)) : r ≠ 0 := by
 theorem softRel_pre_ne {node pre x n' p' : Nat} (h : softRel node pre x = some (n', p')) : p' ≠ 0 := by
   unfold softRel at h
   by_cases h0 : node = 0
-  · rw [if_pos h0] at h
+  · rw [ite_eq_left h0] at h
     cases h
     decide
-  · rw [if_neg h0] at h
+  · rw [ite_eq_right h0] at h
     cases hg : gep x pre with
     | none => rw [hg] at h; cases h
     | some d =>
@@ -713,10 +713,10 @@ theorem softRel_one {node pre node' pre' : Nat} (h : softRel node pre 1 = some (
     (node = 0 ∧ node' = 0 ∧ pre' = 1) ∨ (node ≠ 0 ∧ node' = node ∧ pre' = pre) := by
   unfold softRel at h
   by_cases hn : node = 0
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     exact Or.inl ⟨hn, h.1.symm, h.2.symm⟩
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     by_cases hp : pre = 0
     · subst hp; simp [gep] at h
     · rw [gep_one (by omega)] at h
@@ -792,7 +792,7 @@ theorem fillOwnC_ownC (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Reg
   | x :: rest, m => by
     by_cases hc : cal.contains x.1 = true
     · have e : ownC cal (x :: rest) = x :: ownC cal rest := by
-        unfold ownC; rw [List.filter_cons]; simp only [hc, if_true]
+        unfold ownC; rw [List.filter_cons]; simp only [hc, ite_true]
       rw [e]
       show fillOwnC cal rest (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
         fillOwnC cal (ownC cal rest) (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m)
@@ -802,7 +802,7 @@ theorem fillOwnC_ownC (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Reg
       rw [e]
       show fillOwnC cal rest (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
         fillOwnC cal (ownC cal rest) m
-      rw [if_neg hc]
+      rw [ite_eq_right hc]
       exact fillOwnC_ownC cal rest m
 
 /-- Below `N` the nouns that a cut gives are those that it gives to the registers below `N`.  (`fillOwn` gives a noun
@@ -813,7 +813,7 @@ theorem fillOwn_ownC {N : Nat} : ∀ (own : List (Nat × Noun)) (m : Regs),
   | x :: rest, m => by
     by_cases hc : (List.range N).contains x.1 = true
     · have e : ownC (List.range N) (x :: rest) = x :: ownC (List.range N) rest := by
-        unfold ownC; rw [List.filter_cons]; simp only [hc, if_true]
+        unfold ownC; rw [List.filter_cons]; simp only [hc, ite_true]
       rw [e]
       exact fillOwn_ownC rest _
     · have e : ownC (List.range N) (x :: rest) = ownC (List.range N) rest := by
@@ -834,7 +834,7 @@ theorem fillOwn_get_out : ∀ (own : List (Nat × Noun)) (m : Regs) (x : Nat), (
   | y :: own, m, x, h => by
     show HoonMap.get (fillOwn own (HoonMap.put m y.1 (some y.2))) x = _
     rw [fillOwn_get_out own _ x (fun z hz => h z (List.mem_cons_of_mem _ hz)), HoonMap.get_put,
-      if_neg (fun e => h y (List.mem_cons_self ..) e.symm)]
+      ite_eq_right (fun e => h y (List.mem_cons_self ..) e.symm)]
 
 /-- `fillTries` leaves a register that is in no need of a try as it was. -/
 theorem fillTries_get_out : ∀ (tries : List (Nat × Noun × Need)) (m : Regs) (x : Nat),
@@ -957,13 +957,13 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
               | some S =>
                 simp only [Option.bind_some]
                 by_cases hk1 : e.kin = 1
-                · simp only [if_pos hk1]
+                · simp only [ite_eq_left hk1]
                   cases O.call st e.b true [S] tr scry with
                   | none => trivial
                   | some r => exact rfl
-                · simp only [if_neg hk1]
+                · simp only [ite_eq_right hk1]
                   by_cases hk0 : e.kin = 0
-                  · simp only [if_pos hk0]
+                  · simp only [ite_eq_left hk0]
                     cases O.call st e.b true [S] tr scry with
                     | none => trivial
                     | some r =>
@@ -977,10 +977,10 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
                         | zero v => exact ⟨rfl, rfl, rfl, ⟨hB, hP _ _ hPa hV'⟩, hJ hk1⟩
                         | one v => exact rfl
                         | two v => exact rfl
-                  · simp only [if_neg hk0]
+                  · simp only [ite_eq_right hk0]
                     by_cases hk2 : e.kin = 2
-                    · simp only [if_pos hk2]
+                    · simp only [ite_eq_left hk2]
                       exact ⟨rfl, rfl, rfl, ⟨hA, hPa⟩, hJ hk1⟩
-                    · simp only [if_neg hk2]; trivial
+                    · simp only [ite_eq_right hk2]; trivial
 
 end Formalization.SkaModel.RunSpec

@@ -45,7 +45,7 @@ theorem rfUni_link (lib : Lib) (a b out gul : Noun) (tr : Trace) (h : setUniN a 
     nock_open in.uni.battery
     simp [nock_exec]
   · rename_i e
-    rw [uni_in_gate layer2 gorIn_morIn_layer2 (setUniF_uniR _ _ _ _ h), if_neg e]
+    rw [uni_in_gate layer2 gorIn_morIn_layer2 (setUniF_uniR _ _ _ _ h), ite_eq_right e]
 
 /-- **`+has:by`**, where the model returns. -/
 theorem rfHasBy_link (lib : Lib) (a b gul : Noun) (tr : Trace) (t : Bool) (h : hasByN a b = some t) :
@@ -137,7 +137,7 @@ theorem rfTap_list {a : Noun} {l : List Noun} (h : tapL a [] = some l) : tapF a 
 theorem rfPull_link (lib : Lib) (c : Cape) (d : Noun) (axe : Nat) (gul : Noun) (tr : Trace) (h : 1 ≤ axe) :
     minkR lib gul tr (C so.pull.battery (C (C (C c.toNoun d) (A axe)) (C so.battery Pill.lib))) so.pull.battery
       = some (Tone.zero (So.pullLoop c d axe).toNoun) :=
-  soPull_link lib (Sock.mk c d) _ axe gul tr (by rw [So.pull, if_neg (by omega)])
+  soPull_link lib (Sock.mk c d) _ axe gul tr (by rw [So.pull, ite_eq_right (by omega)])
 
 /-- The name of a clue gives the label (Hoon 1178 to 1180). -/
 inductive RfLabel : Noun → Nat → Prop where

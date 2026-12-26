@@ -76,7 +76,7 @@ theorem filter_length_le {α : Type} (P Q : α → Bool) : ∀ (l : List α), (�
     have hx := h x List.mem_cons_self
     cases hp : P x <;> cases hq : Q x
     · simpa [List.filter_cons, hp, hq] using ih
-    · simp only [List.filter_cons, hp, hq, if_true, List.length_cons]; simp; omega
+    · simp only [List.filter_cons, hp, hq, ite_true, List.length_cons]; simp; omega
     · rw [hp] at hx; cases hq.symm.trans (hx rfl)
     · simpa [List.filter_cons, hp, hq] using ih
 
@@ -88,12 +88,12 @@ theorem filter_length_lt {α : Type} (P Q : α → Bool) : ∀ (l : List α), (�
     have hx := h x List.mem_cons_self
     rcases List.mem_cons.mp hy with e | hy'
     · subst e
-      simp only [List.filter_cons, hq, hp, if_true, List.length_cons]
+      simp only [List.filter_cons, hq, hp, ite_true, List.length_cons]
       simp; omega
     · have ih := filter_length_lt P Q l (fun z hz => h z (List.mem_cons_of_mem _ hz)) ⟨y, hy', hq, hp⟩
       cases hpx : P x <;> cases hqx : Q x
       · simpa [List.filter_cons, hpx, hqx] using ih
-      · simp only [List.filter_cons, hpx, hqx, if_true, List.length_cons]; simp; omega
+      · simp only [List.filter_cons, hpx, hqx, ite_true, List.length_cons]; simp; omega
       · rw [hpx] at hx; cases hqx.symm.trans (hx rfl)
       · simpa [List.filter_cons, hpx, hqx] using ih
 

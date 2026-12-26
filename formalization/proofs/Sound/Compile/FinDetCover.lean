@@ -104,11 +104,11 @@ theorem inO_agA : ∀ (P : NeedOrd) (a : Nat) (x y : Noun), InO P a → agO P x 
     · rw [agA_cap (by omega)]
       show agA (mas a) (if cap a = 2 then a1 else b1) (if cap a = 2 then c1 else d1)
       by_cases hc : cap a = 2
-      · rw [if_pos hc] at hi' ⊢
-        rw [if_pos hc]
+      · rw [ite_eq_left hc] at hi' ⊢
+        rw [ite_eq_left hc]
         exact ihp _ _ _ hi' h1
-      · rw [if_neg hc] at hi' ⊢
-        rw [if_neg hc]
+      · rw [ite_eq_right hc] at hi' ⊢
+        rw [ite_eq_right hc]
         exact ihq _ _ _ hi' h2
 
 /-! ## 2. `+laze-collapse` is above the laze -/
@@ -178,13 +178,13 @@ theorem bakeTest_eq {fits : Noun → Option Bool} {k : Sock} {x y : Noun} (h : b
     simp only [bakeTest] at h
     by_cases ha : Ca.all c = true
     · exact (all_fits ha hx).trans (all_fits ha hy).symm
-    · rw [if_neg ha] at h; cases h
+    · rw [ite_eq_right ha] at h; cases h
 
 theorem consOrd_none {l r : NeedOrd} (h : consOrd l r = NeedOrd.none) : l = NeedOrd.none ∧ r = NeedOrd.none := by
   unfold consOrd at h
   by_cases hc : l = NeedOrd.none ∧ r = NeedOrd.none
   · exact hc
-  · rw [if_neg hc] at h; cases h
+  · rw [ite_eq_right hc] at h; cases h
 
 theorem bakeTest_dunno (fits : Noun → Option Bool) : bakeTest fits Sock.dunno = some false := rfl
 
@@ -197,7 +197,7 @@ theorem bake_dunno : ∀ (p : NeedOrd), NormO p → bakeNeedOrd p Sock.dunno = s
   | lax _ _ _ _ => intro _ h; simp [bakeNeedOrd, bakeTest_dunno] at h
   | both a b _ _ =>
     intro _ h
-    simp only [bakeNeedOrd, bakeTest_dunno, Option.bind_some, Bool.false_eq_true, if_false] at h
+    simp only [bakeNeedOrd, bakeTest_dunno, Option.bind_some, Bool.false_eq_true, ite_false] at h
     cases ha : bakeNeedOrd a (So.hed Sock.dunno) with
     | none => rw [ha] at h; cases h
     | some a' =>
@@ -211,7 +211,7 @@ theorem bake_dunno : ∀ (p : NeedOrd), NormO p → bakeNeedOrd p Sock.dunno = s
         cases hcons : consOrd a' b' <;> rw [hcons] at h <;> cases h
   | pair p q ihp ihq =>
     intro hn h
-    simp only [bakeNeedOrd, bakeTest_dunno, Option.bind_some, Bool.false_eq_true, if_false] at h
+    simp only [bakeNeedOrd, bakeTest_dunno, Option.bind_some, Bool.false_eq_true, ite_false] at h
     cases ha : bakeNeedOrd p (So.hed Sock.dunno) with
     | none => rw [ha] at h; cases h
     | some a' =>
@@ -241,7 +241,7 @@ theorem bake_agO : ∀ (col : NeedOrd) (k : Sock) (shape : NeedOrd) (x y : Noun)
       | true => exact agO_eq (bakeTest_eq ht hx hy)
       | false =>
         rw [ht] at hb
-        simp only [Option.bind_some, Bool.false_eq_true, if_false, Option.some.injEq] at hb
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false, Option.some.injEq] at hb
         subst hb
         exact h
   | lax a b _ _ =>
@@ -263,7 +263,7 @@ theorem bake_agO : ∀ (col : NeedOrd) (k : Sock) (shape : NeedOrd) (x y : Noun)
       | true => exact agO_eq (bakeTest_eq ht hx hy)
       | false =>
         rw [ht] at hb
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at hb
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at hb
         cases ha : bakeNeedOrd a (So.hed k) with
         | none => rw [ha] at hb; cases hb
         | some a' =>
@@ -285,7 +285,7 @@ theorem bake_agO : ∀ (col : NeedOrd) (k : Sock) (shape : NeedOrd) (x y : Noun)
       | true => exact agO_eq (bakeTest_eq ht hx hy)
       | false =>
         rw [ht] at hb
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at hb
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at hb
         cases ha : bakeNeedOrd p (So.hed k) with
         | none => rw [ha] at hb; cases hb
         | some l =>
@@ -320,7 +320,7 @@ theorem bake_agO : ∀ (col : NeedOrd) (k : Sock) (shape : NeedOrd) (x y : Noun)
                     · rw [hk.1.1] at hy; cases hy
                     exact Or.inr ⟨a, b, c', d', rfl, rfl, by simp only [agO], by simp only [agO]⟩
               · unfold consOrd at hb
-                rw [if_neg hc] at hb
+                rw [ite_eq_right hc] at hb
                 subst hb
                 simp only [agO] at h
                 exact h
@@ -371,7 +371,7 @@ theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock
   cases less with
   | void => simp [sweepRes] at e
   | mk cape data =>
-    simp only [sweepRes, if_true] at e
+    simp only [sweepRes, ite_true] at e
     cases e1 : runShape (S := LS) env nm GoalS.done rsSt0 with
     | none => rw [e1] at e; cases e
     | some ls =>

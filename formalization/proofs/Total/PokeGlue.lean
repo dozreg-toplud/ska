@@ -171,7 +171,7 @@ theorem prune_glue {c : PokeM.Cache M TM (CRX M)} {cf : Drv.Cache} {l : List (Li
             have := hd x (by rw [e1, hs]; rfl)
             rw [h0] at this
             cases this
-        rw [hsn, if_pos (by simp [hk]), Option.or_none]
+        rw [hsn, ite_eq_left (by simp [hk]), Option.or_none]
       · cases hx
 
 /-! ## The plans of the instance hold SCCs of bells with code -/
@@ -391,7 +391,7 @@ theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : L
             Drv.get (cacheOf p0.2).sure x = Drv.get cf.sure x))
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -404,7 +404,7 @@ theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : L
         hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
       exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
@@ -441,7 +441,7 @@ theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : 
   have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
   have hJ := hI.inv.inv.inv.inv
   obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hb hq'
-  simp only [Bool.false_eq_true, if_false] at hp0
+  simp only [Bool.false_eq_true, ite_false] at hp0
   unfold compiledNary at hp0
   cases hg : Treap.get st.cache.nary b with
   | some s0 =>

@@ -199,7 +199,7 @@ theorem lookPath_shape (cn : Need) (node : Nat) : ∀ (axe : Nat), 1 ≤ axe →
         · subst hp0; exact ShapeE.pre0 _ _ _
         have hp2 : 2 ≤ pre := by omega
         by_cases hc : cap axe = 2
-        · simp only [hc, if_true] at h
+        · simp only [hc, ite_true] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -210,7 +210,7 @@ theorem lookPath_shape (cn : Need) (node : Nat) : ∀ (axe : Nat), 1 ≤ axe →
           exact ShapeE.wrap_head hnl hs hp1 (fun hcp hsh =>
             ih (mas axe) hml hm _ lop1 g g1 x hx (mas pre)
               (fun hu => hnu (under_mas hp2 h2 (hcp.trans hc.symm) hu)) hsh)
-        · simp only [hc, if_false] at h
+        · simp only [hc, ite_false] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -240,12 +240,12 @@ theorem lookFold_shape (cn : Need) (node pre : Nat) : ∀ (l : List Nat) (n : Ne
       unfold lookStep at hst
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hst
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hst
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hst
         exact ⟨rfl, hs, rfl⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hst
-        · simp only [ha1, ha0, if_false] at hst
+        · simp only [ha1, ha0, ite_false] at hst
           obtain ⟨⟨K1, hK1⟩, _, _⟩ := lookPath_ops a (by omega) n lop g g1 n1 lop1 hst
           have e : lop1 = lop := by
             rw [hK1] at hK2

@@ -175,9 +175,9 @@ theorem memberStep_n {run : RunGo M R} {mem : MemGo M R} (hrun : RunN run) (hmem
     split at e
     · exact hmem _ _ _ _ _ _ e
     · by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact key _ e rfl rfl
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact key _ e rfl rfl
 
 theorem passStep_n {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemN mem) (hpass : PassN pass) :

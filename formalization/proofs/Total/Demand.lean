@@ -110,13 +110,13 @@ theorem compileScc_mono (T : Drv.Tab) (n : Nat) (scc order : List Bell) (c : Drv
     Drv.compileScc T (n + 1) scc order c log = some r := by
   unfold Drv.compileScc at h ⊢
   split
-  · rename_i hc; rw [if_pos hc] at h; exact h
+  · rename_i hc; rw [ite_eq_left hc] at h; exact h
   · rename_i hc
-    rw [if_neg hc] at h
+    rw [ite_eq_right hc] at h
     split
-    · rename_i ha; rw [if_pos ha] at h; exact h
+    · rename_i ha; rw [ite_eq_left ha] at h; exact h
     · rename_i ha
-      rw [if_neg ha] at h
+      rw [ite_eq_right ha] at h
       simp only [Option.bind_eq_some_iff] at h ⊢
       obtain ⟨m, hm, x, hx, hf⟩ := h
       exact ⟨m, hm, x, sweepLoop_mono _ _ _ _ _ _ _ _ hx, hf⟩
@@ -235,15 +235,15 @@ theorem get_filter_key {α : Type} (P : Bell → Bool) : ∀ (l : Drv.Tbl α) (k
       cases hp : P k' with
       | true => simp [Drv.get]
       | false =>
-        simp only [Bool.false_eq_true, if_false]
+        simp only [Bool.false_eq_true, ite_false]
         rw [get_filter_key P l k', hp]
         rfl
     · cases hp : P k' with
       | true =>
-        simp only [if_true, Drv.get, if_neg hk]
+        simp only [ite_true, Drv.get, ite_eq_right hk]
         exact get_filter_key P l k
       | false =>
-        simp only [Bool.false_eq_true, if_false, Drv.get, if_neg hk]
+        simp only [Bool.false_eq_true, ite_false, Drv.get, ite_eq_right hk]
         exact get_filter_key P l k
 
 theorem naryOK_prune {c0 c : Drv.Cache} (keep : List Bell) (h : NaryOK c.nary) : NaryOK (pruneC c0 c keep).nary := by

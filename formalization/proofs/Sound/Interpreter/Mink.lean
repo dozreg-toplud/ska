@@ -308,7 +308,7 @@ theorem mink_of_evalH (lib : Lib) (gul : Noun) {s f p : Noun} (h : EvalH s f p) 
     rw [minkF_succ_eq]
     simp only [minkStep]
     have hpos : axis ≠ 0 := Nat.pos_iff_ne_zero.mp (Edit.pos hed)
-    rw [if_neg hpos, L (Nat.le_max_right n1 n2) (h2 t), tbind_zero,
+    rw [ite_eq_right hpos, L (Nat.le_max_right n1 n2) (h2 t), tbind_zero,
       L (Nat.le_max_left n1 n2) (h1 t), tbind_zero, edit?_complete hed]
   | @op11_cell s tag c d hint out _ _ ih1 ih2 =>
     obtain ⟨n1, h1⟩ := ih1
@@ -490,14 +490,14 @@ theorem rendF_le (lib : Lib) {k k' : Nat} (hk : k ≤ k') (fr : Frame) :
   | (tag, Noun.atom a), h => exact h
   | (tag, Noun.cell hd tl), h =>
     by_cases htag : tag = Tag.mean
-    · simp only [rendF, htag, if_true] at h ⊢
+    · simp only [rendF, htag, ite_true] at h ⊢
       cases hm : minkF lib (A 0) k [] (C hd tl) hd with
       | none => rw [hm] at h; simp at h
       | some r =>
         rw [hm] at h
         rw [minkF_le lib (A 0) hk _ _ _ _ hm]
         exact h
-    · simp only [rendF, htag, if_false] at h ⊢
+    · simp only [rendF, htag, ite_false] at h ⊢
       exact h
 
 theorem mapM_le {α β : Type} {f g : α → Option β} (hfg : ∀ a, OptLe (f a) (g a)) :

@@ -80,8 +80,8 @@ theorem passStepH_le {sw sw' : Ident → FinMap Ident Unit → SkaState FinMap R
   split
   · exact OLe.refl _
   · by_cases hc : r.1.2 = false ∧ r.2.next = st.next
-    · rw [if_pos hc, if_pos hc]; exact passEndH_le hsw hcu hpl _ _ _ _
-    · rw [if_neg hc, if_neg hc]; exact hpl _ _ _ _
+    · rw [ite_eq_left hc, ite_eq_left hc]; exact passEndH_le hsw hcu hpl _ _ _ _
+    · rw [ite_eq_right hc, ite_eq_right hc]; exact hpl _ _ _ _
 
 /-! ## `+sweep` and `+cull` at a level against the model's fuel -/
 

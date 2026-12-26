@@ -31,7 +31,7 @@ theorem «s6/comp/$/to-straight/$/^3/rewrite-args».link (lib : Lib) {bat pay : 
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula6 (C j.toNoun (C bat (C (rmNoun g) pay)))) formula6
       = some (Tone.zero (C r.1.toNoun (rmNoun r.2))) := by
   link_no_info (
-  rw [rewriteArgs_eq]; intro r he gul tr; obtain ⟨R, g'⟩ := r; obtain ⟨ja, jt⟩ := j; rcases ja with _ | ⟨a, t⟩ <;> dsimp only at he <;> (first | (rw [if_pos rfl] at he) | (rw [if_neg (List.cons_ne_nil _ _), show List.mapM (rewriteArg (rer cond proxies run ren)) (a :: t) = (fun s => Hoon.spinT (fun x s => rewriteArg (rer cond proxies run ren) x s) (a :: t) s) from funext (fun s => (spinT_mapM _ _ s).symm)] at he)); intros
+  rw [rewriteArgs_eq]; intro r he gul tr; obtain ⟨R, g'⟩ := r; obtain ⟨ja, jt⟩ := j; rcases ja with _ | ⟨a, t⟩ <;> dsimp only at he <;> (first | (rw [ite_eq_left rfl] at he) | (rw [ite_eq_right (List.cons_ne_nil _ _), show List.mapM (rewriteArg (rer cond proxies run ren)) (a :: t) = (fun s => Hoon.spinT (fun x s => rewriteArg (rer cond proxies run ren) x s) (a :: t) s) from funext (fun s => (spinT_mapM _ _ s).symm)] at he)); intros
   all_goals (obtain ⟨g_n, g_m⟩ := g)
   all_goals (try (simp only [bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true, liftR] at *))
   all_goals (try link_hyps)

@@ -68,14 +68,14 @@ theorem copyLazyLS_lift (o : Nat) (first second : Lazy LS) (s : GenSf TM) (hs : 
   refine liftP_bind (fun _ _ => rfl) (fun _ s hs => ?_) s hs
   dsimp only
   by_cases h2 : second.ents.isEmpty = true
-  · rw [if_pos h2, if_pos h2]; rfl
-  · rw [if_neg h2, if_neg h2]
+  · rw [ite_eq_left h2, ite_eq_left h2]; rfl
+  · rw [ite_eq_right h2, ite_eq_right h2]
     by_cases h1 : first.ents.isEmpty = true
-    · rw [if_pos h1, if_pos h1]; rfl
-    · rw [if_neg h1, if_neg h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]; rfl
+    · rw [ite_eq_right h1, ite_eq_right h1]
       by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
-      · rw [if_pos ht, if_pos ht]; rfl
-      · rw [if_neg ht, if_neg ht]
+      · rw [ite_eq_left ht, ite_eq_left ht]; rfl
+      · rw [ite_eq_right ht, ite_eq_right ht]
         exact liftP_bind (mergeEntsS_lift _ _) (fun merged _ _ => by rfl) s hs
 
 /-- **`+copy` reading `sofp.gen` is `+copy` without it, in a state with no part.** -/
@@ -108,13 +108,13 @@ theorem medeLoopS_lift (o : Nat) : ∀ (ned : Need) (som : Noun) (s : GenSf TM),
     simp only [medeLoopS, medeLoop]
     exact crashNeedS_lift o _ _ _ s hs
   | Need.pair p q, Noun.cell a b, s, hs => by
-    simp only [medeLoopS, medeLoop, Bool.false_eq_true, if_false]
+    simp only [medeLoopS, medeLoop, Bool.false_eq_true, ite_false]
     exact liftP_bind (medeLoopS_lift o p a) (fun _ s hs => medeLoopS_lift o q b s hs) s hs
   | Need.both r h t, Noun.atom n, s, hs => by
     simp only [medeLoopS, medeLoop]
     exact crashNeedS_lift o _ _ _ s hs
   | Need.both r h t, Noun.cell a b, s, hs => by
-    simp only [medeLoopS, medeLoop, Bool.false_eq_true, if_false]
+    simp only [medeLoopS, medeLoop, Bool.false_eq_true, ite_false]
     exact liftP_bind (fun _ _ => rfl) (fun _ s hs =>
       liftP_bind (medeLoopS_lift o h a) (fun _ s hs => medeLoopS_lift o t b s hs) s hs) s hs
 
@@ -124,7 +124,7 @@ theorem medeGateS_lift (som : Noun) (o : Nat) (sur : Sure LS) (s : GenSf TM) (hs
   rw [cms_bind_some _ (sofpGet_none hs o)]
   refine (cms_bind_some _ (show softLookA Option.none sur.lok s = some ((), s) from rfl)).trans ?_
   refine liftP_bind (fun _ _ => rfl) (fun ⟨ned, lop⟩ s hs => ?_) s hs
-  simp only [Option.isSome_none, Bool.false_and, Bool.false_eq_true, if_false]
+  simp only [Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false]
   refine liftP_bind (fun _ _ => rfl) (fun _ s hs => ?_) s hs
   exact (cms_bind_unit _ s).trans (medeLoopS_lift o ned som s hs)
 
@@ -137,8 +137,8 @@ theorem medeLS_lift (th : Jmp) (som : Noun) (laz : Lazy LS) (s : GenSf TM) (hs :
   have eR : ∀ (G : Gen TM → CM TM Nat), liftS (get >>= G) s = liftS (G s.g) s := fun _ => rfl
   rw [eL, eR]
   by_cases hd : s.g.drop = true
-  · rw [if_pos hd, if_pos hd]; rfl
-  · rw [if_neg hd, if_neg hd]
+  · rw [ite_eq_left hd, ite_eq_left hd]; rfl
+  · rw [ite_eq_right hd, ite_eq_right hd]
     refine liftP_bind (g := fun _ => pure o) (fun s hs => ?_) (fun _ _ _ => rfl) s hs
     unfold walkLazyS walkLazy
     exact liftP_bind (medeGateS_lift som o _)
@@ -161,8 +161,8 @@ theorem kernGateS_lift (r o oLaz : Nat) (sur : Sure LS) (s : GenSf TM) (hs : NoP
   refine liftP_bind (fun _ _ => rfl) (fun ⟨ned, lop⟩ s hs => ?_) s hs
   dsimp only
   by_cases hn : ned = Need.none
-  · rw [if_pos hn, if_pos hn]; rfl
-  · rw [if_neg hn, if_neg hn]
+  · rw [ite_eq_left hn, ite_eq_left hn]; rfl
+  · rw [ite_eq_right hn, ite_eq_right hn]
 
 theorem kernS_lift (o : Nat) (laz : Lazy LS) (s : GenSf TM) (hs : NoPart s) :
     kernS o laz s = liftS (kern o laz) s := by
@@ -172,8 +172,8 @@ theorem kernS_lift (o : Nat) (laz : Lazy LS) (s : GenSf TM) (hs : NoPart s) :
   have eR : ∀ (G : Gen TM → CM TM Nat), liftS (get >>= G) s = liftS (G s.g) s := fun _ => rfl
   rw [eL, eR]
   by_cases hd : s.g.drop = true
-  · rw [if_pos hd, if_pos hd]; rfl
-  · rw [if_neg hd, if_neg hd]
+  · rw [ite_eq_left hd, ite_eq_left hd]; rfl
+  · rw [ite_eq_right hd, ite_eq_right hd]
     refine liftP_bind (g := fun _ => pure r) (fun s hs => ?_) (fun _ _ _ => rfl) s hs
     unfold walkLazyS walkLazy
     exact liftP_bind (kernGateS_lift r o o _)
@@ -206,8 +206,8 @@ theorem lerfGateS_lift (l : Need) (oLaz : Nat) (sur : Sure LS) (s : GenSf TM) (h
   refine liftP_bind (fun _ _ => rfl) (fun ⟨t, lop⟩ s hs => ?_) s hs
   dsimp only
   by_cases hn : t = Need.none
-  · rw [if_pos hn, if_pos hn]; rfl
-  · rw [if_neg hn, if_neg hn]
+  · rw [ite_eq_left hn, ite_eq_left hn]; rfl
+  · rw [ite_eq_right hn, ite_eq_right hn]
 
 /-- **`+lerf` reading `sofp.gen` is `+lerf` without it, in a state with no part** (`+lazy-soft-ok` says yes). -/
 theorem lerfS_lift (nex : NextL LS) (q r : Nomm) (s : GenSf TM) (hs : NoPart s) :
@@ -215,18 +215,18 @@ theorem lerfS_lift (nex : NextL LS) (q r : Nomm) (s : GenSf TM) (hs : NoPart s) 
   unfold lerfS lerf
   refine liftP_bind (fun _ _ => rfl) (fun lo s hs => ?_) s hs
   rw [cms_bind_some _ (lazySoftOk_none lo _ s hs)]
-  simp only [Bool.not_true, Bool.false_eq_true, if_false]
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false]
   refine liftP_bind (fun _ _ => rfl) (fun l s hs => ?_) s hs
   refine liftP_bind (fun _ _ => rfl) (fun o s hs => ?_) s hs
   have eL : ∀ (F : GenSf TM → CMS TM (Option (NextL LS))), (get >>= F) s = F s s := fun _ => rfl
   have eR : ∀ (G : Gen TM → CM TM (Option (NextL LS))), liftS (get >>= G) s = liftS (G s.g) s := fun _ => rfl
   rw [eL, eR]
   by_cases hd : s.g.drop = true
-  · rw [if_pos hd, if_pos hd]
+  · rw [ite_eq_left hd, ite_eq_left hd]
     refine liftP_bind (fun _ _ => rfl) (fun x s hs => ?_) s hs
     refine liftP_bind (fun _ _ => rfl) (fun _ s hs => ?_) s hs
     rfl
-  · rw [if_neg hd, if_neg hd]
+  · rw [ite_eq_right hd, ite_eq_right hd]
     refine liftP_bind (fun s' hs' => ?_) (fun _ s hs => ?_) s hs
     · unfold walkLazyS walkLazy
       exact liftP_bind (lerfGateS_lift l o _)
@@ -271,13 +271,13 @@ theorem sixNextLCS_lift
     sixNextLCS Rp Rq Rr q r laz th region s = liftS (sixNextLC rp rq rr q r laz th region) s := by
   unfold sixNextLCS sixNextLC
   by_cases hn : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
-  · rw [if_pos hn, if_pos hn]
+  · rw [ite_eq_left hn, ite_eq_left hn]
     refine liftP_bind (lerfS_lift _ q r) (fun ler s hs => ?_) s hs
     cases ler with
     | some n => exact sixNextSimpleCS_lift hp hq hr _ _ _ s hs
     | none =>
       exact liftP_bind (kerfS_lift _) (fun ⟨out, pro⟩ s hs => sixNextSimpleCS_lift hp hq hr _ _ _ s hs) s hs
-  · rw [if_neg hn, if_neg hn]
+  · rw [ite_eq_right hn, ite_eq_right hn]
     exact sixNextSimpleCS_lift hp hq hr _ _ _ s hs
 
 end Six

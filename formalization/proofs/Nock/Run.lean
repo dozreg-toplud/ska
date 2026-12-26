@@ -187,7 +187,7 @@ theorem nock_of_eval {subject formula out : Noun} (h : Eval subject formula out)
   | op11_cell _ _ _ ihc ihd ih =>
     rw [nock_op0, slot?_step 3 (by omega)] at ih
     simp only [Nat.reduceDiv, slot?_one, Option.bind_some, child, Nat.reduceMod, decide_true,
-      if_true, Option.some.injEq] at ih
+      ite_true, Option.some.injEq] at ih
     subst ih
     simp [nock_op11_cell, ihc, ihd]
   | op11_atom _ ih => simp [nock_op11_atom, ih]

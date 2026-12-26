@@ -523,8 +523,8 @@ theorem as_sem_local {lib : Lib} {scry : Noun} {op : Pole} {regs regs' : Map (Op
     funext x
     rw [read_move hr x]
     by_cases e : x = d
-    · subst e; rw [as_upd_self, if_pos rfl]
-    · rw [as_upd_other _ _ e, if_neg e]
+    · subst e; rw [as_upd_self, ite_eq_left rfl]
+    · rw [as_upd_other _ _ e, ite_eq_right e]
   case inc s d =>
     obtain ⟨v, hv, h⟩ := Option.bind_eq_some_iff.mp h
     cases v with

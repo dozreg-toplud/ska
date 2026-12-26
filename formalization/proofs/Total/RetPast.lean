@@ -52,10 +52,10 @@ theorem setTag_retT {g0 g : Gen TM} (k : KeepsR g0 g) (o : Nat) (region : List N
       exact ⟨b', t', hb', hf', h'.imp id (tg o'), hp'⟩
     · show HoonMap.get (HoonMap.put g.tags o region) o' = none
       have hbo : ({ g with tags := HoonMap.put g.tags o region } : Gen TM).bo = g.bo := rfl
-      rw [HoonMap.get_put, if_neg (by rw [hbo] at ho; omega)]
+      rw [HoonMap.get_put, ite_eq_right (by rw [hbo] at ho; omega)]
       exact k.keep.untag o' (by rw [hbo] at ho; exact ho) hn
     · show (HoonMap.get (HoonMap.put g.tags o region) o).isSome = true
-      rw [HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_left rfl]
       rfl
 
 /-- **`+past` returns** where `+hinted` of the formula is defined: the need as it was, or its sure part as the
@@ -67,9 +67,9 @@ theorem pastL_ret {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinted 
         g'.bo = g.bo + 1))) := by
   unfold pastL
   by_cases he : sureEmpty nex.laz.sure = true
-  · rw [if_pos he]
+  · rw [ite_eq_left he]
     exact Ret.pure ⟨KeepsR.refl g, Or.inl rfl⟩
-  · rw [if_neg he]
+  · rw [ite_eq_right he]
     obtain ⟨b, hb⟩ := hh
     rw [hb]
     cases b with

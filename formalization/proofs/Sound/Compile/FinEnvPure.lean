@@ -75,12 +75,12 @@ theorem knitFold_norm {one two : Sock} (h1 : sockNorm one = true) (h2 : sockNorm
     | mk r d2 =>
       simp only [So.knitFold]
       by_cases hc : Ca.con l r = Cape.no
-      · rw [if_pos hc]; rfl
-      · rw [if_neg hc]
+      · rw [ite_eq_left hc]; rfl
+      · rw [ite_eq_right hc]
         unfold Ca.con at hc ⊢
         by_cases hlr : l = Cape.no ∧ r = Cape.no
-        · rw [if_pos hlr] at hc; exact absurd rfl hc
-        · rw [if_neg hlr]
+        · rw [ite_eq_left hlr] at hc; exact absurd rfl hc
+        · rw [ite_eq_right hlr]
           have hl : capeNorm l = true := h1
           have hr : capeNorm r = true := h2
           simp only [sockNorm, capeNorm, hl, hr, Bool.and_true, Bool.not_eq_true', Bool.and_eq_false_iff]
@@ -111,12 +111,12 @@ theorem pullLoop_norm : ∀ (axe : Nat) (c : Cape) (d : Noun), capeNorm c = true
     intro c d hc
     rw [So.pullLoop.eq_def]
     by_cases h1 : axe ≤ 1
-    · rw [if_pos h1]; exact hc
-    · rw [if_neg h1]
+    · rw [ite_eq_left h1]; exact hc
+    · rw [ite_eq_right h1]
       have hm := mas_lt axe (by omega)
       by_cases hno : c = Cape.no
-      · rw [if_pos hno]; rfl
-      · rw [if_neg hno]
+      · rw [ite_eq_left hno]; rfl
+      · rw [ite_eq_right hno]
         cases d with
         | atom _ => rfl
         | cell dh dt =>
@@ -168,7 +168,7 @@ theorem haveAx_slot : ∀ (axe : Nat) (s : Sock) (x : Noun), 1 ≤ axe → haveA
     · subst ha; exact ⟨x, slot?_one x⟩
     · have h2 : 2 ≤ axe := by omega
       rw [haveAx.eq_def] at hh
-      rw [if_neg (by omega)] at hh
+      rw [ite_eq_right (by omega)] at hh
       cases s with
       | void => exact hf.elim
       | mk c d =>
@@ -190,9 +190,9 @@ theorem haveAx_slot : ∀ (axe : Nat) (s : Sock) (x : Noun), 1 ≤ axe → haveA
             | yes => exact hh
             | cell _ _ => exact hh
           by_cases hcap : cap axe = 2
-          · rw [if_pos hcap] at hh' ⊢
+          · rw [ite_eq_left hcap] at hh' ⊢
             exact ih _ hm _ xa hp hh' (fits_hed hn hf).1 (fits_hed hn hf).2
-          · rw [if_neg hcap] at hh' ⊢
+          · rw [ite_eq_right hcap] at hh' ⊢
             exact ih _ hm _ xb hp hh' (fits_tel hn hf).1 (fits_tel hn hf).2
 
 /-- **The fixed `+have` is right at an edit.** -/
@@ -206,7 +206,7 @@ theorem haveAx_edit : ∀ (axe : Nat) (s : Sock) (t x : Noun), 1 ≤ axe → hav
     · subst ha; exact ⟨x, edit?_one x t⟩
     · have h2 : 2 ≤ axe := by omega
       rw [haveAx.eq_def] at hh
-      rw [if_neg (by omega)] at hh
+      rw [ite_eq_right (by omega)] at hh
       cases s with
       | void => exact hf.elim
       | mk c d =>
@@ -227,10 +227,10 @@ theorem haveAx_edit : ∀ (axe : Nat) (s : Sock) (t x : Noun), 1 ≤ axe → hav
             | yes => exact hh
             | cell _ _ => exact hh
           by_cases hcap : cap axe = 2
-          · rw [if_pos hcap] at hh'
+          · rw [ite_eq_left hcap] at hh'
             obtain ⟨r, hr⟩ := ih _ hm _ ta x hp hh' (fits_hed hn hf).1 (fits_hed hn hf).2
             exact ⟨C r tb, by simp [hcap, hr]⟩
-          · rw [if_neg hcap] at hh'
+          · rw [ite_eq_right hcap] at hh'
             obtain ⟨r, hr⟩ := ih _ hm _ tb x hp hh' (fits_tel hn hf).1 (fits_tel hn hf).2
             exact ⟨C ta r, by simp [hcap, hr]⟩
 
@@ -369,13 +369,13 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
     intro sub s tot h hn
     simp only [efGo] at h
     by_cases h0 : ax = 0
-    · rw [if_pos h0] at h; simp at h
-    · rw [if_neg h0] at h
+    · rw [ite_eq_left h0] at h; simp at h
+    · rw [ite_eq_right h0] at h
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
       obtain ⟨s', hp, g, hh, rfl, rfl, -⟩ := h
       have hh' : haveAx sub ax = true := by
         unfold haveO at hh
-        rw [if_neg h0] at hh
+        rw [ite_eq_right h0] at hh
         simpa using hh
       refine ⟨pull_norm hn hp, ?_⟩
       intro x hx _ m t r hr
@@ -524,7 +524,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
       simp [haveO] at hgot
     have hh : haveAx sr ax = true := by
       unfold haveO at hgot
-      rw [if_neg ha0] at hgot
+      rw [ite_eq_right ha0] at hgot
       simpa using hgot
     obtain ⟨nd, fd⟩ := ihv sub sd td hd hn
     obtain ⟨nr, fr⟩ := ihq sub sr tr hrq hn
@@ -537,7 +537,7 @@ theorem efGo_pure {code : Bell → Option Nomm} (hc : CodeOK libT code) {ft : Fl
     | succ n =>
       rw [nommF_succ] at hr
       simp only [nommStep] at hr
-      rw [if_neg ha0] at hr
+      rw [ite_eq_right ha0] at hr
       obtain ⟨tt, -, ft', hr⟩ := tbind_pure hr (fun w hw => fr x hx haq n t w hw)
       obtain ⟨xx, -, fx, hr⟩ := tbind_pure hr (fun w hw => fd x hx hav n t w hw)
       obtain ⟨e, he⟩ := haveAx_edit ax sr tt xx (by omega) hh nr ft'
@@ -640,10 +640,10 @@ theorem sccFold_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
       have hct : (if c = b then some pt else f c) = some (true, tot) := hct
       by_cases hcb : c = b
       · subst hcb
-        rw [if_pos rfl] at hct
+        rw [ite_eq_left rfl] at hct
         cases hct
         exact evalFin_pure (gul := gul) hc hn hf he
-      · rw [if_neg hcb] at hct
+      · rw [ite_eq_right hcb] at hct
         exact hf c tot hct
 
 /-- **One SCC of the loop keeps the flag table sound.** No fixed point is taken: the members start at `[| |]`,
@@ -655,9 +655,9 @@ theorem sccStep_sound {code : Bell → Option Nomm} (hc : CodeOK libT code)
   intro c tot hct
   have hct : (if c ∈ scc then some (false, false) else ft c) = some (true, tot) := hct
   by_cases hm : c ∈ scc
-  · rw [if_pos hm] at hct
+  · rw [ite_eq_left hm] at hct
     cases hct
-  · rw [if_neg hm] at hct
+  · rw [ite_eq_right hm] at hct
     exact hf c tot hct
 
 /-- **The SCC loop of `+ska-poke` keeps the flag table sound.** -/

@@ -52,7 +52,7 @@ theorem saneFrom_zero (inx : Nat) : saneFrom inx 0 = true := by
 theorem saneFrom_step (inx x : Nat) (hx : x ≠ 0) :
     saneFrom inx x = ((decide (97 ≤ x % 256 ∧ x % 256 ≤ 122) ||
       (decide (inx ≠ 0) && (x % 256 == 45 || decide (48 ≤ x % 256 ∧ x % 256 ≤ 57)))) && saneFrom (inx + 1) (x / 256)) := by
-  have h : bytes3 x = x % 256 :: bytes3 (x / 256) := by rw [bytes3, dif_neg hx]
+  have h : bytes3 x = x % 256 :: bytes3 (x / 256) := by rw [bytes3, dite_eq_right hx]
   have hr : saneFrom (inx + 1) (x / 256) = (bytes3 (x / 256)).all tasRest := by simp [saneFrom]
   rw [hr]
   by_cases h0 : inx = 0
@@ -150,7 +150,7 @@ theorem rfSane_nock (bat : Noun) (b : Nat) :
   obtain ⟨h7, h15, ⟨hend, hmet, hcut⟩, hge, hle⟩ := sane_layer4
   rw [congrArg (nock (C rfSaneIn _)) rfSaneIn_eq]
   have he := end_gate layer2 hend (A 3) 3 1 7561588 (Or.inr ⟨rfl, rfl⟩)
-  simp only [saneFrom, Nat.pow_zero, Nat.div_one, if_true] at e1
+  simp only [saneFrom, Nat.pow_zero, Nat.div_one, ite_true] at e1
   simp [nock_exec, eqCode, rfSaneEnd_eq, rfSaneMet_eq, h7, hend.1, hmet.1, he, met_gate layer2 hmet.2, e1]
 
 /-! ## `+scot` at `%ud` -/
@@ -186,12 +186,12 @@ theorem emLoop_top (seg : Nat) : ∀ r : List Nat, 0 < seg →
   induction seg using Nat.strongRecOn with
   | _ seg ih =>
     intro r h
-    rw [emLoop, if_neg (by omega), dif_pos (by decide)]
+    rw [emLoop, ite_eq_right (by omega), dite_eq_left (by decide)]
     show emLoop 10 (digF udG) (seg / 10) 0 (tape ((seg % 10 + 48) :: r)) = _
     rw [digR]
     split
     · rename_i h1
-      rw [Nat.div_eq_of_lt h1, Nat.mod_eq_of_lt h1, emLoop, if_pos ⟨rfl, rfl⟩]; rfl
+      rw [Nat.div_eq_of_lt h1, Nat.mod_eq_of_lt h1, emLoop, ite_eq_left ⟨rfl, rfl⟩]; rfl
     · rename_i h1
       have := ih _ (Nat.div_lt_self h (by decide : 1 < 10)) ((seg % 10 + 48) :: r) (by omega)
       rw [this]
@@ -202,28 +202,28 @@ theorem emLoop_pad (seg : Nat) (r : List Nat) (h : seg < 1000) :
     emLoop 10 (digF udG) seg 3 (tape r) =
       some (tape ((seg / 10 / 10 % 10 + 48) :: (seg / 10 % 10 + 48) :: (seg % 10 + 48) :: r)) := by
   have h3 : seg / 10 / 10 / 10 = 0 := by omega
-  rw [emLoop, if_neg (by omega), dif_pos (by decide)]
+  rw [emLoop, ite_eq_right (by omega), dite_eq_left (by decide)]
   show emLoop 10 (digF udG) (seg / 10) 2 (tape ((seg % 10 + 48) :: r)) = _
-  rw [emLoop, if_neg (by omega), dif_pos (by decide)]
+  rw [emLoop, ite_eq_right (by omega), dite_eq_left (by decide)]
   show emLoop 10 (digF udG) (seg / 10 / 10) 1 (tape ((seg / 10 % 10 + 48) :: (seg % 10 + 48) :: r)) = _
-  rw [emLoop, if_neg (by omega), dif_pos (by decide)]
+  rw [emLoop, ite_eq_right (by omega), dite_eq_left (by decide)]
   show emLoop 10 (digF udG) (seg / 10 / 10 / 10) 0 (tape ((seg / 10 / 10 % 10 + 48) :: (seg / 10 % 10 + 48) :: (seg % 10 + 48) :: r)) = _
-  rw [emLoop, if_pos ⟨h3, rfl⟩]
+  rw [emLoop, ite_eq_left ⟨h3, rfl⟩]
 
 theorem digR_small (n : Nat) (h : n < 1000) : udDots (digR n) = digR n := by
-  have hs : ∀ m, m < 10 → digR m = [m + 48] := fun m hm => by rw [digR, dif_pos hm]
+  have hs : ∀ m, m < 10 → digR m = [m + 48] := fun m hm => by rw [digR, dite_eq_left hm]
   by_cases h1 : n < 10
   · rw [hs n h1]; simp [udDots]
-  · rw [digR, dif_neg h1]
+  · rw [digR, dite_eq_right h1]
     by_cases h2 : n / 10 < 10
     · rw [hs _ h2]; simp [udDots]
-    · rw [digR, dif_neg h2, hs _ (by omega)]; simp [udDots]
+    · rw [digR, dite_eq_right h2, hs _ (by omega)]; simp [udDots]
 
 theorem digR_big (n : Nat) (h : 1000 ≤ n) :
     digR n = (n % 10 + 48) :: (n / 10 % 10 + 48) :: (n / 10 / 10 % 10 + 48) :: digR (n / 1000) := by
   have e : n / 1000 = n / 10 / 10 / 10 := by omega
   rw [e]
-  conv => lhs; rw [digR, dif_neg (by omega), digR, dif_neg (by omega), digR, dif_neg (by omega)]
+  conv => lhs; rw [digR, dite_eq_right (by omega), digR, dite_eq_right (by omega), digR, dite_eq_right (by omega)]
 
 theorem digR_cons (n : Nat) : ∃ d t, digR n = d :: t := by
   rw [digR]; split <;> exact ⟨_, _, rfl⟩
@@ -234,15 +234,15 @@ theorem emLoop_ud (m : Nat) : ∀ r : List Nat, 0 < m →
   induction m using Nat.strongRecOn with
   | _ m ih =>
     intro r h
-    rw [emLoop, if_neg (by omega), dif_pos (by decide)]
+    rw [emLoop, ite_eq_right (by omega), dite_eq_left (by decide)]
     by_cases h1 : m < 1000
     · rw [Nat.div_eq_of_lt h1, Nat.mod_eq_of_lt h1, show eqCode (A 0) (A 0) = A 0 by simp [eqCode]]
       show (emLoop 10 (digF udG) m 0 (tape r)).bind _ = _
       rw [emLoop_top m r h, digR_small m h1]
       simp only [Option.bind_some]
-      rw [emLoop, if_pos ⟨rfl, rfl⟩]
+      rw [emLoop, ite_eq_left ⟨rfl, rfl⟩]
     · have hq : 0 < m / 1000 := by omega
-      rw [show eqCode (A 0) (A (m / 1000)) = A 1 by simp only [eqCode]; rw [if_neg (by simp; omega)]]
+      rw [show eqCode (A 0) (A (m / 1000)) = A 1 by simp only [eqCode]; rw [ite_eq_right (by simp; omega)]]
       show ((emLoop 10 (digF udG) (m % 1000) 3 (tape r)).bind fun r => some (C (A 46) r)).bind _ = _
       rw [emLoop_pad _ r (Nat.mod_lt _ (by decide))]
       simp only [Option.bind_some, tape_cons]
@@ -259,7 +259,7 @@ theorem scowUd_eq (m : Nat) : scowUd m = some (tape (udDots (digR m)).reverse) :
   unfold scowUd
   by_cases h : m = 0
   · subst h
-    rw [emLoop, if_pos ⟨rfl, rfl⟩, digR_small 0 (by decide), digR, dif_pos (by decide)]; rfl
+    rw [emLoop, ite_eq_left ⟨rfl, rfl⟩, digR_small 0 (by decide), digR, dite_eq_left (by decide)]; rfl
   · have := emLoop_ud m [] (Nat.pos_of_ne_zero h)
     rw [List.append_nil] at this
     rw [show (A 0 : Noun) = tape [] from rfl, this]

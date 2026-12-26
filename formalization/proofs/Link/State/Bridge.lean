@@ -126,7 +126,7 @@ noncomputable def decX (cr : Noun) : Option SX :=
 
 theorem decX_of_shape {cr : Noun} {st : SX} (h : Shape cr st) : decX cr = some st := by
   unfold decX
-  rw [dif_pos ⟨st, h⟩]
+  rw [dite_eq_left ⟨st, h⟩]
   exact congrArg some (shape_unique (Classical.choose_spec ⟨st, h⟩) h)
 
 theorem shape_of_decX {cr : Noun} {st : SX} (h : decX cr = some st) : Shape cr st := by

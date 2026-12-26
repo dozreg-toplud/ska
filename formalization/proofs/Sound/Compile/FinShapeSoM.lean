@@ -45,8 +45,8 @@ theorem SoM.crash {α : Type} : SoM (crashS : CMS TM α) := fun _ _ _ h => by ca
 theorem SoM.ite {α : Type} {c : Prop} [Decidable c] {a b : CMS TM α} (ha : SoM a) (hb : SoM b) :
     SoM (if c then a else b) := by
   by_cases h : c
-  · rw [if_pos h]; exact ha
-  · rw [if_neg h]; exact hb
+  · rw [ite_eq_left h]; exact ha
+  · rw [ite_eq_right h]; exact hb
 
 theorem SoM.lift {α : Type} {m : CM TM α} : SoM (liftS m) := fun s a s' e => by
   obtain ⟨g1, e1, rfl⟩ := liftS_inv e
@@ -100,8 +100,8 @@ theorem softFromEnt_so (axe : Nat) (e : LazyEnt LS) : SoM (softFromEnt axe e : C
   | some p =>
     refine SoM.bind (SoM.softSaneGot _ _) fun _ => ?_
     by_cases hz : p.node ≠ 0 ∧ p.pre = 0
-    · rw [if_pos hz]; intro s a s' h; cases h
-    · rw [if_neg hz]
+    · rw [ite_eq_left hz]; intro s a s' h; cases h
+    · rw [ite_eq_right hz]
       exact SoM.bind (SoM.softEnd _) fun _ => SoM.bind (SoM.softName _) fun n => SoM.pure _
 
 theorem softFromEnts_so (axe : Nat) : ∀ l : List (LazyEnt LS), SoM (softFromEnts axe l : CMS TM (List (LazyEnt LS)))
@@ -115,15 +115,15 @@ theorem softFrom_so {axe : Nat} {z z1 : Lazy LS} {s s1 : GenSf TM} (h : softFrom
     s1.soft = s.soft := by
   unfold softFrom at h
   by_cases he : z.ents.isEmpty = true
-  · rw [if_pos he] at h
+  · rw [ite_eq_left he] at h
     cases h
     rfl
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     by_cases ha : (!(z.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true
-    · rw [if_pos ha] at h
+    · rw [ite_eq_left ha] at h
       cases h
       rfl
-    · rw [if_neg ha] at h
+    · rw [ite_eq_right ha] at h
       have h' : (softFromEnts axe z.ents s).bind (fun p => some ((⟨z.sure, p.1⟩ : Lazy LS), p.2)) =
           some (z1, s1) := h
       cases hx : softFromEnts axe z.ents s with
@@ -186,8 +186,8 @@ theorem softIntoLoop_so (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)) 
     intro ned s out
     unfold softIntoLoop
     by_cases h : rut ≤ 1
-    · rw [dif_pos h]; exact SoM.pure _
-    · rw [dif_neg h]
+    · rw [dite_eq_left h]; exact SoM.pure _
+    · rw [dite_eq_right h]
       cases ned with
       | none => exact SoM.pure _
       | pair pn qn =>

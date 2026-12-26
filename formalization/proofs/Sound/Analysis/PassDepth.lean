@@ -410,9 +410,9 @@ theorem memberStep_s {env : Env R} {run : RunGo M R} {mem : MemGo M R} (hrunG : 
     split at e
     · exact hmem _ _ _ _ _ _ hs hsg e
     · by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact key _ e rfl rfl
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact key _ e rfl rfl
 
 /-- `+cull` keeps the stack in the graph and good. -/

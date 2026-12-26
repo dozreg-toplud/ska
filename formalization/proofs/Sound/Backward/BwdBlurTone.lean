@@ -37,7 +37,7 @@ noncomputable def pickFrame (S : Frame → Prop) : Frame :=
 
 theorem pickFrame_spec {S : Frame → Prop} (h : ∃ m, S m) : S (pickFrame S) := by
   unfold pickFrame
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact Classical.choose_spec h
 
 /-- **The finer function of an outcome frame**: a frame of `+mink` that `f` stands for. -/

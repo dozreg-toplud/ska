@@ -89,11 +89,11 @@ theorem structLoop_reads {fuel : Nat} (H : Opt.DriverHyp fuel P J Opt.TopoInvR (
     have R3 := Km _ _ _ _ j2 R2 h3
     simp only at h
     by_cases hc : (c1 || c2 || c3) = false
-    · simp only [hc, Bool.not_false, if_true, Option.some.injEq] at h
+    · simp only [hc, Bool.not_false, ite_true, Option.some.injEq] at h
       subst h
       exact R3
     · simp only [Bool.not_eq_false] at hc
-      simp only [hc, Bool.not_true, if_false, Bool.false_eq_true] at h
+      simp only [hc, Bool.not_true, ite_false, Bool.false_eq_true] at h
       obtain ⟨topo', ht, h⟩ := Option.bind_eq_some_iff.mp h
       exact structLoop_reads H Kh Kr Km n b3 topo' _ r j3 (H.topo _ _ j3 ht) R3 h
 
@@ -189,14 +189,14 @@ theorem optLoop_totalN (H : PassTotalN P ρ L N J RI) {R : Map Blob → Prop}
   | false =>
     refine ⟨F1 + 1, s1, fun fuel n hf hn => ⟨?_, I1, J1⟩⟩
     obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-    simp only [Opt.optLoop, (hF1 fuel (by omega)).1, Option.bind_some, Bool.false_eq_true, if_false]
+    simp only [Opt.optLoop, (hF1 fuel (by omega)).1, Option.bind_some, Bool.false_eq_true, ite_false]
   | true =>
     obtain ⟨F2, r, hF2⟩ := ih _ (hx ▸ lt1 rfl) s1 rfl hN1 I1 J1 H.first R1
     refine ⟨F1 + F2 + 1, r, fun fuel n hf hn => ?_⟩
     obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
     obtain ⟨e2, I2, J2⟩ := hF2 fuel n' (by omega) (by omega)
     refine ⟨?_, I2, J2⟩
-    simp only [Opt.optLoop, (hF1 fuel (by omega)).1, Option.bind_some, if_true, e2]
+    simp only [Opt.optLoop, (hF1 fuel (by omega)).1, Option.bind_some, ite_true, e2]
 
 /-- **`+optimize` returns at `N = nargs`** on blocks with `StInv`, `J` and a
 premise `R` of the first round that must give `FirstKeep` (`RI`: `H.first`),

@@ -121,7 +121,7 @@ theorem slot?_sound : ∀ (axis : Nat) {subject out : Noun},
       | cell head tail =>
         simp only [Option.bind_some, child, Option.some.injEq] at h
         by_cases hodd : axis % 2 = 1
-        · simp only [hodd, decide_true, if_true] at h
+        · simp only [hodd, decide_true, ite_true] at h
           subst h
           have : axis = 2 * (axis / 2) + 1 := by omega
           rw [this]
@@ -239,7 +239,7 @@ theorem edit?_sound : ∀ (axis : Nat) {replacement subject out : Noun},
         simp only [Option.bind_some, graft] at h
         have hrec := ih (axis / 2) (by omega) h
         by_cases hodd : axis % 2 = 1
-        · simp only [hodd, decide_true, if_true] at hrec
+        · simp only [hodd, decide_true, ite_true] at hrec
           have : axis = 2 * (axis / 2) + 1 := by omega
           rw [this]
           exact Edit.right (Slot.left hslot) hrec
@@ -272,7 +272,7 @@ theorem edit?_complete {axis replacement subject out}
       cases q with
       | atom _ => simp [hq, child] at hs
       | cell head tail' =>
-        simp only [hq, h5, child, Option.bind_some, decide_true, if_true,
+        simp only [hq, h5, child, Option.bind_some, decide_true, ite_true,
           Option.some.injEq] at hs
         subst hs
         simp [h2, hq, graft, ih]
@@ -293,7 +293,7 @@ theorem edit?_complete {axis replacement subject out}
       | atom _ => simp [hq, child] at hs
       | cell head' tail =>
         simp only [hq, h5, child, Option.bind_some, decide_false, Bool.false_eq_true,
-          if_false, Option.some.injEq] at hs
+          ite_false, Option.some.injEq] at hs
         subst hs
         simp [h2, h3, hq, graft, ih]
 

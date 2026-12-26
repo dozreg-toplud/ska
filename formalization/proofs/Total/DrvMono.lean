@@ -65,10 +65,10 @@ theorem ite_rel {α β : Type} {c : Prop} [Decidable c] {a : α} {a' : β} {F : 
     {R : α → β → Prop} (h0 : R a a') (h1 : ∀ y, F = some y → ∃ y', F' = some y' ∧ R y y') {y : α}
     (hy : (if c then some a else F) = some y) : ∃ y', (if c then some a' else F') = some y' ∧ R y y' := by
   by_cases hc : c
-  · rw [if_pos hc] at hy ⊢
+  · rw [ite_eq_left hc] at hy ⊢
     cases hy
     exact ⟨a', rfl, h0⟩
-  · rw [if_neg hc] at hy ⊢
+  · rw [ite_eq_right hc] at hy ⊢
     exact h1 y hy
 
 theorem filterMap_congr' {α β : Type} {f g : α → Option β} : ∀ (l : List α), (∀ x ∈ l, f x = g x) →
@@ -200,9 +200,9 @@ theorem needOf_le (h : CacheLe X c c') : NeedLe (Drv.needOf T scc ml top c) (Drv
     rw [hh] at hb
     dsimp only at hb ⊢
     by_cases hx : b ∈ scc
-    · rw [if_pos hx] at hb ⊢
+    · rw [ite_eq_left hx] at hb ⊢
       exact hb
-    · rw [if_neg hx] at hb ⊢
+    · rw [ite_eq_right hx] at hb ⊢
       obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.mp hb
       rw [h.1 b s hs]
       rfl
@@ -216,7 +216,7 @@ theorem sureGet_of_need (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) {b 
   dsimp only at hb
   by_cases hx : b ∈ scc
   · exact h.2 b (Or.inr (hsub b hx))
-  · rw [if_neg hx] at hb
+  · rw [ite_eq_right hx] at hb
     obtain ⟨s, hs, -⟩ := Option.map_eq_some_iff.mp hb
     exact h.2 b (Or.inl (by rw [hs]; rfl))
 
@@ -226,7 +226,7 @@ theorem sureOf_of_need (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) {b :
   cases hh : T.hot b with
   | some x => rfl
   | none =>
-    simp only [Option.isSome_none, Bool.false_eq_true, if_false]
+    simp only [Option.isSome_none, Bool.false_eq_true, ite_false]
     rw [sureGet_of_need h hsub hb hh]
 
 /-- **The environment of `+run` under a cache is below the one under a larger cache.** -/
@@ -333,7 +333,7 @@ theorem finalOne_le (hsub : ∀ b ∈ scc, b ∈ X) {keep : Bool} {x x' y : Drv.
   by_cases e : b = k
   · subst e
     exact hsub b hb
-  · rw [if_neg e] at hk''
+  · rw [ite_eq_right e] at hk''
     exact hk k hk''
 
 /-- **The final pass under a larger cache**: the same straights, the caches in order. -/
@@ -415,10 +415,10 @@ theorem sweepLoop_le (hsub : ∀ b ∈ scc, b ∈ X) {order : List Bell} (hord :
       Drv.sweepLoop T scc order top k { r'.1 with any := false } r'.2) = some y' ∧ SwLe X y y'
     rw [hRr.1]
     by_cases ha : (!r.1.any) = true
-    · rw [if_pos ha] at hy ⊢
+    · rw [ite_eq_left ha] at hy ⊢
       cases hy
       exact ⟨x', rfl, hR⟩
-    · rw [if_neg ha] at hy ⊢
+    · rw [ite_eq_right ha] at hy ⊢
       exact sweepLoop_le hsub hord k _ r.2 r'.2 y hRr.2 hy
 
 /-- **(MONO-SCC): `+compile-scc-in` under a larger cache.**  Where the two caches agree on whether the SCC is in
@@ -432,7 +432,7 @@ theorem compileScc_le (hsub : ∀ b ∈ scc, b ∈ X) {order : List Bell} (hord 
   unfold Drv.compileScc at hr ⊢
   rw [hsame]
   by_cases hc : (scc.all fun b => (Drv.get c.nary b).isSome) = true
-  · rw [if_pos hc] at hr ⊢
+  · rw [ite_eq_left hc] at hr ⊢
     cases hr
     refine ⟨c', log', ?_, h⟩
     have e : scc.filterMap (fun b => (Drv.get c'.nary b).map fun s => (b, s)) =
@@ -442,11 +442,11 @@ theorem compileScc_le (hsub : ∀ b ∈ scc, b ∈ X) {order : List Bell} (hord 
       obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (List.all_eq_true.mp hc b hb)
       rw [h.1 b s hs, hs]
     rw [e]
-  · rw [if_neg hc] at hr ⊢
+  · rw [ite_eq_right hc] at hr ⊢
     by_cases ha : Drv.alone T scc = true
-    · rw [if_pos ha] at hr ⊢
+    · rw [ite_eq_left ha] at hr ⊢
       exact final_le hsub h hr
-    · rw [if_neg ha] at hr ⊢
+    · rw [ite_eq_right ha] at hr ⊢
       obtain ⟨m, hm, hr⟩ := Option.bind_eq_some_iff.mp hr
       obtain ⟨x, hx, hr⟩ := Option.bind_eq_some_iff.mp hr
       obtain ⟨m', hm', hRm⟩ := foldlM_rel2 (SwLe X) order (([] : Drv.Tbl NeedOrd), c, log) ([], c', log')

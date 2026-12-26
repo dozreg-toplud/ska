@@ -136,8 +136,8 @@ theorem FuelSame.ten {v tgt : Noun} (ax : Nat) (hz : RetsOn lib P tgt) (h1 : Fue
   | succ j =>
     rw [minkF_at_ten] at hx ⊢
     by_cases h0 : ax = 0
-    · rw [if_pos h0]; exact ⟨_, rfl⟩
-    · rw [if_neg h0] at hx ⊢
+    · rw [ite_eq_left h0]; exact ⟨_, rfl⟩
+    · rw [ite_eq_right h0] at hx ⊢
       obtain ⟨ra, ha⟩ := tb_ret hx
       obtain ⟨w, hw, -⟩ := hz.zero px ha
       rw [hw] at hx

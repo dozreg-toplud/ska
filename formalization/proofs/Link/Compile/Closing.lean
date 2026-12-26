@@ -95,22 +95,22 @@ theorem stripS_sure_in {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∈ X)
     Drv.get (stripS C X).sure b = Option.none := by
   show Drv.get (C.sure.filter fun p => !decide (p.1 ∈ X)) b = Option.none
   rw [get_filter_key (fun x => !decide (x ∈ X)) C.sure b]
-  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, if_false]
+  simp only [hb, decide_true, Bool.not_true, Bool.false_eq_true, ite_false]
 
 theorem stripS_sure_out {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∉ X) :
     Drv.get (stripS C X).sure b = Drv.get C.sure b := by
   show Drv.get (C.sure.filter fun p => !decide (p.1 ∈ X)) b = _
   rw [get_filter_key (fun x => !decide (x ∈ X)) C.sure b]
-  simp only [hb, decide_false, Bool.not_false, if_true]
+  simp only [hb, decide_false, Bool.not_false, ite_true]
 
 theorem get_isSome_of_mem {α : Type} : ∀ (l : Drv.Tbl α) (p : Bell × α), p ∈ l → (Drv.get l p.1).isSome = true
   | [], _, h => nomatch h
   | (k, v) :: l, p, h => by
     show (if k = p.1 then some v else Drv.get l p.1).isSome = true
     by_cases e : k = p.1
-    · rw [if_pos e]
+    · rw [ite_eq_left e]
       rfl
-    · rw [if_neg e]
+    · rw [ite_eq_right e]
       cases h with
       | head => exact absurd rfl e
       | tail _ h' => exact get_isSome_of_mem l p h'
@@ -157,12 +157,12 @@ theorem class_drive {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U : 
     have hVsub : ∀ b s, Drv.get V.nary b = some s → Drv.get C0.nary b = some s ∧ b ∈ A := fun b s h => by
       rw [hVget b] at h
       by_cases hb : b ∈ A
-      · rw [if_pos (by simpa using hb)] at h
+      · rw [ite_eq_left (by simpa using hb)] at h
         exact ⟨h, hb⟩
-      · rw [if_neg (by simpa using hb)] at h
+      · rw [ite_eq_right (by simpa using hb)] at h
         cases h
     have hA : CacheLeA A (S x).1 C0 V := ⟨fun b hb s hs0 => by
-      rw [hVget b, if_pos (by simpa using hb)]
+      rw [hVget b, ite_eq_left (by simpa using hb)]
       exact hs0, fun _ _ => rfl⟩
     have hne : (S x).1 ≠ [] := fun e => by
       have := hS.self x

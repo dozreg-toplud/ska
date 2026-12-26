@@ -113,7 +113,7 @@ theorem topMove_loc (t : Nat × Noun × Need) : Loc (fun x => headReg t.2.2 = so
     constructor
     · intro m x hx
       show HoonMap.get (HoonMap.put m d _) x = _
-      rw [HoonMap.get_put, if_neg (fun e => hx (by rw [e]))]
+      rw [HoonMap.get_put, ite_eq_right (fun e => hx (by rw [e]))]
     · intro m m' x h
       show HoonMap.get (HoonMap.put m d _) x = HoonMap.get (HoonMap.put m' d _) x
       rw [HoonMap.get_put, HoonMap.get_put, h]
@@ -173,19 +173,19 @@ theorem soft_moves (u : Nat → Nat) (N : Nat) (O : Oracle σ) (scry : Noun) (st
         refine ⟨s1, s2, ?_, s4⟩
         have hx : u a'.2.1 ≠ d := hS _ (List.mem_cons_of_mem _ ha') _ hmem d hh
         rw [← s3]
-        exact read_congr (by rw [HoonMap.get_put, if_neg hx])
+        exact read_congr (by rw [HoonMap.get_put, ite_eq_right hx])
       obtain ⟨m', hr, hfr, hf⟩ := ih l' (HoonMap.put m d (some b.2.1)) (HoonMap.put mm d (some b.2.1)) hl'
         (fun t ht => hD t (List.mem_cons_of_mem _ ht))
         (fun t ht t' ht' => hS t (List.mem_cons_of_mem _ ht) t' (List.mem_cons_of_mem _ ht'))
       refine ⟨m', ?_, fun y hy => ?_, fun D hag y hy => ?_⟩
       · rw [softMoves_cons, hh]
         show runOps O scry st m tr (List.map (renPole u) ((if r = d then [] else [Pole.mov r d]) ++ softMoves l)) = _
-        rw [if_neg hne]
+        rw [ite_eq_right hne]
         show runOps O scry st m tr (Pole.mov (u r) (u d) :: _) = _
         rw [hud, runOps_mov_cons O scry st tr (u r) d _ m (some b.2.1) (get_of_read t3)]
         exact hr
       · rw [hfr y (fun t ht => hy t (List.mem_cons_of_mem _ ht)), HoonMap.get_put,
-          if_neg (fun e => hy _ hmem (by rw [e]; exact hh))]
+          ite_eq_right (fun e => hy _ hmem (by rw [e]; exact hh))]
       · have e : topMove b mm = HoonMap.put mm d (some b.2.1) := by unfold topMove; rw [← t2', hh]
         show HoonMap.get m' y = HoonMap.get (l'.foldl (fun m t => topMove t m) (topMove b mm)) y
         rw [e]
@@ -248,7 +248,7 @@ theorem flagSem_tries (u : Nat → Nat) (f0 : Nat) (v0 : Noun) (hu0 : u f0 = f0)
       exact (tryStep_loc c).loc m1 _ y (a1 y (fun h => hy (List.mem_cons_of_mem _ h)))
     have hflN : ∀ M : Regs, ∀ y, y ∉ fl :: F' → ∀ v, HoonMap.get (HoonMap.put M fl v) y = HoonMap.get M y := by
       intro M y hy v
-      rw [HoonMap.get_put, if_neg (fun e => hy (by rw [e]; exact List.mem_cons.2 (Or.inl rfl)))]
+      rw [HoonMap.get_put, ite_eq_right (fun e => hy (by rw [e]; exact List.mem_cons.2 (Or.inl rfl)))]
     have hfu : u (F'.headD f0) = F'.headD f0 := by
       cases F' with
       | nil => exact hu0
@@ -258,7 +258,7 @@ theorem flagSem_tries (u : Nat → Nat) (f0 : Nat) (v0 : Noun) (hu0 : u f0 = f0)
     · have hsome : (fillNeed whole ned c.2.1 m1).isSome = true := by rw [fillNeed_isSome]; exact hfit
       obtain ⟨mF, hmF⟩ := Option.isSome_iff_exists.1 hsome
       have hts : tryStep c m1 = mF := by unfold tryStep; rw [← hn2', hmF]
-      rw [if_pos hfit, hfu, r1, hmF]
+      rw [ite_eq_left hfit, hfu, r1, hmF]
       refine ⟨_, rfl, fun y hy => ?_, ?_⟩
       · rw [hflN mF y hy, ← hts]; exact hstep y hy
       · show read fl (HoonMap.put mF fl _) = _
@@ -273,7 +273,7 @@ theorem flagSem_tries (u : Nat → Nat) (f0 : Nat) (v0 : Noun) (hu0 : u f0 = f0)
         | some _ => rw [hq] at this; exact absurd this.symm hfit
       have hts : tryStep c m1 = rests (fun _ => A 0) (flattenNeed ned) m1 := by
         unfold tryStep; rw [← hn2', hnone]
-      rw [if_neg hfit]
+      rw [ite_eq_right hfit]
       refine ⟨_, rfl, fun y hy => ?_, ?_⟩
       · rw [hflN _ y hy, ← hts]; exact hstep y hy
       · show read fl (HoonMap.put _ fl _) = _

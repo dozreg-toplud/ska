@@ -55,8 +55,8 @@ theorem scryTail_le {α : Type} {lib lib' : Lib} (hl : ScryLe lib lib') (gul x :
     OptLe (if gul = A 0 then c else (lib.slam gul x).bind fun res => (scryDecode res).bind k)
       (if gul = A 0 then c else (lib'.slam gul x).bind fun res => (scryDecode res).bind k) := by
   by_cases hg : gul = A 0
-  · rw [if_pos hg, if_pos hg]; exact OptLe.refl _
-  · rw [if_neg hg, if_neg hg, slam_bind, slam_bind]
+  · rw [ite_eq_left hg, ite_eq_left hg]; exact OptLe.refl _
+  · rw [ite_eq_right hg, ite_eq_right hg, slam_bind, slam_bind]
     intro a h
     obtain ⟨d, hd, hk⟩ := Option.bind_eq_some_iff.1 h
     exact Option.bind_eq_some_iff.2 ⟨d, hl _ _ _ hd, hk⟩
@@ -154,8 +154,8 @@ theorem localPole_lib {lib lib' : Lib} (hl : ScryLe lib lib') (scry : Noun) (pl 
   | spy e p d =>
     simp only [localPole] at h ⊢
     by_cases hs : scry = A 0
-    · rw [if_pos hs] at h ⊢; exact h
-    · rw [if_neg hs] at h ⊢
+    · rw [ite_eq_left hs] at h ⊢; exact h
+    · rw [ite_eq_right hs] at h ⊢
       obtain ⟨ref, he, h⟩ := Option.bind_eq_some_iff.1 h
       obtain ⟨pax, hp, h⟩ := Option.bind_eq_some_iff.1 h
       refine Option.bind_eq_some_iff.2 ⟨ref, he, Option.bind_eq_some_iff.2 ⟨pax, hp, ?_⟩⟩
@@ -316,9 +316,9 @@ theorem nommO_badL (lib lib' : Lib) (gul : Noun) {Bad : Tone → Prop} (hB : ∀
     intro t s r h
     simp only [nommO] at h ⊢
     by_cases h0 : a = 0
-    · simp only [if_pos h0] at h ⊢
+    · simp only [ite_eq_left h0] at h ⊢
       exact Or.inl h
-    · simp only [if_neg h0] at h ⊢
+    · simp only [ite_eq_right h0] at h ⊢
       exact tbind_bad hB (ihq t s) (fun tt r h => tbind_bad hB (ihv t s) (fun x r h => Or.inl h) h) h
   | n11s tag q body ih =>
     intro t s r h
@@ -333,9 +333,9 @@ theorem nommO_badL (lib lib' : Lib) (gul : Noun) {Bad : Tone → Prop} (hB : ∀
     simp only [nommO] at h ⊢
     refine tbind_bad hB (ihp t s) (fun a r h => tbind_bad hB (ihq t s) (fun b r h => ?_) h) h
     by_cases hg : gul = A 0
-    · rw [if_pos hg] at h ⊢; exact Or.inl h
-    · rw [if_neg hg, slam_bind] at h
-      rw [if_neg hg, slam_bind]
+    · rw [ite_eq_left hg] at h ⊢; exact Or.inl h
+    · rw [ite_eq_right hg, slam_bind] at h
+      rw [ite_eq_right hg, slam_bind]
       rcases hl (C a b) with e | ⟨-, ⟨e, hbad⟩ | ⟨e, hbad⟩⟩
       · rw [e] at h; exact Or.inl h
       · rw [e] at h; cases h; exact Or.inr (hbad _)
@@ -421,8 +421,8 @@ theorem nommO_retL (lib : Lib) (gul : Noun) (hs : ∀ x, ∃ d, scryAt lib gul x
     simp only [nommO]
     refine tbind_returns (ihp t s) fun a => tbind_returns (ihq t s) fun b => ?_
     by_cases hg : gul = A 0
-    · exact ⟨_, if_pos hg⟩
-    · rw [if_neg hg, slam_bind]
+    · exact ⟨_, ite_eq_left hg⟩
+    · rw [ite_eq_right hg, slam_bind]
       obtain ⟨d, hd⟩ := hs (C a b)
       rw [hd]
       cases d <;> exact ⟨_, rfl⟩
@@ -495,7 +495,7 @@ theorem minkStep_gate0 (lib lib' : Lib) (go : Trace → Noun → Noun → Option
   split
   all_goals first
     | rfl
-    | simp only [if_pos (rfl : A 0 = A 0)]
+    | simp only [ite_eq_left (rfl : A 0 = A 0)]
 
 /-- **`+mink` with no scry gate is the same at every library.** -/
 theorem minkF_gate0 (lib lib' : Lib) : ∀ (n : Nat), minkF lib (A 0) n = minkF lib' (A 0) n

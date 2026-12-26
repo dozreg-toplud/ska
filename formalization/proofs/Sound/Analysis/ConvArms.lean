@@ -449,7 +449,7 @@ theorem memOK_runEnd {st st' : SkaState M R} {F : Entry → Prop} {m id : Ident}
     (hun : chg = false → chgOf st' id = chgOf st id ∧ dn.core.tab = (gitG st.g id).core.tab)
     (h : MemOK st F m L) : MemOK st' F m L := by
   intro d hd hr
-  have hgm : Treap.get st'.g m = Treap.get st.g m := by rw [hg, if_neg hmi]
+  have hgm : Treap.get st'.g m = Treap.get st.g m := by rw [hg, ite_eq_right hmi]
   have hran : ranOf st' m = ranOf st m := by simp only [ranOf, Treap.gut, hts m hmi]
   rw [hgm] at hd; rw [hran] at hr
   obtain ⟨P, L', hL, hrun, hP⟩ := h d hd hr
@@ -471,14 +471,14 @@ theorem memOK_runEnd {st st' : SkaState M R} {F : Entry → Prop} {m id : Ident}
         rw [hc1] at hlt'
         obtain ⟨dc, hdc, htc⟩ := htab (by rw [hci]; exact hlt')
         rw [hci] at hdc
-        refine ⟨dn, by rw [hg, if_pos rfl], ?_⟩
+        refine ⟨dn, by rw [hg, ite_eq_left rfl], ?_⟩
         rw [hc2, ← htc]
         simp [gitG, Treap.gut, hdc]
     · have hc1 : chgOf st' (e.more, e.fol) = chgOf st (e.more, e.fol) := by
         simp only [chgOf, Treap.gut, hts _ hci]
       rw [hc1] at hlt'
       obtain ⟨dc, hdc, htc⟩ := htab hlt'
-      exact ⟨dc, by rw [hg, if_neg hci]; exact hdc, htc⟩
+      exact ⟨dc, by rw [hg, ite_eq_right hci]; exact hdc, htc⟩
 
 /-- **`+run` keeps the convergence invariant**, given that `resolve` does at
 every lower fuel. -/
@@ -516,9 +516,9 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
     simp only [gCore, hg0]
     simp [hd0, gitG, Treap.gut]
   have hgid : gitG st'.g id = dn := by
-    unfold gitG Treap.gut; rw [eg, Treap.get_put, if_pos rfl]; rfl
+    unfold gitG Treap.gut; rw [eg, Treap.get_put, ite_eq_left rfl]; rfl
   have hgx : ∀ x, x ≠ id → gitG st'.g x = gitG gs.st.g x := fun x hx => by
-    unfold gitG Treap.gut; rw [eg, Treap.get_put, if_neg hx]
+    unfold gitG Treap.gut; rw [eg, Treap.get_put, ite_eq_right hx]
   have hcalid : calleesOf st' id = gs.callees := by
     unfold calleesOf; rw [hgid, ← hdn]
   have hstep := runEnd_gStepR (pfR_wf gs) hF hold e
@@ -528,7 +528,7 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
   have hgj : ∀ j, Treap.get st'.g j =
       if j = id then some dn else Treap.get gs.st.g j := fun j => by rw [eg, Treap.get_put]
   have htsj : ∀ j, j ≠ id → Treap.get st'.ticks j = Treap.get gs.st.ticks j :=
-    fun j hj => by rw [ets, Treap.get_put, if_neg hj]
+    fun j hj => by rw [ets, Treap.get_put, ite_eq_right hj]
   have hchgid : chgOf st' id =
       if rd.2.2 then gs.st.tick + 1 else chgOf gs.st id := by
     simp [chgOf, Treap.gut, ets, Treap.get_put]
@@ -538,8 +538,8 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
     rw [hdc, hgit]; exact runDatum_unchanged hrd h
   have hmem : ∀ m L, m ≠ id → MemOK gs.st F1 m L → MemOK st' F1 m L :=
     fun m L hmi h => memOK_runEnd (chg := rd.2.2) hmi c1.tick hgj eo htsj
-      (fun h' => by rw [hchgid, if_pos h']; omega)
-      (fun h' => ⟨by rw [hchgid, if_neg (by simp [h'])], hunch h'⟩) h
+      (fun h' => by rw [hchgid, ite_eq_left h']; omega)
+      (fun h' => ⟨by rw [hchgid, ite_eq_right (by simp [h'])], hunch h'⟩) h
   -- the invariant after the write
   have cS : CInv memoF st' F1 := by
     have hcalF : ∀ e, F1 e → calleesOf st' (e.more, e.fol) = calleesOf gs.st (e.more, e.fol) :=
@@ -565,11 +565,11 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
     · simp only [OrdInv, eo, es, en]; exact c1.ord
     · rw [eo] at h2
       have hi : i ≠ id := by rintro rfl; obtain ⟨o, ho⟩ := hidO; rw [h2] at ho; cases ho
-      rw [hgj, if_neg hi] at h1
+      rw [hgj, ite_eq_right hi] at h1
       exact c1.frz.cover i d h1 h2
     · obtain ⟨⟨d, hd, hl⟩, ho⟩ := c1.frz.sub e he
       have hi : (e.more, e.fol) ≠ id := by intro h; obtain ⟨o, ho'⟩ := hidO; rw [← h, ho] at ho'; cases ho'
-      exact ⟨⟨d, by rw [hgj, if_neg hi]; exact hd, hl⟩, by rw [eo]; exact ho⟩
+      exact ⟨⟨d, by rw [hgj, ite_eq_right hi]; exact hd, hl⟩, by rw [eo]; exact ho⟩
     · intro f ms s ent h1 h2
       rw [ed] at h1
       obtain ⟨hF, hk, hge⟩ := c1.frz.done f ms s ent h1 h2
@@ -578,13 +578,13 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
         have := (c1.frz.sub _ hF).2
         simp only [entOf] at this
         rw [h] at this; rw [this] at ho; cases ho
-      exact ⟨hF, hk, by rw [hgj, if_neg hi]; exact hge⟩
+      exact ⟨hF, hk, by rw [hgj, ite_eq_right hi]; exact hge⟩
     · intro m o hmo
       rw [eo] at hmo; rw [en]
       by_cases hm : m = id
       · subst hm
         intro d hd _
-        rw [hgj, if_pos rfl] at hd
+        rw [hgj, ite_eq_left rfl] at hd
         cases hd
         refine ⟨PfR gs, gs.st.next, Nat.le_refl _, ?_, fun s f a hp => hp.transfer (fun e he => ?_)⟩
         · show RunEntryR (PfR gs) ⟨m.1, m.2, dn.core⟩
@@ -602,11 +602,11 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
                 cases hch : rd.2.2 with
                 | true => rw [hch] at hlt; simp at hlt
                 | false =>
-                  refine ⟨dn, by rw [hgj, if_pos rfl], ?_⟩
+                  refine ⟨dn, by rw [hgj, ite_eq_left rfl], ?_⟩
                   rw [hunch hch, ← ht]
                   rw [hci] at hd
                   simp [gitG, Treap.gut, hd]
-              · exact ⟨d, by rw [hgj, if_neg hci]; exact hd, ht⟩
+              · exact ⟨d, by rw [hgj, ite_eq_right hci]; exact hd, ht⟩
       · exact hmem m _ hm (c1.mem m o hmo)
     · intro j hj
       rw [eo]
@@ -651,7 +651,7 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
       · rw [← hdn] at hce; exact hing1 c hce
       · rw [eo] at h2 ⊢
         have hi : i ≠ id := by rintro rfl; obtain ⟨o, ho⟩ := hidO; rw [h2] at ho; cases ho
-        rw [hgj, if_neg hi] at h1
+        rw [hgj, ite_eq_right hi] at h1
         exact hfc i d h1 h2 c hce
   refine ⟨⟨F1, hF01, cS, fun m Lmax hm hmi h => hmem m Lmax hmi
     (memOK_frame c0.s hm k1 (fun j hj => fr1.ticks j hj) hF01 (memOK_congr rfl rfl rfl h))⟩,
@@ -661,7 +661,7 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
   · refine ⟨fun i d h1 h2 => ?_, fun j hj => ?_, ?_, ?_, fun x o hxo hx => ?_⟩
     · obtain ⟨a1, a2⟩ := fr1.fin i d h1 h2
       have hi : i ≠ id := by rintro rfl; obtain ⟨o, ho⟩ := hidO; rw [a2] at ho; cases ho
-      exact ⟨by rw [hgj, if_neg hi]; exact a1, by rw [eo]; exact a2⟩
+      exact ⟨by rw [hgj, ite_eq_right hi]; exact a1, by rw [eo]; exact a2⟩
     · obtain ⟨hj1, hj2⟩ := hj
       rw [htsj j hj2]; exact fr1.ticks j hj1
     · rw [en]; exact fr1.next
@@ -673,13 +673,13 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
     rw [er] at hch
     simp only at hch
     refine ⟨?_, ?_⟩
-    · rw [hchgid, if_neg (by simp [hch])]
+    · rw [hchgid, ite_eq_right (by simp [hch])]
       simp only [chgOf, Treap.gut, fr1.ticks id hid]; rfl
     · rw [hgid, hunch hch, hgit]
   · intro hch
     rw [er] at hch
     simp only at hch
-    rw [hchgid, if_pos hch, etk]
+    rw [hchgid, ite_eq_left hch, etk]
   · rw [er]; exact hlow1
   · intro c hce o hco
     rw [er]

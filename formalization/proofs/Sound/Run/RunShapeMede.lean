@@ -30,7 +30,7 @@ theorem halves_one {a : Nat} (ha : a ≠ 0) :
 theorem halves_pre {node pre : Nat} (hn : node ≠ 0) (h0 : pre ≠ 0) (h1 : pre ≠ 1) :
     (softHalves node pre).getD ((0, 1), (0, 1)) =
       if cap pre = 2 then ((node, mas pre), (0, 1)) else ((0, 1), (node, mas pre)) := by
-  simp only [softHalves, if_neg hn, if_neg h1, if_neg h0]
+  simp only [softHalves, ite_eq_right hn, ite_eq_right h1, ite_eq_right h0]
   split <;> rfl
 
 theorem halves_zero {node : Nat} (hn : node ≠ 0) : (softHalves node 0).getD ((0, 1), (0, 1)) = ((0, 1), (0, 1)) := by
@@ -216,8 +216,8 @@ theorem ShapeE.halves {cn : Need} {node : Nat} {e h t : Need} {pre : Nat} (hs : 
     obtain ⟨d0, d1⟩ := descend_pre hn h0 h1
     rw [d0, d1]
     rcases hs' with ⟨hc, hs'⟩ | ⟨hc, hs'⟩
-    · rw [if_pos hc, if_pos hc]; exact ⟨hs', ShapeE.zero _ _ _⟩
-    · rw [if_neg hc, if_neg hc]; exact ⟨ShapeE.zero _ _ _, hs'⟩
+    · rw [ite_eq_left hc, ite_eq_left hc]; exact ⟨hs', ShapeE.zero _ _ _⟩
+    · rw [ite_eq_right hc, ite_eq_right hc]; exact ⟨ShapeE.zero _ _ _, hs'⟩
 
 /-- **The halves of a leaf of (ENT-SHAPE)** (a split register, or nothing): a `%this` or nothing at the parts
 below. -/
@@ -256,8 +256,8 @@ theorem ShapeE.halves_leaf {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hs :
   · obtain ⟨d0, d1⟩ := descend_pre hn h0 h1
     rw [d0, d1]
     by_cases hc : cap pre = 2
-    · rw [if_pos hc, if_pos hc]; exact ⟨ShapeE.leaf hs' r0 _, ShapeE.zero _ _ _⟩
-    · rw [if_neg hc, if_neg hc]; exact ⟨ShapeE.zero _ _ _, ShapeE.leaf hs' r1 _⟩
+    · rw [ite_eq_left hc, ite_eq_left hc]; exact ⟨ShapeE.leaf hs' r0 _, ShapeE.zero _ _ _⟩
+    · rw [ite_eq_right hc, ite_eq_right hc]; exact ⟨ShapeE.zero _ _ _, ShapeE.leaf hs' r1 _⟩
 
 /-- (ENT-SHAPE) with "no `%lax`" is kept by the halves of a cell. -/
 theorem halvesClosed_shape (cn : Need) : HalvesClosed (fun nd n pr => ShapeE cn nd n pr ∧ noLax n = true) := by

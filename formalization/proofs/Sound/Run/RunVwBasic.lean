@@ -63,7 +63,7 @@ theorem renFin_tgt {u : Nat → Nat} {f : Termin} {j : Jmp} (hj : j ∈ getJmps 
 theorem preViewN_viewOf (nex : NextL LS) (s : GenSf TM) : ViewOf (preViewN nex s) s.g.blocks := by
   intro k b hk hb
   unfold preViewN at hb
-  rw [if_neg hk] at hb
+  rw [ite_eq_right hk] at hb
   obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.1 hb
   exact ⟨b0, hb0, fun j hj => renFin_tgt hj⟩
 
@@ -95,10 +95,10 @@ theorem noZero_preViewN (nex : NextL LS) (s : GenSf TM) : noZero (preViewN nex s
   funext k
   unfold viewE noZero
   by_cases hk : k = 0
-  · rw [if_pos hk, if_pos hk]
-  · rw [if_neg hk, if_neg hk]
+  · rw [ite_eq_left hk, ite_eq_left hk]
+  · rw [ite_eq_right hk, ite_eq_right hk]
     unfold preViewN
-    rw [if_neg hk, if_neg hk]
+    rw [ite_eq_right hk, ite_eq_right hk]
     rfl
 
 /-- (LIVE-REL) of two calls, the second toward what the first handed back. -/
@@ -157,8 +157,8 @@ theorem viewE_viewOf (ents : List (LazyEnt LS)) (s : GenSf TM) {k : Nat} {b : Bl
     ∃ b0, HoonMap.get s.g.blocks k = some b0 ∧ ∀ j ∈ getJmps b.fin, j.there ∈ finTargets b0.fin := by
   unfold viewE noZero at hb
   by_cases hk : k = 0
-  · rw [if_pos hk] at hb; cases hb
-  · rw [if_neg hk] at hb; exact preViewN_viewOf _ s k b hk hb
+  · rw [ite_eq_left hk] at hb; cases hb
+  · rw [ite_eq_right hk] at hb; exact preViewN_viewOf _ s k b hk hb
 
 /-- No block below `bo-gen` reaches a label at or above it. -/
 theorem viewE_from_lt {ents : List (LazyEnt LS)} {s : GenSf TM}
@@ -174,12 +174,12 @@ theorem viewE_emitS_old (ents : List (LazyEnt LS)) (s : GenSf TM) (b : Blob) {k 
     viewE ents (emitS s b) k = viewE ents s k := by
   unfold viewE noZero
   by_cases h0 : k = 0
-  · rw [if_pos h0, if_pos h0]
-  · rw [if_neg h0, if_neg h0]
+  · rw [ite_eq_left h0, ite_eq_left h0]
+  · rw [ite_eq_right h0, ite_eq_right h0]
     unfold preViewN
-    rw [if_neg h0, if_neg h0]
+    rw [ite_eq_right h0, ite_eq_right h0]
     show (HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) k).map _ = _
-    rw [HoonMap.get_put, if_neg hk]
+    rw [HoonMap.get_put, ite_eq_right hk]
     rfl
 
 /-- The view of the block that `+emit` put: the block, proxies read as their bases, when no entry in flight and no
@@ -189,11 +189,11 @@ theorem viewE_emitS_new (ents : List (LazyEnt LS)) (s : GenSf TM) (b : Blob) (h0
     (hsoft : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ s s.g.bo = []) (hreq : reqOps s.soft s.g.bo = []) :
     viewE ents (emitS s b) s.g.bo = some (renBlob (unproxy s.g.cond) b) := by
   unfold viewE noZero
-  rw [if_neg h0]
+  rw [ite_eq_right h0]
   unfold preViewN
-  rw [if_neg h0]
+  rw [ite_eq_right h0]
   show (HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) s.g.bo).map _ = _
-  rw [HoonMap.get_put, if_pos rfl]
+  rw [HoonMap.get_put, ite_eq_left rfl]
   have e1 : entOwn ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ (emitS s b) s.g.bo = [] := hown
   have e2 : entSoft ⟨⟨Sure.bunt, ents⟩, jmp0 0⟩ (emitS s b) s.g.bo = [] := hsoft
   have e3 : reqOps (emitS s b).soft s.g.bo = [] := hreq

@@ -223,16 +223,16 @@ theorem collapseGateS_ret {s : GenSf TM} {r o oLaz : Nat} {sur : Sure LS} (h : G
     obtain ⟨k1, -⟩ := h1
     dsimp only
     by_cases hn : ned = Need.none
-    · rw [if_pos hn]; exact Ret.pure (finL s1 k1)
-    · rw [if_neg hn]
+    · rw [ite_eq_left hn]; exact Ret.pure (finL s1 k1)
+    · rw [ite_eq_right hn]
       have hb1 : Blk s1.g oLaz := (h.loop.plain hs).keep k1.g.keep
       refine Ret.bind (Ret.liftL (addOps_retRR hb1 lop)) fun _ s2 k2 => ?_
       have hb2 : Blk s2.g oLaz := hb1.keep k2.g.keep
       have k12 := k1.trans k2
       have src : RetR (if oLaz = o then pure r else proxy r oLaz : CM TM Nat) s2.g := by
         by_cases ho : oLaz = o
-        · rw [if_pos ho]; exact RetR.pure _ _
-        · rw [if_neg ho]
+        · rw [ite_eq_left ho]; exact RetR.pure _ _
+        · rw [ite_eq_right ho]
           have ht : Tag s2.g oLaz := (((htP hs).resolve_left ho).keep k1.g.keep).keep k2.g.keep
           exact (proxy_retR ht r).mono fun _ _ hh => hh.1
       have crash : ∀ n : Need, Ret (do
@@ -248,15 +248,15 @@ theorem collapseGateS_ret {s : GenSf TM} {r o oLaz : Nat} {sur : Sure LS} (h : G
       | this r' =>
         dsimp only
         by_cases hr : r = r'
-        · rw [if_pos hr]; exact Ret.pure (finL s2 k12)
-        · rw [if_neg hr]
+        · rw [ite_eq_left hr]; exact Ret.pure (finL s2 k12)
+        · rw [ite_eq_right hr]
           exact (Ret.liftL (RetR.bind src fun x g3 k3 => addOps_retRR (hb2.keep k3.keep) _)).mono
             fun _ s3 k3 => finL s3 (k12.trans k3)
       | lax g r' hh tt =>
         dsimp only
         by_cases hr : r = r'
-        · rw [if_pos hr]; exact Ret.pure (finL s2 k12)
-        · rw [if_neg hr]
+        · rw [ite_eq_left hr]; exact Ret.pure (finL s2 k12)
+        · rw [ite_eq_right hr]
           exact (Ret.liftL (RetR.bind src fun x g3 k3 => addOps_retRR (hb2.keep k3.keep) _)).mono
             fun _ s3 k3 => finL s3 (k12.trans k3)
       | pair a b => exact crash _
@@ -283,12 +283,12 @@ theorem collapseGateS_ret {s : GenSf TM} {r o oLaz : Nat} {sur : Sure LS} (h : G
         · cases hp'
         · rw [k.sofp] at hp'; exact hp'
       · show HoonMap.get (HoonMap.del s3.sofp oLaz) l = _
-        rw [HoonMap.get_del, if_neg hl, k.sofp]
+        rw [HoonMap.get_del, ite_eq_right hl, k.sofp]
     by_cases hn : ned = Need.none
-    · rw [if_pos hn]; exact fin s1 k1
-    · rw [if_neg hn]
+    · rw [ite_eq_left hn]; exact fin s1 k1
+    · rw [ite_eq_right hn]
       show Ret (ite _ crashS _) s1 _
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       have ht1 : Tag s1.g sp.o := (htS sp hs).keep k1.g.keep
       refine Ret.bind (Ret.liftL ((proxy_retR ht1 r).mono fun _ _ hh => hh.1)) fun src s2 k2 => ?_
       have hs2 : HoonMap.get s2.sofp oLaz = some sp := by rw [k2.sofp, k1.sofp]; exact hs
@@ -359,11 +359,11 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
       (noneEquivalentL nex.laz = false → ∃ r o, a = some (r, o)) ∧
       ∀ r o, a = some (r, o) → Blk s'.g o) := by
   unfold collapseLazyAtomLS
-  rw [if_neg (fun h => h ht.args)]
+  rw [ite_eq_right (fun h => h ht.args)]
   by_cases hne : noneEquivalentL nex.laz = true
-  · rw [if_pos hne]
+  · rw [ite_eq_left hne]
     exact Ret.pure ⟨KeepsM.refl s, fun _ _ => rfl, fun h => (by rw [hne] at h; cases h), fun _ _ e => (by cases e)⟩
-  · rw [if_neg hne]
+  · rw [ite_eq_right hne]
     refine Ret.bind (sureRequireLook_retN hg.look hg.regs) fun nl s1 h1 => ?_
     obtain ⟨nedSure, lop⟩ := nl
     obtain ⟨k1, hok1⟩ := h1
@@ -437,8 +437,8 @@ theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
   | next laz th =>
     dsimp only
     by_cases hne : noneEquivalentL laz = true
-    · rw [if_pos hne]; exact hp hhp _ region s hf h0
-    · rw [if_neg hne]
+    · rw [ite_eq_left hne]; exact hp hhp _ region s hf h0
+    · rw [ite_eq_right hne]
       refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
       obtain ⟨km, hsame, hsome, hblk⟩ := hc
       obtain ⟨r, o, rfl⟩ := hsome (by simpa using hne)
@@ -514,7 +514,7 @@ theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
       | some x => exact Ret.pure ⟨KeepsL.refl s1, hblk x.1 x.2 rfl⟩
       | none =>
         refine Ret.bind (reS_ret s1) fun r s2 h => ?_
-        rw [if_pos h0.2.args]
+        rw [ite_eq_left h0.2.args]
         exact Ret.pure ⟨h.2.1, ((h0.2.keepF km.keepsF).blk).keep h.2.1.g.keep⟩
     · obtain ⟨k2, hbx⟩ := hk2
       obtain ⟨pro, th'⟩ := x
@@ -565,7 +565,7 @@ theorem runKeepsE_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
       cases a with
       | none =>
         dsimp only
-        rw [if_pos h0.2.args]
+        rw [ite_eq_left h0.2.args]
         refine (emitS_ret _ s2 (FinB.hop0 ((h0.2.keepF (k01.keepsM.keepsF.trans km.keepsF)).blk))).mono
           fun o' s3 h => ?_
         obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
@@ -662,8 +662,8 @@ theorem runKeepsE_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
   | next laz th =>
     dsimp only
     by_cases hne : noneEquivalentL laz = true
-    · rw [if_pos hne]; exact hp hhp _ region s hf h0
-    · rw [if_neg hne]
+    · rw [ite_eq_left hne]; exact hp hhp _ region s hf h0
+    · rw [ite_eq_right hne]
       refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
       obtain ⟨km, hsame, hsome, hblk⟩ := hc
       obtain ⟨r, o, rfl⟩ := hsome (by simpa using hne)
@@ -742,7 +742,7 @@ theorem runKeepsE_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
       | some x => exact Ret.pure ⟨KeepsL.refl s1, hblk x.1 x.2 rfl⟩
       | none =>
         refine Ret.bind (reS_ret s1) fun r s2 h => ?_
-        rw [if_pos h0.2.args]
+        rw [ite_eq_left h0.2.args]
         exact Ret.pure ⟨h.2.1, ((h0.2.keepF km.keepsF).blk).keep h.2.1.g.keep⟩
     · obtain ⟨k2, hbx⟩ := hk2
       obtain ⟨pro, th'⟩ := x

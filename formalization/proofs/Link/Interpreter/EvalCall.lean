@@ -249,7 +249,7 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨hpkN, hpkG⟩ := hpk
   obtain ⟨⟨p, cr'⟩, e1⟩ := hret
   have hp := hpkN.2 a false _ e1
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hp
   have hc' := hpkG _ _ e1 (iss_dire _ _)
   have hpi := evalPoleIn_icore hc'
   obtain ⟨_, hrd, _, hrc⟩ := hpi
@@ -333,7 +333,7 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨hpkN, hpkG⟩ := hpk
   obtain ⟨⟨p, cr'⟩, e1⟩ := hret
   have hp := hpkN.2 a true _ e1
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hp
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, ite_true, Tag.dire] at hp
   have hc' := hpkG _ _ e1 (iss_dire _ _)
   have hpi := evalPoleIn_icore hc'
   obtain ⟨_, hrd, _, hrc⟩ := hpi
@@ -659,7 +659,7 @@ theorem eval_blob_jmp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨hB, hC⟩ := hOb cr' hc' (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, hC⟩
   have hp := hpk.1.2 a false _ e1
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, if_false, Tag.dire] at hp
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hp
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2
   have hloop := eval_blob_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun
@@ -695,7 +695,7 @@ theorem eval_blob_jsp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   obtain ⟨hB, hC⟩ := hOb cr' hc' (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, hC⟩
   have hp := hpk.1.2 a true _ e1
-  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, if_true, Tag.dire] at hp
+  simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, ite_true, Tag.dire] at hp
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2
   have hpi' := evalPoleIn_icore hc'
@@ -771,7 +771,7 @@ theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
   obtain ⟨bpar, bbody, bfin⟩ := b
   simp only [Option.bind_eq_bind] at h
   by_cases hp : params ≠ [] ∨ bpar ≠ []
-  · rw [if_pos hp, Option.bind_eq_some_iff] at h
+  · rw [ite_eq_left hp, Option.bind_eq_some_iff] at h
     obtain ⟨regs', e1, h⟩ := h
     obtain ⟨hI, hC⟩ := ih _ _ _ _ _ _ h hc hK
     refine ⟨?_, hC⟩
@@ -786,7 +786,7 @@ theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
       blob_simp [hp2, hI, eval_pass_arm]
   have hp' : params = [] ∧ bpar = [] := by simpa using hp
   obtain ⟨rfl, rfl⟩ := hp'
-  rw [if_neg hp] at h
+  rw [ite_eq_right hp] at h
   cases bbody with
   | cons p rest =>
     simp only [Option.bind_eq_some_iff] at h
@@ -852,12 +852,12 @@ theorem eval_blob_le (lib : Lib) (hslam : SlamIsNock lib)
     simp only [blobS, icore, Blob.toNoun, argsN, listNoun, Termin.toNoun, Jmp.toNoun]
     rcases v with a | ⟨v1, v2⟩
     · by_cases hlt : a < n
-      · simp only [hlt, decide_true, if_true] at h
+      · simp only [hlt, decide_true, ite_true] at h
         obtain ⟨b', hg, hI, hC⟩ := hop z (by simpa using h)
         refine ⟨?_, hC⟩
         blob_simp [hrd, read_arm, hrm, e1, hl1, lth.arm_at, lth_arm, lth_gate layer1 hlth.2, hlt,
           hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, hI]
-      · simp only [hlt, decide_false, Bool.false_eq_true, if_false] at h
+      · simp only [hlt, decide_false, Bool.false_eq_true, ite_false] at h
         obtain ⟨b', hg, hI, hC⟩ := hop o (by simpa using h)
         refine ⟨?_, hC⟩
         blob_simp [hrd, read_arm, hrm, e1, hl1, lth.arm_at, lth_arm, lth_gate layer1 hlth.2, hlt,
@@ -961,13 +961,13 @@ theorem eval_top_le (lib : Lib) (hslam : SlamIsNock lib)
   rcases isBare_cases (C fh ft) with ⟨rest, e⟩ | hb
   · simp only [Noun.cell.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    simp only [topBody, isBare, Tag.bare, beq_self_eq_true, if_true, Option.map_eq_some_iff] at h
+    simp only [topBody, isBare, Tag.bare, beq_self_eq_true, ite_true, Option.map_eq_some_iff] at h
     obtain ⟨t, ht, rfl⟩ := h
     refine ⟨?_, hc⟩
     have hm := mink_gate_of_model lib layer4 minkIn_layer4 hslam s _ scry t ⟨k, ht⟩
     nock_open eval_top.battery
     simp [nock_exec, resN, hl4, mink.arm_at, mink_arm, hm, Tag.bare]
-  · simp only [topBody, hb, Bool.false_eq_true, if_false, Option.bind_eq_some_iff] at h
+  · simp only [topBody, hb, Bool.false_eq_true, ite_false, Option.bind_eq_some_iff] at h
     obtain ⟨⟨p, cr'⟩, e1, h⟩ := h
     rcases p with _ | ⟨b, c, new⟩ | _
     · simp at h
@@ -977,15 +977,15 @@ theorem eval_top_le (lib : Lib) (hslam : SlamIsNock lib)
         ((HoonMap.get c.blocks 0).bind fun b => if b.par = [] then
           execBlob lib O c scry cr' (regsOf [s]) [] b [] else none) = some r := by
       by_cases hn : c.nargs = 1 ∧ c.need = NeedOrd.this
-      · simp only [hn, and_self, if_true] at h; exact ⟨hn, h⟩
-      · simp only [hn, if_false] at h; simp at h
+      · simp only [hn, and_self, ite_true] at h; exact ⟨hn, h⟩
+      · simp only [hn, ite_false] at h; simp at h
     obtain ⟨b0, e2, h⟩ := Option.bind_eq_some_iff.1 h
     obtain ⟨par0, body0, fin0⟩ := b0
     by_cases hp0 : par0 = []
     rotate_left
     · simp [hp0] at h
     subst hp0
-    simp only [if_true] at h
+    simp only [ite_true] at h
     have hc' := (hpk cr hc hK).2 _ _ e1 (iss_full _ _)
     obtain ⟨hB, hC⟩ := hO cr' hc' (hKp.full _ _ _ _ _ hK e1) _ _ _ _ _ _ _ h
     refine ⟨?_, hC⟩

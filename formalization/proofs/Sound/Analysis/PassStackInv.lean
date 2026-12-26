@@ -72,11 +72,11 @@ theorem callStep_ni {tab : Tab} {go : FolGo} (htab : TabNI tab) (IH : GoNI go)
     (hg : NormCape gen.indi) (h : callStep tab go mk bc df s f gen = some (out, gen')) : NormCape gen'.indi := by
   unfold callStep at h
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
-  · rw [if_pos hv] at h
+  · rw [ite_eq_left hv] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact hg
-  rw [if_neg hv] at h
+  rw [ite_eq_right hv] at h
   have dflt : ∀ (o : FolOut) (g : Gen), some (o, g) = some (out, gen') →
       g.indi = Ca.uni gen.indi (distribute Cape.yes f.prod.src) → NormCape gen'.indi := by
     intro o g e hgi
@@ -275,7 +275,7 @@ theorem graphNI_put {g : Graph} {i : Sock × Noun} {d : Datum} (hg : Ana.GraphNI
 theorem graph_put_ne {g : Graph} {i j : Sock × Noun} {d e : Datum} (hne : j ≠ i) (h : g.put i d j = some e) :
     g j = some e := by
   unfold Graph.put at h
-  rw [if_neg hne] at h
+  rw [ite_eq_right hne] at h
   exact h
 
 theorem graph_put_eq {g : Graph} {i : Sock × Noun} {d e : Datum} (h : g.put i d i = some e) : e = d := by
@@ -403,10 +403,10 @@ theorem popGo_w {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R), st.
       · exact ⟨_, rfl⟩
       · exact hl j (List.mem_cons_of_mem _ hj)
     by_cases e : top = id
-    · rw [if_pos e] at h
+    · rw [ite_eq_left e] at h
       cases h
       exact w2
-    · rw [if_neg e] at h
+    · rw [ite_eq_right e] at h
       exact popGo_w rest st2 st' rfl (List.nodup_cons.mp hnd).2 hl2 w2 h
 
 theorem pop_w {id : Ident} {st st' : SkaState M R} (hi : SInv st) (hw : WInv st) (h : pop id st = some st') :
@@ -609,10 +609,10 @@ theorem memberStep_w {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hrun
     split at e
     · exact hmemW index pass ms st r st' hi ht hw e
     · by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact member_tailW (st1 := { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } })
           hrun hrunT hrunW hmemW hi ht hw rfl rfl rfl rfl e
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact member_tailW (st1 := st) hrun hrunT hrunW hmemW hi ht hw rfl rfl rfl rfl e
 
 theorem passStep_w {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemP mem) (hmemT : MemPT mem)

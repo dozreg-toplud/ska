@@ -82,14 +82,14 @@ theorem plainOfU_eq (u : Nat → Nat) (bl : BlM) (p : Nat) :
             | atom c =>
               simp only [smallAtom, plainImm]
               by_cases h1 : c < 2 ^ 31
-              · simp only [if_pos h1]
+              · simp only [ite_eq_left h1]
                 by_cases h2 : l = r
-                · simp only [if_pos h2]
-                · simp only [if_neg h2]
+                · simp only [ite_eq_left h2]
+                · simp only [ite_eq_right h2]
                   by_cases h3 : u md = 2
                   · simp [h3]
                   · simp [h3]
-              · simp only [if_neg h1]
+              · simp only [ite_eq_right h1]
     | _ => rfl
 
 theorem plainOfU_cases {u : Nat → Nat} {bl : BlM} {p : Nat} {r : Option SPlain} (h : plainOfU u bl p = some r) :
@@ -149,13 +149,13 @@ theorem plainsOfU_cases {u : Nat → Nat} {bl : BlM} {rev : RevM} {n p : Nat} {r
         simp only [Option.bind_some] at h
         refine ⟨t, nb, tl, rfl, h2, rfl, ?_⟩
         by_cases hp : nb.par = []
-        · rw [if_neg (fun e => e hp)] at h
+        · rw [ite_eq_right (fun e => e hp)] at h
           by_cases hi : isImm1 nb.body = true
           · obtain ⟨m, d, hb⟩ := isImm1_true hi
             rw [hb] at h
             simp only at h
             by_cases hj : Opt.getJa rev t.miss = [p]
-            · rw [if_neg (fun e => e hj)] at h
+            · rw [ite_eq_right (fun e => e hj)] at h
               cases h3 : plainOfU u bl t.miss with
               | none => rw [h3] at h; cases h
               | some t2 =>
@@ -166,16 +166,16 @@ theorem plainsOfU_cases {u : Nat → Nat} {bl : BlM} {rev : RevM} {n p : Nat} {r
                   simp only [Option.bind_some] at h
                   refine Or.inr (Or.inr (Or.inr (Or.inr ⟨hp, ⟨m, d, hb⟩, hj, t2, rfl, ?_⟩)))
                   by_cases hd : t2.d = t.d
-                  · rw [if_neg (fun e => e hd)] at h; exact Or.inr ⟨hd, h⟩
-                  · rw [if_pos hd] at h; cases h; exact Or.inl ⟨hd, rfl⟩
-            · rw [if_pos hj] at h; cases h
+                  · rw [ite_eq_right (fun e => e hd)] at h; exact Or.inr ⟨hd, h⟩
+                  · rw [ite_eq_left hd] at h; cases h; exact Or.inl ⟨hd, rfl⟩
+            · rw [ite_eq_left hj] at h; cases h
               exact Or.inr (Or.inr (Or.inl ⟨hp, ⟨m, d, hb⟩, hj, rfl⟩))
           · have hi' : isImm1 nb.body = false := by simpa using hi
             refine Or.inr (Or.inl ⟨hp, isImm1_false hi', ?_⟩)
             split at h
             · next hb => rw [hb] at hi; exact absurd rfl hi
             · cases h; rfl
-        · rw [if_pos hp] at h; cases h; exact Or.inl ⟨hp, rfl⟩
+        · rw [ite_eq_left hp] at h; cases h; exact Or.inl ⟨hp, rfl⟩
 
 end Link
 end Formalization

@@ -173,7 +173,7 @@ theorem folR_rgoodK {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : 
       have hf := shape_eq hs (by simp)
       simp only [Shape.fol] at hf
       subst hf
-      simp only [folStep, hs, if_true] at h
+      simp only [folStep, hs, ite_true] at h
       exact rgoodK_bareR (IHK _ _ _ _ _ _ _ _ h hW') (hgo _ _ _ _ _ _ _ _ h)
     · exact rgoodK_op11s_plain IHK hs hp h hW'
   | op11d tag h1 h2 f => exact rgoodK_op11d IH IHK hM (goArm_of_goR hgo) (goSafN_of_goR hgo) hs h hW'

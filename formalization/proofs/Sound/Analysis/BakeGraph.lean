@@ -214,9 +214,9 @@ theorem has_foldl_put {α : Type} (key : α → Bell) :
       · exact Or.inr ⟨e', Or.inr he', rfl⟩
     · rintro (⟨v, hv⟩ | ⟨e', rfl | he', rfl⟩)
       · by_cases h : b = key e
-        · exact Or.inl ⟨(), by rw [if_pos h]⟩
-        · exact Or.inl ⟨v, by rw [if_neg h]; exact hv⟩
-      · exact Or.inl ⟨(), by rw [if_pos rfl]⟩
+        · exact Or.inl ⟨(), by rw [ite_eq_left h]⟩
+        · exact Or.inl ⟨v, by rw [ite_eq_right h]; exact hv⟩
+      · exact Or.inl ⟨(), by rw [ite_eq_left rfl]⟩
       · exact Or.inr ⟨e', he', rfl⟩
 
 theorem has_keySet {ν : Type} (m : M Bell ν) (b : Bell) :
@@ -273,14 +273,14 @@ theorem innUpd_other (new : M Bell (List Sock)) {cur c' : Bell} (c : Bell) (m : 
     (h : c' ≠ cur) : Treap.get (innUpd new cur c m) c' = Treap.get m c' := by
   unfold innUpd
   split
-  · rw [Treap.get_del, if_neg h]
-  · rw [Treap.get_put, if_neg h]
+  · rw [Treap.get_del, ite_eq_right h]
+  · rw [Treap.get_put, ite_eq_right h]
 
 theorem innUpd_cur (new : M Bell (List Sock)) (cur c : Bell) (m : M Bell (List Sock)) {ks : List Sock}
     (h : Treap.get new c = some ks) : Treap.get (innUpd new cur c m) cur = some ks := by
   unfold innUpd
   rw [h]
-  simp only [Treap.get_put, if_true]
+  simp only [Treap.get_put, ite_true]
 
 /-! ## What a site of `cur` tells its callee -/
 
@@ -314,10 +314,10 @@ theorem newFold_spec (vars : M Bell (M Bell Unit)) :
         | none =>
           by_cases e : b = s.1
           · have hput : Treap.get (Treap.put acc s.1 (s.2 :: Treap.gut acc s.1 [])) b = some (s.2 :: ks) := by
-              rw [Treap.get_put, if_pos e, ← e]; simp [Treap.gut, hb]
+              rw [Treap.get_put, ite_eq_left e, ← e]; simp [Treap.gut, hb]
             obtain ⟨ks', h1, h2⟩ := acc'.1 b (s.2 :: ks) hput
             exact ⟨ks', h1, fun k hk => h2 k (List.mem_cons_of_mem _ hk)⟩
-          · exact acc'.1 b ks (by rw [Treap.get_put, if_neg e]; exact hb)
+          · exact acc'.1 b ks (by rw [Treap.get_put, ite_eq_right e]; exact hb)
       · rcases List.mem_cons.mp hm with e | hm
         · cases e
           rw [hp] at hpk
@@ -373,22 +373,22 @@ theorem touchStep_cases {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
            changed1 = c :: changed0)))) := by
   simp only [touchStep, Option.bind_some] at h
   by_cases hc : c = E.root
-  · rw [if_pos hc] at h
+  · rw [ite_eq_left hc] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, by rw [if_pos hc], Or.inl ⟨hc, rfl, rfl⟩⟩
-  · rw [if_neg hc] at h
+    exact ⟨rfl, by rw [ite_eq_left hc], Or.inl ⟨hc, rfl, rfl⟩⟩
+  · rw [ite_eq_right hc] at h
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨bake, hbake, ⟨bake', grew'⟩, hre, h⟩ := h
     by_cases hold : some bake' = Treap.get st0.bak c
-    · rw [if_pos hold] at h
+    · rw [ite_eq_left hold] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨rfl, by rw [if_neg hc], Or.inr ⟨hc, _, bake, bake', _, grew', rfl, hbake, hre, Or.inl ⟨hold, rfl, rfl⟩⟩⟩
-    · rw [if_neg hold] at h
+      exact ⟨rfl, by rw [ite_eq_right hc], Or.inr ⟨hc, _, bake, bake', _, grew', rfl, hbake, hre, Or.inl ⟨hold, rfl, rfl⟩⟩⟩
+    · rw [ite_eq_right hold] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨rfl, by rw [if_neg hc], Or.inr ⟨hc, _, bake, bake', _, grew', rfl, hbake, hre, Or.inr ⟨hold, rfl, rfl⟩⟩⟩
+      exact ⟨rfl, by rw [ite_eq_right hc], Or.inr ⟨hc, _, bake, bake', _, grew', rfl, hbake, hre, Or.inr ⟨hold, rfl, rfl⟩⟩⟩
 
 /-- One callee: what changes and what its bake keeps. -/
 theorem touchStep_spec {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : Bell}
@@ -404,7 +404,7 @@ theorem touchStep_spec {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
   have hgut : Treap.gut st1.inn c Treap.empty = innUpd new cur c (Treap.gut st0.inn c Treap.empty) := by
     rw [hinn]; simp [Treap.gut, Treap.get_put]
   have hinnb : ∀ b, b ≠ c → Treap.get st1.inn b = Treap.get st0.inn b := fun b hb => by
-    rw [hinn, Treap.get_put, if_neg hb]
+    rw [hinn, Treap.get_put, ite_eq_right hb]
   rcases hcase with ⟨hc, hbak, hch⟩ | ⟨hc, fixed, bake, bake', g, g', -, hbake, hre, hcase⟩
   · subst hch
     refine ⟨fun b hb => ⟨hinnb b hb, by rw [hbak]⟩, hgut, fun h => absurd hc h,
@@ -421,12 +421,12 @@ theorem touchStep_spec {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
         fun b hb => absurd (by rw [hbak]) hb, fun b hb => hb, fun h => absurd h hc⟩
       rw [hbak, ← hold]
     · subst hch
-      refine ⟨fun b hb => ⟨hinnb b hb, by rw [hbak, Treap.get_put, if_neg hb]⟩, hgut,
-        fun _ c' ks hks k hk => ⟨bake', by rw [hbak, Treap.get_put, if_pos rfl], hfit c' ks hks k hk⟩,
+      refine ⟨fun b hb => ⟨hinnb b hb, by rw [hbak, Treap.get_put, ite_eq_right hb]⟩, hgut,
+        fun _ c' ks hks k hk => ⟨bake', by rw [hbak, Treap.get_put, ite_eq_left rfl], hfit c' ks hks k hk⟩,
         fun b hb => ?_, fun b hb => List.mem_cons_of_mem _ hb, fun h => absurd h hc⟩
       by_cases e : b = c
       · subst e; exact List.mem_cons_self
-      · rw [hbak, Treap.get_put, if_neg e] at hb; exact absurd rfl hb
+      · rw [hbak, Treap.get_put, ite_eq_right e] at hb; exact absurd rfl hb
 
 theorem goodSite_of_bak {st st' : BSt M} {b : Bell} {k : Sock} (h : Treap.get st'.bak b = Treap.get st.bak b)
     (hg : GoodSite st b k) : GoodSite st' b k := by

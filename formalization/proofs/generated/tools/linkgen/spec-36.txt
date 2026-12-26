@@ -36,7 +36,7 @@
               subj='C {fol} (C {e} (C ht (C {row:s6/comp/$/laze-split/$} (C lz {ctx}))))'),
     hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 's6/comp/$/laze-split/$': dict(model='lazeSplit', partial=True, recursive=False, imports=['proofs.Link.Run.Gates', 'proofs.Link.Molds.Jmp'], extra=['listNoun_nil_link'],
-    open='(rw [lazeSplit_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨h, t⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, if_true, if_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
+    open='(rw [lazeSplit_eq]; intro r he gul tr; simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨h, t⟩, h1, he⟩ := he; dsimp only at he; by_cases hE : laz.ents = [] <;> simp only [hE, List.isEmpty_nil, List.isEmpty_iff, ↓reduceIte, ite_true, ite_false, Option.some.injEq, Option.map_eq_some_iff] at he <;> first | subst he | (obtain ⟨halves, hm, he⟩ := he; subst he))',
     fold=[dict(thm='turnM_link', gate='s6/comp/$/laze-split/$/^0/$', item='e'),
           dict(thm='turnT_link', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.1'),
           dict(thm='turnT_link', item=('q', '[(list laze-ent) (list laze-ent)]'), res='(list laze-ent)', step='q.2')],
@@ -342,7 +342,7 @@
     binders='{renS renC upS upC : Noun} (cond : TreapMap Hoon.mugF (Nat × List Nat)) (proxies run : Bool) (ren : Nat → Nat) (j : Jmp)', sample='j.toNoun', call='rewriteArgs (rer cond proxies run ren) j',
     extra=['nil_eq_listNoun_any', 'listNoun_eq_nil_any'], imports=['proofs.Link.Molds.PoleList', 'proofs.Link.Support.RmForm', 'proofs.Link.Support.SecondFactTest', 'proofs.Model.Ska.ToStraight', 'proofs.Model.Ska.CompStraightMap', 'proofs.Link.Compile.RmSpin', 'proofs.Link.Molds.Jmp', 'proofs.Link.Molds.Op'],
     open=("rw [rewriteArgs_eq]; intro r he gul tr; obtain ⟨R, g'⟩ := r; obtain ⟨ja, jt⟩ := j; "
-          "rcases ja with _ | ⟨a, t⟩ <;> dsimp only at he <;> (first | (rw [if_pos rfl] at he) | (rw [if_neg (List.cons_ne_nil _ _), "
+          "rcases ja with _ | ⟨a, t⟩ <;> dsimp only at he <;> (first | (rw [ite_eq_left rfl] at he) | (rw [ite_eq_right (List.cons_ne_nil _ _), "
           "show List.mapM (rewriteArg (rer cond proxies run ren)) (a :: t) = (fun s => Hoon.spinT (fun x s => rewriteArg (rer cond proxies run ren) x s) (a :: t) s) from funext (fun s => (spinT_mapM _ _ s).symm)] at he))"),
     fold=dict(thm='spin_link', gate='s6/comp/$/to-straight/$/^3/rewrite-args/$/^gate/$', item='a'),
     hyps=['(hprox : slot? 254 pay = some (flag proxies))', '(hrunf : slot? 14 pay = some (flag run))',

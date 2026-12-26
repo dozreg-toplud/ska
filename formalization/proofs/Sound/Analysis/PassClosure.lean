@@ -164,13 +164,13 @@ theorem safV_bound (f : Noun) : ∀ v, safV f = some v →
     exact ⟨by simp only [nsize]; omega, fun As hA => hA.2⟩
   | case3 tag a b f ht _ ihf =>
     intro v h
-    simp only [safV, ht, if_true, Option.bind_eq_some_iff] at h
+    simp only [safV, ht, ite_true, Option.bind_eq_some_iff] at h
     obtain ⟨_, _, hf⟩ := h
     obtain ⟨s, at'⟩ := ihf _ hf
     exact ⟨by simp only [nsize] at s ⊢; omega, fun As hA => at' As hA.2.2⟩
   | case4 tag a b f ht =>
     intro v h
-    simp only [safV, ht, if_false] at h
+    simp only [safV, ht, ite_false] at h
     cases h
   | case5 x h1 h2 h3 =>
     intro v h
@@ -221,12 +221,12 @@ theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
     rw [shape_cons e]
     unfold consProd at hs ⊢
     by_cases hc : l.saf = true ∧ r.saf = true ∧ l.prod.sock ≠ Sock.void ∧ r.prod.sock ≠ Sock.void
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       have e1 := (IH _ _ _ _ _ _ _ _ _ h1 hc.1).1
       have e2 := (IH _ _ _ _ _ _ _ _ _ h2 hc.2.1).1
       refine ⟨?_, rfl⟩
       simp only [Sock.data, safV, e1, e2, Option.bind_some, Option.map_some]
-    · rw [if_neg hc] at hs; cases hs
+    · rw [ite_eq_right hc] at hs; cases hs
   | op0 p =>
     simp only [folStep, e, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨_, _, rfl, _⟩ := h; cases hs
@@ -289,7 +289,7 @@ theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
       obtain ⟨ef, ef2⟩ := IH _ _ _ _ _ _ _ _ _ h3 hfs
       rw [shape_op11d e]
       refine ⟨?_, ef2⟩
-      simp only [safV, ht, if_true, eh, Option.bind_some, ef]
+      simp only [safV, ht, ite_true, eh, Option.bind_some, ef]
   | op11c x y h1 h2 f =>
     simp only [folStep, e] at h
     have := (IH _ _ _ _ _ _ _ _ _ h hs).1

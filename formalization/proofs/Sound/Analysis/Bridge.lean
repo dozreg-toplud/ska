@@ -172,12 +172,12 @@ theorem callStep_cases {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Nou
           some (out, g'.at δ))) := by
   unfold callStep at h
   by_cases hv : s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void
-  · rw [if_pos hv] at h
+  · rw [ite_eq_left hv] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     refine Or.inl ⟨rfl, rfl, rfl, rfl, fun tab go' δ => ?_⟩
-    unfold SkaModel.callStep; rw [if_pos hv]
-  rw [if_neg hv] at h
+    unfold SkaModel.callStep; rw [ite_eq_left hv]
+  rw [ite_eq_right hv] at h
   cases hf : f.prod.sock with
   | void => exact absurd (Or.inr hf) hv
   | mk c d =>
@@ -186,14 +186,14 @@ theorem callStep_cases {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Nou
   | no => exact Or.inl (by
       refine ⟨by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], ?_⟩
       intro tab go' δ
-      unfold SkaModel.callStep; rw [if_neg hv, hf]
+      unfold SkaModel.callStep; rw [ite_eq_right hv, hf]
       simp only [Option.some.injEq, Prod.mk.injEq] at h ⊢
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨rfl, rfl⟩)
   | cell _ _ => exact Or.inl (by
       refine ⟨by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], ?_⟩
       intro tab go' δ
-      unfold SkaModel.callStep; rw [if_neg hv, hf]
+      unfold SkaModel.callStep; rw [ite_eq_right hv, hf]
       simp only [Option.some.injEq, Prod.mk.injEq] at h ⊢
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨rfl, rfl⟩)
@@ -202,7 +202,7 @@ theorem callStep_cases {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Nou
   | atom _ => exact Or.inl (by
       refine ⟨by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], ?_⟩
       intro tab go' δ
-      unfold SkaModel.callStep; rw [if_neg hv, hf]
+      unfold SkaModel.callStep; rw [ite_eq_right hv, hf]
       simp only [Option.some.injEq, Prod.mk.injEq] at h ⊢
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨rfl, rfl⟩)
@@ -211,7 +211,7 @@ theorem callStep_cases {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Nou
   | true => exact Or.inl (by
       refine ⟨by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], by simp at h; rw [← h.2], ?_⟩
       intro tab go' δ
-      unfold SkaModel.callStep; rw [if_neg hv, hf]
+      unfold SkaModel.callStep; rw [ite_eq_right hv, hf]
       simp only [Option.some.injEq, Prod.mk.injEq] at h ⊢
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨rfl, rfl⟩)
@@ -222,9 +222,9 @@ theorem callStep_cases {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Nou
     simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨i, g3⟩, hi, rfl, rfl⟩ := h
     refine Or.inr (Or.inl ⟨fa, fb, i, g3, hi, rfl, fun tab go' δ δ' e => ?_⟩)
-    unfold SkaModel.callStep; rw [if_neg hv, hf]
+    unfold SkaModel.callStep; rw [ite_eq_right hv, hf]
     simp only
-    rw [if_pos hc]
+    rw [ite_eq_left hc]
     simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq]
     exact ⟨(i, g3.at δ'), e, rfl, rfl⟩
   · rename_i hc
@@ -237,9 +237,9 @@ theorem callStep_cases {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Nou
       obtain ⟨rfl, rfl⟩ := h
       refine Or.inr (Or.inr ⟨fa, fb, (r : Ident × FDatum M), g3, hr, fun e => hv (Or.inl e), rfl, rfl, rfl, rfl,
         fun hg go' δ => ?_⟩)
-      unfold SkaModel.callStep; rw [if_neg hv, hf]
+      unfold SkaModel.callStep; rw [ite_eq_right hv, hf]
       simp only
-      rw [if_neg hc]
+      rw [ite_eq_right hc]
       have ht : tabOne s.prod.sock (C fa fb) r.2.core.tab s.prod.sock (C fa fb) = some r.2.core.tab := by
         simp [tabOne]
       rw [ht]
@@ -264,7 +264,7 @@ theorem meanArm_cases {go : FolGoS M R} {tag : Nat} {h : FolOut} {seat mk : Opti
   · rename_i hc
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    exact Or.inl ⟨rfl, fun go' δ => by unfold SkaModel.meanArm; rw [if_pos hc]⟩
+    exact Or.inl ⟨rfl, fun go' δ => by unfold SkaModel.meanArm; rw [ite_eq_left hc]⟩
   · rename_i hc
     simp only [Option.bind_eq_some_iff] at e
     obtain ⟨bat, hb, e⟩ := e
@@ -275,7 +275,7 @@ theorem meanArm_cases {go : FolGoS M R} {tag : Nat} {h : FolOut} {seat mk : Opti
       · split at e
         · simp only [Option.some.injEq, Prod.mk.injEq] at e; exact e.2.symm
         · cases e
-      · unfold SkaModel.meanArm; rw [if_neg hc]
+      · unfold SkaModel.meanArm; rw [ite_eq_right hc]
         simp only [Option.bind_eq_some_iff]
         refine ⟨_, hb, ?_⟩
         simp only [Option.bind_eq_some_iff]
@@ -290,7 +290,7 @@ theorem meanArm_cases {go : FolGoS M R} {tag : Nat} {h : FolOut} {seat mk : Opti
     · simp only [Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, rfl⟩ := e
       refine Or.inl ⟨rfl, fun go' δ => ?_⟩
-      unfold SkaModel.meanArm; rw [if_neg hc]
+      unfold SkaModel.meanArm; rw [ite_eq_right hc]
       simp only [Option.bind_eq_some_iff]
       refine ⟨bat, hb, ?_⟩
       split
@@ -481,7 +481,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       refine ⟨hi, fun γ => folR_of_calls (calls := []) (g' := gs.at γ) tabIn_none (by simp) ?_ rfl⟩
-      simp only [SkaModel.folStep, hs, if_pos hx]
+      simp only [SkaModel.folStep, hs, ite_eq_left hx]
     · rename_i hx
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
       obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, s', hd, rfl, rfl⟩ := h
@@ -492,7 +492,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
           tabIn_none ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 _ _, hgo.ch i1 hsub h2 _ _⟩
-      · simp only [SkaModel.folStep, hs, if_neg hx]
+      · simp only [SkaModel.folStep, hs, ite_eq_right hx]
         rw [goL_hd]; simp only [Option.bind_some]
         rw [goL_tl (by simp [GenS.at]), goL_hd]; simp only [Option.bind_some, hd, Option.map_some]
   | op11s p a b =>
@@ -503,7 +503,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
       refine folR_of_calls (calls := [((n3 (A 2) (slot 1) (quote (C (A 11) (C (A p) (C a b)))), sub, mk, true,
           df, gs.at γ), (out, gs'.at (γ + 1)))]) (g' := gs'.at (γ + 1)) tabIn_none
           (by simpa using hgo.ch hi hsub h _ _) ?_ rfl
-      simp only [SkaModel.folStep, hs, if_pos hp]
+      simp only [SkaModel.folStep, hs, ite_eq_left hp]
       rw [goL_hd]
     · rename_i hp
       simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
@@ -511,7 +511,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
       refine ⟨(hgo _ _ _ _ _ _ _ _ _ hi hsub h1).1, fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (q1, g1.at (γ + 1)))])
         (g' := g1.at (γ + 1)) tabIn_none (by simpa using hgo.ch hi hsub h1 _ _) ?_ rfl
-      simp only [SkaModel.folStep, hs, if_neg hp]
+      simp only [SkaModel.folStep, hs, ite_eq_right hp]
       rw [goL_hd]; rfl
   | op11d tag h1 h2 f =>
     simp only [folStep, hs, Option.bind_eq_some_iff] at h
@@ -533,7 +533,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
         exact ⟨F1 _ _, hgo.ch i1 hsub h _ _⟩
       · simp only [SkaModel.folStep, hs]
         rw [goL_hd]; simp only [Option.bind_some]
-        rw [if_pos hc, goL_tl (by simp [GenS.at]), goL_hd]
+        rw [ite_eq_left hc, goL_tl (by simp [GenS.at]), goL_hd]
     · rename_i hc
       simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨⟨arm, g2⟩, harm, ⟨fr, g3⟩, h3, g4, h4, rfl, rfl⟩ := h
@@ -551,7 +551,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
           exact ⟨F1 _ _, hgo.ch i1 hsub h3 _ _⟩
         · simp only [SkaModel.folStep, hs]
           rw [goL_hd]; simp only [Option.bind_some]
-          rw [if_neg hc, hm]; simp only [Option.bind_some]
+          rw [ite_eq_right hc, hm]; simp only [Option.bind_some]
           rw [goL_tl (by simp [GenS.at]), goL_hd]; rfl
       · have icg := (hgo _ _ _ _ _ _ _ _ _ i1 whh hcg).1
         refine folR_of_calls (calls := [((C h1 h2, sub, mk, bc, df, gs.at γ), (hh, g1.at (γ + 1))),
@@ -562,7 +562,7 @@ theorem bridge_step (env : Env R) (hP : ∀ tab, TabIn P tab → TabWF tab) (hL 
           exact ⟨F1 _ _, hgo.ch i1 whh hcg _ _, hgo.ch icg hsub h3 _ _⟩
         · simp only [SkaModel.folStep, hs]
           rw [goL_hd]; simp only [Option.bind_some]
-          rw [if_neg hc, hm _ _ _ (by rw [goL_tl (by simp [GenS.at]), goL_hd])]
+          rw [ite_eq_right hc, hm _ _ _ (by rw [goL_tl (by simp [GenS.at]), goL_hd])]
           simp only [Option.bind_some]
           rw [goL_tl (by simp [GenS.at]), goL_tl (by simp [GenS.at]), goL_hd]; rfl
   | op11c x y h1 h2 f =>

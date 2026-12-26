@@ -98,7 +98,7 @@ theorem ca_int_gate (ctx : Noun) (hc : CaConIn ctx) : ∀ (a b : Cape),
     · have e' : ¬ (C ah.toNoun aT.toNoun = C bh.toNoun bT.toNoun) := by
         intro h; apply e
         exact cape_toNoun_inj (show (Cape.cell ah aT).toNoun = (Cape.cell bh bT).toNoun from h)
-      rw [Ca.int, if_neg e]
+      rw [Ca.int, ite_eq_right e]
       simp [nock_exec, Cape.toNoun, e', hc, ca_con_arm, ih, it]
   | Cape.yes, Cape.yes => by nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
   | Cape.yes, Cape.no => by nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
@@ -125,7 +125,7 @@ theorem ca_uni_gate (ctx : Noun) (hc : CaConIn ctx) : ∀ (a b : Cape),
     · have e' : ¬ (C ah.toNoun aT.toNoun = C bh.toNoun bT.toNoun) := by
         intro h; apply e
         exact cape_toNoun_inj (show (Cape.cell ah aT).toNoun = (Cape.cell bh bT).toNoun from h)
-      rw [Ca.uni, if_neg e]
+      rw [Ca.uni, ite_eq_right e]
       simp [nock_exec, Cape.toNoun, e', hc, ca_con_arm, ih, it]
   | Cape.yes, Cape.yes => by nock_open ca.uni.battery; simp [nock_exec, Cape.toNoun, Ca.uni]
   | Cape.yes, Cape.no => by nock_open ca.uni.battery; simp [nock_exec, Cape.toNoun, Ca.uni]

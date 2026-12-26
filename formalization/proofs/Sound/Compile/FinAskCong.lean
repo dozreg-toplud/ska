@@ -186,7 +186,7 @@ theorem runShape_congA : ∀ (nm : Nomm), (∀ b ∈ needB kn nm, Same n n' s s'
     by_cases hk : kn b = some true
     · conv => lhs; rw [runShape]
       conv => rhs; rw [runShape]
-      simp only [hp, hq, Comp.meanKonstS, hk, pure_bind, if_true]
+      simp only [hp, hq, Comp.meanKonstS, hk, pure_bind, ite_true]
       rfl
     · obtain ⟨hn, -, -⟩ := h b (by
         have hk' : (kn b == some true) = false := by
@@ -195,7 +195,7 @@ theorem runShape_congA : ∀ (nm : Nomm), (∀ b ∈ needB kn nm, Same n n' s s'
           | some v => cases v with
             | true => exact absurd hkb hk
             | false => rfl
-        simp only [needB, hk', Bool.false_eq_true, if_false]
+        simp only [needB, hk', Bool.false_eq_true, ite_false]
         exact List.mem_append_left _ List.mem_cons_self)
       conv => lhs; rw [runShape]
       conv => rhs; rw [runShape]
@@ -428,7 +428,7 @@ theorem runModel_congA (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell �
     runModel false (withNSF env n s f) snd nm = runModel false env snd nm := by
   funext goal region
   unfold runModel
-  simp only [Bool.false_eq_true, if_false]
+  simp only [Bool.false_eq_true, ite_false]
   rw [runLCS2_congA env n s f snd nm h]
 
 /-- The run of `member` at `%done`. -/
@@ -578,8 +578,8 @@ theorem needB_sub_callB (kon : Bell → Option Bool) : ∀ (nm : Nomm) (x : Bell
     simp only [callB, List.mem_cons, List.mem_append]
     rcases hx with hx | hx | hx
     · by_cases hk : (kon c == some true) = true
-      · rw [if_pos hk] at hx; cases hx
-      · rw [if_neg hk] at hx
+      · rw [ite_eq_left hk] at hx; cases hx
+      · rw [ite_eq_right hk] at hx
         exact Or.inl (List.mem_singleton.mp hx)
     · exact Or.inr (Or.inl (ihp x hx))
     · exact Or.inr (Or.inr (ihq x hx))

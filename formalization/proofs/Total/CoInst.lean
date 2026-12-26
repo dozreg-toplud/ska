@@ -125,7 +125,7 @@ theorem CoCtx.midBlk (X : CoCtx nex s1 s3 nedF g2 St) {k : Nat} {b' : Blob} (hk 
         ((coP St k ++ b1.body) ++ reqOps s3.soft k).map (renPole (unproxy s1.g.cond)),
         renFin (unproxy s1.g.cond) b1.fin⟩ := by
   unfold midView at hb'
-  rw [if_neg hk, X.blocks3 k, X.cond3] at hb'
+  rw [ite_eq_right hk, X.blocks3 k, X.cond3] at hb'
   cases h1 : HoonMap.get s1.g.blocks k with
   | none => rw [h1] at hb'; cases hb'
   | some b1 =>
@@ -140,7 +140,7 @@ theorem CoCtx.midSome (X : CoCtx nex s1 s3 nedF g2 St) {k : Nat}
   have hk : k ≠ 0 := by have := X.lab k b1 h1; omega
   refine ⟨hk, ?_⟩
   unfold midView
-  rw [if_neg hk, X.blocks3 k, h1]
+  rw [ite_eq_right hk, X.blocks3 k, h1]
   exact ⟨_, rfl⟩
 
 theorem CoCtx.th_eq (X : CoCtx nex s1 s3 nedF g2 St) : nex.th = ⟨[], nex.th.there⟩ := by
@@ -241,21 +241,21 @@ theorem CoCtx.dec (X : CoCtx nex s1 s3 nedF g2 St) :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- g0
     unfold preViewN
-    rw [if_pos rfl, ← X.th_eq]
+    rw [ite_eq_left rfl, ← X.th_eq]
   · -- g0'
     unfold midView
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
   · -- dec
     intro k hk b' hb'
     obtain ⟨b1, h1, rfl⟩ := X.midBlk hk hb'
     refine ⟨?_, X.newEq h1⟩
     unfold preViewN
-    rw [if_neg hk, h1, coPc_old h1]
+    rw [ite_eq_right hk, h1, coPc_old h1]
     rfl
   · -- dec'
     intro k hk b hb
     unfold preViewN at hb
-    rw [if_neg hk] at hb
+    rw [ite_eq_right hk] at hb
     cases h1 : HoonMap.get s1.g.blocks k with
     | none => rw [h1] at hb; cases hb
     | some b1 => exact (X.midSome (by rw [h1]; rfl)).2

@@ -112,17 +112,17 @@ noncomputable def readMap (f : ν → Noun) (n : Noun) : FinMap κ ν :=
       by_cases h : ∃ v, Get n (TKey.enc k) (f v)
       · obtain ⟨v, hv⟩ := h
         exact List.mem_filterMap.mpr ⟨C (TKey.enc k) (f v), get_mem_nodes hv, FinMap.decode?_enc k⟩
-      · exact absurd (dif_neg h) hk⟩
+      · exact absurd (dite_eq_right h) hk⟩
 
 theorem readMap_some {f : ν → Noun} {n : Noun} {k : κ} {v : ν} (h : (readMap f n).1 k = some v) :
     Get n (TKey.enc k) (f v) := by
   classical
   have h' : (if h : ∃ v, Get n (TKey.enc k) (f v) then some (Classical.choose h) else none) = some v := h
   by_cases hx : ∃ v, Get n (TKey.enc k) (f v)
-  · rw [dif_pos hx] at h'
+  · rw [dite_eq_left hx] at h'
     cases h'
     exact Classical.choose_spec hx
-  · rw [dif_neg hx] at h'
+  · rw [dite_eq_right hx] at h'
     cases h'
 
 theorem readMap_of_get {f : ν → Noun} {n : Noun} {k : κ} {v : ν} (h : Get n (TKey.enc k) (f v)) :
@@ -131,7 +131,7 @@ theorem readMap_of_get {f : ν → Noun} {n : Noun} {k : κ} {v : ν} (h : Get n
   have hx : ∃ v, Get n (TKey.enc k) (f v) := ⟨v, h⟩
   refine ⟨Classical.choose hx, ?_, Classical.choose_spec hx⟩
   show (if h : ∃ v, Get n (TKey.enc k) (f v) then some (Classical.choose h) else none) = _
-  rw [dif_pos hx]
+  rw [dite_eq_left hx]
 
 /-- **A map noun whose pairs are encoded keys and `f`-values is the noun of the treap it reads as.** -/
 theorem readMap_toNoun (f : ν → Noun) {n : Noun} (hm : IsMap mugF n)
@@ -237,10 +237,10 @@ theorem get_jugFold_some (k : Noun) (s : FinMap Noun Unit) : ∀ (l : List Noun)
         rw [Treap.get_put] at h2
         by_cases e : k = k'
         · subst e
-          rw [if_pos rfl] at h2
+          rw [ite_eq_left rfl] at h2
           cases h2
           exact Or.inr ⟨v', List.mem_cons_self, rfl⟩
-        · rw [if_neg e] at h2
+        · rw [ite_eq_right e] at h2
           exact Or.inl h2
     · exact Or.inr ⟨v, List.mem_cons_of_mem _ hv, e⟩
 
@@ -260,13 +260,13 @@ theorem get_jugFold_keep (k : Noun) : ∀ (l : List Noun) (a : FinMap Noun (FinM
     | cell k' v' =>
       by_cases e : k = k'
       · subst e
-        have h0 : Treap.get (Treap.put a k (setOf v')) k = some (setOf v') := by rw [Treap.get_put, if_pos rfl]
+        have h0 : Treap.get (Treap.put a k (setOf v')) k = some (setOf v') := by rw [Treap.get_put, ite_eq_left rfl]
         obtain ⟨s', h1, h2⟩ := get_jugFold_keep k l _ _ h0
         refine ⟨s', h1, Or.inr ?_⟩
         rcases h2 with h2 | ⟨v, hv, e⟩
         · exact ⟨v', List.mem_cons_self, h2⟩
         · exact ⟨v, List.mem_cons_of_mem _ hv, e⟩
-      · have h0 : Treap.get (Treap.put a k' (setOf v')) k = some s := by rw [Treap.get_put, if_neg e]; exact h
+      · have h0 : Treap.get (Treap.put a k' (setOf v')) k = some s := by rw [Treap.get_put, ite_eq_right e]; exact h
         obtain ⟨s', h1, h2⟩ := get_jugFold_keep k l _ _ h0
         refine ⟨s', h1, ?_⟩
         rcases h2 with h2 | ⟨v, hv, e⟩
@@ -290,7 +290,7 @@ theorem get_jugFold_mem (k : Noun) : ∀ (l : List Noun) (a : FinMap Noun (FinMa
       subst hx
       have h0 : Treap.get (jugStep a (C k v)) k = some (setOf v) := by
         show Treap.get (Treap.put a k (setOf v)) k = _
-        rw [Treap.get_put, if_pos rfl]
+        rw [Treap.get_put, ite_eq_left rfl]
       obtain ⟨s', h1, h2⟩ := get_jugFold_keep k l _ _ h0
       rcases h2 with h2 | ⟨w, hw, -⟩
       · subst h2

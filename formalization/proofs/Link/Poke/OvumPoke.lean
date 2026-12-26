@@ -27,20 +27,20 @@ theorem validOvum_of {n : Noun} {ov : Ovum} (h : ovumOf? n = some ov)
   · simp only [ovumOf?] at h
     simp only [validOvum?]
     split at h
-    · rw [if_pos (by assumption)]; exact h
-    · rw [if_neg (by assumption)]
+    · rw [ite_eq_left (by assumption)]; exact h
+    · rw [ite_eq_right (by assumption)]
       split at h
-      · rw [if_pos (by assumption)]
+      · rw [ite_eq_left (by assumption)]
         simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
         obtain ⟨b, hb, m, hm, rfl⟩ := h
         rw [hb, Option.bind_some]
         rcases y with (_ | _ | _) | _ <;> simp [flagOf?] at hm <;> subst hm <;> rfl
-      · rw [if_neg (by assumption)]
+      · rw [ite_eq_right (by assumption)]
         split at h
-        · rw [if_pos (by assumption)]
+        · rw [ite_eq_left (by assumption)]
           simp only [Option.map_eq_some_iff] at h
           obtain ⟨r, hr, rfl⟩ := h
-          rw [if_pos (hs r y rfl)]
+          rw [ite_eq_left (hs r y rfl)]
           rcases x with (_ | _ | _) | _ <;> simp [flagOf?] at hr <;> subst hr <;> rfl
         · cases h
   · simp [ovumOf?] at h

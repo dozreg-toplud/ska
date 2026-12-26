@@ -67,21 +67,21 @@ theorem kidGut_put_same (kid : WayKid S) (f : Nat) (v : List (WayEnt S) × List 
   by_cases c : kidHas kid f = true
   · obtain ⟨x, hx, e⟩ := (kidHas_iff kid f).1 c
     unfold kidGut kidPut
-    rw [if_pos c, find_map_put]
+    rw [ite_eq_left c, find_map_put]
     cases hf : kid.find? (fun x => x.1 == f) with
     | none => exact absurd (List.find?_eq_none.1 hf x hx) (by simp [e])
     | some z =>
       have hz : (z.1 == f) = true := List.find?_some (p := fun x : Nat × List (WayEnt S) × List (WayEnt S) => x.1 == f) hf
       simp [beq_iff_eq.1 hz]
   · unfold kidGut kidPut
-    rw [if_neg c]
+    rw [ite_eq_right c]
     simp [List.find?_cons]
 
 theorem kidGut_put_other (kid : WayKid S) {f g : Nat} (hne : g ≠ f) (v : List (WayEnt S) × List (WayEnt S)) :
     kidGut (kidPut kid f v) g = kidGut kid g := by
   by_cases c : kidHas kid f = true
   · unfold kidGut kidPut
-    rw [if_pos c, find_map_put]
+    rw [ite_eq_left c, find_map_put]
     cases hf : kid.find? (fun x => x.1 == g) with
     | none => rfl
     | some z =>
@@ -90,7 +90,7 @@ theorem kidGut_put_other (kid : WayKid S) {f g : Nat} (hne : g ≠ f) (v : List 
       have hzf : ¬ z.1 = f := by rw [hz]; exact hne
       simp [hzf]
   · unfold kidGut kidPut
-    rw [if_neg c]
+    rw [ite_eq_right c]
     have hfg : (f == g) = false := by simp [Ne.symm hne]
     simp [List.find?_cons, hfg]
 
@@ -100,13 +100,13 @@ theorem kidHas_put (kid : WayKid S) (f g : Nat) (v : List (WayEnt S) × List (Wa
   obtain ⟨x, hx, e⟩ := (kidHas_iff _ g).1 h
   by_cases c : kidHas kid f = true
   · unfold kidPut at hx
-    rw [if_pos c] at hx
+    rw [ite_eq_left c] at hx
     obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hx
     by_cases cz : (z.1 == f) = true
-    · rw [if_pos cz] at e; exact Or.inl e.symm
-    · rw [if_neg cz] at e; exact Or.inr ((kidHas_iff kid g).2 ⟨z, hz, e⟩)
+    · rw [ite_eq_left cz] at e; exact Or.inl e.symm
+    · rw [ite_eq_right cz] at e; exact Or.inr ((kidHas_iff kid g).2 ⟨z, hz, e⟩)
   · unfold kidPut at hx
-    rw [if_neg c] at hx
+    rw [ite_eq_right c] at hx
     rcases List.mem_cons.1 hx with rfl | hx
     · exact Or.inl e.symm
     · exact Or.inr ((kidHas_iff kid g).2 ⟨x, hx, e⟩)
@@ -163,8 +163,8 @@ theorem waysScan_cover : ∀ (ents : List (WayEnt S)) (ned : NeedOrd) (lok : S) 
         intro v g hg
         rcases kidHas_put kid f g v hg with rfl | hg
         · by_cases c : kidHas kid g = true
-          · rw [if_pos c]; exact hk g c
-          · rw [if_neg c]; exact List.mem_cons_self
+          · rw [ite_eq_left c]; exact hk g c
+          · rw [ite_eq_right c]; exact List.mem_cons_self
         · have := hk g hg
           split
           · exact this
@@ -347,7 +347,7 @@ theorem lokFold_mem (less : Cape) : ∀ (l : List Nat) (acc s : S), l.foldl (lok
         · exact hy
         · exact (HoonSet.mem_put _ _ _).2 (Or.inr hy)
       · rcases List.mem_cons.1 hb with rfl | hb
-        · exact i1 b (by rw [if_neg (by simp [hbc])]; exact (HoonSet.mem_put _ _ _).2 (Or.inl rfl))
+        · exact i1 b (by rw [ite_eq_right (by simp [hbc])]; exact (HoonSet.mem_put _ _ _).2 (Or.inl rfl))
         · exact i2 b hb hb0 hbc
 
 /-- The looks of a node that the cape does not know are among those `+inter1-to-inter2` makes sure. -/
@@ -366,7 +366,7 @@ theorem lookFold_in : ∀ (l : List Nat) (n s : NeedOrd), NormO n → l.foldlM C
   | a :: r, n, s, hn, e => by
     rw [List.foldlM_cons] at e
     by_cases h1 : a = 1
-    · have e1 : Comp.lookStep n a = some n := by unfold Comp.lookStep; rw [if_pos h1]
+    · have e1 : Comp.lookStep n a = some n := by unfold Comp.lookStep; rw [ite_eq_left h1]
       rw [e1] at e
       obtain ⟨i1, i2⟩ := lookFold_in r n s hn e
       refine ⟨i1, fun b hb => ?_⟩
@@ -374,11 +374,11 @@ theorem lookFold_in : ∀ (l : List Nat) (n s : NeedOrd), NormO n → l.foldlM C
       · exact inO_le_one s (by omega)
       · exact i2 b hb
     · by_cases h0 : a = 0
-      · have e1 : Comp.lookStep n a = none := by unfold Comp.lookStep; rw [if_neg h1, if_pos h0]
+      · have e1 : Comp.lookStep n a = none := by unfold Comp.lookStep; rw [ite_eq_right h1, ite_eq_left h0]
         rw [e1] at e
         cases e
       · have e1 : Comp.lookStep n a = some (sureLook a n) := by
-          unfold Comp.lookStep; rw [if_neg h1, if_neg h0]
+          unfold Comp.lookStep; rw [ite_eq_right h1, ite_eq_right h0]
         rw [e1] at e
         obtain ⟨i1, i2⟩ := lookFold_in r _ s (normO_sureLook a n hn) e
         refine ⟨leO_trans (leO_sureLook_self a n hn) i1, fun b hb => ?_⟩

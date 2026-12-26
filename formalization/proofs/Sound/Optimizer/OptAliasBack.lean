@@ -495,7 +495,7 @@ theorem alias_bwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
   obtain ⟨es, hfe, hlab, ht, hst, hm⟩ := hn
   rcases hm with hp | ⟨s, hl, hnf⟩ | ⟨hd, hbd⟩
   · unfold Path.endOf at he
-    rw [if_pos (apend_ne hp)] at he
+    rw [ite_eq_left (apend_ne hp)] at he
     cases he
   · have hq0 : x.b.par = [] := by rw [hl.bx]
     have hq0' : x'.b.par = [] := by rw [hl.bx']

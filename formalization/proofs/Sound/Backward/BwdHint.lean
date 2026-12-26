@@ -170,7 +170,7 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
     by_cases h0 : ax = 0
     · refine ⟨Tone.two t, Ev.succ ⟨0, fun m _ => ?_⟩⟩
       show nommStep libT gul code (nommF libT gul code m) (minkF libT gul m) t x _ = _
-      simp only [nommStep, if_pos h0]
+      simp only [nommStep, ite_eq_left h0]
     · obtain ⟨r, hr⟩ : ∃ r, SkaModel.Ev (fun m => tbind (nommF libT gul code m t x q) fun tt =>
           tbind (nommF libT gul code m t x v) fun xx =>
             match edit? ax xx tt with
@@ -182,7 +182,7 @@ theorem hinted_term {code : Bell → Option Nomm} (hc : CodeOK libT code) {cod :
       obtain ⟨m0, h0'⟩ := hr
       refine ⟨m0, fun m hm => ?_⟩
       show nommStep libT gul code (nommF libT gul code m) (minkF libT gul m) t x _ = _
-      simp only [nommStep, if_neg h0]
+      simp only [nommStep, ite_eq_right h0]
       exact h0' m hm
   | n11s tag q body ih =>
     intro h x ha t

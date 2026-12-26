@@ -58,12 +58,12 @@ theorem inlWalk_mono (T : Drv.Tab) (S : Bell → List Bell × List Bell) {rec re
       dsimp only at h ⊢
       split at h
       · rename_i ht
-        rw [if_pos ht]
+        rw [ite_eq_left ht]
         obtain ⟨m, hm, rfl⟩ := Option.map_eq_some_iff.mp h
         rw [hr c m hm]
         rfl
       · rename_i ht
-        rw [if_neg ht]
+        rw [ite_eq_right ht]
         exact h
   | n3 p ih =>
     intro r h
@@ -282,9 +282,9 @@ theorem get_foldl_inlPut (T : Drv.Tab) : ∀ (l : List Bell) (acc : M Bell Nomm)
         simp only [inlPut, hx, Treap.get_put] at h1
         by_cases e : b = x
         · subst e
-          rw [if_pos rfl] at h1
+          rw [ite_eq_left rfl] at h1
           exact Or.inr (hx.trans h1)
-        · rw [if_neg e] at h1
+        · rw [ite_eq_right e] at h1
           exact Or.inl h1
     · exact Or.inr h1
 
@@ -367,14 +367,14 @@ theorem inlInv_scan {lib : Lib} {L L' : LongB M} {j j' : JX M R} {inl : M Bell N
     intro x
     by_cases hx : (Treap.get L.code x).isSome = true
     · obtain ⟨t, e, ht⟩ := hsc' x
-      refine ⟨t, by simp only [if_pos hx]; exact e, fun y => ?_⟩
+      refine ⟨t, by simp only [ite_eq_left hx]; exact e, fun y => ?_⟩
       rw [ht y]
       constructor
       · rintro ⟨h1, h2⟩
         obtain ⟨g1, gy⟩ := hdn _ _ h1 hx
         exact ⟨g1, (hdn _ _ h2 gy).1⟩
       · exact fun h => ⟨hup _ _ h.1, hup _ _ h.2⟩
-    · refine ⟨Treap.silt [x], by simp only [if_neg hx], fun y => ?_⟩
+    · refine ⟨Treap.silt [x], by simp only [ite_eq_right hx], fun y => ?_⟩
       rw [Treap.has_silt]
       constructor
       · intro hy

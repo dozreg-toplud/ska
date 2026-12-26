@@ -64,8 +64,8 @@ theorem msgOrdKept_kept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd),
   | none =>
     intro old less np hk
     by_cases e : NeedOrd.none = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at hk; cases hk; exact Kept.same _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at hk; cases hk; exact Kept.same _ _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | none => exact absurd rfl e
       | this => cases hk; exact Kept.this _ _
@@ -75,8 +75,8 @@ theorem msgOrdKept_kept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd),
   | this =>
     intro old less np hk
     by_cases e : NeedOrd.this = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at hk; cases hk; exact Kept.same _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at hk; cases hk; exact Kept.same _ _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | this => exact absurd rfl e
       | none => cases hk; exact Kept.noneR _ _
@@ -86,14 +86,14 @@ theorem msgOrdKept_kept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd),
   | lax h t _ _ =>
     intro old less np hk
     by_cases e : NeedOrd.lax h t = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at hk; cases hk; exact Kept.same _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at hk; cases hk; exact Kept.same _ _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old <;> cases hk
   | pair h t ihh iht =>
     intro old less np hk
     by_cases e : NeedOrd.pair h t = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at hk; cases hk; exact Kept.same _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at hk; cases hk; exact Kept.same _ _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | this => cases hk; exact Kept.this _ _
       | none => cases hk; exact Kept.noneR _ _
@@ -107,8 +107,8 @@ theorem msgOrdKept_kept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd),
   | both h t ihh iht =>
     intro old less np hk
     by_cases e : NeedOrd.both h t = old
-    · subst e; rw [msgOrdKept.eq_def, if_pos rfl] at hk; cases hk; exact Kept.same _ _
-    · rw [msgOrdKept.eq_def, if_neg e] at hk
+    · subst e; rw [msgOrdKept.eq_def, ite_eq_left rfl] at hk; cases hk; exact Kept.same _ _
+    · rw [msgOrdKept.eq_def, ite_eq_right e] at hk
       cases old with
       | this => cases hk; exact Kept.this _ _
       | none => cases hk; exact Kept.noneR _ _
@@ -249,7 +249,7 @@ theorem msgNone_top : ∀ (d : NeedOrd) (c : Cape), ShDown c (msgNone d c) NeedO
       · rw [e]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
       · rw [e]
         by_cases hne : msgNone p lh = NeedOrd.none ∧ msgNone q lt = NeedOrd.none
-        · left; unfold consOrd; rw [if_pos hne]
+        · left; unfold consOrd; rw [ite_eq_left hne]
         · rw [consOrd_pair hne]
           have h1 := (msgNone_top p lh).le
           have h2 := (msgNone_top q lt).le
@@ -300,7 +300,7 @@ theorem msgOne_this_down (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (c : Cape) 
     simp only [SNormO] at hd'
     cases c with
     | cell lh lt =>
-      simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, if_true]
+      simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]
       obtain ⟨k1, k2, k3⟩ := key p q hd'.1 hd'.2.1 hd'.2.2 lh lt
       refine ⟨k1, ?_, k3⟩
       rcases k2 with e | e
@@ -313,7 +313,7 @@ theorem msgOne_this_down (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (c : Cape) 
     simp only [SNormO] at hd'
     cases c with
     | cell lh lt =>
-      simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, if_true]
+      simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]
       obtain ⟨k1, k2, k3⟩ := key p q hd'.1 hd'.2.1 hd'.2.2 lh lt
       refine ⟨k1, ?_, k3⟩
       rcases k2 with e | e
@@ -429,7 +429,7 @@ theorem bakeNeedOrd_norm : ∀ (n : NeedOrd) (k : Sock) (r : NeedOrd), bakeNeedO
         have nl := bakeNeedOrd_norm p _ l hl
         have nr := bakeNeedOrd_norm q _ r' hr
         by_cases hne : l = NeedOrd.none ∧ r' = NeedOrd.none
-        · unfold consOrd; rw [if_pos hne]; trivial
+        · unfold consOrd; rw [ite_eq_left hne]; trivial
         · rw [consOrd_pair hne]; simp only [SNormO]; exact ⟨hne, nl, nr⟩
   | NeedOrd.both p q, k, r, h => by
     simp only [bakeNeedOrd] at h
@@ -444,7 +444,7 @@ theorem bakeNeedOrd_norm : ∀ (n : NeedOrd) (k : Sock) (r : NeedOrd), bakeNeedO
         have nl := bakeNeedOrd_norm p _ l hl
         have nr := bakeNeedOrd_norm q _ r' hr
         by_cases hne : l = NeedOrd.none ∧ r' = NeedOrd.none
-        · unfold consOrd; rw [if_pos hne]; trivial
+        · unfold consOrd; rw [ite_eq_left hne]; trivial
         · rw [consOrd_pair hne]; simp only [SNormO]; exact ⟨hne, nl, nr⟩
 
 /-! ## (ii) What is read first thing only shrinks -/
@@ -472,10 +472,10 @@ theorem meetEnd_false {x y p q : NeedOrd} (hx : SuDown x p) (hy : SuDown y q) :
   unfold meetEnd
   by_cases hne : x = NeedOrd.none ∧ y = NeedOrd.none
   · right
-    have e : consOrd x y = NeedOrd.none := by unfold consOrd; rw [if_pos hne]
+    have e : consOrd x y = NeedOrd.none := by unfold consOrd; rw [ite_eq_left hne]
     rw [e]; simp only [suNu]; omega
   · rw [consOrd_pair hne]
-    simp only [Bool.false_eq_true, if_false]
+    simp only [Bool.false_eq_true, ite_false]
     rcases hx with hx | hx
     · rcases hy with hy | hy
       · left; rw [hx, hy]
@@ -489,10 +489,10 @@ theorem meetEnd_true {x y p q : NeedOrd} (hx : SuDown x p) (hy : SuDown y q) :
   unfold meetEnd
   by_cases hne : x = NeedOrd.none ∧ y = NeedOrd.none
   · right
-    have e : consOrd x y = NeedOrd.none := by unfold consOrd; rw [if_pos hne]
+    have e : consOrd x y = NeedOrd.none := by unfold consOrd; rw [ite_eq_left hne]
     rw [e]; simp only [suNu]; omega
   · rw [consOrd_pair hne]
-    simp only [if_true]
+    simp only [ite_true]
     rcases hx with hx | hx
     · rcases hy with hy | hy
       · left; rw [hx, hy]
@@ -531,58 +531,58 @@ theorem meetSure_down : ∀ a b : NeedOrd, SuDown (meetSure a b) b := by
   | pair p q ihp ihq =>
     intro b
     by_cases e : NeedOrd.pair p q = b
-    · left; simp only [meetSure, if_pos e]
+    · left; simp only [meetSure, ite_eq_left e]
     · cases b with
       | none => left; simp [meetSure]
       | this => left; simp [meetSure]
       | pair p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         rcases meetEnd_false (ihp p') (ihq q') with h | h
         · exact Or.inl h
         · exact Or.inr (by simp only [suNu]; exact h)
       | both p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         exact Or.inr (by simp only [suNu]; exact meetEnd_false_lt (ihp p') (ihq q'))
       | lax p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         exact Or.inr (by simp only [suNu]; exact meetEnd_false_lt (ihp p') (ihq q'))
   | both p q ihp ihq =>
     intro b
     by_cases e : NeedOrd.both p q = b
-    · left; simp only [meetSure, if_pos e]
+    · left; simp only [meetSure, ite_eq_left e]
     · cases b with
       | none => left; simp [meetSure]
       | this => left; simp [meetSure]
       | pair p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         rcases meetEnd_false (ihp p') (ihq q') with h | h
         · exact Or.inl h
         · exact Or.inr (by simp only [suNu]; exact h)
       | both p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         rcases meetEnd_true (ihp p') (ihq q') with h | h
         · exact Or.inl h
         · exact Or.inr (by simp only [suNu]; exact h)
       | lax p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         exact Or.inr (by simp only [suNu]; exact meetEnd_false_lt (ihp p') (ihq q'))
   | lax p q ihp ihq =>
     intro b
     by_cases e : NeedOrd.lax p q = b
-    · left; simp only [meetSure, if_pos e]
+    · left; simp only [meetSure, ite_eq_left e]
     · cases b with
       | none => left; simp [meetSure]
       | this => left; simp [meetSure]
       | pair p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         rcases meetEnd_false (ihp p') (ihq q') with h | h
         · exact Or.inl h
         · exact Or.inr (by simp only [suNu]; exact h)
       | both p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         exact Or.inr (by simp only [suNu]; exact meetEnd_false_lt (ihp p') (ihq q'))
       | lax p' q' =>
-        simp only [meetSure, if_neg e]
+        simp only [meetSure, ite_eq_right e]
         exact Or.inr (by simp only [suNu]; exact meetEnd_false_lt (ihp p') (ihq q'))
 
 end Formalization.SkaModel.Total

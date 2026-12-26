@@ -246,7 +246,7 @@ theorem kernBoth_sh {rh rt : List Nat} {kh kt : Nat → List Pole → CM TM (Lis
   replace frH : ∀ x ∈ FH, g2.re + 1 ≤ x ∧ x < g4.re := frH
   by_cases hrd : r = d
   · simp [hrd, crashM] at h
-  · simp only [hrd, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+  · simp only [hrd, ite_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     refine ⟨by rw [hg4, hg2], by omega, ?_⟩
     -- the two tests `ops1 ≠ ops`
@@ -342,7 +342,7 @@ theorem kernLoop_sh : ∀ (ned : Need), KSh (flattenNeed ned) (fun r acc => kern
     simp only [kernLoop] at h
     by_cases hrd : r = d
     · simp [hrd, crashM] at h
-    · simp only [hrd, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    · simp only [hrd, ite_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨rfl, Nat.le_refl _, [Pole.mov r d], [], rfl, List.Perm.refl _, List.nodup_nil,
         fun x hx => (nomatch hx), fun x hx => reads_mov hx, trivial⟩
@@ -375,7 +375,7 @@ theorem kernLoop_sh : ∀ (ned : Need), KSh (flattenNeed ned) (fun r acc => kern
     simp only [kernLoop] at h
     by_cases hrd : r = d
     · simp [hrd, crashM] at h
-    · simp only [hrd, if_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+    · simp only [hrd, ite_false, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       refine ⟨rfl, Nat.le_refl _, laxWholeOps r gg d hh t, [], rfl, ?_, List.nodup_nil, fun x hx => (nomatch hx),
         rdP_laxWhole r gg d hh t rfl⟩
@@ -458,13 +458,13 @@ theorem lookFold_sh : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : Co
       unfold RunSpec.lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         exact ⟨rfl, Nat.le_refl _, [], [], rfl, List.Perm.refl _, List.nodup_nil, fun x hx => (nomatch hx), trivial,
           fun e => ⟨rfl, e⟩⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           obtain ⟨hg, hre, hne, K, F, e, pm, nd, fr, rd⟩ := lookPath_sh a (by omega) n lop g g1 n1 lop1 hs
           exact ⟨hg, hre, K, F, e, pm, nd, fr, rd, fun e => absurd e hne⟩
     obtain ⟨hg1, hre1, K1, F1, e1, pm1, nd1, fr1, rd1, no1⟩ := step

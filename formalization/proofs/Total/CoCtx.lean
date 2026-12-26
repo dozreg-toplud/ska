@@ -38,31 +38,31 @@ open Lazy
 theorem step_ops {St : List CoStep} {e : CoStep} (he : e ∈ St) {r : Nat} (hr : r ∈ dsts e.K) :
     r ∈ dsts (coP St (coBlk e.sof e.o)) := by
   rw [dsts_coP]
-  exact List.mem_flatMap.2 ⟨e, he, by rw [if_pos rfl]; exact hr⟩
+  exact List.mem_flatMap.2 ⟨e, he, by rw [ite_eq_left rfl]; exact hr⟩
 
 theorem ops_step {St : List CoStep} {k r : Nat} (h : r ∈ dsts (coP St k)) :
     ∃ e ∈ St, coBlk e.sof e.o = k ∧ r ∈ dsts e.K := by
   rw [dsts_coP] at h
   obtain ⟨e, he, hr⟩ := List.mem_flatMap.1 h
   by_cases hk : coBlk e.sof e.o = k
-  · rw [if_pos hk] at hr
+  · rw [ite_eq_left hk] at hr
     exact ⟨e, he, hk, hr⟩
-  · rw [if_neg hk] at hr
+  · rw [ite_eq_right hk] at hr
     cases hr
 
 theorem step_req {St : List CoStep} {e : CoStep} (he : e ∈ St) {x : Nat} (hx : e.sof.map (·.o) = some x) {r : Nat}
     (hr : r ∈ reqRegs e.Q) : r ∈ reqRegs (coQ St x) := by
   rw [reqRegs_coQ]
-  exact List.mem_flatMap.2 ⟨e, he, by rw [if_pos hx]; exact hr⟩
+  exact List.mem_flatMap.2 ⟨e, he, by rw [ite_eq_left hx]; exact hr⟩
 
 theorem req_step {St : List CoStep} {x r : Nat} (h : r ∈ reqRegs (coQ St x)) :
     ∃ e ∈ St, e.sof.map (·.o) = some x ∧ r ∈ reqRegs e.Q := by
   rw [reqRegs_coQ] at h
   obtain ⟨e, he, hr⟩ := List.mem_flatMap.1 h
   by_cases hk : e.sof.map (·.o) = some x
-  · rw [if_pos hk] at hr
+  · rw [ite_eq_left hk] at hr
     exact ⟨e, he, hk, hr⟩
-  · rw [if_neg hk] at hr
+  · rw [ite_eq_right hk] at hr
     cases hr
 
 theorem mem_coD_ops {St : List CoStep} {k r : Nat} (h : r ∈ dsts (coP St k)) : r ∈ coD St := by

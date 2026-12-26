@@ -158,7 +158,7 @@ theorem lerfGateS_soft_fw {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur 
     · exact ⟨h1.2, by rw [hc1]; exact cond_none_of_ge hok h1.1,
         fun hl => by have := (pre.lreg y hl).2; omega⟩
   by_cases hne : t = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     subst hne
     have hlop := hl0 rfl
     subst hlop
@@ -171,10 +171,10 @@ theorem lerfGateS_soft_fw {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur 
     rcases hcov ρ hρ with h' | h'
     · simp [flattenNeed] at h'
     · simp [opDsts] at h'
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     by_cases hlop : lop = []
     · subst hlop
-      rw [if_neg (by simp)] at h
+      rw [ite_eq_right (by simp)] at h
       obtain ⟨K, s4, hm, h⟩ := bind_some h
       obtain ⟨g2, hm', rfl⟩ := liftS_some hm
       obtain ⟨u2, s5, ha, h⟩ := bind_some h
@@ -200,36 +200,36 @@ theorem lerfGateS_soft_fw {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur 
         (fun y b hb d hd' => ?_), rfl, rfl⟩
       · show Total.RdOps _ ((if y = sp.o then K else []).map (renPole (unproxy g3.cond)))
         by_cases hy : y = sp.o
-        · rw [if_pos hy, hc3]; exact hrd
-        · rw [if_neg hy]; exact Total.RdOps.nil _
+        · rw [ite_eq_left hy, hc3]; exact hrd
+        · rw [ite_eq_right hy]; exact Total.RdOps.nil _
       · obtain ⟨p, hp, hpo, hρ⟩ := hC
         rw [pre.lab] at hp
         cases hp
         refine Or.inr ?_
         show ρ ∈ (if y = sp.o then K else []).filterMap Opt.aliasDst
-        rw [if_pos hpo.symm]
+        rw [ite_eq_left hpo.symm]
         rcases hcov ρ hρ with h' | h'
         · exact hcv ρ h'
         · simp [opDsts] at h'
       · have hd'' : d ∈ (if y = sp.o then K else []).filterMap Opt.aliasDst := hd'
         by_cases hy : y = sp.o
-        · rw [if_pos hy] at hd''
+        · rw [ite_eq_left hy] at hd''
           rcases hreg' d (hdst d hd'').1 with h1 | h1
           · exact Or.inr ⟨sp, pre.lab, hy.symm, h1⟩
           · exact Or.inl h1.1
-        · rw [if_neg hy] at hd''; cases hd''
+        · rw [ite_eq_right hy] at hd''; cases hd''
       · have hp' : p ∈ (if y = sp.o then K else []) := hp
         by_cases hy : y = sp.o
-        · rw [if_pos hy] at hp'
+        · rw [ite_eq_left hy] at hp'
           exact Nat.lt_of_lt_of_le (M.kregs p hp' r hr) P.re_le
-        · rw [if_neg hy] at hp'; cases hp'
+        · rw [ite_eq_right hy] at hp'; cases hp'
       · have hd'' : d ∈ (if y = sp.o then K else []).filterMap Opt.aliasDst := hd'
         by_cases hy : y = sp.o
-        · rw [if_pos hy] at hd''
+        · rw [ite_eq_left hy] at hd''
           show HoonMap.get g3.cond d = none
           rw [hc3]; exact (hdst d hd'').2
-        · rw [if_neg hy] at hd''; cases hd''
-    · rw [if_pos hlop] at h
+        · rw [ite_eq_right hy] at hd''; cases hd''
+    · rw [ite_eq_left hlop] at h
       cases h
 
 /-! ## 3. The step of the fold at an entry at a soft label -/
@@ -284,8 +284,8 @@ theorem lerfSoft_entStep {N : Nat} {l : Need} {s s' : GenSf TM} {e : LazyEnt LS}
       (fun l' => by
         rw [hsp, HoonMap.get_del]
         by_cases hl' : l' = e.o
-        · rw [if_pos hl']; exact Or.inr ⟨rfl, e, List.mem_singleton.2 rfl, hl'.symm⟩
-        · rw [if_neg hl']; exact Or.inl rfl)
+        · rw [ite_eq_left hl']; exact Or.inr ⟨rfl, e, List.mem_singleton.2 rfl, hl'.symm⟩
+        · rw [ite_eq_right hl']; exact Or.inl rfl)
       hst hnj
       (fun c0 e0 R y h0 h1 hy => by rw [nR c0 e0 R h0 h1] at hy; cases hy)
       (fun r hr => hr)
@@ -299,8 +299,8 @@ theorem lerfSoft_entStep {N : Nat} {l : Need} {s s' : GenSf TM} {e : LazyEnt LS}
         have := (pre.sreg r hm).1; have := (pre.lreg r hr).1; omega⟩)
   · rw [hsp, HoonMap.get_del] at h1
     by_cases hl' : l' = e.o
-    · rw [if_pos hl'] at h1; cases h1
-    · rw [if_neg hl'] at h1; exact h1
+    · rw [ite_eq_left hl'] at h1; cases h1
+    · rw [ite_eq_right hl'] at h1; exact h1
 
 /-! ## 4. The walk as the steps of the fold -/
 

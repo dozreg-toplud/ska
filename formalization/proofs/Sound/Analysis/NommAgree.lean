@@ -216,7 +216,7 @@ theorem minkF_ctag (lib : Lib) (gul : Noun) (n : Nat) (t : Trace) (s x y h f : N
     minkF lib gul n t s (n3 (A 11) (C (C x y) h) f) = minkF lib gul n t s (n3 (A 11) (C (A 0) h) f) := by
   cases n with
   | zero => rfl
-  | succ n => simp only [minkF_succ_eq, minkStep, stopTag_zero, Bool.false_eq_true, if_false]
+  | succ n => simp only [minkF_succ_eq, minkStep, stopTag_zero, Bool.false_eq_true, ite_false]
 
 /-- A call `[2 b c]` that `+mink` runs with fuel `n + 1`, from the
 induction hypothesis at fuel `n`: by cases on its annotation. -/
@@ -397,7 +397,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     exact minkF_le lib gul (by omega) _ _ _ _ h0
   | @memo _ hh f' nm' htot hA1 _hfs =>
     have hst : stopTag Tag.memo = false := by decide
-    simp only [minkStep, hst, Bool.false_eq_true, if_false] at h
+    simp only [minkStep, hst, Bool.false_eq_true, ite_false] at h
     have hf : minkF lib gul n t x f' = some r := by
       rcases tbind_eq_some h with ⟨_, _, h1⟩ | ⟨hh', hnz⟩
       · rw [tbind_zero_id] at h1; exact h1
@@ -415,8 +415,8 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     obtain ⟨m0, e0⟩ := two_fwd lib gul code hc (n' + 1) IH hA1 hP hrun
     exact ⟨m0, fun m hm => e0 (m + 1) (by omega)⟩
   | n10 hax hA1 hA2 =>
-    simp only [minkStep, hax, if_false] at h
-    simp only [nommStep, hax, if_false]
+    simp only [minkStep, hax, ite_false] at h
+    simp only [nommStep, hax, ite_false]
     refine ev_tbind (fun _ h1 => IH hA2 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA1 hP h2)
       (fun _ _ _ h3 => ⟨0, fun _ _ => ?_⟩) h1) h
     split at h3 <;> simp_all
@@ -431,12 +431,12 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
   | n11c hA1 hA2 =>
     simp only [minkStep] at h
-    simp only [nommStep, stopTag_zero, Bool.false_eq_true, if_false]
+    simp only [nommStep, stopTag_zero, Bool.false_eq_true, ite_false]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
   | mean hA1 hA2 =>
     have hst : stopTag Tag.mean = true := by decide
-    simp only [minkStep, hst, if_true] at h
+    simp only [minkStep, hst, ite_true] at h
     simp only [nommStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
@@ -447,7 +447,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       (fun _ _ _ h3 => ⟨0, fun _ _ => ?_⟩) h1) h
     split at h3
     · simp_all
-    · rw [if_neg (by assumption)]
+    · rw [ite_eq_right (by assumption)]
       cases hsl : lib.slam gul _ <;> simp only [hsl, Option.bind_none, Option.bind_some] at h3 ⊢
       · exact h3
       · rename_i res
@@ -749,8 +749,8 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     cases hs : slot? axis core <;> simp only [hs] at e ⊢ <;> exact e
   | n10 hax hA1 hA2 _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
-    simp only [nommStep, hax, if_false] at h
-    simp only [minkStep, hax, if_false]
+    simp only [nommStep, hax, ite_false] at h
+    simp only [minkStep, hax, ite_false]
     refine ev_tbind (fun _ h1 => IH hA2 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA1 hP h2)
       (fun _ _ _ h3 => ⟨0, fun _ _ => ?_⟩) h1) h
     split at h3 <;> simp_all
@@ -767,7 +767,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
   | n11c hA1 hA2 _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
-    simp only [nommStep, stopTag_zero, Bool.false_eq_true, if_false] at h
+    simp only [nommStep, stopTag_zero, Bool.false_eq_true, ite_false] at h
     simp only [minkStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
@@ -775,7 +775,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     have hst : stopTag Tag.mean = true := by decide
     simp only [nommStep] at h
-    simp only [minkStep, hst, if_true]
+    simp only [minkStep, hst, ite_true]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => by cases h3; exact Ev.const _) h1) h
   | n12 hA1 hA2 _ih1 _ih2 =>
@@ -786,7 +786,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
       (fun _ _ _ h3 => ⟨0, fun _ _ => ?_⟩) h1) h
     split at h3
     · simp_all
-    · rw [if_neg (by assumption)]
+    · rw [ite_eq_right (by assumption)]
       cases hsl : lib.slam gul _ <;> simp only [hsl, Option.bind_none, Option.bind_some] at h3 ⊢
       · exact h3
       · rename_i res
@@ -810,7 +810,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     obtain ⟨m0, e0⟩ := two_bwd lib gul code hc m IH hA1 hP h0
     have hst : stopTag Tag.memo = false := by decide
-    simp only [minkStep, hst, Bool.false_eq_true, if_false]
+    simp only [minkStep, hst, Bool.false_eq_true, ite_false]
     obtain ⟨c0, k0, hk0⟩ := htot x gul hP
     refine ⟨m0 + k0 + 1, fun n hn => ?_⟩
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩

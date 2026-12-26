@@ -54,10 +54,10 @@ theorem filter_length_le {α : Type} {p q : α → Bool} :
     simp only [List.filter_cons]
     cases hq : q a with
     | true =>
-      rw [ha hq]; simp only [if_true, List.length_cons]; omega
+      rw [ha hq]; simp only [ite_true, List.length_cons]; omega
     | false =>
-      simp only [Bool.false_eq_true, if_false]
-      cases p a <;> simp only [Bool.false_eq_true, if_false, if_true, List.length_cons] <;> omega
+      simp only [Bool.false_eq_true, ite_false]
+      cases p a <;> simp only [Bool.false_eq_true, ite_false, ite_true, List.length_cons] <;> omega
 
 theorem filter_length_lt {α : Type} {p q : α → Bool} :
     ∀ (l : List α), (∀ j ∈ l, q j = true → p j = true) → (∃ j ∈ l, p j = true ∧ q j = false) →
@@ -69,13 +69,13 @@ theorem filter_length_lt {α : Type} {p q : α → Bool} :
     have ha := hi a List.mem_cons_self
     simp only [List.filter_cons]
     rcases List.mem_cons.mp hj with rfl | hj'
-    · rw [hpj, hqj]; simp only [Bool.false_eq_true, if_false, if_true, List.length_cons]; omega
+    · rw [hpj, hqj]; simp only [Bool.false_eq_true, ite_false, ite_true, List.length_cons]; omega
     · have ih := filter_length_lt l hl ⟨j, hj', hpj, hqj⟩
       cases hq : q a with
-      | true => rw [ha hq]; simp only [if_true, List.length_cons]; omega
+      | true => rw [ha hq]; simp only [ite_true, List.length_cons]; omega
       | false =>
-        simp only [Bool.false_eq_true, if_false]
-        cases p a <;> simp only [Bool.false_eq_true, if_false, if_true, List.length_cons] <;> omega
+        simp only [Bool.false_eq_true, ite_false]
+        cases p a <;> simp only [Bool.false_eq_true, ite_false, ite_true, List.length_cons] <;> omega
 
 theorem sweepLoop_congr {st st' : SkaState M R} (h : st'.g = st.g) (was : M Ident Unit) :
     ∀ n seen stack out, sweepLoop st' was n seen stack out = sweepLoop st was n seen stack out
@@ -174,9 +174,9 @@ theorem passLoop_of_quiet {env : Env R} {memoF : Memo M} {n : Nat} {id : Ident} 
   rw [passLoop_succ]
   unfold passStep
   simp only [h1, h2, Option.bind_some, h3]
-  rw [if_neg (fun hc => hc h4), if_pos ⟨h5, h6⟩]
+  rw [ite_eq_right (fun hc => hc h4), ite_eq_left ⟨h5, h6⟩]
   unfold passEnd
-  simp only [h7, h8, Option.bind_some, h9, if_true]
+  simp only [h7, h8, Option.bind_some, h9, ite_true]
 
 theorem passQuiet_mono {env : Env R} {memoF : Memo M} {m m' : Nat} (h : m ≤ m') {id : Ident} {index pass : Nat}
     {st st' : SkaState M R} (hp : PassQuiet env memoF m id index pass st st') :
@@ -520,8 +520,8 @@ theorem popGo_some {id : Ident} : ∀ (l : List Ident) (st : SkaState M R), id �
   | top :: rest, st, h => by
     unfold popGo
     by_cases e : top = id
-    · simp only [e, if_true]; exact ⟨_, rfl⟩
-    · simp only [e, if_false]
+    · simp only [e, ite_true]; exact ⟨_, rfl⟩
+    · simp only [e, ite_false]
       exact popGo_some rest _ ((List.mem_cons.mp h).resolve_left (fun h' => e h'.symm))
 
 /-- **The member loop returns** over members on the stack, from a state with
@@ -536,7 +536,7 @@ theorem memberLoop_returns (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
     | false =>
       obtain ⟨n, r, h⟩ := memberLoop_returns env hmF hmN hrun index pass ms st F hc hQ
         (fun x hx => hms x (List.mem_cons_of_mem _ hx))
-      exact ⟨n + 1, r, by rw [memberLoop_succ]; simp only [memberStep, hd, if_true]; exact h⟩
+      exact ⟨n + 1, r, by rw [memberLoop_succ]; simp only [memberStep, hd, ite_true]; exact h⟩
     | true =>
       have key : ∀ st1 : SkaState M R, CInv memoF st1 F → Q st1 → st1.stk = st.stk → ∃ n r,
           ((Treap.get st1.order m).bind fun o => (run env memoF n m o st1).bind fun r =>
@@ -554,23 +554,23 @@ theorem memberLoop_returns (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
         simp only [Option.bind_some]
         by_cases hl : r0.1 < index
         · refine ⟨n0, ((r0.1, r0.2.2), st2), ?_⟩
-          rw [hr]; simp only [Option.bind_some, hl, if_true]
+          rw [hr]; simp only [Option.bind_some, hl, ite_true]
         · obtain ⟨n1, r1, h1⟩ := memberLoop_returns env hmF hmN hrun index pass ms st2 F2 c2 hQ2 (fun x hx => by
             obtain ⟨l, el⟩ := k2.1
             rw [el, hs1]; exact List.mem_append_right _ (hms x (List.mem_cons_of_mem _ hx)))
           refine ⟨max n0 n1, ((min r0.1 r1.1.1, r0.2.2 || r1.1.2), r1.2), ?_⟩
           rw [run_fuel_le env memoF (Nat.le_max_left n0 n1) m o st1 _ hr]
-          simp only [Option.bind_some, hl, if_false]
+          simp only [Option.bind_some, hl, ite_false]
           rw [memberLoop_fuel_le env memoF (Nat.le_max_right n0 n1) index pass ms st2 _ h1]
           rfl
       by_cases hp : pass > 1
       · obtain ⟨n, r, h⟩ := key ({ st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } })
           (hc.congr rfl rfl rfl rfl rfl rfl rfl) (hrun.stats _ _ hQ) rfl
         exact ⟨n + 1, r, by
-          rw [memberLoop_succ]; simp only [memberStep, hd, Bool.true_eq_false, if_false, hp, if_true]; exact h⟩
+          rw [memberLoop_succ]; simp only [memberStep, hd, Bool.true_eq_false, ite_false, hp, ite_true]; exact h⟩
       · obtain ⟨n, r, h⟩ := key st hc hQ rfl
         exact ⟨n + 1, r, by
-          rw [memberLoop_succ]; simp only [memberStep, hd, Bool.true_eq_false, if_false, hp]; exact h⟩
+          rw [memberLoop_succ]; simp only [memberStep, hd, Bool.true_eq_false, ite_false, hp]; exact h⟩
 
 /-- **The member loop keeps `Q`** when every run of a member does. -/
 theorem memberLoop_keeps (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
@@ -605,14 +605,14 @@ theorem memberLoop_keeps (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hm
         exact memberLoop_keeps env hmF hmN hrun index pass n ms st2 F2 t c2 hQ2 ht
     cases hd : dirty m st with
     | false =>
-      simp only [memberStep, hd, if_true] at h
+      simp only [memberStep, hd, ite_true] at h
       exact memberLoop_keeps env hmF hmN hrun index pass n ms st F r hc hQ h
     | true =>
       by_cases hp : pass > 1
-      · simp only [memberStep, hd, Bool.true_eq_false, if_false, hp, if_true] at h
+      · simp only [memberStep, hd, Bool.true_eq_false, ite_false, hp, ite_true] at h
         exact key ({ st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } } : SkaState M R)
           (hc.congr rfl rfl rfl rfl rfl rfl rfl) (hrun.stats _ _ hQ) rfl h
-      · simp only [memberStep, hd, Bool.true_eq_false, if_false, hp] at h
+      · simp only [memberStep, hd, Bool.true_eq_false, ite_false, hp] at h
         exact key st hc hQ rfl h
 
 /-- **A pass that goes on keeps `Q`** when every run of a member does. -/
@@ -695,16 +695,16 @@ theorem passStep_parts (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN 
         refine Or.inl ⟨(st2.next, st4), ?_⟩
         unfold passStep
         simp only [hab, hswN, Option.bind_some, hmlN]
-        rw [if_neg (fun hc => hc hr1), if_pos hq]
+        rw [ite_eq_right (fun hc => hc hr1), ite_eq_left hq]
         unfold passEnd
-        simp only [habE, hswEN, Option.bind_some, hany, Bool.false_eq_true, if_false, hcuN]
+        simp only [habE, hswEN, Option.bind_some, hany, Bool.false_eq_true, ite_false, hcuN]
         unfold pop
         rw [hpop]; rfl
     · exact ⟨N0, Or.inr ⟨st2, Or.inl ⟨ab, members, r, hab, hsw0, hml0, hr1, hq⟩⟩⟩
   · refine ⟨N0, Or.inl ⟨(r.1, st2), ?_⟩⟩
     unfold passStep
     simp only [hab, hsw0, Option.bind_some, hml0]
-    rw [if_pos hr1]
+    rw [ite_eq_left hr1]
 
 /-- **The pass loop of one component returns**, from a state with
 `ChainInv`, when each run of `+run` returns and the stack is bounded along

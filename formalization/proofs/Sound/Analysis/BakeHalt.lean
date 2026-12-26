@@ -70,7 +70,7 @@ theorem kapX_isNo : ∀ {c : Cape} (d : Noun), c.isNo = true → kapX c d = 0
   | Cape.yes, _, h => by simp [Cape.isNo] at h
   | Cape.cell h t, d, e => by
     have e' : (h.isNo && t.isNo) = true := e
-    simp only [kapX, e', if_true]
+    simp only [kapX, e', ite_true]
 
 theorem kapX_cell {h t : Cape} (hn : (h.isNo && t.isNo) = false) (dh dt : Noun) :
     kapX (Cape.cell h t) (C dh dt) = kapX h dh + kapX t dt + 1 := by
@@ -307,7 +307,7 @@ theorem filter_len_lt_of {U : List Bell} {p p' : Bell → Bool} (h : ∀ c ∈ U
     have hc := h c List.mem_cons_self
     simp only [List.filter_cons]
     rcases List.mem_cons.mp hc0 with rfl | hm
-    · simp only [hp, hp', if_true]; simp; omega
+    · simp only [hp, hp', ite_true]; simp; omega
     · have := ih (fun c' hc' => h c' (List.mem_cons_of_mem _ hc')) hm
       cases hp1 : p' c <;> cases hp2 : p c <;> simp_all <;> omega
 
@@ -364,9 +364,9 @@ theorem put_drop {U : List Bell} {st st' : BSt M} {c : Bell} {s : Sock} (hc : c 
     unfold kapSum
     refine sum_lt_of (fun c' _ => ?_) hc ?_
     · by_cases e : c' = c
-      · subst e; simp only [hget, if_true, ho]; exact kapXS_le hne hs
-      · simp only [hget, if_neg e]; exact Nat.le_refl _
-    · simp only [hget, if_true, ho]
+      · subst e; simp only [hget, ite_true, ho]; exact kapXS_le hne hs
+      · simp only [hget, ite_eq_right e]; exact Nat.le_refl _
+    · simp only [hget, ite_true, ho]
       exact kapXS_lt hne hs hl
 
 /-! ### One step -/
@@ -419,7 +419,7 @@ theorem touchStep_drop {E : BEnv M} {U : List Bell} {cur : Bell} {new : M Bell (
       refine put_drop hU hbak ?_
       rcases hold with hn | ⟨o, ho, hx, hl⟩
       · exact Or.inl hn
-      · refine Or.inr ⟨o, ho, hx, ?_, hl bake' (by rw [hbak, Treap.get_put, if_pos rfl])⟩
+      · refine Or.inr ⟨o, ho, hx, ?_, hl bake' (by rw [hbak, Treap.get_put, ite_eq_left rfl])⟩
         rw [ho] at hre
         exact rebakeG_grows hre
 
@@ -516,7 +516,7 @@ theorem bakeFuel_spec {E : BEnv M}
     (h : ∃ n st, bakeLoop E n [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st) :
     ∃ st, bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st := by
   unfold bakeFuel
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact Classical.choose_spec h
 
 /-- **`BakeEnds` at `bakeFuel` from `BakeHalts`.** -/

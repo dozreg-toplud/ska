@@ -266,13 +266,13 @@ theorem run_datum_moved (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno) (
   have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
   by_cases hv : data.prod = Sock.void
   · have hc : ¬ movedCond data.core pm pmF oldF := fun h => h.1 hv
-    simp only [movedSet, if_neg hc]
+    simp only [movedSet, ite_eq_right hc]
     simp (disch := ffar_disch) [hv, hsv, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, folOutNoun,
       FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun]
   · have hv' := void_noun_ne hv
     by_cases hq : pmF = oldF ∧ pm.src = data.map
     · have hc : ¬ movedCond data.core pm pmF oldF := fun h => h.2 (by rw [hq.1, hq.2]; rfl)
-      simp only [movedSet, if_neg hc]
+      simp only [movedSet, ite_eq_right hc]
       obtain ⟨e1, e2⟩ := hq
       subst e1
       simp (disch := ffar_disch) [hv', e2, hp, ho, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, hK,
@@ -282,7 +282,7 @@ theorem run_datum_moved (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno) (
         ⟨hv, fun e => hq ⟨congrArg Prod.fst e, congrArg Prod.snd e⟩⟩
       have hq' : ¬ (pmF.toNoun = oldF.toNoun ∧ pm.src = data.map) := fun h =>
         hq ⟨SkaModel.Ana.Sock.toNoun_inj _ _ h.1, h.2⟩
-      simp only [movedSet, if_pos hc]
+      simp only [movedSet, ite_eq_left hc]
       simp (disch := ffar_disch) [hv', hq', hp, ho, hput, dBase, rdProd, rdMap, rdMoved, nock_exec, hcf, hl2, hK,
         folOutNoun, FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun, in.arm_at, in_arm,
         in.put.arm_at, put_in_arm, fold_dark.arm_at, fold_dark_arm, fold_dark_pill]
@@ -477,7 +477,7 @@ theorem ins_of_has {m : FinMap Ident Unit} {k : Ident} (h : Treap.has m k = true
   rw [Treap.get_put]
   by_cases e : j = k
   · subst e
-    simp only [if_true]
+    simp only [ite_true]
     simp only [Treap.has, Option.isSome_iff_exists] at h
     obtain ⟨u, hu⟩ := h
     rw [hu]
@@ -560,10 +560,10 @@ theorem runMoved_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : Ge
   unfold runMoved movedSet runPm
   cases hm : Treap.has gen.st.moved id
   · by_cases hc : movedCond data.core (mergeProd false out.prod ⟨data.prod, data.map⟩) pmF oldF
-    · rw [if_pos hc, if_pos]
+    · rw [ite_eq_left hc, ite_eq_left]
       simp only [runRd, FDatum.core, Bool.false_or, Bool.and_eq_true]
       exact ⟨decide_eq_true hc.1, decide_eq_true hc.2⟩
-    · rw [if_neg hc, if_neg]
+    · rw [ite_eq_right hc, ite_eq_right]
       simp only [runRd, FDatum.core, Bool.false_or, Bool.and_eq_true]
       rintro ⟨h1, h2⟩
       exact hc ⟨of_decide_eq_true h1, of_decide_eq_true h2⟩
@@ -582,8 +582,8 @@ theorem runEnd_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS
   have hrd := runDatum_some (moved := Treap.has gen.st.moved id) (bus := id.1) (out := out) (gen' := gen.gen)
     (old := data.core) (pmF := pmF) (oldF := oldF) hp ho
   cases hb : (runRd (Treap.has gen.st.moved id) id.1 out gen.gen data.core pmF oldF).2.1
-  · simp only [runEnd, hrd, Option.map_some, hb, if_false, Bool.false_eq_true]; rfl
-  · simp only [runEnd, hrd, Option.map_some, hb, if_true]; rfl
+  · simp only [runEnd, hrd, Option.map_some, hb, ite_false, Bool.false_eq_true]; rfl
+  · simp only [runEnd, hrd, Option.map_some, hb, ite_true]; rfl
 
 /-- The model's datum construction crashes where a call of `+fold-dark`
 crashes. -/
@@ -683,7 +683,7 @@ theorem run_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
     rw [hg] at h
     unfold folSubj runTrapRest at h
     simp only [genInit, GenS.toNoun, Cape.toNoun, unitNoun, flag, Anno.toNoun,
-      Bool.false_eq_true, if_false, Option.map_none, Option.map_some] at h
+      Bool.false_eq_true, ite_false, Option.map_none, Option.map_some] at h
     rw [show Treap.setNoun (Treap.empty : FinMap CalleeEntry Unit) = A 0 from FinMap.setNoun_empty] at h
     obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
     obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
@@ -695,7 +695,7 @@ theorem run_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
     rw [hg] at h
     unfold folSubj runTrapRest at h
     simp only [genInit, GenS.toNoun, Cape.toNoun, unitNoun, flag, Anno.toNoun,
-      Bool.false_eq_true, if_false, Option.map_none, Option.map_some] at h
+      Bool.false_eq_true, ite_false, Option.map_none, Option.map_some] at h
     rw [show Treap.setNoun (Treap.empty : FinMap CalleeEntry Unit) = A 0 from FinMap.setNoun_empty] at h
     have hd := run_datum c hcf regsNoun K hK ska_run.battery (C (A index) ((runSt0 st).toNoun regsNoun)) id
       (Ana.gitG (runSt0 st).g id) out gen

@@ -325,13 +325,13 @@ theorem foldl_putOpt {β : Type} (skip : Bell → Bool) (g : Bell → Option β)
     simp only [List.foldl_cons]
     rw [foldl_putOpt skip g l _ k]
     by_cases hs : skip c = true
-    · simp only [hs, if_true]
+    · simp only [hs, ite_true]
       by_cases e : k = c
       · subst e
         simp [hs]
       · simp [e]
     · have hs' : skip c = false := by simpa using hs
-      simp only [hs', Bool.false_eq_true, if_false]
+      simp only [hs', Bool.false_eq_true, ite_false]
       cases hg : g c with
       | none =>
         simp only [putOpt]
@@ -412,7 +412,7 @@ theorem sccArmF_miss {L : LongB M} {sccs : M Bell (M Bell Unit)} {b : Bell} {n :
     · exact h2
   refine ⟨F1 b S (NReach.refl b) hBB.1 hBB.2, fun k s hk => ?_, fun k s hk hq => ?_, fun k hr => ?_⟩
   · show Treap.get (decJugC (b :: tapKeys L.code) sccs SC') k = some s
-    rw [decJugC_get, if_neg (by simp [Treap.has, hk]), hk]
+    rw [decJugC_get, ite_eq_right (by simp [Treap.has, hk]), hk]
   · have hq' : Treap.get (decJugC (b :: tapKeys L.code) sccs SC') k = some s := hq
     rw [decJugC_get] at hq'
     split at hq'
@@ -441,7 +441,7 @@ theorem sccArmF_miss {L : LongB M} {sccs : M Bell (M Bell Unit)} {b : Bell} {n :
     rcases jugGet_spec hmap k.toNoun with ⟨v', hj', -⟩ | ⟨-, hno⟩
     · refine ⟨decSetC (b :: tapKeys L.code) v', ?_⟩
       show Treap.get (decJugC (b :: tapKeys L.code) sccs SC') k = _
-      rw [decJugC_get, if_pos ⟨hkc, by simp [Treap.has, hkn]⟩, hj']
+      rw [decJugC_get, ite_eq_left ⟨hkc, by simp [Treap.has, hkn]⟩, hj']
       rfl
     · exact absurd hv (hno v)
 

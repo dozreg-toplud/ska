@@ -76,7 +76,7 @@ theorem chase_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM Blob}
     cases hf : b.fin with
     | hop t =>
       by_cases hby : bypassable branch b = true
-      · simp only [hby, if_true, harg hby]
+      · simp only [hby, ite_true, harg hby]
         have ht : t.there ∈ finTargets b.fin := by rw [hf]; simp [finTargets]
         obtain ⟨b2, hb2⟩ := Option.isSome_iff_exists.mp (h.chase.tgt _ b hb t.there ht)
         refine chase_ret h hbs branch rank hr n t b2 (Nat.lt_of_lt_of_le (hr _ b hb _ ht) (Nat.le_of_lt_succ hn))
@@ -196,16 +196,16 @@ def StrBs (g : Gen TM) (o : Nat) (bs : TM Blob) : Prop :=
 theorem strBs_of {g : Gen TM} {o : Nat} {start : Blob} (hs : HoonMap.get g.blocks o = some start) :
     StrBs g o (HoonMap.put (HoonMap.del g.blocks o) 0 start) := by
   refine ⟨fun k h0 ho => ?_, fun k b hb => ?_⟩
-  · rw [HoonMap.get_put, if_neg h0, HoonMap.get_del, if_neg ho]
+  · rw [HoonMap.get_put, ite_eq_right h0, HoonMap.get_del, ite_eq_right ho]
   · rw [HoonMap.get_put] at hb
     by_cases h0 : k = 0
-    · rw [if_pos h0] at hb
+    · rw [ite_eq_left h0] at hb
       cases hb
       exact ⟨o, hs⟩
-    · rw [if_neg h0, HoonMap.get_del] at hb
+    · rw [ite_eq_right h0, HoonMap.get_del] at hb
       by_cases ho : k = o
-      · rw [if_pos ho] at hb; cases hb
-      · rw [if_neg ho] at hb; exact ⟨k, hb⟩
+      · rw [ite_eq_left ho] at hb; cases hb
+      · rw [ite_eq_right ho] at hb; exact ⟨k, hb⟩
 
 theorem renameBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM Blob} (hbs : StrBs g o bs)
     (ren : Nat → Nat) : (renameBlocks bs ren).isSome = true := by

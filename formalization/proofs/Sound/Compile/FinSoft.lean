@@ -92,11 +92,11 @@ theorem TopExt.emit {g : Gen TM} (hd : g.drop = false) (ht : Tight g) (b : Blob)
     have hb'' : HoonMap.get (HoonMap.put g.blocks g.bo b) k = some b' := hb'
     rw [HoonMap.get_put] at hb''
     by_cases e : k = g.bo
-    · rw [if_pos e] at hb''
+    · rw [ite_eq_left e] at hb''
       cases hb''
       rw [e]
       exact ⟨Nat.lt_succ_self _, hb⟩
-    · rw [if_neg e] at hb''
+    · rw [ite_eq_right e] at hb''
       exact absurd (ht k b' hb'') (Nat.not_lt.2 hk)⟩
 
 /-- **The loop of `+mono-try-call`, statically**: the new blocks jump down only, and the label handed back is
@@ -368,7 +368,7 @@ theorem tries_sem (fail : Nat) (F : Nat → Nat × Need → CM TM Nat)
           cases e3
           have hfit : fits p.2 x = true := by
             rw [← fillNeed_isSome whole p.2 x E1, e2]; rfl
-          rw [if_pos hfit] at hr
+          rw [ite_eq_left hfit] at hr
           rw [trim_fits _ _ hfit] at hfill
           obtain ⟨a, ha, hAa⟩ := fillNeed_agree_some whole p.2 x hA1 hfill
           rw [e2] at ha
@@ -456,8 +456,8 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (w
         exact ⟨Nat.lt_succ_self _, Or.inr (Nat.le_refl _)⟩
       · intro σ O scry st tr v M hh
         refine ⟨HoonMap.put M g.re (some d), d, rfl, fun y hy => ?_, ?_, Or.inr ⟨c, d, rfl, rfl⟩⟩
-        · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hy)]
-        · exact read_of_get (by rw [HoonMap.get_put, if_pos rfl])
+        · rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hy)]
+        · exact read_of_get (by rw [HoonMap.get_put, ite_eq_left rfl])
   | Need.pair hd tl, axe, k, g, g', wal, kon, rub, h, hlt => by
     unfold softConsM at h
     have h' : (softConsM [] hd (Hoon.pegF axe 2) (So.hed k) >>= fun x =>
@@ -504,8 +504,8 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (w
           rw [r2]
           simp only [Option.bind_some]
           simp [runOps, execPole, localPole, rd1', rd2, store]
-        · rw [HoonMap.get_put, if_neg (by omega), f2 y (by omega), f1 y hy]
-        · exact read_of_get (by rw [HoonMap.get_put, if_pos rfl])
+        · rw [HoonMap.get_put, ite_eq_right (by omega), f2 y (by omega), f1 y hy]
+        · exact read_of_get (by rw [HoonMap.get_put, ite_eq_left rfl])
         · exact Or.inr ⟨xh, xt, rfl, so1, so2⟩
 
 /-! ## 5. The law of `+coerce-soft` -/
@@ -624,7 +624,7 @@ theorem soft_law {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o :
       exact (hok.lab k b0 hg).2
   by_cases hc : req = [] ∨ ({ g with re := n } : Gen TM).drop = true
   · -- no request: the code handed in
-    rw [if_pos hc] at h
+    rw [ite_eq_left hc] at h
     have e : some ((nd0, o), ({ g with re := n } : Gen TM)) = some ((nd, first), g') := h
     injection e with e
     injection e with ea eb
@@ -641,7 +641,7 @@ theorem soft_law {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o :
     rw [ha]
     exact (runFrom_agree_on (N := g.re) (fun k => k < g.bo) O scry (unpM g) (unpM g) [] (fun _ _ => rfl)
       (fun k b' _ hb' => hregs k b' hb') st a m' trace (jmp0 o) ho (fun r hr => nomatch hr) hAg).symm
-  · rw [if_neg hc] at h
+  · rw [ite_eq_right hc] at h
     obtain ⟨⟨wal, kon, rub⟩, g2, hsc, h⟩ := bindC_some h
     obtain ⟨fail, g3, hem, h⟩ := bindC_some h
     obtain ⟨first', g4, hfo, h⟩ := bindC_some h
@@ -695,10 +695,10 @@ theorem soft_law {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o :
         have hb'' : HoonMap.get (HoonMap.put g.blocks g.bo ⟨[], kon, jumpOpR b rin (some rub) []⟩) k = some b' := hb'
         rw [HoonMap.get_put] at hb''
         by_cases e : k = g.bo
-        · rw [if_pos e] at hb''
+        · rw [ite_eq_left e] at hb''
           cases hb''
           exact Or.inr (Or.inl (jumpOpR_sub_targets b rin rub))
-        · rw [if_neg e] at hb''
+        · rw [ite_eq_right e] at hb''
           exact Or.inl ⟨(hok.lab k b' hb'').1, hb''⟩
     have hcond : g'.cond = g.cond := hc4
     have hbo3 : g.bo + 1 ≤ g'.bo := hbo4
@@ -724,7 +724,7 @@ theorem soft_law {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o :
           (Agree.trans hAa (hAg.le hn))).symm
         rw [hfr4 k (Nat.lt_succ_of_lt hk), get_unpM, get_unpM]
         show (HoonMap.get (HoonMap.put g.blocks g.bo _) k).map _ = _
-        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
+        rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hk)]
       | none =>
         obtain ⟨M', hrun, hfr⟩ := hN ea
         cases ef : fillNeed whole ned subj HoonMap.empty with
@@ -743,7 +743,7 @@ theorem soft_law {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o :
           have hgetf : HoonMap.get (unpM g') g.bo = some ⟨[], kon, jumpOpR b rin (some rub) []⟩ := by
             rw [hfr4 g.bo (Nat.lt_succ_self _), get_unpM]
             show (HoonMap.get (HoonMap.put g.blocks g.bo _) g.bo).map _ = _
-            rw [HoonMap.get_put, if_pos rfl]
+            rw [HoonMap.get_put, ite_eq_left rfl]
             show some (renBlob (unproxy g.cond) ⟨[], kon, jumpOpR b rin (some rub) []⟩) = _
             have hu : ∀ p ∈ kon, ∀ y ∈ Opt.poleRegs p, unproxy g.cond y = y := fun p hp y hy =>
               unproxy_fix ((hkon p hp y hy).2.elim (hnpn y) (fun a => hcn y (Nat.le_trans hn a)))

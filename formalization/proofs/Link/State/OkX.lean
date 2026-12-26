@@ -124,7 +124,7 @@ theorem fastPokeN_keysIn {st : StX M H} {reset : Bool} {p : Noun}
   obtain ⟨reg, -, h⟩ := Option.bind_eq_some_iff.mp h
   cases reset with
   | true =>
-    simp only [if_true] at h
+    simp only [ite_true] at h
     obtain ⟨cole, hcu, rfl⟩ := Option.map_eq_some_iff.mp h
     refine ⟨rfl, fun b g hb => ?_⟩
     dsimp only at hb
@@ -137,7 +137,7 @@ theorem fastPokeN_keysIn {st : StX M H} {reset : Bool} {p : Noun}
       rw [e, Treap.get_empty] at hb
       cases hb
   | false =>
-    simp only [Bool.false_eq_true, if_false, Option.some.injEq] at h
+    simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at h
     subst h
     exact ⟨rfl, hc⟩
 

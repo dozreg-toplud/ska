@@ -453,7 +453,7 @@ theorem pass_end (sw : Ident → FinMap Ident Unit → SkaState FinMap R → Opt
   rw [nockW_op6, pass_test]
   simp only [Option.bind_some, pick_loob]
   by_cases hcnd : ch = false ∧ st.next = nb
-  · rw [decide_eq_true hcnd, if_pos rfl, if_pos hcnd, nockW_op6,
+  · rw [decide_eq_true hcnd, ite_eq_left rfl, ite_eq_left hcnd, nockW_op6,
       pass_lien c hcf regsNoun K hK hKb lbc hit gb id index pass sw hsw]
     unfold passEndH
     cases Ana.above id st.stk with
@@ -465,14 +465,14 @@ theorem pass_end (sw : Ident → FinMap Ident Unit → SkaState FinMap R → Opt
       | some ms =>
         simp only [Option.map_some, Option.bind_some, pick_loob]
         by_cases hany : (ms.any fun m => Ana.dirty m st) = true
-        · rw [if_pos hany, if_pos hany, pass_next c regsNoun K lbc hit gb id index pass pl hpl]
-        · rw [if_neg hany, if_neg hany, pass_pop c hcf regsNoun K hK hKb lbc hit gb id index pass cu hcu]
+        · rw [ite_eq_left hany, ite_eq_left hany, pass_next c regsNoun K lbc hit gb id index pass pl hpl]
+        · rw [ite_eq_right hany, ite_eq_right hany, pass_pop c hcf regsNoun K hK hKb lbc hit gb id index pass cu hcu]
           cases cu id st with
           | none => rfl
           | some st3 =>
             simp only [Option.bind_some]
             cases Ana.pop id st3 <;> rfl
-  · rw [decide_eq_false hcnd, if_neg Bool.false_ne_true, if_neg hcnd,
+  · rw [decide_eq_false hcnd, ite_eq_right Bool.false_ne_true, ite_eq_right hcnd,
       pass_next c regsNoun K lbc hit gb id index pass pl hpl]
 
 include hcf hK hKb in
@@ -510,11 +510,11 @@ theorem pass_stepW (sw : Ident → FinMap Ident Unit → SkaState FinMap R → O
       | some r =>
         simp only [Option.bind_some]
         by_cases hl : r.1.1 = index
-        · simp only [hl, if_true, ne_eq, not_true_eq_false, if_false]
+        · simp only [hl, ite_true, ne_eq, not_true_eq_false, ite_false]
           by_cases hc : r.1.2 = false ∧ r.2.next = st.next
-          · rw [if_pos hc, if_pos hc]
-          · rw [if_neg hc, if_neg hc]
-        · simp only [hl, if_false, ne_eq, not_false_eq_true, if_true]
+          · rw [ite_eq_left hc, ite_eq_left hc]
+          · rw [ite_eq_right hc, ite_eq_right hc]
+        · simp only [hl, ite_false, ne_eq, not_false_eq_true, ite_true]
           rfl
 
 end chunks

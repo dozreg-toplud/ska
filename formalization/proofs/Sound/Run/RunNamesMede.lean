@@ -41,22 +41,22 @@ theorem Quiet.atMedeLabel {cal : List Nat} {sur : NeedOrd} {kk : Sock} {T : Take
       ∀ z ∈ Opt.poleRegs p, z ≠ x ∧ HoonMap.get s.g.cond z = none := by
     intro y p hp z hz
     by_cases h1 : y = sp.o
-    · rw [if_pos h1] at hp
+    · rw [ite_eq_left h1] at hp
       obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp hz
       exact hD _ (G.kb q hq)
-    · rw [if_neg h1] at hp
+    · rw [ite_eq_right h1] at hp
       by_cases h2 : y = c.head
-      · rw [if_pos h2] at hp
+      · rw [ite_eq_left h2] at hp
         obtain ⟨q, hq, rfl⟩ := poleRegs_immOps hp hz
         exact hD _ (Or.inr (G.kh q hq))
-      · rw [if_neg h2] at hp; cases hp
+      · rw [ite_eq_right h2] at hp; cases hp
   have hunp := unpM_prep G.prep (fun y p hp z hz => (hKr y p hp z hz).2)
   have h1 : Quiet (⟨s'.g, s.soft, s.sofp⟩ : GenSf TM) ep x :=
     h.prep (sb := ⟨s'.g, s.soft, s.sofp⟩) hok rfl hcond hunp (fun y p hp hm => (hKr y p hp x hm).1 rfl)
   refine h1.ofCalls (sb := s') rfl (fun y e' he' => ?_)
   rw [G.soft] at he'
   by_cases hy : y = sp.o
-  · rw [if_pos hy] at he'
+  · rw [ite_eq_left hy] at he'
     cases he'
     refine Or.inl ⟨c, by rw [hy]; exact hc, rfl, fun hk => ⟨hk, rfl⟩, fun q hq => ?_⟩
     rcases List.mem_append.1 hq with hq | hq
@@ -67,7 +67,7 @@ theorem Quiet.atMedeLabel {cal : List Nat} {sur : NeedOrd} {kk : Sock} {T : Take
       have := (G.kh q' hq').1
       omega
     · exact Or.inl hq
-  · rw [if_neg hy] at he'
+  · rw [ite_eq_right hy] at he'
     exact Or.inl ⟨e', he', rfl, fun hk => ⟨hk, rfl⟩, fun q hq => Or.inl hq⟩
 
 set_option maxHeartbeats 1600000 in
@@ -134,7 +134,7 @@ theorem Quiet.atMedeWalkS {N : Nat} (k : Noun) {ep x : Nat} : ∀ (es : List (La
           (fun x hx => (hsreg e hme x hx).1) (fun r hr => by cases hr)
         exact Quiet.atMedeLabel g hok hc (fun x hx => (hsreg e hme x hx).2) hx (hxe e hme) hq
     have hsp : ∀ e' ∈ rest, HoonMap.get s1.sofp e'.o = HoonMap.get s.sofp e'.o := fun e' he' => by
-      rw [w1.sofp, if_neg (fun hm => by
+      rw [w1.sofp, ite_eq_right (fun hm => by
         rw [List.map_singleton, List.mem_singleton] at hm
         have hm' : e'.o = e.o := hm
         exact hnd.1 (hm' ▸ List.mem_map_of_mem he'))]

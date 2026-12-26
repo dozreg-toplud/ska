@@ -250,7 +250,7 @@ theorem hop_fwd_end {x x' : Cfg σ Map} {r : Tone × σ} (he : endOf lib O gul x
         | link hf =>
           exfalso
           unfold endOf at he
-          rw [if_neg (by simp [hpq.1, hpq.2]), hbd, hfin, hf] at he
+          rw [ite_eq_right (by simp [hpq.1, hpq.2]), hbd, hfin, hf] at he
           cases he
   · simp [endOf, hpne] at he
 

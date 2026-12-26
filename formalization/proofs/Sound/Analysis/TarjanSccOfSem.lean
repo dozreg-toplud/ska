@@ -251,14 +251,14 @@ theorem sco_mid {CA SC B SUB : Noun} (hO : ScoOK CA SC) (hS : SubIs CA SC B SUB)
     have hpos : 0 < L.flatten.count k := List.count_pos_iff.2 hkf
     by_cases hv : k ∈ tjVerts (scoMiss.tjGraphM SUB)
     · exact (mem_tjVerts_sub hS k).1 hv
-    · rw [if_neg hv] at hc; omega
+    · rw [ite_eq_right hv] at hc; omega
   -- the members of the set of a reachable noun
   have setOf : ∀ k, ScoReach CA SC B k → ∃ S ∈ Ss, Has S k ∧ IsSet mugF S ∧
       ∀ x, Has S x ↔ ScoReach CA SC k x ∧ ScoReach CA SC x k := by
     intro k hk
     have hv := (mem_tjVerts_sub hS k).2 hk
     have hc := hspec.2.1 k
-    rw [if_pos hv] at hc
+    rw [ite_eq_left hv] at hc
     obtain ⟨l, hl, hkl⟩ := List.mem_flatten.1 (List.count_pos_iff.1 (by omega : 0 < L.flatten.count k))
     obtain ⟨S, hS', hr⟩ := setsOf_mem_left hF l hl
     refine ⟨S, hS', (hr.2 k).2 hkl, hr.1, fun x => ?_⟩

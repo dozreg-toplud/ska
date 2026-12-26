@@ -220,10 +220,10 @@ theorem gateDire_run {lib dk l3 : Noun} (hdk : slot? 7 lib = some dk) (hl3 : slo
   unfold gateDireF
   cases m with
   | true =>
-    simp only [cond_true] at hc3
+    simp only [Bool.cond_true] at hc3
     simp [nock_exec, flag, hdk, hl3, ho1, ho2, ho3, hm1, hm2, hc3, hp1, hp2, hp3]
   | false =>
-    simp only [cond_false] at hc3
+    simp only [Bool.cond_false] at hc3
     simp [nock_exec, flag, hdk, hl3, ho1, ho2, ho3, hn1, hn2, hc3, hp1, hp2, hp3]
 
 /-! ## The `%fast` branch past the roll -/
@@ -304,7 +304,7 @@ theorem gateFast_run (rs : Bool) (pN gb ovo b2 b6 rootN coreN battN armsN pendN 
       some res := by
   rw [gateFastF_fsB, fsB_eq]
   unfold gCtx gSt gJets at *
-  cases rs <;> simp only [reg0N, flag, Bool.false_eq_true, if_true, if_false] at hroll hU <;>
+  cases rs <;> simp only [reg0N, flag, Bool.false_eq_true, ite_true, ite_false] at hroll hU <;>
     simp [nock_exec, fsOld_eq, fsReg_eq, fsT_eq, flag, hroll, fsU_gateFastU, hU]
 
 end Formalization.Link.Gate

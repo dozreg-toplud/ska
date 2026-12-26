@@ -146,7 +146,7 @@ theorem mean_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
       (∃ pre a v ff, epi.body = pre ++ [Pole.hme a v ff]) ∧
       (gF.drop = false → g' = { gF with bo := gF.bo + 2, blocks := HoonMap.put (HoonMap.put (HoonMap.put gF.blocks gF.bo ⟨[], epi.body.getLast?.toList, epi.fin⟩) (gF.bo + 1) ⟨[], [Pole.hde Tag.mean g2.re body], epi.fin⟩) epil ⟨[], epi.body.dropLast, Termin.brz f (jmp0 gF.bo) (jmp0 (gF.bo + 1))⟩ }) := by
   unfold softEmitRest at hrest
-  rw [if_pos hk] at hrest
+  rw [ite_eq_left hk] at hrest
   unfold softEmitMean at hrest
   rw [haux] at hrest
   dsimp only at hrest

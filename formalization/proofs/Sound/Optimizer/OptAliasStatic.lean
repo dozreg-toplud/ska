@@ -200,7 +200,7 @@ theorem afin_rev_tgt {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} 
     · have hc : x = cut := hgc.resolve_left hg
       subst hc
       simp only [aliasFold] at hm
-      rw [if_neg (fun e => hg e.symm)] at hm
+      rw [ite_eq_right (fun e => hg e.symm)] at hm
       exact absurd hm (awr_del_gone hn)
   obtain ⟨j, hjm, hjx⟩ := hj
   have two : ∀ z o' : Jmp, j ∈ [z, o'] → (x = z.there ∨ x = o'.there) := by
@@ -316,7 +316,7 @@ theorem sst_drop_gone {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g
     (x : Nat) : o ∉ g'.rev x := by
   unfold aliasBlock at h
   dsimp only at h
-  rw [if_pos hd] at h
+  rw [ite_eq_left hd] at h
   obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp h
   obtain ⟨-, n2, n3⟩ := awr_drop o (getJmps b.fin) g.rev hn
   intro hm
@@ -329,7 +329,7 @@ theorem sst_drop_new {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g 
     (h : aliasBlock pick nargs bl g o = some g') (hd : g.rev o = [] ∧ o ≠ 0) : g'.new = g.new := by
   unfold aliasBlock at h
   dsimp only at h
-  rw [if_pos hd] at h
+  rw [ite_eq_left hd] at h
   obtain ⟨b, -, rfl⟩ := Option.map_eq_some_iff.mp h
   rfl
 
@@ -390,7 +390,7 @@ theorem sst_not_pre {pre l : List Nat} {o x : Nat} (hnd : (pre ++ o :: l).Nodup)
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp hnd).2.2 o h' o List.mem_cons_self rfl
   intro hx
   rcases List.mem_append.mp hx with hx | hx
-  · rw [idxOf_pre hopre, List.idxOf_append, if_pos hx] at hlt
+  · rw [idxOf_pre hopre, List.idxOf_append, ite_eq_left hx] at hlt
     have := List.idxOf_lt_length_of_mem hx
     omega
   · rw [List.mem_singleton] at hx; rw [hx] at hlt; exact Nat.lt_irrefl _ hlt
@@ -434,7 +434,7 @@ theorem sst_start {bl : Map Blob} (hS : AliasSSAB bl) {nargs : Nat} {pre l : Lis
     fun d hn hc => awi_self hS ht hI.oldw hc (fun h => hn (Or.inl h))
   have hparold : ∀ x ∈ b.par, ClR bl x → g.old x = x := fun x hx hc => awi_self hS ht hI.oldw hc (npar x hx)
   by_cases h0 : g.rev o = []
-  · rw [if_pos h0] at hst
+  · rw [ite_eq_left h0] at hst
     cases hst
     rw [h0] at him hed
     simp only [aliasStartImms, Option.some.injEq] at him
@@ -459,7 +459,7 @@ theorem sst_start {bl : Map Blob} (hS : AliasSSAB bl) {nargs : Nat} {pre l : Lis
     · rcases hd with hd | hd
       · exact Or.inl (sst_doneW_defW hd)
       · exact Or.inr hd.1
-  · rw [if_neg h0] at hst
+  · rw [ite_eq_right h0] at hst
     obtain ⟨q, hq⟩ := List.exists_mem_of_ne_nil _ h0
     obtain ⟨hqT, bq, jq, hbq, hjq, hjqo⟩ := hI.rev.sound o q hq
     have hqpre : q ∈ pre := awr_pre ht hqT hbq hjq hjqo
@@ -573,9 +573,9 @@ theorem sst_step {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     obtain ⟨info, imms, b, edges, loc0, rb, rf, e1, e2, e3, e4, e5, e6, e7, e8⟩ := awa_block_parts h hd
     have hab0 := sst_start hS ht hI e3 hR e1 e2 e4 e5
     have hnewo : HoonMap.get g'.new o = some { par := b.par, body := rb.1, fin := rf.1 } := by
-      rw [e8]; simp only [HoonMap.get_put, if_true]
+      rw [e8]; simp only [HoonMap.get_put, ite_true]
     have hnewk : ∀ k, k ≠ o → HoonMap.get g'.new k = HoonMap.get g.new k := fun k hk => by
-      rw [e8]; simp only [HoonMap.get_put, hk, if_false]
+      rw [e8]; simp only [HoonMap.get_put, hk, ite_false]
     have hold' : g'.old = rb.2.old := by rw [e8]
     have hinfo : g'.info o = some rb.2.loc := by rw [e8]; exact as_upd_self _ _ _
     have himms : g'.imms o = some rb.2.imml := by rw [e8]; exact as_upd_self _ _ _

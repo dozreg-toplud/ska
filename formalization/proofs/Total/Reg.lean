@@ -121,19 +121,19 @@ theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
     · obtain ⟨a1, a2, a3⟩ := h1.jmp x b j hx (low x b c hb) hj
       refine ⟨a1, hT1 _ a2, fun y hy h1' h2' => ?_⟩
       show j.there < (if y < g1.bo then lo1 y else lo2 y)
-      rw [if_pos (by omega)]
+      rw [ite_eq_left (by omega)]
       exact a3 y hy h1' h2'
     · obtain ⟨a1, a2, a3⟩ := h2.jmp x b j (by omega) hb hj
       refine ⟨a1, hT2 _ a2, fun y hy h1' h2' => ?_⟩
       show j.there < (if y < g1.bo then lo1 y else lo2 y)
       by_cases c' : y < g1.bo
-      · rw [if_pos c']; exact hcross x b j (by omega) hb hj y hy c' h1'
-      · rw [if_neg c']; exact a3 y (by omega) h1' h2'
+      · rw [ite_eq_left c']; exact hcross x b j (by omega) hb hj y hy c' h1'
+      · rw [ite_eq_right c']; exact a3 y (by omega) h1' h2'
   · intro y hy hy'
     show lo0 ≤ (if y < g1.bo then lo1 y else lo2 y)
     by_cases c : y < g1.bo
-    · rw [if_pos c]; exact h1.lob y hy c
-    · rw [if_neg c]; exact h2.lob y (by omega) hy'
+    · rw [ite_eq_left c]; exact h1.lob y hy c
+    · rw [ite_eq_right c]; exact h2.lob y (by omega) hy'
   · intro x b i r hx hb hr
     by_cases c : x < g1.bo
     · rcases h1.read x b i r hx (low x b c hb) hr with a | a | a | ⟨y, b', hy1, hy2, hy3, hy4⟩
@@ -143,17 +143,17 @@ theorem Reg.app {B lo0 : Nat} {g g1 g2 : Comp.Gen TM} {lo1 lo2 : Nat → Nat}
         · exact Or.inr (Or.inr (Or.inl a))
         · refine Or.inr (Or.inr (Or.inr ⟨y, b', by omega, ?_, hy3, hy4⟩))
           show (if y < g1.bo then lo1 y else lo2 y) ≤ x
-          rw [if_neg (by omega)]; exact hy2
+          rw [ite_eq_right (by omega)]; exact hy2
       · refine Or.inr (Or.inr (Or.inr ⟨y, b', hy1, ?_, up y b' hy3, hy4⟩))
         show (if y < g1.bo then lo1 y else lo2 y) ≤ x
-        rw [if_pos (h1.lab y b' hy3)]; exact hy2
+        rw [ite_eq_left (h1.lab y b' hy3)]; exact hy2
     · rcases h2.read x b i r (by omega) hb hr with a | a | a | ⟨y, b', hy1, hy2, hy3, hy4⟩
       · exact Or.inl a
       · exact Or.inr (Or.inl a)
       · exact Or.inr (Or.inr (Or.inl (hs2 x r (by omega) a)))
       · refine Or.inr (Or.inr (Or.inr ⟨y, b', hy1, ?_, hy3, hy4⟩))
         show (if y < g1.bo then lo1 y else lo2 y) ≤ x
-        rw [if_neg (by omega)]; exact hy2
+        rw [ite_eq_right (by omega)]; exact hy2
   · intro x b r hx hb hr
     by_cases c : x < g1.bo
     · exact hd1 r (h1.defs x b r hx (low x b c hb) hr)
@@ -228,22 +228,22 @@ theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : N
     intro k b' hk hb'
     rw [hget] at hb'
     by_cases c : k = g.bo
-    · rw [if_pos c] at hb'
+    · rw [ite_eq_left c] at hb'
       exact ⟨c, (Option.some.inj hb').symm⟩
-    · rw [if_neg c] at hb'
+    · rw [ite_eq_right c] at hb'
       exact absurd (hl k b' hb') (Nat.not_lt.mpr hk)
-  refine ⟨rfl, rfl, rfl, rfl, rfl, by rw [hget, if_pos rfl],
+  refine ⟨rfl, rfl, rfl, rfl, rfl, by rw [hget, ite_eq_left rfl],
     ⟨?_, Nat.le_succ _, Nat.le_refl _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · intro k hk
     show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _
-    rw [hget, if_neg (Nat.ne_of_lt hk)]
+    rw [hget, ite_eq_right (Nat.ne_of_lt hk)]
   · intro k b' hb'
     have hb'' : HoonMap.get (HoonMap.put g.blocks g.bo b) k = some b' := hb'
     rw [hget] at hb''
     show k < g.bo + 1
     by_cases c : k = g.bo
     · omega
-    · rw [if_neg c] at hb''
+    · rw [ite_eq_right c] at hb''
       exact Nat.lt_succ_of_lt (hl k b' hb'')
   · intro k b' j hk hb' hj'
     obtain ⟨rfl, rfl⟩ := new k b' hk hb'
@@ -279,7 +279,7 @@ theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : N
   · intro k b' j b2 hk hb' hj' hb2
     obtain ⟨rfl, rfl⟩ := new k b' hk hb'
     have hb2' : HoonMap.get (HoonMap.put g.blocks g.bo b') j.there = some b2 := hb2
-    rw [hget, if_neg (Nat.ne_of_lt (hj j hj').1)] at hb2'
+    rw [hget, ite_eq_right (Nat.ne_of_lt (hj j hj').1)] at hb2'
     exact har j hj' b2 hb2'
   · intro k b' j hk hb' ht hj'
     obtain ⟨rfl, rfl⟩ := new k b' hk hb'

@@ -267,9 +267,9 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         (hCG := ⟨(CelLab.emitS_new s (b := ⟨[], [], Termin.hop nf.th⟩) opsCel_nil).same rfl,
           fun q hq => ((hG.cel.entC q hq).emitS_old ((hG.ent q hq).lt hok) ⟨[], [], Termin.hop nf.th⟩).same rfl,
           fun q hq => ((hG.cel.entP q hq).emitS_old ((hG.ent q hq).lt hok) ⟨[], [], Termin.hop nf.th⟩).same rfl⟩)
-        region hok ok' hG rfl rfl (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
-        ⟨_, by rw [pastS_get, if_pos rfl], rfl⟩ rfl rfl rfl
-        (fun x hx => by rw [pastS_tags, if_neg (Nat.ne_of_lt hx)]) rfl (fun r hr => by rw [← eR]; exact hr)
+        region hok ok' hG rfl rfl (fun x hx => by rw [pastS_get, ite_eq_right (Nat.ne_of_lt hx)])
+        ⟨_, by rw [pastS_get, ite_eq_left rfl], rfl⟩ rfl rfl rfl
+        (fun x hx => by rw [pastS_tags, ite_eq_right (Nat.ne_of_lt hx)]) rfl (fun r hr => by rw [← eR]; exact hr)
         (by rw [eR]; exact hG.nodup)
         (by have := hst.lax nf.laz (List.mem_singleton.2 rfl); simpa [laxOK, Sure.bunt, hned, laxIn] using this)
         ⟨trivial, (hst.norm nf.laz (List.mem_singleton.2 rfl)).2⟩
@@ -286,7 +286,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
           (EJ.emit hok _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl),
         (fun hF => by
           obtain ⟨h5, f5, _⟩ := hF.1.newBare hok (sb := pastS s nf.th region) rfl rfl
-            (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+            (fun x hx => by rw [pastS_get, ite_eq_right (Nat.ne_of_lt hx)])
             (fun x b hx hb y hy => by
               rw [pastS_get] at hb
               split at hb
@@ -302,7 +302,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
           exact ⟨⟨g5.1, fun x hx => g5.2.1 x (hx.elim
             (fun h => absurd h (by simp [Sure.bunt, flattenNeed])) Or.inr), g5.2.2⟩, f5⟩),
         Names.newBare hok (sb := pastS s nf.th region) rfl rfl
-          (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
+          (fun x hx => by rw [pastS_get, ite_eq_right (Nat.ne_of_lt hx)])
           (fun x b hx hb y hy => by
             rw [pastS_get] at hb
             split at hb

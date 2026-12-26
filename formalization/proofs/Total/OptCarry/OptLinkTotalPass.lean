@@ -112,42 +112,42 @@ theorem afin_facts (ρ : Nat → Nat) {old : Nat → Nat} {loc : Opt.AInfo} {rev
   | clq s z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · simp only [ha, if_true] at h; cases h
-    · simp only [ha, if_false] at h
+    · simp only [ha, ite_true] at h; cases h
+    · simp only [ha, ite_false] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       obtain ⟨ic, -, rfl⟩ := Option.map_eq_some_iff.mp h
       have hj : Opt.getJmps (Termin.clq s z o') = [z, o'] := rfl
       by_cases c1 : (ic.isCell || ic.cellImm) = true
-      · simp only [c1, if_true]
+      · simp only [c1, ite_true]
         obtain ⟨a1, a2, a3, a4⟩ := afold_facts (ρ := ρ) (rev := rev) (o := o) hz hj (by simp [twoW]) z.there o'.there
           (Or.inl ⟨rfl, rfl⟩) ho
         exact ⟨a1, a2, Nat.le_of_lt a3, a4, fun _ => Or.inr a3⟩
-      · simp only [c1, Bool.false_eq_true, if_false]
+      · simp only [c1, Bool.false_eq_true, ite_false]
         by_cases c2 : (ic.isLoob || ic.atomImm) = true
-        · simp only [c2, if_true]
+        · simp only [c2, ite_true]
           obtain ⟨a1, a2, a3, a4⟩ := afold_facts (ρ := ρ) (rev := rev) (o := o) hz hj (by simp [twoW]) o'.there z.there
             (Or.inr ⟨rfl, rfl⟩) ho
           exact ⟨a1, a2, Nat.le_of_lt a3, a4, fun _ => Or.inr a3⟩
-        · simp only [c2, Bool.false_eq_true, if_false]
+        · simp only [c2, Bool.false_eq_true, ite_false]
           refine ⟨fun j' hj' => ⟨j', hj', rfl, rfl⟩, fun _ j hj => ?_, Nat.le_refl _, Nat.le_refl _, fun e => Or.inl e⟩
           simp only [Opt.getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
           rcases hj with rfl | rfl <;> assumption
   | eqq l rr z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · simp only [ha, if_true] at h; cases h
-    · simp only [ha, if_false] at h
+    · simp only [ha, ite_true] at h; cases h
+    · simp only [ha, ite_false] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       have hj : Opt.getJmps (Termin.eqq l rr z o') = [z, o'] := rfl
       by_cases c1 : old l = old rr
-      · simp only [c1, ne_eq, not_true_eq_false, if_false, Option.some.injEq] at h
+      · simp only [c1, ne_eq, not_true_eq_false, ite_false, Option.some.injEq] at h
         subst h
         obtain ⟨a1, a2, a3, a4⟩ := afold_facts (ρ := ρ) (rev := rev) (o := o) hz hj (by simp [twoW]) z.there o'.there
           (Or.inl ⟨rfl, rfl⟩) ho
         exact ⟨a1, a2, Nat.le_of_lt a3, a4, fun _ => Or.inr a3⟩
-      · simp only [c1, ne_eq, not_false_eq_true, if_true, Option.some.injEq] at h
+      · simp only [c1, ne_eq, not_false_eq_true, ite_true, Option.some.injEq] at h
         subst h
         refine ⟨fun j' hj' => ⟨j', hj', rfl, rfl⟩, fun _ j hj => ?_, Nat.le_refl _, Nat.le_refl _, fun e => Or.inl e⟩
         simp only [Opt.getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -155,8 +155,8 @@ theorem afin_facts (ρ : Nat → Nat) {old : Nat → Nat} {loc : Opt.AInfo} {rev
   | brn s z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · simp only [ha, if_true] at h; cases h
-    · simp only [ha, if_false] at h
+    · simp only [ha, ite_true] at h; cases h
+    · simp only [ha, ite_false] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       have hj : Opt.getJmps (Termin.brn s z o') = [z, o'] := rfl
@@ -178,9 +178,9 @@ theorem afin_facts (ρ : Nat → Nat) {old : Nat → Nat} {loc : Opt.AInfo} {rev
       cases hh : ic.hasImm with
       | none =>
         by_cases hl : ic.isLoob = true
-        · simp only [hl, if_true]
+        · simp only [hl, ite_true]
           exact ⟨(hsame _).1, (hsame _).2, by simp [twoW], by simp [finRk, Opt.getJmps], fun _ => Or.inr (by simp [twoW])⟩
-        · simp only [hl, Bool.false_eq_true, if_false]
+        · simp only [hl, Bool.false_eq_true, ite_false]
           exact ⟨(hsame' _).1, (hsame' _).2, Nat.le_refl _, by simp [finRk, Opt.getJmps], fun e => Or.inl e⟩
       | some v =>
         rcases v with (_ | _ | n) | ⟨a, b⟩
@@ -197,8 +197,8 @@ theorem afin_facts (ρ : Nat → Nat) {old : Nat → Nat} {loc : Opt.AInfo} {rev
   | brz s z o' =>
     simp only [Opt.aliasFin] at h
     by_cases ha : z.args ≠ [] ∨ o'.args ≠ []
-    · simp only [ha, if_true] at h; cases h
-    · simp only [ha, if_false] at h
+    · simp only [ha, ite_true] at h; cases h
+    · simp only [ha, ite_false] at h
       have hz : z.args = [] := Classical.byContradiction fun e => ha (Or.inl e)
       have ho : o'.args = [] := Classical.byContradiction fun e => ha (Or.inr e)
       have hj : Opt.getJmps (Termin.brz s z o') = [z, o'] := rfl
@@ -216,9 +216,9 @@ theorem afin_facts (ρ : Nat → Nat) {old : Nat → Nat} {loc : Opt.AInfo} {rev
       cases hh : ic.hasImm with
       | none =>
         by_cases hc : ic.isCell = true
-        · simp only [hc, if_true]
+        · simp only [hc, ite_true]
           exact ⟨F1.1, F1.2.1, Nat.le_of_lt F1.2.2.1, F1.2.2.2, fun _ => Or.inr F1.2.2.1⟩
-        · simp only [hc, Bool.false_eq_true, if_false]
+        · simp only [hc, Bool.false_eq_true, ite_false]
           exact ⟨hkeep.1, hkeep.2, Nat.le_refl _, by simp [finRk, Opt.getJmps], fun e => Or.inl e⟩
       | some v =>
         by_cases hv : v = Noun.atom 0
@@ -267,7 +267,7 @@ theorem aw_flag {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} : ∀ (l
       have hnone1 : ∀ x ∈ l, HoonMap.get (HoonMap.put g.new o { par := b.par, body := rb.1, fin := rf.1 }) x = none := by
         intro x hx
         have hxo : x ≠ o := fun e => hol (e ▸ hx)
-        rw [HoonMap.get_put, if_neg hxo]
+        rw [HoonMap.get_put, ite_eq_right hxo]
         exact hnone x (List.mem_cons_of_mem _ hx)
       rcases aw_flag l _ g' (List.nodup_cons.mp hnd).2 hnone1 h2 hf with h0 | ⟨x, hx, b2, hb2, hh⟩
       · rcases (afin_facts (fun _ => 0) hrf).2.2.2.2 h0 with h0 | h0

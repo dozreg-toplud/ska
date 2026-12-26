@@ -68,10 +68,10 @@ theorem naryOKBL_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
       intro a ha
       by_cases hab : a = e.b
       · subst hab
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         obtain ⟨nd, h1, h2⟩ := htab.2 nm hinl ha
         rw [h1, h2]
-      · rw [if_neg hab]
+      · rw [ite_eq_right hab]
     have hm' : memberDone (ovr (e.env T) e.b (Drv.tabNeed c e.b)) (sndOf T.code) e.b nm e.keep (Drv.get e.c.sure e.b)
         (Drv.get e.ml e.b) NeedOrd.none = some out := by
       unfold ovr
@@ -83,13 +83,13 @@ theorem naryOKBL_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none)
     · intro a nd hn'
       rw [ovr_need] at hn'
       by_cases hab : a = e.b
-      · rw [if_pos hab] at hn'; rw [hab]; exact hn'
-      · rw [if_neg hab] at hn'; exact htab.1 a nd hab hn'
+      · rw [ite_eq_left hab] at hn'; rw [hab]; exact hn'
+      · rw [ite_eq_right hab] at hn'; exact htab.1 a nd hab hn'
     · refine @envOK_ovr lib' ⟨⟩ gul _ _ _ _ _ (hen e he lib').1.1 (hen e he lib').1.2 (fun n hn' => ?_)
         (cacheOK_sure (hlok e he).c e.b)
       rw [htb'] at hn'
       cases hn'
       exact hcok.nary e.b out.str hg
-    · exact ⟨hrest e he hk rfl out pes S, fun _ => by rw [ovr_need, if_pos rfl]; exact htb'⟩
+    · exact ⟨hrest e he hk rfl out pes S, fun _ => by rw [ovr_need, ite_eq_left rfl]; exact htb'⟩
 
 end Formalization.SkaModel.Total

@@ -152,7 +152,7 @@ theorem leO_uniBoth (t x y : NeedOrd) : LeO t (uniBoth x y) := by
 theorem leO_cons_pair {p q x y : NeedOrd} (hn : ¬(p = NeedOrd.none ∧ q = NeedOrd.none)) (hp : LeO p x)
     (hq : LeO q y) : consOrd x y = NeedOrd.pair x y := by
   unfold consOrd
-  rw [if_neg]
+  rw [ite_eq_right]
   rintro ⟨rfl, rfl⟩
   exact hn ⟨leO_of_none hp, leO_of_none hq⟩
 
@@ -186,7 +186,7 @@ theorem leO_uni : ∀ (a w : NeedOrd), NormO a → NormO w →
     | this => rw [uniOrd, uniOrd]; simp [NormO, ha.1, ha.2]
     | pair p q =>
       rw [uniOrd, uniOrd]; simp only [NormO] at hw
-      simp only [reduceCtorEq, if_false]
+      simp only [reduceCtorEq, ite_false]
       exact ⟨⟨leO_uniBoth _ _ _, leO_uniBoth _ _ _, normO_uniBoth
         ((ihh p ha.1 hw.2.1).1.2.2) ((iht q ha.2 hw.2.2).1.2.2)⟩,
         leO_uniBoth _ _ _, leO_uniBoth _ _ _, normO_uniBoth
@@ -213,7 +213,7 @@ theorem leO_uni : ∀ (a w : NeedOrd), NormO a → NormO w →
     | both h t =>
       simp only [NormO] at hw
       rw [uniOrd, uniOrd]
-      simp only [reduceCtorEq, if_false]
+      simp only [reduceCtorEq, ite_false]
       exact ⟨⟨leO_uniBoth _ _ _, leO_uniBoth _ _ _, normO_uniBoth (ihp h ha.2.1 hw.1).1.2.2 (ihq t ha.2.2 hw.2).1.2.2⟩,
         leO_uniBoth _ _ _, leO_uniBoth _ _ _, normO_uniBoth (ihp h ha.2.1 hw.1).2.2.2 (ihq t ha.2.2 hw.2).2.2.2⟩
     | pair p' q' =>
@@ -239,7 +239,7 @@ theorem leO_uni : ∀ (a w : NeedOrd), NormO a → NormO w →
       have n1 := ihp h ha.2.1 hw.1
       have n2 := ihq t ha.2.2 hw.2
       rw [uniOrd, uniOrd]
-      simp only [reduceCtorEq, if_false]
+      simp only [reduceCtorEq, ite_false]
       rw [leO_cons_pair ha.1 n1.2.1 n2.2.1]
       have hN : NormO (NeedOrd.pair (uniOrd h p) (uniOrd t q)) :=
         ⟨fun hh => ha.1 ⟨leO_of_none (hh.1 ▸ n1.2.1), leO_of_none (hh.2 ▸ n2.2.1)⟩, n1.2.2.2, n2.2.2.2⟩
@@ -256,7 +256,7 @@ theorem leO_uni : ∀ (a w : NeedOrd), NormO a → NormO w →
       have n1 := ihh p ha.1 hw.2.1
       have n2 := iht q ha.2 hw.2.2
       rw [uniOrd, uniOrd]
-      simp only [reduceCtorEq, if_false]
+      simp only [reduceCtorEq, ite_false]
       rw [leO_cons_pair hw.1 n1.1.2.1 n2.1.2.1]
       have hN : NormO (NeedOrd.pair (uniOrd h p) (uniOrd t q)) :=
         ⟨fun hh => hw.1 ⟨leO_of_none (hh.1 ▸ n1.1.2.1), leO_of_none (hh.2 ▸ n2.1.2.1)⟩, n1.1.2.2, n2.1.2.2⟩
@@ -337,19 +337,19 @@ theorem laxSt_whole {s : NeedOrd} (h : IsWhole s) : IsWhole (laxSt s) := by
 /-- `+lax-ord` gives `%none` only for `%none`. -/
 theorem laxOrd_ne_none {s : NeedOrd} (a b : Lay) (hn : s ≠ NeedOrd.none) : laxOrd s a b ≠ NeedOrd.none := by
   by_cases ht : s = NeedOrd.this
-  · rw [laxOrd]; simp only [dif_neg hn, dif_pos ht, ite_self]; simp
+  · rw [laxOrd]; simp only [dite_eq_right hn, dite_eq_left ht, ite_self]; simp
   obtain ⟨L, hL⟩ : ∃ L, L = laxOrd s a b := ⟨_, rfl⟩
   rw [← hL]
   rw [laxOrd] at hL
-  simp only [dif_neg hn, dif_neg ht] at hL
+  simp only [dite_eq_right hn, dite_eq_right ht] at hL
   generalize ha' : (if a = Lay.x then b else a) = a' at hL
   generalize hb' : (if b = Lay.x then a' else b) = b' at hL
   by_cases h1 : a' = Lay.x
-  · rw [if_pos h1] at hL; rw [hL]; simp
-  rw [if_neg h1] at hL
+  · rw [ite_eq_left h1] at hL; rw [hL]; simp
+  rw [ite_eq_right h1] at hL
   by_cases h2 : a' = Lay.w ∧ b' = Lay.w
-  · rw [if_pos h2] at hL; rw [hL]; simp
-  rw [if_neg h2] at hL
+  · rw [ite_eq_left h2] at hL; rw [hL]; simp
+  rw [ite_eq_right h2] at hL
   cases a' with
   | cell ha ta =>
     cases b' with
@@ -357,8 +357,8 @@ theorem laxOrd_ne_none {s : NeedOrd} (a b : Lay) (hn : s ≠ NeedOrd.none) : lax
       have hL' : L = if Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
           then NeedOrd.this else Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) := hL
       by_cases hc : Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
-      · rw [if_pos hc] at hL'; rw [hL']; simp
-      · rw [if_neg hc] at hL'; rw [hL']; exact hc
+      · rw [ite_eq_left hc] at hL'; rw [hL']; simp
+      · rw [ite_eq_right hc] at hL'; rw [hL']; exact hc
     | w => rw [hL]; simp; split <;> simp
     | p => rw [hL]; simp; split <;> simp
     | x => rw [hL]; simp; split <;> simp
@@ -485,15 +485,15 @@ theorem laxOrd_alloc : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
         obtain ⟨L, hL⟩ : ∃ L, L = laxOrd s a b := ⟨_, rfl⟩
         rw [← hL]
         rw [laxOrd] at hL
-        simp only [dif_neg hs, dif_neg ht] at hL
+        simp only [dite_eq_right hs, dite_eq_right ht] at hL
         generalize ha' : (if a = Lay.x then b else a) = a' at hL
         generalize hb' : (if b = Lay.x then a' else b) = b' at hL
         by_cases h1 : a' = Lay.x
-        · rw [if_pos h1] at hL; rw [hL]; simp
-        rw [if_neg h1] at hL
+        · rw [ite_eq_left h1] at hL; rw [hL]; simp
+        rw [ite_eq_right h1] at hL
         by_cases h2 : a' = Lay.w ∧ b' = Lay.w
-        · rw [if_pos h2] at hL; rw [hL]; simp
-        rw [if_neg h2] at hL
+        · rw [ite_eq_left h2] at hL; rw [hL]; simp
+        rw [ite_eq_right h2] at hL
         cases a' with
         | cell ha ta =>
           cases b' with
@@ -501,8 +501,8 @@ theorem laxOrd_alloc : ∀ (n : Nat) (s : NeedOrd) (a b : Lay), s.size ≤ n →
             have hL' : L = if Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
                 then NeedOrd.this else Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) := hL
             by_cases hc : Compiler.consOrd (laxOrd (laxSh s) ha hb) (laxOrd (laxSt s) ta tb) = NeedOrd.none
-            · rw [if_pos hc] at hL'; rw [hL']; simp
-            · rw [if_neg hc] at hL'; rw [hL']
+            · rw [ite_eq_left hc] at hL'; rw [hL']; simp
+            · rw [ite_eq_right hc] at hL'; rw [hL']
               unfold Compiler.consOrd at hc ⊢
               split
               · simp

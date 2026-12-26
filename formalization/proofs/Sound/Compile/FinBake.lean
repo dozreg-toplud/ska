@@ -70,7 +70,7 @@ theorem fillNeed_same (f : Form) (n : Need) (v : Noun) {m m' a : Regs}
 
 theorem consNeed_pair' {a b : Need} (h : ¬(a = Need.none ∧ b = Need.none)) : consNeed a b = Need.pair a b := by
   unfold consNeed
-  rw [if_neg h]
+  rw [ite_eq_right h]
 
 theorem bakeTest_true {fits : Noun → Option Bool} {k : Sock} (h : bakeTest fits k = some true) :
     ∃ c d, k = Sock.mk c d ∧ Ca.all c = true ∧ fits d = some true := by
@@ -79,8 +79,8 @@ theorem bakeTest_true {fits : Noun → Option Bool} {k : Sock} (h : bakeTest fit
   | mk c d =>
     simp only [bakeTest] at h
     by_cases hc : Ca.all c = true
-    · rw [if_pos hc] at h; exact ⟨c, d, rfl, hc, h⟩
-    · rw [if_neg hc] at h; cases h
+    · rw [ite_eq_left hc] at h; exact ⟨c, d, rfl, hc, h⟩
+    · rw [ite_eq_right hc] at h; cases h
 
 /-- The head of a wholly known sock on a cell is wholly known. -/
 theorem hed_all {c : Cape} (a b : Noun) (h : Ca.all c = true) :
@@ -327,7 +327,7 @@ theorem bake_none_known : ∀ (ned : Need) (k : Sock) (imm i : List (Nat × Noun
       | true => exact bake_whole_known ht
       | false =>
         rw [ht] at h
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases hp : bakeGo p (So.hed k) imm with
         | none => rw [hp] at h; cases h
         | some l =>
@@ -357,7 +357,7 @@ theorem bake_none_known : ∀ (ned : Need) (k : Sock) (imm i : List (Nat × Noun
       | true => exact bake_whole_known ht
       | false =>
         rw [ht] at h
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases hp : bakeGo hh (So.hed k) imm with
         | none => rw [hp] at h; cases h
         | some l =>
@@ -394,12 +394,12 @@ theorem bakeGo_inv {ned : Need} {k : Sock} {imm : List (Nat × Noun)} {res : Nee
       rw [ht] at h
       cases fit with
       | true =>
-        simp only [Option.bind_some, if_true] at h
+        simp only [Option.bind_some, ite_true] at h
         cases ha : bakeAll Need.none k imm with
         | none => rw [ha] at h; cases h
         | some i => rw [ha] at h; cases h; exact Or.inl ⟨rfl, i, rfl, rfl⟩
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases h; exact Or.inr ⟨rfl, rfl⟩
   | this r =>
     simp only [bakeGo] at h
@@ -409,12 +409,12 @@ theorem bakeGo_inv {ned : Need} {k : Sock} {imm : List (Nat × Noun)} {res : Nee
       rw [ht] at h
       cases fit with
       | true =>
-        simp only [Option.bind_some, if_true] at h
+        simp only [Option.bind_some, ite_true] at h
         cases ha : bakeAll (Need.this r) k imm with
         | none => rw [ha] at h; cases h
         | some i => rw [ha] at h; cases h; exact Or.inl ⟨rfl, i, rfl, rfl⟩
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases h; exact Or.inr ⟨rfl, rfl⟩
   | lax g r hh t =>
     simp only [bakeGo] at h
@@ -424,12 +424,12 @@ theorem bakeGo_inv {ned : Need} {k : Sock} {imm : List (Nat × Noun)} {res : Nee
       rw [ht] at h
       cases fit with
       | true =>
-        simp only [Option.bind_some, if_true] at h
+        simp only [Option.bind_some, ite_true] at h
         cases ha : bakeAll (Need.lax g r hh t) k imm with
         | none => rw [ha] at h; cases h
         | some i => rw [ha] at h; cases h; exact Or.inl ⟨rfl, i, rfl, rfl⟩
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases h
   | pair p q =>
     simp only [bakeGo] at h
@@ -439,12 +439,12 @@ theorem bakeGo_inv {ned : Need} {k : Sock} {imm : List (Nat × Noun)} {res : Nee
       rw [ht] at h
       cases fit with
       | true =>
-        simp only [Option.bind_some, if_true] at h
+        simp only [Option.bind_some, ite_true] at h
         cases ha : bakeAll (Need.pair p q) k imm with
         | none => rw [ha] at h; cases h
         | some i => rw [ha] at h; cases h; exact Or.inl ⟨rfl, i, rfl, rfl⟩
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases hp : bakeGo p (So.hed k) imm with
         | none => rw [hp] at h; cases h
         | some l =>
@@ -464,12 +464,12 @@ theorem bakeGo_inv {ned : Need} {k : Sock} {imm : List (Nat × Noun)} {res : Nee
       rw [ht] at h
       cases fit with
       | true =>
-        simp only [Option.bind_some, if_true] at h
+        simp only [Option.bind_some, ite_true] at h
         cases ha : bakeAll (Need.both r hh t) k imm with
         | none => rw [ha] at h; cases h
         | some i => rw [ha] at h; cases h; exact Or.inl ⟨rfl, i, rfl, rfl⟩
       | false =>
-        simp only [Option.bind_some, Bool.false_eq_true, if_false] at h
+        simp only [Option.bind_some, Bool.false_eq_true, ite_false] at h
         cases hp : bakeGo hh (So.hed k) imm with
         | none => rw [hp] at h; cases h
         | some l =>
@@ -483,8 +483,8 @@ theorem bakeGo_inv {ned : Need} {k : Sock} {imm : List (Nat × Noun)} {res : Nee
             refine Or.inr ⟨rfl, l, rr, hp, hq, ?_⟩
             rw [← h]
             by_cases hcn : l.1 = Need.none ∧ rr.1 = Need.none
-            · rw [if_pos hcn, hcn.1, hcn.2]; rfl
-            · rw [if_neg hcn, consNeed_pair' hcn]
+            · rw [ite_eq_left hcn, hcn.1, hcn.2]; rfl
+            · rw [ite_eq_right hcn, consNeed_pair' hcn]
 
 /-- The residual need names no register that the need does not name. -/
 theorem bake_sub : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res : Need × List (Nat × Noun)),
@@ -515,10 +515,10 @@ theorem bake_sub : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res :
     · obtain ⟨l, rr, hp, hq, rfl⟩ := hr
       have hx' : x ∈ flattenNeed (if l.1 = Need.none ∧ rr.1 = Need.none then Need.this r else Need.both r l.1 rr.1) := hx
       by_cases hcn : l.1 = Need.none ∧ rr.1 = Need.none
-      · rw [if_pos hcn] at hx'
+      · rw [ite_eq_left hcn] at hx'
         simp only [flattenNeed, List.mem_singleton] at hx'
         simp [flattenNeed, hx']
-      · rw [if_neg hcn] at hx'
+      · rw [ite_eq_right hcn] at hx'
         simp only [flattenNeed, List.mem_cons, List.mem_append] at hx' ⊢
         rcases hx' with e | e | e
         · exact Or.inl e
@@ -646,11 +646,11 @@ theorem bake_fill : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res 
           fillNeed whole rr.1 b m1 = some mB := by
         by_cases hcn : l.1 = Need.none ∧ rr.1 = Need.none
         · obtain ⟨a, b, rfl⟩ := bake_cell hp hq hcn.1 hcn.2 hb.1 hn.1 hn.2 hf
-          rw [if_pos hcn] at hm'
+          rw [ite_eq_left hcn] at hm'
           refine ⟨a, b, _, rfl, by rw [hcn.1]; exact fillNeed_none _ _ _, ?_⟩
           rw [hcn.2, fillNeed_none]
           exact hm'
-        · rw [if_neg hcn] at hm'
+        · rw [ite_eq_right hcn] at hm'
           cases subj with
           | atom z => simp [fillNeed] at hm'
           | cell a b =>
@@ -684,8 +684,8 @@ theorem puts_put_comm : ∀ (l : List (Nat × Noun)) (m : Regs) (k : Nat) (v : O
     rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, puts_put_comm l m k v h.2 x, HoonMap.get_put]
     by_cases e1 : x = p.1
     · have e2 : x ≠ k := fun e => h.1 (e ▸ e1.symm ▸ rfl)
-      rw [if_pos e1, if_neg e2, if_pos e1]
-    · rw [if_neg e1, if_neg e1]
+      rw [ite_eq_left e1, ite_eq_right e2, ite_eq_left e1]
+    · rw [ite_eq_right e1, ite_eq_right e1]
 
 /-- With distinct registers, the loads in the order of the ops are the loads in the order of the list. -/
 theorem foldl_puts : ∀ (l : List (Nat × Noun)) (m : Regs), (l.map Prod.fst).Nodup →
@@ -717,7 +717,7 @@ theorem bake_run {g3 g4 : Gen TM} {nedF : Need} {o : Nat} (L : DoneLeaves g3 ned
   have hg4 : g4 = { g3 with blocks := (HoonMap.put g3.blocks o
       ({ b3 with body := (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ b3.body } : Blob)) } := by
     unfold addOps at hadd
-    rw [if_neg (by rw [L.drop]; exact Bool.false_ne_true), hb3] at hadd
+    rw [ite_eq_right (by rw [L.drop]; exact Bool.false_ne_true), hb3] at hadd
     simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at hadd
     exact hadd.symm
   have hops : (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1).map (renPole (unproxy g3.cond)) =
@@ -734,13 +734,13 @@ theorem bake_run {g3 g4 : Gen TM} {nedF : Need} {o : Nat} (L : DoneLeaves g3 ned
       (renBlob (unproxy g3.cond) b3).fin⟩ := by
     rw [get_unpM, hg4]
     show (HoonMap.get (HoonMap.put g3.blocks o _) o).map (renBlob (unproxy g3.cond)) = _
-    rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_left rfl]
     simp only [Option.map_some, renBlob, List.map_append, hops]
   have h4k : ∀ k, k ≠ o → HoonMap.get (unpM g4) k = HoonMap.get (unpM g3) k := by
     intro k hk
     rw [get_unpM, get_unpM, hg4]
     show (HoonMap.get (HoonMap.put g3.blocks o _) k).map (renBlob (unproxy g3.cond)) = _
-    rw [HoonMap.get_put, if_neg hk]
+    rw [HoonMap.get_put, ite_eq_right hk]
   have hnb : ∀ k b, HoonMap.get (unpM g3) k = some b → ∀ t ∈ finTargets b.fin, t ≠ o := by
     intro k b hb t ht e
     rw [get_unpM] at hb

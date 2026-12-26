@@ -53,7 +53,7 @@ theorem addOps_sh {o : Nat} {ops : List Pole} {g g' : Comp.Gen TM} {u : Unit} (h
     (hd : g.drop = false) :
     ∃ b, HoonMap.get g.blocks o = some b ∧ g' = { g with blocks := HoonMap.put g.blocks o (addB ops b) } := by
   unfold addOps at h
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)] at h
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true)] at h
   obtain ⟨b, hb, eb⟩ := Option.map_eq_some_iff.mp h
   cases eb
   exact ⟨b, hb, rfl⟩
@@ -64,7 +64,7 @@ theorem proxy_sh {r o p : Nat} {g g' : Comp.Gen TM} (h : proxy r o g = some (p, 
   have h' : (if g.drop = true then some (g.re, { g with re := g.re + 1 })
       else (HoonMap.get g.tags o).map fun tag =>
         (g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) })) = some (p, g') := h
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)] at h'
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true)] at h'
   obtain ⟨tag, -, et⟩ := Option.map_eq_some_iff.mp h'
   cases et
   exact ⟨rfl, tag, rfl⟩
@@ -73,7 +73,7 @@ theorem emit_sh {b : Blob} {o : Nat} {g g' : Comp.Gen TM} (h : emit b g = some (
     o = g.bo ∧ g' = { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } := by
   have e' : some (g.bo, (if g.drop = true then { g with bo := g.bo + 1 }
       else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := h
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)] at e'
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true)] at e'
   cases e'
   exact ⟨rfl, rfl⟩
 
@@ -108,14 +108,14 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
       let ops ← kernNeed src ned
       addOps l ops) g1 = some (u, g') := h
   by_cases hn : ned = Need.none
-  · rw [if_pos hn] at h
+  · rw [ite_eq_left hn] at h
     cases h
     obtain ⟨rfl, hs⟩ := noL hn
     refine ⟨[], r, [], ⟨fun k => ?_, Or.inl ⟨rfl, c1⟩, ?_, List.nodup_nil, fun x hx => (nomatch hx), trivial,
       hre1, d1⟩⟩
     · rw [b1, map_addB_nil]; split <;> rfl
     · rw [hs]; exact List.Perm.refl _
-  · rw [if_neg hn] at h
+  · rw [ite_eq_right hn] at h
     obtain ⟨u2, g2, e2, hB⟩ := bindC_some h
     obtain ⟨b, hb, hg2⟩ := addOps_sh e2 (d1.trans hd)
     subst hg2
@@ -138,7 +138,7 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
     have rd : RdP (· = src) (ops ++ lop) :=
       RdP.append rdK (RdP.mono (fun x hx => Or.inl (pmK.symm.subset (List.mem_append_left _ hx))) rdL)
     by_cases ho : l = o
-    · rw [if_pos ho] at e3
+    · rw [ite_eq_left ho] at e3
       cases e3
       have d3 : g1.drop = false := d1.trans hd
       obtain ⟨b4', hb4, hg'⟩ := addOps_sh hD (d4.trans d3)
@@ -146,7 +146,7 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
       have hb4'' : b4' = addB lop b := by
         rw [b4] at hb4
         have : HoonMap.get (HoonMap.put g1.blocks l (addB lop b)) l = some b4' := hb4
-        rw [HoonMap.get_put, if_pos rfl] at this
+        rw [HoonMap.get_put, ite_eq_left rfl] at this
         exact (Option.some.inj this).symm
       subst hb4''
       have hre4' : g1.re ≤ g4.re := hre4
@@ -159,8 +159,8 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
           HoonMap.get (HoonMap.put g1.blocks l (addB lop b)) k) = _
         by_cases hk : k = l
         · subst hk
-          rw [if_pos rfl, if_pos rfl, ← b1, hb, addB_addB]; rfl
-        · rw [if_neg hk, if_neg hk, HoonMap.get_put, if_neg hk, b1]
+          rw [ite_eq_left rfl, ite_eq_left rfl, ← b1, hb, addB_addB]; rfl
+        · rw [ite_eq_right hk, ite_eq_right hk, HoonMap.get_put, ite_eq_right hk, b1]
       have fr : ∀ x ∈ FL ++ FK, g.re ≤ x ∧ x < g4.re ∧ x ≠ r := by
         intro x hx
         rcases List.mem_append.1 hx with hx | hx
@@ -172,7 +172,7 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
       exact ⟨ops ++ lop, r, FL ++ FK, ⟨bl, Or.inl ⟨rfl, c4.trans c1⟩, pm,
         nodup_ranges (b := g1.re) ndL ndK (fun x hx => (frL x hx).2) (fun y hy => (frK y hy).1), fr, rd, re',
         d4.trans (d3.trans hd.symm)⟩⟩
-    · rw [if_neg ho] at e3
+    · rw [ite_eq_right ho] at e3
       obtain ⟨es, tag, hg3⟩ := proxy_sh e3 (d1.trans hd)
       have es' : src = g1.re := es
       subst es'
@@ -183,7 +183,7 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
       have hb4'' : b4' = addB lop b := by
         rw [b4] at hb4
         have : HoonMap.get (HoonMap.put g1.blocks l (addB lop b)) l = some b4' := hb4
-        rw [HoonMap.get_put, if_pos rfl] at this
+        rw [HoonMap.get_put, ite_eq_left rfl] at this
         exact (Option.some.inj this).symm
       subst hb4''
       have hre4' : g1.re + 1 ≤ g4.re := hre4
@@ -196,8 +196,8 @@ theorem kernGate_sh {r o l : Nat} {sur : Sure LS} {g g' : Comp.Gen TM} {u : Unit
           HoonMap.get (HoonMap.put g1.blocks l (addB lop b)) k) = _
         by_cases hk : k = l
         · subst hk
-          rw [if_pos rfl, if_pos rfl, ← b1, hb, addB_addB]; rfl
-        · rw [if_neg hk, if_neg hk, HoonMap.get_put, if_neg hk, b1]
+          rw [ite_eq_left rfl, ite_eq_left rfl, ← b1, hb, addB_addB]; rfl
+        · rw [ite_eq_right hk, ite_eq_right hk, HoonMap.get_put, ite_eq_right hk, b1]
       have cd : ∀ k, HoonMap.get g4.cond k = if k = g1.re then some (r, tag) else HoonMap.get g.cond k := by
         intro k
         rw [c4]
@@ -254,7 +254,7 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
     intro k e hk
     rcases hG.cond with ⟨-, ec⟩ | ⟨hle, -, tag, ht⟩
     · rw [ec]; exact hk
-    · rw [ht, if_neg]
+    · rw [ht, ite_eq_right]
       · exact hk
       · have := h.condLt k e hk; omega
   have cNew : ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨ (k = src ∧ g.re ≤ k ∧ e.1 = r) := by
@@ -263,10 +263,10 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
     · rw [ec] at hk; exact Or.inl hk
     · rw [ht] at hk
       by_cases e1 : k = src
-      · rw [if_pos e1] at hk
+      · rw [ite_eq_left e1] at hk
         cases hk
         exact Or.inr ⟨e1, by omega, rfl⟩
-      · rw [if_neg e1] at hk; exact Or.inl hk
+      · rw [ite_eq_right e1] at hk; exact Or.inl hk
   have cNone : ∀ x, g.re ≤ x → x ≠ src → HoonMap.get g'.cond x = none := by
     intro x hx hne
     have hn : HoonMap.get g.cond x = none := by
@@ -275,12 +275,12 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
       | some e => have := h.condLt x e hc; omega
     rcases hG.cond with ⟨-, ec⟩ | ⟨hle, -, tag, ht⟩
     · rw [ec]; exact hn
-    · rw [ht, if_neg hne]; exact hn
+    · rw [ht, ite_eq_right hne]; exact hn
   have cKeep : ∀ x, x < g.re → HoonMap.get g.cond x = none → HoonMap.get g'.cond x = none := by
     intro x hx hn
     rcases hG.cond with ⟨-, ec⟩ | ⟨hle, -, tag, ht⟩
     · rw [ec]; exact hn
-    · rw [ht, if_neg (by omega)]; exact hn
+    · rw [ht, ite_eq_right (by omega)]; exact hn
   have hre := hG.re
   refine ⟨fun k => ?_, by have := h.re; omega, hG.drop.trans h.drop, fun k e hk => cOld k e (h.condOld k e hk),
     fun k e hk => ?_, fun k e hk => ?_, fun k => ?_, fun k x hx => ?_, fun k k' x hx hx' => ?_, fun k => ?_,
@@ -288,9 +288,9 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
   · rw [hG.blocks]
     by_cases hk : k = l
     · subst hk
-      simp only [if_true]
+      simp only [ite_true]
       rw [h.blocks, map_addB_addB]
-    · simp only [hk, if_false]
+    · simp only [hk, ite_false]
       exact h.blocks k
   · rcases cNew k e hk with h1 | ⟨-, h1, h2⟩
     · exact h.condNew k e h1
@@ -306,7 +306,7 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
       · omega
   · by_cases hk : k = l
     · subst hk
-      simp only [if_true]
+      simp only [ite_true]
       rw [dsts_append]
       have p1 := hG.perm
       have p2 := h.perm k
@@ -316,19 +316,19 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
       have := p2 a
       simp only [List.count_append] at *
       omega
-    · simp only [hk, if_false]
+    · simp only [hk, ite_false]
       exact h.perm k
   · have old : ∀ k, x ∈ FA k → g0.re ≤ x ∧ x < g'.re ∧ HoonMap.get g'.cond x = none := fun k hx => by
       have := h.fresh k x hx
       exact ⟨this.1, by omega, cKeep x this.2.1 this.2.2⟩
     by_cases hk : k = l
     · subst hk
-      simp only [if_true] at hx
+      simp only [ite_true] at hx
       rcases List.mem_append.1 hx with hx | hx
       · exact old k hx
       · have := hG.fresh x hx
         exact ⟨by have := h.re; omega, this.2.1, cNone x this.1 this.2.2⟩
-    · simp only [hk, if_false] at hx
+    · simp only [hk, ite_false] at hx
       exact old k hx
   · have mix : ∀ k, x ∈ FA k → x ∈ F → False := fun k h1 h2 => by
       have := (h.fresh k x h1).2.1
@@ -337,39 +337,39 @@ theorem WSh.step {r l : Nat} {sur : Sure LS} {g0 g g' : Comp.Gen TM} {P : Nat �
     by_cases hk : k = l <;> by_cases hk' : k' = l
     · rw [hk, hk']
     · subst hk
-      simp only [if_true] at hx
-      simp only [hk', if_false] at hx'
+      simp only [ite_true] at hx
+      simp only [hk', ite_false] at hx'
       rcases List.mem_append.1 hx with hx | hx
       · exact h.uniq _ _ x hx hx'
       · exact (mix _ hx' hx).elim
     · subst hk'
-      simp only [hk, if_false] at hx
-      simp only [if_true] at hx'
+      simp only [hk, ite_false] at hx
+      simp only [ite_true] at hx'
       rcases List.mem_append.1 hx' with hx' | hx'
       · exact h.uniq _ _ x hx hx'
       · exact (mix _ hx hx').elim
-    · simp only [hk, if_false] at hx
-      simp only [hk', if_false] at hx'
+    · simp only [hk, ite_false] at hx
+      simp only [hk', ite_false] at hx'
       exact h.uniq _ _ x hx hx'
   · by_cases hk : k = l
     · subst hk
-      simp only [if_true]
+      simp only [ite_true]
       exact nodup_ranges (b := g.re) (h.fnd k) hG.nd (fun x hx => (h.fresh k x hx).2.1) (fun y hy => (hG.fresh y hy).1)
-    · simp only [hk, if_false]
+    · simp only [hk, ite_false]
       exact h.fnd k
   · have up : ∀ x, (x = r ∨ ∃ t, HoonMap.get g.cond x = some (r, t)) →
         (x = r ∨ ∃ t, HoonMap.get g'.cond x = some (r, t)) := fun x hx =>
       hx.imp id fun ⟨t, ht⟩ => ⟨t, cOld x _ ht⟩
     by_cases hk : k = l
     · subst hk
-      simp only [if_true]
+      simp only [ite_true]
       refine RdP.append (RdP.mono (fun x hx => ?_) hG.rd) (RdP.mono (fun x hx => Or.inr (up x hx)) (h.rd k))
       have hx' : x = src := hx
       subst hx'
       rcases hG.cond with ⟨e2, -⟩ | ⟨-, -, tag, ht⟩
       · exact Or.inl e2
-      · exact Or.inr ⟨tag, by rw [ht, if_pos rfl]⟩
-    · simp only [hk, if_false]
+      · exact Or.inr ⟨tag, by rw [ht, ite_eq_left rfl]⟩
+    · simp only [hk, ite_false]
       exact RdP.mono up (h.rd k)
 
 theorem walkEnts_sh {r o : Nat} {g0 : Comp.Gen TM} (hd0 : g0.drop = false) (hr : r < g0.re) :
@@ -404,7 +404,7 @@ theorem kern_sh {o r : Nat} {laz : Lazy LS} {g g' : Comp.Gen TM} (h : kern o laz
   have h : (if g.drop = true then (pure g.re : CM TM Nat) else do
       walkLazy (kernGate g.re o) o laz
       pure g.re) { g with re := g.re + 1 } = some (r, g') := h
-  rw [if_neg (by rw [hd]; exact Bool.false_ne_true)] at h
+  rw [ite_eq_right (by rw [hd]; exact Bool.false_ne_true)] at h
   obtain ⟨u, g3, e3, h⟩ := bindC_some h
   cases h
   unfold walkLazy at e3

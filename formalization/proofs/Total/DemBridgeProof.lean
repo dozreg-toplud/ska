@@ -103,7 +103,7 @@ theorem askedScc_hit {T : Drv.Tab} {n : Nat} {so : List Bell × List Bell} {C : 
       rw [delKey_nary_ne C (fun e => hkX (by rw [← e]; exact hb))]
       exact List.all_eq_true.mp hall b hb
   unfold Drv.compileScc at hk2
-  rw [if_pos hall'] at hk2
+  rw [ite_eq_left hall'] at hk2
   cases hk2
 
 theorem compileScc_hitC {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : Drv.Cache} {log : List Drv.Ev}
@@ -111,7 +111,7 @@ theorem compileScc_hitC {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : 
     (hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true)
     (h : Drv.compileScc T fuel scc order c log = some r) : r.2.1 = c := by
   unfold Drv.compileScc at h
-  rw [if_pos hall] at h
+  rw [ite_eq_left hall] at h
   cases h
   rfl
 
@@ -376,7 +376,7 @@ theorem wanted_char {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U c'
             have hany := hmem x (hS.self x) (n2 x (hS.self x)) hXn
             have hka : k ∈ askedScc T m (S x) C :=
               List.mem_filter.mpr ⟨n8 k hk, asked_of_node hS hCU hXn hXs n6 n4 n5 n7 (n9 k hk)⟩
-            rw [wanted_cons, if_pos hany]
+            rw [wanted_cons, ite_eq_left hany]
             exact List.mem_append_right _ (List.mem_append_left _ hka)
 
 /-! ## (DEM-BRIDGE) -/
@@ -421,7 +421,7 @@ theorem bridge {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         rcases w2 k (by rw [hc]; rfl) with h | h
         · rw [h]; rfl
         · rw [decide_eq_true h]; exact Bool.or_true _
-      rw [if_pos hcond, b1.1 k s hc]
+      rw [ite_eq_left hcond, b1.1 k s hc]
     | none =>
       by_cases hcond : ((Drv.get c0.nary k).isSome || decide (k ∈ wanted E (S b).1)) = true
       · exfalso
@@ -430,15 +430,15 @@ theorem bridge {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
           rw [hc] at this; cases this
         · have := w1 k (of_decide_eq_true h)
           rw [hc] at this; cases this
-      · rw [if_neg hcond]
+      · rw [ite_eq_right hcond]
   · show Drv.get c'.sure k = Drv.get (U.sure.filter fun p => (Drv.get c0.sure p.1).isSome ||
       decide (p.1 ∈ wanted E (S b).1)) k
     rw [get_filter_key (fun x => (Drv.get c0.sure x).isSome || decide (x ∈ wanted E (S b).1)) U.sure k]
     by_cases hs : (Drv.get c'.nary k).isSome = true
     · have e1 : Drv.get U.sure k = Drv.get c'.sure k := b1.2 k (Or.inl hs)
       by_cases hcond : ((Drv.get c0.sure k).isSome || decide (k ∈ wanted E (S b).1)) = true
-      · rw [if_pos hcond, e1]
-      · rw [if_neg hcond, ← e1]
+      · rw [ite_eq_left hcond, e1]
+      · rw [ite_eq_right hcond, ← e1]
         have hc2 : ¬ k ∈ wanted E (S b).1 := fun hk => hcond (by rw [decide_eq_true hk]; exact Bool.or_true _)
         have hc0 : (Drv.get c0.nary k).isSome = true := (w2 k hs).resolve_right hc2
         rw [hle0.2 k (Or.inl hc0)]
@@ -458,6 +458,6 @@ theorem bridge {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
         rcases Bool.or_eq_true_iff.mp hcond with h | h
         · rw [hc0] at h; cases h
         · exact hs (w1 k (of_decide_eq_true h))
-      rw [if_neg hcond, hc']
+      rw [ite_eq_right hcond, hc']
 
 end Formalization.SkaModel.Total

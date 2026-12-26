@@ -382,25 +382,25 @@ theorem rj_cases {bl : Map Blob} {n : Nat} {j j' : Jmp} (h : Opt.rewriteJump bl 
       nex.fin = Termin.hop t ∧ t.args = [] ∧ Opt.rewriteJump bl n t = some j' := by
   simp only [Opt.rewriteJump] at h
   by_cases ha : j.args = []
-  · simp only [ha, ne_eq, not_true_eq_false, if_false] at h
+  · simp only [ha, ne_eq, not_true_eq_false, ite_false] at h
     obtain ⟨nex, hnex, h⟩ := Option.bind_eq_some_iff.1 h
     by_cases hp : nex.par = []
     · by_cases hb : nex.body = []
-      · simp only [hp, hb, ne_eq, not_true_eq_false, if_false] at h
+      · simp only [hp, hb, ne_eq, not_true_eq_false, ite_false] at h
         cases e : nex.fin with
         | hop t =>
           simp only [e] at h
           by_cases hta : t.args = []
-          · simp only [hta, ne_eq, not_true_eq_false, if_false] at h
+          · simp only [hta, ne_eq, not_true_eq_false, ite_false] at h
             exact Or.inr ⟨nex, t, ha, hnex, hp, e, hta, h⟩
-          · simp only [hta, ne_eq, not_false_eq_true, if_true, Option.some.injEq] at h
+          · simp only [hta, ne_eq, not_false_eq_true, ite_true, Option.some.injEq] at h
             exact Or.inl h.symm
         | _ => simp only [e, Option.some.injEq] at h; exact Or.inl h.symm
-      · simp only [hp, hb, ne_eq, not_true_eq_false, not_false_eq_true, if_false, if_true,
+      · simp only [hp, hb, ne_eq, not_true_eq_false, not_false_eq_true, ite_false, ite_true,
           Option.some.injEq] at h
         exact Or.inl h.symm
     · simp [hp] at h
-  · simp only [ha, ne_eq, not_false_eq_true, if_true, Option.some.injEq] at h
+  · simp only [ha, ne_eq, not_false_eq_true, ite_true, Option.some.injEq] at h
     exact Or.inl h.symm
 
 theorem rh_cases {bl : Map Blob} {rd : Nat → List Nat} {n : Nat} {j j' : Jmp}
@@ -411,19 +411,19 @@ theorem rh_cases {bl : Map Blob} {rd : Nat → List Nat} {n : Nat} {j j' : Jmp}
   simp only [Opt.rewriteHop] at h
   obtain ⟨nex, hnex, h⟩ := Option.bind_eq_some_iff.1 h
   by_cases hb : nex.body = []
-  · simp only [hb, ne_eq, not_true_eq_false, if_false] at h
+  · simp only [hb, ne_eq, not_true_eq_false, ite_false] at h
     cases e : nex.fin with
     | hop t =>
       simp only [e] at h
       by_cases hp : (nex.par.all fun p => (rd p).all (· = j.there)) = true
-      · simp only [hp, Bool.not_true, Bool.false_eq_true, if_false] at h
+      · simp only [hp, Bool.not_true, Bool.false_eq_true, ite_false] at h
         obtain ⟨s, hs, h⟩ := Option.bind_eq_some_iff.1 h
         exact Or.inr ⟨nex, t, s, hnex, e, hs, h⟩
       · simp only [Bool.not_eq_true] at hp
-        simp only [hp, Bool.not_false, if_true, Option.some.injEq] at h
+        simp only [hp, Bool.not_false, ite_true, Option.some.injEq] at h
         exact Or.inl h.symm
     | _ => simp only [e, Option.some.injEq] at h; exact Or.inl h.symm
-  · simp only [hb, ne_eq, not_false_eq_true, if_true, Option.some.injEq] at h
+  · simp only [hb, ne_eq, not_false_eq_true, ite_true, Option.some.injEq] at h
     exact Or.inl h.symm
 
 /-- A jump to a block with its arity. -/

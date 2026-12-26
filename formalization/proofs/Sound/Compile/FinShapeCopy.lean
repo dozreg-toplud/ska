@@ -207,12 +207,12 @@ theorem last_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.mo)
     rw [List.filter_cons, List.filter_cons]
     by_cases hx : x.o = k
     · have he := hiff.2 hx
-      rw [if_pos (beq_iff_eq.2 he), if_pos (beq_iff_eq.2 hx), List.getLast?_cons, List.getLast?_cons]
+      rw [ite_eq_left (beq_iff_eq.2 he), ite_eq_left (beq_iff_eq.2 hx), List.getLast?_cons, List.getLast?_cons]
       rcases ih with ⟨a1, a2⟩ | ⟨m, xm, a1, a2, a3⟩
       · rw [a1, a2]; exact Or.inr ⟨e, x, rfl, rfl, ⟨h1, h2, h3, h4, h5, h6⟩, he, hx⟩
       · rw [a1, a2]; exact Or.inr ⟨m, xm, rfl, rfl, a3⟩
     · have he : ¬ e.o = i := fun ei => hx (hiff.1 ei)
-      rw [if_neg (fun hb => he (beq_iff_eq.1 hb)), if_neg (fun hb => hx (beq_iff_eq.1 hb))]
+      rw [ite_eq_right (fun hb => he (beq_iff_eq.1 hb)), ite_eq_right (fun hb => hx (beq_iff_eq.1 hb))]
       exact ih
   | soft e blk c h1 hne hms hall hpcs hned hlok _ _ _ ih =>
     have he : ¬ e.o = i := fun ei => by rw [ei, hi] at h1; cases h1
@@ -220,7 +220,7 @@ theorem last_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.mo)
       obtain ⟨p, hp, _⟩ := (hall x hx).1
       rw [beq_iff_eq.1 hb, hk] at hp; cases hp)
     unfold lastE at ih ⊢
-    rw [List.filter_cons, if_neg (fun hb => he (beq_iff_eq.1 hb)), List.filter_append, hblk, List.nil_append]
+    rw [List.filter_cons, ite_eq_right (fun hb => he (beq_iff_eq.1 hb)), List.filter_append, hblk, List.nil_append]
     exact ih
 
 /-- An identifier that is not soft is in the `laze` exactly where its block is in the lazy need. -/
@@ -297,10 +297,10 @@ theorem mergeEnt_inv {idx : TM (LazyEnt LS)} {x x' m : LazyEnt LS} {g g' : Comp.
   rw [hg] at h
   dsimp only at h
   by_cases hw : x.way ≠ m.way
-  · rw [if_pos hw] at h
+  · rw [ite_eq_left hw] at h
     have h' : (Option.none : Option (LazyEnt LS × Comp.Gen TM)) = some (x', g') := h
     cases h'
-  · rw [if_neg hw] at h
+  · rw [ite_eq_right hw] at h
     obtain ⟨⟨ned, ops⟩, gC, e1, h⟩ := bindC_some h
     obtain ⟨u, g2, e2, h⟩ := bindC_some h
     have h' : (entNe (⟨x.o, x.way, ⟨ned, HoonSet.uni x.sure.lok m.sure.lok⟩⟩ : LazyEnt LS)).map
@@ -310,8 +310,8 @@ theorem mergeEnt_inv {idx : TM (LazyEnt LS)} {x x' m : LazyEnt LS} {g g' : Comp.
     have e3' : (if sureEmpty (⟨ned, HoonSet.uni x.sure.lok m.sure.lok⟩ : Sure LS) = true then Option.none
         else some (⟨x.o, x.way, ⟨ned, HoonSet.uni x.sure.lok m.sure.lok⟩⟩ : LazyEnt LS)) = some x' := e3
     by_cases hs : sureEmpty (⟨ned, HoonSet.uni x.sure.lok m.sure.lok⟩ : Sure LS) = true
-    · rw [if_pos hs] at e3'; cases e3'
-    · rw [if_neg hs] at e3'
+    · rw [ite_eq_left hs] at e3'; cases e3'
+    · rw [ite_eq_right hs] at e3'
       cases e3'
       exact ⟨Classical.not_not.1 hw, ned, ops, gC, e1, addOps_bo e2, by simpa using hs, rfl⟩
 
@@ -388,7 +388,7 @@ theorem merge_rel {sofs : LS} {ρ : Rens} (hmo : Ren1 ρ.mo) (hmf : Ren1 ρ.mf) 
       · obtain ⟨A', eA, BA, f1, f2, f3, f4, f5⟩ := ih _ _ r' hst hNr e2
         have eM : lazeMergeEnt sofs A2 e = some e := by
           unfold lazeMergeEnt
-          rw [if_neg (by rw [h1]; exact Bool.false_ne_true), a1]
+          rw [ite_eq_right (by rw [h1]; exact Bool.false_ne_true), a1]
         refine ⟨e :: A', ?_, BlkE.one e _ h1 h2 h3 h4 h5 h6 BA, f1, f2, f3, fun b hb hne => ?_, fun y hy => ?_⟩
         · rw [List.mapM_cons, eM, eA]; rfl
         · rcases List.mem_cons.1 hb with rfl | hb
@@ -426,10 +426,10 @@ theorem merge_rel {sofs : LS} {ρ : Rens} (hmo : Ren1 ρ.mo) (hmf : Ren1 ρ.mf) 
         have eMg : lazeMergeEnt sofs A2 e = some (⟨e.o, e.way,
             ⟨uniOrd e.sure.ned m.sure.ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩ : LazeEnt LS) := by
           unfold lazeMergeEnt
-          rw [if_neg (by rw [h1]; exact Bool.false_ne_true), a1]
+          rw [ite_eq_right (by rw [h1]; exact Bool.false_ne_true), a1]
           show (if e.way ≠ m.way then Option.none else lazeEntNe (⟨e.o, e.way,
             ⟨uniOrd e.sure.ned m.sure.ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩ : LazeEnt LS)) = _
-          rw [if_neg (fun hne => hne ew)]
+          rw [ite_eq_right (fun hne => hne ew)]
           show (if sureEmptyO (⟨uniOrd e.sure.ned m.sure.ned, HoonSet.uni e.sure.lok m.sure.lok⟩ : SureO LS) = true
             then Option.none else some (⟨e.o, e.way,
               ⟨uniOrd e.sure.ned m.sure.ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩ : LazeEnt LS)) = _
@@ -458,7 +458,7 @@ theorem merge_rel {sofs : LS} {ρ : Rens} (hmo : Ren1 ρ.mo) (hmf : Ren1 ρ.mf) 
       (fun y hy => hN y (List.mem_cons_of_mem _ hy)) e2
     have eM : lazeMergeEnt sofs A2 e = some e := by
       unfold lazeMergeEnt
-      rw [if_pos g1]
+      rw [ite_eq_left g1]
     refine ⟨e :: A', ?_, BlkE.soft e blk c g1 g2 g3 g4 g5 g6 g7 g8 g9 BA, f1, f2, f3, fun b hb hne => ?_,
       fun y hy => ?_⟩
     · rw [List.mapM_cons, eM, eA]; rfl
@@ -499,7 +499,7 @@ theorem filter_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.m
         obtain ⟨b, hb, hbe⟩ := hx
         have : x.o ∈ B1.map (fun e : LazyEnt LS => e.o) := List.mem_map.2 ⟨b, hb, hbe⟩
         simp [this]
-      rw [hc1, hc2, if_neg Bool.false_ne_true, if_neg Bool.false_ne_true]
+      rw [hc1, hc2, ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true]
       exact ihh
     · have hc1 : (!((A1.any fun y => y.o == e.o) && !sofsHas sofs e.o)) = true := by
         have : (A1.any fun y => y.o == e.o) = false := by
@@ -513,7 +513,7 @@ theorem filter_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.m
           obtain ⟨b, hb, hbe⟩ := List.mem_map.1 hm
           exact hx ⟨b, hb, hbe⟩
         simp [this]
-      rw [hc1, hc2, if_pos rfl, if_pos rfl]
+      rw [hc1, hc2, ite_eq_left rfl, ite_eq_left rfl]
       exact BlkE.one e x g1 g2 g3 g4 g5 g6 ihh
   | soft e blk c g1 g2 g3 g4 g5 g6 g7 g8 g9 _ ih =>
     intro hsoft
@@ -529,7 +529,7 @@ theorem filter_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.m
         obtain ⟨y, hy, hye⟩ := List.mem_map.1 hm
         exact hsoft b (List.mem_append_left _ hb) (by rw [hp]; simp) y hy hye
       simp [this]
-    rw [hc1, if_pos rfl, hblk]
+    rw [hc1, ite_eq_left rfl, hblk]
     exact BlkE.soft e blk c g1 g2 g3 g4 g5 g6 g7 g8 g9 ihh
 
 /-! ## The step law -/
@@ -566,30 +566,30 @@ theorem copy_rel {sofs : LS} {ρ : Rens} (hmo : Ren1 ρ.mo) (hmf : Ren1 ρ.mf) {
   unfold lazeCopy
   dsimp only
   by_cases c2 : z2.ents.isEmpty = true
-  · rw [if_pos c2] at hrun
+  · rw [ite_eq_left c2] at hrun
     have hrun' : some ((⟨⟨ned, HoonSet.uni z1.sure.lok z2.sure.lok⟩, z1.ents⟩ : Lazy LS),
         (⟨g2, st.soft, st.sofp⟩ : GenSf TM)) = some (z, st') := hrun
     cases hrun'
-    rw [if_pos (by rw [em2]; exact c2)]
+    rw [ite_eq_left (by rw [em2]; exact c2)]
     exact ⟨_, rfl, ⟨nS, lS, h1.ents⟩, rfl, rfl, hbo, fun y hy =>
       ⟨⟨y, List.mem_append_left _ hy, rfl⟩, Or.inr (List.mem_append_left _ hy)⟩⟩
-  · rw [if_neg c2] at hrun
-    rw [if_neg (by rw [em2]; exact c2)]
+  · rw [ite_eq_right c2] at hrun
+    rw [ite_eq_right (by rw [em2]; exact c2)]
     by_cases c1 : z1.ents.isEmpty = true
-    · rw [if_pos c1] at hrun
+    · rw [ite_eq_left c1] at hrun
       have hrun' : some ((⟨⟨ned, HoonSet.uni z1.sure.lok z2.sure.lok⟩, z2.ents⟩ : Lazy LS),
           (⟨g2, st.soft, st.sofp⟩ : GenSf TM)) = some (z, st') := hrun
       cases hrun'
-      rw [if_pos (by rw [em1]; exact c1)]
+      rw [ite_eq_left (by rw [em1]; exact c1)]
       exact ⟨_, rfl, ⟨nS, lS, h2.ents⟩, rfl, rfl, hbo, fun y hy =>
         ⟨⟨y, List.mem_append_right _ hy, rfl⟩, Or.inr (List.mem_append_right _ hy)⟩⟩
-    · rw [if_neg c1] at hrun
-      rw [if_neg (by rw [em1]; exact c1)]
+    · rw [ite_eq_right c1] at hrun
+      rw [ite_eq_right (by rw [em1]; exact c1)]
       by_cases ct : (!(tagsOnce (z2.ents.map fun e => e.o))) = true
-      · rw [if_pos ct] at hrun
+      · rw [ite_eq_left ct] at hrun
         have hrun' : (Option.none : Option (Lazy LS × GenSf TM)) = some (z, st') := hrun
         cases hrun'
-      · rw [if_neg ct] at hrun
+      · rw [ite_eq_right ct] at hrun
         obtain ⟨merged, s3, eM, hrun⟩ := bind_some hrun
         have hrun' : some ((⟨⟨ned, HoonSet.uni z1.sure.lok z2.sure.lok⟩, merged ++ z2.ents.filter fun e =>
             !(seen (S := LS) (fun e : LazyEnt LS => e.o) z1.ents e.o)⟩ : Lazy LS), s3) = some (z, st') := hrun

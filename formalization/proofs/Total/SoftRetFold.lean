@@ -100,7 +100,7 @@ theorem softDoneL_ret (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : N
           rcases List.mem_cons.1 ((hmem x e').1 h) with h1 | h1
           · cases h1; exact absurd rfl hxo
           · exact h1
-      · rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+      · rw [hyb_soft, ite_eq_right (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
         exact (hmem x e').2 (List.mem_cons_of_mem _ hx)
     obtain ⟨gF, hF⟩ := ih (hyb s o g1) hA1 hnl hnd'.2 hmem' I1.loc
       (fun x hx => (by
@@ -162,7 +162,7 @@ theorem softDone_ret_of_softPre (hP : SoftPre) :
     (fun x hx => hRP x.1 x.2 ((TreapMap.mem_tap s3.soft x.1 x.2).1 hx))
   refine ⟨gF, ?_⟩
   unfold Comp.softDone
-  rw [if_neg (by rw [hM.live]; exact Bool.false_ne_true)]
+  rw [ite_eq_right (by rw [hM.live]; exact Bool.false_ne_true)]
   have hF' : softDoneL softEmit (TreapMap.tap s3.soft) s3.g = some ((), gF) := hF
   rw [hF']
   rfl

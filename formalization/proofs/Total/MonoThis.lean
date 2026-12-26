@@ -46,7 +46,7 @@ theorem toStraightF_this {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o
     have hin : rewriteInput (rer cond (hasProxies cond) true (renReg sub 1)) (Need.this sub) (0, HoonMap.empty) =
         some (NeedOrd.this, (0, HoonMap.empty)) := by
       unfold rewriteInput
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       have := (IsP.bind (isP_rer cond (hasProxies cond) (renReg sub 1) sub)
         (fun _ _ => IsP.pure (rfl : NeedOrd.this = NeedOrd.this))) (0, (HoonMap.empty : TM Nat))
       exact this
@@ -55,12 +55,12 @@ theorem toStraightF_this {cond : TM (Nat × List Nat)} {blocks : TM Blob} {sub o
     cases hp : hasProxies cond with
     | false =>
       rw [hp] at h
-      simp only [Bool.not_false, if_true] at h
+      simp only [Bool.not_false, ite_true] at h
       obtain ⟨new, -, rfl⟩ := Option.map_eq_some_iff.mp h
       rfl
     | true =>
       rw [hp] at h
-      simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+      simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
       obtain ⟨new, -, rfl⟩ := Option.map_eq_some_iff.mp h
       rfl
 

@@ -128,7 +128,7 @@ theorem scoSub_jug {CA SC : Noun} : ∀ n q SUB r, TjJug SUB → scoSub CA SC n 
     | some o =>
       rw [hg, Option.bind_some] at h
       by_cases e : o = A 0
-      · simp only [e, ne_eq, not_true_eq_false, if_false] at h
+      · simp only [e, ne_eq, not_true_eq_false, ite_false] at h
         cases hc : scoCs CA SC x with
         | none => rw [hc] at h; cases h
         | some cs =>
@@ -151,7 +151,7 @@ theorem scoSub_jug {CA SC : Noun} : ∀ n q SUB r, TjJug SUB → scoSub CA SC n 
               exact Get_atom this
             obtain ⟨h1, h2⟩ := scoSub_jug n _ sub' r hj' h
             exact ⟨h1, fun _ => h2 hne⟩
-      · simp only [ne_eq, e, not_false_eq_true, if_true] at h
+      · simp only [ne_eq, e, not_false_eq_true, ite_true] at h
         exact scoSub_jug n q SUB r hj h
 
 /-- The `sub` the loop builds from `~[b]` is a nonempty jug. -/
@@ -164,7 +164,7 @@ theorem scoSub_start {CA SC B : Noun} (n : Nat) (SUB : Noun) (h : scoSub CA SC n
     simp only [scoSub] at h
     have hg : getF mugF B (A 0) = some (A 0) := rfl
     rw [hg, Option.bind_some] at h
-    simp only [ne_eq, not_true_eq_false, if_false] at h
+    simp only [ne_eq, not_true_eq_false, ite_false] at h
     cases hc : scoCs CA SC B with
     | none => rw [hc] at h; cases h
     | some cs =>

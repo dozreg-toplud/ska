@@ -96,9 +96,9 @@ theorem sureAt_none_cell : ∀ (z : Nat) (k : Sock) (x : Noun) (a : Nat), sockNo
         | cell xa xb =>
           have hs' : slot? (mas z) (if cap z = 2 then xa else xb) = some (Noun.atom a) := hs
           by_cases hc : cap z = 2
-          · rw [if_pos hc] at h hs'
+          · rw [ite_eq_left hc] at h hs'
             exact ih (mas z) (mas_lt z hz) _ xa a (fits_hed hn hf).1 (fits_hed hn hf).2 h hs'
-          · rw [if_neg hc] at h hs'
+          · rw [ite_eq_right hc] at h hs'
             exact ih (mas z) (mas_lt z hz) _ xb a (fits_tel hn hf).1 (fits_tel hn hf).2 h hs'
 
 end Drv

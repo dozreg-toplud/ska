@@ -97,7 +97,7 @@ theorem msg_ca_gate (ctx : Noun) (a : Cape) : ∀ b : Cape,
       · have e' := cape_toNoun_ne e
         simp only [Cape.toNoun] at e'
         nock_open msgCaBat; simp only [nock_exec]; nock_open msgCaBody
-        rw [msgCa, if_neg e]
+        rw [msgCa, ite_eq_right e]
         simp [nock_exec, msgCaTest, msgCaAtom, msgCaRec, eqCode, Cape.toNoun, e', h1, h2]
 
 end Compiler

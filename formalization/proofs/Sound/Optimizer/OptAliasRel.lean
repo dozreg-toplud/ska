@@ -211,7 +211,7 @@ theorem asplit_g2 {pick : List Nat → Nat} {nargs : Nat} {topo : List Nat} {rev
   rw [h.fin] at hrf'
   cases hrf'
   rw [hg']
-  exact ⟨hold, hbody, rfl, as_upd_self _ _ _, as_upd_self _ _ _, by simp only [HoonMap.get_put, if_true]⟩
+  exact ⟨hold, hbody, rfl, as_upd_self _ _ _, as_upd_self _ _ _, by simp only [HoonMap.get_put, ite_true]⟩
 
 /-- **The live mode read through `alias_at_of`**: the path, `o ∉ pre`, the
 registers read at `k` are done, `AOK` and `ABInv` at `sta`, and `BodyOK` of

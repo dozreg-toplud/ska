@@ -118,8 +118,8 @@ theorem nommF_blur (code : Bell → Option Nomm) (gul : Noun) :
     | n10 a v q =>
       simp only [nommStep]
       by_cases ha : a = 0
-      · rw [if_pos ha, if_pos ha]; exact blur_two h
-      · rw [if_neg ha, if_neg ha]
+      · rw [ite_eq_left ha, ite_eq_left ha]; exact blur_two h
+      · rw [ite_eq_right ha, ite_eq_right ha]
         refine blur_tbind (ih t t' s q h) fun x => blur_tbind (ih t t' s v h) fun y => ?_
         cases edit? a y x with
         | none => exact blur_two h
@@ -134,8 +134,8 @@ theorem nommF_blur (code : Bell → Option Nomm) (gul : Noun) :
     | n12 p q =>
       refine blur_tbind (ih t t' s p h) fun r => blur_tbind (ih t t' s q h) fun path => ?_
       by_cases hg : gul = A 0
-      · simp only [if_pos hg]; exact blur_two h
-      · simp only [if_neg hg]
+      · simp only [ite_eq_left hg]; exact blur_two h
+      · simp only [ite_eq_right hg]
         cases libT.slam gul (C r path) with
         | none => rfl
         | some res =>
@@ -214,8 +214,8 @@ theorem nommA_blur_lt (gul : Noun) (ans : CallAns) :
     | n10 a v q =>
       simp only [nommStepA]
       by_cases ha : a = 0
-      · rw [if_pos ha, if_pos ha]; exact blur_two h
-      · rw [if_neg ha, if_neg ha]
+      · rw [ite_eq_left ha, ite_eq_left ha]; exact blur_two h
+      · rw [ite_eq_right ha, ite_eq_right ha]
         refine blur_tbind (ih t t' s q h) fun x => blur_tbind (ih t t' s v h) fun y => ?_
         cases edit? a y x with
         | none => exact blur_two h
@@ -230,8 +230,8 @@ theorem nommA_blur_lt (gul : Noun) (ans : CallAns) :
     | n12 p q =>
       refine blur_tbind (ih t t' s p h) fun r => blur_tbind (ih t t' s q h) fun path => ?_
       by_cases hg : gul = A 0
-      · simp only [if_pos hg]; exact blur_two h
-      · simp only [if_neg hg]
+      · simp only [ite_eq_left hg]; exact blur_two h
+      · simp only [ite_eq_right hg]
         cases libT.slam gul (C r path) with
         | none => rfl
         | some res =>

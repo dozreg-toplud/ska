@@ -176,7 +176,7 @@ theorem hookOK_hyb {s : GenSf TM} (hok : StOK s) (hnl : ∀ l, HoonMap.get s.sof
     (hC : ∀ x e, C x → HoonMap.get s.soft x = some e → e.kin ≠ 1 → C e.out) (x : Nat) (hx : C x) :
     HookOK s.g.re (fun _ => True) C (fun _ => []) (softX O scry s rq) (softX O scry (hyb s o g') rq) x :=
   hookOK_of (s' := hyb s o g') (rq := rq) (rq' := rq) hok (Nat.le_refl _) (Stable.true _) C (fun _ => []) O scry
-    (fun y hy => by rw [hyb_soft, if_neg (hCo y hy)])
+    (fun y hy => by rw [hyb_soft, ite_eq_right (hCo y hy)])
     (fun k _ => by show HoonMap.get g'.cond k = _; rw [hc])
     (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl)
     (fun q hq => by
@@ -197,7 +197,7 @@ theorem softEmit_cuts {o : Nat} {e : SoftCall} {g g' : Gen TM} (hE : softEmit o 
     (hr : e.req ≠ []) : ∃ axs opsC topsC g1, softAxes e.ned 1 [] = some axs ∧
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) g = some ((opsC, topsC), g1) := by
   unfold softEmit at hE
-  rw [if_neg hr] at hE
+  rw [ite_eq_right hr] at hE
   cases hax : softAxes e.ned 1 [] with
   | none => rw [hax] at hE; cases hE
   | some axs =>
@@ -247,8 +247,8 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
     softX_inert (by
       rw [hyb_soft]
       by_cases hx : x = o
-      · rw [if_pos hx]
-      · rw [if_neg hx]; exact h.resolve_right hx)
+      · rw [ite_eq_left hx]
+      · rw [ite_eq_right hx]; exact h.resolve_right hx)
   have hp : rq.filter (atBond s o) = [] := List.filter_eq_nil_iff.2 fun q _ => by
     unfold atBond; rw [hnl]; simp
   have hrqo : rq.filter (·.o == o) = [] := List.filter_eq_nil_iff.2 fun q hq => by
@@ -314,7 +314,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
         | some e' =>
           obtain ⟨h1, h2, h3⟩ := K.hooks bO hbO x e' hx hsx
           exact softX_respD (s' := hyb s o g') (rq := rq) (rq' := rq) O scry hsx
-            (by rw [hyb_soft, if_neg (K.aftN x hx).2.2.2]; exact hsx)
+            (by rw [hyb_soft, ite_eq_right (K.aftN x hx).2.2.2]; exact hsx)
             (fun q _ => by show unproxy g'.cond q.1 = _; rw [hc]) rfl h1 h2 h3 _
             (fun hk' => ⟨Reach.soft hx hsx hk', rfl⟩)
     exact soft_emit_free0S hok he hC.req hE hk hax hcu hnt hbO K.plain (hFY bO hbO) K.proNP hBond.1 hBond.2.1 hCov
@@ -335,7 +335,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
         | some e' =>
           obtain ⟨h1, h2, h3⟩ := K.hooks bO hbO x e' hx hsx
           exact softX_respD (s' := hyb s o g') (rq := rq) (rq' := rq) O scry hsx
-            (by rw [hyb_soft, if_neg (K.aftN x hx).2.2.2]; exact hsx)
+            (by rw [hyb_soft, ite_eq_right (K.aftN x hx).2.2.2]; exact hsx)
             (fun q _ => by show unproxy g'.cond q.1 = _; rw [hc]) rfl h1 h2 h3 _
             (fun hk' => ⟨Reach.soft hx hsx hk', rfl⟩)
     let Bef : Nat → Prop := fun x => ¬ Before s o epil x ∧ x ≠ o ∧ x ≠ e.last ∧ x ≠ e.plain
@@ -365,7 +365,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
       (fun epi hbE p hp y hy => K.epi epi hbE bO hbO y (epiNames_pre hp hy)) hXD
       (fun x _ => softX_blur hB scry _ rq x)
       (fun x hx y hy => (softX_keep hok O scry hrq.regs x y hy).same
-        (softX_same O scry hc rq (by rw [HoonMap.get_del, if_neg (K.aftN x hx).2.2.2])))
+        (softX_same O scry hc rq (by rw [HoonMap.get_del, ite_eq_right (K.aftN x hx).2.2.2])))
       hrq.regs st m tr j r hrun m ⟨hS.bond, hS.last, ⟨hD.1, hS.bond, hS.last, hD.2⟩, hS.args⟩ (Agree.refl _ _)
 
 /-! ## 4. The fold of `+soft-done` over the hybrid states (phases II and III) -/
@@ -425,11 +425,11 @@ theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : N
       (fun x e' => by
         rw [hyb_soft]
         by_cases hx : x = o
-        · rw [if_pos hx]
+        · rw [ite_eq_left hx]
           constructor
           · intro h; cases h
           · intro h; exact absurd (List.mem_map.2 ⟨(x, e'), h, hx⟩) hnd'.2
-        · rw [if_neg hx, hmem x e']
+        · rw [ite_eq_right hx, hmem x e']
           constructor
           · intro h
             rcases List.mem_cons.1 h with h | h
@@ -520,14 +520,14 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
           by_cases hdr : sR.g.drop = true
           · cases ht : TreapMap.tap sR.soft with
             | nil =>
-              rw [if_pos hdr] at hd; cases hd; rfl
+              rw [ite_eq_left hdr] at hd; cases hd; rfl
             | cons a l =>
               obtain ⟨o, e⟩ := a
               rw [ht] at hH'
               exact absurd hH'.1.nodrop (by
                 show ¬ sR.g.drop = false
                 rw [hdr]; simp)
-          · rw [if_neg hdr] at hd
+          · rw [ite_eq_right hdr] at hd
             cases hl : softDoneL softEmit (TreapMap.tap sR.soft) sR.g with
             | none => rw [hl] at hd; cases hd
             | some p =>

@@ -159,7 +159,7 @@ theorem kC_zero : ∀ (c : Cape) (d : Noun), kC c d = 0 → Sock.mk c d = Sock.d
     simp only [kC] at h
     by_cases hd : d = A 0
     · subst hd; rfl
-    · rw [if_neg hd] at h; cases h
+    · rw [ite_eq_right hd] at h; cases h
   | Cape.yes, d, h => by have := kW_pos d; simp only [kC] at h; omega
   | Cape.cell _ _, Noun.atom _, h => by simp [kC] at h
   | Cape.cell _ _, Noun.cell _ _, h => by simp [kC] at h
@@ -543,7 +543,7 @@ theorem app_no_tidy {s : Sock} (hs : Tidy s) (hv : s ≠ Sock.void) : Ca.app Cap
   | mk cs d =>
     unfold Ca.app; split
     · rename_i h; subst h; have : d = A 0 := hs; subst this; rfl
-    · rw [if_pos (Or.inl rfl)]
+    · rw [ite_eq_left (Or.inl rfl)]
 
 theorem app_yes_tidy {s : Sock} (hs : Tidy s) : Ca.app Cape.yes s = s := by
   cases s with
@@ -577,7 +577,7 @@ theorem app_cell_tidy {s : Sock} (x y : Cape) (hs : Tidy s) (hv : s ≠ Sock.voi
         show Ca.app (Cape.cell x y) Sock.dunno = So.knitFold (Ca.app x Sock.dunno) (Ca.app y Sock.dunno)
         rw [app_dunno, app_dunno, app_dunno, knitFold_dunno_dunno]
       · rw [Ca.app.eq_def]; dsimp only
-        rw [if_neg h1, if_neg (by rintro (h | h) <;> first | exact h2 h | cases h)]
+        rw [ite_eq_right h1, ite_eq_right (by rintro (h | h) <;> first | exact h2 h | cases h)]
 
 theorem tidy_app : ∀ (c : Cape) {s : Sock}, Tidy s → Tidy (Ca.app c s) := by
   intro c
@@ -911,7 +911,7 @@ theorem map_cell_step (l r : Cape) (rb hs ts : Noun) (hp : PiNorm rb)
       left
       show Pi.cons x y = C x y
       unfold Pi.cons
-      exact if_neg hp.1
+      exact ite_eq_right hp.1
   · right; subst e1; omega
   · right; subst e2; omega
   · right; omega
@@ -973,9 +973,9 @@ theorem map_joinDark_step {ra rb : Noun} {cb : Cape} {db : Noun}
   · left
     have h0 : rb = A 0 := by
       simp only [sureB, Bool.and_eq_true, decide_eq_true_eq] at hs; exact hs.2
-    unfold joinDark; rw [if_pos hs]; exact h0.symm
+    unfold joinDark; rw [ite_eq_left hs]; exact h0.symm
   · unfold joinDark at e ⊢
-    rw [if_neg hs] at e ⊢
+    rw [ite_eq_right hs] at e ⊢
     exact map_dunno_step e
 
 theorem doubleInt_map : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
@@ -1072,9 +1072,9 @@ theorem runDatum_map_step {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen
   rw [e1] at he; rw [e2]
   unfold mergeProd at he ⊢
   split
-  · rename_i hm; rw [if_pos hm] at he
+  · rename_i hm; rw [ite_eq_left hm] at he
     exact msgAnno_map _ out.prod ⟨old.prod, old.map⟩ (Nat.lt_succ_self _) hv hp he
-  · rename_i hm; rw [if_neg hm] at he
+  · rename_i hm; rw [ite_eq_right hm] at he
     exact doubleInt_map _ out.prod ⟨old.prod, old.map⟩ (Nat.lt_succ_self _) hv hp he
 
 /-! ## `indi` and `seek`, and the step of an entry -/
@@ -1118,7 +1118,7 @@ theorem runDatum_indi_seek {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Ge
     rw [hi]
     by_cases hs : gen'.seek = old.seek
     · left; simp [hs]
-    · right; simp; rw [if_neg hs]; exact ⟨fun h => absurd h hs, capeLe_msgCa _ _⟩
+    · right; simp; rw [ite_eq_right hs]; exact ⟨fun h => absurd h hs, capeLe_msgCa _ _⟩
 
 end SkaModel
 end Formalization

@@ -157,11 +157,11 @@ theorem pruneLoop_ends (g : Callgraph M)
   | n + 1, i :: q, out, hn, hq => by
     simp only [pruneLoop]
     by_cases hc : Treap.has out i = true
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       refine pruneLoop_ends g hcl n q out ?_ (fun c hc' => hq c (List.mem_cons_of_mem _ hc'))
       simp only [List.length_cons] at hn
       omega
-    · rw [if_neg hc]
+    · rw [ite_eq_right hc]
       cases hd : Treap.get g i with
       | none => exact absurd hd (hq i (by simp))
       | some d =>
@@ -267,7 +267,7 @@ theorem anaEndsN_of_halts {lib : Lib} {env : Env R} {regOf : J → R}
   intro s f L j hI hm
   have hx := h s f L j hI hm
   unfold anaFuel
-  rw [dif_pos hx]
+  rw [dite_eq_left hx]
   exact Classical.choose_spec hx
 
 end PokeM

@@ -183,7 +183,7 @@
           '(first | (exact ih ⟨_, _⟩ _ (by assumption) gul tr) | (exact ih _ _ (by assumption) gul tr))',
           # the test of `+levy` after `link_split_if`: the case's hypothesis is the test itself (a `∀`, which `simp [*]`
           # does not rewrite to `True`); with it the model's hypothesis takes its branch and its bind on `sub` opens
-          '((simp only [if_pos (by assumption : ∀ x : Nat, x ∈ (_ : List Nat) → rdTestT _ x _ = true), if_pos (by assumption : Blob.body _ = []), Option.bind_eq_some_iff] at *) <;> (repeat link_cases_hyp))'],
+          '((simp only [ite_eq_left (by assumption : ∀ x : Nat, x ∈ (_ : List Nat) → rdTestT _ x _ = true), ite_eq_left (by assumption : Blob.body _ = []), Option.bind_eq_some_iff] at *) <;> (repeat link_cases_hyp))'],
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))',
           '(hrd : slot? 6 ctx = some (jugN rd))']),
 # the gate that the main loop hands to `+rep:by` (model `middleStepL`); its callees `+rewrite-jump` (its entry

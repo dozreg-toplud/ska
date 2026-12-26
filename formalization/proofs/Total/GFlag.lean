@@ -30,10 +30,10 @@ open Classical in
 noncomputable def homeOf (N : Nat → Prop) (hm x : Nat) : Nat := if N x then hm else x
 
 theorem homeOf_new {N : Nat → Prop} {hm x : Nat} (h : N x) : homeOf N hm x = hm := by
-  unfold homeOf; exact if_pos h
+  unfold homeOf; exact ite_eq_left h
 
 theorem homeOf_old {N : Nat → Prop} {hm x : Nat} (h : ¬ N x) : homeOf N hm x = x := by
-  unfold homeOf; exact if_neg h
+  unfold homeOf; exact ite_eq_right h
 
 /-- **`GExt` when one old block changes and the new blocks have one home.** -/
 theorem gExt_one {G G' : BG} {N : Nat → Prop} {c hm : Nat} {A2 : Nat → Nat → Prop} {Mv : Nat → Prop}

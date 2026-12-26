@@ -117,45 +117,45 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
         | Option.none => (Drv.get (Drv.put y.1 b o.str.need) a).map holdS
       rw [Treap.get_put, drv_get_put, drv_get_put]
       by_cases e : a = b
-      · rw [if_pos e, if_pos e.symm]
-      · rw [if_neg e, if_neg (Ne.symm e), if_neg (Ne.symm e)]
+      · rw [ite_eq_left e, ite_eq_left e.symm]
+      · rw [ite_eq_right e, ite_eq_right (Ne.symm e), ite_eq_right (Ne.symm e)]
         exact hm1 a
     · show Drv.get (Drv.put y.1 b o.str.need) a = some s.need
       have hs' : Drv.get (Drv.put y.2.1 b o.str) a = some s := hs
       rw [drv_get_put] at hs' ⊢
       by_cases e : b = a
-      · rw [if_pos e] at hs' ⊢
+      · rw [ite_eq_left e] at hs' ⊢
         cases hs'
         rfl
-      · rw [if_neg e] at hs' ⊢
+      · rw [ite_eq_right e] at hs' ⊢
         exact hm2 a s hs'
     · have ha' : (Drv.get (Drv.put y.1 b o.str.need) a).isSome = true := ha
       rw [drv_get_put] at ha'
       by_cases e : b = a
       · exact e ▸ hb
-      · rw [if_neg e] at ha'
+      · rw [ite_eq_right e] at ha'
         exact hm3 a ha'
     · show (Drv.get (Drv.put y.2.1 b o.str) a).isSome = true ↔ a ∈ p ++ [b]
       rw [drv_get_put, List.mem_append, List.mem_singleton]
       by_cases e : b = a
-      · rw [if_pos e]
+      · rw [ite_eq_left e]
         exact ⟨fun _ => Or.inr e.symm, fun _ => rfl⟩
-      · rw [if_neg e, hkeys a]
+      · rw [ite_eq_right e, hkeys a]
         exact ⟨Or.inl, fun h => h.elim id (fun h => absurd h.symm e)⟩
     · have ha' : (Drv.get (Drv.put y.1 b o.str.need) a).isSome = true := ha
       rw [drv_get_put] at ha'
       by_cases e : b = a
       · exact List.mem_append_right _ (e ▸ List.mem_singleton_self b)
-      · rw [if_neg e] at ha'
+      · rw [ite_eq_right e] at ha'
         exact List.mem_append_left _ (hmlk hk a ha')
     · show Drv.get (Treap.tap (Treap.put c'.1.rest.sure b o.sur)) a = Drv.get (Drv.put y.2.2 b o.sur) a
       rw [get_tap, Treap.get_put, drv_get_put]
       by_cases e : a = b
-      · rw [if_pos e, if_pos e.symm]
-      · rw [if_neg e, if_neg (Ne.symm e), ← hs1 a ha, ← hkeep a ha]
+      · rw [ite_eq_left e, ite_eq_left e.symm]
+      · rw [ite_eq_right e, ite_eq_right (Ne.symm e), ← hs1 a ha, ← hkeep a ha]
         exact (get_tap c'.1.rest.sure a).symm
     · show Drv.get (Drv.put y.2.2 b o.sur) a = Option.none
-      rw [drv_get_put, if_neg (fun e : b = a => ha (e ▸ hb))]
+      rw [drv_get_put, ite_eq_right (fun e : b = a => ha (e ▸ hb))]
       exact hs2 a ha
     · rw [rollB_snoc _ p b a0 _ hpre]
       exact hNock

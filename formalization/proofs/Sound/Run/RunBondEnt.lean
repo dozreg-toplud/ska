@@ -358,7 +358,7 @@ theorem IntoN.sibWayP {p : SoftPart} :
           have he' : sureEmpty (⟨if (if h then nt else nh) = Need.none then Need.none
               else fromPath (if h then nt else nh) (2 * s + (if h then 1 else 0)), HoonSet.empty⟩ : Sure LS) =
               false := he
-          rw [if_pos e0, sureEmpty_none] at he'
+          rw [ite_eq_left e0, sureEmpty_none] at he'
           cases he'
         obtain ⟨node, pre, hr, epl⟩ := hpl hoff
         have hd := hJ (if h then 1 else 0) (by cases h <;> decide) (node, pre) hr
@@ -406,8 +406,8 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
         intro l q hq
         rw [HoonMap.get_del] at hq
         by_cases hl' : l = e.o
-        · rw [if_pos hl'] at hq; cases hq
-        · rw [if_neg hl'] at hq; rw [hbo1]; exact (hok.soft.lab l q hq).1
+        · rw [ite_eq_left hl'] at hq; cases hq
+        · rw [ite_eq_right hl'] at hq; rw [hbo1]; exact (hok.soft.lab l q hq).1
       have hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩
           ((dd, (⟨nd, ld⟩ : Sure LS), bd) ::
             (dl, (⟨Need.none, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS), bl) :: L) s' :=
@@ -426,8 +426,8 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
             rw [← h0]; exact hlq
           rw [HoonMap.get_del] at h1
           by_cases hle : l = e.o
-          · rw [if_pos hle] at h1; cases h1
-          · rw [if_neg hle] at h1; exact Or.inl ⟨h1, hle⟩
+          · rw [ite_eq_left hle] at h1; cases h1
+          · rw [ite_eq_right hle] at h1; exact Or.inl ⟨h1, hle⟩
         · obtain ⟨hqo, _, x, hx, b, hb, hbo⟩ := hnew l q (Nat.le_of_not_lt hlt) hlq
           rcases hP x hx with ⟨e0, _⟩ | ⟨l', e1, _, _, hl1⟩
           · rw [e0] at hb; cases hb
@@ -470,11 +470,11 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
       have hKnp : ∀ o, ∀ q ∈ (if o = p.o then K else []), ∀ x ∈ Opt.poleRegs q, HoonMap.get s.g.cond x = none := by
         intro o q hq x hx
         by_cases ho : o = p.o
-        · rw [if_pos ho] at hq
+        · rw [ite_eq_left ho] at hq
           rcases ((I.facts hreg hnl).2.1 q hq x hx).2 with h1 | h1
           · exact hnc x h1
           · exact cond_none_of_ge hok h1
-        · rw [if_neg ho] at hq; cases hq
+        · rw [ite_eq_right ho] at hq; cases hq
       have hU' : unpM s'.g = unpM g1 := by rw [hgeq]; rfl
       have hbody : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b, HoonMap.get (unpM s.g) o = some b ∧
           b'.body = (if o = p.o then K else []) ++ b.body := by
@@ -497,7 +497,7 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
           rw [hsoft'] at hc'
           obtain ⟨b, hb, hbd⟩ := hbody o b' hb'
           have ho : o ≠ p.o := fun e0 => by rw [e0, hc] at hc'; cases hc'
-          rw [if_neg ho] at hbd
+          rw [ite_eq_right ho] at hbd
           exact ⟨b, [], hb, hbd, fun op hop => by cases hop⟩
       | some c =>
         have hcn : ∀ r ∈ flattenNeed c.ned, r < s.g.re := (hok.soft.regs p.o c hc).1
@@ -508,16 +508,16 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
           · exact Or.inr ⟨h1, h2, h3⟩
         · intro o b' hb'
           obtain ⟨b, hb, hbd⟩ := hbody o b' hb'
-          refine ⟨b, if o = p.o then K else [], hb, hbd, fun ho => if_neg ho, fun op hop y hy => ?_⟩
+          refine ⟨b, if o = p.o then K else [], hb, hbd, fun ho => ite_eq_right ho, fun op hop y hy => ?_⟩
           by_cases ho : o = p.o
-          · rw [if_pos ho] at hop
+          · rw [ite_eq_left ho] at hop
             rcases I.opTopsP hcn (p.node, p.pre) (hE p c hg hc) hnd op hop y hy with h0 | ⟨m, a1, a2, a3, a4⟩
             · exact Or.inl h0
             · refine Or.inr ⟨m, a1, a2, a3, fun k hk0 hpk => ?_⟩
               rcases hpk with h0 | hpk
               · exact absurd h0 hk0
               · exact a4 k hk0 hpk
-          · rw [if_neg ho] at hop; cases hop
+          · rw [ite_eq_right ho] at hop; cases hop
 
 /-! ## 6.  The frame of (BOND-POS) of the whole walks of `+split` and `+into`
 
@@ -583,7 +583,7 @@ theorem Walk.bk {S : StepFn} {E : Noun → Noun → Noun → Prop} {F : Form →
         have hne : o' ≠ o := fun e => by rw [e, hts0 hn] at hc; cases hc
         show HoonMap.get (unpM gb) o' = _
         rw [hunp1 o']
-        simp only [at1, if_neg hne, List.nil_append]
+        simp only [at1, ite_eq_right hne, List.nil_append]
         cases HoonMap.get (unpM s.g) o' <;> rfl) rfl
       exact fun al hR hB => ih al (hR.sub rfl (LabSub.of_eq rfl)) (b1 al hR hB)
     | @lab _ s1 _ e bh bt _ hl step rest =>

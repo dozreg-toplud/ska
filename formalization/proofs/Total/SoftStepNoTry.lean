@@ -305,7 +305,7 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
   have hsrcN : ∀ q ∈ e.req, ∀ q' ∈ e.req, q.1 ∉ flattenNeed q'.2.1 := fun q hq q' hq' hm =>
     hR.src q hq q' hq' (by rw [unproxy_fix (hR.nprox q' hq' _ hm)]; exact hm)
   unfold softEmit at hE
-  rw [if_neg hreq] at hE
+  rw [ite_eq_right hreq] at hE
   cases hax : softAxes e.ned 1 [] with
   | none => rw [hax] at hE; cases hE
   | some axs =>
@@ -337,7 +337,7 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
       have hcd : g1.cond = s.g.cond := by have := congrArg Comp.Gen.cond hg1; exact this
       have hdr : g1.drop = false := by have := congrArg Comp.Gen.drop hg1; exact this.trans hM.live
       have hE' : some ((), if g1.drop then g1 else { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (hed.body ++ (opsC ++ softMoves topsC)) hed.fin) }) = some ((), g') := hE2
-      rw [if_neg (by rw [hdr]; exact Bool.false_ne_true)] at hE'
+      rw [ite_eq_right (by rw [hdr]; exact Bool.false_ne_true)] at hE'
       cases hE'
       rw [hbl, hbH] at hb1
       cases hb1
@@ -490,11 +490,11 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
             (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin)) k = some b ∧ b.par = b0.par
           rw [hget]
           by_cases hk : k = e.head
-          · rw [if_pos hk]
+          · rw [ite_eq_left hk]
             rw [hk, hbH] at hb0
             cases hb0
             exact ⟨_, rfl, hpH.symm⟩
-          · rw [if_neg hk]
+          · rw [ite_eq_right hk]
             exact ⟨b0, hb0, rfl⟩
         · -- ops
           intro k b p hb hp
@@ -602,8 +602,8 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
       · -- ent
         obtain ⟨b, hb, hp⟩ := hM.ent
         by_cases hk : ent = e.head
-        · exact ⟨_, by rw [hget, if_pos hk], rfl⟩
-        · exact ⟨b, by rw [hget, if_neg hk]; exact hb, hp⟩
+        · exact ⟨_, by rw [hget, ite_eq_left hk], rfl⟩
+        · exact ⟨b, by rw [hget, ite_eq_right hk]; exact hb, hp⟩
       · -- regs, the definitions
         intro k b hb x hx
         show x < g1.re
@@ -659,17 +659,17 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
           intro k hk
           unfold midView
           by_cases h0 : k = 0
-          · rw [if_pos h0, if_pos h0]
-          · rw [if_neg h0, if_neg h0]
+          · rw [ite_eq_left h0, ite_eq_left h0]
+          · rw [ite_eq_right h0, ite_eq_right h0]
             show (HoonMap.get (HoonMap.put g1.blocks e.head _) k).map _ = _
-            rw [hget, if_neg hk, hdel, if_neg hk, hcd]
+            rw [hget, ite_eq_right hk, hdel, ite_eq_right hk, hcd]
         by_cases h0 : e.head = 0
         · have : midView { g1 with blocks := HoonMap.put g1.blocks e.head (Blob.mk [] (bH.body ++ (opsC ++ softMoves topsC)) bH.fin) } ent giv
               (reqOps (HoonMap.del s.soft o)) = midView s.g ent giv (reqOps s.soft) := by
             funext k
             by_cases hk : k = e.head
             · unfold midView
-              rw [if_pos (hk.trans h0), if_pos (hk.trans h0)]
+              rw [ite_eq_left (hk.trans h0), ite_eq_left (hk.trans h0)]
             · exact hvoth k hk
           rw [this]
           exact hM.view
@@ -678,12 +678,12 @@ theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Na
             (B := (opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond)))
             (fin := renFin (unproxy s.g.cond) bH.fin) hM.view ?_ ?_ hvoth ?_ ?_ ?_ ?_
           · unfold midView
-            rw [if_neg h0, hbH, reqOps_some hinj he]
+            rw [ite_eq_right h0, hbH, reqOps_some hinj he]
             simp only [Option.map_some, hpH, List.map_nil, List.map_append]
           · unfold midView
-            rw [if_neg h0]
+            rw [ite_eq_right h0]
             show (HoonMap.get (HoonMap.put g1.blocks e.head _) e.head).map _ = _
-            rw [hget, if_pos rfl, hdel, if_pos rfl, hcd]
+            rw [hget, ite_eq_left rfl, hdel, ite_eq_left rfl, hcd]
             simp only [Option.map_some, List.map_nil, List.map_append, List.append_nil]
           · -- hsub
             intro r hr

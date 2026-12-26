@@ -39,7 +39,7 @@ theorem pegF_ge (a : Nat) (ha : 2 ≤ a) : ∀ (b : Nat), 1 ≤ b → 2 ≤ Hoon
       · omega
       · split
         · omega
-        · rw [if_neg (by omega)]
+        · rw [ite_eq_right (by omega)]
           have := ih (b / 2) (by omega) (by omega)
           omega
 
@@ -64,9 +64,9 @@ theorem setRun_ge {ax : Nat} (hax : 2 ≤ ax) {lok : LS} (h0 : 0 ∉ HoonSet.toL
 theorem fromSure_ret {ax : Nat} (hax : 2 ≤ ax) {sur : Sure LS} (h0 : Look0 sur) :
     ∃ sur', fromSure ax sur = some sur' ∧ Look0 sur' ∧ sureEmpty sur' = false := by
   unfold fromSure
-  rw [if_neg (by omega), if_neg (show ¬ 0 ∈ HoonSet.toList sur.lok from h0)]
+  rw [ite_eq_right (by omega), ite_eq_right (show ¬ 0 ∈ HoonSet.toList sur.lok from h0)]
   by_cases hn : sur.ned = Need.none
-  · rw [if_pos hn, if_neg (by omega)]
+  · rw [ite_eq_left hn, ite_eq_right (by omega)]
     have hge := fromLok_ge hax h0
     refine ⟨_, rfl, fun h => by have := hge 0 h; omega, ?_⟩
     have hs : HoonSet.small (if HoonSet.isEmpty sur.lok then setOne ax else setRun (Hoon.pegF ax) sur.lok : LS) =
@@ -75,10 +75,10 @@ theorem fromSure_ret {ax : Nat} (hax : 2 ≤ ax) {sur : Sure LS} (h0 : Look0 sur
       intro hsm
       rw [HoonSet.small_iff] at hsm
       by_cases he : HoonSet.isEmpty sur.lok = true
-      · rw [if_pos he] at hsm hge
+      · rw [ite_eq_left he] at hsm hge
         have h1 := hsm ax ((zmem_setOne ax ax).mpr rfl)
         omega
-      · rw [if_neg he] at hsm hge
+      · rw [ite_eq_right he] at hsm hge
         have hne : HoonSet.toList sur.lok ≠ [] := fun e => he ((HoonSet.isEmpty_iff _).mpr e)
         obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hne
         have hm : Hoon.pegF ax x ∈ HoonSet.toList (setRun (Hoon.pegF ax) sur.lok : LS) :=
@@ -87,12 +87,12 @@ theorem fromSure_ret {ax : Nat} (hax : 2 ≤ ax) {sur : Sure LS} (h0 : Look0 sur
         have h2 := hge _ hm
         omega
     simp [sureEmpty, hs]
-  · rw [if_neg hn]
+  · rw [ite_eq_right hn]
     have hge := setRun_ge hax h0
     refine ⟨_, rfl, fun h => by have := hge 0 h; omega, ?_⟩
     have hp : fromPath sur.ned ax ≠ Need.none := by
       rw [fromPath]
-      rw [dif_neg (by omega)]
+      rw [dite_eq_right (by omega)]
       split <;> simp
     simp [sureEmpty, hp]
 

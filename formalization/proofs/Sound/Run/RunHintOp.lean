@@ -165,11 +165,11 @@ theorem hint_block {s : GenSf TM} (hok : StOK s) (t : Nat)
   have hFl : ∀ q ∈ w.frames, q.o < s.g.bo := fun q hq => (hW.frames q hq).1
   have hblk : HoonMap.get (unpM (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩).g) s.g.bo =
       some ⟨[], [op], Termin.hop ⟨[], t⟩⟩ := by
-    rw [get_unpM_emitS, if_pos rfl]
+    rw [get_unpM_emitS, ite_eq_left rfl]
     simp only [renBlob, renFin, renJmp, jmp0, List.map, hren]
   have hfr : ∀ x, x < s.g.bo →
       HoonMap.get (unpM (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩).g) x = HoonMap.get (unpM s.g) x :=
-    fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
+    fun x hx => by rw [get_unpM_emitS, ite_eq_right (Nat.ne_of_lt hx)]
   have hsome := fills_ridersS_isSome s.g.bo rs w.store hH
   cases hm1 : fills w.store (ridersS s.g.bo rs) with
   | none => rw [hm1] at hsome; cases hsome

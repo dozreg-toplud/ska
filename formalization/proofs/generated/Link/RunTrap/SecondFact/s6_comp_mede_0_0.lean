@@ -40,7 +40,7 @@ theorem «s6/comp/$/mede/$/^0/$/^0».link (lib : Lib) {bat pay cache sofs lop su
   all_goals (
     all_goals (have hs0 : sofs = A 0 := (by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h); subst hs0)
     all_goals (rcases sof with _ | sp)
-    all_goals (try (simp only [Option.isSome_none, Option.isSome_some, Bool.false_eq_true, ↓reduceIte, if_true, if_false, pegF_two, pegF_three] at *))
+    all_goals (try (simp only [Option.isSome_none, Option.isSome_some, Bool.false_eq_true, ↓reduceIte, ite_true, ite_false, pegF_two, pegF_three] at *))
     (try (
       have h_lax_whole : ∀ (g' : Gen (Compiler.TreapMap Hoon.mugF)) (ca' so' sp' : Noun) (src g r : Nat) (h t : Need), g'.drop = false → ∀ (gul : Noun) (tr : Trace),
             minkR lib gul tr (C formula24 (C (C (A src) (needNoun (Need.lax g r h t))) (C bat (C (genNoun g' (C ca' (C so' (C sp' sofs)))) pay)))) formula24 = some (Tone.zero (listNoun Pole.toNoun (laxWholeOps src g r h t))) :=

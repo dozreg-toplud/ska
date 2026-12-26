@@ -111,7 +111,7 @@ theorem aliasStart_inv (g : Opt.AGen Map) (o p : Nat) (t : List Nat)
   simp only [Opt.aliasStart, e0, Option.bind_some, ef]
   by_cases ht : t = []
   · subst ht
-    rw [if_neg (fun h => h rfl)]
+    rw [ite_eq_right (fun h => h rfl)]
     obtain ⟨pb, hpb, ⟨j, hj, hjo⟩, htf⟩ := h1 rfl
     have hT := htf i0 e0
     have ei : info = i0 := by simpa using ef.symm
@@ -127,13 +127,13 @@ theorem aliasStart_inv (g : Opt.AGen Map) (o p : Nat) (t : List Nat)
       dsimp only
       simp only [Opt.getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
       by_cases c1 : z.there = o ∧ o'.there ≠ o
-      · rw [if_pos c1]; refine J _ ?_ s hT; exact fun _ _ h => h
-      · rw [if_neg c1]
+      · rw [ite_eq_left c1]; refine J _ ?_ s hT; exact fun _ _ h => h
+      · rw [ite_eq_right c1]
         by_cases c2 : o'.there = o ∧ z.there ≠ o
-        · rw [if_pos c2]; refine J _ ?_ s hT; exact fun _ _ h => h
-        · rw [if_neg c2]
+        · rw [ite_eq_left c2]; refine J _ ?_ s hT; exact fun _ _ h => h
+        · rw [ite_eq_right c2]
           by_cases c3 : z.there = o'.there ∧ z.there = o
-          · rw [if_pos c3]; refine J _ ?_ s hT; exact fun _ _ h => h
+          · rw [ite_eq_left c3]; refine J _ ?_ s hT; exact fun _ _ h => h
           · exfalso
             rcases hj with rfl | rfl
             · by_cases e : o'.there = j.there
@@ -147,29 +147,29 @@ theorem aliasStart_inv (g : Opt.AGen Map) (o p : Nat) (t : List Nat)
       dsimp only
       obtain ⟨si, esi⟩ := Option.isSome_iff_exists.1 hT
       by_cases c1 : z.there = o ∧ o'.there ≠ o
-      · rw [if_pos c1]; refine J _ ?_ s hT; exact fun _ _ h => h
-      · rw [if_neg c1]
+      · rw [ite_eq_left c1]; refine J _ ?_ s hT; exact fun _ _ h => h
+      · rw [ite_eq_right c1]
         by_cases c2 : o'.there = o ∧ z.there ≠ o
-        · rw [if_pos c2, esi, Option.bind_some]
+        · rw [ite_eq_left c2, esi, Option.bind_some]
           by_cases c3 : si.isLoob = true
-          · rw [if_pos c3]; refine J _ ?_ s hT; exact fun _ _ h => h
-          · rw [if_neg c3]; exact ⟨_, rfl, cf, K⟩
-        · rw [if_neg c2]; exact ⟨_, rfl, cf, K⟩
+          · rw [ite_eq_left c3]; refine J _ ?_ s hT; exact fun _ _ h => h
+          · rw [ite_eq_right c3]; exact ⟨_, rfl, cf, K⟩
+        · rw [ite_eq_right c2]; exact ⟨_, rfl, cf, K⟩
     | clq s z o' =>
       rw [hf] at hT hj; simp only [TestFact] at hT
       dsimp only
       simp only [Opt.getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
       by_cases c1 : z.there = o ∧ o'.there ≠ o
-      · rw [if_pos c1]; refine J _ ?_ s hT; exact fun _ _ h => h
-      · rw [if_neg c1]
+      · rw [ite_eq_left c1]; refine J _ ?_ s hT; exact fun _ _ h => h
+      · rw [ite_eq_right c1]
         by_cases c2 : o'.there = o
-        · rw [if_pos c2]; exact ⟨_, rfl, cf, K⟩
+        · rw [ite_eq_left c2]; exact ⟨_, rfl, cf, K⟩
         · exfalso
           rcases hj with rfl | rfl
           · exact c1 ⟨hjo, fun h => c2 h⟩
           · exact c2 hjo
     | _ => exact ⟨_, rfl, cf, K⟩
-  · rw [if_pos ht]
+  · rw [ite_eq_left ht]
     exact ⟨info, rfl, cf, K⟩
 
 /-- **`B3`**: the join of the immediates returns, and a register in it is in

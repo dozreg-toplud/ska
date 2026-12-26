@@ -97,7 +97,7 @@ theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : 
         exact ⟨m1, _, hr1⟩
       cases m with
       | false =>
-        rw [if_neg (by decide)] at hl
+        rw [ite_eq_right (by decide)] at hl
         obtain ⟨x, hx, hv⟩ := hl
         obtain ⟨m1, r1, hr1⟩ := ret x hx (argsFor_args hNa (hle s hI) hv)
         obtain ⟨r0, h0⟩ := refA_of (gul := gul) hnm hx hv hr1
@@ -108,7 +108,7 @@ theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : 
         rw [e3]
         exact ⟨r0, q, rfl, key x0 r0 m0 hx0 (argsFor_args hNa (hle s hI) hv0) hr0, hI'⟩
       | true =>
-        rw [if_pos rfl] at hl
+        rw [ite_eq_left rfl] at hl
         obtain ⟨y, rfl, hy⟩ := hl
         obtain ⟨nd, hnd⟩ := hNm b nm hnm
         have ha : argsFor (ν s) b true y = some [y] := argsFor_subj (hle s hI) hnd y

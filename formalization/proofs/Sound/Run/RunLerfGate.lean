@@ -63,12 +63,12 @@ theorem lookFold_lax : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
     unfold lookStep at hs
     by_cases ha1 : a = 1
     · subst ha1
-      simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+      simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
       exact hl
     · by_cases ha0 : a = 0
       · simp [ha0] at hs
-      · simp only [ha1, ha0, if_false] at hs
+      · simp only [ha1, ha0, ite_false] at hs
         exact lookPath_lax a (by omega) n lop g g1 n1 lop1 hs hl
 
 /-- **`+sure-require-look` keeps (LAXIN)**: the need with its looks has no pair inside a `%lax` part. -/
@@ -149,7 +149,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
   have hfits : ∀ (v : Noun) (f : Form) (a : Regs), (fillReq a ⟨x, sur, v, f⟩).isSome = fits t v := fun v f a => by
     rw [← hfit x f f v a a, fillNeed_isSome]
   by_cases hne : t = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     obtain ⟨_, hgg⟩ := pureC_some h
     subst hgg
     subst hne
@@ -170,7 +170,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     | some a3 =>
       rw [e] at hs
       exact ⟨a', Path.refl O scry bl Xh rq st tr b a', hs, hp⟩
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     obtain ⟨u, g2, ha, hm⟩ := bindC_some h
     have hLo := sureRequireLook_once h1 pre.nodup (fun y hy => Nat.lt_of_lt_of_le (pre.sreg y hy).1 pre.hN)
     obtain ⟨s2, hc2, hre2, hbo2, hu2⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags x = some tag) ha ok1
@@ -354,7 +354,7 @@ theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g'
     rcases List.mem_cons.1 he' with rfl | he'
     · -- the first entry: its block stays as its gate left it
       dsimp only
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       intro b hb
       obtain ⟨b', hb', R⟩ := G1 b hb
       have hsame : HoonMap.get (unpM g') e'.o = HoonMap.get (unpM g1) e'.o :=
@@ -369,7 +369,7 @@ theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g'
       omega
     · -- a later entry: its block is as before the first gate
       dsimp only
-      rw [if_neg (hne e' he')]
+      rw [ite_eq_right (hne e' he')]
       intro b hb
       have hsame : HoonMap.get (unpM g1) e'.o = HoonMap.get (unpM g) e'.o :=
         s1.frameU pre.ok e'.o (pre.ho e' (by simp [he'])) (hne e' he')

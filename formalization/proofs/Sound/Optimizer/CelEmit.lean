@@ -118,8 +118,8 @@ theorem emit_cel {u : Nat → Nat} {ent : Nat} {g g' : Comp.Gen TM} {c : Blob} {
   subst ea; subst eg
   have hne : ∀ k b, HoonMap.get g.blocks k = some b → HoonMap.get (HoonMap.put g.blocks g.bo c) k = some b := by
     intro k b hb
-    rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (h.lab k b hb))]; exact hb
-  have hself : HoonMap.get (HoonMap.put g.blocks g.bo c) g.bo = some c := by rw [HoonMap.get_put, if_pos rfl]
+    rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (h.lab k b hb))]; exact hb
+  have hself : HoonMap.get (HoonMap.put g.blocks g.bo c) g.bo = some c := by rw [HoonMap.get_put, ite_eq_left rfl]
   refine ⟨⟨?_, ?_, ?_, h.drop, Nat.lt_succ_of_lt h.ent⟩, ⟨Nat.le_refl _, hne⟩, ⟨c, hself, hc⟩, rfl, rfl⟩
   · show CelLocal (renView (HoonMap.put g.blocks g.bo c) u) ent
     refine celLocal_step h.loc ?_ ?_ ?_
@@ -187,7 +187,7 @@ theorem emit2_cel {u : Nat → Nat} {ent : Nat} {g g1 g2 : Comp.Gen TM} {c : Blo
       (g.bo + 1) ⟨[], [], Termin.clq r (jmp0 g.bo) (jmp0 w)⟩) k = some b := by
     intro k b hb
     have := h.lab k b hb
-    rw [hget, if_neg (by omega), if_neg (by omega)]; exact hb
+    rw [hget, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hb
   have hwlt : w < g.bo := by
     obtain ⟨bw, hbw, _⟩ := hw
     exact h.lab _ _ hbw
@@ -204,7 +204,7 @@ theorem emit2_cel {u : Nat → Nat} {ent : Nat} {g g1 g2 : Comp.Gen TM} {c : Blo
   refine ⟨⟨?_, ?_, ?_, h.drop, by show ent < g.bo + 1 + 1; have := h.ent; omega⟩, ⟨Nat.le_refl _, hne⟩,
     ⟨⟨[], [], Termin.clq r (jmp0 g.bo) (jmp0 w)⟩,
       by show HoonMap.get (HoonMap.put (HoonMap.put g.blocks g.bo c) (g.bo + 1) _) (g.bo + 1) = _
-         rw [hget, if_pos rfl], guardIn_nil⟩⟩
+         rw [hget, ite_eq_left rfl], guardIn_nil⟩⟩
   · show CelLocal (renView (HoonMap.put (HoonMap.put g.blocks g.bo c) (g.bo + 1)
       ⟨[], [], Termin.clq r (jmp0 g.bo) (jmp0 w)⟩) u) ent
     refine celLocal_step h.loc ?_ ?_ ?_
@@ -301,7 +301,7 @@ theorem emit2_cel {u : Nat → Nat} {ent : Nat} {g g1 g2 : Comp.Gen TM} {c : Blo
       rcases hj2 with rfl | rfl
       · exact ⟨c, by
           show HoonMap.get (HoonMap.put (HoonMap.put g.blocks g.bo c) (g.bo + 1) _) g.bo = some c
-          rw [hget, if_neg (by omega), if_pos rfl]⟩
+          rw [hget, ite_eq_right (by omega), ite_eq_left rfl]⟩
       · obtain ⟨b0, hb0, _⟩ := hw
         exact ⟨b0, hne _ _ hb0⟩
     · split at hb'
@@ -338,14 +338,14 @@ theorem emir_cel {u : Nat → Nat} {ent : Nat} {g g' : Comp.Gen TM} {o : Nat} {c
     · subst et
       rw [hb] at hb0
       cases hb0
-      refine ⟨c', by show HoonMap.get (HoonMap.put g.blocks t c') t = _; rw [hget, if_pos rfl], ?_⟩
+      refine ⟨c', by show HoonMap.get (HoonMap.put g.blocks t c') t = _; rw [hget, ite_eq_left rfl], ?_⟩
       rw [ec, List.map_append]
       rw [eb, List.map_append] at hg0
       exact guardIn_ext hg0 hops
-    · exact ⟨b0, by show HoonMap.get (HoonMap.put g.blocks o c') t = _; rw [hget, if_neg et]; exact hb0, hg0⟩
+    · exact ⟨b0, by show HoonMap.get (HoonMap.put g.blocks o c') t = _; rw [hget, ite_eq_right et]; exact hb0, hg0⟩
   refine ⟨⟨?_, ?_, ?_, h.drop, h.ent⟩, hexp, rfl,
-    fun k hk => by show HoonMap.get (HoonMap.put g.blocks o c') k = _; rw [hget, if_neg hk],
-    by show HoonMap.get (HoonMap.put g.blocks o c') o = _; rw [hget, if_pos rfl]⟩
+    fun k hk => by show HoonMap.get (HoonMap.put g.blocks o c') k = _; rw [hget, ite_eq_right hk],
+    by show HoonMap.get (HoonMap.put g.blocks o c') o = _; rw [hget, ite_eq_left rfl]⟩
   · show CelLocal (renView (HoonMap.put g.blocks o c') u) ent
     refine celLocal_step h.loc ?_ ?_ ?_
     · intro k bk hk
@@ -355,7 +355,7 @@ theorem emir_cel {u : Nat → Nat} {ent : Nat} {g g' : Comp.Gen TM} {o : Nat} {c
         rw [hb] at hb0
         cases hb0
         refine ⟨renBlob u c', pre.map (renPole u), drop.map (renPole u), ops.map (renPole u),
-          by rw [renView_put, if_pos rfl], ?_, ?_, ?_, hops⟩
+          by rw [renView_put, ite_eq_left rfl], ?_, ?_, ?_, hops⟩
         · show b.body.map (renPole u) = _
           rw [eb, List.map_append]
         · show c'.body.map (renPole u) = _
@@ -364,7 +364,7 @@ theorem emir_cel {u : Nat → Nat} {ent : Nat} {g g' : Comp.Gen TM} {o : Nat} {c
           have hy' : y ∈ c'.par.map u := hy
           obtain ⟨y0, hy0, rfl⟩ := List.mem_map.1 hy'
           exact List.mem_map.2 ⟨y0, hpar y0 hy0, rfl⟩
-      · exact ⟨renBlob u b0, (renBlob u b0).body, [], [], by rw [renView_put, if_neg ek]; exact renView_get hb0,
+      · exact ⟨renBlob u b0, (renBlob u b0).body, [], [], by rw [renView_put, ite_eq_right ek]; exact renView_get hb0,
           (List.append_nil _).symm, (List.append_nil _).symm, fun y hy => hy, trivial⟩
     · intro k b' i p s hk hk' hp hs
       rw [renView_put] at hk'
@@ -630,10 +630,10 @@ theorem softWalkM_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v → u
           show SplitsIn (fun v => v = u src) (((if h = Need.none then [] else [Pole.hed src rh]) ++
             (if t = Need.none then [] else [Pole.tal src rt])).map (renPole u))
           by_cases eh : h = Need.none <;> by_cases et : t = Need.none
-          · rw [if_pos eh, if_pos et]; exact trivial
-          · rw [if_pos eh, if_neg et]; exact splits_t
-          · rw [if_neg eh, if_pos et]; exact splits_h
-          · rw [if_neg eh, if_neg et]
+          · rw [ite_eq_left eh, ite_eq_left et]; exact trivial
+          · rw [ite_eq_left eh, ite_eq_right et]; exact splits_t
+          · rw [ite_eq_right eh, ite_eq_left et]; exact splits_h
+          · rw [ite_eq_right eh, ite_eq_right et]
             exact splits_ht hne [] (fun _ hp => absurd hp List.not_mem_nil))
         (hopJ E10) (M310.exp E2)
       exact ⟨C12, ((M1.trans M2).trans M310).trans M12, E12⟩

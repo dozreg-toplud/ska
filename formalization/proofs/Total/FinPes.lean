@@ -102,7 +102,7 @@ theorem pesGo_ret {K : Nat} {p q np : NeedOrd} {req : List (Nat × Need)} {g : G
   by_cases c : hed = Need.none ∧ tel = Need.none
   · exact absurd ⟨nn1 c.1, nn2 c.2⟩ hpq
   · show Ret (if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, r2)) g2 _
-    rw [if_neg c]
+    rw [ite_eq_right c]
     refine Ret.pure ⟨u1.trans u2, hmk _ _ nl1 nl2, fun e => absurd e (hmk' _ _), q2 ++ q1, ?_, ?_⟩
     · have e1' : r1 = q1 ++ req := e1
       have e2' : r2 = q2 ++ r1 := e2
@@ -131,7 +131,7 @@ theorem coerceSoftW_ret (K : Nat) : ∀ (np : NeedOrd) (ned : Need) (req : List 
     intro ned req g hW hn hr hK
     simp only [PesW] at hW
     subst hW
-    simp only [coerceSoftW, if_true]
+    simp only [coerceSoftW, ite_true]
     exact Ret.pure ⟨ReUp.refl g, rfl, fun _ => rfl, [], rfl, fun _ h => by cases h⟩
   | lax a b _ _ =>
     intro ned req g hW
@@ -336,28 +336,28 @@ theorem emit_pstep {g0 g : Gen TM} (h : PExt g0 g) {b : Blob} (hb : EmOK g b) :
     rw [hget] at hx'
     by_cases c : x = g.bo
     · omega
-    · rw [if_neg c] at hx'
+    · rw [ite_eq_right c] at hx'
       exact Nat.lt_succ_of_lt (h.lab x b' hx')
   · intro x hx
     show HoonMap.get (HoonMap.put g.blocks g.bo b) x = _
-    rw [hget, if_neg (by have := h.bo; omega)]
+    rw [hget, ite_eq_right (by have := h.bo; omega)]
     exact h.old x hx
   · intro x b' hx hb'
     have hx' : HoonMap.get (HoonMap.put g.blocks g.bo b) x = some b' := hb'
     rw [hget] at hx'
     by_cases c : x = g.bo
-    · rw [if_pos c] at hx'
+    · rw [ite_eq_left c] at hx'
       cases hx'
       refine ⟨hb.par, fun t ht => ⟨?_, hsub t (hb.tgt t ht)⟩, hb.bom, hb.nolti, hb.args⟩
       obtain ⟨bt, hbt⟩ := Option.isSome_iff_exists.mp (hb.tgt t ht)
       rw [c]
       exact h.lab t bt hbt
-    · rw [if_neg c] at hx'
+    · rw [ite_eq_right c] at hx'
       obtain ⟨p1, p2, p3, p4, p5⟩ := h.new x b' hx hx'
       exact ⟨p1, fun t ht => ⟨(p2 t ht).1, hsub t (p2 t ht).2⟩, p3, p4, p5⟩
   · exact Nat.le_refl _
   · show (HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo).isSome = true
-    rw [hget, if_pos rfl]; rfl
+    rw [hget, ite_eq_left rfl]; rfl
 
 /-- **The loop of `+mono-try-call` returns** on a need with no `%lax` whose registers are below `K`, with `r` and
 `re-gen` from `K` up; its blocks are as `PExt` has them, and the block it returns is the last one emitted when
@@ -378,7 +378,7 @@ theorem monoTryLoop_pes {g0 : Gen TM} {K fail : Nat} : ∀ (ned : Need) (r o : N
     have hne : ¬ r = rn := by
       have := hr rn (by simp [flattenNeed])
       omega
-    simp only [monoTryLoop, if_neg hne]
+    simp only [monoTryLoop, ite_eq_right hne]
     refine Ret.mono (emit_pstep hP ⟨rfl, ?_, rfl, fun _ _ _ _ e => (by cases e), ?_⟩) fun o' g' hp => ?_
     · intro t ht; simp [finTargets, jmp0] at ht; subst ht; exact ho
     · intro bj hbj; simp [chaseJmps, jmp0] at hbj; subst hbj; simp [finTargets, jmp0]
@@ -434,7 +434,7 @@ theorem monoTryLoop_pes {g0 : Gen TM} {K fail : Nat} : ∀ (ned : Need) (r o : N
       (fun x hx => hr x (by simp [flattenNeed, hx])) (by rw [hp2.1]; exact Nat.le_trans hre s1.re)
       (Nat.le_trans hre s3.re)) fun oh g4 hp4 => ?_
     have s4 := s3.trans hp4.1
-    rw [if_neg hne]
+    rw [ite_eq_right hne]
     refine Ret.bind (emit_pstep s4.ext
       (b := ⟨[], [Pole.hed r rh, Pole.tal r rt, Pole.mov r rn], Termin.hop (jmp0 oh)⟩)
       ⟨rfl, ?_, rfl, fun _ _ _ _ e => (by cases e), ?_⟩) fun os g5 hp5 => ?_
@@ -543,15 +543,15 @@ theorem straightPre_ext {g0 g : Gen TM} {o first : Nat} (h : StraightPre g0 o)
   · show (if t < g0.bo then rank t else ubRank rank g0.bo + t) < (if x < g0.bo then rank x else ubRank rank g0.bo + x)
     by_cases c : x < g0.bo
     · have ht0 := blkLt t (h.chase.tgt x b (oldT x b c hxb) t ht)
-      rw [if_pos c, if_pos ht0]
+      rw [ite_eq_left c, ite_eq_left ht0]
       exact hr x b (oldT x b c hxb) t ht
     · have htx := ((hP.new x b (Nat.le_of_not_lt c) hxb).2.1 t ht).1
-      rw [if_neg c]
+      rw [ite_eq_right c]
       by_cases c' : t < g0.bo
-      · rw [if_pos c']
+      · rw [ite_eq_left c']
         have := ubRank_lt rank g0.bo t c'
         omega
-      · rw [if_neg c']; omega
+      · rw [ite_eq_right c']; omega
   · by_cases c : k < g0.bo
     · have hb0 := oldT k b c hkb
       have hth := oldJ k b hb0 bj hbj
@@ -598,10 +598,10 @@ theorem coerceSoftM_pes {g : Gen TM} {o : Nat} (h : StraightPre g o)
   rw [ha, hs]
   by_cases c : req = [] ∨ g1.drop = true
   · show Ret (if req = [] ∨ g1.drop = true then pure (nd, o) else _) g1 _
-    rw [if_pos c]
+    rw [ite_eq_left c]
     exact Ret.pure ⟨sp1, nl⟩
   · show Ret (if req = [] ∨ g1.drop = true then pure (nd, o) else _) g1 _
-    rw [if_neg c]
+    rw [ite_eq_right c]
     have hd : g1.drop = false := by
       cases hdd : g1.drop with
       | false => rfl

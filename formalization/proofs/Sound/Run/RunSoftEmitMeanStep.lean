@@ -337,7 +337,7 @@ theorem epil_run {O : Oracle σ} {scry : Noun} {bl' : TM Blob} {X' : Hook σ} {r
           exact runSoft_plain kB rfl hXB hrB s1 rg tr1
         simp only [Option.bind_some, finStep, hv3, runCont]
         by_cases h0 : v = A 0
-        · rw [if_pos h0]; exact hA
-        · rw [if_neg h0]; exact hB
+        · rw [ite_eq_left h0]; exact hA
+        · rw [ite_eq_right h0]; exact hB
 
 end Formalization.SkaModel.RunSpec

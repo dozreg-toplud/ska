@@ -75,7 +75,7 @@ theorem fastPokeN_of_roll {st : SX} (hI : InvP st) (r : Bool) (p : Noun) {reg : 
         exact hX.tidy x.1 x.2 ((Treap.mem_rap st.long.code x.1 x.2).mp hx))
     have hc' : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code)
         (Treap.empty : FinMap Bell Ring) = some cole := hc
-    simp only [if_true, hc', Option.map_some]
+    simp only [ite_true, hc', Option.map_some]
     exact ⟨_, rfl⟩
 
 /-- **The model is `none` on an ill shaped list.** -/

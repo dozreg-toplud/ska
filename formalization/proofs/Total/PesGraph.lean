@@ -137,9 +137,9 @@ theorem ChainExt.cls (h : ChainExt G G' e first L0 giv giv') {x z : Nat} (hf : G
         · rw [ht]
           unfold prevL
           by_cases c : x = L0 + 1
-          · rw [if_pos c]
+          · rw [ite_eq_left c]
             exact Or.inr (Or.inr ⟨h.ex.1, h.ex.2, GFrom.step h.g0 (hop_mem_jmps _) (GFrom.refl _)⟩)
-          · rw [if_neg c]
+          · rw [ite_eq_right c]
             exact Or.inr (Or.inl ⟨by omega, by omega⟩)
     · rw [h.old x h0 hl] at hb
       obtain ⟨t0, tl⟩ := h.clos x b j h0 hb hj
@@ -174,7 +174,7 @@ theorem ChainExt.path (h : ChainExt G G' e first L0 giv giv') {l : List Nat} (hp
       · exact Or.inr (Or.inr (Or.inl ⟨ht, List.mem_cons_of_mem _ h0⟩))
       · unfold prevL at ht
         by_cases c : o = L0 + 1
-        · rw [if_pos c] at ht
+        · rw [ite_eq_left c] at ht
           refine Or.inr (Or.inr (Or.inr ⟨by rw [ht]; exact h.ex.1, by rw [ht]; exact h.ex.2,
             List.mem_cons_of_mem _ h0, fun y hy hy' => ?_, [0], ?_, ?_⟩))
           · by_cases c' : y = o
@@ -184,7 +184,7 @@ theorem ChainExt.path (h : ChainExt G G' e first L0 giv giv') {l : List Nat} (hp
             exact GPath.step GPath.start h.g0 (hop_mem_jmps _)
           · intro y hy hy0
             exact absurd (List.mem_singleton.mp hy) hy0
-        · rw [if_neg c] at ht
+        · rw [ite_eq_right c] at ht
           refine Or.inr (Or.inl ⟨by omega, by omega, List.mem_cons_of_mem _ h0, fun y hy hy' => ?_⟩)
           by_cases c' : y = o
           · rw [c']; exact List.mem_cons_self

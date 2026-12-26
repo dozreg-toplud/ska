@@ -91,7 +91,7 @@ theorem softRecord_noSoft (s : GenSf TM) (h : NoLabel s) :
       softRecord l s store acc = some (s, acc.reverse ++ l, store)
   | [], store, acc => by simp [softRecord]
   | q :: rest, store, acc => by
-    simp only [softRecord, h q.o, Option.isNone_none, if_true]
+    simp only [softRecord, h q.o, Option.isNone_none, ite_true]
     rw [softRecord_noSoft s h rest store (q :: acc)]
     simp
 
@@ -241,10 +241,10 @@ theorem runBody_eq (f : σ → Regs → Trace → Jmp → Option (Tone × σ)) (
               | some v =>
                 simp only [Option.bind_some]
                 by_cases h0 : v = A 0
-                · simp only [h0, if_true]; rfl
+                · simp only [h0, ite_true]; rfl
                 · by_cases h1 : v = A 1
-                  · simp only [h0, h1, if_true, if_false]; rfl
-                  · simp only [h0, h1, if_false]; rfl
+                  · simp only [h0, h1, ite_true, ite_false]; rfl
+                  · simp only [h0, h1, ite_false]; rfl
             | brz r z o => simp only [finStep]; cases read r regs' <;> rfl
             | hop t => rfl
             | jmp a v =>
@@ -633,10 +633,10 @@ theorem runBodyS_eq (f : σ → Regs → Trace → Jmp → Option (Tone × σ)) 
                       | some v =>
                         simp only [Option.bind_some]
                         by_cases h0 : v = A 0
-                        · simp only [h0, if_true]; rfl
+                        · simp only [h0, ite_true]; rfl
                         · by_cases h1 : v = A 1
-                          · simp only [h0, h1, if_true, if_false]; rfl
-                          · simp only [h0, h1, if_false]; rfl
+                          · simp only [h0, h1, ite_true, ite_false]; rfl
+                          · simp only [h0, h1, ite_false]; rfl
                     | brz r z o => simp only [finStep]; cases read r regs' <;> rfl
                     | hop t => rfl
                     | jmp a v =>
@@ -821,7 +821,7 @@ theorem stepX_enter_congr {O : Oracle σ} {scry : Noun} {X : Hook σ} {b : Blob}
     stepX O scry X b rqs' st m' trace ⟨[], t⟩ = stepX O scry X b rqs st m trace ⟨[], t⟩ := by
   unfold fills at h
   unfold stepX
-  simp only [hpar, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some]
+  simp only [hpar, evalPass, evalPassLoop, List.all_nil, ite_true, Option.bind_some]
   rw [h]
 
 /-- One direction of `runSoft_frame`. -/
@@ -906,11 +906,11 @@ theorem runSoft_via {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hoo
     cases hf : fills m' (rq'.filter (·.o == o)) with
     | none =>
       unfold fills at hf
-      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some, hf]
+      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, ite_true, Option.bind_some, hf]
     | some regs2 =>
       have h2 := hfin regs2 hf
       unfold fills at hf
-      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some, hf]
+      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, ite_true, Option.bind_some, hf]
       exact h2
   rw [hstep]
   cases hf : fills m' (rq'.filter (·.o == o)) with
@@ -919,7 +919,7 @@ theorem runSoft_via {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hoo
     simp only [Option.bind_none] at hT
     have hx : stepX O scry X b (rq.filter (·.o == t)) st m trace ⟨[], t⟩ = some (.inl (Tone.two trace, st)) := by
       unfold fills at hT
-      simp only [stepX, hpar, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some, ← hT]
+      simp only [stepX, hpar, evalPass, evalPassLoop, List.all_nil, ite_true, Option.bind_some, ← hT]
     rw [hx]; rfl
   | some regs2 =>
     rw [hf] at hT

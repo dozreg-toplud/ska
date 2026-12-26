@@ -34,8 +34,8 @@ theorem Defd.put {xs : List Nat} {m : Regs} (h : Defd xs m) (d : Nat) (u : Noun)
   intro x hx
   rw [HoonMap.get_put]
   by_cases e : x = d
-  · rw [if_pos e]; exact ⟨u, rfl⟩
-  · rw [if_neg e]; exact h x hx
+  · rw [ite_eq_left e]; exact ⟨u, rfl⟩
+  · rw [ite_eq_right e]; exact h x hx
 
 /-- The ops `K` are moves from registers of `l` and immediates into registers of `t`, every register of `t` is a
 destination, and on a store where `l` holds a noun they leave `t` holding it. -/
@@ -153,15 +153,15 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
       refine ⟨rfl, Nat.le_succ _, ?_, ?_, ?_, ?_⟩
       · intro k hk
         show HoonMap.get (HoonMap.put g.cond g.re (rl, tag)) k = _
-        rw [HoonMap.get_put, if_neg (by omega)]
+        rw [HoonMap.get_put, ite_eq_right (by omega)]
       · intro k e hk
         have hk' : HoonMap.get (HoonMap.put g.cond g.re (rl, tag)) k = some e := hk
         rw [HoonMap.get_put] at hk'
         by_cases hkk : k = g.re
-        · rw [if_pos hkk] at hk'
+        · rw [ite_eq_left hkk] at hk'
           cases hk'
           exact Or.inr ⟨by omega, by show k < g.re + 1; omega, by simp [flattenNeed], htag⟩
-        · rw [if_neg hkk] at hk'
+        · rw [ite_eq_right hkk] at hk'
           exact Or.inl hk'
       · intro p hp x hx
         simp only [List.mem_singleton] at hp
@@ -174,7 +174,7 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
       · intro u hu hpx
         have e1 : u g.re = rl := hpx g.re (rl, tag) (Nat.le_refl _) (by
           show HoonMap.get (HoonMap.put g.cond g.re (rl, tag)) g.re = _
-          rw [HoonMap.get_put, if_pos rfl])
+          rw [HoonMap.get_put, ite_eq_left rfl])
         have e2 : u rt = rt := hu rt (by simp [flattenNeed])
         have eK : [Pole.mov g.re rt].map (renPole u) = [Pole.mov rl rt] := by
           simp only [List.map_cons, List.map_nil, renPole, e1, e2]
@@ -183,7 +183,7 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
         · simpa [flattenNeed, Opt.aliasDst] using hx
         · have hv := Holds.this_iff.1 hh
           exact ⟨HoonMap.put m rt (some v), by simp only [lopS, read_of_get hv, Option.bind_some],
-            Holds.this_iff.2 (by rw [HoonMap.get_put, if_pos rfl])⟩
+            Holds.this_iff.2 (by rw [HoonMap.get_put, ite_eq_left rfl])⟩
     | pair _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
     | both _ _ _ => simp only [meetMoves] at h; first | cases h | exact (noneC_some h).elim
     | lax gt r th tt =>
@@ -195,15 +195,15 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
       refine ⟨rfl, Nat.le_succ _, ?_, ?_, ?_, ?_⟩
       · intro k hk
         show HoonMap.get (HoonMap.put g.cond g.re (rl, tag)) k = _
-        rw [HoonMap.get_put, if_neg (by omega)]
+        rw [HoonMap.get_put, ite_eq_right (by omega)]
       · intro k e hk
         have hk' : HoonMap.get (HoonMap.put g.cond g.re (rl, tag)) k = some e := hk
         rw [HoonMap.get_put] at hk'
         by_cases hkk : k = g.re
-        · rw [if_pos hkk] at hk'
+        · rw [ite_eq_left hkk] at hk'
           cases hk'
           exact Or.inr ⟨by omega, by show k < g.re + 1; omega, by simp [flattenNeed], htag⟩
-        · rw [if_neg hkk] at hk'
+        · rw [ite_eq_right hkk] at hk'
           exact Or.inl hk'
       · intro p hp x hx
         show x < g.re + 1
@@ -213,7 +213,7 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
       · intro u hu hpx
         have e1 : u g.re = rl := hpx g.re (rl, tag) (Nat.le_refl _) (by
           show HoonMap.get (HoonMap.put g.cond g.re (rl, tag)) g.re = _
-          rw [HoonMap.get_put, if_pos rfl])
+          rw [HoonMap.get_put, ite_eq_left rfl])
         rw [map_laxWhole u g.re gt r th tt (fun x hx => hu x hx), e1]
         refine ⟨lop_laxWhole (by simp [flattenNeed]) (fun y hy => hy), fun x hx => ?_, fun v m hh => ?_⟩
         · rw [dst_laxWhole]
@@ -366,10 +366,10 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
           have hgt : gt ∉ flattenNeed th ++ flattenNeed tt := fun hx => hg (by simp [hx])
           have eg : HoonMap.get m3 gt = some (some (A 1)) := by
             rw [k4 gt (fun hx => hgt (List.mem_append_left _ hx)) (fun hx => hgt (List.mem_append_right _ hx)),
-              HoonMap.get_put, if_neg (fun e => hg (by simp [e])), HoonMap.get_put, if_pos rfl]
+              HoonMap.get_put, ite_eq_right (fun e => hg (by simp [e])), HoonMap.get_put, ite_eq_left rfl]
           have er : HoonMap.get m3 r = some (some (A 0)) := by
             rw [k4 r (fun hx => hr (List.mem_append_left _ hx)) (fun hx => hr (List.mem_append_right _ hx)),
-              HoonMap.get_put, if_pos rfl]
+              HoonMap.get_put, ite_eq_left rfl]
           refine ⟨m3, by simp only [lopS]; exact e3, Holds.lax_iff.2 ⟨?_, Or.inr ⟨eg, va, vb, rfl, k1, k2⟩⟩⟩
           intro x hx
           rcases List.mem_cons.1 hx with rfl | hx
@@ -474,7 +474,7 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
         rw [B.cond_old k (by omega), A.cond_old k (by rw [hrep]; exact hk)]
       refine ⟨by rw [B.rest, A.rest, hgp], by omega, ?_, ?_, ?_, ?_⟩
       · intro k hk
-        rw [hcold k (by omega), hgetp, if_neg (by omega), if_neg (by omega)]
+        rw [hcold k (by omega), hgetp, ite_eq_right (by omega), ite_eq_right (by omega)]
       · intro k e hk
         have key : HoonMap.get gp.cond k = some e ∨
             (g.re + 2 ≤ k ∧ k < g'.re ∧ e.1 ∈ flattenNeed lh ++ flattenNeed lt ∧ HoonMap.get g.tags o = some e.2) := by
@@ -511,9 +511,9 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
           · exact B.kregs p hp x hx
       · intro u hu hpx
         have e1 : u g.re = gl := hpx g.re (gl, tag) (Nat.le_refl _) (by
-          rw [hcold g.re (by omega), hgetp, if_neg (by omega), if_pos rfl])
+          rw [hcold g.re (by omega), hgetp, ite_eq_right (by omega), ite_eq_left rfl])
         have e2 : u (g.re + 1) = rl := hpx (g.re + 1) (rl, tag) (by omega) (by
-          rw [hcold (g.re + 1) (by omega), hgetp, if_pos rfl])
+          rw [hcold (g.re + 1) (by omega), hgetp, ite_eq_left rfl])
         have sa := A.sem u (fun x hx => hu x (hin x (List.mem_append_left _ hx))) (fun k e hk he => by
           refine hpx k e (by rw [hrep] at hk; omega) ?_
           rw [B.cond_old k (hck1 k e he)]; exact he)
@@ -565,9 +565,9 @@ theorem meetMoves_sem (o : Nat) : ∀ (l t : Need) (g g' : Gen TM) (K : List Pol
             · exact hx (List.mem_append_right _ (lop_dst sb.1 x h'))
           have hgt : gt ∉ flattenNeed th ++ flattenNeed tt := fun hx => hg (by simp [hx])
           have eg : HoonMap.get m3 gt = some (some fv) := by
-            rw [k3' gt hgt, hm0, HoonMap.get_put, if_neg (fun e => hg (by simp [e])), HoonMap.get_put, if_pos rfl]
+            rw [k3' gt hgt, hm0, HoonMap.get_put, ite_eq_right (fun e => hg (by simp [e])), HoonMap.get_put, ite_eq_left rfl]
           have er : HoonMap.get m3 r = some (some rv) := by
-            rw [k3' r hr, hm0, HoonMap.get_put, if_pos rfl]
+            rw [k3' r hr, hm0, HoonMap.get_put, ite_eq_left rfl]
           have hdf3 : Defd (gt :: r :: (flattenNeed th ++ flattenNeed tt)) m3 := by
             intro x hx
             rcases List.mem_cons.1 hx with rfl | hx

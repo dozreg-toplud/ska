@@ -63,8 +63,8 @@ theorem deadBody_append : ∀ (l1 l2 nb : List Pole) (S : List Nat),
     | some d =>
       simp only
       by_cases hd : d ∈ S
-      · simp only [hd, if_true]; exact deadBody_append l1 l2 _ _
-      · simp only [hd, if_false]; exact deadBody_append l1 l2 _ _
+      · simp only [hd, ite_true]; exact deadBody_append l1 l2 _ _
+      · simp only [hd, ite_false]; exact deadBody_append l1 l2 _ _
     | none => exact deadBody_append l1 l2 _ _
 
 /-- **The loop over the reversed body is `deadF`.** -/
@@ -141,17 +141,17 @@ theorem deadFold_spec (bl : Map Blob) : ∀ (l : List Nat) (acc r : Map Blob × 
     · rcases List.mem_cons.mp hk with rfl | hk
       · refine ⟨b, hb, ?_, fun x hx => ?_, fun x hx => ?_, fun x hx => ?_⟩
         · rw [B1 k hn'.1]; simp [HoonMap.get_put, S0]
-        · simp only [if_true]; exact List.mem_append_left _ hx
-        · simp only [if_true]; exact List.mem_append_right _ hx
-        · simp only [if_true] at hx; exact D1 x hx
+        · simp only [ite_true]; exact List.mem_append_left _ hx
+        · simp only [ite_true]; exact List.mem_append_right _ hx
+        · simp only [ite_true] at hx; exact D1 x hx
       · have hko : k ≠ o := fun e => hn'.1 (e ▸ hk)
         obtain ⟨b', hb', i1, i2, i3, i4⟩ := A1 k hk
         refine ⟨b', hb', ?_, ?_, fun x hx => ?_, ?_⟩
-        · simp only [hko, if_false]; exact i1
-        · simp only [hko, if_false]; exact i2
-        · simp only [hko, if_false]
+        · simp only [hko, ite_false]; exact i1
+        · simp only [hko, ite_false]; exact i2
+        · simp only [hko, ite_false]
           exact i3 x (deadF_sup b.body S0 x (List.mem_append_right _ hx))
-        · simp only [hko, if_false]; exact i4
+        · simp only [hko, ite_false]; exact i4
     · have hko : k ≠ o := fun e => hk (e ▸ List.mem_cons_self)
       rw [B1 k (fun h' => hk (List.mem_cons_of_mem _ h'))]
       simp [HoonMap.get_put, hko]
@@ -162,19 +162,19 @@ theorem deadFold_spec (bl : Map Blob) : ∀ (l : List Nat) (acc r : Map Blob × 
         rw [List.getElem?_cons_succ] at hj
         have hk2 : k2 ∈ l := List.mem_iff_getElem?.mpr ⟨j', hj⟩
         have hk2o : k2 ≠ o := fun e => hn'.1 (e ▸ hk2)
-        simp only [hk2o, if_false]
+        simp only [hk2o, ite_false]
         cases i with
         | zero =>
           rw [List.getElem?_cons_zero, Option.some.injEq] at hi
           subst hi
           rw [hb] at hb1; cases hb1
-          simp only [if_true] at hx
+          simp only [ite_true] at hx
           exact (A1 k2 hk2).choose_spec.2.2.2.1 x hx
         | succ i' =>
           rw [List.getElem?_cons_succ] at hi
           have hk1 : k1 ∈ l := List.mem_iff_getElem?.mpr ⟨i', hi⟩
           have hk1o : k1 ≠ o := fun e => hn'.1 (e ▸ hk1)
-          simp only [hk1o, if_false] at hx
+          simp only [hk1o, ite_false] at hx
           exact E1 i' j' k1 k2 b1 (by omega) hi hj hb1 x hx
 
 /-- What the walk gives: the block after at every label of `topo`, the
@@ -326,7 +326,7 @@ theorem deadI_drop {x x' : Cfg σ Map} {p : Pole} {rest : List Pole} {d : Nat} {
     rw [hb]
     rcases deadF_cons p rest (Sf x.lab) with h1 | ⟨d', hd', -, h1⟩
     · simp only [deadF, hd] at h1 ⊢
-      simp only [hdn, if_false] at h1 ⊢
+      simp only [hdn, ite_false] at h1 ⊢
     · exact h1
   refine ⟨hz, hl, hpe, ht, hst, hreach, hb0, ?_, fun k hk => ?_⟩
   · rw [hb', hdrop]
@@ -371,8 +371,8 @@ theorem endOf_agr {S : Nat → Prop} {x x' : Cfg σ Map} (hp : x'.params = x.par
   unfold endOf
   simp only
   by_cases hne : params ≠ [] ∨ par ≠ []
-  · rw [if_pos hne, if_pos hne]
-  · rw [if_neg hne, if_neg hne]
+  · rw [ite_eq_left hne, ite_eq_left hne]
+  · rw [ite_eq_right hne, ite_eq_right hne]
     simp only [not_or, ne_eq, Decidable.not_not] at hne
     obtain ⟨rfl, rfl⟩ := hne
     rcases hb rfl rfl with ⟨rfl, rfl, hL⟩ | ⟨p, rest, rest', rfl, rfl, hS⟩

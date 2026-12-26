@@ -64,8 +64,8 @@ theorem FinC.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} (hm : FinC
 theorem FinC.addOps (o : Nat) (ops : List Pole) : FinC (addOps o ops : CM TM Unit) := fun g a g' h => by
   unfold Comp.addOps at h
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at h; cases h; exact SameFin.refl _
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact SameFin.refl _
+  · rw [ite_eq_right hd] at h
     cases hb : HoonMap.get g.blocks o with
     | none => rw [hb] at h; cases h
     | some b =>
@@ -75,8 +75,8 @@ theorem FinC.addOps (o : Nat) (ops : List Pole) : FinC (addOps o ops : CM TM Uni
       show (HoonMap.get (HoonMap.put g.blocks o { b with body := ops ++ b.body }) k).map (·.fin) = _
       rw [HoonMap.get_put]
       by_cases e : k = o
-      · rw [if_pos e, e, hb]; rfl
-      · rw [if_neg e]
+      · rw [ite_eq_left e, e, hb]; rfl
+      · rw [ite_eq_right e]
 
 /-! ## Steps of `CMS` -/
 

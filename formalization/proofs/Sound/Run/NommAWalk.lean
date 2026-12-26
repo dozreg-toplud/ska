@@ -349,14 +349,14 @@ theorem nommStepA_prod (code : Bell → Option Nomm) {ask : Trace → Noun → B
   | n10 ax c q =>
     simp only [nommStepA] at h
     by_cases h0 : ax = 0
-    · rw [if_pos h0] at h; cases h
-    · rw [if_neg h0] at h
+    · rw [ite_eq_left h0] at h; cases h
+    · rw [ite_eq_right h0] at h
       obtain ⟨a, ha', h⟩ := tbind_zero h
       obtain ⟨b, hb', h⟩ := tbind_zero h
       obtain ⟨M1, h1⟩ := hg _ _ _ _ _ hR ha'
       obtain ⟨M2, h2⟩ := hg _ _ _ _ _ hR hb'
       refine ⟨max M1 M2, fun k hk => ?_⟩
-      simp only [nommF, nommStep, if_neg h0, h1 k (by omega), h2 k (by omega), tbind]
+      simp only [nommF, nommStep, ite_eq_right h0, h1 k (by omega), h2 k (by omega), tbind]
       cases hE : edit? ax b a with
       | none => rw [hE] at h; cases h
       | some r => rw [hE] at h; exact h
@@ -385,11 +385,11 @@ theorem nommStepA_prod (code : Bell → Option Nomm) {ask : Trace → Noun → B
     refine ⟨max M1 M2, fun k hk => ?_⟩
     simp only [nommF, nommStep, h1 k (by omega), h2 k (by omega), tbind]
     by_cases hg0 : gul = A 0
-    · rw [if_pos hg0] at h; cases h
-    · rw [if_neg hg0] at h
+    · rw [ite_eq_left hg0] at h; cases h
+    · rw [ite_eq_right hg0] at h
       obtain ⟨res, hsl, h⟩ := Option.bind_eq_some_iff.1 h
       obtain ⟨d, hd, h⟩ := Option.bind_eq_some_iff.1 h
-      simp only [if_neg hg0, hsl, hd, Option.bind_some]
+      simp only [ite_eq_right hg0, hsl, hd, Option.bind_some]
       cases d with
       | block => cases h
       | hunk => cases h

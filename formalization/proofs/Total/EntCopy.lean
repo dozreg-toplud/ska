@@ -39,14 +39,14 @@ theorem emit_tgt {b : Blob} {g g' : Gen TM} {o : Nat} (h : (emit b : CM TM Nat) 
   cases h
   refine ⟨rfl, by split <;> rfl, fun t ht => ?_⟩
   by_cases hd : g.drop = true
-  · rw [if_pos hd] at ht; exact Or.inl ht
-  · rw [if_neg hd] at ht
+  · rw [ite_eq_left hd] at ht; exact Or.inl ht
+  · rw [ite_eq_right hd] at ht
     obtain ⟨k, bk, hk, hj⟩ := ht
     have hk' : HoonMap.get (HoonMap.put g.blocks g.bo b) k = some bk := hk
     rw [HoonMap.get_put] at hk'
     by_cases e : k = g.bo
-    · rw [if_pos e] at hk'; cases hk'; exact Or.inr ⟨by simpa using hd, hj⟩
-    · rw [if_neg e] at hk'; exact Or.inl ⟨k, bk, hk', hj⟩
+    · rw [ite_eq_left e] at hk'; cases hk'; exact Or.inr ⟨by simpa using hd, hj⟩
+    · rw [ite_eq_right e] at hk'; exact Or.inl ⟨k, bk, hk', hj⟩
 
 /-- `+copy-need-make-ops` writes no block (`copyNeed_keeps`: it moves only `re-gen`). -/
 theorem finC_copyNeed (l r : Need) (ops : List Pole) : FinC (copyNeed l r ops : CM TM (Need × List Pole)) := by

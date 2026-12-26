@@ -53,7 +53,7 @@ theorem cutOne_empty (sur : NeedOrd) (k : Sock) (v : Noun) (lok : LS) (node pre 
     rw [(HoonSet.small_iff lok).1 hl a ha, slot?_one]; rfl
   show (if (HoonSet.toList lok).all (fun a => (slot? a v).isSome) = true then softCut sur k Need.none v node pre
     else Option.none) = _
-  rw [if_pos hall]
+  rw [ite_eq_left hall]
   simp only [softCut]
 
 theorem pend_nil (s : GenSf TM) (o : Nat) : pend s [] o = some [] := by
@@ -71,7 +71,7 @@ theorem pend_empty {s : GenSf TM} (cal : List Nat) (sur : NeedOrd) (k : Sock) (o
     have h1 : TakenR cal sur k (pend s [q] o) (some []) := by
       rw [pend_one]
       by_cases hb : atBond s o q = true
-      · rw [if_pos hb]
+      · rw [ite_eq_left hb]
         obtain ⟨p, hp⟩ : ∃ p, HoonMap.get s.sofp q.o = some p := by
           unfold atBond at hb
           cases hp : HoonMap.get s.sofp q.o with
@@ -83,7 +83,7 @@ theorem pend_empty {s : GenSf TM} (cal : List Nat) (sur : NeedOrd) (k : Sock) (o
           rfl
         rw [ht]
         exact TakenR.one_nil (by rw [cutOne_empty _ _ _ _ _ _ hq.2]; exact CutR.refl _ _)
-      · rw [if_neg hb]; exact TakenR.refl _ _ _ _
+      · rw [ite_eq_right hb]; exact TakenR.refl _ _ _ _
     show TakenR cal sur k (pend s ([q] ++ D) o) (some [])
     rw [pend_append]
     exact TakenR.append (X' := some []) (Y' := some []) h1 ih
@@ -363,7 +363,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           (by omega) (by omega) (fun r hr => Or.inr hr) (fun r hr => by cases hr)
         sofp_old := fun l hl hno => by
           rw [P.sofp_old l (by omega) (fun y hy => (noE hy).elim), KF.sofp l,
-            if_neg (fun hmem => by
+            ite_eq_right (fun hmem => by
               obtain ⟨y, hy, hyo⟩ := List.mem_map.1 hmem
               exact hno y hy hyo)]
         cond_old := fun k hk => by
@@ -506,7 +506,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
     EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     obtain ⟨ler, s1, hl, h2⟩ := bind_some h
     cases ler with
     | some n =>
@@ -549,7 +549,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
         (NoSoftEnt.ofSure _ _) hpre1
       obtain ⟨P', R'⟩ := kerf_thenS (gul := gul) KF P R
       exact ⟨S, P', R', g⟩
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
     exact six_next_noneS (gul := gul) env code hE rp rq rr p q r hp hq hr laz th region hnone sa sb nex h hp0 hok hG hpre
 

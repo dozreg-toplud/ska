@@ -121,7 +121,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
   obtain ⟨nz, s1, hsn, hrn⟩ := hrun goal region sa _ hr
   have hz : zeroRun 1 goal sa = some (nz, s1) := by
     unfold zeroRun
-    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
     rfl
   obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat (gul := gul) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hn nz.laz nz.th region s1 sb nex hrn hpre1 Pq.ok (Pq.goalN hok hG) g1
@@ -229,11 +229,11 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
       frame := fun o ho => by
         rw [get_unpM_emitS]
         show (if o = s1.g.bo then _ else _) = _
-        rw [if_neg (Nat.ne_of_lt ho)]; rfl
+        rw [ite_eq_right (Nat.ne_of_lt ho)]; rfl
       owns := Owns.sameF rfl (BFr.of_lt hok (fun o ho => by
         rw [get_unpM_emitS]
         show (if o = s1.g.bo then _ else _) = _
-        rw [if_neg (Nat.ne_of_lt ho)]; rfl))
+        rw [ite_eq_right (Nat.ne_of_lt ho)]; rfl))
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
@@ -285,7 +285,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   -- `q` toward the register of the formula
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩,
-      (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
+      (by rw [hs3, get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
       fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3),
       CelG.ofSure _ (by rw [hs3]; exact CelLab.emitS_new (reS (reS s1)) (by ops_celO))⟩
     rotate_right 1
@@ -596,10 +596,10 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   sofp := fun l => by
     rw [K.sofp]
     by_cases hm : l ∈ (entries (A 0) laz whole).map (·.o)
-    · rw [if_pos hm]
+    · rw [ite_eq_left hm]
       obtain ⟨y, hy, hyo⟩ := List.mem_map.1 hm
       rw [← hyo]; exact hns.entries hy
-    · rw [if_neg hm]
+    · rw [ite_eq_right hm]
   soft_keys := fun x h => by rw [K.soft]; exact h
   soft_some := fun x e h => by rw [K.soft, h]; rfl
   soft_old := fun x _ => by rw [K.soft]

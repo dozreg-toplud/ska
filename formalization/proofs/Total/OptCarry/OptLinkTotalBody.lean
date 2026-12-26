@@ -149,9 +149,9 @@ theorem aliasOp_inv (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l ≠ [
   | imm n d =>
     simp only [Opt.aliasOp]
     by_cases c : st.imml n ≠ []
-    · rw [if_pos c]
+    · rw [ite_eq_left c]
       exact ⟨_, rfl, opPost_drop hI rfl (hI.imm n _ (hpick _ c)) none⟩
-    · rw [if_neg c]
+    · rw [ite_eq_right c]
       refine ⟨_, rfl, ⟨⟨fun x hx => ?_, ?_, ?_⟩, kgrow_upd _ _ _, fun _ _ => rfl⟩⟩
       · rcases hx with hx | hx
         · exact kgrow_upd _ _ _ _ (hI.av x hx)

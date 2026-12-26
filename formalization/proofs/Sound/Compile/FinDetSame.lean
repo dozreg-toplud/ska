@@ -109,7 +109,7 @@ theorem agO_consN {a b : NeedOrd} {x y : Noun} (hn : ¬(a = NeedOrd.none ∧ b =
     (h : agO (consOrd a b) x y) :
     x = y ∨ ∃ x1 x2 y1 y2, x = Noun.cell x1 x2 ∧ y = Noun.cell y1 y2 ∧ agO a x1 y1 ∧ agO b x2 y2 := by
   unfold consOrd at h
-  rw [if_neg hn] at h
+  rw [ite_eq_right hn] at h
   exact h
 
 theorem agO_uniBoth {a b : NeedOrd} {x y : Noun} (h : agO (uniBoth a b) x y) : x = y := by
@@ -358,17 +358,17 @@ theorem agA_edit_on : ∀ (a : Nat), 1 ≤ a → ∀ (u : Nat), 1 ≤ u → ∀ 
         | atom _ => cases he'
         | cell th' tt' =>
           by_cases hc : cap a = 2
-          · simp only [if_pos hc] at he he'
+          · simp only [ite_eq_left hc] at he he'
             obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 he
             obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.1 he'
             rw [agA_cap hp, c1, c2]
-            simp only [C, if_pos hc]
+            simp only [C, ite_eq_left hc]
             exact ih _ (mas_lt a h2) (mas_pos a h2) u hu _ _ _ _ _ _ hr hr' h
-          · simp only [if_neg hc] at he he'
+          · simp only [ite_eq_right hc] at he he'
             obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 he
             obtain ⟨r', hr', rfl⟩ := Option.map_eq_some_iff.1 he'
             rw [agA_cap hp, c1, c2]
-            simp only [C, if_neg hc]
+            simp only [C, ite_eq_right hc]
             exact ih _ (mas_lt a h2) (mas_pos a h2) u hu _ _ _ _ _ _ hr hr' h
 
 theorem lookP_edit_off : ∀ (pa pl : List Bool) (xv xv' t t' e e' : Noun), editAtPath pa xv t = some e →
@@ -469,7 +469,7 @@ theorem agrS_entIf {o : Nat} {w : LazeWay} {s : SureO S} {x y : Noun}
   unfold lazeEntIf at h
   by_cases he : sureEmptyO s = true
   · exact agrS_empty he x y
-  · rw [if_neg he] at h
+  · rw [ite_eq_right he] at h
     exact h ⟨o, w, s⟩ List.mem_cons_self
 
 /-- What a fold whose accumulator may crash did with each member of its list. -/
@@ -551,8 +551,8 @@ theorem splitLokS_agr {lok h t : S} {a b a' b' : Noun} (e : splitLokS lok = some
   · have hm1 : mas m ≤ 1 := by
       rcases (show m = 2 ∨ m = 3 by omega) with rfl | rfl <;> simp [mas]
     exact agA_le_one hm1 _ _
-  · simp only [if_pos k1]; exact hh _ k2
-  · simp only [if_neg k1]; exact ht _ k2
+  · simp only [ite_eq_left k1]; exact hh _ k2
+  · simp only [ite_eq_right k1]; exact ht _ k2
 
 /-- **`+laze-split-sure`**: heads that agree at the head half and tails that agree at the tail half make
 cells that agree at the whole. -/
@@ -600,24 +600,24 @@ theorem fromOrd_agr : ∀ (ax : Nat) (ned n : NeedOrd) (x y : Noun), fromOrd ax 
     rw [fromOrd] at hf
     by_cases h1 : ax = 1
     · subst h1
-      simp only [if_true] at hf
+      simp only [ite_true] at hf
       cases hf
       exact Or.inr ⟨x, y, slot?_one x, slot?_one y, h⟩
-    · rw [if_neg h1] at hf
+    · rw [ite_eq_right h1] at hf
       by_cases h0 : ax = 0
-      · rw [if_pos h0] at hf; cases hf
-      · rw [if_neg h0] at hf
+      · rw [ite_eq_left h0] at hf; cases hf
+      · rw [ite_eq_right h0] at hf
         have h2 : 2 ≤ ax := by omega
         rw [slot?_cap h2 x, slot?_cap h2 y]
         by_cases hc : cap ax = 2
-        · simp only [if_pos hc] at hf ⊢
+        · simp only [ite_eq_left hc] at hf ⊢
           obtain ⟨n', hn', rfl⟩ := Option.map_eq_some_iff.1 hf
           rcases h with rfl | ⟨a, b, c, d, rfl, rfl, k1, -⟩
           · cases x with
             | atom _ => exact Or.inl ⟨rfl, rfl⟩
             | cell xa xb => exact ih _ (mas_lt ax h2) ned n' xa xa hn' (agO_refl _ _)
           · exact ih _ (mas_lt ax h2) ned n' a c hn' k1
-        · simp only [if_neg hc] at hf ⊢
+        · simp only [ite_eq_right hc] at hf ⊢
           obtain ⟨n', hn', rfl⟩ := Option.map_eq_some_iff.1 hf
           rcases h with rfl | ⟨a, b, c, d, rfl, rfl, -, k2⟩
           · cases x with
@@ -633,8 +633,8 @@ theorem fromSureS_agr {ax : Nat} {s s' : SureO S} {x y : Noun} (e : fromSureS ax
       ∃ v v', slot? ax x = some v ∧ slot? ax y = some v' ∧ AgrS s v v' := by
   unfold fromSureS at e
   by_cases hax : ax = 0
-  · rw [if_pos hax] at e; cases e
-  rw [if_neg hax, if_neg h0] at e
+  · rw [ite_eq_left hax] at e; cases e
+  rw [ite_eq_right hax, ite_eq_right h0] at e
   have ha1 : 1 ≤ ax := by omega
   have hpeg : (∀ m ∈ HoonSet.toList (setRun (Hoon.pegF ax) s.lok), agA m x y) → ∀ v v', slot? ax x = some v →
       slot? ax y = some v' → ∀ a ∈ HoonSet.toList s.lok, agA a v v' := by
@@ -647,21 +647,21 @@ theorem fromSureS_agr {ax : Nat} {s s' : SureO S} {x y : Noun} (e : fromSureS ax
     · rw [k] at e1; cases e1
     · rw [k1] at e1; rw [k2] at e2; cases e1; cases e2; exact k
   by_cases hn : s.ned = NeedOrd.none
-  · rw [if_pos hn] at e
+  · rw [ite_eq_left hn] at e
     by_cases h1 : ax = 1
-    · rw [if_pos h1] at e; cases e
-    · rw [if_neg h1] at e
+    · rw [ite_eq_left h1] at e; cases e
+    · rw [ite_eq_right h1] at e
       cases e
       have hl : ∀ a ∈ HoonSet.toList (if HoonSet.isEmpty s.lok then setOne ax else setRun (Hoon.pegF ax) s.lok),
           agA a x y := h.2
       by_cases hem : HoonSet.isEmpty s.lok = true
-      · rw [if_pos hem] at hl
+      · rw [ite_eq_left hem] at hl
         rcases agA_slot (hl ax ((mem_setOneS _ _).2 rfl)) with k | ⟨v, v', k1, k2⟩
         · exact Or.inl k
         · refine Or.inr ⟨v, v', k1, k2, by rw [hn]; trivial, fun a ha => ?_⟩
           rw [(HoonSet.isEmpty_iff s.lok).1 hem] at ha
           cases ha
-      · rw [if_neg hem] at hl
+      · rw [ite_eq_right hem] at hl
         have hne : HoonSet.toList s.lok ≠ [] := fun c => hem ((HoonSet.isEmpty_iff s.lok).2 c)
         obtain ⟨a0, ha0⟩ := List.exists_mem_of_ne_nil _ hne
         have hal : 1 ≤ a0 := by
@@ -671,7 +671,7 @@ theorem fromSureS_agr {ax : Nat} {s s' : SureO S} {x y : Noun} (e : fromSureS ax
         rcases agA_peg ax ha1 a0 hal x y (hl _ ((mem_setRunS _ _ _).2 ⟨a0, ha0, rfl⟩)) with k | ⟨v, v', k1, k2, -⟩
         · exact Or.inl k
         · exact Or.inr ⟨v, v', k1, k2, by rw [hn]; trivial, hpeg hl v v' k1 k2⟩
-  · rw [if_neg hn] at e
+  · rw [ite_eq_right hn] at e
     obtain ⟨n, hn', rfl⟩ := Option.map_eq_some_iff.1 e
     rcases fromOrd_agr ax s.ned n x y hn' h.1 with k | ⟨v, v', k1, k2, k⟩
     · exact Or.inl k
@@ -748,18 +748,18 @@ theorem intoGo_agr : ∀ (a : Nat) (ned : NeedOrd) (tk : List (Bool × NeedOrd �
   induction a using Nat.strongRecOn with
   | ind a ih =>
     intro ned tk nd nr xv xv' tq tq' r r' hg he he' hd hr
-    rw [intoGo] at hg
+    rw [intoGo.eq_def] at hg
     by_cases h1 : a = 1
     · subst h1
-      simp only [if_true, Option.some.injEq, Prod.mk.injEq] at hg
+      simp only [ite_true, Option.some.injEq, Prod.mk.injEq] at hg
       obtain ⟨rfl, rfl⟩ := hg
       rw [edit?_one] at he he'
       cases he; cases he'
       exact ⟨hd, (tack_unwrap tk _ tq tq' hr).2⟩
-    · rw [if_neg h1] at hg
+    · rw [ite_eq_right h1] at hg
       by_cases h0 : a = 0
-      · rw [if_pos h0] at hg; cases hg
-      · rw [if_neg h0] at hg
+      · rw [ite_eq_left h0] at hg; cases hg
+      · rw [ite_eq_right h0] at hg
         have h2 : 2 ≤ a := by omega
         have hm := mas_lt a h2
         rw [edit?_cap h2] at he he'
@@ -770,10 +770,10 @@ theorem intoGo_agr : ∀ (a : Nat) (ned : NeedOrd) (tk : List (Bool × NeedOrd �
           | atom _ => cases he'
           | cell th' tt' =>
             by_cases hc : cap a = 2
-            · simp only [if_pos hc] at he he'
+            · simp only [ite_eq_left hc] at he he'
               obtain ⟨rh, hrh, rfl⟩ := Option.map_eq_some_iff.1 he
               obtain ⟨rh', hrh', rfl⟩ := Option.map_eq_some_iff.1 he'
-              simp only [hc, decide_true, if_true] at hg
+              simp only [hc, decide_true, ite_true] at hg
               cases ned with
               | none =>
                 obtain ⟨k, ks⟩ := ih _ hm _ ((true, NeedOrd.none, tt, tt') :: tk) nd nr xv xv' th th' rh rh'
@@ -796,10 +796,10 @@ theorem intoGo_agr : ∀ (a : Nat) (ned : NeedOrd) (tk : List (Bool × NeedOrd �
                   hg hrh hrh' hd hr
                 exact ⟨cell_eq (agO_must k) (agO_must (ks _ List.mem_cons_self)),
                   fun e he => ks e (List.mem_cons_of_mem _ he)⟩
-            · simp only [if_neg hc] at he he'
+            · simp only [ite_eq_right hc] at he he'
               obtain ⟨rt, hrt, rfl⟩ := Option.map_eq_some_iff.1 he
               obtain ⟨rt', hrt', rfl⟩ := Option.map_eq_some_iff.1 he'
-              simp only [hc, decide_false, Bool.false_eq_true, if_false] at hg
+              simp only [hc, decide_false, Bool.false_eq_true, ite_false] at hg
               cases ned with
               | none =>
                 obtain ⟨k, ks⟩ := ih _ hm _ ((false, NeedOrd.none, th, th') :: tk) nd nr xv xv' tt tt' rt rt'
@@ -842,8 +842,8 @@ theorem intoLokS_agr {a : Nat} {lok d rl : S} {xv xv' t t' e1 e1' : Noun} (e : i
         · exact Or.inr ⟨u, k1, k2⟩
       | some w =>
         by_cases hw : w = 1
-        · simp only [if_pos hw]; exact hR
-        · simp only [if_neg hw]
+        · simp only [ite_eq_left hw]; exact hR
+        · simp only [ite_eq_right hw]
           rcases hR with ⟨k1, k2⟩ | ⟨u, k1, k2 | k2⟩
           · exact Or.inl ⟨k1, k2⟩
           · exact Or.inr ⟨u, k1, Or.inl k2⟩
@@ -855,8 +855,8 @@ theorem intoLokS_agr {a : Nat} {lok d rl : S} {xv xv' t t' e1 e1' : Noun} (e : i
       | none => exact Or.inl ⟨hg, (HoonSet.mem_put _ _ _).2 (Or.inl rfl)⟩
       | some w =>
         by_cases hw : w = 1
-        · simp only [if_pos hw]; exact Or.inr ⟨w, hg, Or.inl hw⟩
-        · simp only [if_neg hw]; exact Or.inr ⟨w, hg, Or.inr ((HoonSet.mem_put _ _ _).2 (Or.inl rfl))⟩) _ _ _ hf
+        · simp only [ite_eq_left hw]; exact Or.inr ⟨w, hg, Or.inl hw⟩
+        · simp only [ite_eq_right hw]; exact Or.inr ⟨w, hg, Or.inr ((HoonSet.mem_put _ _ _).2 (Or.inl rfl))⟩) _ _ _ hf
   cases e2
   intro m hm
   rcases key m ((mem_looks _ _).2 hm) with ⟨k1, k2⟩ | ⟨u, k1, k2⟩
@@ -881,8 +881,8 @@ theorem lazeIntoSure_agr {a : Nat} {s don rec : SureO S} {xv xv' t t' e1 e1' : N
     (hd : AgrS don xv xv') (hr : AgrS rec t t') : AgrS s e1 e1' := by
   unfold lazeIntoSure at e
   by_cases h0 : a = 0
-  · rw [if_pos h0] at e; cases e
-  · rw [if_neg h0] at e
+  · rw [ite_eq_left h0] at e; cases e
+  · rw [ite_eq_right h0] at e
     cases hl : intoLokS a s.lok with
     | none => rw [hl] at e; cases e
     | some p =>
@@ -894,13 +894,13 @@ theorem lazeIntoSure_agr {a : Nat} {s don rec : SureO S} {xv xv' t t' e1 e1' : N
       refine ⟨?_, intoLokS_agr hl he he' hd.2 hr.2⟩
       unfold intoNed at hn
       by_cases h1 : a = 1
-      · rw [if_pos h1] at hn
+      · rw [ite_eq_left h1] at hn
         cases hn
         subst h1
         rw [edit?_one] at he he'
         cases he; cases he'
         exact hd.1
-      · rw [if_neg h1] at hn
+      · rw [ite_eq_right h1] at hn
         exact (intoGo_agr a s.ned [] nd nr xv xv' t t' e1 e1' hn he he' hd.1 hr.1).1
 
 /-- The recipients of `+laze-into-sure` both have the edited axis or both lack it: the axis is a look of the
@@ -912,8 +912,8 @@ theorem lazeIntoSure_slot {a : Nat} {s don rec : SureO S} {t t' : Noun}
   · subst h1; exact Or.inr ⟨t, t', slot?_one t, slot?_one t'⟩
   unfold lazeIntoSure at e
   by_cases h0 : a = 0
-  · rw [if_pos h0] at e; cases e
-  · rw [if_neg h0] at e
+  · rw [ite_eq_left h0] at e; cases e
+  · rw [ite_eq_right h0] at e
     cases hl : intoLokS a s.lok with
     | none => rw [hl] at e; cases e
     | some p =>
@@ -927,7 +927,7 @@ theorem lazeIntoSure_slot {a : Nat} {s don rec : SureO S} {t t' : Noun}
       cases e2
       refine agA_slot (hr.2 a ?_)
       show a ∈ HoonSet.toList (if a = 1 then r0 else HoonSet.put r0 a)
-      rw [if_neg h1]
+      rw [ite_eq_right h1]
       exact (HoonSet.mem_put _ _ _).2 (Or.inl rfl)
 
 /-- **`+laze-into`.** -/
@@ -974,12 +974,12 @@ theorem sureLook_agr : ∀ (axe : Nat) (new : NeedOrd) (x y : Noun), agO (sureLo
     intro new x y h
     rw [sureLook] at h
     by_cases h1 : axe ≤ 1
-    · rw [dif_pos h1] at h
+    · rw [dite_eq_left h1] at h
       refine ⟨?_, agA_le_one h1 x y⟩
       split at h
       · rename_i hn; rw [hn]; trivial
       · exact h
-    · rw [dif_neg h1] at h
+    · rw [dite_eq_right h1] at h
       have h2 : 2 ≤ axe := by omega
       by_cases hxy : x = y
       · exact ⟨agO_eq hxy, agA_eq hxy⟩
@@ -990,16 +990,16 @@ theorem sureLook_agr : ∀ (axe : Nat) (new : NeedOrd) (x y : Noun), agO (sureLo
             agA (mas axe) (if cap axe = 2 then a else b) (if cap axe = 2 then c else d) := by
         intro p q hh
         by_cases hc : cap axe = 2
-        · rw [if_pos hc] at hh
+        · rw [ite_eq_left hc] at hh
           rcases agO_consN (fun c => sureLook_ne_none _ _ c.1) hh with e | ⟨a, b, c, d, rfl, rfl, k1, k2⟩
           · exact absurd e hxy
           · obtain ⟨u1, u2⟩ := ih _ hm p a c k1
-            exact ⟨a, b, c, d, rfl, rfl, u1, k2, by simpa only [if_pos hc] using u2⟩
-        · rw [if_neg hc] at hh
+            exact ⟨a, b, c, d, rfl, rfl, u1, k2, by simpa only [ite_eq_left hc] using u2⟩
+        · rw [ite_eq_right hc] at hh
           rcases agO_consN (fun c => sureLook_ne_none _ _ c.2) hh with e | ⟨a, b, c, d, rfl, rfl, k1, k2⟩
           · exact absurd e hxy
           · obtain ⟨u1, u2⟩ := ih _ hm q b d k2
-            exact ⟨a, b, c, d, rfl, rfl, k1, u1, by simpa only [if_neg hc] using u2⟩
+            exact ⟨a, b, c, d, rfl, rfl, k1, u1, by simpa only [ite_eq_right hc] using u2⟩
       cases new with
       | none =>
         simp only [ordRebuild, ordHalves] at h

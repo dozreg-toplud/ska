@@ -309,13 +309,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           parKeep := Pst.parKeep
           bo_le := Pst.bo_le
           re_le := Pst.re_le
-          frame := fun x hx => by rw [pastS_get, if_neg (by omega)]
+          frame := fun x hx => by rw [pastS_get, ite_eq_right (by omega)]
           soft_old := fun _ _ => rfl
           sofp_old := fun _ _ => rfl
           cond_old := fun _ _ => rfl
           cond := fun _ _ h => Or.inl h
-          tags := fun x hx => by rw [pastS_tags, if_neg (by omega)]
-          owns := Owns.sameF rfl (BFr.of_lt ok2 (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])) }
+          tags := fun x hx => by rw [pastS_tags, ite_eq_right (by omega)]
+          owns := Owns.sameF rfl (BFr.of_lt ok2 (fun x hx => by rw [pastS_get, ite_eq_right (Nat.ne_of_lt hx)])) }
       exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft
         ((CelLab.emitS_new s2 (b := ⟨[], [], Termin.hop (jmp0 o)⟩) opsCel_nil).same rfl) (fun t ht hn hj =>
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)

@@ -54,7 +54,7 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
   | @same tag d hst =>
     obtain ⟨h1, h2⟩ := stopTag_ne hst
     refine ⟨2 * (k₁ + 1), st, Nat.le_refl _, ?_, hI, Needs.le_refl _⟩
-    simp only [evalRend, h1, h2, if_false]
+    simp only [evalRend, h1, h2, ite_false]
     rw [rendF_le lib (show k₁ ≤ 2 * (k₁ + 1) by omega) _ _ hz]
     rfl
   | @meaf a vals h t trap nd hv hfit hfol hnd hsplit hms =>
@@ -63,7 +63,7 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     have hz := rendF_le lib (Nat.le_max_right k₁ k') _ _ hk'
     have hle2 : k₁ ≤ max k₁ k' := Nat.le_max_left _ _
     generalize max k₁ k' = k₂ at hz hle2
-    simp only [rendF, if_true] at hz
+    simp only [rendF, ite_true] at hz
     cases hm : minkF lib (A 0) k₂ [] (C h t) h with
     | none => rw [hm] at hz; simp at hz
     | some r =>
@@ -76,12 +76,12 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
       obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₂ + 1))).call _ _ _ _ _ _ _ _ hI hcall
       refine ⟨2 * (k₂ + 1), st₁, by omega, ?_, hI1, hle⟩
       have hmc : Tag.meaf ≠ Tag.meac := by decide
-      simp only [evalRend, hmc, if_false, if_true, nounList?_listNoun, Option.bind_some, hv,
+      simp only [evalRend, hmc, ite_false, ite_true, nounList?_listNoun, Option.bind_some, hv,
         hcall]
       cases hrel <;> simp only [Option.some.injEq] at hz <;> simp [hz]
   | @meac n trap hm =>
     obtain ⟨h, t, rfl, hmk⟩ := hm
-    simp only [rendF, if_true] at hz
+    simp only [rendF, ite_true] at hz
     cases hm : minkF lib (A 0) k₁ [] (C h t) h with
     | none => rw [hm] at hz; simp at hz
     | some r =>
@@ -97,7 +97,7 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     have h1 : Tag.mean ≠ Tag.meac := by decide
     have h2 : Tag.mean ≠ Tag.meaf := by decide
     refine ⟨max (2 * (k₁ + 1)) k', st, Nat.le_max_left _ _, ?_, hI, Needs.le_refl _⟩
-    simp only [evalRend, h1, h2, if_false]
+    simp only [evalRend, h1, h2, ite_false]
     rw [rendF_le lib (Nat.le_max_right _ _) _ _ hk']
     rfl
 
@@ -154,12 +154,12 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
   cases hfr with
   | @same tag d hst =>
     obtain ⟨h1, h2⟩ := stopTag_ne hst
-    simp only [evalRend, h1, h2, if_false, Option.map_eq_some_iff, Prod.mk.injEq] at hev
+    simp only [evalRend, h1, h2, ite_false, Option.map_eq_some_iff, Prod.mk.injEq] at hev
     obtain ⟨tank, hr, rfl, rfl⟩ := hev
     exact ⟨⟨k, hr⟩, hI, Needs.le_refl _⟩
   | @meaf a vals h t trap nd hv hfit hfol hnd hsplit hms =>
     have hmc : Tag.meaf ≠ Tag.meac := by decide
-    simp only [evalRend, hmc, if_false, if_true, nounList?_listNoun, Option.bind_some, hv,
+    simp only [evalRend, hmc, ite_false, ite_true, nounList?_listNoun, Option.bind_some, hv,
       Option.bind_eq_some_iff] at hev
     obtain ⟨⟨ton, st'⟩, hcall, hev⟩ := hev
     obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps k).call _ _ _ _ _ _ _ _ hI hcall
@@ -169,7 +169,7 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
       hI hcall (C h t) [] hfit hargs Forall2.nil
     rw [hfol] at hk'
     refine ⟨(hms.rend _).1 ⟨k', ?_⟩, ?_⟩
-    · simp only [rendF, if_true, hk']
+    · simp only [rendF, ite_true, hk']
       cases hrel with
       | zero p => simp only [Option.some.injEq, Prod.mk.injEq] at hev; simp [← hev.1]
       | one p => simp only [Option.some.injEq, Prod.mk.injEq] at hev; simp [← hev.1]
@@ -178,13 +178,13 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
         exact ⟨hI1, hle⟩
   | @meac n trap hm =>
     obtain ⟨h, t, rfl, k', hk'⟩ := hm
-    simp only [evalRend, if_true, Option.some.injEq, Prod.mk.injEq] at hev
+    simp only [evalRend, ite_true, Option.some.injEq, Prod.mk.injEq] at hev
     obtain ⟨rfl, rfl⟩ := hev
-    exact ⟨⟨k', by simp only [rendF, if_true, hk']⟩, hI, Needs.le_refl _⟩
+    exact ⟨⟨k', by simp only [rendF, ite_true, hk']⟩, hI, Needs.le_refl _⟩
   | @mear trap' trap hm =>
     have h1 : Tag.mean ≠ Tag.meac := by decide
     have h2 : Tag.mean ≠ Tag.meaf := by decide
-    simp only [evalRend, h1, h2, if_false, Option.map_eq_some_iff, Prod.mk.injEq] at hev
+    simp only [evalRend, h1, h2, ite_false, Option.map_eq_some_iff, Prod.mk.injEq] at hev
     obtain ⟨tank, hr, rfl, rfl⟩ := hev
     exact ⟨(hm.rend _).1 ⟨k, hr⟩, hI, Needs.le_refl _⟩
 

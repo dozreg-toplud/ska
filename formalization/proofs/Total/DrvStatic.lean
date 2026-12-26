@@ -285,7 +285,7 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
     | some nd => exact ⟨nd, rfl, snormO_normO nd (ht.hot k nd hh)⟩
     | none =>
       by_cases hs : k ∈ scc
-      · simp only [if_pos hs]
+      · simp only [ite_eq_left hs]
         refine ⟨_, rfl, ?_⟩
         cases h1 : Drv.get ml k with
         | some n => exact snormO_normO n (hml k n h1)
@@ -293,7 +293,7 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
           cases h2 : Drv.get top k with
           | some n => exact htop k n h2
           | none => trivial
-      · simp only [if_neg hs]
+      · simp only [ite_eq_right hs]
         obtain ⟨s, hs', hn⟩ := ho b hb nm hinl k hk hh hs
         rw [hc, hs']
         exact ⟨s.need, rfl, snormO_normO _ hn⟩

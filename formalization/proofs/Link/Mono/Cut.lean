@@ -193,7 +193,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP s)
         rw [get_tap (M := FinMap)]; exact hg
       have h2 := hP1.le.1 a st h1
       refine ⟨st, rfl, ?_, ?_⟩
-      · rw [hmo1 a, if_pos (by rw [← ef]; exact ha)]; exact hg
+      · rw [hmo1 a, ite_eq_left (by rw [← ef]; exact ha)]; exact hg
       · rw [get_needs, htbl a ha, h2]; rfl
   have hg01 : ∀ a, Treap.get (wsccs s q.2).cache.nary a ≠ none → Treap.get c1.1.nary a ≠ none := fun a ha => by
     have h0 : (Drv.get (Treap.tap (wsccs s q.2).cache.nary) a).isSome = true := by
@@ -269,7 +269,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP s)
   have hmo2 : ∀ a, Treap.get m a = if a ∈ tapKeys q.1 then Treap.get c2.nary a else Option.none := fun a => by
     rw [hmo1 a]
     by_cases ha : a ∈ tapKeys q.1
-    · rw [if_pos ha, if_pos ha]
+    · rw [ite_eq_left ha, ite_eq_left ha]
       obtain ⟨st, h1, -, -⟩ := hmlN a (by rw [ef]; exact ha)
       have h1' : Drv.get (cacheOf c1.1).nary a = some st := by
         show Drv.get (Treap.tap c1.1.nary) a = some st
@@ -277,7 +277,7 @@ theorem monoTrap_at {s : SX} (hW : InvXW (M := FinMap) (H := Unit) libP s)
       have h2 : Drv.get (Treap.tap c2.nary) a = some st := hRD.2.1.1 a st h1'
       rw [get_tap (M := FinMap)] at h2
       rw [h1, h2]
-    · rw [if_neg ha, if_neg ha]
+    · rw [ite_eq_right ha, ite_eq_right ha]
   obtain ⟨em, ec⟩ := armEndU_eq (L := s.long) (j := s.jets) (c := (wsccs s q.2).cache) (c' := c2) (scc := q.1)
     hinl hT hcl hC.inv hle0 hd hcm hs2 hmo2 hRd2 (hq1.trans hq2 hg01 hgrow2)
   -- 5. the Nock

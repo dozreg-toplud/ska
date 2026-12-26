@@ -34,11 +34,11 @@ theorem morN_iff (a b : Nat) : morN a b = true ↔ morKey a < morKey b ∨ (morK
   unfold morN morF
   show (if morKey a = morKey b then dorF (A a) (A b) else decide (morKey a < morKey b)) = true ↔ _
   by_cases e : morKey a = morKey b
-  · rw [if_pos e]
+  · rw [ite_eq_left e]
     show decide (a ≤ b) = true ↔ _
     simp only [decide_eq_true_eq]
     omega
-  · rw [if_neg e]
+  · rw [ite_eq_right e]
     simp only [decide_eq_true_eq]
     omega
 
@@ -59,20 +59,20 @@ def morMin (m y : Nat) : Nat := if morN m y then m else y
 theorem morMin_left (m y : Nat) : morN (morMin m y) m = true := by
   unfold morMin
   by_cases h : morN m y = true
-  · rw [if_pos h]; exact morN_refl m
-  · rw [if_neg h]; exact (morN_total m y).resolve_left h
+  · rw [ite_eq_left h]; exact morN_refl m
+  · rw [ite_eq_right h]; exact (morN_total m y).resolve_left h
 
 theorem morMin_right (m y : Nat) : morN (morMin m y) y = true := by
   unfold morMin
   by_cases h : morN m y = true
-  · rw [if_pos h]; exact h
-  · rw [if_neg h]; exact morN_refl y
+  · rw [ite_eq_left h]; exact h
+  · rw [ite_eq_right h]; exact morN_refl y
 
 theorem morMin_or (m y : Nat) : morMin m y = m ∨ morMin m y = y := by
   unfold morMin
   by_cases h : morN m y = true
-  · rw [if_pos h]; exact Or.inl rfl
-  · rw [if_neg h]; exact Or.inr rfl
+  · rw [ite_eq_left h]; exact Or.inl rfl
+  · rw [ite_eq_right h]; exact Or.inr rfl
 
 /-- **The choice of `+alias`**: the root of the treap of the set of the list, its `+mor`-first member. -/
 def pickH : List Nat → Nat

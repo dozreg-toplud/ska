@@ -79,14 +79,14 @@ theorem ite_ops (op : Pole) (K ops : List Pole) :
   by_cases h : K = []
   · subst h; simp
   · have hne : K ++ ops ≠ ops := fun e => h (by simpa using e)
-    rw [if_pos hne, if_neg h]; rfl
+    rw [ite_eq_left hne, ite_eq_right h]; rfl
 
 theorem partOps_map (f : Pole → Pole) (op : Pole) (K : List Pole) :
     (partOps op K).map f = partOps (f op) (K.map f) := by
   unfold partOps
   by_cases h : K = []
   · subst h; rfl
-  · rw [if_neg h, if_neg (by simpa using h)]; rfl
+  · rw [ite_eq_right h, ite_eq_right (by simpa using h)]; rfl
 
 /-- **A part of a cell.**  The register `d` holds a cell; `op` puts a part of it into the new register `rx`, and
 `Kx` fills the need `n` from `rx` (`partOps`).  Where the need cannot be filled from the part the ops crash;
@@ -108,7 +108,7 @@ theorem part_sem {B B' rx d : Nat} {Kx : List Pole} {n : Need} {part cellv : Nou
   unfold partOps
   by_cases hk : Kx = []
   · subst hk
-    rw [if_pos rfl, List.nil_append]
+    rw [ite_eq_left rfl, List.nil_append]
     cases e1 : fillNeed whole n part (HoonMap.put m rx (some part)) with
     | none =>
       rw [e1] at h1
@@ -126,7 +126,7 @@ theorem part_sem {B B' rx d : Nat} {Kx : List Pole} {n : Need} {part cellv : Nou
       | some m2 =>
         rw [e0] at hF
         exact ⟨m, Agree.trans (Agree.trans hF (hA3.le hBB)) hA1.symm, hd, rfl⟩
-  · rw [if_neg hk, List.cons_append, hop m _ hd, runOps_append]
+  · rw [ite_eq_right hk, List.cons_append, hop m _ hd, runOps_append]
     cases e1 : fillNeed whole n part (HoonMap.put m rx (some part)) with
     | none =>
       rw [e1] at h1 hF
@@ -143,7 +143,7 @@ theorem part_sem {B B' rx d : Nat} {Kx : List Pole} {n : Need} {part cellv : Nou
         refine ⟨m3, Agree.trans hF (hA3.le hBB), ?_, by rw [h3]; rfl⟩
         rw [read_congr ((hA3 d hdB).trans ((fillNeed_get whole n part _ m2' e1 d hdn).trans
           (show HoonMap.get (HoonMap.put m rx (some part)) d = HoonMap.get m d by
-            rw [HoonMap.get_put, if_neg hdx])))]
+            rw [HoonMap.get_put, ite_eq_right hdx])))]
         exact hd
 
 /-- What a loop of `+kern-need` for the need `ned` does, from the source register `r` with the ops `ops` so
@@ -195,8 +195,8 @@ theorem kernBoth_sem (u : Nat → Nat) {h t : Need} {kh kt : Nat → List Pole �
   rw [ite_ops] at hk
   have hre4' : g2.re + 1 ≤ g4.re := hre4
   by_cases hrd : r = d
-  · rw [if_pos hrd] at hk; simp [crashM] at hk
-  · rw [if_neg hrd] at hk
+  · rw [ite_eq_left hrd] at hk; simp [crashM] at hk
+  · rw [ite_eq_right hrd] at hk
     have hk' : some (Pole.mov r d :: Pole.cel d :: (partOps (Pole.hed d g2.re) Kh ++
         (partOps (Pole.tal d g.re) Kt ++ ops)), g4) = some (ops', g') := hk
     cases hk'
@@ -295,8 +295,8 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
     intro r ops g g' ops' h hr hlt
     simp only [kernLoop] at h
     by_cases hrd : r = d
-    · rw [if_pos hrd] at h; simp [crashM] at h
-    · rw [if_neg hrd] at h
+    · rw [ite_eq_left hrd] at h; simp [crashM] at h
+    · rw [ite_eq_right hrd] at h
       have h' : some (Pole.mov r d :: ops, g) = some (ops', g') := h
       cases h'
       refine ⟨[Pole.mov r d], rfl, rfl, Nat.le_refl _, ?_, fun _ σ O scry st tr m v hv => ?_⟩
@@ -377,8 +377,8 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
     intro r ops g g' ops' h hr hlt
     simp only [kernLoop] at h
     by_cases hrd : r = d
-    · rw [if_pos hrd] at h; simp [crashM] at h
-    · rw [if_neg hrd] at h
+    · rw [ite_eq_left hrd] at h; simp [crashM] at h
+    · rw [ite_eq_right hrd] at h
       have h' : some (laxWholeOps r gg d hh t ++ ops, g) = some (ops', g') := h
       cases h'
       have hnd' : (gg :: d :: (flattenNeed hh ++ flattenNeed t)).Nodup := hnd
@@ -412,12 +412,12 @@ theorem lookFold_ne : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : Ge
     unfold lookStep at hs
     by_cases ha1 : a = 1
     · subst ha1
-      simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+      simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
       exact hn
     · by_cases ha0 : a = 0
       · simp [ha0] at hs
-      · simp only [ha1, ha0, if_false] at hs
+      · simp only [ha1, ha0, ite_false] at hs
         exact (lookPath_fits a (by omega) n lop g g1 n1 lop1 hs).1
 
 theorem lookFold_none : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : Gen TM) (n' : Need) (lop' : List Pole),
@@ -430,12 +430,12 @@ theorem lookFold_none : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : 
     unfold lookStep at hs
     by_cases ha1 : a = 1
     · subst ha1
-      simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+      simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
       obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
       exact e1
     · by_cases ha0 : a = 0
       · simp [ha0] at hs
-      · simp only [ha1, ha0, if_false] at hs
+      · simp only [ha1, ha0, ite_false] at hs
         exact absurd hn (lookFold_ne l n1 lop1 g1 g' n' lop' h (lookPath_fits a (by omega) n lop g g1 n1 lop1 hs).1)
 
 /-- `+sure-require-look` that leaves the need `%none` went into no `%lax` part: it has no ops. -/
@@ -454,14 +454,14 @@ theorem lopS_get : ∀ (K : List Pole) (m m2 : Regs), lopS K m = some m2 → ∀
     cases p with
     | imm n d =>
       simp only [lopS] at h
-      rw [lopS_get K _ m2 h x hK, HoonMap.get_put, if_neg (fun e => hp (by simp [Opt.poleRegs, e]))]
+      rw [lopS_get K _ m2 h x hK, HoonMap.get_put, ite_eq_right (fun e => hp (by simp [Opt.poleRegs, e]))]
     | mov s d =>
       simp only [lopS] at h
       cases e : read s m with
       | none => rw [e] at h; cases h
       | some v =>
         rw [e] at h
-        rw [lopS_get K _ m2 h x hK, HoonMap.get_put, if_neg (fun e => hp (by simp [Opt.poleRegs, e]))]
+        rw [lopS_get K _ m2 h x hK, HoonMap.get_put, ite_eq_right (fun e => hp (by simp [Opt.poleRegs, e]))]
     | _ => simp [lopS] at h
 
 /-- A request filled by no ops: a need that `+sure-require-look` leaves `%none`. -/
@@ -558,8 +558,8 @@ theorem kernBoth_dfs {h t : Need} {kh kt : Nat → List Pole → CM TM (List Pol
   have hre2' : g.re + 1 ≤ g2.re := hre2
   have hre4' : g2.re + 1 ≤ g4.re := hre4
   by_cases hrd : r = d
-  · rw [if_pos hrd] at hk; simp [crashM] at hk
-  · rw [if_neg hrd] at hk
+  · rw [ite_eq_left hrd] at hk; simp [crashM] at hk
+  · rw [ite_eq_right hrd] at hk
     have hk' : some ((_ : List Pole), g4) = some (ops', g') := hk
     cases hk'
     refine ⟨by omega, fun p hp => ?_⟩
@@ -594,8 +594,8 @@ theorem kernLoop_dfs : ∀ (ned : Need), KernDfs ned (fun r ops => kernLoop r ne
     intro r ops g g' ops' h
     simp only [kernLoop] at h
     by_cases hrd : r = d
-    · rw [if_pos hrd] at h; simp [crashM] at h
-    · rw [if_neg hrd] at h
+    · rw [ite_eq_left hrd] at h; simp [crashM] at h
+    · rw [ite_eq_right hrd] at h
       have h' : some (Pole.mov r d :: ops, g) = some (ops', g') := h
       cases h'
       refine ⟨Nat.le_refl _, fun p hp => ?_⟩
@@ -630,8 +630,8 @@ theorem kernLoop_dfs : ∀ (ned : Need), KernDfs ned (fun r ops => kernLoop r ne
     intro r ops g g' ops' h
     simp only [kernLoop] at h
     by_cases hrd : r = d
-    · rw [if_pos hrd] at h; simp [crashM] at h
-    · rw [if_neg hrd] at h
+    · rw [ite_eq_left hrd] at h; simp [crashM] at h
+    · rw [ite_eq_right hrd] at h
       have h' : some (laxWholeOps r gg d hh t ++ ops, g) = some (ops', g') := h
       cases h'
       refine ⟨Nat.le_refl _, fun p hp => ?_⟩
@@ -677,7 +677,7 @@ theorem kern_gate (r o : Nat) (v : Noun) :
   have hned : ∀ x ∈ flattenNeed ned', x < g1.re ∧ HoonMap.get g.cond x = none ∧ x ≠ r :=
     fun x hx => hreg1 x (hreg' x hx)
   by_cases hne : ned' = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     have hgg : g1 = g' := by
       have h' : some ((), g1) = some ((), g') := h
       cases h'; rfl
@@ -699,7 +699,7 @@ theorem kern_gate (r o : Nat) (v : Noun) :
         have := hsem' x m m' hA
         rwa [bind_lopS_nil] at this)
     · exact opsSem_other (q := ⟨oL, sur, v, whole⟩) hxo
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     obtain ⟨ua, ga, ha, h⟩ := bindC_some h
     obtain ⟨src, g2, h2, h⟩ := bindC_some h
     obtain ⟨ops, g3, h3, h4⟩ := bindC_some h
@@ -716,18 +716,18 @@ theorem kern_gate (r o : Nat) (v : Noun) :
           (k = ga.re ∧ g2.re = ga.re + 1 ∧ oL ≠ o ∧ e.1 = r ∧ HoonMap.get g.tags oL = some e.2)) ∧
         unproxy g2.cond src = r := by
       by_cases ho : oL = o
-      · rw [if_pos ho] at h2
+      · rw [ite_eq_left ho] at h2
         have h2' : some (r, ga) = some (src, g2) := h2
         cases h2'
         refine ⟨rfl, Nat.le_refl _, by omega, fun k _ => by rw [hca],
           fun k e hk => Or.inl (by rw [hca] at hk; exact hk), ?_⟩
         unfold unproxy; rw [hca, hcrk]
-      · rw [if_neg ho] at h2
+      · rw [ite_eq_right ho] at h2
         have h2' : (if ga.drop = true then some (ga.re, ({ ga with re := ga.re + 1 } : Gen TM)) else
             (HoonMap.get ga.tags oL).map fun tag =>
               (ga.re, ({ ga with re := ga.re + 1, cond := HoonMap.put ga.cond ga.re (r, tag) } : Gen TM))) =
             some (src, g2) := h2
-        rw [if_neg (by rw [hda]; simp)] at h2'
+        rw [ite_eq_right (by rw [hda]; simp)] at h2'
         cases htag : HoonMap.get ga.tags oL with
         | none => rw [htag] at h2'; cases h2'
         | some tag =>
@@ -736,14 +736,14 @@ theorem kern_gate (r o : Nat) (v : Noun) :
           obtain ⟨rfl, rfl⟩ := h2'
           refine ⟨rfl, Nat.le_succ _, Nat.lt_succ_self _, fun k hk => ?_, fun k e hk => ?_, ?_⟩
           · show HoonMap.get (HoonMap.put ga.cond ga.re (r, tag)) k = _
-            rw [HoonMap.get_put, if_neg (by omega), hca]
+            rw [HoonMap.get_put, ite_eq_right (by omega), hca]
           · have hk' : HoonMap.get (HoonMap.put ga.cond ga.re (r, tag)) k = some e := hk
             rw [HoonMap.get_put] at hk'
             by_cases hkk : k = ga.re
-            · rw [if_pos hkk] at hk'
+            · rw [ite_eq_left hkk] at hk'
               cases hk'
               exact Or.inr ⟨hkk, rfl, ho, rfl, by rw [← hta]; exact htag⟩
-            · rw [if_neg hkk, hca] at hk'
+            · rw [ite_eq_right hkk, hca] at hk'
               exact Or.inl hk'
           · show unproxy (HoonMap.put ga.cond ga.re (r, tag)) ga.re = r
             simp [unproxy, HoonMap.get_put]
@@ -904,7 +904,7 @@ theorem fillReq_this (m : Regs) (o r : Nat) (v : Noun) (f : Form) :
     rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a)
   show (if (HoonSet.toList (HoonSet.empty : LS)).all (fun a => (slot? a v).isSome) then
     fillNeed f (Need.this r) v m else none) = _
-  rw [if_pos h]; exact fillNeed_this f r v m
+  rw [ite_eq_left h]; exact fillNeed_this f r v m
 
 /-- A request of the riders at a block is a request of one rider. -/
 theorem riders_regs {t : Nat} {rs : List Rider} {e : Req} (he : e ∈ riders t rs) :
@@ -1051,7 +1051,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     have hk2 : (if ({ s.g with re := s.g.re + 1 } : Gen TM).drop = true then (pure s.g.re : CM TM Nat) else
         (walkLazy (kernGate s.g.re o) o laz >>= fun _ => pure s.g.re)) { s.g with re := s.g.re + 1 } =
           some (r, gb) := hk
-    rw [if_neg (by show ¬ s.g.drop = true; rw [hok.nodrop]; simp)] at hk2
+    rw [ite_eq_right (by show ¬ s.g.drop = true; rw [hok.nodrop]; simp)] at hk2
     obtain ⟨u, g2, hw, hp⟩ := bindC_some hk2
     have hp' : some (s.g.re, g2) = some (r, gb) := hp
     cases hp'
@@ -1275,13 +1275,13 @@ theorem kernGate_noSofp {D : Nat → Prop} (r o oLaz : Nat) (sur : Sure LS) (hD 
     NoSofpAt D (kernGateS r o oLaz sur) (kernGate r o oLaz sur) := by
   unfold kernGateS kernGate
   refine NoSofpAt.sofp oLaz hD ?_
-  simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, if_false, pure_bind]
+  simp only [softLookA, Option.isSome_none, Bool.false_and, Bool.false_eq_true, ite_false, pure_bind]
   refine NoSofpAt.bind (NoSofpAt.lift _) (fun p => ?_)
   obtain ⟨ned, lop⟩ := p
   simp only
   by_cases hn : ned = Need.none
-  · rw [if_pos hn, if_pos hn]; exact NoSofpAt.pure ()
-  · rw [if_neg hn, if_neg hn]; exact NoSofpAt.lift _
+  · rw [ite_eq_left hn, ite_eq_left hn]; exact NoSofpAt.pure ()
+  · rw [ite_eq_right hn, ite_eq_right hn]; exact NoSofpAt.lift _
 
 /-! ## 5. `+kerf`: a hop block and `+kern` at it -/
 
@@ -1353,9 +1353,9 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
   have old1 : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true →
       HoonMap.get (unpM (hopS s th).g) x = HoonMap.get (unpM s.g) x := fun x hx => by
-    rw [U1, if_neg (Nat.ne_of_lt (unpM_lt hok hx))]
+    rw [U1, ite_eq_right (Nat.ne_of_lt (unpM_lt hok hx))]
   have hG1 : GoalN (hopS s th) laz (jmp0 s.g.bo) :=
-    ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
+    ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, ite_eq_left rfl], rfl⟩,
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
@@ -1380,11 +1380,11 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
     KP.celKeep s.g.bo (Nat.lt_succ_self _) (CelLab.emitS_new s opsCel_nil), KP.fw, KP.fk⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
-    rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
+    rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, ite_eq_right (Nat.ne_of_lt hx)]
   · intro x b hb
     have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
-    exact KP.keep x b (by rw [U1, if_neg (Nat.ne_of_lt hx)]; exact hb)
-  · obtain ⟨K, hK⟩ := KP.keep s.g.bo _ (by rw [U1, if_pos rfl])
+    exact KP.keep x b (by rw [U1, ite_eq_right (Nat.ne_of_lt hx)]; exact hb)
+  · obtain ⟨K, hK⟩ := KP.keep s.g.bo _ (by rw [U1, ite_eq_left rfl])
     exact ⟨_, hK, rfl⟩
   · intro k e hke
     rcases KP.cond k e hke with h' | ⟨hlt, q, hq, _, htag⟩

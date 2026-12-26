@@ -113,7 +113,7 @@ theorem pegF_pos (a : Nat) (ha : 1 ≤ a) : ∀ (b : Nat), 1 ≤ b → 1 ≤ peg
     · simp [b2]; omega
     by_cases b3 : b = 3
     · simp [b3]
-    rw [if_neg b1, if_neg b2, if_neg b3, if_neg (by omega)]
+    rw [ite_eq_right b1, ite_eq_right b2, ite_eq_right b3, ite_eq_right (by omega)]
     have := ih (b / 2) (by omega) (by omega)
     omega
 
@@ -125,7 +125,7 @@ theorem masF_pos : ∀ (a : Nat), 2 ≤ a → 1 ≤ masF a := by
     rw [masF_eq]
     by_cases h : a = 2 ∨ a = 3
     · simp [h]
-    rw [if_neg h, if_neg (by omega)]
+    rw [ite_eq_right h, ite_eq_right (by omega)]
     have := ih (a / 2) (by omega) (by omega)
     omega
 
@@ -148,7 +148,7 @@ theorem slot_cap_mas (s : Noun) : ∀ (a : Nat), 2 ≤ a →
     · subst a2; cases h : slot? 2 s <;> simp [h]
     by_cases a3 : a = 3
     · subst a3; cases h : slot? 3 s <;> simp [h]
-    rw [if_neg a2, if_neg a3, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    rw [ite_eq_right a2, ite_eq_right a3, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
     have hm := masF_pos (a / 2) (by omega)
     have hs : slot? (a % 2 + masF (a / 2) * 2) =
         fun t => (slot? (masF (a / 2)) t).bind (child (decide (a % 2 = 1))) := by

@@ -153,7 +153,7 @@ theorem soft_flag_loop (f0 B : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : L
     have hfn : fills m1' (rq.filter (·.o == n)) = some m1' := by
       rw [(hbl n (Nat.le_of_lt hn1) (Nat.lt_of_lt_of_le hn2 X2.bo_le)).2.2]; rfl
     by_cases hfit : fits ned x = true
-    · rw [if_pos hfit] at hsem
+    · rw [ite_eq_left hfit] at hsem
       obtain ⟨v, ev, hsem⟩ := optB_some hsem
       obtain ⟨mF, eF, hE⟩ := optM_some hsem
       have hrv : read (unproxy s.g.cond (fla.headD f0)) m1' = some v :=
@@ -166,9 +166,9 @@ theorem soft_flag_loop (f0 B : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : L
       refine ⟨m', hr1.trans hr2, fun y hy => ?_⟩
       rw [hm' y (Nat.lt_of_lt_of_le hy hB), ← hE, HoonMap.get_put]
       by_cases e : y = fl
-      · rw [if_pos e, if_pos e]
-      · rw [if_neg e, if_neg e]; exact haa y hy
-    · rw [if_neg hfit] at hsem
+      · rw [ite_eq_left e, ite_eq_left e]
+      · rw [ite_eq_right e, ite_eq_right e]; exact haa y hy
+    · rw [ite_eq_right hfit] at hsem
       have hE := Option.some.inj hsem
       have hfit' : fits ned x = false := by
         cases hh : fits ned x with
@@ -178,11 +178,11 @@ theorem soft_flag_loop (f0 B : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : L
       refine ⟨m', hr1.trans hr2, fun y hy => ?_⟩
       rw [hbad hfit' y (Nat.lt_of_lt_of_le hy hB), ← hE, HoonMap.get_put]
       by_cases e : y = fl
-      · rw [if_pos e, if_pos e]
-      · rw [if_neg e, if_neg e]
+      · rw [ite_eq_left e, ite_eq_left e]
+      · rw [ite_eq_right e, ite_eq_right e]
         by_cases hin : y ∈ flattenNeed ned
-        · rw [if_pos hin, rests_get_mem _ _ _ _ hin]
-        · rw [if_neg hin, rests_get _ _ _ _ hin]; exact hag1 y hy
+        · rw [ite_eq_left hin, rests_get_mem _ _ _ _ hin]
+        · rw [ite_eq_right hin, rests_get _ _ _ _ hin]; exact hag1 y hy
 
 /-! ## 3. The tries that come last (`+soft-free` says yes) -/
 
@@ -258,7 +258,7 @@ theorem soft_free_loop (fail B : Nat) : ∀ (L : List (Nat × Nat × Need)) (nxt
         cases e
         exact ⟨m1', hr1, hag1⟩
       | true =>
-        simp only [if_true] at hsem hr1
+        simp only [ite_true] at hsem hr1
         obtain ⟨x, ex, hsem⟩ := optB_some hsem
         obtain ⟨mF, eF, hE⟩ := optM_some hsem
         cases hE

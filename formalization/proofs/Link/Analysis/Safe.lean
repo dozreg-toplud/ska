@@ -123,7 +123,7 @@ theorem safe_fol_fol_gate (ctx : Noun) (hc : SafeFolFolIn ctx) : ∀ (n : Nomm),
     by_cases h : a = 0
     · subst h; rfl
     · have hb : (a != 0) = true := by simp [h]
-      rw [if_neg (fun e => h e.symm), hb]; rfl
+      rw [ite_eq_right (fun e => h e.symm), hb]; rfl
   | _ => nock_open safe_fol_fol.battery; safe_simp'
 
 /-! ## On the pill's analysis core, with no assumption -/

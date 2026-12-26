@@ -73,7 +73,7 @@ theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
     hJ.inl
   cases m with
   | true =>
-    simp only [if_true] at hp0
+    simp only [ite_true] at hp0
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
@@ -92,7 +92,7 @@ theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
         hcls hJ.inl hJ.nary hJ.cok hQc hu
   | false =>
-    simp only [Bool.false_eq_true, if_false] at hp0
+    simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
     split at hp0
     · cases hp0

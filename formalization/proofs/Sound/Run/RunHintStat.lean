@@ -55,7 +55,7 @@ theorem pastIf_step (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     unfold hasParts
     show (if (HoonSet.toList laz.sure.lok).all (fun a => (slot? a v).isSome) then
       fillNeed whole laz.sure.ned v HoonMap.empty else none).isSome = true
-    rw [if_pos (by
+    rw [ite_eq_left (by
       rw [List.all_eq_true]; intro a ha
       rw [(HoonSet.small_iff _).1 hsm a ha, slot?_one]; rfl)]
     rw [fillNeed_isSome, fits_ord]; exact hs

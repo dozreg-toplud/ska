@@ -138,7 +138,7 @@ theorem em_loop (l4 l1 : Noun) (hl1 : slot? 15 l4 = some l1) (hdvr : DvrIn l1)
     · obtain ⟨rfl, rfl⟩ := hz
       nock_open emCoTrap
       simp [nock_exec, emCore]
-    · rw [if_neg hz, dif_pos hb]
+    · rw [ite_eq_right hz, dite_eq_left hb]
       have hdv := dvr_gate l1 hdvr.2 hol bas (by omega)
       have hlt : hol / bas + (min - 1) < n := by
         rcases Nat.eq_zero_or_pos hol with h0 | h0
@@ -170,7 +170,7 @@ theorem emLoop_tape (bas : Nat) (f : Noun → Nat → Noun → Option Noun)
     rw [emLoop]
     by_cases hz : hol = 0 ∧ min = 0
     · exact ⟨rep, by simp [hz], hr⟩
-    · rw [if_neg hz, dif_pos hb]
+    · rw [ite_eq_right hz, dite_eq_left hb]
       have hlt : hol / bas + (min - 1) < n := by
         rcases Nat.eq_zero_or_pos hol with h0 | h0
         · subst h0; simp at hz ⊢; omega

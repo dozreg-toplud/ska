@@ -139,24 +139,24 @@ theorem he_sock_gate' (ctx : Noun) (hc : HeSockIn ctx) : ∀ (n : Nat) (big smol
   have e' := sock_toNoun_ne e
   rcases big with _ | ⟨cb, db⟩ <;> rcases smol with _ | ⟨cs, ds⟩
   · exact absurd rfl e
-  · rw [heSock, if_neg e]
+  · rw [heSock, ite_eq_right e]
     nock_open he_sock.battery
     simp [nock_exec, sock_mk_toNoun, sock_void_toNoun, Tag.void]
-  · rw [heSock, if_neg e]
+  · rw [heSock, ite_eq_right e]
     nock_open he_sock.battery
     simp [nock_exec, sock_mk_toNoun, sock_void_toNoun, Tag.void]
   have hsz : capeSize cb + capeSize cs < n + 1 := hn
   simp only [sock_mk_toNoun] at e' ⊢
-  rw [heSock.eq_def, if_neg e]
+  rw [heSock.eq_def, ite_eq_right e]
   simp only []
   have hhed := so_hed_gate (C so.battery lib)
   have htel := so_tel_gate (C so.battery lib)
   by_cases hlt : capeSize cb < capeSize cs
-  · rw [if_pos hlt]
+  · rw [ite_eq_left hlt]
     have hlt' : leafCount cb.toNoun < leafCount cs.toNoun := by rwa [← capeSize_eq, ← capeSize_eq]
     nock_open he_sock.battery
     simp [nock_exec, e', hl', hlth1, lth_arm, hcs', cape_size_arm, hcg, hlg, hlt']
-  rw [if_neg hlt]
+  rw [ite_eq_right hlt]
   have hlt' : ¬ leafCount cb.toNoun < leafCount cs.toNoun := by rwa [← capeSize_eq, ← capeSize_eq]
   rcases cb with _ | _ | ⟨a, b⟩
   · nock_open he_sock.battery

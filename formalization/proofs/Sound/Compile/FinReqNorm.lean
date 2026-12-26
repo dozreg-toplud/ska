@@ -58,7 +58,7 @@ theorem nstp_ask {l src x : Nat} {nd : Need} {s s' : GenSf TM} (h : softAsk l sr
   cases hd : s.g.drop with
   | true =>
     unfold softAsk at h
-    rw [if_pos hd] at h
+    rw [ite_eq_left hd] at h
     cases h
     exact NStp.refl s
   | false =>
@@ -77,10 +77,10 @@ theorem nstp_none {o : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)} {tg
     (h : sureNoneS o (some p) up tgt s = some ((), s')) (hnt : NormT tgt) : NStp s s' := by
   unfold sureNoneS at h
   by_cases ht : tgt = Need.none
-  · rw [if_pos ht] at h
+  · rw [ite_eq_left ht] at h
     obtain ⟨_, rfl⟩ := pureS_some h
     exact NStp.refl _
-  · rw [if_neg ht] at h
+  · rw [ite_eq_right ht] at h
     cases up with
     | none => exact (crashS_ne h).elim
     | some u =>
@@ -127,26 +127,26 @@ theorem loop_norm (o blk : Nat) (p : SoftPart) : ∀ (nd : Need) (up : Option (N
     | this d =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h; exact nstp_lift h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h; exact nstp_lift h
     | lax g d th tt => simp only [sureLoopS] at h; exact nstp_lift h
     | pair tp tq =>
       simp only [sureLoopS] at h
       by_cases haw : askWhole (some p) hh t tp tq = true
-      · rw [if_pos haw] at h
+      · rw [ite_eq_left haw] at h
         exact nstp_ask h hnt
-      · rw [if_neg haw] at h
+      · rw [ite_eq_right haw] at h
         obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
         exact (loop_norm o blk p hh _ _ tp s s1 h1 hnt.2.1).trans (loop_norm o blk p t _ _ tq s1 s' h2 hnt.2.2)
     | both d th tt =>
       simp only [sureLoopS] at h
       by_cases hrd : r = d
-      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
-      · rw [if_neg hrd] at h
+      · rw [ite_eq_left hrd] at h; exact (crashS_ne h).elim
+      · rw [ite_eq_right hrd] at h
         by_cases haw : askWhole (some p) hh t th tt = true
-        · rw [if_pos haw] at h
+        · rw [ite_eq_left haw] at h
           exact nstp_ask h hnt
-        · rw [if_neg haw] at h
+        · rw [ite_eq_right haw] at h
           obtain ⟨u0, s0, h0, h⟩ := bindS_some h
           obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
           exact ((nstp_lift h0).trans (loop_norm o blk p hh _ _ th s0 s1 h1 hnt.2.1)).trans

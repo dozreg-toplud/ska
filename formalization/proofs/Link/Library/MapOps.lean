@@ -50,12 +50,12 @@ theorem gut_n2 (lib : Lib) {ν : Type} (f : ν → Noun) {kn a : Noun} {o : Opti
   cases o with
   | none =>
     have hg := gut_gate layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ kn d a (A 0) h (Or.inl rfl)
-    rw [if_pos rfl] at hg
+    rw [ite_eq_left rfl] at hg
     exact minkR_of_nock lib gul tr hg
   | some v =>
     have hg := gut_gate layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ kn d a (C (A 0) (f v)) h
       (Or.inr ⟨_, rfl⟩)
-    rw [if_neg (by simp)] at hg
+    rw [ite_eq_right (by simp)] at hg
     exact minkR_of_nock lib gul tr hg
 
 theorem del_n2 (lib : Lib) {kn a out : Noun} (h : delF mugF kn a = some out) (gul : Noun) (tr : Trace) :

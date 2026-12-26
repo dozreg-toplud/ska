@@ -109,12 +109,12 @@ theorem bakeGo_regs : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (ou
             | _ => (Need.this r0, r.2)).1 := hx
           simp only [flattenNeed, List.mem_cons, List.mem_append]
           by_cases c : l.1 = Need.none ∧ r.1 = Need.none
-          · have e2 : consNeed l.1 r.1 = Need.none := by unfold consNeed; rw [if_pos c]
+          · have e2 : consNeed l.1 r.1 = Need.none := by unfold consNeed; rw [ite_eq_left c]
             rw [e2] at hx'
             have hx2 : x ∈ flattenNeed (Need.this r0) := hx'
             simp only [flattenNeed, List.mem_singleton] at hx2
             exact Or.inl hx2
-          · have e2 : consNeed l.1 r.1 = Need.pair l.1 r.1 := by unfold consNeed; rw [if_neg c]
+          · have e2 : consNeed l.1 r.1 = Need.pair l.1 r.1 := by unfold consNeed; rw [ite_eq_right c]
             rw [e2] at hx'
             have hx2 : x ∈ flattenNeed (Need.both r0 l.1 r.1) := hx'
             simp only [flattenNeed, List.mem_cons, List.mem_append] at hx2

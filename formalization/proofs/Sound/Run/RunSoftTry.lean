@@ -58,7 +58,7 @@ theorem putAll_get_notin : ∀ (rs : List Nat) (vs : List Noun) (m : Regs) (y : 
   | r :: rs, v :: vs, m, y, h => by
     have h' : y ≠ r ∧ y ∉ rs := by simpa using h
     show HoonMap.get (putAll rs vs (HoonMap.put m r (some v))) y = _
-    rw [putAll_get_notin rs vs _ y h'.2, HoonMap.get_put, if_neg h'.1]
+    rw [putAll_get_notin rs vs _ y h'.2, HoonMap.get_put, ite_eq_right h'.1]
 
 theorem putAll_congr : ∀ (rs : List Nat) (vs : List Noun) (m m' : Regs) (y : Nat),
     HoonMap.get m' y = HoonMap.get m y → HoonMap.get (putAll rs vs m') y = HoonMap.get (putAll rs vs m) y
@@ -78,7 +78,7 @@ theorem putAll_vals : ∀ (rs : List Nat) (vs : List Noun) (m : Regs), rs.Nodup 
     show HoonMap.get (putAll rs vs (HoonMap.put m r (some v))) r ::
         rs.map (fun r' => HoonMap.get (putAll rs vs (HoonMap.put m r (some v))) r') =
       some (some v) :: vs.map (fun v => some (some v))
-    rw [putAll_get_notin rs vs _ r hn'.1, HoonMap.get_put, if_pos rfl, putAll_vals rs vs _ hn'.2 (by simpa using hl)]
+    rw [putAll_get_notin rs vs _ r hn'.1, HoonMap.get_put, ite_eq_left rfl, putAll_vals rs vs _ hn'.2 (by simpa using hl)]
   | [], _ :: _, _, _, hl => by simp at hl
   | _ :: _, [], _, _, hl => by simp at hl
 
@@ -91,7 +91,7 @@ theorem putAll_const (c : Noun) : ∀ (rs : List Nat) (m : Regs) (y : Nat), y �
     by_cases hy : y ∈ rs
     · exact putAll_const c rs _ y hy
     · have e : y = r := by simpa [hy] using h
-      rw [putAll_get_notin rs _ _ y hy, e, HoonMap.get_put, if_pos rfl]
+      rw [putAll_get_notin rs _ _ y hy, e, HoonMap.get_put, ite_eq_left rfl]
 
 /-- **A need without `%lax` is filled by `putAll`** of the parts that `split` gives for its shape, and the parts
 are as many as its registers. -/
@@ -200,7 +200,7 @@ theorem fits_split (n : Need) (v : Noun) (hl : ordNoLax (needToOrd n) = true) :
 theorem evalPass_ok (args : List (Option Nat)) (par : List Nat) (m : Regs)
     (h : ∀ r, some r ∈ args → r ∉ par) : evalPass args par m = evalPassLoop args par m := by
   unfold evalPass
-  rw [if_pos]
+  rw [ite_eq_left]
   rw [List.all_eq_true]
   intro a ha
   cases a with
@@ -243,7 +243,7 @@ theorem evalPassLoop_moves : ∀ (srcs dsts : List Nat) (vs : List Noun) (A : Li
         exact ih dsts vs A P _ (by simpa using hl)
           (fun x hx hxd => hd x (List.mem_cons_of_mem _ hx) (List.mem_cons_of_mem _ hxd)) (by
             rw [← hv'.2]
-            exact List.map_congr_left (fun x hx => by rw [HoonMap.get_put, if_neg (hnd x hx)]))
+            exact List.map_congr_left (fun x hx => by rw [HoonMap.get_put, ite_eq_right (hnd x hx)]))
 
 /-- One argument that holds a noun, to one parameter. -/
 theorem evalPassLoop_one (a p : Nat) (M : Regs) (v : Noun) (h : HoonMap.get M a = some (some v)) :
@@ -481,8 +481,8 @@ theorem soft_try (src : Nat) (ned : Need) (pre f nxt : Nat) (s s' : GenSf TM) (n
         (fun y hy1 hy2 => H y (Nat.le_trans (Nat.le_add_right _ 3) hy1) hy2) st m0 m tr x
         (fun e => by omega) (fun _ => hfil) hx
       refine ⟨m1, mF, hF, hA, fun hft => ?_, fun hft => ?_⟩
-      · rw [e, if_pos hft, runSoft_stepI (j := ⟨[], s.g.bo + 1⟩) hbG hIG, hfG (by omega)]
-      · rw [e, if_neg (by rw [hft]; decide), runSoft_stepI (j := ⟨[], s.g.bo + 2⟩) hbB hIB, hfB (by omega)]
+      · rw [e, ite_eq_left hft, runSoft_stepI (j := ⟨[], s.g.bo + 1⟩) hbG hIG, hfG (by omega)]
+      · rw [e, ite_eq_right (by rw [hft]; decide), runSoft_stepI (j := ⟨[], s.g.bo + 2⟩) hbB hIB, hfB (by omega)]
   obtain ⟨m1, mF, hF, hA, kG, kB⟩ := key
   have hAm : ∀ y, y < s.g.re → HoonMap.get m1 y = HoonMap.get m y := fun y hy => by
     rw [hA y (by omega)]
@@ -538,8 +538,8 @@ theorem soft_try (src : Nat) (ned : Need) (pre f nxt : Nat) (s s' : GenSf TM) (n
       · rw [(fill_putAll whole ned x m hnoN).1, hs]; rfl
       · rw [HoonMap.get_put]
         by_cases hyf : y = f
-        · rw [if_pos hyf, if_pos hyf]
-        · rw [if_neg hyf, if_neg hyf]
+        · rw [ite_eq_left hyf, ite_eq_left hyf]
+        · rw [ite_eq_right hyf, ite_eq_right hyf]
           exact putAll_congr _ _ _ _ y (hAm y hy)
     · rw [hfn] at h; cases h
   | none =>
@@ -547,10 +547,10 @@ theorem soft_try (src : Nat) (ned : Need) (pre f nxt : Nat) (s s' : GenSf TM) (n
     have hfn : fits ned x = false := by rw [fits_split ned x hnoN, hs]; rfl
     have hgz : HoonMap.get (HoonMap.put (HoonMap.put m1 M (some (A 0))) (M + 1) (some (A 1))) M =
         some (some (A 0)) := by
-      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl]
+      rw [HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
     have hgo : HoonMap.get (putAll (flattenNeed ned) ((flattenNeed ned).map fun _ => A 0)
         (HoonMap.put (HoonMap.put m1 M (some (A 0))) (M + 1) (some (A 1)))) (M + 1) = some (some (A 1)) := by
-      rw [putAll_get_notin _ _ _ _ (fun hin => by have := hreg _ hin; omega), HoonMap.get_put, if_pos rfl]
+      rw [putAll_get_notin _ _ _ _ (fun hin => by have := hreg _ hin; omega), HoonMap.get_put, ite_eq_left rfl]
     have eArgs : (flattenNeed ned).map (fun _ => some M) = ((flattenNeed ned).map (fun _ => M)).map some := by
       rw [List.map_map]; rfl
     have hpass : evalPass ((flattenNeed ned).map (fun _ => some M) ++ [some (M + 1)]) (flattenNeed ned ++ [f])
@@ -582,12 +582,12 @@ theorem soft_try (src : Nat) (ned : Need) (pre f nxt : Nat) (s s' : GenSf TM) (n
     · rw [hfn] at h; cases h
     · rw [HoonMap.get_put]
       by_cases hyf : y = f
-      · rw [if_pos hyf, if_pos hyf]
-      · rw [if_neg hyf, if_neg hyf]
+      · rw [ite_eq_left hyf, ite_eq_left hyf]
+      · rw [ite_eq_right hyf, ite_eq_right hyf]
         by_cases hyn : y ∈ flattenNeed ned
-        · rw [if_pos hyn]; exact putAll_const (A 0) _ _ y hyn
-        · rw [if_neg hyn, putAll_get_notin _ _ _ y hyn, HoonMap.get_put, if_neg (by omega), HoonMap.get_put,
-            if_neg (by omega)]
+        · rw [ite_eq_left hyn]; exact putAll_const (A 0) _ _ y hyn
+        · rw [ite_eq_right hyn, putAll_get_notin _ _ _ y hyn, HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_put,
+            ite_eq_right (by omega)]
           exact hAm y hy
 
 /-! ## 5. The law on a state with open soft calls

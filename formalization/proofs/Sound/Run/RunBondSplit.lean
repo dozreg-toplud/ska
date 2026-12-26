@@ -38,8 +38,8 @@ theorem mkPiece_same {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} 
     s1.soft = s.soft ∧ s1.g.blocks = s.g.blocks := by
   unfold mkPiece at h
   by_cases he : sureEmpty sur = true
-  · rw [if_pos he] at h; cases h; exact ⟨rfl, rfl⟩
-  · rw [if_neg he] at h; cases h; exact ⟨rfl, rfl⟩
+  · rw [ite_eq_left he] at h; cases h; exact ⟨rfl, rfl⟩
+  · rw [ite_eq_right he] at h; cases h; exact ⟨rfl, rfl⟩
 
 /-- **(BOND-POS) IS KEPT BY `+soft-split`**, from the three facts `hE` of the entry against the
 need of its callee (see the head of the file). -/
@@ -71,8 +71,8 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       intro h1
       rw [HoonMap.get_del] at h1
       by_cases hle : l = e.o
-      · rw [if_pos hle] at h1; cases h1
-      · rw [if_neg hle] at h1; exact ⟨h1, hle⟩
+      · rw [ite_eq_left hle] at h1; cases h1
+      · rw [ite_eq_right hle] at h1; exact ⟨h1, hle⟩
     rcases mkPiece_labs e4 hl with h1 | ⟨_, h1⟩
     · rcases mkPiece_labs e3 h1 with h2 | ⟨_, h2⟩
       · exact Or.inl (old h2)
@@ -96,9 +96,9 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       refine ⟨b, if o = p.o then K else [], rfl, rfl, ?_⟩
       intro op hop y hy
       by_cases ho' : o ≠ p.o
-      · rw [if_neg ho'] at hop; cases hop
+      · rw [ite_eq_right ho'] at hop; cases hop
       have ho : o = p.o := by omega
-      rw [if_pos ho] at hop
+      rw [ite_eq_left ho] at hop
       subst ho
       refine ⟨?_, ?_⟩
       · rw [hcond]

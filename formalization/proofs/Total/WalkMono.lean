@@ -43,8 +43,8 @@ theorem stBind_eq {σ α β : Type} (x : StateT σ Option α) (k : α → StateT
 theorem SLe.ite {σ α : Type} (c : Prop) [Decidable c] {a a' b b' : StateT σ Option α} (h1 : SLe a a')
     (h2 : SLe b b') : SLe (if c then a else b) (if c then a' else b') := by
   by_cases h : c
-  · rw [if_pos h, if_pos h]; exact h1
-  · rw [if_neg h, if_neg h]; exact h2
+  · rw [ite_eq_left h, ite_eq_left h]; exact h1
+  · rw [ite_eq_right h, ite_eq_right h]; exact h2
 
 theorem SLe.bind {σ α β : Type} {f f' : StateT σ Option α} {g g' : α → StateT σ Option β} (h1 : SLe f f')
     (h2 : ∀ a, SLe (g a) (g' a)) : SLe (f >>= g) (f' >>= g') := by
@@ -196,7 +196,7 @@ theorem runShape_le {env env' : ShapeEnv} (h : ShapeLe env env') :
           (if env.jet b = true then NeedOrd.none else env.sure b) := fun nd hnd => by
         cases hj : env.jet b with
         | true => rfl
-        | false => simp only [Bool.false_eq_true, if_false]; exact h.sure b nd hnd hj
+        | false => simp only [Bool.false_eq_true, ite_false]; exact h.sure b nd hnd hj
       cases k with
       | none =>
         dsimp only
@@ -317,7 +317,7 @@ theorem callLS_le {env env' : CallEnv} (h : CallLe env env') {rp rp' rq rq' : CG
         have hkb : ∀ (k : Noun) (subNed : Need) (goal : CGoalL S),
             keyBlockS (Map := Map) env' false b k subNed goal = keyBlockS env false b k subNed goal := fun k subNed goal => by
           unfold keyBlockS
-          simp only [h.ring, Bool.false_eq_true, if_false]
+          simp only [h.ring, Bool.false_eq_true, ite_false]
         dsimp only [memoNeed]
         simp only [h.sofThis, h.sofThis', hkb]
         repeat' sle_step

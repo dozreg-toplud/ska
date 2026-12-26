@@ -365,7 +365,7 @@ theorem runModel_agree {bs : List Bell} {env env' : CallEnv} {snd snd' : Nomm â†
     runModel false env' snd' nm = runModel false env snd nm := by
   funext goal region
   unfold runModel
-  simp only [Bool.false_eq_true, if_false]
+  simp only [Bool.false_eq_true, ite_false]
   rw [runLCS2_agree H nm h]
 
 /-- (ENV-CONG) of the run of `member` at `%done`. -/

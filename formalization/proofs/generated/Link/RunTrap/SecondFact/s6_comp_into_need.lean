@@ -31,7 +31,7 @@ theorem «s6/comp/$/into-need».link (lib : Lib) {bat pay fr : Noun} (g : Gen (T
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula246 (C (C (A axe) (C (needNoun ned) (A o))) (C bat (C (genNoun g fr) pay)))) formula246
       = some (Tone.zero (C (C (needNoun r.1.1) (needNoun r.1.2)) (genNoun r.2 fr))) := by
   link_no_info (
-  unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, if_true, if_false, reduceCtorEq] at he ⊢); intros
+  unfold intoNeedH; intro r he gul tr; rcases axe with _ | _ | axe <;> (try simp only [Nat.zero_add, show ∀ n : Nat, n + 1 + 1 ≠ 0 from fun n => by omega, show ∀ n : Nat, n + 1 + 1 ≠ 1 from fun n => by omega, one_ne_zero, ↓reduceIte, ite_true, ite_false, reduceCtorEq] at he ⊢); intros
   all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)
   all_goals (try (simp only [bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true] at *))
   all_goals (try link_hyps)

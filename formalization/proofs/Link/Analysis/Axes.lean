@@ -32,7 +32,7 @@ theorem capF_eq_cap (a : Nat) : Hoon.capF a = SkaModel.cap a := by
     | 2 => rw [Hoon.capF_eq]; simp [SkaModel.cap]
     | 3 => rw [Hoon.capF_eq]; simp [SkaModel.cap]
     | a + 4 =>
-      rw [Hoon.capF_eq, if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      rw [Hoon.capF_eq, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
         ih ((a + 4) / 2) (by omega)]
       simp only [SkaModel.cap]
 
@@ -45,7 +45,7 @@ theorem masF_eq_mas (a : Nat) : Hoon.masF a = SkaModel.mas a := by
     | 2 => rw [Hoon.masF_eq]; simp [SkaModel.mas]
     | 3 => rw [Hoon.masF_eq]; simp [SkaModel.mas]
     | a + 4 =>
-      rw [Hoon.masF_eq, if_neg (by omega), if_neg (by omega), ih ((a + 4) / 2) (by omega)]
+      rw [Hoon.masF_eq, ite_eq_right (by omega), ite_eq_right (by omega), ih ((a + 4) / 2) (by omega)]
       simp only [SkaModel.mas]
 
 theorem cap_cases (a : Nat) (h : 2 ≤ a) : SkaModel.cap a = 2 ∨ SkaModel.cap a = 3 := by
@@ -95,7 +95,7 @@ theorem so_pull_loop (ctx : Noun) (hc : AxisIn ctx) : ∀ (axe : Nat), 1 ≤ axe
     have ihy := ih' Cape.yes
     simp only [Cape.toNoun] at ihy
     have hne : ¬ (1 = axe) := by omega
-    rw [So.pullLoop.eq_def, if_neg (by omega)]
+    rw [So.pullLoop.eq_def, ite_eq_right (by omega)]
     rcases cap_cases axe h2 with hc2 | hc3
     · rcases c with _ | _ | ⟨ch, ct⟩ <;> rcases d with k | ⟨dh, dt⟩ <;>
         simp [nock_exec, Cape.toNoun, sock_toNoun_mk, Sock.dunno, hne, hl, hcap, hmas,
@@ -140,7 +140,7 @@ theorem ca_pat_loop (ctx : Noun) (hc : AxisIn ctx) (c : Cape) : ∀ (a : Nat), 1
     rw [masF_eq_mas] at hmas'
     have ih' := ih (SkaModel.mas a) (SkaModel.mas_lt a h2) (SkaModel.mas_pos a h2)
     have hne : ¬ (1 = a) := by omega
-    rw [Ca.patLoop.eq_def, dif_neg (by omega)]
+    rw [Ca.patLoop.eq_def, dite_eq_right (by omega)]
     rcases cap_cases a h2 with hc2 | hc3
     · simp [nock_exec, Cape.toNoun, hne, hl, hcap, hmas, Hoon.cap_arm, Hoon.mas_arm, hcap', hmas',
         hc2, ih']
@@ -180,7 +180,7 @@ theorem ca_lot_loop (ctx : Noun) (hc : AxisIn ctx) : ∀ (axe : Nat), 1 ≤ axe 
     rw [masF_eq_mas] at hmas'
     have ih' := ih (SkaModel.mas axe) (SkaModel.mas_lt axe h2) (SkaModel.mas_pos axe h2)
     have hne : ¬ (1 = axe) := by omega
-    rw [Ca.lot.lotLoop.eq_def, if_neg (by omega)]
+    rw [Ca.lot.lotLoop.eq_def, ite_eq_right (by omega)]
     rcases cap_cases axe h2 with hc2 | hc3
     · cases c <;> simp [nock_exec, Cape.toNoun, hne0, hne, hl, hcap, hmas, Hoon.cap_arm,
         Hoon.mas_arm, hcap', hmas', hc2, ih']

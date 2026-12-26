@@ -92,10 +92,10 @@ theorem lazySoftOk_state (lo : NeedOrd) : ∀ (es : List (LazyEnt LS)) (s s' : G
     rw [e1] at h
     cases b1 with
     | true =>
-      simp only [if_true] at h
+      simp only [ite_true] at h
       exact lazySoftOk_state lo rest s s' b h
     | false =>
-      simp only [Bool.false_eq_true, if_false] at h
+      simp only [Bool.false_eq_true, ite_false] at h
       have h' : some (false, s) = some (b, s') := h
       cases h'; rfl
 
@@ -114,21 +114,21 @@ theorem lerfS_none {nex : NextL LS} {q r : Nomm} {s s1 : GenSf TM}
   rw [hs1] at h
   cases ok with
   | false =>
-    simp only [Bool.not_false, if_true] at h
+    simp only [Bool.not_false, ite_true] at h
     have h' : some ((Option.none : Option (NextL LS)), s) = some (Option.none, s1) := h
     cases h'; rfl
   | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
     obtain ⟨l, s2, _, h⟩ := bind_some h
     obtain ⟨o, s3, _, h⟩ := bind_some h
     obtain ⟨sx, s4, _, h⟩ := bind_some h
     by_cases hd : sx.g.drop = true
-    · rw [if_pos hd] at h
+    · rw [ite_eq_left hd] at h
       obtain ⟨⟨ned, ops⟩, s6, _, h⟩ := bind_some h
       obtain ⟨u2, s7, _, h⟩ := bind_some h
       have h' : some (some (⟨⟨⟨ned, nex.laz.sure.lok⟩, []⟩, jmp0 o⟩ : NextL LS), s7) = some (Option.none, s1) := h
       cases h'
-    · rw [if_neg hd] at h
+    · rw [ite_eq_right hd] at h
       obtain ⟨u, s5, _, h⟩ := bind_some h
       obtain ⟨⟨ned, ops⟩, s6, _, h⟩ := bind_some h
       obtain ⟨u2, s7, _, h⟩ := bind_some h
@@ -175,7 +175,7 @@ theorem fill_holds {n : Need} {v : Noun} {m3 m : Regs} (hnl : noLax n = true) (h
 theorem fillOwnC_one_in (cal : List Nat) (r : Nat) (v : Noun) (m : Regs) (hr : r ∈ cal) :
     fillOwnC cal [(r, v)] m = HoonMap.put m r (some v) := by
   show (if cal.contains r then HoonMap.put m r (some v) else m) = _
-  rw [if_pos (List.contains_iff_mem.2 hr)]
+  rw [ite_eq_left (List.contains_iff_mem.2 hr)]
 
 theorem fillTries_one (t : Nat × Noun × Need) (m : Regs) : fillTries [t] m = tryStep t m := rfl
 
@@ -195,7 +195,7 @@ theorem softCut_holds (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (t : Nee
     have hx' : x = r := by simpa [flattenNeed] using hx
     subst hx'
     show HoonMap.get (fillOwnC cal [(x, v)] m) x = _
-    rw [fillOwnC_one_in cal x v m hc, HoonMap.get_put, if_pos rfl]
+    rw [fillOwnC_one_in cal x v m hc, HoonMap.get_put, ite_eq_left rfl]
     exact hh.symm
   | Need.pair hd tl, v, node, pre, m3, hnl, hh, hnd => by
     have hnl' : noLax hd = true ∧ noLax tl = true := by simpa [noLax] using hnl
@@ -294,8 +294,8 @@ theorem softCut_holds (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (t : Nee
         · subst hz'
           have nh : ¬ z ∈ flattenNeed hd := fun h => hr (List.mem_append_left _ h)
           have nt : ¬ z ∈ flattenNeed tl := fun h => hr (List.mem_append_right _ h)
-          rw [(oy.comp ty).out _ z nt, (ox.comp tx).out _ z nh, hm0, if_pos (List.contains_iff_mem.2 hc),
-            HoonMap.get_put, if_pos rfl]
+          rw [(oy.comp ty).out _ z nt, (ox.comp tx).out _ z nh, hm0, ite_eq_left (List.contains_iff_mem.2 hc),
+            HoonMap.get_put, ite_eq_left rfl]
           exact h0.symm
         · rcases List.mem_append.1 hz' with hz' | hz'
           · rw [(oy.comp ty).out _ z (fun h => hap z h hz')]
@@ -443,7 +443,7 @@ theorem lerfGate_softF {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
     · exact ⟨h1.2, by rw [hc1]; exact cond_none_of_ge hok h1.1,
         fun hl => by have := (pre.lreg y hl).2; omega⟩
   by_cases hne : t = Need.none
-  · rw [if_pos hne] at h
+  · rw [ite_eq_left hne] at h
     subst hne
     have hlop := sureRequireLook_none sur s.g g1 lop h3'
     subst hlop
@@ -462,10 +462,10 @@ theorem lerfGate_softF {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
         hlook v
       exact movesCut_one (t := Need.none) (fun p hp => by cases hp) (fun m _ => ⟨m, rfl, Holds.none v m⟩) hh
         List.nodup_nil rfl (fun y hy => by cases hy) (fun y _ hy => by cases hy) hcut.1
-  · rw [if_neg hne] at h
+  · rw [ite_eq_right hne] at h
     by_cases hlop : lop = []
     · subst hlop
-      rw [if_neg (by simp)] at h
+      rw [ite_eq_right (by simp)] at h
       obtain ⟨K, s4, hm, h⟩ := bind_some h
       obtain ⟨g2, hm', rfl⟩ := liftS_some hm
       obtain ⟨u2, s5, ha, h⟩ := bind_some h
@@ -506,15 +506,15 @@ theorem lerfGate_softF {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
       have ok3S : StOK (⟨g3, s.soft, s.sofp⟩ : GenSf TM) :=
         StOK_prep ok2S (prep_addOps g2 g3 sp.o K hd2 ha') (fun o p hp y hy => by
           by_cases ho : o = sp.o
-          · rw [if_pos ho] at hp; rw [hr3]; exact M.kregs p hp y hy
-          · rw [if_neg ho] at hp; cases hp)
+          · rw [ite_eq_left ho] at hp; rw [hr3]; exact M.kregs p hp y hy
+          · rw [ite_eq_right ho] at hp; cases hp)
           (NoPl.of_bond ok2S (fun x hx => by
             by_cases ho : x = sp.o
             · rw [ho]; show (HoonMap.get s.soft sp.o).isSome = true
               rw [pre.call]; rfl
-            · exact absurd (if_neg ho) hx) (fun o _ _ q hq => by
+            · exact absurd (ite_eq_right ho) hx) (fun o _ _ q hq => by
             by_cases ho : o = sp.o
-            · rw [if_pos ho] at hq
+            · rw [ite_eq_left ho] at hq
               have hL := (M.sem (unproxy g2.cond)
                 (fun y hy => unproxy_fix (by rw [M.cond_old y (htreg y hy).1]; exact (htreg y hy).2.1))
                 (fun k e _ he => by show unproxy g2.cond k = e.1; unfold unproxy; rw [he])).1 _
@@ -522,7 +522,7 @@ theorem lerfGate_softF {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
               rw [← pureOp_ren (unproxy g2.cond)]
               generalize renPole (unproxy g2.cond) q = q' at hL
               cases q' <;> first | rfl | exact hL.elim
-            · rw [if_neg ho] at hq; cases hq))
+            · rw [ite_eq_right ho] at hq; cases hq))
       have D := M.sem (unproxy g2.cond)
         (fun y hy => unproxy_fix (by rw [M.cond_old y (htreg y hy).1]; exact (htreg y hy).2.1))
         (fun k e _ he => by show unproxy g2.cond k = e.1; unfold unproxy; rw [he])
@@ -563,7 +563,7 @@ theorem lerfGate_softF {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
       · show g3.bo = s.g.bo
         rw [(stepU_addOps ha' ok2S.gok M.kregs (fun _ => True)).2.2.2.1, M.rest]
         exact hb1
-    · rw [if_pos hlop] at h
+    · rw [ite_eq_left hlop] at h
       cases h
 
 /-- **The law of the gate of `+lerf` at an entry at a soft label**, with the registers of the ops (for (BOND-POS)):
@@ -638,13 +638,13 @@ theorem softG_treg {s : GenSf TM} {j : Nat} {v : Noun} : ∀ {ents : List (LazyE
     | some p =>
       rw [softG_cons_some hp] at h
       by_cases hj : p.o = j
-      · rw [if_pos hj] at h
+      · rw [ite_eq_left hj] at h
         obtain ⟨t, ht, hx⟩ := h
         rcases List.mem_cons.1 ht with rfl | ht
         · exact ⟨e, List.mem_cons_self .., p, hp, hj, hx⟩
         · obtain ⟨e', he', r⟩ := softG_treg ⟨t, ht, hx⟩
           exact ⟨e', List.mem_cons_of_mem _ he', r⟩
-      · rw [if_neg hj] at h
+      · rw [ite_eq_right hj] at h
         obtain ⟨e', he', r⟩ := softG_treg h
         exact ⟨e', List.mem_cons_of_mem _ he', r⟩
 
@@ -666,10 +666,10 @@ theorem pend_entries (s : GenSf TM) (j : Nat) (v : Noun) (f : Form) : ∀ (ents 
       rfl
     | some p =>
       have hq : HoonMap.get s.sofp (⟨e.o, e.sure, v, f⟩ : Req).o = some p := hp
-      rw [atBond_at hq, takePend_at hq, softG_cons_some hp, if_pos (h e (List.mem_cons_self ..) p hp)]
+      rw [atBond_at hq, takePend_at hq, softG_cons_some hp, ite_eq_left (h e (List.mem_cons_self ..) p hp)]
       by_cases hj : p.o = j
-      · rw [if_pos hj]; simp [hj]
-      · rw [if_neg hj]; simp [hj]
+      · rw [ite_eq_left hj]; simp [hj]
+      · rw [ite_eq_right hj]; simp [hj]
 
 /-- A request at a block that is no soft label is no request at a label. -/
 theorem pend_cons_none {s : GenSf TM} {q : Req} (hq : HoonMap.get s.sofp q.o = none) (L : List Req) (j : Nat) :
@@ -815,8 +815,8 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
       ⟨hok, pre.hN, pre.lreg, pre.sreg e hm, pre.nodup e hm, hp, hc0, hnl, pre.lnc, pre.snd e hm⟩
     refine ⟨st1.mono (fun x _ hx => ⟨e, hm, Or.inr ⟨sp, hp, hx.symm⟩⟩)
         (fun t ht => ⟨e, hm, Or.inr ⟨sp, hp, ht⟩⟩), ok1, e1,
-      fun e' he' => by rw [List.mem_singleton.1 he', e2, HoonMap.get_del, if_pos rfl],
-      fun x hx => by rw [e2, HoonMap.get_del, if_neg (fun h => hx e hm h.symm)],
+      fun e' he' => by rw [List.mem_singleton.1 he', e2, HoonMap.get_del, ite_eq_left rfl],
+      fun x hx => by rw [e2, HoonMap.get_del, ite_eq_right (fun h => hx e hm h.symm)],
       fun v ml hh => ⟨fun _ => whole, fun e' he' hn => by
         rw [List.mem_singleton.1 he', hp] at hn; cases hn⟩, fun j c hc => ?_,
       DG1.wide (fun y _ hy => ⟨e, hm, hy⟩), fun j c hc b b' hb hb' => ?_⟩
@@ -838,12 +838,12 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
       rw [hc0] at hc
       cases hc
       refine ⟨K1, hK1, fun v ml hh => ?_⟩
-      rw [softG_cons_some hp, if_pos rfl]
+      rw [softG_cons_some hp, ite_eq_left rfl]
       exact M1 v ml hh
     · have hjlt : j < s.g.bo := hok.key_lt hc
       refine ⟨[], fun b hb => ?_, fun v ml _ => ?_⟩
       · rw [st1.frameU hok.gok j hjlt (fun h => hj h.symm), hb]; rfl
-      · rw [softG_cons_some hp, if_neg hj]; exact MovesCut.nil _ _ _ _ _
+      · rw [softG_cons_some hp, ite_eq_right hj]; exact MovesCut.nil _ _ _ _ _
 
 /-- **Two walks one after the other.** -/
 theorem LerfW.append {N : Nat} {l : Need} {s s1 s2 : GenSf TM} {A B : List (LazyEnt LS)}
@@ -916,7 +916,7 @@ theorem LerfW.append {N : Nat} {l : Need} {s s1 s2 : GenSf TM} {A B : List (Lazy
     obtain ⟨hlt, hso⟩ := pre.ho e he hp
     rcases List.mem_append.1 he with ha | hb
     · dsimp only
-      rw [if_pos (List.mem_map_of_mem ha)]
+      rw [ite_eq_left (List.mem_map_of_mem ha)]
       have hnT : ¬ WalkT s1 B e.o := fun hT => by
         obtain ⟨b, hb, r⟩ := hT
         rcases r with ⟨_, heq⟩ | ⟨p, hp1, heq⟩
@@ -939,7 +939,7 @@ theorem LerfW.append {N : Nat} {l : Need} {s s1 s2 : GenSf TM} {A B : List (Lazy
         obtain ⟨a, ha, heq⟩ := List.mem_map.1 h
         exact hkk a ha e hb heq
       dsimp only
-      rw [if_neg hnA]
+      rw [ite_eq_right hnA]
       have hp1 : HoonMap.get s1.sofp e.o = none := by rw [hspB e hb]; exact hp
       have hnT : ¬ WalkT s A e.o :=
         hsoftT A e.o (fun a ha => hkk a ha e hb) (fun a ha => List.mem_append_left _ ha) hso
@@ -1151,17 +1151,17 @@ theorem Quiet.atLerfGateS {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur 
   refine h.prepC hok hso (K := fun y => if y = sp.o then K else []) (fun y => ?_) (fun y p hp hm => ?_)
     (fun k d hk => ?_) (fun r hr => unproxy_congr (hco r hr))
   · by_cases hy : y = sp.o
-    · rw [hy, hpo, if_pos rfl]
-    · rw [if_neg hy, hoth y hy]
+    · rw [hy, hpo, ite_eq_left rfl]
+    · rw [ite_eq_right hy, hoth y hy]
       cases HoonMap.get (unpM s.g) y <;> rfl
   · by_cases hy : y = sp.o
-    · rw [if_pos hy] at hp
+    · rw [ite_eq_left hy] at hp
       rcases (hT p hp).regs z hm with h1 | h1
       · exact hzl h1
       · rcases (hTr z h1).2 with h2 | h2
         · exact hzs h2
         · have := h2.1; omega
-    · rw [if_neg hy] at hp; cases hp
+    · rw [ite_eq_right hy] at hp; cases hp
   · rcases hcn k d hk with h3 | h3
     · exact Or.inl h3
     · exact Or.inr ⟨by have := h3.1; omega, fun e => hzl (e ▸ h3.2)⟩
@@ -1250,11 +1250,11 @@ theorem lerfS_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n 
   rw [hs1] at h
   cases ok with
   | false =>
-    simp only [Bool.not_false, if_true] at h
+    simp only [Bool.not_false, ite_true] at h
     have h' : some ((Option.none : Option (NextL LS)), (⟨s.g, s.soft, s.sofp⟩ : GenSf TM)) = some (some n, s') := h
     cases h'
   | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
     obtain ⟨l, s2, h2, h⟩ := bind_some h
     obtain ⟨g1, hal, rfl⟩ := liftS_some h2
     have hd1 : g1.drop = false := by rw [(alloc_sem _ _ _ _ hal).1]; exact hd
@@ -1266,7 +1266,7 @@ theorem lerfS_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n 
     have hget' : some (emitS (⟨g1, s.soft, s.sofp⟩ : GenSf TM) ⟨[], [], Termin.hop th⟩,
         emitS (⟨g1, s.soft, s.sofp⟩ : GenSf TM) ⟨[], [], Termin.hop th⟩) = some (sx, s4) := hget
     cases hget'
-    rw [if_neg (by show ¬ g1.drop = true; rw [hd1]; simp)] at h
+    rw [ite_eq_right (by show ¬ g1.drop = true; rw [hd1]; simp)] at h
     obtain ⟨u, s3, hw, h⟩ := bind_some h
     unfold walkLazyS at hw
     obtain ⟨u1, s2a, hb, hw⟩ := bind_some hw
@@ -1502,14 +1502,14 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       HoonMap.get (unpM g') x = HoonMap.get (unpM s.g) x := by
     intro x hx hne
     rw [frB x (Nat.ne_of_lt hx) (by omega), sw.frameU hok2.gok x (by rw [hbo2]; omega) hne, U2,
-      if_neg (Nat.ne_of_lt hx)]
+      ite_eq_right (Nat.ne_of_lt hx)]
   have hbN : HoonMap.get (unpM g') s.g.bo = some ⟨bt0.par, K ++ bt0.body, bt0.fin⟩ := by
     refine hu5 bt0 ?_
     rw [hU4, sw.frameU hok2.gok s.g.bo (by rw [hbo2]; omega) (fun hT => by
       rcases hWT _ hT with ⟨e, he, _, heq⟩ | ⟨e, he, p, hp, heq⟩
       · have := hentlt e he; omega
       · obtain ⟨_, _, hlt, _⟩ := hbond e he p hp
-        omega), U2, if_pos rfl]
+        omega), U2, ite_eq_left rfl]
   have frontG : ∀ x b, HoonMap.get (unpM s.g) x = some b → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
       ∃ K, HoonMap.get (unpM g') x = some ⟨b.par, K ++ b.body, b.fin⟩ := by
     intro x b hb hne
@@ -1521,13 +1521,13 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         obtain ⟨K, hK, _⟩ := W.bond x c (by rw [hso2, ← heq]; exact hc)
         refine ⟨K, ?_⟩
         rw [frB x (Nat.ne_of_lt hx) (by omega)]
-        exact hK b (by rw [U2, if_neg (Nat.ne_of_lt hx)]; exact hb)
+        exact hK b (by rw [U2, ite_eq_right (Nat.ne_of_lt hx)]; exact hb)
     · exact front_of_eq (fr x hx hT) hb
   have keepG : ∀ x b, HoonMap.get (unpM s.g) x = some b →
       ∃ b', HoonMap.get (unpM g') x = some b' ∧ b'.par = b.par := by
     intro x b hb
     have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
-    obtain ⟨b3, hb3, e3⟩ := sw.keepU hok2.gok x b (by rw [U2, if_neg (Nat.ne_of_lt hx)]; exact hb)
+    obtain ⟨b3, hb3, e3⟩ := sw.keepU hok2.gok x b (by rw [U2, ite_eq_right (Nat.ne_of_lt hx)]; exact hb)
     obtain ⟨b5, hb5, e5⟩ := sa.keepU ok4 x b3 (by rw [hU4]; exact hb3)
     exact ⟨b5, hb5, e5.trans e3⟩
   have cr := copyNeed_rel _ _ _ _ _ _ _ hc
@@ -1624,7 +1624,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
               rcases hWT _ hT with ⟨e, he, _, heq⟩ | ⟨e, he, p, hp, heq⟩
               · have := hentlt e he; omega
               · obtain ⟨_, _, hlt, _⟩ := hbond e he p hp
-                omega), U2, if_pos rfl])
+                omega), U2, ite_eq_left rfl])
           hbN frB (fun p hp x hx => (C.kregs p hp x hx).imp id (Or.imp id (·.1)))
           (fun x hx => (C.regs x hx).imp id (Or.imp id (·.1)))
       names := lerf_names (s3 := s3) (s' := ⟨g', s3.soft, s3.sofp⟩) hok hso2 hc2
@@ -1641,7 +1641,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
               rcases hWT _ hT with ⟨e, he, _, heq⟩ | ⟨e, he, p, hp, heq⟩
               · have := hentlt e he; omega
               · obtain ⟨_, _, hlt, _⟩ := hbond e he p hp
-                omega), U2, if_pos rfl])
+                omega), U2, ite_eq_left rfl])
           hbN frB (fun p hp x hx => (C.kregs p hp x hx).imp id (Or.imp id (·.1)))
       soft := hsoL
       sofp_old := fun x hx => by
@@ -1663,7 +1663,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         have hb2 : HoonMap.get (unpM g') j = some b' := hb'
         rw [frB j (Nat.ne_of_lt hj) (by omega)] at hb2
         obtain ⟨K0, e0, r0⟩ := W.breg j c (by rw [hso2]; exact hc) b b'
-          (by rw [U2, if_neg (Nat.ne_of_lt hj)]; exact hb) hb2
+          (by rw [U2, ite_eq_right (Nat.ne_of_lt hj)]; exact hb) hb2
         refine ⟨K0, e0, fun p hp y hy => ?_⟩
         rcases r0 p hp y hy with h | ⟨e, he, sp, hsp, ho, hy'⟩
         · exact Or.inl h
@@ -1799,7 +1799,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
       (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
   have hbR : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop th⟩).g) s.g.bo = some bt0 := by
-    rw [UR, if_pos rfl]
+    rw [UR, ite_eq_left rfl]
   have hregR : RegsBelow s.g.re bt0 := unpM_regs hokh hbR
   -- the registers of the riders and of the other frames
   obtain ⟨hRl, _⟩ := List.pairwise_cons.1 hRA
@@ -1928,11 +1928,11 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         · obtain ⟨_, _, _, hb⟩ := hbond e he p hp
           rw [heq, hbj] at hb; cases hb
       refine Or.inl ⟨?_, ?_⟩
-      · rw [UR, if_neg hjo, hbj]; rfl
+      · rw [UR, ite_eq_right hjo, hbj]; rfl
       · rw [runSoft_eq, fr j.there hjlt hne, hbj]; rfl
     | some b =>
       have hR1 : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop th⟩).g) j.there = some b := by
-        rw [UR, if_neg hjo]; exact hbj
+        rw [UR, ite_eq_right hjo]; exact hbj
       have hregb : RegsBelow s.g.re b := unpM_regs hok hbj
       obtain ⟨rank, hrank, _⟩ := hok.acyc
       have htl := unpM_targets hok rank hrank hbj
@@ -1947,7 +1947,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         obtain ⟨Kj, hKj, MJ⟩ := W.bond j.there ej (by rw [hso2]; exact hsoj)
         have hbL : HoonMap.get (unpM g') j.there = some ⟨b.par, Kj ++ b.body, b.fin⟩ := by
           rw [frB j.there hjo (by omega)]
-          exact hKj b (by rw [U2, if_neg hjo]; exact hbj)
+          exact hKj b (by rw [U2, ite_eq_right hjo]; exact hbj)
         have hE0 : (entries v laz f').filter (·.o == j.there) = [] := filter_o_nil (fun q hq heq => by
           obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
           have heq' : e.o = j.there := heq
@@ -2089,7 +2089,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
             cases fillReq a2 ⟨e.o, e.sure, v, F e.o⟩ <;> rfl
           rw [hfe]
           have hb2 : HoonMap.get (unpM s2.g) e.o = some b := by
-            rw [U2, heq, if_neg hjo]; exact hbj
+            rw [U2, heq, ite_eq_right hjo]; exact hbj
           have hn2 : HoonMap.get s2.sofp e.o = none := by
             rw [hsp2]; exact hok.not_label (by rw [heq, hbj]; rfl)
           obtain ⟨b3, hb3, R3⟩ := hF e he hn2 b hb2

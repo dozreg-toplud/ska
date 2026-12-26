@@ -366,7 +366,7 @@ theorem BlkShape.fresh {s s' : GenSf TM} (h : BlkShape s) (hok : Lab s)
 theorem get_emitS_lt (s : GenSf TM) (b : Blob) {k : Nat} (hk : k < s.g.bo) :
     HoonMap.get (emitS s b).g.blocks k = HoonMap.get s.g.blocks k := by
   simp only [RunSpec.emitS, HoonMap.get_put]
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
 
 /-- `NewOK` of a block that jumps below `bo-gen` goes over `+emit`. -/
 theorem NewOK.emitS {s : GenSf TM} {b : Blob} (hb : NewOK s b) (hbt : ∀ t ∈ finTargets b.fin, t < s.g.bo)

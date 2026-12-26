@@ -219,9 +219,9 @@ theorem juDelF_T (a : FinMap κ (FinMap ν Unit)) (k : κ) (v : ν) :
   unfold juDelF
   rw [juGetF_T, Option.bind_some, delInF_fs, Option.bind_some]
   by_cases h : (Treap.tap (Treap.del ((Treap.get a k).getD (Treap.empty : FinMap ν Unit)) v)).isEmpty = true
-  · rw [if_pos ((fs_nil_iff _).2 h), if_pos h]
+  · rw [ite_eq_left ((fs_nil_iff _).2 h), ite_eq_left h]
     exact FinMap.delF_toNoun _ a k
-  · rw [if_neg (fun e => h ((fs_nil_iff _).1 e)), if_neg h]
+  · rw [ite_eq_right (fun e => h ((fs_nil_iff _).1 e)), ite_eq_right h]
     exact FinMap.putF_toNoun _ a k _
 
 /-- **`+del:ju`** on a jug of the driver: the member deleted from the set under the key, and the key deleted

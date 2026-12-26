@@ -165,7 +165,7 @@ theorem lookPath_softFits (axs : List (Nat × Nat)) (nd pr : Nat) : ∀ (axe : N
       rw [lookPath_step n hnl axe h1] at h
       obtain ⟨ho, ha, hb⟩ := softFits_split3 hs
       by_cases hc : cap axe = 2
-      · simp only [hc, if_true] at h
+      · simp only [hc, ite_true] at h
         obtain ⟨⟨y, lop1⟩, g1, hy, h⟩ := bindC_some h
         have h'' : some ((wrapN (split3 n).1 (consNeed y (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
         simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -174,7 +174,7 @@ theorem lookPath_softFits (axs : List (Nat × Nat)) (nd pr : Nat) : ∀ (axe : N
         have hcons : consNeed y (split3 n).2.2 = Need.pair y (split3 n).2.2 := by simp [consNeed, hne]
         rw [hcons]
         exact softFits_wrap ho (ih (mas axe) hml hm _ lop g g1 y lop1 _ hy hnew ha) hb
-      · simp only [hc, if_false] at h
+      · simp only [hc, ite_false] at h
         obtain ⟨⟨y, lop1⟩, g1, hy, h⟩ := bindC_some h
         have h'' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 y), lop1), g1) = some ((n', lop'), g') := h
         simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -197,12 +197,12 @@ theorem lookFold_softFits (axs : List (Nat × Nat)) (nd pr : Nat) : ∀ (l : Lis
       unfold lookStep at hst
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hst
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hst
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hst
         exact ⟨hs, Nat.le_refl _⟩
       · by_cases ha0 : a = 0
         · simp [ha0] at hst
-        · simp only [ha1, ha0, if_false] at hst
+        · simp only [ha1, ha0, ite_false] at hst
           exact ⟨lookPath_softFits axs nd pr a (by omega) n lop g g1 n1 lop1 x hst hnew hs,
             (lookPath_ops a (by omega) n lop g g1 n1 lop1 hst).2.2⟩
     exact lookFold_softFits axs nd pr l n1 lop1 g1 g' n' lop' x h (fun r hr => hnew r (by omega)) step.1

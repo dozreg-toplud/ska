@@ -55,7 +55,7 @@ def LegitCall (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (b 
 theorem LegitCall.subj {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {b : Bell} {nm : Nomm}
     {y : Noun} (hb : code b = some nm) (h : SkaModel.Fits b.less y) : LegitCall code need b true [y] := by
   unfold LegitCall
-  rw [if_pos rfl, hb]
+  rw [ite_eq_left rfl, hb]
   exact ⟨rfl, y, rfl, h⟩
 
 theorem LegitCall.args {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {b : Bell} {nm : Nomm}
@@ -63,7 +63,7 @@ theorem LegitCall.args {code : Bell → Option Nomm} {need : Bell → Option Nee
     (h : SkaModel.Fits b.less x) (hs : (need b).bind (fun nd => split nd x) = some vals) :
     LegitCall code need b false vals := by
   unfold LegitCall
-  rw [if_neg (by decide), hb]
+  rw [ite_eq_right (by decide), hb]
   exact ⟨rfl, x, h, hs⟩
 
 /-- **The escape**: nothing at a legitimate call, the tone `e` at any other; no indirect call. -/
@@ -74,12 +74,12 @@ noncomputable def escO (code : Bell → Option Nomm) (need : Bell → Option Nee
 theorem escO_call_legit {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone} {st : σ}
     {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} (h : LegitCall code need b m vals) :
     (escO code need e).call st b m vals t g = none :=
-  if_pos h
+  ite_eq_left h
 
 theorem escO_call_esc {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone} {st : σ}
     {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} (h : ¬ LegitCall code need b m vals) :
     (escO code need e).call st b m vals t g = some (e, st) :=
-  if_neg h
+  ite_eq_right h
 
 /-- **The escape is a backward oracle**: it answers at no call that `OracleBwd` asks about. -/
 theorem escO_bwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (e : Tone) :
@@ -119,11 +119,11 @@ theorem escH_call_esc {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Tr
 theorem escH_call_legit {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace}
     (h : LegitCall code need b m vals) :
     (escH (gul := gul) code need e).call st b m vals t gul = (fallL (gul := gul) code need b m vals t).map fun r => (r, st) := by
-  rw [escH, hybL_call_none (escO_call_legit h), if_pos rfl]
+  rw [escH, hybL_call_none (escO_call_legit h), ite_eq_left rfl]
 
 theorem escH_nok {st : σ} {u f : Noun} :
     (escH (gul := gul) code need e).nok st u f gul = (refN (gul := gul) u f).map fun r => (r, st) := by
-  rw [escH, hybL_nok_none (O := escO code need e) rfl, if_pos rfl]
+  rw [escH, hybL_nok_none (O := escO code need e) rfl, ite_eq_left rfl]
 
 /-- **The oracle of the converse is exact**: right at every fuel, and backward. -/
 theorem escH_exact (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need) (e : Tone) :

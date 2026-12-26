@@ -47,12 +47,12 @@ theorem bond_step {ρ : Rens} {rs : Comp.RSt LS} {sC sD : GenSf TM} {cb : Nat} {
       show lb < sD.g.bo
       by_cases e : lb = n
       · omega
-      · rw [if_neg e] at hq
+      · rw [ite_eq_right e] at hq
         have := hI.lab lb q hq
         omega
     · have hx' : sD.g.bo ≤ x := hx
-      rw [soD, HoonMap.get_put, if_neg (by omega), HoonMap.get_del]
-      rw [if_neg (by show ¬ x = cb; omega)]
+      rw [soD, HoonMap.get_put, ite_eq_right (by omega), HoonMap.get_del]
+      rw [ite_eq_right (by show ¬ x = cb; omega)]
       exact hI.top x (by omega)
   · rw [spD]
     exact own_cons_fresh (e := ⟨n, [], ⟨subNed, HoonSet.empty⟩⟩) hO (fun k hk => by
@@ -60,12 +60,12 @@ theorem bond_step {ρ : Rens} {rs : Comp.RSt LS} {sC sD : GenSf TM} {cb : Nat} {
       show k.o ≠ n
       omega)
   · exact ⟨by omega, by
-      rw [spD, HoonMap.get_put, if_neg (by omega)]
+      rw [spD, HoonMap.get_put, ite_eq_right (by omega)]
       exact labOK_none hI.lab _ (by omega)⟩
   · intro k hk
     have := hK k hk
-    rw [spD, HoonMap.get_put, if_neg (by omega)]
-  · rw [spD, HoonMap.get_put, if_pos rfl]
+    rw [spD, HoonMap.get_put, ite_eq_right (by omega)]
+  · rw [spD, HoonMap.get_put, ite_eq_left rfl]
 
 set_option maxHeartbeats 6400000 in
 /-- **The case `%mean`.**  The environments agree on what the case reads: whether `+mean-konst` gives a constant
@@ -114,7 +114,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       intro hkS hkR
       obtain ⟨nB, hnB, hnormB⟩ := hneedM hkS
       refine ⟨nB, false, hkS, fun r => ?_, hpcE b nB hnB hnormB, by rw [hndE]; exact hnB, rfl⟩
-      rw [if_neg Bool.false_ne_true]
+      rw [ite_eq_right Bool.false_ne_true]
       show shLiftS (senv.need b) r = _
       rw [hnB]
       rfl
@@ -133,7 +133,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       subst hk0
       rw [hmk] at hrun
       dsimp only at hrun
-      exact ⟨NeedOrd.none, true, hkS0, fun r => by rw [if_pos rfl]; rfl, trivial, _, _, hrun⟩
+      exact ⟨NeedOrd.none, true, hkS0, fun r => by rw [ite_eq_left rfl]; rfl, trivial, _, _, hrun⟩
   clear hrun
   obtain ⟨sb, hsb⟩ := hsp ned
   have hsbR : snd p ned = sb := hsn _ _ _ hsb
@@ -200,26 +200,26 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     refine sm_bind (a := sb) (st1 := ⟨rsq.idg + 1, rsq.sofs⟩) (by rw [hsb]; rfl) ?_
     cases sb with
     | true =>
-      rw [if_pos rfl] at eL
+      rw [ite_eq_left rfl] at eL
       refine sm_bind (a := nedL (needToOrd subNed)) (st1 := ⟨rsq.idg + 1, rsq.sofs⟩)
-        (by rw [if_pos rfl]; rfl) ?_
+        (by rw [ite_eq_left rfl]; rfl) ?_
       exact eL
     | false =>
-      rw [if_neg Bool.false_ne_true] at eL
+      rw [ite_eq_right Bool.false_ne_true] at eL
       have hE : lazeEntNe (⟨rsq.idg + 1, [], ⟨needToOrd subNed, HoonSet.empty⟩⟩ : LazeEnt LS) =
           some ⟨rsq.idg + 1, [], ⟨needToOrd subNed, HoonSet.empty⟩⟩ := by
         unfold lazeEntNe
-        rw [if_neg (by simp [sureEmptyO, hne rfl])]
+        rw [ite_eq_right (by simp [sureEmptyO, hne rfl])]
       refine sm_bind (a := ⟨SureO.bunt, [⟨rsq.idg + 1, [], ⟨needToOrd subNed, HoonSet.empty⟩⟩]⟩)
         (st1 := ⟨rsq.idg + 1 + 1, HoonSet.put rsq.sofs (rsq.idg + 1)⟩) ?_ eL
-      rw [if_neg Bool.false_ne_true]
+      rw [ite_eq_right Bool.false_ne_true]
       refine sm_bind (a := rsq.idg + 1) (st1 := ⟨rsq.idg + 1 + 1, rsq.sofs⟩) rfl ?_
       refine sm_bind (a := ()) (st1 := ⟨rsq.idg + 1 + 1, HoonSet.put rsq.sofs (rsq.idg + 1)⟩) rfl ?_
       refine sm_bind (a := ⟨rsq.idg + 1, [], ⟨needToOrd subNed, HoonSet.empty⟩⟩)
         (st1 := ⟨rsq.idg + 1 + 1, HoonSet.put rsq.sofs (rsq.idg + 1)⟩) (by rw [hE]; rfl) rfl
   cases sb with
   | true =>
-    rw [if_pos rfl] at eA
+    rw [ite_eq_left rfl] at eA
     have eA' : some ((⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 g5.bo⟩ : NextL LS),
         ({ ({ s4 with g := g5 } : GenSf TM) with g := g6 } : GenSf TM)) = some (nexArg, sA) := eA
     cases eA'
@@ -235,14 +235,14 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
           exact thOK_fresh (st := ({ s4 with g := g5 } : GenSf TM)) I3.lab (by show g5.bo < g6.bo; omega)) hrun8
     have boL' : g6.bo ≤ st'.g.bo := boL
     have idL' : rsq.idg + 1 ≤ rs'.idg := idL
-    have eSh := shape (by rw [if_pos rfl]; exact eL) (fun h => (by cases h))
+    have eSh := shape (by rw [ite_eq_left rfl]; exact eL) (fun h => (by cases h))
     refine ⟨l, rs', ρ'', eSh, (le1.trans le2).trans leL, RL, IL, lazeOK_final hs hgo eSh, frL, OL,
       by omega, by omega, fun k hk => by rw [KL k hk]; exact K3 k hk, fun i hi => ?_, thL⟩
     rw [sfL i (by show i < rsq.idg + 1; omega)]
     show sofsHas rsq.sofs i = _
     rw [sf3 i (by omega), sof1]
   | false =>
-    rw [if_neg Bool.false_ne_true] at eA
+    rw [ite_eq_right Bool.false_ne_true] at eA
     obtain ⟨u, s7, e7, e8⟩ := bind_some eA
     have h7 : ∃ c, some ((), ({ ({ ({ s4 with g := g5 } : GenSf TM) with g := g6 } : GenSf TM) with
         soft := HoonMap.put s4.soft g5.bo c } : GenSf TM)) = some (u, s7) := ⟨_, e7⟩
@@ -254,7 +254,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       I6.withTop I6.lab (Nat.le_refl _) (fun x hx => by
         have hx' : g6.bo ≤ x := hx
         show HoonMap.get (HoonMap.put s4.soft g5.bo c7) x = Option.none
-        rw [HoonMap.get_put, if_neg (by omega)]
+        rw [HoonMap.get_put, ite_eq_right (by omega)]
         exact I6.top x hx')
     obtain ⟨n, o, h, rfl, ID, OD, hnge, hnlt, boD, thD, KD, hsnD, hse⟩ :=
       bond_step (K := nexFol'.laz.ents ++ K) I7 O3
@@ -285,7 +285,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
         (fun lb hlb => by rw [List.mem_singleton.1 hlb]; exact thD) hrun8
     have boL' : sA.g.bo ≤ st'.g.bo := boL
     have idL' : rsq.idg + 1 + 1 ≤ rs'.idg := idL
-    have eSh := shape (by rw [if_neg Bool.false_ne_true]; exact eL) (fun _ => hne)
+    have eSh := shape (by rw [ite_eq_right Bool.false_ne_true]; exact eL) (fun _ => hne)
     refine ⟨l, rs', ρ'', eSh, ((le1.trans le2).trans (Rens.le_addMs _ _ _)).trans leL, RL, IL,
       lazeOK_final hs hgo eSh, frL, OL, by omega, by omega,
       fun k hk => (KL k hk).trans ((KD k (List.mem_append_right _ hk)).trans (K3 k hk)), fun i hi => ?_, thL⟩

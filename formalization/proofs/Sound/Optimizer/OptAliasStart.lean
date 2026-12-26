@@ -120,7 +120,7 @@ theorem ast_start {g : AGen Map} {o q : Nat} {pre : List Nat} {info iq : AInfo}
     · subst ht
       have hqp : q = p := by simpa using hq
       subst hqp
-      simp only [ne_eq, not_true_eq_false, if_false] at h
+      simp only [ne_eq, not_true_eq_false, ite_false] at h
       obtain ⟨pb, hpb, h⟩ := Option.bind_eq_some_iff.mp h
       have hg := hgo rfl pb hpb
       generalize pb.fin = fin at h hg
@@ -191,7 +191,7 @@ theorem ast_start {g : AGen Map} {o q : Nat} {pre : List Nat} {info iq : AInfo}
       | jsf => cases h; exact hj
       | don => cases h; exact hj
       | bom => cases h; exact hj
-    · simp only [ne_eq, ht, not_false_eq_true, if_true, Option.some.injEq] at h
+    · simp only [ne_eq, ht, not_false_eq_true, ite_true, Option.some.injEq] at h
       subst h; exact hj
 
 theorem ast_immsL {a b : AImms} (h : ImmsOK R a) : ImmsOK R (joinImmsA a b) :=

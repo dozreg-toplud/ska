@@ -121,7 +121,7 @@ theorem emit_eqL {g : Comp.Gen TM} (hd : g.drop = false) (b : Blob) :
 
 theorem prevL_succ {L0 e x : Nat} (h : L0 < x) : prevL L0 e (x + 1) = x := by
   unfold prevL
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   omega
 
 /-- **`+emit` of one block of the chain.** -/
@@ -143,22 +143,22 @@ theorem seg_emit {L0 e : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} {src dfs
     intro k b' hk hb'
     rw [hget] at hb'
     by_cases c : k = g.bo
-    · rw [if_pos c] at hb'
+    · rw [ite_eq_left c] at hb'
       exact ⟨c, (Option.some.inj hb').symm⟩
-    · rw [if_neg c] at hb'
+    · rw [ite_eq_right c] at hb'
       exact absurd (hl k b' hb') (Nat.not_lt.mpr hk)
-  refine ⟨rfl, rfl, rfl, by rw [hget, if_pos rfl],
+  refine ⟨rfl, rfl, rfl, by rw [hget, ite_eq_left rfl],
     ⟨?_, Nat.le_succ _, Nat.le_refl _, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · intro k hk
     show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _
-    rw [hget, if_neg (Nat.ne_of_lt hk)]
+    rw [hget, ite_eq_right (Nat.ne_of_lt hk)]
   · intro k b' hb'
     have hb'' : HoonMap.get (HoonMap.put g.blocks g.bo b) k = some b' := hb'
     rw [hget] at hb''
     show k < g.bo + 1
     by_cases c : k = g.bo
     · omega
-    · rw [if_neg c] at hb''
+    · rw [ite_eq_right c] at hb''
       exact Nat.lt_succ_of_lt (hl k b' hb'')
   · intro k b' hk hb'
     obtain ⟨rfl, rfl⟩ := new k b' hk hb'
@@ -177,8 +177,8 @@ theorem seg_emit {L0 e : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} {src dfs
     show (HoonMap.get (HoonMap.put g.blocks g.bo b) k).isSome = true
     rw [hget]
     by_cases c : k = g.bo
-    · rw [if_pos c]; rfl
-    · rw [if_neg c]
+    · rw [ite_eq_left c]; rfl
+    · rw [ite_eq_right c]
       exact hden k hk (by have hk2 : k < g.bo + 1 := hk'; omega)
 
 /-! ## The ops of the blocks -/
@@ -567,10 +567,10 @@ theorem monoTryLoop_seg {L0 e K : Nat} : ∀ (n : Need) (r o : Nat) (g : Comp.Ge
     obtain ⟨oh, g4, e4, hrun⟩ := bindO_some hrun
     have hrn : rn < K := hK rn List.mem_cons_self
     by_cases c : r = rn
-    · rw [if_pos c] at hrun
+    · rw [ite_eq_left c] at hrun
       have e9 : (none : Option (Nat × Comp.Gen TM)) = some (o', g') := hrun
       cases e9
-    rw [if_neg c] at hrun
+    rw [ite_eq_right c] at hrun
     obtain ⟨os, g5, e5, hrun⟩ := bindO_some hrun
     have hn' : (rn :: (flattenNeed h ++ flattenNeed t)).Nodup := hn
     obtain ⟨hrn', hnd⟩ := List.nodup_cons.mp hn'

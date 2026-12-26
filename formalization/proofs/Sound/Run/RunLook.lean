@@ -160,7 +160,7 @@ theorem fillNeed_lax_whole (f : Form) (g r : Nat) (h t : Need) (v : Noun) (m : R
     fillNeed f (Need.lax g r h t) v m = some (fillWhole f.rest g r h t v m) := by
   cases v with
   | atom k => simp [fillNeed]
-  | cell a b => rw [fillNeed_lax_cell, if_pos (Or.inl hw)]
+  | cell a b => rw [fillNeed_lax_cell, ite_eq_left (Or.inl hw)]
 
 /-! ## 2. Moves and immediates on a store -/
 
@@ -177,7 +177,7 @@ theorem read_put (m : Regs) (x : Nat) (v : Noun) : read x (HoonMap.put m x (some
   simp [read, HoonMap.get_put]
 
 theorem read_put_ne (m : Regs) (x r : Nat) (u : Option Noun) (h : x ≠ r) : read x (HoonMap.put m r u) = read x m :=
-  read_congr (by rw [HoonMap.get_put, if_neg h])
+  read_congr (by rw [HoonMap.get_put, ite_eq_right h])
 
 /-- What a list of moves and immediates does to a store; `none` where a move reads a register with no noun, and
 for any other op. -/
@@ -412,17 +412,17 @@ theorem lookPath_ind {P : Nat → Need → List Pole → Comp.Gen TM → Need �
       intro n hl h2 lop g g' n' lop' h
       rw [lookPath_step n hl axe (by omega)] at h
       by_cases hc : cap axe = 2
-      · simp only [hc, if_true] at h
+      · simp only [hc, ite_true] at h
         obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
         cases h
         obtain ⟨hne, hP⟩ := ih (mas axe) (mas_lt axe h2) (mas_pos axe h2) _ _ _ _ _ _ hx
-        simp only [consNeed, hne, false_and, if_false]
+        simp only [consNeed, hne, false_and, ite_false]
         exact ⟨wrapN_ne _ _ _, head _ _ _ _ _ _ _ h2 hl hc hne hP⟩
-      · simp only [hc, if_false] at h
+      · simp only [hc, ite_false] at h
         obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
         cases h
         obtain ⟨hne, hP⟩ := ih (mas axe) (mas_lt axe h2) (mas_pos axe h2) _ _ _ _ _ _ hx
-        simp only [consNeed, hne, and_false, if_false]
+        simp only [consNeed, hne, and_false, ite_false]
         exact ⟨wrapN_ne _ _ _, tail _ _ _ _ _ _ _ h2 hl ((cap_cases axe h2).resolve_left hc) hne hP⟩
     intro hax n lop g g' n' lop' h
     by_cases h1 : axe ≤ 1
@@ -464,7 +464,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
         refine ⟨rfl, Nat.le_refl _, hn0, [], [], [], rfl, fun _ => rfl, List.Perm.refl _, List.nodup_nil,
           by simp, by simp, ?_⟩
         intro B hB f v m m' hA
-        simp only [slot?_one, Option.isSome_some, if_true]
+        simp only [slot?_one, Option.isSome_some, ite_true]
         rw [turnF_nil, bind_lopS_nil]
         exact FRel.fillNeed f _ v hA
       rw [lookPath.eq_def] at h
@@ -476,7 +476,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
         refine ⟨rfl, Nat.le_succ _, by simp, [], [], [g.re], rfl, fun _ => rfl, by simp [flattenNeed], by simp,
           by simp, by simp, ?_⟩
         intro B hB f v m m' hA
-        simp only [slot?_one, Option.isSome_some, if_true, fillNeed, Option.bind_some, lopS]
+        simp only [slot?_one, Option.isSome_some, ite_true, fillNeed, Option.bind_some, lopS]
         exact hA.put_right _ _ hB
       | this r => cases h; exact triv _ (by simp)
       | pair p q => cases h; exact triv _ (by simp)
@@ -537,10 +537,10 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
             fillWhole_congr _ (fun _ => A 0) g0 r hh t v m (fun x hx => by
               have : x ∈ X1 ++ flattenNeed (Need.lax g0 r hh t) := List.mem_append_right _ (by
                 simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hx))
-              simp only [turnF, if_pos this])]
+              simp only [turnF, ite_eq_left this])]
           have s := hS (g.re + 1) (Nat.le_refl _) f v m' m' (Agree.refl _ _)
           by_cases hsl : (slot? axe v).isSome = true
-          · simp only [hsl, if_true, fillNeed] at s ⊢
+          · simp only [hsl, ite_true, fillNeed] at s ⊢
             obtain ⟨m1, e1, hA1⟩ := s.some_left
             rw [e1]
             have hr1 : read g.re m1 = some v := by
@@ -549,7 +549,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
             rw [lopS_laxWhole g.re g0 r hh t m1 v hr1 hgr]
             refine fillWhole_agree _ g0 r hh t v ?_
             exact Agree.trans (Agree.put_right hA _ _ hB) (hA1.le (by omega))
-          · simp only [hsl, Bool.false_eq_true, if_false] at s ⊢
+          · simp only [hsl, Bool.false_eq_true, ite_false] at s ⊢
             rw [FRel.none_left s]
             trivial
       · have hnl : n.isLax = false := by simpa using hl
@@ -561,7 +561,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
         obtain ⟨_, hnd2, hd1⟩ := List.nodup_append.1 hnd
         obtain ⟨hndp, hndq, hdpq⟩ := List.nodup_append.1 hnd2
         by_cases hc : cap axe = 2
-        · simp only [hc, if_true] at h
+        · simp only [hc, ite_true] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -595,7 +595,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
               trivial
             | cell a b =>
               rw [slot?_cap h2]
-              simp only [hc, if_true]
+              simp only [hc, ite_true]
               rw [wrapN_cell, split3_cell _ n hnl, Option.bind_assoc]
               have hq : (fun m1 => (fillNeed f (split3 n).2.2 b m1).bind (lopS K)) =
                   fun m1 => (lopS K m1).bind (fillNeed f (split3 n).2.2 b) := by
@@ -607,7 +607,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
               rw [hq, ← Option.bind_assoc, hq2, ← ite_bind_none]
               exact FRel.bind f _ b (hS' a _ _ (hA.putO _ _))
         · have hc3 : cap axe = 3 := by rcases cap_cases axe h2 with e | e <;> simp_all
-          simp only [hc, if_false] at h
+          simp only [hc, ite_false] at h
           obtain ⟨⟨x, lop1⟩, g1, hx, h⟩ := bindC_some h
           have h'' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
           simp only [Option.some.injEq, Prod.mk.injEq] at h''
@@ -634,7 +634,7 @@ theorem lookPath_sem : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List
               trivial
             | cell a b =>
               rw [slot?_cap h2]
-              simp only [hc, if_false]
+              simp only [hc, ite_false]
               rw [wrapN_cell, split3_cell _ n hnl, Option.bind_assoc]
               have hp2 : ∀ m1, fillNeed (turnF f X) (split3 n).2.1 a m1 = fillNeed f (split3 n).2.1 a m1 :=
                 fun m1 => fillNeed_congr _ _ _ a m1 (fun y hy => turnF_out f X (fun hX => hXp y hX hy))
@@ -681,14 +681,14 @@ theorem lookPath_fits : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : Lis
     refine fun axe n _ _ x _ _ h2 hl hc _ ih => ⟨wrapN_ne _ _ _, fun v => ?_⟩
     cases v with
     | atom k => rw [slot?_cap h2, hwa]; rfl
-    | cell a b => rw [slot?_cap h2, hw, ih.2 a, hcell n hl]; simp only [hc, if_true, Bool.and_assoc]
+    | cell a b => rw [slot?_cap h2, hw, ih.2 a, hcell n hl]; simp only [hc, ite_true, Bool.and_assoc]
   case tail =>
     refine fun axe n _ _ x _ _ h2 hl hc _ ih => ⟨wrapN_ne _ _ _, fun v => ?_⟩
     cases v with
     | atom k => rw [slot?_cap h2, hwa]; rfl
     | cell a b =>
       rw [slot?_cap h2, hw, ih.2 b, hcell n hl]
-      simp only [hc, show ¬ (3 = 2) by decide, if_false]
+      simp only [hc, show ¬ (3 = 2) by decide, ite_false]
       cases fits (split3 n).2.1 a <;> cases (slot? (mas axe) b).isSome <;> rfl
 
 /-! ## 4. The fold over the looked-at axes -/
@@ -735,7 +735,7 @@ theorem lookFold_sem : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
     cases h
     refine ⟨rfl, Nat.le_refl _, [], [], [], rfl, fun _ => rfl, List.Perm.refl _, List.nodup_nil, by simp, by simp, ?_⟩
     intro B _ f v m m' hA
-    simp only [List.all_nil, if_true]
+    simp only [List.all_nil, ite_true]
     rw [turnF_nil, bind_lopS_nil]
     exact FRel.fillNeed f _ v hA
   | a :: l, n, lop, g, g', n', lop', h, hnd, hlt => by
@@ -749,17 +749,17 @@ theorem lookFold_sem : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         refine ⟨rfl, Nat.le_refl _, [], [], [], rfl, fun _ => rfl, List.Perm.refl _, List.nodup_nil, by simp,
           by simp, ?_⟩
         intro B _ f v m m' hA
-        simp only [slot?_one, Option.isSome_some, if_true]
+        simp only [slot?_one, Option.isSome_some, ite_true]
         rw [turnF_nil, bind_lopS_nil]
         exact FRel.fillNeed f _ v hA
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           obtain ⟨e1, e2, _, e4⟩ := lookPath_sem a (by omega) n lop g g1 n1 lop1 hs hnd hlt
           exact ⟨e1, e2, e4⟩
     obtain ⟨hg1, hre1, K1, X1, F1, hlop1, hKX1, hperm1, hF1, hFr1, hKr1, hS1⟩ := step
@@ -818,21 +818,21 @@ theorem lookFold_sem : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : G
       rw [bind_lopS_append]
       simp only [List.all_cons]
       by_cases hsl : (slot? a v).isSome = true
-      · simp only [hsl, if_true, Bool.true_and] at s1 ⊢
+      · simp only [hsl, ite_true, Bool.true_and] at s1 ⊢
         by_cases hall : (l.all fun a => (slot? a v).isSome) = true
-        · simp only [hall, if_true] at s2 ⊢
+        · simp only [hall, ite_true] at s2 ⊢
           exact s1.trans s2
-        · simp only [hall, Bool.false_eq_true, if_false, Option.bind_none] at s2 ⊢
+        · simp only [hall, Bool.false_eq_true, ite_false, Option.bind_none] at s2 ⊢
           rw [FRel.none_left s2]
           trivial
-      · simp only [hsl, Bool.false_eq_true, if_false, Bool.false_and] at s1 ⊢
+      · simp only [hsl, Bool.false_eq_true, ite_false, Bool.false_and] at s1 ⊢
         have e1 := FRel.none_left s1
         by_cases hall : (l.all fun a => (slot? a v).isSome) = true
-        · simp only [hall, if_true] at s2
+        · simp only [hall, ite_true] at s2
           rw [e1] at s2
           rw [FRel.none_left s2]
           trivial
-        · simp only [hall, Bool.false_eq_true, if_false, Option.bind_none] at s2
+        · simp only [hall, Bool.false_eq_true, ite_false, Option.bind_none] at s2
           rw [FRel.none_left s2]
           trivial
 
@@ -848,12 +848,12 @@ theorem lookFold_fits : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : 
       unfold lookStep at hs
       by_cases ha1 : a = 1
       · subst ha1
-        simp only [if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+        simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
         obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
         intro v; simp [slot?_one]
       · by_cases ha0 : a = 0
         · simp [ha0] at hs
-        · simp only [ha1, ha0, if_false] at hs
+        · simp only [ha1, ha0, ite_false] at hs
           exact (lookPath_fits a (by omega) n lop g g1 n1 lop1 hs).2
     intro v
     rw [ih v, step v, List.all_cons]

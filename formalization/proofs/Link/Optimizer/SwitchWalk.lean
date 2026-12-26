@@ -38,21 +38,21 @@ theorem switchWalkC_cases {u : Nat → Nat} {bl : BlM} {rev : RevM} {fuel o : Na
               switchWalkC u bl rev fuel rest out' done' nex' = some rs))))) := by
   rw [switchWalkC] at h
   by_cases h1 : o ∈ HoonSet.toList done
-  · rw [if_pos h1] at h; exact Or.inl ⟨h1, h⟩
-  · rw [if_neg h1] at h
+  · rw [ite_eq_left h1] at h; exact Or.inl ⟨h1, h⟩
+  · rw [ite_eq_right h1] at h
     refine Or.inr ⟨h1, ?_⟩
     obtain ⟨cs, h2, h⟩ := Option.bind_eq_some_iff.1 h
     refine ⟨cs, h2, ?_⟩
     by_cases h3 : cs.length ≥ 4
-    · rw [if_pos h3] at h
+    · rw [ite_eq_left h3] at h
       obtain ⟨⟨out', done'⟩, h4, h⟩ := Option.bind_eq_some_iff.1 h
       exact Or.inl ⟨h3, out', done', h4, h⟩
-    · rw [if_neg h3] at h
+    · rw [ite_eq_right h3] at h
       obtain ⟨ps, h4, h⟩ := Option.bind_eq_some_iff.1 h
       refine Or.inr ⟨h3, ps, h4, ?_⟩
       by_cases h5 : ps.length < 4
-      · rw [if_pos h5] at h; exact Or.inl ⟨h5, h⟩
-      · rw [if_neg h5] at h
+      · rw [ite_eq_left h5] at h; exact Or.inl ⟨h5, h⟩
+      · rw [ite_eq_right h5] at h
         obtain ⟨⟨out', done', nex'⟩, h6, h⟩ := Option.bind_eq_some_iff.1 h
         exact Or.inr ⟨h5, out', done', nex', h6, h⟩
 
@@ -102,8 +102,8 @@ theorem switchPlainC_some {bl out : BlM} {fuel o : Nat} {ps : List (Nat × SPlai
   | cons p0 pl =>
     unfold switchPlainC at h
     by_cases hl : 2 * (casesC S ((p0 :: pl).map fun t => (⟨t.2.c, t.2.hit, t.2.r⟩ : SCase))).length < 2
-    · simp only [if_pos hl] at h; cases h
-    · simp only [if_neg hl] at h
+    · simp only [ite_eq_left hl] at h; cases h
+    · simp only [ite_eq_right hl] at h
       obtain ⟨⟨ids, nex'⟩, h1, h⟩ := Option.bind_eq_some_iff.1 h
       obtain ⟨⟨nb, nf, ids', nout⟩, h2, h⟩ := Option.bind_eq_some_iff.1 h
       obtain ⟨b, h3, h⟩ := Option.map_eq_some_iff.1 h

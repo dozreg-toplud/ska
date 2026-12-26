@@ -272,7 +272,7 @@ theorem so_purr_loop (c : Noun) (hk : slot? so.knit.axis c = some so.knit.arm) :
     · obtain ⟨rfl, rfl⟩ := e; simp [nock_exec, So.purrData, sock_toNoun_mk, Cape.toNoun]
     · have e3 : ¬ (Noun.cell a b = Noun.cell x y) := fun h => e (by simpa using h)
       have hm : So.purrData (C a b) (C x y) = So.knit (So.purrData a x) (So.purrData b y) := by
-        rw [So.purrData, if_neg e3]
+        rw [So.purrData, ite_eq_right e3]
       have i1 := so_purr_loop c hk a x
       have i2 := so_purr_loop c hk b y
       rw [hm]
@@ -284,9 +284,9 @@ theorem so_purr_gate (c : Noun) (hc : PurrIn c) : ∀ (s1 s2 : Sock),
   | s1, s2 => by
     have ⟨hk, hh, ht⟩ := hc
     by_cases e : s1 = s2
-    · subst e; nock_open so.purr.battery; rw [So.purr.eq_def, if_pos rfl]; simp [nock_exec]
+    · subst e; nock_open so.purr.battery; rw [So.purr.eq_def, ite_eq_left rfl]; simp [nock_exec]
     have e' : ¬ s1.toNoun = s2.toNoun := fun h => e (sock_toNoun_inj h)
-    rw [So.purr.eq_def, if_neg e]
+    rw [So.purr.eq_def, ite_eq_right e]
     rcases s1 with _ | ⟨c1, d1⟩ <;> rcases s2 with _ | ⟨c2, d2⟩
     · exact absurd rfl e
     · simp only [sock_toNoun_void, sock_toNoun_mk] at e' ⊢
@@ -302,24 +302,24 @@ theorem so_purr_gate (c : Noun) (hc : PurrIn c) : ∀ (s1 s2 : Sock),
       · nock_open so.purr.battery
         cases c1 <;> simp only [Cape.toNoun, true_and] at e2 <;>
           simp [nock_exec, e2, Cape.toNoun, Sock.dunno, sock_toNoun_mk]
-    simp only [hno, if_false]
+    simp only [hno, ite_false]
     have hn1 : c1 ≠ Cape.no := fun h => hno (Or.inl h)
     have hn2 : c2 ≠ Cape.no := fun h => hno (Or.inr h)
     -- a cell against an atom
     by_cases hat : (So.atomB d1 || So.atomB d2) = true
-    · rw [if_pos hat]
+    · rw [ite_eq_left hat]
       have e2 : ¬ (c1.toNoun = c2.toNoun ∧ d1 = d2) := fun ⟨h1, h2⟩ => e' (by rw [h1, h2])
       have e3 : ¬ (c1 = Cape.yes ∧ c2 = Cape.yes ∧ d1 = d2) := fun ⟨h1, h2, h3⟩ => e (by rw [h1, h2, h3])
-      rw [if_neg e3]
+      rw [ite_eq_right e3]
       nock_open so.purr.battery
       rcases c1 with _ | _ | ⟨ch, ct⟩ <;> rcases c2 with _ | _ | ⟨ch', ct'⟩ <;>
         rcases d1 with n1 | ⟨a1, b1⟩ <;> rcases d2 with n2 | ⟨a2, b2⟩ <;>
         (first
           | (simp_all [nock_exec, Cape.toNoun, Sock.dunno, sock_toNoun_mk, So.atomB]; done)
           | (simp_all [nock_exec, Cape.toNoun, Sock.dunno, sock_toNoun_mk, So.atomB]
-             rw [if_neg (by rintro ⟨⟨h1, h2⟩, h3⟩; exact e' h1 h2 h3)]
+             rw [ite_eq_right (by rintro ⟨⟨h1, h2⟩, h3⟩; exact e' h1 h2 h3)]
              simp [nock_exec]))
-    rw [if_neg hat]
+    rw [ite_eq_right hat]
     obtain ⟨a1, b1, rfl⟩ : ∃ a b, d1 = C a b := by
       rcases d1 with n | ⟨a, b⟩
       · simp [So.atomB] at hat

@@ -198,7 +198,7 @@ theorem cull_eff {n : Nat} {id : Ident} {st st' : SkaState M R} {ab0 rest : List
     by_cases hl : Treap.has live j = true
     · simp [hl]
     · have hl' : Treap.has live j = false := by simpa using hl
-      rw [if_neg hl, ← Treap.has, Treap.has_silt]
+      rw [ite_eq_right hl, ← Treap.has, Treap.has_silt]
       simp [hl']
   generalize hdd : (Treap.dif (Treap.silt (ab0 ++ [id])) live : M Ident Unit) = dead at hst hdead
   have hL : ∀ k, k ∈ (Treap.rap dead).map (·.1) ↔ (k ∈ ab0 ++ [id] ∧ Treap.has live k = false) :=
@@ -211,8 +211,8 @@ theorem cull_eff {n : Nat} {id : Ident} {st st' : SkaState M R} {ab0 rest : List
       obtain ⟨v, hv⟩ := (Treap.has_iff dead j).mp ((hdead j).mpr hj)
       have := (Treap.mem_tap dead j v).mpr hv
       rw [hemp] at this; cases this
-    refine ⟨fun j => by rw [if_neg (hnone j)], fun j => by rw [if_neg (hnone j)],
-      fun j => by rw [if_neg (hnone j)], ?_, rfl, rfl, rfl⟩
+    refine ⟨fun j => by rw [ite_eq_right (hnone j)], fun j => by rw [ite_eq_right (hnone j)],
+      fun j => by rw [ite_eq_right (hnone j)], ?_, rfl, rfl, rfl⟩
     symm
     apply List.filter_eq_self.mpr
     intro j _
@@ -308,8 +308,8 @@ theorem cull_closed {n : Nat} {id : Ident} {st st' : SkaState M R} {ab0 rest : L
   intro x d hx c hce
   rw [hg] at hx ⊢
   by_cases hdx : x ∈ ab0 ++ [id] ∧ Treap.has live x = false
-  · rw [if_pos hdx] at hx; cases hx
-  rw [if_neg hdx] at hx
+  · rw [ite_eq_left hdx] at hx; cases hx
+  rw [ite_eq_right hdx] at hx
   have hcg := hc x d hx c hce
   by_cases hdc : c ∈ ab0 ++ [id] ∧ Treap.has live c = false
   · exfalso
@@ -322,7 +322,7 @@ theorem cull_closed {n : Nat} {id : Ident} {st st' : SkaState M R} {ab0 rest : L
       have := hcl x hxl c hk ((Treap.has_silt _ _).mpr hdc.1)
       rw [hdc.2] at this; cases this
     · exact hout x d hx hxm c hce hdc.1
-  · rw [if_neg hdc]; exact hcg
+  · rw [ite_eq_right hdc]; exact hcg
 
 /-- **The members below the root call nothing above it**: every callee on
 the stack of a member of `rest` has a DFS number below `index`. -/
@@ -392,12 +392,12 @@ theorem cull_ok2 {memoF : Memo M} {n : Nat} {id : Ident} {st st' : SkaState M R}
   -- the dead identities
   let D : Ident → Prop := fun j => j ∈ ab0 ++ [id] ∧ Treap.has live j = false
   have hDo : ∀ j, ¬ D j → Treap.get st'.order j = Treap.get st.order j := fun j hj => by
-    rw [eo, if_neg hj]
-  have hDg : ∀ j, ¬ D j → Treap.get st'.g j = Treap.get st.g j := fun j hj => by rw [eg, if_neg hj]
-  have hDt : ∀ j, ¬ D j → Treap.get st'.ticks j = Treap.get st.ticks j := fun j hj => by rw [et, if_neg hj]
-  have hDo' : ∀ j, D j → Treap.get st'.order j = none := fun j hj => by rw [eo, if_pos hj]
-  have hDg' : ∀ j, D j → Treap.get st'.g j = none := fun j hj => by rw [eg, if_pos hj]
-  have hDt' : ∀ j, D j → Treap.get st'.ticks j = none := fun j hj => by rw [et, if_pos hj]
+    rw [eo, ite_eq_right hj]
+  have hDg : ∀ j, ¬ D j → Treap.get st'.g j = Treap.get st.g j := fun j hj => by rw [eg, ite_eq_right hj]
+  have hDt : ∀ j, ¬ D j → Treap.get st'.ticks j = Treap.get st.ticks j := fun j hj => by rw [et, ite_eq_right hj]
+  have hDo' : ∀ j, D j → Treap.get st'.order j = none := fun j hj => by rw [eo, ite_eq_left hj]
+  have hDg' : ∀ j, D j → Treap.get st'.g j = none := fun j hj => by rw [eg, ite_eq_left hj]
+  have hDt' : ∀ j, D j → Treap.get st'.ticks j = none := fun j hj => by rw [et, ite_eq_left hj]
   have hrestD : ∀ j ∈ rest, ¬ D j := fun j hj hD =>
     (List.nodup_append.mp hnd2).2.2 j hD.1 j hj rfl
   have hidD : ¬ D id := fun hD => by have h2 := hD.2; rw [hid] at h2; cases h2
@@ -869,10 +869,10 @@ theorem memberStep_ok2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hru
           · exact o4
           · exact o5 m' hm'⟩
       by_cases hp : pass > 1
-      · simp only [hp, if_true] at e
+      · simp only [hp, ite_true] at e
         exact fin { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } }
           rfl rfl rfl rfl rfl rfl rfl e
-      · simp only [hp, if_false] at e
+      · simp only [hp, ite_false] at e
         exact fin _ rfl rfl rfl rfl rfl rfl rfl e
 
 /-! ## The pass loop -/
@@ -930,9 +930,9 @@ theorem pop_frame {id : Ident} {st st' : SkaState M R} {ab0 rest : List Ident} (
   have hnd2 : ((ab0 ++ [id]) ++ rest).Nodup := by simpa using hnd
   refine ⟨fun i d h1 h2 => ?_, fun j hj => ?_, by omega, by omega, fun x o hxo hx => ?_⟩
   · have hn := hnotP i h2
-    exact ⟨by rw [a6, if_neg hn]; exact h1, by rw [a4, if_neg hn]; exact h2⟩
+    exact ⟨by rw [a6, ite_eq_right hn]; exact h1, by rw [a4, ite_eq_right hn]; exact h2⟩
   · have hn : j ∉ ab0 ++ [id] := fun hP => (List.nodup_append.mp hnd2).2.2 j hP j hj rfl
-    rw [a5, if_neg hn]
+    rw [a5, ite_eq_right hn]
   · rw [a4] at hxo
     split at hxo
     · cases hxo
@@ -1126,8 +1126,8 @@ theorem passStep_ok2 {memoF : Memo M} {n : Nat} {mem : MemGo M R} {pass : PassGo
           have hxs := (c4.s.ord_stk x).mp ⟨o, hxo⟩
           rw [a1] at hxs; exact hx hxs
         · obtain ⟨d, hd⟩ := c3.s.mem_g (by rw [el3]; exact List.mem_append_right _ List.mem_cons_self)
-          rw [a6, if_pos (List.mem_append_right _ (List.mem_singleton.mpr rfl)), hd]; exact ⟨_, rfl⟩
-        · rw [a4, if_pos (List.mem_append_right _ (List.mem_singleton.mpr rfl))] at ho; cases ho
+          rw [a6, ite_eq_left (List.mem_append_right _ (List.mem_singleton.mpr rfl)), hd]; exact ⟨_, rfl⟩
+        · rw [a4, ite_eq_left (List.mem_append_right _ (List.mem_singleton.mpr rfl))] at ho; cases ho
         · exfalso
           have hxs := (c4.s.ord_stk x).mp ⟨o, hxo⟩
           rw [a1] at hxs; exact hx hxs

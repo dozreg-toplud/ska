@@ -223,10 +223,10 @@ theorem Tg.emit (b : Blob) (hb : ∀ t ∈ finTargets b.fin, T t) : Tg (Map := M
         ({ g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } : Gen Map)) = some (a, g') := h
     cases h'
     by_cases hd : g.drop = true
-    · rw [if_pos hd]
+    · rw [ite_eq_left hd]
       exact ⟨⟨fun x b' hx => Nat.lt_succ_of_lt (hT.lab x b' hx), hT.tgt, fun t ht => hT.new t (Nat.le_of_succ_le ht)⟩,
         ⟨Nat.le_succ _, fun _ b' h => ⟨b', h, Or.inl rfl⟩, fun _ _ h => h⟩, hT.new _ (Nat.le_refl _)⟩
-    · rw [if_neg hd]
+    · rw [ite_eq_right hd]
       refine ⟨⟨fun x b' hx => ?_, fun x b' hx => ?_, fun t ht => hT.new t (Nat.le_of_succ_le ht)⟩,
         ⟨Nat.le_succ _, fun x b' hx => ⟨b', ?_, Or.inl rfl⟩, fun x hx hn => ?_⟩, hT.new _ (Nat.le_refl _)⟩
       · have hx' : HoonMap.get (HoonMap.put g.blocks g.bo b) x = some b' := hx
@@ -241,9 +241,9 @@ theorem Tg.emit (b : Blob) (hb : ∀ t ∈ finTargets b.fin, T t) : Tg (Map := M
         · cases hx'; exact hb
         · exact hT.tgt x b' hx'
       · show HoonMap.get (HoonMap.put g.blocks g.bo b) x = some b'
-        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt (hT.lab x b' hx))]; exact hx
+        rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hT.lab x b' hx))]; exact hx
       · show HoonMap.get (HoonMap.put g.blocks g.bo b) x = none
-        rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]; exact hn
+        rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt hx)]; exact hn
 
 /-- `+emir` of a label that is a block: the new block has no parameter and its targets have `T`. -/
 theorem Tg.emir (o : Nat) (b : Blob) (ho : E o) (hp : b.par = []) (hb : ∀ t ∈ finTargets b.fin, T t) :
@@ -252,8 +252,8 @@ theorem Tg.emir (o : Nat) (b : Blob) (ho : E o) (hp : b.par = []) (hb : ∀ t �
       some (a, g') := h
   cases h'
   by_cases hd : g.drop = true
-  · rw [if_pos hd]; exact ⟨hT, BExt.refl _, trivial⟩
-  · rw [if_neg hd]
+  · rw [ite_eq_left hd]; exact ⟨hT, BExt.refl _, trivial⟩
+  · rw [ite_eq_right hd]
     have hblk := hE o ho
     unfold Blk at hblk
     cases hbo : HoonMap.get g.blocks o with
@@ -275,10 +275,10 @@ theorem Tg.emir (o : Nat) (b : Blob) (ho : E o) (hp : b.par = []) (hb : ∀ t �
       · show ∃ b'', HoonMap.get (HoonMap.put g.blocks o b) x = some b'' ∧ _
         rw [HoonMap.get_put]
         by_cases e : x = o
-        · rw [if_pos e]; exact ⟨b, rfl, Or.inr hp⟩
-        · rw [if_neg e]; exact ⟨b', hx, Or.inl rfl⟩
+        · rw [ite_eq_left e]; exact ⟨b, rfl, Or.inr hp⟩
+        · rw [ite_eq_right e]; exact ⟨b', hx, Or.inl rfl⟩
       · show HoonMap.get (HoonMap.put g.blocks o b) x = none
-        rw [HoonMap.get_put, if_neg (fun e => by rw [e, hbo] at hn; cases hn)]; exact hn
+        rw [HoonMap.get_put, ite_eq_right (fun e => by rw [e, hbo] at hn; cases hn)]; exact hn
 
 /-- `+hop-of` of `o`, then the rest: the label is a block from there on, the targets of the block have `T`. -/
 theorem Tg.hopOf {β : Type} (o : Nat) (body : Bool) {f : Blob × Jmp → CM Map β} {R : β → Prop}
@@ -606,8 +606,8 @@ theorem softDone_tg [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × Soft
     TOK T g' ∧ BExt st.g g' := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
-  · rw [if_pos hd] at h; cases h; exact ⟨hT, BExt.refl _⟩
-  · rw [if_neg hd] at h
+  · rw [ite_eq_left hd] at h; cases h; exact ⟨hT, BExt.refl _⟩
+  · rw [ite_eq_right hd] at h
     cases hm : softDoneL softEmit (tapS st.soft) st.g with
     | none => rw [hm] at h; cases h
     | some p =>

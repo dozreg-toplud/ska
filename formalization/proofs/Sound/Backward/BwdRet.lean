@@ -341,9 +341,9 @@ theorem nommO_ev (code : Bell → Option Nomm) (gul : Noun) {ask : Trace → Nou
     show Ev (fun m => nommStep libT gul code (nommF libT gul code m) (minkF libT gul m) t s _) r
     simp only [nommStep]
     by_cases h0 : a = 0
-    · simp only [if_pos h0] at h ⊢
+    · simp only [ite_eq_left h0] at h ⊢
       exact Ev.of_eq h
-    · simp only [if_neg h0] at h ⊢
+    · simp only [ite_eq_right h0] at h ⊢
       exact ev_tbind (fun w hw => ihq t s w hw)
         (fun tt r' _ hk => ev_tbind (fun w hw => ihv t s w hw) (fun x r'' _ hx => Ev.of_eq hx) hk) h
   | n11s tag q body ih =>

@@ -39,12 +39,12 @@ theorem Tr.all_get {α : Type} {p : α → Bool} : ∀ {t : Tr α} {j : Nat} {a 
     cases h0 : (j == 0) with
     | true =>
       rw [h0] at hg
-      simp only [cond_true] at hg
+      simp only [Bool.cond_true] at hg
       subst hg
       exact h.1.1
     | false =>
       rw [h0] at hg
-      simp only [cond_false] at hg
+      simp only [Bool.cond_false] at hg
       cases h1 : (j % 2 == 1) with
       | true => rw [h1] at hg; exact ihl h.1.2 hg
       | false => rw [h1] at hg; exact ihr h.2 hg
@@ -152,7 +152,7 @@ theorem codeOf_some {st : Store} {tab : Tr Row} {j : Nat} {row : Row} (h : tab.g
     ∃ nb, codeOf st tab (bellOf st row) = some nb := by
   unfold codeOf
   have hx : ∃ row', (∃ j, tab.get j = some row') ∧ bellOf st row' = bellOf st row := ⟨row, ⟨j, h⟩, rfl⟩
-  rw [dif_pos hx]
+  rw [dite_eq_left hx]
   exact ⟨_, rfl⟩
 
 section Top

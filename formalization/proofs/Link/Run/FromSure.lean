@@ -146,8 +146,8 @@ theorem fromSure_nz {axe : Nat} {sur r : Sure LS} (he : fromSure axe sur = some 
   subst hy0
   unfold fromSure at he
   by_cases ha : axe = 0
-  · rw [if_pos ha] at he; cases he
-  · rw [if_neg ha, if_pos hy] at he; cases he
+  · rw [ite_eq_left ha] at he; cases he
+  · rw [ite_eq_right ha, ite_eq_left hy] at he; cases he
 
 end Link
 end Formalization

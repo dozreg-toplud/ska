@@ -101,16 +101,16 @@ theorem present_put {regs : Map (Option Noun)} {r d : Nat} {u : Option Noun} (h 
 theorem get_regsFrom : ∀ (vs : List Noun) (k : Nat) (m : Map (Option Noun)) (x : Nat),
     HoonMap.get (regsFrom k vs m) x =
       if k ≤ x ∧ x < k + vs.length then vs[x - k]?.map some else HoonMap.get m x
-  | [], k, m, x => by simp only [regsFrom, List.length_nil, Nat.add_zero]; rw [if_neg (by omega)]
+  | [], k, m, x => by simp only [regsFrom, List.length_nil, Nat.add_zero]; rw [ite_eq_right (by omega)]
   | v :: vs, k, m, x => by
     simp only [regsFrom, get_regsFrom vs (k + 1), HoonMap.get_put, List.length_cons]
     by_cases e : x = k
-    · subst e; rw [if_neg (by omega), if_pos rfl, if_pos (by omega), Nat.sub_self]; rfl
+    · subst e; rw [ite_eq_right (by omega), ite_eq_left rfl, ite_eq_left (by omega), Nat.sub_self]; rfl
     · by_cases h1 : k + 1 ≤ x ∧ x < k + 1 + vs.length
-      · rw [if_pos h1, if_pos (by omega)]
+      · rw [ite_eq_left h1, ite_eq_left (by omega)]
         have : x - k = (x - (k + 1)) + 1 := by omega
         rw [this]; simp
-      · rw [if_neg h1, if_neg e, if_neg (by omega)]
+      · rw [ite_eq_right h1, ite_eq_right e, ite_eq_right (by omega)]
 
 theorem pure_regsOf (vals : List Noun) : Pure (regsOf (Map := Map) vals) := by
   intro r
@@ -122,7 +122,7 @@ theorem pure_regsOf (vals : List Noun) : Pure (regsOf (Map := Map) vals) := by
 
 theorem present_regsOf {vals : List Noun} {r : Nat} (h : r < vals.length) : Present (regsOf (Map := Map) vals) r := by
   unfold Present regsOf
-  rw [get_regsFrom, if_pos (by omega)]
+  rw [get_regsFrom, ite_eq_left (by omega)]
   simp [List.getElem?_eq_getElem h]
 
 /-! ## One op -/
@@ -138,7 +138,7 @@ theorem execPole_zero {lib : Lib} {O : Oracle σ} {gul : Noun} {st st' : σ} {p 
         ∃ s, p = Pole.mov s d ∧ HoonMap.get R d = HoonMap.get regs s ∧ (HoonMap.get regs s).isSome) := by
   have hst : ∀ d v, (∀ r, some d ≠ some r → HoonMap.get (store d v regs) r = HoonMap.get regs r) ∧
       (∃ w, HoonMap.get (store d v regs) d = some (some w)) := fun d v =>
-    ⟨fun r hr => by simp only [store, HoonMap.get_put]; rw [if_neg (fun e => hr (by rw [e]))],
+    ⟨fun r hr => by simp only [store, HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by rw [e]))],
      ⟨v, by simp [store, HoonMap.get_put]⟩⟩
   cases p with
   | imm a d =>
@@ -154,7 +154,7 @@ theorem execPole_zero {lib : Lib} {O : Oracle σ} {gul : Noun} {st st' : σ} {p 
     unfold move at hm
     obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp hm
     refine ⟨fun r hr => ?_, fun d' e => ?_⟩
-    · simp only [HoonMap.get_put]; rw [if_neg (fun e => hr (by simp [aliasDst, e]))]
+    · simp only [HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by simp [aliasDst, e]))]
     · cases e; exact Or.inr ⟨s, rfl, by simp [HoonMap.get_put, hu], by simp [hu]⟩
   | inc s d =>
     simp only [execPole, localPole, Option.map_eq_some_iff, Option.bind_eq_some_iff] at h
@@ -368,13 +368,13 @@ theorem evalPassLoop_keep : ∀ (args : List (Option Nat)) (par : List Nat) (reg
     | none =>
       simp only [Option.bind_some] at h
       rw [evalPassLoop_keep args par _ R h k hk']
-      simp only [poison, HoonMap.get_put]; rw [if_neg (fun e => hkq (by rw [e]))]
+      simp only [poison, HoonMap.get_put]; rw [ite_eq_right (fun e => hkq (by rw [e]))]
     | some r =>
       obtain ⟨R1, hm, h⟩ := Option.bind_eq_some_iff.mp h
       rw [evalPassLoop_keep args par R1 R h k hk']
       unfold move at hm
       obtain ⟨u, _, rfl⟩ := Option.map_eq_some_iff.mp hm
-      simp only [HoonMap.get_put]; rw [if_neg (fun e => hkq (by rw [e]))]
+      simp only [HoonMap.get_put]; rw [ite_eq_right (fun e => hkq (by rw [e]))]
 
 /-! ## `~` allowed: the facts of a path and the registers that may hold `~`
 
@@ -402,7 +402,7 @@ noncomputable def factAt (body : List Pole) (i : Nat) (F : BrFacts) : BrFacts :=
   if NoWriteBefore body i r then F r else Option.none
 
 theorem factAt_zero (body : List Pole) (F : BrFacts) (r : Nat) : factAt body 0 F r = F r := by
-  unfold factAt; rw [if_pos (show NoWriteBefore body 0 r from fun l hl => absurd hl (Nat.not_lt_zero _))]
+  unfold factAt; rw [ite_eq_left (show NoWriteBefore body 0 r from fun l hl => absurd hl (Nat.not_lt_zero _))]
 
 theorem factAt_some {body : List Pole} {i : Nat} {F : BrFacts} {r : Nat} {v : Bool} (h : factAt body i F r = some v) :
     NoWriteBefore body i r ∧ F r = some v := by
@@ -528,11 +528,11 @@ theorem evalPassLoop_pois : ∀ (args : List (Option Nat)) (par : List Nat) (reg
     have hR1 : ∀ r, r ≠ p → HoonMap.get R1 r = HoonMap.get regs r := by
       intro r hr
       cases a with
-      | none => cases hm; simp only [poison, HoonMap.get_put]; rw [if_neg (fun e => hr (by rw [e]))]
+      | none => cases hm; simp only [poison, HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by rw [e]))]
       | some r' =>
         unfold move at hm
         obtain ⟨u, _, rfl⟩ := Option.map_eq_some_iff.mp hm
-        simp only [HoonMap.get_put]; rw [if_neg (fun e => hr (by rw [e]))]
+        simp only [HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by rw [e]))]
     rcases evalPassLoop_pois args par R1 R h hA' q hq with ⟨hqn, hq1⟩ | ⟨a', ha', e, hor⟩
     · by_cases hqp : q = p
       · subst hqp
@@ -542,7 +542,7 @@ theorem evalPassLoop_pois : ∀ (args : List (Option Nat)) (par : List Nat) (reg
         | some r' =>
           unfold move at hm
           obtain ⟨u, hu, rfl⟩ := Option.map_eq_some_iff.mp hm
-          rw [HoonMap.get_put, if_pos rfl] at hq1
+          rw [HoonMap.get_put, ite_eq_left rfl] at hq1
           exact Or.inr ⟨r', rfl, by show HoonMap.get regs r' = _; rw [hu, hq1]⟩
       · exact Or.inl ⟨fun m => (List.mem_cons.mp m).elim hqp hqn,
           by show HoonMap.get regs q = _; rw [← hR1 q hqp]; exact hq1⟩
@@ -591,11 +591,11 @@ theorem evalPassLoop_par : ∀ (args : List (Option Nat)) (par : List Nat) (regs
     have hR1 : ∀ r, r ≠ p → HoonMap.get R1 r = HoonMap.get regs r := by
       intro r hr
       cases a with
-      | none => cases hm; simp only [poison, HoonMap.get_put]; rw [if_neg (fun e => hr (by rw [e]))]
+      | none => cases hm; simp only [poison, HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by rw [e]))]
       | some r' =>
         unfold move at hm
         obtain ⟨u, _, rfl⟩ := Option.map_eq_some_iff.mp hm
-        simp only [HoonMap.get_put]; rw [if_neg (fun e => hr (by rw [e]))]
+        simp only [HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by rw [e]))]
     by_cases hqt : q ∈ par
     · obtain ⟨⟨q', oa⟩, ha', e, hv⟩ := evalPassLoop_par args par R1 R hl hA' q hqt
       refine ⟨(q', oa), List.mem_cons_of_mem _ ha', e, ?_⟩
@@ -717,7 +717,7 @@ theorem einv_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → P
   refine ⟨[], b0, 0, BPath.start, hb0, rfl, by simp, ⟨_, _, hW.start, fun R hR => ?_⟩, fun r hr => ?_,
     Or.inl ⟨rfl, rfl, by simp⟩⟩
   · unfold evalPass at hR
-    simp only [List.all_nil, if_true, evalPassLoop] at hR
+    simp only [List.all_nil, ite_true, evalPassLoop] at hR
     split at hR
     · cases hR
       exact ⟨fun r v h => (by rw [factAt_zero] at h; cases h), fun r h => pure_regsOf vals r h⟩
@@ -779,7 +779,7 @@ theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n
         have hne : aliasDst p0 ≠ some r := hnw i (Nat.lt_succ_self i) p0 hget
         obtain ⟨w, hw, hiff⟩ := hf r v (by
           unfold factAt
-          rw [if_pos (show NoWriteBefore b.body i r from fun l hl q hq => hnw l (Nat.lt_succ_of_lt hl) q hq)]
+          rw [ite_eq_left (show NoWriteBefore b.body i r from fun l hl q hq => hnw l (Nat.lt_succ_of_lt hl) q hq)]
           exact hF)
         exact ⟨w, by unfold read; rw [hkeep r hne]; exact hw, hiff⟩
       · simp only [poisAt, hget]

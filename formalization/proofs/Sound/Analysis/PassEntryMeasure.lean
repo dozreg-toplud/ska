@@ -63,14 +63,14 @@ theorem mergeProd_old_void (moved : Bool) (a : Anno) (σ : Noun) :
   unfold mergeProd
   cases sa with
   | void =>
-    simp only [if_true]
+    simp only [ite_true]
     split
     · exact msgAnno_void_void ra σ
     · by_cases e : (⟨Sock.void, ra⟩ : Anno) = ⟨Sock.void, σ⟩
       · rw [e, doubleInt.eq_def]; simp
       · exact doubleInt_void_left rfl e
   | mk c d =>
-    simp only [reduceCtorEq, if_false]
+    simp only [reduceCtorEq, ite_false]
     split
     · exact msgAnno_mk_void c d ra σ
     · exact doubleInt_void_right rfl (by simp) (by simp)
@@ -212,9 +212,9 @@ theorem runDatum_entry_step {moved : Bool} {bus : Sock} {out : FolOut} {gen' : G
       rw [hv] at ed
       rw [hm] at ed
       by_cases ho : out.prod.sock = Sock.void
-      · rw [if_pos ho] at ed
+      · rw [ite_eq_left ho] at ed
         exact tail hl (ed.1.trans hv.symm) ed.2
-      · rw [if_neg ho] at ed
+      · rw [ite_eq_right ho] at ed
         right
         unfold EntryLt entryM
         rw [hl]

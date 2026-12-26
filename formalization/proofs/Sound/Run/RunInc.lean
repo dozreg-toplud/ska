@@ -204,7 +204,7 @@ theorem inc_fills {s1 : GenSf TM} (w : World σ) (v : Noun) (f1 : Form) (rs : Li
   rw [fills_cons, show fillReq w.store ⟨s1.g.bo, lazyReg (s1.g.re + 1), v, f1⟩ =
     some (HoonMap.put w.store (s1.g.re + 1) (some v)) from fillReq_this _ _ _ _ _] at hf
   have hf : fills (HoonMap.put w.store (s1.g.re + 1) (some v)) (ridersS s1.g.bo rs) = some regs2 := hf
-  rw [fills_get _ _ _ hf (s1.g.re + 1) (fun q hq hin => ?_), HoonMap.get_put, if_pos rfl]
+  rw [fills_get _ _ _ hf (s1.g.re + 1) (fun q hq hin => ?_), HoonMap.get_put, ite_eq_left rfl]
   simp only [ridersS, List.mem_map] at hq
   obtain ⟨rd, hrd, rfl⟩ := hq
   have := hN.sure_lt rd hrd _ hin
@@ -228,7 +228,7 @@ theorem inc_don_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (v : Noun) (f
     rw [get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (⟨[], [Pole.inc (unproxy s1.g.cond (s1.g.re + 1))
       (unproxy s1.g.cond s1.g.re)], Termin.don (unproxy s1.g.cond s1.g.re)⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1]
+    rw [ite_eq_left rfl, hu0, hu1]
   rw [RunS_block w _ _ _ hb (hok.soft_none (Nat.le_refl _)), inc_reqs hok w v f1 rs hW hN]
   have hfs : (fills w.store (⟨s1.g.bo, lazyReg (s1.g.re + 1), v, f1⟩ :: ridersS s1.g.bo rs)).isSome = true := by
     rw [fills_cons, show fillReq w.store ⟨s1.g.bo, lazyReg (s1.g.re + 1), v, f1⟩ =
@@ -288,7 +288,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       CGoalL.done region ⟨ofSure (lazyReg (s1.g.re + 1)), jmp0 s1.g.bo⟩ :=
     X0.post CGoalL.done (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (by show s1.g.re + 1 < s1.g.re + 1 + 1; omega)
       (cond_none_of_ge hok (Nat.le_succ _)) (Nat.le_refl _)
-      ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
+      ⟨_, (by rw [get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
       (CelLab.emitS_new (reS (reS s1)) (by ops_celO))
       (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
         simp [finTargets] at ht))
@@ -365,7 +365,7 @@ theorem fillReq_two (m : Regs) (o x y : Nat) (v u : Noun) :
     rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a)
   show (if (HoonSet.toList (HoonSet.empty : LS)).all (fun a => (slot? a (Noun.cell v u)).isSome) then
     fillNeed whole (Need.pair (Need.this x) (Need.this y)) (Noun.cell v u) m else none) = _
-  rw [if_pos h]; rfl
+  rw [ite_eq_left h]; rfl
 
 /-- **The block `[~ [%inc arg pro]~ %brn pro z o]`**: with a cell in `arg` it crashes with the trace of the
 entry; with the atom `a` it does what `K` of `[%pick z o]` does on `a+1`. -/
@@ -388,14 +388,14 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
     rw [get_unpM_emitS]
     show (if s1.g.bo = s1.g.bo then some (⟨[], [Pole.inc (unproxy s1.g.cond (s1.g.re + 1))
       (unproxy s1.g.cond s1.g.re)], Termin.brn (unproxy s1.g.cond s1.g.re) ⟨[], zt⟩ ⟨[], ot⟩⟩ : Blob) else _) = _
-    rw [if_pos rfl, hu0, hu1]
+    rw [ite_eq_left rfl, hu0, hu1]
   have hfr : ∀ x, x < s1.g.bo → HoonMap.get (unpM (emitS (reS (reS s1))
       ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.brn s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩).g) x =
         HoonMap.get (unpM s1.g) x := by
     intro x hx
     rw [get_unpM_emitS]
     show (if x = s1.g.bo then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt hx)]; rfl
+    rw [ite_eq_right (Nat.ne_of_lt hx)]; rfl
   have hsoB : HoonMap.get (emitS (reS (reS s1))
       ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.brn s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩).soft s1.g.bo = none :=
     hok.soft_none (Nat.le_refl _)
@@ -421,7 +421,7 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
       show _ = KS (gul := gul) w s1 (CGoalL.pick ⟨[], zt⟩ ⟨[], ot⟩) (A (a + 1)) f rs
       rw [KS_pick_succ]
       by_cases ha : a = 0
-      · rw [if_pos ha]
+      · rw [ite_eq_left ha]
         have hq : ∀ m', fillReq m' ⟨ot, r.1.sure, r.2.1, r.2.2⟩ = none := fun m' => by
           have h1 := fillReq_isSome HoonMap.empty m' 0 ot r.1.sure r.2.1 whole r.2.2
           have h2 : (fillReq HoonMap.empty ⟨0, r.1.sure, r.2.1, whole⟩).isSome = false := hfalse
@@ -433,7 +433,7 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
         refine fills_none_of_mem _ _ ⟨ot, r.1.sure, r.2.1, r.2.2⟩ ?_ hq
         refine List.mem_filter.2 ⟨List.mem_append_left _ ?_, by simp⟩
         exact List.mem_flatMap.2 ⟨r, hr, by rw [about_eq]; exact List.mem_cons_self⟩
-      · rw [if_neg ha]; rfl
+      · rw [ite_eq_right ha]; rfl
   · -- the riders can be honoured
     have hD : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := Classical.not_not.1 hD
     have hfs : (fills w.store (⟨s1.g.bo, lazyReg (s1.g.re + 1), v, f1⟩ :: ridersS s1.g.bo rs)).isSome = true := by
@@ -452,12 +452,12 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
         show _ = KS (gul := gul) w s1 (CGoalL.pick ⟨[], zt⟩ ⟨[], ot⟩) (A (a + 1)) f rs
         rw [KS_pick_succ]
         by_cases ha : a ≠ 0
-        · rw [if_neg ha, RunS_block w _ _ _ hb hsoB, inc_reqs hok w _ f1 rs hW hN,
+        · rw [ite_eq_right ha, RunS_block w _ _ _ hb hsoB, inc_reqs hok w _ f1 rs hW hN,
             blockStep_inc_atom _ _ _ _ _ _ _ _ _ m1 _ a hf hget]
           simp [finStep, read, HoonMap.get_put, runCont, A, ha, crash]
         · have ha : a = 0 := Classical.not_not.1 ha
           subst ha
-          rw [if_pos rfl]
+          rw [ite_eq_left rfl]
           have n1 : HoonMap.get s1.sofp s1.g.bo = none := hok.sofp_none (Nat.le_refl _)
           have n2 : HoonMap.get s1.sofp ot = none := hok.not_label (by rw [hbo]; rfl)
           have hEl : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
@@ -582,7 +582,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (CGoalL.pick ⟨[], zt⟩ ⟨[], ot⟩) region ⟨ofSure (lazyReg (s1.g.re + 1)), jmp0 s1.g.bo⟩ :=
     X0.post _ (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (by show s1.g.re + 1 < s1.g.re + 1 + 1; omega)
       (cond_none_of_ge hok (Nat.le_succ _)) (Nat.le_refl _)
-      ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
+      ⟨_, (by rw [get_unpM_emitS]; exact ite_eq_left rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
       (CelLab.emitS_new (reS (reS s1)) (by ops_celO))
       (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht))
@@ -828,7 +828,7 @@ theorem fiveS_blk {s1 : GenSf TM} (hok : StOK s1) :
   rw [fiveS, get_unpM_emitS]
   show (if s1.g.bo + 2 = s1.g.bo + 2 then some (⟨[], [], Termin.eqq (unproxy s1.g.cond s1.g.re)
     (unproxy s1.g.cond (s1.g.re + 1)) (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))⟩ : Blob) else _) = _
-  rw [if_pos rfl, hu0, hu1]
+  rw [ite_eq_left rfl, hu0, hu1]
 
 /-- **The block that compares, toward the two blocks of `%done`**: under the requests of its two registers and
 riders that have their parts, the run returns the loobean of the comparison. -/
@@ -846,7 +846,7 @@ theorem eqq_done_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (vq vp : Nou
     have hx' : x < s1.g.bo + 2 := hx
     rw [fiveS, get_unpM_emitS]
     show (if x = s1.g.bo + 2 then _ else _) = _
-    rw [if_neg (Nat.ne_of_lt hx')]
+    rw [ite_eq_right (Nat.ne_of_lt hx')]
   have n1 : HoonMap.get (doneS (reS (reS s1))).sofp (s1.g.bo + 2) = none := hokD.sofp_none (Nat.le_refl _)
   have hEl : ∀ q ∈ ridersE rs, q.o < (doneS (reS (reS s1))).g.bo := fun q hq => by
     have := hN.ridersE_lt hok q hq
@@ -886,8 +886,8 @@ theorem eqq_done_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (vq vp : Nou
         (ridersS x rs) = some m2 := hm1
     constructor
     · rw [fills_get _ _ _ hm' (s1.g.re + 1) (hno x _ (Nat.le_succ _)), HoonMap.get_put,
-        if_neg (by omega), HoonMap.get_put, if_pos rfl]
-    · rw [fills_get _ _ _ hm' s1.g.re (hno x _ (Nat.le_refl _)), HoonMap.get_put, if_pos rfl]
+        ite_eq_right (by omega), HoonMap.get_put, ite_eq_left rfl]
+    · rw [fills_get _ _ _ hm' s1.g.re (hno x _ (Nat.le_refl _)), HoonMap.get_put, ite_eq_left rfl]
   have hsome : ∀ x, (fills w.store (⟨x, lazyReg (s1.g.re + 1), vq, fq⟩ :: ⟨x, lazyReg s1.g.re, vp, fP⟩ ::
         ridersS x rs)).isSome = true := by
     intro x
@@ -1006,7 +1006,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (fun h => absurd (show s1.g.bo + 2 < s1.g.bo from h) (by omega))
     (EJ.news hok.elt rfl (fun o ho => by
         simp only [fiveS, doneS, emitS, reS, HoonMap.get_put]
-        rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]) (fun o b ho hb t ht => by
+        rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]) (fun o b ho hb t ht => by
         simp only [fiveS, doneS, emitS, reS, HoonMap.get_put] at hb
         split at hb
         · cases hb; simp [finTargets, jmp0] at ht; exact Or.inl (by omega)

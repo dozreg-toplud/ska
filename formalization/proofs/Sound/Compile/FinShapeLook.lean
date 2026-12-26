@@ -439,7 +439,7 @@ theorem softOk_of_lk {sofs : LS} {sofp : TM SoftPart} {A : List (LazeEnt LS)} {B
   induction h with
   | nil => rfl
   | one e x h1 h2 h3 _ ih =>
-    simp only [lazeSoftOk, softOkP, h1, h2, Bool.not_false, if_true]
+    simp only [lazeSoftOk, softOkP, h1, h2, Bool.not_false, ite_true]
     exact ih
   | soft e blk ws h1 h2 h3 h4 h5 _ ih =>
     rw [softOkP_blk _ h3 h2]
