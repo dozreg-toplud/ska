@@ -7899,20 +7899,16 @@
       ?:  |(?=(%this -.single) ?=(%both -.double))  [%both l r]
       %-  cons-need  ::  XX
       [l r]
-    ::  Only one branch takes the noun apart, so a split here is paid on
-    ::  entry by every path, for parts that path never reads: a known cell
-    ::  makes the hoisting crash-free but not free.  A big split (the data
-    ::  of a rule tree: thousands of registers, dropped by the paths that
-    ::  read none of it) is passed whole instead, as structs are by
-    ::  reference, and the branch that reads it splits its one register.
+    ::  Only one branch takes the noun apart.  Where every call site holds
+    ::  its parts (+heft), passing them costs a move each and the noun whole
+    ::  would cost every caller a cons: it is split.  Where the callers hold
+    ::  it whole, a split would be paid on entry by every path, in fetches
+    ::  and moves for parts that path never reads (the rule trees of the
+    ::  parsers): it is passed whole, as structs are by reference, and the
+    ::  branch that reads it splits its one register.
     ::
-    ::  Not so for the parts that every call site holds (+heft): passing
-    ::  them costs a move each, and the noun whole would cost every caller
-    ::  a cons.  No limit on those.
-    ::
-    ?:  ?=(^ hel.less)  res
-    ?:  (gth (need-ord-regs res split-max) split-max)  this+~
-    res
+    ?:  |(?=(^ hel.less) ?=(%none -.res))  res
+    this+~
   ::
   ?:  ?=(%both -.a)
     ?:  ?=(%both -.b)
@@ -7924,11 +7920,11 @@
   [(msg p.a p.b (hed-lore less)) (msg q.a q.b (tel-lore less))]
 ::  The MSG of a member's new shape with its previous one, for the sweep
 ::  loop of +compile-scc-in.  What the previous shape takes whole stays
-::  whole: the cut of +msg-need-ord (.split-max) makes a big split whole,
-::  and the plain MSG of that with a smaller split brings the split back, so
-::  a shape could come round and the loop not end.  With this a part of a
-::  member's shape only climbs: nothing, parts, the noun and its parts, the
-::  noun.
+::  whole: +msg-need-ord makes whole a split that only one branch reads
+::  and the callers do not hold, and the plain MSG of that with a split
+::  that both read brings the split back, so a shape could come round and
+::  the loop not end.  With this a part of a member's shape only climbs:
+::  nothing, parts, the noun and its parts, the noun.
 ::
 ++  msg-need-ord-kept
   |=  [new=need-ordered old=need-ordered less=lore]
@@ -7955,28 +7951,6 @@
     [%both (kept p.new h.old (hed-lore less)) (kept q.new t.old (tel-lore less))]
   %-  cons-need
   [(kept p.new p.old (hed-lore less)) (kept q.new q.old (tel-lore less))]
-::
-::  Registers of a shape, counted until there are more than .max
-::
-++  need-ord-regs
-  |=  [n=need-ordered max=@ud]
-  ^-  @ud
-  =|  acc=@ud
-  |-  ^-  @ud
-  ?:  (gth acc max)  acc
-  ?-  -.n
-    %none  acc
-    %this  +(acc)
-    %both  $(n t.n, acc $(n h.n, acc +(acc)))
-    ^      $(n +.n, acc $(n -.n))
-    %lax   $(n t.n, acc $(n h.n, acc +(acc)))
-  ==
-::  The most registers a fork splits a noun into on entry for one branch
-::  (+msg-need-ord).  Measured: at 6 the parsers gain (+ream of hoon.hoon
-::  380 -> 334 ms, +nuck 161 -> 133) and +mint is as with 32; at 4 +mint
-::  loses 8%, a loop keeping what it reads again in registers
-::
-++  split-max  6
 ::
 ++  need-to-ordered
   ~%  %need-to-ordered  ..ride  ~
