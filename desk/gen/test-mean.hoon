@@ -61,7 +61,7 @@
   =/  [scc=(set bell) sccs=(map bell (set bell))]  (scc-of func calls.lon ~)
   =/  cache=comp-cache  [~ ~ sccs]
   =^  m=(map bell straight)  cache
-    (compile-scc scc [code jets calls]:lon ~ cache)
+    (compile-scc scc [code jets calls held]:lon ~ cache)
   =.  m  (~(uni by nary.cache) m)
   ::  interpreter vs nock, unless only compiling
   ::

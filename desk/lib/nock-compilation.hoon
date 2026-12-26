@@ -827,6 +827,8 @@
     code=(map bell code-entry)          ::  direct bell mapping
     calls=(map bell (set bell))         ::  bell call graph
     vars=(jug bell bell)                ::  code bell -> its baked variants
+    held=(map bell cape)                ::  compiled bell -> what every site
+                                        ::  holds of its subject (+heft)
     seek=(map bell cape)                ::  compiled bell -> .seek of its
                                         ::  function (+cole-match)
   ==
@@ -1541,6 +1543,149 @@
   ?:  ?=(%| cape.b)  a
   ~+
   (knit:so $(a (hed:so a), b (hed:so b)) $(a (tel:so a), b (tel:so b)))
+::    What a caller holds
+::
+::  A cape of the parts of a noun that the code that made it holds
+::  separately, in registers of their own: a cell where the noun was
+::  assembled, by a cons or an edit; | where it is held whole (a product
+::  of a call, a part of a subject that its callers hold whole) or is an
+::  atom; & for a constant, which comes either way for nothing, and for a
+::  crash.  The parts of a subject that every call site assembles
+::  (+held-graph) cost its callers a move each, where the noun whole would
+::  cost them a cons: the function takes them apart (+msg-need-ord).
+::  Nothing rests on it but the cost: a call site that does not know the
+::  cell tries the fetch (\$soft-call, +cell-sound:comp).
+::
+++  slot-held
+  |=  [c=cape axe=@]
+  ^-  cape
+  ?:  =(1 axe)  c
+  ?@  c  c
+  ?-  (cap axe)
+    %2  $(c -.c, axe (mas axe))
+    %3  $(c +.c, axe (mas axe))
+  ==
+::  what both hold; a constant holds what the other does
+::
+++  meet-held
+  |=  [a=cape b=cape]
+  ^-  cape
+  ?:  ?=(%& a)  b
+  ?:  ?=(%& b)  a
+  ?:  |(?=(%| a) ?=(%| b))  |
+  [$(a -.a, b -.b) $(a +.a, b +.b)]
+::  +cut-held: what the sites so far hold (.old), cut by one more site (.h).
+::  A constant in .old gives way to what .h holds once, without the
+::  constants of .h: so a chain of cuts ends.  It descends in the count of
+::  & first, then in the count of cells
+::
+++  cut-held
+  |=  [old=cape h=cape]
+  ^-  cape
+  ?:  ?=(%& h)  old
+  ?:  ?=(%& old)
+    =/  h=cape  h
+    |-  ^-  cape
+    ?@  h  |
+    [$(h -.h) $(h +.h)]
+  ?:  |(?=(%| old) ?=(%| h))  |
+  [$(old -.old, h -.h) $(old +.old, h +.h)]
+::
+++  edit-held
+  |=  [rec=cape axe=@ don=cape]
+  ^-  cape
+  ?:  =(1 axe)  don
+  =/  [h=cape t=cape]  ?@(rec [rec rec] rec)
+  ?-  (cap axe)
+    %2  [$(rec h, axe (mas axe)) t]
+    %3  [h $(rec t, axe (mas axe))]
+  ==
+::  +heft: what a formula holds of its product, given what is held of its
+::  subject
+::
+++  heft
+  ~%  %heft  ..ride  ~
+  |=  [=nomm sub=cape]
+  ^-  cape
+  ?:  ?=([%0 *] nomm)
+    ?:(=(0 p.nomm) & (slot-held sub p.nomm))
+  ?:  ?=([%1 *] nomm)  .?(p.nomm)
+  ~+
+  ?+  nomm  |
+    [^ *]      [$(nomm -.nomm) $(nomm +.nomm)]
+    [%6 *]     (meet-held $(nomm q.nomm) $(nomm r.nomm))
+    [%7 *]     $(nomm q.nomm, sub $(nomm p.nomm))
+    [%10 *]    (edit-held $(nomm q.nomm) p.p.nomm $(nomm q.p.nomm))
+    [%11 *]    $(nomm q.nomm)
+    [%mean *]  $(nomm q.nomm)
+  ==
+::  the direct calls of a function's code, each with what the function
+::  holds of the callee's subject at the call
+::
+++  heft-sites
+  ~%  %heft-sites  ..ride  ~
+  |=  [=nomm own=cape]
+  ^-  (list [b=bell h=cape])
+  =|  out=(list [b=bell h=cape])
+  =/  hub=cape  own
+  |-  ^+  out
+  ?-    nomm
+      [^ *]    $(nomm +.nomm, out $(nomm -.nomm))
+      [%0 *]   out
+      [%1 *]   out
+      [%3 *]   $(nomm p.nomm)
+      [%4 *]   $(nomm p.nomm)
+      [%5 *]   $(nomm q.nomm, out $(nomm p.nomm))
+      [%6 *]   $(nomm r.nomm, out $(nomm q.nomm, out $(nomm p.nomm)))
+      [%7 *]   $(nomm q.nomm, hub (heft p.nomm hub), out $(nomm p.nomm))
+      [%10 *]  $(nomm q.nomm, out $(nomm q.p.nomm))
+      [%12 *]  $(nomm q.nomm, out $(nomm p.nomm))
+  ::
+      [%2 *]
+    =.  out  $(nomm p.nomm)
+    =.  out  $(nomm q.nomm)
+    ?~  info.nomm  out
+    ::  a call that is memoized by its whole subject hands it on whole
+    ::
+    ?:  ?=([~ ^] k.u.info.nomm)  [[b.u.info.nomm |] out]
+    [[b.u.info.nomm (heft p.nomm hub)] out]
+  ::
+      [%11 *]
+    ?@  p.nomm  $(nomm q.nomm)
+    $(nomm q.nomm, out $(nomm q.p.nomm))
+  ::
+      [%mean *]
+    =.  out  $(nomm p.nomm)
+    =.  out  [[b.nomm (heft p.nomm hub)] out]
+    $(nomm q.nomm)
+  ==
+::  +held-graph: for the variants of a poke (+bake-graph), what every call
+::  site holds of each one's subject.  From the root down: a function
+::  enters with what its first site holds and loses what a later site, or
+::  a site whose function came to hold less, does not (+cut-held).
+::
+++  held-graph
+  ~%  %held-graph  ..ride  ~
+  |=  [root=bell baked=(map bell [=nomm calls=(set bell) seek=cape])]
+  ^-  (map bell cape)
+  =/  hel=(map bell cape)  [[root |] ~ ~]
+  =/  q=(list bell)  ~[root]
+  |-  ^+  hel
+  ?~  q  hel
+  ?~  ent=(~(get by baked) i.q)  $(q t.q)
+  =/  sites=(list [b=bell h=cape])
+    (heft-sites nomm.u.ent (~(gut by hel) i.q |))
+  ::
+  =^  changed=(list bell)  hel
+    %+  roll  sites
+    |=  [[b=bell h=cape] changed=(list bell) hel=_hel]
+    ?:  =(b root)  [changed hel]
+    =/  old=(unit cape)  (~(get by hel) b)
+    =/  new=cape  ?~(old h (cut-held u.old h))
+    ?:  =(`new old)  [changed hel]
+    [[b changed] (~(put by hel) b new)]
+  ::
+  $(q (weld t.q changed))
 ::  Evaluate a function's nomm as socks under a subject (what its bell
 ::  knows), folding reads of known parts to constants and branches on them
 ::  to the branch taken.  Produces the folded nomm, with the callee of each
@@ -1924,6 +2069,8 @@
   ::
   =^  baked=(map bell [=nomm calls=(set bell) seek=cape])  vars.lon
     (bake-graph root-bell dat jetted vars.lon)
+  ::
+  =/  helds=(map bell cape)  (held-graph root-bell baked)
   ::  a variant seen before keeps its entry and its programs
   ::
   =/  new-code=(map bell [=nomm calls=(set bell) seek=cape])
@@ -1998,6 +2145,13 @@
     %-  ~(rep by new-code)
     |=  [[b=bell v=[=nomm calls=(set bell) seek=cape]] acc=_seek.lon]
     (~(put by acc) b seek.v)
+  ::
+  =.  held.lon
+    %-  ~(rep by new-code)
+    |=  [[b=bell *] acc=_held.lon]
+    =/  h=cape  (~(gut by helds) b |)
+    ?:  ?=(@ h)  acc
+    (~(put by acc) b h)
   ::
   =.  calls.lon
     %-  ~(rep by new-code)
@@ -3415,7 +3569,7 @@
 ++  inlined
   ~%  %inlined  ..ride  ~
   |=  $:  b=bell
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_held]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
@@ -3508,7 +3662,7 @@
   ~%  %compile-unary  ..ride  ~
   |=  $:  func=bell
           scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_held]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
@@ -3539,7 +3693,7 @@
 ++  compile-scc
   ~%  %compile-scc  ..ride  ~
   |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_held]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
@@ -3552,7 +3706,7 @@
 ++  compile-scc-in
   ~%  %compile-scc-in  ..ride  ~
   |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_held]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
@@ -3594,6 +3748,7 @@
     ^-  [chg=? ray=(map bell straight) cache=comp-cache]
     =/  done=?  ?=(%done mode)
     ?>  ?=(^ less.b)
+    =/  lor=lore  [cape.less.b (~(gut by held.long-ska) b |)]
     =/  comp  (comp scc long-ska jets-hot map-local top b)
     =^  =nomm  cache  (inlined b long-ska jets-hot cache)
     ::  Until the fixed point only the input shape is needed: from the
@@ -3622,7 +3777,7 @@
         =.  mode.gen  ?:(done %run %drop)
         =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
         =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-          (~(collapse-shape comp gen) nex cape.less.b)
+          (~(collapse-shape comp gen) nex lor)
         =/  bak=baked  (bake-need ned-final less.b)
         =/  sur
           (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
@@ -3632,7 +3787,7 @@
         =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
         =/  shape
           =/  collapsed=need-ordered
-            ?:  ?=(%must mode)  (laze-collapse l cape.less.b)
+            ?:  ?=(%must mode)  (laze-collapse l lor)
             (laze-may l cape.less.b)
           ::
           (bake-need-ord collapsed less.b)
@@ -3642,7 +3797,7 @@
       =.  mode.gen  %run
       =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
       =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-        (~(collapse-shape comp gen) nex cape.less.b)
+        (~(collapse-shape comp gen) nex lor)
       ::
       =/  bak=baked  (bake-need ned-final less.b)
       =/  sur
@@ -3668,7 +3823,7 @@
         !@  shape-check  dot
         ?.  done  dot
         =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
-        =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
+        =/  shape  (bake-need-ord (laze-collapse l lor) less.b)
         ~|  [%shape-mismatch b shape need-new]
         ?>  =(shape need-new)
         dot
@@ -3712,7 +3867,7 @@
         (~(put by map-local) b (finish ~))
       cache
     =/  need-pessimized
-      (msg-need-ord-kept need-new need.u.s-previous cape.less.b)
+      (msg-need-ord-kept need-new need.u.s-previous lor)
     ::  Debug assert: the final pass finds the shape of the sweeps
     ::
     =>  =*  dot  .
@@ -3989,7 +4144,7 @@
 ::
 ++  comp
   |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_held]:*long-ska
           jets-hot=jets-comp
           map-local=(map bell straight)
           top=(map bell need-ordered)
@@ -7190,17 +7345,17 @@
   ::  specific branch - into which block to emit the disassembly code
   ::
   ++  next-lazy-collapse
-    |=  [nex=next less=cape]
+    |=  [nex=next less=lore]
     ^-  [next-resolved _gen]
     =^  [ned-final=need laz=need-lazy o=@uwoo]  gen  (collapse-shape nex less)
     :-  [%next [[ned-final ~] ~] ~ o]
-    (coerce-lazy ned-final o laz less)
+    (coerce-lazy ned-final o laz les.less)
   ::  Shape of the subject with registers allocated, without the deconsing
   ::  code: the input shape is all that the compilation fixed point reads
   ::
   ++  collapse-shape
     ~%  %comp-collapse-shape  ..ride  ~
-    |=  [nex=next less=cape]
+    |=  [nex=next less=lore]
     ^-  [[need need-lazy @uwoo] _gen]
     ?>  =(~ args.then.nex)
     =^  ned-final=need  gen  (need-ord-alloc-regs (shape-collapse laz.nex less))
@@ -7677,9 +7832,12 @@
     %lax   ~|(%lax-in-a-shape !!)
   ==
 ::
+++  hed-lore  |=(l=lore `lore`[(hed:ca les.l) (hed:ca hel.l)])
+++  tel-lore  |=(l=lore `lore`[(tel:ca les.l) (tel:ca hel.l)])
+::
 ++  msg-need-ord
   ~%  %msg-need-ord  ..ride  ~
-  |=  [a=need-ordered b=need-ordered less=cape]
+  |=  [a=need-ordered b=need-ordered less=lore]
   ^-  need-ordered
   =*  msg  .
   ?:  =(a b)  a
@@ -7690,7 +7848,7 @@
   ?:  |(?=(%lax -.a) ?=(%lax -.b))
     ?:  ?=(%lax -.a)
       ?:  ?=(%lax -.b)
-        [%lax (msg h.a h.b (hed:ca less)) (msg t.a t.b (tel:ca less))]
+        [%lax (msg h.a h.b (hed-lore less)) (msg t.a t.b (tel-lore less))]
       (uni-need-ord (msg none+~ b less) a)
     (uni-need-ord (msg none+~ a less) b)
   ::  none are cells
@@ -7701,14 +7859,16 @@
     this+~
   ::  one is maybe atom, can't refine with `less`
   ::
-  ?:  ?&  ?=(@ less)
+  ?:  ?&  ?=(@ les.less)
+          ?=(@ hel.less)
           ?|  ?=(%this -.a)
               ?=(%none -.a)
               ?=(%this -.b)
               ?=(%none -.b)
       ==  ==
     this+~
-  ::  one is still this/none: `less` is a cell
+  ::  one is still this/none: `less` is a cell, or every call site holds
+  ::  the parts
   ::
   ?:  ?|  ?=(%this -.a)
           ?=(%none -.a)
@@ -7729,8 +7889,12 @@
       ?>  ?=(^ -.double)
       +.double
     ::
-    =/  l  (msg none+~ h-double -.less)
-    =/  r  (msg none+~ t-double +.less)
+    ::  a noun that only its callers' conses make a cell, used whole on
+    ::  the other path: whole, as one that is not known to be a cell
+    ::
+    ?:  &(?=(@ les.less) ?=(%this -.single))  this+~
+    =/  l  (msg none+~ h-double (hed-lore less))
+    =/  r  (msg none+~ t-double (tel-lore less))
     =/  res=need-ordered
       ?:  |(?=(%this -.single) ?=(%both -.double))  [%both l r]
       %-  cons-need  ::  XX
@@ -7742,17 +7906,22 @@
     ::  read none of it) is passed whole instead, as structs are by
     ::  reference, and the branch that reads it splits its one register.
     ::
+    ::  Not so for the parts that every call site holds (+heft): passing
+    ::  them costs a move each, and the noun whole would cost every caller
+    ::  a cons.  No limit on those.
+    ::
+    ?:  ?=(^ hel.less)  res
     ?:  (gth (need-ord-regs res split-max) split-max)  this+~
     res
   ::
   ?:  ?=(%both -.a)
     ?:  ?=(%both -.b)
-      [%both (msg h.a h.b (hed:ca less)) (msg t.a t.b (tel:ca less))]
-    [%both (msg h.a p.b (hed:ca less)) (msg t.a q.b (tel:ca less))]
+      [%both (msg h.a h.b (hed-lore less)) (msg t.a t.b (tel-lore less))]
+    [%both (msg h.a p.b (hed-lore less)) (msg t.a q.b (tel-lore less))]
   ?:  ?=(%both -.b)
-    [%both (msg p.a h.b (hed:ca less)) (msg q.a t.b (tel:ca less))]
+    [%both (msg p.a h.b (hed-lore less)) (msg q.a t.b (tel-lore less))]
   %-  cons-need  ::  XX
-  [(msg p.a p.b (hed:ca less)) (msg q.a q.b (tel:ca less))]
+  [(msg p.a p.b (hed-lore less)) (msg q.a q.b (tel-lore less))]
 ::  The MSG of a member's new shape with its previous one, for the sweep
 ::  loop of +compile-scc-in.  What the previous shape takes whole stays
 ::  whole: the cut of +msg-need-ord (.split-max) makes a big split whole,
@@ -7762,7 +7931,7 @@
 ::  noun.
 ::
 ++  msg-need-ord-kept
-  |=  [new=need-ordered old=need-ordered less=cape]
+  |=  [new=need-ordered old=need-ordered less=lore]
   ^-  need-ordered
   =*  kept  .
   ?:  =(new old)  new
@@ -7778,12 +7947,14 @@
   ~+
   ?:  ?=(%both -.new)
     ?:  ?=(%both -.old)
-      [%both (kept h.new h.old (hed:ca less)) (kept t.new t.old (tel:ca less))]
-    [%both (kept h.new p.old (hed:ca less)) (kept t.new q.old (tel:ca less))]
+      :+  %both
+        (kept h.new h.old (hed-lore less))
+      (kept t.new t.old (tel-lore less))
+    [%both (kept h.new p.old (hed-lore less)) (kept t.new q.old (tel-lore less))]
   ?:  ?=(%both -.old)
-    [%both (kept p.new h.old (hed:ca less)) (kept q.new t.old (tel:ca less))]
+    [%both (kept p.new h.old (hed-lore less)) (kept q.new t.old (tel-lore less))]
   %-  cons-need
-  [(kept p.new p.old (hed:ca less)) (kept q.new q.old (tel:ca less))]
+  [(kept p.new p.old (hed-lore less)) (kept q.new q.old (tel-lore less))]
 ::
 ::  Registers of a shape, counted until there are more than .max
 ::
@@ -7908,6 +8079,10 @@
 ::  (%may), its shape (%must), its code (%done)
 ::
 +$  scc-mode  ?(%may %must %done)
+::  What the shape collapse knows of a subject: the cape of its bell, and
+::  what every call site holds of it (+heft)
+::
++$  lore  [les=cape hel=cape]
 ::  How a formula holds its product (+lay-of:comp): %w, whole in one
 ::  register; a cell, where it makes it of parts; %p, as its subject holds
 ::  the part that it hands on; %x, it has none (a crash)
@@ -8373,23 +8548,23 @@
 ::
 ++  laze-collapse
   ~%  %laze-collapse  ..ride  ~
-  |=  [laz=laze less=cape]
+  |=  [laz=laze less=lore]
   ^-  need-ordered
   %+  lax-out
-    (inter2-collapse (inter1-to-inter2 (laze-to-inter1 laz) less) less)
+    (inter2-collapse (inter1-to-inter2 (laze-to-inter1 laz) les.less) less)
   &
 ::
 ++  shape-collapse
   ~%  %shape-collapse  ..ride  ~
-  |=  [laz=need-lazy less=cape]
+  |=  [laz=need-lazy less=lore]
   ^-  need-ordered
   %+  lax-out
-    (inter2-collapse (inter1-to-inter2 (lazy-to-inter1 laz) less) less)
+    (inter2-collapse (inter1-to-inter2 (lazy-to-inter1 laz) les.less) less)
   &
 ::
 ++  inter2-collapse
   ~%  %inter2-collapse  ..ride  ~
-  |=  [intr=need-inter2 less=cape]
+  |=  [intr=need-inter2 less=lore]
   ^-  need-ordered
   ::  The fixed point of the available shapes is computed over the whole fork
   ::  tree per round: push each parent's shape down, then pull the MSG of the
@@ -8414,7 +8589,7 @@
 ::
 ++  inter2-fix-round
   ~%  %inter2-fix-round  ..ride  ~
-  |=  [prev=need-inter2 less=cape]
+  |=  [prev=need-inter2 less=lore]
   ^-  need-inter2
   =/  parent=need-ordered  none+~
   |-  ^-  need-inter2
@@ -8433,7 +8608,7 @@
 ::
 ++  inter2-orig
   ~%  %inter2-orig  ..ride  ~
-  |=  [intr=need-inter2 fix=need-inter2 less=cape]
+  |=  [intr=need-inter2 fix=need-inter2 less=lore]
   ^-  need-ordered
   =*  orig  .
   =/  acc=need-ordered  sure.intr
@@ -8449,7 +8624,7 @@
 ::
 ++  inter2-collapse-nested
   ~%  %inter2-collapse-nested  ..ride  ~
-  |=  [intr=need-inter2 less=cape]
+  |=  [intr=need-inter2 less=lore]
   ^-  need-ordered
   =/  sures=[orig=need-ordered fix=need-ordered]  [. .]:sure.intr
   =<  orig
@@ -8516,7 +8691,7 @@
 ::
 ++  msg-need-ord-fix-aware
   ~%  %msg-need-ord-fix-aware  ..ride  ~
-  |=  [a=need-ordered b=need-ordered fix=need-ordered less=cape]
+  |=  [a=need-ordered b=need-ordered fix=need-ordered less=lore]
   ^-  need-ordered
   ~+
   =*  msg  .
@@ -8525,8 +8700,8 @@
     ?:  ?=(%lax -.a)
       ?:  ?=(%lax -.b)
         :+  %lax
-          (msg h.a h.b (hed-need-ord fix) (hed:ca less))
-        (msg t.a t.b (tel-need-ord fix) (tel:ca less))
+          (msg h.a h.b (hed-need-ord fix) (hed-lore less))
+        (msg t.a t.b (tel-need-ord fix) (tel-lore less))
       (uni-need-ord (msg none+~ b fix less) a)
     (uni-need-ord (msg none+~ a fix less) b)
   ?:  |(?=(%this -.fix) ?=(%none -.fix) ?=(%lax -.fix))
@@ -8536,8 +8711,8 @@
   =/  need-here=?  |(?=(%this -.a) ?=(%this -.b) ?=(%both -.a) ?=(%both -.b))
   =/  x
     %+  cons-need
-      (msg (hed-need-ord a) (hed-need-ord b) (hed-need-ord fix) (hed:ca less))
-    (msg (tel-need-ord a) (tel-need-ord b) (tel-need-ord fix) (tel:ca less))
+      (msg (hed-need-ord a) (hed-need-ord b) (hed-need-ord fix) (hed-lore less))
+    (msg (tel-need-ord a) (tel-need-ord b) (tel-need-ord fix) (tel-lore less))
   ::
   ?-  -.x
     %none  ?:(need-here [%this ~] [%none ~])
@@ -9999,7 +10174,7 @@
   ?^  s=(~(get by mono.cache.state) b)  [u.s cache.state]
   =^  [=straight n-ary=(map bell straight)]  cache.state
     %-  compile-unary
-    [b scc [code jets calls]:long-ska.state jets-hot.state cache.state]
+    [b scc [code jets calls held]:long-ska.state jets-hot.state cache.state]
   ::
   [straight cache.state(mono (~(put by mono.cache.state) b straight))]
 ::  a function compiled as one of the parts of its subject it uses, from the
@@ -10011,7 +10186,7 @@
   ?^  s=(~(get by nary.cache.state) b)  [u.s cache.state]
   =^  m=(map bell straight)  cache.state
     %-  compile-scc
-    [scc [code jets calls]:long-ska.state jets-hot.state cache.state]
+    [scc [code jets calls held]:long-ska.state jets-hot.state cache.state]
   ::
   [(~(got by m) b) cache.state]
 --

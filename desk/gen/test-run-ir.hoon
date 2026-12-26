@@ -69,7 +69,7 @@
   |-  ^-  [(map bell straight) comp-cache]
   ?~  todo  [all-straights cache]
   =^  m=(map bell straight)  cache
-    (compile-scc i.todo [code jets calls]:long-ska jets-hot cache)
+    (compile-scc i.todo [code jets calls held]:long-ska jets-hot cache)
   $(todo t.todo, all-straights (~(uni by all-straights) m))
 ::
 :: :-  %tang
@@ -82,7 +82,7 @@
 ^-  (list tape)
 =-  ?:  |  -  :_  -
     =/  pessimistic=straight
-      -<:(compile-unary func scc-here [code jets calls]:long-ska ~ cache)
+      -<:(compile-unary func scc-here [code jets calls held]:long-ska ~ cache)
     ::
     =.  pessimistic  (optimize pessimistic)
     "{<`@ux`(mug func)>} pessimistic:\0a{(print-straight:li "  " pessimistic)}\0a"
