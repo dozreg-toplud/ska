@@ -827,8 +827,9 @@
     code=(map bell code-entry)          ::  direct bell mapping
     calls=(map bell (set bell))         ::  bell call graph
     vars=(jug bell bell)                ::  code bell -> its baked variants
-    held=(map bell cape)                ::  compiled bell -> what every site
-                                        ::  holds of its subject (+heft)
+    held=(map bell [hel=cape fre=cape]) ::  compiled bell -> what every site
+                                        ::  holds of its subject (+heft),
+                                        ::  and makes anew for the call
     seek=(map bell cape)                ::  compiled bell -> .seek of its
                                         ::  function (+cole-match)
   ==
@@ -1620,14 +1621,19 @@
     [%mean *]  $(nomm q.nomm)
   ==
 ::  the direct calls of a function's code, each with what the function
-::  holds of the callee's subject at the call
+::  holds of the callee's subject at the call (.h), and what of that it
+::  makes anew for the call (.f)
 ::
 ++  heft-sites
   ~%  %heft-sites  ..ride  ~
   |=  [=nomm own=cape]
-  ^-  (list [b=bell h=cape])
-  =|  out=(list [b=bell h=cape])
+  ^-  (list [b=bell h=cape f=cape])
+  =|  out=(list [b=bell h=cape f=cape])
   =/  hub=cape  own
+  ::  .fub: what the formula made anew since the function began: nothing of
+  ::  its own subject, which may be the same noun from one call to the next
+  ::
+  =/  fub=cape  |
   |-  ^+  out
   ?-    nomm
       [^ *]    $(nomm +.nomm, out $(nomm -.nomm))
@@ -1637,7 +1643,13 @@
       [%4 *]   $(nomm p.nomm)
       [%5 *]   $(nomm q.nomm, out $(nomm p.nomm))
       [%6 *]   $(nomm r.nomm, out $(nomm q.nomm, out $(nomm p.nomm)))
-      [%7 *]   $(nomm q.nomm, hub (heft p.nomm hub), out $(nomm p.nomm))
+      [%7 *]
+    %=  $
+      nomm  q.nomm
+      hub   (heft p.nomm hub)
+      fub   (heft p.nomm fub)
+      out   $(nomm p.nomm)
+    ==
       [%10 *]  $(nomm q.nomm, out $(nomm q.p.nomm))
       [%12 *]  $(nomm q.nomm, out $(nomm p.nomm))
   ::
@@ -1647,8 +1659,8 @@
     ?~  info.nomm  out
     ::  a call that is memoized by its whole subject hands it on whole
     ::
-    ?:  ?=([~ ^] k.u.info.nomm)  [[b.u.info.nomm |] out]
-    [[b.u.info.nomm (heft p.nomm hub)] out]
+    ?:  ?=([~ ^] k.u.info.nomm)  [[b.u.info.nomm | |] out]
+    [[b.u.info.nomm (heft p.nomm hub) (heft p.nomm fub)] out]
   ::
       [%11 *]
     ?@  p.nomm  $(nomm q.nomm)
@@ -1656,33 +1668,41 @@
   ::
       [%mean *]
     =.  out  $(nomm p.nomm)
-    =.  out  [[b.nomm (heft p.nomm hub)] out]
+    =.  out  [[b.nomm (heft p.nomm hub) (heft p.nomm fub)] out]
     $(nomm q.nomm)
   ==
 ::  +held-graph: for the variants of a poke (+bake-graph), what every call
 ::  site holds of each one's subject.  From the root down: a function
 ::  enters with what its first site holds and loses what a later site, or
-::  a site whose function came to hold less, does not (+cut-held).
+::  a site whose function came to hold less, does not (+cut-held).  The
+::  same for what every site makes anew (.fre).
 ::
 ++  held-graph
   ~%  %held-graph  ..ride  ~
   |=  [root=bell baked=(map bell [=nomm calls=(set bell) seek=cape])]
-  ^-  (map bell cape)
-  =/  hel=(map bell cape)  [[root |] ~ ~]
+  ^-  (map bell [hel=cape fre=cape])
+  =/  hel=(map bell [hel=cape fre=cape])  [[root | |] ~ ~]
   =/  q=(list bell)  ~[root]
   |-  ^+  hel
   ?~  q  hel
   ?~  ent=(~(get by baked) i.q)  $(q t.q)
-  =/  sites=(list [b=bell h=cape])
-    (heft-sites nomm.u.ent (~(gut by hel) i.q |))
+  =/  sites=(list [b=bell h=cape f=cape])
+    (heft-sites nomm.u.ent hel:(~(gut by hel) i.q [hel=| fre=|]))
   ::
   =^  changed=(list bell)  hel
     %+  roll  sites
-    |=  [[b=bell h=cape] changed=(list bell) hel=_hel]
+    |=  [[b=bell h=cape f=cape] changed=(list bell) hel=_hel]
     ?:  =(b root)  [changed hel]
-    =/  old=(unit cape)  (~(get by hel) b)
-    =/  new=cape  ?~(old h (cut-held u.old h))
+    =/  old=(unit [hel=cape fre=cape])  (~(get by hel) b)
+    =/  new=[hel=cape fre=cape]
+      ?~  old  [h f]
+      [(cut-held hel.u.old h) (cut-held fre.u.old f)]
+    ::
     ?:  =(`new old)  [changed hel]
+    ::  what a site makes anew does not depend on its function's callers
+    ::
+    ?:  &(?=(^ old) =(hel.new hel.u.old))
+      [changed (~(put by hel) b new)]
     [[b changed] (~(put by hel) b new)]
   ::
   $(q (weld t.q changed))
@@ -2070,7 +2090,7 @@
   =^  baked=(map bell [=nomm calls=(set bell) seek=cape])  vars.lon
     (bake-graph root-bell dat jetted vars.lon)
   ::
-  =/  helds=(map bell cape)  (held-graph root-bell baked)
+  =/  helds=(map bell [hel=cape fre=cape])  (held-graph root-bell baked)
   ::  a variant seen before keeps its entry and its programs
   ::
   =/  new-code=(map bell [=nomm calls=(set bell) seek=cape])
@@ -2149,8 +2169,8 @@
   =.  held.lon
     %-  ~(rep by new-code)
     |=  [[b=bell *] acc=_held.lon]
-    =/  h=cape  (~(gut by helds) b |)
-    ?:  ?=(@ h)  acc
+    =/  h=[hel=cape fre=cape]  (~(gut by helds) b [| |])
+    ?:  ?=(@ hel.h)  acc
     (~(put by acc) b h)
   ::
   =.  calls.lon
@@ -3748,7 +3768,9 @@
     ^-  [chg=? ray=(map bell straight) cache=comp-cache]
     =/  done=?  ?=(%done mode)
     ?>  ?=(^ less.b)
-    =/  lor=lore  [cape.less.b (~(gut by held.long-ska) b |)]
+    =/  [lor=lore fre=cape]
+      =/  h=[hel=cape fre=cape]  (~(gut by held.long-ska) b [| |])
+      [[cape.less.b hel.h] fre.h]
     =/  comp  (comp scc long-ska jets-hot map-local top b)
     =^  =nomm  cache  (inlined b long-ska jets-hot cache)
     ::  Until the fixed point only the input shape is needed: from the
@@ -3777,7 +3799,7 @@
         =.  mode.gen  ?:(done %run %drop)
         =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
         =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-          (~(collapse-shape comp gen) nex lor)
+          (~(collapse-shape comp gen) nex lor fre)
         =/  bak=baked  (bake-need ned-final less.b)
         =/  sur
           (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
@@ -3787,8 +3809,8 @@
         =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
         =/  shape
           =/  collapsed=need-ordered
-            ?:  ?=(%must mode)  (laze-collapse l lor)
-            (laze-may l cape.less.b)
+            ?:  ?=(%must mode)  (laze-collapse l lor fre)
+            (laze-may l cape.less.b fre)
           ::
           (bake-need-ord collapsed less.b)
         ::
@@ -3797,7 +3819,7 @@
       =.  mode.gen  %run
       =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
       =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-        (~(collapse-shape comp gen) nex lor)
+        (~(collapse-shape comp gen) nex lor fre)
       ::
       =/  bak=baked  (bake-need ned-final less.b)
       =/  sur
@@ -3823,7 +3845,7 @@
         !@  shape-check  dot
         ?.  done  dot
         =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
-        =/  shape  (bake-need-ord (laze-collapse l lor) less.b)
+        =/  shape  (bake-need-ord (laze-collapse l lor fre) less.b)
         ~|  [%shape-mismatch b shape need-new]
         ?>  =(shape need-new)
         dot
@@ -3867,7 +3889,7 @@
         (~(put by map-local) b (finish ~))
       cache
     =/  need-pessimized
-      (msg-need-ord-kept need-new need.u.s-previous lor)
+      (held-out (msg-need-ord-kept need-new need.u.s-previous lor) fre)
     ::  Debug assert: the final pass finds the shape of the sweeps
     ::
     =>  =*  dot  .
@@ -7041,35 +7063,49 @@
     |=  [need-pessimized=need-ordered nex=next-resolved]
     ^-  [next-resolved _gen]
     =|  req=(list [r=@uvre ned=need])
-    =^  [ned=need req=_req]  gen
-      |-  ^-  [[need _req] _gen]
+    ::  .kon: the conses of what comes in parts alone (+held-out) and the
+    ::  code wants whole: on entry, past the tries.  The parts are all there
+    ::  (+full-ord), and the register that the code reads the noun from gets
+    ::  it by a move
+    ::
+    =|  kon=(list pole)
+    =^  [ned=need req=_req kon=_kon]  gen
+      |-  ^-  [[need _req _kon] _gen]
       ?-    -.need-pessimized
           %lax   ~|(%lax-in-a-shape !!)
           %none
         ?>  ?=(%none -.ned.nex)
-        [[[%none ~] req] gen]
+        [[[%none ~] req kon] gen]
       ::
           %this
-        ?:  ?=(%this -.ned.nex)  [[ned.nex req] gen]
+        ?:  ?=(%this -.ned.nex)  [[ned.nex req kon] gen]
         =^  r  gen  re
         :_  gen
-        :-  [%this r]
-        ?:(?=(%none -.ned.nex) req [[r ned.nex] req])
+        :+  [%this r]
+          ?:(?=(%none -.ned.nex) req [[r ned.nex] req])
+        kon
       ::
           ^
-        =/  [h=need t=need]
-          ?:  ?=(%none -.ned.nex)  [ned.nex ned.nex]
-          ?@  -.ned.nex  !!
-          ned.nex
+        =/  [w=(unit @uvre) h=need t=need]
+          ?-  -.ned.nex
+            %lax   ~|(%lax-in-a-shape !!)
+            %none  [~ ned.nex ned.nex]
+            %this  [`r.ned.nex [. .]:[%none ~]]
+            ^      [~ ned.nex]
+            %both  [`r.ned.nex h.ned.nex t.ned.nex]
+          ==
         ::
-        =^  [hed=need req=_req]  gen
-          $(need-pessimized -.need-pessimized, ned.nex h, req req)
+        =^  [hed=need req=_req kon=_kon]  gen
+          $(need-pessimized -.need-pessimized, ned.nex h, req req, kon kon)
         ::
-        =^  [tel=need req=_req]  gen
-          $(need-pessimized +.need-pessimized, ned.nex t, req req)
+        =^  [tel=need req=_req kon=_kon]  gen
+          $(need-pessimized +.need-pessimized, ned.nex t, req req, kon kon)
         ::
         ?<  &(?=(%none -.hed) ?=(%none -.tel))
-        [[[hed tel] req] gen]
+        ?~  w  [[[hed tel] req kon] gen]
+        =^  [bot=need ops=(list pole)]  gen  (whole-need [hed tel])
+        ?>  ?=(%both -.bot)
+        [[[hed tel] req :(weld kon ops `(list pole)`[%mov r.bot u.w]~)] gen]
       ::
           %both
         =^  [r=@uvre h=need t=need]  gen
@@ -7081,17 +7117,21 @@
             %both  [[r.ned.nex h.ned.nex t.ned.nex] gen]
           ==
         ::
-        =^  [hed=need req=_req]  gen
-          $(need-pessimized h.need-pessimized, ned.nex h, req req)
+        =^  [hed=need req=_req kon=_kon]  gen
+          $(need-pessimized h.need-pessimized, ned.nex h, req req, kon kon)
         ::
-        =^  [tel=need req=_req]  gen
-          $(need-pessimized t.need-pessimized, ned.nex t, req req)
+        =^  [tel=need req=_req kon=_kon]  gen
+          $(need-pessimized t.need-pessimized, ned.nex t, req req, kon kon)
         ::
         ?<  &(?=(%none -.hed) ?=(%none -.tel))
-        [[[%both r hed tel] req] gen]
+        [[[%both r hed tel] req kon] gen]
       ==
     ::
-    ?:  |(?=(~ req) dropping)  [[%next [[ned ~] ~] [~ then.nex]] gen]
+    =^  body=@uwoo  gen
+      ?:  |(?=(~ kon) dropping)  [then.nex gen]
+      (emit ~ kon %hop ~ then.nex)
+    ::
+    ?:  |(?=(~ req) dropping)  [[%next [[ned ~] ~] [~ body]] gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b)
     ::  no noun of this function's is in the subject: nothing to walk
     ::
@@ -7101,7 +7141,7 @@
     ::
     =^  first=@uwoo  gen
       =/  req=(list [r=@uvre ned=need])  req
-      =/  nxt=@uwoo  then.nex
+      =/  nxt=@uwoo  body
       |-  ^-  [@uwoo _gen]
       ?~  req  [nxt gen]
       =^  n  gen  (mono-try-call ned.i.req nxt [r.i.req fail])
@@ -7143,28 +7183,33 @@
   ::  With the top level need finally known, emit noun splitting code into
   ::  appropriate BBs
   ::
+  ::  A noun that came in parts alone (+held-out) is consed in the block
+  ::  that wants it whole.  What the block of the sure need conses is there
+  ::  for every entry: that block is the first of the function
+  ::
   ++  coerce-lazy
     ~%  %comp-coerce-lazy  ..ride  ~
     |=  [ned=need o=@uwoo laz=need-lazy less=cape]
     ^+  gen
-    =.  gen  (coerce-sure ned o sure.laz less)
+    =^  ned  gen  (coerce-sure ned o sure.laz less)
     %+  roll  ents.laz
     |=  [e=lazy-ent gen-acc=_gen]
     =.  gen  gen-acc
-    (coerce-sure ned o.e sure.e less)
+    +:(coerce-sure ned o.e sure.e less)
   ::  +coerce-sure: the sure need .sur of the subject in block .o, met from
-  ::  the registers .ned that the function is entered with
+  ::  the registers .ned that the function is entered with.  Produces .ned
+  ::  with the nouns that were consed for this need (+whole-pre), if they
+  ::  were consed in .o
   ::
   ++  coerce-sure
     |=  [ned=need o=@uwoo sur=sure less=cape]
-    ^+  gen
+    ^-  [need _gen]
     ::  a soft entry: each argument register is asked for at its axis .x
     ::  in the subject, and the moves go to the block of the call
     ::
     =/  sof=(unit soft-part)  (~(get by sofp.gen) o)
     ?>  |(?=(~ sof) (soft-sane o sur))
     =/  blk=@uwoo  ?~(sof o o.u.sof)
-    =.  gen
       =.  lok.sur
         %+  roll  (looks lok.sur)
         |=  [axe=@ acc=(set @)]
@@ -7191,6 +7236,20 @@
       =/  x=@  1
       ?>  |(?=(~ sof) =(~ lop))
       =.  gen  (add-ops blk lop)
+      ::  .kon: the conses of the nouns that the target wants whole and the
+      ::  function has in parts alone.  They go before all that is emitted
+      ::  for this need: to the front of the block, or for a soft entry to
+      ::  the head of its call, which runs before the block of the bond and
+      ::  whose own ops +soft-emit puts after what is there.  Each consed
+      ::  register is new and has this one %con; all that reads it is
+      ::  emitted by the loop below into .blk, by +soft-emit into the blocks
+      ::  of the same call, or, for the block of the sure need, by the
+      ::  entries, whose blocks come after the first block of the function
+      ::
+      =/  top=need  ned
+      =^  [bot=need kon=(list pole)]  gen  (whole-pre ned ned-target)
+      =.  ned  bot
+      =.  gen
       |-  ^+  gen
       =*  sure-loop  $
       =/  down
@@ -7240,7 +7299,9 @@
             up          (down %3)
             x           ?~(sof 1 (peg x 3))
           ==
-        ::  the target wants this noun whole: only the register above has it
+        ::  the target wants this noun whole: only the register above has
+        ::  it.  With no register above the noun was consed (+whole-pre) and
+        ::  .ned is no bare cell here
         ::
         ?@  -.ned-target  sure-loop(ned none+~)
         =.  gen
@@ -7320,7 +7381,65 @@
         ==
       ==
     ::
-    gen
+    ?:  |(?=(~ kon) dropping)  [top gen]
+    ?~  sof  [ned (add-ops o kon)]
+    [top (add-ops head:(~(got by soft.gen) o.u.sof) kon)]
+  ::  +whole-pre: the need .ned of the subject, for a block whose target is
+  ::  .tar: where the target wants whole a noun that .ned has in parts
+  ::  alone, with no whole register above, the noun is consed of its parts
+  ::  (.kon) and is there whole and in parts.  Follows the loop of
+  ::  +coerce-sure as far as that loop has no register above: below a %both
+  ::  it reads the part from that register
+  ::
+  ++  whole-pre
+    |=  [ned=need tar=need]
+    ^-  [[need (list pole)] _gen]
+    =|  kon=(list pole)
+    |-  ^-  [[need (list pole)] _gen]
+    ?.  ?=(^ -.ned)  [[ned kon] gen]
+    ?-    -.tar
+        %none  [[ned kon] gen]
+        ?(%this %both)
+      =^  [bot=need ops=(list pole)]  gen  (whole-need ned)
+      [[bot (weld kon ops)] gen]
+    ::
+        %lax
+      =^  [h=need kon=_kon]  gen  $(ned -.ned, tar h.tar)
+      =^  [t=need kon=_kon]  gen  $(ned +.ned, tar t.tar, kon kon)
+      [[[h t] kon] gen]
+    ::
+        ^
+      =^  [h=need kon=_kon]  gen  $(ned -.ned, tar -.tar)
+      =^  [t=need kon=_kon]  gen  $(ned +.ned, tar +.tar, kon kon)
+      [[[h t] kon] gen]
+    ==
+  ::  +whole-need: a need that has its noun in parts alone, with a register
+  ::  for the noun and for each cell of it, and the conses that fill them,
+  ::  inner first.  A part with nothing can't be consed: the shape has none
+  ::  below a noun that +held-out left in parts (+full-ord asks whole for
+  ::  what the shape left out)
+  ::
+  ++  whole-need
+    |=  ned=need
+    ^-  [[need (list pole)] _gen]
+    ?-    -.ned
+        %none  ~|(%whole-need-none !!)
+        %lax   ~|(%lax-in-a-shape !!)
+        %this  [[ned ~] gen]
+        %both  [[ned ~] gen]
+        ^
+      =^  [h=need a=(list pole)]  gen  $(ned -.ned)
+      =^  [t=need b=(list pole)]  gen  $(ned +.ned)
+      =/  top
+        |=  n=need
+        ^-  @uvre
+        ?+  -.n  ~|(%whole-need-top !!)
+          %this  r.n
+          %both  r.n
+        ==
+      =^  w  gen  re
+      [[[%both w h t] :(weld a b `(list pole)`[%con (top h) (top t) w]~)] gen]
+    ==
   ::  +uses-up: the loop of +coerce-sure, on the part .ned of the
   ::  function's need against the target .tar, reads the .up it is entered
   ::  with: a part with nothing against a need, or cells against a noun
@@ -7345,9 +7464,11 @@
   ::  specific branch - into which block to emit the disassembly code
   ::
   ++  next-lazy-collapse
-    |=  [nex=next less=lore]
+    |=  [nex=next less=lore fre=cape]
     ^-  [next-resolved _gen]
-    =^  [ned-final=need laz=need-lazy o=@uwoo]  gen  (collapse-shape nex less)
+    =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
+      (collapse-shape nex less fre)
+    ::
     :-  [%next [[ned-final ~] ~] ~ o]
     (coerce-lazy ned-final o laz les.less)
   ::  Shape of the subject with registers allocated, without the deconsing
@@ -7355,10 +7476,12 @@
   ::
   ++  collapse-shape
     ~%  %comp-collapse-shape  ..ride  ~
-    |=  [nex=next less=lore]
+    |=  [nex=next less=lore fre=cape]
     ^-  [[need need-lazy @uwoo] _gen]
     ?>  =(~ args.then.nex)
-    =^  ned-final=need  gen  (need-ord-alloc-regs (shape-collapse laz.nex less))
+    =^  ned-final=need  gen
+      (need-ord-alloc-regs (shape-collapse laz.nex less fre))
+    ::
     [[ned-final laz.nex there.then.nex] gen]
   ::
   ::  Renumber the registers so that the input registers are 0-N, set the
@@ -7889,10 +8012,6 @@
       ?>  ?=(^ -.double)
       +.double
     ::
-    ::  a noun that only its callers' conses make a cell, used whole on
-    ::  the other path: whole, as one that is not known to be a cell
-    ::
-    ?:  &(?=(@ les.less) ?=(%this -.single))  this+~
     =/  l  (msg none+~ h-double (hed-lore less))
     =/  r  (msg none+~ t-double (tel-lore less))
     =/  res=need-ordered
@@ -7901,11 +8020,13 @@
       [l r]
     ::  Only one branch takes the noun apart.  Where every call site holds
     ::  its parts (+heft), passing them costs a move each and the noun whole
-    ::  would cost every caller a cons: it is split.  Where the callers hold
-    ::  it whole, a split would be paid on entry by every path, in fetches
-    ::  and moves for parts that path never reads (the rule trees of the
-    ::  parsers): it is passed whole, as structs are by reference, and the
-    ::  branch that reads it splits its one register.
+    ::  would cost every caller a cons: it is split, and where the other
+    ::  branch wants it whole it is that too here (%both), until +held-out
+    ::  has the shape.  Where the callers hold it whole, a split would be
+    ::  paid on entry by every path, in fetches and moves for parts that
+    ::  path never reads (the rule trees of the parsers): it is passed
+    ::  whole, as structs are by reference, and the branch that reads it
+    ::  splits its one register.
     ::
     ?:  |(?=(^ hel.less) ?=(%none -.res))  res
     this+~
@@ -7951,6 +8072,49 @@
     [%both (kept p.new h.old (hed-lore less)) (kept q.new t.old (tel-lore less))]
   %-  cons-need
   [(kept p.new p.old (hed-lore less)) (kept q.new q.old (tel-lore less))]
+::  +full-ord: a shape with nothing left out: what its noun is consed back
+::  from.  A part that the shape did not go into is asked for whole.  One
+::  that it went into is consed back as well, where every call site makes
+::  that cell anew for the call (.fre); any other is asked for whole beside
+::  its parts: an edit shares what it did not change, and a noun that a
+::  caller got from its own callers is one noun for all that it is passed
+::  on to, however many of them want it whole.
+::
+++  full-ord
+  |=  [a=need-ordered fre=cape]
+  ^-  need-ordered
+  ?-  -.a
+    %none  [%this ~]
+    %this  a
+    %both  a
+    %lax   ~|(%lax-in-a-shape !!)
+    ^
+      ?@  fre  [%both a]
+      [$(a -.a, fre -.fre) $(a +.a, fre +.fre)]
+  ==
+::  +held-out: the shape a function takes its subject in, from the shape of
+::  what it reads.  A noun wanted whole and in parts (%both) that every
+::  call site makes anew for the call (+heft-sites) comes in all of its
+::  parts and no register for the whole: a call conses nothing, and the
+::  block that wants the noun whole conses it (+coerce-sure:comp).  As
+::  what the sites hold, what they make anew only decides the cost: a call
+::  site meets this shape as any other (\$soft-call).
+::
+++  held-out
+  |=  [ned=need-ordered fre=cape]
+  ^-  need-ordered
+  ::  nothing below is made anew for the call: nothing to do
+  ::
+  ?@  fre  ned
+  ?-    -.ned
+      %none  ned
+      %this  ned
+      %lax   ~|(%lax-in-a-shape !!)
+      ^      [$(ned -.ned, fre -.fre) $(ned +.ned, fre +.fre)]
+      %both
+    :-  (full-ord $(ned h.ned, fre -.fre) -.fre)
+    (full-ord $(ned t.ned, fre +.fre) +.fre)
+  ==
 ::
 ++  need-to-ordered
   ~%  %need-to-ordered  ..ride  ~
@@ -8510,9 +8674,10 @@
 ::
 ++  laze-may
   ~%  %laze-may  ..ride  ~
-  |=  [laz=laze less=cape]
+  |=  [laz=laze less=cape fre=cape]
   ^-  need-ordered
   =/  intr=need-inter2  (inter1-to-inter2 (laze-to-inter1 laz) less)
+  =-  (held-out - fre)
   %+  lax-out
     |-  ^-  need-ordered
     %+  roll  fork.intr
@@ -8522,16 +8687,18 @@
 ::
 ++  laze-collapse
   ~%  %laze-collapse  ..ride  ~
-  |=  [laz=laze less=lore]
+  |=  [laz=laze less=lore fre=cape]
   ^-  need-ordered
+  =-  (held-out - fre)
   %+  lax-out
     (inter2-collapse (inter1-to-inter2 (laze-to-inter1 laz) les.less) less)
   &
 ::
 ++  shape-collapse
   ~%  %shape-collapse  ..ride  ~
-  |=  [laz=need-lazy less=lore]
+  |=  [laz=need-lazy less=lore fre=cape]
   ^-  need-ordered
+  =-  (held-out - fre)
   %+  lax-out
     (inter2-collapse (inter1-to-inter2 (lazy-to-inter1 laz) les.less) less)
   &
