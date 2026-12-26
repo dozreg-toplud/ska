@@ -7185,25 +7185,32 @@
   ::
   ::  A noun that came in parts alone (+held-out) is consed in the block
   ::  that wants it whole.  What the block of the sure need conses is there
-  ::  for every entry: that block is the first of the function
+  ::  for every entry: the code that the need is of begins with that block,
+  ::  and its conses go to its front last, when the entries have put there
+  ::  what they put there, so nothing in the block stands before them.  A
+  ::  soft label has no block and gets no conses here: +coerce-sure puts
+  ::  them at the head of the call and hands back none
   ::
   ++  coerce-lazy
     ~%  %comp-coerce-lazy  ..ride  ~
     |=  [ned=need o=@uwoo laz=need-lazy less=cape]
     ^+  gen
-    =^  ned  gen  (coerce-sure ned o sure.laz less)
-    %+  roll  ents.laz
-    |=  [e=lazy-ent gen-acc=_gen]
-    =.  gen  gen-acc
-    +:(coerce-sure ned o.e sure.e less)
+    =^  [ned=need kon=(list pole)]  gen  (coerce-sure ned o sure.laz less)
+    =.  gen
+      %+  roll  ents.laz
+      |=  [e=lazy-ent gen-acc=_gen]
+      =.  gen  gen-acc
+      =^  [* k=(list pole)]  gen  (coerce-sure ned o.e sure.e less)
+      ?~(k gen (add-ops o.e k))
+    ?~(kon gen (add-ops o kon))
   ::  +coerce-sure: the sure need .sur of the subject in block .o, met from
   ::  the registers .ned that the function is entered with.  Produces .ned
-  ::  with the nouns that were consed for this need (+whole-pre), if they
-  ::  were consed in .o
+  ::  with the nouns that are consed for this need (+whole-pre) in .o, and
+  ::  the conses, which the caller puts to the front of .o
   ::
   ++  coerce-sure
     |=  [ned=need o=@uwoo sur=sure less=cape]
-    ^-  [need _gen]
+    ^-  [[need (list pole)] _gen]
     ::  a soft entry: each argument register is asked for at its axis .x
     ::  in the subject, and the moves go to the block of the call
     ::
@@ -7238,13 +7245,13 @@
       =.  gen  (add-ops blk lop)
       ::  .kon: the conses of the nouns that the target wants whole and the
       ::  function has in parts alone.  They go before all that is emitted
-      ::  for this need: to the front of the block, or for a soft entry to
-      ::  the head of its call, which runs before the block of the bond and
-      ::  whose own ops +soft-emit puts after what is there.  Each consed
-      ::  register is new and has this one %con; all that reads it is
-      ::  emitted by the loop below into .blk, by +soft-emit into the blocks
-      ::  of the same call, or, for the block of the sure need, by the
-      ::  entries, whose blocks come after the first block of the function
+      ::  for this need: to the front of the block (by +coerce-lazy), or for
+      ::  a soft entry to the head of its call, which runs before the block
+      ::  of the bond and whose own ops +soft-emit puts after what is there.
+      ::  Each consed register is new and has this one %con; all that reads
+      ::  it is emitted by the loop below into .blk, by +soft-emit into the
+      ::  blocks of the same call, or, for the block of the sure need, by
+      ::  the entries
       ::
       =/  top=need  ned
       =^  [bot=need kon=(list pole)]  gen  (whole-pre ned ned-target)
@@ -7381,9 +7388,9 @@
         ==
       ==
     ::
-    ?:  |(?=(~ kon) dropping)  [top gen]
-    ?~  sof  [ned (add-ops o kon)]
-    [top (add-ops head:(~(got by soft.gen) o.u.sof) kon)]
+    ?:  |(?=(~ kon) dropping)  [[top ~] gen]
+    ?~  sof  [[ned kon] gen]
+    [[top ~] (add-ops head:(~(got by soft.gen) o.u.sof) kon)]
   ::  +whole-pre: the need .ned of the subject, for a block whose target is
   ::  .tar: where the target wants whole a noun that .ned has in parts
   ::  alone, with no whole register above, the noun is consed of its parts
