@@ -1548,14 +1548,15 @@
 ::
 ::  A cape of the parts of a noun that the code that made it holds
 ::  separately, in registers of their own: a cell where the noun was
-::  assembled, by a cons or an edit; | where it is held whole (a product
-::  of a call, a part of a subject that its callers hold whole) or is an
-::  atom; & for a constant, which comes either way for nothing, and for a
-::  crash.  The parts of a subject that every call site assembles
-::  (+held-graph) cost its callers a move each, where the noun whole would
-::  cost them a cons: the function takes them apart (+msg-need-ord).
-::  Nothing rests on it but the cost: a call site that does not know the
-::  cell tries the fetch (\$soft-call, +cell-sound:comp).
+::  assembled, by a cons or an edit, and where it is a cell of a constant,
+::  whose parts come for nothing (+heft-konst); | where it is held whole
+::  (a product of a call, a part of a subject that its callers hold whole)
+::  or is an atom; & for a crash, which hands nothing on and holds what
+::  any other site does.  The parts of a subject that every call site
+::  assembles (+held-graph) cost its callers a move each, where the noun
+::  whole would cost them a cons: the function takes them apart
+::  (+msg-need-ord).  Nothing rests on it but the cost: a call site that
+::  does not know the cell tries the fetch (\$soft-call, +cell-sound:comp).
 ::
 ++  slot-held
   |=  [c=cape axe=@]
@@ -1566,7 +1567,7 @@
     %2  $(c -.c, axe (mas axe))
     %3  $(c +.c, axe (mas axe))
   ==
-::  what both hold; a constant holds what the other does
+::  what both hold; a crash holds what the other does
 ::
 ++  meet-held
   |=  [a=cape b=cape]
@@ -1576,9 +1577,9 @@
   ?:  |(?=(%| a) ?=(%| b))  |
   [$(a -.a, b -.b) $(a +.a, b +.b)]
 ::  +cut-held: what the sites so far hold (.old), cut by one more site (.h).
-::  A constant in .old gives way to what .h holds once, without the
-::  constants of .h: so a chain of cuts ends.  It descends in the count of
-::  & first, then in the count of cells
+::  A crash in .old gives way to what .h holds once, without the crashes
+::  of .h: so a chain of cuts ends.  It descends in the count of & first,
+::  then in the count of cells
 ::
 ++  cut-held
   |=  [old=cape h=cape]
@@ -1601,6 +1602,19 @@
     %2  [$(rec h, axe (mas axe)) t]
     %3  [h $(rec t, axe (mas axe))]
   ==
+::  +heft-konst: what a constant holds: its own shape, to a depth.  Its
+::  parts come for nothing as the whole does, and where it is an atom it
+::  is one at every call of the site: a function that took that part
+::  apart would be called by subject from there every time (no bell says
+::  here that the part is a cell, so the site is not another variant)
+::
+++  heft-konst
+  |=  n=*
+  ^-  cape
+  =/  d=@ud  0
+  |-  ^-  cape
+  ?:  |(?=(@ n) (gth d 5))  |
+  [$(n -.n, d +(d)) $(n +.n, d +(d))]
 ::  +heft: what a formula holds of its product, given what is held of its
 ::  subject
 ::
@@ -1610,7 +1624,7 @@
   ^-  cape
   ?:  ?=([%0 *] nomm)
     ?:(=(0 p.nomm) & (slot-held sub p.nomm))
-  ?:  ?=([%1 *] nomm)  .?(p.nomm)
+  ?:  ?=([%1 *] nomm)  (heft-konst p.nomm)
   ~+
   ?+  nomm  |
     [^ *]      [$(nomm -.nomm) $(nomm +.nomm)]
