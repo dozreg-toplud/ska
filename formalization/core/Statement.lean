@@ -14,8 +14,8 @@ open Nock
 abbrev Slot : Noun → Noun → Noun → Prop := Fas
 abbrev Edit : Noun → Noun → Noun → Noun → Prop := Hax
 
-def Pull (core : Noun) (axis : Nat) (arm : Noun) : Prop :=
-  Nock core (T3 9 (A axis) (T2 0 (A 1))) arm
+def Pull (core : Noun) (axis : Nat) (out : Noun) : Prop :=
+  Nock core (T3 9 (A axis) (T2 0 (A 1))) out
 
 def Slam (gate sam out : Noun) : Prop :=
   ∃ battery bunt context,

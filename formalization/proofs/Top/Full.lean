@@ -1,3 +1,5 @@
+import core.Statement
+
 import proofs.Top.FromPokeModel
 import proofs.Total.WalkGivesOptimizerInput
 import proofs.Total.StrClosed

@@ -5,6 +5,7 @@ A noun is an atom or a cell. An atom is a natural number. A cell is an ordered p
 
 Reduce by the first matching pattern; variables match any noun.
 
+```
 nock(a)             *a
 [a b c]             [a [b c]]
 
@@ -46,6 +47,7 @@ nock(a)             *a
 *[a 11 b c]         *[a c]
 
 *a                  *a
+```
 -/
 
 @[expose] public section
