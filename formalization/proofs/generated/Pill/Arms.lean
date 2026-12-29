@@ -234,7 +234,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The arms of the pill by their Hoon path.  Written by the script proofs/generated/tools/pillarms/armlean.py from
 proofs/generated/tools/pillarms/armtab.json and
-names.json; do not edit.  sha256 of the pill: d01f02687318862552b824c84a0677bb52b5fde78fb9a0dc0787ba69cb290aae (804484 bytes)
+names.json; do not edit.  sha256 of the pill: 96d23fce222d95d09897d230835a732c9eed3810dafe18904f28004b7d749914 (804256 bytes)
 -/
 
 /-! The arms that the link files cite by axis, by their Hoon path:
@@ -271,11 +271,11 @@ def «s11».bat : Noun := nhdb12f55d4086
 
 theorem «s11».bat_at : slot? 32766 core = some «s11».bat := by kernel_rfl
 
-def «s12».bat : Noun := nhf89fa8b2b9a0
+def «s12».bat : Noun := nh408b46f1c241
 
 theorem «s12».bat_at : slot? 2097150 core = some «s12».bat := by kernel_rfl
 
-def «s13».bat : Noun := nh1f9e73ce8d57
+def «s13».bat : Noun := nh52feea4bc92b
 
 theorem «s13».bat_at : slot? 4194302 core = some «s13».bat := by kernel_rfl
 
@@ -361,23 +361,23 @@ def «s4».bat : Noun := nhf1addad4a69d
 
 theorem «s4».bat_at : slot? 126 core = some «s4».bat := by kernel_rfl
 
-def «s5».bat : Noun := nh46d8c2c27518
+def «s5».bat : Noun := nh9d26ea79d039
 
 theorem «s5».bat_at : slot? 254 core = some «s5».bat := by kernel_rfl
 
-def «s6».bat : Noun := nh31f2a6a6ba41
+def «s6».bat : Noun := nhf69ebb0cb62d
 
 theorem «s6».bat_at : slot? 510 core = some «s6».bat := by kernel_rfl
 
 def «s6/comp/$».bat : Noun := comp.door
 
-def «s6/comp/$/run».bat : Noun := ((slot? 1005 comp.h8e8aa49e2042).getD (A 0))
+def «s6/comp/$/run».bat : Noun := ((slot? 1005 comp.hf8d59d184b34).getD (A 0))
 
 def «s7».bat : Noun := nh49b8f70b447a
 
 theorem «s7».bat_at : slot? 1022 core = some «s7».bat := by kernel_rfl
 
-def «s8».bat : Noun := nhdd570eb54127
+def «s8».bat : Noun := nh708405c78cf0
 
 theorem «s8».bat_at : slot? 4094 core = some «s8».bat := by kernel_rfl
 
@@ -387,7 +387,7 @@ def «s9».bat : Noun := nhc116078f92c2
 
 theorem «s9».bat_at : slot? 8190 core = some «s9».bat := by kernel_rfl
 
-def «s12/mean».arm : Noun := ((slot? 30 nhe985a0fb8ccc).getD (A 0))
+def «s12/mean».arm : Noun := ((slot? 30 nh883f5a9b3eed).getD (A 0))
 
 /-- `s12/mean`: its axis in the battery of its core. -/
 abbrev «s12/mean».bax : Nat := 1534
@@ -447,7 +447,7 @@ abbrev «s16/list».cax : Nat := 1407
 
 theorem «s16/list».arm_at : slot? «s16/list».bax «s16».bat = some «s16/list».arm := by kernel_rfl
 
-def «s8/bake-graph».arm : Noun := ((slot? 6 nh62ac5a7eb668).getD (A 0))
+def «s8/bake-graph».arm : Noun := ((slot? 6 nh65320988b428).getD (A 0))
 
 /-- `s8/bake-graph`: its axis in the battery of its core. -/
 abbrev «s8/bake-graph».bax : Nat := 3574
@@ -567,7 +567,7 @@ abbrev «s8/fast-parent».cax : Nat := 380
 
 theorem «s8/fast-parent».arm_at : slot? «s8/fast-parent».bax «s8».bat = some «s8/fast-parent».arm := by kernel_rfl
 
-def «s8/safe».arm : Noun := ((slot? 2 nh62ac5a7eb668).getD (A 0))
+def «s8/safe».arm : Noun := ((slot? 2 nh65320988b428).getD (A 0))
 
 /-- `s8/safe`: its axis in the battery of its core. -/
 abbrev «s8/safe».bax : Nat := 1786
@@ -627,7 +627,7 @@ abbrev «s8/norm-sock».cax : Nat := 762
 
 theorem «s8/norm-sock».arm_at : slot? «s8/norm-sock».bax «s8».bat = some «s8/norm-sock».arm := by kernel_rfl
 
-def «s8/uni-sock».arm : Noun := ((slot? 61 nhdd570eb54127).getD (A 0))
+def «s8/uni-sock».arm : Noun := ((slot? 61 nh708405c78cf0).getD (A 0))
 
 /-- `s8/uni-sock`: its axis in the battery of its core. -/
 abbrev «s8/uni-sock».bax : Nat := 61
@@ -637,7 +637,7 @@ abbrev «s8/uni-sock».cax : Nat := 93
 
 theorem «s8/uni-sock».arm_at : slot? «s8/uni-sock».bax «s8».bat = some «s8/uni-sock».arm := by kernel_rfl
 
-def «s8/know».arm : Noun := ((slot? 22 nhb8b988aadbe9).getD (A 0))
+def «s8/know».arm : Noun := ((slot? 22 nh3236e5ea6484).getD (A 0))
 
 /-- `s8/know`: its axis in the battery of its core. -/
 abbrev «s8/know».bax : Nat := 27638
@@ -697,7 +697,7 @@ abbrev «s9/bell».cax : Nat := 382
 
 theorem «s9/bell».arm_at : slot? «s9/bell».bax «s9».bat = some «s9/bell».arm := by kernel_rfl
 
-def «s8/fold-dark».arm : Noun := ((slot? 94 nhbf995ac8cdff).getD (A 0))
+def «s8/fold-dark».arm : Noun := ((slot? 94 nh54c6d61507fa).getD (A 0))
 
 /-- `s8/fold-dark`: its axis in the battery of its core. -/
 abbrev «s8/fold-dark».bax : Nat := 862
@@ -727,7 +727,7 @@ abbrev «s15/rap».cax : Nat := 164
 
 theorem «s15/rap».arm_at : slot? «s15/rap».bax «s15».bat = some «s15/rap».arm := by kernel_rfl
 
-def «s13/co».arm : Noun := ((slot? 12 nh1f9e73ce8d57).getD (A 0))
+def «s13/co».arm : Noun := ((slot? 12 nh52feea4bc92b).getD (A 0))
 
 /-- `s13/co`: its axis in the battery of its core. -/
 abbrev «s13/co».bax : Nat := 12
@@ -737,7 +737,7 @@ abbrev «s13/co».cax : Nat := 20
 
 theorem «s13/co».arm_at : slot? «s13/co».bax «s13».bat = some «s13/co».arm := by kernel_rfl
 
-def «s8/register-template».arm : Noun := ((slot? 7 nhb8b988aadbe9).getD (A 0))
+def «s8/register-template».arm : Noun := ((slot? 7 nh3236e5ea6484).getD (A 0))
 
 /-- `s8/register-template`: its axis in the battery of its core. -/
 abbrev «s8/register-template».bax : Nat := 6911
@@ -777,7 +777,7 @@ abbrev «s6/comp».cax : Nat := 1398
 
 theorem «s6/comp».arm_at : slot? «s6/comp».bax «s6».bat = some «s6/comp».arm := by kernel_rfl
 
-def «s6/inlined».arm : Noun := ((slot? 22 nh483f968912f3).getD (A 0))
+def «s6/inlined».arm : Noun := ((slot? 22 nhc040ba970be7).getD (A 0))
 
 /-- `s6/inlined`: its axis in the battery of its core. -/
 abbrev «s6/inlined».bax : Nat := 1014
@@ -787,7 +787,7 @@ abbrev «s6/inlined».cax : Nat := 1526
 
 theorem «s6/inlined».arm_at : slot? «s6/inlined».bax «s6».bat = some «s6/inlined».arm := by kernel_rfl
 
-def «s6/bake-need».arm : Noun := ((slot? 10 nh568c9a5c3f66).getD (A 0))
+def «s6/bake-need».arm : Noun := ((slot? 10 nh516239af95a0).getD (A 0))
 
 /-- `s6/bake-need`: its axis in the battery of its core. -/
 abbrev «s6/bake-need».bax : Nat := 32442
@@ -987,7 +987,7 @@ abbrev «s13/crip».cax : Nat := 40414
 
 theorem «s13/crip».arm_at : slot? «s13/crip».bax «s13».bat = some «s13/crip».arm := by kernel_rfl
 
-def «s6/hinted».arm : Noun := ((slot? 4 nh568c9a5c3f66).getD (A 0))
+def «s6/hinted».arm : Noun := ((slot? 4 nh516239af95a0).getD (A 0))
 
 /-- `s6/hinted`: its axis in the battery of its core. -/
 abbrev «s6/hinted».bax : Nat := 16220
@@ -997,7 +997,7 @@ abbrev «s6/hinted».cax : Nat := 24412
 
 theorem «s6/hinted».arm_at : slot? «s6/hinted».bax «s6».bat = some «s6/hinted».arm := by kernel_rfl
 
-def «s6/comp/$/run/$».arm : Noun := ((slot? 1005 comp.h8e8aa49e2042).getD (A 0))
+def «s6/comp/$/run/$».arm : Noun := ((slot? 1005 comp.hf8d59d184b34).getD (A 0))
 
 /-- `s6/comp/$/run/$`: its axis in the battery of its core. -/
 abbrev «s6/comp/$/run/$».bax : Nat := 1

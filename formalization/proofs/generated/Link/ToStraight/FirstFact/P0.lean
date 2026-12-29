@@ -129,7 +129,7 @@ noncomputable abbrev «s6/comp/$/to-straight/$/^3/rewrite-par/$».row : Row := r
 theorem «s6/comp/$/to-straight/$/^3/rewrite-par/$».row_at : table.get 4 = some «s6/comp/$/to-straight/$/^3/rewrite-par/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/to-straight/$/^3/rewrite-par/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/to-straight/$/^3/rewrite-par/$».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 6)) (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 30)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 34359738367) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 52).fol) (some (Prod.mk (bellAt store table 52) (Prod.mk none Sock.dunno))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 14) (Nomm.cons (Nomm.n0 62) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 30)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 9) (C (A 20) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 31)))))) Pill.comp.h9ec1dc9ce37c))) (Nomm.n0 1)))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 51).fol) (some (Prod.mk (bellAt store table 51) (Prod.mk none Sock.dunno)))))))
+noncomputable def «s6/comp/$/to-straight/$/^3/rewrite-par/$».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 6)) (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 30)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 34359738367) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 51).fol) (some (Prod.mk (bellAt store table 51) (Prod.mk none Sock.dunno))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 14) (Nomm.cons (Nomm.n0 62) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 30)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 9) (C (A 20) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 31)))))) Pill.comp.h9ec1dc9ce37c))) (Nomm.n0 1)))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 52).fol) (some (Prod.mk (bellAt store table 52) (Prod.mk none Sock.dunno)))))))
 
 theorem «s6/comp/$/to-straight/$/^3/rewrite-par/$».nomm_eq : nommOf store table «s6/comp/$/to-straight/$/^3/rewrite-par/$».row.c = «s6/comp/$/to-straight/$/^3/rewrite-par/$».nomm := by kernel_rfl
 
@@ -143,13 +143,13 @@ noncomputable def formula4 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C 
 
 @[link_gen] theorem bell4_formula : (bellAt store table 4).fol = formula4 := by kernel_rfl
 
-/-- the formula of row 51: s15/spin/$ -/
-noncomputable def formula51 : Noun := Pill.spin.battery
+/-- the formula of row 51: s15/spin -/
+noncomputable def formula51 : Noun := Pill.spin.arm
 
 @[link_gen] theorem bell51_formula : (bellAt store table 51).fol = formula51 := by kernel_rfl
 
-/-- the formula of row 52: s15/spin -/
-noncomputable def formula52 : Noun := Pill.spin.arm
+/-- the formula of row 52: s15/spin/$ -/
+noncomputable def formula52 : Noun := Pill.spin.battery
 
 @[link_gen] theorem bell52_formula : (bellAt store table 52).fol = formula52 := by kernel_rfl
 

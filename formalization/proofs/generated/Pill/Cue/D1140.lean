@@ -1,6 +1,6 @@
 module
 
-public import proofs.generated.Pill.Cue.D1827534
+public import proofs.generated.Pill.Cue.D1827041
 
 /-
 A piece of the proof that `cue pill = some root` (proofs/generated/tools/pill.md, section 4, says what each file of
@@ -43,13 +43,13 @@ theorem d760981 : Dec pill KV 760981 s760981 783928 4096 4136 := by cue_dec
 theorem d784297 : Dec pill KV 784297 s784297 790443 4138 4183 := by cue_dec
 theorem d740328 : Dec pill KV 740328 s740328 802583 3967 4210 := by cue_dec
 theorem d696544 : Dec pill KV 696544 s696544 802583 3738 4210 := by cue_dec
-theorem d4172797 : Dec pill KV 4172797 s4172797 4179943 16864 16888 := by cue_dec
-theorem d4188937 : Dec pill KV 4188937 s4188937 4200993 16916 16946 := by cue_dec
-theorem d4168852 : Dec pill KV 4168852 k16946 4201113 16842 16947 := by cue_dec
-theorem d4218864 : Dec pill KV 4218864 s4218864 4230296 17032 17065 := by cue_dec
-theorem d4230465 : Dec pill KV 4230465 s4230465 4248615 17065 17120 := by cue_dec
-theorem d4201113 : Dec pill KV 4201113 k17120 4248678 16947 17121 := by cue_dec
-theorem d1140 : Dec pill KV 1140 k17121 4248678 21 17122 := by cue_dec
+theorem d4170982 : Dec pill KV 4170982 s4170982 4178128 16861 16885 := by cue_dec
+theorem d4187122 : Dec pill KV 4187122 s4187122 4199176 16913 16943 := by cue_dec
+theorem d4167037 : Dec pill KV 4167037 k16943 4199296 16839 16944 := by cue_dec
+theorem d4217047 : Dec pill KV 4217047 s4217047 4228479 17029 17062 := by cue_dec
+theorem d4228648 : Dec pill KV 4228648 s4228648 4246796 17062 17117 := by cue_dec
+theorem d4199296 : Dec pill KV 4199296 k17117 4246859 16944 17118 := by cue_dec
+theorem d1140 : Dec pill KV 1140 k17118 4246859 21 17119 := by cue_dec
 
 end Cue
 end Pill

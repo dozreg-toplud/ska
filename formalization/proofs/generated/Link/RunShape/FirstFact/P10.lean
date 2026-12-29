@@ -104,7 +104,7 @@ noncomputable abbrev «row134/».row : Row := row134
 theorem «row134/».row_at : table.get 134 = some «row134/».row := by kernel_rfl
 
 /-- The nomm of `row134/`, as the dump has it. -/
-noncomputable def «row134/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.n0 14) (Nomm.n1 (C (A 0) (A 0)))) n626)
+noncomputable def «row134/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.n0 14) (Nomm.n1 (C (A 0) (A 0)))) n625)
 
 theorem «row134/».nomm_eq : nommOf store table «row134/».row.c = «row134/».nomm := by kernel_rfl
 
