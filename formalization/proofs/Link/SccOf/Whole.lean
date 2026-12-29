@@ -1,6 +1,6 @@
 import proofs.Link.SccOf.MissCtx
 import proofs.generated.Link.CompileScc.SecondFact
-import proofs.Link.Compile.CompileScc
+import proofs.Link.Compile.Context
 
 /-!
 # The link of the WHOLE arm `+scc-of` (hit or miss) against the model `sccArmF`

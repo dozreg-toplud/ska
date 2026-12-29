@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunNok
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -111,12 +112,12 @@ from its law toward the goals with a need.**  `+simple-next` is the model of `[%
 it emits the block that returns or branches on one new register and hands back the need of that register, and
 the case goes on as toward that need.  The premise `hrun` says that the run begins with `+simple-next` and goes
 on as the run toward what it handed back. -/
-theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
+theorem flat_of_simple {Dom : Type} {project : Dom → Noun} {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
     (hpre : PreOK pre) {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
     {code : Bell → Option Nomm} {nm : Nomm}
     (hrun : ∀ goal region sa r, run goal region sa = some r →
       ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
-    (hn : RunLawNGA ans gul G pre run env code nm) : RunLawGA ans gul G pre run env code nm := by
+    (hn : NextOn project ans gul G pre run env code nm) : FlatOn project ans gul G pre run env code nm := by
   intro goal region sa sb nex hr hflat hps hok hG hst
   obtain ⟨nz, s1, hsn, hrn⟩ := hrun goal region sa _ hr
   have hz : zeroRun 1 goal sa = some (nz, s1) := by
@@ -127,7 +128,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hn nz.laz nz.th region s1 sb nex hrn hpre1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hD hO hF hR hS
   have hW1 : WOld w s1 (nz.laz :: rs.map (·.1)) :=
     ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) Pq.re_le, fun e he => by
       obtain ⟨ho, hrg⟩ := hW.frames e he
@@ -149,7 +150,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     rcases List.mem_append.1 hx with hx | hx
     · have := hN.ridersE_lt hok x hx; omega
     · have := (hW.frames x hx).1; omega
-  obtain ⟨f1, hpE0⟩ := Ep w subj rs fuel f hW1 hN1 hA1 hL1 hO hF hR hS
+  obtain ⟨f1, hpE0⟩ := Ep w argD rs fuel f hW1 hN1 hA1 hL1 hO hF hR hS
   have hpE : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
       RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
         | some (Tone.zero v) => RunNexS (gul := gul) w s1 nz v f1 (riders nz.th.there rs)
@@ -247,10 +248,10 @@ set_option maxHeartbeats 3200000 in
 state `s1` after `+kerf` with the block `out` and the register `pro`: the two registers and the block of the
 call, `q` toward the register of the formula, `+past`, `p` toward the register of the subject, `+copy`.  From
 the laws of `p` and `q`, in one class of needs given entry by entry and under one premise on the soft calls. -/
-theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem two_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (out pro : Nat)
     (hG : GoalN s1 (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out))
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -261,7 +262,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN s1 sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q none) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
+      NextEqOn project ans gul env code (Nomm.n2 p q none) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s1.g) out = some bt := hbt
@@ -376,7 +377,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           simp only [List.mem_cons, List.mem_nil_iff, or_false]
           omega)), ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -392,7 +393,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w argD rs n f hW1 hN hRA' hO.pred hFp
     (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSp
   cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
@@ -461,7 +462,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           have := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'; omega
       have hLA3 : LabApart s3 (ofSure (lazyReg (s1.g.re + 1)))
           (ridersE ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) ++ w.frames) := fun e he => by cases he
-      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO.pred
+      obtain ⟨fq, hE2⟩ := EQ w argD ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO.pred
         hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_lazyReg _ _)
@@ -544,10 +545,10 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
 
 /-- **`+kerf`, then the indirect call toward the one register.**  From what `+kerf` leaves (`KerfPostS`): the law
 of the indirect call toward the goal's need, from the state before `+kerf`. -/
-theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem two_after_kerf {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s0 s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s0) (hp0 : pre s0)
     {out pro : Nat} (KF : KerfPostS (gul := gul) s0 s1 laz th out pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -557,7 +558,7 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n2 p q none) laz th s0 sb nex ∧
+    pre sb ∧ PostN s0 sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n2 p q none) laz th s0 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨hG1, _⟩ := kerf_mid (gul := gul) (region := region) hok KF
   obtain ⟨hpb, P, R, g⟩ := two_core (gul := gul) env code hpre hE rp rq p q hp hq region KF.ok
@@ -617,10 +618,10 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
 open, the entries of the need at blocks or at soft labels. -/
-theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+theorem two_nextS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (callLS env rp rq p q none) env code (Nomm.n2 p q none) := by
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
+    NextOn project ans gul (Ents E) (EnvIf Ev env.need) (callLS env rp rq p q none) env code (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   unfold callLS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h

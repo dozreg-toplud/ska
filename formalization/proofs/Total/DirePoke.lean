@@ -59,7 +59,7 @@ structure InvXD (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 /-- **`InvXD` holds of the empty state**. -/
 theorem invXD_empty (lib : Lib) {reg : R} (hot : H) :
     InvXD lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
   inv := invXO_empty lib hot
   naryK := fun b s h => by simp [Treap.get_empty] at h
   monoK := fun b s h => by simp [Treap.get_empty] at h

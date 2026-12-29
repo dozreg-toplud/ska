@@ -58,9 +58,8 @@ theorem pillPoke_fast_none {st : SX} {r : Bool} {p : Noun} :
 
 /-- **Where the roll returns, the `%fast` branch returns**, at the invariant: on a reset `+ska-cole-restore` runs
 `+ska-cole-update` on the bells of the code table (tidy socks) with the cores of the new registrations. -/
-theorem fastPokeN_of_roll {st : SX} (hI : InvP st) (r : Bool) (p : Noun) {reg : Total.Regs}
+theorem fastPokeN_of_roll {st : SX} (hI : CodeTidy st.long.code) (r : Bool) (p : Noun) {reg : Total.Regs}
     (h : fastRoll p (fastReg0 st r) = some reg) : ∃ q, fastPokeN st r p = some q := by
-  have hX := (hI.1.1.at (A 0)).n.inv.inv.inv
   have h' : fastRoll p (if r then Regs.empty else XN.fresh st.jets.reg) = some reg := h
   unfold fastPokeN
   rw [h']
@@ -72,7 +71,7 @@ theorem fastPokeN_of_roll {st : SX} (hI : InvP st) (r : Bool) (p : Noun) {reg : 
       (allSeeks st.long.code) Treap.empty (fun q hq => by
         unfold allSeeks at hq
         obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hq
-        exact hX.tidy x.1 x.2 ((Treap.mem_rap st.long.code x.1 x.2).mp hx))
+        exact hI x.1 x.2 ((Treap.mem_rap st.long.code x.1 x.2).mp hx))
     have hc' : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code)
         (Treap.empty : FinMap Bell Ring) = some cole := hc
     simp only [ite_true, hc', Option.map_some]
@@ -91,13 +90,13 @@ theorem pillPoke_fast_ill (st : SX) (r : Bool) {p : Noun} (h : fastShape p = fal
 `Compiler.FastM.fastRoll_failsAt`), the Nock of the pill's `+poke` does not return.  A theorem: `Top.fastRollCrashes`
 (`proofs/Link/State/FastCrash.lean`). -/
 def FastRollCrashes : Prop :=
-  ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr → bridge.dec cr = some st → InvP st →
+  ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr → bridge.dec cr = some st →
     fastShape p = true → fastRoll p (fastReg0 st r) = none → pokeN cr (Ovum.fast r p).toNoun = none
 
 /-- **`fastCrash` FROM THE REST**: the text of `PokeCrashes.fastCrash`.  An ill shaped list: the mold
 (`pokeN_fast_shape`).  A well shaped one: the model is `none` only where the roll is (`fastPokeN_of_roll`). -/
 theorem fastCrash_of_rest (hR : FastRollCrashes) : ∀ (cr : Noun) (st : SX) (r : Bool) (p : Noun), CorIn cr →
-    bridge.dec cr = some st → InvP st → pillPoke st (Ovum.fast r p) = none →
+    bridge.dec cr = some st → CodeTidy st.long.code → pillPoke st (Ovum.fast r p) = none →
     pokeN cr (Ovum.fast r p).toNoun = none := by
   intro cr st r p hc hd hI hn
   by_cases hs : fastShape p = true
@@ -108,7 +107,7 @@ theorem fastCrash_of_rest (hR : FastRollCrashes) : ∀ (cr : Noun) (st : SX) (r 
         obtain ⟨q, hq⟩ := fastPokeN_of_roll hI r p e
         rw [pillPoke_fast_none.mp hn] at hq
         cases hq
-    exact hR cr st r p hc hd hI hs hroll
+    exact hR cr st r p hc hd hs hroll
   · exact pokeN_fast_shape hc r (by simpa using hs)
 
 end Top

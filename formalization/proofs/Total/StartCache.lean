@@ -43,7 +43,7 @@ structure InvXS (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 /-- **`InvXS` holds of the empty state**. -/
 theorem invXS_empty (lib : Lib) {reg : R} (hot : H) :
     InvXS lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
   inv := invXD_empty lib hot
   sure := fun b s h => by simp [Treap.get_empty] at h
 

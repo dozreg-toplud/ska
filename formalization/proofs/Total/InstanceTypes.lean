@@ -22,10 +22,13 @@ structure JX (M : Type → Type → Type) (R : Type) where
   reg : R
   cole : M Bell Ring
 
-/-- **The rest of the cache in the instance**: `sure.cache` and `inl.cache` (Hoon 3135, 3136). -/
+/-- The remaining cache fields. The first field holds the local first reads, the
+last two the original live indices and the unpruned worker plans. -/
 structure CRX (M : Type → Type → Type) where
   sure : M Bell NeedOrd
   inl : M Bell Nomm
+  live : M Bell (M Nat Unit)
+  plans : M Bell NeedOrd
 
 end Formalization.SkaModel.Total
 

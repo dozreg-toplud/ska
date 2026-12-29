@@ -1,6 +1,6 @@
 import proofs.Link.Optimizer.OptPassesEq
 import proofs.Link.Poke.GateLink
-import proofs.Link.Poke.OptimizeLink
+import proofs.Link.Poke.Opt
 import proofs.generated.Link.OptimizeOnce.SecondFact
 import proofs.generated.Link.Optimize.SecondFact
 import proofs.generated.Link.Alias.SecondFact
@@ -10,30 +10,13 @@ import proofs.generated.Link.TrimTraceHints.SecondFact
 import proofs.generated.Link.SwitchChains.SecondFact
 
 /-!
-# The link of `+optimize`: the Nock of the pill's arm computes `Total.optimizeH`
+# The two SSA optimizer gates
 
-`OptimizeLink` (`proofs/Link/Poke/GateLink.lean`) asks that the arm `+optimize` of the pill's core `optimizeContext`,
-run on the noun of a straight, returns the noun of what the model `optArm passesH` returns.
-`proofs/Link/Poke/OptimizeLink.lean` reduces it to `OptimizeLinkOnValidInput`: the same against the model
-function `Total.optimizeH fuel sfuel`, asked of a straight with the input invariant of `+optimize`.  This file
-proves that statement from the links of the five optimizer arms that `+optimize-once` and `+optimize` call:
+`+optimize-ssa` iterates `+optimize-once` on a raw straight. The worker pass can then
+rewrite parameters and operands. Only `+finish-ssa` runs `+switch-chains`, on the
+result of that rewrite. The two links therefore quantify over separate inputs.
 
-* **`optimize_core_of`**: `+optimize` of the pill is `optimizeH` on a straight whose blocks have no `%lti`, with
-  any library `lib`, from the links `h_mid`, `h_ali`, `h_tri`, `h_dea`, `h_swi` of the five arms;
-* `middle_core`, `alias_core`, `trim_core`, `dead_core`, `switch_core`: the five links at the pill's core
-  (`+remove-empty-middle`, `+alias`, `+trim-trace-hints`, `+remove-dead-code`, `+switch-chains`), each a
-  generated theorem of its table (`RemoveEmptyMiddle`, `Alias`, `TrimTraceHints`, `RemoveDeadCode`, `SwitchChains` under
-  `proofs/generated/Link/`);
-* **`optimizeLinkOnValidInput`**: `OptimizeLinkOnValidInput`, with no premise;
-* **`optimizeLink`**: `OptimizeLink`, with no premise.  The final theorem uses it.
-
-What `optimize_core_of` proves by itself: the model side (`optimizeG_passes`: the composition of the five model
-functions of the links is `optimizeH` on blocks with no `%lti`), the rows of `+optimize-once` and `+optimize`
-(tables `OptimizeOnce`, `Optimize`, with `+bb-topo`, `+rev-cfg`, `+remove-hops`, `+remove-useless-branching` inside),
-their context facts at `optimizeContext`, and the equation of the arm's body `optFol` with the formula of the bell.
-
-**No row number is written in this file.**  A generated table names a formula by the number of its row
-(`Gen.Alias.formula21`, say), and one formula has a different number in each table that holds it: the formula of `+alias`
+One formula has a different number in each table that holds it: the formula of `+alias`
 is one row of table `Alias` and another row of table `OptimizeOnce`, where it is a callee.  The numbers move whenever
 the pill is rebuilt.  So each formula is named here by the row of its arm in the arm's own table
 (`Gen.Alias.«s5/alias/$».row`, a generated name that does not move), the generated theorem `alias_formula` turns that
@@ -71,8 +54,8 @@ theorem at_same (P : Noun → Prop) {F G : Noun} (e : F = G) (h : P F) : P G := 
 /-! ## The context of the optimizer's gates is the pill's core `optimizeContext` -/
 
 set_option maxRecDepth 100000 in
-/-- What the bell of `+optimize` knows of its context holds at `optimizeContext`. -/
-theorem optimizeContext_optimize_fits : fits Gen.Optimize.store Gen.Optimize.optimize_context optimizeContext := by unfold optimizeContext; prove_fits
+/-- What the bell of `+optimize-ssa` knows of its context holds at `optimizeContext`. -/
+theorem optimizeContext_optimize_fits : fits Gen.Optimize.store Gen.Optimize.optimize_ssa_context optimizeContext := by unfold optimizeContext; prove_fits
 
 set_option maxRecDepth 100000 in
 /-- What the bell of `+optimize-once` knows of its context holds at `optimizeContext`. -/
@@ -81,14 +64,23 @@ theorem optimizeContext_once_fits : fits Gen.OptimizeOnce.store Gen.OptimizeOnce
 /-- Layer two of the standard library under `optimizeContext`. -/
 theorem optimizeContext_layer2 : slot? 131071 optimizeContext = some Pill.layer2 := by unfold optimizeContext; kernel_rfl
 
-/-- The body of the arm `+optimize` under its `%fast` hint is the formula of the bell `s5/optimize/$`. -/
-theorem optFol_fol : optFol = Gen.Optimize.store.env Gen.Optimize.«s5/optimize/$».row.f := by
-  unfold optFol fastBody optA optimizeContext; kernel_rfl
+noncomputable def loopArm := (slot? 726 optimizeContext).getD (A 0)
+noncomputable def loopFol := plainBody loopArm
 
-/-! ## The link -/
+theorem loop_plain : PlainArm loopArm := by
+  unfold PlainArm plainBunt plainBody loopArm optimizeContext
+  kernel_rfl
 
-/-- **`+optimize` of the pill is `Total.optimizeH`**, from the links of the five arms at the pill's core, each on
-the function its owner linked it to.  The model side is proved (`optimizeG_passes`). -/
+theorem loopFol_fol : loopFol = Gen.Optimize.store.env Gen.Optimize.«s5/optimize-ssa/$».row.f := by
+  unfold loopFol plainBody loopArm optimizeContext; kernel_rfl
+
+theorem optFol_fol : optFol = Gen.Optimize.store.env Gen.Optimize.«s5/finish-ssa/$».row.f := by
+  unfold optFol plainBody optA optimizeContext; kernel_rfl
+
+set_option maxRecDepth 100000 in
+theorem optimizeContext_finish_fits : fits Gen.Optimize.store Gen.Optimize.finish_ssa_context optimizeContext := by
+  unfold optimizeContext; prove_fits
+
 theorem optimize_core_of (lib : Lib) (fuel sfuel : Nat) (s out : Straight (TreapMap Hoon.mugF))
     (h_mid : ∀ (b : BlM) (r : Bool × BlM), removeEmptyMiddleL fuel b = some r → ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C midFol (C (HoonMap.toNoun Blob.toNoun b) optimizeContext)) midFol =
@@ -106,12 +98,16 @@ theorem optimize_core_of (lib : Lib) (fuel sfuel : Nat) (s out : Straight (Treap
     (h_dea : ∀ (b : BlM) (l : List Nat) (r : BlM), removeDeadCodeC b l = some r → ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C deaFol (C (C (HoonMap.toNoun Blob.toNoun b) (listNoun A l)) optimizeContext)) deaFol =
         some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))
-    (h_swi : ∀ (b : BlM) (r : BlM), switchChainsC sfuel b = some r → ∀ (gul : Noun) (tr : Trace),
-      minkR lib gul tr (C swiFol (C (HoonMap.toNoun Blob.toNoun b) optimizeContext)) swiFol =
-        some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))
-    (hb : Opt.NoLti s.blocks) (h : Total.optimizeH fuel sfuel s = some out) :
-    nock (C optFol (C (Straight.toNoun s) optimizeContext)) optFol = some (Straight.toNoun out) := by
-  rw [← optimizeG_passes fuel sfuel s hb] at h
+    (hb : Opt.NoLti s.blocks) (h : optLoop fuel (Total.passesH sfuel) fuel s = some out) :
+    nock (C loopFol (C (Straight.toNoun s) optimizeContext)) loopFol = some (Straight.toNoun out) := by
+  have K := keepN_passesH sfuel
+  have hh : optLoopG (optOnceG (removeEmptyMiddleL fuel) aliasL trimGuardT removeDeadCodeC fuel)
+      fuel s = some out := by
+    rw [optLoopG_eq K _ (fun x hx => (optOnceG_congr K
+      (fun b h => removeEmptyMiddleL_eq fuel b h) (fun k b rev topo h => aliasL_eq sfuel k b rev topo h)
+      (fun b topo rev h => trimGuardT_eq b topo rev h) hdea_C x hx).trans
+      (optOnceG_eq K x hx (structLoop_keepI K))) fuel s hb]
+    exact h
   -- the link of `+optimize-once` at the row of its own table; its four callees are asked for at the rows that
   -- table `OptimizeOnce` gives them, and `at_same` reads each row from the goal
   have h_onc : ∀ (s : Straight (TreapMap Hoon.mugF)) (r : Bool × Straight (TreapMap Hoon.mugF)),
@@ -139,14 +135,27 @@ theorem optimize_core_of (lib : Lib) (fuel sfuel : Nat) (s out : Straight (Treap
         ∀ (gul : Noun) (tr : Trace),
         minkR lib gul tr (C F (C (C (HoonMap.toNoun Blob.toNoun b) (listNoun A l)) optimizeContext)) F =
           some (Tone.zero (HoonMap.toNoun Blob.toNoun r))) (by kernel_rfl) h_dea
-  -- the link of `+optimize`; `+optimize-once` and `+switch-chains` are asked for at the rows of table `Optimize`
-  rw [optFol_fol, Gen.Optimize.optimize_formula]
+  rw [loopFol_fol, Gen.Optimize.optimize_ssa_formula]
   refine nock_of_minkR
-    (Gen.Optimize.«s5/optimize».link lib optimizeContext_optimize_fits _ _ fuel s ?_ ?_ out h (A 0) [])
+    (Gen.Optimize.«s5/optimize-ssa».link lib optimizeContext_optimize_fits _ fuel s ?_ out hh (A 0) [])
   · exact at_same (fun F => ∀ (s : Straight (TreapMap Hoon.mugF)) (r : Bool × Straight (TreapMap Hoon.mugF)),
       optOnceG (removeEmptyMiddleL fuel) aliasL trimGuardT removeDeadCodeC fuel s = some r →
       ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C F (C s.toNoun optimizeContext)) F =
         some (Tone.zero (C (flag r.1) r.2.toNoun))) (by kernel_rfl) h_onc
+
+theorem finish_core_of (lib : Lib) (sfuel : Nat) (s out : Straight (TreapMap Hoon.mugF))
+    (h_swi : ∀ (b : BlM) (r : BlM), switchChainsC sfuel b = some r → ∀ (gul : Noun) (tr : Trace),
+      minkR lib gul tr (C swiFol (C (HoonMap.toNoun Blob.toNoun b) optimizeContext)) swiFol =
+        some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))
+    (hb : Opt.NoLti s.blocks) (h : finishG (Total.passesH sfuel).switch s = some out) :
+    nock (C optFol (C s.toNoun optimizeContext)) optFol = some out.toNoun := by
+  have hh : finishG (switchChainsC sfuel) s = some out := by
+    unfold finishG
+    rw [switchChainsC_eq sfuel s.blocks hb]
+    exact h
+  rw [optFol_fol, Gen.Optimize.finish_ssa_formula]
+  refine nock_of_minkR
+    (Gen.Optimize.«s5/finish-ssa».link lib optimizeContext_finish_fits _ s ?_ out hh (A 0) [])
   · exact at_same (fun F => ∀ (b : BlM) (r : BlM), switchChainsC sfuel b = some r → ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C F (C (HoonMap.toNoun Blob.toNoun b) optimizeContext)) F =
         some (Tone.zero (HoonMap.toNoun Blob.toNoun r))) (by kernel_rfl) h_swi
@@ -223,17 +232,18 @@ theorem switch_core (lib : Lib) (sfuel : Nat) (b : BlM) (r : BlM) (hr : switchCh
   rw [show swiFol = _ from Gen.SwitchChains.switch_chains_formula]
   exact Gen.SwitchChains.«s5/switch-chains».link lib optimizeContext_switch_fits sfuel b optimizeContext_layer2 optimizeContext_layer1 r hr gul tr
 
-/-- **`OptimizeLinkOnValidInput`** (the link of `+optimize` asked only of a straight with `Total.OptOK`),
-with no premise: `optimize_core_of` at the pill's library `libP` and the links of the five arms at the pill's
-core.  A straight with `OptOK` has no `%lti` in its blocks (`Fast.noLti_of_ok`). -/
-theorem _root_.Formalization.Link.optimizeLinkOnValidInput : OptimizeLinkOnValidInput :=
-  fun fuel sfuel s out hok h =>
-    let lib := Formalization.SkaModel.Glue.libP
-    optimize_core_of lib fuel sfuel s out (middle_core lib fuel) (alias_core lib) (trim_core lib)
-      (dead_core lib) (switch_core lib sfuel) (Fast.noLti_of_ok hok) h
+theorem optimize_ssa_link (fuel sfuel : Nat) (s out : Straight (TreapMap Hoon.mugF))
+    (hb : Opt.NoLti s.blocks) (h : optLoop fuel (Total.passesH sfuel) fuel s = some out) :
+    nock (C loopFol (C s.toNoun optimizeContext)) loopFol = some out.toNoun :=
+  let lib := Formalization.SkaModel.Glue.libP
+  optimize_core_of lib fuel sfuel s out (middle_core lib fuel) (alias_core lib) (trim_core lib)
+    (dead_core lib) hb h
 
-/-- **The link of `+optimize`** as the gate of `+poke` needs it, with no premise. -/
-theorem _root_.Formalization.Link.optimizeLink : OptimizeLink := optimizeLink_of_valid_input optimizeLinkOnValidInput
+theorem finish_ssa_link (sfuel : Nat) (s out : Straight (TreapMap Hoon.mugF))
+    (hb : Opt.NoLti s.blocks) (h : finishG (Total.passesH sfuel).switch s = some out) :
+    nock (C optFol (C s.toNoun optimizeContext)) optFol = some out.toNoun :=
+  let lib := Formalization.SkaModel.Glue.libP
+  finish_core_of lib sfuel s out (switch_core lib sfuel) hb h
 
 end Gate
 end Link

@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunHintDyn
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -43,10 +44,10 @@ set_option maxHeartbeats 1600000 in
 /-- **From a `next` `nq`: `+past` for `h`, the run of `h` toward the empty need and the target, `+copy`.**
 What is handed back is what a call toward `nq` hands back; with a product of `h` the code goes on as from
 `nq`, about the same noun: the product is dropped. -/
-theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem drop_tail {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rh : CGoalL LS → List Nat → CMS TM (NextL LS)) (h : Nomm)
-    (hh : RunLawNGA ans gul (Ents E) pre rh env code h) {region : List Nat}
+    (hh : NextOn project ans gul (Ents E) pre rh env code h) {region : List Nat}
     {s1 s5 s6 sb : GenSf TM} {nq nf nt nex : NextL LS}
     (hp1 : pre s1) (ok1 : StOK s1) (G1 : GoalN s1 nq.laz nq.th) (g1 : Ents E s1 nq.laz)
     (S1 : StatPre s1 (CGoalL.next nq.laz nq.th) region)
@@ -54,7 +55,7 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h6 : rh (CGoalL.next (ofSure Sure.bunt) nf.th) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nf.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN s1 sb nq.laz nq.th region nex ∧ Ents E sb nex.laz ∧
-    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (nq.laz :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) →
       RidersApart ((nq.laz, A 0, whole) :: rs) →
       OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code h subj →
@@ -98,8 +99,8 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     trivial rfl trivial g5 hride hp5 h6 h7 (fun _ => rfl)
     (fun _ r hr => by simp [Sure.bunt, flattenNeed] at hr)
   refine ⟨hpb, PP, gb, ?_⟩
-  intro σ w subj rs fuel f hW hN hRA hO hF hR hSome
-  obtain ⟨fc, fP, hT⟩ := EQT w subj rs fuel f hW hN hRA hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hO hF hR hSome
+  obtain ⟨fc, fP, hT⟩ := EQT w argD rs fuel f hW hN hRA hO hF hR hSome
   refine ⟨fc, ?_⟩
   have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
       RunSpec.blur (match nommA libT gul ans fuel w.trace subj h with
@@ -212,11 +213,11 @@ def hintDropR (cod : Bell → Option Bool) (rh rq : CGoalL LS → List Nat → C
   copyL nexToke nexFol.laz
 
 /-- **(HINT-DROP)** toward a goal with a need, from the steps of the run. -/
-theorem drop_coreN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem drop_coreN {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
     (hd : hintDynamic tag = false)
-    (hh : RunLawNGA ans gul (Ents E) pre rh env code h) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hh : NextOn project ans gul (Ents E) pre rh env code h) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s5 s6 sb : GenSf TM} {nq nf nt nex : NextL LS}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
     (hS : StatPre sa (CGoalL.next laz th) region)
@@ -225,12 +226,12 @@ theorem drop_coreN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h6 : rh (CGoalL.next (ofSure Sure.bunt) nf.th) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nf.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨hp1, Pq, Eq, g1⟩ := hq laz th region sa s1 nq hrq hpa hok hG hg hS
   obtain ⟨hpb, Pp, gb, ET⟩ := drop_tail (gul := gul) env code hpre hE rh h hh hp1 Pq.ok Pq.goalN g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB) h5 h6 h7
   refine ⟨hpb, Pq.then Pp, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ n =>
@@ -241,17 +242,17 @@ theorem drop_coreN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     have hh' := hinted_hintD env.cod tag h q body
     refine drop_eq w code n sa s1 sb tag h q body hd (CGoalL.next laz th) nq nex subj f rs hSome ?_
     intro hSh
-    obtain ⟨fc, hE1⟩ := ET w subj rs n f hW1 hN1 hA1 hO.pred hFh.1
+    obtain ⟨fc, hE1⟩ := ET w argD rs n f hW1 hN1 hA1 hO.pred hFh.1
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).1) (hR r hr)) hSh
-    exact ⟨fc, hE1, fun hSq => Eq w subj rs n fc hW hN hRA hLA hO.pred hFh.2
+    exact ⟨fc, hE1, fun hSq => Eq w argD rs n fc hW hN hRA hLA hO.pred hFh.2
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).2) (hR r hr)) hSq⟩
 
 /-- **(HINT-DROP) toward a goal without a need** (`%done`, `%pick`), from the steps of the run. -/
-theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem drop_coreF {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
     (hd : hintDynamic tag = false)
-    (hh : RunLawNGA ans gul (Ents E) pre rh env code h) (hq : RunLawGA ans gul (Ents E) pre rq env code q)
+    (hh : NextOn project ans gul (Ents E) pre rh env code h) (hq : FlatOn project ans gul (Ents E) pre rq env code q)
     {goal : CGoalL LS} {region : List Nat} {sa s1 s5 s6 sb : GenSf TM} {nq nf nt nex : NextL LS}
     (hflat : Flat goal) (hpa : pre sa) (hok : StOK sa) (hG : GoalOK sa goal) (hS : StatPre sa goal region)
     (hrq : rq goal region sa = some (nq, s1))
@@ -259,12 +260,12 @@ theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h6 : rh (CGoalL.next (ofSure Sure.bunt) nf.th) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nf.laz) s6 = some (nex, sb)) :
     pre sb ∧ Post sa sb goal region nex ∧
-      RunEqA ans gul env code (Nomm.n11d tag h q body) goal sa sb nex ∧ Ents E sb nex.laz := by
+      FlatEqOn project ans gul env code (Nomm.n11d tag h q body) goal sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨hp1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpa hok hG hS
   obtain ⟨hpb, Pp, gb, ET⟩ := drop_tail (gul := gul) env code hpre hE rh h hh hp1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB) h5 h6 h7
   refine ⟨hpb, Pq.then Pp, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hD hO hF hR hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ n =>
@@ -288,9 +289,9 @@ theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     have hh' := hinted_hintD env.cod tag h q body
     refine drop_eq w code n sa s1 sb tag h q body hd goal nq nex subj f rs hSome ?_
     intro hSh
-    obtain ⟨fc, hE1⟩ := ET w subj rs n f hW1 hN1 hA1 hO.pred hFh.1
+    obtain ⟨fc, hE1⟩ := ET w argD rs n f hW1 hN1 hA1 hO.pred hFh.1
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).1) (hR r hr)) hSh
-    exact ⟨fc, hE1, fun hSq => Eq w subj rs n fc hW hN hRA hD hO.pred hFh.2
+    exact ⟨fc, hE1, fun hSq => Eq w argD rs n fc hW hN hRA hD hO.pred hFh.2
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).2) (hR r hr)) hSq⟩
 
 /-- The model of `$` at a hint without a frame whose formula is not safe, `mono` `|`. -/

@@ -20,6 +20,7 @@ proofs/Model/Hoon/Treap.lean
 proofs/Model/Ska/AxeIn.lean
 proofs/Model/Ska/BakeNeed.lean
 proofs/Model/Ska/CoerceLazy.lean
+proofs/Model/Ska/WorkerCoerce.lean
 proofs/Model/Ska/CoerceSoft.lean
 proofs/Model/Ska/CoerceSoftArm.lean
 proofs/Model/Ska/CollapseSpecSoft.lean

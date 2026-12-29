@@ -20,7 +20,7 @@ Hoon's treaps), `H := Unit` (`jets-hot` is `~`: `%jets` is not issued).
   `code` is `(map bell [nomm pure total])`: the nomm and the flags of the model's code entries (`codeNoun`);
   `calls` and `seek` are the other two fields of the model's code entries, one map each; `memo` and `vars` are
   the model's.
-* `comp-cache` (Hoon 3131) `[nary mono sccs inl sure]`: `cacheNoun`.
+* `comp-cache` (Hoon 3126) `[nary mono sccs inl reads live plans]`: `cacheNoun`.
 
 **`stNoun` is injective on states with `OkX`** (`stNoun_inj`): the state and the `pend` slot are read off the
 noun.  **`dec cr`** is the state `st` with `OkX` such that `cr` is `[b2 b6 (stNoun st pend) lib]` for a `pend`
@@ -83,11 +83,11 @@ theorem code_inj {c c' : FinMap Bell (VarEntry FinMap)}
 /-- **The noun of the state is injective on states with `OkX`**: the state and the `pend` slot are read off it. -/
 theorem stNoun_inj {a b : SX} {pa pb : Noun} (ha : OkX a) (hb : OkX b) (h : stNoun a pa = stNoun b pb) :
     a = b ∧ pa = pb := by
-  obtain ⟨⟨am, ac, av⟩, ⟨⟨ar, aco, ab, aa, an⟩, acl⟩, ah, ⟨amo, ana, asc, ⟨asu, ain⟩⟩⟩ := a
-  obtain ⟨⟨bm, bc, bv⟩, ⟨⟨br, bco, bb, ba, bn⟩, bcl⟩, bh, ⟨bmo, bna, bsc, ⟨bsu, bin⟩⟩⟩ := b
+  obtain ⟨⟨am, ac, av⟩, ⟨⟨ar, aco, ab, aa, an⟩, acl⟩, ah, ⟨amo, ana, asc, ⟨asu, ain, alive, aplans⟩⟩⟩ := a
+  obtain ⟨⟨bm, bc, bv⟩, ⟨⟨br, bco, bb, ba, bn⟩, bcl⟩, bh, ⟨bmo, bna, bsc, ⟨bsu, bin, blive, bplans⟩⟩⟩ := b
   simp only [stNoun, longNoun, jetsNoun, cacheNoun, Noun.cell.injEq] at h
   obtain ⟨-, ⟨⟨hroot, hcore, hbatt, harms, hpend, hcole, -⟩, hm, hc1, hc2, hv, hc3⟩, -, hna, hmo, hsc, hin,
-    hsu⟩ := h
+    hsu, hlive, hplans⟩ := h
   have ecode : ac = bc := code_inj hc1 hc2 hc3
   subst ecode
   have ecole : acl = bcl := toNoun_inj' Ring.toNoun_inj hcole
@@ -98,12 +98,14 @@ theorem stNoun_inj {a b : SX} {pa pb : Noun} (ha : OkX a) (hb : OkX b) (h : stNo
   have esc : asc = bsc := toNoun_inj' (fun _ _ e => setNoun_inj e) hsc
   have ein : ain = bin := toNoun_inj' (fun _ _ e => nomm_inj e) hin
   have esu : asu = bsu := toNoun_inj' (fun _ _ e => Formalization.Link.NeedOrd.toNoun_inj_iff.1 e) hsu
+  have elive : alive = blive := toNoun_inj' (fun _ _ e => setNoun_inj e) hlive
+  have eplans : aplans = bplans := toNoun_inj' (fun _ _ e => Formalization.Link.NeedOrd.toNoun_inj_iff.1 e) hplans
   have en : an = bn := ha.new.trans hb.new.symm
   have eroot : ar = br := toNoun_inj' (fun _ _ e => setNoun_inj e) hroot
   have ecore : aco = bco := toNoun_inj' (fun _ _ e => setNoun_inj e) hcore
   have ebatt : ab = bb := toNoun_inj' (fun _ _ e => setNoun_inj e) hbatt
   have earms : aa = ba := toNoun_inj' (fun _ _ e => setNoun_inj e) harms
-  subst ecole em ev ena emo esc ein esu en eroot ecore ebatt earms
+  subst ecole em ev ena emo esc ein esu elive eplans en eroot ecore ebatt earms
   exact ⟨rfl, hpend⟩
 
 /-! ## The bridge -/
@@ -178,10 +180,12 @@ def corB2 : Noun := match cor with | Noun.cell h _ => h | Noun.atom _ => A 0
 def corB6 : Noun := match cor with | Noun.cell _ (Noun.cell h _) => h | _ => A 0
 def corLib : Noun := match cor with | Noun.cell _ (Noun.cell _ (Noun.cell _ t)) => t | _ => A 0
 
-/-- The bunt `state-0`: `[%0 [[~ ~ ~ ~ ~ ~ ~] ~ ~ ~ ~ ~] ~ ~ ~ ~ ~ ~]`. -/
+/-- Empty jets and empty compiler cache both have seven fields. -/
+def sevenEmpty : Noun :=
+  C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))
+
 def bunt0 : Noun :=
-  C (A 0) (C (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))
-    (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))
+  C (A 0) (C (C sevenEmpty (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))) (C (A 0) sevenEmpty))
 
 /-- **The pill's `cor` around its state**: axis 14 is the bunt `state-0`. -/
 theorem cor_parts : cor = C corB2 (C corB6 (C bunt0 corLib)) := by
@@ -206,7 +210,7 @@ theorem stNoun_empty : stNoun (emptyN ()) (A 0) = bunt0 := by
     fun f => toNoun_of_none (fun _ => rfl)
   have em : memoNoun (Treap.empty : Memo FinMap) = A 0 := e _
   have ec : codeNoun (Treap.empty : FinMap Bell (VarEntry FinMap)) = A 0 := toNoun_of_none (fun _ => rfl)
-  simp only [stNoun, longNoun, jetsNoun, cacheNoun, emptyN, Regs.empty, jugNoun_empty, em, ec, e, backNoun_empty, bunt0]
+  simp only [stNoun, longNoun, jetsNoun, cacheNoun, emptyN, Regs.empty, jugNoun_empty, em, ec, e, backNoun_empty, bunt0, sevenEmpty]
 
 /-- **`hd0`: the pill's inner core reads as the empty state of the model.** -/
 theorem bridge_hd0 : bridge.dec cor = some (emptyN ()) :=

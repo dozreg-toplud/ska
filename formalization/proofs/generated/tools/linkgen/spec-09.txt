@@ -18,7 +18,7 @@
 's6/comp/$/sound/$@with-code': dict(row='s6/comp/$/sound/$', hoon='sound', model='soundFar', partial=True, recursive=False,
     binders='(code : CodeTab) (nom : Nomm) (ned : NeedOrd)', sample='(C nom.toNoun ned.toNoun)', call='soundFar code.nomm 3 nom ned',
     imports=['proofs.Model.Ska.SoundFar', 'proofs.Link.Molds.CodeTab'], open='intro r he gul tr',
-    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h_code : slot? 244 ctx = some (codeTabNoun code))']),
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(h_code : slot? 120 ctx = some (codeTabNoun code))']),
 # `+past-if` on the code table: the model `pastIfL` with `+sound` as `sndOf code.nomm` (a crash of `+sound`
 # read as `|`, proofs/Model/Ska/SoundFar.lean 77).  ONE premise
 # `h_snd`: `+sound` does not crash at the call the Hoon makes, on the branch where it makes it (the look set small);
@@ -37,7 +37,7 @@
           # `+ent-ne` at the entry that the arm builds, its look set as the case has it
           '(have h_ne := fun (c : Noun) (hc : fits store ent_ne_context c) (o : Nat) (r2 : LazyEnt S) (gul : Noun) (tr : Trace) (h : Lazy.entNe ⟨o, [], ⟨ned, lok⟩⟩ = some r2) => «s6/comp/$/ent-ne».link lib hc ⟨o, [], ⟨ned, lok⟩⟩ r2 h gul tr; simp only [lazyEntNoun_mk, sureNoun_eq, hln, listNoun] at h_ne)'),
     alts=['(link_rw (h_ne) (first | assumption | prove_fits! | prove_fits_door!))'],
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 24 pay = some (codeTabNoun code))',
           '(h_snd : HoonSet.small nex.laz.sure.lok = true → (soundFar code.nomm 3 nom (needToOrd nex.laz.sure.ned)).isSome = true)']),
 # `+walk-lazy`, the bell that `+kern` calls.  The four bells are numbered in the order of the dump, which moves with the
 # pill (master: #1 kern, #2 mede, #3 lerf, #4 collapse-lazy-atom; the pill of the cape fix: #1 lerf, #2

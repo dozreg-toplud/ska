@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunHintDrop
 import proofs.Sound.Run.RunMeanMono
 import proofs.Sound.Run.RunBornTail
@@ -121,12 +122,12 @@ set_option maxHeartbeats 3200000 in
 /-- **(MEAN) with a constant** (sub-form 2), toward a goal with a need, from the steps of its run.  The trap formula
 runs toward the empty need; the bracket of the hinted formula is between `%hcp n` and `%hce n`; the frame of the code
 is `[%meac n]` where the plain interpreter has `[%mean trap]`. -/
-theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem konst_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code) (hc : CodeOK libT code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (n body : Noun) (k : Option Noun)
     (hk : meanKonst env b = some n)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 s5 s6 sb : GenSf TM}
     {n1 nf nb nt nex : NextL LS} {epil prol : Nat}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
@@ -139,7 +140,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (h6 : rp (CGoalL.next (ofSure Sure.bunt) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
@@ -163,7 +164,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun _ r hr => by simp [Sure.bunt, flattenNeed] at hr)
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ m =>
@@ -177,7 +178,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have hFh := hF.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred hFh.1
+    obtain ⟨fc, fP, hT⟩ := EQT w argD rs m f hW hN hRA hO.pred hFh.1
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans m w.trace subj p with
@@ -214,7 +215,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           nommA_blur_top hO m w.trace subj q _ _ (by rw [hfrE, hO.frm])
         have hSq' : (nommA libT gul ans m ((Tag.meac, n) :: w.trace) subj q).isSome = true := by
           rw [blur_isSome hbl]; exact hSq
-        obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meac, n) :: t) (fun _ => True) subj rs m fc
+        obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meac, n) :: t) (fun _ => True) argD rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
           (fun m' _ => by simp [execPole, localPole])
           hW (traceG_mean hfrE hW.good) hN hRA hLA hO.pred hFh.2 hH (fun _ _ _ => trivial) hSq'
@@ -253,11 +254,11 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         exact hB.trans (blur_match hbl fun v => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs)
 
 /-- **(RUN) at `%mean` with a constant toward a goal with a need, `mono` `|`.** -/
-theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem konst_nextS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code) (hc : CodeOK libT code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (n body : Noun) (k : Option Noun) (hk : meanKonst env b = some n)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (meanKonstS snd rp rq p q b n body) env code (Nomm.mean p b q body k) := by
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
+    NextOn project ans gul (Ents E) (EnvIf Ev env.need) (meanKonstS snd rp rq p q b n body) env code (Nomm.mean p b q body k) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold meanKonstS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h

@@ -22,14 +22,9 @@ import proofs.generated.Link.RunTrap.FirstFact.P20
 import proofs.generated.Link.RunTrap.FirstFact.P21
 import proofs.generated.Link.RunTrap.FirstFact.P22
 import proofs.generated.Link.RunTrap.FirstFact.P23
-import proofs.generated.Link.RunTrap.FirstFact.P24
-import proofs.generated.Link.RunTrap.FirstFact.P25
-import proofs.generated.Link.RunTrap.FirstFact.P26
-import proofs.generated.Link.RunTrap.FirstFact.P27
-import proofs.generated.Link.RunTrap.FirstFact.P28
 
 /-
 The first facts of the arms of the table `RunTrap`: this file imports them all.  The pieces they share are in
-`FirstFact/Defs.lean`, the first facts in `FirstFact/P0.lean` .. `FirstFact/P28.lean` (those of 8 bells each).
+`FirstFact/Defs.lean`, the first facts in `FirstFact/P0.lean` .. `FirstFact/P23.lean` (those of 8 bells each).
 Written by the link script proofs/generated/tools/linkgen/firstfact.py; do not edit.
 -/

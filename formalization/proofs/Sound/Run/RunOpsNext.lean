@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunCollapseLaw
 import proofs.Sound.Run.RunForl
 import proofs.Sound.Run.RunMono
@@ -123,16 +124,16 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
 `RunInc.lean` toward a need): from the state `s3` that holds the block, which `sa` was brought to by steps that
 together are a call toward the goal's need.  The run of the code handed back is the run of `p` and then the run of
 `s3` from the block with the product in `rA`. -/
-theorem oneB_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop}
+theorem oneB_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop}
     {E : GenSf TM → Req → Prop}
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p)
     (region : List Nat) {sa s3 sb : GenSf TM} {laz : Lazy LS} {th : Jmp}
     (rA ob : Nat) (Pq : PostN sa s3 laz th region ⟨ofSure (lazyReg rA), jmp0 ob⟩) (hp3 : pre s3)
     {nex : NextL LS}
     (h : rp (CGoalL.next (ofSure (lazyReg rA)) (jmp0 ob)) region s3 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧ Ents E sb nex.laz ∧
-    ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+    ∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat) (f : Form),
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj →
       (∀ r ∈ rs, ridesOn env.cod p r.1 r.2.1 = true) →
@@ -144,7 +145,7 @@ theorem oneB_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨hpb, Pp, Ep, gb⟩ := hp _ _ region _ sb nex h hp3 Pq.ok Pq.goalN (Ents.ofSure E _ _)
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpb, Pq.then Pp, gb, ?_⟩
-  intro σ w subj rs n f hW hN hRA hO hFp hR hSp
+  intro σ w argD subj rs n f hW hN hRA hO hFp hR hSp
   have hW1 : WOld w s3 (ofSure (lazyReg rA) :: rs.map (·.1)) := WOld.post Pq hW
   have hN1 : NeedsOK s3 (rs.map (·.1)) :=
     fun l hl => ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) Pq.re_le,
@@ -157,7 +158,7 @@ theorem oneB_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · omega
     · exact hh b hb x h1 hx'
   have hL1 : LabApart s3 (ofSure (lazyReg rA)) (ridersE rs ++ w.frames) := fun e he => by cases he
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO hFp hR hSp
+  obtain ⟨f1, hpE⟩ := Ep w argD rs n f hW1 hN1 hA1 hL1 hO hFp hR hSp
   exact ⟨f1, hpE⟩
 
 /-- A rider whose noun lacks a part that its sure part names: the run from a block crashes on entry. -/
@@ -584,10 +585,10 @@ set_option maxHeartbeats 1600000 in
 `pro` at the block `t` of the goal's need (`+collapse-lazy-atom`, or a new register for a need that asks
 nothing): the block `[~ [%inc arg pro]~ %hop t]` and `p` toward `arg` at it.  From the law of `p` toward
 `%next`. -/
-theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem four_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p)
     (region : List Nat) {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} (pro t : Nat)
     (P1 : PostN sa s1 laz th region ⟨ofSure ⟨Need.this pro, HoonSet.empty⟩, jmp0 t⟩) (hp1 : pre s1)
     (R1 : ∀ {σ : Type} (w : World σ) (n : Nat) (rs : List Rider),
@@ -598,7 +599,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     {nex : NextL LS}
     (h : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) (jmp0 s1.g.bo)) region
       (emitS (reS s1) ⟨[], [Pole.inc s1.g.re pro], Termin.hop (jmp0 t)⟩) = some (nex, sb)) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n4 p) laz th sa sb nex ∧
+    pre sb ∧ PostN sa sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n4 p) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   have hok1 := P1.ok
   have G1 := P1.goalN
@@ -675,7 +676,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region s1.g.re s1.g.bo (P1.then Pq)
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hFp := hF.four
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -687,7 +688,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         | Noun.atom a => some (Tone.zero (A (a + 1))) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
+  obtain ⟨f1, hpE⟩ := RUN w argD rs n f hW hN hRA hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   refine ⟨whole, ?_⟩
   show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
@@ -988,10 +989,10 @@ set_option maxHeartbeats 1600000 in
 /-- **`[%3 p]` toward a goal with a need that asks something** (Hoon lines 4212 to 4220), after the step of
 `+collapse-lazy-atom` that made the one register `r` at the block `o`: the blocks of `+forl`, the block
 `[~ ~ %clq r' if0 if1]`, and `p` toward `r'` at it.  From the law of `p` toward `%next`. -/
-theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem three_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p)
     (region : List Nat) {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} (r o : Nat)
     (P1 : PostN sa s1 laz th region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩) (hp1 : pre s1)
     (R1 : ∀ {σ : Type} (w : World σ) (n : Nat) (rs : List Rider),
@@ -1003,7 +1004,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h : rp (CGoalL.next (ofSure (lazyReg (forlS s1 r o).g.re)) (jmp0 (forlS s1 r o).g.bo)) region
       (emitS (reS (forlS s1 r o)) ⟨[], [], Termin.clq (forlS s1 r o).g.re (jmp0 (s1.g.bo + 1))
         (jmp0 (s1.g.bo + 2))⟩) = some (nex, sb)) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n3 p) laz th sa sb nex ∧
+    pre sb ∧ PostN sa sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n3 p) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   have hok1 := P1.ok
   have G1 := P1.goalN
@@ -1107,7 +1108,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next (gul := gul) env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hFp := hF.three
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -1116,7 +1117,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       tbind (nommA libT gul ans n w.trace subj p) fun x => some (Tone.zero (wut x)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
+  obtain ⟨f1, hpE⟩ := RUN w argD rs n f hW hN hRA hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   refine ⟨whole, ?_⟩
   show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
@@ -1533,10 +1534,10 @@ set_option maxHeartbeats 3200000 in
 one register `r` at the block `o`: the blocks of `+forl`, the block `[~ ~ %eqq r-p r-q if0 if1]`, `q` toward
 `r-q` at it, `+past`, `p` toward `r-p`, `+copy`.  The two registers are below `re-gen` of the state `s1` after
 `+collapse-lazy-atom`: `pairB_core` is taken from `s1` with `re-gen` set back. -/
-theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem five_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {sa s1 s4 s5 s6 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} (r o : Nat)
     (hok : StOK sa) (hG : GoalN sa laz th) (hst : StatPre sa (CGoalL.next laz th) region)
     (PC : PostN (reS (reS sa)) s1 laz th region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩) (hp1 : pre s1)
@@ -1552,7 +1553,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg sa.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n5 p q) laz th sa sb nex ∧
+    pre sb ∧ PostN sa sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n5 p q) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   have hok1 := PC.ok
   have G1 := PC.goalN
@@ -1753,7 +1754,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           show sa.g.re ≤ x
           omega)))), ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -1770,7 +1771,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         fun l hl => ((hW.frames e he).2 y hy).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   have hNB : NeedsOK (rew s1 sa.g.re) (rs.map (·.1)) :=
     fun l hl => ⟨(hN l hl).1, fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) hbo1⟩
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hWB hNB hRA1 hO.pred hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w argD rs n f hWB hNB hRA1 hO.pred hFp hFq
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).1)
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).2) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)
@@ -2028,10 +2029,10 @@ set_option maxHeartbeats 1600000 in
 to 4269: `+collapse-lazy-atom` handed back `~`): the block `[~ [%equ r-p r-q]~ %hop then]`, `q` toward `r-q` at
 it, `+past`, `p` toward `r-p`, `+copy`.  The block reads the two registers and jumps to the goal's target; the
 answer of the comparison is not kept. -/
-theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem five_next_none {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {sa s4 s5 s6 sb : GenSf TM} {laz : Lazy LS} {th : Jmp}
     (hok : StOK sa) (hps : pre sa) (hG : GoalN sa laz th) (hn : noneEquivalentL laz = true)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -2041,7 +2042,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg sa.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n5 p q) laz th sa sb nex ∧
+    pre sb ∧ PostN sa sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n5 p q) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨ta, tt⟩ := th
   have hta : ta = [] := hG.th_args
@@ -2174,7 +2175,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
           (fun r hr => by cases hr))).unsure hn
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -2185,7 +2186,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
   have hRA1 : RidersApart rs := (List.pairwise_cons.1 hRA).2
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW.tail hN hRA1 hO.pred hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w argD rs n f hW.tail hN hRA1 hO.pred hFp hFq
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).1)
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).2) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)

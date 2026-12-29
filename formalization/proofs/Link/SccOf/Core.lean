@@ -6,7 +6,7 @@ import proofs.Link.Analysis.CompTarjanLink
 The constants `sccCore`, `sccArmN`, `sccBat`, `sccMiss`, `sccGetF`, `sccTestF`, `sccHitF`,
 their `kernel_rfl` facts, `sccBat_eq` and `sccBat_run`.  `scoLib` is the library of the compiler's core `Pill.cor`.
 
-The arm `6111` of the core `sccCore` (axis `7` of the library) is
+The arm `3055` of the core `sccCore` (axis `7` of the library) is
 `[7 [8 [1 bunt] [1 bat] 0 1] [11 [%fast [1 clue]] [0 1]]]`, and its battery `sccBat` (409 cells) is
 `[8 get [6 ?=(@ s) miss hit]]`.
 -/
@@ -21,8 +21,8 @@ def scoLib : Noun := match cor with | Noun.cell _ (Noun.cell _ (Noun.cell _ t)) 
 
 /-- The core of `+scc-of` (`..ride`): axis `7` of the library. -/
 def sccCore : Noun := (slot? 7 scoLib).getD (A 0)
-/-- The arm `6111` of `sccCore`. -/
-def sccArmN : Noun := (slot? 6111 sccCore).getD (A 0)
+/-- The arm `3055` of `sccCore`. -/
+def sccArmN : Noun := (slot? 3055 sccCore).getD (A 0)
 /-- The battery of the gate (409 cells). -/
 def sccBat : Noun := (slot? 109 sccArmN).getD (A 0)
 /-- The cache miss (373 cells). -/

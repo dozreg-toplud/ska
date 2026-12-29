@@ -2882,25 +2882,20 @@
 ::    do it in a fixed point loop, retrying shape collapses while accumulating
 ::    knowledge about the axes available outside of the branches.
 ::
-::    Compiling a pessimized version of a function, with the entire subject as a
-::    single argument, requires compiling the function normally, then compiling
-::    that function in pessimized mode, where code is emitted before each
-::    callsite to try to split the input subject for the callee and call the
-::    optimized version; the pessimized version of the callee is called if any
-::    of the checks fail.  That way optimized functions only ever call optimized
-::    functions, and pessimized functions try to enter optimized functions.
+::    Each function admits a whole subject and at most one worker layout.
+::    +input-plan follows aliases and edits locally. A call can use the
+::    worker when its virtual pairs cover that layout or +fits-local can
+::    justify the remaining projections. Packed subjects enter whole.
+::    +workers removes dead inputs only after call choices are fixed.
 ::
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 ::
 ::  Compilation flags. Uncomment to enable.
 ::
-::  Compute the input shapes of the compilation fixed point with +run-shape
-::  instead of +run with code emission dropped
+::  Keep the existing Steel subject depth for embedded Hoon jet bindings.
+::  Local summaries always use +run-shape.
 ::
 =/  dedicated-shape-pass  ~
-::  Debug: check that both agree on the final pass
-::
-:: =/  shape-check  ~
 ::  Debug: check the whole-tree shape collapse against the nested one
 ::
 :: =/  collapse-check  ~
@@ -3133,7 +3128,9 @@
       mono=(map bell straight)      ::  functions of their whole subject
       sccs=(map bell (set bell))    ::  strongly connected components
       inl=(map bell nomm)           ::  code with the small callees inlined
-      sure=(map bell need-ordered)  ::  what each reads first thing (+sure-of)
+      reads=(map bell need-ordered)
+      live=(map bell (set @uvre))   ::  original indices retained by each worker
+      plans=(map bell need-ordered) ::  layouts before argument pruning
   ==
 ::  Non-control-flow ops
 ::
@@ -3342,9 +3339,6 @@
 =>  +
 ::
 |%
-::  Compiles `func` with the root subject as a sole argument, plus its SCC
-::  including itself as N-ary functions
-::
 ::  The SCC of a bell: found before, or by Tarjan over the functions it
 ::  reaches whose SCCs are not found yet.
 ::
@@ -3499,354 +3493,176 @@
     [[%mean p b.nomm q body.nomm k.nomm] cache]
   ==
 ::
-++  compile-unary
-  ~%  %compile-unary  ..ride  ~
+::  Track input aliases, whole uses and edit spines.
++$  val-tree  $@(@ [val-tree val-tree])
++$  usage  [opn=(set @) whl=(set @) edt=(set @)]
+++  use-val
+  |=  [v=val-tree u=usage]
+  ^-  usage
+  ?^  v  $(v +.v, u $(v -.v))
+  ?:  =(0 v)  u
+  u(whl (~(put in whl.u) v))
+::
+++  open-val
+  |=  [v=val-tree u=usage edit=?]
+  ^-  [[val-tree val-tree] usage]
+  ?^  v  [v u]
+  ?:  =(0 v)  [[0 0] u]
+  =.  opn.u  (~(put in opn.u) v)
+  =?  edt.u  edit  (~(put in edt.u) v)
+  [[(mul 2 v) +((mul 2 v))] u]
+::
+++  join-val
+  |=  [l=val-tree r=val-tree u=usage]
+  ^-  [val-tree usage]
+  ?:  =(l r)  [l u]
+  ?.  ?&(?=(^ l) ?=(^ r))  [0 (use-val l (use-val r u))]
+  =^  a  u  $(l -.l, r -.r)
+  =^  b  u  $(l +.l, r +.r)
+  [[a b] u]
+::
+++  edit-val
+  |=  [v=val-tree ax=@ x=val-tree u=usage]
+  ^-  [val-tree usage]
+  ?:  =(1 ax)  [x u]
+  =^  [h=val-tree t=val-tree]  u  (open-val v u &)
+  ?:  =(%2 (cap ax))
+    =^  l  u  $(v h, ax (mas ax))
+    [[l t] u]
+  =^  r  u  $(v t, ax (mas ax))
+  [[h r] u]
+::
+++  use-nomm
+  |=  [n=nomm v=val-tree u=usage]
+  ^-  [val-tree usage]
+  ?-    n
+      [^ *]
+    =^  l  u  $(n -.n)
+    =^  r  u  $(n +.n)
+    [[l r] u]
+      [%0 *]
+    =/  ax  p.n
+    ?:  =(0 ax)  [0 u]
+    |-  ^-  [val-tree usage]
+    ?:  =(1 ax)  [v u]
+    =^  [h=val-tree t=val-tree]  u  (open-val v u |)
+    $(v ?:(=(%2 (cap ax)) h t), ax (mas ax))
+      [%1 *]  [0 u]
+      [%3 *]
+    =^  a  u  $(n p.n)
+    [0 (use-val a u)]
+      [%4 *]
+    =^  a  u  $(n p.n)
+    [0 (use-val a u)]
+      [%2 *]
+    =^  a  u  $(n p.n)
+    =^  b  u  $(n q.n)
+    [0 (use-val a (use-val b u))]
+      [%5 *]
+    =^  a  u  $(n p.n)
+    =^  b  u  $(n q.n)
+    [0 (use-val a (use-val b u))]
+      [%12 *]
+    =^  a  u  $(n p.n)
+    =^  b  u  $(n q.n)
+    [0 (use-val a (use-val b u))]
+      [%6 *]
+    =^  a  u  $(n p.n)
+    =^  b  u  $(n q.n)
+    =^  c  u  $(n r.n)
+    (join-val b c (use-val a u))
+      [%7 *]
+    =^  a  u  $(n p.n)
+    $(n q.n, v a)
+      [%10 *]
+    =^  a  u  $(n q.p.n)
+    =^  b  u  $(n q.n)
+    (edit-val b p.p.n a u)
+      [%11 *]
+    ?@  p.n  $(n q.n)
+    =^  a  u  $(n q.p.n)
+    $(n q.n, u (use-val a u))
+      [%mean *]
+    =^  a  u  $(n p.n)
+    $(n q.n, u (use-val v (use-val a u)))
+  ==
+::
+++  input-plan
+  |=  n=nomm
+  ^-  need-ordered
+  =/  [v=val-tree u=usage]  (use-nomm n 1 *usage)
+  =.  u  (use-val v u)
+  =/  a=@  1
+  =/  sib=@  0
+  |-  ^-  need-ordered
+  ?.  (~(has in opn.u) a)  [%this ~]
+  ?:  ?&  !=(1 a)
+          ?|  (~(has in whl.u) a)
+              ?&  !(~(has in edt.u) a)
+                  |((~(has in whl.u) sib) (~(has in opn.u) sib))
+              ==
+          ==
+      ==
+    [%this ~]
+  =/  h  (mul 2 a)
+  :-  $(a h, sib +(h))
+  $(a +(h), sib h)
+::
+++  offer-fits
+  |=  [v=lay n=need-ordered]
+  ^-  ?
+  ?@  -.n  &
+  ?@  v  |
+  &($(v -.v, n -.n) $(v +.v, n +.n))
+::
+::  The producer is open above this point. A missing split must
+::  be justified by the callee's own first reads or known input.
+++  fits-local
+  |=  [v=lay t=need-ordered sur=need-ordered k=sock]
+  ^-  ?
+  ?@  -.t  &
+  ?@  v  !(need-soft t sur k)
+  ?&  $(v -.v, t -.t, sur (hed-need-ord sur), k (hed:so k))
+      $(v +.v, t +.t, sur (tel-need-ord sur), k (tel:so k))
+  ==
+::
+++  worker-lay
+  |=  n=need-ordered
+  ^-  lay
+  ?@  -.n  %w
+  [$(n -.n) $(n +.n)]
+::
+++  compile-body
   |=  $:  func=bell
-          scc=(set bell)
           long-ska=_[=_code =_jets =_calls]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
+          mono=?
       ==
-  ^-  [[straight (map bell straight)] cache=comp-cache]
-  =/  args  +<
+  ^-  [straight comp-cache]
   %-  road-pure  |.
-  ::  Compile normally
-  ::
-  =^  n-ary-map=(map bell straight)  cache  (compile-scc-in +.args)
-  =/  comp  (comp scc long-ska jets-hot n-ary-map ~ func)
-  ::  Compile the pessimized version
-  ::
+  =/  comp  (comp long-ska jets-hot func)
+  =^  n=nomm  cache  (inlined func long-ska jets-hot cache)
   =|  gen=line-short
   =.  cache.gen  cache
-  ::  nothing is inlined into the function of the whole subject: a %mean
-  ::  trap is deferred in the n-ary functions only (+run), and a callee
-  ::  inlined here would push its traps whole
-  ::
-  =^  nex=next  gen
-    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~)
-  ::  Collapse the subject need to a single noun, finalize
-  ::
-  =^  [o=@uwoo sub=@uvre]  gen  (~(kerf comp gen) nex)
-  :_  cache.gen
-  :-  (~(to-straight comp gen) [%next [[this+sub ~] ~] ~ o])
-  n-ary-map
+  =.  mode.gen  %run
+  =^  plan  gen  (~(worker-plan comp gen) func)
+  =/  input=lay  ?:(mono %w (worker-lay plan))
+  =^  nex=next  gen  (~(run comp gen) mono n [%done ~] ~ input)
+  ?:  mono
+    =^  [o=@uwoo sub=@uvre]  gen  (~(kerf comp gen) nex)
+    =.  gen  ~(soft-done comp gen)
+    [(~(to-straight comp gen) [%next [[this+sub ~] ~] ~ o]) cache.gen]
+  ?>  ?=(^ less.func)
+  ?>  =(~ args.then.nex)
+  =/  o  there.then.nex
+  =^  ned=need  gen  (~(need-ord-alloc-regs comp gen) plan)
+  =/  bak=baked  (bake-need ned less.func)
+  =.  gen  (~(coerce-lazy comp gen) ned o laz.nex cape.less.func)
+  =.  gen  ~(soft-done comp gen)
+  =.  gen  (~(add-ops comp gen) o (turn imm.bak |=([r=@uvre v=*] [%imm v r])))
+  [(~(to-straight comp gen) [%next [[ned.bak ~] ~] ~ o]) cache.gen]
 ::
-++  compile-scc
-  ~%  %compile-scc  ..ride  ~
-  |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
-          jets-hot=jets-comp
-          cache=comp-cache
-      ==
-  ^-  [(map bell straight) cache=comp-cache]
-  =*  args  +<
-  (road-pure |.((compile-scc-in args)))
-::  The compilation proper, called directly for callees so that the whole
-::  recursion shares the entry's road
-::
-++  compile-scc-in
-  ~%  %compile-scc-in  ..ride  ~
-  |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
-          jets-hot=jets-comp
-          cache=comp-cache
-      ==
-  ^-  [(map bell straight) cache=comp-cache]
-  ?:  (levy ~(tap in scc) ~(has by nary.cache))
-    :_  cache
-    %-  ~(gas by *(map bell straight))
-    (turn ~(tap in scc) |=(b=bell [b (~(got by nary.cache) b)]))
-  ::  Only the subject shapes in .map-local are read by the loop, so the rest
-  ::  of the straight is a placeholder until the fixed point is reached, when
-  ::  the whole SCC is compiled once more with .done set, this time for real
-  ::
-  =|  map-local=(map bell straight)
-  ::  the callees of each member in the SCC
-  ::
-  =/  kids=(jug bell bell)
-    %-  ~(rep in scc)
-    |=  [m=bell acc=(jug bell bell)]
-    (~(put by acc) m (~(int in (~(gut by calls.long-ska) m ~)) scc))
-  ::  A function alone in its SCC that does not call itself needs no fixed
-  ::  point: the final pass computes its subject shape by itself
-  ::
-  =/  done=?  &(?=([* ~ ~] scc) !(~(has ju kids) n.scc n.scc))
-  ::  Compile one member against the shapes in .map-local, and against
-  ::  what the members read first thing (.sure.cache); produces whether its
-  ::  shape changed, or what it reads first thing (not used in the final
-  ::  pass).  .keep: the latter is left as it was found before (the final
-  ::  pass), or met with what was found before (a sweep)
-  ::
-  =/  member
-    ~%  %compile-scc-fn  ..ride  ~
-    |=  $:  b=bell
-            mode=scc-mode
-            keep=?
-            map-local=(map bell straight)
-            top=(map bell need-ordered)
-            cache=comp-cache
-        ==
-    ^-  [chg=? ray=(map bell straight) cache=comp-cache]
-    =/  done=?  ?=(%done mode)
-    ?>  ?=(^ less.b)
-    =/  comp  (comp scc long-ska jets-hot map-local top b)
-    =^  =nomm  cache  (inlined b long-ska jets-hot cache)
-    ::  Until the fixed point only the input shape is needed: from the
-    ::  shape-only traversal, or from the full compilation with code emission
-    ::  dropped.  The final pass compiles for real, emitting code right away.
-    ::
-    =|  gen=line-short
-    =.  cache.gen  cache
-    ::  Baking: the leaves of the shape inside what the bell knows of the
-    ::  subject are immediates loaded in the prologue, not arguments: .bak
-    ::  has the shape of the arguments and the registers to load, .ned-final
-    ::  the one the body's registers follow
-    ::
-    ::  .sur: what the function reads first thing (+sure-of)
-    ::
-    =*  res  $:  need-new=need-ordered
-                 laz=need-lazy
-                 ned-final=need
-                 bak=baked
-                 o=@uwoo
-                 sur=need-ordered
-             ==
-    ::
-    =^  ,res  gen
-      !@  dedicated-shape-pass
-        =.  mode.gen  ?:(done %run %drop)
-        =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
-        =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-          (~(collapse-shape comp gen) nex cape.less.b)
-        =/  bak=baked  (bake-need ned-final less.b)
-        =/  sur
-          (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
-        ::
-        [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]
-      ?.  done
-        =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
-        =/  shape
-          =/  collapsed=need-ordered
-            ?:  ?=(%must mode)  (laze-collapse l cape.less.b)
-            (laze-may l cape.less.b)
-          ::
-          (bake-need-ord collapsed less.b)
-        ::
-        :_  gen
-        [shape *need-lazy *need *baked `@uwoo`0 (sure-of sure.l cape.less.b)]
-      =.  mode.gen  %run
-      =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
-      =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-        (~(collapse-shape comp gen) nex cape.less.b)
-      ::
-      =/  bak=baked  (bake-need ned-final less.b)
-      =/  sur
-        (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
-      ::
-      [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]
-    ::
-    =.  cache  cache.gen
-    =/  was=(unit need-ordered)  (~(get by sure.cache) b)
-    ::  .keep: in the final pass what the sweeps found is left as it is; in
-    ::  a sweep it only shrinks (+meet-sure), so that the sweeps end
-    ::
-    =/  sur=need-ordered
-      ?~  was  sur
-      ?.  keep  sur
-      ?:  done  u.was
-      (meet-sure sur u.was)
-    =.  sure.cache  (~(put by sure.cache) b sur)
-    =/  moved=?  !=(sur (fall was [%none ~]))
-    ::  Debug assert of +run-shape correctenss
-    ::
-    =>  =*  dot  .
-        !@  shape-check  dot
-        ?.  done  dot
-        =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
-        =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
-        ~|  [%shape-mismatch b shape need-new]
-        ?>  =(shape need-new)
-        dot
-    ::
-    ::  Finalization: emit the subject deconsing code, coerce the subject to
-    ::  the pessimized shape if there is one, and renumber the registers
-    ::
-    =/  finish
-      ~%  %compile-scc-finish  ..ride  ~
-      |=  pessimized=(unit need-ordered)
-      ^-  straight
-      ::  argument count and the blocks are bunted unless fixed point of the
-      ::  subject shape was achieved
-      ::
-      ?.  done  [?~(pessimized need-new u.pessimized) 0 ~]
-      =.  gen  (~(coerce-lazy comp gen) ned-final o laz cape.less.b)
-      =.  gen  ~(soft-done comp gen)
-      ::  the baked registers are loaded before the deconsing code
-      ::
-      =.  gen
-        (~(add-ops comp gen) o (turn imm.bak |=([r=@uvre v=*] [%imm v r])))
-      ::
-      =/  res=next-resolved  [%next [[ned.bak ~] ~] ~ o]
-      ?~  pessimized  (~(to-straight comp gen) res)
-      =^  coerced=next-resolved  gen
-        (~(coerce-soft comp gen) u.pessimized res)
-      ::
-      (~(to-straight comp gen) coerced)
-    ::
-    ::  The shape changed when it is new and needs something, or when the MSG
-    ::  with the previous one (taken to avoid divergence) differs from it
-    ::
-    ::  A first shape is a change for the callers that were compiled with
-    ::  another: nothing, or what the member may read (+callee-need)
-    ::
-    ?~  s-previous=(~(get by map-local) b)
-      :+  ?|  moved
-              !?=([%none ~] need-new)
-              !?=([%none ~] (~(gut by top) b [%none ~]))
-          ==
-        (~(put by map-local) b (finish ~))
-      cache
-    =/  need-pessimized
-      (msg-need-ord-kept need-new need.u.s-previous cape.less.b)
-    ::  Debug assert: the final pass finds the shape of the sweeps
-    ::
-    =>  =*  dot  .
-        !@  shape-check  dot
-        ?.  done  dot
-        ~|  [%shape-moved b need-pessimized need.u.s-previous]
-        ?>  =(need-pessimized need.u.s-previous)
-        dot
-    ::
-    :+  |(moved !=(need-pessimized need.u.s-previous))
-      %+  ~(put by map-local)  b
-      ?:  =(need-pessimized need-new)  (finish ~)
-      (finish `need-pessimized)
-    cache
-  ::::  end of `member` def
-  ::  The final pass: every member compiled for real
-  ::
-  ::  It compiles each member as its last sweep did, against the same
-  ::  shapes and the same .sure.cache: what the sweeps found the members to
-  ::  read first thing is kept (.keep), so that a member compiled before a
-  ::  callee in the SCC and one compiled after it take the same of it.
-  ::
-  =/  final
-    |=  [keep=? map-local=(map bell straight) cache=comp-cache]
-    ^-  [(map bell straight) comp-cache]
-    =;  [m=(map bell straight) c=comp-cache]
-      [m c(nary (~(uni by nary.c) m))]
-    %+  roll  ~(tap in scc)
-    |=  [b=bell m=_map-local c=_cache]
-    =/  r  (member b %done keep m ~ c)
-    [+<.r +>.r]
-  ?:  done  (final | map-local cache)
-  ::  Fixed point, with the schedule of the call graph analysis: sweeps over
-  ::  the members in DFS postorder (callees before their callers, but for the
-  ::  back edges), so that a shape reaches its callers in the same sweep
-  ::  instead of one call per round.  A member is compiled again only when a
-  ::  callee in the SCC changed its shape at or after the member's last
-  ::  compile ("at": a self-call read the shape from before the compile).  The
-  ::  loop ends with a sweep that finds nothing to do.
-  ::
-  ::  What a member reads first thing (+sure-of) is found by the same
-  ::  sweeps, and a change of it is a change for the callers: whether a
-  ::  call tries decides, at a fork, whether the product goes into one
-  ::  register (+lazy-soft-ok:comp), which the shape shows.  A shape only
-  ::  loses parts from sweep to sweep, so the shapes change a finite number
-  ::  of times.  What is read first thing follows the shapes and could go
-  ::  back and forth: while no shape in the SCC changes, a compile keeps of
-  ::  it only what the compile before found too (+meet-sure), so it only
-  ::  shrinks, and the loop ends.  What is left at the end is read first
-  ::  thing by the member's last compile.
-  ::
-  =/  order=(list bell)
-    =|  [vis=(set bell) out=(list bell)]
-    =|  stk=(list [b=bell kids=(list bell)])
-    =/  roots=(list bell)  ~(tap in scc)
-    |-  ^+  out
-    ?~  stk
-      ?~  roots  (flop out)
-      ?:  (~(has in vis) i.roots)  $(roots t.roots)
-      %=  $
-        roots  t.roots
-        vis    (~(put in vis) i.roots)
-        stk    [[i.roots ~(tap in (~(get ju kids) i.roots))] ~]
-      ==
-    ?~  kids.i.stk
-      $(stk t.stk, out [b.i.stk out])
-    =/  k=bell  i.kids.i.stk
-    =/  stk1=(list [b=bell kids=(list bell)])  [[b.i.stk t.kids.i.stk] t.stk]
-    ?:  (~(has in vis) k)  $(stk stk1)
-    %=  $
-      vis  (~(put in vis) k)
-      stk  [[k ~(tap in (~(get ju kids) k))] stk1]
-    ==
-  ::  A callee in the SCC that has no shape yet is not taken to read
-  ::  nothing, as it once was: a member compiled before its callee then took
-  ::  what its other branch read for conditional and the noun above it
-  ::  whole, its callers kept that noun whole for it, and a loop that
-  ::  changed one field of the noun consed it back every turn: the first
-  ::  guess held itself up.  Such a callee is taken to read on every path
-  ::  what it may read on any (.top): one sweep before the loop unites, for
-  ::  each member, the needs of both branches of its forks (+laze-may), with
-  ::  those of the callees the sweep has been to.  The loop then makes whole
-  ::  what a member reads on some paths only, as before.
-  ::
-  ::  A part that is taken to be read and is not there costs a try and the
-  ::  subject version of the callee (\$soft-call), not a crash.
-  ::
-  ::  .tick counts member compiles; .ran is the tick of a member's last
-  ::  compile, .chg the tick of its last change (of its shape, or of what
-  ::  it reads first thing), .ned the tick of the last change of a shape
-  ::
-  =^  may=(map bell straight)  cache
-    !@  dedicated-shape-pass  [~ cache]
-    %+  roll  order
-    |=  [b=bell m=(map bell straight) c=_cache]
-    [ray cache]:(member b %may | m ~ c)
-  ::
-  =/  top=(map bell need-ordered)  (~(run by may) |=(s=straight need.s))
-  =/  st=[any=? tick=@ud ned=@ud ran=(map bell @ud) chg=(map bell @ud)]
-    [| 0 0 ~ ~]
-  =/  counter=@ud  0
-  |-  ^+  [map-local cache]
-  =*  sweep-loop  $
-  =/  res
-    %+  roll  order
-    |=  [b=bell st=_st m=_map-local c=_cache]
-    =/  dirty=?
-      ?~  r=(~(get by ran.st) b)  &
-      %-  ~(any in (~(get ju kids) b))
-      |=(k=bell (gte (~(gut by chg.st) k 0) u.r))
-    ::
-    ?.  dirty  [st m c]
-    =/  t=@ud  +(tick.st)
-    ::  what the member reads first thing is taken as the compile finds it
-    ::  if a shape in the SCC changed at or after the member's last compile
-    ::  (.ned), and is met with what was found before otherwise
-    ::
-    =/  free=?
-      ?~  l=(~(get by ran.st) b)  &
-      (gte ned.st u.l)
-    =/  r  (member b %must !free m top c)
-    =/  nee=?
-      ?~  s=(~(get by m) b)  &
-      !=(need.u.s need:(~(got by ray.r) b))
-    :_  [ray cache]:r
-    :*  &  t
-        ?:(nee t ned.st)
-        (~(put by ran.st) b t)
-        ?:(chg.r (~(put by chg.st) b t) chg.st)
-    ==
-  ::
-  ?.  any.st.res  (final & map-local cache)
-  %-  (print-comp 0 |.(leaf+"[fixpoint-compilation {(scow %ud counter)}]"))
-  %=  sweep-loop
-    st         st.res(any |)
-    map-local  m.res
-    cache      c.res
-    counter    +(counter)
-  ==
 ::  Baking of a shape: the leaves of a need inside what the bell knows of
 ::  the subject are not arguments but immediates: the need without them,
 ::  and the registers to load with their values, in the prologue.  A known
@@ -3967,17 +3783,14 @@
   ==
 ::
 ++  comp
-  |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+  |=  $:  long-ska=_[=_code =_jets =_calls]:*long-ska
           jets-hot=jets-comp
-          map-local=(map bell straight)
-          top=(map bell need-ordered)
           b=bell
       ==
   |_  gen=line-short
   ++  run
     ~%  %comp-run  ..ride  ~
-    |=  [mono=? =nomm =goal region=(list @uxid)]
+    |=  [mono=? =nomm =goal region=(list @uxid) offer=lay]
     |^  ^-  [next _gen]
     ?-    nomm
         [^ *]
@@ -4080,15 +3893,25 @@
         (copy nex-sub laz.nex-fol)
       =*  call-cole  call.cole.jets.long-ska
       =/  rin=(unit ring)  (~(get by call-cole) b-callee)
-      ::  register-less need of the callee: jet or SCC-local best guess or recur
+      ::  Local layouts never import a callee's parameter tree.
       ::  if calling persistently memoized function: call with the entire
       ::  subject
       ::
-      =^  b-ned=need-ordered  gen
-        ::  persistent memoization: always %csm
-        ::
-        ?:  ?=([~ ^] key)  [this+~ gen]
-        (callee-need b-callee)
+      =/  hot-jet  ?=(^ (biff rin ~(get by jets-hot)))
+      =^  [whole=? b-ned=need-ordered]  gen
+        ?:  ?=([~ ^] key)  [[& this+~] gen]
+        ?:  hot-jet
+          =^  t  gen  (callee-need b-callee)
+          [[| t] gen]
+        =/  v  (lay-of p.nomm offer)
+        ?@  v  [[& this+~] gen]
+        =^  t  gen  (worker-plan b-callee)
+        ?@  -.t  [[& this+~] gen]
+        =/  baked-t  (bake-need-ord t less.b-callee)
+        ?:  (offer-fits v t)  [[| baked-t] gen]
+        =^  sur  gen  (local-reads b-callee)
+        ?.  (fits-local v t sur less.b-callee)  [[& this+~] gen]
+        [[| baked-t] gen]
       ::  allocate registers
       ::
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
@@ -4101,10 +3924,11 @@
       ::
       =/  b-sur=need-ordered
         ?^  (biff rin ~(get by jets-hot))  [%none ~]
-        (callee-sure b-callee)
+        (~(gut by reads.cache.gen) b-callee none+~)
       ::
       =/  sof=?
-        ?&  !(cell-sound a.u.info.nomm b-ned)
+        ?&  |(hot-jet &(!whole !(offer-fits (lay-of p.nomm offer) b-ned)))
+            !(cell-sound a.u.info.nomm b-ned)
             ?|  (need-soft b-ned b-sur less.b-callee)
                 (hinted p.nomm code.long-ska)
                 (hinted q.nomm code.long-ska)
@@ -4115,6 +3939,7 @@
         =/  call-op
           |=  [pes=(unit @uvre) pro=@uvre]
           ^-  pole
+          =?  pes  whole  `-.sub-v
           ?^  key
             ?~  pes
               ?@  u.key  [%cam b-callee sub-v pro u.key]
@@ -4129,6 +3954,7 @@
         =/  jump-op
           |=  pes=(unit @uvre)
           ^-  termin
+          =?  pes  whole  `-.sub-v
           ?~  rin
             ?~  pes  [%jmp b-callee sub-v]
             [%jsp b-callee u.pes]
@@ -4137,7 +3963,7 @@
         ::  Memoized calls are never TCO'd
         ::
         ?:  &(?=(~ key) ?=(%done -.goal))
-          ?.  mono
+          ?.  &(mono hot-jet)
             =^  o  gen  (emit ~ ~ (jump-op ~))
             =?  gen  sof
               (soft-new o %tail b-callee rin sub-ned b-sur *@uvre *@uwoo ~ ~)
@@ -4149,7 +3975,7 @@
           [[opt sub-pes pes] gen]
         =^  nex  gen  simple-next
         =^  [out=@uwoo pro=@uvre]  gen  (kerf nex)
-        ?.  mono
+        ?.  &(mono hot-jet)
           =^  o  gen  (emit ~ ~[(call-op ~ pro)] %hop ~ out)
           =?  gen  sof
             (soft-new o %call b-callee rin sub-ned b-sur pro out ~ key)
@@ -4335,7 +4161,7 @@
       (copy nex-cond lazy)
     ::
         [%7 *]
-      =^  nex  gen  $(nomm q.nomm)
+      =^  nex  gen  $(nomm q.nomm, offer (lay-of p.nomm offer))
       $(nomm p.nomm, goal nex)
     ::
         [%10 *]
@@ -4649,40 +4475,43 @@
       =^  l-p  gen  $(nomm p.nomm, goal [%next this])
       [(laze-copy l-p l-q) gen]
     ==
-  ::  register-less need of the callee: jet or SCC-local best guess or recur
+  ::  Local layouts never import a callee's parameter tree.
   ::
   ::  what a callee reads first thing (+sure-of), as far as it is known
   ::
   ++  callee-sure
     |=  b-callee=bell
     ^-  need-ordered
-    (~(gut by sure.cache.gen) b-callee [%none ~])
-  ::
+    [%none ~]
+  ++  local-reads
+    |=  who=bell
+    ^-  [need-ordered _gen]
+    ?^  e=(~(get by reads.cache.gen) who)  [u.e gen]
+    ?>  ?=(^ less.who)
+    =^  n  cache.gen  (inlined who long-ska jets-hot cache.gen)
+    =/  loc  (comp long-ska jets-hot who)
+    =|  tmp=line-short
+    =.  mode.tmp  %drop
+    =.  cache.tmp  cache.gen
+    =^  l=laze  tmp  (~(run-shape loc tmp) n [%done ~])
+    =/  first-read  (sure-of sure.l cape.less.who)
+    [first-read gen(reads.cache (~(put by reads.cache.gen) who first-read))]
+  ++  worker-plan
+    |=  who=bell
+    ^-  [need-ordered _gen]
+    ?^  e=(~(get by plans.cache.gen) who)  [u.e gen]
+    =^  n  cache.gen  (inlined who long-ska jets-hot cache.gen)
+    =/  t  (input-plan n)
+    [t gen(plans.cache (~(put by plans.cache.gen) who t))]
   ++  callee-need
     |=  b-callee=bell
     ^-  [need-ordered _gen]
+    ::  Summarize locally. Never consult a destination layout in this pass.
+    ?:  dropping  [this+~ gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b-callee)
     ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
-    ?.  (~(has in scc) b-callee)  (callee-compiled b-callee)
-    ::  a member of the SCC that has no shape yet is taken to read what it
-    ::  may read (.top)
-    ::
-    :_  gen
-    ?^  s=(~(get by map-local) b-callee)  need.u.s
-    (~(gut by top) b-callee [%none ~])
-  ::  need of a callee outside the SCC, compiled for it: from the compiled
-  ::  functions in .gen, which compiling it extends
-  ::
-  ++  callee-compiled
-    |=  b-callee=bell
-    ^-  [need-ordered _gen]
-    ?^  s=(~(get by nary.cache.gen) b-callee)  [need.u.s gen]
-    =^  new-scc=(set bell)  sccs.cache.gen
-      (scc-of b-callee calls.long-ska sccs.cache.gen)
-    =^  m=(map bell straight)  cache.gen
-      (compile-scc-in new-scc long-ska jets-hot cache.gen)
-    [need:(~(got by m) b-callee) gen]
-  ::
+    =^  t  gen  (worker-plan b-callee)
+    [(bake-need-ord t less.b-callee) gen]
   ::  The constant to push for a deferred %mean instead of its arm: the arm's
   ::  product, when +eval-finalized knows it from the sock of the bell and
   ::  the call could be omitted
@@ -7081,7 +6910,14 @@
           ==
         ::  the target wants this noun whole: only the register above has it
         ::
-        ?@  -.ned-target  sure-loop(ned none+~)
+        ?@  -.ned-target
+          ?^  up  sure-loop(ned none+~)
+          =^  [wal=(list soft-walk) ops=(list pole) reg=@uvre]  gen
+            (soft-cons ned ~ *sock)
+          ?>  =(~ wal)
+          =.  gen  sure-loop(ned [%both reg ned])
+          (add-ops blk ops)
+
         =.  gen
           %=  sure-loop
             ned         -.ned
@@ -7898,10 +7734,7 @@
 +$  laze-way  (list [f=@uxid y=?])
 +$  laze-ent  [o=@uxid way=laze-way sure=sure-ordered]
 +$  laze      [sure=sure-ordered ents=(list laze-ent)]
-::  What a pass over a member of an SCC computes: what it may read
-::  (%may), its shape (%must), its code (%done)
 ::
-+$  scc-mode  ?(%may %must %done)
 ::  How a formula holds its product (+lay-of:comp): %w, whole in one
 ::  register; a cell, where it makes it of parts; %p, as its subject holds
 ::  the part that it hands on; %x, it has none (a crash)
@@ -9892,16 +9725,136 @@
   =.  out  (~(put by out) i.topo [par.b (weld bod body.node) fin.node])
   $(topo t.topo)
 ::
-++  optimize
-  ~%  %optimize  ..ride  ~
+::  Worker calls, including deferred traces. Driver operands have a fixed ABI.
+::
+++  worker-edges
+  |=  s=straight
+  ^-  (list bell)
+  %-  zing
+  %+  turn  ~(val by blocks.s)
+  |=  b=blob
+  ^-  (list bell)
+  =/  v=(list bell)
+    %+  murn  body.b
+    |=  op=pole
+    ^-  (unit bell)
+    ?.  ?=(?(%cal %cam %caf %hmp %hme) -.op)  ~
+    `a.op
+  ?.  ?=(?(%jmp %jmf) -.fin.b)  v
+  [a.fin.b v]
+::
+::  Preserve operand order, including omitted arguments of block jumps.
+::
+++  kept-by
+  |=  [xs=(list (unit @uvre)) rs=(list @uvre) used=(set @uvre)]
+  ^+  xs
+  ?~  xs  ?>  ?=(~ rs)  xs
+  ?>  ?=(^ rs)
+  =/  rest  $(xs t.xs, rs t.rs)
+  ?.  (~(has in used) i.rs)  rest
+  [i.xs rest]
+::
+::  A worker input is a tree of %this and baked %none. Renumber leaves
+::  in exactly the order used by +flatten-need.
+::
+++  cut-input
+  |=  [n=need-ordered used=(set @uvre)]
+  =|  [r=@uvre w=@uvre ren=(map @uvre @uvre)]
+  |-  ^-  [need-ordered @uvre @uvre (map @uvre @uvre)]
+  ?:  ?=(%none -.n)  [n r w ren]
+  ?:  ?=(%this -.n)
+    ?.  (~(has in used) r)  [none+~ `@uvre`+(r) w ren]
+    [n `@uvre`+(r) `@uvre`+(w) (~(put by ren) r w)]
+  ?>  ?=(^ -.n)
+  =^  [h=need-ordered next-r=@uvre next-w=@uvre]  ren
+    =/  [h=need-ordered i=@uvre j=@uvre m=(map @uvre @uvre)]  $(n -.n)
+    [[h i j] m]
+  =/  [t=need-ordered i=@uvre j=@uvre m=(map @uvre @uvre)]
+    $(n +.n, r next-r, w next-w)
+  [(cons-need h t) i j m]
+::
+::  With destinations frozen, liveness flows backwards through the SSA graph.
+::  Blocks are acyclic. Visit a join before any of its predecessors.
+::
+++  trim-worker
+  |=  [s=straight live=(map bell (set @uvre)) mono=?]
+  ^-  [(set @uvre) straight]
+  =/  actuals
+    |=  [a=bell v=(list @uvre)]
+    ^-  (list @uvre)
+    =/  used  (~(get by live) a)
+    ?~  used  v
+    =|  r=@uvre
+    |-  ^-  (list @uvre)
+    ?~  v  ~
+    =/  rest  $(v t.v, r `@uvre`+(r))
+    ?.  (~(has in u.used) r)  rest
+    [i.v rest]
+  =/  topo  (flop (bb-topo blocks.s))
+  =|  saw=(set @uvre)
+  =|  out=(map @uwoo blob)
+  |-  ^-  [(set @uvre) straight]
+  ?~  topo
+    ?:  mono  [~ s(blocks out)]
+    =/  [n=need-ordered r=@uvre w=@uvre ren=(map @uvre @uvre)]
+      (cut-input need.s saw)
+    ?>  =(r n-args.s)
+    =/  fix  |=  x=@uvre
+              ^-  @uvre
+              ?.  (lth x r)  x
+              (~(got by ren) x)
+    [~(key by ren) n `@ud`w (~(run by out) (map-regs fix))]
+  =/  b=blob  (~(got by blocks.s) i.topo)
+  =/  edge
+    |=  j=jmp
+    ^-  jmp
+    =/  ps  par:(~(got by blocks.s) there.j)
+    j(args (kept-by args.j ps saw))
+  =.  fin.b
+    ^-  termin
+    =/  f=termin  fin.b
+    ?+  -.f  f
+      %jmp  f(v (actuals a.f v.f))
+      %jmf  f(v (actuals a.f v.f))
+      %hop  f(t (edge t.f))
+      %eqq  f(z (edge z.f), o (edge o.f))
+      %clq  f(z (edge z.f), o (edge o.f))
+      %brz  f(z (edge z.f), o (edge o.f))
+      %brn  f(z (edge z.f), o (edge o.f))
+    ==
+  =.  saw  (~(gas in saw) (get-regs fin.b))
+  =^  new-body  saw
+    =/  ops  (flop body.b)
+    =|  acc=(list pole)
+    |-  ^+  [acc saw]
+    ?~  ops  [acc saw]
+    =/  op  i.ops
+    =/  dest  (get-reg-safe-assignment op)
+    ?:  &(?=(^ dest) !(~(has in saw) u.dest))  $(ops t.ops)
+    =.  op
+      ^-  pole
+      ?+  -.op  op
+        %cal  op(v (actuals a.op v.op))
+        %cam  op(v (actuals a.op v.op))
+        %caf  op(v (actuals a.op v.op))
+        %hmp  op(v (actuals a.op v.op))
+        %hme  op(v (actuals a.op v.op))
+      ==
+    $(ops t.ops, acc [op acc], saw (~(gas in saw) (get-regs op)))
+  =.  body.b  new-body
+  =.  par.b  (skim par.b ~(has in saw))
+  $(topo t.topo, out (~(put by out) i.topo b))
+::
+++  optimize-ssa
+  |=  s=straight
+  |-  ^-  straight
+  =^  changed=?  s  (optimize-once s)
+  ?.  changed  s
+  $
+::
+++  finish-ssa
   |=  s=straight
   ^-  straight-out
-  =.  s
-    |-  ^-  straight
-    =^  changed=?  s  (optimize-once s)
-    ?.  changed  s
-    $(s s)
-  ::
   s(blocks (switch-chains blocks.s))
 ::  One round of all the optimization passes.  Every pass says whether it
 ::  changed anything, so that the fixed point is known without another round.
@@ -10049,30 +10002,63 @@
 =|  state=state-0
 |%
 ++  version  -.state
-::  a function compiled as one of its whole subject, from the cache or made
-::  and cached, with its SCC
+::  Collect uncached split destinations with the original, untrimmed
+::  layouts. Each has one body. No caller contributes to its signature.
+::
+++  workers
+  |=  todo=(list bell)
+  ^-  _cache.state
+  =|  raw=(map bell straight)
+  =|  rev=(jug bell bell)
+  =|  order=(list bell)
+  |-  ^-  _cache.state
+  ?~  todo
+    ::  Start with no live parameters, even on back edges. Only growth
+    ::  can require a caller to be visited again. Always re-read raw SSA.
+    ::
+    =/  queue  order
+    =/  pending  (silt queue)
+    |-  ^-  _cache.state
+    ?~  queue  cache.state
+    =/  b  i.queue
+    =.  pending  (~(del in pending) b)
+    =/  [used=(set @uvre) s=straight]
+      (trim-worker (~(got by raw) b) live.cache.state |)
+    =.  nary.cache.state  (~(put by nary.cache.state) b s)
+    ?:  =(used (~(got by live.cache.state) b))  $(queue t.queue)
+    =.  live.cache.state  (~(put by live.cache.state) b used)
+    =/  more  (~(dif in (~(get ju rev) b)) pending)
+    $(queue (weld ~(tap in more) t.queue), pending (~(uni in pending) more))
+  =/  b  i.todo
+  ?:  (~(has by live.cache.state) b)  $(todo t.todo)
+  =/  rin  (~(get by call.cole.jets.long-ska.state) b)
+  ?:  ?=(^ (biff rin ~(get by jets-hot.state)))  $(todo t.todo)
+  =^  s  cache.state
+    %-  compile-body
+    [b [code jets calls]:long-ska.state jets-hot.state cache.state |]
+  =.  s  (optimize-ssa s)
+  =/  kids  (worker-edges s)
+  =.  rev  (roll kids |=([k=bell acc=_rev] (~(put ju acc) k b)))
+  =.  live.cache.state  (~(put by live.cache.state) b ~)
+  $(todo (weld kids t.todo), raw (~(put by raw) b s), order [b order])
 ::
 ++  compiled-mono
-  |=  [b=bell scc=(set bell)]
+  |=  b=bell
   ^-  [straight _cache.state]
   ?^  s=(~(get by mono.cache.state) b)  [u.s cache.state]
-  =^  [=straight n-ary=(map bell straight)]  cache.state
-    %-  compile-unary
-    [b scc [code jets calls]:long-ska.state jets-hot.state cache.state]
-  ::
-  [straight cache.state(mono (~(put by mono.cache.state) b straight))]
-::  a function compiled as one of the parts of its subject it uses, from the
-::  cache or made and cached with its SCC
+  =^  s  cache.state
+    %-  compile-body
+    [b [code jets calls]:long-ska.state jets-hot.state cache.state &]
+  =.  s  (optimize-ssa s)
+  =.  cache.state  (workers (worker-edges s))
+  =.  s  +:(trim-worker s live.cache.state &)
+  [s cache.state(mono (~(put by mono.cache.state) b s))]
 ::
 ++  compiled-nary
-  |=  [b=bell scc=(set bell)]
+  |=  b=bell
   ^-  [straight _cache.state]
-  ?^  s=(~(get by nary.cache.state) b)  [u.s cache.state]
-  =^  m=(map bell straight)  cache.state
-    %-  compile-scc
-    [scc [code jets calls]:long-ska.state jets-hot.state cache.state]
-  ::
-  [(~(got by m) b) cache.state]
+  =.  cache.state  (workers ~[b])
+  [(~(got by nary.cache.state) b) cache.state]
 --
 ::
 |%
@@ -10082,12 +10068,7 @@
 ++  load      ::  +4
   |=  old=state-any
   ^+  ..load
-  ?-  -.old
-    %0
-      %=  ..load
-        state  old(nary.cache ~, mono.cache ~, inl.cache ~, sure.cache ~)
-      ==
-  ==
+  ..load(state old(cache *comp-cache))
 ::
 ++  peek      ::  +22
   |=  pax=path
@@ -10123,8 +10104,12 @@
       inl.cache.state
         (~(rep in stale) |=([b=bell m=_inl.cache.state] (~(del by m) b)))
     ::
-      sure.cache.state
-        (~(rep in stale) |=([b=bell m=_sure.cache.state] (~(del by m) b)))
+      plans.cache.state
+        (~(rep in stale) |=([b=bell m=_plans.cache.state] (~(del by m) b)))
+      live.cache.state
+        (~(rep in stale) |=([b=bell m=_live.cache.state] (~(del by m) b)))
+      reads.cache.state
+        (~(rep in stale) |=([b=bell m=_reads.cache.state] (~(del by m) b)))
     ==
   ::
       %fast
@@ -10160,7 +10145,9 @@
     =?  nary.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     =?  mono.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     =?  inl.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
-    =?  sure.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
+    =?  plans.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
+    =?  live.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
+    =?  reads.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     ::
     [~ ..poke]
   ::
@@ -10189,23 +10176,19 @@
         (~(put by *(map @uwoo blob-out)) `@uwoo`0 [~ ~ [%jsf func `@uvre`0 u.rin]])
       ::
       [[%ir func out new] ..poke]
-    =^  scc=(set bell)  sccs.cache.state
-      (scc-of func calls.long-ska.state sccs.cache.state)
-    =^  =straight  cache.state  ~>(%ska (compiled-mono func scc))
+    =^  =straight  cache.state  ~>(%ska (compiled-mono func))
     ::
-    =/  out=straight-out  ~>(%ska (optimize straight))
+    =/  out=straight-out  ~>(%ska (finish-ssa straight))
     :_  ..poke
     [%ir func out new]
   ::
       %dire
-    =^  scc=(set bell)  sccs.cache.state
-      (scc-of b.ovo calls.long-ska.state sccs.cache.state)
     =^  =straight  cache.state
       ~>  %ska
-      ?:  mono.ovo  (compiled-mono b.ovo scc)
-      (compiled-nary b.ovo scc)
+      ?:  mono.ovo  (compiled-mono b.ovo)
+      (compiled-nary b.ovo)
     ::
-    =/  out=straight-out  ~>(%ska (optimize straight))
+    =/  out=straight-out  ~>(%ska (finish-ssa straight))
     [[%ir b.ovo out ~] ..poke]
   ==
 ::

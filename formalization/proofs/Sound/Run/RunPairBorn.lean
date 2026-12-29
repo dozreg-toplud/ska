@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunPairGoal
 import proofs.Sound.Run.RunBornTail
 
@@ -49,10 +50,10 @@ soft calls of their labels are below `bo-gen` of `sK`; the registers of `lazP` a
 rides.  The equation ends at the target of the born need with the product `vp` of `p` requested there and the
 need of what came before riding FIRST among the riders (the order in which the law of the born blocks
 takes them): `pair_tailGoal` and `pair_tailG` go on to swap the two. -/
-theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pair_tailB_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (region : List Nat)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (region : List Nat)
     {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
     {nexFol : NextL LS} (PQ : PostNH s1 s5 lazG thG region nexFol)
     (hQ : Total.VwTodo → Total.VwG s1 s5 lazG.ents thG.there (flattenNeed lazG.sure.ned)
@@ -73,7 +74,7 @@ theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
     ((∀ l, l < s1.g.bo → (HoonMap.get s5.sofp l).isSome = true → (HoonMap.get s1.sofp l).isSome = true) →
       Total.VwTodo → Total.VwN s1 s7 lazG thG nex) ∧
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
-    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
       OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
@@ -360,7 +361,7 @@ theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
         exact hE.mono s5 s7 x (gQ x he) (by rw [L.sofp, sp56 _ hlt])
           (fun p hp => by rw [L.soft, so56 _ (hFp x he p hp)])
   · -- (RUN)
-    intro σ w subj rs fuel f hW hN hRA hO hF hR hS
+    intro σ w argD subj rs fuel f hW hN hRA hO hF hR hS
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hN l hl).1
     -- the last step
     have hW6 : WOld w s6 (nexSub.laz :: nexFol.laz :: rs.map (·.1)) := by
@@ -454,7 +455,7 @@ theorem pair_tailB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
           | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) :=
-      EP w subj ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 hLA hO hF hRp hS
+      EP w argD ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 hLA hO hF hRp hS
     refine ⟨fc, fp, ?_⟩
     rw [← hpE]
     congr 1

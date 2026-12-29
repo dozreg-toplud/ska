@@ -87,9 +87,9 @@ theorem cole_test (c c' : FinMap Bell Ring) :
     have e : c = c' := tap_eq_ext h
     rw [e]
 
-/-- **The noun of the cache with `nary`, `mono`, `inl`, `sure` emptied.** -/
+/-- **The noun of the cache with `nary`, `mono`, `inl`, `reads`, `live`, `plans` emptied.** -/
 theorem cacheNoun_drop (c : PokeM.Cache FinMap RawStGenCheck.TM (CRX FinMap)) :
-    cacheNoun (dropCache c) = C (A 0) (C (A 0) (C (FinMap.toNoun FinMap.setNoun c.sccs) (C (A 0) (A 0)))) := by
+    cacheNoun (dropCache c) = C (A 0) (C (A 0) (C (FinMap.toNoun FinMap.setNoun c.sccs) (C (A 0) (C (A 0) (C (A 0) (A 0)))))) := by
   have e : ∀ {κ ν : Type} [TKey κ] (f : ν → Noun), FinMap.toNoun f (Treap.empty : FinMap κ ν) = A 0 :=
     fun f => toNoun_of_none (fun _ => rfl)
   simp only [cacheNoun, dropCache, e]

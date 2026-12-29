@@ -16,8 +16,7 @@ namespace Gen.CoerceLazy
 
 open Nock
 
-theorem row70_checked : rowOK (store.vars base) table fuel base row70 = true := by kernel_rfl
-theorem row70_claim_checked : rowCl (store.vars base) table fuel base row70 = true := by simp only [rowCl, row70_checked, Bool.or_true]
+theorem row70_claim_checked : rowCl (store.vars base) table fuel base row70 = true := by kernel_rfl
 theorem row70_sock_normal : rowU base row70 = true := by kernel_rfl
 
 theorem row71_checked : rowOK (store.vars base) table fuel base row71 = true := by kernel_rfl
@@ -32,12 +31,10 @@ theorem row73_checked : rowOK (store.vars base) table fuel base row73 = true := 
 theorem row73_claim_checked : rowCl (store.vars base) table fuel base row73 = true := by simp only [rowCl, row73_checked, Bool.or_true]
 theorem row73_sock_normal : rowU base row73 = true := by kernel_rfl
 
-theorem row74_checked : rowOK (store.vars base) table fuel base row74 = true := by kernel_rfl
-theorem row74_claim_checked : rowCl (store.vars base) table fuel base row74 = true := by simp only [rowCl, row74_checked, Bool.or_true]
+theorem row74_claim_checked : rowCl (store.vars base) table fuel base row74 = true := by kernel_rfl
 theorem row74_sock_normal : rowU base row74 = true := by kernel_rfl
 
-theorem row75_checked : rowOK (store.vars base) table fuel base row75 = true := by kernel_rfl
-theorem row75_claim_checked : rowCl (store.vars base) table fuel base row75 = true := by simp only [rowCl, row75_checked, Bool.or_true]
+theorem row75_claim_checked : rowCl (store.vars base) table fuel base row75 = true := by kernel_rfl
 theorem row75_sock_normal : rowU base row75 = true := by kernel_rfl
 
 theorem row76_claim_checked : rowCl (store.vars base) table fuel base row76 = true := by kernel_rfl
@@ -46,13 +43,16 @@ theorem row76_sock_normal : rowU base row76 = true := by kernel_rfl
 theorem row77_claim_checked : rowCl (store.vars base) table fuel base row77 = true := by kernel_rfl
 theorem row77_sock_normal : rowU base row77 = true := by kernel_rfl
 
-theorem row78_claim_checked : rowCl (store.vars base) table fuel base row78 = true := by kernel_rfl
+theorem row78_checked : rowOK (store.vars base) table fuel base row78 = true := by kernel_rfl
+theorem row78_claim_checked : rowCl (store.vars base) table fuel base row78 = true := by simp only [rowCl, row78_checked, Bool.or_true]
 theorem row78_sock_normal : rowU base row78 = true := by kernel_rfl
 
-theorem row79_claim_checked : rowCl (store.vars base) table fuel base row79 = true := by kernel_rfl
+theorem row79_checked : rowOK (store.vars base) table fuel base row79 = true := by kernel_rfl
+theorem row79_claim_checked : rowCl (store.vars base) table fuel base row79 = true := by simp only [rowCl, row79_checked, Bool.or_true]
 theorem row79_sock_normal : rowU base row79 = true := by kernel_rfl
 
-theorem row80_claim_checked : rowCl (store.vars base) table fuel base row80 = true := by kernel_rfl
+theorem row80_checked : rowOK (store.vars base) table fuel base row80 = true := by kernel_rfl
+theorem row80_claim_checked : rowCl (store.vars base) table fuel base row80 = true := by simp only [rowCl, row80_checked, Bool.or_true]
 theorem row80_sock_normal : rowU base row80 = true := by kernel_rfl
 
 theorem row81_checked : rowOK (store.vars base) table fuel base row81 = true := by kernel_rfl

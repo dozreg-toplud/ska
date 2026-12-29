@@ -52,7 +52,8 @@ theorem coreNoun_parts (s : SX) (pend : Noun) :
 theorem cacheNoun_parts (c : PokeM.Cache FinMap RawStGenCheck.TM (CRX FinMap)) :
     cacheNoun c = Gate.gCache (FinMap.toNoun Straight.toNoun c.nary) (FinMap.toNoun Straight.toNoun c.mono)
       (FinMap.toNoun FinMap.setNoun c.sccs) (FinMap.toNoun Nomm.toNoun c.rest.inl)
-      (FinMap.toNoun NeedOrd.toNoun c.rest.sure) := rfl
+      (FinMap.toNoun NeedOrd.toNoun c.rest.sure) (FinMap.toNoun FinMap.setNoun c.rest.live)
+      (FinMap.toNoun NeedOrd.toNoun c.rest.plans) := rfl
 
 /-- **The roll of the branch at the pill's core** returns the noun of the registrations of the model's roll. -/
 theorem roll_core (s : SX) (pend : Noun) (rs : Bool) (l : List Noun) (gb ovo : Noun) {reg' : Regs}
@@ -73,7 +74,7 @@ theorem roll_core (s : SX) (pend : Noun) (rs : Bool) (l : List Noun) (gb ovo : N
 
 /-- **(G8, G9, G10) THE `%fast` BRANCH AT THE PILL'S CORE.** -/
 theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
-  intro s pend hpend hok hI rs p q hq gb ovo
+  intro s pend hpend hok rs p q hq gb ovo
   obtain ⟨reg', hr, hcase⟩ := fastPokeN_some hq
   obtain ⟨l, rfl⟩ := roll_list hr
   have hroll := roll_core s pend rs l gb ovo hr
@@ -90,7 +91,7 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
     rw [cacheNoun_parts]
     exact Gate.gateFastU_keep Gate.lib_ana root'.jugNoun core'.jugNoun batt'.jugNoun arms'.jugNoun
       (listNoun newNoun new') s.jets.reg.core.jugNoun (listN l) gb ovo corB2 corB6
-      _ _ _ _ pend _ _ _ (A 0) _ _ _ _ _
+      _ _ _ _ pend _ _ _ (A 0) _ _ _ _ _ _ _
       ana_djArm hd2 (djOuter core'.jugNoun ana) hd ana_ujArm hu2 (ujOuter pend ana) hu
   · -- a reset: `+ska-cole-restore`, the test of the caches
     have hcr := coleRestore_link s pend ⟨root', core', batt', arms', new'⟩ cole hc
@@ -102,7 +103,8 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
       (FinMap.toNoun Ring.toNoun s.jets.cole) (backNoun s.jets.cole) (lrestNoun s.long) (A 0)
       (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
       (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
-      (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
+      (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure) (FinMap.toNoun FinMap.setNoun s.cache.rest.live)
+      (FinMap.toNoun NeedOrd.toNoun s.cache.rest.plans)
       (k1 := root'.jugNoun) (k2 := core'.jugNoun) (k3 := batt'.jugNoun) (k4 := arms'.jugNoun) (k5 := A 0)
       (callN' := FinMap.toNoun Ring.toNoun cole) (backN' := backNoun cole)
       (lrest' := lrestNoun s.long)

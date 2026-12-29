@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunEpiBorn
 import proofs.Sound.Run.RunChainBorn
 import proofs.Sound.Run.RunMeanDefer
@@ -181,11 +182,11 @@ up to its last step).  In a world where `opE` turns the trace `T t` into `t`, th
 `+lazy-bound` hands back, run in the trace `T t` with riders that have all their parts, does what the plain
 interpreter does with `q` in the trace `T t`, and with a product, what the goal does in the trace `t`.  For a
 soft call of kind `%mean`: a failed try jumps past the prologue block, with the frame pushed by the bond. -/
-theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem bracket_pre {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (q : Nomm)
-    (hq : RunLawNGA ans gul (Ents E) pre rq env code q) (opE : Pole)
+    (hq : NextOn project ans gul (Ents E) pre rq env code q) (opE : Pole)
     (hdE : Opt.aliasDst opE = none)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 : GenSf TM} {n1 nf nb : NextL LS}
     {epil : Nat}
@@ -211,7 +212,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x) ∧
       ((∃ K t, HoonMap.get (unpM s4.g) epil = some ⟨[], K ++ [opE], Termin.hop t⟩) ∧
         HoonMap.get s4.g.tags epil = none)) ∧
-    (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O gul w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → traceG (T w.trace) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       LabApart sa laz (ridersE rs ++ w.frames) → OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code q subj →
@@ -392,7 +393,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have T3 := (P23.vw trivial hT ok2 G2).ride X hX1
     have T4 := (P34.vw trivial hT P23.ok G3).ride X hX3
     exact F1.toPostN0.vwgThen hG T1 (T2.thenEmit (P23.toPostN0.vwgThen G2 T3 T4))
-  intro σ w T subj rs n f hopE hW hGT hN hRA hLA hO hF hH hSome
+  intro σ w T argD subj rs n f hopE hW hGT hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
   have W2 := WOld.post0 PA2.toPostN0 hW
@@ -410,7 +411,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   -- the law of `q`, in the world inside the hint
   have W2' : WOld (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (n1.laz :: rs.map (·.1)) :=
     ⟨W2.store, W2.frames, by wold_good⟩
-  obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) subj rs n f W2' N2 A2 L2 hO hF
+  obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) argD rs n f W2' N2 A2 L2 hO hF
     (fun r hr => ridesOn_parts env.cod q _ _ (hH r hr)) hSome
   refine ⟨f', ?_⟩
   have hqE : RunSpec.blur (RunNexS (gul := gul) (w.tr (T w.trace)) s3 nf subj f (riders nf.th.there rs)) =
@@ -464,15 +465,15 @@ label of a soft call of kind `%mean`; the bond fetches the parts softly; with ev
 block pushes `[%meaf bell parts]`, with one missing the bond pushes `[%mean S]` and jumps past the prologue
 block; the code of `q` runs, `%hme` pops the frame.  Premises: (TRAP-CELL) and a bell sock that is not
 `%void`. -/
-theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem defer_soft {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hen : EnvOK (gul := gul) env snd code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hs : snd p bNed = false) (hnlo : ordNoLax bNed = true)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) (hnb : NoBNN subNed) :
-    DeferLawA ans gul E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
+    DeferLawOn project ans gul E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
       subNed := by
   intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
@@ -739,7 +740,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [X.sofp_old l (Nat.lt_of_lt_of_le (show l < sx.g.bo from hl) PB.bo_le)] at h
     exact h)), gb, ?_⟩
   -- the equation
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hRd hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ m =>
@@ -753,7 +754,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have hFh := hF.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred hFh.1
+    obtain ⟨fc, fP, hT⟩ := EQT w argD rs m f hW hN hRA hO.pred hFh.1
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans m w.trace subj p with
@@ -832,7 +833,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             · exact (hreg k hkS).2
             · have hk' : HoonMap.get w.store k = some x := by rw [← hmK k hkS]; exact hk
               exact hWx.store k x hk', hWx.frames, by wold_good⟩
-        obtain ⟨f', hB⟩ := EQB { w with store := mK } (fun t => fr :: t) subj rs m fc
+        obtain ⟨f', hB⟩ := EQB { w with store := mK } (fun t => fr :: t) argD rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
           hWm (traceG_mean hfrE hWx.good) hNx hRA hLA hO.pred hFh.2 hH hSq'
         have hB2 : RunSpec.blur (RunS (gul := gul) { w with store := mK, trace := fr :: w.trace } s4 (jmp0 nb.th.there)

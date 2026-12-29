@@ -21,10 +21,10 @@ the pill's hoon.hoon computes the function `cue` of `core/Cue.lean`.
 The other three parts speak about the Nock of `+poke`, `+eval-top`, `+eval-mook` and `+mock` inside the
 pill. That Nock is too big to reason about directly, so every arm of `nock-compilation.hoon` is written
 once more as a Lean function, by hand, after the Hoon. For each arm Lean then proves that the arm's Nock in
-the pill computes this function. For example the gate of `+meet-sure` in the pill, slammed with `[a b]`,
-returns the noun of what the Lean `meetSure a b` returns.
+the pill computes this function. For example, the link for `+trim-worker` identifies
+the selected arguments and the renamed blocks returned by the gate.
 
-These proofs are written by scripts, and the compiler helps. SKA in the pill analyses its own `+poke`, and
+Some links are generated and others are proved directly against the gate formulas. SKA in the pill analyses its own `+poke`, and
 the result is saved: for every bell of the compiler its formula and its nomm. Lean first checks, bell by
 bell, that the nomm computes what the formula computes. After that every call in an arm's Nock is a known
 direct call. Lean then runs the nomm of the arm step by step beside the Lean function. A call of another
@@ -41,19 +41,21 @@ pill. The rest of the proof is about the Hoon.
 `+eval-top`, and `%dire` for the bell of a call op. So it is enough to have an invariant of `state` that
 holds of the empty state and that each of the three pokes keeps. Its clauses are what the next sections
 need. For example: every entry of `code.long-ska` has a nomm that is right for its bell, a straight in
-`nary.cache` or `mono.cache` calls only bells that have code, and the need of a compiled bell never changes
-afterwards.
+`nary.cache` or `mono.cache` calls only bells that have code, and extending the code table preserves existing
+worker layouts. A change of the ring table clears the affected caches. The gate proofs use the
+pending registrations of the current core, including any registrations just added by a scan.
 
 ## 4. `Halts`: a `%full` poke returns
 
-The proof follows the `%full` branch of `+poke` arm by arm: `+ska-poke`, `+scc-of`, `+compiled-mono`
-(which is `+compile-unary`, then `+compile-scc-in` for the callees, with `+run`, `+kerf` and
-`+to-straight` inside), then `+optimize`. For each arm it shows two things from the invariant: no `?>`,
-`!!` or `got:by` on the way crashes, and every loop ends. Each loop has its own measure. For example
-`resolve` in `fol-loop` ends because each `%he` turn replaces the subject sock by `+msg-sock` of it, which
-is smaller. The pass loop of `+analyze` has a measure on its stack and graph. The sweep loop of
-`+compile-scc-in` ends because the shapes in `map-local` only lose parts and the entries of `sure.cache`
-only shrink while no shape moves.
+After `+ska-poke`, the root bell is in the code table. The compiler can answer a request for any
+known bell in either mode. A unary cache miss compiles the body, optimizes it, runs `+workers` on
+its split destinations and trims the calls. A split request runs `+workers` on the requested bell.
+Both paths finish with switch conversion.
+
+Discovery visits each new bell once. Its successors are in the finite code table. The second worklist
+starts new masks empty and adds live arguments. Only a change to a mask can enqueue more callers,
+and each mask has a finite set of possible argument indices. The fixed point agrees with the least
+solution over the whole table. The closure proof includes both deferred frame operations.
 
 ## 5. The contract of compiled code
 
@@ -73,10 +75,17 @@ the compiler in the order of the Hoon.
 3. Code emission (`+run`). The blocks emitted for a nomm, started with the parts of the subject that the
    need names, compute what the nomm computes. This is an induction over the nomm, and it is the largest
    part of the proof.
-4. Closing an SCC (`+compile-scc-in`, `+kerf`, `+soft-done`, `+to-straight`). The straight in the cache
-   computes what the emitted blocks compute.
-5. `+optimize`. Each of the five passes keeps what a straight computes. The passes need single assignment
-   and reads behind writes, which is a fact about the output of `+run`.
+4. Body generation and optimization. The entry proof relates the allocated registers, baked inputs
+   and any reconstructed subtrees to the subject. The optimizer preserves execution of that body.
+5. Trimming and switch conversion. A call projects the callee's argument list by its live mask.
+   Deferred frames use the same projection. The backward walk, register renaming and final switch
+   pass preserve execution under that correspondence.
+
+A split can lose all its operands while still requiring a cell. The proof keeps the pair check in a
+logical layout. `Workers.lean` proves that using this layout for the need field of an internal
+`%dire` response preserves interpreter execution at every fuel level. The gate proof uses the exact
+response of the pill. `Assembly.Via` transfers the result using equality of executions and the
+unchanged `%full` and `%fast` responses.
 
 The contract has two directions. Forward ("`+mink` returns, so the code returns the same") is an induction
 on the run of `+mink`. Backward ("the code returned, so `+mink` returns the same") has no such run to
@@ -101,7 +110,10 @@ because frames that agree give the same tanks.
 | for | open |
 |---|---|
 | the statement | `core/Statement.lean` |
-| the last step: the five parts from the facts below | `proofs/Top/Assembly.lean`, `Full.lean` |
+| the final theorem | `proofs/Top/Full.lean`, `Candidate.lean`, `Assembly.lean` |
+| the worker compiler and the state invariant | `proofs/Top/WorkerCompiler.lean`, `WorkerState.lean`, `Workers.lean` |
+| compilation of a known bell | `proofs/Link/Workers/Answer.lean`, `Program.lean`, `Stable.lean` |
+| execution after pruning | `proofs/Sound/Workers/PullEntry.lean`, `ForwardMap.lean`, `Escape.lean` |
 | section 2: the Nock of the pill computes the Lean functions | `proofs/Link`, `proofs/generated` |
 | the Lean functions of the arms | `proofs/Model`, and beside the proofs that use them |
 | sections 5 and 6 | `proofs/Sound` (its subdirectories follow the five steps, then `Interpreter`) |

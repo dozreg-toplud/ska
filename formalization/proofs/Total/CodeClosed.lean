@@ -182,12 +182,12 @@ theorem creach_le {c c' : M Bell (VarEntry M)} (hle : CodeLe c c') {b k : Bell} 
 
 /-! ## The bells of the ops of a straight (`StrClosed.lean` proves them closed in the code table) -/
 
-/-- The bell of an op that pushes a `%meaf` frame (`+eval-mook` calls it by arguments). -/
+/-- Both deferred frame operations participate in worker discovery. -/
 def poleMeaf : Pole → Option Bell
-  | Pole.hmp a _ _ => some a
+  | Pole.hmp a _ _ | Pole.hme a _ _ => some a
   | _ => Option.none
 
-/-- Every bell of a call op, of a call end and of a `%hmp` op of the straight is in `C`. -/
+/-- Every bell of a call op, of a call end and of a deferred frame op of the straight is in `C`. -/
 def StrBells (C : Bell → Prop) (s : Straight TM) : Prop :=
   ∀ k b, HoonMap.get s.blocks k = some b →
     (∀ p ∈ b.body, (∀ c, poleCall p = some c → C c.1) ∧ ∀ a, poleMeaf p = some a → C a) ∧

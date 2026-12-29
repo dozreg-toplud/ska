@@ -1,3 +1,4 @@
+import proofs.Sound.Workers.PieceTree
 import proofs.Sound.Run.RunLaw
 import proofs.Sound.Run.RunShapeDef
 import proofs.Sound.Run.RunEntDef
@@ -130,8 +131,8 @@ structure EntClass0 (E : GenSf TM → Req → Prop) : Prop where
   relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
     flattenNeed q'.sur.ned = flattenNeed q.sur.ned →
-    (∀ c, HoonMap.get s.soft p.o = some c → EntR c.ned p.node q.sur.ned p.pre →
-      EntR c.ned p'.node q'.sur.ned p'.pre) → E s' q'
+    ((∀ c, HoonMap.get s.soft p.o = some c → EntR c.ned p.node q.sur.ned p.pre →
+      EntR c.ned p'.node q'.sur.ned p'.pre) ∧ (SoftTree q.sur → SoftTree q'.sur)) → E s' q'
   /-- `part` (for the pieces that `+soft-split` and `+soft-into` make of an entry at a soft label): an entry at another
   label of the same call, with the same record, with no `%lax` part, stays in the class when every register of it that
   a recorded request of the call names is a register of the old entry -/
@@ -139,8 +140,8 @@ structure EntClass0 (E : GenSf TM → Req → Prop) : Prop where
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = true →
     (∀ c, HoonMap.get s.soft p.o = some c → ∀ x ∈ c.req, ∀ r ∈ flattenNeed q'.sur.ned, r ∈ flattenNeed x.2.1 →
       r ∈ flattenNeed q.sur.ned) →
-    (∀ c, HoonMap.get s.soft p.o = some c → EntR c.ned p.node q.sur.ned p.pre →
-      EntR c.ned p'.node q'.sur.ned p'.pre) → E s' q'
+    ((∀ c, HoonMap.get s.soft p.o = some c → EntR c.ned p.node q.sur.ned p.pre →
+      EntR c.ned p'.node q'.sur.ned p'.pre) ∧ (SoftTree q.sur → SoftTree q'.sur)) → E s' q'
   /-- `grow` (for the clause `req_old` of `PostN`): an entry stays in the class when the record of its call keeps its
   bell, need and kind and gains only requests that name no register of the entry -/
   grow : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
@@ -217,10 +218,10 @@ theorem EntClass0.ent : EntClass0 EntQ := by
   · rw [e] at hp; rw [hs p hp] at hc; exact h p hp c hc
   · rw [hp'] at hp0; cases hp0
     rw [hpo, hso] at hc
-    exact hT c hc (h p hp c hc)
+    exact hT.1 c hc (h p hp c hc)
   · rw [hp'] at hp0; cases hp0
     rw [hpo, hso] at hc
-    exact hT c hc (h p hp c hc)
+    exact hT.1 c hc (h p hp c hc)
   · rw [e] at hp
     obtain ⟨c, hc, _, n1, _, _⟩ := hg p hp c' hc'
     rw [n1]; exact h p hp c hc

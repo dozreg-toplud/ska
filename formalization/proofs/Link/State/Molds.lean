@@ -64,12 +64,14 @@ noncomputable def skaStateNoun (st : SkaState FinMap Total.Regs) : Noun := SkaSt
 
 /-! ## `comp-cache` -/
 
-/-- THE ENCODER BY CONSTRUCTOR: `[nary mono sccs inl sure]`. -/
+/-- THE ENCODER BY CONSTRUCTOR: `[nary mono sccs inl reads live plans]`. -/
 theorem cacheNoun_mk (mono nary : FinMap Bell (Straight TM)) (sccs : FinMap Bell (FinMap Bell Unit))
-    (sure : FinMap Bell NeedOrd) (inl : FinMap Bell Nomm) :
-    Frame.cacheNoun ⟨mono, nary, sccs, ⟨sure, inl⟩⟩ =
+    (reads : FinMap Bell NeedOrd) (inl : FinMap Bell Nomm)
+    (live : FinMap Bell (FinMap Nat Unit)) (plans : FinMap Bell NeedOrd) :
+    Frame.cacheNoun ⟨mono, nary, sccs, ⟨reads, inl, live, plans⟩⟩ =
       C (FinMap.toNoun Straight.toNoun nary) (C (FinMap.toNoun Straight.toNoun mono)
-        (C (FinMap.toNoun FinMap.setNoun sccs) (C (FinMap.toNoun Nomm.toNoun inl) (FinMap.toNoun NeedOrd.toNoun sure)))) :=
+        (C (FinMap.toNoun FinMap.setNoun sccs) (C (FinMap.toNoun Nomm.toNoun inl) (C (FinMap.toNoun NeedOrd.toNoun reads)
+          (C (FinMap.toNoun FinMap.setNoun live) (FinMap.toNoun NeedOrd.toNoun plans)))))) :=
   rfl
 
 theorem cacheNoun_wut (c : PokeM.Cache FinMap TM (CRX FinMap)) : wut (Frame.cacheNoun c) = A 0 := rfl

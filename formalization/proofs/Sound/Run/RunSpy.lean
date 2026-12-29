@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunOpsNext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -387,10 +388,10 @@ set_option maxHeartbeats 3200000 in
 /-- **`[%12 p q]` toward the one register that `+kerf` hands back**, from the state `s1` after `+kerf` with the
 block `out` and the register `pro`: the two registers and the block of the scry, `q` (the path) toward its
 register, `+past`, `p` (the reference) toward its register, `+copy`.  From the laws of `p` and `q`. -/
-theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem twelve_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (out pro : Nat)
     (hG : GoalN s1 (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out))
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -401,7 +402,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (h6 : rp (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN s1 sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
-      RunEqNA ans gul env code (Nomm.n12 p q) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
+      NextEqOn project ans gul env code (Nomm.n12 p q) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s1.g) out = some bt := hbt
@@ -535,7 +536,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
           simp only [List.mem_cons, List.mem_nil_iff, or_false]
           omega)), ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.twelve
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -560,7 +561,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       (mem_lazyRegs.2 (Or.inl hin))
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w argD rs n f hW1 hN hRA' hO.pred hFp hFq
     (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr))
     (fun r hr => ridesOn_parts env.cod q r.1 r.2.1 (hH r hr)) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)
@@ -598,10 +599,10 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
 
 
 /-- **`+kerf`, then `[%12 p q]` toward the one register.** -/
-theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem twelve_after_kerf {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s0 s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s0) (hp0 : pre s0)
     {out pro : Nat} (KF : KerfPostS (gul := gul) s0 s1 laz th out pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -611,7 +612,7 @@ theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : G
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n12 p q) laz th s0 sb nex ∧
+    pre sb ∧ PostN s0 sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n12 p q) laz th s0 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨hG1, _⟩ := kerf_mid (gul := gul) (region := region) hok KF
   obtain ⟨hpb, P, R, g⟩ := twelve_core env code hpre hE rp rq p q hp hq region KF.ok

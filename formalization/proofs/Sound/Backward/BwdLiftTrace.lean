@@ -111,10 +111,9 @@ def TraceInMonoL (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → O
 section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
 
-/-- **The escape for a trace is not taken, at one run, at every scry gate**, with the law over
-answers of this run taken at every library (`hL`).  `hF`: (FIN) of this run under the oracle of the converse, at
-the section's library. -/
-theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → need a = some nd) (nm : Nomm)
+/-- The two total libraries suffice to recover a reference run before
+using the forward law for an unrestricted trace. -/
+theorem trace_returnsL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → need a = some nd) (nm : Nomm)
     {G : Trace → Prop} {e : Tone} {q : σ} {str : Straight TM} {vals : List Noun} {t : Trace} {subj : Noun}
     {a : Tone × σ} (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hpT : Drv.PureOKT (gul := gul) env code) (hrT : Drv.SureReadT (gul := gul) env code)
@@ -123,12 +122,8 @@ theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → 
       @AskOK lib' ⟨⟩ env code ask mk0 gul → OracleOAt (gul := gul) G O code env.need ask mk0 →
       (nommO lib' gul ask (mkOf mk0) t subj nm).isSome = true →
       blur ((execEntry lib' O q str vals t gul).map (·.1)) = blur (nommO lib' gul ask (mkOf mk0) t subj nm))
-    (hF : ∀ fuel, (nommF libT gul code fuel t subj nm).isSome = true →
-      blur ((execEntry libT (escH (gul := gul) code need e) q str vals t gul).map (·.1)) =
-        blur (nommF libT gul code fuel t subj nm))
     (hrun : execEntry libT ((escH (gul := gul) code need e).escAt G e) q str vals t gul = some a) :
-    ∃ a', execEntry libT (escH (gul := gul) code need e) q str vals t gul = some a' ∧
-      blur (some a.1) = blur (some a'.1) := by
+    ∃ fuel r, nommF libT gul code fuel t subj nm = some r ∧ blur (some a.1) = blur (some r) := by
   have hX := escH_exact (gul := gul) (σ := σ) hdet hdetT e
   have step : ∀ (k : Bool) (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
       blur (some a.1) =
@@ -152,6 +147,28 @@ theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → 
   have e1 := step true Tone.two (Tone.two []) _ fakeCrash
   rw [nommO_lib (scryLe_totL true libS) gul _ _ nm t subj r
     (nommO_tot_of_nommF code Tone.two (Tone.two []) hr)] at e1
+  exact ⟨fuel,r,hr,e1⟩
+
+/-- **The escape for a trace is not taken, at one run, at every scry gate**, with the law over
+answers of this run taken at every library (`hL`).  `hF`: (FIN) of this run under the oracle of the converse, at
+the section's library. -/
+theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → need a = some nd) (nm : Nomm)
+    {G : Trace → Prop} {e : Tone} {q : σ} {str : Straight TM} {vals : List Noun} {t : Trace} {subj : Noun}
+    {a : Tone × σ} (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
+    (hpT : Drv.PureOKT (gul := gul) env code) (hrT : Drv.SureReadT (gul := gul) env code)
+    (hL : ∀ (lib' : Lib) (O : Oracle σ) (ask : Trace → Noun → Bell → Option Tone)
+      (mk0 : Noun → Noun → Option Tone),
+      @AskOK lib' ⟨⟩ env code ask mk0 gul → OracleOAt (gul := gul) G O code env.need ask mk0 →
+      (nommO lib' gul ask (mkOf mk0) t subj nm).isSome = true →
+      blur ((execEntry lib' O q str vals t gul).map (·.1)) = blur (nommO lib' gul ask (mkOf mk0) t subj nm))
+    (hF : ∀ fuel, (nommF libT gul code fuel t subj nm).isSome = true →
+      blur ((execEntry libT (escH (gul := gul) code need e) q str vals t gul).map (·.1)) =
+        blur (nommF libT gul code fuel t subj nm))
+    (hrun : execEntry libT ((escH (gul := gul) code need e).escAt G e) q str vals t gul = some a) :
+    ∃ a', execEntry libT (escH (gul := gul) code need e) q str vals t gul = some a' ∧
+      blur (some a.1) = blur (some a'.1) := by
+  obtain ⟨fuel,r,hr,e1⟩ := trace_returnsL env hle nm hdet hdetT hpT hrT hL hrun
+  have hfu := Option.isSome_iff_exists.mpr ⟨_,hr⟩
   have e2 := hF fuel hfu
   rw [hr] at e2
   obtain ⟨r', hr', hb'⟩ := isSome_of_blur e2.symm rfl

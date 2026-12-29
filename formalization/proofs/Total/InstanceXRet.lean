@@ -167,7 +167,7 @@ structure InvX (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 /-- **`InvX` holds of the empty state**. -/
 theorem invX_empty (lib : Lib) {reg : R} (hot : H) :
     InvX lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
   scan := ⟨InvB.init lib, memoNoCallees_empty⟩
   cover := callsCover_empty
   callsIn := callsIn_empty

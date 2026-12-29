@@ -63,7 +63,7 @@ On the subject `spAfter` that the analysis half leaves (the graph `gr` of `+ska-
 `[[func new] long']`. -/
 def _root_.Formalization.Link.SkaPokeBakingLink : Prop :=
   ∀ (st : SX) (pend sub f₁ f₂ : Noun) (n : Nat) (gr) (ra) (res),
-    JugOK pend → OkX st → InvP st →
+    JugOK pend → OkX st → (∃ lib, Formalization.SkaModel.Bake.InvB lib st.long) →
     Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr →
     Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra →
     scanX envAna (jetX XN) true false n bakeFuel XN (fullRoot sub f₁ f₂) st.long st.jets st.hot = some res →
@@ -74,7 +74,7 @@ def _root_.Formalization.Link.SkaPokeBakingLink : Prop :=
 /-- **The link of `+ska-poke` in the form of the gate of `+poke`**, from the link of `+register-fast` and the
 link of the baking half. -/
 theorem skaPoke_link (hp : RegisterFastLink) (hs : SkaPokeBakingLink) (st : SX) (pend sub f₁ f₂ : Noun) (r)
-    (hj : JugOK pend) (hok : OkX st) (hinv : InvP st)
+    (hj : JugOK pend) (hok : OkX st) (hinv : (∃ lib, Formalization.SkaModel.Bake.InvB lib st.long))
     (h : scanArmX envAna (jetX XN) true false (anaFuel envAna (regX XN)) bakeFuel XN sub (C f₁ f₂)
       st.long st.jets st.hot = some r) :
     nock (C spBat (C (C (C (C (A 0) sub) (C f₁ f₂)) (C (longNoun st.long st.jets pend) (A 0))) ana)) spBat

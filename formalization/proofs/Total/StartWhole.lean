@@ -698,7 +698,7 @@ structure InvXW (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 
 theorem invXW_empty (lib : Lib) {reg : R} (hot : H) :
     InvXW lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
   inv := invXS_empty lib hot
   whole := wholeX_empty _
   dom := fun b hb => by

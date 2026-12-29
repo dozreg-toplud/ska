@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunLerf
 import proofs.Sound.Run.RunMedeNext
 import proofs.Sound.Run.RunBondStep
@@ -150,15 +151,15 @@ set_option maxHeartbeats 800000 in
 that `+lerf` hands back, from the state after `+lerf`: (RUN) of the case toward the goal's need, from the state
 before `+lerf`.  The form of the goal's need is the one that the law of `+lerf` gives for the form in which the
 case meets the need of `+lerf`. -/
-theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {laz : Lazy LS} {th : Jmp}
+theorem lerf_then {Dom : Type} {project : Dom → Noun} {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {laz : Lazy LS} {th : Jmp}
     {region : List Nat} {s0 s1 s7 : GenSf TM} {lo : NeedOrd} {sur : Sure LS} {nex : NextL LS}
     (hlo : loOf laz q r = some lo) (L : LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
-    (hR : RunEqNA ans gul env code (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
+    (hR : NextEqOn project ans gul env code (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
     (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1)
     (hV : Total.VwTodo → Total.VwG s0 s1 laz.ents th.there (flattenNeed laz.sure.ned) [] s0.g.bo
       (flattenNeed sur.ned)) :
-    PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex := by
+    PostN s0 s7 laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex := by
   have hbo := L.bo_lt
   have hre := L.re_le
   have hbo7 := hP.bo_le
@@ -270,7 +271,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           rcases hP.lab_new x hx sp hsp with h1 | ⟨e, he, _⟩
           · exact Or.inl (by omega)
           · exact (noE he).elim }
-  · intro σ w subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
+  · intro σ w argD subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
     have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
       List.pairwise_cons.1 hRA
     have hW1 : WOld w s1 (ofSure sur :: rs.map (·.1)) := by
@@ -292,7 +293,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
       · have := (hN b.1 (List.mem_map_of_mem hb)).1 x hmem
         omega
       · exact hRA'.1 b hb x h1 hmem
-    obtain ⟨f1, hE1⟩ := hR w subj rs fuel f hW1 hN1 hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
+    obtain ⟨f1, hE1⟩ := hR w argD rs fuel f hW1 hN1 hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
     have hE1' : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r) with
           | some (Tone.zero v) => KS (gul := gul) w s1 (CGoalL.next (ofSure sur) (jmp0 s0.g.bo)) v f1 rs

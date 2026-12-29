@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunPast
 import proofs.Sound.Run.RunVwCopy
 
@@ -244,10 +245,10 @@ state before the blocks of the call, `s3` the state after them (`CallExt`), `s5`
 `+past` with `nexFol` handed back.  The registers of the two goals' needs are new for `s1`.  Of `s1` itself the theorem takes
 only that its blocks are below `bo-gen` (`hlt1`), so that `s1` may be a state whose `re-gen` is set back to before
 the registers of the need of the subject (the direct call makes them before `+kerf`). -/
-theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pair_tail {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (region : List Nat)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (region : List Nat)
     {s1 s3 s5 s6 s7 : GenSf TM} (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region)
     {surQ surP : Sure LS} {thQ : Jmp}
@@ -277,7 +278,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thQ.there
           (flattenNeed surQ.ned ++ flattenNeed surP.ned)) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
-    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
@@ -681,7 +682,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         exact hE.mono s5 s7 x (gQ x he) (by rw [L.sofp, sp56 _ hlt])
           (fun p hp => by rw [L.soft, so56 _ (PQ.ok.lab_lt hp)])
   · -- (RUN)
-    intro σ w subj rs fuel f hW hN hRA hO hF hR hS
+    intro σ w argD subj rs fuel f hW hN hRA hO hF hR hS
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hN l hl).1
     -- the last step
     have hW6 : WOld w s6 (nexSub.laz :: nexFol.laz :: rs.map (·.1)) := by
@@ -755,7 +756,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with
           | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.next (ofSure surP) nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
           | x => x) :=
-      EP w subj ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 (fun q hq => (noE hq).elim) hO hF hRp hS
+      EP w argD ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 (fun q hq => (noE hq).elim) hO hF hRp hS
     refine ⟨fc, fp, ?_⟩
     have lhsE : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj p with

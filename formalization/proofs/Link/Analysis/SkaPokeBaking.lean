@@ -175,7 +175,7 @@ noncomputable abbrev pokeE (st : SX) (sub f₁ f₂ : Noun)
 def _root_.Formalization.Link.BakeGraphLink : Prop :=
   ∀ (st : SX) (pend sub f₁ f₂ codeN callsN seekN : Noun) (n : Nat) (gr : Callgraph FinMap × Regs)
     (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs),
-    InvP st →
+    (∃ lib, Formalization.SkaModel.Bake.InvB lib st.long) →
     Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr →
     Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra →
     BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun

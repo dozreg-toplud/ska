@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunCopyLaw
 import proofs.Sound.Run.RunVwSix
 import proofs.Sound.Run.RunVwCopy
@@ -1221,10 +1222,10 @@ set_option maxHeartbeats 1600000 in
 `p`: what is handed back (`Tail`), and (RUN) for the `%6` toward any goal, given what each branch does from its
 `next` in the state `s2` with its requests in any form (the entries of the other branch held by another frame):
 the reference of the branch, then the goal in the state `s0`. -/
-theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem six_tail {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS))
-    (p q r : Nomm) (hp : RunLawGA ans gul (Ents E) pre rp env code p) (goal : CGoalL LS) (region rb : List Nat)
+    (p q r : Nomm) (hp : FlatOn project ans gul (Ents E) pre rp env code p) (goal : CGoalL LS) (region rb : List Nat)
     {s0 s2 : GenSf TM}
     (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1)
     (g0 : Ents E s2 nex0.laz) (g1 : Ents E s2 nex1.laz) {s5 : GenSf TM}
@@ -1234,7 +1235,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (hlast : liftS (copyL nexCond (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz)) s6 = some (nex, s7))
     (hrb : region <:+ rb) :
     pre s7 ∧ Tail s2 s7 nex0 nex1 region nex ∧ Ents E s7 nex.laz ∧
-    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s0 (rs.map (·.1)) → NeedsOK s0 (rs.map (·.1)) → RidersApart rs →
       OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code (Nomm.n6 p q r) subj →
       (∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true) →
@@ -1658,7 +1659,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           exact hE.mono s2 s7 x (g1 x h1) (by rw [L.sofp, PC.sofp_old _ (by omega), sp5])
             (fun p hp => by rw [L.soft, PC.soft_old _ (by have := B.ok.lab_lt hp; omega), so5])
   · -- (RUN)
-    intro σ w subj rs fuel f hW hN hRA hO hF hR hS HQ HR
+    intro σ w argD subj rs fuel f hW hN hRA hO hF hR hS HQ HR
     have bR := hN.ridersE_lt hok0
     have rR := hN.sure_lt
     have bF : ∀ x ∈ w.frames, x.o < s0.g.bo := fun x hx => (hW.frames x hx).1
@@ -1746,7 +1747,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           | some (Tone.zero v) => KS (gul := gul) w s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) v fp
               ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs)
           | x => x) :=
-      EC w subj ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs) n fc hW5 hN5 hA5
+      EC w argD ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs) n fc hW5 hN5 hA5
         (fun h => by cases h) hO.pred hFp hRp hSp
     have lhsE : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans n w.trace subj p with
@@ -1916,18 +1917,18 @@ set_option maxHeartbeats 800000 in
 /-- The case after its steps, with soft calls open or not: `Post` and `RunEqA` of the `%6`.  The three runs `rp`,
 `rq`, `rr` of the parts are any runs that have (RUN): the proof reads only `SixSteps`, the last step and the
 three hypotheses. -/
-theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem six_main {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) pre rp env code p)
-    (hq : RunLawGA ans gul (Ents E) pre rq env code q) (hr : RunLawGA ans gul (Ents E) pre rr env code r) (goal : CGoalL LS)
+    (hp : FlatOn project ans gul (Ents E) pre rp env code p)
+    (hq : FlatOn project ans gul (Ents E) pre rq env code q) (hr : FlatOn project ans gul (Ents E) pre rr env code r) (goal : CGoalL LS)
     (region : List Nat)
     (s0 : GenSf TM) (hflat : Flat goal) (hp0 : pre s0) (hok0 : StOK s0) (hG : GoalOK s0 goal) {nex1 : NextL LS}
     {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {yes nuh : Nat} {nexCond : NextL LS} {s6 : GenSf TM}
     (st : SixSteps rp rq rr goal region s0 nex1 s1 nex0 s2 s5 yes nuh nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM)
     (hlast : liftS (copyL nexCond (sideNeed yes nuh nex0.laz nex1.laz)) s6 = some (nex, s7)) :
-    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEqA ans gul env code (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
+    pre s7 ∧ Post s0 s7 goal region nex ∧ FlatEqOn project ans gul env code (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
   obtain ⟨h1, h0, hmid, ha0, ha1, hc⟩ := st
   obtain ⟨hp1, P1, E1, g1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
   have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame P1.soft_old P1.celKeep
@@ -2095,9 +2096,9 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     · rw [← heo, T.sofp_old _ (by have := eb1 _ _ e he; omega), P0.sofp_old _ (eb1 _ _ e he).2] at hp
       exact P1.lab_new e he p hp
   · -- (RUN)
-    intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
+    intro σ w argD subj rs fuel f hW hN hRA hDR hO hF hR hS
     have bF : ∀ x ∈ w.frames, x.o < s0.g.bo := fun x hx => (hW.frames x hx).1
-    refine ET w subj rs fuel f hW hN hRA hO hF hR hS ?_ ?_
+    refine ET w argD rs fuel f hW hN hRA hO hF hR hS ?_ ?_
     · -- the yes branch
       intro n fb _ hSq
       -- what the goal does is the same in the state before the no branch
@@ -2156,7 +2157,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           RunSpec.blur (match nommA libT gul ans n w.trace subj q with
             | some (Tone.zero v) => KS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s1 goal v f' rs
             | x => x) :=
-        E0 _ subj rs n fb hWq hN1 hRA hDR (hO.weaken (by omega) (by omega)) hFq hRq hSq
+        E0 _ argD rs n fb hWq hN1 hRA hDR (hO.weaken (by omega) (by omega)) hFq hRq hSq
       refine ⟨f', ?_⟩
       rw [hqE]
       cases nommA libT gul ans n w.trace subj q with
@@ -2200,7 +2201,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
             filter_o_nil (fun y hy => by have := eb0 _ _ y hy; omega)
           simp only [List.filter_append, z1, List.nil_append]) nex1.th ht1
       rw [tr]
-      exact E1 w subj rs n fb hW hN hRA hDR (hO.weaken (by omega) (by omega)) hFr hRr hSr
+      exact E1 w argD rs n fb hW hN hRA hDR (hO.weaken (by omega) (by omega)) hFr hRr hSr
 
 /-- **(RUN) for `[%6 p q r]` toward every goal without a need, `mono` `|`**, whatever soft calls are open, from
 (RUN) for `p`, `q` and `r` toward the goals without a need. -/

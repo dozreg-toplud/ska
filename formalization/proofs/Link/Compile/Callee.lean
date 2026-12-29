@@ -121,8 +121,8 @@ theorem slot_sub {x y z : Noun} {a b m : Nat} {p q : List Bool} (hy : slot? a x 
 theorem cacheNoun_nary (c : CacheX) : slot? 2 (Frame.cacheNoun c) = some (FinMap.toNoun Straight.toNoun c.nary) := by
   simp [Frame.cacheNoun, nock_exec]
 
-/-- `sure.cache`: the last part of `comp-cache`. -/
-theorem cacheNoun_sure (c : CacheX) : slot? 31 (Frame.cacheNoun c) = some (FinMap.toNoun NeedOrd.toNoun c.rest.sure) := by
+/-- `reads.cache`: the fifth part of `comp-cache`. -/
+theorem cacheNoun_sure (c : CacheX) : slot? 62 (Frame.cacheNoun c) = some (FinMap.toNoun NeedOrd.toNoun c.rest.sure) := by
   simp [Frame.cacheNoun, nock_exec]
 
 /-- **`+gut:by`** on a map of the driver whose keys are bells, with any noun as the default. -/

@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunLerfSoft
 import proofs.Sound.Run.RunFrontVLerf
 import proofs.Sound.Run.RunFrontVSite
@@ -152,18 +153,18 @@ theorem lazyRegs_sure {laz : Lazy LS} {x : Nat} (h : x ∈ lazyRegs (ofSure laz.
 set_option maxHeartbeats 800000 in
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]` where every entry asks for nothing**, `mono` `|`, whatever
 soft calls are open, the entries at blocks or at soft labels: the one fork toward the sure part of the need. -/
-theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+theorem six_next_noneS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
+    (hp : FlatOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
+    (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextSimpleCS rp rq rr laz th region sa = some (nex, sb)) (hp0 : EnvIf Ev env.need sa)
     (hok : StOK sa) (hG : GoalN sa laz th) (hpre : StatPre sa (CGoalL.next laz th) region) :
-    EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th sa sb nex ∧
+    EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n6 p q r) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
@@ -237,7 +238,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         normB := P.normB
         keys := P.keys
         lab_new := fun x hx sp hsp => (P.lab_new x hx sp hsp).imp id (fun ⟨e, he, _⟩ => (noE he).elim) }
-  · intro σ w subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
+  · intro σ w argD subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
     have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
       List.pairwise_cons.1 hRA
     have hW1 : WOld w sa (ofSure laz.sure :: rs.map (·.1)) := by
@@ -248,7 +249,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
       · exact ((hW.frames y hy).2 x hx).2 l (List.mem_cons_of_mem _ hl) hmem
     have hRA1 : RidersApart ((ofSure laz.sure, A 0, whole) :: rs) :=
       List.pairwise_cons.2 ⟨fun b hb x hx hmem => hRA'.1 b hb x (lazyRegs_sure hx) hmem, hRA'.2⟩
-    obtain ⟨f1, hE1⟩ := R w subj rs fuel f hW1 hN hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
+    obtain ⟨f1, hE1⟩ := R w argD rs fuel f hW1 hN hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
     have hE1' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r) with
           | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next (ofSure laz.sure) th) v f1 rs
@@ -303,12 +304,12 @@ set_option maxHeartbeats 800000 in
 /-- **`+kerf` and then the case** (Hoon lines 4293 to 4294).  From the law of `+kerf` (`KerfPostS`) and (RUN) of
 the case toward the one register that `+kerf` hands back, from the state after `+kerf`: (RUN) of the case toward
 the goal's need, from the state before `+kerf`. -/
-theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {laz : Lazy LS} {th : Jmp}
+theorem kerf_thenS {Dom : Type} {project : Dom → Noun} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {laz : Lazy LS} {th : Jmp}
     {region : List Nat} {s0 s1 s7 : GenSf TM} {o r : Nat} {nex : NextL LS}
     (KF : KerfPostS (gul := gul) s0 s1 laz th o r)
     (P : PostN s1 s7 (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) region nex)
-    (R : RunEqNA ans gul env code nm (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) s1 s7 nex) :
-    PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code nm laz th s0 s7 nex := by
+    (R : NextEqOn project ans gul env code nm (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) s1 s7 nex) :
+    PostN s0 s7 laz th region nex ∧ NextEqOn project ans gul env code nm laz th s0 s7 nex := by
   have ho := KF.o_eq
   have hr := KF.r_eq
   have hbo1 := KF.bo
@@ -427,7 +428,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           rcases P.lab_new x hx sp hsp with h1 | ⟨e, he, _⟩
           · exact Or.inl (by omega)
           · exact (noE he).elim }
-  · intro σ w subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
+  · intro σ w argD subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
     have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
       List.pairwise_cons.1 hRA
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s0.g.re := fun l hl => (hN l hl).1
@@ -449,7 +450,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
       have := mem_regs_thisS hx
       have := rlt b.1 (List.mem_map_of_mem hb) x hmem
       omega
-    obtain ⟨f1, hE1⟩ := R w subj rs fuel f hW1 hN1 hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
+    obtain ⟨f1, hE1⟩ := R w argD rs fuel f hW1 hN1 hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
     have hE1' : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
           | some (Tone.zero v) => KS (gul := gul) w s1 (CGoalL.next (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o)) v f1 rs
@@ -492,18 +493,18 @@ set_option maxHeartbeats 800000 in
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]`, `mono` `|`** (the model `sixNextLCS`), whatever soft calls
 are open, the entries of the need at blocks or at soft labels, from (RUN) for `p`, and for `q` and `r` toward the
 needs without entries.  The need is one that (PIECE) holds of (`SoftPiece`). -/
-theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+theorem sixNextLCS_lawS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
+    (hp : FlatOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
+    (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hp0 : EnvIf Ev env.need sa) (hok : StOK sa)
     (hG : GoalN sa laz th)
     (hpc : SoftPiece sa laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q)
     (hpre : StatPre sa (CGoalL.next laz th) region) :
-    EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
+    EnvIf Ev env.need sb ∧ PostN sa sb laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
   · rw [ite_eq_left hne] at h

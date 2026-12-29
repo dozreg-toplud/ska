@@ -173,6 +173,9 @@
 # (`=.  gen  gen-init`, then a trap that walks the axis) is a bell, its trap another.  The trap's model
 # `lookPath` returns at axis 0 where the Nock does not: `h0`, supplied by the gate's `?<  =(0 axe)`.
 's6/comp/$/sure-require-look/$/^0/$/^0/$': dict(
+    # The trap knows sofs is empty even in the saved gen. Its frame is
+    # shared with the current gen. Keep the extra fact local to this slot.
+    subject_fits='have hgen1 : fits store (Knowledge.slotP store [true,true,false,true,true] «s6/comp/$/sure-require-look/$/^0/$/^0/$».row.k) (genNoun g1 fr) := (by unfold genNoun; prove_fits_gen); prove_fits',
     door=True, model='lookPath', call='lookPath ned axe lop', inline=['re'], extra=['consNeed', 'split3', 'wrapN'], keeps=True,
     trap=dict(of='s6/comp/$/sure-require-look/$', name='look-path', res='[need (list pole)]',
               vars=[('axe', '@'), ('ned', 'need'), ('lop', '(list pole)')],
@@ -181,6 +184,8 @@
     disch='first | omega | (apply hmp; omega)',
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h0 : axe ≠ 0)']),
 's6/comp/$/sure-require-look/$/^0/$': dict(
+    # The incoming gen shares its soft frame with the original door.
+    subject_fits='have hgen : fits store (Knowledge.slotP store [true,false,true,true] «s6/comp/$/sure-require-look/$/^0/$».row.k) (genNoun ⟨g_re,g_bo,g_id,false,g_blocks,g_tags,g_cond⟩ fr) := (by unfold genNoun; prove_fits_gen); prove_fits',
     door=True, model='lookStep', call='lookStep axe ned lop', keeps=True,
     trap=dict(of='s6/comp/$/sure-require-look/$', name='look-step', res='[need (list pole)]', rec=False,
               vars=[('axe', '@'), ('ned', 'need'), ('lop', '(list pole)')],
@@ -280,11 +285,11 @@
                arm="ArmGrow R P E B (readM fun e => calleeNeedG scc ml top (need e) b_callee) g c (r, g) (fun c' => {run})",
                kont=['hcc']),
     extra=['getByB_link', 'gutByB_link', 'hasInB_link', 'getByN_link', 'unitNoun_link_none', 'unitNoun_link_some', 'gutNone_noun', 'bind_hot_empty'],
-    pre=['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
+    pre=['have hhot : slot? 26 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh'],
     alts=['((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))'],
     assume=["(hcc : ∀ (c1 : CacheX) (nd : NeedOrd), P c1 → need e0 b_callee = some nd → ArmGrow R P E B (readM fun e => need e b_callee) g c1 (nd, g) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-compiled/$} (C b_callee.toNoun (C bat (C (genNoun g (C (Frame.cacheNoun c1) fr')) pay)))) {row:s6/comp/$/callee-compiled/$} = some (Tone.zero (C nd.toNoun (genNoun g (C (Frame.cacheNoun c') fr'))))))"],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)',
-          '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))', '(hjh : slot? 54 pay = some (A 0))',
+          '(hcall : slot? 3262 pay = some (FinMap.toNoun Ring.toNoun callm))', '(hjh : slot? 26 pay = some (A 0))',
           '(hscc : slot? 12 pay = some (FinMap.setNoun scc))', '(hml : slot? 110 pay = some (FinMap.toNoun Straight.toNoun ml))',
           '(htop : slot? 222 pay = some (FinMap.toNoun NeedOrd.toNoun top))']),
 
@@ -352,13 +357,13 @@
     trap=dict(of='s6/comp/$/run/$', name='trap', res='next',
               vars=[('mono', '?'), ('nomm', 'nomm'), ('goal', 'goal'), ('region', '(list @uxid)')],
               fix={'mono': 'false'},
-              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} {fol}) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} {region}))) {door}))'),
+              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} {fol}) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} (C {region} offerN)))) {door}))'),
     cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd nomm goal region)',
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
                binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
                         '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
-                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
+                        '(h_code : slot? 24 pay = some (codeTabNoun cod))', '(hcall : slot? 3262 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
                         '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
@@ -374,7 +379,7 @@
     # `hlib` (needed at `%mean`): the library core in the door's
     # payload, a slot fact like `hl2`, `hl1` (the link of `+mean-konst` asks it at 1023 of the door's core).  Only the
     # entries of `%mean` read it: the generic base `..$@both` (spec-38.txt) states its own `hyps` without it
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 26 pay = some (A 0))',
           '(hlib : slot? 255 pay = some Pill.lib)']),
 # THE GATE OF `+run` AT `mono` `|`: `opaque` over the trap above, in the growing form; its `.link` is the text
 # of the growing form: the door's gen is `genSfNoun g (Frame.cacheNoun c) sofs`, the sample
@@ -394,7 +399,7 @@
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
                binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
                         '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
-                        '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
+                        '(h_code : slot? 24 pay = some (codeTabNoun cod))', '(hcall : slot? 3262 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
                         '(hless : ∀ b m, cod.nomm b = some m → b.less ≠ Sock.void)',
                         '(hring : (env e0).ring = fun b => Ana.Treap.get callm b)',
@@ -415,7 +420,7 @@
     # `hlib` (needed at `%mean`): the library core in the door's
     # payload, a slot fact like `hl2`, `hl1` (the link of `+mean-konst` asks it at 1023 of the door's core).  Only the
     # entries of `%mean` read it: the generic base `..$@both` (spec-38.txt) states its own `hyps` without it
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))',
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 26 pay = some (A 0))',
           '(hlib : slot? 255 pay = some Pill.lib)']),
 # THE TRAP OF `+run` ONE CONSTRUCTOR OF THE NOMM AT A TIME (the trap as ONE theorem over the 24 cases of
 # `fun_induction runLCS2` spends its heartbeats before the first round ends: 86 callee facts in each case).  Each

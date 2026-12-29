@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunZero
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -220,12 +221,12 @@ theorem rides_of_empty (cod : Bell → Option Bool) (nom : Nomm) (l : Lazy LS) (
 /-- **(PAST) after a run toward a goal with a need.**  A run of `$` that has the frame facts `PostN` and (RUN)
 (`RunEqNA`), and hands back a need in a class given entry by entry, still has them after `+past`, and the need
 handed back may ride on the run of `nom`. -/
-theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E : GenSf TM → Req → Prop}
+theorem past_thenN {Dom : Type} {project : Dom → Noun} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E : GenSf TM → Req → Prop}
     (hE : EntClass E) {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s4 s5 : GenSf TM} {nex0 nex : NextL LS}
     (nom : Nomm) (hoka : StOK sa)
-    (P : PostN sa s4 laz th region nex0) (R : RunEqNA ans gul env code nm laz th sa s4 nex0) (g : Ents E s4 nex0.laz)
+    (P : PostN sa s4 laz th region nex0) (R : NextEqOn project ans gul env code nm laz th sa s4 nex0) (g : Ents E s4 nex0.laz)
     (h : liftS (pastL env.cod nex0 nom region) s4 = some (nex, s5)) :
-    PostN sa s5 laz th region nex ∧ RunEqNA ans gul env code nm laz th sa s5 nex ∧ Ents E s5 nex.laz ∧
+    PostN sa s5 laz th region nex ∧ NextEqOn project ans gul env code nm laz th sa s5 nex ∧ Ents E s5 nex.laz ∧
       rides env.cod nom nex.laz = true ∧ s5.soft = s4.soft ∧ s5.sofp = s4.sofp := by
   rcases pastL_cases _ _ _ _ _ _ _ P.ok.nodrop h with ⟨rfl, rfl, hc⟩ | ⟨he, hh, rfl, rfl⟩
   · refine ⟨P, R, g, ?_, rfl, rfl⟩
@@ -415,8 +416,8 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             · have hp2 : HoonMap.get s4.sofp s4.g.bo = some p := hp
               rw [no] at hp2; cases hp2
             · exact P.lab_new q hq p hp }
-    · intro σ w subj rs fuel f hW hN hRA hLA hO hF hrd hsome
-      obtain ⟨f', H⟩ := R w subj rs fuel f hW hN hRA hLA hO hF hrd hsome
+    · intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hrd hsome
+      obtain ⟨f', H⟩ := R w argD rs fuel f hW hN hRA hLA hO hF hrd hsome
       refine ⟨f', ?_⟩
       have bR := hN.ridersE_lt hoka
       have rR := hN.sure_lt

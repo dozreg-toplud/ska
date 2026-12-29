@@ -374,10 +374,44 @@ structure Premises (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (Tr
   libFormat : LibFormat lib
   mookFormat : MookFormat lib
 
+/-- The proof may retain additional shape information at internal calls.
+The actual poke still has to be linked on the nose. Only a change
+preserving every execution, every full poke and every fast poke is
+admissible in the semantic proof. -/
+structure Via (lib : Lib) (pk view : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
+    (InvC : Noun → Prop) : Prop where
+  pokeModel : PokeModel pk
+  contract : Contract lib view InvC
+  halting : Halting view InvC
+  invStart : InvStart InvC
+  invKept : InvKept view InvC
+  libSlam : LibSlam lib
+  libFormat : LibFormat lib
+  mookFormat : MookFormat lib
+  full : ∀ st s f, pk st (.full s f) = view st (.full s f)
+  fast : ∀ st r q, pk st (.fast r q) = view st (.fast r q)
+  execution : interp lib pk = interp lib view
+
+theorem Premises.via (g : Premises lib pk InvC) : Via lib pk pk InvC :=
+  ⟨g.pokeModel,g.contract,g.halting,g.invStart,g.invKept,g.libSlam,g.libFormat,g.mookFormat,
+    fun _ _ _ => rfl, fun _ _ _ => rfl, rfl⟩
+
+namespace Via
+variable {view : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
+
+theorem reach (g : Via lib pk view InvC) {c d} (h : ReachI lib pk c d) :
+    ReachI lib view c d := by
+  induction h with
+  | start => exact .start
+  | full _ hp ih => rw [g.full] at hp; exact .full ih hp
+  | fast _ hp ih => rw [g.fast] at hp; exact .fast ih hp
+  | top _ h ih => unfold EvalTop at h; rw [g.execution] at h; exact .top ih h
+  | mook _ h ih => rw [g.execution] at h; exact .mook ih h
+
 /-- `NockEquivalence`: from Nock to the interpreter, `top_of_nock` for every scry
 gate; back, `nock_of_top` with the scry gate `~`, from the invariant at the
 reached state. -/
-theorem nockEquivalence_of (g : Premises lib pk InvC) : Ska.NockEquivalence := by
+theorem nockEquivalence_of (g : Via lib pk view InvC) : Ska.NockEquivalence := by
   refine Ska.nockEquivalence_iff_eval.2 ?_
   intro core₀ c s f p gul h0 hr
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
@@ -387,16 +421,20 @@ theorem nockEquivalence_of (g : Premises lib pk InvC) : Ska.NockEquivalence := b
   constructor
   · intro hA
     obtain ⟨st', he⟩ :=
-      top_of_nock_reach lib g.contract g.halting g.invKept (gul := gul) g.invStart hr' hA
+      top_of_nock_reach lib g.contract g.halting g.invKept (gul := gul) g.invStart (g.reach hr') hA
+    unfold EvalTop at he
+    rw [← g.execution] at he
     exact ⟨_, (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f gul _ _).2 ⟨_, st', rfl, rfl, he⟩⟩
   · rintro ⟨c', ht⟩
     obtain ⟨t, cr', ht0, -, he⟩ := (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f (A 0) _ _).1 ht
     have e : t = Tone.zero p := tone_toNoun_inj (b := Tone.zero p) ht0.symm
     subst e
-    exact nock_of_top_reach lib g.contract g.invKept g.invStart hr' he
+    unfold EvalTop at he
+    rw [g.execution] at he
+    exact nock_of_top_reach lib g.contract g.invKept g.invStart (g.reach hr') he
 
 /-- `MockEquivalence` from `+mock` to the interpreter. -/
-theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
+theorem run_of_mock_pill (g : Via lib pk view InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
     (hr : Ska.Reach core₀ c) (hm : Ska.Mock core₀ s f gul toon) :
     ∃ c', Ska.Run c s f gul toon c' := by
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
@@ -411,12 +449,14 @@ theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : No
   subst e0
   obtain ⟨t, rfl, ht⟩ := (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4
     s f gul toon).1 hm
-  obtain ⟨st'', hrun⟩ := run_of_mock_reach lib g.contract g.halting g.invKept g.invStart hr' ht
+  obtain ⟨st'', hrun⟩ := run_of_mock_reach lib g.contract g.halting g.invKept g.invStart (g.reach hr') ht
+  unfold RunI at hrun
+  rw [← g.execution] at hrun
   exact ⟨_, (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).2
     ⟨t, st'', rfl, rfl, hrun⟩⟩
 
 /-- `MockEquivalence` from the interpreter to `+mock`. -/
-theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
+theorem mock_of_run_pill (g : Via lib pk view InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
     (hr : Ska.Reach core₀ c) (hrun : Ska.Run c s f gul toon c') :
     Ska.Mock core₀ s f gul toon := by
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
@@ -431,27 +471,53 @@ theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' :
   subst e0
   obtain ⟨tn, cr'', rfl, rfl, hR⟩ :=
     (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).1 hrun
-  have hM := mock_of_run_reach lib g.contract g.invKept g.invStart hr' hR
+  unfold RunI at hR
+  rw [g.execution] at hR
+  have hM := mock_of_run_reach lib g.contract g.invKept g.invStart (g.reach hr') hR
   exact (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4 s f gul _).2 ⟨tn, rfl, hM⟩
 
-theorem mockEquivalence_of (g : Premises lib pk InvC) : Ska.MockEquivalence :=
+theorem mockEquivalence_of (g : Via lib pk view InvC) : Ska.MockEquivalence :=
   fun _ _ _ _ _ _ h0 hr => ⟨run_of_mock_pill g h0 hr, fun ⟨_, h⟩ => mock_of_run_pill g h0 hr h⟩
 
-theorem halts_of (g : Premises lib pk InvC) : Ska.Halts := by
+theorem halts_of (g : Via lib pk view InvC) : Ska.Halts := by
   intro core₀ c s f₁ f₂ h0 hr
   obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
   obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat ovumMold
     g.libFormat g.mookFormat h0 hr
-  have hI := reach_inv lib g.contract.toPokeSteps g.invKept g.invStart hr'
+  have hI := reach_inv lib g.contract.toPokeSteps g.invKept g.invStart (g.reach hr')
   obtain ⟨r, hr1⟩ := g.halting cr s f₁ f₂ hI
   have e := (hat cr hc hK).1 (Ovum.full s (C f₁ f₂)) (out_full _ _)
-  rw [hr1, Option.map_some] at e
+  rw [g.full, hr1, Option.map_some] at e
   exact ⟨r.1.toNoun, C ob (icore r.2), (poke_iff cr _ _ _).2 ⟨r.2, e, rfl⟩⟩
 
 /-- **The assembly.**  The five statements of `core/Statement.lean`, from the
 hypotheses of `Premises` and the leaf `CueLink` of `CueCorrect`. -/
-theorem full_of_premises (g : Premises lib pk InvC) (hq : CueLink) : Ska.Full :=
+theorem full_of_premises (g : Via lib pk view InvC) (hq : CueLink) : Ska.Full :=
   ⟨loads cueRoot, cueCorrect_of cueRoot hq, nockEquivalence_of g, mockEquivalence_of g, halts_of g⟩
+
+end Via
+
+theorem nockEquivalence_of (g : Premises lib pk InvC) : Ska.NockEquivalence :=
+  Via.nockEquivalence_of g.via
+
+theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
+    (hr : Ska.Reach core₀ c) (hm : Ska.Mock core₀ s f gul toon) :
+    ∃ c', Ska.Run c s f gul toon c' :=
+  Via.run_of_mock_pill g.via h0 hr hm
+
+theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
+    (hr : Ska.Reach core₀ c) (hrun : Ska.Run c s f gul toon c') :
+    Ska.Mock core₀ s f gul toon :=
+  Via.mock_of_run_pill g.via h0 hr hrun
+
+theorem mockEquivalence_of (g : Premises lib pk InvC) : Ska.MockEquivalence :=
+  Via.mockEquivalence_of g.via
+
+theorem halts_of (g : Premises lib pk InvC) : Ska.Halts :=
+  Via.halts_of g.via
+
+theorem full_of_premises (g : Premises lib pk InvC) (hq : CueLink) : Ska.Full :=
+  Via.full_of_premises g.via hq
 
 end
 

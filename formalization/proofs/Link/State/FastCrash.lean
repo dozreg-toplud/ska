@@ -130,7 +130,7 @@ theorem corLib_vcore : corLib = vcore := by kernel_rfl
 /-- **`FastRollCrashes`: THE REST OF `fastCrash` IS A THEOREM.**  On a well shaped list on which the model's roll is
 `none`, the Nock of the pill's `+poke` does not return. -/
 theorem fastRollCrashes : FastRollCrashes := by
-  intro cr st r p hc hd hI hs hroll
+  intro cr st r p hc hd hs hroll
   obtain ⟨l, rfl, hf⟩ := fold_fails (fastRoll_failsAt p (fastReg0 st r) hs hroll)
   obtain ⟨-, b2, b6, lib, pend, hj, rfl⟩ := shape_of_decX hd
   obtain ⟨rfl, rfl, rfl⟩ := core_of_reach hc.2.2 rfl
@@ -146,7 +146,10 @@ theorem fastRollCrashes : FastRollCrashes := by
   exact pokeN_fast_none r l _ _ _ _ _ _ _ _ _ _ _ (by rw [← corLib_vcore, cor_parts]; rfl) hs hf
 
 /-- **`PokeCrashes` IS PROVED**: its one field, `fastCrash`, from the mold's refusal and `fastRollCrashes`. -/
-theorem pokeCrashes : PokeCrashes := ⟨fastCrash_of_rest fastRollCrashes⟩
+theorem pokeCrashes : PokeCrashes := by
+  constructor
+  intro cr s r p hc hd hi
+  exact fastCrash_of_rest fastRollCrashes cr s r p hc hd (hi.1.1.at (A 0)).n.inv.inv.inv.tidy
 
 end Top
 end SkaModel

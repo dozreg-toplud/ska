@@ -1,6 +1,6 @@
 import proofs.Link.Poke.GateNock
 import proofs.Link.State.FastCrash
-import proofs.Link.Compile.MemLink
+import proofs.Link.Support.GateArm
 import proofs.Link.SccOf.Whole
 import proofs.Link.Poke.OvumPoke
 import proofs.Link.Analysis.ColeUpd
@@ -15,8 +15,8 @@ import proofs.generated.Link.Ovum.SecondFact
 
 * `lib_optimizeContext`, `lib_compileSccContext`, `lib_ana`, `lib_layer2`: the four cores under `corLib` that the gate reads;
 * the arms `skaA` (`+ska-poke`, arm 20 of `ana`), `crA` (`+ska-cole-restore`, 174), `ujA` (`+uni-ju`, 1404),
-  `djA` (`+dif-ju`, 766), `sccA` (`+scc-of`, arm 6111 of `compileSccContext`), `monoA`, `naryA` (`+compiled-mono`,
-  `+compiled-nary`, arms 10 and 11 of the core `[corB6 state corLib]`), `optA` (`+optimize`, arm 2941 of `optimizeContext`),
+  `djA` (`+dif-ju`, 766), `sccA` (`+scc-of`, arm 3055 of `compileSccContext`), `monoA`, `naryA` (`+compiled-mono`,
+  `+compiled-nary`, arms 10 and 23 of the core `[corB6 state corLib]`), `optA` (`+finish-ssa`, arm 366 of `optimizeContext`),
   each with its shape (`Link.FastArm` or `Link.PlainArm`), so that its gate is `[XFol XBunt core]`;
 * the formulas of the tables where a row exists: `sccFol_eq` (`Gen.CompileScc`'s `s6/scc-of/$`).
 
@@ -26,13 +26,9 @@ generated `Gen.Ovum.«s4/validate-ovum».link`), `+scc-of` (`sccOf_core`, from `
 The test of the jetted root of a `%full` answers no, as the model's `Total.jetRootN` does:
 `jets-hot` is empty.
 
-THE FIVE LARGE CALLEES of the gate enter its walk as statements, and this file states three of them:
-`SkaPokeLink` (the link of `+ska-poke`), `OptimizeLink` (the link of `+optimize`) and `FastBranchLink` (the
-`%fast` branch).  The two others, `CompiledMonoLink` and `CompiledNaryLink`, are stated in
-`proofs/Link/State/PokeLink.lean`, where the link of `+poke` is proved from the five.  All five are
-theorems: `skaPokeLink` (`proofs/Link/Analysis/SkaPokeLinkProved.lean`), `optimizeLink`
-(`proofs/Link/Poke/OptNock.lean`), `fastBranchLink` (`proofs/Link/Poke/FastBranchLink.lean`),
-`compiledMonoLink` and `compiledNaryLink` (`proofs/Link/Mono/CompiledLinksProved.lean`).
+The analysis gate needs only the baking invariant of the long state.
+The fast branch needs no hypothesis about the compiler cache. The worker
+entry points and switch conversion are linked in Link.Workers.Step.
 -/
 
 set_option linter.unusedSectionVars false
@@ -55,7 +51,7 @@ open Formalization.Compiler.FastC
 
 /-! ## The cores under `corLib` -/
 
-/-- The core of `+optimize`: axis 3 of `corLib`. -/
+/-- The core of `+finish-ssa`: axis 3 of `corLib`. -/
 noncomputable def optimizeContext : Noun := (slot? 3 corLib).getD (A 0)
 
 theorem lib_optimizeContext : slot? 3 corLib = some optimizeContext := by kernel_rfl
@@ -70,14 +66,14 @@ noncomputable section Arms
 
 /-- `+ska-poke`: arm 20 of `ana`. -/
 def skaA : Noun := (slot? 20 ana).getD (A 0)
-/-- `+scc-of`: arm 6111 of `compileSccContext`. -/
-def sccA : Noun := (slot? 6111 compileSccContext).getD (A 0)
+/-- `+scc-of`: arm 3055 of `compileSccContext`. -/
+def sccA : Noun := (slot? 3055 compileSccContext).getD (A 0)
 /-- `+compiled-mono`: arm 6 of the battery `corB6`. -/
 def monoA : Noun := (slot? 6 corB6).getD (A 0)
-/-- `+compiled-nary`: arm 7 of the battery `corB6`. -/
-def naryA : Noun := (slot? 7 corB6).getD (A 0)
-/-- `+optimize`: arm 2941 of `optimizeContext`. -/
-def optA : Noun := (slot? 2941 optimizeContext).getD (A 0)
+/-- `+compiled-nary`: arm 15 of the battery `corB6`. -/
+def naryA : Noun := (slot? 15 corB6).getD (A 0)
+/-- `+finish-ssa`: arm 366 of `optimizeContext`. -/
+def optA : Noun := (slot? 366 optimizeContext).getD (A 0)
 
 /-- The formula of the gate of `+ska-poke`. -/
 def skaFol : Noun := plainBody skaA
@@ -87,26 +83,26 @@ def sccFol : Noun := fastBody sccA
 def monoFol : Noun := plainBody monoA
 /-- The formula of the gate of `+compiled-nary`. -/
 def naryFol : Noun := plainBody naryA
-/-- The formula of the gate of `+optimize`. -/
-def optFol : Noun := fastBody optA
+/-- The formula of the gate of `+finish-ssa`. -/
+def optFol : Noun := plainBody optA
 
 end Arms
 
 theorem ana_ska : slot? 20 ana = some skaA := by kernel_rfl
-theorem compileSccContext_scc : slot? 6111 compileSccContext = some sccA := by kernel_rfl
+theorem compileSccContext_scc : slot? 3055 compileSccContext = some sccA := by kernel_rfl
 theorem b6_mono : slot? 6 corB6 = some monoA := by kernel_rfl
-theorem b6_nary : slot? 7 corB6 = some naryA := by kernel_rfl
-theorem optimizeContext_opt : slot? 2941 optimizeContext = some optA := by kernel_rfl
+theorem b6_nary : slot? 15 corB6 = some naryA := by kernel_rfl
+theorem optimizeContext_opt : slot? 366 optimizeContext = some optA := by kernel_rfl
 
 theorem ska_plain : PlainArm skaA := by unfold PlainArm plainBunt plainBody skaA; kernel_rfl
 theorem scc_fast : FastArm sccA := by unfold FastArm fastBunt fastBody sccA; kernel_rfl
 theorem mono_plain : PlainArm monoA := by unfold PlainArm plainBunt plainBody monoA; kernel_rfl
 theorem nary_plain : PlainArm naryA := by unfold PlainArm plainBunt plainBody naryA; kernel_rfl
-theorem opt_fast : FastArm optA := by unfold FastArm fastBunt fastBody optA optimizeContext; kernel_rfl
+theorem opt_plain : PlainArm optA := by unfold PlainArm plainBunt plainBody optA optimizeContext; kernel_rfl
 
 theorem mono_at (x : Noun) : slot? 10 (C corB6 x) = some monoA := by
   rw [← b6_mono]; simp [slot?, axisPath, axisPathFuel, slotAtPath]
-theorem nary_at (x : Noun) : slot? 11 (C corB6 x) = some naryA := by
+theorem nary_at (x : Noun) : slot? 23 (C corB6 x) = some naryA := by
   rw [← b6_nary]; simp [slot?, axisPath, axisPathFuel, slotAtPath]
 
 /-- The formula of the gate of `+scc-of` is the formula of the row `s6/scc-of/$` of the table `CompileScc`. -/
@@ -170,25 +166,11 @@ def wsccs (st : SX) (x : FinMap Bell (FinMap Bell Unit)) : SX := { st with cache
 `[[&+sub fol] long-ska ~(key by jets-hot)]` at the state of the poke: the product `[[func new] long-ska]` is the
 noun of the model's, with `pend.jets` as `Jug.pendNext` has it on a `%full`. -/
 def _root_.Formalization.Link.SkaPokeLink : Prop :=
-  ∀ (s : SX) (pend : Noun), JugOK pend → OkX s → InvP s → ∀ (sub f₁ f₂ : Noun) q,
+  ∀ (s : SX) (pend : Noun), JugOK pend → OkX s → (∃ lib, InvB lib s.long) → ∀ (sub f₁ f₂ : Noun) q,
     AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q →
     nock (C skaFol (C (C (C (C (A 0) sub) (C f₁ f₂)) (C (longNoun s.long s.jets pend) (A 0))) ana)) skaFol =
       some (C (C q.1.toNoun q.2.2.2) (longNoun q.2.1 q.2.2.1
         (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2))))))
-
-/-- **The link of `+optimize`** (arm 2941 of `optimizeContext`), on the straight that `+compiled-mono` / `+compiled-nary` returned at a state with the two invariants (`InvXN`
-gives `OptOK`, so `Opt.NoLti`, of a straight found in `nary.cache`). -/
-def _root_.Formalization.Link.OptimizeLink : Prop :=
-  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP st → InvXN (M := FinMap) (H := Unit) libP st → ∀ (b : Bell) q,
-    sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
-    ∀ (m : Bool) r, (if m then compiledMono AP (wsccs st q.2) b q.1 else compiledNary AP (wsccs st q.2) b q.1) = some r →
-    ∀ out, optArm passesH r.1 = some out →
-      nock (C optFol (C (Straight.toNoun r.1) optimizeContext)) optFol = some (Straight.toNoun out)
-
-/-! ## The compile step, `%dire`, `%full` at the pill's core -/
-
-attribute [local irreducible] corB2 corB6 corLib optimizeContext compileSccContext ana layer2 monoA naryA sccA optA skaA gateDireF gateFullF
-  gateJetTest
 
 /-! ## The `%fast` branch, and the link at the pill's core -/
 
@@ -197,7 +179,7 @@ returns, the Nock of the branch `gateFastF` (`FastC.fsB`) returns `[~ ..poke]` w
 cache, and `pend.jets` as `Jug.pendNext` has it.  The walk of the branch from its callees is
 `Gate.gateFast_run`, `Gate.fsRoll_some`, `Gate.gateFastU_keep`, `Gate.gateFastU_reset`. -/
 def _root_.Formalization.Link.FastBranchLink : Prop :=
-  ∀ (s : SX) (pend : Noun), JugOK pend → OkX s → InvP s → ∀ (rs : Bool) (p : Noun) q, fastPokeN s rs p = some q →
+  ∀ (s : SX) (pend : Noun), JugOK pend → OkX s → ∀ (rs : Bool) (p : Noun) q, fastPokeN s rs p = some q →
     ∀ (gb ovo : Noun),
       nock (C (Ovum.toNoun (Ovum.fast rs p)) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateFastF =
         some (C (A 0) (coreNoun corB2 corB6 corLib ({ s with jets := q.1, cache := q.2 } : SX)

@@ -88,7 +88,7 @@ structure InvXO (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 /-- **`InvXO` holds of the empty state**. -/
 theorem invXO_empty (lib : Lib) {reg : R} (hot : H) :
     InvXO lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
   inv := invX_empty lib hot
   mono := fun b s h => by simp [Treap.get_empty] at h
 

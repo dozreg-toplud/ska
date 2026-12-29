@@ -80,7 +80,8 @@
               vars=[('x', '@'), ('up', '(unit [r=@uvre axe=@ pos=@])'), ('tgt', 'need'), ('blk', '@uwoo'), ('sof', '(unit soft-part)'), ('ned', 'need'), ('o', '@uwoo')], fix={'sof': '(Option.none)'},
               res='gen',
               subj='C {fol} (C {x} (C {up} (C (C {tgt} lop0) (C opre (C {blk} (C {sof} (C {row:s6/comp/$/coerce-sure/$} (C (C {ned} (C {o} sl0)) {door}))))))))'),
-    imports=['proofs.Link.Compile.CoerceSure'], inline=['sureNoneS', 'crashS'],
+    imports=['proofs.Link.Compile.CoerceSure', 'proofs.Link.Support.GrowFormSoft'],
+    fits_door_tactic='prove_fits_door_soft', inline=['sureNoneS', 'crashS'],
     extra=['xDown', 'laxParts_fold'],
     # the test of the two `%both` branches (`askWhole`) as facts about its two `+uses-up`, one case at a time
     # and `sof`, `.up` of the `%none` case: all parted BEFORE the run (`skip)` / `all_goals (`: the lines the script
@@ -103,7 +104,8 @@
               vars=[('x', '@'), ('up', '(unit [r=@uvre axe=@ pos=@])'), ('tgt', 'need'), ('blk', '@uwoo'), ('sof', '(unit soft-part)'), ('ned', 'need'), ('o', '@uwoo')], fix={'sof': '(some sp)'},
               res='gen',
               subj='C {fol} (C {x} (C {up} (C (C {tgt} lop0) (C opre (C {blk} (C {sof} (C {row:s6/comp/$/coerce-sure/$} (C (C {ned} (C {o} sl0)) {door}))))))))'),
-    imports=['proofs.Link.Compile.CoerceSure'], inline=['sureNoneS', 'crashS'],
+    imports=['proofs.Link.Compile.CoerceSure', 'proofs.Link.Support.GrowFormSoft'],
+    fits_door_tactic='prove_fits_door_soft', inline=['sureNoneS', 'crashS'],
     extra=['xDown', 'laxParts_fold'],
     # the test of the two `%both` branches (`askWhole`) as facts about its two `+uses-up`, one case at a time
     # and `sof`, `.up` of the `%none` case: all parted BEFORE the run (`skip)` / `all_goals (`: the lines the script
@@ -123,34 +125,36 @@
     disch='first | omega | assumption | exact h_up _ rfl | exact upOk_none | (apply upOk_mk; decide) | (apply upOk_down <;> (first | assumption | decide | exact upOk_none | (apply upOk_mk; decide))) | (exact Nat.pos_iff_ne_zero.mp (Hoon.pegF_pos _ (by omega) _ (by decide)))',
     hyps=['(sp : SoftPart)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_up : UpOk up)', '(hx0 : x ≠ 0)']),
 # `+coerce-sure`: the model by its steps (`coerceLazyS_cases`), the soft label and the plain one apart
-'s6/comp/$/coerce-sure/$': dict(door=True, model='coerceLazyS', call='coerceLazyS ned o sur less', partial=True, recursive=False,
-    imports=['proofs.Link.Compile.CoerceSure'],
+'s6/comp/$/coerce-sure/$': dict(door=True, model='workerSureS', call='workerSureS ned o sur less', partial=True, recursive=False,
+    imports=['proofs.Link.Workers.Coerce'],
     fold=dict(thm='roll_link', gate='s6/comp/$/coerce-sure/$/^0/$', item='axe', acc=['acc']),
-    open='intro r he gul tr; obtain ⟨lok, tgt, lop, g1, g2, h1, h2, (⟨hp, h3, h4⟩ | ⟨p, hp, hsn, hnil, h3, h4⟩)⟩ := coerceLazyS_cases he <;> clear he <;> rw [coerceLok_foldlM] at h1; '
+    open='intro r he gul tr; obtain ⟨lok, tgt, lop, g1, g2, h1, h2, (⟨hp, h3, h4⟩ | ⟨p, hp, hsn, hnil, h3, h4⟩)⟩ := workerSureS_cases he <;> clear he <;> rw [coerceLok_foldlM] at h1; '
          'rotate_left; have h_ss := fun gul tr => «s6/comp/$/soft-sane».link lib (by prove_fits_door!) bat pay cache sofs g o sur rfl hl2 hl1 true hsn gul tr; rotate_left; '
          'all_goals (have hd1 : g1.drop = false := (drop_of h2).trans hrun; have hd2 : g2.drop = false := (drop_of h3).trans hd1)',
     alts=['(rw [h_ss])', '(simp only [hnil])',
-          '(link_rw («s6/comp/$/coerce-sure/$/^1@plain-label».link lib 1 Option.none tgt o ned o) (first | assumption | exact upOk_none | prove_fits_door | rfl | omega))',
-          '(link_rw («s6/comp/$/coerce-sure/$/^1@soft-label».link lib 1 Option.none tgt p.o ned o p) (first | assumption | exact upOk_none | prove_fits_door | rfl | omega))'], extra=['unitNoun_link_none', 'unitNoun_link_some', 'flag', 'listNoun'],
+          '(erw [Workers.Coerce.loop_link lib (cache := cache) tgt o ned o Option.none ⟨g2,g_soft,g_sofp⟩ r hw hd2 h4 gul tr])',
+          '(erw [Workers.Coerce.loop_link lib (cache := cache) tgt p.o ned o (some p) ⟨g2,g_soft,g_sofp⟩ r hw hd2 h4 gul tr])'], extra=['unitNoun_link_none', 'unitNoun_link_some', 'flag', 'listNoun'],
     disch='first | assumption | exact upOk_none | omega | decide',
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+    hyps=['(hw : Workers.Coerce.Door bat pay sofs)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # `+coerce-lazy`: the gate of its `+roll` (a call of `+coerce-sure` on the state it is handed), the arm (the
 # `+roll`, whose accumulator is `gen` alone: written out)
-'s6/comp/$/coerce-lazy/$/^0/$': dict(door=True, model='coerceLazyS', call='coerceLazyS ned e.o e.sure less', partial=True, recursive=False, opaque=True,
+'s6/comp/$/coerce-lazy/$/^0/$': dict(door=True, model='workerSureS', call='workerSureS ned e.o e.sure less', partial=True, recursive=False, opaque=True,
+    fits_door_tactic='prove_fits_door_soft',
+    pre=['have hz : sofs = A 0 := by change fits store (.atom 0) sofs; refine fits_from (mkStore_ok _) [true,false,true,true,true,true,true,true,true,true,true,true] hctx ?_ ?_; (focus (simp [slotAtPath, genSfNoun, genNoun, softFrame]; done)); kernel_rfl', 'subst sofs'],
     trap=dict(of='s6/comp/$/coerce-lazy/$', name='ent', rec=False, res='gen',
               vars=[('e', 'lazy-ent'), ('ned', 'need'), ('less', 'cape')],
               subj='C {fol} (C (C {e} {gen}) (C {row:s6/comp/$/coerce-lazy/$} (C (C {ned} (C o0 (C laz0 {less}))) {door0})))'),
-    imports=['proofs.Link.Compile.CoerceSure'],
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
-'s6/comp/$/coerce-lazy/$': dict(door=True, model='coerceLazyLS', call='coerceLazyLS ned less o laz', partial=True, recursive=False,
-    imports=['proofs.Link.Compile.CoerceSure', 'proofs.Link.Support.OnceNommG'],
-    open='intro r he gul tr; rw [coerceLazyLS_eq, Option.bind_eq_some_iff] at he; obtain ⟨p1, h1, h2⟩ := he; have hd1 := (coerceLazyS_drop (fun u => inferInstance) h1).trans hrun',
+    imports=['proofs.Link.Workers.Coerce'],
+    hyps=['(hw : Workers.Coerce.Door bat pay sofs)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+'s6/comp/$/coerce-lazy/$': dict(door=True, fits_door_tactic='prove_fits_door_soft', model='workerLazyS', call='workerLazyS ned less o laz', partial=True, recursive=False,
+    imports=['proofs.Link.Workers.Coerce', 'proofs.Link.Support.OnceNommG'],
+    open='intro r he gul tr; rw [workerLazyS_eq, Option.bind_eq_some_iff] at he; obtain ⟨p1, h1, h2⟩ := he; have hd1 := (workerSureS_drop (fun u => inferInstance) h1).trans hrun',
     # (the bunt `*lazy-ent` of the roll gate's sample first, as spec-09.txt)
     alts=['(link_rw («s7/lazy-ent».link lib) (first | rfl | prove_fits!))', '(link_rw (roll_link lib (pn := lazyEntNoun) (toN := fun p : Unit × GenSf (Compiler.TreapMap Hoon.mugF) => genNoun p.2.g (C cache (C (HoonMap.toNoun softCallNoun p.2.soft) (C (HoonMap.toNoun softPartNoun p.2.sofp) sofs)))) '
-          '(gf := fun (e : LazyEnt S) (p : Unit × GenSf (Compiler.TreapMap Hoon.mugF)) => coerceLazyS ned e.o e.sure less p.2) (I := fun p => ((p.2).g).drop = false)) '
-          '(first | assumption | rfl | (intro e s s1 hi h; exact (coerceLazyS_drop (fun u => inferInstance) h).trans hi) '
-          '| (intro e hem s s1 hi h gul tr; refine «s6/comp/$/coerce-lazy/$/^0».link lib (g0 := ⟨_, _, _⟩) e ned less hl2 hl1 s.2.g s.2.soft s.2.sofp s1 _ _ _ ?_ hi h rfl rfl rfl gul tr; prove_fits_door) | (simp [lazyNoun_mk]; done)))'],
-    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+          '(gf := fun (e : LazyEnt S) (p : Unit × GenSf (Compiler.TreapMap Hoon.mugF)) => workerSureS ned e.o e.sure less p.2) (I := fun p => ((p.2).g).drop = false)) '
+          '(first | assumption | rfl | (intro e s s1 hi h; exact (workerSureS_drop (fun u => inferInstance) h).trans hi) '
+          '| (intro e hem s s1 hi h gul tr; refine «s6/comp/$/coerce-lazy/$/^0».link lib (g0 := ⟨_, _, _⟩) e ned less hw hl2 hl1 s.2.g s.2.soft s.2.sofp s1 _ _ _ ?_ hi h rfl rfl rfl gul tr; prove_fits_door) | (simp [lazyNoun_mk]; done)))'],
+    hyps=['(hw : Workers.Coerce.Door bat pay sofs)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # the helpers of the inductions of `usesUp` and `needHasNone`, made once (the tables `CoerceSoft`, `SoftEmit` and `CoerceLazy` run
 # these inductions): see proofs/Link/Support/Once.lean
 's6/comp/$/uses-up/$': dict(imports=['proofs.Link.Support.OnceUsesUp']),
