@@ -7,3 +7,5 @@
 loopcut	python3 proofs/generated/tools/gen/loopcut.py proofs/generated/ArmParts/PokeLinkLoopCut.lean	proofs/generated/ArmParts/PokeLinkLoopCut.lean	
 rfcut	python3 proofs/generated/tools/gen/rfcut.py		-=>proofs/generated/ArmParts/RegisterFastCut.lean
 sprestcut	python3 proofs/generated/tools/gen/sprestcut.py proofs/generated/ArmParts/PokeLinkRestCut.lean	proofs/generated/ArmParts/PokeLinkRestCut.lean	
+entrycut	python3 proofs/generated/tools/gen/entrycut.py proofs/generated/ArmParts/GateCut.lean proofs/generated/ArmParts/EntryCut.lean	proofs/generated/ArmParts/GateCut.lean,proofs/generated/ArmParts/EntryCut.lean
+entryaxes	python3 proofs/generated/tools/gen/entryaxes.py proofs/generated/ArmParts/EntryAxes.lean	proofs/generated/ArmParts/EntryAxes.lean

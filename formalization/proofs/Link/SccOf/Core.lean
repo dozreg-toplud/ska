@@ -1,3 +1,6 @@
+import proofs.generated.ArmParts.GateCut
+import proofs.generated.ArmParts.EntryAxes
+import proofs.generated.Pill.Arms
 import proofs.Link.Analysis.CompTarjanLink
 
 /-!
@@ -6,7 +9,7 @@ import proofs.Link.Analysis.CompTarjanLink
 The constants `sccCore`, `sccArmN`, `sccBat`, `sccMiss`, `sccGetF`, `sccTestF`, `sccHitF`,
 their `kernel_rfl` facts, `sccBat_eq` and `sccBat_run`.  `scoLib` is the library of the compiler's core `Pill.cor`.
 
-The arm `6111` of the core `sccCore` (axis `7` of the library) is
+The arm `+scc-of` of `sccCore` is
 `[7 [8 [1 bunt] [1 bat] 0 1] [11 [%fast [1 clue]] [0 1]]]`, and its battery `sccBat` (409 cells) is
 `[8 get [6 ?=(@ s) miss hit]]`.
 -/
@@ -19,24 +22,14 @@ open Nock Pill Hoon SkaModel Compiler
 /-- The library of the compiler's core. -/
 def scoLib : Noun := match cor with | Noun.cell _ (Noun.cell _ (Noun.cell _ t)) => t | _ => A 0
 
-/-- The core of `+scc-of` (`..ride`): axis `7` of the library. -/
-def sccCore : Noun := (slot? 7 scoLib).getD (A 0)
-/-- The arm `6111` of `sccCore`. -/
-def sccArmN : Noun := (slot? 6111 sccCore).getD (A 0)
+/-- The core of `+scc-of` (`..ride`) in the library. -/
+def sccCore : Noun := (slot? EntryAxis.s4ToK scoLib).getD (A 0)
+/-- The arm `+scc-of` of `sccCore`. -/
+def sccArmN : Noun := (slot? armtab.«s6/scc-of».cax sccCore).getD (A 0)
 /-- The battery of the gate (409 cells). -/
-def sccBat : Noun := (slot? 109 sccArmN).getD (A 0)
+def sccBat : Noun := (slot? EntryAxis.fastBody sccArmN).getD (A 0)
 /-- The cache miss (373 cells). -/
-def sccMiss : Noun := (slot? 62 sccBat).getD (A 0)
-
-/-- `s=(~(get by sccs) b)`. -/
-def sccGetF : Noun :=
-  C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 262143))))
-    (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2))))))))
-    (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))
-/-- `?=(@ s)`. -/
-def sccTestF : Noun := C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))
-/-- `[u.s sccs]`. -/
-def sccHitF : Noun := C (C (A 0) (A 5)) (C (A 0) (A 59))
+def sccMiss : Noun := (slot? EntryAxis.sccMiss sccBat).getD (A 0)
 
 theorem sccBat_eq : sccBat = C (A 8) (C sccGetF (C (A 6) (C sccTestF (C sccMiss sccHitF)))) := by kernel_rfl
 

@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunHintStat
 import proofs.Sound.Run.RunPairGoal
 
@@ -100,12 +101,12 @@ set_option maxHeartbeats 3200000 in
 /-- **(HINT-DYN)**: the dynamic hint that keeps a frame, toward a goal with a need, from the steps of its run.  The
 product `c` of the hint formula is in the register `toke`; the prologue pushes `[tag c]` when the tag is one that the
 trace keeps, the epilogue pops it; the hinted formula runs under that trace, as in Nock. -/
-theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem dyn_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
     (hdy : hintDynamic tag = true)
-    (hh : RunLawNGA ans gul (Ents E) pre rh env code h) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hh : NextOn project ans gul (Ents E) pre rh env code h) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 s5 s6 sb : GenSf TM}
     {n1 nf nb nt nex : NextL LS} {epil prol : Nat}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
@@ -118,7 +119,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (h6 : rh (CGoalL.next (ofSure (lazyReg s1.g.re)) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨h1', hre1⟩ := pastIfL_re snd ⟨laz, th⟩ q region sa s1 n1 hok.nodrop h1
   rw [hre1] at h2 h5 h6
   have ok0 : StOK (reS sa) := StOK_re hok
@@ -198,7 +199,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       exact fB.noFam hnT (Nat.lt_succ_self _))
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ n =>
@@ -215,7 +216,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       cases hx : nommA libT gul ans n w.trace subj h with
       | none => rw [hx] at hSome; cases hSome
       | some _ => rfl
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs n f hW hN hRA hO.pred hFh.1
+    obtain ⟨fc, fP, hT⟩ := EQT w argD rs n f hW hN hRA hO.pred hFh.1
       (fun r hr => ridesOn_parts env.cod h r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans n w.trace subj h with
@@ -298,7 +299,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             exact Nat.lt_irrefl _ this)
           rw [read_congr hgt]; exact read_put _ _ _
         obtain ⟨f', hB⟩ := EQB w (fun t => if stopTag tag then (tag, c) :: t else t)
-          (fun m => read sa.g.re m = some c) subj ((ofSure (lazyReg sa.g.re), c, fP) :: rs) n fc
+          (fun m => read sa.g.re m = some c) argD ((ofSure (lazyReg sa.g.re), c, fP) :: rs) n fc
           (fun m => by
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, popTrace])
           (fun m hm => by
@@ -369,12 +370,12 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             rw [e1, e3, SW]; exact D
 
 /-- **(RUN) at the dynamic hint that keeps a frame toward a goal with a need, `mono` `|`.** -/
-theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem dyn_nextS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
-    (hdy : hintDynamic tag = true) (hh : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rh env code h)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (hintDynS snd rh rq tag q body) env code (Nomm.n11d tag h q body) := by
+    (hdy : hintDynamic tag = true) (hh : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rh env code h)
+    (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
+    NextOn project ans gul (Ents E) (EnvIf Ev env.need) (hintDynS snd rh rq tag q body) env code (Nomm.n11d tag h q body) := by
   intro laz th region sa sb nex hr hps hok hG hg hS
   unfold hintDynS at hr
   obtain ⟨nx, s0, hsn, hr⟩ := bind_some hr

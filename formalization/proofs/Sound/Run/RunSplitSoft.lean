@@ -347,7 +347,7 @@ structure StepLaw (S : StepFn) (E : Noun → Noun → Noun → Prop) (F : Form �
     (∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none) →
     LabSub s s' ∧
     (∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q →
-      EntTr s.g.re p e.sure.ned q b.sure.ned) ∧
+      PartTr s.g.re p e.sure q b.sure) ∧
     ∃ p, HoonMap.get s.sofp e.o = some p ∧ StOK s' ∧ s'.soft = s.soft ∧ s'.g.cond = s.g.cond ∧
       s.g.bo ≤ s'.g.bo ∧ s.g.re ≤ s'.g.re ∧
       (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
@@ -401,7 +401,7 @@ theorem Walk.law {S : StepFn} {E : Noun → Noun → Noun → Prop} {F : Form �
     (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts,
       (HoonMap.get s.sofp t.o = none ∧ b.1 = t.o ∧ HoonMap.get s'.sofp b.1 = none) ∨
       ∃ p q, HoonMap.get s.sofp t.o = some p ∧ s.g.bo ≤ b.1 ∧ b.1 < s'.g.bo ∧
-        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ EntTr s.g.re p t.sur.ned q b.2.ned) ∧
+        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ PartTr s.g.re p t.sur q b.2) ∧
     (T.flatMap (Wst.labs s)).Nodup ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∀ x, (∀ t ∈ T, t.o ≠ x ∧ ∀ p, HoonMap.get s.sofp t.o = some p → p.o ≠ x) →
@@ -1219,7 +1219,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
         (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
-        EntTr s.g.re p e.sur.ned p' q.sur.ned) ∧
+        PartTr s.g.re p e.sur p' q.sur) ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
     (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →

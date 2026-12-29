@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunConsN
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -90,10 +91,10 @@ set_option maxHeartbeats 3200000 in
 (PIECE) at the states of the run (`hEP`), entries at blocks and at soft labels: `+into`, `+past`, the new part `v`
 toward its need `don`, `+past`, the edited noun `q` toward its need, `+copy`.  From the laws of `v` and `q`.
 `rcp` is the need of the edited noun that `+into` hands back (the Hoon's `rec`). -/
-theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem ten_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rv rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (axe : Nat) (v q : Nomm)
-    (hv : RunLawNGA ans gul (Ents E) pre rv env code v) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hv : NextOn project ans gul (Ents E) pre rv env code v) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s2 s3 s4 s5 s6 s7 : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
     {laz : Lazy LS} {th : Jmp} (G : GoalN s1 laz th) (gE : Ents E s1 laz)
     (hst : StatPre s1 (CGoalL.next laz th) region)
@@ -104,7 +105,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (h4 : liftS (pastL env.cod nexFol0 q region) s4 = some (nexFol, s5))
     (h5 : rq (CGoalL.next nexh.laz nexFol.th) region s5 = some (nexSub, s6))
     (h6 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
-    pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n10 axe v q) laz th s1 s7 nex ∧
+    pre s7 ∧ PostN s1 s7 laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n10 axe v q) laz th s1 s7 nex ∧
       Ents E s7 nex.laz := by
   have hnorm : NormA laz := hst.norm laz (List.mem_singleton.2 rfl)
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
@@ -177,7 +178,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg, hTr⟩⟩ := entC q hq
     · exact hE.blk _ _ h.2.2.1
     · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_)
-        (fun c hc => hTr c.ned (hok.soft.regs p.o c hc).1)
+        ⟨fun c hc => hTr.ent c.ned (hok.soft.regs p.o c hc).1,hTr.tree⟩
       rcases hrg r hr with h | h
       · have := (hok.soft.req p.o c hc x hx).2 r hrx; omega
       · exact h
@@ -392,7 +393,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       exact ⟨g.2.1, g.2.2⟩)
   refine ⟨hp7, PP, ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hNd hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hNd hRA hLA hO hF hR hS
   obtain ⟨hFq, hFp⟩ := hF.ten
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -413,7 +414,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     rw [e0, ite_eq_right (by omega)]
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hNd hRA hLA hO.pred hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w argD rs n f hW hNd hRA hLA hO.pred hFp
     (fun r hr => (ridesOn_ten env.cod axe v q r.1 r.2.1 (hR r hr)).2) hSp
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hNd l hl).1
   -- the world, the riders and the needs of the two halves, in a state after `s1`
@@ -510,7 +511,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
               omega
             · exact (hW.frames e he2).1
           rw [p32, oldX y (List.mem_append_right _ hy) (by omega)] at hs; cases hs
-      obtain ⟨fq, hE2⟩ := EQ w subj ((nexh.laz, vp, fP) :: rs) n fc
+      obtain ⟨fq, hE2⟩ := EQ w argD ((nexh.laz, vp, fP) :: rs) n fc
         (wold s3 don nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Ft3.regs x hx).1) (fun x hx => (Fh3.regs x hx).1))
         (needs s3 nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Fh3.regs x hx).2)
           (fun y hy => (Fh3.ent y hy).2.lt Fh3.ok))

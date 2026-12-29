@@ -3,7 +3,7 @@ import proofs.generated.Link.RunTrap.FirstFact.Defs
 /-
 The first fact of some arms of this table (`ARM.runs_nomm`): `+mink` on the arm's formula in the pill returns what the
 Lean evaluator of nomm returns on the arm's nomm.  It follows from the row's check by the theorem of the checker.
-Arms: s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/bomb/$ s6/comp/$/callee-compiled/$ s6/comp/$/callee-need/$ s6/comp/$/callee-sure/$ s6/scc-of/$ s6/compile-scc-in/$/^0/$ s6/compile-scc-in/$ s6/compile-scc/$ s3/compiled-nary/$ s6/compile-unary/$ s3/compiled-mono/$ s7/need/$ s7/lazy-way/$+ s15/set/$/^0/$+ s7/sure/$ s7/lazy-ent/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/insert-hop/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/ent-ne/$ s6/comp/$/copy-lazy/$/^1/$ s6/comp/$/copy-lazy/$/^3/$ s6/comp/$/copy-lazy/$ s6/comp/$/copy/$ s6/comp/$/must/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/looks/$ s6/comp/$/sure-require-look/$+ s6/comp/$/split-sure/$/^0/$ s6/comp/$/split-sure/$+ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$ s6/comp/$/fork-need/$/^0/$ s6/comp/$/fork-need/$ s6/comp/$/fork-sure/$ s6/comp/$/forl/$ s6/comp/$/from-sure/$ s6/comp/$/from/$/^0/$ s6/comp/$/from/$ s6/comp/$/ent-if/$ s6/comp/$/lazy-bound/$ s6/comp/$/mono-try-call/$/^0/$ s6/comp/$/mono-try-call/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/run/$/^0/simple-next s6/comp/$/side/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ s6/comp/$/laze-sect/$ s6/comp/$/soft-name/$ s6/comp/$/soft-new/$ s6/comp/$/soft-axes/$/^0/$ s6/comp/$/soft-axes/$ s6/hinted/$+ s6/comp/$/laze-past/$ s6/sure-at/$ s6/need-soft/$ s6/none-equivalent/$+ s6/comp/$/laze-none-equivalent/$+ s8/safe-nomm/$ s8/safe-fol-fol/$ s6/comp/$/soft-bond/$+ s6/comp/$/soft-look/$ s6/comp/$/soft-sane/$ s6/comp/$/soft-end/$ s6/comp/$/soft-from/$/^0/$ s6/comp/$/soft-from/$/^1/$ s6/comp/$/soft-from/$ s6/need-ord-edit/$ s6/sound-far/$+ s6/comp/$/sound/$ s6/need-to-ordered/$+ s6/comp/$/past-if/$ s6/comp/$/run/$/^0/$ s6/comp/$/run/$ s6/comp/$/cell-sound/$ (firstfact.py --alone).
+Arms: s6/comp/$/add-ops/$ s6/comp/$/emir/$ s6/comp/$/emit/$ s6/comp/$/bomb/$ s6/comp/$/callee-need/$ s6/comp/$/nary-shape/$ s6/comp/$/local-sure/$ s6/lay-fits/$ s6/lay-fits-local/$ s6/bake-need-ord/$ s7/need/$ s7/lazy-way/$+ s15/set/$/^0/$+ s7/sure/$ s7/lazy-ent/$ s6/comp/$/flatten-need/$ s6/comp/$/lax-whole/$ s6/comp/$/insert-hop/$ s6/comp/$/copy-need-make-ops/$/^0/$ s6/comp/$/copy-need-make-ops/$ s6/comp/$/ent-ne/$ s6/comp/$/copy-lazy/$/^1/$ s6/comp/$/copy-lazy/$/^3/$ s6/comp/$/copy-lazy/$ s6/comp/$/copy/$ s6/comp/$/must/$ s6/comp/$/must-at/$ s6/comp/$/split-need/$ s6/comp/$/sure-require-look/$/^0/$/^0/$ s6/comp/$/sure-require-look/$/^0/$ s6/looks/$ s6/comp/$/sure-require-look/$+ s6/comp/$/split-sure/$/^0/$ s6/comp/$/split-sure/$+ s6/gep/$ s6/comp/$/set-tag/$ s6/comp/$/soft-rel/$ s6/comp/$/fork-need/$/^0/$ s6/comp/$/fork-need/$ s6/comp/$/fork-sure/$ s6/comp/$/forl/$ s6/comp/$/from-sure/$ s6/comp/$/from/$/^0/$ s6/comp/$/from/$ s6/comp/$/ent-if/$ s6/comp/$/lazy-bound/$ s6/comp/$/mono-try-call/$/^0/$ s6/comp/$/mono-try-call/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/run/$/^0/simple-next s6/comp/$/side/$ s6/comp/$/laze-bound/$ s6/comp/$/laze-side/$ s6/comp/$/laze-sect/$ s6/comp/$/soft-name/$ s6/comp/$/soft-new/$ s6/comp/$/soft-axes/$/^0/$ s6/comp/$/soft-axes/$ s6/hinted/$+ s6/comp/$/laze-past/$ s6/sure-at/$ s6/need-soft/$ s6/none-equivalent/$+ s6/comp/$/laze-none-equivalent/$+ s8/safe-nomm/$ s8/safe-fol-fol/$ s6/comp/$/soft-bond/$+ s6/comp/$/soft-look/$ s6/comp/$/soft-sane/$ s6/comp/$/soft-end/$ s6/comp/$/soft-from/$/^0/$ s6/comp/$/soft-from/$/^1/$ s6/comp/$/soft-from/$ s6/need-ord-edit/$ s6/sound-far/$+ s6/comp/$/sound/$ s6/need-to-ordered/$+ s6/comp/$/past-if/$ s6/comp/$/run/$/^0/$ s6/comp/$/run/$ s6/comp/$/cell-sound/$ s6/comp/$/laze-past-if/$ s8/eval-finalized/$/^0/have/$/^0/$ s8/eval-finalized/$/^0/have/$ s8/eval-finalized/$/^0/$ s8/eval-finalized/$ s6/comp/$/mean-konst/$ s6/comp/$/soft-make/$ s6/comp/$/soft-split/$ s6/comp/$/split/$/^0/$ s6/comp/$/split/$ s6/comp/$/into-need/$/^0/$/^0/$+ s6/comp/$/into-need/$/^0/$+ s6/comp/$/into-need/$+ s6/comp/$/into-sure/$/^0/$+ s6/comp/$/into-sure/$+ s6/comp/$/need-from/$/^0/$ s6/comp/$/need-from/$ s6/comp/$/soft-into/$/^0/$ s6/comp/$/soft-into/$ s6/comp/$/into/$/^0/$ s6/comp/$/into/$ s6/comp/$/past/$ s6/comp/$/soft-ask/$ s7/need-lazy/$+ s6/comp/$/proxy/$+ s6/comp/$/kern-need/$/^0/$ s6/comp/$/kern-need/$ s6/comp/$/walk-lazy s6/comp/$/walk-lazy/$ s6/comp/$/kern/$/^0/$ s6/comp/$/kern/$ s6/comp/$/kerf/$ s6/comp/$/crash-need/$ s6/comp/$/mede/$/^0/$/^0/$ s6/comp/$/mede/$/^0/$ s6/comp/$/mede/$ s6/comp/$/collapse-lazy-atom/$/^0/$ s6/comp/$/collapse-lazy-atom/$ s6/look-ord/$/^0/$/^0/$+ s6/look-ord/$/^0/$+ s6/look-ord/$+ s6/movable/$ s6/comp/$/copy-tag/$ s6/comp/$/meet-moves/$ s6/comp/$/meet-lax/$ s6/comp/$/whole-into/$ s6/comp/$/meet/$ s6/comp/$/lazy-soft-ok/$/^0/$ s6/comp/$/lazy-soft-ok/$ s6/uni-need-ord/$ s6/lazy-want/$/^0/$ s6/lazy-want/$ s6/lay-edit/$ s6/lay-slot/$ s6/lay-join/$ s6/comp/$/lay-of/$ s6/lax-ord/$ s6/comp/$/lerf/$/^0/$ s6/comp/$/lerf/$ s6/comp/$/sect/$/^0/$ s6/comp/$/sect/$/^2/$ s6/comp/$/sect/$/^4/$ s6/comp/$/sect/$ (firstfact.py --alone).
 Written by the link script proofs/generated/tools/linkgen/firstfact.py from the dump of the compiler's analysis of itself
 (pill/skadump.jam) and the certificates that check.py found for it; do not edit.
 -/
@@ -18,190 +18,175 @@ open Nock
 
 open SkaModel
 
-/-- The row of `row223/`. -/
-noncomputable abbrev «row223/».row : Row := row223
+/-- The row of `row278/`. -/
+noncomputable abbrev «row278/».row : Row := row278
 
-theorem «row223/».row_at : table.get 223 = some «row223/».row := by kernel_rfl
+theorem «row278/».row_at : table.get 278 = some «row278/».row := by kernel_rfl
 
-/-- The nomm of `row223/`, as the dump has it. -/
-noncomputable def «row223/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) (Nomm.n7 (Nomm.n10 62 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 15) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.by.put.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 7632240) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 5))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 120) (Nomm.n0 121)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 92).fol) (some (Prod.mk (bellAt store table 92) (Prod.mk none Sock.dunno)))))) (Nomm.n10 14 (Nomm.n0 29) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 223).fol) (some (Prod.mk (bellAt store table 223) (Prod.mk none Sock.dunno))))))
+/-- The nomm of `row278/`, as the dump has it. -/
+noncomputable def «row278/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.cons (Nomm.n0 28) (Nomm.n0 29)) (Nomm.n1 (C (A 0) (A 0)))) n2011)
 
-theorem «row223/».nomm_eq : nommOf store table «row223/».row.c = «row223/».nomm := by kernel_rfl
+theorem «row278/».nomm_eq : nommOf store table «row278/».row.c = «row278/».nomm := by kernel_rfl
 
-/-- **The first fact of `row223/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row223/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row223/».row.k x) :
-    minkR lib gul t x (store.env «row223/».row.f) = nommG lib gul t x «row223/».nomm :=
-  «row223/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row223/».row_at row223_checked gul t hx
+/-- **The first fact of `row278/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row278/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row278/».row.k x) :
+    minkR lib gul t x (store.env «row278/».row.f) = nommG lib gul t x «row278/».nomm :=
+  «row278/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row278/».row_at row278_checked gul t hx
 
-/-- the formula of row 223: None -/
-noncomputable def formula223 : Noun := Pill.by.gas.loop
+/-- the formula of row 278: None -/
+noncomputable def formula278 : Noun := Pill.by.put.loop
 
-@[link_gen] theorem bell223_formula : (bellAt store table 223).fol = formula223 := by kernel_rfl
+@[link_gen] theorem bell278_formula : (bellAt store table 278).fol = formula278 := by kernel_rfl
 
-/-- The row of `row224/`. -/
-noncomputable abbrev «row224/».row : Row := row224
+/-- The row of `row292/`. -/
+noncomputable abbrev «row292/».row : Row := row292
 
-theorem «row224/».row_at : table.get 224 = some «row224/».row := by kernel_rfl
+theorem «row292/».row_at : table.get 292 = some «row292/».row := by kernel_rfl
 
-/-- The nomm of `row224/`, as the dump has it. -/
-noncomputable def «row224/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.n0 117) (Nomm.n7 (Nomm.n10 117 (Nomm.n7 (Nomm.n10 117 (Nomm.n7 (Nomm.cons (Nomm.n0 14) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 252) (Nomm.n0 245)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 317).fol) (some (Prod.mk (bellAt store table 317) (Prod.mk none Sock.dunno)))))) (Nomm.n10 62 (Nomm.n0 250) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 224).fol) (some (Prod.mk (bellAt store table 224) (Prod.mk none Sock.dunno))))) (Nomm.n10 62 (Nomm.n0 251) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 224).fol) (some (Prod.mk (bellAt store table 224) (Prod.mk none Sock.dunno))))))
+/-- The nomm of `row292/`, as the dump has it. -/
+noncomputable def «row292/».nomm : Nomm := (Nomm.n7 (Nomm.n10 6 (Nomm.n6 (Nomm.n3 (Nomm.n0 6)) (Nomm.n0 13) (Nomm.n0 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 Pill.in.has.loop) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 359).fol) (some (Prod.mk (bellAt store table 359) (Prod.mk none Sock.dunno)))))))
 
-theorem «row224/».nomm_eq : nommOf store table «row224/».row.c = «row224/».nomm := by kernel_rfl
+theorem «row292/».nomm_eq : nommOf store table «row292/».row.c = «row292/».nomm := by kernel_rfl
 
-/-- **The first fact of `row224/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row224/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row224/».row.k x) :
-    minkR lib gul t x (store.env «row224/».row.f) = nommG lib gul t x «row224/».nomm :=
-  «row224/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row224/».row_at row224_checked gul t hx
+/-- **The first fact of `row292/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row292/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row292/».row.k x) :
+    minkR lib gul t x (store.env «row292/».row.f) = nommG lib gul t x «row292/».nomm :=
+  «row292/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row292/».row_at row292_checked gul t hx
 
-/-- the formula of row 224: None -/
-noncomputable def formula224 : Noun := Pill.by.rep.loop
+/-- the formula of row 292: None -/
+noncomputable def formula292 : Noun := Pill.in.has.gate
 
-@[link_gen] theorem bell224_formula : (bellAt store table 224).fol = formula224 := by kernel_rfl
+@[link_gen] theorem bell292_formula : (bellAt store table 292).fol = formula292 := by kernel_rfl
 
-/-- the formula of row 317: s6/compile-scc-in/$/^1/$ -/
-noncomputable def formula317 : Noun := (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 2097151)))) Pill.nhde31e6251077)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) x550) Pill.comp.h50171f255803)))))) (C (A 0) (A 2))))))))
+/-- the formula of row 359: None -/
+noncomputable def formula359 : Noun := Pill.in.has.loop
 
-@[link_gen] theorem bell317_formula : (bellAt store table 317).fol = formula317 := by kernel_rfl
+@[link_gen] theorem bell359_formula : (bellAt store table 359).fol = formula359 := by kernel_rfl
 
-/-- The row of `row229/`. -/
-noncomputable abbrev «row229/».row : Row := row229
+/-- The row of `row300/`. -/
+noncomputable abbrev «row300/».row : Row := row300
 
-theorem «row229/».row_at : table.get 229 = some «row229/».row := by kernel_rfl
+theorem «row300/».row_at : table.get 300 = some «row300/».row := by kernel_rfl
 
-/-- The nomm of `row229/`, as the dump has it. -/
-noncomputable def «row229/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
+/-- The nomm of `row300/`, as the dump has it. -/
+noncomputable def «row300/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.n0 14) (Nomm.n1 (C (A 0) (A 0)))) n2016)
 
-theorem «row229/».nomm_eq : nommOf store table «row229/».row.c = «row229/».nomm := by kernel_rfl
+theorem «row300/».nomm_eq : nommOf store table «row300/».row.c = «row300/».nomm := by kernel_rfl
 
-/-- **The first fact of `row229/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row229/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row229/».row.k x) :
-    minkR lib gul t x (store.env «row229/».row.f) = nommG lib gul t x «row229/».nomm :=
-  «row229/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row229/».row_at row229_checked gul t hx
+/-- **The first fact of `row300/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row300/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row300/».row.k x) :
+    minkR lib gul t x (store.env «row300/».row.f) = nommG lib gul t x «row300/».nomm :=
+  «row300/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row300/».row_at row300_checked gul t hx
 
-/-- the formula of row 229: None -/
-noncomputable def formula229 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef))
+/-- the formula of row 300: None -/
+noncomputable def formula300 : Noun := Pill.in.put.loop
 
-@[link_gen] theorem bell229_formula : (bellAt store table 229).fol = formula229 := by kernel_rfl
+@[link_gen] theorem bell300_formula : (bellAt store table 300).fol = formula300 := by kernel_rfl
 
-/-- The row of `row230/`. -/
-noncomputable abbrev «row230/».row : Row := row230
+/-- The row of `row305/`. -/
+noncomputable abbrev «row305/».row : Row := row305
 
-theorem «row230/».row_at : table.get 230 = some «row230/».row := by kernel_rfl
+theorem «row305/».row_at : table.get 305 = some «row305/».row := by kernel_rfl
 
-/-- The nomm of `row230/`, as the dump has it. -/
-noncomputable def «row230/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) n2020)
+/-- The nomm of `row305/`, as the dump has it. -/
+noncomputable def «row305/».nomm : Nomm := (Nomm.cons (Nomm.n1 (A 1717658988)) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 1) (C (A 100) (C (A 101) (C (A 99) (C (A 114) (C (A 101) (C (A 109) (C (A 101) (C (A 110) Pill.nh02e203a0db7f)))))))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n0 1) (Nomm.n1 (C (A 100) (C (A 101) (C (A 99) (C (A 114) (C (A 101) (C (A 109) (C (A 101) (C (A 110) Pill.nh02e203a0db7f))))))))))))))
 
-theorem «row230/».nomm_eq : nommOf store table «row230/».row.c = «row230/».nomm := by kernel_rfl
+theorem «row305/».nomm_eq : nommOf store table «row305/».row.c = «row305/».nomm := by kernel_rfl
 
-/-- **The first fact of `row230/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row230/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row230/».row.k x) :
-    minkR lib gul t x (store.env «row230/».row.f) = nommG lib gul t x «row230/».nomm :=
-  «row230/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row230/».row_at row230_checked gul t hx
+/-- **The first fact of `row305/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row305/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row305/».row.k x) :
+    minkR lib gul t x (store.env «row305/».row.f) = nommG lib gul t x «row305/».nomm :=
+  «row305/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row305/».row_at row305_checked gul t hx
 
-/-- the formula of row 230: None -/
-noncomputable def formula230 : Noun := Pill.in.uni.loop
+/-- the formula of row 305: None -/
+noncomputable def formula305 : Noun := (C (C (A 1) (A 1717658988)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 1) (C (A 1) (C (A 100) (C (A 101) (C (A 99) (C (A 114) (C (A 101) (C (A 109) (C (A 101) (C (A 110) Pill.nh02e203a0db7f)))))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))
 
-@[link_gen] theorem bell230_formula : (bellAt store table 230).fol = formula230 := by kernel_rfl
+@[link_gen] theorem bell305_formula : (bellAt store table 305).fol = formula305 := by kernel_rfl
 
-/-- the formula of row 248: s15/gor/$ -/
-noncomputable def formula248 : Noun := Pill.gor.battery
+/-- The row of `row308/`. -/
+noncomputable abbrev «row308/».row : Row := row308
 
-@[link_gen] theorem bell248_formula : (bellAt store table 248).fol = formula248 := by kernel_rfl
+theorem «row308/».row_at : table.get 308 = some «row308/».row := by kernel_rfl
 
-/-- the formula of row 318: s15/mor/$ -/
-noncomputable def formula318 : Noun := Pill.mor.battery
+/-- The nomm of `row308/`, as the dump has it. -/
+noncomputable def «row308/».nomm : Nomm := (Nomm.cons (Nomm.n1 (A 1717658988)) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 1) (C (A 115) (C (A 117) (C (A 98) (C (A 116) (C (A 114) (C (A 97) (C (A 99) Pill.nh02e203a0db7f))))))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n0 1) (Nomm.n1 (C (A 115) (C (A 117) (C (A 98) (C (A 116) (C (A 114) (C (A 97) (C (A 99) Pill.nh02e203a0db7f)))))))))))))
 
-@[link_gen] theorem bell318_formula : (bellAt store table 318).fol = formula318 := by kernel_rfl
+theorem «row308/».nomm_eq : nommOf store table «row308/».row.c = «row308/».nomm := by kernel_rfl
 
-/-- The row of `row241/`. -/
-noncomputable abbrev «row241/».row : Row := row241
+/-- **The first fact of `row308/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row308/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row308/».row.k x) :
+    minkR lib gul t x (store.env «row308/».row.f) = nommG lib gul t x «row308/».nomm :=
+  «row308/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row308/».row_at row308_checked gul t hx
 
-theorem «row241/».row_at : table.get 241 = some «row241/».row := by kernel_rfl
+/-- the formula of row 308: None -/
+noncomputable def formula308 : Noun := (C (C (A 1) (A 1717658988)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 1) (C (A 1) (C (A 115) (C (A 117) (C (A 98) (C (A 116) (C (A 114) (C (A 97) (C (A 99) Pill.nh02e203a0db7f))))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))
 
-/-- The nomm of `row241/`, as the dump has it. -/
-noncomputable def «row241/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n5 (Nomm.n0 14) (Nomm.n0 248)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 505) (Nomm.n0 2)) (Nomm.n7 (Nomm.n0 1) (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 6))))) (Nomm.n6 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.gor.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 7499623) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 5))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 30) (Nomm.n0 504)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 248).fol) (some (Prod.mk (bellAt store table 248) (Prod.mk none Sock.dunno)))))) (Nomm.n7 (Nomm.n10 62 (Nomm.n0 250) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 241).fol) (some (Prod.mk (bellAt store table 241) (Prod.mk none Sock.dunno))))) (Nomm.n7 (Nomm.n10 62 (Nomm.n0 251) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 241).fol) (some (Prod.mk (bellAt store table 241) (Prod.mk none Sock.dunno))))))))
+@[link_gen] theorem bell308_formula : (bellAt store table 308).fol = formula308 := by kernel_rfl
 
-theorem «row241/».nomm_eq : nommOf store table «row241/».row.c = «row241/».nomm := by kernel_rfl
+/-- The row of `row310/`. -/
+noncomputable abbrev «row310/».row : Row := row310
 
-/-- **The first fact of `row241/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row241/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row241/».row.k x) :
-    minkR lib gul t x (store.env «row241/».row.f) = nommG lib gul t x «row241/».nomm :=
-  «row241/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row241/».row_at row241_checked gul t hx
+theorem «row310/».row_at : table.get 310 = some «row310/».row := by kernel_rfl
 
-/-- the formula of row 241: None -/
-noncomputable def formula241 : Noun := Pill.by.get.loop
+/-- The nomm of `row310/`, as the dump has it. -/
+noncomputable def «row310/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 126)) (Nomm.n0 6) (Nomm.n7 (Nomm.n10 6 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 127) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.in.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 28265) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 14) (Nomm.n0 2)) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.in.put.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 7632240) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4)))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n0 30) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 508) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 365).fol) (some (Prod.mk (bellAt store table 365) (Prod.mk none Sock.dunno))))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 154).fol) (some (Prod.mk (bellAt store table 154) (Prod.mk none Sock.dunno)))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n7 (Nomm.n10 126 (Nomm.n0 506) (Nomm.n10 6 (Nomm.n0 6) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 310).fol) (some (Prod.mk (bellAt store table 310) (Prod.mk none Sock.dunno))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 126 (Nomm.n0 507) (Nomm.n10 6 (Nomm.n0 6) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 310).fol) (some (Prod.mk (bellAt store table 310) (Prod.mk none Sock.dunno))))))))
 
-@[link_gen] theorem bell241_formula : (bellAt store table 241).fol = formula241 := by kernel_rfl
+theorem «row310/».nomm_eq : nommOf store table «row310/».row.c = «row310/».nomm := by kernel_rfl
 
-/-- The row of `row249/`. -/
-noncomputable abbrev «row249/».row : Row := row249
+/-- **The first fact of `row310/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row310/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row310/».row.k x) :
+    minkR lib gul t x (store.env «row310/».row.f) = nommG lib gul t x «row310/».nomm :=
+  «row310/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row310/».row_at row310_checked gul t hx
 
-theorem «row249/».row_at : table.get 249 = some «row249/».row := by kernel_rfl
+/-- the formula of row 365: s6/comp/$/from-sure/$/^0/$ -/
+noncomputable def formula365 : Noun := (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 33554431)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 14)))) (C (A 0) (A 2))))))))
 
-/-- The nomm of `row249/`, as the dump has it. -/
-noncomputable def «row249/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.n0 117) (Nomm.n7 (Nomm.n10 117 (Nomm.n7 (Nomm.n10 117 (Nomm.n7 (Nomm.cons (Nomm.n0 14) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 252) (Nomm.n0 245)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 271).fol) (some (Prod.mk (bellAt store table 271) (Prod.mk none Sock.dunno)))))) (Nomm.n10 62 (Nomm.n0 250) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 249).fol) (some (Prod.mk (bellAt store table 249) (Prod.mk none Sock.dunno))))) (Nomm.n10 62 (Nomm.n0 251) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 249).fol) (some (Prod.mk (bellAt store table 249) (Prod.mk none Sock.dunno))))))
+@[link_gen] theorem bell365_formula : (bellAt store table 365).fol = formula365 := by kernel_rfl
 
-theorem «row249/».nomm_eq : nommOf store table «row249/».row.c = «row249/».nomm := by kernel_rfl
+/-- The row of `row315/`. -/
+noncomputable abbrev «row315/».row : Row := row315
 
-/-- **The first fact of `row249/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row249/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row249/».row.k x) :
-    minkR lib gul t x (store.env «row249/».row.f) = nommG lib gul t x «row249/».nomm :=
-  «row249/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row249/».row_at row249_checked gul t hx
+theorem «row315/».row_at : table.get 315 = some «row315/».row := by kernel_rfl
 
-/-- the formula of row 249: None -/
-noncomputable def formula249 : Noun := Pill.by.rep.loop
+/-- The nomm of `row315/`, as the dump has it. -/
+noncomputable def «row315/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n5 (Nomm.n0 14) (Nomm.n0 248)) (Nomm.n7 (Nomm.cons (Nomm.n1 Pill.by.del.loop0) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 368).fol) (some (Prod.mk (bellAt store table 368) (Prod.mk none Sock.dunno)))))) (Nomm.n6 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.gor.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 7499623) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 30) (Nomm.n0 504)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 272).fol) (some (Prod.mk (bellAt store table 272) (Prod.mk none Sock.dunno)))))) (Nomm.n10 6 (Nomm.n7 (Nomm.n10 62 (Nomm.n0 250) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 315).fol) (some (Prod.mk (bellAt store table 315) (Prod.mk none Sock.dunno))))) (Nomm.n0 62)) (Nomm.n10 7 (Nomm.n7 (Nomm.n10 62 (Nomm.n0 251) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 315).fol) (some (Prod.mk (bellAt store table 315) (Prod.mk none Sock.dunno))))) (Nomm.n0 62)))))
 
-@[link_gen] theorem bell249_formula : (bellAt store table 249).fol = formula249 := by kernel_rfl
+theorem «row315/».nomm_eq : nommOf store table «row315/».row.c = «row315/».nomm := by kernel_rfl
 
-/-- The row of `row250/`. -/
-noncomputable abbrev «row250/».row : Row := row250
+/-- **The first fact of `row315/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row315/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row315/».row.k x) :
+    minkR lib gul t x (store.env «row315/».row.f) = nommG lib gul t x «row315/».nomm :=
+  «row315/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row315/».row_at row315_checked gul t hx
 
-theorem «row250/».row_at : table.get 250 = some «row250/».row := by kernel_rfl
+/-- the formula of row 315: None -/
+noncomputable def formula315 : Noun := Pill.by.del.loop1
 
-/-- The nomm of `row250/`, as the dump has it. -/
-noncomputable def «row250/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 15) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 1) (C (A 6) x956)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 6711650) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 5))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 120) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 328).fol) (some (Prod.mk (bellAt store table 328) (Prod.mk none Sock.dunno)))))) (Nomm.n0 1)) (Nomm.n11d 1936945012 (Nomm.n3 (Nomm.n0 2)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n10 62 (Nomm.n0 4) (Nomm.n10 14 (Nomm.n0 122) (Nomm.n0 3))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 250).fol) (some (Prod.mk (bellAt store table 250) (Prod.mk none Sock.dunno))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n10 62 (Nomm.n0 13) (Nomm.n10 14 (Nomm.n0 251) (Nomm.n0 7))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 250).fol) (some (Prod.mk (bellAt store table 250) (Prod.mk none Sock.dunno))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 Pill.by.dif.loop0) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 329).fol) (some (Prod.mk (bellAt store table 329) (Prod.mk none Sock.dunno)))))))) (store.env 27989))))
+@[link_gen] theorem bell315_formula : (bellAt store table 315).fol = formula315 := by kernel_rfl
 
-theorem «row250/».nomm_eq : nommOf store table «row250/».row.c = «row250/».nomm := by kernel_rfl
+/-- the formula of row 368: None -/
+noncomputable def formula368 : Noun := Pill.by.del.loop0
 
-/-- **The first fact of `row250/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row250/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row250/».row.k x) :
-    minkR lib gul t x (store.env «row250/».row.f) = nommG lib gul t x «row250/».nomm :=
-  «row250/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row250/».row_at row250_checked gul t hx
+@[link_gen] theorem bell368_formula : (bellAt store table 368).fol = formula368 := by kernel_rfl
 
-/-- the formula of row 250: None -/
-noncomputable def formula250 : Noun := Pill.by.dif.loop1
+/-- The row of `row316/`. -/
+noncomputable abbrev «row316/».row : Row := row316
 
-@[link_gen] theorem bell250_formula : (bellAt store table 250).fol = formula250 := by kernel_rfl
+theorem «row316/».row_at : table.get 316 = some «row316/».row := by kernel_rfl
 
-/-- the formula of row 328: None -/
-noncomputable def formula328 : Noun := (C (A 8) (C (C (A 1) (C (A 6) x956)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+/-- The nomm of `row316/`, as the dump has it. -/
+noncomputable def «row316/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n7 (Nomm.cons (Nomm.n0 14) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 252) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 369).fol) (some (Prod.mk (bellAt store table 369) (Prod.mk none Sock.dunno)))))) (Nomm.n6 (Nomm.n7 (Nomm.n10 62 (Nomm.n0 250) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 316).fol) (some (Prod.mk (bellAt store table 316) (Prod.mk none Sock.dunno))))) (Nomm.n6 (Nomm.n7 (Nomm.n10 62 (Nomm.n0 251) (Nomm.n0 1)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 316).fol) (some (Prod.mk (bellAt store table 316) (Prod.mk none Sock.dunno))))) (Nomm.n1 (A 0)) (Nomm.n1 (A 1))) (Nomm.n1 (A 1))) (Nomm.n1 (A 1))))
 
-@[link_gen] theorem bell328_formula : (bellAt store table 328).fol = formula328 := by kernel_rfl
+theorem «row316/».nomm_eq : nommOf store table «row316/».row.c = «row316/».nomm := by kernel_rfl
 
-/-- the formula of row 329: None -/
-noncomputable def formula329 : Noun := Pill.by.dif.loop0
+/-- **The first fact of `row316/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row316/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row316/».row.k x) :
+    minkR lib gul t x (store.env «row316/».row.f) = nommG lib gul t x «row316/».nomm :=
+  «row316/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row316/».row_at row316_checked gul t hx
 
-@[link_gen] theorem bell329_formula : (bellAt store table 329).fol = formula329 := by kernel_rfl
+/-- the formula of row 369: s6/comp/$/soft-look/$/^0/$ -/
+noncomputable def formula369 : Noun := (C (A 8) x13)
 
-/-- The row of `row251/`. -/
-noncomputable abbrev «row251/».row : Row := row251
-
-theorem «row251/».row_at : table.get 251 = some «row251/».row := by kernel_rfl
-
-/-- The nomm of `row251/`, as the dump has it. -/
-noncomputable def «row251/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.n0 117) (Nomm.n7 (Nomm.n10 117 (Nomm.n7 (Nomm.n10 117 (Nomm.n7 (Nomm.cons (Nomm.n0 14) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 252) (Nomm.n0 245)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 272).fol) (some (Prod.mk (bellAt store table 272) (Prod.mk none Sock.dunno)))))) (Nomm.n10 62 (Nomm.n0 250) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 251).fol) (some (Prod.mk (bellAt store table 251) (Prod.mk none Sock.dunno))))) (Nomm.n10 62 (Nomm.n0 251) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 251).fol) (some (Prod.mk (bellAt store table 251) (Prod.mk none Sock.dunno))))))
-
-theorem «row251/».nomm_eq : nommOf store table «row251/».row.c = «row251/».nomm := by kernel_rfl
-
-/-- **The first fact of `row251/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row251/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row251/».row.k x) :
-    minkR lib gul t x (store.env «row251/».row.f) = nommG lib gul t x «row251/».nomm :=
-  «row251/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row251/».row_at row251_checked gul t hx
-
-/-- the formula of row 251: None -/
-noncomputable def formula251 : Noun := Pill.by.rep.loop
-
-@[link_gen] theorem bell251_formula : (bellAt store table 251).fol = formula251 := by kernel_rfl
+@[link_gen] theorem bell369_formula : (bellAt store table 369).fol = formula369 := by kernel_rfl
 
 end Gen.RunTrap
 end Link

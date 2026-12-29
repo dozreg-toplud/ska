@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunHintCore
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -81,11 +82,11 @@ state before that are no proxies:
 * in a world where `opP` turns the trace `t` into `T t` (on a store that `RD` holds of) and `opE` turns `T t`
   into `t`, the code from `prol` with riders that have all their parts does what the plain interpreter does
   with `q` in the trace `T t`, and with a product, what the goal does in the trace `t`. -/
-theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem bracket_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (q : Nomm)
-    (hq : RunLawNGA ans gul (Ents E) pre rq env code q) (opE opP : Pole)
+    (hq : NextOn project ans gul (Ents E) pre rq env code q) (opE opP : Pole)
     (hdE : Opt.aliasDst opE = none) (hdP : Opt.aliasDst opP = none)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 sb : GenSf TM} {n1 nf nb : NextL LS}
     {epil prol : Nat}
@@ -112,7 +113,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       Total.VwG sa sb laz.ents th.there (flattenNeed laz.sure.ned ++ X) nb.laz.ents prol
         (flattenNeed nb.laz.sure.ned ++ X)) ∧
     Ents E sb nb.laz ∧ nb.laz.sure = Sure.bunt ∧
-    (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (RD : Regs → Prop) (subj : Noun) (rs : List Rider) (n : Nat)
+    (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (RD : Regs → Prop) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat)
         (f : Form),
       (∀ m : Regs, execPole libT w.O gul w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       (∀ m : Regs, RD m →
@@ -236,7 +237,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
           rw [hrP s4.g.cond (fun x hx => by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)] at hr
           exact hXP r hr)
     exact F1.toPostN0.vwgThen hG T1 (T2.thenEmit (P23.toPostN0.vwgThen G2 T3 (P34.toPostN0.vwgThen G3 T4 T5)))
-  intro σ w T RD subj rs n f hopE hopP hW hGT hN hRA hLA hO hF hH hRD hSome
+  intro σ w T RD argD subj rs n f hopE hopP hW hGT hN hRA hLA hO hF hH hRD hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
   have W2 := WOld.post0 PA2.toPostN0 hW
@@ -276,7 +277,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   -- the law of `q`, in the world inside the hint
   have W2' : WOld (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (n1.laz :: rs.map (·.1)) :=
     ⟨W2.store, W2.frames, by wold_good⟩
-  obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) subj rs n f W2' N2 A2 L2 hO hF
+  obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) argD rs n f W2' N2 A2 L2 hO hF
     (fun r hr => ridesOn_parts env.cod q _ _ (hH r hr)) hSome
   refine ⟨f', ?_⟩
   have hqE : RunSpec.blur (RunNexS (gul := gul) (w.tr (T w.trace)) s3 nf subj f (riders nf.th.there rs)) =
@@ -359,11 +360,11 @@ def hintStatR (snd : Nomm → NeedOrd → Bool) (rq : CGoalL LS → List Nat →
 set_option maxHeartbeats 1600000 in
 /-- **(HINT-STAT)**: the static hint with an effect toward a goal with a need, from the steps of its run: the bracket
 with the ops `%hse` and `%hsp`, which change nothing that (RUN) sees. -/
-theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem stat_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (q : Nomm) (body : Noun)
-    (hst : hintStatic tag = true) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hst : hintStatic tag = true) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 sb : GenSf TM} {n1 nf nb : NextL LS}
     {epil prol : Nat}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
@@ -374,7 +375,7 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (h5 : liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nb.th⟩) s4 = some (prol, sb)) :
     pre sb ∧ PostN sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
-      RunEqNA ans gul env code (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := by
+      NextEqOn project ans gul env code (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := by
   obtain ⟨hpb, P, VB, gE, _, EQ⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hse tag body)
     (Pole.hsp tag body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
@@ -385,14 +386,14 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       have h := VB hT [] (fun x hx => by cases hx) (fun x hx => by cases hx) (fun x hx => by cases hx)
       rw [List.append_nil, List.append_nil] at h
       exact h) }, ?_, gE⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ n =>
     have hn : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11s tag q body) =
         nommA libT gul ans n w.trace subj q := by simp only [nommA, nommStepA, tbind_ret]
     have hh : hinted env.cod (Nomm.n11s tag q body) = some true := by rw [hinted, hst]; rfl
-    obtain ⟨f', h⟩ := EQ w (fun t => t) (fun _ => True) subj rs n f (fun _ => rfl) (fun _ _ => rfl) hW hW.good hN hRA hLA
+    obtain ⟨f', h⟩ := EQ w (fun t => t) (fun _ => True) argD rs n f (fun _ => rfl) (fun _ _ => rfl) hW hW.good hN hRA hLA
       hO.pred (hF.hintS) (fun r hr => hasParts_hinted env.cod _ r.1 r.2.1 hh (hR r hr))
       (fun _ _ _ => trivial) (by rw [← hn]; exact hSome)
     refine ⟨f', ?_⟩
@@ -405,11 +406,11 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     exact h
 
 /-- **(RUN) at the static hint with an effect toward a goal with a need, `mono` `|`.** -/
-theorem stat_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem stat_nextS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (q : Nomm) (body : Noun)
-    (hst : hintStatic tag = true) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (hintStatS snd rq tag q body) env code (Nomm.n11s tag q body) := by
+    (hst : hintStatic tag = true) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
+    NextOn project ans gul (Ents E) (EnvIf Ev env.need) (hintStatS snd rq tag q body) env code (Nomm.n11s tag q body) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold hintStatS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h

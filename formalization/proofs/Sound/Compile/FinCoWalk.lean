@@ -55,7 +55,7 @@ structure WkC (N : Nat) (P : Regs → Prop) (Src : Nat → Prop) (s s' : GenSf T
     OpsSem N P ((K x).map (renPole (unproxy s.g.cond))) (L.filter (·.o == x))
   /-- at the block of a bond: the ops write the nouns `KB o` -/
   ksem : ∀ o e, HoonMap.get s.soft o = some e → ∀ m, P m →
-    lopS ((K o).map (renPole (unproxy s.g.cond))) m = some (wr (KB o) m)
+    Writes ((K o).map (renPole (unproxy s.g.cond))) m (wr (KB o) m)
   kp : ∀ o m, P m → P (wr (KB o) m)
   rsrc : ∀ o, ∀ z ∈ R o, Src z.1
   rp : ∀ o, ∀ z ∈ R o, ∀ y ∈ flattenNeed z.2.1, ∀ m v, P m → P (HoonMap.put m y (some v))
@@ -98,7 +98,7 @@ end WkC
 /-- The walk over no request. -/
 theorem WkC.zero (N : Nat) (P : Regs → Prop) (Src : Nat → Prop) (s : GenSf TM) :
     WkC N P Src s s [] (fun _ => []) (fun _ => []) (fun _ => []) := by
-  refine ⟨Prep.refl s.g, fun _ => rfl, rfl, fun o => ?_, fun _ _ _ => OpsSem.nil N P, fun _ _ _ _ _ => rfl,
+  refine ⟨Prep.refl s.g, fun _ => rfl, rfl, fun o => ?_, fun _ _ _ => OpsSem.nil N P, fun _ _ _ _ _ => Writes.nil _,
     fun _ _ h => h, fun _ z hz => (by cases hz), fun _ z hz => (by cases hz), fun o e _ => ?_⟩
   · cases HoonMap.get s.soft o <;> rfl
   · exact ⟨[], rfl, fun q hq => (by cases hq), fun u m _ _ =>
@@ -135,7 +135,7 @@ theorem WkC.of_wk {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s : GenSf 
       rw [List.mem_singleton] at hq'
       subst hq'
       rw [e', he] at hs; cases hs))
-    rw [hK]; rfl
+    rw [hK]; exact Writes.nil _
   · have hb : atBond s o q = false := by simp [atBond, hp]
     refine ⟨[], by rw [pend_one, hb]; simp, fun q' hq' => (by cases hq'), fun u m _ _ =>
       ⟨[], rfl, fun x hx => (by obtain ⟨t, ht, _⟩ := hx; cases ht), CutRel.same _ _⟩⟩
@@ -180,7 +180,7 @@ theorem WkC.of_gate {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s' : G
         rw [this, List.map_id]
       rw [hid]
       exact hG.ksem m hm
-    · simp only [ite_eq_right h, List.map_nil]; rfl
+    · simp only [ite_eq_right h, List.map_nil]; exact Writes.nil _
   · by_cases h : o = sp.o
     · simp only [ite_eq_left h]
       exact wr_keeps (D := fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)) hPw KB m hG.kb hm
@@ -239,10 +239,9 @@ theorem WkC.append {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s1 s2 :
   · have he1 : HoonMap.get s1.soft o = some { e with req := R1 o ++ e.req } := by rw [h1.soft, he]; rfl
     have e2 := h2.ksem o _ he1 m hm
     rw [h1.unp] at e2
-    show lopS ((K2 o ++ K1 o).map _) m = some (wr (KB2 o ++ KB1 o) m)
-    rw [List.map_append, lopS_append, e2]
-    simp only [Option.bind_some]
-    rw [h1.ksem o e he _ (h2.kp o m hm), wr_append]
+    show Writes ((K2 o ++ K1 o).map _) m (wr (KB2 o ++ KB1 o) m)
+    rw [List.map_append, wr_append]
+    exact e2.append (h1.ksem o e he _ (h2.kp o m hm))
   · show P (wr (KB2 o ++ KB1 o) m)
     rw [wr_append]
     exact h1.kp o _ (h2.kp o m hm)

@@ -30,24 +30,24 @@ theorem sdFol2_eq : formula2 = Gen.SoftEmit.formula34 := by unfold formula2 Gen.
 
 /-- **The link of `+soft-emit` in the form the entries of `+soft-done` take it** (their `h_se`), from the gate of
 the table `SoftEmit`. -/
-theorem softEmit_se (lib : Lib) {bat pay : Noun}
-    (hctxE : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun), g'.drop = false →
+theorem softEmit_se (lib : Lib) {bat pay fr' : Noun}
+    (hctxE : ∀ (g' : Gen (TreapMap Hoon.mugF)), g'.drop = false →
       fits Gen.SoftEmit.store Gen.SoftEmit.soft_emit_context (C bat (C (genNoun g' fr') pay)))
     (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1) :
-    ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall)
+    ∀ (g' : Gen (TreapMap Hoon.mugF)) (o : Nat) (s : SoftCall)
         (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false →
         softEmit o s g' = some r →
         ∀ (gul : Noun) (tr : Trace),
           minkR lib gul tr (C formula2 (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) formula2
             = some (Tone.zero (genNoun r.2 fr')) := by
-  intro g' fr' o s r hd he gul tr
+  intro g' o s r hd he gul tr
   rw [sdFol2_eq]
-  exact Gen.SoftEmit.«s6/comp/$/soft-emit».link lib g' (hctxE g' fr' hd) o s hd hl2 hl1 r he gul tr
+  exact Gen.SoftEmit.«s6/comp/$/soft-emit».link lib g' (hctxE g' hd) o s hd hl2 hl1 r he gul tr
 
 theorem softDone_text (lib : Lib) {bat pay cN sofs : Noun} (g : GenSf (TreapMap Hoon.mugF))
     (hctx : fits store soft_done_arm_context (C bat (C (genSfNoun g cN sofs) pay)))
-    (hctxE : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun), g'.drop = false →
-      fits Gen.SoftEmit.store Gen.SoftEmit.soft_emit_context (C bat (C (genNoun g' fr') pay)))
+    (hctxE : ∀ (g' : Gen (TreapMap Hoon.mugF)), g'.drop = false →
+      fits Gen.SoftEmit.store Gen.SoftEmit.soft_emit_context (C bat (C (genNoun g' (softFrame g.soft g.sofp cN sofs)) pay)))
     (hrun : g.g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2)
     (hl1 : slot? 524287 pay = some Pill.layer1) :
     ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),

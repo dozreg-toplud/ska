@@ -7,17 +7,12 @@ import proofs.Sound.Run.RunKeepsDrop
 import proofs.Total.RetRun
 import proofs.Link.Run.RunTrapBothMono
 import proofs.Link.Support.GrowForm
-import proofs.Model.Ska.SccLoopSoft2
 import proofs.Link.Run.RunTrapHintsCons
 import proofs.Link.Run.RunTrapCases345
 import proofs.Link.Run.RunTrapCases16
 import proofs.Link.Support.OnceNommG
 import proofs.Link.Run.RunTrapMeanAndCall
-import proofs.Link.Run.RunTrapCallNary
-import proofs.Link.Support.CacheForm
-import proofs.Link.Run.RunSMCall
-import proofs.Link.Compile.CoerceGate
-import proofs.Link.Run.RunTrapCallMono
+import proofs.Link.Entries.MeanRead
 
 /-
 Table `RunTrap`: the imports that the second-fact files of

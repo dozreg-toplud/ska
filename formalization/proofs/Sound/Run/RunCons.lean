@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunDirect
 import proofs.Sound.Run.RunCallN
 
@@ -71,10 +72,10 @@ set_option maxHeartbeats 3200000 in
 it with a need that asks nothing, `+past`, `p` toward what `+past` hands back with a need that asks nothing,
 `+copy`.  From the laws of `p` and `q`, in one class of needs given entry by entry and under one premise on the
 soft calls. -/
-theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem cons_pick {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (z oo : Jmp)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : rq (CGoalL.next (ofSure Sure.bunt) (jmp0 s1.g.bo)) region
@@ -83,7 +84,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h6 : rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ Post s1 sb (CGoalL.pick z oo) region nex ∧
-      RunEqA ans gul env code (Nomm.cons p q) (CGoalL.pick z oo) s1 sb nex ∧ Ents E sb nex.laz := by
+      FlatEqOn project ans gul env code (Nomm.cons p q) (CGoalL.pick z oo) s1 sb nex ∧ Ents E sb nex.laz := by
   have X0 : CallExt s1 (emitS s1 ⟨[], [], Termin.bom none⟩) region :=
     { ok := StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs])
         (by simp [finTargets])
@@ -154,7 +155,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           simp [lazyRegs_bunt] at h))),
     ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.cons
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -164,7 +165,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         tbind (nommA libT gul ans n w.trace subj q) fun b => some (Tone.zero (C a b)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w argD rs n f hW hN hRA hO.pred hFp
     (fun r hr => (ridesOn_cons env.cod p q r.1 r.2.1 (hR r hr)).1) hSp
   refine ⟨f, ?_⟩
   show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
@@ -217,7 +218,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rw [lazyRegs_bunt] at hx; cases hx
       have hLA3 : LabApart s3 (ofSure Sure.bunt)
           (ridersE ((ofSure Sure.bunt, vp, fP) :: rs) ++ w.frames) := fun e he => by cases he
-      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure Sure.bunt, vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO.pred
+      obtain ⟨fq, hE2⟩ := EQ w argD ((ofSure Sure.bunt, vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO.pred
         hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_bunt _)

@@ -1593,7 +1593,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
     rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
     · exact hE.blk _ _ c3
     · exact hE.relab sa sb ⟨e.o, e.sure, A 0, whole⟩ _ p (fromPart ax p) (hcl _ (mem1 e he)) c1 c3 rfl
-        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs) (fun c _ hEc => entR_from hax hfs p c.ned hEc)
+        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs) ⟨fun c _ hEc => entR_from hax hfs p c.ned hEc, SoftTree.from hfs⟩
   case eq =>
     intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
     refine ⟨f, ?_⟩

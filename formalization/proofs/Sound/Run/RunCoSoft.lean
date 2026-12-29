@@ -33,6 +33,22 @@ variable {gul : Noun}
 
 /-! ## 1. The hooks at the block of a bond: records, and ops that write some of the nouns -/
 
+/-- A successful sequence of register writes, including construction of cells. -/
+def Writes (K : List Pole) (m m' : Regs) : Prop :=
+  ∀ (τ : Type) (O : Oracle τ) (scry : Noun) (st : τ) (tr : Trace),
+    runOps O scry st m tr K = some (Tone.zero (A 0), m', tr, st)
+
+theorem Writes.nil (m : Regs) : Writes [] m m := fun _ _ _ _ _ => rfl
+
+theorem Writes.of_lopS {K : List Pole} {m a : Regs} (h : lopS K m = some a) : Writes K m a :=
+  fun _ O sc st tr => runOps_lopS O sc st tr K m a h
+
+theorem Writes.append {K J : List Pole} {m a b : Regs} (h : Writes K m a) (h' : Writes J a b) :
+    Writes (K ++ J) m b := by
+  intro τ O sc st tr
+  rw [runOps_append, h τ O sc st tr]
+  exact h' τ O sc st tr
+
 /-- **The hooks of two states at the block of the bond of a soft call**, the first with the nouns `G` among the
 requests at its labels, the second without them, with the records `R` more at the call and the ops `K` in front
 of the body of the block, which on a store of `P` write the nouns `KB`: when the cut of the recorded nouns is
@@ -53,7 +69,7 @@ theorem softX_respKRG {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
       (∀ x, TReg AR x → TReg G x ∨ N ≤ x) ∧
       CutRel (List.range N) KB (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR))
     (hKB : ∀ q ∈ KB, TReg G q.1 ∨ N ≤ q.1)
-    (hK : ∀ m, P m → lopS K m = some (wr KB m))
+    (hK : ∀ m, P m → Writes K m (wr KB m))
     (hPK : ∀ m, P m → P (wr KB m))
     (hPR : ∀ m y v, P m → (∃ z ∈ R, y ∈ flattenNeed z.2.1) → P (HoonMap.put m y (some v)))
     (hGr : ∀ x, TReg G x → ∀ y ∈ e.req, x ∉ flattenNeed y.2.1)
@@ -108,7 +124,7 @@ theorem softX_respKRG {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
               | none => trivial
               | some cR =>
                 simp only [Option.map_some, Option.bind_some]
-                refine ⟨_, A 0, runOps_lopS O scry st tr _ _ _ (hK _ ?hPf), ?hAg, hPK _ ?hPf⟩
+                refine ⟨_, A 0, hK _ ?hPf σ O scry st tr, ?hAg, hPK _ ?hPf⟩
                 case hAg =>
                   rw [ht]
                   have hAr : ∀ x, TReg A1 x → x < N ∧ ¬ TReg G x := by

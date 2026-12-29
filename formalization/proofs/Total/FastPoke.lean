@@ -123,7 +123,7 @@ def allSeeks (code : M Bell (VarEntry M)) : List (Bell × Cape) := (Treap.rap co
 
 /-- The cache with `nary`, `mono`, `inl` and `sure` emptied; `sccs` stays. -/
 def dropCache (c : PokeM.Cache M TM (CRX M)) : PokeM.Cache M TM (CRX M) :=
-  { mono := Treap.empty, nary := Treap.empty, sccs := c.sccs, rest := ⟨Treap.empty, Treap.empty⟩ }
+  { mono := Treap.empty, nary := Treap.empty, sccs := c.sccs, rest := ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩ }
 
 /-- **The `%fast` branch of `+poke`**: the new jets state and the new cache. -/
 noncomputable def fastPokeN (st : CSt M TM (JX M Regs) H (CRX M)) (reset : Bool) (p : Noun) :
@@ -215,6 +215,6 @@ theorem fullAnswersN (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : E
 /-- The empty state of the instance: no code, no registrations, no ring, empty caches. -/
 def emptyN (hot : H) : CSt M TM (JX M Regs) H (CRX M) :=
   ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨Regs.empty, Treap.empty⟩, hot,
-    ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩
+    ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty, Treap.empty⟩⟩⟩
 
 end Formalization.SkaModel.Total

@@ -100,7 +100,7 @@ theorem optOnceG_cases {nd : NeedOrd} {na : Nat} {bl : BlM} {r : Bool × Straigh
 
 end
 
-/-- The loop of `+optimize`. -/
+/-- The loop of `+optimize-ssa`. -/
 def optLoopG (onc : Straight (TreapMap Hoon.mugF) → Option (Bool × Straight (TreapMap Hoon.mugF))) :
     Nat → Straight (TreapMap Hoon.mugF) → Option (Straight (TreapMap Hoon.mugF))
   | 0, _ => none
@@ -110,7 +110,12 @@ def optLoopG (onc : Straight (TreapMap Hoon.mugF) → Option (Bool × Straight (
     | some (true, s2) => optLoopG onc n s2
     | some (false, s2) => some s2
 
-/-- `+optimize`. -/
+/-- The final pass is run only after nary arguments have been pruned. -/
+def finishG (swi : BlM → Option BlM) (s : Straight (TreapMap Hoon.mugF)) :
+    Option (Straight (TreapMap Hoon.mugF)) :=
+  (swi s.blocks).map fun b => ⟨s.need, s.nargs, b⟩
+
+/-- Composition on an untrimmed straight. -/
 def optimizeG (onc : Straight (TreapMap Hoon.mugF) → Option (Bool × Straight (TreapMap Hoon.mugF)))
     (swi : BlM → Option BlM) (fuel : Nat) (s : Straight (TreapMap Hoon.mugF)) : Option (Straight (TreapMap Hoon.mugF)) :=
   (optLoopG onc fuel s).bind fun s2 => (swi s2.blocks).map fun b => ⟨s2.need, s2.nargs, b⟩

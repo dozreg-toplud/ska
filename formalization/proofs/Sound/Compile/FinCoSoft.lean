@@ -472,7 +472,7 @@ structure GateC (cal : List Nat) (sur : NeedOrd) (kk : Sock) (P : Regs → Prop)
   soft : ∀ y, HoonMap.get s'.soft y = if y = sp.o then some { c with req := R ++ c.req } else HoonMap.get s.soft y
   kb : ∀ q ∈ KB, D q.1
   kreg : ∀ p ∈ K, ∀ r ∈ Opt.poleRegs p, D r ∨ Src r
-  ksem : ∀ m, P m → lopS K m = some (wr KB m)
+  ksem : ∀ m, P m → Writes K m (wr KB m)
   recs : ∀ z ∈ R, Src z.1 ∧ ∀ r ∈ flattenNeed z.2.1, D r
   cut : ∀ (u : Nat → Nat) (m : Regs), (∀ r, Src r → u r = r) → P m →
     ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, D r) ∧
@@ -570,7 +570,7 @@ theorem coerceGate_soft (cal : List Nat) (sur0 : NeedOrd) (kk : Sock) {nedF : Ne
       rw [e, hre4]; exact h'.2
   refine ⟨K, KB, R, ?_, L.sofp, L.soft, fun q hq => hD _ (L.kb q hq),
     fun p' hp' r hr => (L.kreg p' hp' r hr).imp (hD r) id,
-    L.ksem, fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hu hm => ?_⟩
+    fun m hm => Writes.of_lopS (L.ksem m hm), fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hu hm => ?_⟩
   · have p1 : Prep (fun _ => []) s.g g1 := by rw [hg]; exact Prep.re s.g _ hre
     exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
   · obtain ⟨AR, e, r, cr⟩ := L.cut u m hu hm

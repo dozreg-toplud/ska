@@ -866,7 +866,7 @@ def spec_of0(arm, bells=()):
         for x in subj_leaves(tsub_):
             if x.startswith('{part:'):
                 pth = subj_path(tsub_, (x,))
-                h = '(hk_%s : fits store (Knowledge.slotP store [%s] «%s».row.k) %s)' % (x[6:-1], ', '.join('true' if b else 'false' for b in pth), row_, x[6:-1])
+                h = '(hk_%s : fits store (Knowledge.slotP store [%s] «%s».row.k) %s)' % (x[6:-1], ', '.join('true' if b else 'false' for b in pth), sp.get('row', row_), x[6:-1])
                 if h not in hy_: hy_.append(h)
         sp['hyps'] = hy_
     if 'bunt' in sp:
@@ -2018,7 +2018,7 @@ def main():
                   '  all_goals (try link_induction_hyp)',
                   '  all_goals (try subst_vars)'] if sp.get('partial') and sp.get('recursive', True) else []) + [
                 '  all_goals (try link_norm [%s])' % ex if not (sp.get('partial') or door or trap) else None,
-                '  all_goals (try rw [%s_runs_nomm lib _ _ (by prove_fits)])' % t,
+                '  all_goals (try rw [%s_runs_nomm lib _ _ (by %s)])' % (t, sp.get('subject_fits', 'prove_fits')),
                 '  all_goals (try link_simp [%s])' % sl,
                 # THE TAIL: for what the loop leaves behind a finished run.  `link_tail N` is `try` with a budget of N
                 # thousand heartbeats where the goal still holds a run (the loop stopped before its end): unbounded,
@@ -2131,6 +2131,7 @@ def main():
             if sp.get('norm', True):
                 alts.append('(link_stuck [%s]%s)' % (ex, (' <;> (try link_drops)' + (' <;> (try link_drops_soft)' if sf else '')) if door else ''))
             steps[i:i] =['  link_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
+        steps.extend('  ' + line for line in sp.get('after_grind', []))
         out += [x for x in steps if x is not None]
         if sp.get('fits_door_tactic'):
             # the key `fits_door_tactic`: the tactic that fits a callee's context at a NEW state, in this entry's

@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunSix
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -1201,11 +1202,11 @@ whose need has no entry at a soft label.
 The three runs `rp`, `rq`, `rr` are any runs that have (RUN): `p` toward a goal without a need, `q` and `r`
 toward a goal with one that meets `G`, which every need without entries does.  The `then` handed back is a new
 block. -/
-theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem six_next_main {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) pre rp env code p)
-    (hq : RunLawNGA ans gul (Ents E) pre rq env code q) (hr : RunLawNGA ans gul (Ents E) pre rr env code r) (laz : Lazy LS)
+    (hp : FlatOn project ans gul (Ents E) pre rp env code p)
+    (hq : NextOn project ans gul (Ents E) pre rq env code q) (hr : NextOn project ans gul (Ents E) pre rr env code r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
@@ -1217,7 +1218,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (hlast : liftS (copyL nexCond res.1) s6 = some (nex, s7))
     (hp0 : pre s0) (hok0 : StOK s0) (hG : GoalN s0 laz th) (hns : NoSoftEnt s0 laz)
     (hst : StatPre s0 (CGoalL.next laz th) region) :
-    pre s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
+    pre s7 ∧ PostN s0 s7 laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
       Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨hf, h1, h0, hsect, hc⟩ := st
   -- `+fork-sure`
@@ -1708,7 +1709,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       obtain ⟨y, hy, _⟩ := P1.blk o (by omega) ⟨x, hx, p, hp, h⟩
       cases hy
   case run =>
-    intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
+    intro σ w argD subj rs fuel f hW hN hRA _ hO hF hR hS
     have hW0 : WOld w s0 (rs.map (·.1)) := ⟨hW.store, fun y hy => ⟨(hW.frames y hy).1, fun x hx =>
       ⟨((hW.frames y hy).2 x hx).1, fun l hl => ((hW.frames y hy).2 x hx).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
     obtain ⟨hRh, hRt⟩ := List.pairwise_cons.1 hRA
@@ -1726,7 +1727,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         have := hfresh x hx
         have := (hN r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 x hx'
         omega, hRt⟩
-    refine ET w subj rs fuel f hW0 hN hRt hO hF hR hS ?_ ?_
+    refine ET w argD rs fuel f hW0 hN hRt hO hF hR hS ?_ ?_
     · -- the yes branch: (RUN) for `q` in the state after the no branch, then the join
       intro n fb _ hSq
       have hFq : Fits (gul := gul) code q subj := hF.six.2.1
@@ -1769,7 +1770,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             | some (Tone.zero v) => KS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s2
                 (CGoalL.next (ofSure sur0) (jmp0 s0.g.bo)) v fq rs
             | x => x) :=
-        E0 _ subj rs n fb hWq (needs s2 (by omega) (by omega))
+        E0 _ argD rs n fb hWq (needs s2 (by omega) (by omega))
           (apartC sur0 (fun x hx => (F.fresh x (Or.inl hx)).1)) (fun y hy => by cases hy) (hO.weaken (by omega) (by omega)) hFq hRq hSq
       rw [hqE]
       cases nommA libT gul ans n w.trace subj q with
@@ -1852,7 +1853,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           RunSpec.blur (match nommA libT gul ans n w.trace subj r with
             | some (Tone.zero v) => KS (gul := gul) w sF (CGoalL.next (ofSure sur1) (jmp0 (s0.g.bo + 1))) v fr' rs
             | x => x) :=
-        E1 w subj rs n fb hWr1 (needs sF hreF (by omega)) (apartC sur1 (fun x hx => (F.fresh x (Or.inr hx)).1))
+        E1 w argD rs n fb hWr1 (needs sF hreF (by omega)) (apartC sur1 (fun x hx => (F.fresh x (Or.inr hx)).1))
           (fun y hy => by cases hy) (hO.weaken (by omega) (by omega)) hFr hRr hSr
       rw [hrE]
       cases nommA libT gul ans n w.trace subj r with
@@ -1874,11 +1875,11 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]` on the path without lazy needs, `mono` `|`**, whatever soft
 calls are open, for a goal whose need has no entry at a soft label: `PostN` and `RunEqNA` from (RUN) for `p`,
 `q` and `r`, and the `then` handed back is a new block. -/
-theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+theorem six_next_simple {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
+    (hp : FlatOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
+    (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
@@ -1886,7 +1887,7 @@ theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
     (h : sixNextSimpleCS rp rq rr laz th region s0 = some (nex, s7)) (hp0 : EnvIf Ev env.need s0)
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hns : NoSoftEnt s0 laz)
     (hst : StatPre s0 (CGoalL.next laz th) region) :
-    EnvIf Ev env.need s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
+    EnvIf Ev env.need s7 ∧ PostN s0 s7 laz th region nex ∧ NextEqOn project ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
       Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps rp rq rr laz th region s0 s7 nex h
@@ -1909,7 +1910,7 @@ theorem six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm) {E : Gen
       Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps_H rp rq rr laz th region s0 s7 nex h
-  exact six_next_main (gul := gul) env code PreOK.none hE _ _ _ p q r hp hq hr laz th region hnone st nex s7 hb hp0 hok0 hG
+  exact six_next_main (gul := gul) env code PreOK.none hE (fun g rg => liftS (rp g rg)) (fun g rg => liftS (rq g rg)) (fun g rg => liftS (rr g rg)) p q r hp hq hr laz th region hnone st nex s7 hb hp0 hok0 hG
     (NoSoftEnt.of_none hok0 hp0 laz) hst
 
 end Formalization.SkaModel.RunSpec

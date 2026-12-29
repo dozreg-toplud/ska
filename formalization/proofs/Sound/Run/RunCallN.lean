@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunCall
 import proofs.Sound.Run.RunVwComb
 import proofs.Sound.Run.RunFrontVSite
@@ -491,10 +492,11 @@ the callee, and `bNed` is `this` (`%csm` of a memo key that is a cell, Hoon line
 the need holds no `%lax`; `sof` of the case `%2` is false of it, which is `+cell-sound` of the sock `ka` of the
 call's info, or `+need-soft` false with neither part hinted; (SURE) of the callee when a noun can lack a part of the need; and
 the oracle answers the op as the code table does on a subject that fits the bell and has the parts. -/
-structure CallNeedOKA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (b : Bell)
+structure CallNeedOKA {Dom : Type} (project : Dom → Noun) (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (b : Bell)
     (ka : Sock) (p q : Nomm) (md : Bool) (bNed : NeedOrd) : Prop where
   nolax : ordNoLax bNed = true
-  sof : cellSound ka bNed = true ∨ (needSoft bNed (env.sure b) b.less = some false ∧
+  sof : (∀ x m t v, nommF libT gul code m t (project x) p = some (.zero v) →
+    FitsStrict ka v → hasPartsOrd bNed v = true) ∨ (needSoft bNed (env.sure b) b.less = some false ∧
     hinted env.cod p = some false ∧ hinted env.cod q = some false)
   sure : needSoft bNed (env.sure b) b.less = some false → (∃ x, hasPartsOrd bNed x = false) →
     ∀ {σ : Type} (O : Oracle σ) (n k : Nat), OracleAtA O ans gul code env n k →
@@ -505,24 +507,24 @@ structure CallNeedOKA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell 
     sameAnswer (O.call st b md vals t gul) (some (r, st))
 
 /-- The call on the registers of the callee's need, when `sof` is false. -/
-theorem CallNeedOKA.ofNeed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+theorem CallNeedOKA.ofNeed {Dom : Type} {project : Dom → Noun} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     (hen : EnvOK (gul := gul) env snd code) {b : Bell} {p q : Nomm} {bNed : NeedOrd}
     (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false) :
-    CallNeedOKA ans gul env code b ka p q false bNed where
+    CallNeedOKA project ans gul env code b ka p q false bNed where
   nolax := hen.nolax b bNed hbn
-  sof := hen.sof ka p q b bNed hsof
+  sof := (hen.sof ka p q b bNed hsof).imp_left fun h _ _ _ v _ => cellSound_parts bNed ka v h
   sure := fun hns _ _ O n k hO m nb hnb x hx hp t r hr =>
     hO.sure m b bNed hbn hns (hen.sure b bNed hbn hns) nb hnb x hx hp t r hr
   oracle := fun O n hO st nb x vals t r hnb hfit hv hr =>
     hO.args st b nb x vals t r n (Nat.lt_succ_self n) hnb hfit (by rw [hbn]; exact hv) hr
 
 /-- The call of the subject version on the subject whole, when `sof` is false: (ORACLE-S). -/
-theorem CallNeedOKA.whole {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+theorem CallNeedOKA.whole {Dom : Type} {project : Dom → Noun} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     (hen : EnvOK (gul := gul) env snd code) {b : Bell} {p q : Nomm}
     (hsof : env.sof ka p q b NeedOrd.this = false) :
-    CallNeedOKA ans gul env code b ka p q true NeedOrd.this where
+    CallNeedOKA project ans gul env code b ka p q true NeedOrd.this where
   nolax := rfl
-  sof := hen.sof ka p q b NeedOrd.this hsof
+  sof := .inl fun _ _ _ v _ _ => by cases v <;> rfl
   sure := fun _ ⟨x, hx⟩ => by cases x <;> cases hx
   oracle := fun O n hO st nb x vals t r hnb hfit hv hr => by
     have e : vals = [x] := by cases hv; rfl
@@ -610,13 +612,13 @@ both parts); and a rider that lacks a part of its need rides on a call that is n
 returns ((PURE)).  The first alternative is `+cell-sound` of the sock `ka` of the call's info and the callee's
 need: every product of the subject part fits `ka` in the strict reading (`Fits.directStrict`, from the
 annotation), and such a noun has the parts of the need (`cellSound_parts`). -/
-theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem call_mid {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {sa s1 s4 s5 s6 sb : GenSf TM} {M : Nat} (hok : StOK sa)
-    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env code b ka p q md bNed)
+    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA project ans gul env code b ka p q md bNed)
     {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (MID : CallMid sa M s1 out pro)
@@ -632,7 +634,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     pre sb ∧ PostN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
       (Total.VwTodo → Total.VwN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) nex) ∧
       Ents E sb nex.laz ∧
-      ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+      ∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (fuel : Nat) (f : Form)
         (Kont : Noun → Option Tone),
         WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
         OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code (Nomm.n2 p q (some (b, key, ka))) subj →
@@ -764,7 +766,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         (fun q hq => by cases hq) (fun l _ h => by rw [hs3] at h; exact h)
         (fun r hr => Or.inl (hreg r (Total.mem_sideRegs_nil.1 hr)).1))), gb, ?_⟩
   -- (RUN)
-  intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
+  intro σ w argD subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   have hcape := hF.directStrict hc
   cases fuel with
@@ -793,11 +795,11 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hrq : ∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
       ridesOn env.cod q (ofSure ⟨subNed, HoonSet.empty⟩) vp = true := fun vp hpv => by
     rcases hsofc with hsd | ⟨_, _, hhq⟩
-    · have h1 := cellSound_parts bNed ka vp hsd (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
+    · have h1 := hsd argD _ _ vp (nommA_prod hO hpv).choose_spec (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
       rw [← hord, ← fits_ord] at h1
       exact ridesOn_parts env.cod q _ vp (hasParts_fits subNed vp h1)
     · simp [ridesOn, hhq]
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO.pred hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w argD rs n f hWr hNr hRA' hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -853,7 +855,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
               -- entry, and so does the callee ((SURE))
               rw [call_block_crash hok1 out pro hpc b pl subNed hpl hsc w vp fP rs hW1 hN1 hRA' (Or.inl hfx)]
               rcases hsofc with hsd | ⟨hns, _, _⟩
-              · have h1 := cellSound_parts bNed ka vp hsd (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
+              · have h1 := hsd argD _ _ vp (nommA_prod hO hpv).choose_spec (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
                 rw [← hord, ← fits_ord, hfx] at h1
                 cases h1
               · have h1 : hasPartsOrd bNed vp = false := by rw [← hord, ← fits_ord]; exact hfx
@@ -913,14 +915,14 @@ set_option maxHeartbeats 1600000 in
 `+need-ord-alloc-regs`: the registers of the need of the call up to `M`, `+kerf` from there (`KF`), then
 `call_mid`.  On a product, `+kerf` hands it to the goal's need, and the request of the need of the call is
 dropped in the state `sa`, where its registers are new. -/
-theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem call_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {sa s1 s4 s5 s6 sb : GenSf TM} {M : Nat}
     (hok : StOK sa) (hps : pre sa) (hG : GoalN sa laz th)
-    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env code b ka p q md bNed)
+    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA project ans gul env code b ka p q md bNed)
     {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th out pro)
@@ -934,12 +936,12 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h6 : rp (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : pre s1 := hpre sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps
   obtain ⟨hpb, PP, VP, gb, RUN⟩ := call_mid (gul := gul) env snd code hc hen hpre hE rp rq p q b key hp hq region hok hcn
     hM hnd hreg hord hnn hnb (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hun hp1 pl hpl h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP VP, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have hRAl : ∀ r ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs r.1 := (List.pairwise_cons.1 hRA).1
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
@@ -947,7 +949,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
       ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   refine ⟨whole, ?_⟩
-  refine RUN w subj rs fuel f (fun v => KS (gul := gul) w sa (CGoalL.next laz th) v whole rs) hWs hN hRA' hO hF hR hS
+  refine RUN w argD rs fuel f (fun v => KS (gul := gul) w sa (CGoalL.next laz th) v whole rs) hWs hN hRA' hO hF hR hS
     (fun v vp fP hfx _ => ?_) (fun hex v => KS_rider_crash (gul := gul) hG w v whole rs hex)
   -- a product: `+kerf`, and the request of the need of the call is dropped where its registers are new
   have hW0 : WOld w (rew sa M) (laz ::
@@ -1050,13 +1052,13 @@ def callEnd (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS
 set_option maxHeartbeats 1600000 in
 /-- **A direct call that is not soft and is made by a call op, toward a goal with a need, `mono` `|`**, with or
 without a memo key: from the registers of the need of the call on (`callBlk`, `callEnd`). -/
-theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem call_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s3 sb : GenSf TM} {nex : NextL LS}
-    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env code b ka p q md bNed)
+    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA project ans gul env code b ka p q md bNed)
     {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) (plf : Nat → Pole)
@@ -1066,7 +1068,7 @@ theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz)
     (hnormA : NormA laz) (hnormB : NormB laz) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callBlk at hblk
   unfold callEnd at hrest
   have hcb := hblk
@@ -1110,11 +1112,11 @@ theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 set_option maxHeartbeats 1600000 in
 /-- **The direct call that is not soft, toward a goal with a need, `mono` `|`** (the model `callLS` at no memo
 key, when the call is not dropped and `sof` is false), whatever soft calls are open. -/
-theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
@@ -1122,7 +1124,7 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz)
     (hnormA : NormA laz) (hnormB : NormB laz) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, none, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, none, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hdrop, hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
@@ -1438,13 +1440,13 @@ emits the block of the goal on one new register (the branch of a `%pick`, or the
 call is not a tail call), `+kerf` goes toward that register, then the block of the call (`call_mid`).  On a
 product, `+kerf` and the block of `+simple-next` hand it to the goal, and the request of the need of the call
 is dropped there, in the state before its registers were made. -/
-theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem call_flat {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {goal : CGoalL LS} (hflat : Flat goal) {region : List Nat} {sa s3 sb : GenSf TM} {nex : NextL LS}
-    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA ans gul env code b ka p q md bNed)
+    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA project ans gul env code b ka p q md bNed)
     {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) (plf : Nat → Pole)
@@ -1453,7 +1455,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hrest : callEnd env rp rq p q subNed region callBlock s3 = some (nex, sb))
     (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalOK sa goal) (hst : StatPre sa goal region) :
     (EnvIf Ev env.need) sb ∧ Post sa sb goal region nex ∧
-      RunEqA ans gul env code (Nomm.n2 p q (some (b, key, ka))) goal sa sb nex ∧ Ents E sb nex.laz := by
+      FlatEqOn project ans gul env code (Nomm.n2 p q (some (b, key, ka))) goal sa sb nex ∧ Ents E sb nex.laz := by
   unfold callBlk at hblk
   unfold callEnd at hrest
   have hcb := hblk
@@ -1532,9 +1534,9 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       rfl rfl rfl rfl rfl (Nat.le_trans hM hrex) rfl rfl rfl rfl (by show sx.g.bo ≤ s1.g.bo; omega)
       (Nat.le_refl _)), ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩
-  refine RUN w subj rs fuel f (fun v => KS (gul := gul) w sa goal v whole rs) hW hN hRA hO hF hR hS
+  refine RUN w argD rs fuel f (fun v => KS (gul := gul) w sa goal v whole rs) hW hN hRA hO hF hR hS
     (fun v vp fP hfx _ => ?_) (fun hex v => KS_flat_crash (gul := gul) hflat hG w v whole rs hD hex)
   obtain ⟨hW0, hN0, hRA0⟩ := new_rider_old hM hreg w rs vp fP hW hN hRA
   -- `+kerf` hands the product to the register of `+simple-next`
@@ -1594,18 +1596,18 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 
 /-- **The direct call that is not soft, toward `%pick`, `mono` `|`** (the model `callLS` at no memo key and
 `sof` false), whatever soft calls are open: `call_flat`. -/
-theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS_pick {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {z o : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
     (h : callLS env rp rq p q (some (b, none, ka)) (CGoalL.pick z o) region sa = some (nex, sb))
     (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o))
     (hst : StatPre sa (CGoalL.pick z o) region) :
     (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
-      RunEqA ans gul env code (Nomm.n2 p q (some (b, none, ka))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
+      FlatEqOn project ans gul env code (Nomm.n2 p q (some (b, none, ka))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
@@ -1710,35 +1712,61 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     ((P.names).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
       (fun _ _ ⟨q, hq, _⟩ => by cases hq)) P.shape P.celKeep P.parKeep P.celG hV
 
+/-- A tail jump names precisely the registers of its chosen entry. -/
+inductive TailOp (b : Bell) : Termin → List Nat → Bool → Prop
+  | jmp (v) : TailOp b (.jmp b v) v false
+  | jmf (v n) : TailOp b (.jmf b v n) v false
+  | jsp (r) : TailOp b (.jsp b r) [r] true
+  | jsf (r n) : TailOp b (.jsf b r n) [r] true
+
+theorem TailOp.parts {fin b v} (h : fin = Termin.jmp b v ∨ ∃ n, fin = Termin.jmf b v n) :
+    TailOp b fin v false := by
+  rcases h with rfl | ⟨n,rfl⟩
+  · exact .jmp _
+  · exact .jmf _ _
+
+theorem TailOp.regs {b fin v md} (h : TailOp b fin v md) : Opt.finRegs fin = v := by cases h <;> rfl
+theorem TailOp.targets {b fin v md} (h : TailOp b fin v md) : finTargets fin = [] := by cases h <;> rfl
+theorem TailOp.jmps {b fin v md} (h : TailOp b fin v md) : Opt.getJmps fin = [] := by cases h <;> rfl
+
+theorem TailOp.fixed {b fin v md} (h : TailOp b fin v md) (f : Nat → Nat) (hv : v.map f = v) :
+    renFin f fin = fin := by
+  cases h <;> simp [renFin] at hv ⊢ <;> simp [hv]
+
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
-theorem blockStep_jump (O : Oracle σ) (scry : Noun) (fin : Termin) (a : Bell) (v : List Nat) (o : Nat)
+theorem blockStep_tail {md : Bool} (O : Oracle σ) (scry : Noun) (fin : Termin) (a : Bell) (v : List Nat) (o : Nat)
     (rqs : List Req) (st st' : σ) (regs m1 : Regs) (trace : Trace) (vs : List Noun) (ton : Tone)
-    (hfin : fin = Termin.jmp a v ∨ ∃ n, fin = Termin.jmf a v n)
+    (hfin : TailOp a fin v md)
     (h : fills regs rqs = some m1) (hv : v.mapM (fun r => read r m1) = some vs)
-    (hO : O.call st a false vs trace scry = some (ton, st')) :
+    (hO : O.call st a md vs trace scry = some (ton, st')) :
     blockStep O scry ⟨[], [], fin⟩ rqs st regs trace ⟨[], o⟩ = some (.inl (ton, st')) := by
   have h' : rqs.foldlM fillReq regs = some m1 := h
-  rcases hfin with rfl | ⟨n, rfl⟩ <;>
+  cases hfin <;>
     simp [blockStep, evalPass, evalPassLoop, h', runOps, hv, hO, finStep]
+  all_goals
+    simp only [List.mapM_cons, List.mapM_nil, bind, Option.bind_eq_some_iff] at hv
+    obtain ⟨x,hr,hx⟩ := hv
+    obtain ⟨ys,hy,hv⟩ := hx; cases hy; cases hv
+    simp [hr,hO]
 
 /-- The state after the block of the tail call, from the state before the registers of the need of the call. -/
-theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) (fin : Termin) (bl : Bell)
-    (v : List Nat) (hv : ∀ x ∈ v, x < M) (hfin : fin = Termin.jmp bl v ∨ ∃ n, fin = Termin.jmf bl v n)
+theorem jump_ext {md : Bool} {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) (fin : Termin) (bl : Bell)
+    (v : List Nat) (hv : ∀ x ∈ v, x < M) (hfin : TailOp bl fin v md)
     (region : List Nat) : CallExt sa (emitS (rew sa M) ⟨[], [], fin⟩) region := by
   have ok3 : StOK (emitS (rew sa M) ⟨[], [], fin⟩) := by
     refine StOK_emit (StOK_rew hok hM) _ ?_ ?_ ?_
-      (by intro t ht; rcases hfin with rfl | ⟨n, rfl⟩ <;> simp [finTargets] at ht)
+      (by intro t ht; cases hfin <;> simp [finTargets] at ht)
     · intro t ht
-      rcases hfin with rfl | ⟨n, rfl⟩ <;> simp [finTargets] at ht
+      cases hfin <;> simp [finTargets] at ht
     · intro x hx
       simp [Opt.blockDefs] at hx
     · intro x hx
-      rcases hfin with rfl | ⟨n, rfl⟩ <;> simp [Opt.finRegs] at hx <;> exact hv x hx
+      rw [hfin.regs] at hx; exact hv x hx
   exact
     { ok := ok3
       shape := fun hS => (BlkShape.same (s' := rew sa M) hS rfl).emitEnd (StOK_rew hok hM).toLab _ _
-        (by rcases hfin with rfl | ⟨n, rfl⟩ <;> rfl)
+        (by cases hfin <;> rfl)
       celKeep := fun o ho h => (h.same (s' := rew sa M) rfl).emitS_old ho _
       parKeep := fun o ho h => (h.same (s' := rew sa M) rfl).emitS_old ho _
       bo_le := Nat.le_succ _
@@ -1756,8 +1784,8 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
       owns := Owns.sameF rfl (BFr.emit hok _) }
 
 /-- The block of the tail call in the open code: no register of it is a proxy. -/
-theorem jump_blk {s0 : GenSf TM} (bl : Bell) (fin : Termin) (subNed : Need)
-    (hfin : fin = Termin.jmp bl (flattenNeed subNed) ∨ ∃ n, fin = Termin.jmf bl (flattenNeed subNed) n)
+theorem tail_blk {md : Bool} {s0 : GenSf TM} (bl : Bell) (fin : Termin) (subNed : Need)
+    (hfin : TailOp bl fin (flattenNeed subNed) md)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none) :
     HoonMap.get (unpM (emitS s0 ⟨[], [], fin⟩).g) s0.g.bo = some ⟨[], [], fin⟩ := by
   have huv : (flattenNeed subNed).map (unproxy s0.g.cond) = flattenNeed subNed := by
@@ -1772,15 +1800,15 @@ theorem jump_blk {s0 : GenSf TM} (bl : Bell) (fin : Termin) (subNed : Need)
   rw [get_unpM_emitS]
   show (if s0.g.bo = s0.g.bo then some (renBlob (unproxy s0.g.cond) ⟨[], [], fin⟩) else _) = _
   rw [ite_eq_left rfl]
-  rcases hfin with rfl | ⟨n, rfl⟩ <;> simp only [renBlob, renFin, List.map, huv]
+  simp only [renBlob, List.map, hfin.fixed _ huv]
 
 set_option maxHeartbeats 1600000 in
 /-- **(TAIL), the block of a tail call.**  In the state after the block is emitted, the run from the block with
 the need of the callee requested about `x` and the riders: the oracle's answer to the call with the arguments
 of `x` when every request can be honoured, and a crash with the trace of the entry when `x` lacks a part of
 the need. -/
-theorem jump_block {s0 : GenSf TM} (hok : StOK s0) (bl : Bell) (fin : Termin) (subNed : Need)
-    (hfin : fin = Termin.jmp bl (flattenNeed subNed) ∨ ∃ n, fin = Termin.jmf bl (flattenNeed subNed) n)
+theorem jump_block {md : Bool} {s0 : GenSf TM} (hok : StOK s0) (bl : Bell) (fin : Termin) (subNed : Need)
+    (hfin : TailOp bl fin (flattenNeed subNed) md)
     (hnl : ordNoLax (needToOrd subNed) = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
@@ -1790,14 +1818,14 @@ theorem jump_block {s0 : GenSf TM} (hok : StOK s0) (bl : Bell) (fin : Termin) (s
     (fits subNed x = false → RunS (gul := gul) w (emitS s0 ⟨[], [], fin⟩) (jmp0 s0.g.bo)
       (riders s0.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) = some (Tone.two w.trace)) ∧
     (fits subNed x = true → ∀ ton, (∀ vals, split (needToOrd subNed) x = some vals →
-        w.O.call w.st bl false vals w.trace gul = some (ton, w.st)) →
+        w.O.call w.st bl md vals w.trace gul = some (ton, w.st)) →
       RunS (gul := gul) w (emitS s0 ⟨[], [], fin⟩) (jmp0 s0.g.bo)
         (riders s0.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) = some ton) := by
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
   have n1 : HoonMap.get s0.sofp s0.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have hEl : ∀ q ∈ ridersE rs, q.o < s0.g.bo := hN.ridersE_lt hok
   have hFl : ∀ q ∈ w.frames, q.o < s0.g.bo := fun q hq => (hW.frames q hq).1
-  have hblk := jump_blk (s0 := s0) bl fin subNed hfin hsc
+  have hblk := tail_blk (s0 := s0) bl fin subNed hfin hsc
   have eS : ∀ y, ((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs).map (atO y) =
       ⟨y, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS y rs := by
     intro y; rw [List.map_cons, ridersS_atO]; rfl
@@ -1847,7 +1875,7 @@ theorem jump_block {s0 : GenSf TM} (hok : StOK s0) (bl : Bell) (fin : Termin) (s
     have hrd : (flattenNeed subNed).mapM (fun r => read r m1) = some vals := by
       rw [← hrd0]
       exact mapM_congr_mem (fun r hr => read_congr (fills_get _ _ _ hm1 r (fun q hq => noR q hq r hr)))
-    have hst := blockStep_jump w.O gul fin bl (flattenNeed subNed) s0.g.bo
+    have hst := blockStep_tail w.O gul fin bl (flattenNeed subNed) s0.g.bo
       (⟨s0.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s0.g.bo rs)
       w.st w.st w.store m1 w.trace vals ton hfin hS1 hrd (hO vals hsp)
     rw [stepA, RunS_block w s0.g.bo _ _ hblk (hok.soft_none (Nat.le_refl _)), hf, hst]
@@ -1855,6 +1883,20 @@ theorem jump_block {s0 : GenSf TM} (hok : StOK s0) (bl : Bell) (fin : Termin) (s
 
 /-- The jump op of a direct call that passes the parts of the need: `%jmp`, or `%jmf` when the callee has a
 ring. -/
+theorem blockStep_jump (O : Oracle σ) (scry : Noun) (fin : Termin) (a : Bell) (v : List Nat) (o : Nat)
+    (rqs : List Req) (st st' : σ) (regs m1 : Regs) (trace : Trace) (vs : List Noun) (ton : Tone)
+    (hfin : fin = Termin.jmp a v ∨ ∃ n, fin = Termin.jmf a v n)
+    (h : fills regs rqs = some m1) (hv : v.mapM (fun r => read r m1) = some vs)
+    (hO : O.call st a false vs trace scry = some (ton, st')) :
+    blockStep O scry ⟨[], [], fin⟩ rqs st regs trace ⟨[], o⟩ = some (.inl (ton, st')) := by
+  exact blockStep_tail O scry fin a v o rqs st st' regs m1 trace vs ton (.parts hfin) h hv hO
+
+theorem jump_blk {s0 : GenSf TM} (bl : Bell) (fin : Termin) (subNed : Need)
+    (hfin : fin = Termin.jmp bl (flattenNeed subNed) ∨ ∃ n, fin = Termin.jmf bl (flattenNeed subNed) n)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none) :
+    HoonMap.get (unpM (emitS s0 ⟨[], [], fin⟩).g) s0.g.bo = some ⟨[], [], fin⟩ := by
+  exact tail_blk bl fin subNed (.parts hfin) hsc
+
 theorem jumpOpR_cases (b : Bell) (rin : Option Ring) (subV : List Nat) :
     jumpOpR b rin none subV = Termin.jmp b subV ∨ ∃ n, jumpOpR b rin none subV = Termin.jmf b subV n := by
   cases rin with
@@ -1868,53 +1910,46 @@ is the jump op alone, then the ending shared by the paths of a direct call.  The
 the outcome.  The riders of a run toward `%done` have their parts (`DoneRiders`), so the block is entered
 unless the product of the subject part lacks a part of the callee's need: then `sof` false is (SURE), and the
 callee crashes as the block does. -/
-theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem tail_done {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
-    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
-    (h : callLS env rp rq p q (some (b, none, ka)) CGoalL.done region sa = some (nex, sb))
+    {bNed : NeedOrd} {md : Bool} (hcn : CallNeedOKA project ans gul env code b ka p q md bNed)
+    {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
+    (hnn : NoPNN subNed) (hnb : NoBNN subNed) {fin : Termin}
+    (hfin : TailOp b fin (flattenNeed subNed) md)
+    (h : callEnd env rp rq p q subNed region sa.g.bo (emitS (rew sa M) ⟨[], [], fin⟩) = some (nex,sb))
     (hps : EnvIf Ev env.need sa) (hok : StOK sa) :
     (EnvIf Ev env.need) sb ∧ Post sa sb CGoalL.done region nex ∧
-      RunEqA ans gul env code (Nomm.n2 p q (some (b, none, ka))) CGoalL.done sa sb nex ∧ Ents E sb nex.laz := by
-  unfold callLS at h
-  simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
-  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
-  have hnb := alloc_rew_noBNN ha
-  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
-  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
-  obtain ⟨o', s3', he, hcb⟩ := bind_some hcb
-  cases (emit_eq (rew sa M) _ hok.nodrop).symm.trans he
-  have hcb' : some (sa.g.bo, emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩) =
-      some (callBlock, s3) := hcb
-  cases hcb'
+      FlatEqOn project ans gul env code (Nomm.n2 p q (some (b, none, ka))) CGoalL.done sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callEnd at h
   obtain ⟨nexArg, s3'', hw, h⟩ := bind_some h
-  have hns : (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩).isSoft sa.g.bo =
+  have hns : (emitS (rew sa M) ⟨[], [], fin⟩).isSoft sa.g.bo =
       false := by
     show (HoonMap.get sa.soft sa.g.bo).isSome = false
     rw [hok.soft_none (Nat.le_refl _)]; rfl
-  have hw2 : (if (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩).isSoft sa.g.bo =
+  have hw2 : (if (emitS (rew sa M) ⟨[], [], fin⟩).isSoft sa.g.bo =
         true then softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 sa.g.bo⟩ : NextL LS) region
       else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 sa.g.bo⟩ : NextL LS))
-      (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩) = some (nexArg, s3'') := hw
+      (emitS (rew sa M) ⟨[], [], fin⟩) = some (nexArg, s3'') := hw
   rw [hns, ite_eq_right (by decide)] at hw2
   have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 sa.g.bo⟩ : NextL LS),
-      emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩) = some (nexArg, s3'') := hw2
+      emitS (rew sa M) ⟨[], [], fin⟩) = some (nexArg, s3'') := hw2
   cases hw'
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  have hfin := jumpOpR_cases b (env.ring b) (flattenNeed subNed)
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get (rew sa M).g.cond r = none := fun r hr' =>
     cond_none_of_ge hok (hreg r hr').1
-  have hnl : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hen.nolax b bNed hbn
+  have hnl : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hcn.nolax
   have hlax : laxIn false subNed = true := by
-    rw [laxIn_ord, hord]; exact laxInO_noLax bNed (hen.nolax b bNed hbn)
+    rw [laxIn_ord, hord]; exact laxInO_noLax bNed (hcn.nolax)
   have X := jump_ext hok hM _ b (flattenNeed subNed) (fun x hx => (hreg x hx).2) hfin region
-  have hblk := jump_blk (s0 := rew sa M) b _ subNed hfin hsc
+  have hblk := tail_blk (s0 := rew sa M) b _ subNed hfin hsc
   obtain ⟨VT, hpb, PP, gb, RUN⟩ := direct_tail_core (gul := gul) env code PreOK.envIf hE rp rq p q hp hq region
     (s1 := sa) (fun o h => unpM_lt hok h) X (PreOK.envIf.same (s := sa) rfl hps) (thA := jmp0 sa.g.bo) rfl
     ⟨_, hblk, rfl⟩ (hok.soft_none (Nat.le_refl _)) (CelLab.emitS_new (rew sa M) opsCel_nil)
@@ -1928,45 +1963,45 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl) (fun hs => ChainN.ofSame hs rfl)
   refine ⟨hpb, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     (Jmps.emitOf (sa := sa) (s := rew sa M) rfl rfl (Nat.le_refl _) _ (fun t ht => by
-      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+      simp [hfin.targets] at ht))
     (Defs.emitOf (sa := sa) (s := rew sa M) hok rfl rfl rfl _ (by simp [Opt.blockDefs]))
     (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))
     (EJ.emitOf (sa := sa) (s := rew sa M) (StOK_rew hok hM) rfl rfl _ (fun t ht => by
-      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+      simp [hfin.targets] at ht))
     (fun _ => (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := rew sa M) rfl rfl _ (fun ht => by
-      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+      simp [hfin.targets] at ht))
     (fun hs => BornP.same hs (by rfl) _)
     (FamX.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl hM _
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by
-          rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
+          simpa [hfin.regs] using hx
         exact Or.inl (hreg x hx').1)
       (fun x hx => by cases hx) (fun x hx => Or.inl (hreg x hx).1))
     (Names.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl
       (Nat.le_refl _) _
       (fun x hx => by
         have hx' : x ∈ flattenNeed subNed := by
-          rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
+          simpa [hfin.regs] using hx
         exact Or.inl (hreg x hx').1)) (fun _ hok' hG' => (GoalN.no_fake hok' hG' rfl).elim))
     -- the flat view: the block of the jump op alone, from no head (`VwF.finBlock`), then the view of the tail
     (fun hT => by
       have V3 := VT hT
-      have L : Total.VwHG sa (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+      have L : Total.VwHG sa (emitS (rew sa M) ⟨[], [], fin⟩)
           (Total.flatHeads (CGoalL.done : CGoalL LS)) [] sa.g.bo (flattenNeed subNed) :=
         Total.VwF.toHG (Total.VwF.finBlock (s1 := sa) (s0 := rew sa M) (surN := ⟨subNed, HoonSet.empty⟩)
           rfl rfl rfl rfl rfl hok0
-          (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
-          (fun j hj => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hj <;> simp [Opt.getJmps] at hj)
+          (fun t ht => by simp [hfin.targets] at ht)
+          (fun j hj => by simp [hfin.jmps] at hj)
           (fun x hx => by
             have hx' : x ∈ flattenNeed subNed := by
-              rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
+              simpa [hfin.regs] using hx
             rw [unproxy_fix (hsc x hx')]
             exact hx')
-          (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+          (fun t ht => by simp [hfin.targets] at ht))
       exact Total.VwHG.toF (L.then V3 (Nat.le_succ _) hM (fun q hq => by cases hq)
         (fun r hr => (hreg r (Total.mem_sideRegs_nil.1 hr)).1))), ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   have hcape := hF.directStrict hc
@@ -1979,7 +2014,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
           ans.ask n w.trace s' b := rfl
   rw [hn2] at hS
   have hh := hinted_direct (ka := ka) env.cod p q b none
-  have hsofc := hen.sof ka p q b bNed hsof
+  have hsofc := hcn.sof
   have hW0 : WOld w (rew sa M) (rs.map (·.1)) :=
     ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hM, fun e he =>
       ⟨(hW.frames e he).1, fun r hr' =>
@@ -1991,11 +2026,11 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have hrq : ∀ vp, nommA libT gul ans n w.trace subj p = some (Tone.zero vp) →
       ridesOn env.cod q (ofSure ⟨subNed, HoonSet.empty⟩) vp = true := fun vp hpv => by
     rcases hsofc with hsd | ⟨_, _, hhq⟩
-    · have h1 := cellSound_parts bNed ka vp hsd (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
+    · have h1 := hsd argD _ _ vp (nommA_prod hO hpv).choose_spec (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
       rw [← hord, ← fits_ord] at h1
       exact ridesOn_parts env.cod q _ vp (hasParts_fits subNed vp h1)
     · simp [ridesOn, hhq]
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w argD rs n f hW hN hRA hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -2046,23 +2081,23 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
               rw [hn2, hpv, hqv]
               exact hcv
             have hE1' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
-                RunSpec.blur (RunS (gul := gul) w (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+                RunSpec.blur (RunS (gul := gul) w (emitS (rew sa M) ⟨[], [], fin⟩)
                   (jmp0 sa.g.bo) (riders sa.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs))) := hE1
             rw [e2', hE1']
             have hbfit := hfit _ w.trace vp (nommA_prod hO hpv).choose_spec
             obtain ⟨hcr, hgo⟩ := jump_block (gul := gul) hok0 b _ subNed hfin hnl hnd hsc w vp fP rs hW0 hN0 hRAj hH
             cases hfx : fits subNed vp with
             | false =>
-              have hcr' : RunS (gul := gul) w (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+              have hcr' : RunS (gul := gul) w (emitS (rew sa M) ⟨[], [], fin⟩)
                   (jmp0 sa.g.bo) (riders sa.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs)) =
                     some (Tone.two w.trace) := hcr hfx
               rw [hcr']
               rcases hsofc with hsd | ⟨hns', _, _⟩
-              · have h1 := cellSound_parts bNed ka vp hsd (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
+              · have h1 := hsd argD _ _ vp (nommA_prod hO hpv).choose_spec (hcape _ _ vp (nommA_prod hO hpv).choose_spec)
                 rw [← hord, ← fits_ord, hfx] at h1
                 cases h1
               · have h1 : hasPartsOrd bNed vp = false := by rw [← hord, ← fits_ord]; exact hfx
-                rw [hO.sure n b bNed hbn hns' (hen.sure b bNed hbn hns') nb hnb vp hbfit h1 w.trace r hcv]
+                rw [hcn.sure hns' ⟨vp,h1⟩ w.O _ _ hO n nb hnb vp hbfit h1 w.trace r hcv]
             | true =>
               obtain ⟨m1, hm1⟩ : ∃ m1, fillNeed whole subNed vp HoonMap.empty = some m1 := by
                 have := fillNeed_isSome whole subNed vp HoonMap.empty
@@ -2071,11 +2106,11 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
                 | none => rw [hf] at this; cases this
                 | some m1 => exact ⟨m1, rfl⟩
               obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
-              have hvals' : (env.need b).bind (fun nd => split nd vp) = some vals := by
-                rw [hbn, ← hord]; exact hvals
+              have hvals' : split bNed vp = some vals := by
+                rw [← hord]; exact hvals
               obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-                (hO.args w.st b nb vp vals w.trace r n (Nat.lt_succ_self n) hnb hbfit hvals' hcv (by wold_good))
-              have hgo' : RunS (gul := gul) w (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+                (hcn.oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit hvals' hcv (by wold_good))
+              have hgo' : RunS (gul := gul) w (emitS (rew sa M) ⟨[], [], fin⟩)
                   (jmp0 sa.g.bo) (riders sa.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs)) = some ton :=
                 hgo hfx ton (fun vals' hv' => by rw [hvals] at hv'; cases hv'; exact hcall)
               rw [hgo']
@@ -2083,6 +2118,31 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
               · rfl
               · rfl
               · exact hbl
+
+theorem two_callS_done {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
+    (h : callLS env rp rq p q (some (b, none, ka)) CGoalL.done region sa = some (nex, sb))
+    (hps : EnvIf Ev env.need sa) (hok : StOK sa) :
+    (EnvIf Ev env.need) sb ∧ Post sa sb CGoalL.done region nex ∧
+      FlatEqOn project ans gul env code (Nomm.n2 p q (some (b, none, ka))) CGoalL.done sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callLS at h
+  simp only [hbn, hsof, Bool.false_eq_true, ite_false] at h
+  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  have hnb := alloc_rew_noBNN ha
+  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+  obtain ⟨o', s3', he, hcb⟩ := bind_some hcb
+  cases (emit_eq (rew sa M) _ hok.nodrop).symm.trans he
+  have hcb' : some (sa.g.bo, emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩) =
+      some (callBlock, s3) := hcb
+  cases hcb'
+  exact tail_done env snd code hc hen hE rp rq p q b hp hq (CallNeedOKA.ofNeed hen hbn hsof)
+    hM hnd hreg hord hnn hnb (.parts (jumpOpR_cases b (env.ring b) _)) h hps hok
 
 /-! ## 10. The law -/
 
@@ -2127,11 +2187,11 @@ with `%cal`: the memo cache is the oracle's. -/
 
 /-- **The direct call with an atom memo key that is not soft, toward a goal with a need, `mono` `|`** (the
 model `callLS`, when the call is not dropped and `sof` is false). -/
-theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_camS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (a : Nat)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
@@ -2139,7 +2199,7 @@ theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz)
     (hnormA : NormA laz) (hnormB : NormB laz) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, some (Noun.atom a), ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, some (Noun.atom a), ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
@@ -2153,17 +2213,17 @@ theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     hcb h hps hok hG hkeys hg hnormA hnormB
 
 /-- **The direct call with an atom memo key that is not soft, toward a goal without a need, `mono` `|`.** -/
-theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_camS_flat {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (a : Nat)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {goal : CGoalL LS} (hflat : Flat goal) {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
     (h : callLS env rp rq p q (some (b, some (Noun.atom a), ka)) goal region sa = some (nex, sb))
     (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalOK sa goal) (hst : StatPre sa goal region) :
     (EnvIf Ev env.need) sb ∧ Post sa sb goal region nex ∧
-      RunEqA ans gul env code (Nomm.n2 p q (some (b, some (Noun.atom a), ka))) goal sa sb nex ∧ Ents E sb nex.laz := by
+      FlatEqOn project ans gul env code (Nomm.n2 p q (some (b, some (Noun.atom a), ka))) goal sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   cases goal with
   | next laz th => exact hflat.elim
@@ -2236,11 +2296,11 @@ theorem need_of_ord_this {l : Need} (h : needToOrd l = NeedOrd.this) : ∃ r, l 
 
 /-- **The direct call with a cell memo key that is not soft, toward a goal with a need, `mono` `|`** (the model
 `callLS`, when the call is not dropped and `sof` is false of the need `this`). -/
-theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_csmS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (kh kt : Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
     (hsof : env.sof ka p q b NeedOrd.this = false)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
@@ -2249,7 +2309,7 @@ theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz)
     (hnormA : NormA laz) (hnormB : NormB laz) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka))) laz th sa sb nex ∧
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka))) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hdrop, memoNeed, hsof, Bool.false_eq_true, ite_false] at h
@@ -2264,17 +2324,17 @@ theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     hcb h hps hok hG hkeys hg hnormA hnormB
 
 /-- **The direct call with a cell memo key that is not soft, toward a goal without a need, `mono` `|`.** -/
-theorem two_csmS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_csmS_flat {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (kh kt : Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
     {goal : CGoalL LS} (hflat : Flat goal) {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
     (hsof : env.sof ka p q b NeedOrd.this = false)
     (h : callLS env rp rq p q (some (b, some (Noun.cell kh kt), ka)) goal region sa = some (nex, sb))
     (hps : EnvIf Ev env.need sa) (hok : StOK sa) (hG : GoalOK sa goal) (hst : StatPre sa goal region) :
     (EnvIf Ev env.need) sb ∧ Post sa sb goal region nex ∧
-      RunEqA ans gul env code (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka))) goal sa sb nex ∧
+      FlatEqOn project ans gul env code (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka))) goal sa sb nex ∧
       Ents E sb nex.laz := by
   unfold callLS at h
   cases goal with

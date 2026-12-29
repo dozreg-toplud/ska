@@ -158,7 +158,8 @@ def sccArmX (fS : SccFuel M) (fC : UnaFuel M R) :
           { c with
             nary := writeBack u.1.nary c.nary
             rest :=
-              { sure := writeBack u.1.sure c.rest.sure
+              { c.rest with
+                sure := writeBack u.1.sure c.rest.sure
                 inl := inlWrite (tabX fS L j c.sccs scc c.rest.inl) (ordX fS L j c.sccs scc)
                   ((Treap.tap L.code).length + 1) (newBells u.1.nary c.nary) c.rest.inl } })
 

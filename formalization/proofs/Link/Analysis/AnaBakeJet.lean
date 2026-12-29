@@ -25,7 +25,7 @@ Here `+cole-match` is the generated row
 * `jetLinkAt_cole`: `JetLinkAt` at `jetX`, on registrations whose `core` and `arms` are nouns of typed jugs, where
   the model's `coleMatch` returns at every tidy bell.  The pieces: `has:by` on `call.cole` (`has_gate`), the gate
   `dat` (`datLinkAt`), `cm_nock`.
-* **`jetLinkAt`**: `JetLinkAt` at the environment of (SP-REST), from `InvP st` and the analysis returning.
+* **`jetLinkAt`**: `JetLinkAt` at the environment of (SP-REST), from `(∃ lib, Formalization.SkaModel.PokeM.InvB lib st.long)` and the analysis returning.
 -/
 
 set_option autoImplicit false
@@ -176,11 +176,11 @@ theorem regs_gr_ra {env : Env Regs} {n : Nat} {root : Ident} {memo : Memo FinMap
 
 /-- **`JetLinkAt` of a `%full` poke**: on the subject that the analysis half of `+ska-poke` leaves, the gate
 `jetted` slammed on a bell with a tidy code requirement is the loobean of the model's `jetX` on the registrations
-after the analysis.  From `InvP st` and the analysis returning, for every `pend`, `back.cole` noun `bk` and
+after the analysis.  From `(∃ lib, Formalization.SkaModel.PokeM.InvB lib st.long)` and the analysis returning, for every `pend`, `back.cole` noun `bk` and
 `[code calls vars seek]`. -/
 theorem jetLinkAt (st : SX) (pend bk sub f₁ f₂ codeN callsN varsN seekN : Noun) (n : Nat) {env : Env Regs}
     (he : env.registerFast = Regs.registerFast) (gr : Callgraph FinMap × Regs)
-    (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs) (hinv : InvP st)
+    (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs)
     (hgr : Ana.skaCallgraph env n (Sock.mk Cape.yes sub, C f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr)
     (hra : Ana.skaPoke env n (Sock.mk Cape.yes sub, C f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra) :
     JetLinkAt (Sock.mk Cape.yes sub, C f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun

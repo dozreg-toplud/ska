@@ -27,7 +27,7 @@ theorem soft_done_arm_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} 
 
 /-- **The second fact of the gate `arm` of `+soft-done`** (generated), in the call form: on its subject with the variables ``
 any nouns that are their encodings, the Nock of the pill is `softDoneL`. -/
-theorem «s6/comp/$/soft-done».link (lib : Lib) {bat pay fr  : Noun} {cache sofs : Noun} {soft : TMk SoftCall} {sofp : TMk SoftPart} (hfr : fr = softFrame soft sofp cache sofs) (hl2 : slot? 262143 pay = some Pill.layer2) (h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (fr' : Noun) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula2 (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr') pay)))) formula2 = some (Tone.zero (genNoun r.2 fr'))) :
+theorem «s6/comp/$/soft-done».link (lib : Lib) {bat pay fr  : Noun} {cache sofs : Noun} {soft : TMk SoftCall} {sofp : TMk SoftPart} (hfr : fr = softFrame soft sofp cache sofs) (hl2 : slot? 262143 pay = some Pill.layer2) (h_se : ∀ (g' : Gen (TreapMap Hoon.mugF)) (o : Nat) (s : SoftCall) (r : Unit × Gen (TreapMap Hoon.mugF)), g'.drop = false → softEmit o s g' = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula2 (C (C (A o) (softCallNoun s)) (C bat (C (genNoun g' fr) pay)))) formula2 = some (Tone.zero (genNoun r.2 fr))) :
     ∀ (g : Gen (TreapMap Hoon.mugF)) (rs : (Unit) × Gen (TreapMap Hoon.mugF)),
       fits store soft_done_arm_context (C bat (C (genNoun g fr) pay)) → g.drop = false → softDoneL (Map := TreapMap Hoon.mugF) softEmit (TreapMap.tap soft) g = some rs →
       ∀ (gul : Noun) (tr : Trace), minkR lib gul tr ((C bat (C (genNoun g fr) pay))) formula1

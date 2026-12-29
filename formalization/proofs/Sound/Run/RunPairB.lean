@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunTwo
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -114,10 +115,10 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
 set_option maxHeartbeats 3200000 in
 /-- **Two parts toward the two registers of a block**: `q` toward `rQ` at the block `ob`, `+past`, `p` toward
 `rP`, `+copy`. -/
-theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pairB_core_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)
@@ -141,7 +142,7 @@ theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
       (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] ob [rQ, rP]) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
-    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj → Fits (gul := gul) code q subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
@@ -202,8 +203,8 @@ theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
     (fun _ h => Bool.noConfusion (show true = false from h)) hOb hC3
   refine ⟨VT, hpb, PP, gb, ?_, PN0, JT, NJ, ET, BT, FX, PN1, NX, CT, ST, KT, PT, GT⟩
   -- (RUN)
-  intro σ w subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp
+  intro σ w argD subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'
+  obtain ⟨fc, fP, hE1⟩ := RUN w argD rs n f hW hN hRA hO hFp hRp hSp
   cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
   | some tp =>
@@ -251,7 +252,7 @@ theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
           have := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'; omega
       have hLA3 : LabApart s3 (ofSure (lazyReg rQ))
           (ridersE ((ofSure (lazyReg rP), vp, fP) :: rs) ++ w.frames) := fun e he => by cases he
-      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure (lazyReg rP), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO
+      obtain ⟨fq, hE2⟩ := EQ w argD ((ofSure (lazyReg rP), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO
         hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_lazyReg _ _)
@@ -279,10 +280,10 @@ theorem pairB_core_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Gen
           rw [riders_cons _ (ofSure (lazyReg rQ))]; rfl
 
 /-- `pairB_core_core` without the view of the tail (the statement that the callers read). -/
-theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pairB_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)
@@ -305,7 +306,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] ob [rQ, rP]) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
-    (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+    (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj → Fits (gul := gul) code q subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
@@ -346,10 +347,10 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   (pairB_core_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp rq p q hp hq region (s1 := s1) (s3 := s3) (s4 := s4) (s5 := s5) (s6 := s6) (sb := sb) hlt1 X hp3 rP rQ ob hQ1 hP1 hP3 hPQ hPc hPo hG3 (nexFol0 := nexFol0) (nexFol := nexFol) (nexSub := nexSub) (nex := nex) h4 h5 h6 h7 hOb hC3).2
 
 /-- **The view of the ending from behind the blocks of the call**, with no goal in it (the last conjunct of the pair tail): from the side of the block of the call with the need of the call, to the need handed back.  A caller composes it with the form of ITS blocks: `VwG.then` toward a need, `VwHG.then` toward a goal without a need (`PostN0.toFlat`), the same from a state with `re-gen` set back. -/
-theorem pairB_core_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem pairB_core_vw {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)

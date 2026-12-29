@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunTwo
 import proofs.Sound.Run.NommAWalk
 import proofs.Sound.Analysis.Strict
@@ -242,10 +243,10 @@ the state before the blocks of the call and `s3` the state after them (`CallExt`
 `s1`, and (RUN) in this form: the run from what `+copy` hands back is, when `p` returns `vp` and `q` returns,
 the run from `thA` with the need of the call about `vp` and the riders; and the outcome of `p` or of `q`
 otherwise.  The need of the call must be able to ride on the run of `q` (`hrq`). -/
-theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem direct_tail_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
@@ -275,7 +276,7 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
       (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thA.there (flattenNeed surP.ned)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
-    ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+    ∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj → Fits (gul := gul) code q subj →
       (safeFolFol q = true → ∀ m t r, nommF libT gul code m t subj q = some r → ∃ g, r = Tone.zero g) →
@@ -296,9 +297,9 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
       Once.bunt _, OwnG.ofSureNoLax _ _ rfl, CelG.ofSure _ htc⟩
   -- the stage of `q`: compiled by its law, or not run, which is the model of `[%0 1]`
   obtain ⟨qe, hp4, PQ0, EQ0, gQ0, QF⟩ : ∃ qe : Nomm, pre s4 ∧ PostN s3 s4 (ofSure Sure.bunt) thA region nexFol0 ∧
-      RunEqNA ans gul env code qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
-      (∀ {σ : Type} (w : World σ) (subj : Noun) (rs' : List Rider) (fc : Form) (n : Nat) {s5' : GenSf TM}
-          {nf : NextL LS}, RunEqNA ans gul env code qe (ofSure Sure.bunt) thA s3 s5' nf →
+      NextEqOn project ans gul env code qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
+      (∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs' : List Rider) (fc : Form) (n : Nat) {s5' : GenSf TM}
+          {nf : NextL LS}, NextEqOn project ans gul env code qe (ofSure Sure.bunt) thA s3 s5' nf →
         WOld w s3 (ofSure Sure.bunt :: rs'.map (·.1)) → NeedsOK s3 (rs'.map (·.1)) →
         RidersApart ((ofSure Sure.bunt, A 0, whole) :: rs') → OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code q subj →
         (safeFolFol q = true → ∀ m t r, nommF libT gul code m t subj q = some r → ∃ g, r = Tone.zero g) →
@@ -317,11 +318,11 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
         exact h4
       obtain ⟨a, b, c, d⟩ := zero_next (gul := gul) hE hpre env code 1 (ofSure Sure.bunt) thA region s3 s4 nexFol0 hz hp3 X.ok
         hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl trivial)
-      refine ⟨Nomm.n0 1, a, b, c, d, ?_⟩
-      intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
+      refine ⟨Nomm.n0 1, a, b, (fun w x => c w (project x)), d, ?_⟩
+      intro σ w argD subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
       have hz1 : nommA libT gul ans 1 w.trace subj (Nomm.n0 1) = some (Tone.zero subj) :=
         nommA_zero_some ans gul 0 w.trace subj subj 1 (slot?_one subj)
-      obtain ⟨f', hE0⟩ := R5 w subj rs' 1 fc hW hN hRA (fun e he => by cases he) (hO.oneS hSq) (Fits.simple code 1 subj)
+      obtain ⟨f', hE0⟩ := R5 w argD rs' 1 fc hW hN hRA (fun e he => by cases he) (hO.oneS hSq) (Fits.simple code 1 subj)
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hE' : RunSpec.blur (RunNexS (gul := gul) w s5' nf subj fc (riders nf.th.there rs')) =
           RunSpec.blur (match nommA libT gul ans 1 w.trace subj (Nomm.n0 1) with
@@ -341,8 +342,8 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
       obtain ⟨a, b, c, d⟩ := hq (ofSure Sure.bunt) thA region s3 s4 nexFol0 h4 hp3 X.ok hG3 (Ents.ofSure E s3 _)
         (StatPre.of_sure trivial rfl trivial)
       refine ⟨q, a, b, c, d, ?_⟩
-      intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
-      obtain ⟨f', hE0⟩ := R5 w subj rs' n fc hW hN hRA (fun e he => by cases he) hO hFq hR hSq
+      intro σ w argD subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
+      obtain ⟨f', hE0⟩ := R5 w argD rs' n fc hW hN hRA (fun e he => by cases he) hO hFq hR hSq
       have hE' : RunSpec.blur (RunNexS (gul := gul) w s5' nf subj fc (riders nf.th.there rs')) =
           RunSpec.blur (match nommA libT gul ans n w.trace subj q with
             | some (Tone.zero u) => KS (gul := gul) w s3 (CGoalL.next (ofSure Sure.bunt) thA) u f' rs'
@@ -365,9 +366,9 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
     (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax hPnormB PQ hG3 gQ hride hp5 h6 h7
     (fun h => ⟨rfl, hAl h⟩) hAo hAo' hC3
   refine ⟨VT, hpb, PP, gb, ?_⟩
-  intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
+  intro σ w argD subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp
+  obtain ⟨fc, fP, hE1⟩ := RUN w argD rs n f hW hN hRA hO hFp hRp hSp
   refine ⟨fP, ?_⟩
   cases hpv : nommA libT gul ans n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
@@ -406,17 +407,17 @@ theorem direct_tail_core (env : CallEnv) (code : Bell → Option Nomm) {pre : Ge
         · have hx : x ∈ lazyRegs (ofSure surP) := hx
           rw [lazyRegs_ofSure] at hx
           exact hlt x hx x ((hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx') rfl
-      have h2 := QF w subj ((ofSure surP, vp, fP) :: rs) fc n EQ hW3 hN3 hRA3 hO hFq hfol (fun x hx => by
+      have h2 := QF w argD ((ofSure surP, vp, fP) :: rs) fc n EQ hW3 hN3 hRA3 hO hFq hfol (fun x hx => by
         rcases List.mem_cons.1 hx with rfl | hx
         · exact hrq vp hpv
         · exact hRq x hx) hSq
       exact hE1.trans h2
 
 /-- `direct_tail_core` without the view of the tail (the statement that the callers read). -/
-theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem direct_tail {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
@@ -444,7 +445,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       (Total.VwTodo → StOK s1 → GoalN s1 (ofSure surG) thG →
         Total.VwG s1 s3 [] thG.there (flattenNeed surG.ned) [] thA.there (flattenNeed surP.ned)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
-    ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+    ∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleAtA w.O ans gul code env n 0 → Fits (gul := gul) code p subj → Fits (gul := gul) code q subj →
       (safeFolFol q = true → ∀ m t r, nommF libT gul code m t subj q = some r → ∃ g, r = Tone.zero g) →
@@ -462,10 +463,10 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   (direct_tail_core (gul := gul) env code (pre := pre) hpre (E := E) hE rp rq p q hp hq region (s1 := s1) (s3 := s3) (s4 := s4) (s5 := s5) (s6 := s6) (sb := sb) hlt1 X hp3 (thA := thA) hta htb hts htc (surP := surP) hPr hPn hPc hPo hPnorm hPlax hPnormB (nexFol0 := nexFol0) (nexFol := nexFol) (nexSub := nexSub) (nex := nex) h4 h5 h6 h7 hAl hAo hAo' hC3).2
 
 /-- **The view of the ending from behind the blocks of the call**, with no goal in it (the last conjunct of the pair tail): from the side of the block of the call with the need of the call, to the need handed back.  A caller composes it with the form of ITS blocks: `VwG.then` toward a need, `VwHG.then` toward a goal without a need (`PostN0.toFlat`), the same from a state with `re-gen` set back. -/
-theorem direct_tail_vw (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+theorem direct_tail_vw {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
@@ -599,10 +600,10 @@ set_option maxHeartbeats 1600000 in
 /-- **The dropped call** (Hoon lines 4070 to 4080): the callee is pure and the goal's need asks nothing.  The
 code is that of `p` and `q` toward a need that asks nothing, and no call is made.  From the laws of `p` and
 `q`, `CodeOK` and (PURE). -/
-theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK (gul := gul) env code)
+theorem drop_core {Dom : Type} {project : Dom → Noun} (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK (gul := gul) env code)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {sa s4 s5 s6 sb : GenSf TM} (hok : StOK sa) (hps : pre sa)
     (hG : GoalN sa laz th) (hpure : env.pure b = true) (hnone : noneEquivalentL laz = true)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -612,7 +613,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     (h6 : rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have X : CallExt sa sa region :=
     ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
       fun _ _ h => Or.inl h, fun _ _ => rfl, Owns.refl _, fun h => h, CelKeep.refl _, ParKeep.refl _⟩
@@ -640,7 +641,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
         (Total.VwN.same (s := sa) (s' := sa) (laz := ofSure laz.sure) (th := th) rfl rfl rfl rfl).toG
       rw [hn] at h ⊢
       exact h)).unsure hnone, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with
   | zero => simp [nommF, nommA] at hS
@@ -657,7 +658,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩, by wold_good⟩
   have hFr : ∀ e ∈ w.frames, ∀ r ∈ flattenNeed e.sur.ned, r < sa.g.re := fun e he r hr =>
     ((hW.frames e he).2 r hr).1
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w argD rs n f hW1 hN hRA' hO.pred hFp hFq hfol
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr))
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr))
     (fun vp _ => ridesOn_parts env.cod q _ vp (hasParts_bunt vp)) (tbind_isSome2 _ _ _ hS)
@@ -745,16 +746,16 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
 
 /-- **The dropped call at `mono` `|`** (the model `callLS`), whatever soft calls are open: (RUN) of a direct call
 toward a goal whose need asks nothing, when the callee is pure. -/
-theorem two_dropS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_dropS {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun) (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) {laz : Lazy LS} {th : Jmp} {region : List Nat}
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun) (hp : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
+    (hq : NextOn project ans gul (Ents E) (EnvIf Ev env.need) rq env code q) {laz : Lazy LS} {th : Jmp} {region : List Nat}
     {sa sb : GenSf TM} {nex : NextL LS} (hpure : env.pure b = true) (hnone : noneEquivalentL laz = true)
     (h : callLS env rp rq p q (some (b, key, ka)) (CGoalL.next laz th) region sa = some (nex, sb))
     (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalN sa laz th) :
     (EnvIf Ev env.need) sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      NextEqOn project ans gul env code (Nomm.n2 p q (some (b, key, ka))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hpure, hnone, Bool.and_self, ite_true] at h
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h

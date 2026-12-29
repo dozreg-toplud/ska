@@ -1,51 +1,49 @@
-import proofs.Link.Poke.Opt
-import proofs.Link.Poke.GateLink
+import proofs.Link.Poke.OptNock
+import proofs.Sound.Optimizer.OptArm
+import proofs.Sound.Optimizer.OptTopoOK
+import proofs.Sound.Nary.Cache
 
 /-!
-# The link of `+optimize`, from the same link asked only of valid input
+# The input to the input trimming pass
 
-`OptimizeLink` (`proofs/Link/Poke/GateLink.lean`) is the link of `+optimize` as the gate of `+poke` needs
-it.  It speaks about the straight that `+compiled-mono` or `+compiled-nary` returned in the compile step of a
-poke: where the model `optArm passesH` of `+optimize` returns `out` on that straight, the Nock of the arm (arm
-2941 of the pill's core `optimizeContext`) returns the noun of `out`.
-
-This file reduces it to a statement that names no poke:
-
-* `OptimizeLinkOnValidInput` is the link of `+optimize` against the model function `Total.optimizeH`, at every
-  pair of fuels, asked only of a straight that has the input invariant of `+optimize` (`Total.OptOK`).
-* `optimizeLink_of_valid_input : OptimizeLinkOnValidInput → OptimizeLink`.  The straight of the compile
-  step has `OptOK` by `optOK_step` (from the invariant `InvXN` of the state), and `optArm passesH` is
-  `optimizeH` at some pair of fuels by `optArm_optimizeH`.
-
-`OptimizeLinkOnValidInput` itself is the theorem `optimizeLinkOnValidInput` of
-`proofs/Link/Poke/OptNock.lean`, which imports this file, and `optimizeLink` there is the closed link.
+The input trimming pass runs between the two optimizer gates. Use the invariant
+at the end of the iteration, before switch conversion, to justify every
+block lookup and jump arity check in the backward walk.
 -/
+namespace Formalization.Link.Entries
+open Nock SkaModel SkaModel.Opt SkaModel.Total SkaModel.TotOpt
+open SkaModel.Raw.RawStGenCheck Gate SkaModel.Nary
 
-namespace Formalization
-namespace Link
-namespace Fast
+structure Optimized (s out : Straight TM) (topo : List Nat) : Prop where
+  loop : ∃ fuel sfuel, optLoop fuel (passesH sfuel) fuel s = some out
+  gate : nock (C loopFol (C s.toNoun optimizeContext)) loopFol = some out.toNoun
+  input : out.need = s.need ∧ out.nargs = s.nargs
+  plain : NoLti out.blocks
+  order : ∃ n, bbTopo n out.blocks = some topo
+  acyclic : Acyclic out.blocks
+  topoOK : TopoOK out.blocks topo
+  walkOK : WalkOK out.blocks topo.reverse
 
-open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
-open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
-open Formalization.SkaModel.RunSpec
-open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaModel.PokeM
-open Formalization.SkaModel.TotOpt
-open Formalization.SkaModel.Total
-open Formalization.Tarjan Formalization.Hoon
+theorem optimized {s : Straight TM} (h : OptOK s) : ∃ out topo, Optimized s out topo := by
+  have hn := Fast.noLti_of_ok h
+  obtain ⟨sf,ρ,L,J,RI,R,R',hp,hf,hi,hj,hr⟩ := optIn_of_ok h
+  obtain ⟨n,out,run⟩ := optLoop_totalN hp hf s rfl hi hj hr
+  obtain ⟨hl,hs,_⟩ := run n n (Nat.le_refl _) (Nat.le_refl _)
+  obtain ⟨k,hk⟩ := bbTopo_some hs.acyclic hs.closed hs.zero
+  obtain ⟨topo,ht⟩ := Option.isSome_iff_exists.mp (hk k (Nat.le_refl _))
+  have ht' := bbTopo_ok hs.acyclic ht
+  refine ⟨out,topo,⟨n,sf,hl⟩,optimize_ssa_link n sf _ _ hn hl,optLoop_need n hl,
+    optLoop_keepI (keepN_passesH sf) n _ _ hn hl,⟨k,ht⟩,hs.acyclic,ht',?_⟩
+  intro i hm
+  obtain ⟨b,hb⟩ := Option.isSome_iff_exists.mp (ht'.2.2.1 i (List.mem_reverse.mp hm))
+  refine ⟨b,hb,?_⟩
+  intro j hj
+  obtain ⟨t,he⟩ := Option.isSome_iff_exists.mp (hs.closed i b j hb hj)
+  exact ⟨t,he,hs.arity i b j t hb hj he⟩
 
-/-- **The link of `+optimize` at the pill's core, asked only of a straight with the input invariant of
-`+optimize`** (`Total.OptOK`): where the model function `optimizeH` returns `out`, the Nock of the arm returns
-the noun of `out`. -/
-def _root_.Formalization.Link.OptimizeLinkOnValidInput : Prop :=
-  ∀ (fuel sfuel : Nat) (s out : Straight TM), OptOK s → optimizeH fuel sfuel s = some out →
-    nock (C Gate.optFol (C (Straight.toNoun s) Gate.optimizeContext)) Gate.optFol = some (Straight.toNoun out)
+theorem Optimized.scan {s out : Straight TM} {topo : List Nat}
+    (h : Optimized s out topo) (l : Masks) :
+    ∃ bl saw, walk l out.blocks topo.reverse HoonMap.empty [] = some (bl,saw) :=
+  walk_total _ _ _ h.walkOK _ _
 
-/-- **`OptimizeLink` from the link of `+optimize` on straights with `OptOK`.** -/
-theorem _root_.Formalization.Link.optimizeLink_of_valid_input (hC : OptimizeLinkOnValidInput) : OptimizeLink := by
-  intro st _ hN b q hq m r hr out ho
-  obtain ⟨fuel, sfuel, h⟩ := optArm_optimizeH ho
-  exact hC fuel sfuel r.1 out (optOK_step hN hq m hr) h
-
-end Fast
-end Link
-end Formalization
+end Formalization.Link.Entries

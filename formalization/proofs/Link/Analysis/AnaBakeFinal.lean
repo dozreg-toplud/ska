@@ -11,8 +11,8 @@ Pushes 2 to 6 of the baking half `spRest` of `+ska-poke` (Hoon 1918 to 1926): th
 * `bakeE`: the environment of `+bake-graph` of a `%full` poke, the `E` of `Bake.skaPokeB` inside `Total.scanX`
   (by `rfl`): the gate `jetted` is the model's `jetX` on the registrations after the analysis.
 * **`bakeLinkAt`**: `BakeLinkAt` (`AnaRest.lean`, the argument `hB` of `spRest_of_parts`) at that environment and
-  the fuel `bakeFuel`, on the subject that the analysis half leaves at a state `st` with `InvP st`.  The only
-  hypotheses are `InvP st` and the analysis returning (`hgr`, `hra`).  `JugOK pend` and `OkX st` are not used.
+  the fuel `bakeFuel`, on the subject that the analysis half leaves at a state `st` with `(∃ lib, Formalization.SkaModel.Bake.InvB lib st.long)`.  The only
+  hypotheses are `(∃ lib, Formalization.SkaModel.Bake.InvB lib st.long)` and the analysis returning (`hgr`, `hra`).  `JugOK pend` and `OkX st` are not used.
 * **`bake_run`**: the one-way form: where the model's `bakeGraph` returns `bg`, the Nock of the call returns
   `[baked vars]`.
 
@@ -40,7 +40,7 @@ noncomputable abbrev bakeE (st : SX) (sub f₁ f₂ : Noun)
 the subject after the gates `dat` and `jetted` are built, is the noun of the model's `bakeGraph` at `bakeE` and
 its fuel `bakeFuel`. -/
 theorem bakeLinkAt (st : SX) (pend sub f₁ f₂ codeN callsN seekN : Noun) (n : Nat) (gr : Callgraph FinMap × Regs)
-    (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs) (hinv : InvP st)
+    (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs) (hinv : (∃ lib, Formalization.SkaModel.Bake.InvB lib st.long))
     (hgr : Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr)
     (hra : Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra) :
     BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
@@ -52,7 +52,7 @@ theorem bakeLinkAt (st : SX) (pend sub f₁ f₂ codeN callsN seekN : Noun) (n :
       (jRestN st.jets pend) codeN callsN ((bakeE st sub f₁ f₂ ra).vars.toNoun FinMap.setNoun) seekN (A 0)
       (gr.1, gr.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) (bakeE st sub f₁ f₂ ra).jetted :=
     jetLinkAt st pend (SkaModel.Jug.backNoun st.jets.cole) sub f₁ f₂ codeN callsN
-      (st.long.vars.toNoun FinMap.setNoun) seekN n rfl gr ra hinv hgr hra
+      (st.long.vars.toNoun FinMap.setNoun) seekN n rfl gr ra hgr hra
   exact bakeLinkAt_of (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
     (jRestN st.jets pend) codeN callsN seekN (A 0) (gr.1, gr.2.toNoun)
     (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) (bakeE st sub f₁ f₂ ra) rfl rfl rfl rfl hn hE hv hj

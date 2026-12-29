@@ -1,3 +1,4 @@
+import proofs.Sound.Nary.PieceSteps
 import proofs.Sound.Run.RunShapeInto
 import proofs.Sound.Run.RunEntDef
 import proofs.Sound.Run.RunAxis
@@ -1089,15 +1090,15 @@ theorem softSplit_entTr {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
     (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
     ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q →
-      EntTr s.g.re p e.sure.ned q b.sure.ned :=
-  fun p hp b hb q hq cn hcn hE => softSplit_entR h hd hnl hnd hreg cn hcn p hp hE b hb q hq
+      PartTr s.g.re p e.sure q b.sure :=
+  fun p hp b hb q hq => ⟨fun cn hcn hE => softSplit_entR h hd hnl hnd hreg cn hcn p hp hE b hb q hq, fun ht => softSplit_tree h ht b hb⟩
 
 /-- The pieces of `+soft-into` meet `EntTr`. -/
 theorem softInto_entTr {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
     (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
     ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bd ++ out, ∀ q, HoonMap.get s'.sofp b.o = some q →
-      EntTr s.g.re p e.sure.ned q b.sure.ned :=
-  fun p hp b hb q hq cn hcn hE => softInto_entR h hok hnl hnd hreg cn hcn p hp hE b hb q hq
+      PartTr s.g.re p e.sure q b.sure :=
+  fun p hp b hb q hq => ⟨fun cn hcn hE => softInto_entR h hok hnl hnd hreg cn hcn p hp hE b hb q hq, fun ht => softInto_tree h ht b hb⟩
 
 end Formalization.SkaModel.RunSpec

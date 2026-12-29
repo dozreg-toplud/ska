@@ -18,17 +18,19 @@
 's6/none-equivalent/$': dict(model='Lazy.noneEquivalentL', recursive=False, extra=['Lazy.noneEquivalentL', 'Lazy.sureEmpty'],
   hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'],
   open='obtain ⟨⟨ned, lok⟩, ents⟩ := laz; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [Lazy.noneEquivalentL, Lazy.sureEmpty, hs] <;> intros',
-  pre=['have h_gate : ∀ (e : LazyEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 31)))) Pill.comp.h33e37faac32a)) (C (lazyEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 31)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (Lazy.sureEmpty e.sure))) := by',
+  pre=['have h_gate : ∀ (e : LazyEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/sure-empty».cax) (C (A 0) (A 31)))) Pill.comp.h33e37faac32a)) (C (lazyEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/sure-empty».cax) (C (A 0) (A 31)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (Lazy.sureEmpty e.sure))) := by',
        '  intro e s u gul tr',
-       '  obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 1 24404 sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)',
-       '  exact minkR_of_nock lib gul tr (sureEmpty_gate e (core := y) (by simpa [nock_exec] using hy) hz)']),
+       '  obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 1 Pill.armtab.«s6/sure-empty».cax sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)',
+       '  exact minkR_of_nock lib gul tr (sureEmpty_gate e (core := y) (by simpa [nock_exec] using hy) hz)',
+       'unfold Pill.armtab.«s6/sure-empty».cax at h_gate']),
 's6/comp/$/laze-none-equivalent/$': dict(model='noneEq', recursive=False, extra=['noneEq', 'sureEmptyO'],
   hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
   open='obtain ⟨⟨ned, lok⟩, ents⟩ := laz; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [noneEq, sureEmptyO, hs] <;> intros',
-  pre=['have h_gate : ∀ (e : LazeEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) (C (lazeEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (sureEmptyO e.sure))) := by',
+  pre=['have h_gate : ∀ (e : LazeEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/sure-empty».cax) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) (C (lazeEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/sure-empty».cax) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (sureEmptyO e.sure))) := by',
        '  intro e s u gul tr',
-       '  obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 31 24404 sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)',
-       '  exact minkR_of_nock lib gul tr (sureEmptyO_gate e (core := y) (by simpa [nock_exec] using hy) hz)']),
+       '  obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 31 Pill.armtab.«s6/sure-empty».cax sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)',
+       '  exact minkR_of_nock lib gul tr (sureEmptyO_gate e (core := y) (by simpa [nock_exec] using hy) hz)',
+       'unfold Pill.armtab.«s6/sure-empty».cax at h_gate']),
 # ARMS THAT ONLY COMPOSE OTHERS: a callee with no link in the table is a named premise; the fact is taken at the
 # witnesses of the model's equation before the run
 's6/laze-to-inter1/$': dict(model='lazeToI1', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1', 'proofs.Link.Compile.Ways'],
@@ -37,8 +39,8 @@
 # (in a table after `+inter1-to-inter2` and `+lax-out`)
 's6/sure-of/$': dict(model='sureOfS', call='sureOfS sur.ned sur.lok less', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
-    pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».link lib (ctx := ctx) (by prove_fits) intr less hl2 hl1 r he gul tr'],
-    open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun']),
+    pre=['have h_i12 := fun (ned : NeedOrd) (lok : S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less (I1.mk ned lok []) = some r) => «s6/inter1-to-inter2».link lib (ctx := ctx) (by prove_fits) ned lok less hl2 hl1 r he gul tr'],
+    open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun']),
 # (in a table after `+inter1-to-inter2`, `+lazy-to-inter1`, `+lax-out`; `h_col`: `+inter2-collapse` has no link yet)
 's6/shape-collapse/$': dict(model='shapeColT', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
@@ -77,17 +79,18 @@
 # FOR A TABLE with the links of `+look-ord` and `+axe-in-less-cape` (entries at the end of this file).  The arm calls
 # itself through the gate of its `+turn`: the induction is over the forks (`I1.ind`), `forks_gate` makes the gate's
 # link of the hypotheses
-'s6/inter1-to-inter2/$': dict(model='i12', call='i12 less intr', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1'],
-    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['silt_cs_ls', 'I2.toNoun', 'inter1Forks_list'],
+'s6/inter1-to-inter2/$': dict(model='i12', binders='(ned : NeedOrd) (lok : S) (less : Cape)', sample='(C (inter1Noun (I1.mk ned lok [])) less.toNoun)', call='i12 less (I1.mk ned lok [])', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['listNoun', 'h_turn', 'silt_cs_ls', 'I2.toNoun', 'inter1Forks_list'],
     pre=['have h_look := fun (ned : NeedOrd) (lok : S) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : lookOrd ned lok = some r) => «s6/look-ord».link lib (ctx := ctx) (by prove_fits) (⟨ned, lok⟩ : SureO S) hl2 hl1 r he gul tr',
          'simp only [sureONoun_mk] at h_look',
          'obtain ⟨af, haf⟩ : ∃ af : Noun, af = store.env «s6/axe-in-less-cape/$».row.f := ⟨_, rfl⟩',
-         'have h_ax : ∀ (x : Nat), x ≠ 0 → ∀ (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A x) (C s (C (C u less.toNoun) ctx)))) (C (A 8) (C (C (A 9) (C (A 1535) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) = some (Tone.zero (flag (axeInCape x less))) := by',
+         'have h_ax : ∀ (x : Nat), x ≠ 0 → ∀ (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/axe-in-less-cape».cax) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) (C (A x) (C s (C (C u less.toNoun) ctx)))) (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/axe-in-less-cape».cax) (C (A 0) (A 31)))) Pill.nhbb4dccd22cce)) = some (Tone.zero (flag (axeInCape x less))) := by',
          '  intro x hx s u gul tr',
-         '  have hz := slot_of_fits (mkStore_ok _) hctx 1535 (C (A 8) (C (C (A 1) (C (A 0) (A 1))) (C (C (A 1) af) (C (A 0) (A 1))))) (by rfl) (by rw [haf]; kernel_rfl)',
+         '  have hz := slot_of_fits (mkStore_ok _) hctx Pill.armtab.«s6/axe-in-less-cape».cax (C (A 8) (C (C (A 1) (C (A 0) (A 1))) (C (C (A 1) af) (C (A 0) (A 1))))) (by rfl) (by rw [haf]; kernel_rfl)',
          '  have h : nock (C af (C (C (A x) less.toNoun) ctx)) af = some (flag (axeInCape x less)) := by rw [haf, axe_in_less_cape_formula]; exact nock_of_minkR («s6/axe-in-less-cape».link lib (ctx := ctx) (by prove_fits) x less hl1 (axeInCape x less) (by simp only [axeInLessCape, ite_eq_right hx]) (A 0) [])',
-         '  exact minkR_of_nock lib gul tr (less_gate (core := ctx) (t := C (A 0) (A 1)) (by simp [nock_exec]) hz (by simp [nock_exec]) h)'],
-    open='induction intr using I1.ind; rename_i ned lok fk ih; intro r he gul tr; simp only [i12, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨l, h1, s, h2, f, h3, rfl⟩ := he; obtain ⟨rfl, hnz⟩ := lokLess_tap h1; obtain ⟨hf, hm⟩ := i12Forks_eq h3; have a := fun gul tr => h_look ned _ s gul tr h2; have h_turn := forks_gate ih hm; have h_gate := fun x hx => h_ax x (hnz x hx); clear ih h1 h2 h3 hm h_look h_ax'),
+         '  exact minkR_of_nock lib gul tr (less_gate (core := ctx) (t := C (A 0) (A 1)) (by simp [nock_exec]) hz (by simp [nock_exec]) h)',
+         'unfold Pill.armtab.«s6/axe-in-less-cape».cax at h_ax'],
+    open='intro r he gul tr; simp only [i12, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨l, h1, s, h2, f, h3, rfl⟩ := he; obtain ⟨rfl, hnz⟩ := lokLess_tap h1; obtain ⟨hf, hm⟩ := i12Forks_eq h3; have a := fun gul tr => h_look ned _ s gul tr h2; have h_gate := fun x hx => h_ax x (hnz x hx); have h_turn : ∀ bp bs bc, minkR lib gul tr (C Pill.turn.battery (C (C (A 0) (C bp (C bs bc))) Pill.layer2)) Pill.turn.battery = some (Tone.zero (A 0)) := fun bp bs bc => turn_link lib A A [] bp bs bc gul tr (by simp); clear h1 h2 h3 hm h_look h_ax'),
 # (the `--` at the end of an `open` hides the `; intros` that secondfact.py puts after it: no goal is left)
 # `+from-sure`: the Nock proof stands (`proofs/Link/Run/FromSure.lean`, a port); THE LOOK 0: the gate lemma's side condition is made from `he` (`fromSure_nz`)
 's6/comp/$/from-sure/$': dict(partial=True, recursive=False, imports=['proofs.Link.Run.FromSure'],

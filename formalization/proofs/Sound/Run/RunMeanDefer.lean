@@ -1,3 +1,4 @@
+import proofs.Sound.Run.Domain
 import proofs.Sound.Run.RunMeanKonst
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -187,9 +188,9 @@ the plain interpreter on the `%mean`, then what the goal does with the product. 
 the two forms that the registers of `subNed` may be left in: the request of `subNed` about a noun that has its
 parts still rides (a sound trap: `%hmp` read the registers that the request fills); or the store differs from
 the world's only at the registers of `subNed` (a soft call: the bond wrote them, a failed try wrote 0). -/
-def DeferEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (subNed : Need)
+def DeferEqOn {Dom : Type} (project : Dom → Noun) (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (subNed : Need)
     (laz : Lazy LS) (th : Jmp) (R : Nat) (sx sb : GenSf TM) (nex : NextL LS) : Prop :=
-  ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+  ∀ {σ : Type} (w : World σ) (argD : Dom), let subj := project argD; ∀ (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w (rew sx R) (laz :: rs.map (·.1)) → NeedsOK (rew sx R) (rs.map (·.1)) →
     RidersApart ((laz, A 0, whole) :: rs) → LabApart sx laz (ridersE rs ++ w.frames) →
     OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
@@ -207,7 +208,7 @@ def DeferEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Optio
 
 /-- **The law of the deferred `%mean` after `+simple-next`**, with registers of `subNed` that are old in `sx`,
 not below `R`, no proxies and not of the goal's need. -/
-def DeferLawA (ans : CallAns) (gul : Noun) (E : GenSf TM → Req → Prop) (pre : GenSf TM → Prop)
+def DeferLawOn {Dom : Type} (project : Dom → Noun) (ans : CallAns) (gul : Noun) (E : GenSf TM → Req → Prop) (pre : GenSf TM → Prop)
     (run : NextL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (subNed : Need) : Prop :=
   ∀ (R : Nat) (laz : Lazy LS) (th : Jmp) (region : List Nat) (sx sb : GenSf TM) (nex : NextL LS),
     run ⟨laz, th⟩ region sx = some (nex, sb) → pre sx → StOK sx → GoalN sx laz th → Ents E sx laz →
@@ -218,20 +219,22 @@ def DeferLawA (ans : CallAns) (gul : Noun) (E : GenSf TM → Req → Prop) (pre 
     (∀ x ∈ flattenNeed subNed, Unused sx x) →
     pre sb ∧ PostN (rew sx R) sb laz th region nex ∧
       (Total.VwTodo → Total.VwN (rew sx R) sb laz th nex) ∧ Ents E sb nex.laz ∧
-      DeferEqA ans gul env code nm subNed laz th R sx sb nex
+      DeferEqOn project ans gul env code nm subNed laz th R sx sb nex
 
+abbrev DeferEqA := DeferEqOn (id : Noun → Noun)
+abbrev DeferLawA := DeferLawOn (id : Noun → Noun)
 set_option maxHeartbeats 3200000 in
 /-- **The deferred `%mean` whose trap is sound** (`+sound` of `p` and `b-ned`): no soft call.  The trap
 formula runs toward the need `subNed`; `%hmp` reads the parts of the trap and pushes `[%meaf bell parts]`,
 the code of `q` runs, `%hme` pops the frame. -/
-theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem defer_sound {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code) (hc : CodeOK libT code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) pre rp env code p) (hq : RunLawNGA ans gul (Ents E) pre rq env code q)
+    (hp : NextOn project ans gul (Ents E) pre rp env code p) (hq : NextOn project ans gul (Ents E) pre rq env code q)
     {bNed : NeedOrd} (hs : snd p bNed = true) (hbn : env.need b = some bNed) (hnlo : ordNoLax bNed = true)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) (hnb : NoBNN subNed) :
-    DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
+    DeferLawOn project ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
       subNed := by
   intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
@@ -297,7 +300,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   -- the goal is read in `sx` (the soft labels of `rew sx R` are those of `sx`)
   refine ⟨hpb, PP, VW (PB.toPostN1.toPostN0.softWas hG), gb, ?_⟩
   -- the equation
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hRd hSome
   cases fuel with
   | zero => simp [nommF, nommA] at hSome
   | succ m =>
@@ -311,7 +314,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have hFh := hF.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred hFh.1
+    obtain ⟨fc, fP, hT⟩ := EQT w argD rs m f hW hN hRA hO.pred hFh.1
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans m w.trace subj p with
@@ -412,7 +415,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
             have a1 : r < R := (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 r (mem_lazyRegs.2 (Or.inl hx))
             have := (hreg r hr).1; omega)))
         obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meaf, C b.toNoun (listNoun id vals)) :: t)
-          (fun m' => (flattenNeed subNed).mapM (fun r => read r m') = some vals) subj
+          (fun m' => (flattenNeed subNed).mapM (fun r => read r m') = some vals) argD
           ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs) m fc
           (fun m' => by simp [execPole, localPole, popTrace])
           (fun m' hm => by
@@ -441,13 +444,13 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 set_option maxHeartbeats 1600000 in
 /-- **The deferred `%mean` toward a goal with a need**, from the law of what follows `+simple-next`.  The
 request of `subNed` is dropped at the goal's target: its registers are new. -/
-theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem defer_next {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
     (body : Noun) (k : Option Noun) (bNed : NeedOrd)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed → NoBNN subNed →
-      DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
+      DeferLawOn project ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
         subNed) :
-    RunLawNGA ans gul (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code (Nomm.mean p b q body k) := by
+    NextOn project ans gul (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code (Nomm.mean p b q body k) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold meanDeferS at h
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
@@ -465,8 +468,8 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun x hx => Unused.reSet.1 (Unused.of_ge hok (hreg x hx).1))
   have PP' : PostN sa sb laz th region nex := PP
   refine ⟨hpb, PP', ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
-  obtain ⟨f', hK⟩ := EQ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  intro σ w argD subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  obtain ⟨f', hK⟩ := EQ w argD rs fuel f hW hN hRA hLA hO hF hR hSome
   refine ⟨f', ?_⟩
   show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
     RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.mean p b q body k) with
@@ -530,13 +533,13 @@ set_option maxHeartbeats 1600000 in
 /-- **The deferred `%mean` toward `%done` and `%pick`**, from the law of what follows `+simple-next`.
 `+simple-next` runs after the registers of `subNed` were made (`zero_flat` from the state with them); the
 request of `subNed` is dropped at the goal (`KS_flat_drop`). -/
-theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem defer_flat {Dom : Type} {project : Dom → Noun} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell)
     (body : Noun) (k : Option Noun) (bNed : NeedOrd)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed → NoBNN subNed →
-      DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
+      DeferLawOn project ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
         subNed) :
-    RunLawGA ans gul (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code (Nomm.mean p b q body k) := by
+    FlatOn project ans gul (Ents E) pre (meanDeferS snd rp rq p q b body bNed) env code (Nomm.mean p b q body k) := by
   intro goal region sa sb nex hr hflat hps hok hG hst
   unfold meanDeferS at hr
   obtain ⟨subNed, s0, ha, h⟩ := bind_some hr
@@ -563,7 +566,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun x hx => simple_flat_unused hflat hok0 hG0 hsn (hreg x hx).2
       (Unused.reSet.1 (Unused.of_ge hok (hreg x hx).1)))
   refine ⟨hpb, Post.then_rew hM Pq Pk Vk, ?_, gb⟩
-  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+  intro σ w argD subj rs fuel f hW hN hRA hD hO hF hR hS
   have hW1 : WOld w (rew sx sa.g.re) (nz.laz :: rs.map (·.1)) :=
     ⟨fun k x hk => hW.store k x hk, fun e he => by
       obtain ⟨ho, hrg⟩ := hW.frames e he
@@ -587,7 +590,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       omega
     · have h2 : x.o < sa.g.bo := (hW.frames x hx).1
       omega
-  obtain ⟨f1, hK⟩ := EQ w subj rs fuel f hW1 hN1 hA1 hL1 hO hF hR hS
+  obtain ⟨f1, hK⟩ := EQ w argD rs fuel f hW1 hN1 hA1 hL1 hO hF hR hS
   refine ⟨whole, ?_⟩
   show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
     RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.mean p b q body k) with
