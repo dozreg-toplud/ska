@@ -60,12 +60,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       #  what an earlier run built: lake goes by the hash of a file, so a
-      #  build that starts from another commit's files is still right
+      #  build that starts from another commit's files is still right.
+      #  the key is a hash of the sources, so a cache (1.2 GB of the
+      #  repository's 10) is saved only by a run that changed them.
       #
       - uses: actions/cache@v6
         with:
           path: formalization/.lake
-          key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ github.sha }}
+          key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ hashFiles('formalization/**/*.lean', 'formalization/lakefile*', 'formalization/lake-manifest.json', '!formalization/.lake/**') }}
           restore-keys: |
             lake-${{ hashFiles('formalization/lean-toolchain') }}-
 
