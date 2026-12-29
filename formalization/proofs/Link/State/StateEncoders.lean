@@ -66,7 +66,7 @@ noncomputable def cacheNoun (c : PokeM.Cache FinMap TM (CRX FinMap)) : Noun :=
   C (FinMap.toNoun Straight.toNoun c.nary) (C (FinMap.toNoun Straight.toNoun c.mono)
     (C (FinMap.toNoun FinMap.setNoun c.sccs)
       (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (C (FinMap.toNoun NeedOrd.toNoun c.rest.sure)
-        (C (FinMap.toNoun FinMap.setNoun c.rest.live) (FinMap.toNoun NeedOrd.toNoun c.rest.plans))))))
+        (C (FinMap.toNoun FinMap.setNoun c.rest.live) (FinMap.toNoun NeedOrd.toNoun c.rest.shapes))))))
 
 /-- `state-0`: `[%0 long-ska jets-hot cache]`, `jets-hot` empty. -/
 noncomputable def stNoun (st : SX) (pend : Noun) : Noun :=

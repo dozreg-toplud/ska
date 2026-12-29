@@ -1,4 +1,4 @@
-import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.EntryAxes
 import proofs.Link.Optimizer.OptPassesEq
 import proofs.Link.Poke.GateLink
 import proofs.Link.Poke.Opt
@@ -13,7 +13,7 @@ import proofs.generated.Link.SwitchChains.SecondFact
 /-!
 # The two SSA optimizer gates
 
-`+optimize-ssa` iterates `+optimize-once` on a raw straight. The worker pass can then
+`+optimize-ssa` iterates `+optimize-once` on a raw straight. The input trimming pass can then
 rewrite parameters and operands. Only `+finish-ssa` runs `+switch-chains`, on the
 result of that rewrite. The two links therefore quantify over separate inputs.
 
@@ -63,7 +63,7 @@ set_option maxRecDepth 100000 in
 theorem optimizeContext_once_fits : fits Gen.OptimizeOnce.store Gen.OptimizeOnce.optimize_once_context optimizeContext := by unfold optimizeContext; prove_fits
 
 /-- Layer two of the standard library under `optimizeContext`. -/
-theorem optimizeContext_layer2 : slot? WorkerAxis.s5ToLayer2 optimizeContext = some Pill.layer2 := by unfold optimizeContext; kernel_rfl
+theorem optimizeContext_layer2 : slot? EntryAxis.s5ToLayer2 optimizeContext = some Pill.layer2 := by unfold optimizeContext; kernel_rfl
 
 noncomputable def loopArm := (slot? Pill.armtab.«s5/optimize-ssa».cax optimizeContext).getD (A 0)
 noncomputable def loopFol := plainBody loopArm
@@ -209,7 +209,7 @@ set_option maxRecDepth 100000 in
 theorem optimizeContext_trim_fits : fits Gen.TrimTraceHints.store Gen.TrimTraceHints.trim_trace_hints_context optimizeContext := by unfold optimizeContext; prove_fits
 
 /-- Layer one of the standard library under `optimizeContext`. -/
-theorem optimizeContext_layer1 : slot? WorkerAxis.s5ToLayer1 optimizeContext = some Pill.layer1 := by unfold optimizeContext; kernel_rfl
+theorem optimizeContext_layer1 : slot? EntryAxis.s5ToLayer1 optimizeContext = some Pill.layer1 := by unfold optimizeContext; kernel_rfl
 
 /-- **The link of `+trim-trace-hints` at the pill's core** (term, row `TrimTraceHints`): the premise `h_tri`. -/
 theorem trim_core (lib : Lib) (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM)

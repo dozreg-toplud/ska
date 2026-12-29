@@ -740,6 +740,7 @@ def nhfdbe51f8dc8e : Noun := C nhd7a4890b13de (C (C (A 5707) (A 5)) nhe3ca532700
 def nhbc8ba782b2fa : Noun := C nhd7a4890b13de (C (C (A 5707) (A 9)) (C (A 5707) (A 17)))
 def nh6eea5b10834f : Noun := C nhd7a4890b13de (C (C (A 5707) (A 11)) (C (A 5707) (A 12)))
 def nh4c6b79721763 : Noun := C nhd7a4890b13de (C (C (A 5707) (A 13)) (C (A 5707) (A 16)))
+def nh8474d699aedf : Noun := C (A 0) (A 243)
 def nh01d84c749a5c : Noun := C nhd7a4890b13de (C (C (A 5708) (A 7)) (C (A 5708) (A 10)))
 def nh6e218977fe62 : Noun := C nhd7a4890b13de (C (C (A 5709) (A 5)) nhe3ca5327001d)
 def nh3dbb9b36ca67 : Noun := C nhd7a4890b13de (C (C (A 5709) (A 9)) (C (A 5709) (A 12)))

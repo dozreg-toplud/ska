@@ -182,7 +182,7 @@ theorem creach_le {c c' : M Bell (VarEntry M)} (hle : CodeLe c c') {b k : Bell} 
 
 /-! ## The bells of the ops of a straight (`StrClosed.lean` proves them closed in the code table) -/
 
-/-- Both deferred frame operations participate in worker discovery. -/
+/-- Both deferred frame operations participate in nary discovery. -/
 def poleMeaf : Pole → Option Bell
   | Pole.hmp a _ _ | Pole.hme a _ _ => some a
   | _ => Option.none

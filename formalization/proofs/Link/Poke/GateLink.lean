@@ -1,4 +1,4 @@
-import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.EntryAxes
 import proofs.Link.Poke.GateNock
 import proofs.Link.State.FastCrash
 import proofs.Link.Support.GateArm
@@ -25,8 +25,8 @@ The test of the jetted root of a `%full` answers no, as the model's `Total.jetRo
 `jets-hot` is empty.
 
 The analysis gate needs only the baking invariant of the long state.
-The fast branch needs no hypothesis about the compiler cache. The worker
-entry points and switch conversion are linked in Link.Workers.Step.
+The fast branch needs no hypothesis about the compiler cache. The nary
+entry points and switch conversion are linked in Link.Entries.Step.
 -/
 
 set_option linter.unusedSectionVars false
@@ -50,12 +50,12 @@ open Formalization.Compiler.FastC
 /-! ## The cores under `corLib` -/
 
 /-- The core of `+finish-ssa`: under `corLib`. -/
-noncomputable def optimizeContext : Noun := (slot? WorkerAxis.s4ToS5 corLib).getD (A 0)
+noncomputable def optimizeContext : Noun := (slot? EntryAxis.s4ToS5 corLib).getD (A 0)
 
-theorem lib_optimizeContext : slot? WorkerAxis.s4ToS5 corLib = some optimizeContext := by kernel_rfl
-theorem lib_compileSccContext : slot? WorkerAxis.s4ToK corLib = some compileSccContext := by kernel_rfl
-theorem lib_ana : slot? WorkerAxis.s4ToAna corLib = some ana := by kernel_rfl
-theorem lib_layer2 : slot? WorkerAxis.s4ToLayer2 corLib = some layer2 := by kernel_rfl
+theorem lib_optimizeContext : slot? EntryAxis.s4ToS5 corLib = some optimizeContext := by kernel_rfl
+theorem lib_compileSccContext : slot? EntryAxis.s4ToK corLib = some compileSccContext := by kernel_rfl
+theorem lib_ana : slot? EntryAxis.s4ToAna corLib = some ana := by kernel_rfl
+theorem lib_layer2 : slot? EntryAxis.s4ToLayer2 corLib = some layer2 := by kernel_rfl
 theorem lib_val : slot? armtab.«s4/validate-ovum».cax corLib = some (gateArm vovumBat) := by rw [corLib_vcore]; exact vcore_ovum
 
 /-! ## The arms -/

@@ -110,7 +110,7 @@ def optLoopG (onc : Straight (TreapMap Hoon.mugF) → Option (Bool × Straight (
     | some (true, s2) => optLoopG onc n s2
     | some (false, s2) => some s2
 
-/-- The final pass is run only after worker arguments have been pruned. -/
+/-- The final pass is run only after nary arguments have been pruned. -/
 def finishG (swi : BlM → Option BlM) (s : Straight (TreapMap Hoon.mugF)) :
     Option (Straight (TreapMap Hoon.mugF)) :=
   (swi s.blocks).map fun b => ⟨s.need, s.nargs, b⟩

@@ -12,7 +12,7 @@ import proofs.Link.Run.RunTrapCases345
 import proofs.Link.Run.RunTrapCases16
 import proofs.Link.Support.OnceNommG
 import proofs.Link.Run.RunTrapMeanAndCall
-import proofs.Link.Workers.MeanRead
+import proofs.Link.Entries.MeanRead
 
 /-
 Table `RunTrap`: the imports that the second-fact files of

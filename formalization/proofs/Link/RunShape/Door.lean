@@ -1,6 +1,6 @@
-import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.EntryAxes
 import proofs.Link.RunShape.RunShape
-import proofs.Link.Workers.Callee
+import proofs.Link.Entries.Callee
 
 /- The shape pass uses a fresh compiler door in drop mode. -/
 set_option linter.unusedVariables false
@@ -15,7 +15,7 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-open Workers.Coerce Workers.Body
+open Entries.Coerce Entries.Body
 
 def rsArm := (slot? armtab.«s6/comp/$/run-shape».bax battery).getD (A 0)
 def rsFol := fastBody rsArm
@@ -26,14 +26,14 @@ theorem rsFol_eq : rsFol = Gen.RunShape.formula67 := by
 theorem cndFol_eq : calleeFol = Gen.RunShape.formula66 := by
   unfold calleeFol plainBody calleeArm battery; kernel_rfl
 
-theorem compileSccContext_ana : slot? WorkerAxis.kToAna compileSccContext = some ana := by kernel_rfl
-theorem compileSccContext_lib : slot? WorkerAxis.kToLib compileSccContext = some Pill.lib := by kernel_rfl
+theorem compileSccContext_ana : slot? EntryAxis.kToAna compileSccContext = some ana := by kernel_rfl
+theorem compileSccContext_lib : slot? EntryAxis.kToLib compileSccContext = some Pill.lib := by kernel_rfl
 
 def dropGen : Gen TM := {gen0 with drop := true}
 
 local macro "prove_fits_run_door" : tactic => `(tactic| (
   intros
-  unfold doorS genShNoun genNoun softFrame dropGen gen0 pay battery Workers.Coerce.gate args compileSccContext
+  unfold doorS genShNoun genNoun softFrame dropGen gen0 pay battery Entries.Coerce.gate args compileSccContext
   prove_fits))
 
 set_option maxHeartbeats 4000000 in
@@ -42,13 +42,13 @@ theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend b : Noun) :
       compileSccContext ana dropGen HoonMap.empty HoonMap.empty (codeTabOf L.code) j.cole where
   hrun := rfl
   slp := by unfold pay; kernel_rfl
-  sl8 := by simp only [WorkerAxis.payAna, pay,nock_exec]
-  codeAt := by rw [← codeNoun_tab]; simp only [WorkerAxis.payCode, pay,args,nock_exec]
-  zeroAt := by simp only [WorkerAxis.payZero, pay,nock_exec]
-  coleAt := by simp only [WorkerAxis.payCole, pay,args,Frame.jetsNoun,nock_exec]
-  slib := by simp only [WorkerAxis.payLib, pay,nock_exec]
+  sl8 := by simp only [EntryAxis.payAna, pay,nock_exec]
+  codeAt := by rw [← codeNoun_tab]; simp only [EntryAxis.payCode, pay,args,nock_exec]
+  zeroAt := by simp only [EntryAxis.payZero, pay,nock_exec]
+  coleAt := by simp only [EntryAxis.payCole, pay,args,Frame.jetsNoun,nock_exec]
+  slib := by simp only [EntryAxis.payLib, pay,nock_exec]
   s2 := layer₂ _ _
-  s1 := by simp only [WorkerAxis.payLayer1, pay,nock_exec]
+  s1 := by simp only [EntryAxis.payLayer1, pay,nock_exec]
   self := by prove_fits_run_door
   past := by prove_fits_run_door
   pastIf := by prove_fits_run_door

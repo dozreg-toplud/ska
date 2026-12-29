@@ -1,5 +1,5 @@
 import proofs.generated.ArmParts.GateCut
-import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.EntryAxes
 import proofs.generated.Pill.Arms
 import proofs.Link.Analysis.CompTarjanLink
 
@@ -23,13 +23,13 @@ open Nock Pill Hoon SkaModel Compiler
 def scoLib : Noun := match cor with | Noun.cell _ (Noun.cell _ (Noun.cell _ t)) => t | _ => A 0
 
 /-- The core of `+scc-of` (`..ride`) in the library. -/
-def sccCore : Noun := (slot? WorkerAxis.s4ToK scoLib).getD (A 0)
+def sccCore : Noun := (slot? EntryAxis.s4ToK scoLib).getD (A 0)
 /-- The arm `+scc-of` of `sccCore`. -/
 def sccArmN : Noun := (slot? armtab.«s6/scc-of».cax sccCore).getD (A 0)
 /-- The battery of the gate (409 cells). -/
-def sccBat : Noun := (slot? WorkerAxis.fastBody sccArmN).getD (A 0)
+def sccBat : Noun := (slot? EntryAxis.fastBody sccArmN).getD (A 0)
 /-- The cache miss (373 cells). -/
-def sccMiss : Noun := (slot? WorkerAxis.sccMiss sccBat).getD (A 0)
+def sccMiss : Noun := (slot? EntryAxis.sccMiss sccBat).getD (A 0)
 
 theorem sccBat_eq : sccBat = C (A 8) (C sccGetF (C (A 6) (C sccTestF (C sccMiss sccHitF)))) := by kernel_rfl
 

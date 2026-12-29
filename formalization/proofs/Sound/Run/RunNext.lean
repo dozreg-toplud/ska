@@ -1,4 +1,4 @@
-import proofs.Sound.Workers.PieceTree
+import proofs.Sound.Nary.PieceTree
 import proofs.Sound.Run.RunLaw
 import proofs.Sound.Run.RunShapeDef
 import proofs.Sound.Run.RunEntDef

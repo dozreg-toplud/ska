@@ -1,4 +1,4 @@
-import proofs.Sound.Workers.PieceSteps
+import proofs.Sound.Nary.PieceSteps
 import proofs.Sound.Run.RunShapeInto
 import proofs.Sound.Run.RunEntDef
 import proofs.Sound.Run.RunAxis

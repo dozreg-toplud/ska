@@ -1,4 +1,4 @@
-import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.EntryAxes
 import proofs.generated.ArmParts.GateCut
 import proofs.generated.Pill.Arms
 import proofs.Link.Poke.FastCrashRun
@@ -12,7 +12,7 @@ import proofs.Link.Hoon.Maps
 `ipokeBat` (`proofs/Link/Interpreter/PokeFrame.lean`; it is `Gen.Entry.formula0` by `Top.ipokeBat_fol0`).  The link
 scripts do not cover this gate, so its Nock is walked here by hand, in plain `nock`, in the manner of `memDone_run`
 (`proofs/Link/Compile/MemNock.lean`): the formula is cut into its parts by the kernel (`gate_skel`; the parts are
-written by workercut.py from the pill), and every callee enters as hypotheses in plain `nock` on nouns: the
+written by entrycut.py from the pill), and every callee enters as hypotheses in plain `nock` on nouns: the
 arm's formula at its axis of its core, the gate that the arm builds, the product of the gate on the sample that
 `+poke` hands it.
 
@@ -33,7 +33,7 @@ of `+poke`, `[b6 state lib]` the core of `+compiled-mono` / `+compiled-nary`, th
   `+finish-ssa`.
 * **`gateFastU_keep`**, **`gateFastU_reset`** (the `%fast` branch past the roll, `gateFastU` =
   `FastC.fsU`): the four fields of `reg` written to `jets`; with no reset `pend.jets` by `+uni-ju` and `+dif-ju`; on a
-  reset `+ska-cole-restore`, and the worker caches emptied when `call.cole` changed.  The branch up to the roll is
+  reset `+ska-cole-restore`, and the compiler caches emptied when `call.cole` changed.  The branch up to the roll is
   `FastC.fsB_run`, `FastC.fsT_eq` (`proofs/Link/Poke/FastCrashRun.lean`); `gateFast_run` composes them with the roll's
   product as one hypothesis.
 
@@ -77,7 +77,7 @@ def gJets (rootN coreN battN armsN pendN callN backN : Noun) : Noun :=
 def gLong (jetsN memoN codeN callsN lrest : Noun) : Noun := C jetsN (C memoN (C codeN (C callsN lrest)))
 
 /-- `comp-cache`: `[nary mono sccs inl sure]`. -/
-def gCache (naryN monoN sccsN inlN readsN liveN plansN : Noun) : Noun := C naryN (C monoN (C sccsN (C inlN (C readsN (C liveN plansN)))))
+def gCache (naryN monoN sccsN inlN sureN liveN shapesN : Noun) : Noun := C naryN (C monoN (C sccsN (C inlN (C sureN (C liveN shapesN)))))
 
 /-! ## The head and the dispatch -/
 
@@ -113,7 +113,7 @@ theorem gate_switch_dire (t S : Noun) :
 
 /-- **The test of the jetted root answers no** (`&(?=(^ rin) (~(has by jets-hot.state) u.rin))`)
 where the root has no ring, or `has:by` of `jets-hot` answers no at its ring. -/
-theorem gateJetTest_no {lib : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = some layer2)
+theorem gateJetTest_no {lib : Noun} (hl2 : slot? EntryAxis.s4ToLayer2 lib = some layer2)
     (rinN X ovo' gb ovo b2 b6 longN jhN cacheN : Noun)
     (h : rinN = A 0 ∨ ∃ u, rinN = C (A 0) u ∧
       nock (C by.has.battery (C u (C by.battery (C jhN layer2)))) by.has.battery = some (A 1)) :
@@ -125,9 +125,9 @@ theorem gateJetTest_no {lib : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = som
 
 /-- At a non-jetted root the scan updates long-ska. The mono gate receives
 the root bell in this state, then finish-ssa converts the result. -/
-theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = some layer2)
-    (hana : slot? WorkerAxis.s4ToAna lib = some ana) (hl3 : slot? WorkerAxis.s4ToS5 lib = some l3)
-    (gb ovo b2 b6 subN folN longN jhN naryN monoN sccsN inlN readsN liveN plansN : Noun)
+theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? EntryAxis.s4ToLayer2 lib = some layer2)
+    (hana : slot? EntryAxis.s4ToAna lib = some ana) (hl3 : slot? EntryAxis.s4ToS5 lib = some l3)
+    (gb ovo b2 b6 subN folN longN jhN naryN monoN sccsN inlN sureN liveN shapesN : Noun)
     {keyN skaA skaF skaS funcN newN rootN coreN battN armsN pendN callN backN memoN codeN callsN lrest rinN
       monoA monoF monoS strN cacheN' optA optF optS outN : Noun}
     (hkey : nock (C by.battery (C jhN layer2)) by.key.arm = some keyN)
@@ -137,15 +137,15 @@ theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib 
     (hget : nock (C by.get.battery (C funcN (C by.battery (C callN layer2)))) by.get.battery = some rinN)
     (hnj : nock (C rinN (C (C funcN newN) (C (C (A 1819047270) (C subN folN)) (C gb (C ovo (gCtx b2 b6
       (gSt (gLong (gJets rootN coreN battN armsN pendN callN backN) memoN codeN callsN lrest) jhN
-        (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))))) gateJetTest = some (A 1))
+        (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))))) gateJetTest = some (A 1))
     (hm1 : ∀ x, slot? armtab.«s3/compiled-mono».cax (C b6 x) = some monoA)
     (hm2 : ∀ x, nock (C b6 x) monoA = some (C monoF (C monoS (C b6 x))))
     (hm3 : nock (C monoF (C funcN (C b6 (C (gSt (gLong (gJets rootN coreN battN armsN pendN callN backN)
-        memoN codeN callsN lrest) jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) monoF = some (C strN cacheN'))
+        memoN codeN callsN lrest) jhN (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))) monoF = some (C strN cacheN'))
     (hp1 : slot? armtab.«s5/finish-ssa».cax l3 = some optA) (hp2 : nock l3 optA = some (C optF (C optS l3)))
     (hp3 : nock (C optF (C strN l3)) optF = some outN) :
     nock (C (C (A 1819047270) (C subN folN)) (C gb (C ovo (gCtx b2 b6
-        (gSt longN jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) gateFullF =
+        (gSt longN jhN (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))) gateFullF =
       some (C (C (A 29289) (C funcN (C outN newN))) (gCtx b2 b6
         (gSt (gLong (gJets rootN coreN battN armsN pendN callN backN) memoN codeN callsN lrest) jhN cacheN') lib)) := by
   unfold gCtx gSt gLong gJets gCache at *
@@ -157,19 +157,19 @@ theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib 
 
 /-- Both entry gates receive a bell at the current state. The updated cache
 comes from the selected gate before finish-ssa. -/
-theorem gateDire_run {lib l3 : Noun} (hl3 : slot? WorkerAxis.s4ToS5 lib = some l3)
-    (gb ovo b2 b6 bN : Noun) (m : Bool) (jetsN memoN codeN callsN lrest jhN naryN monoN sccsN inlN readsN liveN plansN : Noun)
+theorem gateDire_run {lib l3 : Noun} (hl3 : slot? EntryAxis.s4ToS5 lib = some l3)
+    (gb ovo b2 b6 bN : Noun) (m : Bool) (jetsN memoN codeN callsN lrest jhN naryN monoN sccsN inlN sureN liveN shapesN : Noun)
     {monoA monoF monoS naryA naryF naryS strN cacheN' optA optF optS outN : Noun}
     (hm1 : ∀ x, slot? armtab.«s3/compiled-mono».cax (C b6 x) = some monoA)
     (hm2 : ∀ x, nock (C b6 x) monoA = some (C monoF (C monoS (C b6 x))))
     (hn1 : ∀ x, slot? armtab.«s3/compiled-nary».cax (C b6 x) = some naryA)
     (hn2 : ∀ x, nock (C b6 x) naryA = some (C naryF (C naryS (C b6 x))))
     (hc3 : nock (C (bif m then monoF else naryF) (C bN (C b6 (C (gSt (gLong jetsN memoN codeN callsN lrest)
-        jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) (bif m then monoF else naryF) = some (C strN cacheN'))
+        jhN (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))) (bif m then monoF else naryF) = some (C strN cacheN'))
     (hp1 : slot? armtab.«s5/finish-ssa».cax l3 = some optA) (hp2 : nock l3 optA = some (C optF (C optS l3)))
     (hp3 : nock (C optF (C strN l3)) optF = some outN) :
     nock (C (C (A 1701996900) (C bN (flag m))) (C gb (C ovo (gCtx b2 b6
-        (gSt (gLong jetsN memoN codeN callsN lrest) jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) gateDireF =
+        (gSt (gLong jetsN memoN codeN callsN lrest) jhN (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))) gateDireF =
       some (C (C (A 29289) (C bN (C outN (A 0)))) (gCtx b2 b6
         (gSt (gLong jetsN memoN codeN callsN lrest) jhN cacheN') lib)) := by
   unfold gCtx gSt gLong gCache at *
@@ -191,8 +191,8 @@ def gDrop (sccsN : Noun) : Noun := gCache (A 0) (A 0) sccsN (A 0) (A 0) (A 0) (A
 to `jets`, `pend.jets` becomes `((uni-ju pend) ((dif-ju core.reg) old))`, `call.cole` is as it was, so the four
 caches stay.  Callees: `hd` `+dif-ju` (arm 766 of `ana`: the gate maker on `core.reg`, then its gate on `old`);
 `hu` `+uni-ju` (arm 1404 of `ana`: the gate maker on `pend.jets`, then its gate on the difference). -/
-theorem gateFastU_keep {lib ana : Noun} (hana : slot? WorkerAxis.s4ToAna lib = some ana)
-    (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN naryN monoN sccsN inlN readsN liveN plansN : Noun)
+theorem gateFastU_keep {lib ana : Noun} (hana : slot? EntryAxis.s4ToAna lib = some ana)
+    (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN naryN monoN sccsN inlN sureN liveN shapesN : Noun)
     {djA djF djS dgF dgS dgC difN ujA ujF ujS ugF ugS ugC pendN' : Noun}
     (hd1 : slot? armtab.«s8/dif-ju».cax ana = some djA) (hd2 : nock ana djA = some (C djF (C djS ana)))
     (hd3 : nock (C djF (C q2 ana)) djF = some (C dgF (C dgS dgC)))
@@ -202,9 +202,9 @@ theorem gateFastU_keep {lib ana : Noun} (hana : slot? WorkerAxis.s4ToAna lib = s
     (hu4 : nock (C ugF (C difN ugC)) ugF = some pendN') :
     nock (C (C q1 (C q2 (C q3 (C q4 q5)))) (C oldN (C (C (A 1953718630) (C (A 1) pN)) (C gb (C ovo (gCtx b2 b6
         (gSt (C (gJets rootN coreN battN armsN pendN callN backN) lrest) jhN
-          (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))))) gateFastU =
+          (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))))) gateFastU =
       some (C (A 0) (gCtx b2 b6 (gSt (C (gJets q1 q2 q3 q4 pendN' callN backN) lrest) jhN
-        (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)) := by
+        (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)) := by
   unfold gCtx gSt gJets gCache at *
   unfold gateFastU
   simp [nock_exec, eqCode_self, hana, hd1, hd2, hd3, hd4, hu1, hu2, hu3, hu4]
@@ -212,9 +212,9 @@ theorem gateFastU_keep {lib ana : Noun} (hana : slot? WorkerAxis.s4ToAna lib = s
 /-- **The `%fast` branch past the roll, on a reset**: the four fields of `reg` are written to
 `jets`, `long-ska` becomes the product of `+ska-cole-restore`, and the six caches are emptied when `call.cole`
 changed.  Callees: `hkey` `key:by` of `jets-hot`; `hc` `+ska-cole-restore` (arm 174 of `ana`). -/
-theorem gateFastU_reset {lib ana : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = some layer2) (hana : slot? WorkerAxis.s4ToAna lib = some ana)
+theorem gateFastU_reset {lib ana : Noun} (hl2 : slot? EntryAxis.s4ToLayer2 lib = some layer2) (hana : slot? EntryAxis.s4ToAna lib = some ana)
     (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN
-      naryN monoN sccsN inlN readsN liveN plansN : Noun)
+      naryN monoN sccsN inlN sureN liveN shapesN : Noun)
     {keyN crA crF crS k1 k2 k3 k4 k5 callN' backN' lrest' : Noun}
     (hkey : nock (C by.battery (C jhN layer2)) by.key.arm = some keyN)
     (hc1 : slot? armtab.«s8/ska-cole-restore».cax ana = some crA) (hc2 : nock ana crA = some (C crF (C crS ana)))
@@ -222,9 +222,9 @@ theorem gateFastU_reset {lib ana : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib 
       some (C (gJets k1 k2 k3 k4 k5 callN' backN') lrest')) :
     nock (C (C q1 (C q2 (C q3 (C q4 q5)))) (C oldN (C (C (A 1953718630) (C (A 0) pN)) (C gb (C ovo (gCtx b2 b6
         (gSt (C (gJets rootN coreN battN armsN pendN callN backN) lrest) jhN
-          (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))))) gateFastU =
+          (gCache naryN monoN sccsN inlN sureN liveN shapesN)) lib)))))) gateFastU =
       some (C (A 0) (gCtx b2 b6 (gSt (C (gJets k1 k2 k3 k4 k5 callN' backN') lrest') jhN
-        (if callN = callN' then gCache naryN monoN sccsN inlN readsN liveN plansN else gDrop sccsN)) lib)) := by
+        (if callN = callN' then gCache naryN monoN sccsN inlN sureN liveN shapesN else gDrop sccsN)) lib)) := by
   unfold gDrop gCtx gSt gJets gCache at *
   unfold gateFastU
   by_cases he : callN = callN'

@@ -1,6 +1,6 @@
 import proofs.generated.Link.CoerceLazy.SecondFact.Common
-import proofs.Link.Workers.Coerce
-import proofs.Model.Ska.WorkerCoerce
+import proofs.Link.Entries.Coerce
+import proofs.Model.Ska.NaryCoerce
 import proofs.Link.Support.OnceNommG
 
 /-

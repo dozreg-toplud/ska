@@ -23,12 +23,12 @@ structure JX (M : Type → Type → Type) (R : Type) where
   cole : M Bell Ring
 
 /-- The remaining cache fields. The first field holds the local first reads, the
-last two the original live indices and the unpruned worker plans. -/
+last two the original live indices and the unpruned nary shapes. -/
 structure CRX (M : Type → Type → Type) where
   sure : M Bell NeedOrd
   inl : M Bell Nomm
   live : M Bell (M Nat Unit)
-  plans : M Bell NeedOrd
+  shapes : M Bell NeedOrd
 
 end Formalization.SkaModel.Total
 

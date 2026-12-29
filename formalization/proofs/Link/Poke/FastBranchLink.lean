@@ -53,7 +53,7 @@ theorem cacheNoun_parts (c : PokeM.Cache FinMap RawStGenCheck.TM (CRX FinMap)) :
     cacheNoun c = Gate.gCache (FinMap.toNoun Straight.toNoun c.nary) (FinMap.toNoun Straight.toNoun c.mono)
       (FinMap.toNoun FinMap.setNoun c.sccs) (FinMap.toNoun Nomm.toNoun c.rest.inl)
       (FinMap.toNoun NeedOrd.toNoun c.rest.sure) (FinMap.toNoun FinMap.setNoun c.rest.live)
-      (FinMap.toNoun NeedOrd.toNoun c.rest.plans) := rfl
+      (FinMap.toNoun NeedOrd.toNoun c.rest.shapes) := rfl
 
 /-- **The roll of the branch at the pill's core** returns the noun of the registrations of the model's roll. -/
 theorem roll_core (s : SX) (pend : Noun) (rs : Bool) (l : List Noun) (gb ovo : Noun) {reg' : Regs}
@@ -104,7 +104,7 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
       (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
       (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
       (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure) (FinMap.toNoun FinMap.setNoun s.cache.rest.live)
-      (FinMap.toNoun NeedOrd.toNoun s.cache.rest.plans)
+      (FinMap.toNoun NeedOrd.toNoun s.cache.rest.shapes)
       (k1 := root'.jugNoun) (k2 := core'.jugNoun) (k3 := batt'.jugNoun) (k4 := arms'.jugNoun) (k5 := A 0)
       (callN' := FinMap.toNoun Ring.toNoun cole) (backN' := backNoun cole)
       (lrest' := lrestNoun s.long)

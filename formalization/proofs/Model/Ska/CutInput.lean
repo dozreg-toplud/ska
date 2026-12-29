@@ -1,6 +1,6 @@
-import proofs.Model.Ska.WorkerMask
+import proofs.Model.Ska.InputMask
 
-namespace Formalization.SkaModel.Worker
+namespace Formalization.SkaModel.Nary
 open Formalization.Compiler
 
 variable {Map : Type → Type} [HoonMap Map]
@@ -23,4 +23,4 @@ def number : List Nat → Nat → Map Nat → Map Nat
   | [], _, m => m
   | x :: xs, w, m => number xs (w+1) (HoonMap.put m x w)
 
-end Formalization.SkaModel.Worker
+end Formalization.SkaModel.Nary

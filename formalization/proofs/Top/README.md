@@ -21,7 +21,7 @@ the pill's hoon.hoon computes the function `cue` of `core/Cue.lean`.
 The other three parts speak about the Nock of `+poke`, `+eval-top`, `+eval-mook` and `+mock` inside the
 pill. That Nock is too big to reason about directly, so every arm of `nock-compilation.hoon` is written
 once more as a Lean function, by hand, after the Hoon. For each arm Lean then proves that the arm's Nock in
-the pill computes this function. For example, the link for `+trim-worker` identifies
+the pill computes this function. For example, the link for `+trim-inputs` identifies
 the selected arguments and the renamed blocks returned by the gate.
 
 Some links are generated and others are proved directly against the gate formulas. SKA in the pill analyses its own `+poke`, and
@@ -42,14 +42,14 @@ pill. The rest of the proof is about the Hoon.
 holds of the empty state and that each of the three pokes keeps. Its clauses are what the next sections
 need. For example: every entry of `code.long-ska` has a nomm that is right for its bell, a straight in
 `nary.cache` or `mono.cache` calls only bells that have code, and extending the code table preserves existing
-worker layouts. A change of the ring table clears the affected caches. The gate proofs use the
+nary shapes. A change of the ring table clears the affected caches. The gate proofs use the
 pending registrations of the current core, including any registrations just added by a scan.
 
 ## 4. `Halts`: a `%full` poke returns
 
 After `+ska-poke`, the root bell is in the code table. The compiler can answer a request for any
-known bell in either mode. A unary cache miss compiles the body, optimizes it, runs `+workers` on
-its split destinations and trims the calls. A split request runs `+workers` on the requested bell.
+known bell in either mode. A mono cache miss compiles the body, optimizes it, runs `+compile-nary` on
+its nary destinations and trims the calls. A nary request runs `+compile-nary` on the requested bell.
 Both paths finish with switch conversion.
 
 Discovery visits each new bell once. Its successors are in the finite code table. The second worklist
@@ -82,7 +82,7 @@ the compiler in the order of the Hoon.
    pass preserve execution under that correspondence.
 
 A split can lose all its operands while still requiring a cell. The proof keeps the pair check in a
-logical layout. `Workers.lean` proves that using this layout for the need field of an internal
+logical layout. `Entries.lean` proves that using this layout for the need field of an internal
 `%dire` response preserves interpreter execution at every fuel level. The gate proof uses the exact
 response of the pill. `Assembly.Via` transfers the result using equality of executions and the
 unchanged `%full` and `%fast` responses.
@@ -111,9 +111,9 @@ because frames that agree give the same tanks.
 |---|---|
 | the statement | `core/Statement.lean` |
 | the final theorem | `proofs/Top/Full.lean`, `Candidate.lean`, `Assembly.lean` |
-| the worker compiler and the state invariant | `proofs/Top/WorkerCompiler.lean`, `WorkerState.lean`, `Workers.lean` |
-| compilation of a known bell | `proofs/Link/Workers/Answer.lean`, `Program.lean`, `Stable.lean` |
-| execution after pruning | `proofs/Sound/Workers/PullEntry.lean`, `ForwardMap.lean`, `Escape.lean` |
+| the compiler and the state invariant | `proofs/Top/EntryCompiler.lean`, `EntryState.lean`, `Entries.lean` |
+| compilation of a known bell | `proofs/Link/Entries/Answer.lean`, `Program.lean`, `Stable.lean` |
+| execution after pruning | `proofs/Sound/Nary/PullEntry.lean`, `ForwardMap.lean`, `Escape.lean` |
 | section 2: the Nock of the pill computes the Lean functions | `proofs/Link`, `proofs/generated` |
 | the Lean functions of the arms | `proofs/Model`, and beside the proofs that use them |
 | sections 5 and 6 | `proofs/Sound` (its subdirectories follow the five steps, then `Interpreter`) |

@@ -1,10 +1,10 @@
-import proofs.Top.WorkerCompiler
-import proofs.Link.Workers.Answer
+import proofs.Top.EntryCompiler
+import proofs.Link.Entries.Answer
 
 /-! Instantiate the compiler obligations with the bodies and cache produced
-by the worker gates in this pill. -/
-namespace Formalization.Top.Worker
-open SkaModel SkaModel.Frame Link Link.Workers.Run
+by the entry gates in this pill. -/
+namespace Formalization.Top.Entries
+open SkaModel SkaModel.Frame Link Link.Entries.Run
 set_option autoImplicit false
 
 noncomputable def candidate : Layout := ⟨logical,CacheOK⟩
@@ -26,4 +26,4 @@ theorem correct : candidate.Correct where
       hi.1.static hi.1.valid hi.2 (has_iff.mpr hb) m pend
     exact ⟨z,d,hg,hc,hu,hk.mono (fun _ h => has_iff.mp h),hl⟩
 
-end Formalization.Top.Worker
+end Formalization.Top.Entries

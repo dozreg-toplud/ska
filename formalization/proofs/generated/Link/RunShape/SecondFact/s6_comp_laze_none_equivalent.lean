@@ -29,10 +29,11 @@ theorem «s6/comp/$/laze-none-equivalent».link (lib : Lib) {ctx : Noun} (hctx :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula28 (C (lazeNoun laz) ctx)) formula28
       = some (Tone.zero (flag (noneEq laz))) := by
   link_no_info (
-  have h_gate : ∀ (e : LazeEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) (C (lazeEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A 24404) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (sureEmptyO e.sure))) := by
+  have h_gate : ∀ (e : LazeEnt S) (s u gul : Noun) (tr : Trace), minkR lib gul tr (C (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/sure-empty».cax) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) (C (lazeEntNoun e) (C s (C u ctx)))) (C (A 8) (C (C (A 9) (C (A Pill.armtab.«s6/sure-empty».cax) (C (A 0) (A 511)))) Pill.comp.h33e37faac32a)) = some (Tone.zero (flag (sureEmptyO e.sure))) := by
     intro e s u gul tr
-    obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 31 24404 sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)
+    obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 31 Pill.armtab.«s6/sure-empty».cax sureEmptyFol (by rfl) (by rfl) (by kernel_rfl)
     exact minkR_of_nock lib gul tr (sureEmptyO_gate e (core := y) (by simpa [nock_exec] using hy) hz)
+  unfold Pill.armtab.«s6/sure-empty».cax at h_gate
   obtain ⟨⟨ned, lok⟩, ents⟩ := laz; rcases ls_tests lok with ⟨hs, hn⟩ | ⟨hs, hn⟩ | ⟨hs, x, l, r, hn, hx⟩ | ⟨hs, l, r, hn, hx⟩ | ⟨hs, r, hn, hx⟩ <;> cases ned <;> simp only [noneEq, sureEmptyO, hs] <;> intros; intros
   all_goals (try link_norm [HoonSet.toNoun_empty, lazeNoun_mk, lazeEntNoun_mk, sureONoun_mk, listNoun, NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, noneEq, sureEmptyO, formula97, slotLit])
   all_goals (try rw [laze_none_equivalent_runs_nomm lib _ _ (by prove_fits)])

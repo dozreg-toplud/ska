@@ -1,4 +1,4 @@
-import proofs.Link.Workers.Step
+import proofs.Link.Entries.Step
 import proofs.Link.Poke.GateLink
 import proofs.Link.State.CoreInvariant
 import proofs.Link.State.OkX
@@ -7,14 +7,14 @@ import proofs.Total.InstanceX
 /-!
 # Linking the candidate `+poke` to the state model
 
-`Workers.Step` describes the candidate's compile step. The entry gates take
+`Entries.Step` describes the candidate's compile step. The entry gates take
 a bell directly. A mono miss iterates the optimizer before pruning, and
 both branches run switch conversion after pruning. The proofs below walk
 the actual gate for any step satisfying this relation. To apply the result
 to the top-level model, its compile step must realize the relation.
 
 The analysis and fast branches read the long state independently of the
-worker cache. The entry proof is parameterized by a compiler operation,
+nary cache. The entry proof is parameterized by a compiler operation,
 with obligations at the two places where the pill calls it.
 -/
 
@@ -59,10 +59,10 @@ is no SCC or old calling convention in the compiler obligations. -/
 structure Linked (step : Compile) (s : SX) (pend : Noun) : Prop where
   bake : ∃ lib, InvB lib s.long
   tidy : CodeTidy s.long.code
-  dire : ∀ b m p, step none s b m = some p → Accepted (.dire b m) ∧ Workers.Step s pend b m p
+  dire : ∀ b m p, step none s b m = some p → Accepted (.dire b m) ∧ Entries.Step s pend b m p
   full : ∀ sub f₁ f₂ q, AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q →
     let t : SX := { s with long := q.2.1, jets := q.2.2.1 }
-    ∀ p, step (some q.2.2.2) t q.1 true = some p → Workers.Step t (registered pend (some q.2.2.2)) q.1 true p
+    ∀ p, step (some q.2.2.2) t q.1 true = some p → Entries.Step t (registered pend (some q.2.2.2)) q.1 true p
 
 attribute [local irreducible] corB2 corB6 corLib optimizeContext ana layer2 monoA naryA optA skaA gateDireF gateFullF
   gateJetTest
@@ -71,7 +71,7 @@ attribute [local irreducible] corB2 corB6 corLib optimizeContext ana layer2 mono
 theorem dire_core {s : SX}
     (b : Bell) (m : Bool)
     {p : Straight TM × SX}
-    (pend gb ovo : Noun) (h : Workers.Step s pend b m p) :
+    (pend gb ovo : Noun) (h : Entries.Step s pend b m p) :
     nock (C (Ovum.toNoun (Ovum.dire b m)) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateDireF =
       some (C (Prod.toNoun (Prod.ir b p.1 (A 0))) (coreNoun corB2 corB6 corLib p.2 pend)) := by
   obtain ⟨x, c, e, h2, h3⟩ := h.run
@@ -82,7 +82,7 @@ theorem dire_core {s : SX}
     (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
     (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
     (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
-    (FinMap.toNoun FinMap.setNoun s.cache.rest.live) (FinMap.toNoun NeedOrd.toNoun s.cache.rest.plans)
+    (FinMap.toNoun FinMap.setNoun s.cache.rest.live) (FinMap.toNoun NeedOrd.toNoun s.cache.rest.shapes)
     mono_at (fun x => plainArm_nock mono_plain _)
     nary_at (fun x => plainArm_nock nary_plain _) h2 optimizeContext_opt (plainArm_nock opt_plain optimizeContext) h3
   exact hrun
@@ -92,7 +92,7 @@ theorem full_core (hS : SkaPokeLink) {s : SX} {pend : Noun} (hpend : JugOK pend)
     (hP : ∃ lib, InvB lib s.long) (sub f₁ f₂ : Noun) {q : Bell × LongB FinMap × JX FinMap Total.Regs × Noun}
     (hq : AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q)
     {p : Straight TM × SX}
-    (h : Workers.Step ({ s with long := q.2.1, jets := q.2.2.1 } : SX)
+    (h : Entries.Step ({ s with long := q.2.1, jets := q.2.2.1 } : SX)
       (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2)))) q.1 true p)
     (gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.full sub (C f₁ f₂))) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateFullF =
@@ -114,7 +114,7 @@ theorem full_core (hS : SkaPokeLink) {s : SX} {pend : Noun} (hpend : JugOK pend)
     (A 0) (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
     (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
     (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
-    (FinMap.toNoun FinMap.setNoun s.cache.rest.live) (FinMap.toNoun NeedOrd.toNoun s.cache.rest.plans)
+    (FinMap.toNoun FinMap.setNoun s.cache.rest.live) (FinMap.toNoun NeedOrd.toNoun s.cache.rest.shapes)
     key_empty ana_ska (plainArm_nock ska_plain ana) hs3 hget hnj
     mono_at (fun x => plainArm_nock mono_plain _) h2
     optimizeContext_opt (plainArm_nock opt_plain optimizeContext) h3

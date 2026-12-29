@@ -27,21 +27,21 @@ theorem row13_sock_normal : rowU base row13 = true := by kernel_rfl
 theorem row14_claim_checked : rowCl (store.vars base) table fuel base row14 = true := by kernel_rfl
 theorem row14_sock_normal : rowU base row14 = true := by kernel_rfl
 
-theorem row15_checked : rowOK (store.vars base) table fuel base row15 = true := by kernel_rfl
-theorem row15_claim_checked : rowCl (store.vars base) table fuel base row15 = true := by simp only [rowCl, row15_checked, Bool.or_true]
+theorem row15_claim_checked : rowCl (store.vars base) table fuel base row15 = true := by kernel_rfl
 theorem row15_sock_normal : rowU base row15 = true := by kernel_rfl
 
-theorem row16_claim_checked : rowCl (store.vars base) table fuel base row16 = true := by kernel_rfl
+theorem row16_checked : rowOK (store.vars base) table fuel base row16 = true := by kernel_rfl
+theorem row16_claim_checked : rowCl (store.vars base) table fuel base row16 = true := by simp only [rowCl, row16_checked, Bool.or_true]
 theorem row16_sock_normal : rowU base row16 = true := by kernel_rfl
 
-theorem row17_checked : rowOK (store.vars base) table fuel base row17 = true := by kernel_rfl
-theorem row17_claim_checked : rowCl (store.vars base) table fuel base row17 = true := by simp only [rowCl, row17_checked, Bool.or_true]
+theorem row17_claim_checked : rowCl (store.vars base) table fuel base row17 = true := by kernel_rfl
 theorem row17_sock_normal : rowU base row17 = true := by kernel_rfl
 
 theorem row18_claim_checked : rowCl (store.vars base) table fuel base row18 = true := by kernel_rfl
 theorem row18_sock_normal : rowU base row18 = true := by kernel_rfl
 
-theorem row19_claim_checked : rowCl (store.vars base) table fuel base row19 = true := by kernel_rfl
+theorem row19_checked : rowOK (store.vars base) table fuel base row19 = true := by kernel_rfl
+theorem row19_claim_checked : rowCl (store.vars base) table fuel base row19 = true := by simp only [rowCl, row19_checked, Bool.or_true]
 theorem row19_sock_normal : rowU base row19 = true := by kernel_rfl
 
 theorem row20_claim_checked : rowCl (store.vars base) table fuel base row20 = true := by kernel_rfl

@@ -1,18 +1,18 @@
 import proofs.Link.Poke.OptNock
 import proofs.Sound.Optimizer.OptArm
 import proofs.Sound.Optimizer.OptTopoOK
-import proofs.Sound.Workers.Cache
+import proofs.Sound.Nary.Cache
 
 /-!
-# The input to the worker pass
+# The input to the input trimming pass
 
-The worker pass runs between the two optimizer gates. Use the invariant
+The input trimming pass runs between the two optimizer gates. Use the invariant
 at the end of the iteration, before switch conversion, to justify every
 block lookup and jump arity check in the backward walk.
 -/
-namespace Formalization.Link.Workers
+namespace Formalization.Link.Entries
 open Nock SkaModel SkaModel.Opt SkaModel.Total SkaModel.TotOpt
-open SkaModel.Raw.RawStGenCheck Gate SkaModel.Worker
+open SkaModel.Raw.RawStGenCheck Gate SkaModel.Nary
 
 structure Optimized (s out : Straight TM) (topo : List Nat) : Prop where
   loop : ∃ fuel sfuel, optLoop fuel (passesH sfuel) fuel s = some out
@@ -46,4 +46,4 @@ theorem Optimized.scan {s out : Straight TM} {topo : List Nat}
     ∃ bl saw, walk l out.blocks topo.reverse HoonMap.empty [] = some (bl,saw) :=
   walk_total _ _ _ h.walkOK _ _
 
-end Formalization.Link.Workers
+end Formalization.Link.Entries

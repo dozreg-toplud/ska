@@ -2882,11 +2882,11 @@
 ::    do it in a fixed point loop, retrying shape collapses while accumulating
 ::    knowledge about the axes available outside of the branches.
 ::
-::    Each function admits a whole subject and at most one worker layout.
-::    +input-plan follows aliases and edits locally. A call can use the
-::    worker when its virtual pairs cover that layout or +fits-local can
-::    justify the remaining projections. Packed subjects enter whole.
-::    +workers removes dead inputs only after call choices are fixed.
+::    The mono entry takes the whole subject. The nary entry takes
+::    the parts described by +input-shape, which follows aliases and
+::    edits locally. A call can use it if the cells already held in parts
+::    suffice or +lay-fits-local justifies the remaining projections.
+::    +compile-nary removes dead inputs after call choices are fixed.
 ::
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 ::
@@ -3128,9 +3128,9 @@
       mono=(map bell straight)      ::  functions of their whole subject
       sccs=(map bell (set bell))    ::  strongly connected components
       inl=(map bell nomm)           ::  code with the small callees inlined
-      reads=(map bell need-ordered)
-      live=(map bell (set @uvre))   ::  original indices retained by each worker
-      plans=(map bell need-ordered) ::  layouts before argument pruning
+      sure=(map bell need-ordered)
+      live=(map bell (set @uvre))   ::  original indices retained by each nary entry
+      shapes=(map bell need-ordered) ::  layouts before argument pruning
   ==
 ::  Non-control-flow ops
 ::
@@ -3587,7 +3587,7 @@
     $(n q.n, u (use-val v (use-val a u)))
   ==
 ::
-++  input-plan
+++  input-shape
   |=  n=nomm
   ^-  need-ordered
   =/  [v=val-tree u=usage]  (use-nomm n 1 *usage)
@@ -3608,7 +3608,7 @@
   :-  $(a h, sib +(h))
   $(a +(h), sib h)
 ::
-++  offer-fits
+++  lay-fits
   |=  [v=lay n=need-ordered]
   ^-  ?
   ?@  -.n  &
@@ -3617,7 +3617,7 @@
 ::
 ::  The producer is open above this point. A missing split must
 ::  be justified by the callee's own first reads or known input.
-++  fits-local
+++  lay-fits-local
   |=  [v=lay t=need-ordered sur=need-ordered k=sock]
   ^-  ?
   ?@  -.t  &
@@ -3626,7 +3626,7 @@
       $(v +.v, t +.t, sur (tel-need-ord sur), k (tel:so k))
   ==
 ::
-++  worker-lay
+++  shape-to-lay
   |=  n=need-ordered
   ^-  lay
   ?@  -.n  %w
@@ -3646,8 +3646,8 @@
   =|  gen=line-short
   =.  cache.gen  cache
   =.  mode.gen  %run
-  =^  plan  gen  (~(worker-plan comp gen) func)
-  =/  input=lay  ?:(mono %w (worker-lay plan))
+  =^  shape  gen  (~(nary-shape comp gen) func)
+  =/  input=lay  ?:(mono %w (shape-to-lay shape))
   =^  nex=next  gen  (~(run comp gen) mono n [%done ~] ~ input)
   ?:  mono
     =^  [o=@uwoo sub=@uvre]  gen  (~(kerf comp gen) nex)
@@ -3656,7 +3656,7 @@
   ?>  ?=(^ less.func)
   ?>  =(~ args.then.nex)
   =/  o  there.then.nex
-  =^  ned=need  gen  (~(need-ord-alloc-regs comp gen) plan)
+  =^  ned=need  gen  (~(need-ord-alloc-regs comp gen) shape)
   =/  bak=baked  (bake-need ned less.func)
   =.  gen  (~(coerce-lazy comp gen) ned o laz.nex cape.less.func)
   =.  gen  ~(soft-done comp gen)
@@ -3790,7 +3790,7 @@
   |_  gen=line-short
   ++  run
     ~%  %comp-run  ..ride  ~
-    |=  [mono=? =nomm =goal region=(list @uxid) offer=lay]
+    |=  [mono=? =nomm =goal region=(list @uxid) sub-lay=lay]
     |^  ^-  [next _gen]
     ?-    nomm
         [^ *]
@@ -3903,14 +3903,14 @@
         ?:  hot-jet
           =^  t  gen  (callee-need b-callee)
           [[| t] gen]
-        =/  v  (lay-of p.nomm offer)
+        =/  v  (lay-of p.nomm sub-lay)
         ?@  v  [[& this+~] gen]
-        =^  t  gen  (worker-plan b-callee)
+        =^  t  gen  (nary-shape b-callee)
         ?@  -.t  [[& this+~] gen]
         =/  baked-t  (bake-need-ord t less.b-callee)
-        ?:  (offer-fits v t)  [[| baked-t] gen]
-        =^  sur  gen  (local-reads b-callee)
-        ?.  (fits-local v t sur less.b-callee)  [[& this+~] gen]
+        ?:  (lay-fits v t)  [[| baked-t] gen]
+        =^  sur  gen  (local-sure b-callee)
+        ?.  (lay-fits-local v t sur less.b-callee)  [[& this+~] gen]
         [[| baked-t] gen]
       ::  allocate registers
       ::
@@ -3924,10 +3924,10 @@
       ::
       =/  b-sur=need-ordered
         ?^  (biff rin ~(get by jets-hot))  [%none ~]
-        (~(gut by reads.cache.gen) b-callee none+~)
+        (~(gut by sure.cache.gen) b-callee none+~)
       ::
       =/  sof=?
-        ?&  |(hot-jet &(!whole !(offer-fits (lay-of p.nomm offer) b-ned)))
+        ?&  |(hot-jet &(!whole !(lay-fits (lay-of p.nomm sub-lay) b-ned)))
             !(cell-sound a.u.info.nomm b-ned)
             ?|  (need-soft b-ned b-sur less.b-callee)
                 (hinted p.nomm code.long-ska)
@@ -4161,7 +4161,7 @@
       (copy nex-cond lazy)
     ::
         [%7 *]
-      =^  nex  gen  $(nomm q.nomm, offer (lay-of p.nomm offer))
+      =^  nex  gen  $(nomm q.nomm, sub-lay (lay-of p.nomm sub-lay))
       $(nomm p.nomm, goal nex)
     ::
         [%10 *]
@@ -4483,10 +4483,10 @@
     |=  b-callee=bell
     ^-  need-ordered
     [%none ~]
-  ++  local-reads
+  ++  local-sure
     |=  who=bell
     ^-  [need-ordered _gen]
-    ?^  e=(~(get by reads.cache.gen) who)  [u.e gen]
+    ?^  e=(~(get by sure.cache.gen) who)  [u.e gen]
     ?>  ?=(^ less.who)
     =^  n  cache.gen  (inlined who long-ska jets-hot cache.gen)
     =/  loc  (comp long-ska jets-hot who)
@@ -4495,14 +4495,14 @@
     =.  cache.tmp  cache.gen
     =^  l=laze  tmp  (~(run-shape loc tmp) n [%done ~])
     =/  first-read  (sure-of sure.l cape.less.who)
-    [first-read gen(reads.cache (~(put by reads.cache.gen) who first-read))]
-  ++  worker-plan
+    [first-read gen(sure.cache (~(put by sure.cache.gen) who first-read))]
+  ++  nary-shape
     |=  who=bell
     ^-  [need-ordered _gen]
-    ?^  e=(~(get by plans.cache.gen) who)  [u.e gen]
+    ?^  e=(~(get by shapes.cache.gen) who)  [u.e gen]
     =^  n  cache.gen  (inlined who long-ska jets-hot cache.gen)
-    =/  t  (input-plan n)
-    [t gen(plans.cache (~(put by plans.cache.gen) who t))]
+    =/  t  (input-shape n)
+    [t gen(shapes.cache (~(put by shapes.cache.gen) who t))]
   ++  callee-need
     |=  b-callee=bell
     ^-  [need-ordered _gen]
@@ -4510,7 +4510,7 @@
     ?:  dropping  [this+~ gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b-callee)
     ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
-    =^  t  gen  (worker-plan b-callee)
+    =^  t  gen  (nary-shape b-callee)
     [(bake-need-ord t less.b-callee) gen]
   ::  The constant to push for a deferred %mean instead of its arm: the arm's
   ::  product, when +eval-finalized knows it from the sock of the bell and
@@ -9725,9 +9725,9 @@
   =.  out  (~(put by out) i.topo [par.b (weld bod body.node) fin.node])
   $(topo t.topo)
 ::
-::  Worker calls, including deferred traces. Driver operands have a fixed ABI.
+::  Nary calls, including deferred traces. Driver operands have a fixed ABI.
 ::
-++  worker-edges
+++  nary-edges
   |=  s=straight
   ^-  (list bell)
   %-  zing
@@ -9754,7 +9754,7 @@
   ?.  (~(has in used) i.rs)  rest
   [i.xs rest]
 ::
-::  A worker input is a tree of %this and baked %none. Renumber leaves
+::  A nary input is a tree of %this and baked %none. Renumber leaves
 ::  in exactly the order used by +flatten-need.
 ::
 ++  cut-input
@@ -9776,7 +9776,7 @@
 ::  With destinations frozen, liveness flows backwards through the SSA graph.
 ::  Blocks are acyclic. Visit a join before any of its predecessors.
 ::
-++  trim-worker
+++  trim-inputs
   |=  [s=straight live=(map bell (set @uvre)) mono=?]
   ^-  [(set @uvre) straight]
   =/  actuals
@@ -10005,7 +10005,7 @@
 ::  Collect uncached split destinations with the original, untrimmed
 ::  layouts. Each has one body. No caller contributes to its signature.
 ::
-++  workers
+++  compile-nary
   |=  todo=(list bell)
   ^-  _cache.state
   =|  raw=(map bell straight)
@@ -10023,7 +10023,7 @@
     =/  b  i.queue
     =.  pending  (~(del in pending) b)
     =/  [used=(set @uvre) s=straight]
-      (trim-worker (~(got by raw) b) live.cache.state |)
+      (trim-inputs (~(got by raw) b) live.cache.state |)
     =.  nary.cache.state  (~(put by nary.cache.state) b s)
     ?:  =(used (~(got by live.cache.state) b))  $(queue t.queue)
     =.  live.cache.state  (~(put by live.cache.state) b used)
@@ -10037,7 +10037,7 @@
     %-  compile-body
     [b [code jets calls]:long-ska.state jets-hot.state cache.state |]
   =.  s  (optimize-ssa s)
-  =/  kids  (worker-edges s)
+  =/  kids  (nary-edges s)
   =.  rev  (roll kids |=([k=bell acc=_rev] (~(put ju acc) k b)))
   =.  live.cache.state  (~(put by live.cache.state) b ~)
   $(todo (weld kids t.todo), raw (~(put by raw) b s), order [b order])
@@ -10050,14 +10050,14 @@
     %-  compile-body
     [b [code jets calls]:long-ska.state jets-hot.state cache.state &]
   =.  s  (optimize-ssa s)
-  =.  cache.state  (workers (worker-edges s))
-  =.  s  +:(trim-worker s live.cache.state &)
+  =.  cache.state  (compile-nary (nary-edges s))
+  =.  s  +:(trim-inputs s live.cache.state &)
   [s cache.state(mono (~(put by mono.cache.state) b s))]
 ::
 ++  compiled-nary
   |=  b=bell
   ^-  [straight _cache.state]
-  =.  cache.state  (workers ~[b])
+  =.  cache.state  (compile-nary ~[b])
   [(~(got by nary.cache.state) b) cache.state]
 --
 ::
@@ -10104,12 +10104,12 @@
       inl.cache.state
         (~(rep in stale) |=([b=bell m=_inl.cache.state] (~(del by m) b)))
     ::
-      plans.cache.state
-        (~(rep in stale) |=([b=bell m=_plans.cache.state] (~(del by m) b)))
+      shapes.cache.state
+        (~(rep in stale) |=([b=bell m=_shapes.cache.state] (~(del by m) b)))
       live.cache.state
         (~(rep in stale) |=([b=bell m=_live.cache.state] (~(del by m) b)))
-      reads.cache.state
-        (~(rep in stale) |=([b=bell m=_reads.cache.state] (~(del by m) b)))
+      sure.cache.state
+        (~(rep in stale) |=([b=bell m=_sure.cache.state] (~(del by m) b)))
     ==
   ::
       %fast
@@ -10145,9 +10145,9 @@
     =?  nary.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     =?  mono.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     =?  inl.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
-    =?  plans.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
+    =?  shapes.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     =?  live.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
-    =?  reads.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
+    =?  sure.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     ::
     [~ ..poke]
   ::

@@ -8,7 +8,7 @@ The scripts in `proofs/generated/tools/gen/` are listed in `MANIFEST.tsv`. The r
 Generated tables link most compiler arms to their Lean models. The proofs that follow the
 Hoon line by line need smaller pieces of Nock. These proofs cover the baking phase of
 `+ska-poke`, the loop over strongly connected classes inside it, the gate `+register-fast`,
-and the worker links described below.
+and the entry links described below.
 
 A proof by hand cannot work on the formula as one noun. The second half of `+ska-poke` is a formula of
 1,120 cells, and a statement about "the fifth push of this formula" would have to spell that push out. So
@@ -40,15 +40,15 @@ the traps and the gates of the loop the same way. When the compiler changes and 
 the scripts run again and write the new parts. If an arm has changed its shape, the script that cuts it
 stops with an error, which is the signal that the proof by hand has to be looked at.
 
-## 3. Worker proofs
+## 3. Entry proofs
 
-`workercut.py` writes `GateCut.lean` and `WorkerCut.lean`. It starts at the arm named by a Hoon
+`entrycut.py` writes `GateCut.lean` and `EntryCut.lean`. It starts at the arm named by a Hoon
 path and follows Nock constructors with `nouns.grab`. For example, `in` takes the continuation
 of a push and `then` takes the continuation of a composition. The generator checks the opcode
 at each step. A part listed in `using` must occur in the enclosing formula. The generator
 writes its Lean name in place of that subtree so the proof can unfold one part at a time.
 
-`workeraxes.py` writes `WorkerAxes.lean`. It reads gate shapes from the pill and derives
+`entryaxes.py` writes `EntryAxes.lean`. It reads gate shapes from the pill and derives
 relative core positions from the arm table. The data layouts in `fields` correspond to the
 Lean encoders. Update them if those encoders change. The slot lemmas check the layouts.
 For named arms, use `armtab.«path».bax` or `.cax` from `Pill/Arms.lean` directly.

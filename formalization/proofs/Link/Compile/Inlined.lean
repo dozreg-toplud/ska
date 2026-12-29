@@ -79,7 +79,7 @@ theorem inl_cacheNoun_eta (c : PokeM.Cache FinMap Raw.RawStGenCheck.TM (CRX FinM
     C (FinMap.toNoun Straight.toNoun c.nary) (C (FinMap.toNoun Straight.toNoun c.mono)
       (C (FinMap.toNoun FinMap.setNoun c.sccs)
         (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (C (FinMap.toNoun NeedOrd.toNoun c.rest.sure)
-          (C (FinMap.toNoun FinMap.setNoun c.rest.live) (FinMap.toNoun NeedOrd.toNoun c.rest.plans)))))) = Frame.cacheNoun c :=
+          (C (FinMap.toNoun FinMap.setNoun c.rest.live) (FinMap.toNoun NeedOrd.toNoun c.rest.shapes)))))) = Frame.cacheNoun c :=
   rfl
 
 /-- An induction hypothesis of `inlWalkN` over a pair whose nomm it does not read. -/

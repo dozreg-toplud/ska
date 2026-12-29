@@ -38,12 +38,12 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem formula0_fold : (C (A 6) x421) = formula0 := rfl
-theorem formula1_fold : (C (A 6) x35) = formula1 := rfl
-theorem formula2_fold : (C (A 8) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 1) (C (A 6) x35)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula2 := rfl
-theorem formula3_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 1016)))) x424)))) = formula3 := rfl
-theorem formula4_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) x425)) x431)))) = formula4 := rfl
-theorem formula5_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) x425)) x431))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = formula5 := rfl
+theorem formula0_fold : (C (A 6) x414) = formula0 := rfl
+theorem formula1_fold : (C (A 6) x18) = formula1 := rfl
+theorem formula2_fold : (C (A 8) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 1) (C (A 6) x18)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula2 := rfl
+theorem formula3_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 1016)))) x417)))) = formula3 := rfl
+theorem formula4_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) x418)) x424)))) = formula4 := rfl
+theorem formula5_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) x418)) x424))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = formula5 := rfl
 theorem formula2_fold_nested : (C (A 8) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 1) formula1) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula2 := rfl
 theorem formula5_fold_nested : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) formula4) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = formula5 := rfl
 

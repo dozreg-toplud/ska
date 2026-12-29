@@ -3,7 +3,7 @@ import proofs.Link.RunShape.Door
 namespace Formalization.Link.Shape
 open Nock Pill Hoon SkaModel Compiler Gate
 open SkaModel.Comp SkaModel.Ana SkaModel.Glue SkaModel.Raw.RawStGenCheck
-open SkaModel.Worker Workers.Coerce Workers.Body SkaModel.Frame SkaModel.Bake SkaModel.Total
+open SkaModel.Nary Entries.Coerce Entries.Body SkaModel.Frame SkaModel.Bake SkaModel.Total
 noncomputable section
 
 def noChange (c : CacheX) (_ : List Unit) (d : CacheX) := d = c
@@ -44,7 +44,7 @@ theorem leaf : LeafS libP battery (pay ls caller) dropGen HoonMap.empty HoonMap.
 theorem run_drop (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend b : Noun)
     (n : Nomm) (goal : GoalS LS) (s : RSt LS) (c : CacheX) {r : Laze LS × RSt LS}
     (h : runShape (dropEnv (codeTabOf L.code)) n goal s = some r) :
-    Workers.returns rsFol (C n.toNoun (goalSNoun goal))
+    Entries.returns rsFol (C n.toNoun (goalSNoun goal))
       (doorS battery (pay (args L j pend) b) dropGen HoonMap.empty HoonMap.empty s c)
       (C (lazeNoun r.1) (genShNoun dropGen HoonMap.empty HoonMap.empty (cacheNoun c) r.2)) := by
   have hw := walk_all (door_ok L j pend b) steady (constant _) (leaf _ _)

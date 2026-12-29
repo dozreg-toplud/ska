@@ -357,7 +357,7 @@
     trap=dict(of='s6/comp/$/run/$', name='trap', res='next',
               vars=[('mono', '?'), ('nomm', 'nomm'), ('goal', 'goal'), ('region', '(list @uxid)')],
               fix={'mono': 'false'},
-              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} {fol}) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} (C {region} offerN)))) {door}))'),
+              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} {fol}) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} (C {region} layN)))) {door}))'),
     cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd nomm goal region)',
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],

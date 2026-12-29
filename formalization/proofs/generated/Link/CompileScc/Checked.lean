@@ -3,7 +3,7 @@ import proofs.generated.Link.CompileScc.Table
 /-
 The checks of this table, each by the kernel running the checker: `table_socks_normal` (every row has a normal sock over the
 store), `table_claims_checked` or `table_checked` (the rows pass the checker) and `rowN_checked` for the rows of the listed arms.
-Arms: s6/scc-of/$ s3/compiled-nary/$ s3/compiled-mono/$ s3/workers/$ s6/compile-body/$ (firstfact.py --alone).
+Arms: s6/scc-of/$ s3/compiled-nary/$ s3/compiled-mono/$ s3/compile-nary/$ s6/compile-body/$ (firstfact.py --alone).
 Written by the link script proofs/generated/tools/linkgen/firstfact.py from the dump of the compiler's analysis of itself
 (pill/skadump.jam) and the certificates that check.py found for it; do not edit.
 -/
