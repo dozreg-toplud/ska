@@ -1,18 +1,28 @@
 name: formalization
 
-#  The proof of formalization/, from the committed files alone: the pill
-#  in core/Pill.lean is the pill file, and `lake build proofs.Top.Full`
-#  ends with `ska_full` on the three standard axioms.
+#  Two jobs, side by side.
+#
+#  proof: the proof of formalization/, from the committed files alone:
+#  the pill in core/Pill.lean is the pill file, and
+#  `lake build proofs.Top.Full` ends with `ska_full` on the three
+#  standard axioms.
+#
+#  pill: the pill file is the pill of the desk: a fake ship of
+#  urbit/vere's master and urbit/urbit's master, the desk committed
+#  to it, `+ska!steel-pill` run, and the product is
+#  formalization/pill/steel.pill byte for byte.
 #
 on:
   push:
     branches: [master]
     paths:
+      - 'desk/**'
       - 'formalization/**'
       - '.github/workflows/formalization.yml'
   pull_request:
     branches: [master]
     paths:
+      - 'desk/**'
       - 'formalization/**'
       - '.github/workflows/formalization.yml'
   workflow_dispatch:
@@ -22,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  proof:
     name: lake build proofs.Top.Full
     runs-on: ubuntu-latest
     timeout-minutes: 330
@@ -34,7 +44,7 @@ jobs:
       #  files built at a time; the runner has 4 CPUs and 16 GB
       LEAN_NUM_THREADS: 4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
 
@@ -52,7 +62,7 @@ jobs:
       #  what an earlier run built: lake goes by the hash of a file, so a
       #  build that starts from another commit's files is still right
       #
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: formalization/.lake
           key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ github.sha }}
@@ -80,3 +90,123 @@ jobs:
           echo "memory in use, the most: $(sort -n "$RUNNER_TEMP/used.txt" | tail -1) MB of $(free -m | awk '/^Mem:/ {print $2}') MB"
           du -sh .lake || true
           df -h . | tail -1
+
+  pill:
+    name: steel pill on a fake ship
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      #  both of zig's cache directories, which is what is cached below
+      ZIG_CACHE: ${{ github.workspace }}/vere/.zig-cache
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: urbit/urbit, master
+        uses: actions/checkout@v7
+        with:
+          repository: urbit/urbit
+          ref: master
+          path: urbit
+
+      #  of the pills of urbit/urbit only the one the ship boots from
+      #
+      - name: The brass pill
+        working-directory: urbit
+        run: |
+          git rev-parse HEAD
+          git lfs pull --include bin/brass.pill ||
+            curl -sSfL -o bin/brass.pill "https://github.com/urbit/urbit/raw/$(git rev-parse HEAD)/bin/brass.pill"
+          sha256sum bin/brass.pill
+          #  the pill and not its pointer
+          test "$(wc -c < bin/brass.pill)" -gt 1000000
+
+      - name: urbit/vere, master
+        uses: actions/checkout@v7
+        with:
+          repository: urbit/vere
+          ref: master
+          path: vere
+
+      #  zig and its cache as in the workflows of urbit/vere
+      #  (.github/actions/zig there, which has the reasons): setup-zig's
+      #  own cache is off, and the cache is that of the dependencies,
+      #  keyed by them, saved once and read until they change.
+      #
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.2
+          use-cache: false
+
+      - id: key
+        run: echo "key=zig-0.15.2-linux-${{ hashFiles('vere/ext/**', 'vere/build.zig.zon', 'vere/pkg/*/build.zig.zon') }}" >> "$GITHUB_OUTPUT"
+
+      - id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: vere/.zig-cache
+          key: ${{ steps.key.outputs.key }}
+
+      #  the dependencies come from several hosts, and one failed
+      #  download loses the job: fetch them first, and try again
+      #
+      - name: Fetch dependencies
+        working-directory: vere
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if zig build --fetch=all --cache-dir "$ZIG_CACHE" --global-cache-dir "$ZIG_CACHE"; then exit 0; fi
+            echo "fetch failed, attempt $i" >&2
+            sleep 20
+          done
+          echo "::error title=dependencies did not download::six attempts"
+          exit 1
+
+      - name: Build vere
+        working-directory: vere
+        run: |
+          git rev-parse HEAD
+          zig build -Dtarget=x86_64-linux-musl -Doptimize=ReleaseFast \
+            --cache-dir "$ZIG_CACHE" --global-cache-dir "$ZIG_CACHE" --summary all
+          zig-out/x86_64-linux-musl/urbit --version | head -n 1
+
+      - name: Save build cache
+        if: ${{ steps.restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: vere/.zig-cache
+          key: ${{ steps.key.outputs.key }}
+
+      #  swap and memory overcommit, which mapping a loom needs
+      #  (.github/actions/loom-host of urbit/vere)
+      #
+      - name: Prepare the host for the loom
+        run: |
+          export SWAP_FILE=$(swapon --show=NAME | tail -n 1)
+          if test -z "${SWAP_FILE}"; then
+              export SWAP_FILE=/swapfile
+          else
+              sudo swapoff -a
+              sudo rm "${SWAP_FILE}"
+          fi
+          sudo fallocate -l 10G "${SWAP_FILE}"
+          sudo chmod 600 "${SWAP_FILE}"
+          sudo mkswap "${SWAP_FILE}"
+          sudo swapon "${SWAP_FILE}"
+          sudo sysctl -w vm.overcommit_memory=1
+          free -h
+
+      - name: Build the pill on a fake ship
+        run: |
+          SECONDS=0
+          formalization/proofs/generated/tools/pillarms/steelship.sh \
+            vere/zig-out/x86_64-linux-musl/urbit urbit "$RUNNER_TEMP/steel.pill"
+          echo "the ship and the generator: $SECONDS s"
+
+      - name: The pill of the ship is pill/steel.pill
+        run: |
+          sha256sum "$RUNNER_TEMP/steel.pill" formalization/pill/steel.pill
+          cmp "$RUNNER_TEMP/steel.pill" formalization/pill/steel.pill
