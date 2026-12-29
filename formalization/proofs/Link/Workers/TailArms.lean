@@ -12,30 +12,30 @@ noncomputable section
 set_option maxRecDepth 32000
 set_option maxHeartbeats 2400000
 
-def bondArm := (slot? 7916 battery).getD (A 0)
-theorem bond_at (d : Noun) : slot? 12012 (C battery d) = some bondArm := by
-  have h : slot? 7916 battery = some bondArm := by unfold bondArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def bondArm := (slot? armtab.«s6/comp/$/soft-bond».bax battery).getD (A 0)
+theorem bond_at (d : Noun) : slot? armtab.«s6/comp/$/soft-bond».cax (C battery d) = some bondArm := by
+  have h : slot? armtab.«s6/comp/$/soft-bond».bax battery = some bondArm := by unfold bondArm battery; kernel_rfl
+  exact h
 def bondFol := plainBody bondArm
 theorem bond_gate (d : Noun) : nock d bondArm = some (C bondFol (C (plainBunt bondArm) d)) := by
   apply plainArm_nock
   unfold PlainArm plainBody plainBunt bondArm battery
   kernel_rfl
 
-def pastArm := (slot? 63486 battery).getD (A 0)
-theorem past_at (d : Noun) : slot? 96254 (C battery d) = some pastArm := by
-  have h : slot? 63486 battery = some pastArm := by unfold pastArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def pastArm := (slot? armtab.«s6/comp/$/past».bax battery).getD (A 0)
+theorem past_at (d : Noun) : slot? armtab.«s6/comp/$/past».cax (C battery d) = some pastArm := by
+  have h : slot? armtab.«s6/comp/$/past».bax battery = some pastArm := by unfold pastArm battery; kernel_rfl
+  exact h
 def pastFol := plainBody pastArm
 theorem past_gate (d : Noun) : nock d pastArm = some (C pastFol (C (plainBunt pastArm) d)) := by
   apply plainArm_nock
   unfold PlainArm plainBody plainBunt pastArm battery
   kernel_rfl
 
-def copyArm := (slot? 2011006 battery).getD (A 0)
-theorem copy_at (d : Noun) : slot? 3059582 (C battery d) = some copyArm := by
-  have h : slot? 2011006 battery = some copyArm := by unfold copyArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def copyArm := (slot? armtab.«s6/comp/$/copy».bax battery).getD (A 0)
+theorem copy_at (d : Noun) : slot? armtab.«s6/comp/$/copy».cax (C battery d) = some copyArm := by
+  have h : slot? armtab.«s6/comp/$/copy».bax battery = some copyArm := by unfold copyArm battery; kernel_rfl
+  exact h
 def copyFol := fastBody copyArm
 theorem copy_gate (d : Noun) : nock d copyArm = some (C copyFol (C (fastBunt copyArm) d)) := by
   apply fastArm_nock

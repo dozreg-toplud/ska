@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.generated.Link.RunTrap.SecondFact.s6_comp_run_0_both_n0
 import proofs.Link.Workers.Dispatch
 
@@ -43,14 +44,14 @@ theorem fits_run (g : GenSf TM) (ca ls b : Noun) (hd : g.g.drop = false) :
   rw [hd]
   prove_fits
 
-theorem calls_at (L j pend b) : slot? 3262 (pay (args L j pend) b) = some (FinMap.toNoun Ring.toNoun j.cole) := by
-  simp [pay,args,jetsNoun,nock_exec]
+theorem calls_at (L j pend b) : slot? WorkerAxis.payCole (pay (args L j pend) b) = some (FinMap.toNoun Ring.toNoun j.cole) := by
+  simp [WorkerAxis.payCole, pay,args,jetsNoun,nock_exec]
 
-theorem code_at (L j pend b) : slot? 24 (pay (args L j pend) b) = some (codeTabNoun (codeTabOf L.code)) := by
-  simp [pay,args,nock_exec,codeNoun_tab]
+theorem code_at (L j pend b) : slot? WorkerAxis.payCode (pay (args L j pend) b) = some (codeTabNoun (codeTabOf L.code)) := by
+  simp [WorkerAxis.payCode, pay,args,nock_exec,codeNoun_tab]
 
-theorem lib_at (ls b) : slot? 255 (pay ls b) = some Pill.lib := by
-  simp [pay,nock_exec]
+theorem lib_at (ls b) : slot? WorkerAxis.payLib (pay ls b) = some Pill.lib := by
+  simp [WorkerAxis.payLib, pay,nock_exec]
 
 theorem Valid.less (hL : Valid L) (b m) (h : (codeTabOf L.code).nomm b = some m) : b.less ≠ Sock.void :=
   scan_less hL.inv b m (Shape.codeTab_nomm _ ▸ h)

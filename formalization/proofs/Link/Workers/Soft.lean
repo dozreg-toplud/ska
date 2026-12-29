@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.Decision
 
 namespace Formalization.Link.Workers.Run
@@ -8,15 +9,9 @@ noncomputable section
 set_option maxRecDepth 32000
 set_option maxHeartbeats 2400000
 
-def sureBody : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 92) (C (A 0) (A 536870911)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 126)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 536870911)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 131066))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 536870911)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 67100638))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 261982)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736302) (A 0))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736302) (A 0))))))))))
-
-def softBody : Noun :=
-  (C (A 6) (C (C (A 6) (C (C (A 0) (A 62)) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 0) (A 60)) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 1372) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 191222) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65514)) (C (A 0) (A 65519)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 5982) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1048255)) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 5461) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 125)) (C (C (A 0) (A 6)) (C (A 0) (A 1048252))))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 24412) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65514)) (C (A 0) (A 262136)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 24412) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 131030)) (C (A 0) (A 262136)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1)))))
-
-def hintedArm := (slot? 24412 compileSccContext).getD (A 0)
+def hintedArm := (slot? armtab.«s6/hinted».cax compileSccContext).getD (A 0)
 def hintedFol := fastBody hintedArm
-theorem hinted_at : slot? 24412 compileSccContext = some hintedArm := by
+theorem hinted_at : slot? armtab.«s6/hinted».cax compileSccContext = some hintedArm := by
   unfold hintedArm compileSccContext; kernel_rfl
 theorem hinted_gate : nock compileSccContext hintedArm =
     some (C hintedFol (C (fastBunt hintedArm) compileSccContext)) := by

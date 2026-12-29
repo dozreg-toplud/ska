@@ -1,3 +1,5 @@
+import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Model.Ska.WorkerCoerce
 import proofs.Link.Workers.Workers
 import proofs.generated.Link.CoerceLazy.SecondFact.s6_comp_coerce_sure_1_plain_label
@@ -21,15 +23,13 @@ def door (g : GenSf TM) (ca ls b : Noun) := C battery (C (state g ca) (pay ls b)
 
 variable (g : GenSf TM) (ca ls b : Noun)
 
-theorem layer₂ : slot? 262143 (pay ls b) = some layer2 := by
-  have h : slot? 65535 compileSccContext = some layer2 := by kernel_rfl
-  rw [← h]
-  simp [pay,slot?,axisPath,axisPathFuel,slotAtPath]
+theorem layer₂ : slot? WorkerAxis.payLayer2 (pay ls b) = some layer2 := by
+  have h : slot? WorkerAxis.kToLayer2 compileSccContext = some layer2 := by kernel_rfl
+  exact h
 
-theorem layer₁ : slot? 524287 (pay ls b) = some layer1 := by
-  have h : slot? 131071 compileSccContext = some layer1 := by kernel_rfl
-  rw [← h]
-  simp [pay,slot?,axisPath,axisPathFuel,slotAtPath]
+theorem layer₁ : slot? WorkerAxis.payLayer1 (pay ls b) = some layer1 := by
+  have h : slot? WorkerAxis.kToLayer1 compileSccContext = some layer1 := by kernel_rfl
+  exact h
 
 theorem fitsLoop (h : g.g.drop = false) :
     fits Gen.CoerceLazy.store Gen.CoerceLazy.coerce_sure_sureloopn_context (door g ca ls b) := by
@@ -89,12 +89,12 @@ theorem old (hd : g.g.drop = false) (hx : x ≠ 0)
 
 def sc := Gen.WorkerCons.formula2
 def add := Gen.CoerceLazy.formula11
-def scArm := (slot? 60 battery).getD (A 0)
-def addArm := (slot? 62847 battery).getD (A 0)
+def scArm := (slot? armtab.«s6/comp/$/soft-cons».bax battery).getD (A 0)
+def addArm := (slot? armtab.«s6/comp/$/add-ops».bax battery).getD (A 0)
 
-theorem sc_at (d : Noun) : slot? 92 (C battery d) = some scArm := by
-  have h : slot? 60 battery = some scArm := by unfold scArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem sc_at (d : Noun) : slot? armtab.«s6/comp/$/soft-cons».cax (C battery d) = some scArm := by
+  have h : slot? armtab.«s6/comp/$/soft-cons».bax battery = some scArm := by unfold scArm battery; kernel_rfl
+  exact h
 
 theorem sc_gate (d : Noun) : nock d scArm = some (C sc (C (plainBunt scArm) d)) := by
   have hp : PlainArm scArm := by unfold PlainArm plainBunt plainBody scArm battery; kernel_rfl
@@ -110,9 +110,9 @@ theorem sc_run (hd : g.g.drop = false) {ops r G}
     hd (layer₂ ls b) (layer₁ ls b) _ h (A 0) []
   exact nock_of_minkR H
 
-theorem add_at (d : Noun) : slot? 95615 (C battery d) = some addArm := by
-  have h : slot? 62847 battery = some addArm := by unfold addArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem add_at (d : Noun) : slot? armtab.«s6/comp/$/add-ops».cax (C battery d) = some addArm := by
+  have h : slot? armtab.«s6/comp/$/add-ops».bax battery = some addArm := by unfold addArm battery; kernel_rfl
+  exact h
 
 theorem add_gate (d : Noun) : nock d addArm = some (C add (C (fastBunt addArm) d)) := by
   have hp : FastArm addArm := by unfold FastArm fastBunt fastBody addArm battery; kernel_rfl
@@ -126,9 +126,6 @@ theorem add_run (hd : g.g.drop = false) {ops o G}
   exact nock_of_minkR («s6/comp/$/add-ops».link libP (bat := battery)
     (fr := softFrame g.soft g.sofp ca (A 0)) g.g (fitsAdd g ca ls b hd) o ops hd
     (layer₂ ls b) ((),G) h (A 0) [])
-
-def loopBody : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 1) (A 3)) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 62)))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 0) (A 250)) (C (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 4294967295)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1014)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))) (C (A 0) (A 503))))))))) (C (A 0) (A 1))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 8184)))) (C (C (A 11) (C (C (A 1851876717) (C (A 1) (A 2057427070488563480409969549402476))) (C (A 0) (A 0)))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 8184)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 248)))) (C (C (A 0) (A 8190)) (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 8) (C (C (A 8) (C (C (A 0) (A 246)) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 0) (A 508)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))) (C (A 1) (C (A 1701736302) (A 0)))))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))))))))))))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 1022))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 23893) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 506)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 32766) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65530)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))))))) (C (A 8) (C (C (A 9) (C (A 2750) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32762)) (C (C (A 0) (A 506)) (C (C (A 0) (A 6)) (C (A 0) (A 1015)))))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 0)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 8184)))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 510))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 23893) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 16377)) (C (A 0) (A 252)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 16382) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32762)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))))))) (C (A 8) (C (C (A 9) (C (A 2750) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 16378)) (C (C (A 0) (A 16377)) (C (C (A 0) (A 252)) (C (A 0) (A 30)))))) (C (A 0) (A 2))))))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 8184))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 248)))) (C (C (A 0) (A 8190)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 248)))) (C (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 510)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 374) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 252))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 8184))) (C (A 10) (C (C (A 60) (C (A 0) (A 1998))) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2))))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 8185))) (C (A 10) (C (C (A 60) (C (A 0) (A 1999))) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3))))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3)))))))))))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 248))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 92) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8188)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1) (A 0)))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 16382) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 4)))) (C (C (A 7) (C (C (A 10) (C (C (A 16382) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (C (A 1) (A 1752461154)) (C (C (A 0) (A 11)) (C (A 0) (A 8188))))) (C (A 0) (A 7))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1022)) (C (A 0) (A 26)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 0))))))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 1) (C (A 1701736302) (A 0)))) (C (A 0) (A 3))))))))) (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 8184))) (C (A 10) (C (C (A 60) (C (A 0) (A 248))) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2))))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 8185))) (C (A 10) (C (C (A 60) (C (A 0) (A 249))) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3))))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))))))))))))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 8184))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 248)))) (C (C (A 0) (A 8190)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 248)))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 16370)) (C (A 0) (A 249)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 510)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 7761773)) (C (C (A 0) (A 16370)) (C (A 0) (A 249)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 248)))) (C (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 510)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 1531382) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 32754)) (C (A 0) (A 252)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 3) (C (A 0) (A 248))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 510))) (C (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 24542) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65510)) (C (A 0) (A 504)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 24542) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65511)) (C (A 0) (A 505)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 2750) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 16378)) (C (C (A 0) (A 32754)) (C (C (A 0) (A 252)) (C (A 0) (A 30)))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 32742))) (C (A 10) (C (C (A 60) (C (A 0) (A 248))) (C (A 10) (C (C (A 14) (C (C (A 1) (A 0)) (C (C (A 0) (A 16370)) (C (C (A 1) (A 2)) (C (A 0) (A 14)))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 32743))) (C (A 10) (C (C (A 60) (C (A 0) (A 249))) (C (A 10) (C (C (A 14) (C (C (A 1) (A 0)) (C (C (A 0) (A 16370)) (C (C (A 1) (A 3)) (C (A 0) (A 14)))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))))))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 248))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 16370)) (C (A 0) (A 498)))) (C (C (A 0) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 510))) (C (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 24542) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65510)) (C (A 0) (A 2022)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 24542) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 65511)) (C (A 0) (A 2023)))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 2750) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 16378)) (C (C (A 0) (A 32754)) (C (C (A 0) (A 252)) (C (A 0) (A 30)))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 8) (C (C (A 9) (C (A 95615) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 510)) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 7761773)) (C (C (A 0) (A 16370)) (C (A 0) (A 498)))) (C (A 1) (A 0))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 32742))) (C (A 10) (C (C (A 60) (C (A 0) (A 998))) (C (A 10) (C (C (A 14) (C (C (A 1) (A 0)) (C (C (A 0) (A 16370)) (C (C (A 1) (A 2)) (C (A 0) (A 14)))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 2044) (C (A 0) (A 32743))) (C (A 10) (C (C (A 60) (C (A 0) (A 999))) (C (A 10) (C (C (A 14) (C (C (A 1) (A 0)) (C (C (A 0) (A 16370)) (C (C (A 1) (A 3)) (C (A 0) (A 14)))))) (C (A 10) (C (C (A 6) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 510)))) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 3))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
 theorem loop_eq : formula34 = loopBody := by unfold loopBody; kernel_rfl
 
@@ -150,10 +147,10 @@ theorem recreate {p q : Need} {ops r G G'} (hd : g.g.drop = false)
     simp [nock_exec,needNoun,Tag.this,Tag.both,needNoun_wut,atom_ne_needNoun,
       sc_at,sc_gate,hc,hr,add_at,add_gate,had]
 
-def laxArm := (slot? 246 battery).getD (A 0)
-theorem lax_at (d : Noun) : slot? 374 (C battery d) = some laxArm := by
-  have h : slot? 246 battery = some laxArm := by unfold laxArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def laxArm := (slot? armtab.«s6/comp/$/lax-parts».bax battery).getD (A 0)
+theorem lax_at (d : Noun) : slot? armtab.«s6/comp/$/lax-parts».cax (C battery d) = some laxArm := by
+  have h : slot? armtab.«s6/comp/$/lax-parts».bax battery = some laxArm := by unfold laxArm battery; kernel_rfl
+  exact h
 
 theorem lax_gate (d : Noun) : nock d laxArm = some (C (plainBody laxArm) (C (plainBunt laxArm) d)) := by
   apply plainArm_nock
@@ -163,14 +160,12 @@ theorem lax_gate (d : Noun) : nock d laxArm = some (C (plainBody laxArm) (C (pla
 theorem lax_run (d : Noun) (i j : Nat) (u v : Noun) :
     nock (C (plainBody laxArm) (C (C (A 7889260) (C (A i) (C (A j) (C u v)))) d)) (plainBody laxArm) =
       some (listNoun Pole.toNoun (laxPartsOps i j)) := by
-  have e : plainBody laxArm = C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 12))))
-    (C (C (C (C (A 1) (A 7171433)) (C (C (A 1) (A 1)) (C (A 0) (A 26))))
-      (C (C (C (A 1) (A 7171433)) (C (C (A 1) (A 0)) (C (A 0) (A 54)))) (C (A 1) (A 0))))
-        (C (A 0) (A 0)))) := by unfold plainBody laxArm battery; kernel_rfl
+  have e : plainBody laxArm = laxBody := by
+    unfold plainBody laxArm battery laxBody; kernel_rfl
   rw [e]
-  simp [nock_exec,laxParts_fold]
+  simp [laxBody,nock_exec,laxParts_fold]
 
-theorem layerCtx : slot? 131071 compileSccContext = some layer1 := by kernel_rfl
+theorem layerCtx : slot? WorkerAxis.kToLayer1 compileSccContext = some layer1 := by kernel_rfl
 
 theorem parts {p q u v : Need} {g₁ : GenSf TM} (hx : 1 ≤ x)
     (hp : Run e (xDown e.sof x 2) p u g g₁)

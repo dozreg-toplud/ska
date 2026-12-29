@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.ColdCache
 import proofs.Link.Workers.Discovery
 
@@ -9,24 +10,20 @@ noncomputable section
 set_option maxRecDepth 30000
 set_option maxHeartbeats 2000000
 
-def calleeBody : Noun :=
-  (C (A 6) (C (C (A 9) (C (A 12026) (C (A 0) (A 7)))) (C (C (C (A 1) (C (A 1936287860) (A 0))) (C (A 0) (A 30))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 4194303)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 130238))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 92) (C (A 0) (A 8388607)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8388607)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 2042))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 47870) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (A 8) (C (C (A 9) (C (A 5596) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 252)))) (C (A 0) (A 2)))))))) (C (A 0) (A 254))))))))))) (C (C (A 0) (A 5)) (C (A 0) (A 126)))))))))))))
-
-def calleeArm := (slot? 8056814 battery).getD (A 0)
+def calleeArm := (slot? armtab.«s6/comp/$/callee-need».bax battery).getD (A 0)
 def calleeFol := plainBody calleeArm
 
 theorem callee_eq : calleeFol = calleeBody := by
   unfold calleeFol plainBody calleeArm battery calleeBody
   kernel_rfl
 
-def dropping := C (A 5) (C (C (A 1) (A 1886351972)) (C (A 0) (A 110)))
-theorem dropping_at (d : Noun) : slot? 12026 (C battery d) = some dropping := by
-  have h : slot? 7930 battery = some dropping := by unfold battery dropping; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem dropping_at (d : Noun) : slot? armtab.«s6/comp/$/dropping».cax (C battery d) = some dropping := by
+  have h : slot? armtab.«s6/comp/$/dropping».bax battery = some dropping := by unfold battery dropping; kernel_rfl
+  exact h
 
-def ordArm := (slot? 5596 compileSccContext).getD (A 0)
+def ordArm := (slot? armtab.«s6/bake-need-ord».cax compileSccContext).getD (A 0)
 def ordFol := fastBody ordArm
-theorem ord_at : slot? 5596 compileSccContext = some ordArm := by
+theorem ord_at : slot? armtab.«s6/bake-need-ord».cax compileSccContext = some ordArm := by
   unfold ordArm compileSccContext; kernel_rfl
 theorem ord_gate : nock compileSccContext ordArm = some (C ordFol (C (fastBunt ordArm) compileSccContext)) := by
   apply fastArm_nock

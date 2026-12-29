@@ -1,3 +1,6 @@
+import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.GateCut
+import proofs.generated.Pill.Arms
 import proofs.Link.Poke.FastCrashRun
 import proofs.Link.Hoon.MapFolds
 import proofs.Link.Hoon.Maps
@@ -8,16 +11,16 @@ import proofs.Link.Hoon.Maps
 `PokeLink` (`proofs/Link/State/PokeLink.lean`) is the link of the gate of `+poke`, formula
 `ipokeBat` (`proofs/Link/Interpreter/PokeFrame.lean`; it is `Gen.Entry.formula0` by `Top.ipokeBat_fol0`).  The link
 scripts do not cover this gate, so its Nock is walked here by hand, in plain `nock`, in the manner of `memDone_run`
-(`proofs/Link/Compile/MemNock.lean`): the formula is cut into its parts by the kernel (`gate_skel`; the nouns are
-written by a script from the dump's formula), and every callee enters as hypotheses in plain `nock` on nouns: the
+(`proofs/Link/Compile/MemNock.lean`): the formula is cut into its parts by the kernel (`gate_skel`; the parts are
+written by workercut.py from the pill), and every callee enters as hypotheses in plain `nock` on nouns: the
 arm's formula at its axis of its core, the gate that the arm builds, the product of the gate on the sample that
 `+poke` hands it.
 
 The subject of the gate is `[battery ovo ctx]` with `ctx = [b2 b6 state lib]` (`gCtx`): `b2` the battery of the core
 of `+poke`, `[b6 state lib]` the core of `+compiled-mono` / `+compiled-nary`, the state at axis 14 of `ctx` (`gSt`:
-`[%0 long-ska jets-hot cache]`), `lib` the core of `+validate-ovum`.  Under `lib`: `l3` (axis 3, the core of
-`+finish-ssa`), `ana` (axis 63, the core of `+ska-poke`,
-`+register-template`, `+ska-cole-restore`, `+uni-ju`, `+dif-ju`), `layer2` (axis 262143, the `by` door and `roll`).
+`[%0 long-ska jets-hot cache]`), `lib` the core of `+validate-ovum`.  Under `lib`: `l3` (the core of
+`+finish-ssa`), `ana` (the core of `+ska-poke`,
+`+register-template`, `+ska-cole-restore`, `+uni-ju`, `+dif-ju`), `layer2` (the `by` door and `roll`).
 `..poke` in the product is `ctx` with the new state.
 
 * **`gate_head`**: `=/  ovo  ~_(.. (validate-ovum ovo))`: where `+validate-ovum` returns `ovo'`, the gate
@@ -30,7 +33,7 @@ of `+poke`, `[b6 state lib]` the core of `+compiled-mono` / `+compiled-nary`, th
   `+finish-ssa`.
 * **`gateFastU_keep`**, **`gateFastU_reset`** (the `%fast` branch past the roll, `gateFastU` =
   `FastC.fsU`): the four fields of `reg` written to `jets`; with no reset `pend.jets` by `+uni-ju` and `+dif-ju`; on a
-  reset `+ska-cole-restore`, and the six caches emptied when `call.cole` changed.  The branch up to the roll is
+  reset `+ska-cole-restore`, and the worker caches emptied when `call.cole` changed.  The branch up to the roll is
   `FastC.fsB_run`, `FastC.fsT_eq` (`proofs/Link/Poke/FastCrashRun.lean`); `gateFast_run` composes them with the roll's
   product as one hypothesis.
 
@@ -48,44 +51,6 @@ namespace Formalization.Link.Gate
 
 open Nock Formalization.Pill Formalization.Hoon Formalization.SkaModel Formalization.Compiler
 open Formalization.Compiler.FastC
-
-noncomputable section GateParts
-
-/-- The part at axis 33546238 of `ipokeBat` (58 cells), kept whole. -/
-noncomputable def gateJetBr : Noun := (slot? 33546238 ipokeBat).getD (A 0)
-
-/-- The part at axis 16773118 of `ipokeBat`. -/
-def gateJetTest : Noun :=
-  (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 67108863)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 8182))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1)))))
-
-/-- The part at axis 32703 of `ipokeBat`. -/
-def gateFastU : Noun :=
-  (C (A 7) (C (C (A 10) (C (C (A 4084) (C (A 10) (C (C (A 30) (C (A 0) (A 46))) (C (A 10) (C (C (A 14) (C (A 0) (A 22))) (C (A 10) (C (C (A 6) (C (A 0) (A 10))) (C (A 10) (C (C (A 2) (C (A 0) (A 4))) (C (A 0) (A 4084))))))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 0) (A 261438)) (C (A 7) (C (C (A 10) (C (C (A 4090) (C (A 6) (C (C (A 0) (A 122)) (C (C (A 8) (C (C (A 9) (C (A 174) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8186)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 134217727)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 16374))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 10) (C (C (A 94) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 523934))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 766) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 4090)))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 16366) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 16366)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 32734) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 32734)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 130942) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 130942)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 523775) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 523775)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 523774) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 523774)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 261886) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 261886)))))) (C (A 0) (A 1)))) (C (C (A 1) (A 0)) (C (A 0) (A 127)))))))))))))))))))))
-
-/-- The part at axis 16383 of `ipokeBat`. -/
-def gateDireF : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 6) (C (C (A 0) (A 11)) (C (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 26))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 23) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 26))) (C (A 0) (A 2))))))))))))))) (C (A 7) (C (C (A 10) (C (C (A 2039) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 366) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (C (C (A 1) (A 29289)) (C (C (A 0) (A 58)) (C (C (A 0) (A 2)) (C (A 1) (A 0))))) (C (A 0) (A 63)))))))))))))
-
-/-- The part at axis 4094 of `ipokeBat`. -/
-def gateFullF : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 20) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0)) (C (A 0) (A 10))) (C (A 0) (A 11))))) (C (C (A 0) (A 1018)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 16777215)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 2038))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 2)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 1018) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 261438))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (A 6) (C gateJetTest (C gateJetBr (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 8183) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 366) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (C (C (A 1) (A 29289)) (C (C (A 0) (A 60)) (C (C (A 0) (A 2)) (C (A 0) (A 61))))) (C (A 0) (A 255))))))))))))))))))))))))))
-
-/-- The part at axis 510 of `ipokeBat` (new cache layout), kept whole. -/
-noncomputable def gateFastF : Noun := (slot? 510 ipokeBat).getD (A 0)
-
-/-- The part at axis 62 of `ipokeBat` (298 cells), kept whole. -/
-noncomputable def gateJetsF : Noun := (slot? 62 ipokeBat).getD (A 0)
-
-/-- The part at axis 7 of `ipokeBat`. -/
-def gateSwitch : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 1) (A 1937007978)) (C (A 0) (A 4)))) (C gateJetsF (C (A 6) (C (C (A 5) (C (C (A 1) (A 1953718630)) (C (A 0) (A 4)))) (C gateFastF (C (A 6) (C (C (A 5) (C (C (A 1) (A 1819047270)) (C (A 0) (A 4)))) (C gateFullF (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 1701996900)) (C (A 0) (A 4))))) gateDireF)))))))))))
-
-/-- The part at axis 1 of `ipokeBat`. -/
-def gateSkel : Noun :=
-  (C (A 8) (C (C (A 11) (C (C (A 1851876717) (C (C (A 1) (C (A 1) (A 2441013665125647850499502136360013400924842867))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 9) (C (A 170) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) gateSwitch))
-
-
-end GateParts
 
 /-- The formula of the gate of `+poke` is the skeleton (kernel). -/
 theorem gate_skel : ipokeBat = gateSkel := by kernel_rfl
@@ -119,7 +84,7 @@ def gCache (naryN monoN sccsN inlN readsN liveN plansN : Noun) : Noun := C naryN
 /-- **`=/  ovo  ~_('ska: malformed ovum' (validate-ovum ovo))`**: where `+validate-ovum` (arm 170 of
 `lib`) returns `ovo'` on the sample, the gate is the dispatch on `[ovo' battery ovo ctx]`. -/
 theorem gate_head {lib valA valF valS : Noun} (gb ovo b2 b6 stN : Noun) {ovo' : Noun}
-    (hv1 : slot? 170 lib = some valA) (hv2 : nock lib valA = some (C valF (C valS lib)))
+    (hv1 : slot? armtab.«s4/validate-ovum».cax lib = some valA) (hv2 : nock lib valA = some (C valF (C valS lib)))
     (hv3 : nock (C valF (C ovo lib)) valF = some ovo') :
     nock (C gb (C ovo (gCtx b2 b6 stN lib))) gateSkel =
       nock (C ovo' (C gb (C ovo (gCtx b2 b6 stN lib)))) gateSwitch := by
@@ -148,7 +113,7 @@ theorem gate_switch_dire (t S : Noun) :
 
 /-- **The test of the jetted root answers no** (`&(?=(^ rin) (~(has by jets-hot.state) u.rin))`)
 where the root has no ring, or `has:by` of `jets-hot` answers no at its ring. -/
-theorem gateJetTest_no {lib : Noun} (hl2 : slot? 262143 lib = some layer2)
+theorem gateJetTest_no {lib : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = some layer2)
     (rinN X ovo' gb ovo b2 b6 longN jhN cacheN : Noun)
     (h : rinN = A 0 ∨ ∃ u, rinN = C (A 0) u ∧
       nock (C by.has.battery (C u (C by.battery (C jhN layer2)))) by.has.battery = some (A 1)) :
@@ -160,24 +125,24 @@ theorem gateJetTest_no {lib : Noun} (hl2 : slot? 262143 lib = some layer2)
 
 /-- At a non-jetted root the scan updates long-ska. The mono gate receives
 the root bell in this state, then finish-ssa converts the result. -/
-theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? 262143 lib = some layer2)
-    (hana : slot? 63 lib = some ana) (hl3 : slot? 3 lib = some l3)
+theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = some layer2)
+    (hana : slot? WorkerAxis.s4ToAna lib = some ana) (hl3 : slot? WorkerAxis.s4ToS5 lib = some l3)
     (gb ovo b2 b6 subN folN longN jhN naryN monoN sccsN inlN readsN liveN plansN : Noun)
     {keyN skaA skaF skaS funcN newN rootN coreN battN armsN pendN callN backN memoN codeN callsN lrest rinN
       monoA monoF monoS strN cacheN' optA optF optS outN : Noun}
     (hkey : nock (C by.battery (C jhN layer2)) by.key.arm = some keyN)
-    (hs1 : slot? 20 ana = some skaA) (hs2 : nock ana skaA = some (C skaF (C skaS ana)))
+    (hs1 : slot? armtab.«s8/ska-poke».cax ana = some skaA) (hs2 : nock ana skaA = some (C skaF (C skaS ana)))
     (hs3 : nock (C skaF (C (C (C (C (A 0) subN) folN) (C longN keyN)) ana)) skaF =
       some (C (C funcN newN) (gLong (gJets rootN coreN battN armsN pendN callN backN) memoN codeN callsN lrest)))
     (hget : nock (C by.get.battery (C funcN (C by.battery (C callN layer2)))) by.get.battery = some rinN)
     (hnj : nock (C rinN (C (C funcN newN) (C (C (A 1819047270) (C subN folN)) (C gb (C ovo (gCtx b2 b6
       (gSt (gLong (gJets rootN coreN battN armsN pendN callN backN) memoN codeN callsN lrest) jhN
         (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))))) gateJetTest = some (A 1))
-    (hm1 : ∀ x, slot? 10 (C b6 x) = some monoA)
+    (hm1 : ∀ x, slot? armtab.«s3/compiled-mono».cax (C b6 x) = some monoA)
     (hm2 : ∀ x, nock (C b6 x) monoA = some (C monoF (C monoS (C b6 x))))
     (hm3 : nock (C monoF (C funcN (C b6 (C (gSt (gLong (gJets rootN coreN battN armsN pendN callN backN)
         memoN codeN callsN lrest) jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) monoF = some (C strN cacheN'))
-    (hp1 : slot? 366 l3 = some optA) (hp2 : nock l3 optA = some (C optF (C optS l3)))
+    (hp1 : slot? armtab.«s5/finish-ssa».cax l3 = some optA) (hp2 : nock l3 optA = some (C optF (C optS l3)))
     (hp3 : nock (C optF (C strN l3)) optF = some outN) :
     nock (C (C (A 1819047270) (C subN folN)) (C gb (C ovo (gCtx b2 b6
         (gSt longN jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) gateFullF =
@@ -192,16 +157,16 @@ theorem gateFull_run {lib ana l3 : Noun} (hl2 : slot? 262143 lib = some layer2)
 
 /-- Both entry gates receive a bell at the current state. The updated cache
 comes from the selected gate before finish-ssa. -/
-theorem gateDire_run {lib l3 : Noun} (hl3 : slot? 3 lib = some l3)
+theorem gateDire_run {lib l3 : Noun} (hl3 : slot? WorkerAxis.s4ToS5 lib = some l3)
     (gb ovo b2 b6 bN : Noun) (m : Bool) (jetsN memoN codeN callsN lrest jhN naryN monoN sccsN inlN readsN liveN plansN : Noun)
     {monoA monoF monoS naryA naryF naryS strN cacheN' optA optF optS outN : Noun}
-    (hm1 : ∀ x, slot? 10 (C b6 x) = some monoA)
+    (hm1 : ∀ x, slot? armtab.«s3/compiled-mono».cax (C b6 x) = some monoA)
     (hm2 : ∀ x, nock (C b6 x) monoA = some (C monoF (C monoS (C b6 x))))
-    (hn1 : ∀ x, slot? 23 (C b6 x) = some naryA)
+    (hn1 : ∀ x, slot? armtab.«s3/compiled-nary».cax (C b6 x) = some naryA)
     (hn2 : ∀ x, nock (C b6 x) naryA = some (C naryF (C naryS (C b6 x))))
     (hc3 : nock (C (bif m then monoF else naryF) (C bN (C b6 (C (gSt (gLong jetsN memoN codeN callsN lrest)
         jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) (bif m then monoF else naryF) = some (C strN cacheN'))
-    (hp1 : slot? 366 l3 = some optA) (hp2 : nock l3 optA = some (C optF (C optS l3)))
+    (hp1 : slot? armtab.«s5/finish-ssa».cax l3 = some optA) (hp2 : nock l3 optA = some (C optF (C optS l3)))
     (hp3 : nock (C optF (C strN l3)) optF = some outN) :
     nock (C (C (A 1701996900) (C bN (flag m))) (C gb (C ovo (gCtx b2 b6
         (gSt (gLong jetsN memoN codeN callsN lrest) jhN (gCache naryN monoN sccsN inlN readsN liveN plansN)) lib)))) gateDireF =
@@ -226,13 +191,13 @@ def gDrop (sccsN : Noun) : Noun := gCache (A 0) (A 0) sccsN (A 0) (A 0) (A 0) (A
 to `jets`, `pend.jets` becomes `((uni-ju pend) ((dif-ju core.reg) old))`, `call.cole` is as it was, so the four
 caches stay.  Callees: `hd` `+dif-ju` (arm 766 of `ana`: the gate maker on `core.reg`, then its gate on `old`);
 `hu` `+uni-ju` (arm 1404 of `ana`: the gate maker on `pend.jets`, then its gate on the difference). -/
-theorem gateFastU_keep {lib ana : Noun} (hana : slot? 63 lib = some ana)
+theorem gateFastU_keep {lib ana : Noun} (hana : slot? WorkerAxis.s4ToAna lib = some ana)
     (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN naryN monoN sccsN inlN readsN liveN plansN : Noun)
     {djA djF djS dgF dgS dgC difN ujA ujF ujS ugF ugS ugC pendN' : Noun}
-    (hd1 : slot? 766 ana = some djA) (hd2 : nock ana djA = some (C djF (C djS ana)))
+    (hd1 : slot? armtab.«s8/dif-ju».cax ana = some djA) (hd2 : nock ana djA = some (C djF (C djS ana)))
     (hd3 : nock (C djF (C q2 ana)) djF = some (C dgF (C dgS dgC)))
     (hd4 : nock (C dgF (C oldN dgC)) dgF = some difN)
-    (hu1 : slot? 1404 ana = some ujA) (hu2 : nock ana ujA = some (C ujF (C ujS ana)))
+    (hu1 : slot? armtab.«s8/uni-ju».cax ana = some ujA) (hu2 : nock ana ujA = some (C ujF (C ujS ana)))
     (hu3 : nock (C ujF (C pendN ana)) ujF = some (C ugF (C ugS ugC)))
     (hu4 : nock (C ugF (C difN ugC)) ugF = some pendN') :
     nock (C (C q1 (C q2 (C q3 (C q4 q5)))) (C oldN (C (C (A 1953718630) (C (A 1) pN)) (C gb (C ovo (gCtx b2 b6
@@ -247,12 +212,12 @@ theorem gateFastU_keep {lib ana : Noun} (hana : slot? 63 lib = some ana)
 /-- **The `%fast` branch past the roll, on a reset**: the four fields of `reg` are written to
 `jets`, `long-ska` becomes the product of `+ska-cole-restore`, and the six caches are emptied when `call.cole`
 changed.  Callees: `hkey` `key:by` of `jets-hot`; `hc` `+ska-cole-restore` (arm 174 of `ana`). -/
-theorem gateFastU_reset {lib ana : Noun} (hl2 : slot? 262143 lib = some layer2) (hana : slot? 63 lib = some ana)
+theorem gateFastU_reset {lib ana : Noun} (hl2 : slot? WorkerAxis.s4ToLayer2 lib = some layer2) (hana : slot? WorkerAxis.s4ToAna lib = some ana)
     (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN
       naryN monoN sccsN inlN readsN liveN plansN : Noun)
     {keyN crA crF crS k1 k2 k3 k4 k5 callN' backN' lrest' : Noun}
     (hkey : nock (C by.battery (C jhN layer2)) by.key.arm = some keyN)
-    (hc1 : slot? 174 ana = some crA) (hc2 : nock ana crA = some (C crF (C crS ana)))
+    (hc1 : slot? armtab.«s8/ska-cole-restore».cax ana = some crA) (hc2 : nock ana crA = some (C crF (C crS ana)))
     (hc3 : nock (C crF (C (C (C (gJets q1 q2 q3 q4 pendN callN backN) lrest) keyN) ana)) crF =
       some (C (gJets k1 k2 k3 k4 k5 callN' backN') lrest')) :
     nock (C (C q1 (C q2 (C q3 (C q4 q5)))) (C oldN (C (C (A 1953718630) (C (A 0) pN)) (C gb (C ovo (gCtx b2 b6

@@ -8,12 +8,12 @@ noncomputable section
 set_option maxHeartbeats 1600000
 set_option maxRecDepth 30000
 
-def lazyArm := (slot? 15868 battery).getD (A 0)
+def lazyArm := (slot? armtab.«s6/comp/$/coerce-lazy».bax battery).getD (A 0)
 def lazyFol := fastBody lazyArm
 
-theorem lazy_at (d : Noun) : slot? 24060 (C battery d) = some lazyArm := by
-  have h : slot? 15868 battery = some lazyArm := by unfold lazyArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem lazy_at (d : Noun) : slot? armtab.«s6/comp/$/coerce-lazy».cax (C battery d) = some lazyArm := by
+  have h : slot? armtab.«s6/comp/$/coerce-lazy».bax battery = some lazyArm := by unfold lazyArm battery; kernel_rfl
+  exact h
 
 theorem lazy_gate (d : Noun) : nock d lazyArm = some (C lazyFol (C (fastBunt lazyArm) d)) := by
   apply fastArm_nock

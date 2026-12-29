@@ -66,7 +66,7 @@ theorem walk_plain {l : Masks} {src m out : TM Blob} {ks t : List Nat}
       exact finish_no_lti (nl k x hx) hf
     · exact hn i y hy
 
-theorem cut_at : slot? 46582 optimizeContext = some cutArm := by
+theorem cut_at : slot? armtab.«s5/cut-input».cax optimizeContext = some cutArm := by
   unfold cutArm optimizeContext
   kernel_rfl
 

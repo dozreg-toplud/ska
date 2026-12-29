@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.Link.Workers.ReadScan
 import proofs.Sound.Workers.Choice
 
@@ -11,14 +12,14 @@ set_option maxHeartbeats 2200000
 
 variable (g : GenSf TM) (ca ls b : Noun)
 
-theorem door_lower : slot? 2097151 (door g ca ls b) = some layer1 := by
-  simp only [door,nock_exec]
+theorem door_lower : slot? WorkerAxis.doorLayer1 (door g ca ls b) = some layer1 := by
+  simp only [WorkerAxis.doorLayer1, door,nock_exec]
 
-def layArm := (slot? 125686 battery).getD (A 0)
+def layArm := (slot? armtab.«s6/comp/$/lay-of».bax battery).getD (A 0)
 def layFol := plainBody layArm
-theorem lay_at (d : Noun) : slot? 191222 (C battery d) = some layArm := by
-  have h : slot? 125686 battery = some layArm := by unfold battery layArm; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem lay_at (d : Noun) : slot? armtab.«s6/comp/$/lay-of».cax (C battery d) = some layArm := by
+  have h : slot? armtab.«s6/comp/$/lay-of».bax battery = some layArm := by unfold battery layArm; kernel_rfl
+  exact h
 theorem lay_gate (d : Noun) : nock d layArm = some (C layFol (C (plainBunt layArm) d)) := by
   apply plainArm_nock
   unfold PlainArm plainBunt plainBody layArm battery
@@ -32,11 +33,11 @@ theorem lay_fits : fits Gen.RunShape.store Gen.RunShape.lay_of_context (door g c
   unfold door battery state pay gate genSfNoun genNoun softFrame compileSccContext
   prove_fits
 
-def soundArm := (slot? 3934 battery).getD (A 0)
+def soundArm := (slot? armtab.«s6/comp/$/cell-sound».bax battery).getD (A 0)
 def soundFol := plainBody soundArm
-theorem sound_at (d : Noun) : slot? 5982 (C battery d) = some soundArm := by
-  have h : slot? 3934 battery = some soundArm := by unfold battery soundArm; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem sound_at (d : Noun) : slot? armtab.«s6/comp/$/cell-sound».cax (C battery d) = some soundArm := by
+  have h : slot? armtab.«s6/comp/$/cell-sound».bax battery = some soundArm := by unfold battery soundArm; kernel_rfl
+  exact h
 theorem sound_gate (d : Noun) : nock d soundArm = some (C soundFol (C (plainBunt soundArm) d)) := by
   apply plainArm_nock
   unfold PlainArm plainBunt plainBody soundArm battery
@@ -50,9 +51,9 @@ theorem sound_fits : fits Gen.RunShape.store Gen.RunShape.cell_sound_context (do
   unfold door battery state pay gate genSfNoun genNoun softFrame compileSccContext
   prove_fits
 
-def offerArm := (slot? 1372 compileSccContext).getD (A 0)
+def offerArm := (slot? armtab.«s6/offer-fits».cax compileSccContext).getD (A 0)
 def offerFol := plainBody offerArm
-theorem offer_at : slot? 1372 compileSccContext = some offerArm := by
+theorem offer_at : slot? armtab.«s6/offer-fits».cax compileSccContext = some offerArm := by
   unfold offerArm compileSccContext; kernel_rfl
 theorem offer_gate : nock compileSccContext offerArm = some (C offerFol (C (plainBunt offerArm) compileSccContext)) := by
   apply plainArm_nock
@@ -67,9 +68,9 @@ theorem offer_fits : fits Gen.WorkerPlan.store Gen.WorkerPlan.offer_fits_context
   unfold compileSccContext
   prove_fits
 
-def localFitArm := (slot? 382 compileSccContext).getD (A 0)
+def localFitArm := (slot? armtab.«s6/fits-local».cax compileSccContext).getD (A 0)
 def localFitFol := plainBody localFitArm
-theorem localFit_at : slot? 382 compileSccContext = some localFitArm := by
+theorem localFit_at : slot? armtab.«s6/fits-local».cax compileSccContext = some localFitArm := by
   unfold localFitArm compileSccContext; kernel_rfl
 theorem localFit_gate : nock compileSccContext localFitArm = some (C localFitFol (C (plainBunt localFitArm) compileSccContext)) := by
   apply plainArm_nock
@@ -84,9 +85,9 @@ theorem localFit_fits : fits Gen.WorkerPlan.store Gen.WorkerPlan.fits_local_cont
   unfold compileSccContext
   prove_fits
 
-def softArm := (slot? 5461 compileSccContext).getD (A 0)
+def softArm := (slot? armtab.«s6/need-soft».cax compileSccContext).getD (A 0)
 def softFol := plainBody softArm
-theorem soft_at : slot? 5461 compileSccContext = some softArm := by
+theorem soft_at : slot? armtab.«s6/need-soft».cax compileSccContext = some softArm := by
   unfold softArm compileSccContext; kernel_rfl
 theorem soft_gate : nock compileSccContext softArm = some (C softFol (C (plainBunt softArm) compileSccContext)) := by
   apply plainArm_nock

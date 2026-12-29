@@ -23,7 +23,7 @@ theorem run_link (hin : CallsIn L.code) (k : Nat) (b : Bell) (c : CacheX) (r : N
   | zero => simp [run] at h
   | succ k ih =>
     exact step_link libP Body.inline_fits L (query L) j.cole (run L k) b c Body.lower_at Body.layer_at
-      (jetsN := jetsNoun j pend) (by simp only [jetsNoun,slotLit]) (FinMap.toNoun_empty _).symm
+      (jetsN := jetsNoun j pend) (by simp only [WorkerAxis.jetsCole,jetsNoun,slotLit]) (FinMap.toNoun_empty _).symm
       (query_correct L hin) ih r h gul tr
 
 theorem link (hin : CallsIn L.code) {k : Nat} {b : Bell} {c d : CacheX} {n : Nomm}

@@ -1,3 +1,5 @@
+import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.TailArms
 
 namespace Formalization.Link.Workers.Run
@@ -7,22 +9,9 @@ open Coerce SkaModel.Frame SkaModel.Bake SkaModel.Total Body SkaModel.Worker
 noncomputable section
 set_option maxRecDepth 32000
 set_option maxHeartbeats 2400000
-def argCode : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (C (A 1) (A 1954047342)) (C (C (A 8) (C (C (A 9) (C (A 94) (C (A 0) (A 524287)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 0) (A 5))))) (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 17179869183)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 134217214))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 12012) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 1048558)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 2)) (C (A 0) (A 131070))))))))))
-
-def endCode : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 767) (C (A 0) (A 4194303)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2097110))) (C (A 0) (A 2)))))))) (C (C (C (C (A 1) (A 1954047342)) (C (C (A 1) (C (C (C (A 1701736302) (A 0)) (A 0)) (A 0))) (C (A 0) (A 11)))) (C (A 0) (A 131070))) (C (A 9) (C (A 5) (C (A 10) (C (C (A 118) (C (C (A 1) (A 1954047342)) (C (C (A 1) (C (C (C (A 1701736302) (A 0)) (A 0)) (A 0))) (C (A 0) (A 11))))) (C (A 10) (C (C (A 58) (C (A 0) (A 1048534))) (C (A 0) (A 4095))))))))))))) (C (A 7) (C (C (A 10) (C (C (A 262142) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 96254) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (C (A 0) (A 2097130)) (C (A 0) (A 2097134))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 524286) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5) (C (A 10) (C (C (A 118) (C (C (A 1) (A 1954047342)) (C (C (A 0) (A 58)) (C (A 0) (A 11))))) (C (A 10) (C (C (A 58) (C (A 0) (A 2097130))) (C (A 0) (A 16383)))))))))) (C (A 7) (C (C (A 10) (C (C (A 1048574) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 3059582) (C (A 0) (A 262143)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 58)))) (C (A 0) (A 2))))))))))))))))))))))))))))))))
-
-def tailCode : Noun :=
-  (C (A 7) (C (C (A 10) (C (C (A 32766) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (C (C (A 0) (A 62)) (C (A 0) (A 2))) (C (A 0) (A 32766))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 47790) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 126)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 65534) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (C (A 1) (A 1936287860)) (C (A 0) (A 26))) (C (A 0) (A 2))) (C (A 0) (A 65534)))))))))))))))) (C (A 7) (C (C (A 10) (C (C (A 65534) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C argCode (C (A 7) (C (C (A 10) (C (C (A 131070) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) endCode))))))))))))))))))))
-
-theorem tail_eq : tailBody = tailCode := by
-  unfold tailBody direct branch trap tailCode endCode argCode
-  kernel_rfl
-
-def safeArm := (slot? 767 ana).getD (A 0)
-theorem ana_at : slot? 15 compileSccContext = some ana := by kernel_rfl
-theorem safe_at : slot? 767 ana = some safeArm := by unfold safeArm ana; kernel_rfl
+def safeArm := (slot? armtab.«s8/safe-fol-fol».cax ana).getD (A 0)
+theorem ana_at : slot? WorkerAxis.kToAna compileSccContext = some ana := by kernel_rfl
+theorem safe_at : slot? armtab.«s8/safe-fol-fol».cax ana = some safeArm := by unfold safeArm ana; kernel_rfl
 theorem safe_gate : nock ana safeArm = some (C Gen.RunTrap.formula69 (C (plainBunt safeArm) ana)) := by
   have he : plainBody safeArm = Gen.RunTrap.formula69 := by unfold plainBody safeArm ana; kernel_rfl
   rw [← he]
@@ -35,14 +24,10 @@ theorem safe_link (q : Nomm) :
   exact nock_of_minkR (Gen.RunTrap.«s8/safe-fol-fol».link libP (ctx := ana)
     (by unfold ana; prove_fits) q (A 0) [])
 
-def s7ctx := (slot? 3 compileSccContext).getD (A 0)
-theorem s7_at : slot? 3 compileSccContext = some s7ctx := by kernel_rfl
+def s7ctx := (slot? WorkerAxis.kToS7 compileSccContext).getD (A 0)
+theorem s7_at : slot? WorkerAxis.kToS7 compileSccContext = some s7ctx := by kernel_rfl
 
-def fromArm : Noun :=
-  C (A 8) (C (C (A 1) (C (A 1701736302) (A 0)))
-    (C (C (A 1) (C (C (C (A 0) (A 6)) (C (A 1) (A 0))) (C (A 1) (A 0)))) (C (A 0) (A 1))))
-
-theorem from_at : slot? 94 s7ctx = some fromArm := by
+theorem from_at : slot? armtab.«s7/lazy-from-need».cax s7ctx = some fromArm := by
   unfold s7ctx compileSccContext fromArm
   kernel_rfl
 

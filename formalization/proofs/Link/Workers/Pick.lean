@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.RunFrame
 
 namespace Formalization.Link.Workers.Run
@@ -7,17 +8,9 @@ open Coerce SkaModel.Frame SkaModel.Bake SkaModel.Total Body SkaModel.Worker
 noncomputable section
 set_option maxRecDepth 32000
 set_option maxHeartbeats 2400000
-def pickBody : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 32446))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 64892)))) (C (C (A 3) (C (A 0) (A 64893))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (A 1) (C (A 0) (C (A 1936287860) (A 0)))) (C (A 0) (A 510))) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 12251118) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 32606))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 1022) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (A 1)) (C (A 0) (A 2))) (C (A 0) (A 1022))))))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 191222) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4074)) (C (A 0) (A 4079)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (C (A 1) (C (A 0) (C (A 1936287860) (A 0)))) (C (A 0) (A 1022))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 47870) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 65374))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 2046) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (C (A 1) (C (A 0) (C (A 1936287860) (A 0)))) (C (A 0) (A 2046))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 5596) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 261820)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 1372) (C (A 0) (A 16383)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))) (C (C (C (C (A 1) (A 1)) (C (A 0) (A 2))) (C (A 0) (A 4094))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 764892) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 261982))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 8190) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 382) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 62)) (C (C (A 0) (A 30)) (C (C (A 0) (A 6)) (C (A 0) (A 1048252)))))) (C (A 0) (A 2)))))))) (C (C (C (C (A 1) (A 1)) (C (A 0) (A 6))) (C (A 0) (A 8190))) (C (C (A 1) (C (A 0) (C (A 1936287860) (A 0)))) (C (A 0) (A 8190)))))))))))))))))))))))))))))))))))))))))))
-
-def direct := (slot? 15 (branch 8190)).getD (A 0)
-theorem pick_eq : (slot? 6 ((slot? 262143 direct).getD (A 0))) = some pickBody := by
-  unfold direct branch trap pickBody
-  kernel_rfl
-
-theorem read_at (d : Noun) : slot? 764892 (C battery d) = some readArm := by
-  have h : slot? 502748 battery = some readArm := by unfold readArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem read_at (d : Noun) : slot? armtab.«s6/comp/$/local-reads».cax (C battery d) = some readArm := by
+  have h : slot? armtab.«s6/comp/$/local-reads».bax battery = some readArm := by unfold readArm battery; kernel_rfl
+  exact h
 
 theorem read_gate (d : Noun) : nock d readArm = some (C readFol (C (plainBunt readArm) d)) := by
   apply plainArm_nock

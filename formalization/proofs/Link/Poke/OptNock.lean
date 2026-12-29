@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.Link.Optimizer.OptPassesEq
 import proofs.Link.Poke.GateLink
 import proofs.Link.Poke.Opt
@@ -62,9 +63,9 @@ set_option maxRecDepth 100000 in
 theorem optimizeContext_once_fits : fits Gen.OptimizeOnce.store Gen.OptimizeOnce.optimize_once_context optimizeContext := by unfold optimizeContext; prove_fits
 
 /-- Layer two of the standard library under `optimizeContext`. -/
-theorem optimizeContext_layer2 : slot? 131071 optimizeContext = some Pill.layer2 := by unfold optimizeContext; kernel_rfl
+theorem optimizeContext_layer2 : slot? WorkerAxis.s5ToLayer2 optimizeContext = some Pill.layer2 := by unfold optimizeContext; kernel_rfl
 
-noncomputable def loopArm := (slot? 726 optimizeContext).getD (A 0)
+noncomputable def loopArm := (slot? Pill.armtab.«s5/optimize-ssa».cax optimizeContext).getD (A 0)
 noncomputable def loopFol := plainBody loopArm
 
 theorem loop_plain : PlainArm loopArm := by
@@ -208,7 +209,7 @@ set_option maxRecDepth 100000 in
 theorem optimizeContext_trim_fits : fits Gen.TrimTraceHints.store Gen.TrimTraceHints.trim_trace_hints_context optimizeContext := by unfold optimizeContext; prove_fits
 
 /-- Layer one of the standard library under `optimizeContext`. -/
-theorem optimizeContext_layer1 : slot? 262143 optimizeContext = some Pill.layer1 := by unfold optimizeContext; kernel_rfl
+theorem optimizeContext_layer1 : slot? WorkerAxis.s5ToLayer1 optimizeContext = some Pill.layer1 := by unfold optimizeContext; kernel_rfl
 
 /-- **The link of `+trim-trace-hints` at the pill's core** (term, row `TrimTraceHints`): the premise `h_tri`. -/
 theorem trim_core (lib : Lib) (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM)

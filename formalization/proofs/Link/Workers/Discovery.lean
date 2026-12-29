@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.Link.Workers.WorkQueue
 
 /-! Discovery and the transfer from the first worklist to the second. -/
@@ -62,8 +63,8 @@ theorem cold (r : Option Ring) :
     rw [State.toNoun_empty] at h
     exact h
 
-theorem bell_ctx : slot? 127 corLib = some anaTail := by kernel_rfl
-theorem bell_at : slot? 382 anaTail = some armtab.«s9/bell».arm := by kernel_rfl
+theorem bell_ctx : slot? WorkerAxis.s4ToS9 corLib = some anaTail := by kernel_rfl
+theorem bell_at : slot? armtab.«s9/bell».cax anaTail = some armtab.«s9/bell».arm := by kernel_rfl
 
 def record (rev : Rev) (b : Bell) (kids : List Bell) : Rev :=
   kids.foldl (fun r k => putJuB r k b) rev

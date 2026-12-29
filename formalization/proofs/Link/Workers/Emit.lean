@@ -11,20 +11,20 @@ noncomputable section
 set_option maxRecDepth 32000
 set_option maxHeartbeats 2400000
 
-def emitArm := (slot? 426 battery).getD (A 0)
-theorem emit_at (d : Noun) : slot? 682 (C battery d) = some emitArm := by
-  have h : slot? 426 battery = some emitArm := by unfold emitArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def emitArm := (slot? armtab.«s6/comp/$/emit».bax battery).getD (A 0)
+theorem emit_at (d : Noun) : slot? armtab.«s6/comp/$/emit».cax (C battery d) = some emitArm := by
+  have h : slot? armtab.«s6/comp/$/emit».bax battery = some emitArm := by unfold emitArm battery; kernel_rfl
+  exact h
 def emitFol := fastBody emitArm
 theorem emit_gate (d : Noun) : nock d emitArm = some (C emitFol (C (fastBunt emitArm) d)) := by
   apply fastArm_nock
   unfold FastArm fastBody fastBunt emitArm battery
   kernel_rfl
 
-def newArm := (slot? 1022 battery).getD (A 0)
-theorem new_at (d : Noun) : slot? 1534 (C battery d) = some newArm := by
-  have h : slot? 1022 battery = some newArm := by unfold newArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def newArm := (slot? armtab.«s6/comp/$/soft-new».bax battery).getD (A 0)
+theorem new_at (d : Noun) : slot? armtab.«s6/comp/$/soft-new».cax (C battery d) = some newArm := by
+  have h : slot? armtab.«s6/comp/$/soft-new».bax battery = some newArm := by unfold newArm battery; kernel_rfl
+  exact h
 def newFol := plainBody newArm
 theorem new_gate (d : Noun) : nock d newArm = some (C newFol (C (plainBunt newArm) d)) := by
   apply plainArm_nock

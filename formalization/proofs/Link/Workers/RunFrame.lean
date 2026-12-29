@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Molds.Goal
 import proofs.Link.Workers.Select
 import proofs.generated.Link.RunTrap.FirstFact
@@ -17,9 +18,8 @@ def frame (mode : Bool) (n : Nomm) (goal : CGoalL LS) (region : List Nat) (offer
   C (C simple trap) (C runFol
     (C (C (flag mode) (C n.toNoun (C (goalNoun goal) (C (listNoun A region) (layNoun offer))))) ctx))
 
-theorem run_eq : runFol =
-    C (A 8) (C (C (A 1) (C simple trap)) (C (A 9) (C (A 5) (C (A 0) (A 1))))) := by
-  unfold runFol fastBody runArm battery simple trap
+theorem run_eq : runFol = runBody simple trap := by
+  unfold runFol fastBody runArm battery runBody simple trap
   kernel_rfl
 
 theorem start_run (mode : Bool) (n : Nomm) (t : NeedOrd) (ctx out : Noun)
@@ -27,28 +27,14 @@ theorem start_run (mode : Bool) (n : Nomm) (t : NeedOrd) (ctx out : Noun)
     returns runFol (runSample mode n.toNoun t) ctx out := by
   unfold returns
   conv => lhs; arg 2; rw [run_eq]
-  simp only [nock_exec]
+  simp only [runBody,nock_exec]
   exact h
 
-def tagTest (op : Noun) (yes no : Noun) :=
-  C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 58))) (C op (C (A 1) (A 1))))) (C yes no))
-def tagged (n : Nat) := C (A 5) (C (C (A 1) (A n)) (C (A 0) (A 116)))
-def branch (i : Nat) := (slot? i trap).getD (A 0)
-def case7 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5) (C (A 10) (C (C (A 239) (C (A 8) (C (C (A 9) (C (A 191222) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 490)) (C (A 0) (A 495)))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 58) (C (A 0) (A 235))) (C (A 0) (A 1)))))))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 9) (C (A 5) (C (A 10) (C (C (A 118) (C (A 0) (A 2))) (C (A 10) (C (C (A 58) (C (A 0) (A 490))) (C (A 0) (A 3))))))))))))))))
+def case2 := (slot? case2Axis trap).getD (A 0)
+def direct := (slot? directAxis trap).getD (A 0)
 
-theorem dispatch : trap =
-    tagTest (C (A 3) (C (A 0) (A 116))) (branch 14) (
-    tagTest (tagged 0) (branch 126) (
-    tagTest (tagged 1) (branch 1022) (
-    tagTest (tagged 2) (branch 8190) (
-    tagTest (tagged 3) (branch 65534) (
-    tagTest (tagged 4) (branch 524286) (
-    tagTest (tagged 5) (branch 4194302) (
-    tagTest (tagged 6) (branch 33554430) (
-    tagTest (tagged 7) case7 (
-    branch 268435455))))))))) := by
-  unfold tagTest tagged branch trap case7
+theorem dispatch : trap = dispatchBody case2 := by
+  unfold dispatchBody case2 trap
   kernel_rfl
 
 attribute [local irreducible] trap simple runFol battery gate compileSccContext
@@ -64,7 +50,7 @@ theorem compose {v : Lay} {nex : NextL LS} {d out : Noun}
   unfold returns at hl
   conv => lhs; arg 2; rw [dispatch]
   simp only [frame,door,NextL.goal,goalNoun,nextNoun] at hl hq hp ⊢
-  simp [tagTest,tagged,case7,Nomm.toNoun,nock_exec,lay_at,lay_gate,hl,hq,hp]
+  simp [dispatchBody,case7,Nomm.toNoun,nock_exec,lay_at,lay_gate,hl,hq,hp]
 
 end
 end Formalization.Link.Workers.Run

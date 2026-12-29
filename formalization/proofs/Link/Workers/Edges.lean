@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.Compiled
 import proofs.Link.Analysis.AnaBakeTouch
 import proofs.Link.Library.Higher
@@ -12,22 +13,6 @@ open SkaModel.Comp SkaModel.Frame SkaModel.Ana SkaModel.Glue
 open SkaModel.Raw.RawStGenCheck SkaModel.Worker Compiler.AnaR
 
 attribute [local irreducible] layer2 optimizeContext
-
-private def blockBunt : Noun :=
-  (C (A 0) (C (A 0) (C (A 7171938) (A 0))))
-
-private def poleBunt : Noun :=
-  (C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0)))))
-
-private def poleBody : Noun :=
-  (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 7368040)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7168355)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7102819)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6647144)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 6709603)) (C (A 0) (A 12)))))))))))))))) (C (C (C (A 1) (A 0)) (C (A 0) (A 26))) (C (A 1) (A 0)))))
-
-private def blockBody : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 25030634) (C (A 0) (A 2097151)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) poleBunt) (C (C (A 1) poleBody) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 6712682)) (C (A 0) (A 118)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 7368042)) (C (A 0) (A 118))))))) (C (C (C (A 0) (A 238)) (C (A 0) (A 2))) (C (A 0) (A 2)))))))
-
-private def edgesBody : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 1564410) (C (A 0) (A 524287)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 782206) (C (A 0) (A 524287)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 524287)))) (C (A 9) (C (A 702) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) blockBunt) (C (C (A 1) blockBody) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))
-
 
 theorem edges_body : edgesFol = edgesBody := by
   unfold edgesFol plainBody edgesArm optimizeContext

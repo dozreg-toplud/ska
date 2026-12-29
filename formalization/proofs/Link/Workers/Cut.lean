@@ -7,7 +7,7 @@ namespace Formalization.Link.Workers
 open Nock SkaModel SkaModel.Comp SkaModel.Worker Compiler Gate Gen.TrimWorker
 open SkaModel.Ana
 
-noncomputable def cutArm := (slot? 46582 optimizeContext).getD (A 0)
+noncomputable def cutArm := (slot? Pill.armtab.«s5/cut-input».cax optimizeContext).getD (A 0)
 noncomputable def cutFol := plainBody cutArm
 
 theorem cut_plain : PlainArm cutArm := by

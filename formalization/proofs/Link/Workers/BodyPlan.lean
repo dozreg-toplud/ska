@@ -1,3 +1,5 @@
+import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.BodyFinish
 import proofs.Link.Workers.Input
 import proofs.Link.Compile.InlinedX
@@ -12,8 +14,6 @@ set_option maxHeartbeats 1800000
 set_option maxRecDepth 30000
 
 open SkaModel.Frame
-def planBody : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 4194303)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 1032127))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1526) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 0) (A 1020)) (C (C (A 0) (A 2042)) (C (A 0) (A 32510)))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 32510) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 11195) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 2)) (C (A 10) (C (C (A 32703) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 8372159))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 126)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 254))))))))))))))) (C (C (A 0) (A 5)) (C (A 0) (A 62))))))))
 
 theorem plan_eq : planFol = planBody := by
   unfold planFol plainBody planArm battery planBody
@@ -69,7 +69,7 @@ theorem inline_fits : fits Gen.Inlined.store Gen.Inlined.inlined_context compile
   unfold compileSccContext
   prove_fits
 
-theorem lower_at : slot? 131071 compileSccContext = some layer1 := by kernel_rfl
+theorem lower_at : slot? WorkerAxis.kToLayer1 compileSccContext = some layer1 := by kernel_rfl
 
 variable (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun)
 

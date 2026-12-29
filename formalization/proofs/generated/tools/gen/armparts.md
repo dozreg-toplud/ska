@@ -1,14 +1,14 @@
-# The arm parts: `loopcut.py`, `sprestcut.py`, `rfcut.py`
+# Generated arm parts
 
-Files: the three scripts in `proofs/generated/tools/gen/`, the list `MANIFEST.tsv` and its runner
-`manifest.py`. Outputs: the three Lean files in `proofs/generated/ArmParts/`.
+The scripts in `proofs/generated/tools/gen/` are listed in `MANIFEST.tsv`. The runner
+`manifest.py` writes the Lean files in `proofs/generated/ArmParts/`.
 
 ## 1. What cutting an arm into parts buys
 
-Most arms of the compiler are linked to their Lean model by the generated tables. Three pieces of Nock are
-linked by hand instead, because their proofs follow the Hoon line by line: the second half of `+ska-poke`
-(the half that bakes the result of the analysis), the loop over strongly connected classes inside that
-half, and the gate `+register-fast`.
+Generated tables link most compiler arms to their Lean models. The proofs that follow the
+Hoon line by line need smaller pieces of Nock. These proofs cover the baking phase of
+`+ska-poke`, the loop over strongly connected classes inside it, the gate `+register-fast`,
+and the worker links described below.
 
 A proof by hand cannot work on the formula as one noun. The second half of `+ska-poke` is a formula of
 1,120 cells, and a statement about "the fifth push of this formula" would have to spell that push out. So
@@ -40,14 +40,27 @@ the traps and the gates of the loop the same way. When the compiler changes and 
 the scripts run again and write the new parts. If an arm has changed its shape, the script that cuts it
 stops with an error, which is the signal that the proof by hand has to be looked at.
 
-## 3. How they are run
+## 3. Worker proofs
+
+`workercut.py` writes `GateCut.lean` and `WorkerCut.lean`. It starts at the arm named by a Hoon
+path and follows Nock constructors with `nouns.grab`. For example, `in` takes the continuation
+of a push and `then` takes the continuation of a composition. The generator checks the opcode
+at each step. A part listed in `using` must occur in the enclosing formula. The generator
+writes its Lean name in place of that subtree so the proof can unfold one part at a time.
+
+`workeraxes.py` writes `WorkerAxes.lean`. It reads gate shapes from the pill and derives
+relative core positions from the arm table. The data layouts in `fields` correspond to the
+Lean encoders. Update them if those encoders change. The slot lemmas check the layouts.
+For named arms, use `armtab.«path».bax` or `.cax` from `Pill/Arms.lean` directly.
+
+## 4. How they are run
 
 `MANIFEST.tsv` has one line per script: its name, its command, and the Lean file it writes. `manifest.py`
 runs each line. A script either writes its Lean file whole, or prints text that `manifest.py` puts between
 the two marker lines `-- BEGIN gen NAME` and `-- END gen NAME` of the target file. `pillarms/regen.sh`
-calls `manifest.py` as its last step, so a new pill refreshes the three files with everything else.
+calls `manifest.py` as its last step, so a new pill refreshes the arm parts with everything else.
 
-## 4. What is trusted
+## 5. What is trusted
 
 Nothing. The definitions are tied to the pill by the kernel-checked theorem of section 1, and everything
-else about them is proved in the hand-written files of `proofs/Link/Analysis/`.
+else about them is proved in the hand-written files under `proofs/Link/`.

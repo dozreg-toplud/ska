@@ -8,10 +8,10 @@ open SkaModel.Raw.RawStGenCheck Gen.OptimizeOnce
 attribute [local irreducible] optimizeContext layer2
 noncomputable section
 
-def topoArm := (slot? 734 optimizeContext).getD (A 0)
+def topoArm := (slot? armtab.«s5/bb-topo».cax optimizeContext).getD (A 0)
 def topoFol := fastBody topoArm
 
-theorem topo_at : slot? 734 optimizeContext = some topoArm := by
+theorem topo_at : slot? armtab.«s5/bb-topo».cax optimizeContext = some topoArm := by
   unfold topoArm optimizeContext
   kernel_rfl
 

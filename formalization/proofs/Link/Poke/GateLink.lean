@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.Link.Poke.GateNock
 import proofs.Link.State.FastCrash
 import proofs.Link.Support.GateArm
@@ -14,10 +15,7 @@ import proofs.generated.Link.Ovum.SecondFact
 "the arm builds the gate `[formula bunt core]`" is a fact of the kernel:
 
 * `lib_optimizeContext`, `lib_compileSccContext`, `lib_ana`, `lib_layer2`: the four cores under `corLib` that the gate reads;
-* the arms `skaA` (`+ska-poke`, arm 20 of `ana`), `crA` (`+ska-cole-restore`, 174), `ujA` (`+uni-ju`, 1404),
-  `djA` (`+dif-ju`, 766), `sccA` (`+scc-of`, arm 3055 of `compileSccContext`), `monoA`, `naryA` (`+compiled-mono`,
-  `+compiled-nary`, arms 10 and 23 of the core `[corB6 state corLib]`), `optA` (`+finish-ssa`, arm 366 of `optimizeContext`),
-  each with its shape (`Link.FastArm` or `Link.PlainArm`), so that its gate is `[XFol XBunt core]`;
+* the arm references from `Pill.armtab` and the shape of each gate (`Link.FastArm` or `Link.PlainArm`);
 * the formulas of the tables where a row exists: `sccFol_eq` (`Gen.CompileScc`'s `s6/scc-of/$`).
 
 The library calls of the gate itself are proved here: `key:by` of the empty `jets-hot` (`key_empty`), `has:by` of it
@@ -51,29 +49,29 @@ open Formalization.Compiler.FastC
 
 /-! ## The cores under `corLib` -/
 
-/-- The core of `+finish-ssa`: axis 3 of `corLib`. -/
-noncomputable def optimizeContext : Noun := (slot? 3 corLib).getD (A 0)
+/-- The core of `+finish-ssa`: under `corLib`. -/
+noncomputable def optimizeContext : Noun := (slot? WorkerAxis.s4ToS5 corLib).getD (A 0)
 
-theorem lib_optimizeContext : slot? 3 corLib = some optimizeContext := by kernel_rfl
-theorem lib_compileSccContext : slot? 7 corLib = some compileSccContext := by kernel_rfl
-theorem lib_ana : slot? 63 corLib = some ana := by kernel_rfl
-theorem lib_layer2 : slot? 262143 corLib = some layer2 := by kernel_rfl
-theorem lib_val : slot? 170 corLib = some (gateArm vovumBat) := by rw [corLib_vcore]; exact vcore_ovum
+theorem lib_optimizeContext : slot? WorkerAxis.s4ToS5 corLib = some optimizeContext := by kernel_rfl
+theorem lib_compileSccContext : slot? WorkerAxis.s4ToK corLib = some compileSccContext := by kernel_rfl
+theorem lib_ana : slot? WorkerAxis.s4ToAna corLib = some ana := by kernel_rfl
+theorem lib_layer2 : slot? WorkerAxis.s4ToLayer2 corLib = some layer2 := by kernel_rfl
+theorem lib_val : slot? armtab.«s4/validate-ovum».cax corLib = some (gateArm vovumBat) := by rw [corLib_vcore]; exact vcore_ovum
 
 /-! ## The arms -/
 
 noncomputable section Arms
 
-/-- `+ska-poke`: arm 20 of `ana`. -/
-def skaA : Noun := (slot? 20 ana).getD (A 0)
-/-- `+scc-of`: arm 3055 of `compileSccContext`. -/
-def sccA : Noun := (slot? 3055 compileSccContext).getD (A 0)
-/-- `+compiled-mono`: arm 6 of the battery `corB6`. -/
-def monoA : Noun := (slot? 6 corB6).getD (A 0)
-/-- `+compiled-nary`: arm 15 of the battery `corB6`. -/
-def naryA : Noun := (slot? 15 corB6).getD (A 0)
-/-- `+finish-ssa`: arm 366 of `optimizeContext`. -/
-def optA : Noun := (slot? 366 optimizeContext).getD (A 0)
+/-- `+ska-poke` in `ana`. -/
+def skaA : Noun := (slot? armtab.«s8/ska-poke».cax ana).getD (A 0)
+/-- `+scc-of` in `compileSccContext`. -/
+def sccA : Noun := (slot? armtab.«s6/scc-of».cax compileSccContext).getD (A 0)
+/-- `+compiled-mono` in the battery `corB6`. -/
+def monoA : Noun := (slot? armtab.«s3/compiled-mono».bax corB6).getD (A 0)
+/-- `+compiled-nary` in the battery `corB6`. -/
+def naryA : Noun := (slot? armtab.«s3/compiled-nary».bax corB6).getD (A 0)
+/-- `+finish-ssa` in `optimizeContext`. -/
+def optA : Noun := (slot? armtab.«s5/finish-ssa».cax optimizeContext).getD (A 0)
 
 /-- The formula of the gate of `+ska-poke`. -/
 def skaFol : Noun := plainBody skaA
@@ -88,11 +86,11 @@ def optFol : Noun := plainBody optA
 
 end Arms
 
-theorem ana_ska : slot? 20 ana = some skaA := by kernel_rfl
-theorem compileSccContext_scc : slot? 3055 compileSccContext = some sccA := by kernel_rfl
-theorem b6_mono : slot? 6 corB6 = some monoA := by kernel_rfl
-theorem b6_nary : slot? 15 corB6 = some naryA := by kernel_rfl
-theorem optimizeContext_opt : slot? 366 optimizeContext = some optA := by kernel_rfl
+theorem ana_ska : slot? armtab.«s8/ska-poke».cax ana = some skaA := by kernel_rfl
+theorem compileSccContext_scc : slot? armtab.«s6/scc-of».cax compileSccContext = some sccA := by kernel_rfl
+theorem b6_mono : slot? armtab.«s3/compiled-mono».bax corB6 = some monoA := by kernel_rfl
+theorem b6_nary : slot? armtab.«s3/compiled-nary».bax corB6 = some naryA := by kernel_rfl
+theorem optimizeContext_opt : slot? armtab.«s5/finish-ssa».cax optimizeContext = some optA := by kernel_rfl
 
 theorem ska_plain : PlainArm skaA := by unfold PlainArm plainBunt plainBody skaA; kernel_rfl
 theorem scc_fast : FastArm sccA := by unfold FastArm fastBunt fastBody sccA; kernel_rfl
@@ -100,10 +98,12 @@ theorem mono_plain : PlainArm monoA := by unfold PlainArm plainBunt plainBody mo
 theorem nary_plain : PlainArm naryA := by unfold PlainArm plainBunt plainBody naryA; kernel_rfl
 theorem opt_plain : PlainArm optA := by unfold PlainArm plainBunt plainBody optA optimizeContext; kernel_rfl
 
-theorem mono_at (x : Noun) : slot? 10 (C corB6 x) = some monoA := by
-  rw [← b6_mono]; simp [slot?, axisPath, axisPathFuel, slotAtPath]
-theorem nary_at (x : Noun) : slot? 23 (C corB6 x) = some naryA := by
-  rw [← b6_nary]; simp [slot?, axisPath, axisPathFuel, slotAtPath]
+theorem mono_at (x : Noun) : slot? armtab.«s3/compiled-mono».cax (C corB6 x) = some monoA := by
+  rw [← b6_mono]
+  kernel_rfl
+theorem nary_at (x : Noun) : slot? armtab.«s3/compiled-nary».cax (C corB6 x) = some naryA := by
+  rw [← b6_nary]
+  kernel_rfl
 
 /-- The formula of the gate of `+scc-of` is the formula of the row `s6/scc-of/$` of the table `CompileScc`. -/
 theorem sccFol_eq : sccFol = Gen.CompileScc.store.env Gen.CompileScc.«s6/scc-of/$».row.f := by

@@ -180,7 +180,7 @@ A  ok    mfe                                 340  s8/memo-final-entry
 A  ok    ska_poke                             20  s8/ska-poke
 A  ok    comp.emit                           682  s6/comp/$/emit
 A  ok    comp.emir                          1502  s6/comp/$/emir
-A  ok    comp.add_ops                     191230  s6/comp/$/add-ops
+A  ok    comp.add_ops                      95615  s6/comp/$/add-ops
 A  ok    comp.bomb                           350  s6/comp/$/bomb
 A  ok    comp.from                         48126  s6/comp/$/from
 A  ok    comp.from_sure                    24061  s6/comp/$/from-sure
@@ -188,7 +188,7 @@ A  ok    comp.split                        22524  s6/comp/$/split
 A  ok    comp.split_sure                   47791  s6/comp/$/split-sure
 A  ok    comp.split_need                   23932  s6/comp/$/split-need
 A  ok    comp.must                           702  s6/comp/$/must
-A  ok    comp.re                           47871  s6/comp/$/re
+A  ok    comp.re                           95743  s6/comp/$/re
 A  ok    comp.oo                             342  s6/comp/$/oo
 A  ok    comp.id                         1531383  s6/comp/$/id
 A  ok    comp.set_tag                       5972  s6/comp/$/set-tag

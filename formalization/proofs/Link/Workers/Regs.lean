@@ -1,3 +1,5 @@
+import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.Workers.Kept
 import proofs.generated.Link.RemoveDeadCode.SecondFact.s7_get_regs
 
@@ -7,28 +9,25 @@ open SkaModel.Comp SkaModel.Ana SkaModel.Glue SkaModel.Worker SkaModel.Opt
 open Gen.RemoveDeadCode
 attribute [local irreducible] optimizeContext layer2
 
-noncomputable def rctx := (slot? 7 optimizeContext).getD (A 0)
+noncomputable def rctx := (slot? WorkerAxis.s5ToS7 optimizeContext).getD (A 0)
 
-theorem rctx_at : slot? 7 optimizeContext = some rctx := by
+theorem rctx_at : slot? WorkerAxis.s5ToS7 optimizeContext = some rctx := by
   unfold rctx optimizeContext
   kernel_rfl
 
-theorem rctx_l2 : slot? 32767 rctx = some layer2 := by
+theorem rctx_l2 : slot? WorkerAxis.s7ToLayer2 rctx = some layer2 := by
   unfold rctx optimizeContext layer2
   kernel_rfl
 
-def safeBody : Noun :=
-  (C (A 7) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7171433)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 7))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7761773)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 7))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6516329)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7237475)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 15))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6579560)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 7))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7102836)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 7))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7103843)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6451052)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7696741)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7369576)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6648680)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7365736)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6644840)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7368040)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6647144)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7365480)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6644584)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7958643)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7040878)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7102819)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6709603)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7168355)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7107427)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 6714211)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 7172963)) (C (A 0) (A 2))))) (C (A 1) (A 0))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
-
-noncomputable def safeArm := (slot? 750 rctx).getD (A 0)
-noncomputable def regsArm := (slot? 340 rctx).getD (A 0)
+noncomputable def safeArm := (slot? armtab.«s7/get-reg-safe-assignment».cax rctx).getD (A 0)
+noncomputable def regsArm := (slot? armtab.«s7/get-regs».cax rctx).getD (A 0)
 noncomputable def regsFol := plainBody regsArm
 
-theorem safe_at : slot? 750 rctx = some safeArm := by
+theorem safe_at : slot? armtab.«s7/get-reg-safe-assignment».cax rctx = some safeArm := by
   unfold safeArm rctx optimizeContext
   kernel_rfl
 
-theorem regs_at : slot? 340 rctx = some regsArm := by
+theorem regs_at : slot? armtab.«s7/get-regs».cax rctx = some regsArm := by
   unfold regsArm rctx optimizeContext
   kernel_rfl
 

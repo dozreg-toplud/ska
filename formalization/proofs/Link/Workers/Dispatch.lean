@@ -10,8 +10,8 @@ set_option maxRecDepth 32000
 set_option maxHeartbeats 2400000
 open Lazy SkaModel.RunSpec SkaModel.Raw
 
-def unusedArm := (slot? 44799 compileSccContext).getD (A 0)
-theorem unused_at : slot? 44799 compileSccContext = some unusedArm := by
+def unusedArm := (slot? armtab.«s6/none-equivalent».cax compileSccContext).getD (A 0)
+theorem unused_at : slot? armtab.«s6/none-equivalent».cax compileSccContext = some unusedArm := by
   unfold unusedArm compileSccContext; kernel_rfl
 
 theorem unused_gate : nock compileSccContext unusedArm =
@@ -49,7 +49,8 @@ theorem direct_branch (pend b : Noun) {out : Noun}
   specialize h (flag pu)
   conv => lhs; arg 2; rw [dispatch]
   simp only [frame,Nomm.toNoun,door,pay,args,codeNoun_tab] at h ⊢
-  simp [tagTest,tagged,nock_exec,two,unitNoun_link_some,direct_eq,layer_at,by.arm_at,by_arm,
+  simp [dispatchBody,nock_exec,two,case2Body,unitNoun_link_some,direct_eq,directBody,
+    layer_at,by.arm_at,by_arm,
     by.got.arm_at,hg,codeEntNoun]
   cases pu with
   | false => simp [nock_exec,flag] at h ⊢; exact h

@@ -22,9 +22,8 @@ theorem tail_run {nx : NextL LS} (old : GenSf TM) {out : Noun} (hd : g.g.drop = 
     nock (C (C (A o) (state g ca)) (active mode p q goal region offer pu who key a rin z sf sur n (door old ca ls b)))
       tailBody = some out := by
   have ha := arg_link mode p q goal region offer pu who key a rin z sf sur n ls b ca o hd h
-  rw [tail_eq]
   simp only [argFrame,active,opFrame,frame,door] at ha he ⊢
-  simp [tailCode,nock_exec,ha,he]
+  simp [tailBody,nock_exec,ha,he]
 
 theorem bunt_eq : lazyNoun (ofSure Sure.bunt : Lazy LS) = C (C (C (A 1701736302) (A 0)) (A 0)) (A 0) := rfl
 

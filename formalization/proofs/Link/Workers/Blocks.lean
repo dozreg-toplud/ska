@@ -86,7 +86,7 @@ theorem jump_case (r : Noun) (ht : isTail goal key = true)
     nock (active mode p q goal region offer pu who key a rin z sf sur n (door g ca ls b))
       blocksBody = some r := by
   cases goal <;> cases key <;> try contradiction
-  rw [blocks_eq]
+  unfold blocksBody
   cases mode <;>
     simp [active,closed,opFrame,frame,Nomm.toNoun,goalNoun,Tag.done,unitNoun_link_none,flag,nock_exec] at hj ⊢ <;>
     exact hj
@@ -102,7 +102,7 @@ theorem call_case (r : Noun) {nx : NextL LS} {v : GenSf TM} {out pro : Nat}
       blocksBody = some r := by
   have h1 := simple_link ls b ca mode (.n2 p q (some (who,key,a))) goal region offer hd hs
   have h2 := kerf_link ls b ca (g := {g with g := G}) hG hk
-  rw [blocks_eq]
+  unfold blocksBody
   simp only [returns,active,closed,opFrame,frame,Nomm.toNoun,door] at hc h1 h2 ⊢
   cases goal <;> cases key <;> try contradiction
   all_goals

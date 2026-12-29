@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerCut
 import proofs.Link.RunShape.RunShapeDrv
 import proofs.generated.Link.WorkerRead.SecondFact
 
@@ -10,29 +11,26 @@ noncomputable section
 set_option maxRecDepth 30000
 set_option maxHeartbeats 2200000
 
-def localBody : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 4194303)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 516062))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 28))) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1526) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 0) (A 1020)) (C (C (A 0) (A 2042)) (C (A 0) (A 32510)))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 32510) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 2044)) (C (C (A 0) (A 4090)) (C (A 0) (A 62))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 1) (C (A 0) (C (A 1) (C (A 0) (C (A 7239026) (C (A 0) (C (A 0) (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (C (A 0) (C (A 0) (A 0)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 46) (C (A 1) (A 1886351972))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 766) (C (A 0) (A 130814))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 6)) (C (A 9) (C (A 765690) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736292) (A 0))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 2794) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 2040)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 2)) (C (A 10) (C (C (A 16350) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 268435455)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 33546206))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1022)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 2046))))))))))))))))))))))))))))))) (C (A 0) (A 0))))) (C (C (A 0) (A 5)) (C (A 0) (A 62))))))))
-
-def readArm := (slot? 502748 battery).getD (A 0)
+def readArm := (slot? armtab.«s6/comp/$/local-reads».bax battery).getD (A 0)
 def readFol := plainBody readArm
 
 theorem read_eq : readFol = localBody := by
   unfold readFol plainBody readArm battery localBody
   kernel_rfl
 
-theorem rs_at (d : Noun) : slot? 765690 (C battery d) = some rsArm := by
-  have h : slot? 503546 battery = some rsArm := by unfold battery rsArm; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+theorem rs_at (d : Noun) : slot? armtab.«s6/comp/$/run-shape».cax (C battery d) = some rsArm := by
+  have h : slot? armtab.«s6/comp/$/run-shape».bax battery = some rsArm := by unfold battery rsArm; kernel_rfl
+  exact h
 
 theorem rs_gate (d : Noun) : nock d rsArm = some (C rsFol (C (fastBunt rsArm) d)) := by
   apply fastArm_nock
   unfold FastArm fastBunt fastBody rsArm battery
   kernel_rfl
 
-def sureArm := (slot? 2794 compileSccContext).getD (A 0)
+def sureArm := (slot? armtab.«s6/sure-of».cax compileSccContext).getD (A 0)
 def sureFol := plainBody sureArm
 
-theorem sure_at : slot? 2794 compileSccContext = some sureArm := by
+theorem sure_at : slot? armtab.«s6/sure-of».cax compileSccContext = some sureArm := by
   unfold sureArm compileSccContext; kernel_rfl
 theorem sure_gate : nock compileSccContext sureArm =
     some (C sureFol (C (plainBunt sureArm) compileSccContext)) := by

@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.Link.RunShape.RunShape
 import proofs.Link.Workers.Callee
 
@@ -16,7 +17,7 @@ open Formalization.Tarjan Formalization.Hoon
 
 open Workers.Coerce Workers.Body
 
-def rsArm := (slot? 503546 battery).getD (A 0)
+def rsArm := (slot? armtab.«s6/comp/$/run-shape».bax battery).getD (A 0)
 def rsFol := fastBody rsArm
 
 theorem rsFol_eq : rsFol = Gen.RunShape.formula67 := by
@@ -25,8 +26,8 @@ theorem rsFol_eq : rsFol = Gen.RunShape.formula67 := by
 theorem cndFol_eq : calleeFol = Gen.RunShape.formula66 := by
   unfold calleeFol plainBody calleeArm battery; kernel_rfl
 
-theorem compileSccContext_ana : slot? 15 compileSccContext = some ana := by kernel_rfl
-theorem compileSccContext_lib : slot? 63 compileSccContext = some Pill.lib := by kernel_rfl
+theorem compileSccContext_ana : slot? WorkerAxis.kToAna compileSccContext = some ana := by kernel_rfl
+theorem compileSccContext_lib : slot? WorkerAxis.kToLib compileSccContext = some Pill.lib := by kernel_rfl
 
 def dropGen : Gen TM := {gen0 with drop := true}
 
@@ -40,14 +41,14 @@ theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend b : Noun) :
     DoorOK battery (pay (args L j pend) b)
       compileSccContext ana dropGen HoonMap.empty HoonMap.empty (codeTabOf L.code) j.cole where
   hrun := rfl
-  slp := by simp [pay,slot?,axisPath,axisPathFuel,slotAtPath]
-  sl8 := by simp only [pay,nock_exec]
-  s24 := by rw [← codeNoun_tab]; simp only [pay,args,nock_exec]
-  s26 := by simp only [pay,nock_exec]
-  s3262 := by simp only [pay,args,Frame.jetsNoun,nock_exec]
-  slib := by simp only [pay,nock_exec]
+  slp := by unfold pay; kernel_rfl
+  sl8 := by simp only [WorkerAxis.payAna, pay,nock_exec]
+  codeAt := by rw [← codeNoun_tab]; simp only [WorkerAxis.payCode, pay,args,nock_exec]
+  zeroAt := by simp only [WorkerAxis.payZero, pay,nock_exec]
+  coleAt := by simp only [WorkerAxis.payCole, pay,args,Frame.jetsNoun,nock_exec]
+  slib := by simp only [WorkerAxis.payLib, pay,nock_exec]
   s2 := layer₂ _ _
-  s1 := by simp only [pay,nock_exec]
+  s1 := by simp only [WorkerAxis.payLayer1, pay,nock_exec]
   self := by prove_fits_run_door
   past := by prove_fits_run_door
   pastIf := by prove_fits_run_door

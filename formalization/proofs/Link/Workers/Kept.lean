@@ -7,10 +7,10 @@ open SkaModel.Raw.RawStGenCheck Gen.TrimWorker
 attribute [local irreducible] optimizeContext layer2
 noncomputable section
 
-def keptArm := (slot? 23290 optimizeContext).getD (A 0)
+def keptArm := (slot? armtab.«s5/kept-by».cax optimizeContext).getD (A 0)
 def keptFol := plainBody keptArm
 
-theorem kept_at : slot? 23290 optimizeContext = some keptArm := by
+theorem kept_at : slot? armtab.«s5/kept-by».cax optimizeContext = some keptArm := by
   unfold keptArm optimizeContext
   kernel_rfl
 

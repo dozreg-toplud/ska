@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.Link.State.Molds
 import proofs.Link.Library.All
 import proofs.Total.TapKeys
@@ -122,8 +123,8 @@ theorem cacheNoun_nary (c : CacheX) : slot? 2 (Frame.cacheNoun c) = some (FinMap
   simp [Frame.cacheNoun, nock_exec]
 
 /-- `reads.cache`: the fifth part of `comp-cache`. -/
-theorem cacheNoun_sure (c : CacheX) : slot? 62 (Frame.cacheNoun c) = some (FinMap.toNoun NeedOrd.toNoun c.rest.sure) := by
-  simp [Frame.cacheNoun, nock_exec]
+theorem cacheNoun_sure (c : CacheX) : slot? WorkerAxis.cacheSure (Frame.cacheNoun c) = some (FinMap.toNoun NeedOrd.toNoun c.rest.sure) := by
+  simp [WorkerAxis.cacheSure, Frame.cacheNoun, nock_exec]
 
 /-- **`+gut:by`** on a map of the driver whose keys are bells, with any noun as the default. -/
 theorem gutByB_link (lib : Lib) {ν : Type} (f : ν → Noun) (m : FinMap Bell ν) (k : Bell) (d gul : Noun) (tr : Trace) :

@@ -1,3 +1,4 @@
+import proofs.generated.ArmParts.WorkerAxes
 import proofs.generated.Link.RunShape.SecondFact
 import proofs.Link.Support.GrowForm
 import proofs.Link.Support.CacheForm
@@ -78,14 +79,14 @@ noncomputable def doorS (s : RSt LS) (c : CacheX) : Noun := C bat (C (genShNoun 
 /-- What the walk takes of the door: what its bells know of it, and where the parts of its payload stand. -/
 structure DoorOK (rin : FinMap Bell Ring) : Prop where
   hrun : g.drop = true
-  slp : slot? 7 pay = some lp
-  sl8 : slot? 63 pay = some l8
-  s24 : slot? 24 pay = some (codeTabNoun cod)
-  s26 : slot? 26 pay = some (A 0)
-  s3262 : slot? 3262 pay = some (FinMap.toNoun Ring.toNoun rin)
-  slib : slot? 255 pay = some Pill.lib
-  s2 : slot? 262143 pay = some Pill.layer2
-  s1 : slot? 524287 pay = some Pill.layer1
+  slp : slot? WorkerAxis.payK pay = some lp
+  sl8 : slot? WorkerAxis.payAna pay = some l8
+  codeAt : slot? WorkerAxis.payCode pay = some (codeTabNoun cod)
+  zeroAt : slot? WorkerAxis.payZero pay = some (A 0)
+  coleAt : slot? WorkerAxis.payCole pay = some (FinMap.toNoun Ring.toNoun rin)
+  slib : slot? WorkerAxis.payLib pay = some Pill.lib
+  s2 : slot? WorkerAxis.payLayer2 pay = some Pill.layer2
+  s1 : slot? WorkerAxis.payLayer1 pay = some Pill.layer1
   self : ∀ smp s c, fits store «s6/comp/$/run-shape/$».row.k (C formula67 (C smp (doorS bat pay g soft sofp s c)))
   past : ∀ s c, fits store laze_past_context (doorS bat pay g soft sofp s c)
   pastIf : ∀ s c, fits store laze_past_if_context (doorS bat pay g soft sofp s c)
@@ -122,32 +123,32 @@ theorem DoorOK.fpast {l : Laze LS} {n : Nomm} {s : RSt LS} {r : Laze LS × RSt L
     minkR lib gul tr (C formula50 (C (C (lazeNoun l) n.toNoun) (𝔻 s c))) formula50 =
       some (Tone.zero (C (lazeNoun r.1) (𝔾 r.2 c))) :=
   «s6/comp/$/laze-past».link lib (D.past s c) bat pay (Frame.cacheNoun c) (envC cod) cod g soft sofp s l n rfl D.s2 D.s1
-    D.s24 r h gul tr
+    D.codeAt r h gul tr
 
 theorem DoorOK.fpastIf {l : Laze LS} {n : Nomm} {s : RSt LS} {r : Laze LS × RSt LS}
     (h : lazePastIf (envC cod) l n s = some r) (c : CacheX) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C formula56 (C (C (lazeNoun l) n.toNoun) (𝔻 s c))) formula56 =
       some (Tone.zero (C (lazeNoun r.1) (𝔾 r.2 c))) :=
   «s6/comp/$/laze-past-if».link lib (D.pastIf s c) bat pay (Frame.cacheNoun c) (envC cod) cod g soft sofp s l n D.hrun rfl
-    D.s2 D.s1 D.s24 r h gul tr
+    D.s2 D.s1 D.codeAt r h gul tr
 
-theorem DoorOK.c2 (s : RSt LS) (c : CacheX) : slot? 1048575 (𝔻 s c) = some Pill.layer2 := by
-  have h := D.s2; unfold doorS; simp only [nock_exec]; exact h
-theorem DoorOK.c1 (s : RSt LS) (c : CacheX) : slot? 2097151 (𝔻 s c) = some Pill.layer1 := by
-  have h := D.s1; unfold doorS; simp only [nock_exec]; exact h
-theorem DoorOK.cc (s : RSt LS) (c : CacheX) : slot? 120 (𝔻 s c) = some (codeTabNoun cod) := by
-  have h := D.s24; unfold doorS; simp only [nock_exec]; exact h
-theorem DoorOK.cl (s : RSt LS) (c : CacheX) : slot? 1023 (𝔻 s c) = some Pill.lib := by
-  have h := D.slib; unfold doorS; simp only [nock_exec]; exact h
+theorem DoorOK.c2 (s : RSt LS) (c : CacheX) : slot? WorkerAxis.doorLayer2 (𝔻 s c) = some Pill.layer2 := by
+  have h := D.s2; unfold doorS; simp only [WorkerAxis.doorLayer2, nock_exec]; exact h
+theorem DoorOK.c1 (s : RSt LS) (c : CacheX) : slot? WorkerAxis.doorLayer1 (𝔻 s c) = some Pill.layer1 := by
+  have h := D.s1; unfold doorS; simp only [WorkerAxis.doorLayer1, nock_exec]; exact h
+theorem DoorOK.cc (s : RSt LS) (c : CacheX) : slot? WorkerAxis.doorCode (𝔻 s c) = some (codeTabNoun cod) := by
+  have h := D.codeAt; unfold doorS; simp only [WorkerAxis.doorCode, nock_exec]; exact h
+theorem DoorOK.cl (s : RSt LS) (c : CacheX) : slot? WorkerAxis.doorLib (𝔻 s c) = some Pill.lib := by
+  have h := D.slib; unfold doorS; simp only [WorkerAxis.doorLib, nock_exec]; exact h
 omit D in
-theorem DoorOK.cs (s : RSt LS) (c : CacheX) : slot? 7167 (𝔻 s c) = some (HoonSet.toNoun s.sofs) := by
-  unfold doorS genShNoun genNoun softFrame; simp only [nock_exec]
+theorem DoorOK.cs (s : RSt LS) (c : CacheX) : slot? WorkerAxis.doorSofs (𝔻 s c) = some (HoonSet.toNoun s.sofs) := by
+  unfold doorS genShNoun genNoun softFrame; simp only [WorkerAxis.doorSofs, nock_exec]
 omit D in
-theorem DoorOK.ce (s : RSt LS) (c : CacheX) : slot? 1790 (𝔻 s c) = some (Frame.cacheNoun c) := by
-  unfold doorS genShNoun genNoun softFrame; simp only [nock_exec]
-theorem DoorOK.l2 : slot? 65535 lp = some Pill.layer2 :=
+theorem DoorOK.ce (s : RSt LS) (c : CacheX) : slot? WorkerAxis.doorCache (𝔻 s c) = some (Frame.cacheNoun c) := by
+  unfold doorS genShNoun genNoun softFrame; simp only [WorkerAxis.doorCache, nock_exec]
+theorem DoorOK.l2 : slot? WorkerAxis.kToLayer2 lp = some Pill.layer2 :=
   (slot_part D.slp (by rfl) (by rfl) (by rfl)).trans D.s2
-theorem DoorOK.l1 : slot? 131071 lp = some Pill.layer1 :=
+theorem DoorOK.l1 : slot? WorkerAxis.kToLayer1 lp = some Pill.layer1 :=
   (slot_part D.slp (by rfl) (by rfl) (by rfl)).trans D.s1
 
 theorem DoorOK.fcopy {a b r : Laze LS} {s : RSt LS} (h : lazeCopy s.sofs a b = some r) (c : CacheX) (gul : Noun)
@@ -336,7 +337,7 @@ variable (D : DoorOK bat pay lp l8 g soft sofp cod rin) (L : GrowLaws Le R E B)
 include D L W
 
 local macro "link_door " D:term : tactic => `(tactic| (
-  have p7 := ($D).slp; have p63 := ($D).sl8; have p52 := ($D).s24; have p54 := ($D).s26; have p6846 := ($D).s3262
+  have p7 := ($D).slp; have p63 := ($D).sl8; have pCode := ($D).codeAt; have pZero := ($D).zeroAt; have pCole := ($D).coleAt
   have p2 := ($D).s2; have p1 := ($D).s1))
 
 /-- `link_eval_nomm` behind the encoders written out in the goal and in the facts. -/

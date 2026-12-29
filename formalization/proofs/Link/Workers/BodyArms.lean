@@ -1,3 +1,5 @@
+import proofs.generated.ArmParts.WorkerAxes
+import proofs.generated.ArmParts.WorkerCut
 import proofs.generated.Link.WorkerPlan.SecondFact
 import proofs.Link.Workers.Lazy
 import proofs.Link.Analysis.RoadPure
@@ -10,29 +12,11 @@ noncomputable section
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 30000
 
-def initial : Noun :=
-  (C (A 0) (C (A 1) (C (A 0) (C (A 7239026) (C (A 0) (C (A 0) (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (C (A 0) (C (A 0) (A 0)))))))))))
-
-def monoEnd : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 126)) (C (A 9) (C (A 3059572) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 8) (C (C (A 0) (A 254)) (C (A 9) (C (A 5628) (C (A 10) (C (C (A 6) (C (A 0) (A 126))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (C (A 8) (C (C (A 8) (C (C (A 0) (A 254)) (C (A 9) (C (A 764894) (C (A 10) (C (C (A 6) (C (A 0) (A 126))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 1954047342)) (C (C (C (C (C (A 1) (A 1936287860)) (C (A 0) (A 5))) (C (A 1) (A 0))) (C (A 1) (A 0))) (C (C (A 1) (A 0)) (C (A 0) (A 4)))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 16126)))))))))))))
-
-def splitEnd : Noun :=
-  (C (A 6) (C (C (A 3) (C (A 0) (A 4088))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 22)))) (C (C (A 8) (C (C (A 0) (A 23)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 254)) (C (A 9) (C (A 24054) (C (A 10) (C (C (A 6) (C (A 0) (A 126))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 48826) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 32760)))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 24060) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 0) (A 30)) (C (C (A 0) (A 250)) (C (A 0) (A 131056)))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 5628) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 8) (C (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 95615) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 782206) (C (A 0) (A 268435455)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (C (A 1) (A 7171433)) (C (C (A 0) (A 13)) (C (A 0) (A 12))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (C (A 8) (C (C (A 8) (C (C (A 0) (A 1022)) (C (A 9) (C (A 764894) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 1954047342)) (C (C (C (C (A 0) (A 4)) (C (A 1) (A 0))) (C (A 1) (A 0))) (C (C (A 1) (A 0)) (C (A 0) (A 14)))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 65278))))))))))))))))))))) (C (A 0) (A 0))))) (C (A 0) (A 0)))))
-
-def finishBody : Noun :=
-  (C (A 6) (C (C (A 0) (A 16367)) (C monoEnd splitEnd)))
-
-def genBody : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 122)) (C (C (A 0) (A 246)) (C (A 0) (A 60))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1526) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (C (A 0) (A 250)) (C (C (A 0) (A 502)) (C (A 0) (A 1006)))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 1006) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 1) initial) (C (A 7) (C (C (A 10) (C (C (A 766) (C (A 0) (A 2030))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 46) (C (A 1) (A 7239026))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 47870) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 508))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 6) (C (C (A 0) (A 4079)) (C (C (A 1) (A 119)) (C (A 8) (C (C (A 9) (C (A 1398) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2))))))))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 62)) (C (A 9) (C (A 12287) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 16367)) (C (C (A 0) (A 62)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 1701736292) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 6))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 30) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) finishBody))))))))))))))))))))))))))))))))))
-
-def outer : Noun :=
-  (C (A 8) (C (C (A 0) (A 2046)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) genBody) (C (A 0) (A 1)))))) (C (A 0) (A 2))))))))
-
 theorem compile_body : compileFol = outer := by
   unfold compileFol plainBody compileArm outer genBody finishBody monoEnd splitEnd initial
   kernel_rfl
 
-theorem road_at : slot? 510 compileSccContext = some (C rpBat (C rpSam rpCtx)) := by kernel_rfl
+theorem road_at : slot? WorkerAxis.kToRoad compileSccContext = some (C rpBat (C rpSam rpCtx)) := by kernel_rfl
 
 attribute [local irreducible] compileSccContext
 theorem compile_run (sam y : Noun)
@@ -51,8 +35,8 @@ theorem compile_run (sam y : Noun)
   simp [nock_exec,road_at,hr]
 -- Compiler gates
 
-def compilerArm := (slot? 348 compileSccContext).getD (A 0)
-theorem compiler_at : slot? 348 compileSccContext = some compilerArm := by
+def compilerArm := (slot? armtab.«s6/comp».cax compileSccContext).getD (A 0)
+theorem compiler_at : slot? armtab.«s6/comp».cax compileSccContext = some compilerArm := by
   unfold compilerArm compileSccContext; kernel_rfl
 theorem compiler_gate : nock compileSccContext compilerArm = some (C gate (C (plainBunt compilerArm) compileSccContext)) := by
   have ha : PlainArm compilerArm := by
@@ -61,8 +45,8 @@ theorem compiler_gate : nock compileSccContext compilerArm = some (C gate (C (pl
   have he : plainBody compilerArm = gate := by unfold compilerArm compileSccContext plainBody gate; kernel_rfl
   rw [plainArm_nock ha,he]
 
-def inlArm := (slot? 1526 compileSccContext).getD (A 0)
-theorem inl_at : slot? 1526 compileSccContext = some inlArm := by
+def inlArm := (slot? armtab.«s6/inlined».cax compileSccContext).getD (A 0)
+theorem inl_at : slot? armtab.«s6/inlined».cax compileSccContext = some inlArm := by
   unfold inlArm compileSccContext; kernel_rfl
 def inlFol := fastBody inlArm
 theorem inl_gate : nock compileSccContext inlArm = some (C inlFol (C (fastBunt inlArm) compileSccContext)) := by
@@ -71,8 +55,8 @@ theorem inl_gate : nock compileSccContext inlArm = some (C inlFol (C (fastBunt i
     kernel_rfl
   exact fastArm_nock ha _
 
-def bakeArm := (slot? 48826 compileSccContext).getD (A 0)
-theorem bake_at : slot? 48826 compileSccContext = some bakeArm := by
+def bakeArm := (slot? armtab.«s6/bake-need».cax compileSccContext).getD (A 0)
+theorem bake_at : slot? armtab.«s6/bake-need».cax compileSccContext = some bakeArm := by
   unfold bakeArm compileSccContext; kernel_rfl
 def bakeFol := fastBody bakeArm
 theorem bake_gate : nock compileSccContext bakeArm = some (C bakeFol (C (fastBunt bakeArm) compileSccContext)) := by
@@ -81,8 +65,8 @@ theorem bake_gate : nock compileSccContext bakeArm = some (C bakeFol (C (fastBun
     kernel_rfl
   exact fastArm_nock ha _
 
-def layoutArm := (slot? 1398 compileSccContext).getD (A 0)
-theorem layout_at : slot? 1398 compileSccContext = some layoutArm := by
+def layoutArm := (slot? armtab.«s6/worker-lay».cax compileSccContext).getD (A 0)
+theorem layout_at : slot? armtab.«s6/worker-lay».cax compileSccContext = some layoutArm := by
   unfold layoutArm compileSccContext; kernel_rfl
 def layoutFol := plainBody layoutArm
 theorem layout_gate : nock compileSccContext layoutArm = some (C layoutFol (C (plainBunt layoutArm) compileSccContext)) := by
@@ -91,10 +75,10 @@ theorem layout_gate : nock compileSccContext layoutArm = some (C layoutFol (C (p
     kernel_rfl
   exact plainArm_nock ha _
 
-def toStraightArm := (slot? 502750 battery).getD (A 0)
-theorem toStraight_at (d : Noun) : slot? 764894 (C battery d) = some toStraightArm := by
-  have h : slot? 502750 battery = some toStraightArm := by unfold toStraightArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def toStraightArm := (slot? armtab.«s6/comp/$/to-straight».bax battery).getD (A 0)
+theorem toStraight_at (d : Noun) : slot? armtab.«s6/comp/$/to-straight».cax (C battery d) = some toStraightArm := by
+  have h : slot? armtab.«s6/comp/$/to-straight».bax battery = some toStraightArm := by unfold toStraightArm battery; kernel_rfl
+  exact h
 def toStraightFol := fastBody toStraightArm
 theorem toStraight_gate (d : Noun) : nock d toStraightArm = some (C toStraightFol (C (fastBunt toStraightArm) d)) := by
   have ha : FastArm toStraightArm := by
@@ -102,10 +86,10 @@ theorem toStraight_gate (d : Noun) : nock d toStraightArm = some (C toStraightFo
     kernel_rfl
   exact fastArm_nock ha _
 
-def kerfArm := (slot? 2010996 battery).getD (A 0)
-theorem kerf_at (d : Noun) : slot? 3059572 (C battery d) = some kerfArm := by
-  have h : slot? 2010996 battery = some kerfArm := by unfold kerfArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def kerfArm := (slot? armtab.«s6/comp/$/kerf».bax battery).getD (A 0)
+theorem kerf_at (d : Noun) : slot? armtab.«s6/comp/$/kerf».cax (C battery d) = some kerfArm := by
+  have h : slot? armtab.«s6/comp/$/kerf».bax battery = some kerfArm := by unfold kerfArm battery; kernel_rfl
+  exact h
 def kerfFol := fastBody kerfArm
 theorem kerf_gate (d : Noun) : nock d kerfArm = some (C kerfFol (C (fastBunt kerfArm) d)) := by
   have ha : FastArm kerfArm := by
@@ -113,10 +97,10 @@ theorem kerf_gate (d : Noun) : nock d kerfArm = some (C kerfFol (C (fastBunt ker
     kernel_rfl
   exact fastArm_nock ha _
 
-def planArm := (slot? 31486 battery).getD (A 0)
-theorem plan_at (d : Noun) : slot? 47870 (C battery d) = some planArm := by
-  have h : slot? 31486 battery = some planArm := by unfold planArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def planArm := (slot? armtab.«s6/comp/$/worker-plan».bax battery).getD (A 0)
+theorem plan_at (d : Noun) : slot? armtab.«s6/comp/$/worker-plan».cax (C battery d) = some planArm := by
+  have h : slot? armtab.«s6/comp/$/worker-plan».bax battery = some planArm := by unfold planArm battery; kernel_rfl
+  exact h
 def planFol := plainBody planArm
 theorem plan_gate (d : Noun) : nock d planArm = some (C planFol (C (plainBunt planArm) d)) := by
   have ha : PlainArm planArm := by
@@ -124,15 +108,15 @@ theorem plan_gate (d : Noun) : nock d planArm = some (C planFol (C (plainBunt pl
     kernel_rfl
   exact plainArm_nock ha _
 
-def doneArm := (slot? 3580 battery).getD (A 0)
-theorem done_at (d : Noun) : slot? 5628 (C battery d) = some doneArm := by
-  have h : slot? 3580 battery = some doneArm := by unfold doneArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def doneArm := (slot? armtab.«s6/comp/$/soft-done».bax battery).getD (A 0)
+theorem done_at (d : Noun) : slot? armtab.«s6/comp/$/soft-done».cax (C battery d) = some doneArm := by
+  have h : slot? armtab.«s6/comp/$/soft-done».bax battery = some doneArm := by unfold doneArm battery; kernel_rfl
+  exact h
 
-def runArm := (slot? 8191 battery).getD (A 0)
-theorem run_at (d : Noun) : slot? 12287 (C battery d) = some runArm := by
-  have h : slot? 8191 battery = some runArm := by unfold runArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def runArm := (slot? armtab.«s6/comp/$/run».bax battery).getD (A 0)
+theorem run_at (d : Noun) : slot? armtab.«s6/comp/$/run».cax (C battery d) = some runArm := by
+  have h : slot? armtab.«s6/comp/$/run».bax battery = some runArm := by unfold runArm battery; kernel_rfl
+  exact h
 def runFol := fastBody runArm
 theorem run_gate (d : Noun) : nock d runArm = some (C runFol (C (fastBunt runArm) d)) := by
   have ha : FastArm runArm := by
@@ -140,10 +124,10 @@ theorem run_gate (d : Noun) : nock d runArm = some (C runFol (C (fastBunt runArm
     kernel_rfl
   exact fastArm_nock ha _
 
-def allocArm := (slot? 15862 battery).getD (A 0)
-theorem alloc_at (d : Noun) : slot? 24054 (C battery d) = some allocArm := by
-  have h : slot? 15862 battery = some allocArm := by unfold allocArm battery; kernel_rfl
-  rw [← h]; simp [slot?,axisPath,axisPathFuel,slotAtPath]
+def allocArm := (slot? armtab.«s6/comp/$/need-ord-alloc-regs».bax battery).getD (A 0)
+theorem alloc_at (d : Noun) : slot? armtab.«s6/comp/$/need-ord-alloc-regs».cax (C battery d) = some allocArm := by
+  have h : slot? armtab.«s6/comp/$/need-ord-alloc-regs».bax battery = some allocArm := by unfold allocArm battery; kernel_rfl
+  exact h
 def allocFol := fastBody allocArm
 theorem alloc_gate (d : Noun) : nock d allocArm = some (C allocFol (C (fastBunt allocArm) d)) := by
   have ha : FastArm allocArm := by
@@ -231,16 +215,16 @@ def loads (imm : List (Nat × Noun)) := imm.map fun x => Pole.imm x.2 x.1
 
 theorem turn_loads (imm : List (Nat × Noun)) (bc : Noun) :
     nock (C turn.battery (C (C (immN imm)
-      (C (C (C (A 1) (A 7171433)) (C (C (A 0) (A 13)) (C (A 0) (A 12)))) (C (C (A 0) (A 0)) bc))) layer2))
+      (C loadCode (C (C (A 0) (A 0)) bc))) layer2))
       turn.battery = some (listNoun Pole.toNoun (loads imm)) := by
   have h := nock_of_minkR (turn_link libP (fun x : Nat × Noun => C (A x.1) x.2)
       (fun x : Nat × Noun => C (A 7171433) (C x.2 (A x.1))) imm
-      (C (C (A 1) (A 7171433)) (C (C (A 0) (A 13)) (C (A 0) (A 12))))
-      (C (A 0) (A 0)) bc (A 0) [] (fun x _ => by simp [nock_exec]))
+      loadCode
+      (C (A 0) (A 0)) bc (A 0) [] (fun x _ => by simp [loadCode,nock_exec]))
   rw [loads,listNoun_listN,List.map_map,← listNoun_listN]
   exact h
 
-theorem layer_at : slot? 65535 compileSccContext = some layer2 := by kernel_rfl
+theorem layer_at : slot? WorkerAxis.kToLayer2 compileSccContext = some layer2 := by kernel_rfl
 
 theorem split (ls ca n : Noun) (b : Bell) (cape : Cape) (dat : Noun)
     (hb : b.less = .mk cape dat) (t : NeedOrd) (laz : Lazy Gen.CoerceLazy.S)

@@ -317,7 +317,9 @@ elab "link_eval_nomm" : tactic => withMainContext do
     let ty := (← instantiateMVars d.type).consumeMData
     if let some (_, sl, w) := ty.eq? then
       if sl.isAppOfArity ``slot? 2 && w.isAppOfArity ``Option.some 2 then
-        if let some k := (sl.getArg! 0).nat? then slots := slots.push (k, sl.getArg! 1, w.appArg!, d.toExpr)
+        -- Slot facts may use generated axis abbreviations.
+        if let some k := (← whnfR (sl.getArg! 0)).nat? then
+          slots := slots.push (k, sl.getArg! 1, w.appArg!, d.toExpr)
     unless ty.isForall do continue
     let b := ty.getForallBody
     unless b.isAppOfArity ``Eq 3 do continue
