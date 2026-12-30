@@ -17,11 +17,16 @@ public import proofs.generated.Pill.Arm.Dor
 public import proofs.generated.Pill.Arm.Dvr
 public import proofs.generated.Pill.Arm.End
 public import proofs.generated.Pill.Arm.Eval_blob
+public import proofs.generated.Pill.Arm.Eval_exits
 public import proofs.generated.Pill.Arm.Eval_mook
+public import proofs.generated.Pill.Arm.Eval_pair
 public import proofs.generated.Pill.Arm.Eval_pass
 public import proofs.generated.Pill.Arm.Eval_pole
 public import proofs.generated.Pill.Arm.Eval_rend
+public import proofs.generated.Pill.Arm.Eval_sane
 public import proofs.generated.Pill.Arm.Eval_top
+public import proofs.generated.Pill.Arm.Eval_topo
+public import proofs.generated.Pill.Arm.Eval_writes
 public import proofs.generated.Pill.Arm.Fall
 public import proofs.generated.Pill.Arm.Fe
 public import proofs.generated.Pill.Arm.Flop
@@ -125,7 +130,7 @@ def nh4ba84ad9f90b : Noun := C nhdb1ad654447c nhdcffa01abc8b
 def nh966e93018ab4 : Noun := C (A 0) (A 15)
 def nhfb9e8575fd71 : Noun := C nh9d5312e12a2d nh966e93018ab4
 def nh5372ee44eefd : Noun := C (C (A 8) (C nhc837900a2a3c (C (C (A 1) (C (A 7) (C (C (A 10) (C (C (A 31) nh57b45862e2c4) nh6dc3efe67260)) nh3ce084e0430d))) nh6dc3efe67260))) (C nhaa4a86a8d398 (C nhee79df46f198 (C (A 8) (C nh2f8564d9a255 (C (C (A 1) (C (A 7) (C nh6dc3efe67260 (C (A 8) (C (C (A 7) (C nh6dc3efe67260 nh99006fbd93f2)) (C (A 7) (C (C (A 10) (C (C (A 63) nh444b2a9d973a) nh6dc3efe67260)) (C (A 7) (C nh4ba84ad9f90b nhfb9e8575fd71))))))))) nh6dc3efe67260)))))
-def interp.battery : Noun := C eval_pole.arm (C eval_rend.arm (C eval_top.arm (C (C move.arm (C read.arm eval_blob.arm)) (C store.arm (C eval_pass.arm eval_mook.arm)))))
+def interp.battery : Noun := C eval_pole.arm (C eval_rend.arm (C eval_top.arm (C (C move.arm (C read.arm eval_blob.arm)) (C store.arm (C (C eval_exits.arm (C (C eval_pair.arm (C eval_writes.arm (C eval_pass.arm eval_sane.arm))) eval_topo.arm)) eval_mook.arm)))))
 def nh7e3da6a580d3 : Noun := C (A 0) (A 12)
 def nhbdf37b71908f : Noun := C nh2f8564d9a255 nh7e3da6a580d3
 def nh2ffc1890d566 : Noun := C (A 5) nhbdf37b71908f

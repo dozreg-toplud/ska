@@ -75,17 +75,35 @@
 "cax": 2,
 "kind": "inner"
 },
-"s1/eval-blob/$/^1/$": {
+"s1/eval-blob/$/^0/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s1/eval-blob/$/^2/$": {
+"s1/eval-blob/$/^0/$/^1/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
+},
+"s1/eval-blob/$/^0/$/^2/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-exits": {
+"abs": 892,
+"bax": 252,
+"cax": 380,
+"kind": "gate"
+},
+"s1/eval-exits/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
 },
 "s1/eval-mook": {
 "abs": 447,
@@ -105,10 +123,22 @@
 "cax": 2,
 "kind": "inner"
 },
+"s1/eval-pair": {
+"abs": 3572,
+"bax": 1012,
+"cax": 1524,
+"kind": "gate"
+},
+"s1/eval-pair/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
 "s1/eval-pass": {
-"abs": 446,
-"bax": 126,
-"cax": 190,
+"abs": 14294,
+"bax": 4054,
+"cax": 6102,
 "kind": "gate"
 },
 "s1/eval-pass/$": {
@@ -189,6 +219,42 @@
 "cax": 2,
 "kind": "inner"
 },
+"s1/eval-sane": {
+"abs": 14295,
+"bax": 4055,
+"cax": 6103,
+"kind": "gate"
+},
+"s1/eval-sane/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s1/eval-sane/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-sane/$/^0/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-sane/$/^1/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-sane/$/^1/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s1/eval-top": {
 "abs": 54,
 "bax": 14,
@@ -196,6 +262,42 @@
 "kind": "cory"
 },
 "s1/eval-top/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s1/eval-topo": {
+"abs": 1787,
+"bax": 507,
+"cax": 763,
+"kind": "gate"
+},
+"s1/eval-topo/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s1/eval-topo/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-topo/$/^0/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-writes": {
+"abs": 7146,
+"bax": 2026,
+"cax": 3050,
+"kind": "gate"
+},
+"s1/eval-writes/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -19484,17 +19586,27 @@
 "s1/eval-blob/$/^0": {
 "abs": null,
 "hoon": false,
-"kind": "brts"
+"kind": "brhp"
 },
-"s1/eval-blob/$/^1": {
+"s1/eval-blob/$/^0/$/^0": {
 "abs": null,
 "hoon": false,
 "kind": "brts"
 },
-"s1/eval-blob/$/^2": {
+"s1/eval-blob/$/^0/$/^1": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s1/eval-blob/$/^0/$/^2": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"
+},
+"s1/eval-exits": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
 },
 "s1/eval-mook": {
 "abs": null,
@@ -19505,6 +19617,11 @@
 "abs": null,
 "hoon": false,
 "kind": "brhp"
+},
+"s1/eval-pair": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
 },
 "s1/eval-pass": {
 "abs": null,
@@ -19561,10 +19678,55 @@
 "hoon": false,
 "kind": "brhp"
 },
+"s1/eval-sane": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s1/eval-sane/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s1/eval-sane/$/^0/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s1/eval-sane/$/^1": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s1/eval-sane/$/^1/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
 "s1/eval-top": {
 "abs": null,
 "hoon": false,
 "kind": "cory"
+},
+"s1/eval-topo": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s1/eval-topo/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s1/eval-topo/$/^0/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s1/eval-writes": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
 },
 "s1/move": {
 "abs": null,

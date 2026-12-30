@@ -22,11 +22,16 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_exits
 import all proofs.generated.Pill.Arm.Eval_mook
+import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
 import all proofs.generated.Pill.Arm.Eval_pole
 import all proofs.generated.Pill.Arm.Eval_rend
+import all proofs.generated.Pill.Arm.Eval_sane
 import all proofs.generated.Pill.Arm.Eval_top
+import all proofs.generated.Pill.Arm.Eval_topo
+import all proofs.generated.Pill.Arm.Eval_writes
 import all proofs.generated.Pill.Arm.Fall
 import all proofs.generated.Pill.Arm.Fe
 import all proofs.generated.Pill.Arm.Flop
@@ -118,7 +123,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The nouns that the link files cut out of arms.  Written by the script proofs/generated/tools/pillarms/cuts.py from
 proofs/generated/tools/pillarms/cuts.tsv and the pill;
-do not edit.  sha256 of the pill: 96d23fce222d95d09897d230835a732c9eed3810dafe18904f28004b7d749914
+do not edit.  sha256 of the pill: 4607385f629f6351b1351798e2ea6b438d9ffc447057ed87c59669bc43988c2a
 -/
 
 /-! The nouns that the link files cut out of arms, declared in

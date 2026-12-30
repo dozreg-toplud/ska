@@ -56,22 +56,37 @@
 ]
 },
 "s1/eval-blob/$/^0/$": {
-"arm": [],
-"in": [
-"eval_blob.battery",
-66976445
+"arm": [
+"eval_blob.main"
 ]
 },
-"s1/eval-blob/$/^1/$": {
+"s1/eval-blob/$/^0/$/^0/$": {
 "arm": [],
 "in": [
-"eval_blob.battery",
-535814077
+"eval_blob.main",
+16644797
 ]
 },
-"s1/eval-blob/$/^2/$": {
+"s1/eval-blob/$/^0/$/^1/$": {
+"arm": [],
+"in": [
+"eval_blob.main",
+133160893
+]
+},
+"s1/eval-blob/$/^0/$/^2/$": {
 "arm": [
 "eval_blob.loop"
+]
+},
+"s1/eval-exits": {
+"arm": [
+"eval_exits.arm"
+]
+},
+"s1/eval-exits/$": {
+"arm": [
+"eval_exits.battery"
 ]
 },
 "s1/eval-mook": {
@@ -87,6 +102,16 @@
 "s1/eval-mook/$/^0/$": {
 "arm": [
 "eval_mook.loop1"
+]
+},
+"s1/eval-pair": {
+"arm": [
+"eval_pair.arm"
+]
+},
+"s1/eval-pair/$": {
+"arm": [
+"eval_pair.battery"
 ]
 },
 "s1/eval-pass": {
@@ -165,6 +190,36 @@
 61245
 ]
 },
+"s1/eval-sane": {
+"arm": [
+"eval_sane.arm"
+]
+},
+"s1/eval-sane/$": {
+"arm": [
+"eval_sane.battery"
+]
+},
+"s1/eval-sane/$/^0/$": {
+"arm": [
+"eval_sane.loop0"
+]
+},
+"s1/eval-sane/$/^0/$/^0/$": {
+"arm": [
+"eval_sane.gate"
+]
+},
+"s1/eval-sane/$/^1/$": {
+"arm": [
+"eval_sane.loop2"
+]
+},
+"s1/eval-sane/$/^1/$/^0/$": {
+"arm": [
+"eval_sane.loop1"
+]
+},
 "s1/eval-top": {
 "arm": [
 "eval_top.arm"
@@ -173,6 +228,36 @@
 "s1/eval-top/$": {
 "arm": [
 "eval_top.battery"
+]
+},
+"s1/eval-topo": {
+"arm": [
+"eval_topo.arm"
+]
+},
+"s1/eval-topo/$": {
+"arm": [
+"eval_topo.battery"
+]
+},
+"s1/eval-topo/$/^0/$": {
+"arm": [
+"eval_topo.loop"
+]
+},
+"s1/eval-topo/$/^0/$/^0/$": {
+"arm": [
+"eval_topo.gate"
+]
+},
+"s1/eval-writes": {
+"arm": [
+"eval_writes.arm"
+]
+},
+"s1/eval-writes/$": {
+"arm": [
+"eval_writes.battery"
 ]
 },
 "s1/move": {
@@ -21425,22 +21510,32 @@
 ]
 },
 "s1/eval-blob/$/^0": {
-"battery": [],
-"in": [
-"eval_blob.battery",
-66976445
+"battery": [
+"eval_blob.main"
 ]
 },
-"s1/eval-blob/$/^1": {
+"s1/eval-blob/$/^0/$/^0": {
 "battery": [],
 "in": [
-"eval_blob.battery",
-535814077
+"eval_blob.main",
+16644797
 ]
 },
-"s1/eval-blob/$/^2": {
+"s1/eval-blob/$/^0/$/^1": {
+"battery": [],
+"in": [
+"eval_blob.main",
+133160893
+]
+},
+"s1/eval-blob/$/^0/$/^2": {
 "battery": [
 "eval_blob.loop"
+]
+},
+"s1/eval-exits": {
+"battery": [
+"eval_exits.battery"
 ]
 },
 "s1/eval-mook": {
@@ -21451,6 +21546,11 @@
 "s1/eval-mook/$/^0": {
 "battery": [
 "eval_mook.loop1"
+]
+},
+"s1/eval-pair": {
+"battery": [
+"eval_pair.battery"
 ]
 },
 "s1/eval-pass": {
@@ -21514,9 +21614,54 @@
 61245
 ]
 },
+"s1/eval-sane": {
+"battery": [
+"eval_sane.battery"
+]
+},
+"s1/eval-sane/$/^0": {
+"battery": [
+"eval_sane.loop0"
+]
+},
+"s1/eval-sane/$/^0/$/^0": {
+"battery": [
+"eval_sane.gate"
+]
+},
+"s1/eval-sane/$/^1": {
+"battery": [
+"eval_sane.loop2"
+]
+},
+"s1/eval-sane/$/^1/$/^0": {
+"battery": [
+"eval_sane.loop1"
+]
+},
 "s1/eval-top": {
 "battery": [
 "eval_top.battery"
+]
+},
+"s1/eval-topo": {
+"battery": [
+"eval_topo.battery"
+]
+},
+"s1/eval-topo/$/^0": {
+"battery": [
+"eval_topo.loop"
+]
+},
+"s1/eval-topo/$/^0/$/^0": {
+"battery": [
+"eval_topo.gate"
+]
+},
+"s1/eval-writes": {
+"battery": [
+"eval_writes.battery"
 ]
 },
 "s1/move": {
@@ -32510,8 +32655,8 @@
 }
 },
 "pill": {
-"bytes": 804256,
-"sha256": "96d23fce222d95d09897d230835a732c9eed3810dafe18904f28004b7d749914"
+"bytes": 806923,
+"sha256": "4607385f629f6351b1351798e2ea6b438d9ffc447057ed87c59669bc43988c2a"
 },
 "unlocated": {
 "s12/vast/cram/^1/parse/down/^0/$/^0/$/^0": "no battery of that shape in the arm",

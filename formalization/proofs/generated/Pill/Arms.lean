@@ -25,11 +25,16 @@ public import proofs.generated.Pill.Arm.Double_int
 public import proofs.generated.Pill.Arm.Dvr
 public import proofs.generated.Pill.Arm.End
 public import proofs.generated.Pill.Arm.Eval_blob
+public import proofs.generated.Pill.Arm.Eval_exits
 public import proofs.generated.Pill.Arm.Eval_mook
+public import proofs.generated.Pill.Arm.Eval_pair
 public import proofs.generated.Pill.Arm.Eval_pass
 public import proofs.generated.Pill.Arm.Eval_pole
 public import proofs.generated.Pill.Arm.Eval_rend
+public import proofs.generated.Pill.Arm.Eval_sane
 public import proofs.generated.Pill.Arm.Eval_top
+public import proofs.generated.Pill.Arm.Eval_topo
+public import proofs.generated.Pill.Arm.Eval_writes
 public import proofs.generated.Pill.Arm.Fall
 public import proofs.generated.Pill.Arm.Fe
 public import proofs.generated.Pill.Arm.Flop
@@ -138,11 +143,16 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_exits
 import all proofs.generated.Pill.Arm.Eval_mook
+import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
 import all proofs.generated.Pill.Arm.Eval_pole
 import all proofs.generated.Pill.Arm.Eval_rend
+import all proofs.generated.Pill.Arm.Eval_sane
 import all proofs.generated.Pill.Arm.Eval_top
+import all proofs.generated.Pill.Arm.Eval_topo
+import all proofs.generated.Pill.Arm.Eval_writes
 import all proofs.generated.Pill.Arm.Fall
 import all proofs.generated.Pill.Arm.Fe
 import all proofs.generated.Pill.Arm.Flop
@@ -234,7 +244,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The arms of the pill by their Hoon path.  Written by the script proofs/generated/tools/pillarms/armlean.py from
 proofs/generated/tools/pillarms/armtab.json and
-names.json; do not edit.  sha256 of the pill: 96d23fce222d95d09897d230835a732c9eed3810dafe18904f28004b7d749914 (804256 bytes)
+names.json; do not edit.  sha256 of the pill: 4607385f629f6351b1351798e2ea6b438d9ffc447057ed87c59669bc43988c2a (806923 bytes)
 -/
 
 /-! The arms that the link files cite by axis, by their Hoon path:

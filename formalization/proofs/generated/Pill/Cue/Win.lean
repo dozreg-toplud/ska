@@ -8,7 +8,7 @@ this directory holds).  Written by the script proofs/generated/tools/pill2cue.py
 -/
 
 /-! The windows of the pill: `W<k>` holds its bits `8192 * k` to
-`8192 * k + 16384`, as `win<k>` says, for `k < 786`. -/
+`8192 * k + 16384`, as `win<k>` says, for `k < 789`. -/
 
 namespace Formalization
 namespace Pill
@@ -16,7 +16,7 @@ namespace Cue
 
 open Nock CueRel
 
-cue_windows 786
+cue_windows 789
 
 end Cue
 end Pill
