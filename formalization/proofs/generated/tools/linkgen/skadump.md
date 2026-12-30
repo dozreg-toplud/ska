@@ -24,7 +24,7 @@ dump with its own `nomm`.
 `skadump.hoon` is one Hoon expression. Its subject is the library core of the pill, which is the core
 that has `+poke` at axis 23. It calls
 
-    (ska-poke [bus fol] *long-ska ~)
+    (ska-poke [bus fol] *long-ska ~ ev-fuel)
 
 with these arguments.
 

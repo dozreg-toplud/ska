@@ -929,7 +929,11 @@ def main():
                     else:
                         st.extend(NODES[i])
                 assert len(quotes) == 1, (full, len(quotes))
-                name(quotes.pop(), full + '.mean')
+                q = quotes.pop()
+                # two arms with the same ~| (+fits:so and +huge:so): the
+                # noun keeps the name it got from the first of them
+                if names.get(q, full + '.mean') == full + '.mean':
+                    name(q, full + '.mean')
                 IN_BULK.update([full + '.arm', full + '.battery', full + '.mean'])
                 in_bulk.append(full)
             name(a, full + '.arm')
@@ -1089,12 +1093,12 @@ def main():
     hs_bat = ana_arm(hs_arm, 'he_sock', True)
     ana_arm(slot(callee(hs_bat, 7), ana), 'cape_size', False)
     rc_bat = ana_arm(rc_arm, 'recursive_call', True)
-    name_loops('recursive_call', rc_bat, 1)
-    (rc_loop,) = find_loops(rc_bat)
-    (rc_cnt,) = [i for i in reach([rc_bat]) if is_gate_builder(i)]
-    name(door_gate_battery(rc_cnt), 'recursive_call.cnt')
-    formulas.add(door_gate_battery(rc_cnt))
-    ana_arm(slot(callee(rc_loop, 63), ana), 'git_g', False)
+    # two loops: over the functions in progress with the formula (.kin), and
+    # up the finders of the call (.kith).  +git-g, which the first pulls from
+    # `ana`, is found by its Hoon path in the arm table
+    name_loops('recursive_call', rc_bat, 2)
+    _ana = _tab['alias'].get('ana', 's8') + '/'
+    ana_arm(slot(_tab['arms'][_ana + 'git-g']['cax'], ana), 'git_g', False)
     (rf_arm,) = arms_of('register-fast')
     # it quotes a noun that holds the hoon core, as +dif:ca does, so its axis
     # constant lives with fol-loop
@@ -1142,9 +1146,16 @@ def main():
         _, tb = hinted_trap(label)
         name(tb, 'fol_loop.' + lname)
         formulas.add(tb)
-    (fl_res,) = find_loops(fl_bat)
+    # two loops: `resolve`, and the loop over the registrations of a run of
+    # +ev (.fas), the one that pulls +register-fast
+    rf_ax = ana_arms[rf_arm]
+    fl_loops = find_loops(fl_bat)
+    (fl_fas,) = [l for l in fl_loops if rf_ax in [x for x, _ in pulls(l)]]
+    (fl_res,) = [l for l in fl_loops if l != fl_fas]
     name(fl_res, 'fol_loop.resolve')
     formulas.add(fl_res)
+    name(fl_fas, 'fol_loop.fas')
+    formulas.add(fl_fas)
     soft_bat_ = [i for i, nm in names.items() if nm == 'fol_loop.soft'][0]
     (sp_ax,) = set(x for x, _ in pulls(soft_bat_))
     sp_bat = ana_arm(slot(sp_ax, ana), 'soft_spot', False)
@@ -1226,12 +1237,14 @@ def main():
     name(ana_tail, 'ana_tail')
     IN_BULK.add('ana_tail')
     facts.append(('ana_tail_eq', 'slot? 3 ana = some ana_tail'))
-    im_arm = slot(186, ana_tail)
+    # (its axis from the arm table: the arms of that core move with its molds)
+    im_ax = _tab['arms']['s9/identity']['cax']
+    im_arm = slot(im_ax, ana_tail)
     name(im_arm, 'ident_mold.arm')
     formulas.add(im_arm)
     name(door_gate_battery(im_arm), 'ident_mold.battery')
     formulas.add(door_gate_battery(im_arm))
-    axes.append(('ident_mold', 186, 'slot? ident_mold.axis ana_tail = some ident_mold.arm'))
+    axes.append(('ident_mold', im_ax, 'slot? ident_mold.axis ana_tail = some ident_mold.arm'))
     # +msg-ca (its axis in `ana` from the arm table), its battery [7 [0 1] body] and the body
     mc_arm = slot(_tab['arms']['s8/msg-ca']['cax'], ana)
     mc_bat = ana_arm(mc_arm, 'msg_ca', False)
@@ -1270,10 +1283,10 @@ def main():
     formulas.add(gate_battery(pc_arm))
     name_loops('prune_cg', gate_battery(pc_arm), 1)
     axes.append(('prune_cg', ana_arms[pc_arm], 'slot? prune_cg.axis ana = some prune_cg.arm'))
-    # +memo-final-entry (arm 340 of `ana`) and +ska-poke (arm 20), gates
-    # without %fast labels
-    ana_arm(slot(340, ana), 'mfe', False)
-    ana_arm(slot(20, ana), 'ska_poke', False)
+    # +memo-final-entry and +ska-poke, gates of `ana` without %fast labels
+    # (their axes from the arm table)
+    ana_arm(slot(_tab['arms']['s8/memo-final-entry']['cax'], ana), 'mfe', False)
+    ana_arm(slot(_tab['arms']['s8/ska-poke']['cax'], ana), 'ska_poke', False)
 
     # the door `|_  gen=line-short` of +comp: its battery `comp.door` is the
     # battery of the gate builder [8 [1 bunt] [1 door] 0 1] (the body of the
