@@ -3,9 +3,11 @@ name: formalization
 #  Two jobs, side by side.
 #
 #  proof: the proof of formalization/, from the committed files alone:
-#  the pill in core/Pill.lean is the pill file, and
+#  the pill in core/Pill.lean is the pill file,
 #  `lake build proofs.Top.Full` ends with `ska_full` on the three
-#  standard axioms.
+#  standard axioms, and `lake comparator` accepts `ska_full` as a proof
+#  of the statement of Challenge.lean, which is `Ska.Full` over core/
+#  alone.
 #
 #  pill: the pill file is the pill of the desk: a fake ship of
 #  urbit/vere's master and urbit/urbit's master, the desk committed
@@ -65,6 +67,7 @@ jobs:
       #  repository's 10) is saved only by a run that changed them.
       #
       - uses: actions/cache@v6
+        id: lake
         with:
           path: formalization/.lake
           key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ hashFiles('formalization/**/*.lean', 'formalization/lakefile*', 'formalization/lake-manifest.json', '!formalization/.lake/**') }}
@@ -83,6 +86,32 @@ jobs:
         run: |
           grep "'Formalization.ska_full' depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$RUNNER_TEMP/build.log"
           ! grep -n "declaration uses 'sorry'" "$RUNNER_TEMP/build.log"
+
+      #  `lake comparator` (comparator.json): `ska_full` of the build has
+      #  the statement of Challenge.lean, which imports core/ alone; what
+      #  the statement names is the same in both; the proof depends on
+      #  the three axioms only; and the kernel accepts it once more, from
+      #  an export.  It builds in a sandbox of bubblewrap, which needs the
+      #  user namespaces that the runner's AppArmor withholds.  The build
+      #  directory is the one of the step above: nothing is built twice,
+      #  but the export is 3.8 GB and the kernel takes its time over it.
+      #  A cache is saved only by a run that passed, under a key that is a
+      #  hash of the sources: where the key is found, these very sources
+      #  were judged before, and the steps are skipped.
+      #
+      - name: bubblewrap
+        if: steps.lake.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: The theorem is the statement of Challenge.lean
+        if: steps.lake.outputs.cache-hit != 'true'
+        run: |
+          SECONDS=0
+          lake comparator
+          echo "lake comparator: $SECONDS s" | tee -a "$RUNNER_TEMP/time.txt"
 
       - name: Time, memory and size
         if: always()

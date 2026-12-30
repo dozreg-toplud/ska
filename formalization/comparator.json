@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "proofs.Top.Full",
+  "theorem_names": ["Formalization.ska_full"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

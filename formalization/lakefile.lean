@@ -14,3 +14,8 @@ lean_lib core where
 @[default_target]
 lean_lib proofs where
   globs := #[.submodules `proofs]
+
+/-- The statement of the final theorem with no proof: the challenge that
+`lake comparator` judges `proofs.Top.Full` against (`comparator.json`).  Not a
+default target. -/
+lean_lib Challenge
