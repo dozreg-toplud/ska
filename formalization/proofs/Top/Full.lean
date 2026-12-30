@@ -24,8 +24,9 @@ hypothesis, `PillChecksPass`, in three steps, and every step is one application 
 ## What is missing
 
 The interpreter of the IR (`+eval-blob`) asserts what the runtime assumes of the code it runs: the blocks of a
-function have no cycle and each register is written once (`+eval-sane`), and the hints pair up on the path that
-runs (`+eval-pair`).  The model of the pill's interpreter is therefore the interpreter WITH the assertions
+function have no cycle and each register is written once (`+eval-sane`), the hints pair up on the path that
+runs (`+eval-pair`), and a call passes as many arguments as its callee takes, a `%meaf` frame of a trace as many
+as its arm takes.  The model of the pill's interpreter is therefore the interpreter WITH the assertions
 (`EvalTopH`, `RunIH` of `proofs/Sound/Interpreter/Checked.lean`; the links are `proofs/Link/Interpreter/`,
 complete in both directions).  Every theorem about the meaning of the code is about the interpreter WITHOUT them
 (`EvalTop`, `RunI`).
@@ -42,7 +43,10 @@ Each asks, of the code of every bell that a run calls: (a) `Compiler.evalSane` h
 no register is written twice or is an argument; (b) on the path that the interpreter takes through it, every
 epilogue (`%hse`, `%hde`, `%hme`, `%hce`) closes the innermost open prologue of its kind and tag, the clue
 register of `%hdp` and `%hde` holds a value, and no hint is open where the activation ends (`%don`, `%jmp`,
-`%jsp`).  Neither follows from an invariant that the proof has: (a) needs "no cycle, written once" through
+`%jsp`); (c) every call on that path, and every `%meaf` frame that `+eval-mook` renders, passes as many values
+as the code of its bell has arguments.  None follows from an invariant that the proof has: (c) needs a
+statement about the code of two bells, the caller's and the callee's, where the proof has the meaning of a
+call only; (a) needs "no cycle, written once" through
 `+switch-chains` and "arguments are not written" through every pass, and the count of blocks as a bound on the
 depth of the walk; (b) needs an invariant of the hints through `+run`, `finish` and every pass of the optimizer,
 where the deferred `%mean` is closed on one branch of a test of a run-time flag.
@@ -100,16 +104,21 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
-/-- **The hypothesis in its parts.**  Two are about the path that runs
-(`proofs/Sound/Interpreter/ChecksParts.lean`): the hints pair up there (`pair`), and the clue registers of the
-dynamic hints hold values there (`clue`).  One is about the compiler alone: `+switch-chains` takes the blocks that
-the loop of `+optimize` hands it to blocks with the static invariant of `+eval-sane` (`switch`).  With it the code
-that a poke answers with passes `+eval-sane` (`saneCode_of`, `proofs/Link/State/SaneCore.lean`).  None of the
-three is proved. -/
+/-- **The hypothesis in its parts.**  Four are about the path that runs
+(`proofs/Sound/Interpreter/ChecksParts.lean`): the hints pair up there (`pair`), the clue registers of the
+dynamic hints hold values there (`clue`), every call of the code passes as many arguments as its callee takes
+(`arity`), and a `%meaf` frame that `+eval-mook` renders holds as many as its arm takes (`frame`).  One is about
+the compiler alone: `+switch-chains` takes the blocks that the loop of `+optimize` hands it to blocks with the
+static invariant of `+eval-sane` (`switch`).  With it the code that a poke answers with passes `+eval-sane`
+(`saneCode_of`, `proofs/Link/State/SaneCore.lean`).  None of the five is proved. -/
 structure PillChecks : Prop where
   pair : PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
   clue : CluePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
+  arity : ArityPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
+  frame : FramePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
   switch : Opt.SwitchSane
 
@@ -121,7 +130,7 @@ theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
   checksPass_of_parts Glue.libP coreInvariantS_keep
     (reachI_keeps Glue.libP coreInvariantS_keep (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp)
       coreInvariantS_start)
-    h.pair h.clue (saneCode_of h.switch)
+    h.pair h.clue h.arity h.frame (saneCode_of h.switch)
 
 end Formalization.Top
 

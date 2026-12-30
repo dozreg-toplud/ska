@@ -523,9 +523,10 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
     · hyb_simp_at h' []
     rotate_left
     · hyb_simp_at h' [Tag.ir, Tag.drop]
-    have hloop := eval_pole_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun d
+    have hloop := eval_pole_loop cr' hc' (A Tag.ir) b.toNoun c.need.toNoun
+      (HoonMap.toNoun Blob.toNoun c.blocks) new a.toNoun c.nargs d
       regs (listNoun Frame.toNoun trace) scry v 0 HoonMap.empty
-    simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.cal, icore, HoonMap.toNoun_empty, Straight.toNoun]
+    simp only [Tag.ir, Tag.cal, icore, HoonMap.toNoun_empty, Nat.zero_add]
       at hloop
     cases e2 : v.mapM (SkaModel.read · regs) with
     | none =>
@@ -533,8 +534,14 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hloop, Straight.toNoun]
     | some vs =>
     rw [e2] at hloop
-    simp only [Option.map_some] at hloop
+    simp only [Option.bind_some] at hloop
     rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
+    by_cases hn : c.nargs = vs.length
+    rotate_left
+    · rw [ite_eq_right hn] at hloop
+      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hloop, Straight.toNoun]
+    rw [ite_eq_left hn] at hloop
+    have hif : (c.nargs = vs.length) = True := eq_true hn
     have hg := getF_hoonMap Blob.toNoun c.blocks 0
     cases e3 : HoonMap.get c.blocks 0 with
     | none =>
@@ -555,8 +562,8 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
       apply ev_of (m0 + 1)
       · intro m hm'
         obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-        simp only [execPole, e2, Option.bind_some, SkaModel.interpH, callBodyH, e1, execEntryH, e3,
-          hm m' (by omega)]
+        simp only [execPole, e2, Option.bind_some, SkaModel.interpH, callBodyH, e1, hif, ite_true,
+          execEntryH, e3, hm m' (by omega)]
         exact rfl
       · cases ton <;> simp [afterCall]
   | csl a sr d =>
@@ -579,10 +586,16 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
     · hyb_simp_at h' []
     rotate_left
     · hyb_simp_at h' [Tag.ir, Tag.drop]
+    by_cases hn : c.nargs = 1
+    rotate_left
+    · have hif' : (1 = c.nargs) = False := eq_false fun h => hn h.symm
+      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, hif']
+    have hif' : (1 = c.nargs) = True := eq_true hn.symm
     cases e2 : SkaModel.read sr regs with
     | none =>
-      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hld, e2, Straight.toNoun]
+      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hld, e2, Straight.toNoun, hif']
     | some vs0 =>
+    have hif : (c.nargs = [vs0].length) = True := eq_true hn
     have hreg : HoonMap.toNoun (unitNoun id) (regsOf [vs0] : TreapMap mugF (Option Noun))
         = C (C (A 0) (C (A 0) vs0)) (C (A 0) (A 0)) := rfl
     have hg := getF_hoonMap Blob.toNoun c.blocks 0
@@ -590,7 +603,7 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
     | none =>
       rw [e3] at hg
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hld, e2, hreg, Straight.toNoun, hl2', by.arm_at,
-        by_arm, by.got.arm_at, got_arm, got_gate_nil layer2 hnd _ _ hg]
+        by_arm, by.got.arm_at, got_arm, got_gate_nil layer2 hnd _ _ hg, hif']
     | some b0 =>
     rw [e3] at hg
     cases eB : iterN k (blobS cr' (regsOf [vs0]) trace b0 c [] scry) eval_blob.battery with
@@ -598,15 +611,15 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
       simp only [blobS, icore, Straight.toNoun, argsN, listNoun, hreg] at eB
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hld, e2, hreg, Straight.toNoun, hl2', by.arm_at,
         by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, unitNoun, eval_blob.arm, eB,
-        argsN, listNoun]
+        argsN, listNoun, hif']
     | some y =>
       have hs := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e1
       obtain ⟨⟨ton, cr''⟩, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e3) eB
       apply ev_of (m0 + 1)
       · intro m hm'
         obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-        simp only [execPole, e2, Option.bind_some, SkaModel.interpH, callBodyH, e1, execEntryH, e3,
-          hm m' (by omega)]
+        simp only [execPole, e2, Option.bind_some, SkaModel.interpH, callBodyH, e1, hif, ite_true,
+          execEntryH, e3, hm m' (by omega)]
         exact rfl
       · cases ton <;> simp [afterCall]
   | _ =>
@@ -850,17 +863,24 @@ theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     · hyb_simp_at h' []
     rotate_left
     · hyb_simp_at h' [Tag.ir, Tag.drop]
-    have hloop := eval_blob_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun (A 0)
+    have hloop := eval_blob_loop cr' hc' (A Tag.ir) b.toNoun c.need.toNoun
+      (HoonMap.toNoun Blob.toNoun c.blocks) new a.toNoun (A 0) c.nargs
       regs (listNoun Frame.toNoun trace) s.toNoun scry v 0 HoonMap.empty
-    simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.jmp, icore, HoonMap.toNoun_empty, Straight.toNoun]
+    simp only [Tag.ir, Tag.jmp, icore, HoonMap.toNoun_empty, Straight.toNoun, Nat.zero_add]
       at hloop
     cases e2 : v.mapM (SkaModel.read · regs) with
     | none =>
       rw [e2] at hloop
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hloop, Straight.toNoun]
     | some vs =>
-    rw [e2, Option.map_some] at hloop
+    rw [e2, Option.bind_some] at hloop
     rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
+    by_cases hn : c.nargs = vs.length
+    rotate_left
+    · rw [ite_eq_right hn] at hloop
+      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, hloop, Straight.toNoun]
+    rw [ite_eq_left hn] at hloop
+    have hif : (c.nargs = vs.length) = True := eq_true hn
     have hg := getF_hoonMap Blob.toNoun c.blocks 0
     cases e3 : HoonMap.get c.blocks 0 with
     | none =>
@@ -883,7 +903,7 @@ theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
       obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
       dsimp only
       rw [execBlobH]
-      simp [e2, SkaModel.interpH, callBodyH, e1, execEntryH, e3, hm m' (by omega)]
+      simp [e2, SkaModel.interpH, callBodyH, e1, hif, execEntryH, e3, hm m' (by omega)]
   | jsp a sr =>
     rcases hin with _ | ⟨h0, ht⟩
     rotate_left
@@ -908,9 +928,15 @@ theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     rotate_left
     · hyb_simp_at h' [Tag.ir, Tag.drop]
     have hg := getF_hoonMap Blob.toNoun c.blocks 0
+    by_cases hn : c.nargs = 1
+    rotate_left
+    · have hif' : (1 = c.nargs) = False := eq_false fun h => hn h.symm
+      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, hif']
+    have hif' : (1 = c.nargs) = True := eq_true hn.symm
+    have hif : (c.nargs = 1) = True := eq_true hn
     cases e2 : SkaModel.read sr regs with
     | none =>
-      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, hrd', read_arm, hrm', e2]
+      hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, hrd', read_arm, hrm', e2, hif']
     | some vs =>
     have hreg : HoonMap.toNoun (unitNoun id) (regsOf [vs] : TreapMap mugF (Option Noun))
         = C (C (A 0) (C (A 0) vs)) (C (A 0) (A 0)) := rfl
@@ -918,7 +944,7 @@ theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     | none =>
       rw [e3] at hg
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, hrd', read_arm, hrm', e2,
-        hl2', by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate_nil layer2 hnd _ _ hg]
+        hl2', by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate_nil layer2 hnd _ _ hg, hif']
     | some b0 =>
     rw [e3] at hg
     simp only [unitNoun] at hg
@@ -928,7 +954,7 @@ theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
       simp only [blobS, hbn, argsN, Straight.toNoun, listNoun, hreg] at eB
       hyb_simp_at h' [SkaModel.Prod.toNoun, Tag.ir, Straight.toNoun, hrd', read_arm, hrm', e2,
         hl2', by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg,
-        eval_blob.arm, eB]
+        eval_blob.arm, eB, hif']
     | some y =>
       have hs' := hG.good _ _ _ _ _ _ hK (Or.inl ⟨a, _, rfl⟩) e1
       obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs' (hs' _ _ e3) eB
@@ -936,7 +962,7 @@ theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
       obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
       dsimp only
       rw [execBlobH]
-      simp [e2, SkaModel.interpH, callBodyH, e1, execEntryH, e3, hm m' (by omega)]
+      simp [e2, SkaModel.interpH, callBodyH, e1, hif, execEntryH, e3, hm m' (by omega)]
 
 
 set_option maxHeartbeats 4000000 in

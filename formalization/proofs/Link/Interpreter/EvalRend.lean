@@ -124,12 +124,14 @@ def ListMoldIs : Prop := ∀ n, nock (C n layer1) listMoldF = (nounList? n).map 
 
 set_option maxHeartbeats 4000000 in
 /-- The loop of `%meaf` that puts the values `vs` in registers `r, r+1, ...`
-of `out`. -/
-theorem eval_rend_loop (cr : Noun) (hc : CorIn cr) (P D : Noun) :
+of `out`.  Where the list ends it asserts that the next register is the count `n` of the arguments of
+the frame's arm, which it reads in the product `[x0 x1 [nd n bl] nw]` of the poke. -/
+theorem eval_rend_loop (cr : Noun) (hc : CorIn cr) (x0 x1 nd bl nw D : Noun) (n : Nat) :
     ∀ (vs : List Noun) (r : Nat) (out : TreapMap mugF (Option Noun)),
-    nock (C eval_rend.loop (C (A r) (C (HoonMap.toNoun (unitNoun id) out) (C P (C (listNoun id vs)
+    nock (C eval_rend.loop (C (A r) (C (HoonMap.toNoun (unitNoun id) out)
+        (C (C x0 (C x1 (C (C nd (C (A n) bl)) nw))) (C (listNoun id vs)
         (C eval_rend.battery (C D (icore cr)))))))) eval_rend.loop
-      = some (HoonMap.toNoun (unitNoun id) (regsFrom r vs out)) := by
+      = if n = r + vs.length then some (HoonMap.toNoun (unitNoun id) (regsFrom r vs out)) else none := by
   have hl2 : slot? read.layer2.axis (icore cr) = some layer2 := hc.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2
   obtain ⟨hgor, hmor⟩ := gorIn_morIn_layer2
@@ -138,14 +140,18 @@ theorem eval_rend_loop (cr : Noun) (hc : CorIn cr) (P D : Noun) :
   | nil =>
     intro r out
     nock_open eval_rend.loop
-    simp [nock_exec, listNoun, regsFrom]
+    by_cases hn : n = r
+    · subst hn
+      simp [nock_exec, listNoun, regsFrom]
+    · have hn' : ¬ r = n := fun h => hn h.symm
+      simp [nock_exec, listNoun, regsFrom, hn, hn']
   | cons v vs ih =>
     intro r out
     have hput := putF_hoonMap (unitNoun id) out r (some v)
     simp only [unitNoun, id_eq] at hput
     nock_open eval_rend.loop
     simp [nock_exec, listNoun, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm,
-      put_gate layer2 ⟨hgor, hmor⟩ _ _ _ _ hput, ih, regsFrom]
+      put_gate layer2 ⟨hgor, hmor⟩ _ _ _ _ hput, ih, regsFrom, Nat.add_assoc, Nat.add_comm 1]
 
 /-- The pill's poke crashes on a `%dire` ovum whose bell `+validate-bell`
 rejects.  A fact about the Nock of `+validate-ovum`, proved as `pokeDireBad` (`Validate.lean`). -/
@@ -171,7 +177,7 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
   have ha := bell_ofNoun_toNoun e2
   subst ha
   obtain ⟨Ob, hOb, e3'⟩ := interp_call_le lib hslam pk hpk hG.keep m _ _ _ _ _ _ _ e3
-  obtain ⟨b, c, new, cr', b0, e4, e5, e6⟩ := callBody_some e3'
+  obtain ⟨b, c, new, cr', b0, e4, e5, hn, e6⟩ := callBody_some e3'
   have hc' := (hpk cr hc hK).2 _ _ e4 (iss_dire _ _)
   obtain ⟨hB, hC⟩ := hOb cr' hc' (hG.keep.dire _ _ _ _ _ hK e4) _ _ _ _ _ _ _ e6
   have hl4 : slot? (read.layer2.axis / 4) (icore cr) = some layer4 := hc.2.1
@@ -188,10 +194,11 @@ theorem eval_rend_meaf_le (lib : Lib) (hslam : SlamIsNock lib)
   simp [listMoldF, nock_exec, e1] at hlm
   have hp := (hpk cr hc hK).1.2 a false _ e4
   simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hp
-  have hloop := eval_rend_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new))
-    (C (A Tag.meaf) (C a.toNoun tl)) vs 0 HoonMap.empty
+  have hloop := eval_rend_loop cr' hc' (A Tag.ir) b.toNoun c.need.toNoun
+    (HoonMap.toNoun Blob.toNoun c.blocks) new (C (A Tag.meaf) (C a.toNoun tl)) c.nargs vs 0 HoonMap.empty
+  rw [Nat.zero_add, ite_eq_left hn] at hloop
   rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
-  simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.meaf, icore, HoonMap.toNoun_empty, Straight.toNoun]
+  simp only [Tag.ir, Tag.meaf, icore, HoonMap.toNoun_empty]
     at hloop
   have hg := getF_hoonMap Blob.toNoun c.blocks 0
   rw [e5] at hg
@@ -293,11 +300,19 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
   · simp [SkaModel.Prod.toNoun, nock_exec] at h
   rotate_left
   · simp [SkaModel.Prod.toNoun, nock_exec, Tag.drop] at h
-  have hloop := eval_rend_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new))
-    (C (A Tag.meaf) (C a.toNoun tl)) vs 0 HoonMap.empty
+  have hloop := eval_rend_loop cr' hc' (A Tag.ir) b.toNoun c.need.toNoun
+    (HoonMap.toNoun Blob.toNoun c.blocks) new (C (A Tag.meaf) (C a.toNoun tl)) c.nargs vs 0 HoonMap.empty
+  rw [Nat.zero_add] at hloop
   rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
-  simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.meaf, icore, HoonMap.toNoun_empty, Straight.toNoun]
+  simp only [Tag.ir, Tag.meaf, icore, HoonMap.toNoun_empty]
     at hloop
+  by_cases hn : c.nargs = vs.length
+  rotate_left
+  · exfalso
+    rw [ite_eq_right hn] at hloop
+    simp [SkaModel.Prod.toNoun, nock_exec, Tag.ir, hloop, Straight.toNoun] at h
+  rw [ite_eq_left hn] at hloop
+  have hif : (c.nargs = vs.length) = True := eq_true hn
   have hnd : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
     ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
   have hg := getF_hoonMap Blob.toNoun c.blocks 0
@@ -325,7 +340,7 @@ theorem eval_rend_meaf_ge (lib : Lib) (hslam : SlamIsNock lib)
   · intro m hm'
     obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
     simp only [evalRend, hne, ite_false, ite_true, e1, e2, Option.bind_some, SkaModel.interpH,
-      callBodyH, e4, execEntryH, e5, hm m' (by omega)]
+      callBodyH, e4, hif, execEntryH, e5, hm m' (by omega)]
     exact rfl
   · cases ton <;> simp
 

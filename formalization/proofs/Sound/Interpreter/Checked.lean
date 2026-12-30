@@ -19,8 +19,12 @@ Here is the interpreter as the pill has it:
   (`+eval-sane`), then the loop with no hint open.  The check is a parameter
   `sane` here; its definition on the pill's maps is `evalSane` of
   `proofs/Link/Interpreter/EvalSane.lean`.
+* `callBodyH` is a call as the pill makes it: the callee must take as many
+  arguments as the call passes, and then its entry runs with the assertions.
+  The `%meaf` frame of `+eval-rend` is such a call (`evalRend` asks its oracle),
+  so the count of a frame's arguments is asserted by the same line.
 * `interpH`, `EvalTopH`, `RunIH` are `interp`, `EvalTop`, `RunI` with
-  `execBlobC` for `execBlob`.
+  `execBlobC` for `execBlob` and `callBodyH` for `callBody`.
 
 What is proved here needs nothing of the code:
 
@@ -138,13 +142,16 @@ def execEntryH (lib : Lib) (sane : Straight Map → Bool) (O : Oracle σ) (st : 
     (vals : List Noun) (trace : Trace) (scry : Noun) : Option (Tone × σ) :=
   (HoonMap.get c.blocks 0).bind fun b => execBlobC lib sane O c scry st (regsOf vals) trace b []
 
-/-- `callBody` with the assertions. -/
+/-- `callBody` with the assertions: the callee takes as many arguments as the call passes (the Hoon
+asserts it at every call of a block, `%cal` and `%jmp` and their kin, at the calls of a whole subject, `%csl`
+and `%jsp` and their kin, where the count is one, and at the `%meaf` frame of `+eval-rend`), and then its
+entry runs with the assertions. -/
 def callBodyH (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (sane : Straight Map → Bool)
     (O : Oracle σ) (st : σ) (a : Bell) (mono : Bool) (vals : List Noun) (trace : Trace) (scry : Noun) :
     Option (Tone × σ) :=
   (poke st (Ovum.dire a mono)).bind fun (p, st') =>
     match p with
-    | Prod.ir _ c _ => execEntryH lib sane O st' c vals trace scry
+    | Prod.ir _ c _ => if c.nargs = vals.length then execEntryH lib sane O st' c vals trace scry else none
     | _ => none
 
 /-- `topBody` with the assertions. -/
@@ -469,7 +476,11 @@ theorem callBodyH_sub (poke : σ → Ovum → Option (Prod Map × σ)) (hle : Or
   obtain ⟨⟨p, st'⟩, hp, h1⟩ := h
   refine ⟨(p, st'), hp, ?_⟩
   cases p with
-  | ir b c n => exact execEntryH_sub hle _ _ _ _ _ _ h1
+  | ir b c n =>
+    simp only at h1 ⊢
+    by_cases hn : c.nargs = vals.length
+    · rw [ite_eq_left hn] at h1 ⊢; exact execEntryH_sub hle _ _ _ _ _ _ h1
+    · rw [ite_eq_right hn] at h1; cases h1
   | _ => cases h1
 
 theorem callBodyH_le (poke : σ → Ovum → Option (Prod Map × σ)) (hle : OracleSub O O') {st : σ} {a : Bell}
@@ -480,7 +491,11 @@ theorem callBodyH_le (poke : σ → Ovum → Option (Prod Map × σ)) (hle : Ora
   obtain ⟨⟨p, st'⟩, hp, h1⟩ := h
   refine ⟨(p, st'), hp, ?_⟩
   cases p with
-  | ir b c n => exact execEntry_sub hle _ _ _ _ _ _ (execEntryH_le _ _ _ _ _ _ h1)
+  | ir b c n =>
+    simp only at h1 ⊢
+    by_cases hn : c.nargs = vals.length
+    · rw [ite_eq_left hn] at h1; exact execEntry_sub hle _ _ _ _ _ _ (execEntryH_le _ _ _ _ _ _ h1)
+    · rw [ite_eq_right hn] at h1; cases h1
   | _ => cases h1
 
 theorem topBodyH_sub (poke : σ → Ovum → Option (Prod Map × σ)) (hle : OracleSub O O') {k k' : Nat}
@@ -605,7 +620,8 @@ theorem runIH_runI {poke : σ → Ovum → Option (Prod Map × σ)} {st : σ} {u
 what `+eval-top` returns without the assertions it returns with them, and the same for the run that
 renders the trace.  The assertions are of two kinds.  `sane` is about the whole function that a poke
 answers: its blocks have no cycle and write each register once, the arguments never.  `evalPair` is about
-the path that runs: the hints pair up, and the clue registers of the dynamic hints hold values. -/
+the path that runs: the hints pair up, and the clue registers of the dynamic hints hold values.  `callBodyH`
+is about a call and its callee: the counts of arguments agree, at a call of the code and at a `%meaf` frame. -/
 structure ChecksPass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (sane : Straight Map → Bool)
     (R : σ → Prop) : Prop where
   top : ∀ st u f gul ton st', R st → EvalTop lib poke st u f gul ton st' →

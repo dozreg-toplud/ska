@@ -11,18 +11,25 @@ it is cut into parts, one for each kind of assertion, so that each can be proved
   steps the open hints by `evalPairN` (`evalPair` without the reads of the clue registers) and asks for none open
   where an activation ends.  That interpreter is `interpG` at `evalPairN`.
 * **`CluePass`** (clue registers): what that interpreter returns, the interpreter returns that also reads the clue
-  register of each `%hdp` and `%hde`: `interpH` with no check of the function.
+  register of each `%hdp` and `%hde`: `interpF`, which is `interpH` with no count of the arguments of a call, here
+  with no check of the function.
+* **`ArityPass`** (call-site arity): what that interpreter returns, the interpreter returns in which every call
+  that the code makes passes as many arguments as its callee takes: `interpM`.  The one call that `interpM` does
+  not count is the one that enters it from outside the code, which is the `%meaf` frame of `+eval-rend`.
+* **`FramePass`** (frame count): what that interpreter returns, the interpreter returns that counts the arguments
+  of a `%meaf` frame too: `interpH` with no check of the function.
 * **`SaneCode`** (sane code): the code that a `%dire` or a `%full` poke answers with, at a state with `K`, passes
   the check `sane` of the whole function.  This part says nothing of a run.
 
-**`checksPass_of_parts`**: the three give `ChecksPass`, where the two pokes keep `K` and the states `R` have it.
+**`checksPass_of_parts`**: the five give `ChecksPass`, where the two pokes keep `K` and the states `R` have it.
 The step from `SaneCode` is `sanePass`: the check passes at every activation of a run from a state with `K`,
 because every state of the run has `K` (`execBlobH_guard`: a run from a state with `K` asks its oracle at states
 with `K` only).
 
-`interpG` is `interpH` with the step of the hints as a parameter and no check of the function.  It is defined
-apart from `interpH` so that the links of the pill's Nock (`proofs/Link/Interpreter`), which are about `interpH`,
-stay as they are; nothing is proved about it, since it only names the middle of the chain.
+`interpG` is `interpH` with the step of the hints as a parameter, no check of the function and no count of the
+arguments; `interpF` and `interpM` are `interpH` with no count at any call and at the entering call.  They are
+defined apart from `interpH` so that the links of the pill's Nock (`proofs/Link/Interpreter`), which are about
+`interpH`, stay as they are; nothing is proved about them, since they only name the middle of the chain.
 -/
 
 namespace Formalization
@@ -133,6 +140,31 @@ def interpG (pr : Pole → List Hin → Map (Option Noun) → Option (List Hin))
   | 0 => ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩
   | k + 1 => ⟨callBodyG pr lib poke (interpG pr lib poke k), topBodyG pr lib poke (interpG pr lib poke k) k⟩
 
+/-- `callBodyH` with no count of the arguments. -/
+def callBodyF (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (sane : Straight Map → Bool)
+    (O : Oracle σ) (st : σ) (a : Bell) (mono : Bool) (vals : List Noun) (trace : Trace) (scry : Noun) :
+    Option (Tone × σ) :=
+  (poke st (Ovum.dire a mono)).bind fun (p, st') =>
+    match p with
+    | Prod.ir _ c _ => execEntryH lib sane O st' c vals trace scry
+    | _ => none
+
+/-- `interpH` with no count of the arguments at any call. -/
+def interpF (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (sane : Straight Map → Bool) :
+    Nat → Oracle σ
+  | 0 => ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩
+  | k + 1 => ⟨callBodyF lib poke sane (interpF lib poke sane k),
+      topBodyH lib poke sane (interpF lib poke sane k) k⟩
+
+/-- `interpH` with no count of the arguments at the call that enters it: the calls that the code makes, which
+are asked of `interpH`, are counted.  `+eval-mook` enters by a call, for a `%meaf` frame; `+eval-top` enters by
+`nok`, which is that of `interpH`. -/
+def interpM (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (sane : Straight Map → Bool) :
+    Nat → Oracle σ
+  | 0 => ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩
+  | k + 1 => ⟨callBodyF lib poke sane (interpH lib poke sane k),
+      topBodyH lib poke sane (interpH lib poke sane k) k⟩
+
 /-! ## A step of the chain -/
 
 /-- What `+eval-top` returns over the oracles `I`. -/
@@ -161,7 +193,17 @@ def PairPass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (R : �
 /-- **Clue registers**: on the path that runs, the clue register of each `%hdp` and `%hde` holds a value. -/
 def CluePass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (R : σ → Prop) : Prop :=
   Pass lib R (interpG (fun op hin (_ : Map (Option Noun)) => evalPairN op hin) lib poke)
-    (interpH lib poke (fun _ => true))
+    (interpF lib poke (fun _ => true))
+
+/-- **Call-site arity**: on the path that runs, every call of the code (`%cal`, `%jmp`, `%csl`, `%jsp` and their
+kin) passes as many arguments as the code of its callee takes. -/
+def ArityPass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (R : σ → Prop) : Prop :=
+  Pass lib R (interpF lib poke (fun _ => true)) (interpM lib poke (fun _ => true))
+
+/-- **Frame count**: a `%meaf` frame of a trace that `+eval-mook` renders holds as many arguments as the code of
+its bell takes. -/
+def FramePass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (R : σ → Prop) : Prop :=
+  Pass lib R (interpM lib poke (fun _ => true)) (interpH lib poke (fun _ => true))
 
 /-- **Sane code**: the code that a `%dire` or a `%full` poke answers with, at a state with `K`, passes the check
 `sane` of the whole function. -/
@@ -439,9 +481,14 @@ theorem sane_sub (lib : Lib) (hP : PokeKeeps poke K) (hs : SaneCode poke sane K)
         refine ⟨(p, st1), hp, ?_⟩
         cases p with
         | ir b c n =>
-          simp only [execEntryH, Option.bind_eq_some_iff] at h ⊢
-          obtain ⟨b0, hb0, h⟩ := h
-          exact ⟨b0, hb0, blob c gul st1 _ _ b0 r (hP.dire _ _ _ _ _ hK hp) (hs.dire _ _ _ _ _ _ _ hK hp) h⟩
+          simp only at h ⊢
+          by_cases hn : c.nargs = vals.length
+          · rw [ite_eq_left hn] at h ⊢
+            simp only [execEntryH, Option.bind_eq_some_iff] at h ⊢
+            obtain ⟨b0, hb0, h⟩ := h
+            exact ⟨b0, hb0, blob c gul st1 _ _ b0 r (hP.dire _ _ _ _ _ hK hp) (hs.dire _ _ _ _ _ _ _ hK hp) h⟩
+          · rw [ite_eq_right hn] at h
+            cases h
         | _ => exact h
       · simp [guardO, hK] at h
     · by_cases hK : K st
@@ -508,11 +555,12 @@ theorem reachI_keeps (lib : Lib) (hP : PokeKeeps poke K)
     exact (interp_keeps lib hP k).nok _ _ _ _ _ _ ih hk
   | mook _ e ih => exact evalMook_keeps lib hP ih e
 
-/-- **`ChecksPass` from its parts**: hint pairing, clue registers, sane code. -/
+/-- **`ChecksPass` from its parts**: hint pairing, clue registers, call-site arity, frame count, sane code. -/
 theorem checksPass_of_parts (lib : Lib) (hP : PokeKeeps poke K) {R : σ → Prop} (hR : ∀ st, R st → K st)
-    (hp : PairPass lib poke R) (hc : CluePass lib poke R) (hs : SaneCode poke sane K) :
+    (hp : PairPass lib poke R) (hc : CluePass lib poke R) (ha : ArityPass lib poke R)
+    (hf : FramePass lib poke R) (hs : SaneCode poke sane K) :
     ChecksPass lib poke sane R :=
-  let h := (Pass.trans hp hc).trans (sanePass lib hP hR hs)
+  let h := (((Pass.trans hp hc).trans ha).trans hf).trans (sanePass lib hP hR hs)
   ⟨fun st u f gul ton st' hr e => h.top st u f gul ton st' hr e,
    fun st u f gul toon st'' hr e => h.run st u f gul toon st'' hr e⟩
 

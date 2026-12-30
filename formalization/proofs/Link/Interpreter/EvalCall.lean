@@ -193,14 +193,18 @@ abbrev blobS (cr : Noun) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (b
 
 set_option maxHeartbeats 4000000 in
 /-- The loop of `%cal` that puts the values of the registers `v` in the
-registers `r, r+1, ...` of `out`, reading them through `+read` of `regs`. -/
-theorem eval_pole_loop (cr : Noun) (hc : CorIn cr) (p an : Noun) (d : Nat) (regs : TreapMap mugF (Option Noun))
-    (tn scry : Noun) :
+registers `r, r+1, ...` of `out`, reading them through `+read` of `regs`.  Where the list ends it asserts
+that the next register is the count `n` of the callee's arguments, which it reads in the product
+`[x0 x1 [nd n bl] nw]` of the poke. -/
+theorem eval_pole_loop (cr : Noun) (hc : CorIn cr) (x0 x1 nd bl nw an : Noun) (n : Nat) (d : Nat)
+    (regs : TreapMap mugF (Option Noun)) (tn scry : Noun) :
     ∀ (v : List Nat) (r : Nat) (out : TreapMap mugF (Option Noun)),
-    nock (C eval_pole.loop (C (A r) (C (HoonMap.toNoun (unitNoun id) out) (C p (C eval_pole.battery
+    nock (C eval_pole.loop (C (A r) (C (HoonMap.toNoun (unitNoun id) out)
+        (C (C x0 (C x1 (C (C nd (C (A n) bl)) nw))) (C eval_pole.battery
         (C (C (C (A Tag.cal) (C an (C (listNoun A v) (A d)))) (C (C (HoonMap.toNoun (unitNoun id) regs) tn) scry))
           (icore cr))))))) eval_pole.loop
-      = (v.mapM (SkaModel.read · regs)).map fun vs => HoonMap.toNoun (unitNoun id) (regsFrom r vs out) := by
+      = (v.mapM (SkaModel.read · regs)).bind fun vs =>
+          if n = r + vs.length then some (HoonMap.toNoun (unitNoun id) (regsFrom r vs out)) else none := by
   have hpi := evalPoleIn_icore hc
   obtain ⟨_, hrd, _, hrc⟩ := hpi
   have hld := eval_pole_load (icore cr) hrd hrc regs
@@ -212,7 +216,11 @@ theorem eval_pole_loop (cr : Noun) (hc : CorIn cr) (p an : Noun) (d : Nat) (regs
   | nil =>
     intro r out
     nock_open eval_pole.loop
-    simp [nock_exec, listNoun, regsFrom]
+    by_cases hn : n = r
+    · subst hn
+      simp [nock_exec, listNoun, regsFrom]
+    · have hn' : ¬ r = n := fun h => hn h.symm
+      simp [nock_exec, listNoun, regsFrom, hn, hn']
   | cons x v ih =>
     intro r out
     cases e : SkaModel.read x regs with
@@ -225,7 +233,7 @@ theorem eval_pole_loop (cr : Noun) (hc : CorIn cr) (p an : Noun) (d : Nat) (regs
       nock_open eval_pole.loop
       simp [nock_exec, listNoun, hld, e, hl2, by.arm_at, by_arm, by.put.arm_at, put_arm,
         put_gate layer2 ⟨hgor, hmor⟩ _ _ _ _ hput, ih, List.mapM_cons]
-      cases List.mapM (fun x => SkaModel.read x regs) v <;> simp [regsFrom]
+      cases List.mapM (fun x => SkaModel.read x regs) v <;> simp [regsFrom, Nat.add_assoc, Nat.add_comm 1]
 
 /-- What `+eval-pole` reads through a core after a call: layer 2, as facts in
 the form the executor leaves them. -/
@@ -271,9 +279,10 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
   · nock_open eval_pole.battery
     simp [nock_exec, Pole.toNoun, Tag.cal, Tag.nok, Tag.dire, Tag.ir, Tag.drop, hp, execPole,
       callBodyH, e1, SkaModel.Prod.toNoun]
-  have hloop := eval_pole_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun d
+  have hloop := eval_pole_loop cr' hc' (A Tag.ir) b.toNoun c.need.toNoun
+    (HoonMap.toNoun Blob.toNoun c.blocks) new a.toNoun c.nargs d
     regs (listNoun Frame.toNoun trace) scry v 0 HoonMap.empty
-  simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.cal, icore, HoonMap.toNoun_empty, Straight.toNoun] at hloop
+  simp only [Tag.ir, Tag.cal, icore, HoonMap.toNoun_empty, Nat.zero_add] at hloop
   cases e2 : v.mapM (SkaModel.read · regs) with
   | none =>
     rw [e2] at hloop
@@ -282,8 +291,17 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
       SkaModel.Prod.toNoun, hloop, e2, Straight.toNoun]
   | some vs =>
   rw [e2] at hloop
-  simp only [Option.map_some] at hloop
+  simp only [Option.bind_some] at hloop
   rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
+  by_cases hn : c.nargs = vs.length
+  rotate_left
+  · rw [ite_eq_right hn] at hloop
+    have hif : (c.nargs = vs.length) = False := eq_false hn
+    nock_open eval_pole.battery
+    simp [nock_exec, Pole.toNoun, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole, callBodyH, e1,
+      SkaModel.Prod.toNoun, hloop, e2, Straight.toNoun, hif]
+  rw [ite_eq_left hn] at hloop
+  have hif : (c.nargs = vs.length) = True := eq_true hn
   have hg := getF_hoonMap Blob.toNoun c.blocks 0
   cases e3 : HoonMap.get c.blocks 0 with
   | none =>
@@ -291,7 +309,7 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
     nock_open eval_pole.battery
     simp [nock_exec, Pole.toNoun, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole, callBodyH, e1,
       SkaModel.Prod.toNoun, hloop, e2, Straight.toNoun, hl2, by.arm_at, by_arm, by.got.arm_at,
-      got_arm, got_gate_nil layer2 ⟨hneed, hsome, hgor⟩ _ _ hg, execEntryH, e3]
+      got_arm, got_gate_nil layer2 ⟨hneed, hsome, hgor⟩ _ _ hg, execEntryH, e3, hif]
   | some b0 =>
   rw [e3] at hg
   obtain ⟨hb, hbg⟩ := hO b c new cr' vs b0 e1 e2 e3
@@ -303,7 +321,7 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
     simp [nock_exec, Pole.toNoun, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole, callBodyH, e1,
       SkaModel.Prod.toNoun, hloop, e2, Straight.toNoun, hl2, by.arm_at, by_arm, by.got.arm_at,
       got_arm, got_gate layer2 ⟨hneed, hsome, hgor⟩ _ _ _ hg, execEntryH, e3, unitNoun,
-      eval_blob.arm, hb, argsN, listNoun, e4]
+      eval_blob.arm, hb, argsN, listNoun, e4, hif]
   | some r =>
   obtain ⟨ton, cr''⟩ := r
   have hc'' := hbg _ e4
@@ -318,7 +336,7 @@ theorem eval_pole_cal (cr : Noun) (hc : CorIn cr) (lib : Lib)
       SkaModel.Prod.toNoun, hloop, e2, Straight.toNoun, hl2, by.arm_at, by_arm, by.got.arm_at,
       got_arm, got_gate layer2 ⟨hneed, hsome, hgor⟩ _ _ _ hg, execEntryH, e3, unitNoun,
       eval_blob.arm, hb, argsN, listNoun, resN, Tone.toNoun, afterCall, poleOutS, hsm, e4,
-      store_arm]
+      store_arm, hif]
 
 set_option maxHeartbeats 8000000 in
 /-- `+eval-pole` on `%csl`: poke `%dire` for a call whose subject goes whole,
@@ -358,11 +376,20 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
   have hpi' := evalPoleIn_icore hc'
   obtain ⟨_, hrd', _, hrc'⟩ := hpi'
   have hld := eval_pole_load (icore cr') hrd' hrc' regs
+  by_cases hn : c.nargs = 1
+  rotate_left
+  · have hif : (c.nargs = 1) = False := eq_false hn
+    have hif' : (1 = c.nargs) = False := eq_false fun h => hn h.symm
+    nock_open eval_pole.battery
+    simp [nock_exec, Pole.toNoun, Tag.csl, Tag.csl, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole,
+      callBodyH, e1, SkaModel.Prod.toNoun, hld, Straight.toNoun, hif, hif']
+  have hif : (c.nargs = 1) = True := eq_true hn
+  have hif' : (1 = c.nargs) = True := eq_true hn.symm
   cases e2 : SkaModel.read sr regs with
   | none =>
     nock_open eval_pole.battery
     simp [nock_exec, Pole.toNoun, Tag.csl, Tag.csl, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole,
-      callBodyH, e1, SkaModel.Prod.toNoun, hld, e2, Straight.toNoun]
+      callBodyH, e1, SkaModel.Prod.toNoun, hld, e2, Straight.toNoun, hif, hif']
   | some vs0 =>
   have hreg : HoonMap.toNoun (unitNoun id) (regsOf [vs0] : TreapMap mugF (Option Noun))
       = C (C (A 0) (C (A 0) vs0)) (C (A 0) (A 0)) := rfl
@@ -373,7 +400,7 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
     nock_open eval_pole.battery
     simp [nock_exec, Pole.toNoun, Tag.csl, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole, callBodyH, e1,
       SkaModel.Prod.toNoun, hld, e2, hreg, Straight.toNoun, hl2, by.arm_at, by_arm, by.got.arm_at,
-      got_arm, got_gate_nil layer2 ⟨hneed, hsome, hgor⟩ _ _ hg, execEntryH, e3]
+      got_arm, got_gate_nil layer2 ⟨hneed, hsome, hgor⟩ _ _ hg, execEntryH, e3, hif, hif']
   | some b0 =>
   rw [e3] at hg
   obtain ⟨hb, hbg⟩ := hO b c new cr' vs0 b0 e1 e2 e3
@@ -385,7 +412,7 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
     simp [nock_exec, Pole.toNoun, Tag.csl, Tag.cal, Tag.nok, Tag.dire, Tag.ir, hp, execPole, callBodyH, e1,
       SkaModel.Prod.toNoun, hld, e2, hreg, Straight.toNoun, hl2, by.arm_at, by_arm, by.got.arm_at,
       got_arm, got_gate layer2 ⟨hneed, hsome, hgor⟩ _ _ _ hg, execEntryH, e3, unitNoun,
-      eval_blob.arm, hb, argsN, listNoun, e4]
+      eval_blob.arm, hb, argsN, listNoun, e4, hif, hif']
   | some r =>
   obtain ⟨ton, cr''⟩ := r
   have hc'' := hbg _ e4
@@ -400,7 +427,7 @@ theorem eval_pole_csl (cr : Noun) (hc : CorIn cr) (lib : Lib)
       SkaModel.Prod.toNoun, hld, e2, hreg, Straight.toNoun, hl2, by.arm_at, by_arm, by.got.arm_at,
       got_arm, got_gate layer2 ⟨hneed, hsome, hgor⟩ _ _ _ hg, execEntryH, e3, unitNoun,
       eval_blob.arm, hb, argsN, listNoun, resN, Tone.toNoun, afterCall, poleOutS, hsm, e4,
-      store_arm]
+      store_arm, hif, hif']
 
 /-- `%caf`, `%cam`, `%csf` and `%csm` run `+eval-pole` again on the plain call. -/
 theorem eval_pole_caf (cr : Noun) (a : Bell) (v : List Nat) (d : Nat) (n : Ring)
@@ -492,15 +519,20 @@ theorem callBody_some {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod 
     {Ob : Oracle Noun} {cr : Noun} {a : Bell} {mono : Bool} {vs : List Noun} {trace : Trace}
     {scry : Noun} {r : Tone × Noun} (h : callBodyH lib pk evalSane Ob cr a mono vs trace scry = some r) :
     ∃ b c new cr' b0, pk cr (Ovum.dire a mono) = some (SkaModel.Prod.ir b c new, cr') ∧
-      HoonMap.get c.blocks 0 = some b0 ∧
+      HoonMap.get c.blocks 0 = some b0 ∧ c.nargs = vs.length ∧
       execBlobC lib evalSane Ob c scry cr' (regsOf vs) trace b0 [] = some r := by
   simp only [callBodyH, Option.bind_eq_some_iff] at h
   obtain ⟨⟨p, cr'⟩, e1, h⟩ := h
   rcases p with _ | ⟨b, c, new⟩ | _
   · simp at h
-  · simp only [execEntryH, Option.bind_eq_some_iff] at h
-    obtain ⟨b0, e2, h⟩ := h
-    exact ⟨b, c, new, cr', b0, e1, e2, h⟩
+  · simp only at h
+    by_cases hn : c.nargs = vs.length
+    · rw [ite_eq_left hn] at h
+      simp only [execEntryH, Option.bind_eq_some_iff] at h
+      obtain ⟨b0, e2, h⟩ := h
+      exact ⟨b, c, new, cr', b0, e1, e2, hn, h⟩
+    · rw [ite_eq_right hn] at h
+      cases h
   · simp at h
 
 theorem eval_pole_cal_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
@@ -514,7 +546,7 @@ theorem eval_pole_cal_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   simp only [execPole, Option.bind_eq_some_iff] at h
   obtain ⟨vs, e2, ⟨ton, cr''⟩, e3, h⟩ := h
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
-  obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
+  obtain ⟨b, c, new, cr', b0, e1, e4, hn, e5⟩ := callBody_some e3'
   obtain ⟨hB, hC⟩ := hOb cr' (hpk.2 _ _ e1 (iss_dire _ _)) (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, ?_⟩
   · rw [eval_pole_cal cr hc lib pk hpk Ob O.nok scry a v d regs trace ⟨_, e1⟩
@@ -540,7 +572,7 @@ theorem eval_pole_csl_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   simp only [execPole, Option.bind_eq_some_iff] at h
   obtain ⟨vs0, e2, ⟨ton, cr''⟩, e3, h⟩ := h
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
-  obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
+  obtain ⟨b, c, new, cr', b0, e1, e4, hn, e5⟩ := callBody_some e3'
   obtain ⟨hB, hC⟩ := hOb cr' (hpk.2 _ _ e1 (iss_dire _ _)) (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, ?_⟩
   · rw [eval_pole_csl cr hc lib pk hpk Ob O.nok scry a sr d regs trace ⟨_, e1⟩
@@ -657,14 +689,16 @@ macro "blob_simp" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic
 set_option maxHeartbeats 4000000 in
 /-- The loop of `%jmp` that puts the values of the registers `v` in the
 registers `r, r+1, ...` of `out`. -/
-theorem eval_blob_loop (cr : Noun) (hc : CorIn cr) (p an hn : Noun) (regs : TreapMap mugF (Option Noun))
-    (tn sN scry : Noun) :
+theorem eval_blob_loop (cr : Noun) (hc : CorIn cr) (x0 x1 nd bl nw an hn : Noun) (n : Nat)
+    (regs : TreapMap mugF (Option Noun)) (tn sN scry : Noun) :
     ∀ (v : List Nat) (r : Nat) (out : TreapMap mugF (Option Noun)),
-    nock (C eval_blob.loop (C (A r) (C (HoonMap.toNoun (unitNoun id) out) (C p (C eval_blob.main (C hn
+    nock (C eval_blob.loop (C (A r) (C (HoonMap.toNoun (unitNoun id) out)
+        (C (C x0 (C x1 (C (C nd (C (A n) bl)) nw))) (C eval_blob.main (C hn
         (C eval_blob.battery
         (C (C (C (HoonMap.toNoun (unitNoun id) regs) tn) (C (C (A 0) (C (A 0) (C (A Tag.jmp)
           (C an (listNoun A v))))) (C sN (C (A 0) scry)))) (icore cr))))))))) eval_blob.loop
-      = (v.mapM (SkaModel.read · regs)).map fun vs => HoonMap.toNoun (unitNoun id) (regsFrom r vs out) := by
+      = (v.mapM (SkaModel.read · regs)).bind fun vs =>
+          if n = r + vs.length then some (HoonMap.toNoun (unitNoun id) (regsFrom r vs out)) else none := by
   have hpi := evalPoleIn_icore hc
   obtain ⟨_, hrd, _, hrc⟩ := hpi
   have hrm := read_model (icore cr) hrc
@@ -677,7 +711,11 @@ theorem eval_blob_loop (cr : Noun) (hc : CorIn cr) (p an hn : Noun) (regs : Trea
   | nil =>
     intro r out
     nock_open eval_blob.loop
-    simp [nock_exec, listNoun, regsFrom]
+    by_cases hq : n = r
+    · subst hq
+      simp [nock_exec, listNoun, regsFrom]
+    · have hq' : ¬ r = n := fun h => hq h.symm
+      simp [nock_exec, listNoun, regsFrom, hq, hq']
   | cons x v ih =>
     intro r out
     cases e : SkaModel.read x regs with
@@ -690,7 +728,7 @@ theorem eval_blob_loop (cr : Noun) (hc : CorIn cr) (p an hn : Noun) (regs : Trea
       nock_open eval_blob.loop
       simp [nock_exec, listNoun, hrd, read_arm, hrm, e, hl2, by.arm_at, by_arm, by.put.arm_at,
         put_arm, put_gate layer2 ⟨hgor, hmor⟩ _ _ _ _ hput, ih, List.mapM_cons]
-      cases List.mapM (fun x => SkaModel.read x regs) v <;> simp [regsFrom]
+      cases List.mapM (fun x => SkaModel.read x regs) v <;> simp [regsFrom, Nat.add_assoc, Nat.add_comm 1]
 
 set_option maxHeartbeats 8000000 in
 /-- `%jmp` at the end of a block, with no hint open: poke `%dire`, put the arguments in registers
@@ -706,7 +744,7 @@ theorem eval_blob_jmp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
       = some (resN r) ∧ CorIn r.2 := by
   obtain ⟨vs, e2, e3⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
-  obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
+  obtain ⟨b, c, new, cr', b0, e1, e4, hn, e5⟩ := callBody_some e3'
   have hc' := hpk.2 _ _ e1 (iss_dire _ _)
   obtain ⟨hB, hC⟩ := hOb cr' hc' (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, hC⟩
@@ -714,11 +752,12 @@ theorem eval_blob_jmp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   simp only [pokeN, Ska.axPoke, Ovum.toNoun, flag, Bool.false_eq_true, ite_false, Tag.dire] at hp
   have hl2 : slot? read.layer2.axis (icore cr') = some layer2 := hc'.1
   simp only [read.layer2.axis, icore, nock_exec] at hl2
-  have hloop := eval_blob_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun (A 0)
+  have hloop := eval_blob_loop cr' hc' (A Tag.ir) b.toNoun c.need.toNoun
+    (HoonMap.toNoun Blob.toNoun c.blocks) new a.toNoun (A 0) c.nargs
     regs (listNoun Frame.toNoun trace) s.toNoun scry v 0 HoonMap.empty
-  rw [e2, Option.map_some] at hloop
+  rw [e2, Option.bind_some, Nat.zero_add, ite_eq_left hn] at hloop
   rw [show regsFrom 0 vs HoonMap.empty = regsOf vs from rfl] at hloop
-  simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.jmp, icore, HoonMap.toNoun_empty, Straight.toNoun]
+  simp only [Tag.ir, Tag.jmp, icore, HoonMap.toNoun_empty, Straight.toNoun]
     at hloop
   have hg := getF_hoonMap Blob.toNoun c.blocks 0
   rw [e4] at hg
@@ -742,7 +781,7 @@ theorem eval_blob_jsp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
       = some (resN r) ∧ CorIn r.2 := by
   obtain ⟨vs, e2, e3⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨Ob, hOb, e3'⟩ := hcall _ _ _ _ _ _ _ e3
-  obtain ⟨b, c, new, cr', b0, e1, e4, e5⟩ := callBody_some e3'
+  obtain ⟨b, c, new, cr', b0, e1, e4, hn, e5⟩ := callBody_some e3'
   have hc' := hpk.2 _ _ e1 (iss_dire _ _)
   obtain ⟨hB, hC⟩ := hOb cr' hc' (hKp.dire _ _ _ _ _ hK e1) _ _ _ _ _ _ _ e5
   refine ⟨?_, hC⟩
@@ -760,9 +799,10 @@ theorem eval_blob_jsp_le (cr : Noun) (hc : CorIn cr) (lib : Lib)
   rw [e4] at hg
   simp only [blobS, icore, Straight.toNoun, argsN, listNoun, hreg] at hB
   simp only [mainS, blobS, Blob.toNoun, Termin.toNoun, listNoun]
+  have hif : (1 = c.nargs) = True := eq_true (by simpa using hn.symm)
   blob_simp [hp, hrd', read_arm, hrm, e2, SkaModel.Prod.toNoun, Straight.toNoun, Tag.ir, hl2, by.arm_at, by_arm,
     by.got.arm_at, got_arm, got_gate layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ _ _ _ hg,
-    unitNoun, eval_blob.arm, hB]
+    unitNoun, eval_blob.arm, hB, hif]
 
 set_option maxHeartbeats 16000000 in
 /-- What the loop `execBlobH` returns, the loop of the pill's `+eval-blob` returns: by the partial

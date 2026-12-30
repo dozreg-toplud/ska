@@ -29,10 +29,12 @@ theorem ska_full_of_checks (h : Top.PillChecks) : Ska.Full
 `ska_full : Ska.Full` is not proved on this branch.  The interpreter asserts
 what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
-hints.  That no assertion fires on the code of
-the compiler is the hypothesis `Top.PillChecks`, in three parts, none of
-them proved.  `pair` and `clue` are about the hints on the path that runs
-(`proofs/Sound/Interpreter/ChecksParts.lean`).  `switch` is about the
+hints, the count of the arguments of a call and of a `%meaf` frame of a
+trace.  That no assertion fires on the code of
+the compiler is the hypothesis `Top.PillChecks`, in five parts, none of
+them proved.  `pair` and `clue` are about the hints on the path that runs,
+`arity` about the calls on it and `frame` about the frames that `+eval-mook`
+renders (`proofs/Sound/Interpreter/ChecksParts.lean`).  `switch` is about the
 compiler alone and gives that the code of a poke passes `+eval-sane`
 (`proofs/Link/State/SaneCore.lean`): `+switch-chains` keeps the static
 invariant of the check.
