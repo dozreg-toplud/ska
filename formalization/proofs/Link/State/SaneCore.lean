@@ -1,7 +1,7 @@
 import proofs.Link.State.CoreInvariant
 import proofs.Link.Poke.Opt
 import proofs.Link.Interpreter.SaneOf
-import proofs.Sound.Optimizer.PreSw
+import proofs.Sound.Optimizer.SwitchSane
 import proofs.Total.ArgsIn
 import proofs.Sound.Interpreter.ChecksParts
 import proofs.Total.StrClosed
@@ -11,11 +11,11 @@ import proofs.Total.WalkGivesOptimizerInput
 # The code that a poke answers with passes `+eval-sane`
 
 The part `sane` of the hypothesis on the assertions of the interpreter (`SaneCode`,
-`proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke, from two statements about the
-compiler alone, of which the first is not proved:
+`proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke, from two theorems about the
+compiler alone:
 
-* `Opt.SwitchSane` (`proofs/Sound/Optimizer/PreSw.lean`): `+switch-chains` takes blocks with `PreSw` to blocks
-  with `SaneInv`;
+* `Opt.switchChains_sane` (`proofs/Sound/Optimizer/SwitchSane.lean`): `+switch-chains` takes blocks with `PreSw`
+  to blocks with `SaneInv`;
 * `ArgsFreeIn`: the straight that a compile hands to `+optimize`, by subject (`UnaryP`) and by arguments
   (`MemberQ`), defines no argument register at a block that block `0` reaches (`ArgsFreeS`).  It is the theorem
   `argsFreeIn` (`proofs/Total/ArgsIn.lean`).
@@ -204,7 +204,7 @@ theorem coreInvariantS_keep : PokeKeeps (pkFr bridge pillPoke) CoreInvariantS wh
   full := fun cr s f p cr' hI hp => (coreInvariantS_poke hI (Or.inr ⟨s, f, rfl⟩) hp).1
 
 /-- What `+optimize` returns on an entry of the caches of a state with the invariants passes `+eval-sane`. -/
-theorem sane_entry (hS : Opt.SwitchSane) {st : SX} (hI : InvP st) (hX : ArgsX st) {b : Bell} {s c : Straight TM}
+theorem sane_entry {st : SX} (hI : InvP st) (hX : ArgsX st) {b : Bell} {s c : Straight TM}
     (hm : Treap.get st.cache.mono b = some s ∨ Treap.get st.cache.nary b = some s)
     (ho : optArm passesH s = some c) : Compiler.evalSane c = true := by
   have hN : InvXN (M := FinMap) (H := Unit) libP st := (hI.1.1.at (A 0)).n
@@ -216,11 +216,11 @@ theorem sane_entry (hS : Opt.SwitchSane) {st : SX} (hI : InvP st) (hX : ArgsX st
     rcases hm with hm | hm
     · exact hX.m b s hm
     · exact hX.q.q b s hm
-  exact Compiler.evalSane_of_inv (Opt.optArm_sane hS hok hA ho)
+  exact Compiler.evalSane_of_inv (Opt.optArm_sane hok hA ho)
 
 /-- **The code that a `%dire` or a `%full` poke answers with passes `+eval-sane`**, at the cores with
-`CoreInvariantS`, given `SwitchSane`. -/
-theorem saneCode_of (hS : Opt.SwitchSane) :
+`CoreInvariantS`. -/
+theorem saneCode_of :
     SaneCode (pkFr bridge pillPoke) Compiler.evalSane CoreInvariantS := by
   have hStep := stepArms_I pillArms (modelEnv pillSoftSpot) pillFold pillFrozen
   refine ⟨fun cr a m b c n cr' hK e => ?_, fun cr s f b c n cr' hK e => ?_⟩
@@ -231,7 +231,7 @@ theorem saneCode_of (hS : Opt.SwitchSane) :
     simp only [Prod.mk.injEq, Prod.ir.injEq] at he
     obtain ⟨⟨-, rfl, -⟩, rfl⟩ := he
     obtain ⟨s0, ho, hc⟩ := Fast.step_cached hStep (lib := libP) _ (fun _ => hN) hp
-    refine sane_entry hS hInv' hX' (b := a) ?_ ho
+    refine sane_entry hInv' hX' (b := a) ?_ ho
     cases m with
     | true => exact Or.inl (by simpa using hc)
     | false => exact Or.inr (by simpa using hc)
@@ -243,7 +243,7 @@ theorem saneCode_of (hS : Opt.SwitchSane) :
     simp only [Prod.mk.injEq, Prod.ir.injEq] at he
     obtain ⟨⟨-, rfl, -⟩, rfl⟩ := he
     obtain ⟨s0, ho, hc⟩ := Fast.step_cached hStep (lib := libP) _ (fun h => by cases h) hp
-    exact sane_entry hS hInv' hX' (b := r.1) (Or.inl (by simpa using hc)) ho
+    exact sane_entry hInv' hX' (b := r.1) (Or.inl (by simpa using hc)) ho
 
 end Top
 end SkaModel

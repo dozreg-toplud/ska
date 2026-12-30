@@ -31,13 +31,14 @@ what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
 hints, the count of the arguments of a call and of a `%meaf` frame of a
 trace.  That no assertion fires on the code of
-the compiler is the hypothesis `Top.PillChecks`, in five parts, none of
+the compiler is the hypothesis `Top.PillChecks`, in four parts, none of
 them proved.  `pair` and `clue` are about the hints on the path that runs,
 `arity` about the calls on it and `frame` about the frames that `+eval-mook`
-renders (`proofs/Sound/Interpreter/ChecksParts.lean`).  `switch` is about the
-compiler alone and gives that the code of a poke passes `+eval-sane`
-(`proofs/Link/State/SaneCore.lean`): `+switch-chains` keeps the static
-invariant of the check.
+renders (`proofs/Sound/Interpreter/ChecksParts.lean`).  That the code of a
+poke passes `+eval-sane` is proved and is no part of the hypothesis
+(`saneCode_of`, `proofs/Link/State/SaneCore.lean`): the passes of the
+optimizer and `+switch-chains` keep the static invariant of the check
+(`proofs/Sound/Optimizer/SwitchSane.lean`).
 The proof uses the hypothesis only for the direction from Nock and from `+mock`
 to the pill's interpreter.  `Loads`, `CueCorrect`, `Halts` and the direction
 from the interpreter to Nock and to `+mock` do not use it, but no theorem

@@ -17,9 +17,10 @@ definition of a register below `n` at a reached block (`ArgsFree`), and every bl
   with `PreSw`.
 * **`optArm_parts`**: what the arm of the poke model returns on a straight with `OptOK` and `ArgsFree` is
   `+switch-chains` of blocks with `PreSw`.
-* `SwitchSane`: `+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv`.  NOT proved here.
-  **`optArm_sane`**: with it, the arm returns code with `SaneInv`, which passes `+eval-sane`
-  (`evalSane_of_inv`, `proofs/Link/Interpreter/SaneOf.lean`).
+
+That `+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv` is `switchChains_sane`
+(`proofs/Sound/Optimizer/SwitchSane.lean`); with it the arm returns code with `SaneInv` (`optArm_sane`, there),
+which passes `+eval-sane` (`evalSane_of_inv`, `proofs/Link/Interpreter/SaneOf.lean`).
 -/
 
 namespace Formalization
@@ -100,19 +101,6 @@ theorem optArm_parts {s s' : Straight TM} (hok : Total.OptOK s) (hA : ArgsFree s
   have hP : PreSw s.nargs s1.blocks :=
     optLoop_preSw (sfuel := sf) (P := Total.passesH sf) Total.pickH_mem rfl rfl rfl hT hI hA h1
   exact ⟨sf, s1.blocks, hP, hsw, (optLoop_need _ h1).2⟩
-
-/-- **`+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv`.**  Not proved. -/
-def SwitchSane : Prop :=
-  ∀ (n sf : Nat) (bl bl' : TM Blob), PreSw n bl → switchChains sf bl = some bl' → SaneInv n bl'
-
-/-- **The arm of the poke model returns code with `SaneInv`**, given `SwitchSane`, on a straight with `OptOK`
-and `ArgsFree`. -/
-theorem optArm_sane (hS : SwitchSane) {s s' : Straight TM} (hok : Total.OptOK s)
-    (hA : ArgsFree s.nargs s.blocks) (ho : Total.optArm Total.passesH s = some s') :
-    SaneInv s'.nargs s'.blocks := by
-  obtain ⟨sf, bl, hP, hsw, hn⟩ := optArm_parts hok hA ho
-  rw [hn]
-  exact hS _ sf bl _ hP hsw
 
 end Opt
 end SkaModel

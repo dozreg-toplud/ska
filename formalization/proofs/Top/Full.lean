@@ -44,12 +44,13 @@ no register is written twice or is an argument; (b) on the path that the interpr
 epilogue (`%hse`, `%hde`, `%hme`, `%hce`) closes the innermost open prologue of its kind and tag, the clue
 register of `%hdp` and `%hde` holds a value, and no hint is open where the activation ends (`%don`, `%jmp`,
 `%jsp`); (c) every call on that path, and every `%meaf` frame that `+eval-mook` renders, passes as many values
-as the code of its bell has arguments.  None follows from an invariant that the proof has: (c) needs a
-statement about the code of two bells, the caller's and the callee's, where the proof has the meaning of a
-call only; (a) needs "no cycle, written once" through
-`+switch-chains` and "arguments are not written" through every pass, and the count of blocks as a bound on the
-depth of the walk; (b) needs an invariant of the hints through `+run`, `finish` and every pass of the optimizer,
-where the deferred `%mean` is closed on one branch of a test of a run-time flag.
+as the code of its bell has arguments.  (a) is proved (`saneCode_of`, `proofs/Link/State/SaneCore.lean`): the
+passes of the optimizer keep "no cycle, written once, arguments are not written", and `+switch-chains` takes such
+blocks to blocks with the static invariant of the check (`switchChains_sane`,
+`proofs/Sound/Optimizer/SwitchSane.lean`).  The two others do not follow from an invariant that the proof has:
+(c) needs a statement about the code of two bells, the caller's and the callee's, where the proof has the
+meaning of a call only; (b) needs an invariant of the hints through `+run`, `finish` and every pass of the
+optimizer, where the deferred `%mean` is closed on one branch of a test of a run-time flag.
 
 ## The steps
 
@@ -104,13 +105,12 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
-/-- **The hypothesis in its parts.**  Four are about the path that runs
+/-- **The hypothesis in its parts.**  All four are about the path that runs
 (`proofs/Sound/Interpreter/ChecksParts.lean`): the hints pair up there (`pair`), the clue registers of the
 dynamic hints hold values there (`clue`), every call of the code passes as many arguments as its callee takes
-(`arity`), and a `%meaf` frame that `+eval-mook` renders holds as many as its arm takes (`frame`).  One is about
-the compiler alone: `+switch-chains` takes the blocks that the loop of `+optimize` hands it to blocks with the
-static invariant of `+eval-sane` (`switch`).  With it the code that a poke answers with passes `+eval-sane`
-(`saneCode_of`, `proofs/Link/State/SaneCore.lean`).  None of the five is proved. -/
+(`arity`), and a `%meaf` frame that `+eval-mook` renders holds as many as its arm takes (`frame`).  None of the
+four is proved.  The fifth part of `ChecksPass`, that the code that a poke answers with passes `+eval-sane`, is
+a theorem (`saneCode_of`, `proofs/Link/State/SaneCore.lean`) and is no field here. -/
 structure PillChecks : Prop where
   pair : PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
@@ -120,7 +120,6 @@ structure PillChecks : Prop where
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
   frame : FramePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
-  switch : Opt.SwitchSane
 
 /-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariantS` (`coreInvariantS_keep`,
 `coreInvariantS_fast`), so every core that the model reaches has it (`reachI_keeps`), the code that a poke
@@ -130,7 +129,7 @@ theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
   checksPass_of_parts Glue.libP coreInvariantS_keep
     (reachI_keeps Glue.libP coreInvariantS_keep (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp)
       coreInvariantS_start)
-    h.pair h.clue h.arity h.frame (saneCode_of h.switch)
+    h.pair h.clue h.arity h.frame saneCode_of
 
 end Formalization.Top
 
