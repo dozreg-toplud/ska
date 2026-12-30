@@ -5,7 +5,7 @@ import proofs.Model.Ska.BakeNeed
 # Local input shape
 
 A value is a tree of input axes. Zero denotes a value with no known
-alias. The three sets record opens, whole uses and edits. Only membership
+alias. The four sets record opens, whole uses, edits and fresh self-call cells. Only membership
 is observed, so insertions are represented by cons.
 -/
 namespace Formalization.SkaModel.Nary
@@ -15,6 +15,7 @@ structure Usage where
   opened : List Nat := []
   whole : List Nat := []
   edited : List Nat := []
+  fresh : List Nat := []
 
 def useVal : Noun → Usage → Usage
   | .atom 0, u => u
@@ -56,7 +57,9 @@ def slotVal : List Bool → Noun → Usage → Noun × Usage
 A moved field still counts as a whole use. -/
 def forwardVal : Noun → Nat → Usage → Usage
   | .atom a, ax, u => if a = ax ∧ a ∈ u.edited then u else useVal (A a) u
-  | .cell l r, ax, u => forwardVal r (2*ax+1) (forwardVal l (2*ax) u)
+  | .cell l r, ax, u =>
+    let u := if 1 < ax ∧ ax ≤ 15 then { u with fresh := ax :: u.fresh } else u
+    forwardVal r (2*ax+1) (forwardVal l (2*ax) u)
 
 def callUsage (who : Bell) (arg : Noun) (u : Usage) :
     Option (Bell × Option Noun × Sock) → Usage
@@ -120,7 +123,9 @@ theorem axis_le {xs : List Nat} {a : Nat} (h : a ∈ xs) : a ≤ xs.sum := by
 /-- Recursion visits strictly larger axes, stopping at unopened nodes. -/
 def shapeAt (u : Usage) (a sib : Nat) (pos : 0 < a) : NeedOrd :=
   if h : a ∈ u.opened then
-    if stopAt u a sib then .this else
+    if stopAt u a sib then
+      if a ∈ u.whole then .this else if a ∈ u.fresh then .pair .this .this else .this
+    else
       .pair (shapeAt u (2*a) (2*a+1) (by omega)) (shapeAt u (2*a+1) (2*a) (by omega))
   else .this
 termination_by u.opened.sum + 1 - a

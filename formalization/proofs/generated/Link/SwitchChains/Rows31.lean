@@ -16,8 +16,7 @@ namespace Gen.SwitchChains
 
 open Nock
 
-theorem row31_checked : rowOK (store.vars base) table fuel base row31 = true := by kernel_rfl
-theorem row31_claim_checked : rowCl (store.vars base) table fuel base row31 = true := by simp only [rowCl, row31_checked, Bool.or_true]
+theorem row31_claim_checked : rowCl (store.vars base) table fuel base row31 = true := by kernel_rfl
 theorem row31_sock_normal : rowU base row31 = true := by kernel_rfl
 
 

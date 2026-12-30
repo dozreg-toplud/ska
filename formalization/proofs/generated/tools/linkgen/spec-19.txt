@@ -38,7 +38,7 @@
 # The `walk-lazy` takes its gate: the bell knows the battery of `ren` (`+to-straight`'s `^2`), and that the
 # terminator of the sample is `[%bom ~]` (the one call, `(rename b(fin [%bom ~]))`).  Models `renPole`,
 # `renBlob`.
-'s7/map-regs/$/$/^1/$': dict(row='s7/map-regs/$/$/^1/$#2', model='renPole', call='renPole u op', recursive=False, imports=['proofs.Link.Molds.Op', 'proofs.Model.Ska.CompUnproxy'],
+'s7/map-regs/$/$/^1/$': dict(row='s7/map-regs/$/$/^1/$#1', model='renPole', call='renPole u op', recursive=False, imports=['proofs.Link.Molds.Op', 'proofs.Model.Ska.CompUnproxy'],
     trap=dict(of='s7/map-regs/$', name='ops', rec=False, res='pole', vars=[('op', 'pole')],
               subj='C {fol} (C {op} (C {part:rj} (C {row:s7/map-regs/$/$#1} (C {part:sb} (C {part:obat} (C (C {part:rb} (C {part:rs} {part:rc})) {ctx}))))))'),
     pre=['have hgb : rb = {row:s6/comp/$/to-straight/$/^2/$} := (show rb = _ from hk_rb).trans (by kernel_rfl)', 'subst hgb', 'cases op'],

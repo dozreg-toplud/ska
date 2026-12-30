@@ -66,7 +66,13 @@ theorem forward_link (who : Bell) (n v y x : Noun) (a : Nat) (u : Usage) :
   | cell l r ih jh =>
     simp only [forwardFrame] at ih jh ⊢
     conv => lhs; arg 2; unfold forwardBody
-    simp only [nock_exec,l1,mul.arm_at,double,ih,jh,forwardVal]
+    have le : LteIn layer1 := ⟨lte.arm_at,lth.arm_at,dec.arm_at⟩
+    have added := ih (2*a) { u with fresh := a :: u.fresh }
+    simp only [usage] at ih jh added
+    by_cases lower : 1 < a <;> by_cases upper : a ≤ 15 <;>
+      simp [nock_exec,l1,l2,mul.arm_at,double,gth.arm_at,lte.arm_at,
+        gth_gate layer1 le,lte_gate layer1 le.2,lower,upper,loob,usage,
+        in.arm_at,in.put.arm_at,insert,added,ih,jh,forwardVal]
 
 private theorem encoded_cell (n : Nomm) : ∃ a b, n.toNoun = C a b := by
   cases n <;> exact ⟨_,_,rfl⟩

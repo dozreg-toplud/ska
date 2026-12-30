@@ -58,13 +58,13 @@ noncomputable def formula33 : Noun := (C (A 8) x746)
 
 @[link_gen] theorem bell33_formula : (bellAt store table 33).fol = formula33 := by kernel_rfl
 
-/-- the formula of row 99: s15/zing/$ -/
-noncomputable def formula99 : Noun := Pill.zing.battery
+/-- the formula of row 99: s15/turn/$ -/
+noncomputable def formula99 : Noun := Pill.turn.battery
 
 @[link_gen] theorem bell99_formula : (bellAt store table 99).fol = formula99 := by kernel_rfl
 
-/-- the formula of row 100: s15/turn/$ -/
-noncomputable def formula100 : Noun := Pill.turn.battery
+/-- the formula of row 100: s15/zing/$ -/
+noncomputable def formula100 : Noun := Pill.zing.battery
 
 @[link_gen] theorem bell100_formula : (bellAt store table 100).fol = formula100 := by kernel_rfl
 
@@ -173,28 +173,28 @@ noncomputable def formula104 : Noun := Pill.turn.battery
 
 @[link_gen] theorem bell104_formula : (bellAt store table 104).fol = formula104 := by kernel_rfl
 
-/-- the formula of row 105: s15/weld/$ -/
-noncomputable def formula105 : Noun := Pill.weld.battery
+/-- the formula of row 105: s15/silt/$ -/
+noncomputable def formula105 : Noun := Pill.silt.battery
 
 @[link_gen] theorem bell105_formula : (bellAt store table 105).fol = formula105 := by kernel_rfl
 
-/-- the formula of row 106: s15/skip/$ -/
-noncomputable def formula106 : Noun := Pill.skip.battery
+/-- the formula of row 106: s15/turn/$ -/
+noncomputable def formula106 : Noun := Pill.turn.battery
 
 @[link_gen] theorem bell106_formula : (bellAt store table 106).fol = formula106 := by kernel_rfl
 
-/-- the formula of row 107: s15/silt/$ -/
-noncomputable def formula107 : Noun := Pill.silt.battery
+/-- the formula of row 107: s15/weld/$ -/
+noncomputable def formula107 : Noun := Pill.weld.battery
 
 @[link_gen] theorem bell107_formula : (bellAt store table 107).fol = formula107 := by kernel_rfl
 
-/-- the formula of row 108: s15/turn/$ -/
-noncomputable def formula108 : Noun := Pill.turn.battery
+/-- the formula of row 108: s15/malt/$ -/
+noncomputable def formula108 : Noun := Pill.malt.battery
 
 @[link_gen] theorem bell108_formula : (bellAt store table 108).fol = formula108 := by kernel_rfl
 
-/-- the formula of row 109: s15/malt/$ -/
-noncomputable def formula109 : Noun := Pill.malt.battery
+/-- the formula of row 109: s15/skip/$ -/
+noncomputable def formula109 : Noun := Pill.skip.battery
 
 @[link_gen] theorem bell109_formula : (bellAt store table 109).fol = formula109 := by kernel_rfl
 

@@ -34,9 +34,9 @@ theorem row3_checked : rowOK (store.vars base) table fuel base row3 = true := ro
 
 theorem row4_checked : rowOK (store.vars base) table fuel base row4 = true := by kernel_rfl
 
-theorem row5_checked : rowOK (store.vars base) table fuel base row5 = true := rowOK_of_tabCl (j := 5) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row5_checked : rowOK (store.vars base) table fuel base row5 = true := by kernel_rfl
 
-theorem row6_checked : rowOK (store.vars base) table fuel base row6 = true := rowOK_of_tabCl (j := 6) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row6_checked : rowOK (store.vars base) table fuel base row6 = true := by kernel_rfl
 
 theorem row7_checked : rowOK (store.vars base) table fuel base row7 = true := rowOK_of_tabCl (j := 7) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 

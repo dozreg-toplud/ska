@@ -11,7 +11,7 @@ def set : List Nat → FinMap Nat Unit
   | x :: xs => HoonSet.put (set xs) x
 
 def keys (xs : List Nat) := HoonSet.toNoun (set xs)
-def usage (u : Usage) := C (keys u.opened) (C (keys u.whole) (keys u.edited))
+def usage (u : Usage) := C (keys u.opened) (C (keys u.whole) (C (keys u.edited) (keys u.fresh)))
 def res (p : Noun × Usage) := C p.1 (usage p.2)
 def opened (p : (Noun × Noun) × Usage) := C (C p.1.1 p.1.2) (usage p.2)
 

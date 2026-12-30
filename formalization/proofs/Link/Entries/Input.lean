@@ -29,9 +29,10 @@ theorem loop_link (n v : Noun) (u : Usage) (a sib : Nat) (pos : 0 < a) :
     by_cases he : a ∈ u.edited
     · simp [nock_exec,l2,in.arm_at,in.has.arm_at,has,flag,h1,ha,hw,he,l1,mul.arm_at,double,hh,ht,stopAt,NeedOrd.toNoun]
     by_cases hs : sib ∈ u.whole
-    · simp [nock_exec,l2,in.arm_at,in.has.arm_at,has,flag,h1,ha,hw,he,hs,stopAt,NeedOrd.toNoun,Tag.this]
-    by_cases hr : sib ∈ u.opened <;>
-      simp [nock_exec,l2,in.arm_at,in.has.arm_at,has,flag,h1,ha,hw,he,hs,hr,l1,mul.arm_at,double,hh,ht,stopAt,NeedOrd.toNoun,Tag.this]
+    · by_cases hf : a ∈ u.fresh <;>
+        simp [nock_exec,l2,in.arm_at,in.has.arm_at,has,flag,h1,ha,hw,he,hs,hf,stopAt,NeedOrd.toNoun,Tag.this]
+    by_cases hr : sib ∈ u.opened <;> by_cases hf : a ∈ u.fresh <;>
+      simp [nock_exec,l2,in.arm_at,in.has.arm_at,has,flag,h1,ha,hw,he,hs,hr,hf,l1,mul.arm_at,double,hh,ht,stopAt,NeedOrd.toNoun,Tag.this]
   · next ho =>
     simp [frame,usage,nock_exec,l2,in.arm_at,in.has.arm_at,has,ho,flag,NeedOrd.toNoun,Tag.this]
 termination_by u.opened.sum + 1 - a
@@ -42,7 +43,7 @@ theorem shape_link {who : Bell} {n : Nomm} {t : NeedOrd} (h : inputShape who n =
   simp only [inputShape,bind,Option.bind_eq_some_iff,pure,Option.some.injEq] at h
   obtain ⟨⟨v,u⟩,he,rfl⟩ := h
   have hn := nomm_link he
-  have empty : usage {} = C (A 0) (C (A 0) (A 0)) := by simp [usage, keys, set, HoonSet.toNoun_empty]
+  have empty : usage {} = C (A 0) (C (A 0) (C (A 0) (A 0))) := by simp [usage, keys, set, HoonSet.toNoun_empty]
   rw [empty] at hn
   unfold returns
   rw [congrArg (nock _) shapeN_body]

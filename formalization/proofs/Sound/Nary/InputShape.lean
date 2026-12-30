@@ -56,7 +56,11 @@ theorem shape_tree (u : Usage) (a sib : Nat) (pos : 0 < a) : Complete (shapeAt u
   split
   · next h =>
     split
-    · exact .leaf
+    · split
+      · exact .leaf
+      · split
+        · exact .pair .leaf .leaf
+        · exact .leaf
     · exact .pair (shape_tree u (2*a) (2*a+1) (by omega)) (shape_tree u (2*a+1) (2*a) (by omega))
   · exact .leaf
 termination_by u.opened.sum + 1 - a

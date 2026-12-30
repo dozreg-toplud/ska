@@ -3495,7 +3495,7 @@
 ::
 ::  Track input aliases, whole uses and edit spines.
 +$  val-tree  $@(@ [val-tree val-tree])
-+$  usage  [opn=(set @) whl=(set @) edt=(set @)]
++$  usage  [opn=(set @) whl=(set @) edt=(set @) fresh=(set @)]
 ++  use-val
   |=  [v=val-tree u=usage]
   ^-  usage
@@ -3569,6 +3569,9 @@
     ?@  a
       ?:  ?&(=(a ax) (~(has in edt.u) a))  u
       (use-val a u)
+    ::  Record the cells this edge constructs, apart from the edit
+    ::  spines that let an unchanged incoming field pass through.
+    =?  fresh.u  &((gth ax 1) (lte ax 15))  (~(put in fresh.u) ax)
     =/  h  (mul 2 ax)
     $(a +.a, ax +(h), u $(a -.a, ax h))
       [%5 *]
@@ -3616,7 +3619,10 @@
               ==
           ==
       ==
-    [%this ~]
+    ::  At a sibling boundary allow one new pair built on a self-call.
+    ?:  (~(has in whl.u) a)  [%this ~]
+    ?.  (~(has in fresh.u) a)  [%this ~]
+    [this+~ this+~]
   =/  h  (mul 2 a)
   :-  $(a h, sib +(h))
   $(a +(h), sib h)
