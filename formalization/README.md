@@ -32,8 +32,10 @@ whole function, the pairing of the hints, the clue registers of the dynamic
 hints.  That no assertion fires on the code of
 the compiler is the hypothesis `Top.PillChecks`, in three parts, none of
 them proved: `pair`, `clue` and `sane` (`proofs/Sound/Interpreter/ChecksParts.lean`).
-Without the hypothesis the proof gives the direction from the pill's
-interpreter to Nock and to `+mock`, and `Loads`, `CueCorrect` and `Halts`.
+The proof uses the hypothesis only for the direction from Nock and from `+mock`
+to the pill's interpreter.  `Loads`, `CueCorrect`, `Halts` and the direction
+from the interpreter to Nock and to `+mock` do not use it, but no theorem
+states them apart.
 
 `proofs/Top/README.md` is a sketch of the whole proof.  `proofs/README.md` says
 which directory holds which part.

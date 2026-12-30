@@ -111,6 +111,17 @@ structure PillChecks : Prop where
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
   sane : SaneCode (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Compiler.evalSane CoreInvariant
 
+/-- **Sane code from the static invariant**: where the code that a poke answers with has `Opt.SaneInv`
+(`proofs/Sound/Optimizer/SaneInv.lean`), it passes `+eval-sane` (`evalSane_of_inv`).  What is missing for the part
+`sane` of `PillChecks` is the premise at the model of the poke and `CoreInvariant`: the output of `+optimize` has
+`SaneInv`. -/
+theorem saneCode_of_inv {σ : Type} {poke : σ → Ovum → Option (Prod (Compiler.TreapMap Hoon.mugF) × σ)}
+    {K : σ → Prop}
+    (h : ∀ st ov b c n st', K st → poke st ov = some (Prod.ir b c n, st') → Opt.SaneInv c.nargs c.blocks) :
+    SaneCode poke Compiler.evalSane K :=
+  ⟨fun st a m b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e),
+   fun st s f b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e)⟩
+
 /-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariant` (`direLaws_PR`), so every core that the
 model reaches has it (`reachI_keeps`), and the check of the function passes wherever the interpreter is entered
 (`checksPass_of_parts`). -/
