@@ -10305,7 +10305,11 @@
       =|  out=(map @uvre (unit *))
       =/  r=@uvre  `@`0
       |-  ^-  (map @uvre (unit *))
-      ?~  v.fin.b  out
+      ?~  v.fin.b
+        ::  the call passes as many arguments as the callee takes
+        ::
+        ?>  =(`@`r n-args.p.p)
+        out
       $(out (~(put by out) r `(load i.v.fin.b)), v.fin.b t.v.fin.b, r +(r))
     ::
     (eval-blob [regs-new trace.gen] (~(got by blocks.p.p) 0w0) p.p ~ scry)
@@ -10317,6 +10321,7 @@
     ?>  ?=(~ hin)
     =^  p=prod  cor  (poke %dire a.fin.b &)
     ?>  ?=(%ir -.p)
+    ?>  =(1 n-args.p.p)
     =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.fin.b)] ~ ~]
     (eval-blob [regs-new trace.gen] (~(got by blocks.p.p) 0w0) p.p ~ scry)
   ::
@@ -10451,7 +10456,11 @@
       =|  out=(map @uvre (unit *))
       =/  r=@uvre  `@`0
       |-  ^-  (map @uvre (unit *))
-      ?~  v.pole  out
+      ?~  v.pole
+        ::  the call passes as many arguments as the callee takes
+        ::
+        ?>  =(`@`r n-args.p.p)
+        out
       $(out (~(put by out) r `(load i.v.pole)), v.pole t.v.pole, r +(r))
     ::
     =^  ton=tone  cor
@@ -10478,6 +10487,7 @@
       %csl
     =^  p=prod  cor  (poke %dire a.pole &)
     ?>  ?=(%ir -.p)
+    ?>  =(1 n-args.p.p)
     =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.pole)] ~ ~]
     =^  ton=tone  cor
       (eval-blob [regs-new trace] (~(got by blocks.p.p) 0w0) p.p ~ scry)
@@ -10553,7 +10563,11 @@
       =|  out=(map @uvre (unit *))
       =/  r=@uvre  `@`0
       |-  ^-  (map @uvre (unit *))
-      ?~  v  out
+      ?~  v
+        ::  the frame holds as many arguments as the arm of the trap takes
+        ::
+        ?>  =(`@`r n-args.p.p)
+        out
       $(out (~(put by out) r `i.v), v t.v, r +(r))
     ::
     =^  ton=tone  cor
