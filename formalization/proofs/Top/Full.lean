@@ -12,6 +12,7 @@ import proofs.Link.Poke.FastBranchLink
 import proofs.Sound.Interpreter.ChecksParts
 import proofs.Link.Interpreter.SaneOf
 import proofs.Link.State.SaneCore
+import proofs.Link.State.ArityCore
 
 /-!
 # The final theorem, up to the assertions of the interpreter: `ska_full_of_checksPass`
@@ -47,9 +48,10 @@ register of `%hdp` and `%hde` holds a value, and no hint is open where the activ
 as the code of its bell has arguments.  (a) is proved (`saneCode_of`, `proofs/Link/State/SaneCore.lean`): the
 passes of the optimizer keep "no cycle, written once, arguments are not written", and `+switch-chains` takes such
 blocks to blocks with the static invariant of the check (`switchChains_sane`,
-`proofs/Sound/Optimizer/SwitchSane.lean`).  The two others do not follow from an invariant that the proof has:
-(c) needs a statement about the code of two bells, the caller's and the callee's, where the proof has the
-meaning of a call only; (b) needs an invariant of the hints through `+run`, `finish` and every pass of the
+`proofs/Sound/Optimizer/SwitchSane.lean`).  (c) is proved (`arityPass_pill` and `framePass_pill`,
+`proofs/Link/State/ArityCore.lean`): a call by arguments is written with the registers of the need of its callee,
+and a later `%dire` of the callee answers with code of the same need.  What is left is (b), the two fields `pair`
+and `clue` of `PillChecks`: it needs an invariant of the hints through `+run`, `finish` and every pass of the
 optimizer, where the deferred `%mean` is closed on one branch of a test of a run-time flag.
 
 ## The steps
@@ -105,31 +107,29 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
-/-- **The hypothesis in its parts.**  All four are about the path that runs
-(`proofs/Sound/Interpreter/ChecksParts.lean`): the hints pair up there (`pair`), the clue registers of the
-dynamic hints hold values there (`clue`), every call of the code passes as many arguments as its callee takes
-(`arity`), and a `%meaf` frame that `+eval-mook` renders holds as many as its arm takes (`frame`).  None of the
-four is proved.  The fifth part of `ChecksPass`, that the code that a poke answers with passes `+eval-sane`, is
-a theorem (`saneCode_of`, `proofs/Link/State/SaneCore.lean`) and is no field here. -/
+/-- **The hypothesis in its parts.**  Both are about the path that runs
+(`proofs/Sound/Interpreter/ChecksParts.lean`): the hints pair up there (`pair`), and the clue registers of the
+dynamic hints hold values there (`clue`).  Neither is proved.  Three more parts of `ChecksPass` are theorems and
+are no fields here: the code that a poke answers with passes `+eval-sane` (`saneCode_of`,
+`proofs/Link/State/SaneCore.lean`), every call of the code passes as many arguments as its callee takes
+(`arityPass_pill`, `proofs/Link/State/ArityCore.lean`), and a `%meaf` frame that `+eval-mook` renders holds as
+many arguments as its arm takes (`framePass_pill`, the same file). -/
 structure PillChecks : Prop where
   pair : PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
   clue : CluePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
-  arity : ArityPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
-    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
-  frame : FramePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
-    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
 
 /-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariantS` (`coreInvariantS_keep`,
 `coreInvariantS_fast`), so every core that the model reaches has it (`reachI_keeps`), the code that a poke
 answers with there passes `+eval-sane` (`saneCode_of`), and the check of the function passes wherever the
-interpreter is entered (`checksPass_of_parts`). -/
+interpreter is entered (`checksPass_of_parts`).  The part of the counts of the calls is `arityPass_pill`, the
+part of the count of a frame is `framePass_pill`. -/
 theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
   checksPass_of_parts Glue.libP coreInvariantS_keep
     (reachI_keeps Glue.libP coreInvariantS_keep (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp)
       coreInvariantS_start)
-    h.pair h.clue h.arity h.frame saneCode_of
+    h.pair h.clue arityPass_pill framePass_pill saneCode_of
 
 end Formalization.Top
 

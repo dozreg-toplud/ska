@@ -31,14 +31,24 @@ what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
 hints, the count of the arguments of a call and of a `%meaf` frame of a
 trace.  That no assertion fires on the code of
-the compiler is the hypothesis `Top.PillChecks`, in four parts, none of
-them proved.  `pair` and `clue` are about the hints on the path that runs,
-`arity` about the calls on it and `frame` about the frames that `+eval-mook`
-renders (`proofs/Sound/Interpreter/ChecksParts.lean`).  That the code of a
-poke passes `+eval-sane` is proved and is no part of the hypothesis
-(`saneCode_of`, `proofs/Link/State/SaneCore.lean`): the passes of the
-optimizer and `+switch-chains` keep the static invariant of the check
-(`proofs/Sound/Optimizer/SwitchSane.lean`).
+the compiler is the hypothesis `Top.PillChecks`, in two parts, neither of
+them proved.  `pair` and `clue` are about the hints on the path that runs
+(`proofs/Sound/Interpreter/ChecksParts.lean`).  Three assertions are proved
+and are no part of the hypothesis.  The code of a
+poke passes `+eval-sane` (`saneCode_of`, `proofs/Link/State/SaneCore.lean`):
+the passes of the optimizer and `+switch-chains` keep the static invariant
+of the check (`proofs/Sound/Optimizer/SwitchSane.lean`).
+A call passes as many arguments as the code of its callee takes
+(`arityPass_pill`, `proofs/Link/State/ArityCore.lean`): a call by arguments
+is written with the registers of the need of the callee that the compile
+read (`proofs/Sound/Run/ArFinish.lean`), a later `%dire` answers with code of
+the same need (`proofs/Sound/Compile/FinArity.lean`), and the count of the
+arguments of that code is the count of its need
+(`proofs/Sound/Interpreter/ArityOf.lean`).  A `%meaf` frame that `+eval-mook`
+renders holds as many arguments as the code of its bell takes
+(`framePass_pill`, the same file): a `%hmp` op is written like a call, and
+every `%meaf` frame of a trace was pushed by one
+(`proofs/Sound/Interpreter/FrameOf.lean`).
 The proof uses the hypothesis only for the direction from Nock and from `+mock`
 to the pill's interpreter.  `Loads`, `CueCorrect`, `Halts` and the direction
 from the interpreter to Nock and to `+mock` do not use it, but no theorem
