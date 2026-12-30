@@ -23,10 +23,6 @@ on:
       - '.github/workflows/formalization.yml'
   pull_request:
     branches: [master]
-    paths:
-      - 'desk/**'
-      - 'formalization/**'
-      - '.github/workflows/formalization.yml'
   workflow_dispatch:
 
 concurrency:
