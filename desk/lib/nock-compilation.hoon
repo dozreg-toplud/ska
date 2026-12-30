@@ -11128,7 +11128,7 @@
   =/  regs=(map @uvre (unit *))  [[`@`0 `s] ~ ~]
   =/  blob  (~(got by blocks.code) 0w0)
   ?>  =(~ par.blob)
-  (eval-blob [regs ~] blob code ~ scry)
+  (eval-blob [regs ~] blob code ~ scry ~)
 ::
 ++  eval-blob
   =*  cor  ..poke
@@ -11137,6 +11137,10 @@
           s=straight-out
           params=(list (unit @uvre))
           scry=$@(~ $-(^ (unit (unit))))
+          ::  the shape that the caller of this activation takes its product
+          ::  in: ~ for one noun
+          ::
+          ret=rets
       ==
   ^-  [tone _cor]
   =*  eval-blob  .
@@ -11220,29 +11224,35 @@
         ?>  =(`@`r n-args.p.p)
         out
       $(out (~(put by out) r `(load i.v.fin.b)), v.fin.b t.v.fin.b, r +(r))
+    ::  the callee returns to the caller of this activation
     ::
-    (eval-blob [regs-new trace.gen] (~(got by blocks.p.p) 0w0) p.p ~ scry)
+    (eval-blob [regs-new trace.gen] (~(got by blocks.p.p) 0w0) p.p ~ scry ret)
   ::
       %jmf
     $(fin.b [%jmp a v]:fin.b)
   ::
       %jsp
     ?>  ?=(~ hin)
+    ::  a function of its whole subject returns one noun
+    ::
+    ?>  ?=(~ ret)
     =^  p=prod  cor  (poke %dire a.fin.b &)
     ?>  ?=(%ir -.p)
     ?>  =(1 n-args.p.p)
     =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.fin.b)] ~ ~]
-    (eval-blob [regs-new trace.gen] (~(got by blocks.p.p) 0w0) p.p ~ scry)
+    (eval-blob [regs-new trace.gen] (~(got by blocks.p.p) 0w0) p.p ~ scry ~)
   ::
       %jsf
     $(fin.b [%jsp a s]:fin.b)
   ::
       %don
     ?>  ?=(~ hin)
+    ?>  ?=(~ ret)
     [[%0 (load s.fin.b)] cor]
   ::
       %dox
     ?>  ?=(~ hin)
+    ?>  =(n.fin.b ret)
     [[%0 (eval-box n.fin.b (turn v.fin.b load))] cor]
   ::
       %bom
@@ -11371,12 +11381,17 @@
         ?>  =(`@`r n-args.p.p)
         out
       $(out (~(put by out) r `(load i.v.pole)), v.pole t.v.pole, r +(r))
+    ::  The callee returns its product in the shape that this caller was
+    ::  compiled against, the one +eval-blob splits the product by behind
+    ::  the call: the same before the call and after it
     ::
+    =/  ret=rets  (~(gut by rets.cache.state) a.pole ~)
     =^  ton=tone  cor
-      (eval-blob [regs-new trace] (~(got by blocks.p.p) 0w0) p.p ~ scry)
+      (eval-blob [regs-new trace] (~(got by blocks.p.p) 0w0) p.p ~ scry ret)
     ::
     ?-    -.ton
         %0
+      ?>  =(ret (~(gut by rets.cache.state) a.pole ~))
       =.  regs  (store product.ton d.pole)
       fine
     ::
@@ -11398,8 +11413,10 @@
     ?>  ?=(%ir -.p)
     ?>  =(1 n-args.p.p)
     =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.pole)] ~ ~]
+    ::  a function of its whole subject returns one noun
+    ::
     =^  ton=tone  cor
-      (eval-blob [regs-new trace] (~(got by blocks.p.p) 0w0) p.p ~ scry)
+      (eval-blob [regs-new trace] (~(got by blocks.p.p) 0w0) p.p ~ scry ~)
     ::
     ?-    -.ton
         %0
@@ -11485,8 +11502,11 @@
         out
       $(out (~(put by out) r `i.v), v t.v, r +(r))
     ::
+    ::  the runtime boxes what this function returns, in its own shape
+    ::
+    =/  ret=rets  (~(gut by rets.cache.state) b.p ~)
     =^  ton=tone  cor
-      (eval-blob [regs-new ~] (~(got by blocks.p.p) 0w0) p.p ~ ~)
+      (eval-blob [regs-new ~] (~(got by blocks.p.p) 0w0) p.p ~ ~ ret)
     ::
     ?.  ?=(%0 -.ton)  [leaf+"####" cor]
     =/  sof  ((soft tank) product.ton)
