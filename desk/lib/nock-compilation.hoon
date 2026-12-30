@@ -10583,12 +10583,37 @@
     (move u.i.args i.par regs)
   $(args t.args, par t.par)
 ::
-::  What the runtime takes for granted of a whole function, of the blocks
-::  that the first one reaches: no jump leads back, so one pass over them
-::  finds what is live, and a register is written at one place, the
-::  arguments in none, so a place that reads it knows what wrote it
+::  What the runtime takes for granted of a whole function
 ::
 ++  eval-sane
+  |=  s=straight-out
+  ^-  ?
+  &((eval-ends s) (eval-flow s))
+::  Of every block, reached from the first one or not, as the runtime looks
+::  up the exits of them all: an exit goes to a block and passes as many
+::  arguments as that block has parameters, none if the block ends in a
+::  test; and the constant of a %lti is a direct atom
+::
+++  eval-ends
+  |=  s=straight-out
+  ^-  ?
+  %+  levy  ~(tap by blocks.s)
+  |=  [o=@uwoo b=blob-out]
+  ?&  |(!?=(%lti -.fin.b) (lth n.fin.b 2.147.483.648))
+      %+  levy  (eval-exits fin.b)
+      |=  j=jmp
+      =/  t=(unit blob-out)  (~(get by blocks.s) there.j)
+      ?&  ?=(^ t)
+          =((lent args.j) (lent par.u.t))
+          |(?=(%hop -.fin.b) ?=(~ args.j))
+      ==
+  ==
+::  Of the blocks that the first one reaches: no jump leads back, so one
+::  pass over them finds what is live, and a register is written at one
+::  place, the arguments in none, so a place that reads it knows what
+::  wrote it
+::
+++  eval-flow
   |=  s=straight-out
   ^-  ?
   =/  topo=(list @uwoo)  (eval-topo blocks.s)
