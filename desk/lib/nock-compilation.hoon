@@ -2134,6 +2134,8 @@
 ::  the cape of the subject it read, which the bell then pins (.rid), and
 ::  the %fast registrations it ran (.fas).  A call of a first-order jet
 ::  (+ev-pure) on known nouns runs natively: hoon's arithmetic is loops.
+::  Only on a sample its arm takes, with a product that is not large
+::  (+ev-safe): on any other the run fails.
 ::  vere jets +eval (jets/e/ska_ev.c), an exact port: the same product,
 ::  reads, registrations and steps, so a change here goes there too.
 ::
@@ -2184,33 +2186,184 @@
 ::
 ++  ev-fuel  200.000
 ::  first-order jets: no gate in their samples, so a native call can't run
-::  anything unfueled, and none that crash on what their types admit but
-::  the arithmetic +ev-safe checks.  By the first element of the path, or
-::  the first two for the arms of the container doors
+::  anything unfueled.  Each by the whole path of its core: the arm of
+::  this kernel that +ev-safe was written from, not +add:rd, +rep:in, or
+::  the arm of that name in another kernel
 ::
 ++  ev-pure
-  ^~  %-  silt
-  ^-  (list @)
-  :~  %dec  %add  %sub  %mul  %div  %mod  %dvr  %gte  %gth  %lte  %lth
-      %max  %min  %bex  %can  %cat  %cut  %end  %lsh  %met  %rap  %rep
-      %rev  %rip  %rsh  %swp  %sqt  %mix  %con  %dis  %pow  %xeb  %fil
-      %mug  %muk  %gor  %mor  %dor  %aor  %lent  %flop  %weld  %slag
-      %scag  %trip  %crip  %jam  %mat
+  ^~  %-  ~(gas by *(map @ path))
+  ^-  (list [@ path])
+  ;:  weld
+    %+  turn
+      ^-  (list @)
+      :~  %dec  %add  %sub  %mul  %div  %mod  %dvr  %gte  %gth  %lte  %lth
+          %max  %min
+      ==
+    |=(a=@ [a /one/k135])
+  ::
+    %+  turn
+      ^-  (list @)
+      :~  %bex  %can  %cat  %cut  %end  %lsh  %met  %rap  %rep  %rev  %rip
+          %rsh  %swp  %sqt  %mix  %con  %dis  %pow  %xeb  %fil  %mug  %muk
+          %gor  %mor  %dor  %aor  %lent  %flop  %weld  %slag  %scag  %jam
+          %mat
+      ==
+    |=(a=@ [a /two/one/k135])
+  ::
+    `(list [@ path])`~[[%trip /qua/tri/two/one/k135]]
   ==
-::  +ev-safe: a native call of jet .nam on sample .sam won't crash: the
-::  arguments the arithmetic crashes on are run by +ev instead, which
-::  fails there.  So the call is a plain .*: a +mole would push a road for
-::  each, about 100 s of a W1 compile
+::  the bits a native call's product may have, where the sample does not
+::  bound them
+::
+++  ev-big  65.536
+::  +ev-safe: a native call of jet .nam on sample .sam is the arm's Hoon
+::  run on it, and is not large.  The sample is one the arm takes: atoms
+::  where it takes atoms, lists that end in ~, of atoms where it takes
+::  those, a block size under 32 and a step under 2^31, as the jets have
+::  them.  The arm returns on it: not +dec of 0, +sub below 0, a division
+::  by 0, +rip by a step of 0.  The jet has it: not +rep by a step of 0,
+::  or of bits by a step that is not 1.  And where the product is not a
+::  part of the sample or an atom no longer than it (+bex, +lsh, +rep,
+::  +can, +rap, +cat, +pow, +mul, +rev, +fil, +swp, +rip, +trip, the
+::  length +muk is given), its bits, or the items of its list, bounded
+::  from the sample before the call, are +ev-big at most; so is what
+::  +jam is given, whose jet is slow on a long list.  So the call is a
+::  plain .*: a +mole would push a road for each, about 100 s of a W1
+::  compile.  A call that is not safe fails the run (+jet)
 ::
 ++  ev-safe
   |=  [nam=@ sam=*]
   ^-  ?
-  ?+  nam  &
-    %dec  &(?=(@ sam) !=(0 sam))
-    %sub  ?&(?=([@ @] sam) (gte -.sam +.sam))
-    %div  ?&(?=([@ @] sam) !=(0 +.sam))
-    %mod  ?&(?=([@ @] sam) !=(0 +.sam))
-    %dvr  ?&(?=([@ @] sam) !=(0 +.sam))
+  =/  big=@  ev-big
+  ::  a block size, a step
+  ::
+  =/  bok  |=(a=* &(?=(@ a) (lth a 32)))
+  =/  sep  |=(a=* &(?=(@ a) (lth a 0x8000.0000)))
+  ::  a bite, as its block size and step
+  ::
+  =/  bit
+    |=  a=*
+    ^-  (unit [b=@ s=@])
+    ?@  a  ?.((bok a) ~ `[a 1])
+    ?.  &((bok -.a) (sep +.a))  ~
+    ?>  ?=([@ @] a)
+    `a
+  ::  a list that ends in ~: its length, and the sum of the bits of its
+  ::  items, atoms (%ats), or of the steps of its items, pairs of a step
+  ::  and an atom (%pas); any items (%any)
+  ::
+  =/  lis
+    |=  [a=* w=?(%any %ats %pas)]
+    ^-  (unit [n=@ s=@])
+    =|  [n=@ s=@]
+    |-  ^-  (unit [n=@ s=@])
+    ?:  =(~ a)  `[n s]
+    ?@  a  ~
+    ?-    w
+        %any  $(a +.a, n +(n))
+        %ats  ?^(-.a ~ $(a +.a, n +(n), s (add s (met 0 -.a))))
+        %pas
+      ?.  &(?=([@ @] -.a) (sep -.-.a))  ~
+      $(a +.a, n +(n), s (add s -.-.a))
+    ==
+  ::  a noun of n bits at most, 64 a cell and those of its atoms, walked
+  ::  as a tree: what is left of n
+  ::
+  =/  few
+    |=  [a=* n=@]
+    ^-  (unit @)
+    ?@  a
+      =/  m  (met 0 a)
+      ?:((gth m n) ~ `(sub n m))
+    ?:  (lth n 64)  ~
+    =/  h  $(a -.a, n (sub n 64))
+    ?~  h  ~
+    $(a +.a, n u.h)
+  ?+    nam  |
+      %dec  &(?=(@ sam) !=(0 sam))
+      ?(%add %gte %gth %lte %lth %max %min %mix %con %dis)  ?=([@ @] sam)
+      %sub  &(?=([@ @] sam) (gte -.sam +.sam))
+      ?(%div %mod %dvr)  &(?=([@ @] sam) !=(0 +.sam))
+      %mul  &(?=([@ @] sam) (lte (add (met 0 -.sam) (met 0 +.sam)) big))
+      ?(%sqt %xeb %mat)  ?=(@ sam)
+      %bex  &(?=(@ sam) (lth sam big))
+      %pow
+    ?&  ?=([@ @] sam)
+        (sep +.sam)
+        (lte (mul +.sam (met 0 -.sam)) big)
+    ==
+  ::
+      %mug  &
+      %jam  ?=(^ (few sam big))
+      ?(%gor %mor %dor %aor)  ?=(^ sam)
+      %muk  &(?=([@ @ @] sam) (lte +<.sam big))
+      %trip  &(?=(@ sam) (lte (met 3 sam) big))
+      ?(%lent %flop)  ?=(^ (lis sam %any))
+      %weld  &(?=(^ sam) ?=(^ (lis -.sam %any)) ?=(^ (lis +.sam %any)))
+      ?(%slag %scag)  &(?=(^ sam) (sep -.sam) ?=(^ (lis +.sam %any)))
+      %met  &(?=(^ sam) (bok -.sam) ?=(@ +.sam))
+      ?(%end %rsh)  &(?=(^ sam) ?=(^ (bit -.sam)) ?=(@ +.sam))
+      %lsh
+    ?.  ?=([* @] sam)  |
+    =/  b  (bit -.sam)
+    &(?=(^ b) (lte (add (met 0 +.sam) (lsh [0 b.u.b] s.u.b)) big))
+  ::
+      %rip
+    ?.  ?=([* @] sam)  |
+    =/  b  (bit -.sam)
+    ?&  ?=(^ b)
+        !=(0 s.u.b)
+        (lte (lsh [0 b.u.b] s.u.b) big)
+        (lte (met 0 +.sam) big)
+    ==
+  ::
+      %swp
+    ?&  ?=([@ @] sam)
+        (bok -.sam)
+        (lte (add (met 0 +.sam) (bex -.sam)) big)
+    ==
+  ::
+      %cut
+    ?&  ?=([@ [@ @] @] sam)
+        (bok -.sam)
+        (sep +<-.sam)
+        (sep +<+.sam)
+    ==
+  ::
+      %cat
+    ?&  ?=([@ @ @] sam)
+        (bok -.sam)
+        (lte :(add (met 0 +<.sam) (met 0 +>.sam) (bex -.sam)) big)
+    ==
+  ::
+      ?(%rev %fil)
+    ?&  ?=([@ @ @] sam)
+        (bok -.sam)
+        (sep +<.sam)
+        (lte (lsh [0 -.sam] +<.sam) big)
+    ==
+  ::
+      %rap
+    ?.  &(?=(^ sam) (bok -.sam))  |
+    ?>  ?=(@ -.sam)
+    =/  l  (lis +.sam %ats)
+    ?&  ?=(^ l)
+        (lte n.u.l big)
+        (lte (add s.u.l (lsh [0 -.sam] n.u.l)) big)
+    ==
+  ::
+      %rep
+    ?.  ?=(^ sam)  |
+    =/  b  (bit -.sam)
+    ?.  &(?=(^ b) !=(0 s.u.b) |(!=(0 b.u.b) =(1 s.u.b)))  |
+    =/  l  (lis +.sam %ats)
+    &(?=(^ l) (lte (mul n.u.l (lsh [0 b.u.b] s.u.b)) big))
+  ::
+      %can
+    ?.  &(?=(^ sam) (bok -.sam))  |
+    ?>  ?=(@ -.sam)
+    =/  l  (lis +.sam %pas)
+    &(?=(^ l) (lte s.u.l big) (lte (lsh [0 -.sam] s.u.l) big))
   ==
 ++  ev-door  ^~((silt `(list @)`~[%in %by]))
 ::  +ev-bat: the battery of a core's sock, where it is known
@@ -2669,8 +2822,10 @@
       [(cons -.l -.e) +.e]
     ==
   ::  +jet: arm .arm of .core run natively, if the core is known and
-  ::  registered at the path of a first-order jet vere has, and the call
-  ::  can't crash (+ev-safe): ~ if not one
+  ::  registered at the path of a first-order jet vere has: ~ if not one.
+  ::  On a sample the arm does not take, or with a product too large
+  ::  (+ev-safe), the run fails: the arm's Hoon would crash, not return,
+  ::  or spend the fuel of the try
   ::
   ++  jet
     |=  [core=ev-val arm=@ st=ev-st]
@@ -2692,11 +2847,8 @@
       ~
     =/  kst=ev-st  +.u.k
     =/  nam=@  ?~(i.paz %$ i.i.paz)
-    ?.  ?&  ?=(^ cor)
-            ?=(^ +.cor)
-            (ev-safe nam -.+.cor)
-        ==
-      ~
+    ?.  &(?=(^ cor) ?=(^ +.cor))  ~
+    ?.  (ev-safe nam -.+.cor)  `fel.kst
     =/  r=*  .*(cor [9 arm 0 1])
     `[[%k r] kst(fel ?:((lth fel.kst ev-jet-cost) 0 (sub fel.kst ev-jet-cost)))]
   ::
@@ -2708,7 +2860,7 @@
     ::  XX the arms of the container doors are not run natively: they
     ::  crash on a malformed tree in a branch the run explores
     ::
-    (~(has in ev-pure) i.p)
+    =([~ t.p] (~(get by ev-pure) i.p))
   --
 ::  Bake the functions of a poke, from the root down: the variants to
 ::  compile, as the folded nomm, the variants it calls and the .seek of
