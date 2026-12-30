@@ -55,10 +55,10 @@ theorem rebuild {nd : Need} {g : Comp.Gen TM} (h : Complete (needToOrd nd))
   obtain ⟨M',x,hr,hf,hx,heq⟩ := hs O scry st tr v M hv
   exact ⟨M',hr,hf,(h.exact heq) ▸ hx⟩
 
-theorem shape_allocated {n : Nomm} (ha : Total.Axis10 n) {t : NeedOrd} (ht : inputShape n = some t)
+theorem shape_allocated {who : Bell} {n : Nomm} (ha : Total.Axis10 n) {t : NeedOrd} (ht : inputShape who n = some t)
     {g g' : Comp.Gen TM} {nd : Need} (he : needOrdAllocRegs t g = some (nd,g')) :
     Complete (needToOrd nd) ∧ ∀ i ∈ flattenNeed nd, i < g'.re := by
-  obtain ⟨_,ht',h⟩ := shape_total ha
+  obtain ⟨_,ht',h⟩ := shape_total who ha
   rw [ht] at ht'
   cases ht'
   rw [(Drv.allocRegs_ord t he).1]

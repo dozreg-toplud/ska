@@ -8,12 +8,23 @@ attribute [local irreducible] ctx layer1 layer2
 set_option maxRecDepth 8192
 set_option maxHeartbeats 3000000
 
-noncomputable def slotFrame (n : Noun) (a : Nat) (v : Noun) (u : Usage) :=
-  C slotBody (C (A a) (C useN (C (C n (C v (usage u))) ctx)))
+theorem set_mem (xs : List Nat) (i : Nat) : i ∈ HoonSet.toList (set xs) ↔ i ∈ xs := by
+  induction xs with
+  | nil => exact iff_of_false (HoonSet.mem_empty i) (List.not_mem_nil)
+  | cons x xs ih => rw [set,HoonSet.mem_put,ih,List.mem_cons]
 
-theorem slot_link (n v : Noun) (u : Usage) (a : Nat) (path : List Bool)
+theorem has (xs : List Nat) (i : Nat) :
+    nock (C in.has.battery (C (A i) (C in.battery (C (keys xs) layer2)))) in.has.battery =
+      some (flag (decide (i ∈ xs))) := by
+  have h := nock_of_minkR (hasIn_link libP (set xs) i (A 0) [])
+  simpa only [set_mem,keys] using h
+
+noncomputable def slotFrame (who : Bell) (n : Noun) (a : Nat) (v : Noun) (u : Usage) :=
+  C slotBody (C (A a) (C useN (C (C n (C v (C (usage u) who.toNoun))) ctx)))
+
+theorem slot_link (who : Bell) (n v : Noun) (u : Usage) (a : Nat) (path : List Bool)
     (hp : axisPath a = some path) :
-    nock (slotFrame n a v u) slotBody = some (res (slotVal path v u)) := by
+    nock (slotFrame who n a v u) slotBody = some (res (slotVal path v u)) := by
   induction a using Nat.strongRecOn generalizing path v u with
   | ind a ih =>
     by_cases ha : a = 1
@@ -38,12 +49,31 @@ theorem slot_link (n v : Noun) (u : Usage) (a : Nat) (path : List Bool)
     · exact recur (openVal false v u).1.1 (openVal false v u).2
     · exact recur (openVal false v u).1.2 (openVal false v u).2
 
+noncomputable def forwardFrame (who : Bell) (n v y x : Noun) (a : Nat) (u : Usage) :=
+  C forwardBody (C (A a) (C y (C x (C useN (C (C n (C v (C (usage u) who.toNoun))) ctx)))))
+
+theorem forward_link (who : Bell) (n v y x : Noun) (a : Nat) (u : Usage) :
+    nock (forwardFrame who n v y x a u) forwardBody = some (usage (forwardVal x a u)) := by
+  induction x generalizing a u with
+  | atom z =>
+    by_cases hz : z = a
+    · subst a
+      by_cases he : z ∈ u.edited <;>
+        simp [forwardFrame,forwardBody,nock_exec,forwardVal,usage,l2,in.arm_at,in.has.arm_at,
+          has,he,flag,useV_at,useV_gate]
+      exact use_link (A z) u
+    · simp [forwardFrame,forwardBody,nock_exec,forwardVal,hz,useV_at,useV_gate,use_link]
+  | cell l r ih jh =>
+    simp only [forwardFrame] at ih jh ⊢
+    conv => lhs; arg 2; unfold forwardBody
+    simp only [nock_exec,l1,mul.arm_at,double,ih,jh,forwardVal]
+
 private theorem encoded_cell (n : Nomm) : ∃ a b, n.toNoun = C a b := by
   cases n <;> exact ⟨_,_,rfl⟩
 
-theorem nomm_link {n : Nomm} {v : Noun} {u : Usage} {p : Noun × Usage}
-    (h : useNomm n v u = some p) :
-    nock (C useN (C (C n.toNoun (C v (usage u))) ctx)) useN = some (res p) := by
+theorem nomm_link {who : Bell} {n : Nomm} {v : Noun} {u : Usage} {p : Noun × Usage}
+    (h : useNomm who n v u = some p) :
+    nock (C useN (C (C n.toNoun (C v (C (usage u) who.toNoun))) ctx)) useN = some (res p) := by
   induction n generalizing v u p <;> rw [congrArg (nock _) useN_body]
   case n0 ax =>
     cases ax with
@@ -54,7 +84,7 @@ theorem nomm_link {n : Nomm} {v : Noun} {u : Usage} {p : Noun × Usage}
       simp only [useNomm,bind,Option.bind_eq_some_iff,pure,Option.some.injEq] at h
       obtain ⟨path,hp,rfl⟩ := h
       simp [useNBody,nock_exec,Nomm.toNoun]
-      exact slot_link _ v u (a+1) path hp
+      exact slot_link who _ v u (a+1) path hp
   case n1 =>
     cases h
     simp [useNBody,nock_exec,Nomm.toNoun,res]
@@ -80,7 +110,26 @@ theorem nomm_link {n : Nomm} {v : Noun} {u : Usage} {p : Noun × Usage}
     simp only [useNomm,bind,Option.bind_eq_some_iff,pure,Option.some.injEq] at h
     obtain ⟨⟨x,u'⟩,ha,rfl⟩ := h
     simp [useNBody,nock_exec,Nomm.toNoun,ih ha,res,useV_at,useV_gate,use_link]
-  case n2 a b _ ih jh | n5 a b ih jh | n12 a b ih jh =>
+  case n2 a b info ih jh =>
+    simp only [useNomm,bind,Option.bind_eq_some_iff,pure,Option.some.injEq] at h
+    obtain ⟨⟨x,u'⟩,ha,⟨y,u''⟩,hb,rfl⟩ := h
+    have hf := forward_link who (Nomm.n2 a b info).toNoun v y x 1 (useVal y u'')
+    unfold forwardFrame at hf
+    rcases info with _ | ⟨dst, _ | key, k⟩
+    · simp [useNBody,nock_exec,Nomm.toNoun,ih ha,jh hb,res,useV_at,useV_gate,use_link,
+        callUsage,unitNoun]
+    · by_cases he : who.toNoun = dst.toNoun
+      · have hi := ih ha
+        have hj := jh hb
+        rw [he] at hi hj
+        simp [useNBody,nock_exec,Nomm.toNoun,hi,hj,res,useV_at,useV_gate,use_link,
+          callUsage,unitNoun,he] at hf ⊢
+        exact congrArg (fun m : Option Noun => m.bind fun r => some (C (A 0) r)) hf
+      · simp [useNBody,nock_exec,Nomm.toNoun,ih ha,jh hb,res,useV_at,useV_gate,use_link,
+          callUsage,unitNoun,he]
+    · simp [useNBody,nock_exec,Nomm.toNoun,ih ha,jh hb,res,useV_at,useV_gate,use_link,
+        callUsage,unitNoun]
+  case n5 a b ih jh | n12 a b ih jh =>
     simp only [useNomm,bind,Option.bind_eq_some_iff,pure,Option.some.injEq] at h
     obtain ⟨⟨x,u'⟩,ha,⟨y,u''⟩,hb,rfl⟩ := h
     simp [useNBody,nock_exec,Nomm.toNoun,ih ha,jh hb,res,useV_at,useV_gate,use_link]

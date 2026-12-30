@@ -58,13 +58,13 @@ theorem «row96/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
     minkR lib gul t x (store.env «row96/».row.f) = nommG lib gul t x «row96/».nomm :=
   «row96/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row96/».row_at row96_checked gul t hx
 
-/-- the formula of row 64: s6/need-to-ordered/$ -/
-noncomputable def formula64 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x714)))))
+/-- the formula of row 61: s6/need-to-ordered/$ -/
+noncomputable def formula61 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x720)))))
 
-@[link_gen] theorem bell64_formula : (bellAt store table 64).fol = formula64 := by kernel_rfl
+@[link_gen] theorem bell61_formula : (bellAt store table 61).fol = formula61 := by kernel_rfl
 
 /-- the formula of row 96: None -/
-noncomputable def formula96 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x714)))
+noncomputable def formula96 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x720)))
 
 @[link_gen] theorem bell96_formula : (bellAt store table 96).fol = formula96 := by kernel_rfl
 
@@ -124,7 +124,7 @@ theorem «row113/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (h
   «row113/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row113/».row_at row113_checked gul t hx
 
 /-- the formula of row 132: s6/comp/$/soft-look/$/^0/$ -/
-noncomputable def formula132 : Noun := (C (A 8) x54)
+noncomputable def formula132 : Noun := (C (A 8) x60)
 
 @[link_gen] theorem bell132_formula : (bellAt store table 132).fol = formula132 := by kernel_rfl
 

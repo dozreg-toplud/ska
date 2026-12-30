@@ -32,7 +32,7 @@ def Selected (L : LongB FinMap) (j : JX FinMap Total.Regs) (c : CacheX) (who : B
 theorem select_plain (hB : InvB libP L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     (hc : Memo L j c) (hx : ∃ m, realOf L.code who = some m) (hk : plainKey key)
     (hv : layOf p lay = some v) {n : Nomm} (hm : Cold.model L j who = some n)
-    (ht : inputShape n = some shape) (hw : Complete shape) (hb : bakeNeedOrd shape who.less = some baked)
+    (ht : inputShape who n = some shape) (hw : Complete shape) (hb : bakeNeedOrd shape who.less = some baked)
     (hs : Body.LocalSure L j who sur) :
     ∃ z, choose v shape baked sur who.less = some z ∧ Selected L j c who key p lay v sur z := by
   by_cases flat : ∀ l r, v ≠ Lay.cell l r
@@ -75,12 +75,12 @@ theorem select_call (hB : InvB libP L) (hcov : CallsCover L.code) (hin : CallsIn
     (hc : Memo L j c) (hx : ∃ m, realOf L.code who = some m) (ha : Axis10 p)
     (lay : Lay) (key : Option Noun) :
     ∃ v n shape baked sur z, layOf p lay = some v ∧ Cold.model L j who = some n ∧
-      inputShape n = some shape ∧ Complete shape ∧ bakeNeedOrd shape who.less = some baked ∧
+      inputShape who n = some shape ∧ Complete shape ∧ bakeNeedOrd shape who.less = some baked ∧
       Body.LocalSure L j who sur ∧ route key v shape baked sur who.less = some z ∧
       Selected L j c who key p lay v sur z := by
   obtain ⟨v,hv⟩ := layOf_some p lay ha
   obtain ⟨n,hm,h10,hcl⟩ := Cold.model_total hB hcov hin hx j
-  obtain ⟨shape,ht,hw⟩ := shape_total h10
+  obtain ⟨shape,ht,hw⟩ := shape_total who h10
   obtain ⟨baked,hb,_⟩ := hw.tree.baked who.less
   obtain ⟨sur,hs⟩ : ∃ sur, Body.LocalSure L j who sur := by
     obtain ⟨m,hx⟩ := hx

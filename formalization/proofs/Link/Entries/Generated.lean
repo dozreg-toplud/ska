@@ -20,7 +20,7 @@ structure Generated (L : LongB FinMap) (j : JX FinMap Total.Regs) (b : Bell)
   inlined : Cold.model L j b = some n
   axes : Axis10 n
   closed : Closed L n
-  shape : inputShape n = some t
+  shape : inputShape b n = some t
   complete : Complete t
   built : bodyRun L j mode n t = some (nx,s)
   post : RunPost start .done nx s
@@ -29,7 +29,7 @@ structure Generated (L : LongB FinMap) (j : JX FinMap Total.Regs) (b : Bell)
 theorem generate (hL : Valid L) (hc : Memo L j c) (hb : ∃ m, realOf L.code b = some m)
     (mode : Bool) : ∃ n t nx s, Generated L j b mode n t nx s := by
   obtain ⟨n,hn,ha,cl⟩ := Cold.model_total hL.inv hL.cover hL.inside hb j
-  obtain ⟨t,ht,hc'⟩ := shape_total ha
+  obtain ⟨t,ht,hc'⟩ := shape_total b ha
   obtain ⟨nx,s,he,hp,hen⟩ := total hL hc mode n ha cl _ (Nat.le_refl _) (input mode t)
     (Closed.hint cl) .done [] start fresh_gen0 trivial
   exact ⟨n,t,nx,s,hn,ha,cl,ht,hc',he,hp,hen⟩

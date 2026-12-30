@@ -43,7 +43,7 @@ def cacheShape (d : CacheX) (w : Bell) (t : NeedOrd) : CacheX :=
 theorem shape_miss {n : Nomm} {d : CacheX} {t : NeedOrd}
     (h : Treap.get c.rest.shapes who = Option.none)
     (hi : returns inlFol (C who.toNoun (C ls (C (A 0) (cacheNoun c)))) compileSccContext
-      (C n.toNoun (cacheNoun d))) (ht : inputShape n = some t) :
+      (C n.toNoun (cacheNoun d))) (ht : inputShape who n = some t) :
     returns shapeFol who.toNoun (door g (cacheNoun c) ls b)
       (C t.toNoun (state g (cacheNoun (cacheShape d who t)))) := by
   have hg := nock_of_minkR (getByB_link libP NeedOrd.toNoun c.rest.shapes who (A 0) [])
@@ -84,7 +84,7 @@ def remember (d : CacheX) (w : Bell) (t : NeedOrd) :=
   if (Treap.get d.rest.shapes w).isSome then d else cacheShape d w t
 
 theorem shape_after_inline {n : Nomm} {t : NeedOrd}
-    (hi : Treap.get c.rest.inl who = some n) (ht : inputShape n = some t)
+    (hi : Treap.get c.rest.inl who = some n) (ht : inputShape who n = some t)
     (hv : ∀ t', Treap.get c.rest.shapes who = some t' → t' = t) :
     returns shapeFol who.toNoun (door g (cacheNoun c) (args L j pend) b)
       (C t.toNoun (state g (cacheNoun (remember c who t)))) := by

@@ -24,7 +24,7 @@ noncomputable abbrev «s6/comp/$/lazy-soft-ok/$».row : Row := row136
 theorem «s6/comp/$/lazy-soft-ok/$».row_at : table.get 136 = some «s6/comp/$/lazy-soft-ok/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/lazy-soft-ok/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/lazy-soft-ok/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 4194303) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (C (A 0) (A 15)) (C (A 0) (C (A 0) (A 0)))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.levy.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 2037802348) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 57) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 6) x904)) (Nomm.n0 1))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 241).fol) (some (Prod.mk (bellAt store table 241) (Prod.mk none Sock.dunno))))))
+noncomputable def «s6/comp/$/lazy-soft-ok/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 4194303) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (C (A 0) (A 15)) (C (A 0) (C (A 0) (A 0)))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.levy.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 2037802348) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 57) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 6) x907)) (Nomm.n0 1))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 241).fol) (some (Prod.mk (bellAt store table 241) (Prod.mk none Sock.dunno))))))
 
 theorem «s6/comp/$/lazy-soft-ok/$».nomm_eq : nommOf store table «s6/comp/$/lazy-soft-ok/$».row.c = «s6/comp/$/lazy-soft-ok/$».nomm := by kernel_rfl
 
@@ -34,7 +34,7 @@ theorem «s6/comp/$/lazy-soft-ok/$».runs_nomm (lib : Lib) (gul : Noun) (t : Tra
   «s6/comp/$/lazy-soft-ok/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/lazy-soft-ok/$».row_at row136_checked gul t hx
 
 /-- the formula of row 136: s6/comp/$/lazy-soft-ok/$ -/
-noncomputable def formula136 : Noun := (C (A 8) (C (C (A 9) (C (A 12220) (C (A 0) (A 4194303)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 57)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (C (C (A 1) (C (A 6) x904)) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+noncomputable def formula136 : Noun := (C (A 8) (C (C (A 9) (C (A 12220) (C (A 0) (A 4194303)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 57)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (C (C (A 1) (C (A 6) x907)) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
 @[link_gen] theorem bell136_formula : (bellAt store table 136).fol = formula136 := by kernel_rfl
 
@@ -59,12 +59,12 @@ theorem «s6/uni-need-ord/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x 
   «s6/uni-need-ord/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/uni-need-ord/$».row_at row137_checked gul t hx
 
 /-- the formula of row 137: s6/uni-need-ord/$ -/
-noncomputable def formula137 : Noun := (C (A 6) x913)
+noncomputable def formula137 : Noun := (C (A 6) x916)
 
 @[link_gen] theorem bell137_formula : (bellAt store table 137).fol = formula137 := by kernel_rfl
 
 /-- the formula of row 242: None -/
-noncomputable def formula242 : Noun := (C (C (A 1) (A 7889260)) (C Pill.nheacabe13a494 Pill.nha0ed403a9f57))
+noncomputable def formula242 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x908)))
 
 @[link_gen] theorem bell242_formula : (bellAt store table 242).fol = formula242 := by kernel_rfl
 
@@ -74,7 +74,7 @@ noncomputable def formula243 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (
 @[link_gen] theorem bell243_formula : (bellAt store table 243).fol = formula243 := by kernel_rfl
 
 /-- the formula of row 244: None -/
-noncomputable def formula244 : Noun := (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 31)))) (C (A 9) x905)))
+noncomputable def formula244 : Noun := (C (C (A 1) (A 7889260)) (C Pill.nheacabe13a494 Pill.nha0ed403a9f57))
 
 @[link_gen] theorem bell244_formula : (bellAt store table 244).fol = formula244 := by kernel_rfl
 
@@ -89,7 +89,7 @@ noncomputable abbrev «s6/lazy-want/$/^0/$».row : Row := row138
 theorem «s6/lazy-want/$/^0/$».row_at : table.get 138 = some «s6/lazy-want/$/^0/$».row := by kernel_rfl
 
 /-- The nomm of `s6/lazy-want/$/^0/$`, as the dump has it. -/
-noncomputable def «s6/lazy-want/$/^0/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0)))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 6) x913)) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 31086843545587956346266414709) (C (C (A 0) (A 32767)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 29) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 262143)))) (C (A 9) (C (A 2) (C (A 10) x874)))))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 1701736302) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x737)))))) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 230) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 80).fol) (some (Prod.mk (bellAt store table 80) (Prod.mk none Sock.dunno))))))) (Nomm.n0 231)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 128).fol) (some (Prod.mk (bellAt store table 128) (Prod.mk none Sock.dunno)))))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 137).fol) (some (Prod.mk (bellAt store table 137) (Prod.mk none Sock.dunno))))))
+noncomputable def «s6/lazy-want/$/^0/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0)))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 6) x916)) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 31086843545587956346266414709) (C (C (A 0) (A 32767)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 29) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 262143)))) (C (A 9) (C (A 2) (C (A 10) x877)))))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 63) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 1701736302) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x740)))))) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 230) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 80).fol) (some (Prod.mk (bellAt store table 80) (Prod.mk none Sock.dunno))))))) (Nomm.n0 231)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 128).fol) (some (Prod.mk (bellAt store table 128) (Prod.mk none Sock.dunno)))))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 137).fol) (some (Prod.mk (bellAt store table 137) (Prod.mk none Sock.dunno))))))
 
 theorem «s6/lazy-want/$/^0/$».nomm_eq : nommOf store table «s6/lazy-want/$/^0/$».row.c = «s6/lazy-want/$/^0/$».nomm := by kernel_rfl
 
@@ -99,7 +99,7 @@ theorem «s6/lazy-want/$/^0/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {
   «s6/lazy-want/$/^0/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/lazy-want/$/^0/$».row_at row138_checked gul t hx
 
 /-- the formula of row 138: s6/lazy-want/$/^0/$ -/
-noncomputable def formula138 : Noun := (C (A 8) (C (C (A 9) (C (A 5492) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C x914 (C (A 0) (A 2))))))))
+noncomputable def formula138 : Noun := (C (A 8) (C (C (A 9) (C (A 5492) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C x917 (C (A 0) (A 2))))))))
 
 @[link_gen] theorem bell138_formula : (bellAt store table 138).fol = formula138 := by kernel_rfl
 
@@ -119,7 +119,7 @@ theorem «s6/lazy-want/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : N
   «s6/lazy-want/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/lazy-want/$».row_at row139_checked gul t hx
 
 /-- the formula of row 139: s6/lazy-want/$ -/
-noncomputable def formula139 : Noun := (C (A 8) x916)
+noncomputable def formula139 : Noun := (C (A 8) x919)
 
 @[link_gen] theorem bell139_formula : (bellAt store table 139).fol = formula139 := by kernel_rfl
 
@@ -144,7 +144,7 @@ theorem «s6/lay-edit/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : No
   «s6/lay-edit/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/lay-edit/$».row_at row140_checked gul t hx
 
 /-- the formula of row 140: s6/lay-edit/$ -/
-noncomputable def formula140 : Noun := (C (A 6) x918)
+noncomputable def formula140 : Noun := (C (A 6) x921)
 
 @[link_gen] theorem bell140_formula : (bellAt store table 140).fol = formula140 := by kernel_rfl
 
@@ -164,7 +164,7 @@ theorem «s6/lay-slot/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : No
   «s6/lay-slot/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/lay-slot/$».row_at row141_checked gul t hx
 
 /-- the formula of row 141: s6/lay-slot/$ -/
-noncomputable def formula141 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x919))))))))))
+noncomputable def formula141 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x922))))))))))
 
 @[link_gen] theorem bell141_formula : (bellAt store table 141).fol = formula141 := by kernel_rfl
 
@@ -184,7 +184,7 @@ theorem «s6/lay-join/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : No
   «s6/lay-join/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/lay-join/$».row_at row142_checked gul t hx
 
 /-- the formula of row 142: s6/lay-join/$ -/
-noncomputable def formula142 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 12)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) x920)))))))
+noncomputable def formula142 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 12)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) x923)))))))
 
 @[link_gen] theorem bell142_formula : (bellAt store table 142).fol = formula142 := by kernel_rfl
 

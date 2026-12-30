@@ -76,7 +76,7 @@ theorem Tables.refl (c : CacheX) : Tables c c := ⟨rfl,rfl,rfl,rfl⟩
 variable {c : CacheX} {n : Nomm} {t : NeedOrd}
 
 theorem fetch (hin : CallsIn L.code) (hc : Cold.Facts L j c)
-    (hm : Cold.model L j who = some n) (ht : inputShape n = some t) (hB : InvB libP L) :
+    (hm : Cold.model L j who = some n) (ht : inputShape who n = some t) (hB : InvB libP L) :
     ∃ d, Cold.Facts L j d ∧ Tables c d ∧ Treap.get d.rest.shapes who = some t ∧
       ∀ pend caller g, returns shapeFol who.toNoun (door g (cacheNoun c) (args L j pend) caller)
         (C t.toNoun (state g (cacheNoun d))) := by
@@ -95,13 +95,13 @@ theorem fetch (hin : CallsIn L.code) (hc : Cold.Facts L j c)
 
 theorem callee (hB : InvB libP L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     (hc : Cold.Facts L j c) (hb : ∃ n, realOf L.code who = some n) :
-    ∃ d n t r, Cold.model L j who = some n ∧ inputShape n = some t ∧ Complete t ∧
+    ∃ d n t r, Cold.model L j who = some n ∧ inputShape who n = some t ∧ Complete t ∧
       bakeNeedOrd t who.less = some r ∧ Tree r ∧ Cold.Facts L j d ∧ Tables c d ∧
       ∀ pend caller (g : GenSf TM), g.g.drop = false →
         returns calleeFol who.toNoun (door g (cacheNoun c) (args L j pend) caller)
           (C r.toNoun (state g (cacheNoun d))) := by
   obtain ⟨n,hm,ha,-⟩ := Cold.model_total hB hcov hin hb j
-  obtain ⟨t,ht,hw⟩ := shape_total ha
+  obtain ⟨t,ht,hw⟩ := shape_total who ha
   obtain ⟨r,hr,hs⟩ := hw.tree.baked who.less
   obtain ⟨d,hv,hf,-,hp⟩ := fetch who hin hc hm ht hB
   exact ⟨d,n,t,r,hm,ht,hw,hr,hs,hv,hf,fun p caller g hd =>

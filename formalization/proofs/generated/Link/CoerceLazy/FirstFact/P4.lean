@@ -34,7 +34,7 @@ theorem «s6/comp/$/coerce-sure/$/^1/$/^0/$».runs_nomm (lib : Lib) (gul : Noun)
   «s6/comp/$/coerce-sure/$/^1/$/^0/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/coerce-sure/$/^1/$/^0/$».row_at row32_checked gul t hx
 
 /-- the formula of row 32: s6/comp/$/coerce-sure/$/^1/$/^0/$ -/
-noncomputable def formula32 : Noun := x642
+noncomputable def formula32 : Noun := x648
 
 @[link_gen] theorem bell32_formula : (bellAt store table 32).fol = formula32 := by kernel_rfl
 
@@ -54,7 +54,7 @@ theorem «s6/comp/$/coerce-sure/$/^1/$/^1/$».runs_nomm (lib : Lib) (gul : Noun)
   «s6/comp/$/coerce-sure/$/^1/$/^1/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/coerce-sure/$/^1/$/^1/$».row_at row33_checked gul t hx
 
 /-- the formula of row 33: s6/comp/$/coerce-sure/$/^1/$/^1/$ -/
-noncomputable def formula33 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 0) (A 508)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 8589934591)))) Pill.comp.hc5808a113229)) (C (A 6) x643))))))
+noncomputable def formula33 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 0) (A 508)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 8589934591)))) Pill.comp.hc5808a113229)) (C (A 6) x649))))))
 
 @[link_gen] theorem bell33_formula : (bellAt store table 33).fol = formula33 := by kernel_rfl
 
@@ -74,7 +74,7 @@ theorem «s6/comp/$/coerce-sure/$/^1/$».runs_nomm (lib : Lib) (gul : Noun) (t :
   «s6/comp/$/coerce-sure/$/^1/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/coerce-sure/$/^1/$».row_at row34_checked gul t hx
 
 /-- the formula of row 34: s6/comp/$/coerce-sure/$/^1/$ -/
-noncomputable def formula34 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x650)))
+noncomputable def formula34 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x656)))
 
 @[link_gen] theorem bell34_formula : (bellAt store table 34).fol = formula34 := by kernel_rfl
 
@@ -99,7 +99,7 @@ theorem «s6/comp/$/coerce-sure/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trac
   «s6/comp/$/coerce-sure/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/coerce-sure/$».row_at row35_checked gul t hx
 
 /-- the formula of row 35: s6/comp/$/coerce-sure/$ -/
-noncomputable def formula35 : Noun := (C (A 8) (C (C (A 8) (C Pill.comp.hdd729f2b546f Pill.comp.h718d5d81c994)) (C (A 6) x655)))
+noncomputable def formula35 : Noun := (C (A 8) (C (C (A 8) (C Pill.comp.hdd729f2b546f Pill.comp.h718d5d81c994)) (C (A 6) x661)))
 
 @[link_gen] theorem bell35_formula : (bellAt store table 35).fol = formula35 := by kernel_rfl
 
@@ -119,7 +119,7 @@ noncomputable abbrev «s6/comp/$/coerce-lazy/$/^0/$».row : Row := row36
 theorem «s6/comp/$/coerce-lazy/$/^0/$».row_at : table.get 36 = some «s6/comp/$/coerce-lazy/$/^0/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/coerce-lazy/$/^0/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/coerce-lazy/$/^0/$».nomm : Nomm := (Nomm.n7 (Nomm.n10 126 (Nomm.n0 13) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 31) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (C (A 0) (C (C (C (A 1701736302) (A 0)) (A 0)) (A 1))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 8) (C Pill.comp.hdd729f2b546f Pill.comp.h718d5d81c994)) (C (A 6) x655)))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 124) (Nomm.cons (Nomm.n0 56) (Nomm.cons (Nomm.n0 115) (Nomm.n0 503)))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 35).fol) (some (Prod.mk (bellAt store table 35) (Prod.mk none Sock.dunno)))))))
+noncomputable def «s6/comp/$/coerce-lazy/$/^0/$».nomm : Nomm := (Nomm.n7 (Nomm.n10 126 (Nomm.n0 13) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 31) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (C (A 0) (C (C (C (A 1701736302) (A 0)) (A 0)) (A 1))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 8) (C Pill.comp.hdd729f2b546f Pill.comp.h718d5d81c994)) (C (A 6) x661)))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 124) (Nomm.cons (Nomm.n0 56) (Nomm.cons (Nomm.n0 115) (Nomm.n0 503)))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 35).fol) (some (Prod.mk (bellAt store table 35) (Prod.mk none Sock.dunno)))))))
 
 theorem «s6/comp/$/coerce-lazy/$/^0/$».nomm_eq : nommOf store table «s6/comp/$/coerce-lazy/$/^0/$».row.c = «s6/comp/$/coerce-lazy/$/^0/$».nomm := by kernel_rfl
 
@@ -139,7 +139,7 @@ noncomputable abbrev «s6/comp/$/coerce-lazy/$».row : Row := row37
 theorem «s6/comp/$/coerce-lazy/$».row_at : table.get 37 = some «s6/comp/$/coerce-lazy/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/coerce-lazy/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/coerce-lazy/$».nomm : Nomm := (Nomm.n7 (Nomm.n10 30 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 7) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (C (A 0) (C (C (C (A 1701736302) (A 0)) (A 0)) (A 1))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 8) (C Pill.comp.hdd729f2b546f Pill.comp.h718d5d81c994)) (C (A 6) x655)))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 28) (Nomm.cons (Nomm.n0 58) (Nomm.cons (Nomm.n0 236) (Nomm.n0 119)))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 35).fol) (some (Prod.mk (bellAt store table 35) (Prod.mk none Sock.dunno)))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 4194303) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (C (A 0) (A 13)) (C (C (A 0) (A 0)) (A 0))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.roll.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 1819045746) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 237) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n7 (Nomm.n7 (Nomm.n0 255) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C Pill.nhb92b2d961ad2 (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 1524) (C (A 0) (A 1)))))) Pill.comp.h718d5d81c994)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 20) (C (A 0) (A 1)))))) Pill.comp.h33e37faac32a)))) Pill.comp.hbc3df32630ef))) (Nomm.n0 1))))) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 10).fol) (some (Prod.mk (bellAt store table 10) (Prod.mk none Sock.dunno)))))) (Nomm.n0 30)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 13))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 9) (C (A 12251119) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (C (A 0) (A 56)) (C (C (A 0) (A 115)) (C (A 0) (A 503)))))) (C (A 0) (A 2))))))))))) (Nomm.n0 1))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 45).fol) (some (Prod.mk (bellAt store table 45) (Prod.mk none Sock.dunno)))))))
+noncomputable def «s6/comp/$/coerce-lazy/$».nomm : Nomm := (Nomm.n7 (Nomm.n10 30 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 7) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (A 1701736302) (A 0)) (C (A 0) (C (C (C (A 1701736302) (A 0)) (A 0)) (A 1))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C (A 8) (C Pill.comp.hdd729f2b546f Pill.comp.h718d5d81c994)) (C (A 6) x661)))) (Nomm.n0 1))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 28) (Nomm.cons (Nomm.n0 58) (Nomm.cons (Nomm.n0 236) (Nomm.n0 119)))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 35).fol) (some (Prod.mk (bellAt store table 35) (Prod.mk none Sock.dunno)))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 4194303) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (C (A 0) (A 13)) (C (C (A 0) (A 0)) (A 0))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.roll.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 1819045746) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 237) (Nomm.n7 (Nomm.n0 3) (Nomm.n7 (Nomm.cons (Nomm.cons (Nomm.n7 (Nomm.n7 (Nomm.n0 255) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (C (A 0) (C (C (A 1701736302) (A 0)) (A 0))))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 8) (C (C Pill.nhb92b2d961ad2 (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 1524) (C (A 0) (A 1)))))) Pill.comp.h718d5d81c994)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 20) (C (A 0) (A 1)))))) Pill.comp.h33e37faac32a)))) Pill.comp.hbc3df32630ef))) (Nomm.n0 1))))) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 10).fol) (some (Prod.mk (bellAt store table 10) (Prod.mk none Sock.dunno)))))) (Nomm.n0 30)) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 13))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 9) (C (A 12251119) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (C (A 0) (A 56)) (C (C (A 0) (A 115)) (C (A 0) (A 503)))))) (C (A 0) (A 2))))))))))) (Nomm.n0 1))))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 45).fol) (some (Prod.mk (bellAt store table 45) (Prod.mk none Sock.dunno)))))))
 
 theorem «s6/comp/$/coerce-lazy/$».nomm_eq : nommOf store table «s6/comp/$/coerce-lazy/$».row.c = «s6/comp/$/coerce-lazy/$».nomm := by kernel_rfl
 
@@ -149,7 +149,7 @@ theorem «s6/comp/$/coerce-lazy/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trac
   «s6/comp/$/coerce-lazy/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/coerce-lazy/$».row_at row37_checked gul t hx
 
 /-- the formula of row 37: s6/comp/$/coerce-lazy/$ -/
-noncomputable def formula37 : Noun := (C (A 7) x657)
+noncomputable def formula37 : Noun := (C (A 7) x663)
 
 @[link_gen] theorem bell37_formula : (bellAt store table 37).fol = formula37 := by kernel_rfl
 

@@ -40,7 +40,7 @@ def make (b : Bell) (mode : Bool) (t : NeedOrd) (nx : NextL LS) (s : GenSf TM) :
 def build (L : LongB FinMap) (j : JX FinMap Total.Regs) (b : Bell) (mode : Bool) : Product :=
   (do
     let n ← Cold.model L j b
-    let t ← inputShape n
+    let t ← inputShape b n
     let (nx,s) ← bodyRun L j mode n t
     pure (make b mode t nx s) : Option Product).getD
       ⟨⟨.none,0,HoonMap.empty⟩,⟨.none,0,HoonMap.empty⟩,[]⟩

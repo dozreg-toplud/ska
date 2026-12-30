@@ -7,8 +7,8 @@ import proofs.Sound.Analysis.ProvFacts
 namespace Formalization.SkaModel.Nary
 open Nock Comp Total Formalization.Compiler
 
-theorem use_total {n : Nomm} (ha : Axis10 n) (v : Noun) (u : Usage) :
-    ∃ w, useNomm n v u = some w := by
+theorem use_total (who : Bell) {n : Nomm} (ha : Axis10 n) (v : Noun) (u : Usage) :
+    ∃ w, useNomm who n v u = some w := by
   induction n generalizing v u with
   | n0 a =>
     cases a with
@@ -62,8 +62,8 @@ theorem shape_tree (u : Usage) (a sib : Nat) (pos : 0 < a) : Complete (shapeAt u
 termination_by u.opened.sum + 1 - a
 decreasing_by all_goals have := axis_le (show a ∈ u.opened by assumption); omega
 
-theorem shape_total {n : Nomm} (ha : Axis10 n) : ∃ t, inputShape n = some t ∧ Complete t := by
-  obtain ⟨⟨x,u⟩,h⟩ := use_total ha (A 1) {}
+theorem shape_total (who : Bell) {n : Nomm} (ha : Axis10 n) : ∃ t, inputShape who n = some t ∧ Complete t := by
+  obtain ⟨⟨x,u⟩,h⟩ := use_total who ha (A 1) {}
   exact ⟨_,by simp [inputShape,h],shape_tree (useVal x u) 1 0 (by decide)⟩
 
 theorem Tree.noLax {n} (h : Tree n) : NoLaxO n := by

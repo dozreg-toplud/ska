@@ -34,7 +34,7 @@ theorem «s6/comp/$/laze-past-if/$».runs_nomm (lib : Lib) (gul : Noun) (t : Tra
   «s6/comp/$/laze-past-if/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/laze-past-if/$».row_at row56_checked gul t hx
 
 /-- the formula of row 56: s6/comp/$/laze-past-if/$ -/
-noncomputable def formula56 : Noun := (C (A 6) (C (C (A 6) x794) (C (C (C (A 0) (A 12)) (C (A 0) (A 30))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 1531383) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) x795))))))))))
+noncomputable def formula56 : Noun := (C (A 6) (C (C (A 6) x800) (C (C (C (A 0) (A 12)) (C (A 0) (A 30))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 1531383) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) x801))))))))))
 
 @[link_gen] theorem bell56_formula : (bellAt store table 56).fol = formula56 := by kernel_rfl
 
@@ -79,7 +79,7 @@ theorem «s6/comp/$/laze-bound/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace
   «s6/comp/$/laze-bound/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/laze-bound/$».row_at row58_checked gul t hx
 
 /-- the formula of row 58: s6/comp/$/laze-bound/$ -/
-noncomputable def formula58 : Noun := (C (C (A 1) (C (C (A 1701736302) (A 0)) (A 0))) (C (A 8) (C (C (A 9) (C (A 12515316) (C (A 0) (A 4194303)))) (C (A 9) x796))))
+noncomputable def formula58 : Noun := (C (C (A 1) (C (C (A 1701736302) (A 0)) (A 0))) (C (A 8) (C (C (A 9) (C (A 12515316) (C (A 0) (A 4194303)))) (C (A 9) x802))))
 
 @[link_gen] theorem bell58_formula : (bellAt store table 58).fol = formula58 := by kernel_rfl
 
@@ -119,7 +119,7 @@ theorem «s6/comp/$/laze-sect/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace)
   «s6/comp/$/laze-sect/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/laze-sect/$».row_at row60_checked gul t hx
 
 /-- the formula of row 60: s6/comp/$/laze-sect/$ -/
-noncomputable def formula60 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x799)))
+noncomputable def formula60 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x805)))
 
 @[link_gen] theorem bell60_formula : (bellAt store table 60).fol = formula60 := by kernel_rfl
 
@@ -139,7 +139,7 @@ theorem «s8/eval-finalized/$/^0/have/$/^0/$».runs_nomm (lib : Lib) (gul : Noun
   «s8/eval-finalized/$/^0/have/$/^0/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s8/eval-finalized/$/^0/have/$/^0/$».row_at row61_checked gul t hx
 
 /-- the formula of row 61: s8/eval-finalized/$/^0/have/$/^0/$ -/
-noncomputable def formula61 : Noun := (C (A 6) x802)
+noncomputable def formula61 : Noun := (C (A 6) x808)
 
 @[link_gen] theorem bell61_formula : (bellAt store table 61).fol = formula61 := by kernel_rfl
 
@@ -149,7 +149,7 @@ noncomputable abbrev «s8/eval-finalized/$/^0/have/$».row : Row := row62
 theorem «s8/eval-finalized/$/^0/have/$».row_at : table.get 62 = some «s8/eval-finalized/$/^0/have/$».row := by kernel_rfl
 
 /-- The nomm of `s8/eval-finalized/$/^0/have/$`, as the dump has it. -/
-noncomputable def «s8/eval-finalized/$/^0/have/$».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 13)) (Nomm.n0 0) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 6) x802)) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 61).fol) (some (Prod.mk (bellAt store table 61) (Prod.mk none Sock.dunno)))))))
+noncomputable def «s8/eval-finalized/$/^0/have/$».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 13)) (Nomm.n0 0) (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 6) x808)) (Nomm.n0 1)) (Nomm.n7 (Nomm.n0 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 61).fol) (some (Prod.mk (bellAt store table 61) (Prod.mk none Sock.dunno)))))))
 
 theorem «s8/eval-finalized/$/^0/have/$».nomm_eq : nommOf store table «s8/eval-finalized/$/^0/have/$».row.c = «s8/eval-finalized/$/^0/have/$».nomm := by kernel_rfl
 
@@ -159,7 +159,7 @@ theorem «s8/eval-finalized/$/^0/have/$».runs_nomm (lib : Lib) (gul : Noun) (t 
   «s8/eval-finalized/$/^0/have/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s8/eval-finalized/$/^0/have/$».row_at row62_checked gul t hx
 
 /-- the formula of row 62: s8/eval-finalized/$/^0/have/$ -/
-noncomputable def formula62 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x802)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))
+noncomputable def formula62 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x808)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))
 
 @[link_gen] theorem bell62_formula : (bellAt store table 62).fol = formula62 := by kernel_rfl
 
@@ -179,7 +179,7 @@ theorem «s8/eval-finalized/$/^0/$».runs_nomm (lib : Lib) (gul : Noun) (t : Tra
   «s8/eval-finalized/$/^0/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s8/eval-finalized/$/^0/$».row_at row63_checked gul t hx
 
 /-- the formula of row 63: s8/eval-finalized/$/^0/$ -/
-noncomputable def formula63 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x804) (C (A 6) (C Pill.nhefb8398fa752 (C (C (A 6) x805) (C (A 6) (C Pill.nh81492a56dd8f (C (C (C (C (A 1) (A 0)) (C (A 0) (A 13))) (C (A 1) (C (A 0) (A 0)))) (C (A 6) (C Pill.nhc6585c11e5a4 Pill.nh9321e1aa89c0)))))))))))))
+noncomputable def formula63 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x810) (C (A 6) (C Pill.nhefb8398fa752 (C (C (A 6) x811) (C (A 6) (C Pill.nh81492a56dd8f (C (C (C (C (A 1) (A 0)) (C (A 0) (A 13))) (C (A 1) (C (A 0) (A 0)))) (C (A 6) (C Pill.nhc6585c11e5a4 Pill.nh9321e1aa89c0)))))))))))))
 
 @[link_gen] theorem bell63_formula : (bellAt store table 63).fol = formula63 := by kernel_rfl
 
@@ -209,7 +209,7 @@ noncomputable def formula126 : Noun := Pill.so.knit_fold.battery
 @[link_gen] theorem bell126_formula : (bellAt store table 126).fol = formula126 := by kernel_rfl
 
 /-- the formula of row 127: s8/fold-dark/$ -/
-noncomputable def formula127 : Noun := (C (A 6) x803)
+noncomputable def formula127 : Noun := (C (A 6) x809)
 
 @[link_gen] theorem bell127_formula : (bellAt store table 127).fol = formula127 := by kernel_rfl
 

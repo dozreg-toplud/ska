@@ -27,8 +27,8 @@ theorem cut_total {n : NeedOrd} (ht : Tree n) {width : Nat}
 /-- From the local analysis to the actual cut gate. The two conditions
 on the body are what the compiler must establish for the optimized SSA
 it hands to the backward walk. -/
-theorem shape_cut {n : Nomm} (ha : Axis10 n) (k : Sock) :
-    ∃ t b, inputShape n = some t ∧ returns Input.shapeN n.toNoun Input.ctx t.toNoun ∧
+theorem shape_cut (who : Bell) {n : Nomm} (ha : Axis10 n) (k : Sock) :
+    ∃ t b, inputShape who n = some t ∧ returns Input.shapeN (C n.toNoun who.toNoun) Input.ctx t.toNoun ∧
       bakeNeedOrd t k = some b ∧
       ∀ (s : Straight TM), s.need = b → OptOK s →
         ∃ out topo, Optimized s out topo ∧
@@ -39,7 +39,7 @@ theorem shape_cut {n : Nomm} (ha : Axis10 n) (k : Sock) :
               ∃ args, SkaModel.split out.need sub = some args ∧ select (mask used) 0 args = vs) ∧
             ∀ sub args, SkaModel.split out.need sub = some args →
               SkaModel.split c.need sub = some (select (mask used) 0 args) := by
-  obtain ⟨t,hp,ht⟩ := shape_total ha
+  obtain ⟨t,hp,ht⟩ := shape_total who ha
   obtain ⟨b,hb,ht'⟩ := ht.tree.baked k
   refine ⟨t,b,hp,Input.shape_link hp,hb,?_⟩
   intro s he ho

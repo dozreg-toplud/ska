@@ -83,7 +83,7 @@ theorem Closed.hint (hc : Closed L n) : Hinted (codeTabOf L.code).pure n := by
 theorem baked_ok (hL : Valid L) (hx : ∃ m, realOf L.code who = some m) (j : JX FinMap Total.Regs) :
     ∃ t, (env L j).need who = some t ∧ ShapeOK t := by
   obtain ⟨m,hm,ha,_⟩ := Cold.model_total hL.inv hL.cover hL.inside hx j
-  obtain ⟨t,ht,hc⟩ := shape_total ha
+  obtain ⟨t,ht,hc⟩ := shape_total who ha
   obtain ⟨r,hr,_⟩ := hc.tree.baked who.less
   exact ⟨r,by simp [env,bakedFor,shapeFor,hm,ht,hr],snormO_shapeOK _ (bakeNeedOrd_norm _ _ _ hr)⟩
 

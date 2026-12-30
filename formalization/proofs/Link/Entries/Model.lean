@@ -12,7 +12,7 @@ open Lazy SkaModel.RunSpec SkaModel.Raw
 
 variable (L : LongB FinMap) (j : JX FinMap Total.Regs)
 
-def shapeFor (who : Bell) := (Cold.model L j who).bind inputShape
+def shapeFor (who : Bell) := (Cold.model L j who).bind (inputShape who)
 def bakedFor (who : Bell) := (shapeFor L j who).bind fun t => bakeNeedOrd t who.less
 
 def localSureFor (who : Bell) : Option NeedOrd := do

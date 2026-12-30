@@ -52,40 +52,55 @@ def slotVal : List Bool → Noun → Usage → Noun × Usage
     let ((h,t),u) := openVal false v u
     slotVal ds (if dir then t else h) u
 
-def useNomm : Nomm → Noun → Usage → Option (Noun × Usage)
+/-- Only forward a field after seeing an edit that can supply its parts.
+A moved field still counts as a whole use. -/
+def forwardVal : Noun → Nat → Usage → Usage
+  | .atom a, ax, u => if a = ax ∧ a ∈ u.edited then u else useVal (A a) u
+  | .cell l r, ax, u => forwardVal r (2*ax+1) (forwardVal l (2*ax) u)
+
+def callUsage (who : Bell) (arg : Noun) (u : Usage) :
+    Option (Bell × Option Noun × Sock) → Usage
+  | some (b, none, _) => if who.toNoun = b.toNoun then forwardVal arg 1 u else useVal arg u
+  | _ => useVal arg u
+
+def useNomm (who : Bell) : Nomm → Noun → Usage → Option (Noun × Usage)
   | .cons p q, v, u => do
-    let (a,u) ← useNomm p v u
-    let (b,u) ← useNomm q v u
+    let (a,u) ← useNomm who p v u
+    let (b,u) ← useNomm who q v u
     return (C a b,u)
   | .n0 0, _, u => some (A 0,u)
   | .n0 ax, v, u => do return slotVal (← axisPath ax) v u
   | .n1 _, _, u => some (A 0,u)
   | .n3 p, v, u | .n4 p, v, u => do
-    let (a,u) ← useNomm p v u
+    let (a,u) ← useNomm who p v u
     return (A 0,useVal a u)
-  | .n2 p q _, v, u | .n5 p q, v, u | .n12 p q, v, u => do
-    let (a,u) ← useNomm p v u
-    let (b,u) ← useNomm q v u
+  | .n2 p q info, v, u => do
+    let (a,u) ← useNomm who p v u
+    let (b,u) ← useNomm who q v u
+    return (A 0, callUsage who a (useVal b u) info)
+  | .n5 p q, v, u | .n12 p q, v, u => do
+    let (a,u) ← useNomm who p v u
+    let (b,u) ← useNomm who q v u
     return (A 0,useVal a (useVal b u))
   | .n6 p q r, v, u => do
-    let (a,u) ← useNomm p v u
-    let (b,u) ← useNomm q v u
-    let (c,u) ← useNomm r v u
+    let (a,u) ← useNomm who p v u
+    let (b,u) ← useNomm who q v u
+    let (c,u) ← useNomm who r v u
     return joinVal b c (useVal a u)
   | .n7 p q, v, u => do
-    let (a,u) ← useNomm p v u
-    useNomm q a u
+    let (a,u) ← useNomm who p v u
+    useNomm who q a u
   | .n10 ax p q, v, u => do
-    let (a,u) ← useNomm p v u
-    let (b,u) ← useNomm q v u
+    let (a,u) ← useNomm who p v u
+    let (b,u) ← useNomm who q v u
     return editVal a (← axisPath ax) b u
-  | .n11s _ q _, v, u => useNomm q v u
+  | .n11s _ q _, v, u => useNomm who q v u
   | .n11d _ p q _, v, u => do
-    let (a,u) ← useNomm p v u
-    useNomm q v (useVal a u)
+    let (a,u) ← useNomm who p v u
+    useNomm who q v (useVal a u)
   | .mean p _ q _ _, v, u => do
-    let (a,u) ← useNomm p v u
-    useNomm q v (useVal v (useVal a u))
+    let (a,u) ← useNomm who p v u
+    useNomm who q v (useVal v (useVal a u))
 
 def stopAt (u : Usage) (a sib : Nat) : Prop :=
   a ≠ 1 ∧ (a ∈ u.whole ∨ (a ∉ u.edited ∧ (sib ∈ u.whole ∨ sib ∈ u.opened)))
@@ -114,8 +129,8 @@ decreasing_by
     have := axis_le h
     omega
 
-def inputShape (n : Nomm) : Option NeedOrd := do
-  let (v,u) ← useNomm n (A 1) {}
+def inputShape (who : Bell) (n : Nomm) : Option NeedOrd := do
+  let (v,u) ← useNomm who n (A 1) {}
   return shapeAt (useVal v u) 1 0 (by decide)
 
 end Formalization.SkaModel.Nary

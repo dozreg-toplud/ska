@@ -380,7 +380,7 @@
     binders='(bl : TreapMap Hoon.mugF Blob) (ren : Nat → Nat) (k : Nat) (b : Blob) (new : TreapMap Hoon.mugF Blob)',
     imports=['proofs.Link.Support.SecondFactTest', 'proofs.Model.Ska.ToStraight', 'proofs.Model.Ska.CompStraightMap', 'proofs.Model.Ska.CompUnproxy', 'proofs.Link.Compile.TsTrap', 'proofs.Link.Molds.Jmp', 'proofs.Link.Molds.Op', 'proofs.Link.Optimizer.OptPut', 'proofs.Link.Molds.PoleList'],
     trap=dict(of='s6/comp/$/to-straight/$/^3/$', name='keep', rec=False, res='(map @uwoo blob)', vars=[('k', '@uwoo'), ('b', 'blob'), ('new', '(map @uwoo blob)')],
-              subj='C {fol} (C (C (C {k} {b}) {new}) (C (C {row:s7/map-regs/$/$#2} (C {part:rsm} (C {part:obat} (C (C {row:s6/comp/$/to-straight/$/^2/$} (C {part:renS} {part:renC})) {part:mrc})))) (C inp0 {ctx})))'),
+              subj='C {fol} (C (C (C {k} {b}) {new}) (C (C {row:s7/map-regs/$/$#1} (C {part:rsm} (C {part:obat} (C (C {row:s6/comp/$/to-straight/$/^2/$} (C {part:renS} {part:renC})) {part:mrc})))) (C inp0 {ctx})))'),
     # the call of `+chase-fin` where the run has opened the terminator's noun (the test of `+bypassable` reads its tag):
     # the link at a sample noun `x` with `x = fin.toNoun` as a side condition (`minkR_at_sample`, TsTrap.lean), closed
     # after the model's hypothesis has fixed `fin`.  (Not a `have` of `pre`: the simp of a later step folds `x` away.)

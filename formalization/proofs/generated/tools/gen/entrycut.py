@@ -142,7 +142,8 @@ def entries(filename):
     put('joinVBody', 's6/join-val/$')
     put('editVBody', 's6/edit-val/$')
     put('slotBody', 's6/use-nomm/$/^0/$')
-    put('useNBody', 's6/use-nomm/$', using='slotBody')
+    put('forwardBody', 's6/use-nomm/$/^1/$')
+    put('useNBody', 's6/use-nomm/$', using='slotBody forwardBody')
     put('shapeBody', 's6/input-shape/$/^0/$')
     put('shapeNBody', 's6/input-shape/$', using='shapeBody')
 

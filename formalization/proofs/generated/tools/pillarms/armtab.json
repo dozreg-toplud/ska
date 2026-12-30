@@ -17841,6 +17841,12 @@
 "cax": 2,
 "kind": "inner"
 },
+"s6/use-nomm/$/^1/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s6/use-val": {
 "abs": 2091966,
 "bax": 7102,
@@ -27169,6 +27175,11 @@
 "kind": "gate"
 },
 "s6/use-nomm/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s6/use-nomm/$/^1": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"

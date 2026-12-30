@@ -3533,7 +3533,7 @@
   [[h r] u]
 ::
 ++  use-nomm
-  |=  [n=nomm v=val-tree u=usage]
+  |=  [n=nomm v=val-tree u=usage who=bell]
   ^-  [val-tree usage]
   ?-    n
       [^ *]
@@ -3557,7 +3557,20 @@
       [%2 *]
     =^  a  u  $(n p.n)
     =^  b  u  $(n q.n)
-    [0 (use-val a (use-val b u))]
+    =.  u  (use-val b u)
+    ::  Passing a field back in its own position does not consume
+    ::  the packed noun. The recursive worker can forward its parts.
+    ::
+    ?.  ?&(?=(^ info.n) ?=(~ k.u.info.n) =(who b.u.info.n))
+      [0 (use-val a u)]
+    :-  0
+    =/  ax=@  1
+    |-  ^-  usage
+    ?@  a
+      ?:  ?&(=(a ax) (~(has in edt.u) a))  u
+      (use-val a u)
+    =/  h  (mul 2 ax)
+    $(a +.a, ax +(h), u $(a -.a, ax h))
       [%5 *]
     =^  a  u  $(n p.n)
     =^  b  u  $(n q.n)
@@ -3588,9 +3601,9 @@
   ==
 ::
 ++  input-shape
-  |=  n=nomm
+  |=  [n=nomm who=bell]
   ^-  need-ordered
-  =/  [v=val-tree u=usage]  (use-nomm n 1 *usage)
+  =/  [v=val-tree u=usage]  (use-nomm n 1 *usage who)
   =.  u  (use-val v u)
   =/  a=@  1
   =/  sib=@  0
@@ -4501,7 +4514,7 @@
     ^-  [need-ordered _gen]
     ?^  e=(~(get by shapes.cache.gen) who)  [u.e gen]
     =^  n  cache.gen  (inlined who long-ska jets-hot cache.gen)
-    =/  t  (input-shape n)
+    =/  t  (input-shape n who)
     [t gen(shapes.cache (~(put by shapes.cache.gen) who t))]
   ++  callee-need
     |=  b-callee=bell

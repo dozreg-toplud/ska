@@ -31,7 +31,7 @@ structure Facts (L : LongB FinMap) (j : JX FinMap Total.Regs) (c : CacheX) : Pro
   components : SccsOK L.code c.sccs
   formulas : InlInv L j c.rest.inl
   shapes : ∀ b t, Treap.get c.rest.shapes b = some t →
-    ∃ n, model L j b = some n ∧ inputShape n = some t
+    ∃ n, model L j b = some n ∧ inputShape b n = some t
 
 theorem Facts.empty : Facts (emptyN () : SX).long (emptyN () : SX).jets (emptyN () : SX).cache :=
   ⟨sccsOK_empty _,inlInv_empty _ _,fun b _ h => by simp [emptyN,Treap.get_empty] at h⟩
@@ -54,14 +54,14 @@ theorem Facts.valid (h : Facts L j c) : Valid L j c c :=
 theorem Facts.after (h : Facts L j base) (hv : Valid L j base d) : Facts L j d :=
   ⟨hv.components,hv.formulas,by rw [hv.shapes]; exact h.shapes⟩
 
-theorem Facts.unique (h : Facts L j c) (hm : model L j b = some m) (ht : inputShape m = some t) :
+theorem Facts.unique (h : Facts L j c) (hm : model L j b = some m) (ht : inputShape b m = some t) :
     ∀ t', Treap.get c.rest.shapes b = some t' → t' = t := by
   intro t' he
   obtain ⟨n,hn,ht'⟩ := h.shapes b t' he
   obtain rfl := Option.some.inj (hn.symm.trans hm)
   exact Option.some.inj (ht'.symm.trans ht)
 
-theorem Facts.write (h : Facts L j c) (hm : model L j b = some m) (ht : inputShape m = some t) :
+theorem Facts.write (h : Facts L j c) (hm : model L j b = some m) (ht : inputShape b m = some t) :
     Facts L j (Body.remember c b t) := by
   unfold Body.remember
   split
@@ -80,7 +80,7 @@ structure Prepared (L : LongB FinMap) (j : JX FinMap Total.Regs) (b : Bell) (c d
   formula : model L j b = some n
   axes : Axis10 n
   closed : ∀ k, k ∈ callB n → ∃ m', realOf L.code k = some m'
-  shape : inputShape n = some t
+  shape : inputShape b n = some t
   whole : Complete t
   valid : Valid L j c d
   cached : Treap.get d.rest.inl b = some n
@@ -91,7 +91,7 @@ theorem prepare (hB : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.co
     (hc : Facts L j c) (hb : ∃ m, realOf L.code b = some m) :
     ∃ d n t, Prepared L j b c d n t := by
   obtain ⟨n,hn,ha,hcl⟩ := model_total hB hcov hin hb j
-  obtain ⟨t,ht,hw⟩ := shape_total ha
+  obtain ⟨t,ht,hw⟩ := shape_total b ha
   obtain ⟨d,hd,hv,hg⟩ := run_spec hB hin (Nat.le_refl _) hc.valid hn
   exact ⟨d,n,t,hn,ha,hcl,ht,hw,hv,hg,fun pend => link _ _ pend hin hd⟩
 

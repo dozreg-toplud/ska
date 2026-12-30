@@ -8,17 +8,6 @@ attribute [local irreducible] ctx layer1 layer2
 set_option maxRecDepth 8192
 set_option maxHeartbeats 2000000
 
-theorem set_mem (xs : List Nat) (i : Nat) : i ∈ HoonSet.toList (set xs) ↔ i ∈ xs := by
-  induction xs with
-  | nil => exact iff_of_false (HoonSet.mem_empty i) (List.not_mem_nil)
-  | cons x xs ih => rw [set,HoonSet.mem_put,ih,List.mem_cons]
-
-theorem has (xs : List Nat) (i : Nat) :
-    nock (C in.has.battery (C (A i) (C in.battery (C (keys xs) layer2)))) in.has.battery =
-      some (flag (decide (i ∈ xs))) := by
-  have h := nock_of_minkR (hasIn_link libP (set xs) i (A 0) [])
-  simpa only [set_mem,keys] using h
-
 noncomputable def frame (n v : Noun) (u : Usage) (a sib : Nat) :=
   C shapeBody (C (A sib) (C (A a) (C (C v (usage u)) (C shapeN (C n ctx)))))
 
@@ -48,8 +37,8 @@ theorem loop_link (n v : Noun) (u : Usage) (a sib : Nat) (pos : 0 < a) :
 termination_by u.opened.sum + 1 - a
 decreasing_by all_goals have := axis_le (show a ∈ u.opened by assumption); omega
 
-theorem shape_link {n : Nomm} {t : NeedOrd} (h : inputShape n = some t) :
-    returns shapeN n.toNoun ctx t.toNoun := by
+theorem shape_link {who : Bell} {n : Nomm} {t : NeedOrd} (h : inputShape who n = some t) :
+    returns shapeN (C n.toNoun who.toNoun) ctx t.toNoun := by
   simp only [inputShape,bind,Option.bind_eq_some_iff,pure,Option.some.injEq] at h
   obtain ⟨⟨v,u⟩,he,rfl⟩ := h
   have hn := nomm_link he
@@ -58,11 +47,11 @@ theorem shape_link {n : Nomm} {t : NeedOrd} (h : inputShape n = some t) :
   unfold returns
   rw [congrArg (nock _) shapeN_body]
   simp only [shapeNBody,nock_exec,useN_at,useN_gate,hn,res,useV_at,useV_gate,use_link]
-  exact loop_link n.toNoun v (useVal v u) 1 0 (by decide)
+  exact loop_link (C n.toNoun who.toNoun) v (useVal v u) 1 0 (by decide)
 
-theorem shape_returns {n : Nomm} (ha : Total.Axis10 n) :
-    ∃ t, returns shapeN n.toNoun ctx t.toNoun ∧ Complete t ∧ inputShape n = some t := by
-  obtain ⟨t,h,hc⟩ := shape_total ha
+theorem shape_returns (who : Bell) {n : Nomm} (ha : Total.Axis10 n) :
+    ∃ t, returns shapeN (C n.toNoun who.toNoun) ctx t.toNoun ∧ Complete t ∧ inputShape who n = some t := by
+  obtain ⟨t,h,hc⟩ := shape_total who ha
   exact ⟨t,shape_link h,hc,h⟩
 
 end Formalization.Link.Entries.Input
