@@ -10248,9 +10248,19 @@
       ==
   ^-  [tone _cor]
   =*  eval-blob  .
+  ::  what the runtime takes for granted of a function, once for each
+  ::  activation: this gate is entered at the first block of a function,
+  ::  and the jumps inside it are turns of the loop below
+  ::
+  ?>  (eval-sane s)
+  ::  the hints open in this activation, innermost first
+  ::
+  =|  hin=(list [k=?(%s %d %m %c) n=@])
+  |-  ^-  [tone _cor]
   ?:  |(?=(^ params) ?=(^ par.b))
     $(regs.gen (eval-pass params par.b regs.gen), params ~, par.b ~)
   ?^  body.b
+    =.  hin  (eval-pair i.body.b hin regs.gen)
     =/  res  (eval-pole i.body.b gen scry)
     =.  cor  cor.res
     =.  trace.gen  trace.res
@@ -10288,6 +10298,7 @@
     (hop t.fin.b)
   ::
       %jmp
+    ?>  ?=(~ hin)
     =^  p=prod  cor  (poke %dire a.fin.b |)
     ?>  ?=(%ir -.p)
     =/  regs-new=(map @uvre (unit *))
@@ -10303,6 +10314,7 @@
     $(fin.b [%jmp a v]:fin.b)
   ::
       %jsp
+    ?>  ?=(~ hin)
     =^  p=prod  cor  (poke %dire a.fin.b &)
     ?>  ?=(%ir -.p)
     =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.fin.b)] ~ ~]
@@ -10312,6 +10324,7 @@
     $(fin.b [%jsp a s]:fin.b)
   ::
       %don
+    ?>  ?=(~ hin)
     [[%0 (load s.fin.b)] cor]
   ::
       %bom
@@ -10569,6 +10582,106 @@
     ?~  i.args  (~(put by regs) i.par ~)
     (move u.i.args i.par regs)
   $(args t.args, par t.par)
+::
+::  What the runtime takes for granted of a whole function, of the blocks
+::  that the first one reaches: no jump leads back, so one pass over them
+::  finds what is live, and a register is written at one place, the
+::  arguments in none, so a place that reads it knows what wrote it
+::
+++  eval-sane
+  |=  s=straight-out
+  ^-  ?
+  =/  topo=(list @uwoo)  (eval-topo blocks.s)
+  ?&  ::  every jump goes forward in the order
+      ::
+      =|  don=(set @uwoo)
+      |-  ^-  ?
+      ?~  topo  &
+      =.  don  (~(put in don) i.topo)
+      ?&  %+  levy  (eval-exits fin:(~(got by blocks.s) i.topo))
+          |=(j=jmp !(~(has in don) there.j))
+        ::
+          $(topo t.topo)
+      ==
+    ::  no register is written twice
+    ::
+      =|  saw=(set @uvre)
+      |-  ^-  ?
+      ?~  topo  &
+      =/  b=blob-out  (~(got by blocks.s) i.topo)
+      =/  def=(list @uvre)  (weld par.b (murn body.b eval-writes))
+      |-  ^-  ?
+      ?~  def  ^$(topo t.topo)
+      ?&  (gte i.def n-args.s)
+          !(~(has in saw) i.def)
+          $(def t.def, saw (~(put in saw) i.def))
+      ==
+  ==
+::  The blocks that the first one reaches, each in front of those it jumps
+::  to if no jump leads back: +bb-topo, with %lti.  The walk enters a block
+::  once, so it is no deeper than there are blocks: .n counts the depth down
+::
+++  eval-topo
+  |=  blocks=(map @uwoo blob-out)
+  ^-  (list @uwoo)
+  =|  saw=(set @uwoo)
+  =|  out=(list @uwoo)
+  =/  o=@uwoo  `@`0
+  =/  n=@  +(~(wyt by blocks))
+  =<  -
+  |-  ^-  [(list @uwoo) (set @uwoo)]
+  =*  dfs-buc  $
+  ?<  =(0 n)
+  =.  saw  (~(put in saw) o)
+  =<  [[o out] saw]
+  ^-  [o=@uwoo out=(list @uwoo) saw=(set @uwoo)]
+  :-  o
+  %+  roll  (eval-exits fin:(~(got by blocks) o))
+  |=  [[* o1=@uwoo] =_out =_saw]
+  ?:  (~(has in saw) o1)  [out saw]
+  dfs-buc(o o1, out out, saw saw, n (dec n))
+::
+++  eval-exits
+  |=  fin=termin-out
+  ^-  (list jmp)
+  ?+  -.fin  ~
+    ?(%clq %brn %brz)  ~[z o]:fin
+    ?(%eqq %lti)       ~[z o]:fin
+    %hop               ~[t.fin]
+  ==
+::  The register that an op writes
+::
+++  eval-writes
+  |=  op=pole
+  ^-  (unit @uvre)
+  ?+  -.op  ~
+    ?(%imm %mov %inc %hed %tal)    `d.op
+    ?(%con %spy %nok %cal %csl)    `d.op
+    ?(%caf %cam %csf %csm)         `d.op
+  ==
+::  The hints open in an activation after an op.  A prologue opens a
+::  hint, an epilogue closes the innermost one, which is of its kind and
+::  has its tag.  The clue of a dynamic hint is read at both: the runtime
+::  keeps it from one to the other
+::
+++  eval-pair
+  |=  $:  op=pole
+          hin=(list [k=?(%s %d %m %c) n=@])
+          regs=(map @uvre (unit *))
+      ==
+  ^+  hin
+  ?+    -.op  hin
+      %hsp  [[%s n.op] hin]
+      %hdp  =+((read p.op regs) [[%d n.op] hin])
+      %hmp  [[%m 0] hin]
+      %hcp  [[%c 0] hin]
+      %hse  ?>(?=([[%s @] *] hin) ?>(=(n.op n.i.hin) t.hin))
+      %hme  ?>(?=([[%m @] *] hin) t.hin)
+      %hce  ?>(?=([[%c @] *] hin) t.hin)
+      %hde
+    =+  (read p.op regs)
+    ?>(?=([[%d @] *] hin) ?>(=(n.op n.i.hin) t.hin))
+  ==
 ::
 ++  move
   |=  [s=@uvre d=@uvre regs=(map @uvre (unit *))]
