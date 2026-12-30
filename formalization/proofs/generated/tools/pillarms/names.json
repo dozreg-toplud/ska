@@ -79,6 +79,26 @@
 "eval_blob.loop"
 ]
 },
+"s1/eval-ends": {
+"arm": [
+"eval_ends.arm"
+]
+},
+"s1/eval-ends/$": {
+"arm": [
+"eval_ends.battery"
+]
+},
+"s1/eval-ends/$/^0/$": {
+"arm": [
+"eval_ends.gate1"
+]
+},
+"s1/eval-ends/$/^0/$/^0/$": {
+"arm": [
+"eval_ends.gate0"
+]
+},
 "s1/eval-exits": {
 "arm": [
 "eval_exits.arm"
@@ -87,6 +107,36 @@
 "s1/eval-exits/$": {
 "arm": [
 "eval_exits.battery"
+]
+},
+"s1/eval-flow": {
+"arm": [
+"eval_flow.arm"
+]
+},
+"s1/eval-flow/$": {
+"arm": [
+"eval_flow.battery"
+]
+},
+"s1/eval-flow/$/^0/$": {
+"arm": [
+"eval_flow.loop0"
+]
+},
+"s1/eval-flow/$/^0/$/^0/$": {
+"arm": [
+"eval_flow.gate"
+]
+},
+"s1/eval-flow/$/^1/$": {
+"arm": [
+"eval_flow.loop2"
+]
+},
+"s1/eval-flow/$/^1/$/^0/$": {
+"arm": [
+"eval_flow.loop1"
 ]
 },
 "s1/eval-mook": {
@@ -198,26 +248,6 @@
 "s1/eval-sane/$": {
 "arm": [
 "eval_sane.battery"
-]
-},
-"s1/eval-sane/$/^0/$": {
-"arm": [
-"eval_sane.loop0"
-]
-},
-"s1/eval-sane/$/^0/$/^0/$": {
-"arm": [
-"eval_sane.gate"
-]
-},
-"s1/eval-sane/$/^1/$": {
-"arm": [
-"eval_sane.loop2"
-]
-},
-"s1/eval-sane/$/^1/$/^0/$": {
-"arm": [
-"eval_sane.loop1"
 ]
 },
 "s1/eval-top": {
@@ -21533,9 +21563,49 @@
 "eval_blob.loop"
 ]
 },
+"s1/eval-ends": {
+"battery": [
+"eval_ends.battery"
+]
+},
+"s1/eval-ends/$/^0": {
+"battery": [
+"eval_ends.gate1"
+]
+},
+"s1/eval-ends/$/^0/$/^0": {
+"battery": [
+"eval_ends.gate0"
+]
+},
 "s1/eval-exits": {
 "battery": [
 "eval_exits.battery"
+]
+},
+"s1/eval-flow": {
+"battery": [
+"eval_flow.battery"
+]
+},
+"s1/eval-flow/$/^0": {
+"battery": [
+"eval_flow.loop0"
+]
+},
+"s1/eval-flow/$/^0/$/^0": {
+"battery": [
+"eval_flow.gate"
+]
+},
+"s1/eval-flow/$/^1": {
+"battery": [
+"eval_flow.loop2"
+]
+},
+"s1/eval-flow/$/^1/$/^0": {
+"battery": [
+"eval_flow.loop1"
 ]
 },
 "s1/eval-mook": {
@@ -21617,26 +21687,6 @@
 "s1/eval-sane": {
 "battery": [
 "eval_sane.battery"
-]
-},
-"s1/eval-sane/$/^0": {
-"battery": [
-"eval_sane.loop0"
-]
-},
-"s1/eval-sane/$/^0/$/^0": {
-"battery": [
-"eval_sane.gate"
-]
-},
-"s1/eval-sane/$/^1": {
-"battery": [
-"eval_sane.loop2"
-]
-},
-"s1/eval-sane/$/^1/$/^0": {
-"battery": [
-"eval_sane.loop1"
 ]
 },
 "s1/eval-top": {
@@ -32655,8 +32705,8 @@
 }
 },
 "pill": {
-"bytes": 806923,
-"sha256": "4607385f629f6351b1351798e2ea6b438d9ffc447057ed87c59669bc43988c2a"
+"bytes": 807525,
+"sha256": "ec9d069062d3ed8e40bd42d9b56f1896fdcba3c894dbad70838007a0aaaf3396"
 },
 "unlocated": {
 "s12/vast/cram/^1/parse/down/^0/$/^0/$/^0": "no battery of that shape in the arm",

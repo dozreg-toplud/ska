@@ -93,6 +93,30 @@
 "cax": 2,
 "kind": "inner"
 },
+"s1/eval-ends": {
+"abs": 28589,
+"bax": 8109,
+"cax": 12205,
+"kind": "gate"
+},
+"s1/eval-ends/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s1/eval-ends/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-ends/$/^0/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s1/eval-exits": {
 "abs": 892,
 "bax": 252,
@@ -104,6 +128,42 @@
 "bax": 1,
 "cax": 2,
 "kind": "value"
+},
+"s1/eval-flow": {
+"abs": 884,
+"bax": 244,
+"cax": 372,
+"kind": "gate"
+},
+"s1/eval-flow/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s1/eval-flow/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-flow/$/^0/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-flow/$/^1/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s1/eval-flow/$/^1/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
 },
 "s1/eval-mook": {
 "abs": 447,
@@ -136,9 +196,9 @@
 "kind": "value"
 },
 "s1/eval-pass": {
-"abs": 14294,
-"bax": 4054,
-"cax": 6102,
+"abs": 28588,
+"bax": 8108,
+"cax": 12204,
 "kind": "gate"
 },
 "s1/eval-pass/$": {
@@ -231,30 +291,6 @@
 "cax": 2,
 "kind": "value"
 },
-"s1/eval-sane/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s1/eval-sane/$/^0/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s1/eval-sane/$/^1/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s1/eval-sane/$/^1/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
 "s1/eval-top": {
 "abs": 54,
 "bax": 14,
@@ -316,9 +352,9 @@
 "kind": "value"
 },
 "s1/read": {
-"abs": 442,
-"bax": 122,
-"cax": 186,
+"abs": 885,
+"bax": 245,
+"cax": 373,
 "kind": "gate"
 },
 "s1/read/$": {
@@ -19603,10 +19639,50 @@
 "hoon": false,
 "kind": "brhp"
 },
+"s1/eval-ends": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s1/eval-ends/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s1/eval-ends/$/^0/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
 "s1/eval-exits": {
 "abs": null,
 "hoon": false,
 "kind": "gate"
+},
+"s1/eval-flow": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s1/eval-flow/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s1/eval-flow/$/^0/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
+},
+"s1/eval-flow/$/^1": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
+},
+"s1/eval-flow/$/^1/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
 },
 "s1/eval-mook": {
 "abs": null,
@@ -19682,26 +19758,6 @@
 "abs": null,
 "hoon": false,
 "kind": "gate"
-},
-"s1/eval-sane/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
-},
-"s1/eval-sane/$/^0/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s1/eval-sane/$/^1": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
-},
-"s1/eval-sane/$/^1/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
 },
 "s1/eval-top": {
 "abs": null,

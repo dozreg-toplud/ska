@@ -22,7 +22,9 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_ends
 import all proofs.generated.Pill.Arm.Eval_exits
+import all proofs.generated.Pill.Arm.Eval_flow
 import all proofs.generated.Pill.Arm.Eval_mook
 import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
@@ -123,7 +125,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The nouns that the link files cut out of arms.  Written by the script proofs/generated/tools/pillarms/cuts.py from
 proofs/generated/tools/pillarms/cuts.tsv and the pill;
-do not edit.  sha256 of the pill: 4607385f629f6351b1351798e2ea6b438d9ffc447057ed87c59669bc43988c2a
+do not edit.  sha256 of the pill: ec9d069062d3ed8e40bd42d9b56f1896fdcba3c894dbad70838007a0aaaf3396
 -/
 
 /-! The nouns that the link files cut out of arms, declared in

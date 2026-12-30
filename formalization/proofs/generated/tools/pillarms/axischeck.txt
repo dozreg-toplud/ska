@@ -1,4 +1,4 @@
-Part A (proofs/generated/Pill/Facts.lean): 199 ok, 0 mismatched, 8 unmapped
+Part A (proofs/generated/Pill/Facts.lean): 201 ok, 0 mismatched, 8 unmapped
 Part B (texts): 44 distinct (name, axis) mentions: 16 ok, 28 mismatched, 0 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
@@ -194,14 +194,16 @@ A  ok    comp.id                         1531383  s6/comp/$/id
 A  ok    comp.set_tag                       5972  s6/comp/$/set-tag
 A  ok    comp.copy_tag                     23934  s6/comp/$/copy-tag
 A  ok    read.layer2                     4194303  s15 in s1
-A  ok    read                                186  s1/read
+A  ok    read                                373  s1/read
 A  ok    store                                94  s1/store
 A  ok    move                                 92  s1/move
-A  ok    eval_pass                          6102  s1/eval-pass
+A  ok    eval_pass                         12204  s1/eval-pass
 A  ok    eval_writes                        3050  s1/eval-writes
 A  ok    eval_exits                          380  s1/eval-exits
 A  ok    eval_pair                          1524  s1/eval-pair
 A  ok    eval_topo                           763  s1/eval-topo
+A  ok    eval_ends                         12205  s1/eval-ends
+A  ok    eval_flow                           372  s1/eval-flow
 A  ok    eval_sane                          6103  s1/eval-sane
 A  ok    eval_pole                             4  s1/eval-pole
 A  ok    eval_blob                           187  s1/eval-blob

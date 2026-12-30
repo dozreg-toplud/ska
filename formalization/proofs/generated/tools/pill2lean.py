@@ -1399,8 +1399,9 @@ def main():
     formulas.add(door_gate_battery(mem))
     # the checks of +eval-blob, plain gates told apart by the tags they test
     # for and by what they pull: +eval-writes (the ops with a destination),
-    # +eval-exits (%lti, then +get-jmps), +eval-pair (the hints), +eval-topo
-    # (pulls +eval-exits) and +eval-sane (pulls +eval-topo)
+    # +eval-exits (%lti and %brz, then +get-jmps), +eval-pair (the hints),
+    # +eval-ends (%lti without %brz), +eval-topo (pulls +eval-exits),
+    # +eval-flow (pulls +eval-topo) and +eval-sane (pulls +eval-flow)
     named_int = {rd, st_, mv, ep}
     def atoms_of(g):
         return set(NODES[j] for j in reach([g]) if type(NODES[j]) is int)
@@ -1409,14 +1410,16 @@ def main():
         (a,) = [a for a, g in chk if test(a, g)]
         return a
     ew = chk_one(lambda a, g: cord('csm') in atoms_of(g) and cord('hsp') not in atoms_of(g))
-    ex = chk_one(lambda a, g: cord('lti') in atoms_of(g))
+    ex = chk_one(lambda a, g: cord('lti') in atoms_of(g) and cord('brz') in atoms_of(g))
+    en = chk_one(lambda a, g: cord('lti') in atoms_of(g) and cord('brz') not in atoms_of(g))
     pr = chk_one(lambda a, g: cord('hsp') in atoms_of(g) and cord('hce') in atoms_of(g))
     def pulls_arm(g, a):
         return any(x == int_arms[a] for x, _ in pulls(g))
-    tp = chk_one(lambda a, g: a not in (ew, ex, pr) and pulls_arm(g, ex) and not pulls_arm(g, ew))
-    sn = chk_one(lambda a, g: a not in (ew, ex, pr, tp) and pulls_arm(g, tp))
+    tp = chk_one(lambda a, g: a not in (ew, ex, pr, en) and pulls_arm(g, ex) and not pulls_arm(g, ew))
+    fl = chk_one(lambda a, g: a not in (ew, ex, pr, en, tp) and pulls_arm(g, tp))
+    sn = chk_one(lambda a, g: a not in (ew, ex, pr, en, tp, fl) and pulls_arm(g, fl))
     for a, lname in ((ew, 'eval_writes'), (ex, 'eval_exits'), (pr, 'eval_pair'), (tp, 'eval_topo'),
-                     (sn, 'eval_sane')):
+                     (en, 'eval_ends'), (fl, 'eval_flow'), (sn, 'eval_sane')):
         g = int_arm(a, lname)
         name_loops(lname, g, 'any')
         # the gates made inside: the step of the +roll of +eval-topo, the

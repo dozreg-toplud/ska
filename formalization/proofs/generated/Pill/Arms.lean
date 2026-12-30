@@ -25,7 +25,9 @@ public import proofs.generated.Pill.Arm.Double_int
 public import proofs.generated.Pill.Arm.Dvr
 public import proofs.generated.Pill.Arm.End
 public import proofs.generated.Pill.Arm.Eval_blob
+public import proofs.generated.Pill.Arm.Eval_ends
 public import proofs.generated.Pill.Arm.Eval_exits
+public import proofs.generated.Pill.Arm.Eval_flow
 public import proofs.generated.Pill.Arm.Eval_mook
 public import proofs.generated.Pill.Arm.Eval_pair
 public import proofs.generated.Pill.Arm.Eval_pass
@@ -143,7 +145,9 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_ends
 import all proofs.generated.Pill.Arm.Eval_exits
+import all proofs.generated.Pill.Arm.Eval_flow
 import all proofs.generated.Pill.Arm.Eval_mook
 import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
@@ -244,7 +248,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The arms of the pill by their Hoon path.  Written by the script proofs/generated/tools/pillarms/armlean.py from
 proofs/generated/tools/pillarms/armtab.json and
-names.json; do not edit.  sha256 of the pill: 4607385f629f6351b1351798e2ea6b438d9ffc447057ed87c59669bc43988c2a (806923 bytes)
+names.json; do not edit.  sha256 of the pill: ec9d069062d3ed8e40bd42d9b56f1896fdcba3c894dbad70838007a0aaaf3396 (807525 bytes)
 -/
 
 /-! The arms that the link files cite by axis, by their Hoon path:

@@ -17,12 +17,12 @@ namespace Cue
 
 open Nock CueRel
 
-theorem d6371134 : Dec pill KV 6371134 s6371134 6380902 23525 23537 := by cue_dec
-theorem d6369224 : Dec pill KV 6369224 s6369224 6394489 23524 23542 := by cue_dec
-theorem d6353324 : Dec pill KV 6353324 k23542 6394489 23484 23543 := by cue_dec
-theorem d6417763 : Dec pill KV 6417763 s6417763 6444755 23606 23652 := by cue_dec
-theorem d367 : Dec pill KV 367 k23653 6444778 12 23654 := by cue_dec
-theorem d0 : Dec pill KV 0 s0 6455382 0 23662 := by cue_dec
+theorem d6371556 : Dec pill KV 6371556 s6371556 6383802 23531 23543 := by cue_dec
+theorem d6365684 : Dec pill KV 6365684 s6365684 6396765 23528 23549 := by cue_dec
+theorem d6420039 : Dec pill KV 6420039 s6420039 6449572 23613 23663 := by cue_dec
+theorem d6396765 : Dec pill KV 6396765 k23663 6449595 23550 23664 := by cue_dec
+theorem d367 : Dec pill KV 367 k23664 6449595 12 23665 := by cue_dec
+theorem d0 : Dec pill KV 0 s0 6460199 0 23673 := by cue_dec
 
 end Cue
 end Pill

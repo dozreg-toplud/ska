@@ -23,7 +23,9 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_ends
 import all proofs.generated.Pill.Arm.Eval_exits
+import all proofs.generated.Pill.Arm.Eval_flow
 import all proofs.generated.Pill.Arm.Eval_mook
 import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
@@ -137,8 +139,8 @@ namespace Cue
 
 open Nock CueRel
 
-theorem last_bit : bits pill 6455381 1 = 1 := by
-  rw [win788 6455381 1 (by decide) (by decide)]; kernel_rfl
+theorem last_bit : bits pill 6460198 1 = 1 := by
+  rw [win788 6460198 1 (by decide) (by decide)]; kernel_rfl
 
 /-- The noun of the derivation is the noun of `proofs/generated/Pill`. -/
 theorem s0_eq : s0 = root := by kernel_rfl
