@@ -11,6 +11,7 @@ import proofs.Link.Poke.OptNock
 import proofs.Link.Poke.FastBranchLink
 import proofs.Sound.Interpreter.ChecksParts
 import proofs.Link.Interpreter.SaneOf
+import proofs.Link.State.SaneCore
 
 /-!
 # The final theorem, up to the assertions of the interpreter: `ska_full_of_checksPass`
@@ -18,7 +19,7 @@ import proofs.Link.Interpreter.SaneOf
 `Ska.Full` is the statement of `core/Statement.lean`.  **This file does not prove it.**  It proves it from one
 hypothesis, `PillChecksPass`, in three steps, and every step is one application of theorems of other files.
 `proofs/Top/README.md` is a sketch of the whole proof.  `PillChecksPass` in its turn follows from its parts,
-`PillChecks` (`pillChecksPass_of_parts`), one for each kind of assertion, and `ska_full_of_checks` takes those.
+`PillChecks` (`pillChecksPass_of_parts`), and `ska_full_of_checks` takes those.
 
 ## What is missing
 
@@ -99,36 +100,29 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
-/-- **The hypothesis in its parts**, one for each kind of assertion (`proofs/Sound/Interpreter/ChecksParts.lean`):
-the hints pair up on the path that runs (`pair`), the clue registers of the dynamic hints hold values there
-(`clue`), and the code that a poke answers with passes `+eval-sane` (`sane`).  None is proved.  `sane` says
-nothing of a run: it is about the code that a `%dire` or a `%full` poke returns at a core with the invariant
-`CoreInvariant`. -/
+/-- **The hypothesis in its parts** (`proofs/Sound/Interpreter/ChecksParts.lean`).  Two are about the path that
+runs: the hints pair up there (`pair`), and the clue registers of the dynamic hints hold values there (`clue`).
+Two are about the compiler alone, and together give that the code that a poke answers with passes `+eval-sane`
+(`saneCode_of`, `proofs/Link/State/SaneCore.lean`): `+switch-chains` takes the blocks that the loop of `+optimize`
+hands it to blocks with the static invariant of the check (`switch`), and the straight that a compile hands to
+`+optimize` defines no argument register (`argsIn`).  None is proved. -/
 structure PillChecks : Prop where
   pair : PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
   clue : CluePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
-  sane : SaneCode (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Compiler.evalSane CoreInvariant
+  switch : Opt.SwitchSane
+  argsIn : ArgsFreeIn
 
-/-- **Sane code from the static invariant**: where the code that a poke answers with has `Opt.SaneInv`
-(`proofs/Sound/Optimizer/SaneInv.lean`), it passes `+eval-sane` (`evalSane_of_inv`).  What is missing for the part
-`sane` of `PillChecks` is the premise at the model of the poke and `CoreInvariant`: the output of `+optimize` has
-`SaneInv`. -/
-theorem saneCode_of_inv {σ : Type} {poke : σ → Ovum → Option (Prod (Compiler.TreapMap Hoon.mugF) × σ)}
-    {K : σ → Prop}
-    (h : ∀ st ov b c n st', K st → poke st ov = some (Prod.ir b c n, st') → Opt.SaneInv c.nargs c.blocks) :
-    SaneCode poke Compiler.evalSane K :=
-  ⟨fun st a m b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e),
-   fun st s f b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e)⟩
-
-/-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariant` (`direLaws_PR`), so every core that the
-model reaches has it (`reachI_keeps`), and the check of the function passes wherever the interpreter is entered
-(`checksPass_of_parts`). -/
+/-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariantS` (`coreInvariantS_keep`,
+`coreInvariantS_fast`), so every core that the model reaches has it (`reachI_keeps`), the code that a poke
+answers with there passes `+eval-sane` (`saneCode_of`), and the check of the function passes wherever the
+interpreter is entered (`checksPass_of_parts`). -/
 theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
-  let hG := direLaws_PR Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput returnedCallsReached
-  checksPass_of_parts Glue.libP hG.keep
-    (reachI_keeps Glue.libP hG.keep hG.fast coreInvariant_start) h.pair h.clue h.sane
+  let hK := coreInvariantS_keep h.argsIn
+  checksPass_of_parts Glue.libP hK
+    (reachI_keeps Glue.libP hK (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp) coreInvariantS_start)
+    h.pair h.clue (saneCode_of h.switch h.argsIn)
 
 end Formalization.Top
 

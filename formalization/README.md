@@ -30,8 +30,12 @@ theorem ska_full_of_checks (h : Top.PillChecks) : Ska.Full
 what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
 hints.  That no assertion fires on the code of
-the compiler is the hypothesis `Top.PillChecks`, in three parts, none of
-them proved: `pair`, `clue` and `sane` (`proofs/Sound/Interpreter/ChecksParts.lean`).
+the compiler is the hypothesis `Top.PillChecks`, in four parts, none of
+them proved.  `pair` and `clue` are about the hints on the path that runs
+(`proofs/Sound/Interpreter/ChecksParts.lean`).  `switch` and `argsIn` are
+about the compiler alone and give that the code of a poke passes `+eval-sane`
+(`proofs/Link/State/SaneCore.lean`): `+switch-chains` keeps the static
+invariant of the check, and a compile defines no argument register.
 The proof uses the hypothesis only for the direction from Nock and from `+mock`
 to the pill's interpreter.  `Loads`, `CueCorrect`, `Halts` and the direction
 from the interpreter to Nock and to `+mock` do not use it, but no theorem
