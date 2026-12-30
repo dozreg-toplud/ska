@@ -2125,7 +2125,11 @@
 ::  fuel left (an atom where a run gives a cell), out of fuel, on a crash
 ::  or a scry, and on needing a part of the subject that is not code
 ::  (+code), but for a flag made of constants of the callers' code that
-::  picks a branch (+flag), or that the sock does not know whole.  A
+::  picks a branch (+flag), or that the sock does not know whole.  An
+::  axis of the subject that the sock knows it has may be walked without
+::  being read, but then a product that stands for the call (%&) pins
+::  what makes the part above the axis a cell (+firm): Nock crashes on a
+::  subject without the axis, and the constant would not.  A
 ::  formula under ~+ runs once in a run for a subject.  Besides the product:
 ::  the cape of the subject it read, which the bell then pins (.rid), and
 ::  the %fast registrations it ran (.fas).  A call of a first-order jet
@@ -2138,6 +2142,10 @@
 ::  .mem: the products of the ~+ formulas the run ran, by subject and
 ::  formula
 ::
+::  .shy: the parts of the subject the run took for cells on the sock's
+::  word, to have an axis under them (+slot): a fold pins what makes them
+::  cells (+firm)
+::
 +$  ev-st
   $:  fel=@ud
       rid=cape
@@ -2145,6 +2153,7 @@
       fas=(list [clue=sock core=sock])
       faz=(set ^)
       mem=(map [ev-val *] ev-val)
+      shy=(set @)
   ==
 +$  ev-go   $@(@ud [ev-val ev-st])
 ::  how a try ends: %& in a noun, %p in a noun known in part (what is
@@ -2234,7 +2243,7 @@
     |=  [fol=* fel=@ud cor=?]
     ^-  ev-end
     ~+
-    =/  r=ev-go  (go [%r 1] fol [fel | ?:(cor (sy ~[1]) ~) ~ ~ ~])
+    =/  r=ev-go  (go [%r 1] fol [fel | ?:(cor (sy ~[1]) ~) ~ ~ ~ ~])
     ?@  r  [%| (sub fel r)]
     =/  z  (real -.r +.r |)
     ?~  z
@@ -2246,7 +2255,11 @@
           rid.rst  fas.rst  (sub fel fel.rst)
       ==
     =/  zst=ev-st  +.u.z
-    [%& -.u.z rid.zst fas.zst (sub fel fel.zst)]
+    ::  a product that stands for the call: Nock crashes on a subject
+    ::  that has not an axis the run took, so the bell must say it has
+    ::
+    ?~  pin=(firm zst)  [%| (sub fel fel.zst)]
+    [%& -.u.z u.pin fas.zst (sub fel fel.zst)]
   ::  +go: .*(s f)
   ::
   ++  go
@@ -2447,7 +2460,7 @@
         %r
       =/  c=@  (peg a.v b)
       ?.  (has c)  fel.st
-      [[%r c] st]
+      [[%r c] st(shy (~(put in shy.st) (rsh [0 1] c)))]
     ==
   ::  +get: axis b of a noun
   ::
@@ -2477,6 +2490,43 @@
       %2  $(s [-.cape.s -.data.s], c (mas c))
       %3  $(s [+.cape.s +.data.s], c (mas c))
     ==
+  ::  +firm: what the run read (.rid) and what makes cells of the parts
+  ::  of the subject that it took for cells (.shy), ~ if one has nothing
+  ::  that may be pinned.  A part is a cell in every subject the bell
+  ::  admits if the run read something of it, if the caller made it and
+  ::  not of its subject (no provenance, or +built), or once an atom
+  ::  under it is pinned: the last one the sock knows (of a core, the end
+  ::  of its context), if it is code (+code), as whatever a run reads
+  ::
+  ++  firm
+    |=  st=ev-st
+    ^-  (unit cape)
+    =/  l=(list @)  ~(tap in shy.st)
+    =/  pin=cape  rid.st
+    |-  ^-  (unit cape)
+    ?~  l  `pin
+    ?:  ?|  !=(| (lot:ca rid.st i.l))
+            =(~ (slot:pi src i.l))
+            (built i.l)
+        ==
+      $(l t.l)
+    =/  s=sock  (pull:so suk i.l)
+    ?@  s  ~
+    ?~  a=(last cape.s data.s i.l)  ~
+    ?.  (code u.a cal.st)  ~
+    $(l t.l, pin (uni:ca pin (pat:ca & u.a)))
+  ::  +last: the axis of the last atom that a sock at axis a knows, the
+  ::  tail first
+  ::
+  ++  last
+    |=  [c=cape d=* a=@]
+    ^-  (unit @)
+    ?:  ?=(%| c)  ~
+    ?@  d  ?:(?=(%& c) `a ~)
+    ?@  c  $(d +.d, a (peg a 3))
+    =/  t  $(c +.c, d +.d, a (peg a 3))
+    ?^  t  t
+    $(c -.c, d -.d, a (peg a 2))
   ::  +real: v as a noun.  What it refers to of the subject, the sock must
   ::  know whole, and it must be code: run as a formula or read as a
   ::  battery (.cod), or code by +code.  Data of the subject is never
