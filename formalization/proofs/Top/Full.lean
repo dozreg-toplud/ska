@@ -9,6 +9,8 @@ import proofs.Link.Analysis.SkaPokeLinkProved
 import proofs.Link.Mono.CompiledLinksProved
 import proofs.Link.Poke.OptNock
 import proofs.Link.Poke.FastBranchLink
+import proofs.Sound.Interpreter.ChecksParts
+import proofs.Link.Interpreter.SaneOf
 
 /-!
 # The final theorem, up to the assertions of the interpreter: `ska_full_of_checksPass`
@@ -96,6 +98,26 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
+/-- **The hypothesis in its parts**, one for each kind of assertion (`proofs/Sound/Interpreter/ChecksParts.lean`):
+the hints pair up on the path that runs (`pair`), the clue registers of the dynamic hints hold values there
+(`clue`), and the code that a poke answers with passes `+eval-sane` (`sane`).  None is proved.  `sane` says
+nothing of a run: it is about the code that a `%dire` or a `%full` poke returns at a core with the invariant
+`CoreInvariant`. -/
+structure PillChecks : Prop where
+  pair : PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
+  clue : CluePass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
+  sane : SaneCode (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Compiler.evalSane CoreInvariant
+
+/-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariant` (`direLaws_PR`), so every core that the
+model reaches has it (`reachI_keeps`), and the check of the function passes wherever the interpreter is entered
+(`checksPass_of_parts`). -/
+theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
+  let hG := direLaws_PR Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput returnedCallsReached
+  checksPass_of_parts Glue.libP hG.keep
+    (reachI_keeps Glue.libP hG.keep hG.fast coreInvariant_start) h.pair h.clue h.sane
+
 end Formalization.Top
 
 namespace Formalization
@@ -110,6 +132,11 @@ theorem ska_full_of_checksPass (hck : Top.PillChecksPass) : Ska.Full :=
     (pokeLink_of_callee_links skaPokeLink compiledMonoLink compiledNaryLink
       optimizeLink fastBranchLink)
 
+/-- **`Ska.Full` from the parts of the hypothesis**, `Top.PillChecks`. -/
+theorem ska_full_of_checks (h : Top.PillChecks) : Ska.Full :=
+  ska_full_of_checksPass (Top.pillChecksPass_of_parts h)
+
 end Formalization
 
 #print axioms Formalization.ska_full_of_checksPass
+#print axioms Formalization.ska_full_of_checks
