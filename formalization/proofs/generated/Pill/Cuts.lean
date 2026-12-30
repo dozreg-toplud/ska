@@ -125,7 +125,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The nouns that the link files cut out of arms.  Written by the script proofs/generated/tools/pillarms/cuts.py from
 proofs/generated/tools/pillarms/cuts.tsv and the pill;
-do not edit.  sha256 of the pill: ec9d069062d3ed8e40bd42d9b56f1896fdcba3c894dbad70838007a0aaaf3396
+do not edit.  sha256 of the pill: ba7e90f9c9135c46472db9cc519ba64ee9a685921c24ac67c5e0a849f06f7e1d
 -/
 
 /-! The nouns that the link files cut out of arms, declared in
