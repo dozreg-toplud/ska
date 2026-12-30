@@ -251,6 +251,8 @@ structure SaneIn (c : Noun) : Prop where
   exits : slot? eval_exits.axis c = some eval_exits.arm
   writes : slot? eval_writes.axis c = some eval_writes.arm
   topo : slot? eval_topo.axis c = some eval_topo.arm
+  ends : slot? eval_ends.axis c = some eval_ends.arm
+  flow : slot? eval_flow.axis c = some eval_flow.arm
 
 /-- The state of the walk of `+eval-topo` as a noun. -/
 noncomputable def topoAccN (a : List Nat × CSet) : Noun := C (listNoun A a.1) (HoonSet.toNoun a.2)
@@ -385,7 +387,7 @@ theorem eval_topo_gate (c : Noun) (hc : SaneIn c) (bl : TreapMap mugF Blob) :
 ```
 -/
 
-/-- The first loop of `+eval-sane`: no exit of a block leads to a block that is not after it in the order. -/
+/-- The first loop of `+eval-flow`: no exit of a block leads to a block that is not after it in the order. -/
 noncomputable def saneFwd (bl : TreapMap mugF Blob) : List Nat → CSet → Option Bool
   | [], _ => some true
   | o :: t, don =>
@@ -393,7 +395,7 @@ noncomputable def saneFwd (bl : TreapMap mugF Blob) : List Nat → CSet → Opti
       if (Opt.getJmps b.fin).all (fun j => !decide (j.there ∈ HoonSet.toList (HoonSet.put don o)))
       then saneFwd bl t (HoonSet.put don o) else some false
 
-/-- The innermost loop of `+eval-sane`: the registers a block defines are not arguments and not defined before;
+/-- The innermost loop of `+eval-flow`: the registers a block defines are not arguments and not defined before;
 the registers defined so far, `none` when the check fails. -/
 noncomputable def saneDefs (nargs : Nat) : List Nat → CSet → Option CSet
   | [], saw => some saw
@@ -403,7 +405,7 @@ noncomputable def saneDefs (nargs : Nat) : List Nat → CSet → Option CSet
 /-- The registers a block defines: its parameters, and the destinations of its operations. -/
 def blobDefs (b : Blob) : List Nat := b.par ++ b.body.filterMap Opt.aliasDst
 
-/-- The second loop of `+eval-sane`: each register is defined once, and none is an argument. -/
+/-- The second loop of `+eval-flow`: each register is defined once, and none is an argument. -/
 noncomputable def saneDef (nargs : Nat) (bl : TreapMap mugF Blob) : List Nat → CSet → Option Bool
   | [], _ => some true
   | o :: t, saw =>
@@ -412,14 +414,11 @@ noncomputable def saneDef (nargs : Nat) (bl : TreapMap mugF Blob) : List Nat →
       | none => some false
       | some saw' => saneDef nargs bl t saw'
 
-/-- **`+eval-sane`** as a model: `none` where the arm crashes (a block that the walk reaches is absent). -/
-noncomputable def evalSaneM (s : Straight (TreapMap mugF)) : Option Bool :=
+/-- **`+eval-flow`** as a model: `none` where the arm crashes (a block that the walk reaches is absent). -/
+noncomputable def evalFlowM (s : Straight (TreapMap mugF)) : Option Bool :=
   (Opt.bbTopo ((HoonMapKeys.keys s.blocks).length + 1) s.blocks).bind fun topo =>
     (saneFwd s.blocks topo HoonSet.empty).bind fun a =>
       if a then saneDef s.nargs s.blocks topo HoonSet.empty else some false
-
-/-- The assertion of `+eval-blob` on the code it is about to run. -/
-noncomputable def evalSane (s : Straight (TreapMap mugF)) : Bool := decide (evalSaneM s = some true)
 
 theorem murn_loop_T {α β : Type} (c bp bs bc : Noun) (encx : α → Noun) (enc : β → Noun) (g : α → Option β) :
     ∀ (l : List α), (∀ x ∈ l, nock (C bp (C (encx x) bc)) bp = some (unitNoun enc (g x))) →
@@ -449,10 +448,10 @@ theorem murn_gate_T {α β : Type} (c : Noun) (hc : HomoIn c) (bp bs bc : Noun) 
   nock_open murn.battery
   simp only [nock_exec, hc, homo_arm, murn_loop_T c bp bs bc encx enc g l hf]
 
-/-- The subject of the two outer loops of `+eval-sane`: the loop, its set, the order that is left, and the
+/-- The subject of the two outer loops of `+eval-flow`: the loop, its set, the order that is left, and the
 gate. -/
 noncomputable abbrev saneS (lp c : Noun) (s : Straight (TreapMap mugF)) (set : CSet) (topo : List Nat) : Noun :=
-  C lp (C (HoonSet.toNoun set) (C (listNoun A topo) (C eval_sane.battery (C s.toNoun c))))
+  C lp (C (HoonSet.toNoun set) (C (listNoun A topo) (C eval_flow.battery (C s.toNoun c))))
 
 /-- The test of the gate of `+levy` in the first loop, on nouns. -/
 noncomputable def fwdP (don : CSet) : Noun → Bool
@@ -460,10 +459,10 @@ noncomputable def fwdP (don : CSet) : Noun → Bool
   | _ => true
 
 set_option maxHeartbeats 4000000 in
-/-- The first loop of `+eval-sane`. -/
-theorem eval_sane_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
+/-- The first loop of `+eval-flow`. -/
+theorem eval_flow_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
     ∀ (topo : List Nat) (don : CSet),
-    nock (saneS eval_sane.loop0 c s don topo) eval_sane.loop0 = (saneFwd s.blocks topo don).map loob := by
+    nock (saneS eval_flow.loop0 c s don topo) eval_flow.loop0 = (saneFwd s.blocks topo don).map loob := by
   have hl2 := hc.l2
   have hex := hc.exits
   simp only [read.layer2.axis] at hl2
@@ -474,7 +473,7 @@ theorem eval_sane_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
   induction topo with
   | nil =>
     intro don
-    nock_open eval_sane.loop0
+    nock_open eval_flow.loop0
     simp [nock_exec, listNoun, saneFwd, loob]
   | cons o t ih =>
     intro don
@@ -483,7 +482,7 @@ theorem eval_sane_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
     cases e : HoonMap.get s.blocks o with
     | none =>
       rw [e] at hg
-      nock_open eval_sane.loop0
+      nock_open eval_flow.loop0
       simp [nock_exec, listNoun, saneFwd, e, hl2, in.arm_at, in_arm, in.put.arm_at, put_in_arm, hput,
         levy.arm_at, levy_arm, hex, eval_exits_arm, by.arm_at, by_arm, by.got.arm_at, got_arm, Straight.toNoun,
         got_gate_nil layer2 hnd _ _ hg]
@@ -492,17 +491,17 @@ theorem eval_sane_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
       have hgot := got_gate layer2 hnd _ _ _ hg
       have hexg := eval_exits_gate c b.fin
       have hstep : ∀ x ∈ (Opt.getJmps b.fin).map Jmp.toNoun,
-          nock (C eval_sane.gate (C x (saneS eval_sane.loop0 c s (HoonSet.put don o) (o :: t)))) eval_sane.gate
+          nock (C eval_flow.gate (C x (saneS eval_flow.loop0 c s (HoonSet.put don o) (o :: t)))) eval_flow.gate
             = some (loob (fwdP (HoonSet.put don o) x)) := by
         intro x hx
         obtain ⟨j, _, rfl⟩ := List.mem_map.1 hx
         have hhas := has_in_cs (HoonSet.put don o) j.there
-        nock_open eval_sane.gate
+        nock_open eval_flow.gate
         by_cases hm : j.there ∈ HoonSet.toList (HoonSet.put don o) <;>
           simp [nock_exec, nock_ite, Jmp.toNoun, fwdP, hl2, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hhas,
             hm, loob]
-      have hlevy := levy_gate layer2 eval_sane.gate (C (A 0) (A 0))
-        (saneS eval_sane.loop0 c s (HoonSet.put don o) (o :: t)) (fwdP (HoonSet.put don o)) _ hstep
+      have hlevy := levy_gate layer2 eval_flow.gate (C (A 0) (A 0))
+        (saneS eval_flow.loop0 c s (HoonSet.put don o) (o :: t)) (fwdP (HoonSet.put don o)) _ hstep
       have hall : ((Opt.getJmps b.fin).map Jmp.toNoun).all (fwdP (HoonSet.put don o))
           = (Opt.getJmps b.fin).all (fun j => !decide (j.there ∈ HoonSet.toList (HoonSet.put don o))) := by
         rw [List.all_map]; rfl
@@ -510,7 +509,7 @@ theorem eval_sane_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
       simp only [saneS, listNoun, Straight.toNoun] at hlevy
       have hrec := ih (HoonSet.put don o)
       simp only [saneS, Straight.toNoun] at hrec
-      nock_open eval_sane.loop0
+      nock_open eval_flow.loop0
       by_cases hp : (Opt.getJmps b.fin).all (fun j => !decide (j.there ∈ HoonSet.toList (HoonSet.put don o)))
           = true
       · rw [hp] at hlevy
@@ -539,18 +538,18 @@ theorem eval_sane_loop0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
           hput, levy.arm_at, levy_arm, hex, eval_exits_arm, hexg, by.arm_at, by_arm, by.got.arm_at, got_arm,
           Straight.toNoun, hgot, Blob.toNoun, hlevy, loob]
 
-/-- The subject of the innermost loop of `+eval-sane`. -/
+/-- The subject of the innermost loop of `+eval-flow`. -/
 noncomputable abbrev defsS (c : Noun) (s : Straight (TreapMap mugF)) (defs : List Nat) (b : Blob) (saw : CSet)
     (topo : List Nat) : Noun :=
-  C eval_sane.loop1 (C (listNoun A defs) (C b.toNoun (saneS eval_sane.loop2 c s saw topo)))
+  C eval_flow.loop1 (C (listNoun A defs) (C b.toNoun (saneS eval_flow.loop2 c s saw topo)))
 
 set_option maxHeartbeats 4000000 in
-/-- The innermost loop of `+eval-sane`, given the second loop on the rest of the order. -/
-theorem eval_sane_loop1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (b : Blob) (o : Nat)
+/-- The innermost loop of `+eval-flow`, given the second loop on the rest of the order. -/
+theorem eval_flow_loop1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (b : Blob) (o : Nat)
     (t : List Nat) (res : CSet → Option Bool)
-    (hrec : ∀ saw, nock (saneS eval_sane.loop2 c s saw t) eval_sane.loop2 = (res saw).map loob) :
+    (hrec : ∀ saw, nock (saneS eval_flow.loop2 c s saw t) eval_flow.loop2 = (res saw).map loob) :
     ∀ (defs : List Nat) (saw : CSet),
-    nock (defsS c s defs b saw (o :: t)) eval_sane.loop1
+    nock (defsS c s defs b saw (o :: t)) eval_flow.loop1
       = (match saneDefs s.nargs defs saw with
          | none => some false
          | some saw' => res saw').map loob := by
@@ -563,7 +562,7 @@ theorem eval_sane_loop1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
     intro saw
     have h := hrec saw
     simp only [saneS, Straight.toNoun] at h
-    nock_open eval_sane.loop1
+    nock_open eval_flow.loop1
     simp [nock_exec, listNoun, saneDefs, Straight.toNoun, h]
   | cons d ds ih =>
     intro saw
@@ -572,7 +571,7 @@ theorem eval_sane_loop1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
     have hput := put_in_cs saw d
     have hnext := ih (HoonSet.put saw d)
     simp only [defsS, saneS, Straight.toNoun, listNoun] at hnext
-    nock_open eval_sane.loop1
+    nock_open eval_flow.loop1
     by_cases h1 : s.nargs ≤ d
     · by_cases h2 : d ∈ HoonSet.toList saw
       · simp [nock_exec, nock_ite, listNoun, saneDefs, Straight.toNoun, hl1, hl2, gte.arm_at, gte_arm, hgte, h1,
@@ -595,10 +594,10 @@ theorem eval_sane_loop1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
         loob]
 
 set_option maxHeartbeats 4000000 in
-/-- The second loop of `+eval-sane`. -/
-theorem eval_sane_loop2 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
+/-- The second loop of `+eval-flow`. -/
+theorem eval_flow_loop2 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
     ∀ (topo : List Nat) (saw : CSet),
-    nock (saneS eval_sane.loop2 c s saw topo) eval_sane.loop2 = (saneDef s.nargs s.blocks topo saw).map loob := by
+    nock (saneS eval_flow.loop2 c s saw topo) eval_flow.loop2 = (saneDef s.nargs s.blocks topo saw).map loob := by
   have hl2 := hc.l2
   have hwr := hc.writes
   simp only [read.layer2.axis] at hl2
@@ -609,7 +608,7 @@ theorem eval_sane_loop2 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
   induction topo with
   | nil =>
     intro saw
-    nock_open eval_sane.loop2
+    nock_open eval_flow.loop2
     simp [nock_exec, listNoun, saneDef, loob]
   | cons o t ih =>
     intro saw
@@ -617,7 +616,7 @@ theorem eval_sane_loop2 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
     cases e : HoonMap.get s.blocks o with
     | none =>
       rw [e] at hg
-      nock_open eval_sane.loop2
+      nock_open eval_flow.loop2
       simp [nock_exec, listNoun, saneDef, e, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, Straight.toNoun,
         got_gate_nil layer2 hnd _ _ hg]
     | some b =>
@@ -627,38 +626,38 @@ theorem eval_sane_loop2 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
         Opt.aliasDst b.body (fun p _ => eval_writes_gate c p)
       have hweld := weld_gate_list layer2 (b.par.map A) ((b.body.filterMap Opt.aliasDst).map A)
       rw [← List.map_append, ← listNoun_eq_listN, ← listNoun_eq_listN, ← listNoun_eq_listN] at hweld
-      have hl1 := eval_sane_loop1 c hc s b o t (saneDef s.nargs s.blocks t) ih (blobDefs b) saw
+      have hl1 := eval_flow_loop1 c hc s b o t (saneDef s.nargs s.blocks t) ih (blobDefs b) saw
       simp only [defsS, saneS, Straight.toNoun, listNoun, blobDefs, Blob.toNoun] at hl1
-      nock_open eval_sane.loop2
+      nock_open eval_flow.loop2
       simp [nock_exec, listNoun, saneDef, e, hl2, by.arm_at, by_arm, by.got.arm_at, got_arm, Straight.toNoun,
         hgot, Blob.toNoun, weld.arm_at, weld_arm, murn.arm_at, murn_arm, hwr, eval_writes_arm, hmurn, hweld,
         blobDefs]
       simpa only [saneS, Straight.toNoun, listNoun, Blob.toNoun] using hl1
 
-/-- The sample that the arm `+eval-sane` builds its gate with. -/
-def eval_sane.bunt : Noun := C (C (A 0x656e6f6e) (A 0)) (C (A 0) (A 0))
+/-- The sample that the arm `+eval-flow` builds its gate with. -/
+def eval_flow.bunt : Noun := C (C (A 0x656e6f6e) (A 0)) (C (A 0) (A 0))
 
-@[nock_exec] theorem eval_sane_arm (c : Noun) :
-    nock c eval_sane.arm = some (C eval_sane.battery (C eval_sane.bunt c)) := by
-  nock_open eval_sane.arm; simp only [nock_exec]; rfl
+@[nock_exec] theorem eval_flow_arm (c : Noun) :
+    nock c eval_flow.arm = some (C eval_flow.battery (C eval_flow.bunt c)) := by
+  nock_open eval_flow.arm; simp only [nock_exec]; rfl
 
 set_option maxHeartbeats 4000000 in
-/-- **`+eval-sane`** is its model. -/
-theorem eval_sane_gate (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
-    nock (C eval_sane.battery (C s.toNoun c)) eval_sane.battery = (evalSaneM s).map loob := by
+/-- **`+eval-flow`** is its model. -/
+theorem eval_flow_gate (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
+    nock (C eval_flow.battery (C s.toNoun c)) eval_flow.battery = (evalFlowM s).map loob := by
   have htp := hc.topo
   simp only [eval_topo.axis] at htp
   have htopo := eval_topo_gate c hc s.blocks
-  nock_open eval_sane.battery
-  unfold evalSaneM
+  nock_open eval_flow.battery
+  unfold evalFlowM
   cases et : Opt.bbTopo ((HoonMapKeys.keys s.blocks).length + 1) s.blocks with
   | none =>
     rw [et] at htopo
     simp [nock_exec, Straight.toNoun, htp, eval_topo_arm, htopo]
   | some topo =>
     rw [et] at htopo
-    have h0 := eval_sane_loop0 c hc s topo HoonSet.empty
-    have h2 := eval_sane_loop2 c hc s topo HoonSet.empty
+    have h0 := eval_flow_loop0 c hc s topo HoonSet.empty
+    have h2 := eval_flow_loop2 c hc s topo HoonSet.empty
     simp only [saneS, Straight.toNoun, HoonSet.toNoun_empty] at h0 h2
     cases e0 : saneFwd s.blocks topo HoonSet.empty with
     | none =>
@@ -676,6 +675,202 @@ theorem eval_sane_gate (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF))
         | some r =>
           rw [e2] at h2
           cases r <;> simp [nock_exec, nock_ite, Straight.toNoun, htp, eval_topo_arm, htopo, h0, h2, loob, e0, e2]
+
+/-! ## `+eval-ends` -/
+
+/-- Whether a block ends in a `%hop`. -/
+def isHop : Termin → Bool
+  | Termin.hop _ => true
+  | _ => false
+
+/-- The constant of a `%lti` is a direct atom. -/
+def ltiOK : Termin → Bool
+  | Termin.lti n _ _ _ => decide (n < 2147483648)
+  | _ => true
+
+/-- The test of `+eval-ends` on an exit `j` of a block that ends in `fin`: it goes to a block and passes as many
+arguments as the block has parameters, none where `fin` is a test. -/
+def endOK (bl : TreapMap mugF Blob) (fin : Termin) (j : Jmp) : Bool :=
+  match HoonMap.get bl j.there with
+  | none => false
+  | some t => decide (j.args.length = t.par.length) && (isHop fin || j.args.isEmpty)
+
+/-- The test of `+eval-ends` on a block. -/
+def blobEnds (bl : TreapMap mugF Blob) (b : Blob) : Bool :=
+  ltiOK b.fin && (Opt.getJmps b.fin).all (endOK bl b.fin)
+
+/-- **`+eval-ends`** as a model: the test on every block of the map. -/
+noncomputable def evalEnds (s : Straight (TreapMap mugF)) : Bool :=
+  (TreapMap.tap s.blocks).all fun p => blobEnds s.blocks p.2
+
+/-- **`+eval-sane`** as a model: `+eval-ends`, then `+eval-flow`. -/
+noncomputable def evalSaneM (s : Straight (TreapMap mugF)) : Option Bool :=
+  if evalEnds s then evalFlowM s else some false
+
+/-- The assertion of `+eval-blob` on the code it is about to run. -/
+noncomputable def evalSane (s : Straight (TreapMap mugF)) : Bool := decide (evalSaneM s = some true)
+
+theorem levy_loop_T {α : Type} (c bp bs bc : Noun) (enc : α → Noun) (q : α → Bool) : ∀ (l : List α),
+    (∀ x ∈ l, nock (C bp (C (enc x) bc)) bp = some (loob (q x))) →
+    nock (C levy.loop (C levy.battery (C (C (listNoun enc l) (C bp (C bs bc))) c))) levy.loop
+      = some (loob (l.all q)) := by
+  intro l
+  induction l with
+  | nil => intro _; nock_open levy.loop; simp [nock_exec, listNoun]
+  | cons x xs ih =>
+    intro hf
+    have hx := hf x (by simp)
+    have hxs := ih (fun y hy => hf y (by simp [hy]))
+    nock_open levy.loop
+    cases hp : q x <;> simp [nock_exec, listNoun, hx, hxs, hp]
+
+/-- `+levy` on a gate that computes a test `q` of a model, on the nouns of its values. -/
+theorem levy_gate_T {α : Type} (c bp bs bc : Noun) (enc : α → Noun) (q : α → Bool) (l : List α)
+    (hf : ∀ x ∈ l, nock (C bp (C (enc x) bc)) bp = some (loob (q x))) :
+    nock (C levy.battery (C (C (listNoun enc l) (C bp (C bs bc))) c)) levy.battery = some (loob (l.all q)) := by
+  nock_open levy.battery
+  simp only [nock_exec, levy_loop_T c bp bs bc enc q l hf]
+
+/-- The subject of the gate of `+eval-ends`. -/
+noncomputable abbrev endsS (c : Noun) (s : Straight (TreapMap mugF)) : Noun := C eval_ends.battery (C s.toNoun c)
+
+/-- The subject of the test of a block in `+eval-ends`. -/
+noncomputable abbrev endsB (c : Noun) (s : Straight (TreapMap mugF)) (o : Nat) (b : Blob) : Noun :=
+  C eval_ends.gate1 (C (C (A o) b.toNoun) (endsS c s))
+
+/-- The steps of the test of an exit in `+eval-ends`. -/
+local macro "ends0_simp" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| simp [nock_exec, nock_ite, Jmp.toNoun, Termin.toNoun, Blob.toNoun, endOK, isHop, by.arm_at, by_arm,
+      by.get.arm_at, get_arm, lent.arm_at, lent_arm, Straight.toNoun, unitNoun, loob, Tag.lti, Tag.clq, Tag.eqq,
+      Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, $ts,*])
+
+set_option maxHeartbeats 4000000 in
+/-- The test of an exit in `+eval-ends`. -/
+theorem eval_ends_gate0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
+    (body : List Pole) (fin : Termin) (j : Jmp) :
+    nock (C eval_ends.gate0 (C j.toNoun (endsB c s o ⟨par, body, fin⟩))) eval_ends.gate0
+      = some (loob (endOK s.blocks fin j)) := by
+  have hl2 := hc.l2
+  simp only [read.layer2.axis] at hl2
+  have hnd : SomeIn layer2 ∧ GorIn mugF layer2 := ⟨someIn_layer2, gorIn_morIn_layer2.1⟩
+  have hg := getF_hoonMap Blob.toNoun s.blocks j.there
+  have hget := get_gate layer2 hnd _ _ _ hg
+  have hla : nock (C lent.battery (C (listNoun (unitNoun A) j.args) layer2)) lent.battery
+      = some (A j.args.length) := by
+    rw [listNoun_listN]; simpa using lent_gate layer2 (j.args.map (unitNoun A))
+  nock_open eval_ends.gate0
+  cases e : HoonMap.get s.blocks j.there with
+  | none =>
+    rw [e] at hget
+    simp [nock_exec, nock_ite, Jmp.toNoun, endOK, e, hl2, by.arm_at, by_arm, by.get.arm_at, get_arm,
+      Straight.toNoun, hget, unitNoun, loob]
+  | some t =>
+    rw [e] at hget
+    have hlp : nock (C lent.battery (C (listNoun A t.par) layer2)) lent.battery = some (A t.par.length) := by
+      rw [listNoun_listN]; simpa using lent_gate layer2 (t.par.map A)
+    simp only [unitNoun, Blob.toNoun] at hget
+    generalize t.fin.toNoun = tfn at hget
+    have hE : j.args.isEmpty = decide (A 0 = listNoun (unitNoun A) j.args) := by
+      cases j.args <;> simp [listNoun]
+    by_cases hz : A 0 = listNoun (unitNoun A) j.args
+    · have hz' := eq_true hz
+      by_cases h1 : j.args.length = t.par.length <;> cases fin <;> ends0_simp [e, hl2, hget, hla, hlp, hE, hz', h1]
+    · have hz' := eq_false hz
+      by_cases h1 : j.args.length = t.par.length <;> cases fin <;> ends0_simp [e, hl2, hget, hla, hlp, hE, hz', h1]
+
+/-- The sample that `+eval-ends` builds the test of a block with. -/
+def eval_ends.bunt1 : Noun :=
+  C (A 0) (C (A 0) (C (A 0) (C (A 0x69746c) (C (A 0) (C (A 0) (C (C (A 0) (A 0)) (C (A 0) (A 0))))))))
+
+set_option maxHeartbeats 4000000 in
+/-- The test of a block in `+eval-ends`. -/
+theorem eval_ends_gate1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
+    (body : List Pole) (fin : Termin) :
+    nock (endsB c s o ⟨par, body, fin⟩) eval_ends.gate1 = some (loob (blobEnds s.blocks ⟨par, body, fin⟩)) := by
+  have hl2 := hc.l2
+  have hex := hc.exits
+  have hl1 := slot_tail_of hc.l2 layer2_layer1
+  simp only [read.layer2.axis] at hl2 hl1
+  simp only [eval_exits.axis] at hex
+  have hlth := arith_layer1.2.2.2.1
+  have hexg := eval_exits_gate c fin
+  have hlevy := levy_gate_T layer2 eval_ends.gate0 (C (A 0) (A 0)) (endsB c s o ⟨par, body, fin⟩) Jmp.toNoun
+    (endOK s.blocks fin) (Opt.getJmps fin) (fun j _ => eval_ends_gate0 c hc s o par body fin j)
+  simp only [endsB, endsS, Blob.toNoun, Straight.toNoun] at hlevy
+  have hb : blobEnds s.blocks ⟨par, body, fin⟩ = (ltiOK fin && (Opt.getJmps fin).all (endOK s.blocks fin)) := rfl
+  rw [hb]
+  generalize (Opt.getJmps fin).all (endOK s.blocks fin) = av at hlevy ⊢
+  nock_open eval_ends.gate1
+  cases av <;> cases fin with
+  | lti n x z o =>
+    simp only [Termin.toNoun, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
+      Tag.jsf, Tag.don, Tag.bom] at hexg hlevy
+    by_cases hn : n < 2147483648 <;>
+    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, endsB, endsS, levy.arm_at, levy_arm,
+      eval_exits_arm, lth.arm_at, lth_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz,
+      Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, hl2, hl1, hex, hexg, hlevy,
+      lth_gate layer1 hlth.2, hn]
+  | _ =>
+    simp only [Termin.toNoun, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
+      Tag.jsf, Tag.don, Tag.bom] at hexg hlevy
+    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, endsB, endsS, levy.arm_at, levy_arm,
+      eval_exits_arm, lth.arm_at, lth_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz,
+      Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, hl2, hl1, hex, hexg, hlevy,
+      lth_gate layer1 hlth.2]
+
+set_option maxHeartbeats 4000000 in
+/-- **`+eval-ends`** is its model. -/
+theorem eval_ends_gate (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
+    nock (endsS c s) eval_ends.battery = some (loob (evalEnds s)) := by
+  have hl2 := hc.l2
+  simp only [read.layer2.axis] at hl2
+  have ht : tapList (HoonMap.toNoun Blob.toNoun s.blocks)
+      = (TreapMap.tap s.blocks).map (Tr.pairNoun Blob.toNoun) := TreapMap.tapList_toNoun Blob.toNoun s.blocks
+  have htap : nock (C by.battery (C (HoonMap.toNoun Blob.toNoun s.blocks) layer2)) by.tap.arm
+      = some (listNoun (Tr.pairNoun Blob.toNoun) (TreapMap.tap s.blocks)) := by
+    rw [tap_arm, tap_loop, show A 0 = listN [] from rfl,
+      tapF_list (Tree.of_isMap (isMap_hoonMap Blob.toNoun s.blocks)), List.append_nil, ht, listNoun_listN]
+  have hlevy := levy_gate_T layer2 eval_ends.gate1 eval_ends.bunt1 (endsS c s) (Tr.pairNoun Blob.toNoun)
+    (fun p => blobEnds s.blocks p.2) (TreapMap.tap s.blocks)
+    (fun p _ => by obtain ⟨o, par, body, fin⟩ := p; exact eval_ends_gate1 c hc s o par body fin)
+  simp only [endsS, Straight.toNoun, eval_ends.bunt1] at hlevy
+  nock_open eval_ends.battery
+  simp [nock_exec, endsS, Straight.toNoun, hl2, levy.arm_at, levy_arm, by.arm_at, by_arm, by.tap.arm_at, htap,
+    hlevy, evalEnds]
+
+@[nock_exec] theorem eval_ends_arm (c : Noun) :
+    nock c eval_ends.arm = some (C eval_ends.battery (C eval_flow.bunt c)) := by
+  nock_open eval_ends.arm; simp only [nock_exec]; rfl
+
+@[nock_exec] theorem eval_sane_arm (c : Noun) :
+    nock c eval_sane.arm = some (C eval_sane.battery (C eval_flow.bunt c)) := by
+  nock_open eval_sane.arm; simp only [nock_exec]; rfl
+
+set_option maxHeartbeats 4000000 in
+/-- **`+eval-sane`** is its model. -/
+theorem eval_sane_gate (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) :
+    nock (C eval_sane.battery (C s.toNoun c)) eval_sane.battery = (evalSaneM s).map loob := by
+  have hen := hc.ends
+  have hfl := hc.flow
+  simp only [eval_ends.axis, eval_flow.axis] at hen hfl
+  have he := eval_ends_gate c hc s
+  have hf := eval_flow_gate c hc s
+  simp only [endsS] at he
+  nock_open eval_sane.battery
+  unfold evalSaneM
+  cases ee : evalEnds s with
+  | false =>
+    rw [ee] at he
+    simp [nock_exec, nock_ite, hen, eval_ends_arm, he, loob]
+  | true =>
+    rw [ee] at he
+    cases ef : evalFlowM s with
+    | none =>
+      rw [ef] at hf
+      simp [nock_exec, nock_ite, hen, hfl, eval_ends_arm, eval_flow_arm, he, hf, loob]
+    | some r =>
+      rw [ef] at hf
+      cases r <;> simp [nock_exec, nock_ite, hen, hfl, eval_ends_arm, eval_flow_arm, he, hf, loob]
 
 end Compiler
 end Formalization

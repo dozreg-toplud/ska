@@ -8,7 +8,8 @@ import proofs.Sound.Optimizer.SaneInv
 (`proofs/Sound/Optimizer/SaneInv.lean`) passes the check of `+eval-blob`: `evalSane s = true`
 (`evalSane` is the model of `+eval-sane`, `EvalSane.lean`).
 
-The walk returns and its order is forward (`Opt.SaneInv.topo`).  The first loop of the check, `saneFwd`, holds
+Every block has `EndsOK`, which is the test of `+eval-ends` (`evalEnds_of`).  The walk of `+eval-flow` returns
+and its order is forward (`Opt.SaneInv.topo`).  The first loop of the check, `saneFwd`, holds
 the blocks it has passed: a jump of a block goes to a later member of the order, which has no duplicates, so
 not to one of those (`saneFwd_true`).  The second loop, `saneDef`, holds the registers the blocks it has passed
 define: a block defines each of its registers once (`blockDefs_nodup`, from the distinct parameters and
@@ -160,6 +161,23 @@ theorem blobDefs_nodup {n : Nat} {bl : TreapMap mugF Blob} (h : Opt.SaneInv n bl
     have := h.once x (o, none) (o, some i) hr ⟨b, hb, hx⟩ hr ⟨b, op, hb, hi, hd⟩
     simp at this
 
+/-- `+eval-ends` passes where every block has `EndsOK`. -/
+theorem evalEnds_of {s : Straight (TreapMap mugF)}
+    (h : ∀ o b, HoonMap.get s.blocks o = some b → Opt.EndsOK s.blocks b) : evalEnds s = true := by
+  simp only [evalEnds, List.all_eq_true]
+  rintro ⟨o, b⟩ hp
+  obtain ⟨hl, hj⟩ := h o b ((TreapMap.mem_tap s.blocks o b).1 hp)
+  simp only [blobEnds, Bool.and_eq_true, List.all_eq_true]
+  refine ⟨?_, fun j hjm => ?_⟩
+  · cases hf : b.fin with
+    | lti n x z o' => simpa [ltiOK] using hl n x z o' hf
+    | _ => rfl
+  · obtain ⟨t, ht, hlen, hh⟩ := hj j hjm
+    simp only [endOK, ht, hlen, decide_true, Bool.true_and, Bool.or_eq_true]
+    rcases hh with ⟨t', ht'⟩ | hh
+    · exact Or.inl (by rw [ht']; rfl)
+    · exact Or.inr (by rw [hh]; rfl)
+
 /-- **A straight whose blocks have `SaneInv` passes `+eval-sane`.** -/
 theorem evalSane_of_inv {s : Straight (TreapMap mugF)} (h : Opt.SaneInv s.nargs s.blocks) : evalSane s = true := by
   obtain ⟨topo, ht, hn, hr, hf⟩ := h.topo (keys := HoonMapKeys.keys s.blocks)
@@ -177,7 +195,7 @@ theorem evalSane_of_inv {s : Straight (TreapMap mugF)} (h : Opt.SaneInv s.nargs 
       have := h.once r s1 s2 (e1 ▸ hr o ho) d1 (e2 ▸ hr o' ho') d2
       rw [← e1, ← e2, this])
     topo [] HoonSet.empty rfl (fun x => by simp [HoonSet.mem_empty])
-  simp [evalSane, evalSaneM, ht, h1, h2]
+  simp [evalSane, evalSaneM, evalFlowM, evalEnds_of h.ends, ht, h1, h2]
 
 end Compiler
 end Formalization

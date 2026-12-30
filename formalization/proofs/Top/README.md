@@ -1,7 +1,9 @@
 # The proof, as a sketch
 
-The theorem is `ska_full : Ska.Full` in `Full.lean`. It has no hypothesis and rests on Lean's three standard
-axioms. `Full` is the statement of `core/Statement.lean`:
+The theorem is `ska_full_of_checks : Top.PillChecks → Ska.Full` in `Full.lean`. It rests on Lean's three standard
+axioms. `ska_full : Ska.Full`, without a hypothesis, is not proved on this branch: `Top.PillChecks` says that no
+assertion of the interpreter fires on the code of the compiler, and none of its three parts is proved yet
+(section 6). `Full` is the statement of `core/Statement.lean`:
 
     Loads ∧ CueCorrect ∧ NockEquivalence ∧ MockEquivalence ∧ Halts
 
@@ -95,6 +97,19 @@ and the tones agree. A formula under `%bare` goes to `+mink` itself.
 the direction from `+eval-top` to Nock asks for the scry gate `~`. `MockEquivalence` adds the other tones:
 `+eval-mook` prints the trace that `+eval-top` left to the same toon as `+mook` prints the trace of `+mink`,
 because frames that agree give the same tanks.
+
+The pill's interpreter also asserts what the runtime takes for granted of the code, and the model with the
+assertions (`interpH`, `proofs/Sound/Interpreter/Checked.lean`) is what the pill's Nock computes. An assertion
+only takes runs away, so the direction from the interpreter to Nock and to `+mock` is proved as before. The
+other direction needs that no assertion fires on the code of the compiler. That is the hypothesis
+`Top.PillChecks`, in three parts (`proofs/Sound/Interpreter/ChecksParts.lean`). `pair`: on the path that runs,
+the hints pair up. `clue`: there the clue register of a dynamic hint holds a value. `sane`: the code that
+a poke answers with passes `+eval-sane`: every block of the map ends in exits to blocks, with as many arguments
+as the target has parameters and none from a test, the constant of a `%lti` is a direct atom, and of
+the blocks that block 0 reaches no jump leads back and no register is written twice or is an argument. None of
+the parts is proved. `sane` is a property of the code alone: a function whose blocks have `Opt.SaneInv`
+(`proofs/Sound/Optimizer/SaneInv.lean`) passes the check (`evalSane_of_inv`, `proofs/Link/Interpreter/SaneOf.lean`),
+and what is missing is that the output of `+optimize` has `SaneInv`.
 
 ## 7. Where to look
 

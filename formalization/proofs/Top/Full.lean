@@ -17,7 +17,8 @@ import proofs.Link.Interpreter.SaneOf
 
 `Ska.Full` is the statement of `core/Statement.lean`.  **This file does not prove it.**  It proves it from one
 hypothesis, `PillChecksPass`, in three steps, and every step is one application of theorems of other files.
-`proofs/Top/README.md` is a sketch of the whole proof as it stood before the interpreter got its assertions.
+`proofs/Top/README.md` is a sketch of the whole proof.  `PillChecksPass` in its turn follows from its parts,
+`PillChecks` (`pillChecksPass_of_parts`), one for each kind of assertion, and `ska_full_of_checks` takes those.
 
 ## What is missing
 

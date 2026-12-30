@@ -5,11 +5,13 @@ import proofs.Total.OptFuel
 /-!
 # The static invariant that `+eval-sane` checks
 
-`+eval-sane` (`nock-compilation.hoon`) checks a whole function, on the blocks that block `0` reaches: no jump
-leads back in the order of `+eval-topo`, and no register is written twice or is an argument.  `SaneInv n bl` is
-that property as the proofs of the optimizer state such properties: of the blocks `Reach bl` (`OptTopo.lean`), a
-rank that falls along every jump, every block there, distinct parameters, `DefOnceR` (`OptAliasPlain.lean`), and
-no definition of a register below `n`.
+`+eval-sane` (`nock-compilation.hoon`) checks a whole function.  Of every block of the map, reached or not
+(`+eval-ends`): its exits go to blocks, with as many arguments as the target has parameters and none from a
+test, and the constant of a `%lti` is a direct atom.  Of the blocks that block `0` reaches (`+eval-flow`): no
+jump leads back in the order of `+eval-topo`, and no register is written twice or is an argument.  `SaneInv n bl`
+is that property as the proofs of the optimizer state such properties: `EndsOK` of every block, and of the blocks
+`Reach bl` (`OptTopo.lean`) a rank that falls along every jump, every block there, distinct parameters,
+`DefOnceR` (`OptAliasPlain.lean`), and no definition of a register below `n`.
 
 What is proved here is about the walk `+bb-topo` (`bbTopo`, `OptTopo.lean`), which `+eval-topo` is:
 
@@ -49,8 +51,19 @@ instance : HoonMap FunMap where
 section
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- **What `+eval-sane` checks**, of the blocks that block `0` reaches. -/
+/-- What `+eval-ends` checks of a block, reached or not: the constant of a `%lti` is a direct atom, and every
+exit goes to a block and passes as many arguments as that block has parameters, none if the block ends in a
+test. -/
+def EndsOK (bl : Map Blob) (b : Blob) : Prop :=
+  (∀ n s z o, b.fin = Termin.lti n s z o → n < 2147483648) ∧
+  ∀ j ∈ getJmps b.fin, ∃ t, HoonMap.get bl j.there = some t ∧ j.args.length = t.par.length ∧
+    ((∃ t', b.fin = Termin.hop t') ∨ j.args = [])
+
+/-- **What `+eval-sane` checks**: `ends` of every block of the map, the rest of the blocks that block `0`
+reaches. -/
 structure SaneInv (n : Nat) (bl : Map Blob) : Prop where
+  /-- every block ends in exits that the runtime takes -/
+  ends : ∀ o b, HoonMap.get bl o = some b → EndsOK bl b
   /-- a rank falls along every jump -/
   rank : ∃ ρ : Nat → Nat, ∀ o b j, Reach bl o → HoonMap.get bl o = some b → j ∈ getJmps b.fin →
     ρ j.there < ρ o

@@ -611,10 +611,12 @@ theorem interpH_keeps (lib : Lib) {pk : Noun → Ovum → Option (SkaModel.Prod 
 
 /-- The interpreter core holds what the arms of the assertions read. -/
 theorem saneIn_icore {cr : Noun} (h : CorIn cr) : SaneIn (icore cr) := by
-  refine ⟨h.1, ?_, ?_, ?_⟩
+  refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
   · have := eval_exits.arm_at; rw [interp_eq] at this; simpa [eval_exits.axis, nock_exec] using this
   · have := eval_writes.arm_at; rw [interp_eq] at this; simpa [eval_writes.axis, nock_exec] using this
   · have := eval_topo.arm_at; rw [interp_eq] at this; simpa [eval_topo.axis, nock_exec] using this
+  · have := eval_ends.arm_at; rw [interp_eq] at this; simpa [eval_ends.axis, nock_exec] using this
+  · have := eval_flow.arm_at; rw [interp_eq] at this; simpa [eval_flow.axis, nock_exec] using this
 
 theorem eval_sane_at (cr : Noun) : slot? eval_sane.axis (icore cr) = some eval_sane.arm := by
   have := eval_sane.arm_at; rw [interp_eq] at this; simpa [eval_sane.axis, nock_exec] using this

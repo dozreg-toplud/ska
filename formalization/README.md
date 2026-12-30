@@ -23,8 +23,17 @@ statements (`Statement.lean`).  It imports nothing from `proofs/`.
 `proofs/Top/Full.lean`:
 
 ```lean
-theorem ska_full : Ska.Full
+theorem ska_full_of_checks (h : Top.PillChecks) : Ska.Full
 ```
+
+`ska_full : Ska.Full` is not proved on this branch.  The interpreter asserts
+what the runtime takes for granted of the code it is given: `+eval-sane` of a
+whole function, the pairing of the hints, the clue registers of the dynamic
+hints.  That no assertion fires on the code of
+the compiler is the hypothesis `Top.PillChecks`, in three parts, none of
+them proved: `pair`, `clue` and `sane` (`proofs/Sound/Interpreter/ChecksParts.lean`).
+Without the hypothesis the proof gives the direction from the pill's
+interpreter to Nock and to `+mock`, and `Loads`, `CueCorrect` and `Halts`.
 
 `proofs/Top/README.md` is a sketch of the whole proof.  `proofs/README.md` says
 which directory holds which part.
@@ -41,7 +50,7 @@ The first command checks that `core/Pill.lean` is the pill file, byte for
 byte.  The second must end with exit code 0, and its output must hold the line
 
 ```
-'Formalization.ska_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formalization.ska_full_of_checks' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 On a 16-core machine, held to 16 threads, `lake build proofs.Top.Full` takes
@@ -64,3 +73,13 @@ axiom but the three above, and if the kernel accepts an export of it.  It must
 end with `Your solution is okay!`.  After the build above it takes about 17
 minutes and 6 GB of memory, and writes an export of 3.8 GB to the temporary
 directory.
+
+## A known limitation
+
+The runtime refuses a function in which a register, the count of arguments or
+the count of blocks is not a direct atom below 2^32-1, and a call with 2^32
+arguments or more.  The refusal is clean: the runtime runs the formula with its
+plain interpreter instead.  The theorem does not show the refusal unreachable,
+and the interpreter does not assert the bound: the compiler has no bound on
+the size of its code, so the assertion would fire on code of the compiler and
+`Full` would be false.
