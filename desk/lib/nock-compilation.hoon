@@ -89,9 +89,9 @@
 ::
 =/  bake-mode  bake=~
 ::  Homeomorphic embedding (+recursive-call) is not checked until `he-threshold`
-::  functions with the same formula are on the stack. Tuned by running Hoon
-::  compiler, which needed `he-threshold` of at least 9 to analyze complex molds
-::  through
+::  functions with the same formula are in the chain of finders of a call
+::  (.kith of the state). Tuned by running Hoon compiler, which needed
+::  `he-threshold` of at least 9 to analyze complex molds through
 ::
 =/  he-threshold  32
 ::
@@ -150,6 +150,10 @@
 ::    ^: provenance of a cell
 ::
 +$  spring  $~(~ *)
+::  A value of +ev: a known noun, the subject at an axis, or a cell of
+::  values
+::
++$  ev-val  $~([%k 0] $%([%k n=*] [%r a=@] [%c h=ev-val t=ev-val]))
 --
 ::  Partial noun logic.  Self-explanatory for the most part, but take note of
 ::  equality shortcircuits and ~+ memoization: this is the closest we can get
@@ -344,6 +348,37 @@
     ?:  &(?=(%& cape.one) ?=(%& cape.two))  =(data.one data.two)
     ?.  &(?=(^ data.one) ?=(^ data.two))  |
     ~+
+    =/  [lope=cape rope=cape]
+      ?:(?=(^ cape.one) cape.one [cape.one cape.one])
+    ::
+    =/  [loop=cape roop=cape]
+      ?:(?=(^ cape.two) cape.two [cape.two cape.two])
+    ::
+    ?&  $(one [lope -.data.one], two [loop -.data.two])
+        $(one [rope +.data.one], two [roop +.data.two])
+    ==
+  ::  +huge for a small .one, a core's template (its battery and its
+  ::  parents', nothing else known): without the memo, whose key holds
+  ::  .two, the core whole, a noun equal to the one of the last lookup and
+  ::  not the same, so that a lookup compares all of it; .two is walked
+  ::  only where .one knows something
+  ::
+  ++  fits
+    ~/  %fits
+    |=  [one=sock two=sock]
+    ^-  ?
+    ?:  =(one two)  &
+    ?@  two  &
+    ?@  one  |
+    ?@  data.one
+      ?.  ?=(@ cape.one)  ~|  badone+one  !!
+      ?.  cape.one  &
+      ?&(?=(%& cape.two) =(data.one data.two))
+    ?@  data.two
+      ?>  ?=(@ cape.two)
+      ?<  ?=(%| cape.one)
+      |
+    ?:  &(?=(%& cape.one) ?=(%& cape.two))  =(data.one data.two)
     =/  [lope=cape rope=cape]
       ?:(?=(^ cape.one) cape.one [cape.one cape.one])
     ::
@@ -580,6 +615,20 @@
       %3  $(don (cons p.i.tack don), tack t.tack)
     ==
   --
+::  +battery-of: where a call's formula is an arm of the core that is its
+::  subject, read from the subject of the caller: the axis of the battery
+::  there.  A battery any arm of which is code is code whole
+::
+++  battery-of
+  |=  [s=spring f=spring]
+  ^-  (unit @)
+  ?.  ?&(?=(@ s) ?=(@ f) !=(0 s) !=(0 f))  ~
+  =/  r=@  (peg s 2)
+  =/  d=@  (xeb r)
+  =/  e=@  (xeb f)
+  ?:  (lth e d)  ~
+  ?.  =(r (rsh [0 (sub e d)] f))  ~
+  `r
 ::  distribute noun usage along provenance
 ::
 ++  distribute
@@ -689,10 +738,12 @@
 |%
 +$  identity  [more=sock fol=^]     ::  max subject
 +$  bell      [less=sock fol=^]     ::  minimized subject
-::  callee, maybe memoization key, and what the call site knows of the
-::  callee's subject (+know; the analysis leaves it unknown): [| |] kept
+::  callee, maybe memoization key, what the call site knows of the
+::  callee's subject (+know; the analysis leaves it unknown): [| |] kept,
+::  and maybe what +ev found of the product: as a value on the callee's
+::  subject, for +know to read on what a bell knows of that subject
 ::
-+$  info-2    [b=bell k=(unit *) a=sock]
++$  info-2    [b=bell k=(unit *) a=sock e=(unit ev-val)]
 +$  nomm
   $~  [%0 0]
   $^  [nomm nomm]
@@ -750,6 +801,13 @@
   ==
 ::
 +$  callgraph  (map identity datum)
+::  The finders of a function in progress: the function whose run found
+::  it (called it first), the finder of that one, and so on to the root.
+::    up:   the nearest of them with the formula of the function
+::    n:    how many of them have that formula
+::    near: by formula, the nearest with it, the function itself included
+::
++$  kith  [up=(unit identity) n=@ud near=(map ^ identity)]
 ::  A graph of functions
 ::
 +$  jug-id  (jug identity identity)
@@ -775,6 +833,8 @@
       done=memo               ::  memoization of finished functions
       order=(map identity @uxsite)  ::  DFS numbers of the functions in progress
       stk=(list identity)     ::  functions in progress, latest first
+      fam=(map ^ (list identity))  ::  the same by formula (+fam-push)
+      kith=(map identity kith)  ::  of each, its finders (+recursive-call)
       next=@uxsite            ::  next DFS number
       moved=(set identity)    ::  functions whose product changed already
       tick=@ud                ::  counts the runs
@@ -784,18 +844,35 @@
       [ran=@ud chg=@ud]       ::  of the entry
   ::
       =regs                   ::  %fast registrations so far
-  ::
+      hot=(set ring)          ::  the arms vere has jets for (+ev)
+      sta=?                   ::  the subject is static: +ev reads all of it
+      eva=@ud                 ::  steps a fold may take (+ev), 0 for no
+                              ::  folds
+      faz=(set ^)             ::  batteries folds registered, once each
+      caps=(map ^ cape)       ::  by formula, what its functions have required
+      kons=(map identity cape)  ::  of the functions in progress: what of
+                              ::  the subject is made of constants of the
+                              ::  callers' code (+kon-of)
       $=  stats               ::  statistics for debugging
       $:  runs=@ud            ::    number of function analyses
           passes=@ud          ::    number of passes over components
           late-runs=@ud       ::    analyses in the second and later passes
           misses=@ud          ::    child registrations without a parent
           culled=@ud          ::    members dropped from components
+          folds=@ud           ::    calls folded by +ev
+          fuel=@ud            ::    steps +ev took for them
+          tries=@ud           ::    calls +ev tried
+          parts=@ud           ::    calls +ev ran to a product known in part
+          waste=@ud           ::    steps +ev took on calls it couldn't fold
   ==  ==
 ::  memoization map
 ::  formula -> less-code -> entry
 ::
 +$  memo  (map ^ (map sock [id=identity =datum]))
+::  the products +know made of values +ev found: by the value, the sock
+::  of the callee's subject and its provenance
+::
++$  know-memo  (map [val=* k=sock src=spring] [=sock src=spring])
 +$  sock-anno  [=sock src=spring]
 +$  ring  [=path axe=@]
 +$  code-entry  [=nomm pure=? total=?]
@@ -872,6 +949,58 @@
   ^-  @
   ?@  c  1
   ~+((add $(c -.c) $(c +.c)))
+::  +he-sig: a set of bits for a sock, one per leaf of its cape, by the mug
+::  of the data under the leaf.  +he-sock maps every leaf of smol to an
+::  equal leaf of big (a leaf embeds only in an equal one), so smol embeds
+::  in big only if its bits are among the bits of big: a test of two atoms
+::  (+recursive-call) that spares most walks of +he-sock, which compares
+::  the socks node by node, a millisecond for the subject of a small
+::  parser and tens of them for one of +vast.  With 4096 bits, the test
+::  rejects all but a few pairs in a hundred: a subject has that many
+::  leaves, but few of them are different nouns
+::
+++  he-sig
+  ~%  %he-sig  ..ride  ~
+  |=  s=sock
+  ^-  @
+  ?@  s  0
+  (he-sig-in cape.s data.s)
+::  memoized by the node: the cape of a parser's subject can be a tree of
+::  millions of leaves that shares all but some thousands of its nodes
+::
+++  he-sig-in
+  |=  [c=cape d=*]
+  ^-  @
+  ?@  c  ?.(c 1 (bex (end [0 12] (mug d))))
+  ?@  d  1
+  ~+
+  (con $(c -.c, d -.d) $(c +.c, d +.d))
+::  The functions in progress by formula (.fam of the state), latest
+::  first, as +recursive-call wants them
+::
+::  the part of a subject under the cape its formula's functions have
+::  required so far, as a hash
+::
+++  mask-mug
+  |=  [c=cape s=sock]
+  ^-  @
+  ~+
+  (mug (app:ca c s))
+++  fam-push
+  |=  [fam=(map ^ (list identity)) id=identity]
+  ^+  fam
+  (~(put by fam) fol.id [id (~(gut by fam) fol.id ~)])
+::
+++  fam-drop
+  |=  [fam=(map ^ (list identity)) dead=(list identity)]
+  ^+  fam
+  ?~  dead  fam
+  =/  l=(list identity)
+    (skip (~(gut by fam) fol.i.dead ~) |=(i=identity =(i i.dead)))
+  %=  $
+    dead  t.dead
+    fam   ?~(l (~(del by fam) fol.i.dead) (~(put by fam) fol.i.dead l))
+  ==
 ::  Most specific generalization of two socks. Disagreeing parts are replaced
 ::  with an unknown element |+~. Note that this has different behavior and
 ::  intent compared to +msg-ca.
@@ -900,11 +1029,28 @@
 ::  patches its product for id-kid's subject, +patch-prod), or %he, a
 ::  generalized identity.
 ::
-::  The embedding is checked only once .he-threshold functions with the
-::  formula of id-kid are in progress: a shorter chain of functions with one
-::  formula is analyzed in full. This keeps termination: an infinite chain
-::  has infinitely many functions with one formula (the callable formulas
-::  are finitely many), so past the threshold HE applies to it as before.
+::  The embedding is checked against the finders of the call (.kith: the
+::  caller, the function whose run found the caller, and so on), and only
+::  once .he-threshold of them have the formula of id-kid: a shorter chain
+::  of functions with one formula is analyzed in full. The other functions
+::  in progress are not checked: a grammar has thousands, every rule a
+::  closure over smaller rules, and a rule embeds another that no chain of
+::  calls made it of. This keeps termination. A run finds finitely many
+::  functions, and the entry of a function changes finitely many times,
+::  so a function is run finitely many times and finds finitely many
+::  functions in all: an analysis without end has an endless chain of
+::  finders (Koenig), with infinitely many functions of one formula in it
+::  (the callable formulas are finitely many), and past the threshold HE
+::  applies to that chain as it did to the stack: every function of the
+::  chain is in progress when the next is found, since a function is
+::  finished only after what its runs found.
+::
+::  A recursive call is looked for first, among all the functions in
+::  progress with the formula (.kin, kept by formula in the state: a
+::  grammar has thousands in progress, some hundreds with one formula, the
+::  loop of +stew or the gate of a combinator), and an embedding only when
+::  none fits: a recursive call is exact where an embedding generalizes,
+::  and the embedding is the expensive test.
 ::
 ::  Chains before HE firing are theoretically finite but could be V A S T (see
 ::  TREE(3) to get the sense of scale); however in testing I could not construct
@@ -916,28 +1062,48 @@
 ::
 ++  recursive-call
   ~%  %recursive-call  ..ride  ~
-  |=  [id-kid=identity stk=(list identity) g=callgraph]
-  ^-  (unit [?(%rec %he) identity])
-  ::  functions in progress with the formula of id-kid
+  ::  kin: the functions in progress with the formula of id-kid
   ::
-  =/  same=@
-    %+  roll  stk
-    |=  [id=identity acc=@]
-    ?.  =(fol.id-kid fol.id)  acc
-    +(acc)
+  ::  top: the nearest finder of the call with the formula of id-kid
   ::
-  =/  he-on=?  (gte same he-threshold)
-  |-  ^-  (unit [?(%rec %he) identity])
-  ?~  stk  ~
-  ?.  =(fol.id-kid fol.i.stk)  $(stk t.stk)
-  =/  d=datum  (git-g g i.stk)
-  ?:  ?&  (huge:so less-code.d more.id-kid)
-          (huge:so (app:ca indi.d more.id-kid) (app:ca indi.d more.i.stk))
+  |=  $:  id-kid=identity
+          kin=(list identity)
+          g=callgraph
+          cap=cape
+          top=(unit identity)
+          kith=(map identity kith)
       ==
-    `[%rec i.stk]
-  ?:  &(he-on (he-sock more.id-kid more.i.stk))
-    `[%he [(msg-sock more.id-kid more.i.stk) fol.id-kid]]
-  $(stk t.stk)
+  ^-  (unit [?(%rec %he) identity])
+  =/  kmug=@  ?~(kin 0 (mask-mug cap more.id-kid))
+  =/  rec=(unit identity)
+    |-  ^-  (unit identity)
+    ?~  kin  ~
+    ::  another function if the subjects differ where functions with this
+    ::  formula have required code
+    ::
+    ?.  =(kmug (mask-mug cap more.i.kin))  $(kin t.kin)
+    =/  d=datum  (git-g g i.kin)
+    ?:  ?&  (huge:so less-code.d more.id-kid)
+            %+  huge:so  (app:ca seek.d more.id-kid)
+            (app:ca seek.d more.i.kin)
+        ==
+      `i.kin
+    $(kin t.kin)
+  ?^  rec  `[%rec u.rec]
+  ?~  top  ~
+  ?~  k=(~(get by kith) u.top)  ~
+  ?.  (gte +(n.u.k) he-threshold)  ~
+  =/  sig=@  (he-sig more.id-kid)
+  =/  up=(unit identity)  top
+  |-  ^-  (unit [?(%rec %he) identity])
+  ?~  up  ~
+  ?:  ?&  =/  s=@  (he-sig more.u.up)
+          =(s (dis s sig))
+          (he-sock more.id-kid more.u.up)
+      ==
+    `[%he [(msg-sock more.id-kid more.u.up) fol.id-kid]]
+  ?~  k=(~(get by kith) u.up)  ~
+  $(up up.u.k)
 ::  Patch the product of the memoized computation with the new subject
 ::
 ++  patch-prod
@@ -993,8 +1159,8 @@
     ::
     ?:  ?&  (huge:so less-code.d.i.entries s)
         ::
-            %+  huge:so  (app:ca indi.d.i.entries s)
-            (app:ca indi.d.i.entries more.id.i.entries)
+            %+  huge:so  (app:ca seek.d.i.entries s)
+            (app:ca seek.d.i.entries more.id.i.entries)
         ==
       =/  p  (patch-prod [prod map]:d.i.entries s)
       `[id.i.entries d.i.entries(prod sock.p, map src.p)]
@@ -1241,7 +1407,7 @@
   ?~  socks
     %-  (print-ska 2 |.(>missed-path+label<))
     past-loop(past t.past)
-  ?.  (huge:so i.socks fore)  sock-loop(socks t.socks)
+  ?.  (fits:so i.socks fore)  sock-loop(socks t.socks)
   =/  template=sock
     ::  put the parent into [formula *] sock
     ::
@@ -1297,6 +1463,34 @@
   =.  arms  $(batt -.batt)
   ?.  ?=(^ +.batt)  arms
   $(batt +.batt)
+::  +chain-cape: the cape of a template of a registered core that matches
+::  .bus, if any: the whole core for a root
+::
+++  chain-cape
+  |=  [bus=sock reg=regs]
+  ^-  (unit cape)
+  ~+
+  ?@  bus  ~
+  ?@  data.bus  ~
+  =/  bat=sock  (hed:so bus)
+  ?@  bat  ~
+  ?.  (all:ca cape.bat)  ~
+  =/  bad=*  data.bat
+  ?@  bad  ~
+  ?:  ?&  (~(has by root.reg) data.bus)
+          (all:ca cape.bus)
+      ==
+    `&
+  =/  paz=(list path)  ~(tap in (~(get ju batt.reg) bad))
+  |-  ^-  (unit cape)
+  ?~  paz  ~
+  =/  tez=(list sock)  ~(tap in (~(get ju core.reg) i.paz))
+  |-  ^-  (unit cape)
+  ?~  tez  ^$(paz t.paz)
+  =/  tem=sock  i.tez
+  ?@  tem  $(tez t.tez)
+  ?:  (huge:so tem bus)  `cape.tem
+  $(tez t.tez)
 ::  The functions the root reaches. Assumes finalized (fixed point): every
 ::  callee of a function in the graph is in the graph, a function found
 ::  memoized having none (+memo-final-entry).
@@ -1738,11 +1932,13 @@
           sub=sock
           dat=$-(bell (unit datum))
           res=$-([bell sock] bell)
+          par=know-memo
       ==
   ^-  $:  =^nomm
           sites=(list [b=bell k=sock])
+          par=know-memo
       ==
-  =/  gen  [sites=*(list [b=bell k=sock])]
+  =/  gen  [sites=*(list [b=bell k=sock]) par=par]
   ::  provenance is tracked to reproduce +double-int results only, it is
   ::  discarded afterwards
   ::
@@ -1753,7 +1949,7 @@
   ::
   =*  hint-free  ,?(hint-safe %fast %memo)
   =<  =^  out=[nomm=^nomm prod=sock-anno]  gen  $
-      [nomm.out sites.gen]
+      [nomm.out sites.gen par.gen]
   ::
   |.  ^-  [[nomm=^nomm prod=sock-anno] _gen]
   =*  loop  $
@@ -1789,13 +1985,33 @@
     =^  f  gen  loop(nomm q.nomm)
     ?~  info.nomm  [[[%2 nomm.s nomm.f ~] dunno] gen]
     =/  k=sock  sock.prod.s
-    =/  v=bell  (res b.u.info.nomm k)
-    =.  sites.gen  [[b.u.info.nomm k] sites.gen]
-    =/  prod=sock-anno
-      ?~  d=(dat b.u.info.nomm)  dunno
+    =/  d=(unit datum)  (dat b.u.info.nomm)
+    =^  prod=sock-anno  par.gen
+      ::  what +ev found of the product, read on what this bell knows of
+      ::  the callee's subject.  Kept by the value and the subject
+      ::  (.par): the value of a table of rules has a node per cons of
+      ::  every closure in it, the same function is evaluated under
+      ::  several bakes, and a product made again is a noun equal to
+      ::  the first and not the same, which every memo lookup with it
+      ::  then compares whole
+      ::
+      ?^  e.u.info.nomm
+        =/  val=ev-val  u.e.u.info.nomm
+        =/  key  [val k src.prod.s]
+        =+  (mug key)
+        ?^  hit=(~(get by par.gen) key)  [u.hit par.gen]
+        =/  eve  ~(. ev k *regs ~ | ~ |)
+        =/  pro=sock-anno
+          :-  (sock-of:eve val)
+          (compose:pi (spring-of:eve val) src.prod.s)
+        [pro (~(put by par.gen) key pro)]
+      :_  par.gen
+      ?~  d  dunno
       =/  p  (patch-prod [prod map]:u.d k)
       [sock.p (compose:pi src.p src.prod.s)]
-    [[[%2 nomm.s nomm.f `[v k.u.info.nomm k]] prod] gen]
+    =/  v=bell  (res b.u.info.nomm k)
+    =.  sites.gen  [[b.u.info.nomm k] sites.gen]
+    [[[%2 nomm.s nomm.f `[v k.u.info.nomm k e.u.info.nomm]] prod] gen]
   ::
       [%3 *]
     =^  [n=^nomm p=sock-anno]  gen  loop(nomm p.nomm)
@@ -1902,6 +2118,548 @@
     =^  q  gen  loop(nomm q.nomm)
     [[[%mean nomm.p v nomm.q body.nomm k.nomm] prod.q] gen]
   ==
+::  +ev: Nock with fuel over a partially known subject, for the analysis
+::  to fold calls it can run (the %2 of +ska-callgraph).  It runs .*(suk
+::  fol) for at most .fel steps.  The parts of the subject it only passes
+::  around stay references (%r) and need not be known.  It fails, with the
+::  fuel left (an atom where a run gives a cell), out of fuel, on a crash
+::  or a scry, and on needing a part of the subject that is not code
+::  (+code), but for a flag made of constants of the callers' code that
+::  picks a branch (+flag), or that the sock does not know whole.  A
+::  formula under ~+ runs once in a run for a subject.  Besides the product:
+::  the cape of the subject it read, which the bell then pins (.rid), and
+::  the %fast registrations it ran (.fas).  A call of a first-order jet
+::  (+ev-pure) on known nouns runs natively: hoon's arithmetic is loops.
+::  vere jets +eval (jets/e/ska_ev.c), an exact port: the same product,
+::  reads, registrations and steps, so a change here goes there too.
+::
+::  .cal: the cores of the subject whose arms the run called (+code)
+::
+::  .mem: the products of the ~+ formulas the run ran, by subject and
+::  formula
+::
++$  ev-st
+  $:  fel=@ud
+      rid=cape
+      cal=(set @)
+      fas=(list [clue=sock core=sock])
+      faz=(set ^)
+      mem=(map [ev-val *] ev-val)
+  ==
++$  ev-go   $@(@ud [ev-val ev-st])
+::  how a try ends: %& in a noun, %p in a noun known in part (what is
+::  known, and the provenance of the rest in the subject), %| not at all
+::
++$  ev-end
+  $%  [%& pro=* rid=cape fas=(list [sock sock]) use=@ud]
+      [%p val=ev-val sok=sock src=spring rid=cape fas=(list [sock sock]) use=@ud]
+      [%| use=@ud]
+  ==
+::  +kon-of: what of a noun with provenance .src in the subject of a
+::  function is made of constants of code: what has no provenance there,
+::  and what is from a part of that subject that is itself made of
+::  constants of the code of the function's callers (.kon)
+::
+++  kon-of
+  |=  [src=spring kon=cape]
+  ^-  cape
+  ?~  src  &
+  ?:  ?=(%| kon)  ?@(src | ~+((con:ca $(src -.src) $(src +.src))))
+  ?@  src  (lot:ca kon src)
+  ~+
+  (con:ca $(src -.src) $(src +.src))
+::  what a native jet call costs of the fuel of a try
+::
+++  ev-jet-cost  8
+::  steps a try may take
+::
+++  ev-fuel  200.000
+::  first-order jets: no gate in their samples, so a native call can't run
+::  anything unfueled, and none that crash on what their types admit but
+::  the arithmetic +ev-safe checks.  By the first element of the path, or
+::  the first two for the arms of the container doors
+::
+++  ev-pure
+  ^~  %-  silt
+  ^-  (list @)
+  :~  %dec  %add  %sub  %mul  %div  %mod  %dvr  %gte  %gth  %lte  %lth
+      %max  %min  %bex  %can  %cat  %cut  %end  %lsh  %met  %rap  %rep
+      %rev  %rip  %rsh  %swp  %sqt  %mix  %con  %dis  %pow  %xeb  %fil
+      %mug  %muk  %gor  %mor  %dor  %aor  %lent  %flop  %weld  %slag
+      %scag  %trip  %crip  %jam  %mat
+  ==
+::  +ev-safe: a native call of jet .nam on sample .sam won't crash: the
+::  arguments the arithmetic crashes on are run by +ev instead, which
+::  fails there.  So the call is a plain .*: a +mole would push a road for
+::  each, about 100 s of a W1 compile
+::
+++  ev-safe
+  |=  [nam=@ sam=*]
+  ^-  ?
+  ?+  nam  &
+    %dec  &(?=(@ sam) !=(0 sam))
+    %sub  ?&(?=([@ @] sam) (gte -.sam +.sam))
+    %div  ?&(?=([@ @] sam) !=(0 +.sam))
+    %mod  ?&(?=([@ @] sam) !=(0 +.sam))
+    %dvr  ?&(?=([@ @] sam) !=(0 +.sam))
+  ==
+++  ev-door  ^~((silt `(list @)`~[%in %by]))
+::  +ev-bat: the battery of a core's sock, where it is known
+::
+++  ev-bat
+  |=  cor=sock
+  ^-  (unit ^)
+  =/  b=sock  (pull:so cor 2)
+  ?@  b  ~
+  ?.  (all:ca cape.b)  ~
+  ?@  data.b  ~
+  `data.b
+++  ev-door-arm
+  ^~  %-  silt
+  ^-  (list @)
+  ~[%put %get %has %del %gas %tap %wyt %bif %uni %int %dif %apt]
+::
+++  ev
+  ~%  %ev  ..ride  ~
+  ::  .kok: what of the subject is made of constants of the callers' code
+  ::  (+kon-of): a flag there may be read to pick a branch (+flag)
+  ::
+  |_  [suk=sock reg=regs hot=(set ring) sta=? src=spring kok=cape]
+  ::  +eval: .*(suk fol), fel steps at most, the subject a core whose arm
+  ::  fol is when .cor: %& the product, what it read, its registrations
+  ::  and the steps it took; %| the steps it took
+  ::
+  ++  eval
+    ~/  %eval
+    |=  [fol=* fel=@ud cor=?]
+    ^-  ev-end
+    ~+
+    =/  r=ev-go  (go [%r 1] fol [fel | ?:(cor (sy ~[1]) ~) ~ ~ ~])
+    ?@  r  [%| (sub fel r)]
+    =/  z  (real -.r +.r |)
+    ?~  z
+      ::  the run ended, in a noun with parts the sock does not know or
+      ::  may not read: what is known of it, and where the rest is from
+      ::
+      =/  rst=ev-st  +.r
+      :*  %p  -.r  (sock-of -.r)  (spring-of -.r)
+          rid.rst  fas.rst  (sub fel fel.rst)
+      ==
+    =/  zst=ev-st  +.u.z
+    [%& -.u.z rid.zst fas.zst (sub fel fel.zst)]
+  ::  +go: .*(s f)
+  ::
+  ++  go
+    |=  [s=ev-val f=* st=ev-st]
+    ^-  ev-go
+    ?:  =(0 fel.st)  0
+    =.  fel.st  (dec fel.st)
+    ?@  f  fel.st
+    ?^  -.f
+      =/  h=ev-go  $(f -.f)
+      ?@  h  h
+      =/  t=ev-go  $(f +.f, st +.h)
+      ?@  t  t
+      [(cons -.h -.t) +.t]
+    ?+    f  fel.st
+        [%0 b=@]  (slot s b.f st)
+        [%1 c=*]  [[%k c.f] st]
+    ::
+        [%2 b=* c=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      =/  y=ev-go  $(f c.f, st +.x)
+      ?@  y  y
+      =/  z  (real -.y +.y &)
+      ?~  z  fel.+.y
+      =/  zst=ev-st  +.u.z
+      ::  a formula from the head of a core of the subject: that core runs
+      ::
+      =?  cal.zst  &(?=([%r *] -.x) ?=([%r *] -.y) (bat a.-.x a.-.y))
+        (~(put in cal.zst) a.-.x)
+      $(s -.x, f -.u.z, st zst)
+    ::
+        [%3 b=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      =/  c  (cell -.x +.x)
+      ?~  c  fel.+.x
+      [[%k ?:(-.u.c 0 1)] +.u.c]
+    ::
+        [%4 b=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      =/  z  (real -.x +.x |)
+      ?~  z  fel.+.x
+      ?^  -.u.z  fel.+.x
+      [[%k +(-.u.z)] +.u.z]
+    ::
+        [%5 b=* c=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      =/  y=ev-go  $(f c.f, st +.x)
+      ?@  y  y
+      ?:  =(-.x -.y)  [[%k 0] +.y]
+      ::  an atom is not a cell: the ?~ of a list of rules that hold
+      ::  what can't be read
+      ::
+      =/  [sx=(unit ?) sy=(unit ?)]  [(shape -.x) (shape -.y)]
+      ?:  &(?=(^ sx) ?=(^ sy) !=(u.sx u.sy))  [[%k 1] +.y]
+      =/  p  (real -.x +.y |)
+      ?~  p  fel.+.y
+      =/  q  (real -.y +.u.p |)
+      ?~  q  fel.+.y
+      [[%k ?:(=(-.u.p -.u.q) 0 1)] +.u.q]
+    ::
+        [%6 b=* c=* d=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      =/  z  (flag -.x +.x)
+      ?~  z  fel.+.x
+      ?+  -.u.z  fel.+.x
+        %0  $(f c.f, st +.u.z)
+        %1  $(f d.f, st +.u.z)
+      ==
+    ::
+        [%7 b=* c=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      $(s -.x, f c.f, st +.x)
+    ::
+        [%8 b=* c=*]
+      =/  x=ev-go  $(f b.f)
+      ?@  x  x
+      $(s (cons -.x s), f c.f, st +.x)
+    ::
+        [%9 b=@ c=*]
+      =/  x=ev-go  $(f c.f)
+      ?@  x  x
+      =/  j  (jet -.x b.f +.x)
+      ?^  j  u.j
+      =/  y  (slot -.x b.f +.x)
+      ?@  y  y
+      =/  z  (real -.y +.y &)
+      ?~  z  fel.+.y
+      =/  zst=ev-st  +.u.z
+      =?  cal.zst  ?=([%r *] -.x)  (~(put in cal.zst) a.-.x)
+      $(s -.x, f -.u.z, st zst)
+    ::
+        [%10 [b=@ c=*] d=*]
+      =/  x=ev-go  $(f c.f)
+      ?@  x  x
+      =/  y=ev-go  $(f d.f, st +.x)
+      ?@  y  y
+      (edit -.y b.f -.x +.y)
+    ::
+        [%11 b=@ c=*]
+      $(f c.f)
+    ::
+        [%11 [b=@ d=*] c=*]
+      ::  the clue runs, as Nock runs it, and a %fast registration is kept
+      ::  for the analysis to make, on what is known of the clue and the
+      ::  core: a kernel core refers to its context in the subject.  Once
+      ::  per battery: a gate's hint runs at each call, and the analysis
+      ::  registers a battery once a function (+register-fast), registered
+      ::  before or not
+      ::
+      =/  x=ev-go  $(f d.f)
+      ?@  x  x
+      ?:  ?=(%memo b.f)
+        ::  ~+: a product the run made of this subject and formula is not
+        ::  made again, as the gates of a grammar expect.  What it read,
+        ::  called and registered, the run has read, called and registered
+        ::
+        =/  xst=ev-st  +.x
+        =/  hit=(unit ev-val)  (~(get by mem.xst) [s c.f])
+        ?^  hit  [u.hit xst]
+        =/  y=ev-go  $(f c.f, st xst)
+        ?@  y  y
+        =/  yst=ev-st  +.y
+        [-.y yst(mem (~(put by mem.yst) [s c.f] -.y))]
+      =/  y=ev-go  $(f c.f, st +.x)
+      ?@  y  y
+      ?.  ?=(%fast b.f)  y
+      =/  sst=ev-st  +.y
+      =/  cor=sock  (sock-of -.y)
+      =/  bat=(unit ^)  (ev-bat cor)
+      ?:  ?&(?=(^ bat) (~(has in faz.sst) u.bat))  y
+      =?  faz.sst  ?=(^ bat)  (~(put in faz.sst) u.bat)
+      [-.y sst(fas [[(sock-of -.x) cor] fas.sst])]
+    ==
+  ::  +bat: axis f is in the battery of the core at axis s
+  ::
+  ++  bat
+    |=  [s=@ f=@]
+    ^-  ?
+    =/  r=@  (peg s 2)
+    =/  d=@  (xeb r)
+    =/  e=@  (xeb f)
+    ?:  (lth e d)  |
+    =(r (rsh [0 (sub e d)] f))
+  ::
+  ::  +sock-of: what is known of v, the subject's sock where it refers
+  ::  to the subject
+  ::
+  ++  sock-of
+    ~/  %sock-of
+    |=  v=ev-val
+    ^-  sock
+    ?-  -.v
+      %k  [& n.v]
+      %r  (pull:so suk a.v)
+      %c  (knit:so $(v h.v) $(v t.v))
+    ==
+  ::
+  ::  +spring-of: where v is from in the subject
+  ::
+  ++  spring-of
+    ~/  %spring-of
+    |=  v=ev-val
+    ^-  spring
+    ?-  -.v
+      %k  ~
+      %r  a.v
+      %c  (cons:pi $(v h.v) $(v t.v))
+    ==
+  ::
+  ++  cons
+    |=  [h=ev-val t=ev-val]
+    ^-  ev-val
+    ?:  &(?=(%k -.h) ?=(%k -.t))  [%k n.h n.t]
+    [%c h t]
+  ::  +slot: axis b of v.  A part of the subject stays a reference where
+  ::  the sock knows the subject has the axis, known there or not
+  ::
+  ++  slot
+    |=  [v=ev-val b=@ st=ev-st]
+    ^-  ev-go
+    ?:  =(0 b)  fel.st
+    |-  ^-  ev-go
+    ?:  =(1 b)  [v st]
+    ?-    -.v
+        %k  ?~(n=(get n.v b) fel.st [[%k u.n] st])
+        %c
+      ?-  (cap b)
+        %2  $(v h.v, b (mas b))
+        %3  $(v t.v, b (mas b))
+      ==
+    ::
+        %r
+      =/  c=@  (peg a.v b)
+      ?.  (has c)  fel.st
+      [[%r c] st]
+    ==
+  ::  +get: axis b of a noun
+  ::
+  ++  get
+    |=  [n=* b=@]
+    ^-  (unit)
+    ?:  =(1 b)  `n
+    ?@  n  ~
+    ?-  (cap b)
+      %2  $(n -.n, b (mas b))
+      %3  $(n +.n, b (mas b))
+    ==
+  ::  +has: the sock knows the subject has axis c
+  ::
+  ++  has
+    |=  c=@
+    ^-  ?
+    =/  s=sock  suk
+    |-  ^-  ?
+    ?:  =(1 c)  &
+    ?@  s  |
+    ?@  cape.s
+      ?.  cape.s  |
+      ?=(^ (get data.s c))
+    ?@  data.s  |
+    ?-  (cap c)
+      %2  $(s [-.cape.s -.data.s], c (mas c))
+      %3  $(s [+.cape.s +.data.s], c (mas c))
+    ==
+  ::  +real: v as a noun.  What it refers to of the subject, the sock must
+  ::  know whole, and it must be code: run as a formula or read as a
+  ::  battery (.cod), or code by +code.  Data of the subject is never
+  ::  read: the bell would pin it, and a root's subject is its input.  A
+  ::  parser folds over its definition, not over what it parses
+  ::
+  ++  real
+    |=  [v=ev-val st=ev-st cod=?]
+    ^-  (unit [* ev-st])
+    ?-    -.v
+        %k  `[n.v st]
+        %c
+      =/  h  $(v h.v)
+      ?~  h  ~
+      =/  t  $(v t.v, st +.u.h)
+      ?~  t  ~
+      `[[-.u.h -.u.t] +.u.t]
+    ::
+        %r
+      ::  .sta: all the sock knows is static, there is no input in it.
+      ::  A part with no provenance in the caller (.src) was made there
+      ::  from the constants of its code: it is not the root's input
+      ::  either, and pins nothing of the caller's subject
+      ::
+      ?.  |(sta cod (code a.v cal.st) =(~ (slot:pi src a.v)))  ~
+      =/  s=sock  (pull:so suk a.v)
+      ?@  s  ~
+      ?.  (all:ca cape.s)  ~
+      `[data.s st(rid (uni:ca rid.st (pat:ca & a.v)))]
+    ==
+  ::  +flag: v as a noun, for a test that picks a branch.  As +real, and
+  ::  a flag of the subject that is not code may be read too, if it is
+  ::  made of constants of the callers' code (.kok): the bell pins it, as
+  ::  whatever is read, and a function called with another flag is another
+  ::  function.  Only a flag, and only to pick a branch: nothing is
+  ::  computed of the data of the subject, so the nouns a bell can pin
+  ::  stay the constants of the code
+  ::
+  ++  flag
+    |=  [v=ev-val st=ev-st]
+    ^-  (unit [* ev-st])
+    =/  z  (real v st |)
+    ?^  z  z
+    ?.  ?=(%r -.v)  ~
+    ?:  |(sta (code a.v cal.st) =(~ (slot:pi src a.v)))  ~
+    ?.  (all:ca (lot:ca kok a.v))  ~
+    =/  s=sock  (pull:so suk a.v)
+    ?@  s  ~
+    ?.  (all:ca cape.s)  ~
+    ?.  ?=(?(%0 %1) data.s)  ~
+    `[data.s st(rid (uni:ca rid.st (pat:ca & a.v)))]
+  ::  +code: the subject at axis a is code.  In the template of a
+  ::  registered core (+chain-cape, the chain of batteries of
+  ::  +core-chains), or a core the run called (.cal): its battery, and the
+  ::  core whole if its payload is code (a trap, a core without a
+  ::  sample), never a sample
+  ::
+  ++  code
+    |=  [a=@ cal=(set @)]
+    ^-  ?
+    ~+
+    =/  n=@  1
+    =/  r=@  a
+    |-  ^-  ?
+    =/  t=(unit cape)  (chain-cape (pull:so suk n) reg)
+    ?:  &(?=(^ t) (all:ca (lot:ca u.t r)))  &
+    ?:  (~(has in cal) n)
+      ?:  =(1 r)  ^$(a (peg n 3))
+      ?:  =(%2 (cap r))  &
+      $(n (peg n 3), r (mas r))
+    ?:  =(1 r)  |
+    $(n (peg n (cap r)), r (mas r))
+  ::
+  ++  cell
+    |=  [v=ev-val st=ev-st]
+    ^-  (unit [? ev-st])
+    ?-  -.v
+      %k  `[?=(^ n.v) st]
+      %c  `[& st]
+        %r
+      ::  a part the caller consed is a cell, whatever it holds
+      ::
+      ?:  (built a.v)  `[& st]
+      ?~(z=(real v st |) ~ `[?=(^ -.u.z) +.u.z])
+    ==
+  ::  +built: the subject at axis a is a cell in every run of the caller:
+  ::  its provenance is that of a cell, and under it the sock knows a part
+  ::  with no provenance, a constant of the caller's code.  The provenance
+  ::  alone does not say it: the merge of a cons with a part of the
+  ::  caller's subject (+double-int) has the provenance of a cell too, but
+  ::  knows nothing that is not from that subject.
+  ::
+  ++  built
+    |=  a=@
+    ^-  ?
+    =/  p=spring  (slot:pi src a)
+    ?.  ?=(^ p)  |
+    =/  s=sock  (pull:so suk a)
+    =/  c=cape  ?@(s | cape.s)
+    =/  q=spring  p
+    |-  ^-  ?
+    ?:  ?=(%| c)  |
+    ?~  q  &
+    ?@  q  |
+    ~+
+    ?|  $(q -.q, c ?@(c c -.c))
+        $(q +.q, c ?@(c c +.c))
+    ==
+  ::  +shape: whether v is a cell, where that is known without reading it
+  ::
+  ++  shape
+    |=  v=ev-val
+    ^-  (unit ?)
+    ?-  -.v
+      %k  `?=(^ n.v)
+      %c  `&
+      %r  ?:((built a.v) `& ~)
+    ==
+  ::  +edit: v with new at axis b
+  ::
+  ++  edit
+    |=  [v=ev-val b=@ new=ev-val st=ev-st]
+    ^-  ev-go
+    ?:  =(0 b)  fel.st
+    |-  ^-  ev-go
+    ?:  =(1 b)  [new st]
+    =/  l=ev-go  (slot v 2 st)
+    ?@  l  l
+    =/  r=ev-go  (slot v 3 +.l)
+    ?@  r  r
+    ?-    (cap b)
+        %2
+      =/  e=ev-go  $(v -.l, b (mas b), st +.r)
+      ?@  e  e
+      [(cons -.e -.r) +.e]
+    ::
+        %3
+      =/  e=ev-go  $(v -.r, b (mas b), st +.r)
+      ?@  e  e
+      [(cons -.l -.e) +.e]
+    ==
+  ::  +jet: arm .arm of .core run natively, if the core is known and
+  ::  registered at the path of a first-order jet vere has, and the call
+  ::  can't crash (+ev-safe): ~ if not one
+  ::
+  ++  jet
+    |=  [core=ev-val arm=@ st=ev-st]
+    ^-  (unit ev-go)
+    =/  b=ev-go  (slot core 2 st)
+    ?@  b  ~
+    ?~  z=(real -.b +.b &)  ~
+    =/  bat=*  -.u.z
+    ?@  bat  ~
+    =/  paz=(list path)
+      (skim ~(tap in (~(get ju batt.reg) bat)) |=(p=path (pure p arm)))
+    ?~  paz  ~
+    ?~  k=(real core +.u.z |)  ~
+    =/  cor=*  -.u.k
+    ?.  %+  lien  `(list path)`paz
+        |=  p=path
+        %+  lien  ~(tap in (~(get ju core.reg) p))
+        |=(t=sock (huge:so t [& cor]))
+      ~
+    =/  kst=ev-st  +.u.k
+    =/  nam=@  ?~(i.paz %$ i.i.paz)
+    ?.  ?&  ?=(^ cor)
+            ?=(^ +.cor)
+            (ev-safe nam -.+.cor)
+        ==
+      ~
+    =/  r=*  .*(cor [9 arm 0 1])
+    `[[%k r] kst(fel ?:((lth fel.kst ev-jet-cost) 0 (sub fel.kst ev-jet-cost)))]
+  ::
+  ++  pure
+    |=  [p=path arm=@]
+    ^-  ?
+    ?.  (~(has in hot) [p arm])  |
+    ?~  p  |
+    ::  XX the arms of the container doors are not run natively: they
+    ::  crash on a malformed tree in a branch the run explores
+    ::
+    (~(has in ev-pure) i.p)
+  --
 ::  Bake the functions of a poke, from the root down: the variants to
 ::  compile, as the folded nomm, the variants it calls and the .seek of
 ::  its function, and the code bell -> variants index with them.  The
@@ -1957,6 +2715,7 @@
           inn=(map bell (map bell (list sock)))  ::  callee -> caller -> known
           evals=@ud
           grew=@ud                   ::  bakes that would have grown
+          par=know-memo              ::  products of values (+know)
       ==
   ::
   =.  bak.st  (~(put by bak.st) root less.root)
@@ -1981,24 +2740,29 @@
       ?^  v=(pick c k)  u.v
       [(~(got by bak.st) c) fol.c]
     ::
+    =<  [out vars]
     %-  ~(rep by bak.st)
     |=  $:  [t=bell s=sock]
             out=(map bell [=nomm calls=(set bell) seek=cape])
             =_vars
+            par=_par.st
         ==
     =/  d=datum  (need (dat t))
-    =/  [=nomm sites=(list site)]  (know nomm.d s dat res)
+    =/  [=nomm sites=(list site) par=know-memo]  (know nomm.d s dat res par)
     =/  v=bell  [s fol.t]
-    :-  (~(put by out) v [nomm (silt (turn sites |=(site (res b k)))) seek.d])
-    (~(put ju vars) t v)
+    :+  (~(put by out) v [nomm (silt (turn sites |=(site (res b k)))) seek.d])
+      (~(put ju vars) t v)
+    par
   ::
   =/  cur=bell  i.q
   =/  rest=(list bell)  t.q
   =.  qs  (~(del in qs) cur)
   ::  evaluate .cur under its bake
   ::
-  =/  sites=(list site)
-    sites:(know nomm:(need (dat cur)) (~(got by bak.st) cur) dat idc)
+  =^  sites=(list site)  par.st
+    =/  [* sites=(list site) par=know-memo]
+      (know nomm:(need (dat cur)) (~(got by bak.st) cur) dat idc par.st)
+    [sites par]
   ::
   =.  evals.st  +(evals.st)
   ::  its sites: what each callee waiting for a variant of this poke learns
@@ -2062,13 +2826,13 @@
   ==
 ::
 ++  ska-poke
-  |=  [[bus=sock fol=^] lon=long-ska hot=(set ring)]
+  |=  [[bus=sock fol=^] lon=long-ska hot=(set ring) eva=@ud]
   ^-  [[bell (list [pax=path tem=sock clue=*])] long-ska]
   %-  road-pure  |.
   =/  root-identity=identity  [bus fol]
   =/  [g=callgraph =regs]
     %-  ska-callgraph
-    [root-identity memo.lon [root core batt arms ~]:jets.lon]
+    [root-identity memo.lon [root core batt arms ~]:jets.lon hot eva |]
   ::
   =/  pruned=callgraph  (prune-callgraph g root-identity)
   =/  root-datum=datum  (~(got by pruned) root-identity)
@@ -2422,10 +3186,14 @@
 ++  ska-callgraph
   ~%  %ska-callgraph  ..ride  ~
   !.
-  |=  [[bus=sock fol=^] memo-final=memo reg=regs]
+  |=  [[bus=sock fol=^] memo-final=memo reg=regs hot=(set ring) eva=@ud sta=?]
   ^-  [callgraph regs]
   =|  st=ska-state
   =.  regs.st  reg
+  =.  hot.st  hot
+  =.  eva.st  eva
+  =.  sta.st  sta
+  =.  kith.st  (~(put by kith.st) [bus fol] [~ 0 [[fol [bus fol]] ~ ~]])
   =<  =/  res  (analyze [bus fol] st)
       %-  %+  print-ska  0
           |.  %-  sell  !>
@@ -2436,6 +3204,11 @@
               late-runs+late-runs.stats.st.res
               fast-misses+misses.stats.st.res
               culled+culled.stats.st.res
+              folds+folds.stats.st.res
+              fuel+fuel.stats.st.res
+              tries+tries.stats.st.res
+              parts+parts.stats.st.res
+              waste+waste.stats.st.res
           ==
       [g.st.res regs.st.res]
   |%
@@ -2453,13 +3226,19 @@
     ?^  hit=(git:mi memo-final fol.id more.id)
       =/  d=datum  +.u.hit
       :-  next.st
-      st(g (~(put by g.st) id d), done (put:mi done.st id d))
+      %=  st
+        g     (~(put by g.st) id d)
+        done  (put:mi done.st id d)
+        kons  (~(del by kons.st) id)
+        kith  (~(del by kith.st) id)
+      ==
     =/  index=@uxsite  next.st
     =.  st
       %=  st
         next   +(index)
         order  (~(put by order.st) id index)
         stk    [id stk.st]
+        fam    (fam-push fam.st id)
         g      (~(put by g.st) id *datum)
       ==
     ::
@@ -2582,7 +3361,9 @@
   ::  not be left in the graph, where it would pass for a finished one.
   ::  Nothing else refers to it: every function above .id on the stack was
   ::  found after .id, by a member. Between passes it is not dropped: it
-  ::  keeps its entry, and continues from it if it is called again.
+  ::  keeps its entry, and continues from it if it is called again. Its
+  ::  place among the finders of what it found stays (.kith): the chains
+  ::  that +recursive-call checks stay whole.
   ::
   ++  cull
     |=  [id=identity st=ska-state]
@@ -2604,12 +3385,14 @@
     ?:  =(~ dead)  st
     =.  culled.stats.st  (add culled.stats.st ~(wyt in dead))
     =.  stk.st  (skip stk.st ~(has in dead))
+    =.  fam.st  (fam-drop fam.st ~(tap in dead))
     =.  moved.st  (~(dif in moved.st) dead)
     %-  ~(rep in dead)
     |=  [i=identity =_st]
     %=  st
       order  (~(del by order.st) i)
       ticks  (~(del by ticks.st) i)
+      kons   (~(del by kons.st) i)
       g      (~(del by g.st) i)
     ==
   ::  pop a finished component off the stack, memoizing its members
@@ -2623,6 +3406,9 @@
     ::
     =.  order.st  (~(del by order.st) top)
     =.  ticks.st  (~(del by ticks.st) top)
+    =.  kons.st   (~(del by kons.st) top)
+    =.  kith.st   (~(del by kith.st) top)
+    =.  fam.st    (fam-drop fam.st ~[top])
     ::  a finished function: a void product becomes unknown
     ::
     =/  d=datum   (git-g g.st top)
@@ -2643,6 +3429,7 @@
     =.  runs.stats.st  +(runs.stats.st)
     =/  data=datum  (git-g g.st id)
     =/  bus=sock  more.id
+    =/  kon=cape  (~(gut by kons.st) id |)
     ::  any noun: an operand that is no formula crashes when it is run, after
     ::  the operands before it, as in +mink
     ::
@@ -2735,7 +3522,13 @@
         chg:(~(gut by ticks.st) id [ran=0 chg=0])
       ::
       :-  [low back changed]
-      st(g (~(put by g.st) id data-new))
+      %=    st
+          g  (~(put by g.st) id data-new)
+          caps
+        =/  lc=sock  less-code.data-new
+        ?@  lc  caps.st
+        (~(put by caps.st) fol.id (uni:ca (~(gut by caps.st) fol.id |) cape.lc))
+      ==
     ::
     =/  gen
       ^-  $:  want=cape
@@ -2817,6 +3610,65 @@
         =.  seek.gen  (uni:ca seek.gen (distribute & src.prod.f))
         [[[%2 nomm.s nomm.f ~] dunno |] gen]
       =/  fol-new=^  data.sock.prod.f
+      ::  A call +ev runs on what the subject knows is folded here, during
+      ::  the analysis, so the code that uses what it builds sees it known
+      ::  (a parser built from constants, the tree of a +stew).  The bell
+      ::  pins what the run read, and the formula, as for any call; the
+      ::  subject and the formula are still computed where that could
+      ::  crash.
+      ::
+      =/  try=?  &(!=(0 eva.st.gen) ?!(|(defer ?=(%| cape.sock.prod.s))))
+      =/  kok=cape  (kon-of src.prod.s kon)
+      =/  ran=(unit ev-end)
+        ?.  try  ~
+        :-  ~
+        %-  ~(eval ev sock.prod.s regs.st.gen hot.st.gen sta.st.gen src.prod.s kok)
+        [fol-new eva.st.gen ?=(^ (battery-of src.prod.s src.prod.f))]
+      =?  tries.stats.st.gen  try  +(tries.stats.st.gen)
+      =?  waste.stats.st.gen  ?=([~ %| *] ran)
+        (add waste.stats.st.gen use.u.ran)
+      ::  what a run read is pinned, and its registrations are made
+      ::
+      =/  red=(unit [rid=cape fas=(list [sock sock])])
+        ?+  ran  ~
+          [~ %& *]  `[rid fas]:u.ran
+          [~ %p *]  `[rid fas]:u.ran
+        ==
+      =?  gen  ?=(^ red)
+        =.  want.gen  (uni:ca want.gen (distribute rid.u.red src.prod.s))
+        =.  regs.st.gen
+          =/  fas=(list [sock sock])  (flop fas.u.red)
+          |-  ^-  regs
+          ?~  fas  regs.st.gen
+          =/  b=(unit ^)  (ev-bat +.i.fas)
+          ?:  ?&(?=(^ b) (~(has in faz.st.gen) u.b))
+            $(fas t.fas)
+          %=  $
+            fas          t.fas
+            faz.st.gen   ?~(b faz.st.gen (~(put in faz.st.gen) u.b))
+            regs.st.gen  +:(register-fast -.i.fas +.i.fas regs.st.gen)
+          ==
+        gen
+      ?:  ?=([~ %& *] ran)
+        =.  want.gen  (uni:ca want.gen (distribute & src.prod.f))
+        =.  folds.stats.st.gen  +(folds.stats.st.gen)
+        =.  fuel.stats.st.gen  (add fuel.stats.st.gen use.u.ran)
+        :_  gen
+        ?:  &((safe-nomm nomm.s) (safe-nomm nomm.f))
+          [[%1 pro.u.ran] [&+pro.u.ran ~] &]
+        [[%7 [nomm.s nomm.f] %1 pro.u.ran] [&+pro.u.ran ~] |]
+      ::  a run that ended in a noun known in part: the call stays, and
+      ::  what the run found of its product stands for what the analysis
+      ::  of the callee finds (the tree of a +stew of rules that hold
+      ::  something unknown)
+      ::
+      =/  part=(unit sock-anno)
+        ?.  ?=([~ %p *] ran)  ~
+        `[sok.u.ran (compose:pi src.u.ran src.prod.s)]
+      =/  pval=(unit ev-val)
+        ?.  ?=([~ %p *] ran)  ~
+        `val.u.ran
+      =?  parts.stats.st.gen  ?=(^ part)  +(parts.stats.st.gen)
       ::  Inline leaf formulas. Allows to analyze through formulas whose
       ::  products are gates, also speeds up analysis. Should be safe to comment
       ::  out the condition and the first branch - useful during debugging to
@@ -2825,12 +3677,14 @@
       ::  The formula of the formula is dropped with the call: only when it
       ::  is safe, as for the calls that +inlined drops later
       ::
+      ::  not a call +ev knows the product of: the call keeps it (.e)
+      ::
       ?:  &(?=(~ memo-key) !defer (inlineable fol-new) (safe-fol-fol nomm.f))
         =.  want.gen  (uni:ca want.gen (distribute & src.prod.f))
         =^  inline  gen  fol-loop(fol fol-new, sub prod.s)
         :_  gen
         :-  [%7 nomm.s nomm.inline]
-        [prod.inline |]
+        [?^(part u.part prod.inline) |]
       =<  $
       ~%  %nock-2-direct-non-inlined  ..ride  ~
       |.
@@ -2839,6 +3693,14 @@
         ::  an identity knows no [| |] (+fold-dark)
         ::
         =/  id-there=identity  [(fold-dark sock.prod.s) fol-new]
+        ::  the mug first: the maps and sets of the analysis are keyed by
+        ::  identities, a lookup compares the key with each node on its
+        ::  way before it orders them by mug, and two subjects of one
+        ::  formula can be equal for a hundred thousand cells that are
+        ::  not the same nouns before they differ; with the mugs in
+        ::  place the comparison of unequal keys stops at once
+        ::
+        =+  (mug id-there)
         |-  ^-  [[identity datum] _gen]
         =*  resolve  $
         ?^  d=(~(get by g.st.gen) id-there)
@@ -2857,7 +3719,18 @@
         ::  used where the subjects agree. Or a call in a chain of growing
         ::  subjects, generalized
         ::
-        ?^  par=(recursive-call id-there stk.st.gen g.st.gen)
+        =/  me=kith  (~(gut by kith.st.gen) id *kith)
+        =/  top=(unit identity)  (~(get by near.me) fol-new)
+        =/  par
+          %:  recursive-call
+            id-there
+            (~(gut by fam.st.gen) fol-new ~)
+            g.st.gen
+            (~(gut by caps.st.gen) fol-new |)
+            top
+            kith.st.gen
+          ==
+        ?^  par
           ?-    -.u.par
               %he  resolve(id-there +.u.par)
               %rec
@@ -2868,6 +3741,14 @@
           ==
         ::  a new function: analyze it now
         ::
+        =.  kons.st.gen  (~(put by kons.st.gen) id-there kok)
+        =.  kith.st.gen
+          %+  ~(put by kith.st.gen)  id-there
+          :+  top
+            ?~  top  0
+            ?~  k=(~(get by kith.st.gen) u.top)  0
+            +(n.u.k)
+          (~(put by near.me) fol-new id-there)
         =^  low-there=@uxsite  st.gen  (analyze id-there st.gen)
         =.  low.gen  (min low.gen low-there)
         [[id-there (git-g g.st.gen id-there)] gen]
@@ -2890,8 +3771,9 @@
       =.  callees.gen  (~(put in callees.gen) seat id-there)
       :_  gen
       ^-  [nomm sock-anno ?]
-      :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key *sock]]
+      :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key *sock pval]]
       :_  |
+      ?^  part  u.part
       :-  prod.dat-there
       (compose:pi map.dat-there src.prod.s)
     ::
@@ -11064,7 +11946,8 @@
     ::
     =^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
       ~>  %ska
-      (ska-poke [&+sub.ovo fol.ovo] long-ska.state ~(key by jets-hot.state))
+      %-  ska-poke
+      [[&+sub.ovo fol.ovo] long-ska.state ~(key by jets-hot.state) ev-fuel]
     ::  what is compiled holds, as do the SCCs: no new function joins an old
     ::  one's, and a function seen before keeps its ring until +ska-cole-settle
     ::
