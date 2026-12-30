@@ -70,7 +70,7 @@ jobs:
         id: lake
         with:
           path: formalization/.lake
-          key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ hashFiles('formalization/**/*.lean', 'formalization/lakefile*', 'formalization/lake-manifest.json', '!formalization/.lake/**') }}
+          key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ hashFiles('formalization/**/*.lean', 'formalization/lakefile*', 'formalization/lake-manifest.json', 'formalization/comparator.json', '!formalization/.lake/**') }}
           restore-keys: |
             lake-${{ hashFiles('formalization/lean-toolchain') }}-
 
