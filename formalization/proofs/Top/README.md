@@ -2,7 +2,7 @@
 
 The theorem is `ska_full_of_checks : Top.PillChecks → Ska.Full` in `Full.lean`. It rests on Lean's three standard
 axioms. `ska_full : Ska.Full`, without a hypothesis, is not proved on this branch: `Top.PillChecks` says that no
-assertion of the interpreter fires on the code of the compiler, and none of its four parts is proved yet
+assertion of the interpreter fires on the code of the compiler, and none of its three parts is proved yet
 (section 6). `Full` is the statement of `core/Statement.lean`:
 
     Loads ∧ CueCorrect ∧ NockEquivalence ∧ MockEquivalence ∧ Halts
@@ -102,18 +102,17 @@ The pill's interpreter also asserts what the runtime takes for granted of the co
 assertions (`interpH`, `proofs/Sound/Interpreter/Checked.lean`) is what the pill's Nock computes. An assertion
 only takes runs away, so the direction from the interpreter to Nock and to `+mock` is proved as before. The
 other direction needs that no assertion fires on the code of the compiler. That is the hypothesis
-`Top.PillChecks`, in four parts. `pair`: on the path that runs, the hints pair up. `clue`: there the clue
-register of a dynamic hint holds a value (`proofs/Sound/Interpreter/ChecksParts.lean`). The two others are about
-the compiler alone, and give that the code that a poke answers with passes `+eval-sane` (`saneCode_of`,
+`Top.PillChecks`, in three parts. `pair`: on the path that runs, the hints pair up. `clue`: there the clue
+register of a dynamic hint holds a value (`proofs/Sound/Interpreter/ChecksParts.lean`). The third is about the
+compiler alone, and gives that the code that a poke answers with passes `+eval-sane` (`saneCode_of`,
 `proofs/Link/State/SaneCore.lean`): every block of the map ends in exits to blocks, with as many arguments as the
 target has parameters and none from a test, the constant of a `%lti` is a direct atom, and of the blocks that
 block 0 reaches no jump leads back and no register is written twice or is an argument. A function whose blocks
 have `Opt.SaneInv` (`proofs/Sound/Optimizer/SaneInv.lean`) passes the check (`evalSane_of_inv`,
-`proofs/Link/Interpreter/SaneOf.lean`). The loop of `+optimize` hands `+switch-chains` blocks with `Opt.PreSw`
-(`optArm_parts`, `proofs/Sound/Optimizer/PreSw.lean`), given that its input defines no argument register.
-`switch`: `+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv`. `argsIn`: the straight that a
-compile hands to `+optimize` defines no argument register at a block that block 0 reaches. None of the four
-parts is proved.
+`proofs/Link/Interpreter/SaneOf.lean`). The straight that a compile hands to `+optimize` defines no argument
+register (`argsFreeIn`, `proofs/Total/ArgsIn.lean`), so the loop of `+optimize` hands `+switch-chains` blocks
+with `Opt.PreSw` (`optArm_parts`, `proofs/Sound/Optimizer/PreSw.lean`). `switch`: `+switch-chains` takes blocks
+with `PreSw` to blocks with `SaneInv`. None of the three parts is proved.
 
 ## 7. Where to look
 
