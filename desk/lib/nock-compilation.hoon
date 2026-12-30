@@ -2144,7 +2144,15 @@
 ::  the %fast registrations it ran (.fas).  A call of a first-order jet
 ::  (+ev-pure) on known nouns runs natively: hoon's arithmetic is loops.
 ::  Only on a sample its arm takes, with a product that is not large
-::  (+ev-safe): on any other the run fails.
+::  (+ev-safe): on any other the run fails, and so it does where the
+::  sample is not known, in a run and where the formula of the try is the
+::  arm itself (+peak): the arm of such a jet is never run as Nock, which
+::  returns on samples the jet does not take.
+::  A value is a noun with parts shared, as large a tree as no count of
+::  steps: so each cell of values that the run walks to read a value as a
+::  noun (+real) is a step, and a value that it gives as it is, a product
+::  known in part or the core and the clue of a %fast, is +ev-wide cells
+::  at most as a tree (+wide): the analysis walks what is known of it.
 ::  vere jets +eval (jets/e/ska_ev.c), an exact port: the same product,
 ::  reads, registrations and steps, so a change here goes there too.
 ::
@@ -2194,6 +2202,12 @@
 ::  steps a try may take
 ::
 ++  ev-fuel  200.000
+::  the cells of values, as a tree, of what a try gives without reading
+::  it (+wide:ev).  The rules of a grammar hold each other many times
+::  over: the ream of hoon.hoon has such values of 5.559.089 cells, of
+::  which 4.096 at most are not the same
+::
+++  ev-wide  16.777.216
 ::  first-order jets: no gate in their samples, so a native call can't run
 ::  anything unfueled.  Each by the whole path of its core: the arm of
 ::  this kernel that +ev-safe was written from, not +add:rd, +rep:in, or
@@ -2233,8 +2247,8 @@
 ::  by 0, +rip by a step of 0.  The jet has it: not +rep by a step of 0,
 ::  or of bits by a step that is not 1.  And where the product is not a
 ::  part of the sample or an atom no longer than it (+bex, +lsh, +rep,
-::  +can, +rap, +cat, +pow, +mul, +rev, +fil, +swp, +rip, +trip, the
-::  length +muk is given), its bits, or the items of its list, bounded
+::  +can, +rap, +cat, +pow, +mul, +rev, +fil, +swp, +rip, +trip, +weld,
+::  the length +muk is given), its bits, or the items of its list, bounded
 ::  from the sample before the call, are +ev-big at most; so is what
 ::  +jam is given, whose jet is slow on a long list.  So the call is a
 ::  plain .*: a +mole would push a road for each, about 100 s of a W1
@@ -2308,7 +2322,11 @@
       %muk  &(?=([@ @ @] sam) (lte +<.sam big))
       %trip  &(?=(@ sam) (lte (met 3 sam) big))
       ?(%lent %flop)  ?=(^ (lis sam %any))
-      %weld  &(?=(^ sam) ?=(^ (lis -.sam %any)) ?=(^ (lis +.sam %any)))
+      %weld
+    ?.  ?=(^ sam)  |
+    =/  [a=(unit [n=@ s=@]) b=(unit [n=@ s=@])]
+      [(lis -.sam %any) (lis +.sam %any)]
+    &(?=(^ a) ?=(^ b) (lte (add n.u.a n.u.b) big))
       ?(%slag %scag)  &(?=(^ sam) (sep -.sam) ?=(^ (lis +.sam %any)))
       %met  &(?=(^ sam) (bok -.sam) ?=(@ +.sam))
       ?(%end %rsh)  &(?=(^ sam) ?=(^ (bit -.sam)) ?=(@ +.sam))
@@ -2405,23 +2423,42 @@
     |=  [fol=* fel=@ud cor=?]
     ^-  ev-end
     ~+
-    =/  r=ev-go  (go [%r 1] fol [fel | ?:(cor (sy ~[1]) ~) ~ ~ ~ ~])
+    =/  st=ev-st  [fel | ?:(cor (sy ~[1]) ~) ~ ~ ~ ~]
+    =/  j=(each ev-go @ud)  (peak fol st)
+    =/  r=ev-go  ?:(?=(%& -.j) p.j (go [%r 1] fol st(fel p.j)))
     ?@  r  [%| (sub fel r)]
     =/  z  (real -.r +.r |)
-    ?~  z
+    ?@  z
       ::  the run ended, in a noun with parts the sock does not know or
       ::  may not read: what is known of it, and where the rest is from
       ::
       =/  rst=ev-st  +.r
+      ?.  (wide -.r)  [%| (sub fel fel.rst)]
       :*  %p  -.r  (sock-of -.r)  (spring-of -.r)
           rid.rst  fas.rst  (sub fel fel.rst)
       ==
-    =/  zst=ev-st  +.u.z
+    =/  zst=ev-st  +.z
     ::  a product that stands for the call: Nock crashes on a subject
     ::  that has not an axis the run took, so the bell must say it has
     ::
     ?~  pin=(firm zst)  [%| (sub fel fel.zst)]
-    [%& -.u.z u.pin fas.zst (sub fel fel.zst)]
+    [%& -.z u.pin fas.zst (sub fel fel.zst)]
+  ::  +peak: a try whose formula is the arm of a first-order jet, the
+  ::  subject its gate: the call of the jet, as in a run (+jet)
+  ::
+  ++  peak
+    |=  [fol=* st=ev-st]
+    ^-  (each ev-go @ud)
+    =/  b=ev-go  (slot [%r 1] 2 st)
+    ?@  b  [%| fel.st]
+    =/  z  (real -.b +.b &)
+    ?@  z  [%| fel.st]
+    ?.  =(-.z fol)  [%| fel.st]
+    =/  s=ev-go  (slot [%r 1] 6 st)
+    ?@  s  [%| fel.st]
+    =/  c=ev-go  (slot [%r 1] 7 +.s)
+    ?@  c  [%| fel.st]
+    (jet [%c -.b %c -.s -.c] 2 +.c)
   ::  +go: .*(s f)
   ::
   ++  go
@@ -2446,13 +2483,13 @@
       =/  y=ev-go  $(f c.f, st +.x)
       ?@  y  y
       =/  z  (real -.y +.y &)
-      ?~  z  fel.+.y
-      =/  zst=ev-st  +.u.z
+      ?@  z  z
+      =/  zst=ev-st  +.z
       ::  a formula from the head of a core of the subject: that core runs
       ::
       =?  cal.zst  &(?=([%r *] -.x) ?=([%r *] -.y) (bat a.-.x a.-.y))
         (~(put in cal.zst) a.-.x)
-      $(s -.x, f -.u.z, st zst)
+      $(s -.x, f -.z, st zst)
     ::
         [%3 b=*]
       =/  x=ev-go  $(f b.f)
@@ -2465,9 +2502,9 @@
       =/  x=ev-go  $(f b.f)
       ?@  x  x
       =/  z  (real -.x +.x |)
-      ?~  z  fel.+.x
-      ?^  -.u.z  fel.+.x
-      [[%k +(-.u.z)] +.u.z]
+      ?@  z  z
+      ?^  -.z  fel.+.z
+      [[%k +(-.z)] +.z]
     ::
         [%5 b=* c=*]
       =/  x=ev-go  $(f b.f)
@@ -2481,19 +2518,19 @@
       =/  [sx=(unit ?) sy=(unit ?)]  [(shape -.x) (shape -.y)]
       ?:  &(?=(^ sx) ?=(^ sy) !=(u.sx u.sy))  [[%k 1] +.y]
       =/  p  (real -.x +.y |)
-      ?~  p  fel.+.y
-      =/  q  (real -.y +.u.p |)
-      ?~  q  fel.+.y
-      [[%k ?:(=(-.u.p -.u.q) 0 1)] +.u.q]
+      ?@  p  p
+      =/  q  (real -.y +.p |)
+      ?@  q  q
+      [[%k ?:(=(-.p -.q) 0 1)] +.q]
     ::
         [%6 b=* c=* d=*]
       =/  x=ev-go  $(f b.f)
       ?@  x  x
       =/  z  (flag -.x +.x)
-      ?~  z  fel.+.x
-      ?+  -.u.z  fel.+.x
-        %0  $(f c.f, st +.u.z)
-        %1  $(f d.f, st +.u.z)
+      ?@  z  z
+      ?+  -.z  fel.+.z
+        %0  $(f c.f, st +.z)
+        %1  $(f d.f, st +.z)
       ==
     ::
         [%7 b=* c=*]
@@ -2509,15 +2546,16 @@
         [%9 b=@ c=*]
       =/  x=ev-go  $(f c.f)
       ?@  x  x
-      =/  j  (jet -.x b.f +.x)
-      ?^  j  u.j
-      =/  y  (slot -.x b.f +.x)
+      =/  j=(each ev-go @ud)  (jet -.x b.f +.x)
+      ?:  ?=(%& -.j)  p.j
+      =/  xst=ev-st  +.x
+      =/  y  (slot -.x b.f xst(fel p.j))
       ?@  y  y
       =/  z  (real -.y +.y &)
-      ?~  z  fel.+.y
-      =/  zst=ev-st  +.u.z
+      ?@  z  z
+      =/  zst=ev-st  +.z
       =?  cal.zst  ?=([%r *] -.x)  (~(put in cal.zst) a.-.x)
-      $(s -.x, f -.u.z, st zst)
+      $(s -.x, f -.z, st zst)
     ::
         [%10 [b=@ c=*] d=*]
       =/  x=ev-go  $(f c.f)
@@ -2560,9 +2598,24 @@
       =/  cor=sock  (sock-of -.y)
       =/  bat=(unit ^)  (ev-bat cor)
       ?:  ?&(?=(^ bat) (~(has in faz.sst) u.bat))  y
+      ?.  &((wide -.x) (wide -.y))  fel.sst
       =?  faz.sst  ?=(^ bat)  (~(put in faz.sst) u.bat)
       [-.y sst(fas [[(sock-of -.x) cor] fas.sst])]
     ==
+  ::  +wide: v is +ev-wide cells of values at most, as a tree.  Each cell
+  ::  is counted once, with what was counted under it
+  ::
+  ++  wide
+    |=  v=ev-val
+    ^-  ?
+    =/  big=@  ev-wide
+    =<  (lte $ big)
+    |.  ^-  @
+    ~+
+    ?.  ?=(%c -.v)  0
+    =/  h=@  $(v h.v)
+    ?:  (gth h big)  h
+    +((add h $(v t.v)))
   ::  +bat: axis f is in the battery of the core at axis s
   ::
   ++  bat
@@ -2575,12 +2628,14 @@
     =(r (rsh [0 (sub e d)] f))
   ::
   ::  +sock-of: what is known of v, the subject's sock where it refers
-  ::  to the subject
+  ::  to the subject.  Each cell of values once (~+), here and in
+  ::  +spring-of: a value has parts shared
   ::
   ++  sock-of
     ~/  %sock-of
     |=  v=ev-val
     ^-  sock
+    ~+
     ?-  -.v
       %k  [& n.v]
       %r  (pull:so suk a.v)
@@ -2593,6 +2648,7 @@
     ~/  %spring-of
     |=  v=ev-val
     ^-  spring
+    ~+
     ?-  -.v
       %k  ~
       %r  a.v
@@ -2691,23 +2747,27 @@
     =/  t  $(c +.c, d +.d, a (peg a 3))
     ?^  t  t
     $(c -.c, d -.d, a (peg a 2))
-  ::  +real: v as a noun.  What it refers to of the subject, the sock must
+  ::  +real: v as a noun, or the fuel left where it is not one the run
+  ::  may read.  What it refers to of the subject, the sock must
   ::  know whole, and it must be code: run as a formula or read as a
   ::  battery (.cod), or code by +code.  Data of the subject is never
   ::  read: the bell would pin it, and a root's subject is its input.  A
-  ::  parser folds over its definition, not over what it parses
+  ::  parser folds over its definition, not over what it parses.  A cell
+  ::  of values is a step
   ::
   ++  real
     |=  [v=ev-val st=ev-st cod=?]
-    ^-  (unit [* ev-st])
+    ^-  $@(@ud [* ev-st])
     ?-    -.v
-        %k  `[n.v st]
+        %k  [n.v st]
         %c
+      ?:  =(0 fel.st)  0
+      =.  fel.st  (dec fel.st)
       =/  h  $(v h.v)
-      ?~  h  ~
-      =/  t  $(v t.v, st +.u.h)
-      ?~  t  ~
-      `[[-.u.h -.u.t] +.u.t]
+      ?@  h  h
+      =/  t  $(v t.v, st +.h)
+      ?@  t  t
+      [[-.h -.t] +.t]
     ::
         %r
       ::  .sta: all the sock knows is static, there is no input in it.
@@ -2715,11 +2775,11 @@
       ::  from the constants of its code: it is not the root's input
       ::  either, and pins nothing of the caller's subject
       ::
-      ?.  |(sta cod (code a.v cal.st) =(~ (slot:pi src a.v)))  ~
+      ?.  |(sta cod (code a.v cal.st) =(~ (slot:pi src a.v)))  fel.st
       =/  s=sock  (pull:so suk a.v)
-      ?@  s  ~
-      ?.  (all:ca cape.s)  ~
-      `[data.s st(rid (uni:ca rid.st (pat:ca & a.v)))]
+      ?@  s  fel.st
+      ?.  (all:ca cape.s)  fel.st
+      [data.s st(rid (uni:ca rid.st (pat:ca & a.v)))]
     ==
   ::  +flag: v as a noun, for a test that picks a branch.  As +real, and
   ::  a flag of the subject that is not code may be read too, if it is
@@ -2731,17 +2791,17 @@
   ::
   ++  flag
     |=  [v=ev-val st=ev-st]
-    ^-  (unit [* ev-st])
+    ^-  $@(@ud [* ev-st])
     =/  z  (real v st |)
     ?^  z  z
-    ?.  ?=(%r -.v)  ~
-    ?:  |(sta (code a.v cal.st) =(~ (slot:pi src a.v)))  ~
-    ?.  (all:ca (lot:ca kok a.v))  ~
+    ?.  ?=(%r -.v)  z
+    ?:  |(sta (code a.v cal.st) =(~ (slot:pi src a.v)))  z
+    ?.  (all:ca (lot:ca kok a.v))  z
     =/  s=sock  (pull:so suk a.v)
-    ?@  s  ~
-    ?.  (all:ca cape.s)  ~
-    ?.  ?=(?(%0 %1) data.s)  ~
-    `[data.s st(rid (uni:ca rid.st (pat:ca & a.v)))]
+    ?@  s  z
+    ?.  (all:ca cape.s)  z
+    ?.  ?=(?(%0 %1) data.s)  z
+    [data.s st(rid (uni:ca rid.st (pat:ca & a.v)))]
   ::  +code: the subject at axis a is code.  In the template of a
   ::  registered core (+chain-cape, the chain of batteries of
   ::  +core-chains), or a core the run called (.cal): its battery, and the
@@ -2774,7 +2834,8 @@
       ::  a part the caller consed is a cell, whatever it holds
       ::
       ?:  (built a.v)  `[& st]
-      ?~(z=(real v st |) ~ `[?=(^ -.u.z) +.u.z])
+      =/  z  (real v st |)
+      ?@(z ~ `[?=(^ -.z) +.z])
     ==
   ::  +built: the subject at axis a is a cell in every run of the caller:
   ::  its provenance is that of a cell, and under it the sock knows a part
@@ -2832,36 +2893,54 @@
       ?@  e  e
       [(cons -.l -.e) +.e]
     ==
-  ::  +jet: arm .arm of .core run natively, if the core is known and
-  ::  registered at the path of a first-order jet vere has: ~ if not one.
-  ::  On a sample the arm does not take, or with a product too large
-  ::  (+ev-safe), the run fails: the arm's Hoon would crash, not return,
-  ::  or spend the fuel of the try
+  ::  +jet: arm .arm of .core run natively (%&), if its battery is that
+  ::  of a first-order jet vere has and the core is registered there; if
+  ::  not (%|), the fuel left.  The core is then known, or the run fails:
+  ::  the jet is what runs for the arm, and it does not take every sample
+  ::  the arm's Hoon returns on.  On a sample the arm does not take, or
+  ::  with a product too large (+ev-safe), the run fails: the arm's Hoon
+  ::  would crash, not return, or spend the fuel of the try
   ::
   ++  jet
     |=  [core=ev-val arm=@ st=ev-st]
-    ^-  (unit ev-go)
+    ^-  (each ev-go @ud)
     =/  b=ev-go  (slot core 2 st)
-    ?@  b  ~
-    ?~  z=(real -.b +.b &)  ~
-    =/  bat=*  -.u.z
-    ?@  bat  ~
+    ?@  b  [%| fel.st]
+    =/  z  (real -.b +.b &)
+    ?@  z  [%| z]
+    =/  bat=*  -.z
+    =/  zst=ev-st  +.z
+    ?@  bat  [%| fel.zst]
     =/  paz=(list path)
       (skim ~(tap in (~(get ju batt.reg) bat)) |=(p=path (pure p arm)))
-    ?~  paz  ~
-    ?~  k=(real core +.u.z |)  ~
-    =/  cor=*  -.u.k
+    ?~  paz  [%| fel.zst]
+    =/  k  (real core zst |)
+    ?@  k  [%& k]
+    =/  cor=*  -.k
+    =/  kst=ev-st  +.k
     ?.  %+  lien  `(list path)`paz
         |=  p=path
         %+  lien  ~(tap in (~(get ju core.reg) p))
         |=(t=sock (huge:so t [& cor]))
-      ~
-    =/  kst=ev-st  +.u.k
+      [%| fel.kst]
     =/  nam=@  ?~(i.paz %$ i.i.paz)
-    ?.  &(?=(^ cor) ?=(^ +.cor))  ~
-    ?.  (ev-safe nam -.+.cor)  `fel.kst
-    =/  r=*  .*(cor [9 arm 0 1])
-    `[[%k r] kst(fel ?:((lth fel.kst ev-jet-cost) 0 (sub fel.kst ev-jet-cost)))]
+    ?.  &(?=(^ cor) ?=(^ +.cor))  [%| fel.kst]
+    ?.  (ev-safe nam -.+.cor)  [%& fel.kst]
+    =/  r=*  (call cor i.paz arm)
+    :+  %&  [%k r]
+    kst(fel ?:((lth fel.kst ev-jet-cost) 0 (sub fel.kst ev-jet-cost)))
+  ::  +call: arm .arm of the core .cor, which is registered at .p, where
+  ::  vere has a jet for the arm, and whose sample the arm takes
+  ::  (+ev-safe).  vere jets this gate with that jet: its Nock runs the
+  ::  jet of a core only where it knows the core, and a core that the
+  ::  analysis registers it does not know until the analysis is over.
+  ::  The arm's Hoon would run, with no fuel to stop it
+  ::
+  ++  call
+    ~/  %call
+    |=  [cor=* p=path arm=@]
+    ^-  *
+    .*(cor [9 arm 0 1])
   ::
   ++  pure
     |=  [p=path arm=@]
