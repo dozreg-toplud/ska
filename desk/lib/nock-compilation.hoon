@@ -1206,6 +1206,14 @@
 ::  Hints that don't affect whether a Nock formula could be skipped
 ::
 +$  hint-safe  ?(%hunk %hand %lose %mean %spot)
+::  the hints a run of +ev goes on past: those of a stack trace, read
+::  only in a crash, and a run that ends did not crash; %toss, which the
+::  compiler leaves of a test with a branch that can't be taken, for its
+::  crash; %fast and %memo, which the run acts on itself.  At any other
+::  the run fails: vere may act on it (%slog, %bout), and a product that
+::  stands for the call would not
+::
++$  hint-run  ?(hint-safe %toss %fast %memo)
 ::  check that the formula does not crash and has no important side-effect,
 ::  returning constant product and nomm
 ::
@@ -2123,7 +2131,8 @@
 ::  fol) for at most .fel steps.  The parts of the subject it only passes
 ::  around stay references (%r) and need not be known.  It fails, with the
 ::  fuel left (an atom where a run gives a cell), out of fuel, on a crash
-::  or a scry, and on needing a part of the subject that is not code
+::  or a scry, on a hint vere may act on ($hint-run), and on needing a
+::  part of the subject that is not code
 ::  (+code), but for a flag made of constants of the callers' code that
 ::  picks a branch (+flag), or that the sock does not know whole.  An
 ::  axis of the subject that the sock knows it has may be walked without
@@ -2518,9 +2527,11 @@
       (edit -.y b.f -.x +.y)
     ::
         [%11 b=@ c=*]
+      ?.  ?=(hint-run b.f)  fel.st
       $(f c.f)
     ::
         [%11 [b=@ d=*] c=*]
+      ?.  ?=(hint-run b.f)  fel.st
       ::  the clue runs, as Nock runs it, and a %fast registration is kept
       ::  for the analysis to make, on what is known of the clue and the
       ::  core: a kernel core refers to its context in the subject.  Once
