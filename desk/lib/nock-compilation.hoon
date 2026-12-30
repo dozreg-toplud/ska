@@ -3869,6 +3869,12 @@
         :_  gen
         ?:  &((safe-nomm nomm.s) (safe-nomm nomm.f))
           [[%1 pro.u.ran] [&+pro.u.ran ~] &]
+        ::  the formula of the formula is dropped where an inlined call
+        ::  drops it (+safe-fol-fol): the nomm is that of the call inlined
+        ::  and its body folded
+        ::
+        ?:  (safe-fol-fol nomm.f)
+          [[%7 nomm.s %1 pro.u.ran] [&+pro.u.ran ~] |]
         [[%7 [nomm.s nomm.f] %1 pro.u.ran] [&+pro.u.ran ~] |]
       ::  a run that ended in a noun known in part: the call stays, and
       ::  what the run found of its product stands for what the analysis
