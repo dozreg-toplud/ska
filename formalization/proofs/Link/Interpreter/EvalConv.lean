@@ -25,14 +25,15 @@ namespace Compiler
 open Nock Pill SkaModel Hoon
 
 /-- The batteries whose calls the induction follows. -/
-def InR (f : Noun) : Prop := f = eval_top.battery ∨ f = eval_blob.battery ∨ f = eval_pole.battery
+def InR (f : Noun) : Prop :=
+  f = eval_top.battery ∨ f = eval_blob.battery ∨ f = eval_pole.battery ∨ f = eval_blob.main
 
 instance : DecidablePred InR := fun _ => inferInstanceAs (Decidable (_ ∨ _))
 
 /-- The battery of the gate `hop` of `+eval-blob`: `+got:by` of the block,
 then `+eval-blob` on it. -/
 def hopB : Noun :=
-  (C (A 9) (C (A 2) (C (A 10) (C (C (A 110) (C (A 0) (A 12))) (C (A 10) (C (C (A 26) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 2011))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 0) (A 7))))))))
+  (C (A 9) (C (A 2) (C (A 10) (C (C (A 494) (C (A 0) (A 12))) (C (A 10) (C (C (A 122) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 8155))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 0) (A 7))))))))
 
 /-- Calls of the three gates at most `k` deep, other calls in full. -/
 def hyb0 (k : Nat) (s f : Noun) : Option Noun := if InR f then iterN k s f else nock s f
@@ -79,7 +80,11 @@ theorem hyb_top (k : Nat) (s : Noun) : hyb k s eval_top.battery = iterN k s eval
 theorem hyb_blob (k : Nat) (s : Noun) : hyb k s eval_blob.battery = iterN k s eval_blob.battery :=
   ite_eq_left (Or.inr (Or.inl rfl))
 theorem hyb_pole (k : Nat) (s : Noun) : hyb k s eval_pole.battery = iterN k s eval_pole.battery :=
-  ite_eq_left (Or.inr (Or.inr rfl))
+  ite_eq_left (Or.inr (Or.inr (Or.inl rfl)))
+theorem hyb_main (k : Nat) (s : Noun) : hyb k s eval_blob.main = iterN k s eval_blob.main :=
+  ite_eq_left (Or.inr (Or.inr (Or.inr rfl)))
+theorem hyb0_main (k : Nat) (s : Noun) : hyb0 k s eval_blob.main = iterN k s eval_blob.main :=
+  ite_eq_left (Or.inr (Or.inr (Or.inr rfl)))
 theorem hyb0_blob (k : Nat) (s : Noun) : hyb0 k s eval_blob.battery = iterN k s eval_blob.battery :=
   ite_eq_left (Or.inr (Or.inl rfl))
 
@@ -96,14 +101,14 @@ def trunc : Nat → Noun → Noun
 /-- A formula that is none of the routed ones, seen from its cut at depth 8. -/
 def Far (f : Noun) : Prop :=
   trunc 8 f ≠ trunc 8 eval_top.battery ∧ trunc 8 f ≠ trunc 8 eval_blob.battery ∧
-    trunc 8 f ≠ trunc 8 eval_pole.battery ∧ trunc 8 f ≠ trunc 8 hopB
+    trunc 8 f ≠ trunc 8 eval_pole.battery ∧ trunc 8 f ≠ trunc 8 hopB ∧ trunc 8 f ≠ trunc 8 eval_blob.main
 
 instance : DecidablePred Far := fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
 theorem Far.out {f : Noun} (h : Far f) : ¬ InR f ∧ ¬ f = hopB := by
-  obtain ⟨h1, h2, h3, h4⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h
   refine ⟨?_, fun e => h4 (e ▸ rfl)⟩
-  rintro (e | e | e) <;> subst e <;> simp_all
+  rintro (e | e | e | e) <;> subst e <;> simp_all
 
 theorem hyb_out {k : Nat} {s f : Noun} (h : Far f) : hyb k s f = nock s f := by
   unfold hyb; rw [ite_eq_right h.out.1, ite_eq_right h.out.2]
@@ -125,26 +130,34 @@ variable (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mug
 some level on, at a core with the invariant `K`. -/
 def TopGe (K : Noun → Prop) (k : Nat) : Prop :=
   ∀ cr, CorIn cr → K cr → ∀ s f scry x, iterN k (topS cr s f scry) eval_top.battery = some x →
-    ∃ r, Ev (fun m => (SkaModel.interp lib pk m).nok cr s f scry) r
+    ∃ r, Ev (fun m => (SkaModel.interpH lib pk evalSane m).nok cr s f scry) r
 
 /-- The same for `+eval-blob`, on a block and a straight whose bells (of the call ops, the call
 ends and the `%hmp` ops) are good at the core. -/
 def BlobGe (K : Noun → Prop) (P : Noun → Bell → Prop) (k : Nat) : Prop :=
   ∀ cr, CorIn cr → K cr → ∀ regs trace b s params scry x, StraightDire (P cr) s → BlobDire (P cr) b →
     iterN k (blobS cr regs trace b s params scry) eval_blob.battery = some x →
-    ∃ r, Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r
+    ∃ r, Ev (fun m => execBlobC lib evalSane (SkaModel.interpH lib pk evalSane m) s scry cr regs trace b params) r
+
+/-- The same for the loop of `+eval-blob`, with the hints that are open. -/
+def MainGe (K : Noun → Prop) (P : Noun → Bell → Prop) (k : Nat) : Prop :=
+  ∀ cr, CorIn cr → K cr → ∀ regs trace b s params scry hin x, StraightDire (P cr) s → BlobDire (P cr) b →
+    iterN k (mainS cr regs trace b s params scry hin) eval_blob.main = some x →
+    ∃ r, Ev (fun m => execBlobH lib (SkaModel.interpH lib pk evalSane m) s scry cr regs trace b params hin) r
 
 /-- The same for `+eval-pole`, on an op whose call bell, if it has one, is good at the core. -/
 def PoleGe (K : Noun → Prop) (P : Noun → Bell → Prop) (k : Nat) : Prop :=
   ∀ cr, CorIn cr → K cr → ∀ pole regs trace scry x, (∀ a, poleBell pole = some a → P cr a) →
     iterN k (poleS cr pole regs trace scry) eval_pole.battery = some x →
-    ∃ r, Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r
+    ∃ r, Ev (fun m => execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole regs trace) r
 
 theorem topGe_zero (K : Noun → Prop) : TopGe lib pk K 0 := fun _ _ _ _ _ _ _ h => by simp [iterN] at h
 theorem blobGe_zero (K : Noun → Prop) (P : Noun → Bell → Prop) : BlobGe lib pk K P 0 :=
   fun _ _ _ _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
 theorem poleGe_zero (K : Noun → Prop) (P : Noun → Bell → Prop) : PoleGe lib pk K P 0 :=
   fun _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
+theorem mainGe_zero (K : Noun → Prop) (P : Noun → Bell → Prop) : MainGe lib pk K P 0 :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
 
 end
 
@@ -200,14 +213,14 @@ variable (lib : Lib) (hslam : SlamIsNock lib)
   {K : Noun → Prop} (hpk : ∀ cr, CorIn cr → K cr → PokeIs pk cr) (hKp : PokeKeeps pk K)
 include hslam hpk hKp
 
-theorem interp_call_le (m : Nat) : CallLe lib pk K (SkaModel.interp lib pk m) := by
+theorem interp_call_le (m : Nat) : CallLe lib pk K (SkaModel.interpH lib pk evalSane m) := by
   cases m with
-  | zero => intro _ _ _ _ _ _ _ h; simp [SkaModel.interp] at h
+  | zero => intro _ _ _ _ _ _ _ h; simp [SkaModel.interpH] at h
   | succ m =>
-    exact fun _ _ _ _ _ _ _ h => ⟨SkaModel.interp lib pk m, (interp_le lib hslam pk hpk hKp m).1, h⟩
+    exact fun _ _ _ _ _ _ _ h => ⟨SkaModel.interpH lib pk evalSane m, (interp_le lib hslam pk hpk hKp m).1, h⟩
 
 theorem top_val {k : Nat} {cr s f scry x : Noun} {r : Tone × Noun} (hc : CorIn cr) (hK : K cr)
-    (hr : Ev (fun m => (SkaModel.interp lib pk m).nok cr s f scry) r)
+    (hr : Ev (fun m => (SkaModel.interpH lib pk evalSane m).nok cr s f scry) r)
     (h : iterN k (topS cr s f scry) eval_top.battery = some x) : x = resN r ∧ CorIn r.2 := by
   obtain ⟨m, hm⟩ := hr.at
   obtain ⟨h1, h2⟩ := (interp_le lib hslam pk hpk hKp m).2 cr hc hK s f scry r hm
@@ -218,7 +231,7 @@ theorem top_val {k : Nat} {cr s f scry x : Noun} {r : Tone × Noun} (hc : CorIn 
 theorem blob_val {k : Nat} {cr : Noun} {regs : TreapMap mugF (Option Noun)} {trace : Trace} {b : Blob}
     {s : Straight (TreapMap mugF)} {params : List (Option Nat)} {scry x : Noun} {r : Tone × Noun}
     (hc : CorIn cr) (hK : K cr)
-    (hr : Ev (fun m => execBlob lib (SkaModel.interp lib pk m) s scry cr regs trace b params) r)
+    (hr : Ev (fun m => execBlobC lib evalSane (SkaModel.interpH lib pk evalSane m) s scry cr regs trace b params) r)
     (h : iterN k (blobS cr regs trace b s params scry) eval_blob.battery = some x) :
     x = resN r ∧ CorIn r.2 := by
   obtain ⟨m, hm⟩ := hr.at
@@ -229,7 +242,7 @@ theorem blob_val {k : Nat} {cr : Noun} {regs : TreapMap mugF (Option Noun)} {tra
 
 theorem pole_val {k : Nat} {cr : Noun} {pole : Pole} {regs : TreapMap mugF (Option Noun)} {trace : Trace}
     {scry x : Noun} {r : Tone × TreapMap mugF (Option Noun) × Trace × Noun} (hc : CorIn cr) (hK : K cr)
-    (hr : Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r)
+    (hr : Ev (fun m => execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole regs trace) r)
     (h : iterN k (poleS cr pole regs trace scry) eval_pole.battery = some x) :
     x = poleOutS r ∧ CorIn r.2.2.2 := by
   obtain ⟨m, hm⟩ := hr.at
@@ -244,11 +257,11 @@ end
 /-- The ends of `+eval-top`, run on a hypothesis under `hyb k`. -/
 macro "top_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
   (conv at $h:ident => { lhs; arg 3; unfold eval_top.battery }
-   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_hop, hyb_out, hyb0_blob, hyb0_out, $ts,*] at $h:ident))
+   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_main, hyb_hop, hyb_out, hyb0_blob, hyb0_main, hyb0_out, $ts,*] at $h:ident))
 
 /-- The same, on a hypothesis whose formula is already open. -/
 macro "hyb_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
-  simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_hop, hyb_out, hyb0_blob, hyb0_out, $ts,*] at $h:ident)
+  simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_main, hyb_hop, hyb_out, hyb0_blob, hyb0_main, hyb0_out, $ts,*] at $h:ident)
 
 theorem needOrd_this {n : NeedOrd} (h : ¬ n = NeedOrd.this) :
     ¬ C (A Tag.this) (A 0) = n.toNoun := by
@@ -262,7 +275,7 @@ theorem needOrd_this {n : NeedOrd} (h : ¬ n = NeedOrd.this) :
 /-- `+eval-pole`, run on a hypothesis under `hyb k`. -/
 macro "pole_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
   (conv at $h:ident => { lhs; arg 3; unfold eval_pole.battery }
-   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_hop, hyb_out, hyb0_blob, hyb0_out, Pole.toNoun,
+   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_main, hyb_hop, hyb_out, hyb0_blob, hyb0_main, hyb0_out, Pole.toNoun,
      Tag.caf, Tag.cal, Tag.nok, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal, Tag.cel,
      Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp, Tag.hce,
      Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm, $ts,*] at $h:ident))
@@ -275,19 +288,26 @@ theorem ev_of {α : Type} {g : Nat → Option α} {v : Option α} (m0 : Nat)
 
 /-- `+eval-blob`, run on a hypothesis under `hyb k`. -/
 macro "blob_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
+  (conv at $h:ident => { lhs; arg 3; unfold eval_blob.main }
+   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_main, hyb_hop, hyb_out,
+     hyb0_blob, hyb0_main, hyb0_out, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp,
+     Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, argsN, listNoun, hinN, $ts,*] at $h:ident))
+
+/-- The gate `+eval-blob`, run on a hypothesis under `hyb k`. -/
+macro "entry_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
   (conv at $h:ident => { lhs; arg 3; unfold eval_blob.battery }
-   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_hop, hyb_out,
-     hyb0_blob, hyb0_out, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp,
-     Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, argsN, listNoun, $ts,*] at $h:ident))
+   simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_main, hyb_hop, hyb_out,
+     hyb0_blob, hyb0_main, hyb0_out, $ts,*] at $h:ident))
 
 /-- The model of a block that ends in a jump, from the model of the jump. -/
 theorem ev_jump {lib : Lib} {O : Nat → Oracle Noun} {s : Straight (TreapMap mugF)} {scry cr : Noun}
     {regs : TreapMap mugF (Option Noun)} {trace : Trace} {fin : Termin} (j : Jmp)
-    (hx : ∀ m, execBlob lib (O m) s scry cr regs trace ⟨[], [], fin⟩ [] =
-      (HoonMap.get s.blocks j.there).bind fun b' => execBlob lib (O m) s scry cr regs trace b' j.args)
+    {hin : List Hin}
+    (hx : ∀ m, execBlobH lib (O m) s scry cr regs trace ⟨[], [], fin⟩ [] hin =
+      (HoonMap.get s.blocks j.there).bind fun b' => execBlobH lib (O m) s scry cr regs trace b' j.args hin)
     {b' : Blob} (e : HoonMap.get s.blocks j.there = some b') {r : Tone × Noun}
-    (hr : Ev (fun m => execBlob lib (O m) s scry cr regs trace b' j.args) r) :
-    ∃ r, Ev (fun m => execBlob lib (O m) s scry cr regs trace ⟨[], [], fin⟩ []) r :=
+    (hr : Ev (fun m => execBlobH lib (O m) s scry cr regs trace b' j.args hin) r) :
+    ∃ r, Ev (fun m => execBlobH lib (O m) s scry cr regs trace ⟨[], [], fin⟩ [] hin) r :=
   let ⟨m0, hm⟩ := hr
   ⟨r, m0, fun m hm' => (hx m).trans (by rw [e, Option.bind_some]; exact hm m hm')⟩
 
@@ -315,14 +335,14 @@ theorem top_step (k : Nat) (hB : BlobGe lib pk K P k) : TopGe lib pk K (k + 1) :
   have hl4 : slot? (read.layer2.axis / 4) (icore cr) = some layer4 := hc.2.1
   simp only [read.layer2.axis, icore, Nat.reduceDiv, nock_exec] at hl4
   rcases f with fa | ⟨fh, ft⟩
-  · exact ⟨(Tone.two [], cr), Ev.succ ⟨0, fun m _ => by simp [SkaModel.interp, topBody]⟩⟩
+  · exact ⟨(Tone.two [], cr), Ev.succ ⟨0, fun m _ => by simp [SkaModel.interpH, topBodyH]⟩⟩
   rcases isBare_cases (C fh ft) with ⟨rest, e⟩ | hb
   · simp only [Noun.cell.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
     by_cases hM : ∃ t, Mink lib scry [] s (C (A 11) (C (A Tag.bare) rest)) t
     · obtain ⟨t, n, hn⟩ := hM
       refine ⟨(t, cr), Ev.succ ⟨n, fun m hm => ?_⟩⟩
-      simp [SkaModel.interp, topBody, isBare, minkF_le lib scry hm _ _ _ _ hn]
+      simp [SkaModel.interpH, topBodyH, isBare, minkF_le lib scry hm _ _ _ _ hn]
     · exfalso
       have hn : nock (C mink.battery (C (C (C s (C (A 11) (C (A Tag.bare) rest))) scry) layer4))
           mink.battery = none := by
@@ -407,7 +427,7 @@ theorem top_step (k : Nat) (hB : BlobGe lib pk K P k) : TopGe lib pk K (k + 1) :
           have hs := hG.good _ _ _ _ _ _ hK (Or.inr ⟨s, _, rfl⟩) e1
           obtain ⟨r, m0, hm⟩ := hB cr' hc' hK' _ _ _ _ _ _ _ hs (hs _ _ e2) eB
           refine ⟨r, Ev.succ ⟨m0, fun m hm' => ?_⟩⟩
-          simp [SkaModel.interp, topBody, hb, e1, h1, h2, e2, hm m hm']
+          simp [SkaModel.interpH, topBodyH, hb, e1, h1, h2, e2, hm m hm']
 
 set_option maxHeartbeats 16000000 in
 /-- `+eval-pole` at depth `k + 1`: the ops that stay in the function from
@@ -423,9 +443,9 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
   have hl2 : slot? read.layer2.axis (icore cr) = some layer2 := hc.1
   have loc : ∀ (_ : nock (poleS cr pole regs trace scry) eval_pole.battery
       = (localPole lib scry pole regs trace).map (poleOut cr)),
-      (∀ m, execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace =
+      (∀ m, execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole regs trace =
         (localPole lib scry pole regs trace).map (fun r => (r.1, r.2.1, r.2.2, cr))) →
-      ∃ r, Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r := by
+      ∃ r, Ev (fun m => execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole regs trace) r := by
     intro e hx
     have h1 := iterN_sound _ _ _ x h
     rw [e] at h1
@@ -433,10 +453,10 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
     exact ⟨_, 0, fun m _ => (hx m).trans (by rw [h2]; rfl)⟩
   -- the plain call that `%caf`, `%cam`, `%csf`, `%csm` run
   have plain : ∀ pole', (∀ a, poleBell pole' = some a → P cr a) →
-      (∀ m, execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace =
-        execPole lib (SkaModel.interp lib pk m) scry cr pole' regs trace) →
+      (∀ m, execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole regs trace =
+        execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole' regs trace) →
       iterN k (poleS cr pole' regs trace scry) eval_pole.battery = some x →
-      ∃ r, Ev (fun m => execPole lib (SkaModel.interp lib pk m) scry cr pole regs trace) r := by
+      ∃ r, Ev (fun m => execPole lib (SkaModel.interpH lib pk evalSane m) scry cr pole regs trace) r := by
     intro pole' hb' hx e
     obtain ⟨r, m0, hm⟩ := hP cr hc hK pole' regs trace scry x hb' e
     exact ⟨r, m0, fun m hm' => (hx m).trans (hm m hm')⟩
@@ -535,7 +555,7 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
       apply ev_of (m0 + 1)
       · intro m hm'
         obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-        simp only [execPole, e2, Option.bind_some, SkaModel.interp, callBody, e1, execEntry, e3,
+        simp only [execPole, e2, Option.bind_some, SkaModel.interpH, callBodyH, e1, execEntryH, e3,
           hm m' (by omega)]
         exact rfl
       · cases ton <;> simp [afterCall]
@@ -585,7 +605,7 @@ theorem pole_step (k : Nat) (hB : BlobGe lib pk K P k) (hT : TopGe lib pk K k)
       apply ev_of (m0 + 1)
       · intro m hm'
         obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-        simp only [execPole, e2, Option.bind_some, SkaModel.interp, callBody, e1, execEntry, e3,
+        simp only [execPole, e2, Option.bind_some, SkaModel.interpH, callBodyH, e1, execEntryH, e3,
           hm m' (by omega)]
         exact rfl
       · cases ton <;> simp [afterCall]
@@ -608,15 +628,15 @@ macro "jump_tac" j:term "," ts:Lean.Parser.Tactic.simpLemma,* : tactic => `(tact
   | some b' =>
     rw [e5] at hg; simp only [unitNoun] at hg
     generalize hbn : b'.toNoun = bn at hg
-    cases eB : iterN k (blobS cr regs trace b' s ($j).args scry) eval_blob.battery with
+    cases eB : iterN k (mainS cr regs trace b' s ($j).args scry hin) eval_blob.main with
     | none =>
       exfalso
-      simp only [blobS, hbn, argsN] at eB
+      simp only [mainS, blobS, hbn, argsN, hinN] at eB
       blob_simp_at h' [Blob.toNoun, Termin.toNoun, Jmp.toNoun, hrd, read_arm, hrm, hl2, hl1,
         by.arm_at, by_arm, by.got.arm_at, got_arm, got_gate layer2 hnd _ _ _ hg, eB, $ts,*]
     | some y =>
-      obtain ⟨r, hr⟩ := hB cr hc hK regs trace b' s ($j).args scry y hs (hs _ _ e5) eB
-      exact ev_jump $j (fun m => by rw [execBlob]; simp [$ts,*]) e5 hr))
+      obtain ⟨r, hr⟩ := hM cr hc hK regs trace b' s ($j).args scry hin y hs (hs _ _ e5) eB
+      exact ev_jump $j (fun m => by rw [execBlobH]; simp [$ts,*]) e5 hr))
 
 set_option hygiene false in
 /-- A register read at the end of a block that crashes. -/
@@ -625,14 +645,19 @@ macro "read_crash" ts:Lean.Parser.Tactic.simpLemma,* : tactic => `(tactic| (
   blob_simp_at h' [Blob.toNoun, Termin.toNoun, Jmp.toNoun, hrd, read_arm, hrm, $ts,*]))
 
 set_option maxHeartbeats 16000000 in
-/-- `+eval-blob` at depth `k + 1`: the passing of the parameters, the ops by
-`+eval-pole` at depth `k`, the jumps through the gate `hop` and the calls at
-the end by `+eval-blob` at depth `k`. -/
-theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k) :
-    BlobGe lib pk K P (k + 1) := by
-  intro cr hc hK regs trace b s params scry x hs hb h
+/-- The loop of `+eval-blob` at depth `k + 1`: the passing of the parameters, the open hints by
+`+eval-pair`, the ops by `+eval-pole` at depth `k`, the jumps through the gate `hop` by the loop at
+depth `k`, and the calls at the end, with no hint open, by `+eval-blob` at depth `k`. -/
+theorem main_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k)
+    (hM : MainGe lib pk K P k) : MainGe lib pk K P (k + 1) := by
+  intro cr hc hK regs trace b s params scry hin x hs hb h
   have h' := iterN_succ_hyb h
+  simp only [mainS, blobS] at h'
   have hpi := evalPoleIn_icore hc
+  have hpair := eval_pair_gate (icore cr) hpi
+  have hpat := eval_pair_at cr
+  simp only [eval_pair.axis, icore, nock_exec] at hpat
+  simp only [icore, hinN] at hpair
   obtain ⟨hmv, hrd, hst, hrc⟩ := hpi
   have hrm := read_model (icore cr) hrc
   have hl1 := slot_tail_of hc.1 layer2_layer1
@@ -659,37 +684,45 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
         blob_simp_at h' [Blob.toNoun, hp2, eval_pass_arm]
     | some regs' =>
     rw [e1, Option.map_some] at hp2
-    cases eB : iterN k (blobS cr regs' trace ⟨[], bbody, bfin⟩ s [] scry) eval_blob.battery with
+    cases eB : iterN k (mainS cr regs' trace ⟨[], bbody, bfin⟩ s [] scry hin) eval_blob.main with
     | none =>
       exfalso
-      simp only [blobS, Blob.toNoun, argsN, listNoun] at eB
+      simp only [mainS, blobS, Blob.toNoun, argsN, listNoun, hinN] at eB
       rcases params with _ | ⟨p0, ps⟩ <;> rcases bpar with _ | ⟨q0, qs⟩
       · simp at hp
       all_goals
         simp only [argsN, parN, listNoun] at hp2
         blob_simp_at h' [Blob.toNoun, hp2, eval_pass_arm, eB]
     | some y =>
-      obtain ⟨r, m0, hm⟩ := hB cr hc hK regs' trace ⟨[], bbody, bfin⟩ s [] scry y hs ⟨hb.1, hb.2⟩ eB
+      obtain ⟨r, m0, hm⟩ := hM cr hc hK regs' trace ⟨[], bbody, bfin⟩ s [] scry hin y hs ⟨hb.1, hb.2⟩ eB
       refine ⟨r, m0, fun m hm' => ?_⟩
       dsimp only
-      rw [execBlob, ite_eq_left hp]
+      rw [execBlobH, ite_eq_left hp]
       simp [e1, hm m hm']
   have hp' : params = [] ∧ bpar = [] := by simpa using hp
   obtain ⟨rfl, rfl⟩ := hp'
   cases bbody with
   | cons p rest =>
+    have hpr := hpair p hin regs
+    cases e0 : evalPair p hin regs with
+    | none =>
+      exfalso
+      rw [e0] at hpr
+      blob_simp_at h' [Blob.toNoun, hpat, eval_pair_arm, hpr]
+    | some hin' =>
+    rw [e0, Option.map_some] at hpr
     cases eP : iterN k (poleS cr p regs trace scry) eval_pole.battery with
     | none =>
       exfalso
       simp only [poleS] at eP
-      blob_simp_at h' [Blob.toNoun, eP, eval_pole.arm]
+      blob_simp_at h' [Blob.toNoun, hpat, eval_pair_arm, hpr, eP, eval_pole.arm]
     | some y =>
     obtain ⟨r1, hr1⟩ := hP cr hc hK p regs trace scry y
       (fun a ha => (hb.1 p List.mem_cons_self).1 a ha) eP
     obtain ⟨rfl, hc1⟩ := pole_val lib hslam pk hpk hG.keep hc hK hr1 eP
     obtain ⟨m1, hm1⟩ := hr1
     obtain ⟨ton, regs', trace', cr'⟩ := r1
-    have hOK := interp_keeps lib (hG.keepsFrom cr) m1
+    have hOK := interpH_keeps lib (hG.keepsFrom cr) evalSane m1
     obtain ⟨hK1, hP1⟩ : K cr' ∧ ∀ a, P cr a → P cr' a :=
       execPole_state (r := (ton, regs', trace', cr')) (fun st => K st ∧ ∀ a, P cr a → P st a)
         ⟨hK, fun _ h => h⟩ (fun _ _ _ _ _ _ h => hOK.call _ _ _ _ _ _ _ _ ⟨hK, fun _ h => h⟩ h)
@@ -697,37 +730,41 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     simp only [poleS, poleOutS] at eP
     cases ton with
     | zero q =>
-      cases eB : iterN k (blobS cr' regs' trace' ⟨[], rest, bfin⟩ s [] scry) eval_blob.battery with
+      cases eB : iterN k (mainS cr' regs' trace' ⟨[], rest, bfin⟩ s [] scry hin') eval_blob.main with
       | none =>
         exfalso
-        simp only [blobS, Blob.toNoun, argsN, listNoun] at eB
-        blob_simp_at h' [Blob.toNoun, eP, eval_pole.arm, Tone.toNoun, eB]
+        simp only [mainS, blobS, Blob.toNoun, argsN, listNoun, hinN] at eB
+        blob_simp_at h' [Blob.toNoun, hpat, eval_pair_arm, hpr, eP, eval_pole.arm, Tone.toNoun, eB]
       | some y2 =>
-        obtain ⟨r, m0, hm⟩ := hB cr' hc1 hK1 regs' trace' ⟨[], rest, bfin⟩ s [] scry y2 (hs.mono hP1)
+        obtain ⟨r, m0, hm⟩ := hM cr' hc1 hK1 regs' trace' ⟨[], rest, bfin⟩ s [] scry hin' y2 (hs.mono hP1)
           (BlobDire.mono hP1 (b := ⟨[], rest, bfin⟩)
             ⟨fun q hq => hb.1 q (List.mem_cons_of_mem _ hq), hb.2⟩) eB
         refine ⟨r, max m0 m1, fun m hm' => ?_⟩
         dsimp only
-        rw [execBlob]
-        simp [hm1 m (by omega), hm m (by omega)]
+        rw [execBlobH]
+        simp [e0, hm1 m (by omega), hm m (by omega)]
     | one q =>
       refine ⟨(Tone.one q, cr'), m1, fun m hm' => ?_⟩
       dsimp only
-      rw [execBlob]
-      simp [hm1 m hm']
+      rw [execBlobH]
+      simp [e0, hm1 m hm']
     | two q =>
       refine ⟨(Tone.two q, cr'), m1, fun m hm' => ?_⟩
       dsimp only
-      rw [execBlob]
-      simp [hm1 m hm']
+      rw [execBlobH]
+      simp [e0, hm1 m hm']
   | nil =>
   cases bfin with
-  | bom o => exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlob]; simp⟩
+  | bom o => exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlobH]; simp⟩
   | hop t => jump_tac t,
   | don sr =>
+    rcases hin with _ | ⟨h0, ht⟩
+    rotate_left
+    · exfalso
+      blob_simp_at h' [Blob.toNoun, Termin.toNoun]
     cases e1 : SkaModel.read sr regs with
     | none => read_crash e1
-    | some v => exact ⟨(Tone.zero v, cr), 0, fun m _ => by dsimp only; rw [execBlob]; simp [e1]⟩
+    | some v => exact ⟨(Tone.zero v, cr), 0, fun m _ => by dsimp only; rw [execBlobH]; simp [e1]⟩
   | lti n sr z o =>
     cases e1 : SkaModel.read sr regs with
     | none => read_crash e1
@@ -771,29 +808,33 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     rcases v with (_ | _ | j) | ⟨v1, v2⟩
     · jump_tac z, e1
     · jump_tac o, e1
-    · exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlob]; simp [e1]⟩
-    · exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlob]; simp [e1]⟩
+    · exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlobH]; simp [e1]⟩
+    · exact ⟨(Tone.two trace, cr), 0, fun m _ => by dsimp only; rw [execBlobH]; simp [e1]⟩
   | jmf a v n =>
     blob_simp_at h' [Blob.toNoun, Termin.toNoun]
-    obtain ⟨r, m0, hm⟩ := hB cr hc hK regs trace ⟨[], [], Termin.jmp a v⟩ s [] scry x hs
+    obtain ⟨r, m0, hm⟩ := hM cr hc hK regs trace ⟨[], [], Termin.jmp a v⟩ s [] scry hin x hs
       ⟨fun _ h => absurd h List.not_mem_nil, fun a' h => hb.2 a' h⟩
-      (by simpa [blobS, Blob.toNoun, Termin.toNoun, Tag.jmp, argsN, listNoun] using h')
+      (by simpa [mainS, blobS, Blob.toNoun, Termin.toNoun, Tag.jmp, argsN, listNoun, hinN] using h')
     refine ⟨r, m0, fun m hm' => (Eq.trans ?_ (hm m hm'))⟩
     dsimp only
-    conv => { lhs; rw [execBlob] }
-    conv => { rhs; rw [execBlob] }
+    conv => { lhs; rw [execBlobH] }
+    conv => { rhs; rw [execBlobH] }
     simp
   | jsf a sr n =>
     blob_simp_at h' [Blob.toNoun, Termin.toNoun]
-    obtain ⟨r, m0, hm⟩ := hB cr hc hK regs trace ⟨[], [], Termin.jsp a sr⟩ s [] scry x hs
+    obtain ⟨r, m0, hm⟩ := hM cr hc hK regs trace ⟨[], [], Termin.jsp a sr⟩ s [] scry hin x hs
       ⟨fun _ h => absurd h List.not_mem_nil, fun a' h => hb.2 a' h⟩
-      (by simpa [blobS, Blob.toNoun, Termin.toNoun, Tag.jsp, argsN, listNoun] using h')
+      (by simpa [mainS, blobS, Blob.toNoun, Termin.toNoun, Tag.jsp, argsN, listNoun, hinN] using h')
     refine ⟨r, m0, fun m hm' => (Eq.trans ?_ (hm m hm'))⟩
     dsimp only
-    conv => { lhs; rw [execBlob] }
-    conv => { rhs; rw [execBlob] }
+    conv => { lhs; rw [execBlobH] }
+    conv => { rhs; rw [execBlobH] }
     simp
   | jmp a v =>
+    rcases hin with _ | ⟨h0, ht⟩
+    rotate_left
+    · exfalso
+      blob_simp_at h' [Blob.toNoun, Termin.toNoun]
     rcases pokeW_dire (hpk cr hc hK) k a false (hG.answered cr a false hK (hb.2 a rfl)) with
       hw | ⟨p, cr', e1, hw⟩
     · exfalso
@@ -809,7 +850,7 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
     · hyb_simp_at h' []
     rotate_left
     · hyb_simp_at h' [Tag.ir, Tag.drop]
-    have hloop := eval_blob_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun
+    have hloop := eval_blob_loop cr' hc' (SkaModel.Prod.toNoun (SkaModel.Prod.ir b c new)) a.toNoun (A 0)
       regs (listNoun Frame.toNoun trace) s.toNoun scry v 0 HoonMap.empty
     simp only [SkaModel.Prod.toNoun, Tag.ir, Tag.jmp, icore, HoonMap.toNoun_empty, Straight.toNoun]
       at hloop
@@ -841,9 +882,13 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
       refine ⟨r, m0 + 1, fun m hm' => ?_⟩
       obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
       dsimp only
-      rw [execBlob]
-      simp [e2, SkaModel.interp, callBody, e1, execEntry, e3, hm m' (by omega)]
+      rw [execBlobH]
+      simp [e2, SkaModel.interpH, callBodyH, e1, execEntryH, e3, hm m' (by omega)]
   | jsp a sr =>
+    rcases hin with _ | ⟨h0, ht⟩
+    rotate_left
+    · exfalso
+      blob_simp_at h' [Blob.toNoun, Termin.toNoun]
     rcases pokeW_dire (hpk cr hc hK) k a true (hG.answered cr a true hK (hb.2 a rfl)) with
       hw | ⟨p, cr', e1, hw⟩
     · exfalso
@@ -890,25 +935,56 @@ theorem blob_step (k : Nat) (hP : PoleGe lib pk K P k) (hB : BlobGe lib pk K P k
       refine ⟨r, m0 + 1, fun m hm' => ?_⟩
       obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
       dsimp only
-      rw [execBlob]
-      simp [e2, SkaModel.interp, callBody, e1, execEntry, e3, hm m' (by omega)]
+      rw [execBlobH]
+      simp [e2, SkaModel.interpH, callBodyH, e1, execEntryH, e3, hm m' (by omega)]
 
+
+set_option maxHeartbeats 4000000 in
+/-- The gate `+eval-blob` at depth `k + 1`: the check of the function by `+eval-sane`, from `nock`, then
+the loop at depth `k` with no hint open. -/
+theorem blob_step (k : Nat) (hM : MainGe lib pk K P k) : BlobGe lib pk K P (k + 1) := by
+  intro cr hc hK regs trace b s params scry x hs hb h
+  have h' := iterN_succ_hyb h
+  simp only [blobS] at h'
+  have hsn := eval_sane_gate (icore cr) (saneIn_icore hc) s
+  simp only [icore, Straight.toNoun] at hsn
+  cases e : evalSaneM s with
+  | none =>
+    exfalso
+    rw [e] at hsn
+    entry_simp_at h' [Straight.toNoun, eval_sane_arm, hsn]
+  | some a =>
+    rw [e] at hsn
+    cases a with
+    | false =>
+      exfalso
+      entry_simp_at h' [Straight.toNoun, eval_sane_arm, hsn, loob]
+    | true =>
+      cases eB : iterN k (mainS cr regs trace b s params scry []) eval_blob.main with
+      | none =>
+        exfalso
+        simp only [mainS, blobS, Straight.toNoun, hinN, listNoun] at eB
+        entry_simp_at h' [Straight.toNoun, eval_sane_arm, hsn, loob, eB]
+      | some y =>
+        obtain ⟨r, m0, hm⟩ := hM cr hc hK regs trace b s params scry [] y hs hb eB
+        refine ⟨r, m0, fun m hm' => ?_⟩
+        simp [execBlobC, evalSane, e, hm m hm']
 
 /-- At every depth of calls, what the pill's `+eval-top`, `+eval-blob` and
 `+eval-pole` return, the model returns from some level on. -/
-theorem interp_ge : ∀ k, TopGe lib pk K k ∧ BlobGe lib pk K P k ∧ PoleGe lib pk K P k
-  | 0 => ⟨topGe_zero lib pk K, blobGe_zero lib pk K P, poleGe_zero lib pk K P⟩
+theorem interp_ge : ∀ k, TopGe lib pk K k ∧ BlobGe lib pk K P k ∧ PoleGe lib pk K P k ∧ MainGe lib pk K P k
+  | 0 => ⟨topGe_zero lib pk K, blobGe_zero lib pk K P, poleGe_zero lib pk K P, mainGe_zero lib pk K P⟩
   | k + 1 =>
-    let ⟨hT, hB, hP⟩ := interp_ge k
-    ⟨top_step lib hslam pk hpk hG k hB, blob_step lib hslam pk hpk hG k hP hB,
-      pole_step lib hslam pk hpk hG k hB hT hP⟩
+    let ⟨hT, hB, hP, hM⟩ := interp_ge k
+    ⟨top_step lib hslam pk hpk hG k hB, blob_step lib hslam pk hpk hG k hM,
+      pole_step lib hslam pk hpk hG k hB hT hP, main_step lib hslam pk hpk hG k hP hB hM⟩
 
 /-- What the pill's `+eval-top` returns, slammed on `[[s f] gul]` in the
 interpreter core over a compiler's core `cr` that keeps layers 2 and 4 and has
 the invariant `K`, is a tone and a core that the model's `EvalTop` says. -/
 theorem eval_top_to_model (cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul x : Noun)
     (h : nock (topS cr s f gul) eval_top.battery = some x) :
-    ∃ ton cr', x = C ton.toNoun cr' ∧ EvalTop lib pk cr s f gul ton cr' ∧ CorIn cr' := by
+    ∃ ton cr', x = C ton.toNoun cr' ∧ EvalTopH lib pk evalSane cr s f gul ton cr' ∧ CorIn cr' := by
   obtain ⟨k, hk⟩ := iterN_complete h
   obtain ⟨r, hr⟩ := (interp_ge lib hslam pk hpk hG k).1 cr hc hK s f gul x hk
   obtain ⟨rfl, hc'⟩ := top_val lib hslam pk hpk hG.keep hc hK hr hk

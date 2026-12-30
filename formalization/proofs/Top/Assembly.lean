@@ -341,18 +341,18 @@ theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) {K : Noun → Prop}
     obtain ⟨cr, rfl, hc, hr, hK⟩ := ih
     obtain ⟨t, cr', -, rfl, he⟩ := (top_iff lib hslam pk hpk hG ob cr hc hK s f gul ton core').1 ht
     exact ⟨cr', rfl, (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' he).2,
-      ReachI.top hr he, (evalTop_tr lib hG hK he).1⟩
+      ReachI.top hr (evalTopH_evalTop he), (evalTop_tr lib hG hK (evalTopH_evalTop he)).1⟩
   | @run c s f gul toon core' _ hrun ih =>
     obtain ⟨ton, c1, ht, hm'⟩ := hrun
     obtain ⟨cr, rfl, hc, hr, hK⟩ := ih
     obtain ⟨t1, cr1, rfl, rfl, he1⟩ := (top_iff lib hslam pk hpk hG ob cr hc hK s f gul ton c1).1 ht
     have hc1 := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t1 cr1 he1).2
-    have hr1 := ReachI.top hr he1
-    obtain ⟨hK1, -, htr⟩ := evalTop_tr lib hG hK he1
+    have hr1 := ReachI.top hr (evalTopH_evalTop he1)
+    obtain ⟨hK1, -, htr⟩ := evalTop_tr lib hG hK (evalTopH_evalTop he1)
     obtain ⟨tn, cr', k, -, rfl, he⟩ :=
       (mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad ob cr1 hc1 hK1 t1 htr toon core').1 hm'
     exact ⟨cr', rfl, (eval_mook_le lib hslam pk hpk hG hrb hst hm hlist hmsg cr1 hc1 hK1 k t1 _ he).2,
-      ReachI.mook hr1 he, evalMook_keeps lib hG.keep hK1 he⟩
+      ReachI.mook hr1 (evalMookH_evalMook he), evalMook_keeps lib hG.keep hK1 (evalMookH_evalMook he)⟩
 
 end
 
@@ -362,9 +362,18 @@ section
 variable {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
   {InvC : Noun → Prop}
 
-/-- Every hypothesis of the assembly, in one place. -/
+/-- Every hypothesis of the assembly, in one place.
+
+`checks` is the one that is NOT proved (`proofs/Top/Full.lean`): no assertion of the interpreter fires on
+the code of the compiler, at the states the pill's core reaches (`SkaModel.ChecksPass`,
+`proofs/Sound/Interpreter/Checked.lean`).  The pill's `+eval-top` is the model with the assertions
+(`EvalTopH`, by `top_iff`), and the theorems about the meaning of the code are about the model without them
+(`EvalTop`).  From the pill to the meaning the assertions only take runs away (`evalTopH_evalTop`,
+`runIH_runI`, proved); from the meaning to the pill (`NockEquivalence` forward, `MockEquivalence` forward)
+they must not fire, which is `checks`. -/
 structure Premises (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
     (InvC : Noun → Prop) : Prop where
+  checks : ChecksPass lib pk evalSane (ReachI lib pk cor)
   pokeModel : PokeModel pk
   contract : Contract lib pk InvC
   halting : Halting pk InvC
@@ -388,12 +397,13 @@ theorem nockEquivalence_of (g : Premises lib pk InvC) : Ska.NockEquivalence := b
   · intro hA
     obtain ⟨st', he⟩ :=
       top_of_nock_reach lib g.contract g.halting g.invKept (gul := gul) g.invStart hr' hA
-    exact ⟨_, (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f gul _ _).2 ⟨_, st', rfl, rfl, he⟩⟩
+    exact ⟨_, (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f gul _ _).2
+      ⟨_, st', rfl, rfl, g.checks.top _ _ _ _ _ _ hr' he⟩⟩
   · rintro ⟨c', ht⟩
     obtain ⟨t, cr', ht0, -, he⟩ := (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f (A 0) _ _).1 ht
     have e : t = Tone.zero p := tone_toNoun_inj (b := Tone.zero p) ht0.symm
     subst e
-    exact nock_of_top_reach lib g.contract g.invKept g.invStart hr' he
+    exact nock_of_top_reach lib g.contract g.invKept g.invStart hr' (evalTopH_evalTop he)
 
 /-- `MockEquivalence` from `+mock` to the interpreter. -/
 theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
@@ -413,7 +423,7 @@ theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : No
     s f gul toon).1 hm
   obtain ⟨st'', hrun⟩ := run_of_mock_reach lib g.contract g.halting g.invKept g.invStart hr' ht
   exact ⟨_, (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).2
-    ⟨t, st'', rfl, rfl, hrun⟩⟩
+    ⟨t, st'', rfl, rfl, g.checks.run _ _ _ _ _ _ hr' hrun⟩⟩
 
 /-- `MockEquivalence` from the interpreter to `+mock`. -/
 theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
@@ -431,7 +441,7 @@ theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' :
   subst e0
   obtain ⟨tn, cr'', rfl, rfl, hR⟩ :=
     (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).1 hrun
-  have hM := mock_of_run_reach lib g.contract g.invKept g.invStart hr' hR
+  have hM := mock_of_run_reach lib g.contract g.invKept g.invStart hr' (runIH_runI hR)
   exact (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4 s f gul _).2 ⟨tn, rfl, hM⟩
 
 theorem mockEquivalence_of (g : Premises lib pk InvC) : Ska.MockEquivalence :=
