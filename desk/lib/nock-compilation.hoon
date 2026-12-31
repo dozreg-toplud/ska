@@ -1526,14 +1526,16 @@
 ::  A finished function as the persistent memo keeps it, for +git to find
 ::  and the analysis to use in place of its own: without its callees, which
 ::  are final too and memoized with it, and with the subject of its identity
-::  masked down to .indi, all that +git reads of it. The rest of the state
-::  keeps the function's bell and nomm (.code) and the bells it calls
-::  (.calls); nothing keeps the whole subject it was found with.
+::  masked down to .seek, all that +git reads of it: what the subject had
+::  where the function sought a formula, so that a later subject with the
+::  same nouns there is given the function. The rest of the state keeps
+::  the function's bell and nomm (.code) and the bells it calls (.calls);
+::  nothing keeps the whole subject it was found with.
 ::
 ++  memo-final-entry
   |=  [id=identity d=datum]
   ^-  [identity datum]
-  [[(app:ca indi.d more.id) fol.id] d(callees ~)]
+  [[(app:ca seek.d more.id) fol.id] d(callees ~)]
 ::  Match a bell against registered cores: look for its formula in the battery
 ::  of a core template that its subject fits. Produces the ring of the arm.
 ::
