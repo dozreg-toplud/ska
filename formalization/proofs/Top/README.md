@@ -102,8 +102,11 @@ The pill's interpreter also asserts what the runtime takes for granted of the co
 assertions (`interpH`, `proofs/Sound/Interpreter/Checked.lean`) is what the pill's Nock computes. An assertion
 only takes runs away, so the direction from the interpreter to Nock and to `+mock` is proved as before. The
 other direction needs that no assertion fires on the code of the compiler. That is the hypothesis
-`Top.PillChecks`, of which one part is left (`proofs/Sound/Interpreter/ChecksParts.lean`). `pair`: on the path
-that runs, the hints pair up. It is not proved. Four more statements of that kind are theorems. One is
+`Top.PillChecks`, of which one part is left, `pair`. That the hints pair up on the path that runs
+(`PairPass`, `proofs/Sound/Interpreter/ChecksParts.lean`) is derived from a statement about code
+(`pairPass_of_code`, `proofs/Sound/Interpreter/PairOf.lean`): block `0` of the code that a poke answers with is
+`Safe` at the empty stack of open hints, the static bracket. The field `pair` is that statement, and it is not
+proved. Four more statements about the assertions are theorems. One is
 `cluePass_pill` (`proofs/Link/State/ClueCore.lean`): on the path that runs, the clue register of `%hdp`, `%hde`
 and `%htp` holds a value. It follows from a statement with no run in it (`ClueCode`, `cluePass_of_code`,
 `proofs/Sound/Interpreter/ClueOf.lean`): the clue register is a real read of its op, and every real read on every

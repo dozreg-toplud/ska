@@ -14,6 +14,7 @@ import proofs.Link.Interpreter.SaneOf
 import proofs.Link.State.SaneCore
 import proofs.Link.State.ArityCore
 import proofs.Link.State.ClueCore
+import proofs.Sound.Interpreter.PairOf
 
 /-!
 # The final theorem, up to the assertions of the interpreter: `ska_full_of_checksPass`
@@ -55,8 +56,10 @@ blocks to blocks with the static invariant of the check (`switchChains_sane`,
 and a later `%dire` of the callee answers with code of the same need.  Of (b) the clue registers are a theorem
 too, `cluePass_pill` (`proofs/Link/State/ClueCore.lean`): the clue register of an op is one of its real reads,
 and every real read on every path from the entry of the code finds a value (`Opt.ReadsOK`).  What is left of (b)
-is the one field `pair` of `PillChecks`, the pairing: it needs an invariant of the open hints through `+run`,
-`finish` and every pass of the optimizer.
+is the pairing.  It is reduced to a statement about code: `pairPass_pill` derives it from the static bracket
+`SkaModel.PairCode` (`proofs/Sound/Interpreter/PairOf.lean`), which is the one field `pair` of `PillChecks`.  The
+bracket is not proved: it needs an invariant of the open hints through `+run`, the finish and every pass of the
+optimizer.
 
 ## The steps
 
@@ -111,16 +114,43 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
-/-- **The hypothesis in its parts**, of which one is left.  It is about the path that runs
-(`proofs/Sound/Interpreter/ChecksParts.lean`): the hints pair up there (`pair`).  It is not proved.  Four more
+/-- **The hypothesis in its parts**, of which one is left, `pair`.  It is a statement about code, with no run of
+the interpreter in it: block `0` of the code that a `%dire` or `%full` poke answers with, at a core with the
+invariant `CoreInvariantA` (which every core has that a run reaches), is `Safe` at the empty stack of open hints
+(`SkaModel.PairCode`, `proofs/Sound/Interpreter/PairOf.lean`).  `Safe bl o h` is the static bracket: the ops of
+the block `o` step the stack `h` by `evalPairN` (a prologue pushes, an epilogue pops the entry of its kind and
+tag), the stack behind them is empty if the block ends the activation, and every block it may jump to is `Safe`
+at that stack.  It is not proved.  That the hints pair up on the path that runs (`PairPass`) follows from it:
+`pairPass_pill`.  Four more
 parts of `ChecksPass` are theorems and are no fields here: the code that a poke answers with passes `+eval-sane`
 (`saneCode_of`, `proofs/Link/State/SaneCore.lean`), the clue registers of `%hdp`, `%hde` and `%htp` hold values
 where they are read (`cluePass_pill`, `proofs/Link/State/ClueCore.lean`), every call of the code passes as many
 arguments as its callee takes (`arityPass_pill`, `proofs/Link/State/ArityCore.lean`), and a `%meaf` frame that
 `+eval-mook` renders holds as many arguments as its arm takes (`framePass_pill`, the same file). -/
 structure PillChecks : Prop where
-  pair : PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
-    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
+  pair : PairCode (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) CoreInvariantA
+
+/-- **The part of the pairing from the static bracket** (`pairPass_of_code`): on the path that runs, every
+epilogue closes the innermost open prologue of its kind and tag, and no hint is open where an activation ends. -/
+theorem pairPass_pill (h : PairCode (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) CoreInvariantA) :
+    PairPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+      (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+        Pill.cor) :=
+  pairPass_of_code Glue.libP coreInvariantA_keep
+    (reachI_keeps Glue.libP coreInvariantA_keep (fun _ _ _ _ _ hI hp => coreInvariantA_fast hI hp)
+      coreInvariantA_start)
+    h
+
+/-- **Sane code from the static invariant**: where the code that a poke answers with has `Opt.SaneInv`
+(`proofs/Sound/Optimizer/SaneInv.lean`), it passes `+eval-sane` (`evalSane_of_inv`).  What is missing for the part
+`sane` of `PillChecks` is the premise at the model of the poke and `CoreInvariant`: the output of `+optimize` has
+`SaneInv`. -/
+theorem saneCode_of_inv {σ : Type} {poke : σ → Ovum → Option (Prod (Compiler.TreapMap Hoon.mugF) × σ)}
+    {K : σ → Prop}
+    (h : ∀ st ov b c n st', K st → poke st ov = some (Prod.ir b c n, st') → Opt.SaneInv c.nargs c.blocks) :
+    SaneCode poke Compiler.evalSane K :=
+  ⟨fun st a m b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e),
+   fun st s f b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e)⟩
 
 /-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariantS` (`coreInvariantS_keep`,
 `coreInvariantS_fast`), so every core that the model reaches has it (`reachI_keeps`), the code that a poke
@@ -131,7 +161,7 @@ theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
   checksPass_of_parts Glue.libP coreInvariantS_keep
     (reachI_keeps Glue.libP coreInvariantS_keep (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp)
       coreInvariantS_start)
-    h.pair cluePass_pill arityPass_pill framePass_pill saneCode_of
+    (pairPass_pill h.pair) cluePass_pill arityPass_pill framePass_pill saneCode_of
 
 end Formalization.Top
 
