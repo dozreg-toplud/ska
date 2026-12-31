@@ -1429,10 +1429,16 @@
 ::  for the cores u3n registers and feeds them through the %fast ovum, and
 ::  registers the ones made here from the clues %ir carries back.
 ::
+::  A core is registered by its battery, which is a cell, known whole; and
+::  a root core is known whole.  A template of another shape is not
+::  registered, and the code of its hint is compiled as code that is not
+::  jetted: a %fast hint runs on any noun, and u3n registers a core whose
+::  battery is an atom.
+::
 ++  register-template
   |=  [pax=path tem=sock clue=* reg=regs]
   ^-  regs
-  ?>  ?=(^ tem)
+  ?@  tem  reg
   =.  tem
     ::  Normalize the sock for better matches. Denormalization is needed during
     ::  the analysis, not in between
@@ -1451,13 +1457,13 @@
   ::
   ?:  (~(has ju core.reg) pax tem)  reg
   =/  batt=sock  (hed:so tem)
-  ?>  &(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))
+  ?.  &(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))  reg
+  ?:  &(?=([* ~] pax) !(all:ca cape.tem))  reg
   =.  new.reg   [[pax tem clue] new.reg]
   =.  core.reg  (~(put ju core.reg) pax tem)
   =.  arms.reg  (index-arms data.batt pax arms.reg)
   ?.  ?=([* ~] pax)
     reg(batt (~(put ju batt.reg) data.batt pax))
-  ?>  (all:ca cape.tem)
   reg(root (~(put ju root.reg) data.tem pax))
 ::  Put the battery `batt` and its subformulas (if present) into `arms`
 ::
