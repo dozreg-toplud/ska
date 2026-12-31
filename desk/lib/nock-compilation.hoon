@@ -2905,7 +2905,13 @@
   ::  the jet is what runs for the arm, and it does not take every sample
   ::  the arm's Hoon returns on.  On a sample the arm does not take, or
   ::  with a product too large (+ev-safe), the run fails: the arm's Hoon
-  ::  would crash, not return, or spend the fuel of the try
+  ::  would crash, not return, or spend the fuel of the try.
+  ::
+  ::  At +mink and +mock the run fails too.  Their Hoon interprets Nock
+  ::  that is given as data, so a hint in it has no effect and a jet in
+  ::  it does not run; their jets in vere run it as Nock.  The other
+  ::  ways into the virtual interpreter (+monk, +mack, +mong, +mole,
+  ::  +mule, +mure, +mute, +soft, +mook) all call +mink
   ::
   ++  jet
     |=  [core=ev-val arm=@ st=ev-st]
@@ -2917,8 +2923,12 @@
     =/  bat=*  -.z
     =/  zst=ev-st  +.z
     ?@  bat  [%| fel.zst]
-    =/  paz=(list path)
-      (skim ~(tap in (~(get ju batt.reg) bat)) |=(p=path (pure p arm)))
+    =/  all=(list path)  ~(tap in (~(get ju batt.reg) bat))
+    ?:  %+  lien  all
+        |=  p=path
+        &(?=(^ p) ?=(?(%mink %mock) i.p) (~(has in hot) [p arm]))
+      [%& fel.zst]
+    =/  paz=(list path)  (skim all |=(p=path (pure p arm)))
     ?~  paz  [%| fel.zst]
     =/  k  (real core zst |)
     ?@  k  [%& k]
