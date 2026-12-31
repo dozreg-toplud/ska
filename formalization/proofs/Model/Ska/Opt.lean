@@ -61,10 +61,10 @@ def poleRegs : Pole → List Nat
   | Pole.hse _ _ => []
   | Pole.hdp _ p _ => [p]
   | Pole.hde _ p _ => [p]
+  | Pole.htp _ p _ => [p]
   | Pole.hmp _ v _ => v
-  | Pole.hme _ v _ => v
   | Pole.hcp _ _ => []
-  | Pole.hce _ _ => []
+  | Pole.hte => []
   | Pole.spy e p d => [e, p, d]
   | Pole.nok u f d => [u, f, d]
   | Pole.cal _ v d => d :: v

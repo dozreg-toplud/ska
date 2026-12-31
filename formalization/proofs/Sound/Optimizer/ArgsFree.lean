@@ -1,5 +1,5 @@
 import proofs.Sound.Optimizer.OptAliasPlainDriver
-import proofs.Sound.Optimizer.OptTrimGuard
+import proofs.Sound.Optimizer.OptTrimBr
 
 /-!
 # No pass of the optimizer's loop defines an argument register
@@ -93,30 +93,27 @@ theorem mid_defsBack {fuel : Nat} {bl bl' : Map Blob} {ch : Bool}
   exact ⟨b, hb, rfl, fun j op r hop _ => hop⟩
 
 /-- Filtering bodies. -/
-theorem filt_defsBack {bl bl' : Map Blob} {p : Pole → Bool}
-    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := b.body.filter p }) :
+theorem filt_defsBack {bl bl' : Map Blob} {M : Nat → Nat → Bool}
+    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := mfilt (M o) b.body }) :
     DefsBack bl bl' := by
-  refine defsBack_of_sub (fun o j => ((HoonMap.get bl o).map fun b => fidx p b.body j).getD j)
+  refine defsBack_of_sub (fun o j => ((HoonMap.get bl o).map fun b => midx (M o) b.body j).getD j)
     (fun o ho => reach_filt hg ho) (fun o b' hb' => ?_)
   rw [hg] at hb'
   obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp hb'
   simp only [hb, Option.map_some, Option.getD_some]
   refine ⟨b, rfl, rfl, fun j op r hop _ => ?_⟩
-  rw [← List.head?_drop, ← fidx_head, List.head?_drop]; exact hop
+  rw [← List.head?_drop, ← midx_head, List.head?_drop]; exact hop
 
 /-- `+trim-trace-hints`. -/
 theorem trim_defsBack {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimTraceHints bl topo rev = some bl') : DefsBack bl bl' := by
-  unfold trimTraceHints at h
-  obtain ⟨uns, -, rfl⟩ := Option.map_eq_some_iff.mp h
-  exact filt_defsBack (trimRun_get bl uns (trimOpened bl))
+  obtain ⟨M, hM, -⟩ := trimTraceHints_mask h
+  exact filt_defsBack hM
 
 /-- The checked `+trim-trace-hints`. -/
 theorem trimGuard_defsBack {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimGuard bl topo rev = some bl') : DefsBack bl bl' := by
-  rcases trimGuard_cases h with ⟨_, _, _, h'⟩ | ⟨e, -⟩
-  · exact trim_defsBack h'
-  · subst e; exact DefsBack.refl _
+  exact trim_defsBack (show trimTraceHints bl topo rev = some bl' from h)
 
 /-- `+remove-dead-code`, on a `topo` with `TopoOK`. -/
 theorem dead_defsBack {bl bl' : Map Blob} {topo : List Nat} (ht : TopoOK bl topo)

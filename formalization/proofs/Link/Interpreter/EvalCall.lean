@@ -437,7 +437,7 @@ theorem eval_pole_caf (cr : Noun) (a : Bell) (v : List Nat) (d : Nat) (n : Ring)
   nock_open eval_pole.battery
   simp [nock_exec, Pole.toNoun, Tag.caf, Tag.cal, Tag.nok, Tag.imm, Tag.mov, Tag.inc, Tag.con,
     Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp,
-    Tag.hme, Tag.hcp, Tag.hce, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
+    Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
   rfl
 
 theorem eval_pole_cam (cr : Noun) (a : Bell) (v : List Nat) (d : Nat) (k : Noun)
@@ -447,7 +447,7 @@ theorem eval_pole_cam (cr : Noun) (a : Bell) (v : List Nat) (d : Nat) (k : Noun)
   nock_open eval_pole.battery
   simp [nock_exec, Pole.toNoun, Tag.caf, Tag.cal, Tag.nok, Tag.imm, Tag.mov, Tag.inc, Tag.con,
     Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp,
-    Tag.hme, Tag.hcp, Tag.hce, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
+    Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
   rfl
 
 theorem eval_pole_csf (cr : Noun) (a : Bell) (sr d : Nat) (n : Ring)
@@ -457,7 +457,7 @@ theorem eval_pole_csf (cr : Noun) (a : Bell) (sr d : Nat) (n : Ring)
   nock_open eval_pole.battery
   simp [nock_exec, Pole.toNoun, Tag.caf, Tag.cal, Tag.nok, Tag.imm, Tag.mov, Tag.inc, Tag.con,
     Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp,
-    Tag.hme, Tag.hcp, Tag.hce, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
+    Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
   rfl
 
 theorem eval_pole_csm (cr : Noun) (a : Bell) (sr d : Nat) (k : Noun)
@@ -467,7 +467,7 @@ theorem eval_pole_csm (cr : Noun) (a : Bell) (sr d : Nat) (k : Noun)
   nock_open eval_pole.battery
   simp [nock_exec, Pole.toNoun, Tag.caf, Tag.cal, Tag.nok, Tag.imm, Tag.mov, Tag.inc, Tag.con,
     Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp,
-    Tag.hme, Tag.hcp, Tag.hce, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
+    Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm]
   rfl
 
 /-! ## What the model returns, the pill returns -/

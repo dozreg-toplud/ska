@@ -89,7 +89,7 @@ def DefOnceR (bl : Map Blob) : Prop :=
 /-- **The block invariant of the driver**: `DInvT` (distinct parameters,
 `PassOK`, `Acyclic`, `DownPar`, bracketed trace hints), `DefFirst`, no `%lti`
 end, and plain single assignment on the reachable blocks. -/
-def DInvR (bl : Map Blob) (Br : Map Blob → Prop := fun bl => ∃ K, TrimBr bl K) : Prop :=
+def DInvR (bl : Map Blob) (Br : Map Blob → Prop := fun _ => True) : Prop :=
   DInvT bl Br ∧ DefFirst bl ∧ NoLti bl ∧ DefOnceR bl
 
 /-- **The block invariant of TOTALITY**: `DInvR` without the bracket of the
@@ -200,25 +200,23 @@ theorem mid_onceR {fuel : Nat} {bl bl' : Map Blob} {ch : Bool} (h : removeEmptyM
   obtain ⟨b, f', hb, -, rfl⟩ := hM.back hb'
   exact ⟨b, hb, rfl, fun j op r hop _ => hop, fun j j' hj _ => hj⟩
 
-/-- **Filtering bodies keeps `DefOnceR`** (the `j`-th op kept sits at
-`fidx`). -/
-theorem filt_onceR {bl bl' : Map Blob} {p : Pole → Bool}
-    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := b.body.filter p })
+/-- **Dropping ops from bodies by place keeps `DefOnceR`** (the `j`-th op kept sits at `midx`). -/
+theorem filt_onceR {bl bl' : Map Blob} {M : Nat → Nat → Bool}
+    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := mfilt (M o) b.body })
     (hO : DefOnceR bl) : DefOnceR bl' := by
-  refine onceR_of_sub (fun o j => ((HoonMap.get bl o).map fun b => fidx p b.body j).getD j)
+  refine onceR_of_sub (fun o j => ((HoonMap.get bl o).map fun b => midx (M o) b.body j).getD j)
     (fun o ho => reach_filt hg ho) (fun o b' hb' => ?_) hO
   rw [hg] at hb'
   obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp hb'
   simp only [hb, Option.map_some, Option.getD_some]
-  refine ⟨b, rfl, rfl, fun j op r hop _ => ?_, fun j j' hj hl => fidx_lt_of p b.body j j' hj hl⟩
-  rw [← List.head?_drop, ← fidx_head, List.head?_drop]; exact hop
+  refine ⟨b, rfl, rfl, fun j op r hop _ => ?_, fun j j' hj hl => midx_lt_of b.body (M o) j j' hj hl⟩
+  rw [← List.head?_drop, ← midx_head, List.head?_drop]; exact hop
 
 /-- **`+trim-trace-hints` keeps `DefOnceR`**: it filters bodies. -/
 theorem trim_onceR {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimTraceHints bl topo rev = some bl') (hO : DefOnceR bl) : DefOnceR bl' := by
-  unfold trimTraceHints at h
-  obtain ⟨uns, -, rfl⟩ := Option.map_eq_some_iff.mp h
-  exact filt_onceR (trimRun_get bl uns (trimOpened bl)) hO
+  obtain ⟨M, hM, -⟩ := trimTraceHints_mask h
+  exact filt_onceR hM hO
 
 /-- **`+remove-dead-code` keeps `DefOnceR`**, on a `topo` with `TopoOK`: it
 keeps a sublist of each body (the `j`-th op kept sits at `didx`). -/

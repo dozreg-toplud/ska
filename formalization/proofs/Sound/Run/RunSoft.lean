@@ -240,15 +240,15 @@ theorem softKno_congr {e e' : SoftCall} (hkin : e'.kin = e.kin) (hb : e'.b = e.b
   unfold Comp.softKno; rw [hkin, hb]
 
 theorem softKno_mk0 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
-    (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softKno (⟨0, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
 
 theorem softKno_mk1 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
-    (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softKno (⟨1, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
 
 theorem softKno_mk2 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
-    (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softKno (⟨2, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) =
       So.knit (Sock.mk Cape.yes b.fol) (So.tel b.less) := rfl
 

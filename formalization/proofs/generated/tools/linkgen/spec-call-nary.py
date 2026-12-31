@@ -69,7 +69,7 @@ STHIS = ('((rw [show (C (A 1936287860) (A 0) : Noun) = NeedOrd.toNoun NeedOrd.th
 def SOFTNEW(kin, ki, rinlit, rinm, keylit, keym):
     # the sample of `+soft-new` folded to the nouns of the link, the link, the `softNew` piece and the soft test behind it
     return ("((rw [show ∀ (o : Nat) (bN nN sN : Noun) (pro out : Nat), C (A o) (C (A %d) (C bN (C %s (C nN (C sN (C (A pro) (C (A out) (C (A 0) %s)))))))) = "
-            "C (A o) (C (kinNoun %d) (C bN (C (unitNoun Ring.toNoun (%s : Option Ring)) (C nN (C sN (C (A pro) (C (A out) (C (auxNoun (Option.none : Option (Nat × Noun))) (unitNoun id (%s : Option Noun)))))))))) "
+            "C (A o) (C (kinNoun %d) (C bN (C (unitNoun Ring.toNoun (%s : Option Ring)) (C nN (C sN (C (A pro) (C (A out) (C (unitNoun id (Option.none : Option Noun)) (unitNoun id (%s : Option Noun)))))))))) "
             "from fun _ _ _ _ _ _ => rfl]); (link_rw («s6/comp/$/soft-new».link lib (sf := ⟨_, _, _⟩)) (first | assumption | prove_fits! | prove_fits_door_soft! | rfl | (simp [nock_exec, *]; done))); link_soft_put)"
             ) % (kin, rinlit, keylit, ki, rinm, keym)
 CASES = ['link_case_open', 'link_ite_match', 'link_context_any']

@@ -354,7 +354,7 @@ def cut (P : Nat → Nat → Prop) (o : Nat) (N : List Nat) : Nat → Nat → Pr
 /-- The block `x` is no plain block, no `last` block and no epilogue of an open call. -/
 def NoPE (s : GenSf TM) (x : Nat) : Prop :=
   ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-    e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x
+    e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x
 
 /-- The register `y`, read through the proxies, is no recorded and no pending need register of the call `e2` at
 `o2`, and no op of the block of its bond defines it. -/
@@ -436,7 +436,7 @@ theorem WExt.ofCalls {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hsofp : s'
   · obtain ⟨e2, h2, ek, eo, ep, ea, el, _⟩ := hcall o2 e2' h2'
     exact ⟨e2, h2, ek, eo, ep, ea, el⟩
   · obtain ⟨e2, h2, ek, eo, ep, ea, el, _⟩ := hcall o2 e2' h2'
-    rw [ek, ep, ea, el]
+    rw [ek, ep, el]
     exact hx o2 e2 h2
   · obtain ⟨e2, h2, ek, eo, ep, ea, el, hf⟩ := hcall o2 e2' h2'
     exact hf y hy.1 (hy.2 o2 e2 h2)
@@ -1138,12 +1138,7 @@ theorem WExt.start {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hX : WExt s 
   obtain ⟨e, he, ek, eo, ep, ea, el⟩ := hX.calls x e' h'
   have h0 := hS e he
   refine ⟨h0.bond, by rw [el]; exact h0.last, fun r hr => Nat.lt_of_lt_of_le (h0.args r hr) hX.re,
-    fun hk epil body ha => ?_⟩
-  obtain ⟨d1, d2⟩ := h0.dom (by rw [← ek]; exact hk) epil body (by rw [← ea]; exact ha)
-  refine ⟨fun hB => d1 ?_, by rw [ep]; exact d2⟩
-  exact Before.frame (s := s) (s' := ⟨s'.g, s'.soft, sp⟩) hX.fins (fun z c' hc' => by
-    obtain ⟨c, hc, ck, co, _⟩ := hX.calls z c' hc'
-    exact ⟨c, hc, co, ck⟩) hB
+    fun hk => by rw [ep]; exact h0.dom (by rw [← ek]; exact hk)⟩
 
 /-! ## 5. The tops on the entry invariant -/
 

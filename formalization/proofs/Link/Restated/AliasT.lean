@@ -226,9 +226,9 @@ def aliasOpB (st : ABodyT Map M) : Pole → Option (Option Pole × ABodyT Map M)
   | Pole.hdp n p f => some (some (Pole.hdp n (rnT st.old p) f), st)
   | Pole.hde n p f => some (some (Pole.hde n (rnT st.old p) f), st)
   | Pole.hmp a v f => some (some (Pole.hmp a (v.map (rnT st.old)) f), st)
-  | Pole.hme a v f => some (some (Pole.hme a (v.map (rnT st.old)) f), st)
+  | Pole.htp n p f => some (some (Pole.htp n (rnT st.old p) f), st)
   | Pole.hcp n f => some (some (Pole.hcp n f), st)
-  | Pole.hce n f => some (some (Pole.hce n f), st)
+  | Pole.hte => some (some Pole.hte, st)
   | Pole.spy e p d =>
     some (some (Pole.spy (rnT st.old e) (rnT st.old p) d), { st with loc := HoonMap.put st.loc d InfoRegT.bunt })
   | Pole.nok u f d =>

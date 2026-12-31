@@ -8,7 +8,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 The bracket of a hint (`bracket_core` of `RunHintStat.lean`, `bracket_pre` of `RunMeanSoft.lean`) emits two blocks of
 one op each, `[~ [opE]~ %hop ..]` and `[~ [opP]~ %hop ..]`.  For a dynamic hint the ops are `[%hde tag x body]` /
-`[%hdp tag x body]` and read the token `x`; for a deferred `%mean` they are `%hme` / `%hmp` and read the registers of
+`[%hdp tag x body]` and read the token `x`; for a deferred `%mean` they are `%hte` / `%hmp`, and `%hmp` reads the registers of
 `sub-ned`.  Those registers are of no need that the bracket hands back, so (LIVE-REL) of the bracket as a call is
 FALSE (the instance: `laz = ofSure bunt`, the block of `th` is `[~ ~ %bom ~]`, the op `[%hde tag x body]`: `x` is live
 at the new block, is in no need and was live nowhere).  The bracket is a half, and its view clauses are in the form

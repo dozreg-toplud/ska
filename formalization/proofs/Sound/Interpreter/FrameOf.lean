@@ -219,31 +219,20 @@ theorem localPole_cnt {Q : Bell → Nat → Prop} {lib : Lib} {scry : Noun} {pol
     obtain ⟨_, _, _, _, h⟩ := h; lpc_fin
   case hsp n f => simp only [localPole] at h; lpc_fin
   case hse n f => simp only [localPole] at h; lpc_fin
-  case hdp n p f =>
+  case hdp n p f => simp only [localPole] at h; lpc_fin
+  case hde n p f => simp only [localPole] at h; lpc_fin
+  case htp n p f =>
     simp only [localPole] at h
-    split at h
-    · rename_i hs
-      obtain ⟨v, _, h⟩ := Option.bind_eq_some_iff.mp h
-      exact trc_ret h (TraceCnt.cons_other (stopTag_ne_meaf hs) ht) (fun _ e => by cases e)
-    · lpc_fin
-  case hde n p f =>
-    simp only [localPole] at h
-    split at h
-    · obtain ⟨t, hpop, h⟩ := Option.bind_eq_some_iff.mp h
-      exact trc_ret h (ht.pop hpop) (fun _ e => by cases e)
-    · lpc_fin
+    obtain ⟨v, _, h⟩ := Option.bind_eq_some_iff.mp h
+    exact trc_ret h (TraceCnt.cons_other n.toNat_ne_meaf ht) (fun _ e => by cases e)
   case hmp a v f =>
     simp only [localPole, Option.bind_eq_some_iff] at h
     obtain ⟨vs, hvs, h⟩ := h
     exact trc_ret h (TraceCnt.cons_meaf (mapM_some_length hvs ▸ hp) ht) (fun _ e => by cases e)
-  case hme a v f =>
-    simp only [localPole, Option.bind_eq_some_iff] at h
-    obtain ⟨t, hpop, h⟩ := h
-    exact trc_ret h (ht.pop hpop) (fun _ e => by cases e)
   case hcp n f =>
     simp only [localPole] at h
     exact trc_ret h (TraceCnt.cons_other (fr := (Tag.meac, n)) (by show Tag.meac ≠ Tag.meaf; decide) ht) (fun _ e => by cases e)
-  case hce n f =>
+  case hte =>
     simp only [localPole, Option.bind_eq_some_iff] at h
     obtain ⟨t, hpop, h⟩ := h
     exact trc_ret h (ht.pop hpop) (fun _ e => by cases e)

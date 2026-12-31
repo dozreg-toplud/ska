@@ -179,11 +179,11 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
   | hmp a v f =>
     simp only [aliasOpB, aliasOp, h.old.fn]
     exact ⟨rfl, h⟩
-  | hme a v f =>
+  | htp n p f =>
     simp only [aliasOpB, aliasOp, h.old.fn]
     exact ⟨rfl, h⟩
   | hcp n f => exact ⟨rfl, h⟩
-  | hce n f => exact ⟨rfl, h⟩
+  | hte => exact ⟨rfl, h⟩
   | spy e p d =>
     simp only [aliasOpB, aliasOp, h.old.fn]
     exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩

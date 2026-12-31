@@ -15,7 +15,7 @@ no register and `sub-v` is empty:
 ```
 =^  nex   gen  simple-next
 =^  nex=next  gen  (past-if nex q.nomm region)
-=^  epil  gen  (emit ~ ~[[%hce n body]] %hop then.nex)
+=^  epil  gen  (emit ~ ~[[%hte ~]] %hop then.nex)
 =^  nex-fol1  gen  $(nomm q.nomm, goal nex(then [~ epil]))
 =^  nex-fol2=next  gen  (lazy-bound nex-fol1 region)
 =^  prol  gen  (emit ~ ~[[%hcp n body]] %hop then.nex-fol2)
@@ -26,7 +26,7 @@ no register and `sub-v` is empty:
 
 The code of the trap formula `p` runs first, toward a need that asks nothing: its product is dropped, a crash
 or a block of it is that of the plain interpreter.  Then `%hcp n` pushes `[%meac n]`, the code of `q` runs,
-`%hce n` pops the frame.  The plain interpreter pushes `[%mean trap]`, `trap` the product of `p`.  The two
+`%hte` pops the frame.  The plain interpreter pushes `[%mean trap]`, `trap` the product of `p`.  The two
 frames are mean frames, so the two traces are the same up to the content of mean frames, and the plain
 interpreter does not read that content (`nommF_blur`): (RUN), which is stated up to it, holds.
 
@@ -93,13 +93,13 @@ def meanKonstS (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat
     (b : Bell) (n body : Noun) : CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do
   let nex ← liftS (simpleNextL goal)
   let nex ← liftS (pastIfL snd nex q region)
-  let epil ← liftS (emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩)
+  let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
   let nexFol1 ← rq (CGoalL.next nex.laz (jmp0 epil)) region
   let nexFol2 ← liftS (lazyBound nexFol1 region)
   let prol ← liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩)
   let nexArg0 : NextL LS := ⟨ofSure Sure.bunt, jmp0 prol⟩
   let nexArg ← (if snd p NeedOrd.none then pure nexArg0 else do
-    softNew prol 2 b Option.none Need.none NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+    softNew prol 2 b Option.none Need.none NeedOrd.none 0 nexFol2.th.there (some body)
     softBond nexArg0 region : CMS TM (NextL LS))
   let nexTrap ← rp (CGoalL.next nexArg.laz nexArg.th) region
   copyLS nexTrap nexFol2.laz
@@ -109,7 +109,7 @@ def meanKonstR (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat
     (n body : Noun) : CGoalL LS → List Nat → CM TM (NextL LS) := fun goal region => do
   let nex ← simpleNextL goal
   let nex ← pastIfL snd nex q region
-  let epil ← emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩
+  let epil ← emit ⟨[], [Pole.hte], Termin.hop nex.th⟩
   let nexFol1 ← rq (CGoalL.next nex.laz (jmp0 epil)) region
   let nexFol2 ← lazyBound nexFol1 region
   let prol ← emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩
@@ -119,7 +119,7 @@ def meanKonstR (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List Nat
 
 set_option maxHeartbeats 3200000 in
 /-- **(MEAN) with a constant** (sub-form 2), toward a goal with a need, from the steps of its run.  The trap formula
-runs toward the empty need; the bracket of the hinted formula is between `%hcp n` and `%hce n`; the frame of the code
+runs toward the empty need; the bracket of the hinted formula is between `%hcp n` and `%hte`; the frame of the code
 is `[%meac n]` where the plain interpreter has `[%mean trap]`. -/
 theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
@@ -132,7 +132,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
     (hS : StatPre sa (CGoalL.next laz th) region)
     (h1 : liftS (pastIfL snd ⟨laz, th⟩ q region) sa = some (n1, s1))
-    (h2 : liftS (emit ⟨[], [Pole.hce n body], Termin.hop n1.th⟩) s1 = some (epil, s2))
+    (h2 : liftS (emit ⟨[], [Pole.hte], Termin.hop n1.th⟩) s1 = some (epil, s2))
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (h5 : liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nb.th⟩) s4 = some (prol, s5))
@@ -140,12 +140,12 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
       RunEqNA ans gul env code (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hte)
     (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
     (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
   have PB := PB.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PB.toH
-    -- the ops `%hce` / `%hcp` read no register: the bracket's view with no rider, and the need of the pair asks
+    -- the ops `%hte` / `%hcp` read no register: the bracket's view with no rider, and the need of the pair asks
     -- nothing
     (fun hT => by
       have h := VB hT [] (fun x hx => by cases hx) (fun x hx => by cases hx) (fun x hx => by cases hx)
@@ -270,7 +270,7 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   obtain ⟨prol, s5, h5, h⟩ := bind_some h
   obtain ⟨na, s5', ha, h⟩ := bind_some h
   have hd5 : s5.g.drop = false := by
-    obtain ⟨_, PB, _⟩ := bracket_core (gul := gul) env snd code PreOK.envIf hE hen rq q hq (Pole.hce n body)
+    obtain ⟨_, PB, _⟩ := bracket_core (gul := gul) env snd code PreOK.envIf hE hen rq q hq (Pole.hte)
       (Pole.hcp n body) rfl rfl hps hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
       (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
     exact PB.ok.nodrop
@@ -282,8 +282,8 @@ theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     rw [softNew_eq] at hnew
     cases hnew
     rw [softBond_empty (newS s5 prol (newRec prol 2 b none Need.none NeedOrd.none 0 nb.th.there
-      (some (epil, body)) none)) hd5 prol (newRec prol 2 b none Need.none NeedOrd.none 0 nb.th.there
-      (some (epil, body)) none) (by simp [newS, HoonMap.get_put]) Sure.bunt sureEmpty_bunt
+      (some body) none)) hd5 prol (newRec prol 2 b none Need.none NeedOrd.none 0 nb.th.there
+      (some body) none) (by simp [newS, HoonMap.get_put]) Sure.bunt sureEmpty_bunt
       region] at hbond
     cases hbond
   | true =>

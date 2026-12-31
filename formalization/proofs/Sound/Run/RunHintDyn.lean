@@ -69,6 +69,41 @@ theorem pastIfL_re (snd : Nomm → NeedOrd → Bool) (nex : NextL LS) (nom : Nom
       · rfl
       · simp [pastS, tagS, emitS, reS, hd]
 
+/-- The epilogue of a dynamic hint: `%hte` at a tag of the trace, `%hde` at a tag with a token. -/
+abbrev dynEpi (tag toke : Nat) (body : Noun) : Pole :=
+  match traceTag? tag with | some _ => Pole.hte | Option.none => Pole.hde tag toke body
+
+/-- The prologue of a dynamic hint: `%htp` at a tag of the trace, `%hdp` at a tag with a token. -/
+abbrev dynPro (tag toke : Nat) (body : Noun) : Pole :=
+  match traceTag? tag with | some t => Pole.htp t toke body | Option.none => Pole.hdp tag toke body
+
+theorem dynEpi_dst (tag toke : Nat) (body : Noun) : Opt.aliasDst (dynEpi tag toke body) = none := by
+  unfold dynEpi; cases traceTag? tag <;> rfl
+
+theorem dynPro_dst (tag toke : Nat) (body : Noun) : Opt.aliasDst (dynPro tag toke body) = none := by
+  unfold dynPro; cases traceTag? tag <;> rfl
+
+/-- The one register that the two ops of a dynamic hint name is the token. -/
+theorem dynRegs (tag toke : Nat) (body : Noun) (x : Nat)
+    (h : x ∈ Opt.poleRegs (dynEpi tag toke body) ∨ x ∈ Opt.poleRegs (dynPro tag toke body)) : x = toke := by
+  unfold dynEpi dynPro at h
+  revert h
+  cases traceTag? tag <;> simp [Opt.poleRegs]
+
+theorem dynEpi_ren (tag toke : Nat) (body : Noun) (u : Nat → Nat)
+    (h : ∀ x ∈ Opt.poleRegs (dynEpi tag toke body), u x = x) : renPole u (dynEpi tag toke body) = dynEpi tag toke body := by
+  unfold dynEpi at h ⊢
+  revert h
+  cases traceTag? tag with
+  | none => intro h; simp [renPole, h toke (by simp [Opt.poleRegs])]
+  | some t => intro _; rfl
+
+theorem dynPro_ren (tag toke : Nat) (body : Noun) (u : Nat → Nat)
+    (h : ∀ x ∈ Opt.poleRegs (dynPro tag toke body), u x = x) : renPole u (dynPro tag toke body) = dynPro tag toke body := by
+  unfold dynPro at h ⊢
+  revert h
+  cases traceTag? tag <;> intro h <;> simp [renPole, h toke (by simp [Opt.poleRegs])]
+
 /-- The model of `$` at `[%11 [tag h] q]` with `tag` in `$hint-dynamic` (Hoon lines 4376 to 4388), over the
 runs `rh` of the hint formula and `rq` of the hinted formula, `mono` `|`. -/
 def hintDynS (snd : Nomm → NeedOrd → Bool) (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat)
@@ -76,10 +111,10 @@ def hintDynS (snd : Nomm → NeedOrd → Bool) (rh rq : CGoalL LS → List Nat �
   let nex ← liftS (simpleNextL goal)
   let nex ← liftS (pastIfL snd nex q region)
   let toke ← liftS (re)
-  let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+  let epil ← liftS (emit ⟨[], [dynEpi tag toke body], Termin.hop nex.th⟩)
   let nexFol1 ← rq (CGoalL.next nex.laz (jmp0 epil)) region
   let nexFol2 ← liftS (lazyBound nexFol1 region)
-  let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+  let prol ← liftS (emit ⟨[], [dynPro tag toke body], Termin.hop nexFol2.th⟩)
   let nexToke ← rh (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
   copyLS nexToke nexFol2.laz
 
@@ -89,10 +124,10 @@ def hintDynR (snd : Nomm → NeedOrd → Bool) (rh rq : CGoalL LS → List Nat �
   let nex ← simpleNextL goal
   let nex ← pastIfL snd nex q region
   let toke ← re
-  let epil ← emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩
+  let epil ← emit ⟨[], [dynEpi tag toke body], Termin.hop nex.th⟩
   let nexFol1 ← rq (CGoalL.next nex.laz (jmp0 epil)) region
   let nexFol2 ← lazyBound nexFol1 region
-  let prol ← emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩
+  let prol ← emit ⟨[], [dynPro tag toke body], Termin.hop nexFol2.th⟩
   let nexToke ← rh (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
   copyL nexToke nexFol2.laz
 
@@ -111,10 +146,10 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
     (hS : StatPre sa (CGoalL.next laz th) region)
     (h1 : liftS (pastIfL snd ⟨laz, th⟩ q region) sa = some (n1, s1))
-    (h2 : liftS (emit ⟨[], [Pole.hde tag s1.g.re body], Termin.hop n1.th⟩) (reS s1) = some (epil, s2))
+    (h2 : liftS (emit ⟨[], [dynEpi tag s1.g.re body], Termin.hop n1.th⟩) (reS s1) = some (epil, s2))
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
-    (h5 : liftS (emit ⟨[], [Pole.hdp tag s1.g.re body], Termin.hop nb.th⟩) s4 = some (prol, s5))
+    (h5 : liftS (emit ⟨[], [dynPro tag s1.g.re body], Termin.hop nb.th⟩) s4 = some (prol, s5))
     (h6 : rh (CGoalL.next (ofSure (lazyReg s1.g.re)) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
@@ -130,30 +165,22 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hcT : HoonMap.get sa.g.cond sa.g.re = none := cond_none_of_ge hok (Nat.le_refl _)
   -- the new register `toke` is in no family
   have hnT : NoFam (reS sa) sa.g.re := fun o c hc hf => NoFam.of_ge hok (Nat.le_refl _) o c hc hf
-  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hde tag sa.g.re body)
-    (Pole.hdp tag sa.g.re body) rfl rfl (hpre.same (s := sa) (s' := reS sa) rfl hpa) ok0 G0 g0 S0
+  obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (dynEpi tag sa.g.re body)
+    (dynPro tag sa.g.re body) (dynEpi_dst _ _ _) (dynPro_dst _ _ _) (hpre.same (s := sa) (s' := reS sa) rfl hpa) ok0 G0 g0 S0
     (fun x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact ⟨Nat.lt_succ_self _, hcT⟩)
+      rw [dynRegs tag sa.g.re body x (by first | exact Or.inl hx | exact Or.inr hx)]; exact ⟨Nat.lt_succ_self _, hcT⟩)
     (fun x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact ⟨Nat.lt_succ_self _, hcT⟩)
-    (fun c hc => by
-      have := hc sa.g.re (by simp [Opt.poleRegs])
-      simp [renPole, unproxy_fix this])
-    (fun c hc => by
-      have := hc sa.g.re (by simp [Opt.poleRegs])
-      simp [renPole, unproxy_fix this])
+      rw [dynRegs tag sa.g.re body x (by first | exact Or.inl hx | exact Or.inr hx)]; exact ⟨Nat.lt_succ_self _, hcT⟩)
+    (fun c hc => dynEpi_ren _ _ _ _ (fun x hx => unproxy_fix (hc x hx)))
+    (fun c hc => dynPro_ren _ _ _ _ (fun x hx => unproxy_fix (hc x hx)))
     h1' h2 h2q h3 h5
     (fun _ x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact hnT)
+      rw [dynRegs tag sa.g.re body x (by first | exact Or.inl hx | exact Or.inr hx)]; exact hnT)
     (fun _ x hx => by
-      have e : x = sa.g.re := by simpa [Opt.poleRegs] using hx
-      rw [e]; exact hnT)
+      rw [dynRegs tag sa.g.re body x (by first | exact Or.inl hx | exact Or.inr hx)]; exact hnT)
   have PQ : PostNH sa s5 laz th region ⟨nb.laz, jmp0 prol⟩ := P0.thenX PB (fun x h => by
     have e : x = sa.g.re := by
-      rcases h with h | h <;> simpa [Opt.poleRegs] using h
+      rcases h with h | h <;> first | exact dynRegs tag sa.g.re body x (Or.inl h) | exact dynRegs tag sa.g.re body x (Or.inr h)
     rw [e]; exact Nat.le_refl _) False (fun h => h.elim)
   -- the view clauses of the bracket from `sa`, in the form between two sides: the token joins the side at the
   -- step that makes it (`VwG.fresh`), then rides through the bracket; this is the rider-form argument of the
@@ -166,7 +193,8 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         subst e
         exact Nat.lt_irrefl _ (Total.viewE_args_lt hok hb hj hr))
       (fun r hr => by rw [List.mem_singleton.1 hr]; exact Nat.le_refl _)
-      (VB hT [sa.g.re] (fun x hx => by simpa [Opt.poleRegs] using hx) (fun x hx => by simpa [Opt.poleRegs] using hx)
+      (VB hT [sa.g.re] (fun x hx => List.mem_singleton.2 (dynRegs tag sa.g.re body x (Or.inl hx)))
+        (fun x hx => List.mem_singleton.2 (dynRegs tag sa.g.re body x (Or.inr hx)))
         (fun x hx => by
           rw [List.mem_singleton.1 hx]
           exact ⟨Nat.lt_succ_self _, fun hl => Nat.lt_irrefl _ (hG.regs _ hl)⟩))
@@ -300,9 +328,11 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         obtain ⟨f', hB⟩ := EQB w (fun t => if stopTag tag then (tag, c) :: t else t)
           (fun m => read sa.g.re m = some c) subj ((ofSure (lazyReg sa.g.re), c, fP) :: rs) n fc
           (fun m => by
-            cases hs : stopTag tag <;> simp [execPole, localPole, hs, popTrace])
+            cases ht : traceTag? tag <;> simp [dynEpi, stopTag_eq, execPole, localPole, ht, popTrace])
           (fun m hm => by
-            cases hs : stopTag tag <;> simp [execPole, localPole, hs, hm])
+            cases ht : traceTag? tag with
+            | none => simp [dynPro, stopTag_eq, execPole, localPole, ht]
+            | some t => simp [dynPro, stopTag_eq, execPole, localPole, ht, hm, toNat_of_traceTag? ht])
           hWb (by split <;> first | exact traceG_stop ‹_› hWb.good | exact hWb.good) hNb hRAb hLAb hO.pred
           hFh.2 hHb hRDb hSq
         have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =

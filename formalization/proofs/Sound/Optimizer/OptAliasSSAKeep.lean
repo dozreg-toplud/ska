@@ -1,16 +1,15 @@
 import proofs.Sound.Optimizer.OptAliasSSA
+import proofs.Sound.Optimizer.OptTrimSim
 
 /-!
 # Passes that keep single assignment
 
-**`filt_ssa`**: a map whose blocks are those of `bl` with every body filtered
-by a test that keeps every op writing a register (same labels, parameters and
-ends) keeps `AliasSSAB`.  The `j`-th op kept sits at place `fidx p l j` of the
-body before (`|l|` past the last), which is monotone and strictly so on the
-ops kept (`fidx_mono`, `fidx_lt_of`), sees the same op (`fidx_head`), the same
-definitions before it (`fidx_defs`) and the same ops after it filtered
-(`fidx_drop`).  A read after is a read before at `fidx`, a definition that
-counts after is one before, and a dead fill before is one after.
+**`filt_ssa`**: a map whose blocks are those of `bl` with ops dropped from every body by place (`mfilt` of a mask
+per block; same labels, parameters and ends), where no dropped op writes a register, keeps `AliasSSAB`.  The `j`-th
+op kept sits at place `midx m l j` of the body before (`|l|` past the last), which is monotone and strictly so on
+the ops kept (`midx_mono`, `midx_lt_of`), sees the same op (`midx_head`), the same definitions before it
+(`midx_defs`) and the same ops after it at the places kept (`midx_drop`).  A read after is a read before at `midx`,
+a definition that counts after is one before, and a dead fill before is one after.
 
 **`trim_ssa`**: `+trim-trace-hints` drops trace hint ops only, which write no
 register, so it keeps `AliasSSAB`.
@@ -24,96 +23,107 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
 set_option linter.unusedSectionVars false
 
-/-- The place in `l` of the `j`-th op that `p` keeps (`|l|` past the last). -/
-def fidx (p : Pole → Bool) : List Pole → Nat → Nat
+/-- The place in `l` of the `j`-th op that the mask keeps (`|l|` past the last). -/
+def midx (m : Nat → Bool) : List Pole → Nat → Nat
   | [], _ => 0
-  | a :: l, j => if p a then (match j with | 0 => 0 | j + 1 => fidx p l j + 1) else fidx p l j + 1
+  | _ :: l, j =>
+    if m 0 then (match j with | 0 => 0 | j + 1 => midx (fun k => m (k + 1)) l j + 1)
+    else midx (fun k => m (k + 1)) l j + 1
 
-theorem fidx_len (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat), (l.filter p).length ≤ j → fidx p l j = l.length
-  | [], _, _ => rfl
-  | a :: l, j, h => by
-    unfold fidx
-    by_cases ha : p a = true
-    · rw [List.filter_cons_of_pos ha, List.length_cons] at h
+theorem midx_len : ∀ (l : List Pole) (m : Nat → Bool) (j : Nat), (mfilt m l).length ≤ j → midx m l j = l.length
+  | [], _, _, _ => rfl
+  | a :: l, m, j, h => by
+    unfold midx
+    by_cases ha : m 0 = true
+    · rw [mfilt_cons_pos _ _ ha, List.length_cons] at h
       obtain ⟨j, rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
       simp only [ha, ite_true, List.length_cons]
-      rw [fidx_len p l j (by omega)]
-    · rw [List.filter_cons_of_neg ha] at h
+      rw [midx_len l _ j (by omega)]
+    · rw [mfilt_cons_neg _ _ ha] at h
       simp only [ha, List.length_cons]
-      rw [fidx_len p l j h]; rfl
+      rw [midx_len l _ j h]; rfl
 
-theorem fidx_head (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat),
-    ((l.filter p).drop j).head? = (l.drop (fidx p l j)).head?
-  | [], _ => by simp [fidx]
-  | a :: l, j => by
-    unfold fidx
-    by_cases ha : p a = true
-    · rw [List.filter_cons_of_pos ha]
+theorem midx_head : ∀ (l : List Pole) (m : Nat → Bool) (j : Nat),
+    ((mfilt m l).drop j).head? = (l.drop (midx m l j)).head?
+  | [], _, _ => by simp [midx, mfilt]
+  | a :: l, m, j => by
+    unfold midx
+    by_cases ha : m 0 = true
+    · rw [mfilt_cons_pos _ _ ha]
       cases j with
       | zero => simp [ha]
-      | succ j => simp only [ha, ite_true, List.drop_succ_cons]; exact fidx_head p l j
-    · rw [List.filter_cons_of_neg ha]
-      simp only [ha, Bool.false_eq_true, ite_false, List.drop_succ_cons]; exact fidx_head p l j
+      | succ j => simp only [ha, ite_true, List.drop_succ_cons]; exact midx_head l _ j
+    · rw [mfilt_cons_neg _ _ ha]
+      simp only [ha, Bool.false_eq_true, ite_false, List.drop_succ_cons]; exact midx_head l _ j
 
-theorem fidx_drop (p : Pole → Bool) : ∀ (l : List Pole) (j : Nat),
-    (l.filter p).drop j = (l.drop (fidx p l j)).filter p
-  | [], _ => by simp [fidx]
-  | a :: l, j => by
-    unfold fidx
-    by_cases ha : p a = true
-    · rw [List.filter_cons_of_pos ha]
-      cases j with
-      | zero => simp [ha]
-      | succ j => simp only [ha, ite_true, List.drop_succ_cons]; exact fidx_drop p l j
-    · rw [List.filter_cons_of_neg ha]
-      simp only [ha, Bool.false_eq_true, ite_false, List.drop_succ_cons]; exact fidx_drop p l j
+theorem midx_drop : ∀ (l : List Pole) (m : Nat → Bool) (j : Nat),
+    (mfilt m l).drop j = mfilt (fun k => m (k + midx m l j)) (l.drop (midx m l j))
+  | [], _, _ => by simp [midx, mfilt]
+  | a :: l, m, j => by
+    unfold midx
+    by_cases ha : m 0 = true
+    · cases j with
+      | zero => simp only [ha, ite_true, List.drop_zero, Nat.add_zero]
+      | succ j =>
+        rw [mfilt_cons_pos _ _ ha]
+        simp only [ha, ite_true, List.drop_succ_cons]
+        rw [midx_drop l _ j]
+        exact mfilt_congr _ fun k _ => congrArg m (by omega)
+    · rw [mfilt_cons_neg _ _ ha]
+      simp only [ha, Bool.false_eq_true, ite_false, List.drop_succ_cons]
+      rw [midx_drop l _ j]
+      exact mfilt_congr _ fun k _ => congrArg m (by omega)
 
-theorem filt_defs (p : Pole → Bool) (hp : ∀ op, p op = false → aliasDst op = none) :
-    ∀ l : List Pole, (l.filter p).filterMap aliasDst = l.filterMap aliasDst
-  | [] => rfl
-  | a :: l => by
-    by_cases ha : p a = true
-    · rw [List.filter_cons_of_pos ha, List.filterMap_cons, List.filterMap_cons, filt_defs p hp l]
-    · rw [List.filter_cons_of_neg ha, List.filterMap_cons, hp a (by simpa using ha), filt_defs p hp l]
+theorem mfilt_defs : ∀ (l : List Pole) (m : Nat → Bool),
+    (∀ k op, l[k]? = some op → m k = false → aliasDst op = none) →
+    (mfilt m l).filterMap aliasDst = l.filterMap aliasDst
+  | [], _, _ => rfl
+  | a :: l, m, hp => by
+    have ht := mfilt_defs l (fun k => m (k + 1)) fun k op hk hm => hp (k + 1) op (by simpa using hk) hm
+    by_cases ha : m 0 = true
+    · rw [mfilt_cons_pos _ _ ha, List.filterMap_cons, List.filterMap_cons, ht]
+    · rw [mfilt_cons_neg _ _ ha, List.filterMap_cons, hp 0 a rfl (by simpa using ha), ht]
 
-theorem fidx_defs (p : Pole → Bool) (hp : ∀ op, p op = false → aliasDst op = none) :
-    ∀ (l : List Pole) (j : Nat), ((l.filter p).take j).filterMap aliasDst = (l.take (fidx p l j)).filterMap aliasDst
-  | [], _ => by simp [fidx]
-  | a :: l, j => by
-    unfold fidx
-    by_cases ha : p a = true
-    · rw [List.filter_cons_of_pos ha]
+theorem midx_defs : ∀ (l : List Pole) (m : Nat → Bool),
+    (∀ k op, l[k]? = some op → m k = false → aliasDst op = none) → ∀ j : Nat,
+    ((mfilt m l).take j).filterMap aliasDst = (l.take (midx m l j)).filterMap aliasDst
+  | [], _, _, _ => by simp [midx, mfilt]
+  | a :: l, m, hp, j => by
+    have ht := midx_defs l (fun k => m (k + 1)) fun k op hk hm => hp (k + 1) op (by simpa using hk) hm
+    unfold midx
+    by_cases ha : m 0 = true
+    · rw [mfilt_cons_pos _ _ ha]
       cases j with
       | zero => simp [ha]
       | succ j =>
         simp only [ha, ite_true, List.take_succ_cons, List.filterMap_cons]
-        rw [fidx_defs p hp l j]
-    · rw [List.filter_cons_of_neg ha]
+        rw [ht j]
+    · rw [mfilt_cons_neg _ _ ha]
       simp only [ha, Bool.false_eq_true, ite_false, List.take_succ_cons, List.filterMap_cons]
-      rw [hp a (by simpa using ha), fidx_defs p hp l j]
+      rw [hp 0 a rfl (by simpa using ha), ht j]
 
-theorem fidx_mono (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), j₁ ≤ j₂ → fidx p l j₁ ≤ fidx p l j₂
-  | [], _, _, _ => Nat.le_refl _
-  | a :: l, j₁, j₂, h => by
-    unfold fidx
-    by_cases ha : p a = true
+theorem midx_mono : ∀ (l : List Pole) (m : Nat → Bool) (j₁ j₂ : Nat), j₁ ≤ j₂ → midx m l j₁ ≤ midx m l j₂
+  | [], _, _, _, _ => Nat.le_refl _
+  | a :: l, m, j₁, j₂, h => by
+    unfold midx
+    by_cases ha : m 0 = true
     · simp only [ha, ite_true]
       cases j₁ with
       | zero => cases j₂ <;> simp
       | succ j₁ =>
         cases j₂ with
         | zero => omega
-        | succ j₂ => have := fidx_mono p l j₁ j₂ (by omega); simp only; omega
+        | succ j₂ => have := midx_mono l (fun k => m (k + 1)) j₁ j₂ (by omega); simp only; omega
     · simp only [ha, Bool.false_eq_true, ite_false]
-      have := fidx_mono p l j₁ j₂ h; omega
+      have := midx_mono l (fun k => m (k + 1)) j₁ j₂ h; omega
 
-theorem fidx_lt_of (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), j₁ < j₂ → j₁ < (l.filter p).length →
-    fidx p l j₁ < fidx p l j₂
-  | [], _, _, _, h => by simp at h
-  | a :: l, j₁, j₂, h, hl => by
-    unfold fidx
-    by_cases ha : p a = true
-    · rw [List.filter_cons_of_pos ha, List.length_cons] at hl
+theorem midx_lt_of : ∀ (l : List Pole) (m : Nat → Bool) (j₁ j₂ : Nat), j₁ < j₂ → j₁ < (mfilt m l).length →
+    midx m l j₁ < midx m l j₂
+  | [], _, _, _, _, h => by simp [mfilt] at h
+  | a :: l, m, j₁, j₂, h, hl => by
+    unfold midx
+    by_cases ha : m 0 = true
+    · rw [mfilt_cons_pos _ _ ha, List.length_cons] at hl
       simp only [ha, ite_true]
       cases j₁ with
       | zero =>
@@ -123,14 +133,14 @@ theorem fidx_lt_of (p : Pole → Bool) : ∀ (l : List Pole) (j₁ j₂ : Nat), 
       | succ j₁ =>
         cases j₂ with
         | zero => omega
-        | succ j₂ => have := fidx_lt_of p l j₁ j₂ (by omega) (by omega); simp only; omega
-    · rw [List.filter_cons_of_neg ha] at hl
+        | succ j₂ => have := midx_lt_of l (fun k => m (k + 1)) j₁ j₂ (by omega) (by omega); simp only; omega
+    · rw [mfilt_cons_neg _ _ ha] at hl
       simp only [ha, Bool.false_eq_true, ite_false]
-      have := fidx_lt_of p l j₁ j₂ h hl; omega
+      have := midx_lt_of l (fun k => m (k + 1)) j₁ j₂ h hl; omega
 
 section filt
-variable {bl bl' : Map Blob} {p : Pole → Bool}
-  (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := b.body.filter p })
+variable {bl bl' : Map Blob} {M : Nat → Nat → Bool}
+  (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := mfilt (M o) b.body })
 include hg
 
 theorem reach_filt {o : Nat} (h : Reach bl' o) : Reach bl o := by
@@ -149,28 +159,29 @@ theorem bpath_filt {l : List Nat} (h : BPath bl' l) : BPath bl l := by
     obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
     exact BPath.step ih hb0 hj
 
-theorem readAt_filt {b : Blob} {j r : Nat} (h : ReadAt { b with body := b.body.filter p } j r) :
-    ReadAt b (fidx p b.body j) r := by
+omit hg in
+theorem readAt_filt {m : Nat → Bool} {b : Blob} {j r : Nat} (h : ReadAt { b with body := mfilt m b.body } j r) :
+    ReadAt b (midx m b.body j) r := by
   rcases h with h | ⟨hj, h⟩
-  · left; rw [← fidx_head]; exact h
-  · right; exact ⟨fidx_len p b.body j (by simp at hj; omega), h⟩
+  · left; rw [← midx_head]; exact h
+  · right; exact ⟨midx_len b.body m j (by simp at hj; omega), h⟩
 
 end filt
 
-/-- **Filtering bodies by a test that keeps every op writing a register keeps
-`AliasSSAB`.** -/
-theorem filt_ssa {bl bl' : Map Blob} {p : Pole → Bool}
-    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := b.body.filter p })
-    (hp : ∀ op, p op = false → aliasDst op = none) (h : AliasSSAB bl) : AliasSSAB bl' := by
+/-- **Dropping from bodies, by place, ops that write no register keeps `AliasSSAB`.** -/
+theorem filt_ssa {bl bl' : Map Blob} {M : Nat → Nat → Bool}
+    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := mfilt (M o) b.body })
+    (hp : ∀ o b k op, HoonMap.get bl o = some b → b.body[k]? = some op → M o k = false → aliasDst op = none)
+    (h : AliasSSAB bl) : AliasSSAB bl' := by
   obtain ⟨h1, h2⟩ := h
   -- the place before of a definition after
   let sm : Nat × Option Nat → Nat × Option Nat := fun s =>
     match s.2 with
     | none => s
-    | some i => (s.1, some (((HoonMap.get bl s.1).map fun b => fidx p b.body i).getD i))
+    | some i => (s.1, some (((HoonMap.get bl s.1).map fun b => midx (M s.1) b.body i).getD i))
   have live : ∀ r s, LiveDef bl' r s → LiveDef bl r (sm s) ∧
-      (∀ i, s.2 = some i → ∃ b, HoonMap.get bl s.1 = some b ∧ i < (b.body.filter p).length ∧
-        sm s = (s.1, some (fidx p b.body i))) := by
+      (∀ i, s.2 = some i → ∃ b, HoonMap.get bl s.1 = some b ∧ i < (mfilt (M s.1) b.body).length ∧
+        sm s = (s.1, some (midx (M s.1) b.body i))) := by
     rintro r ⟨o, _ | i⟩ ⟨hr, hd, hf⟩
     · obtain ⟨b', hb', hm⟩ := hd
       rw [hg] at hb'
@@ -179,10 +190,10 @@ theorem filt_ssa {bl bl' : Map Blob} {p : Pole → Bool}
     · obtain ⟨b', op, hb', hop, hdst⟩ := hd
       rw [hg] at hb'
       obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp hb'
-      have hlt : i < (b.body.filter p).length := (List.getElem?_eq_some_iff.mp hop).1
-      have hop0 : b.body[fidx p b.body i]? = some op := by
-        rw [← List.head?_drop, ← fidx_head, List.head?_drop]; exact hop
-      have hsm : sm (o, some i) = (o, some (fidx p b.body i)) := by simp only [sm, hb, Option.map_some, Option.getD_some]
+      have hlt : i < (mfilt (M o) b.body).length := (List.getElem?_eq_some_iff.mp hop).1
+      have hop0 : b.body[midx (M o) b.body i]? = some op := by
+        rw [← List.head?_drop, ← midx_head, List.head?_drop]; exact hop
+      have hsm : sm (o, some i) = (o, some (midx (M o) b.body i)) := by simp only [sm, hb, Option.map_some, Option.getD_some]
       refine ⟨?_, fun i2 h => by cases h; exact ⟨b, hb, hlt, hsm⟩⟩
       rw [hsm]
       refine ⟨reach_filt hg hr, ⟨b, op, hb, hop0, hdst⟩, fun i0 hi0 hdf => ?_⟩
@@ -190,18 +201,18 @@ theorem filt_ssa {bl bl' : Map Blob} {p : Pole → Bool}
       apply hf i rfl
       obtain ⟨b1, hb1, hbom, ⟨n, hn⟩, himm, hrd⟩ := hdf
       rw [hb] at hb1; cases hb1
-      refine ⟨{ b with body := b.body.filter p }, by rw [hg, hb]; rfl, hbom, ⟨n, ?_⟩, fun op' hop' => ?_, fun o' b'' j hr' hb'' hj => ?_⟩
+      refine ⟨{ b with body := mfilt (M o) b.body }, by rw [hg, hb]; rfl, hbom, ⟨n, ?_⟩, fun op' hop' => ?_, fun o' b'' j hr' hb'' hj => ?_⟩
       · rw [hop]; rw [hop0] at hn; exact hn
       · simp only at hop'
-        rw [fidx_drop] at hop'
-        exact himm op' (List.mem_filter.mp hop').1
+        rw [midx_drop] at hop'
+        exact himm op' (mem_of_mem_mfilt hop')
       · rw [hg] at hb''
         obtain ⟨b2, hb2, rfl⟩ := Option.map_eq_some_iff.mp hb''
-        obtain ⟨ho', hlt'⟩ := hrd o' b2 _ (reach_filt hg hr') hb2 (readAt_filt hg hj)
+        obtain ⟨ho', hlt'⟩ := hrd o' b2 _ (reach_filt hg hr') hb2 (readAt_filt hj)
         subst ho'
         rw [hb] at hb2; cases hb2
         refine ⟨rfl, Classical.byContradiction fun hn' => ?_⟩
-        have := fidx_mono p b.body i j (by omega)
+        have := midx_mono b.body (M o') i j (by omega)
         omega
   refine ⟨fun r s s' hs hs' => ?_, fun o pth b' hpath hb' i r hread hr => ?_⟩
   · obtain ⟨l1, e1⟩ := live r s hs
@@ -220,9 +231,9 @@ theorem filt_ssa {bl bl' : Map Blob} {p : Pole → Bool}
       obtain ⟨rfl, hfi⟩ := heq
       rw [hb] at hb2; cases hb2
       rcases Nat.lt_trichotomy i i' with hc | hc | hc
-      · have := fidx_lt_of p b.body i i' hc hlt; omega
+      · have := midx_lt_of b.body (M o) i i' hc hlt; omega
       · rw [hc]
-      · have := fidx_lt_of p b.body i' i hc hlt2; omega
+      · have := midx_lt_of b.body (M o) i' i hc hlt2; omega
   · rw [hg] at hb'
     obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp hb'
     have hr0 : r ∈ allDefs bl := by
@@ -234,23 +245,24 @@ theorem filt_ssa {bl bl' : Map Blob} {p : Pole → Bool}
       rw [hbk] at hmem
       refine List.mem_flatMap.mpr ⟨k, (MapKeys.mem_keys bl k).mpr (by rw [hbk]; rfl), ?_⟩
       rw [hbk]
-      simpa [blockDefs, filt_defs p hp] using hmem
-    rcases h2 o pth b (bpath_filt hg hpath) hb (fidx p b.body i) r (readAt_filt hg hread) hr0 with h | h | ⟨o', ho', b2, hb2, hm⟩
+      simpa [blockDefs, mfilt_defs bk.body (M k) (fun i op => hp k bk i op hbk)] using hmem
+    rcases h2 o pth b (bpath_filt hg hpath) hb (midx (M o) b.body i) r (readAt_filt hread) hr0 with h | h | ⟨o', ho', b2, hb2, hm⟩
     · exact Or.inl h
-    · right; left; rw [fidx_defs p hp]; exact h
+    · right; left; rw [midx_defs b.body (M o) (fun i op => hp o b i op hb)]; exact h
     · right; right
       refine ⟨o', ho', _, by rw [hg, hb2]; rfl, ?_⟩
-      simpa [blockDefs, filt_defs p hp] using hm
+      simpa [blockDefs, mfilt_defs b2.body (M o') (fun i op => hp o' b2 i op hb2)] using hm
+
+/-- A push and a pop of a trace frame write no register. -/
+theorem trimKind_aliasDst {op : Pole} (h : ∃ stay, trimKind op = TOp.push stay ∨ trimKind op = TOp.pop) :
+    aliasDst op = none := by
+  obtain ⟨stay, h | h⟩ := h <;> cases op <;> first | rfl | simp [trimKind, notCrashing] at h
 
 /-- **`+trim-trace-hints` keeps `AliasSSAB`**: it drops trace hint ops only, which write no register. -/
 theorem trim_ssa {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimTraceHints bl topo rev = some bl') (hs : AliasSSAB bl) : AliasSSAB bl' := by
-  unfold trimTraceHints at h
-  obtain ⟨uns, -, rfl⟩ := Option.map_eq_some_iff.mp h
-  refine filt_ssa (p := tkeep uns (trimOpened bl)) (trimRun_get bl uns (trimOpened bl)) (fun op hop => ?_) hs
-  have hd : trimDrop uns (trimOpened bl) op = true := by simpa [tkeep] using hop
-  obtain ⟨_, _, hk, -⟩ := trimDrop_true hd
-  cases op <;> first | rfl | simp [traceKey] at hk
+  obtain ⟨M, hM, hdrop⟩ := trimTraceHints_mask h
+  exact filt_ssa hM (fun o b k op hb hk hm => trimKind_aliasDst (hdrop o b k op hb hk hm)) hs
 
 end Opt
 end SkaModel

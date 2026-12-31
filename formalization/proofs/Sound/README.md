@@ -82,8 +82,8 @@ a page of its own, [`Run/README.md`](Run/README.md).
     the same trace and the same state as the straight before them. This holds on every entry on which each
     read of a register finds a value and no op that `+remove-dead-code` may drop crashes. For example a `%hed`
     finds a cell because a `%cel` of its register stands in front. These are facts about the output of
-    `+run`, carried through `finish`. `+trim-trace-hints` asks nothing: it checks the bracket of its input
-    itself (line 9364) and returns its input when the check fails.
+    `+run`, carried through `finish`. `+trim-trace-hints` asks nothing: it pairs the pushes and the pops of
+    the trace by a stack along its own walk, and returns its input where they do not pair.
 12. **The interpreter.** `+eval-top` with `L` levels of calls is an oracle that is right below `L / 2` fuel. Two
     levels go for one unit of fuel because of point 3. A `%nok` on an atom formula crashes on both sides, a
     formula under `%bare` goes to `+mink`, and any other formula is answered by a `%full` poke, whose code

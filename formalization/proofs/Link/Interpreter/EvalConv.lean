@@ -277,7 +277,7 @@ macro "pole_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic 
   (conv at $h:ident => { lhs; arg 3; unfold eval_pole.battery }
    simp (disch := decide) [nock_exec, hyb_top, hyb_blob, hyb_pole, hyb_main, hyb_hop, hyb_out, hyb0_blob, hyb0_main, hyb0_out, Pole.toNoun,
      Tag.caf, Tag.cal, Tag.nok, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal, Tag.cel,
-     Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp, Tag.hce,
+     Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp, Tag.hte,
      Tag.spy, Tag.cam, Tag.csl, Tag.csf, Tag.csm, $ts,*] at $h:ident))
 
 /-- Something from some level on, from a constant value that is not `none`. -/

@@ -196,12 +196,6 @@ theorem toStraightF_sites [HoonMapKeys Map] {cond : Map (Nat × List Nat)} {bloc
 
 theorem ok_softDoneL : Ok.ok P (@Comp.softDoneL Map) := by ar_rec Comp.softDoneL
 
-/-- A block that is there is a block of the map. -/
-theorem ok_blobAt : Ok.ok P (@Comp.blobAt Map _) := fun o _ => ⟨fun g a g' e hi => by
-  unfold blobAt at e
-  obtain ⟨b, hg, e⟩ := Option.map_eq_some_iff.1 e
-  cases e; exact ⟨hi, hi o _ hg⟩⟩
-
 theorem ok_softWalkM : Ok.ok P (@Comp.softWalkM Map _) := by
   intro src hsrc ned hned
   induction ned generalizing src with
@@ -209,7 +203,7 @@ theorem ok_softWalkM : Ok.ok P (@Comp.softWalkM Map _) := by
 
 theorem ok_softWalksM : Ok.ok P (@Comp.softWalksM Map _) := by ar_def Comp.softWalksM
 
-/-- The `%mean` branch of `+soft-emit`: the epilogue's ops (its `%hme` among them) are moved. -/
+/-- The `%mean` branch of `+soft-emit`: the block of the fail path. -/
 theorem ok_softEmitMean : Ok.ok P (@Comp.softEmitMean Map _) := by ar_def Comp.softEmitMean
 
 theorem ok_softTry : Ok.ok P (@Comp.softTry Map _) := by ar_def Comp.softTry

@@ -156,9 +156,9 @@ theorem ok_toList {α : Type} [Ok α] {o : Option α} (h : Ok.ok P o) : Ok.ok P 
 @[simp, bl_simp] theorem opOK_hdp (n : Nat) (p : Nat) (f : Noun) : opOK P (Pole.hdp n p f) = True := rfl
 @[simp, bl_simp] theorem opOK_hde (n : Nat) (p : Nat) (f : Noun) : opOK P (Pole.hde n p f) = True := rfl
 @[simp, bl_simp] theorem opOK_hmp (a : Bell) (v : List Nat) (f : Noun) : opOK P (Pole.hmp a v f) = P a := rfl
-@[simp, bl_simp] theorem opOK_hme (a : Bell) (v : List Nat) (f : Noun) : opOK P (Pole.hme a v f) = True := rfl
+@[simp, bl_simp] theorem opOK_htp (n : TraceTag) (p : Nat) (f : Noun) : opOK P (Pole.htp n p f) = True := rfl
 @[simp, bl_simp] theorem opOK_hcp (n : Noun) (f : Noun) : opOK P (Pole.hcp n f) = True := rfl
-@[simp, bl_simp] theorem opOK_hce (n : Noun) (f : Noun) : opOK P (Pole.hce n f) = True := rfl
+@[simp, bl_simp] theorem opOK_hte : opOK P Pole.hte = True := rfl
 @[simp, bl_simp] theorem opOK_spy (e p d : Nat) : opOK P (Pole.spy e p d) = True := rfl
 @[simp, bl_simp] theorem opOK_nok (u f d : Nat) : opOK P (Pole.nok u f d) = True := rfl
 @[simp, bl_simp] theorem opOK_cal (a : Bell) (v : List Nat) (d : Nat) : opOK P (Pole.cal a v d) = P a := rfl

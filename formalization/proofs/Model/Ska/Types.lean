@@ -23,6 +23,40 @@ def bare : Nat := 0x65726162
 def memo : Nat := 0x6f6d656d
 end Tag
 
+/-- `hint-trace`: the dynamic hints that only keep a frame on the trace, which `+mink` pushes and which `%htp`
+pushes: `?(%hunk %hand %lose %mean %spot)`.  The other dynamic hints are `hint-token`, the tags of `%hdp` and
+`%hde`. -/
+inductive TraceTag where
+  | hunk | hand | lose | mean | spot
+  deriving DecidableEq, Repr
+
+/-- The tag as an atom. -/
+def TraceTag.toNat : TraceTag → Nat
+  | TraceTag.hunk => Tag.hunk
+  | TraceTag.hand => Tag.hand
+  | TraceTag.lose => Tag.lose
+  | TraceTag.mean => Tag.mean
+  | TraceTag.spot => Tag.spot
+
+/-- `?=(hint-trace n)`: the tag of a dynamic hint as a `hint-trace`, where it is one. -/
+def traceTag? (n : Nat) : Option TraceTag :=
+  if n = Tag.hunk then some TraceTag.hunk
+  else if n = Tag.hand then some TraceTag.hand
+  else if n = Tag.lose then some TraceTag.lose
+  else if n = Tag.mean then some TraceTag.mean
+  else if n = Tag.spot then some TraceTag.spot
+  else none
+
+theorem traceTag?_toNat (t : TraceTag) : traceTag? t.toNat = some t := by cases t <;> decide
+
+theorem toNat_of_traceTag? {n : Nat} {t : TraceTag} (h : traceTag? n = some t) : t.toNat = n := by
+  unfold traceTag? at h
+  repeat (first | split at h | (cases h; subst_vars; rfl) | cases h)
+
+theorem TraceTag.toNat_ne_meaf (t : TraceTag) : t.toNat ≠ Tag.meaf := by cases t <;> decide
+
+theorem TraceTag.toNat_ne_meac (t : TraceTag) : t.toNat ≠ Tag.meac := by cases t <;> decide
+
 /-- A Hoon list. -/
 def listNoun {α : Type} (f : α → Noun) : List α → Noun
   | [] => A 0
@@ -115,10 +149,12 @@ inductive Pole where
   | hse (n : Nat) (f : Noun)
   | hdp (n : Nat) (p : Nat) (f : Noun)
   | hde (n : Nat) (p : Nat) (f : Noun)
+  /-- `[%htp n p f]`: push the frame `[n p]` on the trace (`n=hint-trace`); no token is kept. -/
+  | htp (n : TraceTag) (p : Nat) (f : Noun)
   | hmp (a : Bell) (v : List Nat) (f : Noun)
-  | hme (a : Bell) (v : List Nat) (f : Noun)
   | hcp (n : Noun) (f : Noun)
-  | hce (n : Noun) (f : Noun)
+  /-- `[%hte ~]`: pop the trace, whatever pushed the frame (`%htp`, `%hmp`, `%hcp`). -/
+  | hte
   | spy (e p d : Nat)
   | nok (u f d : Nat)
   | cal (a : Bell) (v : List Nat) (d : Nat)
@@ -163,10 +199,25 @@ inductive Tone where
   | two (trace : Trace)
   deriving DecidableEq, Repr
 
-/-- The frames that `+mink` pushes for a dynamic hint, and that `%hdp` and
-`%hde` push and pop: `?(%hunk %hand %lose %mean %spot)`. -/
+/-- `?=(hint-trace n)` as a test: the frames that `+mink` pushes for a dynamic hint. -/
 def stopTag (n : Nat) : Bool :=
   n = Tag.hunk || n = Tag.hand || n = Tag.lose || n = Tag.mean || n = Tag.spot
+
+theorem stopTag_eq (n : Nat) : stopTag n = (traceTag? n).isSome := by
+  unfold stopTag traceTag?
+  by_cases h1 : n = Tag.hunk
+  · subst h1; decide
+  by_cases h2 : n = Tag.hand
+  · subst h2; decide
+  by_cases h3 : n = Tag.lose
+  · subst h3; decide
+  by_cases h4 : n = Tag.mean
+  · subst h4; decide
+  by_cases h5 : n = Tag.spot
+  · subst h5; decide
+  simp [h1, h2, h3, h4, h5]
+
+theorem TraceTag.stopTag (t : TraceTag) : stopTag t.toNat = true := by cases t <;> decide
 
 /-- The product of a scry gate, `(unit (unit))`, as `+mink` and `%spy` take
 it apart: `~` is a block, `[~ ~]` a failure, `[~ ~ v]` a value.  The heads

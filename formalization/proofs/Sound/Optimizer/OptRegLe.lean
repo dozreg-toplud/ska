@@ -135,26 +135,17 @@ theorem localPole_le (lib : Lib) (gul : Noun) (p : Pole) {R R' : Map (Option Nou
     cases read a R <;> cases read b R <;> simp [LLe, h]
   | hsp n f => simp [localPole, LLe, h]
   | hse n f => simp [localPole, LLe, h]
-  | hdp n q f =>
+  | hdp n q f => simp [localPole, LLe, h]
+  | hde n q f => simp [localPole, LLe, h]
+  | htp n q f =>
     simp only [localPole]
-    split
-    · rename_i hs
-      rw [h.rd_eq (hr q (by simp [poleReads, hs]))]
-      cases read q R <;> simp [LLe, h]
-    · simp [LLe, h]
-  | hde n q f =>
-    simp only [localPole]
-    split
-    · cases popTrace t <;> simp [LLe, h]
-    · simp [LLe, h]
+    rw [h.rd_eq (hr q (by simp [poleReads]))]
+    cases read q R <;> simp [LLe, h]
   | hmp a v f =>
     simp only [localPole, h.mapM v (fun k hk => hr k (by simpa [poleReads] using hk))]
     cases v.mapM (read · R) <;> simp [LLe, h]
-  | hme a v f =>
-    simp only [localPole]
-    cases popTrace t <;> simp [LLe, h]
   | hcp n f => simp [localPole, LLe, h]
-  | hce n f =>
+  | hte =>
     simp only [localPole]
     cases popTrace t <;> simp [LLe, h]
   | spy e q d =>

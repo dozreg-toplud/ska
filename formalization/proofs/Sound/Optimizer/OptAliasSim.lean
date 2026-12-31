@@ -378,7 +378,7 @@ theorem acov_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
     exact gen immS (nsub_refl _ _) (oldS rfl fun _ e => by cases e)
-  | hme =>
+  | htp =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
     exact gen immS (nsub_refl _ _) (oldS rfl fun _ e => by cases e)
@@ -386,7 +386,7 @@ theorem acov_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
     exact gen immS (nsub_refl _ _) (oldS rfl fun _ e => by cases e)
-  | hce =>
+  | hte =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
     exact gen immS (nsub_refl _ _) (oldS rfl fun _ e => by cases e)
@@ -632,7 +632,7 @@ theorem akx_exec {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, -⟩ := h
     exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
-  | hce n f =>
+  | hte =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, -⟩ := h
     simp only [execPole, localPole]
@@ -642,21 +642,18 @@ theorem akx_exec {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
   | hdp n p f =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, -⟩ := h
-    have e := one p (akx_reads_none rfl List.mem_cons_self)
-    simp only [execPole, localPole, e]
-    split
-    · rcases read p regs with _ | v
-      · exact Or.inl ⟨rfl, rfl⟩
-      · exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
-    · exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
+    exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
   | hde n p f =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, -⟩ := h
-    simp only [execPole, localPole]
-    split
-    · rcases popTrace t with _ | t1
-      · exact Or.inl ⟨rfl, rfl⟩
-      · exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
+    exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
+  | htp n p f =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h
+    have e := one p (akx_reads_none rfl List.mem_cons_self)
+    simp only [execPole, localPole, e]
+    rcases read p regs with _ | v
+    · exact Or.inl ⟨rfl, rfl⟩
     · exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
   | hmp a v f =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
@@ -665,13 +662,6 @@ theorem akx_exec {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
       (fun x hx => one x (akx_reads_none rfl hx))
     simp only [execPole, localPole, e]
     rcases v.mapM (fun x => read x regs) with _ | vs
-    · exact Or.inl ⟨rfl, rfl⟩
-    · exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
-  | hme a v f =>
-    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, -⟩ := h
-    simp only [execPole, localPole]
-    rcases popTrace t with _ | t1
     · exact Or.inl ⟨rfl, rfl⟩
     · exact Or.inr ⟨_, _, _, none, rfl, rfl, fun p hp => by cases hp <;> rfl, fun hW k hk => by first | rfl | (cases hW; done) | (cases hk; done)⟩
   | spy e0 p d =>
@@ -916,9 +906,9 @@ theorem akd_exec {pick : List Nat → Nat} {st st2 : ABody} {op : Pole}
   | hdp => simp [aliasOp] at h
   | hde => simp [aliasOp] at h
   | hmp => simp [aliasOp] at h
-  | hme => simp [aliasOp] at h
+  | htp => simp [aliasOp] at h
   | hcp => simp [aliasOp] at h
-  | hce => simp [aliasOp] at h
+  | hte => simp [aliasOp] at h
   | spy => simp [aliasOp] at h
   | nok => simp [aliasOp] at h
   | cal => simp [aliasOp] at h

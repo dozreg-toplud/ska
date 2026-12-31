@@ -104,11 +104,7 @@ theorem retPre_of_preR {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat 
     · exact noLax_of_ordB e.ned (hnl e.b _ (hc.env hk))
   · obtain ⟨b, hb, -, hf⟩ := sh.bond
     exact ⟨b, hb, hf⟩
-  · intro hk
-    obtain ⟨ep, body, haux, hlt⟩ := sh.aux2 hk
-    obtain ⟨epi, hepi, hpar, hhop, hhme⟩ := sh.epi hk ep body haux
-    exact ⟨ep, body, _, epi, haux, sh.plain2x hk ep body haux, rfl, rfl, hepi, hpar, hhop, hhme,
-      hP.ok.soft.epi o e he hk ep body haux, by omega, by omega, by omega⟩
+  · exact sh.aux2
 
 /-- **Half 2a at the state behind `+coerce-lazy`**: under the hypotheses of `Total.SoftPre`, with (REQ-SHAPE), the
 nodes of the recorded requests pairwise apart and their needs normal at `s3` given, every open call of `s3` has

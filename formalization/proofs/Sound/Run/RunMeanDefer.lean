@@ -11,7 +11,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 =^  sub-ned  gen  (need-ord-alloc-regs b-ned)
 =^  nex   gen  simple-next
 =^  nex=next  gen  (past-if nex q.nomm region)
-=^  epil  gen  (emit ~ ~[[%hme bell sub-v body]] %hop then.nex)
+=^  epil  gen  (emit ~ ~[[%hte ~]] %hop then.nex)
 =^  nex-fol1  gen  $(nomm q.nomm, goal nex(then [~ epil]))
 =^  nex-fol2=next  gen  (lazy-bound nex-fol1 region)
 =^  prol  gen  (emit ~ ~[[%hmp bell sub-v body]] %hop then.nex-fol2)
@@ -153,13 +153,13 @@ def meanDeferEnd (snd : Nomm → NeedOrd → Bool) (rp rq : CGoalL LS → List N
     (b : Bell) (body : Noun) (bNed : NeedOrd) (subNed : Need) (nx : NextL LS) (region : List Nat) :
     CMS TM (NextL LS) := do
   let nex ← liftS (pastIfL snd nx q region)
-  let epil ← liftS (emit ⟨[], [Pole.hme b (flattenNeed subNed) body], Termin.hop nex.th⟩)
+  let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
   let nexFol1 ← rq (CGoalL.next nex.laz (jmp0 epil)) region
   let nexFol2 ← liftS (lazyBound nexFol1 region)
   let prol ← liftS (emit ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop nexFol2.th⟩)
   let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
   let nexArg ← (if snd p bNed then pure nexArg0 else do
-    softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+    softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
     softBond nexArg0 region : CMS TM (NextL LS))
   let nexTrap ← rp (CGoalL.next nexArg.laz nexArg.th) region
   copyLS nexTrap nexFol2.laz
@@ -223,7 +223,7 @@ def DeferLawA (ans : CallAns) (gul : Noun) (E : GenSf TM → Req → Prop) (pre 
 set_option maxHeartbeats 3200000 in
 /-- **The deferred `%mean` whose trap is sound** (`+sound` of `p` and `b-ned`): no soft call.  The trap
 formula runs toward the need `subNed`; `%hmp` reads the parts of the trap and pushes `[%meaf bell parts]`,
-the code of `q` runs, `%hme` pops the frame. -/
+the code of `q` runs, `%hte` pops the frame. -/
 theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hen : EnvOK (gul := gul) env snd code) (hc : CodeOK libT code)
@@ -251,15 +251,13 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
     fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
   obtain ⟨hp5, PB, VB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
-    (Pole.hme b (flattenNeed subNed) body) (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
-    (fun x hx => huX x hx) (fun x hx => huX x hx)
-    (fun c hc => by
-      show Pole.hme b ((flattenNeed subNed).map (unproxy c)) body = _
-      rw [map_unproxy_fix (v := flattenNeed subNed) hc])
+    Pole.hte (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
+    (fun x hx => by cases hx) (fun x hx => huX x hx)
+    (fun c hc => rfl)
     (fun c hc => by
       show Pole.hmp b ((flattenNeed subNed).map (unproxy c)) body = _
       rw [map_unproxy_fix (v := flattenNeed subNed) hc])
-    h1 h2 h2q h3 h5 (fun _ x hx => (hun x hx).noFam) (fun _ x hx => (hun x hx).noFam)
+    h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => (hun x hx).noFam)
   have PQ : PostNH (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR (fun x h => by
     have hx : x ∈ flattenNeed subNed := by
       rcases h with h | h <;> simpa [Opt.poleRegs] using h

@@ -135,6 +135,32 @@ elab "link_drop_fix" : tactic => withMainContext do
     catch _ => s.restore
   unless done do throwError "link_drop_fix: no open mode fact"
 
+/-- A tag that is no trace tag fails the five tests of `?=(hint-trace n)`, as the Nock writes them. -/
+theorem traceTag?_none_iff (n : Nat) : SkaModel.traceTag? n = none ↔
+    (¬ 1802401128 = n ∧ ¬ 1684955496 = n ∧ ¬ 1702063980 = n ∧ ¬ 1851876717 = n ∧ ¬ 1953460339 = n) := by
+  unfold SkaModel.traceTag? SkaModel.Tag.hunk SkaModel.Tag.hand SkaModel.Tag.lose SkaModel.Tag.mean SkaModel.Tag.spot
+  constructor
+  · intro h
+    by_cases h1 : n = 0x6b6e7568
+    · rw [if_pos h1] at h; cases h
+    by_cases h2 : n = 0x646e6168
+    · rw [if_neg h1, if_pos h2] at h; cases h
+    by_cases h3 : n = 0x65736f6c
+    · rw [if_neg h1, if_neg h2, if_pos h3] at h; cases h
+    by_cases h4 : n = 0x6e61656d
+    · rw [if_neg h1, if_neg h2, if_neg h3, if_pos h4] at h; cases h
+    by_cases h5 : n = 0x746f7073
+    · rw [if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_pos h5] at h; cases h
+    omega
+  · intro h
+    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+
+theorem traceTag?_hunk : SkaModel.traceTag? 1802401128 = some SkaModel.TraceTag.hunk := by decide
+theorem traceTag?_hand : SkaModel.traceTag? 1684955496 = some SkaModel.TraceTag.hand := by decide
+theorem traceTag?_lose : SkaModel.traceTag? 1702063980 = some SkaModel.TraceTag.lose := by decide
+theorem traceTag?_mean : SkaModel.traceTag? 1851876717 = some SkaModel.TraceTag.mean := by decide
+theorem traceTag?_spot : SkaModel.traceTag? 1953460339 = some SkaModel.TraceTag.spot := by decide
+
 open Lean Elab Tactic Meta in
 /-- **A test of a tag against a list of constants, settled as one value**: the run stands at `Q (tbind X K)`, `X` the
 nested tests `if K1 = tag then .. else if K2 = tag ..` that call no arm, and `h : tag = K1 ∨ tag = K2 ∨ ..`.  `X` is `|`

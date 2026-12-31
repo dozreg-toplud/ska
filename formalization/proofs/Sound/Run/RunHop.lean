@@ -115,6 +115,21 @@ def sureNoLax : NeedOrd → Bool
   | NeedOrd.none => true
   | NeedOrd.this => true
 
+/-- **The epilogue of a deferred `%mean`, which no record holds any more.**  Until every trace frame was closed by
+`%hte` the record of a deferred `%mean` held the label of its epilogue block beside the hinted formula; `aux` is
+now the hinted formula alone.  The clauses of this development that speak of that label ((EPI-SHAPE), (EPI-TAG),
+(EPI-LT), the third clause of (OWN), the path frames of `RunEpiPath.lean`) are stated over this function: they hold
+with nothing to show and nothing reads them. -/
+def _root_.Formalization.SkaModel.Comp.SoftCall.epil (_ : SoftCall) : Option (Nat × Noun) := Option.none
+
+theorem _root_.Formalization.SkaModel.Comp.SoftCall.no_epil {c : SoftCall} {ep : Nat} {body : Noun}
+    (h : c.epil = some (ep, body)) : False := by cases h
+
+/-- The op that closes a trace frame (the test of (EPI-SHAPE), which holds of no block: `SoftCall.epil`). -/
+def _root_.Formalization.SkaModel.Pole.isHme : Pole → Bool
+  | Pole.hte => true
+  | _ => false
+
 /-- **(SHAPE)** of one open soft call: the shape clauses that (SOFT-EMIT) reads.  `+soft-bond`
 emits `last`, the block of the bond and the head, each `[~ ~ %hop ~ next]`, and tags the block of the bond
 alone; `+add-ops` changes the body of a block only; `+insert-hop` cuts a tagged block that is no block of a bond.  So,
@@ -153,7 +168,7 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   /-- (K2-AUX): a deferred `%mean` records its epilogue, a label below its `plain` (`+emit` gave it before the hinted
   formula was compiled).
   -/
-  aux2 : c.kin = 2 → ∃ ep body, c.aux = some (ep, body) ∧ ep < c.plain
+  aux2 : c.kin = 2 → ∃ body, c.aux = some body
   /-- (PRO-NP): the product of a call is no proxy.
   -/
   pronp : c.kin = 0 → HoonMap.get g.cond c.pro = none
@@ -177,7 +192,7 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   front of it, as at kinds 0 and 1 ((OWN)).  The prologue of a constant, `[%hcp n body]`, is never `plain` of an open
   call: there the need is `[%none ~]`, `+sound` of it is `&` in the Hoon, and for a general `snd` the model run fails
   at `+soft-bond` of an empty need (`softBond_empty`). -/
-  plain2x : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → HoonMap.get g.blocks c.plain =
+  plain2x : c.kin = 2 → ∀ body, c.aux = some body → HoonMap.get g.blocks c.plain =
     some ⟨[], [Pole.hmp c.b (flattenNeed c.ned) body], Termin.hop (jmp0 c.out)⟩
   /-- (LAST-EMPTY), for the return of `+soft-emit` (`hopOf e.last false` asserts it): the block `last` of an open call
   is exactly the block that `+soft-bond` emitted, no parameter, no op, the hop to `plain`.  No op is ever put in front
@@ -188,15 +203,15 @@ structure CallShape (g : Gen TM) (o : Nat) (c : SoftCall) : Prop where
   the need that the walk of the hinted formula handed back, which `$` records only when it holds no `%lax`. -/
   nolax2 : c.kin = 2 → noLax c.ned = true
   /-- (EPI-SHAPE), for the return of `+soft-emit` (the facts of the epilogue in `RetPre.k2`): the epilogue of a deferred
-  `%mean` is a block without parameters that ends in a hop, and its last op is the `%hme` that `$` put there when it
-  emitted the block (`[~ [%hme ..]~ %hop nex]`).  Every later step puts its ops IN FRONT of an old block (`+add-ops`),
+  `%mean` is a block without parameters that ends in a hop, and its last op is the `%hte` that `$` put there when it
+  emitted the block (`[~ [%hte ~]~ %hop nex]`).  Every later step puts its ops IN FRONT of an old block (`+add-ops`),
   and `+insert-hop`, the one writer that does not, cuts a tagged block (`etag`). -/
-  epi : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+  epi : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) →
     ∃ b : Blob, HoonMap.get g.blocks ep = some b ∧ b.par = [] ∧ hopJmp b.fin ≠ Option.none ∧
       b.body.getLast?.map Pole.isHme = some true
   /-- (EPI-TAG): the epilogue of a deferred `%mean` has no tag (`+emit` gave its label and `$` tags none), so
   `+meet-lax` never cuts it. -/
-  etag : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → HoonMap.get g.tags ep = none
+  etag : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → HoonMap.get g.tags ep = none
 
 /-- A block keeps (EPI-SHAPE) when ops are put in front of it. -/
 theorem epi_front {b : Blob} (K : List Pole) (hp : b.par = []) (hf : hopJmp b.fin ≠ Option.none)
@@ -212,7 +227,7 @@ theorem epi_front {b : Blob} (K : List Pole) (hp : b.par = []) (hf : hopJmp b.fi
 
 theorem isHme_ren (u : Nat → Nat) (p : Pole) : Pole.isHme (renPole u p) = Pole.isHme p := by cases p <;> rfl
 
-/-- (EPI-SHAPE) of a block, read off its view through `unproxy`: no parameter, ops, then one op that is a `%hme`
+/-- (EPI-SHAPE) of a block, read off its view through `unproxy`: no parameter, ops, then one op that is a `%hte`
 (before the renaming or behind it), and a hop. -/
 theorem epi_of_unp {g : Gen TM} {o : Nat} {K : List Pole} {p : Pole} {t : Jmp}
     (h : HoonMap.get (unpM g) o = some ⟨[], K ++ [p], Termin.hop t⟩) (hp : Pole.isHme p = true) :
@@ -262,7 +277,7 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
       pureOp p = true ∨ ∃ b, HoonMap.get s.g.blocks o = some b ∧ p ∈ b.body)
     (hl : ∀ o c, HoonMap.get s.soft o = some c → ∀ b, HoonMap.get s.g.blocks c.last = some b →
       HoonMap.get s'.g.blocks c.last = some b)
-    (he : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    (he : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 2 → ∀ ep body, c.epil = some (ep, body) →
       ∀ b, HoonMap.get s.g.blocks ep = some b → HoonMap.get s.g.tags ep = none →
         (∃ K, HoonMap.get s'.g.blocks ep = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
           HoonMap.get s'.g.tags ep = none) : SoftShape s' := by
@@ -283,7 +298,7 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
     by rw [e4]; exact H.nodup,
     fun r hr => hc o c hc0 r (Or.inl (by rw [← e4]; exact hr)) (H.nprox r (by rw [← e4]; exact hr)),
     by rw [e5]; exact H.nolax, by rw [e6]; exact H.bell, fun hk => ?_, by rw [e7]; exact H.kin,
-    by rw [e1, e2, e3]; exact H.pos, fun hk => by rw [e12, e3]; exact H.aux2 (by rw [← e7]; exact hk),
+    by rw [e1, e2, e3]; exact H.pos, fun hk => by rw [e12]; exact H.aux2 (by rw [← e7]; exact hk),
     fun hk => by
       have hk0 : c.kin = 0 := by rw [← e7]; exact hk
       rw [e10]; exact hc o c hc0 _ (Or.inr ⟨hk0, rfl⟩) (H.pronp hk0),
@@ -303,21 +318,21 @@ theorem SoftShape.mono {s s' : GenSf TM} (h : SoftShape s)
       have hk1 : c.kin = 1 := by rw [← e7]; exact hk
       have hP := hp o c hc0 _ (H.plain1 hk1)
       rw [e3, e6, e9, e4]; exact hP,
-    fun hk ep body ha => by
+    fun hk body ha => by
       have hk2 : c.kin = 2 := by rw [← e7]; exact hk
-      have hP := hp o c hc0 _ (H.plain2x hk2 ep body (by rw [← e12]; exact ha))
+      have hP := hp o c hc0 _ (H.plain2x hk2 body (by rw [← e12]; exact ha))
       rw [e3, e6, e4, e11]; exact hP,
     by rw [e2, e3]; exact hl o c hc0 _ H.lastE,
     fun hk => by rw [e4]; exact H.nolax2 (by rw [← e7]; exact hk),
     fun hk ep body ha => by
       have hk2 : c.kin = 2 := by rw [← e7]; exact hk
-      have ha' : c.aux = some (ep, body) := by rw [← e12]; exact ha
+      have ha' : c.epil = some (ep, body) := ha
       obtain ⟨b, g, p, f, l⟩ := H.epi hk2 ep body ha'
       obtain ⟨⟨K, g'⟩, _⟩ := he o c hc0 hk2 ep body ha' b g (H.etag hk2 ep body ha')
       exact ⟨_, g', epi_front K p f l⟩,
     fun hk ep body ha => by
       have hk2 : c.kin = 2 := by rw [← e7]; exact hk
-      have ha' : c.aux = some (ep, body) := by rw [← e12]; exact ha
+      have ha' : c.epil = some (ep, body) := ha
       obtain ⟨b, g, _⟩ := H.epi hk2 ep body ha'
       exact (he o c hc0 hk2 ep body ha' b g (H.etag hk2 ep body ha')).2⟩
   have hk0 : c.kin = 0 := by rw [← e7]; exact hk
@@ -387,7 +402,7 @@ theorem SoftShape.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none)
 /-- The label `x` is a label of the open call `c` at `o`: its head, the block of its bond, its `last`, its
 `plain`, or the epilogue of a deferred `%mean` (`ownL` of `RunSoftHyb.lean` as a predicate). -/
 def OwnLab (o : Nat) (c : SoftCall) (x : Nat) : Prop :=
-  x = c.head ∨ x = o ∨ x = c.last ∨ x = c.plain ∨ (c.kin = 2 ∧ ∃ body, c.aux = some (x, body))
+  x = c.head ∨ x = o ∨ x = c.last ∨ x = c.plain ∨ (c.kin = 2 ∧ ∃ body, c.epil = some (x, body))
 
 /-- **(DOM)**, a state invariant of the soft arms, a field of `StOK`.  `+soft-bond` emits
 `last`, the block of the bond `o` and the head `h`, each a hop to the next, each fresh, rekeys the call at `o` with
@@ -464,8 +479,8 @@ theorem SoftDom.mono {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo
       obtain ⟨c, hc, e1, _, e3, e4, e5, e6⟩ := hs o c1 h1
       obtain ⟨d, hd, f1, _, f3, f4, f5, f6⟩ := hs o' c2 h2
       refine h.apart o c o' d hc hd hne x ?_ ?_
-      · unfold OwnLab at hx ⊢; rw [e1, e3, e4, e5, e6] at hx; exact hx
-      · unfold OwnLab at hx' ⊢; rw [f1, f3, f4, f5, f6] at hx'; exact hx')⟩
+      · unfold OwnLab at hx ⊢; rw [e1, e3, e4, e5] at hx; exact hx
+      · unfold OwnLab at hx' ⊢; rw [f1, f3, f4, f5] at hx'; exact hx')⟩
   · obtain ⟨c, hc, e1, _, _⟩ := hs t c' hc'
     rcases hb x b' hb' with ⟨b, hb0, e, _⟩ | hno
     · rw [e] at ht
@@ -532,10 +547,7 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
       rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (hl k c hc).2)]
       exact H.ptag hk
     · show HoonMap.get (HoonMap.put s.g.tags o region) ep = none
-      obtain ⟨ep', body', ha', hlt⟩ := H.aux2 hk
-      rw [ha] at ha'; cases ha'
-      rw [HoonMap.get_put, ite_eq_right (Nat.ne_of_lt (Nat.lt_trans hlt (hl k c hc).2))]
-      exact H.etag hk ep body ha
+      exact (SoftCall.no_epil ha).elim
     · show HoonMap.get (HoonMap.put s.g.tags o region) c.head = none
       rw [HoonMap.get_put]
       split
@@ -574,7 +586,7 @@ structure SoftInv (s : GenSf TM) : Prop where
   /-- a soft label is below `bo-gen` and is not a block -/
   lab : ∀ l p, HoonMap.get s.sofp l = some p → l < s.g.bo ∧ HoonMap.get s.g.blocks l = none
   /-- (EPI-LT): the epilogue of an open deferred `%mean` is below `bo-gen` (`+emit` gave it before the call was opened). -/
-  epi : ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) → ep < s.g.bo
+  epi : ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.epil = some (ep, body) → ep < s.g.bo
 
 /-- The state emits code; every label and every jump target of its blocks is below `bo-gen`; the blocks do not
 jump in a circle, and a soft call goes on (`out`) below the block of its bond; every register that a block defines
@@ -1363,7 +1375,7 @@ theorem StOK.ownLab_lt {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall} (hc 
 /-- **(OWN)**: the label `o` is neither `last` nor `plain` of an open soft call. -/
 def Own (s : GenSf TM) (o : Nat) : Prop :=
   ∀ x c, HoonMap.get s.soft x = some c → o ≠ c.last ∧ o ≠ c.plain ∧
-    ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → o ≠ ep
+    ∀ ep body, c.kin = 2 → c.epil = some (ep, body) → o ≠ ep
 
 /-- A label at or above `bo-gen` belongs to no call. -/
 theorem Own.of_ge {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : Own s o := fun x c hc => by
@@ -1620,7 +1632,7 @@ def OwnAll (s s' : GenSf TM) : Prop :=
 
 theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
   obtain ⟨x0, c, hc, e1, e2, _, _, e5, e6⟩ := hA.1 x c' hc'
-  rw [e1, e2, e5, e6]
+  rw [e1, e2, e5]
   exact h x0 c hc
 
 theorem OwnAll.refl (s : GenSf TM) : OwnAll s s :=

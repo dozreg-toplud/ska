@@ -9,8 +9,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 The poke model of `proofs/Total` answers with `optArm passesH` of the straight in the cache
 (`proofs/Total/PokeFuel.lean`, `OptPasses.lean`): the fuelled driver `Opt.optimizeF` at the passes
-`passesH sfuel = ⟨aliasM pickH, trimGuard, Opt.switchChains sfuel⟩` on treaps (the trim pass is the checked
-one, `proofs/Sound/Optimizer/OptTrimGuard.lean`).  The theorems of
+`passesH sfuel = ⟨aliasM pickH, trimGuard, Opt.switchChains sfuel⟩` on treaps (the trim pass is
+`trimTraceHints` of `proofs/Sound/Optimizer/OptTrim.lean` under the name `trimGuard`).  The theorems of
 `proofs/Sound/Optimizer/OptAliasPlainDriver.lean` are about
 `⟨aliasM pick, trimTraceHints, Opt.switchChains sfuel⟩` for any `pick` that picks a member of its list.
 

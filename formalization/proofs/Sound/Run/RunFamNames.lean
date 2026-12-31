@@ -35,12 +35,28 @@ open Lazy
 /-- **The consumer's end**: a register that is quiet at `ep` and that nothing of the state writes (`hd`: for the field
 `par` of `Home`: no block has it as a parameter) is at home of any call of kind `%mean` whose epilogue is `ep`. -/
 theorem Quiet.home {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (hd : NoDef s x) (o : Nat) {c : SoftCall}
-    {body : Noun} (hk : c.kin = 2) (ha : c.aux = some (ep, body)) : Home s o c x :=
-  ⟨fun y b hb hy => h.blk y b hb (fun e => hy (Or.inr (Or.inr (Or.inl ⟨hk, body, by rw [e]; exact ha⟩)))),
-    fun ep' body' b _ ha' hb => by
-      rw [ha] at ha'
-      cases ha'
-      exact h.epi b hb,
+    {body : Noun} (hk : c.kin = 2) (ha : c.epil = some (ep, body)) : Home s o c x :=
+  (SoftCall.no_epil ha).elim
+
+/-- **The consumer's end, with one close for every trace frame**: a register that is quiet at `ep`, where the last
+op of the block `ep` does not name it (`%hte` names no register), and that nothing of the state writes, is at home of
+any call. -/
+theorem Quiet.homeX {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (hd : NoDef s x) (o : Nat) (c : SoftCall)
+    {K : List Pole} {op : Pole} {t : Jmp}
+    (hb : HoonMap.get (unpM s.g) ep = some ⟨[], K ++ [op], Termin.hop t⟩) (hop : x ∉ Opt.poleRegs op) :
+    Home s o c x :=
+  ⟨fun y b hb' _ => by
+      by_cases e : y = ep
+      · subst e
+        rw [hb] at hb'
+        cases hb'
+        have h' := h.epi _ hb
+        simp only [List.dropLast_concat, List.mem_append, not_or] at h'
+        simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.mem_append,
+          not_or]
+        exact ⟨⟨h'.1, hop⟩, h'.2⟩
+      · exact h.blk y b hb' e,
+    fun ep' body' b _ ha' _ => (SoftCall.no_epil ha').elim,
     fun y e' he' q hq => ((h.call y e' he').2.2 q hq).1, fun y e' he' _ => (h.call y e' he').1,
     fun y e' he' hk' => (h.call y e' he').2.1 hk', h.nprox, h.ndef,
     fun y e' he' _ q hq => ((h.call y e' he').2.2 q hq).2,

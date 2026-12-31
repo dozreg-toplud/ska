@@ -118,25 +118,16 @@ theorem localPole_agr (lib : Lib) (gul : Noun) (p : Pole) {S : Nat → Prop} {R 
     cases read a R <;> cases read b R <;> simp [LAg, h]
   | hsp n f => simp [localPole, LAg, h]
   | hse n f => simp [localPole, LAg, h]
-  | hdp n q f =>
-    simp only [localPole]
-    split
-    · rw [h.rd (hr q (by simp [poleRegs]))]
-      cases read q R <;> simp [LAg, h]
-    · simp [LAg, h]
-  | hde n q f =>
-    simp only [localPole]
-    split
-    · cases popTrace t <;> simp [LAg, h]
-    · simp [LAg, h]
+  | hdp n q f => simp [localPole, LAg, h]
+  | hde n q f => simp [localPole, LAg, h]
+  | htp n q f =>
+    simp only [localPole, h.rd (hr q (by simp [poleRegs]))]
+    cases read q R <;> simp [LAg, h]
   | hmp a v f =>
     simp only [localPole, h.mapM v (fun k hk => hr k (by simpa [poleRegs] using hk))]
     cases v.mapM (read · R) <;> simp [LAg, h]
-  | hme a v f =>
-    simp only [localPole]
-    cases popTrace t <;> simp [LAg, h]
   | hcp n f => simp [localPole, LAg, h]
-  | hce n f =>
+  | hte =>
     simp only [localPole]
     cases popTrace t <;> simp [LAg, h]
   | spy e q d =>

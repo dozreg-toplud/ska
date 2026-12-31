@@ -219,7 +219,6 @@ theorem poleReads_renPole (g : Noun) (f : Nat → Nat) (p : Pole) :
     poleReads g (renPole f p) = (poleReads g p).map f := by
   cases p <;> simp only [renPole, poleReads, List.map_cons, List.map_nil]
   · split <;> rfl
-  · split <;> rfl
 
 theorem finReads_renFin (f : Nat → Nat) (fin : Termin) : finReads (renFin f fin) = (finReads fin).map f := by
   cases fin <;> rfl

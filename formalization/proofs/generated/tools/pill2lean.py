@@ -1412,7 +1412,7 @@ def main():
     ew = chk_one(lambda a, g: cord('csm') in atoms_of(g) and cord('hsp') not in atoms_of(g))
     ex = chk_one(lambda a, g: cord('lti') in atoms_of(g) and cord('brz') in atoms_of(g))
     en = chk_one(lambda a, g: cord('lti') in atoms_of(g) and cord('brz') not in atoms_of(g))
-    pr = chk_one(lambda a, g: cord('hsp') in atoms_of(g) and cord('hce') in atoms_of(g))
+    pr = chk_one(lambda a, g: cord('hsp') in atoms_of(g) and cord('hte') in atoms_of(g))
     def pulls_arm(g, a):
         return any(x == int_arms[a] for x, _ in pulls(g))
     tp = chk_one(lambda a, g: a not in (ew, ex, pr, en) and pulls_arm(g, ex) and not pulls_arm(g, ew))

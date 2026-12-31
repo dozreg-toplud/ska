@@ -134,9 +134,9 @@ theorem rwOp : ∀ p : Pole, RwOK Inv Agr (rewriteOp rr p) (fun F p' => p' = ren
   | Pole.hdp n p f => rw1 hrr (fun a => Pole.hdp n a f) p
   | Pole.hde n p f => rw1 hrr (fun a => Pole.hde n a f) p
   | Pole.hmp a v f => rwL hrr (fun v1 => Pole.hmp a v1 f) v
-  | Pole.hme a v f => rwL hrr (fun v1 => Pole.hme a v1 f) v
+  | Pole.htp n p f => rw1 hrr (fun a => Pole.htp n a f) p
   | Pole.hcp n f => RwOK.pure _ fun _ => rfl
-  | Pole.hce n f => RwOK.pure _ fun _ => rfl
+  | Pole.hte => RwOK.pure _ fun _ => rfl
   | Pole.spy e p d => rw3 hrr (fun a b c => Pole.spy a b c) e p d
   | Pole.nok u f d => rw3 hrr (fun a b c => Pole.nok a b c) u f d
   | Pole.cal a v d => rwL1 hrr (fun v1 d1 => Pole.cal a v1 d1) v d

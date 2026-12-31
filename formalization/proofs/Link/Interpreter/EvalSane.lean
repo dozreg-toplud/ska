@@ -34,16 +34,16 @@ import proofs.Link.Hoon.Layer2
     ?(%caf %cam %csf %csm)         `d.op
   ==
 ++  eval-pair
-  |=  [op=pole hin=(list [k=?(%s %d %m %c) n=@]) regs=(map @uvre (unit *))]
+  |=  [op=pole hin=(list [k=?(%s %d %t) n=@]) regs=(map @uvre (unit *))]
   ^+  hin
   ?+    -.op  hin
       %hsp  [[%s n.op] hin]
       %hdp  =+((read p.op regs) [[%d n.op] hin])
-      %hmp  [[%m 0] hin]
-      %hcp  [[%c 0] hin]
+      %htp  =+((read p.op regs) [[%t 0] hin])
+      %hmp  [[%t 0] hin]
+      %hcp  [[%t 0] hin]
       %hse  ?>(?=([[%s @] *] hin) ?>(=(n.op n.i.hin) t.hin))
-      %hme  ?>(?=([[%m @] *] hin) t.hin)
-      %hce  ?>(?=([[%c @] *] hin) t.hin)
+      %hte  ?>(?=([[%t @] *] hin) t.hin)
       %hde
     =+  (read p.op regs)
     ?>(?=([[%d @] *] hin) ?>(=(n.op n.i.hin) t.hin))
@@ -77,8 +77,8 @@ theorem eval_writes_gate (c : Noun) (p : Pole) :
   cases p <;>
     (nock_open eval_writes.battery
      simp [nock_exec, nock_ite, Pole.toNoun, Opt.aliasDst, unitNoun, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed,
-       Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp,
-       Tag.hce, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm])
+       Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
+       Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm])
 
 /-- `+eval-exits` is `getJmps`. -/
 theorem eval_exits_gate (c : Noun) (fin : Termin) :
@@ -105,9 +105,9 @@ def eval_pair.bunt : Noun := C eval_writes.bunt (C (A 0) (A 0))
 macro "pair_simp" : tactic => `(tactic|
   (nock_open eval_pair.battery
    simp [nock_exec, nock_ite, Pole.toNoun, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal,
-     Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp,
-     Tag.hce, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, read_arm,
-     evalPair, closeHin, hinN, listNoun, Hin.toNoun, Hin.s, Hin.d, Hin.m, Hin.c, *]))
+     Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
+     Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, read_arm,
+     evalPair, closeHin, hinN, listNoun, Hin.toNoun, Hin.s, Hin.d, Hin.t, *]))
 
 /-- `+eval-pair` is `evalPair`, in a context that holds `+read` and what it reads. -/
 theorem eval_pair_gate (c : Noun) (hc : EvalPoleIn c) (p : Pole) (hin : List Hin)
@@ -126,19 +126,13 @@ theorem eval_pair_gate (c : Noun) (hc : EvalPoleIn c) (p : Pole) (hin : List Hin
       · subst hk; by_cases hn : n = m <;> pair_simp
       · have hk' : ¬ (0x73 : Nat) = k := fun h => hk h.symm
         by_cases hn : n = m <;> pair_simp
-  | hme a v f =>
+  | htp n r f => cases e : SkaModel.read r regs <;> pair_simp
+  | hte =>
     rcases hin with _ | ⟨⟨k, m⟩, t⟩
     · pair_simp
-    · by_cases hk : k = 0x6d
+    · by_cases hk : k = 0x74
       · subst hk; pair_simp
-      · have hk' : ¬ (0x6d : Nat) = k := fun h => hk h.symm
-        pair_simp
-  | hce n f =>
-    rcases hin with _ | ⟨⟨k, m⟩, t⟩
-    · pair_simp
-    · by_cases hk : k = 0x63
-      · subst hk; pair_simp
-      · have hk' : ¬ (0x63 : Nat) = k := fun h => hk h.symm
+      · have hk' : ¬ (0x74 : Nat) = k := fun h => hk h.symm
         pair_simp
   | hde n r f =>
     cases e : SkaModel.read r regs with

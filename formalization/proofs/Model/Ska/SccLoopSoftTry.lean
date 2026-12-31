@@ -286,41 +286,21 @@ def hopJmp : Termin → Option Jmp
   | Termin.hop t => some t
   | _ => Option.none
 
-/-- `?=([%hme *] p)`: the pop of a deferred `%mean`. -/
-def Pole.isHme : Pole → Bool
-  | Pole.hme _ _ _ => true
-  | _ => false
-
 /-- **The `%mean` branch of `+soft-emit`**: a trap whose arm lacks a part is pushed whole.
-`join` takes the pushed noun in `rum`; `fail` makes the trap `rub` (`kon`, of `+soft-cons`) and pushes it as the plain
-interpreter does (`%hdp %mean`); the block `plain` of the prologue (`%hmp`, asserted `[~ * %hop ~ *]`) goes on to
-`join` with no noun; the tries always take the flag path (`flag`, its branch at the entry: `softFlag`),
-and the epilogue `epil` (asserted `[~ * %hop *]`, and that its last op is the `%hme`) takes its pick by the flag: its
-own block (`epa`, `%hme`) or a copy of it whose last op is the pop of the trap (`epb`: the ops in front of the `%hme`,
-which are the goal's, then `%hde %mean`).  `aux`, `out`, `plain` are the entry's.  The walks `wal`
-of `+soft-cons` go in front of `fail` (`+soft-walks`). -/
-def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
+`fail` makes the trap `rub` (`kon`, of `+soft-cons`), pushes it as the plain interpreter does (`%htp %mean`) and goes
+on to `out`, the block behind the prologue of the plain way (`%hmp`): the frame of either way is ended by the one
+epilogue of the hint (`%hte`).  The tries always take the flag path (`flag`, its branch at the entry: `softFlag`).
+`aux` (the hinted formula) and `out` are the entry's.  The walks `wal` of `+soft-cons` go in front of `fail`
+(`+soft-walks`). -/
+def softEmitMean (aux : Option Noun) (out : Nat) (flag : Nat → CM Map Nat)
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat) : CM Map Unit :=
   match aux with
   | Option.none => crashM
-  | some (epil, body) => do
-    let rum ← re
-    let join ← emit ⟨[rum], [], Termin.hop (jmp0 out)⟩
-    let fail0 ← emit ⟨[], kon ++ [Pole.hdp Tag.mean rub body], Termin.hop ⟨[some rub], join⟩⟩
+  | some body => do
+    let fail0 ← emit ⟨[], kon ++ [Pole.htp TraceTag.mean rub body], Termin.hop (jmp0 out)⟩
     let fail ← softWalksM wal fail0
-    let pla ← blobAt plain
-    if pla.par ≠ [] ∨ (hopJmp pla.fin).map (·.args) ≠ some [] then crashM else do
-    emir plain ⟨[], pla.body, Termin.hop ⟨[Option.none], join⟩⟩
-    let f ← flag fail
-    let epi ← blobAt epil
-    if epi.par ≠ [] ∨ hopJmp epi.fin = Option.none then crashM else do
-    -- `?>  ?=([%hme *] (rear body.epi))`: the last op of the epilogue is the pop of the deferred frame
-    if epi.body.getLast?.map Pole.isHme ≠ some true then crashM else do
-    -- the ops in front of the pop are the goal's: they stay in the epilogue block, in front of the test of the
-    -- flag, and the two copies hold the pop alone (no register is defined twice)
-    let epa ← emit ⟨[], epi.body.getLast?.toList, epi.fin⟩
-    let epb ← emit ⟨[], [Pole.hde Tag.mean rum body], epi.fin⟩
-    emir epil ⟨[], epi.body.dropLast, Termin.brz f (jmp0 epa) (jmp0 epb)⟩
+    let _ ← flag fail
+    pure ()
 
 /-- **`kno` of `+soft-emit`**: the sock that `+soft-cons` reads where the callee's need has
 nothing.  For a deferred `%mean` (kind 2) axis 2 is known as the arm's formula `fol.b.s`: the head of a trap is its
@@ -349,7 +329,7 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   let (_, lt) ← hopOf s.last false
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
   let (wal, kon, rub) ← softConsM tom s.ned 1 (softKno s)
-  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
+  if s.kin = 2 then softEmitMean s.aux s.out (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
   let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do
       let proOpt ← re

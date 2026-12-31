@@ -221,7 +221,7 @@ theorem ok_softEnd : Ok.ok P (@Comp.softEnd Map _) := fun l _ => Keeps.of_g fun 
 
 /-- `+soft-new`: the entry has the kind, the bell and the need it was handed. -/
 theorem ok_softNew {o kin : Nat} {b : Bell} {rin : Option Ring} {ned : Need} {sur : NeedOrd} {pro out : Nat}
-    {aux : Option (Nat × Noun)} {key : Option Noun}
+    {aux : Option Noun} {key : Option Noun}
     (h : kin = 2 ∨ P b (flattenNeed ned).length) :
     Keeps P (InvS P) (Comp.softNew (Map := Map) o kin b rin ned sur pro out aux key) :=
   ⟨fun s a s' e hi => by

@@ -76,8 +76,7 @@ theorem Before.ofNoLab {s : GenSf TM} {sp : TM SoftPart} {o t x : Nat} (h : Befo
 empty). -/
 theorem StartOK.jmp0 {s : GenSf TM} {o : Nat} {e : SoftCall} {j : Jmp} (h : StartOK s o e j)
     (sp : TM SoftPart) : StartOK ⟨s.g, s.soft, sp⟩ o e (jmp0 j.there) :=
-  ⟨h.bond, h.last, fun r hr => by simp [Comp.jmp0] at hr, fun hk epil body ha =>
-    ⟨fun hB => (h.dom hk epil body ha).1 hB.ofNoLab, (h.dom hk epil body ha).2⟩⟩
+  ⟨h.bond, h.last, fun r hr => by simp [Comp.jmp0] at hr, h.dom⟩
 
 /-- **R2**: `then.nex` is no jump target of the state that `+run` toward `%done` hands back ((TH-NOJMP) of
 `Post`, a clause of the law: `then.nex` toward `%done` is a new block). -/

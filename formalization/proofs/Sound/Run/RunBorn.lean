@@ -87,7 +87,7 @@ def NewSoft (s : GenSf TM) (k : Nat) (e : SoftCall) : Prop :=
   (e.kin ≠ 1 → e.out < s.g.bo ∧ ∀ rank : Nat → Nat,
     (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o) → rank e.out < rank k) ∧
   (∀ r ∈ flattenNeed e.ned, r < s.g.re) ∧ (e.kin = 0 → e.pro < s.g.re) ∧ e.req = [] ∧
-  (e.kin = 2 → ∀ ep body, e.aux = some (ep, body) → ep < s.g.bo)
+  (e.kin = 2 → ∀ ep body, e.epil = some (ep, body) → ep < s.g.bo)
 
 /-- **`StOK` after the soft calls change**: every record is an old one or a new one that may be put there, and
 every soft label still names an open call. -/
@@ -163,11 +163,11 @@ def bornS (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) : GenSf 
 
 /-- The record of `+soft-new`: `[kin b rin ned sur o o o pro out aux key ~]`. -/
 def newRec (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat)
-    (aux : Option (Nat × Noun)) (key : Option Noun) : SoftCall :=
+    (aux : Option Noun) (key : Option Noun) : SoftCall :=
   ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩
 
 theorem softNew_eq (s : GenSf TM) (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) :
+    (pro out : Nat) (aux : Option Noun) (key : Option Noun) :
     softNew o kin b rin ned sur pro out aux key s = some ((), newS s o (newRec o kin b rin ned sur pro out aux key)) :=
   rfl
 
@@ -293,17 +293,17 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
-    (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ ep body, c.aux = some (ep, body))
+    (hep : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ep < s1.g.bo)
+    (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ body, c.aux = some body)
     (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none)
-    (hepO : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ∀ o' c', HoonMap.get s1.soft o' = some c' →
+    (hepO : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ∀ o' c', HoonMap.get s1.soft o' = some c' →
       ¬ OwnLab o' c' ep)
     (hB2 : c.kin = 2 → B.fin = Termin.hop (jmp0 c.out))
     (hB1 : c.kin = 1 → B = ⟨[], [], jumpOpR c.b c.rin Option.none (flattenNeed c.ned)⟩)
-    (hB2x : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    (hB2x : c.kin = 2 → ∀ body, c.aux = some body →
       B = ⟨[], [Pole.hmp c.b (flattenNeed c.ned) body], Termin.hop (jmp0 c.out)⟩)
     (hnl2 : c.kin = 2 → noLax c.ned = true)
-    (hepS : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    (hepS : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) →
       (∃ b : Blob, HoonMap.get s1.g.blocks ep = some b ∧ b.par = [] ∧ hopJmp b.fin ≠ Option.none ∧
         b.body.getLast?.map Pole.isHme = some true) ∧ HoonMap.get s1.g.tags ep = none) :
     StOK (bornS s1 B c region) := by
@@ -412,7 +412,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           exact h.dom.plainNB o c' hc'), fun o c1 o' c2 h1 h2 hne x hx hx' => (by
       -- (OWN-APART): the four blocks of the new call are new; its epilogue is a label of no open call
       have hnew : ∀ y, OwnLab (s1.g.bo + 2) (bornRec c s1.g.bo) y →
-          s1.g.bo ≤ y ∨ (c.kin = 2 ∧ ∃ body, c.aux = some (y, body)) := by
+          s1.g.bo ≤ y ∨ (c.kin = 2 ∧ ∃ body, c.epil = some (y, body)) := by
         intro y hy
         rcases hy with e | e | e | e | e
         · left; rw [e]; show s1.g.bo ≤ s1.g.bo + 3; omega
@@ -480,8 +480,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
           rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, hB0 hk]
           rfl, hkin, ⟨by show c.plain + 2 = s1.g.bo + 2; rw [hpl], rfl, rfl⟩, fun hk => by
-          obtain ⟨ep, body, ha⟩ := hax hk
-          exact ⟨ep, body, ha, by show ep < c.plain; rw [hpl]; exact hep hk ep body ha⟩, fun hk => by
+          exact hax hk, fun hk => by
           show HoonMap.get (bornS s1 B c region).g.cond c.pro = none
           rw [bornS_cond]; exact hpn hk, fun hk => ⟨B, by
             show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some B
@@ -496,11 +495,11 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           -- (PLAIN1): the block of a tail call is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
           rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-          exact congrArg some (hB1 hk), fun hk ep body ha => by
+          exact congrArg some (hB1 hk), fun hk body ha => by
           -- (PLAIN2X): the prologue block of a deferred `%mean` is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
           rw [hpl, bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
-          exact congrArg some (hB2x hk ep body ha), by
+          exact congrArg some (hB2x hk body ha), by
           -- (LAST-EMPTY): `last` is the hop block that `+soft-bond` emits
           show HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 c.plain)⟩
           rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl, hpl]; rfl, hnl2,
@@ -527,7 +526,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
             have hk := h.key_lt hc'
             rw [bornS_blocks, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)] at hb
             exact H.bpure b hb p hp, fun hk => hold _ _ (H.plain1 hk),
-            fun hk ep body ha => hold _ _ (H.plain2x hk ep body ha), hold _ _ H.lastE, H.nolax2,
+            fun hk body ha => hold _ _ (H.plain2x hk body ha), hold _ _ H.lastE, H.nolax2,
             fun hk ep body ha => by
               obtain ⟨b, g, r⟩ := H.epi hk ep body ha
               exact ⟨b, hold _ b g, r⟩,
@@ -738,7 +737,7 @@ theorem bornS_recW {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
 state before and its `last` block right after, both new; the calls that were open keep theirs. -/
 theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hpl : c.plain = s1.g.bo)
     (hq : c.req = []) (hok : StOK s1) :
-    OwnsX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) := by
+    OwnsX (fun o => c.kin = 2 ∧ ∃ body, c.epil = some (o, body)) s1 (bornS s1 B c region) := by
   refine ⟨fun o ho hex h x c' hc' => ?_, ⟨fun hR x c' hc' q hq' => ?_, fun hR x c' hc' q hq' => ?_⟩, fun hR => ⟨fun x c' hc' => ?_,
     fun l p hl c' hc' x hx => ?_⟩, BK.mk (fun _ _ hB => bornS_bondPos B c region hok hB) (bornS_recW B c region hok hq)⟩
   · rw [bornS_soft] at hc'
@@ -789,7 +788,7 @@ theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
 
 /-- A block at or after the block of the bond of a call just born belongs to no call. -/
 theorem own_bornS {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat)
-    (hpl : c.plain = s1.g.bo) (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
+    (hpl : c.plain = s1.g.bo) (hep : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ep < s1.g.bo)
     {o : Nat} (ho : s1.g.bo + 2 ≤ o) : Own (bornS s1 B c region) o := by
   intro x c' hc'
   rw [bornS_soft] at hc'
@@ -918,21 +917,21 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
-    (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ ep body, c.aux = some (ep, body))
+    (hep : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ep < s1.g.bo)
+    (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ body, c.aux = some body)
     (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none)
-    (hepO : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ∀ o' c', HoonMap.get s1.soft o' = some c' →
+    (hepO : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ∀ o' c', HoonMap.get s1.soft o' = some c' →
       ¬ OwnLab o' c' ep)
     (hB2 : c.kin = 2 → B.fin = Termin.hop (jmp0 c.out))
     (hB1 : c.kin = 1 → B = ⟨[], [], jumpOpR c.b c.rin Option.none (flattenNeed c.ned)⟩)
-    (hB2x : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    (hB2x : c.kin = 2 → ∀ body, c.aux = some body →
       B = ⟨[], [Pole.hmp c.b (flattenNeed c.ned) body], Termin.hop (jmp0 c.out)⟩)
     (hNo : c.kin ≠ 1 → NoPar s1 c.out) (hnl2 : c.kin = 2 → noLax c.ned = true)
-    (hepS : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    (hepS : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) →
       (∃ b : Blob, HoonMap.get s1.g.blocks ep = some b ∧ b.par = [] ∧ hopJmp b.fin ≠ Option.none ∧
         b.body.getLast?.map Pole.isHme = some true) ∧ HoonMap.get s1.g.tags ep = none)
     (hpF : c.kin = 0 → DefFresh s1 [c.pro]) :
-    CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) region where
+    CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.epil = some (o, body)) s1 (bornS s1 B c region) region where
   ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn hepO hB2 hB1
     hB2x hnl2 hepS
   shape := fun hS => by
@@ -952,8 +951,8 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
         refine ⟨rfl, newOK_nojmp List.nodup_nil ?_, BodyCel.nil _, noPx_nil _⟩
         show Opt.getJmps (jumpOpR c.b c.rin Option.none (flattenNeed c.ned)) = []
         cases hrin : c.rin <;> rfl
-      · obtain ⟨ep, body, ha⟩ := hax hk
-        rw [hB2x hk ep body ha]
+      · obtain ⟨body, ha⟩ := hax hk
+        rw [hB2x hk body ha]
         exact ⟨rfl, newOK_hop (t := jmp0 c.out) List.nodup_nil rfl (by simp [jmp0])
           (jmpOK_nil rfl (hNo (by omega))),
           BodyCel.ofOps _ (OpsCel.of_noSplit (by simp [splitOf])),
@@ -970,8 +969,8 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
           exact hd'
       · rw [hB1 hk]
         exact ⟨blkOnceB_nil _ _, defFresh_nil _⟩
-      · obtain ⟨ep, body, ha⟩ := hax hk
-        rw [hB2x hk ep body ha]
+      · obtain ⟨body, ha⟩ := hax hk
+        rw [hB2x hk body ha]
         exact ⟨blkOnceB_ops _ (by first | exact List.nodup_nil | simp [List.filterMap, Opt.aliasDst]),
           fun d hd => by simp [Opt.blockDefs, Opt.aliasDst] at hd⟩
     exact bornS_shape hS h.toLab B c region hBc.1 hb hBc.2.1 hBc.2.2.1 hBc.2.2.2 hBd.1 hBd.2
@@ -1131,7 +1130,7 @@ A rider that lacks a part, or a cut that fetches a missing cell, is a crash with
 try the run goes on at the block of the call with the store that the cut gives; with tries the callee is called
 in its subject version on `subjectOf`, its product put in `pro`, and the run goes on from `out`. -/
 theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Ring) (subNed : Need)
-    (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (sur : NeedOrd) (aux : Option Noun) (key : Option Noun) (region : List Nat)
     (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
     {s3 : GenSf TM} (hs3 : s3 = bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
@@ -1433,7 +1432,7 @@ theorem cut_loc {sur : NeedOrd} {k : Sock} {subNed : Need} {x : Noun} {ct : Cut}
 
 /-- **A rider that lacks a part of its need crashes the head** of a born call. -/
 theorem born_riders_crash {s1 : GenSf TM} (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell)
-    (rin : Option Ring) (subNed : Need) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun)
+    (rin : Option Ring) (subNed : Need) (sur : NeedOrd) (aux : Option Noun) (key : Option Noun)
     (region : List Nat) (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
     (hex : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
@@ -1470,7 +1469,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (bl : Bell) (pl : Pole) (subNed : Need) (hpl : CallOp pl bl (flattenNeed subNed) pro false)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
-    (rin : Option Ring) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (rin : Option Ring) (sur : NeedOrd) (aux : Option Noun) (key : Option Noun) (region : List Nat)
     (X : CallExt s1 (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region) region)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)

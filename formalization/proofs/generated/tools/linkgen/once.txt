@@ -2,7 +2,6 @@
 # Read by secondfact.py (`write_modules` explains why).  A line is needed when the build of a table's `SecondFact.lean` stops
 # with "environment already contains 'F.match_N.congr_eq_K._sparseCasesOn_M'": add `F.match_N` to the table's line.
 ToStraight Formalization.Link.chaseN.match_1
-TrimTraceHints Formalization.Link.openedOpT.match_1
 OptimizeOnce Formalization.Link.structG.match_1
 CoerceSoft Formalization.SkaModel.Comp.coerceSoftW.match_1 Formalization.SkaModel.Comp.coerceSoftW.match_6
 NeedOrdRegs Formalization.SkaModel.Comp.msgOrdKept.match_1

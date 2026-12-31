@@ -14,8 +14,7 @@ This file holds the carried form, over a predicate `P` on a bell and a count (th
 `proofs/Sound/Run/Bells.lean`, whose predicate is on the bell alone):
 
 * `opOK P p`: a `%cal`, `%caf`, `%cam` or `%hmp` with the bell `a` and the registers `v` has `P a v.length`.  The
-  calls of a whole subject (`%csl`, `%csf`, `%csm`) pass one register by their form and are not constrained; nor
-  is a `%hme` (nothing reads its list);
+  calls of a whole subject (`%csl`, `%csf`, `%csm`) pass one register by their form and are not constrained;
 * `finOK P t`: a `%jmp` or `%jmf` with the bell `a` and the registers `v` has `P a v.length`;
 * `blobOK P b`, `SitesB P blocks`: every op and the terminator of a block, of every block of a map;
 * `softOK P c`, `SoftsB P soft`: an open soft call of the kinds `%call` (0) and `%tail` (1) has `P` of its bell and

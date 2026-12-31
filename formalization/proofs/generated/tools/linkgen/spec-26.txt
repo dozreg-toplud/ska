@@ -20,7 +20,7 @@
          'obtain ⟨kin, ⟨less, fol⟩, rin, ned, sur, plain, head, last, pro, out, aux, key, req⟩ := s <;> dsimp only at *; '
          'subst hq; rotate_left; have h_once := seWyt_link lib h_one; obtain ⟨q0, qs, rfl⟩ := List.exists_cons_of_ne_nil hq; obtain ⟨rl, h_flop, h_rl⟩ := seFlop lib q0 qs; rw [← h_rl] at h_cut; clear h_rl; rotate_left',
     extra=['softCallNoun_mk', 'Bell.toNoun_mk', 'listNoun', 'seBlob_wut', 'seJmp_wut', '↓telSoR_fold', 'telSoR_val', '↓knitSoR_fold', 'knitSoR_val', 'unitNoun_link_none', 'unitNoun_link_some', 'auxNoun_none', 'auxNoun_some', 'seKin_call', 'seKin_tail', 'seKin_mean', 'jmp0',
-           'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Tag.mov', 'Tag.brz', 'Tag.jsp', 'Tag.jsf', 'Tag.cam', 'Tag.csm', 'Tag.cal', 'Tag.csl', 'Tag.caf', 'Tag.csf', 'Tag.hdp', 'Tag.hde', 'Tag.hme', 'Tag.mean'],
+           'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Tag.mov', 'Tag.brz', 'Tag.jsp', 'Tag.jsf', 'Tag.cam', 'Tag.csm', 'Tag.cal', 'Tag.csl', 'Tag.caf', 'Tag.csf', 'Tag.hdp', 'Tag.hde', 'Tag.htp', 'Tag.mean'],
     alts=[
         '(rw [h_once])',
         '(rw [h_flop])',
@@ -29,9 +29,7 @@
         '(rw [seMalt_link lib])',
         '(rw [seSilt_link lib])',
         '(rw [seTom_link lib])',
-        '(rw [seRear_link lib])',
-        '(rw [seSnip_link lib])',
-        '(rw [seSnocHdp_link lib])',
+        '(rw [seSnocHtp_link lib])',
         '(rw [zing_link lib])',
         '(rw [siltLS_link lib])',
         '(link_rw («s6/comp/$/soft-emit/$/^0».link lib _ _ _ _ axs ⟨kin, ⟨less, fol⟩, rin, ned, sur, plain, head, last, pro, out, aux, key, q0 :: qs⟩ hl2 hl1) (first | assumption | exact seChk_nil | exact seGot_nil | prove_fits_door | rfl))',
@@ -41,7 +39,7 @@
         '(link_rw («s6/comp/$/soft-free».link lib (ctx := C bat (C (genNoun gB fr) pay)) ?_ gB.blocks n o last (Ana.Treap.silt (seFlats t ts).flatten)) (first | assumption | exact hf | prove_fits_door! | (simp [nock_exec, genNoun, *]; done)))',
         '(link_rw («s6/comp/$/soft-emit/$/^7».link lib _ (t :: ts) _ hl2) (first | assumption | rfl | prove_fits_soft_emit!))',
         '(rcases T with ⟨h0, h1⟩ | ⟨t, ts, lt, wal, kon, rub, g2, ⟨h_tr, h_las, h_con, d2⟩, B⟩ <;> dsimp only at * <;> first | simp only [h0] | simp only [h_tr])',
-        '(rcases B with ⟨pes, g3, hk, P, R⟩ | ⟨g3, g4, g5, g6, g7, g8, g9, epil, join, fail0, fail, f, epa, epb, bdy, plab, epib, plt, hb, hv, hf, ept, hk, hx, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ <;> (first | (rcases P with ⟨hk1, h1⟩ | ⟨merge, g4, g5, hk1, h1, h2, h3⟩ <;> (try dsimp only at *) <;> subst hk1 <;> simp only [softKno, hk, ↓reduceIte] at h_con <;> (try simp only [d2] at h1) <;> (link_drops; try (have dq5 : g5.drop = false := (by simp only [*]); have dq3 : g3.drop = false := (by simp only [*])))) | ((try dsimp only at *); subst hk; subst hx; simp only [softKno, ↓reduceIte] at h_con; rw [d2] at h1; link_drops; have dq8 : g8.drop = false := (by simp only [*]); have dq9 : g9.drop = false := (by simp only [*]))))',
+        '(rcases B with ⟨pes, g3, hk, P, R⟩ | ⟨g3, g4, g5, fail0, fail, f, bdy, hk, hx, h1, h2, h3, hr⟩ <;> (first | (rcases P with ⟨hk1, h1⟩ | ⟨merge, g4, g5, hk1, h1, h2, h3⟩ <;> (try dsimp only at *) <;> subst hk1 <;> simp only [softKno, hk, ↓reduceIte] at h_con <;> (try simp only [d2] at h1) <;> (link_drops; try (have dq5 : g5.drop = false := (by simp only [*]); have dq3 : g3.drop = false := (by simp only [*])))) | ((try dsimp only at *); subst hk; subst hx; subst hr; simp only [softKno, ↓reduceIte] at h_con; link_drops)))',
         '(rcases rin with _ | u <;> (first | (simp only [seJump_some] at h1) | (simp only [seJump_none] at h1)))',
         "(rcases key with _ | k <;> (first | (have hk' := k; clear hk'; dsimp only at h2 h3) | (rcases rin with _ | u <;> (simp only [callOpR] at h2 h3))))",
         '(rcases R with ⟨n, fail0, fail, f, gA, gB, gC, hA, hB, hC, hD, hr⟩ | ⟨n, fail0, fail, first, gA, gB, gC, gD, hA, hB, hC, hD, hE, hF⟩ <;> (first | (subst hr; (try dsimp only at hC hD); have hf := seFree_tries hC; clear hC; link_drops) | ((try dsimp only at hC hD hE hF); have hf := seFree_tries hC; clear hC; link_drops)))',

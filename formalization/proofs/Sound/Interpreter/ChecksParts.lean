@@ -46,11 +46,11 @@ def evalPairN (op : Pole) (hin : List Hin) : Option (List Hin) :=
   match op with
   | Pole.hsp n _ => some ((Hin.s, n) :: hin)
   | Pole.hdp n _ _ => some ((Hin.d, n) :: hin)
-  | Pole.hmp _ _ _ => some ((Hin.m, 0) :: hin)
-  | Pole.hcp _ _ => some ((Hin.c, 0) :: hin)
+  | Pole.htp _ _ _ => some ((Hin.t, 0) :: hin)
+  | Pole.hmp _ _ _ => some ((Hin.t, 0) :: hin)
+  | Pole.hcp _ _ => some ((Hin.t, 0) :: hin)
   | Pole.hse n _ => closeHin Hin.s (some n) hin
-  | Pole.hme _ _ _ => closeHin Hin.m none hin
-  | Pole.hce _ _ => closeHin Hin.c none hin
+  | Pole.hte => closeHin Hin.t none hin
   | Pole.hde n _ _ => closeHin Hin.d (some n) hin
   | _ => some hin
 

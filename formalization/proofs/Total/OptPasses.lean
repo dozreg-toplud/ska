@@ -3,7 +3,7 @@ import proofs.Total.OptKeysT
 import proofs.Total.PokeFuel
 import proofs.Total.OptPick
 import proofs.Sound.Optimizer.OptAliasModel
-import proofs.Sound.Optimizer.OptTrimGuard
+import proofs.Sound.Optimizer.OptTrimBr
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -12,8 +12,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `Opt.Passes` (`proofs/Sound/Optimizer/OptDriver.lean`) is the three passes that the model of the driver `+optimize-once` and
 `+optimize` takes as parameters.  The models of the three: `aliasM` (`proofs/Sound/Optimizer/OptAliasModel.lean`),
-`trimGuard` (`proofs/Sound/Optimizer/OptTrimGuard.lean`: `trimTraceHints` of `proofs/Sound/Optimizer/OptTrim.lean` behind the check of the
-bracket, as in the Hoon), and `switchChains` (`proofs/Sound/Optimizer/OptSwitch.lean`).
+`trimGuard` (`trimTraceHints` of `proofs/Sound/Optimizer/OptTrim.lean` under its older name: the pass gives up by
+itself where the frames of the trace do not pair), and `switchChains` (`proofs/Sound/Optimizer/OptSwitch.lean`).
 
 
 * `passesH sfuel`: the three on treaps (`TM`), with the keys of `+rep:by` (`OptKeysT.lean`).  `+alias` picks with

@@ -172,7 +172,7 @@ handed back: the block of the call hops to it and the call goes on there.  Of a 
 epilogue is an old block that no block below `n` reaches. -/
 theorem BornP.born (hok : StOK s1) {n th1 : Nat} (hn : n ≤ s1.g.bo) (h1 : BornP n s1 th1)
     (hth1 : th1 < s1.g.bo) (hT1 : ∀ g ∈ finTargets B.fin, g = th1) (hout : c.kin ≠ 1 → c.out = th1)
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) →
+    (hep : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) →
       ep < s1.g.bo ∧ ∀ u, u < n → ¬ Before s1 (s1.g.bo + 2) ep u) :
     BornP n (bornS s1 B c region) (s1.g.bo + 3) := by
   have P := PFr.born s1 B c region hok

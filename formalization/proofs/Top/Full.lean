@@ -42,8 +42,9 @@ complete in both directions).  Every theorem about the meaning of the code is ab
 Each asks, of the code of every bell that a run calls: (a) `Compiler.evalSane` holds of it
 (`proofs/Link/Interpreter/EvalSane.lean`): the walk `bbTopo` from block `0` finds no edge that goes back, and
 no register is written twice or is an argument; (b) on the path that the interpreter takes through it, every
-epilogue (`%hse`, `%hde`, `%hme`, `%hce`) closes the innermost open prologue of its kind and tag, the clue
-register of `%hdp` and `%hde` holds a value, and no hint is open where the activation ends (`%don`, `%jmp`,
+epilogue (`%hse`, `%hde`, `%hte`) closes the innermost open prologue of its kind (and of its tag, for `%hse` and
+`%hde`; `%hte` closes a trace frame whatever pushed it: `%htp`, `%hmp`, `%hcp`), the clue register of `%hdp`,
+`%hde` and `%htp` holds a value, and no hint is open where the activation ends (`%don`, `%jmp`,
 `%jsp`); (c) every call on that path, and every `%meaf` frame that `+eval-mook` renders, passes as many values
 as the code of its bell has arguments.  (a) is proved (`saneCode_of`, `proofs/Link/State/SaneCore.lean`): the
 passes of the optimizer keep "no cycle, written once, arguments are not written", and `+switch-chains` takes such
@@ -52,7 +53,7 @@ blocks to blocks with the static invariant of the check (`switchChains_sane`,
 `proofs/Link/State/ArityCore.lean`): a call by arguments is written with the registers of the need of its callee,
 and a later `%dire` of the callee answers with code of the same need.  What is left is (b), the two fields `pair`
 and `clue` of `PillChecks`: it needs an invariant of the hints through `+run`, `finish` and every pass of the
-optimizer, where the deferred `%mean` is closed on one branch of a test of a run-time flag.
+optimizer.
 
 ## The steps
 

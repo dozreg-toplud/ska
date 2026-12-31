@@ -57,12 +57,10 @@ theorem allReach_of_ends {bl bl' : Map Blob}
 /-- The checked `+trim-trace-hints` keeps `AllReach`. -/
 theorem trimGuard_allReach {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimGuard bl topo rev = some bl') (hA : AllReach bl) : AllReach bl' := by
-  rcases trimGuard_cases h with ⟨_, _, _, h'⟩ | ⟨e, -⟩
-  · obtain ⟨hs, hk⟩ := trim_shape h'
-    exact allReach_of_ends (fun k b' hb' => by
-      obtain ⟨b, hb, -, hf⟩ := hs k b' hb'
-      exact ⟨b, hb, hf⟩) (fun k _ hk' => by rw [hk]; exact hk') hA
-  · subst e; exact hA
+  obtain ⟨hs, hk⟩ := trim_shape (show trimTraceHints bl topo rev = some bl' from h)
+  exact allReach_of_ends (fun k b' hb' => by
+    obtain ⟨b, hb, -, hf⟩ := hs k b' hb'
+    exact ⟨b, hb, hf⟩) (fun k _ hk' => by rw [hk]; exact hk') hA
 
 /-- `+remove-dead-code` keeps `AllReach`, on a `topo` with `TopoOK`. -/
 theorem dead_allReach {bl bl' : Map Blob} {topo : List Nat} (ht : TopoOK bl topo)

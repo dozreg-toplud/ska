@@ -32,29 +32,17 @@ variable {σ : Type}
 
 /-! ## 1. The invariant -/
 
-/-- The epilogue of a deferred `%mean`. -/
-def epiOf (e : SoftCall) : List Nat := match e.aux with
-  | some a => if e.kin = 2 then [a.1] else []
-  | Option.none => []
+/-- The epilogue of a deferred `%mean` as a label of its call: since one `%hte` closes every trace frame the
+epilogue block is no label of the call (`+soft-emit` neither reads nor rewrites it), and the list is empty. -/
+def epiOf (_ : SoftCall) : List Nat := []
 
-/-- The labels of an open call: its head, the block of its bond, `last`, `plain`, the epilogue. -/
+/-- The labels of an open call: its head, the block of its bond, `last`, `plain`. -/
 def ownL (o : Nat) (e : SoftCall) : List Nat := [e.head, o, e.last, e.plain] ++ epiOf e
 
-theorem mem_epiOf {e : SoftCall} {x : Nat} : x ∈ epiOf e ↔ e.kin = 2 ∧ ∃ body, e.aux = some (x, body) := by
-  unfold epiOf
-  cases ha : e.aux with
-  | none => simp
-  | some a =>
-    obtain ⟨ep, body⟩ := a
-    by_cases hk : e.kin = 2
-    · simp only [ite_eq_left hk, List.mem_singleton]
-      constructor
-      · rintro rfl; exact ⟨hk, body, rfl⟩
-      · rintro ⟨_, body', hb⟩; cases hb; rfl
-    · simp only [ite_eq_right hk]
-      constructor
-      · intro h; cases h
-      · rintro ⟨h, _⟩; exact absurd h hk
+theorem mem_epiOf {e : SoftCall} {x : Nat} : x ∈ epiOf e ↔ e.kin = 2 ∧ ∃ body, e.epil = some (x, body) := by
+  constructor
+  · intro h; cases h
+  · rintro ⟨_, _, h⟩; exact (SoftCall.no_epil h).elim
 
 /-- (REQ-LIVE) of one open call `e` at `o`: every register of the need of a recorded request of an open call
 whose bond is reached from `e.out` is in `FailD` of `e`. -/
@@ -119,7 +107,7 @@ structure SOK (s : GenSf TM) : Prop where
 theorem AllOK.sok {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s) : SOK s :=
   ⟨hA.ok, fun o e h => (hA.call o e h).kin, fun o e h hk hr => ((hA.call o e h).k0 hk hr).plain,
     fun o e h hk hr => by
-      obtain ⟨ep, body, K⟩ := (hA.call o e h).k2 hk hr
+      obtain ⟨body, K⟩ := (hA.call o e h).k2 hk hr
       exact K.plain,
     hA.ex.disj, hA.ex.lt⟩
 
@@ -138,7 +126,9 @@ def wparOf (s : GenSf TM) (e : SoftCall) : WPar where
   cond0 := s.g.cond
   tags0 := s.g.tags
   Own := fun R => R = e.head ∨ R = e.last ∨ R = e.plain ∨ (e.req ≠ [] ∧ R ∈ epiOf e)
-  OP := fun R t => ∃ b, HoonMap.get s.g.blocks R = some b ∧ t ∈ finTargets b.fin
+  OP := fun R t => (∃ b, HoonMap.get s.g.blocks R = some b ∧ t ∈ finTargets b.fin) ∨
+    (R = e.last ∧ ∃ bl pla, HoonMap.get s.g.blocks e.last = some bl ∧ e.plain ∈ finTargets bl.fin ∧
+      HoonMap.get s.g.blocks e.plain = some pla ∧ t ∈ finTargets pla.fin)
   Old := fun R r => r < s.g.re ∧ ((∃ b, HoonMap.get s.g.blocks R = some b ∧ r ∈ useRegs b) ∨
     ((R = e.head ∨ R = e.last) ∧ Breg e r))
   Par := fun r => ∃ q ∈ e.req, r ∈ flattenNeed q.2.1
@@ -152,7 +142,7 @@ theorem own_mem {s : GenSf TM} {o : Nat} {e : SoftCall} {R : Nat} (h : (wparOf s
 
 theorem wparOf_ok {s : GenSf TM} (hA : SOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) : (wparOf s e).OK := by
-  refine ⟨fun R hR => hA.lt o e he R (own_mem hR), fun R b _ hb t ht => ⟨(hA.ok.lab R b hb).2 t ht, b, hb, ht⟩,
+  refine ⟨fun R hR => hA.lt o e he R (own_mem hR), fun R b _ hb t ht => ⟨(hA.ok.lab R b hb).2 t ht, Or.inl ⟨b, hb, ht⟩⟩,
     fun R r h => h.1, fun R b _ hb r hr => ⟨hA.ok.uses R b hb r hr, Or.inl ⟨b, hb, hr⟩⟩, fun R r h => ?_⟩
   rcases h.2 with ⟨b, hb, _⟩ | ⟨hR, _⟩
   · exact (hA.ok.lab R b hb).1
@@ -180,15 +170,19 @@ theorem emitHyp_of {s : GenSf TM} (hA : SOK s) {o : Nat} {e : SoftCall}
     · exact List.mem_append.2 (Or.inl (List.mem_flatMap.2 ⟨_, List.mem_singleton.2 rfl, softCallP_regs e _ _ r hr⟩))
   refine ⟨Or.inl rfl, Or.inr (Or.inl rfl), Or.inr (Or.inr (Or.inl rfl)),
     fun hk ep body ha => Or.inr (Or.inr (Or.inr ⟨hreq, mem_epiOf.2 ⟨hk, body, ha⟩⟩)),
-    fun hk => hok.soft.out o e he hk, fun hk => ?_, ?_, fun q hq => ?_, fun q hq r hr => ?_, fun r hr => ?_,
+    fun hk => hok.soft.out o e he hk, fun hk => ?_, ?_, fun hk2 => ?_, fun q hq => ?_, fun q hq r hr => ?_,
+    fun r hr => ?_,
     fun hk => hpl _ hk (Or.inl rfl), fun q hq r hr => ⟨q, hq, hr⟩⟩
   · have h2 := hA.kin o e he
     by_cases hk0 : e.kin = 0
-    · exact ⟨_, hA.plain0 o e he hk0 hreq, by simp [finTargets, jmp0]⟩
+    · exact Or.inl ⟨_, hA.plain0 o e he hk0 hreq, by simp [finTargets, jmp0]⟩
     · obtain ⟨pla, hp, hf⟩ := hA.plain2 o e he (by omega) hreq
-      exact ⟨pla, hp, by rw [hf]; simp [finTargets, jmp0]⟩
+      exact Or.inl ⟨pla, hp, by rw [hf]; simp [finTargets, jmp0]⟩
   · obtain ⟨b, hb, _, hf⟩ := sh.last
-    exact ⟨b, hb, by rw [hf]; simp [finTargets, jmp0]⟩
+    exact Or.inl ⟨b, hb, by rw [hf]; simp [finTargets, jmp0]⟩
+  · obtain ⟨b, hb, _, hf⟩ := sh.last
+    obtain ⟨pla, hp, hfp⟩ := hA.plain2 o e he hk2 hreq
+    exact Or.inr ⟨rfl, b, pla, hb, by rw [hf]; simp [finTargets, jmp0], hp, by rw [hfp]; simp [finTargets, jmp0]⟩
   · have h1 := (hok.soft.req o e he q hq).1
     exact ⟨⟨h1, Or.inr ⟨Or.inl rfl, Or.inl ⟨q, hq, Or.inl rfl⟩⟩⟩, ⟨h1, Or.inr ⟨Or.inr rfl, Or.inl ⟨q, hq, Or.inl rfl⟩⟩⟩⟩
   · have h1 := (hok.soft.req o e he q hq).2 r hr
@@ -327,9 +321,11 @@ theorem HStep.reach (H : HStep need s o e π g') {a x : Nat} (ha : a < s.g.bo) (
       rw [H.wok.idp x hl.1] at ih
       rw [H.wok.idp _ (hl.2 _ ht)]
       exact ih.tgt h0 ht
-    · rcases (hC.tgt _ ht).2 with ⟨_, e1, _⟩ | ⟨b0, hb0, ht0⟩
+    · rcases (hC.tgt _ ht).2 with ⟨_, e1, _⟩ | ⟨b0, hb0, ht0⟩ | ⟨hR, bl, pla, hbl, hpl, hpla, ht0⟩
       · rw [e1]; exact ih
       · exact ih.tgt hb0 ht0
+      · rw [hR] at ih
+        exact (ih.tgt hbl hpl).tgt hpla ht0
   | @soft x c _ hc hk ih =>
     obtain ⟨_, hc'⟩ := H.other hc
     rw [H.wok.idp x (H.all.ok.key_lt hc')] at ih
@@ -353,12 +349,23 @@ theorem HStep.before (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} {T 
       obtain ⟨j', hj', e'⟩ := tgt_jmp (unproxy s.g.cond) b ht
       exact Before.jmp (b := renBlob (unproxy s.g.cond) b) hx (by rw [get_unpM, h0]; rfl) hj'
         (by rw [e']; exact ih)
-    · rcases (hC.tgt _ ht).2 with ⟨_, e1, _⟩ | ⟨b0, hb0, ht0⟩
+    · rcases (hC.tgt _ ht).2 with ⟨_, e1, _⟩ | ⟨b0, hb0, ht0⟩ | ⟨hR, bl, pla, hbl, hpl, hpla, ht0⟩
       · rw [← e1]; exact ih
       · obtain ⟨j', hj', e'⟩ := tgt_jmp (unproxy s.g.cond) b0 ht0
         exact Before.jmp (b := renBlob (unproxy s.g.cond) b0)
           (fun h => H.notOwn hne h2 (by simp [ownL]) (show (wparOf s e).Own o2 from h ▸ hC.own))
           (by rw [get_unpM, hb0]; rfl) hj' (by rw [e']; exact ih)
+      · obtain ⟨j', hj', e'⟩ := tgt_jmp (unproxy s.g.cond) pla ht0
+        obtain ⟨j2, hj2, e2⟩ := tgt_jmp (unproxy s.g.cond) bl hpl
+        rw [hR]
+        exact Before.jmp (b := renBlob (unproxy s.g.cond) bl)
+          (fun h => H.notOwn hne h2 (by simp [ownL]) (show (wparOf s e).Own o2 from h ▸ Or.inr (Or.inl rfl)))
+          (by rw [get_unpM, hbl]; rfl) hj2 (by
+            rw [e2]
+            exact Before.jmp (b := renBlob (unproxy s.g.cond) pla)
+              (fun h => H.notOwn hne h2 (by simp [ownL])
+                (show (wparOf s e).Own o2 from h ▸ Or.inr (Or.inr (Or.inl rfl))))
+              (by rw [get_unpM, hpla]; rfl) hj' (by rw [e']; exact ih))
   | @soft x c hx hc hk _ ih =>
     obtain ⟨_, hc'⟩ := H.other hc
     rw [H.wok.idp _ (H.all.ok.soft.out x c hc' hk)] at ih
@@ -377,12 +384,16 @@ theorem HStep.predOld (H : HStep need s o e π g') {T y : Nat} (hT : T < s.g.bo)
   rcases (show HoonMap.get s.g.blocks x = some b ∨ _ from (H.wok.blk x b hb').2) with h0 | hC
   · obtain ⟨j', hj', e'⟩ := tgt_jmp (unproxy s.g.cond) b ht
     exact hs x (renBlob (unproxy s.g.cond) b) (by rw [get_unpM, h0]; rfl) j' hj' e'
-  · rcases (hC.tgt _ ht).2 with ⟨h1, _⟩ | ⟨b0, hb0, ht0⟩
+  · rcases (hC.tgt _ ht).2 with ⟨h1, _⟩ | ⟨b0, hb0, ht0⟩ | ⟨hR, bl, pla, hbl, hpl, hpla, ht0⟩
     · exact absurd hT (Nat.not_lt.2 h1)
     · rw [H.wok.idp T hT] at ht0
       obtain ⟨j', hj', e'⟩ := tgt_jmp (unproxy s.g.cond) b0 ht0
       have := hs (π x) (renBlob (unproxy s.g.cond) b0) (by rw [get_unpM, hb0]; rfl) j' hj' e'
       exact absurd (show (wparOf s e).Own y from this ▸ hC.own) hy
+    · rw [H.wok.idp T hT] at ht0
+      obtain ⟨j', hj', e'⟩ := tgt_jmp (unproxy s.g.cond) pla ht0
+      have := hs e.plain (renBlob (unproxy s.g.cond) pla) (by rw [get_unpM, hpla]; rfl) j' hj' e'
+      exact absurd (show (wparOf s e).Own y from this ▸ Or.inr (Or.inr (Or.inl rfl))) hy
 
 /-- The code that reaches `last` of an open call from another label passes the block of its bond. -/
 theorem reach_last {s : GenSf TM} {o : Nat} {e : SoftCall} (C : CallOK need s o e) {a : Nat}
@@ -551,29 +562,22 @@ theorem HStep.k0 (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} (hne : 
     rw [hc]
     exact H.hooks h2 hk (K.hooks bO (hbO bO hb))
 
-theorem HStep.k2 (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} {ep : Nat} {body : Noun} (hne : o2 ≠ o)
-    (h2 : HoonMap.get s.soft o2 = some e2) (K : K2OK s o2 e2 ep body) (hk2 : e2.kin = 2) (hr2 : e2.req ≠ []) :
-    K2OK (hyb s o g') o2 e2 ep body := by
+theorem HStep.k2 (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} {body : Noun} (hne : o2 ≠ o)
+    (h2 : HoonMap.get s.soft o2 = some e2) (K : K2OK s o2 e2 body) (hk2 : e2.kin = 2) (hr2 : e2.req ≠ []) :
+    K2OK (hyb s o g') o2 e2 body := by
   have hc : (hyb s o g').g.cond = s.g.cond := H.wok.cond
   have hk : e2.kin ≠ 1 := by rw [hk2]; decide
   have hno : ∀ {x}, x ∈ ownL o2 e2 → ¬ (wparOf s e).Own x := H.notOwn hne h2
-  have hep : ep ∈ ownL o2 e2 := List.mem_append.2 (Or.inr (mem_epiOf.2 ⟨hk2, body, K.aux⟩))
   have hbO : ∀ bO, HoonMap.get (hyb s o g').g.blocks o2 = some bO → HoonMap.get s.g.blocks o2 = some bO :=
     fun bO h => H.blk_old h (hno (by simp [ownL])) (H.all.ok.key_lt h2)
   obtain ⟨pla, hp, hf⟩ := K.plain
-  refine ⟨K.aux, ⟨pla, H.keep_old hp (hno (by simp [ownL])), hf⟩, ?_,
-    K.epiN, H.soft_none K.epiNB, H.soft_none K.plainNB,
+  refine ⟨K.aux, ⟨pla, H.keep_old hp (hno (by simp [ownL])), hf⟩, H.soft_none K.plainNB,
     H.predOld (H.all.ex.lt o2 e2 h2 _ (by simp [ownL])) (hno (by simp [ownL])) K.plainPred,
     fun o' e' h => K.outP o' e' (H.other h).2, H.aftN h2 hk K.aftN, ?_, ?_⟩
-  · intro epi hE' bO hb y hy
-    have hE : HoonMap.get s.g.blocks ep = some epi :=
-      H.blk_old hE' (hno hep) (H.all.ok.soft.epi o2 e2 h2 hk2 ep body K.aux)
-    rw [hc] at hy ⊢
-    exact H.fd (K.epi epi hE bO (hbO bO hb) y hy)
-  · intro bO hb x b hR hx hxb
+  · intro bO hb x b hR hxb
     rw [hc]
-    exact H.live hne h2 hk hr2 (hbO bO hb) (fun x => x = ep) (fun x h => by rw [h]; exact hep)
-      (K.live bO (hbO bO hb)) (K.hooks bO (hbO bO hb)) x b hR hx hxb
+    exact H.live hne h2 hk hr2 (hbO bO hb) (fun _ => False) (fun _ h => h.elim)
+      (fun x b hR _ hx => K.live bO (hbO bO hb) x b hR hx) (K.hooks bO (hbO bO hb)) x b hR id hxb
   · intro bO hb
     rw [hc]
     exact H.hooks h2 hk (K.hooks bO (hbO bO hb))
@@ -597,8 +601,8 @@ theorem HStep.call (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} (hne 
       hcut hne'
     exact ⟨fun bO hb => t1 bO (hbO bO hb), t2, t3⟩
   · intro hk hr
-    obtain ⟨ep, body, K⟩ := C.k2 hk hr
-    exact ⟨ep, body, H.k2 hne h2 K hk hr⟩
+    obtain ⟨body, K⟩ := C.k2 hk hr
+    exact ⟨body, H.k2 hne h2 K hk hr⟩
 
 /-! ## 5. The step: the state, the clauses beside, the requests, the start -/
 
@@ -620,11 +624,15 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
     | some c =>
       obtain ⟨hto, hc'⟩ := H.other h
       have hlt := hok.key_lt hc'
-      rcases (hC.tgt t ht).2 with ⟨h1, _⟩ | ⟨b0, hb0, ht0⟩
+      rcases (hC.tgt t ht).2 with ⟨h1, _⟩ | ⟨b0, hb0, ht0⟩ | ⟨hR, bl, pla, hbl, hpl, hpla, ht0⟩
       · exact absurd hlt (Nat.not_lt.2 h1)
       · rw [H.wok.idp t hlt] at ht0
         have := (hok.dom.pred _ b0 hb0 t ht0 c hc').1
         exact absurd (show (wparOf s e).Own c.head from this ▸ hC.own) (H.notOwn hto hc' (by simp [ownL]))
+      · rw [H.wok.idp t hlt] at ht0
+        have := (hok.dom.pred _ pla hpla t ht0 c hc').1
+        exact absurd (show (wparOf s e).Own c.head from this ▸ Or.inr (Or.inr (Or.inl rfl)))
+          (H.notOwn hto hc' (by simp [ownL]))
   -- (ZERO): every label that the step may write at holds a block before the step
   have hown : ∀ R, (wparOf s e).Own R → (HoonMap.get s.g.blocks R).isSome = true := by
     intro R hR
@@ -638,16 +646,7 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
       · by_cases k1 : e.kin = 1
         · rw [hR, S.plain1 k1]; rfl
         · obtain ⟨b, hb, _⟩ := S.plain2 (by omega); rw [hR, hb]; rfl
-    · unfold epiOf at hR
-      cases ha : e.aux with
-      | none => rw [ha] at hR; cases hR
-      | some a =>
-        rw [ha] at hR
-        by_cases k2 : e.kin = 2
-        · simp [k2] at hR
-          obtain ⟨b, hb, _⟩ := S.epi k2 a.1 a.2 (by rw [ha])
-          rw [hR, hb]; rfl
-        · simp [k2] at hR
+    · cases hR
   have hzero : 0 < g'.bo ∧ HoonMap.get g'.blocks 0 = none := by
     refine ⟨Nat.lt_of_lt_of_le hok.zero.1 hbo, ?_⟩
     cases hb0 : HoonMap.get g'.blocks 0 with
@@ -675,12 +674,15 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
         rw [H.wok.idp x hl.1, H.wok.idp t (hl.2 t ht), ite_eq_left hl.1, ite_eq_left (hl.2 t ht)]
         exact rank_lt (hr1 x b h0 t ht) (Nat.le_refl _)
       · obtain ⟨htlt, hcase⟩ := hC.tgt t ht
-        rcases hcase with ⟨h1, e1, h3⟩ | ⟨b0, hb0, ht0⟩
+        rcases hcase with ⟨h1, e1, h3⟩ | ⟨b0, hb0, ht0⟩ | ⟨hR, bl, pla, hbl, hpl, hpla, ht0⟩
         · have h1 : s.g.bo ≤ t := h1
           have h3 : x < s.g.bo ∨ t < x := h3
           rw [e1, ite_eq_right (Nat.not_lt.2 h1)]
           split <;> omega
         · refine rank_lt (hr1 (π x) b0 hb0 (π t) ht0) ?_
+          split <;> omega
+        · rw [hR]
+          refine rank_lt (Nat.lt_trans (hr1 e.plain pla hpla (π t) ht0) (hr1 e.last bl hbl e.plain hpl)) ?_
           split <;> omega
     · intro o2 e2 h2 hk
       obtain ⟨_, h2'⟩ := H.other h2
@@ -755,7 +757,7 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
           rw [h2k] at hb'; cases hb'
           exact S.bpure b2 g2 p hp),
         fun hk => H.keep_old (S.plain1 hk) (hno (by simp [ownL])),
-        fun hk ep body ha => H.keep_old (S.plain2x hk ep body ha) (hno (by simp [ownL])),
+        fun hk body ha => H.keep_old (S.plain2x hk body ha) (hno (by simp [ownL])),
         H.keep_old S.lastE (hno (by simp [ownL])), S.nolax2,
         fun hk ep body ha => (by
           obtain ⟨b, g, r⟩ := S.epi hk ep body ha
@@ -836,13 +838,8 @@ theorem HStep.rq (H : HStep need s o e π g') {rq : List Req} (h : RqOK s rq) : 
 
 theorem HStep.start (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} {t : Jmp} (hne : o2 ≠ o)
     (h2 : HoonMap.get s.soft o2 = some e2) (ht : t.there < s.g.bo) (h : StartOK s o2 e2 t) :
-    StartOK (hyb s o g') o2 e2 t := by
-  refine ⟨h.bond, h.last, fun r hr => Nat.lt_of_lt_of_le (h.args r hr) H.wok.re, fun hk ep body ha => ?_⟩
-  obtain ⟨d1, d2⟩ := h.dom hk ep body ha
-  refine ⟨fun hB => d1 ?_, d2⟩
-  have hep : ep < s.g.bo := H.all.ex.lt o2 e2 h2 ep (List.mem_append.2 (Or.inr (mem_epiOf.2 ⟨hk, body, ha⟩)))
-  have := H.before hne h2 hep hB
-  rwa [H.wok.idp _ ht] at this
+    StartOK (hyb s o g') o2 e2 t :=
+  ⟨h.bond, h.last, fun r hr => Nat.lt_of_lt_of_le (h.args r hr) H.wok.re, h.dom⟩
 
 end step
 
@@ -906,18 +903,18 @@ theorem K0OK.noLab {s : GenSf TM} {o : Nat} {e : SoftCall} (sp : TM SoftPart) (K
   ⟨K.plain, K.proNP, K.plainNB, fun x h => K.aftN x h.noLab, fun bO hb x b h hx => K.live bO hb x b h.noLab hx,
     fun bO hb x e' h he' => K.hooks bO hb x e' h.noLab he'⟩
 
-theorem K2OK.noLab {s : GenSf TM} {o : Nat} {e : SoftCall} {ep : Nat} {body : Noun} (sp : TM SoftPart)
-    (K : K2OK s o e ep body) : K2OK ⟨s.g, s.soft, sp⟩ o e ep body :=
-  ⟨K.aux, K.plain, K.epi, K.epiN, K.epiNB, K.plainNB, K.plainPred, K.outP, fun x h => K.aftN x h.noLab,
-    fun bO hb x b h hne hx => K.live bO hb x b h.noLab hne hx,
+theorem K2OK.noLab {s : GenSf TM} {o : Nat} {e : SoftCall} {body : Noun} (sp : TM SoftPart)
+    (K : K2OK s o e body) : K2OK ⟨s.g, s.soft, sp⟩ o e body :=
+  ⟨K.aux, K.plain, K.plainNB, K.plainPred, K.outP, fun x h => K.aftN x h.noLab,
+    fun bO hb x b h hx => K.live bO hb x b h.noLab hx,
     fun bO hb x e' h he' => K.hooks bO hb x e' h.noLab he'⟩
 
 theorem CallOK.noLab {need : Bell → Option NeedOrd} {s : GenSf TM} {o : Nat} {e : SoftCall} (sp : TM SoftPart)
     (C : CallOK need s o e) : CallOK need ⟨s.g, s.soft, sp⟩ o e :=
   ⟨⟨C.req.nprox, C.req.src, C.req.nodup⟩, C.kin, C.env, C.lastPred, C.nedNP, C.outL, C.bond, C.tries,
     fun hk hr => (C.k0 hk hr).noLab sp, fun hk hr => by
-      obtain ⟨ep, body, K⟩ := C.k2 hk hr
-      exact ⟨ep, body, K.noLab sp⟩⟩
+      obtain ⟨body, K⟩ := C.k2 hk hr
+      exact ⟨body, K.noLab sp⟩⟩
 
 theorem Extra.noLab {s : GenSf TM} (sp : TM SoftPart) (E : Extra s) : Extra ⟨s.g, s.soft, sp⟩ :=
   ⟨E.nodup, E.disj, E.lt, fun o e h hk hr bO hb x e' hR he' => E.reqLive o e h hk hr bO hb x e' hR.noLab he',

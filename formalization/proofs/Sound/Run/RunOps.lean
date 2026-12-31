@@ -123,26 +123,16 @@ theorem localPole_wrote {scry : Noun} {p : Pole} {m : Regs} {tr : Trace} {t : To
         exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
   | hsp _ _ => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
   | hse _ _ => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
-  | hdp n s _ =>
+  | hdp _ _ _ => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
+  | hde _ _ _ => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
+  | htp n s _ =>
     simp only [localPole] at h
-    split at h
-    · cases e : read s m with
-      | none => rw [e] at h; cases h
-      | some w =>
-        rw [e] at h
-        simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
-        exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
-  | hde n _ _ =>
-    simp only [localPole] at h
-    split at h
-    · cases e : popTrace tr with
-      | none => rw [e] at h; cases h
-      | some w =>
-        rw [e] at h
-        simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
-        exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
+    cases e : read s m with
+    | none => rw [e] at h; cases h
+    | some w =>
+      rw [e] at h
+      simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
+      exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
   | hmp aa v _ =>
     simp only [localPole] at h
     cases e : v.mapM (read · m) with
@@ -151,16 +141,8 @@ theorem localPole_wrote {scry : Noun} {p : Pole} {m : Regs} {tr : Trace} {t : To
       rw [e] at h
       simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
       exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
-  | hme _ _ _ =>
-    simp only [localPole] at h
-    cases e : popTrace tr with
-    | none => rw [e] at h; cases h
-    | some w =>
-      rw [e] at h
-      simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
-      exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
   | hcp _ _ => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; exact Or.inl ⟨h.2.1.symm, fun z hz => by first | rfl | (rw [← h.1] at hz; cases hz)⟩
-  | hce _ _ =>
+  | hte =>
     simp only [localPole] at h
     cases e : popTrace tr with
     | none => rw [e] at h; cases h
@@ -308,9 +290,9 @@ theorem execPole_wrote {O : Oracle σ} {scry : Noun} {st : σ} {p : Pole} {m : R
   | hdp _ _ _ => exact hloc _ rfl h
   | hde _ _ _ => exact hloc _ rfl h
   | hmp _ _ _ => exact hloc _ rfl h
-  | hme _ _ _ => exact hloc _ rfl h
+  | htp _ _ _ => exact hloc _ rfl h
   | hcp _ _ => exact hloc _ rfl h
-  | hce _ _ => exact hloc _ rfl h
+  | hte => exact hloc _ rfl h
   | spy _ _ _ => exact hloc _ rfl h
 
 /-- An op leaves every register but its destination. -/

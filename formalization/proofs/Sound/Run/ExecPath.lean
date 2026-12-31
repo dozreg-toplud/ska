@@ -364,7 +364,7 @@ theorem execEntry_iff_path (st : σ) (vals : List Noun) (t : Trace) (r : Tone ×
 variable (gul) in
 /-- The registers an op reads for real (`+read`, which fails on poison).  A
 `%mov` reads none (`+move` copies poison), nor do the ops without operands;
-`%hdp` reads its register only under a tag that `stopTag` keeps, and `%spy`
+`%htp` reads its register (`%hdp` and `%hde` read none), and `%spy`
 only with a scry gate. -/
 def poleReads : Pole → List Nat
   | Pole.inc s _ => [s]
@@ -374,7 +374,7 @@ def poleReads : Pole → List Nat
   | Pole.cel p => [p]
   | Pole.lob p => [p]
   | Pole.equ l r => [l, r]
-  | Pole.hdp n p _ => if stopTag n then [p] else []
+  | Pole.htp _ p _ => [p]
   | Pole.hmp _ v _ => v
   | Pole.spy e p _ => if gul = A 0 then [] else [e, p]
   | Pole.nok u f _ => [u, f]
@@ -420,10 +420,6 @@ theorem mapM_read_none {k : Nat} {regs : Map (Option Noun)} (hr : read k regs = 
 theorem execPole_poison {k : Nat} {regs : Map (Option Noun)} {st : σ} {t : Trace} {p : Pole}
     (hk : k ∈ poleReads gul p) (hr : read k regs = none) : execPole lib O gul st p regs t = none := by
   cases p <;> simp only [poleReads, List.mem_cons, List.not_mem_nil, or_false] at hk
-  case hdp n q f =>
-    split at hk
-    · rename_i hs; simp only [List.mem_singleton] at hk; subst hk; simp [execPole, localPole, hs, hr]
-    · simp at hk
   case spy e q d =>
     split at hk
     · simp at hk

@@ -951,7 +951,7 @@ theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
     (hpro : pro < s1.g.re) (pl : Pole) (bl : Bell) (subNed : Need) (hv : ∀ x ∈ flattenNeed subNed, x < s1.g.re)
     (hpl : CallOp pl bl (flattenNeed subNed) pro false) (rin : Option Ring) (sur : NeedOrd)
-    (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (aux : Option Noun) (key : Option Noun) (region : List Nat)
     (houts : HoonMap.get s1.soft out = none) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax sur = true) (hbv : bl.less ≠ Sock.void)
@@ -1025,7 +1025,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (MID : CallMid sa M s1 out pro) (hso : HoonMap.get s1.soft out = none)
     (hun : ∀ r ∈ flattenNeed subNed, Unused s1 r)
     (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro false)
-    (rin : Option Ring) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    (rin : Option Ring) (aux : Option Noun) (ckey : Option Noun)
     (hpl0 : ∀ c : SoftCall, c.b = b → c.rin = rin → c.key = ckey → pl = softCallP c (flattenNeed subNed) pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 (s1.g.bo + 3)⟩ : CMS TM (NextL LS))
@@ -1399,7 +1399,7 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) {out pro : Nat} (KF : KerfPostS (gul := gul) (rew sa M) s1 laz th out pro)
     (hun : ∀ r ∈ flattenNeed subNed, Unused s1 r)
     (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro false)
-    (rin : Option Ring) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    (rin : Option Ring) (aux : Option Noun) (ckey : Option Noun)
     (hpl0 : ∀ c : SoftCall, c.b = b → c.rin = rin → c.key = ckey → pl = softCallP c (flattenNeed subNed) pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 (s1.g.bo + 3)⟩ : CMS TM (NextL LS))
@@ -1630,7 +1630,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hneed : env.need b = some (needToOrd subNed))
     (hnn : NoPNN subNed) (hnb : NoBNN subNed) (plf : Nat → Pole) (hpl : ∀ pro, CallOp (plf pro) b (flattenNeed subNed) pro false)
-    (rin : Option Ring) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    (rin : Option Ring) (aux : Option Noun) (ckey : Option Noun)
     (hpl0 : ∀ pro (c : SoftCall), c.b = b → c.rin = rin → c.key = ckey →
       plf pro = softCallP c (flattenNeed subNed) pro) {callBlock : Nat}
     (hblk : (liftS (simpleNextL goal) >>= fun nx => kerfS nx >>= fun (out, pro) =>
@@ -1933,7 +1933,7 @@ set_option maxHeartbeats 1600000 in
 /-- **`born_run_eq` for a tail call (kind 1)**: the block of the call is the jump op `fin` alone.  With tries the
 callee is called in its subject version on `subjectOf`, and its answer is the outcome of the run. -/
 theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Ring) (subNed : Need)
-    (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (sur : NeedOrd) (aux : Option Noun) (key : Option Noun) (region : List Nat)
     (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
     {s3 : GenSf TM} (hs3 : s3 = bornS s1 ⟨[], [], fin⟩
@@ -2067,7 +2067,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
     (hfin : fin = Termin.jmp bl (flattenNeed subNed) ∨ ∃ n, fin = Termin.jmf bl (flattenNeed subNed) n)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
-    (rin : Option Ring) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (rin : Option Ring) (sur : NeedOrd) (aux : Option Noun) (key : Option Noun) (region : List Nat)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1)))
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) {code : Bell → Option Nomm} {env : CallEnv}
@@ -2174,7 +2174,7 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
     (hnlo : ordNoLax (needToOrd subNed) = true) (hcq : c.req = []) (hcn : c.ned = subNed)
     (hcb : need c.b = some (needToOrd subNed))
     (hno : ∀ r ∈ flattenNeed subNed, NoDef (bornS s1 B c region) r) (hpl : c.plain = s1.g.bo)
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
+    (hep : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ep < s1.g.bo) :
     NewNeed E s0 (bornS s1 B c region) region (softLaz (s1.g.bo + 4) subNed) := by
   have hnl : noLax subNed = true := by rw [noLax_ord]; exact hnlo
   have hsp3 : HoonMap.get (bornS s1 B c region).sofp (s1.g.bo + 4) = some ⟨s1.g.bo + 2, 1, 1⟩ := by

@@ -54,9 +54,9 @@ structure S1All (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS)
       FreeOf s (PendP s nex.laz) o2 e2 d
   /-- the kind 2 half of `NoPE` (`run_epi`, `proofs/Sound/Run/RunSoftRest.lean`) -/
   epi : ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
-    ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x
+    ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x
   /-- (EPI-DOM) (`run_before`, `proofs/Sound/Run/RunSoftRest.lean`) -/
-  bef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+  bef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.epil = some (epil, body) →
     ¬ Before s x epil nex.th.there
   /-- the pre-record invariant (`run_preR_of_none`, `proofs/Sound/Run/RunBondPos.lean`) -/
   pre : PreR need s (PendP s nex.laz)

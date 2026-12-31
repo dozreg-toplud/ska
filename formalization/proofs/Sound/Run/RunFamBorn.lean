@@ -40,7 +40,7 @@ theorem bregs_hopB (t : Nat) : bregs (hopB t) = [] := by
 /-- **(FAM-HOME) across the birth of a soft call**, and what is in a family behind it. -/
 theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob) (c : SoftCall)
     (region : List Nat) (hpl : c.plain = s1.g.bo) (hq : c.req = [])
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
+    (hep : c.kin = 2 → ∀ ep body, c.epil = some (ep, body) → ep < s1.g.bo)
     (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), NoFam s1 x)
     (hN : ∀ x ∈ flattenNeed c.ned, NoFam s1 x)
     (hH : ∀ x ∈ flattenNeed c.ned, Home s1 (s1.g.bo + 2) (bornRec c s1.g.bo) x)

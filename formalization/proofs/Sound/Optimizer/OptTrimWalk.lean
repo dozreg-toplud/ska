@@ -1,24 +1,13 @@
 import proofs.Sound.Optimizer.OptTrim
 
 /-!
-# `+trim-trace-hints`: the walk over `topo`
+# The walk of `+trim-trace-hints`
 
-**`trimWalk_safeE`**: on a `topo` with `TopoOK`, a `rev` that lists every
-member of `topo` jumping to a block (the second half of `TopoInv`), and
-hints bracketed up to a set `E` of keys (`TrimBrE`), the unsafe keys the walk returns meet `SafeAt`
-at every reachable block: at an op that may crash, every key with a frame on
-the bracketed stack is unsafe, and at an end that is not `%clq`, `%eqq`,
-`%brz`, `%hop`, so is every key with a frame on the stack at the end.
-
-The invariant over the prefix `pre` of `topo` already walked (`WInv`):
-every reachable `p` of `pre` has counts `c` in `out` that cover the stack at
-its end, and `SafeAt` holds of it for the current unsafe keys,
-which only grow.  At the next label `o`, if `o` is `0` its stack is empty,
-and otherwise `Reach` gives a reachable predecessor `p`,
-which `TopoOK` with `Nodup` puts in `pre` (`mem_pre_of_jump`) and `rev`
-lists, so the `max` join covers its stack, which is `K o` by the
-bracket.  Then `trimBody_openE` and `trimBody_crashE` give the
-facts of `o`.
+**`trimWalk_ok`**: where the walk returns a state on a `topo` with `TopoOK`, the state has `TrimOK`: every
+reachable block was walked with a stack (block `0` has one at the start, and a block that a walked block jumps to
+has one from that jump on, which is before its own turn in `topo`), and what the walk made sure of at a block
+(`BlockOK`, at the state behind the block: `trimStep_spec`) stays as the walk goes on (`BlockOK.mono`: the stacks
+and the frames that stay only grow, and `ends` changes only at the sites of the block that is walked).
 -/
 
 set_option linter.unusedSectionVars false
@@ -30,23 +19,6 @@ namespace Opt
 open Nock
 
 variable {Map : Type → Type} [HoonMap Map]
-
-/-- What the simulation needs of the unsafe keys at a block: every key with
-a frame on the bracketed stack is unsafe at an op that may crash, and at an
-end that is not quiet. -/
-def SafeAt (K : Nat → List (Option TKey)) (uns : Uns) (o : Nat) (b : Blob) : Prop :=
-  (∀ pre op post gm, b.body = pre ++ op :: post → brBody (K o) pre = some gm → traceKey op = none →
-    notCrashing op = false → ∀ k, some k ∈ gm → uns k = true) ∧
-  (finQuiet b.fin = false → ∀ g, brBody (K o) b.body = some g → ∀ k, some k ∈ g → uns k = true)
-
-theorem SafeAt.mono {K : Nat → List (Option TKey)} {u u' : Uns} {o : Nat} {b : Blob} (h : SafeAt K u o b)
-    (hu : ∀ k, u k = true → u' k = true) : SafeAt K u' o b :=
-  ⟨fun pre op post gm hb hg he hc k hk => hu k (h.1 pre op post gm hb hg he hc k hk),
-    fun hq g hg k hk => hu k (h.2 hq g hg k hk)⟩
-
-theorem brBody_det {g : List (Option TKey)} {l : List Pole} {a b : List (Option TKey)}
-    (ha : brBody g l = some a) (hb : brBody g l = some b) : a = b := by
-  rw [ha] at hb; exact Option.some.inj hb
 
 theorem idxOf_cons_ne' {a b : Nat} {l : List Nat} (h : a ≠ b) : (a :: l).idxOf b = l.idxOf b + 1 := by
   rw [List.idxOf_cons]; have : (a == b) = false := by simpa using h
@@ -89,286 +61,319 @@ theorem mem_pre_of_jump {bl : Map Blob} {pre l : List Nat} {o p : Nat} {b : Blob
   rw [idxOf_pre hop] at hko
   exact mem_pre_of_idx (l := o :: l) (by omega)
 
-/-! ## The walk under the bracket up to a set of keys
+/-! ## One body -/
 
-`TrimBrE E` reads the hint ops of the keys of `E` as frames without key.  The count argument above then covers the
-keys OUTSIDE `E` (`CntLeE`): at an op that may crash, a key with a frame on the erased stack is unsafe or in `E`
-(`TrimSafeE`).  No fact about `E` is asked: **`trimWalk_safeE`** holds for every `E`. -/
+theorem OpOK.congr {keep keep' : Keep} {ends ends' : Ends} {s : Site} {gm : List Site} {op : Pole}
+    (hk : ∀ e, keep e = true → keep' e = true) (he : ends' s = ends s) (h : OpOK keep ends s gm op) :
+    OpOK keep' ends' s gm op := by
+  unfold OpOK at h ⊢
+  cases hop : trimKind op with
+  | push stay => rw [hop] at h; exact fun hs => hk _ (h hs)
+  | pop => rw [hop] at h; rw [he]; exact h
+  | quiet => trivial
+  | loud => rw [hop] at h; exact fun e hm => hk _ (h e hm)
 
-/-- `SafeAt` at every reachable block, on the bodies read by `eraseOp E`, the keys of `E` counted as unsafe. -/
-def TrimSafeE (E : TKey → Bool) (bl : Map Blob) (K : Nat → List (Option TKey)) (uns : Uns) : Prop :=
-  ∀ o b, Reach bl o → HoonMap.get bl o = some b →
-    SafeAt K (fun k => uns k || E k) o { b with body := b.body.map (eraseOp E) }
+/-- **The loop over a body**: the stack is the one of `stkBody`, the frames that stay only grow, `ends` changes
+only at the places of this body from `i` on, and every op has `OpOK` at the values the loop returns. -/
+theorem trimBody_spec (o : Nat) : ∀ (body : List Pole) (i : Nat) (g : List Site) (keep : Keep) (ends : Ends)
+    (g' : List Site) (keep' : Keep) (ends' : Ends), trimBody o i body g keep ends = some (g', keep', ends') →
+    stkBody o i body g = some g' ∧ (∀ e, keep e = true → keep' e = true) ∧
+    (∀ s : Site, s.1 ≠ o ∨ s.2 < i → ends' s = ends s) ∧
+    ∀ pre op rest gm, body = pre ++ op :: rest → stkBody o i pre g = some gm →
+      OpOK keep' ends' (o, i + pre.length) gm op
+  | [], i, g, keep, ends, g', keep', ends', h => by
+    simp only [trimBody, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+    exact ⟨rfl, fun _ h => h, fun _ _ => rfl, fun pre op rest gm hb _ => by simp at hb⟩
+  | op :: body, i, g, keep, ends, g', keep', ends', h => by
+    -- the facts of the rest, behind the head `op` whose own fact is `h0`
+    have fin : ∀ (g1 : List Site) (keep1 : Keep) (ends1 : Ends),
+        trimBody o (i + 1) body g1 keep1 ends1 = some (g', keep', ends') →
+        stkOp (o, i) g (trimKind op) = some g1 → (∀ e, keep e = true → keep1 e = true) →
+        (∀ s : Site, s.1 ≠ o ∨ s.2 < i → ends1 s = ends s) →
+        ((∀ e, keep1 e = true → keep' e = true) → ends' (o, i) = ends1 (o, i) → OpOK keep' ends' (o, i) g op) →
+        stkBody o i (op :: body) g = some g' ∧ (∀ e, keep e = true → keep' e = true) ∧
+        (∀ s : Site, s.1 ≠ o ∨ s.2 < i → ends' s = ends s) ∧
+        ∀ pre op' rest gm, op :: body = pre ++ op' :: rest → stkBody o i pre g = some gm →
+          OpOK keep' ends' (o, i + pre.length) gm op' := by
+      intro g1 keep1 ends1 h1 hst hk1 he1 h0
+      obtain ⟨a1, a2, a3, a4⟩ := trimBody_spec o body (i + 1) g1 keep1 ends1 g' keep' ends' h1
+      refine ⟨by simp only [stkBody, hst, Option.bind_some, a1], fun e he => a2 e (hk1 e he),
+        fun s hs => (a3 s (hs.imp id fun h => Nat.lt_succ_of_lt h)).trans (he1 s hs), ?_⟩
+      intro pre op' rest gm hb hg
+      cases pre with
+      | nil =>
+        simp only [List.nil_append, List.cons.injEq] at hb
+        obtain ⟨rfl, rfl⟩ := hb
+        simp only [stkBody, Option.some.injEq] at hg
+        subst hg
+        exact h0 a2 (a3 (o, i) (Or.inr (Nat.lt_succ_self i)))
+      | cons p0 pre =>
+        simp only [List.cons_append, List.cons.injEq] at hb
+        obtain ⟨rfl, rfl⟩ := hb
+        simp only [stkBody, hst, Option.bind_some] at hg
+        have := a4 pre op' rest gm rfl hg
+        rw [show i + (op :: pre).length = i + 1 + pre.length by simp only [List.length_cons]; omega]
+        exact this
+    unfold trimBody at h
+    cases hop : trimKind op with
+    | push stay =>
+      rw [hop] at h
+      refine fin _ _ _ h (by rw [hop]; rfl) (fun e he => ?_) (fun _ _ => rfl) (fun hk _ => ?_)
+      · cases stay with
+        | true => simp only [ite_true, Keep.put, he, Bool.true_or]
+        | false => exact he
+      · unfold OpOK; rw [hop]
+        intro hs
+        subst hs
+        exact hk _ (by simp only [ite_true, Keep.put, decide_true, Bool.or_true])
+    | pop =>
+      rw [hop] at h
+      cases g with
+      | nil => cases h
+      | cons s g1 =>
+        refine fin _ _ _ h (by rw [hop]; rfl) (fun _ he => he) (fun s' hs' => ?_) (fun _ he => ?_)
+        · have hne : s' ≠ (o, i) := by
+            rintro rfl
+            rcases hs' with h | h
+            · exact h rfl
+            · exact Nat.lt_irrefl _ h
+          simp only [Ends.put, hne, ite_false]
+        · unfold OpOK; rw [hop]
+          exact ⟨s, g1, rfl, by rw [he]; simp only [Ends.put, ite_true]⟩
+    | quiet =>
+      rw [hop] at h
+      exact fin _ _ _ h (by rw [hop]; rfl) (fun _ he => he) (fun _ _ => rfl)
+        (fun _ _ => by unfold OpOK; rw [hop]; trivial)
+    | loud =>
+      rw [hop] at h
+      refine fin _ _ _ h (by rw [hop]; rfl) (fun e he => by simp only [Keep.gas, he, Bool.true_or])
+        (fun _ _ => rfl) (fun hk _ => ?_)
+      unfold OpOK; rw [hop]
+      exact fun e he => hk _ (by simp only [Keep.gas, he, decide_true, Bool.or_true])
 
-/-- Every key outside `E` has at most as many frames on the stack as its count. -/
-def CntLeE (E : TKey → Bool) (g : List (Option TKey)) (opn : Cnt) : Prop :=
-  ∀ k, E k = false → frameCount k g ≤ opn k
+/-! ## The jumps -/
 
-theorem CntLeE.pos {E : TKey → Bool} {g : List (Option TKey)} {opn : Cnt} (h : CntLeE E g opn) {k : TKey}
-    (hk : some k ∈ g) (he : E k = false) : 0 < opn k :=
-  Nat.lt_of_lt_of_le (frameCount_pos hk) (h k he)
+theorem keepDiff_mono : ∀ (a c : List Site) (keep : Keep) (e : Site), keep e = true → keepDiff a c keep e = true
+  | [], _, _, _, h => by simpa only [keepDiff] using h
+  | _ :: _, [], _, _, h => by simpa only [keepDiff] using h
+  | a :: as, c :: cs, keep, e, h => by
+    simp only [keepDiff]
+    refine keepDiff_mono as cs _ e ?_
+    split
+    · exact h
+    · simp only [Keep.put, h, Bool.true_or]
 
-theorem CntLeE.mono {E : TKey → Bool} {g : List (Option TKey)} {a b : Cnt} (h : CntLeE E g a)
-    (hab : ∀ k, a k ≤ b k) : CntLeE E g b :=
-  fun k he => Nat.le_trans (h k he) (hab k)
+theorem keepDiff_same : ∀ (a c : List Site) (keep : Keep), a.length = c.length → SameKept (keepDiff a c keep) a c
+  | [], [], _, _ => trivial
+  | [], _ :: _, _, h => by simp at h
+  | _ :: _, [], _, h => by simp at h
+  | a :: as, c :: cs, keep, h => by
+    simp only [keepDiff]
+    refine ⟨?_, keepDiff_same as cs _ (by simpa using h)⟩
+    by_cases e : a = c
+    · exact Or.inl e
+    · refine Or.inr ⟨keepDiff_mono as cs _ a ?_, keepDiff_mono as cs _ c ?_⟩ <;>
+        simp only [e, ite_false, Keep.put, decide_true, Bool.or_true, Bool.true_or]
 
-theorem cntLeE_nil (E : TKey → Bool) (opn : Cnt) : CntLeE E [] opn := fun _ _ => Nat.zero_le _
-
-theorem traceKey_hunkP : traceKey (Pole.hdp Tag.hunk 0 (A 0)) = none := by
-  simp [traceKey, Tag.hunk, Tag.spot, Tag.mean]
-
-theorem traceKey_hunkE : traceKey (Pole.hde Tag.hunk 0 (A 0)) = none := by
-  simp [traceKey, Tag.hunk, Tag.spot, Tag.mean]
-
-theorem brOp_hunkP (g : List (Option TKey)) : brOp g (Pole.hdp Tag.hunk 0 (A 0)) = some (none :: g) := by
-  have hs : stopTag Tag.hunk = true := by simp [stopTag]
-  simp only [brOp, traceKey_hunkP, hs, ite_true]
-
-theorem brOp_hunkE {g g1 : List (Option TKey)} (h : brOp g (Pole.hde Tag.hunk 0 (A 0)) = some g1) :
-    g = none :: g1 := by
-  have hs : stopTag Tag.hunk = true := by simp [stopTag]
-  simp only [brOp, traceKey_hunkE, hs, ite_true] at h
-  match g, h with
-  | none :: g0, h => simp only [Option.some.injEq] at h; rw [h]
-  | some _ :: _, h => simp at h
-  | [], h => simp at h
-
-theorem eraseOp_none {E : TKey → Bool} {op : Pole} (e : traceKey op = none) : eraseOp E op = op := by
-  unfold eraseOp; rw [e]
-
-theorem eraseOp_out {E : TKey → Bool} {op : Pole} {b : Bool} {k : TKey} (e : traceKey op = some (b, k))
-    (hk : E k = false) : eraseOp E op = op := by
-  unfold eraseOp; rw [e]; cases b <;> simp [hk]
-
-theorem eraseOp_push {E : TKey → Bool} {op : Pole} {k : TKey} (e : traceKey op = some (true, k))
-    (hk : E k = true) : eraseOp E op = Pole.hdp Tag.hunk 0 (A 0) := by
-  unfold eraseOp; rw [e]; simp [hk]
-
-theorem eraseOp_pop {E : TKey → Bool} {op : Pole} {k : TKey} (e : traceKey op = some (false, k))
-    (hk : E k = true) : eraseOp E op = Pole.hde Tag.hunk 0 (A 0) := by
-  unfold eraseOp; rw [e]; simp [hk]
-
-/-- An op that may crash is not an erased one: it has no key. -/
-theorem eraseOp_crash {E : TKey → Bool} {op : Pole} (e : traceKey (eraseOp E op) = none)
-    (hc : notCrashing (eraseOp E op) = false) : traceKey op = none := by
-  cases e0 : traceKey op with
-  | none => rfl
-  | some p =>
-    obtain ⟨b, k⟩ := p
-    cases hk : E k with
-    | false => rw [eraseOp_out e0 hk, e0] at e; cases e
-    | true =>
-      cases b with
-      | true => rw [eraseOp_push e0 hk] at hc; simp [notCrashing] at hc
-      | false => rw [eraseOp_pop e0 hk] at hc; simp [notCrashing] at hc
-
-theorem frameCount_none (k : TKey) (g : List (Option TKey)) : frameCount k (none :: g) = frameCount k g := by
-  simp [frameCount]
-
-/-- **The walk of a body keeps the count of every key outside `E` at least its frames on the stack bracketed up
-to `E`.** -/
-theorem trimBody_openE {E : TKey → Bool} : ∀ (l : List Pole) (g g' : List (Option TKey)) (opn : Cnt) (uns : Uns),
-    brBody g (l.map (eraseOp E)) = some g' → CntLeE E g opn → CntLeE E g' (trimBody l opn uns).1
-  | [], g, g', opn, uns, h, ho => by
-    simp only [List.map_nil, brBody, Option.some.injEq] at h
-    subst h
-    exact ho
-  | op :: l, g, g', opn, uns, h, ho => by
-    simp only [List.map_cons, brBody, Option.bind_eq_some_iff] at h
-    obtain ⟨g1, h1, h2⟩ := h
-    unfold trimBody
-    cases e : traceKey op with
+/-- **The loop over the jumps**: the stacks and the frames that stay only grow, and every target has a stack that
+agrees with the stack at the end up to sites that stay. -/
+theorem trimJumps_spec (g : List Site) : ∀ (js : List Jmp) (stk : Map (List Site)) (keep : Keep)
+    (stk' : Map (List Site)) (keep' : Keep), trimJumps g js stk keep = some (stk', keep') →
+    (∀ o x, HoonMap.get stk o = some x → HoonMap.get stk' o = some x) ∧ (∀ e, keep e = true → keep' e = true) ∧
+    ∀ j ∈ js, ∃ had, HoonMap.get stk' j.there = some had ∧ SameKept keep' had g
+  | [], stk, keep, stk', keep', h => by
+    simp only [trimJumps, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨fun _ _ h => h, fun _ h => h, fun j hj => absurd hj List.not_mem_nil⟩
+  | j :: js, stk, keep, stk', keep', h => by
+    unfold trimJumps at h
+    cases hg : HoonMap.get stk j.there with
     | none =>
-      rw [eraseOp_none e] at h1
-      have hk := brOp_none e h1
-      have ho1 : CntLeE E g1 opn := fun k he => by rw [hk]; exact ho k he
-      simp only
-      split
-      · exact trimBody_openE l g1 g' opn _ h2 ho1
-      · exact trimBody_openE l g1 g' opn _ h2 ho1
-    | some p =>
-      obtain ⟨b, k0⟩ := p
-      cases hE : E k0 with
-      | true =>
-        -- an erased op: a frame without key; the counts of the keys outside `E` do not move
-        cases b with
-        | true =>
-          rw [eraseOp_push e hE, brOp_hunkP, Option.some.injEq] at h1
-          subst h1
-          simp only
-          refine trimBody_openE l _ g' _ uns h2 fun k he => ?_
-          have hne : k ≠ k0 := fun e' => by rw [e', hE] at he; cases he
-          rw [frameCount_none]
-          simp only [Cnt.set, hne, ite_false]
-          exact ho k he
-        | false =>
-          rw [eraseOp_pop e hE] at h1
-          have hg := brOp_hunkE h1
-          subst hg
-          simp only
-          refine trimBody_openE l g1 g' _ _ h2 fun k he => ?_
-          have hne : k ≠ k0 := fun e' => by rw [e', hE] at he; cases he
-          have := ho k he
-          rw [frameCount_none] at this
-          split <;> simp only [Cnt.set, hne, ite_false] <;> exact this
-      | false =>
-        rw [eraseOp_out e hE] at h1
-        unfold brOp at h1
-        rw [e] at h1
-        cases b with
-        | true =>
-          simp only [Option.some.injEq] at h1 ⊢
-          subst h1
-          refine trimBody_openE l _ g' _ uns h2 fun k he => ?_
-          have := ho k he
-          simp only [frameCount, Cnt.set]
-          by_cases hk : k = k0
-          · subst hk; simp; omega
-          · have : (some k0 = some k) = False := by simp; exact fun h => hk h.symm
-            simp [hk, this]; omega
-        | false =>
-          simp only at h1 ⊢
-          match g, h1, ho with
-          | some k' :: g0, h1, ho =>
-            simp only at h1
-            split at h1
-            · rename_i hk'
-              simp only [Option.some.injEq] at h1
-              subst h1 hk'
-              refine trimBody_openE l g0 g' _ _ h2 fun k he => ?_
-              have := ho k he
-              simp only [frameCount] at this
-              by_cases hk : k = k'
-              · subst hk
-                simp only [ite_true] at this
-                split <;> simp [Cnt.set] <;> omega
-              · have hne : (some k' = some k) = False := by simp; exact fun h => hk h.symm
-                simp only [hne, ite_false] at this
-                split <;> simp [Cnt.set, hk] <;> omega
-            · cases h1
-          | none :: g0, h1, _ => simp at h1
-          | [], h1, _ => simp at h1
+      rw [hg] at h
+      obtain ⟨a1, a2, a3⟩ := trimJumps_spec g js _ keep stk' keep' h
+      have hput : ∀ o x, HoonMap.get stk o = some x → HoonMap.get (HoonMap.put stk j.there g) o = some x := by
+        intro o x hx
+        rw [HoonMap.get_put]
+        by_cases e : o = j.there
+        · rw [e, hg] at hx; cases hx
+        · rw [ite_eq_right e]; exact hx
+      refine ⟨fun o x hx => a1 o x (hput o x hx), a2, fun j' hj' => ?_⟩
+      rcases List.mem_cons.mp hj' with rfl | hj'
+      · exact ⟨g, a1 _ _ (by rw [HoonMap.get_put, ite_eq_left rfl]), SameKept.refl _ g⟩
+      · exact a3 j' hj'
+    | some had =>
+      rw [hg] at h
+      simp only at h
+      by_cases hl : had.length = g.length
+      · rw [ite_eq_left hl] at h
+        obtain ⟨a1, a2, a3⟩ := trimJumps_spec g js stk _ stk' keep' h
+        refine ⟨a1, fun e he => a2 e (keepDiff_mono had g keep e he), fun j' hj' => ?_⟩
+        rcases List.mem_cons.mp hj' with rfl | hj'
+        · exact ⟨had, a1 _ _ hg, (keepDiff_same had g keep hl).mono a2⟩
+        · exact a3 j' hj'
+      · rw [ite_eq_right hl] at h; cases h
 
-/-- **At an op that may crash, every key outside `E` with a frame on the stack is unsafe.** -/
-theorem trimBody_crashE {E : TKey → Bool} (pre : List Pole) (op : Pole) (post : List Pole)
-    {g gm : List (Option TKey)} {opn : Cnt} {uns : Uns} (h : brBody g (pre.map (eraseOp E)) = some gm)
-    (ho : CntLeE E g opn) (e : traceKey op = none) (hc : notCrashing op = false) :
-    ∀ k, some k ∈ gm → E k = false → (trimBody (pre ++ op :: post) opn uns).2 k = true := by
-  intro k hk he
-  rw [trimBody_append]
-  have hpos := (trimBody_openE pre g gm opn uns h ho).pos hk he
-  simp only [trimBody, e, hc]
-  exact trimBody_uns_mono post _ _ k (by simp [Uns.add, hpos])
+/-! ## One label -/
 
-/-- The invariant of the walk over the prefix `pre` already walked, up to `E`. -/
-def WInvE (E : TKey → Bool) (bl : Map Blob) (K : Nat → List (Option TKey)) (pre : List Nat) (out : Map Cnt)
-    (uns : Uns) : Prop :=
-  ∀ p ∈ pre, Reach bl p → ∀ b, HoonMap.get bl p = some b →
-    ∃ c g, HoonMap.get out p = some c ∧ brBody (K p) (b.body.map (eraseOp E)) = some g ∧ CntLeE E g c ∧
-      SafeAt K (fun k => uns k || E k) p { b with body := b.body.map (eraseOp E) }
+theorem BlockOK.mono {s s' : TSt Map} {o : Nat} {b : Blob}
+    (hstk : ∀ x g, HoonMap.get s.stk x = some g → HoonMap.get s'.stk x = some g)
+    (hk : ∀ e, s.keep e = true → s'.keep e = true) (he : ∀ e : Site, e.1 = o → s'.ends e = s.ends e)
+    (h : BlockOK s o b) : BlockOK s' o b := by
+  obtain ⟨top, g, h1, h2, h3, h4, h5⟩ := h
+  refine ⟨top, g, hstk _ _ h1, h2, fun pre op rest gm hb hg => (h3 pre op rest gm hb hg).congr hk (he _ rfl),
+    fun hq e hm => hk _ (h4 hq e hm), fun j hj => ?_⟩
+  obtain ⟨had, hh, hs⟩ := h5 j hj
+  exact ⟨had, hstk _ _ hh, hs.mono hk⟩
 
-theorem walk_step_safeE {E : TKey → Bool} {K : Nat → List (Option TKey)} {o : Nat} {b : Blob} {opn : Cnt}
-    {uns : Uns} {g : List (Option TKey)} (hg : brBody (K o) (b.body.map (eraseOp E)) = some g)
-    (ho : CntLeE E (K o) opn) :
-    CntLeE E g (trimBody b.body opn uns).1 ∧
-      SafeAt K (fun k => (if finQuiet b.fin then (trimBody b.body opn uns).2
-        else (trimBody b.body opn uns).2.add (trimBody b.body opn uns).1) k || E k) o
-        { b with body := b.body.map (eraseOp E) } := by
-  have hle := trimBody_openE b.body (K o) g opn uns hg ho
-  have hsub : ∀ k, (trimBody b.body opn uns).2 k = true →
-      (if finQuiet b.fin then (trimBody b.body opn uns).2
-        else (trimBody b.body opn uns).2.add (trimBody b.body opn uns).1) k = true := by
-    intro k hk; split
-    · exact hk
-    · simp [Uns.add, hk]
-  refine ⟨hle, fun pre' op' post' gm hb hgm he hc k hk => ?_, fun hq g' hg' k hk => ?_⟩
-  · -- the split of the erased body is a split of the body
-    have hb' : b.body.map (eraseOp E) = pre' ++ op' :: post' := hb
-    obtain ⟨pre, rest, hbody, rfl, hrest⟩ := List.map_eq_append_iff.mp hb'
-    cases rest with
-    | nil => cases hrest
-    | cons op post =>
-      simp only [List.map_cons, List.cons.injEq] at hrest
-      obtain ⟨rfl, rfl⟩ := hrest
-      have e0 := eraseOp_crash he hc
-      rw [eraseOp_none e0] at hc
-      cases hE : E k with
-      | true => simp [hE]
-      | false =>
-        have := trimBody_crashE pre op post (uns := uns) hgm ho e0 hc k hk hE
-        rw [← hbody] at this
-        simp [hsub k this]
-  · have hg'' : brBody (K o) (b.body.map (eraseOp E)) = some g' := hg'
-    rw [hg] at hg''; cases hg''
-    have hq' : finQuiet b.fin = false := hq
-    cases hE : E k with
-    | true => simp [hE]
-    | false =>
-      simp only [hq', Bool.false_eq_true, ite_false, Uns.add, Bool.or_eq_true, decide_eq_true_eq]
-      exact Or.inl (Or.inr (hle.pos hk hE))
+/-- **One label of the walk**: the stacks and the frames that stay only grow, `ends` changes only at the sites of
+the label, and a label that had a stack has `BlockOK` at the state behind it. -/
+theorem trimStep_spec {bl : Map Blob} {o : Nat} {s s' : TSt Map} (h : trimStep bl o s = some (some s')) :
+    (∀ x g, HoonMap.get s.stk x = some g → HoonMap.get s'.stk x = some g) ∧
+    (∀ e, s.keep e = true → s'.keep e = true) ∧ (∀ e : Site, e.1 ≠ o → s'.ends e = s.ends e) ∧
+    ((HoonMap.get s.stk o).isSome → ∀ b, HoonMap.get bl o = some b → BlockOK s' o b) := by
+  unfold trimStep at h
+  cases hs : HoonMap.get s.stk o with
+  | none =>
+    rw [hs] at h
+    simp only [Option.some.injEq] at h
+    subst h
+    exact ⟨fun _ _ h => h, fun _ h => h, fun _ _ => rfl, fun h => by cases h⟩
+  | some top =>
+    rw [hs] at h
+    simp only at h
+    cases hb : HoonMap.get bl o with
+    | none => rw [hb] at h; cases h
+    | some b0 =>
+      rw [hb] at h
+      simp only [Option.bind_some] at h
+      cases hbd : trimBody o 0 b0.body top s.keep s.ends with
+      | none => rw [hbd] at h; cases h
+      | some r =>
+        obtain ⟨g, keep1, ends1⟩ := r
+        rw [hbd] at h
+        simp only at h
+        obtain ⟨b1, b2, b3, b4⟩ := trimBody_spec o b0.body 0 top s.keep s.ends g keep1 ends1 hbd
+        cases hj : trimJumps g (getJmps b0.fin) s.stk (if finQuiet b0.fin then keep1 else keep1.gas g) with
+        | none => rw [hj] at h; cases h
+        | some r2 =>
+          obtain ⟨stk2, keep2⟩ := r2
+          rw [hj] at h
+          simp only [Option.some.injEq] at h
+          subst h
+          obtain ⟨c1, c2, c3⟩ := trimJumps_spec g _ _ _ _ _ hj
+          have hk12 : ∀ e, keep1 e = true → keep2 e = true := by
+            intro e he
+            refine c2 e ?_
+            split
+            · exact he
+            · simp only [Keep.gas, he, Bool.true_or]
+          refine ⟨c1, fun e he => hk12 e (b2 e he), fun e he => b3 e (Or.inl he), fun _ b hb' => ?_⟩
+          cases hb'
+          refine ⟨top, g, c1 _ _ hs, b1, fun pre op rest gm hbody hg => ?_, fun hq e hm => ?_, c3⟩
+          · have := b4 pre op rest gm hbody hg
+            rw [Nat.zero_add] at this
+            exact this.congr hk12 rfl
+          · refine c2 e ?_
+            rw [hq]
+            simp only [Bool.false_eq_true, ite_false, Keep.gas, hm, decide_true, Bool.or_true]
 
-/-- **The walk up to `E`**, from a prefix with the invariant. -/
-theorem trimWalk_invE {E : TKey → Bool} {bl : Map Blob} {rev : Map (List Nat)} {K : Nat → List (Option TKey)}
-    (hbr : TrimBrE E bl K) :
-    ∀ (l pre : List Nat) (out : Map Cnt) (uns uf : Uns), TopoOK bl (pre ++ l) →
-    (∀ o b j, o ∈ pre ++ l → HoonMap.get bl o = some b → j ∈ getJmps b.fin → o ∈ getJa rev j.there) →
-    WInvE E bl K pre out uns → trimWalk bl rev l out uns = some uf →
-    ∀ p ∈ pre ++ l, Reach bl p → ∀ b, HoonMap.get bl p = some b →
-      SafeAt K (fun k => uf k || E k) p { b with body := b.body.map (eraseOp E) }
-  | [], pre, out, uns, uf, _, _, hw, h => by
+/-! ## The walk -/
+
+theorem trimWalk_append (bl : Map Blob) : ∀ (l1 l2 : List Nat) (s : TSt Map),
+    trimWalk bl (l1 ++ l2) s = stepThen (trimWalk bl l1 s) (trimWalk bl l2)
+  | [], _, _ => rfl
+  | o :: l1, l2, s => by
+    simp only [List.cons_append, trimWalk]
+    rcases trimStep bl o s with _ | _ | s1
+    · rfl
+    · rfl
+    · exact trimWalk_append bl l1 l2 s1
+
+/-- Along the walk the stacks and the frames that stay only grow, and `ends` changes only at the sites of the
+labels walked. -/
+theorem trimWalk_mono {bl : Map Blob} : ∀ (l : List Nat) (s s' : TSt Map), trimWalk bl l s = some (some s') →
+    (∀ x g, HoonMap.get s.stk x = some g → HoonMap.get s'.stk x = some g) ∧
+    (∀ e, s.keep e = true → s'.keep e = true) ∧ ∀ e : Site, e.1 ∉ l → s'.ends e = s.ends e
+  | [], s, s', h => by
     simp only [trimWalk, Option.some.injEq] at h
     subst h
-    intro p hp hr b hb
-    obtain ⟨c, g, -, -, -, hs⟩ := hw p (by simpa using hp) hr b hb
-    exact hs
-  | o :: l, pre, out, uns, uf, ht, hrev, hw, h => by
-    simp only [trimWalk, Option.bind_eq_some_iff] at h
-    obtain ⟨b, hb, h⟩ := h
-    have hnd := ht.1
-    have hop : o ∉ pre := fun h => (List.nodup_append.mp hnd).2.2 o h o List.mem_cons_self rfl
-    have ht' : TopoOK bl ((pre ++ [o]) ++ l) := by rw [List.append_assoc]; exact ht
-    have hrev' : ∀ o' b j, o' ∈ (pre ++ [o]) ++ l → HoonMap.get bl o' = some b → j ∈ getJmps b.fin →
-        o' ∈ getJa rev j.there := fun o' b j h => hrev o' b j (by rw [List.append_assoc] at h; exact h)
-    have hfin := trimWalk_invE hbr l (pre ++ [o]) _ _ uf ht' hrev' ?_ h
-    · intro p hp
-      exact hfin p (by rw [List.append_assoc]; exact hp)
-    intro p hp hr bp hbp
-    rcases List.mem_append.mp hp with hp | hp
-    · have hpo : p ≠ o := fun e => hop (e ▸ hp)
-      obtain ⟨c, g, hc, hg, hle, hs⟩ := hw p hp hr bp hbp
-      refine ⟨c, g, by simp [HoonMap.get_put, hpo, hc], hg, hle, hs.mono fun k hk => ?_⟩
-      cases hE : E k with
-      | true => simp
-      | false =>
-        have hk' : uns k = true := by simpa [hE] using hk
-        have := trimBody_uns_mono b.body (trimOpen rev out o) _ k
-          (Uns.rule_mono (trimPre rev out o) (trimOpen rev out o) hk')
-        split
-        · simp [this]
-        · simp [Uns.add, this]
-    · simp only [List.mem_singleton] at hp
-      subst hp
-      rw [hb] at hbp; cases hbp
-      obtain ⟨g, hg, -⟩ := hbr.2 p b hr hb
-      have ho : CntLeE E (K p) (trimOpen rev out p) := by
-        cases hr with
-        | zero => rw [hbr.1]; exact cntLeE_nil E _
-        | @jump q bq j hq hbq hj =>
-          have hqm := mem_pre_of_jump ht hq hbq hj rfl
-          obtain ⟨c, gq, hc, hgq, hle, -⟩ := hw q hqm hq bq hbq
-          obtain ⟨gq', hgq', hK⟩ := hbr.2 q bq hq hbq
-          rw [brBody_det hgq hgq', ← hK j hj] at hle
-          exact hle.mono (trimOpen_fold_mem out hc _ _ (hrev q bq j (List.mem_append_left _ hqm) hbq hj))
-      obtain ⟨hle, hs⟩ := walk_step_safeE (uns := uns.rule (trimPre rev out p) (trimOpen rev out p)) hg ho
-      exact ⟨_, g, by simp [HoonMap.get_put], hg, hle, hs⟩
+    exact ⟨fun _ _ h => h, fun _ h => h, fun _ _ => rfl⟩
+  | o :: l, s, s', h => by
+    simp only [trimWalk] at h
+    obtain ⟨s1, h1, h2⟩ := stepThen_eq_some.mp h
+    obtain ⟨a1, a2, a3, -⟩ := trimStep_spec h1
+    obtain ⟨b1, b2, b3⟩ := trimWalk_mono l s1 s' h2
+    exact ⟨fun x g hx => b1 x g (a1 x g hx), fun e he => b2 e (a2 e he), fun e he =>
+      (b3 e fun hm => he (List.mem_cons_of_mem _ hm)).trans (a3 e fun hm => he (hm ▸ List.mem_cons_self))⟩
 
-/-- **The unsafe keys of the walk meet `SafeAt` up to `E` at every reachable block**, for every `E`. -/
-theorem trimWalk_safeE {E : TKey → Bool} {bl : Map Blob} {rev : Map (List Nat)} {topo : List Nat}
-    {K : Nat → List (Option TKey)} {uf : Uns} (hbr : TrimBrE E bl K) (ht : TopoOK bl topo)
-    (hrev : ∀ o b j, o ∈ topo → HoonMap.get bl o = some b → j ∈ getJmps b.fin → o ∈ getJa rev j.there)
-    (h : trimWalk bl rev topo HoonMap.empty (fun _ => false) = some uf) : TrimSafeE E bl K uf :=
-  fun o b hr hb => trimWalk_invE hbr topo [] _ _ uf ht hrev (fun _ h => absurd h List.not_mem_nil) h o
-    (ht.2.2.2.1 o hr) hr b hb
+/-- The walk at a label in the middle of its list. -/
+theorem trimWalk_split {bl : Map Blob} {pre post : List Nat} {o : Nat} {s0 s : TSt Map}
+    (h : trimWalk bl (pre ++ o :: post) s0 = some (some s)) :
+    ∃ s1 s2, trimWalk bl pre s0 = some (some s1) ∧ trimStep bl o s1 = some (some s2) ∧
+      trimWalk bl post s2 = some (some s) := by
+  rw [trimWalk_append] at h
+  obtain ⟨s1, h1, h2⟩ := stepThen_eq_some.mp h
+  simp only [trimWalk] at h2
+  obtain ⟨s2, h3, h4⟩ := stepThen_eq_some.mp h2
+  exact ⟨s1, s2, h1, h3, h4⟩
+
+/-- **The walk makes `TrimOK`**, on a `topo` with `TopoOK`. -/
+theorem trimWalk_ok {bl : Map Blob} {topo : List Nat} {s : TSt Map} (ht : TopoOK bl topo)
+    (h : trimWalk bl topo trimInit = some (some s)) : TrimOK bl s := by
+  obtain ⟨hnd, hhd, -, hr, hf⟩ := ht
+  -- a label walked with a stack
+  have vis : ∀ o, Reach bl o → ∃ pre post s1, topo = pre ++ o :: post ∧
+      trimWalk bl pre trimInit = some (some s1) ∧ (HoonMap.get s1.stk o).isSome := by
+    intro o ho
+    induction ho with
+    | zero =>
+      cases topo with
+      | nil => cases hhd
+      | cons a post =>
+        simp only [List.head?_cons, Option.some.injEq] at hhd
+        subst hhd
+        exact ⟨[], post, trimInit, rfl, rfl, by simp [trimInit, HoonMap.get_put]⟩
+    | @jump o b j _ hb hj ih =>
+      obtain ⟨pre, post, s1, e, hw, hs⟩ := ih
+      subst e
+      obtain ⟨s1', s2, hw1, hstep, hw2⟩ := trimWalk_split h
+      rw [hw] at hw1
+      cases hw1
+      obtain ⟨-, -, -, hok⟩ := trimStep_spec hstep
+      obtain ⟨top0, g0, _, _, _, _, hjm⟩ := hok hs b hb
+      obtain ⟨had, hhad, -⟩ := hjm j hj
+      -- the target is behind `o` in `topo`
+      have hi : (pre ++ o :: post)[pre.length]? = some o := by simp
+      obtain ⟨k, hk, hk'⟩ := hf _ o b j hi hb hj
+      have hk2 : post[k - pre.length - 1]? = some j.there := by
+        rw [List.getElem?_append_right (by omega)] at hk'
+        rw [show k - pre.length = (k - pre.length - 1) + 1 by omega, List.getElem?_cons_succ] at hk'
+        exact hk'
+      obtain ⟨hlt, hv⟩ := List.getElem?_eq_some_iff.mp hk2
+      have hpost : post = post.take (k - pre.length - 1) ++ j.there :: post.drop (k - pre.length - 1 + 1) := by
+        rw [← hv, ← List.drop_eq_getElem_cons hlt, List.take_append_drop]
+      rw [hpost] at hw2
+      rw [trimWalk_append] at hw2
+      obtain ⟨s3, hw3, -⟩ := stepThen_eq_some.mp hw2
+      refine ⟨pre ++ o :: post.take (k - pre.length - 1), post.drop (k - pre.length - 1 + 1), s3, ?_, ?_, ?_⟩
+      · rw [List.append_assoc, List.cons_append, ← hpost]
+      · rw [trimWalk_append, hw]
+        simp only [stepThen, trimWalk, hstep]
+        exact hw3
+      · rw [(trimWalk_mono _ _ _ hw3).1 _ _ hhad]; rfl
+  refine ⟨(trimWalk_mono _ _ _ h).1 0 [] (by simp [trimInit, HoonMap.get_put]), fun o b ho hb => ?_⟩
+  obtain ⟨pre, post, s1, e, hw, hs⟩ := vis o ho
+  subst e
+  obtain ⟨s1', s2, hw1, hstep, hw2⟩ := trimWalk_split h
+  rw [hw] at hw1
+  cases hw1
+  obtain ⟨-, -, -, hok⟩ := trimStep_spec hstep
+  have hop : o ∉ post := fun hm => by
+    have h1 := (List.nodup_append.mp hnd).2.1
+    exact (List.nodup_cons.mp h1).1 hm
+  obtain ⟨m1, m2, m3⟩ := trimWalk_mono _ _ _ hw2
+  exact (hok hs b hb).mono m1 m2 fun e he => m3 e (he ▸ hop)
 
 end Opt
 end SkaModel

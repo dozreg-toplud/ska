@@ -367,10 +367,10 @@ def renPole (ren : Nat → Nat) : Pole → Pole
   | Pole.hse n f => Pole.hse n f
   | Pole.hdp n p f => Pole.hdp n (ren p) f
   | Pole.hde n p f => Pole.hde n (ren p) f
+  | Pole.htp n p f => Pole.htp n (ren p) f
   | Pole.hmp a v f => Pole.hmp a (v.map ren) f
-  | Pole.hme a v f => Pole.hme a (v.map ren) f
   | Pole.hcp n f => Pole.hcp n f
-  | Pole.hce n f => Pole.hce n f
+  | Pole.hte => Pole.hte
   | Pole.spy e p d => Pole.spy (ren e) (ren p) (ren d)
   | Pole.nok u f d => Pole.nok (ren u) (ren f) (ren d)
   | Pole.cal a v d => Pole.cal a (v.map ren) (ren d)

@@ -203,13 +203,13 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       meanKonst env b = none → ClsG gul env snd code true sf p → ClsG gul env snd code true sf q →
         ClsG gul env snd code true sf (Nomm.mean p b q body k)
   /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (Hoon lines 4390 to 4430 at `konst` `[~ n]`), in
-  both modes: the trap formula runs toward an empty need, the ops are `%hcp n` and `%hce n`. -/
+  both modes: the trap formula runs toward an empty need, the ops are `%hcp n` and `%hte`. -/
   | meanKonst {m sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (n : Noun) : meanKonst env b = some n → ClsG gul env snd code m sf p → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.mean p b q body k)
   /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (Hoon lines 4390 to 4430 at `konst` `~`,
   when `+sound` of `p` and the need of the arm holds): no soft call; the trap formula runs toward the need of the arm,
-  the ops are `%hmp` and `%hme` on its registers.  The class has the argument `snd` since then: `+sound` is asked of
+  the ops are `%hmp` on its registers and `%hte`.  The class has the argument `snd` since then: `+sound` is asked of
   the trap formula itself. -/
   | meanSound {sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = true →

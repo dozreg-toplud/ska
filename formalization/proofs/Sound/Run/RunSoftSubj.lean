@@ -833,11 +833,10 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     (hnt : softTriesP topsC ≠ [])
-    {bO pla : Blob} {epil : Nat} {body : Noun}
+    {bO pla : Blob} {body : Noun}
     (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hfP : pla.fin = Termin.hop (jmp0 e.out))
-    (haux : e.aux = some (epil, body))
-    (hEn : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o)
+    (haux : e.aux = some body)
     (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
     (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
     (hPure : ∀ p ∈ bO.body, pureOp p = true)
@@ -851,7 +850,6 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hp : rq.filter (atBond s o) = []) (hrqo : rq.filter (·.o == o) = [])
     (hXo : Hook.Same X (softX O scry s rq) o)
     (Bef Aft : Nat → Prop)
-    (hBn : ∀ x, Bef x → x ≠ e.plain ∧ x ≠ epil)
     (hBj : ∀ x b, Bef x → x ≠ e.head → HoonMap.get (unpM s.g) x = some b →
       ∀ j' ∈ Opt.getJmps b.fin, Bef j'.there)
     (hX : ∀ x, Bef x → x ≠ o →
@@ -859,7 +857,6 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hXh : X.Inert e.head) (hXh' : X'.Inert e.head) (hXo' : X'.Inert o)
     (hXl : X.Inert e.last) (hXl' : X'.Inert e.last) (hrql : rq.filter (·.o == e.last) = [])
     (hXp : X.Inert e.plain) (hXp' : X'.Inert e.plain) (hrqp : rq.filter (·.o == e.plain) = [])
-    (hXe : X.Inert epil) (hXe' : X'.Inert epil)
     (hXn : ∀ y, s.g.bo ≤ y → X'.Inert y ∧ rq.filter (·.o == y) = [])
     (hLP : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
     (hSB : ∀ q ∈ e.req,
@@ -867,15 +864,9 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hAo : Aft e.out)
     (hAn : ∀ x, Aft x → x ≠ e.head ∧ x ≠ e.last ∧ x ≠ e.plain)
     (hAj : ∀ x b, Aft x → HoonMap.get (unpM s.g) x = some b → ∀ j' ∈ Opt.getJmps b.fin, Aft j'.there)
-    (hLive : ∀ x b, Aft x → x ≠ epil → HoonMap.get (unpM s.g) x = some b →
+    (hLive : ∀ x b, Aft x → HoonMap.get (unpM s.g) x = some b →
       (∀ p ∈ b.body, ∀ y ∈ Opt.poleRegs p, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y) ∧
       ∀ y ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
-    (hLiveE : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
-      ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
-        FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
-    (hLiveP : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
-      ∀ p ∈ epi.body.dropLast, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
-        FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
       (fun j' => Aft j'.there ∧ j'.args = []) X X' x)
     (hXB : ∀ x, Aft x → X'.Blur x)
@@ -887,11 +878,11 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
         Agree s.g.re m m' →
         ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
-  soft_emit_mean hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hbP hfP haux hEn O scry hB X X' rq hp hrqo hXo Bef Aft hBn
-    hBj hX hXh hXh' hXo' hXl hXl' hrql hXp hXp' hrqp hXe hXe' hXn hLP hSB
+  soft_emit_mean hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hbP hfP haux O scry hB X X' rq hp hrqo hXo Bef Aft
+    hBj hX hXh hXh' hXo' hXl hXl' hrql hXp hXp' hrqp hXn hLP hSB
     (fun wal kon rub g2 hk' => subj_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
-    hAo hAn hAj hLive hLiveE hLiveP hXD hXB hXK hrqN
+    hAo hAn hAj hLive hXD hXB hXK hrqN
 
 end Formalization.SkaModel.RunSpec

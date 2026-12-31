@@ -282,7 +282,7 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
 /-! ## The need of the argument -/
 
 theorem softNew_ret (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat)
-    (aux : Option (Nat × Noun)) (key : Option Noun) (s : GenSf TM) :
+    (aux : Option Noun) (key : Option Noun) (s : GenSf TM) :
     Ret (softNew o kin b rin ned sur pro out aux key : CMS TM Unit) s (fun _ s' =>
       s' = { s with soft := HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩ }) :=
   ⟨(), _, rfl, rfl⟩
@@ -418,7 +418,7 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} 
         let prol ← liftS (emit ⟨[], [pp subNed], Termin.hop nexFol2.th⟩)
         let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
         let nexArg ← (if snd p bNed then pure nexArg0 else do
-          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
           softBond nexArg0 region : CMS TM (NextL LS))
         let nexTrap ← R p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) s (fun r s' => RunPost s goal r s' ∧ EntN s r s') := by
@@ -486,14 +486,14 @@ theorem runKeepsE_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
   | some x =>
     dsimp only
     exact (mean_core hs hp hq hhp hhq region b body (bNed := NeedOrd.none) trivial
-      (fun _ => Pole.hce x body) (fun _ => Pole.hcp x body) hf h0).mono fun _ _ P => ⟨P.1, P.2.ent⟩
+      (fun _ => Pole.hte) (fun _ => Pole.hcp x body) hf h0).mono fun _ _ P => ⟨P.1, P.2.ent⟩
   | none =>
     obtain ⟨n, hn, hsh⟩ := hb hk
     dsimp only
     rw [hn]
     dsimp only
     exact (mean_core hs hp hq hhp hhq region b body hsh
-      (fun sub => Pole.hme b (flattenNeed sub) body) (fun sub => Pole.hmp b (flattenNeed sub) body) hf h0).mono
+      (fun _ => Pole.hte) (fun sub => Pole.hmp b (flattenNeed sub) body) hf h0).mono
         fun _ _ P => ⟨P.1, P.2.ent⟩
 
 /-- **`[%mean p b q]`**. -/

@@ -67,10 +67,8 @@ theorem driverHypX {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
       have h' := h
       rw [ht] at h'
       refine ⟨k, ⟨d, ?_, hb.2.2.back (trimGuard_defsBack h')⟩, t⟩
-      rcases trimGuard_cases h' with ⟨_, _, _, h2⟩ | ⟨e, -⟩
-      · obtain ⟨hs, hk⟩ := trim_shape h2
-        exact (TotOpt.stInv_shape hb.2.1 hs hk).1
-      · subst e; exact hb.2.1
+      obtain ⟨hs, hk⟩ := trim_shape (show trimTraceHints bl topo rev = some bl' from h')
+      exact (TotOpt.stInv_shape hb.2.1 hs hk).1
     dead := fun bl topo rev bl' hb hi h => by
       obtain ⟨k, d, t⟩ := D.dead bl topo rev bl' hb.1 hi h
       exact ⟨k, ⟨d, (TotOpt.dead_step hb.2.1 hi.1 h).1, hb.2.2.back (dead_defsBack hi.1.1 h)⟩, t⟩

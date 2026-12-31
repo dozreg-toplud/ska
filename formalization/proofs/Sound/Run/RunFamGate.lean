@@ -122,13 +122,13 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
     have nf : ¬ NoFam sa x := fun n => n o e he hf0
     have hhome : ∀ y, HomeB o e' y → HomeB o e y := fun y hy => by
       unfold HomeB at hy ⊢
-      rw [hpl.1, hpl.2, hk, ha] at hy
+      rw [hpl.1, hpl.2, hk] at hy
       exact hy
     refine ⟨fun y b hb hnh hx => H.blk y b (by rw [← hg]; exact hb) (fun hh => hnh (by
         unfold HomeB at hh ⊢
-        rw [hpl.1, hpl.2, hk, ha]
+        rw [hpl.1, hpl.2, hk]
         exact hh)) hx,
-      fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) (by rw [← ha]; exact ha2)
+      fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) ha2
         (by rw [← hg]; exact hb) hx,
       fun y e2' he2' q' hq' => ?_, fun y e2' he2' hne => ?_, fun y e2' he2' hk2 => ?_,
       by rw [hg]; exact H.nprox, fun k d hk2 => H.ndef k d (by rw [← hg]; exact hk2),
@@ -223,13 +223,8 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
     rcases famB o e x he hf with h1 | ⟨h1, h2, _, _, h3⟩
     · exact Or.inl ⟨e, he, h1⟩
     · exact Or.inr ⟨h1, h2, h3⟩
-  have epne : ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → ep ≠ po := fun ep body hk ha hy => by
-    rw [hy] at ha
-    obtain ⟨ep', body', ha', hlt⟩ := (hok.dom.shape po c hc).aux2 hk
-    rw [ha] at ha'
-    cases ha'
-    have := (hok.dom.shape po c hc).pos.1
-    omega
+  have epne : ∀ ep body, c.kin = 2 → c.epil = some (ep, body) → ep ≠ po := fun ep body hk ha hy =>
+    (SoftCall.no_epil ha).elim
   refine ⟨fun o e he x hf => ?_, ⟨fun o e x he hf hlt => ?_, fun o e x he hf => ?_⟩, keep⟩
   · rw [hso] at he
     rcases famB o e x he hf with hf0 | ⟨ho, hre, hnp, hnd, _⟩
@@ -253,23 +248,7 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
           · exact H.blk po b hb hhome h2
         · rw [hoth y hy] at hb'
           exact H.blk y b' hb' hhome hx
-      · by_cases hy : ep = po
-        · -- the epilogue of a deferred `%mean` is the block of no bond: below `plain` of its own call
-          -- ((K2-AUX), (POS)), and no home block of another call ((OWN-APART))
-          exfalso
-          rw [hy] at ha
-          by_cases ho : o = po
-          · rw [ho] at he
-            rw [hc] at he
-            cases he
-            obtain ⟨ep', body', ha', hlt⟩ := (hok.dom.shape po c hc).aux2 hk
-            rw [ha] at ha'
-            cases ha'
-            have := (hok.dom.shape po c hc).pos.1
-            omega
-          · exact HomeB.apart hok he hc ho (Or.inr (Or.inr (Or.inl ⟨hk, body, ha⟩)))
-        · rw [hoth ep hy] at hb'
-          exact H.epi ep body b' hk ha hb' hx
+      · exact (SoftCall.no_epil ha).elim
       · rw [hso] at he'
         rw [hun q.1 (hok.soft.req y e' he' q hq).1]
         exact H.src y e' he' q hq
@@ -479,9 +458,9 @@ theorem FamHome.recordNW {sa sb : GenSf TM} (h : FamHome sa) (hap : BondApart sa
       have nf : ¬ NoFam sa x := fun n => n o e he hf0
       refine ⟨fun y b hb hnh hx => H.blk y b (by rw [← hg]; exact hb) (fun hh => hnh (by
           unfold HomeB at hh ⊢
-          rw [hpl.1, hpl.2, hk, ha]
+          rw [hpl.1, hpl.2, hk]
           exact hh)) hx,
-        fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) (by rw [← ha]; exact ha2)
+        fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) ha2
           (by rw [← hg]; exact hb) hx,
         fun y e2' he2' q' hq' => ?_, fun y e2' he2' hne => ?_, fun y e2' he2' hk2 => ?_,
         by rw [hg]; exact H.nprox, fun k d hk2 => H.ndef k d (by rw [← hg]; exact hk2),

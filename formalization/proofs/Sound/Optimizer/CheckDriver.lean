@@ -1,25 +1,23 @@
-import proofs.Sound.Optimizer.SoftHintBr
 import proofs.Sound.Optimizer.OptTrimSim
 import proofs.Sound.Optimizer.OptTrimBr
 import proofs.Sound.Optimizer.OptAliasStatic
 import proofs.Sound.Optimizer.OptAliasSSAOnce
 import proofs.Sound.Optimizer.OptAliasPlain
 import proofs.Sound.Optimizer.OptAliasPlainDriver
-import proofs.Sound.Optimizer.OptTrimCheck
 import proofs.Sound.Optimizer.OptInOK
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# `+optimize` keeps the code where the check of the bracket passes
+# `+optimize` keeps the code, the trim pass a field
 
-No invariant of the blocks stated on keys and counts gives, behind `+alias`, the bracket that the trim step needs.  This file takes the bracket out of the invariant of the driver:
+The trim pass needs no invariant of the blocks (`trim_keeps`).  The driver is stated for any trim pass with
+`TrimField`:
 
 * **`driverHypK_of`**: every field of `DriverHyp` at the invariant of TOTALITY (`TotInv`, the block invariant with no
   clause on the trace hints, which `proofs/Total` proves of every cache entry) with the contract `KeepsB`, for a
   `Passes` whose trim pass is ANY function with `TrimField`: the five passes other than the trim pass keep the code
   under `TotInv` alone (their lemmas never read the bracket).
-* **`trim_keeps_checkR`**: `+trim-trace-hints` keeps the code where `brCheck` passes on its input, at the keys it keeps.
 * **`TrimField`**: what the driver asks of the trim pass.  **`optimize_keeps_trimField`**: with it, `+optimize`
   `Keeps` a straight that has `TotInv`.  The pass that the model names (`trimGuard`) has it: `GuardDriver.lean`.
 
@@ -41,19 +39,6 @@ open Nock Formalization.SkaModel.Raw.RawStGenCheck
 
 section Gen
 variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
-
-/-- **`+trim-trace-hints` keeps the code where the check of the bracket passes**, at a `rev` of the driver (`TopoInv`),
-the form the driver field reads. -/
-theorem trim_keeps_checkR {c : Straight Map} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
-    (hi : TopoInv c.blocks topo rev) (hc : brCheck (Glue.keptW c.blocks topo rev) c.blocks topo = true)
-    (h : trimTraceHints c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') := by
-  obtain ⟨K, hK⟩ := brCheck_sound hi.1 hc
-  refine trim_keepsE c hi.1 hi.2 hK (fun uf hu k hk => ?_) h
-  have hk' : Glue.keptW c.blocks topo rev k = true := hk
-  unfold Glue.keptW at hk'
-  rw [hu] at hk'
-  simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hk'
-  exact hk'
 
 /-- What the driver asks of a trim pass, at the invariant of totality. -/
 def TrimField (trim : Map Blob → List Nat → Map (List Nat) → Option (Map Blob)) : Prop :=

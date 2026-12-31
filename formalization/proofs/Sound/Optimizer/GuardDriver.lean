@@ -1,18 +1,16 @@
 import proofs.Sound.Optimizer.GapStatic
 import proofs.Sound.Optimizer.CheckDriver
-import proofs.Sound.Optimizer.OptTrimGuard
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# `+optimize` with the checked trim pass keeps the code, no premise on the trace hints
+# `+optimize` with the trim pass keeps the code, no premise on the trace hints
 
-The checked pass `trimGuard` (`proofs/Sound/Optimizer/OptTrimGuard.lean`; the model of the Hoon since the eighth Hoon
-round) returns the result of `trimTraceHints` where `brCheck` passes at the keys it keeps, and its input where it
-fails.  So:
+The trim pass `trimGuard` (`proofs/Sound/Optimizer/OptTrim.lean`: `+trim-trace-hints`, which gives up where the
+frames of its input do not pair) keeps the code with no premise on the blocks.  So:
 
 * **`trimGuard_keeps`**: the pass keeps the code on every blocks with a good `topo`, NO invariant of the blocks
-  (`trim_keeps_checkR` where the check passes, the identity where it fails).
+  (`trim_keeps`).
 * **`trimField_guard`**: it has the field the driver asks of a trim pass (`TrimField`).
 * **`optOK_keeps_guard`**: for passes `Ps` whose `+alias` is `aliasM pick` at a `pick` that picks a member, whose trim
   pass is `trimGuard`, whose `+switch-chains` is the model's: where the arm of the poke model returns on a straight
@@ -35,33 +33,20 @@ open Nock Formalization.SkaModel.Raw.RawStGenCheck
 section Gen
 variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
-/-- The keys of `Glue.keptW` are the keys of `keptOf` at the set the walk returns. -/
-theorem keptW_of {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {uns : Uns}
-    (hu : trimWalk bl rev topo HoonMap.empty (fun _ => false) = some uns) :
-    Glue.keptW bl topo rev = keptOf uns (trimOpened bl) := by
-  funext k
-  simp only [Glue.keptW, hu, keptOf]
-
-/-- **The checked pass keeps the code**, on every blocks with a good `topo` and `rev`: no invariant of the
-blocks. -/
+/-- **The trim pass keeps the code**, on every blocks with a good `topo` and `rev`: no invariant of the blocks. -/
 theorem trimGuard_keeps {c : Straight Map} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
-    (hi : TopoInv c.blocks topo rev) (h : trimGuard c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') := by
-  rcases trimGuard_cases h with ⟨uns, hu, hc, ht⟩ | ⟨e, -⟩
-  · exact trim_keeps_checkR hi (by rw [keptW_of hu]; exact hc) ht
-  · subst e
-    exact keeps_refl c
+    (hi : TopoInv c.blocks topo rev) (h : trimGuard c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') :=
+  trim_keeps c hi.1 h
 
-/-- **`trimGuard` has `TrimField`**: `Keeps` with no invariant, the invariants of totality as of `trimTraceHints`
-or of the input. -/
+/-- **`trimGuard` has `TrimField`**: `Keeps` with no invariant, the invariants of totality as of
+`trimTraceHints`. -/
 theorem trimField_guard : TrimField (Map := Map) trimGuard := by
   intro bl topo rev bl' hb hi h
   refine ⟨fun c hcb => by subst hcb; exact trimGuard_keeps hi.1 h, ?_⟩
-  rcases trimGuard_cases h with ⟨uns, hu, hc, ht⟩ | ⟨e, -⟩
-  · exact ((driverTot_of (Map := Map) (fuel := 0)
-      (P := ⟨aliasM (fun l => l.headD 0), trimTraceHints, fun _ => none⟩) headD_mem rfl rfl).trim
-      bl topo rev bl' hb hi ht).2
-  · subst e
-    exact ⟨hb, hi⟩
+  have ht : trimTraceHints bl topo rev = some bl' := h
+  exact ((driverTot_of (Map := Map) (fuel := 0)
+    (P := ⟨aliasM (fun l => l.headD 0), trimTraceHints, fun _ => none⟩) headD_mem rfl rfl).trim
+    bl topo rev bl' hb hi ht).2
 
 /-- **`+optimize` with the checked trim pass keeps the code** on blocks with `TotInv`. -/
 theorem optimize_keeps_guard {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}

@@ -354,7 +354,7 @@ theorem softCensus_of_mean
 theorem softCensus : SoftCensus :=
   softCensus_of_mean fun need s ent giv o e g' N0 hA hl he hr ht hk hterm hst hM hN0 hCL hE => by
     obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
-    obtain ⟨epil, body, K2⟩ := (hA.call o e he).k2 hk hr
+    obtain ⟨body, K2⟩ := (hA.call o e he).k2 hk hr
     exact (softStep_mean nedPar nedReq hA he hk hax hc hnt hterm (hst o e he) K2 hM hE).2 N0 hN0 hCL
 
 /-- **`SoftRum` from the premise of the walk alone.** -/

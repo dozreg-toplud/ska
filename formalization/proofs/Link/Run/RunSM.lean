@@ -245,10 +245,10 @@ def runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
       let nex ← liftS (simpleNextL goal)
       let nex ← liftS (pastIfL snd nex q region)
       let toke ← liftS (re)
-      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+      let epil ← liftS (emit ⟨[], [match traceTag? tag with | some _ => Pole.hte | Option.none => Pole.hde tag toke body], Termin.hop nex.th⟩)
       let nexFol1 ← runSM env snd q (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol2 ← liftS (lazyBound nexFol1 region)
-      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+      let prol ← liftS (emit ⟨[], [match traceTag? tag with | some t => Pole.htp t toke body | Option.none => Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
       let nexToke ← runSM env snd h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyLS nexToke nexFol2.laz
   | Nomm.n12 p q, goal, region => do
@@ -272,10 +272,10 @@ def runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
           let toke ← liftS (re)
-          let epil ← liftS (emit ⟨[], [Pole.hde Tag.mean toke body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
           let nexFol1 ← runSM env snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
-          let prol ← liftS (emit ⟨[], [Pole.hdp Tag.mean toke body], Termin.hop nexFol2.th⟩)
+          let prol ← liftS (emit ⟨[], [Pole.htp TraceTag.mean toke body], Termin.hop nexFol2.th⟩)
           let nexToke ← runSM env snd p (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
           copyLS nexToke nexFol2.laz
       | some n => do
@@ -283,13 +283,13 @@ def runSM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
           let subNed ← liftS (needOrdAllocRegs NeedOrd.none)
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
           let nexFol1 ← runSM env snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩)
           let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
           let nexArg ← (if snd p NeedOrd.none then pure nexArg0 else do
-            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
             softBond nexArg0 region : CMS TM (NextL LS))
           let nexTrap ← runSM env snd p (CGoalL.next nexArg.laz nexArg.th) region
           copyLS nexTrap nexFol2.laz
@@ -326,7 +326,8 @@ theorem runSM_meanD (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
     runSM env snd (Nomm.mean p b q body k) goal region =
       stepS env snd (runSM env snd) (Nomm.n11d Tag.mean p q body) goal region := by
   have ht : (!(hintDynamic Tag.mean)) = false := by decide
-  simp only [runSM, stepS, hk, ht, Bool.false_eq_true, ite_false]
+  have htt : traceTag? Tag.mean = some TraceTag.mean := by decide
+  simp only [runSM, stepS, hk, ht, htt, Bool.false_eq_true, ite_false]
 
 /-- **`%mean` with a constant is the text of `mono` `|`.** -/
 theorem runSM_meanK (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun) {n : Noun}

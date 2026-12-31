@@ -3,66 +3,34 @@ import proofs.Sound.Optimizer.OptTopo
 /-!
 # `+trim-trace-hints`
 
-The pass (`+trim-trace-hints` of `nock-compilation.hoon`) drops trace hints whose frame nothing can observe.  Line by line:
+The pass (`+trim-trace-hints` of `nock-compilation.hoon`) drops the ops of trace frames that nothing can observe.
+A frame of the trace is named by the op that pushes it: its `site`, the label of the block and the place of the op
+in the body.  Line by line:
 
-1. `key` and `trace` (`TKey`, `traceKey`): a `%hdp` or `%hde` with the tag
-   `%spot` or `%mean` has the key `[%clue n p]`, a `%hmp` or `%hme` the key
-   `[%defer a v f]`, a `%hcp` or `%hce` the key `[%konst n f]`; the `p`, `m`,
-   `c` ops open their key, the `e` ops close it.  Other ops have no key (a
-   `%hdp` of another tag among them).
-2. `unsafe` (`trimWalk`, `trimBody`): a walk over `topo` with a map `out`
-   from each walked block to the open keys at its end, counted: the Hoon's
-   `(map key @ud)` is a `Cnt`, a function to `Nat` where a key absent from
-   the map counts `0` (the map never holds `0`, since an epilogue at count
-   `1` or less deletes the key, so `~(key by open)` is the keys of positive
-   count).  At a block, the counts at its start are the `+uno:by` with `max`
-   of `out` over its predecessors in `rev` (`Cnt.join`, a pointwise `max`;
-   `~(gut by out) p` is empty for a predecessor not walked yet).  Along the
-   body an opening op adds one to its key, a closing op deletes its key at
-   count `1` or less and takes one off otherwise (and, since the sixth Hoon
-   round, makes its key unsafe when the count is `0`: `Uns.put`; before the
-   body, a key of positive count whose count differs among the predecessors'
-   maps is made unsafe: `Uns.rule` over `trimPre`), and any other op that is
-   not `pole-not-crashing` (`%imm %mov %con %hed %tal %hsp %hse %hdp %hde
-   %hmp %hme %hcp %hce %equ`) makes every key of positive count unsafe
-   (`Uns.add`; the unsafe set is a test `Uns`).  At the end, a terminator
-   that is not `%clq`, `%eqq`, `%brz`, `%hop` makes every key of positive
-   count unsafe.  Then `out` of the block is the counts at its end.
-3. `opened` (`trimOpened`): the keys that some op of some block opens
-   (`+rep:by`, a union, so its order does not matter).
-4. The result (`trimTraceHints`): `+run:by` over the blocks, each body
-   without the hint ops whose key is not unsafe and is opened.  Every block
-   is kept with its parameters and end.
+1. The walk (`trimWalk`, one block: `trimStep`) goes over `topo` with three values: `stk`, the frames open at the
+   start of each block that some walked block jumps to (innermost first; block `0` starts with none), `keep`, the
+   frames that stay, and `ends`, for every pop the frame it ends.  A block with no entry in `stk` is passed over.
+2. The body (`trimBody`): a push (`%htp`, `%hmp`, `%hcp`) puts its site on the stack, and an `%htp` of a tag other
+   than `%spot` and `%mean` stays; a pop (`%hte`) takes the top off and records it in `ends`, and on an empty stack
+   the pass gives up (the frame is not this function's); any other op that is not `pole-not-crashing` makes every
+   open frame stay.  The four kinds of ops are `trimKind`.
+3. A terminator that is not `%clq`, `%eqq`, `%brz`, `%hop` makes every frame open at the end stay.
+4. The jumps (`trimJumps`): a target with no stack yet takes the stack at the end; one that has a stack of another
+   length makes the pass give up; where the two stacks hold another site at one depth, both sites stay
+   (`keepDiff`).
+5. The result (`trimRun`, `trimOps`): in every block that the walk gave a stack, the pushes whose site does not
+   stay and the pops whose recorded frame does not stay are dropped.  Every block keeps its parameters and end.
 
-The model returns `none` where the Hoon crashes (`got` of a label of `topo` that is not a block).
+`trimTraceHints` returns `none` where the Hoon crashes (`got` of a label of `topo` that is not a block), and its
+input where the pass gives up.  It has an argument `rev` that it does not read (`+optimize-once` no longer hands
+it over; the type of the trim pass of `Passes` has it).  The driver's pass `trimGuard` is the same function.
 
 ## What preservation needs
 
-That the pass keeps the code is stated in the form `Keeps`, on a `topo` with `TopoOK` and its
-`+rev-cfg`, which is how `+optimize-once` calls it (after `+alias`, with
-`topo` filtered by the blocks that remain).  Without a bracketing of the hint
-ops it is false of any walk of this shape: the interpreter's epilogues pop
-the top frame whatever its key, so in `push A, push B, pop A, crash, pop B`
-the key `A` is never open at the crash, its two ops are dropped, and the
-trace at the crash changes from `A`'s frame to `B`'s.  `+comp` never emits
-that, so the statement takes `TrimBr`.
-
-`TrimBr` is the bracketing: a stack of open frames `K o` at the start of
-every reachable block (`brOp`, `brBody`: the keyed pushes and pops of
-`traceKey`, and the frames without key of a `%hdp` or `%hde` of `%hunk`,
-`%hand`, `%lose`), empty at block `0`, which every body pops only on top with
-the key it pushed and hands alike to every jump target.  Unlike the version
-for the old pass, a key may be pushed while it is open: `+alias` can give two
-nested hints one clue register, and the counts
-handle that.  `trim_keepsE` (`OptTrimSim.lean`) proves the statement, for
-the bracketing up to a set of keys that the pass keeps (`TrimBrE`).  With
-`TrimBr`, every key has at least as many frames on the stack as its count in
-the walk (kept along a body: `trimBody_openE`), so a key with a frame
-on the stack is open, and an op that may crash makes it unsafe
-(`trimBody_crashE`).  So the frames the code before has on its trace past
-those of the code after are those of dropped keys, which no crash point
-sees.  `ReadsOK` covers the reads of a dropped `%hdp` or `%hmp`; a dropped
-pop finds its frame on top.
+No invariant of the blocks: `trim_keeps` (`OptTrimSim.lean`) takes a `topo` with `TopoOK` only.  The walk itself
+follows the frames that the interpreter pushes and pops: at run time the frames this function pushed are the sites
+of the walk's stack, up to sites that stay (`SameKept`: two ways into a block may bring another site at one depth,
+and then both stay).  The facts of the walk at the values it returns are `TrimOK` (`OptTrimWalk.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -75,272 +43,256 @@ open Nock
 
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- `key` of `+trim-trace-hints`. -/
-inductive TKey
-  | clue (hint : Nat) (reg : Nat)
-  | defer (a : Bell) (v : List Nat) (f : Noun)
-  | konst (n : Noun) (f : Noun)
-  deriving DecidableEq
+/-- `site`: the op that pushes a frame, `[o i]`. -/
+abbrev Site := Nat × Nat
 
-/-- `trace`: the key of a trace hint op, and whether it opens the hint. -/
-def traceKey : Pole → Option (Bool × TKey)
-  | Pole.hdp n p _ => if n = Tag.spot ∨ n = Tag.mean then some (true, TKey.clue n p) else none
-  | Pole.hde n p _ => if n = Tag.spot ∨ n = Tag.mean then some (false, TKey.clue n p) else none
-  | Pole.hmp a v f => some (true, TKey.defer a v f)
-  | Pole.hme a v f => some (false, TKey.defer a v f)
-  | Pole.hcp n f => some (true, TKey.konst n f)
-  | Pole.hce n f => some (false, TKey.konst n f)
-  | _ => none
+/-- `keep`: the frames that stay, as a test. -/
+abbrev Keep := Site → Bool
+
+/-- `ends`: for a pop, the frame it ends. -/
+abbrev Ends := Site → Option Site
+
+/-- `(~(put in keep) s)`. -/
+def Keep.put (k : Keep) (s : Site) : Keep := fun s' => k s' || decide (s' = s)
+
+/-- `(~(gas in keep) g)`. -/
+def Keep.gas (k : Keep) (g : List Site) : Keep := fun s' => k s' || decide (s' ∈ g)
+
+/-- `(~(put by ends) s v)`. -/
+def Ends.put (e : Ends) (s v : Site) : Ends := fun s' => if s' = s then some v else e s'
 
 /-- `pole-not-crashing`. -/
 def notCrashing : Pole → Bool
   | Pole.imm _ _ | Pole.mov _ _ | Pole.con _ _ _ | Pole.hed _ _ | Pole.tal _ _ | Pole.hsp _ _
-  | Pole.hse _ _ | Pole.hdp _ _ _ | Pole.hde _ _ _ | Pole.hmp _ _ _ | Pole.hme _ _ _ | Pole.hcp _ _
-  | Pole.hce _ _ | Pole.equ _ _ => true
+  | Pole.hse _ _ | Pole.hdp _ _ _ | Pole.hde _ _ _ | Pole.htp _ _ _ | Pole.hmp _ _ _ | Pole.hcp _ _
+  | Pole.hte | Pole.equ _ _ => true
   | _ => false
 
-/-- The terminators after which open keys stay safe: `?(%clq %eqq %brz %hop)`. -/
+/-- The terminators after which open frames need not stay: `?(%clq %eqq %brz %hop)`. -/
 def finQuiet : Termin → Bool
   | Termin.clq _ _ _ | Termin.eqq _ _ _ _ | Termin.brz _ _ _ | Termin.hop _ => true
   | _ => false
 
-/-- The open keys of the walk, counted: the Hoon's `(map key @ud)`, a key
-absent from the map counting `0`. -/
-abbrev Cnt := TKey → Nat
+/-- What an op is to the walk: a push (with whether its frame stays whatever is open at it), a pop, an op that
+cannot crash, an op that can. -/
+inductive TOp
+  | push (stay : Bool)
+  | pop
+  | quiet
+  | loud
+  deriving DecidableEq
 
-/-- The empty map. -/
-def Cnt.empty : Cnt := fun _ => 0
+/-- The kind of an op, in the order of the tests of the Hoon. -/
+def trimKind : Pole → TOp
+  | Pole.htp n _ _ => TOp.push (!(decide (n = TraceTag.spot) || decide (n = TraceTag.mean)))
+  | Pole.hmp _ _ _ => TOp.push false
+  | Pole.hcp _ _ => TOp.push false
+  | Pole.hte => TOp.pop
+  | op => if notCrashing op then TOp.quiet else TOp.loud
 
-/-- `put` of a count, `del` at `0`. -/
-def Cnt.set (m : Cnt) (k : TKey) (n : Nat) : Cnt := fun k' => if k' = k then n else m k'
+/-- The state of the walk. -/
+structure TSt (Map : Type → Type) where
+  stk : Map (List Site)
+  keep : Keep
+  ends : Ends
 
-/-- `(~(uno by a) b)` with the gate `max`. -/
-def Cnt.join (a b : Cnt) : Cnt := fun k => max (a k) (b k)
+/-- The inner `|-` over a body: the stack at its end, `keep` and `ends`; `none` where a pop finds no frame. -/
+def trimBody (o : Nat) : Nat → List Pole → List Site → Keep → Ends → Option (List Site × Keep × Ends)
+  | _, [], g, keep, ends => some (g, keep, ends)
+  | i, op :: body, g, keep, ends =>
+    match trimKind op with
+    | TOp.push stay => trimBody o (i + 1) body ((o, i) :: g) (if stay then keep.put (o, i) else keep) ends
+    | TOp.pop =>
+      match g with
+      | [] => none
+      | s :: g' => trimBody o (i + 1) body g' keep (ends.put (o, i) s)
+    | TOp.quiet => trimBody o (i + 1) body g keep ends
+    | TOp.loud => trimBody o (i + 1) body g (keep.gas g) ends
 
-/-- The unsafe keys, as a test. -/
-abbrev Uns := TKey → Bool
+/-- The `|-` over two stacks of one length: where they hold another site at one depth, both stay. -/
+def keepDiff : List Site → List Site → Keep → Keep
+  | a :: as, c :: cs, keep => keepDiff as cs (if a = c then keep else (keep.put a).put c)
+  | _, _, keep => keep
 
-/-- `(~(uni in uns) ~(key by m))`: the keys of positive count added. -/
-def Uns.add (u : Uns) (m : Cnt) : Uns := fun k => u k || decide (0 < m k)
+/-- The `|-` over the jumps of a terminator: `none` where a target has a stack of another length. -/
+def trimJumps (g : List Site) : List Jmp → Map (List Site) → Keep → Option (Map (List Site) × Keep)
+  | [], stk, keep => some (stk, keep)
+  | j :: js, stk, keep =>
+    match HoonMap.get stk j.there with
+    | none => trimJumps g js (HoonMap.put stk j.there g) keep
+    | some had => if had.length = g.length then trimJumps g js stk (keepDiff had g keep) else none
 
-/-- `(~(put in uns) k)`. -/
-def Uns.put (u : Uns) (k : TKey) : Uns := fun k' => u k' || decide (k' = k)
+/-- One label of the walk: `none` where the Hoon crashes, `some none` where the pass gives up. -/
+def trimStep (bl : Map Blob) (o : Nat) (s : TSt Map) : Option (Option (TSt Map)) :=
+  match HoonMap.get s.stk o with
+  | none => some (some s)
+  | some top =>
+    (HoonMap.get bl o).bind fun b =>
+      match trimBody o 0 b.body top s.keep s.ends with
+      | none => some none
+      | some (g, keep, ends) =>
+        match trimJumps g (getJmps b.fin) s.stk (if finQuiet b.fin then keep else keep.gas g) with
+        | none => some none
+        | some (stk, keep) => some (some ⟨stk, keep, ends⟩)
 
-/-- The `+rep:by` over `open` at the start of a block (the sixth Hoon round):
-a key of positive count whose count is not the same in the map of every
-predecessor (`pre`, the list the counts were joined from) is unsafe. -/
-def Uns.rule (u : Uns) (pre : List Cnt) (opn : Cnt) : Uns :=
-  fun k => u k || (decide (0 < opn k) && !(pre.all fun m => decide (m k = opn k)))
+/-- What follows one label of the walk: a crash stays a crash, a walk that gave up stays given up. -/
+def stepThen (r : Option (Option (TSt Map))) (k : TSt Map → Option (Option (TSt Map))) :
+    Option (Option (TSt Map)) :=
+  match r with
+  | none => none
+  | some none => some none
+  | some (some s) => k s
 
-/-- The inner `|-` over the body: the counts of the open keys and the unsafe
-keys.  An epilogue met at count `0` makes its key unsafe (the sixth Hoon
-round, the second line). -/
-def trimBody : List Pole → Cnt → Uns → Cnt × Uns
-  | [], opn, uns => (opn, uns)
-  | op :: body, opn, uns =>
-    match traceKey op with
-    | some (true, k) => trimBody body (opn.set k (opn k + 1)) uns
-    | some (false, k) =>
-      trimBody body (if opn k ≤ 1 then opn.set k 0 else opn.set k (opn k - 1))
-        (if opn k = 0 then uns.put k else uns)
-    | none => if notCrashing op then trimBody body opn uns else trimBody body opn (uns.add opn)
+theorem stepThen_eq_some {r : Option (Option (TSt Map))} {k : TSt Map → Option (Option (TSt Map))} {s : TSt Map} :
+    stepThen r k = some (some s) ↔ ∃ s1, r = some (some s1) ∧ k s1 = some (some s) := by
+  rcases r with _ | _ | s1
+  · exact ⟨fun h => (by cases h), fun h => (by obtain ⟨_, h, _⟩ := h; cases h)⟩
+  · exact ⟨fun h => (by cases h), fun h => (by obtain ⟨_, h, _⟩ := h; cases h)⟩
+  · exact ⟨fun h => ⟨s1, rfl, h⟩, fun h => by obtain ⟨_, h, hk⟩ := h; cases h; exact hk⟩
 
-/-- `pre`: `out` of every predecessor of `o` in `rev`, the empty map for one
-with no `out` yet. -/
-def trimPre (rev : Map (List Nat)) (out : Map Cnt) (o : Nat) : List Cnt :=
-  (getJa rev o).map fun p => (HoonMap.get out p).getD Cnt.empty
+/-- The walk over `topo`. -/
+def trimWalk (bl : Map Blob) : List Nat → TSt Map → Option (Option (TSt Map))
+  | [], s => some (some s)
+  | o :: walk, s => stepThen (trimStep bl o s) (trimWalk bl walk)
 
-/-- The counts at the start of `o`: the join of `out` over its
-predecessors (the `+roll` of `pre`). -/
-def trimOpen (rev : Map (List Nat)) (out : Map Cnt) (o : Nat) : Cnt :=
-  (getJa rev o).foldl (fun acc p => acc.join ((HoonMap.get out p).getD Cnt.empty)) Cnt.empty
+/-- The test of the last `|-`: the op at a site goes. -/
+def trimDrops (keep : Keep) (ends : Ends) (s : Site) (op : Pole) : Bool :=
+  match trimKind op with
+  | TOp.push _ => !keep s
+  | TOp.pop =>
+    match ends s with
+    | none => false
+    | some e => !keep e
+  | _ => false
 
-/-- The walk over `topo` that makes `unsafe`. -/
-def trimWalk (bl : Map Blob) (rev : Map (List Nat)) : List Nat → Map Cnt → Uns → Option Uns
-  | [], _, uns => some uns
-  | o :: topo, out, uns => (HoonMap.get bl o).bind fun b =>
-      let opn := trimOpen rev out o
-      let r := trimBody b.body opn (uns.rule (trimPre rev out o) opn)
-      trimWalk bl rev topo (HoonMap.put out o r.1) (if finQuiet b.fin then r.2 else r.2.add r.1)
+/-- The last `|-`: a body without the ops that go. -/
+def trimOps (keep : Keep) (ends : Ends) (o : Nat) : Nat → List Pole → List Pole
+  | _, [] => []
+  | i, op :: ops =>
+    if trimDrops keep ends (o, i) op then trimOps keep ends o (i + 1) ops
+    else op :: trimOps keep ends o (i + 1) ops
 
-/-- `opened`: the keys some op of some block opens. -/
-def trimOpened [MapKeys Map] (bl : Map Blob) : List TKey :=
+/-- The gate of the `+urn:by`: a block that the walk reached, without the ops that go. -/
+def trimBlob (s : TSt Map) (o : Nat) (b : Blob) : Blob :=
+  if (HoonMap.get s.stk o).isSome then { b with body := trimOps s.keep s.ends o 0 b.body } else b
+
+theorem trimOps_mem (keep : Keep) (ends : Ends) (o : Nat) {p : Pole} : ∀ (ops : List Pole) (i : Nat),
+    p ∈ trimOps keep ends o i ops → p ∈ ops
+  | [], _, h => h
+  | op :: ops, i, h => by
+    unfold trimOps at h
+    split at h
+    · exact List.mem_cons_of_mem _ (trimOps_mem keep ends o ops (i + 1) h)
+    · rcases List.mem_cons.1 h with rfl | h
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (trimOps_mem keep ends o ops (i + 1) h)
+
+theorem trimBlob_fin (s : TSt Map) (o : Nat) (b : Blob) : (trimBlob s o b).fin = b.fin := by
+  unfold trimBlob; split <;> rfl
+
+theorem trimBlob_mem (s : TSt Map) (o : Nat) (b : Blob) {p : Pole} (h : p ∈ (trimBlob s o b).body) : p ∈ b.body := by
+  unfold trimBlob at h
+  split at h
+  · exact trimOps_mem _ _ _ _ _ h
+  · exact h
+
+/-- The start of the walk: block `0` with no open frame. -/
+def trimInit : TSt Map := ⟨HoonMap.put HoonMap.empty 0 [], fun _ => false, fun _ => none⟩
+
+section
+variable [MapKeys Map]
+
+/-- `+urn:by`: every block through `trimBlob`. -/
+def trimRun (bl : Map Blob) (s : TSt Map) : Map Blob :=
   (MapKeys.keys bl).foldl (fun acc o =>
     match HoonMap.get bl o with
-    | some b => b.body.foldl (fun acc op =>
-        match traceKey op with
-        | some (true, k) => k :: acc
-        | _ => acc) acc
-    | none => acc) []
-
-/-- The test of the `+skip`: a hint op whose key is not unsafe and is
-opened. -/
-def trimDrop (uns : Uns) (opened : List TKey) (op : Pole) : Bool :=
-  match traceKey op with
-  | some (_, k) => !uns k && decide (k ∈ opened)
-  | none => false
-
-/-- `+run:by`: every block with the body skipped. -/
-def trimRun [MapKeys Map] (bl : Map Blob) (uns : Uns) (opened : List TKey) : Map Blob :=
-  (MapKeys.keys bl).foldl (fun acc o =>
-    match HoonMap.get bl o with
-    | some b => HoonMap.put acc o { b with body := b.body.filter fun op => !trimDrop uns opened op }
+    | some b => HoonMap.put acc o (trimBlob s o b)
     | none => acc) bl
 
-/-- `+trim-trace-hints`. -/
-def trimTraceHints [MapKeys Map] (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) : Option (Map Blob) :=
-  (trimWalk bl rev topo HoonMap.empty fun _ => false).map fun uns => trimRun bl uns (trimOpened bl)
+/-- `+trim-trace-hints`.  The argument `rev` is not read: the Hoon of `+optimize-once` no longer hands it over,
+and the type of the trim pass of `Passes` has it. -/
+def trimTraceHints (bl : Map Blob) (topo : List Nat) (_rev : Map (List Nat)) : Option (Map Blob) :=
+  (trimWalk bl topo trimInit).map fun r =>
+    match r with
+    | none => bl
+    | some s => trimRun bl s
 
-/-! ## Bracketed trace hints -/
+/-- **The trim pass of the driver**: `+trim-trace-hints` (the name of the pass under its guard, which the new
+algorithm has inside: it gives up where the frames do not pair). -/
+def trimGuard (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) : Option (Map Blob) :=
+  trimTraceHints bl topo rev
 
-/-- The action of an op on the stack of the frames this function pushed,
-`none` where it breaks the bracketing: a keyed push (of any key, open or
-not), a keyed pop of the key on top, a push or pop of a frame without key
-(`%hdp`/`%hde` of a tag that `stopTag` keeps, other than `%spot`, `%mean`). -/
-def brOp (g : List (Option TKey)) (op : Pole) : Option (List (Option TKey)) :=
-  match traceKey op with
-  | some (true, k) => some (some k :: g)
-  | some (false, k) =>
+theorem trimGuard_eq : (trimGuard : Map Blob → List Nat → Map (List Nat) → Option (Map Blob)) = trimTraceHints := rfl
+
+end
+
+/-! ## The stack along a body -/
+
+/-- An op on the stack of open frames. -/
+def stkOp (s : Site) (g : List Site) : TOp → Option (List Site)
+  | TOp.push _ => some (s :: g)
+  | TOp.pop =>
     match g with
-    | some k' :: g0 => if k' = k then some g0 else none
-    | _ => none
-  | none =>
-    match op with
-    | Pole.hdp n _ _ => if stopTag n then some (none :: g) else some g
-    | Pole.hde n _ _ =>
-      if stopTag n then
-        match g with
-        | none :: g0 => some g0
-        | _ => none
-      else some g
-    | _ => some g
+    | [] => none
+    | _ :: g' => some g'
+  | _ => some g
 
-/-- `brOp` along a body. -/
-def brBody : List (Option TKey) → List Pole → Option (List (Option TKey))
-  | g, [] => some g
-  | g, op :: l => (brOp g op).bind fun g' => brBody g' l
+/-- The stack along a body from place `i`. -/
+def stkBody (o : Nat) : Nat → List Pole → List Site → Option (List Site)
+  | _, [], g => some g
+  | i, op :: body, g => (stkOp (o, i) g (trimKind op)).bind fun g' => stkBody o (i + 1) body g'
 
-/-- **Trace hints bracketed**: a stack of open frames at the start of every
-reachable block, empty at block `0`, that the body takes to the stack of every
-jump target. -/
-def TrimBr (bl : Map Blob) (K : Nat → List (Option TKey)) : Prop :=
-  K 0 = [] ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b →
-    ∃ g, brBody (K o) b.body = some g ∧ ∀ j ∈ getJmps b.fin, K j.there = g
+theorem stkBody_append (o : Nat) : ∀ (l1 l2 : List Pole) (i : Nat) (g : List Site),
+    stkBody o i (l1 ++ l2) g = (stkBody o i l1 g).bind fun g' => stkBody o (i + l1.length) l2 g'
+  | [], l2, i, g => by simp [stkBody]
+  | op :: l1, l2, i, g => by
+    simp only [List.cons_append, stkBody, List.length_cons]
+    cases stkOp (o, i) g (trimKind op) with
+    | none => rfl
+    | some g' =>
+      simp only [Option.bind_some]
+      rw [stkBody_append o l1 l2 (i + 1) g']
+      have e : i + 1 + l1.length = i + (l1.length + 1) := by omega
+      rw [e]
 
-/-! ## The bracket up to a set of keys (`TrimBrE`) -/
+/-- Two stacks that agree up to sites that stay: at every depth the same site, or two sites that both stay. -/
+def SameKept (keep : Keep) : List Site → List Site → Prop
+  | [], [] => True
+  | a :: as, c :: cs => (a = c ∨ (keep a = true ∧ keep c = true)) ∧ SameKept keep as cs
+  | _, _ => False
 
-/-- The hint ops of the keys of `E` as frames without key: a keyed push of a key of `E` is a `%hdp` of
-`%hunk`, a keyed pop a `%hde` of `%hunk`; every other op unchanged. -/
-def eraseOp (E : TKey → Bool) (op : Pole) : Pole :=
-  match traceKey op with
-  | some (true, k) => if E k then Pole.hdp Tag.hunk 0 (A 0) else op
-  | some (false, k) => if E k then Pole.hde Tag.hunk 0 (A 0) else op
-  | none => op
+theorem SameKept.refl (keep : Keep) : ∀ g : List Site, SameKept keep g g
+  | [] => trivial
+  | _ :: g => ⟨Or.inl rfl, SameKept.refl keep g⟩
 
-/-- **Trace hints bracketed up to `E`**: `TrimBr` with the hint ops of the keys of `E` read by
-`eraseOp`.  `TrimBr` is the instance at `E = ∅` (`trimBrE_false`). -/
-def TrimBrE (E : TKey → Bool) (bl : Map Blob) (K : Nat → List (Option TKey)) : Prop :=
-  K 0 = [] ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b →
-    ∃ g, brBody (K o) (b.body.map (eraseOp E)) = some g ∧ ∀ j ∈ getJmps b.fin, K j.there = g
+theorem SameKept.mono {keep keep' : Keep} (hk : ∀ s, keep s = true → keep' s = true) :
+    ∀ {a c : List Site}, SameKept keep a c → SameKept keep' a c
+  | [], [], _ => trivial
+  | _ :: _, _ :: _, ⟨h1, h2⟩ => ⟨h1.imp id fun h => ⟨hk _ h.1, hk _ h.2⟩, SameKept.mono hk h2⟩
+  | [], _ :: _, h => h.elim
+  | _ :: _, [], h => h.elim
 
-theorem eraseOp_false (op : Pole) : eraseOp (fun _ => false) op = op := by
-  unfold eraseOp
-  split <;> first | rfl | simp
+/-- What the walk has made sure of at one op, at the stack in front of it. -/
+def OpOK (keep : Keep) (ends : Ends) (s : Site) (gm : List Site) (op : Pole) : Prop :=
+  match trimKind op with
+  | TOp.push stay => stay = true → keep s = true
+  | TOp.pop => ∃ e g', gm = e :: g' ∧ ends s = some e
+  | TOp.quiet => True
+  | TOp.loud => ∀ e ∈ gm, keep e = true
 
-theorem trimBrE_false {bl : Map Blob} {K : Nat → List (Option TKey)} :
-    TrimBrE (fun _ => false) bl K ↔ TrimBr bl K := by
-  have h : ∀ l : List Pole, l.map (eraseOp fun _ => false) = l := fun l => by
-    induction l with
-    | nil => rfl
-    | cons a l ih => simp only [List.map_cons, eraseOp_false, ih]
-  unfold TrimBrE TrimBr
-  simp only [h]
+/-- **What the walk has made sure of at one block**: a stack at its start that the body takes to a stack at its
+end; every op as `OpOK`; behind a terminator that may crash or leave, every open frame stays; every jump target has
+a stack that agrees with the one at the end up to sites that stay. -/
+def BlockOK (s : TSt Map) (o : Nat) (b : Blob) : Prop :=
+  ∃ top g, HoonMap.get s.stk o = some top ∧ stkBody o 0 b.body top = some g ∧
+    (∀ pre op rest gm, b.body = pre ++ op :: rest → stkBody o 0 pre top = some gm →
+      OpOK s.keep s.ends (o, pre.length) gm op) ∧
+    (finQuiet b.fin = false → ∀ e ∈ g, s.keep e = true) ∧
+    ∀ j ∈ getJmps b.fin, ∃ had, HoonMap.get s.stk j.there = some had ∧ SameKept s.keep had g
 
-/-- The frames of key `k` on a stack. -/
-def frameCount (k : TKey) : List (Option TKey) → Nat
-  | [] => 0
-  | f :: g => (if f = some k then 1 else 0) + frameCount k g
-
-theorem frameCount_pos {k : TKey} : ∀ {g : List (Option TKey)}, some k ∈ g → 0 < frameCount k g
-  | [], h => absurd h List.not_mem_nil
-  | f :: g, h => by
-    unfold frameCount
-    rcases List.mem_cons.mp h with h | h
-    · subst h; simp only [ite_true]; omega
-    · have := frameCount_pos h; omega
-
-/-- The rule at a block's start only adds to the unsafe keys. -/
-theorem Uns.rule_mono {u : Uns} (pre : List Cnt) (opn : Cnt) {k : TKey} (hk : u k = true) :
-    u.rule pre opn k = true := by
-  simp [Uns.rule, hk]
-
-/-- The walk of a body only adds to the unsafe keys. -/
-theorem trimBody_uns_mono : ∀ (l : List Pole) (opn : Cnt) (uns : Uns) (k : TKey), uns k = true →
-    (trimBody l opn uns).2 k = true
-  | [], _, _, _, hk => hk
-  | op :: l, opn, uns, k, hk => by
-    unfold trimBody
-    split
-    · exact trimBody_uns_mono l _ _ k hk
-    · exact trimBody_uns_mono l _ _ k (by split <;> simp [Uns.put, hk])
-    · split
-      · exact trimBody_uns_mono l _ _ k hk
-      · exact trimBody_uns_mono l _ _ k (by simp [Uns.add, hk])
-
-/-- An op without key keeps the frames of every key. -/
-theorem brOp_none {op : Pole} {g g1 : List (Option TKey)} (e : traceKey op = none) (h : brOp g op = some g1) :
-    ∀ k, frameCount k g1 = frameCount k g := by
-  intro k
-  unfold brOp at h
-  rw [e] at h
-  simp only at h
-  cases op with
-  | hdp n p f =>
-    simp only at h
-    split at h <;> (cases h; simp [frameCount])
-  | hde n p f =>
-    simp only at h
-    split at h
-    · split at h
-      · cases h; simp [frameCount]
-      · cases h
-    · cases h; rfl
-  | _ => cases h; rfl
-
-/-- The walk of a body, split. -/
-theorem trimBody_append : ∀ (l1 l2 : List Pole) (opn : Cnt) (uns : Uns),
-    trimBody (l1 ++ l2) opn uns = trimBody l2 (trimBody l1 opn uns).1 (trimBody l1 opn uns).2
-  | [], _, _, _ => rfl
-  | op :: l1, l2, opn, uns => by
-    cases e : traceKey op with
-    | none =>
-      cases h : notCrashing op <;> simp only [List.cons_append, trimBody, e, h] <;>
-        exact trimBody_append l1 l2 _ _
-    | some p =>
-      obtain ⟨b, k⟩ := p
-      cases b <;> simp only [List.cons_append, trimBody, e] <;> exact trimBody_append l1 l2 _ _
-
-/-! ## The join at a block's start -/
-
-theorem trimOpen_fold_ge (out : Map Cnt) : ∀ (l : List Nat) (acc : Cnt) (k : TKey),
-    acc k ≤ (l.foldl (fun acc p => acc.join ((HoonMap.get out p).getD Cnt.empty)) acc) k
-  | [], _, _ => Nat.le_refl _
-  | q :: l, acc, k => by
-    simp only [List.foldl_cons]
-    refine Nat.le_trans ?_ (trimOpen_fold_ge out l _ k)
-    exact Nat.le_max_left (acc k) _
-
-theorem trimOpen_fold_mem (out : Map Cnt) {p : Nat} {c : Cnt} (hc : HoonMap.get out p = some c) :
-    ∀ (l : List Nat) (acc : Cnt), p ∈ l → ∀ k,
-      c k ≤ (l.foldl (fun acc p => acc.join ((HoonMap.get out p).getD Cnt.empty)) acc) k
-  | [], _, h, _ => absurd h List.not_mem_nil
-  | q :: l, acc, h, k => by
-    rcases List.mem_cons.mp h with rfl | h
-    · simp only [List.foldl_cons]
-      refine Nat.le_trans ?_ (trimOpen_fold_ge out l _ k)
-      simp only [Cnt.join, hc, Option.getD_some]
-      exact Nat.le_max_right _ _
-    · exact trimOpen_fold_mem out hc l _ h k
+/-- **The facts of the walk** at the state it returns. -/
+def TrimOK (bl : Map Blob) (s : TSt Map) : Prop :=
+  HoonMap.get s.stk 0 = some [] ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b → BlockOK s o b
 
 end Opt
 end SkaModel

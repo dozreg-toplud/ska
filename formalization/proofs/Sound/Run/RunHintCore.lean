@@ -145,7 +145,7 @@ theorem RidersApart.post {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region :
 
 /-! ## 1b.  What the bracket of a hint hands back
 
-The ops of the bracket (`%hde`, `%hme` and their prologue ops) name registers that are not of the goal's need: the
+The ops of the bracket (`%hde` and the prologue ops) name registers that are not of the goal's need: the
 token of a dynamic hint, the registers of `sub-ned` of a deferred `%mean`.  Those registers are below `re-gen` of the
 state the bracket starts from, so (NAMES) with the goal's registers alone excused is false of the bracket.  The
 bracket hands back `PostNX X`: `PostN` with the registers `X` of its ops excused as well.  The caller made those

@@ -46,14 +46,13 @@ open Lean.Order
 section
 variable {Map : Type → Type} [HoonMap Map] {σ : Type}
 
-/-- An open hint: its kind (`%s` static, `%d` dynamic, `%m` the deferred
-`%mean`, `%c` the constant one) and its tag (`0` for the last two). -/
+/-- An open hint: its kind (`%s` static, `%d` dynamic with a token, `%t` a frame of
+the trace) and its tag (`0` for the last). -/
 abbrev Hin := Nat × Nat
 
 def Hin.s : Nat := 0x73
 def Hin.d : Nat := 0x64
-def Hin.m : Nat := 0x6d
-def Hin.c : Nat := 0x63
+def Hin.t : Nat := 0x74
 
 def Hin.toNoun (h : Hin) : Noun := C (A h.1) (A h.2)
 
@@ -73,11 +72,11 @@ def evalPair (op : Pole) (hin : List Hin) (regs : Map (Option Noun)) : Option (L
   match op with
   | Pole.hsp n _ => some ((Hin.s, n) :: hin)
   | Pole.hdp n p _ => (read p regs).map fun _ => (Hin.d, n) :: hin
-  | Pole.hmp _ _ _ => some ((Hin.m, 0) :: hin)
-  | Pole.hcp _ _ => some ((Hin.c, 0) :: hin)
+  | Pole.htp _ p _ => (read p regs).map fun _ => (Hin.t, 0) :: hin
+  | Pole.hmp _ _ _ => some ((Hin.t, 0) :: hin)
+  | Pole.hcp _ _ => some ((Hin.t, 0) :: hin)
   | Pole.hse n _ => closeHin Hin.s (some n) hin
-  | Pole.hme _ _ _ => closeHin Hin.m none hin
-  | Pole.hce _ _ => closeHin Hin.c none hin
+  | Pole.hte => closeHin Hin.t none hin
   | Pole.hde n p _ => (read p regs).bind fun _ => closeHin Hin.d (some n) hin
   | _ => some hin
 

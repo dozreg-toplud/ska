@@ -38,10 +38,10 @@ def kinNoun : Nat → Noun
   | 1 => A 0x6c696174
   | _ => A Tag.mean
 
-/-- `$@(~ [epil=@uwoo body=*])`. -/
-def auxNoun : Option (Nat × Noun) → Noun
+/-- `aux=(unit *)`: the hinted formula of a `%mean`. -/
+def auxNoun : Option Noun → Noun
   | none => A 0
-  | some p => C (A p.1) p.2
+  | some b => C (A 0) b
 
 /-- `[src=@uvre ned=need at=@ pre=@]`. -/
 def reqNoun (q : Nat × Need × Nat × Nat) : Noun := C (A q.1) (C (needNoun q.2.1) (C (A q.2.2.1) (A q.2.2.2)))
@@ -49,14 +49,14 @@ def reqNoun (q : Nat × Need × Nat × Nat) : Noun := C (A q.1) (C (needNoun q.2
 def softCallNoun (c : SoftCall) : Noun :=
   C (kinNoun c.kin) (C c.b.toNoun (C (unitNoun Ring.toNoun c.rin) (C (needNoun c.ned) (C c.sur.toNoun
     (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out)
-      (C (auxNoun c.aux) (C (unitNoun id c.key) (listNoun reqNoun c.req))))))))))))
+      (C (unitNoun id c.aux) (C (unitNoun id c.key) (listNoun reqNoun c.req))))))))))))
 
 /-- The entry that `+soft-new` writes, read as the encoder's (its `req` is `~`). -/
 theorem softCall_fold (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (p h l pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) :
+    (p h l pro out : Nat) (aux : Option Noun) (key : Option Noun) :
     C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
       (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
-        (C (auxNoun aux) (C (unitNoun id key) (A 0))))))))))))
+        (C (unitNoun id aux) (C (unitNoun id key) (A 0))))))))))))
       = softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, []⟩ := rfl
 
 /-- The frame `[cache soft sofp sofs]` with the two soft tables of the model. -/

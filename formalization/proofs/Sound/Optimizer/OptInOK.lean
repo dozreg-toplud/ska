@@ -24,12 +24,11 @@ which is the old `Opt.DInvR` WITH the bracket `∃ K, TrimBr s.blocks K`.
 
 The one clause that `OptOK` does not carry is the bracket `∃ K, Opt.TrimBr s.blocks K`.
 
-**THE BRACKET IS FALSE AT REAL STRAIGHTS** (run on the pill): it fails at some entries of `nary.cache`,
-at the join of `+soft-emit`'s deferred `%mean`: the plain side of the flag brings the frame of `%hmp a v f` (key
-`%defer`), the fail side that of `%hdp %mean rub` (key `%clue %mean rub`), into ONE join block, and the epilogue is
-`%brz f` to `%hme a v f` or to `%hde %mean rum`.  So `optIn_of_ok` says nothing at such a straight.
-The proof of `Sound` does not take the bracket from the entry: `+trim-trace-hints` checks it on its input and returns
-its input when the check fails, and `keepsCache` (`proofs/Sound/Optimizer/GuardDriver.lean`) follows.
+The proof of `Sound` does not take the bracket from the entry: `+trim-trace-hints` pairs the pushes and the pops of
+the trace by a stack along its own walk and returns its input where they do not pair (`trim_keeps`,
+`proofs/Sound/Optimizer/OptTrimSim.lean`), and `keepsCache` (`proofs/Sound/Optimizer/GuardDriver.lean`) follows.
+(On the library before `%htp` and `%hte` the bracket was false at real straights: the deferred `%mean` of
+`+soft-emit` was closed on one branch of a test of a run-time flag.  That join is gone.)
 -/
 
 namespace Formalization

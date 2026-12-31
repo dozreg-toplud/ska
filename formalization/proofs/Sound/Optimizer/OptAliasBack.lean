@@ -46,9 +46,9 @@ def renameP (f : Nat → Nat) : Pole → Pole
   | Pole.hdp n p g => Pole.hdp n (f p) g
   | Pole.hde n p g => Pole.hde n (f p) g
   | Pole.hmp a v g => Pole.hmp a (v.map f) g
-  | Pole.hme a v g => Pole.hme a (v.map f) g
+  | Pole.htp n p g => Pole.htp n (f p) g
   | Pole.hcp n g => Pole.hcp n g
-  | Pole.hce n g => Pole.hce n g
+  | Pole.hte => Pole.hte
   | Pole.spy e p d => Pole.spy (f e) (f p) d
   | Pole.nok u g d => Pole.nok (f u) (f g) d
   | Pole.cal a v d => Pole.cal a (v.map f) d
@@ -123,9 +123,9 @@ theorem aop_rename {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
   | hdp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | hde => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | hmp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
-  | hme => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
+  | htp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | hcp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
-  | hce => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
+  | hte => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | spy => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | nok => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | cal => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
@@ -138,7 +138,6 @@ theorem aop_rename {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
 theorem poleReads_rename (gul : Noun) (f : Nat → Nat) (op : Pole) :
     Path.poleReads gul (renameP f op) = (Path.poleReads gul op).map f := by
   cases op <;> simp only [renameP, Path.poleReads, List.map_cons, List.map_nil]
-  · split <;> rfl
   · split <;> rfl
 
 theorem safeAssign_rename (f : Nat → Nat) (op : Pole) : safeAssign (renameP f op) = safeAssign op := by
@@ -154,11 +153,7 @@ theorem poleReads_alias {gul : Noun} {op : Pole} {y : Nat} (h : y ∈ Path.poleR
   | cel p => exact akx_reads_none rfl h
   | lob p => exact akx_reads_none rfl h
   | equ l r => exact akx_reads_none rfl h
-  | hdp n p f =>
-    simp only [Path.poleReads] at h
-    split at h
-    · exact akx_reads_none rfl h
-    · cases h
+  | htp n p f => exact akx_reads_none rfl h
   | hmp a v f => exact akx_reads_none rfl h
   | spy e p d =>
     simp only [Path.poleReads] at h

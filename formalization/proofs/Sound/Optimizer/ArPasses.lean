@@ -84,16 +84,21 @@ theorem ok_aliasM : Ok.ok P (@aliasM Map _) := by ap_def aliasM
 
 /-! ## `+trim-trace-hints` behind its check -/
 
-/-- `+run:by`: every block with some ops of its body dropped. -/
-theorem ok_trimRun : Ok.ok P (@trimRun Map _ _) := fun bl hbl uns _ opened _ => by
+/-- `+urn:by`: every block with some ops of its body dropped. -/
+theorem ok_trimRun (s : TSt Map) {bl : Map Blob} (hbl : Ok.ok P bl) : Ok.ok P (trimRun bl s) := by
   unfold trimRun
   refine ok_List_foldl hbl (OkTriv.triv _ _) (fun acc hacc o _ => ?_)
   split
   · rename_i b hg
-    exact SitesB.put hacc ⟨(hbl o b hg).1, fun p hp => (hbl o b hg).2 p (List.mem_filter.1 hp).1⟩
+    exact SitesB.put hacc ⟨by rw [trimBlob_fin]; exact (hbl o b hg).1, fun p hp => (hbl o b hg).2 p (trimBlob_mem s o b hp)⟩
   · exact hacc
 
-theorem ok_trimGuard : Ok.ok P (@trimGuard Map _ _) := by ap_def trimGuard
+theorem ok_trimGuard : Ok.ok P (@trimGuard Map _ _) := fun bl hbl topo _ rev _ bl' h => by
+  unfold trimGuard trimTraceHints at h
+  obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
+  cases r with
+  | none => exact hbl
+  | some s => exact ok_trimRun s hbl
 
 /-! ## `+switch-chains` -/
 

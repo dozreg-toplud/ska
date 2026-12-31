@@ -212,9 +212,9 @@ theorem ReLe.softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat
   unfold Comp.softFlag
   repeat (first | exact ReLe.reN _ | exact ReLe.softFlagLoop _ _ _ _ | rele_step)
 
-theorem ReLe.softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
+theorem ReLe.softEmitMean (aux : Option Noun) (out : Nat) (flag : Nat → CM Map Nat)
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (hf : ∀ fail, ReLe (flag fail)) :
-    ReLe (Map := Map) (softEmitMean aux out plain flag wal kon rub : CM Map Unit) := by
+    ReLe (Map := Map) (softEmitMean aux out flag wal kon rub : CM Map Unit) := by
   unfold Comp.softEmitMean
   repeat (first | exact hf _ | exact ReLe.softWalksM _ _ | rele_step)
 
@@ -234,7 +234,7 @@ theorem softEmit_re [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
   unfold Comp.softEmit
   repeat (first
     | exact ReLe.softCutsM _ _ _ _ _ _ _ | exact ReLe.softConsM _ _ _ _ | exact ReLe.softFlag _ _ _ _ _ _
-    | exact ReLe.softEmitMean _ _ _ _ _ _ _ (fun _ => ReLe.softFlag _ _ _ _ _ _)
+    | exact ReLe.softEmitMean _ _ _ _ _ _ (fun _ => ReLe.softFlag _ _ _ _ _ _)
     | exact ReLe.softWalksM _ _
     | exact ReLe.foldlM _ (fun _ _ => ReLe.monoTryCall _ _ _ _) _ _ | rele_step)
 
