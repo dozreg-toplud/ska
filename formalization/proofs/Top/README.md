@@ -102,9 +102,13 @@ The pill's interpreter also asserts what the runtime takes for granted of the co
 assertions (`interpH`, `proofs/Sound/Interpreter/Checked.lean`) is what the pill's Nock computes. An assertion
 only takes runs away, so the direction from the interpreter to Nock and to `+mock` is proved as before. The
 other direction needs that no assertion fires on the code of the compiler. That is the hypothesis
-`Top.PillChecks`, in two parts (`proofs/Sound/Interpreter/ChecksParts.lean`). `pair`: on the path that runs,
-the hints pair up. `clue`: there the clue register of a dynamic hint holds a value. Neither is proved. Three
-more statements of that kind are theorems. Two are `arityPass_pill` and `framePass_pill`
+`Top.PillChecks`, of which one part is left (`proofs/Sound/Interpreter/ChecksParts.lean`). `pair`: on the path
+that runs, the hints pair up. It is not proved. Four more statements of that kind are theorems. One is
+`cluePass_pill` (`proofs/Link/State/ClueCore.lean`): on the path that runs, the clue register of `%hdp`, `%hde`
+and `%htp` holds a value. It follows from a statement with no run in it (`ClueCode`, `cluePass_of_code`,
+`proofs/Sound/Interpreter/ClueOf.lean`): the clue register is a real read of its op, and every real read on every
+path from the entry of the cached code finds a value (`Opt.ReadsOK`, which the code of `+run` has by the
+certificate of the registers that may hold poison and which every pass of `+optimize` keeps). Two are `arityPass_pill` and `framePass_pill`
 (`proofs/Link/State/ArityCore.lean`): on the path that runs, a call passes as many arguments as the code of its
 callee takes, and a `%meaf` frame that `+eval-mook` renders holds as many arguments as the code of its bell
 takes. The second follows from the premise of the first because every `%meaf` frame of a trace was pushed by a

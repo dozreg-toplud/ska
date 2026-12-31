@@ -190,7 +190,8 @@ tag, and no hint is open where an activation ends. -/
 def PairPass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (R : σ → Prop) : Prop :=
   Pass lib R (interp lib poke) (interpG (fun op hin (_ : Map (Option Noun)) => evalPairN op hin) lib poke)
 
-/-- **Clue registers**: on the path that runs, the clue register of each `%hdp` and `%hde` holds a value. -/
+/-- **Clue registers**: on the path that runs, the clue register of each `%hdp`, `%hde` and `%htp` holds a
+value. -/
 def CluePass (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (R : σ → Prop) : Prop :=
   Pass lib R (interpG (fun op hin (_ : Map (Option Noun)) => evalPairN op hin) lib poke)
     (interpF lib poke (fun _ => true))

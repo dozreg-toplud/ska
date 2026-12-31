@@ -31,10 +31,15 @@ what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
 hints, the count of the arguments of a call and of a `%meaf` frame of a
 trace.  That no assertion fires on the code of
-the compiler is the hypothesis `Top.PillChecks`, in two parts, neither of
-them proved.  `pair` and `clue` are about the hints on the path that runs
-(`proofs/Sound/Interpreter/ChecksParts.lean`).  Three assertions are proved
-and are no part of the hypothesis.  The code of a
+the compiler is the hypothesis `Top.PillChecks`, which has one part left,
+not proved: `pair`, that the hints pair up on the path that runs
+(`proofs/Sound/Interpreter/ChecksParts.lean`).  Four assertions are proved
+and are no part of the hypothesis.  The clue register of `%hdp`, `%hde` and
+`%htp` holds a value where it is read (`cluePass_pill`,
+`proofs/Link/State/ClueCore.lean`): the clue register is one of the real
+reads of its op, and every real read on every path from the entry of the
+code finds a value (`Opt.ReadsOK`, `proofs/Sound/Interpreter/ClueOf.lean`).
+The code of a
 poke passes `+eval-sane` (`saneCode_of`, `proofs/Link/State/SaneCore.lean`):
 the passes of the optimizer and `+switch-chains` keep the static invariant
 of the check (`proofs/Sound/Optimizer/SwitchSane.lean`).
