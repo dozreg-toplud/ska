@@ -2903,7 +2903,10 @@
     ==
   ::  +jet: arm .arm of .core run natively (%&), if its battery is that
   ::  of a first-order jet vere has and the core is registered there; if
-  ::  not (%|), the fuel left.  The core is then known, or the run fails:
+  ::  not (%|), the fuel left.  The jet is that of the path at which the
+  ::  core is registered, which need not be every path of its battery: a
+  ::  %fast hint may give the battery of one gate the name of another.
+  ::  The core is then known, or the run fails:
   ::  the jet is what runs for the arm, and it does not take every sample
   ::  the arm's Hoon returns on.  On a sample the arm does not take, or
   ::  with a product too large (+ev-safe), the run fails: the arm's Hoon
@@ -2936,15 +2939,22 @@
     ?@  k  [%& k]
     =/  cor=*  -.k
     =/  kst=ev-st  +.k
-    ?.  %+  lien  `(list path)`paz
-        |=  p=path
-        %+  lien  ~(tap in (~(get ju core.reg) p))
-        |=(t=sock (huge:so t [& cor]))
-      [%| fel.kst]
-    =/  nam=@  ?~(i.paz %$ i.i.paz)
+    ::  the paths at which the core itself is registered: the battery
+    ::  may be registered at others, with other cores around it
+    ::
+    =/  fit=(list path)
+      %+  skim  `(list path)`paz
+      |=  p=path
+      %+  lien  ~(tap in (~(get ju core.reg) p))
+      |=(t=sock (huge:so t [& cor]))
+    ?~  fit  [%| fel.kst]
+    ::  at two: their jets may differ, and the run does not choose
+    ::
+    ?^  t.fit  [%& fel.kst]
+    =/  nam=@  ?~(i.fit %$ i.i.fit)
     ?.  &(?=(^ cor) ?=(^ +.cor))  [%| fel.kst]
     ?.  (ev-safe nam -.+.cor)  [%& fel.kst]
-    =/  r=*  (call cor i.paz arm)
+    =/  r=*  (call cor i.fit arm)
     :+  %&  [%k r]
     kst(fel ?:((lth fel.kst ev-jet-cost) 0 (sub fel.kst ev-jet-cost)))
   ::  +call: arm .arm of the core .cor, which is registered at .p, where
