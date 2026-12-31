@@ -3895,17 +3895,6 @@
       ::
       ?:  |(?=(%void sock.prod.s) ?=(%void sock.prod.f))
         [[[%2 nomm.s nomm.f ~] [%void ~] |] gen]
-      ::  a formula that is a known atom is no formula: the call crashes, as
-      ::  in Nock, once its operands are computed.  The function requires
-      ::  that atom of its subject, as it requires the formula of a direct
-      ::  call: a subject with a formula there is another function's, with
-      ::  a call.  Else this one, which requires nothing where it found the
-      ::  atom, would be taken for every subject of its formula: [9 2 0 1]
-      ::  on a core whose battery is an atom, for every gate slammed after
-      ::
-      ?:  &(=(& cape.sock.prod.f) ?=(@ data.sock.prod.f))
-        =.  want.gen  (uni:ca want.gen (distribute & src.prod.f))
-        [[[%7 [nomm.s nomm.f] %0 0] [%void ~] |] gen]
       ::  Here we check that the mask is precisely %& instead of cheking with
       ::  +all:ca to prevent analyzing through Nock evals with consed up
       ::  formulas. This makes the set of all callable nouns finite,
