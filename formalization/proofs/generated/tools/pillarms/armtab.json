@@ -14445,91 +14445,31 @@
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$": {
+"s5/trim-trace-hints/$/^0/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$/^0/$": {
+"s5/trim-trace-hints/$/^0/$/^1/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$/^1/$": {
+"s5/trim-trace-hints/$/^0/$/^1/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$/^1/$/^0/$": {
+"s5/trim-trace-hints/$/^0/$/^2/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s5/trim-trace-hints/$/^1/$/^2/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^1/$/^2/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^1/$/^3/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^2/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^2/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^3/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^4/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^4/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^4/$/^1/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^5/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s5/trim-trace-hints/$/^5/$/^0/$": {
+"s5/trim-trace-hints/$/^0/$/^2/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -17937,18 +17877,6 @@
 "cax": 2732,
 "kind": "gate"
 },
-"s7/hint-dynamic-stop": {
-"abs": 130910,
-"bax": 222,
-"cax": 350,
-"kind": "gate"
-},
-"s7/hint-dynamic-stop/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
 "s7/hint-dynamic/$": {
 "abs": null,
 "bax": 1,
@@ -17962,6 +17890,30 @@
 "kind": "gate"
 },
 "s7/hint-static/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s7/hint-token": {
+"abs": 130910,
+"bax": 222,
+"cax": 350,
+"kind": "gate"
+},
+"s7/hint-token/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s7/hint-trace": {
+"abs": 1047530,
+"bax": 2026,
+"cax": 3050,
+"kind": "gate"
+},
+"s7/hint-trace/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -18076,9 +18028,9 @@
 "kind": "value"
 },
 "s7/map-regs": {
-"abs": 523765,
-"bax": 1013,
-"cax": 1525,
+"abs": 1047531,
+"bax": 2027,
+"cax": 3051,
 "kind": "gate"
 },
 "s7/map-regs/$": {
@@ -25302,82 +25254,32 @@
 "s5/trim-trace-hints/$/^0": {
 "abs": null,
 "hoon": false,
-"kind": "brts"
+"kind": "brhp"
 },
-"s5/trim-trace-hints/$/^1": {
+"s5/trim-trace-hints/$/^0/$/^0": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"
 },
-"s5/trim-trace-hints/$/^1/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^1/$/^1": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^1/$/^1/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^1/$/^2": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^1/$/^2/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^1/$/^3": {
+"s5/trim-trace-hints/$/^0/$/^1": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"
 },
-"s5/trim-trace-hints/$/^2": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^2/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^3": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s5/trim-trace-hints/$/^4": {
+"s5/trim-trace-hints/$/^0/$/^1/$/^0": {
 "abs": null,
 "hoon": false,
 "kind": "brhp"
 },
-"s5/trim-trace-hints/$/^4/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
-},
-"s5/trim-trace-hints/$/^4/$/^1": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
-},
-"s5/trim-trace-hints/$/^5": {
+"s5/trim-trace-hints/$/^0/$/^2": {
 "abs": null,
 "hoon": false,
 "kind": "brts"
 },
-"s5/trim-trace-hints/$/^5/$/^0": {
+"s5/trim-trace-hints/$/^0/$/^2/$/^0": {
 "abs": null,
 "hoon": false,
-"kind": "brts"
+"kind": "brhp"
 },
 "s6": {
 "abs": 255,
@@ -27189,12 +27091,17 @@
 "hoon": false,
 "kind": "gate"
 },
-"s7/hint-dynamic-stop": {
+"s7/hint-static": {
 "abs": null,
 "hoon": false,
 "kind": "gate"
 },
-"s7/hint-static": {
+"s7/hint-token": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s7/hint-trace": {
 "abs": null,
 "hoon": false,
 "kind": "gate"

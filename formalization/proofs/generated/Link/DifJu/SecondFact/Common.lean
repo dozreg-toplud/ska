@@ -38,7 +38,7 @@ open Nock SkaModel SkaModel.Comp Compiler
 abbrev S : Type := LS
 
 theorem formula0_fold : (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 2097151)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 254))) (C (A 0) (A 2)))))))) Pill.comp.hdefe7ce3038e)) (C (A 8) x298))) = formula0 := rfl
-theorem formula1_fold : (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 131071)))) (C (A 9) (C (A 687) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) Pill.comp.hc5808a113229)) (C (A 8) x300))) = formula1 := rfl
+theorem formula1_fold : (C (A 8) x301) = formula1 := rfl
 
 end Gen.DifJu
 end Link

@@ -79,7 +79,7 @@ theorem «s8/dif-ju/$/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : No
   «s8/dif-ju/$/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s8/dif-ju/$/$».row_at row1_checked gul t hx
 
 /-- the formula of row 1: s8/dif-ju/$/$ -/
-noncomputable def formula1 : Noun := (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 131071)))) (C (A 9) (C (A 687) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) Pill.comp.hc5808a113229)) (C (A 8) x300)))
+noncomputable def formula1 : Noun := (C (A 8) x301)
 
 @[link_gen] theorem bell1_formula : (bellAt store table 1).fol = formula1 := by kernel_rfl
 

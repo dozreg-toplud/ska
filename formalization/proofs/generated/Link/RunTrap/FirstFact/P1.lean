@@ -53,28 +53,28 @@ theorem «s6/compile-scc-in/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {
     minkR lib gul t x (store.env «s6/compile-scc-in/$».row.f) = nommG lib gul t x «s6/compile-scc-in/$».nomm :=
   «s6/compile-scc-in/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/compile-scc-in/$».row_at row9_checked gul t hx
 
-/-- the formula of row 103: s15/map/$/^0/$ -/
-noncomputable def formula103 : Noun := (C (A 8) (C (C (A 8) x563) Pill.comp.hbc3df32630ef))
+/-- the formula of row 103: s6/compile-scc-in/$/^7/$ -/
+noncomputable def formula103 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 536870911)))) Pill.nh34a9b962c44f)) (C (A 6) (C (C (A 0) (A 8)) x564))))))
 
 @[link_gen] theorem bell103_formula : (bellAt store table 103).fol = formula103 := by kernel_rfl
 
-/-- the formula of row 104: s6/compile-scc-in/$/^4/$ -/
-noncomputable def formula104 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) x561))
+/-- the formula of row 104: s15/by/tap -/
+noncomputable def formula104 : Noun := Pill.by.tap.arm
 
 @[link_gen] theorem bell104_formula : (bellAt store table 104).fol = formula104 := by kernel_rfl
 
 /-- the formula of row 105: None -/
-noncomputable def formula105 : Noun := Pill.ju.has.battery
+noncomputable def formula105 : Noun := Pill.by.run.battery
 
 @[link_gen] theorem bell105_formula : (bellAt store table 105).fol = formula105 := by kernel_rfl
 
-/-- the formula of row 106: s15/by/tap -/
-noncomputable def formula106 : Noun := Pill.by.tap.arm
+/-- the formula of row 106: None -/
+noncomputable def formula106 : Noun := Pill.ju.has.battery
 
 @[link_gen] theorem bell106_formula : (bellAt store table 106).fol = formula106 := by kernel_rfl
 
-/-- the formula of row 107: s15/turn/$ -/
-noncomputable def formula107 : Noun := Pill.turn.battery
+/-- the formula of row 107: None -/
+noncomputable def formula107 : Noun := Pill.by.gas.battery
 
 @[link_gen] theorem bell107_formula : (bellAt store table 107).fol = formula107 := by kernel_rfl
 
@@ -83,13 +83,13 @@ noncomputable def formula108 : Noun := Pill.ident_mold.battery
 
 @[link_gen] theorem bell108_formula : (bellAt store table 108).fol = formula108 := by kernel_rfl
 
-/-- the formula of row 109: s15/levy/$ -/
-noncomputable def formula109 : Noun := Pill.levy.battery
+/-- the formula of row 109: s15/map/$/^0/$ -/
+noncomputable def formula109 : Noun := (C (A 8) (C (C (A 8) x561) Pill.comp.hbc3df32630ef))
 
 @[link_gen] theorem bell109_formula : (bellAt store table 109).fol = formula109 := by kernel_rfl
 
-/-- the formula of row 110: None -/
-noncomputable def formula110 : Noun := Pill.by.rep.battery
+/-- the formula of row 110: s15/turn/$ -/
+noncomputable def formula110 : Noun := Pill.turn.battery
 
 @[link_gen] theorem bell110_formula : (bellAt store table 110).fol = formula110 := by kernel_rfl
 
@@ -98,23 +98,23 @@ noncomputable def formula111 : Noun := Pill.roll.battery
 
 @[link_gen] theorem bell111_formula : (bellAt store table 111).fol = formula111 := by kernel_rfl
 
-/-- the formula of row 112: s6/compile-scc-in/$/^3/$ -/
-noncomputable def formula112 : Noun := (C (A 8) (C (C (A 8) x554) (C (C (A 0) (A 4)) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 686) (C (A 10) (C (C (A 6) (C (A 0) (A 26))) (C (A 0) (A 2)))))))) Pill.comp.h864c8ffaa2dc))) (C (A 0) (A 5)))))))
+/-- the formula of row 112: s15/levy/$ -/
+noncomputable def formula112 : Noun := Pill.levy.battery
 
 @[link_gen] theorem bell112_formula : (bellAt store table 112).fol = formula112 := by kernel_rfl
 
-/-- the formula of row 113: None -/
-noncomputable def formula113 : Noun := Pill.by.run.battery
+/-- the formula of row 113: s6/compile-scc-in/$/^3/$ -/
+noncomputable def formula113 : Noun := (C (A 8) (C (C (A 8) x552) (C (C (A 0) (A 4)) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 686) (C (A 10) (C (C (A 6) (C (A 0) (A 26))) (C (A 0) (A 2)))))))) Pill.comp.h864c8ffaa2dc))) (C (A 0) (A 5)))))))
 
 @[link_gen] theorem bell113_formula : (bellAt store table 113).fol = formula113 := by kernel_rfl
 
-/-- the formula of row 114: None -/
-noncomputable def formula114 : Noun := Pill.by.gas.battery
+/-- the formula of row 114: s6/compile-scc-in/$/^4/$ -/
+noncomputable def formula114 : Noun := (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) x559))
 
 @[link_gen] theorem bell114_formula : (bellAt store table 114).fol = formula114 := by kernel_rfl
 
-/-- the formula of row 115: s6/compile-scc-in/$/^7/$ -/
-noncomputable def formula115 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 536870911)))) Pill.nh34a9b962c44f)) (C (A 6) (C (C (A 0) (A 8)) x566))))))
+/-- the formula of row 115: None -/
+noncomputable def formula115 : Noun := Pill.by.rep.battery
 
 @[link_gen] theorem bell115_formula : (bellAt store table 115).fol = formula115 := by kernel_rfl
 
@@ -169,7 +169,7 @@ noncomputable abbrev «s6/compile-unary/$».row : Row := row12
 theorem «s6/compile-unary/$».row_at : table.get 12 = some «s6/compile-unary/$».row := by kernel_rfl
 
 /-- The nomm of `s6/compile-unary/$`, as the dump has it. -/
-noncomputable def «s6/compile-unary/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n0 6) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n0 4094) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n7 (Nomm.n0 3) (Nomm.cons (Nomm.n1 (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1364) (C (A 0) (A 31)))) Pill.comp.h71fd9e0501bb)))) (C (A 7) (C (C (A 10) (C (C (A 1007) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) x571)))))))))) (Nomm.n0 1))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 185).fol) (some (Prod.mk (bellAt store table 185) (Prod.mk none Sock.dunno)))))))
+noncomputable def «s6/compile-unary/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n0 6) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n0 4094) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n7 (Nomm.n0 3) (Nomm.cons (Nomm.n1 (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 1364) (C (A 0) (A 31)))) Pill.comp.h71fd9e0501bb)))) (C (A 7) (C (C (A 10) (C (C (A 1007) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) x569)))))))))) (Nomm.n0 1))) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 185).fol) (some (Prod.mk (bellAt store table 185) (Prod.mk none Sock.dunno)))))))
 
 theorem «s6/compile-unary/$».nomm_eq : nommOf store table «s6/compile-unary/$».row.c = «s6/compile-unary/$».nomm := by kernel_rfl
 
@@ -179,7 +179,7 @@ theorem «s6/compile-unary/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x
   «s6/compile-unary/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/compile-unary/$».row_at row12_checked gul t hx
 
 /-- the formula of row 12: s6/compile-unary/$ -/
-noncomputable def formula12 : Noun := (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 0) (A 4094)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) x572))) (C (A 0) (A 2))))))))))
+noncomputable def formula12 : Noun := (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 0) (A 4094)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) x570))) (C (A 0) (A 2))))))))))
 
 @[link_gen] theorem bell12_formula : (bellAt store table 12).fol = formula12 := by kernel_rfl
 
@@ -224,7 +224,7 @@ theorem «s7/need/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} 
   «s7/need/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s7/need/$».row_at row14_checked gul t hx
 
 /-- the formula of row 14: s7/need/$ -/
-noncomputable def formula14 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C Pill.nh6820e7c569be (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 380) (C (A 0) (A 1)))))) Pill.comp.h71fd9e0501bb))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 12)))) x574))))) Pill.comp.hbc3df32630ef))
+noncomputable def formula14 : Noun := (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C Pill.nh6820e7c569be (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 380) (C (A 0) (A 1)))))) Pill.comp.h71fd9e0501bb))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 12)))) x572))))) Pill.comp.hbc3df32630ef))
 
 @[link_gen] theorem bell14_formula : (bellAt store table 14).fol = formula14 := by kernel_rfl
 
@@ -244,7 +244,7 @@ theorem «s7/lazy-way/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : No
   «s7/lazy-way/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s7/lazy-way/$».row_at row15_checked gul t hx
 
 /-- the formula of row 15: s7/lazy-way/$ -/
-noncomputable def formula15 : Noun := (C (A 8) (C (C (A 8) (C (C (A 7) x575) Pill.comp.hc5808a113229)) Pill.comp.hbc3df32630ef))
+noncomputable def formula15 : Noun := (C (A 8) (C (C (A 8) (C (C (A 7) x573) Pill.comp.hc5808a113229)) Pill.comp.hbc3df32630ef))
 
 @[link_gen] theorem bell15_formula : (bellAt store table 15).fol = formula15 := by kernel_rfl
 

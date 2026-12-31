@@ -100,7 +100,7 @@ theorem formula30_fold : (C (A 6) x708) = formula30 := rfl
 theorem formula31_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 8) Pill.comp.ha8231ca04e2b))) = formula31 := rfl
 theorem formula32_fold : (C (A 8) (C (C (A 9) (C (A 1500) (C (A 0) (A 262143)))) Pill.comp.h33e37faac32a)) = formula32 := rfl
 theorem formula33_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (C (A 0) (A 6)) (C (A 0) (A 4194302))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x709)))))) = formula33 := rfl
-theorem formula34_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 57343)))) (C (C (A 0) (A 30)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 382844) (C (A 0) (A 7)))) Pill.comp.h739c3c2c8e79)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) Pill.comp.ha22606e059ed)))))))) = formula34 := rfl
+theorem formula34_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 57343)))) (C (C (A 0) (A 30)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 382844) (C (A 0) (A 7)))) Pill.comp.h739c3c2c8e79)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) Pill.comp.habfc89fb8576)))))))) = formula34 := rfl
 theorem formula4_fold_nested : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) formula35)) = formula4 := rfl
 theorem formula14_fold_nested : (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) formula13) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula14 := rfl
 theorem formula21_fold_nested : (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) formula20) (C (A 0) (A 1))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 248)))) x679)))) = formula21 := rfl

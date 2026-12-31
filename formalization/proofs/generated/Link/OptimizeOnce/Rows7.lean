@@ -16,6 +16,27 @@ namespace Gen.OptimizeOnce
 
 open Nock
 
+theorem row77_claim_checked : rowCl (store.vars base) table fuel base row77 = true := by kernel_rfl
+theorem row77_sock_normal : rowU base row77 = true := by kernel_rfl
+
+theorem row78_claim_checked : rowCl (store.vars base) table fuel base row78 = true := by kernel_rfl
+theorem row78_sock_normal : rowU base row78 = true := by kernel_rfl
+
+theorem row79_claim_checked : rowCl (store.vars base) table fuel base row79 = true := by kernel_rfl
+theorem row79_sock_normal : rowU base row79 = true := by kernel_rfl
+
+theorem row80_claim_checked : rowCl (store.vars base) table fuel base row80 = true := by kernel_rfl
+theorem row80_sock_normal : rowU base row80 = true := by kernel_rfl
+
+theorem row81_claim_checked : rowCl (store.vars base) table fuel base row81 = true := by kernel_rfl
+theorem row81_sock_normal : rowU base row81 = true := by kernel_rfl
+
+theorem row82_claim_checked : rowCl (store.vars base) table fuel base row82 = true := by kernel_rfl
+theorem row82_sock_normal : rowU base row82 = true := by kernel_rfl
+
+theorem row83_claim_checked : rowCl (store.vars base) table fuel base row83 = true := by kernel_rfl
+theorem row83_sock_normal : rowU base row83 = true := by kernel_rfl
+
 theorem row84_claim_checked : rowCl (store.vars base) table fuel base row84 = true := by kernel_rfl
 theorem row84_sock_normal : rowU base row84 = true := by kernel_rfl
 
@@ -24,15 +45,6 @@ theorem row85_sock_normal : rowU base row85 = true := by kernel_rfl
 
 theorem row86_claim_checked : rowCl (store.vars base) table fuel base row86 = true := by kernel_rfl
 theorem row86_sock_normal : rowU base row86 = true := by kernel_rfl
-
-theorem row87_claim_checked : rowCl (store.vars base) table fuel base row87 = true := by kernel_rfl
-theorem row87_sock_normal : rowU base row87 = true := by kernel_rfl
-
-theorem row88_claim_checked : rowCl (store.vars base) table fuel base row88 = true := by kernel_rfl
-theorem row88_sock_normal : rowU base row88 = true := by kernel_rfl
-
-theorem row89_claim_checked : rowCl (store.vars base) table fuel base row89 = true := by kernel_rfl
-theorem row89_sock_normal : rowU base row89 = true := by kernel_rfl
 
 
 end Gen.OptimizeOnce
