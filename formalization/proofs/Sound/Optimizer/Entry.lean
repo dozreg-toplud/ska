@@ -292,8 +292,8 @@ theorem poleReads_sub {gul : Noun} {p : Pole} {k : Nat} (hk : k ∈ poleReads gu
   | mov => simp [poleReads] at hk
   | hsp => simp [poleReads] at hk
   | hse => simp [poleReads] at hk
-  | hdp => simp [poleReads] at hk
-  | hde => simp [poleReads] at hk
+  | hdp n q f => exact hk
+  | hde n q f => exact hk
   | hcp => simp [poleReads] at hk
   | hte => simp [poleReads] at hk
 

@@ -154,6 +154,8 @@ theorem poleReads_alias {gul : Noun} {op : Pole} {y : Nat} (h : y ∈ Path.poleR
   | lob p => exact akx_reads_none rfl h
   | equ l r => exact akx_reads_none rfl h
   | htp n p f => exact akx_reads_none rfl h
+  | hdp n p f => exact akx_reads_none rfl h
+  | hde n p f => exact akx_reads_none rfl h
   | hmp a v f => exact akx_reads_none rfl h
   | spy e p d =>
     simp only [Path.poleReads] at h

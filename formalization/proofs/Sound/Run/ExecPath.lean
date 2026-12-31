@@ -362,11 +362,10 @@ theorem execEntry_iff_path (st : σ) (vals : List Noun) (t : Trace) (r : Tone ×
 /-! ## Real reads -/
 
 variable (gul) in
-/-- The registers an op reads for real (`+read`, which fails on poison).  A
-`%mov` reads none (`+move` copies poison), nor do the ops without operands;
-`%htp` reads its register (`%hdp` and `%hde` read none), and `%spy`
-only with a scry gate. -/
-def poleReads : Pole → List Nat
+/-- The registers whose `+read` the plain executor does at an op (`execPole`): a register of this list that holds
+no value makes the op crash (`execPole_poison`).  A `%mov` reads none (`+move` copies poison), nor do the ops
+without operands; `%htp` reads its register, `%hdp` and `%hde` read none here, and `%spy` only with a scry gate. -/
+def execReads : Pole → List Nat
   | Pole.inc s _ => [s]
   | Pole.con h t _ => [h, t]
   | Pole.hed s _ => [s]
@@ -385,6 +384,37 @@ def poleReads : Pole → List Nat
   | Pole.csf _ s _ _ => [s]
   | Pole.csm _ s _ _ => [s]
   | _ => []
+
+variable (gul) in
+/-- The registers an op reads for real (`+read`, which fails on poison): `execReads`, and the token register of
+`%hdp` and of `%hde`.  The plain executor does not look the token up, but the interpreter with the assertions
+does (`evalPair` of `proofs/Sound/Interpreter/Checked.lean`), and the runtime reads it; so the statement that
+every real read finds a value (`ReadsOK`) is made for it too. -/
+def poleReads : Pole → List Nat
+  | Pole.inc s _ => [s]
+  | Pole.con h t _ => [h, t]
+  | Pole.hed s _ => [s]
+  | Pole.tal s _ => [s]
+  | Pole.cel p => [p]
+  | Pole.lob p => [p]
+  | Pole.equ l r => [l, r]
+  | Pole.htp _ p _ => [p]
+  | Pole.hdp _ p _ => [p]
+  | Pole.hde _ p _ => [p]
+  | Pole.hmp _ v _ => v
+  | Pole.spy e p _ => if gul = A 0 then [] else [e, p]
+  | Pole.nok u f _ => [u, f]
+  | Pole.cal _ v _ => v
+  | Pole.caf _ v _ _ => v
+  | Pole.cam _ v _ _ => v
+  | Pole.csl _ s _ => [s]
+  | Pole.csf _ s _ _ => [s]
+  | Pole.csm _ s _ _ => [s]
+  | _ => []
+
+/-- What the plain executor reads is a real read. -/
+theorem execReads_sub {gul : Noun} {p : Pole} {k : Nat} (hk : k ∈ execReads gul p) : k ∈ poleReads gul p := by
+  cases p <;> first | exact hk | (simp [execReads] at hk)
 
 /-- The registers a terminator reads for real.  A hop reads none: its
 arguments are moves (`+eval-pass`). -/
@@ -407,6 +437,19 @@ def ReadsAt (x : Cfg σ Map) (k : Nat) : Prop :=
   x.params = [] ∧ x.b.par = [] ∧
     ((∃ p rest, x.b.body = p :: rest ∧ k ∈ poleReads gul p) ∨ (x.b.body = [] ∧ k ∈ finReads x.b.fin))
 
+variable (gul) in
+/-- The next action of `x` reads `k` in the plain executor (`execReads`). -/
+def ReadsAtP (x : Cfg σ Map) (k : Nat) : Prop :=
+  x.params = [] ∧ x.b.par = [] ∧
+    ((∃ p rest, x.b.body = p :: rest ∧ k ∈ execReads gul p) ∨ (x.b.body = [] ∧ k ∈ finReads x.b.fin))
+
+theorem ReadsAtP.real {gul : Noun} {x : Cfg σ Map} {k : Nat} (h : ReadsAtP gul x k) : ReadsAt gul x k := by
+  obtain ⟨hp, hq, h⟩ := h
+  refine ⟨hp, hq, ?_⟩
+  rcases h with ⟨p, rest, hb, hk⟩ | h
+  · exact Or.inl ⟨p, rest, hb, execReads_sub hk⟩
+  · exact Or.inr h
+
 theorem mapM_read_none {k : Nat} {regs : Map (Option Noun)} (hr : read k regs = none) :
     ∀ v : List Nat, k ∈ v → v.mapM (read · regs) = none
   | [], hk => absurd hk List.not_mem_nil
@@ -418,8 +461,8 @@ theorem mapM_read_none {k : Nat} {regs : Map (Option Noun)} (hr : read k regs = 
       cases read a regs <;> simp
 
 theorem execPole_poison {k : Nat} {regs : Map (Option Noun)} {st : σ} {t : Trace} {p : Pole}
-    (hk : k ∈ poleReads gul p) (hr : read k regs = none) : execPole lib O gul st p regs t = none := by
-  cases p <;> simp only [poleReads, List.mem_cons, List.not_mem_nil, or_false] at hk
+    (hk : k ∈ execReads gul p) (hr : read k regs = none) : execPole lib O gul st p regs t = none := by
+  cases p <;> simp only [execReads, List.mem_cons, List.not_mem_nil, or_false] at hk
   case spy e q d =>
     split at hk
     · simp at hk
@@ -432,7 +475,7 @@ theorem execPole_poison {k : Nat} {regs : Map (Option Noun)} {st : σ} {t : Trac
     | (simp [execPole, localPole, mapM_read_none hr _ hk]; done)
 
 /-- **A real read of a poisoned (or missing) register crashes the run.** -/
-theorem run_poison {x : Cfg σ Map} {k : Nat} (hk : ReadsAt gul x k) (hr : read k x.regs = none) :
+theorem run_poison {x : Cfg σ Map} {k : Nat} (hk : ReadsAtP gul x k) (hr : read k x.regs = none) :
     run lib O c gul x = none := by
   obtain ⟨lab, ⟨par, body, fin⟩, params, regs, t, st⟩ := x
   obtain ⟨hp, hq, hk⟩ := hk

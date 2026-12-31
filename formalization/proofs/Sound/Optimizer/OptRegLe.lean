@@ -93,7 +93,7 @@ def LLe : Option (Tone × Map (Option Noun) × Trace) → Option (Tone × Map (O
   | _, _ => False
 
 theorem localPole_le (lib : Lib) (gul : Noun) (p : Pole) {R R' : Map (Option Noun)} (t : Trace)
-    (h : RegLe R R') (hr : ∀ k ∈ poleReads gul p, ∃ v, read k R = some v) :
+    (h : RegLe R R') (hr : ∀ k ∈ execReads gul p, ∃ v, read k R = some v) :
     LLe (localPole lib gul p R t) (localPole lib gul p R' t) := by
   cases p with
   | imm n d => simpa [localPole, LLe] using h.store d n
@@ -103,35 +103,35 @@ theorem localPole_le (lib : Lib) (gul : Noun) (p : Pole) {R R' : Map (Option Nou
     · rw [e]; cases HoonMap.get R s <;> simp [LLe, h.put]
     · rw [e, e']; simp [LLe, h.put_poison]
   | inc s d =>
-    simp only [localPole, h.rd_eq (hr s (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr s (by simp [execReads]))]
     cases e : read s R with
     | none => simp [LLe]
     | some v => cases v <;> simp [LLe, h, h.store]
   | con a b d =>
-    simp only [localPole, h.rd_eq (hr a (by simp [poleReads])), h.rd_eq (hr b (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr a (by simp [execReads])), h.rd_eq (hr b (by simp [execReads]))]
     cases read a R <;> cases read b R <;> simp [LLe, h.store]
   | hed s d =>
-    simp only [localPole, h.rd_eq (hr s (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr s (by simp [execReads]))]
     cases e : read s R with
     | none => simp [LLe]
     | some v => cases v <;> simp [LLe, h.store]
   | tal s d =>
-    simp only [localPole, h.rd_eq (hr s (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr s (by simp [execReads]))]
     cases e : read s R with
     | none => simp [LLe]
     | some v => cases v <;> simp [LLe, h.store]
   | cel q =>
-    simp only [localPole, h.rd_eq (hr q (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr q (by simp [execReads]))]
     cases e : read q R with
     | none => simp [LLe]
     | some v => cases v <;> simp [LLe, h]
   | lob q =>
-    simp only [localPole, h.rd_eq (hr q (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr q (by simp [execReads]))]
     cases e : read q R with
     | none => simp [LLe]
     | some v => by_cases hv : v = A 0 ∨ v = A 1 <;> simp [LLe, h, hv]
   | equ a b =>
-    simp only [localPole, h.rd_eq (hr a (by simp [poleReads])), h.rd_eq (hr b (by simp [poleReads]))]
+    simp only [localPole, h.rd_eq (hr a (by simp [execReads])), h.rd_eq (hr b (by simp [execReads]))]
     cases read a R <;> cases read b R <;> simp [LLe, h]
   | hsp n f => simp [localPole, LLe, h]
   | hse n f => simp [localPole, LLe, h]
@@ -139,10 +139,10 @@ theorem localPole_le (lib : Lib) (gul : Noun) (p : Pole) {R R' : Map (Option Nou
   | hde n q f => simp [localPole, LLe, h]
   | htp n q f =>
     simp only [localPole]
-    rw [h.rd_eq (hr q (by simp [poleReads]))]
+    rw [h.rd_eq (hr q (by simp [execReads]))]
     cases read q R <;> simp [LLe, h]
   | hmp a v f =>
-    simp only [localPole, h.mapM v (fun k hk => hr k (by simpa [poleReads] using hk))]
+    simp only [localPole, h.mapM v (fun k hk => hr k (by simpa [execReads] using hk))]
     cases v.mapM (read · R) <;> simp [LLe, h]
   | hcp n f => simp [localPole, LLe, h]
   | hte =>
@@ -153,7 +153,7 @@ theorem localPole_le (lib : Lib) (gul : Noun) (p : Pole) {R R' : Map (Option Nou
     split
     · simp [LLe, h]
     · rename_i hg
-      rw [h.rd_eq (hr e (by simp [poleReads, hg])), h.rd_eq (hr q (by simp [poleReads, hg]))]
+      rw [h.rd_eq (hr e (by simp [execReads, hg])), h.rd_eq (hr q (by simp [execReads, hg]))]
       cases read e R <;> cases read q R <;> simp only [Option.bind_none, Option.bind_some, LLe]
       rename_i ref pax
       cases lib.slam gul (C ref pax) <;> simp only [Option.bind_none, Option.bind_some, LLe]
@@ -175,7 +175,7 @@ theorem afterCall_le (st : σ) {R R' : Map (Option Noun)} (t : Trace) (d : Nat) 
 
 /-- **An op whose real reads read values in `R` does the same on `R'`.** -/
 theorem execPole_le (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (p : Pole) {R R' : Map (Option Noun)}
-    (t : Trace) (h : RegLe R R') (hr : ∀ k ∈ poleReads gul p, ∃ v, read k R = some v) :
+    (t : Trace) (h : RegLe R R') (hr : ∀ k ∈ execReads gul p, ∃ v, read k R = some v) :
     PLe (execPole lib O gul st p R t) (execPole lib O gul st p R' t) := by
   have hloc : PLe ((localPole lib gul p R t).map fun (ton, regs', trace') => (ton, regs', trace', st))
       ((localPole lib gul p R' t).map fun (ton, regs', trace') => (ton, regs', trace', st)) := by
@@ -206,23 +206,23 @@ theorem execPole_le (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (p : Pole
     exact afterCall_le _ t d h _
   cases p with
   | nok u f d =>
-    simp only [execPole, h.rd_eq (hr u (by simp [poleReads])), h.rd_eq (hr f (by simp [poleReads]))]
+    simp only [execPole, h.rd_eq (hr u (by simp [execReads])), h.rd_eq (hr f (by simp [execReads]))]
     cases read u R <;> cases read f R <;> simp only [Option.bind_none, Option.bind_some, PLe]
     rename_i vu vf
     cases O.nok st vu vf gul <;> simp only [Option.bind_none, Option.bind_some, PLe]
     rename_i r; obtain ⟨ton, st'⟩ := r
     cases ton <;> simp [PLe, h, h.store]
-  | cal a v d => exact call v a false d (fun k hk => hr k (by simpa [poleReads] using hk))
-  | caf a v d n => exact call v a false d (fun k hk => hr k (by simpa [poleReads] using hk))
-  | cam a v d k => exact call v a false d (fun k hk => hr k (by simpa [poleReads] using hk))
-  | csl a s d => exact call1 s a d (hr s (by simp [poleReads]))
-  | csf a s d n => exact call1 s a d (hr s (by simp [poleReads]))
-  | csm a s d k => exact call1 s a d (hr s (by simp [poleReads]))
+  | cal a v d => exact call v a false d (fun k hk => hr k (by simpa [execReads] using hk))
+  | caf a v d n => exact call v a false d (fun k hk => hr k (by simpa [execReads] using hk))
+  | cam a v d k => exact call v a false d (fun k hk => hr k (by simpa [execReads] using hk))
+  | csl a s d => exact call1 s a d (hr s (by simp [execReads]))
+  | csf a s d n => exact call1 s a d (hr s (by simp [execReads]))
+  | csm a s d k => exact call1 s a d (hr s (by simp [execReads]))
   | _ => exact hloc
 
 /-- An op that does not crash read values for real. -/
 theorem execPole_reads {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {p : Pole} {R : Map (Option Noun)}
-    {t : Trace} (h : (execPole lib O gul st p R t).isSome) : ∀ k ∈ poleReads gul p, ∃ v, read k R = some v := by
+    {t : Trace} (h : (execPole lib O gul st p R t).isSome) : ∀ k ∈ execReads gul p, ∃ v, read k R = some v := by
   intro k hk
   cases e : read k R with
   | some v => exact ⟨v, rfl⟩
@@ -348,7 +348,7 @@ variable {lib : Lib} {O : Oracle σ} {gul : Noun}
 
 /-- An end that returns read values for real. -/
 theorem endOf_reads {x : Cfg σ Map} {r : Tone × σ} (h : endOf lib O gul x = some r) :
-    ∀ k, ReadsAt gul x k → ∃ v, read k x.regs = some v := by
+    ∀ k, ReadsAtP gul x k → ∃ v, read k x.regs = some v := by
   intro k hk
   cases e : read k x.regs with
   | some v => exact ⟨v, rfl⟩
@@ -358,7 +358,7 @@ theorem endOf_reads {x : Cfg σ Map} {r : Tone × σ} (h : endOf lib O gul x = s
 
 /-- **An end whose real reads read values is the same on related registers**,
 when the next action is the same. -/
-theorem endOf_le {x x' : Cfg σ Map} (h : RegLe x.regs x'.regs) (hr : ∀ k, ReadsAt gul x k → ∃ v, read k x.regs = some v)
+theorem endOf_le {x x' : Cfg σ Map} (h : RegLe x.regs x'.regs) (hr : ∀ k, ReadsAtP gul x k → ∃ v, read k x.regs = some v)
     (hp : x'.params = x.params) (hq : x'.b.par = x.b.par) (ht : x'.t = x.t) (hs : x'.st = x.st)
     (hb : (x.b.body = [] ∧ x'.b.body = [] ∧ x'.b.fin = x.b.fin) ∨
       ∃ p rest rest', x.b.body = p :: rest ∧ x'.b.body = p :: rest') :
