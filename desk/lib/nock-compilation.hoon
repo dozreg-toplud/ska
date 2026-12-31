@@ -2908,8 +2908,13 @@
 ::
 |%
 +$  hint-static  ?(%bout %xray)
-+$  hint-dynamic  ?(%bout %xray %spin %jinx %live hint-dynamic-stop)
-+$  hint-dynamic-stop  ?(%hunk %hand %lose %mean %spot %slog)
+::  A dynamic hint that only keeps a frame on the trace stack, and one that
+::  does anything else: the runtime keeps a token from the prologue of the
+::  latter to its epilogue
+::
++$  hint-trace  ?(%hunk %hand %lose %mean %spot)
++$  hint-token  ?(%bout %xray %spin %jinx %live %slog)
++$  hint-dynamic  ?(hint-token hint-trace)
 ::  Data requirement of a computation. %both means both the root noun and some
 ::  of its descendants.
 ::  Normalizations:         [[%none ~] [%none ~]] --> [%none ~]
@@ -3105,7 +3110,7 @@
       last=@uwoo
       pro=@uvre
       out=@uwoo
-      aux=$@(~ [epil=@uwoo body=*])
+      aux=(unit *)
       key=(unit *)
       req=(list [src=@uvre ned=need at=@ pre=@])
   ==
@@ -3149,12 +3154,12 @@
       [%equ l=@uvre r=@uvre]                      ::  =(l r) for the sideeffect
       [%hsp n=hint-static f=*]                    ::  prologue of a static hint
       [%hse n=hint-static f=*]                    ::  epilogue of a static hint
-      [%hdp n=hint-dynamic p=@uvre f=*]           ::  prologue of a dynamic hint
-      [%hde n=hint-dynamic p=@uvre f=*]           ::  epilogue of a dynamic hint
+      [%hdp n=hint-token p=@uvre f=*]             ::  prologue of a dynamic hint
+      [%hde n=hint-token p=@uvre f=*]             ::  epilogue of a dynamic hint
+      [%htp n=hint-trace p=@uvre f=*]             ::  push [n p] on the trace
       [%hmp a=bell v=(list @uvre) f=*]            ::  push deferred %mean: a(v)
-      [%hme a=bell v=(list @uvre) f=*]            ::  pop it
       [%hcp n=* f=*]                              ::  push %mean of product n
-      [%hce n=* f=*]                              ::  pop it
+      [%hte ~]                                    ::  pop the trace
       [%spy e=@uvre p=@uvre d=@uvre]              ::  .^(e p) -> d
       [%nok u=@uvre f=@uvre d=@uvre]              ::  .*(u f) -> d
       [%cal a=bell v=(list @uvre) d=@uvre]        ::  a(v) -> d
@@ -3167,7 +3172,7 @@
 ::  Tags of the ops that cannot crash
 ::
 +$  pole-not-crashing
-  ?(%imm %mov %con %hed %tal %hsp %hse %hdp %hde %hmp %hme %hcp %hce %equ)
+  ?(%imm %mov %con %hed %tal %hsp %hse %hdp %hde %htp %hmp %hcp %hte %equ)
 ::  Control-flow ops
 ::
 +$  termin
@@ -3204,10 +3209,10 @@
     %hse  ~
     %hdp  ~
     %hde  ~
+    %htp  ~
     %hmp  ~
-    %hme  ~
     %hcp  ~
-    %hce  ~
+    %hte  ~
     %spy  ~
     %nok  ~
     %cal  ~
@@ -3234,10 +3239,10 @@
     %hse  ~
     %hdp  ~[p]:op
     %hde  ~[p]:op
+    %htp  ~[p]:op
     %hmp  v.op
-    %hme  v.op
     %hcp  ~
-    %hce  ~
+    %hte  ~
     %spy  ~[e p d]:op
     %nok  ~[u f d]:op
     %cal  [d v]:op
@@ -3307,10 +3312,10 @@
       %hse  op
       %hdp  op(p (ren p.op))
       %hde  op(p (ren p.op))
+      %htp  op(p (ren p.op))
       %hmp  op(v (turn v.op ren))
-      %hme  op(v (turn v.op ren))
       %hcp  op
-      %hce  op
+      %hte  op
       %spy  op(e (ren e.op), p (ren p.op), d (ren d.op))
       %nok  op(u (ren u.op), f (ren f.op), d (ren d.op))
       %cal  op(v (turn v.op ren), d (ren d.op))
@@ -4376,11 +4381,15 @@
       =^  nex      gen  simple-next
       =^  nex=next  gen  (past-if nex q.nomm region)
       =^  toke     gen  re
-      =^  epil     gen  (emit ~ ~[hde+[p.p.nomm toke body.nomm]] %hop then.nex)
+      =/  [prol-op=pole epil-op=pole]
+        ?:  ?=(hint-trace p.p.nomm)
+          [[%htp p.p.nomm toke body.nomm] [%hte ~]]
+        [[%hdp p.p.nomm toke body.nomm] [%hde p.p.nomm toke body.nomm]]
+      ::
+      =^  epil     gen  (emit ~ ~[epil-op] %hop then.nex)
       =^  nex-fol1  gen  $(nomm q.nomm, goal nex(then [~ epil]))
       =^  nex-fol2=next  gen  (lazy-bound nex-fol1 region)
-      =^  prol  gen
-        (emit ~ ~[hdp+[p.p.nomm toke body.nomm]] %hop then.nex-fol2)
+      =^  prol  gen  (emit ~ ~[prol-op] %hop then.nex-fol2)
       ::
       =^  nex-toke  gen
         $(nomm q.p.nomm, goal [%next (lazy-from-reg toke) ~ prol])
@@ -4404,8 +4413,8 @@
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
       =/  sub-v=(list @uvre)  (flatten-need sub-ned)
       =/  [prol-op=pole epil-op=pole]
-        ?^  konst  [[%hcp u.konst body.nomm] [%hce u.konst body.nomm]]
-        [[%hmp b.nomm sub-v body.nomm] [%hme b.nomm sub-v body.nomm]]
+        ?^  konst  [[%hcp u.konst body.nomm] [%hte ~]]
+        [[%hmp b.nomm sub-v body.nomm] [%hte ~]]
       ::
       =^  nex   gen  simple-next
       =^  nex=next  gen  (past-if nex q.nomm region)
@@ -4422,7 +4431,7 @@
         =.  gen
           %:  soft-new
             prol  %mean  b.nomm  ~  sub-ned  [%none ~]  *@uvre
-            there.then.nex-fol2  [epil body.nomm]  ~
+            there.then.nex-fol2  `body.nomm  ~
           ==
         (soft-bond nex-arg region)
       ::
@@ -5343,7 +5352,7 @@
             sur=need-ordered
             pro=@uvre
             out=@uwoo
-            aux=$@(~ [epil=@uwoo body=*])
+            aux=(unit *)
             key=(unit *)
         ==
     ^+  gen
@@ -5642,36 +5651,17 @@
       (soft-cons ned.s tom kno)
     ::  A trap whose arm lacks a part is pushed as the plain interpreter
     ::  pushes it: the trap itself, which is the subject of its arm, for
-    ::  the renderer to run.  The epilogue of that frame is another: it
-    ::  takes its pick by the flag.
+    ::  the renderer to run.  Its frame is ended as the frame of the plain
+    ::  way is: by the one epilogue of the hint
     ::
     ?:  ?=(%mean kin.s)
       ?>  ?=(^ aux.s)
-      =/  [epil=@uwoo body=*]  aux.s
-      =^  rum  gen  re
-      =^  join=@uwoo  gen  (emit ~[rum] ~ %hop ~ out.s)
       =^  fail=@uwoo  gen
-        %^  emit  ~
-          (snoc kon `pole`[%hdp %mean rub body])
-        [%hop ~[`rub] join]
+        (emit ~ (snoc kon `pole`[%htp %mean rub u.aux.s]) %hop ~ out.s)
       ::  the nouns that are walked, first
       ::
       =^  fail=@uwoo  gen  (soft-walks wal fail)
-      =/  pla=blob  (~(got by blocks.gen) plain.s)
-      ?>  ?=([~ * %hop ~ *] pla)
-      =.  gen  (emir plain.s ~ body.pla %hop ~[~] join)
-      =^  f=@uvre  gen  (flag(gen gen) fail)
-      =/  epi=blob  (~(got by blocks.gen) epil)
-      ?>  ?=([~ * %hop *] epi)
-      ::  the ops in front of the pop are the goal's: they stay in the
-      ::  epilogue block, in front of the test of the flag, and the two
-      ::  copies hold the pop alone (so no register is defined twice)
-      ::
-      ?>  ?=([%hme *] (rear `(list pole)`body.epi))
-      =^  epa=@uwoo  gen  (emit ~ [(rear `(list pole)`body.epi)]~ fin.epi)
-      =^  epb=@uwoo  gen  (emit ~ [%hde %mean rum body]~ fin.epi)
-      ::
-      (emir epil ~ (snip `(list pole)`body.epi) %brz f ~^epa ~^epb)
+      +:(flag(gen gen) fail)
     ::  the call of the subject version
     ::
     =^  pes=@uwoo  gen
@@ -7433,16 +7423,16 @@
         =^  p1  gen  (rer p.op)
         [op(p p1) gen]
       ::
+          %htp
+        =^  p1  gen  (rer p.op)
+        [op(p p1) gen]
+      ::
           %hmp
         =^  v1  gen  (rewrite-par v.op)
         [op(v v1) gen]
       ::
-          %hme
-        =^  v1  gen  (rewrite-par v.op)
-        [op(v v1) gen]
-      ::
           %hcp  [op gen]
-          %hce  [op gen]
+          %hte  [op gen]
       ::
           %spy
         =^  e1  gen  (rer e.op)
@@ -9018,16 +9008,17 @@
       =/  arg  (rn p.op)
       [[[%hde n.op arg f.op] body-new] gen]
     ::
+        %htp
+      =/  arg  (rn p.op)
+      [[[%htp n.op arg f.op] body-new] gen]
+    ::
         %hmp
       [[[%hmp a.op (turn v.op rn) f.op] body-new] gen]
-    ::
-        %hme
-      [[[%hme a.op (turn v.op rn) f.op] body-new] gen]
     ::
         %hcp
       [[op body-new] gen]
     ::
-        %hce
+        %hte
       [[op body-new] gen]
     ::
         %spy
@@ -9363,147 +9354,81 @@
 ::
 ++  trim-trace-hints
   ~%  %trim-trace-hints  ..ride  ~
-  |=  [blocks=(map @uwoo blob) topo=(list @uwoo) rev=(jar @uwoo @uwoo)]
+  |=  [blocks=(map @uwoo blob) topo=(list @uwoo)]
   ^+  blocks
-  ::  a trace hint: %spot/%mean with its clue register, a deferred %mean
-  ::  with the arm and its arguments, or a constant %mean. The hinted formula
-  ::  tells nested hints with the same arguments or constant apart: the
-  ::  outer one contains the inner one
+  ::  A frame of the trace is named by the op that pushes it: the block of
+  ::  the op and its place in the body.  The walk is in topological order.
+  ::  It carries the frames open at the start of each block, innermost
+  ::  first, the frames that stay, and for every pop the frame it ends.
+  ::  A frame stays if its hint is no %spot or %mean, or if it is open at
+  ::  an op that could crash, or at a terminator that could crash or leave
+  ::  the function: the stack trace would change without it
   ::
-  =*  key
-    ^:  $%  [%clue hint=?(%spot %mean) reg=@uvre]
-            [%defer a=bell v=(list @uvre) f=*]
-            [%konst n=* f=*]
-        ==
-  ::  the key of a trace hint op, and whether it opens the hint
-  ::
-  =/  trace
-    |=  op=pole
-    ^-  (unit [open=? =key])
-    ?+  op  ~
-      [%hdp ?(%spot %mean) *]  `[& %clue n.op p.op]
-      [%hde ?(%spot %mean) *]  `[| %clue n.op p.op]
-      [%hmp *]                 `[& %defer a.op v.op f.op]
-      [%hme *]                 `[| %defer a.op v.op f.op]
-      [%hcp *]                 `[& %konst n.op f.op]
-      [%hce *]                 `[| %konst n.op f.op]
-    ==
-  ::  Walk in topological order carrying the hints that are open: prologue
-  ::  passed, epilogue not reached yet. A hint open at an op that could crash,
-  ::  or at a terminator that could crash or leave the function, is unsafe to
-  ::  drop since the stack trace would change.
-  ::
-  =/  unsafe=(set key)
-    ::  the open hints are counted: two nested hints can have one key (the
-    ::  same clue register after +alias), and the epilogue of the inner one
-    ::  must not close the outer one
-    ::
-    =|  [unsafe=(set key) out=(map @uwoo (map key @ud))]
-    |-  ^-  (set key)
-    ?~  topo  unsafe
-    =/  b  (~(got by blocks) i.topo)
-    =/  pre=(list (map key @ud))
-      %+  turn  (~(get ja rev) i.topo)
-      |=(p=@uwoo (~(gut by out) p *(map key @ud)))
-    =/  open=(map key @ud)
-      %+  roll  pre
-      |=  [m=(map key @ud) acc=(map key @ud)]
-      %-  (~(uno by acc) m)
-      |=([k=key v=@ud w=@ud] (max v w))
-    ::  a hint that is open on one way into the block and not on another,
-    ::  or another number of times: which frame is on top here is not
-    ::  known statically (the join of a deferred %mean, +soft-emit:comp),
-    ::  so its prologues and epilogues stay
-    ::
-    =.  unsafe
-      %-  ~(rep by open)
-      |=  [[k=key n=@ud] acc=_unsafe]
-      ?:  (levy pre |=(m=(map key @ud) =(n (~(gut by m) k 0))))  acc
-      (~(put in acc) k)
-    ::
-    =/  body  body.b
-    |-  ^-  (set key)
-    ?^  body
-      =/  op  i.body
-      ?^  hint=(trace op)
-        =/  n=@ud  (~(gut by open) key.u.hint 0)
-        ?:  open.u.hint  $(body t.body, open (~(put by open) key.u.hint +(n)))
-        ::  an epilogue of a hint that is not open here ends the frame of a
-        ::  prologue with another key
+  =*  site  ,[o=@uwoo i=@ud]
+  =/  stk=(map @uwoo (list site))
+    (~(put by *(map @uwoo (list site))) 0w0 ~)
+  =|  [keep=(set site) ends=(map site site)]
+  =/  walk=(list @uwoo)  topo
+  |-  ^+  blocks
+  ?^  walk
+    ?~  top=(~(get by stk) i.walk)  $(walk t.walk)
+    =/  b=blob  (~(got by blocks) i.walk)
+    =/  end=(unit [g=(list site) keep=(set site) ends=(map site site)])
+      =/  [i=@ud g=(list site) body=(list pole)]  [0 u.top body.b]
+      |-  ^-  (unit [(list site) (set site) (map site site)])
+      ?~  body  `[g keep ends]
+      =/  at=site  [i.walk i]
+      ?:  ?=(?(%htp %hmp %hcp) -.i.body)
+        =?  keep  &(?=(%htp -.i.body) !?=(?(%spot %mean) n.i.body))
+          (~(put in keep) at)
+        $(body t.body, i +(i), g [at g])
+      ?:  ?=(%hte -.i.body)
+        ::  a pop of a frame that is not this function's: nothing goes
         ::
-        =?  unsafe  =(0 n)  (~(put in unsafe) key.u.hint)
-        ?:  (lte n 1)  $(body t.body, open (~(del by open) key.u.hint))
-        $(body t.body, open (~(put by open) key.u.hint (dec n)))
-      ?:  ?=(pole-not-crashing -.op)  $(body t.body)
-      $(body t.body, unsafe (~(uni in unsafe) ~(key by open)))
-    =?  unsafe  !?=(?(%clq %eqq %brz %hop) -.fin.b)
-      (~(uni in unsafe) ~(key by open))
-    ^$(topo t.topo, out (~(put by out) i.topo open))
-  ::
-  ::  An epilogue that no prologue has the key of stays: that of a trap
-  ::  pushed whole where a part of its arm is not there, which ends the
-  ::  frame of a prologue with another register (+soft-emit:comp)
-  ::
-  =/  opened=(set key)
-    %-  ~(rep by blocks)
-    |=  [[* b=blob] acc=(set key)]
-    %+  roll  body.b
-    |=  [op=pole acc=_acc]
-    ?~  hint=(trace op)  acc
-    ?.  open.u.hint  acc
-    (~(put in acc) key.u.hint)
-  ::  the hints that go, by key
-  ::
-  =/  drop
-    |=  k=key
-    &(!(~(has in unsafe) k) (~(has in opened) k))
-  ::  The counts of the walk do not say which frame an epilogue ends. So the
-  ::  frames open at the start of each block are followed once more, in the
-  ::  order of the walk: a hint that goes by its key, any other frame as ~.
-  ::  An epilogue must find its own frame on top, and every way into a block
-  ::  must bring the same frames. Otherwise a hint that goes could end the
-  ::  frame of one that stays, and nothing is dropped
-  ::
-  =/  nested=?
-    =/  stk=(map @uwoo (list (unit key)))
-      (~(put by *(map @uwoo (list (unit key)))) 0w0 ~)
-    |-  ^-  ?
-    ?~  topo  &
-    ?~  top=(~(get by stk) i.topo)  $(topo t.topo)
-    ?~  b=(~(get by blocks) i.topo)  |
-    =/  end=(unit (list (unit key)))
-      =/  [g=(list (unit key)) body=(list pole)]  [u.top body.u.b]
-      |-  ^-  (unit (list (unit key)))
-      ?~  body  `g
-      =/  frame=(unit [open=? k=(unit key)])
-        ?^  hint=(trace i.body)
-          `[open.u.hint ?:((drop key.u.hint) `key.u.hint ~)]
-        ?+  i.body  ~
-          [%hdp ?(%hunk %hand %lose) *]  `[& ~]
-          [%hde ?(%hunk %hand %lose) *]  `[| ~]
-        ==
-      ?~  frame  $(body t.body)
-      ?:  open.u.frame  $(body t.body, g [k.u.frame g])
-      ?.  &(?=(^ g) =(i.g k.u.frame))  ~
-      $(body t.body, g t.g)
-    ?~  end  |
-    =/  jumps=(list jmp)  (get-jmps fin.u.b)
-    |-  ^-  ?
-    ?~  jumps  ^$(topo t.topo, stk stk)
+        ?~  g  ~
+        $(body t.body, i +(i), g t.g, ends (~(put by ends) at i.g))
+      ?:  ?=(pole-not-crashing -.i.body)  $(body t.body, i +(i))
+      $(body t.body, i +(i), keep (~(gas in keep) g))
+    ?~  end  blocks
+    =/  g=(list site)  g.u.end
+    =.  keep  keep.u.end
+    =.  ends  ends.u.end
+    =?  keep  !?=(?(%clq %eqq %brz %hop) -.fin.b)  (~(gas in keep) g)
+    ::  Every way into a block must bring as many frames, or nothing goes.
+    ::  Where two ways bring another frame at one depth, a pop ends either
+    ::  of them, and both stay (the trap pushed whole, +soft-bond:comp)
+    ::
+    =/  jumps=(list jmp)  (get-jmps fin.b)
+    |-  ^+  blocks
+    ?~  jumps  ^$(walk t.walk, stk stk, keep keep, ends ends)
     ?~  had=(~(get by stk) there.i.jumps)
-      $(jumps t.jumps, stk (~(put by stk) there.i.jumps u.end))
-    ?.  =(u.had u.end)  |
+      $(jumps t.jumps, stk (~(put by stk) there.i.jumps g))
+    ?.  =((lent u.had) (lent g))  blocks
+    =.  keep
+      =/  [a=(list site) c=(list site)]  [u.had g]
+      |-  ^+  keep
+      ?~  a  keep
+      ?>  ?=(^ c)
+      =?  keep  !=(i.a i.c)  (~(gas in keep) ~[i.a i.c])
+      $(a t.a, c t.c)
     $(jumps t.jumps)
-  ?.  nested  blocks
+  ::  the ops of the frames that go, in the blocks that the walk reached
   ::
-  %-  ~(run by blocks)
-  |=  b=blob
-  %_    b
+  %-  ~(urn by blocks)
+  |=  [o=@uwoo b=blob]
+  ?.  (~(has by stk) o)  b
+  =/  [i=@ud ops=(list pole)]  [0 body.b]
+  %=    b
       body
-    %+  skip  body.b
-    |=  op=pole
-    ?~  hint=(trace op)  |
-    (drop key.u.hint)
+    |-  ^-  (list pole)
+    ?~  ops  ~
+    =/  rest=(list pole)  $(ops t.ops, i +(i))
+    ?:  ?+  -.i.ops  |
+          ?(%htp %hmp %hcp)  !(~(has in keep) [o i])
+          %hte  ?~(e=(~(get by ends) [o i]) | !(~(has in keep) u.e))
+        ==
+      rest
+    [i.ops rest]
   ==
 ::
 ++  remove-useless-branching
@@ -9933,7 +9858,7 @@
   ::  Trimming hints can leave their token registers dead, so dead code goes
   ::  after it
   ::
-  =.  blocks.s  (trim-trace-hints blocks.s topo rev)
+  =.  blocks.s  (trim-trace-hints blocks.s topo)
   =.  blocks.s  (remove-dead-code blocks.s (flop topo))
   ::  Another round is needed only if +alias folded a branch or dropped a
   ::  block, or if the structure can be cleaned up further after the op
@@ -10255,7 +10180,7 @@
   ?>  (eval-sane s)
   ::  the hints open in this activation, innermost first
   ::
-  =|  hin=(list [k=?(%s %d %m %c) n=@])
+  =|  hin=(list [k=?(%s %d %t) n=@])
   |-  ^-  [tone _cor]
   ?:  |(?=(^ params) ?=(^ par.b))
     $(regs.gen (eval-pass params par.b regs.gen), params ~, par.b ~)
@@ -10398,28 +10323,24 @@
     fine
   ::
       %hdp
-    ?.  ?=(?(%hunk %hand %lose %mean %spot) n.pole)  fine
-    =.  trace  [[n.pole (load p.pole)] trace]
     fine
   ::
       %hde
-    ?.  ?=(?(%hunk %hand %lose %mean %spot) n.pole)  fine
-    =.  trace  +.trace
+    fine
+  ::
+      %htp
+    =.  trace  [[n.pole (load p.pole)] trace]
     fine
   ::
       %hmp
     =.  trace  [[%meaf a.pole (turn v.pole load)] trace]
     fine
   ::
-      %hme
-    =.  trace  +.trace
-    fine
-  ::
       %hcp
     =.  trace  [[%meac n]:pole trace]
     fine
   ::
-      %hce
+      %hte
     =.  trace  +.trace
     fine
   ::
@@ -10699,24 +10620,25 @@
     ?(%caf %cam %csf %csm)         `d.op
   ==
 ::  The hints open in an activation after an op.  A prologue opens a
-::  hint, an epilogue closes the innermost one, which is of its kind and
-::  has its tag.  The clue of a dynamic hint is read at both: the runtime
-::  keeps it from one to the other
+::  hint, an epilogue closes the innermost one, which is of its kind: a
+::  static hint or a dynamic one with a token, of its tag, or a frame of
+::  the trace, whatever pushed it.  The clue of a dynamic hint with a
+::  token is read at both: the runtime keeps it from one to the other
 ::
 ++  eval-pair
   |=  $:  op=pole
-          hin=(list [k=?(%s %d %m %c) n=@])
+          hin=(list [k=?(%s %d %t) n=@])
           regs=(map @uvre (unit *))
       ==
   ^+  hin
   ?+    -.op  hin
       %hsp  [[%s n.op] hin]
       %hdp  =+((read p.op regs) [[%d n.op] hin])
-      %hmp  [[%m 0] hin]
-      %hcp  [[%c 0] hin]
+      %htp  =+((read p.op regs) [[%t 0] hin])
+      %hmp  [[%t 0] hin]
+      %hcp  [[%t 0] hin]
       %hse  ?>(?=([[%s @] *] hin) ?>(=(n.op n.i.hin) t.hin))
-      %hme  ?>(?=([[%m @] *] hin) t.hin)
-      %hce  ?>(?=([[%c @] *] hin) t.hin)
+      %hte  ?>(?=([[%t @] *] hin) t.hin)
       %hde
     =+  (read p.op regs)
     ?>(?=([[%d @] *] hin) ?>(=(n.op n.i.hin) t.hin))
