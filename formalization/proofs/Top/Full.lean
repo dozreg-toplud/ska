@@ -17,14 +17,12 @@ import proofs.Link.State.ClueCore
 import proofs.Link.State.PairCore
 
 /-!
-# The final theorem, up to the assertions of the interpreter: `ska_full_of_checksPass`
+# The final theorem: `ska_full : Ska.Full`
 
-`Ska.Full` is the statement of `core/Statement.lean`.  **This file does not prove it.**  It proves it from one
-hypothesis, `PillChecksPass`, in three steps, and every step is one application of theorems of other files.
-`proofs/Top/README.md` is a sketch of the whole proof.  `PillChecksPass` in its turn follows from its parts,
-`PillChecks` (`pillChecksPass_of_parts`), and `ska_full_of_checks` takes those.
+`Ska.Full` is the statement of `core/Statement.lean`.  This file proves it in three steps and one more, and
+every step is one application of theorems of other files.  `proofs/Top/README.md` is a sketch of the whole proof.
 
-## What is missing
+## The assertions of the interpreter
 
 The interpreter of the IR (`+eval-blob`) asserts what the runtime assumes of the code it runs: the blocks of a
 function have no cycle and each register is written once (`+eval-sane`), the hints pair up on the path that
@@ -34,11 +32,12 @@ as its arm takes.  The model of the pill's interpreter is therefore the interpre
 complete in both directions).  Every theorem about the meaning of the code is about the interpreter WITHOUT them
 (`EvalTop`, `RunI`).
 
-* From the pill to the meaning, an assertion only takes runs away: `evalTopH_evalTop`, `runIH_runI`.  Proved.
+* From the pill to the meaning, an assertion only takes runs away: `evalTopH_evalTop`, `runIH_runI`.
 * From the meaning to the pill, the assertions must not fire on the code that the compiler emits.  This is
   `SkaModel.ChecksPass`, at the pill's model of the poke and the states that the pill's core reaches:
-  `PillChecksPass` below.  NOT proved.  `NockEquivalence` (Nock to interpreter) and `MockEquivalence` (`+mock` to
-  interpreter) need it; `Loads`, `CueCorrect`, `Halts` and the two other directions do not.
+  `PillChecksPass` below.  It is a theorem, `pillChecksPass`.  `NockEquivalence` (Nock to interpreter) and
+  `MockEquivalence` (`+mock` to interpreter) need it; `Loads`, `CueCorrect`, `Halts` and the two other directions
+  do not.
 
 `PillChecksPass` has two fields, `top` (for `+eval-top`) and `run` (for `+eval-top` followed by `+eval-mook`).
 Each asks, of the code of every bell that a run calls: (a) `Compiler.evalSane` holds of it
@@ -48,21 +47,17 @@ epilogue (`%hse`, `%hde`, `%hte`) closes the innermost open prologue of its kind
 `%hde`; `%hte` closes a trace frame whatever pushed it: `%htp`, `%hmp`, `%hcp`), the clue register of `%hdp`,
 `%hde` and `%htp` holds a value, and no hint is open where the activation ends (`%don`, `%jmp`,
 `%jsp`); (c) every call on that path, and every `%meaf` frame that `+eval-mook` renders, passes as many values
-as the code of its bell has arguments.  (a) is proved (`saneCode_of`, `proofs/Link/State/SaneCore.lean`): the
-passes of the optimizer keep "no cycle, written once, arguments are not written", and `+switch-chains` takes such
-blocks to blocks with the static invariant of the check (`switchChains_sane`,
-`proofs/Sound/Optimizer/SwitchSane.lean`).  (c) is proved (`arityPass_pill` and `framePass_pill`,
-`proofs/Link/State/ArityCore.lean`): a call by arguments is written with the registers of the need of its callee,
-and a later `%dire` of the callee answers with code of the same need.  Of (b) the clue registers are a theorem
-too, `cluePass_pill` (`proofs/Link/State/ClueCore.lean`): the clue register of an op is one of its real reads,
-and every real read on every path from the entry of the code finds a value (`Opt.ReadsOK`).  What is left of (b)
-is the pairing.  It is reduced to a statement about one compile: `pairPass_pill`
-(`proofs/Link/State/PairCore.lean`) derives it from `SafeIn`, the static bracket of the hints (`SkaModel.Safe`,
-`proofs/Sound/Interpreter/PairOf.lean`) at the code that a compile hands to `+optimize`, which is the one field
-`pair` of `PillChecks`.  That the run pairs up where the code has the bracket (`pairPass_of_code`) and that every
-pass of `+optimize` keeps the bracket (`Opt.optArm_safe`, `proofs/Sound/Optimizer/SafeDriver.lean`) are
-theorems.  `SafeIn` is not proved: it needs an invariant of the open hints through `+run`, `+kerf`,
-`+to-straight` and the finish of the soft bonds.
+as the code of its bell has arguments.
+
+Each is a theorem: (a) is `saneCode_of` (`proofs/Link/State/SaneCore.lean`), (c) is `arityPass_pill` and
+`framePass_pill` (`proofs/Link/State/ArityCore.lean`).  Of (b) the clue registers are `cluePass_pill`
+(`proofs/Link/State/ClueCore.lean`): the clue register of an op is one of its real reads, and every real read on
+every path from the entry of the code finds a value (`Opt.ReadsOK`).  The pairing of (b) is `pairPass`
+(`proofs/Link/State/PairCore.lean`).  It follows from the static bracket of the hints (`SkaModel.Safe`,
+`proofs/Sound/Interpreter/PairOf.lean`): the run pairs up where the code has the bracket (`pairPass_of_code`),
+every pass of `+optimize` keeps the bracket (`Opt.optArm_safe`, `proofs/Sound/Optimizer/SafeDriver.lean`), and
+the code that a compile hands to `+optimize` has it (`safeIn`; the walk of `+run`, `+kerf`, the finish of the
+soft calls and `+to-straight` keep the bracket, `proofs/Sound/Run/Hin*.lean` and `proofs/Total/PairIn.lean`).
 
 ## The steps
 
@@ -77,6 +72,7 @@ theorems.  `SafeIn` is not proved: it needs an invariant of the open hints throu
    The invariant is `CoreInvariant` (`proofs/Link/State/CoreInvariant.lean`).
 3. `ska_full_of_checksPass`.  The link of `+poke` follows from the links of the five things that the Hoon of
    `+poke` calls: `+ska-poke`, `+compiled-mono`, `+compiled-nary`, `+optimize`, and the `%fast` branch.
+4. `ska_full`.  `PillChecksPass` is `pillChecksPass`.
 -/
 
 namespace Formalization.Top
@@ -84,9 +80,9 @@ namespace Formalization.Top
 open Formalization.SkaModel Formalization.SkaModel.Top Formalization.SkaModel.Frame
 open Formalization.Link Formalization.Link.PokeCore
 
-/-- **The hypothesis that is left: no assertion of the interpreter fires on the code of the compiler**, at
-the states that the pill's core reaches (`ReachI` from `cor`), for the model of the poke that the proof uses
-and the check `Compiler.evalSane` of the pill's `+eval-sane`.  See the header. -/
+/-- **No assertion of the interpreter fires on the code of the compiler**, at the states that the pill's core
+reaches (`ReachI` from `cor`), for the model of the poke that the proof uses and the check `Compiler.evalSane` of
+the pill's `+eval-sane`.  It is a theorem, `pillChecksPass`.  See the header. -/
 abbrev PillChecksPass : Prop :=
   ChecksPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Compiler.evalSane
     (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
@@ -117,28 +113,8 @@ theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
       hpm_of_links_core hL
         (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
 
-/-- **The hypothesis in its parts**, of which one is left, `pair`.  It is a statement about one compile, with no
-run of the interpreter, no poke and no pass of the optimizer in it (`SafeIn`, `proofs/Link/State/PairCore.lean`):
-block `0` of the straight that a compile hands to `+optimize`, by arguments (`MemberQ`: what `memberDone`
-returns for a member of a component) and by subject (`UnaryP`: what `unaryText` returns), is `Safe` at the empty
-stack of open hints.  `Safe bl o h` (`proofs/Sound/Interpreter/PairOf.lean`) is the static bracket: the ops of
-the block `o` step the stack `h` by `evalPairN` (a prologue pushes, an epilogue pops the entry of its kind and
-tag), the stack behind them is empty if the block ends the activation, and every block it may jump to is `Safe`
-at that stack.  It is not proved.  That the hints pair up on the path that runs (`PairPass`) follows from it:
-`pairPass_pill`, through `Opt.optArm_safe` (`+optimize` keeps the bracket) and `pairPass_of_code` (the run pairs
-up where the code has the bracket).  Four more
-parts of `ChecksPass` are theorems and are no fields here: the code that a poke answers with passes `+eval-sane`
-(`saneCode_of`, `proofs/Link/State/SaneCore.lean`), the clue registers of `%hdp`, `%hde` and `%htp` hold values
-where they are read (`cluePass_pill`, `proofs/Link/State/ClueCore.lean`), every call of the code passes as many
-arguments as its callee takes (`arityPass_pill`, `proofs/Link/State/ArityCore.lean`), and a `%meaf` frame that
-`+eval-mook` renders holds as many arguments as its arm takes (`framePass_pill`, the same file). -/
-structure PillChecks : Prop where
-  pair : SafeIn
-
 /-- **Sane code from the static invariant**: where the code that a poke answers with has `Opt.SaneInv`
-(`proofs/Sound/Optimizer/SaneInv.lean`), it passes `+eval-sane` (`evalSane_of_inv`).  What is missing for the part
-`sane` of `PillChecks` is the premise at the model of the poke and `CoreInvariant`: the output of `+optimize` has
-`SaneInv`. -/
+(`proofs/Sound/Optimizer/SaneInv.lean`), it passes `+eval-sane` (`evalSane_of_inv`). -/
 theorem saneCode_of_inv {σ : Type} {poke : σ → Ovum → Option (Prod (Compiler.TreapMap Hoon.mugF) × σ)}
     {K : σ → Prop}
     (h : ∀ st ov b c n st', K st → poke st ov = some (Prod.ir b c n, st') → Opt.SaneInv c.nargs c.blocks) :
@@ -146,16 +122,17 @@ theorem saneCode_of_inv {σ : Type} {poke : σ → Ovum → Option (Prod (Compil
   ⟨fun st a m b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e),
    fun st s f b c n st' hK e => Compiler.evalSane_of_inv (h st _ b c n st' hK e)⟩
 
-/-- **`PillChecksPass` from its parts.**  The pokes keep `CoreInvariantS` (`coreInvariantS_keep`,
+/-- **`PillChecksPass`, from its parts.**  The pokes keep `CoreInvariantS` (`coreInvariantS_keep`,
 `coreInvariantS_fast`), so every core that the model reaches has it (`reachI_keeps`), the code that a poke
 answers with there passes `+eval-sane` (`saneCode_of`), and the check of the function passes wherever the
-interpreter is entered (`checksPass_of_parts`).  The part of the clue registers is `cluePass_pill`, the part of
-the counts of the calls is `arityPass_pill`, the part of the count of a frame is `framePass_pill`. -/
-theorem pillChecksPass_of_parts (h : PillChecks) : PillChecksPass :=
+interpreter is entered (`checksPass_of_parts`).  The part of the pairing of the hints is `pairPass`, the part of
+the clue registers is `cluePass_pill`, the part of the counts of the calls is `arityPass_pill`, the part of the
+count of a frame is `framePass_pill`. -/
+theorem pillChecksPass : PillChecksPass :=
   checksPass_of_parts Glue.libP coreInvariantS_keep
     (reachI_keeps Glue.libP coreInvariantS_keep (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp)
       coreInvariantS_start)
-    (SkaModel.Top.pairPass_pill h.pair) cluePass_pill arityPass_pill framePass_pill saneCode_of
+    SkaModel.Top.pairPass cluePass_pill arityPass_pill framePass_pill saneCode_of
 
 end Formalization.Top
 
@@ -163,19 +140,16 @@ namespace Formalization
 
 open Formalization.Top Formalization.Link
 
-/-- **`Ska.Full` from the one hypothesis `PillChecksPass`**: no assertion of the interpreter fires on the code
-of the compiler.  The theorem `ska_full : Ska.Full` is not proved on this branch; this is as far as the proof
-goes with the assertions in the interpreter. -/
+/-- **`Ska.Full` from `PillChecksPass`**: no assertion of the interpreter fires on the code of the compiler. -/
 theorem ska_full_of_checksPass (hck : Top.PillChecksPass) : Ska.Full :=
   full_of_pokeLink hck
     (pokeLink_of_callee_links skaPokeLink compiledMonoLink compiledNaryLink
       optimizeLink fastBranchLink)
 
-/-- **`Ska.Full` from the parts of the hypothesis**, `Top.PillChecks`. -/
-theorem ska_full_of_checks (h : Top.PillChecks) : Ska.Full :=
-  ska_full_of_checksPass (Top.pillChecksPass_of_parts h)
+/-- **`Ska.Full`, with no hypothesis.** -/
+theorem ska_full : Ska.Full :=
+  ska_full_of_checksPass Top.pillChecksPass
 
 end Formalization
 
-#print axioms Formalization.ska_full_of_checksPass
-#print axioms Formalization.ska_full_of_checks
+#print axioms Formalization.ska_full

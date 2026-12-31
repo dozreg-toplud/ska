@@ -1,5 +1,6 @@
 import proofs.Link.State.ClueCore
 import proofs.Sound.Optimizer.SafeDriver
+import proofs.Total.PairIn
 
 /-!
 # The part `pair` of the checks, from the bracket of the code that a compile hands to `+optimize`
@@ -11,7 +12,8 @@ cache of the state behind the poke (`Fast.step_cached`), and `+optimize` keeps t
 and no pass of the optimizer in it:
 
 * **`SafeIn`**: the straight that a compile hands to `+optimize`, by arguments (`MemberQ`) and by subject
-  (`UnaryP`), has the bracket (`SafeS`).  It is not proved; it is the hypothesis of this file.
+  (`UnaryP`), has the bracket (`SafeS`).  It is a theorem, `safeIn`: the walk, the finish and `+to-straight` keep
+  the bracket (`proofs/Sound/Run/Hin*.lean`), put under the statics of a compile in `proofs/Total/PairIn.lean`.
 
 The route is that of `ArgsX` in `SaneCore.lean`:
 
@@ -19,7 +21,7 @@ The route is that of `ArgsX` in `SaneCore.lean`:
   (`pokeKeepsQMI`, `fastKeepsQM`).
 * `CoreInvariantP`: `CoreInvariantA`, and the core reads as a state with `SafeX`.
 * **`pairCode_of`**: `PairCode` at `CoreInvariantP`, from `SafeIn`.
-* **`pairPass_pill`**: the part `pair`, from `SafeIn`.
+* **`pairPass_pill`**: the part `pair`, from `SafeIn`; **`pairPass`** is the part without a hypothesis.
 -/
 
 set_option linter.unusedSectionVars false
@@ -50,6 +52,16 @@ def SafeS (s : Straight TM) : Prop := SkaModel.Safe s.blocks 0 []
 structure SafeIn : Prop where
   nary : MemberQ (fun _ => SafeS)
   mono : UnaryP SafeS
+
+/-- **`SafeIn` is a theorem** (`proofs/Total/PairIn.lean`): by arguments from the walk at mono `|`, the finish
+(`+collapse-shape`, `+coerce-lazy`, `+soft-done`, the load of the baked registers, `+coerce-soft`) and
+`+to-straight`; by subject from the walk at mono `&`, `+kerf` and `+to-straight`. -/
+theorem safeIn : SafeIn :=
+  have hW' := Total.walkPre_of_rest Total.walkGivesOptimizerInputMono
+  have hWN' := Total.walkPreN_of_rest Total.walkGivesOptimizerInput
+  ⟨Total.memberQ_safe hWN' (coerceMid_of_softPre RunSpec.softPre) (softMid_of_ned RunSpec.softPre) pesMid
+      RunSpec.softPre,
+    Total.unaryP_safe hW'⟩
 
 /-- `SafeS` of every straight of `nary.cache` and of `mono.cache`. -/
 def SafeX (st : SX) : Prop := InvQM (M := FinMap) (H := Unit) (fun _ => SafeS) SafeS libP st
@@ -161,6 +173,12 @@ theorem pairPass_pill (h : SafeIn) :
     (reachI_keeps Glue.libP (coreInvariantP_keep h) (fun _ _ _ _ _ hI hp => coreInvariantP_fast hI hp)
       coreInvariantP_start)
     (pairCode_of h)
+
+/-- **The part `pair`**: on the path that runs, every hint op that closes finds its opener innermost and no hint
+is open where an activation ends. -/
+theorem pairPass :
+    PairPass Glue.libP (pkFr bridge pillPoke) (ReachI Glue.libP (pkFr bridge pillPoke) Pill.cor) :=
+  pairPass_pill safeIn
 
 end Top
 end SkaModel

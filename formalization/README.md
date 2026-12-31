@@ -23,28 +23,30 @@ statements (`Statement.lean`).  It imports nothing from `proofs/`.
 `proofs/Top/Full.lean`:
 
 ```lean
-theorem ska_full_of_checks (h : Top.PillChecks) : Ska.Full
+theorem ska_full : Ska.Full
 ```
 
-`ska_full : Ska.Full` is not proved on this branch.  The interpreter asserts
+It has no hypothesis.  The interpreter asserts
 what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
-hints, the count of the arguments of a call and of a `%meaf` frame of a
+hints, and the count of the arguments of a call and of a `%meaf` frame of a
 trace.  That no assertion fires on the code of
-the compiler is the hypothesis `Top.PillChecks`, which has one part left,
-not proved: `pair`.  It is a statement about one compile and not about
-runs, pokes or the optimizer (`SafeIn`, `proofs/Link/State/PairCore.lean`):
+the compiler is proved (`Top.pillChecksPass`), one theorem for each kind of
+assertion.  The hints pair up on the path that runs (`pairPass`,
+`proofs/Link/State/PairCore.lean`).  This follows from a statement about one
+compile and not about runs, pokes or the optimizer (`safeIn`):
 block `0` of the straight that a compile hands to `+optimize` is `Safe` at
 the empty stack of open hints (`proofs/Sound/Interpreter/PairOf.lean`),
 where `Safe` of a block and a stack says that the ops of the block step the
 stack (a prologue pushes, an epilogue pops the entry of its kind and tag),
 that the stack is empty where the activation ends, and that every block it
-may jump to is `Safe` at the stack behind the ops.  That every pass of
-`+optimize` keeps it is proved (`Opt.optArm_safe`,
-`proofs/Sound/Optimizer/SafeDriver.lean`), and so is that the hints pair up
-on the path that runs through code that has it (`pairPass_of_code`).  Four
-assertions are proved
-and are no part of the hypothesis.  The clue register of `%hdp`, `%hde` and
+may jump to is `Safe` at the stack behind the ops.  The walk of `+run`, the
+finish of the soft calls and `+to-straight` keep it
+(`proofs/Sound/Run/Hin*.lean`, `proofs/Total/PairIn.lean`), every pass of
+`+optimize` keeps it (`Opt.optArm_safe`,
+`proofs/Sound/Optimizer/SafeDriver.lean`), and the hints pair up
+on the path that runs through code that has it (`pairPass_of_code`).
+The clue register of `%hdp`, `%hde` and
 `%htp` holds a value where it is read (`cluePass_pill`,
 `proofs/Link/State/ClueCore.lean`): the clue register is one of the real
 reads of its op, and every real read on every path from the entry of the
@@ -84,7 +86,7 @@ The first command checks that `core/Pill.lean` is the pill file, byte for
 byte.  The second must end with exit code 0, and its output must hold the line
 
 ```
-'Formalization.ska_full_of_checks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Formalization.ska_full' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 On a 16-core machine, held to 16 threads, `lake build proofs.Top.Full` takes

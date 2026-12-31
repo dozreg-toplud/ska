@@ -5,7 +5,7 @@ holds which part. Every directory has a sketch of its own.
 
 | directory | what it proves | sketch |
 |---|---|---|
-| `Top/` | `ska_full_of_checks`: the statement of `core/Statement.lean` from the hypothesis `Top.PillChecks` (no assertion of the interpreter fires on the code of the compiler) and the results of the directories below | [`Top/README.md`](Top/README.md) |
+| `Top/` | `ska_full`, the statement of `core/Statement.lean`, from the results of the directories below (among them `Top.pillChecksPass`: no assertion of the interpreter fires on the code of the compiler) | [`Top/README.md`](Top/README.md) |
 | `Link/` | the Nock of each arm in the pill computes the Lean function written after the arm's Hoon | [`Link/README.md`](Link/README.md) |
 | `generated/` | the files that the scripts write: the pill as Lean nouns, and the proofs of `Link/` for single arms | [`generated/README.md`](generated/README.md), [`generated/tools/README.md`](generated/tools/README.md) |
 | `Model/` | nothing: it holds the Lean types and functions written after the Hoon | [`Model/README.md`](Model/README.md) |

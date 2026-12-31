@@ -1,9 +1,7 @@
 # The proof, as a sketch
 
-The theorem is `ska_full_of_checks : Top.PillChecks → Ska.Full` in `Full.lean`. It rests on Lean's three standard
-axioms. `ska_full : Ska.Full`, without a hypothesis, is not proved on this branch: `Top.PillChecks` says that no
-assertion of the interpreter fires on the code of the compiler, and none of its four parts is proved yet
-(section 6). `Full` is the statement of `core/Statement.lean`:
+The theorem is `ska_full : Ska.Full` in `Full.lean`. It has no hypothesis and rests on Lean's three standard
+axioms. `Full` is the statement of `core/Statement.lean`:
 
     Loads ∧ CueCorrect ∧ NockEquivalence ∧ MockEquivalence ∧ Halts
 
@@ -101,15 +99,19 @@ because frames that agree give the same tanks.
 The pill's interpreter also asserts what the runtime takes for granted of the code, and the model with the
 assertions (`interpH`, `proofs/Sound/Interpreter/Checked.lean`) is what the pill's Nock computes. An assertion
 only takes runs away, so the direction from the interpreter to Nock and to `+mock` is proved as before. The
-other direction needs that no assertion fires on the code of the compiler. That is the hypothesis
-`Top.PillChecks`, of which one part is left, `pair`. That the hints pair up on the path that runs
+other direction needs that no assertion fires on the code of the compiler. That is `Top.pillChecksPass`, a
+theorem with one part for each kind of assertion. That the hints pair up on the path that runs
 (`PairPass`, `proofs/Sound/Interpreter/ChecksParts.lean`) is derived from a statement about code
 (`pairPass_of_code`, `proofs/Sound/Interpreter/PairOf.lean`): block `0` of the code that a poke answers with is
 `Safe` at the empty stack of open hints, the static bracket. Every pass of `+optimize` keeps the bracket
 (`Opt.optArm_safe`, `proofs/Sound/Optimizer/SafeDriver.lean`; the passes are in `SafeStruct.lean` and
-`SafeWalks.lean` beside it, `+switch-chains` in `SwitchSane.lean`). The field `pair` is the bracket of the
-straight that a compile hands to `+optimize` (`SafeIn`, `proofs/Link/State/PairCore.lean`), and it is not
-proved. Four more statements about the assertions are theorems. One is
+`SafeWalks.lean` beside it, `+switch-chains` in `SwitchSane.lean`). The straight that a compile hands to
+`+optimize` has the bracket (`safeIn`, `proofs/Link/State/PairCore.lean`): no op of the walk of `+run` opens a
+hint without the op that closes it on every way on, `+kerf`, `+collapse-shape`, `+coerce-lazy`, the load of the
+baked registers and `+coerce-soft` write no hint op, `+soft-emit` rewrites the three blocks of an open call so
+that each is safe where its first text was, and `+to-straight` drops only blocks without ops
+(`proofs/Sound/Run/Hin*.lean`, put under the statics of a compile in `proofs/Total/PairIn.lean`).
+Four more statements about the assertions are theorems. One is
 `cluePass_pill` (`proofs/Link/State/ClueCore.lean`): on the path that runs, the clue register of `%hdp`, `%hde`
 and `%htp` holds a value. It follows from a statement with no run in it (`ClueCode`, `cluePass_of_code`,
 `proofs/Sound/Interpreter/ClueOf.lean`): the clue register is a real read of its op, and every real read on every
