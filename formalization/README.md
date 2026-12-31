@@ -32,14 +32,18 @@ whole function, the pairing of the hints, the clue registers of the dynamic
 hints, the count of the arguments of a call and of a `%meaf` frame of a
 trace.  That no assertion fires on the code of
 the compiler is the hypothesis `Top.PillChecks`, which has one part left,
-not proved: `pair`.  It is a statement about code and not about runs: block
-`0` of the code that a poke answers with is `Safe` at the empty stack of
-open hints (`proofs/Sound/Interpreter/PairOf.lean`), where `Safe` of a block
-and a stack says that the ops of the block step the stack (a prologue
-pushes, an epilogue pops the entry of its kind and tag), that the stack is
-empty where the activation ends, and that every block it may jump to is
-`Safe` at the stack behind the ops.  That the hints pair up on the path that
-runs follows from it (`pairPass_of_code`).  Four assertions are proved
+not proved: `pair`.  It is a statement about one compile and not about
+runs, pokes or the optimizer (`SafeIn`, `proofs/Link/State/PairCore.lean`):
+block `0` of the straight that a compile hands to `+optimize` is `Safe` at
+the empty stack of open hints (`proofs/Sound/Interpreter/PairOf.lean`),
+where `Safe` of a block and a stack says that the ops of the block step the
+stack (a prologue pushes, an epilogue pops the entry of its kind and tag),
+that the stack is empty where the activation ends, and that every block it
+may jump to is `Safe` at the stack behind the ops.  That every pass of
+`+optimize` keeps it is proved (`Opt.optArm_safe`,
+`proofs/Sound/Optimizer/SafeDriver.lean`), and so is that the hints pair up
+on the path that runs through code that has it (`pairPass_of_code`).  Four
+assertions are proved
 and are no part of the hypothesis.  The clue register of `%hdp`, `%hde` and
 `%htp` holds a value where it is read (`cluePass_pill`,
 `proofs/Link/State/ClueCore.lean`): the clue register is one of the real

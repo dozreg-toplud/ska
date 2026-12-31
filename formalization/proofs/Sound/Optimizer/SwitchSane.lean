@@ -1,5 +1,6 @@
 import proofs.Sound.Optimizer.PreSw
 import proofs.Sound.Optimizer.OptSwitchWalkAll
+import proofs.Sound.Optimizer.SafeStruct
 
 /-!
 # `+switch-chains` keeps what `+eval-sane` checks
@@ -385,6 +386,57 @@ theorem stree_sane (d mis : Nat) :
         · exact ⟨rfl, Or.inl ⟨by simp, by rw [hHl]; omega⟩⟩
         · exact ⟨rfl, Or.inl ⟨by simp, by rw [hHr]; omega⟩⟩
 
+/-- **No node of `stree` ends an activation**: the end of the root is no end of an activation, and a block of the
+map it returns is a block of the map it was given or ends in no end of an activation. -/
+theorem stree_ends (d mis : Nat) :
+    ∀ (n : Nat) (cas : List SCase) (ids : List Nat) (out : Map Blob) (nb : List Pole) (nf : Termin)
+      (ids' : List Nat) (out' : Map Blob),
+    stree d mis n cas ids out = some (nb, nf, ids', out') →
+    endsAct nf = false ∧
+      ∀ k b, HoonMap.get out' k = some b → HoonMap.get out k = some b ∨ endsAct b.fin = false
+  | 0, cas, ids, out, nb, nf, ids', out', h => by simp [stree] at h
+  | n + 1, [], ids, out, nb, nf, ids', out', h => by simp [stree] at h
+  | n + 1, [x], ids, out, nb, nf, ids', out', h => by
+    simp only [stree, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := h
+    exact ⟨rfl, fun k b hb => Or.inl hb⟩
+  | n + 1, x :: y :: t, ids, out, nb, nf, ids', out', h => by
+    rw [stree.eq_def] at h
+    simp only at h
+    generalize hall : x :: y :: t = all at h
+    generalize (all.length / 2) = haf at h
+    cases hdr : List.drop haf all with
+    | nil => rw [hdr] at h; simp at h
+    | cons h0 tl =>
+    rw [hdr] at h
+    rcases ids with _ | ⟨lid, _ | ⟨rid, rest⟩⟩
+    · simp at h
+    · simp at h
+    simp only at h
+    cases hL : stree d mis n (all.take haf) rest out with
+    | none => simp [hL] at h
+    | some L =>
+    obtain ⟨lb, lf, lids, lout⟩ := L
+    simp only [hL, Option.bind_some] at h
+    cases hR : stree d mis n (h0 :: tl) lids (HoonMap.put lout lid ⟨[], lb, lf⟩) with
+    | none => simp [hR] at h
+    | some R =>
+    obtain ⟨rb, rf, rids, rout⟩ := R
+    simp only [hR, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := h
+    obtain ⟨eL, aL⟩ := stree_ends d mis n _ rest out lb lf lids lout hL
+    obtain ⟨eR, aR⟩ := stree_ends d mis n _ lids _ rb rf rids rout hR
+    refine ⟨rfl, fun k b hb => ?_⟩
+    rw [HoonMap.get_put] at hb
+    split at hb
+    · cases hb; exact Or.inr eR
+    · rcases aR k b hb with hb2 | he
+      · rw [HoonMap.get_put] at hb2
+        split at hb2
+        · cases hb2; exact Or.inr eL
+        · exact aL k b hb2
+      · exact Or.inr he
+
 /-! ## The invariant -/
 
 /-- **What the blocks so far have**, of what `+eval-sane` checks. -/
@@ -397,6 +449,9 @@ structure SWE (bl out : Map Blob) : Prop where
     r ∉ blockDefs b'
   back : ∀ k b r, HoonMap.get out k = some b → r ∈ blockDefs b →
     ∃ k0 b0, HoonMap.get bl k0 = some b0 ∧ r ∈ blockDefs b0
+  /-- the static bracket of the hints (`proofs/Sound/Interpreter/PairOf.lean`) at block `0`, if the blocks
+  before the pass have it -/
+  safe : SkaModel.Safe bl 0 [] → SkaModel.Safe out 0 []
 
 /-- The blocks before the pass have the invariant. -/
 theorem swe_init {n : Nat} {bl : Map Blob} (hp : PreSw n bl) : SWE bl bl := by
@@ -406,7 +461,7 @@ theorem swe_init {n : Nat} {bl : Map Blob} (hp : PreSw n bl) : SWE bl bl := by
   have hN : NoLti bl := hp.tot.2.2.1
   have reach : ∀ k b, HoonMap.get bl k = some b → Reach bl k := fun k b hb => hp.all k (by rw [hb]; rfl)
   refine ⟨fun k b hb => ⟨fun c s z o e => absurd e (hN k b hb c s z o), fun j hj => ?_⟩, ⟨ρ, hI.rank⟩, hI.zero,
-    fun k b hb => ?_, fun k k' b b' r hne hb hb' hr hr' => ?_, fun k b r hb hr => ⟨k, b, hb, hr⟩⟩
+    fun k b hb => ?_, fun k k' b b' r hne hb hb' hr hr' => ?_, fun k b r hb hr => ⟨k, b, hb, hr⟩, fun h => h⟩
   · obtain ⟨t, ht⟩ := Option.isSome_iff_exists.mp (hI.closed k b j hb hj)
     refine ⟨t, ht, hI.arity k b j t hb hj ht, ?_⟩
     cases hf : b.fin
@@ -508,7 +563,11 @@ theorem swe_step {bl out out' : Map Blob} {o : Nat} {bo bo' : Blob} (E : SWE bl 
     (hXne : ∃ x, X x)
     (hinto : ∀ k b j, HoonMap.get out k = some b → k ≠ o → ¬ Del k → j ∈ getJmps b.fin → ¬ Del j.there)
     (hRG : ∀ r, RG r → (∀ k b, HoonMap.get out k = some b → r ∈ blockDefs b → k = o ∨ Del k) ∧
-      ∃ k b, HoonMap.get out k = some b ∧ r ∈ blockDefs b) :
+      ∃ k b, HoonMap.get out k = some b ∧ r ∈ blockDefs b)
+    (hS : (∀ h : List Hin, stepHin bo'.body h = stepHin bo.body h) ∧ endsAct bo'.fin = false ∧
+      (∀ k ∈ N, ∀ b, HoonMap.get out' k = some b → (∀ p ∈ b.body, QuietOp p) ∧ endsAct b.fin = false) ∧
+      ∀ (Q : Nat → List Hin → Prop) (h : List Hin), (∀ j ∈ getJmps bo.fin, SafeQ Q out j.there h) →
+        ∀ x, X x → SafeQ Q out x h) :
     SWE bl out' := by
   have cls : ∀ k b, HoonMap.get out' k = some b →
       (k = o ∧ b = bo') ∨ k ∈ N ∨ (k ≠ o ∧ ¬ Del k ∧ k ∉ N ∧ HoonMap.get out k = some b) := by
@@ -651,7 +710,37 @@ theorem swe_step {bl out out' : Map Blob} {o : Nat} {bo bo' : Blob} (E : SWE bl 
       · exact viaRG h1
     · exact viaRG (nodeF k hkN b hb r hr).1
     · exact E.back k b r hbk hr
-  exact ⟨ends, rank, zero, nd, dj, back⟩
+  have safe : SkaModel.Safe bl 0 [] → SkaModel.Safe out' 0 [] := by
+    intro hs0
+    have key : SafeQ (fun k h => ¬ Del k → SkaModel.Safe out' k h) out 0 [] := by
+      refine Safe.deco (fun k b h h' hb h1 h2 h3 hkD => ?_) (E.safe hs0)
+      by_cases hk : k = o
+      · rw [hk] at hb ⊢
+        rw [hbo] at hb; cases hb
+        have hX' : ∀ x, X x → SkaModel.Safe out' x h' := fun x hx =>
+          (hS.2.2.2 _ h' h3 x hx).inv.1 (hX x hx).1
+        have hNs : ∀ (m n : Nat), n ∈ N → hh n < m → SkaModel.Safe out' n h' := by
+          intro m
+          induction m with
+          | zero => intro n _ hlt; omega
+          | succ m ih =>
+            intro n hn hlt
+            obtain ⟨-, -, bn, hbn, -, -, hj, -⟩ := hN n hn
+            obtain ⟨hq, he⟩ := hS.2.2.1 n hn bn hbn
+            refine SkaModel.Safe.mk hbn (stepHin_quiet _ hq h') (fun hx => by rw [he] at hx; cases hx)
+              (fun j hjm => ?_)
+            rcases (hj j hjm).2 with ⟨a1, a2⟩ | a
+            · exact ih _ a1 (by omega)
+            · exact hX' _ a
+        refine SkaModel.Safe.mk hbo' (h' := h') (by rw [hS.1]; exact h1)
+          (fun hx => by rw [hS.2.1] at hx; cases hx) (fun j hjm => ?_)
+        rcases (hH.2.1 j hjm).2 with a | a
+        · exact hNs (hh j.there + 1) _ a (Nat.lt_succ_self _)
+        · exact hX' _ a
+      · have hb' : HoonMap.get out' k = some b := by rw [hfr k hk hkD]; exact hb
+        exact SkaModel.Safe.mk hb' h1 h2 (fun j hj => (h3 j hj).inv.1 (hinto k b j hb hk hkD hj))
+    exact key.inv.1 h0
+  exact ⟨ends, rank, zero, nd, dj, back, safe⟩
 
 /-! ## The blocks of a chain -/
 
@@ -742,6 +831,73 @@ theorem plainBlocks_rank {M : Map Blob} {d mis : Nat} (ρ : Nat → Nat)
     rcases List.mem_cons.mp ht' with e | h
     · rw [e]; omega
     · exact ih1 t' h
+
+/-- The hits of a tagged chain and its final miss are entered with the stack of the two sides of its first
+test: the blocks between have no hint op. -/
+theorem tagBlocks_safeQ {M : Map Blob} {s mis : Nat} {Q : Nat → List Hin → Prop} {h : List Hin} :
+    ∀ (cs : List STest), TagBlocks M s mis cs →
+      (∀ t, cs.head? = some t → SafeQ Q M t.y h ∧ SafeQ Q M t.miss h) →
+      (∀ t ∈ cs, SafeQ Q M t.hit h) ∧ SafeQ Q M mis h
+  | [], hT, _ => False.elim hT
+  | [t], ⟨_, _, _, _, ⟨l, r, body, hb, _, hbody⟩, hm, _⟩, hp => by
+    obtain ⟨hy, hmiss⟩ := hp t rfl
+    have hm' : t.miss = mis := hm
+    obtain ⟨-, b', h', hb', h1, -, h3⟩ := hy.inv
+    rw [hb] at hb'; cases hb'
+    have hq : stepHin body h = some h := by rcases hbody with e | e <;> rw [e] <;> rfl
+    have e : some h = some h' := hq.symm.trans h1
+    cases e
+    refine ⟨fun t' ht' => ?_, by rw [← hm']; exact hmiss⟩
+    rw [List.mem_singleton.mp ht']; exact h3 ⟨[], t.hit⟩ (by simp [getJmps])
+  | t :: t2 :: rest, ⟨_, _, _, _, ⟨l, r, body, hb, _, hbody⟩, hm, hr⟩, hp => by
+    obtain ⟨hy, hmiss⟩ := hp t rfl
+    have hm' : HoonMap.get M t.miss = some ⟨[], [], Termin.clq s ⟨[], t2.y⟩ ⟨[], t2.miss⟩⟩ := hm
+    obtain ⟨-, b', h', hb', h1, -, h3⟩ := hy.inv
+    rw [hb] at hb'; cases hb'
+    have hq : stepHin body h = some h := by rcases hbody with e | e <;> rw [e] <;> rfl
+    have e : some h = some h' := hq.symm.trans h1
+    cases e
+    obtain ⟨-, b2, h2, hb2, e2, -, j2⟩ := hmiss.inv
+    rw [hm'] at hb2; cases hb2
+    have e3 : some h = some h2 := e2
+    cases e3
+    obtain ⟨ih1, ih2⟩ := tagBlocks_safeQ (t2 :: rest) (hr (List.cons_ne_nil _ _)) (fun t' e => by
+      simp only [List.head?_cons, Option.some.injEq] at e
+      rw [← e]; exact ⟨j2 ⟨[], t2.y⟩ (by simp [getJmps]), j2 ⟨[], t2.miss⟩ (by simp [getJmps])⟩)
+    refine ⟨fun t' ht' => ?_, ih2⟩
+    rcases List.mem_cons.mp ht' with e | h'
+    · rw [e]; exact h3 ⟨[], t.hit⟩ (by simp [getJmps])
+    · exact ih1 t' h'
+
+/-- The hits of a plain chain behind its head and its final miss are entered with the stack of its first
+block. -/
+theorem plainBlocks_safeQ {M : Map Blob} {d mis : Nat} {Q : Nat → List Hin → Prop} {h : List Hin} :
+    ∀ (ps : List (Nat × SPlain)), PlainBlocks M d mis ps →
+      (∀ t, ps.head? = some t → SafeQ Q M t.1 h) → (∀ t ∈ ps, SafeQ Q M t.2.hit h) ∧ SafeQ Q M mis h
+  | [], hT, _ => False.elim hT
+  | [t], ⟨_, ⟨l, r, hb, _⟩, hm, _⟩, hp => by
+    have hy := hp t rfl
+    have hm' : t.2.miss = mis := hm
+    obtain ⟨-, b', h', hb', h1, -, h3⟩ := hy.inv
+    rw [hb] at hb'; cases hb'
+    have e : some h = some h' := h1
+    cases e
+    refine ⟨fun t' ht' => ?_, by rw [← hm']; exact h3 ⟨[], t.2.miss⟩ (by simp [getJmps])⟩
+    rw [List.mem_singleton.mp ht']; exact h3 ⟨[], t.2.hit⟩ (by simp [getJmps])
+  | t :: t2 :: rest, ⟨_, ⟨l, r, hb, _⟩, hm, hr⟩, hp => by
+    have hy := hp t rfl
+    have hm' : t.2.miss = t2.1 := hm
+    obtain ⟨-, b', h', hb', h1, -, h3⟩ := hy.inv
+    rw [hb] at hb'; cases hb'
+    have e : some h = some h' := h1
+    cases e
+    obtain ⟨ih1, ih2⟩ := plainBlocks_safeQ (t2 :: rest) (hr (List.cons_ne_nil _ _)) (fun t' e => by
+      simp only [List.head?_cons, Option.some.injEq] at e
+      rw [← e, ← hm']; exact h3 ⟨[], t.2.miss⟩ (by simp [getJmps]))
+    refine ⟨fun t' ht' => ?_, ih2⟩
+    rcases List.mem_cons.mp ht' with e | h'
+    · rw [e]; exact h3 ⟨[], t.2.hit⟩ (by simp [getJmps])
+    · exact ih1 t' h'
 
 /-! ## A tagged chain -/
 
@@ -961,9 +1117,49 @@ theorem swe_tag_step {bl out out' : Map Blob} {fuel o : Nat} {t0 : STest} {tl : 
     refine ⟨fun k bk hbk hrk => Or.inr (rone r hr k bk hbk hrk), ?_⟩
     obtain ⟨t, ht, yb, hyb, hry⟩ := rhome r hr
     exact ⟨t.y, yb, hyb, hry⟩
+  have hS : (∀ h : List Hin, stepHin (⟨b.par, b.body, Termin.clq t0.s ⟨[], t0.y⟩ ⟨[], tagMiss t0 tl⟩⟩ : Blob).body h =
+        stepHin b.body h) ∧
+      endsAct (⟨b.par, b.body, Termin.clq t0.s ⟨[], t0.y⟩ ⟨[], tagMiss t0 tl⟩⟩ : Blob).fin = false ∧
+      (∀ k ∈ t0.y :: used, ∀ bk, HoonMap.get out' k = some bk →
+        (∀ p ∈ bk.body, QuietOp p) ∧ endsAct bk.fin = false) ∧
+      ∀ (Q : Nat → List Hin → Prop) (h : List Hin), (∀ j ∈ getJmps b.fin, SafeQ Q out j.there h) →
+        ∀ x, ((∃ t ∈ t0 :: tl, x = t.hit) ∨ x = tagMiss t0 tl) → SafeQ Q out x h := by
+    obtain ⟨eroot, eall⟩ := stree_ends _ _ fuel cas _ _ nb nf ids2 nout hs'
+    have nbq : ∀ p ∈ nb, QuietOp p := by
+      intro p hp
+      rcases root.2.1 with e | ⟨x, -, e⟩
+      · rw [show nb = [] from e] at hp; cases hp
+      · rw [show nb = [Pole.imm (A x.c) x.r] from e] at hp
+        rw [List.mem_singleton.mp hp]; exact fun _ => rfl
+    refine ⟨fun _ => rfl, rfl, fun k hk bk hbk => ?_, fun Q h hj x hx => ?_⟩
+    · rcases List.mem_cons.mp hk with e | hk
+      · subst e
+        rw [G_y] at hbk; cases hbk
+        refine ⟨fun p hp => ?_, eroot⟩
+        rcases List.mem_cons.mp hp with e | hp
+        · rw [e]; exact fun _ => rfl
+        · exact nbq p hp
+      · obtain ⟨-, bk', hbk', tn, -⟩ := nodes k hk
+        rw [G_u k hk, hbk'] at hbk; cases hbk
+        refine ⟨fun p hp => ?_, ?_⟩
+        · rcases tn.2.1 with e | ⟨x, -, e⟩
+          · rw [e] at hp; cases hp
+          · rw [e] at hp; rw [List.mem_singleton.mp hp]; exact fun _ => rfl
+        · rcases eall k _ hbk' with hold | he
+          · rw [get_foldl_del, ite_eq_left (hus k hk)] at hold; cases hold
+          · exact he
+    · obtain ⟨bo, hbo, hfin⟩ := H.headFin
+      rw [hb] at hbo; cases hbo
+      obtain ⟨r1, r2⟩ := tagBlocks_safeQ (Q := Q) (h := h) (t0 :: tl) H.blocks (fun t e => by
+        simp only [List.head?_cons, Option.some.injEq] at e
+        rw [← e]
+        exact ⟨hj ⟨[], t0.y⟩ (by rw [hfin]; simp [getJmps]), hj ⟨[], t0.miss⟩ (by rw [hfin]; simp [getJmps])⟩)
+      rcases hx with ⟨t, ht, e⟩ | e
+      · rw [e]; exact r1 t ht
+      · rw [e]; exact r2
   exact swe_step E (TagIn t0 tl) (fun x => (∃ t ∈ t0 :: tl, x = t.hit) ∨ x = tagMiss t0 tl)
     (fun r => r ∈ tagRegs (t0 :: tl)) (t0.y :: used) HH OWN (fuel + 1) hb G_o rfl hoIn H.zero G_fr G_del hN hH
-    hX hXr ⟨_, Or.inr rfl⟩ hinto hRG
+    hX hXr ⟨_, Or.inr rfl⟩ hinto hRG hS
 
 /-! ## A plain chain -/
 
@@ -1228,9 +1424,68 @@ theorem swe_plain_step {bl out out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Na
     obtain ⟨t, ht, e⟩ := regT r hr
     obtain ⟨k0, yb, hyb, hry, -⟩ := thome t ht
     exact ⟨k0, yb, hyb, by rw [e]; exact hry⟩
+  have hS : (∀ h : List Hin, stepHin (⟨b.par, b.body.filter (plainKeep p0.2.r) ++ nb, nf⟩ : Blob).body h =
+        stepHin b.body h) ∧
+      endsAct (⟨b.par, b.body.filter (plainKeep p0.2.r) ++ nb, nf⟩ : Blob).fin = false ∧
+      (∀ k ∈ used, ∀ bk, HoonMap.get out' k = some bk → (∀ p ∈ bk.body, QuietOp p) ∧ endsAct bk.fin = false) ∧
+      ∀ (Q : Nat → List Hin → Prop) (h : List Hin), (∀ j ∈ getJmps b.fin, SafeQ Q out j.there h) →
+        ∀ x, ((∃ t ∈ p0 :: pl, x = t.2.hit) ∨ x = plainMiss p0 pl) → SafeQ Q out x h := by
+    obtain ⟨eroot, eall⟩ := stree_ends _ _ fuel cas _ _ nb nf ids2 nout hs'
+    have nbq : ∀ p ∈ nb, QuietOp p := by
+      intro p hp
+      rcases root.2.1 with e | ⟨x, -, e⟩
+      · rw [show nb = [] from e] at hp; cases hp
+      · rw [show nb = [Pole.imm (A x.c) x.r] from e] at hp
+        rw [List.mem_singleton.mp hp]; exact fun _ => rfl
+    have filt : ∀ (l : List Pole) (h : List Hin), stepHin (l.filter (plainKeep p0.2.r)) h = stepHin l h := by
+      intro l
+      induction l with
+      | nil => intro h; rfl
+      | cons p l ih =>
+        intro h
+        by_cases hk : plainKeep p0.2.r p = true
+        · rw [List.filter_cons_of_pos hk]
+          simp only [stepHin]
+          cases evalPairN p h with
+          | none => rfl
+          | some h1 => simp only [Option.bind_some]; exact ih h1
+        · rw [List.filter_cons_of_neg hk, ih h]
+          have hq : QuietOp p := by
+            cases p <;> first | (exact fun _ => rfl) | (exact absurd rfl hk)
+          rw [stepHin_cons_quiet hq]
+    refine ⟨fun h => ?_, eroot, fun k hk bk hbk => ?_, fun Q h hj x hx => ?_⟩
+    · show stepHin (b.body.filter (plainKeep p0.2.r) ++ nb) h = stepHin b.body h
+      rw [stepHin_append, filt]
+      cases stepHin b.body h with
+      | none => rfl
+      | some h1 => exact stepHin_quiet nb nbq h1
+    · obtain ⟨-, bk', hbk', tn, -⟩ := nodes k hk
+      rw [G_u k hk, hbk'] at hbk; cases hbk
+      refine ⟨fun p hp => ?_, ?_⟩
+      · rcases tn.2.1 with e | ⟨x, -, e⟩
+        · rw [e] at hp; cases hp
+        · rw [e] at hp; rw [List.mem_singleton.mp hp]; exact fun _ => rfl
+      · rcases eall k _ hbk' with hold | he
+        · rw [get_foldl_del] at hold
+          by_cases k3 : k ∈ pl.map Prod.fst
+          · rw [ite_eq_left k3] at hold; cases hold
+          · rw [ite_eq_right k3, hab k ((hus k hk).resolve_right k3)] at hold; cases hold
+        · exact he
+    · have h1 := hj ⟨[], p0.2.hit⟩ (by rw [hfin0]; simp [getJmps])
+      have h2 := hj ⟨[], p0.2.miss⟩ (by rw [hfin0]; simp [getJmps])
+      obtain ⟨r1, r2⟩ := plainBlocks_safeQ (Q := Q) (h := h) pl H.blocks (fun t e => by
+        rw [epl] at e
+        simp only [List.head?_cons, Option.some.injEq] at e
+        rw [← e, ← em0]; exact h2)
+      rcases hx with ⟨t, ht, e⟩ | e
+      · rw [e]
+        rcases List.mem_cons.mp ht with e1 | ht'
+        · rw [e1]; exact h1
+        · exact r1 t ht'
+      · rw [e]; exact r2
   exact swe_step E (PlainIn nex pl) (fun x => (∃ t ∈ p0 :: pl, x = t.2.hit) ∨ x = plainMiss p0 pl)
     (fun r => r ∈ plainRegs (p0 :: pl)) used hh own (fuel + 1) hb G_o rfl hoIn H.zero G_fr G_del hN hH
-    hX hXr ⟨_, Or.inr rfl⟩ hinto hRG
+    hX hXr ⟨_, Or.inr rfl⟩ hinto hRG hS
 
 /-! ## The walk -/
 
@@ -1377,6 +1632,19 @@ theorem switchChains_sane {n fuel : Nat} {bl bl' : Map Blob} (hp : PreSw n bl)
   have E := switchWalk_sane c ht hall topo [] [] bl [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
     (swi_nil _ _) K0 (swe_init hp) h
   exact swe_sane E hp.args hp.all
+
+/-- **`+switch-chains` keeps the static bracket of the hints** at block `0`, on blocks with `PreSw`. -/
+theorem switchChains_safe {n fuel : Nat} {bl bl' : Map Blob} (hp : PreSw n bl)
+    (h : switchChains fuel bl = some bl') (hs : SkaModel.Safe bl 0 []) : SkaModel.Safe bl' 0 [] := by
+  obtain ⟨topo, htopo, h⟩ := Option.bind_eq_some_iff.mp h
+  have hD : DInv bl := hp.tot.1.1
+  have ht := bbTopo_ok hD.2.1 htopo
+  have hall : ∀ k, (HoonMap.get bl k).isSome → k ∈ topo := fun k hk => ht.2.2.2.1 k (hp.all k hk)
+  let c : Straight Map := ⟨NeedOrd.none, n, bl⟩
+  have K0 : Keeps c (withBlocks c bl) := keeps_refl c
+  have E := switchWalk_sane c ht hall topo [] [] bl [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
+    (swi_nil _ _) K0 (swe_init hp) h
+  exact E.safe hs
 
 end
 

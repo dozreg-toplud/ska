@@ -105,7 +105,10 @@ other direction needs that no assertion fires on the code of the compiler. That 
 `Top.PillChecks`, of which one part is left, `pair`. That the hints pair up on the path that runs
 (`PairPass`, `proofs/Sound/Interpreter/ChecksParts.lean`) is derived from a statement about code
 (`pairPass_of_code`, `proofs/Sound/Interpreter/PairOf.lean`): block `0` of the code that a poke answers with is
-`Safe` at the empty stack of open hints, the static bracket. The field `pair` is that statement, and it is not
+`Safe` at the empty stack of open hints, the static bracket. Every pass of `+optimize` keeps the bracket
+(`Opt.optArm_safe`, `proofs/Sound/Optimizer/SafeDriver.lean`; the passes are in `SafeStruct.lean` and
+`SafeWalks.lean` beside it, `+switch-chains` in `SwitchSane.lean`). The field `pair` is the bracket of the
+straight that a compile hands to `+optimize` (`SafeIn`, `proofs/Link/State/PairCore.lean`), and it is not
 proved. Four more statements about the assertions are theorems. One is
 `cluePass_pill` (`proofs/Link/State/ClueCore.lean`): on the path that runs, the clue register of `%hdp`, `%hde`
 and `%htp` holds a value. It follows from a statement with no run in it (`ClueCode`, `cluePass_of_code`,
