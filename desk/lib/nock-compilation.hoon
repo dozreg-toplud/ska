@@ -1097,15 +1097,23 @@
   ?.  (gte +(n.u.k) he-threshold)  ~
   =/  sig=@  (he-sig more.id-kid)
   =/  up=(unit identity)  top
+  ::  as many steps as the chain has functions of the formula, and never
+  ::  an embedding in id-kid itself: +cull keeps the place of a function
+  ::  it drops, and a function made again after that is found by what it
+  ::  found, so it can be its own finder
+  ::
+  =/  left=@ud  +(n.u.k)
   |-  ^-  (unit [?(%rec %he) identity])
   ?~  up  ~
-  ?:  ?&  =/  s=@  (he-sig more.u.up)
+  ?:  =(0 left)  ~
+  ?:  ?&  !=(u.up id-kid)
+          =/  s=@  (he-sig more.u.up)
           =(s (dis s sig))
           (he-sock more.id-kid more.u.up)
       ==
     `[%he [(msg-sock more.id-kid more.u.up) fol.id-kid]]
   ?~  k=(~(get by kith) u.up)  ~
-  $(up up.u.k)
+  $(up up.u.k, left (dec left))
 ::  Patch the product of the memoized computation with the new subject
 ::
 ++  patch-prod
