@@ -68,7 +68,7 @@ def StaticAnn (c : Straight TM) : Prop :=
 clauses**, on at least `nargs` values. -/
 theorem entryAll_of_ok {lib : Lib} {c : Straight TM} (h : Total.OptOK c) (hA : StaticAnn c) {args : List Noun}
     (hn : c.nargs ≤ args.length) : EntryAll lib c args := by
-  obtain ⟨ρ, L, -, hJ, -, hR, -⟩ := h
+  obtain ⟨⟨ρ, L, -, hJ, -, hR, -⟩, -⟩ := h
   obtain ⟨⟨W, hW⟩, K, hK⟩ := hA
   intro σ O gul st t
   exact entryOK_ofK hJ.2.1 hR hW hK hn lib O gul st t

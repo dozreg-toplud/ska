@@ -1,4 +1,4 @@
-import proofs.Link.State.SaneCore
+import proofs.Link.State.RetCore
 import proofs.Sound.Compile.FinArity
 import proofs.Sound.Interpreter.ArityOf
 import proofs.Sound.Interpreter.FrameOf
@@ -11,7 +11,7 @@ The parts `arity` and `frame` of `ChecksPass`, which says that no assertion of t
 `arityPass_of_code` (`proofs/Sound/Interpreter/ArityOf.lean`) and `framePass_of_code`
 (`proofs/Sound/Interpreter/FrameOf.lean`) at the statement `arityCode` of this file, which has no run in it.
 
-* `CoreInvariantA`: `CoreInvariantS`, and the core reads as a state with `InvAr` (`proofs/Sound/Compile/FinArity.lean`):
+* `CoreInvariantA`: `CoreInvariantT`, and the core reads as a state with `InvAr` (`proofs/Sound/Compile/FinArity.lean`):
   every straight of the ghost table and of `mono.cache` passes, at every call by arguments and every `%hmp`, as
   many registers as the need counts that a `%dire` of the callee answers with.  The pokes keep it
   (`coreInvariantA_poke`, `coreInvariantA_fast`, from `invAr_step` and `invAr_fast`), and the pill's core has it.
@@ -47,11 +47,11 @@ open Formalization.SkaModel.Frame Formalization.SkaModel.Jug Formalization.Link
 local instance libAtA : LibAt libP := ⟨⟩
 
 /-- **The invariant of the cores with the counts of the calls.** -/
-def CoreInvariantA : Noun → Prop := fun cr => CoreInvariantS cr ∧ InvFr bridge (InvAr pillPoke) cr
+def CoreInvariantA : Noun → Prop := fun cr => CoreInvariantT cr ∧ InvFr bridge (InvAr pillPoke) cr
 
 /-- **The pill's `cor` has `CoreInvariantA`.** -/
 theorem coreInvariantA_start : CoreInvariantA cor :=
-  ⟨coreInvariantS_start, emptyN (), bridge_hd0,
+  ⟨coreInvariantT_start, emptyN (), bridge_hd0,
     invAr_emptyN pillArms (modelEnv pillSoftSpot) pillFold pillFrozen (optArm passesH) ()⟩
 
 /-- **A `%dire` or a `%full` poke that returns keeps `CoreInvariantA`**; both cores read as states, and the needs
@@ -61,13 +61,10 @@ theorem coreInvariantA_poke {cr cr' : Noun} {ov : Ovum} {p : Prod TM}
     CoreInvariantA cr' ∧ ∃ st st' : SX, bridge.dec cr = some st ∧ bridge.dec cr' = some st' ∧
       pillPoke st ov = some (p, st') ∧ InvP st ∧ InvP st' ∧ InvAr pillPoke st' ∧
       SkaModel.needOf pillPoke st ≤ SkaModel.needOf pillPoke st' := by
-  have hW := Total.walkGivesOptimizerInputMono
-  have hWN := Total.walkGivesOptimizerInput
-  have hW' := Total.walkPre_of_rest hW
-  have hWN' := Total.walkPreN_of_rest hWN
+  have hW' := Total.walkPre_of_rest Total.walkGivesOptimizerInputMono
+  have hWN' := Total.walkPreN_of_rest Total.walkGivesOptimizerInput
   have hF : FinishOpt := finishOpt_of_softPre RunSpec.softPre
-  have hT' := (coreInvariantS_poke hI.1 hov hp).1
-  obtain ⟨st, st', hd, hInv, hp1, hd', hInv'⟩ := poke_after hW hWN (KP.inv hI.1.1) hov hp
+  obtain ⟨hT', st, st', hd, hd', hp1, hInv, hInv', -⟩ := coreInvariantT_poke hI.1 hov hp
   obtain ⟨st0, hd0, hA⟩ := hI.2
   rw [hd] at hd0
   cases hd0
@@ -79,8 +76,8 @@ theorem coreInvariantA_fast {cr cr' : Noun} {r : Bool} {q : Noun} {p : Prod TM} 
     (hp : pkFr bridge pillPoke cr (Ovum.fast r q) = some (p, cr')) : CoreInvariantA cr' := by
   have hW := Total.walkGivesOptimizerInputMono
   have hWN := Total.walkGivesOptimizerInput
-  refine ⟨coreInvariantS_fast hI.1 hp, ?_⟩
-  obtain ⟨st0, hd0, hI0, -⟩ := hI.1.1
+  refine ⟨coreInvariantT_fast hI.1 hp, ?_⟩
+  obtain ⟨st0, hd0, hI0, -⟩ := hI.1.1.1
   obtain ⟨st1, hd1, hA⟩ := hI.2
   rw [hd0] at hd1
   cases hd1
@@ -221,7 +218,8 @@ theorem arityCode : ArityCode (pkFr bridge pillPoke) CoreInvariantA FitA CntA wh
 /-- **The part `arity`**: on the path that runs, every call of the code passes as many arguments as the code of
 its callee takes. -/
 theorem arityPass_pill :
-    ArityPass Glue.libP (pkFr bridge pillPoke) (ReachI Glue.libP (pkFr bridge pillPoke) Pill.cor) :=
+    ArityPass Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt)
+      (ReachI Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt) Pill.cor) :=
   arityPass_of_code Glue.libP coreInvariantA_keep
     (reachI_keeps Glue.libP coreInvariantA_keep (fun _ _ _ _ _ hI hp => coreInvariantA_fast hI hp)
       coreInvariantA_start)
@@ -230,7 +228,8 @@ theorem arityPass_pill :
 /-- **The part `frame`**: a `%meaf` frame of a trace that `+eval-mook` renders holds as many arguments as the code
 of its bell takes. -/
 theorem framePass_pill :
-    FramePass Glue.libP (pkFr bridge pillPoke) (ReachI Glue.libP (pkFr bridge pillPoke) Pill.cor) :=
+    FramePass Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt)
+      (ReachI Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt) Pill.cor) :=
   framePass_of_code Glue.libP coreInvariantA_keep
     (reachI_keeps Glue.libP coreInvariantA_keep (fun _ _ _ _ _ hI hp => coreInvariantA_fast hI hp)
       coreInvariantA_start)

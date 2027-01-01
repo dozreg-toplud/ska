@@ -5,7 +5,7 @@ import proofs.Link.Hoon.TapBy
 import proofs.Total.RegFastRet
 
 /-!
-# `+register-fast` (Hoon 1162): the gates it reads
+# `+register-fast` (Hoon 1165): the gates it reads
 
 The gates that `+register-fast` reads, on raw nouns, where their models return: `+get:ju` (`rfGetJu_link`),
 `+tap:in` (`rfTap_link`), `+uni:in` (`rfUni_link`), `+has:by` (`rfHasBy_link`), `+darn:so`, `+pull:so`.
@@ -72,7 +72,7 @@ theorem gate254 {ctx f c : Noun} (h1 : slot? 508 ctx = some f) (h2 : slot? 1019 
     subst h1; subst h2
     exact ⟨b, rfl⟩
 
-/-- **`+darn:so`** into the literal template `[[& |] batt ~]` (Hoon 1245), where the model returns. -/
+/-- **`+darn:so`** into the literal template `[[& |] batt ~]` (Hoon 1248), where the model returns. -/
 theorem rfDarn_link (lib : Lib) (b : Noun) (two r : Sock) (axe : Nat) (gul : Noun) (tr : Trace)
     (h : So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) axe two = some r) :
     minkR lib gul tr (C so.darn.battery (C (C (C (C (A 0) (A 1)) (C b (A 0))) (C (A axe) two.toNoun))
@@ -139,18 +139,18 @@ theorem rfPull_link (lib : Lib) (c : Cape) (d : Noun) (axe : Nat) (gul : Noun) (
       = some (Tone.zero (So.pullLoop c d axe).toNoun) :=
   soPull_link lib (Sock.mk c d) _ axe gul tr (by rw [So.pull, ite_eq_right (by omega)])
 
-/-- The name of a clue gives the label (Hoon 1178 to 1180). -/
+/-- The name of a clue gives the label (Hoon 1181 to 1183). -/
 inductive RfLabel : Noun → Nat → Prop where
   | one (a : Nat) : RfLabel (Noun.atom a) a
   | two (a b : Nat) : RfLabel (Noun.cell (Noun.atom a) (Noun.atom b)) (cat3 a (scotUd b))
 
-/-- The root registrations of the noun of `fore` (Hoon 1219 to 1221). -/
+/-- The root registrations of the noun of `fore` (Hoon 1222 to 1224). -/
 inductive RfRoots (fc : Cape) (fd root : Noun) : Nat → Noun → Prop where
   | no : hasByN root fd = some false → RfRoots fc fd root 5 (A 0)
   | part : hasByN root fd = some true → Ca.all fc = false → RfRoots fc fd root 6 (A 0)
   | yes {s : Noun} : hasByN root fd = some true → Ca.all fc = true → juGetF mugF fd root = some s → RfRoots fc fd root 7 s
 
-/-- The registrations of the battery of `fore` (Hoon 1224 to 1227). -/
+/-- The registrations of the battery of `fore` (Hoon 1227 to 1230). -/
 inductive RfBatts (fc : Cape) (fd batt : Noun) : Noun → Prop where
   | atom {c : Cape} {k : Nat} : So.pullLoop fc fd 2 = Sock.mk c (Noun.atom k) → RfBatts fc fd batt (A 0)
   | part {c : Cape} {h t : Noun} : So.pullLoop fc fd 2 = Sock.mk c (Noun.cell h t) → Ca.all c = false → RfBatts fc fd batt (A 0)

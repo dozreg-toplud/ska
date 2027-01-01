@@ -72,8 +72,8 @@ theorem sccs_at_root {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b :
 `member` (any state, class noun, pending noun, map noun, bell noun and cache). -/
 theorem compileSccPartsLinkAtMember_of_gate {D : Noun → Prop} {fRun fCn : Noun} (H : RunGateStmt D fRun fCn)
     (hfR : runFol = fRun) (hfC : Gen.CalleeNeed.formula1 = fCn)
-    (hD : ∀ (s : SX) (scN pend mlN bN : Noun) (c : CacheX),
-      D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN (lsX s pend) (A 0) mlN bN)) :
+    (hD : ∀ (s : SX) (scN pend mlN bN : Noun) (c : CacheX) (mi : Rets),
+      D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (C (A 0) mi.toNoun)) scN (lsX s pend) (A 0) mlN bN)) :
     CompileSccPartsLinkAtMember := by
   subst hfR hfC
   intro s hW hN b q hq pend func hscc hkey hfc U hU hle
@@ -81,7 +81,8 @@ theorem compileSccPartsLinkAtMember_of_gate {D : Noun → Prop} {fRun fCn : Noun
   have hS' : SccsOK s.long.code q.2 := sccs_at_root hN hq hscc hfc
   exact ⟨fun x sc hx hsc b' mN ml run V =>
     runGateText_of_gate H hJ.scan.invB hJ.cover hJ.callsIn hS' hscc hJ.inl x (FinMap.setNoun sc) pend
-      (callsNoun s.long) (mapN mN) b'.toNoun (fun c => hD s (FinMap.setNoun sc) pend (mapN mN) b'.toNoun c)
+      (callsNoun s.long) (mapN mN) b'.toNoun (fun c mi => hD s (FinMap.setNoun sc) pend (mapN mN) b'.toNoun c mi)
+      _
       ml run V⟩
 
 end Formalization.Link

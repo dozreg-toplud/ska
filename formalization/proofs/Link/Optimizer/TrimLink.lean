@@ -152,8 +152,8 @@ local macro "quietTree% " : term => `(
 
 /-- The simp set that runs a piece on an op at a constructor. -/
 local macro "op_simp" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
-    simp [nommG, nock_exec, eqCode, Pole.toNoun_imm, Pole.toNoun_mov, Pole.toNoun_inc, Pole.toNoun_con, Pole.toNoun_hed, Pole.toNoun_tal, Pole.toNoun_cel, Pole.toNoun_lob, Pole.toNoun_equ, Pole.toNoun_hsp, Pole.toNoun_hse, Pole.toNoun_hdp, Pole.toNoun_hde, Pole.toNoun_hmp, Pole.toNoun_htp, Pole.toNoun_hcp, Pole.toNoun_hte, Pole.toNoun_spy, Pole.toNoun_nok, Pole.toNoun_cal, Pole.toNoun_caf, Pole.toNoun_cam, Pole.toNoun_csl, Pole.toNoun_csf, Pole.toNoun_csm,
-      Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.spot, Tag.mean, Tag.hunk, Tag.hand, Tag.lose, TraceTag.toNat,
+    simp [nommG, nock_exec, eqCode, Pole.toNoun_imm, Pole.toNoun_mov, Pole.toNoun_inc, Pole.toNoun_con, Pole.toNoun_hed, Pole.toNoun_tal, Pole.toNoun_cel, Pole.toNoun_lob, Pole.toNoun_equ, Pole.toNoun_hsp, Pole.toNoun_hse, Pole.toNoun_hdp, Pole.toNoun_hde, Pole.toNoun_hmp, Pole.toNoun_htp, Pole.toNoun_hcp, Pole.toNoun_hte, Pole.toNoun_spy, Pole.toNoun_nok, Pole.toNoun_cal, Pole.toNoun_caf, Pole.toNoun_cam, Pole.toNoun_csl, Pole.toNoun_csf, Pole.toNoun_csm, Pole.toNoun_rtl,
+      Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.rtl, Tag.spot, Tag.mean, Tag.hunk, Tag.hand, Tag.lose, TraceTag.toNat,
       isPush, pushStay, isPop, Opt.notCrashing, flag, $ts,*])
 
 /-- `?=(?(%htp %hmp %hcp) -.i.body)` in the trap over a body. -/
@@ -243,6 +243,7 @@ theorem finQuiet_jmf (a : Bell) (v : List Nat) (n : Ring) : Opt.finQuiet (Termin
 theorem finQuiet_jsp (a : Bell) (s : Nat) : Opt.finQuiet (Termin.jsp a s) = false := rfl
 theorem finQuiet_jsf (a : Bell) (s : Nat) (n : Ring) : Opt.finQuiet (Termin.jsf a s n) = false := rfl
 theorem finQuiet_don (s : Nat) : Opt.finQuiet (Termin.don s) = false := rfl
+theorem finQuiet_dox (v : List Nat) (n : Rets) : Opt.finQuiet (Termin.dox v n) = false := rfl
 theorem finQuiet_bom (o : Option Nat) : Opt.finQuiet (Termin.bom o) = false := rfl
 theorem finQuiet_lti (n s : Nat) (z o : Jmp) : Opt.finQuiet (Termin.lti n s z o) = false := rfl
 
@@ -264,7 +265,7 @@ theorem finQuietW_val (lib : Lib) (gul : Noun) (tr : Trace) (g e p q r : Noun) (
     finQuietW lib gul tr (C g (C e (C (C p (C q fin.toNoun)) r))) = some (Tone.zero (flag (Opt.finQuiet fin))) := by
   unfold finQuietW
   cases fin <;>
-    simp [nommG, nock_exec, eqCode, Termin.toNoun_clq, Termin.toNoun_eqq, Termin.toNoun_brn, Termin.toNoun_brz, Termin.toNoun_hop, Termin.toNoun_jmp, Termin.toNoun_jmf, Termin.toNoun_jsp, Termin.toNoun_jsf, Termin.toNoun_don, Termin.toNoun_bom, Termin.toNoun_lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, finQuiet_clq, finQuiet_eqq, finQuiet_brn, finQuiet_brz, finQuiet_hop, finQuiet_jmp, finQuiet_jmf, finQuiet_jsp, finQuiet_jsf, finQuiet_don, finQuiet_bom, finQuiet_lti, flag]
+    simp [nommG, nock_exec, eqCode, Termin.toNoun_clq, Termin.toNoun_eqq, Termin.toNoun_brn, Termin.toNoun_brz, Termin.toNoun_hop, Termin.toNoun_jmp, Termin.toNoun_jmf, Termin.toNoun_jsp, Termin.toNoun_jsf, Termin.toNoun_don, Termin.toNoun_dox, Termin.toNoun_bom, Termin.toNoun_lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.dox, Tag.bom, Tag.lti, finQuiet_clq, finQuiet_eqq, finQuiet_brn, finQuiet_brz, finQuiet_hop, finQuiet_jmp, finQuiet_jmf, finQuiet_jsp, finQuiet_jsf, finQuiet_don, finQuiet_dox, finQuiet_bom, finQuiet_lti, flag]
 
 /-! ## The end of the walk -/
 

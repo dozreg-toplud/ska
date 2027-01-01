@@ -98,8 +98,8 @@ theorem sp_sixBranch {rp rq rr : GoalS S → SM S (Laze S)} {gb : GoalS S} {Q : 
     SP.bind hp fun lc hc => (sp_copy lc lz).mono fun l hl => ⟨lc, lz, hc, hz, hl⟩
 
 theorem sp_sixShape {rp rq rr : GoalS S → SM S (Laze S)} {q r : Nomm} {laz : Laze S} {Q : Laze S → Prop}
-    (hp : SP (rp GoalS.pick) Q) :
-    SP (sixShape rp rq rr q r laz) (fun l => ∃ lc lz : Laze S, Q lc ∧ lz.sure = SureO.bunt ∧ Copy lc lz l) := by
+    {lay : Nomm → Lay → Option Lay} (hp : SP (rp GoalS.pick) Q) :
+    SP (sixShape rp rq rr q r laz lay) (fun l => ∃ lc lz : Laze S, Q lc ∧ lz.sure = SureO.bunt ∧ Copy lc lz l) := by
   unfold sixShape
   refine SP.ite (fun _ => ?_) (fun _ => sp_sixBranch hp)
   refine SP.bind (SP.triv _) fun st _ => SP.bind (SP.triv _) fun ler _ => ?_
@@ -109,8 +109,8 @@ theorem sp_sixShape {rp rq rr : GoalS S → SM S (Laze S)} {q r : Nomm} {laz : L
 
 theorem sp_consNext {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm}
     {rp rq : GoalS S → SM S (Laze S)} {laz : Laze S}
-    (hp : ∀ g, SP (rp g) (fun l => SureLaw (gul := gul) env.cod p (GoalLacks g) l.sure))
-    (hq : ∀ g, SP (rq g) (fun l => SureLaw (gul := gul) env.cod q (GoalLacks g) l.sure)) :
+    (hp : ∀ g, SP (rp g) (fun l => SureLaw (gul := gul) env.cod p (GoalLacks env.mine g) l.sure))
+    (hq : ∀ g, SP (rq g) (fun l => SureLaw (gul := gul) env.cod q (GoalLacks env.mine g) l.sure)) :
     SP (consNext env rp rq p q laz)
       (fun l => SureLaw (gul := gul) env.cod (Nomm.cons p q) (fun v => ¬ HasS laz.sure v) l.sure) := by
   unfold consNext
@@ -128,7 +128,7 @@ theorem sp_consNext {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm}
 /-- **L1, (SHAPE-SURE)**: the sure need of every return of `+run-shape` is right, at every nomm and
 goal. -/
 theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : Nomm) (goal : GoalS S),
-    SP (runShape env nm goal) (fun l => SureLaw (gul := gul) env.cod nm (GoalLacks goal) l.sure) := by
+    SP (runShape env nm goal) (fun l => SureLaw (gul := gul) env.cod nm (GoalLacks env.mine goal) l.sure) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -143,7 +143,7 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
         cons_pick_law (gul := gul) H hl hp2 (h1.mono fun v h => lacks_none h) (h2.mono fun v h => lacks_none h)
     | done =>
       rw [runShape]
-      exact (sp_consNext (gul := gul) H (ihp) (ihq)).mono fun l h => h.mono fun v hv => hv (hasS_simple_this v)
+      exact sp_consNext (gul := gul) H (ihp) (ihq)
     | next laz =>
       rw [runShape]
       exact sp_consNext (gul := gul) H (ihp) (ihq)
@@ -208,7 +208,7 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
   | n3 p ih =>
     intro goal
     have hthis := (ih (GoalS.next thisL)).mono fun (l' : Laze S) h =>
-      three_law (gul := gul) (lack := GoalLacks goal) (h.mono fun v hv => lacks_this hv)
+      three_law (gul := gul) (lack := GoalLacks env.mine goal) (h.mono fun v hv => lacks_this hv)
     cases goal with
     | next l =>
       rw [runShape]
@@ -258,7 +258,7 @@ theorem runShape_sp {env : ShapeEnv} (H : ShEnv (gul := gul) env) : ∀ (nm : No
   | n10 a v q ihv ihq =>
     intro goal
     rw [runShape]
-    refine SP.bind (Q := fun dr => lazeInto a (simpleS goal) = some dr) (SP.lift fun x e => e) fun dr hin => ?_
+    refine SP.bind (Q := fun dr => lazeInto a (simpleSM env.mine goal) = some dr) (SP.lift fun x e => e) fun dr hin => ?_
     obtain ⟨don, rec⟩ := dr
     dsimp only
     refine SP.bind (sp_past env rec v) fun rec' hpr => ?_
@@ -318,7 +318,7 @@ theorem runShape_sure {env : ShapeEnv} (H : ShEnv (gul := gul) env) {nm : Nomm} 
     {st st' : Comp.RSt S} {l : Laze S} (h : runShape env nm goal st = some (l, st')) {x : Noun}
     (ha : Ann env.cod nm x) (hx : ¬ HasS l.sure x) {m : Nat} {t : Trace} {r : Tone}
     (hr : nommF libT gul env.cod m t x nm = some r) :
-    r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks goal v :=
+    r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks env.mine goal v :=
   runShape_sp (gul := gul) H nm goal st l st' h x ha hx t m r hr
 
 end Drv

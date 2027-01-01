@@ -8,7 +8,7 @@ A definition that hands back a label as a number has its statement written out, 
 that hands back no label has no lemma here (`Val.triv`).  The frames of `proofs/Sound/Run/HinDefs.lean` are used
 at every bind: the frame of what follows a step carries the tie to `G` back to the state behind the step.
 
-A block that ends the activation (`%don`, a tail jump) is safe at the empty stack only; the goal `%done`
+A block that ends the activation (`%don`, `%dox`, a tail jump) is safe at the empty stack only; the goal `%done`
 says that the stack is empty (`ok2_goal_done`), so the definitions that write such a block take the goal, or the
 fact, as a hypothesis. -/
 
@@ -67,6 +67,15 @@ theorem vl_kerfS (nex : NextL S) (hn : Hk.ok2 G h nex) :
   unfold Comp.kerfS; hk_run
 
 theorem vl_copyLS : Hk.ok2 G h (@Comp.copyLS S _ Map _) := by hk_def Comp.copyLS
+
+/-- `+done-next` writes the block that returns: the stack is empty there. -/
+theorem vl_doneNext (r : Rets) (hh : h = []) :
+    Val G h Fresh (Emb G) (doneNext r : CM Map (NextL S)) (Hk.ok2 G h) := by
+  cases r <;> simp only [doneNext] <;> hk_run
+
+theorem vl_simpleNextM (mine : Rets) (goal : CGoalL S) (hg : Hk.ok2 G h goal) :
+    Val G h Fresh (Emb G) (simpleNextM mine goal : CM Map (NextL S)) (Hk.ok2 G h) := by
+  unfold Comp.simpleNextM; hk_run
 
 theorem vl_keyBlockS (env : CallEnv) (sof : Bool) (b : Bell) (k : Noun) (subNed : Need) (goal : CGoalL S)
     (hg : Hk.ok2 G h goal) :
@@ -158,6 +167,32 @@ theorem vl_sixNextSimpleCS [HoonMapKeys Map] : Hk.ok2 G h (@Comp.sixNextSimpleCS
 
 theorem vl_sixNextLCS [HoonMapKeys Map] : Hk.ok2 G h (@Comp.sixNextLCS S _ Map _ _) := by hk_def Comp.sixNextLCS
 
+theorem vl_spread : ∀ (ret : Rets) (nex : NextL S), Hk.ok2 G h nex →
+    Val G h Fresh (Emb G) (spread nex ret : CM Map (List Nat × Nat)) (fun p => G p.2 h) := by
+  intro ret
+  induction ret with
+  | one => intro nex hn; simp only [spread]; hk_run
+  | pair p q ihp ihq => intro nex hn; simp only [spread]; hk_run
+
+theorem vl_spreadS : ∀ (ret : Rets) (nex : NextL S), Hk.ok2 G h nex →
+    Val G h (fun s : GenSf Map => Fresh s.g) (fun s => Emb G s.g)
+      (spreadS nex ret : CMS Map (List Nat × Nat)) (fun p => G p.2 h) := by
+  intro ret
+  induction ret with
+  | one => intro nex hn; simp only [spreadS]; hk_run
+  | pair p q ihp ihq => intro nex hn; simp only [spreadS]; hk_run
+
+theorem vl_recvBlock (mine ret : Rets) (op : Nat → Pole) (goal : CGoalL S) (hop : ∀ r, hq (op r) = true)
+    (hg : Hk.ok2 G h goal) :
+    Val G h Fresh (Emb G) (recvBlock mine ret op goal : CM Map (Nat × List Nat × Nat)) (fun p => G p.1 h) := by
+  unfold Comp.recvBlock; hk_run
+
+theorem vl_recvBlockS (mine ret : Rets) (op : Nat → Pole) (goal : CGoalL S) (hop : ∀ r, hq (op r) = true)
+    (hg : Hk.ok2 G h goal) :
+    Val G h (fun s : GenSf Map => Fresh s.g) (fun s => Emb G s.g)
+      (recvBlockS mine ret op goal : CMS Map (Nat × List Nat × Nat)) (fun p => G p.1 h) := by
+  unfold Comp.recvBlockS; hk_run
+
 theorem vl_callLS : Hk.ok2 G h (@Comp.callLS S _ Map _) := by
   hk_def Comp.callLS
   all_goals exact drop_ok (by assumption) (by assumption)
@@ -184,8 +219,8 @@ theorem vl_monoTryCall (ned : Need) (opt sub pes : Nat) (ho : G opt h) (hp : G p
   exact vl_monoTryLoop pes hp ned sub opt ho
 
 theorem vl_monoBlocksR (b : Bell) (rin : Option Ring) (key : Option Noun) (subNed : Need) (goal : CGoalL S)
-    (hg : Hk.ok2 G h goal) :
-    Val G h Fresh (Emb G) (monoBlocksR b rin key subNed goal : CM Map (Nat × Nat)) (fun p => G p.2 h) := by
+    (ret : Rets) (hg : Hk.ok2 G h goal) :
+    Val G h Fresh (Emb G) (monoBlocksR b rin key subNed goal ret : CM Map (Nat × Nat)) (fun p => G p.2 h) := by
   unfold Comp.monoBlocksR; hk_run
 
 theorem vl_callDMR : Hk.ok2 G h (@Comp.callDMR S _ Map _) := by

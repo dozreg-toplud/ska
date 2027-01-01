@@ -10,12 +10,15 @@ nomm, with the goal the walk gives each part:
 
     runShape env nm goal st = some (l, st') →
     ∀ x, Ann env.cod nm x → ¬ HasS l.sure x → ∀ t m r,
-      nommF libT (A 0) env.cod m t x nm = some r → r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks goal v
+      nommF libT (A 0) env.cod m t x nm = some r → r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks env.mine goal v
 
 In words: on a subject that does not have what the sure need asks (`HasS` of `FinShapeSem.lean`: a cell of the
 shape or an axis of a look is missing), the nomm, whenever its run ends, crashes with the trace it was ENTERED
-with, or returns a product that does not have what the sure need of its goal asks.  At the goals `%done` and
-`%pick` the second case is empty.
+with, or returns a product that does not have what the sure need of its goal asks.  At the goal `%pick` the
+second case is empty.  At the goal `%done` the goal asks the pairs of the shape `mine` in which the function
+returns (`doneL env.mine`, the need `rets-ord mine`): the second case is "the product does not have the pairs of
+the shape", which is empty where the shape is true of the function (`RetsAt`; `sureOfSweep_of`, `FinShapeTop.lean`,
+closes it by the field `rets` of `EnvOK`), and empty by itself at the shape `~`.
 
 What the law takes of the environment (`ShEnv env`): `CodeOK` of `env.cod`; a flag `pure` at `&` is right
 (`PureBell`, for (HINTED-LAW) and the calls); the sure need that a direct call reads (`[%none ~]` at a jet, else
@@ -47,10 +50,15 @@ structure ShEnv (env : ShapeEnv) (gul : Noun := A 0) : Prop where
   sure : ∀ b, SureReadAt (gul := gul) env.cod b (if env.jet b then NeedOrd.none else env.sure b)
   nolax : ∀ b nd, env.need b = some nd → ordNoLax nd = true
 
-/-- A product does not have what the sure need of the goal asks. -/
-def GoalLacks : GoalS S → Noun → Prop
+/-- A product does not have what the sure need of the goal asks.  At `%done` that is the need of the shape `mine`
+in which the function returns.
+
+The text before products in parts said `False` at `%done`.  With a shape that is a pair the law so stated is
+refuted by: nomm `[%0 3]`, goal `%done`, `mine` a pair.  `+run-shape` gives the sure need "a cell at axis 3"; the
+subject `[1 2]` does not have it, and the run returns `2` without a crash. -/
+def GoalLacks (mine : Rets) : GoalS S → Noun → Prop
   | GoalS.next laz, v => ¬ HasS laz.sure v
-  | GoalS.done, _ => False
+  | GoalS.done, v => ¬ HasS (doneL mine : Laze S).sure v
   | GoalS.pick, _ => False
 
 /-- A run of the nomm on `x` with the trace `t`, when it ends, crashes with `t` or gives a product with `lack`. -/
@@ -72,18 +80,40 @@ theorem sureLaw_bunt {code : Bell → Option Nomm} {nm : Nomm} {lack : Noun → 
     {s : SureO S} (h : s = SureO.bunt) : SureLaw (gul := gul) code nm lack s := fun x _ hx => by
   rw [h] at hx; exact absurd (hasS_bunt x) hx
 
-theorem lacks_none {v : Noun} : ¬ GoalLacks (GoalS.next (noneL : Laze S)) v := fun h => h (hasS_bunt v)
+theorem lacks_none {mine : Rets} {v : Noun} : ¬ GoalLacks mine (GoalS.next (noneL : Laze S)) v := fun h => h (hasS_bunt v)
 
-theorem lacks_this {v : Noun} : ¬ GoalLacks (GoalS.next (thisL : Laze S)) v := fun h => h (hasS_ned (hasO_this v))
+theorem lacks_this {mine : Rets} {v : Noun} : ¬ GoalLacks mine (GoalS.next (thisL : Laze S)) v :=
+  fun h => h (hasS_ned (hasO_this v))
 
 theorem hasS_simple_this (v : Noun) : HasS (thisL : Laze S).sure v := hasS_ned (hasO_this v)
 
 /-- A product lacks the goal exactly when it lacks the sure need of `simple`. -/
-theorem lacks_simple {goal : GoalS S} {v : Noun} (h : ¬ HasS (simpleS goal).sure v) : GoalLacks goal v := by
+theorem lacks_simple {mine : Rets} {goal : GoalS S} {v : Noun} (h : ¬ HasS (simpleSM mine goal).sure v) :
+    GoalLacks mine goal v := by
   cases goal with
   | next l => exact h
-  | done => exact h (hasS_simple_this v)
+  | done => exact h
   | pick => exact h (hasS_simple_this v)
+
+/-- A noun that has the pairs of a shape has what the need of the shape (`rets-ord`) asks. -/
+theorem hasO_retsOrd : ∀ (r : Rets) (v : Noun), (r.parts v).isSome = true → hasO (retsOrd r) v
+  | Rets.one, _, _ => by simp [retsOrd, hasO]
+  | Rets.pair _ _, Noun.atom _, h => by simp [Rets.parts] at h
+  | Rets.pair p q, Noun.cell a b, h => by
+    simp only [Rets.parts] at h
+    cases ea : p.parts a with
+    | none => rw [ea] at h; simp at h
+    | some la =>
+      cases eb : q.parts b with
+      | none => rw [ea, eb] at h; simp at h
+      | some lb =>
+        show hasO (retsOrd p) a ∧ hasO (retsOrd q) b
+        exact ⟨hasO_retsOrd p a (by rw [ea]; rfl), hasO_retsOrd q b (by rw [eb]; rfl)⟩
+
+/-- **A product with the pairs of the shape `mine` does not lack the goal `%done`.** -/
+theorem lacks_done {mine : Rets} {v : Noun} (h : (mine.parts v).isSome = true) :
+    ¬ GoalLacks mine (GoalS.done : GoalS S) v :=
+  fun hl => hl (hasS_ned (hasO_retsOrd mine v h))
 
 /-! ## 2. `+laze-past` and `+laze-copy` on the sure need -/
 

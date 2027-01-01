@@ -261,6 +261,21 @@ theorem finStep_chase (O : Oracle σ) (scry : Noun) (bl : TM Blob) (F : Nat → 
     cases read (F s) m with
     | none => trivial
     | some v => exact rfl
+  | dox v n =>
+    cases v with
+    | nil => cases h
+    | cons r v =>
+      cases h
+      show ORel2 (ChQ bl F) (finStep O scry (renFin F (Termin.dox (r :: v) n)) st m tr)
+        (finStep O scry (Termin.dox ((r :: v).map F) n) st m tr)
+      simp only [finStep, renFin]
+      cases ((r :: v).map F).mapM (read · m) with
+      | none => trivial
+      | some vs =>
+        simp only [Option.bind_some]
+        cases n.box vs with
+        | none => trivial
+        | some w => exact rfl
   | bom x =>
     cases x with
     | none => cases h; exact rfl
@@ -310,7 +325,7 @@ theorem chases_run (O : Oracle σ) (scry : Noun) {bl R : TM Blob} {F : Nat → N
       rw [hR, hb]; rfl
     rw [hg]
     simp only [Option.bind_some, List.filter_nil]
-    rw [renJmp_nil F ha, blockStep_nopar _ _ _ rfl]
+    rw [renJmp_nil F ha, blockStep_nopar _ _ _ rfl, blockRest_nil]
     rfl
 
 /-! ## 5. The code and the chased code -/
@@ -369,7 +384,8 @@ theorem chase_le1 : ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone ×
     simp only [Option.map_some, Option.some.injEq] at hb0
     subst hb0
     rw [renJmp_nil F ha, blockStep_nopar _ _ _ rfl] at hx
-    have hx' : some (Sum.inr (st, m, tr, renJmp F t)) = some x := hx
+    have hx' : some (Sum.inr (st, m, tr, renJmp F t)) = some x :=
+      (blockRest_nil O scry [] (Termin.hop (renJmp F t)) st tr m).symm.trans hx
     cases hx'
     exact hrec.2 br t z' rfl hch'
 

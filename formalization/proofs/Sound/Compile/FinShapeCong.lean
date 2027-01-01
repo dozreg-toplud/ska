@@ -1,5 +1,5 @@
 import proofs.Sound.Compile.FinShapeLoop
-import proofs.Sound.Compile.FinShapeMsg
+import proofs.Total.KeptIdem
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -7,14 +7,17 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # (ENV-CONG) of `+run-shape`, and (NEED-FIX) on the sweep side
 
 * **(ENV-CONG)** `runShape_cong`, `sweepRes_cong`: `+run-shape` reads its environment only at the callees of
-  the nomm.  Two environments with one `pure` and one code table, whose `need`, `sure` and `jet` agree at the
+  the nomm.  Two environments with one `pure`, one code table, one `rets` and one `mine`, whose `need`, `sure` and
+  `jet` agree at the
   bells that the nomm calls directly (`callsOf`: the bells of its `%2` with a known callee and of its `%mean`),
   give the same walk, hence the same `sweepRes`.
 
 * **(NEED-FIX) on the sweep side** `sweep_fixed`: when the sweep loop ends in the state `x`, the `%must` sweep compile
-  of every member IN THE ENVIRONMENT OF THE FINAL PASS (the state `x`, an empty `top`) returns, and its shape meets
-  the shape that `map-local` holds for the member to that shape again: `msgOrdKept r.shape np cape = some np`.  From
-  (LOOP-FIX) (`sweepLoop_fixed_env`, `sweepLoop_top`), (ENV-CONG), (MSG-IDEM) and (MSG-REFL).  The premise `hcov` is
+  of every member IN THE ENVIRONMENT OF THE FINAL PASS (the state `x`, an empty `top`) returns, and what `member`
+  stores for its shape is the shape that `map-local` holds for the member already: the kept collapse of the two
+  under the lore of the bell (`msgOrdKept r.shape np ⟨cape, hel⟩ = some kp`) and then `+held-out` under `fre`
+  (`heldOut kp fre = some np`).  From (LOOP-FIX) (`sweepLoop_fixed_env`, `sweepLoop_top`), (ENV-CONG) and (K-IDEM)
+  of `proofs/Total/KeptIdem.lean`, which needs the invariant of `map-local` (`Total.MlFree`).  The premise `hcov` is
   `CallsCover` of `proofs/Total` read on the inlined nomm: a callee of the member's nomm that lies in the SCC is in
   `T.calls` of the member.
 
@@ -51,13 +54,14 @@ section Cong
 variable {S : Type} [HoonSet S]
 variable (n n' : Bell → Option NeedOrd) (s s' : Bell → NeedOrd) (j j' : Bell → Bool)
 variable (pu : Bell → Option Bool) (cd : Bell → Option Nomm) (kn : Bell → Option Bool)
+variable (rt : Bell → Option Rets) (mi : Rets)
 
 /-- The two environments read the same at a bell. -/
 def Same (b : Bell) : Prop := n b = n' b ∧ s b = s' b ∧ j b = j' b
 
 /-- **(ENV-CONG) of `+run-shape`.** -/
 theorem runShape_cong : ∀ (nm : Nomm), (∀ b ∈ callsOf nm, Same n n' s s' j j' b) →
-    runShape (S := S) ⟨n, s, j, pu, cd, kn⟩ nm = runShape ⟨n', s', j', pu, cd, kn⟩ nm := by
+    runShape (S := S) ⟨n, s, j, pu, cd, kn, rt, mi⟩ nm = runShape ⟨n', s', j', pu, cd, kn, rt, mi⟩ nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -209,64 +213,84 @@ end Cong
 
 /-- **(ENV-CONG) of a sweep compile.** -/
 theorem sweepRes_cong {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd} {j j' : Bell → Bool}
-    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {nm : Nomm}
-    (h : ∀ b ∈ callsOf nm, Same n n' s s' j j' b) (must : Bool) (less : Sock) :
-    sweepRes ⟨n, s, j, pu, cd, kn⟩ must nm less = sweepRes ⟨n', s', j', pu, cd, kn⟩ must nm less := by
+    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {rt : Bell → Option Rets}
+    {mi : Rets} {nm : Nomm} (h : ∀ b ∈ callsOf nm, Same n n' s s' j j' b) (must : Bool) (less : Sock) :
+    sweepRes ⟨n, s, j, pu, cd, kn, rt, mi⟩ must nm less hel fre =
+      sweepRes ⟨n', s', j', pu, cd, kn, rt, mi⟩ must nm less hel fre := by
   unfold sweepRes
-  rw [runShape_cong n n' s s' j j' pu cd kn nm h]
+  rw [runShape_cong n n' s s' j j' pu cd kn rt mi nm h]
 
-/-- (ENV-CONG) on the environments of the driver. -/
+/-- (ENV-CONG) on the environments of the driver: two states with one `rets.cache` (the sweeps write
+`sure.cache` only), compiled with one `mine.gen`. -/
 theorem sweepRes_senv {T : Tab} {scc : List Bell} {ml ml' top top' : Tbl NeedOrd} {c c' : Cache} {nm : Nomm}
+    (hr : c.rets = c'.rets)
     (h : ∀ b ∈ callsOf nm, (senvOf T scc ml top c).need b = (senvOf T scc ml' top' c').need b ∧
-      (senvOf T scc ml top c).sure b = (senvOf T scc ml' top' c').sure b) (must : Bool) (less : Sock) :
-    sweepRes (senvOf T scc ml top c) must nm less = sweepRes (senvOf T scc ml' top' c') must nm less :=
-  sweepRes_cong (n := needOf T scc ml top c) (n' := needOf T scc ml' top' c')
+      (senvOf T scc ml top c).sure b = (senvOf T scc ml' top' c').sure b) (mi : Rets) (must : Bool) (less : Sock) :
+    sweepRes ((senvOf T scc ml top c).withMine mi) must nm less hel fre =
+      sweepRes ((senvOf T scc ml' top' c').withMine mi) must nm less hel fre := by
+  have e1 : senvOf T scc ml top c = { senvOf T scc ml top c with rets := get c'.rets } := by
+    rw [← hr]
+    rfl
+  rw [e1]
+  exact sweepRes_cong (n := needOf T scc ml top c) (n' := needOf T scc ml' top' c')
     (s := fun b => (get c.sure b).getD NeedOrd.none) (s' := fun b => (get c'.sure b).getD NeedOrd.none)
     (j := fun b => (T.hot b).isSome) (j' := fun b => (T.hot b).isSome) (pu := T.flag) (cd := T.code)
-    (fun b hb => ⟨(h b hb).1, (h b hb).2, rfl⟩) must less
+    (rt := get c'.rets) (mi := mi) (fun b hb => ⟨(h b hb).1, (h b hb).2, rfl⟩) must less
 
 /-- **(NEED-FIX) on the sweep side.**  When the sweep loop ends in `x`, the `%must` sweep compile of every
-member in the environment of the final pass returns, and its shape meets the member's shape in `map-local` to
-that shape again. -/
+member in the environment of the final pass returns, and `member` stores for its shape the shape that `map-local`
+holds already: the kept collapse of the two under the lore of the bell, then `+held-out`, gives the stored shape
+again ((K-IDEM), `Total.keptH_idem`).  `hx0`: the loop started from a `map-local` with the invariant
+`Total.MlFree` (the driver starts it from the empty one). -/
 theorem sweep_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
     (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
     (hcov : ∀ b ∈ order, ∀ nm, T.inl b = some nm → ∀ c ∈ callsOf nm, c ∈ scc → c ∈ T.calls b)
+    (hx0 : Total.MlFree T x0.1)
     (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) :
-    ∀ b ∈ order, ∃ nm r np cape dat, T.inl b = some nm ∧ b.less = Sock.mk cape dat ∧
-      sweepRes (senvOf T scc x.1 [] x.2.1) true nm b.less = some r ∧ get x.1 b = some np ∧
-      msgOrdKept r.shape np cape = some np := by
+    ∀ b ∈ order, ∃ nm mi r np cape dat, T.inl b = some nm ∧ mineOf x.2.1 b = some mi ∧
+      b.less = Sock.mk cape dat ∧
+      sweepRes ((senvOf T scc x.1 [] x.2.1).withMine mi) true nm b.less (T.held b).1 (T.held b).2 = some r ∧
+      get x.1 b = some np ∧
+      ∃ kp, msgOrdKept r.shape np ⟨cape, (T.held b).1⟩ = some kp ∧ heldOut kp (T.held b).2 = some np := by
   intro b hb
-  obtain ⟨e, -, -, -, -, -, ⟨o, ml', c', hs, hg, -⟩, hk⟩ := sweepLoop_fixed_env hord h b hb
-  unfold sweepMember at hs
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at hs
-  obtain ⟨nm, hinl, o', hm, rfl, -, -⟩ := hs
+  obtain ⟨e, -, -, -, -, -, ⟨o, ml', c', hs, hg, -⟩, hk, hrets, hfree⟩ := sweepLoop_fixed_env hord hx0 h b hb
+  obtain ⟨nm, mi, o', hinl, hmi, hm, he⟩ := sweepMember_some.mp hs
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨ho, -, -⟩ := he
+  rw [ho] at hg
+  have hmi' : mineOf x.2.1 b = some mi := by
+    unfold mineOf at hmi ⊢
+    rw [← hrets]
+    exact hmi
   -- the sweep compile of the final pass is the last sweep compile
-  have hcong : sweepRes (senvOf T scc e.ml top e.c) true nm b.less =
-      sweepRes (senvOf T scc x.1 [] x.2.1) true nm b.less := by
-    refine sweepRes_senv (fun c hc => ?_) true b.less
+  have hcong : sweepRes ((senvOf T scc e.ml top e.c).withMine mi) true nm b.less (T.held b).1 (T.held b).2 =
+      sweepRes ((senvOf T scc x.1 [] x.2.1).withMine mi) true nm b.less (T.held b).1 (T.held b).2 := by
+    refine sweepRes_senv hrets (fun c hc => ?_) mi true b.less
     obtain ⟨h1, h2⟩ := hk c (fun hcs => hcov b hb nm hinl c hc hcs)
     refine ⟨h1.trans ?_, h2⟩
-    exact sweepLoop_top hord hso h c
+    exact sweepLoop_top hord hso hx0 h c
   unfold memberSweep at hm
   cases hl : b.less with
   | void => rw [hl] at hm; cases hm
   | mk cape dat =>
     rw [hl] at hm hcong
     simp only [Option.bind_eq_some_iff] at hm
-    obtain ⟨r, hr, hm⟩ := hm
+    obtain ⟨r, hr0, hm⟩ := hm
+    have hr := hr0
     rw [hcong] at hr
-    refine ⟨nm, r, o'.need, cape, dat, hinl, rfl, hr, hg, ?_⟩
+    refine ⟨nm, mi, r, o'.need, cape, dat, hinl, hmi', rfl, hr, hg, ?_⟩
     cases hp : get e.ml b with
     | none =>
       rw [hp] at hm
       simp only [Option.some.injEq] at hm
       subst hm
-      exact msgKept_refl _ _
+      exact ⟨r.shape, Total.kept_refl _ _, Total.heldOut_of_free _ _ (Total.sweepRes_free hr0)⟩
     | some p =>
       rw [hp] at hm
-      simp only [Option.map_eq_some_iff] at hm
-      obtain ⟨np, hnp, rfl⟩ := hm
-      exact msgKept_idem _ _ _ _ hnp
+      simp only [Option.map_eq_some_iff, Option.bind_eq_some_iff] at hm
+      obtain ⟨np, ⟨kp, hkp, hh⟩, rfl⟩ := hm
+      exact Total.keptH_idem _ _ _ _ _ _ (Total.sweepRes_norm hr0) (Total.sweepRes_free hr0)
+        (hfree b p hp).1 (hfree b p hp).2 hkp hh
 
 end Drv
 end Formalization.SkaModel.RunSpec

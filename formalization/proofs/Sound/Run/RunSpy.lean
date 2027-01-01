@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunOpsNext
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at `[%12 p q]` (Hoon lines 4432 to 4444), at every scry gate
+/-! # (RUN) at `[%12 p q]` (Hoon lines 5036 to 5048), at every scry gate
 
 ```
 =^  nex  gen  simple-next
@@ -23,7 +23,7 @@ at `%12` after the two parts, with the product `ref` of `p` and the product `pat
 * with the gate 0 (no scry gate) the op `%spy` crashes with the trace of the entry (`localPole`), and so does
   `+mink` on `[%12 p q]` (`nommStepA`);
 * under a gate both call the gate on the cell `[ref path]`.  `Lib.slam gul [ref path]` only NAMES that call: it
-  is the direct call `(scry ref path)` of `+mink` (hoon.hoon 6147) and of the op `%spy` of `+eval-pole`, in
+  is the direct call `(scry ref path)` of `+mink` (hoon.hoon 6919) and of the op `%spy` of `+eval-pole`, in
   Nock, with no arm of hoon.hoon between.  Its product is decoded on both sides by the one function
   `scryDecode`: `~` is a block, the tone 1 with the path; `[~ ~]` is a crash, the tone 2 with the frame
   `[%hunk ref path]` on the trace; `[~ ~ v]` is the value `v`, which `+mink` hands back as its product and
@@ -623,13 +623,13 @@ theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : G
 
 /-- **(RUN) at `[%12 p q]` toward a goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem twelve_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n12 p q)) env code (Nomm.n12 p q) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n12 p q)) env code (Nomm.n12 p q) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   rw [runLCS2] at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
-  have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hsn
+  have hsn' := (simpleNextM_next env.mine laz th sa).symm.trans hsn
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have KF := kerf_lawS (gul := gul) hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
@@ -677,21 +677,21 @@ by entry: from the laws of `p` and `q`.  At every scry gate: under a gate, the p
 direct call of the gate on `[ref path]` (`Lib.slam`, a name for that call and no arm) is what the run from the
 goal gets in the register `pro` when it is a value `[~ ~ v]`. -/
 theorem law_twelve (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n12 p q)) env code (Nomm.n12 p q) := by
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p (mine := env.mine))
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q (mine := env.mine)) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n12 p q)) env code (Nomm.n12 p q) (mine := env.mine) := by
   have hn := twelve_nextS env snd code p q hE hp.next hq.next
   have hrun : ∀ (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) r,
       runLCS2 env snd (Nomm.n12 p q) goal region sa = some r →
-      ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧
+      ∃ nz s1, liftS (simpleNextM env.mine goal) sa = some (nz, s1) ∧
         runLCS2 env snd (Nomm.n12 p q) (CGoalL.next nz.laz nz.th) region s1 = some r := by
     intro goal region sa r h
     rw [runLCS2] at h
     obtain ⟨nz, s1, hg, h'⟩ := bind_some h
     refine ⟨nz, s1, hg, ?_⟩
-    rw [runLCS2]
+    rw [runLCS2, cms_bind_some _ (simpleNextM_next env.mine nz.laz nz.th s1)]
     exact h'
-  exact ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn, hn⟩
+  exact ⟨flat_of_simpleM (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn, hn⟩
 
 /-- **The law of `[%12 p q]`, `mono` `&`**, from a state with no soft call open. -/
 theorem law_twelve_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)

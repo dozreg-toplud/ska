@@ -36,41 +36,47 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 /-! ## The halves -/
 
 /-- **The forward half of (NARY-CODE)** (slack 1: the fall of code by arguments). -/
-def NaryCodeFwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+def NaryCodeFwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (tab : StX M H → RetsOf) :
+    Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q b s gul) →
+    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q (tab st) b s gul) →
       ∀ x, SkaModel.Fits b.less x → ∀ args, split s.need x = some args →
-        ContractFwdAt lib (SkaModel.needOf pk st) 1 x b.fol args s
+        ContractFwdAt lib (SkaModel.needOf pk st) (tab st) 1 x b.fol args s
 
 /-- **The backward half of (NARY-CODE).** -/
-def NaryCodeBwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+def NaryCodeBwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (tab : StX M H → RetsOf) :
+    Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q b s gul) →
+    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q (tab st) b s gul) →
       ∀ x, SkaModel.Fits b.less x → ∀ args, split s.need x = some args →
-        ContractBwd lib (SkaModel.needOf pk st) x b.fol args s
+        ContractBwd lib (SkaModel.needOf pk st) (tab st) x b.fol args s
 
 /-- **The forward half of (MONO-CODE)** (slack 0). -/
-def MonoCodeFwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+def MonoCodeFwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (tab : StX M H → RetsOf) :
+    Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q b s gul) →
-      ∀ x, SkaModel.Fits b.less x → ContractFwdAt lib (SkaModel.needOf pk st) 0 x b.fol [x] s
+    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q (tab st) b s gul) →
+      ∀ x, SkaModel.Fits b.less x → ContractFwdAt lib (SkaModel.needOf pk st) (tab st) 0 x b.fol [x] s
 
 /-- **The backward half of (MONO-CODE).** -/
-def MonoCodeBwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+def MonoCodeBwdL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (tab : StX M H → RetsOf) :
+    Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q b s gul) →
-      ∀ x, SkaModel.Fits b.less x → ContractBwd lib (SkaModel.needOf pk st) x b.fol [x] s
+    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q (tab st) b s gul) →
+      ∀ x, SkaModel.Fits b.less x → ContractBwd lib (SkaModel.needOf pk st) (tab st) x b.fol [x] s
 
 /-- **(NARY-CODE) is its two halves.** -/
 theorem naryCodeL_of_halves {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)}
-    (hF : NaryCodeFwdL lib pk) (hB : NaryCodeBwdL lib pk) : NaryCodeL lib pk := by
+    {tab : StX M H → RetsOf} (hF : NaryCodeFwdL lib pk tab) (hB : NaryCodeBwdL lib pk tab) :
+    NaryCodeL lib pk tab := by
   intro st Q hI hQ b s hq hb x hx args ha
   have ha' : split s.need x = some args := ha
   exact ⟨hF st Q hI hQ b s hq hb x hx args ha', hB st Q hI hQ b s hq hb x hx args ha'⟩
 
 /-- **(MONO-CODE) is its two halves.** -/
 theorem monoCodeL_of_halves {lib : Lib} {pk : StX M H → Ovum → Option (Prod TM × StX M H)}
-    (hF : MonoCodeFwdL lib pk) (hB : MonoCodeBwdL lib pk) : MonoCodeL lib pk := by
+    {tab : StX M H → RetsOf} (hF : MonoCodeFwdL lib pk tab) (hB : MonoCodeBwdL lib pk tab) :
+    MonoCodeL lib pk tab := by
   intro st Q hI hQ b s hq hb x hx args ha
   have ha' : some [x] = some args := ha
   cases ha'
@@ -92,12 +98,14 @@ theorem needDetS_of_needDetMJ {pk : StX M H → Ovum → Option (Prod TM × StX 
 
 /-! ## The backward halves -/
 
-/-- **THE BACKWARD HALF OF (NARY-CODE) at the pokes of the instance**, from `NeedDetMJ`, the theorem `needDetMJ`. -/
+/-- **THE BACKWARD HALF OF (NARY-CODE) at the pokes of the instance**, from `NeedDetMJ`, the theorem `needDetMJ`,
+at a table of shapes that has every bell of the code table (`TabCover`). -/
 theorem naryCodeBwdL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt)
-    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
-    NaryCodeBwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
+    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    {tab : StX M H → RetsOf} (hCov : TabCover tab) :
+    NaryCodeBwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) tab := by
   intro st Q hI hQ b s _ hB x hx args ha
   obtain ⟨sccs, scc, hT, nm, hi, -⟩ := hB (A 0)
   have hinl : InlInv st.long st.jets st.cache.rest.inl := (hI libS (A 0)).n.inv.inv.inv.inl
@@ -106,17 +114,21 @@ theorem naryCodeBwdL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Tot
     show (Treap.get st.long.code b).map (·.nomm) = _
     rw [he]
     rfl
-  exact naryBornL_contractBwdT A0 hsoft hW hWN hF hI hQ hcb hB (needDetS_of_needDetMJ hM hI hQ) hx ha
+  exact naryBornL_contractBwdT A0 hsoft hW hWN hF hI hQ (fun a nm _ h _ => hCov st hI a nm h) hcb hB
+    (needDetS_of_needDetMJ hM hI hQ) hx ha
 
-/-- **THE BACKWARD HALF OF (MONO-CODE) at the pokes of the instance**, from `NeedDetMJ`, the theorem `needDetMJ`. -/
+/-- **THE BACKWARD HALF OF (MONO-CODE) at the pokes of the instance**, from `NeedDetMJ`, the theorem `needDetMJ`,
+at a table of shapes that has every bell of the code table (`TabCover`). -/
 theorem monoCodeBwdL (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF : FinishOpt)
-    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
-    MonoCodeBwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
+    (hM : NeedDetMJ (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    {tab : StX M H → RetsOf} (hCov : TabCover tab) :
+    MonoCodeBwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) tab := by
   intro st Q hI hQ b s _ hB x hx
   obtain ⟨nm, hcb, -⟩ := hB (A 0)
-  exact monoBornL_contractBwdT A0 hsoft hW hWN hF hI hQ hcb hB (needDetS_of_needDetMJ hM hI hQ) hx
+  exact monoBornL_contractBwdT A0 hsoft hW hWN hF hI hQ (fun a nm _ h _ => hCov st hI a nm h) hcb hB
+    (needDetS_of_needDetMJ hM hI hQ) hx
 
 end QRet
 end SkaModel

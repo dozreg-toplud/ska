@@ -1,4 +1,4 @@
-import proofs.Total.RetCall
+import proofs.Total.RetHint
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -23,6 +23,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {mine : Rets} {lay : Nomm → Lay → Option Lay}
 
 /-! ## Entries under a map, bound at a block, put together -/
 
@@ -159,11 +161,12 @@ theorem GoalOK.merge {s : GenSf TM} {A B : List (LazyEnt LS)} (hA : GoalOK s ⟨
 /-! ## The case -/
 
 /-- **`[%6 p q r]` toward a goal with no need** (`%done`, `%pick`). -/
-theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
-    (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env mine R p)
+    (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (hhr : Hinted env.cod r) (region : List Nat) {goal : CGoalL LS}
     (hge : goalEnts goal = []) (hgr : goalRegs goal = []) {s : GenSf TM} (hf : Fresh s) (h0 : GoalPre s goal)
-    (h01 : ∀ s', KeepsF s s' → GoalPre s' goal) :
+    (h01 : ∀ s', KeepsF s s' → GoalPre s' goal) (hdq : goal = CGoalL.done → DoneFit mine q)
+    (hdr : goal = CGoalL.done → DoneFit mine r) :
     Ret (do
         let nex1 ← R r goal region
         let nex0 ← R q goal region
@@ -178,8 +181,8 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
         copyLS nexCond lazy : CMS TM (NextL LS)) s (fun r s' => RunPost s goal r s' ∧ EntN s r s') := by
   have noG : ∀ e, e ∈ goalEnts goal → False := fun e he => by rw [hge] at he; cases he
   have noR : ∀ x, x ∈ goalRegs goal → False := fun x hx => by rw [hgr] at hx; cases hx
-  refine Ret.bind (hr hhr goal region s hf h0) fun nex1 s1 P1 => ?_
-  refine Ret.bind (hq hhq goal region s1 P1.fresh (h01 s1 P1.keeps)) fun nex0 s2 P2 => ?_
+  refine Ret.bind (hr hhr goal region s hf h0 hdr) fun nex1 s1 P1 => ?_
+  refine Ret.bind (hq hhq goal region s1 P1.fresh (h01 s1 P1.keeps) hdq) fun nex0 s2 P2 => ?_
   have hN1 : GoalOK s2 nex1.laz := P1.need.across P2.keeps P2.retire (fun e he g hg => (noG g hg).elim)
   refine Ret.bind (emitS_ret _ s2 P2.th.hop).eqn fun yes s3 h => ?_
   obtain ⟨⟨rfl, k3, hb3, hre3, hbo3⟩, q3⟩ := h
@@ -255,7 +258,7 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
     · exact (r1 x (side_regs x h)).1
   refine Ret.bind (hp hhp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 s3.g.bo)) region s6 hf6
     (GoalPre.pick ⟨rfl, blkY, npY, by show s2.g.bo < s6.g.bo; omega⟩
-      ⟨rfl, blkN, npN, by show s3.g.bo < s6.g.bo; omega⟩)) fun nexCond s7 P7 => ?_
+      ⟨rfl, blkN, npN, by show s3.g.bo < s6.g.bo; omega⟩) (fun e => nomatch e)) fun nexCond s7 P7 => ?_
   have hW7 := hW.across P7.keeps P7.retire (fun e he g hg => by cases hg)
   have hs7 := SoftApart.post (es := (⟨Sure.bunt, Lazy.side s2.g.bo true s2.g.bo nex0.laz ++
       Lazy.side s2.g.bo false s3.g.bo nex1.laz⟩ : Lazy LS).ents) (fun e he g hg => by cases hg) hW.old
@@ -298,35 +301,37 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
 /-- The goal `%next` of the case `%6` (proved by `sixNext_of`, `RetFork.lean`; `sixNextLCS`: `+lerf` or `+kerf`, then
 `+fork-sure`, the
 two branches in a region of their own, `+sect`, the test, `+copy`). -/
-def SixNext (env : CallEnv) (R : RunFn) (p q r : Nomm) : Prop :=
+def SixNext (env : CallEnv) (lay : Nomm → Lay → Option Lay) (R : RunFn) (p q r : Nomm) : Prop :=
   Hinted env.cod p → Hinted env.cod q → Hinted env.cod r → ∀ (laz : Lazy LS) (th : Jmp)
     (region : List Nat) (s : GenSf TM), Fresh s → GoalPre s (CGoalL.next laz th) →
-    Ret (sixNextLCS (R p) (R q) (R r) q r laz th region) s
+    Ret (sixNextLCS (R p) (R q) (R r) q r laz th region lay) s
       (fun x s' => RunPost s (CGoalL.next laz th) x s' ∧ EntN s x s')
 
 /-- **`[%6 p q r]`**, from the statement of its goal `%next`. -/
 theorem runKeepsE_n6_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm}
-    (hnext : RunKeepsR env R p → RunKeepsR env R q → RunKeepsR env R r → SixNext env R p q r)
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
-    StepKeepsE env snd R (Nomm.n6 p q r) := by
-  intro hh goal region s hf h0
+    (hnext : RunKeepsR env mine R p → RunKeepsR env mine R q → RunKeepsR env mine R r → SixNext env lay R p q r)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) :
+    StepKeepsE env snd mine lay R (Nomm.n6 p q r) := by
+  intro hh goal region s hf h0 hd
   obtain ⟨-, hhp, hhq, hhr⟩ := hh
   simp only [stepS]
   cases goal with
   | next laz th =>
     exact (hnext hp hq hr hhp hhq hhr laz th region s hf h0).mono fun _ _ P => ⟨P.1, P.2.ent⟩
   | done =>
-    exact (six_np hp hq hr hhp hhq hhr region rfl rfl hf h0 (fun _ _ => trivial)).mono
+    exact (six_np hp hq hr hhp hhq hhr region rfl rfl hf h0 (fun _ _ => trivial) (fun e => (hd e).1)
+      (fun e => (hd e).2)).mono
       fun _ _ P => ⟨P.1, P.2.ent⟩
   | pick z o =>
     exact (six_np hp hq hr hhp hhq hhr region rfl rfl hf h0
-      (fun s' k => ⟨h0.1.keepF k, h0.2.keepF k⟩)).mono fun _ _ P => ⟨P.1, P.2.ent⟩
+      (fun s' k => ⟨h0.1.keepF k, h0.2.keepF k⟩) (fun e => nomatch e) (fun e => nomatch e)).mono
+      fun _ _ P => ⟨P.1, P.2.ent⟩
 
 /-- **`[%6 p q r]`**, from the statement of its goal `%next`. -/
 theorem runKeeps_n6_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm}
-    (hnext : RunKeepsR env R p → RunKeepsR env R q → RunKeepsR env R r → SixNext env R p q r)
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
-    StepKeeps env snd R (Nomm.n6 p q r) :=
+    (hnext : RunKeepsR env mine R p → RunKeepsR env mine R q → RunKeepsR env mine R r → SixNext env lay R p q r)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) :
+    StepKeeps env snd mine lay R (Nomm.n6 p q r) :=
   (runKeepsE_n6_of (snd := snd) hnext hp hq hr).toR
 
 end Formalization.SkaModel.Total

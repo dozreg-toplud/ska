@@ -50,7 +50,7 @@ structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
     x ∉ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
   src : ∀ y e', HoonMap.get s.soft y = some e' → ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x
   ned : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → x ∉ flattenNeed e'.ned
-  pro : ∀ y e', HoonMap.get s.soft y = some e' → e'.kin = 0 → e'.pro ≠ x
+  pro : ∀ y e', HoonMap.get s.soft y = some e' → e'.kin = 0 → x ∉ e'.pros
   nprox : HoonMap.get s.g.cond x = none
   ndef : ∀ k c, HoonMap.get s.g.cond k = some c → c.1 ≠ x
   oth : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → ∀ q ∈ e'.req, x ∉ flattenNeed q.2.1
@@ -234,7 +234,7 @@ structure Unused (s : GenSf TM) (x : Nat) : Prop where
   blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
   nprox : HoonMap.get s.g.cond x = none
   ndef : ∀ k e, HoonMap.get s.g.cond k = some e → e.1 ≠ x
-  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
+  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → x ∉ e'.pros) ∧
     ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1
   /-- no block has it as a parameter (for the field `par` of `Home`) -/
   par : ∀ y b, HoonMap.get (unpM s.g) y = some b → x ∉ b.par
@@ -271,7 +271,7 @@ structure Quiet (s : GenSf TM) (ep : Nat) (x : Nat) : Prop where
     x ∉ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
   nprox : HoonMap.get s.g.cond x = none
   ndef : ∀ k e, HoonMap.get s.g.cond k = some e → e.1 ≠ x
-  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
+  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → x ∉ e'.pros) ∧
     ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1
 
 /-- **(NAMES)** from `sa` to `sb`, with the excused registers `R` and the excused blocks `E`: an old register

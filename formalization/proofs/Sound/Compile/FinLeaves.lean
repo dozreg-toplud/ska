@@ -37,7 +37,7 @@ structure RunLeaves (s1 : GenSf TM) (o : Nat) : Prop where
   that hops to `out`.  The clause `plain0` of `SOK` asks it of the calls with a request only, and `+coerce-lazy` gives
   a call its first request. -/
   plain0 : ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 → HoonMap.get s1.g.blocks e.plain =
-    some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (Comp.jmp0 e.out)⟩
+    some ⟨[], softCallOps e (flattenNeed e.ned), Termin.hop (Comp.jmp0 e.out)⟩
 
 /-- **What `+coerce-lazy` and then `+soft-done` leave** in the blocks `g3`, `nedF` being `ned-final` and `o` the block
 of `then.nex`.  A THEOREM from `RunLeaves` and D6 (`MemberSteps.doneLeaves`). -/
@@ -90,7 +90,7 @@ theorem MemberSteps.alloc {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b :
   unfold collapseShapeS at h
   split at h
   · cases h
-  · cases hs : shapeColT S.nex.laz S.cape with
+  · cases hs : shapeColH S.nex.laz ⟨S.cape, S.hel⟩ S.fre with
     | none => rw [hs] at h; cases h
     | some ord =>
       rw [hs] at h

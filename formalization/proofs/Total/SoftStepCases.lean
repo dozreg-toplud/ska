@@ -30,6 +30,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- The cuts of the open call hand on a cell: `+soft-emit` makes tries. -/
 def HasTries (s : GenSf TM) (e : SoftCall) : Prop :=
   ∃ axs opsC topsC g1, softAxes e.ned 1 [] = some axs ∧
@@ -41,12 +43,12 @@ def HasTries (s : GenSf TM) (e : SoftCall) : Prop :=
 `SoftStepTries.lean`), and for the kind 2 with the theorems `nedPar` and `nedReq`
 (`softStepTries2`, `SoftStepMean.lean`). -/
 def SoftStepTriesK (kin : Nat → Prop) : Prop :=
-  ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
+  ∀ {mine : Rets} (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
     (g' : Comp.Gen TM),
-    AllOK need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e → e.req ≠ [] →
+    AllOK mine need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e → e.req ≠ [] →
     HasTries s e → kin e.kin →
     TermL s.g.blocks s.g.bo → (∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent)) →
-    MidN s.g ent giv (reqOps s.soft) → softEmit o e s.g = some ((), g') →
+    MidN s.g ent giv (reqOps s.soft) → softEmit mine o e s.g = some ((), g') →
     MidN g' ent giv (reqOps (HoonMap.del s.soft o))
 
 /-- **The step with tries of a call or a tail call** (kinds 0 and 1): a theorem (`softStepTries01`,
@@ -59,7 +61,7 @@ def SoftStepTries2 : Prop := SoftStepTriesK fun k => k = 2
 
 /-- **`SoftStepN` from the two steps with tries**: the calls with no request and with no try are theorems. -/
 theorem softStepN_of_tries (h01 : SoftStepTries01) (h2 : SoftStepTries2) : SoftStepN := by
-  intro need s ent giv o e g' hA hl he hterm hst hM hE
+  intro mine need s ent giv o e g' hA hl he hterm hst hM hE
   by_cases hr : e.req = []
   · exact softStep_noreq hA he hr hM hE
   · by_cases ht : HasTries s e

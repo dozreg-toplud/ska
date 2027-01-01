@@ -22,8 +22,9 @@ variable {gul : Noun}
 
 /-- A backward oracle at a table of needs is a backward oracle at a table that has fewer of them. -/
 theorem OracleBwd.need_le {O : Oracle σ} {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd}
-    (h : OracleBwd (gul := gul) O code need) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
-    OracleBwd (gul := gul) O code need' where
+    {rts : Bell → Option Rets}
+    (h : OracleBwd (gul := gul) O code need rts) (hle : ∀ b nd, need' b = some nd → need b = some nd) :
+    OracleBwd (gul := gul) O code need' rts where
   args := fun st b nm x vals t a hb hx hv hr => h.args st b nm x vals t a hb hx (by
     cases hn : need' b with
     | none => simp [hn] at hv
@@ -31,6 +32,14 @@ theorem OracleBwd.need_le {O : Oracle σ} {code : Bell → Option Nomm} {need ne
   subj := h.subj
   soft := fun st b nm nd x y t a hb hn => h.soft st b nm nd x y t a hb (hle b nd hn)
   nok := h.nok
+  rets := h.rets
+
+/-- A backward oracle at a table of shapes is a backward oracle at a table that has fewer of them. -/
+theorem OracleBwd.rets_le {O : Oracle σ} {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
+    {rts rts' : Bell → Option Rets}
+    (h : OracleBwd (gul := gul) O code need rts) (hle : ∀ b r, rts' b = some r → rts b = some r) :
+    OracleBwd (gul := gul) O code need rts' :=
+  { h with rets := h.rets.mono hle }
 
 /-- (NEED-DET) at a table of needs gives it at fewer. -/
 theorem NeedDet.need_le {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd} (h : NeedDet (gul := gul) code need)

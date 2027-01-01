@@ -60,6 +60,7 @@ def hopChainG (bl : TreapMap Hoon.mugF Blob) (rev : TreapMap Hoon.mugF (List Nat
     | .jsp a s => some (HoonMap.put new onew ⟨par, body ++ segs.reverse.flatten, .jsp a s⟩, saw)
     | .jsf a s r => some (HoonMap.put new onew ⟨par, body ++ segs.reverse.flatten, .jsf a s r⟩, saw)
     | .don s => some (HoonMap.put new onew ⟨par, body ++ segs.reverse.flatten, .don s⟩, saw)
+    | .dox v n => some (HoonMap.put new onew ⟨par, body ++ segs.reverse.flatten, .dox v n⟩, saw)
     | .bom r => some (HoonMap.put new onew ⟨par, body ++ segs.reverse.flatten, .bom r⟩, saw)
     | .lti a s z o => some (HoonMap.put new onew ⟨par, body ++ segs.reverse.flatten, .lti a s z o⟩, saw)
 

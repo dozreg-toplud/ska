@@ -48,13 +48,15 @@ theorem rub_keepsB {bl bl' : Map Blob} {ch : Bool} (h : removeUselessBranching b
     KeepsB bl bl' := by
   intro c hc; subst hc; exact rub_keeps c h
 
-/-- **The field `hops` of `DriverHyp`, but for `TopoInv` after no change.** -/
+/-- **The field `hops` of `DriverHyp`, but for `TopoInv` after no change.**  The pass keeps the code when no
+body begins with a `%rtl` (the clause `RtlBehind` gives it): a merged block is two bodies in one list, and a call
+at the end of the first must not take a `%rtl` of the second. -/
 theorem hops_field {fuel : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {ch : Bool}
     {bl' : Map Blob} (hb : BlkInv bl) (hi : TopoInv bl topo rev) (h : removeHops fuel bl rev topo = some (ch, bl')) :
-    KeepsB bl bl' ∧ BlkInv bl' := by
-  refine ⟨fun c hc => ?_, hops_parNodup hi.1.1 hi.1.2.1 h hb.1, hops_passOK hi.1.1 hi.1.2.1 h hb.2⟩
+    ((∀ o b, HoonMap.get bl o = some b → rtlHead b.body = false) → KeepsB bl bl') ∧ BlkInv bl' := by
+  refine ⟨fun hr c hc => ?_, hops_parNodup hi.1.1 hi.1.2.1 h hb.1, hops_passOK hi.1.1 hi.1.2.1 h hb.2⟩
   subst hc
-  exact hops_keeps_of c ⟨hi.1.2.2.2.1, hi.2, hb.1, hb.2⟩ hi.1.1 hi.1.2.1 h
+  exact hops_keeps_of c ⟨hi.1.2.2.2.1, hi.2, hb.1, hb.2, hr⟩ hi.1.1 hi.1.2.1 h
 
 /-- **The field `rub` of `DriverHyp`, but for `TopoInv` after no change.** -/
 theorem rub_field {bl : Map Blob} {ch : Bool} {bl' : Map Blob} (hb : BlkInv bl)

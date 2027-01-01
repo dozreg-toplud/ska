@@ -63,7 +63,10 @@ theorem gBody_off {D : Nat → Pole → Bool} {E : Nat → List Pole} {k : Nat} 
 theorem poleWr_regs {p : Pole} {r : Nat} (h : r ∈ Opt.poleWr p) : r ∈ poleRegs p := by
   cases p <;> simp_all [Opt.poleWr, poleRegs]
 
-/-- **What the replacement of a region must meet**, heads with a new body. -/
+/-- **What the replacement of a region must meet**, heads with a new body.  `epi` and `adj` are about the
+parts of a product: the appended ops do not begin with a `%rtl` (the call in front of them would hand it a
+part), and in the code before every `%rtl` stands right behind a call or a `%rtl` (so a dropped `%imm` never
+stands between a call and its `%rtl` ops).  Both follow from `RetsWf` of the code before. -/
 structure RegionHypG (M M' : Map Blob) (I H Z : Nat → Prop) (D : Nat → Pole → Bool) (E : Nat → List Pole) :
     Prop where
   same : ∀ k, ¬ I k → ¬ H k → HoonMap.get M' k = HoonMap.get M k
@@ -78,6 +81,8 @@ structure RegionHypG (M M' : Map Blob) (I H Z : Nat → Prop) (D : Nat → Pole 
   mentH : ∀ k b, Reach M k → H k → HoonMap.get M k = some b →
     (∀ r ∈ b.par, ¬ Z r) ∧ ∀ p ∈ b.body, D k p = false → ∀ r ∈ poleRegs p, ¬ Z r
   zero : ¬ I 0
+  epi : ∀ k, rtlHead (E k) = false
+  adj : ∀ k b, HoonMap.get M k = some b → rtlAdj b.body = true
 
 section Sim
 variable {σ : Type} {lib : Lib} {O : Oracle σ} {gul : Noun} {c c' : Straight Map} {I H Z : Nat → Prop}
@@ -215,16 +220,25 @@ theorem swB_pass {x x' : Cfg σ Map} (hA : SwB c.blocks c'.blocks I Z D E x x') 
   · rw [Opt.evalPassLoop_frame _ _ _ _ hR1 k hkp, Opt.evalPassLoop_frame _ _ _ _ hR1' k hkp]
     exact hag k hk
 
-/-- After a kept op on both sides. -/
-theorem swB_op {x x' : Cfg σ Map} (hA : SwB c.blocks c'.blocks I Z D E x x') {p : Pole} {rest : List Pole}
-    (hb : x.b.body = p :: rest) (_hd : D x.lab p = false) {R R' : Map (Option Noun)} {t2 : Trace} {st2 : σ}
+/-- The ops the pass keeps: a dropped op is an `%imm`, so no call and no `%rtl` is dropped. -/
+theorem keep_opens (k : Nat) (q : Pole) (h : q.opensParts = true) : (!D k q) = true := by
+  cases hd : D k q with
+  | false => rfl
+  | true =>
+    obtain ⟨n, r, rfl, -⟩ := hR.drop _ _ hd
+    simp [Pole.opensParts, Pole.isRtl, Pole.partsOf] at h
+
+/-- After a kept op on both sides, and the `%rtl` ops `tk` it handed parts to. -/
+theorem swB_op {x x' : Cfg σ Map} (hA : SwB c.blocks c'.blocks I Z D E x x') {p : Pole} {rest tk rest' : List Pole}
+    (hb : x.b.body = p :: rest) (_hd : D x.lab p = false) (hsp : rest = tk ++ rest')
+    (htk : ∀ q ∈ tk, q.isRtl = true) {R R' : Map (Option Noun)} {t2 : Trace} {st2 : σ}
     (hag2 : Agr (fun k => ¬ Z k) R R') (hfr : ∀ k, Z k → HoonMap.get R k = HoonMap.get x.regs k) :
-    SwB c.blocks c'.blocks I Z D E { x with b := { x.b with body := rest }, regs := R, t := t2, st := st2 }
-      { x' with b := { x'.b with body := gBody D E x.lab rest }, regs := R', t := t2, st := st2 } := by
+    SwB c.blocks c'.blocks I Z D E { x with b := { x.b with body := rest' }, regs := R, t := t2, st := st2 }
+      { x' with b := { x'.b with body := gBody D E x.lab rest' }, regs := R', t := t2, st := st2 } := by
   obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, hpar, ⟨pre, hpre, himm⟩, hb'⟩, hz, hag⟩ := hA
-  refine ⟨hl, hpe, rfl, rfl, hreach, hI, ⟨b0, b0', hb0, hb0', hf, hpar, ⟨pre ++ [p], ?_, fun n r hn hd => ?_⟩,
+  refine ⟨hl, hpe, rfl, rfl, hreach, hI, ⟨b0, b0', hb0, hb0', hf, hpar, ⟨pre ++ p :: tk, ?_, fun n r hn hd => ?_⟩,
     by rw [hb']⟩, hz, hag2⟩
-  · rw [hpre, hb]; simp
+  · rw [hpre, hb, hsp]; simp
   · obtain ⟨_, _, e, hzr⟩ := hR.drop _ _ hd
     simp only [Pole.imm.injEq] at e
     obtain ⟨-, rfl⟩ := e
@@ -232,7 +246,40 @@ theorem swB_op {x x' : Cfg σ Map} (hA : SwB c.blocks c'.blocks I Z D E x x') {p
     unfold read; rw [hfr r hzr]
     rcases List.mem_append.mp hn with hn | hn
     · exact himm n r hn hd
-    · simp only [List.mem_singleton] at hn; subst hn; rw [_hd] at hd; cases hd
+    · rcases List.mem_cons.mp hn with hn | hn
+      · subst hn; rw [_hd] at hd; cases hd
+      · have := htk _ hn; simp [Pole.isRtl] at this
+
+/-- **The parts behind a kept op, on both sides**: what the code before takes of the rest of its body, the
+code after takes of its own, and it is left with the body after of what the code before is left with. -/
+theorem gBody_parts {k : Nat} {b0 : Blob} (hb0 : HoonMap.get c.blocks k = some b0) {p : Pole} {rest : List Pole}
+    (hsuf : (p :: rest) <:+ b0.body) (R : Bell → Option Rets) (regs : Map (Option Noun)) :
+    takeParts R p regs (gBody D E k rest) =
+      (takeParts R p regs rest).map fun y => (y.1, gBody D E k y.2) := by
+  have ha : rtlAdj rest = true := rtlAdj_tail (rtlAdj_suffix (hR.adj k b0 hb0) hsuf)
+  unfold gBody
+  rw [takeParts_append R p (hR.epi k), takeParts_filter _ (keep_opens hR k) R p ha regs]
+  cases takeParts R p regs rest <;> rfl
+
+/-- A kept op and the parts behind it leave the registers of `Z` as they were. -/
+theorem swB_frame {x : Cfg σ Map}
+    (hM2 : ∀ p ∈ x.b.body, D x.lab p = false → ∀ r ∈ poleRegs p, ¬ Z r) {p : Pole} {rest : List Pole}
+    (hb : x.b.body = p :: rest) (hd : D x.lab p = false) {ton : Tone} {R2 R3 : Map (Option Noun)} {t2 : Trace}
+    {st2 : σ} (hpole : execPole lib O gul x.st p x.regs x.t = some (ton, R2, t2, st2)) {rets : Bell → Option Rets}
+    {rest3 : List Pole} (htp : takeParts rets p R2 rest = some (R3, rest3)) :
+    ∀ k, Z k → HoonMap.get R3 k = HoonMap.get x.regs k := by
+  have hMp := hM2 p (by rw [hb]; exact List.mem_cons_self) hd
+  refine takeParts_ind (Q := fun m => ∀ k, Z k → HoonMap.get m k = HoonMap.get x.regs k) (W := fun d => ¬ Z d)
+    (fun m d v hd' h k hk => ?_) rets
+    (fun k hk => Opt.execPole_frame lib O gul hpole k (fun hw => hMp k (poleWr_regs hw) hk))
+    (fun y hy => hMp y.2 (partsOf_poleRegs hy)) (fun i d hi => ?_) htp
+  · rw [get_store_ne (fun (e : k = d) => hd' (by rw [← e]; exact hk))]; exact h k hk
+  · have hin : Pole.rtl i d ∈ x.b.body := by rw [hb]; exact List.mem_cons_of_mem _ hi
+    have hdd : D x.lab (Pole.rtl i d) = false := by
+      cases hdd : D x.lab (Pole.rtl i d) with
+      | false => rfl
+      | true => obtain ⟨_, _, e, -⟩ := hR.drop _ _ hdd; cases e
+    exact hM2 _ hin hdd d (by simp [poleRegs])
 
 /-- The body after of a remaining block. -/
 theorem swB_body {x x' : Cfg σ Map} (hA : SwB c.blocks c'.blocks I Z D E x x') :
@@ -254,7 +301,7 @@ theorem swB_norm : ∀ (n : Nat) (x x' : Cfg σ Map), x.b.body.length = n → Sw
         | true =>
           obtain ⟨nn, r, rfl, hzr⟩ := hR.drop _ _ hd
           have s1 := Step.op (lib := lib) (O := O) (c := c) (gul := gul) (x := x) hp hq hbd
-            (execPole_imm lib O gul x.st nn r x.regs x.t)
+            (execPole_imm lib O gul x.st nn r x.regs x.t) rfl
           have hhd : H x.lab := Classical.byContradiction fun hh => by rw [(hR.off _ hh).1] at hd; cases hd
           obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, hpar, ⟨pre, hpre, himm⟩, hb'⟩, hz, hag⟩ := hA
           have hA2 : SwB c.blocks c'.blocks I Z D E
@@ -425,7 +472,7 @@ theorem swG_fwd {x y x' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c
   have hB0 := hB
   obtain ⟨hM1, hM2, hM3⟩ := swB_ment hR hB
   obtain ⟨hbody, hparx⟩ := swB_body hR hB
-  obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, -, -, hb'⟩, hz, hag⟩ := hB
+  obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, -, hpx, hb'⟩, hz, hag⟩ := hB
   cases hs with
   | @pass R hne hR1 =>
     obtain ⟨hck, hR1⟩ := evalPass_check hR1
@@ -434,15 +481,20 @@ theorem swG_fwd {x y x' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c
     have hne' : x'.params ≠ [] ∨ x'.b.par ≠ [] := by rw [hpe, hparx]; exact hne
     refine ⟨_, _, Steps.step (Step.pass hne' (R := R') (by rw [hpe, hparx, evalPass_ok hck]; exact hR1'))
       (Steps.refl _), swB_rg hR (swB_pass hR hB0 hR1 hR1' hpar)⟩
-  | @op p rest n R2 t2 st2 hp hq hbd hpole =>
+  | @op p rest n R2 t2 st2 R3 rest3 hp hq hbd hpole htp =>
     have hd := hN hp hq p rest hbd
-    obtain ⟨R2', hR2', hag2⟩ := PAg.fwd (execPole_agr lib O gul x.st p x.t hag
-      (fun k hk => hM2 p (by rw [hbd]; exact List.mem_cons_self) hd k hk)) hpole
+    have hMp := hM2 p (by rw [hbd]; exact List.mem_cons_self) hd
+    obtain ⟨R2', hR2', hag2⟩ := PAg.fwd (execPole_agr lib O gul x.st p x.t hag hMp) hpole
+    obtain ⟨R3', htp', hag3⟩ := takeParts_rel (Rel := Agr (fun k => ¬ Z k)) (fun _ _ k v h => Agr.store h k v)
+      (O.rets st2) hag2 (fun y hy => hag2.rd (hMp y.2 (partsOf_poleRegs hy))) htp
+    obtain ⟨pre, hpre, -⟩ := hpx
+    have htpG : takeParts (O.rets st2) p R2' (gBody D E x.lab rest) = some (R3', gBody D E x.lab rest3) := by
+      rw [gBody_parts hR hb0 ⟨pre, by rw [hpre, hbd]⟩, htp']; rfl
+    obtain ⟨tk, hsp, htk⟩ := takeParts_split htp
     have hbd' : x'.b.body = p :: gBody D E x.lab rest := by rw [hbody, hbd, gBody_keep hd]
     refine ⟨_, _, Steps.step (Step.op (by rw [hpe]; exact hp) (by rw [hparx]; exact hq) hbd'
-      (by rw [hst, ht]; exact hR2')) (Steps.refl _), swB_rg hR ?_⟩
-    exact swB_op hR hB0 hbd hd hag2 (fun k hk => Opt.execPole_frame lib O gul hpole k
-      (fun hw => hM2 p (by rw [hbd]; exact List.mem_cons_self) hd k (poleWr_regs hw) hk))
+      (by rw [hst, ht]; exact hR2') htpG) (Steps.refl _), swB_rg hR ?_⟩
+    exact swB_op hR hB0 hbd hd hsp htk hag3 (swB_frame hR hM2 hbd hd hpole htp)
   | @jump j b2 hp hq hbd htk hb2 =>
     by_cases hh : H x.lab
     · obtain ⟨xT, x'T, es, hT, hg, hAT, hlT, -⟩ := HS x x' ⟨hB0, hN⟩ hh hp hq hbd hok.here
@@ -481,7 +533,7 @@ theorem swG_bwd {x x' y' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O 
   have hB0 := hB
   obtain ⟨hM1, hM2, hM3⟩ := swB_ment hR hB
   obtain ⟨hbody, hparx⟩ := swB_body hR hB
-  obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, -, -, hb'⟩, hz, hag⟩ := hB
+  obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, -, hpx, hb'⟩, hz, hag⟩ := hB
   cases hs with
   | @pass R' hne hR1' =>
     have hR2 : evalPass x.params x.b.par x'.regs = some R' := by rw [hpe, hparx] at hR1'; exact hR1'
@@ -492,7 +544,7 @@ theorem swG_bwd {x x' y' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O 
     obtain ⟨es2, y, hs2, hG2⟩ := swB_toG (lib := lib) (O := O) (gul := gul) hR (swB_pass hR hB0 hR1 hR1'' hpar)
     exact ⟨_, _, Steps.step (Step.pass hne0 (R := R) (by rw [evalPass_ok hck]; exact hR1)) hs2,
       _, _, _, Steps.refl _, GoodTo.here _, hG2⟩
-  | @op p' rest' n R2' t2 st2 hp hq hbd hpole =>
+  | @op p' rest' n R2' t2 st2 R3' rest3' hp hq hbd hpole htp' =>
     have hp0 : x.params = [] := by rw [← hpe]; exact hp
     have hq0 : x.b.par = [] := by rw [← hparx]; exact hq
     cases hxb : x.b.body with
@@ -507,15 +559,22 @@ theorem swG_bwd {x x' y' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O 
       simp only [List.cons.injEq] at hbd
       obtain ⟨rfl, rfl⟩ := hbd
       rw [hst, ht] at hpole
-      obtain ⟨R2, hR2, hag2⟩ := PAg.bwd (execPole_agr lib O gul x.st p x.t hag
-        (fun k hk => hM2 p (by rw [hxb]; exact List.mem_cons_self) hd k hk)) hpole
-      obtain ⟨es2, y, hs2, hG2⟩ := swB_toG (lib := lib) (O := O) (gul := gul) hR (swB_op hR hB0 hxb hd hag2
-        (fun k hk => Opt.execPole_frame lib O gul hR2 k
-          (fun hw => hM2 p (by rw [hxb]; exact List.mem_cons_self) hd k (poleWr_regs hw) hk))
-        (t2 := t2) (st2 := st2))
-      refine ⟨_, _, Steps.step (Step.op hp0 hq0 hxb hR2) hs2, _, _, _, Steps.refl _, GoodTo.here _, ?_⟩
-      have e1 : ({ x' with b := { x'.b with body := gBody D E x.lab rest }, regs := R2', t := t2, st := st2 } :
-          Cfg σ Map) = ⟨x'.lab, { x'.b with body := gBody D E x.lab rest }, x'.params, R2', t2, st2⟩ := rfl
+      have hMp := hM2 p (by rw [hxb]; exact List.mem_cons_self) hd
+      obtain ⟨R2, hR2, hag2⟩ := PAg.bwd (execPole_agr lib O gul x.st p x.t hag hMp) hpole
+      obtain ⟨pre, hpre, -⟩ := hpx
+      rw [gBody_parts hR hb0 ⟨pre, by rw [hpre, hxb]⟩] at htp'
+      obtain ⟨⟨R3'', rest3⟩, htp'', e3⟩ := Option.map_eq_some_iff.mp htp'
+      simp only [Prod.mk.injEq] at e3
+      obtain ⟨rfl, rfl⟩ := e3
+      obtain ⟨R3, htp0, hag3⟩ := takeParts_rel (Rel := fun m' m => Agr (fun k => ¬ Z k) m m')
+        (fun _ _ k v h => Agr.store h k v) (O.rets st2) hag2
+        (fun y hy => (hag2.rd (hMp y.2 (partsOf_poleRegs hy))).symm) htp''
+      obtain ⟨tk, hsp, htk⟩ := takeParts_split htp0
+      obtain ⟨es2, y, hs2, hG2⟩ := swB_toG (lib := lib) (O := O) (gul := gul) hR (swB_op hR hB0 hxb hd hsp htk hag3
+        (swB_frame hR hM2 hxb hd hR2 htp0) (t2 := t2) (st2 := st2))
+      refine ⟨_, _, Steps.step (Step.op hp0 hq0 hxb hR2 htp0) hs2, _, _, _, Steps.refl _, GoodTo.here _, ?_⟩
+      have e1 : ({ x' with b := { x'.b with body := gBody D E x.lab rest3 }, regs := R3'', t := t2, st := st2 } :
+          Cfg σ Map) = ⟨x'.lab, { x'.b with body := gBody D E x.lab rest3 }, x'.params, R3'', t2, st2⟩ := rfl
       rw [← e1]; exact hG2
   | @jump j b2' hp hq hbd htk' hb2' =>
     have hp0 : x.params = [] := by rw [← hpe]; exact hp

@@ -28,6 +28,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {mine : Rets} {lay : Nomm → Lay → Option Lay}
+
 /-! ## Steps in `CMS` -/
 
 theorem reS_ret (s : GenSf TM) :
@@ -146,12 +148,12 @@ theorem RunPost.seq {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : NextL LS}
     · exact hr x h
 
 /-- **A sub-run toward a new register**, after a step that retires only labels of the goal. -/
-theorem run_reg {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
+theorem run_reg {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env mine R p)
     (hhp : Hinted env.cod p) (region : List Nat) {s s1 : GenSf TM} {goal : CGoalL LS}
     {r : Nat} {th : Jmp} (hf : Fresh s) (hf1 : Fresh s1) (k : KeepsF s s1) (hret : Retire s s1 (goalEnts goal))
     (hge : s.g.re ≤ r) (hlt : r < s1.g.re) (ht : ThOK s1 th) :
     Ret (R p (CGoalL.next (ofSure (lazyReg r)) th) region) s1 (RunPost s goal) :=
-  (hp hhp _ region s1 hf1 (GoalPre.next (GoalOK.reg hlt) ht)).mono fun x s' P =>
+  (hp hhp _ region s1 hf1 (GoalPre.next (GoalOK.reg hlt) ht) (fun e => nomatch e)).mono fun x s' P =>
     P.seq hf k hret (fun e he => (by cases he)) (fun e he => (by cases he)) (fun e he => (by cases he))
       fun y hy => by
         have hy' : y ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hy
@@ -419,25 +421,25 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
 
 /-- **`[%7 p q]`**: the need that `q` hands back is the goal of `p`. -/
 theorem runKeeps_n7 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n7 p q) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeeps env snd mine lay R (Nomm.n7 p q) := by
+  intro hh goal region s hf h0 hd
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
-  refine Ret.bind (hq hhq goal region s hf h0) fun nex s1 P1 => ?_
-  refine (hp hhp nex.goal region s1 P1.fresh (GoalPre.next P1.need P1.th)).mono fun r s2 P2 => ?_
+  refine Ret.bind (hq hhq goal region s hf h0 hd) fun nex s1 P1 => ?_
+  refine (hp hhp nex.goal region s1 P1.fresh (GoalPre.next P1.need P1.th) (fun e => nomatch e)).mono fun r s2 P2 => ?_
   exact P2.seq hf P1.keeps P1.retire P1.origin P1.originW P1.need.old (fun x hx => P1.regOrigin x hx)
 
 /-- **`[%3 p]`**. -/
 theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
-    (hp : RunKeepsR env R p) : StepKeeps env snd R (Nomm.n3 p) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsR env mine R p) : StepKeeps env snd mine lay R (Nomm.n3 p) := by
+  intro hh goal region s hf h0 hd
   have hhp : Hinted env.cod p := hh
   simp only [stepS]
   cases goal with
   | next laz th =>
     dsimp only
     by_cases hne : noneEquivalentL laz = true
-    · rw [ite_eq_left hne]; exact hp hhp _ region s hf h0
+    · rw [ite_eq_left hne]; exact hp hhp _ region s hf h0 (fun e => nomatch e)
     · rw [ite_eq_right hne]
       refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
       obtain ⟨km, hsame, hsome, hblk⟩ := hc
@@ -466,6 +468,7 @@ theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     exact run_reg hp hhp region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (Nat.le_refl _)
       (by omega) (ThOK.fresh (hf.keepM k0.keepsM) k1 hb1 (by omega))
   | done =>
+    obtain rfl : mine = Rets.one := hd rfl
     refine Ret.bind (Ret.liftLG (doneBlocks_retB s.g)) fun x s' hk' => ?_
     obtain ⟨k', hd0, hd1⟩ := hk'
     obtain ⟨o0, o1⟩ := x
@@ -481,12 +484,13 @@ theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
 
 /-- **`[%4 p]`**. -/
 theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
-    (hp : RunKeepsR env R p) : StepKeeps env snd R (Nomm.n4 p) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsR env mine R p) : StepKeeps env snd mine lay R (Nomm.n4 p) := by
+  intro hh goal region s hf h0 hd
   have hhp : Hinted env.cod p := hh
   simp only [stepS]
   cases goal with
   | done =>
+    obtain rfl : mine = Rets.one := hd rfl
     refine Ret.bind (reS_ret s) fun pro s0 h => ?_
     obtain ⟨rfl, k0, hre0, hbo0⟩ := h
     refine Ret.bind (reS_ret s0) fun arg s1 h => ?_
@@ -531,8 +535,8 @@ theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
 
 /-- **`[%5 p q]`**: two registers, a block that compares them, then the two sub-runs as in the case `[p q]`. -/
 theorem runKeepsE_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n5 p q) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeepsE env snd mine lay R (Nomm.n5 p q) := by
+  intro hh goal region s hf h0 hd
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
   refine Ret.bind (reS_ret s) fun rp s0 h => ?_
@@ -549,6 +553,7 @@ theorem runKeepsE_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
       obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
       exact ⟨k3.keepsM.keepsF, hf1.keepM k3.keepsM, Retire.ofL k3 _, ThOK.fresh hf1 k3 hb3 (by omega)⟩
     | done =>
+      obtain rfl : mine = Rets.one := hd rfl
       refine Ret.bind (Ret.liftLG (doneBlocks_retB s1.g)) fun x s2 hk2 => ?_
       obtain ⟨k2, hd0, hd1⟩ := hk2
       obtain ⟨o0, o1⟩ := x
@@ -607,7 +612,7 @@ theorem runKeepsE_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
 
 /-- **`[%5 p q]`**. -/
 theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n5 p q) :=
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeeps env snd mine lay R (Nomm.n5 p q) :=
   (runKeepsE_n5 (snd := snd) hp hq).toR
 
 /-! ## The cases that end with a sub-run, with (ENT) -/
@@ -622,14 +627,14 @@ theorem goalTh_next {laz : Lazy LS} {th : Jmp} {t : Nat} (h : t ∈ goalTh (CGoa
   simpa [goalTh] using h
 
 /-- `run_reg` with (ENT): the block the goal jumps to is new and no target in front of the sub-run. -/
-theorem run_regE {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsE env R p)
+theorem run_regE {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsE env mine R p)
     (hhp : Hinted env.cod p) (region : List Nat) {s s1 : GenSf TM} {goal : CGoalL LS}
     {r : Nat} {th : Jmp} (hf : Fresh s) (hf1 : Fresh s1) (k : KeepsF s s1) (hret : Retire s s1 (goalEnts goal))
     (hge : s.g.re ≤ r) (hlt : r < s1.g.re) (ht : ThOK s1 th) (hbo : s.g.bo ≤ th.there)
     (hhd : ¬ Tgt s1.g.blocks th.there) :
     Ret (R p (CGoalL.next (ofSure (lazyReg r)) th) region) s1
       (fun x s' => RunPost s goal x s' ∧ EntG s goal x s') :=
-  (hp hhp _ region s1 hf1 (GoalPre.next (GoalOK.reg hlt) ht)).mono fun x s' P =>
+  (hp hhp _ region s1 hf1 (GoalPre.next (GoalOK.reg hlt) ht) (fun e => nomatch e)).mono fun x s' P =>
     ⟨P.1.seq hf k hret (fun e he => (by cases he)) (fun e he => (by cases he)) (fun e he => (by cases he))
       fun y hy => by
         have hy' : y ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hy
@@ -641,12 +646,12 @@ theorem run_regE {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsE env R p)
 
 /-- **`[%7 p q]`** with (ENT): the block that `q` hands back is the block the goal of `p` jumps to. -/
 theorem runKeepsE_n7 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsE env R p) (hq : RunKeepsE env R q) : StepKeepsE env snd R (Nomm.n7 p q) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsE env mine R p) (hq : RunKeepsE env mine R q) : StepKeepsE env snd mine lay R (Nomm.n7 p q) := by
+  intro hh goal region s hf h0 hd
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
-  refine Ret.bind (hq hhq goal region s hf h0) fun nex s1 P1 => ?_
-  refine (hp hhp nex.goal region s1 P1.1.fresh (GoalPre.next P1.1.need P1.1.th)).mono fun r s2 P2 => ?_
+  refine Ret.bind (hq hhq goal region s hf h0 hd) fun nex s1 P1 => ?_
+  refine (hp hhp nex.goal region s1 P1.1.fresh (GoalPre.next P1.1.need P1.1.th) (fun e => nomatch e)).mono fun r s2 P2 => ?_
   exact ⟨P2.1.seq hf P1.1.keeps P1.1.retire P1.1.origin P1.1.originW P1.1.need.old
       (fun x hx => P1.1.regOrigin x hx),
     P2.2.seq P1.1.keeps.g.keep.bo (fun t ht => by rw [goalTh_next ht]; exact P1.2.1)
@@ -654,15 +659,15 @@ theorem runKeepsE_n7 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
 
 /-- **`[%3 p]`** with (ENT). -/
 theorem runKeepsE_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
-    (hp : RunKeepsE env R p) : StepKeepsE env snd R (Nomm.n3 p) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsE env mine R p) : StepKeepsE env snd mine lay R (Nomm.n3 p) := by
+  intro hh goal region s hf h0 hd
   have hhp : Hinted env.cod p := hh
   simp only [stepS]
   cases goal with
   | next laz th =>
     dsimp only
     by_cases hne : noneEquivalentL laz = true
-    · rw [ite_eq_left hne]; exact hp hhp _ region s hf h0
+    · rw [ite_eq_left hne]; exact hp hhp _ region s hf h0 (fun e => nomatch e)
     · rw [ite_eq_right hne]
       refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
       obtain ⟨km, hsame, hsome, hblk⟩ := hc
@@ -693,6 +698,7 @@ theorem runKeepsE_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
     exact run_regE hp hhp region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (Nat.le_refl _)
       (by omega) (ThOK.fresh (hf.keepM k0.keepsM) k1 hb1 (by omega)) k0.g.keep.bo hd1' 
   | done =>
+    obtain rfl : mine = Rets.one := hd rfl
     refine Ret.bind (Ret.liftLG (doneBlocks_retB s.g)) fun x s' hk' => ?_
     obtain ⟨k', hd0, hd1⟩ := hk'
     obtain ⟨o0, o1⟩ := x
@@ -708,12 +714,13 @@ theorem runKeepsE_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
 
 /-- **`[%4 p]`** with (ENT). -/
 theorem runKeepsE_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
-    (hp : RunKeepsE env R p) : StepKeepsE env snd R (Nomm.n4 p) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsE env mine R p) : StepKeepsE env snd mine lay R (Nomm.n4 p) := by
+  intro hh goal region s hf h0 hd
   have hhp : Hinted env.cod p := hh
   simp only [stepS]
   cases goal with
   | done =>
+    obtain rfl : mine = Rets.one := hd rfl
     refine Ret.bind (reS_ret s) fun pro s0 h => ?_
     obtain ⟨rfl, k0, hre0, hbo0⟩ := h
     refine Ret.bind (reS_ret s0) fun arg s1 h => ?_

@@ -37,7 +37,8 @@ def execBody (O : Oracle σ) (s : Straight TM) (scry : Noun)
   | p :: rest =>
       (execPole libT O scry st p regs trace) >>= fun (ton, regs', trace', st') =>
         match ton with
-        | Tone.zero _ => f st' regs' trace' { b with body := rest } []
+        | Tone.zero _ => (takeParts (O.rets st') p regs' rest) >>= fun y =>
+            f st' y.1 trace' { b with body := y.2 } []
         | _ => some (ton, st')
   | [] =>
     match b.fin with
@@ -66,6 +67,7 @@ def execBody (O : Oracle σ) (s : Straight TM) (scry : Noun)
     | Termin.jsp a r => (read r regs) >>= fun v => O.call st a true [v] trace scry
     | Termin.jsf a r _ => (read r regs) >>= fun v => O.call st a true [v] trace scry
     | Termin.don r => (read r regs) >>= fun v => some (Tone.zero v, st)
+    | Termin.dox v n => (v.mapM (read · regs)) >>= fun vs => (n.box vs) >>= fun w => some (Tone.zero w, st)
     | Termin.bom _ => some (Tone.two trace, st)
 
 theorem execBlob_unfold (O : Oracle σ) (s : Straight TM) (scry : Noun) (st : σ) (regs : Regs) (trace : Trace)
@@ -96,7 +98,8 @@ theorem execBody_cons (st : σ) (regs : Regs) (tr : Trace) (p : Pole) (rest : Li
     execBody O s scry f st regs tr ⟨[], p :: rest, fin⟩ [] =
       (execPole libT O scry st p regs tr).bind fun x =>
         match x.1 with
-        | Tone.zero _ => f x.2.2.2 x.2.1 x.2.2.1 ⟨[], rest, fin⟩ []
+        | Tone.zero _ => (takeParts (O.rets x.2.2.2) p x.2.1 rest).bind fun y =>
+            f x.2.2.2 y.1 x.2.2.1 ⟨[], y.2, fin⟩ []
         | _ => some (x.1, x.2.2.2) := by
   unfold execBody
   rw [ite_eq_right (by simp)]
@@ -164,33 +167,54 @@ theorem execBody_nil (st : σ) (regs : Regs) (tr : Trace) (fin : Termin) :
   | don r =>
     show (read r regs).bind _ = ((read r regs).bind _).bind _
     cases read r regs <;> rfl
+  | dox v n =>
+    show (v.mapM (read · regs)).bind _ = ((v.mapM (read · regs)).bind _).bind _
+    cases v.mapM (read · regs) with
+    | none => rfl
+    | some vs => simp only [Option.bind_some]; cases n.box vs <;> rfl
   | bom x => rfl
 
 end body
 
 /-! ## `execBlob`, one block at a time -/
 
-/-- A block without parameters, entered without arguments: its body and its terminator, then the next block. -/
-theorem execBlob_rest (O : Oracle σ) (s : Straight TM) (scry : Noun) :
-    ∀ (body : List Pole) (fin : Termin) (st : σ) (regs : Regs) (tr : Trace),
+theorem execBlob_rest_le (O : Oracle σ) (s : Straight TM) (scry : Noun) :
+    ∀ (n : Nat) (body : List Pole), body.length ≤ n → ∀ (fin : Termin) (st : σ) (regs : Regs) (tr : Trace),
       execBlob libT O s scry st regs tr ⟨[], body, fin⟩ [] =
         (blockRest O scry ⟨[], body, fin⟩ [] st tr regs).bind (execCont s (execBlob libT O s scry))
-  | [], fin, st, regs, tr => by
+  | _, [], _, fin, st, regs, tr => by
     rw [execBlob_unfold, execBody_nil]
+    show _ = ((runOps O scry st regs tr []).bind _).bind _
+    rw [runOps_nil]
     rfl
-  | p :: rest, fin, st, regs, tr => by
+  | 0, p :: rest, hn, _, _, _, _ => by simp at hn
+  | n + 1, p :: rest, hn, fin, st, regs, tr => by
     rw [execBlob_unfold, execBody_cons]
     show _ = ((runOps O scry st regs tr (p :: rest)).bind _).bind _
-    simp only [runOps]
+    rw [runOps_cons]
     cases e : execPole libT O scry st p regs tr with
     | none => rfl
     | some x =>
       obtain ⟨t, a, tr1, st1⟩ := x
       simp only [Option.bind_some]
       cases t with
-      | zero v => exact execBlob_rest O s scry rest fin st1 a tr1
+      | zero v =>
+        simp only
+        cases hy : takeParts (O.rets st1) p a rest with
+        | none => rfl
+        | some y =>
+          simp only [Option.bind_some]
+          exact execBlob_rest_le O s scry n y.2
+            (Nat.le_trans (takeParts_length hy) (Nat.le_of_succ_le_succ hn)) fin st1 y.1 tr1
       | one _ => rfl
       | two _ => rfl
+
+/-- A block without parameters, entered without arguments: its body and its terminator, then the next block. -/
+theorem execBlob_rest (O : Oracle σ) (s : Straight TM) (scry : Noun) (body : List Pole) (fin : Termin) (st : σ)
+    (regs : Regs) (tr : Trace) :
+    execBlob libT O s scry st regs tr ⟨[], body, fin⟩ [] =
+      (blockRest O scry ⟨[], body, fin⟩ [] st tr regs).bind (execCont s (execBlob libT O s scry)) :=
+  execBlob_rest_le O s scry body.length body (Nat.le_refl _) fin st regs tr
 
 /-- **`execBlob`, one block at a time**: the block as `blockStep` runs it (no request), then the next block. -/
 theorem execBlob_block (O : Oracle σ) (s : Straight TM) (scry : Noun) (st : σ) (regs : Regs) (tr : Trace) (b : Blob)
@@ -282,7 +306,7 @@ theorem exec_run_le (O : Oracle σ) (s : Straight TM) (scry : Noun) :
     cases body with
     | nil =>
       rw [execBody_nil] at h'
-      show (finStep O scry fin st regs tr).bind _ = some r
+      rw [blockRest_nil]
       cases e : finStep O scry fin st regs tr with
       | none => rw [e] at h'; cases h'
       | some x =>
@@ -305,7 +329,7 @@ theorem exec_run_le (O : Oracle σ) (s : Straight TM) (scry : Noun) :
     | cons p rest =>
       rw [execBody_cons] at h'
       show ((runOps O scry st regs tr (p :: rest)).bind _).bind _ = some r
-      simp only [runOps]
+      rw [runOps_cons]
       cases e : execPole libT O scry st p regs tr with
       | none => rw [e] at h'; cases h'
       | some x =>
@@ -314,9 +338,15 @@ theorem exec_run_le (O : Oracle σ) (s : Straight TM) (scry : Noun) :
         simp only [Option.bind_some] at h' ⊢
         cases t with
         | zero v =>
-          have key := ih _ _ _ _ _ _ h'
-          rw [blockStep_nopar _ _ _ rfl] at key
-          exact key
+          simp only at h' ⊢
+          cases hy : takeParts (O.rets st1) p a rest with
+          | none => rw [hy] at h'; cases h'
+          | some y =>
+            rw [hy] at h'
+            simp only [Option.bind_some] at h' ⊢
+            have key := ih _ _ _ _ _ _ h'
+            rw [blockStep_nopar _ _ _ rfl] at key
+            exact key
         | one _ => exact h'
         | two _ => exact h'
 

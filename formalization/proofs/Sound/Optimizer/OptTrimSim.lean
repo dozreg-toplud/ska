@@ -16,7 +16,7 @@ both traces are the same (the caller's trace).  When every site of `g` stays, `t
 that agree up to sites that stay (`SameKept`, what two ways into a block bring) are one to `TrR` (`TrR.same`).
 
 **What reads the trace.**  An op that may crash (`trimKind` loud: `%inc`, `%cel`, `%lob`, `%spy`, `%nok`, the
-calls) puts the trace in a `%2` or hands it to a callee; at such an op every site of the stack stays
+calls, `%rtl`) puts the trace in a `%2` or hands it to a callee; at such an op every site of the stack stays
 (`OpOK`, from the walk), so the traces are equal.  The same holds at an end that is not `%clq`, `%eqq`, `%brz`,
 `%hop`.  A push that stays pushes the same frame on both traces (the registers are equal); a pop whose frame stays
 pops the top of both (`TrR.inv_stay`).  The other ops pass the trace through.  So the tone, the registers and the
@@ -31,60 +31,12 @@ the places that stay, the body before a suffix of the block's body whose prefix 
 `gm`, and `TrR` of `gm` between the traces.  A step before is a step after or, for a dropped op, none; backward,
 the code before first runs the dropped ops at its head (`trim_norm`), as in `dead_keeps`.
 
-**The result**: `trim_keeps`, on a `topo` with `TopoOK`.  No other hypothesis on the blocks: where the frames of the code do not pair, the walk gives up.
+**The result**: `trim_keeps`, on a `topo` with `TopoOK` and bodies where a `%rtl` follows a call or a `%rtl`
+(`rtlAdj`).  No other hypothesis on the blocks: where the frames of the code do not pair, the walk gives up.
 -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
-
-namespace Formalization.SkaModel
-
-/-! ## Dropping by place
-
-A pass that drops ops by their place in the body (`+trim-trace-hints`: two equal `%hte` of one body, one dropped):
-`mfilt m l` keeps the op at place `k` where `m k` holds. -/
-
-/-- The ops of a body at the places the mask keeps. -/
-def mfilt (m : Nat → Bool) : List Pole → List Pole
-  | [] => []
-  | a :: l => if m 0 then a :: mfilt (fun k => m (k + 1)) l else mfilt (fun k => m (k + 1)) l
-
-theorem mfilt_cons_pos {m : Nat → Bool} (a : Pole) (l : List Pole) (h : m 0 = true) :
-    mfilt m (a :: l) = a :: mfilt (fun k => m (k + 1)) l := by simp [mfilt, h]
-
-theorem mfilt_cons_neg {m : Nat → Bool} (a : Pole) (l : List Pole) (h : ¬ m 0 = true) :
-    mfilt m (a :: l) = mfilt (fun k => m (k + 1)) l := by simp [mfilt, h]
-
-/-- The mask reads only the places of the body. -/
-theorem mfilt_congr : ∀ (l : List Pole) {m m' : Nat → Bool}, (∀ k, k < l.length → m k = m' k) → mfilt m l = mfilt m' l
-  | [], _, _, _ => rfl
-  | a :: l, m, m', h => by
-    have h0 := h 0 (Nat.succ_pos _)
-    have ht := mfilt_congr l (m := fun k => m (k + 1)) (m' := fun k => m' (k + 1))
-      fun k hk => h (k + 1) (Nat.succ_lt_succ hk)
-    simp only [mfilt, h0, ht]
-
-/-- A front that the mask keeps whole. -/
-theorem mfilt_append_kept : ∀ (tk l : List Pole) (m : Nat → Bool), (∀ k, k < tk.length → m k = true) →
-    mfilt m (tk ++ l) = tk ++ mfilt (fun k => m (k + tk.length)) l
-  | [], l, m, _ => rfl
-  | a :: tk, l, m, h => by
-    rw [List.cons_append, mfilt_cons_pos _ _ (h 0 (Nat.succ_pos _)),
-      mfilt_append_kept tk l _ fun k hk => h (k + 1) (Nat.succ_lt_succ hk)]
-    simp only [List.cons_append, List.length_cons, Nat.add_assoc, Nat.add_comm 1]
-
-/-- What is left of a body is a sublist. -/
-theorem mfilt_sublist : ∀ (l : List Pole) (m : Nat → Bool), (mfilt m l).Sublist l
-  | [], _ => List.Sublist.slnil
-  | a :: l, m => by
-    by_cases h : m 0 = true
-    · rw [mfilt_cons_pos _ _ h]; exact (mfilt_sublist l _).cons₂ a
-    · rw [mfilt_cons_neg _ _ h]; exact (mfilt_sublist l _).cons a
-
-theorem mem_of_mem_mfilt {l : List Pole} {m : Nat → Bool} {p : Pole} (h : p ∈ mfilt m l) : p ∈ l :=
-  (mfilt_sublist l m).subset h
-
-end Formalization.SkaModel
 
 namespace Formalization
 namespace SkaModel
@@ -234,6 +186,7 @@ theorem zero_trace {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole
       obtain ⟨_, _, _, _, _, _, dr, _, h⟩ := h
       cases dr <;> simp at h
       exact h.2.2.symm
+  | rtl i d => simp [execPole, localPole] at h
   | inc s d =>
     simp only [execPole, localPole, Option.map_eq_some_iff, Option.bind_eq_some_iff] at h
     obtain ⟨⟨ton, R', t'⟩, ⟨v, _, h⟩, h'⟩ := h
@@ -319,6 +272,16 @@ theorem trimDrops_true {kp : Keep} {ends : Ends} {s : Site} {op : Pole} (h : tri
     | some e => rw [he] at h; exact Or.inr ⟨rfl, e, rfl, by simpa using h⟩
   | quiet => rw [hk] at h; cases h
   | loud => rw [hk] at h; cases h
+
+/-- An op that goes is no call: `+eval-blob` does nothing behind it. -/
+theorem trimDrops_partsOf {kp : Keep} {ends : Ends} {s : Site} {p : Pole} (h : trimDrops kp ends s p = true) :
+    p.partsOf = none := by
+  cases p <;> first | rfl | simp [trimDrops, trimKind, notCrashing] at h
+
+/-- The pass keeps every `%cal`, `%caf` and `%rtl`. -/
+theorem trimDrops_opens (kp : Keep) (ends : Ends) (s : Site) (q : Pole) (h : q.opensParts = true) :
+    trimDrops kp ends s q = false := by
+  cases q <;> first | rfl | simp [Pole.opensParts, Pole.isRtl, Pole.partsOf] at h
 
 /-- **A dropped op** steps the code before alone, with `TrR` kept. -/
 theorem drop_pole {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole} {R R2 : Map (Option Noun)}
@@ -488,6 +451,7 @@ theorem kept_pole {lib : Lib} {O : Oracle σ} {gul : Noun} {st : σ} {op : Pole}
   | inc => exact crash rfl
   | cel => exact crash rfl
   | lob => exact crash rfl
+  | rtl => exact crash rfl
   | spy => exact crash rfl
   | nok => exact crash rfl
   | cal => exact crash rfl
@@ -557,6 +521,23 @@ theorem trimMask_at {bl : Map Blob} {S : TSt Map} {o : Nat} {b0 : Blob} {pre res
   simp only [trimMask, hb, hpre, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero,
     hs, Bool.true_and]
 
+/-- The pass keeps every `%cal`, `%caf` and `%rtl`. -/
+theorem trimMask_opens {bl : Map Blob} {S : TSt Map} {o : Nat} {b0 : Blob} {k : Nat} {q : Pole}
+    (hb : HoonMap.get bl o = some b0) (hk : b0.body[k]? = some q) (hq : q.opensParts = true) :
+    trimMask bl S o k = true := by
+  simp only [trimMask, hb, hk, trimDrops_opens _ _ _ q hq, Bool.and_false, Bool.not_false]
+
+/-- The `%rtl` ops that a call takes with it leave the stack of frames as it is. -/
+theorem stkBody_rtls (o : Nat) : ∀ (tk : List Pole) (i : Nat) (g : List Site),
+    (∀ q ∈ tk, q.isRtl = true) → stkBody o i tk g = some g
+  | [], _, _, _ => rfl
+  | q :: tk, i, g, h => by
+    have hq := h q List.mem_cons_self
+    have ht : ∀ q' ∈ tk, q'.isRtl = true := fun q' hq' => h q' (List.mem_cons_of_mem _ hq')
+    cases q <;> simp [Pole.isRtl] at hq
+    simp only [stkBody, trimKind, notCrashing, Bool.false_eq_true, ite_false, stkOp, Option.bind_some]
+    exact stkBody_rtls o tk (i + 1) g ht
+
 /-! ## The simulation -/
 
 section Sim
@@ -595,6 +576,7 @@ theorem tdropped_endOf {x : Cfg σ Map} (hd : TDropped c.blocks S x) : endOf lib
 variable (TO : TrimOK c.blocks S)
   (hc' : ∀ o, HoonMap.get c'.blocks o = (HoonMap.get c.blocks o).map fun b =>
     { b with body := mfilt (trimMask c.blocks S o) b.body })
+  (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
 include TO
 
 /-- The facts at the next op of the body before. -/
@@ -653,6 +635,8 @@ theorem trim_jump {x x' : Cfg σ Map} {j : Jmp} {b2 : Blob} (hr : TrimI c.blocks
   exact ⟨by rw [hc', hb2]; rfl, rfl, rfl, hr.2.2.1, hr.2.2.2.1, Reach.jump hreach hb0 (taken_mem htk),
     b2, [], had, had, hb2, rfl, rfl, rfl, hhad, rfl, htr⟩
 
+include hadj
+
 /-- **Forward**: a step of the code before is a step after or none. -/
 theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step lib O c gul x es y)
     (hr : TrimI c.blocks S x x') :
@@ -669,8 +653,8 @@ theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
     subst h4
     exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, _, params, regs, t', st⟩) hne hR) (Steps.refl _),
       rfl, rfl, rfl, rfl, hreach, b0, pre, top, gm, h1, h2, h3, rfl, h5, h6, h7⟩
-  | @op p rest n R2 t2 st2 hp hq hbd hpole =>
-    simp only at hp hq hbd hpole
+  | @op p rest n R2 t2 st2 R3 rest3 hp hq hbd hpole htp =>
+    simp only at hp hq hbd hpole htp
     subst hp
     obtain ⟨b0, pre, top, gm, g1, hb0, hfin, hpre, htop, hgm, htr, hg1, hpre1, hok, hb', hmask⟩ :=
       trimI_op TO hr0 hbd
@@ -679,6 +663,9 @@ theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
     cases hk : trimDrops S.keep S.ends (lab, pre.length) p with
     | true =>
       obtain ⟨-, rfl, rfl, htr2⟩ := drop_pole htr hg1 hok hk hpole
+      rw [takeParts_none _ (trimDrops_partsOf hk)] at htp
+      simp only [Option.some.injEq, Prod.mk.injEq] at htp
+      obtain ⟨rfl, rfl⟩ := htp
       refine ⟨[], _, Steps.refl _, rfl, rfl, rfl, rfl, hreach, b0, pre ++ [p], top, g1, hb0, hfin,
         by rw [hpre]; simp, ?_, htop, hpre1, htr2⟩
       simp only [hbd]
@@ -688,16 +675,33 @@ theorem trim_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
     | false =>
       have hkp := kept_pole (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1 hok hk
       obtain ⟨t2', h2', htr2⟩ := hkp.fwd hpole
+      obtain ⟨tk, hsplit, htk⟩ := takeParts_split htp
+      have hadj1 : rtlAdj rest = true := rtlAdj_tail (rtlAdj_suffix (hadj _ _ hb0) ⟨pre, hpre.symm⟩)
       have hm0 : trimMask c.blocks S lab (0 + pre.length) = true := by
         rw [Nat.zero_add, hmask, hk]; rfl
+      have hopens : ∀ k q, rest[k]? = some q → q.opensParts = true →
+          trimMask c.blocks S lab (k + 1 + pre.length) = true := fun k q hkq hq' =>
+        trimMask_opens hb0 (by
+          rw [hpre, List.getElem?_append_right (by omega),
+            show k + 1 + pre.length - pre.length = k + 1 by omega, List.getElem?_cons_succ]
+          exact hkq) hq'
+      have htp' := takeParts_mfilt (fun k => trimMask c.blocks S lab (k + 1 + pre.length)) (O.rets st2) p
+        hopens hadj1 R2
+      rw [htp] at htp'
+      simp only [Option.map_some] at htp'
       refine ⟨_, _, Steps.step (Step.op (x := ⟨lab, _, [], regs, t', st⟩)
         (rest := mfilt (fun k => trimMask c.blocks S lab (k + 1 + pre.length)) rest) rfl hq
-        (by simp only [hbd]; rw [mfilt_cons_pos _ _ hm0]) h2') (Steps.refl _),
-        rfl, rfl, rfl, rfl, hreach, b0, pre ++ [p], top, g1, hb0, hfin, by rw [hpre]; simp, ?_, htop, hpre1,
+        (by simp only [hbd]; rw [mfilt_cons_pos _ _ hm0]) h2' htp') (Steps.refl _),
+        rfl, rfl, rfl, rfl, hreach, b0, pre ++ p :: tk, top, g1, hb0, hfin, by rw [hpre, hsplit]; simp, ?_, htop, ?_,
         htr2 n rfl⟩
-      simp only
-      congr 1
-      exact mfilt_congr _ fun k _ => by simp only [List.length_append, List.length_singleton]; congr 1; omega
+      · simp only
+        congr 1
+        refine mfilt_congr _ fun k _ => ?_
+        have hl : rest.length - rest3.length = tk.length := by rw [hsplit]; simp
+        simp only [hl, List.length_append, List.length_cons]
+        congr 1; omega
+      · rw [show pre ++ p :: tk = (pre ++ [p]) ++ tk by simp, stkBody_append, hpre1]
+        exact stkBody_rtls lab tk _ g1 htk
   | @jump j b2 hp hq hbd htk hb2 =>
     simp only at hp hq hbd htk hb2
     subst hp
@@ -724,8 +728,8 @@ theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
     subst h4
     exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, b, params, regs, t, st⟩) hne hR) (Steps.refl _),
       rfl, rfl, rfl, rfl, hreach, b0, pre, top, gm, h1, h2, h3, rfl, h5, h6, h7⟩
-  | @op p rest' n R2 t2' st2 hp hq hbd hpole =>
-    simp only at hp hq hbd hpole
+  | @op p rest' n R2 t2' st2 R3 rest3' hp hq hbd hpole htp =>
+    simp only at hp hq hbd hpole htp
     subst hp
     cases hb : b.body with
     | nil =>
@@ -749,13 +753,31 @@ theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
         obtain ⟨rfl, rfl⟩ := hbd
         have hkp := kept_pole (lib := lib) (O := O) (gul := gul) (st := st) (R := regs) htr hg1 hok hk
         obtain ⟨t2, h2, htr2⟩ := hkp.bwd hpole
-        refine ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq0 hb h2)
+        have hadj1 : rtlAdj rest = true := rtlAdj_tail (rtlAdj_suffix (hadj _ _ hb0) ⟨pre, hpre.symm⟩)
+        have hopens : ∀ k r, rest[k]? = some r → r.opensParts = true →
+            trimMask c.blocks S lab (k + 1 + pre.length) = true := fun k r hkr hr' =>
+          trimMask_opens hb0 (by
+            rw [hpre, List.getElem?_append_right (by omega),
+              show k + 1 + pre.length - pre.length = k + 1 by omega, List.getElem?_cons_succ]
+            exact hkr) hr'
+        rw [takeParts_mfilt (fun k => trimMask c.blocks S lab (k + 1 + pre.length)) (O.rets st2) q
+          hopens hadj1 R2] at htp
+        obtain ⟨⟨R3', rest3⟩, htp0, e⟩ := Option.map_eq_some_iff.mp htp
+        simp only [Prod.mk.injEq] at e
+        obtain ⟨rfl, rfl⟩ := e
+        obtain ⟨tk, hsplit, htk⟩ := takeParts_split htp0
+        refine ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq0 hb h2 htp0)
           (Steps.refl _),
-          rfl, rfl, rfl, rfl, hreach, b0, pre ++ [q], top, g1, hb0, hfin, by rw [hpre]; simp, ?_, htop,
-          hpre1, htr2 n rfl⟩
-        simp only
-        congr 1
-        exact mfilt_congr _ fun k _ => by simp only [List.length_append, List.length_singleton]; congr 1; omega
+          rfl, rfl, rfl, rfl, hreach, b0, pre ++ q :: tk, top, g1, hb0, hfin, by rw [hpre, hsplit]; simp, ?_, htop,
+          ?_, htr2 n rfl⟩
+        · simp only
+          congr 1
+          refine mfilt_congr _ fun k _ => ?_
+          have hl : rest.length - rest3.length = tk.length := by rw [hsplit]; simp
+          simp only [hl, List.length_append, List.length_cons]
+          congr 1; omega
+        · rw [show pre ++ q :: tk = (pre ++ [q]) ++ tk by simp, stkBody_append, hpre1]
+          exact stkBody_rtls lab tk _ g1 htk
   | @jump j b2' hp hq hbd htk' hb2' =>
     simp only at hp hq hbd htk' hb2'
     subst hp
@@ -779,7 +801,7 @@ theorem trim_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
     obtain ⟨-, hr2⟩ := trim_jump TO hc' hr0 hb htk' hb2
     exact ⟨_, _, Steps.step (Step.jump (x := ⟨lab, b, [], regs, t, st⟩) rfl hq0 hb htk' hb2) (Steps.refl _), hr2⟩
 
-omit hc' in
+omit hc' hadj in
 /-- **The normal form**: the code before runs the dropped ops at its head, which do not crash (their reads hold
 values by `ReadsOK`, a pop finds the frame of its site). -/
 theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → TrimI c.blocks S x x' →
@@ -814,7 +836,7 @@ theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → Tr
       obtain ⟨ton, R2, t2, st2⟩ := res
       obtain ⟨rfl, rfl, rfl, htr2⟩ := drop_pole htr hg1 hok hdr hres
       have hs : Step lib O c gul x [] ⟨x.lab, { x.b with body := l }, x.params, x.regs, t2, x.st⟩ :=
-        Step.op hp hq hbd' hres
+        Step.op hp hq hbd' hres (takeParts_none _ (trimDrops_partsOf hdr) _ _)
       obtain ⟨hl', hpe, hrg, hst, hreach, -⟩ := hr
       have hr2 : TrimI c.blocks S ⟨x.lab, { x.b with body := l }, x.params, x.regs, t2, x.st⟩ x' := by
         refine ⟨hl', hpe, hrg, hst, hreach, b0, pre ++ [q], top, g1, hb0, hfin, by rw [hpre]; simp, ?_, htop,
@@ -828,7 +850,7 @@ theorem trim_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → Tr
       exact ⟨[] ++ es, z, Steps.step hs hz, hrz, hnd⟩
     · exact ⟨[], x, Steps.refl _, hr, hd⟩
 
-omit hc' in
+omit hc' hadj in
 /-- The body after, out of the normal form: empty with the body before, or with the same op at its head. -/
 theorem trimI_body {x x' : Cfg σ Map} (hr : TrimI c.blocks S x x') (hnd : ¬ TDropped c.blocks S x)
     (hp : x.params = []) (hq : x.b.par = []) :
@@ -853,7 +875,7 @@ theorem trimI_body {x x' : Cfg σ Map} (hr : TrimI c.blocks S x x') (hnd : ¬ TD
       simp only [hbd]
       rw [mfilt_cons_pos _ _ (by rw [Nat.zero_add, hmask, hk]; rfl)]
 
-omit hc' in
+omit hc' hadj in
 /-- **An end out of the normal form is the same end.** -/
 theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI c.blocks S x x') (hnd : ¬ TDropped c.blocks S x) :
     endOf lib O gul x' = endOf lib O gul x := by
@@ -892,7 +914,7 @@ theorem trim_endOf {x x' : Cfg σ Map} (hr : TrimI c.blocks S x x') (hnd : ¬ TD
       · exact hkp.elim
       · obtain ⟨rfl, rfl, rfl, -⟩ := hkp; cases ton <;> rfl
 
-omit hc' in
+omit hc' hadj in
 /-- A real read after, out of the normal form, is a real read before, of the same register file. -/
 theorem trim_reads {x x' : Cfg σ Map} {k : Nat} (hr : TrimI c.blocks S x x')
     (hnd : ¬ TDropped c.blocks S x) (hk : ReadsAt gul x' k) : ReadsAt gul x k ∧ x'.regs = x.regs := by
@@ -928,7 +950,7 @@ theorem trim_fwd {x z : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c
     · rw [trim_endOf TO hr hd]; exact he
   | step s _ ih =>
     intro x' hr
-    obtain ⟨es1, y', hs1, hr1⟩ := trim_fwd_step TO hc' s hr
+    obtain ⟨es1, y', hs1, hr1⟩ := trim_fwd_step TO hc' hadj s hr
     obtain ⟨es2, z', hs2, he'⟩ := ih he hr1
     exact ⟨_, z', steps_trans hs1 hs2, he'⟩
 
@@ -942,7 +964,7 @@ theorem trim_bwd {x' z' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Steps lib 
   | step s _ ih =>
     intro x hl hr
     obtain ⟨es1, x1, hs1, hr1, hnd1⟩ := trim_norm TO _ rfl hr hl
-    obtain ⟨es2, y, hs2, hr2⟩ := trim_bwd_step TO hc' s hr1 hnd1
+    obtain ⟨es2, y, hs2, hr2⟩ := trim_bwd_step TO hc' hadj s hr1 hnd1
     obtain ⟨es3, z, hs3, hr3, hnd3⟩ :=
       ih (fun es z k hz => hl _ z k (steps_trans (steps_trans hs1 hs2) hz)) hr2
     exact ⟨_, z, steps_trans (steps_trans hs1 hs2) hs3, hr3, hnd3⟩
@@ -953,6 +975,7 @@ end Sim
 stay, given the facts of the walk. -/
 theorem trim_keeps_of (c : Straight Map) {S : TSt Map} {bl' : Map Blob} (TO : TrimOK c.blocks S)
     (h0 : (HoonMap.get c.blocks 0).isSome)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     (hbl : ∀ o, HoonMap.get bl' o = (HoonMap.get c.blocks o).map fun b =>
       { b with body := mfilt (trimMask c.blocks S o) b.body }) : Keeps c (withBlocks c bl') := by
   obtain ⟨b0, hb0⟩ := Option.isSome_iff_exists.mp h0
@@ -974,7 +997,7 @@ theorem trim_keeps_of (c : Straight Map) {S : TSt Map} {bl' : Map Blob} (TO : Tr
       ∃ es y, Path.Steps lib O c gul x0 es y ∧ TrimI c.blocks S y y' ∧ ¬ TDropped c.blocks S y := by
     rintro es' y' ⟨b0'', hb0'', hs'⟩
     rw [hb0'] at hb0''; cases hb0''
-    exact trim_bwd TO hc' hs' hl0 hr0
+    exact trim_bwd TO hc' hadj hs' hl0 hr0
   refine ⟨Option.ext fun r => ⟨fun h' => ?_, fun h' => ?_⟩, fun es' y' k hy' hk => ?_,
     fun es' y' k hy' hk => ?_, fun es' y' p rest hy' hp hq hb hsa => ?_⟩
   · obtain ⟨es', y', hy', he'⟩ := (Path.execEntry_iff_path (c := withBlocks c bl') st vals t r).mp h'
@@ -983,7 +1006,7 @@ theorem trim_keeps_of (c : Straight Map) {S : TSt Map} {bl' : Map Blob} (TO : Tr
       ⟨es, y, ⟨b0, hb0, hs⟩, by rw [← trim_endOf TO hn hnd]; exact he'⟩
   · obtain ⟨es, y, ⟨b0'', hb0'', hs⟩, he⟩ := (Path.execEntry_iff_path (c := c) st vals t r).mp h'
     rw [hb0] at hb0''; cases hb0''
-    obtain ⟨es', z', hs', he'⟩ := trim_fwd TO hc' hs he hr0
+    obtain ⟨es', z', hs', he'⟩ := trim_fwd TO hc' hadj hs he hr0
     exact (Path.execEntry_iff_path (c := withBlocks c bl') st vals t r).mpr ⟨es', z', ⟨_, hb0', hs'⟩, he'⟩
   · obtain ⟨es, y, hs, hn, hnd⟩ := back es' y' hy'
     obtain ⟨hk', hrg⟩ := trim_reads TO hn hnd hk
@@ -1078,11 +1101,12 @@ theorem trimTraceHints_cases {bl : Map Blob} {topo : List Nat} {rev : Map (List 
 
 /-- **`+trim-trace-hints` keeps the code**, on a `topo` with `TopoOK`. -/
 theorem trim_keeps (c : Straight Map) {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
-    (ht : TopoOK c.blocks topo) (h : trimTraceHints c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') := by
+    (ht : TopoOK c.blocks topo) (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
+    (h : trimTraceHints c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') := by
   have h0 : (HoonMap.get c.blocks 0).isSome := ht.2.2.1 0 (List.mem_of_mem_head? ht.2.1)
   rcases trimTraceHints_cases ht h with rfl | ⟨S, TO, hbl⟩
   · exact keeps_refl c
-  · exact trim_keeps_of c TO h0 hbl
+  · exact trim_keeps_of c TO h0 hadj hbl
 
 /-- What the pass returns, without the facts of the walk: every block at the places of some mask. -/
 theorem trimTraceHints_mask {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
@@ -1090,7 +1114,7 @@ theorem trimTraceHints_mask {bl : Map Blob} {topo : List Nat} {rev : Map (List N
     ∃ M : Nat → Nat → Bool, (∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b =>
         { b with body := mfilt (M o) b.body }) ∧
       ∀ o b k op, HoonMap.get bl o = some b → b.body[k]? = some op → M o k = false →
-        ∃ stay, trimKind op = TOp.push stay ∨ trimKind op = TOp.pop := by
+        op.opensParts = false ∧ ∃ stay, trimKind op = TOp.push stay ∨ trimKind op = TOp.pop := by
   unfold trimTraceHints at h
   obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
   cases r with
@@ -1102,9 +1126,13 @@ theorem trimTraceHints_mask {bl : Map Blob} {topo : List Nat} {rev : Map (List N
   | some S =>
     refine ⟨trimMask bl S, trimRun_get bl S, fun o b k op hb hk hm => ?_⟩
     simp only [trimMask, hb, hk, Bool.not_eq_false', Bool.and_eq_true] at hm
-    rcases trimDrops_true hm.2 with ⟨stay, hk', -⟩ | ⟨hk', -⟩
-    · exact ⟨stay, Or.inl hk'⟩
-    · exact ⟨false, Or.inr hk'⟩
+    refine ⟨?_, ?_⟩
+    · cases ho : op.opensParts with
+      | false => rfl
+      | true => rw [trimDrops_opens _ _ _ op ho] at hm; exact absurd hm.2 (by simp)
+    · rcases trimDrops_true hm.2 with ⟨stay, hk', -⟩ | ⟨hk', -⟩
+      · exact ⟨stay, Or.inl hk'⟩
+      · exact ⟨false, Or.inr hk'⟩
 
 /-- The walk returns where every label of the list is a block. -/
 theorem trimWalk_isSome {bl : Map Blob} : ∀ (l : List Nat) (s : TSt Map), (∀ o ∈ l, (HoonMap.get bl o).isSome) →

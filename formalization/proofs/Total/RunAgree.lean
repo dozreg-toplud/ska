@@ -16,13 +16,15 @@ holds at its end: either the second run started with it (then the hypothesis on 
 of the first run's end cache, which keeps what the compile made), or the second run made it (`MadeAt`), by a
 compile of the same SCC (the hypothesis on shared bells) from a cache that agrees with the first run's at the
 asked bells (`cacheAgree_ask`: the members have nothing in either, `Whole` and `SureDom`; an asked bell outside is
-held by both, (ORDER) under both tables, and the invariant says the two entries are one), so (SCC-CONG-A) gives
-the same straights and the same sure needs.
+held by both, (ORDER) under both tables, and the invariant says the two entries are one; the shapes of
+`rets.cache` at `Drv.retBells` are those of the two START caches, which no compile of the driver writes:
+`Drv.compileScc_rets`, `MadeAt.rets`, and the two start caches have the same there by the premise), so
+(SCC-CONG-A) gives the same straights and the same sure needs.
 
 * `needB_congr`: the asks of a nomm under two `+mean-konst` that agree at the bells it calls;
 * `AgreeC`, `cacheAgree_ask`, `runAgree_aux`;
 * `compileAll_holds`: behind a run every member of an SCC of the list has a straight;
-* `runAgree`, and `runAgree' : RunAgree` with `Drv.sccCongA`: NO PREMISE.
+* `runAgree`, and `runAgree' : RunAgree` with `Drv.sccCongA`: no premise beside those of the statement `RunAgree`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -114,7 +116,7 @@ theorem compileScc_hit {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : D
 
 /-- **The two caches of two compiles of one SCC agree at the asked bells**: `c1` of the first run, `ci'` of the
 second, both without the SCC, both with (ORDER) of it under their tables, `ci'` held by the end cache `c'` of the
-second run, and `AgreeC c1 c'`. -/
+second run, `AgreeC c1 c'`, and the same shapes of `rets.cache` at `Drv.retBells`. -/
 theorem cacheAgree_ask {T T' : Drv.Tab} {scc order : List Bell} {c1 ci' c' : Drv.Cache}
     (hhot : ∀ a, T.hot a = Option.none) (hhot' : ∀ a, T'.hot a = Option.none)
     (hT : Drv.TabAgree (Drv.sccBells T scc) T T') (hmem : ∀ b ∈ scc, b ∈ order)
@@ -124,7 +126,8 @@ theorem cacheAgree_ask {T T' : Drv.Tab} {scc order : List Bell} {c1 ci' c' : Drv
     (hd' : SureDom ci') (ho' : OrderOK T' scc order ci'.nary)
     (hpost : ∀ a s, Drv.get ci'.nary a = some s →
       Drv.get c'.nary a = some s ∧ Drv.get c'.sure a = Drv.get ci'.sure a)
-    (hA : AgreeC c1 c') : Drv.CacheAgree (askBells T scc) c1 ci' := by
+    (hA : AgreeC c1 c') (hrets : ∀ b ∈ Drv.retBells T scc, Drv.get ci'.rets b = Drv.get c1.rets b) :
+    Drv.CacheAgree (askBells T scc) (Drv.retBells T scc) c1 ci' := by
   obtain ⟨n1, s1⟩ := members_none hw1 hmiss1
   obtain ⟨n2, s2⟩ := members_none hw' hmiss'
   have key : ∀ b ∈ askBells T scc,
@@ -152,7 +155,7 @@ theorem cacheAgree_ask {T T' : Drv.Tab} {scc order : List Bell} {c1 ci' c' : Drv
           obtain ⟨q1, q2⟩ := hA b w1 hg1 (by rw [p1]; rfl)
           have e : w2 = w1 := Option.some.inj (p1.symm.trans q1)
           exact ⟨by rw [hg1, hg2, e], p2.symm.trans q2⟩
-  exact ⟨fun b hb => by unfold Drv.tabNeed; rw [(key b hb).1], fun b hb => (key b hb).2⟩
+  exact ⟨fun b hb => by unfold Drv.tabNeed; rw [(key b hb).1], fun b hb => (key b hb).2, hrets⟩
 
 /-- **The induction of (CACHE-AGREE)** over the list of the first run, from any cache `c1` of it; the second run
 is given by what `compileAll_facts` says of it (`hK'`, `hM'`). -/
@@ -170,12 +173,13 @@ theorem runAgree_aux (hA : SccCongA) {T T' : Drv.Tab} (ht : TabOK T) {fuel fuel'
       (∀ so ∈ l, ∀ so' ∈ l', (∃ a, a ∈ so.1 ∧ a ∈ so'.1) → so' = so) →
       (∀ so ∈ l, ∀ b ∈ so.1, ∀ s, Drv.get c0'.nary b = some s →
         Drv.get c.nary b = some s ∧ Drv.get c0'.sure b = Drv.get c.sure b) →
+      (∀ so ∈ l, so ∈ l' → ∀ b ∈ Drv.retBells T so.1, Drv.get c0'.rets b = Drv.get c1.rets b) →
       AgreeC c1 c' → AgreeC c c'
-  | [], c1, log1, log, _, _, _, _, _, h, _, _, _, hA1 => by
+  | [], c1, log1, log, _, _, _, _, _, h, _, _, _, _, hA1 => by
     simp only [Drv.compileAll, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact hA1
-  | (scc, order) :: l, c1, log1, log, hcov, hpart, hw, hls, hd1, h, hT, hsame, hnew, hA1 => by
+  | (scc, order) :: l, c1, log1, log, hcov, hpart, hw, hls, hd1, h, hT, hsame, hnew, hR, hA1 => by
     simp only [Drv.compileAll, Option.bind_eq_some_iff] at h
     obtain ⟨⟨fin, c2, log2⟩, h1, h2⟩ := h
     have hc0 := hcov (scc, order) List.mem_cons_self
@@ -194,7 +198,11 @@ theorem runAgree_aux (hA : SccCongA) {T T' : Drv.Tab} (ht : TabOK T) {fuel fuel'
     refine runAgree_aux hA ht hhot hhot' hd0' hK' hM' l c2 log2 log
       (fun so hso => hcov so (List.mem_cons_of_mem _ hso)) hpart2 hw2 hls2 hd2 h2
       (fun so hso => hT so (List.mem_cons_of_mem _ hso)) (fun so hso => hsame so (List.mem_cons_of_mem _ hso))
-      (fun so hso => hnew so (List.mem_cons_of_mem _ hso)) ?_
+      (fun so hso => hnew so (List.mem_cons_of_mem _ hso))
+      (fun so hso hso' b hb => by
+        have e2r : c2.rets = c1.rets := Drv.compileScc_rets h1
+        rw [e2r]
+        exact hR so (List.mem_cons_of_mem _ hso) hso' b hb) ?_
     intro k s hg hs
     cases hk : Drv.get c1.nary k with
     | some s0 =>
@@ -230,9 +238,10 @@ theorem runAgree_aux (hA : SccCongA) {T T' : Drv.Tab} (ht : TabOK T) {fuel fuel'
         obtain ⟨so', hso', hkso', ci', logi', r', hm⟩ := hM' k hk0 hs
         have e := hsame (scc, order) List.mem_cons_self so' hso' ⟨k, hks, hkso'⟩
         subst e
-        have hCA : Drv.CacheAgree (askBells T scc) c1 ci' :=
+        have hCA : Drv.CacheAgree (askBells T scc) (Drv.retBells T scc) c1 ci' :=
           cacheAgree_ask hhot hhot' (hT (scc, order) List.mem_cons_self) hc0.mem hw0 hnot hd1 hls.order
             hm.whole hm.miss (hm.dom hd0') hm.ord hm.post hA1
+            (fun b hb => by rw [hm.rets]; exact hR (scc, order) List.mem_cons_self hso' b hb)
         obtain ⟨e1, e2⟩ := hA T T' fuel fuel' scc order c1 ci' log1 logi' (fin, c2, log2) r'
           (hT (scc, order) List.mem_cons_self) hCA hord0 hnot h1 hm.run
         obtain ⟨m1, m2⟩ := hm.mem k hks
@@ -276,7 +285,7 @@ theorem compileAll_holds {T : Drv.Tab} (ht : TabOK T) {fuel : Nat} :
 /-- **(CACHE-AGREE) under (SCC-CONG-A).** -/
 theorem runAgree (hA : SccCongA) : RunAgree := by
   intro T T' fuel fuel' l l' c0 c c0' c' log log' hhot ht hls hcov hpart hw _ hd hhot' ht' hls' hcov' hpart' hw' _
-    hd' hrun hrun' hT hsame hold hnew so hso hso' b hb
+    hd' hrun hrun' hT hsame hold hnew hR so hso hso' b hb
   obtain ⟨K', -, M'⟩ := compileAll_facts ht' l' c0' [] c' log' (fun so hso => (hcov' so hso).ord) hpart' hw' hls'
     hrun'
   have hA0 : AgreeC c0 c' := by
@@ -284,7 +293,8 @@ theorem runAgree (hA : SccCongA) : RunAgree := by
     obtain ⟨a1, a2⟩ := hold k s hg
     obtain ⟨b1, b2⟩ := K' k s a1
     exact ⟨b1, b2.trans a2⟩
-  have hAg := runAgree_aux hA ht hhot hhot' hd' K' M' l c0 [] log hcov hpart hw hls hd hrun hT hsame hnew hA0
+  have hAg := runAgree_aux hA ht hhot hhot' hd' K' M' l c0 [] log hcov hpart hw hls hd hrun hT hsame hnew
+    hR hA0
   have h1 := compileAll_holds ht l c0 [] c log (fun so hso => (hcov so hso).ord) hpart hw hls hrun so hso b hb
   have h2 := compileAll_holds ht' l' c0' [] c' log' (fun so hso => (hcov' so hso).ord) hpart' hw' hls' hrun' so
     hso' b hb

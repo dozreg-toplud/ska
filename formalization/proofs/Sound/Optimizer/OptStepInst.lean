@@ -133,7 +133,7 @@ and that state has the invariant because the poke with `optArm passesH` returns 
 theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArms A) {lib : Lib}
     (hsoft : SoftRetX M Total.Regs lib sccFuelX) (ho : OptInvX M Total.Regs lib) (hN : MemberOpt)
     {Inv : StX M H → Prop} (hInv : ∀ st, Inv st → InvXN (M := M) (H := H) lib st)
-    (hs : PokeSteps (pokeSF A (optArm passesH)) Inv)
+    {rets tab : StX M H → RetsOf} (hs : PokeSteps (pokeSF A (optArm passesH)) rets tab Inv)
     (hscan : ∀ st s f r, Inv st → A.skaPoke s f st.long st.jets st.hot = some r →
       InvXN (M := M) (H := H) lib ({ st with long := r.2.1, jets := r.2.2.1 } : StX M H))
     (hOne : ∀ st, Inv st → ∀ b c, Treap.get st.cache.mono b = some c → c.nargs = 1)

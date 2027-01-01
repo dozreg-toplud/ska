@@ -15,7 +15,7 @@ entry of the arm has ONE binder for them:
   monotony (`runLCS2_le`, `runLCHR_le`, `runShape_le` of `proofs/Total/WalkMono.lean`), for the read of a need
   the field `need` of the order;
 * the CONGRUENCE of a branch whose condition reads the environment (`armGrow_congr`): the fields that do not
-  change with the cache (`pure`, `ring`, `cod`, `konst`; `jet` for the shape walk) are those of `e0` in every
+  change with the cache (`pure`, `ring`, `cod`, `konst`, `rets`, `mine`; `jet` for the shape walk) are those of `e0` in every
   environment above the environment `E c` of a cache `c` with `P c`; the sure need and the test `sof` at a callee
   `b` are those of `e0` in every environment above `E c1`, where `c1` is the cache BEHIND the read of the need of
   `b` (`+callee-need`): there the environment has the need, which is all that `CallLe.sure` / `CallLe.sof` ask.
@@ -53,6 +53,8 @@ structure CallAgree (a d : CallEnv) : Prop where
   ring : a.ring = d.ring
   cod : a.cod = d.cod
   konst : a.konst = d.konst
+  rets : a.rets = d.rets
+  mine : a.mine = d.mine
   sure : ∀ b nd, a.need b = some nd → d.need b = some nd → a.sure b = d.sure b
   sof : ∀ m p q b nd nd', a.need b = some nd' → d.need b = some nd' → a.sof m p q b nd = d.sof m p q b nd
   sofThis : ∀ m p q b, d.sof m p q b NeedOrd.this = false
@@ -98,6 +100,16 @@ theorem RunLaws.pure (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (h
 theorem RunLaws.cod (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
     (env e).cod = (env e0).cod := (W.le _ _ hl).cod.trans (W.drv c hP).cod
 
+theorem RunLaws.rets (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
+    (env e).rets = (env e0).rets := (W.le _ _ hl).rets.trans (W.drv c hP).rets
+
+theorem RunLaws.mine (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
+    (env e).mine = (env e0).mine := (W.le _ _ hl).mine.trans (W.drv c hP).mine
+
+/-- The laws hold where the function returns its product in the shape `r` (`member` sets `mine.gen`). -/
+theorem RunLaws.withMine (W : RunLaws Le P E env e0) (r : Rets) : RunLaws Le P E (fun e => (env e).withMine r) e0 :=
+  ⟨fun e e' h => (W.le e e' h).withMine r, fun c hP => { W.drv c hP with mine := rfl }⟩
+
 /-- **The sure need of a callee whose need was read**: `c1` is the cache behind the read (`h1`: its environment
 has the need, the TIGHT half of the leaf; `h0`: the branch the model took at `e0`). -/
 theorem RunLaws.sure (W : RunLaws Le P E env e0) {c1 : κ} (hP : P c1) {b : Bell} {nd : NeedOrd}
@@ -111,7 +123,7 @@ theorem RunLaws.sof (W : RunLaws Le P E env e0) {c1 : κ} (hP : P c1) {b : Bell}
     (m : Sock) (p q : Nomm) (nd' : NeedOrd) : (env e).sof m p q b nd' = (env e0).sof m p q b nd' :=
   ((W.le _ _ hl).sof m p q b nd' nd h1).trans ((W.drv c1 hP).sof m p q b nd' nd h1 h0)
 
-/-- **The test `sof` at the need `this`** (a call with a cell key, Hoon 4090: no need is read): false in every
+/-- **The test `sof` at the need `this`** (a call with a cell key, Hoon 4675: no need is read): false in every
 environment in play. -/
 theorem RunLaws.sofThis (W : RunLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e)
     (m : Sock) (p q : Nomm) (b : Bell) : (env e).sof m p q b NeedOrd.this = (env e0).sof m p q b NeedOrd.this :=
@@ -127,6 +139,8 @@ structure CallAgreeM (a d : CallEnv) : Prop where
   ring : a.ring = d.ring
   cod : a.cod = d.cod
   konst : a.konst = d.konst
+  rets : a.rets = d.rets
+  mine : a.mine = d.mine
 
 /-- **What the link of `+run` at mono `&` takes of the environments.** -/
 structure RunLawsM (Le : ε → ε → Prop) (P : κ → Prop) (E : κ → ε) (env : ε → CallEnv) (e0 : ε) : Prop where
@@ -136,7 +150,8 @@ structure RunLawsM (Le : ε → ε → Prop) (P : κ → Prop) (E : κ → ε) (
 theorem RunLaws.toM {Le : ε → ε → Prop} {P : κ → Prop} {E : κ → ε} {env : ε → CallEnv} {e0 : ε}
     (W : RunLaws Le P E env e0) : RunLawsM Le P E env e0 :=
   ⟨fun e e' h => (W.le e e' h).toCallLeM, fun c hP =>
-    ⟨(W.drv c hP).pure, (W.drv c hP).ring, (W.drv c hP).cod, (W.drv c hP).konst⟩⟩
+    ⟨(W.drv c hP).pure, (W.drv c hP).ring, (W.drv c hP).cod, (W.drv c hP).konst,
+      (W.drv c hP).rets, (W.drv c hP).mine⟩⟩
 
 section RunM
 
@@ -171,6 +186,16 @@ theorem RunLawsM.cod (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) {e : ε} (
 theorem RunLawsM.konst (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
     (env e).konst = (env e0).konst := (W.le _ _ hl).konst.trans (W.drv c hP).konst
 
+theorem RunLawsM.rets (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
+    (env e).rets = (env e0).rets := (W.le _ _ hl).rets.trans (W.drv c hP).rets
+
+theorem RunLawsM.mine (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
+    (env e).mine = (env e0).mine := (W.le _ _ hl).mine.trans (W.drv c hP).mine
+
+/-- The laws hold where the function returns its product in the shape `r` (`member` sets `mine.gen`). -/
+theorem RunLawsM.withMine (W : RunLawsM Le P E env e0) (r : Rets) : RunLawsM Le P E (fun e => (env e).withMine r) e0 :=
+  ⟨fun e e' h => (W.le e e' h).withMine r, fun c hP => { W.drv c hP with mine := rfl }⟩
+
 end RunM
 
 /-! ## `+run-shape` -/
@@ -181,6 +206,8 @@ structure ShapeAgree (a d : ShapeEnv) : Prop where
   pure : a.pure = d.pure
   cod : a.cod = d.cod
   konst : a.konst = d.konst
+  rets : a.rets = d.rets
+  mine : a.mine = d.mine
   sure : ∀ b nd, a.need b = some nd → d.need b = some nd → a.jet b = false → a.sure b = d.sure b
 
 /-- **What the link of `+run-shape` takes of the environments.** -/
@@ -212,6 +239,16 @@ theorem ShapeLaws.monoNeed (W : ShapeLaws Le P E env e0) (b : Bell) :
     rw [(W.le e e' h).need b nd hn]
     rw [hn] at hr'
     exact hr'
+
+theorem ShapeLaws.rets (W : ShapeLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
+    (env e).rets = (env e0).rets := (W.le _ _ hl).rets.trans (W.drv c hP).rets
+
+theorem ShapeLaws.mine (W : ShapeLaws Le P E env e0) {c : κ} (hP : P c) {e : ε} (hl : Le (E c) e) :
+    (env e).mine = (env e0).mine := (W.le _ _ hl).mine.trans (W.drv c hP).mine
+
+/-- The laws hold where the function returns its product in the shape `r` (`member` sets `mine.gen`). -/
+theorem ShapeLaws.withMine (W : ShapeLaws Le P E env e0) (r : Rets) : ShapeLaws Le P E (fun e => (env e).withMine r) e0 :=
+  ⟨fun e e' h => (W.le e e' h).withMine r, fun c hP => { W.drv c hP with mine := rfl }⟩
 
 /-- **The sure need of a callee whose need was read and that is no jet.** -/
 theorem ShapeLaws.sure (W : ShapeLaws Le P E env e0) {c1 : κ} (hP : P c1) {b : Bell} {nd : NeedOrd}

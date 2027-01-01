@@ -866,7 +866,7 @@ def spec_of0(arm, bells=()):
         for x in subj_leaves(tsub_):
             if x.startswith('{part:'):
                 pth = subj_path(tsub_, (x,))
-                h = '(hk_%s : fits store (Knowledge.slotP store [%s] «%s».row.k) %s)' % (x[6:-1], ', '.join('true' if b else 'false' for b in pth), row_, x[6:-1])
+                h = '(hk_%s : fits store (Knowledge.slotP store [%s] «%s».row.k) %s)' % (x[6:-1], ', '.join('true' if b else 'false' for b in pth), sp.get('row', row_), x[6:-1])
                 if h not in hy_: hy_.append(h)
         sp['hyps'] = hy_
     if 'bunt' in sp:

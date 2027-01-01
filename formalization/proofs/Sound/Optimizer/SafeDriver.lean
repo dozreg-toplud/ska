@@ -11,7 +11,8 @@ the loop of `+optimize` keep it (`SafeStruct.lean`, `SafeWalks.lean`), and so do
 * `driverHypS`: every field of `DriverHyp` at the block invariant of `driverHypX` (`PreSw.lean`) with the
   bracket beside it.
 * `optLoop_safe`: the loop.
-* **`optArm_safe`**: the arm of the poke model, on a straight with `OptOK` and `ArgsFree`.
+* **`optArm_safe`**: the arm of the poke model, on a straight with `OptPre`, `ArgsFree` and the clause of
+  products in parts.
 -/
 
 namespace Formalization
@@ -28,10 +29,10 @@ set_option linter.unusedSectionVars false
 /-- **Every pass of the driver keeps the bracket**, beside the invariant of `driverHypX`. -/
 theorem driverHypS {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
     (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimGuard)
-    (hsw : P.switch = switchChains sfuel) (ρ : Nat → Nat) (L : List Nat) (N : Nat) :
-    DriverHyp fuel P (fun bl => (TotInv bl ∧ TotOpt.StInv ρ L bl ∧ ArgsFree N bl) ∧
+    (hsw : P.switch = switchChains sfuel) (ρ : Nat → Nat) (L : List Nat) (N : Nat) (R : Shapes) (r : Rets) :
+    DriverHyp fuel P (fun bl => ((TotInv bl ∧ RetsWf R r bl) ∧ TotOpt.StInv ρ L bl ∧ ArgsFree N bl) ∧
       SkaModel.Safe bl 0 []) TopoInvR :=
-  have D := driverHypX (fuel := fuel) hpick ha ht hsw ρ L N
+  have D := driverHypX (fuel := fuel) hpick ha ht hsw ρ L N R r
   { topo := fun bl topo hb h => D.topo bl topo hb.1 h
     hops := fun bl topo rev ch bl' hb hi h => by
       obtain ⟨k, d, t⟩ := D.hops bl topo rev ch bl' hb.1 hi h
@@ -67,16 +68,18 @@ theorem driverHypS {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
 theorem optLoop_safe {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
     (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimGuard)
     (hsw : P.switch = switchChains sfuel) {ρ : Nat → Nat} {L : List Nat} {N n : Nat} {s s' : Straight Map}
-    (hT : TotInv s.blocks) (hI : TotOpt.StInv ρ L s.blocks)
+    {R : Shapes} {r : Rets} (hT : TotInv s.blocks) (hW : RetsWf R r s.blocks) (hI : TotOpt.StInv ρ L s.blocks)
     (hA : ArgsFree N s.blocks) (hS : SkaModel.Safe s.blocks 0 []) (h : optLoop fuel P n s = some s') :
     SkaModel.Safe s'.blocks 0 [] :=
-  (optLoop_keeps (driverHypS (fuel := fuel) hpick ha ht hsw ρ L N) n s s' ⟨⟨hT, hI, hA⟩, hS⟩ h).2.2
+  (optLoop_keeps (driverHypS (fuel := fuel) hpick ha ht hsw ρ L N R r) n s s' ⟨⟨⟨hT, hW⟩, hI, hA⟩, hS⟩ h).2.2
 
 end Gen
 
-/-- **The arm of the poke model keeps the bracket**: on a straight with `OptOK` and `ArgsFree` whose block `0` may be
-entered with no open hint, the code that `+optimize` returns has the same. -/
-theorem optArm_safe {s s' : Straight TM} (hok : Total.OptOK s) (hA : ArgsFree s.nargs s.blocks)
+/-- **The arm of the poke model keeps the bracket**: on a straight with `OptPre`, `ArgsFree` and the clause of
+products in parts whose block `0` may be entered with no open hint, the code that `+optimize` returns has the
+same. -/
+theorem optArm_safe {s s' : Straight TM} (hok : Total.OptPre s) {R : Shapes} {r : Rets}
+    (hW : RetsWf R r s.blocks) (hA : ArgsFree s.nargs s.blocks)
     (ho : Total.optArm Total.passesH s = some s') (hS : SkaModel.Safe s.blocks 0 []) :
     SkaModel.Safe s'.blocks 0 [] := by
   obtain ⟨ρ, L, hI, hJ, -⟩ := hok
@@ -84,9 +87,9 @@ theorem optArm_safe {s s' : Straight TM} (hok : Total.OptOK s) (hA : ArgsFree s.
   have hT : TotInv s.blocks := ⟨⟨hJ.1.1, trivial⟩, defFirst_same hJ.2.1, hJ.2.2.1, hJ.2.2.2⟩
   simp only [optimizeF, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨s1, h1, bl', hsw, rfl⟩ := h
-  have hP : PreSw s.nargs s1.blocks :=
-    optLoop_preSw (sfuel := sf) (P := Total.passesH sf) Total.pickH_mem rfl rfl rfl hT hI hA h1
-  have h2 := optLoop_safe (sfuel := sf) (P := Total.passesH sf) Total.pickH_mem rfl rfl rfl hT hI hA hS h1
+  have hP : PreSw s.nargs R r s1.blocks :=
+    optLoop_preSw (sfuel := sf) (P := Total.passesH sf) Total.pickH_mem rfl rfl rfl hT hW hI hA h1
+  have h2 := optLoop_safe (sfuel := sf) (P := Total.passesH sf) Total.pickH_mem rfl rfl rfl hT hW hI hA hS h1
   exact switchChains_safe hP hsw h2
 
 end Opt

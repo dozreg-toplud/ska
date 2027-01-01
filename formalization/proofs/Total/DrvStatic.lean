@@ -1,6 +1,7 @@
 import proofs.Total.SweepEnds
 import proofs.Total.ShapeRun
 import proofs.Total.KonstRet
+import proofs.Total.CalledMine
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -143,71 +144,83 @@ def needB (kon : Bell → Option Bool) : Nomm → List Bell
     (if kon b == some true then [] else [b]) ++ (needB kon p ++ needB kon q)
 
 /-- **(S-CALLED) from its callees**: a flag, a return of `+mean-konst` and a sock that is not `%void` for every
-callee of the nomm, a normal need for those whose need is asked. -/
+callee of the nomm, a normal need for those whose need is asked, and an entry in the table of shapes for the
+callee of every direct call (`nommCallees`). -/
 theorem calledS_of {env : ShapeEnv} : ∀ nm : Nomm,
     (∀ k, k ∈ callB nm → ((∃ pu, env.pure k = some pu) ∧ ∃ kon, env.konst k = some kon) ∧ k.less ≠ Sock.void) →
-    (∀ k, k ∈ needB env.konst nm → ∃ n, env.need k = some n ∧ NormO n) → CalledS env nm := by
+    (∀ k, k ∈ needB env.konst nm → ∃ n, env.need k = some n ∧ NormO n) →
+    (∀ k, k ∈ nommCallees nm → ∃ r, env.rets k = some r) → CalledS env nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro h g
-    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
-  | n0 a => intro _ _; trivial
-  | n1 x => intro _ _; trivial
+    intro h g r
+    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)) (fun k hk => r k (List.mem_append_left _ hk)),
+      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk)) (fun k hk => r k (List.mem_append_right _ hk))⟩
+  | n0 a => intro _ _ _; trivial
+  | n1 x => intro _ _ _; trivial
   | n2 p q info ihp ihq =>
-    intro h g
+    intro h g r
     cases info with
     | none =>
       exact ⟨(fun _ _ _ e => nomatch e),
-        ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-        ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
+        ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk))
+          (fun k hk => r k (List.mem_append_left _ (List.mem_append_right _ hk))),
+        ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))
+          (fun k hk => r k (List.mem_append_right _ hk))⟩
     | some bk =>
       obtain ⟨b, key, a⟩ := bk
       exact ⟨(fun b' k' a' e => by
           cases e
-          exact ⟨(h _ List.mem_cons_self).1.1, g _ List.mem_cons_self, (h _ List.mem_cons_self).2⟩),
+          exact ⟨(h _ List.mem_cons_self).1.1, g _ List.mem_cons_self, (h _ List.mem_cons_self).2,
+            r _ (List.mem_append_left _ (List.mem_append_left _ List.mem_cons_self))⟩),
         ihp (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
-          (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk))),
+          (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
+          (fun k hk => r k (List.mem_append_left _ (List.mem_append_right _ hk))),
         ihq (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))
-          (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))⟩
-  | n3 p ih => intro h g; exact ih h g
-  | n4 p ih => intro h g; exact ih h g
+          (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))
+          (fun k hk => r k (List.mem_append_right _ hk))⟩
+  | n3 p ih => intro h g r; exact ih h g r
+  | n4 p ih => intro h g r; exact ih h g r
   | n5 p q ihp ihq =>
-    intro h g
-    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
+    intro h g r
+    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)) (fun k hk => r k (List.mem_append_left _ hk)),
+      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk)) (fun k hk => r k (List.mem_append_right _ hk))⟩
   | n6 p q r ihp ihq ihr =>
-    intro h g
-    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
+    intro h g rr
+    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk))
+        (fun k hk => rr k (List.mem_append_left _ (List.mem_append_left _ hk))),
       ihq (fun k hk => h k (List.mem_append_right _ (List.mem_append_left _ hk)))
-        (fun k hk => g k (List.mem_append_right _ (List.mem_append_left _ hk))),
+        (fun k hk => g k (List.mem_append_right _ (List.mem_append_left _ hk)))
+        (fun k hk => rr k (List.mem_append_left _ (List.mem_append_right _ hk))),
       ihr (fun k hk => h k (List.mem_append_right _ (List.mem_append_right _ hk)))
-        (fun k hk => g k (List.mem_append_right _ (List.mem_append_right _ hk)))⟩
+        (fun k hk => g k (List.mem_append_right _ (List.mem_append_right _ hk)))
+        (fun k hk => rr k (List.mem_append_right _ hk))⟩
   | n7 p q ihp ihq =>
-    intro h g
-    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
+    intro h g r
+    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)) (fun k hk => r k (List.mem_append_left _ hk)),
+      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk)) (fun k hk => r k (List.mem_append_right _ hk))⟩
   | n10 a v q ihv ihq =>
-    intro h g
-    exact ⟨ihv (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
-  | n11s tag q body ih => intro h g; exact ih h g
+    intro h g r
+    exact ⟨ihv (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)) (fun k hk => r k (List.mem_append_left _ hk)),
+      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk)) (fun k hk => r k (List.mem_append_right _ hk))⟩
+  | n11s tag q body ih => intro h g r; exact ih h g r
   | n11d tag hh q body ihh ihq =>
-    intro h g
-    exact ⟨ihh (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
+    intro h g r
+    exact ⟨ihh (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)) (fun k hk => r k (List.mem_append_left _ hk)),
+      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk)) (fun k hk => r k (List.mem_append_right _ hk))⟩
   | n12 p q ihp ihq =>
-    intro h g
-    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)),
-      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
+    intro h g r
+    exact ⟨ihp (fun k hk => h k (List.mem_append_left _ hk)) (fun k hk => g k (List.mem_append_left _ hk)) (fun k hk => r k (List.mem_append_left _ hk)),
+      ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk)) (fun k hk => r k (List.mem_append_right _ hk))⟩
   | mean p b q body k ihp ihq =>
-    intro h g
+    intro h g r
     refine ⟨⟨(h b List.mem_cons_self).1.2, fun hk => g b ?_, (h b List.mem_cons_self).2⟩,
       ihp (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
-        (fun k hk => g k (List.mem_append_right _ (List.mem_append_left _ hk))),
+        (fun k hk => g k (List.mem_append_right _ (List.mem_append_left _ hk)))
+        (fun k hk => r k (List.mem_append_left _ hk)),
       ihq (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))
-        (fun k hk => g k (List.mem_append_right _ (List.mem_append_right _ hk)))⟩
+        (fun k hk => g k (List.mem_append_right _ (List.mem_append_right _ hk)))
+        (fun k hk => r k (List.mem_append_right _ hk))⟩
     refine List.mem_append_left _ ?_
     simp only [Comp.meanKonstS] at hk
     simp [hk]
@@ -224,7 +237,7 @@ structure TabOK (T : Drv.Tab) : Prop where
   closed : ∀ b m, T.code b = some m → ∀ k, k ∈ infoB m → ∃ m', T.code k = some m'
   /-- (T-FLAG), a statement about the model: `code` and `flag` are read off one entry of `code.long-ska`. -/
   flag : ∀ b m, T.code b = some m → ∃ pu, T.flag b = some pu
-  /-- (T-LESS), from the Hoon (the assert `?>  ?=(^ less.b)`, line 3591, and `%void` is what the analysis gives a crash):
+  /-- (T-LESS), from the Hoon (the assert `?>  ?=(^ less.b)`, line 4153, and `%void` is what the analysis gives a crash):
   the sock of a bell of the code table is not `%void`. -/
   less : ∀ b m, T.code b = some m → b.less ≠ Sock.void
   /-- (T-HOT), a statement of this proof about an input of the compile (`jets-hot`): the need of a hot jet is strictly normal (no `%lax`, no
@@ -269,12 +282,13 @@ nomm that `+inlined` gives, the sock of the bell not `%void`, (S-CALLED), (SOUND
 theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
     {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) {b : Bell} (hb : b ∈ order) (top ml : Drv.Tbl NeedOrd)
     (c : Drv.Cache) (htop : ∀ k n, Drv.get top k = some n → NormO n)
-    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary) :
+    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary)
+    (hkid : ∀ nm, T.inl b = some nm → ∀ k, k ∈ nommCallees nm → ∃ r, Drv.get c.rets k = some r) :
     ∃ nm, T.inl b = some nm ∧ b.less ≠ Sock.void ∧ CalledS (Drv.senvOf T scc ml top c) nm ∧
       SndD (Drv.senvOf T scc ml top c).cod 3 nm := by
   obtain ⟨⟨m, hcode⟩, nm, hinl, h10, hcall⟩ := hm b hb
   refine ⟨nm, hinl, ht.less b m hcode, ?_, ?_⟩
-  · refine calledS_of nm (fun k hk => ?_) (fun k hk => ?_)
+  · refine calledS_of nm (fun k hk => ?_) (fun k hk => ?_) (fun k hk => hkid nm hinl k hk)
     · obtain ⟨m', hm'⟩ := hcall k hk
       obtain ⟨r, hr⟩ := konstOf_ret ht.a10 ht.closed ht.flag hm' (ht.wf k m' hm')
       exact ⟨⟨ht.flag k m' hm', r.isSome, by show Drv.konS T k = _; unfold Drv.konS; rw [hr]; rfl⟩,
@@ -303,54 +317,66 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
 
 /-- **A sweep compile of a member returns** (`%may` or `%must`). -/
 theorem sweepMember_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) {b : Bell} (hb : b ∈ order) (must keep : Bool)
+    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (hR : Drv.RetsCover T c0 order) {b : Bell}
+    (hb : b ∈ order) (must keep : Bool)
     (top ml : Drv.Tbl NeedOrd) (c : Drv.Cache) (htop : ∀ k n, Drv.get top k = some n → NormO n)
-    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary) :
+    (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary) (hcr : c.rets = c0.rets) :
     (Drv.sweepMember T scc must keep top b ml c).isSome = true := by
   obtain ⟨nm, hinl, hless, hcs, hsd⟩ := sweepStatics ht hm ho hb top ml c htop hml hc
-  obtain ⟨o, ho'⟩ := memberSweep_ret' (senv := Drv.senvOf T scc ml top c) (b := b) (nm := nm) must keep
-    (Drv.get c.sure b) (Drv.get ml b) ((Drv.get top b).getD NeedOrd.none) hless hcs hsd
-    (fun p hp => snormO_noLaxO p (hml b p hp))
+    ((hR.of_rets hcr).kids b hb)
+  obtain ⟨mi, hmi⟩ := (hR.of_rets hcr).mine b hb
+  obtain ⟨o, ho'⟩ := memberSweep_ret' (senv := (Drv.senvOf T scc ml top c).withMine mi) (b := b) (nm := nm)
+    (hel := (T.held b).1) (fre := (T.held b).2) must keep (Drv.get c.sure b) (Drv.get ml b) ((Drv.get top b).getD NeedOrd.none) hless (hcs.withMine mi) hsd
+    (fun p hp => hml b p hp)
   unfold Drv.sweepMember
-  rw [hinl]
+  rw [hinl, hmi]
   simp only [Option.bind_some, ho', Option.map_some, Option.isSome_some]
 
 /-- **(M-RET) is a theorem**: every member compile of the sweep loop returns, from `TabOK`, `Members`, (ORDER)
 and a `top` of normal shapes. -/
 theorem memberRet_of {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) {top : Drv.Tbl NeedOrd}
+    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (hR : Drv.RetsCover T c0 order) {top : Drv.Tbl NeedOrd}
     (htop : ∀ k n, Drv.get top k = some n → NormO n) : MemberRet T scc order top c0 :=
-  fun _ hb keep ml c hml hc => sweepMember_ret ht hm ho hb true keep top ml c htop hml hc
+  fun _ hb keep ml c hml hc hcr => sweepMember_ret ht hm ho hR hb true keep top ml c htop hml hc hcr
 
-/-- **The `%may` sweep returns**, with a `map-local` of strictly normal shapes and the `nary.cache` of the
-start. -/
+/-- **A roll of the `%may` sweep returns**, with a `top` of normal shapes and the `nary.cache` of the start.  Each
+member is compiled against the empty `map-local` and the `top` so far; what it puts into `top` is its shape, or
+`+uni-need-ord` of the shape `top` had and its shape (`mayPut`), normal again (`normO_uni`). -/
 theorem maySweep_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) : ∀ (l : List Bell), (∀ b, b ∈ l → b ∈ order) →
-    ∀ x : Drv.SwSt, (∀ k n, Drv.get x.1 k = some n → SNormO n) → x.2.1.nary = c0.nary →
-    ∃ x', l.foldlM (Drv.mayOne T scc) x = some x' ∧ (∀ k n, Drv.get x'.1 k = some n → SNormO n) ∧
-      x'.2.1.nary = c0.nary
-  | [], _, x, hml, hc => ⟨x, rfl, hml, hc⟩
-  | b :: l, hl, x, hml, hc => by
+    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (hR : Drv.RetsCover T c0 order) :
+    ∀ (l : List Bell), (∀ b, b ∈ l → b ∈ order) →
+    ∀ x : Drv.SwSt, (∀ k n, Drv.get x.1 k = some n → NormO n) → x.2.1.nary = c0.nary → x.2.1.rets = c0.rets →
+    ∃ x', l.foldlM (Drv.mayOne T scc) x = some x' ∧ (∀ k n, Drv.get x'.1 k = some n → NormO n) ∧
+      x'.2.1.nary = c0.nary ∧ x'.2.1.rets = c0.rets
+  | [], _, x, htop, hc, hcr => ⟨x, rfl, htop, hc, hcr⟩
+  | b :: l, hl, x, htop, hc, hcr => by
     have hb := hl b (List.mem_cons_self ..)
     obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp
-      (sweepMember_ret ht hm ho hb false false [] x.1 x.2.1 (fun _ _ h => by cases h) hml hc)
-    obtain ⟨nm, hms, e1, e2⟩ := sweepMember_inv hr
-    obtain ⟨f1, _, _⟩ := memberSweep_step hms (fun p hp => hml b p hp)
+      (sweepMember_ret ht hm ho hR hb false false x.1 [] x.2.1 htop (fun _ _ h => by cases h) hc hcr)
+    obtain ⟨nm, mi, hms, e1, e2⟩ := sweepMember_inv hr
+    have f1 := memberSweep_norm hms (fun p hp => by cases hp)
     have h1 : Drv.mayOne T scc x b
-        = some (r.2.1, r.2.2, ⟨scc, x.1, [], x.2.1, b, Drv.Kind.may, false⟩ :: x.2.2) := by
+        = some (Drv.put x.1 b (Drv.mayPut x.1 b r.1.need), r.2.2,
+            ⟨scc, [], x.1, x.2.1, b, Drv.Kind.may, false⟩ :: x.2.2) := by
       unfold Drv.mayOne
       rw [hr]
       rfl
-    obtain ⟨x2, h2, i2, c2⟩ := maySweep_ret ht hm ho l (fun k hk => hl k (List.mem_cons_of_mem _ hk))
-      (r.2.1, r.2.2, ⟨scc, x.1, [], x.2.1, b, Drv.Kind.may, false⟩ :: x.2.2)
+    obtain ⟨x2, h2, i2, c2⟩ := maySweep_ret ht hm ho hR l (fun k hk => hl k (List.mem_cons_of_mem _ hk))
+      (Drv.put x.1 b (Drv.mayPut x.1 b r.1.need), r.2.2, ⟨scc, [], x.1, x.2.1, b, Drv.Kind.may, false⟩ :: x.2.2)
       (by
         intro k n hk
-        have hk' : Drv.get r.2.1 k = some n := hk
-        rw [e1] at hk'
+        have hk' : Drv.get (Drv.put x.1 b (Drv.mayPut x.1 b r.1.need)) k = some n := hk
         by_cases e : b = k
-        · subst e; rw [get_put_self] at hk'; cases hk'; exact f1
-        · rw [get_put_ne _ e] at hk'; exact hml k n hk')
+        · subst e
+          rw [get_put_self] at hk'
+          cases hk'
+          unfold Drv.mayPut
+          cases hold : Drv.get x.1 b with
+          | none => exact snormO_normO _ f1
+          | some old => exact normO_uni (htop b old hold) (snormO_normO _ f1)
+        · rw [get_put_ne _ e] at hk'; exact htop k n hk')
       (by show r.2.2.nary = c0.nary; rw [e2]; exact hc)
+      (by show r.2.2.rets = c0.rets; rw [e2]; exact hcr)
     exact ⟨x2, by rw [List.foldlM_cons, h1]; exact h2, i2, c2⟩
 
 /-- More fuel, any amount, does not change what the loop returns. -/
@@ -360,23 +386,23 @@ theorem sweepLoop_mono' (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl Nee
   | 0 => h
   | n + 1 => sweepLoop_mono T scc order top (k + n) st x r (sweepLoop_mono' T scc order top k st x r h n)
 
-/-- **The sweeps of `+compile-scc-in` end**: the `%may` sweep returns, and from some fuel on the sweep loop
-returns one state, with a `map-local` of strictly normal shapes and the `nary.cache` of the start. -/
+/-- **The sweeps of `+compile-scc-in` end**: the two `%may` sweeps return, and from some fuel on the sweep loop
+returns one state, with a `map-local` of strictly normal shapes and the `nary.cache` and the `rets.cache` of
+the start.  The premise `RetsCover`: `rets.cache` has every member (`mine.gen` of `member`). -/
 theorem compileScc_sweeps {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (log : List Drv.Ev) :
-    ∃ m fuel x, order.foldlM (Drv.mayOne T scc) ([], c, log) = some m ∧
+    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (hR : Drv.RetsCover T c order) (log : List Drv.Ev) :
+    ∃ m fuel x, (order ++ order).foldlM (Drv.mayOne T scc) ([], c, log) = some m ∧
       (∀ n, Drv.sweepLoop T scc order m.1 (fuel + n) ⟨false, 0, 0, [], []⟩ ([], m.2.1, m.2.2) = some x) ∧
-      (∀ k s, Drv.get x.1 k = some s → SNormO s) ∧ x.2.1.nary = c.nary := by
-  obtain ⟨m, hmay, hmn, hmc⟩ := maySweep_ret ht hm ho order (fun _ h => h) ([], c, log)
-    (fun _ _ h => by cases h) rfl
+      (∀ k s, Drv.get x.1 k = some s → SNormO s) ∧ x.2.1.nary = c.nary ∧ x.2.1.rets = c.rets := by
+  obtain ⟨m, hmay, hmn, hmc, hmr⟩ := maySweep_ret ht hm ho hR (order ++ order)
+    (fun _ h => (List.mem_append.1 h).elim id id) ([], c, log) (fun _ _ h => by cases h) rfl rfl
   have ho' : OrderOK T scc order m.2.1.nary := by rw [hmc]; exact ho
-  have hret : MemberRet T scc order m.1 m.2.1 :=
-    memberRet_of ht hm ho' (fun k n h => snormO_normO n (hmn k n h))
-  have hinv : SwInv m.2.1 ((⟨false, 0, 0, [], []⟩ : Drv.Tick), (([], m.2.1, m.2.2) : Drv.SwSt)) :=
-    ⟨(fun _ _ h => by cases h), Nat.le_refl 0, (fun _ _ h => by cases h), rfl⟩
+  have hret : MemberRet T scc order m.1 m.2.1 := memberRet_of ht hm ho' (hR.of_rets hmr) hmn
+  have hinv : SwInv T m.2.1 ((⟨false, 0, 0, [], []⟩ : Drv.Tick), (([], m.2.1, m.2.2) : Drv.SwSt)) :=
+    ⟨(fun _ _ h => by cases h), Nat.le_refl 0, (fun _ _ h => by cases h), rfl, (fun _ _ h => by cases h), rfl⟩
   obtain ⟨fuel, hf⟩ := sweepLoop_ends hret _ _ rfl hinv
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hf
-  obtain ⟨hxn, hxc⟩ := sweepLoop_inv hret fuel _ _ x hinv hx
-  exact ⟨m, fuel, x, hmay, sweepLoop_mono' T scc order m.1 fuel _ _ x hx, hxn, by rw [hxc, hmc]⟩
+  obtain ⟨hxn, hxc, hxr⟩ := sweepLoop_inv hret fuel _ _ x hinv hx
+  exact ⟨m, fuel, x, hmay, sweepLoop_mono' T scc order m.1 fuel _ _ x hx, hxn, by rw [hxc, hmc], by rw [hxr, hmr]⟩
 
 end Formalization.SkaModel.Total

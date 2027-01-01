@@ -4,7 +4,7 @@ import proofs.Sound.Interpreter.Contract
 # The bare clause of the oracle
 
 The code of a bell whose formula is under `%bare` AT ITS ROOT is one indirect call of the formula itself
-(`fol-loop`, Hoon 2754 to 2761: the nomm `[%2 [%0 1] [%1 fol] ~]`), so it asks the oracle AT THE FUEL OF THE
+(`fol-loop`, Hoon 2942 to 2949: the nomm `[%2 [%0 1] [%1 fol] ~]`), so it asks the oracle AT THE FUEL OF THE
 WHOLE RUN.  A bell with a bare root and an entry by subject exists in a reachable state (the callee of a `%memo`
 call with a cell key, called by `%csm`; the root of an outer `%full` poke), and its code is RIGHT: the real
 `%nok` goes to `+eval-top`, which hands a bare formula to `+mink` at every fuel.  An oracle that

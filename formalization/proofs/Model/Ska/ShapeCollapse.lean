@@ -2,14 +2,15 @@ import proofs.Sound.Interpreter.Types
 import proofs.Model.Ska.CompLazy
 import proofs.Model.Ska.CompTop
 import proofs.Model.Ska.AxeIn
+import proofs.Model.Ska.Lore
 
 /-! # The collapse of a lazy need to a shape
 
 The model of the arms of `desk/lib/nock-compilation.hoon` that turn a lazy need into the shape of the subject:
-`+meet-sure`, `+need-ord-regs`, `+split-max`, `+msg-need-ord`,
+`+meet-sure`, `+hed-lore`, `+tel-lore` (through `Lore.lean`), `+msg-need-ord`,
 `+msg-need-ord-kept`, `+msg-need-ord-fix-aware`, `+ways-to-inter1`, `+lazy-to-inter1`,
 `+inter1-to-inter2`, `+lax-out`, `+sure-of`, `+inter2-fix-round`, `+inter2-orig`,
-`+inter2-collapse` and `+shape-collapse`.  `+uni-need-ord`, `+look-ord`, `+hed-need-ord`,
+`+inter2-collapse`, `+full-ord`, `+held-out` and `+shape-collapse`.  `+uni-need-ord`, `+look-ord`, `+hed-need-ord`,
 `+tel-need-ord` and `+cons-need` are the models of `CompTop.lean`.
 
 The loops that are not structural, with their NAMED FUEL (`none` when it runs out, which it does not on a tree of
@@ -25,7 +26,7 @@ Crash sites (each is `none` here, at the same place):
 * `+inter1-to-inter2`: `+axe-in-less-cape` at the axis 0, in `lokLess`; `+look-ord` at the axis 0 (the `+cap`
   of 7811), in `lookOrd`.
 * `+inter2-orig`: `?>  ?=(^ fixes)`: `origLoop`.
-* `+msg-need-ord-kept`: `%lax-in-a-shape`: `msgOrdKept`.
+* `+msg-need-ord-kept`, `+full-ord`, `+held-out`: `%lax-in-a-shape`: `msgOrdKept`, `fullOrd`, `heldOut`.
 * `+msg-need-ord`: `?>  ?=(^ -.double)` holds where it is read (`double` is a cell or a `%both` there).
 * `+inter2-collapse`: the assertion at 8242 is compiled out (`collapse-check` is commented at 2907, so `!@` takes its
   first branch). -/
@@ -97,67 +98,54 @@ theorem meetSure_eq (a b : NeedOrd) : meetSure a b =
       (meetSure (ordTel a) (ordTel b)) := by
   cases a <;> cases b <;> simp only [meetSure, ordHed, ordTel, ordBoth] <;> (try split) <;> simp_all
 
-/-- `hed:ca`. -/
-def capeHed : Cape → Cape
-  | Cape.cell h _ => h
-  | c => c
-
-/-- `tel:ca`. -/
-def capeTel : Cape → Cape
-  | Cape.cell _ t => t
-  | c => c
+/-! `capeHed`, `capeTel` (`hed:ca`, `tel:ca`) and `Lore` (`$lore`, with `+hed-lore` and `+tel-lore`) stand in
+`proofs/Model/Ska/Lore.lean`. -/
 
 /-! `uniBoth` and `uniOrd` (`+uni-need-ord`) stand in `proofs/Model/Ska/CompTop.lean`: `+lax-ord` reads them. -/
 
-/-- **`+need-ord-regs`** from the accumulator `acc`: the registers of a
-shape, counted until there are more than `max`. -/
-def ordRegs (max : Nat) : NeedOrd → Nat → Nat
-  | n, acc => if acc > max then acc else
-    match n with
-    | NeedOrd.none => acc
-    | NeedOrd.this => acc + 1
-    | NeedOrd.both h t => ordRegs max t (ordRegs max h (acc + 1))
-    | NeedOrd.pair p q => ordRegs max q (ordRegs max p acc)
-    | NeedOrd.lax h t => ordRegs max t (ordRegs max h (acc + 1))
-
-/-- `+split-max`. -/
-def splitMax : Nat := 6
-
-/-- The end of the case of `+msg-need-ord` where one side is `%this` or
-`%none` and `less` is a cell: `[%this ~]` when the split has more than
-`split-max` registers. -/
-def msgCap (res : NeedOrd) : NeedOrd :=
-  if ordRegs splitMax res 0 > splitMax then NeedOrd.this else res
+/-- The end of the case of `+msg-need-ord` where one side is `%this` or `%none`, so that only one branch takes the
+noun apart (`?:  |(?=(^ hel.less) ?=(%none -.res))  res  this+~`): where every call site holds the parts
+(`hel.less` is a cell) the split stands; where the callers hold the noun whole it is passed whole, unless the
+split asks for nothing. -/
+def msgCapL (less : Lore) (res : NeedOrd) : NeedOrd :=
+  if capeAtom less.hel then
+    match res with
+    | NeedOrd.none => NeedOrd.none
+    | _ => NeedOrd.this
+  else res
 
 /-- **`(msg-need-ord [%none ~] d less)`**.  On a `%lax` it is the `%lax`
-(`(uni-need-ord (msg none+~ none+~ less) d)`). -/
-def msgNone : NeedOrd → Cape → NeedOrd
+(`(uni-need-ord (msg none+~ none+~ less) d)`).  A cell or a `%both` is `[%this ~]` where neither the bell nor the
+call sites have a cell (`Lore.flat`), else it is split part by part. -/
+def msgNone : NeedOrd → Lore → NeedOrd
   | NeedOrd.none, _ => NeedOrd.none
   | NeedOrd.this, _ => NeedOrd.this
-  | NeedOrd.pair p q, Cape.cell lh lt => msgCap (consOrd (msgNone p lh) (msgNone q lt))
   | NeedOrd.lax h t, _ => NeedOrd.lax h t
-  | NeedOrd.both h t, Cape.cell lh lt => msgCap (NeedOrd.both (msgNone h lh) (msgNone t lt))
-  | _, _ => NeedOrd.this
+  | NeedOrd.pair p q, l =>
+    if l.flat then NeedOrd.this else msgCapL l (consOrd (msgNone p l.hed) (msgNone q l.tel))
+  | NeedOrd.both h t, l =>
+    if l.flat then NeedOrd.this else msgCapL l (NeedOrd.both (msgNone h l.hed) (msgNone t l.tel))
 
 /-- The case of `+msg-need-ord` where `s` (`single`) is `%this` or `%none`
-and `d` (`double`) is a cell or a `%both`. -/
-def msgOne (s d : NeedOrd) (less : Cape) : NeedOrd :=
-  match less with
-  | Cape.cell lh lt =>
-    let l := msgNone (ordHed d) lh
-    let r := msgNone (ordTel d) lt
+and `d` (`double`) is a cell or a `%both`.  `[%this ~]` where neither the bell nor the call sites have a cell.
+Elsewhere, where `s` is `%this` the split is a `%both`: the noun whole for the one branch and its parts for the
+other, until `+held-out` has the shape. -/
+def msgOne (s d : NeedOrd) (less : Lore) : NeedOrd :=
+  if less.flat then NeedOrd.this
+  else
+    let l := msgNone (ordHed d) less.hed
+    let r := msgNone (ordTel d) less.tel
     let both := match d with | NeedOrd.both _ _ => true | _ => false
-    msgCap (if s = NeedOrd.this || both then NeedOrd.both l r else consOrd l r)
-  | _ => NeedOrd.this
+    msgCapL less (if s = NeedOrd.this || both then NeedOrd.both l r else consOrd l r)
 
 /-- **`+msg-need-ord`**.  `%lax` asks for nothing by itself: two of them meet part by part,
 and one gives way to what the other branch needs for sure (`(uni-need-ord (msg none+~ b less) a)`, the inner
 call being `msgNone`). -/
-def msgOrd (a b : NeedOrd) (less : Cape) : NeedOrd :=
+def msgOrd (a b : NeedOrd) (less : Lore) : NeedOrd :=
   if a = b then a else
   match a, b with
   | NeedOrd.lax h t, NeedOrd.lax h' t' =>
-    NeedOrd.lax (msgOrd h h' (capeHed less)) (msgOrd t t' (capeTel less))
+    NeedOrd.lax (msgOrd h h' less.hed) (msgOrd t t' less.tel)
   | NeedOrd.lax h t, b => uniOrd (msgNone b less) (NeedOrd.lax h t)
   | a, NeedOrd.lax h t => uniOrd (msgNone a less) (NeedOrd.lax h t)
   | NeedOrd.this, NeedOrd.this => NeedOrd.this
@@ -169,13 +157,13 @@ def msgOrd (a b : NeedOrd) (less : Cape) : NeedOrd :=
   | d, NeedOrd.this => msgOne NeedOrd.this d less
   | d, NeedOrd.none => msgOne NeedOrd.none d less
   | NeedOrd.both h t, NeedOrd.both h' t' =>
-    NeedOrd.both (msgOrd h h' (capeHed less)) (msgOrd t t' (capeTel less))
+    NeedOrd.both (msgOrd h h' less.hed) (msgOrd t t' less.tel)
   | NeedOrd.both h t, NeedOrd.pair p q =>
-    NeedOrd.both (msgOrd h p (capeHed less)) (msgOrd t q (capeTel less))
+    NeedOrd.both (msgOrd h p less.hed) (msgOrd t q less.tel)
   | NeedOrd.pair p q, NeedOrd.both h t =>
-    NeedOrd.both (msgOrd p h (capeHed less)) (msgOrd q t (capeTel less))
+    NeedOrd.both (msgOrd p h less.hed) (msgOrd q t less.tel)
   | NeedOrd.pair p q, NeedOrd.pair p' q' =>
-    consOrd (msgOrd p p' (capeHed less)) (msgOrd q q' (capeTel less))
+    consOrd (msgOrd p p' less.hed) (msgOrd q q' less.tel)
 
 /-- Whether a shape is `%this` or `%both` (a part of `need-here`). -/
 def ordWhole : NeedOrd → Bool
@@ -207,11 +195,11 @@ theorem ordTel_wt_le (a : NeedOrd) : ordWt (ordTel a) ≤ ordWt a := by
 /-- **`+msg-need-ord-fix-aware`**: the MSG of `a` and `b` knowing that the
 axes of `fix` exist.  The cases of a `%lax` come first, as in `+msg-need-ord`, then a `fix` that is `%this`,
 `%none` or `%lax` gives the plain MSG. -/
-def msgFix (a b fix : NeedOrd) (less : Cape) : NeedOrd :=
+def msgFix (a b fix : NeedOrd) (less : Lore) : NeedOrd :=
   if a = b then a else
   match a, b with
   | NeedOrd.lax h t, NeedOrd.lax h' t' =>
-    NeedOrd.lax (msgFix h h' (ordHed fix) (capeHed less)) (msgFix t t' (ordTel fix) (capeTel less))
+    NeedOrd.lax (msgFix h h' (ordHed fix) less.hed) (msgFix t t' (ordTel fix) less.tel)
   | NeedOrd.lax h t, b => uniOrd (msgFix NeedOrd.none b fix less) (NeedOrd.lax h t)
   | a, NeedOrd.lax h t => uniOrd (msgFix NeedOrd.none a fix less) (NeedOrd.lax h t)
   | a, b =>
@@ -223,14 +211,14 @@ def msgFix (a b fix : NeedOrd) (less : Cape) : NeedOrd :=
     if a = NeedOrd.none ∧ b = NeedOrd.pair fh ft then b else
     if b = NeedOrd.none ∧ a = NeedOrd.pair fh ft then a else
     fixEnd (ordWhole a || ordWhole b)
-      (consOrd (msgFix (ordHed a) (ordHed b) fh (capeHed less))
-        (msgFix (ordTel a) (ordTel b) ft (capeTel less)))
+      (consOrd (msgFix (ordHed a) (ordHed b) fh less.hed)
+        (msgFix (ordTel a) (ordTel b) ft less.tel))
   | NeedOrd.both fh ft =>
     if a = NeedOrd.none ∧ b = NeedOrd.both fh ft then b else
     if b = NeedOrd.none ∧ a = NeedOrd.both fh ft then a else
     fixEnd (ordWhole a || ordWhole b)
-      (consOrd (msgFix (ordHed a) (ordHed b) fh (capeHed less))
-        (msgFix (ordTel a) (ordTel b) ft (capeTel less)))
+      (consOrd (msgFix (ordHed a) (ordHed b) fh less.hed)
+        (msgFix (ordTel a) (ordTel b) ft less.tel))
 termination_by ordWt fix + ordWt a + ordWt b
 decreasing_by
   all_goals simp_wf
@@ -252,7 +240,7 @@ decreasing_by
 /-- **`+msg-need-ord-kept`**: the MSG of a member's new shape with its previous one, for the sweep
 loop of `+compile-scc-in`: what the previous shape takes whole stays whole.  `none` is the crash `%lax-in-a-shape`
 (two equal shapes are answered before it, as in the Hoon). -/
-def msgOrdKept (new old : NeedOrd) (less : Cape) : Option NeedOrd :=
+def msgOrdKept (new old : NeedOrd) (less : Lore) : Option NeedOrd :=
   if new = old then some new else
   match new, old with
   | NeedOrd.lax _ _, _ => Option.none
@@ -262,13 +250,43 @@ def msgOrdKept (new old : NeedOrd) (less : Cape) : Option NeedOrd :=
   | NeedOrd.none, o => some (msgOrd NeedOrd.none o less)
   | NeedOrd.this, o => some (msgOrd NeedOrd.this o less)
   | NeedOrd.both h t, NeedOrd.both h' t' =>
-    (msgOrdKept h h' (capeHed less)).bind fun a => (msgOrdKept t t' (capeTel less)).map fun b => NeedOrd.both a b
+    (msgOrdKept h h' less.hed).bind fun a => (msgOrdKept t t' less.tel).map fun b => NeedOrd.both a b
   | NeedOrd.both h t, NeedOrd.pair p q =>
-    (msgOrdKept h p (capeHed less)).bind fun a => (msgOrdKept t q (capeTel less)).map fun b => NeedOrd.both a b
+    (msgOrdKept h p less.hed).bind fun a => (msgOrdKept t q less.tel).map fun b => NeedOrd.both a b
   | NeedOrd.pair p q, NeedOrd.both h t =>
-    (msgOrdKept p h (capeHed less)).bind fun a => (msgOrdKept q t (capeTel less)).map fun b => NeedOrd.both a b
+    (msgOrdKept p h less.hed).bind fun a => (msgOrdKept q t less.tel).map fun b => NeedOrd.both a b
   | NeedOrd.pair p q, NeedOrd.pair p' q' =>
-    (msgOrdKept p p' (capeHed less)).bind fun a => (msgOrdKept q q' (capeTel less)).map fun b => consOrd a b
+    (msgOrdKept p p' less.hed).bind fun a => (msgOrdKept q q' less.tel).map fun b => consOrd a b
+
+/-! ## `+full-ord`, `+held-out` -/
+
+/-- **`+full-ord`**: a shape with nothing left out, what its noun is consed back from.  A part that the shape did
+not go into is asked for whole.  A cell is consed back as well where every call site makes that cell anew for the
+call (`fre` is a cell there); any other cell is asked for whole beside its parts (`[%both a]`).  `none` is the
+crash `%lax-in-a-shape`. -/
+def fullOrd : NeedOrd → Cape → Option NeedOrd
+  | NeedOrd.none, _ => some NeedOrd.this
+  | NeedOrd.this, _ => some NeedOrd.this
+  | NeedOrd.both h t, _ => some (NeedOrd.both h t)
+  | NeedOrd.lax _ _, _ => Option.none
+  | NeedOrd.pair p q, Cape.cell fh ft => (fullOrd p fh).bind fun a => (fullOrd q ft).map fun b => NeedOrd.pair a b
+  | NeedOrd.pair p q, _ => some (NeedOrd.both p q)
+
+/-- **`+held-out`**: the shape a function takes its subject in, from the shape of what it reads.  Where `fre` is
+no cell the shape stands.  Under a cell of `fre`, a noun wanted whole and in parts (`%both`) comes in all of its
+parts and no register for the whole (`+full-ord` of its halves).  `none` is the crash `%lax-in-a-shape`, which is
+under a cell of `fre` only. -/
+def heldOut : NeedOrd → Cape → Option NeedOrd
+  | n, Cape.yes => some n
+  | n, Cape.no => some n
+  | NeedOrd.none, Cape.cell _ _ => some NeedOrd.none
+  | NeedOrd.this, Cape.cell _ _ => some NeedOrd.this
+  | NeedOrd.lax _ _, Cape.cell _ _ => Option.none
+  | NeedOrd.pair p q, Cape.cell fh ft =>
+    (heldOut p fh).bind fun a => (heldOut q ft).map fun b => NeedOrd.pair a b
+  | NeedOrd.both h t, Cape.cell fh ft =>
+    (heldOut h fh).bind fun a => (fullOrd a fh).bind fun a' =>
+      (heldOut t ft).bind fun b => (fullOrd b ft).map fun b' => NeedOrd.pair a' b'
 
 /-! ## The intermediate needs -/
 
@@ -396,25 +414,25 @@ def sureOfS (ned : NeedOrd) (lok : S) (less : Cape) : Option NeedOrd :=
 /-! ## `+inter2-collapse` -/
 
 /-- The `+roll` of `+inter2-fix-round` over the new kids, from `p`. -/
-def rollMsg (less : Cape) (kids : List (I2 × I2)) (p : NeedOrd) : NeedOrd :=
+def rollMsg (less : Lore) (kids : List (I2 × I2)) (p : NeedOrd) : NeedOrd :=
   kids.foldl (fun acc yn => uniOrd acc (msgOrd yn.1.sure yn.2.sure less)) p
 
 mutual
 /-- **`+inter2-fix-round`** at a node, the parent's shape coming in as
 `parent`. -/
-def fixRound (less : Cape) : I2 → NeedOrd → I2
+def fixRound (less : Lore) : I2 → NeedOrd → I2
   | I2.mk s fk, parent =>
     I2.mk (rollMsg less (fixKids less fk (uniOrd parent s)) (uniOrd parent s))
       (fixKids less fk (uniOrd parent s))
 /-- Its `+turn` over the forks. -/
-def fixKids (less : Cape) : List (I2 × I2) → NeedOrd → List (I2 × I2)
+def fixKids (less : Lore) : List (I2 × I2) → NeedOrd → List (I2 × I2)
   | [], _ => []
   | (y, n) :: r, p => (fixRound less y p, fixRound less n p) :: fixKids less r p
 end
 
 /-- **The fixed point of `+inter2-collapse`** with fuel: rounds from the
 parent `[%none ~]` until a round gives its input back. -/
-def fixLoop (less : Cape) : Nat → I2 → Option I2
+def fixLoop (less : Lore) : Nat → I2 → Option I2
   | 0, _ => Option.none
   | k + 1, fix =>
     if (fixRound less fix NeedOrd.none).toNoun = fix.toNoun then some (fixRound less fix NeedOrd.none)
@@ -422,10 +440,10 @@ def fixLoop (less : Cape) : Nat → I2 → Option I2
 
 mutual
 /-- **`+inter2-orig`**. -/
-def orig (less : Cape) : I2 → I2 → Option NeedOrd
+def orig (less : Lore) : I2 → I2 → Option NeedOrd
   | I2.mk s fk, I2.mk fs ffk => origLoop less fs fk ffk s
 /-- Its trap over the forks of `intr` and of `fix`. -/
-def origLoop (less : Cape) (fs : NeedOrd) : List (I2 × I2) → List (I2 × I2) → NeedOrd → Option NeedOrd
+def origLoop (less : Lore) (fs : NeedOrd) : List (I2 × I2) → List (I2 × I2) → NeedOrd → Option NeedOrd
   | [], _, acc => some acc
   | _ :: _, [], _ => Option.none
   | (y, n) :: r, (fy, fn) :: fr, acc =>
@@ -434,12 +452,12 @@ def origLoop (less : Cape) (fs : NeedOrd) : List (I2 × I2) → List (I2 × I2) 
 end
 
 /-- **`+inter2-collapse`** with fuel. -/
-def inter2Collapse (fuel : Nat) (intr : I2) (less : Cape) : Option NeedOrd :=
+def inter2Collapse (fuel : Nat) (intr : I2) (less : Lore) : Option NeedOrd :=
   (fixLoop less fuel intr).bind fun fix => orig less intr fix
 
-/-- **`+shape-collapse`** with fuel for its fixed point. -/
-def shapeCol (fuel : Nat) (laz : Lazy S) (less : Cape) : Option NeedOrd :=
-  (l2i laz).bind fun i1 => (i12 less i1).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true)
+/-- **`+shape-collapse`** before its `+held-out`, with fuel for the fixed point: `(lax-out (inter2-collapse ..) &)`. -/
+def shapeCol (fuel : Nat) (laz : Lazy S) (less : Lore) : Option NeedOrd :=
+  (l2i laz).bind fun i1 => (i12 less.les i1).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true)
 
 /-! ## The named fuel of the fixed point -/
 
@@ -485,9 +503,14 @@ def colFuel : Option I2 → Nat
   | some t => fixFuel t
   | Option.none => 0
 
-/-- **`+shape-collapse`, to its fixed point**: `shapeCol` at `fixFuel` of its first tree. -/
-def shapeColT (laz : Lazy S) (less : Cape) : Option NeedOrd :=
-  shapeCol (colFuel ((l2i laz).bind (i12 less))) laz less
+/-- **`+shape-collapse` before its `+held-out`, to its fixed point**: `shapeCol` at `fixFuel` of its first tree. -/
+def shapeColT (laz : Lazy S) (less : Lore) : Option NeedOrd :=
+  shapeCol (colFuel ((l2i laz).bind (i12 less.les))) laz less
+
+/-- **`+shape-collapse`**: the shape of `shapeColT`, through `+held-out` under what every call site makes anew
+(`fre`). -/
+def shapeColH (laz : Lazy S) (less : Lore) (fre : Cape) : Option NeedOrd :=
+  (shapeColT laz less).bind fun n => heldOut n fre
 
 end Comp
 end SkaModel

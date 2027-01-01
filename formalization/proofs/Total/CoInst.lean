@@ -13,6 +13,13 @@ Under the context `CoCtx` (`CoCtx.lean`) the view of the walk `preViewN nex s1` 
   `k` (`entSoft`), the body of the block of the walk, the cell tests and the fills of the old requests and of the
   new ones (`newQ`).
 
+* `coC nex s1 St x r`: `r` is a destination of the front of ANOTHER block that is there at the entry of block `x`
+  (the registers that `+whole-pre` conses are read so).  Two kinds: `x` is neither block 0 nor the block `m` of
+  `then.nex` and `r` is a destination of the front of `m` (block 0 hops to `m` and to nothing else, so every other
+  block is entered behind `m`); or `x` is the bond of an open call and `r` is a destination of the front of the
+  head block of the call (the head is the one block that jumps to the bond, `CoCtx.bpred`, and `then.nex` is no
+  bond, `CoCtx.thnb`).
+
 **`CoCtx.dec`** is the `CoDec`, **`CoCtx.onceF`** the `CoOnce`, and **`CoCtx.view`** the clause `view` of `MidN`:
 `GInv (fun _ => False) (midView s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft)) 0`.
 -/
@@ -102,6 +109,12 @@ def coPc (nex : NextL LS) (s1 : GenSf TM) (St : List CoStep) (k : Nat) : CoPc wh
   Fl := (fillsOf s1.soft k).map (renPole (unproxy s1.g.cond))
   FQ := ((newQ s1.soft (coQ St) k).flatMap fun q => fillOps (flattenNeed q.2.1)).map
     (renPole (unproxy s1.g.cond))
+
+/-- **A destination of the front of another block that is there at the entry of block `x`** (see the head of the
+file). -/
+def coC (nex : NextL LS) (s1 : GenSf TM) (St : List CoStep) (x r : Nat) : Prop :=
+  x ≠ 0 ∧ ((x ≠ nex.th.there ∧ r ∈ dsts (coP St nex.th.there)) ∨
+    ∃ c, HoonMap.get s1.soft x = some c ∧ r ∈ dsts (coP St c.head))
 
 variable {nex : NextL LS} {s1 s3 : GenSf TM} {nedF : Need} {g2 : Comp.Gen TM} {St : List CoStep}
 
@@ -205,14 +218,98 @@ theorem CoCtx.frontClass (X : CoCtx nex s1 s3 nedF g2 St) {k r : Nat}
 /-- The block that a step puts its ops in front of is a block. -/
 theorem CoCtx.stepBlk (X : CoCtx nex s1 s3 nedF g2 St) {e : CoStep} (he : e ∈ St) :
     (HoonMap.get s1.g.blocks (coBlk e.sof e.o)).isSome = true := by
-  obtain ⟨hs, hc⟩ := X.stepAll e he
-  rcases hc with ⟨ho, -⟩ | ⟨ent, hent, ho, -⟩
-  · rw [hs, ho, X.thplain]
-    exact X.thblk
-  · rw [hs, ho]
-    cases hp : HoonMap.get s1.sofp ent.o with
-    | none => exact X.entPlain ent hent hp
-    | some p => exact (X.entSoftL ent hent p hp).2
+  cases hk : e.kon with
+  | true =>
+    obtain ⟨h1, -, -, h4⟩ := X.stepKon he hk
+    rw [h1]
+    exact h4
+  | false =>
+    obtain ⟨hs, hc⟩ := X.stepAll e he hk
+    rcases hc with ⟨ho, -⟩ | ⟨ent, hent, ho, -⟩
+    · rw [hs, ho, X.thplain]
+      exact X.thblk
+    · rw [hs, ho]
+      cases hp : HoonMap.get s1.sofp ent.o with
+      | none => exact X.entPlain ent hent hp
+      | some p => exact (X.entSoftL ent hent p hp).2
+
+/-- A block with a front is a block of the code, so it is not block 0. -/
+theorem CoCtx.frontBlk (X : CoCtx nex s1 s3 nedF g2 St) {k r : Nat} (h : r ∈ dsts (coP St k)) :
+    (HoonMap.get s1.g.blocks k).isSome = true ∧ k ≠ 0 := by
+  obtain ⟨e, he, hk, -⟩ := ops_step h
+  have hb := X.stepBlk he
+  rw [hk] at hb
+  obtain ⟨b1, h1⟩ := Option.isSome_iff_exists.mp hb
+  exact ⟨hb, by have := X.lab k b1 h1; omega⟩
+
+/-- No step is at block 0: its front is empty. -/
+theorem CoCtx.front0 (X : CoCtx nex s1 s3 nedF g2 St) : coP St 0 = [] := by
+  unfold coP
+  rw [List.flatMap_eq_nil_iff]
+  intro e he
+  by_cases hk : coBlk e.sof e.o = 0
+  · exfalso
+    have hb := X.stepBlk he
+    rw [hk] at hb
+    obtain ⟨b1, h1⟩ := Option.isSome_iff_exists.mp hb
+    have := X.lab 0 b1 h1
+    omega
+  · rw [ite_eq_right hk]
+
+/-- An open call behind `+coerce-lazy` is an open call of the walk with the same head. -/
+theorem CoCtx.soft3_head (X : CoCtx nex s1 s3 nedF g2 St) {x : Nat} {c : SoftCall}
+    (h : HoonMap.get s1.soft x = some c) : ∃ c3, HoonMap.get s3.soft x = some c3 ∧ c3.head = c.head :=
+  ⟨addQ (coQ St x) c, by rw [X.soft3 x, h]; rfl, rfl⟩
+
+/-- `then.nex` is no bond of an open call of the walk. -/
+theorem CoCtx.thnb1 (X : CoCtx nex s1 s3 nedF g2 St) : HoonMap.get s1.soft nex.th.there = none := by
+  cases h : HoonMap.get s1.soft nex.th.there with
+  | none => rfl
+  | some c =>
+    obtain ⟨c3, h3, -⟩ := X.soft3_head h
+    rw [X.thnb] at h3
+    cases h3
+
+/-- **The head block is the one block that jumps to the bond**: a jump of a block of the view behind
+`+coerce-lazy` to the bond of an open call leaves the head block of that call. -/
+theorem CoCtx.bondPred (X : CoCtx nex s1 s3 nedF g2 St) {x : Nat} {b' : Blob} {j : Jmp} (hx : x ≠ 0)
+    (hb' : midView s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft) x = some b') (hj : j ∈ getJmps b'.fin)
+    {c : SoftCall} (hc : HoonMap.get s1.soft j.there = some c) : c.head = x := by
+  obtain ⟨b1, h1, rfl⟩ := X.midBlk hx hb'
+  obtain ⟨c3, h3, hh⟩ := X.soft3_head hc
+  have hb3 : HoonMap.get s3.g.blocks x = some (addB (coP St x) b1) := by rw [X.blocks3 x, h1]; rfl
+  rw [← hh]
+  exact X.bpred x _ hb3 j.there (renFin_tgt hj) c3 h3
+
+/-- **`coC` is a local availability of the view behind `+coerce-lazy`**: what is there at the target of a jump is
+there at its source, or the front of the source defines it. -/
+theorem CoCtx.cEdge (X : CoCtx nex s1 s3 nedF g2 St) {x : Nat} {b' : Blob} {j : Jmp}
+    (hb' : midView s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft) x = some b') (hj : j ∈ getJmps b'.fin)
+    {r : Nat} (hr : coC nex s1 St j.there r) : coC nex s1 St x r ∨ r ∈ dsts (coPn s1 St x) := by
+  obtain ⟨hj0, hr⟩ := hr
+  by_cases hx : x = 0
+  · -- block 0 hops to `then.nex`, which is no bond
+    subst hx
+    exfalso
+    unfold midView at hb'
+    rw [ite_eq_left rfl] at hb'
+    cases hb'
+    have e : j = ⟨[], nex.th.there⟩ := hop_jmp hj
+    subst e
+    rcases hr with ⟨hm, -⟩ | ⟨c, hc, -⟩
+    · exact hm rfl
+    · have hc' : HoonMap.get s1.soft nex.th.there = some c := hc
+      rw [X.thnb1] at hc'
+      cases hc'
+  · rcases hr with ⟨-, hr⟩ | ⟨c, hc, hr⟩
+    · by_cases hm : x = nex.th.there
+      · refine Or.inr ?_
+        rw [X.dstsPn, hm]
+        exact hr
+      · exact Or.inl ⟨hx, Or.inl ⟨hm, hr⟩⟩
+    · refine Or.inr ?_
+      rw [X.dstsPn, ← X.bondPred hx hb' hj hc]
+      exact hr
 
 /-- The step of an entry at a block: its registers are defined by the front of the block. -/
 theorem CoCtx.plainCover (X : CoCtx nex s1 s3 nedF g2 St) {e : CoStep} (he : e ∈ St) (hs : e.sof = none) {r : Nat}
@@ -229,7 +326,7 @@ theorem CoCtx.plainCover (X : CoCtx nex s1 s3 nedF g2 St) {e : CoStep} (he : e �
 /-- **The two views are a `CoDec`.** -/
 theorem CoCtx.dec (X : CoCtx nex s1 s3 nedF g2 St) :
     CoDec (preViewN nex s1) (midView s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft)) nex.th.there
-      (flattenNeed nex.laz.sure.ned) (flattenNeed nedF) (coPn s1 St) (coPc nex s1 St) := by
+      (flattenNeed nex.laz.sure.ned) (flattenNeed nedF) (coPn s1 St) (coPc nex s1 St) (coC nex s1 St) := by
   -- an entry at a soft label of a call: the head block of the call hops to the bond
   have softEnt : ∀ k r, r ∈ entSoft nex s1 k → ∃ ent ∈ nex.laz.ents, ∃ p c, HoonMap.get s1.sofp ent.o = some p ∧
       HoonMap.get s1.soft p.o = some c ∧ c.head = k ∧ r ∈ flattenNeed ent.sure.ned ∧
@@ -238,7 +335,11 @@ theorem CoCtx.dec (X : CoCtx nex s1 s3 nedF g2 St) :
     obtain ⟨ent, hent, hh, hrn⟩ := mem_entSoft hr
     obtain ⟨p, c, hp, hc, rfl⟩ := softHome_some hh
     exact ⟨ent, hent, p, c, hp, hc, rfl, hrn, X.hP.bond ent hent p c hp hc⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  -- a register that a step reads at the bond of a call, consed in front of the head block of the call
+  have bondRd : ∀ k x, k ≠ 0 → BondRd ({ s1 with g := g2 } : GenSf TM) St k x → coC nex s1 St k x := by
+    rintro k x hk ⟨e, -, p, c, -, -, hc, hx⟩
+    exact ⟨hk, Or.inr ⟨c, hc, hx⟩⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- g0
     unfold preViewN
     rw [ite_eq_left rfl, ← X.th_eq]
@@ -286,10 +387,44 @@ theorem CoCtx.dec (X : CoCtx nex s1 s3 nedF g2 St) :
     obtain ⟨op0, h0, rfl⟩ := List.mem_map.1 hop
     obtain ⟨q, hq, rfl⟩ := List.mem_map.1 h0
     refine ⟨by rw [aliasDst_ren]; rfl, fun r hr => ?_⟩
-    obtain ⟨x, e, -, -, hqx⟩ := mem_newQ hq
-    have hsrc := X.fold.srcQ x q hqx
-    rw [reads_ren_cel hr, X.fix (Or.inr (X.gfr _ hsrc).1)]
-    exact hsrc
+    obtain ⟨x, e, hx, hek, hqx⟩ := mem_newQ hq
+    -- the head block `k` of the call is a block: the request is that of an entry at a soft label of the call
+    have hk0 : k ≠ 0 := by
+      obtain ⟨st, hst, hsx, -⟩ : ∃ st ∈ St, st.sof.map (·.o) = some x ∧ q ∈ st.Q := by
+        obtain ⟨st, hst, hq'⟩ := List.mem_flatMap.1 hqx
+        by_cases hk : st.sof.map (·.o) = some x
+        · rw [ite_eq_left hk] at hq'
+          exact ⟨st, hst, hk, hq'⟩
+        · rw [ite_eq_right hk] at hq'
+          cases hq'
+      obtain ⟨hs, hc⟩ := X.stepAll st hst (X.stepSoft hst hsx)
+      rcases hc with ⟨ho, -⟩ | ⟨ent, hent, ho, -⟩
+      · rw [hs, ho, X.thplain] at hsx
+        cases hsx
+      · rw [hs, ho] at hsx
+        obtain ⟨p, hp, hpo⟩ := Option.map_eq_some_iff.mp hsx
+        have hpo' : p.o = x := hpo
+        obtain ⟨b, hb, -⟩ := X.hP.bond ent hent p e hp (by rw [hpo']; exact hx)
+        have := X.lab e.head b hb
+        omega
+    rw [reads_ren_cel hr]
+    rcases X.fold.srcQ x q hqx with hsrc | hsrc | hsrc
+    · rw [X.fix (Or.inr (X.gfr _ hsrc).1)]
+      exact Or.inl hsrc
+    · rw [X.fixD (mem_coD_ops hsrc)]
+      by_cases hm : k = nex.th.there
+      · refine Or.inr (Or.inl ?_)
+        rw [X.dstsPn, hm]
+        exact hsrc
+      · exact Or.inr (Or.inr ⟨hk0, Or.inl ⟨hm, hsrc⟩⟩)
+    · obtain ⟨st, -, p, c, -, -, hc, hd⟩ := hsrc
+      have hc' : HoonMap.get s1.soft x = some c := hc
+      rw [hx] at hc'
+      cases hc'
+      rw [X.fixD (mem_coD_ops hd)]
+      refine Or.inr (Or.inl ?_)
+      rw [X.dstsPn, ← hek]
+      exact hd
   · -- fl
     intro k op hop
     obtain ⟨op0, h0, rfl⟩ := List.mem_map.1 hop
@@ -331,9 +466,20 @@ theorem CoCtx.dec (X : CoCtx nex s1 s3 nedF g2 St) :
     rfl
   · -- rd
     intro k
-    refine RdP.ren _ (fun x hx => ?_) (X.fold.rdP k)
-    rw [X.fix (Or.inr (X.gfr x hx).1)]
-    exact hx
+    by_cases hk : k = 0
+    · show RdP _ ((coP St k).map _)
+      rw [hk, X.front0]
+      trivial
+    · refine RdP.ren _ (fun x hx => ?_) (X.fold.rdP k)
+      rcases hx with hx | ⟨hm, hx⟩ | hx
+      · rw [X.fix (Or.inr (X.gfr x hx).1)]
+        exact Or.inl hx
+      · rw [X.fixD (mem_coD_ops hx)]
+        exact Or.inr ⟨hk, Or.inl ⟨hm, hx⟩⟩
+      · have hx' := hx
+        obtain ⟨st, -, p, c, -, -, -, hd⟩ := hx'
+        rw [X.fixD (mem_coD_ops hd)]
+        exact Or.inr (bondRd k x hk hx)
   · -- blk
     intro k r hr
     rw [X.dstsPn] at hr
@@ -346,6 +492,16 @@ theorem CoCtx.dec (X : CoCtx nex s1 s3 nedF g2 St) :
     obtain ⟨e, he, ho, hn, hs⟩ := X.stepSure
     rw [X.dstsPn, ← ho]
     exact X.plainCover he hs (by rw [hn]; exact hr)
+  · -- cent
+    intro r hr
+    exact hr.1 rfl
+  · -- cedge
+    intro x b' j _ hb' hj r hr
+    exact X.cEdge hb' hj hr
+  · -- cdef
+    rintro x r ⟨-, ⟨-, hr⟩ | ⟨c, -, hr⟩⟩
+    · exact ⟨_, by rw [X.dstsPn]; exact hr⟩
+    · exact ⟨_, by rw [X.dstsPn]; exact hr⟩
 
 /-- **The facts of the lists for `once`.** -/
 theorem CoCtx.onceF (X : CoCtx nex s1 s3 nedF g2 St) :

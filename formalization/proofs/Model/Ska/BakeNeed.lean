@@ -3,8 +3,8 @@ import proofs.Model.Ska.CompTop
 
 /-! # `+bake-need`, `+bake-need-ord`, `+need-fits`
 
-The model of the arms `+bake-need` (Hoon line 3856 of `desk/lib/nock-compilation.hoon`), `+need-fits` (3903),
-`+known-sock` (3921) and `+bake-need-ord` (3928), written from the Hoon on the types of the tree that builds (`Need`,
+The model of the arms `+bake-need` (Hoon line 4438 of `desk/lib/nock-compilation.hoon`), `+need-fits` (4485),
+`+known-sock` (4503) and `+bake-need-ord` (4510), written from the Hoon on the types of the tree that builds (`Need`,
 `NeedOrd`, `Sock`, `So.hed`, `So.tel`, `Ca.all`, `consNeed`, `consOrd`).  A TOTAL model would keep a `%lax` where the
 Hoon crashes and read the data of a `%void` sock as `0`.  Here every crash of the Hoon is `none`, so the two differ
 exactly on a `%lax` (in the need, or met by `+need-fits`) and on `+known-sock` of a `%void`.
@@ -26,7 +26,7 @@ namespace Comp
 
 open Nock
 
-/-- `+need-fits` (Hoon line 3903) on a need: does a known noun have the structure the need asks of it?  `&` is
+/-- `+need-fits` (Hoon line 4485) on a need: does a known noun have the structure the need asks of it?  `&` is
 lazy: the tail is not read when the head answers no. -/
 def needFits : Need → Noun → Option Bool
   | Need.none, _ => some true
@@ -39,7 +39,7 @@ def needFits : Need → Noun → Option Bool
   | Need.both _ _ _, Noun.atom _ => some false
   | Need.both _ h t, Noun.cell a b => (needFits h a).bind fun x => if x then needFits t b else some false
 
-/-- `+need-fits` (Hoon line 3903) on a shape (the same gate: a shape has no register before the halves). -/
+/-- `+need-fits` (Hoon line 4485) on a shape (the same gate: a shape has no register before the halves). -/
 def ordFits : NeedOrd → Noun → Option Bool
   | NeedOrd.none, _ => some true
   | NeedOrd.this, _ => some true
@@ -51,18 +51,18 @@ def ordFits : NeedOrd → Noun → Option Bool
   | NeedOrd.both _ _, Noun.atom _ => some false
   | NeedOrd.both h t, Noun.cell a b => (ordFits h a).bind fun x => if x then ordFits t b else some false
 
-/-- `data:(known-sock j)` (Hoon line 3922): `none` on `%void`. -/
+/-- `data:(known-sock j)` (Hoon line 4504): `none` on `%void`. -/
 def knownData : Sock → Option Noun
   | Sock.mk _ d => some d
   | Sock.void => Option.none
 
-/-- The test of a node of `+bake-need` and of `+bake-need-ord` (Hoon lines 3869 to 3872, 3935): a sock that is not
+/-- The test of a node of `+bake-need` and of `+bake-need-ord` (Hoon lines 4451 to 4454, 4517): a sock that is not
 `%void`, wholly known, whose data fits.  `?&` is lazy: `+need-fits` is read only at a wholly known sock. -/
 def bakeTest (fits : Noun → Option Bool) : Sock → Option Bool
   | Sock.mk c d => if Ca.all c then fits d else some false
   | Sock.void => some false
 
-/-- The trap `all` of `+bake-need` (Hoon lines 3875 to 3885): the registers of a part that is baked whole, each with
+/-- The trap `all` of `+bake-need` (Hoon lines 4457 to 4467): the registers of a part that is baked whole, each with
 the known noun at its place, put on the front of `imm`. -/
 def bakeAll : Need → Sock → List (Nat × Noun) → Option (List (Nat × Noun))
   | Need.lax _ _ _ _, _, _ => Option.none
@@ -72,7 +72,7 @@ def bakeAll : Need → Sock → List (Nat × Noun) → Option (List (Nat × Noun
   | Need.both r h t, j, imm =>
     (knownData j).bind fun d => (bakeAll h (So.hed j) ((r, d) :: imm)).bind fun i => bakeAll t (So.tel j) i
 
-/-- The loop of `+bake-need` (Hoon lines 3867 to 3901), `k` the sock taken down with the walk. -/
+/-- The loop of `+bake-need` (Hoon lines 4449 to 4483), `k` the sock taken down with the walk. -/
 def bakeGo : Need → Sock → List (Nat × Noun) → Option (Need × List (Nat × Noun))
   | Need.none, k, imm =>
     (bakeTest (needFits Need.none) k).bind fun fit =>
@@ -97,11 +97,11 @@ def bakeGo : Need → Sock → List (Nat × Noun) → Option (Need × List (Nat 
           | Need.pair x y => (Need.both r x y, b.2)
           | _ => (Need.this r, b.2)
 
-/-- **`+bake-need`** (Hoon line 3857): the need without the leaves inside what the bell knows of the subject, and
+/-- **`+bake-need`** (Hoon line 4439): the need without the leaves inside what the bell knows of the subject, and
 the registers to load with their values (`$baked`, the list in the Hoon's order: each put on the front). -/
 def bakeNeed (ned : Need) (know : Sock) : Option (Need × List (Nat × Noun)) := bakeGo ned know []
 
-/-- **`+bake-need-ord`** (Hoon line 3929): `+bake-need` for a shape. -/
+/-- **`+bake-need-ord`** (Hoon line 4511): `+bake-need` for a shape. -/
 def bakeNeedOrd : NeedOrd → Sock → Option NeedOrd
   | NeedOrd.none, k =>
     (bakeTest (ordFits NeedOrd.none) k).bind fun _ => some NeedOrd.none

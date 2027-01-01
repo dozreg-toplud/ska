@@ -98,6 +98,7 @@ theorem afin_live {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f 
   | jsp => simp only [aliasFin, Option.some.injEq] at h; subst h; exact ⟨hf, fun j hj => by simp [getJmps] at hj⟩
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; exact ⟨hf, fun j hj => by simp [getJmps] at hj⟩
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; exact ⟨hf, fun j hj => by simp [getJmps] at hj⟩
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; exact ⟨hf, fun j hj => by simp [getJmps] at hj⟩
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; exact ⟨hf, fun j hj => by simp [getJmps] at hj⟩
   | lti => simp only [aliasFin, Option.some.injEq] at h; subst h; exact ⟨hf, fun j hj _ => ⟨j, hj, rfl⟩⟩
 

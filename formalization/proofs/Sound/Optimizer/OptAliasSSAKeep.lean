@@ -262,7 +262,7 @@ theorem trimKind_aliasDst {op : Pole} (h : ∃ stay, trimKind op = TOp.push stay
 theorem trim_ssa {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimTraceHints bl topo rev = some bl') (hs : AliasSSAB bl) : AliasSSAB bl' := by
   obtain ⟨M, hM, hdrop⟩ := trimTraceHints_mask h
-  exact filt_ssa hM (fun o b k op hb hk hm => trimKind_aliasDst (hdrop o b k op hb hk hm)) hs
+  exact filt_ssa hM (fun o b k op hb hk hm => trimKind_aliasDst (hdrop o b k op hb hk hm).2) hs
 
 end Opt
 end SkaModel

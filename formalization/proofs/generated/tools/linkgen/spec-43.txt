@@ -1,0 +1,40 @@
+# Spec entries (format and keys: the head of spec.txt): `+simple-next` of `+run` with the shape of the product.
+#
+# THE SHAPE.  `mine.gen` is the last part of the frame of the state: the frame is any noun `fr` with `hmine : slot? 31 fr = some
+# mine.toNoun` (as in `+soft-emit`, spec-26.txt).  The shape that the function returns in is `M`, tied by `hM` to `mono` and
+# `mine` as `+rets-mine` has it: `~` at `mono` `&`, `mine.gen` at `mono` `|`.
+# `+rets-need` recurses on itself; the registers of the head are made first
+'s6/comp/$/rets-need/$': dict(door=True, model='retsNeed', inline=['re'], imports=['proofs.Link.Run.DoneNext'], extra=['Rets.toNoun', 'needNoun', 'Tag.this'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+# `+mine` is an arm of the `|^` core with no sample; it makes nothing in `gen`, so its context is any noun with `mine.gen` at 14335
+'s6/comp/$/run/$/^0/mine': dict(model='mineOf', call='mineOf mono mine', partial=False, recursive=False, imports=['proofs.Link.Run.DoneNext'],
+    trap=dict(of='s6/comp/$/run/$', name='mine', rec=False, res='rets', vars=[('mono', '?')],
+              subj='C {part:btr} (C {part:rgt} (C (C {mono} (C nom (C goal region))) {ctx}))'),
+    binders='(mine : Rets) (mono : Bool)', pre=['cases mono'], extra=['mineOf', 'Rets.toNoun'],
+    hyps=['(hmine : slot? 14335 ctx = some mine.toNoun)']),
+# `+done-next`: the call of `+mine` first (`mineOf_link` states it at the state of the door), then the shape decides
+'s6/comp/$/run/$/^0/done-next': dict(door=True, opaque=True, model='doneNext', call='doneNext (S := S) M', recursive=False, inline=['re'],
+    imports=['proofs.Link.Run.DoneNext'], use=['s6/comp/$/emit/$', 's6/comp/$/rets-need/$', 's6/comp/$/flatten-need/$'],
+    binders='(M mine : Rets) (mono : Bool)',
+    extra=['Lazy.ofSure', 'jmp0', 'Termin.toNoun', 'Tag.don', 'Tag.dox', 'Tag.this', 'Rets.toNoun', 'listNoun'],
+    trap=dict(of='s6/comp/$/run/$', name='done-next', rec=False, res='next', vars=[('mono', '?')],
+              subj='C {part:btr} (C {part:rgt} (C (C {mono} (C nom (C goal region))) {door}))'),
+    pre=['have h_mine := «s6/comp/$/run/$/^0/mine».link lib (ctx := C bat (C (genNoun g fr) pay)) (nom := nom) (goal := goal) (region := region) mine mono hmine hk_btr hk_rgt _ hctx rfl',
+         'rw [← show M = mineOf mono mine from hM] at h_mine',
+         'clear hM; rcases M with _ | ⟨p, q⟩',
+         'rotate_left; obtain ⟨ned, g1, v0, vs, o, g2, h1, hv, h2, rfl⟩ := doneNext_pair he; clear he; rotate_left; unfold doneNext at he',
+         'all_goals (cases mono <;> simp only [flag, Bool.false_eq_true, ↓reduceIte] at h_mine ⊢)'],
+    alts=['(rw [h_mine])', '(rw [hv])'],
+    hyps=['(hmine : slot? 31 fr = some mine.toNoun)', '(hM : M = if mono then Rets.one else mine)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+'s6/comp/$/run/$/^0/simple-next': dict(door=True, opaque=True, model='simpleNextM', call='simpleNextM (S := S) M goal', recursive=False, inline=['re'],
+    imports=['proofs.Link.Run.DoneNext'], use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/done-next'],
+    binders='(M mine : Rets) (mono : Bool) (goal : CGoalL S)',
+    extra=['Lazy.ofSure', 'jmp0', 'Termin.toNoun', 'Tag.don', 'Tag.brn', 'Tag.this'],
+    trap=dict(of='s6/comp/$/run/$', name='simple-next', rec=False, res='next', vars=[('mono', '?'), ('goal', 'goal')],
+              subj='C {part:btr} (C {part:rgt} (C (C {mono} (C nom (C {goal} region))) {door}))'),
+    # `%done` is the call of `+done-next`, taken at once; the two other goals do not read the shape
+    pre=['rw [simpleNextM_split] at he; cases goal <;> dsimp only at he',
+         "case' done => (have h_done := «s6/comp/$/run/$/^0/done-next».link lib (nom := nom) (goal := goalNoun (CGoalL.done : CGoalL S)) (region := region) M mine mono hmine hM hl2 hl1 hk_btr hk_rgt g rs _ hctx hrun he rfl; clear he hM; cases mono <;> simp only [flag, goalNoun_done, Tag.done, Bool.false_eq_true, ↓reduceIte] at h_done ⊢)",
+         'all_goals (try unfold simpleNextL at he)'],
+    alts=['(rw [h_done])'],
+    hyps=['(hmine : slot? 31 fr = some mine.toNoun)', '(hM : M = if mono then Rets.one else mine)', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),

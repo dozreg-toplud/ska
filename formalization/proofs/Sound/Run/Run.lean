@@ -138,14 +138,52 @@ def about (v : Noun) (o : Nat) (laz : Lazy LS) (f : Form) : List Req := ⟨o, la
 
 variable {σ : Type}
 
-/-- The ops of a block body in order; an op that does not return `[%0 ~]` ends the run. -/
+/-- The loop over the `%rtl` ops behind a call gives back a part of the ops it was given. -/
+theorem rtlLoop_length (parts : List Noun) : ∀ (bod : List Pole) (regs : Regs) (y : Regs × List Pole),
+    rtlLoop parts regs bod = some y → y.2.length ≤ bod.length
+  | [], regs, y, h => by simp only [rtlLoop, Option.some.injEq] at h; subst h; exact Nat.le_refl _
+  | p :: bod, regs, y, h => by
+    cases p
+    case rtl i d =>
+      simp only [rtlLoop, Option.bind_eq_some_iff] at h
+      obtain ⟨v, _, h⟩ := h
+      exact Nat.le_succ_of_le (rtlLoop_length parts bod _ y h)
+    all_goals (simp only [rtlLoop, Option.some.injEq] at h; subst h; exact Nat.le_refl _)
+
+theorem takeCall_length {sap : Rets} {d : Nat} {regs : Regs} {bod : List Pole} {y : Regs × List Pole}
+    (h : takeCall sap d regs bod = some y) : y.2.length ≤ bod.length := by
+  cases sap with
+  | one => simp only [takeCall, Option.some.injEq] at h; subst h; exact Nat.le_refl _
+  | pair p q =>
+    simp only [takeCall, Option.bind_eq_some_iff] at h
+    obtain ⟨_, _, _, _, _, _, h⟩ := h
+    exact rtlLoop_length _ _ _ _ h
+
+/-- The ops of a block body in order, as the body loop of `+eval-blob` runs them; an op that does not return
+`[%0 ~]` ends the run.  Behind a `%cal` or `%caf` that returned, the product is taken apart by the shape that the
+state has for the callee, and the `%rtl` ops right behind receive the parts (`takeCall`); the loop goes on behind
+them.  For every other op this is the next op (`runOps_cons` of `proofs/Sound/Run/RunParts.lean` has the one
+equation for all ops, by `takeParts`). -/
 def runOps (O : Oracle σ) (scry : Noun) : σ → Regs → Trace → List Pole → Option (Tone × Regs × Trace × σ)
   | st, regs, tr, [] => some (Tone.zero (A 0), regs, tr, st)
   | st, regs, tr, p :: rest =>
     (execPole libT O scry st p regs tr).bind fun (ton, regs', tr', st') =>
       match ton with
-      | Tone.zero _ => runOps O scry st' regs' tr' rest
+      | Tone.zero _ =>
+        (match p with
+        | Pole.cal a _ d =>
+          (takeCall ((O.rets st' a).getD Rets.one) d regs' rest).attach.bind fun y =>
+            runOps O scry st' y.1.1 tr' y.1.2
+        | Pole.caf a _ d _ =>
+          (takeCall ((O.rets st' a).getD Rets.one) d regs' rest).attach.bind fun y =>
+            runOps O scry st' y.1.1 tr' y.1.2
+        | _ => runOps O scry st' regs' tr' rest)
       | _ => some (ton, regs', tr', st')
+termination_by _ _ _ l => l.length
+decreasing_by
+  all_goals simp_wf
+  · exact Nat.lt_succ_of_le (takeCall_length y.2)
+  · exact Nat.lt_succ_of_le (takeCall_length y.2)
 
 /-- The open code `bl` from the jump `j`, as `+eval-blob` (`execBlob` of `proofs/Model/Ska/Interp.lean`), except that
 on entry to a block, after its parameters, the requests at that block are honoured, and one that cannot be is a crash
@@ -179,6 +217,7 @@ def runFrom (O : Oracle σ) (bl : TM Blob) (rq : List Req) (scry : Noun) (st : �
         | Termin.jsp a r => (read r regs) >>= fun v => O.call st a true [v] trace scry
         | Termin.jsf a r _ => (read r regs) >>= fun v => O.call st a true [v] trace scry
         | Termin.don r => (read r regs) >>= fun v => some (Tone.zero v, st)
+        | Termin.dox v n => (v.mapM (read · regs)) >>= fun vs => (n.box vs) >>= fun w => some (Tone.zero w, st)
         | Termin.bom _ => some (Tone.two trace, st))
       | _ => some (ton, st)
 partial_fixpoint
@@ -206,10 +245,11 @@ def softRecord : List Req → GenSf TM → Regs → List Req → Option (GenSf T
 
 /-- **`Run g t (requests)`**: the outcome of the open code of the state from the jump `t` under the requests `rq`
 and those of the other frames.  The state is first closed as `+soft-done` will close it (`softRecord`, then
-`softDone softEmit`); the open code is `unpM`, the blocks with every proxy read as its `def` in `cond`. -/
-def Run (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) : Option Tone :=
+`softDone (softEmit mine)`); the open code is `unpM`, the blocks with every proxy read as its `def` in `cond`. -/
+def Run (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Noun := A 0) (mine : Rets := Rets.one) :
+    Option Tone :=
   (softRecord (rq ++ w.frames) s w.store []).bind fun (s1, rq1, store1) =>
-    (softDone softEmit TreapMap.tap s1).bind fun g1 =>
+    (softDone (softEmit mine) TreapMap.tap s1).bind fun g1 =>
       (runFrom w.O (unpM g1) rq1 gul w.st store1 w.trace t).map (·.1)
 
 /-! ## 2. Shared notions of the laws -/
@@ -475,12 +515,22 @@ abbrev Rider := Lazy LS × Noun × Form
 /-- The requests of the riders at the block `t`, each about its own noun in its own form. -/
 def riders (t : Nat) (rs : List Rider) : List Req := rs.flatMap fun r => about r.2.1 t r.1 r.2.2
 
+/-- **What `%done` does with the product `v`** of a function that returns in the shape `mine` (`mine.gen`; `~` for a
+function of its whole subject): `v` is returned.  Where the shape has a pair, the parts of `v` go to the registers
+of `%dox` (`+done-next`), so a `v` that lacks a pair of the shape is a crash with the trace there.  That the product
+of the function has the pairs of its shape is the theorem about the shapes (`RetsSound`, `proofs/Sound/Rets`). -/
+def doneK (w : World σ) (mine : Rets) (v : Noun) : Option Tone :=
+  match mine with
+  | Rets.one => some (Tone.zero v)
+  | Rets.pair p q => if ((Rets.pair p q).parts v).isSome then some (Tone.zero v) else crash w
+
 /-- `K g G v`: what the goal does with the product `v` in the state `s`, its need met in the form `f`, the riders
 at its target. -/
-def K (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) (gul : Noun := A 0) : Option Tone :=
+def K (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) (gul : Noun := A 0)
+    (mine : Rets := Rets.one) : Option Tone :=
   match goal with
   | CGoalL.next laz th => Run (gul := gul) w s th (about v th.there laz f ++ riders th.there rs)
-  | CGoalL.done => some (Tone.zero v)
+  | CGoalL.done => doneK w mine v
   | CGoalL.pick z o =>
     if v = A 0 then Run (gul := gul) w s z (riders z.there rs) else if v = A 1 then Run (gul := gul) w s o (riders o.there rs) else crash w
 

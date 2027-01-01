@@ -33,39 +33,41 @@ variable {gul : Noun}
 /-- **The forward law by arguments at the hybrid instance, under the oracle of the converse**: where the
 reference returns, the run of the code under `escH`, entered at a trace that stands at a table `N0` above `N`, is
 alike to it as an outcome of the instance `blurStandH libT N0`. -/
-def FinAtS (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
+def FinAtS (N : Needs) (P : RetsOf) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
     (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N0 : Needs) (e : Tone) (q : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
     N ≤ N0 → (∀ p, e ≠ Tone.zero p) → Stands libT N0 trace → Fits (gul := gul) code nm subj →
     SkaModel.Fits b.less subj → split str.need subj = some vals →
     (nommF libT gul code fuel trace subj nm).isSome = true →
-    blurO (standHO libT N0) ((execEntry libT (escH (gul := gul) code need e) q str vals trace gul).map (·.1)) =
+    blurO (standHO libT N0) ((execEntry libT (escH (gul := gul) code need P e) q str vals trace gul).map (·.1)) =
       blurO (standHO libT N0) (nommF libT gul code fuel trace subj nm)
 
 section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
 
 /-- **The backward clause of the contract, with `ToneRel`, of the code by arguments of a bell**, compiled of the
-nomm `nm`, which stands for the formula `f` on the subjects of `P`.  `hFS` is the forward
+nomm `nm`, which stands for the formula `f` on the subjects of `Q`.  `hFS` is the forward
 law by arguments at the hybrid instance. -/
-theorem contractBwdT_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (gul := gul) code need)
+theorem contractBwdT_nary {N : Needs} {P : RetsOf} (hc : CodeOK libT code) (hdet : NeedDet (gul := gul) code need)
     (hdetT : NeedDetT (gul := gul) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
-    {b : Bell} {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
-    (hX : FinBwdXL (gul := gul) need code b nm str) (hF : FinAtW (gul := gul) need code b nm str)
-    (htr : TraceInL (gul := gul) N need code b nm str)
-    (hFS : FinAtS (gul := gul) N need code b nm str)
-    {s : Noun} {vals : List Noun} (hP : P s) (hf : FitsL (gul := gul) code nm s) (hb : SkaModel.Fits b.less s)
+    (hPa : ∀ b nm nd, code b = some nm → need b = some nd → ∃ x, P b = some x)
+    {b : Bell} {nm : Nomm} {str : Straight TM} {Q : Noun → Prop} {f : Noun} (hA : Annot libT code Q f nm)
+    (hX : FinBwdXL (gul := gul) need P code b nm str) (hF : FinAtW (gul := gul) need P code b nm str)
+    (htr : TraceInL (gul := gul) N P need code b nm str)
+    (hFS : FinAtS (gul := gul) N P need code b nm str)
+    {s : Noun} {vals : List Noun} (hP : Q s) (hf : FitsL (gul := gul) code nm s) (hb : SkaModel.Fits b.less s)
     (hs : split str.need s = some vals) :
-    ContractBwdTAt gul libT N s f vals str := by
-  intro τ Inv ν O ti tm hle hS hB st ton st' hI htm hrun
+    ContractBwdTAt gul libT N P s f vals str := by
+  intro τ Inv ν O ti tm hle hR hS hB st ton st' hI htm hrun
   have hN : N ≤ ν st := hle st hI
   have hN' : Needs.le N (ν st) := hN
   have sim : ∀ e : Tone, OracleSimES (StandsFor libT (ν st) ν) (Stands libT (ν st))
-      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e gul O (escH (gul := gul) (σ := Unit) code need e) :=
+      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e gul O (escH (gul := gul) (σ := Unit) code need P e) :=
     fun e => contract_simES (gul := gul) hc (fun b nd h => hN' b false nd (hNa b nd h))
-      (fun b nm h => let ⟨nd, hnd⟩ := hNm b nm h; ⟨nd, hN' b true nd hnd⟩) (fun _ hx => hx.2)
+      (fun b nm h => let ⟨nd, hnd⟩ := hNm b nm h; ⟨nd, hN' b true nd hnd⟩) hPa
+      (fun s b vals t gul ton s' hx => hR s b vals t gul ton s' hx.1) (fun _ hx => hx.2)
       (hS.from (ν st)) (hB.weaken fun _ hx => hx.1) e
   have he0 : ∀ p, Tone.one (A 0) ≠ Tone.zero p := fun p h => by cases h
   have he1 : ∀ p, Tone.one (A 1) ≠ Tone.zero p := fun p h => by cases h
@@ -77,22 +79,24 @@ theorem contractBwdT_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (g
     (q := ()) ⟨hI, Needs.le_refl _⟩ trivial hrun
   obtain ⟨a0, hA0, hbl0⟩ := htr (ν st) _ () ti s vals (x0, q0) hN he0 ⟨tm, htm⟩ hf hb hs hB0
   obtain ⟨a1, hA1, hbl1⟩ := htr (ν st) _ () ti s vals (x1, q1) hN he1 ⟨tm, htm⟩ hf hb hs hB1
-  have X0 := escH_exact (gul := gul) (σ := Unit) hdet hdetT (Tone.one (A 0))
-  have X1 := escH_exact (gul := gul) (σ := Unit) hdet hdetT (Tone.one (A 1))
+  have X0 := escH_exact (gul := gul) (σ := Unit) hdet hdetT P (Tone.one (A 0))
+  have X1 := escH_exact (gul := gul) (σ := Unit) hdet hdetT P (Tone.one (A 1))
   obtain ⟨fuel, hfu⟩ := hX _ () ti s vals X0 hf hb hs (by rw [hA0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
-  have F0 := hF _ () ti s vals fuel (fun n => (X0.fwd (n + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf.here hb
+  have F0 := hF _ () ti s vals fuel (fun n => (X0.fwd (n + 1)).weaken (Nat.le_succ _) (Nat.le_refl _))
+    (X0.bwd.rets.at gul) hf.here hb
     hfu hs
-  have F1 := hF _ () ti s vals fuel (fun n => (X1.fwd (n + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf.here hb
+  have F1 := hF _ () ti s vals fuel (fun n => (X1.fwd (n + 1)).weaken (Nat.le_succ _) (Nat.le_refl _))
+    (X1.bwd.rets.at gul) hf.here hb
     hfu hs
   rw [hA0, hr] at F0
   rw [hA1, hr] at F1
   have G0 : blur (some x0) = blur (some r) := hbl0.trans F0
   have G1 : blur (some x1) = blur (some r) := hbl1.trans F1
   have fin : ∀ (v : Noun) (x : Tone) (q' : Unit) (a' : Tone × Unit),
-      execEntry libT ((escH (gul := gul) code need (Tone.one v)).escAt (Stands libT (ν st)) (Tone.one v)) () str vals
+      execEntry libT ((escH (gul := gul) code need P (Tone.one v)).escAt (Stands libT (ν st)) (Tone.one v)) () str vals
         ti gul = some (x, q') →
-      execEntry libT (escH (gul := gul) code need (Tone.one v)) () str vals ti gul = some a' →
+      execEntry libT (escH (gul := gul) code need P (Tone.one v)) () str vals ti gul = some a' →
       blur (some x) = blur (some a'.1) →
       StandsFor libT (ν st) ν st' ton x → ν st ≤ ν st' →
       ∃ r, Mink libT gul tm s f r ∧ ToneRel libT (ν st') ton r := by
@@ -120,14 +124,15 @@ theorem contractBwdT_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (g
 formula of the bell at its sock (`hin`; the nomm of the code table is `nmc`).  Inputs beside it: `NeedDetS`,
 `NeedDetT`, (NEED-DET) in its two directions at the gate `A 0`, and the needs by arguments of the
 table in `N` (`hNa`). -/
-theorem finAtS_of_naryL {N : Needs} (hc : CodeOK libT code) {b : Bell} {nm nmc : Nomm} {str : Straight TM}
+theorem finAtS_of_naryL {N : Needs} (P : RetsOf) (hc : CodeOK libT code) {b : Bell} {nm nmc : Nomm} {str : Straight TM}
     (hcb : code b = some nmc) (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
-    (h : NaryOKBL (gul := gul) need code b nm str)
+    (h : NaryOKBL (gul := gul) need P code b nm str)
     (hS : NeedDetS (gul := gul) code need) (hT : NeedDetT (gul := gul) code need)
     (hdet0 : NeedDet (gul := A 0) code need) (hdetT0 : NeedDetT (gul := A 0) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd) :
-    FinAtS (gul := gul) N need code b nm str := by
-  obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw, -, -, hK⟩ := h
+    FinAtS (gul := gul) N P need code b nm str := by
+  obtain ⟨env, snd, sf, keep, was, prev, topB, hel, fre, out, hle, hen, hsr, hcl, hm, hstr, hOw, -, -, hK, hrl,
+    hRS⟩ := h
   subst hstr
   intro σ N0 e q trace subj vals fuel hN _ hst hF hb hs hfu
   haveI I := blurStandH libT N0
@@ -137,7 +142,7 @@ theorem finAtS_of_naryL {N : Needs} (hc : CodeOK libT code) {b : Bell} {nm nmc :
   rcases h0 subj vals hb hs with hfall | hlaw
   · -- the straight falls to its bell by subject: the oracle of the converse answers by the reference
     obtain ⟨hnb, hf2⟩ := hfall
-    obtain ⟨y, hreb, hrun⟩ := hf2 (escH (gul := gul) (σ := σ) code need e) q trace gul
+    obtain ⟨y, hreb, hrun⟩ := hf2 (escH (gul := gul) (σ := σ) code need P e) q trace gul
     have hL : LegitCall code need b true [y] :=
       ⟨by rw [hcb]; rfl, by rw [ite_eq_left rfl]; exact ⟨y, rfl, Reb.fits hb hreb⟩⟩
     obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
@@ -145,33 +150,47 @@ theorem finAtS_of_naryL {N : Needs} (hc : CodeOK libT code) {b : Bell} {nm nmc :
     obtain ⟨m, hm'⟩ := (nomm_agree libT gul code hc (hc b nmc hcb) hb trace r).1 hM
     obtain ⟨m', r', hr', hsame⟩ := hS b nmc out.str.need subj y trace m r hcb (hle b _ hnb) hb hreb hm'
     have e3 : fallL (gul := gul) code need b true [y] trace = some r' := refS_eq (gul := gul) hcb hr'
+    -- the product of the call comes back through the shape of the function, which is true of it (P1)
+    have efit : (fitRet env.mine trace (r', q)).1 = r' := by
+      cases r' with
+      | zero v =>
+        obtain ⟨vs, hvs⟩ := Option.isSome_iff_exists.1
+          (retsSound_nomm hc (hRS libS) hcb gul y (Reb.fits hb hreb) m' trace v hr')
+        rw [fitRet_some hvs trace q]
+      | one p => rw [fitRet_oneT env.mine trace p q]
+      | two x => rw [fitRet_two env.mine trace x q]
     rw [hrun, escH_call_legit hL, e3, hr]
-    exact alike_of_toneSame hsame
-  · have h1 := hlaw (escH (gul := gul) (σ := σ) code need e) q trace fuel hst
-      (escH_atA hle hS hT (meanFrames_standH hK.here hle (fun a nd h => (show Needs.le N N0 from hN) a false nd (hNa a nd (hle a nd h)))
+    exact alike_of_toneSame (by
+      show ToneSame libT (fitRet env.mine trace (r', q)).1 r
+      rw [efit]
+      exact hsame)
+  · have h1 := hlaw (escH (gul := gul) (σ := σ) code need P e) q trace fuel hst
+      (escH_atA hle hrl hS hT (meanFrames_standH hK.here hle (fun a nd h => (show Needs.le N N0 from hN) a false nd (hNa a nd (hle a nd h)))
         (hen libS).bell hc hdet0 hdetT0) fuel 0) hF (by rw [nommA_ref]; exact hfu)
+      (by rw [nommA_ref]; exact fun v hv => retsSound_annot hc (hRS libS) hin gul subj hb fuel trace v hv)
     rw [nommA_ref, blur_eq_blurO] at h1
     exact h1
 
 /-- **The backward clause of the contract, with `ToneRel`, of an entry by arguments compiled from an INLINED
 nomm, at one gate.** -/
-theorem contractBwdT_naryI {N : Needs} (hc : ∀ lib' : Lib, CodeOK lib' code)
+theorem contractBwdT_naryI {N : Needs} {P : RetsOf} (hc : ∀ lib' : Lib, CodeOK lib' code)
     (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hdet0 : NeedDet (gul := A 0) code need) (hdetT0 : NeedDetT (gul := A 0) code need)
     (hS : NeedDetS (gul := gul) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
+    (hPa : ∀ b nm nd, code b = some nm → need b = some nd → ∃ x, P b = some x)
     {b : Bell} {nm nmc : Nomm} {str : Straight TM} (hcb : code b = some nmc)
     (hin : Annot libT code (SkaModel.Fits b.less) b.fol nm)
-    (h : NaryOKBL (gul := gul) need code b nm str)
-    (htr : TraceInL (gul := gul) N need code b nm str)
+    (h : NaryOKBL (gul := gul) need P code b nm str)
+    (htr : TraceInL (gul := gul) N P need code b nm str)
     {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hf : FitsL (gul := gul) code nm s)
     (hs : split str.need s = some vals) :
-    ContractBwdTAt gul libT N s b.fol vals str :=
-  contractBwdT_nary (hc libS) hdet hdetT hNa hNm hin
+    ContractBwdTAt gul libT N P s b.fol vals str :=
+  contractBwdT_nary (hc libS) hdet hdetT hNa hNm hPa hin
     (FinBwdL.toX (finBwdL_of_naryB hc hcb hin hdet hdetT h))
-    (finAtW_of_naryI (gul := gul) (hc libS) hcb hin h.toNaryOKB.toNaryOK) htr
-    (finAtS_of_naryL (hc libS) hcb hin h hS hdetT hdet0 hdetT0 hNa) hb hf hb hs
+    (finAtW_of_naryI (gul := gul) (hc libS) hcb hin (h.toNaryOKB (hc libS)).toNaryOK) htr
+    (finAtS_of_naryL P (hc libS) hcb hin h hS hdetT hdet0 hdetT0 hNa) hb hf hb hs
 
 end
 
@@ -192,22 +211,24 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 
 /-- **THE BACKWARD HALF OF THE CONTRACT of an entry by arguments at the pokes of the instance**: `ContractBwd` itself
 (`ToneRel` at the end, every scry gate), of an entry from its birth at a state with the joint invariant and a joint
-ghost table.  `nmc` is the nomm of the code table.  Named input: `NeedDetS` at every gate. -/
+ghost table, at the table of shapes `P` of the birth (`hPa`: it has every bell with code and a need).  `nmc` is the
+nomm of the code table.  Named input: `NeedDetS` at every gate. -/
 theorem naryBornL_contractBwdT (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool} (hsoft : ∀ lib' : Lib, SoftRetX M Total.Regs lib' sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hF' : FinishOpt) {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st)
     (hQ : GhostJ (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st Q)
+    {P : RetsOf} (hPa : ∀ b nm nd, realOf st.long.code b = some nm → gneed Q b = some nd → ∃ x, P b = some x)
     {b : Bell} {nmc : Nomm} {s : Straight TM} (hcb : realOf st.long.code b = some nmc)
-    (hB : ∀ gul, NaryBornL st Q b s gul)
+    (hB : ∀ gul, NaryBornL st Q P b s gul)
     (hS : ∀ gul : Noun, NeedDetS (gul := gul) (realOf st.long.code) (gneed Q))
     {x : Noun} {vals : List Noun} (hx : SkaModel.Fits b.less x) (hs : split s.need x = some vals) :
-    ContractBwd libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) x b.fol vals s :=
+    ContractBwd libT (SkaModel.needOf (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st) P x b.fol vals s :=
   contractBwd_of_at fun gul => by
     obtain ⟨nm, hin, hN, hf⟩ := naryBornL_inputs hI (hB gul)
     exact contractBwdT_naryI (need := gneed Q) (code := realOf st.long.code)
       (fun lib' => (hI.invK lib').codeOKS.toCodeOK) (hI.needDet hQ.tab gul) (hI.needDetT hQ.tab gul)
       (hI.needDet hQ.tab (A 0)) (hI.needDetT hQ.tab (A 0)) (hS gul)
-      (fun b nd h => (hQ libS (A 0)).ask b nd h) (needOf_codeJ A0 hsoft hW hWN hF' hI) hcb hin hN
+      (fun b nd h => (hQ libS (A 0)).ask b nd h) (needOf_codeJ A0 hsoft hW hWN hF' hI) hPa hcb hin hN
       (traceInL_of_naryLaw (hI.invK libS).codeOKS.toCodeOK hcb hin (hI.needDet hQ.tab gul)
         (hI.needDetT hQ.tab gul) hN
         (naryLawIn (fun lib' => (hI.invK lib').codeOKS.toCodeOK) (fun b nd h => (hQ libS (A 0)).ask b nd h)))

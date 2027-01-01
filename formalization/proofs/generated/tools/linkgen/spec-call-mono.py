@@ -42,7 +42,7 @@ if 'tag' not in ns or 'leaves' not in ns: sys.exit('spec-call-nary.py: no `def t
 SK = 'Formalization.SkaModel.Total'
 FL = 'Formalization.Link'
 def RUN(e, x, snd='snd'): return '(%s.runSM (env %s) %s %s)' % (SK, e, snd, x)
-BINDERS = """               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+BINDERS = """               binders=['(mine : Rets)', '(hmine : slot? 3 sofs = some mine.toNoun)', '(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
                         '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
                         '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
@@ -52,11 +52,13 @@ BINDERS = """               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W 
                         '(hsnd_eq : snd = sndOf cod.nomm)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
                         '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BR : List Bell)', '(hcrets : ∀ k ∈ BR, ∀ (c1 : CacheX), P c1 → ∀ rt, (env e0).rets k = some rt → Ana.Treap.get c1.rest.rets k = some rt)',
+                        '(hinr : ∀ bi ∈ nommCallees nomm, bi ∈ BR)',
                         '(BS : Bell → Prop)'],"""
 HYPS = "['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)']"
 IMP = ['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef',
        'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons', 'proofs.Link.Run.RunSMCall',
-       'proofs.Link.Support.CacheForm', 'proofs.Link.Compile.CoerceGate', 'proofs.Link.Run.RunTrapMeanAndCall', 'proofs.Link.Run.RunTrapCallNary', SUP]
+       'proofs.Link.Support.CacheForm', 'proofs.Link.Compile.CoerceGate', 'proofs.Link.Run.RunTrapMeanAndCall', 'proofs.Link.Run.RunTrapCallNary', 'proofs.Link.Run.SpreadArm', 'proofs.Link.Run.RetsArm', SUP]
 def HS(x): return ("have hsnd_%s : Formalization.SkaModel.Total.SndD cod.nomm 3 %s := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); "
                    "have hmk_%s : ∀ b ∈ Formalization.Link.meanB %s, ∃ v, meanKonstC cod b = some v := fun b' hb => hmk b' (by simp [Formalization.Link.meanB, hb]); ") % (x, x, x, x)
 # the callee's entry of the code table (the `got` of Hoon 3983 returns: (SOUND-COD) gives code for the callee)
@@ -73,10 +75,19 @@ def SOF(nd): return (
 NEED = ("rcases hnd : (env e0).need b with _ | bNed <;> simp only [Formalization.Link.readM, hnd, Option.map_some, Option.map_none, bind, StateT.bind, "
         "Option.bind_some, Option.bind_none, reduceCtorEq] at he; ")
 USE = ['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$',
-       's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$',
+       's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/rets-regs/$', 's6/comp/$/whole-of/$', 's6/comp/$/rtls/$',
        's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$']
 PRE = ['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh']
 # (`some`: the ring is present, the gate of `biff` runs: no alternative may leave its goal half done)
+# the two arms of the trap's core that read `mine.gen`, at the values of the leaf (`mine` or, where the script substituted it, `(env e0).mine`)
+DM = "(first | assumption | rfl | exact hmine | prove_fits_door_soft! | prove_fits! | link_part | (simp [nock_exec, *]; done))"
+def MINE(mono, M, me): return "((link_rw («s6/comp/$/run/$/^0/mine».link lib " + me + " " + mono + ") " + DM + ")%s)" % ''
+def SNEXT(mono, M, me, goal): return "(link_rw («s6/comp/$/run/$/^0/simple-next».link lib " + M + " " + me + " " + mono + " (" + goal + ")) " + DM + ")"
+ME = "(env e0).mine"
+# `+callee-rets`: the shape of the callee, read from the cache of the piece by the tie `hcrets` (key `~`), `~` at a key
+def CRETS(keylit, keym, rt): return ("((rw [show (C b.toNoun " + keylit + " : Noun) = C b.toNoun (unitNoun id (" + keym + " : Option Noun)) from rfl]); link_rw («s6/comp/$/callee-rets».link lib (c := _) (r := " + rt + ")) "
+    "(first | assumption | (exact hcrets b hbr _ (by assumption) _ hrt) | rfl | prove_fits_door_soft! | prove_fits! | (simp [nock_exec, *]; done)))")
+CRK = {'n': ('(A 0)', 'Option.none'), 'a': ('(C (A 0) (A a))', 'some (Noun.atom a)'), 'c': ('(C (A 0) (C k1 k2))', 'some (Noun.cell k1 k2)')}
 def BIFF(rin, some=False): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun) "
                        "(" + rin + " : Option Ring)) (first | rfl | assumption | " + ("" if some else "(intro x hx; cases hx) | ") + "(intro x hx gul tr; exact getByN_link lib _ _ _ gul tr)))")
 CSALT = '(link_rw («s6/comp/$/callee-sure».link lib (c := _)) (first | assumption | prove_fits_door_soft! | prove_fits! | rfl | (simp [nock_exec, *]; done)))'
@@ -98,7 +109,7 @@ def SOFALTS(c): return ["(link_cut_at {row:s6/comp/$/cell-sound/$})", "link_cut_
     "(link_rw («s6/need-soft».link lib) (" + D_ + " | (exact (hnsF _).choose_spec) | (simp [NeedOrd.toNoun, Tag.none, Tag.this, Tag.both, Tag.lax, Sock.toNoun_void, Sock.toNoun_mk, Cape.toNoun, Tag.void, nock_exec, *]; done)))",
     "(link_rw («s6/hinted».link lib) (" + D_ + " | (simp [Nomm.toNoun, Tag.mean, Nomm.toNoun_wut, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, codeEntNoun_mk, nock_exec, *]; done)))"]
 
-GOALS = {'D': ('CGoalL.done', ''), 'P': ('(CGoalL.pick zz oo)', '(zz : Jmp) (oo : Jmp) ')}
+GOALS = {'D': ('CGoalL.done', ''), 'B': ('CGoalL.done', ''), 'P': ('(CGoalL.pick zz oo)', '(zz : Jmp) (oo : Jmp) ')}
 KEYS = {'n': ('(Option.none : Option Noun)', ''), 'a': ('(some (Noun.atom a))', '(a : Nat) '), 'c': ('(some (Noun.cell k1 k2))', '(k1 k2 : Noun) ')}
 def tag(g, k, r):
     t = ns['tag'](g, k, r)
@@ -129,11 +140,19 @@ def leaf(g, k, r):
     else:
         ualt = [BIFF('(Ana.Treap.get callm b)')]
     ms = SK + '.monoBlocksRS, ' + rs + op + ', hcod, Bool.false_eq_true, ↓reduceIte'
-    head = "subst hsnd_eq; subst hg; " + HS('p') + HS('q') + CODE
+    # the shape of the callee: `~` at the tail call and at a key; a pair under `%done` else; any one at `%pick`
+    shn = ''; rt = 'Rets.one'; hrs = ''
+    if g == 'B': shn = 'have hrn1 : ¬ ((Rets.pair rp rq).toNoun = Rets.one.toNoun) := (fun h => nomatch Formalization.Link.Rets.toNoun_inj h); have hrn2 : ¬ (Rets.one.toNoun = (Rets.pair rp rq).toNoun) := (fun h => hrn1 h.symm); '
+    if k == 'n':
+        if g == 'B': rb += '(rp rq : Rets) '; rt = '(Rets.pair rp rq)'
+        elif g == 'P': rb += '(rt : Rets) '; rt = 'rt'
+        assume.append('(hrt : (env e0).rets b = some %s)' % rt); hrs = 'hrt, '
+    ms = 'calleeRets, ' + hrs + FL + '.liftO_bind, ' + ms
+    head = "subst hsnd_eq; subst hg; " + HS('p') + HS('q') + CODE + "have hbr : b ∈ BR := hinr b (by simp [nommCallees]); " + shn + "(try unfold Formalization.Link.callDMSk at he); simp only [calleeRets, " + hrs + "Formalization.Link.liftO_bind] at he; "
     if c: opn = head + SOF('NeedOrd.this') + "simp only [" + ms + "] at he"
     else: opn = head + NEED + SOF('bNed') + ring + "simp only [" + ms + "] at he" + fin
     # (the script has substituted `snd` and the goal by the time a branch ends: their values in the composition's text)
-    unfold = ("refine " + FL + ".armGrow_envM L W hP (fun en e => " + call('e', 'en', '(sndOf cod.nomm)', goal, 'e') + ") ?_; dsimp only; "
+    unfold = ("refine " + FL + ".armGrow_envR L W hP (fun en e => " + call('e', 'en', '(sndOf cod.nomm)', goal, 'e') + ") ?_; dsimp only; "
               "unfold " + FL + ".callDMSk; simp only [" + (ms.replace(rs, rs + gx) if gx else ms) + ", " + FL + ".ite_bindS, bind_assoc, pure_bind]")
     if c:
         # At a cell key the need is the constructor `NeedOrd.this`
@@ -143,8 +162,8 @@ def leaf(g, k, r):
         unfold = (unfold.replace("unfold " + FL + ".callDMSk; simp only [", "unfold " + FL + ".callDMSk; generalize hnt : NeedOrd.this = bn; simp only [")
                   + "; subst hnt; generalize (monoTryCall (Map := TreapMap Hoon.mugF)) = mtc at *")
         assert 'generalize hnt' in unfold
-    alts = [GALT] + ualt + [CSALT] + ([ALLOC] if c else []) + SOFALTS(c) + TAIL
-    note = "# leaf goal `%s`, key kind `%s`%s\n" % ({'D': '%done', 'P': '%pick'}[g], {'n': '~', 'a': 'atom', 'c': 'cell'}[k], (', ring ' + ('present' if r else 'absent')) if k == 'n' else '')
+    alts = ([MINE('true', 'Rets.one', 'mine')] if g in 'DB' and k == 'n' else []) + ([] if (g, k) == ('D', 'n') else [SNEXT('true', 'Rets.one', 'mine', goal)]) + [GALT] + ualt + [CSALT, CRETS(*CRK[k], rt)] + ([] if (g, k) == ('D', 'n') else ['link_lest']) + ([ALLOC] if c else []) + SOFALTS(c) + TAIL
+    note = "# leaf goal `%s`, key kind `%s`%s\n" % ({'D': '%done', 'B': '%done` (the product in parts) `', 'P': '%pick'}[g], {'n': '~', 'a': 'atom', 'c': 'cell'}[k], (', ring ' + ('present' if r else 'absent')) if k == 'n' else '')
     return (note + "'" + T + "@" + tag(g, k, r) + "': dict(like='" + T + "@mono', row='" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key + ", sk)))'),\n"
       "    model='" + FL + ".callDMSk', call=" + repr(CALL) + ",\n"
       "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + gb + "(goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=%d,\n" % ROUNDS +
@@ -154,10 +173,10 @@ def leaf(g, k, r):
       "    hyps=" + HYPS + ",\n"
       '    assume=["' + HCN + '", ' + "'(hbs : BS b)', " + ', '.join(repr(a) for a in assume) + "],\n"
       "    ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']),\n"
-      "    inline=['re'], extra=" + repr(EXTRA + XKEY[k] + xr) + ",\n"
+      "    inline=['re'], extra=" + repr((['mineOf'] if g in 'DB' and k == 'n' else []) + EXTRA + XKEY[k] + xr) + ",\n"
       "    imports=" + repr(IMP) + ",\n"
       "    alts=" + repr(alts) + ",\n"
-      "    use=" + repr(USE) + ",\n"
+      "    use=" + repr((["s6/comp/$/run/$/^0/mine"] if g in "DB" and k == "n" else []) + USE) + ",\n"
       "    pre=" + repr(PRE) + ",\n"
       "    open=" + repr(opn) + "),\n")
 
@@ -176,8 +195,8 @@ def jcall(tg, own, hk):
     return ("exact «s6/comp/$/run/$/^0@" + tg + "».link_continuation lib {byname:" + T + "@" + tg + ''.join(' -' + n for n, v in own) + "} "
             + ''.join('(%s := %s) ' % nv for nv in own) + "ih_p ih_q " + REST + hk)
 def jleaf(g, k, r, ind):
-    goal = JG[g][0]; key = KEYS[k][0]; N = g == 'N'; h0, ht, hb = NDS[N]
-    own = [('goal', goal), ('hg', 'rfl')] + ([('hd', 'hd')] if N else []) + ([('hrn', 'hrn')] if k == 'n' else [])
+    goal = JG['D' if g == 'B' else g][0]; key = KEYS[k][0]; N = g == 'N'; h0, ht, hb = NDS[N]
+    own = [('goal', goal), ('hg', 'rfl')] + ([('hd', 'hd')] if N else []) + ([('hrt', 'hrt'), ('hrn', 'hrn')] if k == 'n' else [])
     if k == 'c':
         rw = "rw [%s.runSM_n2d, %s.callDMS_this (env e0) _ _ p q b k1 k2 %s region %s] at he" % (SK, FL, goal, h0)
         step = "%s.Grow.stepSMn2c %s %s hG" % (FL, ht, hb)
@@ -189,9 +208,15 @@ def jleaf(g, k, r, ind):
     return [ind + '· ' + rw, ind + '  ' + jcall(tag(g, k, r), own, "(fun c' asks hR hP' hG => hk c' asks hR hP' (" + step + "))")]
 def jkeys(g, ind):
     own = {l for l in ns['leaves'](g)}
-    assert own == {(g, 'n', 0), (g, 'n', 1), (g, 'a', 0), (g, 'c', 0)}, own
-    L = [ind + '· rcases key with _ | (a | ⟨k1, k2⟩)', ind + '  · rcases hrn : Ana.Treap.get callm b with _ | u']
-    return L + jleaf(g, 'n', 0, ind + '    ') + jleaf(g, 'n', 1, ind + '    ') + jleaf(g, 'a', 0, ind + '  ') + jleaf(g, 'c', 0, ind + '  ')
+    assert own == {(h, 'n', r) for h in ('DB' if g == 'D' else g) for r in (0, 1)} | {(g, 'a', 0), (g, 'c', 0)}, own
+    RING = 'rcases hrn : Ana.Treap.get callm b with _ | u'; goal = JG[g][0]
+    L = [ind + '· rcases key with _ | (a | ⟨k1, k2⟩)', ind + '  · rcases hrt : (env e0).rets b with _ | rt',
+         ind + '    · exact absurd he (%s.runSM_norets (env e0) snd p q b sk %s region %s hrt _ _)' % (FL, goal, NDS[g == 'N'][0])]
+    if g == 'D':
+        L += [ind + '    · rcases rt with _ | ⟨rp, rq⟩', ind + '      · ' + RING] + jleaf('D', 'n', 0, ind + '        ') + jleaf('D', 'n', 1, ind + '        ')
+        L += [ind + '      · ' + RING] + jleaf('B', 'n', 0, ind + '        ') + jleaf('B', 'n', 1, ind + '        ')
+    else: L += [ind + '    · ' + RING] + jleaf(g, 'n', 0, ind + '      ') + jleaf(g, 'n', 1, ind + '      ')
+    return L + jleaf(g, 'a', 0, ind + '  ') + jleaf(g, 'c', 0, ind + '  ')
 def join(nxt):
     L = [INTRO, 'rcases goal with ⟨zz, oo⟩ | _ | ⟨laz, th⟩'] + jkeys('P', '') + jkeys('D', '')
     if nxt:

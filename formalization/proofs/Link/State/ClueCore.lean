@@ -95,7 +95,8 @@ theorem clueCode : ClueCode libP (pkFr bridge pillPoke) CoreInvariantA where
 /-- **The part `clue`**: on the path that runs, the clue register of each `%hdp`, `%hde` and `%htp` holds a
 value. -/
 theorem cluePass_pill :
-    CluePass Glue.libP (pkFr bridge pillPoke) (ReachI Glue.libP (pkFr bridge pillPoke) Pill.cor) :=
+    CluePass Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt)
+      (ReachI Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt) Pill.cor) :=
   cluePass_of_code Glue.libP coreInvariantA_keep
     (reachI_keeps Glue.libP coreInvariantA_keep (fun _ _ _ _ _ hI hp => coreInvariantA_fast hI hp)
       coreInvariantA_start)

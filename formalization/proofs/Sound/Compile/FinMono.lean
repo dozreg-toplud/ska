@@ -5,15 +5,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (FIN) at `mono` `&`: the code of a function of its whole subject
 
-The finish of the code by subject is `+compile-unary` (Hoon 3502 to 3531): after `+compile-scc-in` for the n-ary
-map, `+run` with `mono` `&` toward `[%done ~]` from the bunt of `line-short` (3526), `+kerf` of the `next` handed
+The finish of the code by subject is `+compile-unary` (Hoon 4063 to 4092): after `+compile-scc-in` for the n-ary
+map, `+run` with `mono` `&` toward `[%done ~]` from the bunt of `line-short` (4087), `+kerf` of the `next` handed
 back (3529), and `+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3531).  No `+coerce-lazy`, no `+bake-need`, no
 `+soft-done`, no pessimized shape: the function takes its subject whole, in one register.
 
 `unaryDone` is that composition, of models that exist: `runModel true` (a `liftS` of `runLCHR`), `kerfS` (the
 model of `+kerf` that reads `sofp.gen`, as the Hoon does), `toStraightF`.
 
-No soft call is opened at `mono` `&`: of the three sites of `+soft-new`, Hoon 4143 and 4155 are behind `?.  mono`,
+No soft call is opened at `mono` `&`: of the three sites of `+soft-new`, Hoon 4732 and 4749 are behind `?.  mono`,
 and 4423 is behind 4397 (`mono` with no known product: the trap is pushed as it is) and, with a known product,
 behind `+sound` of the need `[%none ~]`, which is `&`.  The model agrees by construction (`liftS`).
 
@@ -32,7 +32,7 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
-/-- **The finish of the code by subject** (`+compile-unary`, Hoon 3519 to 3532): `+run` with `mono` `&` toward `%done`
+/-- **The finish of the code by subject** (`+compile-unary`, Hoon 4080 to 4093): `+run` with `mono` `&` toward `%done`
 from `gen0`, `+kerf`, `+to-straight` of the need `[%this sub]` at the block of `+kerf`.  Read against the Hoon (see
 the head of the file). -/
 def unaryDone (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Option (Straight TM) :=
@@ -40,11 +40,13 @@ def unaryDone (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Op
     (kerfS nex s1).bind fun ((o, sub), s2) => toStraightF s2.g.cond s2.g.blocks (Need.this sub) o
 
 /-- **(FIN) at `mono` `&`, the oracle by fuel.**  `FinMono` with `OracleAt O code need fuel 0`: the code by subject
-has no fall (`slackOf true` = 0). -/
-def FinMonoAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) : Prop :=
+has no fall (`slackOf true` = 0).  The second hypothesis on the oracle is `OracleRetsAt O gul rets`, as in `FinAt`
+(`Fin.lean`): the code takes the product of a callee apart by the shape the table `rets` gives the callee. -/
+def FinMonoAt (need : Bell → Option NeedOrd) (rets : Bell → Option Rets) (code : Bell → Option Nomm) (nm : Nomm)
+    (str : Straight TM) (gul : Noun := A 0) : Prop :=
   str.need = NeedOrd.this ∧
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat),
-    OracleAt (gul := gul) O code need fuel 0 → Fits (gul := gul) code nm subj →
+    OracleAt (gul := gul) O code need fuel 0 → OracleRetsAt O gul rets → Fits (gul := gul) code nm subj →
     (nommF libT gul code fuel trace subj nm).isSome = true →
     blur ((execEntry libT O st str [subj] trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
 
@@ -129,7 +131,7 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
       have hfr : (World.enter O st trace).frames = [] := rfl
       have e2 : RunS (gul := gul) ⟨O, st, HoonMap.put HoonMap.empty sub (some subj), [], trace⟩ s2 (jmp0 o) [] =
           RunS (gul := gul) (World.enter O st trace) s2 (jmp0 o) [⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩] := by
-        refine RunS_prep2 (s := s2) (s' := s2) hok2 (Stable.true _) (fun _ => [])
+        refine RunS_prep2 (s := s2) (s' := s2) hok2 (Stable.true _) (fun _ => []) (fun _ => rfl)
           (fun x => by cases HoonMap.get (unpM s2.g) x <;> rfl) rfl rfl (fun _ _ => rfl) (fun _ _ _ => rfl) o hK.blk
           (get_soft_of_softFree hsf2 o) (World.enter O st trace) (HoonMap.put HoonMap.empty sub (some subj))
           [⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩] []
@@ -152,7 +154,7 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
             rw [hfr, List.append_nil]
             exact filter_cons_eq (⟨o, ⟨Need.this sub, HoonSet.empty⟩, subj, whole⟩ : Req) []
           rw [hf, fills_cons, fillReq_this]
-          exact ⟨_, _, rfl, rfl, Agree.refl _ _, trivial⟩
+          exact ⟨_, _, rfl, runOps_nil _ _ _ _ _, Agree.refl _ _, trivial⟩
       -- the law of `+kerf`
       have e3 := hK.run (World.enter O st trace) subj whole []
         ⟨fun k x hk' => (by
@@ -173,14 +175,14 @@ theorem fin_mono_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 (`all_lawRUN_H_done`), the law of `+kerf` (`kerf_lawS`) and (STRAIGHT) (`straight_law_of`). -/
 theorem fin_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {str : Straight TM}
-    (h : unaryDone env snd nm = some str) : FinMonoAt (gul := gul) env.need code nm str := by
+    (h : unaryDone env snd nm = some str) : FinMonoAt (gul := gul) env.need env.rets code nm str := by
   obtain ⟨nex, s1, hr, hsf1, hneed, hopen⟩ := fin_mono_open (gul := gul) env snd code nm hc hen h
   refine ⟨hneed, ?_⟩
-  intro σ O st trace subj fuel hO hF hs
+  intro σ O st trace subj fuel hO hR hF hs
   -- (RUN) at `mono` `&`
   obtain ⟨f', hrun⟩ := all_lawRUN_H_done (gul := gul) env snd code nm hc hen (GenSf.ofGen gen0) s1 [] nex hr stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩ hsf1
-    (World.enter O st trace) subj fuel whole rfl hO hF hs
+    (World.enter O st trace) subj fuel whole rfl hO hR hF hs
   have hrun' : blur (Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
       blur (nommF libT gul code fuel trace subj nm) := by
     unfold Eqn.holdsIn at hrun

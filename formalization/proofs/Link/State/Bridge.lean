@@ -13,14 +13,14 @@ Hoon's treaps), `H := Unit` (`jets-hot` is `~`: `%jets` is not issued).
 **The encoding is the mold's.**  A compiler's inner core is `[bat2 bat6 state-0 lib]`, the state at axis 14.
 
 * `state-0` `[%0 =long-ska jets-hot=jets-comp cache=comp-cache]`: `stNoun`.
-* `long-ska` (Hoon 804) `[jets memo code calls vars seek]`: `longNoun`, with
+* `long-ska` (Hoon 804) `[jets memo code calls vars held seek]`: `longNoun`, with
   `jets = [root core batt arms pend cole=[call back]]`: `jetsNoun`.  `root`, `core`, `batt`, `arms` are the nouns
   of the model's registrations; `pend` is a frame slot (a parameter of the encoder); `call` is the model's
   `cole`; `back` is the frame slot written as the inverse jug of `call` (`Jug.backNoun`).
   `code` is `(map bell [nomm pure total])`: the nomm and the flags of the model's code entries (`codeNoun`);
-  `calls` and `seek` are the other two fields of the model's code entries, one map each; `memo` and `vars` are
-  the model's.
-* `comp-cache` (Hoon 3131) `[nary mono sccs inl sure]`: `cacheNoun`.
+  `calls` and `seek` are the other two fields of the model's code entries, one map each; `memo`, `vars` and
+  `held` are the model's (`held` is `(map bell [hel=cape fre=cape])`, an entry by `heldNoun`).
+* `comp-cache` (Hoon 3342) `[nary mono sccs rets inl sure]`: `cacheNoun`.
 
 **`stNoun` is injective on states with `OkX`** (`stNoun_inj`): the state and the `pend` slot are read off the
 noun.  **`dec cr`** is the state `st` with `OkX` such that `cr` is `[b2 b6 (stNoun st pend) lib]` for a `pend`
@@ -57,6 +57,10 @@ open Formalization.Link.State Formalization.SkaModel.Jug
 theorem flag_inj {a b : Bool} (h : flag a = flag b) : a = b := by
   cases a <;> cases b <;> first | rfl | (simp [flag] at h)
 
+theorem heldNoun_inj (a b : Cape × Cape) (h : heldNoun a = heldNoun b) : a = b := by
+  simp only [heldNoun, Noun.cell.injEq] at h
+  exact Prod.ext (Cape.toNoun_inj _ _ h.1) (Cape.toNoun_inj _ _ h.2)
+
 /-- The code table from its three nouns: the nomm and the flags of an entry from `code`, its `calls` and `seek` from
 the other two maps. -/
 theorem code_inj {c c' : FinMap Bell (VarEntry FinMap)}
@@ -83,11 +87,13 @@ theorem code_inj {c c' : FinMap Bell (VarEntry FinMap)}
 /-- **The noun of the state is injective on states with `OkX`**: the state and the `pend` slot are read off it. -/
 theorem stNoun_inj {a b : SX} {pa pb : Noun} (ha : OkX a) (hb : OkX b) (h : stNoun a pa = stNoun b pb) :
     a = b ∧ pa = pb := by
-  obtain ⟨⟨am, ac, av⟩, ⟨⟨ar, aco, ab, aa, an⟩, acl⟩, ah, ⟨amo, ana, asc, ⟨asu, ain⟩⟩⟩ := a
-  obtain ⟨⟨bm, bc, bv⟩, ⟨⟨br, bco, bb, ba, bn⟩, bcl⟩, bh, ⟨bmo, bna, bsc, ⟨bsu, bin⟩⟩⟩ := b
+  obtain ⟨⟨am, ac, av⟩, ⟨⟨ar, aco, ab, aa, an⟩, acl, ahd⟩, ah, ⟨amo, ana, asc, ⟨asu, ain, art⟩⟩⟩ := a
+  obtain ⟨⟨bm, bc, bv⟩, ⟨⟨br, bco, bb, ba, bn⟩, bcl, bhd⟩, bh, ⟨bmo, bna, bsc, ⟨bsu, bin, brt⟩⟩⟩ := b
   simp only [stNoun, longNoun, jetsNoun, cacheNoun, Noun.cell.injEq] at h
-  obtain ⟨-, ⟨⟨hroot, hcore, hbatt, harms, hpend, hcole, -⟩, hm, hc1, hc2, hv, hc3⟩, -, hna, hmo, hsc, hin,
-    hsu⟩ := h
+  obtain ⟨-, ⟨⟨hroot, hcore, hbatt, harms, hpend, hcole, -⟩, hm, hc1, hc2, hv, hheld, hc3⟩, -, hna, hmo, hsc, hrt,
+    hin, hsu⟩ := h
+  have ehd : ahd = bhd := toNoun_inj' heldNoun_inj hheld
+  have ert : art = brt := toNoun_inj' (fun _ _ e => Dec.rets_inj e) hrt
   have ecode : ac = bc := code_inj hc1 hc2 hc3
   subst ecode
   have ecole : acl = bcl := toNoun_inj' Ring.toNoun_inj hcole
@@ -103,7 +109,7 @@ theorem stNoun_inj {a b : SX} {pa pb : Noun} (ha : OkX a) (hb : OkX b) (h : stNo
   have ecore : aco = bco := toNoun_inj' (fun _ _ e => setNoun_inj e) hcore
   have ebatt : ab = bb := toNoun_inj' (fun _ _ e => setNoun_inj e) hbatt
   have earms : aa = ba := toNoun_inj' (fun _ _ e => setNoun_inj e) harms
-  subst ecole em ev ena emo esc ein esu en eroot ecore ebatt earms
+  subst ecole em ev ena emo esc ein esu en eroot ecore ebatt earms ehd ert
   exact ⟨rfl, hpend⟩
 
 /-! ## The bridge -/
@@ -178,10 +184,11 @@ def corB2 : Noun := match cor with | Noun.cell h _ => h | Noun.atom _ => A 0
 def corB6 : Noun := match cor with | Noun.cell _ (Noun.cell h _) => h | _ => A 0
 def corLib : Noun := match cor with | Noun.cell _ (Noun.cell _ (Noun.cell _ t)) => t | _ => A 0
 
-/-- The bunt `state-0`: `[%0 [[~ ~ ~ ~ ~ ~ ~] ~ ~ ~ ~ ~] ~ ~ ~ ~ ~ ~]`. -/
+/-- The bunt `state-0`: `[%0 [[~ ~ ~ ~ ~ ~ ~] ~ ~ ~ ~ ~ ~] ~ ~ ~ ~ ~ ~ ~]`. -/
 def bunt0 : Noun :=
   C (A 0) (C (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))
-    (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))
+    (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))
+    (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))
 
 /-- **The pill's `cor` around its state**: axis 14 is the bunt `state-0`. -/
 theorem cor_parts : cor = C corB2 (C corB6 (C bunt0 corLib)) := by

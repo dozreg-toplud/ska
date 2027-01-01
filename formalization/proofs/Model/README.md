@@ -8,7 +8,7 @@ It holds definitions and almost no proofs.
 ## 1. What is here
 
 1. A Lean type for each Hoon type and a Lean function for each arm. For example `Need` is written after
-   `+$  need` and `fromSure` after `+from-sure` (line 6454), both in `Ska/CompModel.lean`.
+   `+$  need` and `fromSure` after `+from-sure` (line 7226), both in `Ska/CompModel.lean`.
 2. The main definition is the Lean function of `$` of `+run`. It is `runLCS2` (`Ska/SccLoopSoft2.lean`) for
    `mono` `|` and `runLCHR` for `mono` `&`.
 3. None of these functions is trusted. `proofs/Link` proves of each that the pill's Nock of the arm computes
@@ -24,7 +24,7 @@ It holds definitions and almost no proofs.
    the Hoon. A Lean function that returned where the Hoon crashes would have a false link.
 3. **`gen` is threaded as a state.** An arm of `+comp` that returns `[x gen]` is a function from a state to a
    value and a new state, or to `none`. Lean's `do` notation writes it step by step as `=^` does. For
-   example `+emit` (line 6447) is `=^  o  gen  oo` and then `[o (emir o blob)]`. Its Lean function is
+   example `+emit` (line 7219) is `=^  o  gen  oo` and then `[o (emir o blob)]`. Its Lean function is
    `let o ← oo`, `emir o b`, `pure o`.
 4. **Atoms of every aura are natural numbers.** A register `@uvre`, a label `@uwoo` and an identifier `@uxid`
    are plain numbers.
@@ -47,12 +47,16 @@ It holds definitions and almost no proofs.
 | `need`, `sure`, `gen`, the small arms of `+comp` | `Ska/CompModel.lean` |
 | lazy needs, `+copy`, `+split`, `+into`, `+kerf`, `+mede`, `+past` | `Ska/CompLazy*.lean`, `Ska/MedeSpec.lean` |
 | `$` of `+run` | `Ska/SccLoopSoft*.lean` (`mono` `\|`), `Ska/CompRunLC*.lean` (`mono` `&`), `Ska/CompCall.lean` (what the case `%2` reads) |
+| the shape of a product: `rets`, `form`, `+form-of`, `+rets-scc` | `Ska/Rets.lean` |
+| a product in parts in the code: `+callee-rets`, `+spread`, `+whole-of`, `+conv`, `+soft-back`, the goal `%done` | `Ska/CompRets.lean`, `Ska/RtlBehind.lean` (where a `%rtl` may stand) |
 | soft calls, `+soft-emit`, `+soft-done` | `Ska/CollapseSpecSoft.lean`, `Ska/SccLoopSoftTry.lean`, `Ska/SccLoopSoftFin.lean` |
 | `+run-shape`, `+meet-sure` | `Ska/RunShape.lean`, `Ska/ShapeCollapse.lean` |
-| `member` and `finish` of `+compile-scc-in` and their arms | `Ska/Member*.lean`, `Ska/BakeNeed.lean`, `Ska/CoerceLazy.lean`, `Ska/CoerceSoft*.lean`, `Ska/ToStraight.lean` |
+| the `$lore` of a subject, `+msg-need-ord` with it, `+full-ord`, `+held-out` | `Ska/Lore.lean`, `Ska/ShapeCollapse.lean` |
+| `member` and `finish` of `+compile-scc-in` and their arms | `Ska/Member*.lean`, `Ska/BakeNeed.lean`, `Ska/CoerceLazy.lean` (with `+whole-pre`), `Ska/CoerceSoft*.lean`, `Ska/ToStraight.lean` |
 | `+mink` with a fuel, one op of compiled code as `+eval-pole` runs it | `Ska/Mink.lean`, `Ska/Interp.lean` |
 | `+by` and `+in` on nouns and as treaps, `+mug`, `+peg` | `Hoon/` |
 | the analysis (`fol-loop`, `+analyze`, `+know`, `+tarjan`) | `proofs/Sound/Analysis` |
+| what a caller holds (`+heft`, `+heft-konst`, `+heft-sites`, `+cut-held`, `+held-graph`), the write of `held.lon` | `proofs/Sound/Analysis/HeldGraph.lean`, `HeldPoke.lean` |
 | the sweeps and the final pass of `+compile-scc-in` | `proofs/Sound/Compile/FinEnvDef.lean` |
 | `+optimize` and its passes | `proofs/Sound/Optimizer` |
 | `+poke`, `+scc-of`, `+compiled-mono`, `+compiled-nary` | `proofs/Total` |

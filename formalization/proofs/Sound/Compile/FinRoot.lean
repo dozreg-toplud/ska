@@ -11,7 +11,7 @@ The contract asks of the code of a `%full` poke `[u f]` a bell whose sock the su
 `f`.  Both are theorems of the scan here, at the bell of the `%ir`:
 
 
-* `scanArmX_root`: the scan is entered at the root `[[& u] f]` (Hoon 1885), so the root bell that it returns has
+* `scanArmX_root`: the scan is entered at the root `[[& u] f]` (Hoon 2064), so the root bell that it returns has
   the formula `f` (by computation) and a sock that `u` fits (`skaPoke_root_fits`: the bake only forgets);
 
 * `armsI_jetRoot`: the instance of the final theorem has no jetted root. -/
@@ -41,7 +41,7 @@ theorem scanArmX_root {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
   replace h := scanArmX_some h
   unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
+  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, held, h5, rfl⟩ := h
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
   obtain ⟨code, hpi, -⟩ := hB.ghost
   unfold skaPokeB at hk

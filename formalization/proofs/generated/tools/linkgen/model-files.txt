@@ -31,6 +31,7 @@ proofs/Model/Ska/CompLazyArms.lean
 proofs/Model/Ska/CompLazyRun.lean
 proofs/Model/Ska/CompLeap.lean
 proofs/Model/Ska/CompModel.lean
+proofs/Model/Ska/CompRets.lean
 proofs/Model/Ska/CompRingCall.lean
 proofs/Model/Ska/CompRingRunH.lean
 proofs/Model/Ska/CompRunLC.lean
@@ -43,6 +44,7 @@ proofs/Model/Ska/Contract.lean
 proofs/Model/Ska/FolLoop.lean
 proofs/Model/Ska/FuelSame.lean
 proofs/Model/Ska/Interp.lean
+proofs/Model/Ska/Lore.lean
 proofs/Model/Ska/MedeSpec.lean
 proofs/Model/Ska/Member.lean
 proofs/Model/Ska/MemberSweep.lean
@@ -52,6 +54,8 @@ proofs/Model/Ska/NommSem.lean
 proofs/Model/Ska/Opt.lean
 proofs/Model/Ska/OptAliasField.lean
 proofs/Model/Ska/RawInvCLSpec.lean
+proofs/Model/Ska/Rets.lean
+proofs/Model/Ska/RtlBehind.lean
 proofs/Model/Ska/RunShape.lean
 proofs/Model/Ska/SccLoopSoft.lean
 proofs/Model/Ska/SccLoopSoft2.lean
@@ -664,6 +668,10 @@ proofs/Total/WalkGivesOptimizerInput.lean
 proofs/Sound/Compile/Fin.lean
 proofs/Sound/Compile/FinAdapt.lean
 proofs/Sound/Analysis/AnnotWith.lean
+proofs/Sound/Analysis/HeldGraph.lean
+proofs/Sound/Analysis/HeldHalt.lean
+proofs/Sound/Analysis/HeldPoke.lean
+proofs/Sound/Analysis/HeldPokeRet.lean
 proofs/Sound/Compile/FinAnnotS.lean
 proofs/Sound/Compile/FinAskCong.lean
 proofs/Sound/Compile/FinBake.lean
@@ -770,7 +778,6 @@ proofs/Sound/Compile/FinShapeLook.lean
 proofs/Sound/Compile/FinShapeLoop.lean
 proofs/Sound/Compile/FinShapeMean.lean
 proofs/Sound/Compile/FinShapeMove.lean
-proofs/Sound/Compile/FinShapeMsg.lean
 proofs/Sound/Compile/FinShapeOwn.lean
 proofs/Sound/Compile/FinShapeRun.lean
 proofs/Sound/Compile/FinShapeRunCong.lean

@@ -468,15 +468,15 @@ end
 
 /-- **The collapsed shape is above every sure need of the lazy need and answers its looks**: the clauses C1 and
 C2 of `cover_of`, for the sure need of the `next` and of every entry, from (NORM) and (LOOK0). -/
-theorem shapeCol_cover {S : Type} [HoonSet S] {laz : Lazy S} {less : Cape} {P : NeedOrd}
+theorem shapeCol_cover {S : Type} [HoonSet S] {laz : Lazy S} {less : Lore} {P : NeedOrd}
     (hn : NormO (needToOrd laz.sure.ned)) (hl : 0 ∉ HoonSet.toList laz.sure.lok)
     (he : ∀ e ∈ laz.ents, NormO (needToOrd e.sure.ned) ∧ 0 ∉ HoonSet.toList e.sure.lok)
     (h : shapeColT laz less = some P) :
     ∀ sur : Sure S, (sur = laz.sure ∨ ∃ e ∈ laz.ents, sur = e.sure) →
       LeO (needToOrd sur.ned) P ∧
-        ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less = false → InO P a := by
+        ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less.les = false → InO P a := by
   obtain ⟨t1, h1, a1⟩ := l2i_ok hn hl he
-  obtain ⟨t2, h2, a2⟩ := i12_ok less t1 a1
+  obtain ⟨t2, h2, a2⟩ := i12_ok less.les t1 a1
   unfold shapeColT shapeCol at h
   rw [h1] at h
   simp only [Option.bind_some, h2] at h
@@ -506,9 +506,9 @@ theorem shapeCol_cover {S : Type} [HoonSet S] {laz : Lazy S} {less : Cape} {P : 
       -- one entry, as a `WayEnt`, to the product
       have key : ∀ e : WayEnt S, anyN1 (EntIn e) t1 →
           LeO e.2.1 (laxOut true o) ∧
-            ∀ a ∈ HoonSet.toList e.2.2, a ≠ 0 → axeInCape a less = false → InO (laxOut true o) a := by
+            ∀ a ∈ HoonSet.toList e.2.2, a ≠ 0 → axeInCape a less.les = false → InO (laxOut true o) a := by
         intro e hq
-        obtain ⟨s, hs, as⟩ := anyI_ex t2 (i12_cover less e t1 t2 a1 h2 hq)
+        obtain ⟨s, hs, as⟩ := anyI_ex t2 (i12_cover less.les e t1 t2 a1 h2 hq)
         have hso : LeO s (laxOut true o) := leO_laxOut o s no (co s as)
         exact ⟨leO_trans hs.1 hso, fun a ha ha0 hac => inO_mono _ _ _ (hs.2 a ha ha0 hac) hso⟩
       intro sur hsur

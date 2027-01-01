@@ -21,6 +21,8 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 1. The states of the compile -/
 
 /-- The states of `memberDone` for the bell `b` and the nomm `nm`, the straight `str` made at `pes`. -/
@@ -28,6 +30,8 @@ structure MemberSteps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
     (str : Straight TM) where
   cape : Cape
   dat : Noun
+  hel : Cape
+  fre : Cape
   nex : NextL LS
   s1 : GenSf TM
   nedF : Need
@@ -38,19 +42,19 @@ structure MemberSteps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bel
   g4 : Gen TM
   less : b.less = Sock.mk cape dat
   run : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)
-  col : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2)
+  col : collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2)
   bake : bakeNeed nedF b.less = some bak
   coerce : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3)
-  done : softDone softEmit TreapMap.tap s3 = some g3
+  done : softDone (softEmit env.mine) TreapMap.tap s3 = some g3
   imm : addOps nex.th.there (bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4)
-  fin : finPes env.ring (pes.map fun np => (b, np)) bak.1 nex.th.there g4 = some str
+  fin : finPes env.ring env.mine (pes.map fun np => (b, np)) bak.1 nex.th.there g4 = some str
 
 theorem collapseShapeS_eq {nex : NextL LS} {cape : Cape} {g g2 : Gen TM} {nedF : Need} {laz : Lazy LS} {o : Nat}
-    (h : collapseShapeS nex cape g = some ((nedF, laz, o), g2)) : laz = nex.laz ∧ o = nex.th.there := by
+    (h : collapseShapeS nex ⟨cape, hel⟩ fre g = some ((nedF, laz, o), g2)) : laz = nex.laz ∧ o = nex.th.there := by
   unfold collapseShapeS at h
   split at h
   · cases h
-  · cases hs : shapeColT nex.laz cape with
+  · cases hs : shapeColH nex.laz ⟨cape, hel⟩ fre with
     | none => rw [hs] at h; cases h
     | some ord =>
       rw [hs] at h
@@ -61,9 +65,9 @@ theorem collapseShapeS_eq {nex : NextL LS} {cape : Cape} {g g2 : Gen TM} {nedF :
         exact ⟨h.1.2.1.symm, h.1.2.2.symm⟩
 
 theorem memberRes_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
-    {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
+    {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) hel fre = some (r, st)) :
     ∃ nex s1 g2, runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
-      collapseShapeS nex cape s1.g = some ((r.nedFinal, nex.laz, nex.th.there), g2) ∧
+      collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((r.nedFinal, nex.laz, nex.th.there), g2) ∧
       bakeNeed r.nedFinal (Sock.mk cape dat) = some r.bak ∧ r.laz = nex.laz ∧ r.o = nex.th.there ∧
       st = { s1 with g := g2 } := by
   simp only [memberRes] at h
@@ -73,7 +77,7 @@ theorem memberRes_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     obtain ⟨nex, s1⟩ := x
     rw [hr] at h
     simp only [Option.bind_some] at h
-    cases hc : collapseShapeS nex cape s1.g with
+    cases hc : collapseShapeS nex ⟨cape, hel⟩ fre s1.g with
     | none => rw [hc] at h; cases h
     | some y =>
       obtain ⟨⟨nedF, laz, o⟩, g2⟩ := y
@@ -96,11 +100,11 @@ theorem memberRes_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
           exact ⟨nex, s1, g2, rfl, hc, hb, rfl, rfl, rfl⟩
 
 theorem finishS_steps {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r : MemRes LS} {pes : Option NeedOrd}
-    {st : GenSf TM} {str : Straight TM} (h : finishS ring TreapMap.tap b cape r pes st = some str) :
+    {st : GenSf TM} {str : Straight TM} (h : finishS ring mine TreapMap.tap b cape r pes st = some str) :
     ∃ s3 g3 g4, coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) ∧
-      softDone softEmit TreapMap.tap s3 = some g3 ∧
+      softDone (softEmit mine) TreapMap.tap s3 = some g3 ∧
       addOps r.o (r.bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4) ∧
-      finPes ring (pes.map fun np => (b, np)) r.bak.1 r.o g4 = some str := by
+      finPes ring mine (pes.map fun np => (b, np)) r.bak.1 r.o g4 = some str := by
   unfold finishS at h
   cases hc : coerceLazyLS r.nedFinal cape r.o r.laz st with
   | none => rw [hc] at h; cases h
@@ -108,7 +112,7 @@ theorem finishS_steps {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r 
     obtain ⟨u, s3⟩ := x
     rw [hc] at h
     simp only [Option.bind_some] at h
-    cases hd : softDone softEmit TreapMap.tap s3 with
+    cases hd : softDone (softEmit mine) TreapMap.tap s3 with
     | none => rw [hd] at h; cases h
     | some g3 =>
       rw [hd] at h
@@ -128,30 +132,30 @@ theorem finishS_steps {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r 
 /-- **A compile that returns has its states**: at `pes` `~` when the shape is not pessimized. -/
 theorem memberDone_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
-    (h : memberDone env snd b nm keep was prev topB = some out) :
+    (h : memberDone env snd b nm hel fre keep was prev topB = some out) :
     ∃ pes, Nonempty (MemberSteps env snd b nm pes out.str) := by
   unfold memberDone at h
   split at h
   · cases h
   · rename_i cape dat hless
     rw [hless] at h
-    cases hm : memberRes env snd nm (Sock.mk cape dat) with
+    cases hm : memberRes env snd nm (Sock.mk cape dat) hel fre with
     | none => rw [hm] at h; cases h
     | some x =>
       obtain ⟨r, st⟩ := x
       rw [hm] at h
       simp only [Option.bind_some] at h
       obtain ⟨nex, s1, g2, hrun, hcol, hbak, hlaz, ho, hst⟩ := memberRes_steps hm
-      have key : ∀ pes str, finishS env.ring TreapMap.tap b cape r pes st = some str →
+      have key : ∀ pes str, finishS env.ring env.mine TreapMap.tap b cape r pes st = some str →
           Nonempty (MemberSteps env snd b nm pes str) := by
         intro pes str hf
         obtain ⟨s3, g3, g4, hco, hsd, himm, hfin⟩ := finishS_steps hf
         rw [hlaz, ho, hst] at hco
         rw [ho] at himm hfin
-        exact ⟨⟨cape, dat, nex, s1, r.nedFinal, g2, r.bak, s3, g3, g4, hless, hrun, hcol, hless ▸ hbak, hco, hsd,
+        exact ⟨⟨cape, dat, hel, fre, nex, s1, r.nedFinal, g2, r.bak, s3, g3, g4, hless, hrun, hcol, hless ▸ hbak, hco, hsd,
           himm, hfin⟩⟩
       split at h
-      · cases hf : finishS env.ring TreapMap.tap b cape r Option.none st with
+      · cases hf : finishS env.ring env.mine TreapMap.tap b cape r Option.none st with
         | none => rw [hf] at h; cases h
         | some str =>
           rw [hf] at h
@@ -159,12 +163,12 @@ theorem memberDone_steps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
           subst h
           exact ⟨Option.none, key _ _ hf⟩
       · rename_i p
-        cases hk : msgOrdKept r.needNew p cape with
+        cases hk : (msgOrdKept r.needNew p ⟨cape, hel⟩).bind fun k => heldOut k fre with
         | none => rw [hk] at h; cases h
         | some np =>
           rw [hk] at h
           simp only [Option.bind_some] at h
-          cases hf : finishS env.ring TreapMap.tap b cape r (if np = r.needNew then Option.none else some np) st with
+          cases hf : finishS env.ring env.mine TreapMap.tap b cape r (if np = r.needNew then Option.none else some np) st with
           | none => rw [hf] at h; cases h
           | some str =>
             rw [hf] at h
@@ -221,10 +225,11 @@ theorem okS_enter (O : Oracle σ) (st : σ) (trace : Trace) :
   rfl
 
 /-- With no request and no other frame, `Run` of a state that `+soft-done` closes is the block code of the closed
-state. -/
+state (`Run` and `+soft-done` at the same shape `mine` of the function). -/
 theorem run_closed (O : Oracle σ) (st : σ) (m : Regs) (trace : Trace) (s : GenSf TM) (g : Gen TM) (t : Jmp)
-    (h : softDone softEmit TreapMap.tap s = some g) :
-    Run (gul := gul) ⟨O, st, m, [], trace⟩ s t [] = (runFrom O (unpM g) [] gul st m trace t).map (·.1) := by
+    (h : softDone (softEmit mine) TreapMap.tap s = some g) :
+    Run (gul := gul) (mine := mine) ⟨O, st, m, [], trace⟩ s t [] =
+      (runFrom O (unpM g) [] gul st m trace t).map (·.1) := by
   simp [Run, softRecord, h]
 
 end Formalization.SkaModel.RunSpec

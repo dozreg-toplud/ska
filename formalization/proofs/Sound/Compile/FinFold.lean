@@ -145,6 +145,7 @@ theorem rwOp : ∀ p : Pole, RwOK Inv Agr (rewriteOp rr p) (fun F p' => p' = ren
   | Pole.csl a s d => rw2 hrr (fun x y => Pole.csl a x y) s d
   | Pole.csf a s d n => rw2 hrr (fun x y => Pole.csf a x y n) s d
   | Pole.csm a s d k => rw2 hrr (fun x y => Pole.csm a x y k) s d
+  | Pole.rtl i d => rw1 hrr (fun a => Pole.rtl i a) d
 
 theorem rwBody (body : List Pole) :
     RwOK Inv Agr (rewriteBody rr body) (fun F ys => ys = body.map (renPole (F ∘ pre))) :=
@@ -206,6 +207,16 @@ theorem rwFin (bs : TM Blob) : ∀ fin : Termin,
   | Termin.jsp a s => RwOK.bind (hrr s) fun s1 => RwOK.pure _ fun F e => by rw [e]; rfl
   | Termin.jsf a s n => RwOK.bind (hrr s) fun s1 => RwOK.pure _ fun F e => by rw [e]; rfl
   | Termin.don s => RwOK.bind (hrr s) fun s1 => RwOK.pure _ fun F e => by rw [e]; rfl
+  | Termin.dox v n =>
+    RwOK.bind (rwPar hrr v) fun v1 => by
+      by_cases hv : v1 = []
+      · simp only [ite_eq_left hv]
+        exact (RwOK.lift _).mono fun F y e => by cases e
+      · simp only [ite_eq_right hv]
+        exact RwOK.pure _ fun F e => by
+          cases v with
+          | nil => exact absurd e hv
+          | cons r v => rw [e]; rfl
   | Termin.bom Option.none => RwOK.pure _ fun _ => rfl
   | Termin.bom (some x) =>
     RwOK.bind (RwOK.lift _) fun j => RwOK.pure _ fun F e => by simp only [chaseFin, e, Option.bind_some]

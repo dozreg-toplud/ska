@@ -6,13 +6,13 @@ import proofs.Link.Analysis.AnaRestSccsM
 
 `Link.SkaPokeBakingLink` (`SkaPokeLink.lean`) is the one-way link of the baking half `spRest` of `+ska-poke` against the
 model's scan `scanX`.  Its parts (`AnaRest.lean`, `spRest_of_parts`): `BakeLinkAt` (pushes 0 to 6, `bakeLinkAt` of `AnaBakeFinal.lean`),
-`NewCodeLinkAt` (push 7, `newCodeLinkAt`), `LoopLinkAt` (pushes 8 and 9, `loopLinkAt`), `TailLinkAt`
-(pushes 10 to 13 and the end, `tailLinkAt`).  Here they are put together:
+`HeldsLinkAt` (push 7, `heldsLinkAt`), `NewCodeLinkAt` (push 8, `newCodeLinkAt`), `LoopLinkAt` (pushes 9 and 10,
+`loopLinkAt`), `TailLinkAt` (pushes 11 to 15 and the end, `tailLinkAt`).  Here they are put together:
 
 * `mem_newPairs_flop`, **`gas_flop`**: the jug of the new registrations is the same from `new.regs` and from its
   flop (the pill builds `new-cores` from `new.regs`; the model's `pendFull` reads the product `(flop new.regs)`);
-* **`spRest_core`**: `spRest` on its subject, from `BakeLinkAt` and the model's `bakeGraph`, `newSccs`, `sccLoop`
-  and `coleUpdate` returning;
+* **`spRest_core`**: `spRest` on its subject, from `BakeLinkAt` and the model's `bakeGraph`, `heldGraph`, `newSccs`,
+  `sccLoop` and `coleUpdate` returning;
 * `BakeGraphLink`: the statement of the theorem `bakeLinkAt` (`AnaBakeFinal.lean`), with the environment of
   `+bake-graph` of the scan as `pokeE` (`bakeE` of that file).  `bakeGraphLink` of `SkaPokeLinkProved.lean` proves it;
 * **`Link.skaPokeBakingLink_of_bakeGraphLink : Link.BakeGraphLink → Link.SkaPokeBakingLink`**: the scan `scanX` unfolded into its four results, the
@@ -119,22 +119,23 @@ theorem codeNoun_setFlags {G : FlagTab} {code : FinMap Bell (VarEntry FinMap)} {
 
 /-! ## `spRest` from its parts, on the model's results -/
 
-/-- **`spRest` on its subject**, from `BakeLinkAt` and the model's results: the bake `bg`, the list `sccs` of
+/-- **`spRest` on its subject**, from `BakeLinkAt` and the model's results: the bake `bg`, the product `helds` of `+held-graph`, the list `sccs` of
 `+tarjan`, the flags `G` of the SCC loop and the rings `cole'` of `+ska-cole-update`. -/
 theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : FinMap Bell Ring)
     (G : FlagTab) (code : FinMap Bell (VarEntry FinMap))
     (vars : FinMap Bell (FinMap Bell Unit)) (gr1 : Callgraph FinMap)
     (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs)
     (E : BEnv FinMap) (m : Nat) (bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit))
-    (sccs : List (FinMap Bell Unit))
+    (sccs : List (FinMap Bell Unit)) (nh : Nat) (helds held : FinMap Bell (Cape × Cape))
     (hj : JugOK pend)
     (hcole : ∀ b g, Treap.get cole b = some g → ∃ e, Treap.get code b = some e)
     (hbg : bakeGraph E m = some bg)
     (hB : BakeLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun
       (C pend (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole)))
       (codeNoun (tabFlags (flagsOf code)) code) (code.toNoun fun e => FinMap.setNoun e.calls)
-      (vars.toNoun FinMap.setNoun) (code.toNoun fun e => e.seek.toNoun) (A 0)
+      (vars.toNoun FinMap.setNoun) (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (A 0)
       (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) E m)
+    (hh : Held.heldGraph ⟨ra.2.2.2.1.less, root.2⟩ bg.1 nh = some helds)
     (hs : newSccs (newCode code bg.1) = some sccs)
     (hl : sccLoop (realOf (addCode code (newCode code bg.1))) (flagsOf code) (sccs.map rapKeys) = some G)
     (hc : coleUpdate (XN.core ra.2.2.2.2) (XN.arms ra.2.2.2.2) (fun _ _ => false)
@@ -142,7 +143,7 @@ theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : Fin
     nock (srS0 root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun
         (C pend (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole)))
         (codeNoun (tabFlags (flagsOf code)) code) (code.toNoun fun e => FinMap.setNoun e.calls)
-        (vars.toNoun FinMap.setNoun) (code.toNoun fun e => e.seek.toNoun) (A 0)
+        (vars.toNoun FinMap.setNoun) (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (A 0)
         (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) spRest =
       some (C (C (srRootN root (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) (flopN (listNoun newNoun ra.2.2.2.2.new) (A 0)))
         (C (C ra.2.2.2.2.root.jugNoun (C ra.2.2.2.2.core.jugNoun (C ra.2.2.2.2.batt.jugNoun (C ra.2.2.2.2.arms.jugNoun
@@ -154,13 +155,15 @@ theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : Fin
             (C (codeNoun (tabFlags G) (addCode code (newCode code bg.1)))
               (C ((addCode code (newCode code bg.1)).toNoun fun e => FinMap.setNoun e.calls)
                 (C (bg.2.toNoun FinMap.setNoun)
-                  ((addCode code (newCode code bg.1)).toNoun fun e => e.seek.toNoun))))))) :=
-  spRest_of_parts _ _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags G) E m code bg _ _ hbg hB
-    (newCodeLinkAt _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags (flagsOf code)) code bg.1
+                  (C ((Held.heldAdd helds (newCode code bg.1) held).toNoun heldNoun)
+                    ((addCode code (newCode code bg.1)).toNoun fun e => e.seek.toNoun)))))))) :=
+  spRest_of_parts _ _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags G) E m code bg _ _ _ _ hbg hB
+    (heldsLinkAt _ _ _ _ _ _ _ _ _ _ _ _ _ bg.1 (bg.2.toNoun FinMap.setNoun) nh helds hh)
+    (newCodeLinkAt _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags (flagsOf code)) code bg.1 (helds.toNoun heldNoun)
       (bg.2.toNoun FinMap.setNoun))
-    (loopLinkAt _ _ _ _ _ _ _ _ _ _ _ _ code bg.1 (bg.2.toNoun FinMap.setNoun) G sccs hs hl)
+    (loopLinkAt _ _ _ _ _ _ _ _ _ _ _ _ code bg.1 (helds.toNoun heldNoun) (bg.2.toNoun FinMap.setNoun) G sccs hs hl)
     (tailLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun pend _ _ cole cole' gr1 ra.2.2.2.2 _ _ code bg.1
-      (bg.2.toNoun FinMap.setNoun) hj hcole hc)
+      helds held (bg.2.toNoun FinMap.setNoun) hj hcole hc)
 
 /-! ## (SP-REST) from (BAKE) -/
 
@@ -200,6 +203,7 @@ theorem _root_.Formalization.Link.skaPokeBakingLink_of_bakeGraphLink (hB : Link.
   have hreg' : ra.2.2.2.2 = gr2 := hreg
   subst hreg'
   obtain ⟨L', reg', sccs, G, cole', hk, hsc, hfl, hco, e1, e2, e3⟩ := scanX_some hs
+  have hhd := scanX_held hs
   have hfo := skaPokeB_flagsOf hk hsc hfl
   unfold skaPokeB at hk
   rw [hra, Option.bind_some] at hk
@@ -207,7 +211,16 @@ theorem _root_.Formalization.Link.skaPokeBakingLink_of_bakeGraphLink (hB : Link.
   simp only [Prod.mk.injEq] at hk
   obtain ⟨hr1, rfl, rfl⟩ := hk
   obtain ⟨r1, rL, rj, rn⟩ := res
-  dsimp only at e1 e2 e3 hr1 hsc hfl hco hfo
+  dsimp only at e1 e2 e3 hr1 hsc hfl hco hfo hhd
+  obtain ⟨hdr, ehd⟩ : ∃ x, x = rj.held := ⟨_, rfl⟩
+  rw [← ehd] at e2 hhd
+  clear ehd hs
+  unfold Held.pokeHeld at hhd
+  rw [hra, Option.bind_some] at hhd
+  obtain ⟨bg', hbg', hhd⟩ := Option.bind_eq_some_iff.1 hhd
+  obtain ⟨helds, hhel, hadh⟩ := Option.map_eq_some_iff.1 hhd
+  have ebg : bg = bg' := Option.some.inj (hbg.symm.trans hbg')
+  subst ebg hadh
   subst e1 e2 e3 hr1
   have hadd := newCodeOf_add st.long.code bg.1
   have hsc' : newSccs (newCode st.long.code bg.1) = some sccs := by
@@ -218,15 +231,15 @@ theorem _root_.Formalization.Link.skaPokeBakingLink_of_bakeGraphLink (hB : Link.
     rw [← hadd]
     exact hco
   have hcore := spRest_core (fullRoot sub f₁ f₂) pend st.jets.reg st.jets.cole cole' G st.long.code
-    st.long.vars gr1 ra (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra)) bg sccs hj
-    hok.coleIn hbg (hB st pend sub f₁ f₂ _ _ _ n (gr1, ra.2.2.2.2) ra hinv hgr hra) hsc' hfl hco'
+    st.long.vars gr1 ra (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra)) bg sccs _ helds st.jets.held hj
+    hok.coleIn hbg (hB st pend sub f₁ f₂ _ _ _ n (gr1, ra.2.2.2.2) ra hinv hgr hra) hhel hsc' hfl hco'
   have esub : spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
       st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) (gr1, ra.2.2.2.2) ra =
       srS0 (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
         (C pend (C (FinMap.toNoun Ring.toNoun st.jets.cole) (backNoun st.jets.cole)))
         (codeNoun (tabFlags (flagsOf st.long.code)) st.long.code)
         (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
-        (st.long.code.toNoun fun e => e.seek.toNoun) (A 0)
+        (C (st.jets.held.toNoun heldNoun) (st.long.code.toNoun fun e => e.seek.toNoun)) (A 0)
         (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) := by
     rw [codeNoun_flagsOf]
     rfl
@@ -238,7 +251,7 @@ theorem _root_.Formalization.Link.skaPokeBakingLink_of_bakeGraphLink (hB : Link.
     (fun e => e.seek.toNoun) (fun _ _ => rfl)
   show _ = some (C _ (C _ (C _ (C (Frame.codeNoun (setFlags G _ _))
     (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) (setFlags G _ _))
-      (C _ (FinMap.toNoun (fun e => e.seek.toNoun) (setFlags G _ _))))))))
+      (C _ (C _ (FinMap.toNoun (fun e => e.seek.toNoun) (setFlags G _ _)))))))))
   rw [c1, c2, c3]
   rfl
 

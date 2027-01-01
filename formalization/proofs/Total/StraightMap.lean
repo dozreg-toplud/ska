@@ -154,6 +154,15 @@ theorem trO_fin (bs : TM Blob) (fin : Termin) : TrO stf (rewriteFin rr bs fin) (
   | jmf a v n => exact TrO.bind (trO_par hrr v) (fun v1 => TrO.pure (Termin.jmf a v1 n)) rfl
   | jsp a s => exact TrO.bind (hrr s) (fun s1 => TrO.pure (Termin.jsp a s1)) rfl
   | jsf a s n => exact TrO.bind (hrr s) (fun s1 => TrO.pure (Termin.jsf a s1 n)) rfl
+  | dox v n =>
+    refine TrO.bind (trO_par hrr v) (g := fun v1 => if v1 = [] then Option.none else some (Termin.dox v1 n))
+      (fun v1 => ?_) (by cases v <;> rfl)
+    by_cases h1 : v1 = []
+    · rw [if_pos h1, if_pos h1]
+      intro st y st' h
+      cases h
+    · rw [if_neg h1, if_neg h1]
+      exact TrO.pure _
   | don s => exact TrO.bind (hrr s) (fun s1 => TrO.pure (Termin.don s1)) rfl
   | bom x =>
     cases x with
@@ -576,14 +585,14 @@ theorem toStraightF_specN {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
 
 /-! ## `straight_optOK` at any injective renaming -/
 
-/-- **`OptOK` of a straight that is the fold of the renaming path** at an injective renaming behind `unproxy`,
+/-- **`OptPre` of a straight that is the fold of the renaming path** at an injective renaming behind `unproxy`,
 from the clauses of the blocks entered at `o` with the registers `In` given, which the renaming takes below
 `n-args`.  The text is the one of `straight_optOK` (`PreStraight.lean`), with the renaming a parameter. -/
 theorem straight_optOK_gen {g : Comp.Gen TM} {o : Nat} {str : Straight TM} (hpre : StraightPre g o)
     {ρ : Nat → Nat} (hinj : RInj ρ) {In : Nat → Prop} (loc : GLoc (unpG g)) (inv : GInv In (unpG g) o)
     (hin : ∀ r, In r → ρ r < str.nargs) {start : Blob} (hs : HoonMap.get g.blocks o = some start)
     (hren : renameBlocks (HoonMap.put (HoonMap.del g.blocks o) 0 start) (fun r => ρ (unproxy g.cond r)) =
-      some str.blocks) (hcnt : Comp.countArgs str.need = some str.nargs) : OptOK str := by
+      some str.blocks) (hcnt : Comp.countArgs str.need = some str.nargs) : OptPre str := by
   have hbs := strBs_of hs
   have ho0 : o ≠ 0 := fun e => by rw [e, hpre.zero] at hs; cases hs
   have hbs0 : HoonMap.get (HoonMap.put (HoonMap.del g.blocks o) 0 start) 0 = some start := by
@@ -837,7 +846,7 @@ theorem midN_inv {g : Comp.Gen TM} {o : Nat} {giv : List Nat} (hz : HoonMap.get 
       · exact Or.inl ⟨k, b', hvk k b' k0 hb', hr'⟩
     · exact absurd h id
 
-/-- **`+to-straight` of any entry need gives `OptOK`** from `MidN` of the state it is called on and the statics. -/
+/-- **`+to-straight` of any entry need gives `OptPre`** from `MidN` of the state it is called on and the statics. -/
 theorem straightN : StraightN := by
   intro g o ned str hpre hM h
   obtain ⟨start, ρ, hs, hinj, hlt, hren⟩ := toStraightF_specN (fun r hr => (hM.given.2.1 r hr).1) h

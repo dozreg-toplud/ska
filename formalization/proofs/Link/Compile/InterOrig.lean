@@ -4,7 +4,7 @@ import proofs.Link.Compile.FixRound
 # `+inter2-orig`: the gate and its trap, which call each other
 
     ++  inter2-orig
-      |=  [intr=need-inter2 fix=need-inter2 less=cape]
+      |=  [intr=need-inter2 fix=need-inter2 less=lore]
       ^-  need-ordered
       =*  orig  .
       =/  acc=need-ordered  sure.intr
@@ -32,7 +32,7 @@ namespace Link
 open Nock SkaModel SkaModel.Comp
 
 /-- The trap of `+inter2-orig` with the gate's model `o` a parameter. -/
-def origLoopH (o : I2 → I2 → Option NeedOrd) (less : Cape) (fs : NeedOrd) :
+def origLoopH (o : I2 → I2 → Option NeedOrd) (less : Lore) (fs : NeedOrd) :
     List (I2 × I2) → List (I2 × I2) → NeedOrd → Option NeedOrd
   | [], _, acc => some acc
   | _ :: _, [], _ => Option.none
@@ -40,7 +40,7 @@ def origLoopH (o : I2 → I2 → Option NeedOrd) (less : Cape) (fs : NeedOrd) :
     (o y fy).bind fun oy => (o n fn).bind fun on => origLoopH o less fs r fr (uniOrd acc (msgFix oy on fs less))
 
 /-- `origLoop` is its restated function at the gate's model. -/
-theorem origLoop_eqH (less : Cape) (fs : NeedOrd) : ∀ (l fl : List (I2 × I2)) (acc : NeedOrd),
+theorem origLoop_eqH (less : Lore) (fs : NeedOrd) : ∀ (l fl : List (I2 × I2)) (acc : NeedOrd),
     origLoop less fs l fl acc = origLoopH (orig less) less fs l fl acc
   | [], _, acc => by simp [origLoop, origLoopH]
   | _ :: _, [], _ => by simp [origLoop, origLoopH]
@@ -48,7 +48,7 @@ theorem origLoop_eqH (less : Cape) (fs : NeedOrd) : ∀ (l fl : List (I2 × I2))
       simp only [origLoop, origLoopH, origLoop_eqH less fs r fr]
 
 /-- **The gate's model at the constructors**, as its trap computes it. -/
-theorem orig_mk (less : Cape) (s fs : NeedOrd) (fk ffk : List (I2 × I2)) :
+theorem orig_mk (less : Lore) (s fs : NeedOrd) (fk ffk : List (I2 × I2)) :
     orig less (I2.mk s fk) (I2.mk fs ffk) = origLoopH (orig less) less (I2.mk fs ffk).sure fk ffk s := by
   simp only [orig, origLoop_eqH, I2_sure_mk]
 

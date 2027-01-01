@@ -57,6 +57,7 @@ def renameP (f : Nat → Nat) : Pole → Pole
   | Pole.csl a s d => Pole.csl a (f s) d
   | Pole.csf a s d n => Pole.csf a (f s) d n
   | Pole.csm a s d k => Pole.csm a (f s) d k
+  | Pole.rtl i d => Pole.rtl i d
 
 /-- **An op the walk keeps is the op before with its reads renamed by
 `old`.** -/
@@ -134,6 +135,7 @@ theorem aop_rename {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
   | csl => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | csf => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
   | csm => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
+  | rtl => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl
 
 theorem poleReads_rename (gul : Noun) (f : Nat → Nat) (op : Pole) :
     Path.poleReads gul (renameP f op) = (Path.poleReads gul op).map f := by
@@ -230,6 +232,7 @@ theorem afn_jump_back {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat}
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [takenR] at ht
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [takenR] at ht
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [takenR] at ht
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [takenR] at ht
 
 /-! ## The pass before goes on -/
 
@@ -322,7 +325,7 @@ theorem alias_norm (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : D
       obtain ⟨n0, d, rfl⟩ := hd.imm op (by rw [hl0]; exact List.mem_cons_self)
       have hpole : execPole lib O gul x.st (Pole.imm n0 d) x.regs x.t =
           some (Tone.zero (A 0), store d n0 x.regs, x.t, x.st) := rfl
-      have hs := Path.Step.op (c := c) hd.px hd.qx hl0 hpole
+      have hs := Path.Step.op (c := c) hd.px hd.qx hl0 hpole (takeParts_none _ rfl _ _)
       obtain ⟨-, -, -, -, hd'⟩ := adead_step hd hs
       have hfe' := fe_step hfe hs
       obtain ⟨es2, z, hz, hn⟩ := alias_norm hpick hD hT hE l rfl ⟨es ++ [], hfe', hlab, ht, hst, Or.inr (Or.inr hd')⟩
@@ -344,7 +347,7 @@ theorem alias_norm (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : D
           rw [h1] at h1'
           cases h1'
           obtain ⟨-, -, -, hl'⟩ := hdrop rfl
-          have hs := Path.Step.op (c := c) hl.px (by rw [hl.bx]) hl0 hR2
+          have hs := Path.Step.op (c := c) hl.px (by rw [hl.bx]) hl0 hR2 (takeParts_none _ (aliasOp_none h1) _ _)
           have hfe' := fe_step hfe hs
           rw [List.append_nil] at hfe'
           obtain ⟨es2, z, hz, hn⟩ := alias_norm hpick hD hT hE l rfl
@@ -359,6 +362,7 @@ by one step of the code before. -/
 theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     {x x' y' : Path.Cfg σ Map} {e' : List (Nat × Nat)} (hs : Path.Step lib O c' gul x' e' y')
     (hn : AliasN pick nargs lib O c gul topo rev S0 V0 T0 x x') :
     ∃ es y, Path.Steps lib O c gul x es y ∧ AliasI pick nargs lib O c gul topo rev S0 V0 T0 y y' := by
@@ -382,7 +386,7 @@ theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
       have hfe' := fe_step hfe hsx
       rw [List.append_nil] at hfe'
       exact ⟨_, _, Path.Steps.step hsx (Path.Steps.refl _), es, hfe', hlab, ht, hst, Or.inr (Or.inl ⟨s', hl'⟩)⟩
-    | op hp' hq' _ _ => exact absurd hne' (by simp [hp', hq'])
+    | op hp' hq' _ _ _ => exact absurd hne' (by simp [hp', hq'])
     | jump hp' hq' _ _ _ => exact absurd hne' (by simp [hp', hq'])
   · have hq0 : x.b.par = [] := by rw [hl.bx]
     have hq0' : x'.b.par = [] := by rw [hl.bx']
@@ -391,7 +395,7 @@ theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
       have hb' : x'.b.body = [] := by rw [hl.bx', hout]
       cases hs with
       | pass hne' _ => exact absurd hne' (by simp [hl.px', hq0'])
-      | op _ _ hb'' _ => rw [hb'] at hb''; cases hb''
+      | op _ _ hb'' _ _ => rw [hb'] at hb''; cases hb''
       | @jump j' b2' _ _ _ htk' hb2' =>
         have hfin : x.b.fin = s.b.fin := by rw [hl.bx]
         have hfin' : x'.b.fin = s.rf.1 := by rw [hl.bx']
@@ -429,7 +433,7 @@ theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
       cases hs with
       | pass hne' _ => exact absurd hne' (by simp [hl.px', hq0'])
       | jump _ _ hb'' _ _ => rw [hb'] at hb''; cases hb''
-      | @op p' rest' n R2' t2 s2 _ _ hb'' hpole' =>
+      | @op p' rest' n R2' t2 s2 R3' rest3' _ _ hb'' hpole' hy' =>
         rw [hb'] at hb''
         simp only [List.cons.injEq] at hb''
         obtain ⟨rfl, rfl⟩ := hb''
@@ -449,20 +453,29 @@ theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
           have hob : s'.outb = outb2 := by
             rw [hout] at hout'; simp only [Option.toList_some, List.singleton_append, List.cons.injEq] at hout'
             exact hout'.2.symm
-          rw [hob] at hl'
-          have hsx := Path.Step.op (c := c) (lib := lib) (O := O) (gul := gul) hl.px hq0 hbd e1
-          have hfe' := fe_step hfe hsx
-          rw [List.append_nil] at hfe'
-          exact ⟨_, _, Path.Steps.step hsx (Path.Steps.refl _), es, hfe', hlab, rfl, rfl, Or.inr (Or.inl ⟨s', hl'⟩)⟩
+          rw [← hob] at hy'
+          rcases alive_parts hpick hD hT hadj hfe hl hbd h1 hout' e1 e2 hl' (O.rets s3) with
+            ⟨-, e⟩ | ⟨R4, R4', rest4, s4, y1, y2, hl4⟩
+          · rw [e] at hy'; cases hy'
+          · rw [y2] at hy'
+            simp only [Option.some.injEq, Prod.mk.injEq] at hy'
+            obtain ⟨rfl, rfl⟩ := hy'
+            have hsx := Path.Step.op (c := c) (lib := lib) (O := O) (gul := gul) hl.px hq0 hbd e1 y1
+            have hfe' := fe_step hfe hsx
+            rw [List.append_nil] at hfe'
+            exact ⟨_, _, Path.Steps.step hsx (Path.Steps.refl _), es, hfe', hlab, rfl, rfl, Or.inr (Or.inl ⟨s4, hl4⟩)⟩
   · cases hs with
     | pass hne' _ => exact absurd hne' (by simp [hd.px', hd.qx'])
     | jump _ _ _ htk' _ =>
       obtain ⟨u, hu⟩ := hd.bom'
       rw [hu] at htk'; simp [Path.taken] at htk'
-    | @op p' rest' n R2' t2 s2 _ _ hb'' hpole' =>
+    | @op p' rest0 n R2' t2 s2 R3' rest' _ _ hb'' hpole' hy' =>
       obtain ⟨n0, d, rfl⟩ := hd.imm' p' (by rw [hb'']; exact List.mem_cons_self)
       simp only [execPole, localPole, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hpole'
       obtain ⟨-, -, rfl, rfl⟩ := hpole'
+      rw [takeParts_none _ rfl] at hy'
+      simp only [Option.some.injEq, Prod.mk.injEq] at hy'
+      obtain ⟨-, rfl⟩ := hy'
       exact ⟨[], x, Path.Steps.refl _, es, hfe, hlab, ht, hst, Or.inr (Or.inr ⟨hd.px, hd.qx, hd.px', hd.qx', hd.imm,
         fun op hop => hd.imm' op (by rw [hb'']; exact List.mem_cons_of_mem _ hop), hd.bom, hd.bom'⟩)⟩
 
@@ -470,6 +483,7 @@ theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
 theorem alias_bwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     {x' z' : Path.Cfg σ Map} {es' : List (Nat × Nat)} (hs : Path.Steps lib O c' gul x' es' z') :
     ∀ {x : Path.Cfg σ Map}, AliasI pick nargs lib O c gul topo rev S0 V0 T0 x x' →
       ∃ es z, Path.Steps lib O c gul x es z ∧ AliasN pick nargs lib O c gul topo rev S0 V0 T0 z z' := by
@@ -478,7 +492,7 @@ theorem alias_bwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
   | step s _ ih =>
     intro x hr
     obtain ⟨es1, x1, hs1, hn1⟩ := alias_norm hpick hD hT hE _ rfl hr
-    obtain ⟨es2, y, hs2, hr2⟩ := alias_bwd_step hpick hD hT h hc' hE s hn1
+    obtain ⟨es2, y, hs2, hr2⟩ := alias_bwd_step hpick hD hT h hc' hE hadj s hn1
     obtain ⟨es3, z, hs3, hn3⟩ := ih hr2
     exact ⟨_, z, Path.steps_trans (Path.steps_trans hs1 hs2) hs3, hn3⟩
 

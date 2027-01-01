@@ -29,6 +29,8 @@ open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs poleRegs)
 open Formalization.SkaModel.Opt (ReadAt)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## Reads under a renaming -/
 
 theorem reads_sub {op : Pole} {r : Nat} (h : r ∈ aliasReads op) : r ∈ poleRegs op := by
@@ -290,11 +292,11 @@ theorem cuts_newRegs {B : Nat} {S : Nat → Prop} {N : List Nat} {g : Comp.Gen T
 set_option maxHeartbeats 3200000 in
 /-- **One `softEmit` of an open call with a recorded request and no try.** -/
 theorem softStep_notry {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e) (hreq : e.req ≠ [])
+    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e) (hreq : e.req ≠ [])
     (hnt : ∀ axs opsC topsC g1, softAxes e.ned 1 [] = some axs →
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = [])
-    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
+    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit mine o e s.g = some ((), g')) :
     MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
       ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g g' N0 (fun _ => False) := by
   have hok := hA.ok

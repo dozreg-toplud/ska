@@ -10,7 +10,7 @@ import proofs.Sound.Run.RunVwBorn
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4416 to 4430)
+/-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 5020 to 5034)
 
 When `+sound` of the trap formula `p` and the need `b-ned` of the arm is false:
 
@@ -35,8 +35,8 @@ The parts of the trap are fetched softly: the push never crashes.  `RunMeanDefer
 
 Premises, beside `EnvOK` and the class holding the born entry (`BornIn`): `CodeOK` and a normal sock of the bell,
 which give (TRAP-CELL) at the subject of the node (`trap_cell`, `RunTrapFit.lean`), and the sock of the bell is not
-`%void`.  They are facts of the analysis (the bell is made from the sock of the product of `p`, Hoon lines 2786 to
-2795; a bell's sock is never `%void`, line 2012).
+`%void`.  They are facts of the analysis (the bell is made from the sock of the product of `p`, Hoon lines 2974 to
+2983; a bell's sock is never `%void`, line 2200).
 
 These steps are inside the proof of `defer_soft`.  Contents: `PostN.ext`, `bracket_pre`, `defer_soft`, and the law
 for a deferred `%mean` with a soft call, `law_meanDefer_soft`.
@@ -458,7 +458,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       rfl
 
 set_option maxHeartbeats 3200000 in
-/-- **The deferred `%mean` with a soft call** (`+sound` of `p` and `b-ned` false, Hoon lines 4416 to 4423): the
+/-- **The deferred `%mean` with a soft call** (`+sound` of `p` and `b-ned` false, Hoon lines 5020 to 5027): the
 law of what follows `+simple-next`.  The trap formula runs toward the need of the arm as one entry at the main
 label of a soft call of kind `%mean`; the bond fetches the parts softly; with every part there the prologue
 block pushes `[%meaf bell parts]`, with one missing the bond pushes `[%mean S]` and jumps past the prologue
@@ -468,11 +468,11 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hen : EnvOK (gul := gul) env snd code)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q)
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rq env code q)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hs : snd p bNed = false) (hnlo : ordNoLax bNed = true)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) (hnb : NoBNN subNed) :
-    DeferLawA ans gul E (EnvIf Ev env.need) (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
+    DeferLawA ans gul E (EnvIf Ev env.need env.mine) (meanDeferEnd snd rp rq p q b body bNed subNed) env code (Nomm.mean p b q body k)
       subNed := by
   intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
   unfold meanDeferEnd at h
@@ -515,34 +515,34 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   rw [htb] at h5
   cases (emit_eq s4 _ PB.ok.nodrop).symm.trans h5
   obtain ⟨u, s5a, hsn, hsb⟩ := bind_some ha
-  rw [softNew_eq] at hsn
+  rw [softNew_rec] at hsn
   cases hsn
   have hsoft : HoonMap.get (newS (emitS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
       Termin.hop (jmp0 nb.th.there)⟩) s4.g.bo
-        (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none)).soft s4.g.bo =
-      some (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none) := by
+        (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none)).soft s4.g.bo =
+      some (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none) := by
     simp [newS, HoonMap.get_put]
   cases hse : sureEmpty (⟨subNed, HoonSet.empty⟩ : Sure LS) with
   | true =>
     rw [softBond_empty (newS (emitS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
         Termin.hop (jmp0 nb.th.there)⟩) s4.g.bo
-          (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none))
+          (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none))
       PB.ok.nodrop _ _ hsoft _ hse region] at hsb
     cases hsb
   | false =>
   rw [softBond_eq (newS (emitS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
       Termin.hop (jmp0 nb.th.there)⟩) s4.g.bo
-        (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none))
+        (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none))
     PB.ok.nodrop _ _ hsoft _ hse region] at hsb
   cases hsb
   obtain ⟨S5, hS5⟩ : ∃ S5 : GenSf TM, S5 = bornS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
       Termin.hop (jmp0 nb.th.there)⟩
-      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none) region := ⟨_, rfl⟩
+      (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none) region := ⟨_, rfl⟩
   have h6' : rp (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) region S5 = some (nt, s6) := by
     rw [hS5]; exact h6
   have X : CallExtX (fun o => o = epil) s4 S5 region := by
     rw [hS5]
-    refine (born_extX PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
+    refine (born_extX PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
       (fun hk => by cases hk) (fun _ ep body ha => (SoftCall.no_epil ha).elim) (Nat.le_refl 2)
       (fun _ => ⟨body, rfl⟩) (fun hk => by cases hk)
@@ -560,7 +560,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
       exact hr4 x hx
     · intro _
-      simp [newRec, finTargets, jmp0]
+      simp [callRec, finTargets, jmp0]
   have hNB : ∀ x, NoDef s4 x → NoDef S5 x := fun x hN => by
     rw [hS5]
     exact hN.born _ _ _ (by simp [Opt.blockDefs, Opt.aliasDst]) (fun hk => by cases hk) rfl
@@ -584,7 +584,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       rw [map_unproxy_fix (v := flattenNeed subNed) hsc]
     obtain ⟨hH5, hold, hgrow⟩ := g4.1.born PB.ok ⟨[], [Pole.hmp b (flattenNeed subNed) body],
         Termin.hop (jmp0 nb.th.there)⟩
-      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none) region rfl rfl
+      (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none) region rfl rfl
       (fun _ ep bd ha => (SoftCall.no_epil ha).elim)
       (fun x hx => by
         rw [hren] at hx
@@ -716,7 +716,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun x hx => hE.mono s4 S5 x (gB x hx) (X.sofp_old _ (eo4 x hx))
       (fun p' hp' => X.soft_old _ (PB.ok.lab_lt hp')))
     (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt))
-    (by rw [hS5]; exact EnvIf.born _ _ region hp4 (fun hk => (hk rfl).elim)) h6' h7
+    (by rw [hS5]; exact EnvIf.born _ _ region hp4 (fun hk => (hk rfl).elim) (fun hk => by cases hk)) h6' h7
     (fun h => absurd (show s4.g.bo + 3 < sx.g.bo from h) (by have h' : sx.g.bo ≤ s4.g.bo := PB.bo_le; omega))
     (fun _ => by
       rw [hS5]
@@ -730,7 +730,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         rw [List.mem_singleton.1 he'] at hp' hr
         rw [bornS_sofp, ite_eq_left rfl] at hp'
         cases hp'
-        exact ⟨bornRec (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none)
+        exact ⟨bornRec (callRec s4.g.bo 2 b none subNed NeedOrd.none [] Rets.one nb.th.there (some body) none)
           s4.g.bo, by rw [bornS_soft, ite_eq_left rfl], Or.inl hr⟩)
   -- the view of the whole case from `rew sx R`, with no guard: an old label that is soft behind the birth was
   -- soft behind the bracket (the birth keeps the old labels), so soft in `sx`
@@ -806,7 +806,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             omega
         -- (BORN-MEAN): the run from the head is the run from `then.nex-fol2` with one mean frame
         obtain ⟨fr, mK, hfr, hmK, hBorn⟩ := born_law2C (gul := gul) PB.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ G4.th_soft b body subNed
-          hnlo' hnl' hnd hsc none NeedOrd.none 0 (some body) none region (by rw [← hS5]; exact X)
+          hnlo' hnl' hnd hsc none NeedOrd.none [] Rets.one (some body) none region (by rw [← hS5]; exact X)
           w c fP ((nb.laz, subj, fc) :: rs) hW4 hN4 hRA4 hdis hH4 hvoid
           (fun z a hz hza => trap_cell (gul := gul) hc htc hF (nommA_prod hO hcv).choose_spec hz hza)
         have hBorn' : KS (gul := gul) w S5 (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) c fP
@@ -861,10 +861,10 @@ theorem law_meanDefer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hk : meanKonst env b = none) (hbn : env.need b = some bNed) (hs : snd p bNed = false)
     (hc : CodeOK libT code) (htc : Drv.sockNorm b.less = true) (hvoid : b.less ≠ Sock.void)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.mean p b q body k)) env code
-      (Nomm.mean p b q body k) :=
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p env.mine)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q env.mine) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.mean p b q body k)) env code
+      (Nomm.mean p b q body k) env.mine :=
   law_meanDefer_of (gul := gul) env snd code p b q body k bNed hE hk hbn (fun _ hnd hord hnn hnb =>
     defer_soft (gul := gul) env snd code hE hEB hen _ _ p q b body k hp.next hq.next hbn hs (hen.nolax b _ hbn) hc htc hvoid hnd
       hord hnn hnb)

@@ -37,14 +37,14 @@ open Formalization.Link.Gate
 /-- **`RunLinkInCompileUnary` from the gate of `+run` at `mono` `&`** and the `fits` of the gate's context at the door of the
 trap of `+compile-unary` (any state, class, pending noun, map noun, bell noun and cache). -/
 theorem runLinkInCompileUnary_of_gate {D : Noun → Prop} (H : RunGateStmtM D runFol Gen.CalleeNeed.formula1)
-    (hD : ∀ (s : SX) (scN pend mlN bN : Noun) (c : CacheX),
-      D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN (lsX s pend) (A 0) mlN bN)) :
+    (hD : ∀ (s : SX) (scN pend mlN bN : Noun) (c : CacheX) (mi : Rets),
+      D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (C (A 0) mi.toNoun)) scN (lsX s pend) (A 0) mlN bN)) :
     RunLinkInCompileUnary := by
   intro s hW hN b q hq pend w hw mN ml V hB hLe
   have hJ := hN.inv.inv.inv
   exact runGateMonoText_of_gate H hJ.scan.invB
     (QRet.tabOK_tabX hJ.scan.invB sccFuelX q.2 q.1 s.cache.rest.inl)
-    (OX s q) b (FinMap.setNoun q.1) pend (callsNoun s.long) (mapN mN) b.toNoun
-    (fun c => hD s (FinMap.setNoun q.1) pend (mapN mN) b.toNoun c) ml V
+    (OX s q) (KS s q).rets b (FinMap.setNoun q.1) pend (callsNoun s.long) (mapN mN) b.toNoun
+    (fun c => hD s (FinMap.setNoun q.1) pend (mapN mN) b.toNoun c Rets.one) ml V
 
 end Formalization.Link

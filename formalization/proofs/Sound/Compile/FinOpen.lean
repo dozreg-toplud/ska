@@ -40,6 +40,8 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 1. The laws -/
 
 section blurGen
@@ -60,26 +62,28 @@ def CoerceSim (less : Sock) (s1 : GenSf TM) (nex : NextL LS) (nedF : Need) (s3 :
 does not read the content of mean frames (`OracleTrace`, the clause `trace` of `OracleAt`)
 and every subject that the sock fits, with the parts of `ned-final`: in ONE form of the requests of the need, a
 result of the open code of `s1` under those requests is, up to the content of mean frames, the result of the
-closed code of `s3` from the store of the parts by `ned-final`, with no request. -/
-def CoerceLaw1 (less : Sock) (s1 : GenSf TM) (nex : NextL LS) (nedF : Need)
+closed code of `s3` from the store of the parts by `ned-final`, with no request.  `mine` is the shape the
+function returns in: `+soft-done` and `Run` are at that shape. -/
+def CoerceLaw1 (mine : Rets) (less : Sock) (s1 : GenSf TM) (nex : NextL LS) (nedF : Need)
     (s3 : GenSf TM) (gul : Noun := A 0) : Prop :=
-  (softDone softEmit TreapMap.tap s3).isSome = true →
+  (softDone (softEmit mine) TreapMap.tap s3).isSome = true →
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (mF : Regs),
     OracleTrace O → SkaModel.Fits less subj → fillNeed whole nedF subj HoonMap.empty = some mF →
     ∃ f : Form, ∀ r, RunS (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f) = some r →
-      ∃ r', Run (gul := gul) ⟨O, st, mF, [], trace⟩ s3 (jmp0 nex.th.there) [] = some r' ∧ blur (some r) = blur (some r')
+      ∃ r', Run (gul := gul) (mine := mine) ⟨O, st, mF, [], trace⟩ s3 (jmp0 nex.th.there) [] = some r' ∧
+        blur (some r) = blur (some r')
 
 /-- **What the closing at s3 takes** (the premises of `doneOK_of` with no request and no other frame): `AllOK` of
 the state with its soft labels forgotten, `StartOK` of every open call at the entry jump, the entry label below
 `bo-gen`. -/
-structure DoneAt (need : Bell → Option NeedOrd) (s3 : GenSf TM) (o : Nat) : Prop where
-  all : AllOK need ⟨s3.g, s3.soft, HoonMap.empty⟩
+structure DoneAt (mine : Rets) (need : Bell → Option NeedOrd) (s3 : GenSf TM) (o : Nat) : Prop where
+  all : AllOK mine need ⟨s3.g, s3.soft, HoonMap.empty⟩
   start : ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 o)
   lab : o < s3.g.bo
 
-theorem DoneAt.doneOK {need : Bell → Option NeedOrd} {s3 : GenSf TM} {o : Nat} (h : DoneAt need s3 o)
+theorem DoneAt.doneOK {need : Bell → Option NeedOrd} {s3 : GenSf TM} {o : Nat} (h : DoneAt mine need s3 o)
     (O : Oracle σ) (st : σ) (m : Regs) (trace : Trace) :
-    DoneOK need (⟨O, st, m, [], trace⟩ : World σ) s3 (jmp0 o) [] :=
+    DoneOK mine need (⟨O, st, m, [], trace⟩ : World σ) s3 (jmp0 o) [] :=
   doneOK_of (by
     intro sR rq1 store1 hrec
     have e : some (s3, ([] : List Req), m) = some (sR, rq1, store1) := hrec
@@ -90,8 +94,9 @@ theorem DoneAt.doneOK {need : Bell → Option NeedOrd} {s3 : GenSf TM} {o : Nat}
 of the calls whose fall walks a noun of the cuts, (WALK-LAW), is the theorem `soft_emit_one` of
 `proofs/Sound/Run/RunSoftDone.lean`.) -/
 theorem coerceLaw1_of_sim {need : Bell → Option NeedOrd} {less : Sock} {s1 s3 : GenSf TM} {nex : NextL LS}
-    {nedF : Need} (hSim : CoerceSim (gul := gul) less s1 nex nedF s3) (hok : StOK s3) (hD : DoneAt need s3 nex.th.there) :
-    CoerceLaw1 (gul := gul) less s1 nex nedF s3 := by
+    {nedF : Need} (hSim : CoerceSim (gul := gul) less s1 nex nedF s3) (hok : StOK s3)
+    (hD : DoneAt mine need s3 nex.th.there) :
+    CoerceLaw1 (gul := gul) mine less s1 nex nedF s3 := by
   intro hcl σ O st trace subj mF hB hfit hfill
   obtain ⟨f, hf⟩ := hSim O st trace subj mF hfit hfill
   refine ⟨f, fun r hr => ?_⟩
@@ -115,13 +120,15 @@ theorem runS_done_enter (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (nex : NextL LS) (s1 : GenSf TM)
     (h : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (f : Form)
-    (hO : OracleAt (gul := gul) O code env.need fuel 0) (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommF libT gul code fuel trace subj nm).isSome = true) :
+    (hO : OracleAt (gul := gul) O code env.need fuel 0) (hR : OracleRetsAt O gul env.rets)
+    (hF : Fits (gul := gul) code nm subj)
+    (hs : (nommF libT gul code fuel trace subj nm).isSome = true)
+    (hmine : ∀ v, nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
     blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommF libT gul code fuel trace subj nm) := by
   obtain ⟨f', he⟩ := cls_lawRUNSP_done (gul := gul) env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex h stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
-    (World.enter O st trace) subj fuel f (okS_enter O st trace) hO hF hs
+    (World.enter O st trace) subj fuel f (okS_enter O st trace) hO hR hF hs hmine
   have he' : blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th
       (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
       blur (match nommF libT gul code fuel trace subj nm with
@@ -143,18 +150,20 @@ theorem fin_tail1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str)
-    (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
+    (hCo : CoerceLaw1 (gul := gul) env.mine b.less S.s1 S.nex S.nedF S.s3)
     (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (mB : Regs)
-    (hO : OracleAt (gul := gul) O code env.need fuel 0) (hF : Fits (gul := gul) code nm subj)
+    (hO : OracleAt (gul := gul) O code env.need fuel 0) (hR : OracleRetsAt O gul env.rets)
+    (hF : Fits (gul := gul) code nm subj)
     (hB : SkaModel.Fits b.less subj)
     (hs : (nommF libT gul code fuel trace subj nm).isSome = true)
+    (hmine : ∀ v, nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true)
     (hmB : fillNeed whole S.bak.1 subj HoonMap.empty = some mB) :
     blur ((runFrom O (unpM S.g4) [] gul st mB trace (jmp0 S.nex.th.there)).map (·.1)) =
       blur (nommF libT gul code fuel trace subj nm) := by
   obtain ⟨mF, hmF, hbk⟩ := hBa O st trace gul subj mB hB hmB
   obtain ⟨f, hf⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF hO.trace hB hmF
-  have hopen := runS_done_enter (gul := gul) env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel f hO hF hs
+  have hopen := runS_done_enter (gul := gul) env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel f hO hR hF hs hmine
   rw [hbk, ← run_closed O st mF trace S.s3 S.g3 (jmp0 S.nex.th.there) S.done]
   cases hr : RunS (gul := gul) (World.enter O st trace) S.s1 S.nex.th (about subj S.nex.th.there S.nex.laz f) with
   | none =>
@@ -166,21 +175,25 @@ theorem fin_tail1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     rw [hr', ← hb, ← hr]
     exact hopen
 
-/-- **(FIN) at a shape that is not pessimized**, from the leaves of `+run` and the one-directional (COERCE). -/
+/-- **(FIN) at a shape that is not pessimized**, from the leaves of `+run` and the one-directional (COERCE).
+`hrm`: a product of the member's own nomm has the pairs of the member's shape (what the open law asks of the
+product at `%done`). -/
 theorem fin_of_leaves1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
-    (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3) :
-    FinAt (gul := gul) env.need code b nm str := by
+    (hCo : CoerceLaw1 (gul := gul) env.mine b.less S.s1 S.nex S.nedF S.s3)
+    (hrm : ∀ subj, SkaModel.Fits b.less subj → ∀ fuel trace v,
+      nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
+    FinAt (gul := gul) env.need env.rets code b nm str := by
   have D := S.doneLeaves_of hc hen hsr hcl L
-  intro σ O st trace subj vals fuel hO hF hB hs hsp
+  intro σ O st trace subj vals fuel hO hR hF hB hs hsp
   obtain ⟨hneed, hrunS⟩ := straight_law S D
   rw [hneed] at hsp
   obtain ⟨mB, hmB⟩ := fill_of_split whole S.bak.1 subj vals HoonMap.empty hsp
   rw [hrunS O st trace gul subj vals mB hsp hmB]
   exact fin_tail1 (gul := gul) env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB
-    (hO.weaken (Nat.le_refl _) (by omega)) hF hB hs hmB
+    (hO.weaken (Nat.le_refl _) (by omega)) hR hF hB hs (fun v hv => hrm subj hB fuel trace v hv) hmB
 
 /-- **(FIN) at a shape that is not pessimized**, with the closing at s3 put in: from the leaves of `+run`, the
 simulation across `+coerce-lazy`, `StOK` of s3 and `DoneAt`. -/
@@ -189,9 +202,11 @@ theorem fin_of_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
-    (hD : DoneAt env.need S.s3 S.nex.th.there) :
-    FinAt (gul := gul) env.need code b nm str :=
-  fin_of_leaves1 (gul := gul) env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD)
+    (hD : DoneAt env.mine env.need S.s3 S.nex.th.there)
+    (hrm : ∀ subj, SkaModel.Fits b.less subj → ∀ fuel trace v,
+      nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
+    FinAt (gul := gul) env.need env.rets code b nm str :=
+  fin_of_leaves1 (gul := gul) env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD) hrm
 
 /-! ## 4. From the pre-record invariant at s3; D6 is no hypothesis
 
@@ -201,17 +216,17 @@ jump), `StOK` of s3, and D6: `StOK (GenSf.ofGen g3)` by `softDone_ofGen`. -/
 
 /-- `DoneAt` from `PreR` and `TriesAll` at s3 and `StartOK` of the open calls at the entry jump. -/
 theorem doneAt_of_preR {need : Bell → Option NeedOrd} {s3 : GenSf TM} {P : Nat → Nat → Prop} {o : Nat}
-    (hP : PreR need s3 P) (hT : TriesAll s3)
+    (hP : PreR mine need s3 P) (hT : TriesAll s3)
     (hS : ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 o))
-    (hlab : o < s3.g.bo) : DoneAt need s3 o :=
-  have hA : AllOK need s3 := hP.allOK hT
+    (hlab : o < s3.g.bo) : DoneAt mine need s3 o :=
+  have hA : AllOK mine need s3 := hP.allOK hT
   have hok0 : StOK ⟨s3.g, s3.soft, HoonMap.empty⟩ := (hA.sok.noLab (fun l => HoonMap.get_empty l)).ok
   ⟨(hP.sofp hok0).allOK hT, hS, hlab⟩
 
 /-- **D6 from `DoneAt`**: the state that `+soft-done` leaves is well formed. -/
 theorem MemberSteps.d6_of_doneAt {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm}
     {pes : Option NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm pes str)
-    {need : Bell → Option NeedOrd} {o : Nat} (hD : DoneAt need S.s3 o) : StOK (GenSf.ofGen S.g3) :=
+    {need : Bell → Option NeedOrd} {o : Nat} (hD : DoneAt env.mine need S.s3 o) : StOK (GenSf.ofGen S.g3) :=
   softDone_ofGen (st := ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩) hD.all.sok S.done
 
 /-- **(FIN) at a shape that is not pessimized, without D6**: from the three facts of the state behind `+run`
@@ -222,12 +237,14 @@ theorem fin_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
-    {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
+    {P : Nat → Nat → Prop} (hP : PreR env.mine env.need S.s3 P) (hT : TriesAll S.s3)
     (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
-    (hlab : S.nex.th.there < S.s3.g.bo) :
-    FinAt (gul := gul) env.need code b nm str :=
+    (hlab : S.nex.th.there < S.s3.g.bo)
+    (hrm : ∀ subj, SkaModel.Fits b.less subj → ∀ fuel trace v,
+      nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
+    FinAt (gul := gul) env.need env.rets code b nm str :=
   have hD := doneAt_of_preR hP hT hS hlab
-  fin_of_sim env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD
+  fin_of_sim env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD hrm
 
 end Formalization.SkaModel.RunSpec

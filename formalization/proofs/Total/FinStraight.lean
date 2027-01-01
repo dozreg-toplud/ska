@@ -28,6 +28,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- The jumps that `+chase-fin` chases, each with its flag `branch`. -/
 def chaseJmps : Termin → List (Bool × Jmp)
   | Termin.lti _ _ z o => [(true, z), (true, o)]
@@ -48,6 +50,11 @@ structure StraightPre (g : Gen TM) (o : Nat) : Prop where
   entry : ∀ k b, HoonMap.get g.blocks k = some b → ∀ bj ∈ chaseJmps b.fin, bj.2.there ≠ o
   zero : HoonMap.get g.blocks 0 = none
   blk : (HoonMap.get g.blocks o).isSome = true
+
+/-- **No end is a `%dox` of no registers.**  The registers of a `[%dox v n]` are a `lest` in the Hoon, and
+`+rewrite-fin` crashes on `~` (the model: `if v1 = [] then` crash).  It is not a clause of `StraightPre`: it comes from
+the clause of products in parts, which the code emission keeps (`doxLest_of`, `DoxLest.lean`). -/
+def DoxLest (bl : TM Blob) : Prop := ∀ k b, HoonMap.get bl k = some b → ∀ n, b.fin ≠ Termin.dox [] n
 
 /-! ## `+chase` -/
 
@@ -142,9 +149,14 @@ theorem chase_jmps {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM Blob}
 
 theorem chaseFin_ret {bs : TM Blob} (ren : Nat → Nat) {fin : Termin}
     (hch : ∀ bj ∈ chaseJmps fin, (chase bs bj.1 bj.2).isSome = true)
-    (hl : ∀ n r z o', fin ≠ Termin.lti n r z o') : (chaseFin bs ren fin).isSome = true := by
+    (hl : ∀ n r z o', fin ≠ Termin.lti n r z o') (hd : ∀ n, fin ≠ Termin.dox [] n) :
+    (chaseFin bs ren fin).isSome = true := by
   cases fin with
   | lti n r z o' => exact absurd rfl (hl n r z o')
+  | dox v n =>
+    cases v with
+    | nil => exact absurd rfl (hd n)
+    | cons r v => simp [chaseFin]
   | clq s z o' =>
     obtain ⟨z1, hz⟩ := Option.isSome_iff_exists.mp (hch (true, z) (by simp [chaseJmps]))
     obtain ⟨o1, ho⟩ := Option.isSome_iff_exists.mp (hch (true, o') (by simp [chaseJmps]))
@@ -207,8 +219,8 @@ theorem strBs_of {g : Gen TM} {o : Nat} {start : Blob} (hs : HoonMap.get g.block
       · rw [ite_eq_left ho] at hb; cases hb
       · rw [ite_eq_right ho] at hb; exact ⟨k, hb⟩
 
-theorem renameBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM Blob} (hbs : StrBs g o bs)
-    (ren : Nat → Nat) : (renameBlocks bs ren).isSome = true := by
+theorem renameBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) (hd : DoxLest g.blocks) {bs : TM Blob}
+    (hbs : StrBs g o bs) (ren : Nat → Nat) : (renameBlocks bs ren).isSome = true := by
   unfold renameBlocks
   refine foldl_bind_isSome _ _ _ fun k hk new => ?_
   obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp ((HoonMapKeys.mem_keys bs k).mp hk)
@@ -218,7 +230,7 @@ theorem renameBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM B
   split
   · rfl
   · obtain ⟨f, hf⟩ := Option.isSome_iff_exists.mp
-      (chaseFin_ret ren (chase_jmps h hbs.1 hk') (h.nolti k' b hk'))
+      (chaseFin_ret ren (chase_jmps h hbs.1 hk') (h.nolti k' b hk') (hd k' b hk'))
     simp [hf]
 
 /-! ## The map path -/
@@ -260,6 +272,14 @@ theorem tot_mapM {α β : Type} {f : α → RM TM β} (hf : ∀ a, Tot (f a)) : 
     rw [List.mapM_cons]
     exact TotP.bind (hf a) fun _ _ => TotP.bind (tot_mapM hf r) fun _ _ => TotP.pure trivial
 
+/-- `mapM` of a total step gives the empty list on the empty list only. -/
+theorem tot_mapM_ne {α β : Type} {f : α → RM TM β} (hf : ∀ a, Tot (f a)) :
+    ∀ l : List α, TotP (l.mapM f) (fun l' => l' = [] → l = [])
+  | [] => by rw [List.mapM_nil]; exact TotP.pure fun _ => rfl
+  | a :: r => by
+    rw [List.mapM_cons]
+    exact TotP.bind (hf a) fun _ _ => TotP.bind (tot_mapM hf r) fun _ _ => TotP.pure fun e => by cases e
+
 theorem tot_liftR {α : Type} {x : Option α} (h : x.isSome = true) : Tot (liftR x : RM TM α) := by
   obtain ⟨a, rfl⟩ := Option.isSome_iff_exists.mp h
   exact fun st => ⟨a, st, rfl, trivial⟩
@@ -295,7 +315,8 @@ theorem tot_hop {bs : TM Blob} {j : Jmp} (hc : (chase bs false j).isSome = true)
   TotP.bind (tot_liftR hc) fun _ _ => tot_args hrr _
 
 theorem tot_fin {bs : TM Blob} {fin : Termin} (hch : ∀ bj ∈ chaseJmps fin, (chase bs bj.1 bj.2).isSome = true)
-    (hl : ∀ n r z o', fin ≠ Termin.lti n r z o') : Tot (rewriteFin rr bs fin) := by
+    (hl : ∀ n r z o', fin ≠ Termin.lti n r z o') (hd : ∀ n, fin ≠ Termin.dox [] n) :
+    Tot (rewriteFin rr bs fin) := by
   cases fin with
   | lti n r z o' => exact absurd rfl (hl n r z o')
   | clq s z o' =>
@@ -323,6 +344,12 @@ theorem tot_fin {bs : TM Blob} {fin : Termin} (hch : ∀ bj ∈ chaseJmps fin, (
   | jsp a s => rw [rewriteFin]; exact TotP.bind (hrr s) fun _ _ => TotP.pure trivial
   | jsf a s n => rw [rewriteFin]; exact TotP.bind (hrr s) fun _ _ => TotP.pure trivial
   | don s => rw [rewriteFin]; exact TotP.bind (hrr s) fun _ _ => TotP.pure trivial
+  | dox v n =>
+    rw [rewriteFin]
+    refine TotP.bind (tot_mapM_ne hrr v) fun v1 h1 => ?_
+    have hv : v1 ≠ [] := fun e => hd n (by rw [h1 e])
+    rw [if_neg hv]
+    exact TotP.pure trivial
   | bom x =>
     cases x with
     | none => rw [rewriteFin]; exact TotP.pure trivial
@@ -331,9 +358,10 @@ theorem tot_fin {bs : TM Blob} {fin : Termin} (hch : ∀ bj ∈ chaseJmps fin, (
       exact TotP.bind (tot_liftR (hch (true, ⟨[], x⟩) (by simp [chaseJmps]))) fun _ _ => TotP.pure trivial
 
 theorem tot_blob {bs : TM Blob} {b : Blob} (hch : ∀ bj ∈ chaseJmps b.fin, (chase bs bj.1 bj.2).isSome = true)
-    (hl : ∀ n r z o', b.fin ≠ Termin.lti n r z o') : Tot (rewriteBlob rr bs b) :=
+    (hl : ∀ n r z o', b.fin ≠ Termin.lti n r z o') (hd : ∀ n, b.fin ≠ Termin.dox [] n) :
+    Tot (rewriteBlob rr bs b) :=
   TotP.bind (tot_par hrr b.par) fun _ _ => TotP.bind (tot_body hrr b.body) fun _ _ =>
-    TotP.bind (tot_fin hrr hch hl) fun _ _ => TotP.pure trivial
+    TotP.bind (tot_fin hrr hch hl hd) fun _ _ => TotP.pure trivial
 
 /-- `+rewrite-input` on a need with no `%lax` returns a shape with no `%lax` (`+count-args` returns on it). -/
 theorem tot_input : ∀ ned : Need, noLax ned = true →
@@ -359,7 +387,8 @@ theorem tot_input : ∀ ned : Need, noLax ned = true →
     obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp hr
     simp [countArgs, ha, hb]
 
-theorem mapBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM Blob} (hbs : StrBs g o bs)
+theorem mapBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) (hd : DoxLest g.blocks) {bs : TM Blob}
+    (hbs : StrBs g o bs)
     (st0 : Nat × TM Nat) : (mapBlocks rr bs st0).isSome = true := by
   unfold mapBlocks
   rw [Option.isSome_map]
@@ -370,7 +399,7 @@ theorem mapBlocks_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM Blob
   simp only [hb, Option.bind_some]
   split
   · rfl
-  · obtain ⟨b1, st1, e, -⟩ := tot_blob hrr (chase_jmps h hbs.1 hk') (h.nolti k' b hk') st
+  · obtain ⟨b1, st1, e, -⟩ := tot_blob hrr (chase_jmps h hbs.1 hk') (h.nolti k' b hk') (hd k' b hk') st
     rw [e]
     rfl
 
@@ -378,8 +407,10 @@ end Rewrite
 
 /-! ## `+to-straight` -/
 
-/-- **`+to-straight` returns** on a block graph with `StraightPre` and a need with no `%lax`. -/
-theorem toStraightF_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {ned : Need} (hn : noLax ned = true) :
+/-- **`+to-straight` returns** on a block graph with `StraightPre`, where no end is a `%dox` of no registers, and a
+need with no `%lax`. -/
+theorem toStraightF_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) (hd : DoxLest g.blocks) {ned : Need}
+    (hn : noLax ned = true) :
     (toStraightF g.cond g.blocks ned o).isSome = true := by
   obtain ⟨start, hs⟩ := Option.isSome_iff_exists.mp h.blk
   have hbs := strBs_of hs
@@ -395,16 +426,16 @@ theorem toStraightF_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {ned : Need
     exact hin
   simp only [hin', Option.bind_some, hna]
   split
-  · obtain ⟨new, e⟩ := Option.isSome_iff_exists.mp (renameBlocks_ret h hbs
+  · obtain ⟨new, e⟩ := Option.isSome_iff_exists.mp (renameBlocks_ret h hd hbs
       (renReg ((flattenNeed ned).headD 0) (flattenNeed ned).length))
     rw [e]; rfl
-  · obtain ⟨new, e⟩ := Option.isSome_iff_exists.mp (mapBlocks_ret hrr h hbs st)
+  · obtain ⟨new, e⟩ := Option.isSome_iff_exists.mp (mapBlocks_ret hrr h hd hbs st)
     rw [e]; rfl
 
 /-- `finish` at a shape that is not pessimized: `+to-straight` of the block of the `next`. -/
-theorem finPes_none_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) {ned : Need} (hn : noLax ned = true)
-    (ring : Bell → Option Ring) : (finPes ring Option.none ned o g).isSome = true := by
+theorem finPes_none_ret {g : Gen TM} {o : Nat} (h : StraightPre g o) (hd : DoxLest g.blocks) {ned : Need}
+    (hn : noLax ned = true) (ring : Bell → Option Ring) : (finPes ring mine Option.none ned o g).isSome = true := by
   unfold finPes
-  exact toStraightF_ret h hn
+  exact toStraightF_ret h hd hn
 
 end Formalization.SkaModel.Total

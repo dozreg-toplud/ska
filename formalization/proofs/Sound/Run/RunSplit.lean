@@ -329,12 +329,12 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
       exact fillNeed_congr (pickF (flattenNeed nh) fh ft) ft nt y m1
         (fun z hz => pickF_out _ _ _ (fun hz' => n3 z hz' z hz rfl))
     rw [hF]
-    exact ⟨fun e => e, fun m2 e => ⟨m2, m2, e, rfl, Agree.refl _ _⟩⟩
+    exact ⟨fun e => e, fun m2 e => ⟨m2, m2, e, runOps_nil O scry st m2 tr, Agree.refl _ _⟩⟩
   | none =>
     refine ⟨(fun e => by rw [fillNeed_none] at e; cases e), fun m2 e => ?_⟩
     rw [fillNeed_none] at e
     cases e
-    refine ⟨m, m, ?_, rfl, Agree.refl _ _⟩
+    refine ⟨m, m, ?_, runOps_nil O scry st m tr, Agree.refl _ _⟩
     rw [fillNeed_none]
     exact fillNeed_none ft y m
   | this r h t hh ht hne =>
@@ -531,7 +531,7 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
           refine ⟨m2', HoonMap.put (HoonMap.put (HoonMap.put b2 hr (some x)) tl (some y)) r (some c),
             by rw [e1]; exact e2, ?_, ?_⟩
           · show runOps O scry st m2' tr ([Pole.con hr tl r] ++ (Kt ++ Kh)) = _
-            rw [runOps_append, runOps_con O scry st tr hr tl r m2' x y rh rt, ← hc]
+            rw [runOps_append_end O scry [Pole.con hr tl r] rfl, runOps_con O scry st tr hr tl r m2' x y rh rt, ← hc]
             exact runOps_lopS O scry st tr _ _ _ (by rw [hc]; exact k3)
           · refine Agree.put ?_ r _
             have a1 : Agree N b2 (HoonMap.put b2 hr (some x)) :=
@@ -540,6 +540,21 @@ theorem SplitL.sem {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ne
               mt.agreeP hndt Ft y b1 b2 eb2 _ (by rw [HoonMap.get_put, ite_eq_right (fun e => hne e.symm)])
             exact a1.trans a2
 
+
+/-- The ops of `+must-at` are plain ops. -/
+theorem MustL.plain {N : Nat} {h nh : Need} {hr : Nat} {K : List Pole} (M : MustL N h hr nh K) : PlainOps K := by
+  cases M with
+  | lax g r h t _ _ => exact laxWholeOps_plain _ _ _ _ _
+  | _ => exact PlainOps.nil
+
+/-- The ops of `+split-need` are plain ops. -/
+theorem SplitL.plain {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ned nh nt K) : PlainOps K := by
+  cases S with
+  | pair _ _ => exact PlainOps.nil
+  | none => exact PlainOps.nil
+  | this r h t _ _ _ => exact PlainOps.cons rfl PlainOps.nil
+  | both r mh mt _ => exact PlainOps.cons rfl (mt.plain.append mh.plain)
+  | lax g r _ _ => exact PlainOps.cons rfl (PlainOps.cons rfl PlainOps.nil)
 
 /-- The ops of `+split-need` name registers of the need or new ones. -/
 theorem SplitL.kregs {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ned nh nt K) :
@@ -1016,7 +1031,8 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
       exact entryRel_same w.O gul st0 tr rfl hAg
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
-  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K) hunp rfl rfl
+  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K)
+    (at1_ends S.plain.ends) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
     (fun x0 e he => ite_eq_right (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]))

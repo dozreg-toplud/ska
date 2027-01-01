@@ -13,6 +13,8 @@ open Lazy
 
 variable {Map : Type → Type} [HoonMap Map]
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- The step does not lower `re-gen`. -/
 def KeepsRe {α : Type} (m : CM Map α) : Prop :=
   ∀ g a g', m g = some (a, g') → g.re ≤ g'.re
@@ -223,11 +225,48 @@ theorem KeepsRe.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b 
     rw [List.foldlM_cons]
     exact KeepsRe.bind (hf b a) fun b' => ih b'
 
+theorem KeepsRe.liftO {α : Type} (x : Option α) : KeepsRe (Map := Map) (liftO x : CM Map α) := by
+  cases x with
+  | none => exact KeepsRe.crash
+  | some a => exact KeepsRe.pure a
+
+theorem KeepsRe.regsN : ∀ n : Nat, KeepsRe (Map := Map) (regsN n : CM Map (List Nat)) := by
+  intro n
+  induction n with
+  | zero => unfold Comp.regsN; exact KeepsRe.pure _
+  | succ n ih => unfold Comp.regsN; repeat re_step
+
+theorem KeepsRe.retsRegs (ret : Rets) : KeepsRe (Map := Map) (retsRegs ret : CM Map (List Nat)) := KeepsRe.regsN _
+
+theorem KeepsRe.lest (l : List Nat) : KeepsRe (Map := Map) (lest l : CM Map (Nat × List Nat)) := by
+  cases l with
+  | nil => exact KeepsRe.crash
+  | cons r rs => exact KeepsRe.pure _
+
+theorem KeepsRe.conv : ∀ (ret : Rets) (r : Nat) (v : List Nat), KeepsRe (Map := Map) (conv r ret v : CM Map (List Pole)) := by
+  intro ret
+  induction ret with
+  | one =>
+    intro r v
+    cases v with
+    | nil => exact KeepsRe.crash
+    | cons x xs => exact KeepsRe.pure _
+  | pair p q ihp ihq =>
+    intro r v; unfold Comp.conv
+    repeat (first | exact ihp _ _ | exact ihq _ _ | re_step)
+
+theorem KeepsRe.softBack (mine : Rets) (kon : List Pole) (b : Bell) (rin : Option Ring) (rub : Nat) :
+    KeepsRe (Map := Map) (softBack mine kon b rin rub : CM Map Nat) := by
+  unfold Comp.softBack
+  repeat (first | exact KeepsRe.retsRegs _ | exact KeepsRe.lest _ | exact KeepsRe.conv _ _ _ | re_step)
+
 /-- `+soft-emit` does not lower `re-gen`. -/
-theorem softEmit_reLe [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
-    KeepsRe (Map := Map) (softEmit o s : CM Map Unit) := by
+theorem softEmit_reLe [HoonMapKeys Map] (mine : Rets) (o : Nat) (s : SoftCall) :
+    KeepsRe (Map := Map) (softEmit mine o s : CM Map Unit) := by
   unfold Comp.softEmit
   repeat (first
+    | exact KeepsRe.softBack _ _ _ _ _ | exact KeepsRe.retsRegs _ | exact KeepsRe.lest _ | exact KeepsRe.conv _ _ _
+    | exact KeepsRe.liftO _
     | exact KeepsRe.softCutsM _ _ _ _ _ _ _ | exact KeepsRe.softConsM _ _ _ _ | exact KeepsRe.softFlag _ _ _ _ _ _
     | exact KeepsRe.softEmitMean _ _ _ _ _ _ (fun _ => KeepsRe.softFlag _ _ _ _ _ _)
     | exact KeepsRe.softWalksM _ _
@@ -246,16 +285,16 @@ theorem softDoneL_reLe (E : Nat → SoftCall → CM Map Unit) (hE : ∀ o s, Kee
 
 /-- **`+soft-done` does not lower `re-gen`.** -/
 theorem softDone_reLe [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g') : st.g.re ≤ g'.re := by
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g') : st.g.re ≤ g'.re := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact Nat.le_refl _
   · rw [ite_eq_right hd] at h
-    cases hl : softDoneL softEmit (tapS st.soft) st.g with
+    cases hl : softDoneL (softEmit mine) (tapS st.soft) st.g with
     | none => rw [hl] at h; cases h
     | some p =>
       rw [hl] at h
       cases h
-      exact softDoneL_reLe softEmit softEmit_reLe _ st.g p.1 p.2 hl
+      exact softDoneL_reLe (softEmit mine) (softEmit_reLe mine) _ st.g p.1 p.2 hl
 
 end Formalization.SkaModel.RunSpec

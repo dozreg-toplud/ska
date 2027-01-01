@@ -15,7 +15,7 @@ are no part of the model's state (the frame) are written by `enc` as the Hoon wr
 states (a parameter, so that "the pokes keep `ok`" is a theorem about the model and not a choice of the owner of
 the bridge): `dec` returns states with `ok` only, and a state with `ok` put back is read back.
 
-* `pkFr`, `InvFr`: the poke and the invariant on cores;
+* `pkFr`, `retsFr`, `InvFr`: the poke, the readers of shapes and the invariant on cores;
 * `OkKept`: the three issued pokes keep `ok` (asked from `ok` before the poke and the invariant after it);
 * `sound_fr`, `halting_fr`, `invKept_fr`, `invStart_fr`: the four fields of `Assembly.Premises` that are stated on
   states cross the bridge.
@@ -50,6 +50,15 @@ def pkFr (B : FrBridge St ok) (poke : St → Ovum → Option (Prod TM × St)) :
     Noun → Ovum → Option (Prod TM × Noun) :=
   fun cr ov => (B.dec cr).bind fun st => (poke st ov).map fun r => (r.1, B.enc cr ov r.1 r.2)
 
+/-- A reader of shapes on states as a reader on cores: `rets.cache` of the state that the core reads as, or the
+table that code is compiled against. -/
+def retsFr (B : FrBridge St ok) (rd : St → RetsOf) : Noun → RetsOf := fun cr b => (B.dec cr).bind fun st => rd st b
+
+theorem retsFr_eq (B : FrBridge St ok) (rd : St → RetsOf) {cr : Noun} {st : St} (hd : B.dec cr = some st) :
+    retsFr B rd cr = rd st := by
+  funext b
+  simp [retsFr, hd]
+
 /-- The invariant on states as an invariant on cores. -/
 def InvFr (B : FrBridge St ok) (Inv : St → Prop) : Noun → Prop := fun cr => ∃ st, B.dec cr = some st ∧ Inv st
 
@@ -83,8 +92,9 @@ theorem needOf_pkFr (B : FrBridge St ok) (pk : St → Ovum → Option (Prod TM �
 
 /-- **`Sound` crosses a frame bridge**: the contract of the poke on states is the contract of the poke on cores,
 where the pokes keep `ok`. -/
-theorem sound_fr (B : FrBridge St ok) {lib : Lib} {pk : St → Ovum → Option (Prod TM × St)} {Inv : St → Prop}
-    (hk : OkKept pk Inv ok) (h : Sound lib pk Inv) : Sound lib (pkFr B pk) (InvFr B Inv) where
+theorem sound_fr (B : FrBridge St ok) {lib : Lib} {pk : St → Ovum → Option (Prod TM × St)} {rets tab : St → RetsOf}
+    {Inv : St → Prop} (hk : OkKept pk Inv ok) (h : Sound lib pk rets tab Inv) :
+    Sound lib (pkFr B pk) (retsFr B rets) (retsFr B tab) (InvFr B Inv) where
   dire := fun cr b m p cr' hI hp => by
     obtain ⟨st, hd, hI⟩ := hI
     obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
@@ -105,6 +115,56 @@ theorem sound_fr (B : FrBridge St ok) {lib : Lib} {pk : St → Ovum → Option (
     refine ⟨⟨st', hd', h1.1⟩, ?_⟩
     rw [needOf_pkFr B pk hd, needOf_pkFr B pk hd']
     exact h1.2
+  direR := fun cr b m p cr' hI hp => by
+    obtain ⟨st, hd, hI⟩ := hI
+    obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
+    rw [hd] at hd1
+    cases hd1
+    have h1 := h.dire st b m p st' hI hp1
+    have hd' := B.dec_enc cr (Ovum.dire b m) p st st' hd (hk.dire st b m p st' (B.dec_ok cr st hd) h1.1 hp1)
+    rw [retsFr_eq B _ hd, retsFr_eq B _ hd']
+    exact h.direR st b m p st' hI hp1
+  fullR := fun cr s f p cr' hI hp => by
+    obtain ⟨st, hd, hI⟩ := hI
+    obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
+    rw [hd] at hd1
+    cases hd1
+    have h1 := h.full st s f p st' hI hp1
+    have hd' := B.dec_enc cr (Ovum.full s f) p st st' hd (hk.full st s f p st' (B.dec_ok cr st hd) h1.1 hp1)
+    rw [retsFr_eq B _ hd, retsFr_eq B _ hd']
+    exact h.fullR st s f p st' hI hp1
+  direT := fun cr b m p cr' hI hp => by
+    obtain ⟨st, hd, hI⟩ := hI
+    obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
+    rw [hd] at hd1
+    cases hd1
+    have h1 := h.dire st b m p st' hI hp1
+    have hd' := B.dec_enc cr (Ovum.dire b m) p st st' hd (hk.dire st b m p st' (B.dec_ok cr st hd) h1.1 hp1)
+    rw [retsFr_eq B _ hd, retsFr_eq B _ hd']
+    exact h.direT st b m p st' hI hp1
+  fullT := fun cr s f p cr' hI hp => by
+    obtain ⟨st, hd, hI⟩ := hI
+    obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
+    rw [hd] at hd1
+    cases hd1
+    have h1 := h.full st s f p st' hI hp1
+    have hd' := B.dec_enc cr (Ovum.full s f) p st st' hd (hk.full st s f p st' (B.dec_ok cr st hd) h1.1 hp1)
+    rw [retsFr_eq B _ hd, retsFr_eq B _ hd']
+    exact h.fullT st s f p st' hI hp1
+  agr := fun cr hI => by
+    obtain ⟨st, hd, hI⟩ := hI
+    rw [retsFr_eq B _ hd, retsFr_eq B _ hd]
+    exact h.agr st hI
+  direK := fun cr b p cr' hI hp => by
+    obtain ⟨st, hd, hI⟩ := hI
+    obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
+    rw [hd] at hd1
+    cases hd1
+    have h1 := h.dire st b false p st' hI hp1
+    have hd' := B.dec_enc cr (Ovum.dire b false) p st st' hd
+      (hk.dire st b false p st' (B.dec_ok cr st hd) h1.1 hp1)
+    rw [retsFr_eq B _ hd']
+    exact h.direK st b p st' hI hp1
   dire_code := fun cr b m p cr' hI hp => by
     obtain ⟨st, hd, hI⟩ := hI
     obtain ⟨st1, st', hd1, hp1, rfl⟩ := pkFr_some hp
@@ -114,7 +174,7 @@ theorem sound_fr (B : FrBridge St ok) {lib : Lib} {pk : St → Ovum → Option (
     have hd' := B.dec_enc cr (Ovum.dire b m) p st st' hd (hk.dire st b m p st' (B.dec_ok cr st hd) h1.1 hp1)
     obtain ⟨b', c, new, hpe, hc⟩ := h.dire_code st b m p st' hI hp1
     refine ⟨b', c, new, hpe, ?_⟩
-    rw [needOf_pkFr B pk hd']
+    rw [needOf_pkFr B pk hd', retsFr_eq B tab hd']
     exact hc
   full_code := fun cr s f p cr' hI hp => by
     obtain ⟨st, hd, hI⟩ := hI
@@ -125,7 +185,7 @@ theorem sound_fr (B : FrBridge St ok) {lib : Lib} {pk : St → Ovum → Option (
     have hd' := B.dec_enc cr (Ovum.full s f) p st st' hd (hk.full st s f p st' (B.dec_ok cr st hd) h1.1 hp1)
     obtain ⟨b, c, new, hpe, h2, h3, h4, h5⟩ := h.full_code st s f p st' hI hp1
     refine ⟨b, c, new, hpe, h2, h3, ?_⟩
-    rw [needOf_pkFr B pk hd']
+    rw [needOf_pkFr B pk hd', retsFr_eq B tab hd']
     exact ⟨h4, h5⟩
 
 /-- **The field `halting`** over a frame bridge. -/

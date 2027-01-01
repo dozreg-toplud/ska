@@ -173,6 +173,12 @@ theorem afin_regs {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f 
     simp only [finRegs, List.mem_map] at hx
     obtain ⟨y, hy, rfl⟩ := hx
     exact ⟨y, hy, rfl⟩
+  | dox v n =>
+    simp only [aliasFin, Option.some.injEq] at h; subst h
+    intro x hx
+    simp only [finRegs, List.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    exact ⟨y, hy, rfl⟩
   | jsp a s =>
     simp only [aliasFin, Option.some.injEq] at h; subst h
     intro x hx; simp only [finRegs, List.mem_singleton] at hx; exact one s (by simp [finRegs]) x hx
@@ -275,6 +281,7 @@ theorem afin_rev_tgt {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} 
   | jsf => simp [getJmps] at hjm
   | don => simp [getJmps] at hjm
   | bom => simp [getJmps] at hjm
+  | dox => simp [getJmps] at hjm
 
 /-! ## The static invariant -/
 

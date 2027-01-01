@@ -1,4 +1,5 @@
 import proofs.Total.ColFix
+import proofs.Total.HeldKept
 import proofs.Total.RetBody
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -307,12 +308,12 @@ theorem hB_eq_wB : ∀ d : Nat, hB d = wB d
   | d + 1 => by simp only [hB, wB, hB_eq_wB d]
 
 /-- **`+shape-collapse` returns**, to its fixed point within the model's fuel, with a shape that allocates. -/
-theorem shapeColT_ret {laz : Lazy S} (less : Cape) (hn : NormO (needToOrd laz.sure.ned))
+theorem shapeColT_ret {laz : Lazy S} (less : Lore) (hn : NormO (needToOrd laz.sure.ned))
     (hl : 0 ∉ HoonSet.toList laz.sure.lok)
     (he : ∀ e ∈ laz.ents, NormO (needToOrd e.sure.ned) ∧ 0 ∉ HoonSet.toList e.sure.lok) :
     ∃ o, shapeColT laz less = some o ∧ AllocB o := by
   obtain ⟨t1, h1, a1⟩ := l2i_ok hn hl he
-  obtain ⟨t2, h2, a2⟩ := i12_ok less t1 a1
+  obtain ⟨t2, h2, a2⟩ := i12_ok less.les t1 a1
   obtain ⟨o, ho⟩ := inter2Collapse_ret less t2 a2 (k := fixFuel t2)
     (by unfold fixFuel; rw [hB_eq_wB]; exact Nat.le_refl _)
   refine ⟨laxOut true o, ?_, laxOut_alloc _ _⟩
@@ -395,15 +396,39 @@ theorem allocRegsB_ret : ∀ (ord : NeedOrd) (g : Gen TM), AllocB ord →
       · have := r2 x hx'; omega
   | lax p q _ _ => intro g hsh; exact hsh.elim
 
+/-- "Allocates" is "strictly normal" (`SNormO`, `ShapeNorm.lean`). -/
+theorem allocB_iff_snormO : ∀ n : NeedOrd, AllocB n ↔ SNormO n := by
+  intro n
+  induction n with
+  | none => simp [AllocB, SNormO]
+  | this => simp [AllocB, SNormO]
+  | lax a b _ _ => simp [AllocB, SNormO]
+  | pair p q ihp ihq => simp only [AllocB, SNormO, ihp, ihq]
+  | both p q ihp ihq => simp only [AllocB, SNormO, ihp, ihq]
+
+/-- **`+held-out` returns** on a shape that allocates, with a shape that allocates, for every `fre`. -/
+theorem heldOut_alloc (n : NeedOrd) (f : Cape) (h : AllocB n) : ∃ m, heldOut n f = some m ∧ AllocB m :=
+  let ⟨m, e, sm⟩ := heldOut_snormE n f ((allocB_iff_snormO n).1 h)
+  ⟨m, e, (allocB_iff_snormO m).2 sm⟩
+
+/-- **The arm `+shape-collapse` returns**, with `+held-out` at its end, for every lore and every `fre`. -/
+theorem shapeColH_ret {laz : Lazy LS} (less : Lore) (fre : Cape) (hn : NormO (needToOrd laz.sure.ned))
+    (hl : 0 ∉ HoonSet.toList laz.sure.lok)
+    (he : ∀ e ∈ laz.ents, NormO (needToOrd e.sure.ned) ∧ 0 ∉ HoonSet.toList e.sure.lok) :
+    ∃ o, shapeColH laz less fre = some o ∧ AllocB o := by
+  obtain ⟨o, ho, ao⟩ := shapeColT_ret less hn hl he
+  obtain ⟨m, hm, am⟩ := heldOut_alloc o fre ao
+  exact ⟨m, by unfold shapeColH; rw [ho]; exact hm, am⟩
+
 /-- **`+collapse-shape` returns**: from no argument at the `next`, (NORM) and (LOOK0) of its lazy need.  The need
 handed back is of new registers, all different, of a shape that allocates. -/
-theorem collapseShapeS_ret {nex : NextL LS} (cape : Cape) (g : Gen TM) (ha : nex.th.args = [])
+theorem collapseShapeS_ret {nex : NextL LS} (cape : Lore) (fre : Cape) (g : Gen TM) (ha : nex.th.args = [])
     (hn : NormO (needToOrd nex.laz.sure.ned)) (hl : 0 ∉ HoonSet.toList nex.laz.sure.lok)
     (he : ∀ e ∈ nex.laz.ents, NormO (needToOrd e.sure.ned) ∧ 0 ∉ HoonSet.toList e.sure.lok) :
-    ∃ nedF g', collapseShapeS nex cape g = some ((nedF, nex.laz, nex.th.there), g') ∧ OnlyRe g g' ∧
+    ∃ nedF g', collapseShapeS nex cape fre g = some ((nedF, nex.laz, nex.th.there), g') ∧ OnlyRe g g' ∧
       (flattenNeed nedF).Nodup ∧ (∀ x ∈ flattenNeed nedF, g.re ≤ x ∧ x < g'.re) ∧ NoPNN nedF ∧
       AllocB (needToOrd nedF) := by
-  obtain ⟨o, ho, ao⟩ := shapeColT_ret cape hn hl he
+  obtain ⟨o, ho, ao⟩ := shapeColH_ret cape fre hn hl he
   obtain ⟨nedF, g', e, p⟩ := allocRegsB_ret o g ao
   refine ⟨nedF, g', ?_, p.1, p.2.1, p.2.2.1, p.2.2.2.1, p.2.2.2.2 ▸ ao⟩
   unfold collapseShapeS

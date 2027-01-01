@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The view law of `+copy`
 
-`+copy` (Hoon `+copy` 6493, `+copy-lazy` 6501, `+copy-need-make-ops` 6754; model `copyL`, `copyLazyL`,
+`+copy` (Hoon `+copy` 7265, `+copy-lazy` 7273, `+copy-need-make-ops` 7526; model `copyL`, `copyLazyL`,
 `copyNeed`) makes the block `o = [~ ~ %hop then.first]`, puts the moves of the merge of the two sure needs in
 front of `o`, and at every block that holds an entry of both needs puts the moves of the merge of the two
 entries in front of that block.  `VwG.copy` is the three view clauses of that step between the side of the two

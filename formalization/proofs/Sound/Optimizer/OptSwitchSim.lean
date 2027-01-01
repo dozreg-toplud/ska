@@ -202,14 +202,16 @@ theorem swA_pass {x x' : Cfg σ Map} (hA : SwA c.blocks c'.blocks I Z x x') {R R
     exact hag k hk
 
 /-- After an op. -/
-theorem swA_op {x x' : Cfg σ Map} (hA : SwA c.blocks c'.blocks I Z x x') {p : Pole} {rest : List Pole}
-    (hb : x.b.body = p :: rest) {R R' : Map (Option Noun)} {t2 : Trace} {st2 : σ}
+theorem swA_op {x x' : Cfg σ Map} (hA : SwA c.blocks c'.blocks I Z x x') {p : Pole} {rest rest' : List Pole}
+    (hb : x.b.body = p :: rest) (hsuf : rest' <:+ rest) {R R' : Map (Option Noun)} {t2 : Trace} {st2 : σ}
     (hag2 : Agr (fun k => ¬ Z k) R R') :
-    SwA c.blocks c'.blocks I Z { x with b := { x.b with body := rest }, regs := R, t := t2, st := st2 }
-      { x' with b := { x'.b with body := rest }, regs := R', t := t2, st := st2 } := by
+    SwA c.blocks c'.blocks I Z { x with b := { x.b with body := rest' }, regs := R, t := t2, st := st2 }
+      { x' with b := { x'.b with body := rest' }, regs := R', t := t2, st := st2 } := by
   obtain ⟨hl, hpe, ht, hst, hreach, hI, ⟨b0, b0', hb0, hb0', hf, hb', hm⟩, hz, hag⟩ := hA
-  exact ⟨hl, hpe, rfl, rfl, hreach, hI, ⟨b0, b0', hb0, hb0', hf, by rw [hb'],
-    fun r hr => hm r (mentions_body hb r hr)⟩, hz, hag2⟩
+  refine ⟨hl, hpe, rfl, rfl, hreach, hI, ⟨b0, b0', hb0, hb0', hf, by rw [hb'],
+    fun r hr => hm r (mentions_body hb r ?_)⟩, hz, hag2⟩
+  simp only [blobMentions, List.mem_append] at hr ⊢
+  exact hr.imp id (suffix_poleRegs hsuf)
 
 /-- The pending arguments pass the same units. -/
 theorem swA_argU {x x' : Cfg σ Map} (hA : SwA c.blocks c'.blocks I Z x x') :
@@ -235,13 +237,15 @@ theorem swA_fwd (HS : HeadStep lib O gul c c' I H Z) {x y x' : Cfg σ Map} {e : 
     have hne' : x'.params ≠ [] ∨ x'.b.par ≠ [] := by rw [hpe, hb']; exact hne
     refine ⟨_, _, Steps.step (Step.pass hne' (R := R') (by rw [hpe, hb', evalPass_ok hck]; exact hR1'))
       (Steps.refl _), swR_of_A (swA_pass hR hA0 hR1 hR1' hpar)⟩
-  | @op p rest n R2 t2 st2 hp hq hbd hpole =>
+  | @op p rest n R2 t2 st2 R3 rest3 hp hq hbd hpole htp =>
     obtain ⟨R2', hR2', hag2⟩ := PAg.fwd (execPole_agr lib O gul x.st p x.t hag
       (fun k hk => hM k (mentions_op hbd k hk))) hpole
+    obtain ⟨R3', htp', hag3⟩ := takeParts_rel (Rel := Agr (fun k => ¬ Z k)) (fun _ _ k v h => Agr.store h k v)
+      (O.rets st2) hag2 (fun y hy => hag2.rd (hM y.2 (mentions_op hbd y.2 (partsOf_poleRegs hy)))) htp
     have hbd' : x'.b.body = p :: rest := by rw [hb']; exact hbd
     refine ⟨_, _, Steps.step (Step.op (by rw [hpe]; exact hp) (by rw [hb']; exact hq) hbd'
-      (by rw [hst, ht]; exact hR2')) (Steps.refl _), swR_of_A ?_⟩
-    exact swA_op hR hA0 hbd hag2
+      (by rw [hst, ht]; exact hR2') htp') (Steps.refl _), swR_of_A ?_⟩
+    exact swA_op hR hA0 hbd (takeParts_suffix htp) hag3
   | @jump j b2 hp hq hbd htk hb2 =>
     by_cases hh : H x.lab
     · obtain ⟨xT, x'T, es, hT, hg, hAT, hlT, -⟩ := HS x x' hA0 hh hp hq hbd (Or.inl (by rw [htk]; rfl))
@@ -280,15 +284,18 @@ theorem swA_bwd (HS : HeadStep lib O gul c c' I H Z) {x x' y' : Cfg σ Map} {e :
       (swA_argU hR hA0)) hR1''
     exact ⟨_, _, Steps.step (Step.pass hne0 (R := R) (by rw [evalPass_ok hck]; exact hR1)) (Steps.refl _),
       swR_of_A (swA_pass hR hA0 hR1 hR1'' hpar)⟩
-  | @op p rest n R2' t2 st2 hp hq hbd hpole =>
+  | @op p rest n R2' t2 st2 R3' rest3 hp hq hbd hpole htp =>
     have hq0 : x.b.par = [] := by rw [hb'] at hq; exact hq
     have hbd0 : x.b.body = p :: rest := by rw [hb'] at hbd; exact hbd
     rw [hpe] at hp
     rw [hst, ht] at hpole
     obtain ⟨R2, hR2, hag2⟩ := PAg.bwd (execPole_agr lib O gul x.st p x.t hag
       (fun k hk => hM k (mentions_op hbd0 k hk))) hpole
-    refine ⟨_, _, Steps.step (Step.op hp hq0 hbd0 hR2) (Steps.refl _), swR_of_A ?_⟩
-    have := swA_op hR hA0 hbd0 (t2 := t2) (st2 := st2) hag2
+    obtain ⟨R3, htp0, hag3⟩ := takeParts_rel (Rel := fun m' m => Agr (fun k => ¬ Z k) m m')
+      (fun _ _ k v h => Agr.store h k v) (O.rets st2) hag2
+      (fun y hy => (hag2.rd (hM y.2 (mentions_op hbd0 y.2 (partsOf_poleRegs hy)))).symm) htp
+    refine ⟨_, _, Steps.step (Step.op hp hq0 hbd0 hR2 htp0) (Steps.refl _), swR_of_A ?_⟩
+    have := swA_op hR hA0 hbd0 (takeParts_suffix htp) (t2 := t2) (st2 := st2) hag3
     rw [hb'] at this ⊢
     exact this
   | @jump j b2' hp hq hbd htk' hb2' =>

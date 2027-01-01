@@ -35,6 +35,8 @@ def withNeed (env : CallEnv) (n : Bell → Option NeedOrd) : CallEnv := { env wi
 @[simp] theorem withNeed_ring (env : CallEnv) (n : Bell → Option NeedOrd) : (withNeed env n).ring = env.ring := rfl
 @[simp] theorem withNeed_cod (env : CallEnv) (n : Bell → Option NeedOrd) : (withNeed env n).cod = env.cod := rfl
 @[simp] theorem withNeed_sof (env : CallEnv) (n : Bell → Option NeedOrd) : (withNeed env n).sof = env.sof := rfl
+@[simp] theorem withNeed_mine (env : CallEnv) (n : Bell → Option NeedOrd) : (withNeed env n).mine = env.mine := rfl
+@[simp] theorem withNeed_rets (env : CallEnv) (n : Bell → Option NeedOrd) : (withNeed env n).rets = env.rets := rfl
 
 section Cong
 
@@ -73,12 +75,13 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, withNeed_cod]
+    simp only [hp, hq, withNeed_cod, withNeed_mine]
   | n0 ax =>
     intro h
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
+    simp only [withNeed_mine]
   | n1 k =>
     intro h
     funext goal region
@@ -110,7 +113,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp]
+    simp only [hp, withNeed_mine]
   | n4 p ihp =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [callsOf]; exact hb)
@@ -118,7 +121,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp]
+    simp only [hp, withNeed_mine]
   | n5 p q ihp ihq =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
@@ -127,7 +130,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, withNeed_cod]
+    simp only [hp, hq, withNeed_cod, withNeed_mine]
   | n6 p q r ihp ihq ihr =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
@@ -139,7 +142,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, hr]
+    simp only [hp, hq, hr, withNeed_rets]
   | n7 p q ihp ihq =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
@@ -157,7 +160,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hv, hq, withNeed_cod]
+    simp only [hv, hq, withNeed_cod, withNeed_mine]
   | n11s tag q body ihq =>
     intro h
     have hq := ihq fun b hb => h b (by simp only [callsOf]; exact hb)
@@ -165,7 +168,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hq]
+    simp only [hq, withNeed_mine]
   | n11d tag hh q body ihh ihq =>
     intro h
     have hh' := ihh fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
@@ -174,7 +177,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hh', hq, withNeed_cod]
+    simp only [hh', hq, withNeed_cod, withNeed_mine]
   | n12 p q ihp ihq =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [callsOf]; exact List.mem_append_left _ hb)
@@ -183,7 +186,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, withNeed_cod]
+    simp only [hp, hq, withNeed_cod, withNeed_mine]
   | mean p b q body k ihp ihq =>
     intro h
     have hp := ihp fun c hc =>
@@ -195,7 +198,7 @@ theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm �
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, hn, withNeed_need, meanKonst_withNeed]
+    simp only [hp, hq, hn, withNeed_need, meanKonst_withNeed, withNeed_mine]
 
 end Cong
 
@@ -211,7 +214,7 @@ theorem runModel_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm 
 /-- **(ENV-CONG) of the run of `member` at `%done`.** -/
 theorem memberRes_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (less : Sock) (h : ∀ b ∈ callsOf nm, n b = env.need b) :
-    memberRes (withNeed env n) snd nm less = memberRes env snd nm less := by
+    memberRes (withNeed env n) snd nm less hel fre = memberRes env snd nm less hel fre := by
   unfold memberRes
   rw [runModel_cong env n snd nm h]
 
@@ -219,7 +222,7 @@ theorem memberRes_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm
 theorem memberDone_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) (b : Bell)
     (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
     (h : ∀ c ∈ callsOf nm, n c = env.need c) :
-    memberDone (withNeed env n) snd b nm keep was prev topB = memberDone env snd b nm keep was prev topB := by
+    memberDone (withNeed env n) snd b nm hel fre keep was prev topB = memberDone env snd b nm hel fre keep was prev topB := by
   unfold memberDone
   rw [memberRes_cong env n snd nm b.less h]
   rfl

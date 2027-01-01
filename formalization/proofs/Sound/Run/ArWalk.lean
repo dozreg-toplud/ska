@@ -52,12 +52,12 @@ theorem ok_monoTryCall : Ok.ok P (@Comp.monoTryCall Map _) := by ar_def Comp.mon
 /-- **The call blocks with `mono` `&`**: the tail jump by arguments (no key) and the call op by arguments are
 handed as ok; the other two are of the whole subject. -/
 theorem ok_monoBlocksR (b : Bell) (rin : Option Ring) (key : Option Noun) (subNed : Need) (goal : CGoalL S)
-    (hj : key = Option.none → P b (flattenNeed subNed).length)
+    (ret : Rets) (hj : key = Option.none → P b (flattenNeed subNed).length)
     (hc : ∀ pro, opOK P (callOpR b rin key Option.none (flattenNeed subNed) pro)) :
-    Keeps P (InvG P) (Comp.monoBlocksR (Map := Map) b rin key subNed goal) := by
+    Keeps P (InvG P) (Comp.monoBlocksR (Map := Map) b rin key subNed goal ret) := by
   unfold Comp.monoBlocksR
   ar_run
-  all_goals first | exact hj rfl | exact hc _
+  all_goals first | exact hj rfl | exact ⟨hc _, ok_rtls _⟩ | exact hc _
 
 theorem ok_callDMR : Ok.ok P (@Comp.callDMR S _ Map _) := by
   ar_def Comp.callDMR

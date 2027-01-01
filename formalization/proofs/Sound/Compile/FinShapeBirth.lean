@@ -37,6 +37,8 @@ open Lazy
 
 /-! ## Small facts -/
 
+variable {mine : Rets}
+
 theorem sofsHas_iff {s : LS} {o : Nat} : sofsHas s o = true ↔ o ∈ HoonSet.toList s := by
   unfold sofsHas
   exact List.contains_iff_mem
@@ -239,7 +241,7 @@ theorem own_cons_fresh {sofp : TM SoftPart} {K : List (LazyEnt LS)} {e : LazyEnt
 set_option maxHeartbeats 1600000 in
 /-- **The formula of a call (none at `+safe-fol-fol`) and `+past`**, with the needs `K'` held meanwhile. -/
 theorem walk_qpast {senv : ShapeEnv} {env : CallEnv} {p : Nomm}
-    {rqS : GoalS LS → SM LS (Laze LS)} {rq : CGoalL LS → List Nat → CMS TM (NextL LS)} (hQ : WalkF rqS rq)
+    {rqS : GoalS LS → SM LS (Laze LS)} {rq : CGoalL LS → List Nat → CMS TM (NextL LS)} (hQ : WalkF mine rqS rq)
     (hcp : hinted env.cod p = hinted senv.pure p) (hp' : ∃ b, hinted senv.pure p = some b)
     {th : Jmp} {region : List Nat} {rs : Comp.RSt LS} {sB s2 : GenSf TM} {ρ : Rens} {K' : List (LazyEnt LS)}
     {sff : Bool} {nexFol nexFol' : NextL LS} {g3 : Comp.Gen TM}
@@ -306,7 +308,7 @@ of its label is held while the formula is run, and is related to the entry that 
 formula (`birth_rel`). -/
 theorem walk_callTail {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
     {rpS rqS : GoalS LS → SM LS (Laze LS)} {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hP : WalkF rpS rp) (hQ : WalkF rqS rq)
+    (hP : WalkF mine rpS rp) (hQ : WalkF mine rqS rq)
     (hcp : hinted env.cod p = hinted senv.pure p) (hp' : ∃ b, hinted senv.pure p = some b)
     {cb : Nat} {subNed : Need} {sof : Bool} {region : List Nat} {rs : Comp.RSt LS} {sC st' : GenSf TM} {ρ : Rens}
     {nex : NextL LS} {K : List (LazyEnt LS)}
@@ -562,7 +564,7 @@ theorem callBlock_step {gS : GoalS LS} {gL : CGoalL LS} {ρ : Rens} {rs : Comp.R
     {m : CMS TM Unit}
     (hG : GoalR rs.sofs s0.sofp ρ gS gL) (hI : StI ρ rs s0) (hO : Own s0.sofp (gEnts gL ++ K))
     (hK : ∀ k ∈ K, k.o < s0.g.bo) (hth : ∀ lb ∈ gTh gL, ThOK s0 lb)
-    (eS : simpleNextL gL s0.g = some (next, g1))
+    (eS : simpleNextM mine gL s0.g = some (next, g1))
     (e2 : kerfS next ({ s0 with g := g1 } : GenSf TM) = some ((out, pro), s2))
     (f5 : emit blob s2.g = some (o, g5))
     (e6 : (if sof = true then (m >>= fun _ => (pure o : CMS TM Nat)) else pure o : CMS TM Nat)
@@ -570,12 +572,160 @@ theorem callBlock_step {gS : GoalS LS} {gL : CGoalL LS} {ρ : Rens} {rs : Comp.R
     (hm : ∀ s' : GenSf TM, ∃ c, m s' = some ((), { s' with soft := HoonMap.put s'.soft o c })) :
     StI ρ rs sC ∧ Own sC.sofp K ∧ (∀ k ∈ K, k.o < sC.g.bo) ∧ ThOK sC cb ∧ sC.isSoft cb = sof ∧
       s0.g.bo ≤ sC.g.bo ∧ ∀ k ∈ K, HoonMap.get sC.sofp k.o = HoonMap.get s0.sofp k.o := by
-  obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
   have IA : StI ρ rs ({ s0 with g := g1 } : GenSf TM) := hI.gen b1
   obtain ⟨F, -, -, -, ks⟩ := kerfS_frm IA.lab e2
   have hO' : Own s0.sofp (next.laz.ents ++ K) := by rw [en]; exact hO
   obtain ⟨I1, O1, K1⟩ := eat_step F ks IA hO' (fun k hk => by have := hK k hk; show k.o < g1.bo; omega)
   have fb : g1.bo ≤ s2.g.bo := F.bo
+  obtain ⟨ho, b5'⟩ := emit_inv f5
+  have b5 : g5.bo = s2.g.bo + 1 := b5'
+  obtain ⟨rfl, IC, sp, sg, hsf⟩ := softNew_step (I1.gen (g' := g5) (by omega))
+    (by show o < g5.bo; omega) (by rw [ho]; exact I1.top _ (Nat.le_refl _)) e6 hm
+  have sg' : sC.g.bo = g5.bo := by rw [sg]
+  have sp' : sC.sofp = s2.sofp := sp
+  refine ⟨IC, by rw [sp']; exact O1, fun k hk => by have := hK k hk; omega, ⟨by omega, ?_⟩, hsf, by omega,
+    fun k hk => by rw [sp']; exact K1 k hk⟩
+  rw [sp', ho]
+  exact labOK_none I1.lab _ (Nat.le_refl _)
+
+/-- `+callee-rets` reads the table and leaves the state. -/
+theorem liftO_same {α : Type} {o : Option α} {x : α} {s s' : GenSf TM}
+    (h : liftS (liftO o) s = some (x, s')) : s' = s := by
+  obtain ⟨g1, e, rfl⟩ := liftS_inv h
+  cases o with
+  | none => cases e
+  | some y =>
+    have e' : some (y, s.g) = some (x, g1) := e
+    cases e'
+    rfl
+
+/-- **`+spread` eats the need of the goal.**  The need is split along the shape of the callee as that of a cell is
+(`+split`), the tail first with the need of the head held, and each part goes to one register by `+kerf`.  Nothing
+of the need is left: the invariant of the two states stays, and the needs `K` held meanwhile keep their labels. -/
+theorem spread_step : ∀ (ret : Rets) {ρ : Rens} {rs : Comp.RSt LS} {nex : NextL LS} {l : Laze LS}
+    {st st' : GenSf TM} {K : List (LazyEnt LS)} {regs : List Nat} {out : Nat},
+    RelB rs.sofs st.sofp ρ l nex.laz → LazeOK rs.idg l → StI ρ rs st →
+    (∀ x ∈ nex.laz.ents, x.o < st.g.bo ∧ sureEmpty x.sure = false) →
+    Own st.sofp (nex.laz.ents ++ K) → (∀ k ∈ K, k.o < st.g.bo) →
+    spreadS nex ret st = some ((regs, out), st') →
+    StI ρ rs st' ∧ Own st'.sofp K ∧ st.g.bo ≤ st'.g.bo ∧
+      ∀ k ∈ K, HoonMap.get st'.sofp k.o = HoonMap.get st.sofp k.o
+  | Rets.one, ρ, rs, nex, l, st, st', K, regs, out, R, ok, hI, hfr, hO, hK, hrun => by
+    unfold spreadS at hrun
+    obtain ⟨⟨o, r⟩, s1, e1, hrun⟩ := bind_some hrun
+    have h' : some ((([r], o) : List Nat × Nat), s1) = some ((regs, out), st') := hrun
+    cases h'
+    obtain ⟨F, -, -, -, ks⟩ := kerfS_frm hI.lab e1
+    obtain ⟨I1, O1, K1⟩ := eat_step F ks hI hO hK
+    exact ⟨I1, O1, F.bo, K1⟩
+  | Rets.pair p q, ρ, rs, nex, l, st, st', K, regs, out, R, ok, hI, hfr, hO, hK, hrun => by
+    unfold spreadS at hrun
+    obtain ⟨⟨hed, tel, o⟩, s1, e1, hrun⟩ := bind_some hrun
+    obtain ⟨⟨rt, ot⟩, s2, e2, hrun⟩ := bind_some hrun
+    obtain ⟨⟨rh, oh⟩, s3, e3, hrun⟩ := bind_some hrun
+    have h' : some (((rh ++ rt, oh) : List Nat × Nat), s3) = some ((regs, out), st') := hrun
+    cases h'
+    -- `+split`, as in the case of a cell
+    have hso1 := splitLS_so _ _ _ _ e1
+    unfold splitLS at e1
+    obtain ⟨o', sA, eE, e1⟩ := bind_some e1
+    obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
+    obtain ⟨⟨h, t⟩, sB, eL, e1⟩ := bind_some e1
+    have e1' : some ((h, t, o'), sB) = some ((hed, tel, o), s1) := e1
+    cases e1'
+    obtain ⟨rfl, hbA⟩ := emit_inv eEm
+    have labA : LabOK ({ st with g := gA } : GenSf TM) := fun lb q hq => by
+      have := hI.lab lb q hq
+      show lb < gA.bo
+      omega
+    have frA : ∀ x ∈ nex.laz.ents, x.o < ({ st with g := gA } : GenSf TM).g.bo := fun x hx => by
+      have := (hfr x hx).1
+      show x.o < gA.bo
+      omega
+    have hKA : ∀ k ∈ K, k.o < ({ st with g := gA } : GenSf TM).g.bo := fun k hk => by
+      have := hK k hk
+      show k.o < gA.bo
+      omega
+    obtain ⟨ld, lr, eSp, Rd, Rr, F, frS⟩ := split_rel (st := ({ st with g := gA } : GenSf TM)) R labA frA
+      (own_pairwise _ hO.left) eL
+    obtain ⟨OS, KS, neS⟩ := split_own (K := K) labA frA (blkE_pc R.ents) F hO hKA eL
+    obtain ⟨a, b, es', oka, okb, -, -⟩ := lazeSplit_ret ok
+    rw [eSp] at es'
+    cases es'
+    have fb : gA.bo ≤ s1.g.bo := F.bo
+    have IB : StI ρ rs s1 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh (KsS.of_eq hso1)
+    -- the tail, with the need of the head held
+    have OT : Own s1.sofp (tel.ents ++ (hed.ents ++ K)) := OS.sub fun lb => by
+      simp only [List.map_append, List.count_append]
+      omega
+    obtain ⟨I2, O2, bo2, K2⟩ := spread_step q (nex := ⟨tel, jmp0 st.g.bo⟩) (K := hed.ents ++ K) Rr okb IB
+      (fun x hx => ⟨frS x (List.mem_append_right _ hx), neS x (List.mem_append_right _ hx)⟩) OT
+      (fun k hk => by
+        rcases List.mem_append.1 hk with hk | hk
+        · exact frS k (List.mem_append_left _ hk)
+        · have := hK k hk
+          omega) e2
+    -- the head
+    have Rd2 : RelB rs.sofs s2.sofp ρ ld hed := Rd.move (Rens.Le.refl ρ) (fun _ _ => rfl)
+      (fun x hx => K2 x (List.mem_append_left _ hx))
+    obtain ⟨I3, O3, bo3, K3⟩ := spread_step p (nex := ⟨hed, jmp0 ot⟩) (K := K) Rd2 oka I2
+      (fun x hx => ⟨Nat.lt_of_lt_of_le (frS x (List.mem_append_left _ hx)) bo2,
+        neS x (List.mem_append_left _ hx)⟩) O2
+      (fun k hk => by
+        have := hK k hk
+        omega) e3
+    exact ⟨I3, O3, by omega, fun k hk => by
+      rw [K3 k hk, K2 k (List.mem_append_right _ hk)]
+      exact KS k hk⟩
+
+set_option maxHeartbeats 1600000 in
+/-- **The block of a call whose product is received in parts**: `+simple-next`, `+spread` of the goal's need
+along the shape of the callee, the block, `+soft-new` where the call is soft. -/
+theorem recvBlock_step {gS : GoalS LS} {gL : CGoalL LS} {ρ : Rens} {rs : Comp.RSt LS} {s0 sR sC : GenSf TM}
+    {K : List (LazyEnt LS)} {ret : Rets} {op : Nat → Pole} {o cb out : Nat} {regs : List Nat} {sof : Bool}
+    {m : CMS TM Unit}
+    (hG : GoalR rs.sofs s0.sofp ρ gS gL) (hgo : LazeOK rs.idg (simpleSM mine gS)) (hI : StI ρ rs s0)
+    (hfr : ∀ x ∈ gEnts gL, x.o < s0.g.bo ∧ sureEmpty x.sure = false)
+    (hO : Own s0.sofp (gEnts gL ++ K))
+    (hK : ∀ k ∈ K, k.o < s0.g.bo) (hth : ∀ lb ∈ gTh gL, ThOK s0 lb)
+    (eR : recvBlockS mine ret op gL s0 = some ((o, regs, out), sR))
+    (e6 : (if sof = true then (m >>= fun _ => (pure o : CMS TM Nat)) else pure o : CMS TM Nat) sR = some (cb, sC))
+    (hm : ∀ s' : GenSf TM, ∃ c, m s' = some ((), { s' with soft := HoonMap.put s'.soft o c })) :
+    StI ρ rs sC ∧ Own sC.sofp K ∧ (∀ k ∈ K, k.o < sC.g.bo) ∧ ThOK sC cb ∧ sC.isSoft cb = sof ∧
+      s0.g.bo ≤ sC.g.bo ∧ ∀ k ∈ K, HoonMap.get sC.sofp k.o = HoonMap.get s0.sofp k.o := by
+  unfold recvBlockS at eR
+  obtain ⟨next, s1, e1, eR⟩ := bind_some eR
+  obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+  obtain ⟨⟨regs', out'⟩, s2, e2, eR⟩ := bind_some eR
+  obtain ⟨⟨r0, rest⟩, s3, e3, eR⟩ := bind_some eR
+  obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
+  obtain ⟨o', s5, e5, eR⟩ := bind_some eR
+  obtain ⟨g5, f5, rfl⟩ := liftS_inv e5
+  have eR' : some ((o', regs', out'), ({ ({ s2 with g := g3 } : GenSf TM) with g := g5 } : GenSf TM)) =
+      some ((o, regs, out), sR) := eR
+  cases eR'
+  have hg3 : g3 = s2.g := by
+    cases regs with
+    | nil => cases f3
+    | cons r rs0 =>
+      have f3' : some ((r, rs0), s2.g) = some ((r0, rest), g3) := f3
+      cases f3'
+      rfl
+  subst hg3
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
+  have IA : StI ρ rs ({ s0 with g := g1 } : GenSf TM) := hI.gen b1
+  obtain ⟨I1, O1, bo1, K1⟩ := spread_step ret (nex := next) (st := ({ s0 with g := g1 } : GenSf TM)) (K := K) R hgo IA
+    (fun x hx => by
+      rw [en] at hx
+      have := (hfr x hx).1
+      exact ⟨by show x.o < g1.bo; omega, (hfr x hx).2⟩)
+    (by rw [en]; exact hO)
+    (fun k hk => by
+      have := hK k hk
+      show k.o < g1.bo
+      omega) e2
+  have fb : g1.bo ≤ s2.g.bo := bo1
   obtain ⟨ho, b5'⟩ := emit_inv f5
   have b5 : g5.bo = s2.g.bo + 1 := b5'
   obtain ⟨rfl, IC, sp, sg, hsf⟩ := softNew_step (I1.gen (g' := g5) (by omega))
@@ -611,6 +761,29 @@ local macro "n2_call" : tactic => `(tactic|
    exact tail IC OC KC thC (hsf.trans hsofR) (by omega) KfC hord hdr hrunT))
 
 set_option hygiene false in
+/-- `+need-ord-alloc-regs`, then `+callee-rets` of a call with no key, and the block of the call, peeled off. -/
+local macro "n2_allocR" : tactic => `(tactic|
+  (obtain ⟨subNed, s0, e0, hrun1⟩ := bind_some hrun
+   obtain ⟨g0, f0, rfl⟩ := liftS_inv e0
+   obtain ⟨hord, b0⟩ := allocRegs_ord ned f0
+   obtain ⟨ret, sR, eRt, hrun1⟩ := bind_some hrun1
+   have hsR := liftO_same eRt
+   subst hsR
+   obtain ⟨cb, sC, eCB, hrunT⟩ := bind_some hrun1
+   have I0 : StI ρ rs ({ st with g := g0 } : GenSf TM) := hI.gen (by omega)))
+
+set_option hygiene false in
+/-- The block of a call that receives its product in the parts of the callee's shape, then the tail. -/
+local macro "n2_recv" : tactic => `(tactic|
+  (obtain ⟨⟨o, regs, out⟩, sRB, eRB, e6⟩ := bind_some eCB
+   obtain ⟨IC, OC, KC, thC, hsf, boC, KfC⟩ := recvBlock_step (s0 := ({ st with g := g0 } : GenSf TM)) hG' hgoE I0
+     (fun x hx => ⟨by have := (hfr x hx).1; show x.o < g0.bo; omega, (hfr x hx).2⟩) hO
+     (fun k hk => by have := hK k hk; show k.o < g0.bo; omega) (hth0 g0 (by omega)) eRB e6
+     (fun s' => ⟨_, rfl⟩)
+   have boC' : g0.bo ≤ sC.g.bo := boC
+   exact tail IC OC KC thC (hsf.trans hsofR) (by omega) KfC hord hdr hrunT))
+
+set_option hygiene false in
 /-- The branch where the product of the call is dropped. -/
 local macro "n2_drop" kD:term : tactic => `(tactic|
   (have hdrT : (pu && dropG (GoalS.next l)) = true := by
@@ -639,7 +812,7 @@ set_option maxHeartbeats 6400000 in
 (`hc`), the flag `pure` of `+run` is the flag of `+run-shape` (`hpuE`), the needs are one (`hndE`) and are pieces
 (`hpcE`), and the test of the soft branch of `+run-shape`, where it returns, is `sof` of `+run` (`hsofE`). -/
 theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
-    {k : Option Noun} {ka : Sock} (hc : env.cod = senv.pure)
+    {k : Option Noun} {ka : Sock} (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine)
     (hpuE : ∀ b pu, senv.pure b = some pu → env.pure b = pu)
     (hndE : ∀ b, env.need b = senv.need b)
     (hpcE : ∀ b n, senv.need b = some n → NormO n → Pc n)
@@ -654,6 +827,7 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
   have hcp : hinted env.cod p = hinted senv.pure p := by rw [hc]
   have hhp := Total.ShOK.hinted hs.2.1
   have hhq := Total.ShOK.hinted hs.2.2
+  have hgoE : LazeOK rs.idg (simpleSM env.mine gS) := by rw [hmi]; exact hgo
   obtain ⟨⟨pu, hpuS⟩, ⟨nB, hnB, hnorm⟩, hless⟩ := hs.1 b k ka rfl
   have hpuR : env.pure b = pu := hpuE b pu hpuS
   -- the test of `drop` is one
@@ -672,7 +846,7 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
     · exact ⟨nB, hnB, hnB, hpcE b nB hnB hnorm⟩
     · exact ⟨NeedOrd.this, rfl, rfl, trivial⟩
   obtain ⟨sofS, hst, hsne⟩ := softTest_some (env := senv) (p := p) (q := q) (b := b) (k := k) (a := ka)
-    (ned := ned) (sur := if senv.jet b then NeedOrd.none else senv.sure b) hless hhp hhq
+    (ned := ned) (sur := if senv.jet b then NeedOrd.none else senv.sure b) hless.1 hhp hhq
   have hsofR : env.sof ka p q b ned = sofS := hsofE p q b k ka ned sofS hst
   -- a call that is made, from its block on
   have tail : ∀ {cb : Nat} {subNed : Need} {sC : GenSf TM},
@@ -716,22 +890,34 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
     | pick z o' =>
       have hG' := GoalR.pick (sofs := rs.sofs) (sofp := st.sofp) (ρ := ρ) z o'
       have hdr : (pu && dropG (GoalS.pick : GoalS LS)) = false := by simp [dropG]
-      n2_alloc
-      n2_call
+      n2_allocR
+      dsimp only at eCB
+      n2_recv
     | done =>
+      have hG' := GoalR.done (sofs := rs.sofs) (sofp := st.sofp) (ρ := ρ)
       have hdr : (pu && dropG (GoalS.done : GoalS LS)) = false := by simp [dropG]
-      n2_alloc
-      obtain ⟨o, s5, e5, e6⟩ := bind_some eCB
-      obtain ⟨g5, f5, rfl⟩ := liftS_inv e5
-      obtain ⟨ho, b5'⟩ := emit_inv f5
-      have b5 : g5.bo = g0.bo + 1 := b5'
-      obtain ⟨rfl, IC, sp, sg, hsf⟩ := softNew_step (I0.gen (g' := g5) (by omega))
-        (by show o < g5.bo; omega) (by rw [ho]; exact I0.top _ (Nat.le_refl _)) e6 (fun s' => ⟨_, rfl⟩)
-      have sg' : sC.g.bo = g5.bo := by rw [sg]
-      have sp' : sC.sofp = st.sofp := sp
-      exact tail IC (by rw [sp']; exact hO) (fun k hk => by have := hK k hk; omega)
-        ⟨by omega, by rw [sp', ho]; exact labOK_none hI.lab _ (by show st.g.bo ≤ g0.bo; omega)⟩
-        (hsf.trans hsofR) (by omega) (fun k hk => by rw [sp']) hord hdr hrunT
+      n2_allocR
+      cases hdc : decide (ret = env.mine) with
+      | true =>
+        -- the callee returns in the shape of this function: a tail call
+        rw [hdc] at eCB
+        dsimp only at eCB
+        obtain ⟨o, s5, e5, e6⟩ := bind_some eCB
+        obtain ⟨g5, f5, rfl⟩ := liftS_inv e5
+        obtain ⟨ho, b5'⟩ := emit_inv f5
+        have b5 : g5.bo = g0.bo + 1 := b5'
+        obtain ⟨rfl, IC, sp, sg, hsf⟩ := softNew_step (I0.gen (g' := g5) (by omega))
+          (by show o < g5.bo; omega) (by rw [ho]; exact I0.top _ (Nat.le_refl _)) e6 (fun s' => ⟨_, rfl⟩)
+        have sg' : sC.g.bo = g5.bo := by rw [sg]
+        have sp' : sC.sofp = st.sofp := sp
+        exact tail IC (by rw [sp']; exact hO) (fun k hk => by have := hK k hk; omega)
+          ⟨by omega, by rw [sp', ho]; exact labOK_none hI.lab _ (by show st.g.bo ≤ g0.bo; omega)⟩
+          (hsf.trans hsofR) (by omega) (fun k hk => by rw [sp']) hord hdr hrunT
+      | false =>
+        -- another shape: the product is received in the parts of the callee's shape
+        rw [hdc] at eCB
+        dsimp only at eCB
+        n2_recv
     | @next l laz th0 R =>
       have hG' := GoalR.next (sofs := rs.sofs) (sofp := st.sofp) (ρ := ρ) th0 R
       dsimp only at hrun
@@ -745,8 +931,8 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
           show (pu && noneEq l) = false
           rw [hdropEq l laz th0 rfl rfl, ← hpuR]
           simpa using h
-        n2_alloc
-        n2_call
+        n2_allocR
+        n2_recv
   · obtain ⟨nd, hnd⟩ : ∃ nd, env.need b = nd := ⟨_, rfl⟩
     rw [hnd] at hrun hnedR
     rcases nd with _ | nd0

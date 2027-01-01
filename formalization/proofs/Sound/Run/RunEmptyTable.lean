@@ -103,6 +103,7 @@ theorem EnvStat.empty {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (h : Env
   sofThis := h.sofThis
   surNoLax := h.surNoLax
   bell := h.bell
+  rets := fun _ _ _ _ hb => nomatch hb
 
 /-- **The closure at the empty table**, `mono` `|`: `LawA` of every nomm of the class of ANY table, under the
 statics and `hsound`.  Its conjuncts about the state (`pre`, `Post`, the class of the need handed back) are facts
@@ -110,7 +111,8 @@ of the walk under the statics. -/
 theorem closesPA_empty {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {sf : Bool} {nm : Nomm} (hst : EnvStat env snd)
     (hsound : ∀ nom ned, snd nom ned = true → SoundAt (gul := gul) (fun _ => none) nom ned)
     (hcl : Cls (gul := gul) env snd code false sf nm) :
-    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd nm) env (fun _ => none) nm :=
+    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env (fun _ => none) nm
+      env.mine :=
   closesPA (gul := gul) env snd (fun _ => none) codeOK_empty (hst.empty hsound) (sureRead_empty env)
     (ClsG.code_irrel hcl)
 

@@ -6,7 +6,7 @@ import proofs.generated.Link.ColeUpdate.SecondFact
 # `+ska-cole-restore` in a `%fast` poke with a reset
 
 ```hoon
-++  ska-cole-restore                                         ::  Hoon 1448
+++  ska-cole-restore                                         ::  Hoon 1451
   |=  [lon=long-ska hot=(set ring)]
   =.  cole.jets.lon  [~ ~]
   =.  pend.jets.lon  ~
@@ -358,16 +358,16 @@ theorem fits_ana_cr : fits Gen.ColeUpdate.store Gen.ColeUpdate.ska_cole_restore_
   prove_fits_constant
 
 /-- **`+ska-cole-restore` at the pill's core, with no ring hot**: the row in plain `nock`. -/
-theorem restore_nock (rt bt pd me cs va cl : Noun) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit))
+theorem restore_nock (rt bt pd me cs va hd cl : Noun) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit))
     (arms : FinMap Noun (FinMap Noun Unit)) (code : FinMap Bell Noun) (r : ColeM Bell Noun)
     (h : coleRestoreR seek core arms (Treap.empty : FinMap Noun Unit) code = some r) :
     nock (C crFol (C (C (C (C rt (C (Treap.toNoun Treap.setNoun core) (C bt (C (Treap.toNoun Treap.setNoun arms)
-        (C pd cl))))) (C me (C (Treap.toNoun (fun x => x) code) (C cs (C va (Treap.toNoun Cape.toNoun seek))))))
+        (C pd cl))))) (C me (C (Treap.toNoun (fun x => x) code) (C cs (C va (C hd (Treap.toNoun Cape.toNoun seek)))))))
         (A 0)) ana)) crFol =
       some (C (C rt (C (Treap.toNoun Treap.setNoun core) (C bt (C (Treap.toNoun Treap.setNoun arms)
         (C (A 0) (coleMN r)))))) (C me (C (Treap.toNoun (fun x => x) code) (C cs (C va
-        (Treap.toNoun Cape.toNoun seek)))))) := by
-  have hm := Gen.ColeUpdate.«s8/ska-cole-restore».link libP fits_ana_cr (fun x : Noun => x) rt bt pd me cs va cl seek core
+        (C hd (Treap.toNoun Cape.toNoun seek))))))) := by
+  have hm := Gen.ColeUpdate.«s8/ska-cole-restore».link libP fits_ana_cr (fun x : Noun => x) rt bt pd me cs va hd cl seek core
     arms code (Treap.empty : FinMap Noun Unit) ana_layer1 FastC.ana_layer2 FastC.ana_lib r h (A 0) []
   have e0 : Treap.setNoun (Treap.empty : FinMap Noun Unit) = A 0 := Link.State.setNoun_empty
   rw [e0] at hm
@@ -426,7 +426,7 @@ theorem coleRestore_link (st : SX) (pend : Noun) (reg : Regs) (cole : FinMap Bel
     st.long.code).trans hr
   have hn := restore_nock reg.root.jugNoun reg.batt.jugNoun pend (memoNoun st.long.memo)
     (FinMap.toNoun (fun e : VarEntry FinMap => FinMap.setNoun e.calls) st.long.code)
-    (FinMap.toNoun FinMap.setNoun st.long.vars)
+    (FinMap.toNoun FinMap.setNoun st.long.vars) (FinMap.toNoun heldNoun st.jets.held)
     (C (FinMap.toNoun Ring.toNoun st.jets.cole) (backNoun st.jets.cole))
     (mapV (fun e : VarEntry FinMap => e.seek) st.long.code) coreT armsT _ _ hr2
   rw [show Treap.toNoun Cape.toNoun (mapV (fun e : VarEntry FinMap => e.seek) st.long.code) =

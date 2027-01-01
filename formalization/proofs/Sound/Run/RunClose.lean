@@ -26,6 +26,8 @@ import proofs.Sound.Run.RunLoob
 import proofs.Sound.Run.RunInc
 import proofs.Sound.Run.RunForl
 import proofs.Sound.Run.RunOpsNext
+import proofs.Sound.Run.RunLayRets
+import proofs.Sound.Run.RunSpreadLaw
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -98,35 +100,35 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   | one {m sf : Bool} (k : Noun) : ClsG gul env snd code m sf (Nomm.n1 k)
   | six {m sf : Bool} {p q r : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf r → ClsG gul env snd code m sf (Nomm.n6 p q r)
-  /-- the cons (Hoon lines 3987 to 4016): toward a goal with a need it calls `+split`, whose law with entries at soft
+  /-- the cons (Hoon lines 4568 to 4597): toward a goal with a need it calls `+split`, whose law with entries at soft
   labels is `split_runS` -/
   | cons {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.cons p q)
-  /-- the edit `[%10 [a v] q]` (Hoon lines 4341 to 4353): `+simple-next`, then `+into`, whose law with entries at soft
+  /-- the edit `[%10 [a v] q]` (Hoon lines 4945 to 4957): `+simple-next`, then `+into`, whose law with entries at soft
   labels is `into_runS`; `v` is the new part, `q` the edited noun -/
   | ten {m sf : Bool} {v q : Nomm} (a : Nat) :
       ClsG gul env snd code m sf v → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n10 a v q)
-  /-- `[%12 p q]` (Hoon lines 4432 to 4444): `+simple-next`, `+kerf`, the block of the scry, `q` (the path), `+past`,
+  /-- `[%12 p q]` (Hoon lines 5036 to 5048): `+simple-next`, `+kerf`, the block of the scry, `q` (the path), `+past`,
   `p` (the reference), `+copy`.  At every scry gate: with the gate 0 the nomm crashes after its two parts (finding
   F-J); under a gate the block calls the gate on the cell of the reference and the path, as `+mink` does
   (`spy_hop_run` of `RunSpy.lean`) -/
   | twelve {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n12 p q)
-  /-- `[%3 p]` (Hoon lines 4195 to 4220): toward a goal with a need, `+collapse-lazy-atom`, `+forl` and the block of
+  /-- `[%3 p]` (Hoon lines 4796 to 4822): toward a goal with a need, `+collapse-lazy-atom`, `+forl` and the block of
   `%clq`; the law of `+collapse-lazy-atom` is `collapse_lawS` -/
   | three {m sf : Bool} {p : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf (Nomm.n3 p)
-  /-- `[%4 p]` (Hoon lines 4222 to 4246): toward a goal with a need, `+collapse-lazy-atom` and the block of `%inc` -/
+  /-- `[%4 p]` (Hoon lines 4824 to 4849): toward a goal with a need, `+collapse-lazy-atom` and the block of `%inc` -/
   | four {m sf : Bool} {p : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf (Nomm.n4 p)
-  /-- `[%5 p q]` (Hoon lines 4249 to 4281): the two registers; toward a goal with a need, `+collapse-lazy-atom`, then
+  /-- `[%5 p q]` (Hoon lines 4852 to 4885): the two registers; toward a goal with a need, `+collapse-lazy-atom`, then
   `+forl` and the block of `%eqq`, or the block of `%equ` when the need asks nothing; `q`, `+past`, `p`, `+copy` -/
   | five {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n5 p q)
   /-- `[%7 p q]`: the tail, then the head toward what the tail handed back -/
   | seven {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n7 p q)
-  /-- the indirect call: `info` is `~` (Hoon line 4049) -/
+  /-- the indirect call: `info` is `~` (Hoon line 4634) -/
   | two {m sf : Bool} {p q : Nomm} :
       ClsG gul env snd code m sf p → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n2 p q none)
   /-- the direct call that is not soft, at `mono` `|` and without a memo key: `sof` of the case `%2` is false
@@ -137,14 +139,14 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → env.need b = some bNed →
       env.sof ka p q b bNed = false →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, none, ka)))
-  /-- the direct call that IS soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4106 is true.
+  /-- the direct call that IS soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4691 is true.
   `+soft-new` at the block of the call (kind 0, or kind 1 for the tail call toward `%done`), `+soft-bond`, and
-  the subject part toward the callee's need as one entry at the main label (Hoon lines 4122 to 4193). -/
+  the subject part toward the callee's need as one entry at the main label (Hoon lines 4710 to 4794). -/
   | soft {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} :
       ClsG gul env snd code false true p → ClsG gul env snd code false true q → env.need b = some bNed →
       env.sof ka p q b bNed = true →
       ClsG gul env snd code false true (Nomm.n2 p q (some (b, none, ka)))
-  /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4106 is true for
+  /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4691 is true for
   the callee's need.  The block of the call is `+key-block` of `%cam` with `+soft-new` (kind 0, the key in the
   record), never a tail call; `+soft-bond`, then as `ClsG.soft`. -/
   | memoSoft {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} (a : Nat) :
@@ -152,21 +154,21 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       env.sof ka p q b bNed = true →
       ClsG gul env snd code false true (Nomm.n2 p q (some (b, some (Noun.atom a), ka)))
   /-- the direct call with a memo key that is an atom, at `mono` `|`, when `sof` is false: the op is `%cam` on
-  the registers of the callee's need (Hoon lines 4087 to 4091: only a cell key takes the subject whole), and the
+  the registers of the callee's need (Hoon lines 4672 to 4676: only a cell key takes the subject whole), and the
   call is never a tail call.  Dropped as any other when the callee is pure and the product is not used. -/
   | memo {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} (a : Nat) :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → env.need b = some bNed →
       env.sof ka p q b bNed = false →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, some (Noun.atom a), ka)))
   /-- the direct call with a memo key that is a cell (persistent memoization), at `mono` `|`: the op is `%csm` on one
-  register that holds the subject whole (Hoon lines 4090 to 4093), and it calls the subject version of the callee.
+  register that holds the subject whole (Hoon lines 4675 to 4678), and it calls the subject version of the callee.
   The callee's need is not read.  No side condition: `sof` is false of the need `this` (`EnvOK.sofThis`, Hoon lines
   4090 and 8103), so the soft call with a cell key never occurs, and with this constructor `Cls` covers every `%2` at
   `mono` `|`. -/
   | memoCell {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} (kh kt : Noun) :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka)))
-  /-- the direct call at `mono` `&`, every memo key (Hoon lines 4070 to 4193 at `mono` `&`): dropped when the
+  /-- the direct call at `mono` `&`, every memo key (Hoon lines 4655 to 4794 at `mono` `&`): dropped when the
   callee is pure and the product is not used, the tail blocks toward `%done` with no key, the blocks `opt` and
   `pes` that merge otherwise.  No side condition: `mono` `&` does not look at `sof`, and a callee with no need in
   `env` is never called. -/
@@ -177,50 +179,50 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   | hintPlain {m sf : Bool} {tag : Nat} {q : Nomm} (body : Noun) :
       hintStatic tag = false → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n11s tag q body)
   /-- **(HINT-SAFE)**: a hint with a cell `[tag h]`, `tag` outside `$hint-dynamic` and `h` accepted by `+safe-nomm`, is
-  compiled as the hinted formula (Hoon line 4370), in both modes: `h` is not compiled, so nothing is asked of it. -/
+  compiled as the hinted formula (Hoon line 4974), in both modes: `h` is not compiled, so nothing is asked of it. -/
   | hintSafe {m sf : Bool} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = false → safeNomm h = true → ClsG gul env snd code m sf q →
       ClsG gul env snd code m sf (Nomm.n11d tag h q body)
   /-- **(HINT-STAT)**: a hint with an atom tag in `$hint-static` (`%bout`, `%xray`): the blocks `prol` and `epil` around
-  the code of the hinted formula (Hoon lines 4362 to 4368), in both modes.  With `ClsG.hintPlain`, every hint with an
+  the code of the hinted formula (Hoon lines 4966 to 4972), in both modes.  With `ClsG.hintPlain`, every hint with an
   atom tag over a nomm of the class is in the class. -/
   | hintStat {m sf : Bool} {tag : Nat} {q : Nomm} (body : Noun) :
       hintStatic tag = true → ClsG gul env snd code m sf q → ClsG gul env snd code m sf (Nomm.n11s tag q body)
-  /-- `[%11 [tag h] q]` with `tag` in `$hint-dynamic`: a dynamic hint that keeps a frame (Hoon lines 4376 to 4388).  The
+  /-- `[%11 [tag h] q]` with `tag` in `$hint-dynamic`: a dynamic hint that keeps a frame (Hoon lines 4980 to 4992).  The
   hint formula `h` is in the class as the hinted formula is. -/
   | hintDyn {m sf : Bool} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = true → ClsG gul env snd code m sf h → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.n11d tag h q body)
   /-- `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not accepted by `+safe-nomm`: the hint formula runs
-  and its product is dropped (Hoon lines 4371 to 4375).  With `ClsG.hintSafe` and `ClsG.hintDyn`, every hint with a
+  and its product is dropped (Hoon lines 4975 to 4979).  With `ClsG.hintSafe` and `ClsG.hintDyn`, every hint with a
   cell over nomms of the class is in the class (`Cls.hintCell`). -/
   | hintDrop {m sf : Bool} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = false → safeNomm h = false → ClsG gul env snd code m sf h → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.n11d tag h q body)
-  /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (Hoon line 4397): compiled as the
+  /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (Hoon line 5001): compiled as the
   dynamic hint `[%11 [%mean p] q]`. -/
   | meanMono {sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} :
       meanKonst env b = none → ClsG gul env snd code true sf p → ClsG gul env snd code true sf q →
         ClsG gul env snd code true sf (Nomm.mean p b q body k)
-  /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (Hoon lines 4390 to 4430 at `konst` `[~ n]`), in
+  /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (Hoon lines 4994 to 5034 at `konst` `[~ n]`), in
   both modes: the trap formula runs toward an empty need, the ops are `%hcp n` and `%hte`. -/
   | meanKonst {m sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (n : Noun) : meanKonst env b = some n → ClsG gul env snd code m sf p → ClsG gul env snd code m sf q →
         ClsG gul env snd code m sf (Nomm.mean p b q body k)
-  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (Hoon lines 4390 to 4430 at `konst` `~`,
+  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (Hoon lines 4994 to 5034 at `konst` `~`,
   when `+sound` of `p` and the need of the arm holds): no soft call; the trap formula runs toward the need of the arm,
   the ops are `%hmp` on its registers and `%hte`.  The class has the argument `snd` since then: `+sound` is asked of
   the trap formula itself. -/
   | meanSound {sf : Bool} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = true →
         ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → ClsG gul env snd code false sf (Nomm.mean p b q body k)
-  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (Hoon lines 4416 to 4423, when `+sound`
+  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (Hoon lines 5020 to 5027, when `+sound`
   of `p` and the need of the arm is false): a soft call of kind `%mean`, (BORN-MEAN).  The parts of the trap are
   fetched softly; the push never crashes.  At `sf` true: the trap formula runs toward a need with an entry at a soft
   label.  It carries two STATIC FACTS OF THE BELL, which are premises and not parts of the case: its sock is normal
   (no `[| |]` in the cape: with `CodeOK` it gives (TRAP-CELL), where the sock of the bell knows a cell the trap is no
-  atom, `trap_cell`; the bell is made from the sock of the product of `p`, Hoon lines 2786 to 2795) and its sock is
-  not `%void` (Hoon lines 2012 and 2787). -/
+  atom, `trap_cell`; the bell is made from the sock of the product of `p`, Hoon lines 2974 to 2983) and its sock is
+  not `%void` (Hoon lines 2200 and 2975). -/
   | meanSoft {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = false →
         Drv.sockNorm b.less = true → b.less ≠ Sock.void →
@@ -437,20 +439,37 @@ theorem Cls.of_side {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Be
     simp only [ClsSide] at h
     exact Cls.mean_any (gul := gul) (Cls.of_side p h.1) (Cls.of_side q h.2.1) b body k h.2.2
 
+/-- The law of `[%1 k]` toward `%done` of a function that returns in parts, in the class of the needs with no entry at a
+soft label: `+done-next`, then the law toward a goal with a need. -/
+theorem one_done0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun)
+    (hm : env.mine ≠ Rets.one) :
+    RunLawDoneA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k)
+      env.mine :=
+  done_of_next (Ents.ofSure _) PreOK.envIf hm (fun region sa r h => by
+    simp only [runLCS2] at h ⊢
+    cases hmine : env.mine with
+    | one => exact absurd hmine hm
+    | pair a b =>
+      rw [hmine] at h
+      obtain ⟨nz, s1, h1, h2⟩ := bind_some h
+      exact ⟨nz, s1, h1, h2⟩) ((one_next_S env snd code k).congr (fun _ _ => Ents.noSoft_iff.symm))
+
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
 nomm of the class has `LawA`.  When the soft direct call may occur (`sf`), the class holds the born entry
 (`BornIn`) and the analysis has (SURE-READ). -/
 theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hPc : ∀ s q, E s q → PieceQ s q)
-    (hone : ∀ k, LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k))
+    (hone : ∀ k, LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) env.mine)
     {m sf : Bool} (hS : sf = true → BornIn env.need E ∧ SureRead (gul := gul) env code) {nm : Nomm} (h : Cls (gul := gul) env snd code m sf nm) :
-    m = false → LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm := by
+    m = false → LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env code nm env.mine := by
+  have hSpr := spread_law (Ev := Ev) (gul := gul) hE hPc env.need env.mine
   induction h with
   | zero ax => exact fun _ => law_zero (gul := gul) env snd code ax hE
   | one k => exact fun _ => hone k
   | six _ _ _ ihp ihq ihr =>
-    exact fun hm => law_sixS (gul := gul) env snd code _ _ _ hE hPc (ihp hS hm) (ihq hS hm) (ihr hS hm)
+    exact fun hm => law_sixS (gul := gul) env snd code _ _ _ hE hPc
+      (layFits_layOfR hc hen.rets _) (layFits_layOfR hc hen.rets _) (ihp hS hm) (ihq hS hm) (ihr hS hm)
   | cons _ _ ihp ihq => exact fun hm => law_cons (gul := gul) env snd code _ _ hE hPc (ihp hS hm) (ihq hS hm)
   | ten a _ _ ihv ihq => exact fun hm => law_ten (gul := gul) env snd code a _ _ hE hPc (ihv hS hm) (ihq hS hm)
   | twelve _ _ ihp ihq => exact fun hm => law_twelve (gul := gul) env snd code _ _ hE (ihp hS hm) (ihq hS hm)
@@ -460,17 +479,17 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | seven _ _ ihp ihq => exact fun hm => law_seven (gul := gul) env snd code _ _ hc (ihp hS hm) (ihq hS hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none (gul := gul) env snd code _ _ hE (ihp hS hm) (ihq hS hm)
   | direct _ _ hbn hsof ihp ihq =>
-    exact fun hm => law_two_direct (gul := gul) env snd code hc hen _ _ _ hbn hsof hE (ihp hS hm) (ihq hS hm)
+    exact fun hm => law_two_direct (gul := gul) env snd code hc hen _ _ _ hbn hsof hE hSpr (ihp hS hm) (ihq hS hm)
   | soft _ _ hbn hsof ihp ihq =>
-    exact fun hm => law_two_soft (gul := gul) env snd code hc hen (hS rfl).2 _ _ _ hbn hsof hE (hS rfl).1 (ihp hS hm)
+    exact fun hm => law_two_soft (gul := gul) env snd code hc hen (hS rfl).2 _ _ _ hbn hsof hE (hS rfl).1 hSpr (ihp hS hm)
       (ihq hS hm)
   | memoSoft a _ _ hbn hsof ihp ihq =>
-    exact fun hm => law_two_cam_soft (gul := gul) env snd code hc hen (hS rfl).2 _ _ _ a hbn hsof hE (hS rfl).1 (ihp hS hm)
+    exact fun hm => law_two_cam_soft (gul := gul) env snd code hc hen (hS rfl).2 _ _ _ a hbn hsof hE (hS rfl).1 hSpr (ihp hS hm)
       (ihq hS hm)
   | memo a _ _ hbn hsof ihp ihq =>
-    exact fun hm => law_two_cam (gul := gul) env snd code hc hen _ _ _ a hbn hsof hE (ihp hS hm) (ihq hS hm)
+    exact fun hm => law_two_cam (gul := gul) env snd code hc hen _ _ _ a hbn hsof hE hSpr (ihp hS hm) (ihq hS hm)
   | memoCell kh kt _ _ ihp ihq =>
-    exact fun hm => law_two_csm (gul := gul) env snd code hc hen _ _ _ kh kt (hen.sofThis _ _ _ _) hE (ihp hS hm)
+    exact fun hm => law_two_csm (gul := gul) env snd code hc hen _ _ _ kh kt (hen.sofThis _ _ _ _) hE hSpr (ihp hS hm)
       (ihq hS hm)
   | mono _ _ _ _ => exact fun hm => by cases hm
   | hintPlain body ht _ ihq => exact fun hm => law_hintPlain (gul := gul) env snd code _ _ body ht (ihq hS hm)
@@ -493,10 +512,11 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
 the class, for the nomms with no soft direct call (`sf` false). -/
 theorem closes0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {nm : Nomm}
-    (h : Cls (gul := gul) env snd code false false nm) : LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm :=
+    (h : Cls (gul := gul) env snd code false false nm) : LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env code nm env.mine :=
   closesE (gul := gul) env snd code hc hen EntClass.noSoft
     (fun s q (h : HoonMap.get s.sofp q.o = none) p hp => by rw [h] at hp; cases hp)
-    (fun k => law_one (gul := gul) env snd code k) (fun h => absurd h Bool.false_ne_true) h rfl
+    (fun k => law_one (gul := gul) env snd code k (one_done0 env snd code k))
+    (fun h => absurd h Bool.false_ne_true) h rfl
 
 /-- **The closure, `mono` `|`, in the class of the round** (`PieceE env.need`, the needs whose entries have
 (PIECE) and their record against `env`), at every `sf`: the soft direct call included.  The law of `[%1 k]` in
@@ -505,7 +525,7 @@ the class is `law_oneP` (M4: `+mede` toward an entry at a soft label); `BornIn` 
 theorem closesPA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {sf : Bool} {nm : Nomm} (h : Cls (gul := gul) env snd code false sf nm) :
-    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm :=
+    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env code nm env.mine :=
   closesE (gul := gul) env snd code hc hen (EntClass.piece env.need) (fun _ _ hq => hq.1.1)
     (fun k => law_oneP (gul := gul) env snd code k)
     (fun _ => ⟨BornIn.piece env.need, hsr⟩) h rfl
@@ -573,9 +593,9 @@ theorem Cls.all_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK (gul := gul) env snd code) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code
-      (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) env.mine :=
   closes0 (gul := gul) env snd code hc hen (by repeat constructor)
 
 /-- The same at `mono` `&`, in the class of the round. -/
@@ -590,9 +610,9 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 the subject and the subject, and puts the tail of the subject in the place of its head. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK (gul := gul) env snd code) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1)))) env code
-      (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1))) :=
+      (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1))) env.mine :=
   closes0 (gul := gul) env snd code hc hen (by repeat constructor)
 
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
@@ -606,9 +626,9 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 of a formula and a subject, and runs the formula on the subject: the callee is not known at compile time. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK (gul := gul) env snd code) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none))) env code
-      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none)) :=
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none)) env.mine :=
   closes0 (gul := gul) env snd code hc hen (by repeat constructor)
 
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
@@ -625,9 +645,9 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof ka (Nomm.n0 3) (Nomm.n1 fol) b bNed = false) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none, ka))))) env code
-      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none, ka)))) :=
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none, ka)))) env.mine :=
   closes0 (gul := gul) env snd code hc hen (ClsG.seven (ClsG.zero 3) (ClsG.direct (ClsG.zero 3) (ClsG.one fol) hbn hsof))
 
 /-- With a direct call on the whole subject under a `%7`.  The formula `[%7 [%0 3] [%2 [%0 1] [%1 fol] ~ b ~]]`
@@ -638,9 +658,9 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof ka (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none, ka))))) env code
-      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none, ka)))) :=
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none, ka)))) env.mine :=
   closes0 (gul := gul) env snd code hc hen (ClsG.seven (ClsG.zero 3) (ClsG.direct (ClsG.zero 1) (ClsG.one fol) hbn hsof))
 
 /-- With a memo key that is an atom.  The formula `[%2 [%0 1] [%1 fol] ~ b ~ 7]` calls the bell `b` on the
@@ -649,18 +669,18 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof ka (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7), ka)))) env code
-      (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7), ka))) :=
+      (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7), ka))) env.mine :=
   closes0 (gul := gul) env snd code hc hen (ClsG.memo 7 (ClsG.zero 1) (ClsG.one fol) hbn hsof)
 
 /-- With a memo key that is a cell: persistent memoization.  The formula `[%2 [%0 1] [%1 fol] ~ b ~ [7 8]]`
 calls the subject version of the bell `b` on the subject whole.  Nothing is asked of the callee's need. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) :
-    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need)
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)), ka)))) env
-      code (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)), ka))) :=
+      code (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)), ka))) env.mine :=
   closes0 (gul := gul) env snd code hc hen (ClsG.memoCell (A 7) (A 8) (ClsG.zero 1) (ClsG.one fol))
 
 /-- With a direct call at `mono` `&`, every key, no side condition.  The formula
@@ -697,12 +717,12 @@ theorem cls_lawRUNSP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hF : Fits (gul := gul) code nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hGt : traceG w.trace := by wold_good) :
-    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
+    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs env.mine).blur.holds :=
   law_lawRUNS (gul := gul) env snd code nm (closesPA env snd code hc hen hsr hcl) s0 s1 goal region nex h hok hg hG hpre w
     subj rs fuel f hw hA hD hLA hO hF hrd hs
 
 /-- **The body of a function, `mono` `|`, soft calls included**: `cls_lawRUNSP` as `+run` is entered for a
-function body (Hoon lines 3526, 3618, 3638): toward `%done`, with no rider.  Nothing is asked
+function body (Hoon lines 4087, 4184, 4204): toward `%done`, with no rider.  Nothing is asked
 of a need or of the riders.  The soft calls that the body opens are open in `s1`: the left side is the
 reading `RunS` of the open code, which `+soft-emit` closes at the finish of the function. -/
 theorem cls_lawRUNSP_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
@@ -718,7 +738,7 @@ theorem cls_lawRUNSP_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hF : Fits (gul := gul) code nm subj)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hGt : traceG w.trace := by wold_good) :
-    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
+    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' [] env.mine).blur.holds :=
   cls_lawRUNSP (gul := gul) env snd code nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok trivial
     (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
     (fun _ hl => by cases hl) hO hF (fun _ hx => by cases hx) hs
@@ -749,7 +769,7 @@ Since (ONCE) is a field of `GoalN`, a top that takes `GoalW s0 goal` asks, towar
 of `s0` writes a register of the goal's need.  In a state with no block and no soft call open that holds of
 every need.  But in a state with no block no goal `%next` and no goal `%pick`
 can be posed at all, since each names a block (`GoalW.first`): the goal there is `%done`, as `+run` is entered
-for a function body (Hoon lines 3526, 3618, 3638).  So the corollary of a top at the first state is the top
+for a function body (Hoon lines 4087, 4184, 4204).  So the corollary of a top at the first state is the top
 toward `%done`, with no rider, and it asks nothing of a goal: `cls_lawRUNSP_doneA` above and
 those below. -/
 
@@ -803,7 +823,7 @@ was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/T
 theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {sf : Bool} {nm : Nomm} (h : Cls (gul := gul) env snd code false sf nm) :
-    Law (gul := gul) (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm :=
+    Law (gul := gul) (Ents (PieceE env.need)) (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env code nm (mine := env.mine) :=
   LawA.ref (gul := gul) (closesPA env snd code hc hen hsr h)
 
 /-- `closes_HA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
@@ -813,8 +833,23 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     m = true → Law (gul := gul) (Ents E) SoftNone (runH env snd nm) env code nm :=
   fun hm => LawA.ref (gul := gul) (closes_HA env snd code hc hen hE h hm)
 
+/-- **A product that has the pairs of the shape is returned** (`doneK`): the check of `%dox` passes. -/
+theorem doneK_fits (w : World σ) {mine : Rets} {v : Noun} (h : (mine.parts v).isSome = true) :
+    doneK w mine v = some (Tone.zero v) := by
+  cases mine with
+  | one => rfl
+  | pair p q =>
+    show (if ((Rets.pair p q).parts v).isSome = true then some (Tone.zero v) else crash w) = some (Tone.zero v)
+    rw [ite_eq_left h]
+
 /-- `cls_lawRUNSP_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
-was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read. -/
+was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read.
+
+The function returns its product in the shape `env.mine` (`%dox`), so the law toward `%done` has `doneK w env.mine v`
+on its right side: the product, or a crash where it lacks a pair of the shape.  `hmine` says that the product of
+this run has the pairs: it is the theorem about the shapes at the member itself (`RetsAt code b env.mine` of
+`RetsAt.lean`, for the bell `b` whose code `nm` is, on a subject that fits `b`).  With it the conclusion is the one
+the statement had before the shapes. -/
 theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
@@ -824,17 +859,32 @@ theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleAt (gul := gul) w.O code env.need fuel 0)
+    (hO : OracleAt (gul := gul) w.O code env.need fuel 0) (hR : OracleRetsAt w.O gul env.rets)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true) :
+    (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true)
+    (hmine : ∀ v, nommF libT gul code fuel w.trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
     ∃ f', (eqRUNS (gul := gul) w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
   by
   obtain ⟨f', he⟩ := cls_lawRUNSP_doneA (gul := gul) (ans := CallAns.ref code gul) env snd code nm hc hen hsr hcl s0 s1
-    region nex h hok hpre w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs)
+    region nex h hok hpre w subj fuel f hw (OracleAtA.ofRef hO hR) hF (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNSA at he
   rw [nommA_ref] at he
-  exact he
+  unfold eqRUNS
+  cases hv : nommF libT gul code fuel w.trace subj nm with
+  | none => rw [hv] at he; exact he
+  | some t =>
+    rw [hv] at he
+    cases t with
+    | zero v =>
+      have hk : KS (gul := gul) w s0 CGoalL.done v f' [] (mine := env.mine) =
+          KS (gul := gul) w s0 CGoalL.done v f' [] := doneK_fits w (hmine v hv)
+      show (RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there []) ≐
+        KS (gul := gul) w s0 CGoalL.done v f' []).blur.holds
+      rw [← hk]
+      exact he
+    | one _ => exact he
+    | two _ => exact he
 
 /-- `all_lawRUN_H_doneA` at the answers of the reference itself (`CallAns.ref`, `RunRef.lean`): the statement as it
 was before the answers were a parameter, which `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read. -/
@@ -846,13 +896,13 @@ theorem all_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hsf : softFree s1 = true)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.ok s0 [] = true)
-    (hO : OracleAt (gul := gul) w.O code env.need fuel 0)
+    (hO : OracleAt (gul := gul) w.O code env.need fuel 0) (hR : OracleRetsAt w.O gul env.rets)
     (hF : Fits (gul := gul) code nm subj)
     (hs : (nommF libT gul code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUN (gul := gul) w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
   by
   obtain ⟨f', he⟩ := all_lawRUN_H_doneA (gul := gul) (ans := CallAns.ref code gul) env snd code nm hc hen s0 s1
-    region nex h hok hpre hsf w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs)
+    region nex h hok hpre hsf w subj fuel f hw (OracleAtA.ofRef hO hR) hF (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNA at he
   rw [nommA_ref] at he

@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The gate of the roll of a sweep, on the pill
 
-Hoon 3818 to 3841 (`desk/lib/nock-compilation.hoon`), the gate of the roll inside the sweep loop of
+Hoon 4400 to 4423 (`desk/lib/nock-compilation.hoon`), the gate of the roll inside the sweep loop of
 `+compile-scc-in`:
 
 ```hoon
@@ -31,7 +31,7 @@ Hoon 3818 to 3841 (`desk/lib/nock-compilation.hoon`), the gate of the roll insid
 ```
 
 Its formula is the part `csiSwGate` of `formula3` (358 cells), cut here into literal parts (`csiSwGate_skel`, kernel).
-The gate is made INSIDE the loop, so its context is the loop's core `LC = [csiLoopBody counter st top may order
+The gate is made INSIDE the loop, so its context is the loop's core `LC = [csiLoopBody counter st top order
 final member done kids map-local F sam outC]`, which holds the turn's `counter`, `st`, `map-local` and `cache`
 (the last inside `sam`).
 
@@ -41,9 +41,9 @@ final member done kids map-local F sam outC]`, which holds the turn's `counter`,
 * **`swG`**: the gate as a function of what it READS: the gate `member` (battery `mb`, context `mc`), `kids`,
   `top` and the outer context `outC` (the library).  It is the Nock of `csiSwGate` on the context `swLC` in which
   every other part of `LC` is the atom 0.
-* **`swGate_run`**: on `[gb [b acc] LC]`, for EVERY `counter`, `st`, `may`, `order`, `final`, `done`, `map-local`,
+* **`swGate_run`**: on `[gb [b acc] LC]`, for EVERY `counter`, `st`, `order`, `final`, `done`, `map-local`,
   `F`, `sam` of `LC` and every bunt of `member`, the Nock of `csiSwGate` is `swG mb mc kids top outC acc b`.  So
-  `N.sw mayN topN` of `ClassN` is a function of `top` alone (and of what the entry fixes), as `finG` is for
+  `N.sw topN` of `ClassN` is a function of `top` alone (and of what the entry fixes), as `finG` is for
   `final`.  Both sides are run by the same rules; nothing of the library is opened (its calls stand as plain
   `nock` on the library's cores on both sides).
 -/
@@ -133,27 +133,27 @@ noncomputable section SwParts
 
 /-- The part at axis 18889465930911374376829 of `formula3`. -/
 def csiSwAnyGate : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 34359738367)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 17179869183)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 8111))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 61)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 17179869183)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 8111))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 61)))) (C (A 0) (A 2))))))))
 
 /-- The part at axis 147573952585245114111 of `formula3`. -/
 def csiSwOutF : Noun :=
-  (C (C (C (A 1) (A 0)) (C (C (A 0) (A 30)) (C (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 30)) (C (A 0) (A 8150))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 68719476735)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 32686))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1020)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 0) (A 12)) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 68719476735)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 32687))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1020)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 0) (A 16303))))))))) (C (A 7) (C (C (A 0) (A 6)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))))
+  (C (C (C (A 1) (A 0)) (C (C (A 0) (A 30)) (C (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 30)) (C (A 0) (A 8150))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 34359738367)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 32686))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1020)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 0) (A 12)) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 34359738367)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 32687))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1020)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 0) (A 16303))))))))) (C (A 7) (C (C (A 0) (A 6)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))))
 
 /-- The part at axis 147573952585245114110 of `formula3`. -/
 def csiSwNeeF : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 34359738367)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 2038))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 508))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 10)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 68719476735)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1020))) (C (A 0) (A 2)))))))) (C (A 0) (A 2)))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 17179869183)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 2038))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 508))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 10)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 34359738367)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1020))) (C (A 0) (A 2)))))))) (C (A 0) (A 2)))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))))))))
 
 /-- The part at axis 36893488146311278526 of `formula3`. -/
 def csiSwMemF : Noun :=
-  (C (A 8) (C (C (A 0) (A 16382)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1953723757)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 1) (A 1)) (C (A 1) (A 0))))))) (C (C (A 0) (A 1014)) (C (C (A 0) (A 2046)) (C (A 0) (A 1015)))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 0) (A 8190)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1953723757)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 1) (A 1)) (C (A 1) (A 0))))))) (C (C (A 0) (A 1014)) (C (C (A 0) (A 2046)) (C (A 0) (A 1015)))))))) (C (A 0) (A 2))))))))
 
 /-- The part at axis 576460752286113726 of `formula3`. -/
 def csiSwYes : Noun :=
-  (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 8589934591)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 4014))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 34359738367)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4054)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))))))) (C (A 8) (C csiSwMemF (C (A 8) (C csiSwNeeF csiSwOutF))))))))
+  (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 4294967295)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 4014))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 17179869183)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4054)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))))))) (C (A 8) (C csiSwMemF (C (A 8) (C csiSwNeeF csiSwOutF))))))))
 
 /-- The part at axis 72057594035764214 of `formula3`. -/
 def csiSwDirty : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 942))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 4294967295)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 4294967295)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 32766))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) csiSwAnyGate) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 1073741823)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 942))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 2147483647)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 16382))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) csiSwAnyGate) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))))))
 
 /-- The part at axis 18014398508941053 of `formula3`. -/
 def csiSwGateL : Noun :=
@@ -168,22 +168,22 @@ theorem csiSwGate_skel : csiSwGate = csiSwGateL := by kernel_rfl
 /-! ## The gate as a function of what it reads -/
 
 /-- The core of the sweep loop with only what the gate of the sweep's roll reads: `top` (axis 30), the gate
-`member` (510; its bunt is not read), `kids` (2046) and the outer context (16383). -/
+`member` (254; its bunt is not read), `kids` (1022) and the outer context (8191). -/
 def swLC (mb mc kdN topN outC : Noun) : Noun :=
-  C (A 0) (C (A 0) (C (A 0) (C topN (C (A 0) (C (A 0) (C (A 0) (C (C mb (C (A 0) mc)) (C (A 0) (C kdN (C (A 0)
-    (C (A 0) (C (A 0) outC))))))))))))
+  C (A 0) (C (A 0) (C (A 0) (C topN (C (A 0) (C (A 0) (C (C mb (C (A 0) mc)) (C (A 0) (C kdN (C (A 0)
+    (C (A 0) (C (A 0) outC)))))))))))
 
-/-- **The gate of the roll of a sweep** (Hoon 3818 to 3841) as a function of the gate `member` (battery `mb`,
+/-- **The gate of the roll of a sweep** (Hoon 4400 to 4423) as a function of the gate `member` (battery `mb`,
 context `mc`), `kids`, `top` and the outer context: on the accumulator `acc = [st m c]` and the bell `b`. -/
 noncomputable def swG (mb mc kdN topN outC acc b : Noun) : Option Noun :=
   nock (C (A 0) (C (C b acc) (swLC mb mc kdN topN outC))) csiSwGate
 
 /-- **The gate of the sweep's roll reads of the loop's core only `top`, `member`, `kids` and the library**: on
-the loop's core with any `counter`, `st`, `may`, `order`, `final`, `done`, `map-local`, `F`, `sam`. -/
+the loop's core with any `counter`, `st`, `order`, `final`, `done`, `map-local`, `F`, `sam`. -/
 theorem swGate_run {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
-    (gb lb cnt stT topN mayN ord fin mb mu mc dn kdN ml F sam b acc : Noun) :
-    nock (C gb (C (C b acc) (C lb (C cnt (C stT (C topN (C mayN (C ord (C fin (C (C mb (C mu mc)) (C dn (C kdN
-      (C ml (C F (C sam outC))))))))))))))) csiSwGate = swG mb mc kdN topN outC acc b := by
+    (gb lb cnt stT topN ord fin mb mu mc dn kdN ml F sam b acc : Noun) :
+    nock (C gb (C (C b acc) (C lb (C cnt (C stT (C topN (C ord (C fin (C (C mb (C mu mc)) (C dn (C kdN
+      (C ml (C F (C sam outC)))))))))))))) csiSwGate = swG mb mc kdN topN outC acc b := by
   have hl1 : slot? 131071 outC = some layer1 := slot?_right (k := 65535) (x := layer2.battery) hl2
   unfold swG swLC
   rw [csiSwGate_skel]

@@ -399,10 +399,10 @@ theorem fitsL_inl {st : StX M H} (hI : InvJ st) {sccs : M Bell (M Bell Unit)} {s
 `NaryBornL` with `hin` (it is an annotation of the formula of the bell at its sock), `h` (`NaryOKBL` at the code
 table of the state) and `hf` (it `Fits` every subject of the bell at every library and gate), the three inputs
 at the inlined nomm of `contractBwdT_naryI` (`BwdToneNary.lean`). -/
-theorem naryBornL_inputs {st : StX M H} {Q : Bell → Option (Straight TM)} (hI : InvJ st) {b : Bell}
-    {s : Straight TM} {gul : Noun} (hB : NaryBornL st Q b s gul) :
+theorem naryBornL_inputs {st : StX M H} {Q : Bell → Option (Straight TM)} {P : RetsOf} (hI : InvJ st) {b : Bell}
+    {s : Straight TM} {gul : Noun} (hB : NaryBornL st Q P b s gul) :
     ∃ nm, Annot libT (realOf st.long.code) (SkaModel.Fits b.less) b.fol nm ∧
-      RunSpec.NaryOKBL (gul := gul) (gneed Q) (realOf st.long.code) b nm s ∧
+      RunSpec.NaryOKBL (gul := gul) (gneed Q) P (realOf st.long.code) b nm s ∧
       ∀ x, SkaModel.Fits b.less x → ∀ gul', FitsL (gul := gul') (realOf st.long.code) nm x := by
   obtain ⟨sccs, scc, hT, nm, hi, hN⟩ := hB
   have hinl : InlInv st.long st.jets st.cache.rest.inl := (hI libS (A 0)).n.inv.inv.inv.inl

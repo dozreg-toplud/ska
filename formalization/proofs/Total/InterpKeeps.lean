@@ -8,7 +8,7 @@ needs `needOf` only grow.  The second half is the contract's (what was compiled 
 termination.  Here the same with the first half alone:
 
 * `PokeKeeps poke Inv`: a `%dire` and a `%full` poke that returns from a state with `Inv` leaves a state with `Inv`;
-* **`interp_keeps`**: then every answer of the interpreter's oracle (`interp lib poke k`: a call, which pokes
+* **`interp_keeps`**: then every answer of the interpreter's oracle (`interp lib poke rets k`: a call, which pokes
   `%dire`; `+eval-top`, which pokes `%full`) keeps `Inv`;
 * `evalMookLoop_keeps`: `+eval-mook` keeps `Inv` (a `%meaf` frame calls its bell by arguments);
 
@@ -35,17 +35,17 @@ structure OracleKeeps (Inv : σ → Prop) (O : Oracle σ) : Prop where
 
 /-- **The interpreter keeps an invariant that its two pokes keep**, whatever it runs: its state changes by pokes
 only. -/
-theorem interp_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {Inv : σ → Prop}
-    (hP : PokeKeeps poke Inv) : ∀ k, OracleKeeps Inv (interp lib poke k) := by
+theorem interp_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
+    {Inv : σ → Prop} (hP : PokeKeeps poke Inv) : ∀ k, OracleKeeps Inv (interp lib poke rets k) := by
   intro k
   induction k with
   | zero => exact ⟨fun _ _ _ _ _ _ _ _ _ h => by simp [interp] at h,
                    fun _ _ _ _ _ _ _ h => by simp [interp] at h⟩
   | succ k ih =>
-    have hc : ∀ st a m vs t scry ton st', (interp lib poke k).call st a m vs t scry =
+    have hc : ∀ st a m vs t scry ton st', (interp lib poke rets k).call st a m vs t scry =
         some (ton, st') → Inv st → Inv st' :=
       fun _ _ _ _ _ _ _ _ h hI => ih.call _ _ _ _ _ _ _ _ hI h
-    have hn : ∀ st u f scry ton st', (interp lib poke k).nok st u f scry = some (ton, st') →
+    have hn : ∀ st u f scry ton st', (interp lib poke rets k).nok st u f scry = some (ton, st') →
         Inv st → Inv st' :=
       fun _ _ _ _ _ _ h hI => ih.nok _ _ _ _ _ _ hI h
     constructor
@@ -84,10 +84,10 @@ theorem interp_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
         · simp at h
 
 /-- The loop of `+eval-mook` keeps the invariant. -/
-theorem evalMookLoop_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {Inv : σ → Prop}
-    (hP : PokeKeeps poke Inv) (k : Nat) :
+theorem evalMookLoop_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
+    {Inv : σ → Prop} (hP : PokeKeeps poke Inv) (k : Nat) :
     ∀ (xs : List Frame) (out res : List Noun) (st st' : σ), Inv st →
-      evalMookLoop lib (interp lib poke k) k st xs out = some (res, st') → Inv st'
+      evalMookLoop lib (interp lib poke rets k) k st xs out = some (res, st') → Inv st'
   | [], out, res, st, st', hI, h => by
     simp only [evalMookLoop, Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.2]; exact hI
@@ -111,9 +111,9 @@ theorem evalMookLoop_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map 
         exact hI
 
 /-- **`+eval-mook` keeps the invariant** when it returns, on any tone. -/
-theorem evalMook_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {Inv : σ → Prop}
-    (hP : PokeKeeps poke Inv) {k : Nat} {st st' : σ} {ton : Tone} {toon : Toon} (hI : Inv st)
-    (hm : evalMook lib (interp lib poke k) k st ton = some (toon, st')) : Inv st' := by
+theorem evalMook_keeps (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
+    {Inv : σ → Prop} (hP : PokeKeeps poke Inv) {k : Nat} {st st' : σ} {ton : Tone} {toon : Toon} (hI : Inv st)
+    (hm : evalMook lib (interp lib poke rets k) k st ton = some (toon, st')) : Inv st' := by
   cases ton with
   | zero p => simp only [evalMook, Option.some.injEq, Prod.mk.injEq] at hm; rw [← hm.2]; exact hI
   | one p => simp only [evalMook, Option.some.injEq, Prod.mk.injEq] at hm; rw [← hm.2]; exact hI

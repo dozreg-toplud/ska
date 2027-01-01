@@ -33,17 +33,21 @@ open Formalization.SkaModel.Total.OptP Formalization.Pill
 
 variable {M : Type → Type → Type} [Treap M] {H : Type}
 
-/-- **`Sound` of the instance at `InvGL` and `StaticX`, without the code premises**: `soundOpt` at
-`naryCodeFwdL`, `monoCodeFwdL`. -/
+/-- **`Sound` of the instance at `InvGL` and `StaticX`, without the code premises and without a premise on the
+tables of shapes**: `soundOpt` at `naryCodeFwdL`, `monoCodeFwdL` and at the laws of the two tables of the instance
+(`tabLawsI`, `proofs/Sound/Compile/FinSoundJoint.lean`).  The tables are `Total.retsSt` (the reader of
+`rets.cache`) and `Total.shapeSt` (the shape of every bell with code). -/
 theorem soundOptC (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool}
     (hW : WalkPre) (hWN : WalkPreN) :
-    Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
+    Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) Total.retsSt Total.shapeSt
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
-  soundOpt A0 hW hWN
-    (naryCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
-    (monoCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre))
+  have hT := tabLawsI (M := M) (H := H) A0 (env := env) (fold := fold) (frozen := frozen)
+    (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre)
+  soundOpt A0 hW hWN hT
+    (naryCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hT.cover)
+    (monoCodeFwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) hT.cover)
 
 end QRetO
 end Opt

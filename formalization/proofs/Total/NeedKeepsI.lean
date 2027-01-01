@@ -1,4 +1,5 @@
 import proofs.Total.PokeGlue
+import proofs.Total.RetsGrow
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -38,20 +39,28 @@ variable {gul : Noun}
 
 /-- **Two runs agree at a bell of an SCC of both.**  The first at `L`, `j` from `c0`, the second at `L'`, `j'`
 from `c0'`, with `GrowS` from the first state to the second; the second start cache holds the first with the same
-sure needs, and what it holds at a bell of the first list is what the first run leaves there. -/
+sure needs, and what it holds at a bell of the first list is what the first run leaves there.  The `rets` of the
+two start caches are two tables with (RETS-GOOD), each at its state: the tables of shapes the two runs compile
+with then agree at every bell with code of the first state (`drvRets_grow`, `drvRets_hasX`). -/
 theorem runAt_agree {lib : Lib} {L L' : LongB M} {j j' : JX M Regs}
     (hB : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     (hB' : InvB lib L') (hcov' : CallsCover L'.code) (hin' : CallsIn L'.code)
     (hG : GrowS L j L' j') {c0 c c0' c' : Drv.Cache} {l l' : List (List Bell × List Bell)}
     (hR : RunAt L j c0 l c) (hR' : RunAt L' j' c0' l' c') (hd : SureDom c0) (hd' : SureDom c0')
+    {rets rets' : M Bell Rets} (hg : RetsGoodX L j rets) (er : c0.rets = Treap.tap rets)
+    (hg' : RetsGoodX L' j' rets') (er' : c0'.rets = Treap.tap rets')
     (hold : ∀ b s, Drv.get c0.nary b = some s →
       Drv.get c0'.nary b = some s ∧ Drv.get c0'.sure b = Drv.get c0.sure b)
     (hnew : ∀ so ∈ l, ∀ b ∈ so.1, ∀ s, Drv.get c0'.nary b = some s →
       Drv.get c.nary b = some s ∧ Drv.get c0'.sure b = Drv.get c.sure b)
     {b : Bell} (hb : ∃ so ∈ l, b ∈ so.1) (hb' : ∃ so ∈ l', b ∈ so.1) :
     Drv.get c'.nary b = Drv.get c.nary b ∧ Drv.get c'.sure b = Drv.get c.sure b := by
-  obtain ⟨sccs, scc, fuel, log, hT, hl, hls, hcv, hpart, hwh, hc0, hrun⟩ := hR
-  obtain ⟨sccs', scc', fuel', log', hT', hl', hls', hcv', hpart', hwh', hc0', hrun'⟩ := hR'
+  obtain ⟨sccs, scc, fuel, log, rt, hT, hl, hrt, hls, hcv, hpart, hwh, hc0, hrun⟩ := hR
+  obtain ⟨sccs', scc', fuel', log', rt', hT', hl', hrt', hls', hcv', hpart', hwh', hc0', hrun'⟩ := hR'
+  rw [er] at hrt
+  rw [er'] at hrt'
+  have hinc : ∀ a v, Drv.get rt a = some v → Drv.get rt' a = some v :=
+    drvRets_grow hB hcov hin hB' hcov' hin' hG hT hT' hg hg' hrt hrt'
   obtain ⟨hS1, hS2⟩ := tabStable lib L L' j j' sccs sccs' scc scc' hB hcov hin hB' hcov' hin' hG hT hT'
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hT
   have hs' : SccIs L'.code (sccX sccFuelX L' sccs' scc') := sccT_is hT'
@@ -73,23 +82,40 @@ theorem runAt_agree {lib : Lib} {L L' : LongB M} {j j' : JX M Regs}
   obtain ⟨so', hso', hbso'⟩ := hb'
   have e := hsame so hso so' hso' ⟨b, hbso, hbso'⟩
   have hso2 : so ∈ l' := e ▸ hso'
-  refine runAgree' _ _ fuel fuel' l l' c0 c c0' c' log log' (fun _ => rfl) (tabOK_tabX0 hB sccs scc) hls hcv
+  refine runAgree' _ _ fuel fuel' l l' ⟨c0.nary, c0.sure, rt⟩ c ⟨c0'.nary, c0'.sure, rt'⟩ c' log log'
+    (fun _ => rfl) (tabOK_tabX0 hB sccs scc) hls hcv
     hpart hwh hc0 hd (fun _ => rfl) (tabOK_tabX0 hB' sccs' scc') hls' hcv' hpart' hwh' hc0' hd' hrun hrun'
-    ?_ hsame hold hnew so hso hso2 b hbso
-  intro so1 hso1
-  refine hS2 _ ?_
-  intro k hk
-  obtain ⟨x, hx, rfl⟩ := hl so1 hso1
-  unfold Drv.sccBells at hk
-  rcases List.mem_append.mp hk with hk | hk
-  · obtain ⟨m, hm⟩ := sccIs_code hs x (Option.isSome_iff_exists.mp (realOf_some_iff.mpr hx)) k hk
-    exact realOf_some_iff.mp (by rw [hm]; rfl)
-  · obtain ⟨m, hm, hk⟩ := List.mem_flatMap.mp hk
-    obtain ⟨-, nm, hi, -, hcall⟩ := hls.mem _ hso1 m ((hcv _ hso1).mem m hm)
-    rw [hi] at hk
-    simp only [Option.map_some, Option.getD_some] at hk
-    obtain ⟨m', hm'⟩ := hcall k hk
-    exact realOf_some_iff.mp (by rw [show realOf L.code k = some m' from hm']; rfl)
+    ?_ hsame hold hnew ?_ so hso hso2 b hbso
+  · intro so1 hso1
+    refine hS2 _ ?_
+    intro k hk
+    obtain ⟨x, hx, rfl⟩ := hl so1 hso1
+    unfold Drv.sccBells at hk
+    rcases List.mem_append.mp hk with hk | hk
+    · obtain ⟨m, hm⟩ := sccIs_code hs x (Option.isSome_iff_exists.mp (realOf_some_iff.mpr hx)) k hk
+      exact realOf_some_iff.mp (by rw [hm]; rfl)
+    · obtain ⟨m, hm, hk⟩ := List.mem_flatMap.mp hk
+      obtain ⟨-, nm, hi, -, hcall⟩ := hls.mem _ hso1 m ((hcv _ hso1).mem m hm)
+      rw [hi] at hk
+      simp only [Option.map_some, Option.getD_some] at hk
+      obtain ⟨m', hm'⟩ := hcall k hk
+      exact realOf_some_iff.mp (by rw [show realOf L.code k = some m' from hm']; rfl)
+  · -- the two tables of shapes agree at the bells whose shape the compile of an SCC of the first list reads
+    intro so1 hso1 _ k hk
+    have hkc : ∃ m, realOf L.code k = some m := by
+      obtain ⟨x, hx, rfl⟩ := hl so1 hso1
+      unfold Drv.retBells at hk
+      rcases List.mem_append.mp hk with hk | hk
+      · exact sccIs_code hs x (Option.isSome_iff_exists.mp (realOf_some_iff.mpr hx)) k hk
+      · obtain ⟨m, hm, hk⟩ := List.mem_flatMap.mp hk
+        obtain ⟨-, nm, hi, -, hcall⟩ := hls.mem _ hso1 m ((hcv _ hso1).mem m hm)
+        rw [hi] at hk
+        simp only [Option.map_some, Option.getD_some] at hk
+        exact hcall k (infoB_sub_callB nm k hk)
+    obtain ⟨m, hm⟩ := hkc
+    obtain ⟨v, hv⟩ := drvRets_hasX hB hcov hT hg hrt hm
+    show Drv.get rt' k = Drv.get rt k
+    rw [hv, hinc k v hv]
 
 /-- **The straight of a compile step by subject** is `opt` of a straight with the need `this`. -/
 theorem stepMono_need {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib}
@@ -148,6 +174,10 @@ theorem needKeeps_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
     obtain ⟨hG, hkeep, hrun⟩ := pokeRunI A0 st o p st' hI ho hp
     have hJ := hI.w.inv.inv.inv.inv
     have hJ' := hI'.w.inv.inv.inv.inv
+    -- `rets.cache` before the poke has (RETS-GOOD) at the tables behind it
+    have hgs : RetsGoodX st'.long st'.jets st.cache.rest.rets :=
+      retsGoodX_scan hJ.scan.invB hJ.cover hJ.callsIn hJ'.scan.invB hJ'.cover hG.code
+        (sccRead_sccT sccFuelX_ok hJ.sccs hJ.callsIn) hJ.rets
     -- two runs from the cache before agree
     have agree2 : ∀ {l1 c1 l2 c2} (_ : RunAt st.long st.jets (cacheOf st.cache) l1 c1)
         (_ : RunAt st'.long st'.jets (cacheOf st.cache) l2 c2) {x : Bell} (_ : ∃ so ∈ l1, x ∈ so.1)
@@ -156,7 +186,7 @@ theorem needKeeps_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
       intro l1 c1 l2 c2 R1 R2 x hx1 hx2
       obtain ⟨hK, -, -⟩ := R1.facts hJ.scan.invB
       exact runAt_agree hJ.scan.invB hJ.cover hJ.callsIn hJ'.scan.invB hJ'.cover hJ'.callsIn
-        hG R1 R2 hI.w.dom hI.w.dom (fun _ _ h => ⟨h, rfl⟩)
+        hG R1 R2 hI.w.dom hI.w.dom hJ.rets rfl hgs rfl (fun _ _ h => ⟨h, rfl⟩)
         (fun so _ y _ s h => ⟨(hK y s h).1, (hK y s h).2.symm⟩) hx1 hx2
     rcases needRunI A0 env fold frozen st b nd hI hn with ⟨s, hs, hsn⟩ | ⟨h0, l1, c1, s1, R1, hm1, hg1, hsn⟩
     · -- the straight is cached before the poke: it is cached behind it
@@ -191,7 +221,7 @@ theorem needKeeps_poke (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
       · -- not cached behind the poke: a run from the cache behind
         obtain ⟨hK, -, -⟩ := R1.facts hJ.scan.invB
         have := (runAt_agree hJ.scan.invB hJ.cover hJ.callsIn hJ'.scan.invB hJ'.cover hJ'.callsIn
-          hG R1 R3 hI.w.dom hI'.w.dom hkeep
+          hG R1 R3 hI.w.dom hI'.w.dom hJ.rets rfl hJ'.rets rfl hkeep
           (fun so hso y hy s h => by
             rcases hrun with e | ⟨l2, c2, R2, hnew⟩
             · rw [e] at h ⊢

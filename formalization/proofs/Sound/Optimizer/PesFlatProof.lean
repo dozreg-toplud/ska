@@ -140,59 +140,22 @@ open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs p
 open Formalization.SkaModel.TotOpt (twoWay)
 open Formalization.SkaModel.Opt (ReadAt)
 
-/-- **`PesFlat` is a theorem**: `+coerce-soft` keeps the flat poison certificate of the view. -/
-theorem pesFlat : Opt.PesFlat := by
-  intro g4 g5 o first ned nd b rin np M SP hlab hF hrun
-  unfold coerceSoftM at hrun
-  obtain ⟨⟨nd', req⟩, g1, hW, hrun⟩ := bindO_some hrun
-  obtain ⟨gx, s1, hget, hrun⟩ := bindO_some hrun
-  have eg : some (g1, g1) = some (gx, s1) := hget
-  cases eg
-  obtain ⟨u1, c1, req1, e1, W⟩ := coerceSoftW_regs np ned [] g4 nd' req g1 hW (fun a ha => (M.given.2.1 a ha).2)
-  have ereq : req1 = req := by rw [e1, List.append_nil]
-  subst ereq
-  have hd1 : g1.drop = false := u1.drop.trans M.live
-  have hb1 : g1.blocks = g4.blocks := u1.blocks
-  -- the registers of the pessimized need
-  have givlt : ∀ a ∈ flattenNeed nd', a < g1.re := fun a ha => by
-    by_cases c : a < g4.re
-    · exact Nat.lt_of_lt_of_le c u1.re
-    · exact (W.high a (Nat.le_of_not_lt c)).2 (Or.inl ha)
-  have nedc : ∀ a, (flattenNeed ned).count a ≤ 1 := List.nodup_iff_count.1 M.given.1
-  have nd_nodup : (flattenNeed nd').Nodup := List.nodup_iff_count.2 fun a => by
-    by_cases c : a < g4.re
-    · have := W.low a c; have := nedc a; omega
-    · have := (W.high a (Nat.le_of_not_lt c)).1; omega
-  have giv_split : ∀ r ∈ flattenNeed nd', r ∈ flattenNeed ned ∨ g4.re ≤ r := fun r hr => by
-    by_cases c : r < g4.re
-    · have h1 := W.low r c
-      have h2 : 0 < (flattenNeed nd').count r := List.count_pos_iff.2 hr
-      exact Or.inl (List.count_pos_iff.1 (by omega))
-    · exact Or.inr (Nat.le_of_not_lt c)
+/-- **The flat certificate at a state whose blocks are those of before, or blocks without parameters whose jumps
+pass nothing and whose registers are given or new.**  A register of the least set of the old view is defined by an
+old block, which defines no given and no new register. -/
+theorem flat_close {g4 g5 : Comp.Gen TM} {o first : Nat} {ned nd : Need}
+    (M : MidN g4 o (flattenNeed ned) (fun _ => []))
+    (hF : Opt.FlatMid g4 o (flattenNeed ned) (fun _ => [])) (c5 : g5.cond = g4.cond)
+    (hB : ∀ k bl, HoonMap.get g5.blocks k = some bl → HoonMap.get g4.blocks k = some bl ∨
+      (bl.par = [] ∧ (∀ j ∈ getJmps bl.fin, j.args = []) ∧
+        ∀ r ∈ bl.body.flatMap poleRegs ++ finRegs bl.fin, r ∈ flattenNeed ned ∨ g4.re ≤ r)) :
+    Opt.FlatMid g5 first (flattenNeed nd) (fun _ => []) := by
   have cn : ∀ r, (r ∈ flattenNeed ned ∨ g4.re ≤ r) → HoonMap.get g4.cond r = none := fun r hr => by
     rcases hr with hr | hr
     · exact (M.given.2.1 r hr).1
     · cases hc : HoonMap.get g4.cond r with
       | none => rfl
       | some e => have := (M.regs.2.2 r e hc).1; omega
-  have giv_cond : ∀ r ∈ flattenNeed nd', HoonMap.get g4.cond r = none := fun r hr => cn r (giv_split r hr)
-  have giv_old : ∀ r ∈ flattenNeed nd', ∀ k bl, HoonMap.get g4.blocks k = some bl → r ∉ blockDefs bl :=
-    fun r hr k bl hk hd => by
-      rcases giv_split r hr with c | c
-      · exact M.given.2.2 r c k bl hk hd
-      · have := M.regs.1 k bl hk r (List.mem_append_right _ hd); omega
-  have oldD : ∀ y bv, y ≠ 0 → midView g4 o (flattenNeed ned) (fun _ => []) y = some bv → ∀ r ∈ blockDefs bv,
-      ∃ bl, HoonMap.get g4.blocks y = some bl ∧ r ∈ blockDefs bl := by
-    intro y bv hy hbv r hr
-    rw [midView_pos hy] at hbv
-    cases hbl : HoonMap.get g4.blocks y with
-    | none => rw [hbl] at hbv; cases hbv
-    | some bl =>
-      rw [hbl] at hbv
-      have e : some (renBlob (unproxy g4.cond) bl) = some bv := hbv
-      cases e
-      rw [view_defs (M.proxy.1 y bl hbl)] at hr
-      exact ⟨bl, rfl, hr⟩
   obtain ⟨Z0, hZ0⟩ := hF
   have hZ := Opt.poisFlatV_min hZ0
   have zOld : ∀ r, Opt.ZMin (midView g4 o (flattenNeed ned) (fun _ => [])) r →
@@ -213,212 +176,212 @@ theorem pesFlat : Opt.PesFlat := by
         rcases hd with hd | ⟨q, hq, -, hdq⟩
         · exact List.mem_append_left _ hd
         · exact List.mem_append_right _ (List.mem_filterMap.mpr ⟨q, hq, hdq⟩)
-      obtain ⟨bl, hbl, hd'⟩ := oldD y bv hy hbv r hdef
+      obtain ⟨bl, hbl, hd'⟩ := view_oldD M hy hbv hdef
       rcases hg with c | c
       · exact M.given.2.2 r c y bl hbl hd'
       · have := M.regs.1 y bl hbl r (List.mem_append_right _ hd'); omega
-  by_cases c : req1 = [] ∨ g1.drop = true
-  · -- no request: the blocks of before, block 0 fills more
-    have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', o) : CM TM (Need × Nat)) else _) g1 =
+  refine ⟨_, Opt.PoisFlatV.ext hZ (fun k b' hk => ?_)⟩
+  by_cases k0 : k = 0
+  · right
+    subst k0
+    have e0 : midView g5 first (flattenNeed nd) (fun _ => []) 0 =
+        some ⟨[], fillOps (flattenNeed nd), Termin.hop ⟨[], first⟩⟩ := rfl
+    rw [e0] at hk
+    cases hk
+    exact Opt.newOK_fill _ _ _
+  · rw [midView_pos k0] at hk
+    cases hbl : HoonMap.get g5.blocks k with
+    | none => rw [hbl] at hk; cases hk
+    | some bl =>
+      rw [hbl] at hk
+      have e : some (renBlob (unproxy g5.cond) bl) = some b' := hk
+      rcases hB k bl hbl with h4 | ⟨hp, hj, hr⟩
+      · left
+        rw [midView_pos k0, h4, ← c5]
+        exact e
+      · right
+        rw [renBlob_fix hp (fun r hr' => by rw [c5]; exact cn r (hr r hr'))] at e
+        cases e
+        exact Opt.newOK_regs hp hj (fun r hr' hz => zOld r hz (hr r hr'))
+
+/-- **`PesFlat` is a theorem**: `+coerce-soft` keeps the flat poison certificate of the view.  The blocks it emits
+(the block of the conses of the walk, the block of `+soft-back`, the tries) name registers of the code's need and
+new registers only. -/
+theorem pesFlat : Opt.PesFlat := by
+  intro mine g4 g5 o first ned nd b rin np M SP hlab hF hrun
+  unfold coerceSoftM at hrun
+  obtain ⟨⟨nd', req, kon⟩, g1, hW, hrun⟩ := bindO_some hrun
+  obtain ⟨gx, s1, hget, hrun⟩ := bindO_some hrun
+  have eg : some (g1, g1) = some (gx, s1) := hget
+  cases eg
+  obtain ⟨u1, c1, req1, k1, e1, ek, hK, W⟩ := coerceSoftW_regs np ned [] [] g4 nd' req kon g1 hW
+    (fun a ha => (M.given.2.1 a ha).2)
+  have ereq : req1 = req := by rw [e1, List.append_nil]
+  subst ereq
+  have ekon : kon = k1 := ek
+  subst ekon
+  have hd1 : g1.drop = false := u1.drop.trans M.live
+  have hb1 : g1.blocks = g4.blocks := u1.blocks
+  have hbo1 : g1.bo = g4.bo := u1.bo
+  have hre41 : g4.re ≤ g1.re := u1.re
+  obtain ⟨body, gb, hb, hrun⟩ := bindO_some hrun
+  -- the registers behind the walk are those of the code's need or new
+  have good : ∀ r, (r ∈ flattenNeed nd' ∨ r ∈ reqFlat req1 ∨ r ∈ kon.filterMap aliasDst) →
+      (r ∈ flattenNeed ned ∨ g4.re ≤ r) ∧ r < g1.re := fun r hr => by
+    by_cases c : r < g4.re
+    · refine ⟨Or.inl (List.count_pos_iff.1 ?_), Nat.lt_of_lt_of_le c hre41⟩
+      have h1 := W.low r c
+      rcases hr with hr | hr | hr
+      · have h2 := List.count_pos_iff.2 hr; omega
+      · have h2 := List.count_pos_iff.2 hr; omega
+      · have h2 := List.count_pos_iff.2 hr; omega
+    · exact ⟨Or.inr (Nat.le_of_not_lt c), (W.high r (Nat.le_of_not_lt c)).2 hr⟩
+  have givlt : ∀ a ∈ flattenNeed nd', a < g1.re := fun a ha => (good a (Or.inl ha)).2
+  have nedc : ∀ a, (flattenNeed ned).count a ≤ 1 := List.nodup_iff_count.1 M.given.1
+  -- the block of the conses of the walk, if there is one
+  have hbody : gb.cond = g1.cond ∧ gb.re = g1.re ∧ gb.drop = false ∧ Lab gb ∧
+      ∀ x bl, HoonMap.get gb.blocks x = some bl → HoonMap.get g4.blocks x = some bl ∨
+        bl = ⟨[], kon, Termin.hop (jmp0 o)⟩ := by
+    by_cases ck : kon = []
+    · rw [ite_eq_left (Or.inl ck)] at hb
+      have e2 : some (o, g1) = some (body, gb) := hb
+      cases e2
+      exact ⟨rfl, rfl, hd1, fun x bl hx => by rw [hb1] at hx; rw [hbo1]; exact hlab x bl hx,
+        fun x bl hx => Or.inl (by rw [← hb1]; exact hx)⟩
+    · rw [ite_eq_right (by rw [hd1]; simpa using ck)] at hb
+      have he := (emit_eqL hd1 (⟨[], kon, Termin.hop (jmp0 o)⟩ : Blob)).symm.trans hb
+      cases he
+      refine ⟨rfl, rfl, hd1, fun x bl hx => ?_, fun x bl hx => ?_⟩
+      · have hx' : HoonMap.get (HoonMap.put g1.blocks g1.bo (⟨[], kon, Termin.hop (jmp0 o)⟩ : Blob)) x =
+            some bl := hx
+        rw [HoonMap.get_put] at hx'
+        show x < g1.bo + 1
+        by_cases cx : x = g1.bo
+        · omega
+        · rw [ite_eq_right cx, hb1] at hx'; have := hlab x bl hx'; omega
+      · have hx' : HoonMap.get (HoonMap.put g1.blocks g1.bo (⟨[], kon, Termin.hop (jmp0 o)⟩ : Blob)) x =
+            some bl := hx
+        rw [HoonMap.get_put] at hx'
+        by_cases cx : x = g1.bo
+        · rw [ite_eq_left cx] at hx'; cases hx'; exact Or.inr rfl
+        · rw [ite_eq_right cx, hb1] at hx'; exact Or.inl hx'
+  obtain ⟨cb, hreb, hdb, hlabb, hblkb⟩ := hbody
+  have hbd : ∀ (f : Termin) r, r ∈ blockDefs (⟨[], kon, f⟩ : Blob) → r ∈ kon.filterMap aliasDst := fun f r h => by
+    have h' : r ∈ [] ++ kon.filterMap aliasDst := h
+    simpa using h'
+  have konNew : ∀ r ∈ kon.flatMap poleRegs ++ finRegs (Termin.hop (jmp0 o)), r ∈ flattenNeed ned ∨ g4.re ≤ r := by
+    intro r hr
+    rcases blob_regs (b := (⟨[], kon, Termin.hop (jmp0 o)⟩ : Blob)) hr with ⟨i, hi⟩ | hdf
+    · rcases readAt_inv hi with ⟨op, hop, hr'⟩ | ⟨-, hr'⟩
+      · rcases KonOK.read hK hop hr' with h | h
+        · exact (good r (Or.inl h)).1
+        · exact (good r (Or.inr (Or.inr (hbd _ r
+            (take_defs (b := (⟨[], kon, Termin.hop (jmp0 o)⟩ : Blob)) h))))).1
+      · simp [finRegs, Opt.jmpRegs, jmp0] at hr'
+    · exact (good r (Or.inr (Or.inr (hbd _ r hdf)))).1
+  have konBlk : ∀ bl : Blob, bl = ⟨[], kon, Termin.hop (jmp0 o)⟩ →
+      bl.par = [] ∧ (∀ j ∈ getJmps bl.fin, j.args = []) ∧
+        ∀ r ∈ bl.body.flatMap poleRegs ++ finRegs bl.fin, r ∈ flattenNeed ned ∨ g4.re ≤ r := by
+    intro bl e
+    subst e
+    refine ⟨rfl, fun j hj => ?_, konNew⟩
+    have hj' : j ∈ [jmp0 o] := hj
+    rw [List.mem_singleton.1 hj']
+    rfl
+  by_cases c : req1 = []
+  · -- no request: the blocks of before and the block of the conses
+    have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', body) : CM TM (Need × Nat)) else _) gb =
         some ((nd, first), g5) := hrun
-    rw [ite_eq_left c] at hrun'
-    have e2 : some ((nd', o), g1) = some ((nd, first), g5) := hrun'
+    rw [ite_eq_left (Or.inl c)] at hrun'
+    have e2 : some ((nd', body), gb) = some ((nd, first), g5) := hrun'
     cases e2
-    have hreq : req1 = [] := by
-      rcases c with c | c
-      · exact c
-      · rw [hd1] at c; cases c
-    refine ⟨_, Opt.PoisFlatV.ext hZ (fun k b' hk => ?_)⟩
-    by_cases k0 : k = 0
-    · right
-      subst k0
-      have e0 : midView g5 o (flattenNeed nd) (fun _ => []) 0 =
-          some ⟨[], fillOps (flattenNeed nd), Termin.hop ⟨[], o⟩⟩ := rfl
-      rw [e0] at hk
-      cases hk
-      exact Opt.newOK_fill _ _ _
-    · left
-      have e : midView g5 o (flattenNeed nd) (fun _ => []) k = midView g4 o (flattenNeed ned) (fun _ => []) k := by
-        rw [midView_pos k0, midView_pos k0, hb1, c1]
-      rw [e] at hk
-      exact hk
-  · -- requests: the block `fail` and the chain of the tries
-    have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', o) : CM TM (Need × Nat)) else _) g1 =
+    exact flat_close M hF (cb.trans c1) (fun k bl hk => (hblkb k bl hk).imp id (konBlk bl))
+  · -- requests: the block of `+soft-back` and the chain of the tries
+    have hrun' : (if req1 = [] ∨ g1.drop = true then (pure (nd', body) : CM TM (Need × Nat)) else _) gb =
         some ((nd, first), g5) := hrun
-    rw [ite_eq_right c] at hrun'
-    obtain ⟨⟨wal, kon, rub⟩, g2, hS, hrun'⟩ := bindO_some hrun'
+    rw [ite_eq_right (by rw [hd1]; simpa using c)] at hrun'
+    obtain ⟨⟨wal, kon2, rub⟩, g2, hS, hrun'⟩ := bindO_some hrun'
     obtain ⟨fail, g3, hE, hrun'⟩ := bindO_some hrun'
     obtain ⟨first', g5', hfold, hrun'⟩ := bindO_some hrun'
     have e5 : some ((nd', first'), g5') = some ((nd, first), g5) := hrun'
     cases e5
-    obtain ⟨u2, c2, D, hm, hDn, hDr, hK, hrub⟩ := softCons_reg nd 1 b.less g1 wal kon rub g2 hS givlt
-    have hd2 : g2.drop = false := u2.drop.trans hd1
-    have hfail : fail = g2.bo ∧ g3.bo = g2.bo + 1 ∧ g3.re = g2.re ∧ g3.cond = g2.cond ∧ g3.drop = g2.drop ∧
-        ∀ x, HoonMap.get g3.blocks x =
-          if x = g2.bo then some ⟨[], kon, jumpOpR b rin (some rub) []⟩ else HoonMap.get g2.blocks x := by
-      have he := (emit_eqL hd2 (⟨[], kon, jumpOpR b rin (some rub) []⟩ : Blob)).symm.trans hE
+    obtain ⟨u2, c2, D, hm, hDn, hDr, hK2, hrub⟩ := softCons_reg nd 1 b.less gb wal kon2 rub g2 hS
+      (fun a ha => by rw [hreb]; exact givlt a ha)
+    have hd2 : g2.drop = false := u2.drop.trans hdb
+    have fm := filterMap_of_map hm
+    obtain ⟨bP, R, hR, hE', T⟩ := softBack_kon hE hK2 (by rw [fm]; exact hDn)
+      (fun d hd => by rw [fm] at hd; exact (hDr d hd).2) (by rw [fm]; exact hrub)
+    have hfail : fail = g2.bo ∧ g3.bo = g2.bo + 1 ∧ g3.re = R ∧ g3.cond = g2.cond ∧ g3.drop = g2.drop ∧
+        ∀ x, HoonMap.get g3.blocks x = if x = g2.bo then some bP else HoonMap.get g2.blocks x := by
+      have he := (emit_eqL (g := { g2 with re := R }) hd2 bP).symm.trans hE'
       cases he
       exact ⟨rfl, rfl, rfl, rfl, rfl, fun x => HoonMap.get_put _ _ _ _⟩
     obtain ⟨rfl, hbo3, hre3, hc3, hd3, hget3⟩ := hfail
-    have hbo2 : g2.bo = g4.bo := u2.bo.trans u1.bo
-    have hb2 : g2.blocks = g4.blocks := u2.blocks.trans hb1
-    have hre12 : g1.re ≤ g2.re := u2.re
-    have hre41 : g4.re ≤ g1.re := u1.re
+    have hb2 : g2.blocks = gb.blocks := u2.blocks
+    have hre12 : gb.re ≤ g2.re := u2.re
     have hlab3 : Lab g3 := fun x bl hx => by
       rw [hget3] at hx
       by_cases cx : x = g2.bo
       · omega
-      · rw [ite_eq_right cx, hb2] at hx; have := hlab x bl hx; omega
-    have hreqne : ∃ rm ∈ req1, rm.2 ≠ Need.none := by
-      cases hq : req1 with
-      | nil => exact absurd (Or.inl hq) c
-      | cons rm rest => exact ⟨rm, List.mem_cons_self, by have := (W.src rm (by rw [hq]; exact List.mem_cons_self)).2.2; exact this⟩
+      · rw [ite_eq_right cx, hb2] at hx; have := hlabb x bl hx; have := u2.bo; omega
     have hsubK : ∀ x ∈ reqFlat req1, x < g4.re := fun x hx => (M.given.2.1 x (W.sub x hx)).2
     have hqn : (reqFlat req1).Nodup := List.nodup_iff_count.2 fun a => by
       by_cases ha : a ∈ reqFlat req1
       · have := W.low a (hsubK a ha); have := nedc a; omega
       · have := List.count_eq_zero.2 ha; omega
-    obtain ⟨S, hfirst, cov, hlt⟩ := pesFold_seg (L0 := g2.bo) (e := o) (K := g4.re)
+    obtain ⟨S, -, -, -⟩ := pesFold_seg (L0 := g2.bo) (e := body) (K := g4.re)
       (f := fun nxt (x : Nat × Need) => match x with | (r, n) => monoTryCall n nxt r g2.bo)
-      (fun nxt rm => by obtain ⟨r, n⟩ := rm; rfl) req1 o g3 first g5 hfold (hd3.trans hd2) hlab3 (by omega)
+      (fun nxt rm => by obtain ⟨r, n⟩ := rm; rfl) req1 body g3 first g5 hfold (hd3.trans hd2) hlab3 (by omega)
       (by rw [hbo3]; simp [prevL]) hqn hsubK (by omega)
       (fun rm hrm => by have := givlt rm.1 (W.src rm hrm).1; omega)
-    have hbo5 : g3.bo < g5.bo := hlt hreqne
-    have hfirst' : first = g5.bo - 1 := by
-      rw [hfirst]; unfold prevL; rw [ite_eq_right (by omega)]
-    have c5 : g5.cond = g4.cond := S.cond.trans (hc3.trans (c2.trans c1))
-    have hre35 : g3.re ≤ g5.re := S.re
-    have hd5 : g5.drop = false := S.drop.trans (hd3.trans hd2)
-    -- the entry block and the jumps of the old blocks
-    have ho : o ≠ 0 ∧ o < g4.bo := by
-      obtain ⟨be, hbe⟩ := Option.isSome_iff_exists.mp SP.blk
-      refine ⟨fun e0 => ?_, hlab o be hbe⟩
-      rw [e0, SP.zero] at hbe; cases hbe
-    have tgt_ok : ∀ x bl j0, HoonMap.get g4.blocks x = some bl → j0 ∈ getJmps bl.fin →
-        j0.there ≠ 0 ∧ j0.there < g4.bo := by
-      intro x bl j0 hx hj
-      have ht : j0.there ∈ finTargets bl.fin := by
-        rw [RunSpec.finTargets_getJmps]; exact List.mem_map.mpr ⟨j0, hj, rfl⟩
-      obtain ⟨bt, hbt⟩ := Option.isSome_iff_exists.mp (SP.chase.tgt x bl hx j0.there ht)
-      refine ⟨fun e0 => ?_, hlab _ bt hbt⟩
-      rw [e0, SP.zero] at hbt; cases hbt
-    -- the blocks of the new state
-    have K1 : ∀ x, x < g2.bo → HoonMap.get g5.blocks x = HoonMap.get g4.blocks x := fun x hx => by
-      rw [S.keep x (by omega), hget3, ite_eq_right (by omega), hb2]
-    have K2 : HoonMap.get g5.blocks g2.bo = some ⟨[], kon, jumpOpR b rin (some rub) []⟩ := by
+    have c5 : g5.cond = g4.cond := S.cond.trans (hc3.trans (c2.trans (cb.trans c1)))
+    have dfsGood : ∀ r, (r ∈ reqFlat req1 ∨ (g3.re ≤ r ∧ r < g5.re)) → r ∈ flattenNeed ned ∨ g4.re ≤ r :=
+      fun r hr => by
+        rcases hr with h | h
+        · exact Or.inl (W.sub r h)
+        · exact Or.inr (by omega)
+    have FD : ∀ r ∈ blockDefs bP, g4.re ≤ r := fun r hr => by
+      rcases T.defs r hr with h | h
+      · rw [fm] at h; have := (hDr r h).1; omega
+      · omega
+    have K2 : HoonMap.get g5.blocks g2.bo = some bP := by
       rw [S.keep g2.bo (by omega), hget3, ite_eq_left rfl]
-    have tri : ∀ k bl, HoonMap.get g5.blocks k = some bl → (k < g2.bo ∧ HoonMap.get g4.blocks k = some bl) ∨
-        (k = g2.bo ∧ bl = ⟨[], kon, jumpOpR b rin (some rub) []⟩) ∨ g3.bo ≤ k := by
-      intro k bl hk
-      by_cases c1 : k < g2.bo
-      · exact Or.inl ⟨c1, by rw [← K1 k c1]; exact hk⟩
-      · by_cases c2 : k = g2.bo
-        · rw [c2, K2] at hk; cases hk; exact Or.inr (Or.inl ⟨c2, rfl⟩)
-        · exact Or.inr (Or.inr (by omega))
-    have FD : blockDefs (⟨[], kon, jumpOpR b rin (some rub) []⟩ : Blob) = D := by
-      show [] ++ kon.filterMap aliasDst = D
-      rw [filterMap_of_map hm]; rfl
-    have FR : ∀ i r, ReadAt (⟨[], kon, jumpOpR b rin (some rub) []⟩ : Blob) i r →
-        r ∈ (kon.take i).filterMap aliasDst ∨ r ∈ flattenNeed nd := by
-      intro i r hr
-      rcases readAt_inv hr with ⟨op, hop, hr'⟩ | ⟨hi, hr'⟩
-      · exact (KonOK.read hK hop hr').symm
-      · have er : r = rub := jumpOpR_regs hr'
-        have hi' : i = kon.length := hi
-        rcases hrub with h | h
-        · exact Or.inr (by rw [er]; exact h)
-        · left
-          rw [hi', List.take_length, filterMap_of_map hm, er]; exact h
-    have newPar : ∀ x bl, g2.bo ≤ x → HoonMap.get g5.blocks x = some bl → bl.par = [] := by
-      intro x bl hx hbl
-      rcases tri x bl hbl with ⟨h1, _⟩ | ⟨_, rfl⟩ | h1
-      · omega
-      · rfl
-      · exact (S.shape x bl h1 hbl).1
+    -- a definition and a read of a block from the block of `+soft-back` on
     have newD : ∀ x bl, g2.bo ≤ x → HoonMap.get g5.blocks x = some bl → ∀ r ∈ blockDefs bl,
-        r ∈ reqFlat req1 ∨ (g1.re ≤ r ∧ r < g5.re) := by
+        r ∈ flattenNeed ned ∨ g4.re ≤ r := by
       intro x bl hx hbl r hr
-      rcases tri x bl hbl with ⟨h1, _⟩ | ⟨_, rfl⟩ | h1
-      · omega
-      · rw [FD] at hr
-        have := hDr r hr
-        exact Or.inr ⟨this.1, by omega⟩
-      · rcases S.defs x bl r h1 hbl hr with h | h
-        · exact Or.inl h
-        · exact Or.inr ⟨by omega, h.2⟩
+      by_cases cx : x = g2.bo
+      · rw [cx, K2] at hbl; cases hbl; exact Or.inr (FD r hr)
+      · exact dfsGood r (S.defs x bl r (by omega) hbl hr)
     have newRead : ∀ x bl, g2.bo ≤ x → HoonMap.get g5.blocks x = some bl → ∀ i r, ReadAt bl i r →
-        r ∈ flattenNeed nd ∨ ∃ y b', g2.bo ≤ y ∧ HoonMap.get g5.blocks y = some b' ∧ r ∈ blockDefs b' := by
+        r ∈ flattenNeed ned ∨ g4.re ≤ r := by
       intro x bl hx hbl i r hr
-      rcases tri x bl hbl with ⟨h1, _⟩ | ⟨h1, rfl⟩ | h1
-      · omega
-      · rcases FR i r hr with h | h
-        · exact Or.inr ⟨g2.bo, _, Nat.le_refl _, K2, take_defs h⟩
-        · exact Or.inl h
-      · rcases S.reads x bl i r h1 hbl hr with ⟨rm, hrm, rfl⟩ | ⟨y, b', hy, hb', hr'⟩
-        · exact Or.inl (W.src rm hrm).1
-        · exact Or.inr ⟨y, b', by omega, hb', hr'⟩
-    have dGood : ∀ r, (r ∈ reqFlat req1 ∨ (g1.re ≤ r ∧ r < g5.re)) →
-        (r ∈ flattenNeed ned ∨ g4.re ≤ r) ∧ r < g5.re := fun r hr => by
-      rcases hr with h | h
-      · exact ⟨Or.inl (W.sub r h), by have := hsubK r h; omega⟩
-      · exact ⟨Or.inr (by omega), h.2⟩
-    have newGood : ∀ x bl, g2.bo ≤ x → HoonMap.get g5.blocks x = some bl →
-        ∀ r ∈ bl.body.flatMap poleRegs ++ finRegs bl.fin, (r ∈ flattenNeed ned ∨ g4.re ≤ r) ∧ r < g5.re := by
-      intro x bl hx hbl r hr
-      rcases blob_regs hr with ⟨i, hi⟩ | hdf
-      · rcases newRead x bl hx hbl i r hi with h | ⟨y, b', hy, hb', hr'⟩
-        · exact ⟨giv_split r h, by have := givlt r h; omega⟩
-        · exact dGood r (newD y b' hy hb' r hr')
-      · exact dGood r (newD x bl hx hbl r hdf)
-    have newNotGiv : ∀ r, (r ∈ reqFlat req1 ∨ (g1.re ≤ r ∧ r < g5.re)) → r ∉ flattenNeed nd := by
-      intro r hr hin
-      rcases hr with h | h
-      · have h1 := W.low r (hsubK r h)
-        have h2 : 0 < (reqFlat req1).count r := List.count_pos_iff.2 h
-        have h3 : 0 < (flattenNeed nd).count r := List.count_pos_iff.2 hin
-        have := nedc r
-        omega
-      · have := givlt r hin; omega
-    have newNotOld : ∀ r, (r ∈ reqFlat req1 ∨ (g1.re ≤ r ∧ r < g5.re)) → ∀ y bl,
-        HoonMap.get g4.blocks y = some bl → r ∉ blockDefs bl := by
-      intro r hr y bl hbl hd
-      rcases hr with h | h
-      · exact M.given.2.2 r (W.sub r h) y bl hbl hd
-      · have := M.regs.1 y bl hbl r (List.mem_append_right _ hd); omega
-    -- the view shows the new blocks as they are
-    have vEq : ∀ x, g2.bo ≤ x → midView g5 first (flattenNeed nd) (fun _ => []) x = HoonMap.get g5.blocks x := by
-      intro x hx
-      rw [midView_pos (by omega)]
-      cases hbl : HoonMap.get g5.blocks x with
-      | none => rfl
-      | some bl =>
-        show some (renBlob (unproxy g5.cond) bl) = some bl
-        rw [renBlob_fix (newPar x bl hx hbl) (fun r hr => by rw [c5]; exact cn r (newGood x bl hx hbl r hr).1)]
-    refine ⟨_, Opt.PoisFlatV.ext hZ (fun k b' hk => ?_)⟩
-    by_cases k0 : k = 0
+      by_cases cx : x = g2.bo
+      · rw [cx, K2] at hbl; cases hbl
+        rcases T.read i r hr with h | h
+        · exact Or.inr (FD r (take_defs h))
+        · exact (good r (Or.inl h)).1
+      · rcases S.reads x bl i r (by omega) hbl hr with ⟨rm, hrm, rfl⟩ | ⟨y, b', hy, hb', hr'⟩
+        · exact (good _ (Or.inl (W.src rm hrm).1)).1
+        · exact newD y b' (by omega) hb' r hr'
+    refine flat_close M hF c5 (fun k bl hk => ?_)
+    by_cases kl : k < g2.bo
+    · have hk' : HoonMap.get gb.blocks k = some bl := by
+        have h1 := S.keep k (by omega)
+        rw [hget3, ite_eq_right (by omega), hb2] at h1
+        rw [← h1]; exact hk
+      exact (hblkb k bl hk').imp id (konBlk bl)
     · right
-      subst k0
-      have e0 : midView g5 first (flattenNeed nd) (fun _ => []) 0 =
-          some ⟨[], fillOps (flattenNeed nd), Termin.hop ⟨[], first⟩⟩ := rfl
-      rw [e0] at hk
-      cases hk
-      exact Opt.newOK_fill _ _ _
-    · by_cases kl : k < g2.bo
-      · left
-        have e : midView g5 first (flattenNeed nd) (fun _ => []) k =
-            midView g4 o (flattenNeed ned) (fun _ => []) k := by
-          rw [midView_pos k0, midView_pos k0, K1 k kl, c5]
-        rw [e] at hk
-        exact hk
-      · right
-        rw [vEq k (by omega)] at hk
-        refine Opt.newOK_regs (newPar k b' (by omega) hk) ?_
-          (fun r hr hz => zOld r hz (newGood k b' (by omega) hk r hr).1)
-        intro j hj
-        rcases tri k b' hk with ⟨h1, _⟩ | ⟨_, rfl⟩ | h1
-        · omega
-        · rw [jumpOpR_jmps] at hj
-          cases hj
-        · exact ((S.shape k b' h1 hk).2.1 j hj).1
+      refine ⟨?_, ?_, fun r hr => ?_⟩
+      · by_cases cx : k = g2.bo
+        · rw [cx, K2] at hk; cases hk; exact T.par
+        · exact (S.shape k bl (by omega) hk).1
+      · intro j hj
+        by_cases cx : k = g2.bo
+        · rw [cx, K2] at hk; cases hk; rw [T.jmps] at hj; cases hj
+        · exact ((S.shape k bl (by omega) hk).2.1 j hj).1
+      · rcases blob_regs hr with ⟨i, hi⟩ | hdf
+        · exact newRead k bl (by omega) hk i r hi
+        · exact newD k bl (by omega) hk r hdf
 
 end Formalization.SkaModel.Total.OptP

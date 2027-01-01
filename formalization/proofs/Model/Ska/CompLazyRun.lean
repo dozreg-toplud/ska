@@ -399,10 +399,11 @@ def lerfGate (l : Need) (oLaz : Nat) (sur : Sure S) : CM Map Unit := do
 
 /-- **`+lerf`**, no soft label in the need: the blocks of a lazy need of the product of a fork
 read it from one need of it (`+lax-ord`), which the fork is then compiled for with the sure need.  The product
-is `~` only where the entry of a soft call is not met by moves alone (`+lazy-soft-ok`), so never here. -/
-def lerf (nex : NextL S) (q r : Nomm) : CM Map (Option (NextL S)) := do
+is `~` only where the entry of a soft call is not met by moves alone (`+lazy-soft-ok`), so never here.  `lay`:
+`+lay-of` at the `mono` of the run (`layOf` at `&`, `layOfR` of the shapes of the callees at `|`). -/
+def lerf (nex : NextL S) (q r : Nomm) (lay : Nomm → Lay → Option Lay := layOf) : CM Map (Option (NextL S)) := do
   let laz : Lazy S := ⟨Sure.bunt, nex.laz.ents⟩
-  let lo ← liftO ((lazyWant laz).bind fun w => (layOf q Lay.p).bind fun a => (layOf r Lay.p).map fun b =>
+  let lo ← liftO ((lazyWant laz).bind fun w => (lay q Lay.p).bind fun a => (lay r Lay.p).map fun b =>
     laxOrd w a b)
   let l ← needOrdAllocRegs lo
   let o ← emit ⟨[], [], Termin.hop nex.th⟩

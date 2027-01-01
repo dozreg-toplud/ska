@@ -98,6 +98,7 @@ theorem nolti_midFin {bl : Map Blob} {rd : Nat → List Nat} {fuel : Nat} {fin f
   | jsp _ _ => simp only [middleFin, Option.some.injEq] at h; cases h
   | jsf _ _ _ => simp only [middleFin, Option.some.injEq] at h; cases h
   | don _ => simp only [middleFin, Option.some.injEq] at h; cases h
+  | dox _ _ => simp only [middleFin, Option.some.injEq] at h; cases h
   | bom _ => simp only [middleFin, Option.some.injEq] at h; cases h
 
 /-- **`+remove-empty-middle` keeps `NoLti`.** -/

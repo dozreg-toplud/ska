@@ -9,11 +9,12 @@ passes (`removeEmptyMiddle fuel`, `P.alias`, `P.trim`, `removeDeadCode`, `P.swit
 not all stated on those functions: where the Nock inlines or calls `+get-regs` or `+get-jmps`, it answers `~` at an
 end `%lti`, which the molds of the Hoon's `blocks` do not have and the model's types do; so the link of such an arm is
 stated on a function in the Nock's shape (`removeDeadCodeC` of `proofs/Link/Optimizer/OptDead.lean`) that IS the
-model's pass only on blocks with no `%lti`.
+model's pass only on blocks with no `%lti`; and `+alias` reads the first register of a `%dox`, so its Nock crashes on
+a `%dox` of no registers, where the model's `aliasFin` returns.
 
 Here the glue is read at ANY five functions `mid ali tri dea swi` that agree with the model's passes on blocks with
-`Opt.NoLti`: **`optimizeG_eqC`** (any passes `P` that keep `Opt.NoLti`) and **`optimizeG_eqHC`** (the Hoon's passes:
-`Total.optimizeH`).  The hypothesis is `Opt.NoLti s.blocks`, and nothing else: every pass
+`LinkOK`: **`optimizeG_eqC`** (any passes `P` that keep `LinkOK`) and **`optimizeG_eqHC`** (the Hoon's passes:
+`Total.optimizeH`).  The hypothesis is `LinkOK s.blocks`, and nothing else: every pass
 keeps it (`kHops`, `kRub`, `kMid`, `kDea`, `KeepN` of `OptOnceEq.lean`), so each function is asked only where it
 agrees.  The five agreements are theorems about the arms, not premises of the final theorem: `removeDeadCodeC_eq` is
 the one for `dea`.
@@ -36,9 +37,9 @@ variable {fuel : Nat} {P : Passes (TreapMap Hoon.mugF)}
   {mid : BlM → Option (Bool × BlM)} {ali : Nat → BlM → RevM → List Nat → Option (Bool × BlM)}
   {tri : BlM → List Nat → RevM → Option BlM} {dea : BlM → List Nat → Option BlM} {swi : BlM → Option BlM}
 
-/-- The structural trap at a `mid` that agrees with `+remove-empty-middle` off `%lti`. -/
-theorem structG_congr (hmid : ∀ (b : BlM), Opt.NoLti b → mid b = removeEmptyMiddle fuel b) :
-    ∀ (n : Nat) (bl : BlM) (tt : List Nat) (rev : RevM), Opt.NoLti bl →
+/-- The structural trap at a `mid` that agrees with `+remove-empty-middle` on blocks with `LinkOK`. -/
+theorem structG_congr (hmid : ∀ (b : BlM), LinkOK b → mid b = removeEmptyMiddle fuel b) :
+    ∀ (n : Nat) (bl : BlM) (tt : List Nat) (rev : RevM), LinkOK bl →
       structG mid fuel n bl tt rev = structG (removeEmptyMiddle fuel) fuel n bl tt rev
   | 0, _, _, _, _ => rfl
   | n + 1, bl, tt, rev, hb => by
@@ -47,19 +48,19 @@ theorem structG_congr (hmid : ∀ (b : BlM), Opt.NoLti b → mid b = removeEmpty
     | none => rfl
     | some r1 =>
       obtain ⟨c1, b1⟩ := r1
-      have i1 : Opt.NoLti b1 := kHops (r := (c1, b1)) hb (by rw [← removeHopsT_eq (S := LS)]; exact h1)
+      have i1 : LinkOK b1 := kHops (r := (c1, b1)) hb (by rw [← removeHopsT_eq (S := LS)]; exact h1)
       simp only
       cases h2 : removeUselessBranching b1 with
       | none => rfl
       | some r2 =>
         obtain ⟨c2, b2⟩ := r2
-        have i2 : Opt.NoLti b2 := kRub (r := (c2, b2)) i1 h2
+        have i2 : LinkOK b2 := kRub (r := (c2, b2)) i1 h2
         simp only [hmid b2 i2]
         cases h3 : removeEmptyMiddle fuel b2 with
         | none => rfl
         | some r3 =>
           obtain ⟨c3, b3⟩ := r3
-          have i3 : Opt.NoLti b3 := kMid (r := (c3, b3)) i2 h3
+          have i3 : LinkOK b3 := kMid (r := (c3, b3)) i2 h3
           simp only
           split
           · split
@@ -67,13 +68,13 @@ theorem structG_congr (hmid : ∀ (b : BlM), Opt.NoLti b → mid b = removeEmpty
             · rfl
           · rfl
 
-/-- **`+optimize-once`: the glue at functions that agree with the passes off `%lti` is the glue at the passes.** -/
+/-- **`+optimize-once`: the glue at functions that agree with the passes on blocks with `LinkOK` is the glue at the passes.** -/
 theorem optOnceG_congr (K : KeepN P)
-    (hmid : ∀ (b : BlM), Opt.NoLti b → mid b = removeEmptyMiddle fuel b)
-    (hali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat), Opt.NoLti b → ali k b rev topo = P.alias k b rev topo)
-    (htri : ∀ (b : BlM) (topo : List Nat) (rev : RevM), Opt.NoLti b → tri b topo rev = P.trim b topo rev)
-    (hdea : ∀ (b : BlM) (l : List Nat), Opt.NoLti b → dea b l = removeDeadCode b l)
-    (s : Straight (TreapMap Hoon.mugF)) (hb : Opt.NoLti s.blocks) :
+    (hmid : ∀ (b : BlM), LinkOK b → mid b = removeEmptyMiddle fuel b)
+    (hali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat), LinkOK b → ali k b rev topo = P.alias k b rev topo)
+    (htri : ∀ (b : BlM) (topo : List Nat) (rev : RevM), LinkOK b → tri b topo rev = P.trim b topo rev)
+    (hdea : ∀ (b : BlM) (l : List Nat), LinkOK b → dea b l = removeDeadCode b l)
+    (s : Straight (TreapMap Hoon.mugF)) (hb : LinkOK s.blocks) :
     optOnceG mid ali tri dea fuel s = optOnceG (removeEmptyMiddle fuel) P.alias P.trim removeDeadCode fuel s := by
   unfold optOnceG
   cases h4 : bbTopoC LS fuel s.blocks with
@@ -82,28 +83,28 @@ theorem optOnceG_congr (K : KeepN P)
     obtain ⟨tt, rfl⟩ := bbTopoC_head h4
     simp only [structG_congr hmid _ _ _ _ hb]
     refine optG_bind_on fun r hr => ?_
-    have ir : Opt.NoLti r.2 := by
+    have ir : LinkOK r.2 := by
       rw [structG_eq K _ _ _ _ hb] at hr
       obtain ⟨r0, h0, rfl⟩ := Option.map_eq_some_iff.mp hr
       exact structLoop_keepI K _ _ _ _ _ hb h0
     rw [hali _ _ _ _ ir]
     refine optG_bind_on fun ra hra => ?_
-    have ia : Opt.NoLti ra.2 := K.ali _ _ _ _ _ ir hra
+    have ia : LinkOK ra.2 := K.ali _ _ _ _ _ ir hra
     rw [htri _ _ _ ia]
     refine optG_bind_on fun bt hbt => ?_
-    have it : Opt.NoLti bt := K.tri _ _ _ _ ia hbt
+    have it : LinkOK bt := K.tri _ _ _ _ ia hbt
     rw [hdea _ _ it]
     refine optG_bind_on fun bd hbd => ?_
-    have id : Opt.NoLti bd := kDea it hbd
+    have id : LinkOK bd := kDea it hbd
     refine optG_bind_on fun r1 hr1 => ?_
-    have i1 : Opt.NoLti r1.2 := kHops id (by rw [← removeHopsT_eq (S := LS)]; exact hr1)
+    have i1 : LinkOK r1.2 := kHops id (by rw [← removeHopsT_eq (S := LS)]; exact hr1)
     refine optG_bind_on fun r2 hr2 => ?_
-    have i2 : Opt.NoLti r2.2 := kRub i1 hr2
+    have i2 : LinkOK r2.2 := kRub i1 hr2
     rw [hmid _ i2]
 
-/-- The loop of the driver keeps `Opt.NoLti`. -/
-theorem optLoop_keepI (K : KeepN P) : ∀ (n : Nat) (s r : Straight (TreapMap Hoon.mugF)), Opt.NoLti s.blocks →
-    optLoop fuel P n s = some r → Opt.NoLti r.blocks
+/-- The loop of the driver keeps `LinkOK`. -/
+theorem optLoop_keepI (K : KeepN P) : ∀ (n : Nat) (s r : Straight (TreapMap Hoon.mugF)), LinkOK s.blocks →
+    optLoop fuel P n s = some r → LinkOK r.blocks
   | 0, _, _, _, h => by cases h
   | n + 1, s, r, hb, h => by
     rw [optLoop] at h
@@ -113,14 +114,14 @@ theorem optLoop_keepI (K : KeepN P) : ∀ (n : Nat) (s r : Straight (TreapMap Ho
     · exact optLoop_keepI K n _ _ iq h
     · cases h; exact iq
 
-/-- **`+optimize`: the glue at functions that agree with the passes off `%lti` is the model.** -/
+/-- **`+optimize`: the glue at functions that agree with the passes on blocks with `LinkOK` is the model.** -/
 theorem optimizeG_eqC (K : KeepN P)
-    (hmid : ∀ (b : BlM), Opt.NoLti b → mid b = removeEmptyMiddle fuel b)
-    (hali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat), Opt.NoLti b → ali k b rev topo = P.alias k b rev topo)
-    (htri : ∀ (b : BlM) (topo : List Nat) (rev : RevM), Opt.NoLti b → tri b topo rev = P.trim b topo rev)
-    (hdea : ∀ (b : BlM) (l : List Nat), Opt.NoLti b → dea b l = removeDeadCode b l)
-    (hswi : ∀ (b : BlM), Opt.NoLti b → swi b = P.switch b)
-    (s : Straight (TreapMap Hoon.mugF)) (hb : Opt.NoLti s.blocks) :
+    (hmid : ∀ (b : BlM), LinkOK b → mid b = removeEmptyMiddle fuel b)
+    (hali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat), LinkOK b → ali k b rev topo = P.alias k b rev topo)
+    (htri : ∀ (b : BlM) (topo : List Nat) (rev : RevM), LinkOK b → tri b topo rev = P.trim b topo rev)
+    (hdea : ∀ (b : BlM) (l : List Nat), LinkOK b → dea b l = removeDeadCode b l)
+    (hswi : ∀ (b : BlM), LinkOK b → swi b = P.switch b)
+    (s : Straight (TreapMap Hoon.mugF)) (hb : LinkOK s.blocks) :
     optimizeG (optOnceG mid ali tri dea fuel) swi fuel s = optimizeF fuel P s := by
   unfold optimizeG optimizeF
   rw [optLoopG_eq K _ (fun s h => (optOnceG_congr K hmid hali htri hdea s h).trans
@@ -132,23 +133,23 @@ theorem optimizeG_eqC (K : KeepN P)
 end
 
 /-- **`+optimize` with the Hoon's passes, at the functions of the links: the glue is `optimizeH`**, on blocks with
-no `%lti`.  The five hypotheses are the equations of the arms' owners. -/
+`LinkOK`.  The five hypotheses are the equations of the arms' owners. -/
 theorem optimizeG_eqHC (fuel sfuel : Nat) {mid : BlM → Option (Bool × BlM)}
     {ali : Nat → BlM → RevM → List Nat → Option (Bool × BlM)} {tri : BlM → List Nat → RevM → Option BlM}
     {dea : BlM → List Nat → Option BlM} {swi : BlM → Option BlM}
-    (hmid : ∀ (b : BlM), Opt.NoLti b → mid b = removeEmptyMiddle fuel b)
-    (hali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat), Opt.NoLti b →
+    (hmid : ∀ (b : BlM), LinkOK b → mid b = removeEmptyMiddle fuel b)
+    (hali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat), LinkOK b →
       ali k b rev topo = (Total.passesH sfuel).alias k b rev topo)
-    (htri : ∀ (b : BlM) (topo : List Nat) (rev : RevM), Opt.NoLti b → tri b topo rev = Opt.trimGuard b topo rev)
-    (hdea : ∀ (b : BlM) (l : List Nat), Opt.NoLti b → dea b l = removeDeadCode b l)
-    (hswi : ∀ (b : BlM), Opt.NoLti b → swi b = (Total.passesH sfuel).switch b)
-    (s : Straight (TreapMap Hoon.mugF)) (hb : Opt.NoLti s.blocks) :
+    (htri : ∀ (b : BlM) (topo : List Nat) (rev : RevM), LinkOK b → tri b topo rev = Opt.trimGuard b topo rev)
+    (hdea : ∀ (b : BlM) (l : List Nat), LinkOK b → dea b l = removeDeadCode b l)
+    (hswi : ∀ (b : BlM), LinkOK b → swi b = (Total.passesH sfuel).switch b)
+    (s : Straight (TreapMap Hoon.mugF)) (hb : LinkOK s.blocks) :
     optimizeG (optOnceG mid ali tri dea fuel) swi fuel s = Total.optimizeH fuel sfuel s :=
   optimizeG_eqC (keepN_passesH sfuel) hmid hali htri hdea hswi s hb
 
 /-- The agreement of `dea`: `+remove-dead-code` of the Nock. -/
-theorem hdea_C : ∀ (b : BlM) (l : List Nat), Opt.NoLti b → removeDeadCodeC b l = removeDeadCode b l :=
-  fun _ l h => removeDeadCodeC_eq h l
+theorem hdea_C : ∀ (b : BlM) (l : List Nat), LinkOK b → removeDeadCodeC b l = removeDeadCode b l :=
+  fun _ l h => removeDeadCodeC_eq h.1 l
 
 end Link
 end Formalization

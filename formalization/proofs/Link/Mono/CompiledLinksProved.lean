@@ -22,11 +22,11 @@ Both rest on the link of the gate of `+run`, which is a generated theorem of the
 
 namespace Formalization.Link
 
-/-- **The link of `+compiled-mono`**, with no hypothesis. -/
+/-- **The link of `+compiled-mono`**. -/
 theorem compiledMonoLink : CompiledMonoLink :=
   compiledMonoLink_of_trap (compileUnaryTrapLink_of_run_links compileSccPartsLinkAtMember runLinkInCompileUnary)
 
-/-- **The link of `+compiled-nary`**, with no hypothesis. -/
+/-- **The link of `+compiled-nary`**. -/
 theorem compiledNaryLink : CompiledNaryLink :=
   compiledNaryLink_of_body
     (compileSccBodyLink_of_parts_at_head (compileSccPartsLinkAtHead_of_member compileSccPartsLinkAtMember))

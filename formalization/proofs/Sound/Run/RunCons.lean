@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
 /-!
-# (RUN) for the cons `[p q]` toward `%pick` (Hoon lines 3991 to 4003)
+# (RUN) for the cons `[p q]` toward `%pick` (Hoon lines 4572 to 4584)
 
 Toward the goal `%pick` the compiler makes one block that crashes (`bom`), compiles `q` toward that block with a
 need that asks nothing, calls `+past`, compiles `p` toward what that hands back with a need that asks nothing, and
@@ -67,7 +67,7 @@ theorem ridesOn_cons (cod : Bell → Option Bool) (p q : Nomm) (l : Lazy LS) (v 
       | false => rw [hp] at h; simp only [orB] at h; simp [h]
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons toward `%pick`** (Hoon lines 3991 to 4003), from the state `s1`: the block that crashes, `q` toward
+/-- **The cons toward `%pick`** (Hoon lines 4572 to 4584), from the state `s1`: the block that crashes, `q` toward
 it with a need that asks nothing, `+past`, `p` toward what `+past` hands back with a need that asks nothing,
 `+copy`.  From the laws of `p` and `q`, in one class of needs given entry by entry and under one premise on the
 soft calls. -/
@@ -264,12 +264,12 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- **(RUN) for the cons `[p q]` toward `%pick`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
 class of needs given entry by entry: from the laws of `p` and `q` toward a goal with a need. -/
 theorem cons_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q)
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q)
     (z oo : Jmp) (region : List Nat) {sa sb : GenSf TM} {nex : NextL LS}
     (h : runLCS2 env snd (Nomm.cons p q) (CGoalL.pick z oo) region sa = some (nex, sb))
-    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) :
-    (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z oo) region nex ∧
+    (hps : (EnvIf Ev env.need env.mine) sa) (hok : StOK sa) :
+    (EnvIf Ev env.need env.mine) sb ∧ Post sa sb (CGoalL.pick z oo) region nex ∧
       RunEqA ans gul env code (Nomm.cons p q) (CGoalL.pick z oo) sa sb nex ∧ Ents E sb nex.laz := by
   rw [runLCS2] at h
   rotate_left

@@ -6,7 +6,7 @@
 # `+copy-lazy` (its entry is in spec-33.txt)
 # (after the fold: the mode by `keepsDropS_spinT`; `sofs.gen = ~` read off `hctx`, the gate of the `+skip` knows it)
 's6/comp/$/copy-lazy/$': dict(imports=['proofs.Link.Run.SpinDrop'],
-    pre=['have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h',
+    pre=['obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h',
          'subst hs0']),
 # `+copy` (model `copyLS`, proofs/Model/Ska/CollapseSpecSoft.lean): `+emit`, then `+copy-lazy`
 's6/comp/$/copy/$': dict(door=True, model='copyLS', recursive=False, imports=['proofs.Link.Run.CopyLazy'],
@@ -26,7 +26,7 @@
          'have hp3 : ∀ s : Nat, s ≠ 0 → Hoon.pegF s 3 ≠ 0 := fun s h => pegF_ne s 3 h (by decide)',
          'have hc3 : ∀ a, 2 ≤ a → ¬ cap a = 2 → cap a = 3 := fun a h h2 => (Compiler.cap_cases a h).resolve_left h2',
          'obtain ⟨⟨rs1, rs2⟩, rs3⟩ := rs',
-         'have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genNoun]) (by kernel_rfl); simpa [fits] using h',
+         'obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genNoun]) (by kernel_rfl); simpa [fits] using h',
          'subst hs0',
          '(try (unfold crashS at he))'],
     disch='first | omega | (have := hp2 _ (by assumption); omega) | (have := hp3 _ (by assumption); omega)',
@@ -36,7 +36,7 @@
     extra=['lazyEntNoun_mk', 'sureNoun_eq', 'sofpGot', 'crashS', 'flag', 'softEnd'],
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)'],
     pre=["have h_ss : ∀ (l : Nat) (sur : Sure S) (b : Bool) (s1 : GenSf (Compiler.TreapMap Hoon.mugF)) (x : Noun), softSane l sur g = some (b, s1) → x = C (A l) (C (needNoun sur.ned) (HoonSet.toNoun sur.lok)) → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/soft-sane/$} (C x (C bat (C (genSfNoun g cache sofs) pay)))) {row:s6/comp/$/soft-sane/$} = some (Tone.zero (flag b)) := by intro l sur b s1 x h hx gul tr; subst hx; rw [softSane_eqV] at h; obtain ⟨b', hb', hbe⟩ := Option.map_eq_some_iff.mp h; simp only [Prod.mk.injEq] at hbe; obtain ⟨rfl, -⟩ := hbe; exact «s6/comp/$/soft-sane».link lib (by prove_fits_door!) bat pay cache sofs g l sur rfl hl2 hl1 b' hb' gul tr",
-         'have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h',
+         'obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h',
          'subst hs0'],
     open="simp only [softInto_eqH]; unfold softIntoH; intro r he gul tr; obtain ⟨eo, ew, es⟩ := e; simp only [bind, StateT.bind, Option.bind_eq_some_iff] at he; obtain ⟨⟨b, s1⟩, hb, he⟩ := he; have hs1 := softSane_state hb; subst s1; cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, crashS, reduceCtorEq] at he; simp only [bind, StateT.bind, Option.bind_eq_some_iff] at he; obtain ⟨⟨p, s2⟩, hp, he⟩ := he; simp only [sofpGot, Option.map_eq_some_iff, Prod.mk.injEq] at hp; obtain ⟨p, hp, rfl, rfl⟩ := hp; obtain ⟨⟨u, s3⟩, hse, he⟩ := he; have hse2 := hse; simp only [softEnd, Option.some.injEq, Prod.mk.injEq] at hse2; obtain ⟨-, rfl⟩ := hse2; obtain ⟨po, pn, pp⟩ := p",
     # the loop's link by `link_rw`: the mode of the state after two calls is known as a chain of equations
@@ -44,7 +44,7 @@
 # THE GATE of the `+spin-split` of `+split`: `sofp.gen` is asked once, then the two branches of the model
 's6/comp/$/split/$/^0/$': dict(door=True, model='splitEntS', call='splitEntS (Map := TreapMap Hoon.mugF) e', imports=['proofs.Link.Run.SplitInto', 'proofs.Link.Molds.Soft'],
     extra=['Lazy.splitEnt', 'sofpGet', 'unitNoun_link_none', 'unitNoun_link_some'],
-    pre=['have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
+    pre=['obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
          'rcases hsp : HoonMap.get sofp e.o with _ | sp <;> simp only [bind, StateT.bind, sofpGet, Option.bind_some, hsp] at he'],
     trap=dict(of='s6/comp/$/split/$', name='half', rec=False, res='[(list lazy-ent) (list lazy-ent)]',
               vars=[('e', 'lazy-ent')],
@@ -53,16 +53,16 @@
 # THE ARM: the core that holds `+spin-split` is slot 7 of the payload (`slot_split`)
 's6/comp/$/split/$': dict(door=True, model='splitLS', recursive=False, imports=['proofs.Link.Run.SplitInto', 'proofs.Link.Molds.Soft', 'proofs.Link.Molds.PoleList'],
     extra=['Tag.hop', 'Termin.toNoun', 'Jmp.toNoun', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
-    pre=['have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
+    pre=['obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
          'obtain ⟨K6, hl6, hl6k⟩ := slot_split 7 65535 262143 rfl rfl rfl hl2'],
     open=('unfold splitLS splitLoopS; simp only [spinSplit_T]; intro r he gul tr; obtain ⟨⟨sur, ents⟩, th⟩ := nex; dsimp only at he; by_cases h1 : ents = [] <;> '
           'simp only [h1, List.isEmpty_nil, List.isEmpty_iff, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he'),
-    fold=dict(thm='spinSplit_link', gate='s6/comp/$/split/$/^0/$', item='e', sofs='(A 0)'),
+    fold=dict(thm='spinSplit_link', gate='s6/comp/$/split/$/^0/$', item='e', sofs='(C (A 0) mn)'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
 # THE GATE of the `+spin-split` of `+into`: `sofp.gen` is asked once, then the two branches of the model
 's6/comp/$/into/$/^0/$': dict(door=True, model='intoEntS', call='intoEntS (Map := TreapMap Hoon.mugF) axe e', imports=['proofs.Link.Run.SplitInto', 'proofs.Link.Molds.Soft'],
     extra=['Lazy.intoEnt', 'sofpGet', 'unitNoun_link_none', 'unitNoun_link_some'],
-    pre=['have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
+    pre=['obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
          'rcases hsp : HoonMap.get sofp e.o with _ | sp <;> simp only [bind, StateT.bind, sofpGet, Option.bind_some, hsp] at he'],
     trap=dict(of='s6/comp/$/into/$', name='half', rec=False, res='[(list lazy-ent) (list lazy-ent)]',
               vars=[('e', 'lazy-ent'), ('axe', '@')],
@@ -71,9 +71,9 @@
 # THE ARM: the core that holds `+spin-split` is slot 7 of the payload (`slot_split`)
 's6/comp/$/into/$': dict(door=True, model='intoLS', recursive=False, imports=['proofs.Link.Run.SplitInto', 'proofs.Link.Molds.Soft', 'proofs.Link.Molds.PoleList'],
     extra=['Tag.hop', 'Termin.toNoun', 'Jmp.toNoun', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any'],
-    pre=['have hs0 : sofs = A 0 := by have h := fits_from (y := sofs) (k := Knowledge.atom 0) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
+    pre=['obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0',
          'obtain ⟨K6, hl6, hl6k⟩ := slot_split 7 65535 262143 rfl rfl rfl hl2'],
     open=('unfold intoLS intoLoopLS; simp only [spinSplit_T]; intro r he gul tr; obtain ⟨⟨sur, ents⟩, th⟩ := nex; dsimp only at he; by_cases h1 : ents = [] <;> '
           'simp only [h1, List.isEmpty_nil, List.isEmpty_iff, ite_true, ite_false, ↓reduceIte, Bool.false_eq_true, not_false_eq_true, not_true_eq_false] at he'),
-    fold=dict(thm='spinSplit_link', gate='s6/comp/$/into/$/^0/$', item='e', sofs='(A 0)'),
+    fold=dict(thm='spinSplit_link', gate='s6/comp/$/into/$/^0/$', item='e', sofs='(C (A 0) mn)'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),

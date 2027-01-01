@@ -132,7 +132,7 @@ noncomputable def fallL (code : Bell → Option Nomm) (need : Bell → Option Ne
     | _ => none
   else refA (gul := gul) code need b vals t
 
-/-- **The hybrid of an oracle with the limit of the reference.** -/
+/-- **The hybrid of an oracle with the limit of the reference**; the shapes are those of the oracle. -/
 noncomputable def hybL (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (O : Oracle σ) (gul : Noun := A 0) : Oracle σ :=
   ⟨fun st b m vals t g =>
     match O.call st b m vals t g with
@@ -141,11 +141,12 @@ noncomputable def hybL (code : Bell → Option Nomm) (need : Bell → Option Nee
    fun st u f g =>
     match O.nok st u f g with
     | some a => some a
-    | none => if g = gul then (refN (gul := gul) u f).map fun r => (r, st) else none⟩
+    | none => if g = gul then (refN (gul := gul) u f).map fun r => (r, st) else none,
+   O.rets⟩
 
 section Hyb
 
-variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {O : Oracle σ}
+variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {rts : Bell → Option Rets} {O : Oracle σ}
 
 theorem hybL_call_some {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} {a : Tone × σ}
     (h : O.call st b m vals t g = some a) : (hybL (gul := gul) code need O).call st b m vals t g = some a := by
@@ -180,7 +181,8 @@ theorem hybL_nok_none {st : σ} {u f g : Noun} (h : O.nok st u f g = none) :
 /-- **An oracle is below its hybrid.** -/
 theorem hybL_le (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (O : Oracle σ) :
     OracleLe O (hybL (gul := gul) code need O) :=
-  ⟨fun _ _ _ _ _ _ _ h => hybL_call_some (gul := gul) h, fun _ _ _ _ _ h => hybL_nok_some (gul := gul) h⟩
+  ⟨fun _ _ _ _ _ _ _ h => hybL_call_some (gul := gul) h, fun _ _ _ _ _ h => hybL_nok_some (gul := gul) h,
+    fun _ => rfl⟩
 
 theorem sameAnswer_of_blur {r0 r : Tone} (st : σ) (h : blur (some r0) = blur (some r)) :
     sameAnswer (some (r0, st)) (some (r, st)) := ⟨h, rfl⟩
@@ -281,7 +283,7 @@ theorem hybL_trace (hT : TraceBlind O) (hargs : ArgsDet (gul := gul) code need) 
         exact ⟨rfl, rfl⟩
 
 /-- **The hybrid of a backward oracle is right at every fuel.** -/
-theorem hybL_at (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (hdet : NeedDet (gul := gul) code need)
+theorem hybL_at (hO : OracleBwd (gul := gul) O code need rts) (hT : TraceBlind O) (hdet : NeedDet (gul := gul) code need)
     (hargs : ArgsDet (gul := gul) code need) (n k : Nat) : OracleAt (gul := gul) (hybL (gul := gul) code need O) code need n k where
   args := fun st b nm x vals t r m _ hb hx hv hr => by
     cases h1 : O.call st b false vals t gul with
@@ -336,8 +338,9 @@ theorem hybL_at (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (h
   trace := hybL_trace (gul := gul) hT hargs
 
 /-- **The hybrid of a backward oracle is backward.** -/
-theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need) (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
-    (hargs : ArgsDet (gul := gul) code need) : OracleBwd (gul := gul) (hybL (gul := gul) code need O) code need where
+theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need rts) (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
+    (hargs : ArgsDet (gul := gul) code need) : OracleBwd (gul := gul) (hybL (gul := gul) code need O) code need rts where
+  rets := hO.rets.of_rets fun _ => rfl
   args := fun st b nm x vals t a hb hx hv h => by
     cases h1 : O.call st b false vals t gul with
     | some a' =>
@@ -402,8 +405,8 @@ theorem hybL_bwd (hO : OracleBwd (gul := gul) O code need) (hdet : NeedDet (gul 
       exact ⟨m, r0, hm, ha.symm⟩
 
 /-- **The hybrid of a backward oracle that does not read the content of mean frames is exact.** -/
-theorem hybL_exact (hO : OracleBwd (gul := gul) O code need) (hT : TraceBlind O) (hdet : NeedDet (gul := gul) code need)
-    (hdetT : NeedDetT (gul := gul) code need) (hargs : ArgsDet (gul := gul) code need) : OracleX (gul := gul) (hybL (gul := gul) code need O) code need :=
+theorem hybL_exact (hO : OracleBwd (gul := gul) O code need rts) (hT : TraceBlind O) (hdet : NeedDet (gul := gul) code need)
+    (hdetT : NeedDetT (gul := gul) code need) (hargs : ArgsDet (gul := gul) code need) : OracleX (gul := gul) (hybL (gul := gul) code need O) code need rts :=
   ⟨fun n => hybL_at (gul := gul) hO hT hdet hargs n 0, hybL_bwd hO hdet hdetT hargs⟩
 
 end Hyb

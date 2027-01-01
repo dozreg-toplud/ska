@@ -5,8 +5,8 @@ import proofs.Link.Library.JugOps
 /-!
 # `+register-fast` and `+register-template`
 
-The models of `+index-arms` (`Regs.indexArms`, Hoon 1287), `+register-template` (`Regs.registerTemplate`, Hoon
-1255) and `+register-fast` (`Regs.registerFast`, Hoon 1162) on the typed `Regs`, each with the text of its Hoon
+The models of `+index-arms` (`Regs.indexArms`, Hoon 1290), `+register-template` (`Regs.registerTemplate`, Hoon
+1258) and `+register-fast` (`Regs.registerFast`, Hoon 1165) on the typed `Regs`, each with the text of its Hoon
 arm.  The jugs are typed, so `+get:ju`, `+put:ju`, `+has:ju`, `+uni:in` and `+tap:in` cannot fail, and what is left
 as `none` is what the Hoon itself checks: the `?>` of `+register-template`, the normalization on a cell cape over
 an atom, `+huge:so` and `+darn:so`.
@@ -30,7 +30,7 @@ noncomputable section
 
 namespace Regs
 
-/-- The loop of `+index-arms` (Hoon 1291 to 1296). -/
+/-- The loop of `+index-arms` (Hoon 1294 to 1299). -/
 def indexLoop (pax : Pax) : Noun → FinMap Noun (FinMap Pax Unit) → FinMap Noun (FinMap Pax Unit)
   | Noun.cell h t, arms =>
     match h with
@@ -41,11 +41,11 @@ def indexLoop (pax : Pax) : Noun → FinMap Noun (FinMap Pax Unit) → FinMap No
     | _ => putJu arms (C h t) pax
   | _, arms => arms
 
-/-- `+index-arms` (Hoon 1287). -/
+/-- `+index-arms` (Hoon 1290). -/
 def indexArms (batt : Noun) (pax : Pax) (arms : FinMap Noun (FinMap Pax Unit)) : FinMap Noun (FinMap Pax Unit) :=
   if Treap.has (getJu arms batt) pax then arms else indexLoop pax batt arms
 
-/-- The writes of `+register-template` (Hoon 1278 to 1284) for the normalized template with the battery `batt`. -/
+/-- The writes of `+register-template` (Hoon 1281 to 1287) for the normalized template with the battery `batt`. -/
 def put (pax : Pax) (tem : Tem) (batt clue : Noun) (reg : Regs) : Option Regs :=
   if pax.tail.isEmpty then
     if !Ca.all tem.cape then none else
@@ -55,14 +55,14 @@ def put (pax : Pax) (tem : Tem) (batt clue : Noun) (reg : Regs) : Option Regs :=
     some ⟨reg.root, putJu reg.core pax tem, putJu reg.batt batt pax, indexArms batt pax reg.arms,
       (pax, tem, clue) :: reg.new⟩
 
-/-- `+register-template` from its normalized template on (Hoon 1275 to 1284). -/
+/-- `+register-template` from its normalized template on (Hoon 1278 to 1287). -/
 def tem (pax : Pax) (t : Tem) (clue : Noun) (reg : Regs) : Option Regs :=
   if Treap.has (getJu reg.core pax) t then some reg else
   match So.hed t.1 with
   | Sock.mk bc (Noun.cell bh bt) => if !Ca.all bc then none else put pax t (C bh bt) clue reg
   | _ => none
 
-/-- **`+register-template`** (Hoon 1255); the normalization of the template (1259 to 1273) is `normCD`, and what
+/-- **`+register-template`** (Hoon 1258); the normalization of the template (1262 to 1276) is `normCD`, and what
 it gives is a template (`Tem.ofSock?`, which does not fail there: `ofSock?_normCD`). -/
 def registerTemplate (pax : Pax) (t : Sock) (clue : Noun) (reg : Regs) : Option Regs :=
   match t with
@@ -70,7 +70,7 @@ def registerTemplate (pax : Pax) (t : Sock) (clue : Noun) (reg : Regs) : Option 
   | Sock.mk c d =>
     (normCD c d).bind fun n => (Tem.ofSock? (Sock.mk n.1 n.2)).bind fun t => tem pax t clue reg
 
-/-- `sock-loop` of `+register-fast` (Hoon 1231 to 1243) on the templates of a path: the template of the child,
+/-- `sock-loop` of `+register-fast` (Hoon 1234 to 1246) on the templates of a path: the template of the child,
 where a template of the parent holds of `fore`. -/
 def socks (fore : Sock) (battD : Noun) (axis : Nat) : List Tem → Option (Option Sock)
   | i :: t =>
@@ -79,7 +79,7 @@ def socks (fore : Sock) (battD : Noun) (axis : Nat) : List Tem → Option (Optio
       else socks fore battD axis t
   | [] => some none
 
-/-- `past-loop` of `+register-fast` (Hoon 1224 to 1243) on the candidate paths of the parent. -/
+/-- `past-loop` of `+register-fast` (Hoon 1227 to 1246) on the candidate paths of the parent. -/
 def past (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (clue : Noun) (reg : Regs) :
     List Pax → Option (Bool × Regs)
   | p :: t =>
@@ -89,27 +89,27 @@ def past (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (clue : Noun) (
       | none => past label fore battD axis clue reg t
   | [] => some (true, reg)
 
-/-- The root registrations of the noun of `fore`, where it is known whole (Hoon 1219 to 1221). -/
+/-- The root registrations of the noun of `fore`, where it is known whole (Hoon 1222 to 1224). -/
 def rootSet (fc : Cape) (fd : Noun) (reg : Regs) : FinMap Pax Unit :=
   if Treap.has reg.root fd && Ca.all fc then getJu reg.root fd else Treap.empty
 
-/-- The registrations of the battery of `fore` (Hoon 1224 to 1227). -/
+/-- The registrations of the battery of `fore` (Hoon 1227 to 1230). -/
 def battSet (fc : Cape) (fd : Noun) (reg : Regs) : FinMap Pax Unit :=
   match So.pullLoop fc fd 2 with
   | Sock.mk bc (Noun.cell bh bt) => if Ca.all bc then getJu reg.batt (C bh bt) else Treap.empty
   | _ => Treap.empty
 
-/-- The candidate paths of the parent, `past` of `+register-fast` (Hoon 1213 to 1227). -/
+/-- The candidate paths of the parent, `past` of `+register-fast` (Hoon 1216 to 1230). -/
 def cands (fore : Sock) (reg : Regs) : Option (List Pax) :=
   match fore with
   | Sock.void => none
   | Sock.mk fc fd => some ((Treap.tap (uniIn (rootSet fc fd reg) (battSet fc fd reg))).map Prod.fst)
 
-/-- The child registration of `+register-fast` from `fore` on (Hoon 1211 to 1248). -/
+/-- The child registration of `+register-fast` from `fore` on (Hoon 1214 to 1251). -/
 def child (label axis : Nat) (pc : Cape) (pd batt cd : Noun) (reg : Regs) : Option (Bool × Regs) :=
   (cands (So.pullLoop pc pd axis) reg).bind fun l => past label (So.pullLoop pc pd axis) batt axis cd reg l
 
-/-- **`+register-fast`** (Hoon 1162) on the products of the hint and of the hinted formula: whether a child
+/-- **`+register-fast`** (Hoon 1165) on the products of the hint and of the hinted formula: whether a child
 registration missed its parent, and the registrations. -/
 def registerFast (clue prod : Sock) (reg : Regs) : Option (Bool × Regs) :=
   match clue, prod with

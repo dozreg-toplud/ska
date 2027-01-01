@@ -449,7 +449,7 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
     (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1)
     (hp : pend s rq o = Rs.map fun R => G ++ R) (hp' : pend s' rq' o = Rs.map fun R => G' ++ R)
     (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N)
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
     (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
     (hpend : ∀ R, Rs = some R → ∀ t ∈ R, ∀ r ∈ flattenNeed t.ned, r < N)
     (hGN : ∀ x, TReg G x → x < N)

@@ -21,6 +21,8 @@ open Formalization.Compiler (TreapMap)
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] {P : Bell → Nat → Prop}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- A value of a product type that is a variable: by its parts. -/
 @[ar_simp] theorem ok_prod {α β : Type} [Ok α] [Ok β] (p : α × β) : Ok.ok P p ↔ (Ok.ok P p.1 ∧ Ok.ok P p.2) :=
   Iff.rfl
@@ -32,6 +34,11 @@ theorem ok_foldrM {σ β γ : Type} {I : σ → Prop} [Ok β] {f : γ → β →
   | cons x l ih => rw [List.foldrM_cons]; exact Keeps.bind ih (fun b hb => hs x b hb)
 
 /-! ## `+coerce-soft` -/
+
+/-- The ops are the conses of the cells. -/
+theorem ok_wholeNeed : Ok.ok P (@Comp.wholeNeed Map) := by
+  intro ned
+  induction ned <;> intro _ <;> unfold Comp.wholeNeed <;> ar_run
 
 /-- The local gate `go` of the two cell branches is opened (`zetaDelta`), then walked.
 
@@ -58,11 +65,11 @@ theorem ok_rer : Ok.ok P (@Comp.rer Map _) := fun _ _ _ _ _ _ _ _ _ _ =>
 
 theorem ok_rewritePar : Ok.ok P (@Comp.rewritePar Map) := by ar_def Comp.rewritePar
 
-/-- `+rewrite-par` keeps the number of registers (`val_rewritePar`). -/
+/-- `+rewrite-par` keeps the number of registers (`RW.val_rewritePar`). -/
 theorem bind_rewritePar {β : Type} [Ok β] {rr : Nat → RM Map Nat} {v : List Nat} {k : List Nat → RM Map β}
     (h : ∀ x, True → x.length = v.length → Keeps P (fun _ : Nat × Map Nat => True) (k x)) :
     Keeps P (fun _ : Nat × Map Nat => True) (Comp.rewritePar rr v >>= k) :=
-  Keeps.bindV ⟨fun _ _ _ _ _ => ⟨trivial, OkTriv.triv _ _⟩⟩ (val_rewritePar rr v) (fun x _ hx => h x trivial hx)
+  Keeps.bindV ⟨fun _ _ _ _ _ => ⟨trivial, OkTriv.triv _ _⟩⟩ (RW.val_rewritePar rr v) (fun x _ hx => h x trivial hx)
 
 /-- `+rewrite-op`: the registers are renamed, the bell and the length of a list are kept. -/
 theorem ok_rewriteOp : Ok.ok P (@Comp.rewriteOp Map) := by ar_def Comp.rewriteOp
@@ -248,18 +255,19 @@ kind is `%call` or `%tail`. -/
 theorem ok_softEmit [HoonMapKeys Map] : Ok.ok P (@Comp.softEmit Map _ _) := by
   ar_def Comp.softEmit
   all_goals have hP := (‹softOK P _›).resolve_left ‹¬ _ = 2›
-  all_goals first | exact hP | exact opOK_callOpR hP _ _ _ _
+  · exact ⟨hP, ok_rtls _⟩
+  · exact ⟨opOK_callOpR hP _ _ _ _, ok_rtls _⟩
 
 /-- **`+soft-done` keeps the counts**: `+soft-emit` of every entry of `soft.gen`, each of which is ok. -/
 theorem softDone_sites [HoonMapKeys Map] {tapS : Map SoftCall → List (Nat × SoftCall)}
     (htap : ∀ m o c, (o, c) ∈ tapS m → HoonMap.get m o = some c) {st : GenSf Map} {g : Comp.Gen Map}
-    (hi : InvS P st) (e : softDone softEmit tapS st = some g) : SitesB P g.blocks := by
+    (hi : InvS P st) (e : softDone (softEmit mine) tapS st = some g) : SitesB P g.blocks := by
   unfold softDone at e
   split at e
   · cases e; exact hi.1
   · obtain ⟨⟨u, g'⟩, h, e⟩ := Option.map_eq_some_iff.1 e
     cases e
-    exact ((ok_softDoneL softEmit ok_softEmit (tapS st.soft)
+    exact ((ok_softDoneL (softEmit mine) (ok_softEmit mine (OkTriv.triv _ _)) (tapS st.soft)
       (fun x hx => ⟨trivial, hi.2 x.1 x.2 (htap _ _ _ hx)⟩)).keep st.g u g' h hi.1).1
 
 /-! ## `+coerce-lazy` -/
@@ -297,16 +305,30 @@ theorem laxOpen_eq {ned tgt : Need} {lok : List Nat} {t : Need} {lop : List Pole
   have h := laxOpen_ok (P := P) ned tgt lok
   rw [e] at h; exact h
 
+theorem ok_wholePre : Ok.ok P (@Comp.wholePre Map) := by
+  intro ned
+  induction ned with
+  | pair p q ihp ihq =>
+    intro _ tar _ kon hkon
+    cases tar <;> unfold Comp.wholePre <;> dsimp only <;> ar_run
+  | _ => (repeat intro _); unfold Comp.wholePre; ar_run
+
+theorem ok_coerceKon : Ok.ok P (@Comp.coerceKon Map _) := by ar_def Comp.coerceKon
+
 theorem ok_coerceLazyS : Ok.ok P (@Comp.coerceLazyS S _ Map _) := by
   ar_def Comp.coerceLazyS
   all_goals exact laxOpen_eq (by assumption)
+
+theorem ok_konAdd : Ok.ok P (@Comp.konAdd Map _) := by ar_def Comp.konAdd
+
+theorem ok_coerceEntS : Ok.ok P (@Comp.coerceEntS S _ Map _) := by ar_def Comp.coerceEntS
 
 theorem ok_coerceLazyLS : Ok.ok P (@Comp.coerceLazyLS S _ Map _) := by ar_def Comp.coerceLazyLS
 
 /-! ## `finish` of `member`, and `+compile-unary` -/
 
 /-- `+collapse-shape`: a raw step, the registers by `needOrdAllocRegs`. -/
-theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ less _ => ⟨fun g a g' e hi => by
+theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ less _ fre _ => ⟨fun g a g' e hi => by
   unfold collapseShapeS at e
   split at e
   · exact nomatch e
@@ -319,20 +341,20 @@ theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ 
 itself). -/
 theorem finPes_sites [HoonMapKeys Map] (ring : Bell → Option Ring) {pes : Option (Bell × NeedOrd)}
     (ned : Need) (o : Nat) {g : Comp.Gen Map} {s : Straight Map}
-    (h : SitesB P g.blocks) (e : finPes ring pes ned o g = some s) : SitesB P s.blocks := by
+    (h : SitesB P g.blocks) (e : finPes ring mine pes ned o g = some s) : SitesB P s.blocks := by
   unfold finPes at e
   split at e
   · exact toStraightF_sites h e
   · rename_i b np
     obtain ⟨⟨⟨nd, first⟩, g'⟩, hc, e⟩ := Option.bind_eq_some_iff.1 e
     exact toStraightF_sites
-      ((ok_coerceSoftM b trivial (ring b) (OkTriv.triv _ _) np trivial ned trivial o trivial).keep g _ g' hc h).1 e
+      ((ok_coerceSoftM mine (OkTriv.triv _ _) b trivial (ring b) (OkTriv.triv _ _) np trivial ned trivial o trivial).keep g _ g' hc h).1 e
 
 /-- **`finish` of `member` keeps the counts**; the pessimized finish adds a jump to `b` with the whole subject. -/
 theorem finishS_sites [HoonMapKeys Map] (ring : Bell → Option Ring) {tapS : Map SoftCall → List (Nat × SoftCall)}
     (htap : ∀ m o c, (o, c) ∈ tapS m → HoonMap.get m o = some c) {b : Bell} (cape : Cape)
     (r : MemRes S) (pes : Option NeedOrd) {st : GenSf Map} {s : Straight Map} (hi : InvS P st)
-    (e : finishS ring tapS b cape r pes st = some s) : SitesB P s.blocks := by
+    (e : finishS ring mine tapS b cape r pes st = some s) : SitesB P s.blocks := by
   unfold finishS at e
   obtain ⟨⟨u, g3⟩, h1, e⟩ := Option.bind_eq_some_iff.1 e
   obtain ⟨g3', h2, e⟩ := Option.bind_eq_some_iff.1 e
@@ -345,7 +367,7 @@ theorem finishS_sites [HoonMapKeys Map] (ring : Bell → Option Ring) {tapS : Ma
 
 /-- The run of `member`: from the empty state, the walk and `+collapse-shape`. -/
 theorem memberRes_sites {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {less : Sock} {r : MemRes LS}
-    {st : GenSf TM} (henv : envOK P env) (e : memberRes env snd nm less = some (r, st)) : InvS P st := by
+    {st : GenSf TM} (henv : envOK P env) (e : memberRes env snd nm less hel fre = some (r, st)) : InvS P st := by
   unfold memberRes at e
   split at e
   · cases e
@@ -356,14 +378,14 @@ theorem memberRes_sites {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     cases e
     have i1 := walkSites false env snd nm _ _ _ g1 nex h1 henv
       (SitesB.empty P) (SoftsB.empty P)
-    exact ⟨((ok_collapseShapeS nex (OkTriv.triv _ _) _ trivial).keep g1.g _ g2 h2 i1.1).1, i1.2⟩
+    exact ⟨((ok_collapseShapeS nex (OkTriv.triv _ _) _ trivial _ trivial).keep g1.g _ g2 h2 i1.1).1, i1.2⟩
 
 /-- **`member` at `%done` keeps the counts**: every call by arguments and every `%hmp` of the straight of a
 function compiled in the environment `env` passes as many registers as `P` says of its bell, when `env` is ok for
 `P`. -/
 theorem memberDone_sites {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM} (henv : envOK P env)
-    (e : memberDone env snd b nm keep was prev topB = some out) : SitesB P out.str.blocks := by
+    (e : memberDone env snd b nm hel fre keep was prev topB = some out) : SitesB P out.str.blocks := by
   unfold memberDone at e
   split at e
   · cases e

@@ -1,17 +1,18 @@
 import proofs.Link.Compile.InlKeys
+import proofs.Link.Compile.RetsKeys
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
 # The key set of `+inlined` does not depend on the order of the roots
 
-The Hoon enters `+inlined` (3410) first thing at every compile of a member (`member`, 3593), in the order in which
+The Hoon enters `+inlined` (3630) first thing at every compile of a member (`member`, 4158), in the order in which
 the classes are compiled on demand: a member of the class of the root, then the members of the classes its `+run`
 asks, and so on.  The model writes `inl.cache` once, after the run: `inlWrite` over the bells that have a new
 straight (`newBells`), in the order of the driver's table.  The two end maps are one map:
 
 * **`InlReach T S I b x`**: `x` is reached from `b` by candidate steps (`inlKids` of the code nomm) through bells
-  that have no entry in `I`, `b` and `x` included (an entry stops the walk, Hoon 3419);
+  that have no entry in `I`, `b` and `x` included (an entry stops the walk, Hoon 3639);
 * **`inlEnterO_char`**: where the arm returns (`inlEnterO`, no default), the map it leaves is `I` with the table's
   nomm at the bells reached from `b`;
 * **`inlRoots_char`**: so for the arm entered at a list of roots, one after the other: the bells reached from one of
@@ -270,40 +271,62 @@ of ANOTHER class `X`, compiled earlier in the same poke.
    `NSccX` relates), and the proof of `BodyLink` carries the finer fact "`inl` = the arm at the roots entered so
    far, from the map the class entered with" (the members entered, then the bells below with a new straight).
 No counterexample at the granularity of a class.  What the statement leans on: `+inlined` is entered at `member`
-only (Hoon 3593; the other call, 3450, is the arm's own recursion), a member compiled gets a straight when its
-class ends (the one write of `nary.cache`, Hoon 3737, in the final pass: `c(nary (~(uni by nary.c) m))`, which
+only (Hoon 4158; the other call, 3670, is the arm's own recursion), a member compiled gets a straight when its
+class ends (the one write of `nary.cache`, Hoon 4303, in the final pass: `c(nary (~(uni by nary.c) m))`, which
 keeps every key `nary.c` had, so `nary.cache` only grows), and a bell with a new straight has `T.inl`
 (`demandScc_new_inl`), so its entry is written and a second entry at it is a hit. -/
 
 /-- **The relation between the cache a step of the compile on demand enters with and the cache it leaves**, on the
-two fields that the driver's model does not read: `mono.cache` is as it was (no arm below `+compiled-mono` writes
-it), and `inl.cache` is what `+inlined` leaves when it is entered, in some order, at the bells that got a straight
-in the step.  It is the `Q` of `NSccX` / `NLeafX` (`NockSide.lean`). -/
-def StepQ (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N : Nat) (c c' : PokeM.Cache M TM (CRX M)) : Prop :=
-  c'.mono = c.mono ∧ ∃ bs : List Bell,
-    (∀ b, b ∈ bs ↔ (Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none)) ∧
+fields that the driver's model does not write: `mono.cache` is as it was (no arm below `+compiled-mono` writes it);
+`rets.cache` made a step of `+rets-scc` at the bells that got a straight (`RetsStep`, `RetsKeys.lean`:
+`+compile-scc-in` runs it at each SCC it compiles); and `inl.cache` is what `+inlined` leaves when it is entered, in
+some order, at the bells that got a straight in the step (`member`) and at those that got an entry of `rets.cache`
+(`+rets-scc`).  It is the `Q` of `NSccX` / `NLeafX` (`NockSide.lean`). -/
+def StepQ (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N : Nat) (c c' : PokeM.Cache FinMap TM (CRX FinMap)) :
+    Prop :=
+  c'.mono = c.mono ∧
+  RetsStep T S (fun b => Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none) c.rest.rets c'.rest.rets ∧
+  ∃ bs : List Bell,
+    (∀ b, b ∈ bs ↔ ((Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none) ∨
+      (Treap.get c'.rest.rets b ≠ none ∧ Treap.get c.rest.rets b = none))) ∧
     bs.foldlM (inlEnterO T S N) c.rest.inl = some c'.rest.inl
 
-theorem StepQ.refl (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N : Nat) (c : PokeM.Cache M TM (CRX M)) :
-    StepQ T S N c c :=
-  ⟨rfl, [], fun b => ⟨fun h => (by cases h), fun h => absurd h.2 h.1⟩, rfl⟩
+theorem StepQ.refl (T : Drv.Tab) (S : Bell → List Bell × List Bell) (N : Nat)
+    (c : PokeM.Cache FinMap TM (CRX FinMap)) : StepQ T S N c c :=
+  ⟨rfl, RetsStep.refl fun _ h => absurd h.2 h.1, [], fun b => ⟨fun h => (by cases h), fun h =>
+    h.elim (fun h => absurd h.2 h.1) (fun h => absurd h.2 h.1)⟩, rfl⟩
+
+/-- A bell is new behind two steps when it is new in one of them, where the keys only grow. -/
+theorem new_trans {α : Type} {m m1 m2 : FinMap Bell α} (hm1 : ∀ b, Treap.get m b ≠ none → Treap.get m1 b ≠ none)
+    (hm2 : ∀ b, Treap.get m1 b ≠ none → Treap.get m2 b ≠ none) (b : Bell) :
+    (Treap.get m2 b ≠ none ∧ Treap.get m b = none) ↔
+      ((Treap.get m1 b ≠ none ∧ Treap.get m b = none) ∨ (Treap.get m2 b ≠ none ∧ Treap.get m1 b = none)) := by
+  constructor
+  · rintro ⟨h, h0⟩
+    by_cases hc : Treap.get m1 b = none
+    · exact Or.inr ⟨h, hc⟩
+    · exact Or.inl ⟨hc, h0⟩
+  · rintro (⟨h, h0⟩ | ⟨h, h0⟩)
+    · exact ⟨hm2 b h, h0⟩
+    · exact ⟨h, Classical.byContradiction fun hc => hm1 b hc h0⟩
+
+/-- Every key stays in a step of `rets.cache`. -/
+theorem RetsStep.keep {X : Bell → Prop} {r r' : FinMap Bell Rets} (h : RetsStep T S X r r') (b : Bell)
+    (hb : Treap.get r b ≠ none) : Treap.get r' b ≠ none := by
+  obtain ⟨v, hv⟩ := Option.ne_none_iff_exists'.mp hb
+  rw [h.ext b v hv]
+  exact fun e => by cases e
 
 /-- Two steps one after the other, where `nary.cache` only grows. -/
-theorem StepQ.trans {N : Nat} {c c1 c2 : PokeM.Cache M TM (CRX M)} (h1 : StepQ T S N c c1)
+theorem StepQ.trans {N : Nat} {c c1 c2 : PokeM.Cache FinMap TM (CRX FinMap)} (h1 : StepQ T S N c c1)
     (h2 : StepQ T S N c1 c2) (hm1 : ∀ b, Treap.get c.nary b ≠ none → Treap.get c1.nary b ≠ none)
     (hm2 : ∀ b, Treap.get c1.nary b ≠ none → Treap.get c2.nary b ≠ none) : StepQ T S N c c2 := by
-  obtain ⟨e1, bs1, hb1, f1⟩ := h1
-  obtain ⟨e2, bs2, hb2, f2⟩ := h2
-  refine ⟨e2.trans e1, bs1 ++ bs2, fun b => ?_, ?_⟩
-  · rw [List.mem_append, hb1 b, hb2 b]
-    constructor
-    · rintro (⟨h, h0⟩ | ⟨h, h0⟩)
-      · exact ⟨hm2 b h, h0⟩
-      · exact ⟨h, Classical.byContradiction fun hc => hm1 b hc h0⟩
-    · rintro ⟨h, h0⟩
-      by_cases hc : Treap.get c1.nary b = none
-      · exact Or.inr ⟨h, hc⟩
-      · exact Or.inl ⟨hc, h0⟩
+  obtain ⟨e1, r1, bs1, hb1, f1⟩ := h1
+  obtain ⟨e2, r2, bs2, hb2, f2⟩ := h2
+  refine ⟨e2.trans e1, r1.trans r2 (new_trans hm1 hm2), bs1 ++ bs2, fun b => ?_, ?_⟩
+  · rw [List.mem_append, hb1 b, hb2 b, new_trans hm1 hm2 b, new_trans r1.keep r2.keep b]
+    exact ⟨fun h => h.elim (fun h => h.imp Or.inl Or.inl) (fun h => h.imp Or.inr Or.inr),
+      fun h => h.elim (fun h => h.imp Or.inl Or.inl) (fun h => h.imp Or.inr Or.inr)⟩
   · rw [List.foldlM_append, f1]
     exact f2
 

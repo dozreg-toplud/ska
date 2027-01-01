@@ -58,7 +58,7 @@ theorem sureGet_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
       cases hg : Drv.get D.nary b with
       | none => rw [hg] at h0'; cases h0'
       | some s => rfl
-    rw [← hA.2 b (Or.inl a1), ← hD.2 b (Or.inl d1)]
+    rw [← hA.2.1 b (Or.inl a1), ← hD.2.1 b (Or.inl d1)]
 
 theorem sureOf_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
     (hAs : ∀ a ∈ scc, Drv.get A.sure a = Option.none) (hDs : ∀ a ∈ scc, Drv.get D.sure a = Option.none)
@@ -80,6 +80,8 @@ theorem callAgree_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
   ring := rfl
   cod := rfl
   konst := rfl
+  rets := by show Drv.get A.rets = Drv.get D.rets; rw [← hA.2.2, ← hD.2.2]
+  mine := rfl
   sure := fun b nd h1 h0 => sureOf_drive hA hD hAs hDs h1 h0
   sof := fun m p q b nd nd' h1 h0 => by
     show Drv.sofTestS T.flag (Drv.sureOf T (over run A)) m p q b nd =
@@ -96,6 +98,8 @@ theorem shapeAgree_drive (hA : CacheLe [] A U) (hD : CacheLe [] D U)
   pure := rfl
   cod := rfl
   konst := rfl
+  rets := by show Drv.get A.rets = Drv.get D.rets; rw [← hA.2.2, ← hD.2.2]
+  mine := rfl
   sure := fun b nd h1 h0 hj => by
     have hh : T.hot b = Option.none := by
       have hj' : (T.hot b).isSome = false := hj

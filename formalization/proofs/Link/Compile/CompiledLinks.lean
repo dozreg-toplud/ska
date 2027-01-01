@@ -10,6 +10,7 @@ import proofs.Link.Compile.ManyParts
 import proofs.Link.Compile.ManySw
 import proofs.Link.Compile.ManyFin
 import proofs.Link.State.PokeLink
+import proofs.Link.Compile.RetsSccLinkProved
 
 /-!
 # The links of `+compiled-mono` and `+compiled-nary`, each from a statement about the arm it calls
@@ -29,8 +30,8 @@ theorems of `proofs/Link/Mono`, and `proofs/Link/Mono/CompiledLinksProved.lean` 
 * **`compiledMonoLink_of_trap : CompileUnaryTrapLink → CompiledMonoLink`**.  `CompileUnaryTrapLink` says that
   the trap of `+compile-unary` returns the noun of the product of the model's arm `unaryArmX`.  It is proved by
   `compileUnaryTrapLink_of_run_links` (`proofs/Link/Mono/Cut.lean`).
-* **`compileSccBodyLink_of_parts_at_head : CompileSccPartsLinkAtHead → CompileSccBodyLink`**: `BodyLink` at the call
-  from its part `NaryParts` (the callee link T2 of `member`, which is the link of the gate of `+run`), by
+* **`compileSccBodyLink_of_parts_at_head : CompileSccPartsLinkAtHead → CompileSccBodyLink`**: `BodyLink` at
+  the call from its part `NaryParts` (the callee link T2 of `member`, which is the link of the gate of `+run`), by
   `bodyLink_drv`.  The three member steps of a class that is not alone are `manyMay_drv`, `manySw_drv`
   (`ManySw.lean`) and `manyFin_drv` (`ManyFin.lean`).  Proved on the way: T1 (`inlinedText_drv`), the leaf, `ClassLaws` on
   the pill, the Nock's steps between the member steps, the body of a class alone up to T2 to T5 and "the root has code"
@@ -86,37 +87,38 @@ def CompileSccBodyLink : Prop :=
     ∀ u, sccArmX sccFuelX (sccCFuelX sccFuelX) q.1 s.long s.jets s.hot (wsccs s q.2).cache = some u →
     ∀ s0 : Straight TM, Treap.get u.1 b = some s0 →
     ∀ U, DemInPlanCtx (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
-        (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
-      CacheLe [] (cacheOf (wsccs s q.2).cache) U →
-      BodyLink (coX q.2) (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl)
-        (ordX sccFuelX s.long s.jets q.2 q.1) (cacheOf (wsccs s q.2).cache) U func
-        (InlJ (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) q.2)
+        (rkOf s.long.code) (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U func →
+      CacheLe [] (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U →
+      BodyLink (coX (kcX s.long s.jets q.1 (wsccs s q.2).cache)) (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl)
+        (ordX sccFuelX s.long s.jets q.2 q.1) (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U func
+        (InlJ (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
+          (kcX s.long s.jets q.1 (wsccs s q.2).cache))
         (NSccX (StepQ (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl)
             (ordX sccFuelX s.long s.jets q.2 q.1) ((Treap.tap s.long.code).length + 1)) libP
           (Gen.CompileScc.store.env Gen.CompileScc.«s6/compile-scc-in/$».row.f)
-          (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) compileSccContext q.2)
+          (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (C (callsNoun s.long) (FinMap.toNoun Frame.heldNoun s.jets.held)))) (A 0) compileSccContext (kcX s.long s.jets q.1 (wsccs s q.2).cache))
         (NLeafX (StepQ (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl)
             (ordX sccFuelX s.long s.jets q.2 q.1) ((Treap.tap s.long.code).length + 1)) libP
           (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f)
           (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context) (callsNoun s.long) compileSccContext
-          (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))) (A 0) q.2)
+          (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (C (callsNoun s.long) (FinMap.toNoun Frame.heldNoun s.jets.held)))) (A 0) (kcX s.long s.jets q.1 (wsccs s q.2).cache))
 
 /-- **(`+compile-unary`) the trap of `+compile-unary` at the call of the gate**: at a state with the
 invariant, after `+scc-of` of `b`, at a miss of `mono.cache`, where the model's arm `unaryArmX` returned
 `[[s n] cT]`: the trap, on the sample `[b scc [code jets calls] jets-hot cache]` of the bridge, returns the noun
 of that product. -/
 def CompileUnaryTrapLink : Prop :=
-  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP s → InvXN (M := FinMap) (H := Unit) libP s →
+  ∀ (s : SX), InvXW (M := FinMap) (H := Unit) libP s → InvXN (M := FinMap) (H := Unit) libP s → NaryRets s →
     ∀ (b : Bell) q, sccArmF (sccFuelX b s.long s.cache.sccs) b s.long s.cache.sccs = some q →
     ∀ (pend : Noun), Treap.get s.cache.mono b = none →
     ∀ w, unaryArmX sccFuelX (unaFuelX sccFuelX) b q.1 s.long s.jets s.hot (wsccs s q.2).cache = some w →
       minkR libP (A 0) [] (C cuTrapBat
         (C (C b.toNoun (C (FinMap.setNoun q.1)
-            (C (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+            (C (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (C (callsNoun s.long) (FinMap.toNoun Frame.heldNoun s.jets.held))))
               (C (A 0) (cacheNoun (wsccs s q.2).cache)))))
           (C (cuFolOf cuTrapBat)
             (C (C b.toNoun (C (FinMap.setNoun q.1)
-                (C (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+                (C (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (C (callsNoun s.long) (FinMap.toNoun Frame.heldNoun s.jets.held))))
                   (C (A 0) (cacheNoun (wsccs s q.2).cache)))))
               compileSccContext)))) cuTrapBat =
         some (Tone.zero (C (C (Straight.toNoun w.1.1) (FinMap.toNoun Straight.toNoun w.1.2)) (cacheNoun w.2)))
@@ -133,7 +135,7 @@ theorem monoFol_eq : monoFol = Gen.CompileScc.store.env Gen.CompileScc.«s3/comp
   unfold monoFol plainBody monoA
   kernel_rfl
 
-theorem nary_ctxK_eq : Gen.CompileScc.compiled_nary_context = Gen.CompileScc.k377 := by kernel_rfl
+theorem nary_ctxK_eq : Gen.CompileScc.compiled_nary_context = Gen.CompileScc.k374 := by kernel_rfl
 
 set_option maxRecDepth 100000 in
 /-- The core `[corB6 state corLib]` fits what the bell of `+compiled-nary` knows of the context of its gate, for
@@ -150,6 +152,10 @@ theorem longNoun_code (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun
 
 theorem longNoun_jets (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) :
     slot? 2 (longNoun L j pend) = some (jetsNoun j pend) := by
+  simp [longNoun, nock_exec]
+
+theorem longNoun_held (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) :
+    slot? 126 (longNoun L j pend) = some (FinMap.toNoun Frame.heldNoun j.held) := by
   simp [longNoun, nock_exec]
 
 /-! ## `+compiled-nary` -/
@@ -169,7 +175,7 @@ theorem compiledNaryLink_of_body (HB : CompileSccBodyLink) : CompiledNaryLink :=
     simp only [hg'] at hr
     refine compiledNary_drv libP (wsccs s q.2).cache (wsccs s q.2).cache
       (Treap.empty : FinMap Bell (Straight TM)) q.1 b hctx lib_layer2 lib_compileSccContext (longNoun_code _ _ _)
-      (longNoun_jets _ _ _) (longNoun_calls _ _ _) (fun h0 => ?_) r ?_ (A 0) []
+      (longNoun_jets _ _ _) (longNoun_calls _ _ _) (longNoun_held _ _ _) (fun h0 => ?_) r ?_ (A 0) []
     · rw [hg'] at h0
       cases h0
     · simp only [compiledNaryM, hg']
@@ -228,14 +234,14 @@ theorem compiledNaryLink_of_body (HB : CompileSccBodyLink) : CompiledNaryLink :=
         rw [e]
     refine compiledNary_arm (lib := libP) (L := s.long) (j := s.jets) (c := (wsccs s q.2).cache) (scc := q.1)
       (func := func) (b := b) (fC := sccCFuelX sccFuelX) (h := s.hot) hJ.scan.invB hJ.cover hJ.callsIn hS' hscc
-      hinl1 hW.whole hW.dom hh hkey hctx lib_layer2 lib_compileSccContext (longNoun_code _ _ _) (longNoun_jets _ _ _)
-      (longNoun_calls _ _ _) (fun _ U hU hle => HB s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle) r ?_ (A 0) []
+      hinl1 hJ.rets hW.whole hW.dom hh hkey hctx lib_layer2 lib_compileSccContext (longNoun_code _ _ _) (longNoun_jets _ _ _)
+      (longNoun_calls _ _ _) (longNoun_held _ _ _) (fun _ U hU hle => HB s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle) r ?_ (A 0) []
     simp only [hg']
     exact hr'
 
 /-! ## `+compiled-mono` -/
 
-theorem mono_ctxK_eq : Gen.CompileScc.compiled_mono_context = Gen.CompileScc.k479 := by kernel_rfl
+theorem mono_ctxK_eq : Gen.CompileScc.compiled_mono_context = Gen.CompileScc.k477 := by kernel_rfl
 
 set_option maxRecDepth 100000 in
 /-- The core `[corB6 state corLib]` fits what the bell of `+compiled-mono` knows of the context of its gate. -/
@@ -248,7 +254,7 @@ theorem mono_ctx_fits (sn : Noun) : fits Gen.CompileScc.store Gen.CompileScc.com
 /-- **(G5) THE LINK OF `+compiled-mono`**, under the trap of `+compile-unary` at the call. -/
 theorem compiledMonoLink_of_trap (HT : CompileUnaryTrapLink) : CompiledMonoLink := by
   unfold CompiledMonoLink
-  intro s hW hN b q hq pend r hr
+  intro s hW hN hR b q hq pend r hr
   have hctx := mono_ctx_fits (C (A 0) (C (longNoun s.long s.jets pend) (C (A 0) (cacheNoun (wsccs s q.2).cache))))
   rw [monoFol_eq]
   refine nock_of_minkR (lib := libP) (t := []) ?_
@@ -258,7 +264,7 @@ theorem compiledMonoLink_of_trap (HT : CompileUnaryTrapLink) : CompiledMonoLink 
     have hg' : Treap.get (wsccs s q.2).cache.mono b = some s0 := hg
     simp only [hg'] at hr
     refine compiledMono_arm libP (nmN := A 0) (wsccs s q.2).cache (wsccs s q.2).cache s0 q.1 b hctx lib_layer2
-      lib_compileSccContext (longNoun_code _ _ _) (longNoun_jets _ _ _) (longNoun_calls _ _ _) (fun h0 => ?_) r ?_ (A 0) []
+      lib_compileSccContext (longNoun_code _ _ _) (longNoun_jets _ _ _) (longNoun_calls _ _ _) (longNoun_held _ _ _) (fun h0 => ?_) r ?_ (A 0) []
     · rw [hg'] at h0
       cases h0
     · simp only [compiledMonoM, hg']
@@ -270,7 +276,7 @@ theorem compiledMonoLink_of_trap (HT : CompileUnaryTrapLink) : CompiledMonoLink 
         (fun w => (w.1.1, { w.2 with mono := Treap.put w.2.mono b w.1.1 })) = some r := hr
     obtain ⟨w, hw, hp0⟩ := Option.map_eq_some_iff.mp hr'
     refine compiledMono_arm libP (wsccs s q.2).cache w.2 w.1.1 q.1 b hctx lib_layer2 lib_compileSccContext (longNoun_code _ _ _)
-      (longNoun_jets _ _ _) (longNoun_calls _ _ _) (fun _ => HT s hW hN b q hq pend hg w hw) r ?_ (A 0) []
+      (longNoun_jets _ _ _) (longNoun_calls _ _ _) (longNoun_held _ _ _) (fun _ => HT s hW hN hR b q hq pend hg w hw) r ?_ (A 0) []
     simp only [compiledMonoM, hg']
     exact congrArg some hp0
 
@@ -327,7 +333,7 @@ theorem nary_sides {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b : B
 
 /-- **The part of `BodyLink` at the call of `+compile-scc` that the closing induction takes as given**, at the state
 `s` after `+scc-of` returned the class `scc` and wrote `sccs`, at the root `func`, under the cache `U` of the closing
-induction: the callee link T2 (the gate of `+run`) at the door of `member` of every class that the root reaches (one
+induction and the table `R` of shapes the driver compiles with: the callee link T2 (the gate of `+run`) at the door of `member` of every class that the root reaches (one
 field).  The callee link T4 (`+soft-done`) is NOT a part: `softDoneText_drv` (`MemSoftDone.lean`) proves `SoftDoneText` at every class, every
 gen of the mode `%run`, from the gates of the tables `Gen.SoftDone` and `Gen.SoftEmit` (the field `t4` is
 deleted; `compileSccBodyLink_of_parts_at_head` and `bodyOne_parts` of `proofs/Link/Mono/Close.lean` call the theorem).
@@ -340,12 +346,12 @@ every class and every state from the row `Gen.CoerceLazy`.  The callee link T5 (
 `toStraightText_drv` (`MemToStraight.lean`) proves `ToStraightText` at every class and every gen of the mode `%run` from the gate of the table
 `Gen.ToStraight` (the field `t5` is deleted; `compileSccBodyLink_of_parts_at_head`, `bodyOne_parts` of
 `proofs/Link/Mono/Close.lean` and `monoTrap_at` of `proofs/Link/Mono/Cut.lean` call the theorem). -/
-structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (pend : Noun)
-    (func : Bell) (U : Drv.Cache) : Prop where
+structure NaryParts (s : SX) (scc : FinMap Bell Unit) (sccs : FinMap Bell (FinMap Bell Unit)) (R : RTbl)
+    (pend : Noun) (func : Bell) (U : Drv.Cache) : Prop where
   runGate : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code func x → Treap.get sccs x = some sc →
     ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache),
-    RunGateText (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) x
-      (FinMap.setNoun sc) (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long)))
+    RunGateText (tabX sccFuelX s.long s.jets sccs scc s.cache.rest.inl) (ordX sccFuelX s.long s.jets sccs scc) R x
+      (FinMap.setNoun sc) (C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (C (callsNoun s.long) (FinMap.toNoun Frame.heldNoun s.jets.held))))
       (A 0) (mapN mN) b.toNoun ml run V
 
 /-- **(`+compile-scc`) the part of `BodyLink` at the call of the gate**, under the hypotheses of
@@ -358,8 +364,8 @@ def CompileSccPartsLinkAtHead : Prop :=
     ∀ u, sccArmX sccFuelX (sccCFuelX sccFuelX) q.1 s.long s.jets s.hot (wsccs s q.2).cache = some u →
     ∀ s0 : Straight TM, Treap.get u.1 b = some s0 →
     ∀ U, DemInPlanCtx (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
-        (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
-      CacheLe [] (cacheOf (wsccs s q.2).cache) U → NaryParts s q.1 q.2 pend func U
+        (rkOf s.long.code) (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U func →
+      CacheLe [] (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U → NaryParts s q.1 q.2 (kcX s.long s.jets q.1 (wsccs s q.2).cache).rets pend func U
 
 /-- **The part at ANY root that has code and is a key of its class** (for the trap of
 `+compile-unary`, whose root is not the head of the class and has no miss of `nary.cache`).  Against
@@ -377,8 +383,8 @@ def CompileSccPartsLinkAtMember : Prop :=
     (∀ x, Treap.has q.1 x = true ↔ CReach s.long.code func x ∧ CReach s.long.code x func) →
     Treap.get q.2 func = some q.1 → (∃ e, Treap.get s.long.code func = some e) →
     ∀ U, DemInPlanCtx (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
-        (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U func →
-      CacheLe [] (cacheOf (wsccs s q.2).cache) U → NaryParts s q.1 q.2 pend func U
+        (rkOf s.long.code) (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U func →
+      CacheLe [] (cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache) U → NaryParts s q.1 q.2 (kcX s.long s.jets q.1 (wsccs s q.2).cache).rets pend func U
 
 /-- The parts at the call of `+compile-scc` are the parts at a root with code (`nary_sides`). -/
 theorem compileSccPartsLinkAtHead_of_member (H : CompileSccPartsLinkAtMember) : CompileSccPartsLinkAtHead := by
@@ -386,22 +392,38 @@ theorem compileSccPartsLinkAtHead_of_member (H : CompileSccPartsLinkAtMember) : 
   obtain ⟨-, hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
   exact H s hW hN b q hq pend func hscc hkey hfc U hU hle
 
+/-- **The table of shapes the driver compiles with, at the call**: `RTable` (`RetsKeys.lean`) of `cacheX`'s `rets`. -/
+theorem rTable_call {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s)
+    {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} {func : Bell} (hS' : SccsOK s.long.code q.2)
+    (hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code func x ∧ CReach s.long.code x func) :
+    RTable (tabX sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) (ordX sccFuelX s.long s.jets q.2 q.1)
+      (kcX s.long s.jets q.1 (wsccs s q.2).cache).rets := by
+  have hJ := hN.inv.inv.inv
+  obtain ⟨rt, hrt⟩ := Option.isSome_iff_exists.mp
+    (retsX_isSome sccFuelX_ok hJ.scan.invB hJ.cover hJ.callsIn hS' hscc hJ.inl s.cache.rest.rets)
+  have e : (kcX s.long s.jets q.1 (wsccs s q.2).cache).rets = rt := cacheX_rets (c := (wsccs s q.2).cache) hrt
+  rw [e]
+  exact rTable_tabX hJ.scan.invB hJ.cover hJ.callsIn hS' hscc hJ.inl hJ.rets hrt
+
 /-- **`BodyLink` at the call of `+compile-scc`, from its part** (`bodyLink_drv`): the side conditions
 come from the invariant (`nary_sides`). -/
-theorem compileSccBodyLink_of_parts_at_head (HP : CompileSccPartsLinkAtHead) : CompileSccBodyLink := by
+theorem compileSccBodyLink_of_parts_at_head (HP : CompileSccPartsLinkAtHead) :
+    CompileSccBodyLink := by
   intro s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle
   have hJ := hN.inv.inv.inv
   obtain ⟨hS', hscc, hkey, hfc⟩ := nary_sides hN hq hg hu hs0 hh
   have P := HP s hW hN b q hq pend func hh hg u hu s0 hs0 U hU hle
   rw [Gen.CompileScc.compile_scc_in_hit_formula]
-  exact bodyLink_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey P.runGate
+  exact bodyLink_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey
+    (rTable_call hN hS' hscc) (retsSccLink s hN b q hq pend func hscc hkey hfc) P.runGate
     (fun x sc _ _ => coerceLazyText_drv _ _) (fun x sc _ _ => softDoneText_drv _ _) (fun x sc _ _ => toStraightText_drv _ _)
     (fun x sc hx hsc hmem hS1 hal => manySteps_of
       (manyMay_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
-        (Shape.hrs_drv hJ.scan.invB x sc))
+        (rTable_call hN hS' hscc) (Shape.hrs_drv _ hJ.scan.invB x sc))
       (manySw_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
-        (Shape.hrs_drv hJ.scan.invB x sc))
-      (manyFin_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1 (P.runGate x sc hx hsc)
+        (rTable_call hN hS' hscc) (Shape.hrs_drv _ hJ.scan.invB x sc))
+      (manyFin_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hx hS1
+        (rTable_call hN hS' hscc) (P.runGate x sc hx hsc)
         (coerceLazyText_drv _ _) (softDoneText_drv _ _) (toStraightText_drv _ _)))
 
 end Formalization.Link

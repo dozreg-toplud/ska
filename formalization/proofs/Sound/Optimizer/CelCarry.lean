@@ -107,6 +107,10 @@ theorem chaseFin_jmps {bs : Map Blob} {f : Nat → Nat} {fin fin' : Termin} (hc 
   | jsp a s => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [getJmps] at hm
   | jsf a s n => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [getJmps] at hm
   | don s => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [getJmps] at hm
+  | dox v n =>
+    cases v with
+    | nil => simp [chaseFin] at hc
+    | cons r v => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [getJmps] at hm
 
 theorem splitReg_ren (f : Nat → Nat) (p : Pole) : splitReg (renPole f p) = (splitReg p).map f := by
   cases p <;> rfl

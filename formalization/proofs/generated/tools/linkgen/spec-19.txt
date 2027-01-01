@@ -4,9 +4,9 @@
 # opened by `lazePastIf_cases` (proofs/Link/Run/LazePastIf.lean).  The model lets a crash of `+sound` through, so there
 # is no premise beside `+past-if`'s `hl1`, `hl2`, `h_code`.
 's6/comp/$/laze-past-if/$': dict(model='lazePastIf', door=False, partial=True, recursive=False, imports=['proofs.Link.Run.LazePastIf', 'proofs.Link.Library.LookSet'],
-    binders='(bat pay cache : Noun) (env : ShapeEnv) (code : CodeTab) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (laz : Laze S) (nom : Nomm)',
-    call='lazePastIf { env with cod := code.nomm } laz nom s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache {0}.2))', rtype='Laze S × RSt LS',
-    hyps=['(hrun : g.drop = false)', '(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))'],
+    binders='(bat pay cache mi : Noun) (env : ShapeEnv) (code : CodeTab) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (laz : Laze S) (nom : Nomm)',
+    call='lazePastIf { env with cod := code.nomm } laz nom s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache mi {0}.2))', rtype='Laze S × RSt LS',
+    hyps=['(hrun : g.drop = false)', '(hg : ctx = C bat (C (genShNoun g soft sofp cache mi s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(h_code : slot? 52 pay = some (codeTabNoun code))'],
     extra=['genShNoun', 'softFrame', 'genNoun_fold', 'SureO.bunt', 'lazeEntNoun_mk'],
     open=('subst hg; intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun; '
           'rcases lazePastIf_cases he with ⟨h0, hf, rfl⟩ | ⟨h0, hf, e2, hne, rfl⟩ | ⟨h0, e2, hne, rfl⟩ <;> clear he <;> dsimp only at h0 <;> (try dsimp only at hf) <;> '
@@ -25,14 +25,14 @@
 # `+laze-lerf`: an arm of the door that reads `sofs.gen` (for `+laze-soft-ok`) and calls three arms of the
 # ride; stated on any context with the two hypotheses of `+laze-soft-ok` (spec-36.txt).  `laze-want` and `laze-soft-ok`
 # are stated at `*sure-ordered`, what this one call site passes.
-'s6/comp/$/laze-lerf/$': dict(model='lazeLerf', partial=True, recursive=False, call='lazeLerf sofs laz q r_',
-    binders='(laz : Laze S) (q r_ : Nomm)', sample='(C (lazeNoun laz) (C q.toNoun r_.toNoun))',
+'s6/comp/$/laze-lerf/$': dict(model='lazeLerf', partial=True, recursive=False, call='lazeLerf sofs laz q r_ (layOfR (retsOfC c))',
+    binders='(c : CacheX) (laz : Laze S) (q r_ : Nomm)', sample='(C (lazeNoun laz) (C q.toNoun r_.toNoun))',
     open='intro r he gul tr; obtain ⟨⟨ned, lok⟩, ents⟩ := laz; simp only [lazeLerf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨w, hw, a, ha, b, hb, ok, hok, rfl⟩ := he; '
          'have h_want := fun (c : Noun) (hc : fits store laze_want_context c) (h2 : slot? 65535 c = some Pill.layer2) (h1 : slot? 131071 c = some Pill.layer1) (gul : Noun) (tr : Trace) => «s6/laze-want».link lib hc ents h2 h1 w hw gul tr; simp only [lazeNoun_mk, sureONoun_mk, SureO.bunt, NeedOrd.toNoun, Tag.none, HoonSet.toNoun_empty] at h_want; '
-         'have h_lay := fun (c : Noun) (hc : fits store lay_of_context c) (h1 : slot? 2097151 c = some Pill.layer1) (n : Nomm) (l : Lay) (hl : layOf n Lay.p = some l) (gul : Noun) (tr : Trace) => «s6/comp/$/lay-of».link lib hc n Lay.p h1 l hl gul tr; simp only [show layNoun Lay.p = A 112 from rfl] at h_lay; cases ok',
+         'have h_lay := fun (cx : Noun) (hx : fits store lay_of_context cx) (h1 : slot? 2097151 cx = some Pill.layer1) (h2 : slot? 1048575 cx = some Pill.layer2) (h3 : slot? 1790 cx = some (Frame.cacheNoun c)) (n : Nomm) (l : Lay) (hl : layOfR (retsOfC c) n Lay.p = some l) (gul : Noun) (tr : Trace) => «s6/comp/$/lay-of».link lib hx c n Lay.p false h1 h2 (fun _ => h3) l ((layOfX_false c n Lay.p).trans hl) gul tr; simp only [show layNoun Lay.p = A 112 from rfl, show flag false = A 1 from rfl] at h_lay; cases ok',
     alts=['(link_rw (h_want) (first | assumption | prove_fits! | prove_fits_door! | link_part | (simp [nock_exec, *]; done)))', '(link_rw (h_lay) (first | assumption | prove_fits! | prove_fits_door! | link_part | (simp [nock_exec, *]; done)))'],
-    extra=['SureO.bunt', 'unitNoun_link_none', 'unitNoun_link_some', 'layNoun', 'flag'],
-    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+    extra=['SureO.bunt', 'unitNoun_link_none', 'unitNoun_link_some', 'layNoun', 'flag'], imports=['proofs.Link.Compile.LayOf'],
+    hyps=['(sofs : S)', '(hc : slot? 1790 ctx = some (Frame.cacheNoun c))', '(hlsofs : slot? 14334 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
 # `+map-regs` (Hoon 3199): a gate that builds the gate `|=  b=blob`; the bells are that inner gate and the gate of the
 # `+turn` over its body.  Both are stated for any `ren` with a link (`hf`, a renaming `u` of the registers), as helper
 # The `walk-lazy` takes its gate: the bell knows the battery of `ren` (`+to-straight`'s `^2`), and that the
@@ -65,7 +65,7 @@
 's5/rev-cfg/$/^0/$': dict(model='revStepO', call='revStepO topo_set o v acc', partial=True, imports=['proofs.Link.Optimizer.OptRev'],
     trap=dict(of='s5/rev-cfg/$', name='blk', rec=False, res='(jar @uwoo @uwoo)', vars=[('o', '@uwoo'), ('v', 'blob'), ('acc', '(jar @uwoo @uwoo)'), ('topo_set', '(set @uwoo)')],
               subj='C {fol} (C (C (C {o} {v}) {acc}) (C {row:s5/rev-cfg/$} (C (C sbl {topo_set}) {ctx})))'),
-    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_link'],
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'listNoun_nil_link'],
     alts=['(link_rw (roll_link lib (pn := fun (p : Jmp) => p.toNoun) (toN := fun s : TreapMap Hoon.mugF (List Nat) => HoonMap.toNoun (listNoun A) s) '
           '(gf := fun (p : Jmp) (s : TreapMap Hoon.mugF (List Nat)) => some (SkaModel.Opt.addJa s p.there o)) (I := fun _ => True)) '
           '(first | assumption | rfl | trivial | (intros; trivial) '
@@ -86,7 +86,7 @@
     trap=dict(of='s5/remove-useless-branching/$', name='blk', rec=False, res='[? (map @uwoo blob)]',
               vars=[('o', '@uwoo'), ('b', 'blob'), ('changed', '?'), ('new', '(map @uwoo blob)'), ('blocks', '(map @uwoo blob)')],
               subj='C {fol} (C (C (C {o} {b}) (C {changed} {new})) (C {row:s5/remove-useless-branching/$} (C {blocks} {ctx})))'),
-    extra=['flag', 'blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'Blob.toNoun_inj_iff'],
+    extra=['flag', 'blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_dox', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'Blob.toNoun_inj_iff'],
     pre=['obtain ⟨par, body, fin⟩ := b; cases changed <;> rcases fin with ⟨s, ⟨za, zt⟩, ⟨oa, ot⟩⟩ | ⟨l, r, ⟨za, zt⟩, ⟨oa, ot⟩⟩ | ⟨s, ⟨za, zt⟩, ⟨oa, ot⟩⟩ | ⟨s, ⟨za, zt⟩, ⟨oa, ot⟩⟩ | ⟨⟨a, t⟩⟩ | _ | _ | _ | _ | _ | _ | _ <;> (try simp only [Option.some.injEq] at he) <;> first | (subst he; skip) | (rcases rub2_cases he with ⟨rfl, rfl, nz, hz, no, ho, ⟨rfl, rfl⟩ | ⟨hne, rfl⟩⟩ <;> clear he)'],
     alts=['(link_rw (weldP_link lib) (weld_poles))', '(link_rw (putBlob_link lib) (blob_fin))'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
@@ -111,7 +111,7 @@
               vars=[('o', '@uwoo'), ('onew', '@uwoo'), ('bnew', 'blob'), ('segs', '(list (list pole))'), ('new', '(map @uwoo blob)'), ('saw', '(set @uwoo)'),
                     ('blocks', '(map @uwoo blob)'), ('rev', '(jar @uwoo @uwoo)'), ('topo', '(list @uwoo)')],
               subj='C {fol} (C {segs} (C {bnew} (C {onew} (C {row:s5/remove-hops/$/^0/$} (C (C {o} (C {new} {saw})) (C {row:s5/remove-hops/$} (C (C {blocks} (C {rev} {topo})) {ctx})))))))'),
-    extra=['blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk',
+    extra=['blob_open', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_dox', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk',
            'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'listNoun_eq_one', 'one_eq_listNoun', 'getJaO_link', 'SkaModel.Opt.getJa', 'zing_cons_link'],
     alts=['(link_rw (putBlob_link lib) (blob_fin))'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
@@ -160,7 +160,9 @@
          'have h_syg := fun (l : List Nat) (B gul : Noun) (tr : Trace) => (show minkR lib gul tr (C {row:s15/sy/$} (C (listNoun A l) (C B Pill.layer2))) {row:s15/sy/$} = some (Tone.zero (HoonSet.toNoun (syL l))) from syGate_link lib l B gul tr)',
          'have h_syc := fun (o : Nat) (l : List Nat) (B gul : Noun) (tr : Trace) => (show minkR lib gul tr (C {row:s15/sy/$} (C (C (A o) (listNoun A l)) (C B Pill.layer2))) {row:s15/sy/$} = some (Tone.zero (HoonSet.toNoun (syL (o :: l)))) from syGate_link lib (o :: l) B gul tr)'],
     alts=['(rw [h_sya])', '(rw [h_syg])', '(rw [h_syc])', '(link_rw (skim_link lib (pn := A) (p := fun o => (HoonMap.get b2 o).isSome)) (first | rfl | (intro x hx gul tr; exact hasBy_link lib Blob.toNoun b2 x gul tr)))',
-          '(link_rw (h_ali) (first | assumption))', '(link_rw (h_tri) (first | assumption))', '(link_rw (h_dea) (first | assumption))', '(link_rw (h_mid) (first | assumption))'],
+          '(link_rw (h_ali) (first | assumption))', '(link_rw (h_tri) (first | assumption))',
+          # the formula of `+trim-trace-hints` is a shared constant of the first fact, which has no fold to its name: `erw` sees through it
+          '(erw [h_tri _ _ _ _ h4])', '(link_rw (h_dea) (first | assumption))', '(link_rw (h_mid) (first | assumption))'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)'],
     assume=['(h_mid : ∀ (b : BlM) (r : Bool × BlM), mid b = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/remove-empty-middle/$} (C (HoonMap.toNoun Blob.toNoun b) ctx)) {row:s5/remove-empty-middle/$} = some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))))',
             '(h_ali : ∀ (k : Nat) (b : BlM) (rev : RevM) (topo : List Nat) (r : Bool × BlM), ali k b rev topo = some r → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s5/alias/$} (C (C (A k) (C (HoonMap.toNoun Blob.toNoun b) (C (HoonMap.toNoun (listNoun A) rev) (listNoun A topo)))) ctx)) {row:s5/alias/$} = some (Tone.zero (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2))))',

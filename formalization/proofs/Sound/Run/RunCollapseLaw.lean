@@ -608,10 +608,10 @@ theorem RunS_front_bom {s : GenSf TM} (w : World σ) (t : Nat) (K : List Pole) (
   | none => rfl
   | some m2 =>
     obtain ⟨tn, m3, hk, htn⟩ := hK m2 hf
-    simp only [runOps_append, hk, Option.bind_some]
+    simp only [runOps_append _ _ K (body := []) rfl, hk, Option.bind_some]
     rcases htn with rfl | rfl
     · rfl
-    · simp [runOps, finStep, runCont]
+    · simp [runOps_nil, finStep, runCont]
 
 /-- After the request "`r` holds `v`" and requests that do not name `r`, the register `r` holds `v`. -/
 theorem fills_this_holds (m : Regs) (o r : Nat) (v : Noun) (f : Form) (rest : List Req) (m2 : Regs)
@@ -712,7 +712,11 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
     fun q hq x hx hx' => ((hW.frames q hq).2 x hx).2 _ List.mem_cons_self (hsub x hx')
   have hent : entries (A n) (⟨⟨Need.this r, lok⟩, ents⟩ : Lazy LS) whole =
       entries (A n) (⟨⟨Need.lax g0 r hh t, lok⟩, ents⟩ : Lazy LS) whole := rfl
-  refine RunS_prep (s' := ⟨g3, s.soft, s.sofp⟩) hok (Stable.true _) _ hU rfl rfl
+  refine RunS_prep (s' := ⟨g3, s.soft, s.sofp⟩) hok (Stable.true _) _ (fun x => by
+      show endsPlain (if x = th then _ else []) = true
+      split
+      · exact PlainOps.ends fun p hp => laxWholeOps_plain _ _ _ _ _ p (List.mem_of_mem_tail hp)
+      · rfl) hU rfl rfl
     (fun k _ => by show HoonMap.get g3.cond k = _; rw [hp.rest]) (fun x e he => ?_) th hG.th_blk hso w _ _ ?_ ?_ ?_ ?_
   · show (if x = th then _ else []) = ([] : List Pole)
     rw [ite_eq_right (fun e' => by rw [e', hso] at he; cases he)]
@@ -1028,7 +1032,7 @@ theorem collapse_crash {s s3 s' : GenSf TM} {ned0 : Need} {lok : LS} {ents : Lis
         rcases hrn with h | h
         · have := h1.1; omega
         · exact h1.2 _ List.mem_cons_self (mem_lazyRegs.2 (Or.inl h))
-    have sem := hwk.sem s3.g.bo hno w.O gul w.st w.trace m2 m2 (Agree.refl _ _) hP
+    have sem := (hwk.sem s3.g.bo hno).2 w.O gul w.st w.trace m2 m2 (Agree.refl _ _) hP
     split at sem
     · obtain ⟨m3, hk⟩ := sem
       exact ⟨_, m3, hk, Or.inl rfl⟩

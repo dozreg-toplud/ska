@@ -132,8 +132,13 @@ theorem sweepMember_over (T : Drv.Tab) (scc : List Bell) (must keep : Bool) (top
   cases T.inl b with
   | none => rfl
   | some nm =>
-    simp only [Option.bind_some, Option.map_map]
-    rfl
+    simp only [Option.bind_some]
+    show (Drv.mineOf C b).bind _ = Option.map _ (Option.map _ ((Drv.mineOf C b).bind _))
+    cases Drv.mineOf C b with
+    | none => rfl
+    | some r =>
+      simp only [Option.bind_some, Option.map_map]
+      rfl
 
 /-- The model's member step at `%done`, at the cache `over run C`, is the restated function. -/
 theorem doneMember_over (T : Drv.Tab) (scc : List Bell) (keep : Bool) (b : Bell) (C : Drv.Cache)
@@ -144,12 +149,17 @@ theorem doneMember_over (T : Drv.Tab) (scc : List Bell) (keep : Bool) (b : Bell)
   cases T.inl b with
   | none => rfl
   | some nm =>
-    simp only [Option.bind_some, Option.map_map]
-    rfl
+    simp only [Option.bind_some]
+    show (Drv.mineOf C b).bind _ = Option.map _ (Option.map _ ((Drv.mineOf C b).bind _))
+    cases Drv.mineOf C b with
+    | none => rfl
+    | some r =>
+      simp only [Option.bind_some, Option.map_map]
+      rfl
 
-/-- One member of the `%may` sweep (`Drv.mayOne`). -/
+/-- One member of a `%may` sweep (`Drv.mayOne`): the first part of the state is `top`, `map-local` is empty. -/
 def mayOneE (T : Drv.Tab) (scc : List Bell) (C : Drv.Cache) (x : ESw) (b : Bell) : Option ESw :=
-  (sweepS T scc false false [] b C x).map fun r => r.2
+  (sweepS T scc false false x.1 b C ([], x.2)).map fun r => (Drv.put x.1 b (Drv.mayPut x.1 b r.1.need), r.2.2)
 
 /-- One member of a `%must` sweep (`Drv.sweepOne`). -/
 def sweepOneE (T : Drv.Tab) (scc : List Bell) (top : Drv.Tbl NeedOrd) (C : Drv.Cache) (x : Drv.Tick × ESw)
@@ -192,7 +202,7 @@ def sccE (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (C : Drv.Cache) :
     Option (Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd) :=
   if Drv.alone T scc then finalE T scc false C ([], [])
   else
-    (order.foldlM (mayOneE T scc C) ([], [])).bind fun m =>
+    ((order ++ order).foldlM (mayOneE T scc C) ([], [])).bind fun m =>
       (sweepLoopE T scc order m.1 C fuel ⟨false, 0, 0, [], []⟩ ([], m.2)).bind fun x => finalE T scc true C x
 
 /-- **The cache behind the compile of a class**: the outer cache with the sure needs of the run and the straights
@@ -311,7 +321,7 @@ theorem compileScc_restated (T : Drv.Tab) (fuel : Nat) (scc order : List Bell) (
     exact final_restated T scc false C [] [] log
   · rw [ite_eq_right ha, ite_eq_right ha]
     refine map_sim_bind (er := erSw) (emb := embSw C)
-      (foldlM_sim erSw (embSw C) order (fun b _ x y hxy => mayOne_restated T scc C x y b hxy) ([], C, log) ([], [])
+      (foldlM_sim erSw (embSw C) (order ++ order) (fun b _ x y hxy => mayOne_restated T scc C x y b hxy) ([], C, log) ([], [])
         rfl) ?_
     intro m m' hm
     have e1 : m.1 = m'.1 := congrArg (·.1) hm
@@ -353,7 +363,7 @@ theorem over_le {C C' : Drv.Cache} (h : CacheLe X C C') (run : Drv.Tbl NeedOrd) 
     CacheLe X (over run C) (over run C') :=
   ⟨h.1, fun b hb => by
     show Drv.get (run ++ C'.sure) b = Drv.get (run ++ C.sure) b
-    rw [Total.get_append, Total.get_append, h.2 b hb]⟩
+    rw [Total.get_append, Total.get_append, h.2.1 b hb], h.2.2⟩
 
 theorem sweepS_mono (hsub : ∀ b ∈ scc, b ∈ X) {must keep : Bool} {top : Drv.Tbl NeedOrd} {b : Bell}
     (hb : b ∈ scc) : MonoK (CacheLe X) (fun C x => sweepS T scc must keep top b C x) := by
@@ -376,8 +386,14 @@ theorem doneS_mono (hsub : ∀ b ∈ scc, b ∈ X) {keep : Bool} {b : Bell} (hb 
   rfl
 
 theorem mayOneE_mono (hsub : ∀ b ∈ scc, b ∈ X) {b : Bell} (hb : b ∈ scc) :
-    MonoK (CacheLe X) (fun C x => mayOneE T scc C x b) :=
-  monoK_map (sweepS_mono hsub hb) _
+    MonoK (CacheLe X) (fun C x => mayOneE T scc C x b) := by
+  intro C C' hl x r h
+  have h' : (sweepS T scc false false x.1 b C ([], x.2)).map
+      (fun r => (Drv.put x.1 b (Drv.mayPut x.1 b r.1.need), r.2.2)) = some r := h
+  obtain ⟨r0, h0, rfl⟩ := Option.map_eq_some_iff.mp h'
+  show (sweepS T scc false false x.1 b C' ([], x.2)).map _ = _
+  rw [show sweepS T scc false false x.1 b C' ([], x.2) = some r0 from sweepS_mono hsub hb C C' hl ([], x.2) r0 h0]
+  rfl
 
 theorem sweepOneE_mono (hsub : ∀ b ∈ scc, b ∈ X) {top : Drv.Tbl NeedOrd} {b : Bell} (hb : b ∈ scc) :
     MonoK (CacheLe X) (fun C x => sweepOneE T scc top C x b) := by
@@ -431,7 +447,7 @@ end ClassGrow
 
 /-! ## The restated compile of the class against `Dem.miss` -/
 
-/-- The need of a bell in a cache (`need.u.s` of `+callee-compiled`, Hoon 4679). -/
+/-- The need of a bell in a cache (`need.u.s` of `+callee-compiled`, Hoon 5406). -/
 def needN (e : Drv.Cache) (k : Bell) : Option NeedOrd := (Drv.get e.nary k).map (·.need)
 
 theorem all_false_of_none {c : Drv.Cache} {l : List Bell} (hl : l ≠ [])

@@ -3,8 +3,8 @@
 This page continues sections 5 and 6 of [`Top/README.md`](../Top/README.md). That sketch states the contract of
 a bell, names the five steps from the formula to the optimized straight, and says how the backward direction
 follows from the forward one. Here are the points that the sketch passes over. The subdirectories follow the
-Hoon: `Analysis`, `Run`, `Compile` (the forward direction), `Backward`, `Optimizer`, `Interpreter`. `Run` has
-a page of its own, [`Run/README.md`](Run/README.md).
+Hoon: `Analysis`, `Rets`, `Run`, `Compile` (the forward direction), `Backward`, `Optimizer`, `Interpreter`.
+`Run` has a page of its own, [`Run/README.md`](Run/README.md).
 
 ## 1. What is proved
 
@@ -26,11 +26,21 @@ a page of its own, [`Run/README.md`](Run/README.md).
    answer of `+mink`, and the code returns, then `+mink` returns a tone that agrees. The interpreter is then
    its own oracle. It is right about a call because the straight of the callee satisfies the same contract
    at a smaller fuel.
-2. **The needs must hold.** A straight was compiled against the needs of its callees: a call op passes the
-   parts of the subject that the callee's need names. So the contract is stated against a table of needs, and
-   "what is compiled holds" (line 10176) lets an old straight keep its contract over every later poke. The
-   invariant of the state says that every entry of `nary.cache` and `mono.cache` satisfies the contract. A
-   poke answers with such an entry or with one that it has just made.
+2. **The needs and the shapes must hold.** A straight was compiled against the needs of its callees: a call
+   op passes the parts of the subject that the callee's need names. It was also compiled against the shapes
+   in which its callees return their products (`+callee-rets`). Where such a shape has a pair, the call op
+   receives the first part and the `%rtl` ops behind it receive the others, and `+eval-blob` takes the
+   callee's product apart by the entry of `rets.cache` that it finds at that moment. So the contract is
+   stated against a table of needs and a table of shapes. "What is compiled holds" (line 11143) lets an old
+   straight keep its contract over every later poke, and the table of shapes only grows over the pokes that
+   the interpreter sends. An entry of `rets.cache` is also true: every product of its bell has the pairs of
+   the shape, so taking the product apart does not crash. A shape has a pair only where the product is a
+   pair on every path that returns and the function makes the pair itself on one of them, by a cons, by an
+   edit or by a callee that returns in parts (`+form-of`). For example the product of `[[0 2] [0 3]]` is
+   returned in two registers, and the product of `[0 3]` in one, also where the bell knows a cell there.
+   That an entry is true follows from point 4 by an induction on the fuel of `+mink`. The invariant of the
+   state says that every entry of `nary.cache` and `mono.cache` satisfies the contract. A poke answers with
+   such an entry or with one that it has just made.
 3. **Calls by subject get one step more.** Where the shape of a function is wider than its code wants,
    `+coerce-soft` makes the entry try the parts of its arguments. Where an argument is not a cell, the entry
    makes the function's subject of the registers it was entered with (`+soft-cons`) and calls the function's
@@ -62,9 +72,16 @@ a page of its own, [`Run/README.md`](Run/README.md).
    `+run` side by side. The constant of `+mean-konst` is the product of the trap's arm.
 8. **Each step of `finish` has a law.** The law says that the code after the step, started from registers,
    does what the code before the step does. After `+coerce-lazy` the registers hold the parts of the subject
-   by the final need. After `+bake-need` and the `%imm` loads a baked register holds the data of the sock.
-   `+soft-done` changes nothing that a run can see. After `+coerce-soft` the straight either passes its tries
-   or does nothing but the call of point 3. `+to-straight` with `+chase` is one renaming of registers.
+   by the final need. A noun that the code wants whole and in parts, and that every call site makes anew,
+   comes in its parts with no register for the whole (`+held-out`). Where the code wants such a noun whole,
+   `+whole-pre` conses it in front of that code, and the consed register holds the noun that the caller took
+   apart. The law holds whatever the call sites do, because a call site meets this shape as it meets any
+   other. After `+bake-need` and the `%imm` loads a baked register holds the data of the sock. `+soft-done`
+   changes nothing that a run can see. After `+coerce-soft` the straight either passes its tries or does
+   nothing but the call of point 3. Where the function returns its product in parts, `+soft-back` makes
+   that call a call and not a jump, takes the product apart by `+conv` and returns the parts. `+conv` finds
+   the pairs because the product is a product of the same bell. `+to-straight` with `+chase` is one renaming
+   of registers.
 9. **A rebuilt subject is as good as the original.** `+soft-cons` makes the subject of a callee from the
    registers of its need, and puts what the callee's bell knows where the need has nothing. So the proof
    needs this: two subjects that fit a bell and agree at its need give the same tone of `+mink` at the same
@@ -83,7 +100,8 @@ a page of its own, [`Run/README.md`](Run/README.md).
     read of a register finds a value and no op that `+remove-dead-code` may drop crashes. For example a `%hed`
     finds a cell because a `%cel` of its register stands in front. These are facts about the output of
     `+run`, carried through `finish`. `+trim-trace-hints` asks nothing: it pairs the pushes and the pops of
-    the trace by a stack along its own walk, and returns its input where they do not pair.
+    the trace by a stack along its own walk, and returns its input where they do not pair. The passes leave every `%rtl` right
+    behind its call, which is where `+eval-blob` looks for it.
 12. **The interpreter.** `+eval-top` with `L` levels of calls is an oracle that is right below `L / 2` fuel. Two
     levels go for one unit of fuel because of point 3. A `%nok` on an atom formula crashes on both sides, a
     formula under `%bare` goes to `+mink`, and any other formula is answered by a `%full` poke, whose code
@@ -98,15 +116,16 @@ a page of its own, [`Run/README.md`](Run/README.md).
 |---|---|
 | the contract, and point 1 to 3 | `Interpreter/Contract.lean`, `Interpreter/NokBare.lean` |
 | point 12 | `Interpreter/Theorems.lean` (the induction on the levels), `Interpreter/Statements.lean` |
+| the shapes of point 2 | `Rets/RetsSound.lean` (an entry is true), `Rets/FormSound.lean` (`+form-of`), `Compile/FinRetsPoke.lean` (the pokes keep it) |
 | point 4 | `proofs/Model/Ska/NommSem.lean` (`Annot`), `Analysis/NommAgree.lean` |
 | point 5 | `Analysis/FolLoop*.lean`, `Conv*.lean`, `Know*.lean`, `Strict*.lean`, `PokeConv.lean`, `PokeBake.lean` (the invariant of `long-ska`) |
 | point 6 | `Compile/FinQRetInv.lean` (its head has the example), `FinAnnotS.lean` |
 | that the analysis ends (read by `proofs/Total`) | the head of `Analysis/AnaEnds.lean` |
 | the law of `+run` | `Run/`, with its own page |
 | point 7 | `Compile/FinEnv*.lean`, `FinShape*.lean`, `FinMeanKonst.lean` |
-| point 8 | `Compile/Fin.lean` and `FinOpen.lean` (the laws), `FinCo*.lean`, `FinBake.lean`, `FinSoft*.lean`, `FinStraight.lean` |
+| point 8 | `Compile/Fin.lean` and `FinOpen.lean` (the laws), `FinCo*.lean`, `FinWhole.lean` (the conses of `+whole-pre`), `FinBake.lean`, `FinSoft*.lean`, `FinStraight.lean` |
 | point 9 | `Compile/FinDet*.lean`, `FinNeedDetMJ.lean` |
 | the forward half of the contract for a cache entry | `Compile/Fwd*.lean` |
 | point 10 | `Backward/BwdLift.lean`, `BwdLiftTop.lean`, `BwdLib.lean`. The statements for a cache entry are in `BwdToneCode.lean` |
-| point 11 | `Optimizer/Opt.lean` (what each pass assumes and keeps), `GuardDriver.lean`, `Entry*.lean`, one group of `Opt*.lean` for each pass |
+| point 11 | `Optimizer/Opt.lean` (what each pass assumes and keeps), `GuardDriver.lean`, `Entry*.lean`, one group of `Opt*.lean` for each pass, `OptRets.lean` (the `%rtl` ops) |
 | the invariant of the state (point 2) | `Compile/FinSoundJoint.lean`, `Backward/BwdInvJ.lean` |

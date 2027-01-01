@@ -12,7 +12,7 @@ import proofs.Link.Analysis.AnaRestNew
       ?=(^ (cole-match c ?~(d=(dat c) & seek.u.d) core.regs arms.regs hot))
   ==
 ```
-(Hoon 1918 to 1923).  The gate leaf `JetLinkAt jt` of the call of `+bake-graph` (`AnaRest.lean`) says that the gate
+(Hoon 2097 to 2102).  The gate leaf `JetLinkAt jt` of the call of `+bake-graph` (`AnaRest.lean`) says that the gate
 slammed on a bell with a tidy code requirement is the loobean of `jt`.  The model's gate `Total.jetX` has no crash
 channel (it answers "no" where `+cole-match` would crash in `+huge:so`), so the leaf holds only where the model's
 `coleMatch` returns; that is proved from the invariant of the state (`AnaBakeSide.lean`).
@@ -44,12 +44,12 @@ open Formalization.SkaModel.Glue (libP)
 /-! ## `+cole-match` at the pill's core -/
 
 /-- The arm `+cole-match` of the core `ana`. -/
-noncomputable def cmArm : Noun := (slot? 0x57dc ana).getD (A 0)
+noncomputable def cmArm : Noun := (slot? 0x15f74 ana).getD (A 0)
 
 /-- The bunt of the sample of `+cole-match`. -/
 def cmBunt : Noun := C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (C (A 0) (C (A 0) (A 0))))
 
-theorem ana_cmArm : slot? 0x57dc ana = some cmArm := by kernel_rfl
+theorem ana_cmArm : slot? 0x15f74 ana = some cmArm := by kernel_rfl
 
 /-- The arm is the gate with the battery `Gen.ColeUpdate.formula3` of the generated table, under its `~%`. -/
 theorem cmArm_eq : cmArm = C (A 7) (C (C (A 8) (C (C (A 1) cmBunt) (C (C (A 1) Gen.ColeUpdate.formula3) (C (A 0) (A 1)))))

@@ -17,7 +17,8 @@ every state of a given return, with no (SOFT-RET).  That is this file:
 * `finalOne_stat`, `finalFold_stat`, `final_stat`: the final pass keeps a `map-local` of strictly normal shapes
   and the `nary.cache`; its straights have strictly normal needs (`Total.memberDone_snorm`) and cover the SCC;
 * `sweeps_stat`: the state that the sweeps hand to the final pass has a `map-local` of strictly normal shapes and
-  the `nary.cache` of the start (`Total.maySweep_ret`, `Total.sweepLoop_inv`, read at the given return);
+  the `nary.cache` of the start (`Total.mayFold_at`, `Total.sweepLoop_at`: at the given return, with no premise
+  that a compile returns);
 * `compileScc_stat`: `nary.cache` behind `+compile-scc-in` keeps strictly normal needs, keeps its bells and has
   the members of the SCC;
 
@@ -51,10 +52,10 @@ abbrev MlN (ml : Tbl NeedOrd) : Prop := ∀ k n, get ml k = some n → Total.SNo
 /-- **The statics of one compile by arguments of the driver**, at the state `scc ml c` and the member `b`: the
 members of the SCC are bells of the table that `+inlined` answers ((T-MEMBER)), the callees asked outside the SCC
 are in the `nary.cache` of the start of the SCC with strictly normal needs ((ORDER)), `map-local` holds strictly
-normal shapes, and `nary.cache` is that of the start of the SCC. -/
+normal shapes, `nary.cache` is that of the start of the SCC, and `rets.cache` covers the members (`RetsCover`). -/
 def DrvAt (T : Tab) (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) : Prop :=
   ∃ (order : List Bell) (c0 : Cache), Total.Members T order ∧ Total.OrderOK T scc order c0.nary ∧ b ∈ order ∧
-    MlN ml ∧ c.nary = c0.nary
+    MlN ml ∧ c.nary = c0.nary ∧ RetsCover T c order
 
 /-! ## The final pass -/
 
@@ -64,9 +65,10 @@ theorem finalOne_stat {T : Tab} {scc : List Bell} {keep : Bool} {x x' : FinSt} {
   unfold finalOne at h
   simp only [Option.map_eq_some_iff] at h
   obtain ⟨⟨o, ml', c'⟩, hd, rfl⟩ := h
-  unfold doneMember at hd
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at hd
-  obtain ⟨nm, hinl, o', hm, rfl, rfl, rfl⟩ := hd
+  obtain ⟨nm, mi, o', hinl, -, hm, he⟩ := doneMember_some.mp hd
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨ho, rfl, rfl⟩ := he
+  subst o
   have hn := Total.memberDone_snorm hm (fun p hp => hml b p hp)
   refine ⟨fun k n hk => ?_, rfl, o'.str, rfl, hn⟩
   change get (put x.1 b o'.str.need) k = some n at hk
@@ -129,20 +131,23 @@ theorem final_stat {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd} 
 and the `nary.cache` of the start. -/
 theorem sweeps_stat {T : Tab} {scc order : List Bell} (ht : Total.TabOK T) (hm : Total.Members T order)
     {c : Cache} (ho : Total.OrderOK T scc order c.nary) {log : List Ev} {m : SwSt} {fuel : Nat} {x : SwSt}
-    (hmay : order.foldlM (mayOne T scc) ([], c, log) = some m)
+    (hmay : (order ++ order).foldlM (mayOne T scc) ([], c, log) = some m)
     (hx : sweepLoop T scc order m.1 fuel ⟨false, 0, 0, [], []⟩ ([], m.2.1, m.2.2) = some x) :
     MlN x.1 ∧ x.2.1.nary = c.nary := by
-  obtain ⟨m', hmay', hmn, hmc⟩ := Total.maySweep_ret ht hm ho order (fun _ h => h) ([], c, log)
-    (fun _ _ h => by cases h) rfl
-  rw [hmay] at hmay'
-  cases hmay'
-  have ho' : Total.OrderOK T scc order m.2.1.nary := by rw [hmc]; exact ho
-  have hret : Total.MemberRet T scc order m.1 m.2.1 :=
-    Total.memberRet_of ht hm ho' (fun k n h => Total.snormO_normO n (hmn k n h))
-  have hinv : Total.SwInv m.2.1 ((⟨false, 0, 0, [], []⟩ : Tick), (([], m.2.1, m.2.2) : SwSt)) :=
-    ⟨(fun _ _ h => by cases h), Nat.le_refl 0, (fun _ _ h => by cases h), rfl⟩
-  obtain ⟨hxn, hxc⟩ := Total.sweepLoop_inv hret fuel _ _ x hinv hx
-  exact ⟨hxn, by rw [hxc, hmc]⟩
+  have hmc : m.2.1.nary = c.nary := Total.mayFold_at (order ++ order) ([], c, log) m hmay
+  obtain ⟨hxn, hxc⟩ := Total.sweepLoop_at fuel _ ([], m.2.1, m.2.2) x (fun _ _ h => by cases h) hx
+  exact ⟨hxn, hxc.trans hmc⟩
+
+/-- The sweeps do not write `rets.cache`. -/
+theorem sweeps_rets {T : Tab} {scc order : List Bell} {c : Cache} {log : List Ev} {m : SwSt} {fuel : Nat} {x : SwSt}
+    (hmay : (order ++ order).foldlM (mayOne T scc) ([], c, log) = some m)
+    (hx : sweepLoop T scc order m.1 fuel ⟨false, 0, 0, [], []⟩ ([], m.2.1, m.2.2) = some x) :
+    x.2.1.rets = c.rets := by
+  have e1 : x.2.1.rets = m.2.1.rets := sweepLoop_rets fuel _ ([], m.2.1, m.2.2) x hx
+  have e2 : m.2.1.rets = c.rets :=
+    foldlM_keep (mayOne T scc) (fun s : SwSt => s.2.1.rets) (fun _ _ _ h => mayOne_rets h) (order ++ order)
+      ([], c, log) m hmay
+  exact e1.trans e2
 
 /-! ## One SCC, the list -/
 
@@ -190,12 +195,20 @@ theorem compileScc_stat {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cach
       exact key true x.1 x.2.1 x.2.2 hxn hxc hf
 
 /-- **What the folds take of a list of SCCs** beside `Total.TabOK T`: (T-MEMBER) of every SCC, (L-ORDER) of the list
-from the bells of the cache, and strictly normal needs in the cache.  They are the premises of `Total.compileAll_ret'`
-without (L-SAME) and (SOFT-RET). -/
+from the bells of the cache, strictly normal needs in the cache, and the cover of `rets.cache` (`RetsCover`: an entry
+for every member of every SCC of the list and for every callee of a member's inlined nomm; `member` and `+lay-of`
+of the sweeps read it, and `+compile-scc-in` does not write it, `compileScc_rets`).  They are the premises of
+`Total.compileAll_ret'` without (L-SAME) and (SOFT-RET). -/
 structure ListStat (T : Tab) (l : List (List Bell × List Bell)) (c : Cache) : Prop where
   mem : ∀ so, so ∈ l → Total.Members T so.2
   ord : Total.ListOrder T l (fun k => (get c.nary k).isSome = true)
   nary : Total.NaryOK c.nary
+  rets : ∀ so, so ∈ l → RetsCover T c so.2
+
+/-- The cover of `rets.cache` of the first SCC of the list. -/
+theorem ListStat.cover {T : Tab} {scc order : List Bell} {l : List (List Bell × List Bell)} {c : Cache}
+    (h : ListStat T ((scc, order) :: l) c) : RetsCover T c order :=
+  h.rets (scc, order) List.mem_cons_self
 
 /-- (ORDER) of the first SCC of the list. -/
 theorem ListStat.order {T : Tab} {scc order : List Bell} {l : List (List Bell × List Bell)} {c : Cache}
@@ -211,7 +224,8 @@ theorem ListStat.tail {T : Tab} {fuel : Nat} {scc order : List Bell} {l : List (
     (h : ListStat T ((scc, order) :: l) c) (hc : compileScc T fuel scc order c log = some (fin, c', log')) :
     ListStat T l c' := by
   obtain ⟨p1, p2⟩ := compileScc_stat ht (h.mem _ List.mem_cons_self) h.order h.nary hc
-  exact ⟨fun so hso => h.mem so (List.mem_cons_of_mem _ hso), Total.ListOrder.mono l p2 h.ord.2, p1⟩
+  exact ⟨fun so hso => h.mem so (List.mem_cons_of_mem _ hso), Total.ListOrder.mono l p2 h.ord.2, p1,
+    fun so hso => (h.rets so (List.mem_cons_of_mem _ hso)).of_rets (compileScc_rets hc)⟩
 
 theorem listOrder_left {T : Tab} : ∀ (l1 l2 : List (List Bell × List Bell)) (P : Bell → Prop),
     Total.ListOrder T (l1 ++ l2) P → Total.ListOrder T l1 P
@@ -221,7 +235,8 @@ theorem listOrder_left {T : Tab} : ∀ (l1 l2 : List (List Bell × List Bell)) (
 /-- The statics of a front part of the list. -/
 theorem ListStat.left {T : Tab} {l l' : List (List Bell × List Bell)} {c : Cache} (h : ListStat T (l ++ l') c) :
     ListStat T l c :=
-  ⟨fun so hso => h.mem so (List.mem_append_left _ hso), listOrder_left l l' _ h.ord, h.nary⟩
+  ⟨fun so hso => h.mem so (List.mem_append_left _ hso), listOrder_left l l' _ h.ord, h.nary,
+    fun so hso => h.rets so (List.mem_append_left _ hso)⟩
 
 /-- The statics of the rest of the list behind a run of the driver on a front part of it. -/
 theorem ListStat.run {T : Tab} (ht : Total.TabOK T) {fuel : Nat} : ∀ {l l' : List (List Bell × List Bell)}

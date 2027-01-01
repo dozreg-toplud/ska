@@ -11,10 +11,10 @@ The state of the model (`StX M H`) is wider than the pill's `state-0` in two pla
 in none of them; the frame bridge (`FrBridge (StX M H) OkX`) reads only such states, and puts only such states
 back.  One line per clause on why the frame needs it:
 
-* `new`: the stored registrations have `new = ~`.  The Hoon stores `root`, `core`, `batt`, `arms` (1988 to 1994,
+* `new`: the stored registrations have `new = ~`.  The Hoon stores `root`, `core`, `batt`, `arms` (2169 to 2175,
   10142 to 10148) and hands `new.regs` to its caller: `jets.long-ska` has no slot for it.
 * `coleIn`: a bell with a ring has code.  `back.cole` is no part of the model's state; the frame writes it as the
-  inverse jug of `call.cole`.  `+cole-put` (Hoon 1442 to 1445) ADDS the bell under its ring and never removes it
+  inverse jug of `call.cole`.  `+cole-put` (Hoon 1445 to 1448) ADDS the bell under its ring and never removes it
   from another, so `back` is the inverse jug only while no bell is given a ring twice: `+ska-cole-update` (1409)
   runs on the bells of the new code (each once), `+ska-cole-restore` (1448) empties `call` and `back` and runs it
   on the bells of `code`.  A bell with a ring and no code could get code and a second ring from a later `%full`.

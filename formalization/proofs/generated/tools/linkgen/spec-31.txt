@@ -64,7 +64,7 @@
 's6/comp/$/laze-copy/$/^1/$': dict(model='lazeMergeEnt', call='lazeMergeEnt sofs index e', partial=True, recursive=False,
     imports=['proofs.Link.Run.LazeCopyEq', 'proofs.Link.Run.Gates'],
     extra=['lazeMergeEnt', 'sofsHas_decide', 'wayNoun_eq_iff', 'entIndex_get', 'getBy_link', 'hasIn_link', 'uniIn_link', 'unitNoun'],
-    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 14334 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     # the lookup `(~(get by index) o.e)` is split at the model's `lastE` before the test `?~ m` (else the split of
     # the test leaves `A 0 = match lastE ..` and `link_norm` at * reaches max recursion)
     alts=['(cases hlm : lastE index e.o <;> simp only [hlm] at he ⊢)'],
@@ -77,7 +77,7 @@
 's6/comp/$/laze-copy/$/^3/$': dict(model='lazeSkipEnt', call='lazeSkipEnt sofs seen e', recursive=False,
     imports=['proofs.Link.Run.LazeCopyEq'],
     extra=['lazeSkipEnt', 'sofsHas_decide', 'silt_has_any', 'hasIn_link'],
-    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 14334 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     trap=dict(of='s6/comp/$/laze-copy/$', name='skip', rec=False, res='?', vars=[('e', 'laze-ent'), ('seen', 'ent-seen')],
               subj='C {fol} (C {e} (C {seen} (C mg (C ix (C {row:s6/comp/$/laze-copy/$} (C (C fs sc) {ctx}))))))')),
 # THE ARM `+laze-copy`: four folds (the `turn` of the pairs of `index`, inlined; the `turn` of `merged` by the gate
@@ -89,7 +89,7 @@
     extra=['lazeCopy', 'entIndex_eq', 'maltEntIndex_link', 'malt_link', 'silt_link', 'nil_eq_listNoun_any', 'listNoun_eq_nil_any', 'uniIn_link', 'Tr.pairNoun', 'List.map_map', 'Function.comp_def', 'lazeSkipEnt'],
     # the model's `mapM` of the merge read off `he` once both tests have split (the premise `hr` of `turnM_link`)
     alts=['(simp [*] at he; obtain ⟨merged, hm, rfl⟩ := he)'],
-    hyps=['(sofs : S)', '(hlsofs : slot? 7167 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
+    hyps=['(sofs : S)', '(hlsofs : slot? 14334 ctx = some (HoonSet.toNoun sofs))', '(hl2 : slot? 1048575 ctx = some Pill.layer2)'],
     fold=[dict(thm='turnT_link', item=('e', 'laze-ent'), res='ent-pair', step='(e.o, e)'),
           dict(thm='turnM_link', gate='s6/comp/$/laze-copy/$/^1/$', item='e', args=dict(index='second.ents')),
           dict(thm='turnT_link', item=('e', 'laze-ent'), res='@uxid', step='e.o'),

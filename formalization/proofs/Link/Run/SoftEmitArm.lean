@@ -74,6 +74,16 @@ instance keepsDrop_softConsE (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) 
     KeepsDrop (softConsM tom ned axe k : CM (TreapMap mugF) (List SoftWalk × List Pole × Nat)) :=
   ⟨fun g r h => (SkaModel.RunSpec.KeepsCD.softConsM tom ned axe k g r.1 r.2 h).2⟩
 
+instance keepsDrop_retsRegs (ret : Rets) : KeepsDrop (retsRegs ret : CM (TreapMap mugF) (List Nat)) :=
+  ⟨fun g r h => (SkaModel.RunSpec.KeepsCD.retsRegs ret g r.1 r.2 h).2⟩
+
+instance keepsDrop_conv (n : Nat) (ret : Rets) (v : List Nat) : KeepsDrop (conv n ret v : CM (TreapMap mugF) (List Pole)) :=
+  ⟨fun g r h => (SkaModel.RunSpec.KeepsCD.conv ret n v g r.1 r.2 h).2⟩
+
+instance keepsDrop_softBack (mine : Rets) (kon : List Pole) (b : Bell) (rin : Option Ring) (rub : Nat) :
+    KeepsDrop (softBack mine kon b rin rub : CM (TreapMap mugF) Nat) :=
+  ⟨fun g r h => (SkaModel.RunSpec.KeepsCD.softBack mine kon b rin rub g r.1 r.2 h).2⟩
+
 theorem se_bind {α β : Type} {m : CM (TreapMap mugF) α} {f : α → CM (TreapMap mugF) β} {g : Gen (TreapMap mugF)}
     {r : β × Gen (TreapMap mugF)} (h : (m >>= f) g = some r) : ∃ a g1, m g = some (a, g1) ∧ f a g1 = some r := by
   obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.1 h
@@ -120,6 +130,25 @@ structure SeCons (s : SoftCall) (tops : List (Nat × Nat × Need)) (g1 : Gen (Tr
   con : softConsM (tops.map fun (q, r, _) => (q, r)).reverse s.ned 1 (softKno s) g1 = some ((wal, kon, rub), g2)
   d2 : g2.drop = false
 
+/-- The two blocks of a call and the block they go on to, the product in the parts of `ret.s`: `opt` receives it from the
+plain version, `mer` are the parameters of the common block, `pv` the parts taken from the one noun of the subject version. -/
+inductive SeCall (s : SoftCall) (rub : Nat) (g2 : Gen (TreapMap mugF)) (pes : Nat) (g : Gen (TreapMap mugF)) : Prop
+  | mk (o0 : Nat) (orest mer pv : List Nat) (movs kov : List Pole) (merge : Nat) (ga gb g3 g4 gc gd : Gen (TreapMap mugF))
+      (ho : retsRegs s.ret g2 = some (o0 :: orest, ga))
+      (hm : retsRegs s.ret ga = some (mer, gb))
+      (hv : movsOf mer s.pros = some movs)
+      (h1 : emit ⟨mer, movs, Termin.hop (jmp0 s.out)⟩ gb = some (merge, g3))
+      (h2 : emir s.plain ⟨[], (match s.key with
+          | some k => Pole.cam s.b (flattenNeed s.ned) o0 k
+          | Option.none => callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) o0) :: rtls orest,
+        Termin.hop ⟨(o0 :: orest).map some, merge⟩⟩ g3 = some ((), g4))
+      (hp : retsRegs s.ret { g4 with re := g4.re + 1 } = some (pv, gc))
+      (hc : conv g4.re s.ret pv gc = some (kov, gd))
+      (h3 : emit ⟨[], (match s.key with
+          | some k => Pole.csm s.b rub g4.re k
+          | Option.none => callOpR s.b s.rin Option.none (some rub) [] g4.re) :: kov,
+        Termin.hop ⟨pv.map some, merge⟩⟩ gd = some (pes, g))
+
 /-- The end of a call and of a tail call, from the block `pes` on. -/
 inductive SeRest (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Nat)
     (wal : List SoftWalk) (kon : List Pole) (pes : Nat) (g : Gen (TreapMap mugF)) (r : Unit × Gen (TreapMap mugF)) : Prop
@@ -137,7 +166,7 @@ inductive SeRest (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat �
       (h6 : emir s.last ⟨[], [], Termin.hop (jmp0 first)⟩ g4 = some r)
 
 /-- **The paths of `+soft-emit`** where it returns in the mode `%run`, the calls in the order of the Hoon. -/
-inductive SeRun (o : Nat) (s : SoftCall) (g : Gen (TreapMap mugF)) (r : Unit × Gen (TreapMap mugF)) : Prop
+inductive SeRun (mine : Rets) (o : Nat) (s : SoftCall) (g : Gen (TreapMap mugF)) (r : Unit × Gen (TreapMap mugF)) : Prop
   | nil (h : s.req = []) (hr : r = ((), g))
   | whole (axs : AxMap) (opsC : List Pole) (tops : List (Nat × Nat × Need)) (g1 : Gen (TreapMap mugF))
       (body : List Pole) (ht : Nat) (F : SeFront s g axs opsC tops g1 body ht) (h0 : softTriesP tops = [])
@@ -146,23 +175,13 @@ inductive SeRun (o : Nat) (s : SoftCall) (g : Gen (TreapMap mugF)) (r : Unit × 
       (body : List Pole) (ht lt : Nat) (t : Nat × Nat × Need) (ts : List (Nat × Nat × Need))
       (wal : List SoftWalk) (kon : List Pole) (rub pes : Nat)
       (F : SeFront s g axs opsC tops g1 body ht) (K : SeCons s tops g1 t ts lt wal kon rub g2) (hk : s.kin = 1)
-      (h1 : emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩ g2 = some (pes, g3))
+      (h1 : softBack mine [] s.b s.rin rub g2 = some (pes, g3))
       (R : SeRest o s (body ++ (opsC ++ softMoves tops)) (t :: ts) ht lt wal kon pes g3 r)
-  | call (axs : AxMap) (opsC : List Pole) (tops : List (Nat × Nat × Need)) (g1 g2 g3 g4 g5 : Gen (TreapMap mugF))
+  | call (axs : AxMap) (opsC : List Pole) (tops : List (Nat × Nat × Need)) (g1 g2 g3 : Gen (TreapMap mugF))
       (body : List Pole) (ht lt : Nat) (t : Nat × Nat × Need) (ts : List (Nat × Nat × Need))
-      (wal : List SoftWalk) (kon : List Pole) (rub merge pes : Nat)
+      (wal : List SoftWalk) (kon : List Pole) (rub pes : Nat)
       (F : SeFront s g axs opsC tops g1 body ht) (K : SeCons s tops g1 t ts lt wal kon rub g2) (hk : s.kin = 0)
-      (h1 : emit ⟨[g2.re + 1 + 1], [Pole.mov (g2.re + 1 + 1) s.pro], Termin.hop (jmp0 s.out)⟩
-        { g2 with re := g2.re + 1 + 1 + 1 } = some (merge, g3))
-      (h2 : emir s.plain ⟨[], [match s.key with
-          | some k => Pole.cam s.b (flattenNeed s.ned) g2.re k
-          | Option.none => callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) g2.re],
-        Termin.hop ⟨[some g2.re], merge⟩⟩ g3 = some ((), g4))
-      (h3 : emit ⟨[], [match s.key with
-          | some k => Pole.csm s.b rub (g2.re + 1) k
-          | Option.none => callOpR s.b s.rin Option.none (some rub) [] (g2.re + 1)],
-        Termin.hop ⟨[some (g2.re + 1)], merge⟩⟩ g4 = some (pes, g5))
-      (R : SeRest o s (body ++ (opsC ++ softMoves tops)) (t :: ts) ht lt wal kon pes g5 r)
+      (C : SeCall s rub g2 pes g3) (R : SeRest o s (body ++ (opsC ++ softMoves tops)) (t :: ts) ht lt wal kon pes g3 r)
   | mean (axs : AxMap) (opsC : List Pole) (tops : List (Nat × Nat × Need))
       (g1 g2 g3 g4 g5 : Gen (TreapMap mugF))
       (body : List Pole) (ht lt : Nat) (t : Nat × Nat × Need) (ts : List (Nat × Nat × Need))
@@ -213,8 +232,8 @@ theorem seRest_open {o : Nat} {s : SoftCall} {ops : List Pole} {tries : List (Na
     obtain ⟨⟨⟩, g4, h5, h⟩ := se_bind h
     exact .free _ fail0 fail first g1 g2 g3 g4 h1 h2 h3 ((congrFun (softTriesLoop_eq fail tries lt) g2).trans h4) h5 h
 
-theorem softEmit_open {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Unit × Gen (TreapMap mugF)}
-    (h : softEmit o s g = some r) (hd : g.drop = false) : SeRun o s g r := by
+theorem softEmit_open {mine : Rets} {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Unit × Gen (TreapMap mugF)}
+    (h : softEmit mine o s g = some r) (hd : g.drop = false) : SeRun mine o s g r := by
   unfold softEmit at h
   split at h
   · rename_i hq; cases h; exact .nil hq rfl
@@ -273,15 +292,23 @@ theorem softEmit_open {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Un
     exact .tail axs opsC tops g1 g2 g6 body ht lt t ts wal kon rub pes F K hk hp R
   split at hp
   · rename_i hk
-    obtain ⟨_, _, e, hp⟩ := se_bind hp
-    cases e
-    obtain ⟨_, _, e, hp⟩ := se_bind hp
-    cases e
-    obtain ⟨_, _, e, hp⟩ := se_bind hp
+    obtain ⟨opt, ga, ho, hp⟩ := se_bind hp
+    obtain ⟨mer, gb, hm, hp⟩ := se_bind hp
+    obtain ⟨⟨o0, orest⟩, gb', e, hp⟩ := se_bind hp
+    cases opt <;> simp only [lest, pure, StateT.pure, reduceCtorEq, Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
+    dsimp only at hp
+    obtain ⟨movs, gb', e, hp⟩ := se_bind hp
+    obtain ⟨movs', hv, e⟩ := Option.map_eq_some_iff.1 e
     cases e
     obtain ⟨merge, g3, h1, hp⟩ := se_bind hp
     obtain ⟨⟨⟩, g4, h2, hp⟩ := se_bind hp
-    exact .call axs opsC tops g1 g2 g3 g4 g6 body ht lt t ts wal kon rub merge pes F K hk h1 h2 hp R
+    obtain ⟨_, _, e, hp⟩ := se_bind hp
+    cases e
+    obtain ⟨pv, gc, hpv, hp⟩ := se_bind hp
+    obtain ⟨kov, gd, hc, hp⟩ := se_bind hp
+    exact .call axs opsC tops g1 g2 g6 body ht lt t ts wal kon rub pes F K hk
+      ⟨_, _, mer, pv, movs, kov, merge, ga, gb, g3, g4, gc, gd, ho, hm, hv, h1, h2, hpv, hc, hp⟩ R
   · cases hp
 
 end Link

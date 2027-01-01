@@ -259,15 +259,15 @@ noncomputable def accLoop (nc : FinMap Bell (VarEntry FinMap)) (M : FinMap Bell 
   | [] => some M
   | L :: Ls => (accStep nc M L).bind fun M' => accLoop nc M' Ls
 
-/-- **The leaf on `+eval-finalized`** (arm `0x57de` of `ana`, 1,066 cells):
+/-- **The leaf on `+eval-finalized`** (arm `0xafbb` of `ana`, 1,066 cells):
 the call `lpEf` (`(eval-finalized b acc)`: the arm pulled from `ana` at axis
-`0x1fffff` of the subject, slammed on `[b acc]` at axes `28`, `29`), on an
+`0x3fffff` of the subject, slammed on `[b acc]` at axes `28`, `29`), on an
 accumulator `M` that holds `b` with the nomm `n` and is well formed (`WF`), where the model's trap
 `efGo` on the flags of `M` returns, returns `[s pure total]`. -/
 def EvalFinAt : Prop :=
   ∀ (M : FinMap Bell Noun) (b : Bell) (n : Nomm) (fb : Noun) (rr : Sock × Bool × Bool) (G0 Y : Noun),
     M.get b = some (C n.toNoun fb) → WF M → efGo (accFt M) b.less n = some rr →
-    slot? 0x1fffff (C G0 (C (C (TKey.enc b) (M.toNoun id)) Y)) = some ana →
+    slot? 0x3fffff (C G0 (C (C (TKey.enc b) (M.toNoun id)) Y)) = some ana →
     nock (C G0 (C (C (TKey.enc b) (M.toNoun id)) Y)) lpEf = some (C rr.1.toNoun (flagNoun rr.2))
 
 /-! ## The subjects of the loop -/
@@ -277,16 +277,16 @@ section Loop
 variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
   (gr : Callgraph FinMap × Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
-  (ncN bakedN vr : Noun)
+  (ncN hlN bakedN vr : Noun)
 
-/-- The subject of `srLoop`: `[sccs [new-code [baked spine]]]` with the
+/-- The subject of `srLoop`: `[sccs [new-code [helds [baked spine]]]]` with the
 noun `q` of `sccs` and `c` of `code.lon`. -/
 noncomputable def lpS (q c : Noun) : Noun :=
-  C q (C ncN (C bakedN (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r c vr)))
+  C q (C ncN (C hlN (C bakedN (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r c vr))))
 
 /-- The trap `scc-loop`: `[lpBat2 [lpTrapBat (lpS q c)]]`. -/
 noncomputable def lpC2 (q c : Noun) : Noun :=
-  C lpBat2 (C lpTrapBat (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c))
+  C lpBat2 (C lpTrapBat (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c))
 
 /-- The noun of `lon` with `code.lon = c`. -/
 noncomputable def lpLon (c : Noun) : Noun :=
@@ -298,7 +298,7 @@ the nomm of `b` in `new-code`. -/
 theorem lp_g1 (nc : FinMap Bell (VarEntry FinMap)) (b : Bell) (e : VarEntry FinMap) (he : nc.get b = some e)
     (s q c : Noun) (M : FinMap Bell Noun) :
     nock (C lpG1 (C (C (TKey.enc b) (M.toNoun id)) (C s
-        (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (nc.toNoun varEntryNoun) bakedN vr q c))))
+        (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (nc.toNoun varEntryNoun) hlN bakedN vr q c))))
       lpG1 = some ((M.put b (C e.nomm.toNoun (C (A 1) (A 1)))).toNoun id) := by
   have hgc : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
     ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
@@ -331,10 +331,10 @@ set_option maxHeartbeats 2000000 in
 theorem lp_g2 (hE : EvalFinAt) (b : Bell) (n : Nomm) (fb : Noun) (rr : Sock × Bool × Bool) (M : FinMap Bell Noun)
     (hb : M.get b = some (C n.toNoun fb)) (hw : WF M) (he : efGo (accFt M) b.less n = some rr) (l1 s q c : Noun) :
     nock (C lpG2 (C (C (TKey.enc b) (M.toNoun id)) (C l1 (C s
-        (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c))))) lpG2 =
+        (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c))))) lpG2 =
       some ((M.put b (C n.toNoun (flagNoun rr.2))).toNoun id) := by
   have hef := hE M b n fb rr lpG2 (C l1 (C s
-      (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c))) hb hw he
+      (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c))) hb hw he
     (by simp [lpC2, lpS, srSp, srS3x, srS0, spAfter, spT0, nock_exec])
   have hget : getF mugF (TKey.enc b) (M.toNoun id) = some (C (A 0) (C n.toNoun fb)) := by
     rw [FinMap.getF_toNoun, hb]; rfl
@@ -343,7 +343,7 @@ theorem lp_g2 (hE : EvalFinAt) (b : Bell) (n : Nomm) (fb : Noun) (rr : Sock × B
     (C (A 10) (C (C (A 3) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 6))))
     (C (C (A 0) (A 0)) (C (A 0) (A 0)))
     (C (C rr.1.toNoun (flagNoun rr.2)) (C lpG2 (C (C (TKey.enc b) (M.toNoun id)) (C l1 (C s
-        (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c))))))
+        (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c))))))
     (lpJabG (flagNoun rr.2)) (C n.toNoun fb) (by simp [nock_exec, lpJabG, flagNoun]) _ _ hget hjF
   simp only [lpC2, lpS, srSp, srS3x, srS0, spAfter, spT0, flagNoun] at hjab
   obtain ⟨p0, q0, l0, r0, hN⟩ := node_of_getF (FinMap.isMap_toNoun id M) hget
@@ -382,10 +382,10 @@ set_option maxHeartbeats 2000000 in
 theorem lp_loc1 (nc : FinMap Bell (VarEntry FinMap)) (S : FinMap Bell Unit) (M M1 : FinMap Bell Noun)
     (h : foldO (st1 nc) (S.rap.map Prod.fst) M = some M1) (q : Noun) :
     nock (C S.setNoun (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (nc.toNoun varEntryNoun)
-        bakedN vr q (M.toNoun id))) lpLoc1 = some (M1.toNoun id) := by
+        hlN bakedN vr q (M.toNoun id))) lpLoc1 = some (M1.toNoun id) := by
   have hf : ∀ x ∈ preorder S.setNoun, ∀ s t, onKey (st1 nc) x s = some t →
       nock (C lpG1 (C (C x (s.toNoun id)) (C S.setNoun (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN
-        gr r (nc.toNoun varEntryNoun) bakedN vr q (M.toNoun id))))) lpG1 = some (t.toNoun id) := by
+        gr r (nc.toNoun varEntryNoun) hlN bakedN vr q (M.toNoun id))))) lpG1 = some (t.toNoun id) := by
     intro x hx s t ht
     obtain ⟨b, rfl, hb⟩ := mem_onKey hx ht
     simp only [st1] at hb
@@ -394,7 +394,7 @@ theorem lp_loc1 (nc : FinMap Bell (VarEntry FinMap)) (S : FinMap Bell Unit) (M M
     | some e =>
       rw [he] at hb
       cases hb
-      exact lp_g1 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r bakedN vr nc b e he _ _ _ s
+      exact lp_g1 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r hlN bakedN vr nc b e he _ _ _ s
   have hr := rep_gate_opt (fun M : FinMap Bell Noun => M.toNoun id) (onKey (st1 nc)) in.battery layer2 lpG1
     lpBell _ S.setNoun (Tree.of_isSet (FinMap.isSet_setNoun S)) M M1 (by rw [foldO_onKey]; exact h) hf
   have hb := lp_bell
@@ -410,10 +410,10 @@ set_option maxHeartbeats 2000000 in
 theorem lp_loc2 (hE : EvalFinAt) (nc : FinMap Bell (VarEntry FinMap)) (S : FinMap Bell Unit) (M1 M2 : FinMap Bell Noun)
     (h : foldO (st2 nc) (S.rap.map Prod.fst) M1 = some M2) (q c : Noun) :
     nock (C (M1.toNoun id) (C S.setNoun (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN
-        bakedN vr q c))) lpLoc2 = some (M2.toNoun id) := by
+        hlN bakedN vr q c))) lpLoc2 = some (M2.toNoun id) := by
   have hf : ∀ x ∈ preorder S.setNoun, ∀ s t, onKey (st2 nc) x s = some t →
       nock (C lpG2 (C (C x (s.toNoun id)) (C (M1.toNoun id) (C S.setNoun (lpC2 root r1 r2 r3 r4 jRest codeN callsN
-        varsN seekN hotN gr r ncN bakedN vr q c))))) lpG2 = some (t.toNoun id) := by
+        varsN seekN hotN gr r ncN hlN bakedN vr q c))))) lpG2 = some (t.toNoun id) := by
     intro x hx s t ht
     obtain ⟨b, rfl, hb⟩ := mem_onKey hx ht
     simp only [st2] at hb
@@ -429,7 +429,7 @@ theorem lp_loc2 (hE : EvalFinAt) (nc : FinMap Bell (VarEntry FinMap)) (S : FinMa
         | some rr =>
           rw [hg] at hb
           cases hb
-          exact lp_g2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr hE b e.nomm fb rr s
+          exact lp_g2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr hE b e.nomm fb rr s
             hfb hw hg _ _ _ _
       · rw [ite_eq_right hx] at hb; cases hb
   have hr := rep_gate_opt (fun M : FinMap Bell Noun => M.toNoun id) (onKey (st2 nc)) in.battery layer2 lpG2
@@ -446,13 +446,13 @@ set_option maxHeartbeats 2000000 in
 /-- **The branch of a nonempty `sccs`**: `scc` pushed, `loc1`, `loc2`, then
 `code.lon` written and the trap run on `t.sccs`. -/
 theorem lp_no (s q' c l1 l2 : Noun)
-    (h1 : nock (C s (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (C s q') c))
+    (h1 : nock (C s (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (C s q') c))
       lpLoc1 = some l1)
-    (h2 : nock (C l1 (C s (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (C s q') c)))
+    (h2 : nock (C l1 (C s (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (C s q') c)))
       lpLoc2 = some l2) :
-    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (C s q') c) lpNo =
-      nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q' l2) lpBat2 := by
-  have hs : nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (C s q') c)
+    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (C s q') c) lpNo =
+      nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q' l2) lpBat2 := by
+  have hs : nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (C s q') c)
       (C (A 0) (A 28)) = some s := by
     simp [lpC2, lpS, nock_exec]
   nock_open lpNo
@@ -463,20 +463,20 @@ theorem lp_no (s q' c l1 l2 : Noun)
 set_option maxHeartbeats 1000000 in
 /-- The trap on a nonempty `sccs` takes the branch `lpNo`. -/
 theorem lp_cons (s q' c : Noun) :
-    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (C s q') c) lpBat2 =
-      nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (C s q') c) lpNo := by
+    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (C s q') c) lpBat2 =
+      nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (C s q') c) lpNo := by
   have e : lpBat2 = C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14))))
-      (C (C (A 0) (A 0x7fffa)) lpNo)))) := rfl
+      (C (C (A 0) (A 0xffffa)) lpNo)))) := rfl
   conv => lhs; arg 2; rw [e]
   simp [lpC2, lpS, nock_exec]
 
 set_option maxHeartbeats 1000000 in
 /-- The trap on an empty `sccs` returns `lon`. -/
 theorem lp_nil (c : Noun) :
-    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr (A 0) c) lpBat2 =
+    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr (A 0) c) lpBat2 =
       some (lpLon r1 r2 r3 r4 jRest callsN seekN r vr c) := by
   have e : lpBat2 = C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14))))
-      (C (C (A 0) (A 0x7fffa)) lpNo)))) := rfl
+      (C (C (A 0) (A 0xffffa)) lpNo)))) := rfl
   conv => lhs; arg 2; rw [e]
   simp [lpC2, lpS, srSp, srS3x, srS0, spAfter, spT0, lpLon, nock_exec]
 
@@ -486,13 +486,13 @@ sets and the noun of an accumulator `M`, where the model's loop returns
 theorem lp_trap (hE : EvalFinAt) (nc : FinMap Bell (VarEntry FinMap)) :
     ∀ (Ls : List (FinMap Bell Unit)) (M M' : FinMap Bell Noun),
     accLoop nc M (Ls.map fun S => S.rap.map Prod.fst) = some M' →
-    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (nc.toNoun varEntryNoun) bakedN vr
+    nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (nc.toNoun varEntryNoun) hlN bakedN vr
         (listNoun FinMap.setNoun Ls) (M.toNoun id)) lpBat2 =
       some (lpLon r1 r2 r3 r4 jRest callsN seekN r vr (M'.toNoun id))
   | [], M, M', h => by
     simp only [List.map_nil, accLoop, Option.some.injEq] at h
     subst h
-    exact lp_nil root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ bakedN vr _
+    exact lp_nil root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ hlN bakedN vr _
   | S :: Ls, M, M', h => by
     simp only [List.map_cons, accLoop, accStep] at h
     cases h1 : foldO (st1 nc) (S.rap.map Prod.fst) M with
@@ -504,20 +504,20 @@ theorem lp_trap (hE : EvalFinAt) (nc : FinMap Bell (VarEntry FinMap)) :
       | some M2 =>
         rw [h2, Option.bind_some] at h
         simp only [listNoun]
-        rw [lp_cons, lp_no root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ bakedN vr _ _ _ _ _
-          (lp_loc1 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r bakedN vr nc S M M1 h1 _)
-          (lp_loc2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ bakedN vr hE nc S M1 M2 h2 _ _)]
+        rw [lp_cons, lp_no root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ hlN bakedN vr _ _ _ _ _
+          (lp_loc1 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r hlN bakedN vr nc S M M1 h1 _)
+          (lp_loc2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ hlN bakedN vr hE nc S M1 M2 h2 _ _)]
         exact lp_trap hE nc Ls M2 M' h
 
 set_option maxHeartbeats 2000000 in
 /-- **`srLoop`** on the loop's subject: where the trap returns `lon` with
 code `c'`, the loop writes it back. -/
 theorem lp_run (q c c' : Noun)
-    (h : nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c) lpBat2 =
+    (h : nock (lpC2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c) lpBat2 =
       some (lpLon r1 r2 r3 r4 jRest callsN seekN r vr c')) :
-    nock (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c) srLoop =
-      some (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c') := by
-  have hb : nock (C lpTrapBat (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN bakedN vr q c)) lpTrapBat =
+    nock (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c) srLoop =
+      some (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c') := by
+  have hb : nock (C lpTrapBat (lpS root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r ncN hlN bakedN vr q c)) lpTrapBat =
       some (lpLon r1 r2 r3 r4 jRest callsN seekN r vr c') := by
     nock_open lpTrapBat
     simp only [nock_exec]
@@ -752,35 +752,35 @@ variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
 /-- **The loop writes the code table with the flags of the model**: the
 list is `CoverSpec`, `code.lon` is the old table with the flags `F`, `F`
 total on the old keys. -/
-def LoopRunAtT (code nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (F : FlagTab) : Prop :=
+def LoopRunAtT (code nc baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) (F : FlagTab) : Prop :=
   ∀ (Ls : List (FinMap Bell Unit)) (G : FlagTab),
     CoverSpec nc (Ls.map fun S => (FinMap.rap S).map Prod.fst) →
     sccLoop (nmOf (addCode code nc)) F (Ls.map fun S => (FinMap.rap S).map Prod.fst) = some G →
-    nock (C (listNoun FinMap.setNoun Ls) (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-        (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (codeNoun (tabFlags F) code) vr)))) srLoop =
-      some (C (listNoun FinMap.setNoun Ls) (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
+    nock (C (listNoun FinMap.setNoun Ls) (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+        (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (codeNoun (tabFlags F) code) vr))))) srLoop =
+      some (C (listNoun FinMap.setNoun Ls) (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
         (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r
-          (codeNoun (tabFlags G) (addCode code nc)) vr))))
+          (codeNoun (tabFlags G) (addCode code nc)) vr)))))
 
 /-- **`LoopRunAtT` from the leaf `EvalFinAt`**: the SCC loop of the pill is
 the model's, on every old table with flags total on its keys. -/
 theorem loopRunAtT (hE : EvalFinAt) {code nc : FinMap Bell (VarEntry FinMap)} (baked : FinMap Bell (VarEntry FinMap))
-    (vr : Noun) (hA : AddsTo code nc (addCode code nc)) {F : FlagTab}
+    (hlN vr : Noun) (hA : AddsTo code nc (addCode code nc)) {F : FlagTab}
     (hF0 : ∀ c, FinMap.get code c = none → F c = none)
     (hFt : ∀ c e, FinMap.get code c = some e → ∃ p, F c = some p) :
-    LoopRunAtT root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r code nc baked vr F := by
+    LoopRunAtT root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r code nc baked hlN vr F := by
   intro Ls G hL hG
   have hacc := (acc_final hA hL hF0 hFt hG).1
-  have ht := lp_trap root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (baked.toNoun varEntryNoun) vr hE nc
+  have ht := lp_trap root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r hlN (baked.toNoun varEntryNoun) vr hE nc
     Ls _ _ hacc
-  exact lp_run root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ _ vr _ _ _ ht
+  exact lp_run root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ _ _ vr _ _ _ ht
 
 end Top
 
 /-! ## The leaf on `+eval-finalized`, from the generated row -/
 
 /-- The arm `+eval-finalized` of the compiler's core `ana`. -/
-noncomputable def efArm : Noun := (slot? 0x57de ana).getD (A 0)
+noncomputable def efArm : Noun := (slot? 0xafbb ana).getD (A 0)
 /-- The bunt of the sample of its gate. -/
 noncomputable def efSam : Noun := (slot? 245 efArm).getD (A 0)
 /-- The battery of its gate. -/
@@ -788,7 +788,7 @@ noncomputable def efFol : Noun := (slot? 493 efArm).getD (A 0)
 /-- The clue of its hint `~%  %eval-finalized  ..ride  ~`. -/
 noncomputable def efClue : Noun := (slot? 507 efArm).getD (A 0)
 
-theorem ana_efArm : slot? 0x57de ana = some efArm := by kernel_rfl
+theorem ana_efArm : slot? 0xafbb ana = some efArm := by kernel_rfl
 
 theorem efArm_eq : efArm = C (A 7) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 8) (C (C (A 1) efSam) (C (C (A 1) efFol) (C (A 0) (A 1)))))
     (C (A 11) (C (C (A 0x74736166) (C (A 1) efClue)) (C (A 0) (A 1))))))) := by kernel_rfl
@@ -881,16 +881,16 @@ theorem evalFinAt : EvalFinAt := by
 
 /-! ## The loop, with no hypothesis on the pill -/
 
-/-- **Push 9**: `LoopRunAtT` at `nc = newCode code baked`, from flags `F` that are total on the old table and
+/-- **Push 10**: `LoopRunAtT` at `nc = newCode code baked`, from flags `F` that are total on the old table and
 none elsewhere. -/
 theorem loopRunAt (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
     (gr : Callgraph FinMap × Noun)
     (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
-    (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) {F : FlagTab}
+    (code baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) {F : FlagTab}
     (hF0 : ∀ c, FinMap.get code c = none → F c = none)
     (hFt : ∀ c e, FinMap.get code c = some e → ∃ p, F c = some p) :
-    LoopRunAtT root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r code (newCode code baked) baked vr F :=
-  loopRunAtT root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r evalFinAt baked vr (addsTo_add code baked)
+    LoopRunAtT root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r code (newCode code baked) baked hlN vr F :=
+  loopRunAtT root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r evalFinAt baked hlN vr (addsTo_add code baked)
     hF0 hFt
 
 end AnaR

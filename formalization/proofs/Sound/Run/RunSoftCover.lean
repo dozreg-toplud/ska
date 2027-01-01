@@ -232,10 +232,13 @@ theorem runOps_pure (O : Oracle σ) (scry : Noun) : ∀ (ops : List Pole), (∀ 
     ∀ (st : σ) (m : Regs) (tr : Trace) (t : Tone) (m' : Regs) (tr' : Trace) (st' : σ),
       runOps O scry st m tr ops = some (t, m', tr', st') → t = Tone.zero (A 0)
   | [], _, st, m, tr, t, m', tr', st', h => by
-    simp only [runOps, Option.some.injEq, Prod.mk.injEq] at h
+    simp only [runOps_nil, Option.some.injEq, Prod.mk.injEq] at h
     exact h.1.symm
   | p :: rest, hp, st, m, tr, t, m', tr', st', h => by
-    simp only [runOps] at h
+    have hpp : p.partsOf = none := by
+      have := hp p (List.mem_cons_self ..)
+      cases p <;> first | rfl | simp [pureOp] at this
+    rw [runOps_cons_plain O scry st m tr hpp] at h
     obtain ⟨x, hx, h2⟩ := Option.bind_eq_some_iff.1 h
     obtain ⟨ton, m1, tr1, st1⟩ := x
     have e1 := execPole_pure O scry st p m tr (hp p (List.mem_cons_self ..)) ton m1 tr1 st1 hx

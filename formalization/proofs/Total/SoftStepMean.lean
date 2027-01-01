@@ -44,6 +44,8 @@ open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs p
 open Formalization.SkaModel.TotOpt (twoWay)
 open Formalization.SkaModel.Opt (ReadAt)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 -- `needRoot_mem` (the root of a need is one of its registers) is in `proofs/Sound/Run/RunNedPar.lean`.
 
 theorem nodup_flatMap_reverse {α β : Type} (l : List α) (f : α → List β) (h : (l.flatMap f).Nodup) :
@@ -96,14 +98,14 @@ set_option maxHeartbeats 25600000 in
 /-- **One `softEmit` of a deferred `%mean` with tries** (see the head of the file). -/
 theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}
     {e : SoftCall} {g' : Comp.Gen TM} (hNP : NedPar) (hNR : NedReq)
-    (hA : AllOK need s) (he : HoonMap.get s.soft o = some e) (hk : e.kin = 2)
+    (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     (hnt : softTriesP topsC ≠ [])
     (hterm : TermL s.g.blocks s.g.bo) (hst : StartOK s o e (jmp0 ent))
     {body : Noun} (K2 : K2OK s o e body)
-    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
+    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit mine o e s.g = some ((), g')) :
     MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
       ∀ N0, N0 ≤ s.g.re → CallLt N0 e → ∃ Rm, Census s.g g' N0 Rm := by
   have hok := hA.ok
@@ -1319,7 +1321,7 @@ theorem softStep_mean {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
 
 /-- **The step with tries of a deferred `%mean`** (kind 2); the two facts of the walk are `nedPar`, `nedReq`. -/
 theorem softStepTries2 : SoftStepTries2 := by
-  intro need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
+  intro mine need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
   obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
   obtain ⟨body, K2⟩ := (hA.call o e he).k2 hk hr
   exact (softStep_mean nedPar nedReq hA he hk hax hc hnt hterm (hst o e he) K2 hM hE).1

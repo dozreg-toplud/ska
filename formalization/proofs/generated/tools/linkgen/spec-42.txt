@@ -1,0 +1,145 @@
+# This file holds the entries of `+rets-scc` (table `Forms`): the gate and its seven inner bells.
+# Spec entries (format: the head of spec.txt).
+# The models are the functions of `proofs/Link/Compile/RetsSccN.lean`, one per bell, on the cache of the poke model.
+# THE SUBJECTS (read off the Hoon, checked against what each bell knows: `K/sp/l/tools/rowk.py`).  The gate:
+#   G    = [gate [[scc [ls [jh cache]]] ctx]],   ls = [code jets calls held]
+# after `=/  mem`: [mem G].  The gate of the first `+roll` (`^0`): [fol [[m cache] [mem G]]]; after its `=^` the nomm
+# is pushed: [n [^0 ..]], and the gate of the `rep:in` (`^0/$/^0`) is [fol [[c cache] [n [^0 [[m cache] [mem G]]]]]].
+# After `=.  cache` the gate holds the new cache (G'); then `hot`, `loc`, `fuel` are pushed:
+#   HOT  = [hot [bunt [mem G']]]                 (the bell `s6/inlined/$/^0/$`, the gate `hot` of `+inlined` too)
+#   the gate of the `+murn` (`^2`):               [fol [b [HOT [mem G']]]]
+#   the trap (`^3`):                              [fol [fuel [loc [HOT [mem G']]]]]
+#   the gate of its `+roll` (`^3/$/^0`):          [fol [[m any loc] [trap [fuel [loc [HOT [mem G']]]]]]]
+#   the gate of its `+turn` (`^3/$/^1`):          [fol [b [[any loc] [trap [fuel [loc [HOT [mem G']]]]]]]]
+# Every bell from `^2` on knows the battery of `hot`, its bunt `[[| ~] 0 0]` and the gate's battery inside it: the
+# bunt is written out (four variables fixed at their values, as in the walk of `+inlined`, spec-12.txt).
+# `jets-hot` is the empty map at the state (`hjh`); the models are called at the gate `hot` as the Nock computes it
+# there, `inlHotF callm` (it is `|`: `inlHotF_eq`).
+# In the three bells that read `calls.long-ska` (`^0/$/^0`, `^0`, the gate) `[calls held]` is written out: `(C callsN heldN)`.
+# In the others `callsN` is that whole cell.
+
+# The gate `hot` in `+rets-scc`: a second statement on the row of `s6/inlined/$/^0/$` (one bell in two gates: it
+# knows the common part of their batteries, `{part:gb}`).
+'s6/rets-scc/$/^1/$': dict(row='s6/inlined/$/^0/$', model='inlHotF', call='inlHotF callm c', imports=['proofs.Link.Compile.RetsSccLib'],
+    binders='(callm : FinMap Bell Ring) (c : Bell)',
+    pre=['subst hjh'],
+    extra=['inlHotF', 'getByB_link', 'getHot_link', 'unitNoun_link_none', 'unitNoun_link_some', 'hotBind_empty', 'hcall'],
+    alts=['((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun)) (first | rfl | assumption | (intro x hx gul tr; exact getHot_link lib _ gul tr)))'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hcall : slot? 126 jetsN = some (FinMap.toNoun Ring.toNoun callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    trap=dict(of='s6/rets-scc/$', name='hot', rec=False, res='?', vars=[('c', 'bell')],
+              subj='C {fol} (C {c} (C memN (C {part:gb} (C (C sccN (C (C codeN (C jetsN callsN)) (C jhN c0N))) {ctx}))))')),
+
+# The gate of the `+turn` at the end: the entry of one member.
+'s6/rets-scc/$/^3/$/^1/$': dict(model='retsOneN', call='retsOneN loc b', imports=['proofs.Link.Compile.RetsSccLib'],
+    extra=['retsOneN', 'gutByB_link', 'gutTop_form', 'retsMax'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    trap=dict(of='s6/rets-scc/$', name='one', rec=False, res='[bell rets]',
+              vars=[('b', 'bell'), ('loc', '(map bell form)'), ('hb1', '@'), ('hb0', '@'), ('hf0', '@'), ('hf1', '@')],
+              fix={'hb1': '1', 'hb0': '0', 'hf0': '0', 'hf1': '0'},
+              subj='C {fol} (C {b} (C (C anyN {loc}) (C {row:s6/rets-scc/$/^3/$} (C fuelN (C loc0N (C (C {row:s6/inlined/$/^0/$} (C (C (C {hb1} {hb0}) (C {hf0} {hf1})) (C memN (C {row:s6/rets-scc/$} (C (C sccN (C lsN (C jhN cN))) {ctx}))))) (C memN (C {row:s6/rets-scc/$} (C (C sccN (C lsN (C jhN cN))) {ctx})))))))))')),
+
+# The gate of the `+murn`: `[b %one]` for a hot member.
+'s6/rets-scc/$/^2/$': dict(model='retsHotOneN', call='retsHotOneN (inlHotF callm) b', imports=['proofs.Link.Compile.RetsSccLib'],
+    binders='(callm : FinMap Bell Ring) (b : Bell)',
+    extra=['retsHotOneN', 'unitNoun_link_none', 'unitNoun_link_some'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hcall : slot? 126 jetsN = some (FinMap.toNoun Ring.toNoun callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    trap=dict(of='s6/rets-scc/$', name='loc0', rec=False, res='(unit [bell form])',
+              vars=[('b', 'bell'), ('hb1', '@'), ('hb0', '@'), ('hf0', '@'), ('hf1', '@')],
+              fix={'hb1': '1', 'hb0': '0', 'hf0': '0', 'hf1': '0'},
+              subj='C {fol} (C {b} (C (C {row:s6/inlined/$/^0/$} (C (C (C {hb1} {hb0}) (C {hf0} {hf1})) (C memN (C {row:s6/rets-scc/$} (C (C sccN (C (C codeN (C jetsN callsN)) (C jhN cN))) {ctx}))))) (C memN (C {row:s6/rets-scc/$} (C (C sccN (C (C codeN (C jetsN callsN)) (C jhN cN))) {ctx})))))')),
+
+# The gate of the `+roll` of one round.
+'s6/rets-scc/$/^3/$/^0/$': dict(model='retsStepN', partial=True, imports=['proofs.Link.Compile.RetsSccLib'],
+    call='retsStepN (inlHotF callm) scc cache.rest.inl cache.rest.rets m any loc',
+    binders='(callm : FinMap Bell Ring) (m : Bell) (any : Bool) (loc : FinMap Bell ProdForm) (scc : FinMap Bell Unit) (cache : CacheX)',
+    # the model's hypothesis is opened first: the gate `hot` is `|`, the nomm, the form, the test
+    pre=[# `+form-of` at `%one`, the constant as the run leaves it
+         'have h_of := fun (nm : Nomm) (r : ProdForm) (h : formOf nm ProdForm.one (Total.tapKeys scc) (Ana.Treap.get loc) (Ana.Treap.get cache.rest.rets) = some r) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C {row:s6/form-of/$} (C (C nm.toNoun (C (A 6647407) (C (FinMap.setNoun scc) (C (FinMap.toNoun ProdForm.toNoun loc) (FinMap.toNoun Rets.toNoun cache.rest.rets))))) ctx)) {row:s6/form-of/$} = some (Tone.zero r.toNoun) from «s6/form-of».link lib (by prove_fits!) nm scc loc cache.rest.rets hl2 hl1 r h gul tr)',
+         'simp only [inlHotF_eq, Bool.false_eq_true, ↓reduceIte, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨nm, hnm, f0, hf0, he⟩ := he; split at he <;> rename_i hcmp <;> cases he'],
+    alts=['(link_rw (gotByB_link lib Nomm.toNoun) (first | assumption | rfl))', '(link_rw (h_of) (first | assumption | rfl))'],
+    extra=['inlHotF_eq', 'gutByB_link', 'gutTop_form', 'ProdForm.toNoun_inj_iff', 'putByB_link', 'formDepth', 'cacheNoun_rets', 'cacheNoun_inl'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun Ring.toNoun callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    trap=dict(of='s6/rets-scc/$', name='step', rec=False, res='[? (map bell form)]',
+              vars=[('m', 'bell'), ('any', '?'), ('loc', '(map bell form)'), ('scc', '(set bell)'), ('cache', 'cachex'),
+                    ('hb1', '@'), ('hb0', '@'), ('hf0', '@'), ('hf1', '@')],
+              fix={'hb1': '1', 'hb0': '0', 'hf0': '0', 'hf1': '0'},
+              subj='C {fol} (C (C {m} (C {any} {loc})) (C {row:s6/rets-scc/$/^3/$} (C fuelN (C loc0N (C (C {row:s6/inlined/$/^0/$} (C (C (C {hb1} {hb0}) (C {hf0} {hf1})) (C memN (C {row:s6/rets-scc/$} (C (C {scc} (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx}))))) (C memN (C {row:s6/rets-scc/$} (C (C {scc} (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx}))))))))')),
+
+# THE TRAP (`|-` with `fuel`): one round (`+roll`), then the trap again or the entries (`+turn`, `gas:by`).  The two
+# folds are written out: the key `fold` gives a gate its trap variables only, not the binder `callm`.
+'s6/rets-scc/$/^3/$': dict(model='retsTrapN', partial=True, imports=['proofs.Link.Compile.RetsSccLib'],
+    call='retsTrapN (inlHotF callm) scc mem cache fuel loc',
+    binders='(callm : FinMap Bell Ring) (scc : FinMap Bell Unit) (mem : List Bell) (cache : CacheX) (fuel : Nat) (loc : FinMap Bell ProdForm)',
+    # the model's hypothesis: what the round returned (`hrd`), then its flag
+    # and the bunt of `m=bell` in the sample of the round's gate
+    pre=['have h_bell := fun (y : Noun) (hy : slot? 31 ctx = some y) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C Pill.ident_mold.battery (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) y)) {row:s9/bell/$} = some (Tone.zero (C (C (A 1) (A 0)) (C (A 0) (A 0)))) from bellBunt_ctx lib hy (slot_of_fits (mkStore_ok _) hctx 1019 sockArm (by rfl) (by kernel_rfl)) (slot_of_fits (mkStore_ok _) hctx 1018 capeArm (by rfl) (by kernel_rfl)) gul tr)',
+         'simp only [retsRoundN, Option.map_eq_some_iff, Option.bind_eq_some_iff] at he; obtain ⟨⟨any, L⟩, hrd, he⟩ := he; cases any <;> simp only [Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at he <;> (try subst he)'],
+    alts=['(show _ = SkaModel.Frame.cacheNoun (setRets cache _); rfl)', '(link_rw (h_bell) (first | assumption | rfl))', '(link_rw (roll_link lib (pn := fun p : Bell => p.toNoun) (toN := fun s : Bool × FinMap Bell ProdForm => C (flag s.1) (FinMap.toNoun ProdForm.toNoun s.2)) (gf := fun p s => retsStepN (inlHotF callm) scc cache.rest.inl cache.rest.rets p s.1 s.2) (I := fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (intro p hp s s2 hi h gul tr; exact «s6/rets-scc/$/^3/$/^0».link lib callm p s.1 s.2 scc cache hl1 hl2 hcall rfl s2 _ _ _ _ _ _ _ _ _ (by prove_fits!) h rfl rfl rfl rfl rfl rfl rfl rfl rfl gul tr)))',
+          '(link_rw (turnT_link lib (pn := fun p : Bell => p.toNoun) (pb := fun y : Bell × Rets => C y.1.toNoun y.2.toNoun) (F := retsOneN L)) (first | assumption | rfl | (intro p hp gul tr; exact «s6/rets-scc/$/^3/$/^1».link lib p L hl1 hl2 _ _ _ _ _ _ (by prove_fits!) rfl (by first | rfl | exact (FinMap.toNoun_empty _).symm) rfl rfl rfl rfl gul tr)))',
+          '(link_rw (turnT_link lib (pn := fun p : Bell => p.toNoun) (pb := fun y : Bell × Rets => C y.1.toNoun y.2.toNoun) (F := retsOneN (Ana.Treap.empty : FinMap Bell ProdForm))) (first | assumption | rfl | (intro p hp gul tr; exact «s6/rets-scc/$/^3/$/^1».link lib p (Ana.Treap.empty : FinMap Bell ProdForm) hl1 hl2 _ _ _ _ _ _ (by prove_fits!) rfl (by first | rfl | exact (FinMap.toNoun_empty _).symm) rfl rfl rfl rfl gul tr)))',
+          '(link_rw (gasByB_link lib Rets.toNoun) (first | assumption | rfl))'],
+    extra=['retsEndN', 'cacheNoun_rets', 'cacheNoun_edit_rets'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun Ring.toNoun callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))'],
+    trap=dict(of='s6/rets-scc/$', name='fuel', res='cachex',
+              vars=[('scc', '(set bell)'), ('mem', '(list bell)'), ('cache', 'cachex'), ('fuel', '@'), ('loc', '(map bell form)'), ('hb1', '@'), ('hb0', '@'), ('hf0', '@'), ('hf1', '@')],
+              fix={'hb1': '1', 'hb0': '0', 'hf0': '0', 'hf1': '0'},
+              subj='C {fol} (C {fuel} (C {loc} (C (C {row:s6/inlined/$/^0/$} (C (C (C {hb1} {hb0}) (C {hf0} {hf1})) (C {mem} (C {row:s6/rets-scc/$} (C (C {scc} (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx}))))) (C {mem} (C {row:s6/rets-scc/$} (C (C {scc} (C (C codeN (C jetsN callsN)) (C jhN {cache}))) {ctx}))))))')),
+
+# THE CALLEES OF ONE MEMBER (the gate of the `rep:in`): `rec` is the arm at the SCC of a callee (`hrec`, the gate itself
+# at the next depth), `+scc-of` is at a hit (`s6/scc-of/$@hit`).
+'s6/rets-scc/$/^0/$/^0/$': dict(model='retsKidN', partial=True, imports=['proofs.Link.Compile.RetsSccLib'],
+    call='retsKidN rec scc c cache',
+    binders='(rec : FinMap Bell Unit → CacheX → Option CacheX) (scc : FinMap Bell Unit) (c : Bell) (cache : CacheX)',
+    extra=['hasInS_link', 'hasByB_link', 'cacheNoun_rets', 'cacheNoun_sccs', 'cacheNoun_edit_sccs'],
+    pre=['have h_scc := fun (s : FinMap Bell Unit) (h : Ana.Treap.get cache.sccs c = some s) => «s6/scc-of@hit».link lib (by prove_fits!) cache.sccs callsN c hl2 s h'],
+    alts=['(simp only [rets_cacheNoun_eta])', '(simp only [Option.bind_eq_some_iff] at he; obtain ⟨s1, hs1, hrs1⟩ := he)', '(link_rw (h_scc) (first | assumption | rfl))', '(link_rw (hrec) (first | assumption | rfl))'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)'],
+    assume=['(hrec : ∀ (s : FinMap Bell Unit) (c1 r1 : CacheX), rec s c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/rets-scc/$} (C (C (FinMap.setNoun s) (C (C codeN (C jetsN (C callsN heldN))) (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) {row:s6/rets-scc/$} = some (Tone.zero (SkaModel.Frame.cacheNoun r1)))'],
+    trap=dict(of='s6/rets-scc/$', name='kid', rec=False, res='cachex',
+              vars=[('scc', '(set bell)'), ('c', 'bell'), ('cache', 'cachex')],
+              subj='C {fol} (C (C {c} {cache}) (C nN (C {row:s6/rets-scc/$/^0/$} (C (C mN c1N) (C memN (C {row:s6/rets-scc/$} (C (C {scc} (C (C codeN (C jetsN (C callsN heldN))) (C jhN c0N))) {ctx})))))))')),
+
+# ONE MEMBER (the gate of the first `+roll`): `+inlined` (`inl`, its link is `hinl`), then the `rep:in` over the callees.
+'s6/rets-scc/$/^0/$': dict(model='retsMemN', partial=True, imports=['proofs.Link.Compile.RetsSccLib'],
+    call='retsMemN inl (Bake.realOf code) kids rec scc m cache',
+    binders='(inl : Bell → CacheX → Option (Nomm × CacheX)) (code : FinMap Bell (Bake.VarEntry FinMap)) (kids : Nomm → Nomm → FinMap Bell Unit) (rec : FinMap Bell Unit → CacheX → Option CacheX) (scc : FinMap Bell Unit) (m : Bell) (cache : CacheX)',
+    pre=['have h_bell := fun (y : Noun) (hy : slot? 31 ctx = some y) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C Pill.ident_mold.battery (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) y)) {row:s9/bell/$} = some (Tone.zero (C (C (A 1) (A 0)) (C (A 0) (A 0)))) from bellBunt_ctx lib hy (slot_of_fits (mkStore_ok _) hctx 1019 sockArm (by rfl) (by kernel_rfl)) (slot_of_fits (mkStore_ok _) hctx 1018 capeArm (by rfl) (by kernel_rfl)) gul tr)',
+         'subst hcode; simp only [Bake.realOf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨r1, hr1, nomm, ⟨e, hent, hnomm⟩, hrep⟩ := he; subst hnomm; have h_inl := hinl m cache r1 hr1; have h_uni := fun gul tr => uniInS_link lib (nommCalleesS r1.1) (nommCalleesS e.nomm) (kids r1.1 e.nomm) gul tr (hkids r1.1 e.nomm)'],
+    alts=['(link_rw (h_bell) (first | assumption | rfl))', '(link_rw (h_inl) (first | assumption | rfl))', '(link_rw (h_uni) (first | assumption | rfl))', '(link_rw (retsGotCode_link lib) (first | assumption | rfl))',
+          '(link_rw (repIn_link lib (κ := Bell) (toN := fun s : CacheX => SkaModel.Frame.cacheNoun s) (gf := fun p s => retsKidN rec scc p.1 s) (I := fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (intro p hp s s2 hi h gul tr; exact «s6/rets-scc/$/^0/$/^0».link lib rec scc p.1 s hl1 hl2 hrec s2 _ _ _ (by prove_fits!) h rfl rfl rfl gul tr)))'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hcode : codeN = SkaModel.Frame.codeNoun code)',
+          '(hkids : ∀ (n nm : Nomm) (k : Bell), Ana.Treap.has (kids n nm) k = (Ana.Treap.has (nommCalleesS n) k || Ana.Treap.has (nommCalleesS nm) k))'],
+    assume=['(hrec : ∀ (s : FinMap Bell Unit) (c1 r1 : CacheX), rec s c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/rets-scc/$} (C (C (FinMap.setNoun s) (C (C codeN (C jetsN (C callsN heldN))) (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) {row:s6/rets-scc/$} = some (Tone.zero (SkaModel.Frame.cacheNoun r1)))',
+            '(hinl : ∀ (b : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), inl b c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C b.toNoun (C (C codeN (C jetsN (C callsN heldN))) (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (SkaModel.Frame.cacheNoun r1.2))))'],
+    trap=dict(of='s6/rets-scc/$', name='mem', rec=False, res='cachex',
+              vars=[('scc', '(set bell)'), ('m', 'bell'), ('cache', 'cachex')],
+              subj='C {fol} (C (C {m} {cache}) (C memN (C {row:s6/rets-scc/$} (C (C {scc} (C (C codeN (C jetsN (C callsN heldN))) (C jhN c0N))) {ctx}))))')),
+
+# THE GATE, the recursion `rec` abstract (`retsSccN_link` closes it).
+'s6/rets-scc/$': dict(model='retsSccStep', partial=True, recursive=False, door=False, imports=['proofs.Link.Compile.RetsSccLib'],
+    binders='{codeN jetsN callsN heldN jhN : Noun} (inl : Bell → CacheX → Option (Nomm × CacheX)) (code : FinMap Bell (Bake.VarEntry FinMap)) (kids : Nomm → Nomm → FinMap Bell Unit) (callm : FinMap Bell Ring) (rec : FinMap Bell Unit → CacheX → Option CacheX) (scc : FinMap Bell Unit) (cache : CacheX)',
+    sample='(C (FinMap.setNoun scc) (C (C codeN (C jetsN (C callsN heldN))) (C jhN (SkaModel.Frame.cacheNoun cache))))',
+    call='retsSccStep inl (Bake.realOf code) kids (inlHotF callm) rec scc cache',
+    renc='(SkaModel.Frame.cacheNoun {})', rtype='CacheX',
+    open='unfold retsSccStep; intro cache2 he gul tr; subst hjh; by_cases hhit : (Total.tapKeys scc).all (fun b => Ana.Treap.has cache.rest.rets b) = true <;> simp only [hhit, Bool.false_eq_true, ↓reduceIte, Option.some.injEq, Option.bind_eq_some_iff] at he <;> (first | (subst he) | (obtain ⟨c1, hroll, htrap⟩ := he))',
+    pre=['have h_bell := fun (y : Noun) (hy : slot? 31 ctx = some y) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C Pill.ident_mold.battery (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) y)) {row:s9/bell/$} = some (Tone.zero (C (C (A 1) (A 0)) (C (A 0) (A 0)))) from bellBunt_ctx lib hy (slot_of_fits (mkStore_ok _) hctx 1019 sockArm (by rfl) (by kernel_rfl)) (slot_of_fits (mkStore_ok _) hctx 1018 capeArm (by rfl) (by kernel_rfl)) gul tr)'],
+    alts=['(link_rw (levy_link lib (pn := fun p : Bell => p.toNoun) (p := fun b => Ana.Treap.has cache.rest.rets b)) (first | assumption | rfl | (intro x _ gul tr; exact hasByB_link lib Rets.toNoun cache.rest.rets x gul tr)))',
+          '(link_rw (h_bell) (first | assumption | rfl))', '(link_rw (tapInB_link lib) (first | assumption | rfl))',
+          '(link_rw (roll_link lib (pn := fun p : Bell => p.toNoun) (toN := fun s : CacheX => SkaModel.Frame.cacheNoun s) (gf := fun p s => retsMemN inl (Bake.realOf code) kids rec scc p s) (I := fun _ => True)) (first | assumption | rfl | trivial | (intros; trivial) | (intro p hp s s2 hi h gul tr; exact «s6/rets-scc/$/^0».link lib inl code kids rec scc p s hl1 hl2 rfl hkids hrec hinl s2 _ _ _ (by prove_fits!) h rfl rfl rfl gul tr)))',
+          '(link_rw (murn_link lib (pn := fun p : Bell => p.toNoun) (pb := fun y : Bell × ProdForm => C y.1.toNoun y.2.toNoun) (g := retsHotOneN (inlHotF callm))) (first | assumption | rfl | (intro p hp gul tr; exact «s6/rets-scc/$/^2».link lib callm p hl2 hcall rfl _ _ _ _ _ (by prove_fits!) rfl rfl rfl rfl rfl gul tr)))',
+          '(link_rw (gasForms_link lib) (first | assumption | rfl))',
+          '(link_rw («s6/rets-scc/$/^3».link lib callm scc (Total.tapKeys scc) c1 32 (retsLoc0N (inlHotF callm) (Total.tapKeys scc)) hl1 hl2 hcall rfl cache2 _ _ _ _ _ _ _ _ _) (first | assumption | prove_fits! | rfl))'],
+    extra=['hhit', 'cacheNoun_rets'],
+    hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(hl2 : slot? 65535 ctx = some Pill.layer2)',
+          '(hcall : slot? 126 jetsN = some (FinMap.toNoun Ring.toNoun callm))',
+          '(hjh : jhN = FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd))',
+          '(hcode : codeN = SkaModel.Frame.codeNoun code)',
+          '(hkids : ∀ (n nm : Nomm) (k : Bell), Ana.Treap.has (kids n nm) k = (Ana.Treap.has (nommCalleesS n) k || Ana.Treap.has (nommCalleesS nm) k))'],
+    assume=['(hrec : ∀ (s : FinMap Bell Unit) (c1 r1 : CacheX), rec s c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/rets-scc/$} (C (C (FinMap.setNoun s) (C (C codeN (C jetsN (C callsN heldN))) (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) {row:s6/rets-scc/$} = some (Tone.zero (SkaModel.Frame.cacheNoun r1)))',
+            '(hinl : ∀ (b : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), inl b c1 = some r1 → ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/inlined/$} (C (C b.toNoun (C (C codeN (C jetsN (C callsN heldN))) (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) {row:s6/inlined/$} = some (Tone.zero (C r1.1.toNoun (SkaModel.Frame.cacheNoun r1.2))))']),

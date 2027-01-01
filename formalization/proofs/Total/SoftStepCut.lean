@@ -224,7 +224,7 @@ set_option maxHeartbeats 3200000 in
 /-- **The cuts of one `softEmit`**: the state behind them, with the ops of the cuts and the moves at the end of
 the head block, has `MidN` in the view where the head block owes the ops of the tries. -/
 theorem softStep_cut {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
+    {e : SoftCall} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)

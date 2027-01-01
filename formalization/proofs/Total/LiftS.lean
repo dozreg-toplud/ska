@@ -210,8 +210,8 @@ theorem lerfGateS_lift (l : Need) (oLaz : Nat) (sur : Sure LS) (s : GenSf TM) (h
   · rw [ite_eq_right hn, ite_eq_right hn]
 
 /-- **`+lerf` reading `sofp.gen` is `+lerf` without it, in a state with no part** (`+lazy-soft-ok` says yes). -/
-theorem lerfS_lift (nex : NextL LS) (q r : Nomm) (s : GenSf TM) (hs : NoPart s) :
-    lerfS nex q r s = liftS (lerf nex q r) s := by
+theorem lerfS_liftL (nex : NextL LS) (q r : Nomm) (lay : Nomm → Lay → Option Lay) (s : GenSf TM) (hs : NoPart s) :
+    lerfS nex q r lay s = liftS (lerf nex q r lay) s := by
   unfold lerfS lerf
   refine liftP_bind (fun _ _ => rfl) (fun lo s hs => ?_) s hs
   rw [cms_bind_some _ (lazySoftOk_none lo _ s hs)]
@@ -234,6 +234,10 @@ theorem lerfS_lift (nex : NextL LS) (q r : Nomm) (s : GenSf TM) (hs : NoPart s) 
     · refine liftP_bind (fun _ _ => rfl) (fun x s hs => ?_) s hs
       refine liftP_bind (fun _ _ => rfl) (fun _ s hs => ?_) s hs
       rfl
+
+/-- `lerfS_liftL` at `+lay-of` of `mono` `&` (`layOf`). -/
+theorem lerfS_lift (nex : NextL LS) (q r : Nomm) (s : GenSf TM) (hs : NoPart s) :
+    lerfS nex q r layOf s = liftS (lerf nex q r layOf) s := lerfS_liftL nex q r layOf s hs
 
 /-! ## The case `%6` toward `%next` -/
 
@@ -263,22 +267,32 @@ theorem sixNextSimpleCS_lift
   exact liftP_bind (hp _ _) (fun nexCond s hs => copyLS_lift nexCond lazy s hs) s hs
 
 /-- **`sixNextLCS` over runs that are lifted where there is no part is the lifted `sixNextLC`.** -/
-theorem sixNextLCS_lift
+theorem sixNextLCS_liftL
     (hp : ∀ goal region (s : GenSf TM), NoPart s → Rp goal region s = liftS (rp goal region) s)
     (hq : ∀ goal region (s : GenSf TM), NoPart s → Rq goal region s = liftS (rq goal region) s)
     (hr : ∀ goal region (s : GenSf TM), NoPart s → Rr goal region s = liftS (rr goal region) s)
-    (q r : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) (s : GenSf TM) (hs : NoPart s) :
-    sixNextLCS Rp Rq Rr q r laz th region s = liftS (sixNextLC rp rq rr q r laz th region) s := by
+    (q r : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) (lay : Nomm → Lay → Option Lay) (s : GenSf TM)
+    (hs : NoPart s) :
+    sixNextLCS Rp Rq Rr q r laz th region lay s = liftS (sixNextLC rp rq rr q r laz th region lay) s := by
   unfold sixNextLCS sixNextLC
   by_cases hn : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
   · rw [ite_eq_left hn, ite_eq_left hn]
-    refine liftP_bind (lerfS_lift _ q r) (fun ler s hs => ?_) s hs
+    refine liftP_bind (lerfS_liftL _ q r lay) (fun ler s hs => ?_) s hs
     cases ler with
     | some n => exact sixNextSimpleCS_lift hp hq hr _ _ _ s hs
     | none =>
       exact liftP_bind (kerfS_lift _) (fun ⟨out, pro⟩ s hs => sixNextSimpleCS_lift hp hq hr _ _ _ s hs) s hs
   · rw [ite_eq_right hn, ite_eq_right hn]
     exact sixNextSimpleCS_lift hp hq hr _ _ _ s hs
+
+/-- `sixNextLCS_liftL` at `+lay-of` of `mono` `&` (`layOf`). -/
+theorem sixNextLCS_lift
+    (hp : ∀ goal region (s : GenSf TM), NoPart s → Rp goal region s = liftS (rp goal region) s)
+    (hq : ∀ goal region (s : GenSf TM), NoPart s → Rq goal region s = liftS (rq goal region) s)
+    (hr : ∀ goal region (s : GenSf TM), NoPart s → Rr goal region s = liftS (rr goal region) s)
+    (q r : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat) (s : GenSf TM) (hs : NoPart s) :
+    sixNextLCS Rp Rq Rr q r laz th region layOf s = liftS (sixNextLC rp rq rr q r laz th region layOf) s :=
+  sixNextLCS_liftL hp hq hr q r laz th region layOf s hs
 
 end Six
 

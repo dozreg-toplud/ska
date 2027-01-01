@@ -6,13 +6,13 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The law of the edit `[%10 [a v] q]`
 
-Hoon lines 4341 to 4353.
+Hoon lines 4945 to 4957.
 
 `law_ten`: the edit has `LawA` in every class of needs with (PIECE), from the laws of its two parts, at
 `mono` `|` (`runLCS2`), whatever soft calls are open.
 
 * toward `[%next laz th]`: `ten_next` (`RunTenN.lean`), entries at blocks and at soft labels;
-* toward `%done` and `%pick`: the edit begins with `+simple-next` (Hoon line 4342), which makes the block that
+* toward `%done` and `%pick`: the edit begins with `+simple-next` (Hoon line 4946), which makes the block that
   returns or branches on one new register, and goes on toward the need of that register: `flat_of_simple`.
 
 `law_ten_H`: the same at `mono` `&` (`runH`), from a state with no soft call open, in every class of needs given
@@ -39,13 +39,13 @@ variable {gul : Noun}
 are open, in every class of needs with (PIECE): from the laws of `v` and `q` toward a goal with a need. -/
 theorem ten_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (a : Nat) (v q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hEP : ∀ s q, E s q → PieceQ s q)
-    (hv : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd v) env code v)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n10 a v q)) env code (Nomm.n10 a v q) := by
+    (hv : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd v) env code v)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n10 a v q)) env code (Nomm.n10 a v q) := by
   intro laz th region sa sb nex h hps hok G gE hst
   rw [runLCS2] at h
   obtain ⟨nx, s0, hg, h⟩ := bind_some h
-  have hg' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hg
+  have hg' := (simpleNextM_next env.mine laz th sa).symm.trans hg
   cases hg'
   obtain ⟨⟨don, rcp, o⟩, s2, h1, h⟩ := bind_some h
   obtain ⟨nexh, s3, h2, h⟩ := bind_some h
@@ -60,22 +60,22 @@ theorem ten_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 with (PIECE), from the laws of `v` and `q`. -/
 theorem law_ten (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (a : Nat) (v q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hEP : ∀ s q, E s q → PieceQ s q)
-    (hv : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd v) env code v)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n10 a v q)) env code (Nomm.n10 a v q) := by
+    (hv : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd v) env code v (mine := env.mine))
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q (mine := env.mine)) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n10 a v q)) env code (Nomm.n10 a v q) (mine := env.mine) := by
   have hn := ten_nextS (gul := gul) env snd code a v q hE hEP hv.next hq.next
   -- the run begins with `+simple-next` and goes on as the run toward what it handed back
   have hrun : ∀ (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) r,
       runLCS2 env snd (Nomm.n10 a v q) goal region sa = some r →
-      ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧
+      ∃ nz s1, liftS (simpleNextM env.mine goal) sa = some (nz, s1) ∧
         runLCS2 env snd (Nomm.n10 a v q) (CGoalL.next nz.laz nz.th) region s1 = some r := by
     intro goal region sa r h
     rw [runLCS2] at h
     obtain ⟨nz, s1, hg, h'⟩ := bind_some h
     refine ⟨nz, s1, hg, ?_⟩
-    rw [runLCS2]
+    rw [runLCS2, cms_bind_some _ (simpleNextM_next env.mine nz.laz nz.th s1)]
     exact h'
-  exact ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn, hn⟩
+  exact ⟨flat_of_simpleM (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn, hn⟩
 
 /-! ## The edit at `mono` `&` -/
 

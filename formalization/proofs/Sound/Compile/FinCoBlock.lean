@@ -27,9 +27,10 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 /-! ## 1. `RunS_prep` from another store -/
 
 /-- **`RunS_prep` with the code side started from the store `m'`** (the store of the world on the reference side):
-the entry at `o` relates the requests honoured on the store of the world to the ops run from `m'`. -/
+the entry at `o` relates the requests honoured on the store of the world to the ops run from `m'`.  `hKp`: the ops
+in front end plain (none is an `%rtl` that would read the product of a call in front of them). -/
 theorem RunS_prep2 {s s' : GenSf TM} (hok : StOK s)
-    {P : Regs → Prop} (hP : Stable s.g.re P) (K : Nat → List Pole)
+    {P : Regs → Prop} (hP : Stable s.g.re P) (K : Nat → List Pole) (hKp : ∀ x, endsPlain (K x) = true)
     (hunp : ∀ x, HoonMap.get (unpM s'.g) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp)
@@ -51,7 +52,7 @@ theorem RunS_prep2 {s s' : GenSf TM} (hok : StOK s)
   rw [RunS_eq, RunS_eq]
   congr 1
   symm
-  refine runSoft_tail_prep hP (fun x => x < s.g.bo ∧ rank x < rank o) K o bt hbt hpar
+  refine runSoft_tail_prep hP (fun x => x < s.g.bo ∧ rank x < rank o) K o (fun x _ => hKp x) bt hbt hpar
     (by rw [hunp o, hbt]; rfl) (unpM_regs hok hbt)
     ⟨softX_inert hso, softX_inert (by rw [hsoft]; exact hso)⟩
     (fun j hj => htl.2 j.there (by rw [finTargets_getJmps]; exact List.mem_map_of_mem hj))

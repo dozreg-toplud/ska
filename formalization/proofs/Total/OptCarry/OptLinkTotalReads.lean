@@ -96,7 +96,7 @@ theorem filt_reads {N : Nat} {bl bl' : Map Blob} {M : Nat → Nat → Bool}
 theorem trim_reads {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimTraceHints bl topo rev = some bl') (hR : ReadsIn N bl) : ReadsIn N bl' := by
   obtain ⟨M, hM, hdrop⟩ := trimTraceHints_mask h
-  exact filt_reads hM (fun o b k op hb hk hm => trimKind_aliasDst (hdrop o b k op hb hk hm)) hR
+  exact filt_reads hM (fun o b k op hb hk hm => trimKind_aliasDst (hdrop o b k op hb hk hm).2) hR
 
 /-- A read of a merged block is a read of a reachable block of the chain. -/
 theorem mt_read {bl : Map Blob} {rev : Map (List Nat)} {o : Nat} {b : Blob} {T : List Pole} {F : Termin}

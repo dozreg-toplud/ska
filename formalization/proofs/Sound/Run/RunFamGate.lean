@@ -81,7 +81,7 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
     FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   -- every call behind the step is a call before it with the same fields, its requests with `q` at `po`
   have key : ∀ o e', HoonMap.get sb.soft o = some e' → ∃ e, HoonMap.get sa.soft o = some e ∧
-      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ (e'.plain = e.plain ∧ e'.last = e.last) ∧
+      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pros = e.pros ∧ e'.aux = e.aux ∧ (e'.plain = e.plain ∧ e'.last = e.last) ∧
       (∀ q' ∈ e'.req, q' ∈ e.req ∨ (o = po ∧ e = c ∧ q' = q)) ∧ (∀ q' ∈ e.req, q' ∈ e'.req) := by
     intro o e' he'
     by_cases ho : o = po
@@ -298,7 +298,8 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
         intro hx
         have := (hok.soft.regs y e' he').1 x hx; omega
       · rw [hso] at he'
-        have := (hok.soft.regs y e' he').2 hk; omega
+        intro hx
+        have := (hok.soft.pros y e' he' hk).1 x hx; omega
       · rw [hso] at he'
         intro q hq hx
         have := (hok.soft.req y e' he' q hq).2 x hx; omega
@@ -337,7 +338,7 @@ theorem Unused.of_ge {s : GenSf TM} (hok : StOK s) {x : Nat} (hx : s.g.re ≤ x)
     · have := h3 x hm; omega
   · have := (hok.cond k e hk).2; omega
   · have := (hok.soft.regs y e' he').1 x hm; omega
-  · have := (hok.soft.regs y e' he').2 hk; omega
+  · have := (hok.soft.pros y e' he' hk).1 x he; omega
   · have := unproxy_lt hok (hok.soft.req y e' he' q hq).1; omega
   · have := (hok.soft.req y e' he' q hq).2 x hm; omega
   · have := (unpM_regs hok hb).par x hm; omega
@@ -416,7 +417,7 @@ theorem FamHome.recordNW {sa sb : GenSf TM} (h : FamHome sa) (hap : BondApart sa
         (∃ e, HoonMap.get sa.soft o = some e ∧ Fam sa o e x) ∨
           (o = po ∧ x ∈ flattenNeed q.2.1 ∧ Unused sa x) := by
   have key : ∀ o e', HoonMap.get sb.soft o = some e' → ∃ e, HoonMap.get sa.soft o = some e ∧
-      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ (e'.plain = e.plain ∧ e'.last = e.last) ∧
+      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pros = e.pros ∧ e'.aux = e.aux ∧ (e'.plain = e.plain ∧ e'.last = e.last) ∧
       (∀ q' ∈ e'.req, q' ∈ e.req ∨ (o = po ∧ e = c ∧ q' = q)) ∧ (∀ q' ∈ e.req, q' ∈ e'.req) := by
     intro o e' he'
     by_cases ho : o = po

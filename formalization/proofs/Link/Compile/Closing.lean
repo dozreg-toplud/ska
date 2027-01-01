@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The closing induction of the compile on demand, over the links of the arms
 
-`+callee-compiled` (Hoon 4676) at a miss runs `+compile-scc-in` of the class of the callee; `+compile-scc-in`
+`+callee-compiled` (Hoon 5403) at a miss runs `+compile-scc-in` of the class of the callee; `+compile-scc-in`
 (3547) at a miss runs `member`, whose walks reach `+callee-compiled` again.  The model compiles from a plan.  This
 file is the induction that ties the two, on the SCC order (`rk`, strong induction), with the Nock's side ABSTRACT:
 
@@ -38,7 +38,7 @@ No model of the compiler is opened.
 ## The members' entries of `sure.cache` across a compile on demand
 
 Inside the compile of the class of `x` the Nock holds the running sure needs of the members in the REAL `sure.cache`
-(`member` writes at Hoon 3658, reads at 3649, the walk reads by `+callee-sure`), and the view `viewX` strips them.  So
+(`member` writes at Hoon 4224, reads at 4215, the walk reads by `+callee-sure`), and the view `viewX` strips them.  So
 the Nock's side of `BodyLink` needs: a compile on demand inside the class (the leaf, from `c1` to `c'`) leaves the
 members' entries of the real cache as they were.  One could propose a clause `SureQ` of `Q`, `∀ a, get c'.nary a
 = none → get c'.sure a = get c.sure a`, to be proved on the Nock's side of every class.  It is NOT added: the fact is
@@ -128,9 +128,9 @@ theorem stripS_eq {C : Drv.Cache} {X : List Bell} (h : ∀ a ∈ X, Drv.get C.su
   show ({ C with sure := C.sure.filter fun p => !decide (p.1 ∈ X) } : Drv.Cache) = C
   rw [e]
 
-/-- The two caches read the same at every bell. -/
+/-- The two caches read the same at every bell, and have the same table of shapes. -/
 def Reads (a d : Drv.Cache) : Prop :=
-  ∀ k, Drv.get a.nary k = Drv.get d.nary k ∧ Drv.get a.sure k = Drv.get d.sure k
+  (∀ k, Drv.get a.nary k = Drv.get d.nary k ∧ Drv.get a.sure k = Drv.get d.sure k) ∧ a.rets = d.rets
 
 /-! ## The driving cache of a class -/
 
@@ -151,7 +151,7 @@ theorem class_drive {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U : 
   · rw [hc0] at h
     cases h
   · let A := asksOf T (S x)
-    let V : Drv.Cache := ⟨C0.nary.filter fun p => decide (p.1 ∈ A), C0.sure⟩
+    let V : Drv.Cache := ⟨C0.nary.filter fun p => decide (p.1 ∈ A), C0.sure, C0.rets⟩
     have hVget : ∀ b, Drv.get V.nary b = if decide (b ∈ A) then Drv.get C0.nary b else Option.none :=
       fun b => get_filter_key (fun x => decide (x ∈ A)) C0.nary b
     have hVsub : ∀ b s, Drv.get V.nary b = some s → Drv.get C0.nary b = some s ∧ b ∈ A := fun b s h => by
@@ -163,7 +163,7 @@ theorem class_drive {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U : 
         cases h
     have hA : CacheLeA A (S x).1 C0 V := ⟨fun b hb s hs0 => by
       rw [hVget b, ite_eq_left (by simpa using hb)]
-      exact hs0, fun _ _ => rfl⟩
+      exact hs0, by first | exact fun _ _ => rfl | exact ⟨fun _ _ => rfl, rfl⟩⟩
     have hne : (S x).1 ≠ [] := fun e => by
       have := hS.self x
       rw [e] at this
@@ -184,15 +184,15 @@ theorem class_drive {T : Drv.Tab} {S : Bell → List Bell × List Bell} {c0 U : 
     obtain ⟨r, hr, er⟩ := Option.map_eq_some_iff.mp e.symm
     have er1 : r.1 = r0.1 := congrArg (·.1) er
     have er2 : classEnd V r = cO := congrArg (·.2) er
-    refine ⟨fuel, V, r, hr, ⟨fun b s h => hle.1 b s (hVsub b s h).1, fun b hb => ?_⟩,
+    refine ⟨fuel, V, r, hr, ⟨fun b s h => hle.1 b s (hVsub b s h).1, fun b hb => ?_, hle.2.2⟩,
       fun k s h => (hVsub k s h).2, hs, fun a ha => ?_, fun a ha => ?_⟩
     · rcases hb with hb | hb
       · obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp hb
-        exact hle.2 b (Or.inl (by rw [(hVsub b s hs0).1]; rfl))
+        exact hle.2.1 b (Or.inl (by rw [(hVsub b s hs0).1]; rfl))
       · cases hb
     · rw [er1]
       exact (hag a ha).1
-    · rw [er2, hleO.2 a (Or.inr ha)]
+    · rw [er2, show Drv.get cO.sure a = _ by first | exact hleO.2 a (Or.inr ha) | exact hleO.2.1 a (Or.inr ha)]
       exact (hag a ha).2
 
 /-! ## The induction -/
@@ -274,22 +274,22 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : DemInPlanCtx T S rk c0
     exact congrArg some hndV
   | none =>
     have hsb : SameBut (S x).1 (viewX co S x c1) (co c1) :=
-      ⟨fun _ => rfl, fun a ha => (stripS_sure_out ha).symm⟩
-    have hpk := pb_ask hS hr hP1.1 hP1.2 hsb hkA
+      ⟨fun _ => rfl, fun a ha => (stripS_sure_out ha).symm, rfl⟩
+    have hpk := pb_ask hS hr hP1.1 hP1.2 hsb rfl hkA
     obtain ⟨c1', hN, D, hD, hRd⟩ := IH k hkA c1 hJ1 hpk
     have hs' : SameBut (S x).1 D (viewX co S x c1') :=
-      ⟨fun a => (hRd a).1, fun a ha => by
+      ⟨fun a => (hRd.1 a).1, fun a ha => by
         show Drv.get (stripS (co c1') (S x).1).sure a = _
         rw [stripS_sure_out ha]
-        exact (hRd a).2⟩
+        exact (hRd.1 a).2, hRd.2⟩
     have hsure : ∀ a ∈ (S x).1, Drv.get (viewX co S x c1').sure a = Drv.get (viewX co S x c1).sure a :=
       fun a ha => by
         show Drv.get (stripS (co c1') (S x).1).sure a = Drv.get (stripS (co c1) (S x).1).sure a
         rw [stripS_sure_in ha, stripS_sure_in ha]
-    obtain ⟨hpb', hout', -, hRD⟩ := leaf_keeps hC hx hP1.1 hP1.2 hsb hkA hg hD hs' hsure
+    obtain ⟨hpb', hout', -, hRD⟩ := leaf_keeps hC hx hP1.1 hP1.2 hsb rfl hkA hg hD hs' hRd.2 hsure
     obtain ⟨-, -, hin⟩ := dem_keep hS.partS hD k rfl hpk.whole
     obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp (hin k (hS.self k))
-    have hc1' : Drv.get (co c1').nary k = some s := by rw [(hRd k).1]; exact hs0
+    have hc1' : Drv.get (co c1').nary k = some s := by rw [(hRd.1 k).1]; exact hs0
     have hs_eq : s = sV := by
       have := hpb'.le.1 k s hc1'
       rw [hUk] at this
@@ -300,9 +300,9 @@ theorem leaf_level {rk : Bell → Nat} {b x : Bell} (hC : DemInPlanCtx T S rk c0
       obtain ⟨-, h2, -, -, -⟩ := dem_in_plan hC hD k rfl (hx.trans (AskReach.step hkA (AskReach.refl k))) hpk.le
         hpk.whole hpk.keys hpk.sure
       rcases h2 a with h | h
-      · exact ((hRd a).2).trans h
+      · exact ((hRd.1 a).2).trans h
       · have hn : Drv.get (co c1').nary a = Option.none := hout' a ha
-        rw [(hRd a).1] at hn
+        rw [(hRd.1 a).1] at hn
         rw [hn] at h
         cases h
     refine leaf_arm g hRD hkA ⟨hpb', hout'⟩ ?_
@@ -344,7 +344,7 @@ theorem closing {rk : Bell → Nat} {b : Bell} (hC : DemInPlanCtx T S rk c0 U b)
     have hS := hC.cls
     have hr := hC.rank
     by_cases hall : ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = true
-    · exact ⟨c, HHit x hx c hall, co c, Dem.hit hall, fun _ => ⟨rfl, rfl⟩⟩
+    · exact ⟨c, HHit x hx c hall, co c, Dem.hit hall, fun _ => ⟨rfl, rfl⟩, rfl⟩
     · have hmiss : ((S x).1.all fun a => (Drv.get (co c).nary a).isSome) = false := by
         cases hv : (S x).1.all fun a => (Drv.get (co c).nary a).isSome with
         | false => rfl

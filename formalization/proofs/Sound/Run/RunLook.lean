@@ -202,7 +202,7 @@ theorem bind_lopS_append (x : Option Regs) (K1 K2 : List Pole) :
 
 theorem runOps_lopS (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) : ∀ (K : List Pole) (m m2 : Regs),
     lopS K m = some m2 → runOps O scry st m tr K = some (Tone.zero (A 0), m2, tr, st)
-  | [], m, m2, h => by cases h; rfl
+  | [], m, m2, h => by cases h; exact runOps_nil O scry st m tr
   | p :: K, m, m2, h => by
     cases p with
     | imm n d =>

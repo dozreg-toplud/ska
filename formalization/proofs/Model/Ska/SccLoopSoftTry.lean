@@ -43,6 +43,7 @@ import proofs.Model.Ska.Sock
 import proofs.Model.Ska.SofModel
 import proofs.Model.Ska.Types
 import proofs.Model.Spec
+import proofs.Model.Ska.CompRets
 
 /-! Definitions only: the declarations that the statements of `proofs/Sound/Run` depend on, with no proof
 about them. -/
@@ -312,8 +313,11 @@ def softKno (s : SoftCall) : Sock :=
 /-- **`+soft-emit`**, the ring `rin.s` a parameter of the subject-version call of `%tail` and
 `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` / `%caf` / `%csf` with one); the
 kind `%mean` (2) by `softEmitMean`.  The walks of `+soft-cons` go in front of the block `fail` (`softWalksM`, Hoon
-5692): the hot path is unchanged. -/
-def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
+5692): the hot path is unchanged.  `mine`: `mine.gen`, the shape this function returns in, which `+soft-back` of
+the kind `%tail` reads.  A call (kind 0) hands its product on in the parts of `ret.s`: the plain call with the
+`%rtl` of the parts behind it, the subject version with `+conv` behind it, and the block `merge` takes the parts
+as parameters and moves them into `pros.s`. -/
+def softEmit [HoonMapKeys Map] (mine : Rets) (o : Nat) (s : SoftCall) : CM Map Unit :=
   if s.req = [] then pure () else
   match softAxes s.ned 1 [] with
   | Option.none => crashM
@@ -330,20 +334,26 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
   let (wal, kon, rub) ← softConsM tom s.ned 1 (softKno s)
   if s.kin = 2 then softEmitMean s.aux s.out (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
-  let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
+  let pes ← (if s.kin = 1 then softBack mine [] s.b s.rin rub
     else if s.kin = 0 then do
-      let proOpt ← re
+      -- the product goes on in the parts the callee returns it in, on both ways: the subject version returns one
+      -- noun, which is taken apart for them (`+conv`)
+      let opt ← retsRegs s.ret
+      let mer ← retsRegs s.ret
+      let (o0, orest) ← lest opt
+      let movs ← liftO (movsOf mer s.pros)
+      let merge ← emit ⟨mer, movs, Termin.hop (jmp0 s.out)⟩
+      emir s.plain ⟨[], (match s.key with
+          | some k => Pole.cam s.b (flattenNeed s.ned) o0 k
+          | Option.none => callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) o0) :: rtls orest,
+        Termin.hop ⟨opt.map some, merge⟩⟩
       let proPes ← re
-      let merged ← re
-      let merge ← emit ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
-      emir s.plain ⟨[], [match s.key with
-          | some k => Pole.cam s.b (flattenNeed s.ned) proOpt k
-          | Option.none => callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) proOpt],
-        Termin.hop ⟨[some proOpt], merge⟩⟩
-      emit ⟨[], [match s.key with
+      let pv ← retsRegs s.ret
+      let kon' ← conv proPes s.ret pv
+      emit ⟨[], (match s.key with
           | some k => Pole.csm s.b rub proPes k
-          | Option.none => callOpR s.b s.rin Option.none (some rub) [] proPes],
-        Termin.hop ⟨[some proPes], merge⟩⟩
+          | Option.none => callOpR s.b s.rin Option.none (some rub) [] proPes) :: kon',
+        Termin.hop ⟨pv.map some, merge⟩⟩
     else crashM : CM Map Nat)
   let fail0 ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let fail ← softWalksM wal fail0

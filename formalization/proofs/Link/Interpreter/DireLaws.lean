@@ -1,5 +1,6 @@
 import proofs.Total.InterpKeeps
 import proofs.Sound.Interpreter.MinkTrace
+import proofs.Sound.Interpreter.Parts
 
 /-!
 # The laws (G1)..(G3) of the one-way `%dire`, and what the model's interpreter keeps under them
@@ -365,8 +366,11 @@ theorem execBlob_tr {K : σ → Prop} {P : σ → Bell → Prop} {O : Oracle σ}
       have hmem : p ∈ b.body := by rw [hbody]; exact List.mem_cons_self
       obtain ⟨k1, k2, k3, k4⟩ := execPole_tr hO hp hK (hb.1 p hmem).2 ht
       split at h
-      · have hb' : BlobDire (P st') { b with body := rest } :=
-          BlobDire.mono k2 ⟨fun q hq => hb.1 q (by rw [hbody]; exact List.mem_cons_of_mem _ hq), hb.2⟩
+      · obtain ⟨y, hy, h⟩ := Option.bind_eq_some_iff.mp h
+        -- the ops left behind the call and its `%rtl` ops are ops of the body
+        have hb' : BlobDire (P st') { b with body := y.2 } :=
+          BlobDire.mono k2 ⟨fun q hq => hb.1 q (by
+            rw [hbody]; exact List.mem_cons_of_mem _ ((takeParts_suffix hy).subset hq)), hb.2⟩
         obtain ⟨j1, j2, j3⟩ := ih _ _ _ _ _ _ h k1 (hs.mono k2) hb' k3
         exact ⟨j1, fun a ha => j2 a (k2 a ha), j3⟩
       · cases h
@@ -391,12 +395,15 @@ theorem execBlob_tr {K : σ → Prop} {P : σ → Bell → Prop} {O : Oracle σ}
       · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h; exact hO.call _ _ _ _ _ _ _ _ hK ht h
       · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
         exact stay h (fun _ e => by cases e)
+      · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+        obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+        exact stay h (fun _ e => by cases e)
       · exact stay h (fun _ e => by cases e; rfl)
 
 /-- **The interpreter's own oracle has `OracleDire`** under the laws: its state changes by pokes only, a callee's
 straight is the one a poke returned (G2), and good bells stay good (G3). -/
-theorem interp_dire (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {K : σ → Prop} {P : σ → Bell → Prop}
-    (hG : DireLaws poke K P) : ∀ k, OracleDire K P (interp lib poke k) := by
+theorem interp_dire (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
+    {K : σ → Prop} {P : σ → Bell → Prop} (hG : DireLaws poke K P) : ∀ k, OracleDire K P (interp lib poke rets k) := by
   intro k
   induction k with
   | zero => exact ⟨fun _ _ _ _ _ _ _ _ _ _ h => by simp [interp] at h,
@@ -451,17 +458,17 @@ theorem interp_dire (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
 
 /-- **`+eval-top`** from a state with `K`: the state it leaves has `K`, keeps the good bells, and the `%meaf`
 bells of its crash trace are good there. -/
-theorem evalTop_tr (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {K : σ → Prop} {P : σ → Bell → Prop}
-    (hG : DireLaws poke K P) {st st' : σ} {s f gul : Noun} {ton : Tone} (hK : K st)
-    (h : EvalTop lib poke st s f gul ton st') :
+theorem evalTop_tr (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
+    {K : σ → Prop} {P : σ → Bell → Prop} (hG : DireLaws poke K P) {st st' : σ} {s f gul : Noun} {ton : Tone} (hK : K st)
+    (h : EvalTop lib poke rets st s f gul ton st') :
     K st' ∧ (∀ a, P st a → P st' a) ∧ ∀ tr, ton = Tone.two tr → TraceDire (P st') tr := by
   obtain ⟨k, hk⟩ := h
   exact (interp_dire lib hG k).nok _ _ _ _ _ _ hK hk
 
 /-- **One frame of `+eval-mook`** from a state with `K`: the state it leaves has `K` and keeps the good bells. -/
-theorem evalRend_tr (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {K : σ → Prop} {P : σ → Bell → Prop}
-    (hG : DireLaws poke K P) {k j : Nat} {st : σ} {fr : Frame} {r : Noun × σ} (hK : K st)
-    (h : evalRend lib (interp lib poke k) j st fr = some r) : K r.2 ∧ ∀ a, P st a → P r.2 a := by
+theorem evalRend_tr (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
+    {K : σ → Prop} {P : σ → Bell → Prop} (hG : DireLaws poke K P) {k j : Nat} {st : σ} {fr : Frame} {r : Noun × σ} (hK : K st)
+    (h : evalRend lib (interp lib poke rets k) j st fr = some r) : K r.2 ∧ ∀ a, P st a → P r.2 a := by
   unfold evalRend at h
   split at h
   · cases h

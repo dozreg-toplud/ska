@@ -46,10 +46,10 @@ theorem softJump_subj (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Re
         match w with
         | Option.none => some Option.none
         | some S =>
-          if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl r)
+          if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl (fitRet e.ret tr r))
           else if e.kin = 0 then
             (O.call st e.b true [S] tr scry).bind fun r =>
-              (afterCall r.2 m tr e.pro r.1).map fun x =>
+              (afterParts r.2 m tr e.pros e.ret r.1).map fun x =>
                 some (match x.1 with
                   | Tone.zero _ => Sum.inr (x.2.2.2, x.2.1, x.2.2.1, jmp0 e.out)
                   | _ => Sum.inl (x.1, x.2.2.2))
@@ -251,10 +251,9 @@ theorem flag_seg {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
     have eK : runOps O scry st a' tr (opsC.map (renPole (unproxy s.g.cond)) ++
         ((softMoves topsC).map (renPole (unproxy s.g.cond)) ++ [Pole.imm (A 0) f0])) =
         some (Tone.zero (A 0), HoonMap.put m2 f0 (some (A 0)), tr, st) := by
-      rw [er, runOps_append, hr2]
+      rw [er, runOps_append O scry _ rfl, hr2]
       simp only [Option.bind_some]
-      rw [runOps_imm_cons]
-      rfl
+      rw [runOps_imm_cons, runOps_nil]
     generalize hmK : HoonMap.put m2 f0 (some (A 0)) = mK at eK
     -- the parts handed on are in their registers after the moves and the first flag
     have hrdK : All2 (fun t c => t.1 = c.1 ∧ t.2.2 = c.2.2 ∧ read (unproxy s.g.cond t.2.1) mK = some c.2.1)

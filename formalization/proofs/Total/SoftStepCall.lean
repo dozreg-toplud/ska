@@ -1,5 +1,6 @@
 import proofs.Total.SoftStepTail
 import proofs.Total.MergeMid
+import proofs.Total.ConvReg
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -8,15 +9,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `softStep_call`: the step of `SoftStepN` for an open call of kind 0 whose cuts hand on a cell, on the free path
 (the bond block names no register of the tries: (FREE-YES), `CallOK.tries`).  The text of `+soft-emit` behind
-`+soft-cons` takes three registers (`proOpt`, `proPes`, `merged`), emits the merge block
-`[merged] [mov merged pro] hop out` at the old `bo-gen`, rewrites `plain` to the call into `proOpt` that hops to the
-merge block with `proOpt`, emits the cold call `pes` (into `proPes`, to the merge block), `fail0`, the walks, the
-chain of the tries, and rewrites the head and `last`.
+`+soft-cons` takes registers for the parts of the product (`Text0`: `opt`, `mer`, `pv`), emits the merge block
+`mer movs hop out` at the old `bo-gen` (the moves into the registers `pros`), rewrites `plain` to the call into `opt`
+that hops to the merge block with `opt`, emits the cold call `pes` (`+conv` into `pv`, to the merge block), `fail0`, the
+walks, the chain of the tries, and rewrites the head and `last`.
 
 The proof is the one of `softStep_tail` with one more stage: behind the cuts (`softStep_cut`) the merge
 (`merge_mid`, `merge_ext`), then the free path (`cold_reg`, `freeExt_of_reg`, `free_mid`) from the state behind the
 merge.  The blocks behind `plain` are the merge block and what the open code reaches from `out` (`Reach`); what they
-read is `FailD` (`K0OK.live`, `K0OK.hooks`), so no register of the tries and not `proOpt`.
+read is `FailD` (`K0OK.live`, `K0OK.hooks`), so no register of the tries and none of `opt`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -32,24 +33,7 @@ open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs p
 open Formalization.SkaModel.TotOpt (twoWay)
 open Formalization.SkaModel.Opt (ReadAt)
 
-/-! ## The cold call op -/
-
-theorem softCallS_dst (c : SoftCall) (s d : Nat) : aliasDst (softCallS c s d) = some d := by
-  unfold softCallS
-  cases c.key with
-  | some k => rfl
-  | none => cases c.rin <;> rfl
-
-theorem softCallS_reads {c : SoftCall} {s d r : Nat} (h : r ∈ aliasReads (softCallS c s d)) : r = s := by
-  unfold aliasReads at h
-  rw [softCallS_dst, poleRegs_softCallS] at h
-  have h : r ∈ [s, d].erase d := h
-  by_cases hsd : s = d
-  · rw [hsd] at h ⊢
-    simpa using h
-  · have e : [s, d].erase d = [s] := by simp [List.erase_cons, hsd]
-    rw [e] at h
-    simpa using h
+variable {mine : Formalization.SkaModel.Rets}
 
 theorem imm_noread {u : Nat → Nat} {n : Noun} {x r : Nat} (h : r ∈ aliasReads (renPole u (Pole.imm n x))) :
     False := by
@@ -90,7 +74,7 @@ theorem reach_blk {s : GenSf TM} (hok : StOK s) (hterm : TermL s.g.blocks s.g.bo
 
 set_option maxHeartbeats 3200000 in
 /-- **`softEmitRest` of a call (kind 0) whose bond block names no register of the tries**: the state `g3` behind
-the three registers, the merge block and the rewrite of `plain`; the block `pes` at its `bo-gen`, the block
+the new registers (up to `R0`), the merge block and the rewrite of `plain`; the block `pes` at its `bo-gen`, the block
 `fail0`, the walks, the chain of the tries from `plain`, and the two rewrites of the head and of `last`. -/
 theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat × Nat × Need)} {hfin : Termin}
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 g' : Comp.Gen TM} {bodyO : List Pole}
@@ -99,15 +83,15 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
     (hbO : HoonMap.get g2.blocks o = some ⟨[], bodyO, Termin.hop (jmp0 e.last)⟩) (hol : o ≠ e.last)
     (hopl : o ≠ e.plain) (hplt : e.plain < g2.bo)
     (hfy : ∀ p ∈ bodyO, ∀ x ∈ poleRegs p, ∀ t ∈ tries, x ∉ flattenNeed t.2.2)
-    (hrest : softEmitRest o e ops tries (jmp0 o) (jmp0 e.plain) hfin wal kon rub g2 = some ((), g')) :
-    ∃ g3 gp fail0 gf fail gW first g6,
-      g3.bo = g2.bo + 1 ∧ g3.re = g2.re + 3 ∧ g3.cond = g2.cond ∧ g3.drop = false ∧
+    (hrest : softEmitRest mine o e ops tries (jmp0 o) (jmp0 e.plain) hfin wal kon rub g2 = some ((), g')) :
+    ∃ R0 opt mer pv movs konP g3 gp fail0 gf fail gW first g6, Text0 e g2.re R0 opt mer pv movs konP ∧
+      g3.bo = g2.bo + 1 ∧ g3.re = R0 ∧ g3.cond = g2.cond ∧ g3.drop = false ∧
       (∀ k, HoonMap.get g3.blocks k =
         if k = e.plain then
-          some ⟨[], [softCallP e (flattenNeed e.ned) g2.re], Termin.hop ⟨[some g2.re], g2.bo⟩⟩
-        else if k = g2.bo then some ⟨[g2.re + 2], [Pole.mov (g2.re + 2) e.pro], Termin.hop (jmp0 e.out)⟩
+          some ⟨[], softCallAt e (flattenNeed e.ned) opt, Termin.hop ⟨opt.map some, g2.bo⟩⟩
+        else if k = g2.bo then some ⟨mer, movs, Termin.hop (jmp0 e.out)⟩
         else HoonMap.get g2.blocks k) ∧
-      (emit ⟨[], [softCallS e rub (g2.re + 1)], Termin.hop ⟨[some (g2.re + 1)], g2.bo⟩⟩ : CM TM Nat) g3 =
+      (emit ⟨[], softCallS e rub (g2.re + 2 * e.ret.size) :: konP, Termin.hop ⟨pv.map some, g2.bo⟩⟩ : CM TM Nat) g3 =
         some (g3.bo, gp) ∧
       (emit ⟨[], kon, Termin.hop (jmp0 g3.bo)⟩ : CM TM Nat) gp = some (fail0, gf) ∧
       (softWalksM wal fail0 : CM TM Nat) gf = some (fail, gW) ∧
@@ -117,22 +101,51 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
   unfold softEmitRest at hrest
   rw [ite_eq_right (by rw [hk]; decide), ite_eq_right (by rw [hk]; decide), ite_eq_left hk] at hrest
   obtain ⟨pes, gp, hp1, hrest⟩ := bindC_some hrest
-  obtain ⟨proOpt, ga, ha, hp1⟩ := bindC_some hp1
-  obtain ⟨e1, e2⟩ := reC_at ha
-  subst e1; subst e2
-  obtain ⟨proPes, gb, hb, hp1⟩ := bindC_some hp1
-  obtain ⟨e1, e2⟩ := reC_at hb
-  subst e1; subst e2
-  obtain ⟨merged, gc, hcm, hp1⟩ := bindC_some hp1
-  obtain ⟨e1, e2⟩ := reC_at hcm
-  subst e1; subst e2
+  obtain ⟨opt, ga, ha, hp1⟩ := bindC_some hp1
+  obtain ⟨e1, eo⟩ := regsN_spec _ _ _ _ ha
+  subst e1
+  obtain ⟨mer, gb, hb, hp1⟩ := bindC_some hp1
+  obtain ⟨e1, em⟩ := regsN_spec _ _ _ _ hb
+  subst e1
+  obtain ⟨⟨o0, orest⟩, gl, hl, hp1⟩ := bindC_some hp1
+  obtain ⟨eol, e1⟩ : opt = o0 :: orest ∧ gl = { { g2 with re := g2.re + e.ret.size } with
+      re := g2.re + e.ret.size + e.ret.size } := by
+    cases opt with
+    | nil => cases hl
+    | cons a l => cases hl; exact ⟨rfl, rfl⟩
+  subst e1
+  obtain ⟨movs, gc, hmv, hp1⟩ := bindC_some hp1
+  obtain ⟨mv, hmv1, hmv2⟩ := Option.map_eq_some_iff.1 (show (movsOf mer e.pros).map _ = some (movs, gc) from hmv)
+  cases hmv2
   obtain ⟨merge, gd, hm, hp1⟩ := bindC_some hp1
-  obtain ⟨em, egd⟩ := emitC_at (g := { { { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 } with re := g2.re + 1 + 1 + 1 }) hd2 hm
-  subst em
-  obtain ⟨uu, ge, hem, hp1⟩ := bindC_some hp1
+  obtain ⟨em1, egd⟩ := emitC_at (by exact hd2) hm
+  subst em1
+  obtain ⟨uu, g1e, hem, hp1⟩ := bindC_some hp1
   have hdd : gd.drop = false := by rw [egd]; exact hd2
-  have ege := emirC_at hdd hem
+  have eg1 := emirC_at hdd hem
+  obtain ⟨proPes, gp1, hr1, hp1⟩ := bindC_some hp1
+  obtain ⟨e1, e2⟩ := reC_at hr1
+  subst e1; subst e2
+  obtain ⟨pv, gp2, hr2, hp1⟩ := bindC_some hp1
+  obtain ⟨e1, epv⟩ := regsN_spec _ _ _ _ hr2
+  subst e1
+  obtain ⟨konP, ge, hcv, hp1⟩ := bindC_some hp1
+  have c1 := (conv_regs _ _ _ _ _ _ hcv).1
+  have hre1 : g1e.re = g2.re + 2 * e.ret.size := by rw [eg1, egd]; show g2.re + e.ret.size + e.ret.size = _; omega
+  have T : Text0 e g2.re ge.re opt mer pv movs konP := by
+    refine ⟨eo, em, ?_, hmv1, ⟨_, _, (by rw [← hre1]; exact hcv), ?_, rfl⟩⟩
+    · rw [← hre1]; exact epv
+    · show g1e.re + 1 + e.ret.size = _
+      omega
+  have ege : ge = { gd with re := ge.re, blocks := (HoonMap.put gd.blocks e.plain
+      ⟨[], softCallAt e (flattenNeed e.ned) opt, Termin.hop ⟨opt.map some, g2.bo⟩⟩) } := by
+    rw [c1, eg1, eol]
+    rfl
   have hde : ge.drop = false := by rw [ege]; exact hdd
+  have hp1 : (emit ⟨[], softCallS e rub (g2.re + 2 * e.ret.size) :: konP, Termin.hop ⟨pv.map some, g2.bo⟩⟩ :
+      CM TM Nat) ge = some (pes, gp) := by
+    rw [← hre1]
+    exact hp1
   obtain ⟨ep, egp⟩ := emitC_at hde hp1
   subst ep
   obtain ⟨fail0, gf, hf1, hrest⟩ := bindC_some hrest
@@ -146,22 +159,20 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
   have hdf : gf.drop = false := by rw [egf]; exact hdp
   have hbd : gd.bo = g2.bo + 1 := by rw [egd]
   have hbe : ge.bo = g2.bo + 1 := by rw [ege]; exact hbd
-  have hre : ge.re = g2.re + 3 := by rw [ege, egd]
   have hce : ge.cond = g2.cond := by rw [ege, egd]
   have hbp : gp.bo = g2.bo + 2 := by rw [egp]; show ge.bo + 1 = _; omega
   have hbf : gf.bo = g2.bo + 3 := by rw [egf]; show gp.bo + 1 = _; omega
   have hgete : ∀ k, HoonMap.get ge.blocks k =
       if k = e.plain then
-        some ⟨[], [softCallP e (flattenNeed e.ned) g2.re], Termin.hop ⟨[some g2.re], g2.bo⟩⟩
-      else if k = g2.bo then some ⟨[g2.re + 2], [Pole.mov (g2.re + 2) e.pro], Termin.hop (jmp0 e.out)⟩
+        some ⟨[], softCallAt e (flattenNeed e.ned) opt, Termin.hop ⟨opt.map some, g2.bo⟩⟩
+      else if k = g2.bo then some ⟨mer, movs, Termin.hop (jmp0 e.out)⟩
       else HoonMap.get g2.blocks k := by
     intro k
     rw [ege, egd]
     show HoonMap.get (HoonMap.put (HoonMap.put g2.blocks g2.bo _) e.plain _) k = _
     rw [HoonMap.get_put, HoonMap.get_put]
-    rfl
   have hgetp : ∀ k, HoonMap.get gp.blocks k =
-      if k = ge.bo then some ⟨[], [softCallS e rub (g2.re + 1)], Termin.hop ⟨[some (g2.re + 1)], g2.bo⟩⟩
+      if k = ge.bo then some ⟨[], softCallS e rub (g2.re + 2 * e.ret.size) :: konP, Termin.hop ⟨pv.map some, g2.bo⟩⟩
       else HoonMap.get ge.blocks k := by
     intro k
     rw [egp]
@@ -208,7 +219,7 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
       rw [hF] at hrest
       obtain ⟨first, g6, hfold, hrest⟩ := bindC_some hrest
       obtain ⟨u1, g7, h1, h2⟩ := bindC_some hrest
-      refine ⟨ge, gp, fail0, gf, fail, gW, first, g6, hbe, hre, hce, hde, hgete, ?_, hf1, hw1, ?_, fun hd6 => ?_⟩
+      refine ⟨ge.re, opt, mer, pv, movs, konP, ge, gp, fail0, gf, fail, gW, first, g6, T, hbe, rfl, hce, hde, hgete, ?_, hf1, hw1, ?_, fun hd6 => ?_⟩
       · rw [hbe] at hp1 ⊢
         exact hp1
       · rw [List.foldlM_map]
@@ -222,13 +233,13 @@ theorem call_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
 set_option maxHeartbeats 25600000 in
 /-- **One `softEmit` of a call with tries** (see the head of the file). -/
 theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e) (hk : e.kin = 0)
+    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e) (hk : e.kin = 0)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     (hnt : softTriesP topsC ≠ [])
     (hterm : TermL s.g.blocks s.g.bo) (hent : ent ≠ o ∧ ent ≠ e.last)
-    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
+    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit mine o e s.g = some ((), g')) :
     MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
       ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g g' N0 (fun _ => False) := by
   have hok := hA.ok
@@ -429,8 +440,17 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     exact hbO
   -- the rest of `+soft-emit`
   obtain ⟨hfyO, hcover, _⟩ := hC.tries axs opsC topsC g1 hax hc hnt
-  obtain ⟨g3, gp, fail0, gf, fail, gW, first, g6, h3bo, h3re, h3cd, h3dr, h3bl, hp1, hf1, hw1, hfold, hfin'⟩ :=
+  obtain ⟨R0, opt, mer, pv, movs, konP, g3, gp, fail0, gf, fail, gW, first, g6, T, h3bo, h3re, h3cd, h3dr, h3bl, hp1, hf1, hw1, hfold, hfin'⟩ :=
     call_open hk hd2 hlab2 hbO2 (by omega) (by omega) (by omega) (hfyO _ hbO) hrest
+  have hR3 := T.le
+  have hsz := T.size_pos
+  obtain ⟨hproR, hproL⟩ := hok.soft.pros o e he hk
+  have hpne : e.pros ≠ [] := fun h => by
+    rw [h] at hproL
+    simp only [List.length_nil] at hproL
+    omega
+  obtain ⟨mv1, mv2, mv3⟩ := movs_static mer e.pros movs T.movsE (by rw [T.merL, hproL])
+  obtain ⟨ps1, ps2, ps3, ps4, ps5⟩ := pes_static T rub
   -- the open code behind `out`
   have hout : (HoonMap.get s.g.blocks e.out).isSome = true :=
     (hterm.fin e.plain _ hpl).tgt e.out (by
@@ -455,11 +475,9 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       · omega
       · have := hlab2 k b hb
         omega
-  have hpesD : blockDefs ⟨[], [softCallS e rub (g2.re + 1)], Termin.hop ⟨[some (g2.re + 1)], g2.bo⟩⟩ =
-      [] ++ [g2.re + 1] := defs_single (softCallS_dst _ _ _)
   obtain ⟨_, hbp, hrp, hcp, hdp', hgetpN, R1⟩ := reg_emit (B := g1.re) (lo0 := g3.bo) (fun _ => g3.bo)
     (T := fun t => t = s.g.bo) (Src := fun _ r => r = rub) (ASrc := fun _ => False)
-    (Dfs := fun r => r = g2.re + 1)
+    (Dfs := fun r => g2.re + 2 * e.ret.size ≤ r ∧ r < R0)
     hp1 h3dr hlab3
     (fun j hj => by
       have := hop_jmp hj
@@ -468,51 +486,44 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     (Nat.le_refl _)
     (fun i r hr => by
       rcases readAt_inv hr with ⟨op, hop, hrr⟩ | ⟨hi, hf⟩
-      · obtain ⟨_, hoe⟩ := single_get hop
-        rw [hoe] at hrr
-        exact Or.inr (Or.inr (softCallS_reads hrr))
-      · have hi : i = 1 := hi
-        have hf : r = g2.re + 1 := by simpa [finRegs, jmpRegs] using hf
+      · exact Or.inr ((ps1.read hop hrr).symm)
+      · have hf : r ∈ pv := by simpa [finRegs, jmpRegs] using hf
         refine Or.inr (Or.inl ?_)
-        rw [hi, hf]
-        have e1 : List.filterMap aliasDst [softCallS e rub (g2.re + 1)] = [g2.re + 1] := by
-          simp [List.filterMap_cons, softCallS_dst]
-        show g2.re + 1 ∈ List.filterMap aliasDst [softCallS e rub (g2.re + 1)]
-        rw [e1]
-        exact List.mem_singleton.2 rfl)
-    (fun r hr => by
-      rw [hpesD] at hr
-      simpa using hr)
-    (by rw [hpesD]; simp)
+        rw [hi]
+        show r ∈ (List.take (_ :: konP).length (_ :: konP)).filterMap aliasDst
+        rw [List.take_length]
+        exact ps4 r hf)
+    ps3 ps2
     (fun r hr => absurd hr List.not_mem_nil)
     (fun j hj r hr => by
       have := hop_jmp hj
       subst this
-      have hr : some r ∈ [some (g2.re + 1)] := hr
-      have hr' : r = g2.re + 1 := Option.some.inj (List.mem_singleton.1 hr)
-      refine Or.inr ⟨by omega, ?_⟩
-      have e1 : List.filterMap aliasDst [softCallS e rub (g2.re + 1)] = [g2.re + 1] := by
-        simp [List.filterMap_cons, softCallS_dst]
-      show r ∈ List.filterMap aliasDst [softCallS e rub (g2.re + 1)]
-      rw [e1, hr']
-      exact List.mem_singleton.2 rfl)
+      have hr' : r ∈ pv := by simpa using hr
+      have := T.pvM hr'
+      exact Or.inr ⟨by omega, ps4 r hr'⟩)
     (fun j hj b2 hb2 => by
       have := hop_jmp hj
       subst this
       have hb2 : HoonMap.get g3.blocks g2.bo = some b2 := hb2
       rw [h3bl, ite_eq_right (by omega), ite_eq_left rfl] at hb2
       cases hb2
-      rfl)
+      show (pv.map some).length = mer.length
+      rw [List.length_map, T.pvL, T.merL])
     (fun htw => by
       have htw : false = true := htw
       cases htw)
     (fun r hr => by
-      have hr : r ∈ ([] : List Nat) ++ ([softCallS e rub (g2.re + 1)].flatMap poleRegs ++
-          finRegs (Termin.hop ⟨[some (g2.re + 1)], g2.bo⟩)) := hr
-      have hr' : r = rub ∨ r = g2.re + 1 := by
-        simpa [poleRegs_softCallS, finRegs, jmpRegs] using hr
       rw [h3re]
-      omega)
+      have hr : r ∈ (softCallS e rub (g2.re + 2 * e.ret.size) :: konP).flatMap poleRegs ++
+          finRegs (Termin.hop ⟨pv.map some, g2.bo⟩) := hr
+      rcases List.mem_append.1 hr with c | c
+      · obtain ⟨op, hop, hx⟩ := List.mem_flatMap.1 c
+        rcases ps5 op hop r hx with c | c
+        · omega
+        · exact c.2
+      · have c : r ∈ pv := by simpa [finRegs, jmpRegs] using c
+        have := T.pvM c
+        omega)
     (by intro j hj hn
         first
           | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
@@ -536,8 +547,8 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       have ht : t = s.g.bo := ht
       omega)
     (fun r hr => by
-      have hr : r = g2.re + 1 := hr
-      exact ⟨by omega, by rw [hrp, h3re]; omega⟩)
+      have hr : g2.re + 2 * e.ret.size ≤ r ∧ r < R0 := hr
+      exact ⟨by omega, by rw [hrp, h3re]; exact hr.2⟩)
     h2re (by rw [h3re]; omega) hle (by rw [h3re]; omega) (by rw [h3bo]; omega)
     (fun b2 hb2 => by
       rw [h3bl, ite_eq_left rfl] at hb2
@@ -641,12 +652,12 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     rw [hgM]
     show g3.cond = _
     rw [h3cd, h2cd, hcd]
-  have hMr : gM.re = g2.re + 3 := by rw [hgM]; exact h3re
+  have hMr : gM.re = R0 := by rw [hgM]; exact h3re
   have hMd : gM.drop = false := by rw [hgM]; exact h3dr
   have hMblk : ∀ k, HoonMap.get gM.blocks k =
       if k = e.plain then
-        some ⟨[], [softCallP e (flattenNeed e.ned) g2.re], Termin.hop ⟨[some g2.re], s.g.bo⟩⟩
-      else if k = s.g.bo then some ⟨[g2.re + 2], [Pole.mov (g2.re + 2) e.pro], Termin.hop (jmp0 e.out)⟩
+        some ⟨[], softCallAt e (flattenNeed e.ned) opt, Termin.hop ⟨opt.map some, s.g.bo⟩⟩
+      else if k = s.g.bo then some ⟨mer, movs, Termin.hop (jmp0 e.out)⟩
       else HoonMap.get gA.blocks k := by
     intro k
     rw [hMb, h3bl, hAb, hL, h2bl, hbl]
@@ -656,7 +667,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       simp only [ite_eq_left h1, ite_eq_right h2, ite_eq_right h3]
     · simp only [ite_eq_right h1]
   have hpA : HoonMap.get gA.blocks e.plain =
-      some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩ := by
+      some ⟨[], softCallAt e (flattenNeed e.ned) e.pros, Termin.hop (jmp0 e.out)⟩ := by
     rw [hAb, ite_eq_right (by omega)]
     exact hpl
   have hprepA : preA e.plain = [] := by
@@ -665,11 +676,9 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
   have hpremA : preA s.g.bo = [] := by
     rw [hpreA_ne s.g.bo (by omega)]
     exact hreqhi s.g.bo (Nat.le_refl _)
-  have hrdU : ∀ r, r ∈ aliasReads (renPole (unproxy gA.cond) (softCallP e (flattenNeed e.ned) g2.re)) →
-      r ∈ aliasReads (renPole (unproxy gA.cond) (softCallP e (flattenNeed e.ned) e.pro)) := by
-    intro r hr
-    rw [softCallP_ren, softCallP_reads] at hr ⊢
-    exact hr
+  have hmgt : ∀ a ∈ mer, g2.re ≤ a ∧ a < R0 := fun a h => by have := T.merM h; omega
+  have hogt : ∀ a ∈ opt, g2.re ≤ a ∧ a < R0 := fun a h => by have := T.optM h; omega
+  have hom : ∀ a ∈ opt, a ∉ mer := fun a h h' => by have := T.optM h; have := T.merM h'; omega
   have hmA : HoonMap.get gA.blocks s.g.bo = none := by
     rw [hAb, ite_eq_right (by omega)]
     cases hb : HoonMap.get s.g.blocks s.g.bo with
@@ -686,18 +695,21 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     have := (hok.lab ent be hbe).1
     omega
   have hpm : e.plain ≠ s.g.bo := by omega
-  have MX := merge_ext (gM := gM) (m := s.g.bo) (a := g2.re) (mm := g2.re + 2) hMA hpA hprepA hpremA
-    (softCallP_dst _ _ _) (softCallP_dst _ _ _) hrdU hmA (by omega) hp0 hclA hentm
-    (by rw [hAr]; exact h2re) (by rw [hAr]; omega) (by omega) hpreAlt (hMc.trans hAc.symm) hMblk
-  have hMM : MidN gM ent giv preA := merge_mid (m := s.g.bo) (a := g2.re) (mm := g2.re + 2) hMA hpA hprepA hpremA
-    (softCallP_dst _ _ _) (softCallP_dst _ _ _) hrdU
-    (fun x hx => by
-      rw [softCallP_regs] at hx ⊢
-      rcases List.mem_cons.1 hx with c | c
+  have MX := merge_ext (gM := gM) (m := s.g.bo) hMA hpA hprepA hpremA
+    (callAt_dsts hpne) (callAt_dsts T.optne) mv1 T.optN T.merN
+    (fun i op r hop hr => (callAt_reads _ _ _ _ _ hop hr).2.2) mv2 mv3 hmA (by omega) hp0 hclA hentm
+    (fun a h => by have := hogt a h; rw [hAr]; omega) (fun a h => by have := hmgt a h; rw [hAr]; omega) hom hpreAlt
+    (hMc.trans hAc.symm) hMblk
+  have hMM : MidN gM ent giv preA := merge_mid (m := s.g.bo) hMA hpA hprepA hpremA
+    (callAt_dsts hpne) (callAt_dsts T.optne) mv1 T.optN T.merN (by rw [T.optL, T.merL])
+    (fun i op r hop hr => (callAt_reads _ _ _ _ _ hop hr).2.2) mv2 mv3
+    (fun op hop x hx => by
+      rcases softCallAt_regs T.optne op hop x hx with c | c
       · exact Or.inl c
-      · exact Or.inr (List.mem_cons_of_mem _ c))
+      · exact Or.inr ⟨_, List.mem_cons_self, by rw [poleRegs_softCallP]; exact List.mem_cons_of_mem _ c⟩)
     hmA (by omega) hp0 hclA hentm
-    (by rw [hAr]; exact h2re) (by rw [hAr]; omega) (by omega) (by rw [hMr]; omega) (by rw [hMr]; omega)
+    (fun a h => by have := hogt a h; rw [hAr]; omega) (fun a h => by have := hmgt a h; rw [hAr]; omega) hom
+    (fun a h => by rw [hMr]; exact (hogt a h).2) (fun a h => by rw [hMr]; exact (hmgt a h).2)
     hpreAlt (hMc.trans hAc.symm) (by rw [hAr, hMr]; omega) hMd hMblk
   obtain ⟨GM, hGM⟩ : ∃ GM : BG, GM = midView gM ent giv preA := ⟨_, rfl⟩
   rw [hAc, ← hG, ← hGM] at MX
@@ -832,7 +844,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     rw [MX.hoth e.last (by omega) (by omega)]
     exact hGl
   have hGMj : ∀ x b j, GM x = some b → j ∈ getJmps b.fin →
-      (x = e.plain ∧ j = ⟨[some g2.re], s.g.bo⟩) ∨ (x = s.g.bo ∧ j = ⟨[], e.out⟩) ∨
+      (x = e.plain ∧ j = ⟨opt.map some, s.g.bo⟩) ∨ (x = s.g.bo ∧ j = ⟨[], e.out⟩) ∨
       (x ≠ e.plain ∧ x ≠ s.g.bo ∧ G x = some b) := by
     intro x b j hb hj
     rcases MX.blk hb with ⟨hx, rfl⟩ | ⟨hx, rfl⟩ | ⟨h1, h2, hb0⟩
@@ -867,41 +879,40 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     intro x hx
     rw [MX.hoth x (by omega) (by omega)]
     exact hfreshG x (by omega)
-  have hGMlt : ∀ k b, GM k = some b → (∀ r ∈ blockDefs b, r < g1.re ∨ r = g2.re ∨ r = g2.re + 2) ∧
-      ∀ i r, ReadAt b i r → r < g1.re ∨ r = g2.re ∨ r = g2.re + 2 := by
+  have hGMlt : ∀ k b, GM k = some b → (∀ r ∈ blockDefs b, r < g1.re ∨ r ∈ opt ∨ r ∈ mer) ∧
+      ∀ i r, ReadAt b i r → r < g1.re ∨ r ∈ opt ∨ r ∈ mer := by
     intro k b hb
     rcases MX.blk hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
     · refine ⟨fun r hr => ?_, fun i r hr => ?_⟩
-      · rw [defs_single MX.hd'] at hr
-        exact Or.inr (Or.inl (by simpa using hr))
+      · rw [MX.dP] at hr
+        exact Or.inr (Or.inl hr)
       · rcases readAt_inv hr with ⟨op, hop, hrr⟩ | ⟨_, hf⟩
-        · obtain ⟨_, hoe⟩ := single_get hop
-          rw [hoe] at hrr
-          exact Or.inl ((hGlt e.plain _ hGp).2 0 r
-            (readAt_body (b := ⟨[], [renPole (unproxy s.g.cond) (softCallP e (flattenNeed e.ned) e.pro)],
-              Termin.hop ⟨[], e.out⟩⟩) (i := 0) rfl (MX.hrd r hrr)))
+        · obtain ⟨op0, h0, h1⟩ := MX.hrd _ _ _ hop hrr
+          exact Or.inl ((hGlt e.plain _ hGp).2 0 r (readAt_body (i := 0) h0 h1))
         · exact Or.inr (Or.inl (by simpa [finRegs, jmpRegs] using hf))
     · refine ⟨fun r hr => ?_, fun i r hr => ?_⟩
-      · rw [defs_single (show aliasDst (Pole.mov (g2.re + 2) e.pro) = some e.pro from rfl)] at hr
-        have hr' : r = g2.re + 2 ∨ r = e.pro := by simpa using hr
-        rcases hr' with c | c
+      · rw [MX.dM] at hr
+        rcases List.mem_append.1 hr with c | c
         · exact Or.inr (Or.inr c)
-        · rw [c]
-          exact Or.inl ((hGlt e.plain _ hGp).1 e.pro (by rw [defs_single MX.hd]; simp))
+        · exact Or.inl ((hGlt e.plain _ hGp).1 r (by rw [MX.dG]; exact c))
       · rcases readAt_inv hr with ⟨op, hop, hrr⟩ | ⟨_, hf⟩
-        · obtain ⟨_, hoe⟩ := single_get hop
-          rw [hoe] at hrr
-          exact Or.inr (Or.inr (reads_mov hrr))
+        · exact Or.inr (Or.inr (MX.hrm op (List.mem_of_getElem? hop) r hrr))
         · exact absurd hf List.not_mem_nil
     · exact ⟨fun r hr => Or.inl ((hGlt k b hb0).1 r hr), fun i r hr => Or.inl ((hGlt k b hb0).2 i r hr)⟩
-  have hnewR : ∀ r, g1.re ≤ r → r ≠ g2.re → r ≠ g2.re + 2 →
+  have hnewR : ∀ r, g1.re ≤ r → r ∉ opt → r ∉ mer →
       unproxy s.g.cond r = r ∧ ¬ GDefd GM r ∧ ¬ GRead GM r := by
     intro r h1 h2 h3
     refine ⟨unproxy_ge hok (by omega), ?_, ?_⟩
     · rintro ⟨k, b, hb, hd⟩
-      rcases (hGMlt k b hb).1 r hd with c | c | c <;> omega
+      rcases (hGMlt k b hb).1 r hd with c | c | c
+      · omega
+      · exact h2 c
+      · exact h3 c
     · rintro ⟨k, b, i, hb, hd⟩
-      rcases (hGMlt k b hb).2 i r hd with c | c | c <;> omega
+      rcases (hGMlt k b hb).2 i r hd with c | c | c
+      · omega
+      · exact h2 c
+      · exact h3 c
   -- the view behind, at the old and at the new labels
   have hold' : ∀ x, x < g3.bo → x ≠ e.head → x ≠ e.last → G' x = GM x := by
     intro x hx hxh hxl
@@ -982,10 +993,11 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       refine ⟨?_, fun hm => ?_⟩
       · have hFp : GFrom G 0 e.plain :=
           hl.snoc hGl (show (⟨[], e.plain⟩ : Jmp) ∈ [(⟨[], e.plain⟩ : Jmp)] from List.mem_cons_self)
-        have hrd : ReadAt ⟨[], [renPole (unproxy s.g.cond) (softCallP e (flattenNeed e.ned) e.pro)],
+        have hrd : ReadAt ⟨[], (softCallAt e (flattenNeed e.ned) e.pros).map (renPole (unproxy s.g.cond)),
             Termin.hop ⟨[], e.out⟩⟩ 0 r := by
-          refine readAt_body (b := ⟨[], [renPole (unproxy s.g.cond) (softCallP e (flattenNeed e.ned) e.pro)],
-            Termin.hop ⟨[], e.out⟩⟩) (i := 0) rfl ?_
+          refine readAt_body (b := ⟨[], (softCallAt e (flattenNeed e.ned) e.pros).map (renPole (unproxy s.g.cond)),
+            Termin.hop ⟨[], e.out⟩⟩) (i := 0) (op := renPole (unproxy s.g.cond)
+              (softCallP e (flattenNeed e.ned) (e.pros.headD 0))) rfl ?_
           rw [softCallP_ren, softCallP_reads]
           exact List.mem_map.2 ⟨r, hrn, hfix⟩
         have hdef : GDefd G r := (hGI.reads _ _ _ _ hFp hGp hrd).elim id False.elim
@@ -1002,16 +1014,14 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
           exact List.mem_flatten.2 ⟨_, List.mem_map.2 ⟨(a, b, n), ht', rfl⟩, hx⟩
   -- what the blocks behind `plain` read
   have hXoR : ∀ x b i r, GFrom GM s.g.bo x → GM x = some b → ReadAt b i r →
-      r = g2.re + 2 ∨ FailD s e (bodyO.map (renPole (unproxy s.g.cond))) r := by
+      r ∈ mer ∨ FailD s e (bodyO.map (renPole (unproxy s.g.cond))) r := by
     intro x b i r hx hb hr
     rcases hXo x hx with c | hR
     · rw [c, hMm] at hb
       cases hb
       left
       rcases readAt_inv hr with ⟨op, hop, hrr⟩ | ⟨_, hf⟩
-      · obtain ⟨_, hoe⟩ := single_get hop
-        rw [hoe] at hrr
-        exact reads_mov hrr
+      · exact MX.hrm op (List.mem_of_getElem? hop) r hrr
       · exact absurd hf List.not_mem_nil
     · right
       obtain ⟨hx0, hxlt, hxh, hxl, hxp, hxo⟩ := hRx x hR
@@ -1056,19 +1066,21 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
               cases hop0
         · exact hlive.2 r c
   have hXoS : ∀ x b i r, GFrom GM s.g.bo x → GM x = some b → ReadAt b i r →
-      ¬ (r ∈ ((tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond))).filterMap aliasDst ∨ r = g2.re) := by
+      ¬ (r ∈ ((tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond))).filterMap aliasDst ∨ r ∈ opt) := by
     intro x b i r hx hb hr hS
     rcases hXoR x b i r hx hb hr with c | hF
     · rcases hS with c' | c'
       · rw [hXd] at c'
         have := dtlt r c'
+        have := hmgt r c
         omega
-      · omega
+      · exact hom r c' c
     · rcases hS with c' | c'
       · rw [hXd] at c'
         obtain ⟨q, hq, hxq⟩ := dtN r c'
         exact hF.2.1 q hq hxq
       · have := hF.1
+        have := hogt r c'
         omega
   -- the local facts of the free path
   have F := freeExt_of_reg (G := GM) (G' := G') (h := e.head) (o := o) (l := e.last) (p := e.plain)
@@ -1077,7 +1089,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     (bo := bodyO.map (renPole (unproxy s.g.cond)))
     (Xo := fun x => GFrom GM s.g.bo x)
     (Sx := fun r => r ∈ ((tryOps (softTriesP topsC)).map (renPole (unproxy s.g.cond))).filterMap aliasDst ∨
-      r = g2.re)
+      r ∈ opt)
     (u := unproxy s.g.cond)
     R rfl hnewG hGMh hGMo hGMl predOM predLM ⟨by omega, by omega, by omega, ho0, hl0⟩
     ⟨by omega, by omega, by omega, by omega, by omega⟩ hfreshM hclosedM hold' hGh' hGl'
@@ -1096,21 +1108,23 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       rcases hr with c | c | c | c
       · rw [hrf] at c
         exact ⟨dtfix r c, Or.inl (by rw [hXd]; exact c)⟩
-      · have c : r = g2.re + 1 := c
-        obtain ⟨a1, a2, a3⟩ := hnewR r (by omega) (by omega) (by omega)
+      · have c : g2.re + 2 * e.ret.size ≤ r ∧ r < R0 := c
+        obtain ⟨a1, a2, a3⟩ := hnewR r (by omega) (fun h => by have := T.optM h; omega)
+          (fun h => by have := T.merM h; omega)
         exact ⟨a1, Or.inr ⟨a2, a3⟩⟩
-      · obtain ⟨a1, a2, a3⟩ := hnewR r c.1 (by omega) (by omega)
+      · obtain ⟨a1, a2, a3⟩ := hnewR r c.1 (fun h => by have := T.optM h; omega)
+          (fun h => by have := T.merM h; omega)
         exact ⟨a1, Or.inr ⟨a2, a3⟩⟩
       · have c1 := c.1
         rw [hrp, h3re] at c1
-        obtain ⟨a1, a2, a3⟩ := hnewR r (by omega) (by omega) (by omega)
+        obtain ⟨a1, a2, a3⟩ := hnewR r (by omega) (fun h => by have := T.optM h; omega)
+          (fun h => by have := T.merM h; omega)
         exact ⟨a1, Or.inr ⟨a2, a3⟩⟩)
     (fun r hr => unproxy_ge hok (by omega))
     (fun r hr y b j hb hj hm => by
       rw [hXd] at hr
       rcases hGMj y b j hb hj with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb⟩
-      · have hm : some r ∈ [some g2.re] := hm
-        have h1 := Option.some.inj (List.mem_singleton.1 hm)
+      · have h1 := hogt r (by simpa using hm)
         have h2 := dtlt r hr
         omega
       · exact absurd hm List.not_mem_nil
@@ -1148,8 +1162,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
         rcases MX.blk hbz with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨hzp, hzm, hbz0⟩
         · exact List.not_mem_nil
         · intro hpar
-          have hpar : unproxy s.g.cond t.2.1 ∈ [g2.re + 2] := hpar
-          have h1 := List.mem_singleton.1 hpar
+          have h1 := hmgt _ hpar
           have h2 := hult _ (htsrc t ht)
           omega
         · -- a block that the open code reaches from `out`
@@ -1230,12 +1243,12 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       have hav : avOf GM 0 j0.there r := hav
       rw [hjt] at hav
       have hlp : GFrom GM 0 e.plain := hl.snoc hGMl (hop_mem_jmps ⟨[], e.plain⟩)
-      rcases AVM.edge e.plain _ ⟨[some g2.re], s.g.bo⟩ hlp hMp (hop_mem_jmps _) r hav with c | c
+      rcases AVM.edge e.plain _ ⟨opt.map some, s.g.bo⟩ hlp hMp (hop_mem_jmps _) r hav with c | c
       · rcases AVM.edge e.last _ ⟨[], e.plain⟩ hl hGMl (hop_mem_jmps _) r c with c' | c'
         · exact Or.inl ⟨c', fun h => hns (Or.inl h)⟩
         · exact absurd c' List.not_mem_nil
-      · rw [defs_single MX.hd'] at c
-        exact absurd (Or.inr (by simpa using c)) hns)
+      · rw [MX.dP] at c
+        exact absurd (Or.inr c) hns)
     (fun r hr => hdK r (by rw [hrf, ← hXd]; exact hr))
   -- `MidN` behind the free path
   subst hGM
@@ -1266,7 +1279,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
             obtain ⟨q, hq, hx'⟩ := dtN r c
             exact Or.inl ((hCL.2.2 q hq).2 r hx')
           · right
-            have c : r = g2.re + 1 := c
+            have c : g2.re + 2 * e.ret.size ≤ r ∧ r < R0 := c
             omega
           · exact Or.inr (Nat.le_trans hle c.1)
           · right; have := c.1; omega)
@@ -1319,13 +1332,12 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
             · rw [ite_eq_left hkp] at hb
               cases hb
               refine ⟨fun p hp => Or.inr ?_, Or.inr ⟨fun r hr => ?_, fun j hj hn => ?_⟩⟩
-              · rw [List.mem_singleton.1 hp, softCallP_regs]
-                intro r hr
-                rcases List.mem_cons.1 hr with c | c
-                · right; omega
+              · intro r hr
+                rcases softCallAt_regs T.optne p hp r hr with c | c
+                · have := hogt r c
+                  right; omega
                 · exact Or.inl (hCL.1 r c)
-              · have hr : r ∈ finRegs (Termin.hop ⟨[some g2.re], g2.bo⟩) := hr
-                simp [finRegs, jmpRegs] at hr
+              · have := hogt r (by simpa [finRegs, jmpRegs] using hr)
                 right; omega
               · have e' := hop_jmp hj
                 subst e'
@@ -1335,12 +1347,11 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
               · rw [ite_eq_left hkm] at hb
                 cases hb
                 refine ⟨fun p hp => Or.inr ?_, Or.inr ⟨fun r hr => ?_, fun j hj hn => ?_⟩⟩
-                · rw [List.mem_singleton.1 hp]
-                  intro r hr
-                  simp [poleRegs] at hr
-                  rcases hr with c | c
-                  · right; omega
-                  · left; rw [c]; exact hCL.2.1 hk
+                · intro r hr
+                  rcases mv3 p hp r hr with c | c
+                  · have := hmgt r c
+                    right; omega
+                  · exact Or.inl (hCL.2.1 hk r c)
                 · simp [finRegs, jmp0, jmpRegs] at hr
                 · have e' := hop_jmp hj
                   subst e'
@@ -1419,7 +1430,7 @@ theorem softStep_call {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     have hge : r ∈ reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) ∨ g1.re ≤ r := by
       rcases hr with c | c | c | c
       · exact Or.inl c
-      · have c : r = g2.re + 1 := c
+      · have c : g2.re + 2 * e.ret.size ≤ r ∧ r < R0 := c
         exact Or.inr (by omega)
       · exact Or.inr c.1
       · have c1 := c.1

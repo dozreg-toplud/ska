@@ -92,7 +92,12 @@ variable {σ : Type}
 
 
 /-- `+eval-blob`: run the block `b` of the function `s`, after passing
-`params` to its parameters, then its ops, then its end. -/
+`params` to its parameters, then its ops, then its end.
+
+Products in parts.  `%dox v n` gives `[%0 w]` with `w` the product whole, the parts consed by the shape
+(`+eval-box`, `Rets.box`).  Behind an op that returned `%0` the body loop takes the product of a `%cal` or `%caf`
+apart by the shape that the state left by the call has for the callee, and hands the parts to the `%rtl` ops
+right behind (`takeParts`, `proofs/Model/Ska/Interp.lean`); it goes on with the ops behind them. -/
 def execBlob (lib : Lib) (O : Oracle σ) (s : Straight Map) (scry : Noun)
     (st : σ) (regs : Map (Option Noun)) (trace : Trace) (b : Blob) (params : List (Option Nat)) :
     Option (Tone × σ) :=
@@ -104,7 +109,8 @@ def execBlob (lib : Lib) (O : Oracle σ) (s : Straight Map) (scry : Noun)
   | p :: rest =>
       (execPole lib O scry st p regs trace) >>= fun (ton, regs', trace', st') =>
         match ton with
-        | Tone.zero _ => execBlob lib O s scry st' regs' trace' { b with body := rest } []
+        | Tone.zero _ => (takeParts (O.rets st') p regs' rest) >>= fun y =>
+            execBlob lib O s scry st' y.1 trace' { b with body := y.2 } []
         | _ => some (ton, st')
   | [] =>
     match b.fin with
@@ -133,6 +139,7 @@ def execBlob (lib : Lib) (O : Oracle σ) (s : Straight Map) (scry : Noun)
     | Termin.jsp a r => (read r regs) >>= fun v => O.call st a true [v] trace scry
     | Termin.jsf a r _ => (read r regs) >>= fun v => O.call st a true [v] trace scry
     | Termin.don r => (read r regs) >>= fun v => some (Tone.zero v, st)
+    | Termin.dox v n => (v.mapM (read · regs)) >>= fun vs => (n.box vs) >>= fun w => some (Tone.zero w, st)
     | Termin.bom _ => some (Tone.two trace, st)
 partial_fixpoint
 
@@ -178,16 +185,18 @@ def topBody (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (O : Or
         else none
       | _ => none
 
-/-- The interpreter's own oracle, with `k` levels of calls. -/
-def interp (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) : Nat → Oracle σ
-  | 0 => ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none⟩
-  | k + 1 => ⟨callBody lib poke (interp lib poke k), topBody lib poke (interp lib poke k) k⟩
+/-- The interpreter's own oracle, with `k` levels of calls.  `rets` reads the entry of a bell in
+`rets.cache` of a state of the compiler. -/
+def interp (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets : σ → Bell → Option Rets) :
+    Nat → Oracle σ
+  | 0 => ⟨fun _ _ _ _ _ _ => none, fun _ _ _ _ => none, rets⟩
+  | k + 1 => ⟨callBody lib poke (interp lib poke rets k), topBody lib poke (interp lib poke rets k) k, rets⟩
 
 /-- `(eval-top [s f] gul)` in the state `st` returns the tone `ton` and the
 state `st'`. -/
-def EvalTop (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (st : σ) (s f gul : Noun)
-    (ton : Tone) (st' : σ) : Prop :=
-  ∃ k, (interp lib poke k).nok st s f gul = some (ton, st')
+def EvalTop (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets : σ → Bell → Option Rets)
+    (st : σ) (s f gul : Noun) (ton : Tone) (st' : σ) : Prop :=
+  ∃ k, (interp lib poke rets k).nok st s f gul = some (ton, st')
 
 /-! ## Rendering the trace -/
 
@@ -224,10 +233,10 @@ def evalMook (lib : Lib) (O : Oracle σ) (k : Nat) (st : σ) : Tone → Option (
 
 /-- The interpreter, rendered: `+eval-top`, then `+eval-mook` of its tone,
 both with `k` levels of calls. -/
-def RunI (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (st : σ) (s f gul : Noun)
-    (toon : Toon) (st'' : σ) : Prop :=
-  ∃ k ton st', (interp lib poke k).nok st s f gul = some (ton, st') ∧
-    evalMook lib (interp lib poke k) k st' ton = some (toon, st'')
+def RunI (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets : σ → Bell → Option Rets)
+    (st : σ) (s f gul : Noun) (toon : Toon) (st'' : σ) : Prop :=
+  ∃ k ton st', (interp lib poke rets k).nok st s f gul = some (ton, st') ∧
+    evalMook lib (interp lib poke rets k) k st' ton = some (toon, st'')
 
 end
 

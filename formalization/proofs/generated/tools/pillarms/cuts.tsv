@@ -52,3 +52,8 @@ viMoleArm	Formalization.Hoon	s13/vi/mole	arm
 tankBat	Formalization.Hoon	s15/tank/$	arm
 softGate	Formalization.Hoon	s13/soft/$	core 0
 ovumBat	Formalization.Compiler	s4/ovum	core 0
+evalPartsBat	Formalization.Compiler	s4/eval-parts/$	arm
+evalPartsArm	Formalization.Compiler	s4/eval-parts	arm
+evalBoxTrap	Formalization.Compiler	s4/eval-box/$/^0/$	arm
+evalBoxBat	Formalization.Compiler	s4/eval-box/$	arm
+evalBoxArm	Formalization.Compiler	s4/eval-box	arm

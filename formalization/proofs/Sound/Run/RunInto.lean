@@ -34,6 +34,10 @@ def locP : Pole → Bool
   | Pole.con _ _ _ => true
   | _ => false
 
+/-- An immediate, a move and a cons are no `%cal`, no `%caf` and no `%rtl`. -/
+theorem locP_plain {p : Pole} (h : locP p = true) : p.opensParts = false := by
+  cases p <;> first | rfl | cases h
+
 /-- What a list of immediates, moves and conses does to a store, as the interpreter does it (a move copies what
 the register holds); `none` where a cons reads a register with no noun, where a move reads a register that is
 not there, and for any other op. -/
@@ -54,7 +58,7 @@ theorem copS_append : ∀ (K1 K2 : List Pole) (m : Regs), copS (K1 ++ K2) m = (c
 theorem runOps_copS (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) : ∀ (K : List Pole) (m : Regs),
     (∀ p ∈ K, locP p = true) →
     runOps O scry st m tr K = (copS K m).map fun m3 => (Tone.zero (A 0), m3, tr, st)
-  | [], m, _ => rfl
+  | [], m, _ => runOps_nil O scry st m tr
   | p :: K, m, h => by
     have hK : ∀ p ∈ K, locP p = true := fun p hp => h p (List.mem_cons_of_mem _ hp)
     have ih := fun m' => runOps_copS O scry st tr K m' hK
@@ -543,7 +547,7 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
       · rw [edit?_one] at he; exact (Option.some.inj he).symm
     have e : ∀ y : Option Regs, y.bind (fillNeed fr (rollSibs []) r) = y := fun y => by cases y <;> rfl
     rw [intoForm_eq, ite_eq_left h1, e, hx]
-    exact ⟨fun e' => e', fun m2 e' => ⟨m2, m2, e', rfl, Agree.refl _ _⟩⟩
+    exact ⟨fun e' => e', fun m2 e' => ⟨m2, m2, e', runOps_nil O scry st m2 tr, Agree.refl _ _⟩⟩
   | step N N1 M axe hb ned nh nt c mm nd sibs C Mu h2 eh S hN hnd' hregs hK hc hm I ih =>
     intro hnd hlt hlax x d r he m
     obtain ⟨lxh, lxt⟩ := S.laxH hlax
@@ -1212,7 +1216,8 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
       exact entryRel_same w.O gul st0 tr rfl hAg
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
-  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o (C ++ Mu)) hunp rfl rfl
+  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o (C ++ Mu))
+    (at1_ends (PlainOps.ends fun p hp => locP_plain (hKf p hp).1)) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
     (fun x0 e he => ite_eq_right (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]))

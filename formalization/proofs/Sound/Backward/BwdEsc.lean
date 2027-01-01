@@ -13,10 +13,10 @@ is about oracles that return their state unchanged.  The bridge is the simulatio
 
 * `LegitCall code need b m vals`: a call the reference knows: of a bell that has a nomm; by subject, on a subject
   that fits the bell; by arguments, the split of SOME subject that fits.
-* `escO need e`: the oracle that answers nothing at a legitimate call and the ESCAPE `e` at any other.  It is a
+* `escO need P e`: the oracle that answers nothing at a legitimate call and the ESCAPE `e` at any other.  It is a
   backward oracle (`escO_bwd`: every clause of `OracleBwd` is asked at a legitimate call, and a subject that
   `+soft-cons` rebuilds of one that fits, fits: `Reb.fits`), and it does not read its trace (`escO_trace`).
-* `escH code need e` = `hybL code need (escO need e)`: THE REFERENCE AT A LEGITIMATE CALL, THE ESCAPE AT ANY
+* `escH code need P e` = `hybL code need (escO need P e)`: THE REFERENCE AT A LEGITIMATE CALL, THE ESCAPE AT ANY
   OTHER (`escH_call_legit`, `escH_call_esc`, `escH_nok`).  State unchanged.
 * `escH_exact`: it is an EXACT oracle (`OracleX`: right at every fuel, and backward), by `hybL_exact`, under the two
   directions of (NEED-DET) (`NeedDet`, `NeedDetT`; `ArgsDet` follows from them, `argsDet_of_needDet`, `BwdArgs.lean`).
@@ -66,24 +66,26 @@ theorem LegitCall.args {code : Bell → Option Nomm} {need : Bell → Option Nee
   rw [ite_eq_right (by decide), hb]
   exact ⟨rfl, x, h, hs⟩
 
-/-- **The escape**: nothing at a legitimate call, the tone `e` at any other; no indirect call. -/
-noncomputable def escO (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (e : Tone) : Oracle σ :=
+/-- **The escape**: nothing at a legitimate call, the tone `e` at any other; no indirect call.  The shapes behind
+a call are those of the table `P`. -/
+noncomputable def escO (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (P : RetsOf) (e : Tone) : Oracle σ :=
   ⟨fun st b m vals _ _ => open Classical in if LegitCall code need b m vals then none else some (e, st),
-   fun _ _ _ _ => none⟩
+   fun _ _ _ _ => none, fun _ => P⟩
 
-theorem escO_call_legit {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone} {st : σ}
+theorem escO_call_legit {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {P : RetsOf} {e : Tone} {st : σ}
     {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} (h : LegitCall code need b m vals) :
-    (escO code need e).call st b m vals t g = none :=
+    (escO code need P e).call st b m vals t g = none :=
   ite_eq_left h
 
-theorem escO_call_esc {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone} {st : σ}
+theorem escO_call_esc {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {P : RetsOf} {e : Tone} {st : σ}
     {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun} (h : ¬ LegitCall code need b m vals) :
-    (escO code need e).call st b m vals t g = some (e, st) :=
+    (escO code need P e).call st b m vals t g = some (e, st) :=
   ite_eq_right h
 
 /-- **The escape is a backward oracle**: it answers at no call that `OracleBwd` asks about. -/
-theorem escO_bwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (e : Tone) :
-    OracleBwd (gul := gul) (escO (σ := σ) code need e) code need where
+theorem escO_bwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (P : RetsOf) (e : Tone) :
+    OracleBwd (gul := gul) (escO (σ := σ) code need P e) code need P where
+  rets := fun _ _ _ h => h
   args := by
     intro st b nm x vals t a hb hx hs h
     rw [escO_call_legit (LegitCall.args hb hx hs)] at h
@@ -101,34 +103,41 @@ theorem escO_bwd (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) 
     cases h
 
 /-- The escape does not read its trace. -/
-theorem escO_trace (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (e : Tone) :
-    TraceBlind (escO (σ := σ) code need e) :=
+theorem escO_trace (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (P : RetsOf) (e : Tone) :
+    TraceBlind (escO (σ := σ) code need P e) :=
   fun _ _ _ _ _ _ _ _ => ⟨rfl, rfl⟩
 
 /-- **The oracle of the converse**: the reference at a legitimate call, the escape at any other. -/
-noncomputable def escH (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (e : Tone) (gul : Noun := A 0) : Oracle σ :=
-  hybL (gul := gul) code need (escO code need e)
+noncomputable def escH (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (P : RetsOf) (e : Tone)
+    (gul : Noun := A 0) : Oracle σ :=
+  hybL (gul := gul) code need (escO code need P e)
 
 section
-variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {e : Tone}
+variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {P : RetsOf} {e : Tone}
 
 theorem escH_call_esc {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace} {g : Noun}
-    (h : ¬ LegitCall code need b m vals) : (escH (gul := gul) code need e).call st b m vals t g = some (e, st) :=
+    (h : ¬ LegitCall code need b m vals) : (escH (gul := gul) code need P e).call st b m vals t g = some (e, st) :=
   hybL_call_some (gul := gul) (escO_call_esc h)
 
 theorem escH_call_legit {st : σ} {b : Bell} {m : Bool} {vals : List Noun} {t : Trace}
     (h : LegitCall code need b m vals) :
-    (escH (gul := gul) code need e).call st b m vals t gul = (fallL (gul := gul) code need b m vals t).map fun r => (r, st) := by
+    (escH (gul := gul) code need P e).call st b m vals t gul = (fallL (gul := gul) code need b m vals t).map fun r => (r, st) := by
   rw [escH, hybL_call_none (escO_call_legit h), ite_eq_left rfl]
 
 theorem escH_nok {st : σ} {u f : Noun} :
-    (escH (gul := gul) code need e).nok st u f gul = (refN (gul := gul) u f).map fun r => (r, st) := by
-  rw [escH, hybL_nok_none (O := escO code need e) rfl, ite_eq_left rfl]
+    (escH (gul := gul) code need P e).nok st u f gul = (refN (gul := gul) u f).map fun r => (r, st) := by
+  rw [escH, hybL_nok_none (O := escO code need P e) rfl, ite_eq_left rfl]
+
+/-- **The oracle of the converse reads the shapes of its table `P`**, at every state. -/
+theorem escH_rets (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (P : RetsOf) (e : Tone) :
+    OracleRetsLe (escH (gul := gul) (σ := σ) code need P e) P :=
+  fun _ _ _ h => h
 
 /-- **The oracle of the converse is exact**: right at every fuel, and backward. -/
-theorem escH_exact (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need) (e : Tone) :
-    OracleX (gul := gul) (escH (gul := gul) (σ := σ) code need e) code need :=
-  hybL_exact (gul := gul) (escO_bwd need code e) (escO_trace code need e) hdet hdetT (argsDet_of_needDet hdet hdetT)
+theorem escH_exact (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need) (P : RetsOf)
+    (e : Tone) :
+    OracleX (gul := gul) (escH (gul := gul) (σ := σ) code need P e) code need P :=
+  hybL_exact (gul := gul) (escO_bwd need code P e) (escO_trace code need P e) hdet hdetT (argsDet_of_needDet hdet hdetT)
 
 /-- Two blocks that differ, differ after `blur`: two escapes that tell an answer of the code from an
 escape. -/

@@ -91,6 +91,10 @@ theorem finReads_chaseFin {bs : Map Blob} {f : Nat → Nat} {fin fin' : Termin} 
     | some x =>
       simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
       obtain ⟨_, -, rfl⟩ := hc; rfl
+  | dox v n =>
+    cases v with
+    | nil => simp [chaseFin] at hc
+    | cons r v => simp only [chaseFin, Option.some.injEq] at hc; subst hc; rfl
   | _ => simp only [chaseFin, Option.some.injEq] at hc; subst hc; rfl
 
 /-- The edges of a chased end are chased edges of the end renamed, with the same branch facts. -/
@@ -142,6 +146,10 @@ theorem edgeOuts_chaseFin {bs : Map Blob} {f : Nat → Nat} {fin fin' : Termin} 
     | some x =>
       simp only [chaseFin, Option.bind_eq_some_iff, Option.some.injEq] at hc
       obtain ⟨_, -, rfl⟩ := hc; simp [edgeOuts, getJmps] at h
+  | dox v n =>
+    cases v with
+    | nil => simp [chaseFin] at hc
+    | cons r v => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [edgeOuts, getJmps] at h
   | _ => simp only [chaseFin, Option.some.injEq] at hc; subst hc; simp [edgeOuts, getJmps] at h
 
 theorem passFact_mono {G G' : BrFacts} (hG : ∀ s v, G s = some v → G' s = some v) {par : List Nat}

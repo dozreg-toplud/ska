@@ -100,8 +100,8 @@ theorem lazySoftOk_state (lo : NeedOrd) : ∀ (es : List (LazyEnt LS)) (s s' : G
       cases h'; rfl
 
 /-- **`+lerf` that answers `~` has changed nothing**: the answer `~` comes right after `+lazy-soft-ok`. -/
-theorem lerfS_none {nex : NextL LS} {q r : Nomm} {s s1 : GenSf TM}
-    (h : lerfS nex q r s = some (Option.none, s1)) : s1 = s := by
+theorem lerfS_none {nex : NextL LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {s s1 : GenSf TM}
+    (h : lerfS nex q r lay s = some (Option.none, s1)) : s1 = s := by
   unfold lerfS at h
   dsimp only at h
   obtain ⟨lo, s0, h0, h⟩ := bind_some h
@@ -364,7 +364,7 @@ theorem StOK.retire {s : GenSf TM} (h : StOK s) (l : Nat) :
   exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp), h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl⟩) (fun o ho => ho)
       (fun l sp hl => ⟨l, sp, hg hl, rfl⟩) (h.dom.nodes.del l) h.dom.shape,
-    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun x p hp => h.soft.lab x p (hg hp), h.soft.epi⟩, h.zero⟩
+    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.pros, h.soft.req, fun x p hp => h.soft.lab x p (hg hp), h.soft.epi⟩, h.zero⟩
 
 /-- What the gate of `+lerf` may assume at an entry at the soft label `x`, whose record is `sp` and whose call is
 `c`: a well formed state; the registers of `l` at or above `N` and in the state; those of the entry below `N`,
@@ -573,13 +573,15 @@ theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
     Step s.g s'.g (· = sp.o) (fun tag => HoonMap.get s.g.tags sp.o = some tag) ∧ StOK s' ∧
     s'.soft = s.soft ∧ s'.sofp = HoonMap.del s.sofp x ∧
     DefsG s.g s'.g (fun y => y ∈ flattenNeed sur.ned) ∧
-    ∃ K, (∀ b, HoonMap.get (unpM s.g) sp.o = some b →
+    ∃ K, PlainOps K ∧ (∀ b, HoonMap.get (unpM s.g) sp.o = some b →
         HoonMap.get (unpM s'.g) sp.o = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
       (∀ v ml, Holds l v ml → MovesCut N (Pin l ml) (List.range N) c.sur c.b.less K
         [⟨v, sur.ned, HoonSet.toList sur.lok, sp.node, sp.pre⟩]) ∧
       ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y ∈ flattenNeed sur.ned ∨ N ≤ y := by
-  obtain ⟨a, b, c1, d, e, K, f, g, i, _⟩ := lerfGate_softF h pre
-  exact ⟨a, b, c1, d, e, K, f, g, i⟩
+  obtain ⟨a, b, c1, d, e, K, f, g, i, T, hT, _⟩ := lerfGate_softF h pre
+  refine ⟨a, b, c1, d, e, K, fun p hp => ?_, f, g, i⟩
+  have hp' := hT p hp
+  cases p <;> first | rfl | exact hp'.elim
 
 /-! ## 3. The walk over the entries -/
 
@@ -721,7 +723,7 @@ structure LerfW (N : Nat) (l : Need) (s s' : GenSf TM) (ents : List (LazyEnt LS)
   sofp_out : ∀ x, (∀ e ∈ ents, e.o ≠ x) → HoonMap.get s'.sofp x = HoonMap.get s.sofp x
   sem : ∀ v ml, Holds l v ml → ∃ F : Nat → Form, ∀ e ∈ ents, HoonMap.get s.sofp e.o = none →
     GSem N l v ml s.g s'.g e.o e.sure (F e.o)
-  bond : ∀ j c, HoonMap.get s.soft j = some c → ∃ K,
+  bond : ∀ j c, HoonMap.get s.soft j = some c → ∃ K, PlainOps K ∧
     (∀ b, HoonMap.get (unpM s.g) j = some b →
       HoonMap.get (unpM s'.g) j = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
     ∀ v ml, Holds l v ml → MovesCut N (Pin l ml) (List.range N) c.sur c.b.less K (softG s j v ents)
@@ -805,13 +807,13 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
       exact ⟨fun _ => fe, fun e' he' _ => by rw [List.mem_singleton.1 he']; exact G⟩
     · have hj : j < s.g.bo := hok.key_lt hc
       have hne : j ≠ e.o := fun h => by rw [h, hso] at hc; cases hc
-      refine ⟨[], fun b hb => ?_, fun v ml _ => ?_⟩
+      refine ⟨[], PlainOps.nil, fun b hb => ?_, fun v ml _ => ?_⟩
       · rw [st1.frameU hok.gok j hj hne, hb]; rfl
       · rw [softG_cons_none hp]; exact MovesCut.nil _ _ _ _ _
   | some sp =>
     obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o sp hp)
     have hnl := pre.piece e hm sp hp c0 hc0
-    obtain ⟨st1, ok1, e1, e2, DG1, K1, hK1, M1, R1⟩ := lerfGate_softR hg
+    obtain ⟨st1, ok1, e1, e2, DG1, K1, pK1, hK1, M1, R1⟩ := lerfGate_softR hg
       ⟨hok, pre.hN, pre.lreg, pre.sreg e hm, pre.nodup e hm, hp, hc0, hnl, pre.lnc, pre.snd e hm⟩
     refine ⟨st1.mono (fun x _ hx => ⟨e, hm, Or.inr ⟨sp, hp, hx.symm⟩⟩)
         (fun t ht => ⟨e, hm, Or.inr ⟨sp, hp, ht⟩⟩), ok1, e1,
@@ -837,11 +839,11 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
     · subst hj
       rw [hc0] at hc
       cases hc
-      refine ⟨K1, hK1, fun v ml hh => ?_⟩
+      refine ⟨K1, pK1, hK1, fun v ml hh => ?_⟩
       rw [softG_cons_some hp, ite_eq_left rfl]
       exact M1 v ml hh
     · have hjlt : j < s.g.bo := hok.key_lt hc
-      refine ⟨[], fun b hb => ?_, fun v ml _ => ?_⟩
+      refine ⟨[], PlainOps.nil, fun b hb => ?_, fun v ml _ => ?_⟩
       · rw [st1.frameU hok.gok j hjlt (fun h => hj h.symm), hb]; rfl
       · rw [softG_cons_some hp, ite_eq_right hj]; exact MovesCut.nil _ _ _ _ _
 
@@ -878,7 +880,7 @@ theorem LerfW.append {N : Nat} {l : Need} {s s1 s2 : GenSf TM} {A B : List (Lazy
     (w1.dfs.wide (fun y _ ⟨e, he, hy⟩ => ⟨e, List.mem_append_left _ he, hy⟩)).trans w2.dfs w1.step.re_le
       (fun y _ ⟨e, he, hy⟩ => ⟨e, List.mem_append_right _ he, hy⟩), fun j c hc b b2 hb hb2 => ?_⟩
   rotate_right
-  · obtain ⟨K0, hK0, _⟩ := w1.bond j c hc
+  · obtain ⟨K0, _, hK0, _⟩ := w1.bond j c hc
     have hb1 := hK0 b hb
     obtain ⟨K1, e1, r1⟩ := w1.breg j c hc b _ hb hb1
     obtain ⟨K2, e2, r2⟩ := w2.breg j c (by rw [w1.soft]; exact hc) _ b2 hb1 hb2
@@ -951,9 +953,9 @@ theorem LerfW.append {N : Nat} {l : Need} {s s1 s2 : GenSf TM} {A B : List (Lazy
       intro σ O scry bl Xh rq hE st tr a a' hA hpin
       exact R O scry bl Xh rq (fun y hy hy' => hE y (Nat.le_trans hbo1 hy) hy') st tr a a' hA hpin
   · intro j c hc
-    obtain ⟨K1, hK1, M1⟩ := w1.bond j c hc
-    obtain ⟨K2, hK2, M2⟩ := w2.bond j c (by rw [w1.soft]; exact hc)
-    refine ⟨K2 ++ K1, fun b hb => ?_, fun v ml hh => ?_⟩
+    obtain ⟨K1, pK1, hK1, M1⟩ := w1.bond j c hc
+    obtain ⟨K2, pK2, hK2, M2⟩ := w2.bond j c (by rw [w1.soft]; exact hc)
+    refine ⟨K2 ++ K1, pK2.append pK1, fun b hb => ?_, fun v ml hh => ?_⟩
     · rw [hK2 _ (hK1 b hb), List.append_assoc]
     · rw [softG_append]
       have h2 := M2 v ml hh
@@ -971,7 +973,7 @@ theorem lerfWalkS_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (s s
     cases h'
     exact ⟨Step.refl s.g pre.ok.nodrop _ _, pre.ok, rfl, fun e he => (by cases he), fun _ _ => rfl,
       fun v ml _ => ⟨fun _ => whole, fun e he => (by cases he)⟩,
-      fun j c _ => ⟨[], fun b hb => (by rw [hb]; rfl), fun v ml _ => MovesCut.nil _ _ _ _ _⟩, DefsG.refl _ _,
+      fun j c _ => ⟨[], PlainOps.nil, fun b hb => (by rw [hb]; rfl), fun v ml _ => MovesCut.nil _ _ _ _ _⟩, DefsG.refl _ _,
       fun j c _ b b' hb hb' => ⟨[], by rw [hb] at hb'; cases hb'; rfl, fun p hp => by cases hp⟩⟩
   | e :: rest, s, s', h, pre => by
     have h' : (lerfGateS l e.o e.sure >>= fun _ => walkEntsS (lerfGateS l) rest) s = some ((), s') := h
@@ -1220,9 +1222,9 @@ theorem Quiet.atLerfWalkS {N : Nat} {l : Need} {ep z : Nat} (hzl : z ∉ flatten
 /-- **`+lerf` reading `sofp.gen`, where it answers a need, is its steps**: the shape, the one need in new
 registers, the hop block, the walk over the entries, the merge with the sure need, and the moves of the merge in
 the hop block. -/
-theorem lerfS_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n : NextL LS}
-    (h : lerfS ⟨laz, th⟩ q r s = some (some n, s')) (hok : StOK s) :
-    ∃ lo l g1 s3 ned K g4 g5, loOf laz q r = some lo ∧ needOrdAllocRegs lo s.g = some (l, g1) ∧
+theorem lerfS_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {n : NextL LS}
+    (h : lerfS ⟨laz, th⟩ q r lay s = some (some n, s')) (hok : StOK s) :
+    ∃ lo l g1 s3 ned K g4 g5, loOf laz q r lay = some lo ∧ needOrdAllocRegs lo s.g = some (l, g1) ∧
       walkEntsS (lerfGateS l) laz.ents (hopS ⟨g1, s.soft, s.sofp⟩ th) = some ((), s3) ∧
       copyNeed laz.sure.ned l [] s3.g = some ((ned, K), g4) ∧ addOps g1.bo K g4 = some ((), g5) ∧
       s' = ⟨g5, s3.soft, s3.sofp⟩ ∧ n = ⟨⟨⟨ned, laz.sure.lok⟩, []⟩, jmp0 g1.bo⟩ := by
@@ -1233,11 +1235,11 @@ theorem lerfS_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n 
   obtain ⟨g0, hg0, rfl⟩ := liftS_some h0
   have hg0e := liftO_state hg0
   subst hg0e
-  have hlo : loOf laz q r = some lo := by
+  have hlo : loOf laz q r lay = some lo := by
     unfold liftO at hg0
     unfold loOf
-    cases hx : ((lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (layOf q Lay.p).bind fun a =>
-        (layOf r Lay.p).map fun b => laxOrd w a b) with
+    cases hx : ((lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (lay q Lay.p).bind fun a =>
+        (lay r Lay.p).map fun b => laxOrd w a b) with
     | none => rw [hx] at hg0; cases hg0
     | some x =>
       rw [hx] at hg0
@@ -1305,11 +1307,11 @@ a goal of the state, its entries at blocks or at soft labels, with (TAG), (LAXIN
 sure need, and (PIECE) for its entries at soft labels.  The run takes clause 1 of (LABEL) (`LabApart`).  At a soft
 label the moves of the gate, in front of the body of the block of the bond, do what the cut of the request at the
 label does (`softX_respK`). -/
-theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n : NextL LS}
-    (h : lerfS ⟨laz, th⟩ q r s = some (some n, s')) (hpc : SoftPiece s laz) (hok : StOK s) (hG : GoalN s laz th)
+theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {n : NextL LS}
+    (h : lerfS ⟨laz, th⟩ q r lay s = some (some n, s')) (hpc : SoftPiece s laz) (hok : StOK s) (hG : GoalN s laz th)
     (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned)
     (hnormB : NoBNN laz.sure.ned) :
-    ∃ lo, loOf laz q r = some lo ∧ LerfPost (gul := gul) s s' laz th lo n := by
+    ∃ lo, loOf laz q r lay = some lo ∧ LerfPost (gul := gul) s s' laz th lo n := by
   obtain ⟨lo, l, g1, s3, ned, K, g4, g', hlo, hal, hw, hc, ha, rfl, rfl⟩ := lerfS_open h hok
   refine ⟨lo, hlo, ?_⟩
   -- the one need, in new registers
@@ -1518,7 +1520,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     · rcases hWT _ hT with ⟨e, he, _, heq⟩ | ⟨e, he, p, hp, heq⟩
       · exact (hne _ (hentm e he) heq).elim
       · obtain ⟨c, hc, _, _⟩ := hbond e he p hp
-        obtain ⟨K, hK, _⟩ := W.bond x c (by rw [hso2, ← heq]; exact hc)
+        obtain ⟨K, _, hK, _⟩ := W.bond x c (by rw [hso2, ← heq]; exact hc)
         refine ⟨K, ?_⟩
         rw [frB x (Nat.ne_of_lt hx) (by omega)]
         exact hK b (by rw [U2, ite_eq_right (Nat.ne_of_lt hx)]; exact hb)
@@ -1908,7 +1910,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
   · rw [stepX_inert (j := ⟨[], s.g.bo⟩) (inR hso0), stepX_inert (j := ⟨[], s.g.bo⟩) (inL hso0),
       blockStep_nopar w.O gul _ hp0, blockStep_nopar w.O gul ⟨bt0.par, K ++ bt0.body, bt0.fin⟩ hp0,
       fqo, fq'o]
-    exact blockRest_pre hStable w.O gul bt0 K hregR.body hregR.fin _ _ w.st w.trace w.store w.store hentry
+    exact blockRest_pre hStable w.O gul bt0 K (Or.inl C.plain.ends) hregR.body hregR.fin _ _ w.st w.trace w.store w.store hentry
   · intro st1 a a' tr1 j1 hR hJ
     obtain ⟨hj1, hj1a⟩ := hj0 j1 hJ
     refine runSoft_lead (fun j => j.there < s.g.bo ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re)
@@ -1944,7 +1946,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       | some ej =>
         -- the block of a bond: it holds no entry; the code side has the moves of the walk in front of its body,
         -- and the reference side has the nouns of the entries at its labels among those that it cuts
-        obtain ⟨Kj, hKj, MJ⟩ := W.bond j.there ej (by rw [hso2]; exact hsoj)
+        obtain ⟨Kj, pKj, hKj, MJ⟩ := W.bond j.there ej (by rw [hso2]; exact hsoj)
         have hbL : HoonMap.get (unpM g') j.there = some ⟨b.par, Kj ++ b.body, b.fin⟩ := by
           rw [frB j.there hjo (by omega)]
           exact hKj b (by rw [U2, ite_eq_right hjo]; exact hbj)
@@ -2007,7 +2009,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         have hGreg : ∀ x, TReg (softG s j.there v laz.ents) x →
             ∃ e ∈ laz.ents, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p.o = j.there ∧ x ∈ flattenNeed e.sure.ned :=
           fun x hx => softG_treg hx
-        refine lead_hookK hStable (fun x => x < s.g.bo) _ j b Kj hR1 hbL hregb hjargs hcl
+        refine lead_hookK hStable (fun x => x < s.g.bo) _ j b Kj pKj.ends hR1 hbL hregb hjargs hcl
           (fun j' h1 h2 => ⟨h1, by rw [h2]; intro r hr; cases hr⟩) ?_ st m m' tr hRm.1 hRm.2 ?_
         · refine softX_respK hStable w.O gul (s := emitS s ⟨[], [], Termin.hop th⟩)
             (s' := (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)) (o := j.there) (e := ej) (K := Kj)
@@ -2019,7 +2021,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
               rw [hc5, hc4, sw.cond_old x.1 (by rw [hre2]; omega), hc2]))
             (by rw [hpR, hpL])
             (fun x hx => unproxy_lt hok (hok.soft.req j.there ej hsoj x hx).1)
-            (hok.soft.regs j.there ej hsoj).1 (hok.soft.regs j.there ej hsoj).2
+            (hok.soft.regs j.there ej hsoj).1 (fun hk => (hok.soft.pros j.there ej hsoj hk).1)
             (fun x hx => (hok.soft.req j.there ej hsoj x hx).2)
             (fun ts hts t ht x hx => (hRFreg ts (by rw [← hpL]; exact hts) t ht x hx).1)
             (by
@@ -2049,7 +2051,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
             have hP2 : Pin l ml a2' := fun y hy => by
               rw [fills_get _ a0' a2' e2 y (fun q hq hin => outMl j.there q hq y hin hy)]
               exact hP y hy
-            exact ⟨a2', a2', e2, rfl, hA2, hP2⟩
+            exact ⟨a2', a2', e2, runOps_nil .., hA2, hP2⟩
       | none =>
       refine lead_step hStable _ j b b' hR1 hb' hpar' hregb hjargs hcl (inR hsoj) (inL hsoj)
         st m m' tr hRm.1 hRm.2 ?_

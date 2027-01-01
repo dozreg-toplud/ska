@@ -168,6 +168,7 @@ theorem localPole_le (lib : Lib) (gul : Noun) (p : Pole) {R R' : Map (Option Nou
   | csl a s d => simp [localPole, LLe]
   | csf a s d n => simp [localPole, LLe]
   | csm a s d k => simp [localPole, LLe]
+  | rtl i d => simp [localPole, LLe]
 
 theorem afterCall_le (st : σ) {R R' : Map (Option Noun)} (t : Trace) (d : Nat) (h : RegLe R R') (ton : Tone) :
     PLe (afterCall st R t d ton) (afterCall st R' t d ton) := by
@@ -383,6 +384,7 @@ theorem endOf_le {x x' : Cfg σ Map} (h : RegLe x.regs x'.regs) (hr : ∀ k, Rea
     | jsp a s => simp only [h.rd_eq (hr' s (by simp [finReads]))]
     | jsf a s n => simp only [h.rd_eq (hr' s (by simp [finReads]))]
     | don s => simp only [h.rd_eq (hr' s (by simp [finReads]))]
+    | dox v n => simp only [h.mapM v (fun k hk => hr' k (by simpa [finReads] using hk))]
     | _ => rfl
   · have hp' := execPole_le lib O gul st' p t' h (fun k hk => hr k ⟨rfl, rfl, Or.inl ⟨p, rest, rfl, hk⟩⟩)
     simp only

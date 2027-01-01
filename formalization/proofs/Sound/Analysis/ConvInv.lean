@@ -3,7 +3,7 @@ import proofs.Sound.Analysis.DatFacts
 /-!
 # The convergence invariant of the state-passing analysis
 
-With the cull before the first pass (`(cull id st)`, Hoon 2309), the final graph
+With the cull before the first pass (`(cull id st)`, Hoon 2497), the final graph
 of `+ska-callgraph` is converged: every entry is a memo hit, or was written by
 its last run with answers that are entries of the final graph (or the
 versions of them before `+pop` turned a `%void` product into `|+~`).  This

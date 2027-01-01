@@ -161,12 +161,12 @@ theorem allocRegs_ord : ∀ (n : NeedOrd) {g g' : Comp.Gen TM} {nd : Need}, need
 /-- **The arm `+laze-lerf` against `+lerf`**, up to the two readings of the blocks.  `hW`: `+laze-want` of the
 entries is `+lazy-want` of the entries.  `hK`: the `levy` of `+laze-soft-ok` is the `levy` of `+lazy-soft-ok`,
 for every need to meet from. -/
-theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
+theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {st st' : GenSf TM}
     {res : Option (NextL LS)} (hR : RelB sofs st.sofp ρ l nex.laz) (hN : NormO l.sure.ned)
     (hW : lazeWant (⟨SureO.bunt, l.ents⟩ : Laze LS) = lazyWant (⟨Sure.bunt, nex.laz.ents⟩ : Lazy LS))
     (hK : ∀ lo, lazeSoftOk sofs lo l.ents = softOkP st.sofp lo nex.laz.ents)
-    (hrun : lerfS nex q r st = some (res, st')) :
-    ∃ res', lazeLerf sofs l q r = some res' ∧
+    (hrun : lerfS nex q r lay st = some (res, st')) :
+    ∃ res', lazeLerf sofs l q r lay = some res' ∧
       ((res = Option.none ∧ res' = Option.none ∧ st' = st) ∨
        ∃ nx l', res = some nx ∧ res' = some l' ∧ RelB sofs st'.sofp ρ l' nx.laz ∧ l'.ents = [] ∧
          nx.laz.ents = []) := by
@@ -175,8 +175,8 @@ theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : N
   clear hrun
   obtain ⟨g1, f1, rfl⟩ := liftS_inv e1
   clear e1
-  have f1' : ((lazyWant (⟨Sure.bunt, nex.laz.ents⟩ : Lazy LS)).bind fun w => (layOf q Lay.p).bind fun a =>
-      (layOf r Lay.p).map fun b => laxOrd w a b).map (fun a => (a, st.g)) = some (lo, g1) := f1
+  have f1' : ((lazyWant (⟨Sure.bunt, nex.laz.ents⟩ : Lazy LS)).bind fun w => (lay q Lay.p).bind fun a =>
+      (lay r Lay.p).map fun b => laxOrd w a b).map (fun a => (a, st.g)) = some (lo, g1) := f1
   clear f1
   obtain ⟨lo', f2, hc⟩ := Option.map_eq_some_iff.1 f1'
   clear f1'
@@ -185,11 +185,11 @@ theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : N
   | none => rw [hw] at f2; cases f2
   | some w =>
   rw [hw] at f2
-  cases ha : layOf q Lay.p with
+  cases ha : lay q Lay.p with
   | none => rw [ha] at f2; cases f2
   | some a =>
   rw [ha] at f2
-  cases hb : layOf r Lay.p with
+  cases hb : lay r Lay.p with
   | none => rw [hb] at f2; cases f2
   | some b =>
   rw [hb] at f2
@@ -206,7 +206,7 @@ theorem lerf_rel {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : N
   obtain ⟨hs2, hok⟩ := softOk_run _ e2
   clear e2
   subst hs2
-  have hsh : lazeLerf sofs l q r = some (if (!ok) = true then Option.none
+  have hsh : lazeLerf sofs l q r lay = some (if (!ok) = true then Option.none
       else some ⟨⟨uniOrd l.sure.ned (laxOrd w a b), l.sure.lok⟩, []⟩) := by
     simp only [lazeLerf, hW, hw, ha, hb, Option.bind_some, hK, hok, Option.map_some]
   cases ok with

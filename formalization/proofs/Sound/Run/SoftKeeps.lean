@@ -8,9 +8,9 @@ This file imports the model of `+soft-emit` and no law.
 under `bind`; one lemma per function of the text of `+soft-emit` (`softEmit` of `SccLoopSoftTry.lean`), with no
 hypothesis on the state; then the fold of `+soft-done`:
 
-* `softEmit_keeps : KeepsCD (softEmit o s)`;
-* `softDoneL_keeps : KeepsCD (softDoneL softEmit l)`;
-* `softDone_keeps`: `softDone softEmit tapS st = some g'` gives `g'.cond = st.g.cond` and `g'.drop = st.g.drop`.
+* `softEmit_keeps : KeepsCD (softEmit mine o s)`;
+* `softDoneL_keeps : KeepsCD (softDoneL (softEmit mine) l)`;
+* `softDone_keeps`: `softDone (softEmit mine) tapS st = some g'` gives `g'.cond = st.g.cond` and `g'.drop = st.g.drop`.
 
 No primitive of the text writes `cond.gen` or `drop`: `+re` writes `re`, `+oo` writes `bo`, `+emir` writes
 `blocks` (and nothing when dropping). -/
@@ -21,6 +21,8 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Lazy
 
 variable {Map : Type → Type} [HoonMap Map]
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-- The step keeps `cond.gen` and `drop`. -/
 def KeepsCD {α : Type} (m : CM Map α) : Prop :=
@@ -234,11 +236,48 @@ theorem KeepsCD.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b 
     rw [List.foldlM_cons]
     exact KeepsCD.bind (hf b a) fun b' => ih b'
 
+theorem KeepsCD.liftO {α : Type} (x : Option α) : KeepsCD (Map := Map) (liftO x : CM Map α) := by
+  cases x with
+  | none => exact KeepsCD.crash
+  | some a => exact KeepsCD.pure a
+
+theorem KeepsCD.regsN : ∀ n : Nat, KeepsCD (Map := Map) (regsN n : CM Map (List Nat)) := by
+  intro n
+  induction n with
+  | zero => unfold Comp.regsN; exact KeepsCD.pure _
+  | succ n ih => unfold Comp.regsN; repeat keeps_step
+
+theorem KeepsCD.retsRegs (ret : Rets) : KeepsCD (Map := Map) (retsRegs ret : CM Map (List Nat)) := KeepsCD.regsN _
+
+theorem KeepsCD.lest (l : List Nat) : KeepsCD (Map := Map) (lest l : CM Map (Nat × List Nat)) := by
+  cases l with
+  | nil => exact KeepsCD.crash
+  | cons r rs => exact KeepsCD.pure _
+
+theorem KeepsCD.conv : ∀ (ret : Rets) (r : Nat) (v : List Nat), KeepsCD (Map := Map) (conv r ret v : CM Map (List Pole)) := by
+  intro ret
+  induction ret with
+  | one =>
+    intro r v
+    cases v with
+    | nil => exact KeepsCD.crash
+    | cons x xs => exact KeepsCD.pure _
+  | pair p q ihp ihq =>
+    intro r v; unfold Comp.conv
+    repeat (first | exact ihp _ _ | exact ihq _ _ | keeps_step)
+
+theorem KeepsCD.softBack (mine : Rets) (kon : List Pole) (b : Bell) (rin : Option Ring) (rub : Nat) :
+    KeepsCD (Map := Map) (softBack mine kon b rin rub : CM Map Nat) := by
+  unfold Comp.softBack
+  repeat (first | exact KeepsCD.retsRegs _ | exact KeepsCD.lest _ | exact KeepsCD.conv _ _ _ | keeps_step)
+
 /-- **`+soft-emit` keeps `cond.gen` and `drop`.**  No hypothesis on the state or on the call. -/
-theorem softEmit_keeps [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
-    KeepsCD (Map := Map) (softEmit o s : CM Map Unit) := by
+theorem softEmit_keeps [HoonMapKeys Map] (mine : Rets) (o : Nat) (s : SoftCall) :
+    KeepsCD (Map := Map) (softEmit mine o s : CM Map Unit) := by
   unfold Comp.softEmit
   repeat (first
+    | exact KeepsCD.softBack _ _ _ _ _ | exact KeepsCD.retsRegs _ | exact KeepsCD.lest _ | exact KeepsCD.conv _ _ _
+    | exact KeepsCD.liftO _
     | exact KeepsCD.softCutsM _ _ _ _ _ _ _ | exact KeepsCD.softConsM _ _ _ _ | exact KeepsCD.softFlag _ _ _ _ _ _
     | exact KeepsCD.softEmitMean _ _ _ _ _ _ (fun _ => KeepsCD.softFlag _ _ _ _ _ _)
     | exact KeepsCD.softWalksM _ _
@@ -257,16 +296,16 @@ theorem softDoneL_keeps (E : Nat → SoftCall → CM Map Unit) (hE : ∀ o s, Ke
 
 /-- **`+soft-done` keeps `cond.gen` and `drop`.** -/
 theorem softDone_keeps [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g') : g'.cond = st.g.cond ∧ g'.drop = st.g.drop := by
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g') : g'.cond = st.g.cond ∧ g'.drop = st.g.drop := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact ⟨rfl, rfl⟩
   · rw [ite_eq_right hd] at h
-    cases hl : softDoneL softEmit (tapS st.soft) st.g with
+    cases hl : softDoneL (softEmit mine) (tapS st.soft) st.g with
     | none => rw [hl] at h; cases h
     | some p =>
       rw [hl] at h
       cases h
-      exact softDoneL_keeps softEmit softEmit_keeps _ st.g p.1 p.2 hl
+      exact softDoneL_keeps (softEmit mine) (softEmit_keeps mine) _ st.g p.1 p.2 hl
 
 end Formalization.SkaModel.RunSpec

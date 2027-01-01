@@ -145,7 +145,7 @@ theorem soft_moves (u : Nat → Nat) (N : Nat) (O : Oracle σ) (scry : Noun) (st
   | nil =>
     intro ctops m mm h _ _
     cases h
-    exact ⟨m, rfl, fun _ _ => rfl, fun _ h => h⟩
+    exact ⟨m, runOps_nil O scry st m tr, fun _ _ => rfl, fun _ h => h⟩
   | cons a l ih =>
     intro ctops m mm h hD hS
     cases h with

@@ -8,8 +8,9 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The source of (SIM-FWD) is the oracle of the law over answers
 
-The forward half of the contract goes through the state-free oracle of `+mink` with a cap (`minkO need c`), cut to the
-calls the reference knows and to the traces that stand (`srcO`, `FwdSim.lean`).  The law over answers (`FinMonoAtA`,
+The forward half of the contract goes through the state-free oracle of `+mink` with a cap (`minkO need P c`, which
+reads the shapes of the table `P` at every state), cut to the calls the reference knows and to the traces that
+stand (`srcO`, `FwdSim.lean`).  The law over answers (`FinMonoAtA`,
 `FinAtA`, `BwdFinA.lean`) is stated against an oracle with `OracleAtA` at some answers.  Here:
 
 * **`nommA_fwd_ansB`**: `nommA_fwd_ans` WITHOUT its side condition at a formula under `%bare`, for answers that answer
@@ -22,10 +23,12 @@ calls the reference knows and to the traces that stand (`srcO`, `FwdSim.lean`). 
   at a formula under `%bare` at its root.
 * **`nommA_fwd_capB`**: what `+mink` returns with a fuel `n ≤ c + 1` on an annotated formula, bare or not, the
   reference over `capB` returns.
-* **`minkO_atA`**: `OracleAtA` of `minkO need c` cut to the calls the reference knows, at the answers `capB`, at EVERY
-  instance of the class `BlurAt` at which two `ToneSame` tones are alike (`hsame`) and the node facts hold (`hmean`).
-  From `BellMAll code need` (`QRet.bellMJ` at the pokes, no premise).
-* **`srcO_atA`**: the same of `srcO code need N0 c` at the hybrid instance `blurStandH libT N0`
+* **`minkO_atA`**: `OracleAtA` of `minkO need P c` cut to the calls the reference knows, at the answers `capB`, at
+  EVERY instance of the class `BlurAt` at which two `ToneSame` tones are alike (`hsame`) and the node facts hold
+  (`hmean`).  From `BellMAll code need` (`QRet.bellMJ` at the pokes, no premise).  Its clause `rets` (the oracle reads
+  the shapes of the callees as the compile has them, `OracleRetsAt`) is `hrl`: the shapes of the environment are
+  shapes of `P`, and the oracle reads `P` at every state.
+* **`srcO_atA`**: the same of `srcO code need P N0 c` at the hybrid instance `blurStandH libT N0`
   (`alike_of_toneSame`; the cut to the traces that stand by `OracleAtA.gate`).
 -/
 
@@ -112,7 +115,7 @@ variable {gul : Noun}
 
 /-- **The answers of the forward half**: a direct call as `CallAns.capM code gul c`; an indirect call by `+mink`
 at the fuel handed or `c`, the lesser, and at the fuel handed or `c + 1` at a formula under `%bare` at its root
-(the oracle `minkO need c` answers such a call with the fuel `c + 1`). -/
+(the oracle `minkO need P c` answers such a call with the fuel `c + 1`). -/
 def capB (code : Bell → Option Nomm) (gul : Noun) (c : Nat) : CallAns where
   ask := (CallAns.capM code gul c).ask
   askN := fun m t u f => minkF libT gul (if isBare f = true then min m (c + 1) else min m c) t u f
@@ -182,16 +185,18 @@ end
 /-! ## 2. The oracle of `+mink`, cut to the calls the reference knows, at the answers of the forward half -/
 
 section
-variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {c : Nat}
+variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {P : RetsOf} {c : Nat}
 
 /-- **`OracleAtA` of the state-free oracle of `+mink` with the cap `c`, cut to the calls the reference knows, at
 the answers of the forward half**, at every instance of the class at which two `ToneSame` tones are alike and
-the node facts hold.  `BellMAll` is read at the clauses `args` and `soft`. -/
+the node facts hold.  `BellMAll` is read at the clauses `args` and `soft`; `hrl` (the shapes of the environment
+are shapes of the table `P` that the oracle reads) is the clause `rets`. -/
 theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code need)
     (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hrl : ∀ a r, env.rets a = some r → P a = some r)
     (hsame : ∀ r r' : Tone, ToneSame libT r r' → RunSpec.blur (some r') = RunSpec.blur (some r))
     (hmean : MeanFrames env code) (n k : Nat) :
-    OracleAtA (legitCut code need (minkO (σ := σ) need c)) (capB code gul c) gul code env n k := by
+    OracleAtA (legitCut code need (minkO (σ := σ) need P c)) (capB code gul c) gul code env n k := by
   have up : ∀ {b : Bell} {x : Noun} {vals : List Noun}, (env.need b).bind (fun nd => split nd x) = some vals →
       (need b).bind (fun nd => split nd x) = some vals := by
     intro b x vals hv
@@ -208,7 +213,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         cases hn : need b with
         | none => rw [hn] at hv'; cases hv'
         | some nd =>
-          obtain ⟨x', hx', hv2, he⟩ := minkO_args_of (need := need) (c := c) hx hv' st t gul
+          obtain ⟨x', hx', hv2, he⟩ := minkO_args_of (need := need) (P := P) (c := c) hx hv' st t gul
           rw [he]
           rw [hn] at hv' hv2
           have hv1 : split nd x = some vals := hv'
@@ -238,7 +243,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         rw [legitCut_call_in _ hL, minkO_subj, h1]
         exact ⟨hsame r r1 s1, rfl⟩
       nok := fun st u f r m _ hr => by
-        show (minkO need c).nok st u f gul = some (r, st)
+        show (minkO need P c).nok st u f gul = some (r, st)
         by_cases hb : isBare f = true
         · rw [capB_askN_bare hb] at hr
           exact minkO_nok_bare st hb (Nat.min_le_right m (c + 1)) hr
@@ -272,6 +277,7 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
         · rw [legitCut_call_out _ hL, legitCut_call_out _ hL]
           exact ⟨rfl, rfl⟩
       mean := hmean
+      rets := fun st b vals t v st' ret _ hr => hrl b ret hr
       mono := fun m t x b r hr => by
         obtain ⟨hg, hcap⟩ := capM_ask_some hr
         show (CallAns.capM code gul c).ask (m + 1) t x b = some r
@@ -315,14 +321,15 @@ theorem minkO_atA {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code ne
 of the class (`OracleAtA.gate`). -/
 theorem srcO_atA {N0 : Needs} {env : CallEnv} (hc : CodeOK libT code) (hB : BellMAll code need)
     (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hrl : ∀ a r, env.rets a = some r → P a = some r)
     (hmean : @MeanFrames _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0) env code)
     (n k : Nat) :
     @OracleAtA libS _ σ _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0)
-      (srcO code need N0 c) (capB code gul c) gul code env n k := by
+      (srcO code need P N0 c) (capB code gul c) gul code env n k := by
   haveI I := blurStandH libT N0
   have h0 : @OracleAtA libS _ σ _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0)
-      (legitCut code need (minkO (σ := σ) need c)) (capB code gul c) gul code env n k :=
-    minkO_atA hc hB hle (fun r r' h => by
+      (legitCut code need (minkO (σ := σ) need P c)) (capB code gul c) gul code env n k :=
+    minkO_atA hc hB hle hrl (fun r r' h => by
       rw [blur_eq_blurO]
       exact (alike_of_toneSame h).symm) hmean n k
   exact h0.gate

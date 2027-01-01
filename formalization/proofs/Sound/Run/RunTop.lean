@@ -70,7 +70,7 @@ theorem goalNeeds_flat {goal : CGoalL LS} (hflat : Flat goal) : goalNeeds goal =
 /-- **(RUN) at a nomm that has `LawA`, toward a goal without a need**, from a well-formed state. -/
 theorem law_flat_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
-    {code : Bell → Option Nomm} {nm : Nomm} (L : LawA ans gul G pre run env code nm) (s0 s1 : GenSf TM) (goal : CGoalL LS)
+    {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets} (L : LawA ans gul G pre run env code nm mine) (s0 s1 : GenSf TM) (goal : CGoalL LS)
     (region : List Nat) (nex : NextL LS) (h : run goal region s0 = some (nex, s1)) (hflat : Flat goal)
     (hp0 : pre s0) (hok : StOK s0) (hg : GoalOK s0 goal) (hpre : StatPre s0 goal region)
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
@@ -79,7 +79,7 @@ theorem law_flat_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
     (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hGt : traceG w.trace := by wold_good) :
-    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
+    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs mine).blur.holds := by
   obtain ⟨_, _, E, _⟩ := L.flat goal region s0 s1 nex h hflat hp0 hok hg hpre
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.okS, Bool.and_eq_true] at hw
@@ -89,7 +89,7 @@ theorem law_flat_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
 `G` holds of, when no other request is at a soft label that an entry of the need is at. -/
 theorem law_next_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
-    {code : Bell → Option Nomm} {nm : Nomm} (L : LawA ans gul G pre run env code nm) (s0 s1 : GenSf TM) (laz : Lazy LS)
+    {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets} (L : LawA ans gul G pre run env code nm mine) (s0 s1 : GenSf TM) (laz : Lazy LS)
     (th : Jmp) (region : List Nat) (nex : NextL LS) (h : run (CGoalL.next laz th) region s0 = some (nex, s1))
     (hp0 : pre s0) (hok : StOK s0) (hg : GoalN s0 laz th) (hG : G s0 laz)
     (hpre : StatPre s0 (CGoalL.next laz th) region)
@@ -100,7 +100,7 @@ theorem law_next_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
     (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hGt : traceG w.trace := by wold_good) :
-    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm (CGoalL.next laz th) nex subj f f' rs).blur.holds := by
+    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm (CGoalL.next laz th) nex subj f f' rs mine).blur.holds := by
   obtain ⟨_, _, E, _⟩ := L.next laz th region s0 s1 nex h hp0 hok hg hG hpre
   have hw' : w.okS s0 (laz :: rs.map (·.1)) = true := hw
   simp only [World.okS, Bool.and_eq_true] at hw'
@@ -123,7 +123,7 @@ premise `GoalW` is `GoalOK` of a goal without a need and `GoalN` of a goal with 
 goal's need as well, and no other request is at a soft label that an entry of the goal's need is at. -/
 theorem law_lawRUNS {G : GenSf TM → Lazy LS → Prop} (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
-    (L : LawA ans gul G (EnvIf False env.need) (runLCS2 env snd nm) env code nm)
+    (L : LawA ans gul G (EnvIf False env.need env.mine) (runLCS2 env snd nm) env code nm env.mine)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -137,7 +137,7 @@ theorem law_lawRUNS {G : GenSf TM → Lazy LS → Prop} (env : CallEnv) (snd : N
     (hF : Fits (gul := gul) code nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true)
     (hGt : traceG w.trace := by wold_good) :
-    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
+    ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs env.mine).blur.holds := by
   have h' : runLCS2 env snd nm goal region s0 = some (nex, s1) := by
     simpa [runModel] using h
   cases goal with

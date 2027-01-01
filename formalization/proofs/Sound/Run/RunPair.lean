@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The ending shared by every path of `[%2 p q info]` (and by the cons)
 
-Every path of the case `%2` ends in the same four steps (Hoon lines 4063 to 4068 for the indirect call, 4076 to
+Every path of the case `%2` ends in the same four steps (Hoon lines 4648 to 4653 for the indirect call, 4661 to
 4080 for the dropped call, 4185 to 4193 for the direct call):
 
 ```

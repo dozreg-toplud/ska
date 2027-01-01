@@ -5,8 +5,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # (BAKE): the law of `+bake-need` and of the `%imm` ops that load the baked registers
 
-`member` of `+compile-scc-in` (Hoon 3675 to 3695) takes `ned-final`, cuts out of it what the sock of the bell knows
-(`+bake-need`, Hoon 3857; the model `bakeNeed`), and puts one `%imm` op per cut register in front of the body of the
+`member` of `+compile-scc-in` (Hoon 4241 to 4261) takes `ned-final`, cuts out of it what the sock of the bell knows
+(`+bake-need`, Hoon 4439; the model `bakeNeed`), and puts one `%imm` op per cut register in front of the body of the
 entry block.  This file proves `BakeLaw` (`Fin.lean`) at the states of a compile:
 
 1. `bake_fill`, free of the state: on a subject that the sock fits and that has the parts of the residual need, the
@@ -668,7 +668,7 @@ theorem bake_fill : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res 
 theorem runOps_imm (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) : ∀ (imm : List (Nat × Noun)) (m : Regs),
     runOps O scry st m tr (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) =
       some (Tone.zero (A 0), imm.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m, tr, st)
-  | [], m => rfl
+  | [], m => runOps_nil O scry st m tr
   | p :: l, m => by
     simp only [List.map_cons, runOps, execPole, localPole, store, Option.map_some, Option.bind_some, List.foldl_cons]
     exact runOps_imm O scry st tr l _
@@ -702,7 +702,8 @@ theorem blockRest_imm (O : Oracle σ) (scry : Noun) (b : Blob) (imm : List (Nat 
       blockRest O scry b [] st tr (imm.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m) := by
   show (runOps O scry st m tr ((imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ b.body)).bind _ =
     (runOps O scry st (imm.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m) tr b.body).bind _
-  rw [runOps_append, runOps_imm]
+  rw [runOps_append_end O scry _
+    (PlainOps.map (fun (x : Nat × Noun) => Pole.imm x.2 x.1) imm (fun _ _ => rfl)).ends, runOps_imm]
   rfl
 
 /-- **`bake_run`**: the block code with the loads `imm` in front of the body of the block `o`, from a store `mB`,
@@ -777,7 +778,7 @@ theorem MemberSteps.noBNN {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b :
   unfold collapseShapeS at h
   split at h
   · cases h
-  · cases hs : shapeColT S.nex.laz S.cape with
+  · cases hs : shapeColH S.nex.laz ⟨S.cape, S.hel⟩ S.fre with
     | none => rw [hs] at h; cases h
     | some ord =>
       rw [hs] at h

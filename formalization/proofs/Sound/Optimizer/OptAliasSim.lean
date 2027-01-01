@@ -422,6 +422,10 @@ theorem acov_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact blank d rfl rfl rfl
+  | rtl _ d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact blank d rfl rfl rfl
 
 /-- **One step of `aliasOp` keeps `AKept`**: the code before writes the
 destination of the op (`R2`), the code after writes it with the same value
@@ -738,6 +742,10 @@ theorem akx_exec {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
     obtain ⟨rfl, -⟩ := h
     simp only [execPole, one s0 (akx_reads_dst (l := [s0]) rfl rfl List.mem_cons_self)]
     exact call _ _ d
+  | rtl i d =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h
+    exact Or.inl ⟨rfl, rfl⟩
 
 end
 
@@ -917,6 +925,7 @@ theorem akd_exec {pick : List Nat → Nat} {st st2 : ABody} {op : Pole}
   | csl => simp [aliasOp] at h
   | csf => simp [aliasOp] at h
   | csm => simp [aliasOp] at h
+  | rtl => simp [aliasOp] at h
 
 end
 

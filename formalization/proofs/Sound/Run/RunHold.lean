@@ -43,7 +43,7 @@ theorem StableX.holds (N x : Nat) (v : Noun) : StableX N x (fun a => read x a = 
 
 /-- **A block with the ops `K` in front, after its parameters.**  The block `b` names registers below `N` only. -/
 theorem blockRest_preH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O : Oracle σ) (scry : Noun) (b : Blob)
-    (K : List Pole) (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
+    (K : List Pole) (hKp : endsPlain K = true) (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
     (hx : x ∉ b.body.filterMap Opt.aliasDst)
     (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
     (hE : EntryRel O scry N P K st tr (fills a rqs) a' rqs') :
@@ -58,13 +58,13 @@ theorem blockRest_preH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O :
     rcases hE with h1 | ⟨m2', m3', h1, h2⟩
     · rw [h1]; exact rfl
     · rw [h1]
-      simp only [runOps_append, h2, Option.bind_some]
+      simp only [runOps_append_end O scry K hKp, h2, Option.bind_some]
       exact rfl
   | some m2 =>
     rw [e] at hE
     obtain ⟨m2', m3', h1, h2, hA, hPm⟩ := hE
     rw [h1]
-    simp only [runOps_append, h2, Option.bind_some]
+    simp only [runOps_append_end O scry K hKp, h2, Option.bind_some]
     rcases (runOps_agree O scry b.body hbody st m2 m3' tr hA).cases with ⟨f1, f2⟩ | ⟨t, c, c', tr1, st1, f1, f2, hC, hV, hV'⟩
     · rw [f1, f2]; trivial
     · rw [f1, f2]
@@ -168,7 +168,7 @@ theorem blockRestX_respH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) {J
 
 /-- One block of the two codes after its parameters, from `EntryRel` and `HookOK`. -/
 theorem blockRestX_preH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (C : Nat → Prop) (O : Oracle σ) (scry : Noun)
-    {X X' : Hook σ} (K : Nat → List Pole) (o : Nat) (hX : HookOK N P C K X X' o) (b : Blob)
+    {X X' : Hook σ} (K : Nat → List Pole) (o : Nat) (hKp : endsPlain (K o) = true) (hX : HookOK N P C K X X' o) (b : Blob)
     (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
     (hx : x ∉ b.body.filterMap Opt.aliasDst)
     (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
@@ -178,13 +178,14 @@ theorem blockRestX_preH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (C 
   rcases hX with ⟨h1, h2⟩ | ⟨hK, hR⟩
   · rw [blockRestX_inert h1, blockRestX_inert h2]
     exact ORel.mono (fun _ _ h => h) (fun _ h => Or.inl h)
-      (blockRest_preH hP O scry b (K o) hbody hfin hx rqs rqs' st tr a a' hE)
+      (blockRest_preH hP O scry b (K o) hKp hbody hfin hx rqs rqs' st tr a a' hE)
   · rw [hK] at hE ⊢
     exact blockRestX_respH hP O scry hR b hbody hfin hx rqs rqs' st tr a a' hE
 
 /-- `runSoft_prep` with the entries compared at blocks only. -/
 theorem runSoft_prepBH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (C : Nat → Prop) {O : Oracle σ} {scry : Noun}
-    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole) {rq rq' : List Req}
+    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole)
+    (hKp : ∀ x, C x → (HoonMap.get bl x).isSome = true → endsPlain (K x) = true) {rq rq' : List Req}
     (hbl : ∀ o, C o → HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
     (hreg : ∀ o b, C o → HoonMap.get bl o = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
     (hdef : ∀ o b, C o → HoonMap.get bl o = some b → x ∉ b.par ∧ x ∉ b.body.filterMap Opt.aliasDst)
@@ -208,7 +209,7 @@ theorem runSoft_prepBH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (C :
     · rw [e1, e2]; trivial
     · rw [e1, e2]
       refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_)
-        (blockRestX_preH hP C O scry K j.there (hXC _ hC.1) b hrb.body hrb.fin (hdef _ b hC.1 hb).2 _ _ st tr a a'
+        (blockRestX_preH hP C O scry K j.there (hKp _ hC.1 (by rw [hb]; rfl)) (hXC _ hC.1) b hrb.body hrb.fin (hdef _ b hC.1 hb).2 _ _ st tr a a'
           (hE _ hC.1 (by rw [hb]; rfl) st tr a a' hA' (hP _ _ hR.2 hV' (evalPass_get _ _ _ _ e2 x (hdef _ b hC.1 hb).1))))
       rcases hj' with hj' | ⟨hj', ha⟩
       · exact ⟨hcl j' hj', fun r hr => hrb.fin r (jmpRegs_finRegs hj' r hr)⟩
@@ -217,7 +218,8 @@ theorem runSoft_prepBH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (C :
 /-- `runSoft_tail_prep` with the entries compared at blocks only. -/
 theorem runSoft_tail_prepBH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (C : Nat → Prop) {O : Oracle σ}
     {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ}
-    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (bt : Blob)
+    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat)
+    (hKp : ∀ x, C x ∨ x = t → (HoonMap.get bl x).isSome = true → endsPlain (K x) = true) (bt : Blob)
     (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
     (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
     (hXt : X.Inert t ∧ X'.Inert t)
@@ -236,9 +238,9 @@ theorem runSoft_tail_prepBH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P)
     (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_
   · rw [stepX_inert (j := ⟨[], t⟩) hXt.1, stepX_inert (j := ⟨[], t⟩) hXt.2, blockStep_nopar O scry _ hpar,
       blockStep_nopar O scry ⟨bt.par, K t ++ bt.body, bt.fin⟩ hpar]
-    exact blockRest_preH hP O scry bt (K t) hrt.body hrt.fin hdt _ _ st tr m a1' hE2
+    exact blockRest_preH hP O scry bt (K t) (hKp t (Or.inr rfl) (by rw [hbt]; rfl)) hrt.body hrt.fin hdt _ _ st tr m a1' hE2
   · intro st1 a a' tr1 j1 hR hJ
-    exact runSoft_prepBH hP C K hbl hreg hdef hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
+    exact runSoft_prepBH hP C K (fun x hx => hKp x (Or.inl hx)) hbl hreg hdef hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
       (fun r hr => hrt.fin r (jmpRegs_finRegs hJ r hr)) hR.1 hR.2
 
 /-- **The run of a state with ops in front of its blocks and other records of its soft calls**, against the run
@@ -248,6 +250,7 @@ of the block of a bond, and at the block of a bond the hooks of the two states r
 theorem RunS_prepH {s s' : GenSf TM} (hok : StOK s)
     {P : Regs → Prop} {x : Nat} (hP : StableX s.g.re x P)
     (hnd : ∀ o b, HoonMap.get (unpM s.g) o = some b → x ∉ b.par ++ Opt.blockDefs b) (K : Nat → List Pole)
+    (hKp : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true → endsPlain (K x) = true)
     (hunp : ∀ x, HoonMap.get (unpM s'.g) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
     (o : Nat) (hb : ∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) (hso : HoonMap.get s.soft o = none)
@@ -268,7 +271,7 @@ theorem RunS_prepH {s s' : GenSf TM} (hok : StOK s)
   rw [RunS_eq, RunS_eq]
   congr 1
   symm
-  refine runSoft_tail_prepBH hP (fun x => x < s.g.bo ∧ rank x < rank o) K o bt hbt hpar
+  refine runSoft_tail_prepBH hP (fun x => x < s.g.bo ∧ rank x < rank o) K o (fun x _ => hKp x) bt hbt hpar
     (by rw [hunp o, hbt]; rfl) (unpM_regs hok hbt)
     ⟨softX_inert hso, softX_inert (hX o hso)⟩
     (fun j hj => htl.2 j.there (by rw [finTargets_getJmps]; exact List.mem_map_of_mem hj))
@@ -290,6 +293,42 @@ theorem RunS_prepH {s s' : GenSf TM} (hok : StOK s)
       obtain ⟨hK, hRe⟩ := hR x e he
       exact Or.inr ⟨hK, hRe _ (fun hk => ⟨⟨hok.soft.out x e he hk, Nat.lt_trans (hrankS x e he hk) hx.2⟩, rfl⟩)⟩
 
+/-- A register that is not among `pros` keeps its noun when the parts of a product are stored. -/
+theorem storeParts_get : ∀ (pros : List Nat) (vs : List Noun) (m : Regs) (x : Nat), x ∉ pros →
+    HoonMap.get (storeParts pros vs m) x = HoonMap.get m x
+  | [], _, _, _, _ => rfl
+  | _ :: _, [], _, _, _ => rfl
+  | p :: ps, v :: vs, m, x, hx => by
+    have ih := storeParts_get ps vs (store p v m) x (fun h => hx (List.mem_cons_of_mem _ h))
+    have e : storeParts (p :: ps) (v :: vs) m = storeParts ps vs (store p v m) := rfl
+    rw [e, ih]
+    show HoonMap.get (HoonMap.put m p (some v)) x = HoonMap.get m x
+    rw [HoonMap.get_put, ite_eq_right (fun e => hx (by rw [e]; exact List.mem_cons_self))]
+
+/-- **The product of a soft call received in parts writes only the registers of the product** (`afterParts`). -/
+theorem afterParts_get {st : σ} {m : Regs} {tr : Trace} {pros : List Nat} {ret : Rets} {ton t : Tone} {a : Regs}
+    {tr' : Trace} {st' : σ} (h : afterParts st m tr pros ret ton = some (t, a, tr', st')) (x : Nat)
+    (hx : x ∉ pros) : HoonMap.get a x = HoonMap.get m x := by
+  cases ton with
+  | zero p =>
+    simp only [afterParts] at h
+    cases hp : ret.parts p with
+    | none =>
+      rw [hp] at h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.2.1]
+    | some vs =>
+      rw [hp] at h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      rw [← h.2.1]
+      exact storeParts_get pros vs m x hx
+  | one b =>
+    simp only [afterParts, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.2.1]
+  | two b =>
+    simp only [afterParts, Option.some.injEq, Prod.mk.injEq] at h
+    rw [← h.2.1]
+
 /-- **The hooks of two states respect stores that agree below `N`** at the block of the bond of a soft call that both
 have, up to its recorded requests, when the nouns that the two take apart have the same cuts below `N` (`TakenR
 (List.range N)`) and the cut of the second state keeps `P` (`hPf`: the registers that `+sure-require-look` made
@@ -297,12 +336,12 @@ for the looks of a record receive nouns, and they are not below `N`). -/
 theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O : Oracle σ) (scry : Noun)
     {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e e' : SoftCall}
     (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e')
-    (hkin : e'.kin = e.kin) (hb : e'.b = e.b) (hnd : e'.ned = e.ned) (hsu : e'.sur = e.sur) (hpr : e'.pro = e.pro)
-    (hou : e'.out = e.out)
+    (hkin : e'.kin = e.kin) (hb : e'.b = e.b) (hnd : e'.ned = e.ned) (hsu : e'.sur = e.sur) (hpr : e'.pros = e.pros)
+    (hrt : e'.ret = e.ret) (hou : e'.out = e.out)
     (hT : ∀ a a', Agree N a a' → P a' →
       TakenR (List.range N) e.sur e.b.less (takenAt s rq o e a) (takenAt s' rq' o e' a'))
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
-    (hprx : e.kin = 0 → e.pro ≠ x)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
+    (hprx : e.kin = 0 → x ∉ e.pros)
     (hPf : ∀ a' ts' c', takenAt s' rq' o e' a' = some ts' → cutAll e.sur e.b.less ts' = some c' → P a' →
       P (fillTries c'.tries (fillOwn c'.own a')))
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
@@ -348,7 +387,7 @@ theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
             rw [h2] at e2
             exact (e1.trans (fillOwn_agree _ _ _ hA)).trans e2.symm
   · intro st tr a a' hA hPa
-    simp only [softX, he, he', softJump, softKno_congr hkin hb, hnd, hsu, hb, hkin, hpr, hou]
+    simp only [softX, he, he', softJump, softKno_congr hkin hb, hnd, hsu, hb, hkin, hpr, hrt, hou]
     have hT' := hT a a' hA hPa
     cases ht : takenAt s rq o e a with
     | none =>
@@ -398,14 +437,13 @@ theorem softX_resp_cutH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
                     | none => trivial
                     | some r =>
                       simp only [Option.bind_some]
-                      rcases (afterCall_agree hA r.2 tr (hpro hk0) r.1).cases with
+                      rcases (afterParts_agree hA r.2 tr e.ret (hpro hk0) r.1).cases with
                         ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, hV, hV'⟩
                       · rw [g1, g2]; trivial
                       · rw [g1, g2]
                         simp only [Option.map_some]
                         cases t with
-                        | zero v => exact ⟨rfl, rfl, rfl, ⟨hB, hP _ _ hPa hV' ((afterCall_wrote (p := Pole.imm (A 0) e.pro) rfl g2).get x
-                            (fun h => hprx hk0 (Option.some.inj h)))⟩, hJ hk1⟩
+                        | zero v => exact ⟨rfl, rfl, rfl, ⟨hB, hP _ _ hPa hV' (afterParts_get g2 x (hprx hk0))⟩, hJ hk1⟩
                         | one v => exact rfl
                         | two v => exact rfl
                   · simp only [ite_eq_right hk0]
@@ -425,13 +463,13 @@ theorem softX_resp_recH {N x : Nat} {P : Regs → Prop} (hP : StableX N x P) (O 
       ((R.reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind fun a => (pend s' rq' o).map fun b => a ++ b))
     (hPN : ∀ a a', P a → HoonMap.get a' x = HoonMap.get a x → P a')
     (hRN : ∀ y ∈ R, x ∉ flattenNeed y.2.1)
-    (hreq : ∀ y ∈ e.req, x ∉ flattenNeed y.2.1) (hprx : e.kin = 0 → e.pro ≠ x)
+    (hreq : ∀ y ∈ e.req, x ∉ flattenNeed y.2.1) (hprx : e.kin = 0 → x ∉ e.pros)
     (hreg' : ∀ q ∈ labs s' rq', x ∉ flattenNeed q.sur.ned)
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
     Hook.Resp N P J (softX O scry s rq) (softX O scry s' rq') o := by
-  refine softX_resp_cutH hP O scry he he' rfl rfl rfl rfl rfl rfl ?_
+  refine softX_resp_cutH hP O scry he he' rfl rfl rfl rfl rfl rfl rfl ?_
     (fun r hr => Nat.lt_of_lt_of_le ((hok.soft.regs o e he).1 r hr) hN)
-    (fun hk => Nat.lt_of_lt_of_le ((hok.soft.regs o e he).2 hk) hN) hprx ?_ J hJ
+    (fun hk r hr => Nat.lt_of_lt_of_le ((hok.soft.pros o e he hk).1 r hr) hN) hprx ?_ J hJ
   · intro a a' hA hPa
     rw [takenAt_eq, takenAt_eq]
     show TakenR _ _ _ _ (((R ++ e.req).reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind fun x =>

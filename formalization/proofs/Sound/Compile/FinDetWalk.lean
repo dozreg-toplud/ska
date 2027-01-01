@@ -323,15 +323,29 @@ theorem lazeSect_key {l0 l1 l : Laze LS} {st st' : Comp.RSt LS} (ok0 : LazeOK st
 def PureE (env : ShapeEnv) (b : Bell) : Prop := env.pure b = some true
 
 /-- **What the walk gives for a sub-run**: the tree `T` of its result, `KeyFn` of the result, `sofs.gen` grown. -/
-def WalkOK (T : GoalS LS → Laze LS → Prop) (r : GoalS LS → SM LS (Laze LS)) : Prop :=
-  ∀ (g : GoalS LS) (st : Comp.RSt LS) (l : Laze LS) (st' : Comp.RSt LS), LazeOK st.idg (simpleS g) →
-    KeyFn st.sofs (simpleS g).ents → r g st = some (l, st') →
+def WalkOK (mi : Rets) (T : GoalS LS → Laze LS → Prop) (r : GoalS LS → SM LS (Laze LS)) : Prop :=
+  ∀ (g : GoalS LS) (st : Comp.RSt LS) (l : Laze LS) (st' : Comp.RSt LS), LazeOK st.idg (simpleSM mi g) →
+    KeyFn st.sofs (simpleSM mi g).ents → r g st = some (l, st') →
     T g l ∧ KeyFn st'.sofs l.ents ∧ SofLe st.sofs st'.sofs
 
-theorem relV_simple {g : GoalS LS} {v v' : Noun} (h : AgrL (simpleS g) v v') : RelV g v v' := by
+/-- Two nouns that agree at the need of a shape (`+rets-ord`: `this` at every leaf) are one noun. -/
+theorem agO_retsOrd : ∀ (mi : Rets) (x y : Noun), agO (retsOrd mi) x y → x = y
+  | Rets.one, _, _, h => h
+  | Rets.pair p q, x, y, h => by
+    rcases h with h | ⟨a, b, c, d, rfl, rfl, h1, h2⟩
+    · exact h
+    · rw [agO_retsOrd p a c h1, agO_retsOrd q b d h2]
+
+/-- Two products that agree at `done` (`+done-next`) are one noun. -/
+theorem agrL_done {mi : Rets} {x y : Noun} (h : AgrL (doneL mi : Laze LS) x y) : x = y :=
+  agO_retsOrd mi x y (agrL_ned.1 h)
+
+variable {mi : Rets}
+
+theorem relV_simple {g : GoalS LS} {v v' : Noun} (h : AgrL (simpleSM mi g) v v') : RelV g v v' := by
   cases g with
   | pick => exact relV_eq (agrL_this.1 h)
-  | done => exact agrL_this.1 h
+  | done => exact agrL_done h
   | next l => exact h
 
 theorem relV_pick_cell (a b a' b' : Noun) :
@@ -380,9 +394,9 @@ theorem softEnt_inv {α : Type} {ned : NeedOrd} {st : Comp.RSt LS} {k : LazeEnt 
 /-- Two sub-runs from goals with no entry, `+laze-past` between them, `+laze-copy`. -/
 theorem bin_walk {env : ShapeEnv} {p : Nomm} {r1 r2 : GoalS LS → SM LS (Laze LS)}
     {T1 T2 : GoalS LS → Laze LS → Prop} {g1 g2 : GoalS LS} {st st' : Comp.RSt LS} {l : Laze LS}
-    (hh : ∃ b, hinted env.pure p = some b) (o1 : RunOK r1) (o2 : RunOK r2) (w1 : WalkOK T1 r1)
-    (w2 : WalkOK T2 r2) (hg1 : ∀ n, LazeOK n (simpleS g1)) (hg2 : ∀ n, LazeOK n (simpleS g2))
-    (n1 : (simpleS g1).ents = []) (n2 : (simpleS g2).ents = [])
+    (hh : ∃ b, hinted env.pure p = some b) (o1 : RunOK mi r1) (o2 : RunOK mi r2) (w1 : WalkOK mi T1 r1)
+    (w2 : WalkOK mi T2 r2) (hg1 : ∀ n, LazeOK n (simpleSM mi g1)) (hg2 : ∀ n, LazeOK n (simpleSM mi g2))
+    (n1 : (simpleSM mi g1).ents = []) (n2 : (simpleSM mi g2).ents = [])
     (e : (do let l2 ← r2 g2; let l2 ← lazePast env l2 p; let l1 ← r1 g1; lazeCopyM l1 l2 : SM LS (Laze LS)) st =
       some (l, st')) :
     ∃ l1 l2, T1 g1 l1 ∧ T2 g2 l2 ∧ (∀ x y, AgrL l x y → AgrL l1 x y) ∧ (∀ x y, AgrL l x y → AgrL l2 x y) ∧
@@ -406,7 +420,7 @@ theorem split_walk {env : ShapeEnv} {x y : Nomm} {r1 r2 : GoalS LS → SM LS (La
     {T1 T2 : GoalS LS → Laze LS → Prop} {hed tel : Laze LS} {st st' : Comp.RSt LS} {l : Laze LS}
     (okh : LazeOK st.idg hed) (okt : LazeOK st.idg tel) (kh : KeyFn st.sofs hed.ents)
     (kt : KeyFn st.sofs tel.ents) (hx : ∃ b, hinted env.pure x = some b) (hy : ∃ b, hinted env.pure y = some b)
-    (o1 : RunOK r1) (o2 : RunOK r2) (w1 : WalkOK T1 r1) (w2 : WalkOK T2 r2)
+    (o1 : RunOK mi r1) (o2 : RunOK mi r2) (w1 : WalkOK mi T1 r1) (w2 : WalkOK mi T2 r2)
     (e : (do
       let hed ← lazePast env hed x
       let l2 ← r2 (GoalS.next tel)
@@ -438,9 +452,9 @@ theorem split_walk {env : ShapeEnv} {x y : Nomm} {r1 r2 : GoalS LS → SM LS (La
 
 /-- The branches of a `%6` under a goal with no entry. -/
 theorem six_walk {rp rq rr : GoalS LS → SM LS (Laze LS)} {Tp Tq Tx : GoalS LS → Laze LS → Prop}
-    {gb : GoalS LS} {st st' : Comp.RSt LS} {l : Laze LS} (hgb : (simpleS gb).ents = [])
-    (hok : LazeOK st.idg (simpleS gb)) (op : RunOK rp) (oq : RunOK rq) (ox : RunOK rr) (wp : WalkOK Tp rp)
-    (wq : WalkOK Tq rq) (wx : WalkOK Tx rr) (e : sixBranch rp rq rr gb st = some (l, st')) :
+    {gb : GoalS LS} {st st' : Comp.RSt LS} {l : Laze LS} (hgb : (simpleSM mi gb).ents = [])
+    (hok : LazeOK st.idg (simpleSM mi gb)) (op : RunOK mi rp) (oq : RunOK mi rq) (ox : RunOK mi rr) (wp : WalkOK mi Tp rp)
+    (wq : WalkOK mi Tq rq) (wx : WalkOK mi Tx rr) (e : sixBranch rp rq rr gb st = some (l, st')) :
     ∃ lc l0 l1, Tp GoalS.pick lc ∧ Tq gb l0 ∧ Tx gb l1 ∧ (∀ x y, AgrL l x y → AgrL lc x y) ∧
       (∀ x y, AgrL l x y → AgrL l0 x y) ∧ (∀ x y, AgrL l x y → AgrL l1 x y) ∧
       KeyFn st'.sofs l.ents ∧ SofLe st.sofs st'.sofs := by
@@ -471,7 +485,7 @@ theorem six_walk {rp rq rr : GoalS LS → SM LS (Laze LS)} {Tp Tq Tx : GoalS LS 
 /-- The body of a hint (`+laze-past-if`, the sub-run, a new identifier), then `k`. -/
 theorem hint_walk {env : ShapeEnv} {q : Nomm} {r : GoalS LS → SM LS (Laze LS)} {T : GoalS LS → Laze LS → Prop}
     {gl : Laze LS} {st : Comp.RSt LS} {α : Type} {k : Laze LS → Nat → SM LS α} {res : α × Comp.RSt LS}
-    (hg : LazeOK st.idg gl) (kg : KeyFn st.sofs gl.ents) (hs : SndS env q) (o : RunOK r) (w : WalkOK T r)
+    (hg : LazeOK st.idg gl) (kg : KeyFn st.sofs gl.ents) (hs : SndS env q) (o : RunOK mi r) (w : WalkOK mi T r)
     (e : (do let gol ← lazePastIf env gl q; let lf ← r (GoalS.next gol); let i ← idS; k lf i : SM LS α) st =
       some res) :
     ∃ (gol lf : Laze LS) (st2 : Comp.RSt LS), T (GoalS.next gol) lf ∧ (∀ x y, AgrL gol x y → AgrL gl x y) ∧ LazeOK st2.idg lf ∧
@@ -502,7 +516,7 @@ def KonOK (env : ShapeEnv) : Prop :=
 
 /-- **The tree of a run of `+run-shape`.** -/
 theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShOK env nm →
-    WalkOK (fun g l => Tr env.need (PureE env) nm g l) (runShape (S := LS) env nm) := by
+    WalkOK env.mine (fun g l => Tr env.need (PureE env) nm g l) (runShape (S := LS) env nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -524,13 +538,13 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
       obtain ⟨⟨hed, tel⟩, s0, e0, ea⟩ := smInv e
       obtain ⟨es, es0⟩ := shLift_inv e0
       subst es0
-      obtain ⟨a, b, es', okh, okt, -, -⟩ := lazeSplit_ret (lazeOK_this st.idg)
+      obtain ⟨a, b, es', okh, okt, -, -⟩ := lazeSplit_ret (lazeOK_done st.idg env.mine)
       rw [es] at es'
       cases es'
       obtain ⟨kh, kt⟩ := lazeSplit_key (sofs := st.sofs) es (keyFn_nil _)
       obtain ⟨hed', l1, l2, t1, t2, ah, a1, a2, kk, ff⟩ :=
         split_walk okh okt kh kt hs.2.hinted hs.1.hinted op oq wp wq ea
-      exact ⟨Tr.cons (fun a a' b b' h1 h2 => agrL_this.1 (lazeSplit_agr es (ah _ _ h1) h2)) t1 t2 a1 a2, kk, ff⟩
+      exact ⟨Tr.cons (fun a a' b b' h1 h2 => agrL_done (lazeSplit_agr es (ah _ _ h1) h2)) t1 t2 a1 a2, kk, ff⟩
     | next laz =>
       rw [runShape] at e
       unfold consNext at e
@@ -657,7 +671,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
             exact ⟨_, t, fin _ (fun s s' hr => agrL_ned.1 hr), ok, kp, f⟩
           · rename_i hsoft
             obtain ⟨sf, esf', hsf⟩ := softTest_some (ned := ned)
-              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (a := ka) hless
+              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (a := ka) hless.1
               hs.2.1.hinted hs.2.2.hinted
             rw [esf] at esf'
             cases esf'
@@ -731,7 +745,8 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
         obtain ⟨ler, s1, el, eb⟩ := smInv ea
         obtain ⟨el', es1⟩ := shLift_inv el
         subst es1
-        obtain ⟨o, eo, ho⟩ := lazeLerf_ret st.sofs (laz := laz) hg hs.2.1.axis hs.2.2.axis
+        obtain ⟨o, eo, ho⟩ := lazeLerf_ret st.sofs (laz := laz) hg (layOfR_shape q Lay.p hs.2.1)
+          (layOfR_shape r Lay.p hs.2.2)
         rw [el'] at eo
         cases eo
         cases ler with
@@ -760,7 +775,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
     | done =>
       rw [runShape] at e
       · obtain ⟨lc, l0, l1, tc, t0, t1, ac, a0, a1, kk, ff⟩ :=
-          six_walk (gb := GoalS.done) rfl (lazeOK_this _) op oq ox wp wq wx e
+          six_walk (gb := GoalS.done) rfl (lazeOK_done _ env.mine) op oq ox wp wq wx e
         exact ⟨Tr.six tc t0 t1 (fun _ _ h => h) ac a0 a1, kk, ff⟩
       · nofun
   | n7 p q ihp ihq =>
@@ -906,7 +921,7 @@ theorem runShape_walk (env : ShapeEnv) (hkon : KonOK env) : ∀ (nm : Nomm), ShO
 theorem tr_of_runShape {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} (hs : ShOK env nm) {l : Laze LS}
     {st : Comp.RSt LS} (e : runShape (S := LS) env nm GoalS.done rsSt0 = some (l, st)) :
     Tr env.need (PureE env) nm GoalS.done l :=
-  (runShape_walk env hkon nm hs GoalS.done rsSt0 l st (lazeOK_this _)
+  (runShape_walk env hkon nm hs GoalS.done rsSt0 l st (lazeOK_done _ env.mine)
     (keyFn_nil _) e).1
 
 end Drv

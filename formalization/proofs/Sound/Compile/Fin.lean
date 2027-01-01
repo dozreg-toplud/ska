@@ -43,11 +43,14 @@ def World.enter (O : Oracle σ) (st : σ) (trace : Trace) : World σ := ⟨O, st
 /-- **(FIN) at one straight, the oracle by fuel.**  The hypothesis on the oracle is
 `OracleAt O code need fuel 1`: the oracle is asked to be right only on the calls by arguments that the reference runs with less than
 `fuel`, and on the calls by subject that it runs with `fuel` or less (the fall of `+coerce-soft` calls the bell itself
-by subject on the subject of the run: `slackOf false` = 1). -/
-def FinAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) (gul : Noun := A 0) :
-    Prop :=
+by subject on the subject of the run: `slackOf false` = 1).  The second hypothesis on the oracle is
+`OracleRetsAt O gul rets`: behind a call of a callee that the table `rets` gives a shape, the oracle's reader of
+shapes gives that shape (the code takes the product of such a call apart). -/
+def FinAt (need : Bell → Option NeedOrd) (rets : Bell → Option Rets) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
+    (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
-    OracleAt (gul := gul) O code need fuel 1 → Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
+    OracleAt (gul := gul) O code need fuel 1 → OracleRetsAt O gul rets →
+    Fits (gul := gul) code nm subj → SkaModel.Fits b.less subj →
     (nommF libT gul code fuel trace subj nm).isSome = true →
     split str.need subj = some vals →
     blur ((execEntry libT O st str vals trace gul).map (·.1)) = blur (nommF libT gul code fuel trace subj nm)
@@ -80,23 +83,36 @@ with the parts of `nd` and an oracle that answers a call of the bell itself by s
 by `ned` when the subject has them, and is the fall (the bell called by subject on a subject with the same parts at
 the pessimized shape) when it has not.  The subject of the fall is said to be a `Reb` of the subject of the run (what
 `+soft-cons` rebuilds of it: `Reb.sameOn`, `Reb.fits`), which is what the clause `soft` of `OracleAt` asks; before,
-`sameOn` only. -/
-def SoftLaw (b : Bell) (g : Gen TM) (ned : Need) (o : Nat) (g' : Gen TM) (nd : Need) (first : Nat) : Prop :=
+`sameOn` only.
+
+`mine` is the shape by which the function returns its product (`mine.gen`).  The subject version returns one noun, so
+at a shape with a pair the block of `+soft-back` calls it, takes its product apart (`+conv`) and returns the parts:
+the fall is the answer of that call through `fitRet mine` (`Sound/Run/RunSoft.lean`), which is the answer itself
+unless the product has not the pairs of `mine`, and then a crash with the trace there.  At the shape `~` the block
+jumps to the subject version and `fitRet` is the identity (`fitRet_one`, by `rfl`).  The law is over EVERY oracle,
+so it cannot say that the product has the pairs; a reader whose oracle answers as the reference drops `fitRet` by
+`fitRet_some`, from the truth of `mine` at the products of the bell (`RetsAt`). -/
+def SoftLaw (mine : Rets) (b : Bell) (g : Gen TM) (ned : Need) (o : Nat) (g' : Gen TM) (nd : Need) (first : Nat) :
+    Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (scry subj : Noun) (m' : Regs),
     SkaModel.Fits b.less subj → fillNeed whole nd subj HoonMap.empty = some m' →
     match fillNeed whole ned subj HoonMap.empty with
     | some m => runFrom O (unpM g') [] scry st m' trace (jmp0 first) = runFrom O (unpM g) [] scry st m trace (jmp0 o)
     | Option.none => ∃ x, Reb (needToOrd nd) b.less subj x ∧
-        runFrom O (unpM g') [] scry st m' trace (jmp0 first) = O.call st b true [x] trace scry
+        runFrom O (unpM g') [] scry st m' trace (jmp0 first) =
+          (O.call st b true [x] trace scry).map (fitRet mine trace)
 
 /-- **The fall of a pessimized straight, as a fact of the subject** (the text of `proofs/Sound/Backward`): `str` is
 the entry by arguments of the bell `b`, `vals` the split of `subj` by its need.  The need of the bell in the table is
 the need of the straight, and for EVERY oracle, state, trace and scry gate the run of the straight is the call of the
-bell itself by subject on a noun rebuilt from the subject (`Reb`, per oracle as `softCons_sem` is stated).  Decided by
-the subject and the baked need of the code alone (`SoftLaw`, the case `none`), before any oracle is asked. -/
-def IsFall (need : Bell → Option NeedOrd) (b : Bell) (str : Straight TM) (subj : Noun) (vals : List Noun) : Prop :=
+bell itself by subject on a noun rebuilt from the subject (`Reb`, per oracle as `softCons_sem` is stated), through
+`fitRet mine` (the product of the call is taken apart by the shape `mine` of the function: see `SoftLaw`).  Decided
+by the subject and the baked need of the code alone (`SoftLaw`, the case `none`), before any oracle is asked. -/
+def IsFall (mine : Rets) (need : Bell → Option NeedOrd) (b : Bell) (str : Straight TM) (subj : Noun)
+    (vals : List Noun) : Prop :=
   need b = some str.need ∧
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (t : Trace) (g : Noun),
-    ∃ y, Reb str.need b.less subj y ∧ execEntry libT O st str vals t g = O.call st b true [y] t g
+    ∃ y, Reb str.need b.less subj y ∧
+      execEntry libT O st str vals t g = (O.call st b true [y] t g).map (fitRet mine t)
 
 end Formalization.SkaModel.RunSpec

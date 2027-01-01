@@ -257,7 +257,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
       obtain ⟨m4, em4, hA44⟩ := FRel.some_left hl
       have hrun := runOps_lopS O scry st tr lop m3 m4 em4
       obtain ⟨par, body, fin⟩ := b
-      refine ⟨m4, P3.trans (Path.ops bl Xh rq par body fin hrun), ?_, ?_⟩
+      refine ⟨m4, P3.trans (Path.ops bl Xh rq par body fin (lopS_plain lop m3 m4 em4).ends hrun), ?_, ?_⟩
       · exact Agree.trans hA4 (hA44.le (by rw [hre2]; omega))
       · intro y hy
         have hyl := pre.lreg y hy

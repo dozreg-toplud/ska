@@ -21,10 +21,33 @@ open Lazy
 
 variable {σ : Type}
 
-/-- **The order of the backward direction**: `O'` answers every call that `O` answers, with the same answer. -/
+/-- **The order of the backward direction**: `O'` answers every call that `O` answers, with the same answer, and
+the two read the same shapes of a state (`rets`: what `+eval-blob` takes a product apart by). -/
 structure OracleLe (O O' : Oracle σ) : Prop where
   call : ∀ st a m vals t gul r, O.call st a m vals t gul = some r → O'.call st a m vals t gul = some r
   nok : ∀ st u f gul r, O.nok st u f gul = some r → O'.nok st u f gul = some r
+  rets : ∀ st, O'.rets st = O.rets st
+
+/-- **The oracle reads the shapes of the table `rts`**: at every state, an entry of `rts` is the shape the oracle
+has for the bell.  The oracles of the backward direction read one table at every state (`escO`), and the hybrid, the
+totalization and the cut of an oracle keep its reader; so each of them keeps this, and it gives what the laws of
+`proofs/Sound/Run` ask of the shapes behind a call (`OracleRetsAt`). -/
+def OracleRetsLe (O : Oracle σ) (rts : Bell → Option Rets) : Prop :=
+  ∀ st b ret, rts b = some ret → O.rets st b = some ret
+
+theorem OracleRetsLe.at {O : Oracle σ} {rts : Bell → Option Rets} (h : OracleRetsLe O rts) (gul : Noun) :
+    OracleRetsAt O gul rts :=
+  fun _ b _ _ _ st' ret _ hr => h st' b ret hr
+
+/-- At a table that has fewer shapes, less is asked. -/
+theorem OracleRetsLe.mono {O : Oracle σ} {rts rts' : Bell → Option Rets} (h : OracleRetsLe O rts)
+    (hle : ∀ b r, rts' b = some r → rts b = some r) : OracleRetsLe O rts' :=
+  fun st b ret hr => h st b ret (hle b ret hr)
+
+/-- An oracle with the same reader reads the same table. -/
+theorem OracleRetsLe.of_rets {O O' : Oracle σ} {rts : Bell → Option Rets} (h : OracleRetsLe O rts)
+    (hr : ∀ st, O'.rets st = O.rets st) : OracleRetsLe O' rts :=
+  fun st b ret hb => by rw [hr st]; exact h st b ret hb
 
 theorem bind_le {α β : Type} {o o' : Option α} {k : α → Option β} {x : β} (ho : ∀ r, o = some r → o' = some r)
     (h : o.bind k = some x) : o'.bind k = some x := by
@@ -69,12 +92,14 @@ theorem execPole_mono (hle : OracleLe O O') (scry : Noun) (p : Pole) (st : σ) (
     exact bind_k (fun vs => bind_le (hle.call st a true [vs] tr scry)) h
   | _ => exact h
 
-theorem runOps_mono (hle : OracleLe O O') (scry : Noun) :
-    ∀ (ps : List Pole) (st : σ) (regs : Regs) (tr : Trace) (x : Tone × Regs × Trace × σ),
+theorem runOps_mono_le (hle : OracleLe O O') (scry : Noun) :
+    ∀ (n : Nat) (ps : List Pole), ps.length ≤ n → ∀ (st : σ) (regs : Regs) (tr : Trace)
+      (x : Tone × Regs × Trace × σ),
       runOps O scry st regs tr ps = some x → runOps O' scry st regs tr ps = some x
-  | [], _, _, _, _, h => h
-  | p :: rest, st, regs, tr, x, h => by
-    simp only [runOps] at h ⊢
+  | _, [], _, st, regs, tr, x, h => by rw [runOps_nil] at h ⊢; exact h
+  | 0, p :: rest, hn, _, _, _, _, _ => absurd hn (by simp)
+  | n + 1, p :: rest, hn, st, regs, tr, x, h => by
+    rw [runOps_cons] at h ⊢
     cases hp : execPole libT O scry st p regs tr with
     | none => rw [hp] at h; cases h
     | some y =>
@@ -82,9 +107,23 @@ theorem runOps_mono (hle : OracleLe O O') (scry : Noun) :
       rw [execPole_mono hle scry p st regs tr y hp]
       obtain ⟨ton, regs', tr', st'⟩ := y
       cases ton with
-      | zero v => exact runOps_mono hle scry rest st' regs' tr' x h
+      | zero v =>
+        simp only [Option.bind_some] at h ⊢
+        rw [hle.rets st']
+        cases htp : takeParts (O.rets st') p regs' rest with
+        | none => rw [htp] at h; cases h
+        | some z =>
+          rw [htp] at h
+          simp only [Option.bind_some] at h ⊢
+          exact runOps_mono_le hle scry n z.2
+            (Nat.le_trans (takeParts_length htp) (Nat.le_of_succ_le_succ hn)) st' z.1 tr' x h
       | one v => exact h
       | two v => exact h
+
+theorem runOps_mono (hle : OracleLe O O') (scry : Noun) (ps : List Pole) (st : σ) (regs : Regs) (tr : Trace)
+    (x : Tone × Regs × Trace × σ) (h : runOps O scry st regs tr ps = some x) :
+    runOps O' scry st regs tr ps = some x :=
+  runOps_mono_le hle scry ps.length ps (Nat.le_refl _) st regs tr x h
 
 theorem finStep_mono (hle : OracleLe O O') (scry : Noun) (fin : Termin) (st : σ) (regs : Regs) (tr : Trace)
     (x : BOut σ) (h : finStep O scry fin st regs tr = some x) : finStep O' scry fin st regs tr = some x := by

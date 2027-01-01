@@ -230,24 +230,14 @@ theorem seJump_some (b : Bell) (u : Ring) (s : Nat) : jumpOpR b (some u) (some s
 /-! ## The paths as a tree: what the paths share is said once, so that the run is made once -/
 
 /-- The block `pes` of the call of the subject version. -/
-inductive SePes (s : SoftCall) (rub : Nat) (g2 : Gen (TreapMap mugF)) (pes : Nat) (g : Gen (TreapMap mugF)) : Prop
-  | tail (hk : s.kin = 1) (h1 : emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩ g2 = some (pes, g))
-  | call (merge : Nat) (g3 g4 : Gen (TreapMap mugF)) (hk : s.kin = 0)
-      (h1 : emit ⟨[g2.re + 1 + 1], [Pole.mov (g2.re + 1 + 1) s.pro], Termin.hop (jmp0 s.out)⟩
-        { g2 with re := g2.re + 1 + 1 + 1 } = some (merge, g3))
-      (h2 : emir s.plain ⟨[], [match s.key with
-          | some k => Pole.cam s.b (flattenNeed s.ned) g2.re k
-          | Option.none => callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) g2.re],
-        Termin.hop ⟨[some g2.re], merge⟩⟩ g3 = some ((), g4))
-      (h3 : emit ⟨[], [match s.key with
-          | some k => Pole.csm s.b rub (g2.re + 1) k
-          | Option.none => callOpR s.b s.rin Option.none (some rub) [] (g2.re + 1)],
-        Termin.hop ⟨[some (g2.re + 1)], merge⟩⟩ g4 = some (pes, g))
+inductive SePes (mine : Rets) (s : SoftCall) (rub : Nat) (g2 : Gen (TreapMap mugF)) (pes : Nat) (g : Gen (TreapMap mugF)) : Prop
+  | tail (hk : s.kin = 1) (h1 : softBack mine [] s.b s.rin rub g2 = some (pes, g))
+  | call (hk : s.kin = 0) (C : SeCall s rub g2 pes g)
 
 /-- What comes after `+soft-cons`: by the kind. -/
-inductive SeKin (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Nat)
+inductive SeKin (mine : Rets) (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Nat)
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (g2 : Gen (TreapMap mugF)) (r : Unit × Gen (TreapMap mugF)) : Prop
-  | rest (pes : Nat) (g3 : Gen (TreapMap mugF)) (hk : s.kin ≠ 2) (P : SePes s rub g2 pes g3)
+  | rest (pes : Nat) (g3 : Gen (TreapMap mugF)) (hk : s.kin ≠ 2) (P : SePes mine s rub g2 pes g3)
       (R : SeRest o s ops tries ht lt wal kon pes g3 r)
   | mean (g3 g4 g5 : Gen (TreapMap mugF)) (fail0 fail f : Nat) (bdy : Noun)
       (hk : s.kin = 2) (hx : s.aux = some bdy)
@@ -257,26 +247,26 @@ inductive SeKin (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat ×
       (hr : r = ((), g5))
 
 /-- What comes after the front: nothing to try, or `+soft-cons` and the kind. -/
-inductive SeTail (o : Nat) (s : SoftCall) (tops : List (Nat × Nat × Need)) (ops : List Pole) (ht : Nat)
+inductive SeTail (mine : Rets) (o : Nat) (s : SoftCall) (tops : List (Nat × Nat × Need)) (ops : List Pole) (ht : Nat)
     (g1 : Gen (TreapMap mugF)) (r : Unit × Gen (TreapMap mugF)) : Prop
   | whole (h0 : softTriesP tops = []) (h1 : emir s.head ⟨[], ops, Termin.hop (jmp0 ht)⟩ g1 = some r)
   | cons (t : Nat × Nat × Need) (ts : List (Nat × Nat × Need)) (lt : Nat) (wal : List SoftWalk) (kon : List Pole)
       (rub : Nat) (g2 : Gen (TreapMap mugF)) (K : SeCons s tops g1 t ts lt wal kon rub g2)
-      (B : SeKin o s ops (t :: ts) ht lt wal kon rub g2 r)
+      (B : SeKin mine o s ops (t :: ts) ht lt wal kon rub g2 r)
 
-theorem seRun_tree {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Unit × Gen (TreapMap mugF)}
-    (h : SeRun o s g r) : (s.req = [] ∧ r = ((), g)) ∨
+theorem seRun_tree {mine : Rets} {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Unit × Gen (TreapMap mugF)}
+    (h : SeRun mine o s g r) : (s.req = [] ∧ r = ((), g)) ∨
       ∃ axs opsC tops g1 body ht, SeFront s g axs opsC tops g1 body ht ∧
-        SeTail o s tops (body ++ (opsC ++ softMoves tops)) ht g1 r := by
+        SeTail mine o s tops (body ++ (opsC ++ softMoves tops)) ht g1 r := by
   cases h with
   | nil h hr => exact .inl ⟨h, hr⟩
   | whole axs opsC tops g1 body ht F h0 h1 => exact .inr ⟨axs, opsC, tops, g1, body, ht, F, .whole h0 h1⟩
   | tail axs opsC tops g1 g2 g3 body ht lt t ts wal kon rub pes F K hk h1 R =>
     exact .inr ⟨axs, opsC, tops, g1, body, ht, F,
       .cons t ts lt wal kon rub g2 K (.rest pes g3 (by omega) (.tail hk h1) R)⟩
-  | call axs opsC tops g1 g2 g3 g4 g5 body ht lt t ts wal kon rub merge pes F K hk h1 h2 h3 R =>
+  | call axs opsC tops g1 g2 g3 body ht lt t ts wal kon rub pes F K hk C R =>
     exact .inr ⟨axs, opsC, tops, g1, body, ht, F,
-      .cons t ts lt wal kon rub g2 K (.rest pes g5 (by omega) (.call merge g3 g4 hk h1 h2 h3) R)⟩
+      .cons t ts lt wal kon rub g2 K (.rest pes g3 (by omega) (.call hk C) R)⟩
   | mean axs opsC tops g1 g2 g3 g4 g5 body ht lt t ts wal kon rub fail0 fail f bdy F K hk hx h1 h2 h3 hr =>
     exact .inr ⟨axs, opsC, tops, g1, body, ht, F, .cons t ts lt wal kon rub g2 K
       (.mean g3 g4 g5 fail0 fail f bdy hk hx h1 h2 h3 hr)⟩

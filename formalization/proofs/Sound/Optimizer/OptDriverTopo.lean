@@ -440,7 +440,8 @@ theorem topo_field {fuel : Nat} {bl : Map Blob} {topo : List Nat} (hb : DInv bl)
 /-- **The field `hops`.** -/
 theorem hops_fieldD {fuel : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {ch : Bool}
     {bl' : Map Blob} (hb : DInv bl) (hi : TopoInv bl topo rev) (h : removeHops fuel bl rev topo = some (ch, bl')) :
-    KeepsB bl bl' ∧ DInv bl' ∧ (ch = false → TopoInv bl' topo rev) := by
+    ((∀ o b, HoonMap.get bl o = some b → rtlHead b.body = false) → KeepsB bl bl') ∧ DInv bl' ∧
+      (ch = false → TopoInv bl' topo rev) := by
   obtain ⟨k, j⟩ := hops_field hb.1 hi h
   refine ⟨k, ⟨j, hops_acyclic hi.1.1 hi.1.2.1 h hb.2.1, hops_downPar hi.1.1 hi.1.2.1 h hb.2.2⟩, fun hc => ?_⟩
   subst hc

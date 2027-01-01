@@ -49,27 +49,28 @@ theorem bell_toNoun {b : Bell} {cape : Cape} {dat : Noun} (h : b.less = Sock.mk 
   rfl
 
 /-- **The member step from the model's `memberDone`**, at a bell with no entry in `map-local`. -/
-theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool)
+theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (hel fre : Cape) (keep : Bool)
     (was : Option NeedOrd) (o : MemOut TM)
-    (ho : memberDone env snd b nm keep was Option.none NeedOrd.none = some o)
+    (ho : memberDone env snd b nm hel fre keep was Option.none NeedOrd.none = some o)
     (mN : FinMap Bell (Straight TM)) (hprev : Treap.get mN b = none) (cN : Noun) (c2 : CacheX)
     (hwas : Treap.get c2.rest.sure b = was)
     (dn kd F scN lsN jhN crest0 : Noun) {nmN c1N : Noun}
+    (hheld : HeldRead lsN b.toNoun (hel, fre)) (hrets : RetsRead c1N b.toNoun env.mine)
     (nex : NextL LS) (s1 : GenSf TM)
     (hrunM : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hi : nock (C inlFol (C (C b.toNoun (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
     (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
-        (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) b.toNoun))) runFol =
-      some (C (nextNoun nex) (genSfNoun s1 (Frame.cacheNoun c2) (A 0))))
+        (memDoorK (memGen0 c1N env.mine.toNoun) scN lsN jhN (mapN mN) b.toNoun))) runFol =
+      some (C (nextNoun nex) (genSfNoun s1 (Frame.cacheNoun c2) (C (A 0) env.mine.toNoun))))
     (hT3 : ∀ (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) (g : GenSf TM) (cN : Noun), g.g.drop = false →
       ∀ r, coerceLazyLS ned less o laz g = some r → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C clFol (C (C (needNoun ned) (C (A o) (C (lazyNoun laz) less.toNoun)))
-          (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun))) clFol =
-          some (Tone.zero (genSfNoun r.2 cN (A 0))))
+          (memDoorK (genSfNoun g cN (C (A 0) env.mine.toNoun)) scN lsN jhN (mapN mN) b.toNoun))) clFol =
+          some (Tone.zero (genSfNoun r.2 cN (C (A 0) env.mine.toNoun))))
     (hT4 : ∀ (g : GenSf TM) (cN : Noun), g.g.drop = false →
-      ∀ g', softDone softEmit TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
-        minkR rpLib gul tr (memDoorK (genSfNoun g cN (A 0)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
-          some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (A 0)))))
+      ∀ g', softDone (softEmit env.mine) TreapMap.tap g = some g' → ∀ (gul : Noun) (tr : Trace),
+        minkR rpLib gul tr (memDoorK (genSfNoun g cN (C (A 0) env.mine.toNoun)) scN lsN jhN (mapN mN) b.toNoun) sdFol =
+          some (Tone.zero (genNoun g' (softFrame g.soft g.sofp cN (C (A 0) env.mine.toNoun)))))
     (hT5 : ∀ (g : Gen TM) (fr : Noun) (ned : Need) (o : Nat), g.drop = false →
       ∀ s, toStraightF g.cond g.blocks ned o = some s → ∀ (gul : Noun) (tr : Trace),
         minkR rpLib gul tr (C tsFol (C (C (A 1954047342) (C (C (C (needNoun ned) (A 0)) (A 0)) (C (A 0) (A o))))
@@ -98,7 +99,7 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
     have hbak' : bakeNeed r.nedFinal b.less = some r.bak := by rw [hless']; exact hbak
     -- the states of the compile, as a record
     let St : MemberSteps env snd b nm Option.none str :=
-      { cape := cape, dat := dat, nex := nex, s1 := s1, nedF := r.nedFinal, g2 := g2, bak := r.bak, s3 := s3,
+      { cape := cape, dat := dat, hel := hel, fre := fre, nex := nex, s1 := s1, nedF := r.nedFinal, g2 := g2, bak := r.bak, s3 := s3,
         g3 := g3, g4 := g4, less := hless', run := hrunM, col := hcol, bake := hbak', coerce := hco, done := hdn,
         imm := himm, fin := hfp }
     have hg2 : g2.drop = false := by
@@ -109,13 +110,13 @@ theorem memDone_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell
     have hd3 : g3.drop = false := ((softDone_keeps TreapMap.tap hdn).2).trans hd3s
     have hd4 : g4.drop = false := (drop_of himm).trans hd3
     have hbN := bell_toNoun hless'
-    rw [hbN] at hi hr hT3 hT4 hT5
+    rw [hbN] at hi hr hT3 hT4 hT5 hheld hrets
     have hl := nock_of_minkR (hT3 r.nedFinal cape nex.th.there nex.laz ⟨g2, s1.soft, s1.sofp⟩ (Frame.cacheNoun c2)
       hg2 ((), s3) hco (A 0) [])
     have hd := nock_of_minkR (hT4 s3 (Frame.cacheNoun c2) hd3s g3 hdn (A 0) [])
-    have ht := nock_of_minkR (hT5 g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (A 0)) r.bak.1 nex.th.there
+    have ht := nock_of_minkR (hT5 g4 (softFrame s3.soft s3.sofp (Frame.cacheNoun c2) (C (A 0) env.mine.toNoun)) r.bak.1 nex.th.there
       hd4 str hfp (A 0) [])
-    have key := memDone_steps b cape dat hless' keep mN hprev cN c2 dn kd F scN lsN jhN crest0 nex s1 r.nedFinal g2
+    have key := memDone_steps b cape dat hless' keep mN hprev cN c2 dn kd F scN lsN jhN crest0 hheld hrets nex s1 r.nedFinal g2
       r.bak r.sur s3 g3 g4 str hd1 hd3 hcol hbak hsur himm hi hr hl hd ht
     rw [hwas] at key
     exact key

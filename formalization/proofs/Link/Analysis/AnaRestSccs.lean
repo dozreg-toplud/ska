@@ -3,15 +3,15 @@ import proofs.Link.Analysis.CompTarjanLink
 import proofs.Link.Analysis.AnaRestNew
 
 /-!
-# Push 8 of `spRest` at the noun level
+# Push 9 of `spRest` at the noun level
 
 The declarations are in the namespace `AnaR`.  They use `proofs/Link/SccOf/TarjanBunt.lean` (`TjJug`,
 `tarjanLinkAt_jug`).
 
-* `ncJug nc`: the jug of push 8 (Hoon 1943 to 1948): each key of `new-code` with those of its `calls` that are keys;
+* `ncJug nc`: the jug of push 9 (Hoon 2124 to 2129): each key of `new-code` with those of its `calls` that are keys;
   `ncJugN` its noun;
-* `srSccs_empty`: on an empty `new-code` push 8 gives `~`;
-* **`srSccs_tarjan`**: on a nonempty one, when `tarjanM` of the jug's graph (on nouns) returns `L`, push 8 returns
+* `srSccs_empty`: on an empty `new-code` push 9 gives `~`;
+* **`srSccs_tarjan`**: on a nonempty one, when `tarjanM` of the jug's graph (on nouns) returns `L`, push 9 returns
   the list of the set nouns of `L`, flopped.
 -/
 
@@ -37,7 +37,7 @@ noncomputable def keysIn (nc : FinMap Bell (VarEntry FinMap)) (S : FinMap Bell U
       rw [this] at h; simp at h
     · simp [h] at hk⟩
 
-/-- **The jug of push 8**: each key `b` of `nc` with its callees that are keys. -/
+/-- **The jug of push 9**: each key `b` of `nc` with its callees that are keys. -/
 noncomputable def ncJug (nc : FinMap Bell (VarEntry FinMap)) : FinMap Bell (FinMap Bell Unit) :=
   ⟨fun b => (FinMap.get nc b).map fun e => keysIn nc e.calls, by
     obtain ⟨l, hl⟩ := nc.2
@@ -73,7 +73,7 @@ theorem keysIn_get (nc : FinMap Bell (VarEntry FinMap)) (S : FinMap Bell Unit) (
 theorem ncJug_get (nc : FinMap Bell (VarEntry FinMap)) (b : Bell) :
     FinMap.get (ncJug nc) b = (FinMap.get nc b).map fun e => keysIn nc e.calls := rfl
 
-/-- The fold of push 8 builds `ncJug`: `+put:by` of each key with its `keysIn`
+/-- The fold of push 9 builds `ncJug`: `+put:by` of each key with its `keysIn`
 over `rap nc`, from `~`. -/
 theorem ncJug_foldl (nc : FinMap Bell (VarEntry FinMap)) :
     (FinMap.rap nc).foldl (fun acc p => FinMap.put acc p.1 (keysIn nc p.2.calls)) FinMap.empty = ncJug nc := by
@@ -112,61 +112,61 @@ theorem ncJug_foldl (nc : FinMap Bell (VarEntry FinMap)) :
 
 
 -- BEGIN tarjanpoke
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpHBunt : Noun :=
   (C (C (A 1) (A 0)) (C (A 0) (A 0)))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpHB : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 254))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 254))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpTap : Noun :=
-  (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 0) (A 230))) (C (A 0) (A 2))))))))))
+  (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 0) (A 230))) (C (A 0) (A 2))))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpSkim : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x5f7bb) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C tpTap (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) tpHBunt) (C (C (A 1) tpHB) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x5f7bb) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C tpTap (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) tpHBunt) (C (C (A 1) tpHB) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpSilt : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 767) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) tpSkim))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 767) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) tpSkim))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpPutDoor : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x17d7) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x17d7) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpGB : Noun :=
   (C (A 8) (C tpPutDoor (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 56)) (C (A 7) (C (C (A 0) (A 3)) tpSilt)))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpBunt : Noun :=
   (C (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (A 0)) (C (A 0) (A 1)))) (A 0))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpRepDoor : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x17d7) (C (A 0) (A 0x7ffffff)))) (C (A 9) (C (A 767) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x17d7) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 767) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpJug : Noun :=
   (C (A 8) (C tpRepDoor (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) tpBunt) (C (C (A 1) tpGB) (C (A 0) (A 1)))))))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpTrap : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 2815) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) tpJug))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 2815) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) tpJug))) (C (A 0) (A 2))))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpHint : Noun :=
-  (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6e616a7261742d656b6f70) (C (C (A 0) (A 0xffffff)) (A 0))))) (C (A 0) (A 1))))
+  (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6e616a7261742d656b6f70) (C (C (A 0) (A 0x1ffffff)) (A 0))))) (C (A 0) (A 1))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpRun : Noun :=
   (C (A 7) (C (C (A 8) (C (C (A 1) tpTrap) tpHint)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
-/-- A piece of push 8. -/
+/-- A piece of push 9. -/
 def tpFlop : Noun :=
-  (C (A 9) (C (A 0x2fbd7f) (C (A 0) (A 0x3ffffff))))
+  (C (A 9) (C (A 0x2fbd7f) (C (A 0) (A 0x7ffffff))))
 
 theorem srSccs_eq : srSccs = (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C tpFlop (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) tpRun))) (C (A 0) (A 2))))))))))) := rfl
 
@@ -193,16 +193,16 @@ theorem tp_tjArm_at : slot? armtab.«s8/tarjan».cax ana = some tjArm := by kern
 
 section Gates
 
-variable {SP NCN BKN : Noun} (hL2 : slot? 0xffffff SP = some layer2)
+variable {SP NCN HLN BKN : Noun} (hL2 : slot? 0xffffff SP = some layer2)
 
 /-- The gate core of the `rep` on a node `x` and an accumulator `acc`. -/
-def tpGC (x acc NCN BKN SP : Noun) : Noun := C tpGB (C (C x acc) (C tpTrap (C NCN (C BKN SP))))
+def tpGC (x acc NCN HLN BKN SP : Noun) : Noun := C tpGB (C (C x acc) (C tpTrap (C NCN (C HLN (C BKN SP)))))
 
 include hL2 in
 set_option maxHeartbeats 1000000 in
 /-- **The gate of the `skim`**: `(~(has by new-code) c)`. -/
 theorem tp_has (x acc c out : Noun) (h : getF mugF c NCN = some out) :
-    nock (C tpHB (C c (tpGC x acc NCN BKN SP))) tpHB = some (loob (decide (out ≠ A 0))) := by
+    nock (C tpHB (C c (tpGC x acc NCN HLN BKN SP))) tpHB = some (loob (decide (out ≠ A 0))) := by
   have hh := has_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ c NCN out h
   unfold tpHB tpGC
   simp [nock_exec, hL2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh]
@@ -219,10 +219,10 @@ set_option maxHeartbeats 1000000 in
 theorem tp_silt (bn nomN seekN acc : Noun) (calls : FinMap Bell Unit) (out : Noun)
     (hg : ∀ x, getF mugF x NCN ≠ none)
     (ho : gasInF mugF (A 0) ((((Treap.tap calls).map fun e => TKey.enc e.1)).filter (tpP NCN)) = some out) :
-    nock (tpGC (C bn (C nomN (C (FinMap.setNoun calls) seekN))) acc NCN BKN SP) tpSilt = some out := by
+    nock (tpGC (C bn (C nomN (C (FinMap.setNoun calls) seekN))) acc NCN HLN BKN SP) tpSilt = some out := by
   have htap : nock (C in.battery (C (FinMap.setNoun calls) layer2)) by.tap.arm
       = some (listN ((Treap.tap calls).map fun e => TKey.enc e.1)) := tap_in_setNoun calls
-  have hsk := skim_gate layer2 tpHB tpHBunt (tpGC (C bn (C nomN (C (FinMap.setNoun calls) seekN))) acc NCN BKN SP)
+  have hsk := skim_gate layer2 tpHB tpHBunt (tpGC (C bn (C nomN (C (FinMap.setNoun calls) seekN))) acc NCN HLN BKN SP)
     (tpP NCN) ((Treap.tap calls).map fun e => TKey.enc e.1) (fun x _ => by
       cases e : getF mugF x NCN with
       | none => exact absurd e (hg x)
@@ -276,9 +276,9 @@ set_option maxHeartbeats 1000000 in
 /-- **The gate of the `rep`** on a node `[b v]` of `new-code`. -/
 theorem tp_gate (nc : FinMap Bell (VarEntry FinMap)) (b : Bell) (e : VarEntry FinMap)
     (s : FinMap Bell (FinMap Bell Unit)) :
-    nock (tpGC (C (TKey.enc b) (varEntryNoun e)) (s.toNoun FinMap.setNoun) (nc.toNoun varEntryNoun) BKN SP) tpGB
+    nock (tpGC (C (TKey.enc b) (varEntryNoun e)) (s.toNoun FinMap.setNoun) (nc.toNoun varEntryNoun) HLN BKN SP) tpGB
       = some ((s.put b (keysIn nc e.calls)).toNoun FinMap.setNoun) := by
-  have hsl := tp_silt (NCN := nc.toNoun varEntryNoun) (BKN := BKN) hL2 (TKey.enc b) e.nomm.toNoun e.seek.toNoun (s.toNoun FinMap.setNoun) e.calls _
+  have hsl := tp_silt (NCN := nc.toNoun varEntryNoun) (HLN := HLN) (BKN := BKN) hL2 (TKey.enc b) e.nomm.toNoun e.seek.toNoun (s.toNoun FinMap.setNoun) e.calls _
     (tp_getF_total (FinMap.isMap_toNoun varEntryNoun nc)) (tp_keys nc e.calls)
   have hput := put_gate (mug := mugF) layer2 gorIn_morIn_layer2 (TKey.enc b) (FinMap.setNoun (keysIn nc e.calls))
     (s.toNoun FinMap.setNoun) _ (FinMap.putF_toNoun FinMap.setNoun s b _)
@@ -312,10 +312,10 @@ include hL2 in
 set_option maxHeartbeats 1000000 in
 /-- **The `rep`**: the jug of `new-code`. -/
 theorem tp_jug (nc : FinMap Bell (VarEntry FinMap)) :
-    nock (C tpTrap (C (nc.toNoun varEntryNoun) (C BKN SP))) tpJug = some (ncJugN nc) := by
+    nock (C tpTrap (C (nc.toNoun varEntryNoun) (C HLN (C BKN SP)))) tpJug = some (ncJugN nc) := by
   have hr := rep_gate_on (fun s : FinMap Bell (FinMap Bell Unit) => s.toNoun FinMap.setNoun) (tpF nc)
     by.battery layer2 tpGB (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (A 0)) (C (A 0) (A 1))))
-    (C tpTrap (C (nc.toNoun varEntryNoun) (C BKN SP))) (nc.toNoun varEntryNoun)
+    (C tpTrap (C (nc.toNoun varEntryNoun) (C HLN (C BKN SP)))) (nc.toNoun varEntryNoun)
     (Tree.of_isMap (FinMap.isMap_toNoun varEntryNoun nc)) FinMap.empty ?hf
   · rw [FinMap.toNoun_empty] at hr
     rw [FinMap.preorder_toNoun, tp_foldl nc _ (fun e he => (FinMap.mem_rap nc e.1 e.2).1 he), ncJug_foldl] at hr
@@ -354,9 +354,9 @@ set_option maxHeartbeats 1000000 in
 theorem tp_trap (nc : FinMap Bell (VarEntry FinMap)) {b0 : Bell} {e0 : VarEntry FinMap}
     (h0 : FinMap.get nc b0 = some e0) {L : List (List Noun)} (hL : tarjanM (tjGraph (ncJugN nc)) = some L) :
     ∃ FIN, TjFinIs FIN L ∧
-      nock (C tpTrap (C (nc.toNoun varEntryNoun) (C BKN SP))) tpTrap = some FIN := by
+      nock (C tpTrap (C (nc.toNoun varEntryNoun) (C HLN (C BKN SP)))) tpTrap = some FIN := by
   obtain ⟨FIN, hF, hn⟩ := tarjanLinkAt_jug (tjJug_ncJugN nc) (ncJugN_ne h0) L hL
-  have hj := tp_jug (BKN := BKN) hL2 nc
+  have hj := tp_jug (HLN := HLN) (BKN := BKN) hL2 nc
   refine ⟨FIN, hF, ?_⟩
   conv => lhs; arg 2; unfold tpTrap
   simp [nock_exec, hA, tp_tjArm_at, tjArm_gate, hj, hn]
@@ -371,12 +371,12 @@ theorem tjFinIs_listN' : ∀ (L : List (List Noun)) (FIN : Noun), TjFinIs FIN L 
 
 include hL2 hA in
 set_option maxHeartbeats 1000000 in
-/-- **Push 8 on a nonempty `new-code`**, on an abstract rest `[baked SP]`. -/
+/-- **Push 9 on a nonempty `new-code`**, on an abstract rest `[helds [baked SP]]`. -/
 theorem tp_sccs (nc : FinMap Bell (VarEntry FinMap)) {b0 : Bell} {e0 : VarEntry FinMap}
     (h0 : FinMap.get nc b0 = some e0) {L : List (List Noun)} (hL : tarjanM (tjGraph (ncJugN nc)) = some L) :
     ∃ Ss : List Noun, TjFinIs (listN Ss) L ∧
-      nock (C (nc.toNoun varEntryNoun) (C BKN SP)) srSccs = some (listN Ss.reverse) := by
-  obtain ⟨FIN, hF, ht⟩ := tp_trap (BKN := BKN) hL2 hA nc h0 hL
+      nock (C (nc.toNoun varEntryNoun) (C HLN (C BKN SP))) srSccs = some (listN Ss.reverse) := by
+  obtain ⟨FIN, hF, ht⟩ := tp_trap (HLN := HLN) (BKN := BKN) hL2 hA nc h0 hL
   obtain ⟨Ss, rfl⟩ := tjFinIs_listN' L FIN hF
   refine ⟨Ss, hF, ?_⟩
   have hfl := flop_gate layer2 homoIn_layer2 Ss
@@ -396,7 +396,7 @@ theorem tp_sccs (nc : FinMap Bell (VarEntry FinMap)) {b0 : Bell} {e0 : VarEntry 
   | cell x y => simp [nock_exec, hL2, flop.arm_at, flop_arm, ht, hfl]
 
 theorem tp_empty (nc : FinMap Bell (VarEntry FinMap)) (h : ∀ b, FinMap.get nc b = none) :
-    nock (C (nc.toNoun varEntryNoun) (C BKN SP)) srSccs = some (A 0) := by
+    nock (C (nc.toNoun varEntryNoun) (C HLN (C BKN SP))) srSccs = some (A 0) := by
   have e : nc = FinMap.empty := Subtype.ext (funext h)
   subst e
   rw [FinMap.toNoun_empty, srSccs_eq]
@@ -404,7 +404,7 @@ theorem tp_empty (nc : FinMap Bell (VarEntry FinMap)) (h : ∀ b, FinMap.get nc 
 
 end Gates
 
-/-! ## On the subject of push 8 -/
+/-! ## On the subject of push 9 -/
 
 section Leaf
 
@@ -420,19 +420,19 @@ theorem srSp_ana (c v : Noun) :
     slot? 4095 (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r c v) = some ana := by
   simp [srSp, srS3x, srS0, spAfter, spT0, nock_exec]
 
-/-- **Push 8 on an empty `new-code`**: `~`. -/
-theorem srSccs_empty (nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (h : ∀ b, FinMap.get nc b = none) :
-    nock (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))) srSccs = some (A 0) :=
+/-- **Push 9 on an empty `new-code`**: `~`. -/
+theorem srSccs_empty (nc baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) (h : ∀ b, FinMap.get nc b = none) :
+    nock (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)))) srSccs = some (A 0) :=
   tp_empty nc h
 
-/-- **Push 8 on a nonempty `new-code`**: when `tarjanM` of the jug's graph
+/-- **Push 9 on a nonempty `new-code`**: when `tarjanM` of the jug's graph
 returns `L`, the pill returns the list of the set nouns of `L`, flopped. -/
-theorem srSccs_tarjan (nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) {b0 : Bell} {e0 : VarEntry FinMap}
+theorem srSccs_tarjan (nc baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) {b0 : Bell} {e0 : VarEntry FinMap}
     (h0 : FinMap.get nc b0 = some e0) {L : List (List Noun)} (hL : tarjanM (tjGraph (ncJugN nc)) = some L) :
     ∃ Ss : List Noun, TjFinIs (listN Ss) L ∧
-      nock (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-        (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))) srSccs =
+      nock (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+        (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)))) srSccs =
         some (listN Ss.reverse) :=
   tp_sccs (srSp_layer2 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)
     (srSp_ana root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr) nc h0 hL

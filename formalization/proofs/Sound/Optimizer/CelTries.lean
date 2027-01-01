@@ -1,6 +1,7 @@
 import proofs.Sound.Run.SoftKeeps
 import proofs.Total.SoftStepCases
 import proofs.Sound.Optimizer.CelEmit
+import proofs.Total.ConvReg
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -32,6 +33,8 @@ open Nock Formalization.SkaModel.Comp Formalization.SkaModel.Total
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.SkaModel.Glue Formalization.SkaModel.Path Formalization.Compiler Formalization.Hoon
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-- **`flag`**: the tries in front of the head, the flag tested at `last`. -/
 theorem softFlag_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v → u v = v) {s : SoftCall} {ops X : List Pole}
@@ -204,13 +207,125 @@ theorem callOpR_nosplit (u : Nat → Nat) (b : Bell) (rin : Option Ring) (key : 
   | none => cases rin <;> cases pes <;> rfl
   | some k => cases k <;> cases pes <;> rfl
 
+/-- New registers change nothing of the state invariant. -/
+theorem CSt.reTo {u : Nat → Nat} {ent : Nat} {g : Comp.Gen TM} (C : CSt u ent g) (n : Nat) :
+    CSt u ent { g with re := n } := ⟨C.loc, C.lab, C.tgt, C.drop, C.ent⟩
+
+theorem Mono.reTo {g : Comp.Gen TM} {n : Nat} (h : g.re ≤ n) : Mono g { g with re := n } := ⟨h, fun _ _ hb => hb⟩
+
+/-- **The ops of `+conv` pass the checker** from any set: each `%hed` and `%tal` stands right behind the `%cel` of its
+register, and the registers that `%hed` writes are new. -/
+theorem conv_splits {u : Nat → Nat} {R : Nat} (hu : ∀ v, R ≤ v → u v = v) :
+    ∀ (ret : Rets) (r : Nat) (v : List Nat) (g g' : Comp.Gen TM) (ops : List Pole),
+      conv r ret v g = some (ops, g') → R ≤ r → r < g.re → ∀ C : Nat → Prop, SplitsIn C (ops.map (renPole u))
+  | Rets.one, r, [], g, g', ops, h, _, _ => by
+    have h' : (none : Option (List Pole × Comp.Gen TM)) = some (ops, g') := by rw [← h, Comp.conv]
+    cases h'
+  | Rets.one, r, x :: v, g, g', ops, h, _, _ => by
+    have h' : some ([Pole.mov r x], g) = some (ops, g') := by rw [← h, Comp.conv]; rfl
+    cases h'
+    exact fun C => ⟨fun s hs => (by cases hs), trivial⟩
+  | Rets.pair p q, r, v, g, g', ops, h, hR, hlt => by
+    rw [Comp.conv] at h
+    obtain ⟨hh, g1, h1, ha⟩ := bindC_some h
+    have e1 : some (g.re, { g with re := g.re + 1 }) = some (hh, g1) := h1
+    cases e1
+    obtain ⟨tt, g2, h2, hb⟩ := bindC_some ha
+    have e2 : some (g.re + 1, { g with re := g.re + 1 + 1 }) = some (tt, g2) := h2
+    cases e2
+    obtain ⟨op, g3, h3, hc⟩ := bindC_some hb
+    obtain ⟨oq, g4, h4, hd⟩ := bindC_some hc
+    have e : some (Pole.cel r :: Pole.hed r g.re :: Pole.tal r (g.re + 1) :: (op ++ oq), g4) = some (ops, g') := hd
+    cases e
+    have a2 : g.re + 1 + 1 ≤ g3.re := (conv_regs p _ _ _ _ _ h3).2.1
+    intro C
+    rw [List.map_cons, List.map_cons, List.map_cons, List.map_append]
+    refine ⟨fun s hs => (by cases hs), fun s hs => ?_, fun s hs => ?_,
+      splitsIn_append.2 ⟨conv_splits hu p _ _ _ _ _ h3 (by omega) (show g.re < g.re + 1 + 1 by omega) _,
+        conv_splits hu q _ _ _ _ _ h4 (by omega) (by omega) _⟩⟩
+    · have hs : some (u r) = some s := hs
+      cases hs
+      exact Or.inl rfl
+    · have hs : some (u r) = some s := hs
+      cases hs
+      refine Or.inr ⟨Or.inl rfl, fun h => ?_⟩
+      have h : some (u g.re) = some (u r) := h
+      have h := Option.some.inj h
+      rw [hu _ (by omega), hu _ hR] at h
+      omega
+
+/-- An op that takes no register apart, and `+conv` behind it. -/
+theorem guardIn_conv {u : Nat → Nat} {R : Nat} (hu : ∀ v, R ≤ v → u v = v) {op : Pole} {ret : Rets} {r : Nat}
+    {v : List Nat} {g g' : Comp.Gen TM} {ops : List Pole} (h : conv r ret v g = some (ops, g')) (hR : R ≤ r)
+    (hlt : r < g.re) (hop : Glue.splitReg (renPole u op) = none) : GuardIn ((op :: ops).map (renPole u)) :=
+  guardIn_of_splitsIn ⟨fun s hs => (by rw [hop] at hs; cases hs), conv_splits hu ret r v g g' ops h hR hlt _⟩
+
+theorem callAt_nosplit (u : Nat → Nat) (c : SoftCall) (v l : List Nat) :
+    ∀ p ∈ (softCallAt c v l).map (renPole u), Glue.splitReg p = none := by
+  intro p hp
+  obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+  rcases List.mem_cons.1 hp0 with rfl | hp0
+  · unfold softCallP
+    cases c.key with
+    | none => exact callOpR_nosplit _ _ _ _ _ _ _
+    | some k => rfl
+  · obtain ⟨_, _, _, rfl⟩ := mem_rtlsFrom _ _ hp0
+    rfl
+
+theorem movs_nosplit (u : Nat → Nat) : ∀ (as bs : List Nat) (l : List Pole), movsOf as bs = some l →
+    ∀ p ∈ l.map (renPole u), Glue.splitReg p = none
+  | [], bs, l, h => by
+    rw [movsOf] at h
+    cases h
+    exact fun p hp => absurd hp List.not_mem_nil
+  | a :: as, [], l, h => by rw [movsOf] at h; cases h
+  | a :: as, b :: bs, l, h => by
+    rw [movsOf] at h
+    obtain ⟨l', h1, rfl⟩ := Option.map_eq_some_iff.1 h
+    intro p hp
+    rcases List.mem_cons.1 hp with rfl | hp
+    · rfl
+    · exact movs_nosplit u as bs l' h1 p hp
+
+/-- **`+soft-back` of a tail call keeps the state invariant**, and its block is exposed. -/
+theorem softBack_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v → u v = v) {b : Bell} {rin : Option Ring}
+    {rub : Nat} {g gp : Comp.Gen TM} {pes : Nat} (h : softBack mine [] b rin rub g = some (pes, gp))
+    (C : CSt u ent g) (hR : R ≤ g.re) : CSt u ent gp ∧ Mono g gp ∧ Exposed u gp pes := by
+  unfold softBack at h
+  cases mine with
+  | one =>
+    obtain ⟨Cp, Mp, Ep, -, -⟩ := emit_cel C h guardIn_nil (fun j hj => by
+      have hj' : j ∈ ([] : List Jmp) := by cases rin <;> exact hj
+      cases hj')
+    exact ⟨Cp, Mp, Ep⟩
+  | pair p q =>
+    obtain ⟨w, ga, h1, k1⟩ := bindC_some h
+    obtain ⟨Ca, Ma, ew, ea⟩ := re_cel h1 C
+    obtain ⟨v, gb, h2, k2⟩ := bindC_some k1
+    obtain ⟨e2, ev⟩ := regsN_spec _ _ _ _ h2
+    obtain ⟨y0, gc, h3, k3⟩ := bindC_some k2
+    have e3 : gb = gc := by
+      cases v with
+      | nil => cases h3
+      | cons x xs => cases h3; rfl
+    obtain ⟨ops, gd, h4, h5⟩ := bindC_some k3
+    obtain ⟨c1, c2, -⟩ := conv_regs _ _ _ _ _ _ h4
+    have hle : ga.re ≤ gc.re := by rw [← e3, e2]; exact Nat.le_add_right _ _
+    have e7 : gd = { ga with re := gd.re } := c1.trans (by rw [← e3, e2])
+    have hle' : ga.re ≤ gd.re := Nat.le_trans hle c2
+    have Md : Mono ga gd := by rw [e7]; exact Mono.reTo hle'
+    have Cd : CSt u ent gd := by rw [e7]; exact Ca.reTo _
+    obtain ⟨Cp, Mp, Ep, -, -⟩ := emit_cel Cd h5
+      (guardIn_conv hu h4 (by omega) (by omega) (by cases rin <;> rfl)) (fun j hj => absurd hj List.not_mem_nil)
+    exact ⟨Cp, (Ma.trans Md).trans Mp, Ep⟩
+
 set_option maxHeartbeats 1600000 in
 /-- **The rest of `+soft-emit` behind `+soft-cons` keeps the state invariant**: the three kinds, the flag path
 and the path of the fold of `+mono-try-call`. -/
 theorem softEmitRest_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v → u v = v) {o : Nat} {e : SoftCall}
     {ops X : List Pole} {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {hfin : Termin} {wal : List SoftWalk}
     {kon : List Pole} {rub : Nat} {g g' : Comp.Gen TM} {bH bL bP : Blob}
-    (hrest : softEmitRest o e ops tries ht lt hfin wal kon rub g = some ((), g'))
+    (hrest : softEmitRest mine o e ops tries ht lt hfin wal kon rub g = some ((), g'))
     (C : CSt u ent g) (hR : R ≤ g.re)
     (hH : HoonMap.get g.blocks e.head = some bH) (hops : ops = bH.body ++ X)
     (hX : SplitsIn (celAfter (fun _ => False) (bH.body.map (renPole u))) (X.map (renPole u)))
@@ -232,44 +347,57 @@ theorem softEmitRest_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v �
         HoonMap.get gp.blocks e.head = some bH ∧ (∃ bL', HoonMap.get gp.blocks e.last = some bL') ∧
         g.re ≤ gp.re := by
       split at hp1
-      · obtain ⟨Cp, Mp, Ep, -, rp⟩ := emit_cel C hp1 guardIn_nil (fun j hj => by
-          have hj' : j ∈ getJmps (jumpOpR e.b e.rin (some rub) []) := hj
-          rw [jumpOpR_jmpsA] at hj'
-          cases hj')
+      · obtain ⟨Cp, Mp, Ep⟩ := softBack_cel hu hp1 C hR
         exact ⟨Cp, Ep, fun t ht' => Mp.exp ht', Mp.stay _ _ hH, ⟨bL, Mp.stay _ _ hL⟩, Mp.re⟩
       · split at hp1
         · rename_i hk1 hk0
-          obtain ⟨proOpt, ga, ha, hp1⟩ := bindC_some hp1
-          obtain ⟨Ca, Ma, -, -⟩ := re_cel ha C
-          obtain ⟨proPes, gb, hb, hp1⟩ := bindC_some hp1
-          obtain ⟨Cb, Mb, -, -⟩ := re_cel hb Ca
-          obtain ⟨merged, gc, hcm, hp1⟩ := bindC_some hp1
-          obtain ⟨Cc, Mc, -, -⟩ := re_cel hcm Cb
-          have M0c := (Ma.trans Mb).trans Mc
+          obtain ⟨opt, ga, ha, hp1⟩ := bindC_some hp1
+          obtain ⟨e1, -⟩ := regsN_spec _ _ _ _ ha
+          obtain ⟨mer, gb, hb, hp1⟩ := bindC_some hp1
+          obtain ⟨e2, -⟩ := regsN_spec _ _ _ _ hb
+          obtain ⟨⟨o0, orest⟩, gl, hl, hp1⟩ := bindC_some hp1
+          have eol : opt = o0 :: orest ∧ gb = gl := by
+            cases opt with
+            | nil => cases hl
+            | cons a l => cases hl; exact ⟨rfl, rfl⟩
+          obtain ⟨movs, gc, hmv, hp1⟩ := bindC_some hp1
+          obtain ⟨mv, hmv1, hmv2⟩ := Option.map_eq_some_iff.1
+            (show (movsOf mer e.pros).map _ = some (movs, gc) from hmv)
+          cases hmv2
+          have egl : gl = { g with re := gl.re } := by rw [← eol.2, e2, e1]
+          have hgl : g.re ≤ gl.re := by
+            rw [← eol.2, e2, e1]
+            show g.re ≤ g.re + _ + _
+            omega
+          have M0c : Mono g gl := by rw [egl]; exact Mono.reTo hgl
+          have Cc : CSt u ent gl := by rw [egl]; exact C.reTo _
           obtain ⟨merge, gd, hm, hp1⟩ := bindC_some hp1
-          obtain ⟨Cd, Md, Ed, -, -⟩ := emit_cel Cc hm (guardIn_one rfl) (hopJ (M0c.exp (hout hk1)))
+          obtain ⟨Cd, Md, Ed, -, -⟩ := emit_cel Cc hm (guardIn_nosplit (movs_nosplit u _ _ _ hmv1))
+            (hopJ (M0c.exp (hout hk1)))
           have M0d := M0c.trans Md
           obtain ⟨uu, ge, hem, hp1⟩ := bindC_some hp1
           obtain ⟨Ce, Xe, re', Ne', Se⟩ := emir_cel (pre := []) (drop := bP.body)
-            (ops := [match e.key with
-              | some k => Pole.cam e.b (flattenNeed e.ned) proOpt k
-              | Option.none => callOpR e.b e.rin Option.none Option.none (flattenNeed e.ned) proOpt]) Cd hem
-            (M0d.stay _ _ hP) rfl rfl (fun y hy => absurd hy List.not_mem_nil)
-            (splitsIn_nosplit (fun p hp => by
-              have hp' : p ∈ [renPole u (match e.key with
-                | some k => Pole.cam e.b (flattenNeed e.ned) proOpt k
-                | Option.none => callOpR e.b e.rin Option.none Option.none (flattenNeed e.ned) proOpt)] := hp
-              rw [List.mem_singleton.1 hp']
+            (ops := softCallAt e (flattenNeed e.ned) opt) Cd hem
+            (M0d.stay _ _ hP) rfl (by rw [eol.1]; rfl) (fun y hy => absurd hy List.not_mem_nil)
+            (splitsIn_nosplit (callAt_nosplit u _ _ _)) (Or.inr (hopJ (t := ⟨_, merge⟩) Ed))
+          obtain ⟨proPes, gf1, hr1, hp1⟩ := bindC_some hp1
+          obtain ⟨Cf1, Mf1, epp, erf⟩ := re_cel hr1 Ce
+          obtain ⟨pv, gf2, hr2, hp1⟩ := bindC_some hp1
+          obtain ⟨e3, -⟩ := regsN_spec _ _ _ _ hr2
+          obtain ⟨konP, gf3, hcv, hp1⟩ := bindC_some hp1
+          obtain ⟨c1, c2, -⟩ := conv_regs _ _ _ _ _ _ hcv
+          have h12 : gf1.re ≤ gf2.re := by rw [e3]; exact Nat.le_add_right _ _
+          have h13 : gf3 = { gf1 with re := gf3.re } := c1.trans (by rw [e3])
+          have M13 : Mono gf1 gf3 := by rw [h13]; exact Mono.reTo (Nat.le_trans h12 c2)
+          have C3 : CSt u ent gf3 := by rw [h13]; exact Cf1.reTo _
+          have m0d := M0d.re
+          obtain ⟨Cp, Mp0, Ep, -, -⟩ := emit_cel C3 hp1
+            (guardIn_conv hu hcv (by omega) (by omega) (by
               cases e.key with
               | none => exact callOpR_nosplit _ _ _ _ _ _ _
               | some k => rfl))
-            (Or.inr (hopJ (t := ⟨[some proOpt], merge⟩) Ed))
-          obtain ⟨Cp, Mp, Ep, -, rp⟩ := emit_cel Ce hp1
-            (guardIn_one (by
-              cases e.key with
-              | none => exact callOpR_nosplit _ _ _ _ _ _ _
-              | some k => rfl))
-            (hopJ (t := ⟨[some proPes], merge⟩) (Xe _ Ed))
+            (hopJ (t := ⟨_, merge⟩) (M13.exp (Mf1.exp (Xe _ Ed))))
+          have Mp := (Mf1.trans M13).trans Mp0
           refine ⟨Cp, Ep, fun t ht' => Mp.exp (Xe t (M0d.exp ht')), ?_, ?_, ?_⟩
           · exact Mp.stay _ _ (by rw [Ne' _ (Ne.symm hph)]; exact M0d.stay _ _ hH)
           · by_cases el : e.last = e.plain
@@ -327,9 +455,9 @@ set_option maxHeartbeats 1600000 in
 /-- **One `softEmit` of an open call with tries keeps the cell guard** (local form, on the view through
 `unproxy`), at an entry below `bo-gen`. -/
 theorem softStep_tries_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
+    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e)
     (ht : HasTries s e) (hterm : TermL s.g.blocks s.g.bo) (hM : MidN s.g ent giv (reqOps s.soft))
-    (hE : softEmit o e s.g = some ((), g')) {entC : Nat} (hent : entC < s.g.bo)
+    (hE : softEmit mine o e s.g = some ((), g')) {entC : Nat} (hent : entC < s.g.bo)
     (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) entC) :
     CelLocal (renView g'.blocks (unproxy g'.cond)) entC := by
   obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
@@ -455,7 +583,7 @@ theorem softStep_tries_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent 
         have := htsrc t0 ht0
         omega)
       (fun p hp => softCons_nosplit _ _ _ _ _ _ _ _ _ hcons' p hp _)
-  have hcd : g'.cond = s.g.cond := (softEmit_keeps o e s.g () g' hE).1
+  have hcd : g'.cond = s.g.cond := (softEmit_keeps mine o e s.g () g' hE).1
   rw [hcd]
   exact Cg'.loc
 

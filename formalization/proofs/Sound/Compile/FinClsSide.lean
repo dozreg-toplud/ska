@@ -54,7 +54,7 @@ theorem clsSide_of_called {env env' : CallEnv} {snd : Nomm → NeedOrd → Bool}
     refine ⟨ihp hp (fun b hb => ht b (by rcases info with _ | ⟨b', key', ka'⟩ <;> simp [Total.callB, hb])),
       ihq hq (fun b hb => ht b (by rcases info with _ | ⟨b', key', ka'⟩ <;> simp [Total.callB, hb])), ?_⟩
     intro b key ka e
-    obtain ⟨n, hn, -⟩ := hi b key ka e
+    obtain ⟨n, hn, -⟩ := hi.1 b key ka e
     cases key with
     | none => exact Or.inr (hneed b n hn)
     | some kk =>
@@ -103,10 +103,11 @@ theorem clsSide_of_run {T : Tab} (hT : HotOK T) (htb : Total.TabOK T)
     {nm : Nomm} (hinl : T.inl e.b = some nm) {nd : NeedOrd} (hnd : tabNeed c e.b = some nd) :
     ClsSide (ovr (e.env T) e.b (tabNeed c e.b)) (sndOf T.code) T.code nm := by
   obtain ⟨-, hlok⟩ := compileAll_ok l _ _ c log hc0 (fun _ h => by cases h) h
-  obtain ⟨htop, order, c1, hmb, hoo, hbo, hmln, hc1⟩ :=
+  obtain ⟨htop, order, c1, hmb, hoo, hbo, hmln, hc1, hR1⟩ :=
     compileAll_drv htb l _ _ c log hmem hls (fun _ h => by cases h) h e he hk
   have hst : StOK e.scc e.ml e.top e.c := hlok e he
-  obtain ⟨nm', cape, dat, hinl', hless, -, hcal, -⟩ := Total.finalStatics htb hmb hoo hbo e.ml e.c hmln hc1
+  obtain ⟨nm', cape, dat, hinl', hless, -, hcal, -⟩ :=
+    Total.finalStatics htb hmb hoo hbo e.ml e.c hmln hc1 (hR1.kids e.b hbo)
   rw [hinl] at hinl'
   cases hinl'
   have hnorm : ∀ b, b ∈ Total.callB nm → sockNorm b.less = true := by

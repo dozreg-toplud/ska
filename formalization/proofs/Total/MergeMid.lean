@@ -7,8 +7,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `MidN` behind the merge block of a call
 
-`merge_mid`: a state `gM` that is the state `gB` with the block `p = [] [op -> pro] hop out` rewritten to
-`[] [op' -> a] hop [a] m` and a new block `m = [mm] [mov mm pro] hop out`, the registers `a` and `mm` new, has
+`merge_mid`: a state `gM` that is the state `gB` with the block `p = [] ops hop out` (the call and its `%rtl`, into the
+registers `pro`) rewritten to `[] ops' hop opt m` and a new block `m = mer movs hop out`, the registers `opt` and `mer` new, has
 `MidN` when `gB` has it (same entry, same given registers, same ops owed).  The path clauses are `gInv_merge`
 (`GMerge.lean`) on the two views; the other clauses are local.
 
@@ -75,24 +75,27 @@ theorem midView_at {g : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre : Nat → L
 set_option maxHeartbeats 3200000 in
 /-- **The two views at the merge block**: the local facts `MergeExt` of `GMerge.lean`. -/
 theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat → List Pole}
-    {p m out a mm pro : Nat} {op op' : Pole}
+    {p m out : Nat} {opt mer pro : List Nat} {ops ops' movs : List Pole}
     (hMB : MidN gB ent giv pre)
-    (hpB : HoonMap.get gB.blocks p = some ⟨[], [op], Termin.hop (jmp0 out)⟩)
+    (hpB : HoonMap.get gB.blocks p = some ⟨[], ops, Termin.hop (jmp0 out)⟩)
     (hprep : pre p = []) (hprem : pre m = [])
-    (hd : aliasDst op = some pro) (hd' : aliasDst op' = some a)
-    (hrdU : ∀ r, r ∈ aliasReads (renPole (unproxy gB.cond) op') → r ∈ aliasReads (renPole (unproxy gB.cond) op))
+    (hd : ops.filterMap aliasDst = pro) (hd' : ops'.filterMap aliasDst = opt) (hdm : movs.filterMap aliasDst = pro)
+    (hno : opt.Nodup) (hnm : mer.Nodup)
+    (hrdU : ∀ (i : Nat) (op : Pole) (r : Nat), ops'[i]? = some op → r ∈ aliasReads (renPole (unproxy gB.cond) op) →
+      ∃ op0, ops[0]? = some op0 ∧ r ∈ aliasReads (renPole (unproxy gB.cond) op0))
+    (hrm : ∀ op ∈ movs, ∀ r ∈ aliasReads op, r ∈ mer) (hmR : ∀ op ∈ movs, ∀ x ∈ poleRegs op, x ∈ mer ∨ x ∈ pro)
     (hm : HoonMap.get gB.blocks m = none) (hm0 : m ≠ 0) (hp0 : p ≠ 0)
     (hclosed : ∀ x b j, HoonMap.get gB.blocks x = some b → j ∈ getJmps b.fin → j.there ≠ m)
     (hentm : ent ≠ m)
-    (ha : gB.re ≤ a) (hmm : gB.re ≤ mm) (hne : a ≠ mm)
+    (ha : ∀ a ∈ opt, gB.re ≤ a) (hmm : ∀ a ∈ mer, gB.re ≤ a) (hne : ∀ a ∈ opt, a ∉ mer)
     (hpreR : ∀ k, ∀ op ∈ pre k, ∀ x ∈ poleRegs op, x < gB.re)
     (hcond : gM.cond = gB.cond)
     (hblk : ∀ k, HoonMap.get gM.blocks k =
-      if k = p then some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩
-      else if k = m then some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩
+      if k = p then some ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩
+      else if k = m then some ⟨mer, movs, Termin.hop (jmp0 out)⟩
       else HoonMap.get gB.blocks k) :
-    MergeExt (midView gB ent giv pre) (midView gM ent giv pre) 0 p m out a mm pro
-      (renPole (unproxy gB.cond) op) (renPole (unproxy gB.cond) op') := by
+    MergeExt (midView gB ent giv pre) (midView gM ent giv pre) 0 p m out opt mer pro
+      (ops.map (renPole (unproxy gB.cond))) (ops'.map (renPole (unproxy gB.cond))) movs := by
   have hcN : ∀ r, gB.re ≤ r → HoonMap.get gB.cond r = none := by
     intro r hr
     cases hcn : HoonMap.get gB.cond r with
@@ -101,20 +104,19 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
       have := (hMB.regs.2.2 r v hcn).1
       omega
   have ufix : ∀ r, gB.re ≤ r → unproxy gB.cond r = r := fun r hr => unproxy_fix (hcN r hr)
-  have hproD : pro ∈ blockDefs ⟨[], [op], Termin.hop (jmp0 out)⟩ :=
-    List.mem_append_right _ (List.mem_filterMap.2 ⟨op, List.mem_cons_self, hd⟩)
-  have hproN : HoonMap.get gB.cond pro = none := hMB.proxy.1 p _ hpB pro hproD
-  have hprolt : pro < gB.re := hMB.regs.1 p _ hpB pro (List.mem_append_right _ hproD)
-  have hupro : unproxy gB.cond pro = pro := unproxy_fix hproN
+  have hproD : ∀ r ∈ pro, r ∈ blockDefs ⟨[], ops, Termin.hop (jmp0 out)⟩ := fun r hr =>
+    List.mem_append_right _ (by rw [hd]; exact hr)
+  have hproN : ∀ r ∈ pro, HoonMap.get gB.cond r = none := fun r hr => hMB.proxy.1 p _ hpB r (hproD r hr)
+  have hprolt : ∀ r ∈ pro, r < gB.re := fun r hr => hMB.regs.1 p _ hpB r (List.mem_append_right _ (hproD r hr))
+  have hupro : ∀ r ∈ pro, unproxy gB.cond r = r := fun r hr => unproxy_fix (hproN r hr)
   have hpm : p ≠ m := fun h => by
     rw [h, hm] at hpB
     cases hpB
-  have hdM : blockDefs ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ = [mm] ++ [pro] :=
-    defs_single (show aliasDst (Pole.mov mm pro) = some pro from rfl)
-  have hdP : blockDefs ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ = [] ++ [a] := defs_single hd'
+  have hdM : blockDefs ⟨mer, movs, Termin.hop (jmp0 out)⟩ = mer ++ pro := congrArg (mer ++ ·) hdm
+  have hdP : blockDefs ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩ = opt := hd'
   have hcase : ∀ k b, HoonMap.get gM.blocks k = some b →
-      (k = p ∧ b = ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩) ∨
-      (k = m ∧ b = ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩) ∨
+      (k = p ∧ b = ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩) ∨
+      (k = m ∧ b = ⟨mer, movs, Termin.hop (jmp0 out)⟩) ∨
       (k ≠ p ∧ k ≠ m ∧ HoonMap.get gB.blocks k = some b) := by
     intro k b hb
     rw [hblk] at hb
@@ -134,16 +136,27 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
   have hGlt : ∀ k b, midView gB ent giv pre k = some b →
       (∀ r ∈ blockDefs b, r < gB.re) ∧ ∀ i r, ReadAt b i r → r < gB.re :=
     fun k b hb => midView_lt hMB hpreR hb
-  refine ⟨?_, ?_, ?_, hrdU, ?_, ?_, hm0, ⟨?_, ?_⟩, ⟨?_, ?_⟩, hne, ?_, ?_, ?_⟩
+  have homap : opt.map (unproxy gB.cond) = opt := map_fix fun r hr => ufix r (ha r hr)
+  have hmmap : mer.map (unproxy gB.cond) = mer := map_fix fun r hr => ufix r (hmm r hr)
+  have hvmap : movs.map (renPole (unproxy gB.cond)) = movs := by
+    refine (List.map_congr_left (fun op hop => renPole_id _ op fun x hx => ?_)).trans (List.map_id _)
+    rcases hmR op hop x hx with c | c
+    · exact ufix x (hmm x c)
+    · exact hupro x c
+  refine ⟨?_, ?_, ?_, hdm, ?_, hrm, hno, hnm, ?_, ?_, hm0, fun a hao => ⟨?_, ?_⟩, fun mm hmo => ⟨?_, ?_⟩, hne, ?_, ?_, ?_⟩
   · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0 hpB
     rw [hprep] at h1
+    simp only [List.map_nil, List.append_nil] at h1
     exact h1
-  · rw [aliasDst_ren, hd]
-    show some (unproxy gB.cond pro) = some pro
-    rw [hupro]
-  · rw [aliasDst_ren, hd']
-    show some (unproxy gB.cond a) = some a
-    rw [ufix a ha]
+  · rw [defs_ren, hd]
+    exact map_fix hupro
+  · rw [defs_ren, hd']
+    exact homap
+  · intro i op r hop hr
+    rw [List.getElem?_map] at hop
+    obtain ⟨op1, hop1, rfl⟩ := Option.map_eq_some_iff.1 hop
+    obtain ⟨op0, h0, h1⟩ := hrdU i op1 r hop1 hr
+    exact ⟨_, by rw [List.getElem?_map, h0]; rfl, h1⟩
   · rw [midView_ne0 hm0, hm]
     rfl
   · intro x b j hb hj
@@ -169,35 +182,38 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
         exact hclosed x _ j0 hbB hj0
   · rintro ⟨k, b, hb, hdd⟩
     have := (hGlt k b hb).1 a hdd
+    have := ha a hao
     omega
   · rintro ⟨k, b, i, hb, hdd⟩
     have := (hGlt k b hb).2 i a hdd
+    have := ha a hao
     omega
   · rintro ⟨k, b, hb, hdd⟩
     have := (hGlt k b hb).1 mm hdd
+    have := hmm mm hmo
     omega
   · rintro ⟨k, b, i, hb, hdd⟩
     have := (hGlt k b hb).2 i mm hdd
+    have := hmm mm hmo
     omega
   · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0
-      (show HoonMap.get gM.blocks p = some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ by rw [hblk, ite_eq_left rfl])
+      (show HoonMap.get gM.blocks p = some ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩ by rw [hblk, ite_eq_left rfl])
     rw [hprep, hcond] at h1
-    have e1 : renFin (unproxy gB.cond) (Termin.hop ⟨[some a], m⟩) = Termin.hop ⟨[some a], m⟩ := by
-      show Termin.hop ⟨[some (unproxy gB.cond a)], m⟩ = _
-      rw [ufix a ha]
+    have e1 : renFin (unproxy gB.cond) (Termin.hop ⟨opt.map some, m⟩) = Termin.hop ⟨opt.map some, m⟩ := by
+      show Termin.hop ⟨(opt.map some).map (Option.map (unproxy gB.cond)), m⟩ = _
+      have e0 : (opt.map some).map (Option.map (unproxy gB.cond)) = (opt.map (unproxy gB.cond)).map some := by
+        rw [List.map_map, List.map_map]
+        rfl
+      rw [e0, homap]
     rw [e1] at h1
+    simp only [List.map_nil, List.append_nil] at h1
     exact h1
   · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hm0
-      (show HoonMap.get gM.blocks m = some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ by
+      (show HoonMap.get gM.blocks m = some ⟨mer, movs, Termin.hop (jmp0 out)⟩ by
         rw [hblk, ite_eq_right hpm.symm, ite_eq_left rfl])
     rw [hprem, hcond] at h1
-    have e1 : ([mm] : List Nat).map (unproxy gB.cond) = [mm] := by
-      show [unproxy gB.cond mm] = _
-      rw [ufix mm hmm]
-    have e2 : [Pole.mov mm pro].map (renPole (unproxy gB.cond)) = [Pole.mov mm pro] := by
-      show [Pole.mov (unproxy gB.cond mm) (unproxy gB.cond pro)] = _
-      rw [ufix mm hmm, hupro]
-    rw [e1, e2] at h1
+    rw [hmmap, hvmap] at h1
+    simp only [List.map_nil, List.append_nil] at h1
     exact h1
   · intro x hxp hxm
     unfold midView
@@ -208,22 +224,26 @@ theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
 set_option maxHeartbeats 3200000 in
 /-- **`MidN` behind the merge block** (see the head of the file). -/
 theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat → List Pole}
-    {p m out a mm pro : Nat} {op op' : Pole}
+    {p m out : Nat} {opt mer pro : List Nat} {ops ops' movs : List Pole}
     (hMB : MidN gB ent giv pre)
-    (hpB : HoonMap.get gB.blocks p = some ⟨[], [op], Termin.hop (jmp0 out)⟩)
+    (hpB : HoonMap.get gB.blocks p = some ⟨[], ops, Termin.hop (jmp0 out)⟩)
     (hprep : pre p = []) (hprem : pre m = [])
-    (hd : aliasDst op = some pro) (hd' : aliasDst op' = some a)
-    (hrdU : ∀ r, r ∈ aliasReads (renPole (unproxy gB.cond) op') → r ∈ aliasReads (renPole (unproxy gB.cond) op))
-    (hregs' : ∀ x ∈ poleRegs op', x = a ∨ x ∈ poleRegs op)
+    (hd : ops.filterMap aliasDst = pro) (hd' : ops'.filterMap aliasDst = opt) (hdm : movs.filterMap aliasDst = pro)
+    (hno : opt.Nodup) (hnm : mer.Nodup) (hlen : opt.length = mer.length)
+    (hrdU : ∀ (i : Nat) (op : Pole) (r : Nat), ops'[i]? = some op → r ∈ aliasReads (renPole (unproxy gB.cond) op) →
+      ∃ op0, ops[0]? = some op0 ∧ r ∈ aliasReads (renPole (unproxy gB.cond) op0))
+    (hrm : ∀ op ∈ movs, ∀ r ∈ aliasReads op, r ∈ mer) (hmR : ∀ op ∈ movs, ∀ x ∈ poleRegs op, x ∈ mer ∨ x ∈ pro)
+    (hregs' : ∀ op ∈ ops', ∀ x ∈ poleRegs op, x ∈ opt ∨ ∃ op0 ∈ ops, x ∈ poleRegs op0)
     (hm : HoonMap.get gB.blocks m = none) (hm0 : m ≠ 0) (hp0 : p ≠ 0)
     (hclosed : ∀ x b j, HoonMap.get gB.blocks x = some b → j ∈ getJmps b.fin → j.there ≠ m)
     (hentm : ent ≠ m)
-    (ha : gB.re ≤ a) (hmm : gB.re ≤ mm) (hne : a ≠ mm) (hare : a < gM.re) (hmre : mm < gM.re)
+    (ha : ∀ a ∈ opt, gB.re ≤ a) (hmm : ∀ a ∈ mer, gB.re ≤ a) (hne : ∀ a ∈ opt, a ∉ mer)
+    (hare : ∀ a ∈ opt, a < gM.re) (hmre : ∀ a ∈ mer, a < gM.re)
     (hpreR : ∀ k, ∀ op ∈ pre k, ∀ x ∈ poleRegs op, x < gB.re)
     (hcond : gM.cond = gB.cond) (hre : gB.re ≤ gM.re) (hdrop : gM.drop = false)
     (hblk : ∀ k, HoonMap.get gM.blocks k =
-      if k = p then some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩
-      else if k = m then some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩
+      if k = p then some ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩
+      else if k = m then some ⟨mer, movs, Termin.hop (jmp0 out)⟩
       else HoonMap.get gB.blocks k) :
     MidN gM ent giv pre := by
   have hcN : ∀ r, gB.re ≤ r → HoonMap.get gB.cond r = none := by
@@ -234,20 +254,19 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
       have := (hMB.regs.2.2 r v hcn).1
       omega
   have ufix : ∀ r, gB.re ≤ r → unproxy gB.cond r = r := fun r hr => unproxy_fix (hcN r hr)
-  have hproD : pro ∈ blockDefs ⟨[], [op], Termin.hop (jmp0 out)⟩ :=
-    List.mem_append_right _ (List.mem_filterMap.2 ⟨op, List.mem_cons_self, hd⟩)
-  have hproN : HoonMap.get gB.cond pro = none := hMB.proxy.1 p _ hpB pro hproD
-  have hprolt : pro < gB.re := hMB.regs.1 p _ hpB pro (List.mem_append_right _ hproD)
-  have hupro : unproxy gB.cond pro = pro := unproxy_fix hproN
+  have hproD : ∀ r ∈ pro, r ∈ blockDefs ⟨[], ops, Termin.hop (jmp0 out)⟩ := fun r hr =>
+    List.mem_append_right _ (by rw [hd]; exact hr)
+  have hproN : ∀ r ∈ pro, HoonMap.get gB.cond r = none := fun r hr => hMB.proxy.1 p _ hpB r (hproD r hr)
+  have hprolt : ∀ r ∈ pro, r < gB.re := fun r hr => hMB.regs.1 p _ hpB r (List.mem_append_right _ (hproD r hr))
+  have hupro : ∀ r ∈ pro, unproxy gB.cond r = r := fun r hr => unproxy_fix (hproN r hr)
   have hpm : p ≠ m := fun h => by
     rw [h, hm] at hpB
     cases hpB
-  have hdM : blockDefs ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ = [mm] ++ [pro] :=
-    defs_single (show aliasDst (Pole.mov mm pro) = some pro from rfl)
-  have hdP : blockDefs ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ = [] ++ [a] := defs_single hd'
+  have hdM : blockDefs ⟨mer, movs, Termin.hop (jmp0 out)⟩ = mer ++ pro := congrArg (mer ++ ·) hdm
+  have hdP : blockDefs ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩ = opt := hd'
   have hcase : ∀ k b, HoonMap.get gM.blocks k = some b →
-      (k = p ∧ b = ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩) ∨
-      (k = m ∧ b = ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩) ∨
+      (k = p ∧ b = ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩) ∨
+      (k = m ∧ b = ⟨mer, movs, Termin.hop (jmp0 out)⟩) ∨
       (k ≠ p ∧ k ≠ m ∧ HoonMap.get gB.blocks k = some b) := by
     intro k b hb
     rw [hblk] at hb
@@ -267,14 +286,14 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
   have hGlt : ∀ k b, midView gB ent giv pre k = some b →
       (∀ r ∈ blockDefs b, r < gB.re) ∧ ∀ i r, ReadAt b i r → r < gB.re :=
     fun k b hb => midView_lt hMB hpreR hb
-  have MX := merge_ext hMB hpB hprep hprem hd hd' hrdU hm hm0 hp0 hclosed hentm ha hmm hne hpreR hcond hblk
+  have MX := merge_ext hMB hpB hprep hprem hd hd' hdm hno hnm hrdU hrm hmR hm hm0 hp0 hclosed hentm ha hmm hne hpreR hcond hblk
   refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hMB.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdrop, ?_, hMB.gpre,
     gInv_merge MX hMB.view, ?_, ?_⟩
   · -- par
     intro k b hb
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
     · exact List.nodup_nil
-    · exact List.nodup_cons.2 ⟨List.not_mem_nil, List.nodup_nil⟩
+    · exact hnm
     · exact hMB.par k b hb0
   · -- two
     intro k b j hb htw hj
@@ -292,7 +311,9 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
       have hb2 : HoonMap.get gM.blocks m = some b2 := hb2
       rw [hblk, ite_eq_right hpm.symm, ite_eq_left rfl] at hb2
       cases hb2
-      rfl
+      show (opt.map some).length = mer.length
+      rw [List.length_map]
+      exact hlen
     · have := hop_jmp hj
       subst this
       have hb2 : HoonMap.get gM.blocks out = some b2 := hb2
@@ -311,16 +332,11 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     rw [hcond]
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
     · rw [hdP] at hr
-      have hr' : r = a := by simpa using hr
-      rw [hr']
-      exact hcN a ha
+      exact hcN r (ha r hr)
     · rw [hdM] at hr
-      have hr' : r = mm ∨ r = pro := by simpa using hr
-      rcases hr' with c | c
-      · rw [c]
-        exact hcN mm hmm
-      · rw [c]
-        exact hproN
+      rcases List.mem_append.1 hr with c | c
+      · exact hcN r (hmm r c)
+      · exact hproN r c
     · exact hMB.proxy.1 k b hb0 r hr
   · -- proxy, the bases
     intro k e' hk
@@ -335,13 +351,13 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     have hlt := (hMB.given.2.1 r hr).2
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
     · rw [hdP] at hdd
-      have hr' : r = a := by simpa using hdd
+      have := ha r hdd
       omega
     · rw [hdM] at hdd
-      have hr' : r = mm ∨ r = pro := by simpa using hdd
-      rcases hr' with c | c
-      · omega
-      · exact hMB.given.2.2 r hr p _ hpB (by rw [c]; exact hproD)
+      rcases List.mem_append.1 hdd with c | c
+      · have := hmm r c
+        omega
+      · exact hMB.given.2.2 r hr p _ hpB (hproD r c)
     · exact hMB.given.2.2 r hr k b hb0 hdd
   · -- ent
     obtain ⟨b, hb, hp⟩ := hMB.ent
@@ -351,31 +367,44 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
   · -- regs, the definitions
     intro k b hb x hx
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
-    · have hx : x ∈ ([] : List Nat) ++ blockDefs ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ := hx
+    · have hx : x ∈ ([] : List Nat) ++ blockDefs ⟨[], ops', Termin.hop ⟨opt.map some, m⟩⟩ := hx
       rw [hdP] at hx
-      have hx' : x = a := by simpa using hx
-      omega
-    · have hx : x ∈ [mm] ++ blockDefs ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ := hx
+      exact hare x (by simpa using hx)
+    · have hx : x ∈ mer ++ blockDefs ⟨mer, movs, Termin.hop (jmp0 out)⟩ := hx
       rw [hdM] at hx
-      have hx' : x = mm ∨ x = mm ∨ x = pro := by simpa using hx
-      omega
+      have hx' : x ∈ mer ∨ x ∈ pro := by
+        simp only [List.mem_append] at hx
+        rcases hx with c | c | c
+        · exact Or.inl c
+        · exact Or.inl c
+        · exact Or.inr c
+      rcases hx' with c | c
+      · exact hmre x c
+      · have := hprolt x c
+        omega
     · have := hMB.regs.1 k b hb0 x hx
       omega
   · -- regs, the registers named
     intro k b hb x hx
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
-    · have hx : x ∈ [op'].flatMap poleRegs ++ finRegs (Termin.hop ⟨[some a], m⟩) := hx
+    · have hx : x ∈ ops'.flatMap poleRegs ++ finRegs (Termin.hop ⟨opt.map some, m⟩) := hx
       rcases List.mem_append.1 hx with c | c
-      · have c : x ∈ poleRegs op' := by simpa using c
-        rcases hregs' x c with c' | c'
-        · omega
-        · have := hMB.regs.2.1 p _ hpB x (List.mem_append_left _ (by simpa using c'))
+      · obtain ⟨op, hop, c⟩ := List.mem_flatMap.1 c
+        rcases hregs' op hop x c with c' | ⟨op0, hop0, c'⟩
+        · exact hare x c'
+        · have := hMB.regs.2.1 p _ hpB x (List.mem_append_left _ (List.mem_flatMap.2 ⟨op0, hop0, c'⟩))
           omega
-      · have hx' : x = a := by simpa [finRegs, jmpRegs] using c
+      · exact hare x (by simpa [finRegs, jmpRegs] using c)
+    · have hx : x ∈ movs.flatMap poleRegs ++ finRegs (Termin.hop (jmp0 out)) := hx
+      have hx' : x ∈ mer ∨ x ∈ pro := by
+        rcases List.mem_append.1 hx with c | c
+        · obtain ⟨op, hop, c⟩ := List.mem_flatMap.1 c
+          exact hmR op hop x c
+        · simp [finRegs, jmpRegs, jmp0] at c
+      rcases hx' with c | c
+      · exact hmre x c
+      · have := hprolt x c
         omega
-    · have hx : x ∈ [Pole.mov mm pro].flatMap poleRegs ++ finRegs (Termin.hop (jmp0 out)) := hx
-      have hx' : x = mm ∨ x = pro := by simpa [poleRegs, finRegs, jmpRegs, jmp0] using hx
-      omega
     · have := hMB.regs.2.1 k b hb0 x hx
       omega
   · -- regs, the proxies
@@ -389,11 +418,11 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     rcases hcase k b hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, hb0⟩
     · have := hop_jmp hj
       subst this
-      have hr : some r ∈ [some a] := hr
-      have hra : r = a := Option.some.inj (List.mem_singleton.1 hr)
-      rw [hra, ufix a ha]
+      have hra : r ∈ opt := by simpa using hr
+      have hge := ha r hra
+      rw [ufix r hge]
       intro hmem
-      have := hdlt k' a hmem
+      have := hdlt k' r hmem
       omega
     · have := hop_jmp hj
       subst this
@@ -411,8 +440,7 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
     rcases MX.blk hz with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨hzp, hzm, hz0⟩
     · exact List.not_mem_nil
     · intro hpar
-      have hpar : r ∈ [mm] := hpar
-      have := List.mem_singleton.1 hpar
+      have := hmm r hpar
       omega
     · exact hMB.psrc k op1 r z bz hop hr ((MX.reach hf hzm).1 hkm) hz0
   · -- rsrc

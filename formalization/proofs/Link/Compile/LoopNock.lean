@@ -2,9 +2,9 @@ import proofs.Link.Compile.SwGate
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
-/-! # The sweep loop of `+compile-scc-in` on the pill: `ClassLaws.loop` and `ClassLaws.top`
+/-! # The sweep loop of `+compile-scc-in` on the pill: `ClassLaws.loop`
 
-Hoon 3812 to 3849 (`desk/lib/nock-compilation.hoon`):
+Hoon 4394 to 4431 (`desk/lib/nock-compilation.hoon`):
 
 ```hoon
 |-  ^+  [map-local cache]
@@ -15,7 +15,7 @@ Hoon 3812 to 3849 (`desk/lib/nock-compilation.hoon`):
 %=  sweep-loop  st  st.res(any |)  map-local  m.res  cache  c.res  counter  +(counter)  ==   ::  csiLoopAgain
 ```
 
-The trap's formula is `csiLoopBody` (`ClassNock.lean`), its core is `loopLC`: `[battery counter st top may order
+The trap's formula is `csiLoopBody` (`ClassNock.lean`), its core is `loopLC`: `[battery counter st top order
 final member done kids map-local F [scc long-ska jets-hot cache] outC]`.
 
 * **`loop_run`**: one turn of the loop on its core, for any battery `lb`, as an equation of `Option Noun`: the
@@ -30,9 +30,9 @@ final member done kids map-local F [scc long-ska jets-hot cache] outC]`.
 * The roll's product always has the shape `[_ _ _]` (`rollB_sw_shape`): `ClassN.swK` returns nothing on any other
   noun, while the Nock's branch of `final` does not read `m.res`, `c.res`.
 * **`classNF`**: the six functions with the four of the fixed point REAL: `may := mayG` of the gate `member`,
-  `top := csiTopF` on the map, `sw := swG`, `loop :=` the Nock of the trap on its core, at a DFS order `ord`
+  `sw := swG`, `loop :=` the Nock of the trap on its core, at a DFS order `ord`
   given as a list of bells (that the DFS of the Nock returns the list of the model is `csiOrder_run`, `OrderNock.lean`).
-* **`classNF_loop`** = `ClassLaws.loop` and **`classNF_top`** = `ClassLaws.top` of the pill's formula.
+* **`classNF_loop`** = `ClassLaws.loop` of the pill's formula.
 -/
 
 set_option linter.unusedSectionVars false
@@ -109,11 +109,11 @@ theorem rollB_sw_shape {outC : Noun} (hl2 : slot? 65535 outC = some layer2) (mb 
 noncomputable section PrintParts
 
 /-- The part at axis 144115188071641021 of `formula3` (106 cells), kept whole. -/
-noncomputable def csiPrintTrap : Noun := (slot? 144115188071641021 formula3).getD (A 0)
+def csiPrintTrap : Noun := (slot? 144115188071641021 formula3).getD (A 0)
 
 /-- The part at axis 35184372087802 of `formula3`. -/
 def csiPrintL : Noun :=
-  (C (A 8) (C (C (A 0) (A 16777214)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) csiPrintTrap) (C (A 0) (A 1))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 0) (A 8388606)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) csiPrintTrap) (C (A 0) (A 1))))))) (C (A 0) (A 2))))))))
 
 
 end PrintParts
@@ -129,30 +129,30 @@ def sameArm : Noun := C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 0) (A 6))) (C
 
 /-! ## One turn of the loop -/
 
-/-- **The core of the sweep loop**: `[battery counter st top may order final member done kids map-local F [scc
+/-- **The core of the sweep loop**: `[battery counter st top order final member done kids map-local F [scc
 long-ska jets-hot cache] outC]`. -/
-def loopLC (lb cnt stN topN mayN ordN finN memN dnN kdN mlN F scN lsN jhN caN outC : Noun) : Noun :=
-  (C lb (C cnt (C stN (C topN (C mayN (C ordN (C finN (C memN (C dnN (C kdN (C mlN (C F (C (C scN (C lsN (C jhN caN))) outC)))))))))))))
+def loopLC (lb cnt stN topN ordN finN memN dnN kdN mlN F scN lsN jhN caN outC : Noun) : Noun :=
+  (C lb (C cnt (C stN (C topN (C ordN (C finN (C memN (C dnN (C kdN (C mlN (C F (C (C scN (C lsN (C jhN caN))) outC))))))))))))
 
 /-- Behind the roll of a sweep, on its product `[[any st] m c]`: the turn again, or `final`. -/
 def loopK (again : Noun → Noun → Noun → Option Noun) (fin : Option Noun) : Noun → Option Noun
   | Noun.cell (Noun.cell any st) (Noun.cell m c) => cond3 any (again st m c) fin
   | _ => none
 
-/-- **One turn of the sweep loop on its core** (Hoon 3816 to 3849), for any battery of the trap. -/
+/-- **One turn of the sweep loop on its core** (Hoon 4398 to 4431), for any battery of the trap. -/
 theorem loop_run {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some layer2)
     (hbb : nock outC csiBellF = some bb)
     (hpr : slot? 1022 outC = some (C printBat (C ps pc))) (hK : slot? 127 pc = some K)
     (hsm : slot? 97710 K = some sameArm)
     (sc : FinMap Bell Unit) (ord : List Bell) (k : Nat)
-    (lb stN topN mayN fsam mb mu dn kd mN F rs lsN jhN cN : Noun) :
-    nock (loopLC lb (A k) stN topN mayN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) dn kd mN F (FinMap.setNoun sc) lsN jhN cN outC) csiLoopBody =
+    (lb stN topN fsam mb mu dn kd mN F rs lsN jhN cN : Noun) :
+    nock (loopLC lb (A k) stN topN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) dn kd mN F (FinMap.setNoun sc) lsN jhN cN outC) csiLoopBody =
       (rollB (swG mb (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC) kd topN outC) ord (C stN (C mN cN))).bind
-        (loopK (fun st m c => nock (loopLC lb (A (k + 1)) (C (A 1) st) topN mayN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) dn kd m F (FinMap.setNoun sc) lsN jhN c outC) lb)
+        (loopK (fun st m c => nock (loopLC lb (A (k + 1)) (C (A 1) st) topN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) dn kd m F (FinMap.setNoun sc) lsN jhN c outC) lb)
           ((rollB (finG mb (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC) (A 0)) (tapKeys sc) (C mN cN)).bind finKG)) := by
-  have hroll := roll_gate_M layer2 csiSwGate bb (C stN (C mN cN)) (loopLC lb (A k) stN topN mayN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) dn kd mN F (FinMap.setNoun sc) lsN jhN cN outC)
+  have hroll := roll_gate_M layer2 csiSwGate bb (C stN (C mN cN)) (loopLC lb (A k) stN topN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) dn kd mN F (FinMap.setNoun sc) lsN jhN cN outC)
     (fun x acc => swG mb (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC) kd topN outC acc x) (ord.map Bell.toNoun)
-    (fun x _ acc => swGate_run hl2 csiSwGate lb (A k) stN topN mayN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) mb mu
+    (fun x _ acc => swGate_run hl2 csiSwGate lb (A k) stN topN (listN (ord.map Bell.toNoun)) (C csiFinBody (C fsam (C (C mb (C mu (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC))) (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC)))) mb mu
       (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC) dn kd mN F (C (FinMap.setNoun sc) (C lsN (C jhN cN))) x acc)
   have hfold : ((ord.map Bell.toNoun).foldlM (fun acc x => swG mb (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC) kd topN outC acc x) (C stN (C mN cN))) =
       rollB (swG mb (memCtxN dn kd F (C (FinMap.setNoun sc) rs) outC) kd topN outC) ord (C stN (C mN cN)) := by
@@ -182,39 +182,34 @@ theorem loop_run {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some layer2)
 
 /-! ## The instance with the fixed point's functions -/
 
-/-- The tail of the subject of `top` with only what `top` reads: the outer context (the library). -/
-def topR (outC : Noun) : Noun :=
-  (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) outC))))))))
-
 /-- **The six functions at the compile of the class `sc` from the cache `c`, with the DFS order `ord`**: the
 final pass as in `classNX`; the `%may` gate and the gate of a sweep from the gate `member` on its context of the
-entry; `top` the pill's formula on the map; the loop the pill's trap on its core. -/
-noncomputable def classNF (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN jhN outC : Noun)
+entry; the loop the pill's trap on its core. -/
+noncomputable def classNF (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN heldN jhN outC : Noun)
     (c : CacheX) (ord : List Bell) : ClassN :=
-  classNP (memCtxP L T sc formula3 codeN jetsN jhN outC c)
-    (mayG csiMemBody (memCtxP L T sc formula3 codeN jetsN jhN outC c))
-    (fun mN => nock (C mN (topR outC)) csiTopF)
-    (fun _ topN => swG csiMemBody (memCtxP L T sc formula3 codeN jetsN jhN outC c) (jugN (kidsJ L sc)) topN outC)
-    (fun mayN topN stN mN cN k => nock (loopLC csiLoopBody (A k) stN topN mayN (listN (ord.map Bell.toNoun)) (C csiFinBody (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (C (C csiMemBody (C csiMemBunt (memCtxP L T sc formula3 codeN jetsN jhN outC c))) (memCtxP L T sc formula3 codeN jetsN jhN outC c)))) (C csiMemBody (C csiMemBunt (memCtxP L T sc formula3 codeN jetsN jhN outC c))) (flag (Drv.alone T (tapKeys sc))) (jugN (kidsJ L sc)) mN formula3 (FinMap.setNoun sc) (C codeN (C jetsN (callsNoun L))) jhN cN outC) csiLoopBody)
+  classNP (memCtxP L T sc formula3 codeN jetsN heldN jhN outC c)
+    (mayG csiMemBody (memCtxP L T sc formula3 codeN jetsN heldN jhN outC c) outC)
+    (fun topN => swG csiMemBody (memCtxP L T sc formula3 codeN jetsN heldN jhN outC c) (jugN (kidsJ L sc)) topN outC)
+    (fun topN stN mN cN k => nock (loopLC csiLoopBody (A k) stN topN (listN (ord.map Bell.toNoun)) (C csiFinBody (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))) (C (C csiMemBody (C csiMemBunt (memCtxP L T sc formula3 codeN jetsN heldN jhN outC c))) (memCtxP L T sc formula3 codeN jetsN heldN jhN outC c)))) (C csiMemBody (C csiMemBunt (memCtxP L T sc formula3 codeN jetsN heldN jhN outC c))) (flag (Drv.alone T (tapKeys sc))) (jugN (kidsJ L sc)) mN formula3 (FinMap.setNoun sc) (C codeN (C jetsN (C (callsNoun L) heldN))) jhN cN outC) csiLoopBody)
 
 theorem cond3_ite (t : Noun) (y n : Option Noun) :
     cond3 t y n = if t = A 0 then y else if t = A 1 then n else none := by
   rcases t with (_ | _ | k) | ⟨a, b⟩ <;> simp [cond3]
 
-/-- **`ClassLaws.loop` of the pill** (Hoon 3816 to 3849): one turn of the loop is the roll of the gate of a sweep
+/-- **`ClassLaws.loop` of the pill** (Hoon 4398 to 4431): one turn of the loop is the roll of the gate of a sweep
 over the order, then `swK`. -/
 theorem classNF_loop {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some layer2)
     (hbb : nock outC csiBellF = some bb)
     (hpr : slot? 1022 outC = some (C printBat (C ps pc))) (hK : slot? 127 pc = some K)
     (hsm : slot? 97710 K = some sameArm)
-    (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN jhN : Noun) (c : CacheX)
-    (ord : List Bell) (mayN topN stN mN cN : Noun) (k : Nat) :
-    (classNF L T sc codeN jetsN jhN outC c ord).loop mayN topN stN mN cN k =
-      (rollB ((classNF L T sc codeN jetsN jhN outC c ord).sw mayN topN) ord (C stN (C mN cN))).bind
-        ((classNF L T sc codeN jetsN jhN outC c ord).swK (tapKeys sc) mayN topN mN cN k) := by
-  have h := loop_run hl2 hbb hpr hK hsm sc ord k csiLoopBody stN topN mayN (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) csiMemBody csiMemBunt
+    (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN heldN jhN : Noun) (c : CacheX)
+    (ord : List Bell) (topN stN mN cN : Noun) (k : Nat) :
+    (classNF L T sc codeN jetsN heldN jhN outC c ord).loop topN stN mN cN k =
+      (rollB ((classNF L T sc codeN jetsN heldN jhN outC c ord).sw topN) ord (C stN (C mN cN))).bind
+        ((classNF L T sc codeN jetsN heldN jhN outC c ord).swK (tapKeys sc) topN mN cN k) := by
+  have h := loop_run hl2 hbb hpr hK hsm sc ord k csiLoopBody stN topN (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))))) csiMemBody csiMemBunt
     (flag (Drv.alone T (tapKeys sc))) (jugN (kidsJ L sc)) mN formula3
-    (C (C codeN (C jetsN (callsNoun L))) (C jhN (Frame.cacheNoun c))) (C codeN (C jetsN (callsNoun L))) jhN cN
+    (C (C codeN (C jetsN (C (callsNoun L) heldN))) (C jhN (Frame.cacheNoun c))) (C codeN (C jetsN (C (callsNoun L) heldN))) jhN cN
   refine h.trans (congrArg (Option.bind _) (funext fun p => ?_))
   rcases p with n | ⟨n | ⟨any, st⟩, n | ⟨m, c'⟩⟩
   · rfl
@@ -224,14 +219,6 @@ theorem classNF_loop {outC bb ps pc K : Noun} (hl2 : slot? 65535 outC = some lay
   · show cond3 any _ _ = _
     rw [cond3_ite]
     rfl
-
-/-- **`ClassLaws.top` of the pill** (Hoon 3808): the needs of the entries. -/
-theorem classNF_top {outC : Noun} (hl2 : slot? 65535 outC = some layer2)
-    (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN jhN : Noun) (c : CacheX)
-    (ord : List Bell) (m : FinMap Bell (Straight TM)) : ∃ tm : FinMap Bell NeedOrd,
-    (∀ a, Treap.get tm a = (Treap.get m a).map (·.need)) ∧
-    (classNF L T sc codeN jetsN jhN outC c ord).top (mapN m) = some (FinMap.toNoun NeedOrd.toNoun tm) :=
-  ⟨needsOf m, needsOf_get m, csiTop_run m (topR outC) (by simp [topR, nock_exec, hl2])⟩
 
 /-! ## At the pill's core -/
 
@@ -250,12 +237,12 @@ theorem compileSccContext_printK : slot? 127 drvPrintCtx = some drvSameCore := b
 theorem compileSccContext_same : slot? 97710 drvSameCore = some sameArm := by kernel_rfl
 
 /-- **`ClassLaws.loop` at the pill's core**: no hypothesis about the Nock is left. -/
-theorem classNF_loop_compileSccContext (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN jhN : Noun)
-    (c : CacheX) (ord : List Bell) (mayN topN stN mN cN : Noun) (k : Nat) :
-    (classNF L T sc codeN jetsN jhN compileSccContext c ord).loop mayN topN stN mN cN k =
-      (rollB ((classNF L T sc codeN jetsN jhN compileSccContext c ord).sw mayN topN) ord (C stN (C mN cN))).bind
-        ((classNF L T sc codeN jetsN jhN compileSccContext c ord).swK (tapKeys sc) mayN topN mN cN k) :=
-  classNF_loop compileSccContext_layer2 csiBell_compileSccContext compileSccContext_print compileSccContext_printK compileSccContext_same L T sc codeN jetsN jhN c ord mayN topN stN mN
+theorem classNF_loop_compileSccContext (L : LongB FinMap) (T : Drv.Tab) (sc : FinMap Bell Unit) (codeN jetsN heldN jhN : Noun)
+    (c : CacheX) (ord : List Bell) (topN stN mN cN : Noun) (k : Nat) :
+    (classNF L T sc codeN jetsN heldN jhN compileSccContext c ord).loop topN stN mN cN k =
+      (rollB ((classNF L T sc codeN jetsN heldN jhN compileSccContext c ord).sw topN) ord (C stN (C mN cN))).bind
+        ((classNF L T sc codeN jetsN heldN jhN compileSccContext c ord).swK (tapKeys sc) topN mN cN k) :=
+  classNF_loop compileSccContext_layer2 csiBell_compileSccContext compileSccContext_print compileSccContext_printK compileSccContext_same L T sc codeN jetsN heldN jhN c ord topN stN mN
     cN k
 
 end Formalization.Link

@@ -1,4 +1,5 @@
 import proofs.Link.State.DireClosed
+import proofs.Link.State.RetsReader
 
 /-!
 # The invariant of the final theorem on cores
@@ -7,6 +8,8 @@ import proofs.Link.State.DireClosed
   under the name that `proofs/Top/Full.lean` uses.  No clause speaks of `call.cole` or of the registrations: that
   `call.cole` holds rings and that the keys of `core.jets` are paths is said by the types of the model's state.
 * `coreInvariant_start`: the pill's `cor` has it.
+* `retsIn_core`: at a core with it, `rets.cache` is what a reader of the state's `rets.cache` gives (`RetsIn`, the
+  last part of `Assembly.PokeModel`).
 * **`direLaws_PR`**: `DireLaws (pkFr bridge pillPoke) CoreInvariant HasCode`, the laws that `Assembly.PokeModel` asks of an invariant
   of cores, from `kp_poke`, `kp_fast`, `dire_answered`, `good_of_poke`, `hasCode_kept` (`DireClosed.lean`).
 
@@ -46,6 +49,15 @@ theorem coreInvariant_start : CoreInvariant cor :=
   ⟨emptyN (), bridge_hd0,
     ⟨invGL_emptyN pillArms libP (modelEnv pillSoftSpot) pillFold pillFrozen _ (), invQM_emptyN _ _ libP ()⟩,
     cacheBells_empty ()⟩
+
+/-- **`RetsIn` at every core with `CoreInvariant`**, for a reader of the state that gives the entries of
+`rets.cache`: the core is the noun of the state that it reads as. -/
+theorem retsIn_core {rd : SX → RetsOf} (hrd : ∀ st b, rd st b = Treap.get st.cache.rest.rets b) :
+    ∀ cr, CorIn cr → CoreInvariant cr → RetsIn (retsFr bridge rd) cr := by
+  intro cr hc hI
+  obtain ⟨st, hd, -⟩ := hI
+  obtain ⟨-, b2, b6, lib, pend, -, e⟩ := shape_of_decX hd
+  exact retsIn_coreNoun hc e fun b => by rw [retsFr_eq bridge rd hd, hrd]
 
 /-- **THE LAWS OF THE ONE-WAY `%dire` AT THE PILL**, for the invariant `CoreInvariant`. -/
 theorem direLaws_PR (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGivesOptimizerInput) (hSC : ReturnedCallsReached) :

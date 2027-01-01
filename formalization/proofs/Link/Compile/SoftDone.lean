@@ -17,9 +17,9 @@ namespace Link
 
 open Nock SkaModel SkaModel.Comp Compiler
 
-instance keepsDrop_softEmit (o : Nat) (s : SoftCall) :
-    KeepsDrop (softEmit o s : CM (TreapMap Hoon.mugF) Unit) :=
-  ⟨fun g r h => (SkaModel.RunSpec.softEmit_keeps (Map := TreapMap Hoon.mugF) o s g r.1 r.2 h).2⟩
+instance keepsDrop_softEmit (mine : Rets) (o : Nat) (s : SoftCall) :
+    KeepsDrop (softEmit mine o s : CM (TreapMap Hoon.mugF) Unit) :=
+  ⟨fun g r h => (SkaModel.RunSpec.softEmit_keeps (Map := TreapMap Hoon.mugF) mine o s g r.1 r.2 h).2⟩
 
 end Link
 end Formalization

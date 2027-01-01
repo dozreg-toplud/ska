@@ -24,9 +24,9 @@ variable {ans : CallAns}
 /-! ## 5. (RUN) -/
 
 /-- **(FOL)** at the subject `x`: at every direct call of `nm` that a run from `x` meets, a formula part that is
-`+safe-fol-fol` returns.  The code of a direct call does not run such a formula part (Hoon line 4186: the product is
+`+safe-fol-fol` returns.  The code of a direct call does not run such a formula part (Hoon line 4787: the product is
 not used, the formula is the bell's), and the plain interpreter runs it, so (RUN) needs that it does not crash.  The
-Hoon says why it does not at line 1093: "Nomm 0 is safe for fol-fol, since all executable code is required to be
+Hoon says why it does not at line 1096: "Nomm 0 is safe for fol-fol, since all executable code is required to be
 present in the subject".  The guard `+safe-fol-fol` stays: a formula part that is not safe is run by the code too.
 
 The walk is the walk of the plain interpreter: every part of a nomm is run on the subject of the nomm, but the
@@ -68,20 +68,21 @@ def runModel (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm
 /-- **(RUN)**, with the riders `rs`: on the left their sure parts are fetched at `then.nex`, on the right at the
 target of the goal.  The need handed back is met in the form `f`, the goal's need in the form `f'`. -/
 def eqRUNA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS)
-    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
+    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (mine : Rets := Rets.one) : Eqn :=
   RunNex (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
   match nommA libT gul ans fuel w.trace subj nm with
-  | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs
+  | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs (mine := mine)
   | r => r
 
 /-- `eqRUNA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `eqRUNA`). -/
 def eqRUN (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS)
-    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=
+    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0)
+    (mine : Rets := Rets.one) : Eqn :=
   RunNex (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
   match nommF libT gul code fuel w.trace subj nm with
-  | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs
+  | some (Tone.zero v) => K (gul := gul) w s0 goal v f' rs (mine := mine)
   | r => r
 
 end Formalization.SkaModel.RunSpec

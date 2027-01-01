@@ -28,6 +28,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## Steps that make no block and keep every terminator -/
 
 theorem FinS.softEnd (l : Nat) : FinS (softEnd l : CMS TM Unit) :=
@@ -46,13 +48,6 @@ theorem FinS.softSaneGot (l : Nat) (sur : Sure LS) : FinS (softSaneGot l sur : C
       split at h
       · cases h; rfl
       · cases h
-
-theorem FinS.softHead (o : Nat) : FinS (softHead o : CMS TM Nat) :=
-  FinS.of_same fun s a s' h => by
-    have h' : (HoonMap.get s.soft o).map (fun c => (c.head, s)) = some (a, s') := h
-    cases h1 : HoonMap.get s.soft o with
-    | none => rw [h1] at h'; cases h'
-    | some c => rw [h1] at h'; cases h'; rfl
 
 theorem finC_oo : FinC (oo : CM TM Nat) := fun g a g' h => by
   have h' : some (g.bo, ({ g with bo := g.bo + 1 } : Gen TM)) = some (a, g') := h
@@ -203,13 +198,91 @@ theorem simpleNextL_retH (goal : CGoalL LS) (g : Gen TM) (hgb : GoalB g goal) (h
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans k2,
       Or.inr ⟨g.re, rfl, by omega, Nat.le_refl _, hb, hbo', hh⟩⟩
 
+/-- `+done-next` with the head clause: the new block is no target. -/
+theorem doneNext_retH (ret : Rets) (g : Gen TM) (ht : TermOK g) :
+    Ret (doneNext ret : CM TM (NextL LS)) g (fun nex g' => (KeepsR g g' ∧
+      ∃ ned, nex = ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 g.bo⟩ ∧ NoPNN ned ∧ (flattenNeed ned).Nodup ∧
+        (∀ r ∈ flattenNeed ned, g.re ≤ r ∧ r < g'.re) ∧ Blk g' g.bo ∧ g'.bo = g.bo + 1) ∧
+      ¬ Tgt g'.blocks g.bo) := by
+  cases ret with
+  | one =>
+    refine Ret.bind (re_retR g) fun r g1 h1 => ?_
+    obtain ⟨rfl, rfl⟩ := h1
+    refine Ret.bind (emit_retH _ _ (FinB.leaf rfl rfl) ht) fun o g2 h2 => ?_
+    obtain ⟨⟨k2, ho, hb, hre, hbo⟩, hh⟩ := h2
+    have ho' : o = g.bo := ho
+    subst ho'
+    have hre' : g2.re = g.re + 1 := hre
+    have hbo' : g2.bo = g.bo + 1 := hbo
+    refine Ret.pure ⟨⟨(OnlyRe.step g).keepsR.trans k2, Need.this g.re, rfl, trivial, by simp [flattenNeed],
+      fun r hr => ?_, hb, hbo'⟩, hh⟩
+    have : r = g.re := by simpa [flattenNeed] using hr
+    omega
+  | pair p q =>
+    have hN : Ret (retsNeed (Rets.pair p q) : CM TM Need) g (fun ned g1 =>
+        ned = partsNeed (Rets.pair p q) g.re ∧ g1 = { g with re := g.re + (Rets.pair p q).size }) :=
+      ⟨_, _, retsNeed_eq (Rets.pair p q) g, rfl, rfl⟩
+    refine Ret.bind hN fun ned g1 h1 => ?_
+    obtain ⟨rfl, rfl⟩ := h1
+    have hne : flattenNeed (partsNeed (Rets.pair p q) g.re) ≠ [] := by
+      intro h
+      have hl := congrArg List.length h
+      rw [partsNeed_regs, List.length_range'] at hl
+      have := rets_size_pos (Rets.pair p q)
+      simp at hl
+      omega
+    show Ret (if flattenNeed (partsNeed (Rets.pair p q) g.re) = [] then _ else _) _ _
+    rw [ite_eq_right hne]
+    refine Ret.bind (emit_retH _ _ (FinB.leaf rfl rfl) ht) fun o g2 h2 => ?_
+    obtain ⟨⟨k2, ho, hb, hre, hbo⟩, hh⟩ := h2
+    have ho' : o = g.bo := ho
+    subst ho'
+    have hre' : g2.re = g.re + (Rets.pair p q).size := hre
+    have hbo' : g2.bo = g.bo + 1 := hbo
+    have k1 : KeepsR g { g with re := g.re + (Rets.pair p q).size } :=
+      (show OnlyRe g { g with re := g.re + (Rets.pair p q).size } from ⟨_, Nat.le_add_right _ _, rfl⟩).keepsR
+    refine Ret.pure ⟨⟨k1.trans k2, partsNeed (Rets.pair p q) g.re, rfl, partsNeed_norm _ _, ?_, fun r hr => ?_, hb,
+      hbo'⟩, hh⟩
+    · rw [partsNeed_regs]; exact List.nodup_range'
+    · have := partsNeed_mem hr
+      omega
+
+/-- `+simple-next` of a function that returns in the shape `mine`, with the head clause: the goal's own need and
+jump from the same state, or a need of new registers and a new block that is no target. -/
+theorem simpleNextM_retH (mine : Rets) (goal : CGoalL LS) (g : Gen TM) (hgb : GoalB g goal) (ht : TermOK g) :
+    Ret (simpleNextM mine goal : CM TM (NextL LS)) g (fun nex g' => KeepsR g g' ∧
+      ((∃ laz th, goal = CGoalL.next laz th ∧ nex = ⟨laz, th⟩ ∧ g' = g) ∨
+        ∃ ned, nex = ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 g.bo⟩ ∧ NoPNN ned ∧ (flattenNeed ned).Nodup ∧
+          (∀ r ∈ flattenNeed ned, g.re ≤ r ∧ r < g'.re) ∧ Blk g' g.bo ∧ g'.bo = g.bo + 1 ∧
+          ¬ Tgt g'.blocks g.bo)) := by
+  have old : Ret (simpleNextL goal : CM TM (NextL LS)) g (fun nex g' => KeepsR g g' ∧
+      ((∃ laz th, goal = CGoalL.next laz th ∧ nex = ⟨laz, th⟩ ∧ g' = g) ∨
+        ∃ ned, nex = ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 g.bo⟩ ∧ NoPNN ned ∧ (flattenNeed ned).Nodup ∧
+          (∀ r ∈ flattenNeed ned, g.re ≤ r ∧ r < g'.re) ∧ Blk g' g.bo ∧ g'.bo = g.bo + 1 ∧
+          ¬ Tgt g'.blocks g.bo)) :=
+    (simpleNextL_retH goal g hgb ht).mono fun nex g' h => ⟨h.1, h.2.imp id fun ⟨r, e, hr, hge, hb, hbo, hh⟩ =>
+      ⟨Need.this r, e, trivial, by simp [flattenNeed], fun x hx => by
+        have : x = r := by simpa [flattenNeed] using hx
+        omega, hb, hbo, hh⟩⟩
+  cases mine with
+  | one => exact old
+  | pair p q =>
+    cases goal with
+    | done =>
+      exact (doneNext_retH (Rets.pair p q) g ht).mono fun nex g' h =>
+        ⟨h.1.1, Or.inr (h.1.2.elim fun ned hn => ⟨ned, hn.1, hn.2.1, hn.2.2.1, hn.2.2.2.1, hn.2.2.2.2.1,
+          hn.2.2.2.2.2, h.2⟩)⟩
+    | next laz th => exact old
+    | pick z o => exact old
+
 /-- `[%1 k]` toward a goal with no need, with the head clause: one of the two jumps of the goal `%pick` with the
 state as it was, or a new block that is no target. -/
 theorem runLCX_n1_thH (env : CallEnv)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
       Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
-    (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) (ht : TermOK g) :
+    (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th, goal ≠ CGoalL.next laz th)
+    (hm : hintMine env hint = Rets.one) (ht : TermOK g) :
     Ret (runLCX env call hint (Nomm.n1 k) goal region) g
       (fun r g' => (KeepsR g g' ∧ r.laz = ofSure Sure.bunt ∧
         (ThNew g g' r.th ∨ ∃ z o, goal = CGoalL.pick z o ∧ (r.th = z ∨ r.th = o))) ∧
@@ -218,6 +291,7 @@ theorem runLCX_n1_thH (env : CallEnv)
   simp only [runLCX]
   cases goal with
   | done =>
+    simp only [hm]
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
     refine Ret.bind (emit_retH _ _ (FinB.leaf rfl rfl) ht) fun o g2 h2 => ?_
@@ -238,9 +312,9 @@ theorem runLCX_n1_thH (env : CallEnv)
   | next laz th => exact absurd rfl (hg laz th)
 
 /-- **`[%0 ax]`** with (ENT), at every axis. -/
-theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (ax : Nat) :
-    StepKeepsE env snd R (Nomm.n0 ax) := by
-  intro _ goal region s hf h0
+theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mine : Rets) (lay : Nomm → Lay → Option Lay)
+    (R : RunFn) (ax : Nat) : StepKeepsE env snd mine lay R (Nomm.n0 ax) := by
+  intro _ goal region s hf h0 _
   have hgb : GoalB s.g goal := h0.goalB
   have ht : TermOK s.g := hf.term
   simp only [stepS]
@@ -251,14 +325,14 @@ theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
     exact ⟨RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
       (by rw [hl]; exact lazRegs_bunt) (hth.ok hf kl),
       EntG.new (by rw [hth.1]; exact Nat.le_refl _) (by rw [hth.1]; exact hh)⟩
-  · refine Ret.bind (Ret.liftS (simpleNextL_retH goal s.g hgb ht)) fun nex s1 h => ?_
+  · refine Ret.bind (Ret.liftS (simpleNextM_retH mine goal s.g hgb ht)) fun nex s1 h => ?_
     obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     have hf1 : Fresh s1 := hf.keepM kl.keepsM
     have facts : (∀ e ∈ nex.laz.ents, e ∈ goalEnts goal) ∧
         (∀ x ∈ lazRegs nex.laz, s.g.re ≤ x ∨ x ∈ goalRegs goal) ∧ GoalOK s1 nex.laz ∧ ThOK s1 nex.th ∧
         EntG s goal nex s1 := by
-      rcases hc with ⟨laz, th, rfl, rfl, eg⟩ | ⟨r, rfl, hr, hge, hb, hbo, hh⟩
+      rcases hc with ⟨laz, th, rfl, rfl, eg⟩ | ⟨ned, rfl, hp, hn, hr, hb, hbo, hh⟩
       · have es : s1 = s := by
           cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
         rw [es]
@@ -266,12 +340,11 @@ theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
         rcases hyp with lo | hn
         · exact Nat.not_lt.2 lo (tgt_lt ht hT)
         · exact hn hT
-      · refine ⟨fun e he => (by cases he), fun x hx => ?_, GoalOK.reg hr, ThOK.fresh hf kl hb (by omega),
-          EntG.new (Nat.le_refl _) hh⟩
-        have hx' : x ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hx
-        rw [lazRegs_reg] at hx'
-        have hxr : x = r := by simpa using hx'
-        exact Or.inl (by omega)
+      · refine ⟨fun e he => (by cases he), fun x hx => ?_, GoalOK.ned hp hn (fun r h => (hr r h).2),
+          ThOK.fresh hf kl hb (by omega), EntG.new (Nat.le_refl _) hh⟩
+        have hx' : x ∈ lazRegs (ofSure ⟨ned, HoonSet.empty⟩ : Lazy LS) := hx
+        rw [lazRegs_ned] at hx'
+        exact Or.inl (hr x hx').1
     obtain ⟨hsub, hreg1, hg1, ht1, ent1⟩ := facts
     split
     · exact Ret.pure ⟨⟨kl.keepsM.keepsF, hf1, hg1, fun l p hp => Or.inl (by rw [hsofp]; exact hp),
@@ -295,9 +368,9 @@ theorem runKeepsE_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
       · exact Or.inl (Nat.le_trans k1.keep.bo (horig e'' he'' hsome))
 
 /-- **`[%1 k]`** with (ENT). -/
-theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (k : Noun) :
-    StepKeepsE env snd R (Nomm.n1 k) := by
-  intro _ goal region s hf h0
+theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mine : Rets) (lay : Nomm → Lay → Option Lay)
+    (R : RunFn) (k : Noun) : StepKeepsE env snd mine lay R (Nomm.n1 k) := by
+  intro _ goal region s hf h0 _
   have ht : TermOK s.g := hf.term
   simp only [stepS]
   cases goal with
@@ -318,21 +391,45 @@ theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
         have h3 := h0.2.old
         omega
   | done =>
-    refine (Ret.liftS (runLCX_n1_thH env _ _ region k CGoalL.done s.g (fun _ _ e => by cases e) ht)).mono
-      fun r s' h => ?_
-    obtain ⟨⟨⟨kR, hl, hth⟩, hE⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
-    refine ⟨RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
-      (by rw [hl]; exact lazRegs_bunt) ?_, ?_⟩
-    · rcases hth with hn | ⟨z, o, eg, _⟩
-      · exact hn.ok hf kl
-      · cases eg
-    · rcases hE with ⟨z, o, eg, _⟩ | ⟨e1, e2⟩
-      · cases eg
-      · exact EntG.new (by rw [e1]; exact Nat.le_refl _) (by rw [e1]; exact e2)
+    cases mine with
+    | one =>
+      refine (Ret.liftS (runLCX_n1_thH env _ _ region k CGoalL.done s.g (fun _ _ e => by cases e) rfl ht)).mono
+        fun r s' h => ?_
+      obtain ⟨⟨⟨kR, hl, hth⟩, hE⟩, hsoft, hsofp⟩ := h
+      have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
+      refine ⟨RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
+        (by rw [hl]; exact lazRegs_bunt) ?_, ?_⟩
+      · rcases hth with hn | ⟨z, o, eg, _⟩
+        · exact hn.ok hf kl
+        · cases eg
+      · rcases hE with ⟨z, o, eg, _⟩ | ⟨e1, e2⟩
+        · cases eg
+        · exact EntG.new (by rw [e1]; exact Nat.le_refl _) (by rw [e1]; exact e2)
+    | pair a b =>
+      -- `+done-next`, then the constant against the need of the parts: the block of `+mede` is new and no target
+      refine Ret.bind (Ret.liftS (doneNext_retT (Rets.pair a b) s.g)) fun nex s1 h => ?_
+      obtain ⟨⟨k1, ned, rfl, hp, hn, hr, hb, hbo⟩, hsoft, hsofp⟩ := h
+      have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
+      have hf1 : Fresh s1 := hf.keepM kl.keepsM
+      have hbo' : s1.g.bo = s.g.bo + 1 := hbo
+      have hg1 : GoalOK s1 (ofSure ⟨ned, HoonSet.empty⟩) := GoalOK.ned hp hn (fun r h => (hr r h).2)
+      have ht1 : ThOK s1 (jmp0 s.g.bo) := ThOK.fresh hf kl hb (by omega)
+      refine Ret.bind ((medeLS_sharp hg1.look hg1.regs (hf1 _ (Nat.le_refl _)).1 hg1.ents (jmp0 s.g.bo) k
+        ht1.hop).of_law fun _ _ e => medeLS_tgt e) fun o s' h' => ?_
+      obtain ⟨⟨km, rfl, hsame, hb', hlt⟩, hT⟩ := h'
+      refine Ret.pure ⟨⟨kl.keepsM.keepsF.trans km.keepsF, hf1.keepM km, GoalOK.bunt s', fun l p hp' => ?_,
+        fun e' he' _ => (by cases he'), fun e' he' => (by cases he'),
+        fun x hx => (by rw [lazRegs_bunt] at hx; cases hx),
+        ⟨rfl, hb', km.none (hf1 _ (Nat.le_refl _)).1, hlt⟩⟩,
+        EntG.new (by show s.g.bo ≤ s1.g.bo; omega) fun hx => ?_⟩
+      · exact Or.inl (by rw [hsame l (fun e he _ => by cases he), hsofp]; exact hp')
+      · rcases hT _ hx with h1 | h1
+        · exact Nat.lt_irrefl _ (tgt_lt hf1.term h1)
+        · have h2 : s1.g.bo = s.g.bo := h1
+          omega
   | pick z o =>
     refine (Ret.liftS (runLCX_n1_thH env _ _ region k (CGoalL.pick z o) s.g
-      (fun _ _ e => by cases e) ht)).mono fun r s' h => ?_
+      (fun _ _ e => by cases e) rfl ht)).mono fun r s' h => ?_
     obtain ⟨⟨⟨kR, hl, hth⟩, hE⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     refine ⟨RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
@@ -360,19 +457,21 @@ theorem runKeepsE_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunF
 run of mono `|`.  A case that ends with `+copy` asks the statement without (ENT) of its sub-runs (`runKeeps_of`),
 a case that ends with a sub-run asks (ENT) of that one. -/
 theorem runKeepsE_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd) :
-    ∀ nm : Nomm, Called env nm → Axis10 nm → RunKeepsE env (runLCS2 env snd) nm
+    ∀ nm : Nomm, Called env nm → Axis10 nm → RunKeepsE env env.mine (runLCS2 env snd) nm
   | Nomm.cons p q, c, x =>
       StepKeepsE.run (runKeepsE_cons (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
-  | Nomm.n0 ax, _, _ => StepKeepsE.run (runKeepsE_n0 env snd _ ax)
-  | Nomm.n1 k, _, _ => StepKeepsE.run (runKeepsE_n1 env snd _ k)
+  | Nomm.n0 ax, _, _ => StepKeepsE.run (runKeepsE_n0 env snd _ _ _ ax)
+  | Nomm.n1 k, _, _ => StepKeepsE.run (runKeepsE_n1 env snd _ _ _ k)
   | Nomm.n2 p q info, c, x =>
-      StepKeepsE.run (runKeepsE_n2 hs hso c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2))
+      StepKeepsE.run (runKeepsE_n2 hs hso c.1.1 c.1.2 (runKeeps_of hs hso p c.2.1 x.1)
+        (runKeeps_of hs hso q c.2.2 x.2))
   | Nomm.n3 p, c, x => StepKeepsE.run (runKeepsE_n3 (runKeepsE_of hs hso p c x))
   | Nomm.n4 p, c, x => StepKeepsE.run (runKeepsE_n4 (runKeepsE_of hs hso p c x))
   | Nomm.n5 p q, c, x =>
       StepKeepsE.run (runKeepsE_n5 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
   | Nomm.n6 p q r, c, x =>
-      StepKeepsE.run (runKeepsE_n6 (lerfOK x.2.1 x.2.2) (runKeeps_of hs hso p c.1 x.1)
+      StepKeepsE.run (runKeepsE_n6 (lerfOK (layOfR_called q Lay.p x.2.1 c.2.1) (layOfR_called r Lay.p x.2.2 c.2.2))
+        (runKeeps_of hs hso p c.1 x.1)
         (runKeeps_of hs hso q c.2.1 x.2.1) (runKeeps_of hs hso r c.2.2 x.2.2))
   | Nomm.n7 p q, c, x =>
       StepKeepsE.run (runKeepsE_n7 (runKeepsE_of hs hso p c.1 x.1) (runKeepsE_of hs hso q c.2 x.2))
@@ -392,6 +491,7 @@ theorem entryRun {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK s
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) : EntryRun env snd nm := by
   intro nex s1 hrun
   obtain ⟨r, s', e, -, E⟩ := runKeepsE_of hs hso nm hc hx hh CGoalL.done [] _ fresh_gen0 trivial
+    (fun _ => doneFit_of_body hrun)
   have e' : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') := e
   rw [hrun] at e'
   cases e'
@@ -406,18 +506,18 @@ three returns. -/
 theorem tailStraight_ofS {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm)
     {cape : Cape} {dat : Noun} {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3) : StraightPre g3 r.o :=
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3) : StraightPre g3 r.o :=
   tailStraight_ofRun he hh hc hx (entryRun (sndOK_sndOf code) he hh hc hx) hm h3 hs
 
 /-- **`TailHyp` is its clause `soft`**: the return of `+soft-done` (`softRet_of`, `SoftRetFold.lean`) under the statics. -/
 theorem tailHyp_soft {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun)
-    (hsoft : ∀ (r : MemRes LS) st s3, memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) →
+    (hsoft : ∀ (r : MemRes LS) st s3, memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st) →
       coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-      ∃ g3, softDone softEmit TreapMap.tap s3 = some g3) :
-    TailHyp env (sndOf code) nm cape dat :=
+      ∃ g3, softDone (softEmit env.mine) TreapMap.tap s3 = some g3) :
+    TailHyp env (sndOf code) nm cape dat hel fre :=
   tailHyp_of he hh hc hx (entryRun (sndOK_sndOf code) he hh hc hx) cape dat hsoft
 
 end Formalization.SkaModel.Total

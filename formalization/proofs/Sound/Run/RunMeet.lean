@@ -542,7 +542,7 @@ theorem meetLaw_moves (o : Nat) (l t : Need) :
     (fun x hx => unproxy_fix (by rw [M.cond_old x (pre.treg x hx).1]; exact (pre.treg x hx).2))
     (fun k e _ he => by show unproxy g1.cond k = e.1; unfold unproxy; rw [he])
   obtain ⟨ml3, el3, hl3⟩ := D.2.2 v ml hh
-  refine ⟨fun x => HoonMap.get ml3 x, Sem.ops hu ?_⟩
+  refine ⟨fun x => HoonMap.get ml3 x, Sem.ops hu (lop_plain D.1) ?_⟩
   intro σ O scry st' tr m hp
   have hm' : Holds l v m := Holds.congr l v ml m hp hh
   obtain ⟨m3, e3, h3⟩ := D.2.2 v m hm'
@@ -651,10 +651,10 @@ theorem meetLaw_kern (o r : Nat) (t : Need) :
             exact Or.inl (by omega))
   refine ⟨st, fun v ml hh => ?_, DF, UF⟩
   have hv : HoonMap.get ml r = some (some v) := Holds.this_iff.1 hh
-  refine ⟨fun x => HoonMap.get ((fillNeed whole t v ml).getD ml) x, Sem.ops hu ?_⟩
+  refine ⟨fun x => HoonMap.get ((fillNeed whole t v ml).getD ml) x, Sem.ops hu hK.1 ?_⟩
   intro σ O scry st' tr m hpin
   have hread : read r m = some v := read_of_get (by rw [hpin r (by simp [flattenNeed])]; exact hv)
-  have hk' := hK σ O scry st' tr m v hread
+  have hk' := hK.2 σ O scry st' tr m v hread
   have hs := fillNeed_isSome whole t v m
   constructor
   · intro hf
@@ -815,7 +815,7 @@ theorem meetLaw_pair_lax {o gt r : Nat} {p q th tt : Need} {r1 r2 : CM TM Unit} 
   rw [eK] at huA
   have semA : Sem g gA o (fun _ => True) True
       (fun m m3 => m3 = HoonMap.put (HoonMap.put m gt (some (A 1))) r (some (A 0))) :=
-    Sem.ops huA (fun O scry st tr m _ =>
+    Sem.ops huA (PlainOps.cons rfl (PlainOps.cons rfl PlainOps.nil)) (fun O scry st tr m _ =>
       ⟨fun _ => ⟨_, A 0, runOps_lopS O scry st tr _ m _ rfl, rfl⟩, fun hn => (hn trivial).elim⟩)
   have laxh := laxIn_lax pre.lax
   have DA : DefsG g gA (fun x => x ∈ flattenNeed (Need.lax gt r th tt)) :=
@@ -1072,7 +1072,7 @@ theorem wholeLaw_pair {o d : Nat} {p q : Need} {rp rq : Nat → CM TM Unit}
   have semA : Sem g gA o
       (fun m => HoonMap.get m g.re = some (some va) ∧ HoonMap.get m (g.re + 1) = some (some vb)) True
       (fun m m3 => m3 = HoonMap.put m d (some (Noun.cell va vb))) :=
-    Sem.ops huA' (fun O scry st tr m hm =>
+    Sem.ops huA' (PlainOps.cons rfl PlainOps.nil) (fun O scry st tr m hm =>
       ⟨fun _ => ⟨_, A 0, runOps_con O scry st tr _ _ d m va vb (read_of_get hm.1) (read_of_get hm.2), rfl⟩,
         fun hn => (hn trivial).elim⟩)
   have hseq := Sem.seq pre.ok pre.ho sA sH semA semH (fun m m1 _ hr =>

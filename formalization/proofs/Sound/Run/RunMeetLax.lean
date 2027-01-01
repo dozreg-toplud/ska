@@ -400,9 +400,9 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
             have := htags x hxo hlt (by rw [ht]; rfl)
             rw [hn] at this; cases this)
         (fun k c hc r hr hn => hcn r (by
-          rcases hr with hr | ⟨hk0, rfl⟩
+          rcases hr with hr | ⟨hk0, hr⟩
           · exact h.ned_lt k c hc r hr
-          · exact (h.soft.regs k c hc).2 hk0) hn)
+          · exact (h.soft.regs k c hc).2 hk0 r hr) hn)
         (fun k c hc b hxb => by
           have hk' := hkeep c.plain (by rw [hxb]; rfl)
           cases hx' : HoonMap.get s'.g.blocks c.plain with

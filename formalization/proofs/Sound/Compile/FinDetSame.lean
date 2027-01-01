@@ -1114,8 +1114,8 @@ theorem lazeWantEnts_agr {x y : Noun} : ∀ (es : List (LazeEnt S)) (acc w : Nee
 
 /-- **`+laze-lerf`**: nouns that agree at the need it gives for the product of a fork agree at the goal of the
 fork: at its sure need and at every entry. -/
-theorem lazeLerf_agr {sofs : S} {laz l : Laze S} {q r : Nomm} {x y : Noun}
-    (e : lazeLerf sofs laz q r = some (some l)) (hn : NormO laz.sure.ned)
+theorem lazeLerf_agr {sofs : S} {laz l : Laze S} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {x y : Noun}
+    (e : lazeLerf sofs laz q r lay = some (some l)) (hn : NormO laz.sure.ned)
     (hne : ∀ en ∈ laz.ents, NormO en.sure.ned) (h : AgrL l x y) : AgrL laz x y := by
   unfold lazeLerf at e
   simp only at e
@@ -1124,12 +1124,12 @@ theorem lazeLerf_agr {sofs : S} {laz l : Laze S} {q r : Nomm} {x y : Noun}
   | some w =>
     rw [hw] at e
     simp only [Option.bind_some] at e
-    cases ha : layOf q Lay.p with
+    cases ha : lay q Lay.p with
     | none => rw [ha] at e; cases e
     | some a =>
       rw [ha] at e
       simp only [Option.bind_some] at e
-      cases hb : layOf r Lay.p with
+      cases hb : lay r Lay.p with
       | none => rw [hb] at e; cases e
       | some b =>
         rw [hb] at e

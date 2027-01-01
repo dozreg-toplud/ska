@@ -37,6 +37,8 @@ open Lazy
 
 variable {σ : Type}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 7. The common part of the two forms of (SUBJ) -/
 
 /-- `softSubj` with no request at a soft label of the call: the cuts of the meaning of the recorded requests. -/
@@ -735,7 +737,7 @@ theorem cuts_src {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
 `soft_emit_free1` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp`. -/
 theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 1)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g')) (hk : e.kin = 1) (hret : e.ret = mine)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -765,7 +767,7 @@ theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
       ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) → Agree s.g.re m m' →
         ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
-  soft_emit_free1 hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hFY O scry X X' rq hp hrqo hXo hX hXh hXh' hXo' hXl hXl'
+  soft_emit_free1 hok he hR hE hk hret hax hc hnt (cuts_src hok he hc) hbO hFY O scry X X' rq hp hrqo hXo hX hXh hXh' hXo' hXl hXl'
     hrql hXn hLP hSB hNP
     (fun wal kon rub g2 hk' => subj_free_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
@@ -775,16 +777,16 @@ theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
 `soft_emit_free0` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp`. -/
 theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 0)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g')) (hk : e.kin = 0)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     (hnt : softTriesP topsC ≠ [])
     {bO : Blob} (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain =
-      some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩)
+      some ⟨[], softCallOps e (flattenNeed e.ned), Termin.hop (jmp0 e.out)⟩)
     (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
-    (hPN : HoonMap.get s.g.cond e.pro = none)
+    (hPN : ∀ r ∈ e.pros, HoonMap.get s.g.cond r = none)
     (hPure : ∀ p ∈ bO.body, pureOp p = true)
     (hND : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1,
       r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
@@ -828,7 +830,7 @@ theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
 `soft_emit_mean` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp`. -/
 theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g')) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))

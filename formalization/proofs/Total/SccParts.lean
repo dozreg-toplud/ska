@@ -30,17 +30,15 @@ def SureDom (c : Drv.Cache) : Prop :=
   ∀ b, (Drv.get c.sure b).isSome = true → (Drv.get c.nary b).isSome = true
 
 /-- The sure needs outside the SCC are those of `c0`. -/
-def SureOut (scc : List Bell) (c0 c : Drv.Cache) : Prop :=
+def SureOutScc (scc : List Bell) (c0 c : Drv.Cache) : Prop :=
   ∀ k, k ∉ scc → Drv.get c.sure k = Drv.get c0.sure k
 
-theorem SureOut.refl (scc : List Bell) (c : Drv.Cache) : SureOut scc c c := fun _ _ => rfl
+theorem SureOutScc.refl (scc : List Bell) (c : Drv.Cache) : SureOutScc scc c c := fun _ _ => rfl
 
 theorem sweepMember_sureOut {T : Drv.Tab} {scc : List Bell} {must keep : Bool} {top : Drv.Tbl NeedOrd} {b : Bell}
     {ml : Drv.Tbl NeedOrd} {c : Drv.Cache} {r : SweepOut × Drv.Tbl NeedOrd × Drv.Cache} (hb : b ∈ scc)
-    (h : Drv.sweepMember T scc must keep top b ml c = some r) : SureOut scc c r.2.2 := by
-  unfold Drv.sweepMember at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨nm, -, o, -, rfl⟩ := h
+    (h : Drv.sweepMember T scc must keep top b ml c = some r) : SureOutScc scc c r.2.2 := by
+  obtain ⟨nm, mi, o, -, -, -, rfl⟩ := Drv.sweepMember_some.mp h
   intro k hk
   show Drv.get (Drv.put c.sure b o.sur) k = Drv.get c.sure k
   have hne : ¬ b = k := by
@@ -51,10 +49,8 @@ theorem sweepMember_sureOut {T : Drv.Tab} {scc : List Bell} {must keep : Bool} {
 
 theorem doneMember_sureOut {T : Drv.Tab} {scc : List Bell} {keep : Bool} {b : Bell}
     {ml : Drv.Tbl NeedOrd} {c : Drv.Cache} {r : MemOut TM × Drv.Tbl NeedOrd × Drv.Cache} (hb : b ∈ scc)
-    (h : Drv.doneMember T scc keep b ml c = some r) : SureOut scc c r.2.2 := by
-  unfold Drv.doneMember at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨nm, -, o, -, rfl⟩ := h
+    (h : Drv.doneMember T scc keep b ml c = some r) : SureOutScc scc c r.2.2 := by
+  obtain ⟨nm, mi, o, -, -, -, rfl⟩ := Drv.doneMember_some.mp h
   intro k hk
   show Drv.get (Drv.put c.sure b o.sur) k = Drv.get c.sure k
   have hne : ¬ b = k := by
@@ -64,7 +60,7 @@ theorem doneMember_sureOut {T : Drv.Tab} {scc : List Bell} {keep : Bool} {b : Be
   rw [Drv.get_put, ite_eq_right hne]
 
 theorem mayOne_sureOut {T : Drv.Tab} {scc : List Bell} {c0 : Drv.Cache} (x : Drv.SwSt) (b : Bell) (x' : Drv.SwSt)
-    (hb : b ∈ scc) (hx : SureOut scc c0 x.2.1) (h : Drv.mayOne T scc x b = some x') : SureOut scc c0 x'.2.1 := by
+    (hb : b ∈ scc) (hx : SureOutScc scc c0 x.2.1) (h : Drv.mayOne T scc x b = some x') : SureOutScc scc c0 x'.2.1 := by
   unfold Drv.mayOne at h
   simp only [Option.map_eq_some_iff] at h
   obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
@@ -72,8 +68,8 @@ theorem mayOne_sureOut {T : Drv.Tab} {scc : List Bell} {c0 : Drv.Cache} (x : Drv
   exact (sweepMember_sureOut hb hs k hk).trans (hx k hk)
 
 theorem sweepOne_sureOut {T : Drv.Tab} {scc : List Bell} {top : Drv.Tbl NeedOrd} {c0 : Drv.Cache}
-    (x : Drv.Tick × Drv.SwSt) (b : Bell) (x' : Drv.Tick × Drv.SwSt) (hb : b ∈ scc) (hx : SureOut scc c0 x.2.2.1)
-    (h : Drv.sweepOne T scc top x b = some x') : SureOut scc c0 x'.2.2.1 := by
+    (x : Drv.Tick × Drv.SwSt) (b : Bell) (x' : Drv.Tick × Drv.SwSt) (hb : b ∈ scc) (hx : SureOutScc scc c0 x.2.2.1)
+    (h : Drv.sweepOne T scc top x b = some x') : SureOutScc scc c0 x'.2.2.1 := by
   unfold Drv.sweepOne at h
   cases hr : Drv.get x.1.ran b with
   | none =>
@@ -94,14 +90,14 @@ theorem sweepOne_sureOut {T : Drv.Tab} {scc : List Bell} {top : Drv.Tbl NeedOrd}
 
 theorem sweepLoop_sureOut {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl NeedOrd} {c0 : Drv.Cache}
     (hord : ∀ b ∈ order, b ∈ scc) :
-    ∀ (k : Nat) (st : Drv.Tick) (x x' : Drv.SwSt), SureOut scc c0 x.2.1 →
-      Drv.sweepLoop T scc order top k st x = some x' → SureOut scc c0 x'.2.1
+    ∀ (k : Nat) (st : Drv.Tick) (x x' : Drv.SwSt), SureOutScc scc c0 x.2.1 →
+      Drv.sweepLoop T scc order top k st x = some x' → SureOutScc scc c0 x'.2.1
   | 0, _, _, _, _, h => by cases h
   | k + 1, st, x, x', hx, h => by
     simp only [Drv.sweepLoop, Option.bind_eq_some_iff] at h
     obtain ⟨r, hr, h⟩ := h
-    have hr' : SureOut scc c0 r.2.2.1 :=
-      Drv.foldlM_inv_mem (Drv.sweepOne T scc top) (fun y => SureOut scc c0 y.2.2.1) order (st, x) r
+    have hr' : SureOutScc scc c0 r.2.2.1 :=
+      Drv.foldlM_inv_mem (Drv.sweepOne T scc top) (fun y => SureOutScc scc c0 y.2.2.1) order (st, x) r
         (fun s a s' ha hs hh => sweepOne_sureOut s a s' (hord a ha) hs hh) hx hr
     by_cases ha : (!r.1.any) = true
     · rw [ite_eq_left ha] at h; cases h; exact hx
@@ -109,12 +105,12 @@ theorem sweepLoop_sureOut {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl N
 
 theorem final_sureOut {T : Drv.Tab} {scc : List Bell} {keep : Bool} {ml : Drv.Tbl NeedOrd} {c : Drv.Cache}
     {log : List Drv.Ev} {r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev}
-    (h : Drv.final T scc keep ml c log = some r) : SureOut scc c r.2.1 := by
+    (h : Drv.final T scc keep ml c log = some r) : SureOutScc scc c r.2.1 := by
   unfold Drv.final at h
   simp only [Option.map_eq_some_iff] at h
   obtain ⟨⟨ml', fin, c', log'⟩, hf, rfl⟩ := h
-  have hP : SureOut scc c c' :=
-    Drv.foldlM_inv_mem (Drv.finalOne T scc keep) (fun y : Drv.FinSt => SureOut scc c y.2.2.1) scc (ml, [], c, log)
+  have hP : SureOutScc scc c c' :=
+    Drv.foldlM_inv_mem (Drv.finalOne T scc keep) (fun y : Drv.FinSt => SureOutScc scc c y.2.2.1) scc (ml, [], c, log)
       (ml', fin, c', log')
       (fun s a s' ha hs hh => by
         unfold Drv.finalOne at hh
@@ -122,18 +118,18 @@ theorem final_sureOut {T : Drv.Tab} {scc : List Bell} {keep : Bool} {ml : Drv.Tb
         obtain ⟨⟨o, ml2, c2⟩, hd, rfl⟩ := hh
         intro k hk
         exact (doneMember_sureOut ha hd k hk).trans (hs k hk))
-      (SureOut.refl scc c) hf
+      (SureOutScc.refl scc c) hf
   exact hP
 
 /-- **A compile of an SCC writes `sure.cache` only at its members.** -/
 theorem compileScc_sureOut {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : Drv.Cache} {log : List Drv.Ev}
     {r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev} (hord : ∀ b ∈ order, b ∈ scc)
-    (h : Drv.compileScc T fuel scc order c log = some r) : SureOut scc c r.2.1 := by
+    (h : Drv.compileScc T fuel scc order c log = some r) : SureOutScc scc c r.2.1 := by
   unfold Drv.compileScc at h
   by_cases hall : (scc.all fun b => (Drv.get c.nary b).isSome) = true
   · rw [ite_eq_left hall] at h
     cases h
-    exact SureOut.refl scc c
+    exact SureOutScc.refl scc c
   · rw [ite_eq_right hall] at h
     by_cases hal : Drv.alone T scc = true
     · rw [ite_eq_left hal] at h
@@ -141,10 +137,12 @@ theorem compileScc_sureOut {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c
     · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
-      have k1 : SureOut scc c m.2.1 :=
-        Drv.foldlM_inv_mem (Drv.mayOne T scc) (fun y : Drv.SwSt => SureOut scc c y.2.1) order ([], c, log) m
-          (fun s a s' ha hs hh => mayOne_sureOut s a s' (hord a ha) hs hh) (SureOut.refl scc c) hm
-      have k2 : SureOut scc c x.2.1 := sweepLoop_sureOut hord fuel _ ([], m.2.1, m.2.2) x k1 hx
+      have k1 : SureOutScc scc c m.2.1 :=
+        Drv.foldlM_inv_mem (Drv.mayOne T scc) (fun y : Drv.SwSt => SureOutScc scc c y.2.1) (order ++ order)
+          ([], c, log) m
+          (fun s a s' ha hs hh => mayOne_sureOut s a s' (hord a ((List.mem_append.mp ha).elim id id)) hs hh)
+          (SureOutScc.refl scc c) hm
+      have k2 : SureOutScc scc c x.2.1 := sweepLoop_sureOut hord fuel _ ([], m.2.1, m.2.2) x k1 hx
       intro k hk
       exact (final_sureOut hf k hk).trans (k2 k hk)
 
@@ -165,7 +163,7 @@ theorem compileScc_fin {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c : D
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨m, hm, x, hx, hf⟩ := h
     have k1 : Drv.SwKeep c log m := Drv.foldlM_inv (Drv.mayOne T scc) (Drv.SwKeep c log)
-      (fun s a s' hs hh => Drv.mayOne_keep s a s' hs hh) order _ m ⟨rfl, fun e he => Or.inl he⟩ hm
+      (fun s a s' hs hh => Drv.mayOne_keep s a s' hs hh) _ _ m ⟨rfl, fun e he => Or.inl he⟩ hm
     have k2 : Drv.SwKeep c log x := Drv.sweepLoop_keep fuel _ ([], m.2.1, m.2.2) x ⟨k1.1, k1.2⟩ hx
     obtain ⟨h1, h2, h3, -⟩ := Drv.final_parts hf
     exact ⟨by rw [h1, k2.1], h2, h3⟩

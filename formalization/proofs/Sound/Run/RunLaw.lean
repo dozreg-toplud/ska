@@ -20,9 +20,9 @@ equation is `eqRUNA` of `proofs/Sound/Run/LawRun.lean`, unchanged.
 * `NeedsOK`, `WOld`: the third clause of `stateOK` and `World.old` of `proofs/Sound/Run/Run.lean`, as Props.
   (`StOK` of `RunHop.lean` holds the first two clauses of `stateOK`.)
 * `Flat`: the goal is `%done` or `%pick`.  `GoalOK`: the targets of a `%pick` are blocks without parameters,
-  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4209, 4215, 4334).
+  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4811, 4817, 4938).
 * `Post`: what a call of `$` toward a goal without a need hands back.  `then.nex` is a new block or, for `[%1 0]`
-  and `[%1 1]` under `%pick` (line 4034), a target of the goal (`PickT`).  The need handed back names no register
+  and `[%1 1]` under `%pick` (line 4619), a target of the goal (`PickT`).  The need handed back names no register
   twice and no proxy; a new proxy is a new register with a tag that ends in the region of the call (`+proxy`
   takes the tag of a lazy block, and every lazy block that a call makes is in its region).
 * `RunEqA`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
@@ -270,7 +270,7 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   sofp_old : ∀ l, l < sa.g.bo → HoonMap.get sb.sofp l = HoonMap.get sa.sofp l
   cond_old : ∀ k, k < sa.g.re → HoonMap.get sb.g.cond k = HoonMap.get sa.g.cond k
   /-- `then.nex` is a block without parameters, jumped to without arguments: a new block, or a target of the
-  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 4034) -/
+  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 4619) -/
   th_args : nex.th.args = []
   th_new : sa.g.bo ≤ nex.th.there ∨ PickT goal nex.th.there
   th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []
@@ -399,23 +399,23 @@ def DoneRiders (goal : CGoalL LS) (rs : List Rider) : Prop :=
 /-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`: `eqRUNA` up to the content of mean frames, for a world old for `sa`, riders that are in `sa`, and a goal whose targets are
 blocks. -/
 def RunEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
-    (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
+    (sa sb : GenSf TM) (nex : NextL LS) (mine : Rets := Rets.one) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
     OracleAtA w.O ans gul code env fuel 0 → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommA libT gul ans fuel w.trace subj nm).isSome = true →
-    ∃ f', (eqRUNSA ans gul w code fuel sa sb nm goal nex subj f f' rs).blur.holds
+    ∃ f', (eqRUNSA ans gul w code fuel sa sb nm goal nex subj f f' rs mine).blur.holds
 
 /-- `RunEqA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `RunEqA`). -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
-    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
+    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) (mine : Rets := Rets.one) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    OracleAt (gul := gul) w.O code env.need fuel 0 → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleAt (gul := gul) w.O code env.need fuel 0 → OracleRetsAt w.O gul env.rets → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT gul code fuel w.trace subj nm).isSome = true →
-    ∃ f', (eqRUNS (gul := gul) w code fuel sa sb nm goal nex subj f f' rs).blur.holds
+    ∃ f', (eqRUNS (gul := gul) w code fuel sa sb nm goal nex subj f f' rs (mine := mine)).blur.holds
 
 /-! ## What a call assumes of the needs of its goal
 
@@ -486,25 +486,30 @@ theorem StatPre.of_sure {s : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List
 /-- No soft call is open in the state (`softFree` of `Run.lean`, as a Prop). -/
 def SoftNone (s : GenSf TM) : Prop := ∀ o, HoonMap.get s.soft o = none
 
-/-- **(ENV)**: the record of every open call of kind 0 or 1 holds the need of its callee in `need` (`env.need`).
-(A deferred `%mean`, kind 2, calls nothing.)  It is the clause `env` of `CallS`. -/
-def EnvSoft (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop :=
-  ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → need c.b = some (needToOrd c.ned)
+/-- **(ENV)**: the record of every open call of kind 0 or 1 holds the need of its callee in `need` (`env.need`), and
+the record of a tail call (kind 1) the shape `mine` in which this function returns its product (`env.mine`): a call is
+a tail call only where the two shapes are the same.  (A deferred `%mean`, kind 2, calls nothing.)  The first part is
+the clause `env` of `CallS`. -/
+def EnvSoft (need : Bell → Option NeedOrd) (mine : Rets) (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c →
+    (c.kin ≠ 2 → need c.b = some (needToOrd c.ned)) ∧ (c.kin = 1 → c.ret = mine)
 
-theorem EnvSoft.ofNone {need : Bell → Option NeedOrd} {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) :
-    EnvSoft need s := fun o c hc => by rw [h o] at hc; cases hc
+theorem EnvSoft.ofNone {need : Bell → Option NeedOrd} {mine : Rets} {s : GenSf TM}
+    (h : ∀ o, HoonMap.get s.soft o = none) : EnvSoft need mine s := fun o c hc => by rw [h o] at hc; cases hc
 
 /-- **What `+run` at `mono` `|` keeps of the soft calls of a state** (the slot `pre` of the laws): (ENV), under a
 premise `Ev` that the caller of the law chooses.  At `Ev := False` it asks nothing (the laws from every well formed
 state); at `Ev := True` it is (ENV). -/
-def EnvIf (Ev : Prop) (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop := Ev → EnvSoft need s
+def EnvIf (Ev : Prop) (need : Bell → Option NeedOrd) (mine : Rets) (s : GenSf TM) : Prop :=
+  Ev → EnvSoft need mine s
 
-theorem EnvIf.any {need : Bell → Option NeedOrd} (s : GenSf TM) : EnvIf False need s := fun h => h.elim
+theorem EnvIf.any {need : Bell → Option NeedOrd} {mine : Rets} (s : GenSf TM) : EnvIf False need mine s := fun h => h.elim
 
-/-- Every open call of the later state is a call of the earlier one, with the same callee, need and kind. -/
+/-- Every open call of the later state is a call of the earlier one, with the same callee, need, kind and shape of the
+product. -/
 def RecK (s s' : GenSf TM) : Prop :=
   ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c ∧
-    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin
+    c'.b = c.b ∧ c'.ned = c.ned ∧ (c'.kin, c'.ret) = (c.kin, c.ret)
 
 theorem RecK.of_eq {s s' : GenSf TM} (h : s'.soft = s.soft) : RecK s s' :=
   fun o c' hc' => ⟨c', by rw [← h]; exact hc', rfl, rfl, rfl⟩
@@ -520,18 +525,20 @@ theorem RecK.keys {s s' : GenSf TM} (h : RecK s s') :
   | none => rfl
   | some c' => obtain ⟨c, hc0, _⟩ := h o c' hc; rw [ho] at hc0; cases hc0
 
-/-- A premise on the soft calls of a state that holds on when no soft call is opened and the callee, the need and the
-kind of every open call stay (before it: when no soft call is opened). -/
+/-- A premise on the soft calls of a state that holds on when no soft call is opened and the callee, the need, the
+kind and the shape of every open call stay (before it: when no soft call is opened). -/
 def PreOK (pre : GenSf TM → Prop) : Prop :=
   ∀ s s', RecK s s' → pre s → pre s'
 
 theorem PreOK.none : PreOK SoftNone := fun _ _ h hs o => h.keys o (hs o)
 
-theorem PreOK.envIf {Ev : Prop} {need : Bell → Option NeedOrd} : PreOK (EnvIf Ev need) :=
-  fun _ _ h hs hE o c' hc' hk => by
-    obtain ⟨c, hc, hb, hn, hkk⟩ := h o c' hc'
-    rw [hb, hn]
-    exact hs hE o c hc (by rw [← hkk]; exact hk)
+theorem PreOK.envIf {Ev : Prop} {need : Bell → Option NeedOrd} {mine : Rets} : PreOK (EnvIf Ev need mine) :=
+  fun _ _ h hs hE o c' hc' => by
+    obtain ⟨c, hc, hb, hn, hkr⟩ := h o c' hc'
+    have hkk : c'.kin = c.kin := congrArg Prod.fst hkr
+    have hrt : c'.ret = c.ret := congrArg Prod.snd hkr
+    rw [hb, hn, hkk, hrt]
+    exact hs hE o c hc
 
 theorem PreOK.same {pre : GenSf TM → Prop} (hp : PreOK pre) {s s' : GenSf TM} (h : s'.soft = s.soft) (hs : pre s) :
     pre s' := hp s s' (RecK.of_eq h) hs
@@ -543,28 +550,40 @@ the need that it hands back).  `pre` asks nothing at `mono` `|` and is `SoftNone
 and does not read `sofp.gen`. -/
 def RunLawGA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
-    (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
+    (code : Bell → Option Nomm) (nm : Nomm) (mine : Rets := Rets.one) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
-      pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code nm goal sa sb nex ∧ G sb nex.laz
+      pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code nm goal sa sb nex mine ∧ G sb nex.laz
+
+/-- **The law at the goal `%done` of a function that returns its product in parts** (`mine` is a pair): the part
+of `RunLawGA` that a law toward the goals without a need takes as given, because it comes from the law toward
+`[%next ..]`: `+done-next` makes the return a `%next` goal whose need is the need of the parts (`rets-need`). -/
+def RunLawDoneA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
+    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
+    (code : Bell → Option Nomm) (nm : Nomm) (mine : Rets) : Prop :=
+  ∀ (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
+    run CGoalL.done region sa = some (nex, sb) →
+    pre sa → StOK sa → StatPre sa CGoalL.done region →
+      pre sb ∧ Post sa sb CGoalL.done region nex ∧ RunEqA ans gul env code nm CGoalL.done sa sb nex mine ∧
+        G sb nex.laz
 
 /-- `RunLawGA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `RunLawGA`). -/
 def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
-    (code : Bell → Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
+    (code : Bell → Option Nomm) (nm : Nomm) (gul : Noun := A 0) (mine : Rets := Rets.one) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
-      pre sb ∧ Post sa sb goal region nex ∧ RunEq (gul := gul) env code nm goal sa sb nex ∧ G sb nex.laz
+      pre sb ∧ Post sa sb goal region nex ∧ RunEq (gul := gul) env code nm goal sa sb nex (mine := mine) ∧ G sb nex.laz
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`), whatever soft calls are open. -/
 def RunLawA (ans : CallAns) (gul : Noun) (Ev : Prop) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
-  RunLawGA ans gul G (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm
+  RunLawGA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env code nm env.mine
 
 /-- The model of `$` at `mono` `&`, as `runModel` of `LawRun.lean` has it: `runLCHR` on the code, `soft.gen`
 kept. -/

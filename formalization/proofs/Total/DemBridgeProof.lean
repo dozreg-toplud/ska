@@ -63,16 +63,16 @@ theorem delKey_some {c : Drv.Cache} {k b : Bell} {s : Straight TM} (h : Drv.get 
 
 /-- The cache without the straight of `k` is below the cache. -/
 theorem delKey_le (X : List Bell) (c : Drv.Cache) (k : Bell) : CacheLe X (delKey c k) c :=
-  ⟨fun b s hb => (delKey_some hb).2, fun _ _ => rfl⟩
+  ⟨fun b s hb => (delKey_some hb).2, fun _ _ => rfl, rfl⟩
 
 /-- Two caches in order stay in order without the straight of `k`. -/
 theorem CacheLe.delKey2 {X : List Bell} {c d : Drv.Cache} (h : CacheLe X c d) (k : Bell) :
     CacheLe X (Total.delKey c k) (Total.delKey d k) := by
-  refine ⟨fun b s hb => ?_, fun b hb => ?_⟩
+  refine ⟨fun b s hb => ?_, fun b hb => ?_, h.2.2⟩
   · obtain ⟨hbk, hb'⟩ := delKey_some hb
     rw [delKey_nary_ne d hbk]
     exact h.1 b s hb'
-  · refine h.2 b (hb.imp (fun hb => ?_) id)
+  · refine h.2.1 b (hb.imp (fun hb => ?_) id)
     obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hb
     rw [(delKey_some hs).2]; rfl
 
@@ -139,7 +139,7 @@ theorem asked_has (hS : ClsS S) {x k : Bell} {C U cn : Drv.Cache} {m F : Nat} {l
   obtain ⟨cO, lO, e1, -⟩ := compileScc_le (log' := []) (fun b hb => hb) hord ((hcnU.delClass hn hs).delKey hkn)
     (all_none hn hW1n) hcn
   have hA : CacheLeA (asksOf T (S x)) (S x).1 (delKey (delClass U (S x).1) k) (delKey C k) := by
-    refine ⟨fun b hbA s hb => ?_, fun b hb => ?_⟩
+    refine ⟨fun b hbA s hb => ?_, fun b hb => ?_, hCU.2.2.symm⟩
     · obtain ⟨hbk, hb'⟩ := delKey_some hb
       rw [delClass_nary_out (asksOf_out hbA)] at hb'
       obtain ⟨s', hs'⟩ := Option.isSome_iff_exists.mp (hthere b hbA)
@@ -149,7 +149,7 @@ theorem asked_has (hS : ClsS S) {x k : Bell} {C U cn : Drv.Cache} {m F : Nat} {l
     · show Drv.get C.sure b = Drv.get (delClass U (S x).1).sure b
       rcases hb with ⟨-, hbA⟩ | hbX
       · rw [delClass_sure_out (asksOf_out hbA)]
-        exact (hCU.2 b (Or.inl (hthere b hbA))).symm
+        exact (hCU.2.1 b (Or.inl (hthere b hbA))).symm
       · rw [delClass_sure_in hbX, hXs b hbX]
   obtain ⟨cO2, lO2, e2, -⟩ := compileScc_leA (log' := []) (fun b hb => hb) (askCov_asksOf hS x) hord hA
     (all_false_of_none hx hW1n) (all_false_of_none hx hDn) e1
@@ -435,13 +435,13 @@ theorem bridge {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
       decide (p.1 ∈ wanted E (S b).1)) k
     rw [get_filter_key (fun x => (Drv.get c0.sure x).isSome || decide (x ∈ wanted E (S b).1)) U.sure k]
     by_cases hs : (Drv.get c'.nary k).isSome = true
-    · have e1 : Drv.get U.sure k = Drv.get c'.sure k := b1.2 k (Or.inl hs)
+    · have e1 : Drv.get U.sure k = Drv.get c'.sure k := b1.2.1 k (Or.inl hs)
       by_cases hcond : ((Drv.get c0.sure k).isSome || decide (k ∈ wanted E (S b).1)) = true
       · rw [ite_eq_left hcond, e1]
       · rw [ite_eq_right hcond, ← e1]
         have hc2 : ¬ k ∈ wanted E (S b).1 := fun hk => hcond (by rw [decide_eq_true hk]; exact Bool.or_true _)
         have hc0 : (Drv.get c0.nary k).isSome = true := (w2 k hs).resolve_right hc2
-        rw [hle0.2 k (Or.inl hc0)]
+        rw [hle0.2.1 k (Or.inl hc0)]
         cases hg : Drv.get c0.sure k with
         | none => rfl
         | some v => exact absurd (by rw [hg]; rfl) hcond

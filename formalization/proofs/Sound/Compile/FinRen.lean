@@ -187,6 +187,7 @@ theorem localPole_ren (hi : Inj ren) (lib : Lib) (gul : Noun) (p : Pole) {R R' :
   | csl a s d => simp [localPole, renPole, RenL]
   | csf a s d n => simp [localPole, renPole, RenL]
   | csm a s d k => simp [localPole, renPole, RenL]
+  | rtl i d => simp [localPole, renPole, RenL]
 
 theorem afterCall_ren (hi : Inj ren) {σ : Type} (st : σ) {R R' : Map (Option Noun)} (t : Trace) (d : Nat)
     (h : RenRel ren R R') (ton : Tone) : RenP ren (afterCall st R t d ton) (afterCall st R' t (ren d) ton) := by
@@ -267,6 +268,62 @@ theorem execPole_ren (hi : Inj ren) (lib : Lib) {σ : Type} (O : Oracle σ) (gul
     · exact hloc _
     all_goals (intros; simp [renPole])
 
+/-! ## The parts of a product behind a call, under a renaming -/
+
+/-- Related results of what `+eval-blob` takes behind an op: the renamed ops are left, on related stores. -/
+def RenT (ren : Nat → Nat) : Option (Map (Option Noun) × List Pole) → Option (Map (Option Noun) × List Pole) → Prop
+  | Option.none, Option.none => True
+  | some (R, K), some (R', K') => K' = K.map (renPole ren) ∧ RenRel ren R R'
+  | _, _ => False
+
+theorem rtlLoop_ren (hi : Inj ren) (parts : List Noun) : ∀ (bod : List Pole) (R R' : Map (Option Noun)),
+    RenRel ren R R' → RenT ren (rtlLoop parts R bod) (rtlLoop parts R' (bod.map (renPole ren)))
+  | [], R, R', h => by
+    rw [List.map_nil, rtlLoop_nil, rtlLoop_nil]; exact ⟨rfl, h⟩
+  | p :: bod, R, R', h => by
+    by_cases hp : p.isRtl = true
+    · cases p <;> simp [Pole.isRtl] at hp
+      rename_i i d
+      show RenT ren (rtlLoop parts R (Pole.rtl i d :: bod))
+        (rtlLoop parts R' (Pole.rtl i (ren d) :: bod.map (renPole ren)))
+      rw [rtlLoop_rtl, rtlLoop_rtl]
+      cases parts[i]? with
+      | none => trivial
+      | some v => exact rtlLoop_ren hi parts bod _ _ (h.store hi d v)
+    · have h1 : rtlHead (p :: bod) = false := by simpa [rtlHead] using hp
+      have h2 : rtlHead ((p :: bod).map (renPole ren)) = false := by
+        cases p <;> first | rfl | exact absurd rfl hp
+      rw [rtlLoop_stop parts R h1, rtlLoop_stop parts R' h2]
+      exact ⟨rfl, h⟩
+
+/-- **What `+eval-blob` takes behind an op, under a renaming**: the register of the call and the registers of the
+`%rtl` ops are renamed with the rest. -/
+theorem takeParts_ren (hi : Inj ren) (Rs : Bell → Option Rets) (p : Pole) (bod : List Pole)
+    {R R' : Map (Option Noun)} (h : RenRel ren R R') :
+    RenT ren (takeParts Rs p R bod) (takeParts Rs (renPole ren p) R' (bod.map (renPole ren))) := by
+  have hc : ∀ (sap : Rets) (d : Nat),
+      RenT ren (takeCall sap d R bod) (takeCall sap (ren d) R' (bod.map (renPole ren))) := by
+    intro sap d
+    cases sap with
+    | one => exact ⟨rfl, h⟩
+    | pair a b =>
+      simp only [takeCall, h.rd d]
+      cases SkaModel.read d R with
+      | none => trivial
+      | some w =>
+        simp only [Option.bind_some]
+        cases (Rets.pair a b).parts w with
+        | none => trivial
+        | some parts =>
+          simp only [Option.bind_some]
+          cases parts[0]? with
+          | none => trivial
+          | some v => exact rtlLoop_ren hi parts bod _ _ (h.store hi d v)
+  cases p with
+  | cal a v d => exact hc _ d
+  | caf a v d n => exact hc _ d
+  | _ => exact ⟨rfl, h⟩
+
 end Ren
 
 end Comp
@@ -282,13 +339,14 @@ open Lazy
 
 variable {σ : Type} {ren : Nat → Nat}
 
-/-- A body under a renaming. -/
-theorem runOps_ren (hi : Inj ren) (O : Oracle σ) (scry : Noun) :
-    ∀ (ops : List Pole) (st : σ) (R R' : Regs) (tr : Trace), RenRel ren R R' →
+theorem runOps_ren_le (hi : Inj ren) (O : Oracle σ) (scry : Noun) :
+    ∀ (n : Nat) (ops : List Pole), ops.length ≤ n → ∀ (st : σ) (R R' : Regs) (tr : Trace), RenRel ren R R' →
       RenP ren (runOps O scry st R tr ops) (runOps O scry st R' tr (ops.map (renPole ren)))
-  | [], st, R, R', tr, h => ⟨rfl, rfl, rfl, h⟩
-  | p :: rest, st, R, R', tr, h => by
-    simp only [runOps, List.map_cons]
+  | _, [], _, st, R, R', tr, h => by
+    rw [List.map_nil, runOps_nil, runOps_nil]; exact ⟨rfl, rfl, rfl, h⟩
+  | 0, p :: rest, hn, _, _, _, _, _ => absurd hn (by simp)
+  | n + 1, p :: rest, hn, st, R, R', tr, h => by
+    rw [List.map_cons, runOps_cons, runOps_cons]
     have hp := execPole_ren hi libT O scry st p tr h
     cases e1 : execPole libT O scry st p R tr with
     | none =>
@@ -305,9 +363,33 @@ theorem runOps_ren (hi : Inj ren) (O : Oracle σ) (scry : Noun) :
         obtain ⟨rfl, rfl, rfl, hA⟩ := hp
         simp only [Option.bind_some]
         cases t with
-        | zero v => exact runOps_ren hi O scry rest st1 a a' tr1 hA
+        | zero v =>
+          simp only
+          have ht := takeParts_ren hi (O.rets st1) p rest hA
+          cases e3 : takeParts (O.rets st1) p a rest with
+          | none =>
+            cases e4 : takeParts (O.rets st1) (renPole ren p) a' (rest.map (renPole ren)) with
+            | none => trivial
+            | some y => rw [e3, e4] at ht; exact ht.elim
+          | some x =>
+            cases e4 : takeParts (O.rets st1) (renPole ren p) a' (rest.map (renPole ren)) with
+            | none => rw [e3, e4] at ht; exact ht.elim
+            | some y =>
+              rw [e3, e4] at ht
+              obtain ⟨a2, K⟩ := x
+              obtain ⟨a2', K'⟩ := y
+              obtain ⟨rfl, hA2⟩ := ht
+              simp only [Option.bind_some]
+              exact runOps_ren_le hi O scry n K
+                (Nat.le_trans (takeParts_length e3) (Nat.le_of_succ_le_succ hn)) st1 a2 a2' tr1 hA2
         | one _ => exact ⟨rfl, rfl, rfl, hA⟩
         | two _ => exact ⟨rfl, rfl, rfl, hA⟩
+
+/-- A body under a renaming. -/
+theorem runOps_ren (hi : Inj ren) (O : Oracle σ) (scry : Noun) (ops : List Pole) (st : σ) (R R' : Regs)
+    (tr : Trace) (h : RenRel ren R R') :
+    RenP ren (runOps O scry st R tr ops) (runOps O scry st R' tr (ops.map (renPole ren))) :=
+  runOps_ren_le hi O scry ops.length ops (Nat.le_refl _) st R R' tr h
 
 /-- Two outcomes of a block under a renaming: the same result, or renamed stores and the renamed jump. -/
 abbrev RenQ (ren : Nat → Nat) : Regs → Jmp → Regs → Jmp → Prop :=
@@ -399,6 +481,15 @@ theorem finStep_ren (O : Oracle σ) (scry : Noun) (fin : Termin) (st : σ) (tr :
     cases read r R with
     | none => trivial
     | some v => exact rfl
+  | dox v n =>
+    simp only [finStep, renFin, h.mapM v]
+    cases v.mapM (read · R) with
+    | none => trivial
+    | some vs =>
+      simp only [Option.bind_some]
+      cases n.box vs with
+      | none => trivial
+      | some w => exact rfl
   | bom x => exact rfl
 
 /-- A block without requests under a renaming. -/

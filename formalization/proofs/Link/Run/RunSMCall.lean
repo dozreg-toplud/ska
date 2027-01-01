@@ -22,17 +22,18 @@ open Formalization.SkaModel.RunSpec Formalization.SkaModel.Total
 variable {ε κ : Type}
 /-! ## The direct call of `%2` at `mono` `&`, for its case entries
 
-The Hoon of the direct call (4069 to 4193) reads the callee's need from the cache (`+callee-need`: the leaf `hcn` of
+The Hoon of the direct call (4654 to 4794) reads the callee's need from the cache (`+callee-need`: the leaf `hcn` of
 the trap, a read of the environment) unless the memo key is a cell.  The case entries are stated on `callDMSk`, the
 text of `callDMS` (`proofs/Link/Run/RunSM.lean`) below that read, under the read written as `readM`, the form the leaf
 speaks of; `callDMS_read` / `callDMS_this` say that this is `callDMS` where the test "pure callee, product not used"
 says no, and `Grow.stepSMn2` / `Grow.stepSMn2c` turn a case's conclusion into the trap's. -/
 
-/-- **The direct call at `mono` `&` below the read of the callee's need** (Hoon 4098 to 4193 at `mono` `&`). -/
+/-- **The direct call at `mono` `&` below the read of the callee's need** (Hoon 4683 to 4794 at `mono` `&`). -/
 def callDMSk (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (b : Bell) (key : Option Noun) (goal : CGoalL LS) (region : List Nat) (bNed : NeedOrd) : CMS TM (NextL LS) := do
   let subNed ← Comp.liftS (needOrdAllocRegs bNed)
-  let (subPes, callBlock) ← monoBlocksRS b (env.ring b) key subNed goal
+  let ret ← Comp.liftS (liftO (calleeRets env b key))
+  let (subPes, callBlock) ← monoBlocksRS b (env.ring b) key subNed goal ret
   let nexArg0 : NextL LS := ⟨Lazy.ofSure (lazyReg subPes), jmp0 callBlock⟩
   let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
   let nexFol ← (if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, nexArg.th⟩
@@ -41,7 +42,19 @@ def callDMSk (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL L
   let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
   copyLS nexSub nexFol.laz
 
-/-- **The test "pure callee, product not used" (Hoon 4077) says no.** -/
+/-- **The environment of a case of the direct call at `mono` `&`**: `armGrow_envM` with the shapes of the callees
+(`+callee-rets`) too. -/
+theorem armGrow_envR {ι σ α : Type} {Le : ε → ε → Prop} {R : κ → List ι → κ → Prop} {P : κ → Prop}
+    {E : κ → ε} {B : List ι → κ → ε → Prop} (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε}
+    (W : RunLawsM Le P E env e0) {c : κ} (hP : P c) (F : CallEnv → ε → StateT σ Option α) {g : σ} {r : α × σ}
+    {run : κ → Prop}
+    (h : ArmGrow R P E B (fun e => F { env e with pure := (env e0).pure, ring := (env e0).ring, cod := (env e0).cod, konst := (env e0).konst, rets := (env e0).rets } e)
+      g c r run) :
+    ArmGrow R P E B (fun e => F (env e) e) g c r run :=
+  armGrow_congr L h (fun e hl => by
+    rw [← W.pure hP hl, ← W.ring hP hl, ← W.cod hP hl, ← W.konst hP hl, ← W.rets hP hl])
+
+/-- **The test "pure callee, product not used" (Hoon 4662) says no.** -/
 def NoDrop (pu : Bool) (goal : CGoalL LS) : Prop :=
   ∀ laz th, goal = CGoalL.next laz th → (pu && Lazy.noneEquivalentL laz) = false
 
@@ -73,6 +86,21 @@ theorem callDMS_read (env : ε → CallEnv) (e : ε) (rp rq : CGoalL LS → List
   cases hn : (env e).need b with
   | none => simp [readM, bind, StateT.bind, hn]
   | some nd => simp [readM, bind, StateT.bind, hn]
+
+/-- Behind the drop test the direct call with no key at `mono` `&` returns only where the shape of the callee is
+there. -/
+theorem runSM_norets (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell) (m : Sock)
+    (goal : CGoalL LS) (region : List Nat) (hd : NoDrop (env.pure b) goal) (hrt : env.rets b = Option.none)
+    (g : GenSf TM) (r : NextL LS × GenSf TM) :
+    ¬ (runSM env snd (Nomm.n2 p q (some (b, Option.none, m))) goal region g = some r) := by
+  rw [runSM_n2d, callDMS_match env _ _ p q b Option.none goal region hd]
+  intro h
+  cases hn : env.need b with
+  | none => simp only [memoNeed, hn] at h; cases h
+  | some v =>
+    simp only [memoNeed, hn, callDMSk, calleeRets, hrt, bind, StateT.bind, Comp.liftS, liftO, Option.map_none,
+      Option.bind_none] at h
+    cases hx : needOrdAllocRegs (Map := TM) v g.g <;> simp [hx] at h
 
 /-- **The direct call at a cell memo key** (persistent memoization: the need is `this`, nothing is read). -/
 theorem callDMS_this (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)

@@ -81,7 +81,7 @@ theorem laxIn_both {x : Nat} {h t : Need} (hh : laxIn false (Need.both x h t) = 
 theorem runOps_mov_last (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (s d : Nat) (m : Regs) (v : Noun)
     (h : HoonMap.get m s = some (some v)) :
     runOps O scry st m tr [Pole.mov s d] = some (Tone.zero (A 0), HoonMap.put m d (some v), tr, st) := by
-  rw [runOps_mov O scry st tr s d [] m v (by simp [read, h])]; rfl
+  rw [runOps_mov O scry st tr s d [] m v (by simp [read, h]), runOps_nil]
 
 theorem read_of_get {m : Regs} {x : Nat} {v : Noun} (h : HoonMap.get m x = some (some v)) : read x m = some v := by
   simp [read, h]
@@ -180,6 +180,12 @@ theorem lop_dst {S D : List Nat} : ∀ {K : List Pole}, (∀ p ∈ K, LopIn S D 
       · exact hp
       · exact lop_dst hK x hx
     | _ => exact hp.elim
+
+/-- Moves and immediates are plain ops. -/
+theorem lop_plain {S D : List Nat} {K : List Pole} (h : ∀ p ∈ K, LopIn S D p) : PlainOps K := by
+  intro p hp
+  have hl := h p hp
+  cases p <;> first | rfl | exact hl.elim
 
 /-- **Moves and immediates that read registers which hold nouns**: they run, every register that held a noun
 holds one after, every destination holds one, and no other register changes. -/
@@ -283,7 +289,8 @@ theorem copyDo_mov {l r n : Need} {s d : Nat}
 
 /-- The ops of the two halves: those of the tail run first. -/
 theorem copyDo_parts {hl hr tl tr a b : Need} {Ka Kb : List Pole} (ha : CopyDo hl hr a Ka)
-    (hb : CopyDo tl tr b Kb) (d1 : ∀ x ∈ flattenNeed a, x ∉ flattenNeed tl ∧ x ∉ flattenNeed tr)
+    (hb : CopyDo tl tr b Kb) (hKb : PlainOps Kb)
+    (d1 : ∀ x ∈ flattenNeed a, x ∉ flattenNeed tl ∧ x ∉ flattenNeed tr)
     (d2 : ∀ x, x ∈ flattenNeed tl ∨ x ∈ flattenNeed tr → x ∉ flattenNeed hl ∧ x ∉ flattenNeed hr)
     (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr' : Trace) (va vb : Noun) (m : Regs) (h1 : Holds a va m)
     (h2 : Holds b vb m) :
@@ -298,7 +305,7 @@ theorem copyDo_parts {hl hr tl tr a b : Need} {Ka Kb : List Pole} (ha : CopyDo h
     Holds.congr tl vb mb ma (fun x hx => fa x (d2 x (Or.inl hx)).1 (d2 x (Or.inl hx)).2) htl,
     Holds.congr tr vb mb ma (fun x hx => fa x (d2 x (Or.inr hx)).1 (d2 x (Or.inr hx)).2) htr,
     fun x h1 h2 h3 h4 => by rw [fa x h1 h2, fb x h3 h4]⟩
-  rw [runOps_append, rb]
+  rw [runOps_append_end O scry Kb hKb.ends, rb]
   exact ra
 
 /-- One op defines no register twice. -/
@@ -348,6 +355,10 @@ structure CopyOut (g g' : Gen TM) (l r n : Need) (K : List Pole) : Prop where
   ndst : ∀ x ∈ flattenNeed n, x ∉ K.filterMap Opt.aliasDst
   /-- (RAW-ONCE): no two ops define one register -/
   dnd : (K.filterMap Opt.aliasDst).Nodup
+
+/-- The ops of `+copy-need` are plain ops. -/
+theorem CopyOut.plain {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut g g' l r n K) : PlainOps K :=
+  lop_plain C.lop
 
 /-- The two needs the other way round. -/
 theorem CopyOut.swap {g g' : Gen TM} {l r n : Need} {K : List Pole} (C : CopyOut g g' l r n K) :
@@ -431,7 +442,7 @@ theorem copyOut_left_none (g : Gen TM) (r : Need) (hnd : (flattenNeed r).Nodup) 
     kregs := fun p hp => by cases hp
     absent := fun h => ⟨rfl, h⟩
     fits := fun v => by rw [fits_none]; rfl
-    sem := fun σ O scry st tr v m h => ⟨m, rfl, Holds.none v m, h, fun _ _ _ => rfl⟩
+    sem := fun σ O scry st tr v m h => ⟨m, runOps_nil O scry st m tr, Holds.none v m, h, fun _ _ _ => rfl⟩
     cov := fun x hx => Or.inl (hx.elim (fun h => by simp [flattenNeed] at h) id)
     lop := fun p hp => by cases hp
     ndst := fun x _ hx => by cases hx
@@ -446,7 +457,7 @@ theorem copyOut_right_none (g : Gen TM) (l : Need) (hnd : (flattenNeed l).Nodup)
     kregs := fun p hp => by cases hp
     absent := fun h => ⟨h, rfl⟩
     fits := fun v => by rw [fits_none, Bool.and_true]
-    sem := fun σ O scry st tr v m h => ⟨m, rfl, h, Holds.none v m, fun _ _ _ => rfl⟩
+    sem := fun σ O scry st tr v m h => ⟨m, runOps_nil O scry st m tr, h, Holds.none v m, fun _ _ _ => rfl⟩
     cov := fun x hx => Or.inl (hx.elim id (fun h => by simp [flattenNeed] at h))
     lop := fun p hp => by cases hp
     ndst := fun x _ hx => by cases hx
@@ -502,14 +513,14 @@ private theorem copyNeed_sem_both_both {rl : Nat} {hl tl : Need} {x : Nat} {hr t
       | cell va vb => simp only [fits]; rw [fa, fb, fits_and4]
     · intro σ O scry st tr' v m hh
       obtain ⟨va, vb, rfl, hx, hA, hB⟩ := hh.both_inv
-      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (fun y hy => by have := rga y hy; regs_tac)
+      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (lop_plain lb) (fun y hy => by have := rga y hy; regs_tac)
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       have hx3 : HoonMap.get m3 x = some (some (Noun.cell va vb)) := by
         rw [hfr x (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]; exact hx
       refine ⟨HoonMap.put m3 rl (some (Noun.cell va vb)), ?_, ⟨by rw [HoonMap.get_put, ite_eq_left rfl],
         k1.put (by regs_tac) _, k3.put (by regs_tac) _⟩, ⟨?_, k2.put (by regs_tac) _, k4.put (by regs_tac) _⟩,
         fun y hy hy' => ?_⟩
-      · rw [runOps_append, hrun]
+      · rw [runOps_append _ _ _ rfl, hrun]
         exact runOps_mov_last O scry st tr' x rl m3 _ hx3
       · rw [HoonMap.get_put, ite_eq_right (by regs_tac)]; exact hx3
       · rw [HoonMap.get_put, ite_eq_right (by regs_tac),
@@ -561,14 +572,14 @@ private theorem copyNeed_sem_both_pair {rl : Nat} {hl tl p q : Need}
       | cell va vb => simp only [fits]; rw [fa, fb, fits_and4]
     · intro σ O scry st tr' v m hh
       obtain ⟨va, vb, rfl, hx, hA, hB⟩ := hh.both_inv
-      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (fun y hy => by have := rga' y hy; regs_tac)
+      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (lop_plain lb) (fun y hy => by have := rga' y hy; regs_tac)
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       have hx3 : HoonMap.get m3 g.re = some (some (Noun.cell va vb)) := by
         rw [hfr g.re (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]; exact hx
       refine ⟨HoonMap.put m3 rl (some (Noun.cell va vb)), ?_, ⟨by rw [HoonMap.get_put, ite_eq_left rfl],
         k1.put (by regs_tac) _, k3.put (by regs_tac) _⟩, ⟨k2.put (by regs_tac) _, k4.put (by regs_tac) _⟩,
         fun y hy hy' => ?_⟩
-      · rw [runOps_append, hrun]
+      · rw [runOps_append _ _ _ rfl, hrun]
         exact runOps_mov_last O scry st tr' g.re rl m3 _ hx3
       · rw [HoonMap.get_put, ite_eq_right (by regs_tac),
           hfr y (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)]
@@ -616,7 +627,7 @@ private theorem copyNeed_sem_pair_pair {pl ql pr qr : Need}
       | cell va vb => simp only [fits]; rw [fa, fb, fits_and4]
     · intro σ O scry st tr' v m hh
       obtain ⟨va, vb, rfl, hA, hB⟩ := hh.pair_inv
-      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (fun y hy => by have := rga y hy; regs_tac)
+      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (lop_plain lb) (fun y hy => by have := rga y hy; regs_tac)
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       exact ⟨m3, hrun, ⟨k1, k3⟩, ⟨k2, k4⟩, fun y hy hy' =>
         hfr y (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)⟩
@@ -658,7 +669,7 @@ private theorem copyNeed_sem_pair_both {pl ql : Need} {x : Nat} {hr tr : Need}
       | cell va vb => simp only [fits]; rw [fa, fb, fits_and4]
     · intro σ O scry st tr' v m hh
       obtain ⟨va, vb, rfl, hx, hA, hB⟩ := hh.both_inv
-      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (fun y hy => by have := rga y hy; regs_tac)
+      obtain ⟨m3, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (lop_plain lb) (fun y hy => by have := rga y hy; regs_tac)
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       refine ⟨m3, hrun, ⟨k1, k3⟩, ⟨?_, k2, k4⟩, fun y hy hy' =>
         hfr y (by regs_tac) (by regs_tac) (by regs_tac) (by regs_tac)⟩
@@ -763,7 +774,7 @@ private theorem copyNeed_sem_lax_lax {gl rl : Nat} {hl tl : Need} {gr rr : Nat} 
       have hparts : ∀ va vb, Holds a va m → Holds b vb m →
           Holds hl va m0 ∧ Holds hr va m0 ∧ Holds tl vb m0 ∧ Holds tr vb m0 := by
         intro va vb c3 c4
-        obtain ⟨m0', hrun0, q1, q2, q3, q4, _⟩ := copyDo_parts sa sb (fun y hy => by have := rga y hy; regs_tac)
+        obtain ⟨m0', hrun0, q1, q2, q3, q4, _⟩ := copyDo_parts sa sb (lop_plain lb) (fun y hy => by have := rga y hy; regs_tac)
           (fun y hy => by regs_tac) σ O scry st tr' va vb m c3 c4
         have := runOps_lopS O scry st tr' (Kb ++ Ka) m m0 e0
         rw [hrun0] at this
@@ -846,7 +857,7 @@ private theorem copyNeed_sem_lax_pair {gl rl : Nat} {hl tl p q : Need}
         simp
     · intro σ O scry st tr' v m hh
       obtain ⟨va, vb, rfl, hA, hB⟩ := hh.pair_inv
-      obtain ⟨m0, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (fun y hy => by have := rga y hy; regs_tac)
+      obtain ⟨m0, hrun, k1, k2, k3, k4, hfr⟩ := copyDo_parts sa sb (lop_plain lb) (fun y hy => by have := rga y hy; regs_tac)
         (fun y hy => by regs_tac) σ O scry st tr' va vb m hA hB
       have n1 : gl ∉ flattenNeed hl ∧ gl ∉ flattenNeed p ∧ gl ∉ flattenNeed tl ∧ gl ∉ flattenNeed q := by regs_tac
       have n2 : rl ∉ flattenNeed hl ∧ rl ∉ flattenNeed p ∧ rl ∉ flattenNeed tl ∧ rl ∉ flattenNeed q := by regs_tac
@@ -861,7 +872,7 @@ private theorem copyNeed_sem_lax_pair {gl rl : Nat} {hl tl p q : Need}
         rw [HoonMap.get_put, ite_eq_left rfl]
       refine ⟨HoonMap.put (HoonMap.put m0 gl (some (A 1))) rl (some (A 0)), ?_, ?_,
         ⟨(k2.put n1.2.1 _).put n2.2.1 _, (k4.put n1.2.2.2 _).put n2.2.2.2 _⟩, fun y hy hy' => ?_⟩
-      · rw [runOps_append, hrun]
+      · rw [runOps_append _ _ _ rfl, hrun]
         exact runOps_lopS O scry st tr' [Pole.imm (A 1) gl, Pole.imm (A 0) rl] m0 _ rfl
       · refine Holds.lax_iff.2 ⟨fun x hx => ?_, Or.inr ⟨eg, va, vb, rfl, q1, q3⟩⟩
         simp only [List.mem_cons, List.mem_append] at hx

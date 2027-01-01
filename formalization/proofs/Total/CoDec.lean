@@ -21,14 +21,17 @@ A block `k ≠ 0` of the two views has the same parameters and the same end, and
   call whose head the block is; `Pn k`: the ops that `+coerce-lazy` puts in front of the block.
 
 `CoDec` says: the registers `EO` are defined by `Pn k`; a cell test defines nothing and a new one reads a given
-register; a fill reads nothing; a register of `ES` is filled by a new request or the block hops, without
-arguments, to a block whose front defines it; with `ES` non-empty the end of the block reads nothing; an op of
-`Pn k` reads a given register or an earlier destination of `Pn k` (`RdP`); a front is at a block; the registers
-of the sure need are defined by the front of `m`.  `CoOnce` has the facts of the lists for `once`: the given
+register, a destination of `Pn k` or a consed register that is there (`C k`); a fill reads nothing; a register of
+`ES` is filled by a new request or the block hops, without arguments, to a block whose front defines it; with `ES`
+non-empty the end of the block reads nothing; an op of `Pn k` reads a given register, a consed register that is
+there or an earlier destination of `Pn k` (`RdP`); a front is at a block; the registers of the sure need are
+defined by the front of `m`.  `C k r`: `r` is a register consed (`+whole-pre`) in front of ANOTHER block, there at
+the entry of block `k`: nothing at block 0, what is `C` at the target of a jump is `C` at its source or a
+destination of the front of its source, and a `C` register is a destination of a front.  `CoOnce` has the facts of the lists for `once`: the given
 registers and the destinations of the fronts and of the new fills are distinct, and no old definition is one of
 them.
 
-* **`CoDec.ext`**: `CoExt G G' m sur giv (fun x r => r ∈ dsts (Pn x))`.
+* **`CoDec.ext`**: `CoExt G G' m sur giv (fun x r => r ∈ dsts (Pn x)) C`.
 * **`CoDec.once`**: `once` of `G'` from `once` of `G`.
 * **`gInv_coDec`**: `GInv` of `G` gives `GInv` of `G'`.
 -/
@@ -126,7 +129,8 @@ theorem mem_dsts_new {p : CoPc} {P : List Pole} {r : Nat} :
   simp only [CoPc.new, dsts_append, List.mem_append]
 
 /-- **The two views, block by block.** -/
-structure CoDec (G G' : BG) (m : Nat) (sur giv : List Nat) (Pn : Nat → List Pole) (pc : Nat → CoPc) : Prop where
+structure CoDec (G G' : BG) (m : Nat) (sur giv : List Nat) (Pn : Nat → List Pole) (pc : Nat → CoPc)
+    (C : Nat → Nat → Prop) : Prop where
   g0 : G 0 = some ⟨[], fillOps sur, Termin.hop ⟨[], m⟩⟩
   g0' : G' 0 = some ⟨[], fillOps giv, Termin.hop ⟨[], m⟩⟩
   dec : ∀ k, k ≠ 0 → ∀ b', G' k = some b' →
@@ -134,22 +138,48 @@ structure CoDec (G G' : BG) (m : Nat) (sur giv : List Nat) (Pn : Nat → List Po
   dec' : ∀ k, k ≠ 0 → ∀ b, G k = some b → ∃ b', G' k = some b'
   eo : ∀ k, ∀ r ∈ (pc k).EO, r ∈ dsts (Pn k)
   c : ∀ k, ∀ op ∈ (pc k).C, aliasDst op = none
-  cq : ∀ k, ∀ op ∈ (pc k).CQ, aliasDst op = none ∧ ∀ r ∈ aliasReads op, r ∈ giv
+  cq : ∀ k, ∀ op ∈ (pc k).CQ, aliasDst op = none ∧ ∀ r ∈ aliasReads op, r ∈ giv ∨ r ∈ dsts (Pn k) ∨ C k r
   fl : ∀ k, ∀ op ∈ (pc k).Fl, aliasReads op = []
   fq : ∀ k, ∀ op ∈ (pc k).FQ, aliasReads op = []
   es : ∀ k b', G' k = some b' → ∀ r ∈ (pc k).ES,
     r ∈ dsts (pc k).FQ ∨ ∃ t, b'.fin = Termin.hop ⟨[], t⟩ ∧ r ∈ dsts (Pn t)
   esf : ∀ k b', G' k = some b' → (pc k).ES ≠ [] → finRegs b'.fin = []
-  rd : ∀ k, RdP (· ∈ giv) (Pn k)
+  rd : ∀ k, RdP (fun r => r ∈ giv ∨ C k r) (Pn k)
   blk : ∀ k r, r ∈ dsts (Pn k) → k ≠ 0 ∧ ∃ b', G' k = some b'
   sure : ∀ r ∈ sur, r ∈ dsts (Pn m)
+  /-- no consed register is there at the entry of block 0 -/
+  cent : ∀ r, ¬ C 0 r
+  /-- a consed register that is there at the target of a jump is there at the entry of its source, or the front of
+  the source defines it -/
+  cedge : ∀ x b' j, GFrom G' 0 x → G' x = some b' → j ∈ getJmps b'.fin → ∀ r, C j.there r →
+    C x r ∨ r ∈ dsts (Pn x)
+  /-- a consed register is a destination of a front -/
+  cdef : ∀ x r, C x r → ∃ k, r ∈ dsts (Pn k)
 
-variable {G G' : BG} {m : Nat} {sur giv : List Nat} {Pn : Nat → List Pole} {pc : Nat → CoPc}
+variable {G G' : BG} {m : Nat} {sur giv : List Nat} {Pn : Nat → List Pole} {pc : Nat → CoPc} {C : Nat → Nat → Prop}
 
 /-- **The local facts of `CoView.lean` from the pieces.** -/
-theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc) : CoExt G G' m sur giv (fun x r => r ∈ dsts (Pn x)) := by
+theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc C) :
+    CoExt G G' m sur giv (fun x r => r ∈ dsts (Pn x)) C := by
+  have front : ∀ x r, r ∈ dsts (Pn x) → ∃ b', G' x = some b' ∧ r ∈ blockDefs b' := fun x r hr => by
+    obtain ⟨hx, b', hb'⟩ := D.blk x r hr
+    refine ⟨b', hb', List.mem_append_right _ ?_⟩
+    rw [(D.dec x hx b' hb').2]
+    exact mem_dsts_new.2 (Or.inl hr)
   refine ⟨D.g0, D.g0', fun k hk b' hb' => ⟨_, (D.dec k hk b' hb').1, rfl, rfl⟩, D.dec', ?_, ?_, D.sure,
-    fun x r hr => ?_⟩
+    front, D.cent, fun x b' j hx hb' hj r hr => ?_, fun x r hr => ?_⟩
+  rotate_left 2
+  · -- cedge
+    rcases D.cedge x b' j hx hb' hj r hr with c | c
+    · exact Or.inl c
+    · obtain ⟨b2, hb2, hd⟩ := front x r c
+      rw [hb'] at hb2
+      cases hb2
+      exact Or.inr hd
+  · -- cdef
+    obtain ⟨k, hk⟩ := D.cdef x r hr
+    obtain ⟨b2, hb2, hd⟩ := front k r hk
+    exact ⟨k, b2, hb2, hd⟩
   · -- read
     intro x hx b b' hb hb' i r hr
     obtain ⟨hG, hbody⟩ := D.dec x hx b' hb'
@@ -163,8 +193,9 @@ theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc) : CoExt G G' m sur giv (fun x
     · rw [hbody] at hop
       rcases app_cases hop with h1 | ⟨j1, e1, h1⟩
       · -- an op of the front
-        rcases (D.rd x).get i op h1 r hro with c | c
+        rcases (D.rd x).get i op h1 r hro with (c | c) | c
         · exact Or.inl c
+        · exact Or.inr (Or.inr (Or.inl c))
         · refine Or.inr (Or.inl ?_)
           rw [hbody]
           exact mem_dsts_take_append.2 (Or.inl c)
@@ -174,12 +205,15 @@ theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc) : CoExt G G' m sur giv (fun x
             ((pc x).C ++ ((pc x).Fl ++ fillOps (pc x).ES)) (Pn x)
             ((pc x).CQ ++ ((pc x).C ++ ((pc x).FQ ++ (pc x).Fl))) h2 hro
             (fun r' h' => by rw [dsts_fill] at h'; exact D.eo x r' h')
-          refine Or.inr (Or.inr ⟨_, ra, fun r' h' => ?_, fun r' h' => hfront r' h' (by omega)⟩)
+          refine Or.inr (Or.inr (Or.inr ⟨_, ra, fun r' h' => ?_, fun r' h' => hfront r' h' (by omega)⟩))
           rw [hbody, e1]
           exact rb r' h'
         · rcases app_cases h2 with h3 | ⟨j3, e3, h3⟩
           · -- a new cell test
-            exact Or.inl (((D.cq x) op (List.mem_of_getElem? h3)).2 r hro)
+            rcases ((D.cq x) op (List.mem_of_getElem? h3)).2 r hro with c | c | c
+            · exact Or.inl c
+            · exact Or.inr (Or.inl (hfront r c (by omega)))
+            · exact Or.inr (Or.inr (Or.inl c))
           · rcases app_cases h3 with h4 | ⟨j4, e4, h4⟩
             · -- an old cell test
               obtain ⟨ra, rb⟩ := read_seg (par := b'.par) (fin := b'.fin) (fillOps (pc x).EO ++ (pc x).M) (pc x).C
@@ -197,8 +231,8 @@ theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc) : CoExt G G' m sur giv (fun x
                 simp [CoPc.new, List.append_assoc]
               have ei : i = (Pn x ++ ((pc x).M ++ (pc x).CQ)).length + j3 := by
                 simp only [List.length_append]; omega
-              refine Or.inr (Or.inr ⟨(fillOps (pc x).EO ++ (pc x).M).length + j3, ?_, fun r' h' => ?_,
-                fun r' h' => hfront r' h' (by omega)⟩)
+              refine Or.inr (Or.inr (Or.inr ⟨(fillOps (pc x).EO ++ (pc x).M).length + j3, ?_, fun r' h' => ?_,
+                fun r' h' => hfront r' h' (by omega)⟩))
               · rw [eo]; exact ra
               · rw [hbody, en, ei]
                 rw [eo] at h'
@@ -209,8 +243,8 @@ theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc) : CoExt G G' m sur giv (fun x
               · rw [D.fl x op (List.mem_of_getElem? h5)] at hro
                 cases hro
     · -- the end
-      refine Or.inr (Or.inr ⟨(pc x).old.length, readAt_iff.2 (Or.inr ⟨rfl, hrf⟩), fun r' h' => ?_,
-        fun r' h' => hfront r' h' (by rw [hi, hbody]; simp [CoPc.new])⟩)
+      refine Or.inr (Or.inr (Or.inr ⟨(pc x).old.length, readAt_iff.2 (Or.inr ⟨rfl, hrf⟩), fun r' h' => ?_,
+        fun r' h' => hfront r' h' (by rw [hi, hbody]; simp [CoPc.new])⟩))
       have h'' : r' ∈ dsts (pc x).old := mem_dsts_take h'
       have tgt : r' ∈ dsts ((pc x).new (Pn x)) → r' ∈ (b'.body.take i).filterMap aliasDst := fun h => by
         rw [hi, List.take_length, hbody]
@@ -242,11 +276,6 @@ theorem CoDec.ext (D : CoDec G G' m sur giv Pn pc) : CoExt G G' m sur giv (fun x
       · rcases D.es x b' hb' r c with c | ⟨t, ht, c⟩
         · exact Or.inl (tgt (mem_dsts_new.2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl c)))))))
         · exact Or.inr ⟨t, ht, c⟩
-  · -- front
-    obtain ⟨hx, b', hb'⟩ := D.blk x r hr
-    refine ⟨b', hb', List.mem_append_right _ ?_⟩
-    rw [(D.dec x hx b' hb').2]
-    exact mem_dsts_new.2 (Or.inl hr)
 
 /-! ## `once` -/
 
@@ -279,7 +308,7 @@ def coBack (p : CoPc) (P : List Pole) : Option Nat → Option Nat
 
 /-- **A place of `G'` that defines `r`**: of a given register in block 0; of the front or the new fills; or an
 old place, which is a place of `G`. -/
-theorem CoDec.site (D : CoDec G G' m sur giv Pn pc) {r : Nat} {s : Nat × Option Nat} (h : GDefSite G' r s) :
+theorem CoDec.site (D : CoDec G G' m sur giv Pn pc C) {r : Nat} {s : Nat × Option Nat} (h : GDefSite G' r s) :
     (s.1 = 0 ∧ ∃ i, s.2 = some i ∧ giv[i]? = some r) ∨
     (s.1 ≠ 0 ∧ ∃ w op, (Pn s.1 ++ (pc s.1).FQ)[w]? = some op ∧ aliasDst op = some r ∧
       s.2 = some (coFwd (pc s.1) (Pn s.1) w)) ∨
@@ -354,7 +383,7 @@ theorem CoDec.site (D : CoDec G G' m sur giv Pn pc) {r : Nat} {s : Nat × Option
                 omega
 
 /-- **`once` of the view behind `+coerce-lazy`.** -/
-theorem CoDec.once (D : CoDec G G' m sur giv Pn pc) (O : CoOnce G' giv Pn pc) (hG : GInv (fun _ => False) G 0) :
+theorem CoDec.once (D : CoDec G G' m sur giv Pn pc C) (O : CoOnce G' giv Pn pc) (hG : GInv (fun _ => False) G 0) :
     ∀ r s s', GFrom G' 0 s.1 → GDefSite G' r s → GFrom G' 0 s'.1 → GDefSite G' r s' → s = s' := by
   intro r s s' hf hs hf' hs'
   have X := D.ext
@@ -393,7 +422,7 @@ theorem CoDec.once (D : CoDec G G' m sur giv Pn pc) (O : CoOnce G' giv Pn pc) (h
       rw [ht0, ht0']
 
 /-- **The path clauses behind `+coerce-lazy` from the pieces.** -/
-theorem gInv_coDec (D : CoDec G G' m sur giv Pn pc) (O : CoOnce G' giv Pn pc) (hG : GInv (fun _ => False) G 0) :
+theorem gInv_coDec (D : CoDec G G' m sur giv Pn pc C) (O : CoOnce G' giv Pn pc) (hG : GInv (fun _ => False) G 0) :
     GInv (fun _ => False) G' 0 :=
   gInv_co D.ext hG (D.once O hG)
 

@@ -3,7 +3,7 @@ import proofs.Total.FastPoke
 /-!
 # The scan stores the registrations with `new` emptied, as the Hoon does
 
-`+ska-poke` writes `root`, `core`, `batt` and `arms` of the registrations into `jets.lon` (Hoon 1988 to 1994) and
+`+ska-poke` writes `root`, `core`, `batt` and `arms` of the registrations into `jets.lon` (Hoon 2169 to 2175) and
 hands `(flop new.regs)` to its caller in the product: the stored state has no `new`.  The scan of the model (`scanX`,
 `proofs/Total/ScanLoop.lean`) stored the registrations as the analysis leaves them, `new` included: a value with no
 slot in the state's noun.  It was dead (every reader of the stored registrations goes through `RegsX.fresh`), but no
@@ -35,7 +35,7 @@ theorem scanX_stored_new {env : Env Regs} {jet : H → JX M Regs → (Bell → O
     r.2.2.1.reg.new = [] := by
   unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨x, -, sccs, -, fl, -, cole, -, rfl⟩ := h
+  obtain ⟨x, -, sccs, -, fl, -, cole, -, held, -, rfl⟩ := h
   rfl
 
 end Formalization.SkaModel.Total

@@ -33,6 +33,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.SkaModel.Glue Formalization.SkaModel.Path Formalization.Compiler Formalization.Hoon
 
+variable {mine : Formalization.SkaModel.Rets}
+
 theorem nodup_of_flatMap {α β : Type} (f : α → List β) : ∀ {l : List α}, (l.flatMap f).Nodup →
     ∀ x ∈ l, (f x).Nodup
   | [], _, x, hx => absurd hx List.not_mem_nil
@@ -46,7 +48,7 @@ set_option maxHeartbeats 1600000 in
 /-- **The ops of the cuts of one `softEmit` pass the checker** from the set behind the old body of the head
 block, seen through `unproxy`. -/
 theorem softCut_step_splits {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
+    {e : SoftCall} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)
@@ -114,7 +116,7 @@ theorem softCut_step_splits {need : Bell → Option NeedOrd} {s : GenSf TM} {ent
 set_option maxHeartbeats 1600000 in
 /-- **The cuts of one `softEmit` keep the cell guard** (local form, on the view through `unproxy`). -/
 theorem softCut_step_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
+    {e : SoftCall} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     {bH : Blob} (hbH : HoonMap.get s.g.blocks e.head = some bH)
@@ -156,11 +158,11 @@ set_option maxHeartbeats 3200000 in
 /-- **One `softEmit` of an open call with a recorded request and no try keeps the cell guard** (the second conclusion
 of the step, beside `softStep_notry`). -/
 theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0 : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e) (hreq : e.req ≠ [])
+    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e) (hreq : e.req ≠ [])
     (hnt : ∀ axs opsC topsC g1, softAxes e.ned 1 [] = some axs →
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = [])
-    (hM : MidN s.g ent0 giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g'))
+    (hM : MidN s.g ent0 giv (reqOps s.soft)) (hE : softEmit mine o e s.g = some ((), g'))
     {ent : Nat} (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) ent) :
     CelLocal (renView g'.blocks (unproxy g'.cond)) ent := by
   have hok := hA.ok
@@ -208,7 +210,7 @@ theorem softStep_notry_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent0
 
 /-- One `softEmit` of an open call without a recorded request changes nothing. -/
 theorem softEmit_noreq {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hreq : e.req = [])
-    (hE : softEmit o e g = some ((), g')) : g' = g := by
+    (hE : softEmit mine o e g = some ((), g')) : g' = g := by
   unfold softEmit at hE
   rw [ite_eq_left hreq] at hE
   have hE' : some ((), g) = some ((), g') := hE
@@ -217,7 +219,7 @@ theorem softEmit_noreq {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hreq : e.r
 
 /-- One `softEmit` of an open call without a recorded request keeps the cell guard. -/
 theorem softStep_noreq_cel {o : Nat} {e : SoftCall} {g g' : Comp.Gen TM} (hreq : e.req = [])
-    (hE : softEmit o e g = some ((), g')) {ent : Nat} (hL : CelLocal (renView g.blocks (unproxy g.cond)) ent) :
+    (hE : softEmit mine o e g = some ((), g')) {ent : Nat} (hL : CelLocal (renView g.blocks (unproxy g.cond)) ent) :
     CelLocal (renView g'.blocks (unproxy g'.cond)) ent := by
   rw [softEmit_noreq hreq hE]; exact hL
 

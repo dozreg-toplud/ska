@@ -563,7 +563,8 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       exact entryRel_same w.O gul st tr rfl hAg
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
-  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K0) hunp rfl rfl
+  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K0) (at1_ends CO.plain.ends)
+    hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
     (fun x e he => ite_eq_right (fun h => by rw [h, hts'] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto']))

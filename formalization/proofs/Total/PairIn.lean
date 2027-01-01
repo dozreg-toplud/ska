@@ -56,7 +56,7 @@ theorem unaryP_safe (hW : WalkPre) : OptP.UnaryP (fun s => SkaModel.Safe s.block
 steps of the finish and the invariant of the open calls behind `+coerce-lazy`. -/
 theorem memberQ_safe (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSP : SoftPre) :
     MemberQ (fun _ s => SkaModel.Safe s.blocks 0 []) := by
-  intro env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
+  intro hel fre env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
   obtain ⟨nex0, s10, hw⟩ := memberDone_walk hmem
   have hpre := hW env code nm nex0 s10 hes hno hso hh hc hx hw
   cases hbl : b.less with
@@ -66,7 +66,7 @@ theorem memberQ_safe (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
     cases hmem
   | mk cape dat =>
     obtain ⟨nex', s1', nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
-      memberRes_ret hso hh hc hx cape dat
+      memberRes_ret hso hh hc hx cape dat hel fre (doneFit_of_body hw)
     rw [hw] at hrun
     cases hrun
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
@@ -77,7 +77,7 @@ theorem memberQ_safe (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
     have sp3 : StraightPre g3 nex0.th.there := tailStraight_ofS hso hh hc hx hres h3 hs
     have sp4 : StraightPre g4 nex0.th.there := sp3.keep (addOps_gkeep h4)
     obtain ⟨P', hR, hT, -⟩ := hSP env code nm nex0 s10 cape nedF g2 s3 hes hno hso hh hc hx hw hpre hcol h3
-    have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
+    have hA : AllOK env.mine env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
       (hR.allOK hT).noLab fun l => HoonMap.get_empty l
     obtain ⟨W4, V4⟩ := HK.member_emb hw hcol h3 hA hs h4
       (fun p hp => by obtain ⟨x, -, rfl⟩ := List.mem_map.1 hp; rfl)
@@ -85,18 +85,19 @@ theorem memberQ_safe (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
     | none =>
       exact HK.toStraightF_safe (fun r hr => (M5.given.2.1 r hr).1) h5 sp4.zero (V4 _ (HK.emb_safe g4))
     | some np =>
-      obtain ⟨p, hpp, hk⟩ := hpes np rfl
+      obtain ⟨p, k, hpp, hk, hho⟩ := hpes np rfl
       have lab3 := pesLab_of hso hh hc hx hres h3 hs
       have lab4 : ∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo := by
         intro k bl hb4
         obtain ⟨b0, hb0, -⟩ := (addOps_gkeep h4).old k bl hb4
         rw [(addOps_bo_re h4).1]
         exact lab3 k b0 hb0
-      have hWp : PesW np bak.1 := msgOrdKept_pesW bak.1 p cape np (bakeNeed_norm hbak) (hprev p hpp) hk
+      have hWp : PesW np bak.1 := pesW_heldOut k fre np _ hho
+        (msgOrdKept_pesW bak.1 p ⟨cape, hel⟩ k (bakeNeed_norm hbak) (hprev p hpp) hk)
       obtain ⟨o5, g5, e5, sp5, -⟩ := coerceSoftM_pes sp4 lab4 hWp nb (fun x hx => (M5.given.2.1 x hx).2) b
         (by rw [hbl]; intro e; cases e) (env.ring b)
       obtain ⟨nd5, first⟩ := o5
-      have h5' : (coerceSoftM b (env.ring b) np bak.1 nex0.th.there g4).bind
+      have h5' : (coerceSoftM env.mine b (env.ring b) np bak.1 nex0.th.there g4).bind
           (fun (x : (Need × Nat) × Comp.Gen TM) => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2) = some out.str := h5
       rw [e5] at h5'
       have M6 := hP g4 g5 nex0.th.there first bak.1 nd5 b (env.ring b) np M5 sp4 lab4 e5

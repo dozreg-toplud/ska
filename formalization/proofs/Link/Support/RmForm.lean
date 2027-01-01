@@ -42,5 +42,24 @@ theorem rmNoun_init : rmNoun ((0 : Nat), (HoonMap.empty : TreapMap Hoon.mugF Nat
   show C (A 0) (HoonMap.toNoun A (HoonMap.empty : TreapMap Hoon.mugF Nat)) = C (A 0) (A 0)
   rw [HoonMap.toNoun_empty]
 
+/-- The end `%dox` of `rewriteFin` where it returns: the renamed list has a head (the Hoon's `?>  ?=(^ v1)`).  The link
+script reads the model's hypothesis by it. -/
+theorem rmDox_some {v : List Nat} {n : Rets} {s : Nat × TreapMap Hoon.mugF Nat}
+    {r : Termin × (Nat × TreapMap Hoon.mugF Nat)} :
+    (if v = [] then (liftR none : RM (TreapMap Hoon.mugF) Termin) else StateT.pure (Termin.dox v n)) s = some r ↔
+      ∃ x w, v = x :: w ∧ (Termin.dox (x :: w) n, s) = r := by
+  cases v with
+  | nil => simp [liftR]
+  | cons x w =>
+    simp only [reduceCtorEq, ↓reduceIte, StateT.pure, List.cons.injEq]
+    constructor
+    · intro h
+      exact ⟨x, w, ⟨rfl, rfl⟩, Option.some.inj h⟩
+    · rintro ⟨_, _, ⟨rfl, rfl⟩, h⟩
+      exact congrArg some h
+
+/-- The Nock's test `?=(^ v1)` on a list with a head. -/
+theorem wut_listNoun_cons {α : Type} (f : α → Noun) (x : α) (l : List α) : wut (listNoun f (x :: l)) = A 0 := rfl
+
 end Link
 end Formalization

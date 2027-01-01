@@ -101,33 +101,33 @@ theorem flatMid_of_rum {g : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre : Nat �
 /-- **`+soft-done` gives the clause per block.**  The hypotheses are those of `Total.SoftMid`.  Proved by
 `Total.softRum_of_softPre` (`proofs/Total/SoftRum.lean`), which imports this file. -/
 def SoftRum : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
-    (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM) (g3 : Comp.Gen TM),
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS)
+    (s1 : GenSf TM) (cape : Cape) (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM) (g3 : Comp.Gen TM),
     EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
-    collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+    collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft) →
     (∀ k b j, HoonMap.get s3.g.blocks k = some b → j ∈ getJmps b.fin → Option.none ∉ j.args) →
-    softDone softEmit TreapMap.tap s3 = some g3 →
+    softDone (softEmit env.mine) TreapMap.tap s3 = some g3 →
     ∃ R : Nat → Prop, RumOK (midView g3 nex.th.there (flattenNeed nedF) (fun _ => [])) R
 
 /-- **`+coerce-soft` keeps `FlatMid`**, with the hypotheses of `Total.PesMid`.  Proved by `pesFlat`
 (`proofs/Sound/Optimizer/PesFlatProof.lean`), which imports this file. -/
 def PesFlat : Prop :=
-  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
+  ∀ {mine : Rets} (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
     MidN g4 o (flattenNeed ned) (fun _ => []) → StraightPre g4 o →
     (∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo) →
     FlatMid g4 o (flattenNeed ned) (fun _ => []) →
-    coerceSoftM b rin np ned o g4 = some ((nd, first), g5) →
+    coerceSoftM mine b rin np ned o g4 = some ((nd, first), g5) →
     FlatMid g5 first (flattenNeed nd) (fun _ => [])
 
 /-- **Every compile by arguments gives a straight with a poison certificate**, from "the walk gives `PreOptN`", the
 three open steps and the two statements above. -/
 theorem memberQ_pois (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSR : SoftRum)
     (hPF : PesFlat) : MemberQ (fun _ s => ∃ W, PoisAnn (HoonMap.get s.blocks) W) := by
-  intro env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
+  intro hel fre env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
   obtain ⟨nex0, s10, hw⟩ := memberDone_walk hmem
   have hpre := hW env code nm nex0 s10 hes hno hso hh hc hx hw
   cases hbl : b.less with
@@ -137,7 +137,7 @@ theorem memberQ_pois (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
     cases hmem
   | mk cape dat =>
     obtain ⟨nex', s1', nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
-      memberRes_ret hso hh hc hx cape dat
+      memberRes_ret hso hh hc hx cape dat hel fre
     rw [hw] at hrun
     cases hrun
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
@@ -155,19 +155,20 @@ theorem memberQ_pois (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
     cases pes with
     | none => exact flatMid_straight sp4 M5 F5 h5
     | some np =>
-      obtain ⟨p, hpp, hk⟩ := hpes np rfl
+      obtain ⟨p, k, hpp, hk, hho⟩ := hpes np rfl
       have lab3 := pesLab_of hso hh hc hx hres h3 hs
       have lab4 : ∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo := by
         intro k bl hb4
         obtain ⟨b0, hb0, -⟩ := (addOps_gkeep h4).old k bl hb4
         rw [(addOps_bo_re h4).1]
         exact lab3 k b0 hb0
-      have hWp : PesW np bak.1 := msgOrdKept_pesW bak.1 p cape np (bakeNeed_norm hbak) (hprev p hpp) hk
+      have hWp : PesW np bak.1 := pesW_heldOut k fre np _ hho
+        (msgOrdKept_pesW bak.1 p ⟨cape, hel⟩ k (bakeNeed_norm hbak) (hprev p hpp) hk)
       obtain ⟨o5, g5, e5, sp5, -⟩ := coerceSoftM_pes sp4 lab4 hWp nb (fun x hx => (M5.given.2.1 x hx).2) b
         (by rw [hbl]; intro e; cases e) (env.ring b)
       obtain ⟨nd5, first⟩ := o5
-      have h5' : (coerceSoftM b (env.ring b) np bak.1 nex0.th.there g4).bind (fun (x : (Need × Nat) × Comp.Gen TM) =>
-          toStraightF x.2.cond x.2.blocks x.1.1 x.1.2) = some out.str := h5
+      have h5' : (coerceSoftM env.mine b (env.ring b) np bak.1 nex0.th.there g4).bind
+          (fun (x : (Need × Nat) × Comp.Gen TM) => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2) = some out.str := h5
       rw [e5] at h5'
       have M6 := hP g4 g5 nex0.th.there first bak.1 nd5 b (env.ring b) np M5 sp4 lab4 e5
       exact flatMid_straight sp5 M6 (hPF g4 g5 nex0.th.there first bak.1 nd5 b (env.ring b) np M5 sp4 lab4 F5 e5) h5'

@@ -109,7 +109,7 @@ theorem optimize_core_of (lib : Lib) (fuel sfuel : Nat) (s out : Straight (Treap
     (h_swi : ∀ (b : BlM) (r : BlM), switchChainsC sfuel b = some r → ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C swiFol (C (HoonMap.toNoun Blob.toNoun b) optimizeContext)) swiFol =
         some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))
-    (hb : Opt.NoLti s.blocks) (h : Total.optimizeH fuel sfuel s = some out) :
+    (hb : LinkOK s.blocks) (h : Total.optimizeH fuel sfuel s = some out) :
     nock (C optFol (C (Straight.toNoun s) optimizeContext)) optFol = some (Straight.toNoun out) := by
   rw [← optimizeG_passes fuel sfuel s hb] at h
   -- the link of `+optimize-once` at the row of its own table; its four callees are asked for at the rows that
@@ -225,12 +225,13 @@ theorem switch_core (lib : Lib) (sfuel : Nat) (b : BlM) (r : BlM) (hr : switchCh
 
 /-- **`OptimizeLinkOnValidInput`** (the link of `+optimize` asked only of a straight with `Total.OptOK`),
 with no premise: `optimize_core_of` at the pill's library `libP` and the links of the five arms at the pill's
-core.  A straight with `OptOK` has no `%lti` in its blocks (`Fast.noLti_of_ok`). -/
+core.  A straight with `OptOK` has no `%lti` and no empty `%dox` in its blocks
+(`Fast.linkOK_of_ok`). -/
 theorem _root_.Formalization.Link.optimizeLinkOnValidInput : OptimizeLinkOnValidInput :=
   fun fuel sfuel s out hok h =>
     let lib := Formalization.SkaModel.Glue.libP
     optimize_core_of lib fuel sfuel s out (middle_core lib fuel) (alias_core lib) (trim_core lib)
-      (dead_core lib) (switch_core lib sfuel) (Fast.noLti_of_ok hok) h
+      (dead_core lib) (switch_core lib sfuel) (Fast.linkOK_of_ok hok) h
 
 /-- **The link of `+optimize`** as the gate of `+poke` needs it, with no premise. -/
 theorem _root_.Formalization.Link.optimizeLink : OptimizeLink := optimizeLink_of_valid_input optimizeLinkOnValidInput

@@ -30,6 +30,8 @@ open Lazy
 variable {σ : Type}
 variable {gul : Noun}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 1. Maps -/
 
 section maps
@@ -96,7 +98,7 @@ theorem softRecord_noSoft (s : GenSf TM) (h : NoLabel s) :
     simp
 
 theorem softDone_softFree (s : GenSf TM) (h : softFree s = true) :
-    softDone softEmit TreapMap.tap s = some s.g := by
+    softDone (softEmit mine) TreapMap.tap s = some s.g := by
   have ht : TreapMap.tap s.soft = [] := by
     unfold softFree at h
     cases ht : TreapMap.tap s.soft with
@@ -147,6 +149,7 @@ def finStep (O : Oracle σ) (scry : Noun) (fin : Termin) (st : σ) (regs : Regs)
   | Termin.jsp a r => (read r regs).bind fun v => (O.call st a true [v] trace scry).map .inl
   | Termin.jsf a r _ => (read r regs).bind fun v => (O.call st a true [v] trace scry).map .inl
   | Termin.don r => (read r regs).bind fun v => some (.inl (Tone.zero v, st))
+  | Termin.dox v n => (v.mapM (read · regs)).bind fun vs => (n.box vs).bind fun w => some (.inl (Tone.zero w, st))
   | Termin.bom _ => some (.inl (Tone.two trace, st))
 
 /-- One block entered by the jump `j` under the requests `rqs` at it: the parameters, the requests, the body, the
@@ -197,6 +200,7 @@ def runBody (f : σ → Regs → Trace → Jmp → Option (Tone × σ)) (O : Ora
         | Termin.jsp a r => (read r regs) >>= fun v => O.call st a true [v] trace scry
         | Termin.jsf a r _ => (read r regs) >>= fun v => O.call st a true [v] trace scry
         | Termin.don r => (read r regs) >>= fun v => some (Tone.zero v, st)
+        | Termin.dox v n => (v.mapM (read · regs)) >>= fun vs => (n.box vs) >>= fun w => some (Tone.zero w, st)
         | Termin.bom _ => some (Tone.two trace, st))
       | _ => some (ton, st)
 
@@ -268,6 +272,11 @@ theorem runBody_eq (f : σ → Regs → Trace → Jmp → Option (Tone × σ)) (
               | none => rfl
               | some v => simp only [Option.bind_some]; cases O.call st' a true [v] tr' scry <;> rfl
             | don r => simp only [finStep]; cases read r regs' <;> rfl
+            | dox v n =>
+              simp only [finStep]
+              cases List.mapM (fun x => read x regs') v with
+              | none => rfl
+              | some vs => simp only [Option.bind_some]; cases n.box vs <;> rfl
             | bom o => rfl
           | _ => rfl
 
@@ -419,6 +428,11 @@ theorem blockStep_target {O : Oracle σ} {scry : Noun} {b : Blob} {rqs : List Re
           | don r =>
             rw [hf] at h; simp only [finStep] at h
             cases hr : read r rg <;> rw [hr] at h <;> cases h
+          | dox v n =>
+            rw [hf] at h; simp only [finStep] at h
+            cases hv : List.mapM (fun x => read x rg) v with
+            | none => rw [hv] at h; cases h
+            | some vs => rw [hv] at h; simp only [Option.bind_some] at h; cases hb : n.box vs <;> rw [hb] at h <;> cases h
           | bom o => rw [hf] at h; cases h
         | _ => cases h
 
@@ -570,6 +584,7 @@ def runBodyS (f : σ → Regs → Trace → Jmp → Option (Tone × σ)) (O : Or
             | Termin.jsp a r => (read r regs) >>= fun v => O.call st a true [v] trace scry
             | Termin.jsf a r _ => (read r regs) >>= fun v => O.call st a true [v] trace scry
             | Termin.don r => (read r regs) >>= fun v => some (Tone.zero v, st)
+            | Termin.dox v n => (v.mapM (read · regs)) >>= fun vs => (n.box vs) >>= fun w => some (Tone.zero w, st)
             | Termin.bom _ => some (Tone.two trace, st)))
         | _ => some (ton, st)
 
@@ -660,6 +675,11 @@ theorem runBodyS_eq (f : σ → Regs → Trace → Jmp → Option (Tone × σ)) 
                       | none => rfl
                       | some v => simp only [Option.bind_some]; cases O.call st' a true [v] tr' scry <;> rfl
                     | don r => simp only [finStep]; cases read r regs' <;> rfl
+                    | dox v n =>
+                      simp only [finStep]
+                      cases List.mapM (fun x => read x regs') v with
+                      | none => rfl
+                      | some vs => simp only [Option.bind_some]; cases n.box vs <;> rfl
                     | bom o => rfl
               | _ => rfl
 
@@ -910,7 +930,7 @@ theorem runSoft_via {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hoo
     | some regs2 =>
       have h2 := hfin regs2 hf
       unfold fills at hf
-      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, ite_true, Option.bind_some, hf]
+      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, ite_true, Option.bind_some, hf, runOps]
       exact h2
   rw [hstep]
   cases hf : fills m' (rq'.filter (·.o == o)) with

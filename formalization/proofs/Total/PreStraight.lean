@@ -4,7 +4,7 @@ import proofs.Total.FinStraight
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
-# From the blocks behind `+kerf` to `OptOK` of the straight
+# From the blocks behind `+kerf` to `OptPre` of the straight
 
 `+to-straight` of the need `[%this sub]` at the block `o` of `+kerf`:
 
@@ -15,7 +15,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 * **`chase_chain`**: a chased jump is the end of a `Chain` (`PreGraph.lean`) of the raw blocks, at a kept block.
 * **`MidOpt g o sub`**: the clauses `GLoc` and `GInv` of the blocks behind `+kerf`, proxies read as their bases,
   entered at `o`, with the one register `sub` given from outside.
-* **`straight_optOK`**: `MidOpt` and `StraightPre` (the statics, `FinStraight.lean`) give `OptOK` of the straight.
+* **`straight_optOK`**: `MidOpt` and `StraightPre` (the statics, `FinStraight.lean`) give `OptPre` of the straight (`OptOK` less the clause on products in parts, which
+  `unaryOpt_of` adds).
 -/
 
 set_option linter.unusedVariables false
@@ -136,6 +137,13 @@ theorem optP_fin (bs : TM Blob) (fin : Termin) : OptP (rewriteFin rr bs fin) (ch
   | jsp a s => exact (OptP.bind (hrr s).optP fun s1 => (IsP.pure (rfl : Termin.jsp a s1 = _)).optP)
   | jsf a s n => exact (OptP.bind (hrr s).optP fun s1 => (IsP.pure (rfl : Termin.jsf a s1 n = _)).optP)
   | don s => exact (OptP.bind (hrr s).optP fun s1 => (IsP.pure (rfl : Termin.don s1 = _)).optP)
+  | dox v n =>
+    have key : ∀ v1 : List Nat, OptP (if v1 = [] then liftR Option.none else pure (Termin.dox v1 n) : RM TM Termin)
+        (if v1 = [] then Option.none else some (Termin.dox v1 n)) := fun v1 => by
+      by_cases h : v1 = []
+      · rw [if_pos h, if_pos h]; exact optP_lift _
+      · rw [if_neg h, if_neg h]; exact (IsP.pure rfl).optP
+    exact (OptP.bind (isP_par hrr v).optP key).congr (by cases v <;> rfl)
   | bom x =>
     cases x with
     | none => exact (IsP.pure rfl).optP
@@ -419,6 +427,7 @@ theorem chase_chain {g : Comp.Gen TM} {o : Nat} (h : StraightPre g o) {bs : TM B
     | jsp a s => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
     | jsf a s n' => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
     | don s => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
+    | dox v n' => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
     | bom x => rw [hf] at hc; exact stop (Option.some.inj hc).symm (by cases hx : bypassable br b <;> simp_all [bypassable_iff])
 
 /-! ## The shape of a chased end -/
@@ -436,6 +445,7 @@ theorem getJmps_targets {fin : Termin} {j : Jmp} (hj : j ∈ getJmps fin) : j.th
   | jsp a s => simp [getJmps] at hj
   | jsf a s n => simp [getJmps] at hj
   | don s => simp [getJmps] at hj
+  | dox v n => simp [getJmps] at hj
   | bom x => simp [getJmps] at hj
 
 theorem getJmps_chaseJmps {fin : Termin} {j : Jmp} (hl : ∀ n s z o, fin ≠ Termin.lti n s z o)
@@ -452,6 +462,7 @@ theorem getJmps_chaseJmps {fin : Termin} {j : Jmp} (hl : ∀ n s z o, fin ≠ Te
   | jsp a s => simp [getJmps] at hj
   | jsf a s n => simp [getJmps] at hj
   | don s => simp [getJmps] at hj
+  | dox v n => simp [getJmps] at hj
   | bom x => simp [getJmps] at hj
 
 /-- **The end that `+chase-fin` gives**: two-way as the end before; each of its jumps a jump of the end before,
@@ -544,6 +555,13 @@ theorem chaseFin_shape {bs : TM Blob} {ρ : Nat → Nat} {fin fin' : Termin} (hc
     simp only [chaseFin, Option.some.injEq] at hc
     subst hc
     exact ⟨rfl, fun j' hj' => by simp [getJmps] at hj', fun r hr => Or.inl hr, fun n s z0 o0 e => by cases e⟩
+  | dox v n =>
+    cases v with
+    | nil => simp [chaseFin] at hc
+    | cons r0 v =>
+      simp only [chaseFin, Option.some.injEq] at hc
+      subst hc
+      exact ⟨rfl, fun j' hj' => by simp [getJmps] at hj', fun r hr => Or.inl hr, fun n s z0 o0 e => by cases e⟩
   | bom x =>
     cases x with
     | none =>
@@ -607,7 +625,7 @@ theorem renReg_inj (sub : Nat) : RInj (renReg sub 1) := by
   unfold renReg at h
   split at h <;> split at h <;> (try split at h) <;> (try split at h) <;> omega
 
-/-! ## From the blocks behind `+kerf` to `OptOK` -/
+/-! ## From the blocks behind `+kerf` to `OptPre` -/
 
 /-- The blocks of a state, every proxy register read as its base, as a function of the label. -/
 def unpG (g : Comp.Gen TM) : BG := fun k => (HoonMap.get g.blocks k).map (renBlob (unproxy g.cond))
@@ -637,10 +655,10 @@ theorem toStraightF_cnt {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned : 
     · obtain ⟨new, -, rfl⟩ := Option.map_eq_some_iff.mp h
       exact hcnt
 
-/-- **`OptOK` of the straight that `+to-straight` of `[%this sub]` returns**, from `MidOpt` of the state it is
+/-- **`OptPre` of the straight that `+to-straight` of `[%this sub]` returns**, from `MidOpt` of the state it is
 called on and the statics. -/
 theorem straight_optOK {g : Comp.Gen TM} {o sub : Nat} {str : Straight TM} (hpre : StraightPre g o)
-    (hM : MidOpt g o sub) (h : toStraightF g.cond g.blocks (Need.this sub) o = some str) : OptOK str := by
+    (hM : MidOpt g o sub) (h : toStraightF g.cond g.blocks (Need.this sub) o = some str) : OptPre str := by
   obtain ⟨start, hs, hn, hren⟩ := toStraightF_spec h
   have hbs := strBs_of hs
   have ho0 : o ≠ 0 := fun e => by rw [e, hpre.zero] at hs; cases hs

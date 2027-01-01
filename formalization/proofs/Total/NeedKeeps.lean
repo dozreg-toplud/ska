@@ -72,11 +72,16 @@ def askBells (T : Drv.Tab) (scc : List Bell) : List Bell :=
   scc ++ scc.flatMap fun b => ((T.inl b).map (needB (Drv.konS T))).getD []
 
 /-- **(SCC-CONG-A)**: the compile of an SCC gives the same result from two tables that are alike at `Drv.sccBells` and two
-caches that are alike at `askBells`.  It is proved by `sccCongA` (`proofs/Sound/Compile/FinSccCong.lean`). -/
+caches that are alike at `askBells` (the need of the straight, the sure need) and whose `rets.cache` is alike at
+`Drv.retBells` (the members and the callees of the direct calls of their inlined nomms: the bells of
+`Drv.RetsCover`).  It is proved by `sccCongA` (`proofs/Sound/Compile/FinSccCong.lean`).  Without the clause on
+`rets.cache` it is false: two caches with the same straights and sure needs, `c.rets b` a pair and `c'.rets b = ~`
+at a member `b`, give two different straights of `b` (the code of a returning leaf hands the product back in parts
+under the pair and whole under `~`). -/
 def SccCongA : Prop :=
   ∀ (T T' : Drv.Tab) (fuel fuel' : Nat) (scc order : List Bell) (c c' : Drv.Cache) (log log' : List Drv.Ev)
     (r r' : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev),
-    Drv.TabAgree (Drv.sccBells T scc) T T' → Drv.CacheAgree (askBells T scc) c c' →
+    Drv.TabAgree (Drv.sccBells T scc) T T' → Drv.CacheAgree (askBells T scc) (Drv.retBells T scc) c c' →
     (∀ b ∈ order, b ∈ scc) →
     scc.all (fun b => (Drv.get c.nary b).isSome) = false →
     Drv.compileScc T fuel scc order c log = some r → Drv.compileScc T' fuel' scc order c' log' = some r' →
@@ -88,24 +93,43 @@ def SccCongA : Prop :=
 it is the clause `dom` of `InvXW` (`StartWhole.lean`). -/
 
 /-- **What the pokes `%dire` and `%full` keep at an old bell**: its entry of the code table (the flags are in it), its
-ring. -/
+ring, and its entry of `held.long-ska` (`+ska-poke` writes `held.lon` at the bells of `new-code` only, and
+`new-code` has no bell that the code table had). -/
 structure GrowS (L : LongB M) (j : JX M Regs) (L' : LongB M) (j' : JX M Regs) : Prop where
   code : ∀ b e, Treap.get L.code b = some e → Treap.get L'.code b = some e
   cole : ∀ b e, Treap.get L.code b = some e → Treap.get j'.cole b = Treap.get j.cole b
+  held : ∀ b e, Treap.get L.code b = some e →
+    Treap.gut j'.held b (Cape.no, Cape.no) = Treap.gut j.held b (Cape.no, Cape.no)
 
 /-- **A run of the driver at `long-ska` and the jets state `L`, `j`**, from the cache `c0`, over the list `l`, leaving
 the cache `c`: the table that computes `+inlined` (`tabX0`; under `InlInv` it is the table of the instance,
 `tabX_eq`), with some `sccs.cache` and some SCC handed that give every bell its class; the list holds SCCs of bells
-with code, each with the two orders the table gives it; the statics of the list that the folds over the list take. -/
+with code, each with the two orders the table gives it; the statics of the list that the folds over the list take.
+
+THE CACHE THE DRIVER RUNS AT is `c0` with the table of shapes `rt` in the place of its `rets`: `rt` is what
+`+rets-scc` at the SCCs of all bells of the code table gives from `c0.rets` (`drvRets`, the `retsX` of the arms of
+the instance).  `c0` itself is the cache read off the state (`cacheOf st.cache`): its `rets.cache` has no entry for
+a bell that only the model of the driver compiles, and the compile of a caller reads the shape of such a bell. -/
 def RunAt (L : LongB M) (j : JX M Regs) (c0 : Drv.Cache) (l : List (List Bell × List Bell)) (c : Drv.Cache) :
     Prop :=
-  ∃ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (fuel : Nat) (log : List Drv.Ev),
+  ∃ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (fuel : Nat) (log : List Drv.Ev) (rt : RTbl),
     SccT L.code (sccX sccFuelX L sccs scc) ∧
     (∀ so ∈ l, ∃ b, (Treap.get L.code b).isSome = true ∧ so = ordX sccFuelX L j sccs scc b) ∧
-    Drv.ListStat (tabX0 sccFuelX L j sccs scc) l c0 ∧
+    drvRets (tabX0 sccFuelX L j sccs scc) (ordX sccFuelX L j sccs scc) ((Treap.tap L.code).length + 1)
+      (tapKeys L.code) c0.rets = some rt ∧
+    Drv.ListStat (tabX0 sccFuelX L j sccs scc) l ⟨c0.nary, c0.sure, rt⟩ ∧
     (∀ so ∈ l, Drv.SccCov (tabX0 sccFuelX L j sccs scc) so) ∧ Drv.ListPart l ∧
-    (∀ so ∈ l, Drv.Whole c0 so.1) ∧ Drv.CacheOK c0 ∧
-    Drv.compileAll (tabX0 sccFuelX L j sccs scc) fuel l c0 [] = some (c, log)
+    (∀ so ∈ l, Drv.Whole ⟨c0.nary, c0.sure, rt⟩ so.1) ∧ Drv.CacheOK ⟨c0.nary, c0.sure, rt⟩ ∧
+    Drv.compileAll (tabX0 sccFuelX L j sccs scc) fuel l ⟨c0.nary, c0.sure, rt⟩ [] = some (c, log)
+
+/-- **The shapes that a run at `L`, `j` from a cache with the table `r` reads are shapes of `P`**: every entry of
+the driver's table of shapes (the `rt` of `RunAt`), at every `sccs.cache` and SCC handed that give every bell its
+class, is the entry of `P`. -/
+def DrvRetsLe (L : LongB M) (j : JX M Regs) (r : RTbl) (P : Bell → Option Rets) : Prop :=
+  ∀ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (rt : RTbl), SccT L.code (sccX sccFuelX L sccs scc) →
+    drvRets (tabX0 sccFuelX L j sccs scc) (ordX sccFuelX L j sccs scc) ((Treap.tap L.code).length + 1)
+      (tapKeys L.code) r = some rt →
+    ∀ a v, Drv.get rt a = some v → P a = some v
 
 /-! ## The three lemmas under `NeedKeeps` -/
 
@@ -125,7 +149,9 @@ def TabStable (M : Type → Type → Type) [Treap M] : Prop :=
 /-- **(CACHE-AGREE), the agreement of two runs.**  Two runs of the driver with the statics of their lists; the
 tables read alike at the bells of every SCC of the first list; an SCC of the second list that shares a bell with
 one of the first is that SCC with the same two orders; the second start cache holds the first, with the same sure
-needs, and what it holds more at a bell of the first list is what the first run leaves there.  Then an SCC of
+needs, and what it holds more at a bell of the first list is what the first run leaves there; the two start caches
+have the same entry of `rets.cache` at the bells whose shape the compile of an SCC of BOTH lists reads
+(`Drv.retBells`; nothing is asked at an SCC that only one run has).  Then an SCC of
 both lists has the same straights and the same sure needs behind the two runs. -/
 def RunAgree : Prop :=
   ∀ (T T' : Drv.Tab) (fuel fuel' : Nat) (l l' : List (List Bell × List Bell)) (c0 c c0' c' : Drv.Cache)
@@ -141,6 +167,7 @@ def RunAgree : Prop :=
       Drv.get c0'.nary b = some s ∧ Drv.get c0'.sure b = Drv.get c0.sure b) →
     (∀ so ∈ l, ∀ b ∈ so.1, ∀ s, Drv.get c0'.nary b = some s →
       Drv.get c.nary b = some s ∧ Drv.get c0'.sure b = Drv.get c.sure b) →
+    (∀ so ∈ l, so ∈ l' → ∀ b ∈ Drv.retBells T so.1, Drv.get c0'.rets b = Drv.get c0.rets b) →
     ∀ so ∈ l, so ∈ l' → ∀ b ∈ so.1,
       Drv.get c'.nary b = Drv.get c.nary b ∧ Drv.get c'.sure b = Drv.get c.sure b
 

@@ -163,7 +163,7 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   /-- A `%mean` whose trap's arm is known: `b` is the bell of the direct call
   of that arm (`?>  ?=([%2 * * ^] nomm.call)` of `fol-loop`), so it has a nomm.
   The bell is that of the call `[%2 [%0 1] %0 2]` on the product of the trap
-  formula `h` (Hoon 2787 to 2797), so the two last premises read as those of
+  formula `h` (Hoon 2975 to 2985), so the two last premises read as those of
   `direct` at `b := slot 1`, `c := slot 2`: every product of `h` fits the
   bell's sock, and it is a cell whose head is the bell's formula.  The last
   premise: the bell's formula is a cell (`+fol-loop` makes the bell only behind

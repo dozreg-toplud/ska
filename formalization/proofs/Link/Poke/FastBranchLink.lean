@@ -46,12 +46,13 @@ theorem coreNoun_parts (s : SX) (pend : Noun) :
     coreNoun corB2 corB6 corLib s pend =
       Gate.gCtx corB2 corB6 (Gate.gSt (C (Gate.gJets s.jets.reg.root.jugNoun s.jets.reg.core.jugNoun s.jets.reg.batt.jugNoun
         s.jets.reg.arms.jugNoun pend (FinMap.toNoun Ring.toNoun s.jets.cole) (backNoun s.jets.cole))
-          (lrestNoun s.long)) (A 0) (cacheNoun s.cache)) corLib := rfl
+          (lrestNoun s.long s.jets)) (A 0) (cacheNoun s.cache)) corLib := rfl
 
 /-- The noun of a cache by GATE's parts. -/
 theorem cacheNoun_parts (c : PokeM.Cache FinMap RawStGenCheck.TM (CRX FinMap)) :
     cacheNoun c = Gate.gCache (FinMap.toNoun Straight.toNoun c.nary) (FinMap.toNoun Straight.toNoun c.mono)
-      (FinMap.toNoun FinMap.setNoun c.sccs) (FinMap.toNoun Nomm.toNoun c.rest.inl)
+      (FinMap.toNoun FinMap.setNoun c.sccs) (FinMap.toNoun Rets.toNoun c.rest.rets)
+      (FinMap.toNoun Nomm.toNoun c.rest.inl)
       (FinMap.toNoun NeedOrd.toNoun c.rest.sure) := rfl
 
 /-- **The roll of the branch at the pill's core** returns the noun of the registrations of the model's roll. -/
@@ -90,7 +91,7 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
     rw [cacheNoun_parts]
     exact Gate.gateFastU_keep Gate.lib_ana root'.jugNoun core'.jugNoun batt'.jugNoun arms'.jugNoun
       (listNoun newNoun new') s.jets.reg.core.jugNoun (listN l) gb ovo corB2 corB6
-      _ _ _ _ pend _ _ _ (A 0) _ _ _ _ _
+      _ _ _ _ pend _ _ _ (A 0) _ _ _ _ _ _
       ana_djArm hd2 (djOuter core'.jugNoun ana) hd ana_ujArm hu2 (ujOuter pend ana) hu
   · -- a reset: `+ska-cole-restore`, the test of the caches
     have hcr := coleRestore_link s pend ⟨root', core', batt', arms', new'⟩ cole hc
@@ -99,13 +100,14 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
     have h := Gate.gateFastU_reset Gate.lib_layer2 Gate.lib_ana root'.jugNoun core'.jugNoun batt'.jugNoun
       arms'.jugNoun (listNoun newNoun new') s.jets.reg.core.jugNoun (listN l)
       gb ovo corB2 corB6 s.jets.reg.root.jugNoun s.jets.reg.core.jugNoun s.jets.reg.batt.jugNoun s.jets.reg.arms.jugNoun pend
-      (FinMap.toNoun Ring.toNoun s.jets.cole) (backNoun s.jets.cole) (lrestNoun s.long) (A 0)
+      (FinMap.toNoun Ring.toNoun s.jets.cole) (backNoun s.jets.cole) (lrestNoun s.long s.jets) (A 0)
       (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
-      (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
+      (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Rets.toNoun s.cache.rest.rets)
+      (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
       (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
       (k1 := root'.jugNoun) (k2 := core'.jugNoun) (k3 := batt'.jugNoun) (k4 := arms'.jugNoun) (k5 := A 0)
       (callN' := FinMap.toNoun Ring.toNoun cole) (backN' := backNoun cole)
-      (lrest' := lrestNoun s.long)
+      (lrest' := lrestNoun s.long s.jets)
       Gate.key_empty ana_crArm hc2 hcr
     refine Eq.trans h ?_
     by_cases ht : Treap.tap cole = Treap.tap s.jets.cole
@@ -120,7 +122,7 @@ theorem _root_.Formalization.Link.fastBranchLink : FastBranchLink := by
       simp only [ite_eq_right ht]
       have hdrop := cacheNoun_drop s.cache
       show _ = some (C (A 0) (Gate.gCtx corB2 corB6 (Gate.gSt (C (Gate.gJets root'.jugNoun core'.jugNoun batt'.jugNoun arms'.jugNoun (A 0)
-        (FinMap.toNoun Ring.toNoun cole) (backNoun cole)) (lrestNoun s.long)) (A 0)
+        (FinMap.toNoun Ring.toNoun cole) (backNoun cole)) (lrestNoun s.long s.jets)) (A 0)
         (cacheNoun (dropCache s.cache))) corLib))
       rw [hdrop]
       rfl

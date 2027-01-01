@@ -18,7 +18,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
-Hoon lines 4004 to 4016:
+Hoon lines 4585 to 4597:
 
 ```
 =^  [hed=lazy tel=lazy o=@uvar]  gen  (split nex)
@@ -190,7 +190,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
 /-! ## 3. The cons toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 4004 to 4016), in a class of needs with (PIECE) at the states
+/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 4585 to 4597), in a class of needs with (PIECE) at the states
 of the run (`hEP`), entries at blocks and at soft labels: `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
 laws of `p` and `q`. -/
 theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -657,7 +657,8 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               (fun y hy => (Ft.ent y hy).2.lt ok2))
             (apart hed tel vq fq (fun x hx => (Fh.regs x hx).1) (fun x hx => (Ft.regs x hx).1)
               (fun x hx hx' => ndht x hx x hx' rfl))
-          obtain ⟨f', st3⟩ := run2 w vp vq fP fq rs hW hNd hRA hLA
+          obtain ⟨f', st3'⟩ := run2 fP fq
+          have st3 := st3' w vp vq rs hW hNd hRA hLA
           have hfr : KS (gul := gul) w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
               KS (gul := gul) w s1 (CGoalL.next laz th) (C vp vq) f' rs := by
             rw [st1, st2]

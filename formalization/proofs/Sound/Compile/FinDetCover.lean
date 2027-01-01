@@ -2,6 +2,8 @@ import proofs.Sound.Compile.FinDetWalk
 import proofs.Sound.Compile.FinGate
 import proofs.Sound.Compile.FinEnvPure
 import proofs.Total.ColTree
+import proofs.Total.CoHeld
+import proofs.Total.HeldKept
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -84,6 +86,126 @@ theorem leO_agO : ∀ (t s : NeedOrd) (x y : Noun), LeO t s → agO s x y → ag
       · exact Or.inl h
       · exact Or.inr ⟨a, b, c, d, rfl, rfl, ihp _ _ _ hl.1 h1, ihq _ _ _ hl.2 h2⟩
 
+/-- Two nouns that agree at a shape whose noun can be consed are equal: nothing of the noun is left out. -/
+theorem agO_full : ∀ (s : NeedOrd) (x y : Noun), FullO s = true → agO s x y → x = y := by
+  intro s
+  induction s with
+  | none => intro x y hf _; simp [FullO] at hf
+  | lax _ _ _ _ => intro x y hf _; simp [FullO] at hf
+  | this => intro x y _ h; simp only [agO] at h; exact h
+  | both _ _ _ _ => intro x y _ h; simp only [agO] at h; exact h
+  | pair p q ihp ihq =>
+    intro x y hf h
+    have hpq := fullO_pair.1 hf
+    simp only [agO] at h
+    rcases h with h | ⟨a, b, c, d, rfl, rfl, h1, h2⟩
+    · exact h
+    · rw [ihp a c hpq.1 h1, ihq b d hpq.2 h2]
+
+/-- **Agreement goes down the order with conses** (`LeH`): where the target wants a noun whole and the shape has
+a cell that can be consed, the two nouns agree at every part of the cell, so they are equal. -/
+theorem leH_agO : ∀ (t s : NeedOrd) (x y : Noun), LeH t s → agO s x y → agO t x y := by
+  intro t
+  induction t with
+  | none => intro s x y _ _; simp only [agO]
+  | this =>
+    intro s x y hl h
+    cases s with
+    | none => simp only [LeH] at hl
+    | lax _ _ => simp only [LeH] at hl
+    | this => simp only [agO] at h ⊢; exact h
+    | both _ _ => simp only [agO] at h ⊢; exact h
+    | pair sp sq => simp only [LeH] at hl; simp only [agO]; exact agO_full _ x y hl h
+  | both a b _ _ =>
+    intro s x y hl h
+    cases s with
+    | none => simp only [LeH] at hl
+    | lax _ _ => simp only [LeH] at hl
+    | this => simp only [agO] at h ⊢; exact h
+    | both _ _ => simp only [agO] at h ⊢; exact h
+    | pair sp sq => simp only [LeH] at hl; simp only [agO]; exact agO_full _ x y hl h
+  | pair tp tq ihp ihq =>
+    intro s x y hl h
+    cases s with
+    | none => simp only [LeH] at hl
+    | this => simp only [agO] at h; exact agO_eq h
+    | both _ _ => simp only [agO] at h; exact agO_eq h
+    | lax _ _ => simp only [LeH] at hl
+    | pair sp sq =>
+      simp only [LeH] at hl
+      simp only [agO] at h ⊢
+      rcases h with h | ⟨a, b, c, d, rfl, rfl, h1, h2⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, b, c, d, rfl, rfl, ihp _ _ _ hl.1 h1, ihq _ _ _ hl.2 h2⟩
+  | lax tp tq ihp ihq =>
+    intro s x y hl h
+    cases s with
+    | none => simp only [LeH] at hl
+    | this => simp only [agO] at h; exact agO_eq h
+    | both _ _ => simp only [agO] at h; exact agO_eq h
+    | lax sp sq =>
+      simp only [LeH] at hl
+      simp only [agO] at h ⊢
+      rcases h with h | ⟨a, b, c, d, rfl, rfl, h1, h2⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, b, c, d, rfl, rfl, ihp _ _ _ hl.1 h1, ihq _ _ _ hl.2 h2⟩
+    | pair sp sq =>
+      simp only [LeH] at hl
+      simp only [agO] at h ⊢
+      rcases h with h | ⟨a, b, c, d, rfl, rfl, h1, h2⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, b, c, d, rfl, rfl, ihp _ _ _ hl.1 h1, ihq _ _ _ hl.2 h2⟩
+
+/-- `+full-ord` of a normal shape is normal. -/
+theorem fullOrd_normO : ∀ (a : NeedOrd) (f : Cape) (r : NeedOrd), NormO a → fullOrd a f = some r → NormO r := by
+  intro a
+  induction a with
+  | none => intro f r _ h; simp only [fullOrd, Option.some.injEq] at h; subst h; trivial
+  | this => intro f r _ h; simp only [fullOrd, Option.some.injEq] at h; subst h; trivial
+  | lax a b _ _ => intro f r _ h; simp [fullOrd] at h
+  | both p q _ _ => intro f r hn h; simp only [fullOrd, Option.some.injEq] at h; subst h; exact hn
+  | pair p q ihp ihq =>
+    intro f r hn h
+    cases f with
+    | cell fh ft =>
+      simp only [fullOrd, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, b, hb, rfl⟩ := h
+      exact ⟨fun e => fullOrd_ne_none ha e.1, ihp _ _ hn.2.1 ha, ihq _ _ hn.2.2 hb⟩
+    | yes => simp only [fullOrd, Option.some.injEq] at h; subst h; exact ⟨hn.2.1, hn.2.2⟩
+    | no => simp only [fullOrd, Option.some.injEq] at h; subst h; exact ⟨hn.2.1, hn.2.2⟩
+
+/-- **`+held-out` of a normal shape is normal.** -/
+theorem heldOut_normO : ∀ (n : NeedOrd) (f : Cape) (m : NeedOrd), NormO n → heldOut n f = some m → NormO m := by
+  intro n
+  induction n with
+  | none => intro f m _ h; rw [heldOut_none_eq] at h; cases h; trivial
+  | this => intro f m _ h; rw [heldOut_this_eq] at h; cases h; trivial
+  | lax a b _ _ =>
+    intro f m hn h
+    cases f with
+    | cell fh ft => simp [heldOut] at h
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; exact hn
+    | no => rw [heldOut_atom _ rfl] at h; cases h; exact hn
+  | pair p q ihp ihq =>
+    intro f m hn h
+    cases f with
+    | cell fh ft =>
+      simp only [heldOut, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, b, hb, rfl⟩ := h
+      exact ⟨fun e => hn.1 ⟨heldOut_none (e.1 ▸ ha), heldOut_none (e.2 ▸ hb)⟩, ihp _ _ hn.2.1 ha, ihq _ _ hn.2.2 hb⟩
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; exact hn
+    | no => rw [heldOut_atom _ rfl] at h; cases h; exact hn
+  | both p q ihp ihq =>
+    intro f m hn h
+    cases f with
+    | cell fh ft =>
+      simp only [heldOut, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, a', ha', b, hb, b', hb', rfl⟩ := h
+      exact ⟨fun e => fullOrd_ne_none ha' e.1, fullOrd_normO _ _ _ (ihp _ _ hn.1 ha) ha',
+        fullOrd_normO _ _ _ (ihq _ _ hn.2 hb) hb'⟩
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; exact hn
+    | no => rw [heldOut_atom _ rfl] at h; cases h; exact hn
+
 /-- **A shape that answers a look**: two nouns that agree at the shape agree at the look. -/
 theorem inO_agA : ∀ (P : NeedOrd) (a : Nat) (x y : Noun), InO P a → agO P x y → agA a x y := by
   intro P
@@ -115,12 +237,12 @@ theorem inO_agA : ∀ (P : NeedOrd) (a : Nat) (x y : Noun), InO P a → agO P x 
 
 /-- **The product of `+laze-collapse` is above every sure need of the laze and answers its looks** that the cape does
 not know (`shapeCol_cover`, of a `laze`). -/
-theorem lazeCol_cover {n : Nat} {laz : Laze LS} {less : Cape} {P : NeedOrd} (hl : LazeOK n laz)
+theorem lazeCol_cover {n : Nat} {laz : Laze LS} {less : Lore} {P : NeedOrd} (hl : LazeOK n laz)
     (h : lazeCollapseT laz less = some P) :
     NormO P ∧ ∀ sur : SureO LS, (sur = laz.sure ∨ ∃ e ∈ laz.ents, sur = e.sure) →
-      LeO sur.ned P ∧ ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less = false → InO P a := by
+      LeO sur.ned P ∧ ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less.les = false → InO P a := by
   obtain ⟨t1, h1, a1⟩ := lazeToI1_ok hl
-  obtain ⟨t2, h2, a2⟩ := i12_ok less t1 a1
+  obtain ⟨t2, h2, a2⟩ := i12_ok less.les t1 a1
   unfold lazeCollapseT lazeCollapse at h
   rw [h1] at h
   simp only [Option.bind_some, h2] at h
@@ -148,9 +270,9 @@ theorem lazeCol_cover {n : Nat} {laz : Laze LS} {less : Cape} {P : NeedOrd} (hl 
           (hl.ent x hx).1.1, (hl.ent x hx).1.2⟩
       have key : ∀ e : WayEnt LS, anyN1 (EntIn e) t1 →
           LeO e.2.1 (laxOut true o) ∧
-            ∀ a ∈ HoonSet.toList e.2.2, a ≠ 0 → axeInCape a less = false → InO (laxOut true o) a := by
+            ∀ a ∈ HoonSet.toList e.2.2, a ≠ 0 → axeInCape a less.les = false → InO (laxOut true o) a := by
         intro e hq
-        obtain ⟨s, hs, as⟩ := anyI_ex t2 (i12_cover less e t1 t2 a1 h2 hq)
+        obtain ⟨s, hs, as⟩ := anyI_ex t2 (i12_cover less.les e t1 t2 a1 h2 hq)
         have hso : LeO s (laxOut true o) := leO_laxOut o s no (co s as)
         exact ⟨leO_trans hs.1 hso, fun a ha ha0 hac => inO_mono _ _ _ (hs.2 a ha ha0 hac) hso⟩
       refine ⟨?_, fun sur hsur => ?_⟩
@@ -333,13 +455,14 @@ theorem bake_agO : ∀ (col : NeedOrd) (k : Sock) (shape : NeedOrd) (x y : Noun)
 
 /-! ## 4. The need of a member covers its laze -/
 
-/-- **Two subjects that fit a normalized sock and agree at a shape above a sure need agree at the sure need.** -/
+/-- **Two subjects that fit a normalized sock and agree at a shape from which a sure need is met, with conses,
+agree at the sure need.** -/
 theorem agrS_of_cover {sur : SureO LS} {P : NeedOrd} {cape : Cape} {data x y : Noun}
-    (hle : LeO sur.ned P)
+    (hle : LeH sur.ned P)
     (hin : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a cape = false → InO P a)
     (hcn : capeNorm cape = true) (hx : FitsCape cape data x) (hy : FitsCape cape data y) (h : agO P x y) :
     AgrS sur x y := by
-  refine ⟨leO_agO _ _ _ _ hle h, fun a ha => ?_⟩
+  refine ⟨leH_agO _ _ _ _ hle h, fun a ha => ?_⟩
   by_cases h0 : a = 0
   · exact agA_le_one (by omega) x y
   cases hc : axeInCape a cape with
@@ -348,24 +471,32 @@ theorem agrS_of_cover {sur : SureO LS} {P : NeedOrd} {cape : Cape} {data x y : N
     exact agA_of_slots (axeInCape_slot a cape data x (by omega) hcn hx hc)
       (axeInCape_slot a cape data y (by omega) hcn hy hc)
 
-/-- **(b): the collapsed and baked shape of a laze covers the laze**, on the subjects that fit the sock. -/
+/-- **(b): the collapsed and baked shape of a laze covers the laze**, on the subjects that fit the sock.  The
+shape is the collapse through `+held-out`: a sure need of the laze is met from it with conses (`leH_heldOut`), and
+it answers the looks (`inO_heldOut`), for every cape `fre`. -/
 theorem cover_laze {n : Nat} {l : Laze LS} {cape : Cape} {data : Noun} {col shape : NeedOrd} {x y : Noun}
-    (hl : LazeOK n l) (hcn : capeNorm cape = true) (hc : lazeCollapseT l cape = some col)
+    (hl : LazeOK n l) (hcn : capeNorm cape = true) (hc : lazeCollapseH l ⟨cape, hel⟩ fre = some col)
     (hb : bakeNeedOrd col (Sock.mk cape data) = some shape)
     (hx : SkaModel.Fits (Sock.mk cape data) x) (hy : SkaModel.Fits (Sock.mk cape data) y) (h : agO shape x y) :
     AgrL l x y := by
-  obtain ⟨hn, hcov⟩ := lazeCol_cover hl hc
-  have hcol : agO col x y := bake_agO col (Sock.mk cape data) shape x y hn hcn hb hx hy h
+  unfold lazeCollapseH at hc
+  simp only [Option.bind_eq_some_iff] at hc
+  obtain ⟨p, hp, hho⟩ := hc
+  obtain ⟨hn, hcov⟩ := lazeCol_cover hl hp
+  have hcol : agO col x y :=
+    bake_agO col (Sock.mk cape data) shape x y (heldOut_normO _ _ _ hn hho) hcn hb hx hy h
   refine ⟨?_, fun e he => ?_⟩
   · obtain ⟨h1, h2⟩ := hcov l.sure (Or.inl rfl)
-    exact agrS_of_cover h1 h2 hcn hx hy hcol
+    exact agrS_of_cover (leH_heldOut _ _ _ _ hho h1)
+      (fun a ha h0 hc => inO_heldOut _ _ _ a hho (h2 a ha h0 hc)) hcn hx hy hcol
   · obtain ⟨h1, h2⟩ := hcov e.sure (Or.inr ⟨e, he, rfl⟩)
-    exact agrS_of_cover h1 h2 hcn hx hy hcol
+    exact agrS_of_cover (leH_heldOut _ _ _ _ hho h1)
+      (fun a ha h0 hc => inO_heldOut _ _ _ a hho (h2 a ha h0 hc)) hcn hx hy hcol
 
 /-- **The record of `member` in a `%must` sweep**: its laze is the tree of the simulation, and two subjects that
 fit the bell's sock and agree at the sweep's shape agree at the laze. -/
 theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock} {r : SweepRes} (hs : ShOK env nm)
-    (hk : sockNorm less = true) (e : sweepRes env true nm less = some r) :
+    (hk : sockNorm less = true) (e : sweepRes env true nm less hel fre = some r) :
     Tr env.need (PureE env) nm GoalS.done r.l ∧
       ∀ x y, SkaModel.Fits less x → SkaModel.Fits less y → agO r.shape x y → AgrL r.l x y := by
   cases less with
@@ -378,7 +509,7 @@ theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock
       obtain ⟨l, st⟩ := ls
       rw [e1] at e
       simp only [Option.bind_some] at e
-      cases e2 : lazeCollapseT l cape with
+      cases e2 : lazeCollapseH l ⟨cape, hel⟩ fre with
       | none => rw [e2] at e; cases e
       | some col =>
         rw [e2] at e
@@ -396,7 +527,7 @@ theorem sweep_cover {env : ShapeEnv} (hkon : KonOK env) {nm : Nomm} {less : Sock
             subst e
             have hok : LazeOK st.idg l :=
               (sr_det (runShape_ret env nm hs GoalS.done rsSt0
-                (lazeOK_this _)) e1).2.1
+                (lazeOK_done _ env.mine)) e1).2.1
             exact ⟨tr_of_runShape hkon hs e1, fun x y hx hy h => cover_laze hok hk e2 e3 hx hy h⟩
 
 end Drv

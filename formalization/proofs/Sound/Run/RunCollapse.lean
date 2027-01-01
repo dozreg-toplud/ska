@@ -43,24 +43,31 @@ variable {gul : Noun}
 cannot be filled from `v` they crash with the trace, and otherwise they give the store that filling gives, up to
 registers at or above `B`.  (`KDo` of `RunKern.lean` at one noun, with "`r` is left".) -/
 def KDoV (B : Nat) (r : Nat) (K : List Pole) (ned : Need) (v : Noun) : Prop :=
-  ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs), read r m = some v →
+  PlainOps K ∧ ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs), read r m = some v →
     match fillNeed whole ned v m with
     | none => ∃ m3, runOps O scry st m tr K = some (Tone.two tr, m3, tr, st)
     | some m2 => ∃ m3, runOps O scry st m tr K = some (Tone.zero (A 0), m3, tr, st) ∧ Agree B m2 m3 ∧
         read r m3 = some v
 
+/-- Plain ops with other registers are plain ops. -/
+theorem PlainOps.ren {K : List Pole} (h : PlainOps K) (u : Nat → Nat) : PlainOps (K.map (renPole u)) :=
+  PlainOps.map _ _ fun p hp => by
+    have := h p hp
+    cases p <;> first | rfl | exact this
+
 /-- `opsSem_of_kdo` for `KDoV`: the ops, and then the ops of the looks into `%lax` parts, do what the request
 does on a store where `r` holds the noun of the request, and leave it there. -/
 theorem opsSem_of_kdoV {N B r : Nat} {K lop : List Pole} {ned' : Need} {q : Req} (hK : KDoV B r K ned' q.v)
-    (hNB : N ≤ B) (hlr : ∀ p ∈ lop, ∀ x ∈ Opt.poleRegs p, x < B ∧ x ≠ r)
+    (hlop : PlainOps lop) (hNB : N ≤ B) (hlr : ∀ p ∈ lop, ∀ x ∈ Opt.poleRegs p, x < B ∧ x ≠ r)
     (hfit : ∀ m m', (fillNeed whole ned' q.v m').isSome = (fillReq m q).isSome)
     (hsem : ∀ m m', Agree N m m' → FRel N (fillReq m q) ((fillNeed whole ned' q.v m').bind (lopS lop))) :
     OpsSem N (fun a => read r a = some q.v) (K ++ lop) [q] := by
+  refine ⟨(hK.1.append hlop).ends, ?_⟩
   intro σ O scry st tr m m' hA hp
-  rw [fills_one, runOps_append]
+  rw [fills_one, runOps_append_end O scry K hK.1.ends]
   have hf := hsem m m' hA
   have hi := hfit m m'
-  have hk := hK σ O scry st tr m' hp
+  have hk := hK.2 σ O scry st tr m' hp
   cases e1 : fillReq m q with
   | none =>
     rw [e1] at hi
@@ -235,7 +242,7 @@ theorem gate_core {N r o oL : Nat} {v : Noun} {sur : Sure LS} {g g1 ga g2 g' : G
       rw [filter_cons_eq (⟨x, sur, v, whole⟩ : Req) []]
       have e : at1 x (K ++ lop) x = K ++ lop := by simp [at1]
       rw [e, hc4, List.map_append, hlfix]
-      exact opsSem_of_kdoV (q := ⟨x, sur, v, whole⟩) hsemK (by omega)
+      exact opsSem_of_kdoV (q := ⟨x, sur, v, whole⟩) hsemK (sureRequireLook_plain sur g g1 ned' lop h1) (by omega)
         (fun p hp y hy => by
           have := hreg1 y (hlreg p hp y hy)
           exact ⟨by omega, fun e => hlr p hp (e ▸ hy)⟩)
@@ -394,7 +401,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
         rw [List.mem_singleton.1 hp] at hd
         have e : d = r' := by simpa [Opt.aliasDst] using hd.symm
         rw [e]; simp [flattenNeed]
-      · intro u hus hux σ O scry st tr m hv
+      · intro u hus hux
+        refine ⟨PlainOps.cons rfl PlainOps.nil, fun σ O scry st tr m hv => ?_⟩
         have e : [Pole.mov src r'].map (renPole u) = [Pole.mov r r'] := by
           simp only [List.map, renPole]
           rw [hus, hux r' (by simp [flattenNeed])]
@@ -414,7 +422,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
         exact regs_laxWhole src g0 r' hh t p hp y hy
       · intro p hp d hd
         exact laxWholeOps_dfs hp hd
-      · intro u hus hux σ O scry st tr m hv
+      · intro u hus hux
+        refine ⟨(laxWholeOps_plain _ _ _ _ _).ren u, fun σ O scry st tr m hv => ?_⟩
         have e : (laxWholeOps src g0 r' hh t).map (renPole u) = laxWholeOps r g0 r' hh t := by
           unfold laxWholeOps
           simp only [List.map_cons, List.map_map, renPole]
@@ -447,7 +456,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
         · simp [Opt.aliasDst] at hd
         · have e : d = x := by simpa [Opt.aliasDst] using hd.symm
           rw [e]; exact hx
-      · intro u hus hux σ O scry st tr m hv
+      · intro u hus hux
+        refine ⟨(PlainOps.cons rfl (PlainOps.map _ _ (fun _ _ => rfl))).ren u, fun σ O scry st tr m hv => ?_⟩
         rw [List.map_cons]
         show ∃ m3, runOps O scry st m tr (Pole.cel (u src) :: _) = some (Tone.two tr, m3, tr, st)
         rw [hus]
@@ -471,7 +481,8 @@ theorem collapse_gate (N r o n : Nat) (oL : Nat) (sur : Sure LS) (g g' : Gen TM)
         · simp [Opt.aliasDst] at hd
         · have e : d = x := by simpa [Opt.aliasDst] using hd.symm
           rw [e]; exact hx
-      · intro u hus hux σ O scry st tr m hv
+      · intro u hus hux
+        refine ⟨(PlainOps.cons rfl (PlainOps.map _ _ (fun _ _ => rfl))).ren u, fun σ O scry st tr m hv => ?_⟩
         rw [List.map_cons]
         show ∃ m3, runOps O scry st m tr (Pole.cel (u src) :: _) = some (Tone.two tr, m3, tr, st)
         rw [hus]
@@ -579,9 +590,9 @@ theorem collapse_gate_head (N r o n : Nat) (lok : LS) (g g' : Gen TM)
     subst hgg
     refine fin [] ((Prep.re ga ga.re (Nat.le_refl _)).of_eq (fun x => by split <;> rfl)) opsCel_nil List.nodup_nil
       (fun p hp => by cases hp) (fun p hp => by cases hp) ?_ (fun p hp => by cases hp) (fun _ => rfl)
-    intro σ O scry st tr m hv
+    refine ⟨PlainOps.nil, fun σ O scry st tr m hv => ?_⟩
     rw [fillNeed_this]
-    refine ⟨m, rfl, fun x _ => ?_, hv⟩
+    refine ⟨m, runOps_nil O scry st m tr, fun x _ => ?_, hv⟩
     rw [HoonMap.get_put]
     by_cases e : x = r'
     · rw [ite_eq_left e, e]; exact get_of_read hv
@@ -628,7 +639,7 @@ theorem collapse_gate_head (N r o n : Nat) (lok : LS) (g g' : Gen TM)
       · simp [Opt.aliasDst] at hd
       · have e : d = x := by simpa [Opt.aliasDst] using hd.symm
         rw [e]; exact hx
-    · intro σ O scry st tr m hv
+    · refine ⟨(PlainOps.cons rfl (PlainOps.map _ _ (fun _ _ => rfl))).ren _, fun σ O scry st tr m hv => ?_⟩
       rw [List.map_cons]
       show ∃ m3, runOps O scry st m tr (Pole.cel (unproxy ga.cond r') :: _) = some (Tone.two tr, m3, tr, st)
       rw [hur]
@@ -1774,7 +1785,7 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
             · exact hap (List.mem_append.2 (Or.inl h2)) (by rw [ho0, hqo])
           · exact hap (List.mem_append.2 (Or.inr h1)) (by rw [ho0, hqo])
     · rw [ite_eq_right hm]
-  refine RunS_prepH (s' := s') hok hSX hndf.blk K hunp o ⟨bt, hbt, hpar⟩ hso w _ _ ?_ ?_ ?_ ?_
+  refine RunS_prepH (s' := s') hok hSX hndf.blk K (fun x hbx => (hsemK x (hok.not_label hbx)).1) hunp o ⟨bt, hbt, hpar⟩ hso w _ _ ?_ ?_ ?_ ?_
   · intro x hx
     rw [hsoftX x, hx]; rfl
   · intro x e he

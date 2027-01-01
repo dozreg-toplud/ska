@@ -1,11 +1,12 @@
 import proofs.Total.TermKerf
+import proofs.Total.DoxLest
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! # `+compile-unary` returns
 
-The code by subject of a function (`+compile-unary`, Hoon 3502 to 3532 of `desk/lib/nock-compilation.hoon`):
-`+run` at mono `&` toward `[%done ~]` from the bunt of `line-short` (3526), `+kerf` of the `next` (3529),
+The code by subject of a function (`+compile-unary`, Hoon 4063 to 4093 of `desk/lib/nock-compilation.hoon`):
+`+run` at mono `&` toward `[%done ~]` from the bunt of `line-short` (4087), `+kerf` of the `next` (4090),
 `+to-straight` of `[%next [[this+sub ~] ~] ~ o]` (3531).  The model is `unaryDone` of `proofs/Sound/Compile/FinMono.lean`;
 `unaryText` below is its text (`unaryDone_eq` of `UnaryDone.lean`, by `rfl`), so that this file does not import
 `proofs/Sound/Compile`.
@@ -131,7 +132,10 @@ theorem unaryText_ret (hsnd : SndOK snd) (hh : Hinted env.cod nm) (hc : CalledM 
     rw [k.g.keep.drop, post.keeps.g.keep.drop]; rfl
   have hblk : (HoonMap.get s2.g.blocks o).isSome = true :=
     hb.elim (fun h => by rw [hd] at h; cases h) id
-  have hst := toStraightF_ret (hstr nex s1 o sub s2 e1 e2 hblk) (ned := Need.this sub) rfl
+  have i1 := ((RW.ok_runModel (RW.envR_parOf true env) rfl nm CGoalL.done []).keep _ nex s1 e1
+    ⟨RW.BlocksOK.empty _, RW.SoftsOK.empty _⟩).1
+  have i2 : RW.BlocksOK (RW.parOf true env) s2.g.blocks := ((RW.ok_kerfS nex (RW.OkTriv.triv _ _)).keep s1 _ s2 e2 i1).1.1
+  have hst := toStraightF_ret (hstr nex s1 o sub s2 e1 e2 hblk) (doxLest_of i2) (ned := Need.this sub) rfl
   unfold unaryText
   rw [e1]
   show ((kerfS nex s1).bind fun (x : (Nat × Nat) × GenSf TM) =>

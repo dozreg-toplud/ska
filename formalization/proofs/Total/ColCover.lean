@@ -30,10 +30,10 @@ open Formalization.Compiler (TreapMap)
 
 /-! ## 1. `+msg-need-ord` -/
 
-theorem normO_msgNone {x : NeedOrd} (less : Cape) (h : NormO x) : NormO (msgNone x less) :=
+theorem normO_msgNone {x : NeedOrd} (less : Lore) (h : NormO x) : NormO (msgNone x less) :=
   (dn_msgNone x less (ordDepth x) ⟨h, Nat.le_refl _⟩).1
 
-theorem normO_msgOrd {a b : NeedOrd} (less : Cape) (ha : NormO a) (hb : NormO b) : NormO (msgOrd a b less) :=
+theorem normO_msgOrd {a b : NeedOrd} (less : Lore) (ha : NormO a) (hb : NormO b) : NormO (msgOrd a b less) :=
   (dn_msgOrd a b less (max (ordDepth a) (ordDepth b)) ⟨ha, Nat.le_max_left _ _⟩ ⟨hb, Nat.le_max_right _ _⟩).1
 
 theorem normO_hed {a : NeedOrd} (h : NormO a) : NormO (ordHed a) := by
@@ -52,11 +52,10 @@ theorem normO_tel {a : NeedOrd} (h : NormO a) : NormO (ordTel a) := by
   | both p q => exact h.2
   | lax p q => exact h.2
 
-theorem leO_msgCap {t x : NeedOrd} (h : LeO t x) : LeO t (msgCap x) := by
-  unfold msgCap
-  split
-  · exact leO_this t
-  · exact h
+theorem leO_msgCapL {t x : NeedOrd} (less : Lore) (h : LeO t x) : LeO t (msgCapL less x) := by
+  rcases msgCapL_cases less x with e | e
+  · rw [e]; exact leO_this t
+  · rw [e]; exact h
 
 theorem leO_pair_pair {p q x y : NeedOrd} (hp : LeO p x) (hq : LeO q y) :
     LeO (NeedOrd.pair p q) (NeedOrd.pair x y) := by
@@ -67,34 +66,32 @@ theorem leO_pair_cons {p q x y : NeedOrd} (hn : ¬(p = NeedOrd.none ∧ q = Need
     (hq : LeO q y) : LeO (NeedOrd.pair p q) (consOrd x y) := by
   rw [leO_cons_pair hn hp hq]; exact leO_pair_pair hp hq
 
-theorem leO_msgNone : ∀ (x : NeedOrd) (less : Cape), NormO x → LeO x (msgNone x less)
+theorem leO_msgNone : ∀ (x : NeedOrd) (less : Lore), NormO x → LeO x (msgNone x less)
   | NeedOrd.none, _, _ => by simp only [msgNone]; exact leO_none _
   | NeedOrd.this, _, _ => by simp only [msgNone]; exact leO_this _
   | NeedOrd.lax h t, _, _ => by simp only [msgNone]; exact leO_refl _
-  | NeedOrd.pair p q, Cape.cell lh lt, hx => by
-    simp only [msgNone]
-    exact leO_msgCap (leO_pair_cons hx.1 (leO_msgNone p lh hx.2.1) (leO_msgNone q lt hx.2.2))
-  | NeedOrd.pair p q, Cape.yes, _ => leO_this _
-  | NeedOrd.pair p q, Cape.no, _ => leO_this _
-  | NeedOrd.both p q, Cape.cell lh lt, _ => by
-    simp only [msgNone]
-    exact leO_msgCap (leO_both _ _ _)
-  | NeedOrd.both p q, Cape.yes, _ => leO_this _
-  | NeedOrd.both p q, Cape.no, _ => leO_this _
+  | NeedOrd.pair p q, less, hx => by
+    cases hf : less.flat with
+    | true => rw [msgNone_pair_flat p q hf]; exact leO_this _
+    | false =>
+      rw [msgNone_pair_split p q hf]
+      exact leO_msgCapL less (leO_pair_cons hx.1 (leO_msgNone p less.hed hx.2.1) (leO_msgNone q less.tel hx.2.2))
+  | NeedOrd.both p q, less, _ => by
+    cases hf : less.flat with
+    | true => rw [msgNone_both_flat p q hf]; exact leO_this _
+    | false => rw [msgNone_both_split p q hf]; exact leO_msgCapL less (leO_both _ _ _)
 
-theorem leO_msgOne_pair (s p q : NeedOrd) (less : Cape) (hd : NormO (NeedOrd.pair p q)) :
+theorem leO_msgOne_pair (s p q : NeedOrd) (less : Lore) (hd : NormO (NeedOrd.pair p q)) :
     LeO (NeedOrd.pair p q) (msgOne s (NeedOrd.pair p q) less) ∧
       (s = NeedOrd.this ∨ s = NeedOrd.none → LeO s (msgOne s (NeedOrd.pair p q) less)) := by
   unfold msgOne
-  cases less with
-  | yes => exact ⟨leO_this _, fun _ => leO_this _⟩
-  | no => exact ⟨leO_this _, fun _ => leO_this _⟩
-  | cell lh lt =>
-    dsimp only [ordHed, ordTel]
-    refine ⟨leO_msgCap ?_, fun hs => leO_msgCap ?_⟩
+  split
+  · exact ⟨leO_this _, fun _ => leO_this _⟩
+  · dsimp only [ordHed, ordTel]
+    refine ⟨leO_msgCapL less ?_, fun hs => leO_msgCapL less ?_⟩
     · split
       · exact leO_both _ _ _
-      · exact leO_pair_cons hd.1 (leO_msgNone p lh hd.2.1) (leO_msgNone q lt hd.2.2)
+      · exact leO_pair_cons hd.1 (leO_msgNone p less.hed hd.2.1) (leO_msgNone q less.tel hd.2.2)
     · split
       · exact leO_both _ _ _
       · rename_i hc
@@ -102,22 +99,20 @@ theorem leO_msgOne_pair (s p q : NeedOrd) (less : Cape) (hd : NormO (NeedOrd.pai
         · exact absurd (by simp) hc
         · exact leO_none _
 
-theorem leO_msgOne_both (s p q : NeedOrd) (less : Cape) (t : NeedOrd) :
+theorem leO_msgOne_both (s p q : NeedOrd) (less : Lore) (t : NeedOrd) :
     LeO t (msgOne s (NeedOrd.both p q) less) := by
   unfold msgOne
-  cases less with
-  | yes => exact leO_this _
-  | no => exact leO_this _
-  | cell lh lt =>
-    dsimp only [ordHed, ordTel]
-    apply leO_msgCap
+  split
+  · exact leO_this _
+  · dsimp only [ordHed, ordTel]
+    apply leO_msgCapL
     split
     · exact leO_both _ _ _
     · rename_i hc
       exact absurd (by simp) hc
 
 /-- **`+msg-need-ord` is above both its arguments.** -/
-theorem leO_msgOrd : ∀ (a b : NeedOrd) (less : Cape), NormO a → NormO b →
+theorem leO_msgOrd : ∀ (a b : NeedOrd) (less : Lore), NormO a → NormO b →
     LeO a (msgOrd a b less) ∧ LeO b (msgOrd a b less) := by
   intro a
   induction a with
@@ -214,15 +209,15 @@ theorem leO_msgOrd : ∀ (a b : NeedOrd) (less : Cape), NormO a → NormO b →
       by_cases e : NeedOrd.lax p q = NeedOrd.lax p' q'
       · rw [msgOrd.eq_def, ite_eq_left e]; rw [← e]; exact ⟨leO_refl _, leO_refl _⟩
       · rw [msgOrd.eq_def, ite_eq_right e]
-        have i1 := ihp p' (capeHed less) ha.1 hb.1
-        have i2 := ihq q' (capeTel less) ha.2 hb.2
+        have i1 := ihp p' (less.hed) ha.1 hb.1
+        have i2 := ihq q' (less.tel) ha.2 hb.2
         simp only [LeO]
         exact ⟨⟨i1.1, i2.1⟩, ⟨i1.2, i2.2⟩⟩
 
 /-! ## 2. `+msg-need-ord-fix-aware` -/
 
 /-- `msgFix` away from `%lax` and from two equal shapes: the cases of `fix`. -/
-theorem msgFix_plain {a b : NeedOrd} (fix : NeedOrd) (less : Cape) (hne : a ≠ b)
+theorem msgFix_plain {a b : NeedOrd} (fix : NeedOrd) (less : Lore) (hne : a ≠ b)
     (ha : ∀ h t, a ≠ NeedOrd.lax h t) (hb : ∀ h t, b ≠ NeedOrd.lax h t) :
     msgFix a b fix less =
       match fix with
@@ -233,14 +228,14 @@ theorem msgFix_plain {a b : NeedOrd} (fix : NeedOrd) (less : Cape) (hne : a ≠ 
         if a = NeedOrd.none ∧ b = NeedOrd.pair fh ft then b else
         if b = NeedOrd.none ∧ a = NeedOrd.pair fh ft then a else
         fixEnd (ordWhole a || ordWhole b)
-          (consOrd (msgFix (ordHed a) (ordHed b) fh (capeHed less))
-            (msgFix (ordTel a) (ordTel b) ft (capeTel less)))
+          (consOrd (msgFix (ordHed a) (ordHed b) fh (less.hed))
+            (msgFix (ordTel a) (ordTel b) ft (less.tel)))
       | NeedOrd.both fh ft =>
         if a = NeedOrd.none ∧ b = NeedOrd.both fh ft then b else
         if b = NeedOrd.none ∧ a = NeedOrd.both fh ft then a else
         fixEnd (ordWhole a || ordWhole b)
-          (consOrd (msgFix (ordHed a) (ordHed b) fh (capeHed less))
-            (msgFix (ordTel a) (ordTel b) ft (capeTel less))) := by
+          (consOrd (msgFix (ordHed a) (ordHed b) fh (less.hed))
+            (msgFix (ordTel a) (ordTel b) ft (less.tel))) := by
   rw [msgFix.eq_def a b fix less, ite_eq_right hne]
   cases a <;> cases b <;> first | rfl | exact absurd rfl (ha _ _) | exact absurd rfl (hb _ _)
 
@@ -275,7 +270,7 @@ theorem normO_fixEnd {X Y : NeedOrd} (w : Bool) (hX : NormO X) (hY : NormO Y) :
     · simp only [fixEnd]; exact ⟨hX, hY⟩
 
 /-- **`+msg-need-ord-fix-aware` is above both its arguments**, for every `fix`, and in normal form. -/
-theorem leO_msgFix : ∀ (n : Nat) (a b fix : NeedOrd) (less : Cape), ordWt fix + ordWt a + ordWt b ≤ n →
+theorem leO_msgFix : ∀ (n : Nat) (a b fix : NeedOrd) (less : Lore), ordWt fix + ordWt a + ordWt b ≤ n →
     NormO a → NormO b →
     LeO a (msgFix a b fix less) ∧ LeO b (msgFix a b fix less) ∧ NormO (msgFix a b fix less) := by
   intro n
@@ -291,14 +286,14 @@ theorem leO_msgFix : ∀ (n : Nat) (a b fix : NeedOrd) (less : Cape), ordWt fix 
         by_cases hlb : ∃ h' t', b = NeedOrd.lax h' t'
         · obtain ⟨h', t', rfl⟩ := hlb
           have r : msgFix (NeedOrd.lax h t) (NeedOrd.lax h' t') fix less =
-              NeedOrd.lax (msgFix h h' (ordHed fix) (capeHed less)) (msgFix t t' (ordTel fix) (capeTel less)) := by
+              NeedOrd.lax (msgFix h h' (ordHed fix) (less.hed)) (msgFix t t' (ordTel fix) (less.tel)) := by
             rw [msgFix.eq_def (NeedOrd.lax h t) (NeedOrd.lax h' t') fix less, ite_eq_right e]
           have hh := ordHed_wt_le fix
           have ht := ordTel_wt_le fix
           have i1 := ih (ordWt (ordHed fix) + ordWt h + ordWt h') (by simp only [ordWt] at hn; omega)
-            h h' (ordHed fix) (capeHed less) (Nat.le_refl _) ha.1 hb.1
+            h h' (ordHed fix) (less.hed) (Nat.le_refl _) ha.1 hb.1
           have i2 := ih (ordWt (ordTel fix) + ordWt t + ordWt t') (by simp only [ordWt] at hn; omega)
-            t t' (ordTel fix) (capeTel less) (Nat.le_refl _) ha.2 hb.2
+            t t' (ordTel fix) (less.tel) (Nat.le_refl _) ha.2 hb.2
           rw [r]
           simp only [LeO, NormO]
           exact ⟨⟨i1.1, i2.1⟩, ⟨i1.2.1, i2.2.1⟩, ⟨i1.2.2, i2.2.2⟩⟩
@@ -341,10 +336,10 @@ theorem leO_msgFix : ∀ (n : Nat) (a b fix : NeedOrd) (less : Cape), ordWt fix 
             · split
               · rename_i c; obtain ⟨rfl, rfl⟩ := c; exact ⟨leO_refl _, leO_none _, ha⟩
               · have i1 := ih (ordWt fh + ordWt (ordHed a) + ordWt (ordHed b))
-                  (by simp only [ordWt] at hn; omega) (ordHed a) (ordHed b) fh (capeHed less) (Nat.le_refl _)
+                  (by simp only [ordWt] at hn; omega) (ordHed a) (ordHed b) fh (less.hed) (Nat.le_refl _)
                   (normO_hed ha) (normO_hed hb)
                 have i2 := ih (ordWt ft + ordWt (ordTel a) + ordWt (ordTel b))
-                  (by simp only [ordWt] at hn; omega) (ordTel a) (ordTel b) ft (capeTel less) (Nat.le_refl _)
+                  (by simp only [ordWt] at hn; omega) (ordTel a) (ordTel b) ft (less.tel) (Nat.le_refl _)
                   (normO_tel ha) (normO_tel hb)
                 exact ⟨leO_fixEnd _ ha hla' (fun h => by simp [h]) i1.1 i2.1,
                   leO_fixEnd _ hb hlb' (fun h => by simp [h]) i1.2.1 i2.2.1, normO_fixEnd _ i1.2.2 i2.2.2⟩
@@ -355,10 +350,10 @@ theorem leO_msgFix : ∀ (n : Nat) (a b fix : NeedOrd) (less : Cape), ordWt fix 
             · split
               · rename_i c; obtain ⟨rfl, rfl⟩ := c; exact ⟨leO_refl _, leO_none _, ha⟩
               · have i1 := ih (ordWt fh + ordWt (ordHed a) + ordWt (ordHed b))
-                  (by simp only [ordWt] at hn; omega) (ordHed a) (ordHed b) fh (capeHed less) (Nat.le_refl _)
+                  (by simp only [ordWt] at hn; omega) (ordHed a) (ordHed b) fh (less.hed) (Nat.le_refl _)
                   (normO_hed ha) (normO_hed hb)
                 have i2 := ih (ordWt ft + ordWt (ordTel a) + ordWt (ordTel b))
-                  (by simp only [ordWt] at hn; omega) (ordTel a) (ordTel b) ft (capeTel less) (Nat.le_refl _)
+                  (by simp only [ordWt] at hn; omega) (ordTel a) (ordTel b) ft (less.tel) (Nat.le_refl _)
                   (normO_tel ha) (normO_tel hb)
                 exact ⟨leO_fixEnd _ ha hla' (fun h => by simp [h]) i1.1 i2.1,
                   leO_fixEnd _ hb hlb' (fun h => by simp [h]) i1.2.1 i2.2.1, normO_fixEnd _ i1.2.2 i2.2.2⟩
@@ -376,7 +371,7 @@ end
 
 mutual
 /-- **The product of `+inter2-orig` is above the shape of every node of `intr`**, and in normal form. -/
-theorem orig_cover (less : Cape) : ∀ (t f : I2) (o : NeedOrd), allI NormO t → orig less t f = some o →
+theorem orig_cover (less : Lore) : ∀ (t f : I2) (o : NeedOrd), allI NormO t → orig less t f = some o →
     NormO o ∧ ∀ x, anyI (fun s => LeO x s) t → LeO x o
   | I2.mk s fk, I2.mk fs ffk, o, h, e => by
     rw [allI] at h; rw [orig] at e
@@ -386,7 +381,7 @@ theorem orig_cover (less : Cape) : ∀ (t f : I2) (o : NeedOrd), allI NormO t �
     rcases hx with hx | hx
     · exact leO_trans hx ha
     · exact hf x hx
-theorem origLoop_cover (less : Cape) (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc o : NeedOrd),
+theorem origLoop_cover (less : Lore) (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc o : NeedOrd),
     NormO acc → allF NormO fk → origLoop less fs fk ffk acc = some o →
     NormO o ∧ LeO acc o ∧ ∀ x, anyF (fun s => LeO x s) fk → LeO x o
   | [], _, acc, o, hn, _, e => by

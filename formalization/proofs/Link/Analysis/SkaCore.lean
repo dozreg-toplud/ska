@@ -14,7 +14,7 @@ The core `K` in which `+analyze` and `+run` run is
 
 The nouns are the generated `ska_cg.*` of `proofs/generated/Pill/Arm/Ska_cg.lean`.  The battery
 is the noun at axis `2799357` of `ana`, inside the gate `+ska-callgraph` (arm
-`341` of `ana`).
+`682` of `ana`).
 
 `kc_analyze_at`, `kc_run_at`: `+analyze` and `+run` sit at slots `60` and `63` of it.  `above_gate`: the
 gate `+above` computes `Ana.above` on every stack, in every context.

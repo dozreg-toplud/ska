@@ -75,26 +75,29 @@ def FormFor (f : Form) : Need → Need → Prop
 /-- The ops `K` do `F` on a store that meets `pre`: a crash with the trace where `F` gives none, and otherwise
 the store that `F` gives, up to registers at or above `B`. -/
 def SDo (B : Nat) (K : List Pole) (pre : Regs → Prop) (F : Regs → Option Regs) : Prop :=
-  ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs), pre m →
+  PlainOps K ∧ ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs), pre m →
     match F m with
     | none => ∃ m3, runOps O scry st m tr K = some (Tone.two tr, m3, tr, st)
     | some m2 => ∃ m3, runOps O scry st m tr K = some (Tone.zero (A 0), m3, tr, st) ∧ Agree B m2 m3
 
 theorem SDo.nil (B : Nat) (pre : Regs → Prop) : SDo B [] pre some := by
+  refine ⟨PlainOps.nil, ?_⟩
   intro σ O scry st tr m _
-  exact ⟨m, rfl, Agree.refl _ _⟩
+  exact ⟨m, runOps_nil O scry st m tr, Agree.refl _ _⟩
 
 theorem SDo.congr {B : Nat} {K : List Pole} {pre : Regs → Prop} {F F' : Regs → Option Regs} (h : SDo B K pre F)
     (e : ∀ m, pre m → F m = F' m) : SDo B K pre F' := by
+  refine ⟨h.1, ?_⟩
   intro σ O scry st tr m hp
-  have a := h σ O scry st tr m hp
+  have a := h.2 σ O scry st tr m hp
   rw [e m hp] at a
   exact a
 
 theorem SDo.weaken {B B' : Nat} {K : List Pole} {pre pre' : Regs → Prop} {F : Regs → Option Regs}
     (h : SDo B K pre F) (hB : B' ≤ B) (hp : ∀ m, pre' m → pre m) : SDo B' K pre' F := by
+  refine ⟨h.1, ?_⟩
   intro σ O scry st tr m hm
-  have a := h σ O scry st tr m (hp m hm)
+  have a := h.2 σ O scry st tr m (hp m hm)
   cases e : F m with
   | none => rw [e] at a; exact a
   | some m2 =>
@@ -104,7 +107,7 @@ theorem SDo.weaken {B B' : Nat} {K : List Pole} {pre pre' : Regs → Prop} {F : 
 
 /-- No store meets the premise. -/
 theorem SDo.absurd {B : Nat} {K : List Pole} {pre : Regs → Prop} {F : Regs → Option Regs}
-    (h : ∀ m, ¬ pre m) : SDo B K pre F := fun σ O scry st tr m hp => (h m hp).elim
+    (hK : PlainOps K) (h : ∀ m, ¬ pre m) : SDo B K pre F := ⟨hK, fun σ O scry st tr m hp => (h m hp).elim⟩
 
 /-- **Two lists of ops in a row**: the ops put later (`K2`) run first. -/
 theorem SDo.seq {B : Nat} {K1 K2 : List Pole} {pre1 pre2 : Regs → Prop} {F1 F2 : Regs → Option Regs}
@@ -112,10 +115,11 @@ theorem SDo.seq {B : Nat} {K1 K2 : List Pole} {pre1 pre2 : Regs → Prop} {F1 F2
     (hkeep : ∀ m m2 m3, pre2 m → pre1 m → F2 m = some m2 → Agree B m2 m3 → pre1 m3)
     (hagree : ∀ m m', Agree B m m' → FRel B (F1 m) (F1 m')) :
     SDo B (K2 ++ K1) (fun m => pre2 m ∧ pre1 m) (fun m => (F2 m).bind F1) := by
+  refine ⟨h2.1.append h1.1, ?_⟩
   intro σ O scry st tr m hp
-  have a := h2 σ O scry st tr m hp.1
+  have a := h2.2 σ O scry st tr m hp.1
   dsimp only
-  rw [runOps_append]
+  rw [runOps_append_end O scry K2 h2.1.ends]
   cases e2 : F2 m with
   | none =>
     rw [e2] at a
@@ -125,7 +129,7 @@ theorem SDo.seq {B : Nat} {K1 K2 : List Pole} {pre1 pre2 : Regs → Prop} {F1 F2
     rw [e2] at a
     obtain ⟨m3, hk, hA⟩ := a
     rw [hk]
-    have b := h1 σ O scry st tr m3 (hkeep m m2 m3 hp.1 hp.2 e2 hA)
+    have b := h1.2 σ O scry st tr m3 (hkeep m m2 m3 hp.1 hp.2 e2 hA)
     have hr := hagree m2 m3 hA
     simp only [Option.bind_some]
     cases e1 : F1 m2 with
@@ -143,18 +147,20 @@ theorem SDo.seq {B : Nat} {K1 K2 : List Pole} {pre1 pre2 : Regs → Prop} {F1 F2
 /-- Ops that fill a need from the noun in a register (`KDo`), as ops on stores where the register holds it. -/
 theorem SDo.ofKDo {B r : Nat} {K : List Pole} {n : Need} (h : KDo B r K n) (w : Noun) :
     SDo B K (fun m => read r m = some w) (fillNeed whole n w) :=
-  fun σ O scry st tr m hp => h σ O scry st tr m w hp
+  ⟨h.1, fun σ O scry st tr m hp => h.2 σ O scry st tr m w hp⟩
 
 /-- `[%mov r d]` on a store where `r` holds `v`. -/
 theorem SDo.mov (B r d : Nat) (v : Noun) :
     SDo B [Pole.mov r d] (fun m => read r m = some v) (fun m => some (HoonMap.put m d (some v))) := by
+  refine ⟨PlainOps.cons rfl PlainOps.nil, ?_⟩
   intro σ O scry st tr m hp
-  exact ⟨_, by rw [runOps_mov O scry st tr r d [] m v hp]; rfl, Agree.refl _ _⟩
+  exact ⟨_, by rw [runOps_mov O scry st tr r d [] m v hp]; exact runOps_nil O scry st _ tr, Agree.refl _ _⟩
 
 /-- The ops of `+lax-parts`. -/
 theorem SDo.laxParts (B g r : Nat) :
     SDo B (laxPartsOps g r) (fun _ => True)
       (fun m => some (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)))) := by
+  refine ⟨PlainOps.cons rfl (PlainOps.cons rfl PlainOps.nil), ?_⟩
   intro σ O scry st tr m _
   exact ⟨_, by simp [laxPartsOps, runOps, execPole, localPole, store], Agree.refl _ _⟩
 
@@ -244,9 +250,10 @@ theorem sureNoneG_sem (o : Nat) (f : Form) (u : Nat → Nat) (up : Option (Nat �
       · rcases hdfs p hp d hd' with h1 | h1
         · exact Or.inl (by rw [hfl] at h1; exact h1)
         · exact Or.inr h1
-      · intro σ O scry st tr m hp
+      · refine ⟨hK.1, ?_⟩
+        intro σ O scry st tr m hp
         obtain ⟨w, hw', hs⟩ := hp _ rfl
-        have a' := hK σ O scry st tr m w (by rw [hur]; exact hw')
+        have a' := hK.2 σ O scry st tr m w (by rw [hur]; exact hw')
         rw [fillNeed_fromPath whole tgt a ha w v m hs] at a'
         rw [hw.fill v m]
         exact a'
@@ -531,7 +538,7 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
         (fun u' hu' => ⟨(hW1.upr u' hu').1, fun e => (hW1.upr u' hu').2.1 (by simp [flattenNeed, e])⟩) hap
       refine ⟨K2 ++ K1, kk.mono (fun d hd => by simpa [flattenNeed] using hd), fun v => ?_⟩
       cases v with
-      | atom k => exact SDo.absurd (fun m hm => hm.1)
+      | atom k => exact SDo.absurd (ss (A 0) (A 0)).1 (fun m hm => hm.1)
       | cell a b =>
         exact (ss a b).weaken (Nat.le_refl _) (fun m hm =>
           ⟨⟨hm.1.1, (upOK_down hm.2 hup0).1⟩, ⟨hm.1.2, (upOK_down hm.2 hup0).2⟩⟩)
@@ -585,7 +592,9 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
           simp only [flattenNeed, List.mem_cons, List.mem_append]; exact Or.inr (Or.inr hd))),
         fun v => ?_⟩
       cases v with
-      | atom k => exact SDo.absurd (fun m hm => hm.1)
+      | atom k => exact SDo.absurd (by
+          rw [List.map_append]
+          exact (ss (A 0) (A 0)).1.append (PlainOps.cons rfl (PlainOps.cons rfl PlainOps.nil))) (fun m hm => hm.1)
       | cell a b =>
         have hid : (laxPartsOps gg rr).map (renPole u) = laxPartsOps gg rr := map_ren_id (fun p hp y hy => by
           simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -632,7 +641,7 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
           simp only [List.map_cons, List.map_nil, renPole, hr.2.2, hd.2]
         rw [hid]
         cases v with
-        | atom k => exact SDo.absurd (fun m hm => hm.1)
+        | atom k => exact SDo.absurd (PlainOps.cons rfl PlainOps.nil) (fun m hm => hm.1)
         | cell a b =>
           exact ((SDo.mov g.re r d (Noun.cell a b)).weaken (Nat.le_refl _)
             (fun m hm => read_of_get hm.1.1)).congr (fun m _ => (fillNeed_this f d _ m).symm)
@@ -645,7 +654,7 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
       obtain ⟨k, s⟩ := kern_out o f u hk h hI ⟨hr.1, hr.2.2⟩ hF
       refine ⟨_, k, fun v => ?_⟩
       cases v with
-      | atom k => exact SDo.absurd (fun m hm => hm.1)
+      | atom k => exact SDo.absurd (s (A 0)).1 (fun m hm => hm.1)
       | cell a b => exact (s _).weaken (Nat.le_refl _) (fun m hm => read_of_get hm.1.1)
     | pair tp tq =>
       simp only [sureLoopG] at h
@@ -669,7 +678,7 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
         (fun u' hu' => ⟨(hW1.upr u' hu').1, fun e => (hW1.upr u' hu').2.1 (by simp [flattenNeed, e])⟩) hap
       refine ⟨K2 ++ K1, kk.mono (fun d hd => by simpa [flattenNeed] using hd), fun v => ?_⟩
       cases v with
-      | atom k => exact SDo.absurd (fun m hm => hm.1)
+      | atom k => exact SDo.absurd (ss (A 0) (A 0)).1 (fun m hm => hm.1)
       | cell a b =>
         exact (ss a b).weaken (Nat.le_refl _) (fun m hm =>
           ⟨⟨hm.1.2.1, (upOK_both hm.1.1).1⟩, ⟨hm.1.2.2, (upOK_both hm.1.1).2⟩⟩)
@@ -722,7 +731,9 @@ theorem sureLoopG_sem (o : Nat) (f : Form) (u : Nat → Nat) :
             simp only [flattenNeed, List.mem_cons, List.mem_append]; exact Or.inr hd')),
           fun v => ?_⟩
         cases v with
-        | atom k => exact SDo.absurd (fun m hm => hm.1)
+        | atom k => exact SDo.absurd (by
+            rw [List.map_append]
+            exact (ss (A 0) (A 0)).1.append (PlainOps.cons rfl PlainOps.nil)) (fun m hm => hm.1)
         | cell a b =>
           have hid : [Pole.mov r d].map (renPole u) = [Pole.mov r d] := by
             simp only [List.map_cons, List.map_nil, renPole, hr.2.2, hd.2]

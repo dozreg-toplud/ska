@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (LOOP-FIX): what the sweep loop hands to the final pass
 
-A fact of OUR driver model `Drv.sweepLoop` (the dirty marks of `Tick`, Hoon 3813 to 3850), proved, not assumed.
+A fact of OUR driver model `Drv.sweepLoop` (the dirty marks of `Tick`, Hoon 4395 to 4432), proved, not assumed.
 
 **`sweepLoop_fixed`**: when the loop ends with the state `x`, every member `b` of `order` has a logged `%must`
 compile `e` such that
@@ -13,7 +13,11 @@ compile `e` such that
 * the state `x` holds what that compile gave: `get x.ml b = some o.need`, `get x.c.sure b = some o.sur`;
 * that compile READ, at every bell `k` that is a callee of `b` by `T.calls` or lies outside the SCC, the need
   and the sure entry that the state `x` holds (`nv`, `sv`: the entries as `+callee-need` and `+callee-sure`
-  read them, with their defaults); `nary.cache` is the one of `x`.
+  read them, with their defaults); `nary.cache` and `rets.cache` are the ones of `x`;
+* the `map-local` that compile read had only strictly normal shapes with no `%both` where every call site of the
+  bell makes the cell anew (`Total.MlFree`): the loop starts from the empty `map-local`, and every shape put into
+  it was handed back by `member` behind a `+held-out`.  (K-IDEM) of `proofs/Total/KeptIdem.lean` needs this of the
+  previous shape.
 
 So the last sweep compile of every member ran in an environment that agrees with the environment of the final
 pass at its callees (`sweepLoop_fixed_env`, `sweepLoop_top`: an empty `top` reads the same once every member has
@@ -56,7 +60,7 @@ theorem sv_put_eq (c : Cache) (b : Bell) (v : NeedOrd) : sv { c with sure := put
 /-! ## A sweep compile that reports no change changed nothing that is read -/
 
 theorem memberSweep_chg {senv : ShapeEnv} {b : Bell} {nm : Nomm} {must keep : Bool} {was prev : Option NeedOrd}
-    {topB : NeedOrd} {o : SweepOut} (h : memberSweep senv b nm must keep was prev topB = some o)
+    {topB : NeedOrd} {o : SweepOut} (h : memberSweep senv b nm hel fre must keep was prev topB = some o)
     (hc : o.chg = false) : o.need = prev.getD topB ∧ o.sur = was.getD NeedOrd.none := by
   unfold memberSweep at h
   split at h
@@ -82,25 +86,28 @@ theorem sweepMember_out {T : Tab} {scc : List Bell} {must keep : Bool} {top : Tb
     (h : sweepMember T scc must keep top b ml c = some (o, ml', c')) :
     ml' = put ml b o.need ∧ c' = { c with sure := put c.sure b o.sur } ∧
       (o.chg = false → o.need = nv top ml b ∧ o.sur = sv c b) := by
-  unfold sweepMember at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
-  obtain ⟨nm, -, o', hm, rfl, rfl, rfl⟩ := h
+  obtain ⟨nm, mi, o', -, -, hm, he⟩ := sweepMember_some.mp h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl⟩ := he
   exact ⟨rfl, rfl, fun hc => memberSweep_chg hm hc⟩
 
 /-! ## The invariant -/
 
-/-- The last run of the member `b`, at the tick `r`: its compile is logged, the state holds what it gave, and
-every bell not changed since reads as it read then. -/
+/-- The last run of the member `b`, at the tick `r`: its compile is logged, the state holds what it gave,
+every bell not changed since reads as it read then, the `rets.cache` it read is the one of the state, and the
+`map-local` it read had the invariant `Total.MlFree`. -/
 def LastOK (T : Tab) (scc : List Bell) (top : Tbl NeedOrd) (chg : Tbl Nat) (x : SwSt) (b : Bell) (r : Nat) : Prop :=
   ∃ e ∈ x.2.2, e.b = b ∧ e.kind = Kind.must ∧ e.scc = scc ∧ e.top = top ∧ e.c.nary = x.2.1.nary ∧
     (∃ o ml' c', sweepMember T scc true e.keep top b e.ml e.c = some (o, ml', c') ∧
       get x.1 b = some o.need ∧ get x.2.1.sure b = some o.sur) ∧
-    ∀ k, (get chg k).getD 0 < r → nv top e.ml k = nv top x.1 k ∧ sv e.c k = sv x.2.1 k
+    (∀ k, (get chg k).getD 0 < r → nv top e.ml k = nv top x.1 k ∧ sv e.c k = sv x.2.1 k) ∧
+    e.c.rets = x.2.1.rets ∧ Total.MlFree T e.ml
 
-/-- **The invariant of the sweep loop.** -/
+/-- **The invariant of the sweep loop.**  The last clause: `map-local` holds only strictly normal shapes with no
+`%both` where every call site of the bell makes the cell anew. -/
 def SwFix (T : Tab) (scc : List Bell) (top : Tbl NeedOrd) (y : Tick × SwSt) : Prop :=
   (∀ b r, get y.1.ran b = some r → 1 ≤ r ∧ r ≤ y.1.tick ∧ LastOK T scc top y.1.chg y.2 b r) ∧
-  (∀ k t, get y.1.chg k = some t → t ≤ y.1.tick ∧ k ∈ scc)
+  (∀ k t, get y.1.chg k = some t → t ≤ y.1.tick ∧ k ∈ scc) ∧ Total.MlFree T y.2.1
 
 /-- A run of a member keeps the invariant. -/
 theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwSt} {b : Bell} (hb : b ∈ scc)
@@ -111,6 +118,7 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
           if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg⟩,
         ml', c', ⟨scc, y.2.1, top, y.2.2.1, b, Kind.must, kp⟩ :: y.2.2.2) := by
   obtain ⟨hml, hc, hch⟩ := sweepMember_out hs
+  obtain ⟨hgn, hgf⟩ := Total.sweepMember_good hy.2.2 hs
   subst hml; subst hc
   have hA : ∀ k, b ≠ k → get (if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg) k = get y.1.chg k := by
     intro k hk
@@ -123,7 +131,7 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
     show get (put y.1.chg b (y.1.tick + 1)) b = _; rw [get_put, ite_eq_left rfl]
   have hC : o.chg = false → get (if o.chg then put y.1.chg b (y.1.tick + 1) else y.1.chg) b = get y.1.chg b := by
     intro h; rw [h]; rfl
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro b' r hr'
     change get (put y.1.ran b (y.1.tick + 1)) b' = some r at hr'
     rw [get_put] at hr'
@@ -132,7 +140,7 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
       rw [ite_eq_left rfl] at hr'
       cases hr'
       refine ⟨Nat.succ_le_succ (Nat.zero_le _), Nat.le_refl _, ⟨scc, y.2.1, top, y.2.2.1, b, Kind.must, kp⟩,
-        List.mem_cons_self, rfl, rfl, rfl, rfl, rfl, ⟨o, _, _, hs, ?_, ?_⟩, ?_⟩
+        List.mem_cons_self, rfl, rfl, rfl, rfl, rfl, ⟨o, _, _, hs, ?_, ?_⟩, ?_, rfl, hy.2.2⟩
       · show get (put y.2.1 b o.need) b = some o.need; rw [get_put, ite_eq_left rfl]
       · show get (put y.2.2.1.sure b o.sur) b = some o.sur; rw [get_put, ite_eq_left rfl]
       · intro k hk
@@ -150,9 +158,9 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
         · rw [nv_put_ne _ hkb, sv_put_ne _ hkb]
           exact ⟨rfl, rfl⟩
     · rw [ite_eq_right hbb] at hr'
-      obtain ⟨h1, hle, e, he, e1, e2, e3, e4, e5, ⟨o', m', c'', hs', hg1, hg2⟩, hk⟩ := hy.1 b' r hr'
+      obtain ⟨h1, hle, e, he, e1, e2, e3, e4, e5, ⟨o', m', c'', hs', hg1, hg2⟩, hk, e6, e7⟩ := hy.1 b' r hr'
       refine ⟨h1, Nat.le_succ_of_le hle, e, List.mem_cons_of_mem _ he, e1, e2, e3, e4, e5,
-        ⟨o', m', c'', hs', ?_, ?_⟩, ?_⟩
+        ⟨o', m', c'', hs', ?_, ?_⟩, ?_, e6, e7⟩
       · show get (put y.2.1 b o.need) b' = _; rw [get_put, ite_eq_right hbb]; exact hg1
       · show get (put y.2.2.1.sure b o.sur) b' = _; rw [get_put, ite_eq_right hbb]; exact hg2
       · intro k hk'
@@ -184,11 +192,21 @@ theorem run_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y : Tick × SwS
       | true => rw [hB hoc] at ht; cases ht; exact ⟨Nat.le_refl _, hb⟩
       | false =>
         rw [hC hoc] at ht
-        obtain ⟨a, m⟩ := hy.2 _ _ ht
+        obtain ⟨a, m⟩ := hy.2.1 _ _ ht
         exact ⟨Nat.le_succ_of_le a, m⟩
     · rw [hA k hkb] at ht
-      obtain ⟨a, m⟩ := hy.2 _ _ ht
+      obtain ⟨a, m⟩ := hy.2.1 _ _ ht
       exact ⟨Nat.le_succ_of_le a, m⟩
+  · intro k n hk
+    change get (put y.2.1 b o.need) k = some n at hk
+    rw [get_put] at hk
+    by_cases hkb : b = k
+    · subst hkb
+      rw [ite_eq_left rfl] at hk
+      cases hk
+      exact ⟨hgn, hgf⟩
+    · rw [ite_eq_right hkb] at hk
+      exact hy.2.2 k n hk
 
 /-- **`sweepOne` keeps the invariant.** -/
 theorem sweepOne_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y y' : Tick × SwSt} {b : Bell}
@@ -211,7 +229,7 @@ theorem sweepOne_fix {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} {y y' : Tic
 
 /-! ## The sweep that runs no member -/
 
-/-- `dirty` of `sweepOne` (Hoon 3820 to 3825): never run, or a callee in the SCC changed at or after the last
+/-- `dirty` of `sweepOne` (Hoon 4402 to 4407): never run, or a callee in the SCC changed at or after the last
 run. -/
 def dirtyB (T : Tab) (scc : List Bell) (st : Tick) (b : Bell) : Bool :=
   match get st.ran b with
@@ -297,14 +315,16 @@ theorem sweepLoop_fix {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} (hor
 holds what it gave, and it read at every callee of the member (by `T.calls` inside the SCC, any bell outside
 it) the need and the sure entry of the final state. -/
 theorem sweepLoop_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
-    (hord : ∀ b ∈ order, b ∈ scc) (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) :
+    (hord : ∀ b ∈ order, b ∈ scc) (hx0 : Total.MlFree T x0.1)
+    (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) :
     ∀ b ∈ order, ∃ e ∈ x.2.2, e.b = b ∧ e.kind = Kind.must ∧ e.scc = scc ∧ e.top = top ∧
       e.c.nary = x.2.1.nary ∧
       (∃ o ml' c', sweepMember T scc true e.keep top b e.ml e.c = some (o, ml', c') ∧
         get x.1 b = some o.need ∧ get x.2.1.sure b = some o.sur) ∧
-      ∀ k, (k ∈ scc → k ∈ T.calls b) → nv top e.ml k = nv top x.1 k ∧ sv e.c k = sv x.2.1 k := by
+      (∀ k, (k ∈ scc → k ∈ T.calls b) → nv top e.ml k = nv top x.1 k ∧ sv e.c k = sv x.2.1 k) ∧
+      e.c.rets = x.2.1.rets ∧ Total.MlFree T e.ml := by
   have h0 : SwFix T scc top ((⟨false, 0, 0, [], []⟩ : Tick), x0) :=
-    ⟨fun b r hr => (by cases hr), fun k t ht => (by cases ht)⟩
+    ⟨fun b r hr => (by cases hr), fun k t ht => (by cases ht), hx0⟩
   obtain ⟨st', hfix, hclean⟩ := sweepLoop_fix hord k _ x0 x h0 h
   intro b hb
   have hd := hclean b hb
@@ -313,8 +333,8 @@ theorem sweepLoop_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k
   | none => rw [hr] at hd; cases hd
   | some r =>
     rw [hr] at hd
-    obtain ⟨h1, -, e, he, e1, e2, e3, e4, e5, hout, hk⟩ := hfix.1 b r hr
-    refine ⟨e, he, e1, e2, e3, e4, e5, hout, fun k hkc => hk k ?_⟩
+    obtain ⟨h1, -, e, he, e1, e2, e3, e4, e5, hout, hk, e6, e7⟩ := hfix.1 b r hr
+    refine ⟨e, he, e1, e2, e3, e4, e5, hout, fun k hkc => hk k ?_, e6, e7⟩
     by_cases hks : k ∈ scc
     · have hkk : k ∈ kids T scc b := by
         unfold kids
@@ -324,7 +344,7 @@ theorem sweepLoop_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k
       exact Nat.lt_of_not_le this
     · cases hc : get st'.chg k with
       | none => exact h1
-      | some t => exact absurd (hfix.2 k t hc).2 hks
+      | some t => exact absurd (hfix.2.1 k t hc).2 hks
 
 /-- `+callee-need` reads the same of two states that read the same member needs and have one `nary.cache`. -/
 theorem needOf_congr {T : Tab} {scc : List Bell} {top ml ml' : Tbl NeedOrd} {c c' : Cache} {k : Bell}
@@ -340,21 +360,23 @@ theorem needOf_congr {T : Tab} {scc : List Bell} {top ml ml' : Tbl NeedOrd} {c c
 /-- **(LOOP-FIX) on the environments**: the environment of the last `%must` compile of a member agrees with the
 environment of the state the loop ends in, at every callee of the member. -/
 theorem sweepLoop_fixed_env {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
-    (hord : ∀ b ∈ order, b ∈ scc) (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) :
+    (hord : ∀ b ∈ order, b ∈ scc) (hx0 : Total.MlFree T x0.1)
+    (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) :
     ∀ b ∈ order, ∃ e ∈ x.2.2, e.b = b ∧ e.kind = Kind.must ∧ e.scc = scc ∧ e.top = top ∧
       (∃ o ml' c', sweepMember T scc true e.keep top b e.ml e.c = some (o, ml', c') ∧
         get x.1 b = some o.need ∧ get x.2.1.sure b = some o.sur) ∧
-      ∀ k, (k ∈ scc → k ∈ T.calls b) →
+      (∀ k, (k ∈ scc → k ∈ T.calls b) →
         (senvOf T scc e.ml top e.c).need k = (senvOf T scc x.1 top x.2.1).need k ∧
-        (senvOf T scc e.ml top e.c).sure k = (senvOf T scc x.1 top x.2.1).sure k := by
+        (senvOf T scc e.ml top e.c).sure k = (senvOf T scc x.1 top x.2.1).sure k) ∧
+      e.c.rets = x.2.1.rets ∧ Total.MlFree T e.ml := by
   intro b hb
-  obtain ⟨e, he, e1, e2, e3, e4, e5, hout, hk⟩ := sweepLoop_fixed hord h b hb
-  exact ⟨e, he, e1, e2, e3, e4, hout, fun k hkc => ⟨needOf_congr (hk k hkc).1 e5, (hk k hkc).2⟩⟩
+  obtain ⟨e, he, e1, e2, e3, e4, e5, hout, hk, e6, e7⟩ := sweepLoop_fixed hord hx0 h b hb
+  exact ⟨e, he, e1, e2, e3, e4, hout, fun k hkc => ⟨needOf_congr (hk k hkc).1 e5, (hk k hkc).2⟩, e6, e7⟩
 
 /-- **The final pass reads the needs of the members as the sweeps did**: every member has an entry of
-`map-local` when the loop ends, so the empty `top` of the final pass (Hoon 3740) reads the same. -/
+`map-local` when the loop ends, so the empty `top` of the final pass (Hoon 4306) reads the same. -/
 theorem sweepLoop_top {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
-    (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
+    (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order) (hx0 : Total.MlFree T x0.1)
     (h : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x) (b : Bell) :
     needOf T scc x.1 top x.2.1 b = needOf T scc x.1 [] x.2.1 b := by
   unfold needOf
@@ -362,7 +384,7 @@ theorem sweepLoop_top {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k :
   · rfl
   · split
     · rename_i hbs
-      obtain ⟨e, -, -, -, -, -, -, ⟨o, _, _, -, hg, -⟩, -⟩ := sweepLoop_fixed hord h b (hso b hbs)
+      obtain ⟨e, -, -, -, -, -, -, ⟨o, _, _, -, hg, -⟩, -⟩ := sweepLoop_fixed hord hx0 h b (hso b hbs)
       rw [hg]; rfl
     · rfl
 

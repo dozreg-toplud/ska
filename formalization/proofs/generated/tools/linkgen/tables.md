@@ -50,7 +50,7 @@ paths under which the scripts of `pillarms/` find the arm's formula in the pill.
 
 Bells are grouped into tables for two reasons. A call from one row to another is checked inside the table,
 so a table must hold the callees of its rows. And Lean checks a table as one piece of data, so a table that
-is too large costs too much memory, which is why there are 33 of them.
+is too large costs too much memory, which is why there are 35 of them.
 
 ## 3. The files of one table
 
@@ -71,18 +71,18 @@ The name of a file in `SecondFact/` is the name of the arm with every run of oth
 so the arm `s6/meet-sure/$` gives `s6_meet_sure.lean`.
 
 A large table has the same parts split further, so that lake builds them at the same time. There are three
-such splits, and the table `RunTrap` of the trap of `+run` (604 rows) has all three.
+such splits, and the table `RunTrap` of the trap of `+run` (423 rows) has all three.
 
 1. The rows are in `Table0.lean` to `Table7.lean`, and `Tree.lean` puts them together as the table `table`. The
-   check of each row is a file of its own, `Rows0.lean` to `Rows603.lean`, and `Checked.lean` collects them.
+   check of each row is a file of its own, `Rows0.lean` to `Rows422.lean`, and `Checked.lean` collects them.
    A line of `tables.txt` asks for this split with `--shards 8 1000` among its arms, where 8 is the largest
    number of `Table` files and 1000 is the largest number of `Rows` files. The table `SwitchChains` has it too.
-2. The first facts are in `FirstFact/P0.lean` to `FirstFact/P28.lean`, eight bells in each, over the shared
+2. The first facts are in `FirstFact/P0.lean` to `FirstFact/P27.lean`, eight bells in each, over the shared
    definitions of `FirstFact/Defs.lean`. `FirstFact.lean` imports them all. `firstfact.py` makes this split by itself
    for a table with more than 40 listed bells, for example `CoerceLazy`.
 3. The files of `SecondFact/` are in import groups. A second file of shared lines, `SecondFact/Common1.lean`, imports what
-   only the later arms need, so that the earlier arms do not wait for it. In `RunTrap` the 133 callees of
-   the trap are the first group, and the 82 files of the cases of the trap are the second. Section 6 says
+   only the later arms need, so that the earlier arms do not wait for it. In `RunTrap` the 145 callees of
+   the trap are the first group, and the 86 files of the cases of the trap are the second. Section 6 says
    how a line of `tables-heavy.txt` asks for a second group.
 
 ## 4. A spec entry
@@ -167,7 +167,7 @@ All commands run from `formalization/`. The scripts that load the dump need a me
        REGEN_TABLES=proofs/generated/tools/linkgen/tables-heavy.txt \
          proofs/generated/tools/capped.sh 6G proofs/generated/tools/linkgen/regen.sh DUMP.jam CHECK.pickle
 
-   The first command writes the 32 tables of `tables.txt`, the second the table `RunTrap`. With
+   The first command writes the 34 tables of `tables.txt`, the second the table `RunTrap`. With
    `REGEN_ONLY="MeetSure Comp"` in the environment only the named tables are written.
 2. The second fact alone, after an edit of a spec entry, of a mold entry or of `secondfact.py`. It needs no
    dump, because `secondfact.py` reads the first facts from the `FirstFact.lean` that is already there:

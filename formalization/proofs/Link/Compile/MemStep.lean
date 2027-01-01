@@ -11,10 +11,10 @@ link of the walk of `member` at `%done` in ONE exact form (`hrun`).  It is the f
 the roll gate is entered), with the Nock's side said: behind the walk, at the cache `c'`,
 
 * `InlI` from the entry cache of the class to `c'`, at the members entered with `b` among them (`+inlined` is
-  entered at `b` in front of the walk, Hoon 3593; the compiles on demand of the walk enter it below);
+  entered at `b` in front of the walk, Hoon 4158; the compiles on demand of the walk enter it below);
 * for the product `o` of the model's `memberDone` (the walk and the arms behind it, at the driving cache), the
   roll gate of `final` on `[b m cache(c1)]` returns `[(put m b o.str) cache(sureSet c' b o.sur)]`: the map with
-  the straight (Hoon 3707), and the cache of the walk with `sure.cache` written at `b` (3658).
+  the straight (Hoon 4273), and the cache of the walk with `sure.cache` written at `b` (4224).
 
 `P'` is the predicate at which the walk's link is taken (a binder of the theorem of the gate): it must give `PX` and
 that the members' entries of `sure.cache` are as at `c1` (the leaf of `BodyLink` hands both on).
@@ -47,26 +47,40 @@ theorem rollB_snoc (step : Noun → Noun → Option Noun) (p : List Bell) (b : B
 
 section Step
 
-variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : FinMap Bell (FinMap Bell Unit)}
+variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : KC}
   {c0 U : Drv.Cache} {x : Bell}
+
+/-- The view of a cache of the Nock's side has the table of shapes of the compile. -/
+theorem viewX_rets (c : KX sccs0) : (viewX (coX sccs0) S x c).rets = sccs0.rets := rfl
+
+/-- A cache excluded behind a cache of the Nock's side has the table of shapes of the compile. -/
+theorem BX_rets {a : List Bell} {c : KX sccs0} {e2 : Drv.Cache} (h : BX (coX sccs0) S x a c e2) :
+    e2.rets = sccs0.rets := by
+  obtain ⟨k, -, cn, h1, h2, -⟩ := h
+  exact h2.2.2.trans h1.2.2
+
+/-- A cache below the plan has the table of shapes of the compile, where `PX` holds of one cache. -/
+theorem rets_of_PX {c : KX sccs0} {V : Drv.Cache} (h : PX (coX sccs0) T S c0 U x c) (hV : CacheLe [] V U) :
+    V.rets = sccs0.rets := hV.2.2.symm.trans h.1.le.2.2
 
 /-- **The member step of the final pass, with `IFX`.** -/
 theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V : Drv.Cache}
-    (hVs : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) {p q : List Bell} {b : Bell}
+    (hVs : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) (hVR : V.rets = sccs0.rets) {p q : List Bell} {b : Bell}
     (hsplit : (S x).1 = p ++ b :: q) {y y' : EFin} {c1 : KX sccs0}
     (h : finalOneE T (S x).1 keep V y b = some y') (hI : IFX T S n sccs0 N W x c keep p y c1)
     (P' : KX sccs0 → Prop)
     (hP' : ∀ c', P' c' → PX (coX sccs0) T S c0 U x c' ∧
       ∀ a ∈ (S x).1, Drv.get (coX sccs0 c').sure a = Drv.get (coX sccs0 c1).sure a)
-    (hrun : ∀ mN : FinMap Bell (Straight TM), MlNX (S x).1 y.1 y.2.1 mN → ∀ nm, T.inl b = some nm → ∀ rs,
-      runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)) (sndOf T.code) nm
+    (hrun : ∀ mN : FinMap Bell (Straight TM), MlNX (S x).1 y.1 y.2.1 mN → ∀ nm, T.inl b = some nm →
+      ∀ r, Drv.mineOf V b = some r → ∀ rs,
+      runLCS2 (S := LS) (Map := TM) ((Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)).withMine r) (sndOf T.code) nm
         CGoalL.done [] (GenSf.ofGen gen0) = some rs →
       ArmGrow (RX (coX sccs0) T S x) P' (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
-        (fun C => runLCS2 (S := LS) (Map := TM) (Drv.envOf T (S x).1 y.1 [] (over y.2.2 C)) (sndOf T.code)
-          nm CGoalL.done []) (GenSf.ofGen gen0) c1 rs
-        (fun c' => InlI T S n (if keep then (S x).2 ++ (p ++ [b]) else p ++ [b]) c.1 c'.1 ∧
-          ∀ o, memberDone (Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)) (sndOf T.code) b nm keep (Drv.get y.2.2 b)
-              (Drv.get y.1 b) NeedOrd.none = some o →
+        (fun C => runLCS2 (S := LS) (Map := TM) ((Drv.envOf T (S x).1 y.1 [] (over y.2.2 C)).withMine r)
+          (sndOf T.code) nm CGoalL.done []) (GenSf.ofGen gen0) c1 rs
+        (fun c' => InlI T S n (S x).1 (if keep then (S x).2 ++ (p ++ [b]) else p ++ [b]) c.1 c'.1 ∧
+          ∀ o, memberDone ((Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)).withMine r) (sndOf T.code) b nm (T.held b).1
+              (T.held b).2 keep (Drv.get y.2.2 b) (Drv.get y.1 b) NeedOrd.none = some o →
             N.fin keep (C (mapN mN) (Frame.cacheNoun c1.1)) b.toNoun =
               some (C (mapN (Treap.put mN b o.str)) (Frame.cacheNoun (sureSet c'.1 b o.sur))))) :
     ArmGrowK (RX (coX sccs0) T S x) (PX (coX sccs0) T S c0 U x) (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
@@ -75,9 +89,10 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
   have hb : b ∈ (S x).1 := by
     rw [hsplit]
     exact List.mem_append_right _ List.mem_cons_self
-  obtain ⟨c', asks, hR, hPc', hG, nm, rs, hi, hr, hinl, hN⟩ :=
+  obtain ⟨c', asks, hR, hPc', hG, nm, rt, rs, hi, hrt, hr, hinl, hN⟩ :=
     finalOneE_arm (R := RX (coX sccs0) T S x) (P := P') (E := viewX (coX sccs0) S x)
-      (B := BX (coX sccs0) S x) (hrun mN ⟨hm1, hm2, hm3⟩) (fun c' _ => stripS_sure_in hb) (hVs b hb) h
+      (B := BX (coX sccs0) S x) (hrun mN ⟨hm1, hm2, hm3⟩) (fun c' _ => stripS_sure_in hb) (hVs b hb)
+      (fun c' _ => (viewX_rets c').trans hVR.symm) (fun a c' e2 _ he => (BX_rets he).trans hVR.symm) h
   obtain ⟨hPX, hkeep⟩ := hP' c' hPc'
   -- the product of the model's `memberDone`
   have h1 : (doneS T (S x).1 keep b V (y.1, y.2.2)).map
@@ -85,19 +100,21 @@ theorem ifx_step {N : ClassN} {W : Option Noun} {c : KX sccs0} {keep : Bool} {V 
   obtain ⟨r, hr0, rfl⟩ := Option.map_eq_some_iff.mp h1
   rw [doneS_eq, hi] at hr0
   simp only [Option.bind_some] at hr0
+  rw [show Drv.mineOf V b = some rt from hrt] at hr0
+  simp only [Option.bind_some] at hr0
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.mp hr0
   have hwas : Drv.get (over y.2.2 V).sure b = Drv.get y.2.2 b := by
     show Drv.get (y.2.2 ++ V.sure) b = _
     rw [Total.get_append, hVs b hb]
     cases Drv.get y.2.2 b <;> rfl
-  have ho' : memberDone (Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)) (sndOf T.code) b nm keep (Drv.get y.2.2 b)
-      (Drv.get y.1 b) NeedOrd.none = some o := by
+  have ho' : memberDone ((Drv.envOf T (S x).1 y.1 [] (over y.2.2 V)).withMine rt) (sndOf T.code) b nm (T.held b).1
+      (T.held b).2 keep (Drv.get y.2.2 b) (Drv.get y.1 b) NeedOrd.none = some o := by
     rw [← hwas]
     exact ho
   have hNock := hN o ho'
   -- the cache that `member` returns: the walk's, with `sure.cache` written at `b`
   have hv : viewX (coX sccs0) S x (⟨sureSet c'.1 b o.sur, c'.2⟩ : KX sccs0) = viewX (coX sccs0) S x c' :=
-    stripS_sureSet c'.1 hb o.sur
+    stripS_sureSet sccs0.rets c'.1 hb o.sur
   have hB : BX (coX sccs0) S x asks (⟨sureSet c'.1 b o.sur, c'.2⟩ : KX sccs0) = BX (coX sccs0) S x asks c' := by
     unfold BX
     rw [hv]

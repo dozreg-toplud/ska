@@ -6,8 +6,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The distance (OPT) of the assembly, reduced to one straight
 
-`Assembly.Premises.contract` is `Sound lib pk InvC` (`proofs/Sound/Interpreter/Contract.lean`): the contract PER CODE,
-against every oracle, at every gate, at related traces.  `QRet.OptStep lib A Inv`
+`Assembly.Premises.contract` is `Sound lib pk rets tab InvC` (`proofs/Sound/Interpreter/Contract.lean`): the contract PER CODE,
+against every oracle, at every gate, at related traces.  `QRet.OptStep lib A tab Inv`
 (`proofs/Sound/Compile/FinGhostTab.lean`) is the part of it that `+optimize` must give: the two code clauses of `Sound` at
 the poke that hands out the cache entry (`pokeSF A some`) give them at the poke that hands out `optArm passesH` of it.
 
@@ -21,10 +21,10 @@ code before.  So:
 * `contractFwdAt_keeps`, `contractBwd_keeps`, `slackContract_keeps`: `Keeps c c'` and `EntryAll` at the arguments
   carry the two halves of the contract and the bell contract (at any slack) from `c` to `c'`.
 * `contractFwdAt_needs`, `contractBwd_needs`, `slackContract_needs`: a contract against the needs `N` is a
-  contract against any `N' ≥ N`.
+  contract against any `N' ≥ N`, at the same table of shapes (the two pokes leave the same state).
 * **`StraightOK lib c`**: what `+optimize` owes AT ONE STRAIGHT: `optArm passesH` returns on it, what it returns
   `Keeps` it, and `EntryOK` holds of it against every oracle on at least `c.nargs` values.
-* **`optStep_of_straight`**: `OptStep lib A Inv` from `StraightOK` of every straight the two pokes take from the
+* **`optStep_of_straight`**: `OptStep lib A tab Inv` from `StraightOK` of every straight the two pokes take from the
   cache (`OptAt`), and `PokeSteps` of the poke with `optArm passesH` (to know that the state after a poke has `Inv`:
   the needs are read off the poke at that state).
 
@@ -59,45 +59,49 @@ def EntryAll (lib : Lib) (c : Straight Map) (args : List Noun) : Prop :=
   ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace), EntryOK lib O c gul st args t
 
 /-- **`Keeps` carries the forward half of the contract.** -/
-theorem contractFwdAt_keeps {lib : Lib} {N : Needs} {k : Nat} {s f : Noun} {args : List Noun} {c c' : Straight Map}
-    (hk : Keeps c c') (hE : EntryAll lib c args) (h : ContractFwdAt lib N k s f args c) :
-    ContractFwdAt lib N k s f args c' := by
-  intro σ Inv ν O n gul ti tm r hN hS hF hm st hst htr
-  obtain ⟨ton, st', he, ht⟩ := h σ Inv ν O n gul ti tm r hN hS hF hm st hst htr
+theorem contractFwdAt_keeps {lib : Lib} {N : Needs} {P : RetsOf} {k : Nat} {s f : Noun} {args : List Noun}
+    {c c' : Straight Map}
+    (hk : Keeps c c') (hE : EntryAll lib c args) (h : ContractFwdAt lib N P k s f args c) :
+    ContractFwdAt lib N P k s f args c' := by
+  intro σ Inv ν O n gul ti tm r hN hR hS hF hm st hst htr
+  obtain ⟨ton, st', he, ht⟩ := h σ Inv ν O n gul ti tm r hN hR hS hF hm st hst htr
   exact ⟨ton, st', by rw [(hk.2.2.2 lib σ O gul st args ti (hE σ O gul st ti)).1]; exact he, ht⟩
 
 /-- **`Keeps` carries the backward half of the contract.** -/
-theorem contractBwd_keeps {lib : Lib} {N : Needs} {s f : Noun} {args : List Noun} {c c' : Straight Map}
-    (hk : Keeps c c') (hE : EntryAll lib c args) (h : ContractBwd lib N s f args c) :
-    ContractBwd lib N s f args c' := by
-  intro σ Inv ν O gul ti tm hN hS hB st ton st' hst htr he
+theorem contractBwd_keeps {lib : Lib} {N : Needs} {P : RetsOf} {s f : Noun} {args : List Noun} {c c' : Straight Map}
+    (hk : Keeps c c') (hE : EntryAll lib c args) (h : ContractBwd lib N P s f args c) :
+    ContractBwd lib N P s f args c' := by
+  intro σ Inv ν O gul ti tm hN hR hS hB st ton st' hst htr he
   rw [(hk.2.2.2 lib σ O gul st args ti (hE σ O gul st ti)).1] at he
-  exact h σ Inv ν O gul ti tm hN hS hB st ton st' hst htr he
+  exact h σ Inv ν O gul ti tm hN hR hS hB st ton st' hst htr he
 
 /-- **`Keeps` carries the bell contract**, at any slack: the need is kept, so the code is entered with the same
 values. -/
-theorem slackContract_keeps {lib : Lib} {N : Needs} {k : Nat} {b : Bell} {mono : Bool} {c c' : Straight Map}
+theorem slackContract_keeps {lib : Lib} {N : Needs} {P : RetsOf} {k : Nat} {b : Bell} {mono : Bool}
+    {c c' : Straight Map}
     (hk : Keeps c c')
     (hE : ∀ s args, Fits b.less s → (if mono then some [s] else split c.need s) = some args → EntryAll lib c args)
-    (h : SlackContract lib N k b mono c) : SlackContract lib N k b mono c' := by
+    (h : SlackContract lib N P k b mono c) : SlackContract lib N P k b mono c' := by
   intro s hs args ha
   rw [hk.1] at ha
   exact ⟨contractFwdAt_keeps hk (hE s args hs ha) (h s hs args ha).1,
     contractBwd_keeps hk (hE s args hs ha) (h s hs args ha).2⟩
 
 /-- A forward contract against `N` is one against any `N' ≥ N`. -/
-theorem contractFwdAt_needs {lib : Lib} {N N' : Needs} {k : Nat} {s f : Noun} {args : List Noun} {c : Straight Map}
-    (hN : N ≤ N') (h : ContractFwdAt lib N k s f args c) : ContractFwdAt lib N' k s f args c :=
+theorem contractFwdAt_needs {lib : Lib} {N N' : Needs} {P : RetsOf} {k : Nat} {s f : Noun} {args : List Noun}
+    {c : Straight Map}
+    (hN : N ≤ N') (h : ContractFwdAt lib N P k s f args c) : ContractFwdAt lib N' P k s f args c :=
   fun σ Inv ν O n gul ti tm r hN' => h σ Inv ν O n gul ti tm r fun st hst => Needs.le_trans hN (hN' st hst)
 
 /-- A backward contract against `N` is one against any `N' ≥ N`. -/
-theorem contractBwd_needs {lib : Lib} {N N' : Needs} {s f : Noun} {args : List Noun} {c : Straight Map}
-    (hN : N ≤ N') (h : ContractBwd lib N s f args c) : ContractBwd lib N' s f args c :=
+theorem contractBwd_needs {lib : Lib} {N N' : Needs} {P : RetsOf} {s f : Noun} {args : List Noun} {c : Straight Map}
+    (hN : N ≤ N') (h : ContractBwd lib N P s f args c) : ContractBwd lib N' P s f args c :=
   fun σ Inv ν O gul ti tm hN' => h σ Inv ν O gul ti tm fun st hst => Needs.le_trans hN (hN' st hst)
 
 /-- A bell contract against `N` is one against any `N' ≥ N`. -/
-theorem slackContract_needs {lib : Lib} {N N' : Needs} {k : Nat} {b : Bell} {mono : Bool} {c : Straight Map}
-    (hN : N ≤ N') (h : SlackContract lib N k b mono c) : SlackContract lib N' k b mono c :=
+theorem slackContract_needs {lib : Lib} {N N' : Needs} {P : RetsOf} {k : Nat} {b : Bell} {mono : Bool}
+    {c : Straight Map}
+    (hN : N ≤ N') (h : SlackContract lib N P k b mono c) : SlackContract lib N' P k b mono c :=
   fun s hs args ha => ⟨contractFwdAt_needs hN (h s hs args ha).1, contractBwd_needs hN (h s hs args ha).2⟩
 
 end Gen
@@ -199,7 +203,8 @@ theorem needOf_some_le {lib : Lib} {A : Arms M TM (JX M Total.Regs) H (CRX M)} {
 /-- **The distance (OPT) from the statement about one straight**: `OptStep` from `OptAt` and `PokeSteps` of the
 poke with `optArm passesH`. -/
 theorem optStep_of_straight {lib : Lib} {A : Arms M TM (JX M Total.Regs) H (CRX M)} {Inv : StX M H → Prop}
-    (hs : PokeSteps (pokeSF A (optArm passesH)) Inv) (hA : OptAt lib A Inv) : OptStep lib A Inv := by
+    {rets tab : StX M H → RetsOf}
+    (hs : PokeSteps (pokeSF A (optArm passesH)) rets tab Inv) (hA : OptAt lib A Inv) : OptStep lib A tab Inv := by
   intro hd hf
   refine ⟨fun st b m p st' hI hp => ?_, fun st s f p st' hI hp => ?_⟩
   · have hI' := (hs.dire st b m p st' hI hp).1

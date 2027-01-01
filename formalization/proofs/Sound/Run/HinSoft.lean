@@ -407,11 +407,32 @@ theorem softWalksM_tp (hF : EmbF G F) : ∀ (wal : List SoftWalk) (nxt : Nat),
     rw [List.foldrM_cons]
     exact Tp.bind (ih nxt) fun n => Tp.mono (softWalkM_tp hF _ _ _ _ n) (fun r hr hn st h => hr st (hn st h))
 
-/-- The block of the tail call by subject is safe with no hint open. -/
-theorem softBack_tp (hF : EmbF G F) (b : Bell) (rin : Option Ring) (rub : Nat) :
-    Tp (Map := Map) B0 F P P (emit ⟨[], [], jumpOpR b rin (some rub) []⟩ : CM Map Nat) (fun pes => G pes []) :=
-  Tp.mono (Tp.emit _) (fun pes e => (hF pes _ e []).2
-    ((MidG.quiet (by intro p hp; cases hp)).2 ((ok2_jumpOpR b rin (some rub) []).mpr rfl)))
+/-- The ops of `+conv` are no hint ops. -/
+theorem conv_quiet {r : Nat} {ret : Rets} {v : List Nat} {g g' : Gen Map} {ops : List Pole}
+    (e : conv r ret v g = some (ops, g')) : ∀ p ∈ ops, hq p = true :=
+  ((fr_conv (G := fun _ _ => True) r trivial ret trivial v (fun _ _ => trivial)).keep g ops g' e).1
+
+/-- **`+soft-back`**: the block of the tail call by subject is safe with no hint open. -/
+theorem softBack_tp (hF : EmbF G F) (mine : Rets) (kon : List Pole) (hk : ∀ p ∈ kon, hq p = true) (b : Bell)
+    (rin : Option Ring) (rub : Nat) :
+    Tp (Map := Map) B0 F P P (softBack mine kon b rin rub : CM Map Nat) (fun pes => G pes []) := by
+  unfold Comp.softBack
+  split
+  · refine Tp.mono (Tp.emit _) (fun pes e => (hF pes _ e []).2 ((MidG.quiet hk).2 ?_))
+    cases rin
+    · exact (ok2_jsp _ _).2 rfl
+    · exact (ok2_jsf _ _ _).2 rfl
+  · refine Tp.bindK KeepsB.re KeepsCD.re (fun w => ?_)
+    refine Tp.bindK (KeepsB.retsRegs _) (KeepsCD.retsRegs _) (fun v => ?_)
+    refine Tp.bindK (KeepsB.lest _) (KeepsCD.lest _) (fun _ => ?_)
+    refine Tp.bind (Tp.keeps (KeepsB.conv _ _ _) (KeepsCD.conv _ _ _) (fun g a g' e => conv_quiet e)) (fun ops => ?_)
+    refine Tp.mono (Tp.emit _) (fun pes e hops => (hF pes _ e []).2 ((MidG.quiet ?_).2 ((ok2_dox _ _).2 rfl)))
+    intro p hp
+    rcases List.mem_append.1 hp with hp | hp
+    · rcases List.mem_append.1 hp with hp | hp
+      · exact hk p hp
+      · rw [List.mem_singleton] at hp; subst hp; cases rin <;> rfl
+    · exact hops p hp
 
 /-! ## 4. The ops of `+soft-emit` are no hint ops -/
 
@@ -582,10 +603,25 @@ theorem softMoves_quiet (tops : List (Nat × Nat × Need)) : ∀ p ∈ softMoves
   | both d _ _ => by_cases h : r = d <;> simp [h] at hx <;> (subst hx; rfl)
   | _ => cases hx
 
-theorem softCallP_quiet (c : SoftCall) (v : List Nat) (d : Nat) : ∀ p ∈ [softCallP c v d], hq p = true := by
+theorem movsOf_quiet : ∀ (a b : List Nat) (l : List Pole), movsOf a b = some l → ∀ p ∈ l, hq p = true
+  | [], _, l, e => by cases e; intro p hp; cases hp
+  | _ :: _, [], l, e => by cases e
+  | a :: as, b :: bs, l, e => by
+    unfold movsOf at e
+    obtain ⟨l', hl, rfl⟩ := Option.map_eq_some_iff.1 e
+    intro p hp
+    rcases List.mem_cons.1 hp with rfl | hp
+    · rfl
+    · exact movsOf_quiet as bs l' hl p hp
+
+theorem rtls_quiet (l : List Nat) : ∀ p ∈ rtls l, hq p = true := fr_rtls (G := fun _ _ => True) l
+
+theorem softCallOps_quiet (c : SoftCall) (v : List Nat) : ∀ p ∈ softCallOps c v, hq p = true := by
   intro p hp
-  rw [List.mem_singleton] at hp; subst hp
-  unfold softCallP; split <;> simp
+  unfold softCallOps at hp
+  rcases List.mem_cons.1 hp with rfl | hp
+  · unfold softCallP; split <;> simp
+  · exact rtls_quiet _ p hp
 
 /-! ## 5. The old blocks, from the new ones -/
 
@@ -647,6 +683,13 @@ theorem midG_one_iff {p : Pole} {st st' : List Hin} (hp : evalPairN p st = some 
   simp only [stepHin, hp, Option.bind_some, Option.some.injEq] at e
   subst e; exact g
 
+theorem liftO_quiet {a b : List Nat} {g g' : Gen Map} {l : List Pole}
+    (e : (liftO (movsOf a b) : CM Map (List Pole)) g = some (l, g')) : ∀ p ∈ l, hq p = true := by
+  unfold liftO at e
+  obtain ⟨l', hl, e'⟩ := Option.map_eq_some_iff.1 e
+  cases e'
+  exact movsOf_quiet _ _ _ hl
+
 /-! ## 6. `+soft-emit` -/
 
 /-- The labels that `+soft-emit` of a call rewrites. -/
@@ -662,14 +705,14 @@ theorem own3_all {s : SoftCall} (h1 : OldEq G B0 s.head) (h2 : OldEq G B0 s.last
 set_option maxHeartbeats 1600000 in
 /-- **`+soft-emit` keeps the bracket**: the three blocks that it rewrites are safe, in the sense of a `G` that is
 tied to the blocks behind the step, exactly where their first texts say. -/
-theorem softEmit_tp [HoonMapKeys Map] (hF : EmbF G F) (o : Nat) (s : SoftCall)
+theorem softEmit_tp [HoonMapKeys Map] (hF : EmbF G F) (mine : Rets) (o : Nat) (s : SoftCall)
     (hhl : s.head ≠ s.last) (hhp : s.head ≠ s.plain) (hlp : s.last ≠ s.plain)
     (hlast : B0 s.last = some ⟨[], [], Termin.hop (jmp0 s.plain)⟩)
-    (hp0 : s.kin = 0 → B0 s.plain = some ⟨[], [softCallP s (flattenNeed s.ned) s.pro], Termin.hop (jmp0 s.out)⟩)
+    (hp0 : s.kin = 0 → B0 s.plain = some ⟨[], softCallOps s (flattenNeed s.ned), Termin.hop (jmp0 s.out)⟩)
     (hp1 : s.kin = 1 → B0 s.plain = some ⟨[], [], jumpOpR s.b s.rin Option.none (flattenNeed s.ned)⟩)
     (hp2 : s.kin = 2 → ∀ body, s.aux = some body →
       B0 s.plain = some ⟨[], [Pole.hmp s.b (flattenNeed s.ned) body], Termin.hop (jmp0 s.out)⟩) :
-    Tp (Map := Map) B0 F (Own3 s) (fun _ => False) (softEmit o s : CM Map Unit)
+    Tp (Map := Map) B0 F (Own3 s) (fun _ => False) (softEmit mine o s : CM Map Unit)
       (fun _ => ∀ x, Own3 s x → OldEq G B0 x) := by
   unfold Comp.softEmit
   split
@@ -729,7 +772,7 @@ theorem softEmit_tp [HoonMapKeys Map] (hF : EmbF G F) (o : Nat) (s : SoftCall)
               (Qm := fun pes => OldEq G B0 s.plain ∧ ∀ st, G s.plain st → G pes st) ?_ (fun pes => ?_)
             · split
               · rename_i hk1
-                refine Tp.mono (Tp.drop (softBack_tp hF _ _ _) _ (fun x hx => hx.1))
+                refine Tp.mono (Tp.drop (softBack_tp hF mine [] quiet_nil _ _ _) _ (fun x hx => hx.1))
                   (fun pes hq' => ?_)
                 have hplF := hq'.2 s.plain (Or.inr (Or.inr rfl)) (fun h => h.2 rfl) _ (hp1 hk1)
                 refine ⟨old_same hF (fun b hb => hq'.2 s.plain (Or.inr (Or.inr rfl)) (fun h => h.2 rfl) b hb),
@@ -741,22 +784,35 @@ theorem softEmit_tp [HoonMapKeys Map] (hF : EmbF G F) (o : Nat) (s : SoftCall)
                 subst h2; exact hq'.1
               · split
                 · rename_i hk0
-                  refine Tp.bindK KeepsB.re KeepsCD.re (fun proOpt => ?_)
-                  refine Tp.bindK KeepsB.re KeepsCD.re (fun proPes => ?_)
-                  refine Tp.bindK KeepsB.re KeepsCD.re (fun merged => ?_)
+                  refine Tp.bindK (KeepsB.retsRegs _) (KeepsCD.retsRegs _) (fun opt => ?_)
+                  refine Tp.bindK (KeepsB.retsRegs _) (KeepsCD.retsRegs _) (fun mer => ?_)
+                  refine Tp.bindK (KeepsB.lest _) (KeepsCD.lest _) (fun p => ?_)
+                  obtain ⟨o0, orest⟩ := p
+                  dsimp only
+                  refine Tp.bind (Tp.keeps (KeepsB.liftO _) (KeepsCD.liftO _) (fun g a g' e => liftO_quiet e))
+                    (fun movs => ?_)
                   refine Tp.bind (Tp.emit _) (fun merge => ?_)
                   refine Tp.bind (Tp.emir _ _ (Or.inr (Or.inr rfl))) (fun _ => ?_)
-                  refine Tp.mono (Tp.emit _) (fun pes epes epl emer => ?_)
-                  have hm : ∀ st, G merge st ↔ G s.out st := fun st => hF.hop emer (by
-                    intro p hp; rw [List.mem_singleton] at hp; subst hp; rfl) st
+                  refine Tp.bindK KeepsB.re KeepsCD.re (fun proPes => ?_)
+                  refine Tp.bindK (KeepsB.retsRegs _) (KeepsCD.retsRegs _) (fun pv => ?_)
+                  refine Tp.bind (Tp.keeps (KeepsB.conv _ _ _) (KeepsCD.conv _ _ _) (fun g a g' e => conv_quiet e))
+                    (fun kon' => ?_)
+                  refine Tp.mono (Tp.emit _) (fun pes epes hkon' epl emer hmovs => ?_)
+                  have hm : ∀ st, G merge st ↔ G s.out st := fun st => hF.hop emer hmovs st
                   have hpl : ∀ st, G s.plain st ↔ G merge st := fun st => hF.hop epl (by
-                    intro p hp; rw [List.mem_singleton] at hp; subst hp; split <;> simp) st
+                    intro p hp
+                    rcases List.mem_cons.1 hp with rfl | hp
+                    · split <;> simp
+                    · exact rtls_quiet _ p hp) st
                   have hpe : ∀ st, G pes st ↔ G merge st := fun st => hF.hop epes (by
-                    intro p hp; rw [List.mem_singleton] at hp; subst hp; split <;> simp) st
+                    intro p hp
+                    rcases List.mem_cons.1 hp with rfl | hp
+                    · split <;> simp
+                    · exact hkon' p hp) st
                   refine ⟨fun b0 hb st => ?_, fun st h => (hpe st).2 ((hpl st).1 h)⟩
                   rw [hp0 hk0] at hb; cases hb
                   exact ((hpl st).trans (hm st)).trans
-                    ((MidG.quiet (softCallP_quiet _ _ _)).trans (ok2_hop _)).symm
+                    ((MidG.quiet (softCallOps_quiet _ _)).trans (ok2_hop _)).symm
                 · exact Tp.crash
             · refine Tp.bind (Tp.emit _) (fun fail0 => ?_)
               refine Tp.bind (softWalksM_tp hF wal fail0) (fun fail => ?_)
@@ -808,10 +864,12 @@ theorem emb_safe (g : Gen Map) : Emb (SkaModel.Safe g.blocks) g := fun o b hb st
 
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- **`+soft-emit` of an open call, on states**: the labels from `bo-gen` up stay free, and a `G` tied to the state
 behind is tied to the state before. -/
 theorem softEmit_emb {o : Nat} {e : SoftCall} {g g' : Gen TM} (hC : CallShape g o e) (hfr : Fresh g)
-    (hrun : softEmit o e g = some ((), g')) : Fresh g' ∧ ∀ G : GP, Emb G g' → Emb G g := by
+    (hrun : softEmit mine o e g = some ((), g')) : Fresh g' ∧ ∀ G : GP, Emb G g' → Emb G g := by
   have hpos := hC.pos
   have hll := hfr.lt hC.lastE
   have hin : InS (Map := TM) (fun x => HoonMap.get g.blocks x) (Own3 e) g := by
@@ -822,7 +880,7 @@ theorem softEmit_emb {o : Nat} {e : SoftCall} {g g' : Gen TM} (hC : CallShape g 
     · omega
   have key : ∀ G : GP, Emb G g' → _ := fun G hi =>
     softEmit_tp (Map := TM) (B0 := fun x => HoonMap.get g.blocks x) (F := fun x => HoonMap.get g'.blocks x)
-      (G := G) hi o e (by omega) (by omega) (by omega) hC.lastE (fun hk => hC.plain0 hk)
+      (G := G) hi mine o e (by omega) (by omega) (by omega) hC.lastE (fun hk => hC.plain0 hk)
       (fun hk => hC.plain1 hk) (fun hk => hC.plain2x hk) g () g' hrun hin
   refine ⟨?_, fun G hi => ?_⟩
   · obtain ⟨i', -⟩ := key _ (emb_safe g')
@@ -837,9 +895,9 @@ theorem softEmit_emb {o : Nat} {e : SoftCall} {g g' : Gen TM} (hC : CallShape g 
 /-- **The fold of `+soft-done` keeps the bracket**, from a state of the invariant of the open calls. -/
 theorem softDoneL_emb {need : Bell → Option NeedOrd} :
     ∀ (l : List (Nat × SoftCall)) (s : GenSf TM),
-    AllOK need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
+    AllOK mine need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
     (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → Fresh s.g →
-    ∀ gF, softDoneL softEmit l s.g = some ((), gF) → Fresh gF ∧ ∀ G : GP, Emb G gF → Emb G s.g := by
+    ∀ gF, softDoneL (softEmit mine) l s.g = some ((), gF) → Fresh gF ∧ ∀ G : GP, Emb G gF → Emb G s.g := by
   intro l
   induction l with
   | nil =>
@@ -850,12 +908,12 @@ theorem softDoneL_emb {need : Bell → Option NeedOrd} :
   | cons a rest ih =>
     obtain ⟨o, e⟩ := a
     intro s hA hnl hnd hmem hfr gF h
-    obtain ⟨u, g1, e1, e2⟩ := bind_some' (σ := Gen TM) (x := softEmit o e)
-      (f := fun _ => softDoneL softEmit rest) h
+    obtain ⟨u, g1, e1, e2⟩ := bind_some' (σ := Gen TM) (x := softEmit mine o e)
+      (f := fun _ => softDoneL (softEmit mine) rest) h
     cases u
     have he := (hmem o e).2 List.mem_cons_self
     obtain ⟨f1, b1⟩ := softEmit_emb (hA.ok.dom.shape o e he) hfr e1
-    have hA1 : AllOK need (hyb s o g1) := allOK_hyb hA hnl he e1
+    have hA1 : AllOK mine need (hyb s o g1) := allOK_hyb hA hnl he e1
     have hnd' := List.nodup_cons.1 hnd
     have hmem' : ∀ x e', HoonMap.get (hyb s o g1).soft x = some e' ↔ (x, e') ∈ rest := by
       intro x e'

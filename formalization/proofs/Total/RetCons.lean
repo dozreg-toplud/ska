@@ -25,6 +25,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {mine : Rets} {lay : Nomm → Lay → Option Lay}
+
 theorem SoftApart.symm {s : GenSf TM} {es gs : List (LazyEnt LS)} (h : SoftApart s es gs) : SoftApart s gs es :=
   fun g hg e he eq => by rw [eq]; exact h e he g hg eq.symm
 
@@ -99,7 +101,7 @@ theorem past_th {s s' : GenSf TM} {nex r : NextL LS} (hf : Fresh s) (ht : ThOK s
 /-- **The common part of the case `[p q]`**: `q` toward the need of the tail while the need of the head waits,
 `+past`, `p` toward the need of the head while the need that `q` handed back waits, `+copy`. -/
 theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (region : List Nat) {H tel : Lazy LS} (thq : Jmp) {s : GenSf TM}
     (hf : Fresh s) (hH : GoalOK s H) (hT : GoalOK s tel) (htq : ThOK s thq)
     (hs : SoftApart s H.ents tel.ents) (ha : ApartT H tel) :
@@ -108,7 +110,7 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
         let nex2 ← liftS (pastL env.cod nex2 p region)
         let nex1 ← R p (CGoalL.next H nex2.th) region
         copyLS nex1 nex2.laz : CMS TM (NextL LS)) s (ConsPost s H tel) := by
-  refine Ret.bind (hq hhq (CGoalL.next tel thq) region s hf (GoalPre.next hT htq)) fun nex2 s2 P2 => ?_
+  refine Ret.bind (hq hhq (CGoalL.next tel thq) region s hf (GoalPre.next hT htq) (fun e => nomatch e)) fun nex2 s2 P2 => ?_
   have hH2 : GoalOK s2 H := hH.across P2.keeps P2.retire hs
   have hs2 : SoftApart s2 H.ents nex2.laz.ents := hs.post hH.old P2.keeps P2.origin
   have ha2 : ApartT H nex2.laz := ha.post hH P2.originW (fun x hx => P2.regOrigin x hx)
@@ -120,7 +122,7 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hs3 : SoftApart s3 nex2'.laz.ents H.ents := (past_softApart hpo P2.fresh hs2.symm).keepL k3
   have ha3 : ApartT nex2'.laz H := past_apart hpo hH2.old ha2.symm
   have ht3 : ThOK s3 nex2'.th := past_th P2.fresh P2.th k3 hg3 hpast
-  refine Ret.bind (hp hhp (CGoalL.next H nex2'.th) region s3 hf3 (GoalPre.next hH3 ht3))
+  refine Ret.bind (hp hhp (CGoalL.next H nex2'.th) region s3 hf3 (GoalPre.next hH3 ht3) (fun e => nomatch e))
     fun nex1 s4 P4 => ?_
   have hN4 : GoalOK s4 nex2'.laz := hg3.across P4.keeps P4.retire hs3
   have hs4 : SoftApart s4 nex2'.laz.ents nex1.laz.ents := hs3.post hg3.old P4.keeps P4.origin
@@ -190,7 +192,7 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
 
 /-- **The case `[p q]` toward a need.** -/
 theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
     (hf : Fresh s) (hg : GoalOK s laz) (ht : ThOK s th) :
     Ret (do
@@ -308,8 +310,8 @@ theorem RunPost.of_keepL {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : Next
 /-- **`[p q]`**: the case returns and keeps the clauses, from the statement at `p` and at `q`; with (ENT): the block
 handed back is the one the last `+copy` has made. -/
 theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.cons p q) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeepsE env snd mine lay R (Nomm.cons p q) := by
+  intro hh goal region s hf h0 _
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
   cases goal with
@@ -319,29 +321,21 @@ theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
     obtain ⟨rfl, rfl⟩ := h1
     exact (cons_next hp hq hhp hhq region hf h0.1 h0.2).mono fun _ _ P => ⟨P.1, P.2.ent⟩
   | done =>
-    refine Ret.bind (P := fun goal' s1 => ∃ r o, goal' = CGoalL.next (ofSure (lazyReg r)) (jmp0 o) ∧
-      KeepsL s s1 ∧ s.g.re ≤ r ∧ r < s1.g.re ∧ ThOK s1 (jmp0 o)) ?_ fun goal' s1 h1 => ?_
-    · refine Ret.bind (Ret.liftS (re_retR s.g)) fun r s0 h => ?_
-      obtain ⟨⟨rfl, hg0⟩, hsoft0, hsofp0⟩ := h
-      refine Ret.bind (Ret.liftS (emit_retT _ s0.g (FinB.leaf rfl rfl))) fun o s1 h1 => ?_
-      obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft1, hsofp1⟩ := h1
-      have kr0 : KeepsR s.g s0.g := by rw [hg0]; exact (OnlyRe.step s.g).keepsR
-      have hre0 : s0.g.re = s.g.re + 1 := by rw [hg0]
-      have hb0 : s0.g.bo = s.g.bo := by rw [hg0]
-      have hre1 : s1.g.re = s0.g.re := hre
-      have hbo1' : s1.g.bo = s0.g.bo + 1 := hbo1
-      have kl : KeepsL s s1 := ⟨kr0.trans k1, hsofp1.trans hsofp0,
-        SoftHeads.of_eq (by rw [hsoft1, hsoft0])⟩
-      refine Ret.pure ⟨_, _, rfl, kl, Nat.le_refl _, by omega, ?_⟩
-      rw [hb0] at hbo ⊢
-      exact ThOK.fresh hf kl hbo (by omega)
-    · obtain ⟨r, o, rfl, kl, hge, hlt, hto⟩ := h1
-      refine (cons_next hp hq hhp hhq region (hf.keepM kl.keepsM) (GoalOK.reg hlt) hto).mono
+    refine Ret.bind (P := fun goal' s1 => ∃ ned o, goal' = CGoalL.next (ofSure ⟨ned, HoonSet.empty⟩) (jmp0 o) ∧
+      KeepsL s s1 ∧ GoalOK s1 (ofSure ⟨ned, HoonSet.empty⟩) ∧ (∀ r ∈ flattenNeed ned, s.g.re ≤ r) ∧
+      ThOK s1 (jmp0 o)) ?_ fun goal' s1 h1 => ?_
+    · refine Ret.bind (Ret.liftS (doneNext_retT mine s.g)) fun nex s1 h => ?_
+      obtain ⟨⟨k1, ned, rfl, hpn, hn, hr, hb, hbo⟩, hsoft, hsofp⟩ := h
+      have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
+      have hbo' : s1.g.bo = s.g.bo + 1 := hbo
+      exact Ret.pure ⟨ned, s.g.bo, rfl, kl, GoalOK.ned hpn hn (fun r h => (hr r h).2), fun r h => (hr r h).1,
+        ThOK.fresh hf kl hb (by omega)⟩
+    · obtain ⟨ned, o, rfl, kl, hg, hge, hto⟩ := h1
+      refine (cons_next hp hq hhp hhq region (hf.keepM kl.keepsM) hg hto).mono
         fun x s' P => ⟨P.1.of_keepL kl (fun e he => by cases he) fun y hy => ?_, (P.2.mono kl.g.keep.bo).ent⟩
-      have hy' : y ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hy
-      rw [lazRegs_reg] at hy'
-      have : y = r := by simpa using hy'
-      exact Or.inl (by omega)
+      have hy' : y ∈ lazRegs (ofSure ⟨ned, HoonSet.empty⟩ : Lazy LS) := hy
+      rw [lazRegs_ned] at hy'
+      exact Or.inl (hge y hy')
   | pick z o =>
     refine Ret.bind (P := fun goal' s1 => goal' = CGoalL.pick z o ∧ s = s1) (Ret.pure ⟨rfl, rfl⟩)
       fun goal' s1 h1 => ?_
@@ -373,7 +367,7 @@ theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Ru
 
 /-- **`[p q]`**: the case returns and keeps the clauses. -/
 theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.cons p q) :=
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeeps env snd mine lay R (Nomm.cons p q) :=
   (runKeepsE_cons (snd := snd) hp hq).toR
 
 end Formalization.SkaModel.Total

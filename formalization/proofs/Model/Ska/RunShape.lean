@@ -2,10 +2,11 @@ import proofs.Model.Ska.SoundFar
 import proofs.Model.Ska.ShapeCollapse
 import proofs.Model.Ska.CompCall
 import proofs.Model.Ska.BakeNeed
+import proofs.Model.Ska.Rets
 
 /-! # `+run-shape` and the collapses of a `laze`
 
-`++  run-shape` of `+comp` (`desk/lib/nock-compilation.hoon`, line 4484) with the arms it calls: `+laze-ent-if`,
+`++  run-shape` of `+comp` (`desk/lib/nock-compilation.hoon`, line 5203) with the arms it calls: `+laze-ent-if`,
 `+laze-ent-ne`, `+laze-side`, `+laze-bound`, `+laze-none-equivalent`,
 `+laze-must`, `+laze-split`, `+laze-split-sure`, `+laze-into`, `+laze-into-sure`,
 `+laze-from`, `+laze-from-sure`, `+laze-copy`, `+laze-sect`, `+laze-lerf`,
@@ -98,6 +99,26 @@ structure ShapeEnv where
   /-- `?^ (mean-konst b)`: whether `+mean-konst` gives a constant for the bell; `none` where `+eval-finalized` of the
   bell crashes. -/
   konst : Bell → Option Bool
+  /-- `+callee-rets` on a call without a memo key, as in `CallEnv.rets`. -/
+  rets : Bell → Option Rets
+  /-- `mine.gen`, as in `CallEnv.mine`: the shape arm starts from `(rets-ord mine.gen)`. -/
+  mine : Rets
+
+/-- `=.  mine.gen  r`, as `CallEnv.withMine`. -/
+def ShapeEnv.withMine (senv : ShapeEnv) (r : Rets) : ShapeEnv := { senv with mine := r }
+
+@[simp] theorem ShapeEnv.withMine_need (senv : ShapeEnv) (r : Rets) : (senv.withMine r).need = senv.need := rfl
+@[simp] theorem ShapeEnv.withMine_sure (senv : ShapeEnv) (r : Rets) : (senv.withMine r).sure = senv.sure := rfl
+@[simp] theorem ShapeEnv.withMine_jet (senv : ShapeEnv) (r : Rets) : (senv.withMine r).jet = senv.jet := rfl
+@[simp] theorem ShapeEnv.withMine_pure (senv : ShapeEnv) (r : Rets) : (senv.withMine r).pure = senv.pure := rfl
+@[simp] theorem ShapeEnv.withMine_cod (senv : ShapeEnv) (r : Rets) : (senv.withMine r).cod = senv.cod := rfl
+@[simp] theorem ShapeEnv.withMine_konst (senv : ShapeEnv) (r : Rets) : (senv.withMine r).konst = senv.konst := rfl
+@[simp] theorem ShapeEnv.withMine_rets (senv : ShapeEnv) (r : Rets) : (senv.withMine r).rets = senv.rets := rfl
+@[simp] theorem ShapeEnv.withMine_mine (senv : ShapeEnv) (r : Rets) : (senv.withMine r).mine = r := rfl
+@[simp] theorem ShapeEnv.withMine_withMine (senv : ShapeEnv) (r r' : Rets) :
+    (senv.withMine r).withMine r' = senv.withMine r' := rfl
+/-- Setting `mine` to what it is changes nothing. -/
+theorem ShapeEnv.withMine_self (senv : ShapeEnv) : senv.withMine senv.mine = senv := rfl
 
 /-- The monad: the state, `none` for a crash. -/
 abbrev SM (S : Type) := StateT (RSt S) Option
@@ -376,9 +397,10 @@ def lazeSoftOk (sofs : S) (lo : NeedOrd) : List (LazeEnt S) → Option Bool
     (lookOrd e.sure.ned e.sure.lok).bind fun w => if movable lo w then lazeSoftOk sofs lo rest else some false
 
 /-- **`+laze-lerf`**, `sofs.gen` given: `none` is a crash, `some none` is `~`. -/
-def lazeLerf (sofs : S) (laz : Laze S) (q r : Nomm) : Option (Option (Laze S)) :=
+def lazeLerf (sofs : S) (laz : Laze S) (q r : Nomm) (lay : Nomm → Lay → Option Lay := layOf) :
+    Option (Option (Laze S)) :=
   let rest : Laze S := ⟨SureO.bunt, laz.ents⟩
-  (lazeWant rest).bind fun w => (layOf q Lay.p).bind fun a => (layOf r Lay.p).bind fun b =>
+  (lazeWant rest).bind fun w => (lay q Lay.p).bind fun a => (lay r Lay.p).bind fun b =>
     let lo := laxOrd w a b
     (lazeSoftOk sofs lo rest.ents).map fun ok =>
       if !ok then Option.none else some ⟨⟨uniOrd laz.sure.ned lo, laz.sure.lok⟩, []⟩
@@ -389,6 +411,16 @@ def lazeLerf (sofs : S) (laz : Laze S) (q r : Nomm) : Option (Option (Laze S)) :
 def simpleS : GoalS S → Laze S
   | GoalS.next l => l
   | _ => thisL
+
+/-- `done` of `+run-shape`: the need of a product that is returned (`+done-next`), `[[(rets-ord mine.gen) ~] ~]`.
+At the shape `~` it is `thisL`. -/
+def doneL (mine : Rets) : Laze S := nedL (retsOrd mine)
+
+/-- The goal `simple` of a function that returns in the shape `mine`: `done` at `%done`. -/
+def simpleSM (mine : Rets) : GoalS S → Laze S
+  | GoalS.next l => l
+  | GoalS.done => doneL mine
+  | GoalS.pick => thisL
 
 /-- The case `[^ *]` under `[%next laz]`. -/
 def consNext (env : ShapeEnv) (rp rq : GoalS S → SM S (Laze S)) (p q : Nomm) (laz : Laze S) :
@@ -408,13 +440,14 @@ def sixBranch (rp rq rr : GoalS S → SM S (Laze S)) (gb : GoalS S) : SM S (Laze
   let lc ← rp GoalS.pick
   lazeCopyM lc lazy
 
-/-- The case `%6` under `[%next laz]` (Hoon line 4576): where the goal has entries that need something, the
+/-- The case `%6` under `[%next laz]` (Hoon line 5303): where the goal has entries that need something, the
 branches are run for the need of `+laze-lerf`, or for `this` where it gives none; the second run of the case
 is its second path with that goal as it is (the goal has no entry). -/
-def sixShape (rp rq rr : GoalS S → SM S (Laze S)) (q r : Nomm) (laz : Laze S) : SM S (Laze S) :=
+def sixShape (rp rq rr : GoalS S → SM S (Laze S)) (q r : Nomm) (laz : Laze S)
+    (lay : Nomm → Lay → Option Lay := layOf) : SM S (Laze S) :=
   if !(noneEq (⟨SureO.bunt, laz.ents⟩ : Laze S)) then do
     let st ← get
-    let ler ← shLiftS (lazeLerf st.sofs laz q r)
+    let ler ← shLiftS (lazeLerf st.sofs laz q r lay)
     match ler with
     | some l => sixBranch rp rq rr (GoalS.next l)
     | Option.none => sixBranch rp rq rr (GoalS.next thisL)
@@ -429,10 +462,10 @@ def runShape (env : ShapeEnv) : Nomm → GoalS S → SM S (Laze S)
       let l2 ← lazePast env l2 p
       let l1 ← runShape env p (GoalS.next noneL)
       lazeCopyM l1 l2
-    | GoalS.done => consNext env (runShape env p) (runShape env q) p q thisL
+    | GoalS.done => consNext env (runShape env p) (runShape env q) p q (doneL env.mine)
     | GoalS.next laz => consNext env (runShape env p) (runShape env q) p q laz
   | Nomm.n0 ax, goal =>
-    if ax = 0 then pure noneL else if ax = 1 then pure (simpleS goal) else shLiftS (lazeFrom ax (simpleS goal))
+    if ax = 0 then pure noneL else if ax = 1 then pure (simpleSM env.mine goal) else shLiftS (lazeFrom ax (simpleSM env.mine goal))
   | Nomm.n1 _, _ => pure noneL
   | Nomm.n2 p q info, goal =>
     match info with
@@ -470,13 +503,13 @@ def runShape (env : ShapeEnv) : Nomm → GoalS S → SM S (Laze S)
     lazeCopyM lp lq
   | Nomm.n6 p q r, goal =>
     match goal with
-    | GoalS.next laz => sixShape (runShape env p) (runShape env q) (runShape env r) q r laz
+    | GoalS.next laz => sixShape (runShape env p) (runShape env q) (runShape env r) q r laz (layOfR env.rets)
     | g => sixBranch (runShape env p) (runShape env q) (runShape env r) g
   | Nomm.n7 p q, goal => do
     let l ← runShape env q goal
     runShape env p (GoalS.next l)
   | Nomm.n10 a v q, goal => do
-    let (don, rec) ← shLiftS (lazeInto a (simpleS goal))
+    let (don, rec) ← shLiftS (lazeInto a (simpleSM env.mine goal))
     let rec ← lazePast env rec v
     let lDon ← runShape env v (GoalS.next don)
     let lDon ← lazePast env lDon q
@@ -484,7 +517,7 @@ def runShape (env : ShapeEnv) : Nomm → GoalS S → SM S (Laze S)
     lazeCopyM lRec lDon
   | Nomm.n11s tag q _, goal =>
     if !hintStatic tag then runShape env q goal else do
-    let gol ← lazePastIf env (simpleS goal) q
+    let gol ← lazePastIf env (simpleSM env.mine goal) q
     let lf ← runShape env q (GoalS.next gol)
     let i ← idS
     pure (lazeBound i lf)
@@ -496,13 +529,13 @@ def runShape (env : ShapeEnv) : Nomm → GoalS S → SM S (Laze S)
       let lt ← runShape env h (GoalS.next noneL)
       lazeCopyM lt lf
     else do
-      let gol ← lazePastIf env (simpleS goal) q
+      let gol ← lazePastIf env (simpleSM env.mine goal) q
       let lf ← runShape env q (GoalS.next gol)
       let i ← idS
       let lt ← runShape env h (GoalS.next thisL)
       lazeCopyM lt (lazeBound i lf)
   | Nomm.mean p b q _ k, goal => do
-    let gol ← lazePastIf env (simpleS goal) q
+    let gol ← lazePastIf env (simpleSM env.mine goal) q
     let lf ← runShape env q (GoalS.next gol)
     let i ← idS
     let kon ← shLiftS (meanKonstS env b)
@@ -529,10 +562,10 @@ def lazeToI1 (laz : Laze S) : Option (I1 S) :=
   let ents : List (WayEnt S) := laz.ents.map fun e => (e.way, e.sure.ned, e.sure.lok)
   waysToI1 (waysFuel ents) laz.sure.ned laz.sure.lok ents
 
-/-- **`+laze-collapse`** with fuel for the fixed point of
+/-- **`+laze-collapse`** before its `+held-out`, with fuel for the fixed point of
 `+inter2-collapse`. -/
-def lazeCollapse (fuel : Nat) (laz : Laze S) (less : Cape) : Option NeedOrd :=
-  (lazeToI1 laz).bind fun i1 => (i12 less i1).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true)
+def lazeCollapse (fuel : Nat) (laz : Laze S) (less : Lore) : Option NeedOrd :=
+  (lazeToI1 laz).bind fun i1 => (i12 less.les i1).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true)
 
 mutual
 /-- The trap of `+laze-may`: the `+roll` over the forks from the sure need. -/
@@ -543,13 +576,23 @@ def mayF : List (I2 × I2) → NeedOrd → NeedOrd
   | (y, n) :: r, acc => mayF r (uniOrd (uniOrd acc (mayGo y)) (mayGo n))
 end
 
-/-- **`+laze-may`**. -/
+/-- **`+laze-may`** before its `+held-out`. -/
 def lazeMay (laz : Laze S) (less : Cape) : Option NeedOrd :=
   (lazeToI1 laz).bind fun i1 => (i12 less i1).map fun intr => laxOut true (mayGo intr)
 
-/-- **`+laze-collapse`, to its fixed point**: `lazeCollapse` at `fixFuel` of its first tree (as `shapeColT`). -/
-def lazeCollapseT (laz : Laze S) (less : Cape) : Option NeedOrd :=
-  lazeCollapse (colFuel ((lazeToI1 laz).bind (i12 less))) laz less
+/-- **`+laze-may`**: the shape of `lazeMay`, through `+held-out` under what every call site makes anew. -/
+def lazeMayH (laz : Laze S) (less : Cape) (fre : Cape) : Option NeedOrd :=
+  (lazeMay laz less).bind fun n => heldOut n fre
+
+/-- **`+laze-collapse` before its `+held-out`, to its fixed point**: `lazeCollapse` at `fixFuel` of its first tree
+(as `shapeColT`). -/
+def lazeCollapseT (laz : Laze S) (less : Lore) : Option NeedOrd :=
+  lazeCollapse (colFuel ((lazeToI1 laz).bind (i12 less.les))) laz less
+
+/-- **`+laze-collapse`**: the shape of `lazeCollapseT`, through `+held-out` under what every call site makes anew
+(as `shapeColH`). -/
+def lazeCollapseH (laz : Laze S) (less : Lore) (fre : Cape) : Option NeedOrd :=
+  (lazeCollapseT laz less).bind fun n => heldOut n fre
 
 /-- The start state of `+run-shape` in `member`: `id-gen` and `sofs` of the bunt `line-short`. -/
 def rsSt0 : RSt S := ⟨0, HoonSet.empty⟩

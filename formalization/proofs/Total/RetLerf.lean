@@ -8,7 +8,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 This file proves it under (N10-AXIS) of the two branches.
 
 * `Axis10 nm`: the static hypothesis (N10-AXIS): every `%10` inside the formula has an axis that is not 0 (the
-  author's type comment at `+$  nomm`, Hoon 707, enforced at Hoon 2743).  `+lay-of` crashes (`+cap` on the axis 0
+  author's type comment at `+$  nomm`, Hoon 707, enforced at Hoon 2931).  `+lay-of` crashes (`+cap` on the axis 0
   in `+lay-edit`) only there: `layOf_some`.
 * `allocRegsLax_ret`: `+need-ord-alloc-regs` returns on a shape with `AllocO` (`%lax` allowed, no `%both`).
 * `wantEnts_some`: `+lazy-want` is defined under (LOOK0); the want is in normal form and the looked shape of
@@ -17,7 +17,7 @@ This file proves it under (N10-AXIS) of the two branches.
   the looked shape of every soft entry is `+movable` from the shape allocated.
 * `lerfGateS_ret`, `walkEntsLerf_sharp`: the gate and the walk of `+lerf` (counterparts of `kernGateS_ret` and
   `walkEntsKern_sharp`).
-* `lerfOK : Axis10 q → Axis10 r → LerfOK q r`.
+* `lerfOK : (∃ a, lay q Lay.p = some a) → (∃ b, lay r Lay.p = some b) → LerfOK lay q r`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -27,6 +27,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {lay : Nomm → Lay → Option Lay}
 
 /-! ## (N10-AXIS) and `+lay-of` -/
 
@@ -416,18 +418,20 @@ theorem Ret.joinIf {α β : Type} {c : Prop} [Decidable c] {m : CMS TM α} {a : 
   · rw [ite_eq_left hc]; exact hk a s (h1 hc)
   · rw [ite_eq_right hc]; exact Ret.bind (h2 hc) hk
 
-/-- **`+lerf` returns**, under (N10-AXIS) of the two branches: what `LerfOK` asks. -/
-theorem lerfOK {q r : Nomm} (hq : Axis10 q) (hr : Axis10 r) : LerfOK q r := by
+/-- **`+lerf` returns** where `+lay-of` is defined on the two branches (`layOf_some` under (N10-AXIS) for `layOf`,
+`layOfR_called` of `RetInd.lean` for `layOfR`): what `LerfOK` asks. -/
+theorem lerfOK {q r : Nomm} (hq : ∃ a, lay q Lay.p = some a) (hr : ∃ b, lay r Lay.p = some b) :
+    LerfOK lay q r := by
   intro laz th s hf hg hth _
   unfold lerfS
-  obtain ⟨a, ha⟩ := layOf_some q Lay.p hq
-  obtain ⟨b, hb⟩ := layOf_some r Lay.p hr
+  obtain ⟨a, ha⟩ := hq
+  obtain ⟨b, hb⟩ := hr
   obtain ⟨acc0, hacc0⟩ := lookOrd_some (sur := (Sure.bunt : Sure LS)) (fun h => HoonSet.mem_empty 0 h)
   have hn0 : NormO acc0 := normO_lookOrd hacc0 trivial
   obtain ⟨w, hw, hnw, -, hle⟩ := wantEnts_some laz.ents acc0 hn0
     (fun e he => ⟨(hg.ents.1 e he).look, hg.tidy.norm.2 e he⟩)
-  have hlo : ((lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (layOf q Lay.p).bind fun a =>
-      (layOf r Lay.p).map fun b => laxOrd w a b) = some (laxOrd w a b) := by
+  have hlo : ((lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (lay q Lay.p).bind fun a =>
+      (lay r Lay.p).map fun b => laxOrd w a b) = some (laxOrd w a b) := by
     have e0 : lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = some w := by
       show (lookOrd (needToOrd (Sure.bunt : Sure LS).ned) (Sure.bunt : Sure LS).lok).bind
         (fun acc => wantEnts laz.ents acc) = some w
@@ -436,7 +440,7 @@ theorem lerfOK {q r : Nomm} (hq : Axis10 q) (hr : Axis10 r) : LerfOK q r := by
   refine Ret.bind (P := fun lo s' => lo = laxOrd w a b ∧ s = s') ⟨laxOrd w a b, s, ?_, rfl, rfl⟩
     fun lo s0 h0 => ?_
   · show Comp.liftS (liftO ((lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w =>
-      (layOf q Lay.p).bind fun a => (layOf r Lay.p).map fun b => laxOrd w a b)) s = _
+      (lay q Lay.p).bind fun a => (lay r Lay.p).map fun b => laxOrd w a b)) s = _
     rw [hlo]; rfl
   obtain ⟨rfl, rfl⟩ := h0
   refine Ret.bind (lazySoftOk_ret (laxOrd w a b) laz.ents s hg.ents.1) fun ok s1 h1 => ?_

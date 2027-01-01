@@ -189,6 +189,13 @@ theorem taken_two {regs : Map (Option Noun)} {fin : Termin} {z o j : Jmp}
       · exact Or.inr (Option.some.inj ht).symm
       · cases ht
 
+/-- The epilogue of a branch does not begin with a `%rtl`: it is empty, a `%equ` or a `%lob`. -/
+theorem rubFin_rtlHead {bl : Map Blob} {fin : Termin} {e : List Pole × Termin} (h : rubFin bl fin = some e) :
+    rtlHead e.1 = false := by
+  rcases rubFin_cases h with rfl | ⟨z, o, nz, -, -, -, -, -, hf⟩
+  · rfl
+  · rcases hf with ⟨s, -, h⟩ | ⟨s, -, h⟩ | ⟨l, r, -, h⟩ | ⟨s, -, h⟩ <;> rw [h] <;> rfl
+
 /-! ## The simulation -/
 
 section Sim
@@ -222,7 +229,7 @@ theorem rub_epi {x : Cfg σ Map} {e : List Pole × Termin} (he : rubFin c.blocks
       have := Steps.step (Step.op (lib := lib) (O := O) (c := c') (gul := gul)
         (x := ⟨lab', rubBlob ⟨[], [], Termin.eqq l r z o⟩ ([Pole.equ l r], Termin.hop ⟨[], z.there⟩), [], regs, t, st⟩)
         (p := Pole.equ l r) (rest := []) (n := A 0) (R := regs) (t' := t) (st' := st)
-        rfl rfl rfl (by simp [execPole, localPole, hl, hr])) (Steps.refl _)
+        rfl rfl rfl (by simp [execPole, localPole, hl, hr]) rfl) (Steps.refl _)
       simpa [rubBlob] using this
     · simp only [taken, Option.isSome_iff_exists, Option.bind_eq_some_iff] at ht
       obtain ⟨_, v, hv, hj⟩ := ht
@@ -235,7 +242,7 @@ theorem rub_epi {x : Cfg σ Map} {e : List Pole × Termin} (he : rubFin c.blocks
       have := Steps.step (Step.op (lib := lib) (O := O) (c := c') (gul := gul)
         (x := ⟨lab', rubBlob ⟨[], [], Termin.brn s z o⟩ ([Pole.lob s], Termin.hop ⟨[], z.there⟩), [], regs, t, st⟩)
         (p := Pole.lob s) (rest := []) (n := A 0) (R := regs) (t' := t) (st' := st)
-        rfl rfl rfl (by simp [execPole, localPole, hv, hl])) (Steps.refl _)
+        rfl rfl rfl (by simp [execPole, localPole, hv, hl]) rfl) (Steps.refl _)
       simpa [rubBlob] using this
 
 
@@ -308,10 +315,11 @@ theorem rub_fwd_step (hbl : RubBlocks c.blocks c'.blocks) {x y x' : Cfg σ Map} 
     · exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab', rubBlob _ e, _, _, _, _⟩) hne hR) (Steps.refl _),
         rfl, rfl, rfl, rfl, e, he, Or.inl rfl⟩
     · exact absurd (Or.elim hne (fun h => h hp) (fun h => h hq)) not_false
-  | @op p rest n R t2 st2 hp hq hb hpole =>
+  | @op p rest n R t2 st2 R2 rest2 hp hq hb hpole htp =>
     rcases hblk with rfl | ⟨-, -, hb', -⟩
     · refine ⟨_, _, Steps.step (Step.op (x := ⟨lab', rubBlob _ e, _, _, _, _⟩) (rest := rest ++ e.1) hp hq
-        (by simp [rubBlob, hb]) hpole) (Steps.refl _), rfl, rfl, rfl, rfl, e, he, Or.inl ?_⟩
+        (by simp [rubBlob, hb]) hpole (takeParts_append_of (rubFin_rtlHead he) htp)) (Steps.refl _),
+        rfl, rfl, rfl, rfl, e, he, Or.inl ?_⟩
       simp [rubBlob]
     · rw [hb] at hb'; cases hb'
   | jump hp hq hb ht hb2 =>
@@ -377,15 +385,16 @@ theorem rub_bwd_step (hbl : RubBlocks c.blocks c'.blocks) {x x' y' : Cfg σ Map}
     · exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, ⟨par, body, fin⟩, _, _, _, _⟩) hne hR) (Steps.refl _),
         rfl, rfl, rfl, rfl, e, he, Or.inl rfl⟩
     · simp only [hp, hq] at hne; simp at hne
-  | @op p rest' n R t2 st2 hp hq hb hpole =>
+  | @op p rest' n R t2 st2 R2 rest2 hp hq hb hpole htp =>
     rcases hblk with rfl | ⟨-, -, hb0, -, rfl⟩
     · simp only [rubBlob] at hb hq hp
       cases body with
       | cons p0 rest0 =>
         simp only [List.cons_append, List.cons.injEq] at hb
         obtain ⟨rfl, rfl⟩ := hb
-        exact ⟨_, ⟨lab, ⟨par, rest0, fin⟩, params, R, t2, st2⟩,
-          Steps.step (Step.op (x := ⟨lab, ⟨par, p0 :: rest0, fin⟩, params, regs, t, st⟩) hp hq rfl hpole)
+        obtain ⟨K', htp', rfl⟩ := takeParts_of_append (rubFin_rtlHead he) htp
+        exact ⟨_, ⟨lab, ⟨par, K', fin⟩, params, R2, t2, st2⟩,
+          Steps.step (Step.op (x := ⟨lab, ⟨par, p0 :: rest0, fin⟩, params, regs, t, st⟩) hp hq rfl hpole htp')
           (Steps.refl _), rfl, rfl, rfl, rfl, e, he, Or.inl rfl⟩
       | nil =>
         simp only [List.nil_append] at hb
@@ -405,6 +414,8 @@ theorem rub_bwd_step (hbl : RubBlocks c.blocks c'.blocks) {x x' y' : Cfg σ Map}
               | some vr =>
                 simp [execPole, localPole, hl, hr] at hpole
                 obtain ⟨rfl, rfl, rfl, rfl⟩ := hpole
+                simp only [takeParts, Option.some.injEq, Prod.mk.injEq] at htp
+                obtain ⟨rfl, rfl⟩ := htp
                 refine ⟨[], ⟨lab, ⟨par, [], _⟩, params, regs, t, st⟩, Steps.refl _, rfl, rfl, rfl, rfl, _, he,
                   Or.inr ⟨hp, hq, rfl, ?_, rfl⟩⟩
                 simp [taken, hl, hr]
@@ -415,6 +426,8 @@ theorem rub_bwd_step (hbl : RubBlocks c.blocks c'.blocks) {x x' y' : Cfg σ Map}
               by_cases hl : v = A 0 ∨ v = A 1
               · simp [execPole, localPole, hv, hl] at hpole
                 obtain ⟨rfl, rfl, rfl, rfl⟩ := hpole
+                simp only [takeParts, Option.some.injEq, Prod.mk.injEq] at htp
+                obtain ⟨rfl, rfl⟩ := htp
                 refine ⟨[], ⟨lab, ⟨par, [], _⟩, params, regs, t, st⟩, Steps.refl _, rfl, rfl, rfl, rfl, _, he,
                   Or.inr ⟨hp, hq, rfl, ?_, rfl⟩⟩
                 rcases hl with rfl | rfl <;> simp [taken, hv]

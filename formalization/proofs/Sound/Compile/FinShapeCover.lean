@@ -90,9 +90,9 @@ variable {M : Type → Type → Type} [Treap M]
 /-- (CALLS-COVER) on the inlined nomm, on the table read off the scan. -/
 theorem cover_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
-    ∀ b nm, (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)).inl b = some nm →
-      ∀ c ∈ callsOf nm, c ∈ scc b → c ∈ (scanTab L fl cole).calls b :=
-  cover_inl (T := scanTab L fl cole) (S := sccOrd (scanTab L fl cole) scc) (rk := rkOf L.code)
+    ∀ b nm, (withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code)).inl b = some nm →
+      ∀ c ∈ callsOf nm, c ∈ scc b → c ∈ (scanTab L fl cole held).calls b :=
+  cover_inl (T := scanTab L fl cole held) (S := sccOrd (scanTab L fl cole held) scc) (rk := rkOf L.code)
     (R := fun a c => CReach L.code a c) (scan_a10 hI) (fun b => sccIs_self hs b) (downU_scan hcov hs fl cole)
     (inlOK_scan hI hcov hs fl cole)
     (fun b m k hb hk => by
@@ -109,8 +109,8 @@ theorem cover_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCove
 theorem sccCov_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring)
     (b0 : Bell) :
-    SccCov (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
-      (sccOrd (scanTab L fl cole) scc b0) where
+    SccCov (withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code))
+      (sccOrd (scanTab L fl cole held) scc b0) where
   ord := fun b hb => (sccOrd_mem _ scc b0 b).mp hb
   mem := fun b hb => (sccOrd_mem _ scc b0 b).mpr hb
   cov := fun b hb nm hi c hc hcs => by

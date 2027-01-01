@@ -31,7 +31,8 @@ def PAgree (N : Nat) (C : Jmp → Prop) : Pt σ → Pt σ → Prop :=
 
 /-- `blockRest_tail` where the block without the ops hops elsewhere: the ops behind the body do not see the
 jump. -/
-theorem blockRest_tail2 (O : Oracle σ) (scry : Noun) (par : List Nat) (A K : List Pole) (t t0 : Jmp)
+theorem blockRest_tail2 (O : Oracle σ) (scry : Noun) (par : List Nat) (A K : List Pole) (hKr : rtlHead K = false)
+    (t t0 : Jmp)
     (rqs : List Req) (st : σ) (tr : Trace) (a : Regs) :
     blockRest O scry ⟨par, A ++ K, Termin.hop t⟩ rqs st tr a =
       (blockRest O scry ⟨par, A, Termin.hop t0⟩ rqs st tr a).bind (tailK O scry K t) := by
@@ -39,7 +40,7 @@ theorem blockRest_tail2 (O : Oracle σ) (scry : Noun) (par : List Nat) (A K : Li
   cases List.foldlM fillReq a rqs with
   | none => rfl
   | some a2 =>
-    simp only [runOps_append]
+    simp only [runOps_append O scry A hKr]
     cases runOps O scry st a2 tr A with
     | none => rfl
     | some x =>
@@ -112,7 +113,7 @@ included), the open code flows to an outcome `x2`, and the closed code, from the
 outcome `y` related to `x2`. -/
 theorem head_step {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ} {rq : List Req}
     (E : Tone × σ → Tone × σ → Prop) (hE : ∀ r, E r r) (P : Pt σ → Pt σ → Prop)
-    (hd o last first : Nat) (bodyH bodyO K : List Pole)
+    (hd o last first : Nat) (bodyH bodyO K : List Pole) (hKr : rtlHead K = false)
     (hbH : HoonMap.get bl hd = some ⟨[], bodyH, Termin.hop (jmp0 o)⟩)
     (hbH' : HoonMap.get bl' hd = some ⟨[], bodyH ++ K, Termin.hop (jmp0 first)⟩)
     (hbO : HoonMap.get bl o = some ⟨[], bodyO, Termin.hop (jmp0 last)⟩)
@@ -146,7 +147,7 @@ theorem head_step {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X 
       blockStep_rest]
     cases evalPass j.args [] m' with
     | none => rfl
-    | some a => exact blockRest_tail2 O scry [] bodyH K (jmp0 first) (jmp0 o) _ st tr a
+    | some a => exact blockRest_tail2 O scry [] bodyH K hKr (jmp0 first) (jmp0 o) _ st tr a
   have hr' : runSoft O bl' X' rq scry st m' tr j =
       ((stepX O scry X' ⟨[], bodyH, Termin.hop (jmp0 o)⟩ (rq.filter (·.o == j.there)) st m' tr j).bind
         (tailK O scry K (jmp0 first))).bind (runCont (runSoft O bl' X' rq scry)) := by

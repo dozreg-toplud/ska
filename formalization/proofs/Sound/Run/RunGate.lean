@@ -32,10 +32,11 @@ variable {ans : CallAns}
 variable {gul : Noun}
 
 /-- **The oracle cut to a set of traces**: a direct call is answered as `O` answers it at a trace of the set, and
-has no answer at another trace; an indirect call (which takes no trace) is answered as `O` answers it. -/
+has no answer at another trace; an indirect call (which takes no trace) is answered as `O` answers it.  The shapes are those of `O`. -/
 noncomputable def gate (G : Trace → Prop) (O : Oracle σ) : Oracle σ where
   call := fun st b m vals t gul => open Classical in if G t then O.call st b m vals t gul else none
   nok := O.nok
+  rets := O.rets
 
 theorem gate_call_in {G : Trace → Prop} (O : Oracle σ) {t : Trace} (h : G t) (st : σ) (b : Bell) (m : Bool)
     (vals : List Noun) (gul : Noun) : (gate G O).call st b m vals t gul = O.call st b m vals t gul := by
@@ -93,6 +94,10 @@ theorem OracleAtA.gate {O : Oracle σ} {code : Bell → Option Nomm} {env : Call
   tr := h.tr
   frm := h.frm
   mean := h.mean
+  rets := fun st b vals t v st' ret hc hr => by
+    by_cases hG : traceG t
+    · rw [gate_call_in O hG] at hc; exact h.rets st b vals t v st' ret hc hr
+    · rw [gate_call_out O hG] at hc; cases hc
   pure := h.pure
   sure := h.sure
   read := h.read

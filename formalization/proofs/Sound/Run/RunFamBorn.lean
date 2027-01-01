@@ -44,7 +44,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
     (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), NoFam s1 x)
     (hN : ∀ x ∈ flattenNeed c.ned, NoFam s1 x)
     (hH : ∀ x ∈ flattenNeed c.ned, Home s1 (s1.g.bo + 2) (bornRec c s1.g.bo) x)
-    (hpro : c.kin = 0 → NoFam s1 c.pro ∧ c.pro ∉ flattenNeed c.ned) (hBp : B.par = [] := by rfl) :
+    (hpro : c.kin = 0 → ∀ r ∈ c.pros, NoFam s1 r ∧ r ∉ flattenNeed c.ned) (hBp : B.par = [] := by rfl) :
     FamHome (bornS s1 B c region) ∧
     (∀ o c' x, HoonMap.get (bornS s1 B c region).soft o = some c' → Fam (bornS s1 B c region) o c' x →
       (o = s1.g.bo + 2 ∧ x ∈ flattenNeed c.ned) ∨ ∃ c0, HoonMap.get s1.soft o = some c0 ∧ Fam s1 o c0 x) ∧
@@ -141,7 +141,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
         · exact absurd h1 hne
         · exact HH.ned y e' h1 hne
       · rcases softC y e' he' with ⟨_, rfl⟩ | ⟨_, h1⟩
-        · exact fun e0 => (hpro hk).2 (by rw [show c.pro = x from e0]; exact hx)
+        · exact fun e0 => (hpro hk x e0).2 hx
         · exact HH.pro y e' h1 hk
       · rcases softC y e' he' with ⟨h1, _⟩ | ⟨_, h1⟩
         · exact absurd h1 hne
@@ -174,7 +174,7 @@ theorem FamHome.born {s1 : GenSf TM} (h : FamHome s1) (hok : StOK s1) (B : Blob)
         · exact fun hx => nf (hN x hx)
         · exact H.ned y e' h1 hne
       · rcases softC y e' he' with ⟨_, rfl⟩ | ⟨_, h1⟩
-        · exact fun e0 => nf (by rw [← show c.pro = x from e0]; exact (hpro hk).1)
+        · exact fun e0 => nf (hpro hk x e0).1
         · exact H.pro y e' h1 hk
       · rcases softC y e' he' with ⟨_, rfl⟩ | ⟨_, h1⟩
         · have hq'' : q ∈ c.req := hq'
@@ -236,7 +236,7 @@ theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re
     (region : List Nat) {laz : Lazy LS} (hpl : c.plain = s1.g.bo) (hq : c.req = []) (hk : c.kin ≠ 2)
     (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), x ∈ flattenNeed laz.sure.ned ∨ x ∈ flattenNeed c.ned)
     (hun : ∀ r ∈ flattenNeed c.ned, Unused s1 r) (hnew : ∀ x ∈ flattenNeed c.ned, R ≤ x)
-    (hpro : c.kin = 0 → c.pro ∈ flattenNeed laz.sure.ned ∧ c.pro ∉ flattenNeed c.ned)
+    (hpro : c.kin = 0 → ∀ r ∈ c.pros, r ∈ flattenNeed laz.sure.ned ∧ r ∉ flattenNeed c.ned)
     (hBp : B.par = [] := by rfl) :
     FamXL (⟨{ s1.g with re := R }, s1.soft, s1.sofp⟩ : GenSf TM) (bornS s1 B c region) laz (ofSure Sure.bunt)
       (softLaz (s1.g.bo + 4) c.ned) := fun hG => by
@@ -245,7 +245,7 @@ theorem FamXL.born {s1 : GenSf TM} {R : Nat} (hok : StOK s1) (hR : R ≤ s1.g.re
   obtain ⟨hH3, hold, hgrow⟩ := hH1.born hok B c region hpl hq (fun h => absurd h hk)
     (fun x hx => (hB x hx).elim (hgo x) (fun h => (hun x h).noFam))
     (fun x hx => (hun x hx).noFam) (fun x hx => (hun x hx).home _ _)
-    (fun h0 => ⟨hgo _ (hpro h0).1, (hpro h0).2⟩) hBp
+    (fun h0 r hr => ⟨hgo r (hpro h0 r hr).1, (hpro h0 r hr).2⟩) hBp
   have f3 : FamFr (⟨{ s1.g with re := R }, s1.soft, s1.sofp⟩ : GenSf TM) (bornS s1 B c region) :=
     FamFr.ofBorn (FamFr.reL (FamFr.refl s1) hR) hnew hold hgrow
   refine ⟨⟨FamG.ofSureFree hH3 (fun x hx => by cases hx), f3⟩, fun x hx => ?_, fun e he p hp r hr => ?_⟩
@@ -267,7 +267,7 @@ none of the need of the call and not its product.  The hop blocks name nothing; 
 theorem Quiet.born {s1 : GenSf TM} {ep x : Nat} (h : Quiet s1 ep x) (hok : StOK s1) (hep : ep < s1.g.bo)
     (B : Blob) (c : SoftCall) (region : List Nat) (hq : c.req = [])
     (hB : x ∉ bregs (renBlob (unproxy s1.g.cond) B)) (hN : x ∉ flattenNeed c.ned)
-    (hpro : c.kin = 0 → c.pro ≠ x) : Quiet (bornS s1 B c region) ep x := by
+    (hpro : c.kin = 0 → x ∉ c.pros) : Quiet (bornS s1 B c region) ep x := by
   have unpC : ∀ k b, HoonMap.get (unpM (bornS s1 B c region).g) k = some b →
       bregs b = [] ∨ (k = s1.g.bo ∧ b = renBlob (unproxy s1.g.cond) B) ∨
         (k < s1.g.bo ∧ HoonMap.get (unpM s1.g) k = some b) := by
@@ -312,11 +312,11 @@ names, those of the need of the call and its product are new of the left end or 
 theorem Names.born {sa s1 : GenSf TM} {R E : Nat → Prop} (h : Names sa s1 R E) (hok : StOK s1)
     (hbo : sa.g.bo ≤ s1.g.bo) (B : Blob) (c : SoftCall) (region : List Nat) (hq : c.req = [])
     (hB : ∀ x ∈ bregs (renBlob (unproxy s1.g.cond) B), sa.g.re ≤ x ∨ R x)
-    (hN : ∀ x ∈ flattenNeed c.ned, sa.g.re ≤ x ∨ R x) (hpro : c.kin = 0 → sa.g.re ≤ c.pro ∨ R c.pro) :
+    (hN : ∀ x ∈ flattenNeed c.ned, sa.g.re ≤ x ∨ R x) (hpro : c.kin = 0 → ∀ r ∈ c.pros, sa.g.re ≤ r ∨ R r) :
     Names sa (bornS s1 B c region) R E :=
   fun x ep hx hr hep hE hq' =>
     (h x ep hx hr hep hE hq').born hok (Nat.lt_of_lt_of_le hep hbo) B c region hq
       (fun hm => (hB x hm).elim (fun h => by omega) hr) (fun hm => (hN x hm).elim (fun h => by omega) hr)
-      (fun hk e => (hpro hk).elim (fun h => by omega) (fun h => hr (e ▸ h)))
+      (fun hk e => (hpro hk x e).elim (fun h => by omega) hr)
 
 end Formalization.SkaModel.RunSpec

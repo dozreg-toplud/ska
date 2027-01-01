@@ -110,6 +110,7 @@ theorem localPole_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (s
   have hg : ∀ s, s ∈ Opt.poleRegs p → HoonMap.get m' s = HoonMap.get m s := fun s hs => h s (hp s hs)
   cases p with
   | imm n d => exact LRelD.put h _ _ (hp d (by simp [Opt.poleRegs])) _
+  | rtl i d => trivial
   | mov s d =>
     simp only [localPole, move]
     rw [hg s (by simp [Opt.poleRegs])]
@@ -254,6 +255,7 @@ theorem execPole_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (O 
     rw [hr s (by simp [Opt.poleRegs])]
     exact PRelD.bind _ fun vs => PRelD.bind _ fun x => afterCall_agreeD h _ _ (hp d (by simp [Opt.poleRegs])) _
   | imm _ _ => exact hloc _ rfl
+  | rtl _ _ => exact hloc _ rfl
   | mov _ _ => exact hloc _ rfl
   | inc _ _ => exact hloc _ rfl
   | con _ _ _ => exact hloc _ rfl
@@ -290,25 +292,125 @@ theorem PRelD.cases {D : Nat → Prop} {m m' : Regs} {x y : Option (Tone × Regs
       obtain ⟨rfl, rfl, rfl, h1, h2, h3⟩ := h
       exact Or.inr ⟨_, _, _, _, _, rfl, rfl, h1, h2, h3⟩
 
-/-- **A body whose registers are below `N`, on two stores that agree below `N`.** -/
-theorem runOps_agreeD {D : Nat → Prop} (O : Oracle σ) (scry : Noun) :
-    ∀ (ops : List Pole), (∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, D x) → ∀ (st : σ) (m m' : Regs) (tr : Trace),
+/-- Two results of the taking apart of a product behind a call, on the stores `m` and `m'`: the same ops left,
+stores that agree in `D` and are `m` and `m'` outside `D`. -/
+def TRelD (D : Nat → Prop) (m m' : Regs) : Option (Regs × List Pole) → Option (Regs × List Pole) → Prop
+  | none, none => True
+  | some (a, K), some (a', K') => K = K' ∧ AgreeD D a a' ∧ AboveD D m a ∧ AboveD D m' a'
+  | _, _ => False
+
+theorem TRelD.cases {D : Nat → Prop} {m m' : Regs} {x y : Option (Regs × List Pole)} (h : TRelD D m m' x y) :
+    (x = none ∧ y = none) ∨ ∃ a a' K, x = some (a, K) ∧ y = some (a', K) ∧ AgreeD D a a' ∧
+      AboveD D m a ∧ AboveD D m' a' := by
+  cases x with
+  | none =>
+    cases y with
+    | none => exact Or.inl ⟨rfl, rfl⟩
+    | some y => exact h.elim
+  | some x =>
+    cases y with
+    | none => exact h.elim
+    | some y =>
+      obtain ⟨a, K⟩ := x
+      obtain ⟨a', K'⟩ := y
+      obtain ⟨rfl, h1, h2, h3⟩ := h
+      exact Or.inr ⟨_, _, _, rfl, rfl, h1, h2, h3⟩
+
+/-- A result on two stores made from `m` and `m'` by a put in `D` is a result on `m` and `m'`. -/
+theorem TRelD.above {D : Nat → Prop} {m m' a a' : Regs} (hU : AboveD D m a) (hU' : AboveD D m' a')
+    {x y : Option (Regs × List Pole)} (h : TRelD D a a' x y) : TRelD D m m' x y := by
+  rcases h.cases with ⟨rfl, rfl⟩ | ⟨b, b', K, rfl, rfl, hB, hV, hV'⟩
+  · trivial
+  · exact ⟨rfl, hB, hU.trans hV, hU'.trans hV'⟩
+
+/-- The loop over the `%rtl` ops behind a call, whose registers are in `D`, on two stores that agree in
+`D`. -/
+theorem rtlLoop_agreeD {D : Nat → Prop} (parts : List Noun) :
+    ∀ (bod : List Pole), (∀ p ∈ bod, ∀ x ∈ Opt.poleRegs p, D x) → ∀ (m m' : Regs), AgreeD D m m' →
+      TRelD D m m' (rtlLoop parts m bod) (rtlLoop parts m' bod)
+  | [], _, m, m', h => by
+    rw [rtlLoop_nil, rtlLoop_nil]; exact ⟨rfl, h, AboveD.refl _ _, AboveD.refl _ _⟩
+  | p :: bod, hops, m, m', h => by
+    by_cases hp : p.isRtl = true
+    · cases p <;> simp [Pole.isRtl] at hp
+      rename_i i d
+      have hd : D d := hops (Pole.rtl i d) (by simp) d (by simp [Opt.poleRegs])
+      rw [rtlLoop_rtl, rtlLoop_rtl]
+      cases parts[i]? with
+      | none => trivial
+      | some v =>
+        exact TRelD.above (AboveD.put _ _ _ _ hd) (AboveD.put _ _ _ _ hd)
+          (rtlLoop_agreeD parts bod (fun q hq => hops q (by simp [hq])) _ _ (h.put d (some v)))
+    · have h1 : rtlHead (p :: bod) = false := by simpa [rtlHead] using hp
+      rw [rtlLoop_stop parts m h1, rtlLoop_stop parts m' h1]
+      exact ⟨rfl, h, AboveD.refl _ _, AboveD.refl _ _⟩
+
+/-- The taking apart behind a call into `d`, on two stores that agree in `D`. -/
+theorem takeCall_agreeD {D : Nat → Prop} (sap : Rets) {d : Nat} (hd : D d) (bod : List Pole)
+    (hops : ∀ p ∈ bod, ∀ x ∈ Opt.poleRegs p, D x) {m m' : Regs} (h : AgreeD D m m') :
+    TRelD D m m' (takeCall sap d m bod) (takeCall sap d m' bod) := by
+  cases sap with
+  | one => exact ⟨rfl, h, AboveD.refl _ _, AboveD.refl _ _⟩
+  | pair p q =>
+    simp only [takeCall]
+    rw [read_agreeD h hd]
+    cases read d m with
+    | none => trivial
+    | some w =>
+      simp only [Option.bind_some]
+      cases (Rets.pair p q).parts w with
+      | none => trivial
+      | some parts =>
+        simp only [Option.bind_some]
+        cases parts[0]? with
+        | none => trivial
+        | some v =>
+          exact TRelD.above (AboveD.put _ _ _ _ hd) (AboveD.put _ _ _ _ hd)
+            (rtlLoop_agreeD parts bod hops _ _ (h.put d (some v)))
+
+/-- **What `+eval-blob` does behind an op, on two stores that agree in `D`.** -/
+theorem takeParts_agreeD {D : Nat → Prop} (R : Bell → Option Rets) (p : Pole) (hp : ∀ x ∈ Opt.poleRegs p, D x)
+    (bod : List Pole) (hops : ∀ q ∈ bod, ∀ x ∈ Opt.poleRegs q, D x) {m m' : Regs} (h : AgreeD D m m') :
+    TRelD D m m' (takeParts R p m bod) (takeParts R p m' bod) := by
+  cases p
+  case cal a v d => exact takeCall_agreeD _ (hp d (by simp [Opt.poleRegs])) bod hops h
+  case caf a v d n => exact takeCall_agreeD _ (hp d (by simp [Opt.poleRegs])) bod hops h
+  all_goals exact ⟨rfl, h, AboveD.refl _ _, AboveD.refl _ _⟩
+
+theorem runOps_agreeD_le {D : Nat → Prop} (O : Oracle σ) (scry : Noun) :
+    ∀ (n : Nat) (ops : List Pole), ops.length ≤ n → (∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, D x) →
+      ∀ (st : σ) (m m' : Regs) (tr : Trace),
       AgreeD D m m' → PRelD D m m' (runOps O scry st m tr ops) (runOps O scry st m' tr ops)
-  | [], _, st, m, m', tr, h => PRelD.same h _ _ _
-  | p :: rest, hops, st, m, m', tr, h => by
-    simp only [runOps]
+  | _, [], _, _, st, m, m', tr, h => by rw [runOps_nil, runOps_nil]; exact PRelD.same h _ _ _
+  | 0, p :: rest, hn, _, _, _, _, _, _ => by simp at hn
+  | n + 1, p :: rest, hn, hops, st, m, m', tr, h => by
+    rw [runOps_cons, runOps_cons]
     rcases (execPole_agreeD h O scry st p tr (hops p (by simp))).cases with ⟨e1, e2⟩ | ⟨t, a, a', tr1, st1, e1, e2, hA, hU, hU'⟩
     · rw [e1, e2]; trivial
     · rw [e1, e2]
       simp only [Option.bind_some]
       cases t with
       | zero v =>
-        rcases (runOps_agreeD O scry rest (fun q hq => hops q (by simp [hq])) st1 a a' tr1 hA).cases with
-          ⟨f1, f2⟩ | ⟨t2, b, b', tr2, st2, f1, f2, hB, hV, hV'⟩
-        · rw [f1, f2]; trivial
-        · rw [f1, f2]; exact ⟨rfl, rfl, rfl, hB, hU.trans hV, hU'.trans hV'⟩
+        simp only
+        rcases (takeParts_agreeD (O.rets st1) p (hops p (by simp)) rest
+            (fun q hq => hops q (by simp [hq])) hA).cases with ⟨g1, g2⟩ | ⟨b0, b0', K, g1, g2, hA0, hW, hW'⟩
+        · rw [g1, g2]; trivial
+        · rw [g1, g2]
+          simp only [Option.bind_some]
+          have hK : K <:+ rest := takeParts_suffix g1
+          rcases (runOps_agreeD_le O scry n K
+              (Nat.le_trans (takeParts_length g1) (Nat.le_of_succ_le_succ hn))
+              (fun q hq => hops q (List.mem_cons_of_mem _ (hK.subset hq))) st1 b0 b0' tr1 hA0).cases with
+            ⟨f1, f2⟩ | ⟨t2, b, b', tr2, st2, f1, f2, hB, hV, hV'⟩
+          · rw [f1, f2]; trivial
+          · rw [f1, f2]; exact ⟨rfl, rfl, rfl, hB, (hU.trans hW).trans hV, (hU'.trans hW').trans hV'⟩
       | one b => exact ⟨rfl, rfl, rfl, hA, hU, hU'⟩
       | two b => exact ⟨rfl, rfl, rfl, hA, hU, hU'⟩
 
+/-- **A body whose registers are in `D`, on two stores that agree in `D`.** -/
+theorem runOps_agreeD {D : Nat → Prop} (O : Oracle σ) (scry : Noun) (ops : List Pole)
+    (hops : ∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, D x) (st : σ) (m m' : Regs) (tr : Trace) (h : AgreeD D m m') :
+    PRelD D m m' (runOps O scry st m tr ops) (runOps O scry st m' tr ops) :=
+  runOps_agreeD_le O scry ops.length ops (Nat.le_refl _) hops st m m' tr h
 
 end Formalization.SkaModel.RunSpec

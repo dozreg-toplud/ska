@@ -6,6 +6,8 @@ import proofs.Sound.Compile.FinDetPoke
 import proofs.Sound.Optimizer.OptArm
 import proofs.Sound.Compile.FinGhostTab
 import proofs.Sound.Compile.FinMonoPoke
+import proofs.Sound.Compile.FinRetsAt
+import proofs.Sound.Compile.FinRetsLog
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -68,8 +70,11 @@ theorem ghostTab_rd {st : CSt M TM (JX M Regs) H (CRX M)} {Q : Bell → Option (
 
 /-! ## An entry that a run made -/
 
-/-- **`RunSpec.NaryOK` of an entry that the run made**, at the needs of the cache behind the run, with the nomm that
-`+inlined` gives its bell, with no premise on the entries of the start cache. -/
+/-- **`RunSpec.NaryOK` of an entry that the run made**, at the needs of the cache behind the run and the table of
+shapes of the start cache (the driver does not write `rets.cache`, and every compile of the log read it:
+`Drv.compileAll_env_rets`, `FinRetsLog.lean`), with the nomm that `+inlined` gives its bell, with no premise on the
+entries of `nary.cache` of the start cache.  The shape `mine` of the member is the entry of the bell in that table,
+or `~`, so it is true of the products of the bell by the second half of `Drv.ReadOK` at the start cache. -/
 theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab (gul := gul) T)
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Drv.Cache}
@@ -78,7 +83,7 @@ theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc
     (hc0 : Drv.CacheOK c0) (hr0 : Drv.ReadOK (gul := gul) T c0)
     (h : Drv.compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {s : Straight TM}
     (hg : Drv.get c.nary b = some s) (hnew : Drv.get c0.nary b = Option.none) :
-    ∃ nm, T.inl b = some nm ∧ RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) T.code b nm s := by
+    ∃ nm, T.inl b = some nm ∧ RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) (Drv.get c0.rets) T.code b nm s := by
   have hT : HotOK T :=
     ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
   have hmem : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2 := fun so hso => (hcov so hso).mem
@@ -100,13 +105,13 @@ theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc
         obtain ⟨nd, h1, h2⟩ := htab.2 nm hinl ha
         rw [h1, h2]
       · rw [ite_eq_right hab]
-    have hm' : memberDone (ovr (e.env T) e.b (Drv.tabNeed c e.b)) (sndOf T.code) e.b nm e.keep (Drv.get e.c.sure e.b)
-        (Drv.get e.ml e.b) NeedOrd.none = some out := by
+    have hm' : memberDone (ovr (e.env T) e.b (Drv.tabNeed c e.b)) (sndOf T.code) e.b nm (T.held e.b).1 (T.held e.b).2
+        e.keep (Drv.get e.c.sure e.b) (Drv.get e.ml e.b) NeedOrd.none = some out := by
       unfold ovr
       rw [memberDone_cong _ _ _ _ _ _ _ _ _ hcong]
       exact hm
-    refine ⟨ovr (e.env T) e.b (Drv.tabNeed c e.b), sndOf T.code, sf, e.keep, _, _, _, out, ?_, ?_, hsr, hc', hm', rfl,
-      fun pes S => ?_⟩
+    refine ⟨ovr (e.env T) e.b (Drv.tabNeed c e.b), sndOf T.code, sf, e.keep, _, _, _, _, _, out, ?_, ?_, hsr, hc', hm',
+      rfl, fun pes S => ?_, Drv.compileAll_env_rets h e he, ?_⟩
     · intro a nd hn'
       rw [ovr_need] at hn'
       by_cases hab : a = e.b
@@ -117,6 +122,19 @@ theorem naryOK_made_pure {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (hc
       cases hn'
       exact hcok.nary e.b out.str hg
     · exact ⟨capeNorm_of_run htb hn hmem hls h he hk S, fun _ => by rw [ovr_need, ite_eq_left rfl]; exact htb'⟩
+    · -- the shape `mine` of the member: the entry of the bell in the table of the start cache, or `~`
+      show RetsAt (libS := libS) T.code e.b e.mine gul
+      have hmi : e.mine = (Drv.mineOf e.c e.b).getD Rets.one := by
+        unfold Drv.Ev.mine
+        rw [hk]
+      rw [hmi]
+      cases hq : Drv.mineOf e.c e.b with
+      | none => exact RetsAt.one _ _ _
+      | some r =>
+        have hq' : Drv.get c0.rets e.b = some r := by
+          rw [← Drv.compileAll_log_rets h e he]
+          exact hq
+        exact hr0.2 e.b r hq'
 
 /-- Two pairs of `sccs.cache` and SCC handed that give every bell its class give one table. -/
 theorem tabX0_scc {L : LongB M} {j : JX M Regs} {sccs sccs' : M Bell (M Bell Unit)} {scc scc' : M Bell Unit}
@@ -128,43 +146,51 @@ theorem tabX0_scc {L : LongB M} {j : JX M Regs} {sccs sccs' : M Bell (M Bell Uni
 /-- A bell of an SCC of the list of a run has code. -/
 theorem RunAt.code {L : LongB M} {j : JX M Regs} {c0 c : Drv.Cache} {l : List (List Bell × List Bell)}
     (h : RunAt L j c0 l c) {a : Bell} (ha : ∃ so ∈ l, a ∈ so.1) : ∃ e, Treap.get L.code a = some e := by
-  obtain ⟨sccs, scc, fuel, log, hT, hl, -⟩ := h
+  obtain ⟨sccs, scc, fuel, log, rt, hT, hl, -⟩ := h
   obtain ⟨so, hso, ha⟩ := ha
   obtain ⟨x, hx, rfl⟩ := hl so hso
   obtain ⟨m, hm⟩ := sccIs_code (sccT_is hT) x (Option.isSome_iff_exists.mp (realOf_some_iff.mpr hx)) a ha
   exact Option.isSome_iff_exists.mp (realOf_some_iff.mp (by rw [hm]; rfl))
 
-/-- **Behind a run at a state with `InvPS`**, from a start cache with (SURE-READ): the cache behind has
-(SURE-READ); an entry the run made is an entry of the table of trees at the needs of the cache behind, and is
-`NaryOK` at those needs at every table read off the state. -/
+/-- **Behind a run at a state with `InvPS`**, from a start cache with (SURE-READ) and true entries of `rets.cache`
+(`hrs0`; with it the cache the driver runs at has `Drv.ReadOK`: its table of shapes is true by `drvRets_soundX`):
+the cache behind has (SURE-READ); an entry the run made is an entry of the table of trees at the needs of the cache
+behind, and is `NaryOK` at those needs and at every table of shapes `P` that has the shapes the run read
+(`DrvRetsLe`), at every table read off the state. -/
 theorem RunAt.ghost {L : LongB M} {j : JX M Regs} (hP : InvPS (gul := gul) L) {c0 c : Drv.Cache}
     {l : List (List Bell × List Bell)} (h : RunAt L j c0 l c)
-    (hr0 : ∀ b sur, Drv.get c0.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) :
+    (hr0 : ∀ b sur, Drv.get c0.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur)
+    (hrs0 : RetsAllSound libT (Drv.get c0.rets)) {P : Bell → Option Rets} (hle : DrvRetsLe L j c0.rets P) :
     (∀ b sur, Drv.get c.sure b = some sur → Drv.SureReadAt (gul := gul) (realOf L.code) b sur) ∧
     ∀ b s, Drv.get c.nary b = some s → Drv.get c0.nary b = Option.none →
       TreeEnt (realOf L.code) (Drv.tabNeed c) (PureS (realOf L.code)) b s.need ∧
       ∀ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) (inl : M Bell Nomm), InlInv L j inl →
         SccT L.code (sccX sccFuelX L sccs scc) → ∃ nm : Nomm,
           (tabX sccFuelX L j sccs scc inl).inl b = some nm ∧
-          RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) (tabX sccFuelX L j sccs scc inl).code b nm s := by
-  obtain ⟨sccs0, scc0, fuel, log, hT, hl, hls, hcv, hpart, hwh, hc0, hrun⟩ := h
+          RunSpec.NaryOK (gul := gul) (Drv.tabNeed c) P (tabX sccFuelX L j sccs scc inl).code b nm s := by
+  obtain ⟨sccs0, scc0, fuel, log, rt, hT, hl, hrt, hls, hcv, hpart, hwh, hc0, hrun⟩ := h
   have hi0 : InlInv L j (Treap.empty : M Bell Nomm) := inlInv_empty L j
   have hE : tabX sccFuelX L j sccs0 scc0 (Treap.empty : M Bell Nomm) = tabX0 sccFuelX L j sccs0 scc0 :=
     tabX_eq hi0 hT
+  have hrs : RetsAllSound libT (Drv.get rt) := drvRets_soundX hP.invP.invK hrs0 hrt
   rw [← hE] at hls hcv hrun
   have hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2 := fun so hso => (hcv so hso).mem
   have htb := tabOK_tabX hP.invP.invK.invB (j := j) sccFuelX sccs0 scc0 (Treap.empty : M Bell Nomm)
+  have hrt0 : RunSpec.EnvRets (libS := libS) (Drv.get rt)
+      (tabX sccFuelX L j sccs0 scc0 (Treap.empty : M Bell Nomm)).code gul :=
+    RunSpec.envRets_of_sound (codeOKS_tabX hP.invP.invK sccFuelX j sccs0 scc0 _).toCodeOK hrs gul
   refine ⟨?_, fun b s hg hnew => ⟨?_, ?_⟩⟩
-  · exact (compileAll_rd (rdHyp_tabP hP.invP hi0 hT) htb l c0 [] c log hc0 (fun _ h => by cases h) hr0
-      (fun _ h => by cases h) hsame hls hrun).2.1
+  · exact (compileAll_rd (rdHyp_tabP hP.invP hi0 hT) htb l ⟨c0.nary, c0.sure, rt⟩ [] c log hc0
+      (fun _ h => by cases h) ⟨hr0, hrt0⟩ (fun _ h => by cases h) hsame hls hrun).2.1.1
   · exact (treeEnt_of_run_tabP hP hi0 hT hls hcv hpart hwh hc0 hrun hg hnew).mono (fun _ _ h => h)
       (fun _ _ h => h) (fun a ha => pureS_tabX hP sccFuelX sccs0 scc0 _ ha)
   · intro sccs scc inl hi hT'
     rw [tabX_eq hi hT', tabX0_scc hT hT', ← hE]
-    exact naryOK_made_pure (tabX_hot sccFuelX L j sccs0 scc0 _)
+    obtain ⟨nm, hnm, hok⟩ := naryOK_made_pure (tabX_hot sccFuelX L j sccs0 scc0 _)
       (codeOKS_tabX hP.invP.invK sccFuelX j sccs0 scc0 _).toCodeOK
       (sockNorm_tabX hP.invP.invK.invB sccFuelX j sccs0 scc0 _) (pureTab_tabX hP.invP sccFuelX sccs0 scc0 _)
-      (inlAnnot_tabX hP.invP.invK hi0 hT) htb hls hcv hpart hwh hc0 hr0 hrun hg hnew
+      (inlAnnot_tabX hP.invP.invK hi0 hT) htb hls hcv hpart hwh hc0 ⟨hr0, hrt0⟩ hrun hg hnew
+    exact ⟨nm, hnm, naryOK_mono hok (fun _ _ h => h) (hle sccs0 scc0 rt hT hrt)⟩
 
 /-! ## The `.fast` clause -/
 
@@ -175,7 +201,7 @@ theorem fast_shape (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
     {out : Prod TM} (hp : pokeSF (armsI A0 env fold frozen) opt st (Ovum.fast reset p) = some (out, st')) :
     st'.long = st.long ∧
       (st'.cache = dropCache st.cache ∨
-        ∃ r, st' = { st with jets := ⟨r, st.jets.cole⟩ }) := by
+        ∃ r, st' = { st with jets := ⟨r, st.jets.cole, st.jets.held⟩ }) := by
   have hp' : (fastPokeN st reset p).map (fun q => ((Prod.nil : Prod TM),
       ({ st with jets := q.1, cache := q.2 } : CSt M TM (JX M Regs) H (CRX M)))) = some (out, st') := hp
   simp only [Option.map_eq_some_iff] at hp'
@@ -267,6 +293,9 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
   obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 st o p st' hI ho hp
   have hJ := hI.w.inv.inv.inv.inv
   have hJ' := hI'.w.inv.inv.inv.inv
+  have hgs : RetsGoodX st'.long st'.jets st.cache.rest.rets :=
+    retsGoodX_scan hJ.scan.invB hJ.cover hJ.callsIn hJ'.scan.invB hJ'.cover hG.code
+      (sccRead_sccT sccFuelX_ok hJ.sccs hJ.callsIn) hJ.rets
   have hsub0 : ∀ b s, Drv.get (cacheOf st.cache).nary b = some s → Q b = some s :=
     fun b s h => hQ.sub b s (by rw [← h]; exact (get_tap _ _).symm)
   obtain ⟨-, -, hrun⟩ := pokeRunM A0 st o p st' hI ho hp
@@ -288,7 +317,7 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
           cases this
         · obtain ⟨hK, -, -⟩ := R1.facts hJ.scan.invB
           have := (runAt_agree hJ.scan.invB hJ.cover hJ.callsIn hJ'.scan.invB hJ'.cover hJ'.callsIn
-            hG R1 R2 hI.w.dom hI.w.dom (fun _ _ h => ⟨h, rfl⟩)
+            hG R1 R2 hI.w.dom hI.w.dom hJ.rets rfl hgs rfl (fun _ _ h => ⟨h, rfl⟩)
             (fun so _ y _ s h => ⟨(hK y s h).1, (hK y s h).2.symm⟩) hm1 hm2).1
           rw [hs, hg1] at this
           cases this
@@ -370,8 +399,8 @@ theorem ghost_poke_run (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {
             cases hg2
             exact hsn'.symm
         · have := (runAt_agree hJ'.scan.invB hJ'.cover hJ'.callsIn hJ'.scan.invB hJ'.cover
-            hJ'.callsIn ⟨fun _ _ h => h, fun _ _ _ => rfl⟩ R2 R3 hI.w.dom hI'.w.dom
-            hkeep
+            hJ'.callsIn ⟨fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl⟩ R2 R3 hI.w.dom hI'.w.dom
+            hgs rfl hJ'.rets rfl hkeep
             (fun so _ y _ s h => by
               rcases hnew y s h with h1 | ⟨-, hg2, hs2⟩
               · exact ⟨(hK2 y s h1).1, (hkeep y s h1).2.trans (hK2 y s h1).2.symm⟩
@@ -420,16 +449,17 @@ theorem ghost_poke_at (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {f
     (ha : ∀ b s, Treap.get st'.cache.nary b = some s → (Drv.get c2.nary b).or (Q b) = some s)
     (split : ∀ b s, (Drv.get c2.nary b).or (Q b) = some s →
       Q b = some s ∨ (Drv.get c2.nary b = some s ∧ Drv.get (cacheOf st.cache).nary b = Option.none))
-    (hle : ∀ a nd, gneed Q a = some nd → gneed (fun b => (Drv.get c2.nary b).or (Q b)) a = some nd) :
+    (hle : ∀ a nd, gneed Q a = some nd → gneed (fun b => (Drv.get c2.nary b).or (Q b)) a = some nd)
+    {P : Bell → Option Rets} (hP : DrvRetsLe st'.long st'.jets (cacheOf st.cache).rets P) :
     GhostTab (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) ∧
     (∀ b s, Drv.get c2.nary b = some s → Drv.get (cacheOf st.cache).nary b = Option.none →
-      NaryBorn (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) b s) ∧
+      NaryBorn (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) P b s) ∧
     ∀ a s, MonoCert st'.long st'.jets (cacheOf st.cache) l2 c2 a s →
-      MonoBorn (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) a s := by
+      MonoBorn (gul := gul) st' (fun b => (Drv.get c2.nary b).or (Q b)) P a s := by
   obtain ⟨entOld, rdOld⟩ := ghost_old A0 hI hQ hRd ho hp
   obtain ⟨hG, hkeep, -⟩ := pokeRunI A0 st o p st' hI ho hp
   have hJ' := hI'.w.inv.inv.inv.inv
-  obtain ⟨rd2, made2⟩ := R2.ghost hI'.ps rdOld
+  obtain ⟨rd2, made2⟩ := R2.ghost hI'.ps rdOld hI.r hP
   have hle2 : ∀ a nd, Drv.tabNeed c2 a = some nd →
       gneed (fun b => (Drv.get c2.nary b).or (Q b)) a = some nd := by
     intro a nd ha
@@ -455,12 +485,12 @@ theorem ghost_poke_at (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {f
       exact rd2 b sur h'
   · -- an entry the run made is born at the state behind
     intro b s h2 h0
-    have ⟨sccs0, scc0, _, _, hT0, _⟩ := R2
+    have ⟨sccs0, scc0, _, _, _, hT0, _⟩ := R2
     obtain ⟨nm, h1, h3⟩ := (made2 b s h2 h0).2 sccs0 scc0 _ hJ'.inl hT0
-    exact ⟨sccs0, scc0, hT0, nm, h1, naryOK_mono h3 hle2⟩
+    exact ⟨sccs0, scc0, hT0, nm, h1, naryOK_mono h3 hle2 (fun _ _ h => h)⟩
   · -- (M): an entry by subject with a certificate at the run is born at the state behind
     intro a s hc
-    obtain ⟨nm, hnm, env, snd, hle3, hen, hu⟩ := hc.monoOK hI'.ps.invP rdOld
-    exact ⟨nm, hnm, env, snd, fun x nd hx => hle2 x nd (hle3 x nd hx), hen, hu⟩
+    obtain ⟨nm, hnm, hok⟩ := hc.monoOK hI'.ps.invP rdOld hI.r hP
+    exact ⟨nm, hnm, monoOK_mono hok hle2 (fun _ _ h => h)⟩
 
 end Formalization.SkaModel.Total

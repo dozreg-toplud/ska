@@ -1,6 +1,7 @@
 import proofs.Total.ScanLoopRet
 import proofs.Total.Glue
 import proofs.Sound.Analysis.RegsKeep
+import proofs.Sound.Analysis.HeldPokeRet
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -257,16 +258,21 @@ theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell →
     exact ⟨e.flags, by simp [flagsOf, he]⟩)
   obtain ⟨cole, h4⟩ := coleUpdate_ret (hX.core reg') (X.arms reg') (fun _ _ => false)
     (newSeeks L.code L'.code) j.cole (newSeeks_tidy (skaPokeB_codeTidy env hB hT hk'))
+  obtain ⟨held, h5⟩ := Held.pokeHeld_some (jet := jet hot j) (fold := fold) (frozen := frozen)
+    (fun r hr => by
+      obtain ⟨pr, dats, memo', rd, reg''⟩ := r
+      exact (poke_datFacts (jet := jet) (fold := fold) (frozen := frozen) (j := j) (hot := hot) hB hr).2.2)
+    hk' j.held
   obtain ⟨f₁, f₂, rfl⟩ := hf
   rw [show C f₁ f₂ = Noun.cell f₁ f₂ from rfl, scanArmX_cell]
   unfold scanX
-  simp only [hk', Option.bind_some, h1, h2, h4, Option.map_some]
+  simp only [hk', Option.bind_some, h1, h2, h4, h5, Option.map_some]
   exact ⟨_, rfl⟩
 
 /-- **What the scan arm keeps**, at any fuels: `InvB`, (CALLS-COVER), (CALLS-IN); the root bell has
 code; an old entry is kept whole; the bells keep tidy socks; the long state is that of `skaPokeB` with the flags
 written; the registrations are those of `skaPokeB` from the registrations of the state with `new` emptied, stored
-with `new` emptied again (the Hoon stores `root`, `core`, `batt`, `arms` only, 1988 to 1994). -/
+with `new` emptied again (the Hoon stores `root`, `core`, `batt`, `arms` only, 2169 to 2175). -/
 theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hcov : CallsCover L.code) (hcin : CallsIn L.code)

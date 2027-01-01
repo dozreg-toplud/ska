@@ -1,5 +1,6 @@
 import proofs.Sound.Interpreter.Interp
 import proofs.Model.Ska.Contract
+import proofs.Model.Ska.RtlBehind
 
 /-!
 # The contract between the compiler and the interpreter
@@ -28,6 +29,10 @@ of code the compiler returns is all that the interpreter needs.
   interpreter's `[%meaf a vals]` stands for `[%mean trap]` when `vals` is the
   split of a noun that fits `a` and has the `+mack` of `trap`; `[%meac n]`
   stands for `[%mean trap]` when the trap computes `n`.  `ToneRel` lifts it to tones.
+* `RetsOf`: the shape each bell returns its product in, as `rets.cache` has it, a partial map.  Code
+  that calls `a` with `%cal` or `%caf` was compiled against the entry of `a`, and `+eval-blob` reads the
+  entry in the state after the call (`Oracle.rets`): the contract asks that the table the code was
+  compiled against is in every state of the run, as it asks of the needs.
 * `OracleFwdAt`, `OracleBwd`, `OracleSteps`: an oracle answers calls as
   `+mink` runs them, in the two directions, and its answers keep an invariant;
   the forward one answers the calls by subject `k` fuel ahead (`OracleFwd` at
@@ -60,6 +65,27 @@ theorem Needs.le_refl (N : Needs) : N ≤ N := fun _ _ _ h => h
 
 theorem Needs.le_trans {N N' N'' : Needs} (h : N ≤ N') (h' : N' ≤ N'') : N ≤ N'' :=
   fun b m x hx => h' b m x (h b m x hx)
+
+/-- The shape each bell returns its product in, as `rets.cache` has it (`get`): `none` for a bell without an
+entry, `some Rets.one` for `~` (one register; a hot bell has it). -/
+abbrev RetsOf := Bell → Option Rets
+
+/-- `P'` has every entry of `P`. -/
+def RetsOf.le (P P' : RetsOf) : Prop := ∀ b x, P b = some x → P' b = some x
+
+instance : LE RetsOf := ⟨RetsOf.le⟩
+
+theorem RetsOf.le_refl (P : RetsOf) : P ≤ P := fun _ _ h => h
+
+theorem RetsOf.le_trans {P P' P'' : RetsOf} (h : P ≤ P') (h' : P' ≤ P'') : P ≤ P'' :=
+  fun b x hx => h' b x (h b x hx)
+
+/-- The table as `+eval-blob` reads it, `(~(gut by rets.cache) a ~)`. -/
+def RetsOf.gut (P : RetsOf) : Shapes := fun a => (P a).getD Rets.one
+
+theorem RetsOf.gut_le {P P' : RetsOf} (h : P ≤ P') {a : Bell} {x : Rets} (ha : P a = some x) :
+    P'.gut a = P.gut a := by
+  simp [RetsOf.gut, ha, h a x ha]
 
 /-- The argument values of a call of `b` on the subject `s`: the subject
 itself for a call by subject (`mono`), else its split by the callee's need.
@@ -254,6 +280,28 @@ structure OracleSteps (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) : 
   nok : ∀ st u f gul ton st', Inv st → O.nok st u f gul = some (ton, st') →
     Inv st' ∧ ν st ≤ ν st'
 
+/-- **The shapes of `O` behind a call are those of the table `P`**: behind a call by arguments that `O`
+answered from a state where `Inv` holds, the state it left has `P`'s shape for the bell, where `P` has one.
+This is all that `+eval-blob` reads of `rets.cache`: the entry of the callee, in the state after the call.
+
+Nothing is asked at other states and other bells, and neither inclusion of the two tables holds: the table a
+function is compiled against has shapes for bells that are compiled later or never (the compiler's state has no
+entry for them yet), and the state gets entries for bells that the table of an earlier poke does not have. -/
+def OracleRets (Inv : σ → Prop) (O : Oracle σ) (P : RetsOf) : Prop :=
+  ∀ st b vals t gul ton st', Inv st → O.call st b false vals t gul = some (ton, st') →
+    ∀ ret, P b = some ret → O.rets st' b = some ret
+
+theorem OracleRets.weaken {Inv Inv' : σ → Prop} {O : Oracle σ} {P P' : RetsOf} (h : OracleRets Inv O P)
+    (hI : ∀ x, Inv' x → Inv x) (hP : P' ≤ P) : OracleRets Inv' O P' :=
+  fun st b vals t gul ton st' hst hc ret hr => h st b vals t gul ton st' (hI _ hst) hc ret (hP b ret hr)
+
+/-- What the code reads behind a call of `a` that has an entry in `P`: the shape of `P`. -/
+theorem OracleRets.gut {Inv : σ → Prop} {O : Oracle σ} {P : RetsOf} (h : OracleRets Inv O P) {st st' : σ}
+    {b : Bell} {vals : List Noun} {t : Trace} {gul : Noun} {ton : Tone} (hst : Inv st)
+    (hc : O.call st b false vals t gul = some (ton, st')) {ret : Rets} (hr : P b = some ret) :
+    (O.rets st' b).getD Rets.one = P.gut b := by
+  simp [RetsOf.gut, hr, h st b vals t gul ton st' hst hc ret hr]
+
 /-- **`O` answers, as `+mink` does, the calls by subject `k` fuel ahead**: every call of n-ary code (`m = false`) that `+mink` runs with less than
 `n` fuel, and every call by subject (`m = true`) and every indirect call that it runs with less than
 `n + k`, from states where `Inv` holds.  A call of `b` stands for a run of `b`'s formula on a subject
@@ -262,7 +310,7 @@ that fits `b` and whose split the argument values are; the trace passed stands f
 
 **The bare disjunct of `nok`**: an indirect call of a formula under `%bare` is answered
 below `n + 1` at every slack.  Such a call is handed to `+mink` by `+eval-top` whatever the fuel,
-and a bell whose formula is under `%bare` at its root has the code `%nok x b.fol` (`fol-loop`, Hoon 2754 to
+and a bell whose formula is under `%bare` at its root has the code `%nok x b.fol` (`fol-loop`, Hoon 2942 to
 2761), which asks the oracle at the fuel of the whole run: without the disjunct the forward contract of such a
 bell by subject (slack `0`) is false.  At a slack `1 ≤ k` the disjunct adds nothing. -/
 structure OracleFwdAt (lib : Lib) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n k : Nat) :
@@ -310,37 +358,39 @@ section
 variable {Map : Type → Type} [HoonMap Map]
 
 /-- **The forward half of the contract** of the code `c` on the subject `s` and the formula `f`,
-entered with the argument values `args`, **the calls by subject `k` fuel ahead**.  `N` is what the
-code was compiled against: the needs of its callees.
+entered with the argument values `args`, **the calls by subject `k` fuel ahead**.  `N` and `P` are what
+the code was compiled against: the needs of its callees and the shapes they return their products in.
 
 For every oracle that answers the n-ary calls below `n` and the calls by subject and the indirect
-calls below `n + k` as `+mink` does (`OracleFwdAt`), and from every state where its invariant holds
-and the needs include `N`: if `+mink` returns `r` on `[s f]` with `n` fuel from the trace `tm`, then
+calls below `n + k` as `+mink` does (`OracleFwdAt`), whose states behind a call have the shapes of `P`
+(`OracleRets`), and from every state where its invariant holds and the needs include `N`: if `+mink` returns `r` on `[s f]` with `n` fuel from the trace `tm`, then
 the code, entered with a trace `ti` that stands for `tm`, returns a tone that stands for `r`.  The
 slack is `0` for code by subject and every class (`ContractFwd`); it is `1` for n-ary code, whose
 fall (`+coerce-soft`, a pessimized straight on a subject that fails a try) conses the subject back
 and calls THE BELL ITSELF by subject with no Nock step in between. -/
-def ContractFwdAt (lib : Lib) (N : Needs) (k : Nat) (s f : Noun) (args : List Noun) (c : Straight Map) :
-    Prop :=
+def ContractFwdAt (lib : Lib) (N : Needs) (P : RetsOf) (k : Nat) (s f : Noun) (args : List Noun)
+    (c : Straight Map) : Prop :=
   ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) (gul : Noun)
     (ti tm : Trace) (r : Tone),
-    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwdAt lib Inv ν O n k →
+    (∀ st, Inv st → N ≤ ν st) → OracleRets Inv O P →
+    OracleSteps Inv ν O → OracleFwdAt lib Inv ν O n k →
     minkF lib gul n tm s f = some r →
     ∀ st, Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
     ∃ ton st', execEntry lib O st c args ti gul = some (ton, st') ∧ ToneRel lib (ν st') ton r
 
 /-- The forward half of the contract: `ContractFwdAt` at slack `0` (the oracle answers the calls
 below `n`, `OracleFwd`). -/
-abbrev ContractFwd (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Straight Map) :
-    Prop :=
-  ContractFwdAt lib N 0 s f args c
+abbrev ContractFwd (lib : Lib) (N : Needs) (P : RetsOf) (s f : Noun) (args : List Noun)
+    (c : Straight Map) : Prop :=
+  ContractFwdAt lib N P 0 s f args c
 
 /-- The backward half: for every oracle whose answers `+mink` returns, what
 the code returns, `+mink` returns. -/
-def ContractBwd (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Straight Map) :
-    Prop :=
+def ContractBwd (lib : Lib) (N : Needs) (P : RetsOf) (s f : Noun) (args : List Noun)
+    (c : Straight Map) : Prop :=
   ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun) (ti tm : Trace),
-    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
+    (∀ st, Inv st → N ≤ ν st) → OracleRets Inv O P →
+    OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ st ton st', Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
     execEntry lib O st c args ti gul = some (ton, st') →
     ∃ r, Mink lib gul tm s f r ∧ ToneRel lib (ν st') ton r
@@ -349,10 +399,10 @@ def ContractBwd (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Str
 halves, on every subject that fits the bell, with the subject whole as the argument of a function by subject, else
 split by the code's need; the forward half with the calls by subject `k` fuel ahead.  `BellContractAt` (what `Sound` asks)
 is the instance at `slackOf mono`. -/
-def SlackContract (lib : Lib) (N : Needs) (k : Nat) (b : Bell) (mono : Bool) (c : Straight Map) :
-    Prop :=
+def SlackContract (lib : Lib) (N : Needs) (P : RetsOf) (k : Nat) (b : Bell) (mono : Bool)
+    (c : Straight Map) : Prop :=
   ∀ s, Fits b.less s → ∀ args, (if mono then some [s] else split c.need s) = some args →
-    ContractFwdAt lib N k s b.fol args c ∧ ContractBwd lib N s b.fol args c
+    ContractFwdAt lib N P k s b.fol args c ∧ ContractBwd lib N P s b.fol args c
 
 /-- The slack of a bell's code: one fuel for n-ary code (its fall calls the bell by subject), none
 for code by subject. -/
@@ -360,8 +410,9 @@ def slackOf (mono : Bool) : Nat := if mono then 0 else 1
 
 /-- **The bell contract with the fall**: `SlackContract` at `slackOf mono`.  What `Sound`
 asks of the code the compiler answers `%dire` with. -/
-abbrev BellContractAt (lib : Lib) (N : Needs) (b : Bell) (mono : Bool) (c : Straight Map) : Prop :=
-  SlackContract lib N (slackOf mono) b mono c
+abbrev BellContractAt (lib : Lib) (N : Needs) (P : RetsOf) (b : Bell) (mono : Bool)
+    (c : Straight Map) : Prop :=
+  SlackContract lib N P (slackOf mono) b mono c
 
 variable {σ : Type}
 
@@ -390,26 +441,42 @@ theorem needOf_of_poke {poke : σ → Ovum → Option (Prod Map × σ)} {st st' 
 
 /-- The compiler keeps the invariant `InvC`: a poke from a state where it
 holds leads to one where it holds, and the needs it answers with only grow
-(what is compiled holds). -/
-structure PokeSteps (poke : σ → Ovum → Option (Prod Map × σ)) (InvC : σ → Prop) : Prop where
+(what is compiled holds), and so do the shapes.  There are two tables of shapes.  `rets` reads `rets.cache` of
+a state: a `%dire` or `%full` poke keeps every entry (`direR`, `fullR`), and a `%dire` by arguments that
+answered leaves an entry for its bell (`direK`).  `tab` is the table that code is compiled against: the shape of
+every bell that has code in the state, also of one that `rets.cache` has no entry for yet.  It only grows over
+a `%dire` and a `%full` poke (`direT`, `fullT`), and an entry of `rets.cache` is the entry of `tab` (`agr`). -/
+structure PokeSteps (poke : σ → Ovum → Option (Prod Map × σ)) (rets tab : σ → RetsOf) (InvC : σ → Prop) :
+    Prop where
   dire : ∀ st b m p st', InvC st → poke st (Ovum.dire b m) = some (p, st') →
     InvC st' ∧ needOf poke st ≤ needOf poke st'
   full : ∀ st s f p st', InvC st → poke st (Ovum.full s f) = some (p, st') →
     InvC st' ∧ needOf poke st ≤ needOf poke st'
+  direR : ∀ st b m p st', InvC st → poke st (Ovum.dire b m) = some (p, st') →
+    RetsOf.le (rets st) (rets st')
+  fullR : ∀ st s f p st', InvC st → poke st (Ovum.full s f) = some (p, st') →
+    RetsOf.le (rets st) (rets st')
+  direT : ∀ st b m p st', InvC st → poke st (Ovum.dire b m) = some (p, st') →
+    RetsOf.le (tab st) (tab st')
+  fullT : ∀ st s f p st', InvC st → poke st (Ovum.full s f) = some (p, st') →
+    RetsOf.le (tab st) (tab st')
+  agr : ∀ st, InvC st → ∀ b x y, rets st b = some x → tab st b = some y → x = y
+  direK : ∀ st b p st', InvC st → poke st (Ovum.dire b false) = some (p, st') → ∃ x, rets st' b = some x
 
 /-- **The contract.**  From a state where `InvC` holds, the compiler answers
 `%dire` with code that satisfies the contract of its bell against the needs
-of the state it leaves, and `%full s f` with code of one argument, the whole
+and the table of shapes `tab` of the state it leaves, and `%full s f` with code of one argument, the whole
 subject, that satisfies the contract on `s` and `f`.  The `%dire` contract is
 `BellContractAt`: n-ary code may call its bell by subject at the
 fuel of the whole run (the fall of `+coerce-soft`). -/
-structure Sound (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (InvC : σ → Prop) :
-    Prop extends PokeSteps poke InvC where
+structure Sound (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets tab : σ → RetsOf)
+    (InvC : σ → Prop) : Prop extends PokeSteps poke rets tab InvC where
   dire_code : ∀ st b m p st', InvC st → poke st (Ovum.dire b m) = some (p, st') →
-    ∃ b' c new, p = Prod.ir b' c new ∧ BellContractAt lib (needOf poke st') b m c
+    ∃ b' c new, p = Prod.ir b' c new ∧ BellContractAt lib (needOf poke st') (tab st') b m c
   full_code : ∀ st s f p st', InvC st → poke st (Ovum.full s f) = some (p, st') →
     ∃ b c new, p = Prod.ir b c new ∧ c.nargs = 1 ∧ c.need = NeedOrd.this ∧
-      ContractFwd lib (needOf poke st') s f [s] c ∧ ContractBwd lib (needOf poke st') s f [s] c
+      ContractFwd lib (needOf poke st') (tab st') s f [s] c ∧
+      ContractBwd lib (needOf poke st') (tab st') s f [s] c
 
 /-- `%full` returns on every subject and every formula that is a cell, from
 states where `InvC` holds: the model's `Halts`. -/

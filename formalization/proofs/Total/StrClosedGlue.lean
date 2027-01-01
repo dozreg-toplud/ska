@@ -232,8 +232,8 @@ theorem inlinedM_ok {code : M Bell (VarEntry M)} (hcov : CallsCover code) {T : D
 
 /-- **`member` at `%done` gives a straight with `Q`**, at the nomm the table gives the bell. -/
 def MemQ (T : Drv.Tab) (Q : Bell → Straight TM → Prop) : Prop :=
-  ∀ (env : CallEnv) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd) (top : NeedOrd)
-    (out : MemOut TM), T.inl b = some nm → memberDone env (sndOf T.code) b nm keep was prev top = some out →
+  ∀ {hel fre : Cape} (env : CallEnv) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd) (top : NeedOrd)
+    (out : MemOut TM), T.inl b = some nm → memberDone env (sndOf T.code) b nm hel fre keep was prev top = some out →
     Q b out.str
 
 section
@@ -242,9 +242,7 @@ variable {T : Drv.Tab} {Q : Bell → Straight TM → Prop}
 theorem doneMember_bq (hQ : MemQ T Q) {scc : List Bell} {keep : Bool} {b : Bell} {ml : Drv.Tbl NeedOrd}
     {c : Drv.Cache} {r : MemOut TM × Drv.Tbl NeedOrd × Drv.Cache} (h : Drv.doneMember T scc keep b ml c = some r) :
     r.2.2.nary = c.nary ∧ Q b r.1.str := by
-  unfold Drv.doneMember at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨nm, hnm, o, ho, rfl⟩ := h
+  obtain ⟨nm, mi, o, hnm, -, ho, rfl⟩ := Drv.doneMember_some.mp h
   exact ⟨rfl, hQ _ _ _ _ _ _ _ _ hnm ho⟩
 
 theorem finalOne_bq (hQ : MemQ T Q) {scc : List Bell} {keep : Bool} (x : Drv.FinSt) (b : Bell) (x' : Drv.FinSt)
@@ -301,7 +299,7 @@ theorem compileScc_bq (hQ : MemQ T Q) {fuel : Nat} {scc order : List Bell} {c : 
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : m.2.1.nary = c.nary :=
         Drv.foldlM_inv (Drv.mayOne T scc) (fun y => y.2.1.nary = c.nary)
-          (fun s a s' hs hh => (mayOne_nary hh).trans hs) order ([], c, log) m rfl hm
+          (fun s a s' hs hh => (mayOne_nary hh).trans hs) (order ++ order) ([], c, log) m rfl hm
       have h2 : x.2.1.nary = m.2.1.nary := sweepLoop_nary fuel _ ([], m.2.1, m.2.2) x hx
       exact final_bq hQ (by rw [h2, h1]; exact hc) hf
 
@@ -367,7 +365,7 @@ end
 theorem memQ_tabX {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {inl : M Bell Nomm}
     {sc : Bell → List Bell} (hcov : CallsCover L.code) (hinl : InlInv L j inl) (hT : SccT L.code sc) :
     MemQ (tabX sccFuelX L j sccs scc inl) (fun k s => BL.BellsB (fun a => CReach L.code k a) s.blocks) := by
-  intro env b nm keep was prev top out hnm ho
+  intro hel fre env b nm keep was prev top out hnm ho
   have hnm' : (Treap.get inl b).or ((tabX0 sccFuelX L j sccs scc).inl b) = some nm := hnm
   have hok : BL.nommOK (fun a => CReach L.code b a) nm := by
     cases hg : Treap.get inl b with
@@ -403,8 +401,7 @@ theorem unaryArmX_bells {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)
     BL.BellsB (fun a => CReach L.code func a) u.1.1.blocks ∧
       (∀ k s, Treap.get u.2.nary k = some s → BL.BellsB (fun a => CReach L.code k a) s.blocks) ∧
       u.2.mono = c.mono := by
-  unfold unaryArmX at hu
-  obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+  obtain ⟨rt, w, rs, -, hw, -, rfl⟩ := unaryArmX_some.mp hu
   unfold unaryRunX at hw
   obtain ⟨a, b⟩ := demandRun_bq (Q' := fun s => BL.BellsB (fun a => CReach L.code func a) s.blocks)
     (memQ_tabX hcov hinl hT) (unaryQ_tabX hcov func) (naryQ_tap hq) hw
@@ -420,11 +417,14 @@ theorem sccArmX_bells {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)} 
     (∀ k s, Treap.get u.1 k = some s → BL.BellsB (fun a => CReach L.code k a) s.blocks) ∧
       (∀ k s, Treap.get u.2.nary k = some s → BL.BellsB (fun a => CReach L.code k a) s.blocks) ∧
       u.2.mono = c.mono := by
-  unfold sccArmX at hu
-  split at hu
-  · cases hu
+  cases htk : (tapKeys scc).head? with
+  | none =>
+    unfold sccArmX at hu
+    simp only [htk, Option.some.injEq] at hu
+    subst hu
     exact ⟨fun k s hk => by simp [Treap.get_empty] at hk, hq, rfl⟩
-  · obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+  | some func =>
+    obtain ⟨rt, w, rs, -, hw, -, rfl⟩ := (sccArmX_some htk).mp hu
     unfold sccRunX at hw
     have b := demandScc_bq (memQ_tabX hcov hinl hT) (naryQ_tap hq) hw
     exact ⟨fun k s hk => b k s (readMembers_get hk), writeBack_q hq b, rfl⟩

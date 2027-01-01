@@ -319,14 +319,18 @@ def switchChains [MapKeys Map] (fuel : Nat) (bl : Map Blob) : Option (Map Blob) 
   switchWalk bl (revCfg bl topo) fuel topo bl [] (nexOf bl)
 
 /-- **The preservation statement of `+switch-chains`**, for the pass
-as a function on blocks: `Keeps` on blocks with `DInv`. -/
+as a function on blocks: `Keeps` on blocks with `DInv` that are well-formed as to products in parts (`RetsWf`
+against some table of shapes: a plain chain drops `%imm` ops and appends the ops of its root, which is sound
+only where no `%rtl` stands apart from its call). -/
 def SwitchKeeps (switch : Map Blob → Option (Map Blob)) : Prop :=
-  ∀ (c : Straight Map) bl', DInv c.blocks → switch c.blocks = some bl' → Keeps c (withBlocks c bl')
+  ∀ (c : Straight Map) bl' (R : Shapes) (s : Rets), DInv c.blocks → RetsWf R s c.blocks →
+    switch c.blocks = some bl' → Keeps c (withBlocks c bl')
 
 /-- `SwitchKeeps` in the form of the field `switch` of `DriverHyp`. -/
 theorem switch_field {switch : Map Blob → Option (Map Blob)} (h : SwitchKeeps switch) :
-    ∀ (bl : Map Blob) bl', DInv bl → switch bl = some bl' → KeepsB bl bl' :=
-  fun bl bl' hb hs c hc => by subst hc; exact h c bl' hb hs
+    ∀ (bl : Map Blob) bl' (R : Shapes) (s : Rets), DInv bl → RetsWf R s bl → switch bl = some bl' →
+      KeepsB bl bl' :=
+  fun bl bl' R s hb hw hs c hc => by subst hc; exact h c bl' R s hb hw hs
 
 /-- The statement for the model (proved: `switchKeepsM` in
 `OptSwitchWalkAll.lean`). -/

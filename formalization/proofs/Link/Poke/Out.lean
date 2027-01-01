@@ -11,7 +11,7 @@ noun of the new state written as the Nock builds it:
 
 * **`fastPokeN_some`**: where `Total.fastPokeN` returns, the roll returned registrations `reg'`, and the value is
   that of the branch taken (no reset: the registrations written into `jets`; reset: `coleUpdate` over the bells of
-  the code table returned `cole`, and the four caches are emptied iff `call.cole` changed);
+  the code table returned `cole`, and the five caches are emptied iff `call.cole` changed);
 * `lrestNoun`: the nouns of `long-ska` and of the state by their parts (all by
   `rfl`: the four fields `root core batt arms` of `Regs.toNoun` are the four of `jetsNoun` at `XN.fresh reg`);
 * `cole_test`, `cacheNoun_drop`: the test `!=(cole call.cole..)` of the Hoon on nouns is the
@@ -68,11 +68,12 @@ theorem fastPokeN_some {st : SX} {rs : Bool} {p : Noun}
 
 /-! ## The nouns by their parts -/
 
-/-- `long-ska` past `jets`: `[memo code calls vars seek]`. -/
-noncomputable def lrestNoun (L : LongB FinMap) : Noun :=
+/-- `long-ska` past `jets`: `[memo code calls vars held seek]` (`held` is a field of the model's `JX`). -/
+noncomputable def lrestNoun (L : LongB FinMap) (j : JX FinMap Regs) : Noun :=
   C (memoNoun L.memo) (C (codeNoun L.code)
     (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
-      (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code))))
+      (C (FinMap.toNoun FinMap.setNoun L.vars)
+        (C (FinMap.toNoun heldNoun j.held) (FinMap.toNoun (fun e => e.seek.toNoun) L.code)))))
 
 /-! ## The test of the caches -/
 
@@ -87,9 +88,9 @@ theorem cole_test (c c' : FinMap Bell Ring) :
     have e : c = c' := tap_eq_ext h
     rw [e]
 
-/-- **The noun of the cache with `nary`, `mono`, `inl`, `sure` emptied.** -/
+/-- **The noun of the cache with `nary`, `mono`, `rets`, `inl`, `sure` emptied.** -/
 theorem cacheNoun_drop (c : PokeM.Cache FinMap RawStGenCheck.TM (CRX FinMap)) :
-    cacheNoun (dropCache c) = C (A 0) (C (A 0) (C (FinMap.toNoun FinMap.setNoun c.sccs) (C (A 0) (A 0)))) := by
+    cacheNoun (dropCache c) = C (A 0) (C (A 0) (C (FinMap.toNoun FinMap.setNoun c.sccs) (C (A 0) (C (A 0) (A 0))))) := by
   have e : ∀ {κ ν : Type} [TKey κ] (f : ν → Noun), FinMap.toNoun f (Treap.empty : FinMap κ ν) = A 0 :=
     fun f => toNoun_of_none (fun _ => rfl)
   simp only [cacheNoun, dropCache, e]

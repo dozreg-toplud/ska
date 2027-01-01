@@ -1,4 +1,6 @@
 import proofs.Total.FinPes
+import proofs.Total.ShapeNorm
+import proofs.Total.HeldOut
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -30,14 +32,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 
 /-! ## Normal shapes and needs -/
-
-/-- A strictly normal shape: no `%lax`, no cell and no `%both` of two `%none` (`NormO` of `LaxOrd.lean` allows a
-`%lax` and a `%both` of two `%none`). -/
-def SNormO : NeedOrd → Prop
-  | NeedOrd.pair p q => ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) ∧ SNormO p ∧ SNormO q
-  | NeedOrd.both p q => ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) ∧ SNormO p ∧ SNormO q
-  | NeedOrd.lax _ _ => False
-  | _ => True
 
 /-- A strictly normal need. -/
 def SNormN : Need → Prop
@@ -98,8 +92,8 @@ theorem pesW_norm : ∀ (np : NeedOrd) (ned : Need), PesW np ned → SNormO np
     cases ned with
     | none => exact ⟨h.1, pesW_norm p _ h.2.1, pesW_norm q _ h.2.2⟩
     | pair a b => exact ⟨h.1, pesW_norm p _ h.2.1, pesW_norm q _ h.2.2⟩
-    | this r => exact h.2.elim
-    | both r a b => exact h.2.elim
+    | this r => exact ⟨h.1, pesW_norm p _ h.2.1.1, pesW_norm q _ h.2.1.2⟩
+    | both r a b => exact ⟨h.1, pesW_norm p _ h.2.1.1, pesW_norm q _ h.2.1.2⟩
     | lax gg r a b => exact h.2.elim
   | NeedOrd.both p q, ned, h => by
     simp only [PesW] at h
@@ -111,193 +105,192 @@ theorem pesW_norm : ∀ (np : NeedOrd) (ned : Need), PesW np ned → SNormO np
     | both r a b => exact ⟨h.1, pesW_norm p _ h.2.1, pesW_norm q _ h.2.2⟩
     | lax gg r a b => exact h.2.elim
 
+/-! ## `+full-ord`, `+held-out` -/
+
+/-- `+held-out` of a shape that can be consed back can be consed back. -/
+theorem heldOut_full : ∀ (s : NeedOrd) (f : Cape) (m : NeedOrd), heldOut s f = some m → FullO s = true →
+    FullO m = true := by
+  intro s
+  induction s with
+  | none => intro f m _ hf; simp [FullO] at hf
+  | lax a b _ _ => intro f m _ hf; simp [FullO] at hf
+  | this => intro f m h _; cases f <;> simp only [heldOut, Option.some.injEq] at h <;> subst h <;> rfl
+  | pair p q ihp ihq =>
+    intro f m h hf
+    cases f with
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; exact hf
+    | no => rw [heldOut_atom _ rfl] at h; cases h; exact hf
+    | cell fh ft =>
+      simp only [heldOut, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, b, hb, rfl⟩ := h
+      exact fullO_pair.2 ⟨ihp _ _ ha (fullO_pair.1 hf).1, ihq _ _ hb (fullO_pair.1 hf).2⟩
+  | both p q _ _ =>
+    intro f m h _
+    cases f with
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; rfl
+    | no => rw [heldOut_atom _ rfl] at h; cases h; rfl
+    | cell fh ft =>
+      simp only [heldOut, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, _, a', ha', b, _, b', hb', rfl⟩ := h
+      exact fullO_pair.2 ⟨fullOrd_full _ _ _ ha', fullOrd_full _ _ _ hb'⟩
+
+/-- **(PES-W) of what `+full-ord` returns**: the shape that `+full-ord` makes of an accepted shape is
+accepted against the same need. -/
+theorem pesW_fullOrd : ∀ (a : NeedOrd) (f : Cape) (r : NeedOrd) (x : Need), fullOrd a f = some r → PesW a x →
+    PesW r x := by
+  intro a
+  induction a with
+  | none => intro f r x h _; simp only [fullOrd, Option.some.injEq] at h; subst h; simp only [PesW]
+  | this => intro f r x h _; simp only [fullOrd, Option.some.injEq] at h; subst h; simp only [PesW]
+  | lax a b _ _ => intro f r x h; simp [fullOrd] at h
+  | both p q _ _ => intro f r x h hw; simp only [fullOrd, Option.some.injEq] at h; subst h; exact hw
+  | pair p q ihp ihq =>
+    intro f r x h hw
+    have atom : PesW (NeedOrd.both p q) x := by
+      simp only [PesW] at hw ⊢
+      cases x with
+      | none => exact ⟨hw.1, hw.2⟩
+      | pair u v => exact ⟨hw.1, hw.2⟩
+      | this w => exact ⟨hw.1, hw.2.1⟩
+      | both w u v => exact ⟨hw.1, hw.2.1⟩
+      | lax gg w u v => exact hw.2.elim
+    cases f with
+    | yes => simp only [fullOrd, Option.some.injEq] at h; subst h; exact atom
+    | no => simp only [fullOrd, Option.some.injEq] at h; subst h; exact atom
+    | cell fh ft =>
+      simp only [fullOrd, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, b, hb, rfl⟩ := h
+      have hfu : FullO (NeedOrd.pair a b) = true := fullO_pair.2 ⟨fullOrd_full _ _ _ ha, fullOrd_full _ _ _ hb⟩
+      simp only [PesW] at hw ⊢
+      refine ⟨fun c => fullOrd_ne_none ha c.1, ?_⟩
+      cases x with
+      | none => exact ⟨ihp _ _ _ ha hw.2.1, ihq _ _ _ hb hw.2.2⟩
+      | pair u v => exact ⟨ihp _ _ _ ha hw.2.1, ihq _ _ _ hb hw.2.2⟩
+      | this w => exact ⟨⟨ihp _ _ _ ha hw.2.1.1, ihq _ _ _ hb hw.2.1.2⟩, hfu⟩
+      | both w u v => exact ⟨⟨ihp _ _ _ ha hw.2.1.1, ihq _ _ _ hb hw.2.1.2⟩, hfu⟩
+      | lax gg w u v => exact hw.2.elim
+
+/-- **(PES-W) of what `+held-out` returns**: where the function is called with a cell of parts alone, a noun
+that the shape wanted whole and in parts comes in all of its parts, and a whole register of the code is met by
+the conses of `+coerce-soft`. -/
+theorem pesW_heldOut : ∀ (k : NeedOrd) (f : Cape) (m : NeedOrd) (ned : Need), heldOut k f = some m →
+    PesW k ned → PesW m ned := by
+  intro k
+  induction k with
+  | none => intro f m ned h hw; cases f <;> simp only [heldOut, Option.some.injEq] at h <;> subst h <;> exact hw
+  | this => intro f m ned h hw; cases f <;> simp only [heldOut, Option.some.injEq] at h <;> subst h <;> exact hw
+  | lax a b _ _ => intro f m ned h hw; simp only [PesW] at hw
+  | pair p q ihp ihq =>
+    intro f m ned h hw
+    cases f with
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; exact hw
+    | no => rw [heldOut_atom _ rfl] at h; cases h; exact hw
+    | cell fh ft =>
+      simp only [heldOut, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, b, hb, rfl⟩ := h
+      simp only [PesW] at hw ⊢
+      refine ⟨fun c => hw.1 ⟨heldOut_none (c.1 ▸ ha), heldOut_none (c.2 ▸ hb)⟩, ?_⟩
+      cases ned with
+      | none => exact ⟨ihp _ _ _ ha hw.2.1, ihq _ _ _ hb hw.2.2⟩
+      | pair u v => exact ⟨ihp _ _ _ ha hw.2.1, ihq _ _ _ hb hw.2.2⟩
+      | this w =>
+        exact ⟨⟨ihp _ _ _ ha hw.2.1.1, ihq _ _ _ hb hw.2.1.2⟩,
+          fullO_pair.2 ⟨heldOut_full _ _ _ ha (fullO_pair.1 hw.2.2).1, heldOut_full _ _ _ hb (fullO_pair.1 hw.2.2).2⟩⟩
+      | both w u v =>
+        exact ⟨⟨ihp _ _ _ ha hw.2.1.1, ihq _ _ _ hb hw.2.1.2⟩,
+          fullO_pair.2 ⟨heldOut_full _ _ _ ha (fullO_pair.1 hw.2.2).1, heldOut_full _ _ _ hb (fullO_pair.1 hw.2.2).2⟩⟩
+      | lax gg w u v => exact hw.2.elim
+  | both p q ihp ihq =>
+    intro f m ned h hw
+    cases f with
+    | yes => rw [heldOut_atom _ rfl] at h; cases h; exact hw
+    | no => rw [heldOut_atom _ rfl] at h; cases h; exact hw
+    | cell fh ft =>
+      simp only [heldOut, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨a, ha, a', ha', b, hb, b', hb', rfl⟩ := h
+      have hfu : FullO (NeedOrd.pair a' b') = true :=
+        fullO_pair.2 ⟨fullOrd_full _ _ _ ha', fullOrd_full _ _ _ hb'⟩
+      simp only [PesW] at hw ⊢
+      refine ⟨fun c => fullOrd_ne_none ha' c.1, ?_⟩
+      cases ned with
+      | none => exact ⟨pesW_fullOrd _ _ _ _ ha' (ihp _ _ _ ha hw.2.1), pesW_fullOrd _ _ _ _ hb' (ihq _ _ _ hb hw.2.2)⟩
+      | pair u v =>
+        exact ⟨pesW_fullOrd _ _ _ _ ha' (ihp _ _ _ ha hw.2.1), pesW_fullOrd _ _ _ _ hb' (ihq _ _ _ hb hw.2.2)⟩
+      | this w =>
+        exact ⟨⟨pesW_fullOrd _ _ _ _ ha' (ihp _ _ _ ha hw.2.1), pesW_fullOrd _ _ _ _ hb' (ihq _ _ _ hb hw.2.2)⟩,
+          hfu⟩
+      | both w u v =>
+        exact ⟨⟨pesW_fullOrd _ _ _ _ ha' (ihp _ _ _ ha hw.2.1), pesW_fullOrd _ _ _ _ hb' (ihq _ _ _ hb hw.2.2)⟩,
+          hfu⟩
+      | lax gg w u v => exact hw.2.elim
+
 /-! ## `msgNone`, `msgOne` -/
-
-theorem msgCap_cases (res : NeedOrd) : msgCap res = NeedOrd.this ∨ msgCap res = res := by
-  unfold msgCap
-  split
-  · exact Or.inl rfl
-  · exact Or.inr rfl
-
-theorem consOrd_none {a b : NeedOrd} (h : consOrd a b = NeedOrd.none) : a = NeedOrd.none ∧ b = NeedOrd.none := by
-  unfold consOrd at h
-  split at h
-  · assumption
-  · cases h
-
-theorem consOrd_pair {a b : NeedOrd} (h : ¬ (a = NeedOrd.none ∧ b = NeedOrd.none)) :
-    consOrd a b = NeedOrd.pair a b := by
-  unfold consOrd
-  rw [ite_eq_right h]
-
-/-- `msgNone` of a normal shape is `%none` only at `%none`. -/
-theorem msgNone_none : ∀ (d : NeedOrd) (less : Cape), SNormO d → msgNone d less = NeedOrd.none → d = NeedOrd.none
-  | NeedOrd.none, _, _, _ => rfl
-  | NeedOrd.this, _, _, h => by simp [msgNone] at h
-  | NeedOrd.lax _ _, _, hd, _ => by simp only [SNormO] at hd
-  | NeedOrd.pair p q, less, hd, h => by
-    simp only [SNormO] at hd
-    cases less with
-    | cell lh lt =>
-      simp only [msgNone] at h
-      rcases msgCap_cases (consOrd (msgNone p lh) (msgNone q lt)) with c | c
-      · rw [c] at h; cases h
-      · rw [c] at h
-        obtain ⟨c1, c2⟩ := consOrd_none h
-        exact absurd ⟨msgNone_none p lh hd.2.1 c1, msgNone_none q lt hd.2.2 c2⟩ hd.1
-    | no => simp [msgNone] at h
-    | yes => simp [msgNone] at h
-  | NeedOrd.both p q, less, hd, h => by
-    cases less with
-    | cell lh lt =>
-      simp only [msgNone] at h
-      rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with c | c <;> (rw [c] at h; cases h)
-    | no => simp [msgNone] at h
-    | yes => simp [msgNone] at h
-
-/-- `msgNone` of a normal shape is normal. -/
-theorem msgNone_norm : ∀ (d : NeedOrd) (less : Cape), SNormO d → SNormO (msgNone d less)
-  | NeedOrd.none, _, _ => trivial
-  | NeedOrd.this, _, _ => trivial
-  | NeedOrd.lax _ _, _, hd => by simp only [SNormO] at hd
-  | NeedOrd.pair p q, less, hd => by
-    have hd' := hd
-    simp only [SNormO] at hd'
-    cases less with
-    | cell lh lt =>
-      simp only [msgNone]
-      rcases msgCap_cases (consOrd (msgNone p lh) (msgNone q lt)) with c | c
-      · rw [c]; trivial
-      · rw [c]
-        have hne : ¬ (msgNone p lh = NeedOrd.none ∧ msgNone q lt = NeedOrd.none) := fun e =>
-          hd'.1 ⟨msgNone_none p lh hd'.2.1 e.1, msgNone_none q lt hd'.2.2 e.2⟩
-        rw [consOrd_pair hne]
-        simp only [SNormO]
-        exact ⟨hne, msgNone_norm p lh hd'.2.1, msgNone_norm q lt hd'.2.2⟩
-    | no => simp only [msgNone]; trivial
-    | yes => simp only [msgNone]; trivial
-  | NeedOrd.both p q, less, hd => by
-    have hd' := hd
-    simp only [SNormO] at hd'
-    cases less with
-    | cell lh lt =>
-      simp only [msgNone]
-      rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with c | c
-      · rw [c]; trivial
-      · rw [c]
-        simp only [SNormO]
-        exact ⟨fun e => hd'.1 ⟨msgNone_none p lh hd'.2.1 e.1, msgNone_none q lt hd'.2.2 e.2⟩,
-          msgNone_norm p lh hd'.2.1, msgNone_norm q lt hd'.2.2⟩
-    | no => simp only [msgNone]; trivial
-    | yes => simp only [msgNone]; trivial
 
 /-- `msgNone` of the shape of a normal need is accepted against the need: a `%this` over a part, or the need's
 own cell. -/
-theorem msgNone_pesW : ∀ (ned : Need) (less : Cape), SNormN ned → PesW (msgNone (needToOrd ned) less) ned
+theorem msgNone_pesW : ∀ (ned : Need) (less : Lore), SNormN ned → PesW (msgNone (needToOrd ned) less) ned
   | Need.none, _, _ => rfl
   | Need.this _, _, _ => trivial
   | Need.lax _ _ _ _, _, hn => by simp only [SNormN] at hn
   | Need.pair h t, less, hn => by
     have hn' := hn
     simp only [SNormN] at hn'
-    cases less with
-    | cell lh lt =>
-      simp only [needToOrd, msgNone]
-      rcases msgCap_cases (consOrd (msgNone (needToOrd h) lh) (msgNone (needToOrd t) lt)) with c | c
+    simp only [needToOrd]
+    cases hf : less.flat with
+    | false =>
+      rw [msgNone_pair_split _ _ hf]
+      rcases msgCapL_cases less (consOrd (msgNone (needToOrd h) less.hed) (msgNone (needToOrd t) less.tel)) with c | c
       · rw [c]; trivial
       · rw [c]
-        have hne : ¬ (msgNone (needToOrd h) lh = NeedOrd.none ∧ msgNone (needToOrd t) lt = NeedOrd.none) :=
-          fun e => hn'.1 ⟨needToOrd_none (msgNone_none _ lh (snormO_of h hn'.2.1) e.1),
-            needToOrd_none (msgNone_none _ lt (snormO_of t hn'.2.2) e.2)⟩
+        have hne : ¬ (msgNone (needToOrd h) less.hed = NeedOrd.none ∧
+            msgNone (needToOrd t) less.tel = NeedOrd.none) :=
+          fun e => hn'.1 ⟨needToOrd_none (msgNone_none _ less.hed (snormO_of h hn'.2.1) e.1),
+            needToOrd_none (msgNone_none _ less.tel (snormO_of t hn'.2.2) e.2)⟩
         rw [consOrd_pair hne]
         simp only [PesW]
-        exact ⟨hne, msgNone_pesW h lh hn'.2.1, msgNone_pesW t lt hn'.2.2⟩
-    | no => simp only [needToOrd, msgNone]; trivial
-    | yes => simp only [needToOrd, msgNone]; trivial
+        exact ⟨hne, msgNone_pesW h less.hed hn'.2.1, msgNone_pesW t less.tel hn'.2.2⟩
+    | true => rw [msgNone_pair_flat _ _ hf]; trivial
   | Need.both r h t, less, hn => by
     have hn' := hn
     simp only [SNormN] at hn'
-    cases less with
-    | cell lh lt =>
-      simp only [needToOrd, msgNone]
-      rcases msgCap_cases (NeedOrd.both (msgNone (needToOrd h) lh) (msgNone (needToOrd t) lt)) with c | c
+    simp only [needToOrd]
+    cases hf : less.flat with
+    | false =>
+      rw [msgNone_both_split _ _ hf]
+      rcases msgCapL_cases less (NeedOrd.both (msgNone (needToOrd h) less.hed) (msgNone (needToOrd t) less.tel))
+        with c | c
       · rw [c]; trivial
       · rw [c]
         simp only [PesW]
-        exact ⟨fun e => hn'.1 ⟨needToOrd_none (msgNone_none _ lh (snormO_of h hn'.2.1) e.1),
-            needToOrd_none (msgNone_none _ lt (snormO_of t hn'.2.2) e.2)⟩,
-          msgNone_pesW h lh hn'.2.1, msgNone_pesW t lt hn'.2.2⟩
-    | no => simp only [needToOrd, msgNone]; trivial
-    | yes => simp only [needToOrd, msgNone]; trivial
-
-/-- A cell or a `%both`. -/
-def CelO : NeedOrd → Prop
-  | NeedOrd.pair _ _ => True
-  | NeedOrd.both _ _ => True
-  | _ => False
-
-/-- `msgOne` with `%none` on a cell or a `%both` is `msgNone` of it. -/
-theorem msgOne_none (d : NeedOrd) (hc : CelO d) (less : Cape) : msgOne NeedOrd.none d less = msgNone d less := by
-  cases d with
-  | pair p q => cases less <;> simp [msgOne, msgNone, ordHed, ordTel]
-  | both p q => cases less <;> simp [msgOne, msgNone, ordHed, ordTel]
-  | none => exact hc.elim
-  | this => exact hc.elim
-  | lax a b => exact hc.elim
+        exact ⟨fun e => hn'.1 ⟨needToOrd_none (msgNone_none _ less.hed (snormO_of h hn'.2.1) e.1),
+            needToOrd_none (msgNone_none _ less.tel (snormO_of t hn'.2.2) e.2)⟩,
+          msgNone_pesW h less.hed hn'.2.1, msgNone_pesW t less.tel hn'.2.2⟩
+    | true => rw [msgNone_both_flat _ _ hf]; trivial
 
 /-- `msgOne` with `%this` on a normal cell or `%both`: `%this` or a `%both` of normal halves, accepted against
 a `%this` need. -/
-theorem msgOne_this_pesW (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (less : Cape) (r : Nat) :
+theorem msgOne_this_pesW (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (less : Lore) (r : Nat) :
     PesW (msgOne NeedOrd.this d less) (Need.this r) := by
   have key : ∀ p q : NeedOrd, ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) → SNormO p → SNormO q →
-      ∀ lh lt, PesW (msgCap (NeedOrd.both (msgNone p lh) (msgNone q lt))) (Need.this r) := by
-    intro p q hne hp hq lh lt
-    rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with c | c
+      PesW (msgCapL less (NeedOrd.both (msgNone p less.hed) (msgNone q less.tel))) (Need.this r) := by
+    intro p q hne hp hq
+    rcases msgCapL_cases less (NeedOrd.both (msgNone p less.hed) (msgNone q less.tel)) with c | c
     · rw [c]; trivial
     · rw [c]
       simp only [PesW]
-      exact ⟨fun e => hne ⟨msgNone_none p lh hp e.1, msgNone_none q lt hq e.2⟩,
-        pesW_none _ (msgNone_norm p lh hp), pesW_none _ (msgNone_norm q lt hq)⟩
+      exact ⟨fun e => hne ⟨msgNone_none p less.hed hp e.1, msgNone_none q less.tel hq e.2⟩,
+        pesW_none _ (msgNone_norm p less.hed hp), pesW_none _ (msgNone_norm q less.tel hq)⟩
   cases d with
   | pair p q =>
     simp only [SNormO] at hd
-    cases less with
-    | cell lh lt => simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]; exact key p q hd.1 hd.2.1 hd.2.2 lh lt
-    | no => simp only [msgOne]; trivial
-    | yes => simp only [msgOne]; trivial
+    rcases msgOne_this_cases (NeedOrd.pair p q) less with e | e
+    · rw [e]; trivial
+    · rw [e]; exact key p q hd.1 hd.2.1 hd.2.2
   | both p q =>
     simp only [SNormO] at hd
-    cases less with
-    | cell lh lt => simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]; exact key p q hd.1 hd.2.1 hd.2.2 lh lt
-    | no => simp only [msgOne]; trivial
-    | yes => simp only [msgOne]; trivial
-  | none => exact hc.elim
-  | this => exact hc.elim
-  | lax a b => exact hc.elim
-
-/-! ## `+msg-need-ord` with `%none` or `%this` on one side -/
-
-theorem msgOrd_none_r (n : NeedOrd) (hn : SNormO n) (less : Cape) : msgOrd n NeedOrd.none less = msgNone n less := by
-  cases n with
-  | none => simp [msgOrd, msgNone]
-  | this => simp [msgOrd, msgNone]
-  | lax a b => simp only [SNormO] at hn
-  | pair p q => rw [← msgOne_none (NeedOrd.pair p q) trivial]; simp [msgOrd]
-  | both p q => rw [← msgOne_none (NeedOrd.both p q) trivial]; simp [msgOrd]
-
-theorem msgOrd_none_l (o : NeedOrd) (ho : SNormO o) (less : Cape) : msgOrd NeedOrd.none o less = msgNone o less := by
-  cases o with
-  | none => simp [msgOrd, msgNone]
-  | this => simp [msgOrd, msgNone]
-  | lax a b => simp only [SNormO] at ho
-  | pair p q => rw [← msgOne_none (NeedOrd.pair p q) trivial]; simp [msgOrd]
-  | both p q => rw [← msgOne_none (NeedOrd.both p q) trivial]; simp [msgOrd]
-
-theorem msgOrd_this_l (o : NeedOrd) (hc : CelO o) (less : Cape) :
-    msgOrd NeedOrd.this o less = msgOne NeedOrd.this o less := by
-  cases o with
-  | pair p q => simp [msgOrd]
-  | both p q => simp [msgOrd]
+    rcases msgOne_this_cases (NeedOrd.both p q) less with e | e
+    · rw [e]; trivial
+    · rw [e]; exact key p q hd.1 hd.2.1 hd.2.2
   | none => exact hc.elim
   | this => exact hc.elim
   | lax a b => exact hc.elim
@@ -306,7 +299,7 @@ theorem msgOrd_this_l (o : NeedOrd) (hc : CelO o) (less : Cape) :
 
 /-- **(PES-W) of what `+msg-need-ord-kept` returns**: on the shape of a normal need and a normal previous
 shape. -/
-theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : NeedOrd), SNormN ned → SNormO old →
+theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Lore) (np : NeedOrd), SNormN ned → SNormO old →
     msgOrdKept (needToOrd ned) old less = some np → PesW np ned := by
   intro ned
   induction ned with
@@ -369,10 +362,10 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
       | pair p q =>
         simp only [SNormO] at ho
         simp only [needToOrd] at hk
-        cases ha : msgOrdKept (needToOrd h) p (capeHed less) with
+        cases ha : msgOrdKept (needToOrd h) p less.hed with
         | none => rw [ha] at hk; cases hk
         | some a =>
-          cases hb : msgOrdKept (needToOrd t) q (capeTel less) with
+          cases hb : msgOrdKept (needToOrd t) q less.tel with
           | none => rw [ha, hb] at hk; cases hk
           | some b =>
             rw [ha, hb] at hk
@@ -390,10 +383,10 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
       | both p q =>
         simp only [SNormO] at ho
         simp only [needToOrd] at hk
-        cases ha : msgOrdKept (needToOrd h) p (capeHed less) with
+        cases ha : msgOrdKept (needToOrd h) p less.hed with
         | none => rw [ha] at hk; cases hk
         | some a =>
-          cases hb : msgOrdKept (needToOrd t) q (capeTel less) with
+          cases hb : msgOrdKept (needToOrd t) q less.tel with
           | none => rw [ha, hb] at hk; cases hk
           | some b =>
             rw [ha, hb] at hk
@@ -426,10 +419,10 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
       | pair p q =>
         simp only [SNormO] at ho
         simp only [needToOrd] at hk
-        cases ha : msgOrdKept (needToOrd h) p (capeHed less) with
+        cases ha : msgOrdKept (needToOrd h) p less.hed with
         | none => rw [ha] at hk; cases hk
         | some a =>
-          cases hb : msgOrdKept (needToOrd t) q (capeTel less) with
+          cases hb : msgOrdKept (needToOrd t) q less.tel with
           | none => rw [ha, hb] at hk; cases hk
           | some b =>
             rw [ha, hb] at hk
@@ -445,10 +438,10 @@ theorem msgOrdKept_pesW : ∀ (ned : Need) (old : NeedOrd) (less : Cape) (np : N
       | both p q =>
         simp only [SNormO] at ho
         simp only [needToOrd] at hk
-        cases ha : msgOrdKept (needToOrd h) p (capeHed less) with
+        cases ha : msgOrdKept (needToOrd h) p less.hed with
         | none => rw [ha] at hk; cases hk
         | some a =>
-          cases hb : msgOrdKept (needToOrd t) q (capeTel less) with
+          cases hb : msgOrdKept (needToOrd t) q less.tel with
           | none => rw [ha, hb] at hk; cases hk
           | some b =>
             rw [ha, hb] at hk

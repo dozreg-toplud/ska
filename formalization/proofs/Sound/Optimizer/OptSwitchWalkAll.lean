@@ -370,7 +370,8 @@ theorem swi_plain_step (c : Straight Map) (W : SWI bl topo G out done nex) (K : 
     (ht : TopoOK bl topo) {o : Nat} {p0 : Nat × SPlain} {pl : List (Nat × SPlain)}
     (h : plainsOf bl (revCfg bl topo) fuel o = some (p0 :: pl)) (hpl : pl ≠ []) (ho : o ∈ topo)
     (hrk : ∀ g ∈ G, rk topo g.o < rk topo o) (hoR : ∀ g ∈ G, o ∉ g.R) {out' : Map Blob} {done' : List Nat}
-    {nex' : Nat} (hs : switchPlain bl out fuel o (p0 :: pl) done nex = some (out', done', nex')) :
+    {nex' : Nat} (hs : switchPlain bl out fuel o (p0 :: pl) done nex = some (out', done', nex'))
+    (hadj : ∀ k b, HoonMap.get out k = some b → rtlAdj b.body = true) :
     SWI bl topo (G ++ [plainGC o nex nex' p0 pl]) out' done' nex' ∧ Keeps c (withBlocks c out') := by
   have H := plainHyp_outG W ht h ho hpl hrk hoR
   have HY := plainGC_ok ht ho h W.nb (nex' := nex')
@@ -382,7 +383,7 @@ theorem swi_plain_step (c : Straight Map) (W : SWI bl topo G out done nex) (K : 
   obtain ⟨b, nb, nf, hb, hbo, hroot, hnodes, hfr, habove, hle, hdone⟩ :=
     plain_tree2 hs' H.old H.ho H.ho' W.above
   have hbl : HoonMap.get bl o = some b := by rw [hob]; exact hb
-  have K' := plain_keeps_of (withBlocks c out) hs' H
+  have K' := plain_keeps_of (withBlocks c out) hs' H hadj
   have hoT := topo_lt ht ho
   have hnb := W.nb
   have hnew : ∀ g, g ∈ G ++ [plainGC o nex nex' p0 pl] → g ∈ G ∨ g = plainGC o nex nex' p0 pl := by
@@ -466,14 +467,16 @@ section
 variable {bl : Map Blob} {topo : List Nat} {fuel : Nat}
 
 /-- **The walk keeps the code**: from any point of `topo`, with the invariant
-and `Keeps` so far. -/
-theorem switchWalk_all (c : Straight Map) (ht : TopoOK bl topo) :
+and `Keeps` so far, on blocks that are well-formed as to products in parts (`RetsWf`, which the walk keeps:
+`OptSwitchRets.lean`; a plain chain needs it of the blocks so far). -/
+theorem switchWalk_all (c : Straight Map) (ht : TopoOK bl topo) {R : Shapes} {s : Rets} (hw0 : RetsWf R s bl) :
     ∀ (rest pre : List Nat) (G : List GC) (out : Map Blob) (done : List Nat) (nex : Nat) (outF : Map Blob),
       topo = pre ++ rest → (∀ g ∈ G, g.o ∈ pre) → SWI bl topo G out done nex → Keeps c (withBlocks c out) →
+      RetsWf R s out →
       switchWalk bl (revCfg bl topo) fuel rest out done nex = some outF → Keeps c (withBlocks c outF)
-  | [], _, _, out, _, _, outF, _, _, _, K, h => by
+  | [], _, _, out, _, _, outF, _, _, _, K, _, h => by
     simp only [switchWalk, Option.some.injEq] at h; subst h; exact K
-  | o :: rest, pre, G, out, done, nex, outF, htp, hpre, W, K, h => by
+  | o :: rest, pre, G, out, done, nex, outF, htp, hpre, W, K, hw, h => by
     have hoT : o ∈ topo := by rw [htp]; simp
     have htp' : topo = (pre ++ [o]) ++ rest := by rw [htp]; simp
     have hpre' : ∀ g ∈ G, g.o ∈ pre ++ [o] := fun g hg => List.mem_append_left _ (hpre g hg)
@@ -483,7 +486,7 @@ theorem switchWalk_all (c : Straight Map) (ht : TopoOK bl topo) :
       rw [htp]; exact rk_pre pre (hpre g hg) hop
     unfold switchWalk at h
     split at h
-    · exact switchWalk_all c ht rest (pre ++ [o]) G out done nex outF htp' hpre' W K h
+    · exact switchWalk_all c ht hw0 rest (pre ++ [o]) G out done nex outF htp' hpre' W K hw h
     rename_i hod
     have hY : ∀ g ∈ G, o ∈ g.R → YShape bl o := fun g hg hR => (W.dn g hg o hR).resolve_left hod
     obtain ⟨cs, hcs, h⟩ := Option.bind_eq_some_iff.mp h
@@ -500,13 +503,14 @@ theorem switchWalk_all (c : Straight Map) (ht : TopoOK bl topo) :
       simp only [hst, Option.bind_some] at h
       have hoR : ∀ g ∈ G, o ∉ g.R := fun g hg hR => yshape_not_tag (hY g hg hR) hcs
       obtain ⟨W', K'⟩ := swi_tag_step c W K ht hcs hul hoT hrk hoR hst
-      refine switchWalk_all c ht rest (pre ++ [o]) _ out' done' nex outF htp' (fun g hg => ?_) W' K' h
+      refine switchWalk_all c ht hw0 rest (pre ++ [o]) _ out' done' nex outF htp' (fun g hg => ?_) W' K'
+        (switchTag_retsWf hst hw0 hw) h
       rcases List.mem_append.mp hg with hg | hg
       · exact hpre' g hg
       · simp only [List.mem_singleton] at hg; rw [hg]; simp [tagGC]
     · obtain ⟨ps, hps, h⟩ := Option.bind_eq_some_iff.mp h
       split at h
-      · exact switchWalk_all c ht rest (pre ++ [o]) G out done nex outF htp' hpre' W K h
+      · exact switchWalk_all c ht hw0 rest (pre ++ [o]) G out done nex outF htp' hpre' W K hw h
       · rename_i hl
         cases ps with
         | nil => simp at hl
@@ -518,25 +522,27 @@ theorem switchWalk_all (c : Straight Map) (ht : TopoOK bl topo) :
         obtain ⟨out', done', nex'⟩ := r
         simp only [hsp, Option.bind_some] at h
         have hoR : ∀ g ∈ G, o ∉ g.R := fun g hg hR => yshape_not_plain (hY g hg hR) hps hpl
-        obtain ⟨W', K'⟩ := swi_plain_step c W K ht hps hpl hoT hrk hoR hsp
-        refine switchWalk_all c ht rest (pre ++ [o]) _ out' done' nex' outF htp' (fun g hg => ?_) W' K' h
+        obtain ⟨W', K'⟩ := swi_plain_step c W K ht hps hpl hoT hrk hoR hsp (RetsWf.rtlAdj hw)
+        refine switchWalk_all c ht hw0 rest (pre ++ [o]) _ out' done' nex' outF htp' (fun g hg => ?_) W' K'
+          (switchPlain_retsWf hsp hw0 hw) h
         rcases List.mem_append.mp hg with hg | hg
         · exact hpre' g hg
         · simp only [List.mem_singleton] at hg; rw [hg]; simp [plainGC]
 
-/-- **`+switch-chains` keeps the code** on blocks with `DInv`. -/
+/-- **`+switch-chains` keeps the code** on blocks with `DInv` that are well-formed as to products in parts. -/
 theorem switchChains_keeps (c : Straight Map) {fuel : Nat} {bl' : Map Blob} (hb : DInv c.blocks)
+    {R : Shapes} {s : Rets} (hw : RetsWf R s c.blocks)
     (h : switchChains fuel c.blocks = some bl') : Keeps c (withBlocks c bl') := by
   obtain ⟨topo, htopo, h⟩ := Option.bind_eq_some_iff.mp h
   have ht := bbTopo_ok hb.2.1 htopo
   have K0 : Keeps c (withBlocks c c.blocks) := keeps_refl c
-  exact switchWalk_all c ht topo [] [] c.blocks [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
-    (swi_nil _ _) K0 h
+  exact switchWalk_all c ht hw topo [] [] c.blocks [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
+    (swi_nil _ _) K0 hw h
 
 /-- **`SwitchKeepsM`**: the model of `+switch-chains` keeps the code on blocks
 with `DInv`. -/
 theorem switchKeepsM (fuel : Nat) : SwitchKeepsM (Map := Map) fuel :=
-  fun c _ hb h => switchChains_keeps c hb h
+  fun c _ _ _ hb hw h => switchChains_keeps c hb hw h
 
 end
 

@@ -568,6 +568,194 @@ theorem akb_live {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
 
 end
 
+/-! ### The writes of a call with its parts -/
+
+/-- An op that the walk drops is no call whose product is taken apart, and no `%rtl`. -/
+theorem aliasOp_plain {pick : List Nat → Nat} {st st2 : ABody} {op : Pole}
+    (h : aliasOp pick st op = some (none, st2)) : op.opensParts = false := by
+  cases op <;> first | rfl | (simp [aliasOp] at h; done)
+
+theorem aliasOp_none {pick : List Nat → Nat} {st st2 : ABody} {op : Pole}
+    (h : aliasOp pick st op = some (none, st2)) : op.partsOf = none := by
+  have := aliasOp_plain h
+  simp only [Pole.opensParts, Bool.or_eq_false_iff, Option.isSome_eq_false_iff, Option.isNone_iff_eq_none] at this
+  exact this.2
+
+/-- The op kept is a call of the same bell into the same register. -/
+theorem aliasOp_partsOf {pick : List Nat → Nat} {st st2 : ABody} {op op' : Pole}
+    (h : aliasOp pick st op = some (some op', st2)) : op'.partsOf = op.partsOf := by
+  cases hp : op.partsOf with
+  | some x =>
+    cases op <;> simp only [Pole.partsOf, Option.some.injEq, reduceCtorEq] at hp
+    all_goals
+      simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, -⟩ := h
+      simpa [Pole.partsOf] using hp
+  | none =>
+    cases op <;> simp only [Pole.partsOf, reduceCtorEq] at hp <;> simp only [aliasOp] at h
+    all_goals first
+      | (simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, -⟩ := h; rfl)
+      | (split at h <;> simp only [Option.some.injEq, Prod.mk.injEq, reduceCtorEq, false_and] at h
+         obtain ⟨rfl, -⟩ := h; rfl)
+      | (simp only [Option.bind_eq_some_iff] at h
+         obtain ⟨_, _, h⟩ := h
+         split at h
+         · simp at h
+         · simp only [Option.map_eq_some_iff, Prod.mk.injEq, Option.some.injEq] at h
+           obtain ⟨_, _, rfl, _⟩ := h; rfl)
+      | (simp only [Option.bind_eq_some_iff] at h
+         obtain ⟨_, _, _, _, h⟩ := h
+         split at h
+         · simp at h
+         · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq, Option.some.injEq] at h
+           obtain ⟨_, _, _, _, rfl, _⟩ := h; rfl)
+      | simp at h
+
+section
+variable {σ : Type}
+
+/-- **An op that only writes a value at its destination** (a call whose product is taken apart, or a `%rtl`), with
+the same value written before and after: `AOK`, `ABInv`, `AKept` and presence hold after it. -/
+theorem akb_write {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
+    {st st2 : ABody} {op op' : Pole} {Def Done Cl : Nat → Prop} {d : Nat}
+    (h : aliasOp pick st op = some (some op', st2)) (hd : aliasDst op = some d)
+    (hsem : ∀ (R : Nat → Option Noun) w, OpSem op R (updA R d w))
+    {regs regs' R2 R2' : Map (Option Noun)}
+    (hok : AOK st (fun x => read x regs) Done) (hab : ABInv st Def Done Cl) (hBO : BodyOK Cl [op] Def Done)
+    (hk : AKept st (fun x => read x regs) (fun x => read x regs') Done) (hP : APres st.old regs regs' Done)
+    {v : Noun} (h2 : ∀ x, HoonMap.get R2 x = if x = d then some (some v) else HoonMap.get regs x)
+    (h2' : ∀ x, HoonMap.get R2' x = if x = d then some (some v) else HoonMap.get regs' x) :
+    AOK st2 (fun x => read x R2) (bodyDone Cl [op] Done) ∧ ABInv st2 (bodyDef [op] Def) (bodyDone Cl [op] Done) Cl ∧
+    AKept st2 (fun x => read x R2) (fun x => read x R2') (bodyDone Cl [op] Done) ∧
+    APres st2.old R2 R2' (bodyDone Cl [op] Done) := by
+  obtain ⟨hsrc, hdst, -⟩ := hBO
+  have hf : ∀ e, aliasDst op = some e → AFresh st Done e := fun e he => ab_fresh hab (hdst e he)
+  have hr : ∀ {A B : Map (Option Noun)}, (∀ x, HoonMap.get A x = if x = d then some (some v) else HoonMap.get B x) →
+      (∀ x, x ≠ d → read x A = read x B) ∧ read d A = some v := by
+    intro A B e
+    refine ⟨fun x hx => ?_, ?_⟩
+    · simp only [read, e x, ite_eq_right hx]
+    · simp [read, e d]
+  obtain ⟨a1, a2⟩ := hr h2
+  obtain ⟨b1, b2⟩ := hr h2'
+  have ne : ∀ x, aliasDst op ≠ some x → x ≠ d := fun x hx e => hx (by rw [e]; exact hd)
+  have hs : OpSem op (fun x => read x regs) (fun x => read x R2) := by
+    have e : (fun x => read x R2) = updA (fun x => read x regs) d (some v) := by
+      funext x
+      by_cases hx : x = d
+      · subst hx; rw [as_upd_self]; exact a2
+      · rw [as_upd_other _ _ hx]; exact a1 x hx
+    rw [e]; exact hsem _ _
+  have haB : aliasBody pick [op] st = some ([op'], st2) := by
+    simp only [aliasBody, h, Option.bind_some, Option.map_some, Option.toList_some, List.append_nil]
+  obtain ⟨hok2, hab2⟩ := as_body hpick [op] st _ Def Done _ st2 _ haB hok hab ⟨hsrc, hdst, trivial⟩
+    (OpsRun.cons hs (OpsRun.nil _))
+  have hsub : ∀ x, bodyDone Cl [op] Done x → Done x ∨ (aliasDst op = some x ∧ st.old x = x) := by
+    rintro x (hx' | ⟨he, hc⟩)
+    · exact Or.inl hx'
+    · exact Or.inr ⟨he, hab.self x (hdst x he) hc⟩
+  have hk2 : AKept st2 (fun x => read x R2) (fun x => read x R2') (bodyDone Cl [op] Done) := by
+    refine akept_mono (akept_op hpick h hsrc hf hk (fun x hx => a1 x (ne x hx)) (fun x hx => ?_)
+      (fun e he _ => ?_)) hsub
+    · rcases hx with hx | hx
+      · exact b1 x (ne x hx)
+      · cases hx
+    · rw [hd] at he; cases he
+      exact b2.trans a2.symm
+  refine ⟨hok2, hab2, hk2, fun x hx hs => ?_⟩
+  by_cases hxd : aliasDst op = some x
+  · have e : x = d := by rw [hd] at hxd; cases hxd; rfl
+    have e1 : read (st2.old x) R2 = read x R2 := hok2.old x hx
+    have e2 : read (st2.old x) R2' = read (st2.old x) R2 := hk2.old x hx
+    exact get_isSome_of_read (e2.trans (e1.trans (by rw [e]; exact a2)))
+  · rw [awk_op_old h x hxd, h2']
+    split
+    · rfl
+    · rw [h2, ite_eq_right (ne x hxd)] at hs
+      rcases hsub x hx with hx | hx
+      · exact hP x hx hs
+      · exact absurd hx.1 hxd
+
+/-- **The `%rtl` ops behind a call**: the walk keeps them as they are, and the loop over them goes on before
+exactly when it goes on after, with `AOK`, `ABInv`, `AKept` and presence at the end. -/
+theorem akb_rtls {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {Cl : Nat → Prop}
+    (parts : List Noun) : ∀ (tk : List Pole) (st : ABody) (Def Done : Nat → Prop) (regs regs' : Map (Option Noun)),
+    (∀ q ∈ tk, q.isRtl = true) → AOK st (fun x => read x regs) Done → ABInv st Def Done Cl → BodyOK Cl tk Def Done →
+    AKept st (fun x => read x regs) (fun x => read x regs') Done → APres st.old regs regs' Done →
+    ∃ st2, aliasBody pick tk st = some (tk, st2) ∧
+      ((rtlLoop parts regs tk = none ∧ rtlLoop parts regs' tk = none) ∨
+        ∃ R2 R2', rtlLoop parts regs tk = some (R2, []) ∧ rtlLoop parts regs' tk = some (R2', []) ∧
+          AKept st2 (fun x => read x R2) (fun x => read x R2') (bodyDone Cl tk Done) ∧
+          APres st2.old R2 R2' (bodyDone Cl tk Done))
+  | [], st, Def, Done, regs, regs', _, _, _, _, hk, hP =>
+    ⟨st, rfl, Or.inr ⟨regs, regs', rtlLoop_nil _ _, rtlLoop_nil _ _, hk, hP⟩⟩
+  | q :: tk, st, Def, Done, regs, regs', htk, hok, hab, hBO, hk, hP => by
+    have hq := htk q List.mem_cons_self
+    cases q <;> simp [Pole.isRtl] at hq
+    rename_i i d
+    obtain ⟨b1, b2, hBO2⟩ := hBO
+    have h1 : aliasOp pick st (Pole.rtl i d) =
+        some (some (Pole.rtl i d), { st with loc := updA st.loc d (some {}) }) := rfl
+    have step : ∀ v : Noun, _ := fun v => akb_write hpick (R2 := store d v regs) (R2' := store d v regs') (v := v) h1 rfl
+      (fun R w => ⟨w, rfl⟩) hok hab ⟨b1, b2, trivial⟩ hk hP
+      (fun x => by simp only [store, HoonMap.get_put]) (fun x => by simp only [store, HoonMap.get_put])
+    cases hv : parts[i]? with
+    | none =>
+      obtain ⟨s1, s2, s3, s4⟩ := step (Noun.atom 0)
+      obtain ⟨st2, e, -⟩ := akb_rtls hpick parts tk _ _ _ _ _ (fun q hq => htk q (List.mem_cons_of_mem _ hq)) s1 s2
+        hBO2 s3 s4
+      refine ⟨st2, by simp only [aliasBody, h1, Option.bind_some, e, Option.map_some]; rfl, Or.inl ⟨?_, ?_⟩⟩ <;>
+        simp only [rtlLoop_rtl, hv, Option.bind_none]
+    | some v =>
+      obtain ⟨s1, s2, s3, s4⟩ := step v
+      obtain ⟨st2, e, hh⟩ := akb_rtls hpick parts tk _ _ _ _ _ (fun q hq => htk q (List.mem_cons_of_mem _ hq)) s1 s2
+        hBO2 s3 s4
+      refine ⟨st2, by simp only [aliasBody, h1, Option.bind_some, e, Option.map_some]; rfl, ?_⟩
+      simp only [rtlLoop_rtl, hv, Option.bind_some]
+      exact hh
+
+/-- The ops the walk keeps of a body that does not begin with a `%rtl` do not begin with a `%rtl`, when every `%rtl`
+of the body stands right behind a call or a `%rtl`. -/
+theorem aliasBody_head {pick : List Nat → Nat} : ∀ (l : List Pole) (st : ABody) {out : List Pole} {st2 : ABody},
+    aliasBody pick l st = some (out, st2) → rtlAdj l = true → rtlHead l = false → rtlHead out = false
+  | [], st, out, st2, h, _, _ => by
+    simp only [aliasBody, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h; rfl
+  | p :: l, st, out, st2, h, ha, hh => by
+    simp only [aliasBody] at h
+    obtain ⟨⟨res, st1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨⟨out2, st3⟩, h2, he⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨rfl, -⟩ := he
+    cases res with
+    | none =>
+      refine aliasBody_head l st1 h2 (rtlAdj_tail ha) ?_
+      cases l with
+      | nil => rfl
+      | cons q l =>
+        simp only [rtlAdj, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at ha
+        rcases ha.1 with e | e
+        · exact e
+        · rw [aliasOp_plain h1] at e; cases e
+    | some op' =>
+      show op'.isRtl = false
+      have hp : p.isRtl = false := hh
+      cases op' <;> first | rfl | skip
+      exfalso
+      cases p <;> simp only [aliasOp] at h1
+      all_goals first
+        | (simp [Pole.isRtl] at hp; done)
+        | (simp at h1; done)
+        | (split at h1 <;> simp at h1; done)
+        | (simp only [Option.bind_eq_some_iff] at h1
+           obtain ⟨_, _, h1⟩ := h1
+           split at h1 <;> simp at h1; done)
+        | (simp only [Option.bind_eq_some_iff] at h1
+           obtain ⟨_, _, _, _, h1⟩ := h1
+           split at h1 <;> simp [Option.bind_eq_some_iff] at h1; done)
+
+end
+
 /-! ## (d) The jump at the end of a block -/
 
 /-- Two splits of a list at a member absent from both prefixes are one. -/

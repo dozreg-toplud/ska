@@ -55,9 +55,10 @@ local instance libAtRG : LibAt libP := ⟨⟩
 
 /-! ## The two links of the compile -/
 
-/-- **(G5) THE LINK OF `+compiled-mono`**. -/
+/-- **(G5) THE LINK OF `+compiled-mono`**.  (NARY-RETS) is asked for `+callee-rets` in the walk by subject: the class of
+the bell may stand in `nary.cache` at the entry, and `+rets-scc` does not run for it then. -/
 def _root_.Formalization.Link.CompiledMonoLink : Prop :=
-  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP st → InvXN (M := FinMap) (H := Unit) libP st →
+  ∀ (st : SX), InvXW (M := FinMap) (H := Unit) libP st → InvXN (M := FinMap) (H := Unit) libP st → NaryRets st →
     ∀ (b : Bell) q,
     sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q →
     ∀ (pend : Noun) r, compiledMono AP (wsccs st q.2) b q.1 = some r →
@@ -81,7 +82,7 @@ attribute [local irreducible] corB2 corB6 corLib optimizeContext compileSccConte
 /-- **The three callees of the compile step** where the model's step returns. -/
 theorem step_core (m : Bool) (hC : bif m then CompiledMonoLink else CompiledNaryLink) (hO : OptimizeLink) {st : SX}
     (hW : InvXW (M := FinMap) (H := Unit) libP st) (hI : InvXN (M := FinMap) (H := Unit) libP st)
-    {b : Bell} {p : Straight TM × SX}
+    (hR : NaryRets st) {b : Bell} {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) st b m = some p) (pend : Noun) :
     ∃ (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (r : Straight TM × PokeM.Cache FinMap TM (CRX FinMap)),
       p.2 = { wsccs st q.2 with cache := r.2 } ∧
@@ -99,24 +100,26 @@ theorem step_core (m : Bool) (hC : bif m then CompiledMonoLink else CompiledNary
   have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
   refine ⟨q, r, rfl, sccOf_core hI.inv.inv.inv.callsIn hq', ?_, hO st hW hI b q hq' m r hr out ho⟩
   cases m with
-  | true => exact hC st hW hI b q hq' pend r hr
+  | true => exact hC st hW hI hR b q hq' pend r hr
   | false => exact hC st hW hI b q hq' pend r hr
 
 /-- **THE `%dire` BRANCH AT THE PILL'S CORE**. -/
 theorem dire_core (hM : CompiledMonoLink) (hN : CompiledNaryLink) (hO : OptimizeLink) {s : SX}
     (hW : InvXW (M := FinMap) (H := Unit) libP s) (hI : InvXN (M := FinMap) (H := Unit) libP s)
-    (b : Bell) (m : Bool)
+    (hR : NaryRets s) (b : Bell) (m : Bool)
     {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) s b m = some p) (pend gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.dire b m)) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateDireF =
       some (C (Prod.toNoun (Prod.ir b p.1 (A 0))) (coreNoun corB2 corB6 corLib p.2 pend)) := by
-  obtain ⟨q, r, e, h1, h2, h3⟩ := step_core m (by cases m <;> assumption) hO hW hI h pend
+  obtain ⟨q, r, e, h1, h2, h3⟩ := step_core m (by cases m <;> assumption) hO hW hI hR h pend
   rw [e]
   have hrun := gateDire_run lib_compileSccContext lib_optimizeContext gb ovo corB2 corB6 b.toNoun m (jetsNoun s.jets pend) (memoNoun s.long.memo)
     (codeNoun s.long.code) (callsNoun s.long)
-    (C (FinMap.toNoun FinMap.setNoun s.long.vars) (FinMap.toNoun (fun (e : VarEntry FinMap) => e.seek.toNoun) s.long.code)) (A 0)
+    (C (FinMap.toNoun FinMap.setNoun s.long.vars) (C (FinMap.toNoun heldNoun s.jets.held)
+      (FinMap.toNoun (fun (e : VarEntry FinMap) => e.seek.toNoun) s.long.code))) (A 0)
     (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
-    (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
+    (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Rets.toNoun s.cache.rest.rets)
+    (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
     (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
     compileSccContext_scc (fastArm_nock scc_fast compileSccContext) h1 mono_at (fun x => plainArm_nock mono_plain _)
     nary_at (fun x => plainArm_nock nary_plain _) h2 optimizeContext_opt (fastArm_nock opt_fast optimizeContext) h3
@@ -128,13 +131,14 @@ theorem full_core (hS : SkaPokeLink) (hM : CompiledMonoLink) (hO : OptimizeLink)
     (hq : AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q)
     (hW1 : InvXW (M := FinMap) (H := Unit) libP ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
     (hI1 : InvXN (M := FinMap) (H := Unit) libP ({ s with long := q.2.1, jets := q.2.2.1 } : SX))
+    (hR : NaryRets s)
     {p : Straight TM × SX}
     (h : compileStepF AP (optArm passesH) ({ s with long := q.2.1, jets := q.2.2.1 } : SX) q.1 true = some p)
     (gb ovo : Noun) :
     nock (C (Ovum.toNoun (Ovum.full sub (C f₁ f₂))) (C gb (C ovo (coreNoun corB2 corB6 corLib s pend)))) gateFullF =
       some (C (Prod.toNoun (Prod.ir q.1 p.1 q.2.2.2)) (coreNoun corB2 corB6 corLib p.2
         (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2)))))) := by
-  obtain ⟨q', r, e, h1, h2, h3⟩ := step_core true hM hO hW1 hI1 h
+  obtain ⟨q', r, e, h1, h2, h3⟩ := step_core true hM hO hW1 hI1 hR h
     (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2))))
   rw [e]
   have hs3 := hS s pend hpend hok hP sub f₁ f₂ q hq
@@ -149,7 +153,8 @@ theorem full_core (hS : SkaPokeLink) (hM : CompiledMonoLink) (hO : OptimizeLink)
       | some u => exact Or.inr ⟨u.toNoun, rfl, has_empty u.toNoun⟩)
   exact gateFull_run lib_layer2 lib_ana lib_compileSccContext lib_optimizeContext gb ovo corB2 corB6 sub (C f₁ f₂) (longNoun s.long s.jets pend)
     (A 0) (FinMap.toNoun Straight.toNoun s.cache.nary) (FinMap.toNoun Straight.toNoun s.cache.mono)
-    (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
+    (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Rets.toNoun s.cache.rest.rets)
+    (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
     (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
     key_empty ana_ska (plainArm_nock ska_plain ana) hs3 hget hnj
     compileSccContext_scc (fastArm_nock scc_fast compileSccContext) h1 mono_at (fun x => plainArm_nock mono_plain _) h2
@@ -180,6 +185,7 @@ theorem _root_.Formalization.Link.pokeLink_of_callee_links (hS : SkaPokeLink) (h
   cases e
   have hN0 : InvXN (M := FinMap) (H := Unit) libP s := (hI.1.1.at (A 0)).n
   have hW0 : InvXW (M := FinMap) (H := Unit) libP s := (hI.1.1.at (A 0)).w
+  have hR0 : NaryRets s := (hI.1.1.at (A 0)).nr
   cases ov with
   | full sub f =>
     cases f with
@@ -204,13 +210,13 @@ theorem _root_.Formalization.Link.pokeLink_of_callee_links (hS : SkaPokeLink) (h
         ⟨hD1, hN0.nary⟩
       have hW1 : InvXW (M := FinMap) (H := Unit) libP ({ s with long := q.2.1, jets := q.2.2.1 } : SX) :=
         ⟨⟨hD1, hW0.inv.sure⟩, wholeX_scan hold hJ.callsIn hN0.inv.naryK hW0.whole, hW0.dom, hW0.one⟩
-      exact (gate_switch_full _ _).trans (full_core hS hM hO hpend hok hI sub f₁ f₂ hq hW1 hN1 hp1 _ _)
+      exact (gate_switch_full _ _).trans (full_core hS hM hO hpend hok hI sub f₁ f₂ hq hW1 hN1 hR0 hp1 _ _)
   | dire b m =>
     have hp' : pokeSF AP (optArm passesH) s (Ovum.dire b m) = some (pr, s') := hp
     simp only [pokeSF] at hp'
     obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp'
     cases hp2
-    exact (gate_switch_dire _ _).trans (dire_core hM hN hO hW0 hN0 b m hp1 pend _ _)
+    exact (gate_switch_dire _ _).trans (dire_core hM hN hO hW0 hN0 hR0 b m hp1 pend _ _)
   | fast rs p =>
     rw [pillPoke_fast] at hp
     obtain ⟨q, hq, e⟩ := Option.map_eq_some_iff.mp hp

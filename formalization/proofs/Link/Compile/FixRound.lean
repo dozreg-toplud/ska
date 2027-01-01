@@ -4,7 +4,7 @@ import proofs.Link.Compile.LazeMay
 # `+inter2-fix-round`: its trap, the gate of its `+turn`, the gate of its `+roll`
 
     ++  inter2-fix-round
-      |=  [prev=need-inter2 less=cape]
+      |=  [prev=need-inter2 less=lore]
       =/  parent=need-ordered  none+~
       |-  ^-  need-inter2
       =*  round  $
@@ -32,26 +32,26 @@ namespace Link
 open Nock SkaModel SkaModel.Comp
 
 /-- The gate of the `+turn` of `+inter2-fix-round`: the item `[y n]`, the parent of the round. -/
-def kidPair (less : Cape) (par : NeedOrd) (y n : I2) : I2 × I2 := (fixRound less y par, fixRound less n par)
+def kidPair (less : Lore) (par : NeedOrd) (y n : I2) : I2 × I2 := (fixRound less y par, fixRound less n par)
 
 /-- The gate of the `+roll` of `+inter2-fix-round`: the item `[y n]`, the accumulator `parent`. -/
-def fixStep (less : Cape) (y n : I2) (acc : NeedOrd) : NeedOrd := uniOrd acc (msgOrd y.sure n.sure less)
+def fixStep (less : Lore) (y n : I2) (acc : NeedOrd) : NeedOrd := uniOrd acc (msgOrd y.sure n.sure less)
 
 /-- The trap's model under a name of its own: the script opens this name and finds `fixRound` as it stands, for
 the induction over the forks that follows. -/
-def fixRoundT (less : Cape) (prev : I2) (parent : NeedOrd) : I2 := fixRound less prev parent
+def fixRoundT (less : Lore) (prev : I2) (parent : NeedOrd) : I2 := fixRound less prev parent
 
 /-- `sure` at the constructor. -/
 theorem I2_sure_mk (s : NeedOrd) (f : List (I2 × I2)) : (I2.mk s f).sure = s := rfl
 
 /-- `fixKids` is the `+turn` of `kidPair`. -/
-theorem fixKids_map (less : Cape) : ∀ (f : List (I2 × I2)) (p : NeedOrd),
+theorem fixKids_map (less : Lore) : ∀ (f : List (I2 × I2)) (p : NeedOrd),
     fixKids less f p = f.map (fun q => kidPair less p q.1 q.2)
   | [], p => by simp [fixKids]
   | (y, n) :: r, p => by simp [fixKids, kidPair, fixKids_map less r p]
 
 /-- **The trap's model at a constructor, as the `+turn` and the `+roll` compute it.** -/
-theorem fixRound_mk (less : Cape) (s : NeedOrd) (f : List (I2 × I2)) (parent : NeedOrd) :
+theorem fixRound_mk (less : Lore) (s : NeedOrd) (f : List (I2 × I2)) (parent : NeedOrd) :
     fixRound less (I2.mk s f) parent =
       I2.mk ((f.map (fun q => kidPair less (uniOrd parent s) q.1 q.2)).foldl
           (fun acc q => fixStep less q.1 q.2 acc) (uniOrd parent s))

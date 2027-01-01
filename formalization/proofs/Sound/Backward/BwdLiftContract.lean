@@ -28,13 +28,16 @@ variable {gul : Noun}
 
 /-! ## 1. The statement -/
 
-theorem FinBwdL.toX {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (h : FinBwdL (gul := gul) need code b nm str) : FinBwdXL (gul := gul) need code b nm str :=
+theorem FinBwdL.toX {need : Bell → Option NeedOrd} {rts : Bell → Option Rets} {code : Bell → Option Nomm}
+    {b : Bell} {nm : Nomm}
+    {str : Straight TM} (h : FinBwdL (gul := gul) need rts code b nm str) :
+    FinBwdXL (gul := gul) need rts code b nm str :=
   fun O st trace subj vals hO => h O st trace subj vals hO.bwd (hO.fwd 0).trace
 
-theorem FinMonoBwdL.toX {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
-    {str : Straight TM} (h : FinMonoBwdL (gul := gul) need code nm str) :
-    FinMonoBwdXL (gul := gul) need code nm str :=
+theorem FinMonoBwdL.toX {need : Bell → Option NeedOrd} {rts : Bell → Option Rets} {code : Bell → Option Nomm}
+    {nm : Nomm}
+    {str : Straight TM} (h : FinMonoBwdL (gul := gul) need rts code nm str) :
+    FinMonoBwdXL (gul := gul) need rts code nm str :=
   fun O st trace subj hO => h O st trace subj hO.bwd (hO.fwd 0).trace
 
 section

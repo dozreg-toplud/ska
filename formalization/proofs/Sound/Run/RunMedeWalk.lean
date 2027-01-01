@@ -37,12 +37,13 @@ variable {σ : Type}
 
 /-! ## 1. Immediates that hold after a body -/
 
-/-- After the ops `K` run and go on, the registers of `H` hold their nouns. -/
+/-- The ops `K` do not end in a call, and after they run and go on, the registers of `H` hold their nouns. -/
 def ImmAt (K : List Pole) (H : List (Nat × Noun)) : Prop :=
-  ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (m : Regs) (tr : Trace) (z : Noun) (a : Regs) (tr' : Trace)
+  endsPlain K = true ∧ ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (m : Regs) (tr : Trace) (z : Noun) (a : Regs) (tr' : Trace)
     (st' : σ), runOps O scry st m tr K = some (Tone.zero z, a, tr', st') → ∀ q ∈ H, read q.1 a = some q.2
 
-theorem ImmAt.nil (K : List Pole) : ImmAt K [] := by
+theorem ImmAt.nil (K : List Pole) (hK : endsPlain K = true) : ImmAt K [] := by
+  refine ⟨hK, ?_⟩
   intro σ O scry st m tr z a tr' st' h q hq
   cases hq
 
@@ -57,7 +58,12 @@ theorem wr_get_mem : ∀ (K : List (Nat × Noun)) (m : Regs), (K.map (·.1)).Nod
         HoonMap.get_put, ite_eq_left rfl]
     · exact wr_get_mem K _ hnd.2 q hq
 
+/-- Immediates are plain ops. -/
+theorem immOps_plain (H : List (Nat × Noun)) : PlainOps (immOps H) :=
+  PlainOps.map _ _ (fun _ _ => rfl)
+
 theorem ImmAt.immOps {H : List (Nat × Noun)} (hnd : (H.map (·.1)).Nodup) : ImmAt (immOps H) H := by
+  refine ⟨(immOps_plain H).ends, ?_⟩
   intro σ O scry st m tr z a tr' st' h q hq
   rw [runOps_lopS O scry st tr _ m _ (lopS_immOps H m)] at h
   simp only [Option.some.injEq, Prod.mk.injEq] at h
@@ -69,8 +75,9 @@ theorem ImmAt.immOps {H : List (Nat × Noun)} (hnd : (H.map (·.1)).Nodup) : Imm
 names none of their registers. -/
 theorem ImmAt.append {K1 K2 : List Pole} {H1 H2 : List (Nat × Noun)} (h1 : ImmAt K1 H1) (h2 : ImmAt K2 H2)
     (hd : ∀ p ∈ K1, ∀ x ∈ Opt.poleRegs p, ∀ q ∈ H2, x ≠ q.1) : ImmAt (K2 ++ K1) (H2 ++ H1) := by
+  refine ⟨endsPlain_app h1.1 h2.1, ?_⟩
   intro σ O scry st m tr z a tr' st' h q hq
-  rw [runOps_append] at h
+  rw [runOps_append_end O scry K2 h2.1] at h
   cases e2 : runOps O scry st m tr K2 with
   | none => rw [e2] at h; cases h
   | some x =>
@@ -80,20 +87,21 @@ theorem ImmAt.append {K1 K2 : List Pole} {H1 H2 : List (Nat × Noun)} (h1 : ImmA
     | zero z2 =>
       simp only [Option.bind_some] at h
       rcases List.mem_append.1 hq with hq | hq
-      · have r2 := h2 O scry st m tr z2 a2 tr2 st2 e2 q hq
+      · have r2 := h2.2 O scry st m tr z2 a2 tr2 st2 e2 q hq
         have w := (runOps_wrote K1 st2 a2 tr2 _ a tr' st' h).1 q.1 (fun hm => by
           obtain ⟨p, hp, hd'⟩ := List.mem_filterMap.1 hm
           exact hd p hp q.1 (aliasDst_mem hd') q hq rfl)
         unfold read at r2 ⊢
         rw [w]
         exact r2
-      · exact h1 O scry st2 a2 tr2 z a tr' st' h q hq
+      · exact h1.2 O scry st2 a2 tr2 z a tr' st' h q hq
     | one b => simp at h
     | two b => simp at h
 
 /-- Immediates into registers from `N` up do nothing below `N`. -/
 theorem OpsSem.immAbove {N : Nat} {H : List (Nat × Noun)} (hH : ∀ q ∈ H, N ≤ q.1) :
     OpsSem N (fun _ => True) (immOps H) [] := by
+  refine ⟨(immOps_plain H).ends, ?_⟩
   intro σ O scry st tr m m' hA _
   rw [fills_nil]
   refine ⟨wr H m', runOps_lopS O scry st tr _ m' _ (lopS_immOps H m'), fun x hx => ?_, trivial⟩
@@ -303,7 +311,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
   have hfil : ∀ y, y ≠ x → ([⟨x, su, k, whole⟩] : List Req).filter (·.o == y) = [] := fun y hy =>
     filter_o_nil (fun q hq => by rw [List.mem_singleton.1 hq]; exact Ne.symm hy)
   refine ⟨K, ⟨w.prep, hcond, w.regs, fun y hy => w.nil y (hfil y (hy _ (List.mem_singleton_self _)).1.symm),
-    fun y _ _ => (by rw [← hU]; exact w.sem y), fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq),
+    fun y _ _ => (by rw [← hU]; exact w.sem y), fun y _ => ImmAt.nil _ (by rw [← hU]; exact (w.sem y).1), fun _ q hq => (by cases hq),
     fun o e he => ?_, fun _ _ q hq => (by cases hq), fun l => ?_, fun o => ?_, fun _ _ => ⟨rfl, rfl⟩,
     fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_,
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
@@ -507,7 +515,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       rw [hKH]
       exact @ImmAt.immOps _ _ KH g.khnd
     · simp only [ite_eq_right h2]
-      exact @ImmAt.nil _ _ _
+      exact @ImmAt.nil _ _ _ rfl
   -- hreg
   · intro x q hq
     by_cases h2 : x = c.head
@@ -985,7 +993,7 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
         (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ b hb => hb)
         (fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩) (fun o c _ b hb => hb)
-        (fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)), ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, h.zero⟩
+        (fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)), ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, h.zero⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -1008,6 +1016,9 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
   · intro o e he
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
     exact h.soft.regs o e0 he0
+  · intro o e he
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.pros o e0 he0
   · intro o e he x hx
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
     rcases List.mem_append.1 hx with hx | hx
@@ -1059,7 +1070,7 @@ theorem unpM (w : WkM N s s' L K H KB R) (o : Nat) :
 does a record; no soft call changes its `pro`. -/
 theorem defs (w : WkM N s s' L K H KB R) : Defs s s' (fun x => x ∈ regsOf L) := by
   refine Defs.ofU (Defs.prepB (fun o => (K o).map (renPole (unproxy s.g.cond))) w.unpM
-    (fun o p hp d hd => ?_)) (fun o c' hc' hk => ?_) (fun o c' hc' q hq x hx => ?_)
+    (fun o p hp d hd => ?_)) (fun o c' hc' hk x hx => ?_) (fun o c' hc' q hq x hx => ?_)
   · obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
     have e : Opt.aliasDst (renPole (unproxy s.g.cond) p0) = (Opt.aliasDst p0).map (unproxy s.g.cond) := by
       cases p0 <;> rfl
@@ -1079,7 +1090,7 @@ theorem defs (w : WkM N s s' L K H KB R) : Defs s s' (fun x => x ∈ regsOf L) :
       rw [hc] at hc'
       simp only [Option.map_some, Option.some.injEq] at hc'
       subst hc'
-      exact Or.inr (Or.inr ⟨o, c, hc, hk, rfl⟩)
+      exact Or.inr (Or.inr ⟨o, c, hc, hk, hx⟩)
   · rw [w.soft] at hc'
     cases hc : HoonMap.get s.soft o with
     | none => rw [hc] at hc'; cases hc'
@@ -1099,7 +1110,7 @@ end WkM
 theorem WkM.none (N : Nat) (s : GenSf TM) :
     WkM N s s [] (fun _ => []) (fun _ => []) (fun _ => []) (fun _ => []) := by
   refine ⟨Prep.refl s.g, fun _ => rfl, fun _ p hp => (by cases hp), fun _ _ => rfl, fun _ _ _ => OpsSem.nil N _,
-    fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq), fun _ _ _ => rfl, fun _ _ q hq => (by cases hq),
+    fun _ _ => ImmAt.nil _ rfl, fun _ q hq => (by cases hq), fun _ _ _ => rfl, fun _ _ q hq => (by cases hq),
     fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
     fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),

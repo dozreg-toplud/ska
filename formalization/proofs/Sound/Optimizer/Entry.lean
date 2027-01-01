@@ -76,6 +76,7 @@ theorem taken_mem {regs : Map (Option Noun)} {f : Termin} {j : Jmp} (h : taken r
   | jsf => simp [taken] at h
   | don => simp [taken] at h
   | bom => simp [taken] at h
+  | dox => simp [taken] at h
 
 /-- No register holds poison. -/
 def Pure (regs : Map (Option Noun)) : Prop := ∀ r, HoonMap.get regs r ≠ some Option.none
@@ -235,6 +236,7 @@ theorem execPole_zero {lib : Lib} {O : Oracle σ} {gul : Noun} {st st' : σ} {p 
       exact ⟨(hst d _).1, fun d' e => by cases e; exact Or.inl (hst d _).2⟩
     | one => simp [afterCall] at h
     | two => simp [afterCall] at h
+  | rtl _ d => simp [execPole, localPole] at h
   | cel q | lob q | equ q _ | hsp _ _ | hse _ _ | hdp _ q _ | hde _ q _ | hmp _ _ _ | htp _ _ _ | hcp _ _ | hte =>
     refine ⟨fun r _ => ?_, fun d e => by simp [aliasDst] at e⟩
     simp only [execPole, Option.map_eq_some_iff] at h
@@ -258,6 +260,90 @@ theorem execPole_cel {lib : Lib} {O : Oracle σ} {gul : Noun} {st st' : σ} {s :
   cases v with
   | atom => simp at hl
   | cell x y => exact ⟨x, y, hv⟩
+
+/-! ## An op with the `%rtl` ops that `+eval-blob` takes with it -/
+
+/-- What an op does to the registers: it changes only the register it writes, to a value or, for a `%mov`, to what
+its source holds; the register of a `%cel` holds a cell. -/
+structure OpWrites (p : Pole) (regs R : Map (Option Noun)) : Prop where
+  keep : ∀ r, aliasDst p ≠ some r → HoonMap.get R r = HoonMap.get regs r
+  dst : ∀ d, aliasDst p = some d → (∃ v, HoonMap.get R d = some (some v)) ∨
+    ∃ s, p = Pole.mov s d ∧ HoonMap.get R d = HoonMap.get regs s ∧ (HoonMap.get regs s).isSome
+  cel : ∀ s, p = Pole.cel s → ∃ x y, read s regs = some (C x y)
+
+theorem opWrites_pole {lib : Lib} {O : Oracle σ} {gul : Noun} {st st' : σ} {p : Pole}
+    {regs R : Map (Option Noun)} {t t' : Trace} {n : Noun}
+    (h : execPole lib O gul st p regs t = some (Tone.zero n, R, t', st')) : OpWrites p regs R :=
+  ⟨(execPole_zero h).1, (execPole_zero h).2, fun s e => by subst e; exact execPole_cel h⟩
+
+/-- **An op with the `%rtl` ops that `+eval-blob` takes with it is a row of single ops**: a statement about
+configurations that every op keeps, seen on the registers alone (`OpWrites`), holds behind them.  A call whose
+product is taken apart counts as one op that writes the first part. -/
+theorem opWrites_ind (I : Cfg σ Map → Prop)
+    (hI : ∀ (x : Cfg σ Map) (p : Pole) (rest : List Pole) (R : Map (Option Noun)) (t : Trace) (st : σ),
+      x.params = [] → x.b.par = [] → x.b.body = p :: rest → OpWrites p x.regs R → I x →
+      I { x with b := { x.b with body := rest }, regs := R, t := t, st := st })
+    {lib : Lib} {O : Oracle σ} {gul : Noun} {x : Cfg σ Map} {p : Pole} {rest rest' : List Pole}
+    {R R' : Map (Option Noun)} {t' : Trace} {st' : σ} {n : Noun} (hp : x.params = []) (hq : x.b.par = [])
+    (hb : x.b.body = p :: rest) (h : execPole lib O gul x.st p x.regs x.t = some (Tone.zero n, R, t', st'))
+    (hy : takeParts (O.rets st') p R rest = some (R', rest')) (hx : I x) :
+    I { x with b := { x.b with body := rest' }, regs := R', t := t', st := st' } := by
+  have hw := opWrites_pole h
+  -- the loop over the `%rtl` ops
+  have loop : ∀ (parts : List Noun) (bod : List Pole) (Q Q' : Map (Option Noun)) (K : List Pole),
+      rtlLoop parts Q bod = some (Q', K) →
+      I { x with b := { x.b with body := bod }, regs := Q, t := t', st := st' } →
+      I { x with b := { x.b with body := K }, regs := Q', t := t', st := st' } := by
+    intro parts bod
+    induction bod with
+    | nil =>
+      intro Q Q' K e hi
+      simp only [rtlLoop_nil, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      exact hi
+    | cons q bod ih =>
+      intro Q Q' K e hi
+      by_cases hr : q.isRtl = true
+      · cases q <;> simp [Pole.isRtl] at hr
+        rename_i i d
+        simp only [rtlLoop_rtl, Option.bind_eq_some_iff] at e
+        obtain ⟨v, -, e⟩ := e
+        refine ih _ _ _ e (hI { x with b := { x.b with body := Pole.rtl i d :: bod }, regs := Q, t := t', st := st' }
+          (Pole.rtl i d) bod (store d v Q) t' st' hp hq rfl ⟨fun r hr => ?_, fun d' hd => ?_, fun s e => by cases e⟩ hi)
+        · simp only [store, HoonMap.get_put]; rw [ite_eq_right (fun e => hr (by rw [e]; rfl))]
+        · cases hd; exact Or.inl ⟨v, by simp [store, HoonMap.get_put]⟩
+      · rw [rtlLoop_stop parts Q (by simpa [rtlHead] using hr)] at e
+        simp only [Option.some.injEq, Prod.mk.injEq] at e
+        obtain ⟨rfl, rfl⟩ := e
+        exact hi
+  have same : some (R, rest) = some (R', rest') →
+      I { x with b := { x.b with body := rest' }, regs := R', t := t', st := st' } := by
+    intro e
+    simp only [Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact hI x p rest R t' st' hp hq hb hw hx
+  rw [takeParts_eq] at hy
+  cases hpo : p.partsOf with
+  | none => rw [hpo] at hy; exact same hy
+  | some a =>
+    rw [hpo] at hy
+    simp only at hy
+    generalize (O.rets st' a.1).getD Rets.one = sap at hy
+    cases sap with
+    | one => exact same hy
+    | pair ra rb =>
+      simp only [takeCall, Option.bind_eq_some_iff] at hy
+      obtain ⟨w, -, parts, -, v, -, hy⟩ := hy
+      have hd : aliasDst p = some a.2 := by
+        cases p <;> simp only [Pole.partsOf, Option.some.injEq, reduceCtorEq] at hpo
+        all_goals (subst hpo; rfl)
+      refine loop parts rest _ _ _ hy (hI x p rest (store a.2 v R) t' st' hp hq hb ⟨fun r hr => ?_, fun d' hd' => ?_,
+        hw.cel⟩ hx)
+      · simp only [store, HoonMap.get_put]
+        rw [ite_eq_right (fun e => hr (by rw [hd, e]))]
+        exact hw.keep r hr
+      · rw [hd] at hd'; cases hd'
+        exact Or.inl ⟨v, by simp [store, HoonMap.get_put]⟩
 
 theorem mem_erase_last {k d : Nat} {l : List Nat} (h : k ∈ l) : k ∈ (l ++ [d]).erase d := by
   by_cases e : k = d
@@ -296,6 +382,7 @@ theorem poleReads_sub {gul : Noun} {p : Pole} {k : Nat} (hk : k ∈ poleReads gu
   | hde n q f => exact hk
   | hcp => simp [poleReads] at hk
   | hte => simp [poleReads] at hk
+  | rtl => simp [poleReads] at hk
 
 theorem finReads_sub {f : Termin} {k : Nat} (hk : k ∈ finReads f) : k ∈ finRegs f := by
   cases f <;> simp only [finReads, finRegs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
@@ -722,6 +809,77 @@ theorem einv_entry {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → P
     · exact present_regsOf (by omega)
     · cases h
 
+/-- **One op leaves the invariant**, seen on the registers alone (`OpWrites`). -/
+theorem einv_op {n : Nat} {bl : Map Blob} {W : Nat → BrFacts → (Nat → Prop) → Prop} {x : Cfg σ Map} {p0 : Pole}
+    {rest : List Pole} {R : Map (Option Noun)} {t : Trace} {st : σ} (hp0 : x.params = []) (hq : x.b.par = [])
+    (hbo : x.b.body = p0 :: rest) (hw0 : OpWrites p0 x.regs R) (hx : EInv n bl W x) :
+    EInv n bl W { x with b := { x.b with body := rest }, regs := R, t := t, st := st } := by
+  obtain ⟨p, b, i, hB, hb, hfin, hbody, ⟨F, P, hWF, hpois⟩, hpast, hph⟩ := hx
+  have h2 := phase2_of hph hp0 hq
+  obtain ⟨-, -, hle, hpar, hdefs, hcel⟩ := h2
+  obtain ⟨hf, hpo⟩ := hpois x.regs (by rw [hp0, hq]; exact evalPass_nil _)
+  rw [hbody] at hbo
+  have hget : b.body[i]? = some p0 := by rw [← List.head?_drop, hbo]; rfl
+  have hrest : rest = b.body.drop (i + 1) := by
+    rw [← List.drop_drop, hbo]; rfl
+  have hlt : i < b.body.length := by
+    rcases Nat.lt_or_ge i b.body.length with h | h
+    · exact h
+    · rw [List.getElem?_eq_none h] at hget; cases hget
+  obtain ⟨hkeep, hdst⟩ := And.intro hw0.keep hw0.dst
+  have hdp : ∀ d, aliasDst p0 = some d → Present R d := by
+    intro d hd
+    rcases hdst d hd with ⟨v, hv⟩ | ⟨s, -, hv, hs⟩
+    · unfold Present; rw [hv]; rfl
+    · unfold Present; rw [hv]; exact hs
+  have mono : ∀ r, Present x.regs r → Present R r := by
+    intro r hr
+    by_cases e : aliasDst p0 = some r
+    · exact hdp r e
+    · unfold Present at *; rw [hkeep r e]; exact hr
+  have hpois' : ∀ R', evalPass ([] : List (Option Nat)) [] R = some R' →
+      BrFactsOK (factAt b.body (i + 1) F) R' ∧ ∀ r, HoonMap.get R' r = some Option.none → poisAt b.body P (i + 1) r := by
+    intro R' hR'; rw [evalPass_nil] at hR'; cases hR'
+    refine ⟨fun r v h => ?_, fun r h => ?_⟩
+    · obtain ⟨hnw, hF⟩ := factAt_some h
+      have hne : aliasDst p0 ≠ some r := hnw i (Nat.lt_succ_self i) p0 hget
+      obtain ⟨w, hw, hiff⟩ := hf r v (by
+        unfold factAt
+        rw [ite_eq_left (show NoWriteBefore b.body i r from fun l hl q hq => hnw l (Nat.lt_succ_of_lt hl) q hq)]
+        exact hF)
+      exact ⟨w, by unfold read; rw [hkeep r hne]; exact hw, hiff⟩
+    · simp only [poisAt, hget]
+      split
+      · rename_i e
+        rcases hdst r e with ⟨v, hv⟩ | ⟨s, rfl, hv, -⟩
+        · rw [hv] at h; cases h
+        · exact ⟨s, rfl, hpo s (by rw [← hv]; exact h)⟩
+      · rename_i e
+        exact hpo r (by rw [← hkeep r e]; exact h)
+  refine ⟨p, b, i + 1, hB, hb, hfin, hrest, ⟨F, P, hWF, by rw [hp0, hq]; exact hpois'⟩,
+    fun r hr => mono r (hpast r hr), Or.inr ⟨hq, hp0, hlt,
+    fun r hr => mono r (hpar r hr), fun r hr => ?_, fun j s hj hjc hw => ?_⟩⟩
+  · rw [List.take_add_one, List.filterMap_append, hget] at hr
+    rcases List.mem_append.mp hr with hr | hr
+    · exact mono r (hdefs r hr)
+    · simp only [Option.toList_some, List.filterMap_cons, List.filterMap_nil] at hr
+      revert hr; cases e : aliasDst p0 with
+      | none => simp
+      | some d => simp only [List.mem_singleton]; rintro rfl; exact hdp _ e
+  · have keep_s : read s R = read s x.regs := by
+      have : aliasDst p0 ≠ some s := by
+        rcases Nat.lt_or_ge j i with h | h
+        · exact hw i h (Nat.lt_succ_self i) p0 hget
+        · have : j = i := by omega
+          subst this; rw [hget] at hjc; cases hjc; simp [aliasDst]
+      unfold read; rw [hkeep s this]
+    rw [keep_s]
+    rcases Nat.lt_or_ge j i with h | h
+    · exact hcel j s h hjc fun l hl1 hl2 q hq => hw l hl1 (Nat.lt_succ_of_lt hl2) q hq
+    · have : j = i := by omega
+      subst this; rw [hget] at hjc; cases hjc
+      exact hw0.cel _ rfl
+
 /-- **`EInv` is kept by every step.** -/
 theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
@@ -744,71 +902,9 @@ theorem einv_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n
         exact ⟨hf, hpo⟩
       · cases hR'
     · exact absurd (by simp [h1, h2] at hne) id
-  | @op p0 rest n' R t' st' hp0 hq hbo hpole =>
-    have h2 := phase2_of hph hp0 hq
-    obtain ⟨-, -, hle, hpar, hdefs, hcel⟩ := h2
-    obtain ⟨hf, hpo⟩ := hpois x.regs (by rw [hp0, hq]; exact evalPass_nil _)
-    rw [hbody] at hbo
-    have hget : b.body[i]? = some p0 := by rw [← List.head?_drop, hbo]; rfl
-    have hrest : rest = b.body.drop (i + 1) := by
-      rw [← List.drop_drop, hbo]; rfl
-    have hlt : i < b.body.length := by
-      rcases Nat.lt_or_ge i b.body.length with h | h
-      · exact h
-      · rw [List.getElem?_eq_none h] at hget; cases hget
-    obtain ⟨hkeep, hdst⟩ := execPole_zero hpole
-    have hdp : ∀ d, aliasDst p0 = some d → Present R d := by
-      intro d hd
-      rcases hdst d hd with ⟨v, hv⟩ | ⟨s, -, hv, hs⟩
-      · unfold Present; rw [hv]; rfl
-      · unfold Present; rw [hv]; exact hs
-    have mono : ∀ r, Present x.regs r → Present R r := by
-      intro r hr
-      by_cases e : aliasDst p0 = some r
-      · exact hdp r e
-      · unfold Present at *; rw [hkeep r e]; exact hr
-    have hpois' : ∀ R', evalPass ([] : List (Option Nat)) [] R = some R' →
-        BrFactsOK (factAt b.body (i + 1) F) R' ∧ ∀ r, HoonMap.get R' r = some Option.none → poisAt b.body P (i + 1) r := by
-      intro R' hR'; rw [evalPass_nil] at hR'; cases hR'
-      refine ⟨fun r v h => ?_, fun r h => ?_⟩
-      · obtain ⟨hnw, hF⟩ := factAt_some h
-        have hne : aliasDst p0 ≠ some r := hnw i (Nat.lt_succ_self i) p0 hget
-        obtain ⟨w, hw, hiff⟩ := hf r v (by
-          unfold factAt
-          rw [ite_eq_left (show NoWriteBefore b.body i r from fun l hl q hq => hnw l (Nat.lt_succ_of_lt hl) q hq)]
-          exact hF)
-        exact ⟨w, by unfold read; rw [hkeep r hne]; exact hw, hiff⟩
-      · simp only [poisAt, hget]
-        split
-        · rename_i e
-          rcases hdst r e with ⟨v, hv⟩ | ⟨s, rfl, hv, -⟩
-          · rw [hv] at h; cases h
-          · exact ⟨s, rfl, hpo s (by rw [← hv]; exact h)⟩
-        · rename_i e
-          exact hpo r (by rw [← hkeep r e]; exact h)
-    refine ⟨p, b, i + 1, hB, hb, hfin, hrest, ⟨F, P, hWF, by rw [hp0, hq]; exact hpois'⟩,
-      fun r hr => mono r (hpast r hr), Or.inr ⟨hq, hp0, hlt,
-      fun r hr => mono r (hpar r hr), fun r hr => ?_, fun j s hj hjc hw => ?_⟩⟩
-    · rw [List.take_add_one, List.filterMap_append, hget] at hr
-      rcases List.mem_append.mp hr with hr | hr
-      · exact mono r (hdefs r hr)
-      · simp only [Option.toList_some, List.filterMap_cons, List.filterMap_nil] at hr
-        revert hr; cases e : aliasDst p0 with
-        | none => simp
-        | some d => simp only [List.mem_singleton]; rintro rfl; exact hdp _ e
-    · have keep_s : read s R = read s x.regs := by
-        have : aliasDst p0 ≠ some s := by
-          rcases Nat.lt_or_ge j i with h | h
-          · exact hw i h (Nat.lt_succ_self i) p0 hget
-          · have : j = i := by omega
-            subst this; rw [hget] at hjc; cases hjc; simp [aliasDst]
-        unfold read; rw [hkeep s this]
-      rw [keep_s]
-      rcases Nat.lt_or_ge j i with h | h
-      · exact hcel j s h hjc fun l hl1 hl2 q hq => hw l hl1 (Nat.lt_succ_of_lt hl2) q hq
-      · have : j = i := by omega
-        subst this; rw [hget] at hjc; cases hjc
-        exact execPole_cel hpole
+  | @op p0 rest n' R t' st' R' rest' hp0 hq hbo hpole hy =>
+    exact opWrites_ind (EInv n c.blocks W) (fun x p0 rest R t st => einv_op) hp0 hq hbo hpole hy
+      ⟨p, b, i, hB, hb, hfin, hbody, ⟨F, P, hWF, hpois⟩, hpast, hph⟩
   | @jump j b' hp0 hq hbo ht hb' =>
     have h2 := phase2_of hph hp0 hq
     obtain ⟨-, -, hle, hpar, hdefs, -⟩ := h2

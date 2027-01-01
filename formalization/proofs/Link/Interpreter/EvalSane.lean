@@ -30,6 +30,7 @@ import proofs.Link.Hoon.Layer2
   ^-  (unit @uvre)
   ?+  -.op  ~
     ?(%imm %mov %inc %hed %tal)    `d.op
+    %rtl                           `d.op
     ?(%con %spy %nok %cal %csl)    `d.op
     ?(%caf %cam %csf %csm)         `d.op
   ==
@@ -64,8 +65,7 @@ open Nock Pill SkaModel Hoon Link SkaModel.Comp
 def hinN (hin : List Hin) : Noun := listNoun Hin.toNoun hin
 
 /-- The sample that the arm `+eval-writes` builds its gate with. -/
-def eval_writes.bunt : Noun :=
-  C (A 0x6d7363) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))
+def eval_writes.bunt : Noun := C (A 0x6c7472) (C (A 0) (A 0))
 
 @[nock_exec] theorem eval_writes_arm (c : Noun) :
     nock c eval_writes.arm = some (C eval_writes.battery (C eval_writes.bunt c)) := by
@@ -78,7 +78,7 @@ theorem eval_writes_gate (c : Noun) (p : Pole) :
     (nock_open eval_writes.battery
      simp [nock_exec, nock_ite, Pole.toNoun, Opt.aliasDst, unitNoun, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed,
        Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
-       Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm])
+       Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.rtl])
 
 /-- `+eval-exits` is `getJmps`. -/
 theorem eval_exits_gate (c : Noun) (fin : Termin) :
@@ -87,7 +87,7 @@ theorem eval_exits_gate (c : Noun) (fin : Termin) :
   cases fin <;>
     (nock_open eval_exits.battery
      simp [nock_exec, nock_ite, Termin.toNoun, Opt.getJmps, listNoun, Tag.lti, Tag.clq, Tag.eqq, Tag.brn,
-       Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom])
+       Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.dox, Tag.bom])
 
 /-- The samples that the arms `+eval-exits` and `+eval-pair` build their gates with. -/
 def eval_exits.bunt : Noun := C (A 0x69746c) (C (A 0) (C (A 0) (C (C (A 0) (A 0)) (C (A 0) (A 0)))))
@@ -106,7 +106,7 @@ macro "pair_simp" : tactic => `(tactic|
   (nock_open eval_pair.battery
    simp [nock_exec, nock_ite, Pole.toNoun, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal,
      Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
-     Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, read_arm,
+     Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.rtl, read_arm,
      evalPair, closeHin, hinN, listNoun, Hin.toNoun, Hin.s, Hin.d, Hin.t, *]))
 
 /-- `+eval-pair` is `evalPair`, in a context that holds `+read` and what it reads. -/
@@ -689,9 +689,19 @@ def endOK (bl : TreapMap mugF Blob) (fin : Termin) (j : Jmp) : Bool :=
   | none => false
   | some t => decide (j.args.length = t.par.length) && (isHop fin || j.args.isEmpty)
 
+/-- A `%dox` returns eight parts at most. -/
+def doxOK : Termin → Bool
+  | Termin.dox v _ => decide (v.length < 9)
+  | _ => true
+
+/-- A `%rtl` takes a part by an index below eight. -/
+def rtlOK : Pole → Bool
+  | Pole.rtl i _ => decide (i < 8)
+  | _ => true
+
 /-- The test of `+eval-ends` on a block. -/
 def blobEnds (bl : TreapMap mugF Blob) (b : Blob) : Bool :=
-  ltiOK b.fin && (Opt.getJmps b.fin).all (endOK bl b.fin)
+  ltiOK b.fin && (doxOK b.fin && (b.body.all rtlOK && (Opt.getJmps b.fin).all (endOK bl b.fin)))
 
 /-- **`+eval-ends`** as a model: the test on every block of the map. -/
 noncomputable def evalEnds (s : Straight (TreapMap mugF)) : Bool :=
@@ -730,19 +740,19 @@ noncomputable abbrev endsS (c : Noun) (s : Straight (TreapMap mugF)) : Noun := C
 
 /-- The subject of the test of a block in `+eval-ends`. -/
 noncomputable abbrev endsB (c : Noun) (s : Straight (TreapMap mugF)) (o : Nat) (b : Blob) : Noun :=
-  C eval_ends.gate1 (C (C (A o) b.toNoun) (endsS c s))
+  C eval_ends.gate2 (C (C (A o) b.toNoun) (endsS c s))
 
 /-- The steps of the test of an exit in `+eval-ends`. -/
 local macro "ends0_simp" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp [nock_exec, nock_ite, Jmp.toNoun, Termin.toNoun, Blob.toNoun, endOK, isHop, by.arm_at, by_arm,
       by.get.arm_at, get_arm, lent.arm_at, lent_arm, Straight.toNoun, unitNoun, loob, Tag.lti, Tag.clq, Tag.eqq,
-      Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, $ts,*])
+      Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.dox, Tag.bom, $ts,*])
 
 set_option maxHeartbeats 4000000 in
 /-- The test of an exit in `+eval-ends`. -/
-theorem eval_ends_gate0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
+theorem eval_ends_gate1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
     (body : List Pole) (fin : Termin) (j : Jmp) :
-    nock (C eval_ends.gate0 (C j.toNoun (endsB c s o ⟨par, body, fin⟩))) eval_ends.gate0
+    nock (C eval_ends.gate1 (C j.toNoun (endsB c s o ⟨par, body, fin⟩))) eval_ends.gate1
       = some (loob (endOK s.blocks fin j)) := by
   have hl2 := hc.l2
   simp only [read.layer2.axis] at hl2
@@ -752,7 +762,7 @@ theorem eval_ends_gate0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
   have hla : nock (C lent.battery (C (listNoun (unitNoun A) j.args) layer2)) lent.battery
       = some (A j.args.length) := by
     rw [listNoun_listN]; simpa using lent_gate layer2 (j.args.map (unitNoun A))
-  nock_open eval_ends.gate0
+  nock_open eval_ends.gate1
   cases e : HoonMap.get s.blocks j.there with
   | none =>
     rw [e] at hget
@@ -777,10 +787,30 @@ def eval_ends.bunt1 : Noun :=
   C (A 0) (C (A 0) (C (A 0) (C (A 0x69746c) (C (A 0) (C (A 0) (C (C (A 0) (A 0)) (C (A 0) (A 0))))))))
 
 set_option maxHeartbeats 4000000 in
+/-- The test of a `%rtl` in `+eval-ends`. -/
+theorem eval_ends_gate0 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
+    (body : List Pole) (fin : Termin) (p : Pole) :
+    nock (C eval_ends.gate0 (C p.toNoun (endsB c s o ⟨par, body, fin⟩))) eval_ends.gate0
+      = some (loob (rtlOK p)) := by
+  have hl1 := slot_tail_of hc.l2 layer2_layer1
+  simp only [read.layer2.axis] at hl1
+  have hlth := arith_layer1.2.2.2.1
+  nock_open eval_ends.gate0
+  cases p with
+  | rtl i d =>
+    by_cases hi : i < 8 <;>
+    simp [nock_exec, nock_ite, Pole.toNoun, rtlOK, endsB, endsS, hl1, lth.arm_at, lth_arm, lth_gate layer1 hlth.2,
+      loob, Tag.rtl, hi]
+  | _ =>
+    simp [nock_exec, nock_ite, Pole.toNoun, rtlOK, loob, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed,
+      Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
+      Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.rtl]
+
+set_option maxHeartbeats 4000000 in
 /-- The test of a block in `+eval-ends`. -/
-theorem eval_ends_gate1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
+theorem eval_ends_gate2 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)) (o : Nat) (par : List Nat)
     (body : List Pole) (fin : Termin) :
-    nock (endsB c s o ⟨par, body, fin⟩) eval_ends.gate1 = some (loob (blobEnds s.blocks ⟨par, body, fin⟩)) := by
+    nock (endsB c s o ⟨par, body, fin⟩) eval_ends.gate2 = some (loob (blobEnds s.blocks ⟨par, body, fin⟩)) := by
   have hl2 := hc.l2
   have hex := hc.exits
   have hl1 := slot_tail_of hc.l2 layer2_layer1
@@ -788,29 +818,43 @@ theorem eval_ends_gate1 (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF)
   simp only [eval_exits.axis] at hex
   have hlth := arith_layer1.2.2.2.1
   have hexg := eval_exits_gate c fin
-  have hlevy := levy_gate_T layer2 eval_ends.gate0 (C (A 0) (A 0)) (endsB c s o ⟨par, body, fin⟩) Jmp.toNoun
-    (endOK s.blocks fin) (Opt.getJmps fin) (fun j _ => eval_ends_gate0 c hc s o par body fin j)
-  simp only [endsB, endsS, Blob.toNoun, Straight.toNoun] at hlevy
-  have hb : blobEnds s.blocks ⟨par, body, fin⟩ = (ltiOK fin && (Opt.getJmps fin).all (endOK s.blocks fin)) := rfl
+  have hlevy := levy_gate_T layer2 eval_ends.gate1 (C (A 0) (A 0)) (endsB c s o ⟨par, body, fin⟩) Jmp.toNoun
+    (endOK s.blocks fin) (Opt.getJmps fin) (fun j _ => eval_ends_gate1 c hc s o par body fin j)
+  have hlevR := levy_gate_T layer2 eval_ends.gate0 (C (A 0x6c7472) (C (A 0) (A 0)))
+    (endsB c s o ⟨par, body, fin⟩) Pole.toNoun rtlOK body (fun p _ => eval_ends_gate0 c hc s o par body fin p)
+  simp only [endsB, endsS, Blob.toNoun, Straight.toNoun] at hlevy hlevR
+  have hb : blobEnds s.blocks ⟨par, body, fin⟩
+      = (ltiOK fin && (doxOK fin && (body.all rtlOK && (Opt.getJmps fin).all (endOK s.blocks fin)))) := rfl
   rw [hb]
   generalize (Opt.getJmps fin).all (endOK s.blocks fin) = av at hlevy ⊢
-  nock_open eval_ends.gate1
-  cases av <;> cases fin with
+  generalize body.all rtlOK = ar at hlevR ⊢
+  nock_open eval_ends.gate2
+  cases av <;> cases ar <;> cases fin with
   | lti n x z o =>
     simp only [Termin.toNoun, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
-      Tag.jsf, Tag.don, Tag.bom] at hexg hlevy
+      Tag.jsf, Tag.don, Tag.dox, Tag.bom] at hexg hlevy hlevR
     by_cases hn : n < 2147483648 <;>
-    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, endsB, endsS, levy.arm_at, levy_arm,
-      eval_exits_arm, lth.arm_at, lth_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz,
-      Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, hl2, hl1, hex, hexg, hlevy,
-      lth_gate layer1 hlth.2, hn]
+    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, doxOK, endsB, endsS, levy.arm_at, levy_arm,
+      eval_exits_arm, lth.arm_at, lth_arm, lent.arm_at, lent_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
+      Tag.jsf, Tag.don, Tag.dox, Tag.bom,
+      hl2, hl1, hex, hexg, hlevy, hlevR, lth_gate layer1 hlth.2, hn]
+  | dox v n =>
+    have hlv : nock (C lent.battery (C (listNoun A v) layer2)) lent.battery = some (A v.length) := by
+      rw [listNoun_listN]; simpa using lent_gate layer2 (v.map A)
+    simp only [Termin.toNoun, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
+      Tag.jsf, Tag.don, Tag.dox, Tag.bom] at hexg hlevy hlevR
+    by_cases hn : v.length < 9 <;>
+    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, doxOK, endsB, endsS, levy.arm_at, levy_arm,
+      eval_exits_arm, lth.arm_at, lth_arm, lent.arm_at, lent_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
+      Tag.jsf, Tag.don, Tag.dox, Tag.bom,
+      hl2, hl1, hex, hexg, hlevy, hlevR, lth_gate layer1 hlth.2, hlv, hn]
   | _ =>
     simp only [Termin.toNoun, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
-      Tag.jsf, Tag.don, Tag.bom] at hexg hlevy
-    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, endsB, endsS, levy.arm_at, levy_arm,
-      eval_exits_arm, lth.arm_at, lth_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz,
-      Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, hl2, hl1, hex, hexg, hlevy,
-      lth_gate layer1 hlth.2]
+      Tag.jsf, Tag.don, Tag.dox, Tag.bom] at hexg hlevy hlevR
+    simp [nock_exec, nock_ite, Termin.toNoun, Blob.toNoun, ltiOK, doxOK, endsB, endsS, levy.arm_at, levy_arm,
+      eval_exits_arm, lth.arm_at, lth_arm, lent.arm_at, lent_arm, Straight.toNoun, loob, Tag.lti, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp,
+      Tag.jsf, Tag.don, Tag.dox, Tag.bom,
+      hl2, hl1, hex, hexg, hlevy, hlevR, lth_gate layer1 hlth.2]
 
 set_option maxHeartbeats 4000000 in
 /-- **`+eval-ends`** is its model. -/
@@ -824,9 +868,9 @@ theorem eval_ends_gate (c : Noun) (hc : SaneIn c) (s : Straight (TreapMap mugF))
       = some (listNoun (Tr.pairNoun Blob.toNoun) (TreapMap.tap s.blocks)) := by
     rw [tap_arm, tap_loop, show A 0 = listN [] from rfl,
       tapF_list (Tree.of_isMap (isMap_hoonMap Blob.toNoun s.blocks)), List.append_nil, ht, listNoun_listN]
-  have hlevy := levy_gate_T layer2 eval_ends.gate1 eval_ends.bunt1 (endsS c s) (Tr.pairNoun Blob.toNoun)
+  have hlevy := levy_gate_T layer2 eval_ends.gate2 eval_ends.bunt1 (endsS c s) (Tr.pairNoun Blob.toNoun)
     (fun p => blobEnds s.blocks p.2) (TreapMap.tap s.blocks)
-    (fun p _ => by obtain ⟨o, par, body, fin⟩ := p; exact eval_ends_gate1 c hc s o par body fin)
+    (fun p _ => by obtain ⟨o, par, body, fin⟩ := p; exact eval_ends_gate2 c hc s o par body fin)
   simp only [endsS, Straight.toNoun, eval_ends.bunt1] at hlevy
   nock_open eval_ends.battery
   simp [nock_exec, endsS, Straight.toNoun, hl2, levy.arm_at, levy_arm, by.arm_at, by_arm, by.tap.arm_at, htap,

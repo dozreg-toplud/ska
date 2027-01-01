@@ -157,7 +157,7 @@ structure Hook.RespK (O : Oracle σ) (scry : Noun) (N : Nat) (P : Regs → Prop)
 
 /-- **A block with the ops `K` in front on the code side, with hooks that respect the stores up to `K`.** -/
 theorem blockRestX_respK {N : Nat} {P : Regs → Prop} (hP : Stable N P) {J : Jmp → Prop} (O : Oracle σ)
-    (scry : Noun) {X X' : Hook σ} {o : Nat} {K : List Pole} (hX : Hook.RespK O scry N P J K X X' o) (b : Blob)
+    (scry : Noun) {X X' : Hook σ} {o : Nat} {K : List Pole} (hKp : endsPlain K = true) (hX : Hook.RespK O scry N P J K X X' o) (b : Blob)
     (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
     (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
     (hE : EntryRel O scry N P [] st tr (fills a rqs) a' rqs') :
@@ -205,7 +205,7 @@ theorem blockRestX_respK {N : Nat} {P : Regs → Prop} (hP : Stable N P) {J : Jm
           | some r3' =>
             obtain ⟨r4', u, hK, hA3, hP3⟩ := hf
             simp only
-            rw [runOps_append, hK]
+            rw [runOps_append_end O scry K hKp, hK]
             simp only [Option.bind_some]
             rcases (runOps_agree O scry b.body hbody st r3 r4' tr hA3).cases with
               ⟨g1, g2⟩ | ⟨t, c, c', tr1, st1, g1, g2, hC, hV, hV'⟩
@@ -248,7 +248,7 @@ theorem blockRestX_respK {N : Nat} {P : Regs → Prop} (hP : Stable N P) {J : Jm
 where the two hooks respect the stores up to `K` (`Hook.RespK`). -/
 theorem lead_hookK {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
     {X X' : Hook σ} {rq rq' : List Req} (Cn : Nat → Prop) (C : Jmp → Prop) (j : Jmp) (b : Blob) (K : List Pole)
-    (hb : HoonMap.get bl j.there = some b) (hb' : HoonMap.get bl' j.there = some ⟨b.par, K ++ b.body, b.fin⟩)
+    (hKp : endsPlain K = true) (hb : HoonMap.get bl j.there = some b) (hb' : HoonMap.get bl' j.there = some ⟨b.par, K ++ b.body, b.fin⟩)
     (hreg : RegsBelow N b)
     (hj : ∀ r ∈ j.args.filterMap id, r < N) (hcl : ∀ j' ∈ Opt.getJmps b.fin, C j')
     (hcl2 : ∀ j' : Jmp, Cn j'.there → j'.args = [] → C j')
@@ -269,7 +269,7 @@ theorem lead_hookK {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Oracle �
   · rw [e1, e2]; trivial
   · show ORel _ _ ((evalPass j.args b.par m).bind _) ((evalPass j.args b.par m').bind _)
     rw [e1, e2]
-    have h := blockRestX_respK hP O scry hX b hreg.body hreg.fin _ _ st tr a a' (hE a a' hA' (hP _ _ hPm hV'))
+    have h := blockRestX_respK hP O scry hKp hX b hreg.body hreg.fin _ _ st tr a a' (hE a a' hA' (hP _ _ hPm hV'))
     refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_) h
     rcases hj' with hj' | ⟨hj', ha⟩
     · exact hcl j' hj'
@@ -368,10 +368,10 @@ def jumpTom (O : Oracle σ) (scry : Noun) (e : SoftCall) (st : σ) (m : Regs) (t
     Option (Option (BOut σ)) :=
   if tom = [] then some Option.none else
   (subjectOf tom m e.ned 1 (softKno e)).bind fun S =>
-    if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl r)
+    if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl (fitRet e.ret tr r))
     else if e.kin = 0 then
       (O.call st e.b true [S] tr scry).bind fun r =>
-        (afterCall r.2 m tr e.pro r.1).map fun x =>
+        (afterParts r.2 m tr e.pros e.ret r.1).map fun x =>
           some (match x.1 with
             | Tone.zero _ => Sum.inr (x.2.2.2, x.2.1, x.2.2.1, jmp0 e.out)
             | _ => Sum.inl (x.1, x.2.2.2))
@@ -386,7 +386,7 @@ theorem softJump_eq (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Req)
 
 /-- The step after the cut on two stores that agree below `N`. -/
 theorem jumpTom_rel {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (e : SoftCall)
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) (st : σ) (tr : Trace) (a a' : Regs) (hA : Agree N a a')
     (hPa : P a') (tom : List (Nat × Noun)) :
     JumpRel N P J (jumpTom O scry e st a tr tom) (jumpTom O scry e st a' tr tom) := by
@@ -410,7 +410,7 @@ theorem jumpTom_rel {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle 
           | none => trivial
           | some r =>
             simp only [Option.bind_some]
-            rcases (afterCall_agree hA r.2 tr (hpro hk0) r.1).cases with
+            rcases (afterParts_agree hA r.2 tr e.ret (hpro hk0) r.1).cases with
               ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, hV, hV'⟩
             · rw [g1, g2]; trivial
             · rw [g1, g2]
@@ -451,7 +451,7 @@ theorem softX_respK {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle 
     (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1)
     (hp : pend s rq o = (pend s' rq' o).map fun R => G ++ R)
     (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N)
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
     (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
     (hpend : ∀ ts, pend s' rq' o = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
     (hK : MovesCut N P (List.range N) e.sur e.b.less K G)

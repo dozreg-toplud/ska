@@ -62,13 +62,15 @@ structure LoopC (cal : List Nat) (sur : NeedOrd) (kk : Sock) (P : Regs → Prop)
   cut : ∀ (u : Nat → Nat) (m : Regs), (∀ r, Src r → u r = r) → P m →
     ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, r ∈ flattenNeed tgt) ∧
       CutRel cal KB (softCut sur kk tgt v nd pr) (cutAll sur kk AR)
+  /-- the ops are moves: no call and no `%rtl` -/
+  plain : PlainOps K
 
 theorem loopC_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (P : Regs → Prop) (Src : Nat → Prop) (v : Noun)
     (nd pr : Nat) (sp : SoftPart) (c : SoftCall) (s : GenSf TM) (hc : HoonMap.get s.soft sp.o = some c) :
     LoopC cal sur kk P Src Need.none v nd pr sp c s s [] [] [] := by
   refine ⟨(Prep.refl s.g).congr (fun y => ?_), rfl, rfl, fun y => ?_, fun q hq => (by cases hq),
     fun p hp => (by cases hp), fun m _ => rfl, fun z hz => (by cases hz),
-    fun u m _ _ => ⟨[], rfl, fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩⟩
+    fun u m _ _ => ⟨[], rfl, fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩, PlainOps.nil⟩
   · by_cases h1 : y = sp.o <;> simp [h1]
   · by_cases h1 : y = sp.o
     · subst h1; rw [ite_eq_left rfl, hc]; simp
@@ -93,7 +95,7 @@ theorem loopC_ask (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs → Pro
     · rw [hp0, softRel_pre0 hn] at hrel; cases hrel
   obtain ⟨rfl, rfl⟩ := e
   refine ⟨(Prep.refl s.g).congr (fun y => ?_), rfl, rfl, fun y => ?_, fun q hq => (by cases hq),
-    fun p hp => (by cases hp), fun m _ => rfl, fun z hz => ?_, fun u m hu hm => ?_⟩
+    fun p hp => (by cases hp), fun m _ => rfl, fun z hz => ?_, fun u m hu hm => ?_, PlainOps.nil⟩
   · by_cases h1 : y = sp.o <;> simp [h1]
   · show HoonMap.get (HoonMap.put s.soft sp.o _) y = _
     rw [HoonMap.get_put]; rfl
@@ -113,7 +115,8 @@ theorem loopC_mov (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs → Pro
   obtain ⟨g', h', rfl⟩ := liftS_some h
   refine ⟨(prep_addOps _ _ _ _ hd h').congr (fun y => ?_), addOps_re h', rfl, fun y => ?_, fun q hq => ?_,
     fun p hp x hx => ?_, fun m hm => ?_, fun z hz => (by cases hz), fun u m _ _ => ⟨[], rfl,
-    fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩⟩
+    fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩,
+    PlainOps.cons rfl PlainOps.nil⟩
   · by_cases h1 : y = sp.o <;> simp [h1]
   · by_cases h1 : y = sp.o
     · subst h1; rw [ite_eq_left rfl, hc]; simp
@@ -145,7 +148,7 @@ theorem loopC_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {P : Regs → Pro
     (hPw : ∀ m d w, P m → d ∈ flattenNeed tgt → P (HoonMap.put m d (some w)))
     (h0 : Prep (fun y => if y = sp.o then Kp else []) s0.g s.g) (h0re : s.g.re = s0.g.re)
     (h0s : s.soft = s0.soft) (h0p : s.sofp = s0.sofp)
-    (hKp : ∀ m, P m → lopS Kp m = some (wr pre m))
+    (hKp : ∀ m, P m → lopS Kp m = some (wr pre m)) (hKpl : PlainOps Kp)
     (hKpr : ∀ p' ∈ Kp, ∀ r ∈ Opt.poleRegs p', r ∈ flattenNeed tgt ∨ Src r)
     (L1 : LoopC cal sur kk P Src p a nd1 pr1 sp c s s1 K1 KB1 R1)
     (L2 : LoopC cal sur kk P Src q b nd2 pr2 sp { c with req := R1 ++ c.req } s1 s2 K2 KB2 R2)
@@ -159,7 +162,7 @@ theorem loopC_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {P : Regs → Pro
     LoopC cal sur kk P Src tgt v nd pr sp c s0 s2 (K2 ++ K1 ++ Kp) (KB2 ++ KB1 ++ pre) (R2 ++ R1) := by
   refine ⟨((h0.trans L1.prep).trans L2.prep).congr (fun y => ?_), by rw [L2.re, L1.re, h0re],
     by rw [L2.sofp, L1.sofp, h0p], fun y => ?_, fun x hx => ?_, fun p' hp' r hr => ?_, fun m hm => ?_,
-    fun z hz => ?_, fun u m hu hm => ?_⟩
+    fun z hz => ?_, fun u m hu hm => ?_, (L2.plain.append L1.plain).append hKpl⟩
   · by_cases h1 : y = sp.o <;> simp [h1]
   · rw [L2.soft, L1.soft]
     by_cases h1 : y = sp.o
@@ -264,7 +267,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
         (fun m d w hm hd' => hPw m d w hm (List.mem_append.2 (Or.inr hd'))) hf'.2 (fun m hm => (hH m hm).2)
         (fun r hr => hS r (by simp [flattenNeed, hr]))
       refine ⟨K2 ++ K1 ++ [], KB2 ++ KB1 ++ [], R2 ++ R1, loopC_seq hPw ((Prep.refl s.g).congr (fun y => ?_)) rfl
-        rfl rfl (fun m _ => rfl) (fun p' hp' => (by cases hp')) L1 L2
+        rfl rfl (fun m _ => rfl) PlainOps.nil (fun p' hp' => (by cases hp')) L1 L2
         (fun r hr => List.mem_append.2 (Or.inl hr)) (fun r hr => List.mem_append.2 (Or.inr hr))
         (fun x hx => by cases hx) (fun AR1 AR2 r1 r2 c1 c2 => ?_)⟩
       · by_cases h1 : y = sp.o <;> simp [h1]
@@ -319,7 +322,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
         (fun m d w hm hd' => hPw m d w hm (List.mem_append.2 (Or.inr hd'))) hf'.2 (fun m hm => (hH m hm).2.2)
         (fun y hy => hS y (by simp [flattenNeed, hy]))
       refine ⟨K2 ++ K1 ++ [], KB2 ++ KB1 ++ [], R2 ++ R1, loopC_seq hPw ((Prep.refl s.g).congr (fun y => ?_)) rfl
-        rfl rfl (fun m _ => rfl) (fun p' hp' => (by cases hp')) L1 L2
+        rfl rfl (fun m _ => rfl) PlainOps.nil (fun p' hp' => (by cases hp')) L1 L2
         (fun r hr => List.mem_append.2 (Or.inl hr)) (fun r hr => List.mem_append.2 (Or.inr hr))
         (fun x hx => by cases hx) (fun AR1 AR2 r1 r2 c1 c2 => ?_)⟩
       · by_cases h1 : y = sp.o <;> simp [h1]
@@ -364,7 +367,7 @@ theorem coerceLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {P : Regs �
         (fun m hm => (hH m hm).2.2) (fun y hy => hS y (by simp [flattenNeed, hy]))
       refine ⟨K2 ++ K1 ++ [Pole.mov r d], KB2 ++ KB1 ++ [(d, Noun.cell a b)], R2 ++ R1,
         loopC_seq (s0 := s) (s := ⟨g0, s.soft, s.sofp⟩) hPw (hp0.congr (fun y => ?_)) (addOps_re h0') rfl rfl
-        (fun m hm => ?_) (fun p' hp' y hy => ?_) L1 L2
+        (fun m hm => ?_) (PlainOps.cons rfl PlainOps.nil) (fun p' hp' y hy => ?_) L1 L2
         (fun y hy => List.mem_cons_of_mem _ (List.mem_append.2 (Or.inl hy)))
         (fun y hy => List.mem_cons_of_mem _ (List.mem_append.2 (Or.inr hy)))
         (fun y hy => by simp only [List.mem_singleton] at hy; subst hy; exact List.mem_cons_self ..)
@@ -477,28 +480,62 @@ structure GateC (cal : List Nat) (sur : NeedOrd) (kk : Sock) (P : Regs → Prop)
   cut : ∀ (u : Nat → Nat) (m : Regs), (∀ r, Src r → u r = r) → P m →
     ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, D r) ∧
       CutRel cal KB (cutOne sur kk T) (cutAll sur kk AR)
+  /-- the ops are moves: no call and no `%rtl` -/
+  plain : PlainOps K
+
+/-- **The end of `+coerce-sure` at a soft label**: the conses go in front of the head block of the call of the
+label, and the need handed back is the one given, with no cons. -/
+theorem coerceKon_soft {sp : SoftPart} {top bot : Need} {kon : List Pole} {s s' : GenSf TM} {r : Need × List Pole}
+    {c : SoftCall} (h : coerceKon (some sp) top bot kon s = some (r, s')) (hd : s.g.drop = false)
+    (hc : HoonMap.get s.soft sp.o = some c) :
+    r = (top, []) ∧ Prep (at1 c.head kon) s.g s'.g ∧ s'.soft = s.soft ∧ s'.sofp = s.sofp ∧ s'.g.re = s.g.re := by
+  unfold coerceKon at h
+  obtain ⟨s0, s1, h0, h⟩ := bindS_some h
+  have e0 : some (s, s) = some (s0, s1) := h0
+  cases e0
+  by_cases hk : kon.isEmpty = true
+  · rw [ite_eq_left (by rw [hk]; rfl)] at h
+    have e := pureS_some h
+    have ek : kon = [] := List.isEmpty_iff.1 hk
+    rw [ek, e.2]
+    exact ⟨e.1, (Prep.refl s.g).congr (fun y => (at1_nil c.head y).symm), rfl, rfl, rfl⟩
+  · rw [ite_eq_right (by rw [hd, Bool.or_false]; exact hk)] at h
+    obtain ⟨hdv, s2, h1, h⟩ := bindS_some h
+    have h1' : (HoonMap.get s.soft sp.o).map (fun c => (c.head, s)) = some (hdv, s2) := h1
+    rw [hc] at h1'
+    cases h1'
+    obtain ⟨u, s3, h2, h⟩ := bindS_some h
+    have e := pureS_some h
+    obtain ⟨g', h2', e3⟩ := liftS_some h2
+    rw [e.2, e3]
+    exact ⟨e.1, prep_addOps _ _ _ _ hd h2', rfl, rfl, addOps_re h2'⟩
 
 /-- **The gate of `+coerce-lazy` at an entry at a soft label** (`+coerce-sure`), for a subject
-that a sock with a normalized cape fits and that `ned-final` fits, on stores `P` where the registers of
-`ned-final` hold its parts: `GateC` for the request of the entry about the subject.  The looks that
-`+coerce-sure` drops cannot fail (`coerceLok_looks`), `+lax-open` keeps the cut (`laxOpen_cut`), the registers
-that `+sure-require-look` makes for the looks keep it (`lookFold_cut`), and `sure-loop` leaves the rest
-(`coerceLoop_soft`). -/
+that a sock with a normalized cape fits and that `ned-final` fits.  `+whole-pre` conses (`kon`, from the state
+`ga` to `gb`) what the need of the entry wants whole and `ned-final` has in parts alone, and the loop runs on
+the need `bot` with the consed registers: `GateC` for the request of the entry about the subject, on stores
+where the registers of `bot` hold its parts, the records and the moves reading registers of `bot`.  The conses
+go in front of the head block of the call of the label.  The looks that `+coerce-sure` drops cannot fail
+(`coerceLok_looks`), `+lax-open` keeps the cut (`laxOpen_cut`), the registers that `+sure-require-look` makes
+for the looks keep it (`lookFold_cut`), and `sure-loop` leaves the rest (`coerceLoop_soft`). -/
 theorem coerceGate_soft (cal : List Nat) (sur0 : NeedOrd) (kk : Sock) {nedF : Need} {less : Cape} {d subj : Noun}
-    {P : Regs → Prop} {o : Nat} {su : Sure LS} {s s' : GenSf TM} {sp : SoftPart} {c : SoftCall}
-    (h : coerceLazyS nedF o su less s = some ((), s'))
+    {o : Nat} {su : Sure LS} {s s' : GenSf TM} {sp : SoftPart} {c : SoftCall} {r : Need × List Pole}
+    (h : coerceLazyS nedF o su less s = some (r, s'))
     (hd : s.g.drop = false) (hp : HoonMap.get s.sofp o = some sp) (hc : HoonMap.get s.soft sp.o = some c)
     (hcn : capeNorm less = true) (hfc : FitsCape less d subj) (hfit : fits nedF subj = true)
-    (hH : ∀ m, P m → Holds nedF subj m)
     (hnl : noLax su.ned = true) (hnd : (flattenNeed su.ned).Nodup) (hlt : ∀ x ∈ flattenNeed su.ned, x < s.g.re)
     (hcal : ∀ r ∈ cal, r < s.g.re)
-    (hnF : ∀ x ∈ flattenNeed nedF, x < s.g.re ∧ x ∉ flattenNeed su.ned)
-    (hPw : ∀ m x w, P m → x ∉ flattenNeed nedF → P (HoonMap.put m x (some w))) :
-    ∃ K KB R, GateC cal sur0 kk P (· ∈ flattenNeed nedF)
-      ⟨subj, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩ sp c s s' K KB R
-      (fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)) := by
-  obtain ⟨lok, opn, pre, tgt, lop, g1, s2, hsane, hlok, hop, hsrl, hsoftc, hadd, hloop⟩ := coerceLazyS_parts h
-  simp only [hp] at hadd hloop
+    (hnF : ∀ x ∈ flattenNeed nedF, x < s.g.re ∧ x ∉ flattenNeed su.ned) :
+    ∃ (bot : Need) (kon : List Pole) (ga gb : Gen TM) (s4 : GenSf TM) (K : List Pole) (KB : List (Nat × Noun))
+      (R : List Rec),
+      r = (nedF, []) ∧ KonSem ga gb nedF bot kon ∧ s.g.re ≤ ga.re ∧ gb.re = s4.g.re ∧
+      GateC cal sur0 kk (fun m => Holds nedF subj m ∧ Holds bot subj m) (· ∈ flattenNeed bot)
+        ⟨subj, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩ sp c s s4 K KB R
+        (fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < ga.re)) ∧
+      Prep (at1 c.head kon) s4.g s'.g ∧ s'.soft = s4.soft ∧ s'.sofp = s4.sofp ∧ s'.g.re = s4.g.re := by
+  obtain ⟨lok, opn, pre, tgt, lop, g1, s2, bot, kon, g3, s4, hsane, hlok, hop, hsrl, hsoftc, hadd, hwp, hloop,
+    hkon⟩ := coerceLazyS_parts h
+  simp only [hp] at hadd hloop hkon
   have hl := hsoftc (by rw [hp]; rfl)
   obtain ⟨hpre0, hlop0⟩ := List.append_eq_nil_iff.1 hl
   subst hpre0
@@ -538,11 +575,23 @@ theorem coerceGate_soft (cal : List Nat) (sur0 : NeedOrd) (kk : Sock) {nedF : Ne
       rw [← e]; exact hcut3
     · rw [ite_eq_right hall] at hcut3 ⊢; exact hcut3
   -- no op in front of the block of the bond
-  obtain ⟨g4, h4', rfl⟩ := liftS_some hadd
+  obtain ⟨g4, h4', e2⟩ := liftS_some hadd
+  rw [e2] at hwp hloop
   have hd1 : g1.drop = false := by rw [hg]; exact hd
   have hp4 := prep_addOps _ _ _ _ hd1 h4'
   have hd4 : g4.drop = false := by have := congrArg Gen.drop hp4.rest; rw [this]; exact hd1
   have hre4 : g4.re = g1.re := addOps_re h4'
+  -- the conses of `+whole-pre`
+  have hlt4 : ∀ x ∈ flattenNeed nedF, x < g4.re := fun x hx => by have := (hnF x hx).1; omega
+  obtain ⟨ops, ek, KS⟩ := wholePre_sem nedF tgt [] g4 g3 bot kon hwp hlt4
+  rw [List.nil_append] at ek
+  subst ek
+  obtain ⟨n3, hn3⟩ := KS.gen
+  have hre3 := KS.re_le
+  have hd3 : g3.drop = false := by rw [hn3]; exact hd4
+  have pK : Prep (fun _ => []) g4 g3 := by
+    have h3 : g4.re ≤ n3 := by rw [hn3] at hre3; exact hre3
+    rw [hn3]; exact Prep.re g4 n3 h3
   -- the place at the axis 1
   obtain ⟨np, hnp, hcutnp⟩ : ∃ np : Nat × Nat,
       (softRel sp.node sp.pre 1 = some np ∨ (sp.node ≠ 0 ∧ sp.pre = 0)) ∧
@@ -558,21 +607,32 @@ theorem coerceGate_soft (cal : List Nat) (sur0 : NeedOrd) (kk : Sock) {nedF : Ne
     rcases hregT x hx with h' | h'
     · exact (hnF x hF).2 (hsb.subset h')
     · have := (hnF x hF).1; omega
-  obtain ⟨K, KB, R, L⟩ := coerceLoop_soft cal sur0 kk (P := P) (Src := (· ∈ flattenNeed nedF)) nedF Option.none 1
-    tgt subj np.1 np.2 ⟨g4, s.soft, s.sofp⟩ s' c hloop hd4 hp hc (Nat.le_refl _) hnp (Or.inl rfl) hnlT hndT
-    (fun m x w hm hx => hPw m x w hm (hnotF x hx)) hfit hH (fun r hr => hr)
-  have hD : ∀ x ∈ flattenNeed tgt, x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re) := by
+  have hnotB : ∀ x ∈ flattenNeed tgt, x ∉ flattenNeed bot := fun x hx hB => by
+    rcases KS.regsB x hB with h' | h'
+    · exact hnotF x hx h'
+    · rcases hregT x hx with h2 | h2
+      · have := hlt x (hsb.subset h2); omega
+      · omega
+  obtain ⟨K, KB, R, L⟩ := coerceLoop_soft cal sur0 kk (P := fun m => Holds nedF subj m ∧ Holds bot subj m)
+    (Src := (· ∈ flattenNeed bot)) bot Option.none 1
+    tgt subj np.1 np.2 ⟨g3, s.soft, s.sofp⟩ s4 c hloop hd3 hp hc (Nat.le_refl _) hnp (Or.inl rfl) hnlT hndT
+    (fun m x w hm hx => ⟨hm.1.put (hnotF x hx) _, hm.2.put (hnotB x hx) _⟩) (KS.fit subj hfit)
+    (fun m hm => hm.2) (fun r hr => hr)
+  have hd4' : s4.g.drop = false := by have := congrArg Gen.drop L.prep.rest; rw [this]; exact hd3
+  have hc4 : HoonMap.get s4.soft sp.o = some { c with req := R ++ c.req } := by rw [L.soft, ite_eq_left rfl]
+  obtain ⟨hr, hpk, hso, hsp, hre'⟩ := coerceKon_soft hkon hd4' hc4
+  have hD : ∀ x ∈ flattenNeed tgt, x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < g4.re) := by
     intro x hx
     rcases hregT x hx with h' | h'
     · exact Or.inl (hsb.subset h')
-    · refine Or.inr ⟨h'.1, ?_⟩
-      have e : s'.g.re = g4.re := L.re
-      rw [e, hre4]; exact h'.2
-  refine ⟨K, KB, R, ?_, L.sofp, L.soft, fun q hq => hD _ (L.kb q hq),
+    · exact Or.inr ⟨h'.1, by omega⟩
+  refine ⟨bot, kon, g4, g3, s4, K, KB, R, hr, KS, by omega, L.re.symm, ?_, hpk, hso, hsp, hre'⟩
+  refine ⟨?_, L.sofp, L.soft, fun q hq => hD _ (L.kb q hq),
     fun p' hp' r hr => (L.kreg p' hp' r hr).imp (hD r) id,
-    L.ksem, fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hu hm => ?_⟩
+    L.ksem, fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hu hm => ?_,
+    L.plain⟩
   · have p1 : Prep (fun _ => []) s.g g1 := by rw [hg]; exact Prep.re s.g _ hre
-    exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
+    exact (((p1.trans hp4).trans pK).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
   · obtain ⟨AR, e, r, cr⟩ := L.cut u m hu hm
     refine ⟨AR, e, fun t ht x hx => hD _ (r t ht x hx), ?_⟩
     rw [hcutnp] at cr

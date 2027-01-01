@@ -50,7 +50,7 @@ theorem compileScc_cacheLe {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c
     {r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev} (hord : ∀ b ∈ order, b ∈ scc) (hw : Drv.Whole c scc)
     (h : Drv.compileScc T fuel scc order c log = some r) : CacheLe [] c r.2.1 := by
   have hk := compileScc_keepS hord hw h
-  refine ⟨fun a s ha => (hk a s ha).1, fun a ha => ?_⟩
+  refine ⟨fun a s ha => (hk a s ha).1, fun a ha => ?_, Drv.compileScc_rets h⟩
   rcases ha with ha | ha
   · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp ha
     exact (hk a s hs).2
@@ -63,15 +63,16 @@ theorem CacheLe.delKey {X : List Bell} {c cn : Drv.Cache} (h : CacheLe X c cn) {
   have hbk : b ≠ k := fun e => by rw [e, hk] at hb; cases hb
   show Drv.get (cn.nary.filter fun p => !decide (p.1 = k)) b = some s
   rw [get_filter_key (fun x => !decide (x = k)) cn.nary b]
-  simp only [decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not, hbk, not_false_eq_true, ite_true]
+  simp only [Bool.not_eq_true', decide_eq_false_iff_not, hbk, not_false_eq_true, ite_true]
   exact h.1 b s hb
 
 /-! ## Two compiles of one class under two caches with a common upper cache -/
 
-/-- The cache without the straights and the sure needs of the bells `X`. -/
+/-- The cache without the straights and the sure needs of the bells `X`; the table of shapes is kept. -/
 def delClass (C : Drv.Cache) (X : List Bell) : Drv.Cache :=
   { nary := C.nary.filter fun p => !decide (p.1 ∈ X)
-    sure := C.sure.filter fun p => !decide (p.1 ∈ X) }
+    sure := C.sure.filter fun p => !decide (p.1 ∈ X)
+    rets := C.rets }
 
 theorem delClass_nary_in {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∈ X) :
     Drv.get (delClass C X).nary b = Option.none := by
@@ -101,14 +102,14 @@ theorem delClass_sure_out {C : Drv.Cache} {X : List Bell} {b : Bell} (hb : b ∉
 theorem CacheLe.delClass {X : List Bell} {c C : Drv.Cache} (h : CacheLe [] c C)
     (hn : ∀ b ∈ X, Drv.get c.nary b = Option.none) (hs : ∀ b ∈ X, Drv.get c.sure b = Option.none) :
     CacheLe X c (Total.delClass C X) := by
-  refine ⟨fun b s hb => ?_, fun b hb => ?_⟩
+  refine ⟨fun b s hb => ?_, fun b hb => ?_, h.2.2⟩
   · have hx : b ∉ X := fun hx => by rw [hn b hx] at hb; cases hb
     rw [delClass_nary_out hx]
     exact h.1 b s hb
   · by_cases hx : b ∈ X
     · rw [delClass_sure_in hx, hs b hx]
     · rw [delClass_sure_out hx]
-      exact h.2 b (Or.inl (hb.resolve_right hx))
+      exact h.2.1 b (Or.inl (hb.resolve_right hx))
 
 theorem all_none {X : List Bell} {c d : Drv.Cache} (hc : ∀ b ∈ X, Drv.get c.nary b = Option.none)
     (hd : ∀ b ∈ X, Drv.get d.nary b = Option.none) :
@@ -136,7 +137,22 @@ theorem compileScc_canon {T : Drv.Tab} {fuel : Nat} {X order : List Bell} (hord 
   rw [hc] at hc'
   simp only [Option.some.injEq, Prod.mk.injEq] at hc'
   obtain ⟨e, rfl, -⟩ := hc'
-  exact ⟨e, fun b hb => by rw [← hle.2 b (Or.inr hb), ← hle'.2 b (Or.inr hb)]⟩
+  exact ⟨e, fun b hb => by rw [← hle.2.1 b (Or.inr hb), ← hle'.2.1 b (Or.inr hb)]⟩
+
+mutual
+/-- **The compile on demand of a class keeps the table of shapes** (`SameBut`, and the driver does not write it:
+`Drv.compileScc_rets`). -/
+theorem dem_rets {T : Drv.Tab} {S : Bell → List Bell × List Bell} :
+    ∀ {c : Drv.Cache} {so : List Bell × List Bell} {c' : Drv.Cache}, Dem T S c so c' → c'.rets = c.rets
+  | _, _, _, Dem.hit _ => rfl
+  | _, _, _, @Dem.miss _ _ _ _ _ _ _ _ _ _ hL _ _ hc => (Drv.compileScc_rets hc).trans (demL_rets hL)
+/-- The compiles on demand inside the compile of a class keep the table of shapes. -/
+theorem demL_rets {T : Drv.Tab} {S : Bell → List Bell × List Bell} :
+    ∀ {X : List Bell} {c : Drv.Cache} {ks : List Bell} {cn : Drv.Cache}, DemL T S X c ks cn → cn.rets = c.rets
+  | _, _, _, _, DemL.nil => rfl
+  | _, _, _, _, @DemL.cons _ _ _ _ _ _ _ _ _ _ _ _ hs hD hs' _ hL =>
+    (demL_rets hL).trans (hs'.2.2.trans ((dem_rets hD).trans hs.2.2))
+end
 
 mutual
 /-- **The compile on demand of a class keeps the cache it starts from.** -/
@@ -160,13 +176,13 @@ theorem demL_keep {T : Drv.Tab} {S : Bell → List Bell × List Bell} (hP : Part
     obtain ⟨hdd, hwd', -⟩ := dem_keep hP hD k rfl (hw.same hs.1)
     have hw1 : WholeS S c1 := hwd'.same hs'.1
     obtain ⟨h1n, hwn⟩ := demL_keep hP hL hw1
-    refine ⟨CacheLe.trans ⟨fun b s hb => ?_, fun b hb => ?_⟩ h1n, hwn⟩
+    refine ⟨CacheLe.trans ⟨fun b s hb => ?_, fun b hb => ?_, by rw [hs'.2.2, hdd.2.2, hs.2.2]⟩ h1n, hwn⟩
     · rw [hs'.1 b]
       exact hdd.1 b s (by rw [hs.1 b]; exact hb)
     · by_cases hx : b ∈ X
       · exact hsure b hx
       · have hb' : (Drv.get c.nary b).isSome = true := hb.resolve_right hx
-        rw [hs'.2 b hx, hdd.2 b (Or.inl (by rw [hs.1 b]; exact hb')), hs.2 b hx]
+        rw [hs'.2.1 b hx, hdd.2.1 b (Or.inl (by rw [hs.1 b]; exact hb')), hs.2.1 b hx]
 end
 
 end Formalization.SkaModel.Total

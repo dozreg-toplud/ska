@@ -5,7 +5,7 @@ import proofs.Link.Compile.RunForm
 import proofs.Link.RunShape.Ev
 
 /-!
-# `+run-shape` (Hoon 4484) in the growing form
+# `+run-shape` (Hoon 5203) in the growing form
 
 The pill's Nock of the gate `s6/comp/$/run-shape/$` computes the model `runShape`, in the growing form (`ArmGrow`):
 the need of a callee is read through a cache that the read may extend.  One lemma per constructor of the nomm
@@ -33,22 +33,70 @@ def goalSNoun : GoalS LS → Noun
   | .done => C (A 1701736292) (A 0)
   | .next l => C (A 1954047342) (lazeNoun l)
 
-/-- The environment with the needs `nd` and the sure needs `su`: no hot jet, the code table `cod`. -/
-noncomputable def envS (cod : CodeTab) (kon : Bell → Option Bool) (nd : Bell → Option NeedOrd) (su : Bell → NeedOrd) : ShapeEnv :=
-  ⟨nd, su, fun _ => false, cod.pure, cod.nomm, kon⟩
+/-- The environment with the needs `nd` and the sure needs `su`: no hot jet, the code table `cod`, the shapes
+`rt` of the callees, the shape `mi` of the function. -/
+noncomputable def envS (cod : CodeTab) (kon : Bell → Option Bool) (rt : Bell → Option Rets) (mi : Rets)
+    (nd : Bell → Option NeedOrd) (su : Bell → NeedOrd) : ShapeEnv :=
+  ⟨nd, su, fun _ => false, cod.pure, cod.nomm, kon, rt, mi⟩
 
 /-- The environment of the callees that read the code table only. -/
 noncomputable def envC (cod : CodeTab) : ShapeEnv :=
-  ⟨fun _ => Option.none, fun _ => NeedOrd.none, fun _ => false, cod.pure, cod.nomm, fun _ => Option.none⟩
+  ⟨fun _ => Option.none, fun _ => NeedOrd.none, fun _ => false, cod.pure, cod.nomm, fun _ => Option.none, fun _ => Option.none, Rets.one⟩
 
-theorem lazePastIf_envS (cod : CodeTab) (kon) (nd) (su) (l : Laze LS) (n : Nomm) :
-    lazePastIf (envS cod kon nd su) l n = lazePastIf (envC cod) l n := rfl
+theorem lazePastIf_envS (cod : CodeTab) (kon) (rt) (mi) (nd) (su) (l : Laze LS) (n : Nomm) :
+    lazePastIf (envS cod kon rt mi nd su) l n = lazePastIf (envC cod) l n := rfl
 
 theorem sm_bind {α β : Type} {m : SM LS α} {f : α → SM LS β} {s : RSt LS} {r : β × RSt LS} :
     (m >>= f) s = some r ↔ ∃ x s1, m s = some (x, s1) ∧ f x s1 = some r := by
   show (m s).bind (fun p => f p.1 p.2) = some r ↔ _
   rw [Option.bind_eq_some_iff]
   exact ⟨fun ⟨⟨x, s1⟩, h1, h2⟩ => ⟨x, s1, h1, h2⟩, fun ⟨x, s1, h1, h2⟩ => ⟨(x, s1), h1, h2⟩⟩
+
+/-- `+lay-of` returns the same layout where the table of shapes has more entries. -/
+theorem layOfR_ext {rt rt' : Bell → Option Rets} (ht : ∀ k v, rt k = some v → rt' k = some v) :
+    ∀ (nm : Nomm) (sub l : Lay), layOfR rt nm sub = some l → layOfR rt' nm sub = some l := by
+  intro nm
+  induction nm with
+  | n0 _ | n1 _ | n3 _ _ | n4 _ _ | n5 _ _ _ _ | n12 _ _ _ _ => intro sub l h; exact h
+  | n11s _ q _ ih => intro sub l h; exact ih sub l h
+  | n11d _ _ q _ _ ih => intro sub l h; exact ih sub l h
+  | mean _ _ q _ _ _ ih => intro sub l h; exact ih sub l h
+  | cons a b iha ihb =>
+    intro sub l h
+    simp only [layOfR, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨x, h1, y, h2, h3⟩ := h
+    exact ⟨x, iha _ _ h1, y, ihb _ _ h2, h3⟩
+  | n6 _ q r _ iha ihb =>
+    intro sub l h
+    simp only [layOfR, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨x, h1, y, h2, h3⟩ := h
+    exact ⟨x, iha _ _ h1, y, ihb _ _ h2, h3⟩
+  | n7 p q ihp ihq =>
+    intro sub l h
+    simp only [layOfR, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨x, h1, h2⟩ := h
+    exact ⟨x, ihp _ _ h1, ihq _ _ h2⟩
+  | n10 a v q ihv ihq =>
+    intro sub l h
+    simp only [layOfR, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨x, h1, y, h2, h3⟩ := h
+    exact ⟨x, ihq _ _ h1, y, ihv _ _ h2, h3⟩
+  | n2 p q info _ _ =>
+    intro sub l h
+    rcases info with _ | ⟨b, _ | k, a⟩
+    · exact h
+    · simp only [layOfR, Option.map_eq_some_iff] at h ⊢
+      obtain ⟨v, h1, h2⟩ := h
+      exact ⟨v, ht b v h1, h2⟩
+    · exact h
+
+theorem lazeLerf_ext {rt rt' : Bell → Option Rets} (ht : ∀ k v, rt k = some v → rt' k = some v) {sofs : LS}
+    {l : Laze LS} {q r : Nomm} {o : Option (Laze LS)} (h : lazeLerf sofs l q r (layOfR rt) = some o) :
+    lazeLerf sofs l q r (layOfR rt') = some o := by
+  unfold lazeLerf at h ⊢
+  simp only [Option.bind_eq_some_iff] at h ⊢
+  obtain ⟨w, h1, a, h2, b, h3, h4⟩ := h
+  exact ⟨w, h1, a, layOfR_ext ht _ _ _ h2, b, layOfR_ext ht _ _ _ h3, h4⟩
 
 theorem lazeCopyM_some {a b : Laze LS} {s : RSt LS} {r : Laze LS × RSt LS} (h : lazeCopyM a b s = some r) :
     lazeCopy s.sofs a b = some r.1 ∧ r.2 = s := by
@@ -70,10 +118,10 @@ theorem armGrow_run {κ ε ι σ α : Type} {R : κ → List ι → κ → Prop}
 
 section
 variable (lib : Lib) (bat pay lp l8 : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart)
-  (cod : CodeTab)
+  (mi : Rets) (cod : CodeTab)
 
 /-- The core of the door at the state `s` and the cache `c`. -/
-noncomputable def doorS (s : RSt LS) (c : CacheX) : Noun := C bat (C (genShNoun g soft sofp (Frame.cacheNoun c) s) pay)
+noncomputable def doorS (s : RSt LS) (c : CacheX) : Noun := C bat (C (genShNoun g soft sofp (Frame.cacheNoun c) mi.toNoun s) pay)
 
 /-- What the walk takes of the door: what its bells know of it, and where the parts of its payload stand. -/
 structure DoorOK (rin : FinMap Bell Ring) : Prop where
@@ -86,50 +134,51 @@ structure DoorOK (rin : FinMap Bell Ring) : Prop where
   slib : slot? 255 pay = some Pill.lib
   s2 : slot? 262143 pay = some Pill.layer2
   s1 : slot? 524287 pay = some Pill.layer1
-  self : ∀ smp s c, fits store «s6/comp/$/run-shape/$».row.k (C formula68 (C smp (doorS bat pay g soft sofp s c)))
-  past : ∀ s c, fits store laze_past_context (doorS bat pay g soft sofp s c)
-  pastIf : ∀ s c, fits store laze_past_if_context (doorS bat pay g soft sofp s c)
-  copy : ∀ s c, fits store laze_copy_context (doorS bat pay g soft sofp s c)
-  split : ∀ s c, fits store laze_split_context (doorS bat pay g soft sofp s c)
-  noneq : ∀ s c, fits store laze_none_equivalent_context (doorS bat pay g soft sofp s c)
-  entne : ∀ s c, fits store laze_ent_ne_context (doorS bat pay g soft sofp s c)
-  lfrom : ∀ s c, fits store laze_from_context (doorS bat pay g soft sofp s c)
-  into : ∀ s c, fits store laze_into_for_sure_context (doorS bat pay g soft sofp s c)
-  lerf : ∀ s c, fits store laze_lerf_context (doorS bat pay g soft sofp s c)
-  bound : ∀ s c, fits store laze_bound_context (doorS bat pay g soft sofp s c)
-  sect : ∀ s c, fits store laze_sect_context (doorS bat pay g soft sofp s c)
-  sound : ∀ s c, fits store sound_with_code_context (doorS bat pay g soft sofp s c)
-  csound : ∀ s c, fits store cell_sound_context (doorS bat pay g soft sofp s c)
-  konst : ∀ s c, fits store mean_konst_with_code_context (doorS bat pay g soft sofp s c)
-  csure : ∀ s c, fits store callee_sure_context (doorS bat pay g soft sofp s c)
+  self : ∀ smp s c, fits store «s6/comp/$/run-shape/$».row.k (C formula70 (C smp (doorS bat pay g soft sofp mi s c)))
+  past : ∀ s c, fits store laze_past_context (doorS bat pay g soft sofp mi s c)
+  pastIf : ∀ s c, fits store laze_past_if_context (doorS bat pay g soft sofp mi s c)
+  copy : ∀ s c, fits store laze_copy_context (doorS bat pay g soft sofp mi s c)
+  split : ∀ s c, fits store laze_split_context (doorS bat pay g soft sofp mi s c)
+  noneq : ∀ s c, fits store laze_none_equivalent_context (doorS bat pay g soft sofp mi s c)
+  entne : ∀ s c, fits store laze_ent_ne_context (doorS bat pay g soft sofp mi s c)
+  lfrom : ∀ s c, fits store laze_from_context (doorS bat pay g soft sofp mi s c)
+  into : ∀ s c, fits store laze_into_for_sure_context (doorS bat pay g soft sofp mi s c)
+  lerf : ∀ s c, fits store laze_lerf_context (doorS bat pay g soft sofp mi s c)
+  bound : ∀ s c, fits store laze_bound_context (doorS bat pay g soft sofp mi s c)
+  sect : ∀ s c, fits store laze_sect_context (doorS bat pay g soft sofp mi s c)
+  sound : ∀ s c, fits store sound_with_code_context (doorS bat pay g soft sofp mi s c)
+  csound : ∀ s c, fits store cell_sound_context (doorS bat pay g soft sofp mi s c)
+  konst : ∀ s c, fits store mean_konst_with_code_context (doorS bat pay g soft sofp mi s c)
+  rord : ∀ s c, fits store rets_ord_context (doorS bat pay g soft sofp mi s c)
+  csure : ∀ s c, fits store callee_sure_context (doorS bat pay g soft sofp mi s c)
   nsoft : fits store need_soft_context lp
   hint : fits store hinted_context lp
   safeN : fits store safe_nomm_context l8
   safeF : fits store safe_fol_fol_context l8
 
-variable {lib bat pay lp l8 g soft sofp cod} {rin : FinMap Bell Ring} (D : DoorOK bat pay lp l8 g soft sofp cod rin)
+variable {lib bat pay lp l8 g soft sofp mi cod} {rin : FinMap Bell Ring} (D : DoorOK bat pay lp l8 g soft sofp mi cod rin)
 include D
 
-local notation "𝔻" => doorS bat pay g soft sofp
-local notation "𝔾" => fun (s : RSt LS) (c : CacheX) => genShNoun g soft sofp (Frame.cacheNoun c) s
+local notation "𝔻" => doorS bat pay g soft sofp mi
+local notation "𝔾" => fun (s : RSt LS) (c : CacheX) => genShNoun g soft sofp (Frame.cacheNoun c) mi.toNoun s
 
 theorem DoorOK.enter (smp : Noun) (s : RSt LS) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula68 (C smp (𝔻 s c))) formula68 =
-      nommG lib gul tr (C formula68 (C smp (𝔻 s c))) «s6/comp/$/run-shape/$».nomm :=
-  (show store.env «s6/comp/$/run-shape/$».row.f = formula68 by kernel_rfl) ▸ «s6/comp/$/run-shape/$».runs_nomm lib gul tr (D.self smp s c)
+    minkR lib gul tr (C formula70 (C smp (𝔻 s c))) formula70 =
+      nommG lib gul tr (C formula70 (C smp (𝔻 s c))) «s6/comp/$/run-shape/$».nomm :=
+  (show store.env «s6/comp/$/run-shape/$».row.f = formula70 by kernel_rfl) ▸ «s6/comp/$/run-shape/$».runs_nomm lib gul tr (D.self smp s c)
 
 theorem DoorOK.fpast {l : Laze LS} {n : Nomm} {s : RSt LS} {r : Laze LS × RSt LS}
     (h : lazePast (envC cod) l n s = some r) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula50 (C (C (lazeNoun l) n.toNoun) (𝔻 s c))) formula50 =
+    minkR lib gul tr (C formula52 (C (C (lazeNoun l) n.toNoun) (𝔻 s c))) formula52 =
       some (Tone.zero (C (lazeNoun r.1) (𝔾 r.2 c))) :=
-  «s6/comp/$/laze-past».link lib (D.past s c) bat pay (Frame.cacheNoun c) (envC cod) cod g soft sofp s l n rfl D.s2 D.s1
+  «s6/comp/$/laze-past».link lib (D.past s c) bat pay (Frame.cacheNoun c) mi.toNoun (envC cod) cod g soft sofp s l n rfl D.s2 D.s1
     D.s52 r h gul tr
 
 theorem DoorOK.fpastIf {l : Laze LS} {n : Nomm} {s : RSt LS} {r : Laze LS × RSt LS}
     (h : lazePastIf (envC cod) l n s = some r) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula56 (C (C (lazeNoun l) n.toNoun) (𝔻 s c))) formula56 =
+    minkR lib gul tr (C formula58 (C (C (lazeNoun l) n.toNoun) (𝔻 s c))) formula58 =
       some (Tone.zero (C (lazeNoun r.1) (𝔾 r.2 c))) :=
-  «s6/comp/$/laze-past-if».link lib (D.pastIf s c) bat pay (Frame.cacheNoun c) (envC cod) cod g soft sofp s l n D.hrun rfl
+  «s6/comp/$/laze-past-if».link lib (D.pastIf s c) bat pay (Frame.cacheNoun c) mi.toNoun (envC cod) cod g soft sofp s l n D.hrun rfl
     D.s2 D.s1 D.s52 r h gul tr
 
 theorem DoorOK.c2 (s : RSt LS) (c : CacheX) : slot? 1048575 (𝔻 s c) = some Pill.layer2 := by
@@ -141,7 +190,7 @@ theorem DoorOK.cc (s : RSt LS) (c : CacheX) : slot? 244 (𝔻 s c) = some (codeT
 theorem DoorOK.cl (s : RSt LS) (c : CacheX) : slot? 1023 (𝔻 s c) = some Pill.lib := by
   have h := D.slib; unfold doorS; simp only [nock_exec]; exact h
 omit D in
-theorem DoorOK.cs (s : RSt LS) (c : CacheX) : slot? 7167 (𝔻 s c) = some (HoonSet.toNoun s.sofs) := by
+theorem DoorOK.cs (s : RSt LS) (c : CacheX) : slot? 14334 (𝔻 s c) = some (HoonSet.toNoun s.sofs) := by
   unfold doorS genShNoun genNoun softFrame; simp only [nock_exec]
 omit D in
 theorem DoorOK.ce (s : RSt LS) (c : CacheX) : slot? 1790 (𝔻 s c) = some (Frame.cacheNoun c) := by
@@ -152,107 +201,113 @@ theorem DoorOK.l1 : slot? 131071 lp = some Pill.layer1 :=
   (slot_part D.slp (by rfl) (by rfl) (by rfl)).trans D.s1
 
 theorem DoorOK.fcopy {a b r : Laze LS} {s : RSt LS} (h : lazeCopy s.sofs a b = some r) (c : CacheX) (gul : Noun)
-    (tr : Trace) : minkR lib gul tr (C formula37 (C (C (lazeNoun a) (lazeNoun b)) (𝔻 s c))) formula37 =
+    (tr : Trace) : minkR lib gul tr (C formula39 (C (C (lazeNoun a) (lazeNoun b)) (𝔻 s c))) formula39 =
       some (Tone.zero (lazeNoun r)) :=
   «s6/comp/$/laze-copy».link lib (D.copy s c) a b s.sofs (DoorOK.cs s c) (D.c2 s c) r h gul tr
 
 theorem DoorOK.fsplit {l : Laze LS} {r : Laze LS × Laze LS} (h : lazeSplit l = some r) (s : RSt LS) (c : CacheX)
-    (gul : Noun) (tr : Trace) : minkR lib gul tr (C formula33 (C (lazeNoun l) (𝔻 s c))) formula33 =
+    (gul : Noun) (tr : Trace) : minkR lib gul tr (C formula35 (C (lazeNoun l) (𝔻 s c))) formula35 =
       some (Tone.zero (C (lazeNoun r.1) (lazeNoun r.2))) :=
   «s6/comp/$/laze-split».link lib (D.split s c) l (D.c2 s c) (D.c1 s c) r h gul tr
 
 theorem DoorOK.fnoneq (l : Laze LS) (s : RSt LS) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula28 (C (lazeNoun l) (𝔻 s c))) formula28 = some (Tone.zero (flag (noneEq l))) :=
+    minkR lib gul tr (C formula30 (C (lazeNoun l) (𝔻 s c))) formula30 = some (Tone.zero (flag (noneEq l))) :=
   «s6/comp/$/laze-none-equivalent».link lib (D.noneq s c) l (D.c2 s c) gul tr
 
 theorem DoorOK.fentne {e r : LazeEnt LS} (h : lazeEntNe e = some r) (s : RSt LS) (c : CacheX) (gul : Noun)
-    (tr : Trace) : minkR lib gul tr (C formula34 (C (lazeEntNoun e) (𝔻 s c))) formula34 = some (Tone.zero (lazeEntNoun r)) :=
+    (tr : Trace) : minkR lib gul tr (C formula36 (C (lazeEntNoun e) (𝔻 s c))) formula36 = some (Tone.zero (lazeEntNoun r)) :=
   «s6/comp/$/laze-ent-ne».link lib (D.entne s c) e r h gul tr
 
 theorem DoorOK.ffrom {a : Nat} {l r : Laze LS} (h : lazeFrom a l = some r) (s : RSt LS) (c : CacheX) (gul : Noun)
-    (tr : Trace) : minkR lib gul tr (C formula41 (C (C (A a) (lazeNoun l)) (𝔻 s c))) formula41 =
+    (tr : Trace) : minkR lib gul tr (C formula43 (C (C (A a) (lazeNoun l)) (𝔻 s c))) formula43 =
       some (Tone.zero (lazeNoun r)) :=
   «s6/comp/$/laze-from».link lib (D.lfrom s c) a l (D.c2 s c) r h gul tr
 
 theorem DoorOK.finto {a : Nat} {l : Laze LS} {r : Laze LS × Laze LS} (h : lazeInto a l = some r) (s : RSt LS)
-    (c : CacheX) (gul : Noun) (tr : Trace) : minkR lib gul tr (C formula48 (C (C (A a) (lazeNoun l)) (𝔻 s c))) formula48 =
+    (c : CacheX) (gul : Noun) (tr : Trace) : minkR lib gul tr (C formula50 (C (C (A a) (lazeNoun l)) (𝔻 s c))) formula50 =
       some (Tone.zero (C (lazeNoun r.1) (lazeNoun r.2))) :=
   «s6/comp/$/laze-into@for-sure».link lib (D.into s c) a l (D.c2 s c) (D.c1 s c) r h gul tr
 
-theorem DoorOK.flerf {l : Laze LS} {q r : Nomm} {o : Option (Laze LS)} {s : RSt LS}
-    (h : lazeLerf s.sofs l q r = some o) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula24 (C (C (lazeNoun l) (C q.toNoun r.toNoun)) (𝔻 s c))) formula24 =
+theorem DoorOK.flerf {l : Laze LS} {q r : Nomm} {o : Option (Laze LS)} {s : RSt LS} {rt : Bell → Option Rets}
+    (h : lazeLerf s.sofs l q r (layOfR rt) = some o) (c : CacheX)
+    (ht : ∀ k v, rt k = some v → Treap.get c.rest.rets k = some v) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C formula26 (C (C (lazeNoun l) (C q.toNoun r.toNoun)) (𝔻 s c))) formula26 =
       some (Tone.zero (unitNoun lazeNoun o)) :=
-  «s6/comp/$/laze-lerf».link lib (D.lerf s c) l q r s.sofs (DoorOK.cs s c) (D.c2 s c) (D.c1 s c) o h gul tr
+  «s6/comp/$/laze-lerf».link lib (D.lerf s c) c l q r s.sofs (DoorOK.ce s c) (DoorOK.cs s c) (D.c2 s c) (D.c1 s c) o
+    (lazeLerf_ext ht h) gul tr
+
+theorem DoorOK.frord (r : Rets) (s : RSt LS) (c : CacheX) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C formula72 (C r.toNoun (𝔻 s c))) formula72 = some (Tone.zero (retsOrd r).toNoun) :=
+  «s6/comp/$/rets-ord».link lib (D.rord s c) r gul tr
 
 theorem DoorOK.fbound (i : Nat) (l : Laze LS) (s : RSt LS) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula58 (C (C (A i) (lazeNoun l)) (𝔻 s c))) formula58 =
+    minkR lib gul tr (C formula60 (C (C (A i) (lazeNoun l)) (𝔻 s c))) formula60 =
       some (Tone.zero (lazeNoun (lazeBound i l))) :=
   «s6/comp/$/laze-bound».link lib (D.bound s c) i l gul tr
 
 theorem DoorOK.fsect {l0 l1 : Laze LS} {s : RSt LS} {r : Laze LS × RSt LS} (h : lazeSect l0 l1 s = some r)
     (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula60 (C (C (lazeNoun l0) (lazeNoun l1)) (𝔻 s c))) formula60 =
+    minkR lib gul tr (C formula62 (C (C (lazeNoun l0) (lazeNoun l1)) (𝔻 s c))) formula62 =
       some (Tone.zero (C (lazeNoun r.1) (𝔾 r.2 c))) :=
-  «s6/comp/$/laze-sect».link lib (D.sect s c) bat pay (Frame.cacheNoun c) g soft sofp s l0 l1 rfl D.s2 r h gul tr
+  «s6/comp/$/laze-sect».link lib (D.sect s c) bat pay (Frame.cacheNoun c) mi.toNoun g soft sofp s l0 l1 rfl D.s2 r h gul tr
 
 theorem DoorOK.fsound {n : Nomm} {ned : NeedOrd} {b : Bool} (h : soundFar cod.nomm 3 n ned = some b) (s : RSt LS)
     (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula55 (C (C n.toNoun ned.toNoun) (𝔻 s c))) formula55 = some (Tone.zero (flag b)) :=
+    minkR lib gul tr (C formula57 (C (C n.toNoun ned.toNoun) (𝔻 s c))) formula57 = some (Tone.zero (flag b)) :=
   «s6/comp/$/sound@with-code».link lib (D.sound s c) cod n ned (D.c2 s c) (D.c1 s c) (D.cc s c) b h gul tr
 
 theorem DoorOK.fcsound (k : Sock) (ned : NeedOrd) (s : RSt LS) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula69 (C (C k.toNoun ned.toNoun) (𝔻 s c))) formula69 =
+    minkR lib gul tr (C formula71 (C (C k.toNoun ned.toNoun) (𝔻 s c))) formula71 =
       some (Tone.zero (flag (cellSound k ned))) :=
   «s6/comp/$/cell-sound».link lib (D.csound s c) k ned gul tr
 
 theorem DoorOK.fkonst {b : Bell} {v : Option Noun} (h : meanKonstC cod b = some v) (s : RSt LS) (c : CacheX)
     (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula65 (C b.toNoun (𝔻 s c))) formula65 = some (Tone.zero (unitNoun id v)) :=
+    minkR lib gul tr (C formula67 (C b.toNoun (𝔻 s c))) formula67 = some (Tone.zero (unitNoun id v)) :=
   «s6/comp/$/mean-konst@with-code».link lib (D.konst s c) cod b (D.cl s c) (D.c1 s c) (D.c2 s c) (D.cc s c) v h gul tr
 
 theorem DoorOK.fcsure (b : Bell) (s : RSt LS) (c : CacheX) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula67 (C b.toNoun (𝔻 s c))) formula67 = some (Tone.zero (calleeSureX c b).toNoun) :=
+    minkR lib gul tr (C formula69 (C b.toNoun (𝔻 s c))) formula69 = some (Tone.zero (calleeSureX c b).toNoun) :=
   «s6/comp/$/callee-sure».link lib (D.csure s c) c b (D.c2 s c) (DoorOK.ce s c) gul tr
 
 theorem DoorOK.fnsoft {n u : NeedOrd} {k : Sock} {b : Bool} (h : needSoft n u k = some b) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula52 (C (C n.toNoun (C u.toNoun k.toNoun)) lp)) formula52 = some (Tone.zero (flag b)) :=
+    minkR lib gul tr (C formula54 (C (C n.toNoun (C u.toNoun k.toNoun)) lp)) formula54 = some (Tone.zero (flag b)) :=
   «s6/need-soft».link lib D.nsoft n u k D.l1 b h gul tr
 
 theorem DoorOK.fhint {n : Nomm} {b : Bool} (h : hinted cod.pure n = some b) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula49 (C (C n.toNoun (codeTabNoun cod)) lp)) formula49 = some (Tone.zero (flag b)) :=
+    minkR lib gul tr (C formula51 (C (C n.toNoun (codeTabNoun cod)) lp)) formula51 = some (Tone.zero (flag b)) :=
   «s6/hinted».link lib D.hint n cod D.l2 D.l1 b h gul tr
 
 theorem DoorOK.fsafeN (n : Nomm) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula25 (C n.toNoun l8)) formula25 = some (Tone.zero (flag (safeNomm n))) :=
+    minkR lib gul tr (C formula27 (C n.toNoun l8)) formula27 = some (Tone.zero (flag (safeNomm n))) :=
   «s8/safe-nomm».link lib D.safeN n gul tr
 
 theorem DoorOK.fsafeF (n : Nomm) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula26 (C n.toNoun l8)) formula26 = some (Tone.zero (flag (safeFolFol n))) :=
+    minkR lib gul tr (C formula28 (C n.toNoun l8)) formula28 = some (Tone.zero (flag (safeFolFol n))) :=
   «s8/safe-fol-fol».link lib D.safeF n gul tr
 
 omit D in
 theorem fgot {b : Bell} {pu : Bool} (h : cod.pure b = some pu) : ∃ n t, ∀ (gul : Noun) (tr : Trace),
-    minkR lib gul tr (C formula71 (C b.toNoun (C by.battery (C (codeTabNoun cod) layer2)))) formula71 =
+    minkR lib gul tr (C formula74 (C b.toNoun (C by.battery (C (codeTabNoun cod) layer2)))) formula74 =
       some (Tone.zero (C (Nomm.toNoun n) (C (flag pu) (flag t)))) := by
   obtain ⟨⟨n, p, t⟩, h1, rfl⟩ := Option.map_eq_some_iff.mp h
   exact ⟨n, t, fun gul tr => gotCode_link lib cod b _ h1 gul tr⟩
 
 omit D in
 theorem fput (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula75 (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) formula75 =
+    minkR lib gul tr (C formula78 (C (A x) (C in.battery (C (HoonSet.toNoun s) layer2)))) formula78 =
       some (Tone.zero (HoonSet.toNoun (HoonSet.put s x))) := putIn_link lib s x gul tr
 
 omit D in
 theorem fgetb (m : FinMap Bell Ring) (b : Bell) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula88 (C b.toNoun (C by.battery (C (FinMap.toNoun Ring.toNoun m) layer2)))) formula88 =
+    minkR lib gul tr (C formula91 (C b.toNoun (C by.battery (C (FinMap.toNoun Ring.toNoun m) layer2)))) formula91 =
       some (Tone.zero (unitNoun Ring.toNoun (Treap.get m b))) := getByB_link lib _ m b gul tr
 
 omit D in
 /-- `(biff rin ~(get by jets-hot))` with no hot jet. -/
 theorem fbiff (a : Option Ring) (bs ctx : Noun) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula87 (C (C (unitNoun Ring.toNoun a) (C by.get.battery (C bs (C by.battery (C (A 0) layer2))))) ctx))
-      formula87 = some (Tone.zero (A 0)) := by
+    minkR lib gul tr (C formula90 (C (C (unitNoun Ring.toNoun a) (C by.get.battery (C bs (C by.battery (C (A 0) layer2))))) ctx))
+      formula90 = some (Tone.zero (A 0)) := by
   have h := biff_link lib Ring.toNoun (fun x : Noun => x) (fun _ => (Option.none : Option Noun)) a
     (xa := unitNoun Ring.toNoun a) (bp := by.get.battery) (bs := bs) (bc := C by.battery (C (A 0) layer2)) (c := ctx)
     rfl (fun x _ gul tr => get_n2 lib rfl gul tr) gul tr
@@ -319,38 +374,41 @@ theorem softTest_cases {cod : CodeTab} {p q : Nomm} {b : Bell} {k : Option Noun}
 
 section
 variable {lib : Lib} {bat pay lp l8 : Noun} {g : Gen (TreapMap Hoon.mugF)} {soft : TMk SoftCall} {sofp : TMk SoftPart}
-  {cod : CodeTab} {rin : FinMap Bell Ring} {kon : Bell → Option Bool}
+  {mi : Rets} {cod : CodeTab} {rin : FinMap Bell Ring} {kon : Bell → Option Bool} {rt : Bell → Option Rets}
   {ε ι : Type} {Le : ε → ε → Prop} {R : CacheX → List ι → CacheX → Prop} {P : CacheX → Prop} {E : CacheX → ε}
   {B : List ι → CacheX → ε → Prop} {nd : ε → Bell → Option NeedOrd} {su : ε → Bell → NeedOrd} {e0 : ε}
 
 /-- The statement for a nomm, at every goal, state and cache. -/
 def Walk (lib : Lib) (bat pay : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart)
-    (cod : CodeTab) (kon : Bell → Option Bool) (R : CacheX → List ι → CacheX → Prop) (P : CacheX → Prop)
+    (mi : Rets) (cod : CodeTab) (kon : Bell → Option Bool) (rt : Bell → Option Rets) (R : CacheX → List ι → CacheX → Prop) (P : CacheX → Prop)
     (E : CacheX → ε) (B : List ι → CacheX → ε → Prop) (nd : ε → Bell → Option NeedOrd) (su : ε → Bell → NeedOrd)
     (e0 : ε) (nm : Nomm) : Prop :=
   ∀ (goal : GoalS LS) (s : RSt LS) (c : CacheX) (rs : Laze LS × RSt LS), P c →
-    runShape (envS cod kon (nd e0) (su e0)) nm goal s = some rs →
-    ArmGrow R P E B (fun e => runShape (envS cod kon (nd e) (su e)) nm goal) s c rs (fun c' =>
+    runShape (envS cod kon rt mi (nd e0) (su e0)) nm goal s = some rs →
+    ArmGrow R P E B (fun e => runShape (envS cod kon rt mi (nd e) (su e)) nm goal) s c rs (fun c' =>
       ∀ (gul : Noun) (tr : Trace),
-        minkR lib gul tr (C formula68 (C (C nm.toNoun (goalSNoun goal))
-          (doorS bat pay g soft sofp s c))) formula68 =
-          some (Tone.zero (C (lazeNoun rs.1) (genShNoun g soft sofp (Frame.cacheNoun c') rs.2))))
+        minkR lib gul tr (C formula70 (C (C nm.toNoun (goalSNoun goal))
+          (doorS bat pay g soft sofp mi s c))) formula70 =
+          some (Tone.zero (C (lazeNoun rs.1) (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun rs.2))))
 
-variable (D : DoorOK bat pay lp l8 g soft sofp cod rin) (L : GrowLaws Le R E B)
-  (W : ShapeLaws Le P E (fun e => envS cod kon (nd e) (su e)) e0)
+variable (D : DoorOK bat pay lp l8 g soft sofp mi cod rin) (L : GrowLaws Le R E B)
+  (W : ShapeLaws Le P E (fun e => envS cod kon rt mi (nd e) (su e)) e0)
 include D L W
 
-local macro "link_door " D:term : tactic => `(tactic| (
+/-- The parts of the payload of the door, and the need `done` of a returned product, which the arm makes first thing
+(`+rets-ord` at `mine.gen`). -/
+local macro "link_door " D:term:max s:term:max c:term:max mi:term:max : tactic => `(tactic| (
+  have frd := fun gul tr => ($D).frord (lib := lib) $mi $s $c gul tr
   have p7 := ($D).slp; have p63 := ($D).sl8; have p52 := ($D).s52; have p54 := ($D).s54; have p6846 := ($D).s6846
   have p2 := ($D).s2; have p1 := ($D).s1))
 
 /-- `link_eval_nomm` behind the encoders written out in the goal and in the facts. -/
 local macro "link_eval_encoded" : tactic => `(tactic| (
-  (try simp only [goalSNoun, simpleS, thisL, noneL, nedL, SureO.bunt, lazeNoun_mk, sureONoun_mk, lazeEntNoun_mk,
+  (try simp only [goalSNoun, simpleSM, doneL, thisL, noneL, nedL, SureO.bunt, lazeNoun_mk, sureONoun_mk, lazeEntNoun_mk,
     HoonSet.toNoun_empty, listNoun] at *)
   link_eval_nomm))
 
-local notation "𝕎" => Walk lib bat pay g soft sofp cod kon R P E B nd su e0
+local notation "𝕎" => Walk lib bat pay g soft sofp mi cod kon rt R P E B nd su e0
 
 theorem walk_n1 (k : Noun) : 𝕎 (.n1 k) := by
   intro goal s c rs hP h
@@ -358,14 +416,14 @@ theorem walk_n1 (k : Noun) : 𝕎 (.n1 k) := by
   refine armGrow_const L hP h ?_
   cases h
   intro gul tr
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 theorem walk_n4 (p : Nomm) (ihp : 𝕎 p) : 𝕎 (.n4 p) := by
   intro goal s c rs hP h
   simp only [runShape] at h ⊢
   refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 theorem walk_n5 (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n5 p q) := by
@@ -382,7 +440,7 @@ theorem walk_n5 (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n5 p q) := b
   obtain ⟨h4, h5⟩ := lazeCopyM_some h
   have f4 := D.fcopy (lib := lib) h4 c2
   obtain ⟨r, s4⟩ := rs; subst h5
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 theorem walk_n12 (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n12 p q) := by
@@ -399,14 +457,14 @@ theorem walk_n12 (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n12 p q) :=
   obtain ⟨h4, h5⟩ := lazeCopyM_some h
   have f4 := D.fcopy (lib := lib) h4 c2
   obtain ⟨r, s4⟩ := rs; subst h5
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 theorem walk_n0 (ax : Nat) : 𝕎 (.n0 ax) := by
   intro goal s c rs hP h
   simp only [runShape] at h ⊢
   refine armGrow_const L hP h fun gul tr => ?_
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   by_cases h0 : ax = 0
   · subst h0; cases h; cases goal <;> link_eval_encoded
   by_cases h1 : ax = 1
@@ -427,17 +485,17 @@ theorem walk_n3 (p : Nomm) (ihp : 𝕎 p) : 𝕎 (.n3 p) := by
     | true =>
       rw [hn] at fn h; simp only [ite_true] at h ⊢
       refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
-      link_door D; rw [D.enter]; link_eval_encoded
+      link_door D s c mi; rw [D.enter]; link_eval_encoded
     | false =>
       rw [hn] at fn h; simp only [Bool.false_eq_true, ite_false] at h ⊢
       refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
-      link_door D; rw [D.enter]; link_eval_encoded
+      link_door D s c mi; rw [D.enter]; link_eval_encoded
   | pick =>
     refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
-    link_door D; rw [D.enter]; link_eval_encoded
+    link_door D s c mi; rw [D.enter]; link_eval_encoded
   | done =>
     refine armGrow_run (ihp _ s c rs hP h) fun c' r1 gul tr => ?_
-    link_door D; rw [D.enter]; link_eval_encoded
+    link_door D s c mi; rw [D.enter]; link_eval_encoded
 
 theorem walk_n7 (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n7 p q) := by
   intro goal s c rs hP h
@@ -445,20 +503,20 @@ theorem walk_n7 (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n7 p q) := b
   replace h := sm_bind.mp h; obtain ⟨l, s1, h1, h⟩ := h
   refine armGrow_bind L (W.mono q _) (ihq _ s c _ hP h1) fun c1 hP1 r1 => ?_
   refine armGrow_run (ihp _ s1 c1 _ hP1 h) fun c2 r2 gul tr => ?_
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 /-- The cell under `[%next laz]`. -/
 theorem walk_cons_next (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (laz : Laze LS) (s : RSt LS)
     (c : CacheX) (rs : Laze LS × RSt LS) (hP : P c)
-    (h : consNext (envS cod kon (nd e0) (su e0)) (runShape (envS cod kon (nd e0) (su e0)) p)
-      (runShape (envS cod kon (nd e0) (su e0)) q) p q laz s = some rs) :
-    ArmGrow R P E B (fun e => consNext (envS cod kon (nd e) (su e)) (runShape (envS cod kon (nd e) (su e)) p)
-      (runShape (envS cod kon (nd e) (su e)) q) p q laz) s c rs (fun c' =>
+    (h : consNext (envS cod kon rt mi (nd e0) (su e0)) (runShape (envS cod kon rt mi (nd e0) (su e0)) p)
+      (runShape (envS cod kon rt mi (nd e0) (su e0)) q) p q laz s = some rs) :
+    ArmGrow R P E B (fun e => consNext (envS cod kon rt mi (nd e) (su e)) (runShape (envS cod kon rt mi (nd e) (su e)) p)
+      (runShape (envS cod kon rt mi (nd e) (su e)) q) p q laz) s c rs (fun c' =>
       ∀ (gul : Noun) (tr : Trace),
-        minkR lib gul tr (C formula68 (C (C (Nomm.cons p q).toNoun (goalSNoun (.next laz)))
-          (doorS bat pay g soft sofp s c))) formula68 =
-          some (Tone.zero (C (lazeNoun rs.1) (genShNoun g soft sofp (Frame.cacheNoun c') rs.2)))) := by
+        minkR lib gul tr (C formula70 (C (C (Nomm.cons p q).toNoun (goalSNoun (.next laz)))
+          (doorS bat pay g soft sofp mi s c))) formula70 =
+          some (Tone.zero (C (lazeNoun rs.1) (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun rs.2)))) := by
   simp only [consNext] at h ⊢
   replace h := sm_bind.mp h; obtain ⟨⟨hed, tel⟩, s1, h1, h⟩ := h
   dsimp only at h
@@ -480,7 +538,7 @@ theorem walk_cons_next (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (laz : Laze LS
   obtain ⟨h6, h7⟩ := lazeCopyM_some h
   have f6 := D.fcopy (lib := lib) h6 c2
   obtain ⟨r, s6⟩ := rs; subst h7
-  link_door D; rw [D.enter]
+  link_door D s1 c mi; rw [D.enter]
   link_eval_encoded
 
 theorem walk_cons (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.cons p q) := by
@@ -488,8 +546,8 @@ theorem walk_cons (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.cons p q) 
   cases goal with
   | next laz => exact walk_cons_next D L W p q ihp ihq laz s c rs hP h
   | done =>
-    refine armGrow_run (walk_cons_next D L W p q ihp ihq thisL s c rs hP h) fun c' r1 gul tr => ?_
-    link_door D; rw [D.enter]; link_eval_encoded
+    refine armGrow_run (walk_cons_next D L W p q ihp ihq (doneL mi) s c rs hP h) fun c' r1 gul tr => ?_
+    link_door D s c mi; rw [D.enter]; link_eval_encoded
   | pick =>
     simp only [runShape] at h ⊢
     replace h := sm_bind.mp h; obtain ⟨lq, s1, h1, h⟩ := h
@@ -503,21 +561,21 @@ theorem walk_cons (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.cons p q) 
     obtain ⟨h4, h5⟩ := lazeCopyM_some h
     have f4 := D.fcopy (lib := lib) h4 c2
     obtain ⟨r, s4⟩ := rs; subst h5
-    link_door D; rw [D.enter]; link_eval_encoded
+    link_door D s c mi; rw [D.enter]; link_eval_encoded
 
 /-- The second path of the case `%6`, at a goal that takes it. -/
 theorem walk_six (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r) (goal gb : GoalS LS)
     (hg : (goal = .pick ∧ gb = .pick) ∨ (goal = .done ∧ gb = .done) ∨
       ∃ laz : Laze LS, goal = .next laz ∧ noneEq (⟨SureO.bunt, laz.ents⟩ : Laze LS) = true ∧ gb = .next ⟨laz.sure, []⟩)
     (s : RSt LS) (c : CacheX) (rs : Laze LS × RSt LS) (hP : P c)
-    (h : sixBranch (runShape (envS cod kon (nd e0) (su e0)) p) (runShape (envS cod kon (nd e0) (su e0)) q)
-      (runShape (envS cod kon (nd e0) (su e0)) r) gb s = some rs) :
-    ArmGrow R P E B (fun e => sixBranch (runShape (envS cod kon (nd e) (su e)) p)
-      (runShape (envS cod kon (nd e) (su e)) q) (runShape (envS cod kon (nd e) (su e)) r) gb) s c rs (fun c' =>
+    (h : sixBranch (runShape (envS cod kon rt mi (nd e0) (su e0)) p) (runShape (envS cod kon rt mi (nd e0) (su e0)) q)
+      (runShape (envS cod kon rt mi (nd e0) (su e0)) r) gb s = some rs) :
+    ArmGrow R P E B (fun e => sixBranch (runShape (envS cod kon rt mi (nd e) (su e)) p)
+      (runShape (envS cod kon rt mi (nd e) (su e)) q) (runShape (envS cod kon rt mi (nd e) (su e)) r) gb) s c rs (fun c' =>
       ∀ (gul : Noun) (tr : Trace),
-        minkR lib gul tr (C formula68 (C (C (Nomm.n6 p q r).toNoun (goalSNoun goal))
-          (doorS bat pay g soft sofp s c))) formula68 =
-          some (Tone.zero (C (lazeNoun rs.1) (genShNoun g soft sofp (Frame.cacheNoun c') rs.2)))) := by
+        minkR lib gul tr (C formula70 (C (C (Nomm.n6 p q r).toNoun (goalSNoun goal))
+          (doorS bat pay g soft sofp mi s c))) formula70 =
+          some (Tone.zero (C (lazeNoun rs.1) (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun rs.2)))) := by
   simp only [sixBranch] at h ⊢
   replace h := sm_bind.mp h; obtain ⟨l1, s1, h1, h⟩ := h
   replace h := sm_bind.mp h; obtain ⟨l0, s2, h2, h⟩ := h
@@ -532,7 +590,7 @@ theorem walk_six (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r) (go
   obtain ⟨h5, h6⟩ := lazeCopyM_some h
   have f5 := D.fcopy (lib := lib) h5 c3
   obtain ⟨r', s5⟩ := rs; subst h6
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨laz, rfl, hn, rfl⟩
   · link_eval_encoded
   · link_eval_encoded
@@ -541,7 +599,8 @@ theorem walk_six (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r) (go
     link_eval_encoded
 
 omit D L W in
-theorem lazeLerf_ents {sofs : LS} {laz l : Laze LS} {q r : Nomm} (h : lazeLerf sofs laz q r = some (some l)) :
+theorem lazeLerf_ents {sofs : LS} {laz l : Laze LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay}
+    (h : lazeLerf sofs laz q r lay = some (some l)) :
     l.ents = [] := by
   unfold lazeLerf at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -549,7 +608,8 @@ theorem lazeLerf_ents {sofs : LS} {laz l : Laze LS} {q r : Nomm} (h : lazeLerf s
   cases ok <;> simp at h
   subst h; rfl
 
-theorem walk_n6 (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r) : 𝕎 (.n6 p q r) := by
+theorem walk_n6 (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r)
+    (hrt : ∀ c, P c → ∀ k v, rt k = some v → Treap.get c.rest.rets k = some v) : 𝕎 (.n6 p q r) := by
   intro goal s c rs hP h
   have six := walk_six D L W p q r ihp ihq ihr
   simp only [runShape] at h ⊢
@@ -573,19 +633,19 @@ theorem walk_n6 (p q r : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) (ihr : 𝕎 r) : �
       refine armGrow_bind_const L h2 hP ?_
       have fn := D.fnoneq (lib := lib) ⟨SureO.bunt, laz.ents⟩ s2 c
       rw [hn] at fn
-      have fl := D.flerf (lib := lib) h2a c
+      have fl := D.flerf (lib := lib) h2a c (hrt c hP)
       cases ler with
       | none =>
         refine armGrow_run (six (.next thisL) (.next thisL) (.inr (.inr ⟨thisL, rfl, rfl, rfl⟩)) s2 c rs hP h)
           fun c' r1 gul tr => ?_
-        link_door D; rw [D.enter]; link_eval_encoded
+        link_door D s2 c mi; rw [D.enter]; link_eval_encoded
       | some l =>
         have he := lazeLerf_ents h2a
         obtain ⟨ls, le⟩ := l
         dsimp only at he; subst he
         refine armGrow_run (six (.next ⟨ls, []⟩) (.next ⟨ls, []⟩) (.inr (.inr ⟨_, rfl, rfl, rfl⟩)) s2 c rs hP h)
           fun c' r1 gul tr => ?_
-        link_door D; rw [D.enter]; link_eval_encoded
+        link_door D s2 c mi; rw [D.enter]; link_eval_encoded
 
 theorem walk_n10 (a : Nat) (v q : Nomm) (ihv : 𝕎 v) (ihq : 𝕎 q) : 𝕎 (.n10 a v q) := by
   intro goal s c rs hP h
@@ -610,7 +670,7 @@ theorem walk_n10 (a : Nat) (v q : Nomm) (ihv : 𝕎 v) (ihq : 𝕎 q) : 𝕎 (.n
   obtain ⟨h6, h7⟩ := lazeCopyM_some h
   have f6 := D.fcopy (lib := lib) h6 c2
   obtain ⟨r, s6⟩ := rs; subst h7
-  link_door D; rw [D.enter]
+  link_door D s1 c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 theorem walk_n11s (tag : Nat) (q : Nomm) (body : Noun) (ihq : 𝕎 q) : 𝕎 (.n11s tag q body) := by
@@ -622,7 +682,7 @@ theorem walk_n11s (tag : Nat) (q : Nomm) (body : Noun) (ihq : 𝕎 q) : 𝕎 (.n
     refine armGrow_run (ihq _ s c rs hP h) fun c' r1 gul tr => ?_
     have h' := (hintStatic_false_iff tag).mp ht
     obtain ⟨t1, t2⟩ := h'
-    link_door D; rw [D.enter]
+    link_door D s c mi; rw [D.enter]
     cases goal <;> link_eval_encoded
   | true =>
     simp only [ht, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
@@ -636,7 +696,7 @@ theorem walk_n11s (tag : Nat) (q : Nomm) (body : Noun) (ihq : 𝕎 q) : 𝕎 (.n
     cases h3; cases h
     have f1 := D.fpastIf (lib := lib) h1 c
     have f3 := D.fbound (lib := lib) s2.idg lf { s2 with idg := s2.idg + 1 } c1
-    link_door D; rw [D.enter]
+    link_door D s c mi; rw [D.enter]
     rcases (hintStatic_true_iff tag).mp ht with rfl | rfl <;> cases goal <;> link_eval_encoded
 
 theorem walk_n11d (tag : Nat) (hn q : Nomm) (body : Noun) (ihh : 𝕎 hn) (ihq : 𝕎 q) : 𝕎 (.n11d tag hn q body) := by
@@ -654,7 +714,7 @@ theorem walk_n11d (tag : Nat) (hn q : Nomm) (body : Noun) (ihh : 𝕎 hn) (ihq :
       simp only [hs, ite_true] at h fs ⊢
       refine armGrow_const L hP1 h fun gul tr => ?_
       cases h
-      link_door D; rw [D.enter]
+      link_door D s c mi; rw [D.enter]
       cases goal <;> link_eval_encoded
     | false =>
       simp only [hs, Bool.false_eq_true, ite_false] at h fs ⊢
@@ -667,7 +727,7 @@ theorem walk_n11d (tag : Nat) (hn q : Nomm) (body : Noun) (ihh : 𝕎 hn) (ihq :
       obtain ⟨h6, h7⟩ := lazeCopyM_some h
       have f6 := D.fcopy (lib := lib) h6 c2
       obtain ⟨r, s6⟩ := rs; subst h7
-      link_door D; rw [D.enter]
+      link_door D s c mi; rw [D.enter]
       cases goal <;> link_eval_encoded
   | true =>
     simp only [ht, Bool.not_true, Bool.false_eq_true, ite_false] at h ⊢
@@ -686,19 +746,19 @@ theorem walk_n11d (tag : Nat) (hn q : Nomm) (body : Noun) (ihh : 𝕎 hn) (ihq :
     obtain ⟨h6, h7⟩ := lazeCopyM_some h
     have f6 := D.fcopy (lib := lib) h6 c2
     obtain ⟨r, s6⟩ := rs; subst h7
-    link_door D; rw [D.enter]
+    link_door D s c mi; rw [D.enter]
     have ht' := (hintDynamic_true_iff tag).mp ht
     clear h1 h2 h4 h6 h
     rcases ht' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> cases goal <;> link_eval_encoded
 
 /-- **The leaf**: `+callee-need` at every bell, state and cache. -/
 def LeafS (lib : Lib) (bat pay : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart)
-    (R : CacheX → List ι → CacheX → Prop) (P : CacheX → Prop) (E : CacheX → ε) (B : List ι → CacheX → ε → Prop)
+    (mi : Rets) (R : CacheX → List ι → CacheX → Prop) (P : CacheX → Prop) (E : CacheX → ε) (B : List ι → CacheX → ε → Prop)
     (nd : ε → Bell → Option NeedOrd) (e0 : ε) : Prop :=
   ∀ (b : Bell) (s : RSt LS) (c : CacheX) (ned : NeedOrd), P c → nd e0 b = some ned →
     ArmGrow R P E B (fun e => (shLiftS (nd e b) : SM LS NeedOrd)) s c (ned, s) (fun c' => ∀ (gul : Noun) (tr : Trace),
-      minkR lib gul tr (C formula66 (C b.toNoun (doorS bat pay g soft sofp s c))) formula66 =
-        some (Tone.zero (C ned.toNoun (genShNoun g soft sofp (Frame.cacheNoun c') s))))
+      minkR lib gul tr (C formula68 (C b.toNoun (doorS bat pay g soft sofp mi s c))) formula68 =
+        some (Tone.zero (C ned.toNoun (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun s))))
 
 theorem needMono (b : Bell) : ∀ e e', Le e e' →
     SLe (shLiftS (nd e b) : SM LS NeedOrd) (shLiftS (nd e' b)) := fun e e' h => W.monoNeed (σ := RSt LS) b e e' h
@@ -718,32 +778,32 @@ theorem walk_n2_none (p q : Nomm) (ihp : 𝕎 p) (ihq : 𝕎 q) : 𝕎 (.n2 p q 
   obtain ⟨h4, h5⟩ := lazeCopyM_some h
   have f4 := D.fcopy (lib := lib) h4 c2
   obtain ⟨r, s4⟩ := rs; subst h5
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases goal <;> link_eval_encoded
 
 /-- The subject of the arm's nomm behind `drop` of `%2`. -/
-noncomputable def qS (bat pay : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (dr pu : Bool)
+noncomputable def qS (bat pay : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (mi : Rets) (dr pu : Bool)
     (goal : GoalS LS) (nm : Nomm) (s : RSt LS) (c : CacheX) : Noun :=
-  C (flag dr) (C (flag pu) (C (goalSNoun (.next (simpleS goal))) (C (lazeNoun (thisL : Laze LS)) (C (lazeNoun (noneL : Laze LS))
-    (C formula68 (C (C nm.toNoun (goalSNoun goal)) (doorS bat pay g soft sofp s c)))))))
+  C (flag dr) (C (flag pu) (C (goalSNoun (.next (simpleSM mi goal))) (C (lazeNoun (doneL mi : Laze LS)) (C (lazeNoun (thisL : Laze LS))
+    (C (lazeNoun (noneL : Laze LS)) (C formula70 (C (C nm.toNoun (goalSNoun goal)) (doorS bat pay g soft sofp mi s c))))))))
 
 /-- The node that runs the part `q` of `%2`, and the one that runs the part `p`. -/
-noncomputable abbrev nodeQ : Nomm := n447
-noncomputable abbrev nodeP : Nomm := n468
+noncomputable abbrev nodeQ : Nomm := n442
+noncomputable abbrev nodeP : Nomm := n463
 
 /-- **The part `q` of `%2`**: `none` where `+safe-fol-fol` says so. -/
 theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihq : 𝕎 q) (goal : GoalS LS)
     (dr pu : Bool) (s1 s2 : RSt LS) (c : CacheX) (lf : Laze LS) (hP : P c)
     (h : (if safeFolFol q = true then pure noneL else
-      runShape (envS cod kon (nd e0) (su e0)) q (GoalS.next noneL) : SM LS (Laze LS)) s1 = some (lf, s2)) :
+      runShape (envS cod kon rt mi (nd e0) (su e0)) q (GoalS.next noneL) : SM LS (Laze LS)) s1 = some (lf, s2)) :
     ArmGrow R P E B (fun e => (if safeFolFol q = true then pure noneL else
-      runShape (envS cod kon (nd e) (su e)) q (GoalS.next noneL) : SM LS (Laze LS))) s1 c (lf, s2) (fun c' =>
+      runShape (envS cod kon rt mi (nd e) (su e)) q (GoalS.next noneL) : SM LS (Laze LS))) s1 c (lf, s2) (fun c' =>
       ∀ (gul : Noun) (t : Trace),
-        nommG lib gul t (qS bat pay g soft sofp dr pu goal (.n2 p q (some (b, k, ka))) s1 c) nodeQ =
-          some (Tone.zero (C (C (lazeNoun lf) (genShNoun g soft sofp (Frame.cacheNoun c') s2))
-            (qS bat pay g soft sofp dr pu goal (.n2 p q (some (b, k, ka))) s1 c)))) := by
+        nommG lib gul t (qS bat pay g soft sofp mi dr pu goal (.n2 p q (some (b, k, ka))) s1 c) nodeQ =
+          some (Tone.zero (C (C (lazeNoun lf) (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun s2))
+            (qS bat pay g soft sofp mi dr pu goal (.n2 p q (some (b, k, ka))) s1 c)))) := by
   have fsf := D.fsafeF (lib := lib) q
-  link_door D
+  link_door D s1 c mi
   cases hs : safeFolFol q with
   | true =>
     simp only [hs, ite_true] at h fsf ⊢
@@ -758,24 +818,24 @@ theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihq : �
 
 /-- **The part `p` of `%2`** behind the part `q`: `drop`, the need of the callee, the test of a soft call. -/
 theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : 𝕎 p)
-    (hleaf : LeafS lib bat pay g soft sofp R P E B nd e0)
+    (hleaf : LeafS lib bat pay g soft sofp mi R P E B nd e0)
     (htie : ∀ c b ned, P c → nd (E c) b = some ned → nd e0 b = some ned → calleeSureX c b = su e0 b) (goal : GoalS LS) (dr pu : Bool) (s3 s4 : RSt LS) (c1 : CacheX) (lf lf' ls : Laze LS)
     (hP1 : P c1)
-    (h4 : (if dr = true then runShape (envS cod kon (nd e0) (su e0)) p (GoalS.next noneL) else
-        needK (envS cod kon (nd e0) (su e0)) b k >>= fun ned =>
+    (h4 : (if dr = true then runShape (envS cod kon rt mi (nd e0) (su e0)) p (GoalS.next noneL) else
+        needK (envS cod kon rt mi (nd e0) (su e0)) b k >>= fun ned =>
         shLiftS (softTest (envC cod) p q b k ka ned (su e0 b)) >>= fun soft =>
-        subSoft (runShape (envS cod kon (nd e0) (su e0)) p) ned soft : SM LS (Laze LS)) s3 = some (ls, s4)) :
-    ArmGrow R P E B (fun e => (if dr = true then runShape (envS cod kon (nd e) (su e)) p (GoalS.next noneL) else
-        needK (envS cod kon (nd e) (su e)) b k >>= fun ned =>
+        subSoft (runShape (envS cod kon rt mi (nd e0) (su e0)) p) ned soft : SM LS (Laze LS)) s3 = some (ls, s4)) :
+    ArmGrow R P E B (fun e => (if dr = true then runShape (envS cod kon rt mi (nd e) (su e)) p (GoalS.next noneL) else
+        needK (envS cod kon rt mi (nd e) (su e)) b k >>= fun ned =>
         shLiftS (softTest (envC cod) p q b k ka ned (su e b)) >>= fun soft =>
-        subSoft (runShape (envS cod kon (nd e) (su e)) p) ned soft : SM LS (Laze LS))) s3 c1 (ls, s4) (fun c' =>
+        subSoft (runShape (envS cod kon rt mi (nd e) (su e)) p) ned soft : SM LS (Laze LS))) s3 c1 (ls, s4) (fun c' =>
       ∀ (gul : Noun) (t : Trace),
         nommG lib gul t (C (lazeNoun lf') (C (lazeNoun lf)
-          (qS bat pay g soft sofp dr pu goal (.n2 p q (some (b, k, ka))) s3 c1))) nodeP =
-          some (Tone.zero (C (lazeNoun ls) (genShNoun g soft sofp (Frame.cacheNoun c') s4)))) := by
+          (qS bat pay g soft sofp mi dr pu goal (.n2 p q (some (b, k, ka))) s3 c1))) nodeP =
+          some (Tone.zero (C (lazeNoun ls) (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun s4)))) := by
   have fgb := fgetb (lib := lib) rin b
   have fbf := fbiff (lib := lib) (Treap.get rin b)
-  link_door D
+  link_door D s3 c1 mi
   cases dr with
   | true =>
     simp only [ite_true] at h4 ⊢
@@ -790,13 +850,13 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
     -- behind the read of the need
     have tail : ∀ c2, P c2 → calleeSureX c2 b = su e0 b ∨ ned = NeedOrd.this → s6 = s3 →
         ((∃ x y, k = some (C x y) ∧ ned = NeedOrd.this ∧ c2 = c1) ∨ ((k = Option.none ∨ ∃ a, k = some (A a)) ∧
-            ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula66 (C b.toNoun (doorS bat pay g soft sofp s3 c1))) formula66 =
-              some (Tone.zero (C ned.toNoun (genShNoun g soft sofp (Frame.cacheNoun c2) s3))))) →
-        ArmGrow R P E B (fun e => subSoft (runShape (envS cod kon (nd e) (su e)) p) ned sof) s6 c2 (ls, s4)
+            ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula68 (C b.toNoun (doorS bat pay g soft sofp mi s3 c1))) formula68 =
+              some (Tone.zero (C ned.toNoun (genShNoun g soft sofp (Frame.cacheNoun c2) mi.toNoun s3))))) →
+        ArmGrow R P E B (fun e => subSoft (runShape (envS cod kon rt mi (nd e) (su e)) p) ned sof) s6 c2 (ls, s4)
           (fun c' => ∀ (gul : Noun) (t : Trace),
             nommG lib gul t (C (lazeNoun lf') (C (lazeNoun lf)
-              (qS bat pay g soft sofp false pu goal (.n2 p q (some (b, k, ka))) s3 c1))) nodeP =
-              some (Tone.zero (C (lazeNoun ls) (genShNoun g soft sofp (Frame.cacheNoun c') s4)))) := by
+              (qS bat pay g soft sofp mi false pu goal (.n2 p q (some (b, k, ka))) s3 c1))) nodeP =
+              some (Tone.zero (C (lazeNoun ls) (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun s4)))) := by
       intro c2 hP2 hsu hs6 hn; subst hs6
       have h8c : softTest (envC cod) p q b k ka ned (calleeSureX c2 b) = some sof := by
         rcases hsu with e | e
@@ -853,7 +913,7 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
       cases h7
       refine armGrow_bind_const L h8 hP1 ?_
       exact tail c1 hP1 (.inr rfl) rfl (.inl ⟨x, y, rfl, rfl, rfl⟩)
-    · have hk' : ∀ e, needK (envS cod kon (nd e) (su e)) b k = shLiftS (nd e b) := by
+    · have hk' : ∀ e, needK (envS cod kon rt mi (nd e) (su e)) b k = shLiftS (nd e b) := by
         intro e
         rcases k with _ | _ | ⟨x, y⟩
         · rfl
@@ -866,7 +926,7 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
       have hE' : nd (E c2) b = some ned := (shLift_some hE).1
       have hc : ∀ e, Le (E c2) e → su e b = su e0 b := fun e he => W.sure hP2 hE' h7a rfl he
       refine armGrow_congr L (M := fun e => shLiftS (softTest (envC cod) p q b k ka ned (su e0 b)) >>= fun soft =>
-        subSoft (runShape (envS cod kon (nd e) (su e)) p) ned soft) ?_ (fun e he => by simp only [hc e he])
+        subSoft (runShape (envS cod kon rt mi (nd e) (su e)) p) ned soft) ?_ (fun e he => by simp only [hc e he])
       refine armGrow_bind_const L h8 hP2 ?_
       refine tail c2 hP2 (.inl (htie c2 b ned hP2 hE' h7a)) rfl (.inr ⟨?_, r2⟩)
       rcases k with _ | _ | ⟨x, y⟩
@@ -875,18 +935,18 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
       · exact absurd ⟨x, y, rfl⟩ hk
 
 theorem subMono (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (dr : Bool) : ∀ e e', Le e e' →
-    SLe ((if dr = true then runShape (envS cod kon (nd e) (su e)) p (GoalS.next noneL) else
-        needK (envS cod kon (nd e) (su e)) b k >>= fun ned =>
+    SLe ((if dr = true then runShape (envS cod kon rt mi (nd e) (su e)) p (GoalS.next noneL) else
+        needK (envS cod kon rt mi (nd e) (su e)) b k >>= fun ned =>
         shLiftS (softTest (envC cod) p q b k ka ned (su e b)) >>= fun soft =>
-        subSoft (runShape (envS cod kon (nd e) (su e)) p) ned soft : SM LS (Laze LS)))
-      ((if dr = true then runShape (envS cod kon (nd e') (su e')) p (GoalS.next noneL) else
-        needK (envS cod kon (nd e') (su e')) b k >>= fun ned =>
+        subSoft (runShape (envS cod kon rt mi (nd e) (su e)) p) ned soft : SM LS (Laze LS)))
+      ((if dr = true then runShape (envS cod kon rt mi (nd e') (su e')) p (GoalS.next noneL) else
+        needK (envS cod kon rt mi (nd e') (su e')) b k >>= fun ned =>
         shLiftS (softTest (envC cod) p q b k ka ned (su e' b)) >>= fun soft =>
-        subSoft (runShape (envS cod kon (nd e') (su e')) p) ned soft : SM LS (Laze LS))) := by
+        subSoft (runShape (envS cod kon rt mi (nd e') (su e')) p) ned soft : SM LS (Laze LS))) := by
   intro e e' hl
   have hW := W.le e e' hl
-  have hs : ∀ ned soft, SLe (subSoft (runShape (envS cod kon (nd e) (su e)) p) ned soft)
-      (subSoft (runShape (envS cod kon (nd e') (su e')) p) ned soft) := by
+  have hs : ∀ ned soft, SLe (subSoft (runShape (envS cod kon rt mi (nd e) (su e)) p) ned soft)
+      (subSoft (runShape (envS cod kon rt mi (nd e') (su e')) p) ned soft) := by
     intro ned sof
     unfold subSoft
     split
@@ -901,7 +961,7 @@ theorem subMono (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (dr : Bool
       replace h := sm_bind.mp h; obtain ⟨ned, s1, h1, h⟩ := h
       cases h1
       exact sm_bind.mpr ⟨_, _, rfl, SLe.bind (SLe.refl _) (fun _ => hs _ _) _ _ h⟩
-    · have hk' : ∀ e, needK (envS cod kon (nd e) (su e)) b k = shLiftS (nd e b) := by
+    · have hk' : ∀ e, needK (envS cod kon rt mi (nd e) (su e)) b k = shLiftS (nd e b) := by
         intro e
         rcases k with _ | _ | ⟨x, y⟩
         · rfl
@@ -914,12 +974,12 @@ theorem subMono (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (dr : Bool
       exact SLe.bind (SLe.refl _) (fun _ => hs _ _)
 
 theorem walk_n2 (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : 𝕎 p) (ihq : 𝕎 q)
-    (hleaf : LeafS lib bat pay g soft sofp R P E B nd e0)
+    (hleaf : LeafS lib bat pay g soft sofp mi R P E B nd e0)
     (htie : ∀ c b ned, P c → nd (E c) b = some ned → nd e0 b = some ned → calleeSureX c b = su e0 b) :
     𝕎 (.n2 p q (some (b, k, ka))) := by
   intro goal s c rs hP h
-  have hjet : ∀ e, (envS cod kon (nd e) (su e)).jet b = false := fun _ => rfl
-  have hsu : ∀ e, (envS cod kon (nd e) (su e)).sure b = su e b := fun _ => rfl
+  have hjet : ∀ e, (envS cod kon rt mi (nd e) (su e)).jet b = false := fun _ => rfl
+  have hsu : ∀ e, (envS cod kon rt mi (nd e) (su e)).sure b = su e b := fun _ => rfl
   simp only [runShape_n2, hjet, hsu, Bool.false_eq_true, ite_false] at h ⊢
   replace h := sm_bind.mp h; obtain ⟨pu, s1, h1, h⟩ := h
   obtain ⟨h1a, h1b⟩ := shLift_some h1
@@ -943,7 +1003,7 @@ theorem walk_n2 (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
     (walk_n2_p D L W p q b k ka ihp hleaf htie goal dr pu s3 s5 c1 lf lf' ls hP1 h4) fun c2 hP2 r2 => ?_
   refine armGrow_const L hP2 h fun gul tr => ?_
   have f5 := D.fcopy (lib := lib) h5 c2
-  link_door D; rw [D.enter]
+  link_door D s1 c mi; rw [D.enter]
   unfold qS nodeQ at r1
   unfold qS nodeP at r2
   cases pu with
@@ -962,7 +1022,7 @@ omit D L W in
 theorem runShape_meanS (env : ShapeEnv) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (goal : GoalS LS) :
     runShape env (.mean p b q body k) goal =
-      lazePastIf env (simpleS goal) q >>= fun gol =>
+      lazePastIf env (simpleSM env.mine goal) q >>= fun gol =>
       runShape env q (GoalS.next gol) >>= fun lf =>
       idS >>= fun i =>
       shLiftS (env.konst b) >>= fun kn =>
@@ -975,13 +1035,13 @@ theorem runShape_meanS (env : ShapeEnv) (p : Nomm) (b : Bell) (q : Nomm) (body :
   rw [runShape]; rfl
 
 theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (ihp : 𝕎 p) (ihq : 𝕎 q)
-    (hleaf : LeafS lib bat pay g soft sofp R P E B nd e0)
+    (hleaf : LeafS lib bat pay g soft sofp mi R P E B nd e0)
     (hkon : ∀ b k, kon b = some k → ∃ v, meanKonstC cod b = some v ∧ v.isSome = k) :
     𝕎 (.mean p b q body k) := by
   intro goal s c rs hP h
-  have hkn : ∀ e, (envS cod kon (nd e) (su e)).konst b = kon b := fun _ => rfl
-  have hnd : ∀ e, (envS cod kon (nd e) (su e)).need b = nd e b := fun _ => rfl
-  have hsn : ∀ e p ned, soundS (envS cod kon (nd e) (su e)) p ned = soundFar cod.nomm 3 p ned := fun _ _ _ => rfl
+  have hkn : ∀ e, (envS cod kon rt mi (nd e) (su e)).konst b = kon b := fun _ => rfl
+  have hnd : ∀ e, (envS cod kon rt mi (nd e) (su e)).need b = nd e b := fun _ => rfl
+  have hsn : ∀ e p ned, soundS (envS cod kon rt mi (nd e) (su e)) p ned = soundFar cod.nomm 3 p ned := fun _ _ _ => rfl
   simp only [runShape_meanS] at h ⊢
   simp only [lazePastIf_envS] at h ⊢
   simp only [hkn] at h ⊢
@@ -1010,8 +1070,8 @@ theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Nou
   have hn : ArmGrow R P E B (fun e => (if kn = true then pure NeedOrd.none else shLiftS (nd e b) : SM LS NeedOrd))
       { s2 with idg := s2.idg + 1 } c1 (ned, s5) (fun c' => s5 = { s2 with idg := s2.idg + 1 } ∧
         ((kn = true ∧ ned = NeedOrd.none ∧ c' = c1) ∨ (kn = false ∧ ∀ (gul : Noun) (tr : Trace),
-        minkR lib gul tr (C formula66 (C b.toNoun (doorS bat pay g soft sofp { s2 with idg := s2.idg + 1 } c1))) formula66 =
-          some (Tone.zero (C ned.toNoun (genShNoun g soft sofp (Frame.cacheNoun c')
+        minkR lib gul tr (C formula68 (C b.toNoun (doorS bat pay g soft sofp mi { s2 with idg := s2.idg + 1 } c1))) formula68 =
+          some (Tone.zero (C ned.toNoun (genShNoun g soft sofp (Frame.cacheNoun c') mi.toNoun
             { s2 with idg := s2.idg + 1 })))))) := by
     cases kn with
     | true =>
@@ -1038,7 +1098,7 @@ theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Nou
   have f9 := D.fcopy (lib := lib) h9 c3
   obtain ⟨r, s9⟩ := rs; dsimp only at h10; subst h10
   have f6 := D.fsound (lib := lib) h6a { s2 with idg := s2.idg + 1 } c2
-  link_door D; rw [D.enter]
+  link_door D s c mi; rw [D.enter]
   cases snd with
   | true =>
     simp only [ite_true] at h7
@@ -1069,9 +1129,10 @@ theorem walk_mean (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Nou
 
 /-! ## The walk at every nomm -/
 
-theorem walk_all (hleaf : LeafS lib bat pay g soft sofp R P E B nd e0)
+theorem walk_all (hleaf : LeafS lib bat pay g soft sofp mi R P E B nd e0)
     (htie : ∀ c b ned, P c → nd (E c) b = some ned → nd e0 b = some ned → calleeSureX c b = su e0 b)
-    (hkon : ∀ b k, kon b = some k → ∃ v, meanKonstC cod b = some v ∧ v.isSome = k) : ∀ nm : Nomm, 𝕎 nm := by
+    (hkon : ∀ b k, kon b = some k → ∃ v, meanKonstC cod b = some v ∧ v.isSome = k)
+    (hrt : ∀ c, P c → ∀ k v, rt k = some v → Treap.get c.rest.rets k = some v) : ∀ nm : Nomm, 𝕎 nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq => exact walk_cons D L W p q ihp ihq
@@ -1084,7 +1145,7 @@ theorem walk_all (hleaf : LeafS lib bat pay g soft sofp R P E B nd e0)
   | n3 p ihp => exact walk_n3 D L W p ihp
   | n4 p ihp => exact walk_n4 D L W p ihp
   | n5 p q ihp ihq => exact walk_n5 D L W p q ihp ihq
-  | n6 p q r ihp ihq ihr => exact walk_n6 D L W p q r ihp ihq ihr
+  | n6 p q r ihp ihq ihr => exact walk_n6 D L W p q r ihp ihq ihr hrt
   | n7 p q ihp ihq => exact walk_n7 D L W p q ihp ihq
   | n10 a v q ihv ihq => exact walk_n10 D L W a v q ihv ihq
   | n11s tag q body ihq => exact walk_n11s D L W tag q body ihq

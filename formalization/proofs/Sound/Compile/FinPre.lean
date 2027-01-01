@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The fold of the pre-record invariant over `+coerce-lazy`
 
-`PreR need s3 P` and `TriesAll s3` at the state behind `+coerce-lazy`, from the ENTRY invariant `WalkIn` at the
+`PreR mine need s3 P` and `TriesAll s3` at the state behind `+coerce-lazy`, from the ENTRY invariant `WalkIn` at the
 state in front of it (behind `+shape-collapse`), by the steps of `proofs/Sound/Run/RunSoftPre.lean`:
 `preR_softAsk` at the two ask sites, `preR_front` at a `%mov r d` put in front of the block of a bond,
 `preR_opsFree` at the ops put in front of a block that is no block of a bond, `preR_grow` where only `re-gen`
@@ -127,7 +127,8 @@ noncomputable def sureLoopT (o blk : Nat) (sof : Option SoftPart) :
             sureLoopT o blk sof (some (r, 3, x)) (xDown sof x 3) t tt
 
 /-- **`+coerce-sure`, checked**: `coerceLazyS` with the checked ask. -/
-noncomputable def coerceLazyT (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) : CMS TM Unit := do
+noncomputable def coerceLazyT (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
+    CMS TM (Need × List Pole) := do
   let sof ← sofpGet o
   let sane ← (match sof with
     | Option.none => pure true
@@ -142,12 +143,20 @@ noncomputable def coerceLazyT (ned : Need) (o : Nat) (sur : Sure LS) (less : Cap
   let lop := pre ++ lop
   if sof.isSome && !lop.isEmpty then crashS else do
   liftS (addOps blk lop)
-  sureLoopT o blk sof Option.none 1 ned tgt
+  let (bot, kon) ← liftS (wholePre ned tgt [])
+  sureLoopT o blk sof Option.none 1 bot tgt
+  coerceKon sof ned bot kon
+
+/-- The gate of the walk over the entries, checked: `coerceEntS` with the checked `+coerce-sure`. -/
+noncomputable def coerceEntT (ned : Need) (less : Cape) (o : Nat) (sur : Sure LS) : CMS TM Unit := do
+  let (_, kon) ← coerceLazyT ned o sur less
+  konAdd o kon
 
 /-- **`+coerce-lazy`, checked.** -/
 noncomputable def coerceLazyLT (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) : CMS TM Unit := do
-  coerceLazyT ned o laz.sure less
-  walkEntsS (fun o s => coerceLazyT ned o s less) laz.ents
+  let (ned1, kon) ← coerceLazyT ned o laz.sure less
+  walkEntsS (coerceEntT ned1 less) laz.ents
+  konAdd o kon
 
 theorem softAskT_model {l src x : Nat} {ned : Need} {s s' : GenSf TM} (h : softAskT l src ned x s = some ((), s')) :
     softAsk l src ned x s = some ((), s') := (softAskT_some h).1
@@ -229,8 +238,9 @@ theorem sureLoopT_model (o blk : Nat) (sof : Option SoftPart) : ∀ (nd : Need) 
 
 /-- The parts of a run of the checked `+coerce-sure`. -/
 theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM}
-    (h : coerceLazyT ned o sur less s = some ((), s')) :
-    ∃ (lok : LS) (opn : Need) (pre : List Pole) (tgt : Need) (lop : List Pole) (g1 : Gen TM) (s2 : GenSf TM),
+    {r : Need × List Pole} (h : coerceLazyT ned o sur less s = some (r, s')) :
+    ∃ (lok : LS) (opn : Need) (pre : List Pole) (tgt : Need) (lop : List Pole) (g1 : Gen TM) (s2 : GenSf TM)
+      (bot : Need) (kon : List Pole) (g3 : Gen TM) (s4 : GenSf TM),
       (∀ p, HoonMap.get s.sofp o = some p → softSane o sur s = some (true, s)) ∧
       coerceLok sur.lok less ned = some lok ∧
       laxOpen ned sur.ned (looks lok) = (opn, pre) ∧
@@ -238,8 +248,10 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
       ((HoonMap.get s.sofp o).isSome = true → pre ++ lop = []) ∧
       liftS (addOps (match HoonMap.get s.sofp o with | Option.none => o | some p => p.o) (pre ++ lop))
         ⟨g1, s.soft, s.sofp⟩ = some ((), s2) ∧
+      wholePre ned tgt [] s2.g = some ((bot, kon), g3) ∧
       sureLoopT o (match HoonMap.get s.sofp o with | Option.none => o | some p => p.o) (HoonMap.get s.sofp o)
-        Option.none 1 ned tgt s2 = some ((), s') := by
+        Option.none 1 bot tgt ⟨g3, s2.soft, s2.sofp⟩ = some ((), s4) ∧
+      coerceKon (HoonMap.get s.sofp o) ned bot kon s4 = some (r, s') := by
   unfold coerceLazyT at h
   obtain ⟨sof, s0, h0, h⟩ := bindS_some h
   have h0' : some (HoonMap.get s.sofp o, s) = some (sof, s0) := h0
@@ -285,15 +297,23 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
       · rw [ite_eq_left hc1] at h; exact (crashS_ne h).elim
       · rw [ite_eq_right hc1] at h
         obtain ⟨u3, s3, h3, h⟩ := bindS_some h
-        refine ⟨lok, opn, pre, tgt, lop, g2, s3, hsane, rfl, hop, h2', fun hsome => ?_, h3, h⟩
+        obtain ⟨bk, s4, h4, h⟩ := bindS_some h
+        obtain ⟨bot, kon⟩ := bk
+        obtain ⟨g3, h4', rfl⟩ := liftS_some h4
+        try dsimp only at h
+        obtain ⟨u5, s5, h5, h⟩ := bindS_some h
+        refine ⟨lok, opn, pre, tgt, lop, g2, s3, bot, kon, g3, s5, hsane, rfl, hop, h2', fun hsome => ?_, h3, h4',
+          h5, h⟩
         rw [hsome] at hc1
         simp only [Bool.true_and, Bool.not_eq_true', Bool.not_eq_false] at hc1
         exact List.isEmpty_iff.1 hc1
 
 /-- The checked `+coerce-sure` gives the state of the model. -/
 theorem coerceLazyT_model {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM}
-    (h : coerceLazyT ned o sur less s = some ((), s')) : coerceLazyS ned o sur less s = some ((), s') := by
-  obtain ⟨lok, opn, pre, tgt, lop, g1, s2, hsane, hlok, hop, hsrl, hsoft, hadd, hloop⟩ := coerceLazyT_parts h
+    {r : Need × List Pole} (h : coerceLazyT ned o sur less s = some (r, s')) :
+    coerceLazyS ned o sur less s = some (r, s') := by
+  obtain ⟨lok, opn, pre, tgt, lop, g1, s2, bot, kon, g3, s4, hsane, hlok, hop, hsrl, hsoft, hadd, hwp, hloop,
+    hkon⟩ := coerceLazyT_parts h
   unfold coerceLazyS
   refine bindS_mk (a := HoonMap.get s.sofp o) (s1 := s) rfl ?_
   have hs : (match HoonMap.get s.sofp o with
@@ -313,38 +333,54 @@ theorem coerceLazyT_model {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
     cases hp : HoonMap.get s.sofp o with
     | none => simp
     | some p => have := hsoft (by rw [hp]; rfl); rw [this]; simp)]
-  exact bindS_mk hadd (sureLoopT_model _ _ _ _ _ _ _ _ _ hloop)
+  refine bindS_mk hadd ?_
+  refine bindS_mk (a := (bot, kon)) (s1 := ⟨g3, s2.soft, s2.sofp⟩) (by unfold liftS; rw [hwp]; rfl) ?_
+  dsimp only
+  exact bindS_mk (sureLoopT_model _ _ _ _ _ _ _ _ _ hloop) hkon
+
+/-- The checked gate of an entry gives the state of the model. -/
+theorem coerceEntT_model {ned : Need} {less : Cape} {o : Nat} {sur : Sure LS} {s s' : GenSf TM}
+    (h : coerceEntT ned less o sur s = some ((), s')) : coerceEntS ned less o sur s = some ((), s') := by
+  unfold coerceEntT at h
+  unfold coerceEntS
+  obtain ⟨r, s1, h1, h2⟩ := bindS_some h
+  exact bindS_mk (coerceLazyT_model h1) h2
 
 theorem walkEntsT_model {ned : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' : GenSf TM),
-    walkEntsS (fun o su => coerceLazyT ned o su less) L s = some ((), s') →
-    walkEntsS (fun o su => coerceLazyS ned o su less) L s = some ((), s')
+    walkEntsS (coerceEntT ned less) L s = some ((), s') →
+    walkEntsS (coerceEntS ned less) L s = some ((), s')
   | [], s, s', h => h
   | e :: rest, s, s', h => by
     simp only [walkEntsS] at h ⊢
     obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
-    exact bindS_mk (coerceLazyT_model h1) (walkEntsT_model rest s1 s' h2)
+    exact bindS_mk (coerceEntT_model h1) (walkEntsT_model rest s1 s' h2)
 
 /-- **The checked walk gives the state of the model.** -/
 theorem coerceLazyLT_model {ned : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : GenSf TM}
     (h : coerceLazyLT ned less o laz s = some ((), s')) : coerceLazyLS ned less o laz s = some ((), s') := by
   unfold coerceLazyLT at h
   unfold coerceLazyLS
-  obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
-  exact bindS_mk (coerceLazyT_model h1) (walkEntsT_model _ s1 s' h2)
+  obtain ⟨r, s1, h1, h⟩ := bindS_some h
+  obtain ⟨ned1, kon⟩ := r
+  try dsimp only at h
+  obtain ⟨u2, s2, h2, h3⟩ := bindS_some h
+  refine bindS_mk (coerceLazyT_model h1) ?_
+  dsimp only
+  exact bindS_mk (walkEntsT_model _ s1 s2 h2) h3
 
 /-! ## 3. The invariant of the walk and its steps -/
 
-variable {need : Bell → Option NeedOrd}
+variable {mine : Rets} {need : Bell → Option NeedOrd}
 
 /-- **The invariant of the walk**: the pre-record invariant with the pending registers `P`, (TRIES-ANY-RE) of
 every open call, and every pending register is below `re-gen`. -/
-structure WI (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) : Prop where
-  pre : PreR need s P
+structure WI (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) : Prop where
+  pre : PreR mine need s P
   tries : TriesAll s
   plt : ∀ o r, P o r → r < s.g.re
 
-theorem WI.shrink {s : GenSf TM} {P P' : Nat → Nat → Prop} (h : WI need s P) (hP : ∀ o r, P' o r → P o r) :
-    WI need s P' :=
+theorem WI.shrink {s : GenSf TM} {P P' : Nat → Nat → Prop} (h : WI mine need s P) (hP : ∀ o r, P' o r → P o r) :
+    WI mine need s P' :=
   ⟨h.pre.mono hP, h.tries, fun o r hr => h.plt o r (hP o r hr)⟩
 
 /-- The pending registers without those of `N` at the call `o`. -/
@@ -445,9 +481,9 @@ theorem WExt.ofCalls {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hsofp : s'
 
 /-- **The step at an ask.** -/
 theorem step_ask {s s' : GenSf TM} {P : Nat → Nat → Prop} {l src x : Nat} {nd : Need} {p : SoftPart}
-    (hW : WI need s P) (h : softAskT l src nd x s = some ((), s')) (hp : HoonMap.get s.sofp l = some p)
+    (hW : WI mine need s P) (h : softAskT l src nd x s = some ((), s')) (hp : HoonMap.get s.sofp l = some p)
     (hsrc : FreeAll s P src) (hP : ∀ r ∈ flattenNeed nd, P p.o r) (hnd : (flattenNeed nd).Nodup) :
-    WI need s' (cut P p.o (flattenNeed nd)) ∧ WExt s P s' (cut P p.o (flattenNeed nd)) := by
+    WI mine need s' (cut P p.o (flattenNeed nd)) ∧ WExt s P s' (cut P p.o (flattenNeed nd)) := by
   obtain ⟨h1, hT⟩ := softAskT_some h
   obtain ⟨p', node, pre, c, hp', hrel, hc, rfl, hR'⟩ := preR_softAsk hW.pre h1 hsrc.1
     (fun o2 e2 h2 => hsrc.2 o2 e2 h2) (fun p0 hp0 => by rw [hp] at hp0; cases hp0; exact hP) hnd
@@ -467,9 +503,9 @@ theorem dst_front (u : Nat → Nat) (r d : Nat) (body : List Pole) :
 
 /-- **The step at a `%mov r d` put in front of the block of a bond.** -/
 theorem step_front {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r d : Nat} {e : SoftCall}
-    (hW : WI need s P) (he : HoonMap.get s.soft o = some e)
+    (hW : WI mine need s P) (he : HoonMap.get s.soft o = some e)
     (h : liftS (addOps o [Pole.mov r d]) s = some ((), s')) (hr : FreeAll s P r) (hd : P o d) :
-    WI need s' (cut P o [d]) ∧ WExt s P s' (cut P o [d]) := by
+    WI mine need s' (cut P o [d]) ∧ WExt s P s' (cut P o [d]) := by
   obtain ⟨bO, hbO, rfl⟩ := addOps_fronted hW.pre.ok.nodrop h
   have hR := preR_front hW.pre he hbO hd hr.1 (fun o2 e2 h2 _ _ _ => hr.2 o2 e2 h2)
   have hcd : HoonMap.get s.g.cond d = none := (hW.pre.call o e he).nprox d (Or.inr hd)
@@ -514,11 +550,11 @@ theorem step_front {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r d : Nat} {e
 
 /-- **The step at ops put in front of a block that is no block of a bond** (or no ops at all). -/
 theorem step_ops {s s' : GenSf TM} {P : Nat → Nat → Prop} {x : Nat} {ops : List Pole}
-    (hW : WI need s P) (h : liftS (addOps x ops) s = some ((), s'))
+    (hW : WI mine need s P) (h : liftS (addOps x ops) s = some ((), s'))
     (hx : HoonMap.get s.soft x = none ∨ ops = []) (hpe : ops ≠ [] → NoPE s x)
-    (hreg : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, FreeAt s P x y) : WI need s' P ∧ WExt s P s' P := by
+    (hreg : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, FreeAt s P x y) : WI mine need s' P ∧ WExt s P s' P := by
   obtain ⟨bX, hbX, rfl⟩ := addOps_fronted hW.pre.ok.nodrop h
-  have hR : PreR need (fronted s x bX ops) P := by
+  have hR : PreR mine need (fronted s x bX ops) P := by
     rcases hx with hn | rfl
     · refine preR_opsFree hW.pre hbX (fun p hp y hy => (hreg p hp y hy).1) hn hpe
         (fun o2 e2 h2 hne hk hreach bO2 hb2 p hp y hy => ?_)
@@ -551,10 +587,10 @@ theorem step_ops {s s' : GenSf TM} {P : Nat → Nat → Prop} {x : Nat} {ops : L
       exact hf.2 bO2 hb2'
 
 /-- **The step where only `re-gen` grows**, with the new pending registers `N` of the call `o`. -/
-theorem step_grow {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI need s P)
+theorem step_grow {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI mine need s P)
     (hg : g' = { s.g with re := g'.re }) (hre : s.g.re ≤ g'.re) (o : Nat) (N : List Nat)
     (hN : ∀ r ∈ N, s.g.re ≤ r ∧ r < g'.re) :
-    WI need ⟨g', s.soft, s.sofp⟩ (fun o' r => P o' r ∨ (o' = o ∧ r ∈ N)) ∧
+    WI mine need ⟨g', s.soft, s.sofp⟩ (fun o' r => P o' r ∨ (o' = o ∧ r ∈ N)) ∧
       WExt s P ⟨g', s.soft, s.sofp⟩ (fun o' r => P o' r ∨ (o' = o ∧ r ∈ N)) := by
   have hbl : g'.blocks = s.g.blocks := by rw [hg]
   have htag : g'.tags = s.g.tags := by rw [hg]
@@ -562,7 +598,7 @@ theorem step_grow {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : 
   have hdrop : g'.drop = s.g.drop := by rw [hg]
   have hcond : g'.cond = s.g.cond := by rw [hg]
   have hok := hW.pre.ok
-  have hR : PreR need ⟨g', s.soft, s.sofp⟩ (fun o' r => P o' r ∨ (o' = o ∧ r ∈ N)) := by
+  have hR : PreR mine need ⟨g', s.soft, s.sofp⟩ (fun o' r => P o' r ∨ (o' = o ∧ r ∈ N)) := by
     refine preR_grow (s := s) (s' := ⟨g', s.soft, s.sofp⟩) hW.pre rfl rfl hbl htag hbo hdrop hre
       (fun k _ => by show HoonMap.get g'.cond k = _; rw [hcond]) (fun k c hc hk => ?_) (fun o' r hr => ?_)
     · have hc' : HoonMap.get s.g.cond k = some c := by rw [← hcond]; exact hc
@@ -635,25 +671,25 @@ theorem cut_app {P : Nat → Nat → Prop} {o : Nat} {A B : List Nat} :
 theorem cut_nil {P : Nat → Nat → Prop} {o : Nat} : ∀ o' r, cut P o [] o' r → P o' r := fun _ _ h => h.1
 
 theorem seq_soft {s s1 s' : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {A B : List Nat}
-    (h1 : WI need s1 (cut P o A) ∧ WExt s P s1 (cut P o A))
-    (h2 : WI need s' (cut (cut P o A) o B) ∧ WExt s1 (cut P o A) s' (cut (cut P o A) o B)) :
-    WI need s' (cut P o (A ++ B)) ∧ WExt s P s' (cut P o (A ++ B)) :=
+    (h1 : WI mine need s1 (cut P o A) ∧ WExt s P s1 (cut P o A))
+    (h2 : WI mine need s' (cut (cut P o A) o B) ∧ WExt s1 (cut P o A) s' (cut (cut P o A) o B)) :
+    WI mine need s' (cut P o (A ++ B)) ∧ WExt s P s' (cut P o (A ++ B)) :=
   ⟨h2.1.shrink cut_app, (h1.2.trans h2.2).shrink cut_app⟩
 
 theorem pend_cut {P : Nat → Nat → Prop} {o : Nat} {A B : List Nat} (hB : ∀ r ∈ B, P o r)
     (hdis : ∀ r ∈ B, r ∉ A) : ∀ r ∈ B, cut P o A o r :=
   fun r hr => ⟨hB r hr, fun hh => hdis r hr hh.2⟩
 
-theorem same_soft {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} (hW : WI need s P) :
-    WI need s (cut P o []) ∧ WExt s P s (cut P o []) :=
+theorem same_soft {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} (hW : WI mine need s P) :
+    WI mine need s (cut P o []) ∧ WExt s P s (cut P o []) :=
   ⟨hW.shrink cut_nil, (WExt.refl s P).shrink cut_nil⟩
 
 /-- `sure-loop` at a `%none` part of the input need, at a soft label. -/
 theorem none_soft {l : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s s' : GenSf TM}
-    {P : Nat → Nat → Prop} (h : sureNoneT l (some p) up tgt s = some ((), s')) (hW : WI need s P)
+    {P : Nat → Nat → Prop} (h : sureNoneT l (some p) up tgt s = some ((), s')) (hW : WI mine need s P)
     (hp : HoonMap.get s.sofp l = some p) (hup : ∀ r a pos, up = some (r, a, pos) → FreeAll s P r)
     (hP : ∀ r ∈ flattenNeed tgt, P p.o r) (hnd : (flattenNeed tgt).Nodup) :
-    WI need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt)) := by
+    WI mine need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt)) := by
   unfold sureNoneT at h
   by_cases ht : tgt = Need.none
   · rw [ite_eq_left ht] at h
@@ -673,10 +709,10 @@ theorem none_soft {l : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)} {tg
 /-- **`sure-loop` at a soft label**: the registers of the need are asked for or moved into, each once. -/
 theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat) (tgt : Need)
     (s s' : GenSf TM) (P : Nat → Nat → Prop),
-    sureLoopT l p.o (some p) up x nd tgt s = some ((), s') → WI need s P → HoonMap.get s.sofp l = some p →
+    sureLoopT l p.o (some p) up x nd tgt s = some ((), s') → WI mine need s P → HoonMap.get s.sofp l = some p →
     (∀ r ∈ flattenNeed nd, FreeAll s P r) → (∀ r a pos, up = some (r, a, pos) → FreeAll s P r) →
     (∀ r ∈ flattenNeed tgt, P p.o r) → (flattenNeed tgt).Nodup → noLax tgt = true →
-    WI need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt))
+    WI mine need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt))
   | Need.none, up, x, tgt, s, s', P, h, hW, hp, hned, hup, hP, hnd, hnl => by
     simp only [sureLoopT] at h
     exact none_soft h hW hp hup hP hnd
@@ -790,7 +826,7 @@ theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat �
           exact this
 
 /-- A register made by a step that only raised `re-gen` is free of every open call. -/
-theorem freeAll_new {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI need s P)
+theorem freeAll_new {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI mine need s P)
     (hg : g' = { s.g with re := g'.re }) {y : Nat} (hy1 : s.g.re ≤ y) (hy2 : y < g'.re) :
     FreeAll ⟨g', s.soft, s.sofp⟩ P y := by
   have hbl : g'.blocks = s.g.blocks := by rw [hg]
@@ -821,21 +857,21 @@ theorem AtBlock.ext {s s' : GenSf TM} {P P' : Nat → Nat → Prop} {o : Nat} (h
 
 /-- Ops in front of a block that is no block of a bond. -/
 theorem ops_free {s s' : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {ops : List Pole}
-    (h : liftS (addOps o ops) s = some ((), s')) (hW : WI need s P) (hB : AtBlock s o)
-    (hreg : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, FreeAt s P o y) : WI need s' P ∧ WExt s P s' P :=
+    (h : liftS (addOps o ops) s = some ((), s')) (hW : WI mine need s P) (hB : AtBlock s o)
+    (hreg : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, FreeAt s P o y) : WI mine need s' P ∧ WExt s P s' P :=
   step_ops hW h (Or.inl hB.soft) (fun _ => hB.nope) hreg
 
-theorem grow_free {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI need s P)
+theorem grow_free {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI mine need s P)
     (hg : g' = { s.g with re := g'.re }) (hre : s.g.re ≤ g'.re) :
-    WI need ⟨g', s.soft, s.sofp⟩ P ∧ WExt s P ⟨g', s.soft, s.sofp⟩ P := by
+    WI mine need ⟨g', s.soft, s.sofp⟩ P ∧ WExt s P ⟨g', s.soft, s.sofp⟩ P := by
   have G := step_grow hW hg hre 0 [] (fun r hr => nomatch hr)
   exact ⟨G.1.shrink (fun _ _ hh => Or.inl hh), G.2.shrink (fun _ _ hh => Or.inl hh)⟩
 
 /-- `+kern-need` and `+add-ops` at a block that is no block of a bond. -/
 theorem kern_free {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r : Nat} {tgt : Need}
-    (h : liftS (do let ops ← kernNeed r tgt; addOps o ops) s = some ((), s')) (hW : WI need s P)
+    (h : liftS (do let ops ← kernNeed r tgt; addOps o ops) s = some ((), s')) (hW : WI mine need s P)
     (hB : AtBlock s o) (hr : FreeAll s P r) (htgt : ∀ d ∈ flattenNeed tgt, FreeAt s P o d) :
-    WI need s' P ∧ WExt s P s' P := by
+    WI mine need s' P ∧ WExt s P s' P := by
   obtain ⟨ops, s1, h1, h2⟩ := liftS_bind_some h
   obtain ⟨g1, hk, rfl⟩ := liftS_some h1
   obtain ⟨hg, hre, hregs⟩ := kernNeed_regs hk
@@ -849,9 +885,9 @@ theorem kern_free {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r : Nat} {tgt 
 
 /-- `sure-loop` at a `%none` part of the input need, at a block. -/
 theorem none_free {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s s' : GenSf TM}
-    {P : Nat → Nat → Prop} (h : sureNoneT o Option.none up tgt s = some ((), s')) (hW : WI need s P)
+    {P : Nat → Nat → Prop} (h : sureNoneT o Option.none up tgt s = some ((), s')) (hW : WI mine need s P)
     (hB : AtBlock s o) (hup : ∀ r a pos, up = some (r, a, pos) → FreeAll s P r)
-    (htgt : ∀ d ∈ flattenNeed tgt, FreeAt s P o d) : WI need s' P ∧ WExt s P s' P := by
+    (htgt : ∀ d ∈ flattenNeed tgt, FreeAt s P o d) : WI mine need s' P ∧ WExt s P s' P := by
   unfold sureNoneT at h
   by_cases ht : tgt = Need.none
   · rw [ite_eq_left ht] at h
@@ -868,9 +904,9 @@ theorem none_free {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s s'
 pending registers. -/
 theorem loop_free {o : Nat} {P : Nat → Nat → Prop} : ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat)
     (tgt : Need) (s s' : GenSf TM),
-    sureLoopT o o Option.none up x nd tgt s = some ((), s') → WI need s P → AtBlock s o →
+    sureLoopT o o Option.none up x nd tgt s = some ((), s') → WI mine need s P → AtBlock s o →
     (∀ r ∈ flattenNeed nd, FreeAll s P r) → (∀ r a pos, up = some (r, a, pos) → FreeAll s P r) →
-    (∀ d ∈ flattenNeed tgt, FreeAt s P o d) → WI need s' P ∧ WExt s P s' P
+    (∀ d ∈ flattenNeed tgt, FreeAt s P o d) → WI mine need s' P ∧ WExt s P s' P
   | Need.none, up, x, tgt, s, s', h, hW, hB, hned, hup, htgt => by
     simp only [sureLoopT] at h
     exact none_free h hW hB hup htgt
@@ -1002,14 +1038,110 @@ theorem EntOK.ext {s s' : GenSf TM} {P P' : Nat → Nat → Prop} {o : Nat} {sur
     obtain ⟨hB, hf⟩ := h.free (by rw [← hX.sofp]; exact hn)
     exact ⟨hB.ext hX, fun d hd => hX.loc o d (hf d hd)⟩⟩
 
-/-- **One entry of the checked walk**: the invariant is kept, and the only registers that are no longer pending
-are those of the need of the entry at the call of its soft label. -/
+/-- The head block of an open call is no block of a bond, no plain block, no `last` block and no epilogue: the
+labels of the open calls are apart (`PreR.nodup`, `PreR.disj`). -/
+theorem head_free {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {c : SoftCall} (hR : PreR mine need s P)
+    (hc : HoonMap.get s.soft o = some c) : HoonMap.get s.soft c.head = none ∧ NoPE s c.head := by
+  have hown : c.head ∈ ownL o c := by simp [ownL]
+  have hnd' : (c.head :: o :: c.last :: c.plain :: epiOf c).Nodup := hR.nodup o c hc
+  have h1 : c.head ≠ o ∧ c.head ≠ c.last ∧ c.head ≠ c.plain ∧ c.head ∉ epiOf c := by
+    simpa [List.mem_cons, not_or] using (List.nodup_cons.1 hnd').1
+  have hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ o → ∀ x ∈ ownL o2 e2, x ≠ c.head :=
+    fun o2 e2 h2 hne x hx he => hR.disj o c o2 e2 hc h2 (Ne.symm hne) c.head hown (by rw [← he]; exact hx)
+  have hnb : HoonMap.get s.soft c.head = none := by
+    cases hh : HoonMap.get s.soft c.head with
+    | none => rfl
+    | some e2 => exact absurd rfl (hoth c.head e2 hh h1.1 c.head (by simp [ownL]))
+  refine ⟨hnb, fun o2 e2 h2 => ?_⟩
+  by_cases ho : o2 = o
+  · subst ho
+    rw [hc] at h2
+    cases h2
+    exact ⟨Ne.symm h1.2.2.1, Ne.symm h1.2.1, fun ep body hk ha he => (SoftCall.no_epil ha).elim⟩
+  · have hx := hoth o2 e2 h2 ho
+    exact ⟨hx _ (by simp [ownL]), hx _ (by simp [ownL]), fun ep body hk ha => (SoftCall.no_epil ha).elim⟩
+
+/-- **`+whole-pre` in the walk**: only `re-gen` grows; the registers of the need it produces and of its conses
+are free of every open call (they are registers of the need the function is entered with, or new). -/
+theorem whole_step {ned tgt bot : Need} {kon : List Pole} {s : GenSf TM} {g3 : Gen TM} {P : Nat → Nat → Prop}
+    (h : wholePre ned tgt [] s.g = some ((bot, kon), g3)) (hW : WI mine need s P)
+    (hsrc : ∀ r ∈ flattenNeed ned, FreeAll s P r) :
+    WI mine need ⟨g3, s.soft, s.sofp⟩ P ∧ WExt s P ⟨g3, s.soft, s.sofp⟩ P ∧
+      (∀ x ∈ flattenNeed bot, FreeAll ⟨g3, s.soft, s.sofp⟩ P x) ∧
+      (∀ q ∈ kon, ∀ x ∈ Opt.poleRegs q, FreeAll ⟨g3, s.soft, s.sofp⟩ P x) := by
+  obtain ⟨ops, e, hg, hre, hregs, hregsB, _⟩ :=
+    wholePre_regs ned tgt [] s.g g3 bot kon h (fun r hr => (hsrc r hr).1)
+  rw [List.nil_append] at e
+  subst e
+  have G := grow_free hW hg hre
+  refine ⟨G.1, G.2, fun x hx => ?_, fun q hq x hx => ?_⟩
+  · rcases hregsB x hx with h1 | h1
+    · exact G.2.all x (hsrc x h1)
+    · exact freeAll_new hW hg h1.1 h1.2
+  · rcases (hregs q hq x hx).2 with h1 | h1
+    · exact G.2.all x (hsrc x h1)
+    · exact freeAll_new hW hg h1 (hregs q hq x hx).1
+
+/-- **The end of `+coerce-sure`** (`coerceKon`): at a block nothing is emitted, and the conses are handed back
+or there is none; at a soft label the conses go to the front of the head block of its call, which is no block
+of a bond, and nothing is handed back. -/
+theorem kon_step {sof : Option SoftPart} {top bot : Need} {kon : List Pole} {s s' : GenSf TM}
+    {P : Nat → Nat → Prop} {r : Need × List Pole} (h : coerceKon sof top bot kon s = some (r, s'))
+    (hW : WI mine need s P) (hreg : ∀ p ∈ kon, ∀ y ∈ Opt.poleRegs p, FreeAll s P y) :
+    WI mine need s' P ∧ WExt s P s' P ∧ (r = (top, []) ∨ (sof = Option.none ∧ r = (bot, kon))) := by
+  unfold coerceKon at h
+  obtain ⟨s0, s1, h0, h⟩ := bindS_some h
+  have e0 : some (s, s) = some (s0, s1) := h0
+  cases e0
+  by_cases hc : (kon.isEmpty || s.g.drop) = true
+  · rw [ite_eq_left hc] at h
+    obtain ⟨rfl, rfl⟩ := pureS_some h
+    exact ⟨hW, WExt.refl _ P, Or.inl rfl⟩
+  · rw [ite_eq_right hc] at h
+    cases sof with
+    | none =>
+      obtain ⟨rfl, rfl⟩ := pureS_some h
+      exact ⟨hW, WExt.refl _ P, Or.inr ⟨rfl, rfl⟩⟩
+    | some p =>
+      obtain ⟨hd, s2, h1, h⟩ := bindS_some h
+      have h1' : (HoonMap.get s.soft p.o).map (fun c => (c.head, s)) = some (hd, s2) := h1
+      cases hg : HoonMap.get s.soft p.o with
+      | none => rw [hg] at h1'; cases h1'
+      | some c =>
+        rw [hg] at h1'
+        cases h1'
+        obtain ⟨u, s3, h2, h⟩ := bindS_some h
+        obtain ⟨rfl, rfl⟩ := pureS_some h
+        obtain ⟨hnb, hnope⟩ := head_free hW.pre hg
+        have O := step_ops hW h2 (Or.inl hnb) (fun _ => hnope) (fun q hq y hy => (hreg q hq y hy).loc _)
+        exact ⟨O.1, O.2, Or.inl rfl⟩
+
+/-- `?~(kon gen (add-ops o kon))` of `+coerce-lazy`: the conses that `+coerce-sure` handed back, in front of a
+block that is no block of a bond. -/
+theorem konAdd_step {o : Nat} {kon : List Pole} {s s' : GenSf TM} {P : Nat → Nat → Prop}
+    (h : konAdd o kon s = some ((), s')) (hW : WI mine need s P) (hB : kon ≠ [] → AtBlock s o)
+    (hreg : ∀ p ∈ kon, ∀ y ∈ Opt.poleRegs p, FreeAll s P y) : WI mine need s' P ∧ WExt s P s' P := by
+  unfold konAdd at h
+  by_cases hc : kon.isEmpty = true
+  · rw [ite_eq_left hc] at h
+    obtain ⟨_, rfl⟩ := pureS_some h
+    exact ⟨hW, WExt.refl _ P⟩
+  · rw [ite_eq_right hc] at h
+    exact ops_free h hW (hB (fun e => hc (by rw [e]; rfl))) (fun p hp y hy => (hreg p hp y hy).loc o)
+
+/-- **`+coerce-sure` of one entry of the checked walk**: the invariant is kept, and the only registers that are
+no longer pending are those of the need of the entry at the call of its soft label.  The registers of the need
+it produces and of the conses it hands back are free of every open call, and conses are handed back only at a
+block that is no block of a bond. -/
 theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM}
-    {P : Nat → Nat → Prop} (h : coerceLazyT nedIn o sur less s = some ((), s')) (hW : WI need s P)
-    (hsrc : ∀ r ∈ flattenNeed nedIn, FreeAll s P r) (hE : EntOK s P o sur) :
-    ∃ P', WI need s' P' ∧ WExt s P s' P' ∧
-      ∀ o' r, P o' r → P' o' r ∨ ∃ p, HoonMap.get s.sofp o = some p ∧ o' = p.o ∧ r ∈ flattenNeed sur.ned := by
-  obtain ⟨lok, opn, pre, tgt, lop, g1, s2, hsane, hlok, hop, hsrl, hsoftc, hadd, hloop⟩ := coerceLazyT_parts h
+    {P : Nat → Nat → Prop} {r : Need × List Pole} (h : coerceLazyT nedIn o sur less s = some (r, s'))
+    (hW : WI mine need s P) (hsrc : ∀ r ∈ flattenNeed nedIn, FreeAll s P r) (hE : EntOK s P o sur) :
+    ∃ P', WI mine need s' P' ∧ WExt s P s' P' ∧
+      (∀ o' r, P o' r → P' o' r ∨ ∃ p, HoonMap.get s.sofp o = some p ∧ o' = p.o ∧ r ∈ flattenNeed sur.ned) ∧
+      (∀ x ∈ flattenNeed r.1, FreeAll s' P' x) ∧ (∀ q ∈ r.2, ∀ x ∈ Opt.poleRegs q, FreeAll s' P' x) ∧
+      (r.2 ≠ [] → AtBlock s' o) := by
+  obtain ⟨lok, opn, pre, tgt, lop, g1, s2, bot, kon, g3, s4, hsane, hlok, hop, hsrl, hsoftc, hadd, hwp, hloop,
+    hkon⟩ := coerceLazyT_parts h
   have hsb : (flattenNeed opn).Sublist (flattenNeed sur.ned) := by
     have := laxOpen_sub nedIn sur.ned (looks lok)
     rw [hop] at this; exact this
@@ -1031,7 +1163,7 @@ theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' 
     · exact (hregL q hq x hx).imp (fun h => hsb.subset h) id
   cases hp : HoonMap.get s.sofp o with
   | some p =>
-    simp only [hp] at hadd hloop
+    simp only [hp] at hadd hloop hkon
     have hl := hsoftc (by rw [hp]; rfl)
     obtain ⟨hpre0, hlop0⟩ := List.append_eq_nil_iff.1 hl
     subst hpre0
@@ -1049,13 +1181,19 @@ theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' 
       · exact h3)
     have O := step_ops G.1 hadd (Or.inr rfl) (fun hh => (hh rfl).elim) (fun q hq => (nomatch hq))
     have hp2 : HoonMap.get s2.sofp o = some p := by rw [O.2.sofp]; exact hp
-    have L := loop_soft nedIn Option.none 1 tgt s2 s' _ hloop O.1 hp2
-      (fun r hr => O.2.all r (G.2.all r (hsrc r hr))) (fun r a pos hu => (nomatch hu))
+    have Wp := whole_step hwp O.1 (fun x hx => O.2.all x (G.2.all x (hsrc x hx)))
+    have hp3 : HoonMap.get (⟨g3, s2.soft, s2.sofp⟩ : GenSf TM).sofp o = some p := hp2
+    have L := loop_soft bot Option.none 1 tgt _ s4 _ hloop Wp.1 hp3 Wp.2.2.1 (fun r a pos hu => (nomatch hu))
       (fun r hr => by
         rcases hregT' r hr with h3 | h3
         · exact Or.inl (hE.soft p hp r h3)
         · exact Or.inr ⟨rfl, List.mem_filter.2 ⟨hr, decide_eq_true h3.1⟩⟩) hndT hnl
-    refine ⟨_, L.1, (G.2.trans O.2).trans L.2, fun o' r hr => ?_⟩
+    have K := kon_step hkon L.1 (fun q hq y hy => L.2.all y (Wp.2.2.2 q hq y hy))
+    have hr : r = (nedIn, []) := K.2.2.elim id (fun a => absurd a.1 (Option.some_ne_none p))
+    subst hr
+    refine ⟨_, K.1, (((G.2.trans O.2).trans Wp.2.1).trans L.2).trans K.2.1, fun o' r hr => ?_,
+      fun x hx => K.2.1.all x (L.2.all x (Wp.2.1.all x (O.2.all x (G.2.all x (hsrc x hx))))),
+      fun q hq => absurd hq List.not_mem_nil, fun hh => (hh rfl).elim⟩
     by_cases hc : o' = p.o ∧ r ∈ flattenNeed tgt
     · refine Or.inr ⟨p, rfl, hc.1, ?_⟩
       rcases hregT' r hc.2 with h3 | h3
@@ -1063,16 +1201,45 @@ theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' 
       · have := hW.plt o' r hr; omega
     · exact Or.inl ⟨Or.inl hr, hc⟩
   | none =>
-    simp only [hp] at hadd hloop
+    simp only [hp] at hadd hloop hkon
     obtain ⟨hB, hfree⟩ := hE.free hp
     have G := grow_free hW hg hre
     have hnew : ∀ y, (y ∈ flattenNeed sur.ned ∨ (s.g.re ≤ y ∧ y < g1.re)) → FreeAt ⟨g1, s.soft, s.sofp⟩ P o y :=
       fun y hy => hy.elim (fun h3 => G.2.loc o y (hfree y h3)) (fun h3 => (freeAll_new hW hg h3.1 h3.2).loc o)
     have O := ops_free hadd G.1 (hB.ext G.2) (fun q hq y hy => hnew y (hregL' q hq y hy))
-    have L := loop_free nedIn Option.none 1 tgt s2 s' hloop O.1 ((hB.ext G.2).ext O.2)
-      (fun r hr => O.2.all r (G.2.all r (hsrc r hr))) (fun r a pos hu => (nomatch hu))
-      (fun d hd => O.2.loc o d (hnew d (hregT' d hd)))
-    exact ⟨P, L.1, (G.2.trans O.2).trans L.2, fun o' r hr => Or.inl hr⟩
+    have Wp := whole_step hwp O.1 (fun x hx => O.2.all x (G.2.all x (hsrc x hx)))
+    have hB3 : AtBlock (⟨g3, s2.soft, s2.sofp⟩ : GenSf TM) o := ((hB.ext G.2).ext O.2).ext Wp.2.1
+    have L := loop_free bot Option.none 1 tgt _ s4 hloop Wp.1 hB3 Wp.2.2.1 (fun r a pos hu => (nomatch hu))
+      (fun d hd => Wp.2.1.loc o d (O.2.loc o d (hnew d (hregT' d hd))))
+    have K := kon_step hkon L.1 (fun q hq y hy => L.2.all y (Wp.2.2.2 q hq y hy))
+    have hB5 : AtBlock s' o := (hB3.ext L.2).ext K.2.1
+    refine ⟨P, K.1, (((G.2.trans O.2).trans Wp.2.1).trans L.2).trans K.2.1, fun o' r hr => Or.inl hr, ?_, ?_,
+      fun _ => hB5⟩
+    · rcases K.2.2 with e | ⟨_, e⟩
+      · subst e
+        exact fun x hx => K.2.1.all x (L.2.all x (Wp.2.1.all x (O.2.all x (G.2.all x (hsrc x hx)))))
+      · subst e
+        exact fun x hx => K.2.1.all x (L.2.all x (Wp.2.2.1 x hx))
+    · rcases K.2.2 with e | ⟨_, e⟩
+      · subst e
+        exact fun q hq => absurd hq List.not_mem_nil
+      · subst e
+        exact fun q hq x hx => K.2.1.all x (L.2.all x (Wp.2.2.2 q hq x hx))
+
+/-- **One entry of the checked walk**, with the conses it handed back put in front of its block: the invariant
+is kept, and the only registers that are no longer pending are those of the need of the entry at the call of
+its soft label. -/
+theorem ent_step {nedIn : Need} {less : Cape} {o : Nat} {sur : Sure LS} {s s' : GenSf TM}
+    {P : Nat → Nat → Prop} (h : coerceEntT nedIn less o sur s = some ((), s')) (hW : WI mine need s P)
+    (hsrc : ∀ r ∈ flattenNeed nedIn, FreeAll s P r) (hE : EntOK s P o sur) :
+    ∃ P', WI mine need s' P' ∧ WExt s P s' P' ∧
+      ∀ o' r, P o' r → P' o' r ∨ ∃ p, HoonMap.get s.sofp o = some p ∧ o' = p.o ∧ r ∈ flattenNeed sur.ned := by
+  unfold coerceEntT at h
+  obtain ⟨r, s1, h1, h2⟩ := bindS_some h
+  obtain ⟨n1, kon⟩ := r
+  obtain ⟨P1, hW1, hX1, hfr, _, hk, hB⟩ := entry_step h1 hW hsrc hE
+  have A := konAdd_step (o := o) (kon := kon) h2 hW1 hB hk
+  exact ⟨P1, A.1, hX1.trans A.2, hfr⟩
 
 /-- Two entries at soft labels of the same call name different registers. -/
 def ApartE (sp : TM SoftPart) (a b : Nat × Sure LS) : Prop :=
@@ -1082,17 +1249,17 @@ def ApartE (sp : TM SoftPart) (a b : Nat × Sure LS) : Prop :=
 /-- The fold over the entries. -/
 theorem ents_fold {nedIn : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' : GenSf TM)
     (P : Nat → Nat → Prop),
-    walkEntsS (fun o su => coerceLazyT nedIn o su less) L s = some ((), s') → WI need s P →
+    walkEntsS (coerceEntT nedIn less) L s = some ((), s') → WI mine need s P →
     (∀ r ∈ flattenNeed nedIn, FreeAll s P r) → (∀ e ∈ L, EntOK s P e.o e.sure) →
     (L.map fun e => (e.o, e.sure)).Pairwise (ApartE s.sofp) →
-    ∃ P', WI need s' P' ∧ WExt s P s' P'
+    ∃ P', WI mine need s' P' ∧ WExt s P s' P'
   | [], s, s', P, h, hW, _, _, _ => by
     obtain ⟨_, rfl⟩ := pureS_some h
     exact ⟨P, hW, WExt.refl _ P⟩
   | e :: rest, s, s', P, h, hW, hsrc, hE, hA => by
     simp only [walkEntsS] at h
     obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
-    obtain ⟨P1, hW1, hX1, hfr⟩ := entry_step h1 hW hsrc (hE e (List.mem_cons_self ..))
+    obtain ⟨P1, hW1, hX1, hfr⟩ := ent_step h1 hW hsrc (hE e (List.mem_cons_self ..))
     rw [List.map_cons, List.pairwise_cons] at hA
     obtain ⟨P2, hW2, hX2⟩ := ents_fold rest s1 s' P1 h2 hW1 (fun r hr => hX1.all r (hsrc r hr))
       (fun e' he' => (hE e' (List.mem_cons_of_mem _ he')).ext hX1 (fun p' hp' r hr => by
@@ -1107,9 +1274,9 @@ theorem ents_fold {nedIn : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s 
 the function is entered with is below `re-gen` and free of every open call; `EntOK` of the sure need at the
 `next` and of every entry; two entries at soft labels of the same call name different registers.  `P` is
 the registers of the needs of the entries at soft labels, each at the call of its label.  `walkIn_of_s1` gives it. -/
-structure WalkIn (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (nedIn : Need) (o : Nat)
+structure WalkIn (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (nedIn : Need) (o : Nat)
     (laz : Lazy LS) : Prop where
-  wi : WI need s P
+  wi : WI mine need s P
   src : ∀ r ∈ flattenNeed nedIn, FreeAll s P r
   head : EntOK s P o laz.sure
   ents : ∀ e ∈ laz.ents, EntOK s P e.o e.sure
@@ -1118,18 +1285,23 @@ structure WalkIn (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Na
 /-- **The fold**: the checked walk of `+coerce-lazy` keeps the invariant of the walk. -/
 theorem walk_fold {nedIn : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : GenSf TM}
     {P : Nat → Nat → Prop} (h : coerceLazyLT nedIn less o laz s = some ((), s'))
-    (hpre : WalkIn need s P nedIn o laz) : ∃ P', WI need s' P' ∧ WExt s P s' P' := by
+    (hpre : WalkIn mine need s P nedIn o laz) : ∃ P', WI mine need s' P' ∧ WExt s P s' P' := by
   unfold coerceLazyLT at h
-  obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
-  obtain ⟨P1, hW1, hX1, hfr⟩ := entry_step h1 hpre.wi hpre.src hpre.head
+  obtain ⟨r, s1, h1, h⟩ := bindS_some h
+  obtain ⟨ned1, kon⟩ := r
+  try dsimp only at h
+  obtain ⟨u2, s2, h2, h3⟩ := bindS_some h
+  obtain ⟨P1, hW1, hX1, hfr, hn1, hk1, hB1⟩ := entry_step h1 hpre.wi hpre.src hpre.head
   have hA := List.pairwise_cons.1 hpre.apart
-  obtain ⟨P2, hW2, hX2⟩ := ents_fold laz.ents s1 s' P1 h2 hW1 (fun r hr => hX1.all r (hpre.src r hr))
+  obtain ⟨P2, hW2, hX2⟩ := ents_fold laz.ents s1 s2 P1 h2 hW1 hn1
     (fun e' he' => (hpre.ents e' he').ext hX1 (fun p' hp' r hr => by
       rcases hfr p'.o r ((hpre.ents e' he').soft p' hp' r hr) with h3 | ⟨p, hpe, ho, hr'⟩
       · exact h3
       · exact (hA.1 (e'.o, e'.sure) (List.mem_map.2 ⟨e', he', rfl⟩) p p' hpe hp' ho.symm r hr' hr).elim))
     (by rw [hX1.sofp]; exact hA.2)
-  exact ⟨P2, hW2, hX1.trans hX2⟩
+  have A := konAdd_step (o := o) (kon := kon) h3 hW2 (fun hh => (hB1 hh).ext hX2)
+    (fun q hq y hy => hX2.all y (hk1 q hq y hy))
+  exact ⟨P2, A.1, (hX1.trans hX2).trans A.2⟩
 
 /-- `StartOK` of an open call behind the walk, with no soft label, from `StartOK` in front of it. -/
 theorem WExt.start {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hX : WExt s P s' P') (sp : TM SoftPart) {x : Nat}
@@ -1145,12 +1317,12 @@ theorem WExt.start {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hX : WExt s 
 /-- What the fold gives at s3: the hypotheses of `fin_of_pre`. -/
 theorem walk_s3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {pes : Option NeedOrd}
     {str : Straight TM} (S : MemberSteps env snd b nm pes str) {P : Nat → Nat → Prop}
-    (hPre : WalkIn env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
+    (hPre : WalkIn env.mine env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hS : ∀ x e, HoonMap.get S.s1.soft x = some e →
       StartOK ({ S.s1 with g := S.g2 } : GenSf TM) x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.g2.bo) :
-    ∃ P', PreR env.need S.s3 P' ∧ TriesAll S.s3 ∧
+    ∃ P', PreR env.mine env.need S.s3 P' ∧ TriesAll S.s3 ∧
       (∀ x e, HoonMap.get S.s3.soft x = some e →
         StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there)) ∧
       S.nex.th.there < S.s3.g.bo := by
@@ -1174,14 +1346,16 @@ theorem fin_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
-    (hPre : WalkIn env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
+    (hPre : WalkIn env.mine env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hS : ∀ x e, HoonMap.get S.s1.soft x = some e →
       StartOK ({ S.s1 with g := S.g2 } : GenSf TM) x e (jmp0 S.nex.th.there))
-    (hlab : S.nex.th.there < S.g2.bo) :
-    FinAt (gul := gul) env.need code b nm str :=
+    (hlab : S.nex.th.there < S.g2.bo)
+    (hrm : ∀ subj, SkaModel.Fits b.less subj → ∀ fuel trace v,
+      nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
+    FinAt (gul := gul) env.need env.rets code b nm str :=
   (walk_s3 S hPre hT hS hlab).elim fun P' h' =>
-    fin_of_pre (gul := gul) env snd code b nm hc hen hsr hcl S L hSim h'.1 h'.2.1 h'.2.2.1 h'.2.2.2
+    fin_of_pre (gul := gul) env snd code b nm hc hen hsr hcl S L hSim h'.1 h'.2.1 h'.2.2.1 h'.2.2.2 hrm
 
 /-! ## 6. From the state behind `+run`: the registers of `ned-final` are new -/
 
@@ -1263,12 +1437,12 @@ theorem allocRegs_fresh : ∀ (n : NeedOrd) (g g' : Gen TM) (nd : Need), needOrd
 
 /-- `+collapse-shape`: only `re-gen` grows, and every register of `ned-final` is new. -/
 theorem collapseShapeS_fresh {nex : NextL LS} {cape : Cape} {g g2 : Gen TM} {nedF : Need} {laz : Lazy LS} {o : Nat}
-    (h : collapseShapeS nex cape g = some ((nedF, laz, o), g2)) :
+    (h : collapseShapeS nex ⟨cape, hel⟩ fre g = some ((nedF, laz, o), g2)) :
     g2 = { g with re := g2.re } ∧ g.re ≤ g2.re ∧ ∀ r ∈ flattenNeed nedF, g.re ≤ r ∧ r < g2.re := by
   unfold collapseShapeS at h
   split at h
   · cases h
-  · cases hs : shapeColT nex.laz cape with
+  · cases hs : shapeColH nex.laz ⟨cape, hel⟩ fre with
     | none => rw [hs] at h; cases h
     | some ord =>
       rw [hs] at h
@@ -1284,9 +1458,9 @@ theorem collapseShapeS_fresh {nex : NextL LS} {cape : Cape} {g g2 : Gen TM} {ned
 `next`): the invariant of the walk with the pending registers `P`, `EntOK` of the sure need at `o` and of every entry,
 `ApartE`, `StartOK` of every open call at the jump to `o`, and `o` below `bo-gen`.  A theorem at the state of a
 compile (`s1Pre_of`, `FinAdapt.lean`), with `P` = the registers of the needs of the entries at soft labels, each at the call of its label. -/
-structure S1Pre (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (laz : Lazy LS) :
+structure S1Pre (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (laz : Lazy LS) :
     Prop where
-  wi : WI need s P
+  wi : WI mine need s P
   head : EntOK s P o laz.sure
   ents : ∀ e ∈ laz.ents, EntOK s P e.o e.sure
   apart : ((o, laz.sure) :: laz.ents.map fun e => (e.o, e.sure)).Pairwise (ApartE s.sofp)
@@ -1296,9 +1470,9 @@ structure S1Pre (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat
 /-- **The entry invariant of the walk from the state behind `+run`**: `+shape-collapse` only raises `re-gen`,
 and the registers of `ned-final` are new, so they are free of every open call. -/
 theorem walkIn_of_s1 {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {laz : Lazy LS} {g2 : Gen TM} {nedF : Need}
-    (h1 : S1Pre need s P o laz) (hg : g2 = { s.g with re := g2.re }) (hre : s.g.re ≤ g2.re)
+    (h1 : S1Pre mine need s P o laz) (hg : g2 = { s.g with re := g2.re }) (hre : s.g.re ≤ g2.re)
     (hnew : ∀ r ∈ flattenNeed nedF, s.g.re ≤ r ∧ r < g2.re) :
-    WalkIn need ⟨g2, s.soft, s.sofp⟩ P nedF o laz ∧
+    WalkIn mine need ⟨g2, s.soft, s.sofp⟩ P nedF o laz ∧
       (∀ x e, HoonMap.get s.soft x = some e → StartOK ⟨g2, s.soft, s.sofp⟩ x e (jmp0 o)) ∧ o < g2.bo := by
   have G := grow_free h1.wi hg hre
   refine ⟨⟨G.1, fun r hr => freeAll_new h1.wi hg (hnew r hr).1 (hnew r hr).2,
@@ -1312,11 +1486,13 @@ theorem fin_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
-    {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
-    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
-    FinAt (gul := gul) env.need code b nm str :=
+    {P : Nat → Nat → Prop} (h1 : S1Pre env.mine env.need S.s1 P S.nex.th.there S.nex.laz)
+    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
+    (hrm : ∀ subj, SkaModel.Fits b.less subj → ∀ fuel trace v,
+      nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
+    FinAt (gul := gul) env.need env.rets code b nm str :=
   have hf := collapseShapeS_fresh S.col
   have hw := walkIn_of_s1 (nedF := S.nedF) h1 hf.1 hf.2.1 hf.2.2
-  fin_of_walk env snd code b nm hc hen hsr hcl S L hSim hw.1 hT hw.2.1 hw.2.2
+  fin_of_walk env snd code b nm hc hen hsr hcl S L hSim hw.1 hT hw.2.1 hw.2.2 hrm
 
 end Formalization.SkaModel.RunSpec

@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunSeven
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at the hints `[%11 p q]` (Hoon lines 4354 to 4389)
+/-! # (RUN) at the hints `[%11 p q]` (Hoon lines 4958 to 4993)
 
 ```
   [%11 *]
@@ -22,9 +22,9 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 This file holds the forms of the case that emit no op of their own:
 
-* **(HINT-PLAIN)** `[%11 tag q]` with `tag` not in `$hint-static`: the code is the code of `q` (line 4356);
+* **(HINT-PLAIN)** `[%11 tag q]` with `tag` not in `$hint-static`: the code is the code of `q` (line 4960);
 * **(HINT-SAFE)** `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `(safe-nomm h)`: the code is the code
-  of `q`, and the hint formula `h` is not run at all (line 4370).  This takes **(SAFE)**: a nomm that
+  of `q`, and the hint formula `h` is not run at all (line 4974).  This takes **(SAFE)**: a nomm that
   `+safe-nomm` accepts returns on every subject (`safeNomm_zero`, proved here from the model of the plain
   interpreter), so the plain interpreter, which does run `h`, goes on to `q`; and it takes that a tag which keeps
   a frame of the trace (`stopTag`) is in `$hint-dynamic` (`stopTag_dynamic`), so the trace of `q` is the trace
@@ -94,13 +94,13 @@ theorem blur_kont {a b : Option Tone} (K : Noun → Option Tone) : RunSpec.blur 
 runs `q` (with some fuel, in the same trace, wherever `nm` returns anything), `nm` fits only where `q` fits,
 and `nm` is `+hinted` when `q` is. -/
 theorem LawA.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm q : Nomm}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm q : Nomm} {mine : Rets}
     (hF : ∀ subj, Fits (gul := gul) code nm subj → Fits (gul := gul) code q subj)
     (hH : hinted env.cod nm = some false → hinted env.cod q = some false)
     (hS : ∀ {σ : Type} (O : Oracle σ) (n k : Nat), OracleAtA O ans gul code env n k → ∀ t s,
       (nommA libT gul ans n t s nm).isSome = true →
       ∃ m, m ≤ n ∧ RunSpec.blur (nommA libT gul ans m t s q) = RunSpec.blur (nommA libT gul ans n t s nm))
-    (h : LawA ans gul G pre run env code q) : LawA ans gul G pre run env code nm := by
+    (h : LawA ans gul G pre run env code q mine) : LawA ans gul G pre run env code nm mine := by
   refine ⟨?_, ?_⟩
   · intro goal region sa sb nex hr hflat hpre hok hG hst
     obtain ⟨a, b, c, d⟩ := h.flat goal region sa sb nex hr hflat hpre hok hG hst
@@ -121,12 +121,12 @@ theorem LawA.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop
 
 /-- `LawA.sameAs` where the reference over answers runs `nm` exactly as it runs `q` (no frame is involved). -/
 theorem LawA.sameAsEq {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm q : Nomm}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm q : Nomm} {mine : Rets}
     (hF : ∀ subj, Fits (gul := gul) code nm subj → Fits (gul := gul) code q subj)
     (hH : hinted env.cod nm = some false → hinted env.cod q = some false)
     (hS : ∀ n t s, (nommA libT gul ans n t s nm).isSome = true →
       ∃ m, m ≤ n ∧ nommA libT gul ans m t s q = nommA libT gul ans n t s nm)
-    (h : LawA ans gul G pre run env code q) : LawA ans gul G pre run env code nm :=
+    (h : LawA ans gul G pre run env code q mine) : LawA ans gul G pre run env code nm mine :=
   LawA.sameAs (gul := gul) hF hH (fun _ n _ _ t s hs =>
     let ⟨m, hm, e⟩ := hS n t s hs
     ⟨m, hm, congrArg RunSpec.blur e⟩) h
@@ -180,7 +180,7 @@ theorem tbind_ret (x : Option Tone) : tbind x (fun p => some (Tone.zero p)) = x 
   | none => rfl
   | some t => cases t <;> rfl
 
-/-- **(SAFE)** (`+safe-nomm`, Hoon line 1069): a nomm of constants, conses and hints with a safe tag returns
+/-- **(SAFE)** (`+safe-nomm`, Hoon line 1072): a nomm of constants, conses and hints with a safe tag returns
 whenever the plain interpreter returns anything of it: it does not crash and does not block, on any subject, in
 any trace. -/
 theorem safeNomm_zero {code : Bell → Option Nomm} : ∀ (nm : Nomm), safeNomm nm = true →
@@ -247,7 +247,7 @@ theorem safeNomm_zero {code : Bell → Option Nomm} : ∀ (nm : Nomm), safeNomm 
         exact ihq hs.2 n _ s r hr
   | _ => intro hs; simp [safeNomm] at hs
 
-/-- A tag that keeps a frame of the trace is in `$hint-dynamic` (`$hint-dynamic-stop`, Hoon line 2911). -/
+/-- A tag that keeps a frame of the trace is in `$hint-dynamic` (`$hint-dynamic-stop`, Hoon line 3099). -/
 theorem stopTag_dynamic {tag : Nat} (h : hintDynamic tag = false) : stopTag tag = false := by
   simp only [hintDynamic, stopTag, Bool.or_eq_false_iff, decide_eq_false_iff_not] at h ⊢
   exact ⟨⟨⟨⟨h.1.1.1.1.1.2, h.1.1.1.1.2⟩, h.1.1.1.2⟩, h.1.1.2⟩, h.1.2⟩
@@ -374,8 +374,8 @@ theorem hinted_hintD (cod : Bell → Option Bool) (tag : Nat) (hh q : Nomm) (bod
 `q`. -/
 theorem law_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (tag : Nat) (q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop} (ht : hintStatic tag = false)
-    (hq : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n11s tag q body)) env code (Nomm.n11s tag q body) := by
+    (hq : LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q env.mine) :
+    LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n11s tag q body)) env code (Nomm.n11s tag q body) env.mine := by
   rw [runLCS2_hintPlain env snd tag q body ht]
   exact LawA.sameAsEq (gul := gul) (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommA_hintS ans tag q body) hq
 
@@ -390,8 +390,8 @@ theorem law_hintPlain_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
 the law of `q`: the code does not run `h`, which returns by (SAFE). -/
 theorem law_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (tag : Nat) (hh q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop} (ht : hintDynamic tag = false)
-    (hs : safeNomm hh = true) (hq : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n11d tag hh q body)) env code (Nomm.n11d tag hh q body) := by
+    (hs : safeNomm hh = true) (hq : LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q env.mine) :
+    LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n11d tag hh q body)) env code (Nomm.n11d tag hh q body) env.mine := by
   rw [runLCS2_hintSafe env snd tag hh q body ht hs]
   exact LawA.sameAsEq (gul := gul) (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
     (nommA_hintSafe ans tag hh q body ht hs) hq

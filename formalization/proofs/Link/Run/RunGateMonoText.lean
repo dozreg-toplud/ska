@@ -22,7 +22,7 @@ the state and the door of `member` with the state's `code.long-ska`, `jets.long-
     2. the model is the run `runSM` (`proofs/Link/Run/RunSM.lean`: the Hoon at `mono` `&` on every state), the flag of
        the sample is `&`;
     3. the leaf `hcn` is asked at the bells of a set `BS` only, and the binder `hin` says that the direct callees
-       of the nomm are in `BS` (`RunGateMonoText` gives the leaf at the direct callees of the code nomm only: Hoon 4091).
+       of the nomm are in `BS` (`RunGateMonoText` gives the leaf at the direct callees of the code nomm only: Hoon 4676).
   The rest (`hless`, `hmk`, `hsnd`, the ties to the tables, and the slot fact `hlib` of the library core
   that the link of `+mean-konst` reads, after `hjh`) is as in `RunGateStmt`.
 * **`runGateMonoText_of_gate`**: `RunGateStmtM D runFol Gen.CalleeNeed.formula1 → RunGateMonoText ..` at that instance, under `InvB`,
@@ -46,7 +46,7 @@ open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
 /-- **The statement of the gate of `+run` at `mono` `&`** (see the head of the file), at the goal `%done` and the
-empty region: every caller of `+run` passes these (Hoon 3526, 3618, 3638) and the bell of the gate knows
+empty region: every caller of `+run` passes these (Hoon 4087, 4184, 4204) and the bell of the gate knows
 them as a constant, so the generated theorem exists at these values only. -/
 def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
   ∀ (lib : Lib) {bat pay sofs : Noun} (g : GenSf (TreapMap Hoon.mugF)) (c : CacheX)
@@ -54,7 +54,7 @@ def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
     (hl2 : slot? 262143 pay = some Pill.layer2) (hl1 : slot? 524287 pay = some Pill.layer1)
     (hjh : slot? 54 pay = some (A 0)) (hlib : slot? 255 pay = some Pill.lib) {ε : Type} {Le : ε → ε → Prop} (R : CacheX → List Bell → CacheX → Prop)
     (P : CacheX → Prop) (E : CacheX → ε) (B : List Bell → CacheX → ε → Prop) (L : GrowLaws Le R E B)
-    (env : ε → CallEnv) (e0 : ε) (W : RunLawsM Le P E env e0) (snd : Nomm → NeedOrd → Bool) (cod : CodeTab)
+    (mine : Rets) (hmine : slot? 3 sofs = some mine.toNoun) (env : ε → CallEnv) (e0 : ε) (W : RunLawsM Le P E env e0) (snd : Nomm → NeedOrd → Bool) (cod : CodeTab)
     (callm : FinMap Bell Ring) (h_code : slot? 52 pay = some (codeTabNoun cod))
     (hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))
     (hpure : (env e0).pure = fun b => (cod.pure b).getD false) (hcod : (env e0).cod = cod.pure)
@@ -63,6 +63,9 @@ def RunGateStmtM (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
     (hkonst : ∀ b v, meanKonstC cod b = some v → (env e0).konst b = v) (hsnd_eq : snd = sndOf cod.nomm)
     (hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)
     (hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)
+    (BR : List Bell) (hcrets : ∀ k ∈ BR, ∀ (c1 : CacheX), P c1 → ∀ rt, (env e0).rets k = some rt →
+      Treap.get c1.rest.rets k = some rt)
+    (hinr : ∀ bi ∈ nommCallees nomm, bi ∈ BR)
     (BS : Bell → Prop) (hin : ∀ bi ∈ Formalization.SkaModel.Total.infoB nomm, BS bi)
     (hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX)
       (nd : NeedOrd), BS b → g1.drop = false → P c1 → (env e0).need b = some nd →
@@ -88,13 +91,13 @@ theorem runGateMonoText_of_gate {D : Noun → Prop} (H : RunGateStmtM D runFol G
     {sccs : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm}
     (hI : InvB lib L)
     (ht : Total.TabOK (tabX sccFuelX L j sccs scc inl))
-    (S : Bell → List Bell × List Bell) (func : Bell) (scN pend callsN mlN bN : Noun)
-    (hD : ∀ (c : CacheX), D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN
-      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN))
+    (S : Bell → List Bell × List Bell) (Rt : RTbl) (func : Bell) (scN pend callsN mlN bN : Noun)
+    (hD : ∀ (c : CacheX), D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (C (A 0) (A 0))) scN
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C callsN (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) mlN bN))
     (ml : Drv.Tbl NeedOrd) (V : Drv.Cache) :
-    RunGateMonoText (tabX sccFuelX L j sccs scc inl) S func scN
-      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) mlN bN ml V := by
-  intro P W nm hnm hleaf c hPc rs hrs
+    RunGateMonoText (tabX sccFuelX L j sccs scc inl) S Rt func scN
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C callsN (FinMap.toNoun Frame.heldNoun j.held)))) mlN bN ml V := by
+  intro P W nm hnm hleaf hcrets c hPc rs hrs
   have hnomm : (codeTabOf L.code).nomm = (tabX sccFuelX L j sccs scc inl).code :=
     Shape.codeTab_nomm L.code
   have hpur : (codeTabOf L.code).pure = (tabX sccFuelX L j sccs scc inl).flag :=
@@ -108,12 +111,12 @@ theorem runGateMonoText_of_gate {D : Noun → Prop} (H : RunGateStmtM D runFol G
     fun C => runSM_gen0 hso nm CGoalL.done []
   obtain ⟨c', asks, hR, hP', hG, hN⟩ :=
     H rpLib (bat := memBat) (pay := memPay scN (C (Frame.codeNoun L.code)
-        (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN) (sofs := A 0) (GenSf.ofGen gen0) c (hD c) nm
+        (C (Frame.jetsNoun j pend) (C callsN (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) mlN bN) (sofs := C (A 0) (A 0)) (GenSf.ofGen gen0) c (hD c) nm
       rfl (pay_layer2 _ _ _ _ _) (pay_layer1 _ _ _ _ _) (memPay_s54 _ _ _ _ _)
       ((slot_part (memPay_ctx _ _ _ _ _) (by rfl) (by rfl) (by rfl)).symm.trans Shape.compileSccContext_lib)
-      (RU (tabX sccFuelX L j sccs scc inl) S func) P (cacheOf : CacheX → Drv.Cache) BU
-      (growLaws_U (tabX sccFuelX L j sccs scc inl) S func)
-      (fun C => Drv.envOf (tabX sccFuelX L j sccs scc inl) (S func).1 ml [] C) V W
+      (RU Rt (tabX sccFuelX L j sccs scc inl) S func) P (coR Rt) (BU Rt)
+      (growLaws_U Rt (tabX sccFuelX L j sccs scc inl) S func)
+      Rets.one rfl (fun C => Drv.envOf (tabX sccFuelX L j sccs scc inl) (S func).1 ml [] C) V W
       (sndOf (tabX sccFuelX L j sccs scc inl).code) (codeTabOf L.code) j.cole
       ((RunT2.memPay_s52 _ _ _ _ _ _).trans (congrArg some (codeNoun_tab L.code)))
       (memPay_s6846 _ _ _ _ _ _ j pend)
@@ -130,6 +133,7 @@ theorem runGateMonoText_of_gate {D : Noun → Prop} (H : RunGateStmtM D runFol G
       (fun b' hb' => by
         obtain ⟨m', hm'⟩ := scan_closed hI func nm hnm b' (RunT2.meanB_sub_callB nm b' hb')
         exact RunT2.meanKonst_code hI hm')
+      (nommCallees nm) hcrets (fun _ h => h)
       (fun b' => b' ∈ infoB nm) (fun b' hb' => hb')
       (fun b' g1 soft1 sofp1 c1 nd hb' hd hP1 hnd => hleaf b' ⟨g1, soft1, sofp1⟩ c1 nd hb' hd hP1 hnd)
       hPc rs ((hgen V).trans hrs)

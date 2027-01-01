@@ -24,6 +24,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## Steps of `CM` -/
 
 theorem FinC.of_nob {α : Type} {m : CM TM α} (hm : NoB m) : FinC m := fun g a g' h k => by
@@ -171,8 +173,86 @@ theorem FinS.sureLoopS (o blk : Nat) (sof : Option SoftPart) : ∀ (ned : Need) 
     intro up x tgt; unfold Comp.sureLoopS
     repeat (first | exact ihh _ _ _ | exact iht _ _ _ | exact FinS.sureNoneS _ _ _ _ | fins_step)
 
+theorem NoB.wholeNeed : ∀ (ned : Need), NoB (wholeNeed ned : CM TM (Need × List Pole))
+  | Need.none => by rw [Comp.wholeNeed]; exact NoB.crash
+  | Need.lax _ _ _ _ => by rw [Comp.wholeNeed]; exact NoB.crash
+  | Need.this r => by rw [Comp.wholeNeed]; exact NoB.pure _
+  | Need.both r h t => by rw [Comp.wholeNeed]; exact NoB.pure _
+  | Need.pair p q => by
+    rw [Comp.wholeNeed]
+    refine NoB.bind (NoB.wholeNeed p) fun x => ?_
+    obtain ⟨h, a⟩ := x
+    refine NoB.bind (NoB.wholeNeed q) fun y => ?_
+    obtain ⟨t, b⟩ := y
+    refine NoB.bind NoB.re fun w => ?_
+    split
+    · exact NoB.pure _
+    · exact NoB.crash
+
+theorem NoB.wholePre : ∀ (ned tar : Need) (kon : List Pole), NoB (wholePre ned tar kon : CM TM (Need × List Pole))
+  | Need.none, tar, kon => by simp only [Comp.wholePre]; exact NoB.pure _
+  | Need.this _, tar, kon => by simp only [Comp.wholePre]; exact NoB.pure _
+  | Need.both _ _ _, tar, kon => by simp only [Comp.wholePre]; exact NoB.pure _
+  | Need.lax _ _ _ _, tar, kon => by simp only [Comp.wholePre]; exact NoB.pure _
+  | Need.pair p q, tar, kon => by
+    cases tar with
+    | none => simp only [Comp.wholePre]; exact NoB.pure _
+    | this d =>
+      simp only [Comp.wholePre]
+      refine NoB.bind (NoB.wholeNeed _) fun x => ?_
+      obtain ⟨bot, ops⟩ := x
+      exact NoB.pure _
+    | both d th tt =>
+      simp only [Comp.wholePre]
+      refine NoB.bind (NoB.wholeNeed _) fun x => ?_
+      obtain ⟨bot, ops⟩ := x
+      exact NoB.pure _
+    | lax g d th tt =>
+      simp only [Comp.wholePre]
+      refine NoB.bind (NoB.wholePre p th kon) fun x => ?_
+      obtain ⟨h, kon1⟩ := x
+      refine NoB.bind (NoB.wholePre q tt kon1) fun y => ?_
+      obtain ⟨t, kon2⟩ := y
+      exact NoB.pure _
+    | pair tp tq =>
+      simp only [Comp.wholePre]
+      refine NoB.bind (NoB.wholePre p tp kon) fun x => ?_
+      obtain ⟨h, kon1⟩ := x
+      refine NoB.bind (NoB.wholePre q tq kon1) fun y => ?_
+      obtain ⟨t, kon2⟩ := y
+      exact NoB.pure _
+
+theorem FinS.softHead (o : Nat) : FinS (softHead o : CMS TM Nat) :=
+  FinS.of_same fun s a s' h => by
+    have h' : (HoonMap.get s.soft o).map (fun c => (c.head, s)) = some (a, s') := h
+    cases h1 : HoonMap.get s.soft o with
+    | none => rw [h1] at h'; cases h'
+    | some c => rw [h1] at h'; cases h'; rfl
+
+theorem FinS.get : FinS (get : CMS TM (GenSf TM)) :=
+  FinS.of_same fun s a s' h => by
+    have h' : some (s, s) = some (a, s') := h
+    cases h'; rfl
+
+/-- The end of `+coerce-sure`: the conses go into a block with `+add-ops`, or are handed back. -/
+theorem FinS.coerceKon (sof : Option SoftPart) (top bot : Need) (kon : List Pole) :
+    FinS (coerceKon sof top bot kon : CMS TM (Need × List Pole)) := by
+  unfold Comp.coerceKon
+  refine FinS.bind FinS.get fun s => ?_
+  split
+  · exact FinS.pure _
+  · cases sof with
+    | none => exact FinS.pure _
+    | some p => exact FinS.bind (FinS.softHead p.o) fun h => FinS.bind (FinS.addOps h kon) fun _ => FinS.pure _
+
+theorem FinS.konAdd (o : Nat) (kon : List Pole) : FinS (konAdd o kon : CMS TM Unit) := by
+  unfold Comp.konAdd
+  split
+  · exact FinS.pure _
+  · exact FinS.addOps o kon
+
 theorem FinS.coerceLazyS (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
-    FinS (coerceLazyS ned o sur less : CMS TM Unit) := by
+    FinS (coerceLazyS ned o sur less : CMS TM (Need × List Pole)) := by
   have hlok : FinS (Comp.liftS (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM TM LS) :
       CMS TM LS) :=
     FinS.liftS (FinC.of_nob fun g a g' h => by
@@ -182,8 +262,19 @@ theorem FinS.coerceLazyS (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
       | some l => rw [hc] at h'; cases h'; exact ⟨rfl, rfl, rfl⟩)
   have hreq : ∀ su : Sure LS, FinS (Comp.liftS (sureRequireLook su) : CMS TM (Need × List Pole)) := fun su =>
     FinS.liftS (FinC.of_nob (NoB.sureRequireLook su))
+  have hpre : ∀ tgt : Need, FinS (Comp.liftS (wholePre ned tgt []) : CMS TM (Need × List Pole)) := fun tgt =>
+    FinS.liftS (FinC.of_nob (NoB.wholePre ned tgt []))
   unfold Comp.coerceLazyS
-  repeat (first | exact hlok | exact hreq _ | exact FinS.sureLoopS _ _ _ _ _ _ _ | fins_step | dsimp only)
+  repeat (first | exact hlok | exact hreq _ | exact hpre _ | exact FinS.sureLoopS _ _ _ _ _ _ _
+                | exact FinS.coerceKon _ _ _ _ | fins_step | dsimp only)
+
+/-- The gate of the walk over the entries: `+coerce-sure`, and its conses to the front of the entry's block. -/
+theorem FinS.coerceEntS (ned : Need) (less : Cape) (o : Nat) (sur : Sure LS) :
+    FinS (coerceEntS ned less o sur : CMS TM Unit) := by
+  unfold Comp.coerceEntS
+  refine FinS.bind (FinS.coerceLazyS ned o sur less) fun x => ?_
+  obtain ⟨n, kon⟩ := x
+  exact FinS.konAdd o kon
 
 theorem FinS.walkEntsS {f : Nat → Sure LS → CMS TM Unit} (hf : ∀ o s, FinS (f o s)) :
     ∀ l : List (LazyEnt LS), FinS (walkEntsS f l : CMS TM Unit)
@@ -192,9 +283,11 @@ theorem FinS.walkEntsS {f : Nat → Sure LS → CMS TM Unit} (hf : ∀ o s, FinS
 
 /-- **`+coerce-lazy` makes no block and keeps every terminator.** -/
 theorem FinS.coerceLazyLS (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) :
-    FinS (coerceLazyLS ned less o laz : CMS TM Unit) :=
-  FinS.bind (FinS.coerceLazyS ned o laz.sure less) fun _ =>
-    FinS.walkEntsS (fun o s => FinS.coerceLazyS ned o s less) laz.ents
+    FinS (coerceLazyLS ned less o laz : CMS TM Unit) := by
+  unfold Comp.coerceLazyLS
+  refine FinS.bind (FinS.coerceLazyS ned o laz.sure less) fun x => ?_
+  obtain ⟨ned1, kon⟩ := x
+  exact FinS.bind (FinS.walkEntsS (fun o s => FinS.coerceEntS ned1 less o s) laz.ents) fun _ => FinS.konAdd o kon
 
 /-- **The clause `entry` through `+coerce-lazy` and `+soft-done`**: `StraightPre` behind `+soft-done` from the
 statics, the three returns, and the clause `entry` at the state `st` that `memberRes` hands back (behind the run
@@ -202,9 +295,9 @@ of the body, `+collapse-shape` and `+bake-need`): the entry block is no target t
 theorem tailStraight_of1 {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3)
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (hent : ¬ Tgt st.g.blocks r.o) : StraightPre g3 r.o :=
   tailStraight_of3 he hh hc hx hm h3 hs fun h =>
     hent ((FinS.coerceLazyLS r.nedFinal cape r.o r.laz st () s3 h3).tgt h)
@@ -224,11 +317,11 @@ returns and the one clause of the run. -/
 theorem tailStraight_ofRun {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (hE : EntryRun env (sndOf code) nm)
     {cape : Cape} {dat : Noun} {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3) : StraightPre g3 r.o := by
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3) : StraightPre g3 r.o := by
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
-    memberRes_ret he hh hc hx cape dat
+    memberRes_ret he hh hc hx cape dat hel fre
   refine tailStraight_of1 he hh hc hx hm h3 hs ?_
   rw [hres] at hm
   cases hm
@@ -240,10 +333,10 @@ clause of the run. -/
 theorem tailHyp_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (hE : EntryRun env (sndOf code) nm)
     (cape : Cape) (dat : Noun)
-    (hsoft : ∀ (r : MemRes LS) st s3, memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) →
+    (hsoft : ∀ (r : MemRes LS) st s3, memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st) →
       coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-      ∃ g3, softDone softEmit TreapMap.tap s3 = some g3) :
-    TailHyp env (sndOf code) nm cape dat :=
+      ∃ g3, softDone (softEmit env.mine) TreapMap.tap s3 = some g3) :
+    TailHyp env (sndOf code) nm cape dat hel fre :=
   ⟨hsoft, fun _ _ _ _ hm h3 hs => tailStraight_ofRun he hh hc hx hE hm h3 hs⟩
 
 end Formalization.SkaModel.Total

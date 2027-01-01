@@ -321,6 +321,7 @@ theorem taken_mid {bl : Map Blob} {fuel : Nat} {f f' : Termin} {R R' : Map (Opti
   | jsf => simp only [middleFin, Option.some.injEq] at hf; subst hf; simp [taken]
   | don => simp only [middleFin, Option.some.injEq] at hf; subst hf; simp [taken]
   | bom => simp only [middleFin, Option.some.injEq] at hf; subst hf; simp [taken]
+  | dox => simp only [middleFin, Option.some.injEq] at hf; subst hf; simp [taken]
 
 theorem finReads_mid {bl : Map Blob} {rd : Nat → List Nat} {fuel : Nat} {f f' : Termin}
     (hf : middleFin bl rd fuel f = some f') : finReads f' = finReads f := by

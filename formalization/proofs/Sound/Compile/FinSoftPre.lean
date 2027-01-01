@@ -13,7 +13,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 call), and for `StartOK` of every open call at the entry jump.  This file is the join between that statement and the
 facts that the induction over `+run` proves of the state s1 it leaves.
 
-* `S1All need s1 nex`: EVERYTHING the fold over `+coerce-lazy` takes of the state `s1` that `+run` hands back
+* `S1All mine need s1 nex`: EVERYTHING the fold over `+coerce-lazy` takes of the state `s1` that `+run` hands back
   with the `next` `nex`: thirteen facts, each a theorem about `+run`.  The field comments name the theorem.
 * `S1All.walk`: from `S1All` and the two equations behind the run, the checked walk returns with the
   state of the model, and `PreR`, `TriesAll`, `StartOK` hold at s3.
@@ -39,7 +39,7 @@ variable {gul : Noun}
 /-- **Everything the fold over `+coerce-lazy` takes of the state behind `+run`** (`s`, with the `next` `nex`).  Each
 field is a theorem of `+run` of `proofs/Sound/Run` under `CodeOK`, `EnvOK`, `SureRead`, `Cls` (`s1All_of_cls`); the
 name of the theorem is in the comment of the field. -/
-structure S1All (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS) : Prop where
+structure S1All (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS) : Prop where
   /-- the static part (`run_preStS`, `proofs/Sound/Run/RunSoftLeaves.lean`) -/
   st : PreStS s nex
   /-- the strict cover of every recorded request (`run_reqCov`, `proofs/Sound/Run/RunSoftShape.lean`) -/
@@ -59,7 +59,7 @@ structure S1All (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS)
   bef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.epil = some (epil, body) →
     ¬ Before s x epil nex.th.there
   /-- the pre-record invariant (`run_preR_of_none`, `proofs/Sound/Run/RunBondPos.lean`) -/
-  pre : PreR need s (PendP s nex.laz)
+  pre : PreR mine need s (PendP s nex.laz)
   /-- (REQ-SHAPE) (`run_reqSh`, `proofs/Sound/Run/RunSoftShape.lean`) -/
   sh : ReqShAll s
   /-- (BOND-POS) (`run_bondPos`, `proofs/Sound/Run/RunBondPos.lean`) -/
@@ -80,7 +80,7 @@ theorem s1All_of_cls {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : B
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
     (hrun : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
-    S1All env.need s1 nex where
+    S1All env.mine env.need s1 nex where
   st := run_preStS env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex hrun stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
   cov := fun o e he q hq => (run_reqCov env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex hrun stOK_gen0
@@ -117,8 +117,8 @@ theorem s1All_of_cls {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : B
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
 
 /-- **`S1Pre` from `S1All`** (`s1Pre_of`). -/
-theorem S1All.s1Pre {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS} (A : S1All need s nex) :
-    S1Pre need s (PendP s nex.laz) nex.th.there nex.laz :=
+theorem S1All.s1Pre {mine : Rets} {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS} (A : S1All mine need s nex) :
+    S1Pre mine need s (PendP s nex.laz) nex.th.there nex.laz :=
   s1Pre_of A.st A.cov A.nod A.rfree A.free A.epi A.bef A.pre
 
 /-- **The fold over `+coerce-lazy` from `S1All`**: the checked walk returns with the state of the model, and at that
@@ -126,12 +126,12 @@ state `PreR`, `TriesAll` and `StartOK` of every open call at the entry jump hold
 (REQ-SHAPE) of the recorded requests (`RI.sh` of the walk; its third conjunct is the fact `pre` of `RetPre`), and the
 nodes of the recorded requests of an open call pairwise apart (`ReqsOK.nodes` of `RI.reqs` of the walk: the first
 conjunct of (REQ-NODES), kept by every ask; from it the fact `once` of `RetPre`). -/
-theorem S1All.walk {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All need s1 nex)
+theorem S1All.walk {mine : Rets} {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All mine need s1 nex)
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
-    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hcol : collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     coerceLazyLT nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3) ∧
-      (∃ P, PreR need s3 P ∧ TriesAll s3 ∧
+      (∃ P, PreR mine need s3 P ∧ TriesAll s3 ∧
         ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there)) ∧
       ReqShAll s3 ∧
       ∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 := by
@@ -161,7 +161,7 @@ label is normal (the field `enorm`, (ENT-NORM)), so every recorded request of ev
 need: the fact `norm` of `RetPre`.  The two fields are the theorems `run_reqNorm` and `run_entNorm`; the pass inside
 `+coerce-lazy` is `walk_norm` (`proofs/Sound/Compile/FinReqNorm.lean`).  "No `%lax`" of the entries at soft labels is
 `EntOK.nolax`; the block of the `next` is no soft label. -/
-theorem S1All.walkNorm {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All need s1 nex)
+theorem S1All.walkNorm {mine : Rets} {need : Bell → Option NeedOrd} {s1 : GenSf TM} {nex : NextL LS} (A : S1All mine need s1 nex)
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ∀ o c, HoonMap.get s3.soft o = some c → ∀ q ∈ c.req, NormT q.2.1 :=

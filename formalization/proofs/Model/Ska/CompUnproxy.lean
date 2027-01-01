@@ -44,6 +44,7 @@ def renFin (u : Nat → Nat) : Termin → Termin
   | Termin.jsp a s => Termin.jsp a (u s)
   | Termin.jsf a s n => Termin.jsf a (u s) n
   | Termin.don s => Termin.don (u s)
+  | Termin.dox v n => Termin.dox (v.map u) n
   | Termin.bom x => Termin.bom x
   | Termin.lti n s z o => Termin.lti n (u s) (renJmp u z) (renJmp u o)
 

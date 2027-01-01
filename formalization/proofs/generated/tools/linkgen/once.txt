@@ -3,6 +3,6 @@
 # with "environment already contains 'F.match_N.congr_eq_K._sparseCasesOn_M'": add `F.match_N` to the table's line.
 ToStraight Formalization.Link.chaseN.match_1
 OptimizeOnce Formalization.Link.structG.match_1
-CoerceSoft Formalization.SkaModel.Comp.coerceSoftW.match_1 Formalization.SkaModel.Comp.coerceSoftW.match_6
+CoerceSoft Formalization.SkaModel.Comp.coerceSoftW.match_1 Formalization.SkaModel.Comp.coerceSoftW.match_13
 NeedOrdRegs Formalization.SkaModel.Comp.msgOrdKept.match_1
 SwitchChains Formalization.SkaModel.Opt.immInto.match_1 Formalization.SkaModel.Opt.stree.match_3

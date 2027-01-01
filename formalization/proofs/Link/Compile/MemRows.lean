@@ -33,9 +33,7 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-/-! ## The library layers -/
-
-theorem compileSccContext_layer1 : slot? 131071 compileSccContext = some layer1 := by kernel_rfl
+/-! ## The context of the frame -/
 
 theorem memPay_ctx (scN lsN jhN mlN bN : Noun) : slot? 7 (memPay scN lsN jhN mlN bN) = some compileSccContext := by
   simp [memPay, slot?, axisPath, axisPathFuel, slotAtPath]
@@ -51,7 +49,7 @@ theorem pay_layer1 (scN lsN jhN mlN bN : Noun) : slot? 524287 (memPay scN lsN jh
 theorem bakFol_eq : bakFol = Gen.NeedFits.formula5 := by unfold bakFol fastBody; kernel_rfl
 theorem ntoFol_eq : ntoFol = Gen.SoftCons.formula0 := by unfold ntoFol fastBody; kernel_rfl
 theorem surFol_eq : surFol = Gen.Inter.formula9 := by unfold surFol plainBody; kernel_rfl
-theorem colFol_eq : colFol = Gen.Inter.formula31 := by unfold colFol fastBody doorArm memBat; kernel_rfl
+theorem colFol_eq : colFol = Gen.Inter.formula33 := by unfold colFol fastBody doorArm memBat; kernel_rfl
 theorem aoFol_eq : aoFol = Gen.Comp.formula0 := by unfold aoFol fastBody doorArm memBat; kernel_rfl
 
 /-! ## The contexts fit -/
@@ -64,9 +62,9 @@ set_option maxRecDepth 100000 in
 theorem sur_fits : fits Gen.Inter.store Gen.Inter.sure_of_context compileSccContext := by unfold compileSccContext; prove_fits
 
 set_option maxRecDepth 100000 in
-theorem col_fits (g : Gen (TreapMap mugF)) (cN sfN spN scN lsN jhN mlN bN : Noun) (hrun : g.drop = false) :
+theorem col_fits (g : Gen (TreapMap mugF)) (cN sfN spN miN scN lsN jhN mlN bN : Noun) (hrun : g.drop = false) :
     fits Gen.Inter.store Gen.Inter.collapse_shape_context
-      (C memBat (C (genNoun g (C cN (C sfN (C spN (A 0))))) (memPay scN lsN jhN mlN bN))) := by
+      (C memBat (C (genNoun g (C cN (C sfN (C spN (C (A 0) miN))))) (memPay scN lsN jhN mlN bN))) := by
   unfold memPay compileSccContext genNoun
   rw [hrun]
   prove_fits
@@ -98,17 +96,17 @@ theorem sur_run (sur : SureO LS) (less : Cape) (r : NeedOrd) (h : sureOfS sur.ne
   rw [surFol_eq]
   exact nock_of_minkR (Gen.Inter.«s6/sure-of».link rpLib sur_fits sur less compileSccContext_layer2 compileSccContext_layer1 r h (A 0) [])
 
-/-- **`+collapse-shape` on the door of `member`** (`hk` of `memDone_compileSccContext`), the frame `[cache soft sofp ~]`. -/
-theorem col_run (g : Gen (TreapMap mugF)) (cN sfN spN scN lsN jhN mlN bN : Noun) (nex : NextL LS) (less : Cape)
+/-- **`+collapse-shape` on the door of `member`** (`hk` of `memDone_compileSccContext`), the frame `[cache soft sofp sofs mine]` with `eN` for `[sofs mine]`. -/
+theorem col_run (g : Gen (TreapMap mugF)) (cN sfN spN miN scN lsN jhN mlN bN : Noun) (nex : NextL LS) (less : Lore) (fre : Cape)
     (hrun : g.drop = false) (r : (Need × Lazy LS × Nat) × Gen (TreapMap mugF))
-    (h : collapseShapeS nex less g = some r) :
-    nock (C colFol (C (C (nextNoun nex) less.toNoun)
-        (memDoorK (genNoun g (C cN (C sfN (C spN (A 0))))) scN lsN jhN mlN bN))) colFol =
-      some (C (C (needNoun r.1.1) (C (lazyNoun r.1.2.1) (A r.1.2.2))) (genNoun r.2 (C cN (C sfN (C spN (A 0)))))) := by
+    (h : collapseShapeS nex less fre g = some r) :
+    nock (C colFol (C (C (nextNoun nex) (C less.toNoun fre.toNoun))
+        (memDoorK (genNoun g (C cN (C sfN (C spN (C (A 0) miN))))) scN lsN jhN mlN bN))) colFol =
+      some (C (C (needNoun r.1.1) (C (lazyNoun r.1.2.1) (A r.1.2.2))) (genNoun r.2 (C cN (C sfN (C spN (C (A 0) miN)))))) := by
   rw [colFol_eq]
   unfold memDoorK
   exact nock_of_minkR (Gen.Inter.«s6/comp/$/collapse-shape».link rpLib g
-    (col_fits g cN sfN spN scN lsN jhN mlN bN hrun) nex less hrun (pay_layer2 scN lsN jhN mlN bN)
+    (col_fits g cN sfN spN miN scN lsN jhN mlN bN hrun) nex less fre hrun (pay_layer2 scN lsN jhN mlN bN)
     (pay_layer1 scN lsN jhN mlN bN)
     r h (A 0) [])
 

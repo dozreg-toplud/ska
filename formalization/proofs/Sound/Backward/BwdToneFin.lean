@@ -80,7 +80,7 @@ theorem sameAnswer_of_blurO {Q : Type} {bT : Frame → Q} {bO : Frame → Frame}
 /-! ## 2. The reference and the oracle of the converse at two traces alike at the hybrid instance -/
 
 section
-variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {N0 : Needs}
+variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {P : RetsOf} {N0 : Needs}
 
 theorem nommF_blurH (N0 : Needs) (code : Bell → Option Nomm) (gul : Noun) (n : Nat) (t t' : Trace) (s : Noun)
     (nm : Nomm) (ht : t.map (standH libT N0) = t'.map (standH libT N0)) :
@@ -171,11 +171,12 @@ theorem meanFrames_standH {env : CallEnv} (hk : KonstE libT env code)
 /-- **The oracle of the converse is the oracle of the law over answers, at the answers of the reference and at
 the hybrid instance.**  `NeedDetS` is read at the clauses `args`, `soft`, `trace`. -/
 theorem escH_atA {env : CallEnv} {e : Tone} (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hrl : ∀ a r, env.rets a = some r → P a = some r)
     (hS : NeedDetS (gul := gul) code need) (hT : NeedDetT (gul := gul) code need)
     (hmean : @MeanFrames _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0) env code)
     (n k : Nat) :
     @OracleAtA libS _ σ _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0)
-      (escH (gul := gul) (σ := σ) code need e) (CallAns.ref code gul) gul code env n k := by
+      (escH (gul := gul) (σ := σ) code need P e) (CallAns.ref code gul) gul code env n k := by
   haveI I := blurStandH libT N0
   have hargs := argsDetS_of_needDetS hS hT
   have up : ∀ {b : Bell} {x : Noun} {vals : List Noun}, (env.need b).bind (fun nd => split nd x) = some vals →
@@ -231,6 +232,7 @@ theorem escH_atA {env : CallEnv} {e : Tone} (hle : ∀ a nd, env.need a = some n
             exact ⟨rfl, rfl⟩
         · rw [escH_call_esc hL, escH_call_esc hL]
           exact ⟨rfl, rfl⟩
+      rets := ((escH_rets (gul := gul) (σ := σ) code need P e).mono hrl).at gul
       mean := hmean
       mono := fun m t x b r hr => by
         obtain ⟨nb, hb, hr'⟩ := ref_ask_some hr
@@ -263,18 +265,19 @@ the node facts at every table above `N`. -/
 theorem finMonoAtS_of_unary {N : Needs} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
     {str : Straight TM} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     (hu : unaryDone env snd nm = some str) (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hrl : ∀ a r, env.rets a = some r → P a = some r)
     (hS : NeedDetS (gul := gul) code need) (hT : NeedDetT (gul := gul) code need)
     (hmean : ∀ N0, N ≤ N0 →
       @MeanFrames _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0) env code) :
-    FinMonoAtS (gul := gul) N need code nm str := by
+    FinMonoAtS (gul := gul) N P need code nm str := by
   intro σ N0 e q trace subj fuel hN _ hst hF hfu
   haveI I := blurStandH libT N0
   have h0 : @FinMonoAtA libS _ _ (standH libT N0) (standHO libT N0) (Stands libT N0) (blurStandH libT N0)
       (CallAns.ref code gul) env code nm str gul := by
     intro σ'
     exact finMonoAtA (ans := CallAns.ref code gul) env snd code nm hc hen hu
-  have h := h0 (escH (gul := gul) (σ := σ) code need e) q trace subj fuel hst
-    (escH_atA hle hS hT (hmean N0 hN) fuel 0) hF (by rw [nommA_ref]; exact hfu)
+  have h := h0 (escH (gul := gul) (σ := σ) code need P e) q trace subj fuel hst
+    (escH_atA hle hrl hS hT (hmean N0 hN) fuel 0) hF (by rw [nommA_ref]; exact hfu)
   rw [nommA_ref, blur_eq_blurO] at h
   exact h
 

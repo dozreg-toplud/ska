@@ -49,6 +49,7 @@ def aliasDst : Pole → Option Nat
   | Pole.csl _ _ d => some d
   | Pole.csf _ _ d _ => some d
   | Pole.csm _ _ d _ => some d
+  | Pole.rtl _ d => some d
   | _ => none
 
 /-- The registers an op reads. -/

@@ -156,7 +156,7 @@ the start state needs hold of a state with no soft call open. -/
 theorem MemberSteps.preR_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
-    (S : MemberSteps env snd b nm pes str) : PreR env.need S.s1 (PendP S.s1 S.nex.laz) :=
+    (S : MemberSteps env snd b nm pes str) : PreR env.mine env.need S.s1 (PendP S.s1 S.nex.laz) :=
   run_preR_of_none env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
     (fun x => HoonMap.get_empty x)
@@ -167,7 +167,7 @@ pre-record invariant (`hpreR`, `MemberSteps.preR_of`) and the `Before` half of `
 `EntOK.nolax` is `entNoLax` (vacuous at `then.nex`, `thNoLab`); `EntOK.soft` by the definition of `PendP`;
 `AtBlock.soft` and the kind 0 half of `NoPE` from `entFree`, `thFree`; `StartOK.bond`, `.last` and the second half
 of `.dom` from `thFree`, `.args` since the jump is `jmp0`; `WI.plt` from `regs`. -/
-theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex)
+theorem s1Pre_of {mine : Rets} {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex)
     (hcov : ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, ReqCov e q) (hnod : ReqN s)
     (hfree : ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, ReqFree s o e q)
     (hfreeE : ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
@@ -177,7 +177,7 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
       ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x)
     (hbef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.epil = some (epil, body) →
       ¬ Before s x epil nex.th.there)
-    (hpreR : PreR need s (PendP s nex.laz)) : S1Pre need s (PendP s nex.laz) nex.th.there nex.laz := by
+    (hpreR : PreR mine need s (PendP s nex.laz)) : S1Pre mine need s (PendP s nex.laz) nex.th.there nex.laz := by
   have hq : ∀ e ∈ nex.laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole :=
     fun e he => List.mem_map.2 ⟨e, he, rfl⟩
   have hnd : ∀ q ∈ about (A 0) 0 nex.laz whole, (flattenNeed q.sur.ned).Nodup :=
@@ -263,7 +263,7 @@ theorem MemberSteps.walkT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
     (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM) = some ((), S.s3) ∧
-      ∃ P', WI env.need S.s3 P' ∧ RI S.s3 P' ∧
+      ∃ P', WI env.mine env.need S.s3 P' ∧ RI S.s3 P' ∧
         CExt ({ S.s1 with g := S.g2 } : GenSf TM) S.s3 (fun _ _ => True) := by
   have R := S.preStS_of hc hen hsr hcl
   have hnod := S.reqN_of hc hen hsr hcl
@@ -330,17 +330,20 @@ theorem MemberSteps.sim_T_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
 end blurGen
 
 /-- **(FIN) from `Cls`**: the leaves, (LAXFLAT), the static part of `S1Pre`, (COERCE) and the checked walk, all
-discharged.  What it still takes: (CAPE-NORM) for the cape of the bell. -/
+discharged.  What it still takes: (CAPE-NORM) for the cape of the bell, and `hrm`: a product of the member's own
+nomm has the pairs of the member's shape. -/
 theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
-    (hcn : capeNorm S.cape = true) :
-    FinAt (gul := gul) env.need code b nm str :=
+    (hcn : capeNorm S.cape = true)
+    (hrm : ∀ subj, SkaModel.Fits b.less subj → ∀ fuel trace v,
+      nommF libT gul code fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
+    FinAt (gul := gul) env.need env.rets code b nm str :=
   have h := S.sim_T_of hc hen hsr hcl hcn
   fin_of_s1 env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) (S.reqCov_of hc hen hsr hcl) (S.reqN_of hc hen hsr hcl)
       (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl)
-      (S.before_of hc hen hsr hcl) (S.preR_of hc hen hsr hcl)) h.2
+      (S.before_of hc hen hsr hcl) (S.preR_of hc hen hsr hcl)) h.2 hrm
 
 end Formalization.SkaModel.RunSpec

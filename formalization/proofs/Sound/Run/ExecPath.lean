@@ -1,4 +1,5 @@
 import proofs.Sound.Interpreter.Interp
+import proofs.Sound.Interpreter.Parts
 
 /-!
 # Executions of `execBlob` as paths of configurations
@@ -11,8 +12,9 @@ read for real only on the paths where it holds a value.  This file gives
 * `Cfg`: a block being run (its label, what is left of it, the arguments not
   yet passed), the registers, the trace and the state.
 * `Step lib O c gul x es y`: one step of `execBlob` from `x` to `y`, which
-  passes the arguments, runs one op that returns `%0`, or follows the jump of
-  the terminator to the block at its label; `es` is `[(x.lab, y.lab)]` for
+  passes the arguments, runs one op that returns `%0` (a `%cal` or `%caf` together
+  with the taking apart of its product and the `%rtl` ops right behind it,
+  `takeParts`), or follows the jump of the terminator to the block at its label; `es` is `[(x.lab, y.lab)]` for
   a jump and `[]` otherwise.  `Steps` is its closure, with the edges in order.
 * `endOf`: what a configuration returns when its next action leaves the
   function or ends it (an op that does not return `%0`, `%don`, `%bom`, a
@@ -95,10 +97,12 @@ inductive Step : Cfg σ Map → List (Nat × Nat) → Cfg σ Map → Prop
   | pass {x : Cfg σ Map} {R : Map (Option Noun)} :
       (x.params ≠ [] ∨ x.b.par ≠ []) → evalPass x.params x.b.par x.regs = some R →
       Step x [] { x with b := { x.b with par := [] }, params := [], regs := R }
-  | op {x : Cfg σ Map} {p : Pole} {rest : List Pole} {n : Noun} {R : Map (Option Noun)} {t' : Trace} {st' : σ} :
+  | op {x : Cfg σ Map} {p : Pole} {rest : List Pole} {n : Noun} {R : Map (Option Noun)} {t' : Trace} {st' : σ}
+      {R' : Map (Option Noun)} {rest' : List Pole} :
       x.params = [] → x.b.par = [] → x.b.body = p :: rest →
       execPole lib O gul x.st p x.regs x.t = some (Tone.zero n, R, t', st') →
-      Step x [] { x with b := { x.b with body := rest }, regs := R, t := t', st := st' }
+      takeParts (O.rets st') p R rest = some (R', rest') →
+      Step x [] { x with b := { x.b with body := rest' }, regs := R', t := t', st := st' }
   | jump {x : Cfg σ Map} {j : Jmp} {b' : Blob} :
       x.params = [] → x.b.par = [] → x.b.body = [] → taken x.regs x.b.fin = some j →
       HoonMap.get c.blocks j.there = some b' →
@@ -128,6 +132,7 @@ def endOf (x : Cfg σ Map) : Option (Tone × σ) :=
     | Termin.jsp a r => (read r x.regs).bind fun v => O.call x.st a true [v] x.t gul
     | Termin.jsf a r _ => (read r x.regs).bind fun v => O.call x.st a true [v] x.t gul
     | Termin.don r => (read r x.regs).bind fun v => some (Tone.zero v, x.st)
+    | Termin.dox v n => (v.mapM (read · x.regs)).bind fun vs => (n.box vs).bind fun w => some (Tone.zero w, x.st)
     | Termin.bom _ => some (Tone.two x.t, x.st)
     | _ => none
 
@@ -140,9 +145,9 @@ theorem step_run {x y : Cfg σ Map} {e : List (Nat × Nat)} (h : Step lib O c gu
   cases h with
   | pass hne hR =>
     unfold run; rw [execBlob]; simp only [hne, ite_true, hR, Option.bind_eq_bind, Option.bind_some]
-  | op hp hq hb hpole =>
+  | op hp hq hb hpole htp =>
     unfold run; rw [execBlob]
-    simp only [hp, hq, ne_eq, not_true, or_self, ite_false, hb, Option.bind_eq_bind, hpole, Option.bind_some]
+    simp only [hp, hq, ne_eq, not_true, or_self, ite_false, hb, Option.bind_eq_bind, hpole, Option.bind_some, htp]
   | @jump j b' hp hq hb ht hb' =>
     obtain ⟨lab, ⟨par, body, fin⟩, params, regs, t, st⟩ := x
     simp only at hp hq hb ht ⊢
@@ -183,6 +188,7 @@ theorem step_run {x y : Cfg σ Map} {e : List (Nat × Nat)} (h : Step lib O c gu
     | jsp => simp [taken] at ht
     | jsf => simp [taken] at ht
     | don => simp [taken] at ht
+    | dox => simp [taken] at ht
     | bom => simp [taken] at ht
 
 theorem steps_run {x y : Cfg σ Map} {es : List (Nat × Nat)} (h : Steps lib O c gul x es y) :
@@ -227,6 +233,7 @@ theorem endOf_run {x : Cfg σ Map} {r : Tone × σ} (h : endOf lib O gul x = som
     | jsp => exact h
     | jsf => exact h
     | don => exact h
+    | dox => exact h
     | bom => exact h
     | _ => simp at h
 
@@ -261,8 +268,9 @@ theorem run_iff_path (x : Cfg σ Map) (r : Tone × σ) :
         obtain ⟨⟨ton, R, t', st'⟩, hpole, h⟩ := Option.bind_eq_some_iff.mp h
         cases ton with
         | zero n =>
+          obtain ⟨⟨R', rest'⟩, htp, h⟩ := Option.bind_eq_some_iff.mp h
           obtain ⟨es, y, hs, he⟩ := ih _ _ _ _ _ _ h lab
-          exact ⟨[] ++ es, y, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) rfl hq hb hpole) hs, he⟩
+          exact ⟨[] ++ es, y, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) rfl hq hb hpole htp) hs, he⟩
         | one m =>
           simp only [Option.some.injEq] at h; subst h
           refine ⟨[], _, Steps.refl _, ?_⟩
@@ -313,6 +321,7 @@ theorem run_iff_path (x : Cfg σ Map) (r : Tone × σ) :
         | Termin.jsp a r0, h, hf => exact fin0 (by simp only [endOf, hq, hb, hf]; simpa using h)
         | Termin.jsf a r0 n, h, hf => exact fin0 (by simp only [endOf, hq, hb, hf]; simpa using h)
         | Termin.don r0, h, hf => exact fin0 (by simp only [endOf, hq, hb, hf]; simpa using h)
+        | Termin.dox v0 n0, h, hf => exact fin0 (by simp only [endOf, hq, hb, hf]; simpa using h)
         | Termin.bom o, h, hf => exact fin0 (by simp only [endOf, hq, hb, hf]; simpa using h)
   · rintro ⟨es, y, hs, he⟩
     exact (steps_run hs).trans (endOf_run he)
@@ -429,6 +438,7 @@ def finReads : Termin → List Nat
   | Termin.jsp _ s => [s]
   | Termin.jsf _ s _ => [s]
   | Termin.don s => [s]
+  | Termin.dox v _ => v
   | _ => []
 
 variable (gul) in

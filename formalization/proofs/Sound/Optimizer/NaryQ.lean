@@ -90,7 +90,7 @@ theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
         rfl
       exact naryQ_unaryArm hQ hsoft
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
-        hcls hJ.inl hJ.nary hJ.cok hQc hu
+        hcls hJ.inl hJ.nary hJ.cok hJ.rets hQc hu
   | false =>
     simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
@@ -116,7 +116,7 @@ theorem stepKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arm
         rfl
       exact naryQ_sccArm hQ hsoft
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
-        hcls hJ.inl hJ.nary hJ.cok hQc hu
+        hcls hJ.inl hJ.nary hJ.cok hJ.rets hQc hu
 
 /-- **A `%dire` poke keeps `InvQ` when it returns.** -/
 theorem direKeepsQ {Q : Bell → Straight TM → Prop} (hQ : MemberQ Q) {A : Arms M TM (JX M R) H (CRX M)}

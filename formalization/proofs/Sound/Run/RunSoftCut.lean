@@ -868,11 +868,11 @@ for the looks of a record receive nouns, and they are not below `N`). -/
 theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun)
     {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e e' : SoftCall}
     (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e')
-    (hkin : e'.kin = e.kin) (hb : e'.b = e.b) (hnd : e'.ned = e.ned) (hsu : e'.sur = e.sur) (hpr : e'.pro = e.pro)
+    (hkin : e'.kin = e.kin) (hb : e'.b = e.b) (hnd : e'.ned = e.ned) (hsu : e'.sur = e.sur) (hpr : (e'.pros, e'.ret) = (e.pros, e.ret))
     (hou : e'.out = e.out)
     (hT : ∀ a a', Agree N a a' → P a' →
       TakenR (List.range N) e.sur e.b.less (takenAt s rq o e a) (takenAt s' rq' o e' a'))
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
     (hPf : ∀ a' ts' c', takenAt s' rq' o e' a' = some ts' → cutAll e.sur e.b.less ts' = some c' → P a' →
       P (fillTries c'.tries (fillOwn c'.own a')))
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
@@ -918,7 +918,9 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
             rw [h2] at e2
             exact (e1.trans (fillOwn_agree _ _ _ hA)).trans e2.symm
   · intro st tr a a' hA hPa
-    simp only [softX, he, he', softJump, softKno_congr hkin hb, hnd, hsu, hb, hkin, hpr, hou]
+    have hpr1 : e'.pros = e.pros := congrArg Prod.fst hpr
+    have hpr2 : e'.ret = e.ret := congrArg Prod.snd hpr
+    simp only [softX, he, he', softJump, softKno_congr hkin hb, hnd, hsu, hb, hkin, hpr1, hpr2, hou]
     have hT' := hT a a' hA hPa
     cases ht : takenAt s rq o e a with
     | none =>
@@ -968,7 +970,7 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
                     | none => trivial
                     | some r =>
                       simp only [Option.bind_some]
-                      rcases (afterCall_agree hA r.2 tr (hpro hk0) r.1).cases with
+                      rcases (afterParts_agree hA r.2 tr e.ret (hpro hk0) r.1).cases with
                         ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, hV, hV'⟩
                       · rw [g1, g2]; trivial
                       · rw [g1, g2]

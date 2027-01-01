@@ -3,7 +3,7 @@ import proofs.Link.Compile.NockInst
 
 /-! # The closing induction at every root that the trap of `+compile-unary` enters
 
-The trap of `+compile-unary` of `b` enters `+compile-scc-in` at the class of `b` (Hoon 3515) and, through
+The trap of `+compile-unary` of `b` enters `+compile-scc-in` at the class of `b` (Hoon 4076) and, through
 `+callee-compiled` in the walk by subject (4683), at the class of every bell that the walk asks.  Those bells are
 direct callees of the CODE nomm of `b`; the n-ary compile of the class of `b` may have inlined them, so they need
 not be reached by the asks of that compile (`AskReach` from `b`).  They are reached by calls (`CReach`).
@@ -80,22 +80,30 @@ noncomputable abbrev TX (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Be
 noncomputable abbrev OX (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) : Bell → List Bell × List Bell :=
   ordX sccFuelX s.long s.jets q.2 q.1
 
+/-- The classes and the table of shapes at the call. -/
+noncomputable abbrev KS (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) : KC :=
+  kcX s.long s.jets q.1 (wsccs s q.2).cache
+
+/-- The cache the driver starts from at the call. -/
+noncomputable abbrev CX (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) : Drv.Cache :=
+  cacheX sccFuelX s.long s.jets q.1 (wsccs s q.2).cache
+
 /-- The noun of `long-ska` at the call. -/
 noncomputable abbrev lsX (s : SX) (pend : Noun) : Noun :=
-  C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (callsNoun s.long))
+  C (codeNoun s.long.code) (C (jetsNoun s.jets pend) (C (callsNoun s.long) (FinMap.toNoun Frame.heldNoun s.jets.held)))
 
 /-- The Nock of `+compile-scc-in` of a class, at the call (the text of `CompileSccBodyLink`). -/
 abbrev NSccI (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (pend : Noun) :
-    KX q.2 → Bell → KX q.2 → Prop :=
+    KX (KS s q) → Bell → KX (KS s q) → Prop :=
   NSccX (StepQ (TX s q) (OX s q) ((Treap.tap s.long.code).length + 1)) libP
-    (Gen.CompileScc.store.env Gen.CompileScc.«s6/compile-scc-in/$».row.f) (lsX s pend) (A 0) compileSccContext q.2
+    (Gen.CompileScc.store.env Gen.CompileScc.«s6/compile-scc-in/$».row.f) (lsX s pend) (A 0) compileSccContext (KS s q)
 
 /-- The Nock of `+callee-compiled` at a callee, at the call (the text of `CompileSccBodyLink`). -/
 abbrev NLeafI (s : SX) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (pend : Noun) :
-    KX q.2 → Bell → NeedOrd → KX q.2 → Prop :=
+    KX (KS s q) → Bell → NeedOrd → KX (KS s q) → Prop :=
   NLeafX (StepQ (TX s q) (OX s q) ((Treap.tap s.long.code).length + 1)) libP
     (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f) (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context)
-    (callsNoun s.long) compileSccContext (lsX s pend) (A 0) q.2
+    (callsNoun s.long) compileSccContext (lsX s pend) (A 0) (KS s q)
 
 /-- **`BodyOne` at every class that the root reaches by calls, from the open parts `NaryParts` at the root.** -/
 theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b : Bell}
@@ -103,18 +111,21 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b 
     (hS' : SccsOK s.long.code q.2)
     (hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code b x ∧ CReach s.long.code x b)
     (hkey : Treap.get q.2 b = some q.1) (hfc : ∃ e, Treap.get s.long.code b = some e)
-    (P : NaryParts s q.1 q.2 pend b U) {x : Bell}
+    (P : NaryParts s q.1 q.2 (KS s q).rets pend b U)
+    (hrets : ∀ (x : Bell) (sc : FinMap Bell Unit), CReach s.long.code b x → Treap.get q.2 x = some sc →
+      RetsSccIs (TX s q) (OX s q) ((Treap.tap s.long.code).length + 1) q.2 compileSccContext (lsX s pend) (A 0) sc) {x : Bell}
     (hcx : CReach s.long.code b x) :
-    BodyOne (coX q.2) (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U x (InlJ (TX s q) q.2)
+    BodyOne (coX (KS s q)) (TX s q) (OX s q) (CX s q) U x (InlJ (TX s q) (OX s q) (KS s q))
       (NSccI s q pend) (NLeafI s q pend) := by
   have hJ := hN.inv.inv.inv
-  show BodyOne (coX q.2) (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U x (InlJ (TX s q) q.2)
+  show BodyOne (coX (KS s q)) (TX s q) (OX s q) (CX s q) U x (InlJ (TX s q) (OX s q) (KS s q))
     (NSccX (StepQ (TX s q) (OX s q) ((Treap.tap s.long.code).length + 1)) libP
-      (Gen.CompileScc.store.env Gen.CompileScc.«s6/compile-scc-in/$».row.f) (lsX s pend) (A 0) compileSccContext q.2) (NLeafI s q pend)
+      (Gen.CompileScc.store.env Gen.CompileScc.«s6/compile-scc-in/$».row.f) (lsX s pend) (A 0) compileSccContext (KS s q)) (NLeafI s q pend)
   rw [Gen.CompileScc.compile_scc_in_hit_formula]
   obtain ⟨sc, hsc, hS1, hmem⟩ := sccsHitX (j := s.jets) hS' hscc hkey hcx
   by_cases hal : Drv.alone (TX s q) (OX s q x).1 = true
   · exact bodyOne_alone_door hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hsc hmem hS1 hal
+      (rTable_call hN hS' hscc) (hrets x sc hcx hsc)
       (fun b cc r h => inlinedText_drv s.long s.jets pend _ b cc r h) (P.runGate x sc hcx hsc) (coerceLazyText_drv _ _)
       (softDoneText_drv _ _) (toStraightText_drv _ _)
   · have hS2 : (OX s q x).2 = (orderM (TX s q) (tapKeys sc)).getD [] := by
@@ -122,12 +133,13 @@ theorem bodyOne_parts {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b 
       rw [show sccX sccFuelX s.long q.2 q.1 x = tapKeys sc from hS1]
       rfl
     exact bodyOne_many_pill (tabX_calls sccFuelX s.long s.jets q.2 q.1 s.cache.rest.inl) hsc hmem hS1 hS2 hal
+      (fun _ h => h) (hrets x sc hcx hsc)
       (manySteps_of
-        (manyMay_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
-          (Shape.hrs_drv hJ.scan.invB x sc))
-        (manySw_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1
-          (Shape.hrs_drv hJ.scan.invB x sc))
-        (manyFin_drv hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (P.runGate x sc hcx hsc)
+        (manyMay_drv (sccs0 := KS s q) (pend := pend) hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (rTable_call hN hS' hscc)
+          (Shape.hrs_drv _ hJ.scan.invB x sc))
+        (manySw_drv (sccs0 := KS s q) (pend := pend) hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (rTable_call hN hS' hscc)
+          (Shape.hrs_drv _ hJ.scan.invB x sc))
+        (manyFin_drv (sccs0 := KS s q) (pend := pend) hJ.scan.invB hfc hJ.cover hJ.callsIn hS' hscc hJ.inl hkey hcx hS1 (rTable_call hN hS' hscc) (P.runGate x sc hcx hsc)
           (coerceLazyText_drv _ _) (softDoneText_drv _ _) (toStraightText_drv _ _)))
 
 /-- **The closing induction at a root `ρ` that `b` reaches by calls.** -/
@@ -137,17 +149,17 @@ theorem closeAt {s : SX} (hN : InvXN (M := FinMap) (H := Unit) libP s) {b : Bell
     (hscc : ∀ x, Treap.has q.1 x = true ↔ CReach s.long.code b x ∧ CReach s.long.code x b)
     (hkey : Treap.get q.2 b = some q.1)
     (hBody : ∀ x, CReach s.long.code b x →
-      BodyOne (coX q.2) (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U x (InlJ (TX s q) q.2)
+      BodyOne (coX (KS s q)) (TX s q) (OX s q) (CX s q) U x (InlJ (TX s q) (OX s q) (KS s q))
         (NSccI s q pend) (NLeafI s q pend))
     {ρ : Bell} (hρ : CReach s.long.code b ρ)
-    (hC : DemInPlanCtx (TX s q) (OX s q) (rkOf s.long.code) (cacheOf (wsccs s q.2).cache) U ρ)
-    (cN : KX q.2) (hJc : InlJ (TX s q) q.2 cN)
-    (hpb : PB (TX s q) (OX s q) (cacheOf (wsccs s q.2).cache) U ρ (coX q.2 cN)) :
-    ∃ c', NSccI s q pend cN ρ c' ∧ ∃ D, Dem (TX s q) (OX s q) (coX q.2 cN) (OX s q ρ) D ∧ Reads (coX q.2 c') D := by
+    (hC : DemInPlanCtx (TX s q) (OX s q) (rkOf s.long.code) (CX s q) U ρ)
+    (cN : KX (KS s q)) (hJc : InlJ (TX s q) (OX s q) (KS s q) cN)
+    (hpb : PB (TX s q) (OX s q) (CX s q) U ρ (coX (KS s q) cN)) :
+    ∃ c', NSccI s q pend cN ρ c' ∧ ∃ D, Dem (TX s q) (OX s q) (coX (KS s q) cN) (OX s q ρ) D ∧ Reads (coX (KS s q) c') D := by
   have hJ := hN.inv.inv.inv
   have hreach : ∀ x, AskReach (TX s q) (OX s q) ρ x → CReach s.long.code b x := fun x hx =>
     hρ.trans (askReachX_creach hJ.scan.invB hJ.cover hJ.callsIn hS' hscc hJ.inl hx)
-  exact closing (co := coX q.2) hC
+  exact closing (co := coX (KS s q)) hC
     (hitX (StepQ.refl _ _ _) (inHit_drv libP compileSccContext_din_fits compileSccContext_layer2 (lsX s pend) (A 0))
       (fun x hx => sccsHitX hS' hscc hkey (hreach x hx)))
     (leafHitX (StepQ.refl _ _ _) (ccLink_drv libP))

@@ -66,10 +66,34 @@ structure CallEnv where
   bell and of `code.long-ska`: `+eval-finalized` of the bell says `pure` and gives a product sock that is known whole;
   its data.  `none`: no constant. -/
   konst : Bell → Option Noun
+  /-- `+callee-rets` on a call without a memo key: the entry of the callee in `rets.cache.gen`, the shape it
+  returns its product in.  `none` is the crash `%rets-missing-callee`.  (A memoized call takes the product whole:
+  the shape is `~` whatever the entry says.) -/
+  rets : Bell → Option Rets
+  /-- `mine.gen`: the shape the function that is compiled returns its product in, set by `member` from
+  `rets.cache`.  `+rets-mine` reads it as `~` for the function of the whole subject. -/
+  mine : Rets
+
+/-- `=.  mine.gen  r`: the environment with the shape of the function that is compiled set. -/
+def CallEnv.withMine (env : CallEnv) (r : Rets) : CallEnv := { env with mine := r }
+
+@[simp] theorem CallEnv.withMine_need (env : CallEnv) (r : Rets) : (env.withMine r).need = env.need := rfl
+@[simp] theorem CallEnv.withMine_sure (env : CallEnv) (r : Rets) : (env.withMine r).sure = env.sure := rfl
+@[simp] theorem CallEnv.withMine_pure (env : CallEnv) (r : Rets) : (env.withMine r).pure = env.pure := rfl
+@[simp] theorem CallEnv.withMine_ring (env : CallEnv) (r : Rets) : (env.withMine r).ring = env.ring := rfl
+@[simp] theorem CallEnv.withMine_cod (env : CallEnv) (r : Rets) : (env.withMine r).cod = env.cod := rfl
+@[simp] theorem CallEnv.withMine_sof (env : CallEnv) (r : Rets) : (env.withMine r).sof = env.sof := rfl
+@[simp] theorem CallEnv.withMine_konst (env : CallEnv) (r : Rets) : (env.withMine r).konst = env.konst := rfl
+@[simp] theorem CallEnv.withMine_rets (env : CallEnv) (r : Rets) : (env.withMine r).rets = env.rets := rfl
+@[simp] theorem CallEnv.withMine_mine (env : CallEnv) (r : Rets) : (env.withMine r).mine = r := rfl
+@[simp] theorem CallEnv.withMine_withMine (env : CallEnv) (r r' : Rets) :
+    (env.withMine r).withMine r' = env.withMine r' := rfl
+/-- Setting `mine` to what it is changes nothing. -/
+theorem CallEnv.withMine_self (env : CallEnv) : env.withMine env.mine = env := rfl
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **`b-ned`** (lines 4087 to 4091): `this` on a cell memo key (persistent memoization: the
+/-- **`b-ned`** (lines 4672 to 4676): `this` on a cell memo key (persistent memoization: the
 subject whole), else `+callee-need`. -/
 def memoNeed (key : Option Noun) (need : Option NeedOrd) : Option NeedOrd :=
   match key with
@@ -88,7 +112,7 @@ def callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (subV : List Nat) (
   | Option.none, Option.none => Pole.cal b subV pro
   | Option.none, some s => Pole.csl b s pro
 
-/-- **The call block of a direct call with `mono` `|`** (lines 4091 to 4103, no ring): a tail
+/-- **The call block of a direct call with `mono` `|`** (lines 4676 to 4688, no ring): a tail
 `%jmp` under `%done` with no memo key, else `callOp` into the block of `+kerf` (a memo call is
 never a tail call). -/
 def callBlockL (b : Bell) (key : Option Noun) (subV : List Nat) (goal : CGoalL S) : CM Map Nat :=
@@ -100,7 +124,7 @@ def callBlockL (b : Bell) (key : Option Noun) (subV : List Nat) (goal : CGoalL S
       emit ⟨[], [callOp b key Option.none subV pro], Termin.hop (jmp0 out)⟩
 
 /-- **The direct call past `b-ned`** with `mono` `|`: the registers of `b-ned`, the call block,
-then the formula, `+past`, the subject and `+copy` (lines 4062 to 4107). -/
+then the formula, `+past`, the subject and `+copy` (lines 4647 to 4692). -/
 def callPathL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (b : Bell)
     (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) := do
   let subNed ← needOrdAllocRegs bNed

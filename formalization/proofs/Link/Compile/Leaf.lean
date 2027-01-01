@@ -62,14 +62,14 @@ theorem ask_out {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
 theorem pb_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache} {x k : Bell}
     (hS : ClsS S) (hr : AskRank T S rk) {e d : Drv.Cache} (hp : PB T S c0 U x e)
     (hout : ∀ a ∈ (S x).1, Drv.get e.nary a = Option.none) (hs : SameBut (S x).1 e d)
-    (hk : k ∈ asksOf T (S x)) : PB T S c0 U k d where
-  le := ⟨fun b s hb => hp.le.1 b s (by rw [← hs.1 b]; exact hb), fun b hb => by
+    (hrt : d.rets = e.rets) (hk : k ∈ asksOf T (S x)) : PB T S c0 U k d where
+  le := ⟨fun b s hb => hp.le.1 b s (by rw [← hs.1 b]; exact hb), fun b hb => (by
     rcases hb with hb | hb
     · have hbe : (Drv.get e.nary b).isSome = true := by rw [← hs.1 b]; exact hb
       have hx : b ∉ (S x).1 := fun hx => by rw [hout b hx] at hbe; cases hbe
-      rw [hs.2 b hx]
-      exact hp.le.2 b (Or.inl hbe)
-    · cases hb⟩
+      rw [hs.2.1 b hx]
+      exact hp.le.2.1 b (Or.inl hbe)
+    · cases hb), hp.le.2.2.trans hrt.symm⟩
   whole := hp.whole.same hs.1
   keys := fun a ha => by rw [hs.1 a]; exact hp.keys a ha
   sure := fun a ha => by
@@ -77,7 +77,7 @@ theorem pb_ask {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
     · exact Or.inr fun hu => by
         obtain ⟨k', hr', ha'⟩ := hu
         exact ask_apart hS hr hk hr' ha' hx
-    · rw [hs.2 a hx] at ha
+    · rw [hs.2.1 a hx] at ha
       rcases hp.sure a ha with h | h
       · exact Or.inl (by rw [hs.1 a]; exact h)
       · exact Or.inr fun hu => h (under_ask hk hu)
@@ -88,14 +88,15 @@ a chain of one ask. -/
 theorem leaf_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {c0 U : Drv.Cache}
     {b x k : Bell} (hC : DemInPlanCtx T S rk c0 U b) (hx : AskReach T S b x) {e d d' e' : Drv.Cache}
     (hp : PB T S c0 U x e) (hout : ∀ a ∈ (S x).1, Drv.get e.nary a = Option.none)
-    (hs : SameBut (S x).1 e d) (hk : k ∈ asksOf T (S x)) (hke : Drv.get e.nary k = Option.none)
+    (hs : SameBut (S x).1 e d) (hrt : d.rets = e.rets) (hk : k ∈ asksOf T (S x)) (hke : Drv.get e.nary k = Option.none)
     (hD : Dem T S d (S k) d') (hs' : SameBut (S x).1 d' e')
+    (hrt' : e'.rets = d'.rets)
     (hsure : ∀ a ∈ (S x).1, Drv.get e'.sure a = Drv.get e.sure a) :
     PB T S c0 U x e' ∧ (∀ a ∈ (S x).1, Drv.get e'.nary a = Option.none) ∧ CacheLe (S x).1 e e' ∧
       RDem T S (S x).1 e [k] e' := by
   have hS := hC.cls
   have hr := hC.rank
-  have hpd := pb_ask hS hr hp hout hs hk
+  have hpd := pb_ask hS hr hp hout hs hrt hk
   obtain ⟨h1, h2, h3, -, -⟩ := dem_in_plan hC hD k rfl (hx.trans (AskReach.step hk (AskReach.refl k))) hpd.le
     hpd.whole hpd.keys hpd.sure
   obtain ⟨hdd, hw', -⟩ := dem_keep hS.partS hD k rfl hpd.whole
@@ -118,16 +119,16 @@ theorem leaf_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
     by_cases hxa : a ∈ (S x).1
     · exact hsure a hxa
     · rcases ha with ha | ha
-      · rw [hs'.2 a hxa, ← hs.2 a hxa]
-        exact hdd.2 a (Or.inl (by rw [hs.1 a]; exact ha))
-      · exact absurd ha hxa⟩
+      · rw [hs'.2.1 a hxa, ← hs.2.1 a hxa]
+        exact hdd.2.1 a (Or.inl (by rw [hs.1 a]; exact ha))
+      · exact absurd ha hxa, hrt'.trans (hdd.2.2.trans hrt)⟩
   refine ⟨⟨?_, hw'.same hs'.1, fun a ha => ?_, fun a ha => ?_⟩, hout', hle,
     rDem_one hke (ask_out hS hr hk) hs hD hs' hsure hle⟩
-  · refine ⟨fun a s ha => h1.1 a s (by rw [← hs'.1 a]; exact ha), fun a ha => ?_⟩
+  · refine ⟨fun a s ha => h1.1 a s (by rw [← hs'.1 a]; exact ha), fun a ha => ?_, h1.2.2.trans hrt'.symm⟩
     rcases ha with ha | ha
     · have hxa : a ∉ (S x).1 := fun hxa => by rw [hout' a hxa] at ha; cases ha
-      rw [hs'.2 a hxa]
-      exact h1.2 a (Or.inl (by rw [← hs'.1 a]; exact ha))
+      rw [hs'.2.1 a hxa]
+      exact h1.2.1 a (Or.inl (by rw [← hs'.1 a]; exact ha))
     · cases ha
   · obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp (hp.keys a ha)
     rw [hmono a s hs0]
@@ -141,13 +142,13 @@ theorem leaf_keeps {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
     by_cases hxa : a ∈ (S x).1
     · rw [hsure a hxa] at ha
       exact keep ha
-    · rw [hs'.2 a hxa] at ha
+    · rw [hs'.2.1 a hxa] at ha
       rcases h2 a with h | h
-      · rw [h, hs.2 a hxa] at ha
+      · rw [h, hs.2.1 a hxa] at ha
         exact keep ha
       · exact Or.inl (by rw [hs'.1 a]; exact h)
 
-/-- **The arm's theorem of the leaf**: a read of the need of `k` (`need.u.s` of `+callee-compiled`, Hoon 4679)
+/-- **The arm's theorem of the leaf**: a read of the need of `k` (`need.u.s` of `+callee-compiled`, Hoon 5406)
 where the cache grew from `c` to `c'` by the one compile on demand of `k`: the model's side holds at the reader
 `needN` of a cache. -/
 theorem leaf_arm {κ σ : Type} {f : κ → Drv.Cache} {T : Drv.Tab} {S : Bell → List Bell × List Bell}

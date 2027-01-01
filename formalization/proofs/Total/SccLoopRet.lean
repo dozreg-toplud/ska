@@ -7,9 +7,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The SCC loop of `+ska-poke` returns
 
-The SCC loop at the end of `+ska-poke` (Hoon 1950 to 1983) writes the flags `[pure total]` of the new bells: for
+The SCC loop at the end of `+ska-poke` (Hoon 2131 to 2164) writes the flags `[pure total]` of the new bells: for
 each SCC, callees' SCCs first, every member is put with `[| |]`, then each member gets `(eval-finalized b acc)`.
-`+eval-finalized` (Hoon 2015) crashes at a `%10` of axis `0` (the assert of `+have`, `+darn:so`) and at a callee
+`+eval-finalized` (Hoon 2203) crashes at a `%10` of axis `0` (the assert of `+have`, `+darn:so`) and at a callee
 with no entry (`+got:by`).  The model is `sccLoop`, `sccStep`, `evalFin`, `efGo` of `proofs/Sound/Analysis/PokeFlags.lean`.
 
 * `efGo_ret`: the trap `nomm-loop` returns on a well-formed subject sock (`WellFormed`: no part is a cell cape

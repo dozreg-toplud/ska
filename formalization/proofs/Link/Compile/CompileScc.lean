@@ -1,5 +1,6 @@
 import proofs.Link.Analysis.RoadPure
 import proofs.Link.Compile.RootArm
+import proofs.Link.Compile.SccContext
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -27,7 +28,7 @@ through `road-pure` whole.
 
 **`+compile-scc`** (`compileScc_minkR`): the formula `cscFol` of the gate (read off the dump: bell
 `s6/compile-scc/$`), on the gate's core `[cscFol sam ctx]`: `road-pure` is the gate at axis 510 of the context,
-the trap is `[cscTrapBat core]`, and the trap pulls `+compile-scc-in` (arm 1364 of the context) and slams it on
+the trap is `[cscTrapBat core]`, and the trap pulls `+compile-scc-in` (arm 5588 of the context) and slams it on
 the sample.  The context enters by plain facts (slots and the arm's product), so the theorem holds at any context
 that has them; at the pill's core they are kernel facts.
 
@@ -61,10 +62,10 @@ theorem roadPure_minkR (lib : Lib) {T ctx L5 y : Noun} (hl4 : slot? 63 ctx = som
   obtain ⟨n, hm⟩ := mink_of_evalH rpLib (A 0) (SkaModel.Eval.toEvalH (eval_of_nock hn))
   exact ⟨⟨y, n, hm []⟩, hn⟩
 
-/-- The battery of the trap of `+compile-scc`: `[8 [9 1364 0 15] 9 2 10 [6 0 30] 0 2]`
+/-- The battery of the trap of `+compile-scc`: `[8 [9 5588 0 15] 9 2 10 [6 0 30] 0 2]`
 (`(compile-scc-in args)`). -/
 def cscTrapBat : Noun :=
-  C (A 8) (C (C (A 9) (C (A 1364) (C (A 0) (A 15))))
+  C (A 8) (C (C (A 9) (C (A 5588) (C (A 0) (A 15))))
     (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))
 
 /-- The formula of the gate `+compile-scc`:
@@ -77,7 +78,7 @@ def cscFol : Noun :=
           (C (A 0) (A 2)))))))))
 
 /-- The trap of `+compile-scc`, kicked, is `+compile-scc-in` slammed on the sample. -/
-theorem cscTrap_nock {fol sam ctx af fin bunt : Noun} (harm : slot? 1364 ctx = some af)
+theorem cscTrap_nock {fol sam ctx af fin bunt : Noun} (harm : slot? 5588 ctx = some af)
     (hgate : nock ctx af = some (C fin (C bunt ctx))) :
     nock (C cscTrapBat (C fol (C sam ctx))) rpK = nock (C fin (C sam ctx)) fin := by
   unfold rpK cscTrapBat
@@ -97,7 +98,7 @@ theorem cscGate_nock {sam ctx rpS rpC : Noun} (hrp : slot? 510 ctx = some (C rpB
 theorem compileScc_minkR (lib : Lib) {sam ctx rpS rpC L5 af fin bunt y : Noun}
     (hrp : slot? 510 ctx = some (C rpBat (C rpS rpC))) (hl4 : slot? 63 rpC = some layer4)
     (hl5 : slot? 31 rpC = some L5) (hmean : slot? 2558 L5 = some rpMeanArm)
-    (harm : slot? 1364 ctx = some af) (hgate : nock ctx af = some (C fin (C bunt ctx)))
+    (harm : slot? 5588 ctx = some af) (hgate : nock ctx af = some (C fin (C bunt ctx)))
     (hin : minkR lib (A 0) [] (C fin (C sam ctx)) fin = some (Tone.zero y)) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C cscFol (C sam ctx)) cscFol = some (Tone.zero y) := by
   have hn : nock (C fin (C sam ctx)) fin = some y := nock_of_minkR hin
@@ -114,7 +115,7 @@ theorem compileScc_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMa
     {u : FinMap Bell (Straight TM) × CacheX} (hI : InvB lib L)
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
-    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
+    (hinl : InlInv L j c.rest.inl) (hg : RetsGoodX L j c.rest.rets) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
     (hh : (tapKeys scc).head? = some func)
     (hu : sccArmX sccFuelX fC scc L j h c = some u)
     (hkey : Treap.get c.sccs func = some scc)
@@ -123,38 +124,34 @@ theorem compileScc_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMa
     (hl2o : slot? 65535 outC = some layer2)
     (hrp : slot? 510 outC = some (C rpBat (C rpS rpC))) (hl4 : slot? 63 rpC = some layer4)
     (hl5 : slot? 31 rpC = some L5) (hmean : slot? 2558 L5 = some rpMeanArm)
-    (harm : slot? 1364 outC = some af)
+    (harm : slot? 5588 outC = some af)
     (hgate : nock outC af = some (C (store.env «s6/compile-scc-in/$».row.f) (C bunt outC)))
     (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
-        (cacheOf c) U func → CacheLe [] (cacheOf c) U →
-      BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
+        (cacheX sccFuelX L j scc c) U func → CacheLe [] (cacheX sccFuelX L j scc c) U →
+      BodyLink (coX (kcX L j scc c)) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheX sccFuelX L j scc c) U
+        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (kcX L j scc c))
         (NSccX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
-          ((Treap.tap L.code).length + 1)) lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC c.sccs)
+          ((Treap.tap L.code).length + 1)) lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC (kcX L j scc c))
         (NLeafX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
           ((Treap.tap L.code).length + 1)) lib (store.env «s6/comp/$/callee-compiled/$».row.f)
-          (fits store callee_compiled_context) callsN outC lsN jhN c.sccs)) :
+          (fits store callee_compiled_context) callsN outC lsN jhN (kcX L j scc c))) :
     ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C cscFol (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) cscFol =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun u.1) (Frame.cacheNoun u.2))) := fun gul tr =>
   compileScc_minkR lib hrp hl4 hl5 hmean harm hgate
-    (closingX_arm hI hcov hin hS hscc hinl hw hd hh hu hkey hDso hDin hl2o HBody (A 0) []) gul tr
+    (closingX_arm hI hcov hin hS hscc hinl hg hw hd hh hu hkey hDso hDin hl2o HBody (A 0) []) gul tr
 
 /-! ## At the pill's core
 
 The core in which `+compile-scc` and `+compile-scc-in` are arms (`..ride`): the battery `s6` on the core of the
-library's types.  The facts that `compileScc_arm` asks of the context are kernel facts there, and `cscFol` is the
+library's types: `compileSccContext`, in `SccContext.lean`.  The facts that `compileScc_arm` asks of the context are
+kernel facts there, and `cscFol` is the
 body of the pill's arm `+compile-scc`; the two `fits` facts of the table hold there by `prove_fits`
 (`compileSccContext_dso_fits`, `compileSccContext_din_fits`). -/
 
-/-- The core of the driver's arms: the battery `s6` on the core of the types (`s7` on `[0 ana]`). -/
-def compileSccContext : Noun := C armtab.«s6».bat (C armtab.«s7».bat (C (A 0) ana))
-
 theorem compileSccContext_rp : slot? 510 compileSccContext = some (C rpBat (C rpSam rpCtx)) := by kernel_rfl
 
-theorem compileSccContext_layer2 : slot? 65535 compileSccContext = some layer2 := by kernel_rfl
-
-theorem compileSccContext_csi : slot? 1364 compileSccContext = some armtab.«s6/compile-scc-in».arm := by kernel_rfl
+theorem compileSccContext_csi : slot? 5588 compileSccContext = some armtab.«s6/compile-scc-in».arm := by kernel_rfl
 
 /-- The sample bunt of `+compile-scc-in`, kept whole. -/
 noncomputable def drvCsiBunt : Noun := (slot? 53 armtab.«s6/compile-scc-in».arm).getD (A 0)
@@ -197,24 +194,24 @@ theorem compileScc_pill {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinM
     {u : FinMap Bell (Straight TM) × CacheX} (hI : InvB lib L)
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
-    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
+    (hinl : InlInv L j c.rest.inl) (hg : RetsGoodX L j c.rest.rets) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
     (hh : (tapKeys scc).head? = some func)
     (hu : sccArmX sccFuelX fC scc L j h c = some u)
     (hkey : Treap.get c.sccs func = some scc)
     {callsN lsN jhN : Noun}
     (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
-        (cacheOf c) U func → CacheLe [] (cacheOf c) U →
-      BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
+        (cacheX sccFuelX L j scc c) U func → CacheLe [] (cacheX sccFuelX L j scc c) U →
+      BodyLink (coX (kcX L j scc c)) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheX sccFuelX L j scc c) U
+        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (kcX L j scc c))
         (NSccX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
-          ((Treap.tap L.code).length + 1)) lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN compileSccContext c.sccs)
+          ((Treap.tap L.code).length + 1)) lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN compileSccContext (kcX L j scc c))
         (NLeafX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
           ((Treap.tap L.code).length + 1)) lib (store.env «s6/comp/$/callee-compiled/$».row.f)
-          (fits store callee_compiled_context) callsN compileSccContext lsN jhN c.sccs)) :
+          (fits store callee_compiled_context) callsN compileSccContext lsN jhN (kcX L j scc c))) :
     ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C cscFol (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) compileSccContext)) cscFol =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun u.1) (Frame.cacheNoun u.2))) :=
-  compileScc_arm hI hcov hin hS hscc hinl hw hd hh hu hkey compileSccContext_dso_fits compileSccContext_din_fits compileSccContext_layer2 compileSccContext_rp rp_layer4 rp_l5 rp_mean_at
+  compileScc_arm hI hcov hin hS hscc hinl hg hw hd hh hu hkey compileSccContext_dso_fits compileSccContext_din_fits compileSccContext_layer2 compileSccContext_rp rp_layer4 rp_l5 rp_mean_at
     compileSccContext_csi compileSccContext_csi_gate HBody
 
 end Formalization.Link

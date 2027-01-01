@@ -23,8 +23,8 @@ variable {S : Type} [HoonSet S]
 
 theorem sp_consNextT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {p q : Nomm}
     {rp rq : GoalS S → SM S (Laze S)} {laz : Laze S}
-    (hp : ∀ g, SP (rp g) (fun l => SureLawT (gul := gul) env.cod p (GoalLacks g) l.sure))
-    (hq : ∀ g, SP (rq g) (fun l => SureLawT (gul := gul) env.cod q (GoalLacks g) l.sure)) :
+    (hp : ∀ g, SP (rp g) (fun l => SureLawT (gul := gul) env.cod p (GoalLacks env.mine g) l.sure))
+    (hq : ∀ g, SP (rq g) (fun l => SureLawT (gul := gul) env.cod q (GoalLacks env.mine g) l.sure)) :
     SP (consNext env rp rq p q laz)
       (fun l => SureLawT (gul := gul) env.cod (Nomm.cons p q) (fun v => ¬ HasS laz.sure v) l.sure) := by
   unfold consNext
@@ -42,7 +42,7 @@ theorem sp_consNextT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {p q : Nomm}
 /-- **(SHAPE-SURE-T)**: the sure need of every return of `+run-shape` is right in the total form, at every
 nomm and goal. -/
 theorem runShape_spT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) : ∀ (nm : Nomm) (goal : GoalS S),
-    SP (runShape env nm goal) (fun l => SureLawT (gul := gul) env.cod nm (GoalLacks goal) l.sure) := by
+    SP (runShape env nm goal) (fun l => SureLawT (gul := gul) env.cod nm (GoalLacks env.mine goal) l.sure) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -57,7 +57,7 @@ theorem runShape_spT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) : ∀ (nm : 
         cons_pick_lawT (gul := gul) H hl hp2 (h1.mono fun v h => lacks_none h) (h2.mono fun v h => lacks_none h)
     | done =>
       rw [runShape]
-      exact (sp_consNextT (gul := gul) H (ihp) (ihq)).mono fun l h => h.mono fun v hv => hv (hasS_simple_this v)
+      exact sp_consNextT (gul := gul) H (ihp) (ihq)
     | next laz =>
       rw [runShape]
       exact sp_consNextT (gul := gul) H (ihp) (ihq)
@@ -122,7 +122,7 @@ theorem runShape_spT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) : ∀ (nm : 
   | n3 p ih =>
     intro goal
     have hthis := (ih (GoalS.next thisL)).mono fun (l' : Laze S) h =>
-      three_lawT (gul := gul) (lack := GoalLacks goal) (h.mono fun v hv => lacks_this hv)
+      three_lawT (gul := gul) (lack := GoalLacks env.mine goal) (h.mono fun v hv => lacks_this hv)
     cases goal with
     | next l =>
       rw [runShape]
@@ -172,7 +172,7 @@ theorem runShape_spT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) : ∀ (nm : 
   | n10 a v q ihv ihq =>
     intro goal
     rw [runShape]
-    refine SP.bind (Q := fun dr => lazeInto a (simpleS goal) = some dr) (SP.lift fun x e => e) fun dr hin => ?_
+    refine SP.bind (Q := fun dr => lazeInto a (simpleSM env.mine goal) = some dr) (SP.lift fun x e => e) fun dr hin => ?_
     obtain ⟨don, rec⟩ := dr
     dsimp only
     refine SP.bind (sp_past env rec v) fun rec' hpr => ?_
@@ -232,7 +232,7 @@ theorem runShape_sureT {env : ShapeEnv} (H : ShEnvT (gul := gul) env) {nm : Nomm
     {st st' : Comp.RSt S} {l : Laze S} (h : runShape env nm goal st = some (l, st')) {x : Noun}
     (ha : Ann env.cod nm x) (hx : ¬ HasS l.sure x) (t : Trace) :
     ∃ r, SkaModel.Ev (fun m => nommF libT gul env.cod m t x nm) r ∧
-      (r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks goal v) :=
+      (r = Tone.two t ∨ ∃ v, r = Tone.zero v ∧ GoalLacks env.mine goal v) :=
   runShape_spT H nm goal st l st' h x ha hx t
 
 end Drv

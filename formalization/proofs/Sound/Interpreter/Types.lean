@@ -53,6 +53,7 @@ def cam : Nat := 0x6d6163
 def csl : Nat := 0x6c7363
 def csf : Nat := 0x667363
 def csm : Nat := 0x6d7363
+def rtl : Nat := 0x6c7472
 -- termin-out
 def clq : Nat := 0x716c63
 def eqq : Nat := 0x717165
@@ -64,6 +65,7 @@ def jmf : Nat := 0x666d6a
 def jsp : Nat := 0x70736a
 def jsf : Nat := 0x66736a
 def don : Nat := 0x6e6f64
+def dox : Nat := 0x786f64
 def bom : Nat := 0x6d6f62
 def lti : Nat := 0x69746c
 -- need-ordered
@@ -227,6 +229,7 @@ def Pole.toNoun : Pole → Noun
   | csl a s d => C (A Tag.csl) (C a.toNoun (C (A s) (A d)))
   | csf a s d n => C (A Tag.csf) (C a.toNoun (C (A s) (C (A d) n.toNoun)))
   | csm a s d k => C (A Tag.csm) (C a.toNoun (C (A s) (C (A d) k)))
+  | rtl i d => C (A Tag.rtl) (C (A i) (A d))
 
 
 def Termin.toNoun : Termin → Noun
@@ -240,6 +243,7 @@ def Termin.toNoun : Termin → Noun
   | jsp a s => C (A Tag.jsp) (C a.toNoun (A s))
   | jsf a s n => C (A Tag.jsf) (C a.toNoun (C (A s) n.toNoun))
   | don s => C (A Tag.don) (A s)
+  | dox v n => C (A Tag.dox) (C (listNoun A v) n.toNoun)
   | bom o => C (A Tag.bom) (unitNoun A o)
   | lti n s z o => C (A Tag.lti) (C (A n) (C (A s) (C z.toNoun o.toNoun)))
 

@@ -208,6 +208,9 @@ theorem aliasOpB_rel {st : ABodyT Map M} {st' : ABody} (h : BRel st st') (op : P
   | csm a s d k =>
     simp only [aliasOpB, aliasOp, h.old.fn]
     exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
+  | rtl i d =>
+    simp only [aliasOpB, aliasOp]
+    exact ⟨rfl, ⟨h.old, MapFn.put h.loc d RegOf.bunt, h.imml⟩⟩
 
 /-! ## The body -/
 

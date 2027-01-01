@@ -187,14 +187,27 @@ def poleDec (n : Noun) : Pole :=
   else if t = Tag.csl then Pole.csl (bellDec (hd r)) (atomOf (hd (tl r))) (atomOf (tl (tl r)))
   else if t = Tag.csf then Pole.csf (bellDec (hd r)) (atomOf (hd (tl r))) (atomOf (hd (tl (tl r))))
     (ringDec (tl (tl (tl r))))
-  else Pole.csm (bellDec (hd r)) (atomOf (hd (tl r))) (atomOf (hd (tl (tl r)))) (tl (tl (tl r)))
+  else if t = Tag.csm then Pole.csm (bellDec (hd r)) (atomOf (hd (tl r))) (atomOf (hd (tl (tl r)))) (tl (tl (tl r)))
+  else Pole.rtl (atomOf (hd r)) (atomOf (tl r))
 
 theorem poleDec_toNoun (p : Pole) : poleDec p.toNoun = p := by
   have hl := listDec_listNoun atomOf A (fun _ => rfl)
   cases p <;> simp [poleDec, Pole.toNoun, hd, tl, atomOf, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed,
     Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
-    Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, bellDec_toNoun,
+    Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.rtl, bellDec_toNoun,
     ringDec_toNoun, hl, traceTag?_toNat]
+
+/-- The shape of a product of a noun: `~` is one register, a cell is `[%c p q]`. -/
+def retsDec : Noun → Rets
+  | Noun.cell _ (Noun.cell p q) => Rets.pair (retsDec p) (retsDec q)
+  | _ => Rets.one
+
+theorem retsDec_toNoun : ∀ r : Rets, retsDec r.toNoun = r
+  | Rets.one => rfl
+  | Rets.pair p q => by simp [Rets.toNoun, retsDec, retsDec_toNoun p, retsDec_toNoun q]
+
+theorem rets_inj {a b : Rets} (h : a.toNoun = b.toNoun) : a = b := by
+  rw [← retsDec_toNoun a, h, retsDec_toNoun]
 
 /-- The terminator of a noun, by its tag. -/
 def terminDec (n : Noun) : Termin :=
@@ -211,6 +224,7 @@ def terminDec (n : Noun) : Termin :=
   else if t = Tag.jsp then Termin.jsp (bellDec (hd r)) (atomOf (tl r))
   else if t = Tag.jsf then Termin.jsf (bellDec (hd r)) (atomOf (hd (tl r))) (ringDec (tl (tl r)))
   else if t = Tag.don then Termin.don (atomOf r)
+  else if t = Tag.dox then Termin.dox (listDec atomOf (hd r)) (retsDec (tl r))
   else if t = Tag.bom then Termin.bom (unitDec atomOf r)
   else Termin.lti (atomOf (hd r)) (atomOf (hd (tl r))) (jmpDec (hd (tl (tl r)))) (jmpDec (tl (tl (tl r))))
 
@@ -218,8 +232,8 @@ theorem terminDec_toNoun (t : Termin) : terminDec t.toNoun = t := by
   have hl := listDec_listNoun atomOf A (fun _ => rfl)
   have hu := unitDec_unitNoun atomOf A (fun _ => rfl)
   cases t <;> simp [terminDec, Termin.toNoun, hd, tl, atomOf, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop,
-    Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, bellDec_toNoun, ringDec_toNoun,
-    jmpDec_toNoun, hl, hu]
+    Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.dox, Tag.bom, Tag.lti, bellDec_toNoun, ringDec_toNoun,
+    jmpDec_toNoun, retsDec_toNoun, hl, hu]
 
 def blobDec (n : Noun) : Blob := ⟨listDec atomOf (hd n), listDec poleDec (hd (tl n)), terminDec (tl (tl n))⟩
 

@@ -39,8 +39,8 @@ def rawG (g : Comp.Gen TM) : BG := fun k => HoonMap.get g.blocks k
 the register at the root of the callee's need of an open deferred `%mean` (kind 2) is a parameter of no block
 that is reached, along the jumps of the terminators, from `out` of the call. -/
 def NedPar : Prop :=
-  ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (c : SoftCall),
-    AllOK need s → HoonMap.get s.soft o = some c → c.kin = 2 →
+  ∀ {mine : Rets} (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (c : SoftCall),
+    AllOK mine need s → HoonMap.get s.soft o = some c → c.kin = 2 →
     ∀ r, needRoot c.ned = some r → ∀ z bz, GFrom (rawG s.g) c.out z → HoonMap.get s.g.blocks z = some bz →
       r ∉ bz.par
 
@@ -50,8 +50,8 @@ need of a recorded request of ANOTHER open call.  The clause `MidN.args` asks it
 the join block, and the registers of the needs of the requests that are not met yet may be passed by no jump (the
 flag path of their call makes them parameters). -/
 def NedReq : Prop :=
-  ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (c : SoftCall),
-    AllOK need s → HoonMap.get s.soft o = some c → c.kin = 2 →
+  ∀ {mine : Rets} (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (c : SoftCall),
+    AllOK mine need s → HoonMap.get s.soft o = some c → c.kin = 2 →
     ∀ r, needRoot c.ned = some r → ∀ o' c', HoonMap.get s.soft o' = some c' → o' ≠ o →
       ∀ q ∈ c'.req, r ∉ flattenNeed q.2.1
 

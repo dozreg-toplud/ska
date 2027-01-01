@@ -173,12 +173,18 @@ theorem execPole_lib {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle σ) (sc
     exact Option.map_eq_some_iff.2 ⟨y, localPole_lib hl scry _ regs tr y hy, rfl⟩
   | _ => exact h
 
-theorem runOps_lib {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle σ) (scry : Noun) :
-    ∀ (ps : List Pole) (st : σ) (regs : Regs) (tr : Trace) (x : Tone × Regs × Trace × σ),
+theorem runOps_lib_le {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle σ) (scry : Noun) :
+    ∀ (n : Nat) (ps : List Pole), ps.length ≤ n → ∀ (st : σ) (regs : Regs) (tr : Trace) (x : Tone × Regs × Trace × σ),
       @runOps lib ⟨⟩ σ O scry st regs tr ps = some x → @runOps lib' ⟨⟩ σ O scry st regs tr ps = some x
-  | [], _, _, _, _, h => h
-  | p :: rest, st, regs, tr, x, h => by
-    simp only [runOps] at h ⊢
+  | _, [], _, st, regs, tr, x, h => by
+    rw [@runOps_nil lib ⟨⟩] at h
+    rw [@runOps_nil lib' ⟨⟩]
+    exact h
+  | 0, p :: rest, hn, _, _, _, _, _ => absurd hn (by simp)
+  | n + 1, p :: rest, hn, st, regs, tr, x, h => by
+    rw [@runOps_cons lib ⟨⟩] at h
+    rw [@runOps_cons lib' ⟨⟩]
+    simp only [libT] at h ⊢
     cases hp : execPole lib O scry st p regs tr with
     | none => rw [hp] at h; cases h
     | some y =>
@@ -186,9 +192,24 @@ theorem runOps_lib {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle σ) (scry
       rw [execPole_lib hl O scry p st regs tr y hp]
       obtain ⟨ton, regs', tr', st'⟩ := y
       cases ton with
-      | zero v => exact runOps_lib hl O scry rest st' regs' tr' x h
+      | zero v =>
+        simp only [Option.bind_some] at h ⊢
+        cases htp : takeParts (O.rets st') p regs' rest with
+        | none => rw [htp] at h; cases h
+        | some z =>
+          rw [htp] at h
+          simp only [Option.bind_some] at h ⊢
+          exact runOps_lib_le hl O scry n z.2
+            (Nat.le_trans (takeParts_length htp) (Nat.le_of_succ_le_succ hn)) st' z.1 tr' x h
       | one v => exact h
       | two v => exact h
+
+/-- The ops of a block return the same at a library that answers more scry calls.  By the length of the ops: a call
+that returns hands the parts of its product to the `%rtl` ops right behind it. -/
+theorem runOps_lib {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle σ) (scry : Noun)
+    (ps : List Pole) (st : σ) (regs : Regs) (tr : Trace) (x : Tone × Regs × Trace × σ)
+    (h : @runOps lib ⟨⟩ σ O scry st regs tr ps = some x) : @runOps lib' ⟨⟩ σ O scry st regs tr ps = some x :=
+  runOps_lib_le hl O scry ps.length ps (Nat.le_refl _) st regs tr x h
 
 theorem blockStep_lib {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle σ) (scry : Noun) (b : Blob)
     (rqs : List Req) (st : σ) (regs : Regs) (tr : Trace) (j : Jmp) (x : BOut σ)
@@ -240,8 +261,8 @@ theorem execEntry_lib_mono {lib lib' : Lib} (hl : ScryLe lib lib') (O : Oracle �
 
 /-- **The same for the closed code of a state of the walk** (`Run`). -/
 theorem Run_lib_mono {lib lib' : Lib} (hl : ScryLe lib lib') (w : World σ) (s : GenSf TM) (t : Jmp)
-    (rq : List Req) (gul : Noun) (r : Tone) (h : @Run lib ⟨⟩ σ w s t rq gul = some r) :
-    @Run lib' ⟨⟩ σ w s t rq gul = some r := by
+    (rq : List Req) (gul : Noun) (mine : Rets) (r : Tone) (h : @Run lib ⟨⟩ σ w s t rq gul mine = some r) :
+    @Run lib' ⟨⟩ σ w s t rq gul mine = some r := by
   unfold Run at h ⊢
   obtain ⟨⟨s1, rq1, store1⟩, hx, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨g1, hg, h⟩ := Option.bind_eq_some_iff.1 h

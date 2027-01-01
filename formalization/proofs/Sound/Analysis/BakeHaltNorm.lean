@@ -5,7 +5,7 @@ import proofs.Sound.Analysis.BakeHalt
 
 The pill's `+bake-graph` gives a bell that is not fixed (jetted, root) and not
 frozen the NORMAL floor `(norm-sock less.c)` (commit 59ea2b06, lines about 1804
-and 1810 of `desk/lib/nock-compilation.hoon`), and `bakeOf` (`Bake.lean`) is
+and 1989 of `desk/lib/nock-compilation.hoon`), and `bakeOf` (`Bake.lean`) is
 that: so the model's worklist `bakeLoop` is the fixed one.  Before that commit
 the floor was the raw `less.c`, and a bell could TIE (change its bake to one
 with the same nouns).

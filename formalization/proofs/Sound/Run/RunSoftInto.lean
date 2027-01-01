@@ -667,11 +667,11 @@ theorem splitRel_swap {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun
 and the sibling with `K ++ K0`. -/
 theorem splitRel_chain {N N1 : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) {K0 K : List Pole}
     {w con coff D : Option Cut}
-    (R0 : SplitRel O scry N P K0 w (cutApp con coff)) (IH : SplitRel O scry N1 P K con D) (hN : N ≤ N1)
+    (R0 : SplitRel O scry N P K0 w (cutApp con coff)) (IH : SplitRel O scry N1 P K con D) (hKe : endsPlain K = true) (hN : N ≤ N1)
     (hon : ∀ c, con = some c → ∀ y ∈ c.own, y.1 < N1)
     (hoff : ∀ c, coff = some c → (∀ y ∈ c.own, y.1 < N1) ∧ ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, r < N1) :
     SplitRel O scry N P (K ++ K0) w (cutApp D coff) := by
-  refine splitRel_trans O scry R0 (splitRel_frame O scry IH ?_) hN ?_
+  refine splitRel_trans O scry R0 (splitRel_frame O scry IH ?_) hKe hN ?_
   · intro x y ex ey
     subst ex; subst ey
     cases w with
@@ -765,7 +765,7 @@ theorem intoCut {P : Regs → Prop} (O : Oracle σ) (scry : Noun) (sur : NeedOrd
             (cutApp (softCut sur k nd d (wayPl (descend np 0) sibs).1 (wayPl (descend np 0) sibs).2)
               (cutAll sur k (sibT a (descend np 0) sibs ++ [⟨b, nt, [], (descend np 1).1, (descend np 1).2⟩])))
           rw [cutAll_app, cutAll_bare, cutApp_assoc]
-          exact splitRel_chain O scry R0 IH hN
+          exact splitRel_chain O scry R0 IH (pureOps_plain I.pure).ends hN
             (fun c hc' => (cut_below sur k hc' (fun r hr => (hregs r (List.mem_append_left _ hr)).1)).1)
             (fun c hc' => cut_below sur k hc' (fun r hr => (hregs r (List.mem_append_right _ hr)).1))
       | false =>
@@ -789,7 +789,7 @@ theorem intoCut {P : Regs → Prop} (O : Oracle σ) (scry : Noun) (sur : NeedOrd
             (cutApp (softCut sur k nd d (wayPl (descend np 1) sibs).1 (wayPl (descend np 1) sibs).2)
               (cutAll sur k (sibT b (descend np 1) sibs ++ [⟨a, nh, [], (descend np 0).1, (descend np 0).2⟩])))
           rw [cutAll_app, cutAll_bare, cutApp_assoc]
-          exact splitRel_chain O scry (splitRel_swap O scry R0) IH hN
+          exact splitRel_chain O scry (splitRel_swap O scry R0) IH (pureOps_plain I.pure).ends hN
             (fun c hc' => (cut_below sur k hc' (fun r hr => (hregs r (List.mem_append_right _ hr)).1)).1)
             (fun c hc' => cut_below sur k hc' (fun r hr => (hregs r (List.mem_append_left _ hr)).1))
 
@@ -1927,7 +1927,8 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     (hRr : ∀ q ∈ R, ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ r ∉ flattenNeed e.sure.ned)
     (d r : Noun) (f fd fr : Form) :
     ∃ p K g1, HoonMap.get s.sofp e.o = some p ∧ 1 ≤ axe ∧
-      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
+      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ PlainOps K ∧
+      (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
       StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
       HoonMap.get s'.sofp e.o = none ∧
       (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
@@ -1960,7 +1961,7 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     intro b hb
     obtain ⟨y, hy, ey⟩ := hsure b hb
     rw [ey]; exact hLf y hy
-  refine ⟨p, K, g1, hg, ha, hprep, hK, hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hpc, ?_⟩
+  refine ⟨p, K, g1, hg, ha, hprep, pureOps_plain hIN.pure, hK, hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hpc, ?_⟩
   intro c hc hreq0 J hJ
   have hcond : s'.g.cond = s.g.cond := by
     rw [hgg]; show g1.cond = _; rw [hprep.rest]
@@ -2013,7 +2014,7 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
       · exact Or.inl (hG x z hz)
       · exact hG' z hz
     refine softX_respKS hP O scry (pend s R p.o) hc (by rw [hsoft]; exact hc) (fun z _ => by rw [hcond]) (hp x) hp'
-      ?_ (hok.soft.regs p.o c hc).1 (hok.soft.regs p.o c hc).2 (fun z hz => (hok.soft.req p.o c hc z hz).2)
+      ?_ (hok.soft.regs p.o c hc).1 (fun hk => (hok.soft.pros p.o c hc hk).1) (fun z hz => (hok.soft.req p.o c hc z hz).2)
       ?_ (fun z hz => hreg z (hG x z hz)) (hcut σ O scry P hW c.sur c.b.less d r x he) ?_ ?_ ?_ J hJ
     · intro z hz
       have h1 := (hok.soft.req p.o c hc z hz).1

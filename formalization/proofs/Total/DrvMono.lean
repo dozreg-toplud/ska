@@ -20,7 +20,7 @@ cache above it.
 * `doneMember_le`, `sweepMember_le` (THEOREMS): the driver's member compiles return the same output and
   `map-local`, and write the same sure need, so `CacheLe` is kept.
 * `compileScc_le` (THEOREM): `+compile-scc-in` returns the same straights, and `CacheLe X` is kept, where the two
-  caches agree on "the SCC is in the cache" (the hit test, Hoon 3555).
+  caches agree on "the SCC is in the cache" (the hit test, Hoon 4116).
 * `compileUnary_le` (THEOREM): `+compile-unary` returns the same straight.
 -/
 
@@ -81,8 +81,8 @@ theorem filterMap_congr' {α β : Type} {f g : α → Option β} : ∀ (l : List
 /-! ## The compiles of a member under two environments -/
 
 theorem memberRes_le {env env' : CallEnv} (h : CallLe env env') {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
-    {less : Sock} {r : MemRes LS × GenSf TM} (hr : memberRes env snd nm less = some r) :
-    memberRes env' snd nm less = some r := by
+    {less : Sock} {r : MemRes LS × GenSf TM} (hr : memberRes env snd nm less hel fre = some r) :
+    memberRes env' snd nm less hel fre = some r := by
   unfold memberRes at hr ⊢
   cases less with
   | void => simp at hr
@@ -93,10 +93,10 @@ theorem memberRes_le {env env' : CallEnv} (h : CallLe env env') {snd : Nomm → 
 /-- **`member` at `%done`** returns the same under a larger environment. -/
 theorem memberDone_le {env env' : CallEnv} (h : CallLe env env') {snd : Nomm → NeedOrd → Bool} {b : Bell}
     {nm : Nomm} {keep : Bool} {was prev : Option NeedOrd} {topB : NeedOrd} {o : MemOut TM}
-    (hd : memberDone env snd b nm keep was prev topB = some o) :
-    memberDone env' snd b nm keep was prev topB = some o := by
+    (hd : memberDone env snd b nm hel fre keep was prev topB = some o) :
+    memberDone env' snd b nm hel fre keep was prev topB = some o := by
   unfold memberDone at hd ⊢
-  rw [h.ring]
+  rw [h.ring, h.mine]
   generalize b.less = less at hd ⊢
   cases less with
   | void => simp at hd
@@ -105,7 +105,7 @@ theorem memberDone_le {env env' : CallEnv} (h : CallLe env env') {snd : Nomm →
     exact bind_le (fun a ha => memberRes_le h ha) hd
 
 theorem sweepRes_le {senv senv' : ShapeEnv} (h : ShapeLe senv senv') {must : Bool} {nm : Nomm} {less : Sock}
-    {r : SweepRes} (hr : sweepRes senv must nm less = some r) : sweepRes senv' must nm less = some r := by
+    {r : SweepRes} (hr : sweepRes senv must nm less hel fre = some r) : sweepRes senv' must nm less hel fre = some r := by
   unfold sweepRes at hr ⊢
   cases less with
   | void => simp at hr
@@ -116,8 +116,8 @@ theorem sweepRes_le {senv senv' : ShapeEnv} (h : ShapeLe senv senv') {must : Boo
 /-- **`member` in a sweep** returns the same under a larger environment. -/
 theorem memberSweep_le {senv senv' : ShapeEnv} (h : ShapeLe senv senv') {b : Bell} {nm : Nomm} {must keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {o : SweepOut}
-    (hd : memberSweep senv b nm must keep was prev topB = some o) :
-    memberSweep senv' b nm must keep was prev topB = some o := by
+    (hd : memberSweep senv b nm hel fre must keep was prev topB = some o) :
+    memberSweep senv' b nm hel fre must keep was prev topB = some o := by
   unfold memberSweep at hd ⊢
   generalize b.less = less at hd ⊢
   cases less with
@@ -136,13 +136,13 @@ theorem unaryDone_le {env env' : CallEnv} (h : CallLeM env env') {snd : Nomm →
 
 -- `CacheLe X c c'` is defined in `DemBridge.lean` (the clause "asked" of `Dem.miss` names it).
 
-theorem CacheLe.refl (X : List Bell) (c : Drv.Cache) : CacheLe X c c := ⟨fun _ _ h => h, fun _ _ => rfl⟩
+theorem CacheLe.refl (X : List Bell) (c : Drv.Cache) : CacheLe X c c := ⟨fun _ _ h => h, fun _ _ => rfl, rfl⟩
 
 theorem CacheLe.trans {X : List Bell} {c c' c'' : Drv.Cache} (h : CacheLe X c c') (h' : CacheLe X c' c'') :
     CacheLe X c c'' := by
-  refine ⟨fun b s hb => h'.1 b s (h.1 b s hb), fun b hb => ?_⟩
-  rw [← h.2 b hb]
-  refine h'.2 b ?_
+  refine ⟨fun b s hb => h'.1 b s (h.1 b s hb), fun b hb => ?_, h'.2.2.trans h.2.2⟩
+  rw [← h.2.1 b hb]
+  refine h'.2.1 b ?_
   rcases hb with hb | hb
   · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hb
     exact Or.inl (by rw [h.1 b s hs]; rfl)
@@ -150,20 +150,20 @@ theorem CacheLe.trans {X : List Bell} {c c' c'' : Drv.Cache} (h : CacheLe X c c'
 
 theorem CacheLe.sub {X Y : List Bell} {c c' : Drv.Cache} (h : CacheLe X c c') (hY : ∀ b ∈ Y, b ∈ X) :
     CacheLe Y c c' :=
-  ⟨h.1, fun b hb => h.2 b (hb.imp id (hY b))⟩
+  ⟨h.1, fun b hb => h.2.1 b (hb.imp id (hY b)), h.2.2⟩
 
 /-- Both caches get the same sure need at a bell. -/
 theorem CacheLe.putSure {X : List Bell} {c c' : Drv.Cache} (h : CacheLe X c c') (b : Bell) (v : NeedOrd) :
     CacheLe X { c with sure := Drv.put c.sure b v } { c' with sure := Drv.put c'.sure b v } := by
-  refine ⟨h.1, fun k hk => ?_⟩
+  refine ⟨h.1, fun k hk => ?_, h.2.2⟩
   show Drv.get (Drv.put c'.sure b v) k = Drv.get (Drv.put c.sure b v) k
-  rw [get_put, get_put, h.2 k hk]
+  rw [get_put, get_put, h.2.1 k hk]
 
 /-- Both caches get the same new straights, of bells of `X`. -/
 theorem CacheLe.addNary {X : List Bell} {c c' : Drv.Cache} (h : CacheLe X c c') (fin : Drv.Tbl (Straight TM))
     (hf : ∀ b, (Drv.get fin b).isSome = true → b ∈ X) :
     CacheLe X { c with nary := fin ++ c.nary } { c' with nary := fin ++ c'.nary } := by
-  refine ⟨fun b s hb => ?_, fun b hb => ?_⟩
+  refine ⟨fun b s hb => ?_, fun b hb => ?_, h.2.2⟩
   · have hb' : Drv.get (fin ++ c.nary) b = some s := hb
     show Drv.get (fin ++ c'.nary) b = some s
     rw [get_append] at hb' ⊢
@@ -172,7 +172,7 @@ theorem CacheLe.addNary {X : List Bell} {c c' : Drv.Cache} (h : CacheLe X c c') 
     | none =>
       rw [hfb] at hb'
       exact h.1 b s hb'
-  · refine h.2 b ?_
+  · refine h.2.1 b ?_
     rcases hb with hb | hb
     · have hb' : (Drv.get (fin ++ c.nary) b).isSome = true := hb
       rw [get_append] at hb'
@@ -215,10 +215,10 @@ theorem sureGet_of_need (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) {b 
   rw [hh] at hb
   dsimp only at hb
   by_cases hx : b ∈ scc
-  · exact h.2 b (Or.inr (hsub b hx))
+  · exact h.2.1 b (Or.inr (hsub b hx))
   · rw [ite_eq_right hx] at hb
     obtain ⟨s, hs, -⟩ := Option.map_eq_some_iff.mp hb
-    exact h.2 b (Or.inl (by rw [hs]; rfl))
+    exact h.2.1 b (Or.inl (by rw [hs]; rfl))
 
 theorem sureOf_of_need (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) {b : Bell} {nd : NeedOrd}
     (hb : Drv.needOf T scc ml top c b = some nd) : Drv.sureOf T c' b = Drv.sureOf T c b := by
@@ -237,6 +237,8 @@ theorem envOf_le (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) :
   ring := rfl
   cod := rfl
   konst := rfl
+  rets := by show Drv.get c'.rets = Drv.get c.rets; rw [h.2.2]
+  mine := rfl
   sure := fun b nd hb => sureOf_of_need h hsub hb
   sof := fun m p q b nd nd' hb => by
     show Drv.sofTestS T.flag (Drv.sureOf T c') m p q b nd =
@@ -262,6 +264,8 @@ theorem senvOf_le (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) :
   pure := rfl
   cod := rfl
   konst := rfl
+  rets := by show Drv.get c'.rets = Drv.get c.rets; rw [h.2.2]
+  mine := rfl
 
 /-! ## The member compiles of the driver -/
 
@@ -271,14 +275,16 @@ theorem doneMember_le (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) {keep
     Drv.doneMember T scc keep b ml c' = some (r.1, r.2.1, { c' with sure := Drv.put c'.sure b r.1.sur }) ∧
       r.2.2 = { c with sure := Drv.put c.sure b r.1.sur } := by
   unfold Drv.doneMember at hd ⊢
-  rw [h.2 b (Or.inr (hsub b hb))]
+  rw [h.2.1 b (Or.inr (hsub b hb))]
   obtain ⟨nm, hnm, hd⟩ := Option.bind_eq_some_iff.mp hd
+  obtain ⟨rt, hrt, hd⟩ := Option.bind_eq_some_iff.mp hd
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.mp hd
-  rw [hnm]
+  have hrt' : Drv.mineOf c' b = some rt := by unfold Drv.mineOf at hrt ⊢; rw [h.2.2]; exact hrt
+  rw [hnm, Option.bind_some, hrt']
   refine ⟨?_, rfl⟩
-  show (memberDone (Drv.envOf T scc ml [] c') (sndOf T.code) b nm keep (Drv.get c.sure b) (Drv.get ml b)
+  show (memberDone ((Drv.envOf T scc ml [] c').withMine rt) (sndOf T.code) b nm (T.held b).1 (T.held b).2 keep (Drv.get c.sure b) (Drv.get ml b)
     NeedOrd.none).map _ = _
-  rw [memberDone_le (envOf_le h hsub) ho]
+  rw [memberDone_le ((envOf_le h hsub).withMine rt) ho]
   rfl
 
 /-- **`member` in a sweep under a larger cache**: the same output and `map-local`, the same sure need written. -/
@@ -287,14 +293,16 @@ theorem sweepMember_le (h : CacheLe X c c') (hsub : ∀ b ∈ scc, b ∈ X) {mus
     Drv.sweepMember T scc must keep top b ml c' = some (r.1, r.2.1, { c' with sure := Drv.put c'.sure b r.1.sur }) ∧
       r.2.2 = { c with sure := Drv.put c.sure b r.1.sur } := by
   unfold Drv.sweepMember at hd ⊢
-  rw [h.2 b (Or.inr (hsub b hb))]
+  rw [h.2.1 b (Or.inr (hsub b hb))]
   obtain ⟨nm, hnm, hd⟩ := Option.bind_eq_some_iff.mp hd
+  obtain ⟨rt, hrt, hd⟩ := Option.bind_eq_some_iff.mp hd
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.mp hd
-  rw [hnm]
+  have hrt' : Drv.mineOf c' b = some rt := by unfold Drv.mineOf at hrt ⊢; rw [h.2.2]; exact hrt
+  rw [hnm, Option.bind_some, hrt']
   refine ⟨?_, rfl⟩
-  show (memberSweep (Drv.senvOf T scc ml top c') b nm must keep (Drv.get c.sure b) (Drv.get ml b)
+  show (memberSweep ((Drv.senvOf T scc ml top c').withMine rt) b nm (T.held b).1 (T.held b).2 must keep (Drv.get c.sure b) (Drv.get ml b)
     ((Drv.get top b).getD NeedOrd.none)).map _ = _
-  rw [memberSweep_le (senvOf_le h hsub) ho]
+  rw [memberSweep_le ((senvOf_le h hsub).withMine rt) ho]
   rfl
 
 end Env
@@ -449,8 +457,10 @@ theorem compileScc_le (hsub : ∀ b ∈ scc, b ∈ X) {order : List Bell} (hord 
     · rw [ite_eq_right ha] at hr ⊢
       obtain ⟨m, hm, hr⟩ := Option.bind_eq_some_iff.mp hr
       obtain ⟨x, hx, hr⟩ := Option.bind_eq_some_iff.mp hr
-      obtain ⟨m', hm', hRm⟩ := foldlM_rel2 (SwLe X) order (([] : Drv.Tbl NeedOrd), c, log) ([], c', log')
-        (fun x x' b y hb hR hy => mayOne_le hsub (hord b hb) hR hy) ⟨rfl, h⟩ m hm
+      obtain ⟨m', hm', hRm⟩ := foldlM_rel2 (SwLe X) (order ++ order) (([] : Drv.Tbl NeedOrd), c, log)
+        ([], c', log')
+        (fun x x' b y hb hR hy => mayOne_le hsub (hord b ((List.mem_append.mp hb).elim id id)) hR hy)
+        ⟨rfl, h⟩ m hm
       obtain ⟨x', hx', hRx⟩ := sweepLoop_le hsub hord fuel ⟨false, 0, 0, [], []⟩ ([], m.2.1, m.2.2)
         ([], m'.2.1, m'.2.2) x ⟨rfl, hRm.2⟩ hx
       obtain ⟨cO, lO, hf, hcO⟩ := final_le (log' := x'.2.2) hsub hRx.2 hr

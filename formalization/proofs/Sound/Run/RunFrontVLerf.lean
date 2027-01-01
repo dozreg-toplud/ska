@@ -363,8 +363,8 @@ include libS in
 (`lerf_lawS`): from the side of the goal's need at `then` to the side of the merged need, with no entry, at the
 hop block.  `hplain` is the view clause of the gate at an entry at a block, asked in the states of
 the walk. -/
-theorem lerfS_vw {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n : NextL LS}
-    (h : lerfS ⟨laz, th⟩ q r s = some (some n, s')) (hpc : SoftPiece s laz) (hok : StOK s) (hG : GoalN s laz th)
+theorem lerfS_vw {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {n : NextL LS}
+    (h : lerfS ⟨laz, th⟩ q r lay s = some (some n, s')) (hpc : SoftPiece s laz) (hok : StOK s) (hG : GoalN s laz th)
     (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned)
     (hnormB : NoBNN laz.sure.ned)
     (hplain : ∀ (l : Need) (e : LazyEnt LS) (sx sy : GenSf TM), lerfGate l e.o e.sure sx.g = some ((), sy.g) →

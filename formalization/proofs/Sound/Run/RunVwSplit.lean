@@ -1267,7 +1267,7 @@ theorem softInto_partsV {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out :
         · have h3 := (mkPiece_regsV e4 ρ).2 ⟨q, h2, hqρ⟩
           simp [flattenNeed] at h3
 
-/-- **The turn of an entry of `+split` at a soft label** (`softSplit`, Hoon `+soft-split` 5453): the `hsoft`
+/-- **The turn of an entry of `+split` at a soft label** (`softSplit`, Hoon `+soft-split` 6190): the `hsoft`
 of `VwG.splitOf`.  Beside the run: the state is well formed, the target `t` is no block of a bond, the need of
 the entry holds no `%lax`, names no register twice, only registers below `re-gen`, and no proxy (the hypotheses
 of `softSplit_st`). -/
@@ -1297,7 +1297,7 @@ theorem Turn.splitSoft {sx sy : GenSf TM} {e : LazyEnt LS} {b c : List (LazyEnt 
       · rw [hkeep l hl hle] at hsm; exact hsm,
     hkeep, hso, hcd, hok'⟩
 
-/-- **The turn of an entry of `+into` at a soft label** (`softInto`, Hoon `+soft-into` 5469): the `hsoft` of
+/-- **The turn of an entry of `+into` at a soft label** (`softInto`, Hoon `+soft-into` 6206): the `hsoft` of
 `VwG.intoOf`. -/
 theorem Turn.intoSoft {sx sy : GenSf TM} {e : LazyEnt LS} {axe : Nat} {b c : List (LazyEnt LS)} (t : Nat)
     (hok : StOK sx) (ht : HoonMap.get sx.soft t = none)

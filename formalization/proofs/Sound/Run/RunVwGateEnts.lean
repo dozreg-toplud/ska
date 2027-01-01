@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The second consumer: fronts at blocks that hold entries behind
 
 `VwG.ofFront` (`RunVwGate.lean`) is the consumer of a gate that hands back NO entry and whose fronts read the
-registers handed back only.  `+copy` (Hoon `+copy` 6493, `+copy-lazy` 6501, `+copy-need-make-ops` 6754) is not of
+registers handed back only.  `+copy` (Hoon `+copy` 7265, `+copy-lazy` 7273, `+copy-need-make-ops` 7526) is not of
 that shape: at every block that holds an entry of both needs it puts moves in FRONT of the block which read the
 registers of the MERGED entry (an entry handed back, which the view fills in front of the front) and define the
 registers of the two entries; entries at a block of one need only are kept.

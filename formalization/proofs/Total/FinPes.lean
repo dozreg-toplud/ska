@@ -30,10 +30,15 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## The walk of `+coerce-soft` as a relation -/
 
 /-- **(PES-W)**: the walk of `+coerce-soft` at the pessimized shape and the code's need meets none of its crash
-sites. -/
+sites.  Where the shape is a plain cell and the code has a register for the noun (`%this`, `%both`), the noun
+is consed of the parts of the entry need by `+whole-need`, which returns when the cell can be consed
+(`FullO`, `proofs/Total/WholeOrd.lean`: no `%whole-need-none`, and `?>  ?=(%both -.bot)` holds of what
+`+whole-need` hands back for a cell). -/
 def PesW : NeedOrd → Need → Prop
   | NeedOrd.none, ned => ned = Need.none
   | NeedOrd.lax _ _, _ => False
@@ -42,7 +47,9 @@ def PesW : NeedOrd → Need → Prop
       (match ned with
        | Need.none => PesW p Need.none ∧ PesW q Need.none
        | Need.pair h t => PesW p h ∧ PesW q t
-       | _ => False)
+       | Need.this _ => (PesW p Need.none ∧ PesW q Need.none) ∧ FullO (NeedOrd.pair p q) = true
+       | Need.both _ h t => (PesW p h ∧ PesW q t) ∧ FullO (NeedOrd.pair p q) = true
+       | Need.lax _ _ _ _ => False)
   | NeedOrd.both p q, ned => ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) ∧
       (match ned with
        | Need.none => PesW p Need.none ∧ PesW q Need.none
@@ -76,42 +83,45 @@ def Cel : Need → Prop
 def ReqOK (K : Nat) (rm : Nat × Need) : Prop :=
   K ≤ rm.1 ∧ noLax rm.2 = true ∧ Cel rm.2 ∧ ∀ x ∈ flattenNeed rm.2, x < K
 
-/-- What the walk leaves. -/
-def WPost (K : Nat) (np : NeedOrd) (req : List (Nat × Need)) (g : Gen TM) (out : Need × List (Nat × Need))
-    (g' : Gen TM) : Prop :=
-  ReUp g g' ∧ noLax out.1 = true ∧ (out.1 = Need.none → np = NeedOrd.none) ∧
-    ∃ req1, out.2 = req1 ++ req ∧ ∀ rm ∈ req1, ReqOK K rm
+/-- What the walk leaves: only `re-gen` moved; the entry need has no `%lax` and the pessimized shape; the new
+entries of `req` are as `ReqOK` has them. -/
+def WPost (K : Nat) (np : NeedOrd) (req : List (Nat × Need)) (g : Gen TM)
+    (out : Need × List (Nat × Need) × List Pole) (g' : Gen TM) : Prop :=
+  ReUp g g' ∧ noLax out.1 = true ∧ needToOrd out.1 = np ∧
+    ∃ req1, out.2.1 = req1 ++ req ∧ ∀ rm ∈ req1, ReqOK K rm
 
-/-- The two halves of a cell of the walk. -/
-theorem pesGo_ret {K : Nat} {p q np : NeedOrd} {req : List (Nat × Need)} {g : Gen TM} (mk : Need → Need → Need)
-    (hmk : ∀ a b, noLax a = true → noLax b = true → noLax (mk a b) = true) (hmk' : ∀ a b, mk a b ≠ Need.none)
-    {m1 : CM TM (Need × List (Nat × Need))} {m2 : List (Nat × Need) → CM TM (Need × List (Nat × Need))}
+theorem OnlyRe.reUp {g g' : Gen TM} (h : OnlyRe g g') : ReUp g g' := by
+  obtain ⟨n, hn, rfl⟩ := h
+  exact ⟨rfl, rfl, rfl, hn⟩
+
+/-- The two halves of a cell of the walk, and what is made of them. -/
+theorem pesGo_ret {K : Nat} {p q : NeedOrd} {req : List (Nat × Need)} {g : Gen TM} {α : Type}
+    {Q : α → Gen TM → Prop}
+    {m1 : CM TM (Need × List (Nat × Need) × List Pole)}
+    {m2 : List (Nat × Need) → List Pole → CM TM (Need × List (Nat × Need) × List Pole)}
+    {F : Need → Need → List (Nat × Need) → List Pole → CM TM α}
     (h1 : Ret m1 g (WPost K p req g))
-    (h2 : ∀ r1 g1, ReUp g g1 → Ret (m2 r1) g1 (WPost K q r1 g1)) (hpq : ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)) :
+    (h2 : ∀ r1 k1 g1, ReUp g g1 → Ret (m2 r1 k1) g1 (WPost K q r1 g1))
+    (hF : ∀ hed tel r2 k2 g2, ReUp g g2 → noLax hed = true → noLax tel = true → needToOrd hed = p →
+      needToOrd tel = q → (∃ q', r2 = q' ++ req ∧ ∀ rm ∈ q', ReqOK K rm) → Ret (F hed tel r2 k2) g2 Q) :
     Ret (do
-      let (hed, req1) ← m1
-      let (tel, req2) ← m2 req1
-      if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, req2) :
-        CM TM (Need × List (Nat × Need))) g (WPost K np req g) := by
+      let (hed, req1, kon1) ← m1
+      let (tel, req2, kon2) ← m2 req1 kon1
+      F hed tel req2 kon2 : CM TM α) g Q := by
   refine Ret.bind h1 fun out g1 hp => ?_
-  obtain ⟨hed, r1⟩ := out
+  obtain ⟨hed, r1, k1⟩ := out
   obtain ⟨u1, nl1, nn1, q1, e1, ok1⟩ := hp
-  refine Ret.bind (h2 r1 g1 u1) fun out2 g2 hp2 => ?_
-  obtain ⟨tel, r2⟩ := out2
+  refine Ret.bind (h2 r1 k1 g1 u1) fun out2 g2 hp2 => ?_
+  obtain ⟨tel, r2, k2⟩ := out2
   obtain ⟨u2, nl2, nn2, q2, e2, ok2⟩ := hp2
-  by_cases c : hed = Need.none ∧ tel = Need.none
-  · exact absurd ⟨nn1 c.1, nn2 c.2⟩ hpq
-  · show Ret (if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, r2)) g2 _
-    rw [ite_eq_right c]
-    refine Ret.pure ⟨u1.trans u2, hmk _ _ nl1 nl2, fun e => absurd e (hmk' _ _), q2 ++ q1, ?_, ?_⟩
-    · have e1' : r1 = q1 ++ req := e1
-      have e2' : r2 = q2 ++ r1 := e2
-      show r2 = q2 ++ q1 ++ req
-      rw [e2', e1', List.append_assoc]
-    · intro rm hrm
-      rcases List.mem_append.mp hrm with h | h
-      · exact ok2 rm h
-      · exact ok1 rm h
+  refine hF hed tel r2 k2 g2 (u1.trans u2) nl1 nl2 nn1 nn2 ⟨q2 ++ q1, ?_, ?_⟩
+  · have e1' : r1 = q1 ++ req := e1
+    have e2' : r2 = q2 ++ r1 := e2
+    rw [e2', e1', List.append_assoc]
+  · intro rm hrm
+    rcases List.mem_append.mp hrm with h | h
+    · exact ok2 rm h
+    · exact ok1 rm h
 
 theorem noLax_pair {h t : Need} (hn : noLax (Need.pair h t) = true) : noLax h = true ∧ noLax t = true := by
   simpa [noLax] using hn
@@ -121,106 +131,153 @@ theorem noLax_both {r : Nat} {h t : Need} (hn : noLax (Need.both r h t) = true) 
   simpa [noLax] using hn
 
 /-- **The walk of `+coerce-soft` returns** under (PES-W) on a need with no `%lax`: only `re-gen` moves, the entry
-need has no `%lax`, and every entry of `req` is a fresh register with a part of the need that is a cell. -/
-theorem coerceSoftW_ret (K : Nat) : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (g : Gen TM),
-    PesW np ned → noLax ned = true → (∀ x ∈ flattenNeed ned, x < K) → K ≤ g.re →
-    Ret (coerceSoftW np ned req : CM TM (Need × List (Nat × Need))) g (WPost K np req g) := by
+need has no `%lax` and the pessimized shape, and every entry of `req` is a fresh register with a part of the need
+that is a cell.  At a cell of the shape against a register of the code, `+whole-need` returns on the cell of the
+entry need (its shape is the cell of the pessimized shape, which can be consed) and hands back a `%both`. -/
+theorem coerceSoftW_ret (K : Nat) : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (kon : List Pole)
+    (g : Gen TM), PesW np ned → noLax ned = true → (∀ x ∈ flattenNeed ned, x < K) → K ≤ g.re →
+    Ret (coerceSoftW np ned req kon : CM TM (Need × List (Nat × Need) × List Pole)) g (WPost K np req g) := by
   intro np
   induction np with
   | none =>
-    intro ned req g hW hn hr hK
+    intro ned req kon g hW hn hr hK
     simp only [PesW] at hW
     subst hW
     simp only [coerceSoftW, ite_true]
-    exact Ret.pure ⟨ReUp.refl g, rfl, fun _ => rfl, [], rfl, fun _ h => by cases h⟩
+    exact Ret.pure ⟨ReUp.refl g, rfl, rfl, [], rfl, fun _ h => by cases h⟩
   | lax a b _ _ =>
-    intro ned req g hW
+    intro ned req kon g hW
     simp only [PesW] at hW
   | this =>
-    intro ned req g hW hn hr hK
+    intro ned req kon g hW hn hr hK
     cases ned with
     | this r =>
       simp only [coerceSoftW]
-      exact Ret.pure ⟨ReUp.refl g, rfl, fun e => (by cases e), [], rfl, fun _ h => by cases h⟩
+      exact Ret.pure ⟨ReUp.refl g, rfl, rfl, [], rfl, fun _ h => by cases h⟩
     | none =>
       simp only [coerceSoftW]
       refine Ret.bind (re_reup g) fun r g' hp => ?_
-      exact Ret.pure ⟨hp.2.1, rfl, fun e => (by cases e), [], rfl, fun _ h => by cases h⟩
+      exact Ret.pure ⟨hp.2.1, rfl, rfl, [], rfl, fun _ h => by cases h⟩
     | lax gg r h t => simp [noLax] at hn
     | pair h t =>
       simp only [coerceSoftW]
       refine Ret.bind (re_reup g) fun r g' hp => ?_
-      refine Ret.pure ⟨hp.2.1, rfl, fun e => (by cases e), [(r, Need.pair h t)], rfl, fun rm hrm => ?_⟩
+      refine Ret.pure ⟨hp.2.1, rfl, rfl, [(r, Need.pair h t)], rfl, fun rm hrm => ?_⟩
       rw [List.mem_singleton] at hrm
       subst hrm
       exact ⟨by rw [hp.1]; exact hK, hn, trivial, hr⟩
     | both r0 h t =>
       simp only [coerceSoftW]
       refine Ret.bind (re_reup g) fun r g' hp => ?_
-      refine Ret.pure ⟨hp.2.1, rfl, fun e => (by cases e), [(r, Need.both r0 h t)], rfl, fun rm hrm => ?_⟩
+      refine Ret.pure ⟨hp.2.1, rfl, rfl, [(r, Need.both r0 h t)], rfl, fun rm hrm => ?_⟩
       rw [List.mem_singleton] at hrm
       subst hrm
       exact ⟨by rw [hp.1]; exact hK, hn, trivial, hr⟩
   | pair p q ihp ihq =>
-    intro ned req g hW hn hr hK
+    intro ned req kon g hW hn hr hK
     have nlp : ∀ a b, noLax a = true → noLax b = true → noLax (Need.pair a b) = true := fun a b ha hb => by
       simp [noLax, ha, hb]
+    -- the end of the walk at a cell: with a register `w` of the code the cell is consed
+    have fin : ∀ (w : Option Nat), (w.isSome = true → FullO (NeedOrd.pair p q) = true) →
+        ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) → ∀ hed tel r2 k2 g2, ReUp g g2 → noLax hed = true →
+        noLax tel = true → needToOrd hed = p → needToOrd tel = q →
+        (∃ q', r2 = q' ++ req ∧ ∀ rm ∈ q', ReqOK K rm) →
+        Ret (if hed = Need.none ∧ tel = Need.none then crashM else
+          match w with
+          | Option.none => pure (Need.pair hed tel, r2, k2)
+          | some w => do
+            let (bot, ops) ← wholeNeed (Need.pair hed tel)
+            match bot with
+            | Need.both r _ _ => pure (Need.pair hed tel, r2, k2 ++ ops ++ [Pole.mov r w])
+            | _ => crashM : CM TM (Need × List (Nat × Need) × List Pole)) g2
+          (WPost K (NeedOrd.pair p q) req g) := by
+      intro w hw hpq hed tel r2 k2 g2 u nl1 nl2 e1 e2 hq
+      by_cases c : hed = Need.none ∧ tel = Need.none
+      · exact absurd ⟨by rw [← e1, c.1]; rfl, by rw [← e2, c.2]; rfl⟩ hpq
+      · rw [ite_eq_right c]
+        have hord : needToOrd (Need.pair hed tel) = NeedOrd.pair p q := by simp only [needToOrd, e1, e2]
+        cases w with
+        | none => exact Ret.pure ⟨u, nlp _ _ nl1 nl2, hord, hq⟩
+        | some w =>
+          refine Ret.bind (wholeNeed_ret (Need.pair hed tel) g2 (nlp _ _ nl1 nl2)
+            (by rw [hord]; exact hw rfl)) fun x g3 o3 => ?_
+          obtain ⟨bot, ops⟩ := x
+          have o3' : WholeOut g2 g3 (Need.pair hed tel) bot := o3
+          obtain ⟨r, a, b, rfl⟩ := o3'.cel ⟨hed, tel, rfl⟩
+          exact Ret.pure ⟨u.trans o3'.only.reUp, nlp _ _ nl1 nl2, hord, hq⟩
     cases ned with
     | none =>
       simp only [PesW] at hW
       simp only [coerceSoftW]
-      exact pesGo_ret Need.pair nlp (fun a b e => by cases e)
-        (ihp Need.none req g hW.2.1 rfl hr hK)
-        (fun r1 g1 u => ihq Need.none r1 g1 hW.2.2 rfl hr (Nat.le_trans hK u.re)) hW.1
+      exact pesGo_ret (ihp Need.none req kon g hW.2.1 rfl hr hK)
+        (fun r1 k1 g1 u => ihq Need.none r1 k1 g1 hW.2.2 rfl hr (Nat.le_trans hK u.re))
+        (fin Option.none (fun e => by cases e) hW.1)
     | pair h t =>
       simp only [PesW] at hW
       simp only [coerceSoftW]
       have hn' := noLax_pair hn
-      exact pesGo_ret Need.pair nlp (fun a b e => by cases e)
-        (ihp h req g hW.2.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) hK)
-        (fun r1 g1 u => ihq t r1 g1 hW.2.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
-          (Nat.le_trans hK u.re)) hW.1
-    | this r => simp only [PesW] at hW; exact hW.2.elim
-    | both r h t => simp only [PesW] at hW; exact hW.2.elim
-    | lax gg r h t => simp only [PesW] at hW; exact hW.2.elim
-  | both p q ihp ihq =>
-    intro ned req g hW hn hr hK
-    have nlb : ∀ r a b, noLax a = true → noLax b = true → noLax (Need.both r a b) = true := fun r a b ha hb => by
-      simp [noLax, ha, hb]
-    cases ned with
-    | none =>
-      simp only [PesW] at hW
-      simp only [coerceSoftW]
-      refine Ret.bind (re_reup g) fun r g' hp => ?_
-      have key := pesGo_ret (np := NeedOrd.both p q) (Need.both r) (nlb r) (fun a b e => by cases e)
-        (ihp Need.none req g' hW.2.1 rfl hr (Nat.le_trans hK hp.2.1.re))
-        (fun r1 g1 u => ihq Need.none r1 g1 hW.2.2 rfl hr (Nat.le_trans hK (Nat.le_trans hp.2.1.re u.re))) hW.1
-      exact Ret.mono key fun out g2 ⟨u, rest⟩ => ⟨hp.2.1.trans u, rest⟩
+      exact pesGo_ret (ihp h req kon g hW.2.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) hK)
+        (fun r1 k1 g1 u => ihq t r1 k1 g1 hW.2.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
+          (Nat.le_trans hK u.re)) (fin Option.none (fun e => by cases e) hW.1)
     | this r =>
       simp only [PesW] at hW
       simp only [coerceSoftW]
-      exact pesGo_ret (Need.both r) (nlb r) (fun a b e => by cases e)
-        (ihp Need.none req g hW.2.1 rfl (fun x hx => by cases hx) hK)
-        (fun r1 g1 u => ihq Need.none r1 g1 hW.2.2 rfl (fun x hx => by cases hx)
-          (Nat.le_trans hK u.re)) hW.1
-    | pair h t =>
-      simp only [PesW] at hW
-      simp only [coerceSoftW]
-      have hn' := noLax_pair hn
-      refine Ret.bind (re_reup g) fun r g' hp => ?_
-      have key := pesGo_ret (np := NeedOrd.both p q) (Need.both r) (nlb r) (fun a b e => by cases e)
-        (ihp h req g' hW.2.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) (Nat.le_trans hK hp.2.1.re))
-        (fun r1 g1 u => ihq t r1 g1 hW.2.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
-          (Nat.le_trans hK (Nat.le_trans hp.2.1.re u.re))) hW.1
-      exact Ret.mono key fun out g2 ⟨u, rest⟩ => ⟨hp.2.1.trans u, rest⟩
+      exact pesGo_ret (ihp Need.none req kon g hW.2.1.1 rfl (fun x hx => by cases hx) hK)
+        (fun r1 k1 g1 u => ihq Need.none r1 k1 g1 hW.2.1.2 rfl (fun x hx => by cases hx)
+          (Nat.le_trans hK u.re)) (fin (some r) (fun _ => hW.2.2) hW.1)
     | both r h t =>
       simp only [PesW] at hW
       simp only [coerceSoftW]
       have hn' := noLax_both hn
-      exact pesGo_ret (Need.both r) (nlb r) (fun a b e => by cases e)
-        (ihp h req g hW.2.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) hK)
-        (fun r1 g1 u => ihq t r1 g1 hW.2.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
-          (Nat.le_trans hK u.re)) hW.1
+      exact pesGo_ret (ihp h req kon g hW.2.1.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) hK)
+        (fun r1 k1 g1 u => ihq t r1 k1 g1 hW.2.1.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
+          (Nat.le_trans hK u.re)) (fin (some r) (fun _ => hW.2.2) hW.1)
+    | lax gg r h t => simp only [PesW] at hW; exact hW.2.elim
+  | both p q ihp ihq =>
+    intro ned req kon g hW hn hr hK
+    have nlb : ∀ r a b, noLax a = true → noLax b = true → noLax (Need.both r a b) = true := fun r a b ha hb => by
+      simp [noLax, ha, hb]
+    have fin : ∀ (r : Nat) (g0 : Gen TM), ReUp g g0 → ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) →
+        ∀ hed tel r2 k2 g2, ReUp g0 g2 → noLax hed = true →
+        noLax tel = true → needToOrd hed = p → needToOrd tel = q →
+        (∃ q', r2 = q' ++ req ∧ ∀ rm ∈ q', ReqOK K rm) →
+        Ret (if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.both r hed tel, r2, k2) :
+          CM TM (Need × List (Nat × Need) × List Pole)) g2 (WPost K (NeedOrd.both p q) req g) := by
+      intro r g0 u0 hpq hed tel r2 k2 g2 u nl1 nl2 e1 e2 hq
+      by_cases c : hed = Need.none ∧ tel = Need.none
+      · exact absurd ⟨by rw [← e1, c.1]; rfl, by rw [← e2, c.2]; rfl⟩ hpq
+      · rw [ite_eq_right c]
+        exact Ret.pure ⟨u0.trans u, nlb _ _ _ nl1 nl2, by simp only [needToOrd, e1, e2], hq⟩
+    cases ned with
+    | none =>
+      simp only [PesW] at hW
+      simp only [coerceSoftW]
+      refine Ret.bind (re_reup g) fun r g' hp => ?_
+      exact pesGo_ret (ihp Need.none req kon g' hW.2.1 rfl hr (Nat.le_trans hK hp.2.1.re))
+        (fun r1 k1 g1 u => ihq Need.none r1 k1 g1 hW.2.2 rfl hr (Nat.le_trans hK (Nat.le_trans hp.2.1.re u.re)))
+        (fin r g' hp.2.1 hW.1)
+    | this r =>
+      simp only [PesW] at hW
+      simp only [coerceSoftW]
+      exact pesGo_ret (ihp Need.none req kon g hW.2.1 rfl (fun x hx => by cases hx) hK)
+        (fun r1 k1 g1 u => ihq Need.none r1 k1 g1 hW.2.2 rfl (fun x hx => by cases hx)
+          (Nat.le_trans hK u.re)) (fin r g (ReUp.refl g) hW.1)
+    | pair h t =>
+      simp only [PesW] at hW
+      simp only [coerceSoftW]
+      have hn' := noLax_pair hn
+      refine Ret.bind (re_reup g) fun r g' hp => ?_
+      exact pesGo_ret
+        (ihp h req kon g' hW.2.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) (Nat.le_trans hK hp.2.1.re))
+        (fun r1 k1 g1 u => ihq t r1 k1 g1 hW.2.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
+          (Nat.le_trans hK (Nat.le_trans hp.2.1.re u.re))) (fin r g' hp.2.1 hW.1)
+    | both r h t =>
+      simp only [PesW] at hW
+      simp only [coerceSoftW]
+      have hn' := noLax_both hn
+      exact pesGo_ret (ihp h req kon g hW.2.1 hn'.1 (fun x hx => hr x (by simp [flattenNeed, hx])) hK)
+        (fun r1 k1 g1 u => ihq t r1 k1 g1 hW.2.2 hn'.2 (fun x hx => hr x (by simp [flattenNeed, hx]))
+          (Nat.le_trans hK u.re)) (fin r g (ReUp.refl g) hW.1)
     | lax gg r h t => simp only [PesW] at hW; exact hW.2.elim
 
 /-! ## `+soft-cons` -/
@@ -358,6 +415,55 @@ theorem emit_pstep {g0 g : Gen TM} (h : PExt g0 g) {b : Blob} (hb : EmOK g b) :
   · exact Nat.le_refl _
   · show (HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo).isSome = true
     rw [hget, ite_eq_left rfl]; rfl
+
+/-- **`+conv` returns** on as many registers as the shape has, and moves `re-gen` only. -/
+theorem conv_reup : ∀ (ret : Rets) (r : Nat) (v : List Nat) (g : Gen TM), v.length = ret.size →
+    Ret (conv r ret v : CM TM (List Pole)) g (fun _ g' => ReUp g g')
+  | Rets.one, r, v, g, hl => by
+    cases v with
+    | nil => simp [Rets.size] at hl
+    | cons x xs => exact Ret.pure (ReUp.refl g)
+  | Rets.pair p q, r, v, g, hl => by
+    have hl' : v.length = p.size + q.size := hl
+    rw [Comp.conv]
+    refine Ret.bind (re_reup g) fun h g1 h1 => ?_
+    refine Ret.bind (re_reup g1) fun t g2 h2 => ?_
+    refine Ret.bind (conv_reup p h (v.take p.size) g2 (by rw [List.length_take]; omega)) fun op g3 u3 => ?_
+    refine Ret.bind (conv_reup q t (v.drop p.size) g3 (by rw [List.length_drop]; omega)) fun oq g4 u4 => ?_
+    exact Ret.pure (((h1.2.1.trans h2.2.1).trans u3).trans u4)
+
+/-- **`+soft-back`**, the block of the fallback that returns the product of its call: as `emit_pstep`.  With a
+product in parts it takes registers first (`+rets-regs`, `+conv`), which moves `re-gen` only, and its end is a
+`%dox`. -/
+theorem softBack_pstep {g0 g : Gen TM} (h : PExt g0 g) (mine : Rets) (kon : List Pole) (b : Bell)
+    (rin : Option Ring) (rub : Nat) :
+    Ret (softBack mine kon b rin rub : CM TM Nat) g
+      (fun o g' => o = g.bo ∧ PStep g0 g g' ∧ g'.bo = g.bo + 1 ∧ BK g' o) := by
+  cases mine with
+  | one =>
+    refine emit_pstep h ⟨rfl, ?_, ?_, ?_, ?_⟩
+    · intro t ht; cases rin <;> simp [finTargets] at ht
+    · cases rin <;> rfl
+    · intro n r z o' e; cases rin <;> cases e
+    · intro bj hbj; cases rin <;> simp [chaseJmps] at hbj
+  | pair p q =>
+    rw [softBack]
+    refine Ret.bind (re_reup g) fun w g1 h1 => ?_
+    have hR : Ret (retsRegs (Rets.pair p q) : CM TM (List Nat)) g1
+        (fun v g2 => v.length = (Rets.pair p q).size ∧ ReUp g1 g2) :=
+      ⟨_, _, regsN_eq _ g1, List.length_range', ⟨rfl, rfl, rfl, Nat.le_add_right _ _⟩⟩
+    refine Ret.bind hR fun v g2 h2 => ?_
+    refine Ret.bind (lest_ret h2.1 g2) fun _ g3 h3 => ?_
+    rw [h3]
+    refine Ret.bind (conv_reup (Rets.pair p q) w v g2 h2.1) fun ops g4 u4 => ?_
+    have u : ReUp g g4 := (h1.2.1.trans h2.2).trans u4
+    have s := PStep.reup h u
+    refine (emit_pstep s.ext (b := ⟨[], _, Termin.dox v (Rets.pair p q)⟩) ⟨rfl, ?_, rfl, ?_, ?_⟩).mono
+      fun o g' hp => ?_
+    · intro t ht; simp [finTargets] at ht
+    · intro n r z o' e; cases e
+    · intro bj hbj; simp [chaseJmps] at hbj
+    · exact ⟨by rw [hp.1, u.bo], s.trans hp.2.1, by rw [hp.2.2.1, u.bo], hp.2.2.2⟩
 
 /-- **The loop of `+mono-try-call` returns** on a need with no `%lax` whose registers are below `K`, with `r` and
 `re-gen` from `K` up; its blocks are as `PExt` has them, and the block it returns is the last one emitted when
@@ -510,6 +616,7 @@ theorem chase_there {fin : Termin} {bj : Bool × Jmp} (h : bj ∈ chaseJmps fin)
   | jsp a s => simp [chaseJmps] at h
   | jsf a s n => simp [chaseJmps] at h
   | don s => simp [chaseJmps] at h
+  | dox v n => simp [chaseJmps] at h
 
 /-- **`StraightPre` of a graph extended as `PExt` has it**, at the block emitted last. -/
 theorem straightPre_ext {g0 g : Gen TM} {o first : Nat} (h : StraightPre g0 o)
@@ -579,67 +686,89 @@ theorem StraightPre.of_blocks {g g' : Gen TM} {o : Nat} (h : StraightPre g o) (e
 
 /-! ## `+coerce-soft` and the end of `finish` -/
 
+/-- The block of the conses of `+coerce-soft` (`body`): with no cons, or dropping, the block `o` itself; else a
+new block with the conses that hops to `o`, which is the entry of the graph then. -/
+theorem pesBody_ret {g1 : Gen TM} {o : Nat} (sp1 : StraightPre g1 o)
+    (hl1 : ∀ x b, HoonMap.get g1.blocks x = some b → x < g1.bo) (kon : List Pole) :
+    Ret (if kon = [] ∨ g1.drop = true then pure o else emit ⟨[], kon, Termin.hop (jmp0 o)⟩ : CM TM Nat) g1
+      (fun body g2 => g1.re ≤ g2.re ∧ StraightPre g2 body ∧ (g1.drop = false → PExt g1 g2 ∧ BK g2 body)) := by
+  by_cases ck : kon = [] ∨ g1.drop = true
+  · rw [ite_eq_left ck]
+    exact Ret.pure ⟨Nat.le_refl _, sp1, fun hd => ⟨PExt.base hd hl1, sp1.blk⟩⟩
+  · rw [ite_eq_right ck]
+    have hd : g1.drop = false := by
+      cases hdd : g1.drop with
+      | false => rfl
+      | true => exact absurd (Or.inr hdd) ck
+    have hP := PExt.base hd hl1
+    refine Ret.mono (emit_pstep hP (b := ⟨[], kon, Termin.hop (jmp0 o)⟩)
+      ⟨rfl, ?_, rfl, fun _ _ _ _ e => (by cases e), ?_⟩) fun body g2 hp => ?_
+    · intro t ht; simp [finTargets, jmp0] at ht; subst ht; exact sp1.blk
+    · intro bj hbj; simp [chaseJmps, jmp0] at hbj; subst hbj; simp [finTargets, jmp0]
+    · obtain ⟨e, st, ebo, bk⟩ := hp
+      exact ⟨st.re, straightPre_ext sp1 hl1 st.ext (by rw [e, ebo]) (by rw [e]; exact Nat.le_refl _) bk,
+        fun _ => ⟨st.ext, bk⟩⟩
+
 /-- **`+coerce-soft` returns**, and its product has `StraightPre` at the first block and an entry need with no
 `%lax`. -/
 theorem coerceSoftM_pes {g : Gen TM} {o : Nat} (h : StraightPre g o)
     (hl : ∀ x b, HoonMap.get g.blocks x = some b → x < g.bo) {np : NeedOrd} {ned : Need} (hW : PesW np ned)
     (hn : noLax ned = true) (hr : ∀ x ∈ flattenNeed ned, x < g.re) (b : Bell) (hb : b.less ≠ Sock.void)
     (rin : Option Ring) :
-    Ret (coerceSoftM b rin np ned o : CM TM (Need × Nat)) g
+    Ret (coerceSoftM mine b rin np ned o : CM TM (Need × Nat)) g
       (fun out g' => StraightPre g' out.2 ∧ noLax out.1 = true) := by
   unfold coerceSoftM
-  refine Ret.bind (coerceSoftW_ret g.re np ned [] g hW hn hr (Nat.le_refl _)) fun out g1 hp => ?_
-  obtain ⟨nd, req⟩ := out
+  refine Ret.bind (coerceSoftW_ret g.re np ned [] [] g hW hn hr (Nat.le_refl _)) fun out g1 hp => ?_
+  obtain ⟨nd, req, kon⟩ := out
   obtain ⟨u1, nl, -, req1, e1, ok⟩ := hp
   have sp1 : StraightPre g1 o := h.of_blocks u1.blocks
+  have hl1 : ∀ x b, HoonMap.get g1.blocks x = some b → x < g1.bo := fun x b' hx => by
+    rw [u1.bo]; rw [u1.blocks] at hx; exact hl x b' hx
   refine Ret.bind (m := (get : CM TM (Gen TM))) (P := fun a s' => a = g1 ∧ s' = g1) ⟨g1, g1, rfl, rfl, rfl⟩
     fun a s' hp => ?_
   obtain ⟨ha, hs⟩ := hp
   rw [ha, hs]
+  refine Ret.bind (pesBody_ret sp1 hl1 kon) fun body g2 hb2 => ?_
+  obtain ⟨hre2, sp2, hx2⟩ := hb2
   by_cases c : req = [] ∨ g1.drop = true
-  · show Ret (if req = [] ∨ g1.drop = true then pure (nd, o) else _) g1 _
+  · show Ret (if req = [] ∨ g1.drop = true then pure (nd, body) else _) g2 _
     rw [ite_eq_left c]
-    exact Ret.pure ⟨sp1, nl⟩
-  · show Ret (if req = [] ∨ g1.drop = true then pure (nd, o) else _) g1 _
+    exact Ret.pure ⟨sp2, nl⟩
+  · show Ret (if req = [] ∨ g1.drop = true then pure (nd, body) else _) g2 _
     rw [ite_eq_right c]
     have hd : g1.drop = false := by
       cases hdd : g1.drop with
       | false => rfl
       | true => exact absurd (Or.inr hdd) c
-    have hl1 : ∀ x b, HoonMap.get g1.blocks x = some b → x < g1.bo := fun x b' hx => by
-      rw [u1.bo]; rw [u1.blocks] at hx; exact hl x b' hx
-    have hP : PExt g1 g1 := PExt.base hd hl1
+    obtain ⟨hP, bk2⟩ := hx2 hd
     have e1' : req = req1 := by
       have : req = req1 ++ [] := e1
       rw [this, List.append_nil]
-    refine Ret.bind (softConsM_ret nd 1 b.less g1 nl hb) fun kr g2 u2 => ?_
-    obtain ⟨wal, kon, rub⟩ := kr
-    have s2 := PStep.reup hP u2
-    refine Ret.bind (emit_pstep s2.ext (b := ⟨[], kon, jumpOpR b rin (some rub) []⟩)
-      ⟨rfl, ?_, ?_, ?_, ?_⟩) fun fail g3 hp3 => ?_
-    · intro t ht; cases rin <;> simp [jumpOpR, finTargets] at ht
-    · cases rin <;> rfl
-    · intro n r z o' e; cases rin <;> cases e
-    · intro bj hbj; cases rin <;> simp [jumpOpR, chaseJmps] at hbj
-    have s3 := s2.trans hp3.2.1
-    have ob : BK g3 o := s3.sub _ sp1.blk
+    refine Ret.bind (softConsM_ret nd 1 b.less g2 nl hb) fun kr g3 u3 => ?_
+    obtain ⟨wal, kon', rub⟩ := kr
+    have s3 := PStep.reup hP u3
+    refine Ret.bind (softBack_pstep s3.ext mine kon' b rin rub) fun fail g4 hp4 => ?_
+    have s4 := s3.trans hp4.2.1
+    have ob : BK g4 body := s4.sub _ bk2
     refine Ret.bind (pesFold_ret (g0 := g1) (K := g.re) (fail := fail)
       (f := fun nxt (x : Nat × Need) => match x with | (r, n) => monoTryCall n nxt r fail)
-      (fun nxt rm => by obtain ⟨r, n⟩ := rm; rfl) req o g3 s3.ext hp3.2.2.2 ob
-      (Nat.le_trans u1.re s3.re) (by rw [e1']; exact ok)) fun first g4 hp4 => ?_
+      (fun nxt rm => by obtain ⟨r, n⟩ := rm; rfl) req body g4 s4.ext hp4.2.2.2 ob
+      (Nat.le_trans u1.re (Nat.le_trans hre2 s4.re)) (by rw [e1']; exact ok)) fun first g5 hp5 => ?_
     refine Ret.pure ⟨?_, nl⟩
-    obtain ⟨p1, p2⟩ := hp4.2.2 (Or.inl fun e => c (Or.inl e))
-    exact straightPre_ext sp1 hl1 hp4.1 p1 p2 hp4.2.1
+    obtain ⟨p1, p2⟩ := hp5.2.2 (Or.inl fun e => c (Or.inl e))
+    exact straightPre_ext sp1 hl1 hp5.1 p1 p2 hp5.2.1
 
 /-- **The end of `finish` at a pessimized shape returns.** -/
-theorem finPes_some_ret {g : Gen TM} {o : Nat} (h : StraightPre g o)
+theorem finPes_some_ret {Pr : RW.Par} (hm : mine = Pr.s) {g : Gen TM} {o : Nat} (h : StraightPre g o)
+    (hbk : RW.BlocksOK Pr g.blocks)
     (hl : ∀ x b, HoonMap.get g.blocks x = some b → x < g.bo) {np : NeedOrd} {ned : Need} (hW : PesW np ned)
     (hn : noLax ned = true) (hr : ∀ x ∈ flattenNeed ned, x < g.re) (ring : Bell → Option Ring) (b : Bell)
-    (hb : b.less ≠ Sock.void) : (finPes ring (some (b, np)) ned o g).isSome = true := by
+    (hb : b.less ≠ Sock.void) : (finPes ring mine (some (b, np)) ned o g).isSome = true := by
   obtain ⟨out, g', e, sp, nl⟩ := coerceSoftM_pes h hl hW hn hr b hb (ring b)
+  have hd : DoxLest g'.blocks := doxLest_of ((RW.ok_coerceSoftM hm).keep g _ g' e hbk).1
   obtain ⟨nd, first⟩ := out
   unfold finPes
   simp only [e, Option.bind_some]
-  exact toStraightF_ret sp nl
+  exact toStraightF_ret sp hd nl
 
 end Formalization.SkaModel.Total

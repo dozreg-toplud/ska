@@ -47,14 +47,19 @@ variable {gul : Noun}
 variable {ans : CallAns}
 
 /-- **The law over answers at a straight by arguments**: decided by the subject alone, the straight falls to
-its bell by subject, or its run is the reference over the answers, up to the content of mean frames. -/
+its bell by subject (through `fitRet env.mine`: the closed block takes the product of that call apart by the shape
+of the function, `IsFall`), or its run is the reference over the answers, up to the content of mean frames, at
+every run whose reference returns a product with the pairs of the shape `env.mine` of the function (the code
+returns its product in that shape, `%dox`; where the reference is the real one this is (O4), a theorem about the
+shapes). -/
 def FinAtA (ans : CallAns) (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM)
     (gul : Noun := A 0) : Prop :=
   ∀ (subj : Noun) (vals : List Noun), SkaModel.Fits b.less subj → split str.need subj = some vals →
-    IsFall env.need b str subj vals ∨
+    IsFall env.mine env.need b str subj vals ∨
     ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (fuel : Nat),
       traceG trace → OracleAtA O ans gul code env fuel 0 → Fits (gul := gul) code nm subj →
       (nommA libT gul ans fuel trace subj nm).isSome = true →
+      (∀ v, nommA libT gul ans fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) →
       blur ((execEntry libT O st str vals trace gul).map (·.1)) = blur (nommA libT gul ans fuel trace subj nm)
 
 /-- **The law over answers at `mono` `&`.** -/
@@ -76,7 +81,8 @@ theorem runS_done_enterA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (f : Form)
     (hG : traceG trace)
     (hO : OracleAtA O ans gul code env fuel 0) (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel trace subj nm).isSome = true) :
+    (hs : (nommA libT gul ans fuel trace subj nm).isSome = true)
+    (hmine : ∀ v, nommA libT gul ans fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true) :
     blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommA libT gul ans fuel trace subj nm) := by
   obtain ⟨f', he⟩ := cls_lawRUNSP_doneA (gul := gul) (ans := ans) env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex h
@@ -85,7 +91,8 @@ theorem runS_done_enterA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
   have he' : blur (RunS (gul := gul) (World.enter O st trace) s1 nex.th
       (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
       blur (match nommA libT gul ans fuel trace subj nm with
-        | some (Tone.zero v) => KS (gul := gul) (World.enter O st trace) (GenSf.ofGen gen0) CGoalL.done v f' []
+        | some (Tone.zero v) =>
+          KS (gul := gul) (World.enter O st trace) (GenSf.ofGen gen0) CGoalL.done v f' [] (mine := env.mine)
         | r => r) := he
   have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
     simp [riders]
@@ -93,26 +100,33 @@ theorem runS_done_enterA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
   rw [he']
   cases hn : nommA libT gul ans fuel trace subj nm with
   | none => rfl
-  | some r => cases r <;> rfl
+  | some r =>
+    cases r with
+    | zero v =>
+      show blur (doneK (World.enter O st trace) env.mine v) = blur (some (Tone.zero v))
+      rw [doneK_fits (World.enter O st trace) (hmine v hn)]
+    | one p => rfl
+    | two t => rfl
 
 /-- `fin_tail1` over answers. -/
 theorem law_tail1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str)
-    (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
+    (hCo : CoerceLaw1 (gul := gul) env.mine b.less S.s1 S.nex S.nedF S.s3)
     (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (mB : Regs)
     (hG : traceG trace)
     (hO : OracleAtA O ans gul code env fuel 0) (hF : Fits (gul := gul) code nm subj)
     (hB : SkaModel.Fits b.less subj)
     (hs : (nommA libT gul ans fuel trace subj nm).isSome = true)
+    (hmine : ∀ v, nommA libT gul ans fuel trace subj nm = some (Tone.zero v) → (env.mine.parts v).isSome = true)
     (hmB : fillNeed whole S.bak.1 subj HoonMap.empty = some mB) :
     blur ((runFrom O (unpM S.g4) [] gul st mB trace (jmp0 S.nex.th.there)).map (·.1)) =
       blur (nommA libT gul ans fuel trace subj nm) := by
   obtain ⟨mF, hmF, hbk⟩ := hBa O st trace gul subj mB hB hmB
   obtain ⟨f, hf⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF hO.trace hB hmF
-  have hopen := runS_done_enterA (gul := gul) (ans := ans) env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel f hG hO hF hs
+  have hopen := runS_done_enterA (gul := gul) (ans := ans) env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel f hG hO hF hs hmine
   rw [hbk, ← run_closed O st mF trace S.s3 S.g3 (jmp0 S.nex.th.there) S.done]
   cases hr : RunS (gul := gul) (World.enter O st trace) S.s1 S.nex.th (about subj S.nex.th.there S.nex.laz f) with
   | none =>
@@ -129,18 +143,18 @@ theorem law_of_leaves1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
-    (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3) :
+    (hCo : CoerceLaw1 (gul := gul) env.mine b.less S.s1 S.nex S.nedF S.s3) :
     FinAtA ans env code b nm str gul := by
   have D := S.doneLeaves_of hc hen hsr hcl L
   intro subj vals hB hsp
   refine Or.inr ?_
-  intro σ O st trace fuel hG hO hF hs
+  intro σ O st trace fuel hG hO hF hs hmine
   obtain ⟨hneed, hrunS⟩ := straight_law S D
   rw [hneed] at hsp
   obtain ⟨mB, hmB⟩ := fill_of_split whole S.bak.1 subj vals HoonMap.empty hsp
   rw [hrunS O st trace gul subj vals mB hsp hmB]
   exact law_tail1 (gul := gul) env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB
-    hG hO hF hB hs hmB
+    hG hO hF hB hs hmine hmB
 
 /-- `fin_of_leaves_pes1W` (`FinInlineW.lean`) over answers: the case in which the baked split does not fill the registers of the
 body is the fall, decided before the oracle; `hcb` is not read. -/
@@ -148,14 +162,14 @@ theorem law_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
-    (hCo : CoerceLaw1 (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
+    (hCo : CoerceLaw1 (gul := gul) env.mine b.less S.s1 S.nex S.nedF S.s3)
     (hnb : env.need b = some str.need) :
     FinAtA ans env code b nm str gul := by
   have D := S.doneLeaves_of hc hen hsr hcl L
   intro subj vals hB hsp
   have hfin := S.fin
   simp only [Option.map_some, finPes] at hfin
-  cases hcs : coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 with
+  cases hcs : coerceSoftM env.mine b (env.ring b) np S.bak.1 S.nex.th.there S.g4 with
   | none => rw [hcs] at hfin; cases hfin
   | some x =>
     obtain ⟨⟨nd, first⟩, g'⟩ := x
@@ -177,13 +191,13 @@ theorem law_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     cases hfb : fillNeed whole S.bak.1 subj HoonMap.empty with
     | some mB =>
       refine Or.inr ?_
-      intro σ O st trace fuel hG hO hF hs
+      intro σ O st trace fuel hG hO hF hs hmine
       rw [hrunS O st trace gul subj vals m' hsp' hm']
       have hS := hSoft O st trace gul subj m' hB hm'
       rw [hfb] at hS
       rw [hS]
       exact law_tail1 (gul := gul) env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB
-        hG hO hF hB hs hfb
+        hG hO hF hB hs hmine hfb
     | none =>
       refine Or.inl ⟨hnb, ?_⟩
       intro σ O st t g
@@ -199,7 +213,7 @@ theorem law_of_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
-    (hD : DoneAt env.need S.s3 S.nex.th.there) :
+    (hD : DoneAt env.mine env.need S.s3 S.nex.th.there) :
     FinAtA ans env code b nm str gul :=
   law_of_leaves1 (gul := gul) env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD)
 
@@ -208,7 +222,7 @@ theorem law_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
-    (hD : DoneAt env.need S.s3 S.nex.th.there)
+    (hD : DoneAt env.mine env.need S.s3 S.nex.th.there)
     (hnb : env.need b = some str.need) :
     FinAtA ans env code b nm str gul :=
   law_of_leaves_pes1 (gul := gul) env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD) hnb
@@ -218,7 +232,7 @@ theorem law_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
-    {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
+    {P : Nat → Nat → Prop} (hP : PreR env.mine env.need S.s3 P) (hT : TriesAll S.s3)
     (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.s3.g.bo) :
@@ -231,7 +245,7 @@ theorem law_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
-    {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
+    {P : Nat → Nat → Prop} (hP : PreR env.mine env.need S.s3 P) (hT : TriesAll S.s3)
     (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.s3.g.bo)
@@ -246,7 +260,7 @@ theorem law_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
-    (hPre : WalkIn env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
+    (hPre : WalkIn env.mine env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hS : ∀ x e, HoonMap.get S.s1.soft x = some e →
       StartOK ({ S.s1 with g := S.g2 } : GenSf TM) x e (jmp0 S.nex.th.there))
@@ -261,7 +275,7 @@ theorem law_of_walk_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop}
-    (hPre : WalkIn env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
+    (hPre : WalkIn env.mine env.need ({ S.s1 with g := S.g2 } : GenSf TM) P S.nedF S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hS : ∀ x e, HoonMap.get S.s1.soft x = some e →
       StartOK ({ S.s1 with g := S.g2 } : GenSf TM) x e (jmp0 S.nex.th.there))
@@ -276,7 +290,7 @@ theorem law_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hcl : Cls (gul := gul) env snd code false sf nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
-    {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
+    {P : Nat → Nat → Prop} (h1 : S1Pre env.mine env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
     FinAtA ans env code b nm str gul :=
   have hf := collapseShapeS_fresh S.col
@@ -288,7 +302,7 @@ theorem law_of_s1_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (hcl : Cls (gul := gul) env snd code false sf nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
     (hSim : CoerceSim (gul := gul) b.less S.s1 S.nex S.nedF S.s3)
-    {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
+    {P : Nat → Nat → Prop} (h1 : S1Pre env.mine env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hnb : env.need b = some str.need) :
     FinAtA ans env code b nm str gul :=
@@ -330,7 +344,7 @@ theorem law_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 theorem finAtA_of_member (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {keep : Bool} {was prev : Option NeedOrd} {topB : NeedOrd}
-    {out : MemOut TM} (hm : memberDone env snd b nm keep was prev topB = some out)
+    {out : MemOut TM} (hm : memberDone env snd b nm hel fre keep was prev topB = some out)
     (hOw : ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes out.str),
       capeNorm S.cape = true ∧ (pes.isSome = true → env.need b = some out.str.need)) :
     FinAtA ans env code b nm out.str gul := by

@@ -35,25 +35,37 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
 /-- **The trim pass keeps the code**, on every blocks with a good `topo` and `rev`: no invariant of the blocks. -/
 theorem trimGuard_keeps {c : Straight Map} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
-    (hi : TopoInv c.blocks topo rev) (h : trimGuard c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') :=
-  trim_keeps c hi.1 h
+    (hi : TopoInv c.blocks topo rev) (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
+    (h : trimGuard c.blocks topo rev = some bl') : Keeps c (withBlocks c bl') :=
+  trim_keeps c hi.1 hadj h
 
 /-- **`trimGuard` has `TrimField`**: `Keeps` with no invariant, the invariants of totality as of
 `trimTraceHints`. -/
 theorem trimField_guard : TrimField (Map := Map) trimGuard := by
-  intro bl topo rev bl' hb hi h
-  refine ⟨fun c hcb => by subst hcb; exact trimGuard_keeps hi.1 h, ?_⟩
+  intro R s bl topo rev bl' hb hw hi h
+  refine ⟨fun c hcb => by subst hcb; exact trimGuard_keeps hi.1 (RetsWf.rtlAdj hw) h, ?_⟩
   have ht : trimTraceHints bl topo rev = some bl' := h
-  exact ((driverTot_of (Map := Map) (fuel := 0)
+  obtain ⟨d, t⟩ := ((driverTot_of (Map := Map) (fuel := 0)
     (P := ⟨aliasM (fun l => l.headD 0), trimTraceHints, fun _ => none⟩) headD_mem rfl rfl).trim
     bl topo rev bl' hb hi ht).2
+  exact ⟨d, trim_retsWf ht hw, t⟩
 
-/-- **`+optimize` with the checked trim pass keeps the code** on blocks with `TotInv`. -/
+/-- **`+optimize` with the checked trim pass keeps the code** on blocks with `TotInv` that are well-formed as to
+products in parts. -/
 theorem optimize_keeps_guard {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
     (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimGuard)
     (hsw : P.switch = switchChains sfuel) {s s' : Straight Map}
-    (hb : TotInv s.blocks) (h : optimizeF fuel P s = some s') : Keeps s s' :=
-  optimize_keeps_trimField hpick ha hsw (ht ▸ trimField_guard) hb h
+    (hb : TotInv s.blocks) {R : Shapes} {r : Rets} (hw : RetsWf R r s.blocks)
+    (h : optimizeF fuel P s = some s') : Keeps s s' :=
+  optimize_keeps_trimField hpick ha hsw (ht ▸ trimField_guard) hb hw h
+
+/-- **`+optimize` with the checked trim pass keeps the clause of products in parts.** -/
+theorem optimize_retsWf_guard {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
+    (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimGuard)
+    (hsw : P.switch = switchChains sfuel) {s s' : Straight Map}
+    (hb : TotInv s.blocks) {R : Shapes} {r : Rets} (hw : RetsWf R r s.blocks)
+    (h : optimizeF fuel P s = some s') : RetsWf R r s'.blocks :=
+  optimize_retsWf_trimField hpick ha hsw (ht ▸ trimField_guard) hb hw h
 
 end Gen
 
@@ -63,14 +75,24 @@ def GuardPasses (Ps : Nat → Passes TM) : Prop :=
   ∀ sf, ∃ pick : List Nat → Nat, (∀ l : List Nat, l ≠ [] → pick l ∈ l) ∧ (Ps sf).alias = aliasM pick ∧
     (Ps sf).trim = trimGuard ∧ (Ps sf).switch = switchChains sf
 
-/-- **The arm of the poke model with the checked trim pass keeps the code** on a straight with `OptOK`. -/
+/-- **The arm of the poke model with the checked trim pass keeps the code** on a straight with `OptOK` (its
+last clause: the code is well-formed as to products in parts, `RetsAnn`). -/
 theorem optOK_keeps_guard {Ps : Nat → Passes TM} (hP : GuardPasses Ps) {s s' : Straight TM}
     (h : Total.OptOK s) (ho : Total.optArm Ps s = some s') : Keeps s s' := by
-  obtain ⟨ρ, L, hI, hJ, hR⟩ := h
+  obtain ⟨⟨ρ, L, hI, hJ, hR⟩, R, r, hw⟩ := h
   obtain ⟨F, sf, h⟩ := optArm_some ho
   obtain ⟨pick, hpick, ha, ht, hsw⟩ := hP sf
   exact optimize_keeps_guard hpick ha ht hsw
-    ⟨⟨hJ.1.1, trivial⟩, defFirst_same hJ.2.1, hJ.2.2.1, hJ.2.2.2⟩ h
+    ⟨⟨hJ.1.1, trivial⟩, defFirst_same hJ.2.1, hJ.2.2.1, hJ.2.2.2⟩ hw h
+
+/-- **The arm of the poke model keeps the clause of products in parts.** -/
+theorem optOK_retsAnn_guard {Ps : Nat → Passes TM} (hP : GuardPasses Ps) {s s' : Straight TM}
+    (h : Total.OptOK s) (ho : Total.optArm Ps s = some s') : RetsAnn s' := by
+  obtain ⟨⟨ρ, L, hI, hJ, hR⟩, R, r, hw⟩ := h
+  obtain ⟨F, sf, h⟩ := optArm_some ho
+  obtain ⟨pick, hpick, ha, ht, hsw⟩ := hP sf
+  exact ⟨R, r, optimize_retsWf_guard hpick ha ht hsw
+    ⟨⟨hJ.1.1, trivial⟩, defFirst_same hJ.2.1, hJ.2.2.1, hJ.2.2.2⟩ hw h⟩
 
 namespace QRetO
 

@@ -48,13 +48,22 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 
-/-! ## `NaryOK` is monotone in the needs of the table -/
+/-! ## `NaryOK` and `MonoOK` are monotone in the needs and in the shapes of the two tables -/
 
-theorem naryOK_mono {need need' : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {s : Straight TM} (h : NaryOK (gul := gul) need code b nm s) (hle : ∀ a nd, need a = some nd → need' a = some nd) :
-    NaryOK (gul := gul) need' code b nm s := by
-  obtain ⟨env, snd, sf, keep, was, prev, topB, out, h1, h2⟩ := h
-  exact ⟨env, snd, sf, keep, was, prev, topB, out, fun a nd ha => hle a nd (h1 a nd ha), h2⟩
+theorem naryOK_mono {need need' : Bell → Option NeedOrd} {rts rts' : Bell → Option Rets} {code : Bell → Option Nomm}
+    {b : Bell} {nm : Nomm} {s : Straight TM} (h : NaryOK (gul := gul) need rts code b nm s)
+    (hle : ∀ a nd, need a = some nd → need' a = some nd) (hrl : ∀ a r, rts a = some r → rts' a = some r) :
+    NaryOK (gul := gul) need' rts' code b nm s := by
+  obtain ⟨env, snd, sf, keep, was, prev, topB, hel, fre, out, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  exact ⟨env, snd, sf, keep, was, prev, topB, hel, fre, out, fun a nd ha => hle a nd (h1 a nd ha), h2, h3, h4, h5,
+    h6, h7, fun a r ha => hrl a r (h8 a r ha), h9⟩
+
+theorem monoOK_mono {need need' : Bell → Option NeedOrd} {rts rts' : Bell → Option Rets} {code : Bell → Option Nomm}
+    {nm : Nomm} {s : Straight TM} (h : MonoOK (gul := gul) need rts code nm s)
+    (hle : ∀ a nd, need a = some nd → need' a = some nd) (hrl : ∀ a r, rts a = some r → rts' a = some r) :
+    MonoOK (gul := gul) need' rts' code nm s := by
+  obtain ⟨env, snd, h1, h2, h3, h4⟩ := h
+  exact ⟨env, snd, fun a nd ha => hle a nd (h1 a nd ha), h2, h3, fun a r ha => hrl a r (h4 a r ha)⟩
 
 /-! ## The entries of the start cache are kept -/
 
@@ -98,7 +107,7 @@ theorem compileScc_keep {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cach
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have k1 : SwKeep c log m := foldlM_inv (mayOne T scc) (SwKeep c log)
-        (fun s a s' hs hh => mayOne_keep s a s' hs hh) order _ m ⟨rfl, fun e he => Or.inl he⟩ hm
+        (fun s a s' hs hh => mayOne_keep s a s' hs hh) (order ++ order) _ m ⟨rfl, fun e he => Or.inl he⟩ hm
       have k2 : SwKeep c log x := sweepLoop_keep fuel _ ([], m.2.1, m.2.2) x ⟨k1.1, k1.2⟩ hx
       obtain ⟨h1, h2, -, -⟩ := final_parts hf
       exact key _ _ k2.1 h1 h2
@@ -230,7 +239,7 @@ theorem compileScc_srcS {o : Tbl (Straight TM)} {T : Tab} {fuel : Nat} {scc orde
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : SwSrcS o T m := foldlM_inv (mayOne T scc) (SwSrcS o T)
-        (fun s a s' hs hh => mayOne_srcS s a s' hs hh) order ([], c, log) m hc hm
+        (fun s a s' hs hh => mayOne_srcS s a s' hs hh) (order ++ order) ([], c, log) m hc hm
       have h2 : SwSrcS o T x := sweepLoop_srcS fuel _ ([], m.2.1, m.2.2) x h1 hx
       exact final_srcS h2 hf
 
@@ -328,6 +337,7 @@ theorem env_of_unary_start {T : Tab} (H : RdHyp (gul := gul) T) (htb : Total.Tab
   obtain ⟨s', -, -, rfl, rfl⟩ := hu
   obtain ⟨hf, hc1, hl1⟩ := compileScc_ok hc hl h1
   obtain ⟨hr1, hlr1⟩ := compileScc_rd (gul := gul) H hc hl hr hlr htb (hlu.mem _ List.mem_cons_self) hlu.order
+    hlu.cover
     (hsame _ (List.mem_append_right _ List.mem_cons_self)) h1
   intro e he
   rcases List.mem_cons.mp he with rfl | he

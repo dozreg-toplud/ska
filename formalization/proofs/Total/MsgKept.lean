@@ -1,6 +1,5 @@
-import proofs.Total.ColPes
-
-variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+import proofs.Total.ShapeNorm
+import proofs.Model.Ska.BakeNeed
 
 /-! # `+msg-need-ord-kept` and `+meet-sure` only go down
 
@@ -25,26 +24,23 @@ The case analysis of `msgOrdKept` is made once (`Kept`, `msgOrdKept_kept`); the 
 namespace Formalization.SkaModel.Total
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
-open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
-open Formalization.SkaModel.RunSpec
-open Formalization.Compiler (TreapMap)
 
 /-! ## The cases of `+msg-need-ord-kept` -/
 
 /-- **The cases of `msgOrdKept`** as a relation: `Kept less new old np`. -/
-inductive Kept : Cape → NeedOrd → NeedOrd → NeedOrd → Prop
-  | same (less : Cape) (n : NeedOrd) : Kept less n n n
-  | this (less : Cape) (n : NeedOrd) : Kept less n NeedOrd.this NeedOrd.this
-  | noneR (less : Cape) (n : NeedOrd) : Kept less n NeedOrd.none (msgOrd n NeedOrd.none less)
-  | noneL (less : Cape) (o : NeedOrd) : CelO o → Kept less NeedOrd.none o (msgOrd NeedOrd.none o less)
-  | thisL (less : Cape) (o : NeedOrd) : CelO o → Kept less NeedOrd.this o (msgOrd NeedOrd.this o less)
-  | bb {less : Cape} {h t h' t' a b : NeedOrd} : Kept (capeHed less) h h' a → Kept (capeTel less) t t' b →
+inductive Kept : Lore → NeedOrd → NeedOrd → NeedOrd → Prop
+  | same (less : Lore) (n : NeedOrd) : Kept less n n n
+  | this (less : Lore) (n : NeedOrd) : Kept less n NeedOrd.this NeedOrd.this
+  | noneR (less : Lore) (n : NeedOrd) : Kept less n NeedOrd.none (msgOrd n NeedOrd.none less)
+  | noneL (less : Lore) (o : NeedOrd) : CelO o → Kept less NeedOrd.none o (msgOrd NeedOrd.none o less)
+  | thisL (less : Lore) (o : NeedOrd) : CelO o → Kept less NeedOrd.this o (msgOrd NeedOrd.this o less)
+  | bb {less : Lore} {h t h' t' a b : NeedOrd} : Kept less.hed h h' a → Kept less.tel t t' b →
       Kept less (NeedOrd.both h t) (NeedOrd.both h' t') (NeedOrd.both a b)
-  | bp {less : Cape} {h t h' t' a b : NeedOrd} : Kept (capeHed less) h h' a → Kept (capeTel less) t t' b →
+  | bp {less : Lore} {h t h' t' a b : NeedOrd} : Kept less.hed h h' a → Kept less.tel t t' b →
       Kept less (NeedOrd.both h t) (NeedOrd.pair h' t') (NeedOrd.both a b)
-  | pb {less : Cape} {h t h' t' a b : NeedOrd} : Kept (capeHed less) h h' a → Kept (capeTel less) t t' b →
+  | pb {less : Lore} {h t h' t' a b : NeedOrd} : Kept less.hed h h' a → Kept less.tel t t' b →
       Kept less (NeedOrd.pair h t) (NeedOrd.both h' t') (NeedOrd.both a b)
-  | pp {less : Cape} {h t h' t' a b : NeedOrd} : Kept (capeHed less) h h' a → Kept (capeTel less) t t' b →
+  | pp {less : Lore} {h t h' t' a b : NeedOrd} : Kept less.hed h h' a → Kept less.tel t t' b →
       Kept less (NeedOrd.pair h t) (NeedOrd.pair h' t') (consOrd a b)
 
 theorem bind_map_some {α β γ : Type} {x : Option α} {y : Option β} {f : α → β → γ} {r : γ}
@@ -57,7 +53,7 @@ theorem bind_map_some {α β γ : Type} {x : Option α} {y : Option β} {f : α 
     | some b => cases h; exact ⟨a, b, rfl, rfl, rfl⟩
 
 /-- Every answer of `msgOrdKept` is one of the cases. -/
-theorem msgOrdKept_kept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd),
+theorem msgOrdKept_kept : ∀ (new old : NeedOrd) (less : Lore) (np : NeedOrd),
     msgOrdKept new old less = some np → Kept less new old np := by
   intro new
   induction new with
@@ -197,138 +193,185 @@ theorem ShDown.this (c : Cape) (y : NeedOrd) (hy : NoLaxO y) : ShDown c NeedOrd.
   | pair p q => exact Or.inr (by rw [shMu_this, shMu_pair]; omega)
   | both p q => exact Or.inr (by rw [shMu_this, shMu_both]; omega)
 
+/-! ### The cape of a lore
+
+The measure of a shape is taken under the cape that has a cell wherever the bell's cape or the cape of the call
+sites has one: `+msg-need-ord` makes a cell of `[%none ~]` only there. -/
+
+/-- The cells of a cape, with `|` at every leaf. -/
+def capeBare : Cape → Cape
+  | Cape.cell c d => Cape.cell (capeBare c) (capeBare d)
+  | _ => Cape.no
+
+/-- The cape that is a cell wherever one of two capes is. -/
+def capeOr : Cape → Cape → Cape
+  | Cape.cell a b, h => Cape.cell (capeOr a (capeHed h)) (capeOr b (capeTel h))
+  | _, h => capeBare h
+
+/-- **The cape of a lore**: a cell wherever the bell's cape or the cape of the call sites is one. -/
+def loreCape (l : Lore) : Cape := capeOr l.les l.hel
+
+theorem loreCape_flat {l : Lore} (h : l.flat = true) : loreCape l = Cape.no := by
+  obtain ⟨les, hel⟩ := l
+  cases les <;> cases hel <;> simp_all [Lore.flat, capeAtom, loreCape, capeOr, capeBare]
+
+theorem loreCape_split {l : Lore} (h : l.flat = false) :
+    loreCape l = Cape.cell (loreCape l.hed) (loreCape l.tel) := by
+  obtain ⟨les, hel⟩ := l
+  cases les <;> cases hel <;>
+    simp_all [Lore.flat, capeAtom, loreCape, capeOr, capeBare, Lore.hed, Lore.tel, capeHed, capeTel]
+
+theorem loreCape_hed (l : Lore) : loreCape l.hed = capeHed (loreCape l) := by
+  cases hf : l.flat with
+  | false => rw [loreCape_split hf]; rfl
+  | true =>
+    rw [loreCape_flat hf]
+    obtain ⟨les, hel⟩ := l
+    cases les <;> cases hel <;>
+      simp_all [Lore.flat, capeAtom, loreCape, capeOr, capeBare, Lore.hed, capeHed]
+
+theorem loreCape_tel (l : Lore) : loreCape l.tel = capeTel (loreCape l) := by
+  cases hf : l.flat with
+  | false => rw [loreCape_split hf]; rfl
+  | true =>
+    rw [loreCape_flat hf]
+    obtain ⟨les, hel⟩ := l
+    cases les <;> cases hel <;>
+      simp_all [Lore.flat, capeAtom, loreCape, capeOr, capeBare, Lore.tel, capeTel]
+
 /-- `msgNone` of a normal shape is below the shape. -/
-theorem msgNone_down : ∀ (d : NeedOrd) (c : Cape), SNormO d → ShDown c (msgNone d c) d
+theorem msgNone_down : ∀ (d : NeedOrd) (l : Lore), SNormO d → ShDown (loreCape l) (msgNone d l) d
   | NeedOrd.none, _, _ => Or.inl rfl
   | NeedOrd.this, _, _ => Or.inl rfl
   | NeedOrd.lax _ _, _, hd => by simp only [SNormO] at hd
-  | NeedOrd.pair p q, c, hd => by
+  | NeedOrd.pair p q, l, hd => by
     have hd' := hd
     simp only [SNormO] at hd'
-    cases c with
-    | cell lh lt =>
-      simp only [msgNone]
-      rcases msgCap_cases (consOrd (msgNone p lh) (msgNone q lt)) with e | e
+    cases hf : l.flat with
+    | false =>
+      rw [msgNone_pair_split p q hf]
+      rcases msgCapL_cases l (consOrd (msgNone p l.hed) (msgNone q l.tel)) with e | e
       · rw [e]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
       · rw [e]
-        have hne : ¬ (msgNone p lh = NeedOrd.none ∧ msgNone q lt = NeedOrd.none) := fun e =>
-          hd'.1 ⟨msgNone_none p lh hd'.2.1 e.1, msgNone_none q lt hd'.2.2 e.2⟩
+        have hne : ¬ (msgNone p l.hed = NeedOrd.none ∧ msgNone q l.tel = NeedOrd.none) := fun e =>
+          hd'.1 ⟨msgNone_none p l.hed hd'.2.1 e.1, msgNone_none q l.tel hd'.2.2 e.2⟩
         rw [consOrd_pair hne]
-        exact ShDown.pair (msgNone_down p lh hd'.2.1) (msgNone_down q lt hd'.2.2)
-    | no => simp only [msgNone]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
-    | yes => simp only [msgNone]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
-  | NeedOrd.both p q, c, hd => by
+        exact ShDown.pair (loreCape_hed l ▸ msgNone_down p l.hed hd'.2.1) (loreCape_tel l ▸ msgNone_down q l.tel hd'.2.2)
+    | true => rw [msgNone_pair_flat p q hf]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
+  | NeedOrd.both p q, l, hd => by
     have hd' := hd
     simp only [SNormO] at hd'
-    cases c with
-    | cell lh lt =>
-      simp only [msgNone]
-      rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with e | e
+    cases hf : l.flat with
+    | false =>
+      rw [msgNone_both_split p q hf]
+      rcases msgCapL_cases l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) with e | e
       · rw [e]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
       · rw [e]
-        exact ShDown.both (msgNone_down p lh hd'.2.1) (msgNone_down q lt hd'.2.2)
-    | no => simp only [msgNone]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
-    | yes => simp only [msgNone]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
+        exact ShDown.both (loreCape_hed l ▸ msgNone_down p l.hed hd'.2.1) (loreCape_tel l ▸ msgNone_down q l.tel hd'.2.2)
+    | true => rw [msgNone_both_flat p q hf]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
 
-/-- `msgNone` of any shape is below `[%none ~]`: under a cell of the cape `%none` is above every shape that
-`+msg-need-ord` makes of it. -/
-theorem msgNone_top : ∀ (d : NeedOrd) (c : Cape), ShDown c (msgNone d c) NeedOrd.none
+/-- `msgNone` of any shape is below `[%none ~]`: under a cell of the cape of the lore `%none` is above every shape
+that `+msg-need-ord` makes of it. -/
+theorem msgNone_top : ∀ (d : NeedOrd) (l : Lore), ShDown (loreCape l) (msgNone d l) NeedOrd.none
   | NeedOrd.none, _ => Or.inl rfl
-  | NeedOrd.this, c => Or.inr (by
-      have e : msgNone NeedOrd.this c = NeedOrd.this := by cases c <;> rfl
-      rw [e, shMu_this, shMu_none]; exact capeNone_pos c)
-  | NeedOrd.lax a b, c => Or.inr (by
-      have e : msgNone (NeedOrd.lax a b) c = NeedOrd.lax a b := by cases c <;> rfl
-      have e2 : shMu c (NeedOrd.lax a b) = 0 := by cases c <;> rfl
-      rw [e, e2, shMu_none]; exact capeNone_pos c)
-  | NeedOrd.pair p q, c => by
-    cases c with
-    | cell lh lt =>
-      simp only [msgNone]
-      rcases msgCap_cases (consOrd (msgNone p lh) (msgNone q lt)) with e | e
+  | NeedOrd.this, l => Or.inr (by
+      have e : msgNone NeedOrd.this l = NeedOrd.this := rfl
+      rw [e, shMu_this, shMu_none]; exact capeNone_pos _)
+  | NeedOrd.lax a b, l => Or.inr (by
+      have e : msgNone (NeedOrd.lax a b) l = NeedOrd.lax a b := rfl
+      have e2 : shMu (loreCape l) (NeedOrd.lax a b) = 0 := by cases loreCape l <;> rfl
+      rw [e, e2, shMu_none]; exact capeNone_pos _)
+  | NeedOrd.pair p q, l => by
+    cases hf : l.flat with
+    | false =>
+      rw [msgNone_pair_split p q hf]
+      rcases msgCapL_cases l (consOrd (msgNone p l.hed) (msgNone q l.tel)) with e | e
       · rw [e]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
       · rw [e]
-        by_cases hne : msgNone p lh = NeedOrd.none ∧ msgNone q lt = NeedOrd.none
+        by_cases hne : msgNone p l.hed = NeedOrd.none ∧ msgNone q l.tel = NeedOrd.none
         · left; unfold consOrd; rw [ite_eq_left hne]
         · rw [consOrd_pair hne]
-          have h1 := (msgNone_top p lh).le
-          have h2 := (msgNone_top q lt).le
+          have h1 := (msgNone_top p l.hed).le
+          have h2 := (msgNone_top q l.tel).le
           rw [shMu_none] at h1 h2
           refine Or.inr ?_
-          rw [shMu_pair, shMu_none]
+          rw [loreCape_split hf, shMu_pair, shMu_none]
           simp only [capeHed, capeTel, capeNone]
           omega
-    | no => simp only [msgNone]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
-    | yes => simp only [msgNone]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
-  | NeedOrd.both p q, c => by
-    cases c with
-    | cell lh lt =>
-      simp only [msgNone]
-      rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with e | e
+    | true => rw [msgNone_pair_flat p q hf]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
+  | NeedOrd.both p q, l => by
+    cases hf : l.flat with
+    | false =>
+      rw [msgNone_both_split p q hf]
+      rcases msgCapL_cases l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) with e | e
       · rw [e]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
       · rw [e]
-        have h1 := (msgNone_top p lh).le
-        have h2 := (msgNone_top q lt).le
+        have h1 := (msgNone_top p l.hed).le
+        have h2 := (msgNone_top q l.tel).le
         rw [shMu_none] at h1 h2
         refine Or.inr ?_
-        rw [shMu_both, shMu_none]
+        rw [loreCape_split hf, shMu_both, shMu_none]
         simp only [capeHed, capeTel, capeNone]
         omega
-    | no => simp only [msgNone]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
-    | yes => simp only [msgNone]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
+    | true => rw [msgNone_both_flat p q hf]; exact Or.inr (by rw [shMu_this, shMu_none]; exact capeNone_pos _)
 
 /-- `msgOne` with `%this` on a normal cell or `%both`: normal, not `%none`, below the shape. -/
-theorem msgOne_this_down (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (c : Cape) :
-    SNormO (msgOne NeedOrd.this d c) ∧ ShDown c (msgOne NeedOrd.this d c) d ∧
-      msgOne NeedOrd.this d c ≠ NeedOrd.none := by
+theorem msgOne_this_down (d : NeedOrd) (hc : CelO d) (hd : SNormO d) (l : Lore) :
+    SNormO (msgOne NeedOrd.this d l) ∧ ShDown (loreCape l) (msgOne NeedOrd.this d l) d ∧
+      msgOne NeedOrd.this d l ≠ NeedOrd.none := by
   have key : ∀ p q : NeedOrd, ¬ (p = NeedOrd.none ∧ q = NeedOrd.none) → SNormO p → SNormO q →
-      ∀ lh lt, SNormO (msgCap (NeedOrd.both (msgNone p lh) (msgNone q lt))) ∧
-        (msgCap (NeedOrd.both (msgNone p lh) (msgNone q lt)) = NeedOrd.this ∨
-          msgCap (NeedOrd.both (msgNone p lh) (msgNone q lt)) = NeedOrd.both (msgNone p lh) (msgNone q lt)) ∧
-        msgCap (NeedOrd.both (msgNone p lh) (msgNone q lt)) ≠ NeedOrd.none := by
-    intro p q hne hp hq lh lt
-    rcases msgCap_cases (NeedOrd.both (msgNone p lh) (msgNone q lt)) with e | e
+      SNormO (msgCapL l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel))) ∧
+        (msgCapL l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) = NeedOrd.this ∨
+          msgCapL l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) =
+            NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) ∧
+        msgCapL l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) ≠ NeedOrd.none := by
+    intro p q hne hp hq
+    rcases msgCapL_cases l (NeedOrd.both (msgNone p l.hed) (msgNone q l.tel)) with e | e
     · rw [e]; exact ⟨trivial, Or.inl rfl, by simp⟩
     · rw [e]
       refine ⟨?_, Or.inr rfl, by simp⟩
       simp only [SNormO]
-      exact ⟨fun e => hne ⟨msgNone_none p lh hp e.1, msgNone_none q lt hq e.2⟩,
-        msgNone_norm p lh hp, msgNone_norm q lt hq⟩
+      exact ⟨fun e => hne ⟨msgNone_none p l.hed hp e.1, msgNone_none q l.tel hq e.2⟩,
+        msgNone_norm p l.hed hp, msgNone_norm q l.tel hq⟩
   cases d with
   | pair p q =>
     have hd' := hd
     simp only [SNormO] at hd'
-    cases c with
-    | cell lh lt =>
-      simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]
-      obtain ⟨k1, k2, k3⟩ := key p q hd'.1 hd'.2.1 hd'.2.2 lh lt
+    rcases msgOne_this_cases (NeedOrd.pair p q) l with e | e
+    · rw [e]; exact ⟨trivial, ShDown.this _ _ (snormO_noLaxO _ hd), by simp⟩
+    · rw [e]
+      simp only [ordHed, ordTel]
+      obtain ⟨k1, k2, k3⟩ := key p q hd'.1 hd'.2.1 hd'.2.2
       refine ⟨k1, ?_, k3⟩
       rcases k2 with e | e
       · rw [e]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
-      · rw [e]; exact ShDown.bothPair (msgNone_down p lh hd'.2.1) (msgNone_down q lt hd'.2.2)
-    | no => simp only [msgOne]; exact ⟨trivial, ShDown.this _ _ (snormO_noLaxO _ hd), by simp⟩
-    | yes => simp only [msgOne]; exact ⟨trivial, ShDown.this _ _ (snormO_noLaxO _ hd), by simp⟩
+      · rw [e]
+        exact ShDown.bothPair (loreCape_hed l ▸ msgNone_down p l.hed hd'.2.1)
+          (loreCape_tel l ▸ msgNone_down q l.tel hd'.2.2)
   | both p q =>
     have hd' := hd
     simp only [SNormO] at hd'
-    cases c with
-    | cell lh lt =>
-      simp only [msgOne, ordHed, ordTel, Bool.true_or, decide_true, ite_true]
-      obtain ⟨k1, k2, k3⟩ := key p q hd'.1 hd'.2.1 hd'.2.2 lh lt
+    rcases msgOne_this_cases (NeedOrd.both p q) l with e | e
+    · rw [e]; exact ⟨trivial, ShDown.this _ _ (snormO_noLaxO _ hd), by simp⟩
+    · rw [e]
+      simp only [ordHed, ordTel]
+      obtain ⟨k1, k2, k3⟩ := key p q hd'.1 hd'.2.1 hd'.2.2
       refine ⟨k1, ?_, k3⟩
       rcases k2 with e | e
       · rw [e]; exact ShDown.this _ _ (snormO_noLaxO _ hd)
-      · rw [e]; exact ShDown.both (msgNone_down p lh hd'.2.1) (msgNone_down q lt hd'.2.2)
-    | no => simp only [msgOne]; exact ⟨trivial, ShDown.this _ _ (snormO_noLaxO _ hd), by simp⟩
-    | yes => simp only [msgOne]; exact ⟨trivial, ShDown.this _ _ (snormO_noLaxO _ hd), by simp⟩
+      · rw [e]
+        exact ShDown.both (loreCape_hed l ▸ msgNone_down p l.hed hd'.2.1)
+          (loreCape_tel l ▸ msgNone_down q l.tel hd'.2.2)
   | none => exact hc.elim
   | this => exact hc.elim
   | lax a b => exact hc.elim
 
 /-- **`+msg-need-ord-kept` on two normal shapes**: the answer is normal, it is the old shape or strictly below
-it, and it is `[%none ~]` only when the old shape is. -/
-theorem Kept.down {less : Cape} {new old np : NeedOrd} (k : Kept less new old np) :
-    SNormO new → SNormO old → SNormO np ∧ ShDown less np old ∧ (np = NeedOrd.none → old = NeedOrd.none) := by
+it, and it is `[%none ~]` only when the old shape is.  This holds under every lore: what the call sites hold
+chooses among shapes, and each choice goes down. -/
+theorem Kept.down {less : Lore} {new old np : NeedOrd} (k : Kept less new old np) :
+    SNormO new → SNormO old →
+      SNormO np ∧ ShDown (loreCape less) np old ∧ (np = NeedOrd.none → old = NeedOrd.none) := by
   induction k with
   | same less n => intro hn _; exact ⟨hn, Or.inl rfl, fun e => e⟩
   | this less n => intro _ _; exact ⟨trivial, Or.inl rfl, fun e => e⟩
@@ -352,6 +395,8 @@ theorem Kept.down {less : Cape} {new old np : NeedOrd} (k : Kept less new old np
     simp only [SNormO] at hn' ho'
     obtain ⟨a1, a2, a3⟩ := iha hn'.2.1 ho'.2.1
     obtain ⟨b1, b2, b3⟩ := ihb hn'.2.2 ho'.2.2
+    rw [loreCape_hed] at a2
+    rw [loreCape_tel] at b2
     refine ⟨?_, ShDown.both a2 b2, fun e => by cases e⟩
     simp only [SNormO]
     exact ⟨fun e => ho'.1 ⟨a3 e.1, b3 e.2⟩, a1, b1⟩
@@ -362,6 +407,8 @@ theorem Kept.down {less : Cape} {new old np : NeedOrd} (k : Kept less new old np
     simp only [SNormO] at hn' ho'
     obtain ⟨a1, a2, a3⟩ := iha hn'.2.1 ho'.2.1
     obtain ⟨b1, b2, b3⟩ := ihb hn'.2.2 ho'.2.2
+    rw [loreCape_hed] at a2
+    rw [loreCape_tel] at b2
     refine ⟨?_, ShDown.bothPair a2 b2, fun e => by cases e⟩
     simp only [SNormO]
     exact ⟨fun e => ho'.1 ⟨a3 e.1, b3 e.2⟩, a1, b1⟩
@@ -372,6 +419,8 @@ theorem Kept.down {less : Cape} {new old np : NeedOrd} (k : Kept less new old np
     simp only [SNormO] at hn' ho'
     obtain ⟨a1, a2, a3⟩ := iha hn'.2.1 ho'.2.1
     obtain ⟨b1, b2, b3⟩ := ihb hn'.2.2 ho'.2.2
+    rw [loreCape_hed] at a2
+    rw [loreCape_tel] at b2
     refine ⟨?_, ShDown.both a2 b2, fun e => by cases e⟩
     simp only [SNormO]
     exact ⟨fun e => ho'.1 ⟨a3 e.1, b3 e.2⟩, a1, b1⟩
@@ -382,21 +431,24 @@ theorem Kept.down {less : Cape} {new old np : NeedOrd} (k : Kept less new old np
     simp only [SNormO] at hn' ho'
     obtain ⟨a1, a2, a3⟩ := iha hn'.2.1 ho'.2.1
     obtain ⟨b1, b2, b3⟩ := ihb hn'.2.2 ho'.2.2
+    rw [loreCape_hed] at a2
+    rw [loreCape_tel] at b2
     have hne : ¬ (a = NeedOrd.none ∧ b = NeedOrd.none) := fun e => ho'.1 ⟨a3 e.1, b3 e.2⟩
     rw [consOrd_pair hne]
     refine ⟨?_, ShDown.pair a2 b2, fun e => by cases e⟩
     simp only [SNormO]
     exact ⟨hne, a1, b1⟩
 
-/-- `+msg-need-ord-kept` keeps "strictly normal". -/
-theorem msgOrdKept_norm {new old : NeedOrd} {less : Cape} {np : NeedOrd} (hn : SNormO new) (ho : SNormO old)
+/-- `+msg-need-ord-kept` keeps "strictly normal", under every lore. -/
+theorem msgOrdKept_norm {new old : NeedOrd} {less : Lore} {np : NeedOrd} (hn : SNormO new) (ho : SNormO old)
     (hk : msgOrdKept new old less = some np) : SNormO np :=
   ((msgOrdKept_kept new old less np hk).down hn ho).1
 
 /-- **(i) A shape only loses parts from sweep to sweep**: what `+msg-need-ord-kept` makes of the shape that a
-compile finds and the previous shape is the previous shape, or its measure is strictly smaller. -/
-theorem msgOrdKept_down {new old : NeedOrd} {less : Cape} {np : NeedOrd} (hn : SNormO new) (ho : SNormO old)
-    (hk : msgOrdKept new old less = some np) : np = old ∨ shMu less np < shMu less old :=
+compile finds and the previous shape is the previous shape, or its measure is strictly smaller.  The measure is
+taken under the cape of the lore (`loreCape`), and the statement holds for every lore. -/
+theorem msgOrdKept_down {new old : NeedOrd} {less : Lore} {np : NeedOrd} (hn : SNormO new) (ho : SNormO old)
+    (hk : msgOrdKept new old less = some np) : np = old ∨ shMu (loreCape less) np < shMu (loreCape less) old :=
   ((msgOrdKept_kept new old less np hk).down hn ho).2.1
 
 /-- `+bake-need-ord` answers with a strictly normal shape, whatever it is given. -/

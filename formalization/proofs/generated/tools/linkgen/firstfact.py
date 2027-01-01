@@ -562,6 +562,14 @@ def main():
                 seen.add(c); place.append(c)
                 if not standing(c):
                     checked.append(c); todo.append(c)
+    # A `--links` ARM IS A CHECKED ROW OF THE TABLE, WHETHER OR NOT A FAILING BELL CALLS IT.  The growth below
+    # takes a callee in only where a bell fails for want of its claim, and that moves with the pill: on the pill
+    # of the forms five arms of the list of `RunTrap` (`+laze-past-if`, the inner trap of `+have`, ..) were rows
+    # with no certificate, so they had no first fact and the second fact of the table stopped at "no row of".  The
+    # bells of the list are put among the checked rows here; one that fails for want of a callee's claim is
+    # grown as any other.
+    for a in links:
+        checked += [b for b in d.code if a in d.names.get(tail(b), ()) and b not in checked]
     if claims:
         import check as CK
         CK.LEAN[0] = True

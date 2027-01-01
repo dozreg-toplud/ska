@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # The member step of the roll of a sweep
 
 The second clause of `ManySteps` (`SwStep`, `ManyParts.lean`): `member` at `%must` behind the gate of the sweep's
-roll (Hoon 3818 to 3841), against the invariant `ISX`.
+roll (Hoon 4400 to 4423), against the invariant `ISX`.
 
 * `swDirtyM`, `swFreeM`, `swNeeM`, `swNext`, `sweepOneE_eq`: the restated function `sweepOneE` in parts (by `rfl`);
   `swDirty_restated`, `swFree_restated`, `swNee_restated`: the tests of the Nock's gate (`SwRun.lean`, on the maps of the
@@ -115,7 +115,7 @@ theorem swNee_restated {X : List Bell} {ml : Drv.Tbl NeedOrd} {mN : FinMap Bell 
 
 section Step
 
-variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : FinMap Bell (FinMap Bell Unit)}
+variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : KC}
   {c0 U : Drv.Cache} {x : Bell}
 
 /-- **The member step of the roll of a sweep from the links of the callees** (the second clause of `ManySteps`).
@@ -125,10 +125,11 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     {b : Bell} (hb : b ∈ (S x).1) (hb2 : b ∈ (S x).2) {p : List Bell}
     {top : Drv.Tbl NeedOrd} {e0 : ESw} {y y' : Drv.Tick × ESw} {c1 : KX sccs0}
     (h : sweepOneE T (S x).1 top V y b = some y') (hI : ISX T S n sccs0 N W x c top e0 p y c1)
-    (hPc1 : PX (coX sccs0) T S c0 U x c1) (hJ : InlTab T c.1.rest.inl)
+    (hPc1 : PX (coX sccs0) T S c0 U x c1) (hJ : InlJ T S sccs0 c) (hRT : RTable T S sccs0.rets)
     {L : LongB FinMap} (dn F scN lsN crest0 : Noun) (kd : FinMap Bell (FinMap Bell Unit))
+    (hheld : HeldRead lsN b.toNoun (T.held b))
     (hkids : Drv.kids T (S x).1 b = tapKeys (getJuB kd b))
-    (hNsw : N.sw = fun _ topN =>
+    (hNsw : N.sw = fun topN =>
       swG csiMemBody (memCtxN dn (jugN kd) F (C scN (C lsN (C (A 0) crest0))) compileSccContext) (jugN kd) topN compileSccContext)
     (hinlM : ∀ nm, T.inl b = some nm → ∀ I : FinMap Bell Nomm, InlTab T I →
       ∃ J, inlinedX L n b (setInl c1.1 I) = some (nm, setInl c1.1 J) ∧ inlEnterO T S n I b = some J)
@@ -137,29 +138,29 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
       minkR rpLib gul tr (C inlFol (C (C b.toNoun (C lsN (C (A 0) (Frame.cacheNoun cc)))) compileSccContext)) inlFol =
         some (Tone.zero (C (Nomm.toNoun r.1) (Frame.cacheNoun r.2))))
     (hRS : ∀ (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd),
-      HRS T S x scN lsN (A 0) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun y.2.1 top y.2.2 V)
+      HRS T S sccs0.rets x scN lsN (A 0) (mapN mN) (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun y.2.1 top y.2.2 V)
     (hcn : ∀ (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd), MlNX (S x).1 y.2.1 [] mN →
       (∀ a, Treap.get topF a = Drv.get top a) →
       ∀ (k : Bell) (st1 : RSt LS) (cc : CacheX) (nd : NeedOrd),
-      PM T S n sccs0 c0 U x c c1 ((S x).2 ++ [b]) cc →
+      PM T S n sccs0 c0 U x c c1 ((S x).2 ++ [b]) cc → ∀ mi : Rets,
       (Drv.senvOf T (S x).1 y.2.1 top (over y.2.2 V)).need k = some nd →
-      ArmGrow (RX cacheOf T S x) (PM T S n sccs0 c0 U x c c1 ((S x).2 ++ [b])) (viewX cacheOf S x)
-        (BX cacheOf S x)
+      ArmGrow (RX (coR sccs0.rets) T S x) (PM T S n sccs0 c0 U x c c1 ((S x).2 ++ [b])) (viewX (coR sccs0.rets) S x)
+        (BX (coR sccs0.rets) S x)
         (readM fun e' => (Drv.senvOf T (S x).1 y.2.1 top (over y.2.2 e')).need k) st1 cc (nd, st1)
         (fun c' => ∀ (gul : Noun) (tr : Trace),
           minkR rpLib gul tr (C Gen.CalleeNeed.formula1 (C k.toNoun
-            (memDoorT (rsGenN st1 (Frame.cacheNoun cc)) scN lsN (A 0) (mapN mN)
+            (memDoorT (rsGenN st1 (Frame.cacheNoun cc) mi) scN lsN (A 0) (mapN mN)
               (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun))) Gen.CalleeNeed.formula1 =
-            some (Tone.zero (C nd.toNoun (rsGenN st1 (Frame.cacheNoun c')))))) :
+            some (Tone.zero (C nd.toNoun (rsGenN st1 (Frame.cacheNoun c') mi))))) :
     ArmGrowK (RX (coX sccs0) T S x) (PX (coX sccs0) T S c0 U x) (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
       (fun C y => sweepOneE T (S x).1 top C y b) y c1 y' (ISX T S n sccs0 N W x c top e0 (p ++ [b]) y') := by
   obtain ⟨st, es⟩ := y
-  obtain ⟨mN, m0, mayN, topN, stN, k, cs, hMl, hMl0, ⟨hSd, hinl⟩, ⟨tm, htm, rfl⟩, ⟨ran, chg, hran, hchg, rfl⟩,
+  obtain ⟨mN, m0, topN, stN, k, cs, hMl, hMl0, ⟨hSd, hinl⟩, ⟨tm, htm, rfl⟩, ⟨ran, chg, hran, hchg, rfl⟩,
     hany, a0, hpre, hW⟩ := hI
   have hMl : MlNX (S x).1 es.1 [] mN := hMl
   have hran : ∀ a, Treap.get ran a = Drv.get st.ran a := hran
   have hchg : ∀ a, Treap.get chg a = Drv.get st.chg a := hchg
-  have hpre : rollB (N.sw mayN (FinMap.toNoun NeedOrd.toNoun tm)) p a0 =
+  have hpre : rollB (N.sw (FinMap.toNoun NeedOrd.toNoun tm)) p a0 =
       some (C (C (if st.any then A 0 else A 1) (C (A st.tick) (C (A st.ned) (C (natMapN ran) (natMapN chg)))))
         (C (mapN mN) (Frame.cacheNoun c1.1))) := hpre
   have hdd := swDirty_restated (T := T) (scc := (S x).1) (st := st) hkids hran hchg
@@ -171,7 +172,7 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     cases h
     refine (armGrowK_const (m := fun _ : Drv.Tick × ESw => some (st, es)) (growLaws_X (coX sccs0) T S x) hPc1 rfl
       ?_).congr (fun e' => ?_)
-    · refine ⟨mN, m0, mayN, _, _, k, cs, hMl, hMl0, ⟨hSd, hinl⟩, ⟨tm, htm, rfl⟩, ⟨ran, chg, hran, hchg, rfl⟩, hany,
+    · refine ⟨mN, m0, _, _, k, cs, hMl, hMl0, ⟨hSd, hinl⟩, ⟨tm, htm, rfl⟩, ⟨ran, chg, hran, hchg, rfl⟩, hany,
         a0, ?_, hW⟩
       rw [rollB_snoc _ p b a0 _ hpre, hNsw]
       exact swG_no compileSccContext_layer2 _ _ _ kd b _ st.tick st.ned ran chg _ _ hdd
@@ -183,7 +184,7 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
     have h : (sweepS T (S x).1 true (!swFreeM st b) top b V es).map (swNext st es b) = some y' := h
     obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
     have core := sweep_step_run (c := c) (must := true) (keep := !swFreeM st b) (top := top) (ent := (S x).2)
-      hVU hVs hb hr hMl hSd hinl hPc1 hJ tm htm dn (jugN kd) F scN lsN crest0 hinlM hsnd hT1 (hRS mN tm)
+      hVU hVs hb hr hMl hSd hinl hPc1 hJ hRT tm htm dn (jugN kd) F scN lsN crest0 hheld hinlM hsnd hT1 (hRS mN tm)
       (hcn mN tm hMl htm)
     refine (ArmGrowK.pre (g := ((st, es) : Drv.Tick × ESw)) (fun y : Drv.Tick × ESw => y.2)
       ((core.map (swNext st es b)).run ?_)).congr (fun e' => ?_)
@@ -204,7 +205,7 @@ theorem isx_step_run {N : ClassN} {W : Option Noun} {c : KX sccs0} {V : Drv.Cach
         (Treap.put mN b (holdS r.1.need)) (Frame.cacheNoun c1.1) (Frame.cacheNoun (sureSet c'.1 b r.1.sur))
         r.1.chg (holdS r.1.need) hdd hNK' hgot
       rw [hnee] at hG
-      refine ⟨Treap.put mN b (holdS r.1.need), m0, mayN, _, _, k, cs, hMl', hMl0,
+      refine ⟨Treap.put mN b (holdS r.1.need), m0, _, _, k, cs, hMl', hMl0,
         ⟨hS', hinl'.ent_congr (fun a => ?_)⟩, ⟨tm, htm, rfl⟩,
         ⟨Treap.put ran b (st.tick + 1), if r.1.chg then Treap.put chg b (st.tick + 1) else chg, ?_, ?_, rfl⟩,
         (fun hf => Bool.noConfusion (hf : true = false)), a0, ?_, hW⟩
@@ -242,54 +243,55 @@ end Step
 
 /-- **The `%must` clause of `ManySteps` at the instance of the poke, from `HRS`.** -/
 theorem manySw_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
-    {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm} {func : Bell}
+    {sccs0 : KC} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm} {func : Bell}
     {c0 U : Drv.Cache} {x : Bell} {sc : FinMap Bell Unit}
     (hB : InvB lib L) (hfc : ∃ e, Treap.get L.code func = some e)
-    (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0)
+    (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code sccs0.sccs)
     (hscc : ∀ a, Treap.has scc a = true ↔ CReach L.code func a ∧ CReach L.code a func)
-    (hinl : InlInv L j inl) (hkey : Treap.get sccs0 func = some scc) (hx : CReach L.code func x)
-    (hS1 : (ordX sccFuelX L j sccs0 scc x).1 = tapKeys sc)
+    (hinl : InlInv L j inl) (hkey : Treap.get sccs0.sccs func = some scc) (hx : CReach L.code func x)
+    (hS1 : (ordX sccFuelX L j sccs0.sccs scc x).1 = tapKeys sc)
+    (hRT : RTable (tabX sccFuelX L j sccs0.sccs scc inl) (ordX sccFuelX L j sccs0.sccs scc) sccs0.rets)
     (hRS : ∀ (b : Bell) (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd)
       (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache),
-      HRS (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
-        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
+      HRS (tabX sccFuelX L j sccs0.sccs scc inl) (ordX sccFuelX L j sccs0.sccs scc) sccs0.rets x (FinMap.setNoun sc)
+        (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C (callsNoun L) (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) (mapN mN)
         (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V) :
-    ManyAt lib (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) ((Treap.tap L.code).length + 1)
-      sccs0 c0 U x (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) compileSccContext
+    ManyAt lib (tabX sccFuelX L j sccs0.sccs scc inl) (ordX sccFuelX L j sccs0.sccs scc) ((Treap.tap L.code).length + 1)
+      sccs0 c0 U x (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C (callsNoun L) (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) compileSccContext
       (Gen.CompileScc.store.env Gen.CompileScc.«s6/comp/$/callee-compiled/$».row.f) (callsNoun L)
-      (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context) (InlJ (tabX sccFuelX L j sccs0 scc inl) sccs0)
-      (fun c V => SwStep (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc)
+      (fits Gen.CompileScc.store Gen.CompileScc.callee_compiled_context) (InlJ (tabX sccFuelX L j sccs0.sccs scc inl) (ordX sccFuelX L j sccs0.sccs scc) sccs0)
+      (fun c cR V => SwStep (tabX sccFuelX L j sccs0.sccs scc inl) (ordX sccFuelX L j sccs0.sccs scc)
         ((Treap.tap L.code).length + 1) sccs0 c0 U x
-        (classNF L (tabX sccFuelX L j sccs0 scc inl) sc (Frame.codeNoun L.code)
-          (Frame.jetsNoun j pend) (A 0) compileSccContext c.1
-          ((orderM (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc)).getD []))
-        (manyW Gen.CompileScc.formula3 sc (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
+        (classNF L (tabX sccFuelX L j sccs0.sccs scc inl) sc (Frame.codeNoun L.code)
+          (Frame.jetsNoun j pend) (FinMap.toNoun Frame.heldNoun j.held) (A 0) compileSccContext cR.1
+          ((orderM (tabX sccFuelX L j sccs0.sccs scc inl) (tapKeys sc)).getD []))
+        (manyW Gen.CompileScc.formula3 sc (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C (callsNoun L) (FinMap.toNoun Frame.heldNoun j.held))))
           (A 0) compileSccContext c) c V) := by
-  intro c hPc hJc hsure V hVU hVn hVs hleafX top e0 p b q hsplit y y' c1 hsw hPc1 hI
-  have hs : SccIs L.code (sccX sccFuelX L sccs0 scc) := sccT_is (sccX_sccT sccFuelX_ok hS hin hscc)
-  have hb2 : b ∈ (ordX sccFuelX L j sccs0 scc x).2 := by
+  intro c cR hPc hJc hsure V hVU hVn hVs hleafX top e0 p b q hsplit y y' c1 hsw hPc1 hI
+  have hs : SccIs L.code (sccX sccFuelX L sccs0.sccs scc) := sccT_is (sccX_sccT sccFuelX_ok hS hin hscc)
+  have hb2 : b ∈ (ordX sccFuelX L j sccs0.sccs scc x).2 := by
     rw [hsplit]
     exact List.mem_append_right _ List.mem_cons_self
-  have hb : b ∈ (ordX sccFuelX L j sccs0 scc x).1 := (sccOrd_mem _ _ x b).mp hb2
+  have hb : b ∈ (ordX sccFuelX L j sccs0.sccs scc x).1 := (sccOrd_mem _ _ x b).mp hb2
   have hcb : CReach L.code func b := hx.trans ((hs.1 x b).mp hb).1
-  have hsnd : ∀ nm, (tabX sccFuelX L j sccs0 scc inl).inl b = some nm →
-      SndD (tabX sccFuelX L j sccs0 scc inl).code 3 nm := by
+  have hsnd : ∀ nm, (tabX sccFuelX L j sccs0.sccs scc inl).inl b = some nm →
+      SndD (tabX sccFuelX L j sccs0.sccs scc inl).code 3 nm := by
     intro nm hnm
     obtain ⟨e, he⟩ := creach_code hin hx hfc
-    exact sndD_member (QRet.tabOK_tabX hB sccFuelX sccs0 scc inl)
+    exact sndD_member (QRet.tabOK_tabX hB sccFuelX sccs0.sccs scc inl)
       (membersX hB hcov hin hS hscc hinl (b := x) (by rw [he]; rfl)) hb2 hnm
-  have hkids : Drv.kids (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc x).1 b =
+  have hkids : Drv.kids (tabX sccFuelX L j sccs0.sccs scc inl) (ordX sccFuelX L j sccs0.sccs scc x).1 b =
       tapKeys (getJuB (kidsJ L sc) b) := by
     rw [hS1]
-    exact kids_kidsTap L _ (tabX_calls sccFuelX L j sccs0 scc inl) sc b (hS1 ▸ hb)
-  refine isx_step_run hVU hVs hb hb2 hsw hI hPc1 hJc (L := L)
-    (flag (Drv.alone (tabX sccFuelX L j sccs0 scc inl) (tapKeys sc))) Gen.CompileScc.formula3
-    (FinMap.setNoun sc) (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L)))
-    (Frame.cacheNoun c.1) (kidsJ L sc) hkids rfl ?_ hsnd (inlinedText_drv L j pend _ b)
+    exact kids_kidsTap L _ (tabX_calls sccFuelX L j sccs0.sccs scc inl) sc b (hS1 ▸ hb)
+  refine isx_step_run hVU hVs hb hb2 hsw hI hPc1 hJc hRT (L := L)
+    (flag (Drv.alone (tabX sccFuelX L j sccs0.sccs scc inl) (tapKeys sc))) Gen.CompileScc.formula3
+    (FinMap.setNoun sc) (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C (callsNoun L) (FinMap.toNoun Frame.heldNoun j.held))))
+    (Frame.cacheNoun cR.1) (kidsJ L sc) (heldRead_long _ _ _ j.held b) hkids rfl ?_ hsnd (inlinedText_drv L j pend _ b)
     (fun mN topF => hRS b mN topF y.2.1 top y.2.2 V)
-    (fun mN topF hMl htop k st1 cc nd hPM hnd =>
-      leafS_drv (RunSpec.Drv.tabX_hot sccFuelX L j sccs0 scc inl) hS1 hJc hleafX
-        ((ordX sccFuelX L j sccs0 scc x).2 ++ [b]) b y.2.1 top y.2.2 c1 mN topF hMl htop k st1 cc nd hPM hnd)
+    (fun mN topF hMl htop k st1 cc nd hPM mi hnd =>
+      leafS_drv (RunSpec.Drv.tabX_hot sccFuelX L j sccs0.sccs scc inl) hS1 hJc hleafX
+        ((ordX sccFuelX L j sccs0.sccs scc x).2 ++ [b]) b y.2.1 top y.2.2 c1 mN topF hMl htop k st1 cc nd mi hPM hnd)
   intro nm hnm I hI'
   obtain ⟨J, h1, h2, -⟩ := inlinedX_closing hcov hin hS hscc hinl hkey c1.1 c1.2 hcb hnm I hI'
   exact ⟨J, h1, h2⟩

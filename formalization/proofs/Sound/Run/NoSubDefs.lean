@@ -144,9 +144,37 @@ theorem ok_copyLazyLS : Ok.ok (@Comp.copyLazyLS S _ Map _) := by ns_def Comp.cop
 
 theorem ok_copyLS : Ok.ok (@Comp.copyLS S _ Map _) := by ns_def Comp.copyLS
 
-theorem ok_keyBlockS : Ok.ok (@Comp.keyBlockS S _ Map _) := by ns_def Comp.keyBlockS
+/-! ## Products in parts (`proofs/Model/Ska/CompRets.lean`) -/
 
-theorem ok_callLS : Ok.ok (@Comp.callLS S _ Map _) := by ns_def Comp.callLS
+theorem ok_retsNeed : Ok.ok (@Comp.retsNeed Map) := by ns_rec Comp.retsNeed
+
+theorem ok_regsN : Ok.ok (@Comp.regsN Map) := by ns_rec Comp.regsN
+
+theorem ok_retsRegs : Ok.ok (@Comp.retsRegs Map) := by ns_def Comp.retsRegs
+
+/-- The ops of `rtls` are `%rtl`. -/
+theorem ok_rtlsFrom (i : Nat) (l : List Nat) : Ok.ok (Comp.rtlsFrom i l) := by
+  induction l generalizing i with
+  | nil => intro x hx; cases hx
+  | cons r rs ih =>
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | h
+    · exact rfl
+    · exact ih _ x h
+
+theorem ok_rtls (l : List Nat) : Ok.ok (Comp.rtls l) := ok_rtlsFrom 1 l
+
+theorem ok_doneNext : Ok.ok (@Comp.doneNext S _ Map _) := by ns_def Comp.doneNext
+
+theorem ok_simpleNextM : Ok.ok (@Comp.simpleNextM S _ Map _) := by ns_def Comp.simpleNextM
+
+theorem ok_lest : Ok.ok (@Comp.lest Map) := by ns_def Comp.lest
+
+theorem ok_wholeOf : Ok.ok (@Comp.wholeOf Map) := by ns_rec Comp.wholeOf
+
+theorem ok_conv : Ok.ok (@Comp.conv Map) := by ns_rec Comp.conv
+
+theorem ok_keyBlockS : Ok.ok (@Comp.keyBlockS S _ Map _) := by ns_def Comp.keyBlockS
 
 theorem ok_crashNeed : Ok.ok (@Comp.crashNeed Map _) := by ns_def Comp.crashNeed
 
@@ -311,6 +339,26 @@ theorem ok_splitEntS : Ok.ok (@Comp.splitEntS S _ Map _) := by ns_def Comp.split
 theorem ok_splitLoopS : Ok.ok (@Comp.splitLoopS S _ Map _) := by ns_def Comp.splitLoopS
 
 theorem ok_splitLS : Ok.ok (@Comp.splitLS S _ Map _) := by ns_def Comp.splitLS
+
+theorem ok_spread : Ok.ok (@Comp.spread S _ Map _) := by ns_rec Comp.spread
+
+theorem ok_spreadS : Ok.ok (@Comp.spreadS S _ Map _) := by ns_rec Comp.spreadS
+
+/-- The walk of the text; the call op is the argument at a register, the ops behind it are `rtls`. -/
+theorem ok_recvBlock : Ok.ok (@Comp.recvBlock S _ Map _) := by
+  intro mine _ ret _ op hop goal _
+  unfold Comp.recvBlock
+  ns_run
+  exact ⟨hop _ trivial, ok_rtls _⟩
+
+/-- The walk of the text; the call op is the argument at a register, the ops behind it are `rtls`. -/
+theorem ok_recvBlockS : Ok.ok (@Comp.recvBlockS S _ Map _) := by
+  intro mine _ ret _ op hop goal _
+  unfold Comp.recvBlockS
+  ns_run
+  exact ⟨hop _ trivial, ok_rtls _⟩
+
+theorem ok_callLS : Ok.ok (@Comp.callLS S _ Map _) := by ns_def Comp.callLS
 
 
 end Formalization.SkaModel.NS

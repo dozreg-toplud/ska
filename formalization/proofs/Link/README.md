@@ -57,9 +57,11 @@ works. The saved analysis is the file `pill/skadump.jam`.
    largest table of generated proofs.
 8. **Written by hand.** A call of `+callee-compiled` in the middle of `+run` can start the compilation of
    another SCC, so the link of `+compile-scc` follows the Lean function's own induction over the SCCs and
-   uses the link of the gate of `+run` at each member. The gate of `+poke` is walked by hand down to what it
-   calls. The arms `+eval-top`, `+eval-pole` and `+eval-mook` are outside the saved analysis, which starts at
-   `+poke`, and their links are by hand, as are those of `+mink`, `+mook`, `+mock` and `+cue`.
+   uses the link of the gate of `+run` at each member. `+rets-scc` goes into the SCCs of the callees in the
+   same way, and its link is an induction on the depth of that descent. The gate of `+poke` is walked by
+   hand down to what it calls. The arms `+eval-top`, `+eval-pole` and `+eval-mook` are outside the saved
+   analysis, which starts at `+poke`, and their links are by hand, as are those of `+mink`, `+mook`, `+mock`
+   and `+cue`.
 9. **Sets and maps.** Where the Hoon keeps a set and the Lean function that `proofs/Sound` reasons about
    keeps a list, the link needs a function with the Hoon's data structure. `Restated/` defines one for each
    such arm and proves it equal to the other.
@@ -77,11 +79,13 @@ works. The saved analysis is the file `pill/skadump.jam`.
 | the Lean type of each mold | `Molds/` |
 | arms of hoon.hoon | `Hoon/` (the pill's Nock against Lean functions: lists, `+by`, `+in`, `+ju`, `+mink`, `+cue`), `Library/` (the same as links) |
 | `+ska-poke` | `Analysis/`, `SccOf/` |
+| what a caller holds (`+heft-sites`, `+held-graph`, the write of `held.long-ska`) | `Analysis/HeftSites.lean`, `Analysis/HeldGraphLink.lean`, `Analysis/AnaRestHelds.lean`, and the table `proofs/generated/Link/Held/` |
 | the arms under `+run` | `Run/`, `RunShape/`, and the generated tables |
 | `+compiled-mono`, `+compiled-nary`, `+compile-scc`, `+compile-unary` | `Compile/`, `Mono/` |
+| `+rets-scc` and `+form-of` | `Compile/RetsSccLinkProved.lean` (the link), `Compile/RetsSccRun.lean`, `Compile/Forms.lean`, and the table `proofs/generated/Link/Forms/` |
 | `+optimize` | `Optimizer/` |
 | the gate of `+poke` | `Poke/GateNock.lean`, `Poke/GateLink.lean` |
-| the compiler's core read as a state, the link of `+poke` | `State/` |
+| the compiler's core read as a state, the link of `+poke` | `State/` (`State/RetsReader.lean` reads `rets.cache` off the core) |
 | the interpreter | `Interpreter/` |
 | point 9 | `Restated/` |
 | the link scripts and their documents | `proofs/generated/tools/linkgen/` |

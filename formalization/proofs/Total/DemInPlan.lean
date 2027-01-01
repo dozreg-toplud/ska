@@ -189,7 +189,7 @@ theorem dem_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Be
         · rw [hXn a ha] at h; cases h
         · exact absurd ha (ask_apart hS hC.rank hk hkk hak)
     have hXs' : ∀ a ∈ (S x).1, Drv.get cn.sure a = Option.none := fun a ha => by
-      rw [hkL.2 a (Or.inr ha)]; exact hXs a ha
+      rw [hkL.2.1 a (Or.inr ha)]; exact hXs a ha
     have hnot : ((S x).1.all fun b => (Drv.get cn.nary b).isSome) = false := by
       rw [all_none hXn hXn']; exact hmiss
     have hUx : (Drv.get U.nary x).isSome = true := hC.cov x hx x (hS.self x)
@@ -215,7 +215,8 @@ theorem dem_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Be
             obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp (h3 a ha)
             rw [hkL.1 a s hs0]; rfl,
           hXn', hXs', g1, hc, hin, hask⟩
-      refine ⟨⟨fun a s ha => ?_, fun a ha => ?_⟩, fun a => ?_, fun a ha => ?_, fun a ha => ?_, fun a ha => ?_⟩
+      refine ⟨⟨fun a s ha => ?_, fun a ha => ?_, g1.2.2.trans (Drv.compileScc_rets hc).symm⟩, fun a => ?_,
+        fun a ha => ?_, fun a ha => ?_, fun a ha => ?_⟩
       · have ha' : Drv.get (fin ++ cn.nary) a = some s := by rw [← f1]; exact ha
         rw [get_append] at ha'
         cases hf : Drv.get fin a with
@@ -237,7 +238,7 @@ theorem dem_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Be
             | none =>
               rw [hf] at ha'
               show Drv.get U.sure a = Drv.get c'.sure a
-              rw [hout a hax]; exact g1.2 a (Or.inl ha')
+              rw [hout a hax]; exact g1.2.1 a (Or.inl ha')
         · cases ha
       · by_cases hax : a ∈ (S x).1
         · exact Or.inr (hall.1 a hax)
@@ -299,11 +300,11 @@ theorem demL_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : B
     have hka : k ∈ asksOf T (S x) := hin k List.mem_cons_self
     have hapart : ∀ a, Under T S k a → a ∉ (S x).1 := fun a ⟨k', hkk, hak⟩ => ask_apart hS hC.rank hka hkk hak
     have d1 : CacheLe [] d U := by
-      refine ⟨fun a s ha => h1.1 a s (by rw [← hs.1 a]; exact ha), fun a ha => ?_⟩
+      refine ⟨fun a s ha => h1.1 a s (by rw [← hs.1 a]; exact ha), fun a ha => ?_, h1.2.2.trans hs.2.2.symm⟩
       rcases ha with ha | ha
       · have hc : (Drv.get c.nary a).isSome = true := by rw [← hs.1 a]; exact ha
         have hax : a ∉ (S x).1 := fun hax => by rw [hXn a hax] at hc; cases hc
-        rw [hs.2 a hax]; exact h1.2 a (Or.inl hc)
+        rw [hs.2.1 a hax]; exact h1.2.1 a (Or.inl hc)
       · cases ha
     have d2 : WholeS S d := h2.same hs.1
     have d3 : ∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get d.nary a).isSome = true := fun a ha => by
@@ -312,7 +313,7 @@ theorem demL_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : B
       intro a ha
       by_cases hax : a ∈ (S x).1
       · exact Or.inr (fun hu => hapart a hu hax)
-      · rw [hs.2 a hax] at ha
+      · rw [hs.2.1 a hax] at ha
         rcases h4 a ha with h | h
         · exact Or.inl (by rw [hs.1 a]; exact h)
         · exact Or.inr (fun ⟨k', hkk, hak⟩ => h ⟨k', AskReach.step hka hkk, hak⟩)
@@ -327,10 +328,10 @@ theorem demL_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : B
         · rw [hs.1 a, hXn a ha] at h; cases h
         · exact absurd ha (hapart a h)
     have c1le : CacheLe [] c1 U := by
-      refine ⟨fun a s ha => e1.1 a s (by rw [← hs'.1 a]; exact ha), fun a ha => ?_⟩
+      refine ⟨fun a s ha => e1.1 a s (by rw [← hs'.1 a]; exact ha), fun a ha => ?_, e1.2.2.trans hs'.2.2.symm⟩
       rcases ha with ha | ha
       · have hax : a ∉ (S x).1 := fun hax => by rw [hXn1 a hax] at ha; cases ha
-        rw [hs'.2 a hax]; exact e1.2 a (Or.inl (by rw [← hs'.1 a]; exact ha))
+        rw [hs'.2.1 a hax]; exact e1.2.1 a (Or.inl (by rw [← hs'.1 a]; exact ha))
       · cases ha
     have c1w : WholeS S c1 := hwd'.same hs'.1
     have up : ∀ a, (Drv.get c.nary a).isSome = true → (Drv.get c1.nary a).isSome = true := fun a h => by
@@ -341,9 +342,9 @@ theorem demL_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : B
       by_cases hax : a ∈ (S x).1
       · rw [hsure a hax] at ha
         exact (h4 a ha).imp (up a) id
-      · rw [hs'.2 a hax] at ha
+      · rw [hs'.2.1 a hax] at ha
         rcases e4 a with h | h
-        · rw [h, hs.2 a hax] at ha
+        · rw [h, hs.2.1 a hax] at ha
           exact (h4 a ha).imp (up a) id
         · exact Or.inl (by rw [hs'.1 a]; exact h)
     obtain ⟨g1, g4, g5, g6, g7⟩ := keyL hXn1 c1le c1w (fun a ha => up a (h3 a ha)) c14
@@ -356,7 +357,7 @@ theorem demL_in_plan {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : B
       · by_cases hax : a ∈ (S x).1
         · exact Or.inl (h.trans (hsure a hax))
         · rcases e4 a with h' | h'
-          · exact Or.inl (h.trans ((hs'.2 a hax).trans (h'.trans (hs.2 a hax))))
+          · exact Or.inl (h.trans ((hs'.2.1 a hax).trans (h'.trans (hs.2.1 a hax))))
           · obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp h'
             exact Or.inr (by rw [hkL.1 a s (by rw [hs'.1 a]; exact hs0)]; rfl)
       · exact Or.inr h

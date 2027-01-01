@@ -19,8 +19,15 @@ are, as for `+kerf` (`KerfOps.lean`, `KerfShape.lean`, whose `dsts`, `RdP`, `add
   `re-gen`; `F` are new registers;
 * **definitions**: the registers that `K` defines and the registers of the needs of `Q` are, counted, the
   registers of the target need and `F` (a permutation: every register of the target once);
-* **reads** (`RdP`): an op of `K` reads a register of the need it is met from (`ned-final`), the register of
-  `.up`, or a destination of an earlier op of `K`; the source of a request of `Q` is such a register.
+* **reads** (`RdP`): an op of `K` reads a register of the need it is met from, the register of `.up`, or a
+  destination of an earlier op of `K`; the source of a request of `Q` is such a register.
+
+`+coerce-sure` first conses, by `+whole-pre`, the nouns that the target wants whole and the need it is met from
+has in parts alone; the loop is met from the need with the consed registers.  The conses go, by `+add-ops`, in
+front of the block of the entry right behind its loop; for the sure need in front of its block LAST, after all
+entries, and every entry is met from the need with those registers; for an entry at a soft label in front of the
+HEAD block of its call, while its moves stay in front of the bond.  So an op of a front may read a register that
+is consed in front of ANOTHER block.
 
 Proved here:
 
@@ -28,10 +35,16 @@ Proved here:
   returns and of its fills are, counted, the registers of the need it is given.
 * `SureSh` with `SureSh.refl`, `SureSh.trans`, the steps `sureSh_addOps`, `sureSh_ask`, `sureSh_kern`.
 * **`sureNoneS_sh`**, **`sureLoopS_sh`**: the loop `sure-loop` of `+coerce-sure`, every case.
-
-Left for (b) (see the RESUME block of the track): `+coerce-sure` itself (`coerceLazyS`: `laxOpen_sh`,
-`sureRequireLook_sh`, `sureLoopS_sh` in one statement), then the fold over the entries (`walkEntsS`,
-`coerceLazyLS`) with a walk structure like `WSh` of `KerfShape.lean`.
+* `wholeNeed_sh`, `wholePre_sh` (`KonSh`): the conses define new registers, each once, and read registers of the
+  need or earlier consed ones.
+* **`coerceLazyS_sh`**: `+coerce-sure`, with the three ends of its conses (`KonEnd`).
+* **`FoldSh ned W m s0 s St`**: the walk as a list of steps (`CoStep`; the conses of a call are a step of their
+  own, `kon = true`), with `FoldSh.pushL` (steps more), `one`, `pair`, `close`, `ent`.
+* **`coerceLazyLS_sh`**: `+coerce-lazy`; **`FoldSh.rdP`**, **`FoldSh.srcQ`**: an op in front of block `k` reads a
+  register of `ned-final`, an earlier destination of the front, a destination of the front of the block of the
+  sure need (when `k` is another block), or, when `k` is the bond of a call, a destination of the front of the
+  head of that call (`BondRd`); the source of a request likewise.  That the front of the other block is run
+  before the read is a fact of the graph (`CoView.lean`, `CoDec.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -516,6 +529,230 @@ theorem sureLoopS_sh {o blk : Nat} {sof : Option SoftPart} (hb : sof = Option.no
           rw [count_cons']
           rfl
 
+/-! ## `+whole-need`, `+whole-pre` -/
+
+theorem reads_con {a b w x : Nat} (h : x ∈ aliasReads (Pole.con a b w)) : x = a ∨ x = b := by
+  have h' : x ∈ ([a, b, w] : List Nat).erase w := h
+  by_cases e1 : a = w
+  · subst e1
+    have e : ([a, b, a] : List Nat).erase a = [b, a] := by simp
+    rw [e] at h'
+    rcases List.mem_cons.1 h' with c | c
+    · exact Or.inr c
+    · exact Or.inl (List.mem_singleton.1 c)
+  · by_cases e2 : b = w
+    · subst e2
+      have e : ([a, b, b] : List Nat).erase b = [a, b] := by simp [e1]
+      rw [e] at h'
+      rcases List.mem_cons.1 h' with c | c
+      · exact Or.inl c
+      · exact Or.inr (List.mem_singleton.1 c)
+    · have e : ([a, b, w] : List Nat).erase w = [a, b] := by simp [e1, e2]
+      rw [e] at h'
+      rcases List.mem_cons.1 h' with c | c
+      · exact Or.inl c
+      · exact Or.inr (List.mem_singleton.1 c)
+
+theorem needTop_mem {n : Need} {r : Nat} (h : needTop n = some r) : r ∈ flattenNeed n := by
+  cases n with
+  | none => cases h
+  | this r0 =>
+    have e : some r0 = some r := h
+    cases e
+    exact List.mem_cons_self
+  | pair p q => cases h
+  | both r0 hh t =>
+    have e : some r0 = some r := h
+    cases e
+    exact List.mem_cons_self
+  | lax g r0 hh t => cases h
+
+/-- **What `+whole-need` and `+whole-pre` leave** of the need `nd`: only `re-gen` moves; the conses `ops` define
+new registers, each once; a register of the need produced (`bot`) is one of `nd` or a consed one; a cons reads a
+register of `nd` or an earlier consed one; with no cons the need is `nd`. -/
+def KonSh (nd bot : Need) (ops : List Pole) (g g' : Comp.Gen TM) : Prop :=
+  g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧ (dsts ops).Nodup ∧ (∀ x ∈ dsts ops, g.re ≤ x ∧ x < g'.re) ∧
+    (∀ x ∈ flattenNeed bot, x ∈ flattenNeed nd ∨ x ∈ dsts ops) ∧ RdP (· ∈ flattenNeed nd) ops ∧
+    (∀ op ∈ ops, ∃ a b w, op = Pole.con a b w) ∧ (ops = [] → bot = nd)
+
+theorem KonSh.refl (nd : Need) (g : Comp.Gen TM) : KonSh nd nd [] g g :=
+  ⟨rfl, Nat.le_refl _, List.nodup_nil, fun _ h => (nomatch h), fun x hx => Or.inl hx, trivial,
+    fun _ h => (nomatch h), fun _ => rfl⟩
+
+/-- The conses of the two parts of a cell, one behind the other. -/
+theorem KonSh.pair {p q hh t : Need} {C1 C2 : List Pole} {g g1 g2 : Comp.Gen TM} (h1 : KonSh p hh C1 g g1)
+    (h2 : KonSh q t C2 g1 g2) : KonSh (Need.pair p q) (Need.pair hh t) (C1 ++ C2) g g2 := by
+  obtain ⟨eg1, r1, n1, f1, m1, d1, c1, z1⟩ := h1
+  obtain ⟨eg2, r2, n2, f2, m2, d2, c2, z2⟩ := h2
+  refine ⟨by rw [eg2, eg1], Nat.le_trans r1 r2, ?_, fun x hx => ?_, fun x hx => ?_, ?_, fun op hop => ?_,
+    fun e => ?_⟩
+  · rw [dsts_append]
+    exact nodup_ranges (b := g1.re) n1 n2 (fun x hx => (f1 x hx).2) (fun y hy => (f2 y hy).1)
+  · rw [dsts_append] at hx
+    rcases List.mem_append.1 hx with c | c
+    · exact ⟨(f1 x c).1, Nat.lt_of_lt_of_le (f1 x c).2 r2⟩
+    · exact ⟨Nat.le_trans r1 (f2 x c).1, (f2 x c).2⟩
+  · have hx' : x ∈ flattenNeed hh ++ flattenNeed t := hx
+    rw [dsts_append]
+    rcases List.mem_append.1 hx' with c | c
+    · rcases m1 x c with d | d
+      · exact Or.inl (List.mem_append_left _ d)
+      · exact Or.inr (List.mem_append_left _ d)
+    · rcases m2 x c with d | d
+      · exact Or.inl (List.mem_append_right _ d)
+      · exact Or.inr (List.mem_append_right _ d)
+  · exact RdP.append (d1.mono fun x hx => List.mem_append_left _ hx)
+      (d2.mono fun x hx => Or.inr (List.mem_append_right _ hx))
+  · rcases List.mem_append.1 hop with c | c
+    · exact c1 op c
+    · exact c2 op c
+  · obtain ⟨e1, e2⟩ := List.append_eq_nil_iff.1 e
+    rw [z1 e1, z2 e2]
+
+/-- **`+whole-need`.** -/
+theorem wholeNeed_sh : ∀ (nd : Need) (g g' : Comp.Gen TM) (bot : Need) (ops : List Pole),
+    wholeNeed nd g = some ((bot, ops), g') → KonSh nd bot ops g g' := by
+  intro nd
+  induction nd with
+  | none => intro g g' bot ops h; cases h
+  | lax gg r hh t _ _ => intro g g' bot ops h; cases h
+  | this r =>
+    intro g g' bot ops h
+    have h' : some ((Need.this r, ([] : List Pole)), g) = some ((bot, ops), g') := h
+    cases h'
+    exact KonSh.refl _ _
+  | both r hh t _ _ =>
+    intro g g' bot ops h
+    have h' : some ((Need.both r hh t, ([] : List Pole)), g) = some ((bot, ops), g') := h
+    cases h'
+    exact KonSh.refl _ _
+  | pair p q ihp ihq =>
+    intro g g' bot ops h
+    unfold wholeNeed at h
+    obtain ⟨x1, g1, e1, h⟩ := bindC_some h
+    obtain ⟨h1, a⟩ := x1
+    obtain ⟨x2, g2, e2, h⟩ := bindC_some h
+    obtain ⟨t1, b⟩ := x2
+    obtain ⟨w, g3, e3, h⟩ := bindC_some h
+    have e3' : some (g2.re, { g2 with re := g2.re + 1 }) = some (w, g3) := e3
+    cases e3'
+    obtain ⟨eg1, r1, n1, f1, m1, d1, c1, -⟩ := ihp _ _ _ _ e1
+    obtain ⟨eg2, r2, n2, f2, m2, d2, c2, -⟩ := ihq _ _ _ _ e2
+    cases hh : needTop h1 with
+    | none => simp [hh, crashM] at h
+    | some rh =>
+      cases ht : needTop t1 with
+      | none => simp [hh, ht, crashM] at h
+      | some rt =>
+        simp only [hh, ht] at h
+        have h' : some ((Need.both g2.re h1 t1, a ++ b ++ [Pole.con rh rt g2.re]),
+            ({ g2 with re := g2.re + 1 } : Comp.Gen TM)) = some ((bot, ops), g') := h
+        cases h'
+        have hd : dsts (a ++ b ++ [Pole.con rh rt g2.re]) = (dsts a ++ dsts b) ++ [g2.re] := by
+          rw [dsts_append, dsts_append, dsts_cons_some (d := g2.re) rfl, dsts_nil]
+        have hrh : rh ∈ flattenNeed p ∨ rh ∈ dsts a := m1 rh (needTop_mem hh)
+        have hrt : rt ∈ flattenNeed q ∨ rt ∈ dsts b := m2 rt (needTop_mem ht)
+        refine ⟨by rw [eg2, eg1], ?_, ?_, fun x hx => ?_, fun x hx => ?_, ?_, fun op hop => ?_, fun e => ?_⟩
+        · show g.re ≤ g2.re + 1
+          omega
+        · rw [hd]
+          refine nodup_ranges (b := g2.re) ?_ (List.nodup_cons.2 ⟨List.not_mem_nil, List.nodup_nil⟩) (fun x hx => ?_) (fun y hy => ?_)
+          · exact nodup_ranges (b := g1.re) n1 n2 (fun x hx => (f1 x hx).2) (fun y hy => (f2 y hy).1)
+          · rcases List.mem_append.1 hx with c | c
+            · exact Nat.lt_of_lt_of_le (f1 x c).2 r2
+            · exact (f2 x c).2
+          · rw [List.mem_singleton.1 hy]
+            exact Nat.le_refl _
+        · rw [hd] at hx
+          show g.re ≤ x ∧ x < g2.re + 1
+          rcases List.mem_append.1 hx with c | c
+          · rcases List.mem_append.1 c with c | c
+            · have := f1 x c
+              omega
+            · have := f2 x c
+              omega
+          · rw [List.mem_singleton.1 c]
+            omega
+        · have hx' : x ∈ g2.re :: (flattenNeed h1 ++ flattenNeed t1) := hx
+          rw [hd]
+          rcases List.mem_cons.1 hx' with c | c
+          · exact Or.inr (List.mem_append_right _ (by rw [c]; exact List.mem_singleton_self _))
+          · rcases List.mem_append.1 c with c | c
+            · rcases m1 x c with d | d
+              · exact Or.inl (List.mem_append_left _ d)
+              · exact Or.inr (List.mem_append_left _ (List.mem_append_left _ d))
+            · rcases m2 x c with d | d
+              · exact Or.inl (List.mem_append_right _ d)
+              · exact Or.inr (List.mem_append_left _ (List.mem_append_right _ d))
+        · refine RdP.append (RdP.append (d1.mono fun x hx => List.mem_append_left _ hx)
+            (d2.mono fun x hx => Or.inr (List.mem_append_right _ hx))) ⟨fun x hx => ?_, trivial⟩
+          rw [dsts_append]
+          rcases reads_con hx with c | c
+          · rw [c]
+            rcases hrh with d | d
+            · exact Or.inr (List.mem_append_left _ d)
+            · exact Or.inl (List.mem_append_left _ d)
+          · rw [c]
+            rcases hrt with d | d
+            · exact Or.inr (List.mem_append_right _ d)
+            · exact Or.inl (List.mem_append_right _ d)
+        · rcases List.mem_append.1 hop with c | c
+          · rcases List.mem_append.1 c with c | c
+            · exact c1 op c
+            · exact c2 op c
+          · exact ⟨rh, rt, g2.re, List.mem_singleton.1 c⟩
+        · exact absurd e (by simp)
+
+/-- **`+whole-pre`**: the conses it puts behind `kon`. -/
+theorem wholePre_sh : ∀ (nd tar : Need) (kon : List Pole) (g g' : Comp.Gen TM) (bot : Need) (kon' : List Pole),
+    wholePre nd tar kon g = some ((bot, kon'), g') → ∃ C, kon' = kon ++ C ∧ KonSh nd bot C g g' := by
+  have stay : ∀ (nd : Need) (kon : List Pole) (g g' : Comp.Gen TM) (bot : Need) (kon' : List Pole),
+      (pure (nd, kon) : CM TM (Need × List Pole)) g = some ((bot, kon'), g') →
+      ∃ C, kon' = kon ++ C ∧ KonSh nd bot C g g' := by
+    intro nd kon g g' bot kon' h
+    have h' : some ((nd, kon), g) = some ((bot, kon'), g') := h
+    cases h'
+    exact ⟨[], (List.append_nil _).symm, KonSh.refl _ _⟩
+  intro nd
+  induction nd with
+  | none => intro tar kon g g' bot kon' h; exact stay _ _ _ _ _ _ (by simpa only [wholePre] using h)
+  | this r => intro tar kon g g' bot kon' h; exact stay _ _ _ _ _ _ (by simpa only [wholePre] using h)
+  | both r hh t _ _ => intro tar kon g g' bot kon' h; exact stay _ _ _ _ _ _ (by simpa only [wholePre] using h)
+  | lax gg r hh t _ _ => intro tar kon g g' bot kon' h; exact stay _ _ _ _ _ _ (by simpa only [wholePre] using h)
+  | pair p q ihp ihq =>
+    intro tar kon g g' bot kon' h
+    have two : ∀ (tp tq : Need), (do
+          let (hh, kon1) ← wholePre p tp kon
+          let (t, kon2) ← wholePre q tq kon1
+          pure (Need.pair hh t, kon2) : CM TM (Need × List Pole)) g = some ((bot, kon'), g') →
+        ∃ C, kon' = kon ++ C ∧ KonSh (Need.pair p q) bot C g g' := by
+      intro tp tq h
+      obtain ⟨x1, g1, e1, h⟩ := bindC_some h
+      obtain ⟨hh, k1⟩ := x1
+      obtain ⟨x2, g2, e2, h⟩ := bindC_some h
+      obtain ⟨t, k2⟩ := x2
+      have h' : some ((Need.pair hh t, k2), g2) = some ((bot, kon'), g') := h
+      cases h'
+      obtain ⟨C1, rfl, K1⟩ := ihp _ _ _ _ _ _ e1
+      obtain ⟨C2, rfl, K2⟩ := ihq _ _ _ _ _ _ e2
+      exact ⟨C1 ++ C2, List.append_assoc _ _ _, K1.pair K2⟩
+    have whole : (do
+          let (b0, ops) ← wholeNeed (Need.pair p q)
+          pure (b0, kon ++ ops) : CM TM (Need × List Pole)) g = some ((bot, kon'), g') →
+        ∃ C, kon' = kon ++ C ∧ KonSh (Need.pair p q) bot C g g' := by
+      intro h
+      obtain ⟨x1, g1, e1, h⟩ := bindC_some h
+      obtain ⟨b0, ops⟩ := x1
+      have h' : some ((b0, kon ++ ops), g1) = some ((bot, kon'), g') := h
+      cases h'
+      exact ⟨ops, rfl, wholeNeed_sh _ _ _ _ _ e1⟩
+    cases tar with
+    | none => exact stay _ _ _ _ _ _ (by simpa only [wholePre] using h)
+    | this d => exact whole (by simpa only [wholePre] using h)
+    | both d th tt => exact whole (by simpa only [wholePre] using h)
+    | pair tp tq => exact two tp tq (by simpa only [wholePre] using h)
+    | lax gg d th tt => exact two th tt (by simpa only [wholePre] using h)
+
 /-! ## `+coerce-sure` -/
 
 /-- Only `re-gen` moves, with new registers. -/
@@ -531,6 +768,50 @@ theorem sureSh_re (blk : Nat) (sof : Option SoftPart) {s : GenSf TM} {g2 : Comp.
   · show g2.drop = _
     rw [eg]
 
+/-- The new registers in another order. -/
+theorem SureSh.perm {blk : Nat} {sof : Option SoftPart} {s s' : GenSf TM} {K : List Pole}
+    {Q : List (Nat × Need × Nat × Nat)} {F F' : List Nat} (S : SureSh blk sof s s' K Q F) (hp : F.Perm F') :
+    SureSh blk sof s s' K Q F' :=
+  ⟨S.blocks, S.soft, S.noq, S.sofp, S.cond, S.drop, S.re, hp.nodup_iff.1 S.nd,
+    fun x hx => S.fresh x (hp.mem_iff.2 hx)⟩
+
+/-- The blocks behind an emission, with the test turned. -/
+theorem SureSh.blocksL {blk : Nat} {sof : Option SoftPart} {s s' : GenSf TM} {K : List Pole}
+    {Q : List (Nat × Need × Nat × Nat)} {F : List Nat} (S : SureSh blk sof s s' K Q F) (k : Nat) :
+    HoonMap.get s'.g.blocks k = (HoonMap.get s.g.blocks k).map (addB (if blk = k then K else [])) := by
+  rw [S.blocks k]
+  by_cases hk : k = blk
+  · rw [ite_eq_left hk, ite_eq_left hk.symm]
+  · rw [ite_eq_right hk, ite_eq_right (fun e => hk e.symm), map_addB_nil]
+
+/-- The calls behind an emission. -/
+theorem SureSh.softL {blk : Nat} {sof : Option SoftPart} {s s' : GenSf TM} {K : List Pole}
+    {Q : List (Nat × Need × Nat × Nat)} {F : List Nat} (S : SureSh blk sof s s' K Q F) (k : Nat) :
+    HoonMap.get s'.soft k = (HoonMap.get s.soft k).map (addQ (if sof.map (·.o) = some k then Q else [])) := by
+  rw [S.soft k]
+  by_cases hk : sof.map (·.o) = some k
+  · rw [ite_eq_left hk, ite_eq_left hk]
+  · rw [ite_eq_right hk, ite_eq_right hk, map_addQ_nil]
+
+/-- `+add-ops` at a block: the block is there. -/
+theorem addOps_blk {blk : Nat} {ops : List Pole} {s s' : GenSf TM} {u : Unit}
+    (h : liftS (addOps blk ops) s = some (u, s')) (hd : s.g.drop = false) :
+    (HoonMap.get s.g.blocks blk).isSome = true := by
+  obtain ⟨g', hg, rfl⟩ := coLift h
+  obtain ⟨b, hb, -⟩ := addOps_sh hg hd
+  rw [hb]
+  rfl
+
+/-- The head of a call does not move with its requests. -/
+theorem addQ_head {x : Option SoftCall} {q : List (Nat × Need × Nat × Nat)} {c : SoftCall}
+    (h : x.map (addQ q) = some c) : ∃ c0, x = some c0 ∧ c.head = c0.head := by
+  cases x with
+  | none => cases h
+  | some c0 =>
+    have e : some (addQ q c0) = some c := h
+    cases e
+    exact ⟨c0, rfl, rfl⟩
+
 /-- The block that `+coerce-sure` puts its ops in front of: the block of the need, or the bond of the call at a
 soft label. -/
 def coBlk (sof : Option SoftPart) (o : Nat) : Nat :=
@@ -538,16 +819,32 @@ def coBlk (sof : Option SoftPart) (o : Nat) : Nat :=
   | Option.none => o
   | some p => p.o
 
-/-- **`+coerce-sure`** (`coerceLazyS`), the need `sur` at the label `o` met from the registers of `ned`: the ops
-`K` in front of the block (of the need, or of the bond at a soft label) and the requests `Q` define, counted,
-the registers of the need of the entry and new ones; an op reads a register of `ned` or a destination of an
-earlier op of `K`; the source of a request is a register of `ned`. -/
-theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM} {u : Unit}
-    (h : coerceLazyS ned o sur less s = some (u, s')) (hd : s.g.drop = false) :
-    ∃ K Q F, SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s' K Q F ∧
+/-- **Where the conses `C` of `+whole-pre` go** (`coerceKon`), from the state `s1` behind `sure-loop`: with no cons
+nothing moves and the need is the one given; at a block the conses and the need with the consed registers are
+handed back, for `+coerce-lazy` to place; at a soft label the conses go in front of the head block of the call and
+the need is the one given. -/
+def KonEnd (sof : Option SoftPart) (ned ned' : Need) (kon' C : List Pole) (s1 s' : GenSf TM) : Prop :=
+  (C = [] ∧ s' = s1 ∧ ned' = ned ∧ kon' = []) ∨
+  (C ≠ [] ∧ sof = Option.none ∧ s' = s1 ∧ kon' = C ∧
+    ∀ x ∈ flattenNeed ned', x ∈ flattenNeed ned ∨ x ∈ dsts C) ∨
+  (C ≠ [] ∧ kon' = [] ∧ ned' = ned ∧ ∃ p c, sof = some p ∧ HoonMap.get s1.soft p.o = some c ∧
+    (HoonMap.get s1.g.blocks c.head).isSome = true ∧ SureSh c.head Option.none s1 s' C [] [])
+
+/-- **`+coerce-sure`** (`coerceLazyS`), the need `sur` at the label `o` met from the registers of `ned`.  The conses
+`C` of `+whole-pre` define new registers and read registers of `ned` or earlier consed ones.  The ops `K` in front
+of the block (of the need, or of the bond at a soft label) and the requests `Q` define, counted, the registers of
+the need of the entry and the new registers `F`; an op reads a register of `ned`, a consed one, or a destination of
+an earlier op of `K`; the source of a request is a register of `ned` or a consed one.  `s1` is the state behind
+the loop; where the conses go from there is `KonEnd`. -/
+theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM} {ned' : Need}
+    {kon' : List Pole} (h : coerceLazyS ned o sur less s = some ((ned', kon'), s')) (hd : s.g.drop = false) :
+    ∃ K Q F C s1, SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s1 K Q (F ++ dsts C) ∧
       (∀ a, List.count a (dsts K) + List.count a (reqRegs Q) =
         List.count a (flattenNeed sur.ned) + List.count a F) ∧
-      RdP (· ∈ flattenNeed ned) K ∧ ∀ q ∈ Q, q.1 ∈ flattenNeed ned := by
+      RdP (· ∈ flattenNeed ned) C ∧ (∀ op ∈ C, ∃ a b w, op = Pole.con a b w) ∧
+      RdP (fun x => x ∈ flattenNeed ned ∨ x ∈ dsts C) K ∧
+      (∀ q ∈ Q, q.1 ∈ flattenNeed ned ∨ q.1 ∈ dsts C) ∧
+      KonEnd (HoonMap.get s.sofp o) ned ned' kon' C s1 s' := by
   unfold coerceLazyS at h
   obtain ⟨sof, s0, e0, h⟩ := coBind h
   have e0' : some (HoonMap.get s.sofp o, s) = some (sof, s0) := e0
@@ -594,18 +891,33 @@ theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s
     · rw [ite_eq_right hcr] at h
       obtain ⟨u3, s3, e3, h⟩ := coBind h
       have S2 := sureSh_addOps (HoonMap.get s.sofp o) e3 hd2
+      have hd3 : s3.g.drop = false := S2.drop.trans hd2
+      obtain ⟨bk, s4, e4, h⟩ := coBind h
+      obtain ⟨bot, kon⟩ := bk
+      obtain ⟨g4, hg4, rfl⟩ := coLift e4
+      obtain ⟨C, eC, eg4, hre4, ndC, frC, mC, rdC, cC, zC⟩ := wholePre_sh _ _ _ _ _ _ _ hg4
+      rw [List.nil_append] at eC
+      subst eC
+      have Sw : SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s3 { s3 with g := g4 } [] []
+          (dsts kon) := sureSh_re _ _ eg4 hre4 ndC frC
+      have hd4 : g4.drop = false := by rw [eg4]; exact hd3
       have hb : HoonMap.get s.sofp o = Option.none → coBlk (HoonMap.get s.sofp o) o = o := fun e => by
         rw [e]
         rfl
-      obtain ⟨KS, Q, FS, S3, cS, rS, qS⟩ := sureLoopS_sh hb ned Option.none 1 tgt s3 s' u h
-        (S2.drop.trans hd2) (by rw [S2.sofp])
-      have S := (S1.trans S2).trans S3
+      obtain ⟨u5, s5, e5, h⟩ := coBind h
+      obtain ⟨KS, Q, FS, S3, cS, rS, qS⟩ := sureLoopS_sh hb bot Option.none 1 tgt _ s5 u5 e5 hd4
+        (by show HoonMap.get s3.sofp o = _; rw [S2.sofp])
+      have S := ((S1.trans S2).trans Sw).trans S3
       simp only [List.append_nil] at S
-      have gS : ∀ x, SureG ned Option.none x → x ∈ flattenNeed ned := by
+      have S' := S.perm (F' := (FL ++ FS) ++ dsts kon) (List.perm_iff_count.2 fun a => by
+        simp only [List.count_append]; omega)
+      have hd5 : s5.g.drop = false := S3.drop.trans hd4
+      have gS : ∀ x, SureG bot Option.none x → x ∈ flattenNeed ned ∨ x ∈ dsts kon := by
         rintro x (hx | ⟨u0, hu, -⟩)
-        · exact hx
+        · exact mC x hx
         · cases hu
-      refine ⟨KS ++ (pre ++ lop), Q, FL ++ FS, S, fun a => ?_, ?_, fun q hq => gS _ (qS q hq)⟩
+      refine ⟨KS ++ (pre ++ lop), Q, FL ++ FS, kon, s5, S', fun a => ?_, rdC, cC, ?_,
+        fun q hq => gS _ (qS q hq), ?_⟩
       · have a1 := cS a
         have a2 := pmL.count_eq a
         have a3 := hcp a
@@ -636,11 +948,46 @@ theorem coerceLazyS_sh {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s
             | cons a l => rw [hpl] at hcr; simp at hcr
           rw [hemp]
           exact RdP.append (rS.mono gS) trivial
+      · -- where the conses go
+        unfold coerceKon at h
+        obtain ⟨sg, s6, e6, h⟩ := coBind h
+        have e6' : some (s5, s5) = some (sg, s6) := e6
+        cases e6'
+        by_cases hk : kon = []
+        · subst hk
+          have h' : some ((ned, ([] : List Pole)), s5) = some ((ned', kon'), s') := h
+          cases h'
+          exact Or.inl ⟨rfl, rfl, rfl, rfl⟩
+        · have hne : (kon.isEmpty || s5.g.drop) = false := by
+            rw [hd5, Bool.or_false]
+            cases kon with
+            | nil => exact absurd rfl hk
+            | cons a l => rfl
+          rw [ite_eq_right (by rw [hne]; exact Bool.false_ne_true)] at h
+          cases hsf : HoonMap.get s.sofp o with
+          | none =>
+            rw [hsf] at h
+            have h' : some ((bot, kon), s5) = some ((ned', kon'), s') := h
+            cases h'
+            exact Or.inr (Or.inl ⟨hk, rfl, rfl, rfl, mC⟩)
+          | some p =>
+            rw [hsf] at h
+            obtain ⟨hh, s7, e7, h⟩ := coBind h
+            unfold softHead at e7
+            obtain ⟨c, hc, ec⟩ := Option.map_eq_some_iff.mp e7
+            cases ec
+            obtain ⟨u8, s8, e8, h⟩ := coBind h
+            have h' : some ((ned, ([] : List Pole)), s8) = some ((ned', kon'), s') := h
+            cases h'
+            exact Or.inr (Or.inr ⟨hk, rfl, rfl, p, c, rfl, hc, addOps_blk e8 hd5,
+              sureSh_addOps Option.none e8 hd5⟩)
 
 /-! ## The walk over the entries -/
 
-/-- One call of `+coerce-sure` as a record: the label `o` of the entry, what `sofp.gen` has at it, the registers
-`need` of the need of the entry, the ops `K`, the requests `Q`, the new registers `F`. -/
+/-- One step of the walk of `+coerce-lazy` as a record.  A call of `+coerce-sure` (`kon = false`): the label `o` of
+the entry, what `sofp.gen` has at it, the registers `need` of the need of the entry, the ops `K` of the loop, the
+requests `Q`, the new registers `F`.  The conses of a call (`kon = true`): the block `o` they are put in front of,
+no need, the conses `K`, no request, the consed registers `F`. -/
 structure CoStep where
   o : Nat
   sof : Option SoftPart
@@ -648,6 +995,7 @@ structure CoStep where
   K : List Pole
   Q : List (Nat × Need × Nat × Nat)
   F : List Nat
+  kon : Bool
 
 /-- The ops that the steps (the latest first) leave in front of block `k`. -/
 def coP (St : List CoStep) (k : Nat) : List Pole := St.flatMap fun e => if coBlk e.sof e.o = k then e.K else []
@@ -667,113 +1015,475 @@ theorem coP_cons (e : CoStep) (St : List CoStep) (k : Nat) :
 theorem coQ_cons (e : CoStep) (St : List CoStep) (k : Nat) :
     coQ (e :: St) k = (if e.sof.map (·.o) = some k then e.Q else []) ++ coQ St k := rfl
 
+theorem coP_append (L St : List CoStep) (k : Nat) : coP (L ++ St) k = coP L k ++ coP St k :=
+  List.flatMap_append ..
+
+theorem coQ_append (L St : List CoStep) (k : Nat) : coQ (L ++ St) k = coQ L k ++ coQ St k :=
+  List.flatMap_append ..
+
+theorem coF_append : ∀ (L St : List CoStep), coF (L ++ St) = coF St ++ coF L
+  | [], St => (List.append_nil _).symm
+  | e :: L, St => by
+    show coF (L ++ St) ++ e.F = coF St ++ (coF L ++ e.F)
+    rw [coF_append L St, List.append_assoc]
+
+theorem mem_coQ {L : List CoStep} {k : Nat} {q : Nat × Need × Nat × Nat} (h : q ∈ coQ L k) :
+    ∃ e ∈ L, e.sof.map (·.o) = some k ∧ q ∈ e.Q := by
+  obtain ⟨e, he, hq⟩ := List.mem_flatMap.mp h
+  by_cases hk : e.sof.map (·.o) = some k
+  · rw [ite_eq_left hk] at hq
+    exact ⟨e, he, hk, hq⟩
+  · rw [ite_eq_right hk] at hq
+    cases hq
+
+/-- **A register consed in front of the head of a call**: `k` is the bond of the call of a step at a soft label,
+and `x` is defined in front of the head block of that call. -/
+def BondRd (s0 : GenSf TM) (St : List CoStep) (k x : Nat) : Prop :=
+  ∃ e ∈ St, ∃ p c, e.sof = some p ∧ p.o = k ∧ HoonMap.get s0.soft k = some c ∧ x ∈ dsts (coP St c.head)
+
+theorem BondRd.mono {s0 : GenSf TM} {St : List CoStep} {k x : Nat} (L : List CoStep) (h : BondRd s0 St k x) :
+    BondRd s0 (L ++ St) k x := by
+  obtain ⟨e, he, p, c, h1, h2, h3, h4⟩ := h
+  exact ⟨e, List.mem_append_right _ he, p, c, h1, h2, h3, by
+    rw [coP_append, dsts_append]
+    exact List.mem_append_right _ h4⟩
+
+/-- What an op in front of block `k` may read beside an earlier destination of the front: a register of `ned`,
+a consed register that is not placed yet (`W`), a destination of the front of `m` when `k` is another block, a
+register consed in front of the head of the call whose bond `k` is. -/
+def CoBase (ned : Need) (W : List Nat) (m : Nat) (s0 : GenSf TM) (St : List CoStep) (k x : Nat) : Prop :=
+  x ∈ flattenNeed ned ∨ x ∈ W ∨ (k ≠ m ∧ x ∈ dsts (coP St m)) ∨ BondRd s0 St k x
+
+/-- What the source of a request of the call `k` may be. -/
+def CoBaseQ (ned : Need) (W : List Nat) (m : Nat) (s0 : GenSf TM) (St : List CoStep) (k x : Nat) : Prop :=
+  x ∈ flattenNeed ned ∨ x ∈ W ∨ x ∈ dsts (coP St m) ∨ BondRd s0 St k x
+
 /-- **The state of the walk of `+coerce-lazy`** from `s0` to `s` with the registers of `ned`: the steps `St`
-(the latest first).  A block has the ops of the steps at it in front, a call the requests of the steps at its
-soft labels; each step defines, counted, the registers of the need of its entry and new ones, by ops that read a
-register of `ned` or an earlier destination of the step and by requests whose source is a register of `ned`. -/
-structure FoldSh (ned : Need) (s0 s : GenSf TM) (St : List CoStep) : Prop where
+(the latest first); `m` is the block of the sure need, `W` the registers that the sure need consed and that are
+not placed yet (`+coerce-lazy` places them last; `[]` at the end).  A block has the ops of the steps at it in
+front, a call the requests of the steps at its soft labels; each step defines, counted, the registers of its need
+and its new ones; what the ops of a front and the sources of the requests read is `CoBase`, `CoBaseQ`. -/
+structure FoldSh (ned : Need) (W : List Nat) (m : Nat) (s0 s : GenSf TM) (St : List CoStep) : Prop where
   blocks : ∀ k, HoonMap.get s.g.blocks k = (HoonMap.get s0.g.blocks k).map (addB (coP St k))
   soft : ∀ k, HoonMap.get s.soft k = (HoonMap.get s0.soft k).map (addQ (coQ St k))
   sofp : s.sofp = s0.sofp
   cond : s.g.cond = s0.g.cond
   drop : s.g.drop = s0.g.drop
   re : s0.g.re ≤ s.g.re
-  sof : ∀ e ∈ St, e.sof = HoonMap.get s0.sofp e.o
+  sof : ∀ e ∈ St, e.kon = false → e.sof = HoonMap.get s0.sofp e.o
   noq : ∀ e ∈ St, e.sof = Option.none → e.Q = []
   cnt : ∀ e ∈ St, ∀ a, List.count a (dsts e.K) + List.count a (reqRegs e.Q) = List.count a e.need + List.count a e.F
-  rd : ∀ e ∈ St, RdP (· ∈ flattenNeed ned) e.K
-  src : ∀ e ∈ St, ∀ q ∈ e.Q, q.1 ∈ flattenNeed ned
-  nd : (coF St).Nodup
-  fresh : ∀ x ∈ coF St, s0.g.re ≤ x ∧ x < s.g.re
+  kon : ∀ e ∈ St, e.kon = true → e.sof = Option.none ∧ e.need = [] ∧ e.F = dsts e.K ∧
+    (HoonMap.get s0.g.blocks e.o).isSome = true ∧ ∀ op ∈ e.K, ∃ a b w, op = Pole.con a b w
+  rd : ∀ k, RdP (CoBase ned W m s0 St k) (coP St k)
+  src : ∀ k, ∀ q ∈ coQ St k, CoBaseQ ned W m s0 St k q.1
+  ndW : (coF St ++ W).Nodup
+  freshW : ∀ x ∈ coF St ++ W, s0.g.re ≤ x ∧ x < s.g.re
 
-theorem FoldSh.init (ned : Need) (s : GenSf TM) : FoldSh ned s s [] :=
+theorem FoldSh.init (ned : Need) (m : Nat) (s : GenSf TM) : FoldSh ned [] m s s [] :=
   ⟨fun k => (map_addB_nil _).symm, fun k => (map_addQ_nil _).symm, rfl, rfl, rfl, Nat.le_refl _,
     fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ h => (nomatch h), fun _ h => (nomatch h),
-    fun _ h => (nomatch h), List.nodup_nil, fun _ h => (nomatch h)⟩
+    fun _ => trivial, fun _ _ h => (nomatch h), List.nodup_nil, fun _ h => (nomatch h)⟩
 
-/-- One call of `+coerce-sure` more. -/
-theorem FoldSh.step {ned : Need} {s0 s s' : GenSf TM} {St : List CoStep} {o : Nat} {need : List Nat}
-    {K : List Pole} {Q : List (Nat × Need × Nat × Nat)} {F : List Nat} (h : FoldSh ned s0 s St)
-    (S : SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s' K Q F)
-    (hc : ∀ a, List.count a (dsts K) + List.count a (reqRegs Q) = List.count a need + List.count a F)
-    (hr : RdP (· ∈ flattenNeed ned) K) (hq : ∀ q ∈ Q, q.1 ∈ flattenNeed ned) :
-    FoldSh ned s0 s' (⟨o, HoonMap.get s.sofp o, need, K, Q, F⟩ :: St) := by
-  refine ⟨fun k => ?_, fun k => ?_, S.sofp.trans h.sofp, S.cond.trans h.cond, S.drop.trans h.drop,
-    Nat.le_trans h.re S.re, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [S.blocks k, coP_cons, h.blocks k]
-    by_cases hk : k = coBlk (HoonMap.get s.sofp o) o
-    · rw [ite_eq_left hk, ite_eq_left hk.symm, map_addB_addB]
-    · rw [ite_eq_right hk, ite_eq_right (fun e => hk e.symm), List.nil_append]
-  · rw [S.soft k, coQ_cons, h.soft k]
-    by_cases hk : (HoonMap.get s.sofp o).map (·.o) = some k
-    · rw [ite_eq_left hk, ite_eq_left hk, map_addQ_addQ]
-    · rw [ite_eq_right hk, ite_eq_right hk, List.nil_append]
-  · intro e he
-    rcases List.mem_cons.mp he with rfl | he
-    · show HoonMap.get s.sofp o = HoonMap.get s0.sofp o
-      rw [h.sofp]
-    · exact h.sof e he
-  · intro e he
-    rcases List.mem_cons.mp he with rfl | he
-    · exact S.noq
+/-- The new registers of the steps are distinct. -/
+theorem FoldSh.nd {ned : Need} {W : List Nat} {m : Nat} {s0 s : GenSf TM} {St : List CoStep}
+    (h : FoldSh ned W m s0 s St) : (coF St).Nodup := (List.nodup_append.1 h.ndW).1
+
+/-- The new registers of the steps are those of the walk. -/
+theorem FoldSh.fresh {ned : Need} {W : List Nat} {m : Nat} {s0 s : GenSf TM} {St : List CoStep}
+    (h : FoldSh ned W m s0 s St) : ∀ x ∈ coF St, s0.g.re ≤ x ∧ x < s.g.re :=
+  fun x hx => h.freshW x (List.mem_append_left _ hx)
+
+/-- **Steps more, at once**: the steps `L` from `s` to `s'`, with the new registers `Fx`; `W'` are the consed
+registers not placed behind them. -/
+theorem FoldSh.pushL {ned : Need} {W W' : List Nat} {m : Nat} {s0 s s' : GenSf TM} {St : List CoStep}
+    (L : List CoStep) (Fx : List Nat) (h : FoldSh ned W m s0 s St)
+    (hB : ∀ k, HoonMap.get s'.g.blocks k = (HoonMap.get s.g.blocks k).map (addB (coP L k)))
+    (hS : ∀ k, HoonMap.get s'.soft k = (HoonMap.get s.soft k).map (addQ (coQ L k)))
+    (hsofp : s'.sofp = s.sofp) (hcond : s'.g.cond = s.g.cond) (hdrop : s'.g.drop = s.g.drop)
+    (hre : s.g.re ≤ s'.g.re)
+    (hsof : ∀ e ∈ L, e.kon = false → e.sof = HoonMap.get s.sofp e.o)
+    (hnoq : ∀ e ∈ L, e.sof = Option.none → e.Q = [])
+    (hcnt : ∀ e ∈ L, ∀ a,
+      List.count a (dsts e.K) + List.count a (reqRegs e.Q) = List.count a e.need + List.count a e.F)
+    (hkon : ∀ e ∈ L, e.kon = true → e.sof = Option.none ∧ e.need = [] ∧ e.F = dsts e.K ∧
+      (HoonMap.get s0.g.blocks e.o).isSome = true ∧ ∀ op ∈ e.K, ∃ a b w, op = Pole.con a b w)
+    (hrd : ∀ k, RdP (CoBase ned W' m s0 (L ++ St) k) (coP L k))
+    (hold : ∀ k x, x ∈ W → x ∈ W' ∨ (k ≠ m ∧ x ∈ dsts (coP (L ++ St) m)) ∨ x ∈ dsts (coP L k))
+    (hsrc : ∀ k, ∀ q ∈ coQ L k, CoBaseQ ned W' m s0 (L ++ St) k q.1)
+    (hF : (coF L ++ W').Perm (W ++ Fx)) (hnd : Fx.Nodup) (hfr : ∀ x ∈ Fx, s.g.re ≤ x ∧ x < s'.g.re) :
+    FoldSh ned W' m s0 s' (L ++ St) := by
+  have hperm : (coF (L ++ St) ++ W').Perm ((coF St ++ W) ++ Fx) := by
+    rw [coF_append, List.append_assoc, List.append_assoc]
+    exact List.Perm.append_left _ hF
+  have hup : ∀ k x, x ∈ dsts (coP St k) → x ∈ dsts (coP (L ++ St) k) := fun k x hx => by
+    rw [coP_append, dsts_append]
+    exact List.mem_append_right _ hx
+  refine ⟨fun k => ?_, fun k => ?_, hsofp.trans h.sofp, hcond.trans h.cond, hdrop.trans h.drop,
+    Nat.le_trans h.re hre, fun e he hk => ?_, fun e he => ?_, fun e he => ?_, fun e he => ?_, fun k => ?_,
+    fun k q hq => ?_, ?_, fun x hx => ?_⟩
+  · rw [hB k, h.blocks k, map_addB_addB, coP_append]
+  · rw [hS k, h.soft k, map_addQ_addQ, coQ_append]
+  · rcases List.mem_append.1 he with he | he
+    · rw [hsof e he hk, h.sofp]
+    · exact h.sof e he hk
+  · rcases List.mem_append.1 he with he | he
+    · exact hnoq e he
     · exact h.noq e he
-  · intro e he
-    rcases List.mem_cons.mp he with rfl | he
-    · exact hc
+  · rcases List.mem_append.1 he with he | he
+    · exact hcnt e he
     · exact h.cnt e he
-  · intro e he
-    rcases List.mem_cons.mp he with rfl | he
-    · exact hr
-    · exact h.rd e he
-  · intro e he
-    rcases List.mem_cons.mp he with rfl | he
-    · exact hq
-    · exact h.src e he
-  · show (coF St ++ F).Nodup
-    refine List.nodup_append.mpr ⟨h.nd, S.nd, fun a ha b hb e => ?_⟩
-    have h1 := (h.fresh a ha).2
-    have h2 := (S.fresh b hb).1
-    omega
-  · intro x hx
-    have hx' : x ∈ coF St ++ F := hx
-    rcases List.mem_append.mp hx' with hx | hx
-    · exact ⟨(h.fresh x hx).1, Nat.lt_of_lt_of_le (h.fresh x hx).2 S.re⟩
-    · exact ⟨Nat.le_trans h.re (S.fresh x hx).1, (S.fresh x hx).2⟩
+  · rcases List.mem_append.1 he with he | he
+    · exact hkon e he
+    · exact h.kon e he
+  · rw [coP_append]
+    refine RdP.append (hrd k) (RdP.mono (fun x hx => ?_) (h.rd k))
+    rcases hx with hx | hx | hx | hx
+    · exact Or.inr (Or.inl hx)
+    · rcases hold k x hx with c | c | c
+      · exact Or.inr (Or.inr (Or.inl c))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl c)))
+      · exact Or.inl c
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hx.1, hup m x hx.2⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (BondRd.mono L hx))))
+  · rw [coQ_append] at hq
+    rcases List.mem_append.1 hq with hq | hq
+    · exact hsrc k q hq
+    · rcases h.src k q hq with c | c | c | c
+      · exact Or.inl c
+      · rcases hold m _ c with d | d | d
+        · exact Or.inr (Or.inl d)
+        · exact absurd rfl d.1
+        · exact Or.inr (Or.inr (Or.inl (by
+            rw [coP_append, dsts_append]
+            exact List.mem_append_left _ d)))
+      · exact Or.inr (Or.inr (Or.inl (hup m _ c)))
+      · exact Or.inr (Or.inr (Or.inr (BondRd.mono L c)))
+  · exact hperm.nodup_iff.2 (nodup_ranges (b := s.g.re) h.ndW hnd (fun x hx => (h.freshW x hx).2)
+      (fun y hy => (hfr y hy).1))
+  · rcases List.mem_append.1 (hperm.mem_iff.1 hx) with c | c
+    · exact ⟨(h.freshW x c).1, Nat.lt_of_lt_of_le (h.freshW x c).2 hre⟩
+    · exact ⟨Nat.le_trans h.re (hfr x c).1, (hfr x c).2⟩
+
+/-- **One call of `+coerce-sure` more, its conses not placed**: the step of the loop; the consed registers `W1`
+join the ones that are not placed. -/
+theorem FoldSh.one {ned ned1 : Need} {W : List Nat} {m : Nat} {s0 s s' : GenSf TM} {St : List CoStep} {o : Nat}
+    {need : List Nat} {K : List Pole} {Q : List (Nat × Need × Nat × Nat)} {F W1 : List Nat}
+    (h : FoldSh ned W m s0 s St)
+    (S : SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s' K Q (F ++ W1))
+    (hc : ∀ a, List.count a (dsts K) + List.count a (reqRegs Q) = List.count a need + List.count a F)
+    (hn1 : ∀ x ∈ flattenNeed ned1, x ∈ flattenNeed ned ∨ x ∈ W)
+    (hr : RdP (fun x => x ∈ flattenNeed ned1 ∨ x ∈ W1) K)
+    (hq : ∀ q ∈ Q, q.1 ∈ flattenNeed ned1 ∨ q.1 ∈ W1) :
+    FoldSh ned (W ++ W1) m s0 s' (⟨o, HoonMap.get s.sofp o, need, K, Q, F, false⟩ :: St) := by
+  have hin : ∀ x, x ∈ flattenNeed ned1 ∨ x ∈ W1 → x ∈ flattenNeed ned ∨ x ∈ W ++ W1 := by
+    rintro x (c | c)
+    · exact (hn1 x c).imp id (List.mem_append_left _)
+    · exact Or.inr (List.mem_append_right _ c)
+  refine h.pushL [⟨o, HoonMap.get s.sofp o, need, K, Q, F, false⟩] (F ++ W1) (fun k => ?_) (fun k => ?_)
+    S.sofp S.cond S.drop S.re (fun e he _ => ?_) (fun e he => ?_) (fun e he => ?_) (fun e he hk => ?_)
+    (fun k => ?_) (fun k x hx => Or.inl (List.mem_append_left _ hx)) (fun k q hq' => ?_) ?_ S.nd S.fresh
+  · rw [S.blocksL k]
+    show _ = (HoonMap.get s.g.blocks k).map (addB ((if coBlk (HoonMap.get s.sofp o) o = k then K else []) ++ []))
+    rw [List.append_nil]
+  · rw [S.softL k]
+    show _ = (HoonMap.get s.soft k).map (addQ ((if (HoonMap.get s.sofp o).map (·.o) = some k then Q else []) ++ []))
+    rw [List.append_nil]
+  · rw [List.mem_singleton.1 he]
+  · rw [List.mem_singleton.1 he]
+    exact S.noq
+  · rw [List.mem_singleton.1 he]
+    exact hc
+  · rw [List.mem_singleton.1 he] at hk
+    cases hk
+  · show RdP _ ((if coBlk (HoonMap.get s.sofp o) o = k then K else []) ++ [])
+    rw [List.append_nil]
+    by_cases hk : coBlk (HoonMap.get s.sofp o) o = k
+    · rw [ite_eq_left hk]
+      exact hr.mono fun x hx => (hin x hx).elim Or.inl (fun d => Or.inr (Or.inl d))
+    · rw [ite_eq_right hk]
+      trivial
+  · obtain ⟨e, he, -, hqe⟩ := mem_coQ hq'
+    rw [List.mem_singleton.1 he] at hqe
+    exact (hin _ (hq q hqe)).elim Or.inl (fun d => Or.inr (Or.inl d))
+  · show (([] ++ F) ++ (W ++ W1)).Perm (W ++ (F ++ W1))
+    exact List.perm_iff_count.2 fun a => by
+      simp only [List.count_append, List.count_nil]
+      omega
+
+/-- **One call of `+coerce-sure` more, with its conses placed**: the conses `C` in front of the block `cb`, which
+is the block of the entry, or the head of the call of an entry at a soft label. -/
+theorem FoldSh.pair {ned ned1 : Need} {W : List Nat} {m : Nat} {s0 s s1 s' : GenSf TM} {St : List CoStep}
+    {o cb : Nat} {need : List Nat} {K C : List Pole} {Q : List (Nat × Need × Nat × Nat)} {F : List Nat}
+    (h : FoldSh ned W m s0 s St)
+    (S : SureSh (coBlk (HoonMap.get s.sofp o) o) (HoonMap.get s.sofp o) s s1 K Q (F ++ dsts C))
+    (SC : SureSh cb Option.none s1 s' C [] [])
+    (hcb : (HoonMap.get s1.g.blocks cb).isSome = true)
+    (hc : ∀ a, List.count a (dsts K) + List.count a (reqRegs Q) = List.count a need + List.count a F)
+    (hn1 : ∀ x ∈ flattenNeed ned1, x ∈ flattenNeed ned ∨ x ∈ W)
+    (hrC : RdP (· ∈ flattenNeed ned1) C) (hcon : ∀ op ∈ C, ∃ a b w, op = Pole.con a b w)
+    (hr : RdP (fun x => x ∈ flattenNeed ned1 ∨ x ∈ dsts C) K)
+    (hq : ∀ q ∈ Q, q.1 ∈ flattenNeed ned1 ∨ q.1 ∈ dsts C)
+    (hloc : (HoonMap.get s.sofp o = Option.none ∧ cb = o) ∨
+      ∃ p c, HoonMap.get s.sofp o = some p ∧ HoonMap.get s0.soft p.o = some c ∧ cb = c.head) :
+    FoldSh ned W m s0 s' (⟨cb, Option.none, [], C, [], dsts C, true⟩ ::
+      ⟨o, HoonMap.get s.sofp o, need, K, Q, F, false⟩ :: St) := by
+  have hcb0 : (HoonMap.get s0.g.blocks cb).isSome = true := by
+    rw [S.blocksL cb, h.blocks cb] at hcb
+    simpa using hcb
+  have hin : ∀ x, x ∈ flattenNeed ned1 → x ∈ flattenNeed ned ∨ x ∈ W := hn1
+  have hcoP : ∀ k, coP ([⟨cb, Option.none, [], C, [], dsts C, true⟩,
+      ⟨o, HoonMap.get s.sofp o, need, K, Q, F, false⟩] ++ St) k =
+      (if cb = k then C else []) ++ ((if coBlk (HoonMap.get s.sofp o) o = k then K else []) ++ coP St k) :=
+    fun k => rfl
+  refine h.pushL [⟨cb, Option.none, [], C, [], dsts C, true⟩, ⟨o, HoonMap.get s.sofp o, need, K, Q, F, false⟩]
+    (F ++ dsts C) (fun k => ?_) (fun k => ?_) (SC.sofp.trans S.sofp) (SC.cond.trans S.cond)
+    (SC.drop.trans S.drop) (Nat.le_trans S.re SC.re) (fun e he hk => ?_) (fun e he => ?_) (fun e he => ?_)
+    (fun e he hk => ?_) (fun k => ?_) (fun k x hx => Or.inl hx) (fun k q hq' => ?_) ?_ S.nd
+    (fun x hx => ⟨(S.fresh x hx).1, Nat.lt_of_lt_of_le (S.fresh x hx).2 SC.re⟩)
+  · rw [SC.blocksL k, S.blocksL k, map_addB_addB]
+    show _ = (HoonMap.get s.g.blocks k).map (addB ((if cb = k then C else []) ++
+      ((if coBlk (HoonMap.get s.sofp o) o = k then K else []) ++ [])))
+    rw [List.append_nil]
+  · rw [SC.softL k, S.softL k, map_addQ_addQ]
+    show _ = (HoonMap.get s.soft k).map (addQ ((if (Option.none : Option SoftPart).map (·.o) = some k then [] else []) ++
+      ((if (HoonMap.get s.sofp o).map (·.o) = some k then Q else []) ++ [])))
+    rw [List.append_nil]
+  · rcases List.mem_cons.1 he with e1 | he
+    · rw [e1] at hk
+      cases hk
+    · rw [List.mem_singleton.1 he]
+  · rcases List.mem_cons.1 he with e1 | he
+    · rw [e1]
+      exact fun _ => rfl
+    · rw [List.mem_singleton.1 he]
+      exact S.noq
+  · rcases List.mem_cons.1 he with e1 | he
+    · rw [e1]
+      intro a
+      show List.count a (dsts C) + List.count a (reqRegs []) = List.count a ([] : List Nat) + List.count a (dsts C)
+      simp [reqRegs]
+    · rw [List.mem_singleton.1 he]
+      exact hc
+  · rcases List.mem_cons.1 he with e1 | he
+    · rw [e1]
+      exact ⟨rfl, rfl, rfl, hcb0, hcon⟩
+    · rw [List.mem_singleton.1 he] at hk
+      cases hk
+  · show RdP _ ((if cb = k then C else []) ++ ((if coBlk (HoonMap.get s.sofp o) o = k then K else []) ++ []))
+    rw [List.append_nil]
+    refine RdP.append ?_ ?_
+    · by_cases hk : cb = k
+      · rw [ite_eq_left hk]
+        exact hrC.mono fun x hx => (hin x hx).elim Or.inl (fun d => Or.inr (Or.inl d))
+      · rw [ite_eq_right hk]
+        trivial
+    · by_cases hk : coBlk (HoonMap.get s.sofp o) o = k
+      · rw [ite_eq_left hk]
+        refine hr.mono fun x hx => ?_
+        rcases hx with hx | hx
+        · exact Or.inr ((hin x hx).elim Or.inl (fun d => Or.inr (Or.inl d)))
+        · rcases hloc with ⟨hs, hcbo⟩ | ⟨p, c, hs, hc0, hcbh⟩
+          · have e : cb = k := by
+              rw [hcbo, ← hk, hs]
+              rfl
+            exact Or.inl (by rw [ite_eq_left e]; exact hx)
+          · have e : p.o = k := by
+              rw [hs] at hk
+              exact hk
+            refine Or.inr (Or.inr (Or.inr (Or.inr ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, p, c, hs, e,
+              by rw [← e]; exact hc0, ?_⟩)))
+            rw [hcoP, ite_eq_left hcbh, dsts_append]
+            exact List.mem_append_left _ hx
+      · rw [ite_eq_right hk]
+        trivial
+  · obtain ⟨e, he, hk, hqe⟩ := mem_coQ hq'
+    rcases List.mem_cons.1 he with e1 | he
+    · rw [e1] at hqe
+      cases hqe
+    · rw [List.mem_singleton.1 he] at hqe hk
+      rcases hq q hqe with c | c
+      · exact (hin _ c).elim Or.inl (fun d => Or.inr (Or.inl d))
+      · rcases hloc with ⟨hs, -⟩ | ⟨p, c0, hs, hc0, hcbh⟩
+        · have hk' : (HoonMap.get s.sofp o).map (·.o) = some k := hk
+          rw [hs] at hk'
+          cases hk'
+        · have hk' : (HoonMap.get s.sofp o).map (·.o) = some k := hk
+          rw [hs] at hk'
+          have e : p.o = k := Option.some.inj hk'
+          refine Or.inr (Or.inr (Or.inr ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, p, c0, hs, e,
+            by rw [← e]; exact hc0, ?_⟩))
+          rw [hcoP, ite_eq_left hcbh, dsts_append]
+          exact List.mem_append_left _ c
+  · show ((([] ++ F) ++ dsts C) ++ W).Perm (W ++ (F ++ dsts C))
+    exact List.perm_iff_count.2 fun a => by
+      simp only [List.count_append, List.count_nil]
+      omega
+
+/-- **The conses of the sure need, placed last** in front of its block `m`. -/
+theorem FoldSh.close {ned : Need} {m : Nat} {s0 s s' : GenSf TM} {St : List CoStep} {C : List Pole}
+    (h : FoldSh ned (dsts C) m s0 s St) (SC : SureSh m Option.none s s' C [] [])
+    (hcb : (HoonMap.get s.g.blocks m).isSome = true) (hrC : RdP (· ∈ flattenNeed ned) C)
+    (hcon : ∀ op ∈ C, ∃ a b w, op = Pole.con a b w) :
+    FoldSh ned [] m s0 s' (⟨m, Option.none, [], C, [], dsts C, true⟩ :: St) := by
+  have hcb0 : (HoonMap.get s0.g.blocks m).isSome = true := by
+    rw [h.blocks m] at hcb
+    simpa using hcb
+  refine h.pushL [⟨m, Option.none, [], C, [], dsts C, true⟩] [] (fun k => ?_) (fun k => ?_) SC.sofp SC.cond
+    SC.drop SC.re (fun e he hk => ?_) (fun e he => ?_) (fun e he => ?_) (fun e he hk => ?_) (fun k => ?_)
+    (fun k x hx => ?_) (fun k q hq' => ?_) ?_ List.nodup_nil (fun _ hx => (nomatch hx))
+  · rw [SC.blocksL k]
+    show _ = (HoonMap.get s.g.blocks k).map (addB ((if m = k then C else []) ++ []))
+    rw [List.append_nil]
+  · rw [SC.softL k]
+    show _ = (HoonMap.get s.soft k).map
+      (addQ ((if (Option.none : Option SoftPart).map (·.o) = some k then [] else []) ++ []))
+    rw [List.append_nil]
+  · rw [List.mem_singleton.1 he] at hk
+    cases hk
+  · rw [List.mem_singleton.1 he]
+    exact fun _ => rfl
+  · rw [List.mem_singleton.1 he]
+    intro a
+    show List.count a (dsts C) + List.count a (reqRegs []) = List.count a ([] : List Nat) + List.count a (dsts C)
+    simp [reqRegs]
+  · rw [List.mem_singleton.1 he]
+    exact ⟨rfl, rfl, rfl, hcb0, hcon⟩
+  · show RdP _ ((if m = k then C else []) ++ [])
+    rw [List.append_nil]
+    by_cases hk : m = k
+    · rw [ite_eq_left hk]
+      exact hrC.mono fun x hx => Or.inl hx
+    · rw [ite_eq_right hk]
+      trivial
+  · by_cases hk : k = m
+    · refine Or.inr (Or.inr ?_)
+      show x ∈ dsts ((if m = k then C else []) ++ [])
+      rw [ite_eq_left hk.symm, List.append_nil]
+      exact hx
+    · refine Or.inr (Or.inl ⟨hk, ?_⟩)
+      show x ∈ dsts ((if m = m then C else []) ++ coP St m)
+      rw [ite_eq_left rfl, dsts_append]
+      exact List.mem_append_left _ hx
+  · obtain ⟨e, he, -, hqe⟩ := mem_coQ hq'
+    rw [List.mem_singleton.1 he] at hqe
+    cases hqe
+  · show (([] ++ dsts C) ++ []).Perm (dsts C ++ [])
+    rw [List.nil_append]
 
 /-- The entries of a walk as pairs of the label and the registers of the need, the latest first. -/
 def entPairs (es : List (LazyEnt LS)) : List (Nat × List Nat) :=
   (es.map fun e => (e.o, flattenNeed e.sure.ned)).reverse
 
+/-- The steps of the calls of `+coerce-sure` (not those of the conses), as pairs of the label and the registers
+of the need. -/
+def stepPairs (St : List CoStep) : List (Nat × List Nat) :=
+  (St.filter fun e => !e.kon).map fun e => (e.o, e.need)
+
+theorem stepPairs_append (a b : List CoStep) : stepPairs (a ++ b) = stepPairs a ++ stepPairs b := by
+  unfold stepPairs
+  rw [List.filter_append, List.map_append]
+
+/-- `?~(kon gen (add-ops o kon))` with no cons. -/
+theorem konAdd_nil {o : Nat} {s s' : GenSf TM} {u : Unit} (h : konAdd o [] s = some (u, s')) : s' = s := by
+  have h' : some ((), s) = some (u, s') := h
+  cases h'
+  rfl
+
+/-- `?~(kon gen (add-ops o kon))` with conses. -/
+theorem konAdd_cons {o : Nat} {C : List Pole} {s s' : GenSf TM} {u : Unit} (hC : C ≠ [])
+    (h : konAdd o C s = some (u, s')) : liftS (addOps o C) s = some (u, s') := by
+  cases C with
+  | nil => exact absurd rfl hC
+  | cons a l => exact h
+
+/-- **One entry of the walk** (`coerceEntS`): `+coerce-sure` from the need `ned1`, whose registers are those of
+`ned` and the consed ones that are not placed, and the conses of the entry in front of its block. -/
+theorem FoldSh.ent {ned ned1 : Need} {W : List Nat} {m : Nat} {less : Cape} {s0 s s' : GenSf TM}
+    {St : List CoStep} {o : Nat} {sur : Sure LS} {u : Unit} (h : FoldSh ned W m s0 s St)
+    (hd : s0.g.drop = false) (hn1 : ∀ x ∈ flattenNeed ned1, x ∈ flattenNeed ned ∨ x ∈ W)
+    (he : coerceEntS ned1 less o sur s = some (u, s')) :
+    ∃ L, FoldSh ned W m s0 s' (L ++ St) ∧ stepPairs L = [(o, flattenNeed sur.ned)] := by
+  unfold coerceEntS at he
+  obtain ⟨nk, sa, e1, he⟩ := coBind he
+  obtain ⟨ned', kon'⟩ := nk
+  have hds : s.g.drop = false := h.drop.trans hd
+  obtain ⟨K, Q, F, C, s1, S, hc, hrC, hcon, hr, hq, hend⟩ := coerceLazyS_sh e1 hds
+  have he' : konAdd o kon' sa = some (u, s') := he
+  rcases hend with ⟨rfl, rfl, -, rfl⟩ | ⟨hC, hsf, rfl, rfl, -⟩ | ⟨hC, rfl, -, p, c, hsf, hc1, hb1, SC⟩
+  · rw [konAdd_nil he']
+    have F1 := h.one (W1 := []) S hc hn1 hr hq
+    rw [List.append_nil] at F1
+    exact ⟨[_], F1, rfl⟩
+  · have hl := konAdd_cons hC he'
+    have hd1 : sa.g.drop = false := S.drop.trans hds
+    exact ⟨[_, _], h.pair S (sureSh_addOps Option.none hl hd1) (addOps_blk hl hd1) hc hn1 hrC hcon hr hq
+      (Or.inl ⟨hsf, rfl⟩), rfl⟩
+  · rw [konAdd_nil he']
+    have hc1' := hc1
+    rw [S.softL p.o, h.soft p.o, map_addQ_addQ] at hc1'
+    obtain ⟨c0, hc0, eh⟩ := addQ_head hc1'
+    rw [eh] at hb1 SC
+    exact ⟨[_, _], h.pair S SC hb1 hc hn1 hrC hcon hr hq (Or.inr ⟨p, c0, hsf, hc0, rfl⟩), rfl⟩
+
 /-- The walk over the entries. -/
-theorem walkEntsS_sh {ned : Need} {less : Cape} {s0 : GenSf TM} : ∀ (es : List (LazyEnt LS)) {s s' : GenSf TM}
-    {St : List CoStep} {u : Unit}, walkEntsS (fun o sur => coerceLazyS ned o sur less) es s = some (u, s') →
-    s0.g.drop = false → FoldSh ned s0 s St →
-    ∃ St', FoldSh ned s0 s' (St' ++ St) ∧ St'.map (fun e => (e.o, e.need)) = entPairs es
+theorem walkEntsS_sh {ned ned1 : Need} {W : List Nat} {m : Nat} {less : Cape} {s0 : GenSf TM}
+    (hn1 : ∀ x ∈ flattenNeed ned1, x ∈ flattenNeed ned ∨ x ∈ W) :
+    ∀ (es : List (LazyEnt LS)) {s s' : GenSf TM} {St : List CoStep} {u : Unit},
+    walkEntsS (coerceEntS ned1 less) es s = some (u, s') → s0.g.drop = false → FoldSh ned W m s0 s St →
+    ∃ St', FoldSh ned W m s0 s' (St' ++ St) ∧ stepPairs St' = entPairs es
   | [], s, s', St, u, h, _, hF => by
     cases h
     exact ⟨[], hF, rfl⟩
   | e :: es, s, s', St, u, h, hd, hF => by
     unfold walkEntsS at h
     obtain ⟨u1, s1, e1, h⟩ := coBind h
-    obtain ⟨K, Q, F, S, hc, hr, hq⟩ := coerceLazyS_sh e1 (hF.drop.trans hd)
-    obtain ⟨St', hF', hm⟩ := walkEntsS_sh es h hd (hF.step S hc hr hq)
-    refine ⟨St' ++ [⟨e.o, HoonMap.get s.sofp e.o, flattenNeed e.sure.ned, K, Q, F⟩], ?_, ?_⟩
+    obtain ⟨L, hL, hmL⟩ := hF.ent hd hn1 e1
+    obtain ⟨St', hF', hm⟩ := walkEntsS_sh hn1 es h hd hL
+    refine ⟨St' ++ L, ?_, ?_⟩
     · rw [List.append_assoc]
       exact hF'
-    · rw [List.map_append, hm]
+    · rw [stepPairs_append, hm, hmL]
       simp [entPairs]
 
-/-- **`+coerce-lazy`** (`coerceLazyLS`) from `s` to `s'` with the registers of `ned`: the steps, the latest
-first, are those of the entries in the reverse of their order and then that of the sure need at `o`. -/
+/-- **`+coerce-lazy`** (`coerceLazyLS`) from `s` to `s'` with the registers of `ned`: the steps of the calls of
+`+coerce-sure`, the latest first, are those of the entries in the reverse of their order and then that of the
+sure need at `o`; no consed register is left unplaced. -/
 theorem coerceLazyLS_sh {ned : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : GenSf TM} {u : Unit}
     (h : coerceLazyLS ned less o laz s = some (u, s')) (hd : s.g.drop = false) :
-    ∃ St, FoldSh ned s s' St ∧
-      St.map (fun e => (e.o, e.need)) = entPairs laz.ents ++ [(o, flattenNeed laz.sure.ned)] := by
+    ∃ St, FoldSh ned [] o s s' St ∧ stepPairs St = entPairs laz.ents ++ [(o, flattenNeed laz.sure.ned)] := by
   unfold coerceLazyLS at h
-  obtain ⟨u1, s1, e1, h⟩ := coBind h
-  obtain ⟨K, Q, F, S, hc, hr, hq⟩ := coerceLazyS_sh e1 hd
-  obtain ⟨St', hF', hm⟩ := walkEntsS_sh laz.ents h hd ((FoldSh.init ned s).step S hc hr hq)
-  exact ⟨_, hF', by rw [List.map_append, hm]; rfl⟩
+  obtain ⟨nk, sa, e1, h⟩ := coBind h
+  obtain ⟨ned1, kon⟩ := nk
+  obtain ⟨K, Q, F, C, s1, S, hc, hrC, hcon, hr, hq, hend⟩ := coerceLazyS_sh e1 hd
+  obtain ⟨u2, sb, e2, h⟩ := coBind h
+  have hk : konAdd o kon sb = some (u, s') := h
+  have hn0 : ∀ x ∈ flattenNeed ned, x ∈ flattenNeed ned ∨ x ∈ ([] : List Nat) := fun x hx => Or.inl hx
+  rcases hend with ⟨rfl, rfl, en, rfl⟩ | ⟨hC, hsf, rfl, rfl, hn⟩ | ⟨hC, rfl, en, p, c, hsf, hc1, hb1, SC⟩
+  · rw [en] at e2
+    have F0 : FoldSh ned [] o s sa [⟨o, HoonMap.get s.sofp o, flattenNeed laz.sure.ned, K, Q, F, false⟩] :=
+      (FoldSh.init ned o s).one (W1 := []) S hc hn0 hr hq
+    obtain ⟨St', hF', hm⟩ := walkEntsS_sh hn0 laz.ents e2 hd F0
+    rw [konAdd_nil hk]
+    exact ⟨_, hF', by rw [stepPairs_append, hm]; rfl⟩
+  · have F0 : FoldSh ned (dsts kon) o s sa [⟨o, HoonMap.get s.sofp o, flattenNeed laz.sure.ned, K, Q, F, false⟩] :=
+      (FoldSh.init ned o s).one S hc hn0 hr hq
+    obtain ⟨St', hF', hm⟩ := walkEntsS_sh hn laz.ents e2 hd F0
+    have hl := konAdd_cons hC hk
+    have hdb : sb.g.drop = false := hF'.drop.trans hd
+    exact ⟨_, hF'.close (sureSh_addOps Option.none hl hdb) (addOps_blk hl hdb) hrC hcon, by
+      show stepPairs (St' ++ _) = _
+      rw [stepPairs_append, hm]
+      rfl⟩
+  · rw [en] at e2
+    have hc1' := hc1
+    rw [S.softL p.o] at hc1'
+    obtain ⟨c0, hc0, eh⟩ := addQ_head hc1'
+    rw [eh] at hb1 SC
+    have F0 := (FoldSh.init ned o s).pair S SC hb1 hc hn0 hrC hcon hr hq (Or.inr ⟨p, c0, hsf, hc0, rfl⟩)
+    obtain ⟨St', hF', hm⟩ := walkEntsS_sh hn0 laz.ents e2 hd F0
+    rw [konAdd_nil hk]
+    exact ⟨_, hF', by rw [stepPairs_append, hm]; rfl⟩
 
 /-! ## What the steps give per block -/
 
@@ -855,7 +1565,8 @@ theorem coD_req_req (St : List CoStep) {c c' : Nat} (hc : c ≠ c') (a : Nat) :
       omega
 
 /-- The definitions of the steps are, counted, the registers of the needs of the entries and the new ones. -/
-theorem FoldSh.count {ned : Need} {s0 s : GenSf TM} : ∀ {St : List CoStep}, FoldSh ned s0 s St → ∀ a,
+theorem FoldSh.count {ned : Need} {W : List Nat} {m : Nat} {s0 s : GenSf TM} : ∀ {St : List CoStep},
+    FoldSh ned W m s0 s St → ∀ a,
     List.count a (coD St) = List.count a (St.flatMap fun e => e.need) + List.count a (coF St) := by
   intro St h a
   have key : ∀ (L : List CoStep), (∀ e ∈ L, ∀ a, List.count a (dsts e.K) + List.count a (reqRegs e.Q) =
@@ -874,34 +1585,29 @@ theorem FoldSh.count {ned : Need} {s0 s : GenSf TM} : ∀ {St : List CoStep}, Fo
       omega
   exact key St h.cnt
 
-/-- The ops in front of a block read a register of `ned` or an earlier destination of the front. -/
-theorem FoldSh.rdP {ned : Need} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh ned s0 s St) (k : Nat) :
-    RdP (· ∈ flattenNeed ned) (coP St k) := by
-  have key : ∀ (L : List CoStep), (∀ e ∈ L, RdP (· ∈ flattenNeed ned) e.K) →
-      RdP (· ∈ flattenNeed ned) (coP L k) := by
-    intro L
-    induction L with
-    | nil => intro _; trivial
-    | cons e L ih =>
-      intro hl
-      rw [coP_cons]
-      refine RdP.append ?_ (RdP.mono (fun x hx => Or.inr hx) (ih fun e he => hl e (List.mem_cons_of_mem _ he)))
-      by_cases hk : coBlk e.sof e.o = k
-      · rw [ite_eq_left hk]
-        exact hl e List.mem_cons_self
-      · rw [ite_eq_right hk]
-        trivial
-  exact key St h.rd
+/-- **The reads of a front**, behind `+coerce-lazy`: an op in front of block `k` reads a register of `ned`, an
+earlier destination of the front, a destination of the front of the block `m` of the sure need when `k` is another
+block (the conses of the sure need are the first ops of the front of `m`), or, when `k` is the bond of the call of a
+step at a soft label, a destination of the front of the head block of that call. -/
+theorem FoldSh.rdP {ned : Need} {m : Nat} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh ned [] m s0 s St)
+    (k : Nat) :
+    RdP (fun x => x ∈ flattenNeed ned ∨ (k ≠ m ∧ x ∈ dsts (coP St m)) ∨ BondRd s0 St k x) (coP St k) := by
+  refine (h.rd k).mono fun x hx => ?_
+  rcases hx with c | c | c | c
+  · exact Or.inl c
+  · cases c
+  · exact Or.inr (Or.inl c)
+  · exact Or.inr (Or.inr c)
 
-/-- The source of a request of the steps is a register of `ned`. -/
-theorem FoldSh.srcQ {ned : Need} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh ned s0 s St) (k : Nat) :
-    ∀ q ∈ coQ St k, q.1 ∈ flattenNeed ned := by
+/-- **The source of a request** of the call `k`, behind `+coerce-lazy`: a register of `ned`, a destination of the
+front of the block `m` of the sure need, or a destination of the front of the head block of the call. -/
+theorem FoldSh.srcQ {ned : Need} {m : Nat} {s0 s : GenSf TM} {St : List CoStep} (h : FoldSh ned [] m s0 s St)
+    (k : Nat) : ∀ q ∈ coQ St k, q.1 ∈ flattenNeed ned ∨ q.1 ∈ dsts (coP St m) ∨ BondRd s0 St k q.1 := by
   intro q hq
-  obtain ⟨e, he, hq⟩ := List.mem_flatMap.mp hq
-  by_cases hk : e.sof.map (·.o) = some k
-  · rw [ite_eq_left hk] at hq
-    exact h.src e he q hq
-  · rw [ite_eq_right hk] at hq
-    cases hq
+  rcases h.src k q hq with c | c | c | c
+  · exact Or.inl c
+  · cases c
+  · exact Or.inr (Or.inl c)
+  · exact Or.inr (Or.inr c)
 
 end Formalization.SkaModel.Total

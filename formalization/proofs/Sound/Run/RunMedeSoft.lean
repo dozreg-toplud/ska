@@ -1118,7 +1118,7 @@ theorem softX_respKR {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
     (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1)
     (hp : pend s rq o = (pend s' rq' o).map fun L => G ++ L)
     (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N)
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
     (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
     (hpend : ∀ ts, pend s' rq' o = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
     (hGN : ∀ x, TReg G x → x < N)
@@ -1337,6 +1337,7 @@ on stores that meet `PB y`, and no jump leaves it for the block of a bond. -/
 theorem runSoft_heads {N : Nat} (C B : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ}
     (K : Nat → List Pole) {rq rq' : List Req} (PB Pout : Nat → Regs → Prop)
     (hPB : ∀ x, Stable N (PB x)) (hPout : ∀ x, Stable N (Pout x))
+    (hKp : ∀ x, C x → (HoonMap.get bl x).isSome = true → endsPlain (K x) = true)
     (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
     (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
     (hsucc : ∀ x b, C x → ¬ B x → HoonMap.get bl x = some b → ∀ j ∈ Opt.getJmps b.fin, B j.there →
@@ -1368,7 +1369,7 @@ theorem runSoft_heads {N : Nat} (C B : Nat → Prop) {O : Oracle σ} {scry : Nou
       rcases (evalPass_agree i.args b.par a a' hA hia hrb.par).cases with ⟨e1, e2⟩ | ⟨c, c', e1, e2, hA', _, hV'⟩
       · rw [e1, e2]; trivial
       · rw [e1, e2]
-        have h := blockRestX_respK (hPB _) O scry (hXB _ hC hB) b hrb.body hrb.fin _ _ st tr c c'
+        have h := blockRestX_respK (hPB _) O scry (hKp _ hC (by rw [hb]; rfl)) (hXB _ hC hB) b hrb.body hrb.fin _ _ st tr c c'
           (hEB _ hC hB st tr c c' hA' ((hPB _) _ _ hP0 hV'))
         refine ORel.toQ (fun m1 j1 m1' hR hJ => ⟨rfl, ?_, ?_, hR.1, fun hb1 => ?_⟩) h
         · rcases hJ with hJ | hJ
@@ -1383,7 +1384,7 @@ theorem runSoft_heads {N : Nat} (C B : Nat → Prop) {O : Oracle σ} {scry : Nou
     · rcases (evalPass_agree i.args b.par a a' hA hia hrb.par).cases with ⟨e1, e2⟩ | ⟨c, c', e1, e2, hA', _, _⟩
       · rw [e1, e2]; trivial
       · rw [e1, e2]
-        have h := blockRestX_pre (hPout i.there) (fun _ => False) O scry K i.there (Or.inl (hX _ hC hB)) b hrb.body
+        have h := blockRestX_pre (hPout i.there) (fun _ => False) O scry K i.there (hKp _ hC (by rw [hb]; rfl)) (Or.inl (hX _ hC hB)) b hrb.body
           hrb.fin _ _ st tr c c' (hE _ hC hB (by rw [hb]; rfl) st tr c c' hA')
         refine ORel.toQ (fun m1 j1 m1' hR hJ => ?_) h
         rcases hJ with hJ | hJ

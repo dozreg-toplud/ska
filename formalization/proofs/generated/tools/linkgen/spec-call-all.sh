@@ -7,7 +7,7 @@
 #   spec-01.txt  the leaves of `%done` / `%pick` at `|` and the join `..$@nary-n2` (spec-call-nary.py `put:`, to the end of the file)
 #   spec-02.txt  the four leaves of `%next` at `&` (spec-call-mono-next.py `into=`)
 #   spec-03.txt  the four leaves of `%next` at `|` (spec-call-nary.py `goals=N`, from its comment line to the end of the file)
-#   spec-36.txt  the six leaves of `%done` / `%pick` at `&`, keys `~` and atom (spec-call-mono.py `block`)
+#   spec-36.txt  the eight leaves of `%done` / `%pick` at `&`, keys `~` and atom (spec-call-mono.py `block`)
 #   spec-38.txt  the join `..$@mono-call` (spec-call-mono.py `join next`: the entry alone)
 set -e
 D=proofs/generated/tools/linkgen
@@ -20,4 +20,4 @@ python3 -I $D/spec-call-all-paste.py $D/spec-03.txt "# \`python3 -I proofs/gener
 python3 -I $D/spec-call-all-paste.py $D/spec-38.txt "# \`..\$@mono-trap\` before the gate \`s6/comp/\$/run/\$@mono\`." "# THE TRAP AT \`mono\` \`&\`: the statement of the base" $T/join "'s6/comp/\$/run/\$/^0/\$@mono-call': dict("
 python3 -I $D/spec-call-nary.py put:$D/spec-01.txt join
 python3 -I $D/spec-call-mono-next.py into=$D/spec-02.txt
-python3 -I $D/spec-call-mono.py $D/spec-36.txt block only=mono-call-done-nil-noring only=mono-call-done-nil-ring only=mono-call-pick-nil-noring only=mono-call-pick-nil-ring only=mono-call-done-atom only=mono-call-pick-atom
+python3 -I $D/spec-call-mono.py $D/spec-36.txt block only=mono-call-done-nil-noring only=mono-call-done-nil-ring only=mono-call-parts-nil-noring only=mono-call-parts-nil-ring only=mono-call-pick-nil-noring only=mono-call-pick-nil-ring only=mono-call-done-atom only=mono-call-pick-atom

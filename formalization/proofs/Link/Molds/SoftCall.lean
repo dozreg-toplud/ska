@@ -3,7 +3,7 @@ import proofs.Link.Molds.Soft
 /-!
 # The mold `soft-call`: the sample `s` of `+soft-emit`
 
-`+$ soft-call` (Hoon line 3097 of `desk/lib/nock-compilation.hoon`); the model's type is the structure `SoftCall`
+`+$ soft-call` (Hoon line 3307 of `desk/lib/nock-compilation.hoon`); the model's type is the structure `SoftCall`
 (`proofs/Model/Ska/CollapseSpecSoft.lean`) and its encoder `softCallNoun` is (`proofs/Link/Molds/Soft.lean`).  The
 encoder is not recursive: the entry of `proofs/generated/tools/linkgen/molds.txt` names the equation by constructor
 below, not the definition.
@@ -16,11 +16,12 @@ open Nock SkaModel SkaModel.Comp
 
 /-- The encoder at the constructor. -/
 theorem softCallNoun_mk (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (p h l pro out : Nat) (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
-    softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, req⟩ =
+    (p h l : Nat) (pros : List Nat) (ret : Rets) (out : Nat) (aux : Option Noun) (key : Option Noun)
+    (req : List (Nat × Need × Nat × Nat)) :
+    softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pros, ret, out, aux, key, req⟩ =
       C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
-        (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
-          (C (unitNoun id aux) (C (unitNoun id key) (listNoun reqNoun req)))))))))))) := rfl
+        (C (A p) (C (A h) (C (A l) (C (listNoun A pros) (C ret.toNoun (C (A out)
+          (C (unitNoun id aux) (C (unitNoun id key) (listNoun reqNoun req))))))))))))) := rfl
 
 /-- The encoders of the parts by constructor. -/
 theorem auxNoun_none : auxNoun Option.none = A 0 := rfl

@@ -25,9 +25,9 @@ all of them (the table is "the cache of the run, then the old table": it depends
 * `NeedKeepsJ pk` and `needKeepsJ`: the needs a `%dire` answers with only grow, at the joint invariant.  It is
   `Total.needKeepsI` after `InvJ.at`, since its conclusion names no gate.
 * `ghostJ_emptyN`: the empty table is a joint ghost table of the empty state.
-* `NaryBornL st Q b s gul`, `MonoBornL st Q b s gul`: what is known of an entry at the state where it is made, with ONE
+* `NaryBornL st Q P b s gul`, `MonoBornL st Q P b s gul`: what is known of an entry at the state where it is made, with ONE
   environment that is right at every library (`NaryOKBL`, `MonoOKBL` of `BwdLiftTop.lean`).
-* `NaryCodeL lib pk`, `MonoCodeL lib pk`: an entry that is made at a state satisfies the contract at the needs the
+* `NaryCodeL lib pk tab`, `MonoCodeL lib pk tab`: an entry that is made at a state satisfies the contract at the needs the
   poke answers with.  Statements here.  They are proved at the pokes of the model in two halves: forward
   `naryCodeFwdL`, `monoCodeFwdL` (`proofs/Sound/Compile/FwdCode.lean`), backward `naryCodeBwdL`, `monoCodeBwdL`
   (`BwdToneCode.lean`).
@@ -74,34 +74,47 @@ theorem ghostJ_emptyN (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env To
 /-! ## The births with one environment at every library -/
 
 /-- **An entry by arguments at its birth, with what the converse takes**: `NaryBorn` at `NaryOKBL`: one environment of
-the compile that is right at every library, with (PURE-T) and (SURE-READ-T). -/
-def NaryBornL (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM) (gul : Noun) : Prop :=
+the compile that is right at every library, with (PURE-T) and (SURE-READ-T).  `P` is a table of shapes that has the
+shapes the compile read (`rets.cache` of that environment). -/
+def NaryBornL (st : StX M H) (Q : Bell → Option (Straight TM)) (P : RetsOf) (b : Bell) (s : Straight TM)
+    (gul : Noun) : Prop :=
   ∃ (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit),
     SccT st.long.code (sccX sccFuelX st.long sccs scc) ∧ ∃ nm : Nomm,
       (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).inl b = some nm ∧
-      RunSpec.NaryOKBL (gul := gul) (gneed Q) (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s
+      RunSpec.NaryOKBL (gul := gul) (gneed Q) P (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s
 
 /-- **An entry by subject at its birth, with what the converse takes**: `MonoBorn` at `MonoOKBL`. -/
-def MonoBornL (st : StX M H) (Q : Bell → Option (Straight TM)) (b : Bell) (s : Straight TM) (gul : Noun) : Prop :=
+def MonoBornL (st : StX M H) (Q : Bell → Option (Straight TM)) (P : RetsOf) (b : Bell) (s : Straight TM)
+    (gul : Noun) : Prop :=
   ∃ nm : Nomm, realOf st.long.code b = some nm ∧
-    RunSpec.MonoOKBL (gul := gul) (gneed Q) (realOf st.long.code) nm s
+    RunSpec.MonoOKBL (gul := gul) (gneed Q) P (realOf st.long.code) nm s
 
 /-- **(NARY-CODE) with the births that the converse takes**.  A statement here.  At the pokes of the instance it
 is proved in two halves, forward by `naryCodeFwdL` (`proofs/Sound/Compile/FwdCode.lean`) and backward by
 `naryCodeBwdL` (`BwdToneCode.lean`).  The hypothesis on the birth is
 `NaryBornL` at every gate.  It is the statement that the backward half can be proved against, since that half
-takes `NaryOKBL` at every gate. -/
-def NaryCodeL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+takes `NaryOKBL` at every gate.  `tab` is the table of shapes that code is compiled against, read off a state
+(the table `tab` of `Sound`, `proofs/Sound/Interpreter/Contract.lean`). -/
+def NaryCodeL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (tab : StX M H → RetsOf) : Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q b s gul) → BellContractAt lib (SkaModel.needOf pk st) b false s
+    ∀ b s, Q b = some s → (∀ gul, NaryBornL st Q (tab st) b s gul) →
+      BellContractAt lib (SkaModel.needOf pk st) (tab st) b false s
 
 /-- **(MONO-CODE) with the births that the converse takes**.  A statement here.  At the pokes of the instance it
 is proved in two halves, by `monoCodeFwdL` (`proofs/Sound/Compile/FwdCode.lean`) and `monoCodeBwdL`
 (`BwdToneCode.lean`). -/
-def MonoCodeL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop :=
+def MonoCodeL (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (tab : StX M H → RetsOf) : Prop :=
   ∀ (st : StX M H) (Q : Bell → Option (Straight TM)), InvJ st → GhostJ pk st Q →
-    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q b s gul) →
-      BellContractAt lib (SkaModel.needOf pk st) b true s
+    ∀ b s, Treap.get st.cache.mono b = some s → (∀ gul, MonoBornL st Q (tab st) b s gul) →
+      BellContractAt lib (SkaModel.needOf pk st) (tab st) b true s
+
+/-- **The table of shapes has every bell of the code table**, at the states with the joint invariant.  A
+statement here: the two halves of the code statements take it of the table `tab` they are stated at (the oracles
+they are proved against pack the product of every call by arguments, so they read a shape of every bell with
+code).  At the instance the table is `+rets-scc` at the SCC of the bell, which returns at every bell of the code
+table (`shapeAt_isSome`, `proofs/Sound/Rets/RetsShape.lean`). -/
+def TabCover (tab : StX M H → RetsOf) : Prop :=
+  ∀ st : StX M H, InvJ st → ∀ b nm, realOf st.long.code b = some nm → ∃ x, tab st b = some x
 
 /-! ## (NEED-KEEPS) at the joint invariant: a wrapper -/
 

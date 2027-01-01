@@ -20,6 +20,8 @@ open Formalization.Compiler (TreapMap)
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] {P : Bell → Prop}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- A value of a product type that is a variable: by its parts. -/
 @[bl_simp] theorem ok_prod {α β : Type} [Ok α] [Ok β] (p : α × β) : Ok.ok P p ↔ (Ok.ok P p.1 ∧ Ok.ok P p.2) :=
   Iff.rfl
@@ -31,6 +33,11 @@ theorem ok_foldrM {σ β γ : Type} {I : σ → Prop} [Ok β] {f : γ → β →
   | cons x l ih => rw [List.foldrM_cons]; exact Keeps.bind ih (fun b hb => hs x b hb)
 
 /-! ## `+coerce-soft` -/
+
+/-- The ops are the conses of the cells. -/
+theorem ok_wholeNeed : Ok.ok P (@Comp.wholeNeed Map) := by
+  intro ned
+  induction ned <;> intro _ <;> unfold Comp.wholeNeed <;> bl_run
 
 /-- The local gate `go` of the two cell branches is opened (`zetaDelta`), then walked.
 
@@ -241,13 +248,13 @@ theorem ok_softEmit [HoonMapKeys Map] : Ok.ok P (@Comp.softEmit Map _ _) := by b
 /-- **`+soft-done` keeps the bells**: `+soft-emit` of every entry of `soft.gen`, whose bells are in `P`. -/
 theorem softDone_bells [HoonMapKeys Map] {tapS : Map SoftCall → List (Nat × SoftCall)}
     (htap : ∀ m o c, (o, c) ∈ tapS m → HoonMap.get m o = some c) {st : GenSf Map} {g : Gen Map}
-    (hi : InvS P st) (e : softDone softEmit tapS st = some g) : BellsB P g.blocks := by
+    (hi : InvS P st) (e : softDone (softEmit mine) tapS st = some g) : BellsB P g.blocks := by
   unfold softDone at e
   split at e
   · cases e; exact hi.1
   · obtain ⟨⟨u, g'⟩, h, e⟩ := Option.map_eq_some_iff.1 e
     cases e
-    exact ((ok_softDoneL softEmit ok_softEmit (tapS st.soft)
+    exact ((ok_softDoneL (softEmit mine) (ok_softEmit mine (OkTriv.triv _ _)) (tapS st.soft)
       (fun x hx => ⟨trivial, hi.2 x.1 x.2 (htap _ _ _ hx)⟩)).keep st.g u g' h hi.1).1
 
 /-! ## `+coerce-lazy` -/
@@ -285,16 +292,30 @@ theorem laxOpen_eq {ned tgt : Need} {lok : List Nat} {t : Need} {lop : List Pole
   have h := laxOpen_ok (P := P) ned tgt lok
   rw [e] at h; exact h
 
+theorem ok_wholePre : Ok.ok P (@Comp.wholePre Map) := by
+  intro ned
+  induction ned with
+  | pair p q ihp ihq =>
+    intro _ tar _ kon hkon
+    cases tar <;> unfold Comp.wholePre <;> dsimp only <;> bl_run
+  | _ => (repeat intro _); unfold Comp.wholePre; bl_run
+
+theorem ok_coerceKon : Ok.ok P (@Comp.coerceKon Map _) := by bl_def Comp.coerceKon
+
 theorem ok_coerceLazyS : Ok.ok P (@Comp.coerceLazyS S _ Map _) := by
   bl_def Comp.coerceLazyS
   all_goals exact laxOpen_eq (by assumption)
+
+theorem ok_konAdd : Ok.ok P (@Comp.konAdd Map _) := by bl_def Comp.konAdd
+
+theorem ok_coerceEntS : Ok.ok P (@Comp.coerceEntS S _ Map _) := by bl_def Comp.coerceEntS
 
 theorem ok_coerceLazyLS : Ok.ok P (@Comp.coerceLazyLS S _ Map _) := by bl_def Comp.coerceLazyLS
 
 /-! ## `finish` of `member`, and `+compile-unary` -/
 
 /-- `+collapse-shape`: a raw step, the registers by `needOrdAllocRegs`. -/
-theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ less _ => ⟨fun g a g' e hi => by
+theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ less _ fre _ => ⟨fun g a g' e hi => by
   unfold collapseShapeS at e
   split at e
   · exact nomatch e
@@ -307,20 +328,20 @@ theorem ok_collapseShapeS : Ok.ok P (@Comp.collapseShapeS S _ Map) := fun nex _ 
 itself). -/
 theorem finPes_bells [HoonMapKeys Map] (ring : Bell → Option Ring) {pes : Option (Bell × NeedOrd)}
     (hp : ∀ x, pes = some x → P x.1) (ned : Need) (o : Nat) {g : Gen Map} {s : Straight Map}
-    (h : BellsB P g.blocks) (e : finPes ring pes ned o g = some s) : BellsB P s.blocks := by
+    (h : BellsB P g.blocks) (e : finPes ring mine pes ned o g = some s) : BellsB P s.blocks := by
   unfold finPes at e
   split at e
   · exact toStraightF_bells h e
   · rename_i b np
     obtain ⟨⟨⟨nd, first⟩, g'⟩, hc, e⟩ := Option.bind_eq_some_iff.1 e
     exact toStraightF_bells
-      ((ok_coerceSoftM b (hp _ rfl) (ring b) (OkTriv.triv _ _) np trivial ned trivial o trivial).keep g _ g' hc h).1 e
+      ((ok_coerceSoftM mine (OkTriv.triv _ _) b (hp _ rfl) (ring b) (OkTriv.triv _ _) np trivial ned trivial o trivial).keep g _ g' hc h).1 e
 
 /-- **`finish` of `member` keeps the bells**; the pessimized finish adds a jump to `b`. -/
 theorem finishS_bells [HoonMapKeys Map] (ring : Bell → Option Ring) {tapS : Map SoftCall → List (Nat × SoftCall)}
     (htap : ∀ m o c, (o, c) ∈ tapS m → HoonMap.get m o = some c) {b : Bell} (hb : P b) (cape : Cape)
     (r : MemRes S) (pes : Option NeedOrd) {st : GenSf Map} {s : Straight Map} (hi : InvS P st)
-    (e : finishS ring tapS b cape r pes st = some s) : BellsB P s.blocks := by
+    (e : finishS ring mine tapS b cape r pes st = some s) : BellsB P s.blocks := by
   unfold finishS at e
   obtain ⟨⟨u, g3⟩, h1, e⟩ := Option.bind_eq_some_iff.1 e
   obtain ⟨g3', h2, e⟩ := Option.bind_eq_some_iff.1 e
@@ -336,7 +357,7 @@ theorem finishS_bells [HoonMapKeys Map] (ring : Bell → Option Ring) {tapS : Ma
 
 /-- The run of `member`: from the empty state, the walk and `+collapse-shape`. -/
 theorem memberRes_bells {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {less : Sock} {r : MemRes LS}
-    {st : GenSf TM} (hnm : nommOK P nm) (e : memberRes env snd nm less = some (r, st)) : InvS P st := by
+    {st : GenSf TM} (hnm : nommOK P nm) (e : memberRes env snd nm less hel fre = some (r, st)) : InvS P st := by
   unfold memberRes at e
   split at e
   · cases e
@@ -347,14 +368,14 @@ theorem memberRes_bells {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
     cases e
     have i1 := walkBells false env snd nm _ _ _ g1 nex h1 hnm
       (BellsB.empty P) (SoftB.empty P)
-    exact ⟨((ok_collapseShapeS nex (OkTriv.triv _ _) _ trivial).keep g1.g _ g2 h2 i1.1).1, i1.2⟩
+    exact ⟨((ok_collapseShapeS nex (OkTriv.triv _ _) _ trivial _ trivial).keep g1.g _ g2 h2 i1.1).1, i1.2⟩
 
 /-- **`member` at `%done` keeps the bells**: every bell of the straight of the function `b` whose inlined nomm
 is `nm` is the callee of a direct call or the bell of a `%mean` of `nm`, or `b` itself (the pessimized
 finish). -/
 theorem memberDone_bells {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM} (hnm : nommOK P nm) (hb : P b)
-    (e : memberDone env snd b nm keep was prev topB = some out) : BellsB P out.str.blocks := by
+    (e : memberDone env snd b nm hel fre keep was prev topB = some out) : BellsB P out.str.blocks := by
   unfold memberDone at e
   split at e
   · cases e

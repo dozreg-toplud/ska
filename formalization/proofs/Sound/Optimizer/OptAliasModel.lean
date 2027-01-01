@@ -236,6 +236,7 @@ def aliasOp (pick : List Nat → Nat) (st : ABody) : Pole → Option (Option Pol
   | Pole.csl a s d => some (some (Pole.csl a (st.old s) d), { st with loc := updA st.loc d (some {}) })
   | Pole.csf a s d n => some (some (Pole.csf a (st.old s) d n), { st with loc := updA st.loc d (some {}) })
   | Pole.csm a s d k => some (some (Pole.csm a (st.old s) d k), { st with loc := updA st.loc d (some {}) })
+  | Pole.rtl i d => some (some (Pole.rtl i d), { st with loc := updA st.loc d (some {}) })
 
 /-- The body (`+roll`): the ops kept, in order. -/
 def aliasBody (pick : List Nat → Nat) : List Pole → ABody → Option (List Pole × ABody)
@@ -289,6 +290,7 @@ def aliasFin (old : Nat → Nat) (loc : AInfo) (rev : Nat → List Nat) (f : Boo
   | Termin.jsp a s => some (Termin.jsp a (old s), rev, f)
   | Termin.jsf a s n => some (Termin.jsf a (old s) n, rev, f)
   | Termin.don s => some (Termin.don (old s), rev, f)
+  | Termin.dox v n => some (Termin.dox (v.map old) n, rev, f)
   | Termin.bom b => some (Termin.bom b, rev, f)
   | Termin.lti n s z o' => some (Termin.lti n s z o', rev, f)
 

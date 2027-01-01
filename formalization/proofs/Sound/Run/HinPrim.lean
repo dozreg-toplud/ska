@@ -289,7 +289,7 @@ theorem fr_softEnd : Hk.ok1 G (@Comp.softEnd Map _) := fun l _ => Fr.of_g fun s 
   cases e; exact ⟨rfl, trivial⟩
 
 theorem fr_softNew : Hk.ok1 G (@Comp.softNew Map _) :=
-  fun o _ kin _ b _ rin _ ned _ sur _ pro _ out _ aux _ key _ => Fr.of_g fun s a s' e => by
+  fun o _ kin _ b _ rin _ ned _ sur _ pros _ ret _ out _ aux _ key _ => Fr.of_g fun s a s' e => by
     cases e; exact ⟨rfl, trivial⟩
 
 theorem fr_softHead : Hk.ok1 G (@Comp.softHead Map _) := fun o _ => Fr.of_g fun s a s' e => by

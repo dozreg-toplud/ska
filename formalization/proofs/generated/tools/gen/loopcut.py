@@ -1,6 +1,6 @@
-"""The cut of `srLoop` (push 9 of `spRest`, the SCC loop of `+ska-poke` under
+"""The cut of `srLoop` (push 10 of `spRest`, the SCC loop of `+ska-poke` under
 `%poke-scc-loop`, 243 cells) into named parts, as
-Lean definitions, and the size of `+eval-finalized` (arm `0x57de` of `ana`).
+Lean definitions, and the size of `+eval-finalized` (its axis in `ana` is read from the arm table).
 
     proofs/generated/tools/capped.sh -m 3G python3 proofs/generated/tools/gen/loopcut.py proofs/generated/ArmParts/PokeLinkLoopCut.lean
 
@@ -21,10 +21,12 @@ The parts, by the Hoon of the loop:
 Each name is defined by the names below it, so that `srLoop = lpTop` is one
 `kernel_rfl` and the parts are `rfl` facts.  Writes the definitions between
 `-- BEGIN loopcut` and `-- END loopcut` of OUTFILE and prints the cells."""
-import sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 from nouns import *
 OUT = sys.argv[1]
+EF = json.load(open(os.path.join(HERE, '..', 'pillarms', 'armtab.json')))['arms']['s8/eval-finalized']['cax']
 memo = {}
 def cells(n):
     if n[0] == 'R':
@@ -44,7 +46,7 @@ def at(n, path):
     return n
 sp = full(slot(44826492927, ('R', 'ana')))
 n = sp
-for i in range(9):
+for i in range(10):
     n = n[2][2]
 loop = n[2][1]
 assert cells(loop) == 243, cells(loop)
@@ -72,7 +74,7 @@ parts = [  # (name, noun, doc), leaves first
     ('lpG1', g1, 'the gate of `loc1`: `(~(put by acc) b [nomm:(~(got by new-code) b) | |])`'),
     ('lpDoor2', door2, 'the door `~(rep in scc)` of `loc2`'),
     ('lpBunt2', bunt2, 'the sample bunt of the gate of `loc2`: `[*bell loc1]`'),
-    ('lpEf', efCall, 'the call `(eval-finalized b acc)` (arm `0x57de` of the core at `0x1fffff`)'),
+    ('lpEf', efCall, f'the call `(eval-finalized b acc)` (arm `{EF:#x}` of the analysis core)'),
     ('lpJab', jab, 'the `~(jab by acc)` that writes the flags'),
     ('lpG2', g2, 'the gate of `loc2`: `=/  [pure total]  (eval-finalized b acc)` then `+jab:by`'),
     ('lpLoc1', loc1, '`loc1`: the members of the SCC put with `[| |]`'),
@@ -92,8 +94,8 @@ for nm, nn, doc in parts:
     subs.insert(0, (nm, nn))
 top = lean(loop, subs)
 out.append(f'/-- `srLoop` from its parts. -/\ndef lpTop : Noun :=\n  {top}')
-ef = slot(0x57de, ('R', 'ana'))
-print('eval-finalized (arm 0x57de of ana) cells', cells(ef))
+ef = slot(EF, ('R', 'ana'))
+print(f'eval-finalized (arm {EF:#x} of ana) cells', cells(ef))
 text = '\n\n'.join(out) + '\n'
 src = open(OUT).read()
 b = src.index('-- BEGIN loopcut\n') + len('-- BEGIN loopcut\n')

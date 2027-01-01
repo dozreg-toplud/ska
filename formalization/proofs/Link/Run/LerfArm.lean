@@ -40,18 +40,18 @@ def lerfRest (nex : NextL S) (lo : NeedOrd) : CMS Map (Option (NextL S)) := do
   liftS (addOps o ops)
   pure (some ⟨⟨⟨ned, nex.laz.sure.lok⟩, []⟩, jmp0 o⟩)
 
-theorem lerfS_cases {nex : NextL S} {q r : Nomm} {g : GenSf Map} {res : Option (NextL S) × GenSf Map}
-    (he : lerfS nex q r g = some res) :
-    ∃ w a b, lazyWant (⟨Sure.bunt, nex.laz.ents⟩ : Lazy S) = some w ∧ layOf q Lay.p = some a ∧
-      layOf r Lay.p = some b ∧
+theorem lerfS_cases {nex : NextL S} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {g : GenSf Map}
+    {res : Option (NextL S) × GenSf Map} (he : lerfS nex q r lay g = some res) :
+    ∃ w a b, lazyWant (⟨Sure.bunt, nex.laz.ents⟩ : Lazy S) = some w ∧ lay q Lay.p = some a ∧
+      lay r Lay.p = some b ∧
       ((allOL (softOkV g (laxOrd w a b)) nex.laz.ents = some false ∧ res = (Option.none, g)) ∨
        (allOL (softOkV g (laxOrd w a b)) nex.laz.ents = some true ∧ lerfRest nex (laxOrd w a b) g = some res)) := by
   unfold lerfS at he
   rcases hw : lazyWant (⟨Sure.bunt, nex.laz.ents⟩ : Lazy S) with _ | w
   · simp [hw, liftO, liftS, bind, StateT.bind] at he
-  rcases ha : layOf q Lay.p with _ | a
+  rcases ha : lay q Lay.p with _ | a
   · simp [hw, ha, liftO, liftS, bind, StateT.bind] at he
-  rcases hb : layOf r Lay.p with _ | b
+  rcases hb : lay r Lay.p with _ | b
   · simp [hw, ha, hb, liftO, liftS, bind, StateT.bind] at he
   refine ⟨w, a, b, rfl, rfl, rfl, ?_⟩
   rcases hk : allOL (softOkV g (laxOrd w a b)) nex.laz.ents with _ | _ | _

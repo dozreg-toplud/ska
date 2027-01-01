@@ -1,4 +1,5 @@
 import proofs.Sound.Run.RunSoftSubj
+import proofs.Sound.Run.RunConv
 import proofs.Sound.Run.RunLaxOrd
 import proofs.Sound.Run.SoftBlocks
 
@@ -38,6 +39,8 @@ open Lazy
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-! ## 1. The parameters, the facts, the invariant -/
 
@@ -1279,6 +1282,158 @@ theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option Noun) (ou
     refine Wlk.bind (hflag fail _ (fun x hx => by ctx_tac) (by ctx_tac)) (fun f => ?_)
     exact Wlk.pure _ (fun f h => h.elim)
 
+/-! ### The registers of a product in parts -/
+
+theorem ReSpec.retsRegs (ret : Rets) :
+    ReSpec (retsRegs ret : CM TM (List Nat)) (fun l r => r ∈ l) (fun _ => True) := fun g l g' h => by
+  obtain ⟨e1, e2⟩ := regsN_spec _ g g' l h
+  refine ⟨by rw [e1], by rw [e1]; exact Nat.le_add_right _ _, trivial, fun r hr => ?_⟩
+  rw [e2, List.mem_range'_1] at hr
+  rw [e1]; exact hr
+
+/-- `+conv` writes `re-gen` only, and a register of its ops is the register of the product, one of the registers of
+the parts, or fresh. -/
+theorem ReSpec.conv : ∀ (ret : Rets) (r : Nat) (v : List Nat),
+    ReSpec (conv r ret v : CM TM (List Pole))
+      (fun ops x => x ∈ ops.flatMap Opt.poleRegs ∧ ¬ (x = r ∨ x ∈ v)) (fun _ => True)
+  | Rets.one, r, [] => fun g a g' h => by
+    have h' : (none : Option (List Pole × Gen TM)) = some (a, g') := by rw [← h, Comp.conv]
+    cases h'
+  | Rets.one, r, x :: v => fun g a g' h => by
+    have h' : some ([Pole.mov r x], g) = some (a, g') := by rw [← h, Comp.conv]; rfl
+    cases h'
+    refine ⟨rfl, Nat.le_refl _, trivial, fun y hy => absurd ?_ hy.2⟩
+    have h1 := hy.1
+    simp [Opt.poleRegs] at h1
+    rcases h1 with rfl | rfl
+    · exact Or.inl rfl
+    · exact Or.inr List.mem_cons_self
+  | Rets.pair p q, r, v => fun g a g' h => by
+    rw [Comp.conv] at h
+    obtain ⟨hh, g1, h1, ha⟩ := bindC_some h
+    have e1 : some (g.re, { g with re := g.re + 1 }) = some (hh, g1) := h1
+    cases e1
+    obtain ⟨tt, g2, h2, hb⟩ := bindC_some ha
+    have e2 : some (g.re + 1, { g with re := g.re + 1 + 1 }) = some (tt, g2) := h2
+    cases e2
+    obtain ⟨op, g3, h3, hc⟩ := bindC_some hb
+    obtain ⟨oq, g4, h4, hd⟩ := bindC_some hc
+    have e : some (Pole.cel r :: Pole.hed r g.re :: Pole.tal r (g.re + 1) :: (op ++ oq), g4) = some (a, g') := hd
+    cases e
+    obtain ⟨a1, a2, _, a4⟩ := ReSpec.conv p _ _ _ _ _ h3
+    obtain ⟨b1, b2, _, b4⟩ := ReSpec.conv q _ _ _ _ _ h4
+    have a2' : g.re + 1 + 1 ≤ g3.re := a2
+    refine ⟨by rw [b1, a1], by omega, trivial, fun x hx => ?_⟩
+    obtain ⟨hx1, hx2⟩ := hx
+    obtain ⟨o, ho, hxo⟩ := List.mem_flatMap.1 hx1
+    have hop : ∀ x, x ∈ op.flatMap Opt.poleRegs → ¬ (x = r ∨ x ∈ v) → g.re ≤ x ∧ x < g'.re := fun x h1 h2 => by
+      by_cases hc : x = g.re ∨ x ∈ v.take p.size
+      · rcases hc with rfl | hc
+        · omega
+        · exact absurd (Or.inr (List.mem_of_mem_take hc)) h2
+      · have := a4 x ⟨h1, hc⟩
+        have h5 : g.re + 1 + 1 ≤ x := this.1
+        omega
+    have hoq : ∀ x, x ∈ oq.flatMap Opt.poleRegs → ¬ (x = r ∨ x ∈ v) → g.re ≤ x ∧ x < g'.re := fun x h1 h2 => by
+      by_cases hc : x = g.re + 1 ∨ x ∈ v.drop p.size
+      · rcases hc with rfl | hc
+        · omega
+        · exact absurd (Or.inr (List.mem_of_mem_drop hc)) h2
+      · have := b4 x ⟨h1, hc⟩
+        omega
+    simp only [List.mem_cons, List.mem_append] at ho
+    rcases ho with rfl | rfl | rfl | ho | ho
+    · simp [Opt.poleRegs] at hxo; exact absurd (Or.inl hxo) hx2
+    · simp [Opt.poleRegs] at hxo
+      rcases hxo with rfl | rfl
+      · exact absurd (Or.inl rfl) hx2
+      · omega
+    · simp [Opt.poleRegs] at hxo
+      rcases hxo with rfl | rfl
+      · exact absurd (Or.inl rfl) hx2
+      · omega
+    · exact hop x (List.mem_flatMap.2 ⟨o, ho, hxo⟩) hx2
+    · exact hoq x (List.mem_flatMap.2 ⟨o, ho, hxo⟩) hx2
+
+theorem rtlsFrom_regs : ∀ (l : List Nat) (i : Nat), ∀ p ∈ rtlsFrom i l, ∀ x ∈ Opt.poleRegs p, x ∈ l
+  | [], _, p, hp, _, _ => by simp [rtlsFrom] at hp
+  | r :: rs, i, p, hp, x, hx => by
+    rw [rtlsFrom] at hp
+    rcases List.mem_cons.1 hp with rfl | hp
+    · simp [Opt.poleRegs] at hx; rw [hx]; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (rtlsFrom_regs rs (i + 1) p hp x hx)
+
+theorem rtls_regs {l : List Nat} : ∀ p ∈ rtls l, ∀ x ∈ Opt.poleRegs p, x ∈ l := rtlsFrom_regs l 1
+
+theorem movsOf_regs : ∀ (as bs : List Nat) (l : List Pole), movsOf as bs = some l →
+    ∀ p ∈ l, ∀ x ∈ Opt.poleRegs p, x ∈ as ∨ x ∈ bs
+  | [], _, l, h, p, hp, _, _ => by rw [movsOf] at h; cases h; cases hp
+  | _ :: _, [], l, h, _, _, _, _ => by rw [movsOf] at h; cases h
+  | a :: as, b :: bs, l, h, p, hp, x, hx => by
+    rw [movsOf] at h
+    cases h1 : movsOf as bs with
+    | none => rw [h1] at h; cases h
+    | some l1 =>
+      rw [h1] at h
+      cases h
+      rcases List.mem_cons.1 hp with rfl | hp
+      · simp [Opt.poleRegs] at hx
+        rcases hx with rfl | rfl
+        · exact Or.inl List.mem_cons_self
+        · exact Or.inr List.mem_cons_self
+      · exact (movsOf_regs as bs l1 h1 p hp x hx).imp (List.mem_cons_of_mem _) (List.mem_cons_of_mem _)
+
+/-- The head and the rest of the registers. -/
+theorem Wlk.lest {β : Type} {f : Nat × List Nat → CM TM β} {Q : β → WFact → Prop} (l : List Nat)
+    (hf : ∀ r rs, l = r :: rs → Wlk P K (f (r, rs)) Q) : Wlk P K (lest l >>= f) Q := by
+  cases l with
+  | nil => exact fun π g a g' _ _ h => by cases h
+  | cons r rs => exact fun π g a g' hW hK h => hf r rs rfl π g a g' hW hK h
+
+theorem Wlk.liftO {α β : Type} {f : α → CM TM β} {Q : β → WFact → Prop} (o : Option α)
+    (hf : ∀ a, o = some a → Wlk P K (f a) Q) : Wlk P K (liftO o >>= f) Q := by
+  cases o with
+  | none => exact fun π g a g' _ _ h => by cases h
+  | some x => exact fun π g a g' hW hK h => hf x rfl π g a g' hW hK h
+
+theorem finRegs_hopSome (l : List Nat) (o : Nat) : Opt.finRegs (Termin.hop ⟨l.map some, o⟩) = l := by
+  simp [Opt.finRegs, Opt.jmpRegs, List.filterMap_map]
+
+/-- **`+soft-back`** makes blocks of the owner `R`, which names the registers of `kon` and the subject. -/
+theorem softBack_wk (hP : P.OK) (R : Nat) (hR : P.Own R) (mine : Rets) (kon : List Pole) (b : Bell)
+    (rin : Option Ring) (rub : Nat) (hkon : ∀ p ∈ kon, ∀ r ∈ Opt.poleRegs p, K (WFact.use R r))
+    (hrub : K (WFact.use R rub)) :
+    Wlk P K (softBack mine kon b rin rub : CM TM Nat) (fun a f => f = WFact.lab R a) := by
+  unfold Comp.softBack
+  cases mine with
+  | one =>
+    refine (Wlk.emit hP R hR _ (by intro t ht; cases rin <;> simp [finTargets] at ht) ?_).post (fun a f h => Or.inr h)
+    refine allRegs_of _ (fun x hx => by cases hx) hkon (fun x hx => ?_)
+    have hx' : x = rub := by cases rin <;> simpa [Opt.finRegs] using hx
+    rw [hx']; exact hrub
+  | pair p q =>
+    refine Wlk.bindR ReSpec.re (fun w _ => ?_)
+    refine Wlk.bindR (ReSpec.retsRegs _) (fun v _ => ?_)
+    refine Wlk.lest v (fun r0 rs0 _ => ?_)
+    refine Wlk.bindR (ReSpec.conv _ _ _) (fun ops _ => ?_)
+    refine (Wlk.emit hP R hR _ (by intro t ht; simp [finTargets] at ht) ?_).post (fun a f h => Or.inr h)
+    refine allRegs_of _ (fun x hx => by cases hx) (fun o ho x hx => ?_) (fun x hx => ?_)
+    · rcases List.mem_append.1 ho with ho | ho
+      · rcases List.mem_append.1 ho with ho | ho
+        · exact Or.inl (Or.inl (Or.inl (hkon o ho x hx)))
+        · rw [List.mem_singleton.1 ho] at hx
+          have hx' : x = rub ∨ x = w := by cases rin <;> simpa [Opt.poleRegs] using hx
+          rcases hx' with rfl | rfl
+          · exact Or.inl (Or.inl (Or.inl hrub))
+          · exact Or.inl (Or.inl (Or.inr ⟨_, _, rfl, rfl⟩))
+      · by_cases hc : x = w ∨ x ∈ v
+        · rcases hc with rfl | hc
+          · exact Or.inl (Or.inl (Or.inr ⟨_, _, rfl, rfl⟩))
+          · exact Or.inl (Or.inr ⟨_, _, rfl, hc⟩)
+        · exact Or.inr ⟨_, _, rfl, List.mem_flatMap.2 ⟨o, ho, hx⟩, hc⟩
+    · have hx' : x ∈ v := by simpa [Opt.finRegs] using hx
+      exact Or.inl (Or.inr ⟨_, _, rfl, hx'⟩)
+
 /-- What the walk of `+soft-emit` asks of the owners of a call: `head`, `last`, `plain` and the epilogue are
 owners; `out` is an old label below `plain`, `plain` is below `last`; the owners `head` and `last` may name the
 sources and the registers of the needs of the recorded requests, `last` the registers of the callee's need,
@@ -1296,7 +1451,7 @@ structure EmitHyp (P : WPar) (e : SoftCall) : Prop where
   src : ∀ q ∈ e.req, P.Old e.head q.1 ∧ P.Old e.last q.1
   rneed : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, P.Old e.head r ∧ P.Old e.last r
   ned : ∀ r ∈ flattenNeed e.ned, P.Old e.last r ∧ (e.kin = 0 → P.Old e.plain r)
-  pro : e.kin = 0 → P.Old e.plain e.pro
+  pros : e.kin = 0 → ∀ r ∈ e.pros, P.Old e.plain r
   /-- the registers of the needs of the recorded requests may be parameters -/
   par : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, P.Par r
 
@@ -1358,7 +1513,7 @@ set_option maxHeartbeats 3200000 in
 /-- **`+soft-emit` with an owner for every new block**: from a state of the invariant, `+soft-emit` of a call
 whose owners are as `EmitHyp` says leaves a state of the invariant. -/
 theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H0 : e.req ≠ [] → EmitHyp P e) :
-    Wlk P (fun _ => False) (softEmit o e : CM TM Unit) (fun _ _ => False) := by
+    Wlk P (fun _ => False) (softEmit mine o e : CM TM Unit) (fun _ _ => False) := by
   refine Wlk.knowOld ?_
   unfold Comp.softEmit
   split
@@ -1471,45 +1626,57 @@ theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H0 : e.req ≠ [] → 
                   fun x hx => hK' _ (hK23 _ (hK12 _ ((htries q hq).1.2 x hx)))⟩) htriesP)
           · refine Wlk.bind (Q := fun pes x => x = WFact.lab e.last pes) ?_ (fun pes => ?_)
             · split
-              · refine (Wlk.emit hP e.last H.last _
-                  (by intro t ht'; rw [finTargets_jumpOpR] at ht'; cases ht') ?_).post (fun a f h => Or.inr h)
-                refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
-                have hx' : x ∈ Opt.finRegs (jumpOpR e.b e.rin (some rub) []) := hx
-                rw [finRegs_jumpOpR_some] at hx'
-                rw [List.mem_singleton.1 hx']; exact hkr rub (Or.inr (Or.inl rfl))
+              · exact softBack_wk hP e.last H.last mine [] e.b e.rin rub (fun p hp => by cases hp)
+                  (hkr rub (Or.inr (Or.inl rfl)))
               · split
                 · rename_i hk0
                   have hne : e.kin ≠ 1 := by rw [hk0]; decide
-                  have hpro := hK23 _ (hK12 _ (hU _ _ (H.pro hk0)))
+                  have hpros : ∀ r ∈ e.pros, K3 (WFact.use e.plain r) := fun r hr =>
+                    hK23 _ (hK12 _ (hU _ _ (H.pros hk0 r hr)))
                   have hrub := hkr rub (Or.inr (Or.inl rfl))
-                  refine Wlk.bindR ReSpec.re (fun proOpt _ => ?_)
-                  refine Wlk.bindR ReSpec.re (fun proPes _ => ?_)
-                  refine Wlk.bindR ReSpec.re (fun merged _ => ?_)
+                  refine Wlk.bindR (ReSpec.retsRegs _) (fun opt _ => ?_)
+                  refine Wlk.bindR (ReSpec.retsRegs _) (fun mer _ => ?_)
+                  refine Wlk.gen (fun K4 hK4 => ?_)
+                  have hopt : ∀ r ∈ opt, ∀ R', K4 (WFact.use R' r) := fun r hr R' =>
+                    hK4 _ (Or.inl (Or.inr ⟨_, _, rfl, hr⟩))
+                  have hmer : ∀ r ∈ mer, ∀ R', K4 (WFact.use R' r) := fun r hr R' =>
+                    hK4 _ (Or.inr ⟨_, _, rfl, hr⟩)
+                  have hK34 : ∀ f, K3 f → K4 f := fun f h => hK4 f (Or.inl (Or.inl h))
+                  refine Wlk.lest opt (fun o0 orest hopt0 => ?_)
+                  refine Wlk.liftO _ (fun movs hmovs => ?_)
                   refine Wlk.know_old e.plain e.out (H.out_lt hne) (H.op_po hne) ?_
                   refine Wlk.bind (Wlk.emit hP e.plain H.plain _ (by tgt_wk) ?_ ?_) (fun merge => ?_)
-                  · refine allRegs_of _ (fun x hx => ?_) (fun p hp x hx => ?_) (fun x hx => ?_)
-                    · rw [List.mem_singleton.1 hx]; ctx_tac
-                    · rw [List.mem_singleton.1 hp] at hx
-                      simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-                      rcases hx with rfl | rfl <;> ctx_tac
+                  · refine allRegs_of _ (fun x hx => Or.inl (hmer x hx _)) (fun p hp x hx => ?_) (fun x hx => ?_)
+                    · rcases movsOf_regs _ _ _ hmovs p hp x hx with h | h
+                      · exact Or.inl (hmer x h _)
+                      · exact Or.inl (hK34 _ (hpros x h))
                     · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
                   · intro x hx
-                    rw [List.mem_singleton.1 hx]; exact Or.inr (fun R' => by ctx_tac)
+                    exact Or.inr (fun R' => Or.inl (hmer x hx R'))
                   refine Wlk.know_via e.last e.plain merge (by ctx_tac) H.op_lp ?_
                   refine Wlk.bind (Wlk.emir hP e.plain H.plain _ (by tgt_wk) ?_) (fun _ => ?_)
                   · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-                    · rw [List.mem_singleton.1 hp] at hx
-                      rcases poleRegs_callP _ _ _ _ _ x hx with rfl | h
-                      · ctx_tac
-                      · have := hK23 _ (hK12 _ (hU _ _ ((H.ned x h).2 hk0))); ctx_tac
-                    · simp [Opt.finRegs, Opt.jmpRegs] at hx
-                      subst hx; ctx_tac
+                    · rcases List.mem_cons.1 hp with rfl | hp
+                      · rcases poleRegs_callP _ _ _ _ _ x hx with rfl | h
+                        · have := hopt x (by rw [hopt0]; exact List.mem_cons_self) e.plain; ctx_tac
+                        · have := hK34 _ (hK23 _ (hK12 _ (hU _ _ ((H.ned x h).2 hk0)))); ctx_tac
+                      · have := hopt x (by rw [hopt0]; exact List.mem_cons_of_mem _ (rtls_regs p hp x hx)) e.plain
+                        ctx_tac
+                    · rw [finRegs_hopSome] at hx
+                      have := hopt x hx e.plain; ctx_tac
+                  refine Wlk.bindR ReSpec.re (fun proPes _ => ?_)
+                  refine Wlk.bindR (ReSpec.retsRegs _) (fun pv _ => ?_)
+                  refine Wlk.bindR (ReSpec.conv _ _ _) (fun kon' _ => ?_)
                   refine (Wlk.emit hP e.last H.last _ (by tgt_wk) ?_).post (fun a f h => Or.inr h)
+                  have hrub4 := hK34 _ hrub
                   refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-                  · rw [List.mem_singleton.1 hp] at hx
-                    rcases poleRegs_callS _ _ _ _ _ x hx with rfl | rfl <;> ctx_tac
-                  · simp [Opt.finRegs, Opt.jmpRegs] at hx
-                    subst hx; ctx_tac
+                  · rcases List.mem_cons.1 hp with rfl | hp
+                    · rcases poleRegs_callS _ _ _ _ _ x hx with rfl | rfl <;> ctx_tac
+                    · by_cases hc : x = proPes ∨ x ∈ pv
+                      · rcases hc with rfl | hc <;> ctx_tac
+                      · exact Or.inr ⟨_, _, rfl, List.mem_flatMap.2 ⟨p, hp, hx⟩, hc⟩
+                  · rw [finRegs_hopSome] at hx
+                    ctx_tac
                 · exact Wlk.crash
             · refine Wlk.bind (Wlk.emit hP e.last H.last _ (by tgt_wk) ?_) (fun fail0 => ?_)
               · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)

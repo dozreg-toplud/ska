@@ -12,12 +12,15 @@ namespace SkaModel
 
 open Nock
 
-/-- What leaves a function: a call of a bell (`mono` tells whether the
+/-- What a function asks of the core around it: a call of a bell (`mono` tells whether the
 subject goes whole, in one register) on argument values with the caller's
-trace, and an indirect call `.*(u f)`.  Both take the scry gate. -/
+trace, and an indirect call `.*(u f)`, which both take the scry gate; and the shape that a state
+has for a bell, `(~(get by rets.cache.state) a)`, which `+eval-blob` reads behind a call of a
+function that returns its product in parts. -/
 structure Oracle (σ : Type) where
   call : σ → Bell → Bool → List Noun → Trace → Noun → Option (Tone × σ)
   nok : σ → Noun → Noun → Noun → Option (Tone × σ)
+  rets : σ → Bell → Option Rets
 
 section
 variable {Map : Type → Type} [HoonMap Map]
@@ -151,6 +154,40 @@ def execPole (lib : Lib) (O : Oracle σ) (scry : Noun) (st : σ) (pole : Pole)
   | Pole.csm a s d _ => (read s regs).bind fun vs =>
       (O.call st a true [vs] trace scry).bind fun (ton, st') => afterCall st' regs trace d ton
   | _ => (localPole lib scry pole regs trace).map fun (ton, regs', trace') => (ton, regs', trace', st)
+
+/-! ## The parts of a product behind a call
+
+The body loop of `+eval-blob`, behind an op that returned `%0`.  If the op is a `%cal` or a `%caf` of the bell
+`a`, the loop reads `sap = (~(gut by rets.cache.state) a ~)` in the state the call left.  With `sap` other than `~`
+the register of the call holds the product whole; the loop takes it apart by `sap` (`+eval-parts`), puts part 0
+in that register, gives part `i` to each `[%rtl i r]` that stands right behind, and goes on behind them.  A
+`%rtl` met anywhere else is a crash of `+eval-pole` (`localPole` gives `none`). -/
+
+/-- The loop over the `%rtl` ops right behind a call: each takes its part (`snag`, a crash past the last part).
+Gives the registers and the ops left. -/
+def rtlLoop (parts : List Noun) : Map (Option Noun) → List Pole → Option (Map (Option Noun) × List Pole)
+  | regs, Pole.rtl i d :: bod => (parts[i]?).bind fun v => rtlLoop parts (store d v regs) bod
+  | regs, bod => some (regs, bod)
+
+/-- Behind a call into the register `d` of a callee of the shape `sap`.  With `~` nothing is done.  Else the
+product is read from `d` and taken apart (`+eval-parts`, a crash on an atom where the shape has a pair), part 0
+is stored in `d`, and the `%rtl` ops right behind take theirs. -/
+def takeCall (sap : Rets) (d : Nat) (regs : Map (Option Noun)) (bod : List Pole) :
+    Option (Map (Option Noun) × List Pole) :=
+  match sap with
+  | Rets.one => some (regs, bod)
+  | Rets.pair _ _ => (read d regs).bind fun w => (sap.parts w).bind fun parts =>
+      (parts[0]?).bind fun v => rtlLoop parts (store d v regs) bod
+
+/-- Behind the op `p` that returned `%0`, with `R` the entries of `rets.cache` in the state it left: the
+registers and the ops of the body that the loop goes on with.  Only `%cal` and `%caf` take a product apart; a
+memoized call and a call by the whole subject leave it whole. -/
+def takeParts (R : Bell → Option Rets) (p : Pole) (regs : Map (Option Noun)) (bod : List Pole) :
+    Option (Map (Option Noun) × List Pole) :=
+  match p with
+  | Pole.cal a _ d => takeCall ((R a).getD Rets.one) d regs bod
+  | Pole.caf a _ d _ => takeCall ((R a).getD Rets.one) d regs bod
+  | _ => some (regs, bod)
 
 /-- `?=([%11 %bare *] f)`: a formula under a `%bare` hint. -/
 def isBare : Noun → Bool

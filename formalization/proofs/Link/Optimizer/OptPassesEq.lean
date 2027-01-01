@@ -17,8 +17,8 @@ Nock's shape:
 * `+switch-chains`: `switchChainsC sfuel` (`proofs/Link/Restated/SwitchC.lean`).
 
 Each is the model's pass on blocks with no `%lti` (`removeEmptyMiddleL_eq`, `aliasL_eq`, `trimGuardT_eq`,
-`removeDeadCodeC_eq`, `switchChainsC_eq`).  **`optimizeG_passes`** puts the five through `optimizeG_eqHC`: the glue at
-these five functions is `Total.optimizeH fuel sfuel`, on a straight whose blocks have no `%lti`.  No premise is left
+`removeDeadCodeC_eq`, `switchChainsC_eq`), `+alias` also with no `%dox` of an empty list (`DoxNe`).  **`optimizeG_passes`** puts the five through `optimizeG_eqHC`: the glue at
+these five functions is `Total.optimizeH fuel sfuel`, on a straight whose blocks have `LinkOK`.  No premise is left
 on the model's side of the link of `+optimize`.
 -/
 
@@ -27,13 +27,13 @@ namespace Link
 
 open Nock SkaModel SkaModel.Comp SkaModel.Opt Compiler
 
-/-- **The glue at the functions of the five links is the driver's `+optimize`**, on blocks with no `%lti`. -/
-theorem optimizeG_passes (fuel sfuel : Nat) (s : Straight (TreapMap Hoon.mugF)) (hb : Opt.NoLti s.blocks) :
+/-- **The glue at the functions of the five links is the driver's `+optimize`**, on blocks with `LinkOK`. -/
+theorem optimizeG_passes (fuel sfuel : Nat) (s : Straight (TreapMap Hoon.mugF)) (hb : LinkOK s.blocks) :
     optimizeG (optOnceG (removeEmptyMiddleL fuel) aliasL trimGuardT removeDeadCodeC fuel) (switchChainsC sfuel)
       fuel s = Total.optimizeH fuel sfuel s :=
-  optimizeG_eqHC fuel sfuel (fun b h => removeEmptyMiddleL_eq fuel b h)
-    (fun k b rev topo h => aliasL_eq sfuel k b rev topo h) (fun b topo rev h => trimGuardT_eq b topo rev h)
-    hdea_C (fun b h => switchChainsC_eq sfuel b h) s hb
+  optimizeG_eqHC fuel sfuel (fun b h => removeEmptyMiddleL_eq fuel b h.1)
+    (fun k b rev topo h => aliasL_eq sfuel k b rev topo h.1 h.2) (fun b topo rev h => trimGuardT_eq b topo rev h.1)
+    hdea_C (fun b h => switchChainsC_eq sfuel b h.1) s hb
 
 end Link
 end Formalization

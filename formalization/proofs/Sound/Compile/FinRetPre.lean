@@ -7,11 +7,11 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # Half 2a of (SOFT-RET): `RetPre` of every open call at the state behind `+coerce-lazy`
 
-`RetPre g o e` (`proofs/Sound/Run/RunSoftRet.lean`) is what `softEmit o e` reads of the `gen` and of the record of an
+`RetPre g o e` (`proofs/Sound/Run/RunSoftRet.lean`) is what `softEmit mine o e` reads of the `gen` and of the record of an
 open call.  `softDone_ret_of_softPre` (`proofs/Total/SoftRetFold.lean`) takes it of every open call at the state `s3`
 behind `+coerce-lazy`.
 
-* `retPre_of_preR`: from the pre-record invariant `PreR need s P` (what `walk_s3` gives at `s3`) the fields `drop`,
+* `retPre_of_preR`: from the pre-record invariant `PreR mine need s P` (what `walk_s3` gives at `s3`) the fields `drop`,
   `kin`, `bell`, `regs`, `head`, `last`, `bond`, `lab`, `nolax` at the kinds 0 and 1, and all of `k2` are PROVED
   ((EPI-SHAPE) of `k2` is the field `epi` of `CallShape`); so are `nolax` at the kind 2 (the field `nolax2` of
   `CallShape`, (NED-NOLAX-2)) and `pre` (the third conjunct of (REQ-SHAPE), `ReqShAll s`, a hypothesis here and a
@@ -38,6 +38,8 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-- A need whose order form holds no `%lax` holds none. -/
 theorem noLax_of_ordB : ∀ n : Need, ordNoLax (needToOrd n) = true → noLax n = true
@@ -75,8 +77,8 @@ theorem once_of_nodes {e : SoftCall} (hp : e.req.Pairwise fun a b => NApart a.2.
 /-- **`RetPre` of every open call of a state of the pre-record invariant**, with `EnvStat.nolax` of the needs
 (`hnl`), (REQ-SHAPE) of the recorded requests (`hsh`), their nodes pairwise apart (`hnod`) and their needs normal
 (`hnorm`).  (EPI-SHAPE) is read off the invariant: the field `epi` of `CallShape`. -/
-theorem retPre_of_preR {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop}
-    (hP : PreR need s P) (hnl : ∀ b ned, need b = some ned → ordNoLax ned = true) (hsh : ReqShAll s)
+theorem retPre_of_preR {mine : Rets} {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop}
+    (hP : PreR mine need s P) (hnl : ∀ b ned, need b = some ned → ordNoLax ned = true) (hsh : ReqShAll s)
     (hnod : ∀ o e, HoonMap.get s.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1)
     (hnorm : ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, NormT q.2.1) :
     ∀ o e, HoonMap.get s.soft o = some e → RetPre s.g o e := by
@@ -98,6 +100,7 @@ theorem retPre_of_preR {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat 
       last := sh.lastE
       bond := ?_
       lab := ⟨hP.ok.w.key_lt he, hP.lt o e he e.plain (by simp [ownL]), by omega⟩
+      pros := fun hk => (hP.ok.soft.pros o e he hk).2
       k2 := ?_ }
   · by_cases hk : e.kin = 2
     · exact sh.nolax2 hk
@@ -116,7 +119,7 @@ theorem retPre_s3 (hSP : Total.SoftPre) :
       Total.SofOK env (Comp.sndOf code) → Total.Hinted env.cod nm → Total.Called env nm → Total.Axis10 nm →
       runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
       Total.PreOptN nex s1 →
-      collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+      collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
       coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
       ReqShAll s3 →
       (∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1) →

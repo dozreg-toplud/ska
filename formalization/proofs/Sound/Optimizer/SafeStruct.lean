@@ -234,21 +234,6 @@ theorem dead_safe {bl bl' : Map Blob} {topo : List Nat} (ht : TopoOK bl topo)
 
 /-! ## `+remove-hops` -/
 
-/-- The ops of a merged hop are moves and constants. -/
-theorem hopSeg_movOps {args : List (Option Nat)} {par : List Nat} {ops : List Pole}
-    (hs : hopSeg args par [] = some ops) :
-    ∀ q ∈ ops, (∃ n d, q = Pole.imm n d) ∨ (∃ s d, q = Pole.mov s d) := by
-  rw [hopSeg_eq] at hs
-  split at hs
-  · simp only [List.append_nil, Option.some.injEq] at hs
-    subst hs
-    intro q hq
-    obtain ⟨⟨a, p⟩, -, rfl⟩ := List.mem_map.mp hq
-    cases a with
-    | none => exact Or.inl ⟨_, _, rfl⟩
-    | some r => exact Or.inr ⟨_, _, rfl⟩
-  · cases hs
-
 /-- The tail of a merged chain steps the stack as the blocks of the chain do, and its end is the end of a block
 of the chain that is entered with the decorated bracket. -/
 theorem mtail_safe {R : Nat → List Hin → Prop} {bl : Map Blob} {rev : Map (List Nat)} {o : Nat} {b : Blob}

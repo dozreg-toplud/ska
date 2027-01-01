@@ -19,7 +19,7 @@ f]` in `+eval-top` and `[%dire b mono]` at every call of compiled code
   bell, and `+eval-mook` on a hand-made tone names any bell (`ReachI.mook` takes every tone).  At a bell with no
   code `+scc-of` would write a key of `sccs.cache` with no code (clause K4 of `SccsOK`), if the poke went on; with
   the two clauses a hit of a cache gives the bell code, and a miss makes the compile crash (`+compile-unary` reads
-  the code of the bell, Hoon 3526; `+inlined` in `member`, Hoon 3593);
+  the code of the bell, Hoon 4087; `+inlined` in `member`, Hoon 4158);
 * **`stepKeepsD`**: `+scc-of`, then `+compiled-mono` or `+compiled-nary`, then `+optimize`, at ANY bell and either
   mode, keeps `InvXD` when it returns;
 * **`fastKeepsD`**: the `%fast` poke keeps `InvXD` when it returns;
@@ -58,8 +58,9 @@ structure InvXD (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 
 /-- **`InvXD` holds of the empty state**. -/
 theorem invXD_empty (lib : Lib) {reg : R} (hot : H) :
-    InvXD lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+    InvXD lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ :
+        CSt M TM (JX M R) H (CRX M)) where
   inv := invXO_empty lib hot
   naryK := fun b s h => by simp [Treap.get_empty] at h
   monoK := fun b s h => by simp [Treap.get_empty] at h
@@ -85,7 +86,10 @@ theorem scanKeepsD (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   obtain ⟨L', reg', hsk, hw, hreg⟩ := hsk
   have hM := skaPokeB_memo hJ.scan.memo hsk
   replace hM : MemoNoCallees r.2.1.memo := hw.1 ▸ hM
-  exact ⟨⟨⟨⟨hB, hM⟩, hcov, hin, hS, hJ.nary, hinl, hT, hJ.cok⟩, hI.inv.mono⟩,
+  have hrg : RetsGoodX r.2.1 r.2.2.1 st.cache.rest.rets :=
+    retsGoodX_scan hJ.scan.invB hJ.cover hJ.callsIn hB hcov hold (sccRead_sccT sccFuelX_ok hJ.sccs hJ.callsIn)
+      hJ.rets
+  exact ⟨⟨⟨⟨hB, hM⟩, hcov, hin, hS, hJ.nary, hinl, hT, hJ.cok, hrg⟩, hI.inv.mono⟩,
     fun b s hb => (hI.naryK b s hb).elim fun e he => ⟨e, hold b e he⟩,
     fun b s hb => (hI.monoK b s hb).elim fun e he => ⟨e, hold b e he⟩⟩
 
@@ -162,26 +166,25 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
+      exact ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok, hJ.rets⟩,
         hI.inv.mono⟩, hI.naryK, hI.monoK⟩
     · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
       cases hp0
       rw [hA.unary] at hu
       have hu0 := hu
-      unfold unaryArmX at hu
-      obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
+      obtain ⟨rt, w, rs, -, hw, -, e⟩ := unaryArmX_some.mp hu
       have hok : OptOK w.1 :=
         ho st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
-      obtain ⟨u', hu', hn, hil, hs, hm⟩ := unaryArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
+          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok hJ.rets w hw
+      obtain ⟨u', hu', hn, hil, hs, hm, hrg⟩ := unaryArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
+        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok hJ.rets st.hot
       have e2 := Option.some.inj (hu'.symm.trans hu0)
       subst e2
       obtain ⟨-, hkeys⟩ :=
         unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu0
       refine ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, ?_, hn, hil, hJ.tidy,
-        unaryArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu0⟩, ?_⟩,
+        unaryArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu0, hrg⟩, ?_⟩,
         ?_, ?_⟩
       · show SccsOK st.long.code u'.2.sccs
         rw [hs]
@@ -191,7 +194,7 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
         rw [Treap.get_put, hm] at hb2
         split at hb2
         · cases hb2
-          rw [← e]
+          rw [e]
           exact hok
         · exact hI.inv.mono b' s0 hb2
       · exact fun k s0 hk => (hkeys k s0 hk).elim (fun ⟨s1, h1⟩ => hI.naryK k s1 h1) id
@@ -208,21 +211,21 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
     unfold compiledNary at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok⟩,
+      exact ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, hS', hJ.nary, hJ.inl, hJ.tidy, hJ.cok, hJ.rets⟩,
         hI.inv.mono⟩, hI.naryK, hI.monoK⟩
     · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
       obtain ⟨s0, -, e⟩ := Option.map_eq_some_iff.mp hp0
       cases e
       rw [hA.scc] at hu
-      obtain ⟨u', hu', hn, hil, hs, hm, -⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
+      obtain ⟨u', hu', hn, hil, hs, hm, -, hrg⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
+        (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok hJ.rets st.hot
       have e2 := Option.some.inj (hu'.symm.trans hu)
       subst e2
       obtain ⟨hkeys, -⟩ :=
         sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu
       refine ⟨⟨⟨⟨hB, hJ.scan.memo⟩, hJ.cover, hJ.callsIn, ?_, hn, hil, hJ.tidy,
-        sccArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu⟩, ?_⟩,
+        sccArmX_cok (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.cok hu, hrg⟩, ?_⟩,
         ?_, ?_⟩
       · show SccsOK st.long.code u'.2.sccs
         rw [hs]
@@ -236,6 +239,104 @@ theorem stepKeepsD {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
         have hb2 : Treap.get u'.2.mono b' = some s1 := hb'
         rw [hm] at hb2
         exact hI.monoK b' s1 hb2
+
+/-- **What the compile step of a poke does to `rets.cache`**: nothing (a hit of `mono.cache` or of `nary.cache`, an
+SCC with no member), or the write-back of `+rets-scc` at the SCCs of the bells compiled (`retsBack`), on the
+table read off the state behind `+scc-of`.  The keep lemma of "every entry of `rets.cache` is true"
+(`Sound/Compile/FinCoreInv.lean`) reads this. -/
+theorem stepRets {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib}
+    (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXD (M := M) (H := H) lib st) {b : Bell} {m : Bool}
+    {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
+    p.2.cache.rest.rets = st.cache.rest.rets ∨
+      ∃ (q : M Bell Unit × M Bell (M Bell Unit)) (new : List Bell) (rs : RTbl),
+        SccT st.long.code (sccX sccFuelX st.long q.2 q.1) ∧
+        retsBack sccFuelX st.long st.jets q.2 q.1 st.cache.rest.inl new st.cache.rest.rets = some rs ∧
+        p.2.cache.rest.rets = writeBack rs st.cache.rest.rets := by
+  unfold compileStepF at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s', -, h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  rw [hA.sccOf] at hq
+  have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
+  have hJ := hI.inv.inv
+  have hB := hJ.scan.invB
+  -- the set that `+scc-of` hands back is the class of the bell, code or no code
+  have hscc : ∀ x, Treap.has q.1 x = true ↔ CReach st.long.code b x ∧ CReach st.long.code x b := by
+    cases hg : Treap.get st.cache.sccs b with
+    | some s0 =>
+      have e : q = (s0, st.cache.sccs) := by
+        unfold sccArmF at hq'
+        simp only [hg, Option.some.injEq] at hq'
+        exact hq'.symm
+      subst e
+      exact hJ.sccs.cls b s0 hg
+    | none => exact (sccArmF_miss hJ.sccs.closed hJ.callsIn hg hq').1
+  have hT0 : SccT st.long.code (sccX sccFuelX st.long st.cache.sccs q.1) :=
+    sccX_sccT sccFuelX_ok hJ.sccs hJ.callsIn hscc
+  have hinl1 : InlInv st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)).rest.inl :=
+    hJ.inl
+  -- the bell has code: by the key clauses at a hit, by the compile at a miss
+  have hbc : ∃ e, Treap.get st.long.code b = some e := by
+    cases m with
+    | true =>
+      simp only [ite_true] at hp0
+      unfold compiledMono at hp0
+      split at hp0
+      · rename_i s0 hs0
+        exact hI.monoK b s0 hs0
+      · obtain ⟨u, hu, -⟩ := Option.map_eq_some_iff.mp hp0
+        rw [hA.unary] at hu
+        exact (unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu).1
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at hp0
+      unfold compiledNary at hp0
+      split at hp0
+      · rename_i s0 hs0
+        exact hI.naryK b s0 hs0
+      · rename_i hmiss
+        obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+        obtain ⟨s0, hs0, -⟩ := Option.map_eq_some_iff.mp hp0
+        rw [hA.scc] at hu
+        obtain ⟨k1, k2⟩ :=
+          sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu
+        rcases k1 b s0 (k2 b s0 hs0) with ⟨s1, hs1⟩ | hc
+        · cases hs1.symm.trans hmiss
+        · exact hc
+  obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hbc hq'
+  have hT : SccT st.long.code (sccX sccFuelX st.long q.2 q.1) := sccX_sccT sccFuelX_ok hS' hJ.callsIn hcls
+  cases m with
+  | true =>
+    simp only [ite_true] at hp0
+    unfold compiledMono at hp0
+    split at hp0
+    · cases hp0
+      exact Or.inl rfl
+    · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
+      cases hp0
+      rw [hA.unary] at hu
+      obtain ⟨rt, w, rs, -, -, hrs, rfl⟩ := unaryArmX_some.mp hu
+      exact Or.inr ⟨q, _, rs, hT, hrs, rfl⟩
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at hp0
+    unfold compiledNary at hp0
+    split at hp0
+    · cases hp0
+      exact Or.inl rfl
+    · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+      obtain ⟨s0, -, e⟩ := Option.map_eq_some_iff.mp hp0
+      cases e
+      rw [hA.scc] at hu
+      cases hh : (tapKeys q.1).head? with
+      | none =>
+        unfold sccArmX at hu
+        simp only [hh, Option.some.injEq] at hu
+        subst hu
+        exact Or.inl rfl
+      | some func =>
+        obtain ⟨rt, w, rs, -, -, hrs, rfl⟩ := (sccArmX_some hh).mp hu
+        exact Or.inr ⟨q, _, rs, hT, hrs, rfl⟩
 
 /-! ## The three pokes keep the invariant -/
 

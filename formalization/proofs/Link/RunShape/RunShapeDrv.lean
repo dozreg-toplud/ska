@@ -95,17 +95,17 @@ theorem konst_ret {lib : Lib} {L : LongB FinMap} (hB : InvB lib L) {T : Drv.Tab}
 
 /-! ## `HRS` -/
 
-theorem rsGenN_sh (s : RSt LS) (cN : Noun) :
-    rsGenN s cN = genShNoun (gen0 : Gen TM) (HoonMap.empty : TMk SoftCall) (HoonMap.empty : TMk SoftPart) cN s := rfl
+theorem rsGenN_sh (s : RSt LS) (cN : Noun) (mi : Rets) :
+    rsGenN s cN mi = genShNoun (gen0 : Gen TM) (HoonMap.empty : TMk SoftCall) (HoonMap.empty : TMk SoftPart) cN mi.toNoun s := rfl
 
-attribute [local irreducible] memBat memPayT compileSccContext ana rsFol Gen.RunShape.formula68 Gen.RunShape.formula66 Gen.CalleeNeed.formula1
+attribute [local irreducible] memBat memPayT compileSccContext ana rsFol Gen.RunShape.formula70 Gen.RunShape.formula68 Gen.CalleeNeed.formula1
 
 theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend : Noun) (hB : InvB lib L) {T : Drv.Tab} (hcode : T.code = realOf L.code) (hflag : T.flag = flagX L)
-    (hhot : ∀ b, T.hot b = Option.none) (S : Bell → List Bell × List Bell) (x : Bell) (scN callsN mlN topN bN : Noun)
+    (hhot : ∀ b, T.hot b = Option.none) (S : Bell → List Bell × List Bell) (Rt : RTbl) (x : Bell) (scN callsN mlN topN bN : Noun)
     (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
-    HRS T S x scN (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN
+    HRS T S Rt x scN (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN
       ml top run V := by
-  intro P hW hleaf htie nm _ _ _ _ hsnd c hP rs h
+  intro P mi hW hleaf htie nm _ _ _ _ hsnd hcrets c hP rs h
   have hjet : ∀ b, (T.hot b).isSome = false := fun b => by rw [hhot]; rfl
   have hpure : ∀ b ∈ infoB nm, T.flag b = (codeTabOf L.code).pure b := by
     intro b hb
@@ -117,29 +117,36 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
     rw [e1, hp, hflag]; unfold flagX; rw [hp2]
   let nd : Drv.Cache → Bell → Option NeedOrd := fun e => (Drv.senvOf T (S x).1 ml top (over run e)).need
   let su : Drv.Cache → Bell → NeedOrd := fun e => (Drv.senvOf T (S x).1 ml top (over run e)).sure
-  have henv : ∀ e, { Drv.senvOf T (S x).1 ml top (over run e) with pure := (codeTabOf L.code).pure } =
-      envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e) := by
-    intro e
-    have hj : (fun b => (T.hot b).isSome) = fun _ => false := funext hjet
-    show ShapeEnv.mk _ _ (fun b => (T.hot b).isSome) _ T.code _ = ShapeEnv.mk _ _ _ _ _ _
+  -- the shapes of the direct callees, and nothing at any other bell
+  let rt : Bell → Option Rets := fun b => if b ∈ nommCallees nm then Drv.get V.rets b else Option.none
+  have hj : (fun b => (T.hot b).isSome) = fun _ => false := funext hjet
+  have key : ∀ e, (Drv.senvOf T (S x).1 ml top (over run e)).rets = Drv.get V.rets →
+      runShape (S := LS) ((Drv.senvOf T (S x).1 ml top (over run e)).withMine mi) nm GoalS.done =
+        runShape (envS (codeTabOf L.code) (Drv.konS T) rt mi (nd e) (su e)) nm GoalS.done := by
+    intro e he
+    have h1 := runShape_pure (S := LS) ((Drv.senvOf T (S x).1 ml top (over run e)).withMine mi) (codeTabOf L.code).pure nm
+      hpure GoalS.done
+    have h2 := runShape_callees (S := LS)
+      { (Drv.senvOf T (S x).1 ml top (over run e)).withMine mi with pure := (codeTabOf L.code).pure } rt nm
+      (fun b hb => by
+        show (Drv.senvOf T (S x).1 ml top (over run e)).rets b = rt b
+        rw [he]
+        exact (ite_eq_left hb).symm) GoalS.done
+    refine (h2.trans h1).symm.trans (congrArg (fun env => runShape (S := LS) env nm GoalS.done) ?_)
+    show ShapeEnv.mk _ _ (fun b => (T.hot b).isSome) _ T.code _ _ _ = ShapeEnv.mk _ _ _ _ _ _ _ _
     rw [hj, hcode, codeTab_nomm]; rfl
-  have key : ∀ e, runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run e)) nm GoalS.done =
-      runShape (envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done := by
-    intro e
-    rw [← henv e]
-    exact (runShape_pure _ _ nm hpure GoalS.done).symm
-  have W : ShapeLaws (CacheLe (S x).1) P (viewX cacheOf S x)
-      (fun e => envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e)) V :=
+  have W : ShapeLaws (CacheLe (S x).1) P (viewX (coR Rt) S x)
+      (fun e => envS (codeTabOf L.code) (Drv.konS T) rt mi (nd e) (su e)) V :=
     { le := fun e e' hl =>
         { need := (hW.le e e' hl).need
           sure := fun b n h1 _ => (hW.le e e' hl).sure b n h1 (hjet b)
-          jet := rfl, pure := rfl, cod := rfl, konst := rfl }
+          jet := rfl, pure := rfl, cod := rfl, konst := rfl, rets := rfl, mine := rfl }
       drv := fun c hP =>
-        { jet := rfl, pure := rfl, cod := rfl, konst := rfl
+        { jet := rfl, pure := rfl, cod := rfl, konst := rfl, rets := rfl, mine := rfl
           sure := fun b n h1 h2 _ => (hW.drv c hP).sure b n h1 h2 (hjet b) } }
-  have G : GrowLaws (CacheLe (S x).1) (RX (κ := CacheX) cacheOf T S x) (viewX cacheOf S x) (BX cacheOf S x) :=
-    growLaws_cache (viewX (κ := CacheX) cacheOf S x) T S (S x).1 (asksOf T (S x))
-  have D := door_ok L j pend scN callsN mlN topN bN
+  have G : GrowLaws (CacheLe (S x).1) (RX (coR Rt) T S x) (viewX (coR Rt) S x) (BX (coR Rt) S x) :=
+    growLaws_X (coR Rt) T S x
+  have D := door_ok L j pend scN callsN mlN topN bN mi
   have hk := konst_ret hB hcode hflag
   have hw := walk_all D G W (lib := rpLib)
     (fun b s c ned hP hn => by
@@ -147,22 +154,27 @@ theorem hrs_of {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} (pend :
       simp only [cndFol1_eq, rsGenN_sh] at h1
       exact h1)
     (fun c b ned hP h1 h2 => htie c b ned hP h1 h2 (hjet b))
-    hk nm GoalS.done rsSt0 c rs hP (by rw [← key V]; exact h)
-  have hf : (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 ml top (over run C)) nm GoalS.done) =
-      fun e => runShape (envS (codeTabOf L.code) (Drv.konS T) (nd e) (su e)) nm GoalS.done :=
-    funext key
-  rw [hf]
-  simp only [rsFol_eq, rsGenN_sh]
-  exact hw
+    hk
+    (fun c hP k v hv => by
+      by_cases hb : k ∈ nommCallees nm
+      · exact hcrets k hb c hP v ((ite_eq_left hb).symm.trans hv)
+      · cases (ite_eq_right hb).symm.trans hv)
+    nm GoalS.done rsSt0 c rs hP (by rw [← key V rfl]; exact h)
+  -- the model under the environment of a later cache: the table of shapes is the one of the start
+  obtain ⟨c', as, hR, hP', ⟨hE, hN⟩, hr⟩ := hw
+  refine ⟨c', as, hR, hP', ⟨(congrFun (key _ (hW.drv c' hP').rets) rsSt0).trans hE, fun e2 he => ?_⟩, ?_⟩
+  · exact (congrFun (key e2 (hW.rets hP (G.leB _ _ _ _ hR he))) rsSt0).trans (hN e2 he)
+  · simp only [rsFol_eq, rsGenN_sh]
+    exact hr
 
 /-- **`HRS` at the instance of the poke**, under `InvB` (one of the hypotheses of `bodyLink_drv`). -/
 theorem hrs_drv {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs} {pend : Noun}
-    {sccs0 : FinMap Bell (FinMap Bell Unit)} {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm}
+    {sccs0 : FinMap Bell (FinMap Bell Unit)} (Rt : RTbl) {scc : FinMap Bell Unit} {inl : FinMap Bell Nomm}
     (hB : InvB lib L) (x : Bell) (sc : FinMap Bell Unit) (b : Bell)
     (mN : FinMap Bell (Straight TM)) (topF : FinMap Bell NeedOrd) (ml top run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
-    HRS (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) x (FinMap.setNoun sc)
-      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (callsNoun L))) (A 0) (mapN mN)
+    HRS (tabX sccFuelX L j sccs0 scc inl) (ordX sccFuelX L j sccs0 scc) Rt x (FinMap.setNoun sc)
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C (callsNoun L) (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) (mapN mN)
       (FinMap.toNoun NeedOrd.toNoun topF) b.toNoun ml top run V :=
-  hrs_of pend hB rfl rfl (fun _ => rfl) _ x _ _ _ _ _ ml top run V
+  hrs_of pend hB rfl rfl (fun _ => rfl) _ Rt x _ _ _ _ _ ml top run V
 
 end Formalization.Link.Shape

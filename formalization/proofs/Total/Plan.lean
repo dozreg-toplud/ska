@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The order premises of the driver go: a list of SCCs from a rank of the asks
 
-The Hoon has no list of SCCs: a callee outside the SCC is compiled ON DEMAND (`+callee-need` 4661,
+The Hoon has no list of SCCs: a callee outside the SCC is compiled ON DEMAND (`+callee-need` 5388,
 `+callee-compiled` 4676 to 4684, from inside `+run` and `+run-shape`).  The model `Drv.compileAll` takes a list,
 callees first, and a proof over a list needs two premises on that list:
 (L-ORDER) `ListOrder` and (U-ORDER).  (U-ORDER) can be false when the list is
@@ -21,7 +21,7 @@ This file BUILDS the list, so both premises go.  What is assumed instead is a st
 
 The list (`plan`): the SCCs of the asks of `S b`, each with its own plan in front, then `S b`: the postorder of the
 asks.  An SCC may occur more than once; at a later occurrence `Drv.compileScc` takes its first branch (every
-member is cached, Hoon 3555 to 3558), which is what `+callee-compiled` does at a second ask (4679).  The fuel of
+member is cached, Hoon 4116 to 4119), which is what `+callee-compiled` does at a second ask (5406).  The fuel of
 `plan` is the rank.
 
 Results:
@@ -189,24 +189,32 @@ theorem plan_order {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bel
 /-! ## `Drv.compileAll` with the cache it ends in -/
 
 /-- **`Drv.compileAll` returns, with its answer**: from some fuel on `Drv.compileAll` returns one answer, whose `nary.cache`
-has strictly normal needs, the bells of the cache of the start and every bell of the list. -/
+has strictly normal needs, the bells of the cache of the start and every bell of the list.  The cover of
+`rets.cache` (`Drv.RetsCover`) is asked of every SCC of the list at the cache of the START: the driver does not
+write `rets.cache` (`Drv.compileScc_rets`), so it holds at the cache in front of each SCC.  (In the Hoon
+`+rets-scc` runs in front of the sweeps of each SCC; the instance runs it over the whole plan first, and
+`retsAll_good` gives the cover.) -/
 theorem compileAll_ret' {T : Drv.Tab} (ht : TabOK T) (hts : TabS T) : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
     (log : List Drv.Ev),
     (∀ so, so ∈ l → Members T so.2 ∧ (∀ b, b ∈ so.1 → b ∈ so.2) ∧ SoftRet T so.1) →
+    (∀ so, so ∈ l → Drv.RetsCover T c so.2) →
     ListOrder T l (fun k => (Drv.get c.nary k).isSome = true) → NaryOK c.nary → Drv.CacheOK c →
     ∃ fuel r, (∀ n, Drv.compileAll T (fuel + n) l c log = some r) ∧ NaryOK r.1.nary ∧
       ∀ k, (Drv.get c.nary k).isSome = true ∨ (∃ so, so ∈ l ∧ k ∈ so.1) → (Drv.get r.1.nary k).isSome = true
-  | [], c, log, _, _, hn, _ =>
+  | [], c, log, _, _, _, hn, _ =>
     ⟨0, (c, log), fun _ => rfl, hn, fun k hk => hk.elim id (fun ⟨_, h, _⟩ => nomatch h)⟩
-  | (scc, order) :: l, c, log, hl, hord, hn, hco => by
+  | (scc, order) :: l, c, log, hl, hR, hord, hn, hco => by
     obtain ⟨hm, hsame, htl⟩ := hl (scc, order) (List.mem_cons_self ..)
     have ho : OrderOK T scc order c.nary := fun b hb nm hi k hk hh hs => by
       have := hord.1 b hb nm hi k hk hh hs
       obtain ⟨s, hs'⟩ := Option.isSome_iff_exists.mp this
       exact ⟨s, hs', hn k s hs'⟩
-    obtain ⟨f1, r, hr, p1, p2, -⟩ := compileScc_ret ht hm ho htl hsame hn hts hco log
+    obtain ⟨f1, r, hr, p1, p2, -⟩ :=
+      compileScc_ret ht hm ho (hR (scc, order) (List.mem_cons_self ..)) htl hsame hn hts hco log
     obtain ⟨f2, r2, h2, q1, q2⟩ := compileAll_ret' ht hts l r.2.1 r.2.2
-      (fun so hso => hl so (List.mem_cons_of_mem _ hso)) (ListOrder.mono l p2 hord.2) p1
+      (fun so hso => hl so (List.mem_cons_of_mem _ hso))
+      (fun so hso => (hR so (List.mem_cons_of_mem _ hso)).of_rets (Drv.compileScc_rets (hr 0)))
+      (ListOrder.mono l p2 hord.2) p1
       (compileScc_cok hco (hr 0)).2
     refine ⟨f1 + f2, r2, fun n => ?_, q1, fun k hk => q2 k ?_⟩
     · have e1 : f1 + f2 + n = f1 + (f2 + n) := by omega
@@ -305,16 +313,17 @@ theorem plan_code {T : Drv.Tab} {S : Bell → List Bell × List Bell}
 
 /-- **`Drv.compileAll` returns on the plan of a bell of the code table**, with NO premise on the list: (L-ORDER)
 is `plan_order`.  Hypotheses: `TabOK T`; (T-RANK); for the SCC of every bell of the code table `SccOK` ((T-MEMBER),
-(L-SAME), (SOFT-RET)); the needs of the cache of the start strictly normal.  The cache it ends in has every member
-of the SCC of `b`. -/
+(L-SAME), (SOFT-RET)); the needs of the cache of the start strictly normal; `rets.cache` of the start covers the
+SCCs of the plan (`hRC`).  The cache it ends in has every member of the SCC of `b`. -/
 theorem compilePlan_ret {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} (ht : TabOK T)
     (hr : AskRank T S rk) (hg : ∀ k, (∃ m, T.code k = some m) → SccOK T (S k)) {b : Bell}
     (hb : ∃ m, T.code b = some m) {n : Nat} (hn : rk b ≤ n) (c : Drv.Cache) (log : List Drv.Ev)
-    (hc : NaryOK c.nary) (hts : TabS T) (hco : Drv.CacheOK c) :
+    (hc : NaryOK c.nary) (hts : TabS T) (hco : Drv.CacheOK c)
+    (hRC : ∀ so, so ∈ plan T S n b → Drv.RetsCover T c so.2) :
     ∃ fuel r, (∀ j, Drv.compileAll T (fuel + j) (plan T S n b) c log = some r) ∧ NaryOK r.1.nary ∧
       ∀ k, k ∈ (S b).1 → (Drv.get r.1.nary k).isSome = true := by
   obtain ⟨fuel, r, h1, h2, h3⟩ := compileAll_ret' ht hts (plan T S n b) c log
-    (fun so hso => plan_code hg n hb hso) (plan_order hr n b hn _) hc hco
+    (fun so hso => plan_code hg n hb hso) hRC (plan_order hr n b hn _) hc hco
   exact ⟨fuel, r, h1, h2, fun k hk => h3 k (Or.inr ⟨S b, plan_last T S n b, hk⟩)⟩
 
 end Formalization.SkaModel.Total

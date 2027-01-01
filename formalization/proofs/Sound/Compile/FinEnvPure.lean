@@ -10,7 +10,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 `PureOK env code` (`proofs/Sound/Run/RunDirect.lean`), the field `pure` of `EnvOK`, says of the driver's environment:
 a bell whose flag `pure` is `&` returns, on every subject that fits it, whenever its run ends.  It reads `T.flag` and
-`T.code` only.  The flags are written by the SCC loop at the end of `+ska-poke` (Hoon 1951 to 1983), each by
+`T.code` only.  The flags are written by the SCC loop at the end of `+ska-poke` (Hoon 2132 to 2164), each by
 `+eval-finalized` (2015 to 2115) on the flags written so far; the model is `proofs/Sound/Analysis/PokeFlags.lean`
 (`PokeF.sccLoop`, `efGo`, `haveAx`), tied to the Hoon by execution (the flags of 83 bells, 0 different).
 
@@ -22,7 +22,7 @@ What is proved here:
 * `sccLoop_sound`: the SCC loop keeps "every `&` of the flag table is right" (`FlagSound`).  There is NO fixed
   point in it: a member of an SCC reads the flags written so far, and the members of the SCC start at `[| |]`.
 
-**Where `+have` on a known atom matters** (Hoon 2103 to 2114: `?: |(?=(%| cape.sock) ?=(@ data.sock)) |`):
+**Where `+have` on a known atom matters** (Hoon 2291 to 2302: `?: |(?=(%| cape.sock) ?=(@ data.sock)) |`):
 `haveAx_slot` and `haveAx_edit`, at `Nomm.n0` (a fetch that is answered `&` finds its axis in every subject that fits)
 and at `Nomm.n10` (the same of the edit).  If `+have` answered `&` to a fetch one step below a KNOWN ATOM,
 `haveAx_slot` would be false there.

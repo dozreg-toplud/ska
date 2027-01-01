@@ -117,7 +117,7 @@ theorem ok_sofpGet : Ok.ok (@Comp.sofpGet Map _) := fun l _ => ⟨fun s a s' e =
 theorem ok_softEnd : Ok.ok (@Comp.softEnd Map _) := fun l _ => ⟨fun s a s' e => by cases e; rfl⟩
 
 theorem ok_softNew : Ok.ok (@Comp.softNew Map _) :=
-  fun o _ kin _ b _ rin _ ned _ sur _ pro _ out _ aux _ key _ => ⟨fun s a s' e => by cases e; rfl⟩
+  fun o _ kin _ b _ rin _ ned _ sur _ pros _ ret _ out _ aux _ key _ => ⟨fun s a s' e => by cases e; rfl⟩
 
 theorem ok_softHead : Ok.ok (@Comp.softHead Map _) := fun o _ => ⟨fun s a s' e => by
   unfold softHead at e

@@ -199,22 +199,25 @@ theorem GoalOK.colPre {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) :
   ⟨normO_of_noPNN h.tidy.norm.1, h.look, fun e he => ⟨normO_of_noPNN (h.tidy.norm.2 e he), (h.ents.1 e he).look⟩⟩
 
 /-- **The run of `member` up to its record `res` returns**: the run of the body toward `%done`, `+collapse-shape`,
-`+bake-need` and `+sure-of`, at every sock of the bell that is not `%void`. -/
+`+bake-need` and `+sure-of`, at every sock of the bell that is not `%void`.  (DONE-FIT) is the last argument; its
+default `done_fit` (`RetBody.lean`) takes it from the context, or from the run, the record or the result of `member`
+that the caller has in hand. -/
 theorem memberRes_ret {env : CallEnv} {code : Bell → Option Nomm}
     (he : SofOK env (sndOf code))
-    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) :
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) (hel fre : Cape)
+    (hdf : DoneFit env.mine nm := by done_fit) :
     ∃ nex s1 nedF g2 bak sur,
       runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
       RunPost (GenSf.ofGen gen0) CGoalL.done nex s1 ∧
-      collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) ∧ OnlyRe s1.g g2 ∧
+      collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) ∧ OnlyRe s1.g g2 ∧
       (flattenNeed nedF).Nodup ∧ (∀ x ∈ flattenNeed nedF, s1.g.re ≤ x ∧ x < g2.re) ∧ NoPNN nedF ∧
       AllocB (needToOrd nedF) ∧
       bakeNeed nedF (Sock.mk cape dat) = some bak ∧ noLax bak.1 = true ∧
-      memberRes env (sndOf code) nm (Sock.mk cape dat) =
+      memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre =
         some (⟨needToOrd bak.1, nex.laz, nedF, bak, nex.th.there, sur⟩, { s1 with g := g2 }) := by
-  obtain ⟨nex, s1, hrun, P⟩ := runBody_ret_inst he hh hc hx
+  obtain ⟨nex, s1, hrun, P⟩ := runBody_ret_inst he hh hc hx hdf
   obtain ⟨hn, hl, hents⟩ := P.need.colPre
-  obtain ⟨nedF, g2, hcol, o, nd, rg, pn, ab⟩ := collapseShapeS_ret cape s1.g P.th.args hn hl hents
+  obtain ⟨nedF, g2, hcol, o, nd, rg, pn, ab⟩ := collapseShapeS_ret ⟨cape, hel⟩ fre s1.g P.th.args hn hl hents
   obtain ⟨bak, hbak, nb⟩ := bakeNeed_ret ab (Sock.mk cape dat)
   obtain ⟨sur, hsur⟩ := sureOfS_ret (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape hn hl
   refine ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, o, nd, rg, pn, ab, hbak, nb, ?_⟩

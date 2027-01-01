@@ -13,7 +13,7 @@ with code keeps `SccsOK`.
 This file is the driver's half of that clause, with NO hypothesis on the table: whatever `Drv.compileScc`,
 `Drv.compileAll`, `Drv.compileUnary`, `demandRun` return, a bell with a straight in the `nary` they leave had one
 before, or the table gives it a nomm of `+inlined` (`KeysIn`).  The only writer of `nary` is the final pass
-(`Drv.final`, Hoon 3734), and `member` at `%done` starts with `(inlined b ..)` (`Drv.doneMember`).
+(`Drv.final`, Hoon 4300), and `member` at `%done` starts with `(inlined b ..)` (`Drv.doneMember`).
 
 No file of `proofs/Sound/Compile` is edited; of it only the model `FinEnvDef.lean` is read. -/
 
@@ -50,7 +50,7 @@ theorem KeysIn.trans {T : Drv.Tab} {a b c : Drv.Tbl (Straight TM)} (h1 : KeysIn 
 theorem sweepMember_nary {T : Drv.Tab} {scc : List Bell} {must keep : Bool} {top : Drv.Tbl NeedOrd} {b : Bell}
     {ml : Drv.Tbl NeedOrd} {c : Drv.Cache} {r : SweepOut × Drv.Tbl NeedOrd × Drv.Cache}
     (h : Drv.sweepMember T scc must keep top b ml c = some r) : r.2.2.nary = c.nary := by
-  obtain ⟨_, _, _, e⟩ := sweepMember_inv h
+  obtain ⟨_, _, _, _, e⟩ := sweepMember_inv h
   rw [e]
 
 theorem mayOne_nary {T : Drv.Tab} {scc : List Bell} {x y : Drv.SwSt} {b : Bell}
@@ -87,9 +87,7 @@ theorem sweepLoop_nary {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl Need
 theorem doneMember_inl {T : Drv.Tab} {scc : List Bell} {keep : Bool} {b : Bell} {ml : Drv.Tbl NeedOrd}
     {c : Drv.Cache} {r : MemOut TM × Drv.Tbl NeedOrd × Drv.Cache} (h : Drv.doneMember T scc keep b ml c = some r) :
     r.2.2.nary = c.nary ∧ (T.inl b).isSome = true := by
-  unfold Drv.doneMember at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨nm, hnm, o, _, rfl⟩ := h
+  obtain ⟨nm, mi, o, hnm, -, -, rfl⟩ := Drv.doneMember_some.mp h
   exact ⟨rfl, by rw [hnm]; rfl⟩
 
 theorem finalOne_keys {T : Drv.Tab} {scc : List Bell} {keep : Bool} {x y : Drv.FinSt} {b : Bell}
@@ -150,7 +148,7 @@ theorem compileScc_keys {T : Drv.Tab} {n : Nat} {scc order : List Bell} {c : Drv
       obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.mp h
       have e1 : m.2.1.nary = c.nary :=
         foldlM_rel (P := fun a b : Drv.SwSt => b.2.1.nary = a.2.1.nary) (fun _ => rfl)
-          (fun _ _ _ h1 h2 => h2.trans h1) (fun _ _ _ h => mayOne_nary h) order ([], c, log) m hm
+          (fun _ _ _ h1 h2 => h2.trans h1) (fun _ _ _ h => mayOne_nary h) (order ++ order) ([], c, log) m hm
       have e2 : x.2.1.nary = m.2.1.nary := sweepLoop_nary _ _ ([], m.2.1, m.2.2) x hx
       have h3 := final_keys h
       rw [e2, e1] at h3

@@ -40,6 +40,10 @@ theorem stepHin_ren (ren : Nat → Nat) : ∀ (l : List Pole) (h : List Hin),
 theorem chaseFin_ends {bs : TM Blob} {ρ : Nat → Nat} {fin fin' : Termin} (hc : chaseFin bs ρ fin = some fin') :
     endsAct fin' = endsAct fin := by
   cases fin with
+  | dox v n =>
+    cases v with
+    | nil => cases hc
+    | cons r v => cases hc; rfl
   | bom x =>
     cases x with
     | none => cases hc; rfl

@@ -196,6 +196,35 @@ def layOf : Nomm → Lay → Option Lay
   | Nomm.mean _ _ q _ _, sub => layOf q sub
   | Nomm.n2 _ _ _, _ => some Lay.w
 
+/-- The lay of a product that a callee returns in the shape `ret`: of parts along the shape. -/
+def retsLay : Rets → Lay
+  | Rets.one => Lay.w
+  | Rets.pair p q => Lay.cell (retsLay p) (retsLay q)
+
+/-- `+lay-of` at `mono` `|`: `layOf` where a direct call that returns its product in parts makes it of parts.
+`rets`: `+callee-rets` on a call without a memo key (a memoized call produces one noun); `none` is its crash
+`%rets-missing-callee`. -/
+def layOfR (rets : Bell → Option Rets) : Nomm → Lay → Option Lay
+  | Nomm.cons a b, sub => (layOfR rets a sub).bind fun h => (layOfR rets b sub).map fun t => Lay.cell h t
+  | Nomm.n0 p, sub => some (if p = 0 then Lay.x else laySlot sub p)
+  | Nomm.n1 _, _ => some Lay.w
+  | Nomm.n3 _, _ => some Lay.w
+  | Nomm.n4 _, _ => some Lay.w
+  | Nomm.n5 _ _, _ => some Lay.w
+  | Nomm.n12 _ _, _ => some Lay.w
+  | Nomm.n6 _ q r, sub => (layOfR rets q sub).bind fun a => (layOfR rets r sub).map fun b => layJoin a b
+  | Nomm.n7 p q, sub => (layOfR rets p sub).bind fun s => layOfR rets q s
+  | Nomm.n10 a v q, sub =>
+    (layOfR rets q sub).bind fun rec => (layOfR rets v sub).bind fun don => layEdit rec a don
+  | Nomm.n11s _ q _, sub => layOfR rets q sub
+  | Nomm.n11d _ _ q _, sub => layOfR rets q sub
+  | Nomm.mean _ _ q _ _, sub => layOfR rets q sub
+  | Nomm.n2 _ _ info, _ =>
+    match info with
+    | Option.none => some Lay.w
+    | some (_, some _, _) => some Lay.w
+    | some (b, Option.none, _) => (rets b).map retsLay
+
 /-- The part `sh` of `+lax-ord`: what the blocks want of the head, with the head whole where
 the noun is wanted whole (`whole`: the shape is a `%this` or a `%both`). -/
 def laxSh (s : NeedOrd) : NeedOrd :=
@@ -379,6 +408,7 @@ def renPole (ren : Nat → Nat) : Pole → Pole
   | Pole.csl a s d => Pole.csl a (ren s) (ren d)
   | Pole.csf a s d n => Pole.csf a (ren s) (ren d) n
   | Pole.csm a s d k => Pole.csm a (ren s) (ren d) k
+  | Pole.rtl i d => Pole.rtl i (ren d)
 
 /-- The renaming of a jump's arguments. -/
 def renJmp (ren : Nat → Nat) (j : Jmp) : Jmp := ⟨j.args.map (Option.map ren), j.there⟩

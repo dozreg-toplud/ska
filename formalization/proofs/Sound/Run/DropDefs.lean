@@ -141,9 +141,25 @@ theorem ok_copyLazyLS : Ok.ok (@Comp.copyLazyLS S _ Map _) := by dk_def Comp.cop
 
 theorem ok_copyLS : Ok.ok (@Comp.copyLS S _ Map _) := by dk_def Comp.copyLS
 
-theorem ok_keyBlockS : Ok.ok (@Comp.keyBlockS S _ Map _) := by dk_def Comp.keyBlockS
+/-! ## Products in parts (`proofs/Model/Ska/CompRets.lean`) -/
 
-theorem ok_callLS : Ok.ok (@Comp.callLS S _ Map _) := by dk_def Comp.callLS
+theorem ok_retsNeed : Ok.ok (@Comp.retsNeed Map) := by dk_rec Comp.retsNeed
+
+theorem ok_regsN : Ok.ok (@Comp.regsN Map) := by dk_rec Comp.regsN
+
+theorem ok_retsRegs : Ok.ok (@Comp.retsRegs Map) := by dk_def Comp.retsRegs
+
+theorem ok_doneNext : Ok.ok (@Comp.doneNext S _ Map _) := by dk_def Comp.doneNext
+
+theorem ok_simpleNextM : Ok.ok (@Comp.simpleNextM S _ Map _) := by dk_def Comp.simpleNextM
+
+theorem ok_lest : Ok.ok (@Comp.lest Map) := by dk_def Comp.lest
+
+theorem ok_wholeOf : Ok.ok (@Comp.wholeOf Map) := by dk_rec Comp.wholeOf
+
+theorem ok_conv : Ok.ok (@Comp.conv Map) := by dk_rec Comp.conv
+
+theorem ok_keyBlockS : Ok.ok (@Comp.keyBlockS S _ Map _) := by dk_def Comp.keyBlockS
 
 theorem ok_crashNeed : Ok.ok (@Comp.crashNeed Map _) := by dk_def Comp.crashNeed
 
@@ -308,6 +324,16 @@ theorem ok_splitEntS : Ok.ok (@Comp.splitEntS S _ Map _) := by dk_def Comp.split
 theorem ok_splitLoopS : Ok.ok (@Comp.splitLoopS S _ Map _) := by dk_def Comp.splitLoopS
 
 theorem ok_splitLS : Ok.ok (@Comp.splitLS S _ Map _) := by dk_def Comp.splitLS
+
+theorem ok_spread : Ok.ok (@Comp.spread S _ Map _) := by dk_rec Comp.spread
+
+theorem ok_spreadS : Ok.ok (@Comp.spreadS S _ Map _) := by dk_rec Comp.spreadS
+
+theorem ok_recvBlock : Ok.ok (@Comp.recvBlock S _ Map _) := by dk_def Comp.recvBlock
+
+theorem ok_recvBlockS : Ok.ok (@Comp.recvBlockS S _ Map _) := by dk_def Comp.recvBlockS
+
+theorem ok_callLS : Ok.ok (@Comp.callLS S _ Map _) := by dk_def Comp.callLS
 
 
 end Formalization.SkaModel.DK

@@ -57,7 +57,8 @@ def renReg (r0 n r : Nat) : Nat := if r < r0 then r + n else if r < r0 + n then 
 
 
 
-/-- `+chase-fin`.  A block of `+comp` has no `%lti` (that is `termin-out`). -/
+/-- `+chase-fin`.  A block of `+comp` has no `%lti` (that is `termin-out`).  At `%dox` the Hoon reads
+`fin(v [(ren i.v.fin) (turn t.v.fin ren)])`, which crashes on an empty list: `none`. -/
 def chaseFin (bs : Map Blob) (ren : Nat → Nat) : Termin → Option Termin
   | Termin.clq s z o => (chase bs true z).bind fun z' => (chase bs true o).bind fun o' =>
       some (Termin.clq (ren s) (renJmp ren z') (renJmp ren o'))
@@ -73,6 +74,8 @@ def chaseFin (bs : Map Blob) (ren : Nat → Nat) : Termin → Option Termin
   | Termin.jsp a s => some (Termin.jsp a (ren s))
   | Termin.jsf a s n => some (Termin.jsf a (ren s) n)
   | Termin.don s => some (Termin.don (ren s))
+  | Termin.dox [] _ => Option.none
+  | Termin.dox (r :: v) n => some (Termin.dox (ren r :: v.map ren) n)
   | Termin.bom Option.none => some (Termin.bom Option.none)
   | Termin.bom (some x) => (chase bs true ⟨[], x⟩).bind fun j => some (Termin.bom (some j.there))
   | Termin.lti _ _ _ _ => Option.none
@@ -180,6 +183,7 @@ def rewriteOp : Pole → RM Map Pole
   | Pole.csl a s d => do let s1 ← rr s; let d1 ← rr d; pure (Pole.csl a s1 d1)
   | Pole.csf a s d n => do let s1 ← rr s; let d1 ← rr d; pure (Pole.csf a s1 d1 n)
   | Pole.csm a s d k => do let s1 ← rr s; let d1 ← rr d; pure (Pole.csm a s1 d1 k)
+  | Pole.rtl i d => do let d1 ← rr d; pure (Pole.rtl i d1)
 
 /-- `+rewrite-body`. -/
 def rewriteBody (bod : List Pole) : RM Map (List Pole) := bod.mapM (rewriteOp rr)
@@ -224,6 +228,9 @@ def rewriteFin : Termin → RM Map Termin
   | Termin.jsp a s => do let s1 ← rr s; pure (Termin.jsp a s1)
   | Termin.jsf a s n => do let s1 ← rr s; pure (Termin.jsf a s1 n)
   | Termin.don s => do let s1 ← rr s; pure (Termin.don s1)
+  | Termin.dox v n => do
+    let v1 ← rewritePar rr v
+    if v1 = [] then liftR Option.none else pure (Termin.dox v1 n)
   | Termin.bom Option.none => pure (Termin.bom Option.none)
   | Termin.bom (some x) => do
     let j ← liftR (chase bs true ⟨[], x⟩)

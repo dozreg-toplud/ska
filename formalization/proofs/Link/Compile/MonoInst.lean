@@ -42,16 +42,16 @@ open Gen.CompileScc
 
 /-- **The Nock of `+compiled-mono`**, at the pill's core `compileSccContext` of the driver's arms: under the run of the trap
 of `+compile-unary` at a miss (`htrap`). -/
-theorem compiledMono_arm (lib : Lib) {b3 outer lsF codeN jetsN callsN jhN nmN : Noun} (c cT : CacheX)
+theorem compiledMono_arm (lib : Lib) {b3 outer lsF codeN jetsN callsN heldN jhN nmN : Noun} (c cT : CacheX)
     (s : Straight TM) (sc : FinMap Bell Unit) (b : Bell)
     (hctx : fits store compiled_mono_context (C b3 (C (C (A 0) (C lsF (C jhN (Frame.cacheNoun c)))) outer)))
     (hl2 : slot? 262143 outer = some layer2) (hout : slot? 7 outer = some compileSccContext)
-    (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN)
+    (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN) (hheld : slot? 126 lsF = some heldN)
     (htrap : Treap.get c.mono b = none →
       minkR lib (A 0) [] (C cuTrapBat
-        (C (C b.toNoun (C (FinMap.setNoun sc) (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c)))))
+        (C (C b.toNoun (C (FinMap.setNoun sc) (C (C codeN (C jetsN (C callsN heldN))) (C jhN (Frame.cacheNoun c)))))
           (C (cuFolOf cuTrapBat)
-            (C (C b.toNoun (C (FinMap.setNoun sc) (C (C codeN (C jetsN callsN)) (C jhN (Frame.cacheNoun c)))))
+            (C (C b.toNoun (C (FinMap.setNoun sc) (C (C codeN (C jetsN (C callsN heldN))) (C jhN (Frame.cacheNoun c)))))
               compileSccContext)))) cuTrapBat =
         some (Tone.zero (C (C (Straight.toNoun s) nmN) (Frame.cacheNoun cT)))) :
     ∀ r, compiledMonoM c cT s b = some r → ∀ (gul : Noun) (tr : Trace),
@@ -60,8 +60,8 @@ theorem compiledMono_arm (lib : Lib) {b3 outer lsF codeN jetsN callsN jhN nmN : 
         some (Tone.zero (C (Straight.toNoun r.1) (Frame.cacheNoun r.2))) := by
   rw [compiled_mono_formula]
   exact folBridge (by kernel_rfl)
-    («s3/compiled-mono».link lib hctx c cT s nmN sc b3 outer lsF codeN jetsN callsN jhN compileSccContext b rfl hl2 hout hcode
-      hjets hcalls)
+    («s3/compiled-mono».link lib hctx c cT s nmN sc b3 outer lsF codeN jetsN callsN heldN jhN compileSccContext b rfl hl2 hout hcode
+      hjets hcalls hheld)
     (fun hg gul tr => compileUnary_pill lib (htrap hg) gul tr)
 
 end Formalization.Link

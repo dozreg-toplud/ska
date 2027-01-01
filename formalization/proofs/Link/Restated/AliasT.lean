@@ -245,6 +245,7 @@ def aliasOpB (st : ABodyT Map M) : Pole → Option (Option Pole × ABodyT Map M)
     some (some (Pole.csf a (rnT st.old s) d n), { st with loc := HoonMap.put st.loc d InfoRegT.bunt })
   | Pole.csm a s d k =>
     some (some (Pole.csm a (rnT st.old s) d k), { st with loc := HoonMap.put st.loc d InfoRegT.bunt })
+  | Pole.rtl i d => some (some (Pole.rtl i d), { st with loc := HoonMap.put st.loc d InfoRegT.bunt })
 
 /-- The steps of the body on the part of `gen` it changes, the ops kept in REVERSED order (`body-new`). -/
 def aliasStepB (acc : List Pole × ABodyT Map M) (op : Pole) : Option (List Pole × ABodyT Map M) :=
@@ -304,6 +305,7 @@ def aliasFinB (old : Map Nat) (loc : Map (InfoRegT M)) (rev : M Nat (M Nat Unit)
   | Termin.jsp a s => some (Termin.jsp a (rnT old s), rev, f)
   | Termin.jsf a s n => some (Termin.jsf a (rnT old s) n, rev, f)
   | Termin.don s => some (Termin.don (rnT old s), rev, f)
+  | Termin.dox v n => some (Termin.dox (v.map (rnT old)) n, rev, f)
   | Termin.bom b => some (Termin.bom b, rev, f)
   | Termin.lti n s z o' => some (Termin.lti n s z o', rev, f)
 

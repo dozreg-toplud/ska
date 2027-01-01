@@ -32,7 +32,7 @@ theorem movable_once (l t : NeedOrd) : movable l t = movable l t := by
   fun_induction movable l t <;> rfl
 
 /-- The induction of `msgFix` (`+msg-need-ord-fix-aware`; table `Inter`): `msgFix.match_3.congr_eq_1._sparseCasesOn_2`. -/
-theorem msgFix_once (a b fix : NeedOrd) (less : Cape) : msgFix a b fix less = msgFix a b fix less := by
+theorem msgFix_once (a b fix : NeedOrd) (less : Lore) : msgFix a b fix less = msgFix a b fix less := by
   fun_induction msgFix a b fix less <;> rfl
 
 /-- The induction of `safeNomm` (tables `Inlined`, `RunShape`, `RunTrap`): `safeNomm.match_1.congr_eq_1._sparseCasesOn_6`. -/

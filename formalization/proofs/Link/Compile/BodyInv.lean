@@ -20,15 +20,17 @@ the link scripts (entries of `spec-04.txt`: the bells `s6/compile-scc-in/$` and 
 
 * `MlNX X ml strs m`: `map-local` of the Nock (`m`, a map of straights) against the restated function's `ml` (the
   needs) and `strs` (the straights of the final pass): at a bell with a straight in `strs` the map has THAT straight,
-  at any other bell of `ml` the placeholder `[need 0 ~]` (`holdS`, Hoon 3681); `ml` has the need of every straight of
+  at any other bell of `ml` the placeholder `[need 0 ~]` (`holdS`, Hoon 4247); `ml` has the need of every straight of
   `strs`; `ml` has members of the class only.
 * `SureNX X run C`: `sure.cache` of the Nock's cache `C` holds at the members exactly the restated function's running
   sure needs `run`, and `run` holds members only.
-* `InlI T S n ent c c'`: `mono.cache` as it was at `c`; `nary.cache` only grew; `inl.cache` is what `+inlined`
-  leaves when it is entered, in some order, at the members entered so far (`ent`) and at the bells that got a
-  straight since `c`.  At `ent := []` this is `StepQ` (`InlOrder.lean`) with the growth of `nary.cache`; try 5 of
-  the written attempt there says why the members stand apart inside a class.
-* `TopNX`, `TickNX`: `top` and `st` of the sweep loop as nouns (`[any tick ned ran chg]`, Hoon 3809).
+* `InlI T S n X ent c c'`: `mono.cache` as it was at `c`; `nary.cache` only grew; `rets.cache` made a step of
+  `+rets-scc` at the class `X` and at the bells that got a straight since `c`; `inl.cache` is what `+inlined`
+  leaves when it is entered, in some order, at the members entered so far (`ent`), at the bells that got a
+  straight since `c` and at those that got an entry of `rets.cache`.  At `X := []`, `ent := []` this is `StepQ`
+  (`InlOrder.lean`) with the growth of `nary.cache`; try 5 of the written attempt there says why the members stand
+  apart inside a class.
+* `TopNX`, `TickNX`: `top` and `st` of the sweep loop as nouns (`[any tick ned ran chg]`, Hoon 4391).
 * `RollAt W step K all pre acc`: a roll of the Nock in progress.  The gate `step` folded over the members done
   (`pre`) took the roll's first accumulator to `acc`, and the WHOLE (`W`: the Nock of `+compile-scc-in` on the
   entry subject, an `Option Noun`) equals `K` of the roll over all the members.  The first half goes forward with
@@ -42,8 +44,8 @@ the link scripts (entries of `spec-04.txt`: the bells `s6/compile-scc-in/$` and 
   entry: `member` takes the branch of 3703 with no previous shape), `SureNX`, `InlI` at the members
   entered (`pre`; with `keep` also the DFS order, which the sweeps entered), and `RollAt` of the gate of `final`
   over the class with the accumulator `[m cache(c1)]`, behind which `finK` writes the map into `nary.cache`.
-* `IMX pre (ml, run) c1`: the same in the `%may` roll over the DFS order (`strs` empty), behind which `mayK`
-  makes `top` and enters the loop.
+* `IMX pre (top, run) c1`: in the two `%may` sweeps, one roll over `order ++ order` whose accumulator is
+  `[top cache]`: `TopNX` of `top`, `top` has members only; behind the roll `mayK` enters the loop.
 * `IHX top st (ml, run) c1`: `W` is the loop on `[top st map-local cache(c1) counter]`.
 * `ISX top e0 pre (st, (ml, run)) c1`: `RollAt` of the gate of a sweep with the accumulator `[st m cache(c1)]`,
   behind which `swK` enters the loop again or, when no member was compiled (`any` is `|`), enters `final &` at
@@ -67,12 +69,11 @@ the link scripts (entries of `spec-04.txt`: the bells `s6/compile-scc-in/$` and 
    3658 changes `sure.cache` at a member only, so the view is the SAME LIST (`stripS_sureSet` below: `tap:by` lists
    a map in the `+gor` order of its keys, `finTap_filter_ext`), and the chain of the compiles on demand (`RX`),
    which ends in that view, does not see the write.
-4. `%may`, one step (3805 to 3806; restated function `mayOneE`): `[ray cache]:(member b %may | m ~ c)`; not `done`, so
-   `finish` gives the placeholder `[need 0 ~]` (3681) with the need the restated function puts into `ml`
-   (`SweepOut.need`); `strs` stays empty.  Behind the roll (3808 to 3811): `top` is `need` of every entry, which by
-   `MlNX` is the restated function's `m.1`; `st` is `[| 0 0 ~ ~]`, the restated function's `⟨false, 0, 0, [], []⟩`;
-   `map-local` is still the bunt of 3563 (the `=^` of 3802 names `may`), the restated function's `[]`; the cache is
-   the roll's.
+4. `%may`, one step (the gate of the roll in `sweep`; restated function `mayOneE`): `r` is `(member b %may | ~ top
+   c)`, compiled against the empty `map-local` and the `top` so far, and `top` gets at `b` the need of `r`, united
+   with the one it had (`+uni-need-ord`; `Drv.mayPut`).  `(sweep ~ cache)` and then `(sweep one cache)` are one roll
+   over `order ++ order`.  Behind it `st` is `[| 0 0 ~ ~]`, the restated function's `⟨false, 0, 0, [], []⟩`;
+   `map-local` is still the bunt, the restated function's `[]`; the cache is the second sweep's.
 5. A SWEEP, one step (3816 to 3840; restated function `sweepOneE`): `dirty` reads `ran.st` at `b` and `chg.st` at the
    kids (`TickNX`); not dirty: the accumulator as it was, the restated function `some x`.  Else `t`, `free`,
    `(member b %must !free m top c)`, `nee` (the need of the old entry of `m` against the new: `MlNX` on both), and the
@@ -139,21 +140,22 @@ theorem finTap_filter_ext {κ ν : Type} [DecidableEq κ] [TKey κ] (m m' : FinM
   · rintro ⟨h1, h2⟩
     exact ⟨(h k h2).symm ▸ h1, h2⟩
 
-/-- The cache with `sure.cache` put at `b` (`member`, Hoon 3658). -/
+/-- The cache with `sure.cache` put at `b` (`member`, Hoon 4224). -/
 noncomputable def sureSet (c : CacheX) (b : Bell) (v : NeedOrd) : CacheX :=
   { c with rest := { c.rest with sure := Treap.put c.rest.sure b v } }
 
 /-- **The view of a class does not see a write of `sure.cache` at a member**: the same list. -/
-theorem stripS_sureSet (c : CacheX) {X : List Bell} {b : Bell} (hb : b ∈ X) (v : NeedOrd) :
-    stripS (cacheOf (sureSet c b v)) X = stripS (cacheOf c) X := by
+theorem stripS_sureSet (R : RTbl) (c : CacheX) {X : List Bell} {b : Bell} (hb : b ∈ X) (v : NeedOrd) :
+    stripS (coR R (sureSet c b v)) X = stripS (coR R c) X := by
   have e := finTap_filter_ext c.rest.sure (Treap.put c.rest.sure b v) (fun k => !decide (k ∈ X)) (fun k hk => by
     have hne : k ≠ b := fun e => by
       rw [e] at hk
       simp [hb] at hk
     rw [Treap.get_put, ite_eq_right hne])
   show ({ nary := Treap.tap c.nary,
-          sure := (Treap.tap (Treap.put c.rest.sure b v)).filter fun p => !decide (p.1 ∈ X) } : Drv.Cache) =
-    { nary := Treap.tap c.nary, sure := (Treap.tap c.rest.sure).filter fun p => !decide (p.1 ∈ X) }
+          sure := (Treap.tap (Treap.put c.rest.sure b v)).filter fun p => !decide (p.1 ∈ X)
+          rets := R } : Drv.Cache) =
+    { nary := Treap.tap c.nary, sure := (Treap.tap c.rest.sure).filter fun p => !decide (p.1 ∈ X), rets := R }
   rw [e]
 
 /-! ## `BodyLink` at one class -/
@@ -184,7 +186,7 @@ theorem bodyLink_iff {κ : Type} (co : κ → Drv.Cache) (T : Drv.Tab) (S : Bell
 
 /-! ## The relations -/
 
-/-- The placeholder of a member in `map-local` before the final pass: `[need 0 ~]` (Hoon 3681). -/
+/-- The placeholder of a member in `map-local` before the final pass: `[need 0 ~]` (Hoon 4247). -/
 def holdS (nd : NeedOrd) : Straight TM := ⟨nd, 0, HoonMap.empty⟩
 
 /-- The noun of a map of straights. -/
@@ -204,19 +206,61 @@ def MlNX (X : List Bell) (ml : Drv.Tbl NeedOrd) (strs : Drv.Tbl (Straight TM)) (
 def SureNX (X : List Bell) (run : Drv.Tbl NeedOrd) (C : Drv.Cache) : Prop :=
   (∀ a ∈ X, Drv.get C.sure a = Drv.get run a) ∧ ∀ a, a ∉ X → Drv.get run a = Option.none
 
-/-- **`mono.cache`, `nary.cache` and `inl.cache` inside a class**: `ent` the members that `+inlined` was entered
-at since the cache `c`.  (`InlI .. [] c c'` is `StepQ .. c c'` with the growth of `nary.cache`.) -/
-def InlI (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (ent : List Bell) (c c' : CacheX) : Prop :=
+/-- **`mono.cache`, `nary.cache`, `rets.cache` and `inl.cache` inside a class** `X`: `ent` the members that
+`member` entered `+inlined` at since the cache `c`.  `+rets-scc` ran at `X` in front of the sweeps, so the class is
+in the step of `rets.cache` with no straight yet.  (`InlI .. [] [] c c'` is `StepQ .. c c'` with the growth of
+`nary.cache`.) -/
+def InlI (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (X ent : List Bell) (c c' : CacheX) : Prop :=
   c'.mono = c.mono ∧ (∀ b, Treap.get c.nary b ≠ none → Treap.get c'.nary b ≠ none) ∧
+  RetsStep T S (fun b => b ∈ X ∨ (Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none)) c.rest.rets
+    c'.rest.rets ∧
   ∃ bs : List Bell,
-    (∀ b, b ∈ bs ↔ (b ∈ ent ∨ (Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none))) ∧
+    (∀ b, b ∈ bs ↔ (b ∈ ent ∨ (Treap.get c'.nary b ≠ none ∧ Treap.get c.nary b = none) ∨
+      (Treap.get c'.rest.rets b ≠ none ∧ Treap.get c.rest.rets b = none))) ∧
     bs.foldlM (inlEnterO T S n) c.rest.inl = some c'.rest.inl
 
-/-- `top` of the sweep loop as a noun (Hoon 3808). -/
+/-- **What `+rets-scc` at the class `X` does to the cache** (Hoon 3999): `rets.cache` makes a step at the
+members (`RetsStep`: a good table stays good, no entry changes, the members have entries, and no entry is written that
+the members do not need; the order in which the arm takes the callees is not said, and the table is determined all the
+same, `RetsStep.unique`), `inl.cache` is what `+inlined` leaves at the bells with a new entry, and nothing else is
+written. -/
+def RetsRun (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (X : List Bell) (c c1 : CacheX) : Prop :=
+  c1.mono = c.mono ∧ c1.nary = c.nary ∧ c1.sccs = c.sccs ∧ c1.rest.sure = c.rest.sure ∧
+  RetsStep T S (fun b => b ∈ X) c.rest.rets c1.rest.rets ∧
+  ∃ bs : List Bell, (∀ b, b ∈ bs ↔ (Treap.get c1.rest.rets b ≠ none ∧ Treap.get c.rest.rets b = none)) ∧
+    bs.foldlM (inlEnterO T S n) c.rest.inl = some c1.rest.inl
+
+/-- **Behind `+rets-scc` the class stands at the start of its sweeps.** -/
+theorem RetsRun.start {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {X : List Bell} {c c1 : CacheX}
+    (h : RetsRun T S n X c c1) : InlI T S n X [] c c1 := by
+  obtain ⟨h1, h2, -, -, hst, bs, hbs, hf⟩ := h
+  refine ⟨h1, fun b hb => by rw [h2]; exact hb, hst.congr fun b => ⟨Or.inl, ?_⟩, bs, fun b => ?_, hf⟩
+  · rintro (hb | ⟨h, h0⟩)
+    · exact hb
+    · rw [h2] at h
+      exact absurd h0 h
+  · rw [hbs b]
+    constructor
+    · exact fun h => Or.inr (Or.inr h)
+    · rintro (h | ⟨h, h0⟩ | h)
+      · cases h
+      · rw [h2] at h
+        exact absurd h0 h
+      · exact h
+
+/-- The driver's model reads the same cache behind `+rets-scc`. -/
+theorem RetsRun.coR {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {X : List Bell} {c c1 : CacheX}
+    (h : RetsRun T S n X c c1) (R : RTbl) : coR R c1 = coR R c := by
+  obtain ⟨-, h2, -, h4, -⟩ := h
+  show ({ nary := Treap.tap c1.nary, sure := Treap.tap c1.rest.sure, rets := R } : Drv.Cache) = _
+  rw [h2, h4]
+  rfl
+
+/-- `top` of the sweep loop as a noun (Hoon 4374). -/
 def TopNX (top : Drv.Tbl NeedOrd) (topN : Noun) : Prop :=
   ∃ tm : FinMap Bell NeedOrd, (∀ a, Treap.get tm a = Drv.get top a) ∧ topN = FinMap.toNoun NeedOrd.toNoun tm
 
-/-- `st` of the sweep loop as a noun: `[any tick ned ran chg]` (Hoon 3809). -/
+/-- `st` of the sweep loop as a noun: `[any tick ned ran chg]` (Hoon 4391). -/
 def TickNX (st : Drv.Tick) (stN : Noun) : Prop :=
   ∃ ran chg : FinMap Bell Nat, (∀ a, Treap.get ran a = Drv.get st.ran a) ∧
     (∀ a, Treap.get chg a = Drv.get st.chg a) ∧
@@ -225,38 +269,34 @@ def TickNX (st : Drv.Tick) (stN : Noun) : Prop :=
 
 /-! ## The Nock of the passes, as functions on nouns -/
 
-/-- **The Nock of one `+compile-scc-in` behind the miss test** (Hoon 3564 to 3849), as functions on nouns. -/
+/-- **The Nock of one `+compile-scc-in` behind the miss test** (Hoon 4126 to 4431), as functions on nouns. -/
 structure ClassN where
   /-- the gate of the roll of `final` (3739 to 3741) at `keep`, on the accumulator `[m c]` and a bell -/
   fin : Bool → Noun → Noun → Option Noun
   /-- behind the roll of `final` (3736, 3737): `[m c(nary (~(uni by nary.c) m))]` -/
   finK : Noun → Option Noun
-  /-- the gate of the `%may` roll (3805 to 3806), on `[m c]` and a bell -/
+  /-- the gate of the roll of a `%may` sweep, on `[top c]` and a bell -/
   may : Noun → Noun → Option Noun
-  /-- `top` (3808) of the map that the `%may` roll left -/
-  top : Noun → Option Noun
-  /-- the gate of the roll of a sweep (3816 to 3840) at `may`, `top`, on `[st m c]` and a bell -/
-  sw : Noun → Noun → Noun → Noun → Option Noun
-  /-- the sweep loop (3812 to 3849) on `may`, `top`, `st`, `map-local`, `cache`, `counter`.  `may` (the map of 3802) is
-  pinned in the subject of the loop and of the gate of the sweep's roll: neither reads it behind `top`, but as
-  functions of nouns they are given it. -/
-  loop : Noun → Noun → Noun → Noun → Noun → Nat → Option Noun
+  /-- the gate of the roll of a `%must` sweep at `top`, on `[st m c]` and a bell -/
+  sw : Noun → Noun → Noun → Option Noun
+  /-- the sweep loop on `top`, `st`, `map-local`, `cache`, `counter` -/
+  loop : Noun → Noun → Noun → Noun → Nat → Option Noun
 
 /-- A roll of the Nock over bells: the gate folded from the first accumulator. -/
 def rollB (step : Noun → Noun → Option Noun) (l : List Bell) (a : Noun) : Option Noun :=
   l.foldlM (fun acc b => step acc b.toNoun) a
 
-/-- The Nock behind the `%may` roll (Hoon 3808 to 3811): `top`, the first `st` `[| 0 0 ~ ~]`, and the loop from
-the empty `map-local` and the counter 0. -/
+/-- The Nock behind the two `%may` sweeps, on their product `[top cache]`: the loop from the first `st`
+`[| 0 0 ~ ~]`, the empty `map-local` and the counter 0. -/
 def ClassN.mayK (N : ClassN) : Noun → Option Noun
-  | Noun.cell m c => (N.top m).bind fun t => N.loop m t (C (A 1) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (A 0) c 0
+  | Noun.cell t c => N.loop t (C (A 1) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (A 0) c 0
   | Noun.atom _ => Option.none
 
-/-- The Nock behind the roll of a sweep (Hoon 3843 to 3849) that started at the map `m0`, the cache `c0` and the
+/-- The Nock behind the roll of a sweep (Hoon 4425 to 4431) that started at the map `m0`, the cache `c0` and the
 counter `k`: the loop again, or `final &` at the start's map and cache. -/
-def ClassN.swK (N : ClassN) (scc : List Bell) (mayN topN m0 c0 : Noun) (k : Nat) : Noun → Option Noun
+def ClassN.swK (N : ClassN) (scc : List Bell) (topN m0 c0 : Noun) (k : Nat) : Noun → Option Noun
   | Noun.cell (Noun.cell any st) (Noun.cell m c) =>
-    if any = A 0 then N.loop mayN topN (C (A 1) st) m c (k + 1)
+    if any = A 0 then N.loop topN (C (A 1) st) m c (k + 1)
     else if any = A 1 then (rollB (N.fin true) scc (C m0 c0)).bind N.finK
     else Option.none
   | _ => Option.none
@@ -264,19 +304,16 @@ def ClassN.swK (N : ClassN) (scc : List Bell) (mayN topN m0 c0 : Noun) (k : Nat)
 /-- **The equations of the Hoon text between the six functions** (`W` the whole: the Nock of `+compile-scc-in` on
 the entry subject, `cN` the noun of the cache at the entry).  To be proved of the pill's formula. -/
 structure ClassLaws (N : ClassN) (W : Option Noun) (cN : Noun) (al : Bool) (scc order : List Bell) : Prop where
-  /-- Hoon 3742: `?:  done  (final | map-local cache)`, `map-local` the bunt of 3563 -/
+  /-- Hoon 4308: `?:  done  (final | map-local cache)`, `map-local` the bunt of 4125 -/
   alone : al = true → W = (rollB (N.fin false) scc (C (A 0) cN)).bind N.finK
-  /-- Hoon 3802 to 3811: the `%may` roll over the DFS order from `[~ cache]`, then the loop -/
-  may : al = false → W = (rollB N.may order (C (A 0) cN)).bind N.mayK
-  /-- Hoon 3808: the needs of the entries -/
-  top : ∀ m : FinMap Bell (Straight TM), ∃ tm : FinMap Bell NeedOrd,
-    (∀ a, Treap.get tm a = (Treap.get m a).map (·.need)) ∧
-    N.top (mapN m) = some (FinMap.toNoun NeedOrd.toNoun tm)
-  /-- Hoon 3816 to 3849: one turn of the loop -/
-  loop : ∀ mayN topN stN mN c k,
-    N.loop mayN topN stN mN c k =
-      (rollB (N.sw mayN topN) order (C stN (C mN c))).bind (N.swK scc mayN topN mN c k)
-  /-- Hoon 3736, 3737: the map goes into `nary.cache` (`uni:by`: the map's value at a common key) -/
+  /-- `=^  one  cache  (sweep ~ cache)`, `(sweep one cache)`: two `%may` rolls over the DFS order, the second from
+  what the first left, are one roll over `order ++ order` from `[~ cache]`; then the loop -/
+  may : al = false → W = (rollB N.may (order ++ order) (C (A 0) cN)).bind N.mayK
+  /-- one turn of the loop -/
+  loop : ∀ topN stN mN c k,
+    N.loop topN stN mN c k =
+      (rollB (N.sw topN) order (C stN (C mN c))).bind (N.swK scc topN mN c k)
+  /-- Hoon 4302, 4303: the map goes into `nary.cache` (`uni:by`: the map's value at a common key) -/
   finK : ∀ (m : FinMap Bell (Straight TM)) (c : CacheX), ∃ n' : FinMap Bell (Straight TM),
     (∀ a, Treap.get n' a = (Treap.get m a).or (Treap.get c.nary a)) ∧
     N.finK (C (mapN m) (Frame.cacheNoun c)) = some (C (mapN m) (Frame.cacheNoun { c with nary := n' }))
@@ -290,12 +327,12 @@ def RollAt (W : Option Noun) (step : Noun → Noun → Option Noun) (K : Noun �
 
 section Inv
 
-variable (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (sccs0 : FinMap Bell (FinMap Bell Unit))
+variable (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (sccs0 : KC)
   (N : ClassN) (W : Option Noun) (x : Bell) (c : KX sccs0)
 
 /-- What every invariant says of `sure.cache`, `mono.cache`, `nary.cache` and `inl.cache`. -/
 def SideI (ent : List Bell) (run : Drv.Tbl NeedOrd) (c1 : KX sccs0) : Prop :=
-  SureNX (S x).1 run (coX sccs0 c1) ∧ InlI T S n ent c.1 c1.1
+  SureNX (S x).1 run (coX sccs0 c1) ∧ InlI T S n (S x).1 ent c.1 c1.1
 
 /-- `IF`: in the roll of `final` at `keep`, behind the members `pre`. -/
 def IFX (keep : Bool) (pre : List Bell) (y : EFin) (c1 : KX sccs0) : Prop :=
@@ -305,23 +342,25 @@ def IFX (keep : Bool) (pre : List Bell) (y : EFin) (c1 : KX sccs0) : Prop :=
     SideI T S n sccs0 x c (if keep then (S x).2 ++ pre else pre) y.2.2 c1 ∧
     RollAt W (N.fin keep) N.finK (S x).1 pre (C (mapN mN) (Frame.cacheNoun c1.1))
 
-/-- `IM`: in the `%may` roll, behind the members `pre` of the DFS order. -/
+/-- `IM`: in the two `%may` sweeps, behind the members `pre` of `order ++ order`; the first part of the restated
+function's state is `top`. -/
 def IMX (pre : List Bell) (e : ESw) (c1 : KX sccs0) : Prop :=
-  ∃ mN : FinMap Bell (Straight TM), MlNX (S x).1 e.1 [] mN ∧ SideI T S n sccs0 x c pre e.2 c1 ∧
-    RollAt W N.may N.mayK (S x).2 pre (C (mapN mN) (Frame.cacheNoun c1.1))
+  ∃ topN : Noun, TopNX e.1 topN ∧ (∀ a, (Drv.get e.1 a).isSome = true → a ∈ (S x).1) ∧
+    SideI T S n sccs0 x c pre e.2 c1 ∧
+    RollAt W N.may N.mayK ((S x).2 ++ (S x).2) pre (C topN (Frame.cacheNoun c1.1))
 
 /-- `IH`: at the head of the sweep loop. -/
 def IHX (top : Drv.Tbl NeedOrd) (st : Drv.Tick) (e : ESw) (c1 : KX sccs0) : Prop :=
-  ∃ (mN : FinMap Bell (Straight TM)) (mayN topN stN : Noun) (k : Nat), MlNX (S x).1 e.1 [] mN ∧
+  ∃ (mN : FinMap Bell (Straight TM)) (topN stN : Noun) (k : Nat), MlNX (S x).1 e.1 [] mN ∧
     SideI T S n sccs0 x c (S x).2 e.2 c1 ∧ TopNX top topN ∧ TickNX st stN ∧
-    W = N.loop mayN topN stN (mapN mN) (Frame.cacheNoun c1.1) k
+    W = N.loop topN stN (mapN mN) (Frame.cacheNoun c1.1) k
 
 /-- `IS`: in the roll of the sweep that started at the restated function's state `e0`, behind the members `pre`. -/
 def ISX (top : Drv.Tbl NeedOrd) (e0 : ESw) (pre : List Bell) (p : Drv.Tick × ESw) (c1 : KX sccs0) : Prop :=
-  ∃ (mN m0 : FinMap Bell (Straight TM)) (mayN topN stN : Noun) (k : Nat) (cs : KX sccs0),
+  ∃ (mN m0 : FinMap Bell (Straight TM)) (topN stN : Noun) (k : Nat) (cs : KX sccs0),
     MlNX (S x).1 p.2.1 [] mN ∧ MlNX (S x).1 e0.1 [] m0 ∧ SideI T S n sccs0 x c (S x).2 p.2.2 c1 ∧
     TopNX top topN ∧ TickNX p.1 stN ∧ (p.1.any = false → mN = m0 ∧ c1 = cs ∧ p.2 = e0) ∧
-    RollAt W (N.sw mayN topN) (N.swK (S x).1 mayN topN (mapN m0) (Frame.cacheNoun cs.1) k) (S x).2 pre
+    RollAt W (N.sw topN) (N.swK (S x).1 topN (mapN m0) (Frame.cacheNoun cs.1) k) (S x).2 pre
       (C stN (C (mapN mN) (Frame.cacheNoun c1.1)))
 
 end Inv

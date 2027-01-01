@@ -137,8 +137,8 @@ theorem bakeNeed_ord {ned : Need} {k : Sock} {r : Need × List (Nat × Noun)} (h
 
 /-- **L3, the shape**: one way-sum, one shape. -/
 theorem shape_of_sum {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {less : Sock}
-    {rs : SweepRes} {r : MemRes LS} {st : GenSf TM} (h1 : sweepRes senv true nm less = some rs)
-    (h2 : memberRes env snd nm less = some (r, st)) (h : WaySum rs.l r.laz) : rs.shape = r.needNew := by
+    {rs : SweepRes} {r : MemRes LS} {st : GenSf TM} (h1 : sweepRes senv true nm less hel fre = some rs)
+    (h2 : memberRes env snd nm less hel fre = some (r, st)) (h : WaySum rs.l r.laz) : rs.shape = r.needNew := by
   cases less with
   | void => cases h1
   | mk cape dat =>
@@ -153,7 +153,8 @@ theorem shape_of_sum {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
     · cases hc
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at hc
       obtain ⟨ord, hord, ⟨nedF', g'⟩, halloc, ⟨rfl, rfl, -⟩, -⟩ := hc
-      have hw : lazeCollapseT l cape = shapeColT nex.laz cape := collapse_of_sum h cape
+      have hw : lazeCollapseH l ⟨cape, hel⟩ fre = shapeColH nex.laz ⟨cape, hel⟩ fre :=
+        collapseH_of_sum h ⟨cape, hel⟩ fre
       rw [hw, hord] at hcol
       have e : ord = col := Option.some.inj hcol
       subst e

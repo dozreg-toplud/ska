@@ -65,7 +65,7 @@ theorem emptyHopF_link (lib : Lib) (b : Blob) (bc gul : Noun) (tr : Trace) :
   unfold emptyHopF
   cases par <;> cases body <;> cases fin <;>
     simp [nock_exec, Blob.toNoun, Termin.toNoun, listNoun, flag, emptyHop, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop,
-      Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti]
+      Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.dox, Tag.bom, Tag.lti]
 
 theorem jugN_empty : jugN (Treap.empty : FinMap Nat (FinMap Nat Unit)) = A 0 := by
   exact State.toNoun_empty _

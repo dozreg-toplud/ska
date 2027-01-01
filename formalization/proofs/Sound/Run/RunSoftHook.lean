@@ -10,12 +10,12 @@ In the fold both are the hooks of a state (`softX`).  This file proves those fac
 
 1. `pend_lt`: the needs of the requests taken at a soft label are needs of the requests (`hrqN`).
 2. `softX_keep`: the hooks of a `StOK` state write no register from `re-gen` up (`Hook.Keep`): `softFill` writes
-   registers of the needs of the requests, `softJump` of a call of kind 0 writes `pro`, and all of these are
-   below `re-gen` (`SoftInv.req`, `SoftInv.regs`, `hrqN`).
+   registers of the needs of the requests, `softJump` of a call of kind 0 writes the registers `pros` of the product,
+   and all of these are below `re-gen` (`SoftInv.req`, `SoftInv.pros`, `hrqN`).
 
 3. `softX_respD`: the hooks of two states with the same call at a block respect stores that agree on a set `D`
    (`Hook.RespD`, the `AgreeD` form of `softX_resp` of `RunPrep.lean`), when the sources of the recorded requests, the
-   registers of the callee's need and `pro` are in `D`.  For `D = FailD ..` of ANOTHER call these are (SRC-LIVE),
+   registers of the callee's need and `pros` are in `D`.  For `D = FailD ..` of ANOTHER call these are (SRC-LIVE),
    (NED-LIVE) and (PRO-LIVE). -/
 
 set_option maxRecDepth 8000
@@ -108,21 +108,20 @@ theorem softX_keep {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) {
                   | some r =>
                     rw [hO] at h'
                     simp only [Option.bind_some] at h'
-                    have hpro : e.pro < s.g.re := (hok.soft.regs x e he).2 hk0
-                    cases hr1 : r.1 with
-                    | zero p =>
-                      rw [hr1] at h'
-                      simp only [afterCall, Option.map_some, Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq]
-                        at h'
-                      rw [← h'.2.1]
-                      show HoonMap.get (HoonMap.put a e.pro (some p)) y = _
-                      rw [HoonMap.get_put, ite_eq_right (by omega)]
-                    | one b =>
-                      rw [hr1] at h'
-                      simp [afterCall] at h'
-                    | two t =>
-                      rw [hr1] at h'
-                      simp [afterCall] at h'
+                    have hy' : y ∉ e.pros := fun hm => by
+                      have := (hok.soft.pros x e he hk0).1 y hm
+                      omega
+                    cases ha : afterParts r.2 a tr e.pros e.ret r.1 with
+                    | none => rw [ha] at h'; cases h'
+                    | some z =>
+                      obtain ⟨t, b, tr1, st1⟩ := z
+                      rw [ha] at h'
+                      simp only [Option.map_some, Option.some.injEq] at h'
+                      split at h'
+                      · simp only [Sum.inr.injEq, Prod.mk.injEq] at h'
+                        rw [← h'.2.1]
+                        exact afterParts_get ha y hy'
+                      · cases h'
                 · rw [ite_eq_right hk0] at h'
                   by_cases hk2 : e.kin = 2
                   · rw [ite_eq_left hk2] at h'
@@ -131,6 +130,34 @@ theorem softX_keep {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) {
                   · rw [ite_eq_right hk2] at h'; cases h'
 
 /-! ## 3. The hooks of two states on stores that agree on a set -/
+
+/-- The parts of a product stored in registers of `D`, on two stores that agree on `D`. -/
+theorem storeParts_agreeD {D : Nat → Prop} : ∀ (pros : List Nat) (vs : List Noun) (m m' : Regs), AgreeD D m m' →
+    (∀ r ∈ pros, D r) →
+    AgreeD D (storeParts pros vs m) (storeParts pros vs m') ∧ AboveD D m (storeParts pros vs m) ∧
+      AboveD D m' (storeParts pros vs m')
+  | [], _, _, _, h, _ => ⟨h, AboveD.refl _ _, AboveD.refl _ _⟩
+  | _ :: _, [], _, _, h, _ => ⟨h, AboveD.refl _ _, AboveD.refl _ _⟩
+  | p :: ps, v :: vs, m, m', h, hp => by
+    have ih := storeParts_agreeD ps vs (store p v m) (store p v m') (h.put p (some v))
+      (fun r hr => hp r (List.mem_cons_of_mem _ hr))
+    have hp0 : D p := hp p List.mem_cons_self
+    exact ⟨ih.1, (AboveD.put D m p (some v) hp0).trans ih.2.1, (AboveD.put D m' p (some v) hp0).trans ih.2.2⟩
+
+/-- `afterParts` on two stores that agree on `D`, the registers of the product in `D`. -/
+theorem afterParts_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (st : σ) (tr : Trace) {pros : List Nat}
+    (ret : Rets) (hd : ∀ r ∈ pros, D r) (ton : Tone) :
+    PRelD D m m' (afterParts st m tr pros ret ton) (afterParts st m' tr pros ret ton) := by
+  cases ton with
+  | zero p =>
+    simp only [afterParts]
+    cases ret.parts p with
+    | none => exact PRelD.same h _ _ _
+    | some vs =>
+      obtain ⟨a, b, c⟩ := storeParts_agreeD pros vs m m' h hd
+      exact ⟨rfl, rfl, rfl, a, b, c⟩
+  | one b => exact PRelD.same h _ _ _
+  | two t => exact PRelD.same h _ _ _
 
 theorem fillOwn_agreeD {D : Nat → Prop} : ∀ (own : List (Nat × Noun)) (m m' : Regs), AgreeD D m m' →
     AgreeD D (fillOwn own m) (fillOwn own m')
@@ -173,13 +200,13 @@ theorem takenAt_agreeD {D : Nat → Prop} {s s' : GenSf TM} {rq rq' : List Req} 
   rw [hu x (List.mem_reverse.1 hx), read_agreeD hA (hsrc x (List.mem_reverse.1 hx))]
 
 /-- **The hooks of two states respect stores that agree on `D`** at the block of the bond of a soft call that
-both have, when the hooks read the same and every register that they read, and `pro`, is in `D`. -/
+both have, when the hooks read the same and every register that they read, and every register of `pros`, is in `D`. -/
 theorem softX_respD {D : Nat → Prop} (O : Oracle σ) (scry : Noun)
     {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e)
     (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) (hp : pend s' rq' o = pend s rq o)
     (hsrc : ∀ x ∈ e.req, D (unproxy s.g.cond x.1))
-    (hned : ∀ r ∈ flattenNeed e.ned, D r) (hpro : e.kin = 0 → D e.pro)
+    (hned : ∀ r ∈ flattenNeed e.ned, D r) (hpro : e.kin = 0 → ∀ r ∈ e.pros, D r)
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
     Hook.RespD D J (softX O scry s rq) (softX O scry s' rq') o := by
   constructor
@@ -225,7 +252,7 @@ theorem softX_respD {D : Nat → Prop} (O : Oracle σ) (scry : Noun)
                 | none => trivial
                 | some r =>
                   simp only [Option.bind_some]
-                  rcases (afterCall_agreeD hA r.2 tr (hpro hk0) r.1).cases with
+                  rcases (afterParts_agreeD hA r.2 tr e.ret (hpro hk0) r.1).cases with
                     ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, _, _⟩
                   · rw [g1, g2]; trivial
                   · rw [g1, g2]

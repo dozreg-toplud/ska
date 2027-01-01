@@ -1229,10 +1229,10 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       HoonMap.get s'.sofp q.o = none) ∧
     laxOK hed = true ∧ laxOK tel = true ∧
     (NormA nex.laz → (NormA hed ∧ NormA tel) ∧ (NormB nex.laz → NormB hed ∧ NormB tel)) ∧
-    ∀ {σ : Type} (w : World σ) (x y : Noun) (fh ft : Form) (rs : List Rider),
+    ∀ (fh ft : Form), ∃ f', ∀ {σ : Type} (w : World σ) (x y : Noun) (rs : List Rider),
       WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
       RidersApart ((nex.laz, A 0, whole) :: rs) → LabApart s nex.laz (ridersE rs ++ w.frames) →
-      ∃ f', RunS (gul := gul) w s' (jmp0 o) (riders o ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+      RunS (gul := gul) w s' (jmp0 o) (riders o ((hed, x, fh) :: (tel, y, ft) :: rs)) =
         RunS (gul := gul) w s nex.th (riders nex.th.there ((nex.laz, Noun.cell x y, f') :: rs)) := by
   obtain ⟨rfl, T, M, k1, k2, k3⟩ := splitLS_splW h hok
   clear h
@@ -1441,8 +1441,9 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
         rw [hbo_no] at hp'; cases hp'
       · exact ⟨hne _ (hTq t ht), fun p hp e => hnS ⟨_, hTq t ht, p, hp, Or.inl e⟩⟩), U1,
       ite_eq_right (Nat.ne_of_lt hx)]
-  · intro σ w x y fh ft rs hW hN' hRA hLA
+  · intro fh ft
     refine ⟨splitFormL fh ft (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt), ?_⟩
+    intro σ w x y rs hW hN' hRA hLA
     generalize hFd : splitFormL fh ft (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt) = F
     have hRA' : RidersApart ((nex.laz, Noun.cell x y, F) :: rs) :=
       (ridersApart_iff ((nex.laz, Noun.cell x y, F) :: rs)).2

@@ -8,7 +8,7 @@ An arm of `+comp` that reads or writes `soft.gen` / `sofp.gen` has its model in 
 two soft tables).  The link scripts state it as an arm of the door (key `sf` of its entry, or a model whose type
 names `CMS`): the state noun is `genSfNoun g cache sofs` (proofs/Link/Molds/Soft.lean), the frame's two other nouns
 any nouns.  The proof opens the state (`⟨⟨fields⟩, soft, sofp⟩`) and `genSfNoun`, so a callee in `CM` (`liftS m`)
-is used by its own theorem at the frame `[cache soft sofp sofs]`.
+is used by its own theorem at the frame `[cache soft sofp sofs mine]`.
 
 Here: the mode of `gen` through a model in `CMS` (`KeepsDropS`, which is `KeepsDrop` of `proofs/Link/Support/MoldsGen.lean` for a model in `CMS`, and
 `link_drops_soft`, which states the fact for every model hypothesis in the context).
@@ -79,8 +79,8 @@ instance keepsDropS_softName [HoonMap Map] (p : SoftPart) : KeepsDropS (softName
   keepsDropS_bind' inferInstance (fun _ => ⟨fun s r h => by simp only [Option.some.injEq] at h; subst h; rfl⟩)
 
 instance keepsDropS_softNew [HoonMap Map] (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (pro out : Nat) (aux : Option Noun) (key : Option Noun) :
-    KeepsDropS (softNew o kin b rin ned sur pro out aux key : CMS Map Unit) :=
+    (pros : List Nat) (ret : Rets) (out : Nat) (aux : Option Noun) (key : Option Noun) :
+    KeepsDropS (softNew o kin b rin ned sur pros ret out aux key : CMS Map Unit) :=
   ⟨fun s r h => by simp only [softNew, Option.some.injEq] at h; subst h; rfl⟩
 
 instance keepsDropS_softAsk [HoonMap Map] (l src : Nat) (ned : Need) (x : Nat) :
@@ -105,11 +105,12 @@ instance keepsDropS_softMake {S : Type} [HoonSet S] [HoonMap Map] (p : SoftPart)
 /-- An entry of `soft.gen` that the Nock rebuilt field by field (`s(head h, last l)` of `+soft-bond`), read as
 the encoder's (`softCall_fold` of `proofs/Link/Molds/Soft.lean` with any `req`). -/
 theorem softCall_fold_any (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (p h l pro out : Nat) (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    (p h l : Nat) (pros : List Nat) (ret : Rets) (out : Nat) (aux : Option Noun) (key : Option Noun)
+    (req : List (Nat × Need × Nat × Nat)) :
     C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
-      (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
-        (C (unitNoun id aux) (C (unitNoun id key) (listNoun reqNoun req))))))))))))
-      = softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, req⟩ := rfl
+      (C (A p) (C (A h) (C (A l) (C (listNoun A pros) (C ret.toNoun (C (A out)
+        (C (unitNoun id aux) (C (unitNoun id key) (listNoun reqNoun req)))))))))))))
+      = softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pros, ret, out, aux, key, req⟩ := rfl
 
 /-- `KeepsDropS` of a model written with `do`, `match` and the arms before it (the tactic `keeps_drop` for `KeepsDropS`). -/
 syntax "keeps_drop_soft" : tactic

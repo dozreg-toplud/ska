@@ -142,13 +142,18 @@ theorem MustN.cut {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) (sur 
 
 /-! ## 2. `SplitCut` for every need with no `%lax` -/
 
+/-- Immediates, moves and conses are plain ops: none is a call or a `%rtl`. -/
+theorem pureOps_plain {K : List Pole} (h : ∀ p ∈ K, pureOp p = true) : PlainOps K := fun p hp => by
+  have := h p hp
+  cases p <;> first | rfl | cases this
+
 /-- A cut against itself, with no op. -/
 theorem splitRel_same {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) (c : Cut)
     (hno : (c.tries.map (·.1)).Nodup) (hnd : (c.own.map (·.1)).Nodup)
     (hap : ∀ o ∈ c.own, ∀ t ∈ c.tries, o.1 ∉ flattenNeed t.2.2) :
     SplitRel O scry N P [] (some c) (some c) :=
   ⟨List.Perm.refl _, hno, hnd, hnd, hap, hap, fun y hy _ => ⟨y, hy, rfl⟩,
-    fun _ _ m' hPm hown => ⟨m', A 0, rfl, hPm, fun y hy _ => hown y hy, fun _ _ _ => rfl⟩⟩
+    fun _ _ m' hPm hown => ⟨m', A 0, runOps_nil O scry _ _ _, hPm, fun y hy _ => hown y hy, fun _ _ _ => rfl⟩⟩
 
 /-- The nouns of a half: one noun at the place of the half, or none when the half asks nothing (`+soft-make`
 gives it no label). -/
@@ -1293,7 +1298,8 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     (hRr : ∀ q ∈ R, ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ r ∉ flattenNeed e.sure.ned)
     (x y : Noun) (f fh ft : Form) :
     ∃ p K g1 sh st, HoonMap.get s.sofp e.o = some p ∧
-      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
+      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ PlainOps K ∧
+      (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
       StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
       HoonMap.get s'.sofp e.o = none ∧
       (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
@@ -1328,7 +1334,7 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     rcases (mkPiece_st e4).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
     · rw [ea] at hb; cases hb
     · rw [ea] at hb; rw [List.mem_singleton.1 hb]
-  refine ⟨p, K, g1, sh, st, hg, hprep, (fun q hq z hz => ⟨hK q hq z hz,
+  refine ⟨p, K, g1, sh, st, hg, hprep, pureOps_plain S.pure, (fun q hq z hz => ⟨hK q hq z hz,
       (S.opRegs q hq z hz).elim Or.inl (fun h1 => (hregs z h1).2)⟩), hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsh, hst,
     hnd', hregs, nl1, nl2, ?_⟩
   intro c hc hreq0 J hJ
@@ -1378,7 +1384,7 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     obtain ⟨q, hq, e1⟩ := pend_regs hR' t ht
     exact ⟨q, (List.mem_filter.1 hq).1, e1⟩
   refine softX_respKS hP O scry (pend s R p.o) hc (by rw [hsoft]; exact hc) (fun z _ => by rw [hcond]) hp hp'
-    ?_ (hok.soft.regs p.o c hc).1 (hok.soft.regs p.o c hc).2 (fun z hz => (hok.soft.req p.o c hc z hz).2)
+    ?_ (hok.soft.regs p.o c hc).1 (fun hk => (hok.soft.pros p.o c hc hk).1) (fun z hz => (hok.soft.req p.o c hc z hz).2)
     ?_ (fun z hz => hreg z (hG z hz)) (hcut σ O scry P hP c.sur c.b.less x y) ?_ ?_ ?_ J hJ
   · intro z hz
     have h1 := (hok.soft.req p.o c hc z hz).1
@@ -1462,7 +1468,7 @@ theorem splitCut_perm {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun
     · intro o ho; exact hc.2.2 o (po.subset ho)
     · intro y hy _; exact ⟨y, po.subset hy, rfl⟩
     · intro st tr m' hPm hown
-      exact ⟨m', A 0, rfl, hPm, fun y hy _ => hown y (po.symm.subset hy), fun _ _ _ => rfl⟩
+      exact ⟨m', A 0, runOps_nil O scry _ _ _, hPm, fun y hy _ => hown y (po.symm.subset hy), fun _ _ _ => rfl⟩
 
 /-! ## 9. Two steps one after the other -/
 
@@ -1472,7 +1478,7 @@ taken apart into `c''` with `K2 ++ K1`.  This chains the steps of `+into-need` a
 the axis: each step is a step of `+split-need` (`splitCut_needW`), and the ops of a deeper step run first. -/
 theorem splitRel_trans {N N1 : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) {K1 K2 : List Pole}
     {c c' c'' : Option Cut} (h1 : SplitRel O scry N P K1 c c') (h2 : SplitRel O scry N1 P K2 c' c'')
-    (hN : N ≤ N1) (hc' : ∀ x, c' = some x → ∀ y ∈ x.own, y.1 < N1) :
+    (hK2 : endsPlain K2 = true) (hN : N ≤ N1) (hc' : ∀ x, c' = some x → ∀ y ∈ x.own, y.1 < N1) :
     SplitRel O scry N P (K2 ++ K1) c c'' := by
   cases c with
   | none =>
@@ -1503,7 +1509,7 @@ theorem splitRel_trans {N N1 : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : 
           obtain ⟨m2, u2, r2, hP2, f2, k2⟩ := s2 st tr m' hPm hown
           obtain ⟨m3, u3, r3, hP3, f3, k3⟩ := s1 st tr m2 hP2 (fun y hy => f2 y hy (hb y hy))
           refine ⟨m3, u3, ?_, hP3, f3, ?_⟩
-          · rw [runOps_append, r2]; exact r3
+          · rw [runOps_append_end O scry K2 hK2, r2]; exact r3
           · intro x hx hxa
             rw [k3 x hx hxa]
             refine k2 x (by omega) (fun y hy e => ?_)

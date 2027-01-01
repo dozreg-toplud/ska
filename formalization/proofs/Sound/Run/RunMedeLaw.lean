@@ -2,6 +2,7 @@ import proofs.Sound.Run.RunMedeWalk
 import proofs.Sound.Run.RunNamesMede
 import proofs.Sound.Run.RunSixLaw
 import proofs.Sound.Run.RunFrontVMede
+import proofs.Sound.Run.RunTwo
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -114,7 +115,7 @@ theorem EntryRel.imm {O : Oracle σ} {scry : Noun} {N : Nat} {K : List Pole} {st
   | none => exact h
   | some m2 =>
     obtain ⟨m2', m3', h1, h2, hA, _⟩ := h
-    exact ⟨m2', m3', h1, h2, hA, hi O scry st m2' tr _ m3' tr st h2⟩
+    exact ⟨m2', m3', h1, h2, hA, hi.2 O scry st m2' tr _ m3' tr st h2⟩
 
 /-- Immediates in registers from `N` up stay through writes below `N`. -/
 theorem stable_imm {N : Nat} {L : List (Nat × Noun)} (hL : ∀ q ∈ L, N ≤ q.1) :
@@ -128,7 +129,8 @@ theorem stable_imm {N : Nat} {L : List (Nat × Noun)} (hL : ∀ q ∈ L, N ≤ q
 /-- **A new block that hops to `t`, then the block `t`, then the rest**: as `runSoft_hop_prep`, with the rest of
 the two runs given from stores that agree below `N` and meet `P` after the ops in front of `t`. -/
 theorem runSoft_hop_tail {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Oracle σ} {scry : Noun}
-    {bl bl' : TM Blob} {X X' : Hook σ} {rq rq' : List Req} (o t : Nat) (Ko Kt : List Pole) (bt : Blob)
+    {bl bl' : TM Blob} {X X' : Hook σ} {rq rq' : List Req} (o t : Nat) (Ko Kt : List Pole) (hKt : endsPlain Kt = true)
+    (bt : Blob)
     (ho : HoonMap.get bl' o = some ⟨[], Ko, Termin.hop ⟨[], t⟩⟩) (hXo : X'.Inert o)
     (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
     (hbt' : HoonMap.get bl' t = some ⟨bt.par, Kt ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
@@ -195,7 +197,7 @@ theorem runSoft_hop_tail {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Or
       (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_).symm
     · rw [stepX_inert (j := ⟨[], t⟩) hXt.1, stepX_inert (j := ⟨[], t⟩) hXt.2, blockStep_nopar O scry _ hpar,
         blockStep_nopar O scry ⟨bt.par, Kt ++ bt.body, bt.fin⟩ hpar]
-      exact blockRest_pre hP O scry bt Kt hrt.body hrt.fin _ _ st tr m m1 (hT2 m1 hA)
+      exact blockRest_pre hP O scry bt Kt (Or.inl hKt) hrt.body hrt.fin _ _ st tr m m1 (hT2 m1 hA)
     · intro st1 a a' tr1 j1 hR hJ
       exact hrest st1 a a' tr1 j1 hR.1 hR.2 hJ
 
@@ -780,7 +782,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
           rw [e1, e2]
         refine softX_respKR (hPB x) w.O gul he (by rw [hsoft, he]; rfl) (fun y _ => by rw [wk.unp]; rfl)
           hpend_eq (fun y hy => unproxy_lt hok (hok.soft.req x e he y hy).1)
-          (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk)
+          (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.pros x e he hk).1)
           (fun y hy r hr => (hok.soft.req x e he y hy).2 r hr) ?hpend
           (fun y hy => by
             obtain ⟨q, hq, hr⟩ := treg_pend hG0 hy
@@ -825,7 +827,12 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
           runSoft w.O (unpM sb.g) (softX w.O gul sb Q') Q' gul st1 a' tr1 j1 := by
       intro st1 a a' tr1 j1 hA hP hJ
       refine runSoft_heads (N := sa.g.re) (fun x => x < sa.g.bo ∧ rank x < rank tt)
-        (fun x => (HoonMap.get sa.soft x).isSome = true) K (HoldsB sa H) (HoldsAt H) hPB hPout
+        (fun x => (HoonMap.get sa.soft x).isSome = true) K (HoldsB sa H) (HoldsAt H) hPB hPout (fun x _ _ => by
+          cases hs : HoonMap.get sa.soft x with
+          | none => exact (hImm x hs).1
+          | some e =>
+            have hKx : K x = immOps (KB x) := by rw [hKdef]; exact wk.bond x e hs
+            rw [hKx]; exact (immOps_plain _).ends)
         (fun x hx => hget_old x (Nat.ne_of_lt hx.1)) hreg ?hsucc hE ?hX hXB hEB ?hBs st1 a a' tr1 j1
         (hsuccT j1 hJ) (fun r hr => (unpM_regs hok hbt).fin r (jmpRegs_finRegs hJ r hr)) hA ?hPj
       case hsucc =>
@@ -854,7 +861,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
         (fun _ _ => trivial) rfl
     have app := runSoft_hop_tail (N := sa.g.re) (hPout tt) (O := w.O) (scry := gul) (bl := unpM sa.g)
       (bl' := unpM sb.g) (X := softX w.O gul sa Q) (X' := softX w.O gul sb Q') (rq := Q) (rq' := Q')
-      sa.g.bo tt (K sa.g.bo) (K tt) bt hget_new (softX_inert (wk.soft_none hbo_s)) hbt hpar
+      sa.g.bo tt (K sa.g.bo) (K tt) (hImm tt hts).1 bt hget_new (softX_inert (wk.soft_none hbo_s)) hbt hpar
       (by rw [hget_old tt httbo, hbt]; rfl) (unpM_regs hok hbt)
       ⟨softX_inert hts, softX_inert (wk.soft_none hts)⟩ heads w.st w.store w.trace
     cases hX : fills w.store ((⟨sa.g.bo, Sure.bunt, subj, f⟩ :: ridersS sa.g.bo rs) ++
@@ -878,7 +885,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz
 /-- **M4: (RUN) for `[%1 k]` toward a goal with a need in the class of the round** ((PIECE), and the record of
 each call against `env`), `mono` `|`, whatever soft calls are open. -/
 theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) :
-    RunLawNGA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) := by
+    RunLawNGA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) := by
   intro laz th region sa sb nex h hd hok hG hE hpre
   simp only [runLCS2] at h
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
@@ -893,7 +900,15 @@ theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 whatever soft calls are open. -/
 theorem law_oneP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (k : Noun) :
-    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) :=
-  ⟨run_one_flat env snd code k (Ents.ofSure _), one_next_P env snd code k⟩
+    LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) (mine := env.mine) :=
+  ⟨run_one_flat env snd code k (Ents.ofSure _) (fun hm =>
+    done_of_next (Ents.ofSure _) PreOK.envIf hm (fun region sa r h => by
+      simp only [runLCS2] at h ⊢
+      cases hmine : env.mine with
+      | one => exact absurd hmine hm
+      | pair a b =>
+        rw [hmine] at h
+        obtain ⟨nz, s1, h1, h2⟩ := bind_some h
+        exact ⟨nz, s1, h1, h2⟩) (one_next_P env snd code k)), one_next_P env snd code k⟩
 
 end Formalization.SkaModel.RunSpec

@@ -252,6 +252,7 @@ theorem afn_jump {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f :
   | jsf => simp [takenR] at ht
   | don => simp [takenR] at ht
   | bom => simp [takenR] at ht
+  | dox => simp [takenR] at ht
 
 /-- **An end that takes a jump to `o` goes to `o`** (`GoesTo`). -/
 theorem afn_goesTo {R : Nat → Option Noun} {fin : Termin} {j : Jmp} (h : takenR R fin = some j) :
@@ -296,6 +297,7 @@ def endR (O : Oracle σ) (gul : Noun) (R : Nat → Option Noun) (st : σ) (t : T
   | Termin.jsp a r => (R r).bind fun v => O.call st a true [v] t gul
   | Termin.jsf a r _ => (R r).bind fun v => O.call st a true [v] t gul
   | Termin.don r => (R r).bind fun v => some (Tone.zero v, st)
+  | Termin.dox v n => (v.mapM R).bind fun vs => (n.box vs).bind fun w => some (Tone.zero w, st)
   | Termin.bom _ => some (Tone.two t, st)
   | _ => none
 
@@ -388,6 +390,9 @@ theorem afn_end {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : 
   | don s =>
     simp only [aliasFin, Option.some.injEq] at h; subst h
     simp only [endR, hold s (by simp [Path.finReads])]
+  | dox v n =>
+    simp only [aliasFin, Option.some.injEq] at h; subst h
+    simp only [endR, afn_mapM v (fun x hx => hold x hx)]
   | bom u =>
     simp only [aliasFin, Option.some.injEq] at h; subst h; rfl
   | lti n s z o' => exact absurd rfl (hnl n s z o')

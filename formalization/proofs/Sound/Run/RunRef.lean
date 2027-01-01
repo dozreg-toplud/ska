@@ -51,7 +51,9 @@ theorem ref_ask_some {code : Bell → Option Nomm} {gul : Noun} {n : Nat} {t : T
 
 /-- **`OracleAt` is `OracleAtA` at the answers of the reference.** -/
 theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
-    (h : OracleAt (gul := gul) O code env.need n k) : OracleAtA O (CallAns.ref code gul) gul code env n k where
+    (h : OracleAt (gul := gul) O code env.need n k) (hR : OracleRetsAt O gul env.rets) :
+    OracleAtA O (CallAns.ref code gul) gul code env n k where
+  rets := hR
   args := fun st b nm x vals t r m hm hb hx hv hr _ =>
     h.args st b nm x vals t r m hm hb hx hv (by rw [← ref_ask hb]; exact hr)
   subj := fun st b nm x t r m hm hb hx hr _ => h.subj st b nm x t r m hm hb hx (by rw [← ref_ask hb]; exact hr)
@@ -85,10 +87,11 @@ theorem OracleAtA.ofRef {O : Oracle σ} {code : Bell → Option Nomm} {env : Cal
 /-- **(RUN) at one call toward a goal without a need, at the answers of the reference**: the form before the
 answers were a parameter. -/
 theorem RunEqA.ref {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {goal : CGoalL LS}
-    {sa sb : GenSf TM} {nex : NextL LS}
-    (h : RunEqA (CallAns.ref code gul) gul env code nm goal sa sb nex) : RunEq (gul := gul) env code nm goal sa sb nex := by
-  intro σ w subj rs fuel f h1 h2 h3 h4 hO hF hr hs
-  obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO) hF hr (by rw [nommA_ref]; exact hs)
+    {sa sb : GenSf TM} {nex : NextL LS} {mine : Rets}
+    (h : RunEqA (CallAns.ref code gul) gul env code nm goal sa sb nex mine) :
+    RunEq (gul := gul) env code nm goal sa sb nex (mine := mine) := by
+  intro σ w subj rs fuel f h1 h2 h3 h4 hO hR hF hr hs
+  obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO hR) hF hr (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNSA at he
   rw [nommA_ref] at he
@@ -99,16 +102,17 @@ theorem RunEqNA.ref {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {l
     {th : Jmp} {sa sb : GenSf TM} {nex : NextL LS}
     (h : RunEqNA (CallAns.ref code gul) gul env code nm laz th sa sb nex) :
     RunEqN (gul := gul) env code nm laz th sa sb nex := by
-  intro σ w subj rs fuel f h1 h2 h3 h4 hO hF hr hs
-  obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO) hF hr (by rw [nommA_ref]; exact hs)
+  intro σ w subj rs fuel f h1 h2 h3 h4 hO hR hF hr hs
+  obtain ⟨f', he⟩ := h w subj rs fuel f h1 h2 h3 h4 (OracleAtA.ofRef hO hR) hF hr (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNSA at he
   rw [nommA_ref] at he
   exact he
 
 theorem RunLawGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawGA (CallAns.ref code gul) gul G pre run env code nm) :
-    RunLawG (gul := gul) G pre run env code nm := by
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets}
+    (h : RunLawGA (CallAns.ref code gul) gul G pre run env code nm mine) :
+    RunLawG (gul := gul) G pre run env code nm (mine := mine) := by
   intro goal region sa sb nex hr hf hp hok hg hst
   obtain ⟨a, b, c, d⟩ := h goal region sa sb nex hr hf hp hok hg hst
   exact ⟨a, b, c.ref, d⟩
@@ -122,8 +126,9 @@ theorem RunLawNGA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Pr
 
 /-- **The law of a nomm at the answers of the reference**: the form before the answers were a parameter. -/
 theorem LawA.ref {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} (h : LawA (CallAns.ref code gul) gul G pre run env code nm) :
-    Law (gul := gul) G pre run env code nm :=
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets}
+    (h : LawA (CallAns.ref code gul) gul G pre run env code nm mine) :
+    Law (gul := gul) G pre run env code nm (mine := mine) :=
   ⟨h.flat.ref, h.next.ref⟩
 
 end Formalization.SkaModel.RunSpec

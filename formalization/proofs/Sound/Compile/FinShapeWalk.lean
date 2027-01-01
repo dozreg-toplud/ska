@@ -81,10 +81,10 @@ structure StI (ρ : Rens) (rs : Comp.RSt LS) (st : GenSf TM) : Prop where
   top : SoftTop st
 
 /-- **The law of the walk for a pair of runs**, in the form that composes. -/
-def WalkF (rS : GoalS LS → SM LS (Laze LS)) (rL : CGoalL LS → List Nat → CMS TM (NextL LS)) : Prop :=
+def WalkF (mine : Rets) (rS : GoalS LS → SM LS (Laze LS)) (rL : CGoalL LS → List Nat → CMS TM (NextL LS)) : Prop :=
   ∀ (gS : GoalS LS) (gL : CGoalL LS) (region : List Nat) (rs : Comp.RSt LS) (st st' : GenSf TM) (ρ : Rens)
     (nex : NextL LS) (K : List (LazyEnt LS)),
-    GoalR rs.sofs st.sofp ρ gS gL → LazeOK rs.idg (simpleS gS) → StI ρ rs st →
+    GoalR rs.sofs st.sofp ρ gS gL → LazeOK rs.idg (simpleSM mine gS) → StI ρ rs st →
     (∀ x ∈ gEnts gL, x.o < st.g.bo ∧ sureEmpty x.sure = false) →
     Own st.sofp (gEnts gL ++ K) → (∀ k ∈ K, k.o < st.g.bo) → (∀ lb ∈ gTh gL, ThOK st lb) →
     rL gL region st = some (nex, st') →
@@ -98,7 +98,9 @@ def WalkF (rS : GoalS LS → SM LS (Laze LS)) (rL : CGoalL LS → List Nat → C
 /-- **The law of the walk at one nomm**: under (S-STATIC) of the nomm. -/
 def WalkAt (senv : ShapeEnv) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   Total.ShOK senv nm →
-    WalkF (runShape senv nm) (runLCS2 env snd nm)
+    WalkF senv.mine (runShape senv nm) (runLCS2 env snd nm)
+
+variable {mine : Rets}
 
 /-! ## Small steps -/
 
@@ -211,7 +213,7 @@ theorem past_step {senv : ShapeEnv} {cod : Bell → Option Bool} {nom : Nomm} {r
 /-- The invariant of the laze that the shape walk returns: `runShape_ret`. -/
 theorem lazeOK_final {senv : ShapeEnv} {nm : Nomm} (hs : Total.ShOK senv nm)
     {gS : GoalS LS} {rs rs' : Comp.RSt LS} {l : Laze LS}
-    (hgo : LazeOK rs.idg (simpleS gS)) (e : runShape senv nm gS rs = some (l, rs')) : LazeOK rs'.idg l :=
+    (hgo : LazeOK rs.idg (simpleSM senv.mine gS)) (e : runShape senv nm gS rs = some (l, rs')) : LazeOK rs'.idg l :=
   (SR.got (runShape_ret senv nm hs gS rs hgo) e).2.1
 
 /-- Needs with no entry are related where their sure parts are. -/
@@ -278,7 +280,7 @@ set_option maxHeartbeats 1600000 in
 second, `+past`, the run of the first, `+copy`. -/
 theorem walk_node {senv : ShapeEnv} {env : CallEnv} {x y : Nomm}
     {r1S r2S : GoalS LS → SM LS (Laze LS)} {r1 r2 : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (h1 : WalkF r1S r1) (h2 : WalkF r2S r2)
+    (h1 : WalkF mine r1S r1) (h2 : WalkF mine r2S r2)
     (hcx : hinted env.cod x = hinted senv.pure x) (hcy : hinted env.cod y = hinted senv.pure y)
     (hx : ∃ b, hinted senv.pure x = some b) (hy : ∃ b, hinted senv.pure y = some b)
     {lh lt : Laze LS} {hed tel : Lazy LS} {th0 : Jmp} {region : List Nat} {rs : Comp.RSt LS}
@@ -405,7 +407,7 @@ set_option maxHeartbeats 1600000 in
 of the second, `+past`, the run of the first, `+copy`. -/
 theorem walk_bin {senv : ShapeEnv} {env : CallEnv} {y : Nomm}
     {r1S r2S : GoalS LS → SM LS (Laze LS)} {r1 r2 : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (h1 : WalkF r1S r1) (h2 : WalkF r2S r2)
+    (h1 : WalkF mine r1S r1) (h2 : WalkF mine r2S r2)
     (hcy : hinted env.cod y = hinted senv.pure y) (hy : ∃ b, hinted senv.pure y = some b)
     {g1 g2 : Laze LS} {z1 z2 : Sure LS} {th2 : Jmp} {region : List Nat} {rs : Comp.RSt LS}
     {sB st' : GenSf TM} {ρ : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
@@ -481,11 +483,106 @@ theorem walk_bin {senv : ShapeEnv} {env : CallEnv} {y : Nomm}
 
 /-! ## The case of a cell -/
 
+/-- **The goal made simple** (`+simple-next`): a goal that is no need becomes the need of one fresh register. -/
+theorem simple_step {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {gS : GoalS LS} {gL : CGoalL LS} {g g1 : Comp.Gen TM}
+    {next : NextL LS} (hG : GoalR sofs sofp ρ gS gL)
+    (hlab : ∀ lb, g.bo ≤ lb → HoonMap.get sofp lb = Option.none)
+    (hth : ∀ lb ∈ gTh gL, lb < g.bo ∧ HoonMap.get sofp lb = Option.none)
+    (h : simpleNextL gL g = some (next, g1)) :
+    RelB sofs sofp ρ (simpleS gS) next.laz ∧ g.bo ≤ g1.bo ∧ next.laz.ents = gEnts gL ∧
+      next.th.there < g1.bo ∧ HoonMap.get sofp next.th.there = Option.none := by
+  cases hG with
+  | pick z o =>
+    unfold simpleNextL at h
+    obtain ⟨r, ga, er, h⟩ := bindC_some h
+    obtain ⟨o', gb, ee, h⟩ := bindC_some h
+    have h' : some ((⟨Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h
+    cases h'
+    have b1 := re_inv er
+    obtain ⟨rfl, b2⟩ := emit_inv ee
+    exact ⟨relB_sure rfl (fun _ => Iff.rfl) rfl, by omega, rfl, by show ga.bo < _; omega,
+      hlab _ (by show g.bo ≤ ga.bo; omega)⟩
+  | done =>
+    unfold simpleNextL at h
+    obtain ⟨r, ga, er, h⟩ := bindC_some h
+    obtain ⟨o', gb, ee, h⟩ := bindC_some h
+    have h' : some ((⟨Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h
+    cases h'
+    have b1 := re_inv er
+    obtain ⟨rfl, b2⟩ := emit_inv ee
+    exact ⟨relB_sure rfl (fun _ => Iff.rfl) rfl, by omega, rfl, by show ga.bo < _; omega,
+      hlab _ (by show g.bo ≤ ga.bo; omega)⟩
+  | @next l z th R =>
+    have h' : some ((⟨z, th⟩ : NextL LS), g) = some (next, g1) := h
+    cases h'
+    exact ⟨R, Nat.le_refl _, rfl, (hth _ (List.mem_singleton.2 rfl)).1, (hth _ (List.mem_singleton.2 rfl)).2⟩
+
+/-- The simple goal of a function that returns in one register is the simple goal. -/
+theorem simpleSM_one (gS : GoalS LS) : simpleSM Rets.one gS = simpleS gS := by
+  cases gS <;> rfl
+
+/-- `+rets-need` makes a need of the shape `rets-ord` and no block. -/
+theorem retsNeed_ord : ∀ (ret : Rets) (g g' : Comp.Gen TM) (ned : Need), retsNeed ret g = some (ned, g') →
+    needToOrd ned = retsOrd ret ∧ g'.bo = g.bo
+  | Rets.one, g, g', ned, h => by
+    unfold retsNeed at h
+    obtain ⟨r, ga, er, h⟩ := bindC_some h
+    have h' : some (Need.this r, ga) = some (ned, g') := h
+    cases h'
+    exact ⟨rfl, re_inv er⟩
+  | Rets.pair p q, g, g', ned, h => by
+    unfold retsNeed at h
+    obtain ⟨hd, ga, e1, h⟩ := bindC_some h
+    obtain ⟨tl, gb, e2, h⟩ := bindC_some h
+    have h' : some (Need.pair hd tl, gb) = some (ned, g') := h
+    cases h'
+    obtain ⟨o1, b1⟩ := retsNeed_ord p g ga hd e1
+    obtain ⟨o2, b2⟩ := retsNeed_ord q ga g' tl e2
+    refine ⟨?_, by omega⟩
+    show NeedOrd.pair (needToOrd hd) (needToOrd tl) = NeedOrd.pair (retsOrd p) (retsOrd q)
+    rw [o1, o2]
+
+/-- **The goal made simple in a function that returns in the shape `mine`** (`+simple-next` with `+done-next` at
+`%done`): at `%done` the goal becomes the need of the registers of the parts, which is the need `rets-ord mine`
+of the goal `%done` of `+run-shape`. -/
+theorem simple_stepM {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {gS : GoalS LS} {gL : CGoalL LS} {g g1 : Comp.Gen TM}
+    {next : NextL LS} (hG : GoalR sofs sofp ρ gS gL)
+    (hlab : ∀ lb, g.bo ≤ lb → HoonMap.get sofp lb = Option.none)
+    (hth : ∀ lb ∈ gTh gL, lb < g.bo ∧ HoonMap.get sofp lb = Option.none)
+    (h : simpleNextM mine gL g = some (next, g1)) :
+    RelB sofs sofp ρ (simpleSM mine gS) next.laz ∧ g.bo ≤ g1.bo ∧ next.laz.ents = gEnts gL ∧
+      next.th.there < g1.bo ∧ HoonMap.get sofp next.th.there = Option.none := by
+  cases mine with
+  | one =>
+    rw [simpleSM_one]
+    exact simple_step hG hlab hth h
+  | pair p q =>
+    have hG' := hG
+    cases hG with
+    | pick z o => exact simple_step hG' hlab hth h
+    | next th R => exact simple_step hG' hlab hth h
+    | done =>
+      have h1 : doneNext (Rets.pair p q) g = some (next, g1) := h
+      unfold doneNext at h1
+      obtain ⟨ned, ga, en, h1⟩ := bindC_some h1
+      dsimp only at h1
+      by_cases hv : flattenNeed ned = []
+      · simp only [hv, ↓reduceIte] at h1
+        cases h1
+      · simp only [hv, ↓reduceIte] at h1
+        obtain ⟨o', gb, ee, h1⟩ := bindC_some h1
+        have h' : some ((⟨Lazy.ofSure ⟨ned, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h1
+        cases h'
+        obtain ⟨ho, b1⟩ := retsNeed_ord _ _ _ _ en
+        obtain ⟨rfl, b2⟩ := emit_inv ee
+        exact ⟨relB_sure ho.symm (fun _ => Iff.rfl) rfl, by omega, rfl, by show ga.bo < _; omega,
+          hlab _ (by show g.bo ≤ ga.bo; omega)⟩
+
 set_option maxHeartbeats 1600000 in
 /-- **A cell under `%next`**: `+split`, then the two halves. -/
 theorem walk_consNext {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
     {rpS rqS : GoalS LS → SM LS (Laze LS)} {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hp : WalkF rpS rp) (hq : WalkF rqS rq)
+    (hp : WalkF mine rpS rp) (hq : WalkF mine rqS rq)
     (hcp : hinted env.cod p = hinted senv.pure p) (hcq : hinted env.cod q = hinted senv.pure q)
     (hhp : ∃ b, hinted senv.pure p = some b) (hhq : ∃ b, hinted senv.pure q = some b)
     {l : Laze LS} {laz : Lazy LS} {th : Jmp} {region : List Nat} {rs : Comp.RSt LS}
@@ -549,7 +646,7 @@ theorem walk_consNext {senv : ShapeEnv} {env : CallEnv} {p q : Nomm}
 set_option maxHeartbeats 1600000 in
 /-- **The case of a cell.** -/
 theorem walk_cons {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hc : env.cod = senv.pure) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
+    (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.cons p q) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hP := hp hs.1
@@ -584,30 +681,27 @@ theorem walk_cons {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     have boN' : gb.bo ≤ st'.g.bo := boN
     exact ⟨l, rs', ρ', eS, le, RN, IN, fin eS, frN, ON, by omega, idN, KN, sfN, thN⟩
   | done =>
-    obtain ⟨r, sa, ea, e0⟩ := bind_some e0
-    obtain ⟨ga, era, rfl⟩ := liftS_inv ea
-    obtain ⟨o, sb, eb, e0⟩ := bind_some e0
-    obtain ⟨gb, eeb, rfl⟩ := liftS_inv eb
-    have e0' : some ((CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o) : CGoalL LS),
-        ({ ({ st with g := ga } : GenSf TM) with g := gb } : GenSf TM)) = some (goal', s0) := e0
+    obtain ⟨nx, sa, ea, e0⟩ := bind_some e0
+    obtain ⟨ga, eda, rfl⟩ := liftS_inv ea
+    have e0' : some ((CGoalL.next nx.laz nx.th : CGoalL LS), ({ st with g := ga } : GenSf TM)) = some (goal', s0) := e0
     cases e0'
     dsimp only at hrun
-    have b1 := re_inv era
-    obtain ⟨_, b2'⟩ := emit_inv eeb
-    have b2 : gb.bo = ga.bo + 1 := b2'
-    clear b2'
+    have eda' : simpleNextM env.mine (CGoalL.done : CGoalL LS) st.g = some (nx, ga) := by
+      rw [← eda]
+      cases env.mine <;> rfl
+    obtain ⟨R, b1, en, -, -⟩ := simple_stepM (sofs := rs.sofs) (ρ := ρ) GoalR.done (labOK_none hI.lab) hth eda'
+    rw [hmi] at R
     obtain ⟨l, rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN, thN⟩ :=
-      walk_consNext (senv := senv) (l := thisL) hP hQ hcp hcq hhp hhq
-        (relB_sure rfl (fun _ => Iff.rfl) rfl) (lazeOK_this _)
-        ((hI.gen (g' := ga) (by omega)).gen (g' := gb) (by show ga.bo ≤ gb.bo; omega))
-        (fun e he => absurd he List.not_mem_nil) hO (fun k hk => by
+      walk_consNext (senv := senv) (l := doneL senv.mine) (st := ({ st with g := ga } : GenSf TM)) hP hQ hcp hcq hhp hhq
+        R hgo (hI.gen (g' := ga) b1)
+        (fun e he => by rw [en] at he; exact absurd he List.not_mem_nil) (by rw [en]; exact hO) (fun k hk => by
           have := hK k hk
-          show k.o < gb.bo
+          show k.o < ga.bo
           omega) hrun
     have eS : runShape senv (Nomm.cons p q) GoalS.done rs = some (l, rs') := by
       rw [runShape]
       exact eN
-    have boN' : gb.bo ≤ st'.g.bo := boN
+    have boN' : ga.bo ≤ st'.g.bo := boN
     exact ⟨l, rs', ρ', eS, le, RN, IN, fin eS, frN, ON, by omega, idN, KN, sfN, thN⟩
   | @next l laz th R =>
     have e0' : some ((CGoalL.next laz th : CGoalL LS), st) = some (goal', s0) := e0
@@ -622,43 +716,10 @@ theorem walk_cons {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
 
 /-! ## The cases `%0` and `%10` -/
 
-/-- **The goal made simple** (`+simple-next`): a goal that is no need becomes the need of one fresh register. -/
-theorem simple_step {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {gS : GoalS LS} {gL : CGoalL LS} {g g1 : Comp.Gen TM}
-    {next : NextL LS} (hG : GoalR sofs sofp ρ gS gL)
-    (hlab : ∀ lb, g.bo ≤ lb → HoonMap.get sofp lb = Option.none)
-    (hth : ∀ lb ∈ gTh gL, lb < g.bo ∧ HoonMap.get sofp lb = Option.none)
-    (h : simpleNextL gL g = some (next, g1)) :
-    RelB sofs sofp ρ (simpleS gS) next.laz ∧ g.bo ≤ g1.bo ∧ next.laz.ents = gEnts gL ∧
-      next.th.there < g1.bo ∧ HoonMap.get sofp next.th.there = Option.none := by
-  cases hG with
-  | pick z o =>
-    unfold simpleNextL at h
-    obtain ⟨r, ga, er, h⟩ := bindC_some h
-    obtain ⟨o', gb, ee, h⟩ := bindC_some h
-    have h' : some ((⟨Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h
-    cases h'
-    have b1 := re_inv er
-    obtain ⟨rfl, b2⟩ := emit_inv ee
-    exact ⟨relB_sure rfl (fun _ => Iff.rfl) rfl, by omega, rfl, by show ga.bo < _; omega,
-      hlab _ (by show g.bo ≤ ga.bo; omega)⟩
-  | done =>
-    unfold simpleNextL at h
-    obtain ⟨r, ga, er, h⟩ := bindC_some h
-    obtain ⟨o', gb, ee, h⟩ := bindC_some h
-    have h' : some ((⟨Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h
-    cases h'
-    have b1 := re_inv er
-    obtain ⟨rfl, b2⟩ := emit_inv ee
-    exact ⟨relB_sure rfl (fun _ => Iff.rfl) rfl, by omega, rfl, by show ga.bo < _; omega,
-      hlab _ (by show g.bo ≤ ga.bo; omega)⟩
-  | @next l z th R =>
-    have h' : some ((⟨z, th⟩ : NextL LS), g) = some (next, g1) := h
-    cases h'
-    exact ⟨R, Nat.le_refl _, rfl, (hth _ (List.mem_singleton.2 rfl)).1, (hth _ (List.mem_singleton.2 rfl)).2⟩
-
 set_option maxHeartbeats 1600000 in
 /-- **The case `%0`**: `+bomb` at axis 0, the goal made simple at axis 1, `+soft-from` and `+from` else. -/
-theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (ax : Nat) :
+theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    (hmi : env.mine = senv.mine) (ax : Nat) :
     WalkAt senv env snd (Nomm.n0 ax) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   rw [runLCS2.eq_def] at hrun
@@ -679,12 +740,13 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   · rw [ite_eq_right h0] at hrun
     obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
     obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
-    obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+    obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
+    rw [hmi] at R
     by_cases h1 : ax = 1
     · rw [ite_eq_left h1] at hrun
       have hrun' : some (next, ({ st with g := g1 } : GenSf TM)) = some (nex, st') := hrun
       cases hrun'
-      refine ⟨simpleS gS, rs, ρ, ?_, Rens.Le.refl ρ, R, hI.gen b1, hgo, fun x hx => ?_, by rw [en]; exact hO, b1,
+      refine ⟨simpleSM senv.mine gS, rs, ρ, ?_, Rens.Le.refl ρ, R, hI.gen b1, hgo, fun x hx => ?_, by rw [en]; exact hO, b1,
         Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, ⟨tb, tn⟩⟩
       · rw [runShape, ite_eq_right h0, ite_eq_left h1]
         rfl
@@ -725,7 +787,7 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
         have fb : g1.bo ≤ st'.g.bo := F.bo
         have eS : runShape senv (Nomm.n0 ax) gS rs = some (l', rs) := by
           rw [runShape, ite_eq_right h0, ite_eq_right h1]
-          show (lazeFrom ax (simpleS gS)).map (·, rs) = _
+          show (lazeFrom ax (simpleSM senv.mine gS)).map (·, rs) = _
           rw [eL]; rfl
         exact ⟨l', rs, ρ, eS, Rens.Le.refl ρ, RF,
           hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh (KsS.of_eq (softFrom_so (s := ({ st with g := g1 } : GenSf TM)) eF)),
@@ -735,7 +797,7 @@ theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
 set_option maxHeartbeats 1600000 in
 /-- **The case `%10`**: the goal made simple, `+into`, then the two halves. -/
 theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {a : Nat} {v q : Nomm}
-    (hc : env.cod = senv.pure) (hv : WalkAt senv env snd v) (hq : WalkAt senv env snd q) :
+    (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine) (hv : WalkAt senv env snd v) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.n10 a v q) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hax : a ≠ 0 := hs.1
@@ -749,7 +811,8 @@ theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
   dsimp only at hrun
   obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
   obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
-  obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
+  rw [hmi] at R
   obtain ⟨⟨don, rec, o⟩, s2, e2, hrun⟩ := bind_some hrun
   have hso2 := intoLS_so _ _ _ _ _ e2
   unfold intoLS at e2
@@ -799,7 +862,7 @@ theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
   have eSh : runShape senv (Nomm.n10 a v q) gS rs = some (l', rs') := by
     rw [runShape]
     refine sm_bind (a := (ld, lr)) (st1 := rs) ?_ eN
-    show (lazeInto a (simpleS gS)).map (·, rs) = some ((ld, lr), rs)
+    show (lazeInto a (simpleSM senv.mine gS)).map (·, rs) = some ((ld, lr), rs)
     rw [eI]; rfl
   exact ⟨l', rs', ρ', eSh, le, RN, IN, lazeOK_final hs hgo eSh, frN, ON, by omega, idN,
     fun k hk => by rw [KN k hk]; exact KS k hk, sfN, thN⟩
@@ -809,9 +872,9 @@ theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
 set_option maxHeartbeats 1600000 in
 /-- **The last sub-run of a node and `+copy`** with a need held meanwhile. -/
 theorem walk_last {r1S : GoalS LS → SM LS (Laze LS)} {r1 : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (h1 : WalkF r1S r1) {gS1 : GoalS LS} {gL1 : CGoalL LS} {l2 : Laze LS} {z2 : Lazy LS} {region : List Nat}
+    (h1 : WalkF mine r1S r1) {gS1 : GoalS LS} {gL1 : CGoalL LS} {l2 : Laze LS} {z2 : Lazy LS} {region : List Nat}
     {rs : Comp.RSt LS} {s st' : GenSf TM} {ρ : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
-    (G1 : GoalR rs.sofs s.sofp ρ gS1 gL1) (ok1 : LazeOK rs.idg (simpleS gS1))
+    (G1 : GoalR rs.sofs s.sofp ρ gS1 gL1) (ok1 : LazeOK rs.idg (simpleSM mine gS1))
     (fr1 : ∀ x ∈ gEnts gL1, x.o < s.g.bo ∧ sureEmpty x.sure = false)
     (R2 : RelB rs.sofs s.sofp ρ l2 z2) (ok2 : LazeOK rs.idg l2) (I : StI ρ rs s)
     (fr2 : ∀ e ∈ z2.ents, e.o < s.g.bo ∧ sureEmpty e.sure = false)
@@ -844,7 +907,7 @@ theorem walk_last {r1S : GoalS LS → SM LS (Laze LS)} {r1 : CGoalL LS → List 
 set_option maxHeartbeats 1600000 in
 /-- **`+past` of a need, the last sub-run from a goal with no entry, `+copy`.** -/
 theorem walk_tail {senv : ShapeEnv} {env : CallEnv} {y : Nomm}
-    {r1S : GoalS LS → SM LS (Laze LS)} {r1 : CGoalL LS → List Nat → CMS TM (NextL LS)} (h1 : WalkF r1S r1)
+    {r1S : GoalS LS → SM LS (Laze LS)} {r1 : CGoalL LS → List Nat → CMS TM (NextL LS)} (h1 : WalkF mine r1S r1)
     (hcy : hinted env.cod y = hinted senv.pure y) (hy : ∃ b, hinted senv.pure y = some b)
     {g1 : Laze LS} {z1 : Sure LS} {l2 : Laze LS} {nex2 : NextL LS} {region : List Nat} {rs2 : Comp.RSt LS}
     {s2 st' : GenSf TM} {ρ2 : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
@@ -943,20 +1006,20 @@ set_option maxHeartbeats 1600000 in
 theorem hint_pre {senv : ShapeEnv} {snd : Nomm → NeedOrd → Bool} {q : Nomm} {gS : GoalS LS} {gL : CGoalL LS}
     {region : List Nat} {rs : Comp.RSt LS} {st : GenSf TM} {ρ : Rens} {K : List (LazyEnt LS)}
     {next nex2 : NextL LS} {g1 g2 : Comp.Gen TM}
-    (hG : GoalR rs.sofs st.sofp ρ gS gL) (hgo : LazeOK rs.idg (simpleS gS)) (hI : StI ρ rs st)
+    (hG : GoalR rs.sofs st.sofp ρ gS gL) (hgo : LazeOK rs.idg (simpleSM mine gS)) (hI : StI ρ rs st)
     (hfr : ∀ x ∈ gEnts gL, x.o < st.g.bo ∧ sureEmpty x.sure = false)
     (hO : Own st.sofp (gEnts gL ++ K)) (hth : ∀ lb ∈ gTh gL, ThOK st lb) (hsq : Total.SndS senv q)
     (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
-    (eS : simpleNextL gL st.g = some (next, g1)) (eP : pastIfL snd next q region g1 = some (nex2, g2)) :
-    ∃ gol rs1 ρ1, lazePastIf senv (simpleS gS) q rs = some (gol, rs1) ∧ ρ.Le ρ1 ∧
+    (eS : simpleNextM mine gL st.g = some (next, g1)) (eP : pastIfL snd next q region g1 = some (nex2, g2)) :
+    ∃ gol rs1 ρ1, lazePastIf senv (simpleSM mine gS) q rs = some (gol, rs1) ∧ ρ.Le ρ1 ∧
       RelB rs1.sofs st.sofp ρ1 gol nex2.laz ∧ StI ρ1 rs1 { st with g := g2 } ∧ LazeOK rs1.idg gol ∧
       rs1.sofs = rs.sofs ∧ rs.idg ≤ rs1.idg ∧ st.g.bo ≤ g2.bo ∧
       (∀ x ∈ nex2.laz.ents, x.o < g2.bo ∧ sureEmpty x.sure = false) ∧ Own st.sofp (nex2.laz.ents ++ K) := by
-  obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
   have I1 : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
   obtain ⟨gol, rs1, ρ1, pre1, eS1, le1, R1, I1', sof1, id1, bo1, ents1, hpre1, thP⟩ :=
     pastIf_step (senv := senv) (snd := snd) (nom := q) I1 R (fun _ => by
-      obtain ⟨b, eb⟩ := hsq (simpleS gS).sure.ned
+      obtain ⟨b, eb⟩ := hsq (simpleSM mine gS).sure.ned
       rw [eb, hsn _ _ _ eb]) eP
   have okgol : LazeOK rs1.idg gol := (SR.got (lazePastIf_ret hgo hsq) eS1).2.1
   have bo1' : g1.bo ≤ g2.bo := bo1
@@ -981,7 +1044,7 @@ theorem hint_pre {senv : ShapeEnv} {snd : Nomm → NeedOrd → Bool} {q : Nomm} 
 set_option maxHeartbeats 1600000 in
 /-- **The body of a hint and `+bound`.** -/
 theorem hint_fol {rqS : GoalS LS → SM LS (Laze LS)} {rq : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hQ : WalkF rqS rq) {gol : Laze LS} {z : Lazy LS} {th : Jmp} {region : List Nat} {rs1 : Comp.RSt LS}
+    (hQ : WalkF mine rqS rq) {gol : Laze LS} {z : Lazy LS} {th : Jmp} {region : List Nat} {rs1 : Comp.RSt LS}
     {sC s4 : GenSf TM} {ρ1 : Rens} {nexFol nexFol' : NextL LS} {g5 : Comp.Gen TM} {K : List (LazyEnt LS)}
     (R1 : RelB rs1.sofs sC.sofp ρ1 gol z) (ok : LazeOK rs1.idg gol) (I : StI ρ1 rs1 sC)
     (fr : ∀ x ∈ z.ents, x.o < sC.g.bo ∧ sureEmpty x.sure = false)
@@ -1020,7 +1083,7 @@ theorem hint_fol {rqS : GoalS LS → SM LS (Laze LS)} {rq : CGoalL LS → List N
 set_option maxHeartbeats 1600000 in
 /-- **The case of a static hint.** -/
 theorem walk_n11s {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tag : Nat} {q : Nomm}
-    {body : Noun} (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
+    {body : Noun} (hmi : env.mine = senv.mine) (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
     (hq : WalkAt senv env snd q) : WalkAt senv env snd (Nomm.n11s tag q body) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hQ := hq hs.2
@@ -1038,6 +1101,7 @@ theorem walk_n11s {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     simp only [ht, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hrun
     obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
     obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+    rw [hmi] at eS
     obtain ⟨nex2, s2, e2, hrun⟩ := bind_some hrun
     obtain ⟨g2, eP, rfl⟩ := liftS_inv e2
     obtain ⟨gol, rs1, ρ1, eS1, le1, R1, I1, okg, sof1, id1, bo1, fr1, O1⟩ :=
@@ -1079,7 +1143,7 @@ theorem walk_n11s {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
 set_option maxHeartbeats 1600000 in
 /-- **The case of a dynamic hint.** -/
 theorem walk_n11d {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {tag : Nat} {h q : Nomm}
-    {body : Noun} (hc : env.cod = senv.pure)
+    {body : Noun} (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine)
     (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
     (hh : WalkAt senv env snd h) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.n11d tag h q body) := by
@@ -1120,6 +1184,7 @@ theorem walk_n11d {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
     simp only [ht, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hrun
     obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
     obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+    rw [hmi] at eS
     obtain ⟨nex2, s2, e2, hrun⟩ := bind_some hrun
     obtain ⟨g2, eP, rfl⟩ := liftS_inv e2
     obtain ⟨gol, rs1, ρ1, eS1, le1, R1, I1, okg, sof1, id1, bo1, fr1, O1⟩ :=
@@ -1218,7 +1283,7 @@ theorem noneEq_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {l : Laze LS} {z
 set_option maxHeartbeats 1600000 in
 /-- **The sub-run from the need of one fresh register**, behind a step that consumed the goal. -/
 theorem walk_reg {rpS : GoalS LS → SM LS (Laze LS)} {rp : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hP : WalkF rpS rp) {r oc : Nat} {region : List Nat} {rs : Comp.RSt LS} {s1 sC st' : GenSf TM} {ρ : Rens}
+    (hP : WalkF mine rpS rp) {r oc : Nat} {region : List Nat} {rs : Comp.RSt LS} {s1 sC st' : GenSf TM} {ρ : Rens}
     {nex : NextL LS} {K : List (LazyEnt LS)}
     (hrun : rp (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 oc)) region sC = some (nex, st'))
     (I1 : StI ρ rs s1) (O1 : Own s1.sofp K) (hK1 : ∀ k ∈ K, k.o < s1.g.bo) (hsofp : sC.sofp = s1.sofp)
@@ -1258,19 +1323,44 @@ theorem walk_n1 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       fun e he => absurd he List.not_mem_nil, O1, F.bo, Nat.le_refl _, K1, fun _ _ => rfl, ⟨hb, hno⟩⟩
   | done =>
     dsimp only at hrun
-    obtain ⟨g1, e, rfl⟩ := liftS_inv hrun
-    unfold runLC runLCG at e
-    rw [runLCX.eq_def] at e
-    dsimp only at e
-    obtain ⟨r, ga, er, e⟩ := bindC_some e
-    obtain ⟨o, gb, ee, e⟩ := bindC_some e
-    have e' : some ((⟨Lazy.ofSure Sure.bunt, jmp0 o⟩ : NextL LS), gb) = some (nex, g1) := e
-    cases e'
-    have b1 := re_inv er
-    obtain ⟨rfl, b2⟩ := emit_inv ee
-    exact ⟨noneL, rs, ρ, eSh, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI.gen (by omega), lazeOK_none _,
-      fun e he => absurd he List.not_mem_nil, hO.right, by show st.g.bo ≤ g1.bo; omega, Nat.le_refl _,
-      fun _ _ => rfl, fun _ _ => rfl, ⟨by show ga.bo < g1.bo; omega, labOK_none hI.lab ga.bo (by omega)⟩⟩
+    cases hmn : env.mine with
+    | one =>
+      rw [hmn] at hrun
+      dsimp only at hrun
+      obtain ⟨g1, e, rfl⟩ := liftS_inv hrun
+      unfold runLC runLCG at e
+      rw [runLCX.eq_def] at e
+      dsimp only at e
+      obtain ⟨r, ga, er, e⟩ := bindC_some e
+      obtain ⟨o, gb, ee, e⟩ := bindC_some e
+      have e' : some ((⟨Lazy.ofSure Sure.bunt, jmp0 o⟩ : NextL LS), gb) = some (nex, g1) := e
+      cases e'
+      have b1 := re_inv er
+      obtain ⟨rfl, b2⟩ := emit_inv ee
+      exact ⟨noneL, rs, ρ, eSh, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI.gen (by omega), lazeOK_none _,
+        fun e he => absurd he List.not_mem_nil, hO.right, by show st.g.bo ≤ g1.bo; omega, Nat.le_refl _,
+        fun _ _ => rfl, fun _ _ => rfl, ⟨by show ga.bo < g1.bo; omega, labOK_none hI.lab ga.bo (by omega)⟩⟩
+    | pair ra rb =>
+      -- the constant of a function that returns in parts: `+done-next`, then `+mede` into the need of the parts
+      rw [hmn] at hrun
+      dsimp only at hrun
+      obtain ⟨nx, s1, e1, hrun⟩ := bind_some hrun
+      obtain ⟨g1, ed, rfl⟩ := liftS_inv e1
+      obtain ⟨o, s2, e2, hrun⟩ := bind_some hrun
+      have hrun' : some ((⟨Lazy.ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, st') := hrun
+      cases hrun'
+      have ed' : simpleNextM (Rets.pair ra rb) (CGoalL.done : CGoalL LS) st.g = some (nx, g1) := ed
+      obtain ⟨-, b1, en, -, -⟩ := simple_stepM (sofs := rs.sofs) (ρ := ρ) (gS := GoalS.done) GoalR.done
+        (labOK_none hI.lab) hth ed'
+      have I1 : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
+      obtain ⟨F, rfl, hb, hno, ks⟩ := medeLS_frm I1.lab e2
+      obtain ⟨I2, O2, K2⟩ := eat_step F ks I1 (by rw [en]; exact hO) (fun k hk => by
+        have := hK k hk
+        show k.o < g1.bo
+        omega)
+      exact ⟨noneL, rs, ρ, eSh, Rens.Le.refl ρ, relB_bunt BlkE.nil, I2, lazeOK_none _,
+        fun e he => absurd he List.not_mem_nil, O2, Nat.le_trans b1 F.bo, Nat.le_refl _, K2, fun _ _ => rfl,
+        ⟨hb, hno⟩⟩
   | pick z o =>
     dsimp only at hrun
     obtain ⟨g1, e, rfl⟩ := liftS_inv hrun
@@ -1315,6 +1405,15 @@ theorem walk_n4 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   dsimp only at hrun
   cases hG with
   | done =>
+    dsimp only at hrun
+    cases hmn : env.mine with
+    | pair ra rb =>
+      -- an atom is no product of a function that returns in parts: `+run` crashes
+      rw [hmn] at hrun
+      have hrun' : (Option.none : Option (NextL LS × GenSf TM)) = some (nex, st') := hrun
+      cases hrun'
+    | one =>
+    rw [hmn] at hrun
     dsimp only at hrun
     obtain ⟨pro, s1, e1, hrun⟩ := bind_some hrun
     obtain ⟨g1, f1, rfl⟩ := liftS_inv e1
@@ -1393,12 +1492,20 @@ theorem walk_n3 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   dsimp only at hrun
   cases hG with
   | done =>
+    cases hmn : env.mine with
+    | pair ra rb =>
+      -- an atom is no product of a function that returns in parts: `+run` crashes
+      rw [hmn] at hrun
+      have hrun' : (Option.none : Option (NextL LS × GenSf TM)) = some (nex, st') := hrun
+      cases hrun'
+    | one =>
+    rw [hmn] at hrun
+    dsimp only at hrun
     have eSh : runShape senv (Nomm.n3 p) (GoalS.done : GoalS LS) = runShape senv p (GoalS.next thisL) := by
       rw [runShape]
       intro l h
       cases h
     rw [eSh]
-    dsimp only at hrun
     obtain ⟨⟨o0, o1⟩, s1, e1, hrun⟩ := bind_some hrun
     obtain ⟨g1, f1, rfl⟩ := liftS_inv e1
     have b1 : st.g.bo ≤ g1.bo := doneBlocks_bo _ _ _ f1
@@ -1520,6 +1627,15 @@ theorem walk_n5 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       ⟨by show g2.bo < g3.bo; omega, labOK_none hI.lab _ (by show st.g.bo ≤ g2.bo; omega)⟩
   | done =>
     dsimp only at eo
+    cases hmn : env.mine with
+    | pair ra rb =>
+      -- an atom is no product of a function that returns in parts: `+run` crashes
+      rw [hmn] at eo
+      have hrun' : (Option.none : Option (Nat × GenSf TM)) = some (o, sB) := eo
+      cases hrun'
+    | one =>
+    rw [hmn] at eo
+    dsimp only at eo
     obtain ⟨⟨o0, o1⟩, s3, e3, eo⟩ := bind_some eo
     obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
     have b3 : g2.bo ≤ g3.bo := doneBlocks_bo _ _ _ f3
@@ -1565,7 +1681,7 @@ set_option maxHeartbeats 1600000 in
 /-- **The case `%12`**: the goal made simple, `+kerf` of its need, then the two sub-runs from one register
 each. -/
 theorem walk_n12 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hc : env.cod = senv.pure) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
+    (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.n12 p q) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hP := hp hs.1
@@ -1576,7 +1692,8 @@ theorem walk_n12 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → B
   dsimp only at hrun
   obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
   obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
-  obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
+  rw [hmi] at R
   obtain ⟨⟨out, pro⟩, s2, e2, hrun⟩ := bind_some hrun
   have IA : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
   obtain ⟨F, -, -, -, ks⟩ := kerfS_frm IA.lab e2
@@ -1647,26 +1764,26 @@ theorem stI_start : StI ⟨fun _ _ => False, fun _ _ => False, fun _ _ => False�
 /-- **(SHAPE-SIM) at one compile from the law of the walk at its nomm**, and (S-STATIC) of the nomm (the premise under
 which the sweep compile returns). -/
 theorem simAt_of_walk {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} {b : Bell} {nm : Nomm}
-    {r : MemRes LS} {st : GenSf TM} (hs : Total.ShOK (senvOf T scc ml [] c) nm)
-    (hw : WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) nm)
-    (hm : memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st)) :
-    ∃ rs, sweepRes (senvOf T scc ml [] c) true nm b.less = some rs ∧ WaySum rs.l r.laz := by
+    {r : MemRes LS} {st : GenSf TM} {mi : Rets} (hs : Total.ShOK ((senvOf T scc ml [] c).withMine mi) nm)
+    (hw : WalkAt ((senvOf T scc ml [] c).withMine mi) ((envOf T scc ml [] c).withMine mi) (sndOf T.code) nm)
+    (hm : memberRes ((envOf T scc ml [] c).withMine mi) (sndOf T.code) nm b.less hel fre = some (r, st)) :
+    ∃ rs, sweepRes ((senvOf T scc ml [] c).withMine mi) true nm b.less hel fre = some rs ∧ WaySum rs.l r.laz := by
   cases hless : b.less with
   | void => rw [hless] at hm; cases hm
   | mk cape dat =>
     rw [hless] at hm
-    obtain ⟨rsw, hsw, -⟩ := sweepRes_ret (senv := senvOf T scc ml [] c) (nm := nm) true
+    obtain ⟨rsw, hsw, -⟩ := sweepRes_ret (senv := ((senvOf T scc ml [] c).withMine mi)) (nm := nm) true
       (less := Sock.mk cape dat) (fun e => by cases e) hs
     refine ⟨rsw, hsw, ?_⟩
     unfold memberRes at hm
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at hm
     obtain ⟨⟨nex, g1⟩, hrun, ⟨⟨nedF, laz, o⟩, g2⟩, hc, bak, hbak, sur', -, rfl, -⟩ := hm
-    have hrun' : runLCS2 (envOf T scc ml [] c) (sndOf T.code) nm CGoalL.done []
+    have hrun' : runLCS2 ((envOf T scc ml [] c).withMine mi) (sndOf T.code) nm CGoalL.done []
         (GenSf.ofGen gen0) = some (nex, g1) := by
       unfold runModel at hrun
       simpa using hrun
     obtain ⟨l, rs', ρ', hshape, -, R, I, -⟩ := hw hs
-      GoalS.done CGoalL.done [] rsSt0 (GenSf.ofGen gen0) g1 _ nex [] GoalR.done (lazeOK_this _) stI_start
+      GoalS.done CGoalL.done [] rsSt0 (GenSf.ofGen gen0) g1 _ nex [] GoalR.done (lazeOK_done _ _) stI_start
       (fun x hx => by simp [gEnts] at hx) (fun lb p _ => by simp [gEnts]) (fun k hk => nomatch hk)
       (fun lb hlb => absurd hlb List.not_mem_nil) hrun'
     have hlaz : laz = nex.laz := by

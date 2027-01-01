@@ -141,6 +141,7 @@ theorem awa_fin_keep {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} 
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hp
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hp
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hp
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hp
   | lti => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hp
 
 /-- **A block of the walk deletes from `rev` only itself.** -/
@@ -234,6 +235,12 @@ theorem awa_fin_reads {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat}
   | jsf a s n => simp only [aliasFin, Option.some.injEq] at h; subst h; exact one s (by simp [Path.finReads])
   | don s => simp only [aliasFin, Option.some.injEq] at h; subst h; exact one s (by simp [Path.finReads])
   | bom u => simp only [aliasFin, Option.some.injEq] at h; subst h; intro x hx; simp [Path.finReads] at hx
+  | dox v n =>
+    simp only [aliasFin, Option.some.injEq] at h; subst h
+    intro x hx
+    simp only [Path.finReads, List.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    exact ⟨y, hy, rfl⟩
   | lti n s z o' => exact absurd rfl (hnl n s z o')
 
 /-- The value an argument passes (`~` and a missing argument pass none). -/
@@ -299,7 +306,7 @@ theorem awa_steps_last {x y : Path.Cfg σ Map} {es : List (Nat × Nat)} (h : Pat
     · subst e
       cases s with
       | pass _ _ => exact Or.inl rfl
-      | op _ _ _ _ => exact Or.inl rfl
+      | op _ _ _ _ _ => exact Or.inl rfl
       | @jump j b' hp hq hb ht hb' =>
         exact Or.inr ⟨[], _, j, b', rfl, Path.Steps.refl _, hp, hq, hb, ht, hb', rest⟩
     · subst e
@@ -328,19 +335,23 @@ theorem awa_inblock {z y : Path.Cfg σ Map} {es : List (Nat × Nat)} (h : Path.S
       · rw [awa_pass_empty] at a3
         cases a3
         exact ⟨a1, a2, k, _, hR, a4, a5⟩
-    | @op p rest' n R t' st' hp hq hb hpole =>
+    | @op p rest0 rest' n R R' t' st' hp hq hb hpole hy =>
       refine ⟨i1, i2, Or.inr ?_⟩
-      have hsem := as_sem hpole
+      obtain ⟨tk, rfl, hsem⟩ := as_parts hpole hy
       rcases i3 with ⟨a1, a2, a3, a4⟩ | ⟨a1, a2, k, R', a3, a4, a5⟩
-      · refine ⟨a1.trans hp, a2.trans hq, 1, x.regs, by rw [hp, hq]; exact awa_pass_empty _, ?_, ?_⟩
-        · rw [hb, a3]; rfl
-        · rw [hb, a4]; exact OpsRun.cons hsem (OpsRun.nil _)
+      · refine ⟨a1.trans hp, a2.trans hq, (p :: tk).length, x.regs, by rw [hp, hq]; exact awa_pass_empty _, ?_, ?_⟩
+        · rw [hb, a3, ← List.cons_append, List.drop_left]
+        · rw [hb, a4, ← List.cons_append, List.take_left]; exact hsem
       · simp only [hp, hq] at a3
         rw [awa_pass_empty] at a3
         cases a3
-        refine ⟨a1, a2, k + 1, x.regs, by rw [hp, hq]; exact awa_pass_empty _, ?_, ?_⟩
-        · rw [hb, a4]; rfl
-        · rw [hb]; exact OpsRun.cons hsem a5
+        refine ⟨a1, a2, (p :: tk).length + k, x.regs, by rw [hp, hq]; exact awa_pass_empty _, ?_, ?_⟩
+        · rw [hb, a4, ← List.cons_append, List.drop_append]
+          simp
+        · rw [hb, ← List.cons_append, List.take_append]
+          simp only [Nat.add_sub_cancel_left]
+          rw [List.take_of_length_le (Nat.le_add_right _ _)]
+          exact opsRun_append hsem a5
     | jump _ _ _ _ _ => simp at he1
 
 /-- The steps inside a block up to a configuration that passed. -/

@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # The poke's `+tarjan` and SCC loop return
 
-The tail of `+ska-poke` (Hoon 1938 to 1983), in the model `newSccs` of `ScanLoop.lean` and `PokeF.sccLoop`:
+The tail of `+ska-poke` (Hoon 2119 to 2164), in the model `newSccs` of `ScanLoop.lean` and `PokeF.sccLoop`:
 
 * `newGraph_nodup`, `mem_kids_new`: the graph of `new-code` has distinct keys, and the kids of a new bell are
   those of its `calls` that are new;

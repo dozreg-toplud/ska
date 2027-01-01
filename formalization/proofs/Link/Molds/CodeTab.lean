@@ -164,9 +164,9 @@ theorem soundFar_eq (cod : Bell → Option Nomm) : ∀ (dep : Nat) (nom : Nomm) 
 
 /-- `gen` of an arm of the shape run: the model's state is `id.gen` and the set `sofs.gen`; the rest of `gen`
 is what `g`, `soft`, `sofp` and `cache` hold. -/
-def genShNoun (g : Gen (Compiler.TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (cache : Noun)
+def genShNoun (g : Gen (Compiler.TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (cache mi : Noun)
     (s : RSt LS) : Noun :=
-  genNoun { g with id := s.idg } (softFrame soft sofp cache (HoonSet.toNoun s.sofs))
+  genNoun { g with id := s.idg } (softFrame soft sofp cache (C (HoonSet.toNoun s.sofs) mi))
 
 /-! ## The roll of `+laze-split-sure` -/
 

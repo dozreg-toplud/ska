@@ -3,7 +3,7 @@ import proofs.Sound.Run.RunHintCore
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at a static hint with an effect, `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4362 to 4368)
+/-! # (RUN) at a static hint with an effect, `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4966 to 4972)
 
 `pastIf_step` is (PAST-IF) as a step from the goal.  `bracket_core` is the law of the run that the forms of
 `[%11 p q]` with ops share (`+past-if`, the block `epil`, the hinted formula, `+lazy-bound`, the block `prol`),
@@ -69,7 +69,7 @@ theorem pastIf_step (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-! ## 2. The bracket -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The bracket of a hint** (Hoon lines 4363 to 4368, 4378 to 4384, 4410 to 4415): `+past-if`, the block
+/-- **The bracket of a hint** (Hoon lines 4967 to 4972, 4982 to 4988, 5014 to 5019): `+past-if`, the block
 `epil` of the op `opE`, the hinted formula `q` toward the need of the goal and `epil`, `+lazy-bound`, the block
 `prol` of the op `opP`.  From the law of `q`, for ops that define no register and read only registers of the
 state before that are no proxies:
@@ -333,7 +333,7 @@ theorem hasParts_hinted (cod : Bell → Option Bool) (nm : Nomm) (l : Lazy LS) (
   · exact h
   · cases h
 
-/-- The model of `$` at `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4361 to 4367), over the run `rq`
+/-- The model of `$` at `[%11 tag q]` with `tag` in `$hint-static` (Hoon lines 4965 to 4971), over the run `rq`
 of the hinted formula, `mono` `|`. -/
 def hintStatS (snd : Nomm → NeedOrd → Bool) (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (q : Nomm)
     (body : Noun) : CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do
@@ -408,8 +408,8 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 theorem stat_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK (gul := gul) env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (q : Nomm) (body : Noun)
-    (hst : hintStatic tag = true) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (hintStatS snd rq tag q body) env code (Nomm.n11s tag q body) := by
+    (hst : hintStatic tag = true) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rq env code q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (hintStatS snd rq tag q body) env code (Nomm.n11s tag q body) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold hintStatS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -447,12 +447,13 @@ theorem stat_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   exact stat_core (gul := gul) env snd code PreOK.none hE hen (fun g r => liftS (rq g r)) tag q body hst hq hps hok hG hg hS
     h1 h2 h2q h3 h5
 
-/-- The model of `$` at a static hint with an effect, `mono` `|`. -/
+/-- The model of `$` at a static hint with an effect, `mono` `|`: `+simple-next`, then the run toward the need. -/
 theorem runLCS2_hintStat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat) (q : Nomm)
     (body : Noun) (h : hintStatic tag = true) :
-    (runLCS2 env snd (Nomm.n11s tag q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
-      hintStatS snd (runLCS2 env snd q) tag q body := by
-  funext goal region
+    ∀ (goal : CGoalL LS) (region : List Nat), (runLCS2 env snd (Nomm.n11s tag q body) goal region : CMS TM (NextL LS)) =
+      (liftS (simpleNextM env.mine goal) >>= fun nex =>
+        hintStatS snd (runLCS2 env snd q) tag q body (CGoalL.next nex.laz nex.th) region) := by
+  intro goal region
   rw [runLCS2, h]
   rfl
 
@@ -472,17 +473,11 @@ that `+past-if` leaves at the epilogue. -/
 theorem law_hintStat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK (gul := gul) env snd code) (tag : Nat) (q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hst : hintStatic tag = true)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n11s tag q body)) env code (Nomm.n11s tag q body) := by
-  rw [runLCS2_hintStat env snd tag q body hst]
-  have hn := stat_nextS (gul := gul) env snd code hE hen _ tag q body hst hq.next
-  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
-  unfold hintStatS at h
-  obtain ⟨nz, s1, hsn, h⟩ := bind_some h
-  refine ⟨nz, s1, hsn, ?_⟩
-  show (liftS (simpleNextL (CGoalL.next nz.laz nz.th)) >>= _) s1 = some r
-  rw [cms_bind_some _ (show liftS (simpleNextL (CGoalL.next nz.laz nz.th)) s1 = some (nz, s1) from rfl)]
-  exact h
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q (mine := env.mine)) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n11s tag q body)) env code (Nomm.n11s tag q body)
+      (mine := env.mine) := by
+  exact law_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (runLCS2_hintStat env snd tag q body hst)
+    (stat_nextS (gul := gul) env snd code hE hen _ tag q body hst hq.next)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem law_hintStat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

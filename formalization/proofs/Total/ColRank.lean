@@ -1,5 +1,6 @@
 import proofs.Total.LaxOrd
 import proofs.Model.Ska.ShapeCollapse
+import proofs.Total.MsgLore
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -405,12 +406,6 @@ theorem dn_both {d : Nat} {x y : NeedOrd} (hx : DN d x) (hy : DN d y) : DN (d + 
 theorem dn_lax {d : Nat} {x y : NeedOrd} (hx : DN d x) (hy : DN d y) : DN (d + 1) (NeedOrd.lax x y) :=
   ⟨⟨hx.1, hy.1⟩, dep_lax_iff.2 ⟨hx.2, hy.2⟩⟩
 
-theorem dn_cap {d : Nat} {x : NeedOrd} (h : DN d x) : DN d (msgCap x) := by
-  unfold msgCap
-  split
-  · exact dn_this _
-  · exact h
-
 theorem dn_pair_parts {d : Nat} {p q : NeedOrd} (h : DN (d + 1) (NeedOrd.pair p q)) : DN d p ∧ DN d q :=
   ⟨⟨h.1.2.1, (dep_pair_iff.1 h.2).1⟩, ⟨h.1.2.2, (dep_pair_iff.1 h.2).2⟩⟩
 
@@ -420,22 +415,31 @@ theorem dn_both_parts {d : Nat} {p q : NeedOrd} (h : DN (d + 1) (NeedOrd.both p 
 theorem dn_lax_parts {d : Nat} {p q : NeedOrd} (h : DN (d + 1) (NeedOrd.lax p q)) : DN d p ∧ DN d q :=
   ⟨⟨h.1.1, (dep_lax_iff.1 h.2).1⟩, ⟨h.1.2, (dep_lax_iff.1 h.2).2⟩⟩
 
-theorem dn_msgNone : ∀ (x : NeedOrd) (less : Cape) (d : Nat), DN d x → DN d (msgNone x less)
+theorem dn_capL {d : Nat} {x : NeedOrd} (less : Lore) (h : DN d x) : DN d (msgCapL less x) := by
+  rcases msgCapL_cases less x with e | e
+  · rw [e]; exact dn_this _
+  · rw [e]; exact h
+
+theorem dn_msgNone : ∀ (x : NeedOrd) (less : Lore) (d : Nat), DN d x → DN d (msgNone x less)
   | NeedOrd.none, _, d, _ => by simp only [msgNone]; exact dn_none d
   | NeedOrd.this, _, d, _ => by simp only [msgNone]; exact dn_this d
   | NeedOrd.lax h t, _, d, hx => by simp only [msgNone]; exact hx
-  | NeedOrd.pair p q, Cape.cell lh lt, d, hx => by
-    obtain ⟨d', rfl⟩ := dsucc (one_le_pair p q) hx.2
-    simp only [msgNone]
-    exact dn_cap (dn_cons (dn_msgNone p lh d' (dn_pair_parts hx).1) (dn_msgNone q lt d' (dn_pair_parts hx).2))
-  | NeedOrd.pair p q, Cape.yes, d, _ => dn_this d
-  | NeedOrd.pair p q, Cape.no, d, _ => dn_this d
-  | NeedOrd.both p q, Cape.cell lh lt, d, hx => by
-    obtain ⟨d', rfl⟩ := dsucc (one_le_both p q) hx.2
-    simp only [msgNone]
-    exact dn_cap (dn_both (dn_msgNone p lh d' (dn_both_parts hx).1) (dn_msgNone q lt d' (dn_both_parts hx).2))
-  | NeedOrd.both p q, Cape.yes, d, _ => dn_this d
-  | NeedOrd.both p q, Cape.no, d, _ => dn_this d
+  | NeedOrd.pair p q, less, d, hx => by
+    cases hf : less.flat with
+    | true => rw [msgNone_pair_flat p q hf]; exact dn_this d
+    | false =>
+      obtain ⟨d', rfl⟩ := dsucc (one_le_pair p q) hx.2
+      rw [msgNone_pair_split p q hf]
+      exact dn_capL less
+        (dn_cons (dn_msgNone p less.hed d' (dn_pair_parts hx).1) (dn_msgNone q less.tel d' (dn_pair_parts hx).2))
+  | NeedOrd.both p q, less, d, hx => by
+    cases hf : less.flat with
+    | true => rw [msgNone_both_flat p q hf]; exact dn_this d
+    | false =>
+      obtain ⟨d', rfl⟩ := dsucc (one_le_both p q) hx.2
+      rw [msgNone_both_split p q hf]
+      exact dn_capL less
+        (dn_both (dn_msgNone p less.hed d' (dn_both_parts hx).1) (dn_msgNone q less.tel d' (dn_both_parts hx).2))
 
 theorem dn_hed {d : Nat} {x : NeedOrd} (h : DN (d + 1) x) : DN d (ordHed x) := by
   cases x with
@@ -453,22 +457,20 @@ theorem dn_tel {d : Nat} {x : NeedOrd} (h : DN (d + 1) x) : DN d (ordTel x) := b
   | both p q => exact (dn_both_parts h).2
   | lax p q => exact (dn_lax_parts h).2
 
-theorem dn_msgOne (s : NeedOrd) {dd : NeedOrd} (less : Cape) {d : Nat} (h : DN (d + 1) dd) :
+theorem dn_msgOne (s : NeedOrd) {dd : NeedOrd} (less : Lore) {d : Nat} (h : DN (d + 1) dd) :
     DN (d + 1) (msgOne s dd less) := by
   unfold msgOne
-  cases less with
-  | yes => exact dn_this _
-  | no => exact dn_this _
-  | cell lh lt =>
-    dsimp only
-    apply dn_cap
+  split
+  · exact dn_this _
+  · dsimp only
+    apply dn_capL
     repeat' split
     all_goals first
-      | exact dn_both (dn_msgNone _ lh d (dn_hed h)) (dn_msgNone _ lt d (dn_tel h))
-      | exact dn_cons (dn_msgNone _ lh d (dn_hed h)) (dn_msgNone _ lt d (dn_tel h))
+      | exact dn_both (dn_msgNone _ less.hed d (dn_hed h)) (dn_msgNone _ less.tel d (dn_tel h))
+      | exact dn_cons (dn_msgNone _ less.hed d (dn_hed h)) (dn_msgNone _ less.tel d (dn_tel h))
 
 /-- **`+msg-need-ord` keeps the normal form and does not deepen.** -/
-theorem dn_msgOrd : ∀ (a b : NeedOrd) (less : Cape) (d : Nat), DN d a → DN d b → DN d (msgOrd a b less) := by
+theorem dn_msgOrd : ∀ (a b : NeedOrd) (less : Lore) (d : Nat), DN d a → DN d b → DN d (msgOrd a b less) := by
   intro a
   induction a with
   | none =>

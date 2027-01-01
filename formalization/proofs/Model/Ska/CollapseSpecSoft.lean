@@ -28,9 +28,11 @@ namespace Comp
 
 open Nock Lazy Compiler
 
-/-- `$soft-call` (Hoon line 3097): the kind (`%call` 0, `%tail` 1, `%mean` 2),
+/-- `$soft-call` (Hoon line 3307): the kind (`%call` 0, `%tail` 1, `%mean` 2),
 the callee and its ring, its need with the call's registers, what it reads
-first, the blocks `plain`, `head`, `last`, the product and the block after,
+first, the blocks `plain`, `head`, `last`, the registers of the product (`pros`) with the shape the callee
+returns it in (`ret`: the subject version returns one noun, which `+conv` takes apart for the same registers)
+and the block after,
 `aux` (the block of the epilogue of a deferred `%mean` and its hint; `~` for
 a call), the memo key, and the nouns to take apart: each with its need and the part of the callee's subject
 that it is (`[src ned at pre]`, `$soft-part`). -/
@@ -43,13 +45,14 @@ structure SoftCall where
   plain : Nat
   head : Nat
   last : Nat
-  pro : Nat
+  pros : List Nat
+  ret : Rets
   out : Nat
   aux : Option Noun := Option.none
   key : Option Noun := Option.none
   req : List (Nat × Need × Nat × Nat)
 
-/-- `$soft-part` (Hoon line 3124): what a soft label names.  `o`: the block of the bond of the call (the key of
+/-- `$soft-part` (Hoon line 3335): what a soft label names.  `o`: the block of the bond of the call (the key of
 `soft`); `node` (the Hoon's `at`): the node of the callee's subject, an axis, or 0 for none; `pre`: the prefix.
 For the noun that the entry is a need of: the part at `pre` of that noun is the part at `node` of the subject
 the callee gets. -/
@@ -70,11 +73,12 @@ structure GenSf (Map : Type → Type) where
 /-- The arms of `+comp` that read or write `soft.gen` or `sofp.gen` thread `GenSf`. -/
 abbrev CMS (Map : Type → Type) := StateT (GenSf Map) Option
 
-/-- `+soft-new`: the entry `[kin b rin ned sur o o o pro out aux key ~]` at `o` (`aux` is
+/-- `+soft-new`: the entry `[kin b rin ned sur o o o pros ret out aux key ~]` at `o` (`aux` is
 `~` for a call, `[epil body]` for a deferred `%mean`; `key` the memo key of the call). -/
-def softNew (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pro out : Nat)
+def softNew (o kin : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (pros : List Nat)
+    (ret : Rets) (out : Nat)
     (aux : Option Noun := Option.none) (key : Option Noun := Option.none) : CMS Map Unit := fun s =>
-  some ((), { s with soft := HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩ })
+  some ((), { s with soft := HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pros, ret, out, aux, key, []⟩ })
 
 /-- A step of `CM` on the `Gen` part, `soft.gen` and `sofp.gen` kept. -/
 def liftS {α : Type} (m : CM Map α) : CMS Map α := fun s =>
@@ -464,9 +468,10 @@ def lerfGateS (l : Need) (oLaz : Nat) (sur : Sure S) : CMS Map Unit := do
 
 /-- **`+lerf`** reading `sofp.gen`: `~` if the entry of a soft call is not met by moves alone
 (`+lazy-soft-ok`). -/
-def lerfS (nex : NextL S) (q r : Nomm) : CMS Map (Option (NextL S)) := do
+def lerfS (nex : NextL S) (q r : Nomm) (lay : Nomm → Lay → Option Lay := layOf) :
+    CMS Map (Option (NextL S)) := do
   let laz : Lazy S := ⟨Sure.bunt, nex.laz.ents⟩
-  let lo ← liftS (liftO ((lazyWant laz).bind fun w => (layOf q Lay.p).bind fun a => (layOf r Lay.p).map fun b =>
+  let lo ← liftS (liftO ((lazyWant laz).bind fun w => (lay q Lay.p).bind fun a => (lay r Lay.p).map fun b =>
     laxOrd w a b))
   let ok ← lazySoftOk lo laz.ents
   if !ok then pure Option.none else do

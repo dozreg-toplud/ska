@@ -4,25 +4,36 @@ import proofs.Model.Ska.AxeIn
 
 /-! # `+coerce-lazy` and `+coerce-sure`
 
-The model of the arms `+coerce-lazy`, `+coerce-sure`, `+lax-open` and `+uses-up`
+The model of the arms `+coerce-lazy`, `+coerce-sure`, `+whole-pre`, `+whole-need`, `+lax-open` and `+uses-up`
 of `desk/lib/nock-compilation.hoon`, on the base of the tree that builds: the state is `GenSf` (the blocks with
 `soft.gen` and `sofp.gen`), the lazy need is `Lazy`, `+sure-require-look`, `+kern-need`, `+add-ops`, `+soft-sane` and
 `+soft-ask` are the models of `CompModel.lean`, `CompTop.lean` and `CollapseSpecSoft.lean`.
 
-Two points of the Hoon to know:
+Three points of the Hoon to know:
 * variant A: the `%lax` needs of the entry that a kept look goes into, at a place down to which the function's
   need is plain cells, are opened by `+lax-open` BEFORE `+sure-require-look` (`laxOpen`; the look then goes into
   the part, and `sure-loop` does not meet a cell with no whole register above it, the old crash at
   `?>  ?=(^ up)`);
 * variant 2: at a soft label a `%both` part of the function's need against a cell or a `%both` asks ONCE from its
   whole register when a part below would read `.up` (`usesUp`): two parts asked through one register made two
-  nouns for one node of the callee's subject, the old crash of `+soft-emit`.
+  nouns for one node of the callee's subject, the old crash of `+soft-emit`;
+* a noun that came in parts alone (`+held-out`) and that the target wants whole is consed first (`+whole-pre`,
+  `wholePre`): each cell of it gets a new register and one `%con`, inner cells first (`+whole-need`,
+  `wholeNeed`), and `sure-loop` then runs on the need with those registers (`bot`).  The conses (`kon`) go in
+  front of all that is emitted for this need.  At a soft label `+coerce-sure` puts them to the front of the
+  head block of its call.  At a block it hands them back with the need that has the consed registers, and
+  `+coerce-lazy` puts them to the front of the block (`konAdd`): those of an entry at once, those of the block
+  of the sure need AFTER the walk over the entries, so that they are in front of whatever an entry put into
+  that block.  `+coerce-lazy` hands the need that the block of the sure need produced to every entry.
 
 Crash sites (each is `none` here, at the same place):
 * `+axe-in-less-cape` and `+axe-in-need` (`AxeIn.lean`): the axis 0, read by `coerceLok`; `%lax-in-a-shape`.
+* `+whole-need`: `%whole-need-none`, `%lax-in-a-shape`, and `%whole-need-top` (the two halves of a consed cell
+  each have a register for their noun).  `+whole-pre` has no crash site of its own.
 * `+coerce-sure`: `?>  |(?=(~ sof) (soft-sane o sur))`; `?>  |(?=(~ sof) =(~ lop))`;
-  `%lax-in-a-shape` (7030); `?>  ?=(^ up)` (7033); `?<  =(r.ned r.ned-target)` (7091, 7124); the `got:by` of
-  `+add-ops` at each `add-ops`; and the sites of the arms it calls (`+sure-require-look`, `+kern-need`,
+  `%lax-in-a-shape`; `?>  ?=(^ up)`; `?<  =(r.ned r.ned-target)` (twice); the `got:by` of
+  `+add-ops` at each `add-ops`; `head:(~(got by soft.gen) o.u.sof)` where the conses go to the head of a soft
+  call; and the sites of the arms it calls (`+sure-require-look`, `+kern-need`,
   `+soft-ask`, `+soft-sane`, `+lax-parts`, `+lax-whole`), which are in their models.  `+lax-open` and `+uses-up`
   have no crash site. -/
 
@@ -156,13 +167,79 @@ def sureLoopS (o blk : Nat) (sof : Option SoftPart) :
             sureLoopS o blk sof (some (r, 2, x)) (xDown sof x 2) h th
             sureLoopS o blk sof (some (r, 3, x)) (xDown sof x 3) t tt
 
+/-- `top` of `+whole-need`: the register of a need that has its noun whole (`%whole-need-top` is `none`). -/
+def needTop : Need → Option Nat
+  | Need.this r => some r
+  | Need.both r _ _ => some r
+  | _ => Option.none
+
+/-- **`+whole-need`**: a need that has its noun in parts alone, with a register for the noun and for each cell
+of it, and the conses that fill them, inner first.  A part with nothing can't be consed (`%whole-need-none`),
+and a shape holds no `%lax`. -/
+def wholeNeed : Need → CM Map (Need × List Pole)
+  | Need.none => crashM
+  | Need.lax _ _ _ _ => crashM
+  | Need.this r => pure (Need.this r, [])
+  | Need.both r h t => pure (Need.both r h t, [])
+  | Need.pair p q => do
+      let (h, a) ← wholeNeed p
+      let (t, b) ← wholeNeed q
+      let w ← re
+      match needTop h, needTop t with
+      | some rh, some rt => pure (Need.both w h t, a ++ b ++ [Pole.con rh rt w])
+      | _, _ => crashM
+
+/-- **`+whole-pre`**: the need `ned` of the subject, for a block whose target is `tar`: where the target wants
+whole a noun that `ned` has in parts alone, with no whole register above, the noun is consed of its parts (the
+conses are put behind `kon`) and is there whole and in parts.  Follows `sure-loop` as far as that loop has no
+register above: below a `%both` (and at a `%this`, a `%none`, a `%lax`) the need stays as it is. -/
+def wholePre : Need → Need → List Pole → CM Map (Need × List Pole)
+  | Need.pair p q, tar, kon =>
+      match tar with
+      | Need.none => pure (Need.pair p q, kon)
+      | Need.lax _ _ th tt => do
+          let (h, kon1) ← wholePre p th kon
+          let (t, kon2) ← wholePre q tt kon1
+          pure (Need.pair h t, kon2)
+      | Need.pair tp tq => do
+          let (h, kon1) ← wholePre p tp kon
+          let (t, kon2) ← wholePre q tq kon1
+          pure (Need.pair h t, kon2)
+      | _ => do
+          let (bot, ops) ← wholeNeed (Need.pair p q)
+          pure (bot, kon ++ ops)
+  | ned, _, kon => pure (ned, kon)
+
+/-- The end of `+coerce-sure`: where the conses `kon` of `+whole-pre` go, and what is produced.  With no cons,
+or dropping, nothing is emitted and the need is the one the arm was given (`top`), with no cons to place.  At
+a block the need with the consed registers (`bot`) and the conses are produced, for `+coerce-lazy` to place;
+at a soft label the conses go to the front of the head block of its call
+(`head:(~(got by soft.gen) o.u.sof)`) and the need is `top`. -/
+def coerceKon (sof : Option SoftPart) (top bot : Need) (kon : List Pole) : CMS Map (Need × List Pole) := do
+  let s ← get
+  if kon.isEmpty || s.g.drop then pure (top, []) else
+  match sof with
+  | Option.none => pure (bot, kon)
+  | some p => do
+      let h ← softHead p.o
+      liftS (addOps h kon)
+      pure (top, [])
+
+/-- `?~(kon gen (add-ops o kon))` of `+coerce-lazy`: the conses that `+coerce-sure` handed back go to the front
+of the block.  With no cons the block is not read (a soft label has none). -/
+def konAdd (o : Nat) (kon : List Pole) : CMS Map Unit :=
+  if kon.isEmpty then pure () else liftS (addOps o kon)
+
 /-- **`+coerce-sure`** reading `sofp.gen`: the sure need `sur` of the subject in block `o`,
 met from the registers `ned` that the function is entered with.  The kept looks first (`coerceLok`), then the
 `%lax` needs they go into are opened (`laxOpen`), then `+sure-require-look` on the opened need; the ops of the
-opening come before those of the looks.  At a soft label the entry is sane (`+soft-sane`), there is no op (no
+opening come before those of the looks.  Then `+whole-pre` conses what the target wants whole and the function
+has in parts alone, `sure-loop` runs on the need with the consed registers, and the conses are placed or handed
+back (`coerceKon`).  At a soft label the entry is sane (`+soft-sane`), there is no op (no
 look is fetched and nothing is opened), the moves go to the block of the call and each register is asked for
-(`+soft-ask`) at its axis in the subject. -/
-def coerceLazyS (ned : Need) (o : Nat) (sur : Sure S) (less : Cape) : CMS Map Unit := do
+(`+soft-ask`) at its axis in the subject.  Produces the need with the nouns that were consed and the conses, if
+they are to be put into `o`. -/
+def coerceLazyS (ned : Need) (o : Nat) (sur : Sure S) (less : Cape) : CMS Map (Need × List Pole) := do
   let sof ← sofpGet o
   let sane ← (match sof with
     | Option.none => pure true
@@ -177,13 +254,24 @@ def coerceLazyS (ned : Need) (o : Nat) (sur : Sure S) (less : Cape) : CMS Map Un
   let lop := pre ++ lop
   if sof.isSome && !lop.isEmpty then crashS else do
   liftS (addOps blk lop)
-  sureLoopS o blk sof Option.none 1 ned tgt
+  let (bot, kon) ← liftS (wholePre ned tgt [])
+  sureLoopS o blk sof Option.none 1 bot tgt
+  coerceKon sof ned bot kon
+
+/-- The gate of the walk of `+coerce-lazy` over the entries: `+coerce-sure`, and the conses it handed back
+to the front of the block of the entry; the need it produced is dropped. -/
+def coerceEntS (ned : Need) (less : Cape) (o : Nat) (sur : Sure S) : CMS Map Unit := do
+  let (_, kon) ← coerceLazyS ned o sur less
+  konAdd o kon
 
 /-- **`+coerce-lazy`** reading `sofp.gen`: the sure need at the block of the `next`, then
-each entry at its block, in the order of the list. -/
+each entry at its block, in the order of the list, from the need that the block of the sure need produced
+(what that block conses is there for every entry; what an entry conses is its own), and last the conses of the
+block of the sure need to its front. -/
 def coerceLazyLS (ned : Need) (less : Cape) (o : Nat) (laz : Lazy S) : CMS Map Unit := do
-  coerceLazyS ned o laz.sure less
-  walkEntsS (fun o s => coerceLazyS ned o s less) laz.ents
+  let (ned1, kon) ← coerceLazyS ned o laz.sure less
+  walkEntsS (coerceEntS ned1 less) laz.ents
+  konAdd o kon
 
 end Comp
 end SkaModel

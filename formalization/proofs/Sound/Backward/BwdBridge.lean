@@ -179,13 +179,14 @@ theorem mkOf_nil (mk0 : Noun → Noun → Option Tone) (u f : Noun) : mkOf mk0 [
 fuel.** -/
 theorem oracleAtA_const {O : Oracle σ} {env : CallEnv} {code : Bell → Option Nomm}
     {ask : Trace → Noun → Bell → Option Tone} {mk0 : Noun → Noun → Option Tone}
-    (hA : AskOK (gul := gul) env code ask mk0) (hO : OracleO (gul := gul) O code env.need ask mk0) (n k : Nat) :
+    (hA : AskOK (gul := gul) env code ask mk0) (hO : OracleO (gul := gul) O code env.need env.rets ask mk0) (n k : Nat) :
     OracleAtA O (constAns ask (mkOf mk0)) gul code env n k where
   args := fun st b nm x vals t r m _ hb hx hv hr _ => hO.args st b nm x vals t r hb hx hv hr
   subj := fun st b nm x t r m _ hb hx hr _ => hO.subj st b nm x t r hb hx hr
   soft := fun st b nm nd x y t r m _ hb hn hx hy hr _ => hO.soft st b nm nd x y t r hb hn hx hy hr
   nok := fun st u f r m _ hr => hO.nok st u f r (by rw [← mkOf_nil mk0 u f]; exact hr)
   trace := hO.trace
+  rets := hO.rets.at gul
   mean := MeanFrames.coarse env code
   mono := fun _ _ _ _ _ h => h
   monoN := fun _ _ _ _ _ h => h
@@ -204,8 +205,9 @@ theorem oracleAtA_const {O : Oracle σ} {env : CallEnv} {code : Bell → Option 
 
 /-- **The law over answers, at every answers, gives the abstract law of route (B).** -/
 theorem runEqO_of_runEqA {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
-    {goal : CGoalL LS} {sa sb : GenSf TM} {nex : NextL LS}
-    (h : ∀ ans, RunEqA ans gul env code nm goal sa sb nex) : RunEqO (gul := gul) env code nm goal sa sb nex := by
+    {goal : CGoalL LS} {sa sb : GenSf TM} {nex : NextL LS} {mine : Rets}
+    (h : ∀ ans, RunEqA ans gul env code nm goal sa sb nex mine) :
+    RunEqO (gul := gul) env code nm goal sa sb nex (mine := mine) := by
   intro σ w subj rs ask mk0 f hW hN hRA hD hA hO hF hR hs
   have e := nommA_const libT gul ask (mkOf mk0) nm (depth nm + 1) (Nat.lt_succ_self _) w.trace subj
   obtain ⟨f', he⟩ := h (constAns ask (mkOf mk0)) w subj rs (depth nm + 1) f hW hN hRA hD
@@ -220,7 +222,7 @@ theorem runEqA_root (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {nex : NextL LS} {s1 : GenSf TM}
     (h : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (ans : CallAns) : RunEqA ans gul env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex := by
+    (ans : CallAns) : RunEqA ans gul env code nm CGoalL.done (GenSf.ofGen gen0) s1 nex env.mine := by
   have h' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesPA (ans := ans) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ s1 nex h' trivial

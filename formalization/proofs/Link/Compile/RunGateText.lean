@@ -136,19 +136,27 @@ theorem inlX_callB {lib : Lib} {L : LongB FinMap} {j : JX FinMap Total.Regs}
   rw [tabX_eq hinl (sccX_sccT sccFuelX_ok hS hin hscc)] at h
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccX_is sccFuelX_ok hS hin hscc
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no)))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no))) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   rw [e] at h
-  have hin' : inlinedM (scanTab L (flagX L) (fun b => Treap.get j.cole b))
-      (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc))
+  have hin' : inlinedM (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no)))
+      (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no))) (sccX sccFuelX L sccs scc))
       (rkOf L.code b + 1) b = some nm := h
-  have hcm : ∃ m', (scanTab L (flagX L) (fun b => Treap.get j.cole b)).code b = some m' := by
-    cases hc : (scanTab L (flagX L) (fun b => Treap.get j.cole b)).code b with
+  have hcm : ∃ m', (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no))).code b = some m' := by
+    cases hc : (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no))).code b with
     | none => simp [inlinedM, hc] at hin'
     | some m' => exact ⟨m', rfl⟩
-  obtain ⟨r, hr, -, hrc⟩ := inlinedM_retC (T := scanTab L (flagX L) (fun b => Treap.get j.cole b))
-    (S := sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc))
+  obtain ⟨r, hr, -, hrc⟩ := inlinedM_retC (T := scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no)))
+    (S := sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)
+        (fun b => Treap.gut j.held b (Cape.no, Cape.no))) (sccX sccFuelX L sccs scc))
     (rk := rkOf L.code) (C := fun a c => CReach L.code a c) (scan_a10 hI) (fun b => sccIs_self hs b)
     (downU_scan hcov hs _ _) (inlOK_scan hI hcov hs _ _)
     (fun a m' c ha hc => CReach.one (calls_of_callB hcov ha hc))
@@ -196,7 +204,7 @@ def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
     (hjh : slot? 54 pay = some (A 0)) (hlib : slot? 255 pay = some Pill.lib)
     {ε : Type} {Le : ε → ε → Prop} (R : CacheX → List Bell → CacheX → Prop)
     (P : CacheX → Prop) (E : CacheX → ε) (B : List Bell → CacheX → ε → Prop) (L : GrowLaws Le R E B)
-    (env : ε → CallEnv) (e0 : ε) (W : RunLaws Le P E env e0) (snd : Nomm → NeedOrd → Bool) (cod : CodeTab)
+    (mine : Rets) (hmine : slot? 3 sofs = some mine.toNoun) (env : ε → CallEnv) (e0 : ε) (W : RunLaws Le P E env e0) (snd : Nomm → NeedOrd → Bool) (cod : CodeTab)
     (callm : FinMap Bell Ring) (h_code : slot? 52 pay = some (codeTabNoun cod))
     (hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))
     (hpure : (env e0).pure = fun b => (cod.pure b).getD false) (hcod : (env e0).cod = cod.pure)
@@ -209,6 +217,9 @@ def RunGateStmt (D : Noun → Prop) (fRun fCn : Noun) : Prop :=
       SkaModel.RunSpec.Drv.sofTestS (env e).cod (env e).sure m p q b nd)
     (hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)
     (hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)
+    (BR : List Bell) (hcrets : ∀ k ∈ BR, ∀ (c1 : CacheX), P c1 → ∀ rt, (env e0).rets k = some rt →
+      Treap.get c1.rest.rets k = some rt)
+    (hinr : ∀ bi ∈ nommCallees nomm, bi ∈ BR) (henv : (env e0).mine = mine)
     (hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX)
       (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd →
       ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1
@@ -241,25 +252,25 @@ theorem runGateText_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Ca
     (hinl : InlInv L j inl)
    
     (x : Bell) (scN pend callsN mlN bN : Noun)
-    (hD : ∀ (c : CacheX), D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (A 0)) scN
-      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN))
-    (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
-    RunGateText (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) x scN
-      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN ml run V := by
-  intro P W hleaf hsure nm b hb hbN hinlb hsnd c hPc rs hrs
+    (hD : ∀ (c : CacheX) (mi : Rets), D (memDoorK (genSfNoun (GenSf.ofGen gen0) (Frame.cacheNoun c) (C (A 0) mi.toNoun)) scN
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C callsN (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) mlN bN))
+    (R : RTbl) (ml run : Drv.Tbl NeedOrd) (V : Drv.Cache) :
+    RunGateText (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) R x scN
+      (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) (C callsN (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) mlN bN ml run V := by
+  intro P mi W hleaf hsure nm b hb hbN hinlb hsnd hcrets c hPc rs hrs
   have hnomm : (codeTabOf L.code).nomm = (tabX sccFuelX L j sccs scc inl).code :=
     Shape.codeTab_nomm L.code
   have hpur : (codeTabOf L.code).pure = (tabX sccFuelX L j sccs scc inl).flag :=
     RunT2.codeTab_pure L
   have hcalls := RunT2.inlX_callB hI hcov hin hS hscc hinl hinlb
   exact H rpLib (bat := memBat) (pay := memPay scN (C (Frame.codeNoun L.code)
-      (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN bN) (sofs := A 0) (GenSf.ofGen gen0) c (hD c) nm
+      (C (Frame.jetsNoun j pend) (C callsN (FinMap.toNoun Frame.heldNoun j.held)))) (A 0) mlN bN) (sofs := C (A 0) mi.toNoun) (GenSf.ofGen gen0) c (hD c mi) nm
     rfl (pay_layer2 _ _ _ _ _) (pay_layer1 _ _ _ _ _) (memPay_s54 _ _ _ _ _)
     (RunT2.memPay_lib _ _ _ _ _)
-    (RX cacheOf (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) x) P
-    (viewX cacheOf (ordX sccFuelX L j sccs scc) x) (BX cacheOf (ordX sccFuelX L j sccs scc) x)
-    (growLaws_X cacheOf (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) x)
-    (fun C => Drv.envOf (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc x).1 ml [] (over run C)) V W
+    (RX (coR R) (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) x) P
+    (viewX (coR R) (ordX sccFuelX L j sccs scc) x) (BX (coR R) (ordX sccFuelX L j sccs scc) x)
+    (growLaws_X (coR R) (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) x)
+    mi (by simp [slot?, axisPath, axisPathFuel, slotAtPath]) (fun C => (Drv.envOf (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc x).1 ml [] (over run C)).withMine mi) V W
     (sndOf (tabX sccFuelX L j sccs scc inl).code) (codeTabOf L.code) j.cole
     ((RunT2.memPay_s52 _ _ _ _ _ _).trans (congrArg some (codeNoun_tab L.code)))
     (memPay_s6846 _ _ _ _ _ _ j pend)
@@ -277,6 +288,7 @@ theorem runGateText_of_gate {D : Noun → Prop} (H : RunGateStmt D runFol Gen.Ca
     (fun b' hb' => by
       obtain ⟨m', hm'⟩ := hcalls b' (RunT2.meanB_sub_callB nm b' hb')
       exact RunT2.meanKonst_code hI hm')
+    (nommCallees nm) hcrets (fun _ h => h) rfl
     (fun b' g1 soft1 sofp1 c1 nd hd hP1 hnd => hleaf b' ⟨g1, soft1, sofp1⟩ c1 nd hd hP1 hnd)
     hPc rs hrs
 

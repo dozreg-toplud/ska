@@ -11,7 +11,7 @@ import proofs.Total.RetRun
   per callee, so the `liftS` is pushed through the binds there (the same statements as `RunSpec.liftS_bind` of
   proofs/Sound/Run/RunEquiv.lean and `RunSpec.liftS_pure'` of proofs/Sound/Compile/FinCoSim.lean, at any map, so that a case
   module need not import those files).
-* `%6`: the Hoon calls `$` at the same nomm with a new goal (Hoon 4292 after `+lerf`, 4294 after `+kerf`), and the
+* `%6`: the Hoon calls `$` at the same nomm with a new goal (Hoon 4896 after `+lerf`, 4898 after `+kerf`), and the
   model inlines that call as `sixNextSimpleCS`.  The case is two theorems: (A) at a goal `%next` whose test of line
   4288 comes out "no lazy need" (`noneEquivalentL ⟨Sure.bunt, laz.ents⟩ = true`), and (B) at any goal, which uses
   (A) at the two self-calls.  Here: `stepS_n6_simple` (at such a goal the model of the case IS `sixNextSimpleCS`),
@@ -62,16 +62,16 @@ theorem ne_bunt_nil : noneEquivalentL (⟨Sure.bunt, []⟩ : Lazy S) = true := b
     (HoonSet.small_iff _).2 fun x hx => absurd hx (HoonSet.mem_empty x)
   simp [noneEquivalentL, sureEmpty, Sure.bunt, hs]
 
-/-- The goal built after `+kerf` (Hoon 4294, `(lazy-from-need this+pro)`) has no entry. -/
+/-- The goal built after `+kerf` (Hoon 4898, `(lazy-from-need this+pro)`) has no entry. -/
 theorem ne_ofSure (s : Sure S) : noneEquivalentL (⟨Sure.bunt, (ofSure s).ents⟩ : Lazy S) = true :=
   ne_bunt_nil
 
 variable [HoonMap Map]
 
-/-- **What `lerfS` returns has no entry** (the last line of its text): the test of Hoon 4288 comes out "no lazy
-need" at the goal of the self-call of Hoon 4292. -/
-theorem lerfS_some_ne {nex : NextL S} {q r : Nomm} {g g' : GenSf Map} {n : NextL S}
-    (he : lerfS nex q r g = some (some n, g')) :
+/-- **What `lerfS` returns has no entry** (the last line of its text): the test of Hoon 4892 comes out "no lazy
+need" at the goal of the self-call of Hoon 4896. -/
+theorem lerfS_some_ne {nex : NextL S} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {g g' : GenSf Map} {n : NextL S}
+    (he : lerfS nex q r lay g = some (some n, g')) :
     noneEquivalentL (⟨Sure.bunt, n.laz.ents⟩ : Lazy S) = true := by
   obtain ⟨w, a, b, -, -, -, h | h⟩ := lerfS_cases he
   · exact absurd h.2 (by simp)
@@ -100,8 +100,9 @@ theorem lerfS_some_ne {nex : NextL S} {q r : Nomm} {g g' : GenSf Map} {n : NextL
 local macro "dk_triv" : term => `((by first | exact trivial | exact Formalization.SkaModel.DK.OkTriv.triv _))
 
 /-- `+lerf` keeps the mode of `gen`. -/
-instance keepsDropS_lerfS (nex : NextL S) (q r : Nomm) : KeepsDropS (lerfS nex q r : CMS Map (Option (NextL S))) :=
-  ⟨fun s x h => (Formalization.SkaModel.DK.ok_lerfS nex dk_triv q dk_triv r dk_triv).keep s x.1 x.2 h⟩
+instance keepsDropS_lerfS (nex : NextL S) (q r : Nomm) (lay : Nomm → Lay → Option Lay) :
+    KeepsDropS (lerfS nex q r lay : CMS Map (Option (NextL S))) :=
+  ⟨fun s x h => (Formalization.SkaModel.DK.ok_lerfS nex dk_triv q dk_triv r dk_triv lay dk_triv).keep s x.1 x.2 h⟩
 
 /-- `+fork-sure` keeps the mode of `gen`. -/
 instance keepsDrop_forkSure (sur : Sure S) (o o0 o1 : Nat) : KeepsDrop (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
@@ -116,17 +117,18 @@ instance keepsDrop_sect [HoonMapKeys Map] (nex0 nex1 : NextL S) (o0 o1 : Nat) (r
 end
 
 open Formalization.SkaModel.Total in
-/-- **`%6` at a goal `%next` with no lazy need** (the test of Hoon 4288 is false): the model of the case is the
-simple text.  This is the goal of the two self-calls of the Hoon (4292, 4294). -/
-theorem stepS_n6_simple (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn)
+/-- **`%6` at a goal `%next` with no lazy need** (the test of Hoon 4892 is false): the model of the case is the
+simple text.  This is the goal of the two self-calls of the Hoon (4896, 4898). -/
+theorem stepS_n6_simple (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mine : Rets)
+    (lay : Nomm → Lay → Option Lay) (R : RunFn)
     (p q r : Nomm) (laz : Lazy LS) (th : Jmp) (region : List Nat)
     (hne : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true) :
-    stepS env snd R (Nomm.n6 p q r) (CGoalL.next laz th) region =
+    stepS env snd mine lay R (Nomm.n6 p q r) (CGoalL.next laz th) region =
       sixNextSimpleCS (R p) (R q) (R r) laz th region := by
   unfold stepS
   simp only [sixNextLCS, hne, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
 
-/-- **The drop test of a direct call at a goal `%next` that says no, as ONE value** (Hoon 4071: `&(callee-pure
+/-- **The drop test of a direct call at a goal `%next` that says no, as ONE value** (Hoon 4656: `&(callee-pure
 ?=(%next -.goal) (none-equivalent laz.goal))`).  `e` is the pure flag of the callee, `n` the answer of
 `+none-equivalent`; the loop has merged the paths of the Nock's test into this noun (`link_ite_match`, `ite_zero` of
 `RunTrapMeanAndCall.lean`), and the run goes on once, in the branch behind the test. -/
@@ -136,7 +138,7 @@ theorem drop_noun_next (e n : Bool) (h : (e && n) = false) :
 
 open Lean Elab Tactic Meta in
 /-- **A test `=(~ l)` of an encoded list that the model makes on the list itself** (the two `?>  =(~ args.then.nex)`
-of the case `%6` at a goal that is not `%next`, Hoon 4329, 4330; the model: `if nex0.th.args ≠ [] then fun _ => none
+of the case `%6` at a goal that is not `%next`, Hoon 4933, 4934; the model: `if nex0.th.args ≠ [] then fun _ => none
 else ..`).  The goal holds `_ = listNoun f l` with `l` no literal; by cases on `l = []`, and every hypothesis and
 the goal simplified by the case: where `l = []` the Nock's test and the model's take their branch, where not the
 model's hypothesis says `none = some _` and the goal is closed.  (`link_split_sym` splits on the equation of the

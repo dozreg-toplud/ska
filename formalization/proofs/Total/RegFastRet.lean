@@ -101,7 +101,7 @@ theorem darnDown_up : ∀ (ax : Nat), 1 ≤ ax → ∀ (one two : Sock) (acc : L
       refine ⟨So.knit (So.hed one) t, knit_ne_void (hed_ne_void h1) ht, ?_⟩
       rw [e, darnUp_eq, ite_eq_right (by decide)]
 
-/-- **The template of a child** (Hoon 1245): the parent's template `i` put into `[[& |] batt ~]` at an axis of the
+/-- **The template of a child** (Hoon 1248): the parent's template `i` put into `[[& |] batt ~]` at an axis of the
 tail is a cell cape `[& c]` over `[batt d]`. -/
 theorem darn_child {axis : Nat} (h1 : 1 < axis) (h3 : cap axis = 3) (b : Noun) {i : Sock} (hi : i ≠ Sock.void) :
     ∃ c d, So.darn (Sock.mk (Cape.cell Cape.yes Cape.no) (C b (A 0))) axis i = some (Sock.mk (Cape.cell Cape.yes c) (C b d)) := by

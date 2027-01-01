@@ -7,7 +7,7 @@ import proofs.Link.Restated.BindLink
 # The walk of `+alias` (the arm `$` of its `|^`): the model in the Hoon's steps, and the cut of a run at a phase
 
 The trap `s5/alias/$/^0/$` is one long formula: the predecessors, the dead block, the facts at the start (with the
-refinement after a one-predecessor branch), the immediates, the parameters, the body, the end (twelve terminators),
+refinement after a one-predecessor branch), the immediates, the parameters, the body, the end (thirteen terminators),
 three `+put:by`, the loop.  Run as one script, the branches of the start multiply with the branches of the end.
 Here the run is CUT at the two phases that branch (`refineL`, `finL`): `link_phase_cut PHASE ENC` proves, as a goal of
 its own, that the part of the run that computes the phase returns `ENC args r` where the model's phase returned
@@ -238,6 +238,21 @@ noncomputable def foldL (g : AGenL) (o go cut : Nat) : Termin × AGenL :=
   (Termin.hop { args := [], there := go },
     { g with rev := if cut = go then g.rev else delJuB g.rev cut o, folded := true })
 
+/-- The end `%dox` of a block with its registers renamed.  The Hoon reads `i.v.fin` of a `lest`: on an empty list
+the Nock crashes. -/
+def finDox (old : TreapMap mugF Nat) : List Nat → Rets → Option Termin
+  | [], _ => none
+  | r :: v, n => some (Termin.dox (rnT old r :: v.map (rnT old)) n)
+
+/-- `finDox` where it returns: the list has a head.  The link script reads the phase by it. -/
+theorem finDox_some {old : TreapMap mugF Nat} {v : List Nat} {n : Rets} {t : Termin} :
+    finDox old v n = some t ↔ ∃ r w, v = r :: w ∧ Termin.dox (rnT old r :: w.map (rnT old)) n = t := by
+  cases v with
+  | nil => simp [finDox]
+  | cons r w =>
+    simp only [finDox, Option.some.injEq, List.cons.injEq]
+    exact ⟨fun h => ⟨r, w, ⟨rfl, rfl⟩, h⟩, fun ⟨_, _, ⟨h1, h2⟩, h⟩ => h1 ▸ h2 ▸ h⟩
+
 /-- **The phase of the end**, on `gen`; the tests in the order of the Nock. -/
 noncomputable def finL (g : AGenL) (o : Nat) : Termin → Option (Termin × AGenL)
   | Termin.clq s z o' =>
@@ -289,6 +304,7 @@ noncomputable def finL (g : AGenL) (o : Nat) : Termin → Option (Termin × AGen
   | Termin.jsp a s => some (Termin.jsp a (rnT g.old s), g)
   | Termin.jsf a s n => some (Termin.jsf a (rnT g.old s) n, g)
   | Termin.don s => some (Termin.don (rnT g.old s), g)
+  | Termin.dox v n => (finDox g.old v n).map (·, g)
   | Termin.bom b => some (Termin.bom b, g)
   | Termin.lti n s z o' => some (Termin.lti n s z o', g)
 

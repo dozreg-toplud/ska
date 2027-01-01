@@ -11,7 +11,8 @@ For (SCC-CONG-A) (`FinSccCong.lean`; used by `proofs/Total/NeedKeeps.lean`).  Th
 `%mean` WITH a constant reads nothing of the environment at its bell beside the constant: `+run-shape` and `+run` take
 the need `[%none ~]` there.  So:
 
-* `runShape_congA`: two environments of `+run-shape` that differ in `need`, `sure` and `jet` alone, and there only
+* `runShape_congA`: two environments of `+run-shape` that differ in `need`, `sure` and `jet` alone (one `rets`, one
+  `mine`), and there only
   at bells that the nomm does not ask (`needB` at the environment's own `konst`), give the same walk;
   `sweepRes_congA`, `memberSweep_congA`: the compile of a member in a sweep;
 * `runLCS2_congA`: the same for the model of `+run` at `mono` `|`, for `need`, `sure` and the test `sof` (which
@@ -38,10 +39,11 @@ section Shape
 variable {S : Type} [HoonSet S]
 variable (n n' : Bell → Option NeedOrd) (s s' : Bell → NeedOrd) (j j' : Bell → Bool)
 variable (pu : Bell → Option Bool) (cd : Bell → Option Nomm) (kn : Bell → Option Bool)
+variable (rt : Bell → Option Rets) (mi : Rets)
 
 /-- **`+run-shape` reads `need`, `sure`, `jet` only at the bells it asks.** -/
 theorem runShape_congA : ∀ (nm : Nomm), (∀ b ∈ needB kn nm, Same n n' s s' j j' b) →
-    runShape (S := S) ⟨n, s, j, pu, cd, kn⟩ nm = runShape ⟨n', s', j', pu, cd, kn⟩ nm := by
+    runShape (S := S) ⟨n, s, j, pu, cd, kn, rt, mi⟩ nm = runShape ⟨n', s', j', pu, cd, kn, rt, mi⟩ nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -186,7 +188,7 @@ theorem runShape_congA : ∀ (nm : Nomm), (∀ b ∈ needB kn nm, Same n n' s s'
     by_cases hk : kn b = some true
     · conv => lhs; rw [runShape]
       conv => rhs; rw [runShape]
-      simp only [hp, hq, Comp.meanKonstS, hk, pure_bind, ite_true]
+      simp only [hp, hq, Comp.meanKonstS, hk]
       rfl
     · obtain ⟨hn, -, -⟩ := h b (by
         have hk' : (kn b == some true) = false := by
@@ -206,19 +208,20 @@ end Shape
 
 /-- The compile of a member in a sweep reads `need`, `sure`, `jet` only at the bells its nomm asks. -/
 theorem sweepRes_congA {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd} {j j' : Bell → Bool}
-    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {nm : Nomm}
-    (h : ∀ b ∈ needB kn nm, Same n n' s s' j j' b) (must : Bool) (less : Sock) :
-    sweepRes ⟨n, s, j, pu, cd, kn⟩ must nm less = sweepRes ⟨n', s', j', pu, cd, kn⟩ must nm less := by
+    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {rt : Bell → Option Rets}
+    {mi : Rets} {nm : Nomm} (h : ∀ b ∈ needB kn nm, Same n n' s s' j j' b) (must : Bool) (less : Sock) :
+    sweepRes ⟨n, s, j, pu, cd, kn, rt, mi⟩ must nm less hel fre =
+      sweepRes ⟨n', s', j', pu, cd, kn, rt, mi⟩ must nm less hel fre := by
   unfold sweepRes
-  rw [runShape_congA n n' s s' j j' pu cd kn nm h]
+  rw [runShape_congA n n' s s' j j' pu cd kn rt mi nm h]
 
 /-- **`member` in a sweep reads `need`, `sure`, `jet` only at the bells its nomm asks.** -/
 theorem memberSweep_congA {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd} {j j' : Bell → Bool}
-    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {nm : Nomm}
-    (h : ∀ b ∈ needB kn nm, Same n n' s s' j j' b) (b : Bell) (must keep : Bool) (was prev : Option NeedOrd)
-    (topB : NeedOrd) :
-    memberSweep ⟨n, s, j, pu, cd, kn⟩ b nm must keep was prev topB =
-      memberSweep ⟨n', s', j', pu, cd, kn⟩ b nm must keep was prev topB := by
+    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {rt : Bell → Option Rets}
+    {mi : Rets} {nm : Nomm} (h : ∀ b ∈ needB kn nm, Same n n' s s' j j' b) (b : Bell) (must keep : Bool)
+    (was prev : Option NeedOrd) (topB : NeedOrd) :
+    memberSweep ⟨n, s, j, pu, cd, kn, rt, mi⟩ b nm hel fre must keep was prev topB =
+      memberSweep ⟨n', s', j', pu, cd, kn, rt, mi⟩ b nm hel fre must keep was prev topB := by
   unfold memberSweep
   rw [sweepRes_congA h must b.less]
 
@@ -242,12 +245,15 @@ variable (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool)
 @[simp] theorem withNSF_pure : (withNSF env n s f).pure = env.pure := rfl
 @[simp] theorem withNSF_ring : (withNSF env n s f).ring = env.ring := rfl
 @[simp] theorem withNSF_cod : (withNSF env n s f).cod = env.cod := rfl
+@[simp] theorem withNSF_mine : (withNSF env n s f).mine = env.mine := rfl
+@[simp] theorem withNSF_rets : (withNSF env n s f).rets = env.rets := rfl
 
 /-- `+mean-konst` reads none of the three. -/
 theorem meanKonst_withNSF (b : Bell) : meanKonst (withNSF env n s f) b = meanKonst env b := rfl
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
+omit [HoonMapKeys Map] in
 /-- `callLS` reads `need`, `sure`, `sof` at the callee only. -/
 theorem callLS_congA (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
     (info : Option (Bell × Option Noun × Sock))
@@ -263,7 +269,7 @@ theorem callLS_congA (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q 
     have hkb : ∀ (sf : Bool) (k : Noun) (subNed : Need) (goal : CGoalL S),
         keyBlockS (Map := Map) (withNSF env n s f) sf b k subNed goal = keyBlockS env sf b k subNed goal :=
       fun sf k subNed goal =>
-        keyBlockS_agree (env := env) (env' := withNSF env n s f) b rfl hs sf k subNed goal
+        keyBlockS_agree (env := env) (env' := withNSF env n s f) b rfl hs rfl sf k subNed goal
     unfold callLS
     simp only [withNSF_need, withNSF_sure, withNSF_pure, withNSF_ring, withNSF_cod, withNSF_sof, hn, hs, hf, hkb]
     rfl
@@ -284,12 +290,13 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, withNSF_cod]
+    simp only [hp, hq, withNSF_cod, withNSF_mine]
   | n0 ax =>
     intro h
     funext goal region
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
+    simp only [withNSF_mine]
   | n1 k =>
     intro h
     funext goal region
@@ -321,7 +328,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp]
+    simp only [hp, withNSF_mine]
   | n4 p ihp =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [needB]; exact hb)
@@ -329,7 +336,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp]
+    simp only [hp, withNSF_mine]
   | n5 p q ihp ihq =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
@@ -338,7 +345,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, withNSF_cod]
+    simp only [hp, hq, withNSF_cod, withNSF_mine]
   | n6 p q r ihp ihq ihr =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
@@ -350,7 +357,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, hr]
+    simp only [hp, hq, hr, withNSF_rets]
   | n7 p q ihp ihq =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
@@ -368,7 +375,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hv, hq, withNSF_cod]
+    simp only [hv, hq, withNSF_cod, withNSF_mine]
   | n11s tag q body ihq =>
     intro h
     have hq := ihq fun b hb => h b (by simp only [needB]; exact hb)
@@ -376,7 +383,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hq]
+    simp only [hq, withNSF_mine]
   | n11d tag hh q body ihh ihq =>
     intro h
     have hh' := ihh fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
@@ -385,7 +392,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hh', hq, withNSF_cod]
+    simp only [hh', hq, withNSF_cod, withNSF_mine]
   | n12 p q ihp ihq =>
     intro h
     have hp := ihp fun b hb => h b (by simp only [needB]; exact List.mem_append_left _ hb)
@@ -394,7 +401,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [hp, hq, withNSF_cod]
+    simp only [hp, hq, withNSF_cod, withNSF_mine]
   | mean p b q body k ihp ihq =>
     intro h
     have hp := ihp fun c hc =>
@@ -407,7 +414,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
       conv => lhs; rw [runLCS2.eq_def]
       conv => rhs; rw [runLCS2.eq_def]
       dsimp only
-      simp only [hp, hq, meanKonst_withNSF, hk]
+      simp only [hp, hq, meanKonst_withNSF, hk, withNSF_mine]
     | none =>
       have hn : n b = env.need b := (h b (by
         have hk0 : env.konst b = Option.none := hk
@@ -416,7 +423,7 @@ theorem runLCS2_congA (snd : Nomm → NeedOrd → Bool) :
       conv => lhs; rw [runLCS2.eq_def]
       conv => rhs; rw [runLCS2.eq_def]
       dsimp only
-      simp only [hp, hq, hn, withNSF_need, meanKonst_withNSF]
+      simp only [hp, hq, hn, withNSF_need, meanKonst_withNSF, withNSF_mine]
 
 end Run
 
@@ -436,7 +443,7 @@ theorem memberRes_congA (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell 
     (f : Sock → Nomm → Nomm → Bell → NeedOrd → Bool) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (less : Sock)
     (h : ∀ b ∈ needB (konR env) nm, n b = env.need b ∧ s b = env.sure b ∧
       ∀ m p' q' nd, f m p' q' b nd = env.sof m p' q' b nd) :
-    memberRes (withNSF env n s f) snd nm less = memberRes env snd nm less := by
+    memberRes (withNSF env n s f) snd nm less hel fre = memberRes env snd nm less hel fre := by
   unfold memberRes
   rw [runModel_congA env n s f snd nm h]
 
@@ -446,7 +453,7 @@ theorem memberDone_congA (env : CallEnv) (n : Bell → Option NeedOrd) (s : Bell
     (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
     (h : ∀ c ∈ needB (konR env) nm, n c = env.need c ∧ s c = env.sure c ∧
       ∀ m p' q' nd, f m p' q' c nd = env.sof m p' q' c nd) :
-    memberDone (withNSF env n s f) snd b nm keep was prev topB = memberDone env snd b nm keep was prev topB := by
+    memberDone (withNSF env n s f) snd b nm hel fre keep was prev topB = memberDone env snd b nm hel fre keep was prev topB := by
   unfold memberDone
   rw [memberRes_congA env n s f snd nm b.less h]
   rfl

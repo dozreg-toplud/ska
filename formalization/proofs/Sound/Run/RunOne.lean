@@ -8,7 +8,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for `[%1 p]` toward a goal without a need
 
-The case `[%1 *]` of `$` of `+run` (Hoon lines 4025 to 4036 for a goal `%done` or `%pick`).  It is the base case
+The case `[%1 *]` of `$` of `+run` (Hoon lines 4606 to 4621 for a goal `%done` or `%pick`).  It is the base case
 that shows the hypotheses of `six_flat` (`RunSix.lean`) can be met: `RunLawA` and `RunLawHA` hold of `[%1 k]` for every `k`.
 
 * `%done` (4027): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
@@ -130,7 +130,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (k : Noun)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {G : GenSf TM → Lazy LS → Prop}
-    (hG0 : ∀ s sur, G s (ofSure sur)) :
+    (hG0 : ∀ s sur, G s (ofSure sur)) (hm : hintMine env hint = Rets.one) :
     RunLawGA ans gul G pre (fun goal region => liftS (runLCX env call hint (Nomm.n1 k) goal region)) env code
       (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat hps hok hG _
@@ -140,7 +140,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
   cases goal with
   | next laz th => cases hflat
   | done =>
-    simp only [runLCX] at h
+    simp only [runLCX, hm] at h
     rw [liftS_bind] at h
     obtain ⟨r, s1, hr, h⟩ := bind_some h
     rw [re_eq] at hr
@@ -300,20 +300,30 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             simp only [KS, ite_eq_right hk0, ite_eq_right hk1, crash]
             rfl
 
-/-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.** -/
-theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
+/-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.**  At `%done` in a function that returns its
+product in parts the law is taken as given (`hd`): it is the law toward `[%next ..]` behind `+done-next`. -/
+theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur))
+    (hd : env.mine ≠ Rets.one →
+      RunLawDoneA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) env.mine) :
     RunLawA ans gul Ev G env snd code (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat
-  have h' : liftS (runLCX env (callL env) Option.none (Nomm.n1 k) goal region) sa = some (nex, sb) := by
-    cases goal with
-    | next laz th => cases hflat
-    | done => simpa [runLCS2, runLC, runLCG] using h
-    | pick z o => simpa [runLCS2, runLC, runLCG] using h
-  exact one_flat (gul := gul) env code _ _ k PreOK.envIf hG0 goal region sa sb nex h' hflat
+  cases goal with
+  | next laz th => cases hflat
+  | pick z o =>
+    have h' : liftS (runLCX env (callL env) Option.none (Nomm.n1 k) (CGoalL.pick z o) region) sa = some (nex, sb) := by
+      simpa [runLCS2, runLC, runLCG] using h
+    exact one_flat (gul := gul) env code _ _ k PreOK.envIf hG0 rfl (CGoalL.pick z o) region sa sb nex h' hflat
+  | done =>
+    by_cases hm : env.mine = Rets.one
+    · have h' : liftS (runLCX env (callL env) Option.none (Nomm.n1 k) CGoalL.done region) sa = some (nex, sb) := by
+        simpa [runLCS2, runLC, runLCG, hm] using h
+      rw [hm]
+      exact one_flat (gul := gul) env code _ _ k PreOK.envIf hG0 rfl CGoalL.done region sa sb nex h' hflat
+    · exact fun hps hok _ hst => hd hm region sa sb nex h hps hok hst
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `&`.** -/
 theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
     RunLawHA ans gul G env snd code (Nomm.n1 k) :=
-  one_flat (gul := gul) env code _ _ k PreOK.none hG0
+  one_flat (gul := gul) env code _ _ k PreOK.none hG0 rfl
 
 end Formalization.SkaModel.RunSpec

@@ -418,7 +418,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         ((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames))
       (rq := (about k tt laz whole ++ riders tt rs) ++ w.frames)
       (rq' := (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames)
-      (fun x => x < sa.g.bo ∧ rank x < rank tt) K sa.g.bo tt (K sa.g.bo) bt
+      (fun x => x < sa.g.bo ∧ rank x < rank tt) K sa.g.bo tt (fun x _ => (hsemK x).1) (K sa.g.bo) bt
       hget_new (softX_inert (hok.soft_none (Nat.le_refl _))) hbt hpar (by rw [hget_old tt httbo, hbt]; rfl)
       (unpM_regs hok hbt) ⟨softX_inert hG.th_soft, softX_inert hG.th_soft⟩ hsucc
       (fun x hx => hget_old x (Nat.ne_of_lt hx.1)) hreg hE hXC w.st w.store w.trace

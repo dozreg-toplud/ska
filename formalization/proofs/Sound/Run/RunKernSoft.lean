@@ -722,12 +722,12 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
             · have hn' : HoonMap.get s.g.cond r = Option.none := hn
               rw [hn'] at h'; cases h'
             · have : r < s.g.re := by
-                rcases hr with hr | ⟨hk0, rfl⟩
+                rcases hr with hr | ⟨hk0, hr⟩
                 · exact hok.ned_lt o c hc r hr
-                · exact (hok.soft.regs o c hc).2 hk0
+                · exact (hok.soft.regs o c hc).2 hk0 r hr
               omega) (fun o c _ b hb => hb)
         (he := fun o c _ _ ep _ _ b hx hn => ⟨⟨[], hx⟩, hn⟩)),
-    ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, h.zero⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, h.zero⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -751,6 +751,9 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
   · intro o e he
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
     exact h.soft.regs o e0 he0
+  · intro o e he hk
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.pros o e0 he0 hk
   · intro o e he x hx
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
     rcases List.mem_append.1 hx with hx | hx
@@ -836,7 +839,7 @@ theorem WkS.defs {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf 
     {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hok : StOK s) :
     Defs s s' (fun x => x ∈ regsOf L) := by
   refine Defs.ofU (Defs.prepB (fun o => (K o).map (renPole (unproxy s'.g.cond))) (w.unpM hok)
-    (fun o p hp d hd => ?_)) (fun o c' hc' hk => ?_) (fun o c' hc' q hq x hx => ?_)
+    (fun o p hp d hd => ?_)) (fun o c' hc' hk x hx => ?_) (fun o c' hc' q hq x hx => ?_)
   · obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
     have e : Opt.aliasDst (renPole (unproxy s'.g.cond) p0) = (Opt.aliasDst p0).map (unproxy s'.g.cond) := by
       cases p0 <;> rfl
@@ -856,7 +859,7 @@ theorem WkS.defs {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf 
       rw [hc] at hc'
       simp only [Option.map_some, Option.some.injEq] at hc'
       subst hc'
-      exact Or.inr (Or.inr ⟨o, c, hc, hk, rfl⟩)
+      exact Or.inr (Or.inr ⟨o, c, hc, hk, hx⟩)
   · rw [w.soft] at hc'
     cases hc : HoonMap.get s.soft o with
     | none => rw [hc] at hc'; cases hc'
@@ -2203,7 +2206,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
             · exact hap (List.mem_append.2 (Or.inl h2)) (by rw [ho0, hqo])
           · exact hap (List.mem_append.2 (Or.inr h1)) (by rw [ho0, hqo])
     · rw [ite_eq_right hm]
-  refine RunS_prepX (s' := s') hok hStable K hunp o ⟨bt, hbt, hpar⟩ hso w _ _ ?_ ?_ ?_ ?_
+  refine RunS_prepX (s' := s') hok hStable K (fun x hbx => (hsemK x (hok.not_label hbx)).1) hunp o ⟨bt, hbt, hpar⟩ hso w _ _ ?_ ?_ ?_ ?_
   · intro x hx
     rw [hsoftX hwk x, hx]; rfl
   · intro x e he

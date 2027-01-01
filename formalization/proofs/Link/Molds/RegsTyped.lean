@@ -46,7 +46,7 @@ theorem hasArms_link (lib : Lib) (a : FinMap Noun (FinMap Pax Unit)) (b : Noun) 
 
 /-! ## `+index-arms` -/
 
-/-- The loop of `+index-arms` (Hoon 1291 to 1296) in the shape of its trap, which reads the head of the battery
+/-- The loop of `+index-arms` (Hoon 1294 to 1299) in the shape of its trap, which reads the head of the battery
 and so crashes on an atom. -/
 noncomputable def indexLoopT (pax : Pax) :
     Noun → FinMap Noun (FinMap Pax Unit) → Option (FinMap Noun (FinMap Pax Unit))
@@ -79,7 +79,7 @@ theorem indexLoopT_cell (pax : Pax) (h t : Noun) (arms : FinMap Noun (FinMap Pax
           exact iht _ ⟨_, _, rfl⟩
   exact key _ arms ⟨h, t, rfl⟩
 
-/-- `+index-arms` (Hoon 1287) over the trap. -/
+/-- `+index-arms` (Hoon 1290) over the trap. -/
 noncomputable def indexArmsT (batt : Noun) (pax : Pax) (arms : FinMap Noun (FinMap Pax Unit)) :
     Option (FinMap Noun (FinMap Pax Unit)) :=
   if Treap.has (getJu arms batt) pax then some arms else indexLoopT pax batt arms

@@ -11,10 +11,10 @@ The case `[%2 p=^ q=*]` of the trap `fol-loop` against `Ana.callStep`
 After the two calls for `p` and `q` the battery takes the void branch, the
 indirect branch (`indi` and `seek` widened through `+uni:ca` and
 `+distribute`), the inline branch (a call of the trap to itself, through
-`GoIsW`, with `+inlineable` at axis `763` of `ana` and `+safe-fol-fol`), or
+`GoIsW`, with `+inlineable` at axis `3055` of `ana` and `+safe-fol-fol`), or
 kicks the trap `nock-2-direct-non-inlined` (`fol_loop.direct`) on
 `[fol-new [f [s subject]]]` (`dirSubj`).  That trap folds the sock of the
-site (`(fold-dark sock.prod.s)`, the gate at axis `1374` of `ana`, linked in
+site (`(fold-dark sock.prod.s)`, the gate at axis `687` of `ana`, linked in
 `FoldDark.lean`: an identity knows no `[| |]`), runs the loop `resolve` on
 `[id-there trap]` with `id-there` the folded sock and `fol-new`, and then
 widens `want`, `indi`, `seek` and puts `[seat id-there]` into `callees` with
@@ -111,7 +111,7 @@ theorem fol_loop_direct (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar
   have hr := fun sd : Sock => hres s f fa fb fol sub seat mk bc df gen (sd, C fa fb)
   have hl2 := rest_layer2 hana
   have hlib := rest_lib hana
-  have hfa : slot? 1374 ana = some fold_dark.arm := fold_dark.arm_at
+  have hfa : slot? 687 ana = some fold_dark.arm := fold_dark.arm_at
   unfold dirSubj at hr ⊢
   unfold folSubj at hr ⊢
   obtain ⟨ms, ⟨ss, srcs⟩, fs⟩ := s

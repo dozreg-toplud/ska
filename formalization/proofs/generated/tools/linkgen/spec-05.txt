@@ -9,7 +9,7 @@
 # its core: `hb` says that the noun there is the encoding of the model's map `bl` (the Hoon: `blocks=(map @uwoo blob)`).
 's5/remove-empty-middle/$/^2/rewrite-jump/$': dict(model='Opt.rewriteJump', partial=True, call='Opt.rewriteJump bl k j',
     binders='(bl : TreapMap Hoon.mugF Blob) (k : Nat) (j : Jmp)', imports=['proofs.Sound.Optimizer.OptMiddle'],
-    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'listNoun_nil_link'],
+    extra=['Blob.toNoun', 'Termin.toNoun', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'listNoun_nil_link'],
     open='fun_induction Opt.rewriteJump bl k j <;> (try rename_i ih) <;> intro r he gul tr <;> (try (simp only [Option.bind_eq_some_iff] at he; obtain ⟨⟨par, body, fin⟩, hn, he⟩ := he; cases fin <;> (try dsimp only at he) <;> (repeat\' split at he) <;> (try (have hih := ih _ _ he gul tr))))',
     hyps=['(hl2 : slot? 2097151 ctx = some Pill.layer2)', '(hb : slot? 30 ctx = some (HoonMap.toNoun Blob.toNoun bl))']),
 # the product is `c`, the pair of the two maps

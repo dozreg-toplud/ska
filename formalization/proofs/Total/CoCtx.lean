@@ -11,8 +11,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `CoCtx nex s1 s3 nedF g2 St` collects what the instance of `CoDec` (`CoDec.lean`) for the two views of the compiler
 reads: `PreOptN` of the walk, the walk of `+coerce-lazy` as a list of steps (`FoldSh`, `CoEmit.lean`), the
 registers of `ned-final` (new, distinct), the facts of the walk's own bundle (`RunPost`: bounds of the need, the
-block of `then.nex`, the gates of the entries), and two facts of the invariant of the open calls (heads are
-injective; a register of the need of a request is no proxy).
+block of `then.nex`, the gates of the entries), and four facts of the invariant of the open calls (heads are
+injective; a register of the need of a request is no proxy; a block that jumps to the bond of an open call is the
+head of that call; `then.nex` is no bond).
+
+The steps: a call of `+coerce-sure` is one step (`kon = false`: the moves and the requests of an entry or of the
+sure need) and, if `+whole-pre` conses for it, one more (`kon = true`: the conses, in front of the block of the
+entry, of `then.nex`, or of the head block of the call of an entry at a soft label).  The last two facts are what
+the conses in front of a head block need: the moves in front of the bond read them, and the head is the one block
+that jumps to the bond (`CoInst.lean`, the instance of `C`).
 
 This file has the context and its consequences on LISTS: which step belongs to which entry, the counts
 (`CoCtx.dOne`: a register is defined at most once by all fronts and new requests), where a definition of a front
@@ -242,9 +249,8 @@ end Req
 /-- **What the instance reads** (see the head of the file). -/
 structure CoCtx (nex : NextL LS) (s1 s3 : GenSf TM) (nedF : Need) (g2 : Comp.Gen TM) (St : List CoStep) : Prop where
   hP : PreOptN nex s1
-  fold : FoldSh nedF { s1 with g := g2 } s3 St
-  steps : St.map (fun e => (e.o, e.need)) =
-    entPairs nex.laz.ents ++ [(nex.th.there, flattenNeed nex.laz.sure.ned)]
+  fold : FoldSh nedF [] nex.th.there { s1 with g := g2 } s3 St
+  steps : stepPairs St = entPairs nex.laz.ents ++ [(nex.th.there, flattenNeed nex.laz.sure.ned)]
   g2e : g2 = { s1.g with re := g2.re }
   re2 : s1.g.re ≤ g2.re
   gnd : (flattenNeed nedF).Nodup
@@ -262,6 +268,12 @@ structure CoCtx (nex : NextL LS) (s1 s3 : GenSf TM) (nedF : Need) (g2 : Comp.Gen
   hinj : HeadInj s1.soft
   nprox : ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req, ∀ r ∈ flattenNeed q.2.1,
     HoonMap.get s1.g.cond r = none
+  /-- (BOND-PRED) a block that jumps to the bond of an open call is the head block of that call: `SoftDom.pred` of
+  the walk's invariant at the state behind `+coerce-lazy` -/
+  bpred : ∀ x b, HoonMap.get s3.g.blocks x = some b → ∀ t ∈ finTargets b.fin, ∀ c,
+    HoonMap.get s3.soft t = some c → c.head = x
+  /-- `then.nex` is no bond of an open call: `StartOK.bond` at the state behind `+coerce-lazy` -/
+  thnb : HoonMap.get s3.soft nex.th.there = none
 
 variable {nex : NextL LS} {s1 s3 : GenSf TM} {nedF : Need} {g2 : Comp.Gen TM} {St : List CoStep}
 
@@ -293,13 +305,46 @@ theorem CoCtx.needLt (X : CoCtx nex s1 s3 nedF g2 St) : ∀ x ∈ needRegs nex, 
 
 theorem CoCtx.freshGe (X : CoCtx nex s1 s3 nedF g2 St) : ∀ a ∈ coF St, g2.re ≤ a ∧ a < s3.g.re := X.fold.fresh
 
-/-- A step is that of the sure need or that of an entry. -/
-theorem CoCtx.stepAll (X : CoCtx nex s1 s3 nedF g2 St) : ∀ e ∈ St, e.sof = HoonMap.get s1.sofp e.o ∧
+/-- A step of conses is at a block, has no soft label, no need and no request. -/
+theorem CoCtx.stepKon (X : CoCtx nex s1 s3 nedF g2 St) {e : CoStep} (he : e ∈ St) (hk : e.kon = true) :
+    e.sof = none ∧ e.need = [] ∧ e.Q = [] ∧ (HoonMap.get s1.g.blocks e.o).isSome = true := by
+  obtain ⟨h1, h2, -, h3, -⟩ := X.fold.kon e he hk
+  have h3' : (HoonMap.get g2.blocks e.o).isSome = true := h3
+  rw [X.g2e] at h3'
+  exact ⟨h1, h2, X.fold.noq e he h1, h3'⟩
+
+/-- A step at a soft label is no step of conses. -/
+theorem CoCtx.stepSoft (X : CoCtx nex s1 s3 nedF g2 St) {e : CoStep} (he : e ∈ St) {x : Nat}
+    (hx : e.sof.map (·.o) = some x) : e.kon = false := by
+  cases hk : e.kon with
+  | false => rfl
+  | true =>
+    rw [(X.stepKon he hk).1] at hx
+    cases hx
+
+theorem mem_noKon {St : List CoStep} {e : CoStep} : e ∈ (St.filter fun e => !e.kon) ↔ e ∈ St ∧ e.kon = false := by
+  rw [List.mem_filter]
+  cases e.kon <;> simp
+
+/-- A pair of the steps is the pair of a step that is no step of conses. -/
+theorem mem_stepPairs {St : List CoStep} {p : Nat × List Nat} :
+    p ∈ stepPairs St ↔ ∃ e ∈ St, e.kon = false ∧ (e.o, e.need) = p := by
+  unfold stepPairs
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    exact ⟨e, (mem_noKon.1 he).1, (mem_noKon.1 he).2, rfl⟩
+  · rintro ⟨e, he, hk, rfl⟩
+    exact ⟨e, mem_noKon.2 ⟨he, hk⟩, rfl⟩
+
+/-- A step that is no step of conses is that of the sure need or that of an entry. -/
+theorem CoCtx.stepAll (X : CoCtx nex s1 s3 nedF g2 St) : ∀ e ∈ St, e.kon = false →
+    e.sof = HoonMap.get s1.sofp e.o ∧
     ((e.o = nex.th.there ∧ e.need = flattenNeed nex.laz.sure.ned) ∨
       ∃ ent ∈ nex.laz.ents, e.o = ent.o ∧ e.need = flattenNeed ent.sure.ned) := by
-  intro e he
-  refine ⟨X.fold.sof e he, ?_⟩
-  have hm : (e.o, e.need) ∈ St.map (fun e => (e.o, e.need)) := List.mem_map.2 ⟨e, he, rfl⟩
+  intro e he hk
+  refine ⟨X.fold.sof e he hk, ?_⟩
+  have hm : (e.o, e.need) ∈ stepPairs St := mem_stepPairs.2 ⟨e, he, hk, rfl⟩
   rw [X.steps] at hm
   rcases List.mem_append.1 hm with h | h
   · unfold entPairs at h
@@ -312,34 +357,47 @@ theorem CoCtx.stepAll (X : CoCtx nex s1 s3 nedF g2 St) : ∀ e ∈ St, e.sof = H
 
 theorem CoCtx.stepSure (X : CoCtx nex s1 s3 nedF g2 St) :
     ∃ e ∈ St, e.o = nex.th.there ∧ e.need = flattenNeed nex.laz.sure.ned ∧ e.sof = none := by
-  have hm : (nex.th.there, flattenNeed nex.laz.sure.ned) ∈ St.map (fun e => (e.o, e.need)) := by
+  have hm : (nex.th.there, flattenNeed nex.laz.sure.ned) ∈ stepPairs St := by
     rw [X.steps]
     exact List.mem_append_right _ (List.mem_singleton.2 rfl)
-  obtain ⟨e, he, e1⟩ := List.mem_map.1 hm
+  obtain ⟨e, he, hk, e1⟩ := mem_stepPairs.1 hm
   have e2 := Prod.mk.inj e1
   refine ⟨e, he, e2.1, e2.2, ?_⟩
-  rw [(X.stepAll e he).1, e2.1]
+  rw [(X.stepAll e he hk).1, e2.1]
   exact X.thplain
 
 theorem CoCtx.stepEnt (X : CoCtx nex s1 s3 nedF g2 St) : ∀ ent ∈ nex.laz.ents,
     ∃ e ∈ St, e.o = ent.o ∧ e.need = flattenNeed ent.sure.ned ∧ e.sof = HoonMap.get s1.sofp ent.o := by
   intro ent hent
-  have hm : (ent.o, flattenNeed ent.sure.ned) ∈ St.map (fun e => (e.o, e.need)) := by
+  have hm : (ent.o, flattenNeed ent.sure.ned) ∈ stepPairs St := by
     rw [X.steps]
     refine List.mem_append_left _ ?_
     unfold entPairs
     exact List.mem_reverse.2 (List.mem_map.2 ⟨ent, hent, rfl⟩)
-  obtain ⟨e, he, e1⟩ := List.mem_map.1 hm
+  obtain ⟨e, he, hk, e1⟩ := mem_stepPairs.1 hm
   have e2 := Prod.mk.inj e1
   refine ⟨e, he, e2.1, e2.2, ?_⟩
-  rw [(X.stepAll e he).1, e2.1]
+  rw [(X.stepAll e he hk).1, e2.1]
+
+/-- The steps of conses have no need: the needs of all steps are those of the other steps. -/
+theorem need_noKon : ∀ (St : List CoStep), (∀ e ∈ St, e.kon = true → e.need = []) →
+    (St.flatMap fun e => e.need) = (St.filter fun e => !e.kon).flatMap fun e => e.need
+  | [], _ => rfl
+  | e :: St, h => by
+    have ih := need_noKon St fun e he => h e (List.mem_cons_of_mem _ he)
+    cases hk : e.kon with
+    | false =>
+      rw [List.filter_cons_of_pos (by simp [hk]), List.flatMap_cons, List.flatMap_cons, ih]
+    | true =>
+      rw [List.filter_cons_of_neg (by simp [hk]), List.flatMap_cons, h e List.mem_cons_self hk, ih]
+      rfl
 
 /-- The needs of the steps are, counted, the registers of the need. -/
 theorem CoCtx.needCount (X : CoCtx nex s1 s3 nedF g2 St) (a : Nat) :
     List.count a (St.flatMap fun e => e.need) = List.count a (needRegs nex) := by
-  have e1 : (St.flatMap fun e => e.need) =
-      (St.map (fun e => (e.o, e.need))).flatMap (fun p : Nat × List Nat => p.2) :=
-    (flatMap_map' (fun e : CoStep => (e.o, e.need)) (fun p : Nat × List Nat => p.2) St).symm
+  have e1 : (St.flatMap fun e => e.need) = (stepPairs St).flatMap (fun p : Nat × List Nat => p.2) := by
+    rw [need_noKon St fun e he hk => (X.fold.kon e he hk).2.1]
+    exact (flatMap_map' (fun e : CoStep => (e.o, e.need)) (fun p : Nat × List Nat => p.2) _).symm
   rw [e1, X.steps, List.flatMap_append, List.count_append]
   unfold entPairs needRegs
   rw [count_flatMap_reverse, flatMap_map', List.count_append]
@@ -408,5 +466,26 @@ theorem CoCtx.newFix (X : CoCtx nex s1 s3 nedF g2 St) {a : Nat} (h : a ∈ needR
 theorem CoCtx.dClass (X : CoCtx nex s1 s3 nedF g2 St) {a : Nat} (h : a ∈ coD St) :
     a ∈ needRegs nex ∨ g2.re ≤ a :=
   (X.dMem h).imp id fun hf => (X.freshGe a hf).1
+
+/-- The source of a new request is a given register or a destination of a front (a register that `+whole-pre`
+consed, in front of the block of `then.nex` or of the head block of the call). -/
+theorem CoCtx.srcClass (X : CoCtx nex s1 s3 nedF g2 St) {x : Nat} {q : Nat × Need × Nat × Nat}
+    (h : q ∈ coQ St x) : q.1 ∈ flattenNeed nedF ∨ q.1 ∈ coD St := by
+  rcases X.fold.srcQ x q h with c | c | ⟨_, _, _, _, _, _, _, c⟩
+  · exact Or.inl c
+  · exact Or.inr (mem_coD_ops c)
+  · exact Or.inr (mem_coD_ops c)
+
+/-- An op of a front reads a given register or a destination of a front (of its own block, of the block of
+`then.nex`, or of the head block of the call whose bond the block is). -/
+theorem CoCtx.rdClass (X : CoCtx nex s1 s3 nedF g2 St) {k i : Nat} {op : Pole} (h : (coP St k)[i]? = some op)
+    {x : Nat} (hx : x ∈ aliasReads op) : x ∈ flattenNeed nedF ∨ x ∈ coD St := by
+  rcases (X.fold.rdP k).get i op h x hx with (c | ⟨-, c⟩ | ⟨_, _, _, _, _, _, _, c⟩) | c
+  · exact Or.inl c
+  · exact Or.inr (mem_coD_ops c)
+  · exact Or.inr (mem_coD_ops c)
+  · exact Or.inr (mem_coD_ops (List.mem_filterMap.2 (by
+      obtain ⟨o, ho, hd⟩ := List.mem_filterMap.1 c
+      exact ⟨o, List.mem_of_mem_take ho, hd⟩)))
 
 end Formalization.SkaModel.Total

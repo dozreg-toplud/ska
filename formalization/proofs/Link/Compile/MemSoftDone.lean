@@ -40,10 +40,10 @@ theorem se_fits (g : Gen (TreapMap mugF)) (fr scN lsN jhN mlN bN : Noun) (hrun :
 
 /-- **T4 at the door of `member`, at every class and every state of the mode `%run`.** -/
 theorem softDoneText_drv (scN lsN : Noun) : SoftDoneText scN lsN := by
-  intro b mN g cN hd g' hg gul tr
+  intro b mN g cN mi hd g' hg gul tr
   rw [sdFol_eq]
   unfold memDoorK
-  exact softDone_text rpLib g (sd_fits g cN (A 0) scN lsN (A 0) (mapN mN) b.toNoun hd)
+  exact softDone_text rpLib mi g (sd_fits g cN (C (A 0) mi.toNoun) scN lsN (A 0) (mapN mN) b.toNoun hd)
     (fun g1 fr1 hd1 => se_fits g1 fr1 scN lsN (A 0) (mapN mN) b.toNoun hd1) hd
     (pay_layer2 scN lsN (A 0) (mapN mN) b.toNoun) (pay_layer1 scN lsN (A 0) (mapN mN) b.toNoun) g' hg gul tr
 

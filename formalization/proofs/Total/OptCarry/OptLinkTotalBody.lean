@@ -348,6 +348,7 @@ theorem aliasOp_inv (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l ≠ [
   | csl a s d => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩
   | csf a s d n => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩
   | csm a s d k => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩
+  | rtl _ d => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩
 
 theorem bInv_mono {S T : Nat → Prop} {st : Opt.ABody} (h : BInv S st) (hT : ∀ x, T x → S x) : BInv T st :=
   ⟨fun r hr => h.av r (hT r hr), h.clo, h.imm⟩

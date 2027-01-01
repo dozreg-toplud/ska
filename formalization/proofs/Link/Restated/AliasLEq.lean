@@ -1,4 +1,5 @@
 import proofs.Link.Restated.AliasGateLink
+import proofs.Link.Optimizer.DoxNe
 import proofs.Link.Restated.AliasJoin
 import proofs.Total.OptPickRoot
 import proofs.Total.OptPasses
@@ -9,19 +10,20 @@ import proofs.Sound.Optimizer.OptAliasLti
 
 `aliasL` (`proofs/Link/Restated/AliasGateLink.lean`) is the function that the pill's Nock of `+alias` computes
 (`«s5/alias».link`).  The driver's model of `+optimize` takes the pass `(Total.passesH sfuel).alias`, which is
-`Opt.aliasM pickH`.  This file proves the two equal on blocks with no `%lti`:
+`Opt.aliasM pickH`.  This file proves the two equal on blocks with no `%lti` and no `%dox` of an empty
+list (`DoxNe`: the Hoon reads `i.v.fin`, so the Nock crashes there and the restated function returns):
 
 * `refineFinL_eq`, `aliasStartL_eq`: the refinement after a one-predecessor `%brn`, `%brz`, `%clq` (the link model nests
   the two tests in the Nock's order, the restated function writes conjunctions);
 * `edgesL_eq`: the edges (`+get-jmps` as the Nock answers, `getJmpsH`, against `getJmps`: the one place that needs
   `Opt.NoLti`, here of the NEW blocks; the dead block needs it of the old ones);
 * `aliasBodyL_eq`: the fold over the body (the triple `old`, `info-local`, `imms-local` against the fields of `gen`);
-* `finL_eq`: the end, case by case;
+* `finL_eq`: the end, case by case (the one place that needs `DoxNe`, of the old blocks);
 * `aliasLiveL_eq`, `aliasBlockL_eq`: one block;
 * `finL_nolti`, `aliasBlockL_nolti`: the walk keeps `Opt.NoLti` of the new blocks;
 * `aliasWalkL_eq`: the walk; **`aliasL_eq`**: the gate, by `aliasT_eq_pill` and `pickH_eq_pickR`.
 
-The only hypothesis of `aliasL_eq` is `Opt.NoLti bl`.
+The hypotheses of `aliasL_eq` are `Opt.NoLti bl` and `DoxNe bl`.
 -/
 
 set_option autoImplicit false
@@ -155,8 +157,9 @@ theorem foldL_eq (g : AGenL) (o go cut : Nat) :
   · have h' : ¬ go = cut := fun e => h e.symm
     simp [h, h']
 
-/-- **The end of the link model is the restated function's.** -/
-theorem finL_eq (g : AGenL) (o : Nat) (fin : Termin) : finL g o fin = aliasFinT g o fin := by
+/-- **The end of the link model is the restated function's**, where it is no `%dox` of an empty list. -/
+theorem finL_eq (g : AGenL) (o : Nat) (fin : Termin) (hd : ∀ n, fin ≠ Termin.dox [] n) :
+    finL g o fin = aliasFinT g o fin := by
   cases fin with
   | clq s z o' =>
     unfold finL aliasFinT aliasFinB
@@ -211,13 +214,18 @@ theorem finL_eq (g : AGenL) (o : Nat) (fin : Termin) : finL g o fin = aliasFinT 
   | jsp a s => rfl
   | jsf a s n => rfl
   | don s => rfl
+  | dox v n =>
+    cases v with
+    | nil => exact absurd rfl (hd n)
+    | cons r v => rfl
   | bom b => rfl
   | lti n s z o' => rfl
 
 /-! ## One block -/
 
 /-- **A live block of the link model is the restated function's**, on new blocks with no `%lti`. -/
-theorem aliasLiveL_eq (g : AGenL) (hn : Opt.NoLti g.new) (o : Nat) (b : Blob) (pre : List Nat)
+theorem aliasLiveL_eq (g : AGenL) (hn : Opt.NoLti g.new) (o : Nat) (b : Blob) (hd : ∀ n, b.fin ≠ Termin.dox [] n)
+    (pre : List Nat)
     (inf : TreapMap mugF (InfoRegT FinMap)) (imms : FinMap Noun (FinMap Nat Unit)) :
     aliasLiveL g o b pre inf imms =
       (edgesOf g.new o pre).bind fun edges =>
@@ -249,12 +257,12 @@ theorem aliasLiveL_eq (g : AGenL) (hn : Opt.NoLti g.new) (o : Nat) (b : Blob) (p
       | none => rfl
       | some rb =>
         simp only [Option.map_some, Option.bind_some]
-        rw [finL_eq]
+        rw [finL_eq _ _ _ hd]
         rfl
 
 /-- **One block of the link model is the restated function's**, on blocks with no `%lti`, old and new. -/
-theorem aliasBlockL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti bl) (g : AGenL)
-    (hn : Opt.NoLti g.new) (o : Nat) :
+theorem aliasBlockL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti bl) (hbd : DoxNe bl)
+    (g : AGenL) (hn : Opt.NoLti g.new) (o : Nat) :
     aliasBlockL nargs bl g o = aliasBlockT (joinInfoT joinRegT) joinImmsT nargs bl g o := by
   unfold aliasBlockL aliasBlockT
   cases hpre : preOf g.rev o with
@@ -265,8 +273,8 @@ theorem aliasBlockL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti 
       simp only [ite_true, ne_eq, not_true_eq_false, and_false, ite_false, entryLoopT_run, Option.bind_some]
       show _ = ((aliasStartImmsT (M := FinMap) joinImmsT g.imms []).bind _)
       show _ = (HoonMap.get bl 0).bind _
-      congr 1; funext b
-      exact aliasLiveL_eq g hn 0 b [] _ _
+      refine Option.bind_congr fun b hb => ?_
+      exact aliasLiveL_eq g hn 0 b (hbd 0 b hb) [] _ _
     · unfold aliasBlockP
       simp only [ho, ite_false, ne_eq, not_false_eq_true, and_self, ite_true]
       cases hb : HoonMap.get bl o with
@@ -298,8 +306,8 @@ theorem aliasBlockL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti 
             | none => rfl
             | some imms =>
               simp only [Option.bind_some]
-              congr 1; funext b
-              exact aliasLiveL_eq g hn o b (p :: t) inf imms
+              refine Option.bind_congr fun b hb => ?_
+              exact aliasLiveL_eq g hn o b (hbd o b hb) (p :: t) inf imms
 
 /-! ## The walk keeps `NoLti` of the new blocks -/
 
@@ -366,6 +374,7 @@ theorem finL_lti (g : AGenL) (o : Nat) (fin : Termin) (rf : Termin × AGenL) (h 
   | jsp a s1 => cases h; rfl
   | jsf a s1 n1 => cases h; rfl
   | don s1 => cases h; rfl
+  | dox v n1 => cases v <;> (cases h; try rfl)
   | bom b => cases h; rfl
   | lti n1 s1 z1 o1 => cases h; rfl
 
@@ -397,7 +406,7 @@ theorem aliasLiveL_nolti (bl : TreapMap mugF Blob) (hbl : Opt.NoLti bl) (g : AGe
   obtain ⟨rb, -, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨rf, hrf, h⟩ := Option.map_eq_some_iff.1 h
   subst h
-  have hnew := (aliasFinT_new _ o b.fin rf (finL_eq _ o b.fin ▸ hrf)).1
+  have hnew := (aliasFinT_new _ o b.fin rf ((finL_eq _ o b.fin fun n e => by rw [e] at hrf; cases hrf) ▸ hrf)).1
   show Opt.NoLti (HoonMap.put rf.2.new o _)
   refine aliasNoLti_put ?_ o _ (finL_nolti _ o b.fin rf hrf (hbl o b hb))
   rw [hnew]; exact hn
@@ -433,29 +442,29 @@ theorem aliasBlockL_nolti (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoL
 
 /-- **The walk of the link model is the restated function's walk**, on blocks with no `%lti`, from a state whose new
 blocks have none. -/
-theorem aliasWalkL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti bl) :
-    ∀ (topo : List Nat) (g : AGenL), Opt.NoLti g.new →
+theorem aliasWalkL_eq (nargs : Nat) (bl : TreapMap mugF Blob) (hbl : Opt.NoLti bl)
+    (hbd : DoxNe bl) : ∀ (topo : List Nat) (g : AGenL), Opt.NoLti g.new →
       aliasWalkL nargs bl topo g =
         (aliasWalkT (joinInfoT joinRegT) joinImmsT nargs bl topo g).map fun g => (g.folded, g.new)
   | [], g, _ => rfl
   | o :: topo, g, hn => by
     unfold aliasWalkL aliasWalkT
-    rw [← aliasBlockL_eq nargs bl hbl g hn o]
+    rw [← aliasBlockL_eq nargs bl hbl hbd g hn o]
     cases hb : aliasBlockL nargs bl g o with
     | none => rfl
     | some g' =>
       simp only [Option.bind_some]
-      exact aliasWalkL_eq nargs bl hbl topo g' (aliasBlockL_nolti nargs bl hbl g hn o g' hb)
+      exact aliasWalkL_eq nargs bl hbl hbd topo g' (aliasBlockL_nolti nargs bl hbl g hn o g' hb)
 
 section top
 
 attribute [local instance] SkaModel.Ana.tkeyNat
 
-/-- **The link model of `+alias` IS the driver's pass**, on blocks with no `%lti`. -/
+/-- **The link model of `+alias` IS the driver's pass**, on blocks with no `%lti` and no `%dox` of an empty list. -/
 theorem aliasL_eq (sfuel nargs : Nat) (bl : TreapMap mugF Blob) (rev : TreapMap mugF (List Nat))
-    (topo : List Nat) (h : Opt.NoLti bl) :
+    (topo : List Nat) (h : Opt.NoLti bl) (hd : DoxNe bl) :
     aliasL nargs bl rev topo = (Total.passesH sfuel).alias nargs bl rev topo := by
-  have hw := aliasWalkL_eq nargs bl h topo (aliasInitT rev) (by
+  have hw := aliasWalkL_eq nargs bl h hd topo (aliasInitT rev) (by
     intro o b hb
     have : HoonMap.get (HoonMap.empty : TreapMap mugF Blob) o = some b := hb
     rw [HoonMap.get_empty] at this

@@ -81,6 +81,7 @@ theorem localPole_agr (lib : Lib) (gul : Noun) (p : Pole) {S : Nat → Prop} {R 
     LAg S (localPole lib gul p R t) (localPole lib gul p R' t) := by
   cases p with
   | imm n d => simpa [localPole, LAg] using h.store d n
+  | rtl i d => simp [localPole, LAg]
   | mov s d =>
     simp only [localPole, move]
     rw [← h s (hr s (by simp [poleRegs]))]

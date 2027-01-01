@@ -61,18 +61,19 @@ theorem pokeKeepsStatic (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env 
 theorem soundOpt (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
     {fold frozen : Bool}
     (hW : WalkPre) (hWN : WalkPreN)
-    (hNF : NaryCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
-    Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
+    (hT : TabLaws (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)) Total.retsSt Total.shapeSt)
+    (hNF : NaryCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) Total.shapeSt)
+    (hMF : MonoCodeFwdL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) Total.shapeSt) :
+    Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) Total.retsSt Total.shapeSt
       (fun st => InvGL (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st ∧
         StaticX st) :=
   have hNC := naryCodeL_of_halves hNF
-    (naryCodeBwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) (needDetMJ _))
+    (naryCodeBwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) (needDetMJ _) hT.cover)
   have hMC := monoCodeL_of_halves hMF
-    (monoCodeBwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) (needDetMJ _))
-  soundGXL A0 hW hWN hNC hMC
+    (monoCodeBwdL A0 (softRetX_all hWN sccFuelX) hW hWN (finishOpt_of_softPre RunSpec.softPre) (needDetMJ _) hT.cover)
+  soundGXL A0 hW hWN hT hNC hMC
     (pokeKeepsStatic A0 hW hWN _)
-    (optStepGXL A0 hW hWN hNC hMC
+    (optStepGXL A0 hW hWN hT hNC hMC
       (pokeKeepsStatic A0 hW hWN _) (cacheOpt_static keepsCache))
 
 end QRetO

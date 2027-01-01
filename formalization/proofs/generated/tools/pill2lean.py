@@ -1474,12 +1474,12 @@ def main():
         name_loops(lname, g, 'any')
         axes.append((lname, int_arms[a], '∀ x, slot? %s.axis (C interp.battery x) = some %s.arm'
                      % (lname, lname)))
-        if lname == 'eval_pole':
+        if lname in ('eval_pole', 'eval_blob'):
             # the gate of the alias `load`, which runs +read
             loads = set(door_gate_battery(i) for i in reach([g]) if is_gate_builder(i)
                         and [x for x, _ in pulls(door_gate_battery(i))] == [int_arms[rd]])
             (ld,) = loads
-            name(ld, 'eval_pole.load')
+            name(ld, lname + '.load')
             formulas.add(ld)
     name(head(interp), 'interp.battery')
     IN_BULK.add('interp.battery')

@@ -354,6 +354,7 @@ theorem ab_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → 
   | csl _ _ d => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm
   | csf _ _ d _ => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm
   | csm _ _ d _ => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm
+  | rtl _ d => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm
 
 
 /-! ## The fold over a body -/
@@ -363,6 +364,13 @@ inductive OpsRun : List Pole → (Nat → Option Noun) → (Nat → Option Noun)
   | nil (R : Nat → Option Noun) : OpsRun [] R R
   | cons {op : Pole} {l : List Pole} {R R1 R2 : Nat → Option Noun} :
       OpSem op R R1 → OpsRun l R1 R2 → OpsRun (op :: l) R R2
+
+/-- Two runs, one after the other. -/
+theorem opsRun_append {l l' : List Pole} {R R1 R2 : Nat → Option Noun} (h : OpsRun l R R1) (h' : OpsRun l' R1 R2) :
+    OpsRun (l ++ l') R R2 := by
+  induction h with
+  | nil => exact h'
+  | cons hs _ ih => exact OpsRun.cons hs (ih h')
 
 /-- `Def` after a list of ops: every destination added. -/
 def bodyDef : List Pole → (Nat → Prop) → (Nat → Prop)
@@ -409,6 +417,77 @@ theorem as_body {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
       have hok1' : AOK st1 _ (fun x => Done x ∨ (aliasDst op = some x ∧ Cl x)) :=
         aok_mono (st := st1) hok1 (fun x hx => Or.imp_right (fun h => ⟨h.1, hi.self x (hdst x h.1) h.2⟩) hx)
       exact as_body hpick l st1 _ _ _ out2 st2 R' h2 hok1' (ab_op hpick h1 hi hsrc hdst) hb hr
+
+/-! ### An op with the `%rtl` ops that `+eval-blob` takes with it -/
+
+section
+variable {Map : Type → Type} [HoonMap Map] {σ : Type}
+
+/-- The `%rtl` ops that the loop takes run, each a write of its register. -/
+theorem rtlLoop_run (parts : List Noun) : ∀ (bod : List Pole) (R : Map (Option Noun)) {R2 : Map (Option Noun)}
+    {K : List Pole}, rtlLoop parts R bod = some (R2, K) →
+    ∃ tk, bod = tk ++ K ∧ OpsRun tk (fun x => read x R) (fun x => read x R2)
+  | [], R, R2, K, h => by
+    simp only [rtlLoop_nil, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨[], rfl, OpsRun.nil _⟩
+  | p :: bod, R, R2, K, h => by
+    by_cases hp : p.isRtl = true
+    · cases p <;> simp [Pole.isRtl] at hp
+      rename_i i d
+      simp only [rtlLoop_rtl, Option.bind_eq_some_iff] at h
+      obtain ⟨v, -, h⟩ := h
+      obtain ⟨tk, rfl, hr⟩ := rtlLoop_run parts bod _ h
+      exact ⟨Pole.rtl i d :: tk, rfl, OpsRun.cons ⟨some v, as_store d v R⟩ hr⟩
+    · rw [rtlLoop_stop parts R (by simpa [rtlHead] using hp)] at h
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨[], rfl, OpsRun.nil _⟩
+
+theorem as_upd_upd {α : Type} (f : Nat → α) (k : Nat) (v w : α) : updA (updA f k v) k w = updA f k w := by
+  funext x; by_cases h : x = k
+  · subst h; rw [as_upd_self, as_upd_self]
+  · rw [as_upd_other _ _ h, as_upd_other _ _ h, as_upd_other _ _ h]
+
+/-- The register of a call is its destination, and the call writes any value there. -/
+theorem opsem_partsOf {p : Pole} {x : Bell × Nat} (h : p.partsOf = some x) :
+    aliasDst p = some x.2 ∧ ∀ R R2 : Nat → Option Noun, OpSem p R R2 ↔ ∃ w, R2 = updA R x.2 w := by
+  cases p <;> simp only [Pole.partsOf, Option.some.injEq, reduceCtorEq] at h
+  all_goals (subst h; exact ⟨rfl, fun _ _ => Iff.rfl⟩)
+
+/-- **An op of `+eval-blob` with the ops it takes with it**: an op that goes on, and the parts of its product
+handed to the `%rtl` ops behind it, are a run of the op and of those ops. -/
+theorem as_parts {lib : Lib} {O : Oracle σ} {P : Bell → Option Rets} {gul : Noun} {st st2 : σ} {p : Pole}
+    {R R2 R3 : Map (Option Noun)} {t t2 : Trace} {n : Noun} {rest rest' : List Pole}
+    (hx : execPole lib O gul st p R t = some (Tone.zero n, R2, t2, st2))
+    (hy : takeParts P p R2 rest = some (R3, rest')) :
+    ∃ tk, rest = tk ++ rest' ∧ OpsRun (p :: tk) (fun x => read x R) (fun x => read x R3) := by
+  have hs := as_sem hx
+  have same : some (R2, rest) = some (R3, rest') →
+      ∃ tk, rest = tk ++ rest' ∧ OpsRun (p :: tk) (fun x => read x R) (fun x => read x R3) := by
+    intro e
+    simp only [Option.some.injEq, Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact ⟨[], rfl, OpsRun.cons hs (OpsRun.nil _)⟩
+  rw [takeParts_eq] at hy
+  cases hp : p.partsOf with
+  | none => rw [hp] at hy; exact same hy
+  | some x =>
+    rw [hp] at hy
+    simp only at hy
+    generalize (P x.1).getD Rets.one = sap at hy
+    cases sap with
+    | one => exact same hy
+    | pair a b =>
+      simp only [takeCall, Option.bind_eq_some_iff] at hy
+      obtain ⟨w, -, parts, -, v, -, hy⟩ := hy
+      obtain ⟨tk, e, hr⟩ := rtlLoop_run parts rest _ hy
+      obtain ⟨-, hsem⟩ := opsem_partsOf hp
+      obtain ⟨w0, e0⟩ := (hsem _ _).mp hs
+      refine ⟨tk, e, OpsRun.cons ((hsem _ _).mpr ⟨some v, ?_⟩) hr⟩
+      rw [as_store, e0, as_upd_upd]
+
+end
 
 /-- `aliasBody` of a concatenation walks the first part, then the second. -/
 theorem aliasBody_append (pick : List Nat → Nat) : ∀ (a b : List Pole) (st : ABody),

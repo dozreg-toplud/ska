@@ -1,5 +1,6 @@
 import proofs.Total.TermSoft
 import proofs.Model.Ska.MemberSweep
+import proofs.Total.SweepEnds
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -103,6 +104,20 @@ theorem lazeOK_ned (n : Nat) {ned : NeedOrd} (hn : NormO ned) : LazeOK n (nedL n
 theorem lazeOK_none (n : Nat) : LazeOK n (noneL : Laze LS) := lazeOK_ned n (by simp [NormO])
 
 theorem lazeOK_this (n : Nat) : LazeOK n (thisL : Laze LS) := lazeOK_ned n (by simp [NormO])
+
+theorem retsOrd_ne_none : ∀ r : Rets, retsOrd r ≠ NeedOrd.none
+  | Rets.one => by simp [retsOrd]
+  | Rets.pair _ _ => by simp [retsOrd]
+
+/-- `(rets-ord mine.gen)` is a normal need: it has no `%none`. -/
+theorem normO_retsOrd : ∀ r : Rets, NormO (retsOrd r)
+  | Rets.one => by simp [retsOrd, NormO]
+  | Rets.pair p q => by
+    show ¬(retsOrd p = NeedOrd.none ∧ retsOrd q = NeedOrd.none) ∧ NormO (retsOrd p) ∧ NormO (retsOrd q)
+    exact ⟨fun h => retsOrd_ne_none p h.1, normO_retsOrd p, normO_retsOrd q⟩
+
+/-- The goal `done` of a function that returns in the shape `mi` has the invariant. -/
+theorem lazeOK_done (n : Nat) (mi : Rets) : LazeOK n (doneL mi : Laze LS) := lazeOK_ned n (normO_retsOrd mi)
 
 theorem FromG.mem {G : List (LazeEnt LS)} {e : LazeEnt LS} (h : e ∈ G) : FromG G e := ⟨e, h, rfl, rfl⟩
 
@@ -740,15 +755,16 @@ theorem normO_of_allocO : ∀ n : NeedOrd, AllocO n → NormO n
   | NeedOrd.this, _ => by simp [NormO]
 
 /-- **`+laze-lerf` returns** (`+look-ord` under (LOOK0), `+lay-of` under (N10-AXIS)); its laze has no entry. -/
-theorem lazeLerf_ret {n : Nat} (sofs : LS) {laz : Laze LS} {q r : Nomm} (h : LazeOK n laz) (hq : Axis10 q)
-    (hr : Axis10 r) : ∃ o, lazeLerf sofs laz q r = some o ∧ ∀ l, o = some l → LazeOK n l ∧ l.ents = [] := by
+theorem lazeLerf_ret {n : Nat} (sofs : LS) {laz : Laze LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay}
+    (h : LazeOK n laz) (hq : ∃ a, lay q Lay.p = some a) (hr : ∃ b, lay r Lay.p = some b) :
+    ∃ o, lazeLerf sofs laz q r lay = some o ∧ ∀ l, o = some l → LazeOK n l ∧ l.ents = [] := by
   obtain ⟨w0, e0, n0⟩ := lookOrdO_some (s := (SureO.bunt : SureO LS)) sureOK_bunt
   obtain ⟨w, ew, nw⟩ := lazeWantEnts_some laz.ents w0 h.ent n0
-  obtain ⟨a, ea⟩ := layOf_some q Lay.p hq
-  obtain ⟨b, eb⟩ := layOf_some r Lay.p hr
+  obtain ⟨a, ea⟩ := hq
+  obtain ⟨b, eb⟩ := hr
   obtain ⟨ok, eok⟩ := lazeSoftOk_some sofs (laxOrd w a b) laz.ents h.ent
   have hlo : NormO (laxOrd w a b) := normO_of_allocO _ (laxOrd_alloc _ w a b (Nat.le_refl _))
-  have hE : lazeLerf sofs laz q r = some (if !ok then Option.none else
+  have hE : lazeLerf sofs laz q r lay = some (if !ok then Option.none else
       some ⟨⟨uniOrd laz.sure.ned (laxOrd w a b), laz.sure.lok⟩, []⟩) := by
     unfold lazeLerf lazeWant
     simp only [e0, Option.bind_some, ew, ea, eb, eok, Option.map_some]
@@ -764,14 +780,16 @@ theorem lazeLerf_ret {n : Nat} (sofs : LS) {laz : Laze LS} {q r : Nomm} (h : Laz
 /-! ## The statics -/
 
 /-- What `+run-shape` asks of the tables for a callee: its flag `pure`, its need (normal), a sock that is not
-`%void`. -/
+`%void`, and its entry in the table of shapes (`+callee-rets` of `+lay-of` at a `%6`; without it the crash
+`%rets-missing-callee`). -/
 def BellOK (env : ShapeEnv) (b : Bell) : Prop :=
-  (∃ pu, env.pure b = some pu) ∧ (∃ n, env.need b = some n ∧ NormO n) ∧ b.less ≠ Sock.void
+  (∃ pu, env.pure b = some pu) ∧ (∃ n, env.need b = some n ∧ NormO n) ∧ b.less ≠ Sock.void ∧
+    ∃ r, env.rets b = some r
 
 /-- What `+run-shape` asks of the tables for the bell of a `%mean`: that `+mean-konst` returns on it (`+mean-konst`
 takes the bell alone and runs `+eval-finalized` on it; the clause was "its flag `pure`", and the field `k` of the nomm
 is not read), a sock that is not `%void`, and its need (normal) ONLY when `+mean-konst` gives nothing (no constant, or
-the bell is not pure): with a constant the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4634), and
+the bell is not pure): with a constant the Hoon takes `[%none ~]` and does not call `+callee-need` (line 5361), and
 such a bell may never be compiled. -/
 def MeanOK (env : ShapeEnv) (b : Bell) (_k : Option Noun) : Prop :=
   (∃ kon, meanKonstS env b = some kon) ∧ (meanKonstS env b = some false → ∃ n, env.need b = some n ∧ NormO n) ∧
@@ -799,6 +817,47 @@ def ShOK (env : ShapeEnv) : Nomm → Prop
   | Nomm.n11d _ h q _ => SndS env q ∧ ShOK env h ∧ ShOK env q
   | Nomm.n12 p q => ShOK env p ∧ ShOK env q
   | Nomm.mean p b q _ k => MeanOK env b k ∧ SndS env p ∧ SndS env q ∧ ShOK env p ∧ ShOK env q
+
+/-- **`+lay-of` at `mono` `|` returns** under (S-STATIC): the axis of a `%10` is not 0, and the callee of a
+direct call has its entry in the table of shapes. -/
+theorem layOfR_shape {env : ShapeEnv} : ∀ (nm : Nomm) (sub : Lay), ShOK env nm → ∃ l, layOfR env.rets nm sub = some l
+  | Nomm.cons a b, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape a sub h.1
+    obtain ⟨y, hy⟩ := layOfR_shape b sub h.2
+    exact ⟨Lay.cell x y, by simp only [layOfR, hx, hy, Option.bind_some, Option.map_some]⟩
+  | Nomm.n0 _, _, _ => ⟨_, rfl⟩
+  | Nomm.n1 _, _, _ => ⟨_, rfl⟩
+  | Nomm.n2 _ _ Option.none, _, _ => ⟨_, rfl⟩
+  | Nomm.n2 _ _ (some (_, some _, _)), _, _ => ⟨_, rfl⟩
+  | Nomm.n2 _ _ (some (b, Option.none, a)), _, h => by
+    obtain ⟨r, hr⟩ := (h.1 b Option.none a rfl).2.2.2
+    exact ⟨retsLay r, by simp only [layOfR, hr, Option.map_some]⟩
+  | Nomm.n3 _, _, _ => ⟨_, rfl⟩
+  | Nomm.n4 _, _, _ => ⟨_, rfl⟩
+  | Nomm.n5 _ _, _, _ => ⟨_, rfl⟩
+  | Nomm.n12 _ _, _, _ => ⟨_, rfl⟩
+  | Nomm.n6 _ q r, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape q sub h.2.1
+    obtain ⟨y, hy⟩ := layOfR_shape r sub h.2.2
+    exact ⟨layJoin x y, by simp only [layOfR, hx, hy, Option.bind_some, Option.map_some]⟩
+  | Nomm.n7 p q, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape p sub h.1
+    obtain ⟨y, hy⟩ := layOfR_shape q x h.2
+    exact ⟨y, by simp only [layOfR, hx, Option.bind_some, hy]⟩
+  | Nomm.n10 a v q, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape q sub h.2.2
+    obtain ⟨y, hy⟩ := layOfR_shape v sub h.2.1
+    obtain ⟨z, hz⟩ := layEdit_some a h.1 x y
+    exact ⟨z, by simp only [layOfR, hx, hy, Option.bind_some, hz]⟩
+  | Nomm.n11s _ q _, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape q sub h.2
+    exact ⟨x, by simp only [layOfR, hx]⟩
+  | Nomm.n11d _ _ q _, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape q sub h.2.2
+    exact ⟨x, by simp only [layOfR, hx]⟩
+  | Nomm.mean _ _ q _ _, sub, h => by
+    obtain ⟨x, hx⟩ := layOfR_shape q sub h.2.2.2.2
+    exact ⟨x, by simp only [layOfR, hx]⟩
 
 theorem ShOK.axis {env : ShapeEnv} : ∀ {nm : Nomm}, ShOK env nm → Axis10 nm
   | Nomm.cons _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
@@ -935,9 +994,10 @@ identifier and the way of an entry of the goal. -/
 abbrev SRet (G : List (LazeEnt LS)) (m : SM LS (Laze LS)) (st : RSt LS) : Prop :=
   SR m st (fun l st' => st.idg ≤ st'.idg ∧ LazeOK st'.idg l ∧ ∀ e ∈ l.ents, Old G st.idg e)
 
-/-- The clause of the induction for a sub-nomm: its run returns from every goal with the invariant. -/
-abbrev RunOK (r : GoalS LS → SM LS (Laze LS)) : Prop :=
-  ∀ (g : GoalS LS) (st : RSt LS), LazeOK st.idg (simpleS g) → SRet (simpleS g).ents (r g) st
+/-- The clause of the induction for a sub-nomm: its run returns from every goal with the invariant.  `mi`: the
+shape the function returns its product in (`mine.gen`), which the goal `done` reads (`simpleSM`). -/
+abbrev RunOK (mi : Rets) (r : GoalS LS → SM LS (Laze LS)) : Prop :=
+  ∀ (g : GoalS LS) (st : RSt LS), LazeOK st.idg (simpleSM mi g) → SRet (simpleSM mi g).ents (r g) st
 
 theorem SRet.weaken {G : List (LazeEnt LS)} {m : SM LS (Laze LS)} {st : RSt LS} (h : SRet [] m st) :
     SRet G m st :=
@@ -975,7 +1035,7 @@ the first, `+laze-copy` (a cell under `%next`, the case `%10`). -/
 theorem split_node {env : ShapeEnv} {x y : Nomm} {r1 r2 : GoalS LS → SM LS (Laze LS)} {G : List (LazeEnt LS)}
     {hed tel : Laze LS} {st : RSt LS} (hG : WayFn G) (hGlt : ∀ e ∈ G, e.o < st.idg)
     (okh : LazeOK st.idg hed) (okt : LazeOK st.idg tel) (subh : ∀ e ∈ hed.ents, FromG G e)
-    (subt : ∀ e ∈ tel.ents, FromG G e) (h2 : RunOK r2) (h1 : RunOK r1)
+    (subt : ∀ e ∈ tel.ents, FromG G e) (h2 : RunOK mi r2) (h1 : RunOK mi r1)
     (hx : ∃ b, hinted env.pure x = some b) (hy : ∃ b, hinted env.pure y = some b) :
     SRet G (do
       let hed ← lazePast env hed x
@@ -1009,7 +1069,7 @@ theorem split_node {env : ShapeEnv} {x y : Nomm} {r1 r2 : GoalS LS → SM LS (La
 
 /-- The case `[^ *]` under `[%next laz]`. -/
 theorem consNext_ret {env : ShapeEnv} {p q : Nomm} {rp rq : GoalS LS → SM LS (Laze LS)} {laz : Laze LS}
-    {st : RSt LS} (hl : LazeOK st.idg laz) (hq : RunOK rq) (hp : RunOK rp)
+    {st : RSt LS} (hl : LazeOK st.idg laz) (hq : RunOK mi rq) (hp : RunOK mi rp)
     (hhp : ∃ b, hinted env.pure p = some b) (hhq : ∃ b, hinted env.pure q = some b) :
     SRet laz.ents (consNext env rp rq p q laz) st := by
   obtain ⟨hed, tel, es, okh, okt, subh, subt⟩ := lazeSplit_ret hl
@@ -1022,8 +1082,8 @@ theorem consNext_ret {env : ShapeEnv} {p q : Nomm} {rp rq : GoalS LS → SM LS (
 
 /-- **The branches of a `%6`** under a goal with no entry: every entry of the result is new. -/
 theorem sixBranch_ret {rp rq rr : GoalS LS → SM LS (Laze LS)} {gb : GoalS LS} {st : RSt LS}
-    (hgb : (simpleS gb).ents = []) (hok : LazeOK st.idg (simpleS gb)) (hp : RunOK rp) (hq : RunOK rq)
-    (hr : RunOK rr) : SRet [] (sixBranch rp rq rr gb) st := by
+    (hgb : (simpleSM mi gb).ents = []) (hok : LazeOK st.idg (simpleSM mi gb)) (hp : RunOK mi rp)
+    (hq : RunOK mi rq) (hr : RunOK mi rr) : SRet [] (sixBranch rp rq rr gb) st := by
   unfold sixBranch
   refine SR.bind (hr gb st hok) ?_
   rintro l1 st1 ⟨m1, ok1, old1⟩
@@ -1050,8 +1110,9 @@ theorem sixBranch_ret {rp rq rr : GoalS LS → SM LS (Laze LS)} {gb : GoalS LS} 
 
 /-- **The case `%6` under `[%next laz]`.** -/
 theorem sixShape_ret {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {laz : Laze LS} {st : RSt LS}
-    (hl : LazeOK st.idg laz) (hq10 : Axis10 q) (hr10 : Axis10 r) (hp : RunOK rp) (hq : RunOK rq)
-    (hr : RunOK rr) : SRet [] (sixShape rp rq rr q r laz) st := by
+    {lay : Nomm → Lay → Option Lay}
+    (hl : LazeOK st.idg laz) (hq10 : ∃ a, lay q Lay.p = some a) (hr10 : ∃ b, lay r Lay.p = some b)
+    (hp : RunOK mi rp) (hq : RunOK mi rq) (hr : RunOK mi rr) : SRet [] (sixShape rp rq rr q r laz lay) st := by
   unfold sixShape
   split
   · refine SR.bind (SR.get st) ?_
@@ -1082,7 +1143,7 @@ theorem bound_old {G : List (LazeEnt LS)} {n i : Nat} {lf : Laze LS} (h : LazeOK
 /-- The body of a hint (`+laze-past-if`, the sub-run, a new identifier), then `k`. -/
 theorem hintBody_bind {env : ShapeEnv} {q : Nomm} {r : GoalS LS → SM LS (Laze LS)} {gl : Laze LS} {st : RSt LS}
     {k : Laze LS → Nat → SM LS (Laze LS)} {R : Laze LS → RSt LS → Prop}
-    (hg : LazeOK st.idg gl) (hs : SndS env q) (hr : RunOK r)
+    (hg : LazeOK st.idg gl) (hs : SndS env q) (hr : RunOK mi r)
     (hk : ∀ lf i st3, st.idg ≤ i → st3.idg = i + 1 → LazeOK i lf → (∀ e ∈ lf.ents, Old gl.ents st.idg e) →
       SR (k lf i) st3 R) :
     SR (do let gol ← lazePastIf env gl q; let lf ← r (GoalS.next gol); let i ← idS; k lf i) st R := by
@@ -1125,7 +1186,7 @@ theorem softEnt_bind {α : Type} {ned : NeedOrd} {st : RSt LS} (hne : ned ≠ Ne
 /-- **`+run-shape` returns** under (S-STATIC), from every goal with the invariant, with the invariant: no crash
 site of the arm or of the arms it calls is reached. -/
 theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
-    RunOK (runShape (S := LS) env nm) := by
+    RunOK env.mine (runShape (S := LS) env nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -1137,7 +1198,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
       rw [runShape]
       exact (bin_ret (fun st => hq (GoalS.next noneL) st (lazeOK_none _))
         (fun st => hp (GoalS.next noneL) st (lazeOK_none _)) hs.1.hinted).weaken
-    | done => rw [runShape]; exact consNext_ret (lazeOK_this _) hq hp hs.1.hinted hs.2.hinted
+    | done => rw [runShape]; exact consNext_ret hg hq hp hs.1.hinted hs.2.hinted
     | next laz => rw [runShape]; exact consNext_ret hg hq hp hs.1.hinted hs.2.hinted
   | n0 ax =>
     intro hs goal st hg
@@ -1161,7 +1222,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
         (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.2.1.hinted).weaken
     | some bk =>
       obtain ⟨b, k, a⟩ := bk
-      obtain ⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩ := hs.1 b k a rfl
+      obtain ⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless, -⟩ := hs.1 b k a rfl
       rw [runShape.eq_def]
       dsimp only
       refine SR.bind (SR.lift epu (Q := fun a st' => pu = a ∧ st = st') ⟨rfl, rfl⟩) ?_
@@ -1207,7 +1268,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
                 subst hz'
                 exact Nat.le_of_eq a1
       · rintro ls st3 ⟨m3, okls, oldls⟩
-        refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st2.idg) hg.way
+        refine (copy_new (G := (simpleSM env.mine goal).ents) (n0 := st.idg) (hi := st2.idg) hg.way
           (fun e he => (hg.ent e he).2.2) (by omega) m3 okls okf' oldls (fun e he => ?_)).mono ?_
         · rcases oldf' e he with h | h
           · exact Or.inl (by omega)
@@ -1240,9 +1301,11 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
     have hq := ihq hs.2.1
     have hr := ihr hs.2.2
     cases goal with
-    | next laz => rw [runShape]; exact (sixShape_ret hg hs.2.1.axis hs.2.2.axis hp hq hr).weaken
-    | pick => rw [runShape]; exact (sixBranch_ret rfl (lazeOK_this _) hp hq hr).weaken; nofun
-    | done => rw [runShape]; exact (sixBranch_ret rfl (lazeOK_this _) hp hq hr).weaken; nofun
+    | next laz =>
+      rw [runShape]
+      exact (sixShape_ret hg (layOfR_shape q Lay.p hs.2.1) (layOfR_shape r Lay.p hs.2.2) hp hq hr).weaken
+    | pick => rw [runShape]; exact (sixBranch_ret rfl hg hp hq hr).weaken; nofun
+    | done => rw [runShape]; exact (sixBranch_ret rfl hg hp hq hr).weaken; nofun
   | n7 p q ihp ihq =>
     intro hs goal st hg
     have hp := ihp hs.1
@@ -1287,7 +1350,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
       rintro lf' st2 ⟨m2, okf', oldf'⟩
       refine SR.bind (hh (GoalS.next noneL) st2 (lazeOK_none _)) ?_
       rintro lt st3 ⟨m3, okt, oldt⟩
-      refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st2.idg) hg.way
+      refine (copy_new (G := (simpleSM env.mine goal).ents) (n0 := st.idg) (hi := st2.idg) hg.way
         (fun e he => (hg.ent e he).2.2) (by omega) m3 okt okf' (fun e he => old_nil (oldt e he))
         (fun e he => ?_)).mono ?_
       · rcases oldf' e he with h | h
@@ -1298,7 +1361,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
     · refine hintBody_bind hg hs.1 hq (fun lf i st3 hi e3 okf oldf => ?_)
       refine SR.bind (hh (GoalS.next thisL) st3 (lazeOK_this _)) ?_
       rintro lt st4 ⟨m4, okt, oldt⟩
-      refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st3.idg) hg.way
+      refine (copy_new (G := (simpleSM env.mine goal).ents) (n0 := st.idg) (hi := st3.idg) hg.way
         (fun e he => (hg.ent e he).2.2) (by omega) m4 okt (by rw [e3]; exact (lazeBound_ok okf).1)
         (fun e he => old_nil (oldt e he)) (bound_old okf hi oldf)).mono ?_
       rintro l st' ⟨rfl, hl, ho⟩
@@ -1341,7 +1404,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm), ShOK env nm →
     rintro la st4 ⟨m4, okla, oldla⟩
     refine SR.bind (hp (GoalS.next la) st4 okla) ?_
     rintro lt st5 ⟨m5, okt, oldt⟩
-    refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st3.idg) hg.way
+    refine (copy_new (G := (simpleSM env.mine goal).ents) (n0 := st.idg) (hi := st3.idg) hg.way
       (fun e he => (hg.ent e he).2.2) (by omega) (by omega) okt (by rw [e3]; exact (lazeBound_ok okf).1)
       (fun e he => ?_) (bound_old okf hi oldf)).mono ?_
     · rcases oldt e he with h | ⟨z, hz, a1, a2⟩
@@ -1356,7 +1419,7 @@ invariant of its laze. -/
 theorem runShape_done {env : ShapeEnv} {nm : Nomm} (hs : ShOK env nm) :
     ∃ l st, runShape (S := LS) env nm GoalS.done rsSt0 = some (l, st) ∧ LazeOK st.idg l := by
   obtain ⟨l, st, e, -, ok, -⟩ := runShape_ret env nm hs GoalS.done rsSt0
-    (lazeOK_this _)
+    (lazeOK_done _ env.mine)
   exact ⟨l, st, e, ok⟩
 
 /-! ## The collapses and `member` in a sweep -/
@@ -1370,10 +1433,10 @@ theorem lazeToI1_ok {n : Nat} {laz : Laze LS} (h : LazeOK n laz) : ∃ t, lazeTo
     (h.ent x hx).1.2⟩
 
 /-- **`+laze-collapse` returns**, to its fixed point within the model's fuel. -/
-theorem lazeCollapseT_ret {n : Nat} {laz : Laze LS} (less : Cape) (h : LazeOK n laz) :
+theorem lazeCollapseT_ret {n : Nat} {laz : Laze LS} (less : Lore) (h : LazeOK n laz) :
     ∃ o, lazeCollapseT laz less = some o ∧ AllocB o := by
   obtain ⟨t1, h1, a1⟩ := lazeToI1_ok h
-  obtain ⟨t2, h2, a2⟩ := i12_ok less t1 a1
+  obtain ⟨t2, h2, a2⟩ := i12_ok less.les t1 a1
   obtain ⟨o, ho⟩ := inter2Collapse_ret less t2 a2 (k := fixFuel t2)
     (by unfold fixFuel; rw [hB_eq_wB]; exact Nat.le_refl _)
   refine ⟨laxOut true o, ?_, laxOut_alloc _ _⟩
@@ -1472,15 +1535,22 @@ theorem bakeNeedOrd_ret : ∀ (n : NeedOrd) (k : Sock), NoLaxO n → ∃ r, bake
 /-- **The run of `member` in a sweep returns** (`+run-shape`, `+laze-collapse` or `+laze-may`, `+bake-need-ord`,
 `+sure-of`), under (S-STATIC) at a sock that is not `%void`; its shape has no `%lax`. -/
 theorem sweepRes_ret {senv : ShapeEnv} {nm : Nomm} (must : Bool) {less : Sock} (hl : less ≠ Sock.void)
-    (hs : ShOK senv nm) : ∃ r, sweepRes senv must nm less = some r ∧ NoLaxO r.shape := by
+    (hs : ShOK senv nm) : ∃ r, sweepRes senv must nm less hel fre = some r ∧ NoLaxO r.shape := by
   cases less with
   | void => exact absurd rfl hl
   | mk cape dat =>
     obtain ⟨l, st, erun, ok⟩ := runShape_done hs
-    have hcol : ∃ col, (if must then lazeCollapseT l cape else lazeMay l cape) = some col ∧ AllocB col := by
+    have hcol : ∃ col, (if must then lazeCollapseH l ⟨cape, hel⟩ fre else lazeMayH l cape fre) = some col ∧
+        AllocB col := by
       cases must with
-      | true => exact lazeCollapseT_ret cape ok
-      | false => exact lazeMay_ret cape ok
+      | true =>
+        obtain ⟨o, ho, ao⟩ := lazeCollapseT_ret ⟨cape, hel⟩ ok
+        obtain ⟨m, hm, am⟩ := heldOut_alloc o fre ao
+        exact ⟨m, by simp only [↓reduceIte, lazeCollapseH, ho, Option.bind_some, hm], am⟩
+      | false =>
+        obtain ⟨o, ho, ao⟩ := lazeMay_ret cape ok
+        obtain ⟨m, hm, am⟩ := heldOut_alloc o fre ao
+        exact ⟨m, by simp only [Bool.false_eq_true, ↓reduceIte, lazeMayH, ho, Option.bind_some, hm], am⟩
     obtain ⟨col, ecol, acol⟩ := hcol
     obtain ⟨shape, eshape, nshape⟩ := bakeNeedOrd_ret col (Sock.mk cape dat) (noLaxO_of_allocB col acol)
     obtain ⟨sur, esur⟩ := sureOfS_ret l.sure.ned l.sure.lok cape ok.sure.1 ok.sure.2
@@ -1489,11 +1559,12 @@ theorem sweepRes_ret {senv : ShapeEnv} {nm : Nomm} (must : Bool) {less : Sock} (
     simp only [erun, Option.bind_some, ecol, eshape, esur, Option.map_some]
 
 /-- **`member` in a sweep returns** (the modes `%must` and `%may`): under (S-STATIC), at a bell whose sock is not
-`%void`, with a previous shape that has no `%lax`. -/
+`%void`, with a previous shape that is strictly normal. -/
 theorem memberSweep_ret {senv : ShapeEnv} {b : Bell} {nm : Nomm} (must keep : Bool) (was prev : Option NeedOrd)
-    (topB : NeedOrd) (hb : b.less ≠ Sock.void) (hs : ShOK senv nm) (hprev : ∀ p, prev = some p → NoLaxO p) :
-    ∃ o, memberSweep senv b nm must keep was prev topB = some o := by
-  obtain ⟨r, er, nr⟩ := sweepRes_ret must hb hs
+    (topB : NeedOrd) (hb : b.less ≠ Sock.void) (hs : ShOK senv nm) (hprev : ∀ p, prev = some p → SNormO p) :
+    ∃ o, memberSweep senv b nm hel fre must keep was prev topB = some o := by
+  obtain ⟨r, er, nr⟩ := sweepRes_ret (hel := hel) (fre := fre) must hb hs
+  have sr := sweepRes_norm er
   unfold memberSweep
   cases hbl : b.less with
   | void => exact absurd hbl hb
@@ -1503,8 +1574,10 @@ theorem memberSweep_ret {senv : ShapeEnv} {b : Bell} {nm : Nomm} (must keep : Bo
     cases prev with
     | none => exact ⟨_, rfl⟩
     | some p =>
-      obtain ⟨np, enp⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some r.shape p cape nr (hprev p rfl))
-      exact ⟨_, by simp only [enp, Option.map_some]; rfl⟩
+      obtain ⟨k, ek⟩ := Option.isSome_iff_exists.mp
+        (msgOrdKept_some r.shape p ⟨cape, hel⟩ nr (snormO_noLaxO p (hprev p rfl)))
+      obtain ⟨np, enp, -⟩ := heldOut_snormE k fre (msgOrdKept_norm sr (hprev p rfl) ek)
+      exact ⟨_, by simp only [ek, Option.bind_some, enp, Option.map_some]; rfl⟩
 
 /-! ## (S-STATIC) from its clauses -/
 
@@ -1714,11 +1787,11 @@ theorem shOK_of {env : ShapeEnv} : ∀ (nm : Nomm), CalledS env nm → SndD env.
     ⟨hc.1, sndS_of hp, sndS_of hq, shOK_of p hc.2.1 hp, shOK_of q hc.2.2 hq⟩
 
 /-- **`member` in a sweep returns**, from the statics: (S-CALLED), (SOUND-COD) at depth 3, a bell whose sock is not
-`%void`, a previous shape with no `%lax`. -/
+`%void`, a previous shape that is strictly normal. -/
 theorem memberSweep_ret' {senv : ShapeEnv} {b : Bell} {nm : Nomm} (must keep : Bool) (was prev : Option NeedOrd)
     (topB : NeedOrd) (hb : b.less ≠ Sock.void) (hc : CalledS senv nm) (hd : SndD senv.cod 3 nm)
-    (hprev : ∀ p, prev = some p → NoLaxO p) :
-    ∃ o, memberSweep senv b nm must keep was prev topB = some o :=
+    (hprev : ∀ p, prev = some p → SNormO p) :
+    ∃ o, memberSweep senv b nm hel fre must keep was prev topB = some o :=
   memberSweep_ret must keep was prev topB hb (shOK_of nm hc hd) hprev
 
 end Formalization.SkaModel.Total

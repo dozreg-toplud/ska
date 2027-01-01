@@ -7,7 +7,7 @@ import proofs.Total.OptFuel
 
 `+eval-sane` (`nock-compilation.hoon`) checks a whole function.  Of every block of the map, reached or not
 (`+eval-ends`): its exits go to blocks, with as many arguments as the target has parameters and none from a
-test, and the constant of a `%lti` is a direct atom.  Of the blocks that block `0` reaches (`+eval-flow`): no
+test, the constant of a `%lti` is a direct atom, and a product comes in eight parts at most.  Of the blocks that block `0` reaches (`+eval-flow`): no
 jump leads back in the order of `+eval-topo`, and no register is written twice or is an argument.  `SaneInv n bl`
 is that property as the proofs of the optimizer state such properties: `EndsOK` of every block, and of the blocks
 `Reach bl` (`OptTopo.lean`) a rank that falls along every jump, every block there, distinct parameters,
@@ -51,11 +51,13 @@ instance : HoonMap FunMap where
 section
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- What `+eval-ends` checks of a block, reached or not: the constant of a `%lti` is a direct atom, and every
-exit goes to a block and passes as many arguments as that block has parameters, none if the block ends in a
-test. -/
+/-- What `+eval-ends` checks of a block, reached or not: the constant of a `%lti` is a direct atom, a product
+comes in eight parts at most, which a `%rtl` takes by an index below eight, and every exit goes to a block and
+passes as many arguments as that block has parameters, none if the block ends in a test. -/
 def EndsOK (bl : Map Blob) (b : Blob) : Prop :=
   (∀ n s z o, b.fin = Termin.lti n s z o → n < 2147483648) ∧
+  (∀ v n, b.fin = Termin.dox v n → v.length < 9) ∧
+  (∀ i d, Pole.rtl i d ∈ b.body → i < 8) ∧
   ∀ j ∈ getJmps b.fin, ∃ t, HoonMap.get bl j.there = some t ∧ j.args.length = t.par.length ∧
     ((∃ t', b.fin = Termin.hop t') ∨ j.args = [])
 

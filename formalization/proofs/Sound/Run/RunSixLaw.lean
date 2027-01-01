@@ -16,7 +16,7 @@ goals without a need (`RunLawGA G pre`) and toward the goals with a need that `G
 with what the call hands back (`Post`, `PostN`), from the states that `pre` holds of, and with `G` of the need handed
 back: ONE class of needs, assumed of the goal's need and concluded of the need handed back.  The classes in use are
 given entry by entry (`Ents E`, `EntClass E` of `RunNext.lean`).  In this file, at `mono` `|` it is `LawA (Ents
-NoSoftQ) (EnvIf Ev env.need)`: every well formed state, whatever soft calls are open, and the needs with no entry at a
+NoSoftQ) (EnvIf Ev env.need env.mine)`: every well formed state, whatever soft calls are open, and the needs with no entry at a
 soft label (the law in the class of the round, (PIECE), is `law_sixS` of `RunSixSoft.lean`).  At `mono` `&` it is
 `LawA (Ents E) SoftNone` for every class `E`: the states with no soft call open, where every need is in every class.
 
@@ -30,7 +30,7 @@ soft label (the law in the class of the round, (PIECE), is `law_sixS` of `RunSix
    and `+lax-ord` (`law_layOf`, `law_laxOrd`).
 3. `lerf_mid`, `lerf_then`: the law of `+lerf` (`lerf_law`) in front of the law of the case toward the need
    without entries that `+lerf` hands back.
-4. `sixNextLC_law`: the case toward `[%next laz th]` (Hoon lines 4288 to 4294).  With no entry
+4. `sixNextLC_law`: the case toward `[%next laz th]` (Hoon lines 4892 to 4898).  With no entry
    that asks, it is the one fork (`six_next_simple`).  With one, `+lerf` answers a need without entries
    (`lerf_law`: it never answers `~` toward a need with no entry at a soft label, so the path of `+kerf` is not
    taken), and the case is the one fork toward that need.
@@ -105,10 +105,22 @@ theorem LerfPost.recW {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd
   · exact NoDef.of_ge hok h1
   · exact hO d (mem_lazyRegs.2 (Or.inr ⟨q, hq, hyq⟩))
 
+/-- **`+lay-of` is right about the nomm `nm`**: a product of `nm`, on a subject that fits it, fits the lay that `lay`
+gives `nm` for an unknown subject. -/
+def LayFits (code : Bell → Option Nomm) (lay : Nomm → Lay → Option Lay) (nm : Nomm) (gul : Noun := A 0) : Prop :=
+  ∀ (l : Lay) (s v : Noun) (fuel : Nat) (t : Trace), lay nm Lay.p = some l → Fits (gul := gul) code nm s →
+    nommF libT gul code fuel t s nm = some (Tone.zero v) → fitsLay l v = true
+
+/-- `+lay-of` at `mono` `&` is right about every nomm (`law_layOf`). -/
+theorem layFits_layOf (code : Bell → Option Nomm) (nm : Nomm) : LayFits (gul := gul) code layOf nm :=
+  fun l s v fuel t hl _ h => law_layOf code nm Lay.p l s v fuel t hl (fitsLay_p s) h
+
 /-- The product of `[%6 p q r]` is a product of `q` or of `r`, so it fits the lay of one of them, and it has the
 parts that `+lax-ord` asks for outright. -/
 theorem six_parts {code : Bell → Option Nomm} {laz : Lazy LS} {p q r : Nomm} {lo : NeedOrd} {fuel : Nat}
-    {t : Trace} {subj v : Noun} (hlo : loOf laz q r = some lo)
+    {t : Trace} {subj v : Noun} {lay : Nomm → Lay → Option Lay} (hlo : loOf laz q r lay = some lo)
+    (hlq : LayFits (gul := gul) code lay q) (hlr : LayFits (gul := gul) code lay r)
+    (hF : Fits (gul := gul) code (Nomm.n6 p q r) subj)
     (h : nommF libT gul code fuel t subj (Nomm.n6 p q r) = some (Tone.zero v)) : hasPartsOrd lo v = true := by
   obtain ⟨w, a, b, ha, hb, rfl⟩ := loOf_parts hlo
   refine law_laxOrd w a b v ?_
@@ -123,8 +135,8 @@ theorem six_parts {code : Bell → Option Nomm} {laz : Lazy LS} {p q r : Nomm} {
     | cell _ _ => cases h'
     | atom k =>
       match k, h' with
-      | 0, h' => exact Or.inl (law_layOf code q Lay.p a subj v n t ha (fitsLay_p subj) h')
-      | 1, h' => exact Or.inr (law_layOf code r Lay.p b subj v n t hb (fitsLay_p subj) h')
+      | 0, h' => exact Or.inl (hlq a subj v n t ha hF.six.2.1 h')
+      | 1, h' => exact Or.inr (hlr b subj v n t hb hF.six.2.2 h')
       | _ + 2, h' => cases h'
 
 /-! ## 3. `+lerf` in front of the case -/
@@ -151,8 +163,9 @@ that `+lerf` hands back, from the state after `+lerf`: (RUN) of the case toward 
 before `+lerf`.  The form of the goal's need is the one that the law of `+lerf` gives for the form in which the
 case meets the need of `+lerf`. -/
 theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {laz : Lazy LS} {th : Jmp}
-    {region : List Nat} {s0 s1 s7 : GenSf TM} {lo : NeedOrd} {sur : Sure LS} {nex : NextL LS}
-    (hlo : loOf laz q r = some lo) (L : LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
+    {region : List Nat} {s0 s1 s7 : GenSf TM} {lo : NeedOrd} {sur : Sure LS} {nex : NextL LS} {lay : Nomm → Lay → Option Lay} 
+    (hlo : loOf laz q r lay = some lo) (hlq : LayFits (gul := gul) code lay q) (hlr : LayFits (gul := gul) code lay r)
+    (L : LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
     (hR : RunEqNA ans gul env code (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
     (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1)
@@ -307,7 +320,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     | some tq =>
       cases tq with
       | zero v =>
-        obtain ⟨f', J⟩ := L.run w v f1 rs hW hN hRA hLA (six_parts hlo (nommA_prod hO hn).choose_spec)
+        obtain ⟨f', J⟩ := L.run w v f1 rs hW hN hRA hLA (six_parts hlo hlq hlr hFit (nommA_prod hO hn).choose_spec)
         rw [riders_cons, riders_cons] at J
         exact ⟨f', congrArg RunSpec.blur J⟩
       | _ => exact ⟨whole, rfl⟩
@@ -315,10 +328,10 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
 /-- **`+lerf` on the code, at a goal of the case.**  It answers a need without entries at a new block, with the
 law `LerfPost`. -/
 theorem lerf_at {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {region : List Nat}
-    {ler : Option (NextL LS)} (hl0 : lerf ⟨laz, th⟩ q r s0.g = some (ler, s1.g)) (e1 : s1.soft = s0.soft)
+    {lay : Nomm → Lay → Option Lay} {ler : Option (NextL LS)} (hl0 : lerf ⟨laz, th⟩ q r lay s0.g = some (ler, s1.g)) (e1 : s1.soft = s0.soft)
     (e2 : s1.sofp = s0.sofp) (hns : NoSoftEnt s0 laz) (hok : StOK s0) (hG : GoalN s0 laz th)
     (hpre : StatPre s0 (CGoalL.next laz th) region) :
-    ∃ lo sur, loOf laz q r = some lo ∧ ler = some ⟨ofSure sur, jmp0 s0.g.bo⟩ ∧
+    ∃ lo sur, loOf laz q r lay = some lo ∧ ler = some ⟨ofSure sur, jmp0 s0.g.bo⟩ ∧
       LerfPost (gul := gul) s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩ ∧
       (Total.VwTodo → Total.VwG s0 s1 laz.ents th.there (flattenNeed laz.sure.ned) [] s0.g.bo
         (flattenNeed sur.ned)) := by
@@ -369,14 +382,14 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
     obtain ⟨ler, s1, hl, h2⟩ := bind_some h
     have e1 : s1.soft = sa.soft := (liftS_soft hl).1
     have e2 : s1.sofp = sa.sofp := liftS_sofp hl
-    have hl0 : lerf ⟨laz, th⟩ q r sa.g = some (ler, s1.g) := (liftS_soft hl).2
+    have hl0 : lerf ⟨laz, th⟩ q r layOf sa.g = some (ler, s1.g) := (liftS_soft hl).2
     obtain ⟨lo, sur, hlo, hres, L, hVL⟩ := lerf_at (gul := gul) hl0 e1 e2 hns hok hG hpre
     subst hres
     have h2 : liftS (sixNextSimpleC rp rq rr (ofSure sur) (jmp0 sa.g.bo) region) s1 = some (nex, sb) := h2
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (gul := gul) (region := region) hok L
     obtain ⟨S, P, R, g, hth⟩ := six_next_simple_H (gul := gul) env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 (fun o => by rw [e1]; exact hp0 o) L.ok hG1 hpre1
-    obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
+    obtain ⟨P', R'⟩ := lerf_then (gul := gul) hlo (layFits_layOf code q) (layFits_layOf code r) L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
       (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once)) hVL
     exact ⟨S, P', R', g⟩
   · rw [ite_eq_right hne] at h
@@ -390,25 +403,32 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
 /-- **What the induction over `+run` carries for the nomm `nm` compiled by `run`**: (RUN) toward goals without a need
 and toward the goals with a need that `G` holds of, from the states that `pre` holds of, each with what the call hands
 back (`Post`, `PostN`), with `pre` of the state after, and with `G` of the need handed back (ONE class of needs,
-assumed of the goal and concluded of the need handed back, so that the laws of two calls compose with no premise). -/
+assumed of the goal and concluded of the need handed back, so that the laws of two calls compose with no premise).
+`mine` is the shape of the product at `%done`: `env.mine` at `mono` `|`, `~` at `mono` `&`. -/
 structure LawA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
-    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) : Prop where
-  flat : RunLawGA ans gul G pre run env code nm
+    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm)
+    (mine : Rets := Rets.one) : Prop where
+  flat : RunLawGA ans gul G pre run env code nm mine
   next : RunLawNGA ans gul G pre run env code nm
 
 /-- `LawA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `LawA`). -/
 structure Law (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
-    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop where
-  flat : RunLawG (gul := gul) G pre run env code nm
+    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (gul : Noun := A 0)
+    (mine : Rets := Rets.one) : Prop where
+  flat : RunLawG (gul := gul) G pre run env code nm (mine := mine)
   next : RunLawNG (gul := gul) G pre run env code nm
 
-/-- **The law of `[%1 k]`, `mono` `|`**, with no premise, whatever soft calls are open, in the class of the
-needs with no entry at a soft label. -/
+/-- **The law of `[%1 k]`, `mono` `|`**, whatever soft calls are open, in the class of the needs with no entry at a
+soft label.  `hd` is the law toward `%done` where the function returns its product in parts: it comes from the law
+toward `[%next ..]` and the law of `+done-next`. -/
 theorem law_one (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (k : Noun) : LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) :=
-  ⟨run_one_flat env snd code k (Ents.ofSure NoSoftQ),
+    (k : Noun)
+    (hd : env.mine ≠ Rets.one → RunLawDoneA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
+      (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) env.mine) :
+    LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n1 k)) env code (Nomm.n1 k) env.mine :=
+  ⟨run_one_flat env snd code k (Ents.ofSure NoSoftQ) hd,
     (one_next_S env snd code k).congr (fun _ _ => Ents.noSoft_iff.symm)⟩
 
 /-- **The law of `[%1 k]`, `mono` `&`**, with no premise, in every class of needs given entry by entry. -/
@@ -429,7 +449,7 @@ theorem law_six_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     fun laz th region sa sb nex h hp0 hok hG _ hpre => by
     have h' : liftS (sixNextLC (runLCHR env snd true p) (runLCHR env snd true q)
         (runLCHR env snd true r) q r laz th region) sa = some (nex, sb) := by
-      simpa only [runH, runLCHR, runLCHG, runLCX] using h
+      simpa only [runH, runLCHR, runLCHG, runLCX, hintLay] using h
     exact sixNextLC_law (gul := gul) env code hE _ _ _ p q r hp.flat hq.next hr.next laz th region sa sb nex
       h' hp0 hok hG hpre⟩
 

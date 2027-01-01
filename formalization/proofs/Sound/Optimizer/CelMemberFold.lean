@@ -43,23 +43,23 @@ open Formalization.SkaModel.Glue Formalization.SkaModel.Path
 member, on the view through `unproxy`.  From the walk field `cel` of `PreOptN` by the carries through
 `+collapse-shape` and `+coerce-lazy`. -/
 def CelLazy : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
     EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
-    collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+    collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     CelLocal (renView s3.g.blocks (unproxy s3.g.cond)) nex.th.there
 
 /-- **(CEL) through `+coerce-soft`** (a theorem: `pesCel`, `proofs/Sound/Optimizer/CelPes.lean`): the local form of the cell guard goes from the entry
 block of the member to the entry block of the pessimized shape (the hypotheses of `PesMid`). -/
 def PesCel : Prop :=
-  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
+  ∀ {mine : Rets} (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
     MidN g4 o (flattenNeed ned) (fun _ => []) → StraightPre g4 o →
     (∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo) →
     CelLocal (renView g4.blocks (unproxy g4.cond)) o →
-    coerceSoftM b rin np ned o g4 = some ((nd, first), g5) →
+    coerceSoftM mine b rin np ned o g4 = some ((nd, first), g5) →
     CelLocal (renView g5.blocks (unproxy g5.cond)) first
 
 /-- **Ops with no `%hed` / `%tal` put in front of the entry block keep the local form** (the immediates of the
@@ -116,9 +116,9 @@ theorem celLocal_addOps {g g' : Comp.Gen TM} {o : Nat} {ops : List Pole}
 /-- **(CEL-N) from the walk side and the carry through `+coerce-soft`.** -/
 theorem celMember_of (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hSP : SoftPre)
     (hCL : CelLazy) (hPC : PesCel) : CelMember := by
-  intro env code b nm cape dat r st s3 g3 hes hno hso hh hc hx hbl hres h3 hs
+  intro hel fre env code b nm cape dat r st s3 g3 hes hno hso hh hc hx hbl hres h3 hs
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres'⟩ :=
-    memberRes_ret hso hh hc hx cape dat
+    memberRes_ret hso hh hc hx cape dat hel fre
   have hres0 := hres
   rw [hres'] at hres
   cases hres
@@ -136,7 +136,7 @@ theorem celMember_of (hW : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMi
   have hsub : ∀ x ∈ flattenNeed bak.1, x ∈ flattenNeed nedF := fun x hx' =>
     (bakeNeed_perm hbak).subset (List.mem_append_left _ hx')
   refine ⟨⟨fun x hx' => (M4.given.2.1 x (hsub x hx')).1, celFront_of_local L4⟩, ?_⟩
-  intro g4 p np nd5 first g5 h4 hp hk e5
+  intro g4 np nd5 first g5 h4 e5
   have M5 := bakeMid g3 g4 nex.th.there nedF (Sock.mk cape dat) bak M4 hbak h4
   have sp3 : StraightPre g3 nex.th.there := tailStraight_ofS hso hh hc hx hres0 h3 hs
   have sp4 : StraightPre g4 nex.th.there := sp3.keep (addOps_gkeep h4)

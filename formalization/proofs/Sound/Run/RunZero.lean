@@ -8,7 +8,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) at `[%0 ax]`
 
-Hoon line 4018.  The case emits at most one block (`+bomb`, or `+simple-next` toward a goal without a need); its work
+Hoon line 4599.  The case emits at most one block (`+bomb`, or `+simple-next` toward a goal without a need); its work
 is on the need: the need of the subject is the need of the part at `ax`, put at `ax` (`+from`), and an entry at a soft
 label is named anew with a longer prefix (`+soft-from`).
 
@@ -22,7 +22,8 @@ label is named anew with a longer prefix (`+soft-from`).
 6. The run toward a need: `zero_next_run` (the axis in the subject), `zero_next_crash` (not in it).
 7. The case toward a need: `zeroRun` (the model, `runLCS2_zero`), `zero_next`.
 8. The case toward a goal without a need: `ZSure`, `RunS_via_at`, `RunS_drop_fresh`, `zero_via_run`, `zero_flat`.
-9. The law, both modes: `zero_law`, `law_zero`, `runH_zero`, `law_zero_H`.
+9. The law: `zero_law`; `mono` `&`: `runH_zero`, `law_zero_H`; `mono` `|`: `law_zero` of `RunTwo.lean`, behind the
+law of `+done-next`; `RunLawGA.ofOne` for the shape of the function.
 
 The law holds in EVERY class of needs given entry by entry (`EntClass`), with no premise: an entry at a soft label
 stays in its class under `+soft-from` by the field `relab` of `EntClass`, since the new label names the same call
@@ -1070,7 +1071,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
         · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
           exact ⟨e.o, q, hq, hpo.1.symm⟩) (I.nodes hok.dom.nodes)
       (hok.dom.shape.same eb et I.soft hok.soft.regs (fun r _ hx => by rw [ec]; exact hx)),
-    ⟨?_, ?_, ?_, ?_, ?_, fun o e he hk2 ep body ha =>
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, fun o e he hk2 ep body ha =>
       Nat.lt_of_lt_of_le (hok.soft.epi o e (by rw [← I.soft]; exact he) hk2 ep body ha) I.bo⟩,
     ⟨Nat.lt_of_lt_of_le hok.zero.1 I.bo, by rw [eb]; exact hok.zero.2⟩⟩
   · intro o b hb; rw [eb] at hb
@@ -1090,6 +1091,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
   · intro o e he; rw [I.soft] at he; rw [eb]; exact hok.soft.key o e he
   · intro o e he hk; rw [I.soft] at he; exact Nat.lt_of_lt_of_le (hok.soft.out o e he hk) I.bo
   · intro o e he; rw [I.soft] at he; rw [er]; exact hok.soft.regs o e he
+  · intro o e he; rw [I.soft] at he; rw [er]; exact hok.soft.pros o e he
   · intro o e he; rw [I.soft] at he; rw [er]; exact hok.soft.req o e he
   · intro l p hp
     rw [eb]
@@ -1244,14 +1246,14 @@ theorem zero_next_run {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz1 l
       congr 1; funext m1
       rw [split, split, hE m1]
     · rw [List.filter_cons_of_neg (by simp [hxt]), List.filter_cons_of_neg (by simp [hxt]), split, split, hE m]
-  refine RunS_prepX (s := sa) (s' := sb) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun x => ?_)
+  refine RunS_prepX (s := sa) (s' := sb) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun _ _ => rfl) (fun x => ?_)
     th.there ⟨bt, hbt, hpt⟩ hG.th_soft w (about v th.there laz f ++ riders th.there rs)
     (about subj th.there laz2 f ++ riders th.there rs) (fun x h => by rw [I.soft]; exact h)
     (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · rw [I.unp]; cases HoonMap.get (unpM sa.g) x <;> rfl
   · have he' : HoonMap.get sb.soft x = some e := by rw [I.soft]; exact he
     refine softX_resp_cut (Stable.true _) w.O gul he he' rfl rfl rfl rfl rfl rfl ?_
-      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.pros x e he hk).1) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a' hA _
       rw [takenAt_eq, takenAt_eq]
       have e1 : e.req.reverse.mapM (takeRec (unproxy sb.g.cond) a') =
@@ -1316,7 +1318,7 @@ theorem lazyRegs_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz2 : L
   congr 1
   exact Rel2.flatMap_eq R (fun a b hab => flatten_fromSure hax hab.2.1)
 
-/-- **The model of `$` at `[%0 ax]`, `mono` `|`** (Hoon lines 4018 to 4023): `+bomb` at axis 0, else
+/-- **The model of `$` at `[%0 ax]`, `mono` `|`** (Hoon lines 4599 to 4604): `+bomb` at axis 0, else
 `+simple-next`, and at an axis above 1 `+soft-from` and `+from` of the need. -/
 def zeroRun (ax : Nat) (goal : CGoalL LS) : CMS TM (NextL LS) :=
   if ax = 0 then liftS (bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none))
@@ -1328,13 +1330,32 @@ def zeroRun (ax : Nat) (goal : CGoalL LS) : CMS TM (NextL LS) :=
     | some laz => pure ⟨laz, nex.th⟩
     | Option.none => fun _ => Option.none
 
-theorem runLCS2_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat) :
-    (runLCS2 env snd (Nomm.n0 ax) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
-      fun goal _ => zeroRun ax goal := by
-  funext goal region
+/-- `+simple-next` toward a goal with a need gives the goal back, whatever the shape. -/
+theorem simpleNextM_next (mine : Rets) (laz : Lazy LS) (th : Jmp) (s : GenSf TM) :
+    liftS (simpleNextM mine (CGoalL.next laz th)) s = some (⟨laz, th⟩, s) := by
+  cases mine <;> rfl
+
+/-- `+simple-next` of a function of the shape `mine` is `simpleNextL` except at `%done` of a function that returns
+its product in parts. -/
+theorem simpleNextM_eq {mine : Rets} {goal : CGoalL LS} (h : goal = CGoalL.done → mine = Rets.one) :
+    (simpleNextM mine goal : CM TM (NextL LS)) = simpleNextL goal := by
+  cases mine with
+  | one => rfl
+  | pair p q =>
+    cases goal with
+    | done => cases h rfl
+    | next laz th => rfl
+    | pick z o => rfl
+
+/-- `$` at `[%0 ax]`, `mono` `|`, is `zeroRun` except at `%done` of a function that returns its product in parts
+(there `+simple-next` is `+done-next`). -/
+theorem runLCS2_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat) (goal : CGoalL LS) (region : List Nat)
+    (hm : goal = CGoalL.done → env.mine = Rets.one) :
+    (runLCS2 env snd (Nomm.n0 ax) goal region : CMS TM (NextL LS)) = zeroRun ax goal := by
   cases goal <;> rw [runLCS2] <;> first
     | (intro _ _ h; cases h)
     | (unfold zeroRun
+       rw [simpleNextM_eq hm]
        refine ite_congr rfl (fun _ => rfl) (fun _ => bind_congr (fun nex => ?_))
        refine ite_congr rfl (fun _ => rfl) (fun _ => bind_congr (fun laz => ?_))
        cases fromL ax laz <;> rfl)
@@ -1920,11 +1941,11 @@ theorem RunS_drop_fresh {s : GenSf TM} (hok : StOK s) (t : Nat)
     RunS (gul := gul) w s (jmp0 t) (q :: L) = RunS (gul := gul) w s (jmp0 t) L := by
   obtain ⟨bt, hbt, hpt⟩ := hb
   have hql : HoonMap.get s.sofp q.o = none := by rw [hqo]; exact hok.not_label (by rw [hbt]; rfl)
-  refine RunS_prepX (s := s) (s' := s) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun x => ?_) t
+  refine RunS_prepX (s := s) (s' := s) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun _ _ => rfl) (fun x => ?_) t
     ⟨bt, hbt, hpt⟩ hso w L (q :: L) (fun x h => h) (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · cases HoonMap.get (unpM s.g) x <;> rfl
   · refine softX_resp_cut (Stable.true _) w.O gul he he rfl rfl rfl rfl rfl rfl ?_
-      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.pros x e he hk).1) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a' hA _
       rw [takenAt_eq, takenAt_eq]
       have e1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a') =
@@ -2243,7 +2264,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
                 simp only [finStep, read, hr, KS, ite_eq_right hv0, ite_eq_right hv1, crash, Option.bind_some]
                 rfl
 
-/-! ## 9. The law, both modes -/
+/-! ## 9. The law -/
 
 /-- **The law of `[%0 ax]`** over the model `zeroRun`, in every class of needs given entry by entry, whatever
 the premise on the soft calls. -/
@@ -2252,13 +2273,38 @@ theorem zero_law {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf 
     LawA ans gul (Ents E) pre (fun goal _ => zeroRun ax goal) env code (Nomm.n0 ax) :=
   ⟨zero_flat (fun s sur => Ents.ofSure E s sur) hpre env code ax, zero_next hE hpre env code ax⟩
 
-/-- **The law of `[%0 ax]`, `mono` `|`**, whatever soft calls are open, in every class of needs given entry by
-entry. -/
-theorem law_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n0 ax)) env code (Nomm.n0 ax) := by
-  rw [runLCS2_zero]
-  exact zero_law (gul := gul) hE PreOK.envIf env code ax
+/-! ### The law at the shape of the function -/
+
+/-- `RunEqA` at the shape `~` is `RunEqA` at every shape, except at `%done`: only the return reads the shape. -/
+theorem RunEqA.mine {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {goal : CGoalL LS} {sa sb : GenSf TM}
+    {nex : NextL LS} {mine : Rets} (hm : goal = CGoalL.done → mine = Rets.one)
+    (h : RunEqA ans gul env code nm goal sa sb nex) : RunEqA ans gul env code nm goal sa sb nex mine := by
+  cases goal with
+  | done => rw [hm rfl]; exact h
+  | next laz th => exact h
+  | pick z o => exact h
+
+/-- The conclusion of a flat law at the shape `~` is the one at every shape, except at `%done`. -/
+theorem flat_mine {A B D : Prop} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {goal : CGoalL LS}
+    {sa sb : GenSf TM} {nex : NextL LS} {mine : Rets} (hm : goal = CGoalL.done → mine = Rets.one)
+    (h : A ∧ B ∧ RunEqA ans gul env code nm goal sa sb nex ∧ D) :
+    A ∧ B ∧ RunEqA ans gul env code nm goal sa sb nex mine ∧ D :=
+  ⟨h.1, h.2.1, RunEqA.mine hm h.2.2.1, h.2.2.2⟩
+
+/-- **The law toward the goals without a need at the shape `mine`** from the law at the shape `~` of a run that is
+the same but at `%done` of a function that returns its product in parts, and the law there. -/
+theorem RunLawGA.ofOne {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
+    {run run0 : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    {mine : Rets} (h0 : RunLawGA ans gul G pre run0 env code nm)
+    (he : ∀ goal region, (goal = CGoalL.done → mine = Rets.one) → run goal region = run0 goal region)
+    (hd : mine ≠ Rets.one → RunLawDoneA ans gul G pre run env code nm mine) :
+    RunLawGA ans gul G pre run env code nm mine := by
+  intro goal region sa sb nex hr hflat hps hok hG hst
+  by_cases hm : goal = CGoalL.done → mine = Rets.one
+  · rw [he goal region hm] at hr
+    exact flat_mine hm (h0 goal region sa sb nex hr hflat hps hok hG hst)
+  · obtain ⟨rfl, hm'⟩ := Classical.not_imp.1 hm
+    exact hd hm' region sa sb nex hr hps hok hst
 
 theorem cms_bind_congr {α β : Type} (m : CMS TM α) (f g : α → CMS TM β) (s : GenSf TM)
     (h : ∀ a s', m s = some (a, s') → f a s' = g a s') : (m >>= f) s = (m >>= g) s := by

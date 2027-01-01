@@ -197,7 +197,7 @@ theorem ok_softEnd : Ok.ok P (@Comp.softEnd Map _) := fun l _ => Keeps.of_g fun 
 
 /-- `+soft-new`: the entry has the bell it was handed. -/
 theorem ok_softNew : Ok.ok P (@Comp.softNew Map _) :=
-  fun o _ kin _ b hb rin _ ned _ sur _ pro _ out _ aux _ key _ => ⟨fun s a s' e hi => by
+  fun o _ kin _ b hb rin _ ned _ sur _ pros _ ret _ out _ aux _ key _ => ⟨fun s a s' e hi => by
     cases e; exact ⟨⟨hi.1, hi.2.put hb⟩, trivial⟩⟩
 
 theorem ok_softHead : Ok.ok P (@Comp.softHead Map _) := fun o _ => Keeps.of_g fun s a s' e => by

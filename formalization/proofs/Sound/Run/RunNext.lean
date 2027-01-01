@@ -360,13 +360,13 @@ theorem GoalN.ownP {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS
   OwnP.ofAllN hok hA G.own (G.th_lt hok) hnew hlax hent
 
 /-- **The clause `req_old` of `PostN`**: from the state `sa` to `sb`, every old soft call that is open in `sb` was
-open in `sa` with the same bell, need, kind, head, `aux` and `out` (the two last, for `RecFr` and `EJ` of (EPI-DOM)),
+open in `sa` with the same bell, need, kind, head, `aux`, shape of the product and `out` (`aux` and `out` for `RecFr` and `EJ` of (EPI-DOM)),
 and every recorded request of it in `sb` is a recorded request of it in `sa`, or names only registers that are new
 (`re-gen` of `sa` or above) or registers of `R`.  In `PostN`, `R` are the registers of the goal's need: a rider, whose
 registers are old and apart from the goal's, keeps (PIECE) under the run. -/
 def ReqOld (sa sb : GenSf TM) (R : List Nat) : Prop :=
   ∀ o, o < sa.g.bo → ∀ c', HoonMap.get sb.soft o = some c' → ∃ c, HoonMap.get sa.soft o = some c ∧
-    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧ c'.head = c.head ∧ c'.aux = c.aux ∧ c'.out = c.out ∧
+    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧ c'.head = c.head ∧ (c'.aux, c'.ret) = (c.aux, c.ret) ∧ c'.out = c.out ∧
     ∀ x ∈ c'.req, x ∈ c.req ∨ ∀ r ∈ flattenNeed x.2.1, sa.g.re ≤ r ∨ r ∈ R
 
 /-- No old soft call changes. -/
@@ -380,8 +380,8 @@ theorem RecK.of_reqOld {sa sb : GenSf TM} {R : List Nat} (hs : SoftTop sa)
     (hk : ∀ o, HoonMap.get sa.soft o = none → HoonMap.get sb.soft o = none) (h : ReqOld sa sb R) : RecK sa sb := by
   intro o c' hc'
   rcases Nat.lt_or_ge o sa.g.bo with ho | ho
-  · obtain ⟨c, hc, hb, hn, hkk, _⟩ := h o ho c' hc'
-    exact ⟨c, hc, hb, hn, hkk⟩
+  · obtain ⟨c, hc, hb, hn, hkk, _, har, _⟩ := h o ho c' hc'
+    exact ⟨c, hc, hb, hn, Prod.ext hkk (show c'.ret = c.ret from congrArg Prod.snd har)⟩
   · rw [hk o (hs o ho)] at hc'; cases hc'
 
 theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa sm R1) (h2 : ReqOld sm sb R2)
@@ -626,7 +626,7 @@ theorem PostN.toH {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List N
 theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : RecFr sa.g.bo sa sb :=
   fun x c' hx hc' => by
     obtain ⟨c, hc, _, _, hk, _, ha, _, _⟩ := h x hx c' hc'
-    exact ⟨c, hc, hk, ha⟩
+    exact ⟨c, hc, hk, congrArg Prod.fst ha⟩
 
 /-- The frame of the records of a call toward a need. -/
 theorem PostN0.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS} {W : Prop}
@@ -700,7 +700,7 @@ def RunEqN (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (laz : Lazy
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
     LabApart sa laz (ridersE rs ++ w.frames) →
-    OracleAt (gul := gul) w.O code env.need fuel 0 → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleAt (gul := gul) w.O code env.need fuel 0 → OracleRetsAt w.O gul env.rets → Fits (gul := gul) code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT gul code fuel w.trace subj nm).isSome = true →
     ∃ f', (eqRUNS (gul := gul) w code fuel sa sb nm (CGoalL.next laz th) nex subj f f' rs).blur.holds
 
@@ -729,7 +729,7 @@ theorem NoSoftEnt.of_none {s : GenSf TM} (hok : StOK s) (h : SoftNone s) (laz : 
     rw [h p.o] at this; cases this
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal with a need in the class `G`, from every
-well-formed state and goal that meets `pre` (`(EnvIf Ev env.need)` at `mono` `|`, `SoftNone` at `mono` `&`): the final state
+well-formed state and goal that meets `pre` (`(EnvIf Ev env.need env.mine)` at `mono` `|`, `SoftNone` at `mono` `&`): the final state
 meets `pre`, `PostN` and `RunEqNA`, and the need handed back is in the class `G` again. -/
 def RunLawNGA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop) (run : CGoalL LS → List Nat → CMS TM (NextL LS))
     (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
@@ -751,7 +751,7 @@ def RunLawNG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop) (run 
 /-- The same toward the goals whose need has no entry at a soft label. -/
 def RunLawN0A (ans : CallAns) (gul : Noun) (Ev : Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (nm : Nomm) : Prop :=
-  RunLawNGA ans gul NoSoftEnt (EnvIf Ev env.need) (runLCS2 env snd nm) env code nm
+  RunLawNGA ans gul NoSoftEnt (EnvIf Ev env.need env.mine) (runLCS2 env snd nm) env code nm
 
 /-- The law toward the goals with a need, for an equivalent class. -/
 theorem RunLawNGA.congr {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}

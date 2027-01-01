@@ -26,6 +26,7 @@ open Lazy
 
 variable {σ : Type}
 variable {ans : CallAns}
+variable {mine : Formalization.SkaModel.Rets}
 variable {gul : Noun}
 
 /-! ## 1. One request at a soft label -/
@@ -100,7 +101,7 @@ theorem softRecord_step {s s1 : GenSf TM} (hok : StOK s) {q : Req} {p : SoftPart
   have hB1 : ∀ b ∈ B, HoonMap.get s1.sofp b.o = HoonMap.get s.sofp b.o := by
     intro b hb
     rw [hsofp, ite_eq_right (hB b hb)]
-  refine runSoft_prepB hStable (fun y => y < s.g.bo) (fun _ => []) ?_ ?_ ?_ ?_ st m _ tr t ht hta
+  refine runSoft_prepB hStable (fun y => y < s.g.bo) (fun _ => []) (fun _ _ _ => rfl) ?_ ?_ ?_ ?_ st m _ tr t ht hta
     (Agree.put_right (Agree.refl _ _) _ _ (Nat.le_refl _)) (read_put _ _ _)
   · intro y _
     have := hwk.unpM hok1 y
@@ -268,9 +269,9 @@ theorem recordLaw_of (w : World σ) {s : GenSf TM} {t : Jmp} {rq : List Req} (ho
 /-- **(SOFT-EMIT), open => closed, without `RecordLaw`**: `soft_done` from the invariant, `RecPre`, `CallOK`
 at every hybrid state. -/
 theorem soft_done_rec {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
-    (hok : StOK s) (hpre : RecPre s t (rq ++ w.frames)) (hH : DoneOK need w s t rq)
-    (hCl : Closes w s rq = true) (hB : OracleTrace w.O) :
-    ∀ r, RunS (gul := gul) w s t rq = some r → ∃ r', Run (gul := gul) w s t rq = some r' ∧ blur (some r) = blur (some r') :=
+    (hok : StOK s) (hpre : RecPre s t (rq ++ w.frames)) (hH : DoneOK mine need w s t rq)
+    (hCl : Closes w s rq (mine := mine) = true) (hB : OracleTrace w.O) :
+    ∀ r, RunS (gul := gul) w s t rq = some r → ∃ r', Run (gul := gul) (mine := mine) w s t rq = some r' ∧ blur (some r) = blur (some r') :=
   soft_done (gul := gul) w s t rq (recordLaw_of w hok hpre) hH hCl hB
 
 end Formalization.SkaModel.RunSpec

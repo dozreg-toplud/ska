@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # (T-RANK), (S-CLASS), (T-SCC-CODE) are theorems
 
-The graph that `+scc-of` walks is `calls.long-ska` (Hoon 3352 to 3375): `Calls code a c` says that `c` is in the
+The graph that `+scc-of` walks is `calls.long-ska` (Hoon 3572 to 3595): `Calls code a c` says that `c` is in the
 set `calls` of the entry of `a`.  `CReach` is its reflexive and transitive closure.  `SccIs code scc` says what
 `+scc-of` computes (`scoMiss_spec`, `proofs/Sound/Analysis/TarjanSccOfSem.lean`): the SCC of a bell is the list of the bells
 it reaches that reach it, and two bells that reach each other have one list.
@@ -167,7 +167,7 @@ theorem inlinedM_retC {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : 
 /-- The clauses `InlOK` of the table read off the scan, from `SccIs`, `InvB` and (CALLS-COVER). -/
 theorem inlOK_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
-    InlOK (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) where
+    InlOK (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) where
   cls := fun b k hk => sccIs_cls hs b k hk
   self := by
     intro b m hb hin
@@ -181,10 +181,10 @@ theorem inlOK_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCove
 /-- The clause `downU` of (T-RANK) on the table read off the scan. -/
 theorem downU_scan {L : LongB M} (hcov : CallsCover L.code) {scc : Bell → List Bell} (hs : SccIs L.code scc)
     (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
-    ∀ b k, k ∈ asksU (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) b → rkOf L.code k < rkOf L.code b := by
+    ∀ b k, k ∈ asksU (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) b → rkOf L.code k < rkOf L.code b := by
   intro b k hk
   unfold asksU at hk
-  cases hc : (scanTab L fl cole).code b with
+  cases hc : (scanTab L fl cole held).code b with
   | none => rw [hc] at hk; cases hk
   | some nm =>
     rw [hc] at hk
@@ -199,8 +199,8 @@ theorem downU_scan {L : LongB M} (hcov : CallsCover L.code) {scc : Bell → List
 `+inlined`, from `InvB`, (CALLS-COVER) and `SccIs`. -/
 theorem askRank_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
-    AskRank (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
-      (sccOrd (scanTab L fl cole) scc) (rkOf L.code) where
+    AskRank (withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code))
+      (sccOrd (scanTab L fl cole held) scc) (rkOf L.code) where
   self := fun b => sccIs_self hs b
   downU := downU_scan hcov hs fl cole
   down := by
@@ -208,7 +208,7 @@ theorem askRank_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCo
     unfold asksOf at hk
     obtain ⟨m, hm, hk⟩ := List.mem_flatMap.mp hk
     have hmb : m ∈ scc b := (sccOrd_mem _ scc b m).mp hm
-    cases hin : (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)).inl m with
+    cases hin : (withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code)).inl m with
     | none => rw [hin] at hk; cases hk
     | some nm =>
       rw [hin] at hk
@@ -216,12 +216,12 @@ theorem askRank_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCo
       have hns : k ∉ scc b := by
         simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hk2
         exact hk2.2
-      have hin' : inlinedM (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code m + 1) m = some nm := hin
-      have hcm : ∃ m', (scanTab L fl cole).code m = some m' := by
-        cases hc : (scanTab L fl cole).code m with
+      have hin' : inlinedM (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code m + 1) m = some nm := hin
+      have hcm : ∃ m', (scanTab L fl cole held).code m = some m' := by
+        cases hc : (scanTab L fl cole held).code m with
         | none => simp [inlinedM, hc] at hin'
         | some m' => exact ⟨m', rfl⟩
-      obtain ⟨r, hr, -, hrc⟩ := inlinedM_retC (T := scanTab L fl cole) (S := sccOrd (scanTab L fl cole) scc)
+      obtain ⟨r, hr, -, hrc⟩ := inlinedM_retC (T := scanTab L fl cole held) (S := sccOrd (scanTab L fl cole held) scc)
         (rk := rkOf L.code) (C := fun a c => CReach L.code a c) (scan_a10 hI) (fun b => sccIs_self hs b)
         (downU_scan hcov hs fl cole) (inlOK_scan hI hcov hs fl cole)
         (fun a m' c ha hc => CReach.one (calls_of_callB hcov ha hc))

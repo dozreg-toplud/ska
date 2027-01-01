@@ -484,6 +484,36 @@ theorem fr_copyLazyLS : Hk.ok1 G (@Comp.copyLazyLS S _ Map _) := by hk_def Comp.
 
 theorem fr_copyLS : Hk.ok1 G (@Comp.copyLS S _ Map _) := by hk_def Comp.copyLS
 
+/-! ## Products in parts (`proofs/Model/Ska/CompRets.lean`) -/
+
+theorem fr_retsNeed : Hk.ok1 G (@Comp.retsNeed Map) := by hk_rec Comp.retsNeed
+
+theorem fr_regsN : Hk.ok1 G (@Comp.regsN Map) := by hk_rec Comp.regsN
+
+theorem fr_retsRegs : Hk.ok1 G (@Comp.retsRegs Map) := by hk_def Comp.retsRegs
+
+/-- The ops of `rtls` are `%rtl`. -/
+theorem fr_rtlsFrom (i : Nat) (l : List Nat) : Hk.ok1 G (Comp.rtlsFrom i l) := by
+  induction l generalizing i with
+  | nil => intro x hx; cases hx
+  | cons r rs ih =>
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | h
+    · exact rfl
+    · exact ih _ x h
+
+theorem fr_rtls (l : List Nat) : Hk.ok1 G (Comp.rtls l) := fr_rtlsFrom 1 l
+
+theorem fr_doneNext : Hk.ok1 G (@Comp.doneNext S _ Map _) := by hk_def Comp.doneNext
+
+theorem fr_simpleNextM : Hk.ok1 G (@Comp.simpleNextM S _ Map _) := by hk_def Comp.simpleNextM
+
+theorem fr_lest : Hk.ok1 G (@Comp.lest Map) := by hk_def Comp.lest
+
+theorem fr_wholeOf : Hk.ok1 G (@Comp.wholeOf Map) := by hk_rec Comp.wholeOf
+
+theorem fr_conv : Hk.ok1 G (@Comp.conv Map) := by hk_rec Comp.conv
+
 theorem fr_keyBlockS : Hk.ok1 G (@Comp.keyBlockS S _ Map _) := by hk_def Comp.keyBlockS
 
 theorem fr_crashNeed : Hk.ok1 G (@Comp.crashNeed Map _) := by hk_def Comp.crashNeed
@@ -660,6 +690,22 @@ theorem fr_splitEntS : Hk.ok1 G (@Comp.splitEntS S _ Map _) := by hk_def Comp.sp
 theorem fr_splitLoopS : Hk.ok1 G (@Comp.splitLoopS S _ Map _) := by hk_def Comp.splitLoopS
 
 theorem fr_splitLS : Hk.ok1 G (@Comp.splitLS S _ Map _) := by hk_def Comp.splitLS
+
+theorem fr_spread : Hk.ok1 G (@Comp.spread S _ Map _) := by hk_rec Comp.spread
+
+theorem fr_spreadS : Hk.ok1 G (@Comp.spreadS S _ Map _) := by hk_rec Comp.spreadS
+
+/-- The walk of the text; the call op is the argument at a register, the ops behind it are `rtls`. -/
+theorem fr_recvBlock : Hk.ok1 G (@Comp.recvBlock S _ Map _) := by
+  intro mine _ ret _ op hop goal _
+  unfold Comp.recvBlock
+  hk_run
+
+/-- The walk of the text; the call op is the argument at a register, the ops behind it are `rtls`. -/
+theorem fr_recvBlockS : Hk.ok1 G (@Comp.recvBlockS S _ Map _) := by
+  intro mine _ ret _ op hop goal _
+  unfold Comp.recvBlockS
+  hk_run
 
 theorem fr_callLS : Hk.ok1 G (@Comp.callLS S _ Map _) := by hk_def Comp.callLS
 

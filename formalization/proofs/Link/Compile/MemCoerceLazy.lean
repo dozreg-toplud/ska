@@ -28,7 +28,7 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-theorem clFol_eq : clFol = Gen.CoerceLazy.formula37 := by unfold clFol fastBody doorArm memBat; kernel_rfl
+theorem clFol_eq : clFol = Gen.CoerceLazy.formula40 := by unfold clFol fastBody doorArm memBat; kernel_rfl
 
 set_option maxRecDepth 100000 in
 theorem cl_fits (g : GenSf (TreapMap mugF)) (cN sofs scN lsN jhN mlN bN : Noun) (hrun : g.g.drop = false) :
@@ -40,11 +40,11 @@ theorem cl_fits (g : GenSf (TreapMap mugF)) (cN sofs scN lsN jhN mlN bN : Noun) 
 
 /-- **(T3): `+coerce-lazy` at the door of `member`**, from the committed link of the arm. -/
 theorem coerceLazyText_drv (scN lsN : Noun) : CoerceLazyText scN lsN := by
-  intro b mN ned less o laz g cN hd r hr gul tr
+  intro b mN ned less o laz g cN mi hd r hr gul tr
   rw [clFol_eq]
   unfold memDoorK
   exact Gen.CoerceLazy.«s6/comp/$/coerce-lazy».link rpLib g
-    (cl_fits g cN (A 0) scN lsN (A 0) (mapN mN) b.toNoun hd) ned o laz less hd
+    (cl_fits g cN (C (A 0) mi.toNoun) scN lsN (A 0) (mapN mN) b.toNoun hd) ned o laz less hd
     (pay_layer2 scN lsN (A 0) (mapN mN) b.toNoun) (pay_layer1 scN lsN (A 0) (mapN mN) b.toNoun) r hr gul tr
 
 end Formalization.Link

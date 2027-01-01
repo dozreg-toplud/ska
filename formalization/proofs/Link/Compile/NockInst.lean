@@ -47,7 +47,7 @@ theorem ccLink_drv (lib : Lib) :
   exact «s6/comp/$/callee-compiled».link lib g c hD sc m cT callsN outC lsN jhN b hrun hl2 hcalls hout hls hjh
     R hR0 hRt P hso hin
 
-/-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 3555 to 3557): `INHit` is a theorem. -/
+/-- **`+compile-scc-in` at a class wholly in `nary.cache`** (Hoon 4116 to 4118): `INHit` is a theorem. -/
 theorem inHit_drv (lib : Lib) {outC : Noun} (hD : fits store compile_scc_in_hit_context outC)
     (hl2 : slot? 65535 outC = some layer2) (lsN jhN : Noun) :
     INHit lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC := by
@@ -67,20 +67,20 @@ theorem closingX_drv {R : Type} {lib : Lib} {L : LongB FinMap} {j : JX FinMap R}
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
     (hfm : func ∈ tapKeys scc)
-    (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log))
+    (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheX sccFuelX L j scc c) n = some (cm, log))
     (hkey : Treap.get c.sccs func = some scc)
-    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c) {J : KX c.sccs → Prop} (hJ : J ⟨c, rfl⟩)
+    {Q : CacheX → CacheX → Prop} (hQ : ∀ c, Q c c) {J : KX (kcX L j scc c) → Prop} (hJ : J ⟨c, rfl⟩)
     {callsN outC lsN jhN : Noun}
     (hDso : fits store scc_of_hit_context outC) (hDin : fits store compile_scc_in_hit_context outC)
     (hl2o : slot? 65535 outC = some layer2)
     (HBody : ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
-        (cacheOf c) U func → CacheLe [] (cacheOf c) U →
-      BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func J (NSccX Q lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC c.sccs)
+        (cacheX sccFuelX L j scc c) U func → CacheLe [] (cacheX sccFuelX L j scc c) U →
+      BodyLink (coX (kcX L j scc c)) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheX sccFuelX L j scc c) U
+        func J (NSccX Q lib (store.env «s6/compile-scc-in/$».row.f) lsN jhN outC (kcX L j scc c))
         (NLeafX Q lib (store.env «s6/comp/$/callee-compiled/$».row.f) (fits store callee_compiled_context) callsN outC lsN jhN
-          c.sccs)) :
+          (kcX L j scc c))) :
     ∃ (c' : CacheX) (m : FinMap Bell (Straight TM)), c'.sccs = c.sccs ∧ SccMapOf m scc c'.nary ∧
-      Reads (cacheOf c') cm ∧ Q c c' ∧
+      Reads (coR (cacheX sccFuelX L j scc c).rets c') cm ∧ Q c c' ∧
       ∀ (gul : Noun) (tr : Trace),
         minkR lib gul tr (C (store.env «s6/compile-scc-in/$».row.f)
           (C (C (FinMap.setNoun scc) (C lsN (C jhN (Frame.cacheNoun c)))) outC)) (store.env «s6/compile-scc-in/$».row.f) =

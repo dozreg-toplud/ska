@@ -68,7 +68,7 @@ theorem allF_dn : ∀ (f : List (I2 × I2)) (D : Nat), allF NormO f → I2.depth
 end
 
 /-- The `+roll` of a round keeps `DN d` and is above its start. -/
-theorem rollMsg_ok (less : Cape) (d : Nat) : ∀ (kids : List (I2 × I2)) (acc : NeedOrd), DN d acc →
+theorem rollMsg_ok (less : Lore) (d : Nat) : ∀ (kids : List (I2 × I2)) (acc : NeedOrd), DN d acc →
     allF (DN d) kids → DN d (rollMsg less kids acc) ∧ Up d acc (rollMsg less kids acc)
   | [], acc, ha, _ => ⟨ha, Up.refl _ _⟩
   | (y, n) :: r, acc, ha, hk => by
@@ -83,7 +83,7 @@ theorem rollMsg_ok (less : Cape) (d : Nat) : ∀ (kids : List (I2 × I2)) (acc :
 
 mutual
 /-- **A round keeps `DN d`, the size and the skeleton, and raises the potential unless it gives the tree back.** -/
-theorem fixRound_ok (less : Cape) (d : Nat) : ∀ (t : I2) (p : NeedOrd), DN d p → allI (DN d) t →
+theorem fixRound_ok (less : Lore) (d : Nat) : ∀ (t : I2) (p : NeedOrd), DN d p → allI (DN d) t →
     allI (DN d) (fixRound less t p) ∧ I2.size (fixRound less t p) = I2.size t ∧
     skel (fixRound less t p) = skel t ∧ potI d t ≤ potI d (fixRound less t p) ∧
     (potI d (fixRound less t p) ≤ potI d t → fixRound less t p = t)
@@ -98,7 +98,7 @@ theorem fixRound_ok (less : Cape) (d : Nat) : ∀ (t : I2) (p : NeedOrd), DN d p
     rw [fixRound, allI, I2.size, I2.size, k3, potI, potI, skel, skel, k4]
     refine ⟨⟨hr.1, k1⟩, rfl, rfl, by omega, fun hle => ?_⟩
     rw [hu.2 (by omega), k6 (by omega)]
-theorem fixKids_ok (less : Cape) (d : Nat) : ∀ (f : List (I2 × I2)) (p : NeedOrd), DN d p → allF (DN d) f →
+theorem fixKids_ok (less : Lore) (d : Nat) : ∀ (f : List (I2 × I2)) (p : NeedOrd), DN d p → allF (DN d) f →
     allF (DN d) (fixKids less f p) ∧ I2.sizeF (fixKids less f p) = I2.sizeF f ∧
     skelF (fixKids less f p) = skelF f ∧ potF d f ≤ potF d (fixKids less f p) ∧
     (potF d (fixKids less f p) ≤ potF d f → fixKids less f p = f)
@@ -133,7 +133,7 @@ end
 
 /-- **`fixLoop` returns** on a tree of `DN d` shapes once the fuel is past the room left under the bound of the
 potential; the tree handed back has the skeleton of the first. -/
-theorem fixLoop_ret (less : Cape) (d : Nat) : ∀ (k : Nat) (t : I2), allI (DN d) t →
+theorem fixLoop_ret (less : Lore) (d : Nat) : ∀ (k : Nat) (t : I2), allI (DN d) t →
     I2.size t * hB d < potI d t + k → ∃ fx, fixLoop less k t = some fx ∧ skel fx = skel t
   | 0, t, h, hb => by
     have := pot_bound d t h
@@ -152,18 +152,18 @@ theorem fixLoop_ret (less : Cape) (d : Nat) : ∀ (k : Nat) (t : I2), allI (DN d
       exact ⟨fx, hf, hk.trans hs⟩
 
 /-- **The fuel of the loop**: on a tree whose shapes are in normal form, every fuel above `size * hB depth`. -/
-theorem fixLoop_fuel (less : Cape) (t : I2) (h : allI NormO t) {k : Nat}
+theorem fixLoop_fuel (less : Lore) (t : I2) (h : allI NormO t) {k : Nat}
     (hk : I2.size t * hB (I2.depth t) + 1 ≤ k) : ∃ fx, fixLoop less k t = some fx ∧ skel fx = skel t :=
   fixLoop_ret less (I2.depth t) k t (all_dn t _ h (Nat.le_refl _)) (by omega)
 
 mutual
 /-- **`+inter2-orig` returns on two trees of one skeleton.** -/
-theorem orig_some (less : Cape) : ∀ (t f : I2), skel t = skel f → ∃ o, orig less t f = some o
+theorem orig_some (less : Lore) : ∀ (t f : I2), skel t = skel f → ∃ o, orig less t f = some o
   | I2.mk s fk, I2.mk fs ffk, h => by
     rw [skel, skel] at h
     rw [orig]
     exact origLoop_some less fs fk ffk s (by injection h)
-theorem origLoop_some (less : Cape) (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc : NeedOrd),
+theorem origLoop_some (less : Lore) (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I2)) (acc : NeedOrd),
     skelF fk = skelF ffk → ∃ o, origLoop less fs fk ffk acc = some o
   | [], _, acc, _ => ⟨acc, by rw [origLoop]⟩
   | (_, _) :: _, [], _, h => by rw [skelF, skelF] at h; cases h
@@ -177,7 +177,7 @@ theorem origLoop_some (less : Cape) (fs : NeedOrd) : ∀ (fk ffk : List (I2 × I
 end
 
 /-- **`+inter2-collapse` returns** on a tree of shapes in normal form, at every fuel above the bound. -/
-theorem inter2Collapse_ret (less : Cape) (t : I2) (h : allI NormO t) {k : Nat}
+theorem inter2Collapse_ret (less : Lore) (t : I2) (h : allI NormO t) {k : Nat}
     (hk : I2.size t * hB (I2.depth t) + 1 ≤ k) : ∃ o, inter2Collapse k t less = some o := by
   obtain ⟨fx, hf, hs⟩ := fixLoop_fuel less t h hk
   obtain ⟨o, ho⟩ := orig_some less t fx hs.symm

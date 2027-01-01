@@ -3,7 +3,7 @@ import proofs.Link.Analysis.SkaJointConv
 /-!
 # `+ska-callgraph` against `Ana.skaCallgraph`
 
-The gate `+ska-callgraph` (arm `341` of `ana`, `ska_cg.arm`, battery
+The gate `+ska-callgraph` (arm `682` of `ana`, `ska_cg.arm`, battery
 `ska_cg.battery`) on the sample `[[bus fol] memo-final reg]` with the context
 `ana`.  Its battery is split by the kernel (`cg_battery_eq`):
 `[8 [1 st-bunt] [7 [10 [1534 [0 59]] [0 1]] [8 [1 K_bat] [8 cgA cgT]]]]`,

@@ -88,17 +88,6 @@ theorem OracleBwd.weaken {lib : Lib} {Inv Inv' : σ → Prop} {ν : σ → Needs
   ⟨fun st b m vals ti gul ton st' hst => h.call st b m vals ti gul ton st' (hI _ hst),
    fun st u f gul ton st' hst => h.nok st u f gul ton st' (hI _ hst)⟩
 
-/-- The invariant of the interpreter's oracle after a poke from the state
-`st1`: the compiler's own, and the needs of `st1`. -/
-theorem OracleSteps.from {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} (h : OracleSteps Inv ν O)
-    (N : Needs) : OracleSteps (fun x => Inv x ∧ N ≤ ν x) ν O :=
-  ⟨fun st b m vals t gul ton st' hst hc =>
-     let h' := h.call st b m vals t gul ton st' hst.1 hc
-     ⟨⟨h'.1, Needs.le_trans hst.2 h'.2⟩, h'.2⟩,
-   fun st u f gul ton st' hst hn =>
-     let h' := h.nok st u f gul ton st' hst.1 hn
-     ⟨⟨h'.1, Needs.le_trans hst.2 h'.2⟩, h'.2⟩⟩
-
 theorem argsFor_some {N : Needs} {b : Bell} {m : Bool} {s : Noun} {vals : List Noun}
     (h : argsFor N b m s = some vals) :
     ∃ nd, N b m = some nd ∧ (if m then some [s] else split nd s) = some vals := by
@@ -133,9 +122,9 @@ theorem toneRel_mink_self (lib : Lib) (N : Needs) {gul : Noun} {n : Nat} {s f : 
 runs code by subject, which asks the oracle at `j` with slack `slackOf true = 0`; an n-ary call at `j`
 runs n-ary code, which asks it at `j` with slack `slackOf false = 1` (its fall): both are met one
 level down. -/
-theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) :
-    ∀ L, OracleFwdAt lib InvC (needOf poke) (interp lib poke L) (L / 2) (L % 2) := by
+theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) :
+    ∀ L, OracleFwdAt lib InvC (needOf poke) (interp lib poke rets L) (L / 2) (L % 2) := by
   intro L
   induction L with
   | zero => exact ⟨fun _ _ m _ _ _ _ _ _ _ _ hj => by cases m <;> simp at hj,
@@ -144,7 +133,6 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
                      subst hj0
                      cases hmink⟩
   | succ L ih =>
-    have hsteps := interp_steps lib hS.toPokeSteps L
     constructor
     · intro st b m vals ti tm gul s j r hI hj hfit hargs htr hmink
       obtain ⟨nd, hnd, hvals⟩ := argsFor_some hargs
@@ -154,14 +142,16 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
       obtain ⟨hI1, hle1⟩ := hS.dire _ _ _ _ _ hI hp
       rw [← hneed] at hvals
       obtain ⟨hfwd, -⟩ := hbc s hfit vals hvals
-      have hF' : OracleFwdAt lib (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke L) j (slackOf m) :=
+      have hF' : OracleFwdAt lib (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x ∧ RetsOf.le (tab st1) (tab x)) (needOf poke)
+          (interp lib poke rets L) j (slackOf m) :=
         ih.weaken (fun _ hx => hx.1) (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
           (by cases m <;> simp [slackOf] at hj ⊢ <;> omega)
       obtain ⟨ton, st', hrun, hrel⟩ :=
-        hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke L) j gul ti tm r (fun _ hx => hx.2) (hsteps.from _) hF' hmink st1
-          ⟨hI1, Needs.le_refl _⟩ (htr.imp fun _ _ => FrameRel.mono hle1)
+        hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x ∧ RetsOf.le (tab st1) (tab x)) (needOf poke)
+          (interp lib poke rets L) j gul ti tm r (fun _ hx => hx.2.1)
+            ((interp_oracleRets lib hS.toPokeSteps _ _).weaken (fun _ hx => ⟨hx.1, hx.2.2⟩) (RetsOf.le_refl _))
+            (interp_steps_at lib hS.toPokeSteps _ _ _) hF' hmink st1
+          ⟨hI1, Needs.le_refl _, RetsOf.le_refl _⟩ (htr.imp fun _ _ => FrameRel.mono hle1)
       refine ⟨ton, st', ?_, hrel⟩
       simp only [interp, callBody, hp, Option.bind_some]
       exact hrun
@@ -187,10 +177,12 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
         cases hpeq
         obtain ⟨hI1, -⟩ := hS.full _ _ _ _ _ hI hp
         obtain ⟨ton, st', hrun, hrel⟩ :=
-          hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-            (interp lib poke L) j gul [] [] r (fun _ hx => hx.2) (hsteps.from _)
+          hfwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x ∧ RetsOf.le (tab st1) (tab x)) (needOf poke)
+            (interp lib poke rets L) j gul [] [] r (fun _ hx => hx.2.1)
+            ((interp_oracleRets lib hS.toPokeSteps _ _).weaken (fun _ hx => ⟨hx.1, hx.2.2⟩) (RetsOf.le_refl _))
+            (interp_steps_at lib hS.toPokeSteps _ _ _)
             (ih.weaken (fun _ hx => hx.1) (show j ≤ L / 2 by omega) (show j + 0 ≤ L / 2 + L % 2 by omega))
-            hmink st1 ⟨hI1, Needs.le_refl _⟩ Forall2.nil
+            hmink st1 ⟨hI1, Needs.le_refl _, RetsOf.le_refl _⟩ Forall2.nil
         refine ⟨ton, st', ?_, hrel⟩
         simp only [interp]
         rw [topBody_cell hb hp hn hneed]
@@ -199,9 +191,9 @@ theorem interp_fwd_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
 /-- **The interpreter answers what `+mink` computes.**  With `2 * k` levels of calls, it answers
 every call and indirect call that `+mink` runs with less than `k` fuel, as `+mink` does
 (`interp_fwd_at` at `2 * k`). -/
-theorem interp_fwd_of_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) (k : Nat) :
-    OracleFwd lib InvC (needOf poke) (interp lib poke (2 * k)) k := by
+theorem interp_fwd_of_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) (k : Nat) :
+    OracleFwd lib InvC (needOf poke) (interp lib poke rets (2 * k)) k := by
   have h := interp_fwd_at lib hS hF (2 * k)
   have e1 : 2 * k / 2 = k := by omega
   have e2 : 2 * k % 2 = 0 := by omega
@@ -211,15 +203,14 @@ theorem interp_fwd_of_at (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
 /-! ## The backward direction -/
 
 /-- **What the interpreter answers, `+mink` computes.** -/
-theorem interp_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) :
-    ∀ k, OracleBwd lib InvC (needOf poke) (interp lib poke k) := by
+theorem interp_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) :
+    ∀ k, OracleBwd lib InvC (needOf poke) (interp lib poke rets k) := by
   intro k
   induction k with
   | zero => exact ⟨fun _ _ _ _ _ _ _ _ _ h => by simp [interp] at h,
                    fun _ _ _ _ _ _ _ h => by simp [interp] at h⟩
   | succ k ih =>
-    have hsteps := interp_steps lib hS.toPokeSteps k
     constructor
     · intro st b m vals ti gul ton st' hI h s tm hfit hargs htr
       simp only [interp, callBody, Option.bind_eq_some_iff] at h
@@ -236,9 +227,11 @@ theorem interp_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} 
         rw [needOf_of_poke hp] at hnd
         cases hnd
         obtain ⟨-, hbwd⟩ := hbc s hfit vals hvals
-        exact hbwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke k) gul ti tm (fun _ hx => hx.2) (hsteps.from _)
-          (ih.weaken fun _ hx => hx.1) st1 ton st' ⟨hI1, Needs.le_refl _⟩
+        exact hbwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x ∧ RetsOf.le (tab st1) (tab x)) (needOf poke)
+          (interp lib poke rets k) gul ti tm (fun _ hx => hx.2.1)
+            ((interp_oracleRets lib hS.toPokeSteps _ _).weaken (fun _ hx => ⟨hx.1, hx.2.2⟩) (RetsOf.le_refl _))
+            (interp_steps_at lib hS.toPokeSteps _ _ _)
+          (ih.weaken fun _ hx => hx.1) st1 ton st' ⟨hI1, Needs.le_refl _, RetsOf.le_refl _⟩
           (htr.imp fun _ _ => FrameRel.mono hle1) h
     · intro st u f gul ton st' hI h
       cases f with
@@ -257,9 +250,11 @@ theorem interp_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} 
         obtain ⟨b', c', new', hpeq, -, -, -, hbwd⟩ := hS.full_code _ _ _ _ _ hI hp
         cases hpeq
         obtain ⟨hI1, -⟩ := hS.full _ _ _ _ _ hI hp
-        exact hbwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x) (needOf poke)
-          (interp lib poke k) gul [] [] (fun _ hx => hx.2) (hsteps.from _)
-          (ih.weaken fun _ hx => hx.1) st1 ton st' ⟨hI1, Needs.le_refl _⟩ Forall2.nil h
+        exact hbwd σ (fun x => InvC x ∧ needOf poke st1 ≤ needOf poke x ∧ RetsOf.le (tab st1) (tab x)) (needOf poke)
+          (interp lib poke rets k) gul [] [] (fun _ hx => hx.2.1)
+            ((interp_oracleRets lib hS.toPokeSteps _ _).weaken (fun _ hx => ⟨hx.1, hx.2.2⟩) (RetsOf.le_refl _))
+            (interp_steps_at lib hS.toPokeSteps _ _ _)
+          (ih.weaken fun _ hx => hx.1) st1 ton st' ⟨hI1, Needs.le_refl _, RetsOf.le_refl _⟩ Forall2.nil h
 
 end
 

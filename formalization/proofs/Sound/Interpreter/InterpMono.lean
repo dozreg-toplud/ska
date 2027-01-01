@@ -23,16 +23,17 @@ open Lean.Order
 section
 variable {Map : Type → Type} [HoonMap Map] {σ : Type}
 
-/-- `O'` answers every call that `O` answers, with the same answer. -/
+/-- `O'` answers every call that `O` answers, with the same answer, and reads the same shapes. -/
 structure OracleSub (O O' : Oracle σ) : Prop where
   call : ∀ st a m vals t gul r, O.call st a m vals t gul = some r → O'.call st a m vals t gul = some r
   nok : ∀ st u f gul r, O.nok st u f gul = some r → O'.nok st u f gul = some r
+  rets : O.rets = O'.rets
 
-theorem OracleSub.refl (O : Oracle σ) : OracleSub O O := ⟨fun _ _ _ _ _ _ _ h => h, fun _ _ _ _ _ h => h⟩
+theorem OracleSub.refl (O : Oracle σ) : OracleSub O O := ⟨fun _ _ _ _ _ _ _ h => h, fun _ _ _ _ _ h => h, rfl⟩
 
 theorem OracleSub.trans {O O' O'' : Oracle σ} (h : OracleSub O O') (h' : OracleSub O' O'') : OracleSub O O'' :=
   ⟨fun st a m vals t gul r e => h'.call st a m vals t gul r (h.call st a m vals t gul r e),
-   fun st u f gul r e => h'.nok st u f gul r (h.nok st u f gul r e)⟩
+   fun st u f gul r e => h'.nok st u f gul r (h.nok st u f gul r e), h.rets.trans h'.rets⟩
 
 private theorem bind_le {α β : Type} {o o' : Option α} {k : α → Option β} {x : β}
     (ho : ∀ r, o = some r → o' = some r) (h : o.bind k = some x) : o'.bind k = some x := by
@@ -123,7 +124,13 @@ theorem execBlob_sub (hle : OracleSub O O') :
           rw [execPole_sub hle lib scry st p regs t x e]
           obtain ⟨ton, regs', t', st'⟩ := x
           cases ton with
-          | zero _ => exact hf st' regs' t' ⟨par, rest, fin⟩ [] r hr
+          | zero _ =>
+            have hr' : (takeParts (O.rets st') p regs' rest).bind
+                (fun y => f st' y.1 t' ⟨par, y.2, fin⟩ []) = some r := hr
+            show (takeParts (O'.rets st') p regs' rest).bind
+                (fun y => execBlob lib O' s scry st' y.1 t' ⟨par, y.2, fin⟩ []) = some r
+            rw [← hle.rets]
+            exact bind_k (fun y hy => hf st' y.1 t' ⟨par, y.2, fin⟩ [] r hy) hr'
           | one _ => exact hr
           | two _ => exact hr
       | nil =>
@@ -190,6 +197,7 @@ theorem execBlob_sub (hle : OracleSub O O') :
           obtain ⟨vs, hvs, hc⟩ := hr
           exact ⟨vs, hvs, hle.call _ _ _ _ _ _ _ hc⟩
         | don x => exact hr
+        | dox v n => exact hr
         | bom x => exact hr
 
 /-- Entering a function under an oracle that answers more. -/
@@ -201,15 +209,15 @@ theorem execEntry_sub (hle : OracleSub O O') (st : σ) (c : Straight Map) (vals 
   exact ⟨b, hb, execBlob_sub hle _ _ _ _ _ _ h⟩
 
 /-- **One more level of calls.** -/
-theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) :
-    ∀ k, OracleSub (interp lib poke k) (interp lib poke (k + 1))
-  | 0 => ⟨fun _ _ _ _ _ _ _ h => by simp [interp] at h, fun _ _ _ _ _ h => by simp [interp] at h⟩
+theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets : σ → Bell → Option Rets) :
+    ∀ k, OracleSub (interp lib poke rets k) (interp lib poke rets (k + 1))
+  | 0 => ⟨fun _ _ _ _ _ _ _ h => by simp [interp] at h, fun _ _ _ _ _ h => by simp [interp] at h, rfl⟩
   | k + 1 => by
-    have ih := interp_succ lib poke k
-    constructor
+    have ih := interp_succ lib poke rets k
+    refine ⟨?_, ?_, rfl⟩
     · intro st a m vals t gul r h
-      have h1 : callBody lib poke (interp lib poke k) st a m vals t gul = some r := h
-      show callBody lib poke (interp lib poke (k + 1)) st a m vals t gul = some r
+      have h1 : callBody lib poke (interp lib poke rets k) st a m vals t gul = some r := h
+      show callBody lib poke (interp lib poke rets (k + 1)) st a m vals t gul = some r
       simp only [callBody, Option.bind_eq_some_iff] at h1 ⊢
       obtain ⟨⟨p, st'⟩, hp, h1⟩ := h1
       refine ⟨(p, st'), hp, ?_⟩
@@ -217,8 +225,8 @@ theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ))
       | ir b c n => exact execEntry_sub ih _ _ _ _ _ _ h1
       | _ => cases h1
     · intro st u f gul r h
-      have h1 : topBody lib poke (interp lib poke k) k st u f gul = some r := h
-      show topBody lib poke (interp lib poke (k + 1)) (k + 1) st u f gul = some r
+      have h1 : topBody lib poke (interp lib poke rets k) k st u f gul = some r := h
+      show topBody lib poke (interp lib poke rets (k + 1)) (k + 1) st u f gul = some r
       unfold topBody at h1 ⊢
       cases f with
       | atom a => exact h1
@@ -251,11 +259,11 @@ theorem interp_succ (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ))
           | _ => cases h1
 
 /-- **What the interpreter answers with `k` levels of calls it answers with more.** -/
-theorem interp_mono (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) {k k' : Nat} (h : k ≤ k') :
-    OracleSub (interp lib poke k) (interp lib poke k') := by
+theorem interp_mono (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets : σ → Bell → Option Rets)
+    {k k' : Nat} (h : k ≤ k') : OracleSub (interp lib poke rets k) (interp lib poke rets k') := by
   induction h with
   | refl => exact OracleSub.refl _
-  | step _ ih => exact ih.trans (interp_succ lib poke _)
+  | step _ ih => exact ih.trans (interp_succ lib poke rets _)
 
 /-- `+eval-rend` under an oracle that answers more, with more fuel for `+mack`. -/
 theorem evalRend_mono (lib : Lib) (hle : OracleSub O O') {k k' : Nat} (hk : k ≤ k') {st : σ} {fr : Frame}

@@ -5,7 +5,8 @@ import proofs.Sound.Optimizer.OptAliasPick
 # `KeepsB` for the model of `+alias`
 
 **`alias_keeps_of`**: under the driver's invariant (`DInvS` of the blocks,
-`TopoInvR` of `topo` and `rev`) and a `pick` that picks a member of its list,
+`TopoInvR` of `topo` and `rev`) and a `pick` that picks a member of its list, and when every `%rtl` of a body stands right behind a call or a `%rtl` (`hadj`, from
+the clause `RtlBehind` by `RtlBehind.rtlAdj`),
 the blocks `g.new` of the walk of `+alias` over `topo` keep the code
 (`Keeps c (withBlocks c g.new)`).  At the entry the two configurations are
 related (`alias_entry`: the same register file, `old` the identity at the
@@ -95,6 +96,7 @@ end
 `TopoInvR` and a `pick` that picks a member of its list. -/
 theorem alias_keeps_of (c : Straight Map) {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
     {nargs : Nat} (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g) :
     Keeps c (withBlocks c g.new) := by
   obtain ⟨l, g2, b0, st0, rb, rf, hto, h2, hb0, hA, hold, hrb, hrf, hg0⟩ := alias_zero hT.1.1 h
@@ -110,7 +112,7 @@ theorem alias_keeps_of (c : Straight Map) {pick : List Nat → Nat} (hpick : ∀
     rintro es' y' ⟨b0'', hb0'', hs'⟩
     rw [hc', hg0] at hb0''
     cases hb0''
-    exact alias_bwd hpick hD hT h hc' hE hs' hr0
+    exact alias_bwd hpick hD hT h hc' hE hadj hs' hr0
   refine ⟨Option.ext fun r => ⟨fun h' => ?_, fun h' => ?_⟩, fun es' y' k hy' hk => ?_,
     fun es' y' k hy' hk => ?_, fun es' y' p rest hy' hp hq hb hsa => ?_⟩
   · obtain ⟨es', y', hy', he'⟩ := (Path.execEntry_iff_path (c := withBlocks c g.new) st vals t r).mp h'
@@ -120,7 +122,7 @@ theorem alias_keeps_of (c : Straight Map) {pick : List Nat → Nat} (hpick : ∀
   · obtain ⟨es, y, ⟨b0'', hb0'', hs⟩, he⟩ := (Path.execEntry_iff_path (c := c) st vals t r).mp h'
     rw [hb0] at hb0''
     cases hb0''
-    obtain ⟨es', z', hs', he'⟩ := alias_fwd hpick hD hT h hc' hE hs he hr0
+    obtain ⟨es', z', hs', he'⟩ := alias_fwd hpick hD hT h hc' hE hadj hs he hr0
     exact (Path.execEntry_iff_path (c := withBlocks c g.new) st vals t r).mpr ⟨es', z', ⟨_, hg0, hs'⟩, he'⟩
   · obtain ⟨es, y, -, hn⟩ := back es' y' hy'
     exact alias_reads hpick hD hT hE hn hk
@@ -134,6 +136,7 @@ theorem alias_keeps_of (c : Straight Map) {pick : List Nat → Nat} (hpick : ∀
 code. -/
 theorem alias_keepsB {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
     {bl : Map Blob} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev)
+    (hadj : ∀ o b, HoonMap.get bl o = some b → rtlAdj b.body = true)
     {f : Bool} {bl' : Map Blob} (h : aliasM pick nargs bl rev topo = some (f, bl')) : KeepsB bl bl' := by
   unfold aliasM at h
   obtain ⟨g, hg, he⟩ := Option.map_eq_some_iff.mp h
@@ -141,7 +144,7 @@ theorem alias_keepsB {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ 
   obtain ⟨-, rfl⟩ := he
   intro c hc
   subst hc
-  exact alias_keeps_of c hpick hD hT hg
+  exact alias_keeps_of c hpick hD hT hadj hg
 
 end Opt
 end SkaModel

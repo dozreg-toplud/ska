@@ -154,15 +154,15 @@ theorem tag_walk (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) (s 
           read t.d R2 = some h ∧ read t.r R2 = some (A t.c) ∧ read s R2 = some (Noun.cell h tl) ∧
           ∀ k, k ≠ t.d → k ≠ t.r → HoonMap.get R2 k = HoonMap.get x.regs k := by
         rcases hbody with rfl | rfl
-        · refine ⟨[] ++ ([] ++ []), _, Steps.step (Step.op rfl rfl rfl (execPole_hed lib O gul x.st hs x.t))
-            (Steps.step (Step.op rfl rfl rfl (execPole_imm lib O gul x.st _ _ _ x.t)) (Steps.refl _)),
+        · refine ⟨[] ++ ([] ++ []), _, Steps.step (Step.op rfl rfl rfl (execPole_hed lib O gul x.st hs x.t) rfl)
+            (Steps.step (Step.op rfl rfl rfl (execPole_imm lib O gul x.st _ _ _ x.t) rfl) (Steps.refl _)),
             by rw [read_store_other hdr, read_store_self], read_store_self _ _ _,
             by rw [read_store_other hsr, read_store_other hsd]; exact hs,
             fun k h1 h2 => by rw [get_store_ne h2, get_store_ne h1]⟩
         · have hs' : read s (store t.r (A t.c) x.regs) = some (Noun.cell h tl) := by
             rw [read_store_other hsr]; exact hs
-          refine ⟨[] ++ ([] ++ []), _, Steps.step (Step.op rfl rfl rfl (execPole_imm lib O gul x.st _ _ _ x.t))
-            (Steps.step (Step.op rfl rfl rfl (execPole_hed lib O gul x.st hs' x.t)) (Steps.refl _)),
+          refine ⟨[] ++ ([] ++ []), _, Steps.step (Step.op rfl rfl rfl (execPole_imm lib O gul x.st _ _ _ x.t) rfl)
+            (Steps.step (Step.op rfl rfl rfl (execPole_hed lib O gul x.st hs' x.t) rfl) (Steps.refl _)),
             read_store_self _ _ _, by rw [read_store_other (Ne.symm hdr), read_store_self],
             by rw [read_store_other hsd]; exact hs',
             fun k h1 h2 => by rw [get_store_ne h1, get_store_ne h2]⟩
@@ -235,7 +235,7 @@ theorem treeGo_good (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) 
         refine ⟨r', hin, A c0, ?_⟩
         have hv' : read d' (store r' (A c0) regs) = some v := by rw [read_store_other (Ne.symm hne)]; exact hv
         have hr0 : read r' (store r' (A c0) regs) = some (A c0) := read_store_self _ _ _
-        refine GoodTo.step ?_ (Step.op rfl rfl rfl (execPole_imm lib O gul st _ _ _ t)) ?_
+        refine GoodTo.step ?_ (Step.op rfl rfl rfl (execPole_imm lib O gul st _ _ _ t) rfl) ?_
         · refine ⟨fun k hk => ?_, fun k hk => by simp at hk, fun p rest _ _ hb _ => ?_⟩
           · obtain ⟨-, -, hk⟩ := hk
             rcases hk with ⟨p, rest, hb, hk⟩ | ⟨hb, -⟩
@@ -380,7 +380,7 @@ theorem tag_head {σ : Type} (lib : Lib) (O : Oracle σ) (gul : Noun) (c : Strai
     have s1 := Step.jump (lib := lib) (O := O) (gul := gul) hp' hq' hbd' htk' hby'
     have hhed := execPole_hed lib O gul x'.st (d := t0.d) hvs' x'.t
     have s2 := Step.op (lib := lib) (O := O) (c := withBlocks c out') (gul := gul)
-      (x := ⟨t0.y, ⟨[], Pole.hed t0.s t0.d :: nb, nf⟩, [], x'.regs, x'.t, x'.st⟩) rfl rfl rfl hhed
+      (x := ⟨t0.y, ⟨[], Pole.hed t0.s t0.d :: nb, nf⟩, [], x'.regs, x'.t, x'.st⟩) rfl rfl rfl hhed rfl
     have good1 : GoodAt lib O gul (⟨t0.y, ⟨[], Pole.hed t0.s t0.d :: nb, nf⟩, [], x'.regs, x'.t, x'.st⟩ : Cfg σ Map) := by
       refine ⟨fun k hk => ?_, fun k hk => by simp at hk, fun p rest _ _ hb2 _ => ?_⟩
       · obtain ⟨-, -, hk⟩ := hk

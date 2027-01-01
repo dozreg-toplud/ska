@@ -1,4 +1,5 @@
 import proofs.Sound.Run.RunReq
+import proofs.Sound.Run.RunParts
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -213,6 +214,7 @@ theorem localPole_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (scry : Noun)
   | csl _ _ _ => trivial
   | csf _ _ _ _ => trivial
   | csm _ _ _ _ => trivial
+  | rtl _ _ => trivial
 
 theorem afterCall_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (st : σ) (tr : Trace) {d : Nat} (hd : d < N)
     (ton : Tone) : PRel N m m' (afterCall st m tr d ton) (afterCall st m' tr d ton) := by
@@ -292,6 +294,7 @@ theorem execPole_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (O : Oracle σ
   | hse _ _ => exact hloc _ rfl
   | hdp _ _ _ => exact hloc _ rfl
   | hde _ _ _ => exact hloc _ rfl
+  | rtl _ _ => exact hloc _ rfl
   | hmp _ _ _ => exact hloc _ rfl
   | htp _ _ _ => exact hloc _ rfl
   | hcp _ _ => exact hloc _ rfl
@@ -316,25 +319,126 @@ theorem PRel.cases {N : Nat} {m m' : Regs} {x y : Option (Tone × Regs × Trace 
       obtain ⟨rfl, rfl, rfl, h1, h2, h3⟩ := h
       exact Or.inr ⟨_, _, _, _, _, rfl, rfl, h1, h2, h3⟩
 
-/-- **A body whose registers are below `N`, on two stores that agree below `N`.** -/
-theorem runOps_agree {N : Nat} (O : Oracle σ) (scry : Noun) :
-    ∀ (ops : List Pole), (∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, x < N) → ∀ (st : σ) (m m' : Regs) (tr : Trace),
+/-- Two results of the taking apart of a product behind a call, on the stores `m` and `m'`: the same ops left,
+stores that agree below `N` and are `m` and `m'` from `N` up. -/
+def TRel (N : Nat) (m m' : Regs) : Option (Regs × List Pole) → Option (Regs × List Pole) → Prop
+  | none, none => True
+  | some (a, K), some (a', K') => K = K' ∧ Agree N a a' ∧ Above N m a ∧ Above N m' a'
+  | _, _ => False
+
+theorem TRel.cases {N : Nat} {m m' : Regs} {x y : Option (Regs × List Pole)} (h : TRel N m m' x y) :
+    (x = none ∧ y = none) ∨ ∃ a a' K, x = some (a, K) ∧ y = some (a', K) ∧ Agree N a a' ∧
+      Above N m a ∧ Above N m' a' := by
+  cases x with
+  | none =>
+    cases y with
+    | none => exact Or.inl ⟨rfl, rfl⟩
+    | some y => exact h.elim
+  | some x =>
+    cases y with
+    | none => exact h.elim
+    | some y =>
+      obtain ⟨a, K⟩ := x
+      obtain ⟨a', K'⟩ := y
+      obtain ⟨rfl, h1, h2, h3⟩ := h
+      exact Or.inr ⟨_, _, _, rfl, rfl, h1, h2, h3⟩
+
+/-- A result on two stores made from `m` and `m'` by a put below `N` is a result on `m` and `m'`. -/
+theorem TRel.above {N : Nat} {m m' a a' : Regs} (hU : Above N m a) (hU' : Above N m' a')
+    {x y : Option (Regs × List Pole)} (h : TRel N a a' x y) : TRel N m m' x y := by
+  rcases h.cases with ⟨rfl, rfl⟩ | ⟨b, b', K, rfl, rfl, hB, hV, hV'⟩
+  · trivial
+  · exact ⟨rfl, hB, hU.trans hV, hU'.trans hV'⟩
+
+/-- The loop over the `%rtl` ops behind a call, whose registers are below `N`, on two stores that agree below
+`N`. -/
+theorem rtlLoop_agree {N : Nat} (parts : List Noun) :
+    ∀ (bod : List Pole), (∀ p ∈ bod, ∀ x ∈ Opt.poleRegs p, x < N) → ∀ (m m' : Regs), Agree N m m' →
+      TRel N m m' (rtlLoop parts m bod) (rtlLoop parts m' bod)
+  | [], _, m, m', h => by
+    rw [rtlLoop_nil, rtlLoop_nil]; exact ⟨rfl, h, Above.refl _ _, Above.refl _ _⟩
+  | p :: bod, hops, m, m', h => by
+    by_cases hp : p.isRtl = true
+    · cases p <;> simp [Pole.isRtl] at hp
+      rename_i i d
+      have hd : d < N := hops (Pole.rtl i d) (by simp) d (by simp [Opt.poleRegs])
+      rw [rtlLoop_rtl, rtlLoop_rtl]
+      cases parts[i]? with
+      | none => trivial
+      | some v =>
+        exact TRel.above (Above.put _ _ _ _ hd) (Above.put _ _ _ _ hd)
+          (rtlLoop_agree parts bod (fun q hq => hops q (by simp [hq])) _ _ (h.put d (some v)))
+    · have h1 : rtlHead (p :: bod) = false := by simpa [rtlHead] using hp
+      rw [rtlLoop_stop parts m h1, rtlLoop_stop parts m' h1]
+      exact ⟨rfl, h, Above.refl _ _, Above.refl _ _⟩
+
+/-- The taking apart behind a call into `d`, on two stores that agree below `N`. -/
+theorem takeCall_agree {N : Nat} (sap : Rets) {d : Nat} (hd : d < N) (bod : List Pole)
+    (hops : ∀ p ∈ bod, ∀ x ∈ Opt.poleRegs p, x < N) {m m' : Regs} (h : Agree N m m') :
+    TRel N m m' (takeCall sap d m bod) (takeCall sap d m' bod) := by
+  cases sap with
+  | one => exact ⟨rfl, h, Above.refl _ _, Above.refl _ _⟩
+  | pair p q =>
+    simp only [takeCall]
+    rw [read_agree h hd]
+    cases read d m with
+    | none => trivial
+    | some w =>
+      simp only [Option.bind_some]
+      cases (Rets.pair p q).parts w with
+      | none => trivial
+      | some parts =>
+        simp only [Option.bind_some]
+        cases parts[0]? with
+        | none => trivial
+        | some v =>
+          exact TRel.above (Above.put _ _ _ _ hd) (Above.put _ _ _ _ hd)
+            (rtlLoop_agree parts bod hops _ _ (h.put d (some v)))
+
+/-- **What `+eval-blob` does behind an op, on two stores that agree below `N`.** -/
+theorem takeParts_agree {N : Nat} (R : Bell → Option Rets) (p : Pole) (hp : ∀ x ∈ Opt.poleRegs p, x < N)
+    (bod : List Pole) (hops : ∀ q ∈ bod, ∀ x ∈ Opt.poleRegs q, x < N) {m m' : Regs} (h : Agree N m m') :
+    TRel N m m' (takeParts R p m bod) (takeParts R p m' bod) := by
+  cases p
+  case cal a v d => exact takeCall_agree _ (hp d (by simp [Opt.poleRegs])) bod hops h
+  case caf a v d n => exact takeCall_agree _ (hp d (by simp [Opt.poleRegs])) bod hops h
+  all_goals exact ⟨rfl, h, Above.refl _ _, Above.refl _ _⟩
+
+theorem runOps_agree_le {N : Nat} (O : Oracle σ) (scry : Noun) :
+    ∀ (n : Nat) (ops : List Pole), ops.length ≤ n → (∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, x < N) →
+      ∀ (st : σ) (m m' : Regs) (tr : Trace),
       Agree N m m' → PRel N m m' (runOps O scry st m tr ops) (runOps O scry st m' tr ops)
-  | [], _, st, m, m', tr, h => PRel.same h _ _ _
-  | p :: rest, hops, st, m, m', tr, h => by
-    simp only [runOps]
+  | _, [], _, _, st, m, m', tr, h => by rw [runOps_nil, runOps_nil]; exact PRel.same h _ _ _
+  | 0, p :: rest, hn, _, _, _, _, _, _ => by simp at hn
+  | n + 1, p :: rest, hn, hops, st, m, m', tr, h => by
+    rw [runOps_cons, runOps_cons]
     rcases (execPole_agree h O scry st p tr (hops p (by simp))).cases with ⟨e1, e2⟩ | ⟨t, a, a', tr1, st1, e1, e2, hA, hU, hU'⟩
     · rw [e1, e2]; trivial
     · rw [e1, e2]
       simp only [Option.bind_some]
       cases t with
       | zero v =>
-        rcases (runOps_agree O scry rest (fun q hq => hops q (by simp [hq])) st1 a a' tr1 hA).cases with
-          ⟨f1, f2⟩ | ⟨t2, b, b', tr2, st2, f1, f2, hB, hV, hV'⟩
-        · rw [f1, f2]; trivial
-        · rw [f1, f2]; exact ⟨rfl, rfl, rfl, hB, hU.trans hV, hU'.trans hV'⟩
+        simp only
+        rcases (takeParts_agree (O.rets st1) p (hops p (by simp)) rest
+            (fun q hq => hops q (by simp [hq])) hA).cases with ⟨g1, g2⟩ | ⟨b0, b0', K, g1, g2, hA0, hW, hW'⟩
+        · rw [g1, g2]; trivial
+        · rw [g1, g2]
+          simp only [Option.bind_some]
+          have hK : K <:+ rest := takeParts_suffix g1
+          rcases (runOps_agree_le O scry n K
+              (Nat.le_trans (takeParts_length g1) (Nat.le_of_succ_le_succ hn))
+              (fun q hq => hops q (List.mem_cons_of_mem _ (hK.subset hq))) st1 b0 b0' tr1 hA0).cases with
+            ⟨f1, f2⟩ | ⟨t2, b, b', tr2, st2, f1, f2, hB, hV, hV'⟩
+          · rw [f1, f2]; trivial
+          · rw [f1, f2]; exact ⟨rfl, rfl, rfl, hB, (hU.trans hW).trans hV, (hU'.trans hW').trans hV'⟩
       | one b => exact ⟨rfl, rfl, rfl, hA, hU, hU'⟩
       | two b => exact ⟨rfl, rfl, rfl, hA, hU, hU'⟩
+
+/-- **A body whose registers are below `N`, on two stores that agree below `N`.** -/
+theorem runOps_agree {N : Nat} (O : Oracle σ) (scry : Noun) (ops : List Pole)
+    (hops : ∀ p ∈ ops, ∀ x ∈ Opt.poleRegs p, x < N) (st : σ) (m m' : Regs) (tr : Trace) (h : Agree N m m') :
+    PRel N m m' (runOps O scry st m tr ops) (runOps O scry st m' tr ops) :=
+  runOps_agree_le O scry ops.length ops (Nat.le_refl _) hops st m m' tr h
 
 /-- Two stores after the same step: both there or both not, agreeing below `N`, as before from `N` up. -/
 def SRel (N : Nat) (m m' : Regs) : Option Regs → Option Regs → Prop
@@ -684,6 +788,10 @@ theorem finStep_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (O : Oracle σ)
     simp only [finStep]
     rw [hr r (by simp [Opt.finRegs])]
     exact ORel.bind _ fun v => rfl
+  | dox v n =>
+    simp only [finStep]
+    rw [mapM_read_agree h v (fun s hs => hf s (by simpa [Opt.finRegs] using hs))]
+    exact ORel.bind _ fun vs => ORel.bind _ fun w => rfl
   | bom _ => exact rfl
 
 /-! ## 5. The simulation principle -/
@@ -846,26 +954,9 @@ theorem runFrom_sim {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : L
 
 /-! ## 6. Ops in front of a block -/
 
-/-- A body in two parts: the second runs when the first returns `[%0 ~]`. -/
-theorem runOps_append (O : Oracle σ) (scry : Noun) :
-    ∀ (K body : List Pole) (st : σ) (m : Regs) (tr : Trace),
-      runOps O scry st m tr (K ++ body) =
-        (runOps O scry st m tr K).bind fun x =>
-          match x.1 with
-          | Tone.zero _ => runOps O scry x.2.2.2 x.2.1 x.2.2.1 body
-          | _ => some x
-  | [], body, st, m, tr => rfl
-  | p :: K, body, st, m, tr => by
-    simp only [List.cons_append, runOps]
-    cases execPole libT O scry st p m tr with
-    | none => rfl
-    | some y =>
-      obtain ⟨ton, regs', tr', st'⟩ := y
-      simp only [Option.bind_some]
-      cases ton with
-      | zero v => exact runOps_append O scry K body st' regs' tr'
-      | one b => rfl
-      | two b => rfl
+/-! The append law of a body in two parts is in `proofs/Sound/Run/RunParts.lean`: `runOps_append` asks that the
+second part does not begin with a `%rtl`, `runOps_append_end` that the first part does not end in a `%cal`, a
+`%caf` or a `%rtl`, and `runOps_append_or` takes either. -/
 
 /-- A property of the code side's store that no write below `N` breaks. -/
 def Stable (N : Nat) (P : Regs → Prop) : Prop := ∀ a a', P a → Above N a a' → P a'
@@ -899,9 +990,10 @@ theorem blockStep_rest (O : Oracle σ) (scry : Noun) (b : Blob) (rqs : List Req)
     (j : Jmp) : blockStep O scry b rqs st m tr j = (evalPass j.args b.par m).bind (blockRest O scry b rqs st tr) :=
   rfl
 
-/-- **A block with the ops `K` in front, after its parameters.**  The block `b` names registers below `N` only. -/
+/-- **A block with the ops `K` in front, after its parameters.**  The block `b` names registers below `N` only.
+The ops `K` do not end in a call, or the body of `b` does not begin with a `%rtl` (`hKb`). -/
 theorem blockRest_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (b : Blob)
-    (K : List Pole) (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
+    (K : List Pole) (hKb : endsPlain K = true ∨ rtlHead b.body = false) (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
     (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
     (hE : EntryRel O scry N P K st tr (fills a rqs) a' rqs') :
     ORel (fun x x' => Agree N x x' ∧ P x') (fun j => j ∈ Opt.getJmps b.fin)
@@ -915,13 +1007,13 @@ theorem blockRest_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
     rcases hE with h1 | ⟨m2', m3', h1, h2⟩
     · rw [h1]; exact rfl
     · rw [h1]
-      simp only [runOps_append, h2, Option.bind_some]
+      simp only [runOps_append_or O scry K hKb, h2, Option.bind_some]
       exact rfl
   | some m2 =>
     rw [e] at hE
     obtain ⟨m2', m3', h1, h2, hA, hPm⟩ := hE
     rw [h1]
-    simp only [runOps_append, h2, Option.bind_some]
+    simp only [runOps_append_or O scry K hKb, h2, Option.bind_some]
     rcases (runOps_agree O scry b.body hbody st m2 m3' tr hA).cases with ⟨f1, f2⟩ | ⟨t, c, c', tr1, st1, f1, f2, hC, hV, hV'⟩
     · rw [f1, f2]; trivial
     · rw [f1, f2]
@@ -936,7 +1028,7 @@ theorem blockRest_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
 /-- **A block with the ops `K` in front.**  The block `b` and the arguments of the jump name registers below `N`
 only; the stores agree below `N` and the code side's meets `P`; after the parameters the entries are related. -/
 theorem blockStep_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (b : Blob)
-    (K : List Pole) (hpar : ∀ p ∈ b.par, p < N) (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N)
+    (K : List Pole) (hKb : endsPlain K = true ∨ rtlHead b.body = false) (hpar : ∀ p ∈ b.par, p < N) (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N)
     (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N) (rqs rqs' : List Req) (st : σ) (tr : Trace) (m m' : Regs) (j : Jmp)
     (hj : ∀ r ∈ j.args.filterMap id, r < N) (h : Agree N m m') (hPm : P m')
     (hE : ∀ a a', Agree N a a' → P a' → EntryRel O scry N P K st tr (fills a rqs) a' rqs') :
@@ -946,7 +1038,7 @@ theorem blockStep_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
   rcases (evalPass_agree j.args b.par m m' h hj hpar).cases with ⟨e1, e2⟩ | ⟨a, a', e1, e2, hA, hV, hV'⟩
   · rw [e1, e2]; trivial
   · rw [e1, e2]
-    exact blockRest_pre hP O scry b K hbody hfin rqs rqs' st tr a a' (hE a a' hA (hP _ _ hPm hV'))
+    exact blockRest_pre hP O scry b K hKb hbody hfin rqs rqs' st tr a a' (hE a a' hA (hP _ _ hPm hV'))
 
 /-- **One block on each side, then the rest.**  Two runs whose first blocks give related outcomes, and whose
 continuations from related outcomes are the same, are the same. -/

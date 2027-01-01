@@ -119,13 +119,13 @@ theorem Path.crash {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {r
 
 /-- **Ops in front**: the ops `K` return `[%0 ~]` with the store `m1`, the trace and the state as they were. -/
 theorem Path.ops {O : Oracle σ} {scry : Noun} (bl : TM Blob) (X : Hook σ) (rq : List Req) {st : σ} {tr : Trace} {K : List Pole}
-    {m m1 : Regs} {u : Noun} (par : List Nat) (body : List Pole) (fin : Termin)
+    {m m1 : Regs} {u : Noun} (par : List Nat) (body : List Pole) (fin : Termin) (hK : endsPlain K = true)
     (h : runOps O scry st m tr K = some (Tone.zero u, m1, tr, st)) :
     Path O scry bl X rq st tr ⟨par, K ++ body, fin⟩ m ⟨par, body, fin⟩ m1 := by
   have e : blockRest O scry ⟨par, K ++ body, fin⟩ [] st tr m = blockRest O scry ⟨par, body, fin⟩ [] st tr m1 := by
     unfold blockRest
     show (runOps O scry st m tr (K ++ body)).bind _ = (runOps O scry st m1 tr body).bind _
-    rw [runOps_append, h]
+    rw [runOps_append_end O scry K hK, h]
     rfl
   exact ⟨by unfold RunSpec.after; rw [e], fun y hy => by
     obtain ⟨x, hx, hf⟩ := hy
@@ -133,13 +133,13 @@ theorem Path.ops {O : Oracle σ} {scry : Noun} (bl : TM Blob) (X : Hook σ) (rq 
 
 /-- Ops in front that crash with the trace. -/
 theorem Crash.ops {O : Oracle σ} {scry : Noun} (bl : TM Blob) (X : Hook σ) (rq : List Req) {st : σ} {tr : Trace} {K : List Pole}
-    {m m3 : Regs} (par : List Nat) (body : List Pole) (fin : Termin)
+    {m m3 : Regs} (par : List Nat) (body : List Pole) (fin : Termin) (hK : endsPlain K = true)
     (h : runOps O scry st m tr K = some (Tone.two tr, m3, tr, st)) :
     Crash O scry bl X rq ⟨par, K ++ body, fin⟩ st tr m := by
   refine ⟨_, ?_, Flow.done _⟩
   unfold blockRest
   show (runOps O scry st m tr (K ++ body)).bind _ = _
-  rw [runOps_append, h]
+  rw [runOps_append_end O scry K hK, h]
   rfl
 
 /-- **A jump to a block without requests**: the content gives the jump `j` with the store, the trace and the
@@ -162,7 +162,11 @@ theorem Path.jump {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq
 
 /-- A content that is a hop. -/
 theorem blockRest_hop (O : Oracle σ) (scry : Noun) (par : List Nat) (j : Jmp) (st : σ) (tr : Trace) (m : Regs) :
-    blockRest O scry ⟨par, [], Termin.hop j⟩ [] st tr m = some (.inr (st, m, tr, j)) := rfl
+    blockRest O scry ⟨par, [], Termin.hop j⟩ [] st tr m = some (.inr (st, m, tr, j)) := by
+  unfold blockRest
+  show (runOps O scry st m tr []).bind _ = _
+  rw [runOps_nil]
+  rfl
 
 /-- A content that is a test of a register for 0. -/
 theorem blockRest_brz (O : Oracle σ) (scry : Noun) (par : List Nat) (p : Nat) (z o : Jmp) (st : σ) (tr : Trace)
@@ -400,7 +404,7 @@ theorem lead_step {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Oracle σ
       simp only
       have hrel : ORel (fun x x' => Agree N x x' ∧ P x') (fun j => j ∈ Opt.getJmps b.fin)
           (blockRest O scry b [] st tr a2) (blockRest O scry b [] st tr a3') :=
-        blockRest_pre hP O scry b [] hreg.body hreg.fin [] [] st tr a2 a3' ⟨a3', a3', rfl, rfl, hA3, hP3⟩
+        blockRest_pre hP O scry b [] (Or.inl rfl) hreg.body hreg.fin [] [] st tr a2 a3' ⟨a3', a3', rfl, runOps_nil .., hA3, hP3⟩
       cases eo : blockRest O scry b [] st tr a2 with
       | none =>
         cases en : blockRest O scry b [] st tr a3' with
@@ -485,7 +489,7 @@ theorem lead_hook {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Oracle σ
   rcases (evalPass_agree j.args b.par m m' hA hj hreg.par).cases with ⟨e1, e2⟩ | ⟨a, a', e1, e2, hA', hV, hV'⟩
   · rw [e1, e2]; trivial
   · rw [e1, e2]
-    have h := blockRestX_pre hP Cn O scry (fun _ => []) j.there hX b hreg.body hreg.fin _ _ st tr a a'
+    have h := blockRestX_pre hP Cn O scry (fun _ => []) j.there rfl hX b hreg.body hreg.fin _ _ st tr a a'
       (hE a a' hA' (hP _ _ hPm hV'))
     refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_) h
     rcases hj' with hj' | ⟨hj', ha⟩

@@ -5,7 +5,7 @@ import proofs.Link.Molds.Jmp
 /-!
 # The mold `$%(pole termin)`: the sample of `+get-regs`
 
-`op=$%(pole termin)` (Hoon line 3221 of `desk/lib/nock-compilation.hoon`).  The model's type is `Pole ⊕ Termin`
+`op=$%(pole termin)` (Hoon line 3436 of `desk/lib/nock-compilation.hoon`).  The model's type is `Pole ⊕ Termin`
 with the encoder `opNoun` (also used by `getRegs`, `proofs/Link/Restated/Regs.lean`).  The two encoders of the
 parts, `Pole.toNoun` and `Termin.toNoun` (`proofs/Sound/Interpreter/Types.lean`), are NOT recursive: a script names their
 equations by constructor (below), never their definitions; `opNoun` by its two
@@ -44,6 +44,7 @@ theorem Pole.toNoun_cam (a : Bell) (v : List Nat) (d : Nat) (k : Noun) : (Pole.c
 theorem Pole.toNoun_csl (a : Bell) (s d : Nat) : (Pole.csl a s d).toNoun = C (A Tag.csl) (C a.toNoun (C (A s) (A d))) := rfl
 theorem Pole.toNoun_csf (a : Bell) (s d : Nat) (n : Ring) : (Pole.csf a s d n).toNoun = C (A Tag.csf) (C a.toNoun (C (A s) (C (A d) n.toNoun))) := rfl
 theorem Pole.toNoun_csm (a : Bell) (s d : Nat) (k : Noun) : (Pole.csm a s d k).toNoun = C (A Tag.csm) (C a.toNoun (C (A s) (C (A d) k))) := rfl
+theorem Pole.toNoun_rtl (i d : Nat) : (Pole.rtl i d).toNoun = C (A Tag.rtl) (C (A i) (A d)) := rfl
 theorem Termin.toNoun_clq (s : Nat) (z o : Jmp) : (Termin.clq s z o).toNoun = C (A Tag.clq) (C (A s) (C z.toNoun o.toNoun)) := rfl
 theorem Termin.toNoun_eqq (l r : Nat) (z o : Jmp) : (Termin.eqq l r z o).toNoun = C (A Tag.eqq) (C (A l) (C (A r) (C z.toNoun o.toNoun))) := rfl
 theorem Termin.toNoun_brn (s : Nat) (z o : Jmp) : (Termin.brn s z o).toNoun = C (A Tag.brn) (C (A s) (C z.toNoun o.toNoun)) := rfl
@@ -54,6 +55,7 @@ theorem Termin.toNoun_jmf (a : Bell) (v : List Nat) (n : Ring) : (Termin.jmf a v
 theorem Termin.toNoun_jsp (a : Bell) (s : Nat) : (Termin.jsp a s).toNoun = C (A Tag.jsp) (C a.toNoun (A s)) := rfl
 theorem Termin.toNoun_jsf (a : Bell) (s : Nat) (n : Ring) : (Termin.jsf a s n).toNoun = C (A Tag.jsf) (C a.toNoun (C (A s) n.toNoun)) := rfl
 theorem Termin.toNoun_don (s : Nat) : (Termin.don s).toNoun = C (A Tag.don) (A s) := rfl
+theorem Termin.toNoun_dox (v : List Nat) (n : Rets) : (Termin.dox v n).toNoun = C (A Tag.dox) (C (listNoun A v) n.toNoun) := rfl
 theorem Termin.toNoun_bom (o : Option Nat) : (Termin.bom o).toNoun = C (A Tag.bom) (unitNoun A o) := rfl
 theorem Termin.toNoun_lti (n : Nat) (s : Nat) (z o : Jmp) : (Termin.lti n s z o).toNoun = C (A Tag.lti) (C (A n) (C (A s) (C z.toNoun o.toNoun))) := rfl
 
@@ -76,7 +78,7 @@ def finRegsH : Termin → List Nat
   | Termin.lti _ _ _ _ => []
   | t => Opt.finRegs t
 
-/-- `+get-regs` (Hoon line 3220) on the sum, as the Nock answers. -/
+/-- `+get-regs` (Hoon line 3435) on the sum, as the Nock answers. -/
 def getRegsH : Pole ⊕ Termin → List Nat
   | Sum.inl p => Opt.poleRegs p
   | Sum.inr t => finRegsH t

@@ -455,10 +455,154 @@ theorem sureLoopS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {o blk : Nat} {sof 
           obtain ⟨u1, s1, e1, h⟩ := coBind h
           exact iht _ _ _ _ _ _ h (ihh _ _ _ _ _ _ e1 F0)
 
-/-- **`+coerce-sure` keeps the fronts** (the skeleton of `coerceLazyS_sh`). -/
+/-- The conses of `+whole-need` take no register apart, and only `re-gen` moves. -/
+theorem wholeNeed_nosplit : ∀ (ned : Need) (g g' : Comp.Gen TM) (bot : Need) (ops : List Pole),
+    wholeNeed ned g = some ((bot, ops), g') → g'.blocks = g.blocks ∧ NoSplit ops
+  | Need.none, g, g', bot, ops, h => by unfold wholeNeed at h; cases h
+  | Need.lax _ _ _ _, g, g', bot, ops, h => by unfold wholeNeed at h; cases h
+  | Need.this r, g, g', bot, ops, h => by
+    unfold wholeNeed at h
+    have e : some ((Need.this r, ([] : List Pole)), g) = some ((bot, ops), g') := h
+    cases e
+    exact ⟨rfl, noSplit_nil⟩
+  | Need.both r a b, g, g', bot, ops, h => by
+    unfold wholeNeed at h
+    have e : some ((Need.both r a b, ([] : List Pole)), g) = some ((bot, ops), g') := h
+    cases e
+    exact ⟨rfl, noSplit_nil⟩
+  | Need.pair p q, g, g', bot, ops, h => by
+    unfold wholeNeed at h
+    obtain ⟨⟨hh, a⟩, g1, h1, h⟩ := bindC_some h
+    obtain ⟨⟨tt, b⟩, g2, h2, h⟩ := bindC_some h
+    obtain ⟨e1, n1⟩ := wholeNeed_nosplit p g g1 hh a h1
+    obtain ⟨e2, n2⟩ := wholeNeed_nosplit q g1 g2 tt b h2
+    have h' : (match needTop hh, needTop tt with
+      | some rh, some rt => pure (Need.both g2.re hh tt, a ++ b ++ [Pole.con rh rt g2.re])
+      | _, _ => crashM : CM TM (Need × List Pole)) ({ g2 with re := g2.re + 1 } : Comp.Gen TM) =
+        some ((bot, ops), g') := h
+    cases eh : needTop hh with
+    | none => rw [eh] at h'; cases h'
+    | some rh =>
+      cases et : needTop tt with
+      | none => rw [eh, et] at h'; cases h'
+      | some rt =>
+        rw [eh, et] at h'
+        have e : some ((Need.both g2.re hh tt, a ++ b ++ [Pole.con rh rt g2.re]),
+            ({ g2 with re := g2.re + 1 } : Comp.Gen TM)) = some ((bot, ops), g') := h'
+        cases e
+        exact ⟨e2.trans e1, noSplit_append (noSplit_append n1 n2)
+          (fun p hp => by rw [List.mem_singleton.1 hp]; rfl)⟩
+
+/-- The conses of `+whole-pre` take no register apart, and only `re-gen` moves. -/
+theorem wholePre_nosplit : ∀ (ned tar : Need) (kon : List Pole) (g g' : Comp.Gen TM) (bot : Need) (kon' : List Pole),
+    wholePre ned tar kon g = some ((bot, kon'), g') → NoSplit kon → g'.blocks = g.blocks ∧ NoSplit kon' := by
+  intro ned
+  induction ned with
+  | none =>
+    intro tar kon g g' bot kon' h hk
+    simp only [wholePre] at h
+    have e : some ((Need.none, kon), g) = some ((bot, kon'), g') := h
+    cases e
+    exact ⟨rfl, hk⟩
+  | this r =>
+    intro tar kon g g' bot kon' h hk
+    simp only [wholePre] at h
+    have e : some ((Need.this r, kon), g) = some ((bot, kon'), g') := h
+    cases e
+    exact ⟨rfl, hk⟩
+  | both r a b _ _ =>
+    intro tar kon g g' bot kon' h hk
+    simp only [wholePre] at h
+    have e : some ((Need.both r a b, kon), g) = some ((bot, kon'), g') := h
+    cases e
+    exact ⟨rfl, hk⟩
+  | lax x r a b _ _ =>
+    intro tar kon g g' bot kon' h hk
+    simp only [wholePre] at h
+    have e : some ((Need.lax x r a b, kon), g) = some ((bot, kon'), g') := h
+    cases e
+    exact ⟨rfl, hk⟩
+  | pair p q ihp ihq =>
+    intro tar kon g g' bot kon' h hk
+    have two : ∀ (th tt : Need), (do
+        let (h, kon1) ← wholePre p th kon
+        let (t, kon2) ← wholePre q tt kon1
+        pure (Need.pair h t, kon2) : CM TM (Need × List Pole)) g = some ((bot, kon'), g') →
+        g'.blocks = g.blocks ∧ NoSplit kon' := by
+      intro th tt h
+      obtain ⟨⟨hh, k1⟩, g1, h1, h⟩ := bindC_some h
+      obtain ⟨⟨t2, k2⟩, g2, h2, h⟩ := bindC_some h
+      obtain ⟨e1, n1⟩ := ihp th kon g g1 hh k1 h1 hk
+      obtain ⟨e2, n2⟩ := ihq tt k1 g1 g2 t2 k2 h2 n1
+      have e : some ((Need.pair hh t2, k2), g2) = some ((bot, kon'), g') := h
+      cases e
+      exact ⟨e2.trans e1, n2⟩
+    have whole : (do
+        let (bot, ops) ← wholeNeed (Need.pair p q)
+        pure (bot, kon ++ ops) : CM TM (Need × List Pole)) g = some ((bot, kon'), g') →
+        g'.blocks = g.blocks ∧ NoSplit kon' := by
+      intro h
+      obtain ⟨⟨b0, ops⟩, g1, h1, h⟩ := bindC_some h
+      obtain ⟨e1, n1⟩ := wholeNeed_nosplit _ g g1 b0 ops h1
+      have e : some ((b0, kon ++ ops), g1) = some ((bot, kon'), g') := h
+      cases e
+      exact ⟨e1, noSplit_append hk n1⟩
+    cases tar with
+    | none =>
+      simp only [wholePre] at h
+      have e : some ((Need.pair p q, kon), g) = some ((bot, kon'), g') := h
+      cases e
+      exact ⟨rfl, hk⟩
+    | this d => simp only [wholePre] at h; exact whole h
+    | both d th tt => simp only [wholePre] at h; exact whole h
+    | lax x d th tt => simp only [wholePre] at h; exact two th tt h
+    | pair tp tq => simp only [wholePre] at h; exact two tp tq h
+
+/-- The end of `+coerce-sure` keeps the fronts, and the conses it hands back take no register apart. -/
+theorem coerceKon_front {u : Nat → Nat} {g0 : Comp.Gen TM} {sof : Option SoftPart} {top bot : Need} {kon : List Pole}
+    {s s' : GenSf TM} {r : Need × List Pole} (h : coerceKon sof top bot kon s = some (r, s')) (hk : NoSplit kon)
+    (hF : FrontC u g0 s.g) : FrontC u g0 s'.g ∧ NoSplit r.2 := by
+  unfold coerceKon at h
+  obtain ⟨s0, s1, e0, h⟩ := coBind h
+  have e0' : some (s, s) = some (s0, s1) := e0
+  cases e0'
+  by_cases hc : (kon.isEmpty || s.g.drop) = true
+  · rw [ite_eq_left hc] at h
+    have e : some ((top, ([] : List Pole)), s) = some (r, s') := h
+    cases e
+    exact ⟨hF, noSplit_nil⟩
+  · rw [ite_eq_right hc] at h
+    cases sof with
+    | none =>
+      have e : some ((bot, kon), s) = some (r, s') := h
+      cases e
+      exact ⟨hF, hk⟩
+    | some p =>
+      obtain ⟨hd, s2, e1, h⟩ := coBind h
+      have e1' : (HoonMap.get s.soft p.o).map (fun c => (c.head, s)) = some (hd, s2) := e1
+      obtain ⟨c, -, ec⟩ := Option.map_eq_some_iff.mp e1'
+      cases ec
+      obtain ⟨u1, s3, e2, h⟩ := coBind h
+      have e : some ((top, ([] : List Pole)), s3) = some (r, s') := h
+      cases e
+      exact ⟨frontC_lift (condS_nosplit u hk) e2 hF, noSplit_nil⟩
+
+/-- The conses put in front of a block keep the fronts. -/
+theorem konAdd_front {u : Nat → Nat} {g0 : Comp.Gen TM} {o : Nat} {kon : List Pole} {s s' : GenSf TM} {un : Unit}
+    (h : konAdd o kon s = some (un, s')) (hk : NoSplit kon) (hF : FrontC u g0 s.g) : FrontC u g0 s'.g := by
+  unfold konAdd at h
+  by_cases hc : kon.isEmpty = true
+  · rw [ite_eq_left hc] at h
+    cases h
+    exact hF
+  · rw [ite_eq_right hc] at h
+    exact frontC_lift (condS_nosplit u hk) h hF
+
+/-- **`+coerce-sure` keeps the fronts** (the skeleton of `coerceLazyS_sh`), and the conses that it hands back
+take no register apart. -/
 theorem coerceLazyS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape}
-    {s s' : GenSf TM} {un : Unit} (h : coerceLazyS ned o sur less s = some (un, s')) (hF : FrontC u g0 s.g) :
-    FrontC u g0 s'.g := by
+    {s s' : GenSf TM} {r : Need × List Pole} (h : coerceLazyS ned o sur less s = some (r, s'))
+    (hF : FrontC u g0 s.g) : FrontC u g0 s'.g ∧ NoSplit r.2 := by
   unfold coerceLazyS at h
   obtain ⟨sof, s0, e0, h⟩ := coBind h
   have e0' : some (HoonMap.get s.sofp o, s) = some (sof, s0) := e0
@@ -504,27 +648,36 @@ theorem coerceLazyS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {ned : Need} {o :
       obtain ⟨u3, s3, e3, h⟩ := coBind h
       have F2 : FrontC u g0 g2 := hF.same (by rw [eg2])
       have F3 := frontC_lift (s := { s with g := g2 }) (condS_nosplit u (noSplit_append hpre hlop)) e3 F2
-      exact sureLoopS_front _ _ _ _ _ _ _ h F3
+      obtain ⟨⟨bot, kon⟩, s4, e4, h⟩ := coBind h
+      obtain ⟨g4, hg4, rfl⟩ := coLift e4
+      obtain ⟨eg4, hkon⟩ := wholePre_nosplit _ _ _ _ _ _ _ hg4 noSplit_nil
+      obtain ⟨u5, s5, e5, h⟩ := coBind h
+      exact coerceKon_front h hkon (sureLoopS_front _ _ _ _ _ _ _ e5 (F3.same eg4))
 
 /-- The walk over the entries keeps the fronts. -/
 theorem walkEntsS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {ned : Need} {less : Cape} :
     ∀ (es : List (LazyEnt LS)) {s s' : GenSf TM} {un : Unit},
-      walkEntsS (fun o sur => coerceLazyS ned o sur less) es s = some (un, s') → FrontC u g0 s.g → FrontC u g0 s'.g
+      walkEntsS (coerceEntS ned less) es s = some (un, s') → FrontC u g0 s.g → FrontC u g0 s'.g
   | [], s, s', un, h, hF => by
     cases h
     exact hF
   | e :: es, s, s', un, h, hF => by
     unfold walkEntsS at h
     obtain ⟨u1, s1, e1, h⟩ := coBind h
-    exact walkEntsS_front es h (coerceLazyS_front e1 hF)
+    unfold coerceEntS at e1
+    obtain ⟨⟨n2, kon⟩, s2, e2, e1⟩ := coBind e1
+    obtain ⟨F2, hkon⟩ := coerceLazyS_front e2 hF
+    exact walkEntsS_front es h (konAdd_front e1 hkon F2)
 
 /-- **`+coerce-lazy` keeps the fronts.** -/
 theorem coerceLazyLS_front {u : Nat → Nat} {g0 : Comp.Gen TM} {ned : Need} {less : Cape} {o : Nat} {laz : Lazy LS}
     {s s' : GenSf TM} {un : Unit} (h : coerceLazyLS ned less o laz s = some (un, s')) (hF : FrontC u g0 s.g) :
     FrontC u g0 s'.g := by
   unfold coerceLazyLS at h
-  obtain ⟨u1, s1, e1, h⟩ := coBind h
-  exact walkEntsS_front laz.ents h (coerceLazyS_front e1 hF)
+  obtain ⟨⟨n1, kon⟩, s1, e1, h⟩ := coBind h
+  obtain ⟨F1, hkon⟩ := coerceLazyS_front e1 hF
+  obtain ⟨u2, s2, e2, h⟩ := coBind h
+  exact konAdd_front h hkon (walkEntsS_front laz.ents e2 F1)
 
 /-! ## The end -/
 
@@ -583,7 +736,7 @@ theorem celBody_of_ctx {nex : NextL LS} {s1 s3 : GenSf TM} {nedF : Need} {g2 : C
 
 /-- **(CEL) behind `+coerce-lazy`: `CelLazy` is a theorem.** -/
 theorem celLazy : QRetO.CelLazy := by
-  intro env code nm nex s1 cape nedF g2 s3 hes hno hso hh hc hx hrun hpre hcol h3
+  intro hel fre env code nm nex s1 cape nedF g2 s3 hes hno hso hh hc hx hrun hpre hcol h3
   obtain ⟨St, X⟩ := coCtx_of_softPre RunSpec.softPre hes hno hso hh hc hx hrun hpre hcol h3
   exact celLocal_of_walkN (celBody_of_ctx X h3) _
 

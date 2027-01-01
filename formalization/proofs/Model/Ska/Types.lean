@@ -121,7 +121,7 @@ structure Ring where
   axe : Nat
   deriving DecidableEq, Repr
 
-/-- `$need-ordered` (Hoon line 2938).  `lax h t`: the noun comes either whole or in its parts (`$need`). -/
+/-- `$need-ordered` (Hoon line 3126).  `lax h t`: the noun comes either whole or in its parts (`$need`). -/
 inductive NeedOrd where
   | pair : NeedOrd → NeedOrd → NeedOrd
   | both : NeedOrd → NeedOrd → NeedOrd
@@ -129,6 +129,74 @@ inductive NeedOrd where
   | none : NeedOrd
   | lax : NeedOrd → NeedOrd → NeedOrd
   deriving DecidableEq, Repr
+
+/-- `$rets` (products in parts): the shape a function returns its product in.  `one` is `~`, a noun in one
+register; `pair p q` is `[%c p q]`, a pair whose halves are returned apart.  The Hoon has no sums (`%m`, `%k`
+of `shape` are not ported). -/
+inductive Rets where
+  | one : Rets
+  | pair (p q : Rets) : Rets
+  deriving DecidableEq, Repr
+
+/-! The tags of `$rets` and `$form`: `%c` (of both), `%top`, `%one`, `%a`, `%k`, `%n`.  The names are long
+because many files open `Tag`. -/
+namespace Tag
+def formC : Nat := 0x63
+def formTop : Nat := 0x706f74
+def formOne : Nat := 0x656e6f
+def formA : Nat := 0x61
+def formK : Nat := 0x6b
+def formN : Nat := 0x6e
+end Tag
+
+def Rets.toNoun : Rets → Noun
+  | one => A 0
+  | pair p q => C (A Tag.formC) (C p.toNoun q.toNoun)
+
+/-- `+rets-size`: the registers of a shape. -/
+def Rets.size : Rets → Nat
+  | one => 1
+  | pair p q => p.size + q.size
+
+/-- The walk of `+eval-box`: the noun of the shape made of the first values of the list, and the values left.
+`none` is the crash on a list that is too short (`?>  ?=(^ v)`). -/
+def Rets.boxGo : Rets → List Noun → Option (Noun × List Noun)
+  | one, [] => Option.none
+  | one, x :: xs => some (x, xs)
+  | pair p q, v => (boxGo p v).bind fun (h, v1) => (boxGo q v1).bind fun (t, v2) => some (C h t, v2)
+
+/-- `+eval-box`: the parts of a product, in the order of the registers, consed by the shape.  Values past the
+shape are dropped, as the Hoon drops them (`=<  -`). -/
+def Rets.box (sap : Rets) (v : List Noun) : Option Noun := (sap.boxGo v).map (·.1)
+
+/-- `+eval-parts`: the parts of a product of the shape `sap`, in the order of the registers.  `none` is the crash on
+an atom where the shape has a pair (`?>  ?=(^ w)`). -/
+def Rets.parts : Rets → Noun → Option (List Noun)
+  | one, w => some [w]
+  | pair p q, Noun.cell h t => (parts p h).bind fun a => (parts q t).map fun b => a ++ b
+  | pair _ _, Noun.atom _ => Option.none
+
+/-- `$form` (products in parts): what `+rets-scc` knows of the structure of a product.  `top`: nothing yet (a
+crash, a callee not analysed yet); `one`: a noun; `a`: an atom; `k n`: the constant `n`; `c h t`: a pair made by
+the function or returned in parts by a callee; `n h t`: a pair that exists already (a noun the function fetched
+into).  The name is not `Form`: that is the form of a `%lax` request in the statement about `+run`
+(`RunSpec.Form`). -/
+inductive ProdForm where
+  | top : ProdForm
+  | one : ProdForm
+  | a : ProdForm
+  | k (n : Noun) : ProdForm
+  | c (h t : ProdForm) : ProdForm
+  | n (h t : ProdForm) : ProdForm
+  deriving DecidableEq, Repr
+
+def ProdForm.toNoun : ProdForm → Noun
+  | top => A Tag.formTop
+  | one => A Tag.formOne
+  | a => A Tag.formA
+  | k x => C (A Tag.formK) x
+  | c h t => C (A Tag.formC) (C h.toNoun t.toNoun)
+  | n h t => C (A Tag.formN) (C h.toNoun t.toNoun)
 
 structure Jmp where
   args : List (Option Nat)
@@ -163,6 +231,10 @@ inductive Pole where
   | csl (a : Bell) (s d : Nat)
   | csf (a : Bell) (s d : Nat) (n : Ring)
   | csm (a : Bell) (s d : Nat) (k : Noun)
+  /-- `[%rtl i d]` (products in parts): part `i` of the product of the call right before it, into `d`.  It
+  stands only behind a `%cal` or `%caf` whose callee returns in parts, or behind another `%rtl` of that call
+  (`RtlBehind` of `proofs/Model/Ska/RtlBehind.lean`). -/
+  | rtl (i d : Nat)
   deriving DecidableEq, Repr
 
 /-- `termin-out`: `termin` and `%lti`. -/
@@ -177,6 +249,9 @@ inductive Termin where
   | jsp (a : Bell) (s : Nat)
   | jsf (a : Bell) (s : Nat) (n : Ring)
   | don (s : Nat)
+  /-- `[%dox v n]` (products in parts): return a product of the shape `n`, its parts in the registers `v`
+  (`v=(lest @uvre)`: the list is not empty, and has `n.size` registers). -/
+  | dox (v : List Nat) (n : Rets)
   | bom (o : Option Nat)
   | lti (n : Nat) (s : Nat) (z o : Jmp)
   deriving DecidableEq, Repr

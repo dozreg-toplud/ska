@@ -183,6 +183,10 @@ theorem finStep_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (O :
     simp only [finStep]
     rw [hr r (by simp [Opt.finRegs])]
     exact ORel.bind _ fun v => rfl
+  | dox v n =>
+    simp only [finStep]
+    rw [mapM_read_agreeD h v (fun s hs => hf s (by simpa [Opt.finRegs] using hs))]
+    exact ORel.bind _ fun vs => ORel.bind _ fun w => rfl
   | bom _ => exact rfl
 
 /-! ## 2. One block with hooks -/

@@ -1,6 +1,8 @@
 import proofs.Sound.MainTheorem
 import proofs.Link.Library.LibPillLeaves
 import proofs.Link.State.OkX
+import proofs.Total.RetsRead
+import proofs.Total.RetsShapeSt
 import proofs.Link.State.Bridge
 import proofs.Link.Molds.Raw
 
@@ -37,6 +39,10 @@ function of `+poke`, built from the model functions of the arms that `+poke` cal
    that has the property `K`".  It is an equality where the ovum comes from outside (`%full`, `%fast`).  On
    a `%dire`, which only the interpreter sends, it is one-way: where the model returns, the Nock returns the
    same, and nothing is said where the model does not return.
+
+5. `retsFr B retsSt` reads `rets.cache` of a core: the shape of a bell's product, by which `+eval-blob` takes a
+   product apart.  `retsFr B shapeSt` is the table of shapes that code is compiled against
+   (`proofs/Total/RetsRead.lean`, `proofs/Total/RetsShapeSt.lean`).
 
 ## 2. The theorem
 
@@ -146,18 +152,20 @@ proves it. -/
 theorem premises_of_pokeModel (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     (softSpot : Noun → Option Noun) {fold frozen : Bool} {hot : H}
     (hd0 : B.dec cor = some (emptyN hot))
-    (hpm : Assembly.PokeModel (modelPoke B A0 softSpot fold frozen))
-    (hck : ChecksPass libP (modelPoke B A0 softSpot fold frozen) evalSane
-      (ReachI libP (modelPoke B A0 softSpot fold frozen) cor))
+    (hpm : Assembly.PokeModel (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt))
+    (hck : ChecksPass libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) evalSane
+      (ReachI libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) cor))
     (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGivesOptimizerInput) :
-    Assembly.Premises libP (modelPoke B A0 softSpot fold frozen) (coreInvariantOf B A0 softSpot fold frozen) := by
+    Assembly.Premises libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) (retsFr B shapeSt)
+      (coreInvariantOf B A0 softSpot fold frozen) := by
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
   have hOk : OkKept (pokeSF (armsI A0 (modelEnv softSpot) fold frozen) (optArm passesH))
       (fun st => InvGL (M := M) (H := H) libP
         (pokeSF (armsI A0 (modelEnv softSpot) fold frozen) (optArm passesH)) st ∧ StaticX st) OkX :=
     okKeptX A0 (modelEnv softSpot) fold frozen _
-  have hS : Sound libP (modelPoke B A0 softSpot fold frozen) (coreInvariantOf B A0 softSpot fold frozen) :=
+  have hS : Sound libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) (retsFr B shapeSt)
+      (coreInvariantOf B A0 softSpot fold frozen) :=
     sound_fr B hOk (QRetO.soundOptC (libS := libP) A0 hW' hWN')
   have hF : Assembly.InvKept (modelPoke B A0 softSpot fold frozen) (coreInvariantOf B A0 softSpot fold frozen) :=
     invKept_fr B hOk (fun st r q p st' hI hp =>

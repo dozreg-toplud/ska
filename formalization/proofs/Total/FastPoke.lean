@@ -16,7 +16,7 @@ The arms `fastPoke` and `jetRoot` of the poke model were those of the parameter 
   (`+validate-ovum`: `;;(ovum n)` with `p=(list [pax=(lest knot) =sock])`): every path is a
   NON-EMPTY list of atoms and every template the noun of a sock, else the poke crashes (`Pax.ofNoun?`, `sockOfNoun?`).
   Then `reg` is `*regs` (reset) or the registrations of the state with `new` emptied; the roll of
-  `+register-template pax tem ~` (`Regs.registerTemplate`, `RegFastTyped.lean`); on a reset `+ska-cole-restore` (Hoon 1448):
+  `+register-template pax tem ~` (`Regs.registerTemplate`, `RegFastTyped.lean`); on a reset `+ska-cole-restore` (Hoon 1451):
   `call.cole` from nothing by `+ska-cole-update` on every bell of the code table (`coleUpdate`, no ring hot); the four
   caches `nary`, `mono`, `inl`, `sure` emptied iff `call.cole` changed (compared by `~(tap by)`, which is equality of
   the treaps: `Treap.ext`).  `pend.jets` is not in the model's state (only `+ska-cole-settle` reads it, from a
@@ -35,7 +35,7 @@ The arms `fastPoke` and `jetRoot` of the poke model were those of the parameter 
 
 ## What is NOT proved
 
-That a `%fast` poke returns: it need not (`?>` of `+register-template`, Hoon 1258, 1277, 1283, on a template that
+That a `%fast` poke returns: it need not (`?>` of `+register-template`, Hoon 1261, 1280, 1286, on a template that
 is `%void`, has no known cell battery, or is a root that is not known whole).  The top statement asks nothing of it.
 -/
 
@@ -121,9 +121,10 @@ noncomputable def fastRoll : Noun → Regs → Option Regs
 /-- The bells of the code table with their `seek`, in the order of `~(rep in ~(key by code.lon))`. -/
 def allSeeks (code : M Bell (VarEntry M)) : List (Bell × Cape) := (Treap.rap code).map fun p => (p.1, p.2.seek)
 
-/-- The cache with `nary`, `mono`, `inl` and `sure` emptied; `sccs` stays. -/
+/-- The cache with `nary`, `mono`, `rets`, `inl` and `sure` emptied; `sccs` stays (the `%fast` branch of `+poke` at a
+changed `cole`: `=?  rets.cache.state  !=(cole call.cole.jets.long-ska.state)  ~` beside the four others). -/
 def dropCache (c : PokeM.Cache M TM (CRX M)) : PokeM.Cache M TM (CRX M) :=
-  { mono := Treap.empty, nary := Treap.empty, sccs := c.sccs, rest := ⟨Treap.empty, Treap.empty⟩ }
+  { mono := Treap.empty, nary := Treap.empty, sccs := c.sccs, rest := ⟨Treap.empty, Treap.empty, Treap.empty⟩ }
 
 /-- **The `%fast` branch of `+poke`**: the new jets state and the new cache. -/
 noncomputable def fastPokeN (st : CSt M TM (JX M Regs) H (CRX M)) (reset : Bool) (p : Noun) :
@@ -131,9 +132,9 @@ noncomputable def fastPokeN (st : CSt M TM (JX M Regs) H (CRX M)) (reset : Bool)
   (fastRoll p (if reset then Regs.empty else XN.fresh st.jets.reg)).bind fun reg =>
     if reset then
       (coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code) Treap.empty).map fun cole =>
-        (({ reg := XN.fresh reg, cole := cole } : JX M Regs),
+        (({ reg := XN.fresh reg, cole := cole, held := st.jets.held } : JX M Regs),
           if Treap.tap cole = Treap.tap st.jets.cole then st.cache else dropCache st.cache)
-    else some (({ reg := XN.fresh reg, cole := st.jets.cole } : JX M Regs), st.cache)
+    else some (({ reg := XN.fresh reg, cole := st.jets.cole, held := st.jets.held } : JX M Regs), st.cache)
 
 /-- **The jetted root** of a `%full` poke: taken at a ring of `jets-hot`, which is empty. -/
 def jetRootN : JX M Regs → H → Bell → Option (Straight TM) := fun _ _ _ => none
@@ -178,7 +179,7 @@ theorem fastKeepsXON (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = 
         simp only [Bool.false_eq_true, ite_false, Option.some.injEq] at hq
         subst hq
         exact ⟨⟨⟨hI.inv.scan.invB, hI.inv.scan.memo⟩, hI.inv.cover, hI.inv.callsIn, hI.inv.sccs,
-          hI.inv.nary, hI.inv.inl, hI.inv.tidy, hI.inv.cok⟩, hI.mono⟩
+          hI.inv.nary, hI.inv.inl, hI.inv.tidy, hI.inv.cok, hI.inv.rets⟩, hI.mono⟩
       | true =>
         simp only [ite_true] at hq
         cases hc : coleUpdate (XN.core reg) (XN.arms reg) (fun _ _ => false) (allSeeks st.long.code)
@@ -193,10 +194,11 @@ theorem fastKeepsXON (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = 
             subst e
             simp only [ite_true]
             exact ⟨⟨⟨hI.inv.scan.invB, hI.inv.scan.memo⟩, hI.inv.cover, hI.inv.callsIn,
-              hI.inv.sccs, hI.inv.nary, hI.inv.inl, hI.inv.tidy, hI.inv.cok⟩, hI.mono⟩
+              hI.inv.sccs, hI.inv.nary, hI.inv.inl, hI.inv.tidy, hI.inv.cok, hI.inv.rets⟩, hI.mono⟩
           · simp only [he, ite_false]
             refine ⟨⟨⟨hI.inv.scan.invB, hI.inv.scan.memo⟩, hI.inv.cover, hI.inv.callsIn,
-              hI.inv.sccs, ?_, inlInv_empty _ _, hI.inv.tidy, cacheOK_emptyX⟩, ?_⟩
+              hI.inv.sccs, ?_, inlInv_empty _ _, hI.inv.tidy, cacheOK_emptyX,
+              retsGoodX_nil _ _ (fun b => Treap.get_empty b)⟩, ?_⟩
             · intro k s hk
               have h1 := (Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk)
               simp [dropCache, Treap.get_empty] at h1
@@ -214,7 +216,7 @@ theorem fullAnswersN (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : E
 
 /-- The empty state of the instance: no code, no registrations, no ring, empty caches. -/
 def emptyN (hot : H) : CSt M TM (JX M Regs) H (CRX M) :=
-  ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨Regs.empty, Treap.empty⟩, hot,
-    ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩
+  ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨Regs.empty, Treap.empty, Treap.empty⟩, hot,
+    ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty⟩⟩⟩
 
 end Formalization.SkaModel.Total

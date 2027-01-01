@@ -40,7 +40,7 @@ def lit : Nomm → Option Noun
 /-- The product of a literal, `[&+x ~]`. -/
 def litAnno (x : Noun) : Anno := ⟨Sock.mk Cape.yes x, A 0⟩
 
-/-- The sock of a `%10` in `+know` (Hoon lines 1694, 1695: `(darn:so sock.prod.rec p.p.nomm sock.prod.don)` beside
+/-- The sock of a `%10` in `+know` (Hoon lines 1873, 1874: `(darn:so sock.prod.rec p.p.nomm sock.prod.don)` beside
 `(edit:pi src.prod.rec p.p.nomm src.prod.don)`), with the springs `rp`, `dp` of the two parts.  `none` where the
 Hoon does not return.  That is where `+darn:so` does not (`So.darn`: at axis `0` it returns `%void` at a `%void`,
 `*sock` at two socks `[%| *]`, and runs `(cap 0)` otherwise), and ALSO at axis `0` with a spring that is not `~`:

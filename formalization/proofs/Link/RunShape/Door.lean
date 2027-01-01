@@ -24,8 +24,8 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
-theorem rsFol_eq : rsFol = Gen.RunShape.formula68 := by unfold rsFol fastBody doorArm memBat; kernel_rfl
-theorem cndFol1_eq : Gen.CalleeNeed.formula1 = Gen.RunShape.formula66 := by kernel_rfl
+theorem rsFol_eq : rsFol = Gen.RunShape.formula70 := by unfold rsFol fastBody doorArm memBat; kernel_rfl
+theorem cndFol1_eq : Gen.CalleeNeed.formula1 = Gen.RunShape.formula68 := by kernel_rfl
 
 /-! ## The door -/
 
@@ -55,9 +55,9 @@ local macro "prove_fits_run_door" : tactic => `(tactic| (
   prove_fits))
 
 set_option maxHeartbeats 4000000 in
-theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend scN callsN mlN topN bN : Noun) :
+theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend scN callsN mlN topN bN : Noun) (mi : Rets) :
     DoorOK memBat (memPayT scN (C (Frame.codeNoun L.code) (C (Frame.jetsNoun j pend) callsN)) (A 0) mlN topN bN)
-      compileSccContext ana (gen0 : Gen TM) HoonMap.empty HoonMap.empty (codeTabOf L.code) j.cole where
+      compileSccContext ana (gen0 : Gen TM) HoonMap.empty HoonMap.empty mi (codeTabOf L.code) j.cole where
   hrun := rfl
   slp := payT_ctx _ _ _ _ _ _
   sl8 := (slot_part (payT_ctx _ _ _ _ _ _) (by rfl) (by rfl) (by rfl)).symm.trans compileSccContext_ana
@@ -82,6 +82,7 @@ theorem door_ok (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend scN callsN m
   sound := by prove_fits_run_door
   csound := by prove_fits_run_door
   konst := by prove_fits_run_door
+  rord := by prove_fits_run_door
   csure := by prove_fits_run_door
   nsoft := by unfold compileSccContext; prove_fits
   hint := by unfold compileSccContext; prove_fits

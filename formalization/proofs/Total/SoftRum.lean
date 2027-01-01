@@ -43,6 +43,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs poleRegs jmpRegs)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- The source of a `%mov`: the op is that `%mov`. -/
 theorem movSrc_eq {p : Pole} {sr : Nat} (h : Glue.movSrc p = some sr) : ∃ d, p = Pole.mov sr d := by
   cases p <;> first | (cases h; exact ⟨_, rfl⟩) | cases h
@@ -230,12 +232,12 @@ theorem RumRaw.view {g : Comp.Gen TM} {N0 : Nat} {R : Nat → Prop} (h : RumRaw 
 theorem softDoneL_rum (hS : SoftStepN) (hC : SoftCensus) {need : Bell → Option NeedOrd} (ent : Nat)
     (giv : List Nat) (N0 : Nat) :
     ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Comp.Gen TM) (R : Nat → Prop),
-    AllOK need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
+    AllOK mine need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
     (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → TermL s.g.blocks s.g.bo →
     (∀ x ∈ l, SoftEnt False s.g (fun _ => 0) x.2) →
     (∀ x e, HoonMap.get s.soft x = some e → StartOK s x e (jmp0 ent)) → MidN s.g ent giv (reqOps s.soft) →
     N0 ≤ s.g.re → (∀ x ∈ l, CallLt N0 x.2) → RumRaw s.g N0 R →
-    softDoneL softEmit l s.g = some ((), gF) → ∃ R', RumRaw gF N0 R' ∧ gF.cond = s.g.cond := by
+    softDoneL (softEmit mine) l s.g = some ((), gF) → ∃ R', RumRaw gF N0 R' ∧ gF.cond = s.g.cond := by
   intro l
   induction l with
   | nil =>
@@ -246,16 +248,16 @@ theorem softDoneL_rum (hS : SoftStepN) (hC : SoftCensus) {need : Bell → Option
   | cons a rest ih =>
     obtain ⟨o, e⟩ := a
     intro s gF R hA hnl hnd hmem hl hSE hst hM hN hCL hRR hD
-    have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
+    have hD' : (softEmit mine o e >>= fun _ => softDoneL (softEmit mine) rest) s.g = some ((), gF) := hD
     obtain ⟨⟨⟩, g1, e1, e2⟩ := bindC_some hD'
     have he := (hmem o e).2 List.mem_cons_self
-    have hA1 : AllOK need (hyb s o g1) := allOK_hyb hA hnl he e1
+    have hA1 : AllOK mine need (hyb s o g1) := allOK_hyb hA hnl he e1
     have hnd' := List.nodup_cons.1 hnd
     obtain ⟨B1, r1, I1⟩ := softEmit_inv (rk := False) (Q := fun _ => True) (r := fun _ => 0) e1 hM.live hl
       (fun h => h.elim) (hSE (o, e) List.mem_cons_self) (fun _ _ _ => ⟨fun _ _ => trivial, fun _ _ => trivial⟩)
       (fun _ _ => trivial) (fun _ => trivial)
     obtain ⟨π, hW⟩ := softEmit_wok hA.sok he e1
-    have H : HStep need s o e π g1 := ⟨hA, he, hnl, hW⟩
+    have H : HStep mine need s o e π g1 := ⟨hA, he, hnl, hW⟩
     have hlt : (jmp0 ent).there < s.g.bo := by
       obtain ⟨b, hb, -⟩ := hM.ent
       exact (hl.lab _ _ hb).2
@@ -285,21 +287,21 @@ theorem softDoneL_rum (hS : SoftStepN) (hC : SoftCensus) {need : Bell → Option
 
 /-- **`Opt.SoftRum` from the invariant of the open calls at s3 and the census of one `softEmit`.** -/
 theorem softRum_of_census (hP : SoftPre) (hC : SoftCensus) : Opt.SoftRum := by
-  intro env code nm nex s1 cape nedF g2 s3 g3 hes hno hsof hh hc ha hrun hpre hcol hco hM hsome hD
+  intro hel fre env code nm nex s1 cape nedF g2 s3 g3 hes hno hsof hh hc ha hrun hpre hcol hco hM hsome hD
   obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
   obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
-    memberRes_ret hsof hh hc ha cape (A 0)
+    memberRes_ret hsof hh hc ha cape (A 0) hel fre
   rw [hrun] at hrun'
   cases hrun'
   rw [hcol] at hcol'
   cases hcol'
   obtain ⟨-, T3, -, -⟩ := member_term hsof hh hc ha hres hco
   have hSE := member_softEnt hsof hh hc ha hres hco (rk := False) (rank := fun _ => 0) (fun h => h.elim)
-  have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
+  have hA : AllOK env.mine env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT).noLab fun l => HoonMap.get_empty l
   unfold Comp.softDone at hD
   rw [ite_eq_right (by rw [hM.live]; exact Bool.false_ne_true)] at hD
-  cases hl : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+  cases hl : softDoneL (softEmit env.mine) (TreapMap.tap s3.soft) s3.g with
   | none => rw [hl] at hD; cases hD
   | some p =>
     obtain ⟨⟨⟩, g⟩ := p
@@ -326,14 +328,14 @@ one step whose census has a register `rum`): the three other cases are theorems 
 conclusions of `softStep_notry`, `softStep_tail`, `softStep_call`).  The hypothesis is `SoftCensus` restricted to
 the calls with a request, with tries, of the kind 2 (the hypotheses of `SoftStepTries2`). -/
 theorem softCensus_of_mean
-    (h2 : ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
+    (h2 : ∀ {mine : Rets} (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
       (g' : Comp.Gen TM) (N0 : Nat),
-      AllOK need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e → e.req ≠ [] →
+      AllOK mine need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e → e.req ≠ [] →
       HasTries s e → e.kin = 2 →
       TermL s.g.blocks s.g.bo → (∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent)) →
-      MidN s.g ent giv (reqOps s.soft) → N0 ≤ s.g.re → CallLt N0 e → softEmit o e s.g = some ((), g') →
+      MidN s.g ent giv (reqOps s.soft) → N0 ≤ s.g.re → CallLt N0 e → softEmit mine o e s.g = some ((), g') →
       ∃ Rm, Census s.g g' N0 Rm) : SoftCensus := by
-  intro need s ent giv o e g' N0 hA hl he hterm hst hM hN0 hCL hE
+  intro mine need s ent giv o e g' N0 hA hl he hterm hst hM hN0 hCL hE
   by_cases hr : e.req = []
   · exact ⟨_, census_noreq hr hE N0⟩
   · by_cases ht : HasTries s e

@@ -33,7 +33,7 @@ Two things are needed beside the two laws, and both are said here plainly.
    not change the subject.
 2. **`GoalOK` says that the targets of a `%pick` are no blocks of a bond** (`RunLaw.lean`).  `q` toward `[%pick z o]` may hand back `then = z` (`[%1 0]` does), and `p` then runs toward
    `[%next nex z]`, of which `GoalN` asks that `z` is no block of a bond.  Every `%pick` that the Hoon makes is at
-   two blocks emitted just before (lines 4209, 4215, 4334), which are no blocks of a bond.
+   two blocks emitted just before (lines 4811, 4817, 4938), which are no blocks of a bond.
 
 Contents: `annot_cell`, `annot_seven` (the annotation of `[%7 p q]` gives one of `p` and one of `q` on the
 products of `p`), `hinted_seven`, `Post.goalN`, `PostN.goalN`, `Post.then`, `PostN.then` (what `q` and then `p`
@@ -468,13 +468,13 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
 product `v` is `K` of `[%next nq]` at `v`, which is the left side of `q`'s equation on the subject `v`; and
 `nommF` of `[%7 p q]` is `nommF` of `q` on the product of `p`. -/
 theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb : GenSf TM) (p q : Nomm)
-    (goal : CGoalL LS) (nq nex : NextL LS) (subj : Noun) (f : Form) (rs : List Rider)
+    (goal : CGoalL LS) (nq nex : NextL LS) (subj : Noun) (f : Form) (rs : List Rider) {mine : Rets}
     (hS : (nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q)).isSome = true)
     (hp : ∃ f1, (eqRUNSA ans gul w code n s1 sb p (CGoalL.next nq.laz nq.th) nex subj f f1 rs).blur.holds ∧
       ∀ v, nommA libT gul ans n w.trace subj p = some (Tone.zero v) →
         (nommA libT gul ans n w.trace v q).isSome = true →
-        ∃ f', (eqRUNSA ans gul w code n sa s1 q goal nq v f1 f' rs).blur.holds) :
-    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n7 p q) goal nex subj f f' rs).blur.holds := by
+        ∃ f', (eqRUNSA ans gul w code n sa s1 q goal nq v f1 f' rs mine).blur.holds) :
+    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n7 p q) goal nex subj f f' rs mine).blur.holds := by
   have hn7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) =
       tbind (nommA libT gul ans n w.trace subj p) fun v => nommA libT gul ans n w.trace v q := rfl
   obtain ⟨f1, hpE0, hqE0⟩ := hp
@@ -495,7 +495,7 @@ theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 s
       refine ⟨f', ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs (mine := mine)
           | r => r)
       rw [e7]
       exact hpE.trans hqE
@@ -505,7 +505,7 @@ theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 s
       refine ⟨f, ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs (mine := mine)
           | r => r)
       rw [e7]
       exact hpE
@@ -515,7 +515,7 @@ theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 s
       refine ⟨f, ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n7 p q) with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs (mine := mine)
           | r => r)
       rw [e7]
       exact hpE
@@ -525,10 +525,10 @@ theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 s
 /-- **(RUN) at `[%7 p q]` toward a goal without a need.**  `q` runs its law toward the goal, `p` its law toward
 `[%next nex]`, in one class `G`. -/
 theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNGA ans gul G pre rp env code p) (hq : RunLawGA ans gul G pre rq env code q) :
+    {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm} {mine : Rets}
+    (hc : CodeOK libT code) (hp : RunLawNGA ans gul G pre rp env code p) (hq : RunLawGA ans gul G pre rq env code q mine) :
     RunLawGA ans gul G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code
-      (Nomm.n7 p q) := by
+      (Nomm.n7 p q) mine := by
   intro goal region sa sb nex hr hflat hpre hok hG hst
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
   obtain ⟨hpre1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpre hok hG hst
@@ -637,9 +637,9 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
 /-- **The law of `[%7 p q]` from the laws of `p` and `q`, in whatever class of needs and under whatever premise
 on the soft calls the two are stated in.**  The only other premise is on the table: `CodeOK`. -/
 theorem seven_law {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : LawA ans gul G pre rp env code p) (hq : LawA ans gul G pre rq env code q) :
-    LawA ans gul G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code (Nomm.n7 p q) :=
+    {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm} {mine : Rets}
+    (hc : CodeOK libT code) (hp : LawA ans gul G pre rp env code p mine) (hq : LawA ans gul G pre rq env code q mine) :
+    LawA ans gul G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code (Nomm.n7 p q) mine :=
   ⟨seven_flat hc hp.next hq.flat, seven_next hc hp.next hq.next⟩
 
 /-- The model of `$` at `[%7 p q]`, `mono` `|`: `q`, then `p` toward what `q` handed
@@ -664,9 +664,9 @@ theorem runH_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm
 of `p` and the law of `q`. -/
 theorem law_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n7 p q)) env code (Nomm.n7 p q) := by
+    (hp : LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p env.mine)
+    (hq : LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q env.mine) :
+    LawA ans gul G (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n7 p q)) env code (Nomm.n7 p q) env.mine := by
   rw [runLCS2_seven]
   exact seven_law (gul := gul) hc hp hq
 

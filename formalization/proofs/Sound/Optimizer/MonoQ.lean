@@ -164,11 +164,10 @@ theorem stepKeepsMono {P : Straight TM → Prop} {A : Arms M TM (JX M R) H (CRX 
         unfold realOf
         rw [he0]
         rfl
-      unfold unaryArmX at hu
-      obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
+      obtain ⟨rt, w, rs, -, hw, -, e⟩ := unaryArmX_some.mp hu
       have hok : P w.1 :=
         hP st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
+          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok hJ.rets w hw
       subst e
       intro b' s0 hb
       simp only [Treap.get_put] at hb
@@ -187,11 +186,12 @@ theorem stepKeepsMono {P : Straight TM → Prop} {A : Arms M TM (JX M R) H (CRX 
       cases e
       rw [hA.scc] at hu
       have em : u.2.mono = st.cache.mono := by
-        unfold sccArmX at hu
-        split at hu
-        · cases hu
-          rfl
-        · obtain ⟨w, -, rfl⟩ := Option.map_eq_some_iff.mp hu
+        cases hf : (tapKeys q.1).head? with
+        | none =>
+          simp only [sccArmX, hf, Option.some.injEq] at hu
+          rw [← hu]
+        | some func =>
+          obtain ⟨rt, w, rs, -, -, -, rfl⟩ := (sccArmX_some hf).mp hu
           rfl
       intro b' s hb
       have hb' : Treap.get u.2.mono b' = some s := hb

@@ -103,18 +103,17 @@ arguments, at the state behind `+soft-done`: no register of the baked need is a 
 block; and behind `+coerce-soft` of a pessimized shape: no register of its entry need is a proxy, and `CelFront` at
 its entry block. -/
 def CelMember : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (cape : Cape) (dat : Noun)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (cape : Cape) (dat : Noun)
     (r : MemRes LS) (st s3 : GenSf TM) (g3 : Comp.Gen TM),
     EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → b.less = Sock.mk cape dat →
-    memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) →
+    memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-    softDone softEmit TreapMap.tap s3 = some g3 →
+    softDone (softEmit env.mine) TreapMap.tap s3 = some g3 →
     ((∀ x ∈ flattenNeed r.bak.1, HoonMap.get g3.cond x = Option.none) ∧ CelFront g3 r.o) ∧
-    ∀ (g4 : Comp.Gen TM) (p np : NeedOrd) (nd : Need) (first : Nat) (g5 : Comp.Gen TM),
-      addOps r.o (r.bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4) → SNormO p →
-      msgOrdKept r.needNew p cape = some np →
-      coerceSoftM b (env.ring b) np r.bak.1 r.o g4 = some ((nd, first), g5) →
+    ∀ (g4 : Comp.Gen TM) (np : NeedOrd) (nd : Need) (first : Nat) (g5 : Comp.Gen TM),
+      addOps r.o (r.bak.2.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4) →
+      coerceSoftM env.mine b (env.ring b) np r.bak.1 r.o g4 = some ((nd, first), g5) →
       (∀ x ∈ flattenNeed nd, HoonMap.get g5.cond x = Option.none) ∧ CelFront g5 first
 
 /-- **Ops with no `%hed` / `%tal` put in front of the entry block keep `CelFront`** and the proxies (the
@@ -163,7 +162,7 @@ theorem unaryP_cel (hU : CelMono) : UnaryP CelQ := by
 
 /-- **The straight of one compile by arguments has a cell annotation**, under (CEL-N). -/
 theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
-  intro env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
+  intro hel fre env code b nm keep was prev out hes hno hso hh hc hx hprev hmem
   cases hbl : b.less with
   | void =>
     unfold memberDone at hmem
@@ -171,7 +170,7 @@ theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
     cases hmem
   | mk cape dat =>
     obtain ⟨nex', s1', nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
-      memberRes_ret hso hh hc hx cape dat
+      memberRes_ret hso hh hc hx cape dat hel fre
     obtain ⟨pes, hfin, hpes⟩ := memberDone_str hbl hres hmem
     obtain ⟨s3, g3, g4, h3, hs, h4, h5⟩ := finishS_parts hfin
     obtain ⟨⟨hn3, hF3⟩, hpesN⟩ := hN env code b nm cape dat _ _ s3 g3 hes hno hso hh hc hx hbl hres h3 hs
@@ -184,11 +183,10 @@ theorem memberQ_cel (hN : CelMember) : MemberQ (fun _ => CelQ) := by
       have h5n : toStraightF g4.cond g4.blocks bak.1 nex'.th.there = some out.str := h5
       exact celAnn_toStraightU hn4 h5n hB hK
     | some np =>
-      obtain ⟨p, hpp, hk⟩ := hpes np rfl
-      have h5' : (coerceSoftM b (env.ring b) np bak.1 nex'.th.there g4).bind
+      have h5' : (coerceSoftM env.mine b (env.ring b) np bak.1 nex'.th.there g4).bind
           (fun (x : (Need × Nat) × Comp.Gen TM) => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2) = some out.str := h5
       obtain ⟨⟨⟨nd5, first⟩, g5⟩, e5, h6⟩ := Option.bind_eq_some_iff.mp h5'
-      obtain ⟨hn5, K5, hB5, hK5⟩ := hpesN g4 p np nd5 first g5 h4 (hprev p hpp) hk e5
+      obtain ⟨hn5, K5, hB5, hK5⟩ := hpesN g4 np nd5 first g5 h4 e5
       exact celAnn_toStraightU hn5 h6 hB5 hK5
 
 /-- **The cell annotation of the code of one compile** (`CelPrem`), from its two halves. -/

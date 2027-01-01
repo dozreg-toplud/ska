@@ -36,6 +36,8 @@ open Formalization.SkaModel.Total
 open Formalization.SkaModel.Raw.RawStGenCheck (TM)
 open Lazy
 
+variable {mine : Rets}
+
 /-! ## Small steps of `+sect` and of the prologue of the fork -/
 
 theorem oo_inv {g g' : Comp.Gen TM} {o : Nat} (h : oo g = some (o, g')) : o = g.bo ∧ g'.bo = g.bo + 1 := by
@@ -297,13 +299,13 @@ set_option maxHeartbeats 3200000 in
 /-- **The branches of a `%6`**: the no branch, the yes branch, `+sect`, the condition, `+copy`. -/
 theorem walk_fork {rpS rqS rrS : GoalS LS → SM LS (Laze LS)}
     {rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hP : WalkF rpS rp) (hQ : WalkF rqS rq) (hR : WalkF rrS rr) (hqO : RunOK rqS)
+    (hP : WalkF mine rpS rp) (hQ : WalkF mine rqS rq) (hR : WalkF mine rrS rr) (hqO : RunOK mine rqS)
     {gS : GoalS LS} {G1 G0 : CGoalL LS} {rb1 rb0 region : List Nat} {rs : Comp.RSt LS}
     {sA s1 s2 s4 st' : GenSf TM} {g3 : Comp.Gen TM} {ρ : Rens} {nex1 nex0 nexC nex : NextL LS}
     {K : List (LazyEnt LS)} {yes nuh : Nat}
     (hG1 : ∀ sofs sofp ρ, GoalR sofs sofp ρ gS G1) (hG0 : ∀ sofs sofp ρ, GoalR sofs sofp ρ gS G0)
-    (hE1 : gEnts G1 = []) (hE0 : gEnts G0 = []) (hgE : (simpleS gS).ents = [])
-    (ok : LazeOK rs.idg (simpleS gS)) (hI : StI ρ rs sA) (hO : Own sA.sofp K)
+    (hE1 : gEnts G1 = []) (hE0 : gEnts G0 = []) (hgE : (simpleSM mine gS).ents = [])
+    (ok : LazeOK rs.idg (simpleSM mine gS)) (hI : StI ρ rs sA) (hO : Own sA.sofp K)
     (hK : ∀ k ∈ K, k.o < sA.g.bo)
     (hth1 : ∀ lb ∈ gTh G1, ThOK sA lb) (hth0 : ∀ lb ∈ gTh G0, ThOK sA lb)
     (e1 : rr G1 rb1 sA = some (nex1, s1)) (e0 : rq G0 rb0 s1 = some (nex0, s2))
@@ -423,7 +425,7 @@ set_option maxHeartbeats 3200000 in
 /-- **The case `%6` under a goal `%next` with no entry**: `+fork-sure`, then the branches. -/
 theorem walk_sixSimple {rpS rqS rrS : GoalS LS → SM LS (Laze LS)}
     {rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hP : WalkF rpS rp) (hQ : WalkF rqS rq) (hR : WalkF rrS rr) (hqO : RunOK rqS)
+    (hP : WalkF mine rpS rp) (hQ : WalkF mine rqS rq) (hR : WalkF mine rrS rr) (hqO : RunOK mine rqS)
     {lS : Laze LS} {sur : Sure LS} {th : Jmp} {region : List Nat} {rs : Comp.RSt LS} {st st' : GenSf TM}
     {ρ : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
     (hlS : lS.ents = []) (hned : lS.sure.ned = needToOrd sur.ned) (hlok : SetEq lS.sure.lok sur.lok)
@@ -492,11 +494,11 @@ set_option maxHeartbeats 3200000 in
 /-- **The case `%6` under `%done` or `%pick`**: the branches from the goal itself. -/
 theorem walk_sixInline {rpS rqS rrS : GoalS LS → SM LS (Laze LS)}
     {rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)}
-    (hP : WalkF rpS rp) (hQ : WalkF rqS rq) (hR : WalkF rrS rr) (hqO : RunOK rqS)
+    (hP : WalkF mine rpS rp) (hQ : WalkF mine rqS rq) (hR : WalkF mine rrS rr) (hqO : RunOK mine rqS)
     {gS : GoalS LS} {G : CGoalL LS} {region : List Nat} {rs : Comp.RSt LS} {st st' : GenSf TM}
     {ρ : Rens} {nex : NextL LS} {K : List (LazyEnt LS)}
-    (hG : ∀ sofs sofp ρ, GoalR sofs sofp ρ gS G) (hE : gEnts G = []) (hgE : (simpleS gS).ents = [])
-    (ok : LazeOK rs.idg (simpleS gS)) (hI : StI ρ rs st) (hO : Own st.sofp K) (hK : ∀ k ∈ K, k.o < st.g.bo)
+    (hG : ∀ sofs sofp ρ, GoalR sofs sofp ρ gS G) (hE : gEnts G = []) (hgE : (simpleSM mine gS).ents = [])
+    (ok : LazeOK rs.idg (simpleSM mine gS)) (hI : StI ρ rs st) (hO : Own st.sofp K) (hK : ∀ k ∈ K, k.o < st.g.bo)
     (hth : ∀ lb ∈ gTh G, ThOK st lb)
     (hrun : (do
       let nex1 ← rr G region
@@ -548,30 +550,33 @@ theorem walk_sixInline {rpS rqS rrS : GoalS LS → SM LS (Laze LS)}
 
 /-! ## `+run-shape` at `%6` under `%next` -/
 
-theorem sixShape_some {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {laz l' : Laze LS}
+theorem sixShape_some {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {lay : Nomm → Lay → Option Lay}
+    {laz l' : Laze LS}
     {rs : Comp.RSt LS} {x : Laze LS × Comp.RSt LS}
     (hn : (!(noneEq (⟨SureO.bunt, laz.ents⟩ : Laze LS))) = true)
-    (e : lazeLerf rs.sofs laz q r = some (some l'))
-    (hb : sixBranch rp rq rr (GoalS.next l') rs = some x) : sixShape rp rq rr q r laz rs = some x := by
+    (e : lazeLerf rs.sofs laz q r lay = some (some l'))
+    (hb : sixBranch rp rq rr (GoalS.next l') rs = some x) : sixShape rp rq rr q r laz lay rs = some x := by
   unfold sixShape
   rw [ite_eq_left hn]
   exact sm_bind (m := (MonadState.get : SM LS (Comp.RSt LS))) (a := rs) (st1 := rs) rfl
-    (sm_bind (m := shLiftS (lazeLerf rs.sofs laz q r)) (a := some l') (st1 := rs) (by rw [e]; rfl) hb)
+    (sm_bind (m := shLiftS (lazeLerf rs.sofs laz q r lay)) (a := some l') (st1 := rs) (by rw [e]; rfl) hb)
 
-theorem sixShape_none {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {laz : Laze LS}
+theorem sixShape_none {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {lay : Nomm → Lay → Option Lay}
+    {laz : Laze LS}
     {rs : Comp.RSt LS} {x : Laze LS × Comp.RSt LS}
     (hn : (!(noneEq (⟨SureO.bunt, laz.ents⟩ : Laze LS))) = true)
-    (e : lazeLerf rs.sofs laz q r = some Option.none)
-    (hb : sixBranch rp rq rr (GoalS.next thisL) rs = some x) : sixShape rp rq rr q r laz rs = some x := by
+    (e : lazeLerf rs.sofs laz q r lay = some Option.none)
+    (hb : sixBranch rp rq rr (GoalS.next thisL) rs = some x) : sixShape rp rq rr q r laz lay rs = some x := by
   unfold sixShape
   rw [ite_eq_left hn]
   exact sm_bind (m := (MonadState.get : SM LS (Comp.RSt LS))) (a := rs) (st1 := rs) rfl
-    (sm_bind (m := shLiftS (lazeLerf rs.sofs laz q r)) (a := Option.none) (st1 := rs) (by rw [e]; rfl) hb)
+    (sm_bind (m := shLiftS (lazeLerf rs.sofs laz q r lay)) (a := Option.none) (st1 := rs) (by rw [e]; rfl) hb)
 
-theorem sixShape_empty {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {laz : Laze LS} {rs : Comp.RSt LS}
+theorem sixShape_empty {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {lay : Nomm → Lay → Option Lay}
+    {laz : Laze LS} {rs : Comp.RSt LS}
     {x : Laze LS × Comp.RSt LS} (hn : ¬ ((!(noneEq (⟨SureO.bunt, laz.ents⟩ : Laze LS))) = true))
     (hb : sixBranch rp rq rr (GoalS.next ⟨laz.sure, []⟩) rs = some x) :
-    sixShape rp rq rr q r laz rs = some x := by
+    sixShape rp rq rr q r laz lay rs = some x := by
   unfold sixShape
   rw [ite_eq_right hn]
   exact hb
@@ -591,13 +596,13 @@ theorem noneEquiv_ents {ents : List (LazyEnt LS)} (fr : ∀ x ∈ ents, sureEmpt
 set_option maxHeartbeats 3200000 in
 /-- **The case `%6`.** -/
 theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm}
-    (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) (hr : WalkAt senv env snd r) :
-    WalkAt senv env snd (Nomm.n6 p q r) := by
+    (hrt : env.rets = senv.rets) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q)
+    (hr : WalkAt senv env snd r) : WalkAt senv env snd (Nomm.n6 p q r) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hP := hp hs.1
   have hQ := hq hs.2.1
   have hR := hr hs.2.2
-  have hqO : RunOK (runShape senv q) := runShape_ret senv q hs.2.1
+  have hqO : RunOK senv.mine (runShape senv q) := runShape_ret senv q hs.2.1
   rw [runLCS2.eq_def] at hrun
   dsimp only at hrun
   suffices h : ∃ l rs' ρ', runShape senv (Nomm.n6 p q r) gS rs = some (l, rs') ∧ ρ.Le ρ' ∧
@@ -632,11 +637,12 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   | @next l laz th R =>
     dsimp only at hrun
     unfold sixNextLCS at hrun
+    rw [hrt] at hrun
     have fr0 : ∀ x ∈ laz.ents, sureEmpty x.sure = false := fun x hx => (hfr x hx).2
     have eq0 : noneEq (⟨SureO.bunt, l.ents⟩ : Laze LS) = noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) :=
       noneEq_rel (relB_bunt R.ents) (fun e he => (hgo.ent e he).2.1) fr0
     have eSh : runShape senv (Nomm.n6 p q r) (GoalS.next l) =
-        sixShape (runShape senv p) (runShape senv q) (runShape senv r) q r l := by
+        sixShape (runShape senv p) (runShape senv q) (runShape senv r) q r l (layOfR senv.rets) := by
       rw [runShape]
     rw [eSh]
     by_cases hn : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
@@ -646,8 +652,8 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
       clear hrun
       obtain ⟨res', eLz, hres⟩ := lerf_rel_blocks (sofs := rs.sofs) (ρ := ρ) (l := l)
         (nex := (⟨laz, th⟩ : NextL LS)) R hgo.sure.1 eL
-      obtain ⟨oL, eo, ho⟩ := lazeLerf_ret rs.sofs hgo hs.2.1.axis hs.2.2.axis
-      have eo' : lazeLerf rs.sofs l q r = some oL := eo
+      obtain ⟨oL, eo, ho⟩ := lazeLerf_ret rs.sofs hgo (layOfR_shape q Lay.p hs.2.1) (layOfR_shape r Lay.p hs.2.2)
+      have eo' : lazeLerf rs.sofs l q r (layOfR senv.rets) = some oL := eo
       rw [eLz] at eo'
       cases eo'
       rcases hres with ⟨rfl, rfl, rfl⟩ | ⟨nx, l', rfl, rfl, Rl, hl', hnx⟩
@@ -695,7 +701,7 @@ set_option maxHeartbeats 1600000 in
 /-- **The case `%2` with no call information** (an indirect call): the goal made simple, `+kerf` of its need,
 then the two sub-runs from one register each. -/
 theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hc : env.cod = senv.pure) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
+    (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.n2 p q Option.none) := by
   intro hs gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
   have hP := hp hs.2.1
@@ -708,7 +714,8 @@ theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
   dsimp only at hrun
   obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
   obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
-  obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_stepM hG (labOK_none hI.lab) hth eS
+  rw [hmi] at R
   obtain ⟨⟨out, pro⟩, s2, e2, hrun⟩ := bind_some hrun
   have IA : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
   obtain ⟨F, -, -, -, ks⟩ := kerfS_frm IA.lab e2
@@ -747,7 +754,8 @@ theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
 where the entry of a soft call is born (`walkAt_env`, `FinShapeSim.lean`, supplies both).  Every other case is a
 theorem above and in `FinShapeWalk.lean`. -/
 theorem walkAt_all {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    (hc : env.cod = senv.pure) (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
+    (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine) (hrt : env.rets = senv.rets)
+    (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
     (h2 : ∀ (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock), WalkAt senv env snd p → WalkAt senv env snd q →
       WalkAt senv env snd (Nomm.n2 p q (some (b, k, ka))))
     (hm : ∀ (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun), WalkAt senv env snd p →
@@ -755,24 +763,24 @@ theorem walkAt_all {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd →
     ∀ nm : Nomm, WalkAt senv env snd nm := by
   intro nm
   induction nm with
-  | cons p q ihp ihq => exact walk_cons hc ihp ihq
-  | n0 ax => exact walk_n0 ax
+  | cons p q ihp ihq => exact walk_cons hc hmi ihp ihq
+  | n0 ax => exact walk_n0 hmi ax
   | n1 k => exact walk_n1 k
   | n2 p q info ihp ihq =>
     cases info with
-    | none => exact walk_n2_ind hc ihp ihq
+    | none => exact walk_n2_ind hc hmi ihp ihq
     | some x =>
       obtain ⟨b, k, ka⟩ := x
       exact h2 p q b k ka ihp ihq
   | n3 p ih => exact walk_n3 ih
   | n4 p ih => exact walk_n4 ih
   | n5 p q ihp ihq => exact walk_n5 hc ihp ihq
-  | n6 p q r ihp ihq ihr => exact walk_n6 ihp ihq ihr
+  | n6 p q r ihp ihq ihr => exact walk_n6 hrt ihp ihq ihr
   | n7 p q ihp ihq => exact walk_n7 ihp ihq
-  | n10 a v q ihv ihq => exact walk_n10 hc ihv ihq
-  | n11s tag q body ih => exact walk_n11s hsn ih
-  | n11d tag h q body ihh ihq => exact walk_n11d hc hsn ihh ihq
-  | n12 p q ihp ihq => exact walk_n12 hc ihp ihq
+  | n10 a v q ihv ihq => exact walk_n10 hc hmi ihv ihq
+  | n11s tag q body ih => exact walk_n11s hmi hsn ih
+  | n11d tag h q body ihh ihq => exact walk_n11d hc hmi hsn ihh ihq
+  | n12 p q ihp ihq => exact walk_n12 hc hmi ihp ihq
   | mean p b q body k ihp ihq => exact hm p b q body k ihp ihq
 
 end Drv

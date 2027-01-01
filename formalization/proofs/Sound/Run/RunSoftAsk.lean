@@ -118,7 +118,7 @@ theorem asked_none (hc : HoonMap.get s.soft o = some c) {x : Nat} (h : HoonMap.g
 theorem asked_some (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall}
     (h : HoonMap.get (asked s o c q).soft x = some e) :
     ∃ e0, HoonMap.get s.soft x = some e0 ∧ e.out = e0.out ∧ e.kin = e0.kin ∧ e.head = e0.head ∧
-      e.last = e0.last ∧ e.plain = e0.plain ∧ e.ned = e0.ned ∧ e.sur = e0.sur ∧ e.b = e0.b ∧ e.pro = e0.pro ∧
+      e.last = e0.last ∧ e.plain = e0.plain ∧ e.ned = e0.ned ∧ e.sur = e0.sur ∧ e.b = e0.b ∧ e.pros = e0.pros ∧
       ownL x e = ownL x e0 := by
   rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
   · exact ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -129,7 +129,7 @@ theorem asked_shape (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall
     (h : HoonMap.get (asked s o c q).soft x = some e) :
     ∃ e0, HoonMap.get s.soft x = some e0 ∧ e.head = e0.head ∧ e.last = e0.last ∧ e.plain = e0.plain ∧
       e.ned = e0.ned ∧ e.sur = e0.sur ∧ e.b = e0.b ∧ e.kin = e0.kin ∧ e.key = e0.key ∧ e.rin = e0.rin ∧
-      e.pro = e0.pro ∧ e.out = e0.out ∧ e.aux = e0.aux := by
+      e.pros = e0.pros ∧ e.out = e0.out ∧ e.aux = e0.aux := by
   rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
   · exact ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · exact ⟨e, h', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -164,7 +164,7 @@ theorem asked_stOK (hok : StOK s) (hc : HoonMap.get s.soft o = some c) (hq1 : q.
       rw [h0] at h0'; cases h0'
       exact ⟨e0, h0, e3, e1, e2, e5, e4, e12⟩
     · exact asked_shape hc h
-  · refine ⟨fun x e h => ?_, fun x e h hk => ?_, fun x e h => ?_, fun x e h y hy => ?_, hok.soft.lab,
+  · refine ⟨fun x e h => ?_, fun x e h hk => ?_, fun x e h => ?_, fun x e h hk => ?_, fun x e h y hy => ?_, hok.soft.lab,
       fun x e h hk2 ep body ha => ?_⟩
     rotate_right
     · rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
@@ -176,6 +176,9 @@ theorem asked_stOK (hok : StOK s) (hc : HoonMap.get s.soft o = some c) (hq1 : q.
       rw [e1]; exact hok.soft.out x e0 h0 (by rw [← e2]; exact hk)
     · obtain ⟨e0, h0, _, e2, _, _, _, e6, _, _, e9, _⟩ := hsome x e h
       rw [e6, e2, e9]; exact hok.soft.regs x e0 h0
+    · rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
+      · exact hok.soft.pros _ c hc hk
+      · exact hok.soft.pros x e h' hk
     · rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
       · rcases List.mem_cons.1 hy with rfl | hy'
         · exact ⟨hq1, hq2⟩

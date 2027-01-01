@@ -1,0 +1,14 @@
+# This file holds the entries of arms of the table `RunTrap`.
+# Spec entries (format and keys: the head of spec.txt): THE PRODUCT IN PARTS at the direct call of `+run`.
+# `+spread`: one register per leaf of the shape `ret`; it calls `+split`, `+kerf` and itself twice, so its model is
+# the one over `soft.gen` and `sofp.gen` (`spreadS`).
+'s6/comp/$/spread/$': dict(door=True, model='spreadS', call='spreadS nex ret', imports=['proofs.Link.Run.SpreadArm'],
+    # the bell knows `sofs.gen` (it is `~`): the last part of the frame is written out, for the calls at the new state
+    pre=['obtain ⟨mn, hs0⟩ : ∃ mn, sofs = C (A 0) mn := by have h := fits_from (y := sofs) (k := Knowledge.cell (Knowledge.atom 0) Knowledge.any) (mkStore_ok _) [true, false, true, true, true, true, true, true, true, true, true, true] hctx (by simp [slotAtPath, genSfNoun, softFrame, genNoun]) (by kernel_rfl); simpa [fits] using h', 'subst hs0', 'revert hrun; intro hrun'],
+    # the two calls of itself are at `[%next tel ~ o]`: the induction hypotheses are opened as the run builds it
+    alts=['(simp only [nextNoun_mk, Jmp.toNoun_mk, jmp0, Tag.next, listNoun] at *)'], extra=['listNoun', 'Rets.toNoun', 'jmp0', 'unitNoun_link_none', 'unitNoun_link_some'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),
+# `+whole-of`: the conses that rebuild the noun from its parts, and its register
+'s6/comp/$/whole-of/$': dict(door=True, model='wholeOf', call='wholeOf ret v', imports=['proofs.Link.Run.SpreadArm', 'proofs.Link.Compile.CoerceSure'],
+    alts=['(rw [weldCon_link lib])'], inline=['re'], extra=['listNoun', 'Pole.toNoun', 'Tag.con'],
+    hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)']),

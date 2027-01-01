@@ -221,9 +221,9 @@ theorem final_parts {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd}
 theorem finalOne_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
     (hT : HotOK T) (htb : Total.TabOK T) (hmb : Total.Members T order) {c0 : Cache}
     (hoo : Total.OrderOK T scc order c0.nary) (hxn : MlN x.1) (hxc : x.2.1.nary = c0.nary)
-    (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
+    (hxR : RetsCover T x.2.1 order) (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
     (hcov : ∀ b ∈ order, ∀ nm, T.inl b = some nm → ∀ c ∈ callsOf nm, c ∈ scc → c ∈ T.calls b)
-    (hst : StOK scc x.1 [] x.2.1)
+    (hst : StOK scc x.1 [] x.2.1) (hx0 : Total.MlFree T x0.1)
     (hloop : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x)
     (z : FinSt) (b : Bell) (z' : FinSt) (hb : b ∈ scc) (hz0 : FinFix x.1 x.2.1 z)
     (hz : finalOne T scc true z b = some z') : FinFix x.1 x.2.1 z' := by
@@ -232,21 +232,30 @@ theorem finalOne_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k 
   unfold finalOne at hz
   simp only [Option.map_eq_some_iff] at hz
   obtain ⟨⟨o, ml', c'⟩, hd, rfl⟩ := hz
-  unfold doneMember at hd
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at hd
-  obtain ⟨nm, hinl, o', hm, rfl, rfl, rfl⟩ := hd
-  rw [envOf_ext (T := T) (scc := scc) (top := []) j1 j2 j3] at hm
-  obtain ⟨nm', r0, np, cape, dat, hinl', hl, hr0, hg, hk⟩ := sweep_fixed hord hso hcov hloop b hbo
+  obtain ⟨nm, mi, o', hinl, hmi, hm, he⟩ := doneMember_some.mp hd
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨ho, rfl, rfl⟩ := he
+  subst o
+  rw [envOf_ext (T := T) (scc := scc) (top := []) j1 j2 j3.1 j3.2] at hm
+  obtain ⟨nm', mi', r0, np, cape, dat, hinl', hmi', hl, hr0, hg, kp0, hk, hh⟩ :=
+    sweep_fixed hord hso hcov hx0 hloop b hbo
   rw [hinl] at hinl'
   cases hinl'
-  obtain ⟨e, -, -, -, -, -, -, ⟨os, _, _, -, -, hsur⟩, -⟩ := sweepLoop_fixed hord hloop b hbo
+  have emi : mi' = mi := by
+    unfold mineOf at hmi hmi'
+    rw [j3.2, hmi'] at hmi
+    exact Option.some.inj hmi
+  subst emi
+  obtain ⟨e, -, -, -, -, -, -, ⟨os, _, _, -, -, hsur⟩, -⟩ := sweepLoop_fixed hord hx0 hloop b hbo
   rw [j1 b, hg, j2 b, hsur] at hm
-  obtain ⟨r, st, np', hres, hnp, hneed, hsu⟩ := memberDone_need hl hm
-  obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hbo hxn hxc hst hinl hres
+  obtain ⟨r, st, kp, np', hres, hkp, hnp, hneed, hsu⟩ := memberDone_need hl hm
+  obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hbo hxn hxc hxR hst hinl hres
   rw [hr0] at hrs
   cases hrs
   have hshape : r0.shape = r.needNew := shape_of_sum hr0 hres hw
-  rw [← hshape, hk] at hnp
+  rw [← hshape, hk] at hkp
+  cases hkp
+  rw [hh] at hnp
   cases hnp
   have hsur' : o'.sur = os.sur := by rw [hsu]; rfl
   refine ⟨fun k => ?_, fun k => ?_, j3, fun b' s hs => ?_⟩
@@ -330,7 +339,7 @@ theorem tab_of_final {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd
 /-- **(NEED-TAB) through `+compile-scc-in`**, and the bells of `nary.cache` behind it. -/
 theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) {fuel : Nat}
     {scc order : List Bell} {c : Cache} {log : List Ev} {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev}
-    (hmb : Total.Members T order) (hoo : Total.OrderOK T scc order c.nary)
+    (hmb : Total.Members T order) (hoo : Total.OrderOK T scc order c.nary) (hR : RetsCover T c order)
     (hso : SccCov T (scc, order)) (hw : Whole c scc) (hc : CacheOK c) (hl : LogOK log) (ht : LogTab T c log)
     (h : compileScc T fuel scc order c log = some (fin, c', log')) :
     LogTab T c' log' ∧ ∀ a, (get c'.nary a).isSome = true ↔ ((get c.nary a).isSome = true ∨ a ∈ scc) := by
@@ -377,10 +386,10 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have h1 : SwOK m := foldlM_inv (mayOne T scc) SwOK (fun s a s' hs hh => mayOne_ok hmem s a s' hs hh)
-        order _ m ⟨tblOK_nil, hc, hl⟩ hm
+        (order ++ order) _ m ⟨tblOK_nil, hc, hl⟩ hm
       have h2 : SwOK x := sweepLoop_ok hmem h1.1 fuel _ ([], m.2.1, m.2.2) x ⟨tblOK_nil, h1.2.1, h1.2.2⟩ hx
       have k1 : SwKeep c log m := foldlM_inv (mayOne T scc) (SwKeep c log)
-        (fun s a s' hs hh => mayOne_keep s a s' hs hh) order _ m ⟨rfl, fun e he => Or.inl he⟩ hm
+        (fun s a s' hs hh => mayOne_keep s a s' hs hh) (order ++ order) _ m ⟨rfl, fun e he => Or.inl he⟩ hm
       have k2 : SwKeep c log x := sweepLoop_keep fuel _ ([], m.2.1, m.2.2) x ⟨k1.1, k1.2⟩ hx
       have hst : StOK scc x.1 [] x.2.1 := ⟨hmem, h2.1, tblOK_nil, h2.2.1⟩
       obtain ⟨hxn, hxc⟩ := sweeps_stat htb hmb hoo hm hx
@@ -396,8 +405,9 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
       obtain ⟨hfy, hev⟩ := finalFold_ev (T := T) (scc := scc) (keep := true) (FinFix x.1 x.2.1) scc
         (x.1, [], x.2.1, x.2.2)
         (fun z b z' hb hz hh =>
-          finalOne_fixed hT htb hmb hoo hxn hxc hso.ord hso.mem hso.cov hst hx z b z' hb hz hh)
-        ⟨fun _ => rfl, fun _ => rfl, rfl, fun b s h => by cases h⟩ hy
+          finalOne_fixed hT htb hmb hoo hxn hxc (hR.of_rets (sweeps_rets hm hx)) hso.ord hso.mem hso.cov hst (Total.mlFree_nil T) hx z b z' hb hz
+            hh)
+        ⟨fun _ => rfl, fun _ => rfl, ⟨rfl, rfl⟩, fun b s h => by cases h⟩ hy
       refine tab_of_final k2.1 k2.2 hnone ht hf0 (fun hmono e he hnin hk => ?_)
       rcases hev e he with h1 | ⟨z, b, hz, hb, rfl⟩
       · exact absurd h1 hnin
@@ -422,7 +432,7 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : To
           · simp only [ite_eq_right ha] at hnd
             apply hmono
             unfold tabNeed
-            rw [← k2.1, ← j3]
+            rw [← k2.1, ← j3.1]
             exact hnd
         refine ⟨fun a nd _ hn => G a nd hn, fun nm _ _ => ?_⟩
         have hsome : ∃ nd, needOf T scc z.1 [] z.2.2.1 b = some nd := by
@@ -448,7 +458,7 @@ theorem compileAll_tab_from {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb
   | (scc, order) :: l, c, log, c', log', hls, hcov, hpart, hw, hc, hl, ht, h => by
     simp only [compileAll, Option.bind_eq_some_iff] at h
     obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
-    obtain ⟨ht1, hdom⟩ := compileScc_tab hhot htb (hls.mem _ List.mem_cons_self) hls.order
+    obtain ⟨ht1, hdom⟩ := compileScc_tab hhot htb (hls.mem _ List.mem_cons_self) hls.order hls.cover
       (hcov _ List.mem_cons_self) (hw _ List.mem_cons_self) hc hl ht h1
     obtain ⟨-, hc1, hl1⟩ := compileScc_ok hc hl h1
     refine compileAll_tab_from hhot htb l c1 log1 c' log' (hls.tail htb h1)
@@ -495,6 +505,7 @@ theorem envOK_ovr {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell
     by_cases hab : a = b
     · rw [ite_eq_left hab] at hn; subst hab; exact (hnl ned hn).2
     · rw [ite_eq_right hab] at hn; exact hen.bell a ned hn
+  rets := hen.rets
 
 end Drv
 end Formalization.SkaModel.RunSpec

@@ -185,6 +185,7 @@ theorem localPole_wrote {scry : Noun} {p : Pole} {m : Regs} {tr : Trace} {t : To
   | csl _ _ _ => cases h
   | csf _ _ _ _ => cases h
   | csm _ _ _ _ => cases h
+  | rtl _ _ => cases h
 
 theorem afterCall_wrote {p : Pole} {st : σ} {m : Regs} {tr : Trace} {d : Nat} (hpd : Opt.aliasDst p = some d)
     {ton : Tone} {t : Tone} {a : Regs} {tr' : Trace} {st' : σ}
@@ -294,6 +295,7 @@ theorem execPole_wrote {O : Oracle σ} {scry : Noun} {st : σ} {p : Pole} {m : R
   | hcp _ _ => exact hloc _ rfl h
   | hte => exact hloc _ rfl h
   | spy _ _ _ => exact hloc _ rfl h
+  | rtl _ _ => exact hloc _ rfl h
 
 /-- An op leaves every register but its destination. -/
 theorem Wrote.get {p : Pole} {m : Regs} {t : Tone} {a : Regs} (h : Wrote p m t a) (x : Nat)
@@ -319,26 +321,27 @@ theorem Wrote.dst {p : Pole} {m : Regs} {z : Noun} {a : Regs} (h : Wrote p m (To
   · rw [hd] at hd'; cases hd'
     rw [HoonMap.get_put, ite_eq_left rfl]; rfl
 
-/-- **A body leaves every register that is the destination of none of its ops**, a register with something in it
-has something in it after, **and a body that goes on has written the destination of each of its ops.** -/
-theorem runOps_wrote {O : Oracle σ} {scry : Noun} :
-    ∀ (ops : List Pole) (st : σ) (m : Regs) (tr : Trace) (t : Tone) (a : Regs) (tr' : Trace) (st' : σ),
+theorem partsOf_aliasDst {p : Pole} {y : Bell × Nat} (h : p.partsOf = some y) : Opt.aliasDst p = some y.2 := by
+  cases p <;> first | (cases h; rfl) | cases h
+
+theorem runOps_wrote_le {O : Oracle σ} {scry : Noun} : ∀ (n : Nat) (ops : List Pole), ops.length ≤ n →
+    ∀ (st : σ) (m : Regs) (tr : Trace) (t : Tone) (a : Regs) (tr' : Trace) (st' : σ),
       runOps O scry st m tr ops = some (t, a, tr', st') →
       (∀ x, x ∉ ops.filterMap Opt.aliasDst → HoonMap.get a x = HoonMap.get m x) ∧
       (∀ x, (HoonMap.get m x).isSome = true → (HoonMap.get a x).isSome = true) ∧
       (∀ z, t = Tone.zero z → ∀ d ∈ ops.filterMap Opt.aliasDst, (HoonMap.get a d).isSome = true)
-  | [], st, m, tr, t, a, tr', st', h => by
-    simp only [runOps, Option.some.injEq, Prod.mk.injEq] at h
+  | _, [], _, st, m, tr, t, a, tr', st', h => by
+    simp only [runOps_nil, Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.2.1]
     exact ⟨fun _ _ => rfl, fun _ hx => hx, fun _ _ d hd => by cases hd⟩
-  | p :: rest, st, m, tr, t, a, tr', st', h => by
-    simp only [runOps] at h
+  | 0, p :: rest, hn, _, _, _, _, _, _, _, _ => absurd hn (by simp)
+  | n + 1, p :: rest, hn, st, m, tr, t, a, tr', st', h => by
+    rw [runOps_cons] at h
     cases e : execPole libT O scry st p m tr with
     | none => rw [e] at h; cases h
     | some y =>
       obtain ⟨t1, a1, tr1, st1⟩ := y
       rw [e] at h
-      simp only [Option.bind_some] at h
       have W := execPole_wrote e
       have hsub : ∀ x, x ∉ (p :: rest).filterMap Opt.aliasDst →
           Opt.aliasDst p ≠ some x ∧ x ∉ rest.filterMap Opt.aliasDst := fun x hx =>
@@ -348,25 +351,64 @@ theorem runOps_wrote {O : Oracle σ} {scry : Noun} :
           · exact List.mem_cons_of_mem _ e')⟩
       cases t1 with
       | zero v =>
-        obtain ⟨g1, g2, g3⟩ := runOps_wrote rest st1 a1 tr1 t a tr' st' h
-        refine ⟨fun x hx => (g1 x (hsub x hx).2).trans (W.get x (hsub x hx).1),
-          fun x hx => g2 x (W.mono x hx), fun z hz d hd => ?_⟩
-        rw [List.filterMap_cons] at hd
-        cases ea : Opt.aliasDst p with
-        | none => rw [ea] at hd; exact g3 z hz d hd
-        | some d' =>
-          rw [ea] at hd
-          rcases List.mem_cons.1 hd with rfl | hd
-          · exact g2 d (W.dst d ea)
+        simp only [Option.bind_some, Option.bind_eq_some_iff] at h
+        obtain ⟨⟨a2, rest2⟩, htp, h⟩ := h
+        obtain ⟨tk, etk, htk⟩ := takeParts_wrote htp
+        have hlen : rest2.length ≤ n := Nat.le_trans (takeParts_length htp) (Nat.le_of_succ_le_succ hn)
+        obtain ⟨g1, g2, g3⟩ := runOps_wrote_le n rest2 hlen st1 a2 tr1 t a tr' st' h
+        have f1 : ∀ x, Opt.aliasDst p ≠ some x → x ∉ rest.filterMap Opt.aliasDst →
+            HoonMap.get a2 x = HoonMap.get a1 x := fun x hx1 hx2 =>
+          takeParts_ind (Q := fun m' => HoonMap.get m' x = HoonMap.get a1 x) (W := fun k => k ≠ x)
+            (fun m' k v hk hm => by
+              show HoonMap.get (HoonMap.put m' k (some v)) x = _
+              rw [HoonMap.get_put, ite_eq_right (fun e' => hk e'.symm)]; exact hm) (O.rets st1) rfl
+            (fun y hy e' => hx1 (by rw [partsOf_aliasDst hy, e']))
+            (fun i d hd e' => hx2 (List.mem_filterMap.2 ⟨_, hd, by subst e'; rfl⟩)) htp
+        have f2 : ∀ x, (HoonMap.get a1 x).isSome = true → (HoonMap.get a2 x).isSome = true := fun x hx =>
+          takeParts_ind (Q := fun m' => (HoonMap.get m' x).isSome = true) (W := fun _ => True)
+            (fun m' k v _ hm => store_isSome k v m' x hm) (O.rets st1) hx (fun _ _ => trivial)
+            (fun _ _ _ => trivial) htp
+        have hK : ∀ x, x ∈ rest2.filterMap Opt.aliasDst → x ∈ rest.filterMap Opt.aliasDst := fun x hx => by
+          rw [etk, List.filterMap_append]; exact List.mem_append_right _ hx
+        refine ⟨fun x hx => ((g1 x (fun e' => (hsub x hx).2 (hK x e'))).trans
+            (f1 x (hsub x hx).1 (hsub x hx).2)).trans (W.get x (hsub x hx).1),
+          fun x hx => g2 x (f2 x (W.mono x hx)), fun z hz d hd => ?_⟩
+        have hd' : Opt.aliasDst p = some d ∨ d ∈ rest.filterMap Opt.aliasDst := by
+          rw [List.filterMap_cons] at hd
+          cases ea : Opt.aliasDst p with
+          | none => rw [ea] at hd; exact Or.inr hd
+          | some d' =>
+            rw [ea] at hd
+            rcases List.mem_cons.1 hd with rfl | hd
+            · exact Or.inl rfl
+            · exact Or.inr hd
+        rcases hd' with ea | hd
+        · exact g2 d (f2 d (W.dst d ea))
+        · rw [etk, List.filterMap_append] at hd
+          rcases List.mem_append.1 hd with hd | hd
+          · obtain ⟨q, hq, hqd⟩ := List.mem_filterMap.1 hd
+            obtain ⟨i, d', rfl, hs⟩ := htk q hq
+            cases hqd
+            exact g2 d hs
           · exact g3 z hz d hd
       | one b =>
-        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl, _, _⟩ := h
         exact ⟨fun x hx => W.get x (hsub x hx).1, fun x hx => W.mono x hx, fun z hz => by cases hz⟩
       | two b =>
-        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        simp only [Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl, _, _⟩ := h
         exact ⟨fun x hx => W.get x (hsub x hx).1, fun x hx => W.mono x hx, fun z hz => by cases hz⟩
+
+/-- **A body leaves every register that is the destination of none of its ops**, a register with something in it
+has something in it after, **and a body that goes on has written the destination of each of its ops.**  The
+register of a `%rtl` is its destination: the call in front of it writes it when the product is taken apart. -/
+theorem runOps_wrote {O : Oracle σ} {scry : Noun} (ops : List Pole) (st : σ) (m : Regs) (tr : Trace) (t : Tone)
+    (a : Regs) (tr' : Trace) (st' : σ) (h : runOps O scry st m tr ops = some (t, a, tr', st')) :
+    (∀ x, x ∉ ops.filterMap Opt.aliasDst → HoonMap.get a x = HoonMap.get m x) ∧
+    (∀ x, (HoonMap.get m x).isSome = true → (HoonMap.get a x).isSome = true) ∧
+    (∀ z, t = Tone.zero z → ∀ d ∈ ops.filterMap Opt.aliasDst, (HoonMap.get a d).isSome = true) :=
+  runOps_wrote_le ops.length ops (Nat.le_refl _) st m tr t a tr' st' h
 
 /-! ## 2. What a block step leaves alone -/
 
@@ -494,7 +536,20 @@ theorem finStep_store {O : Oracle σ} {scry : Noun} {fin : Termin} {st : σ} {m 
   | don r =>
     simp only [finStep] at h
     cases hr : read r m <;> rw [hr] at h <;> cases h
+  | dox v n =>
+    simp only [finStep] at h
+    cases hv : List.mapM (fun x => read x m) v with
+    | none => rw [hv] at h; cases h
+    | some vs =>
+      rw [hv] at h; simp only [Option.bind_some] at h
+      cases hb : n.box vs <;> rw [hb] at h <;> cases h
   | bom o => cases h
+
+/-- A block without ops and without requests, after its parameters, is its terminator. -/
+theorem blockRest_nil (O : Oracle σ) (scry : Noun) (par : List Nat) (fin : Termin) (st : σ) (tr : Trace)
+    (a : Regs) : blockRest O scry ⟨par, [], fin⟩ [] st tr a = finStep O scry fin st a tr := by
+  show (runOps O scry st a tr []).bind _ = _
+  rw [runOps_nil]; rfl
 
 /-- The block defines no register `x`: `x` is no parameter of it and the destination of none of its ops. -/
 def Keeps (x : Nat) (b : Blob) : Prop := x ∉ b.par ∧ x ∉ b.body.filterMap Opt.aliasDst

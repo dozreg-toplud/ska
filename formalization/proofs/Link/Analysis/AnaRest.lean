@@ -71,7 +71,8 @@ variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
   (gr : Callgraph FinMap × Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
 
-/-- The subject of `spRest`, with `lonRest = [code [calls [vars seek]]]`. -/
+/-- The subject of `spRest`, with `lonRest = [code [calls [vars seek]]]`.  `seekN` is
+`[held seek]:long-ska`: the pushes before the tail do not read it. -/
 noncomputable def srS0 : Noun :=
   spAfter (fun x : Noun => x) root r1 r2 r3 r4 jRest (C codeN (C callsN (C varsN seekN))) hotN gr r
 
@@ -117,14 +118,18 @@ theorem srK3_run (g0 rN bk vr : Noun)
   rw [e, hb, Option.bind_some]
   simp only [srK5, srK6, srVarsEd, srSwap, srS3x, srS0, spAfter, spT0, nock_exec, Option.bind_some]
 
-/-- **Push 7**: `new-code` pushed. -/
-theorem srK7_run (s ncN : Noun) (h : nock s srNew = some ncN) : nock s srK7 = nock (C ncN s) srK8 := by
+/-- **Push 7**: `helds` pushed. -/
+theorem srK7_run (s hlN : Noun) (h : nock s srHelds = some hlN) : nock s srK7 = nock (C hlN s) srK8 := by
   simp only [srK7, nock_exec, h, Option.bind_some]
 
-/-- **Pushes 8 and 9**: `sccs` pushed, then the loop's product written. -/
-theorem srK8_run (s q s' : Noun) (hq : nock s srSccs = some q) (hl : nock (C q s) srLoop = some s') :
-    nock s srK8 = nock s' srK10 := by
-  simp only [srK8, srK9, nock_exec, hq, hl, Option.bind_some]
+/-- **Push 8**: `new-code` pushed. -/
+theorem srK8_run (s ncN : Noun) (h : nock s srNew = some ncN) : nock s srK8 = nock (C ncN s) srK9 := by
+  simp only [srK8, nock_exec, h, Option.bind_some]
+
+/-- **Pushes 9 and 10**: `sccs` pushed, then the loop's product written. -/
+theorem srK9_run (s q s' : Noun) (hq : nock s srSccs = some q) (hl : nock (C q s) srLoop = some s') :
+    nock s srK9 = nock s' srK11 := by
+  simp only [srK9, srK10, nock_exec, hq, hl, Option.bind_some]
 
 end Subjects
 
@@ -168,60 +173,66 @@ def BakeLinkAt (E : BEnv FinMap) (n : Nat) : Prop :=
   nock (srS3 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r) srBake =
     (bakeGraph E n).map fun bg => C (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun)
 
-/-- **`new-code`** (push 7): on `[baked S3']`, the variants of `baked` that
+/-- **`helds`** (push 7): on `[baked S3']`, the call of `+held-graph` on `root-bell` and `baked` returns `hlN`. -/
+def HeldsLinkAt (baked : FinMap Bell (VarEntry FinMap)) (vr hlN : Noun) : Prop :=
+  nock (C (baked.toNoun varEntryNoun) (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)) srHelds =
+    some hlN
+
+/-- **`new-code`** (push 8): on `[helds [baked S3']]`, the variants of `baked` that
 `code` does not have (`code` the table `codeN` encodes). -/
-def NewCodeLinkAt (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) : Prop :=
-  nock (C (baked.toNoun varEntryNoun) (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)) srNew =
+def NewCodeLinkAt (code baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) : Prop :=
+  nock (C hlN (C (baked.toNoun varEntryNoun) (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))) srNew =
     some ((newCode code baked).toNoun varEntryNoun)
 
-/-- **The SCC order and the SCC loop** (pushes 8, 9): `code` becomes the
+/-- **The SCC order and the SCC loop** (pushes 9, 10): `code` becomes the
 noun of the new table with the flags `fl`; nothing else in the subject
 changes. -/
-def LoopLinkAt (fl : Flags) (code nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) : Prop :=
-  ∃ q, nock (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))) srSccs = some q ∧
-    nock (C q (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)))) srLoop =
-    some (C q (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (codeNoun fl (addCode code nc)) vr))))
+def LoopLinkAt (fl : Flags) (code nc baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) : Prop :=
+  ∃ q, nock (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)))) srSccs = some q ∧
+    nock (C q (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))))) srLoop =
+    some (C q (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (codeNoun fl (addCode code nc)) vr)))))
 
-/-- **The tail** (pushes 10 to 13 and the end): `new-cores`, the edit of
-`jets.lon`, the writes of `seek` and `calls`, `+ska-cole-update`, the
-product `[[root-bell (flop new.regs)] lon']`, with the new jets noun `j'` and
-the registrations' noun `newN`, on every `sccs` noun `q` (the tail does not
-read it). -/
-def TailLinkAt (fl : Flags) (code nc baked : FinMap Bell (VarEntry FinMap)) (vr j' newN : Noun) : Prop :=
-  ∀ q, nock (C q (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (codeNoun fl (addCode code nc)) vr)))) srK10 =
+/-- **The tail** (pushes 11 to 15 and the end): `new-cores`, the edit of
+`jets.lon`, the writes of `seek`, `held` and `calls`, `+ska-cole-update`, the
+product `[[root-bell (flop new.regs)] lon']`, with the new jets noun `j'`, the
+noun `hdN` of the new `held.lon` and the registrations' noun `newN`, on every
+`sccs` noun `q` (the tail does not read it). -/
+def TailLinkAt (fl : Flags) (code nc baked : FinMap Bell (VarEntry FinMap)) (hlN vr hdN j' newN : Noun) : Prop :=
+  ∀ q, nock (C q (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r (codeNoun fl (addCode code nc)) vr))))) srK11 =
     some (C (C (srRootN root r) newN) (C j' (C (memoNoun r.2.2.1) (C (codeNoun fl (addCode code nc))
       (C ((addCode code nc).toNoun fun e => FinMap.setNoun e.calls)
-        (C vr ((addCode code nc).toNoun fun e => e.seek.toNoun)))))))
+        (C vr (C hdN ((addCode code nc).toNoun fun e => e.seek.toNoun))))))))
 
 /-- **`spRest` from its parts**: if the model's bake returns `bg` and the
-four parts hold, `spRest` returns the product of the tail. -/
+five parts hold, `spRest` returns the product of the tail. -/
 theorem spRest_of_parts (fl : Flags) (E : BEnv FinMap) (n : Nat) (code : FinMap Bell (VarEntry FinMap))
-    (bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)) (j' newN : Noun)
+    (bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)) (hlN hdN j' newN : Noun)
     (hbg : bakeGraph E n = some bg)
     (hB : BakeLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r E n)
-    (hN : NewCodeLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r code bg.1 (bg.2.toNoun FinMap.setNoun))
+    (hH : HeldsLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r bg.1 (bg.2.toNoun FinMap.setNoun) hlN)
+    (hN : NewCodeLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r code bg.1 hlN (bg.2.toNoun FinMap.setNoun))
     (hL : LoopLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r fl code (newCode code bg.1) bg.1
-      (bg.2.toNoun FinMap.setNoun))
+      hlN (bg.2.toNoun FinMap.setNoun))
     (hT : TailLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r fl code (newCode code bg.1) bg.1
-      (bg.2.toNoun FinMap.setNoun) j' newN) :
+      hlN (bg.2.toNoun FinMap.setNoun) hdN j' newN) :
     nock (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r) spRest =
       some (C (C (srRootN root r) newN) (C j' (C (memoNoun r.2.2.1) (C (codeNoun fl (addCode code (newCode code bg.1)))
         (C ((addCode code (newCode code bg.1)).toNoun fun e => FinMap.setNoun e.calls)
-          (C (bg.2.toNoun FinMap.setNoun) ((addCode code (newCode code bg.1)).toNoun fun e => e.seek.toNoun))))))) := by
+          (C (bg.2.toNoun FinMap.setNoun) (C hdN ((addCode code (newCode code bg.1)).toNoun fun e => e.seek.toNoun)))))))) := by
   rw [spRest_three]
   have hb : nock (srS3 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r) srBake =
       some (C (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun)) := by
     rw [hB, hbg]; rfl
   unfold srS3 at hb ⊢
-  simp only [NewCodeLinkAt, LoopLinkAt, TailLinkAt, srSp] at hN hL hT
+  simp only [HeldsLinkAt, NewCodeLinkAt, LoopLinkAt, TailLinkAt, srSp] at hH hN hL hT
   rw [srK3_run root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r _ _ _ _ hb]
-  rw [srK7_run _ _ hN]
+  rw [srK7_run _ _ hH, srK8_run _ _ hN]
   obtain ⟨q, hq, hl⟩ := hL
-  rw [srK8_run _ _ _ hq hl]
+  rw [srK9_run _ _ _ hq hl]
   exact hT q
 
 end Parts

@@ -201,7 +201,7 @@ theorem ok_softEnd : Ok.ok (@Comp.softEnd Map _) := fun l _ => Keeps.of_g fun s 
   cases e; exact ⟨rfl, trivial⟩
 
 theorem ok_softNew : Ok.ok (@Comp.softNew Map _) :=
-  fun o _ kin _ b _ rin _ ned _ sur _ pro _ out _ aux _ key _ => Keeps.of_g fun s a s' e => by
+  fun o _ kin _ b _ rin _ ned _ sur _ pros _ ret _ out _ aux _ key _ => Keeps.of_g fun s a s' e => by
     cases e; exact ⟨rfl, trivial⟩
 
 theorem ok_softHead : Ok.ok (@Comp.softHead Map _) := fun o _ => Keeps.of_g fun s a s' e => by

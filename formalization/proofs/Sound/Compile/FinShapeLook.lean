@@ -448,10 +448,10 @@ theorem softOk_of_lk {sofs : LS} {sofp : TM SoftPart} {A : List (LazeEnt LS)} {B
     simp
 
 /-- **The arm `+laze-lerf` against `+lerf`, from the relation by blocks and the clause of the looks.** -/
-theorem lerf_rel_lk {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
+theorem lerf_rel_lk {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {st st' : GenSf TM}
     {res : Option (NextL LS)} (hR : RelB sofs st.sofp ρ l nex.laz) (hN : NormO l.sure.ned)
-    (hL : BlkLk sofs st.sofp l.ents nex.laz.ents) (hrun : lerfS nex q r st = some (res, st')) :
-    ∃ res', lazeLerf sofs l q r = some res' ∧
+    (hL : BlkLk sofs st.sofp l.ents nex.laz.ents) (hrun : lerfS nex q r lay st = some (res, st')) :
+    ∃ res', lazeLerf sofs l q r lay = some res' ∧
       ((res = Option.none ∧ res' = Option.none ∧ st' = st) ∨
        ∃ nx l', res = some nx ∧ res' = some l' ∧ RelB sofs st'.sofp ρ l' nx.laz ∧ l'.ents = [] ∧
          nx.laz.ents = []) := by

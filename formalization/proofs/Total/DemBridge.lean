@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The compile on demand as a relation, and the bridge to `demandScc`
 
 THE STATEMENTS.  `demandRun` / `demandScc` are the model of the poke; what the Hoon's walk does (`+callee-need`
-compiles a callee ON DEMAND, `+callee-compiled`, Hoon 4676) is said as a relation `Dem` that `proofs/Link/Compile`
+compiles a callee ON DEMAND, `+callee-compiled`, Hoon 5403) is said as a relation `Dem` that `proofs/Link/Compile`
 proves of the Nock run, and `Dem` ends in the cache of `demandScc`: `Bridge` is a theorem (`bridge`,
 `DemBridgeProof.lean`; its parts: `PlanInv.lean`, `DrvMonoA.lean`, `DemInPlan.lean`).
 
@@ -46,15 +46,21 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
-/-- The two caches have the same straights, and the same sure needs outside `X`. -/
+/-- The two caches have the same straights, the same sure needs outside `X`, and the same table of shapes `rets`
+(a compile on demand starts and ends at the table of the run, as every cache of `CacheLe`). -/
 def SameBut (X : List Bell) (c d : Drv.Cache) : Prop :=
-  (∀ b, Drv.get d.nary b = Drv.get c.nary b) ∧ ∀ b, b ∉ X → Drv.get d.sure b = Drv.get c.sure b
+  (∀ b, Drv.get d.nary b = Drv.get c.nary b) ∧ (∀ b, b ∉ X → Drv.get d.sure b = Drv.get c.sure b) ∧
+  d.rets = c.rets
 
 /-- **The cache `c'` is above `c`** for the compiles of the bells `X`: every straight of `c` is in `c'`; the sure
-needs agree at the bells with a straight in `c` and at the bells of `X`.  (Its laws are in `DrvMono.lean`.) -/
+needs agree at the bells with a straight in `c` and at the bells of `X`; the table of shapes `rets` is the same
+(`member` reads its own entry and `+callee-rets` those of the callees: the driver does not write the table,
+`Drv.compileScc_rets`, and all caches of one run of the model have the table of the start).  (Its laws are in
+`DrvMono.lean`.) -/
 def CacheLe (X : List Bell) (c c' : Drv.Cache) : Prop :=
   (∀ b s, Drv.get c.nary b = some s → Drv.get c'.nary b = some s) ∧
-  ∀ b, (Drv.get c.nary b).isSome = true ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b
+  (∀ b, (Drv.get c.nary b).isSome = true ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b) ∧
+  c'.rets = c.rets
 
 /-- Every class of `S` is wholly in `nary.cache` or wholly out of it. -/
 def WholeS (S : Bell → List Bell × List Bell) (c : Drv.Cache) : Prop := ∀ k, Drv.Whole c (S k).1

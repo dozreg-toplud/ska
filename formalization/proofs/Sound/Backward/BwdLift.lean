@@ -10,6 +10,7 @@ fakes also totalize that call, in a library (`totL k`, `BwdLib.lean`): a fake hu
 block with the fake block.
 
 * `AskOK.lib`: what the abstract law takes of the answers, at a library that answers more scry calls.
+* `nommO_fakesL`, `nommO_fakes_zeroL`: an outcome over the fakes is an outcome of the reference or a fake.
 * `ret_of_fakesL`: the two fakes at a gate.
 * `ret_of_totL`: the converse at a run `X lib' O'` that the forward law over answers describes AT EVERY LIBRARY:
   it grows with the library and the oracle (`hmono`), and the law equates it with the reference over the answers
@@ -57,11 +58,66 @@ theorem nommO_tot_retL (k : Bool) (code : Bell → Option Nomm) (fk : Trace → 
       unfold mkTAt
       cases refN (gul := gul) s f <;> exact ⟨_, rfl⟩) nm trace subj
 
+/-- **An outcome of the reference over the totalized answers** at the total library is an outcome of the
+reference at the section's library, or a fake: the fakes are told apart from the real answers by `Bad`, at the
+calls and at the scry gate (`hl`, which `totL_fake_crash` and `totL_fake_block` give for the two fakes). -/
+theorem nommO_fakesL (code : Bell → Option Nomm) (nm : Nomm) (trace : Trace) (subj : Noun)
+    {k : Bool} {fk : Trace → Tone} {fk0 : Tone} {Bad : Tone → Prop} (hf : FakeOK fk fk0 Bad)
+    (hl : ∀ x, scryAt (totL k libS) gul x = scryAt libS gul x ∨ (scryAt libS gul x = none ∧
+      ((scryAt (totL k libS) gul x = some ScryRes.block ∧ ∀ p, Bad (Tone.one p)) ∨
+        (scryAt (totL k libS) gul x = some ScryRes.hunk ∧ ∀ t, Bad (Tone.two t)))))
+    {r : Tone}
+    (hr : nommO (totL k libS) gul (askT (gul := gul) code fk) (mkOf (mkTAt gul fk0)) trace subj nm = some r) :
+    (∃ m, nommF libT gul code m trace subj nm = some r) ∨ Bad r := by
+  rcases nommO_badL libS (totL k libS) gul hf.np hl (ask := askL (gul := gul) code)
+      (mk := mkOf (refN (gul := gul)))
+      (fun t s b r h => by
+        cases hS : refS (gul := gul) code b s t with
+        | some r0 =>
+          rw [askT_some hS] at h
+          cases h
+          exact Or.inl hS
+        | none =>
+          rw [askT_none hS] at h
+          cases h
+          exact Or.inr (hf.bad t))
+      (fun t s f r h => by
+        have h' : (mkTAt gul fk0 s f).map (Tone.app t) = some r := h
+        cases hN : refN (gul := gul) s f with
+        | some r0 =>
+          rw [mkT_some hN] at h'
+          cases h'
+          exact Or.inl (by show (refN (gul := gul) s f).map (Tone.app t) = _; rw [hN]; rfl)
+        | none =>
+          rw [mkT_none hN] at h'
+          cases h'
+          exact Or.inr (hf.bad0 t)) nm trace subj r hr with h | h
+  · exact Or.inl (nommF_of_askL (gul := gul) code h)
+  · exact Or.inr h
+
+/-- **A product of the reference over the totalized answers is a product of the reference**: no fake is a
+product. -/
+theorem nommO_fakes_zeroL (code : Bell → Option Nomm) (nm : Nomm) (trace : Trace) (subj : Noun)
+    {k : Bool} {fk : Trace → Tone} {fk0 : Tone} {Bad : Tone → Prop} (hf : FakeOK fk fk0 Bad)
+    (hl : ∀ x, scryAt (totL k libS) gul x = scryAt libS gul x ∨ (scryAt libS gul x = none ∧
+      ((scryAt (totL k libS) gul x = some ScryRes.block ∧ ∀ p, Bad (Tone.one p)) ∨
+        (scryAt (totL k libS) gul x = some ScryRes.hunk ∧ ∀ t, Bad (Tone.two t)))))
+    {v : Noun}
+    (hr : nommO (totL k libS) gul (askT (gul := gul) code fk) (mkOf (mkTAt gul fk0)) trace subj nm =
+      some (Tone.zero v)) :
+    ∃ m, nommF libT gul code m trace subj nm = some (Tone.zero v) :=
+  (nommO_fakesL (gul := gul) code nm trace subj hf hl hr).resolve_right (hf.np v)
+
 /-- **The two fakes at a gate**: an outcome `a` that is, up to the content of mean frames, what the reference
 over the totalized answers returns at the total library, AT BOTH FAKES (a crash with a hunk, a block with a
-block), is no fake, so the reference returns at the section's library. -/
+block), is no fake, so the reference returns at the section's library.  The caller has, of each fake, that the
+scry gate of the total library answers as the gate of the section or with a fake (`hl`), so that it can read
+the products of the reference over the fakes as products of the reference (`nommO_fakes_zeroL`). -/
 theorem ret_of_fakesL (code : Bell → Option Nomm) (nm : Nomm) (trace : Trace) (subj : Noun) (a : Tone)
     (h : ∀ (k : Bool) (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
+      (∀ x, scryAt (totL k libS) gul x = scryAt libS gul x ∨ (scryAt libS gul x = none ∧
+        ((scryAt (totL k libS) gul x = some ScryRes.block ∧ ∀ p, Bad (Tone.one p)) ∨
+          (scryAt (totL k libS) gul x = some ScryRes.hunk ∧ ∀ t, Bad (Tone.two t))))) →
       RunSpec.blur (some a) =
         RunSpec.blur (nommO (totL k libS) gul (askT (gul := gul) code fk) (mkOf (mkTAt gul fk0)) trace subj nm)) :
     ∃ fuel, (nommF libT gul code fuel trace subj nm).isSome = true := by
@@ -73,33 +129,10 @@ theorem ret_of_fakesL (code : Bell → Option Nomm) (nm : Nomm) (trace : Trace) 
         ∃ r, Bad r ∧ RunSpec.blur (some a) = RunSpec.blur (some r) := by
     intro k fk fk0 Bad hf hl
     obtain ⟨r, hr⟩ := nommO_tot_retL (gul := gul) k code fk fk0 nm trace subj
-    have e := h k fk fk0 Bad hf
+    have e := h k fk fk0 Bad hf hl
     rw [hr] at e
-    rcases nommO_badL libS (totL k libS) gul hf.np hl (ask := askL (gul := gul) code)
-        (mk := mkOf (refN (gul := gul)))
-        (fun t s b r h => by
-          cases hS : refS (gul := gul) code b s t with
-          | some r0 =>
-            rw [askT_some hS] at h
-            cases h
-            exact Or.inl hS
-          | none =>
-            rw [askT_none hS] at h
-            cases h
-            exact Or.inr (hf.bad t))
-        (fun t s f r h => by
-          have h' : (mkTAt gul fk0 s f).map (Tone.app t) = some r := h
-          cases hN : refN (gul := gul) s f with
-          | some r0 =>
-            rw [mkT_some hN] at h'
-            cases h'
-            exact Or.inl (by show (refN (gul := gul) s f).map (Tone.app t) = _; rw [hN]; rfl)
-          | none =>
-            rw [mkT_none hN] at h'
-            cases h'
-            exact Or.inr (hf.bad0 t)) nm trace subj r hr with h | h
-    · obtain ⟨m, hm⟩ := nommF_of_askL (gul := gul) code h
-      exact Or.inl ⟨m, by rw [hm]; rfl⟩
+    rcases nommO_fakesL (gul := gul) code nm trace subj hf hl hr with ⟨m, hm⟩ | h
+    · exact Or.inl ⟨m, by rw [hm]; rfl⟩
     · exact Or.inr ⟨r, h, e⟩
   rcases key true Tone.two (Tone.two []) (fun r => ∃ x, r = Tone.two x) fakeCrash
       (totL_fake_crash libS gul (Bad := fun r => ∃ x, r = Tone.two x) fun t => ⟨t, rfl⟩) with h | ⟨r1, ⟨x1, rfl⟩, e1⟩
@@ -116,14 +149,20 @@ oracle: it grows with both (`hmono`), and the forward law over answers equates i
 frames, with the reference over the answers `ask`, `mk0` at every library and every oracle that is right for
 them (`hL`).  Then where it returns at the section's library under an exact oracle, the reference returns there:
 at the two totalizations (of the limit answers, and of the scry call) the law gives outcomes that cannot both be
-fakes (`ret_of_fakesL`). -/
+fakes (`ret_of_fakesL`).
+
+The law may ask of the run that the PRODUCTS of its reference have a property `Z` (the pairs of the shape the
+code returns in): `Z` is true of the products of the reference at the section's library (`hz`), and a product
+of the reference over the fakes is one of those (`nommO_fakes_zeroL`). -/
 theorem ret_of_totL (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) {O : Oracle σ} (trace : Trace)
-    (subj : Noun) (X : Lib → Oracle σ → Option Tone) (hO : OracleX (gul := gul) O code env.need)
+    (subj : Noun) (X : Lib → Oracle σ → Option Tone) (hO : OracleX (gul := gul) O code env.need env.rets)
     (hmono : ∀ lib' O' a, ScryLe libS lib' → OracleLe O O' → X libS O = some a → X lib' O' = some a)
+    {Z : Noun → Prop} (hz : ∀ m v, nommF libT gul code m trace subj nm = some (Tone.zero v) → Z v)
     (hL : ∀ (lib' : Lib) (O' : Oracle σ) (ask : Trace → Noun → Bell → Option Tone)
       (mk0 : Noun → Noun → Option Tone),
-      @AskOK lib' ⟨⟩ env code ask mk0 gul → OracleO (gul := gul) O' code env.need ask mk0 →
+      @AskOK lib' ⟨⟩ env code ask mk0 gul → OracleO (gul := gul) O' code env.need env.rets ask mk0 →
       (nommO lib' gul ask (mkOf mk0) trace subj nm).isSome = true →
+      (∀ v, nommO lib' gul ask (mkOf mk0) trace subj nm = some (Tone.zero v) → Z v) →
       RunSpec.blur (X lib' O') = RunSpec.blur (nommO lib' gul ask (mkOf mk0) trace subj nm))
     (hpT : Drv.PureOKT (gul := gul) env code)
     (hsT : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
@@ -132,10 +171,13 @@ theorem ret_of_totL (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) {O
     (hrun : (X libS O).isSome = true) :
     ∃ fuel, (nommF libT gul code fuel trace subj nm).isSome = true := by
   obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 hrun
-  refine ret_of_fakesL code nm trace subj a fun k fk fk0 Bad hf => ?_
+  refine ret_of_fakesL code nm trace subj a fun k fk fk0 Bad hf hl => ?_
   obtain ⟨r, hr⟩ := nommO_tot_retL (gul := gul) k code fk fk0 nm trace subj
   have e := hL (totL k libS) (totO (gul := gul) fk fk0 O) _ _
     ((askOK_tot hf hpT hsT hrT).lib (scryLe_totL k libS)) (oracleO_tot hO hf) (by rw [hr]; rfl)
+    (fun v hv => by
+      obtain ⟨m, hm⟩ := nommO_fakes_zeroL (gul := gul) code nm trace subj hf hl hv
+      exact hz m v hm)
   rw [hmono _ _ a (scryLe_totL k libS) (totO_le fk fk0 O) ha] at e
   exact e
 

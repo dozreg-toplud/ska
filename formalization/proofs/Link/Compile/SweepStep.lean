@@ -31,19 +31,19 @@ open Formalization.SkaModel.TotOpt
 open Formalization.Tarjan Formalization.Hoon
 
 /-- `InlI` reads of the members entered only which bells they are. -/
-theorem InlI.ent_congr {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {ent ent' : List Bell}
-    {c c' : CacheX} (h : InlI T S n ent c c') (he : ∀ a, a ∈ ent ↔ a ∈ ent') : InlI T S n ent' c c' := by
-  obtain ⟨hm, hg, bs, hbs, f⟩ := h
-  exact ⟨hm, hg, bs, fun a => by rw [hbs a, he a], f⟩
+theorem InlI.ent_congr {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {X ent ent' : List Bell}
+    {c c' : CacheX} (h : InlI T S n X ent c c') (he : ∀ a, a ∈ ent ↔ a ∈ ent') : InlI T S n X ent' c c' := by
+  obtain ⟨hm, hg, hr, bs, hbs, f⟩ := h
+  exact ⟨hm, hg, hr, bs, fun a => by rw [hbs a, he a], f⟩
 
 section Step
 
-variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : FinMap Bell (FinMap Bell Unit)}
+variable {T : Drv.Tab} {S : Bell → List Bell × List Bell} {n : Nat} {sccs0 : KC}
   {c0 U : Drv.Cache} {x : Bell}
 
 /-- **The member step of a sweep on the restated function's state, with the Nock's tables.** -/
 theorem sweep_step {c : KX sccs0} {must keep : Bool} {top : Drv.Tbl NeedOrd} {V : Drv.Cache}
-    (hVs : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) {b : Bell} (hb : b ∈ (S x).1)
+    (hVs : ∀ a ∈ (S x).1, Drv.get V.sure a = Option.none) (hVR : V.rets = sccs0.rets) {b : Bell} (hb : b ∈ (S x).1)
     {e : ESw} {r : SweepOut × ESw} {c1 : KX sccs0} {ent : List Bell}
     (h : sweepS T (S x).1 must keep top b V e = some r)
     {mN : FinMap Bell (Straight TM)} (hMl : MlNX (S x).1 e.1 [] mN)
@@ -52,40 +52,43 @@ theorem sweep_step {c : KX sccs0} {must keep : Bool} {top : Drv.Tbl NeedOrd} {V 
     (hP' : ∀ c', P' c' → PX (coX sccs0) T S c0 U x c' ∧
       ∀ a ∈ (S x).1, Drv.get (coX sccs0 c').sure a = Drv.get (coX sccs0 c1).sure a)
     (NK : SweepOut → KX sccs0 → Prop)
-    (hrun : ∀ nm, T.inl b = some nm → ∀ rs,
-      runShape (S := LS) (Drv.senvOf T (S x).1 e.1 top (over e.2 V)) nm GoalS.done rsSt0 = some rs →
+    (hrun : ∀ nm, T.inl b = some nm → ∀ mi, Drv.mineOf V b = some mi → ∀ rs,
+      runShape (S := LS) ((Drv.senvOf T (S x).1 e.1 top (over e.2 V)).withMine mi) nm GoalS.done rsSt0 = some rs →
       ArmGrow (RX (coX sccs0) T S x) P' (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
-        (fun C => runShape (S := LS) (Drv.senvOf T (S x).1 e.1 top (over e.2 C)) nm GoalS.done)
+        (fun C => runShape (S := LS) ((Drv.senvOf T (S x).1 e.1 top (over e.2 C)).withMine mi) nm GoalS.done)
         rsSt0 c1 rs
-        (fun c' => InlI T S n ent c.1 c'.1 ∧
-          ∀ o, memberSweep (Drv.senvOf T (S x).1 e.1 top (over e.2 V)) b nm must keep (Drv.get e.2 b)
+        (fun c' => InlI T S n (S x).1 ent c.1 c'.1 ∧
+          ∀ o, memberSweep ((Drv.senvOf T (S x).1 e.1 top (over e.2 V)).withMine mi) b nm (T.held b).1 (T.held b).2 must keep (Drv.get e.2 b)
               (Drv.get e.1 b) ((Drv.get top b).getD NeedOrd.none) = some o → NK o c')) :
     ArmGrowK (RX (coX sccs0) T S x) (PX (coX sccs0) T S c0 U x) (viewX (coX sccs0) S x) (BX (coX sccs0) S x)
       (fun C e => sweepS T (S x).1 must keep top b C e) e c1 r
       (fun c'' => ∃ c' : KX sccs0, c'' = ⟨sureSet c'.1 b r.1.sur, c'.2⟩ ∧ NK r.1 c' ∧
         MlNX (S x).1 r.2.1 [] (Treap.put mN b (holdS r.1.need)) ∧
-        SureNX (S x).1 r.2.2 (coX sccs0 c'') ∧ InlI T S n ent c.1 c''.1) := by
+        SureNX (S x).1 r.2.2 (coX sccs0 c'') ∧ InlI T S n (S x).1 ent c.1 c''.1) := by
   obtain ⟨hm1, hm2, hm3⟩ := hMl
   obtain ⟨hs1, hs2⟩ := hSide
-  obtain ⟨c', asks, hR, hPc', hG, nm, rs, hi, hr, hinl, hN⟩ :=
+  obtain ⟨c', asks, hR, hPc', hG, nm, mi, rs, hi, hmi, hr, hinl, hN⟩ :=
     sweepS_arm (R := RX (coX sccs0) T S x) (P := P') (E := viewX (coX sccs0) S x)
-      (B := BX (coX sccs0) S x) hrun (fun c' _ => stripS_sure_in hb) (hVs b hb) h
+      (B := BX (coX sccs0) S x) hrun (fun c' _ => stripS_sure_in hb) (hVs b hb)
+      (fun c' _ => (viewX_rets c').trans hVR.symm) (fun a c' e2 _ he => (BX_rets he).trans hVR.symm) h
   obtain ⟨hPX, hkeep⟩ := hP' c' hPc'
   have hr0 := h
   rw [sweepS_eq, hi] at hr0
+  simp only [Option.bind_some] at hr0
+  rw [show Drv.mineOf V b = some mi from hmi] at hr0
   simp only [Option.bind_some] at hr0
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.mp hr0
   have hwas : Drv.get (over e.2 V).sure b = Drv.get e.2 b := by
     show Drv.get (e.2 ++ V.sure) b = _
     rw [Total.get_append, hVs b hb]
     cases Drv.get e.2 b <;> rfl
-  have ho' : memberSweep (Drv.senvOf T (S x).1 e.1 top (over e.2 V)) b nm must keep (Drv.get e.2 b)
+  have ho' : memberSweep ((Drv.senvOf T (S x).1 e.1 top (over e.2 V)).withMine mi) b nm (T.held b).1 (T.held b).2 must keep (Drv.get e.2 b)
       (Drv.get e.1 b) ((Drv.get top b).getD NeedOrd.none) = some o := by
     rw [← hwas]
     exact ho
   have hNK := hN o ho'
   have hv : viewX (coX sccs0) S x (⟨sureSet c'.1 b o.sur, c'.2⟩ : KX sccs0) = viewX (coX sccs0) S x c' :=
-    stripS_sureSet c'.1 hb o.sur
+    stripS_sureSet sccs0.rets c'.1 hb o.sur
   have hB : BX (coX sccs0) S x asks (⟨sureSet c'.1 b o.sur, c'.2⟩ : KX sccs0) = BX (coX sccs0) S x asks c' := by
     unfold BX
     rw [hv]

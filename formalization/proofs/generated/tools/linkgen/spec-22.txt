@@ -14,12 +14,7 @@
           '(link_rw («s5/remove-empty-middle/$/^2».link lib blocks (rdFoldH blocks (HoonMapKeys.keys blocks) Ana.Treap.empty) fuel) (first | exact hm | prove_fits! | (simp [nock_exec, *]; done)))',
           '(link_rw («s5/remove-empty-middle/$/^2».link lib blocks Ana.Treap.empty fuel) (first | exact hm | prove_fits! | (simp [nock_exec, jugN_empty, *]; done)))'],
     hyps=['(hl2 : slot? 131071 ctx = some Pill.layer2)']),
-# The bunt of the mold `pole` in the table of `+remove-empty-middle`: the entry `s7/pole/$` with `arm_of_fitsN` for
-# `arm_of_fits`: this store keeps the battery of the core at slot 63 whole, `Knowledge.slotD` does not look into it, and the KERNEL
-# refuses the proof (`exit 1`, but `sorry 0`: the theorem then stands as an axiom of its own name in every axiom list).
-# In the second-fact list this name stands in place of `s7/pole/$`.
-'s7/pole/$@mid': dict(row='s7/pole/$', bunt='C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))',
-    imports=['proofs.Link.Optimizer.Middle'],
-    pre=['obtain ⟨z, hc, h11⟩ := arm_of_fitsN (mkStore_ok _) hctx 63 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
-         "obtain ⟨z', hc', h10⟩ := arm_of_fitsN (mkStore_ok _) hctx 63 10 capeArm (by rfl) (by rfl) (by kernel_rfl)"],
-    alts=["(rw [show {row:s9/bell/$} = Pill.ident_mold.battery from rfl, bellBunt_at lib (by assumption) hc h11 hc' h10])"]),
+# The bunt of the mold `pole` in the table of `+remove-empty-middle`.  In the second-fact list this name stands in
+# place of `s7/pole/$` (it had a script of its own while the bunt was `[%csm *bell 0 0 0]`, with a call of the mold
+# `bell`; the bunt is the LAST case of the mold, `[%rtl 0 0]` since the products in parts, and calls no mold).
+'s7/pole/$@mid': dict(row='s7/pole/$', bunt='C (A 7107698) (C (A 0) (A 0))'),

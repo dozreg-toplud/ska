@@ -29,6 +29,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## Steps that write no block -/
 
 /-- The step writes no block, makes no label and keeps `drop`. -/
@@ -120,6 +122,73 @@ theorem NoB.reN : ∀ n : Nat, NoB (reN n : CM TM (List Nat)) := by
   induction n with
   | zero => unfold Comp.reN; exact NoB.pure _
   | succ n ih => unfold Comp.reN; repeat nob_step
+
+theorem NoB.regsN : ∀ n : Nat, NoB (regsN n : CM TM (List Nat)) := by
+  intro n
+  induction n with
+  | zero => unfold Comp.regsN; exact NoB.pure _
+  | succ n ih => unfold Comp.regsN; repeat nob_step
+
+/-- The registers of `+rets-regs` are as many as the shape has parts. -/
+theorem regsN_length : ∀ (n : Nat) (g g' : Gen TM) (l : List Nat),
+    (regsN n : CM TM (List Nat)) g = some (l, g') → l.length = n := by
+  intro n
+  induction n with
+  | zero =>
+    intro g g' l h
+    unfold Comp.regsN at h
+    have h' : some (([] : List Nat), g) = some (l, g') := h
+    cases h'; rfl
+  | succ n ih =>
+    intro g g' l h
+    unfold Comp.regsN at h
+    obtain ⟨r, g1, e1, h⟩ := bindC_some h
+    obtain ⟨rs, g2, e2, h⟩ := bindC_some h
+    have h' : some (r :: rs, g2) = some (l, g') := h
+    cases h'
+    rw [List.length_cons, ih _ _ _ e2]
+
+theorem NoB.lest (l : List Nat) : NoB (lest l : CM TM (Nat × List Nat)) := fun g a g' h => by
+  cases l with
+  | nil =>
+    have h' : (Option.none : Option ((Nat × List Nat) × Gen TM)) = some (a, g') := h
+    cases h'
+  | cons r rs =>
+    have h' : some ((r, rs), g) = some (a, g') := h
+    cases h'; exact ⟨rfl, rfl, rfl⟩
+
+/-- `lest` returns on a list that is not empty only. -/
+theorem lest_ne {l : List Nat} {g g' : Gen TM} {x : Nat × List Nat}
+    (h : (lest l : CM TM (Nat × List Nat)) g = some (x, g')) : l ≠ [] := by
+  intro e
+  subst e
+  have h' : (Option.none : Option ((Nat × List Nat) × Gen TM)) = some (x, g') := h
+  cases h'
+
+theorem NoB.liftO {α : Type} (x : Option α) : NoB (liftO x : CM TM α) := fun g a g' h => by
+  cases x with
+  | none =>
+    have h' : (Option.none : Option (α × Gen TM)) = some (a, g') := h
+    cases h'
+  | some v =>
+    have h' : some (v, g) = some (a, g') := h
+    cases h'; exact ⟨rfl, rfl, rfl⟩
+
+theorem NoB.conv : ∀ (ret : Rets) (r : Nat) (v : List Nat), NoB (conv r ret v : CM TM (List Pole)) := by
+  intro ret
+  induction ret with
+  | one =>
+    intro r v
+    cases v with
+    | nil =>
+      intro g a g' h
+      unfold Comp.conv at h
+      cases h
+    | cons x xs => unfold Comp.conv; exact NoB.pure _
+  | pair p q ihp ihq =>
+    intro r v
+    unfold Comp.conv
+    repeat (first | exact ihp _ _ | exact ihq _ _ | nob_step)
 
 /-! ## New blocks on top of a state -/
 
@@ -691,6 +760,35 @@ theorem jumpOpR_leaf (b : Bell) (rin : Option Ring) (rub : Nat) :
     jmpsOf (jumpOpR b rin (some rub) []) = [] ∧ bomLabel (jumpOpR b rin (some rub) []) = none := by
   cases rin <;> exact ⟨rfl, rfl⟩
 
+/-- **`+soft-back`** makes one block with no jump: the jump to the subject version, or, where the function
+returns its product in parts, the call of the subject version, `+conv` and `%dox`. -/
+theorem softBack_grow {P : Nat → Prop} {g0 g g' : Gen TM} {a : Nat} (mine : Rets) (kon : List Pole) (b : Bell)
+    (rin : Option Ring) (rub : Nat) (h : softBack mine kon b rin rub g = some (a, g')) (G : Grow P g0 g) :
+    Grow P g0 g' ∧ Stay g g' ∧ Lp P g0 g' a := by
+  cases mine with
+  | one =>
+    cases rin with
+    | none =>
+      have h' : emit ⟨[], kon, Termin.jsp b rub⟩ g = some (a, g') := h
+      obtain ⟨G', S', L', -, -⟩ := emit_leaf h' G rfl rfl
+      exact ⟨G', S', L'⟩
+    | some u =>
+      have h' : emit ⟨[], kon, Termin.jsf b rub u⟩ g = some (a, g') := h
+      obtain ⟨G', S', L', -, -⟩ := emit_leaf h' G rfl rfl
+      exact ⟨G', S', L'⟩
+  | pair p q =>
+    unfold Comp.softBack at h
+    obtain ⟨w, g1, e1, h⟩ := bindC_some h
+    obtain ⟨G1, S1⟩ := NoB.re.grow e1 G
+    obtain ⟨v, g2, e2, h⟩ := bindC_some h
+    obtain ⟨G2, S2⟩ := (NoB.regsN _).grow e2 G1
+    obtain ⟨x, g3, e3, h⟩ := bindC_some h
+    obtain ⟨G3, S3⟩ := (NoB.lest _).grow e3 G2
+    obtain ⟨ops, g4, e4, h⟩ := bindC_some h
+    obtain ⟨G4, S4⟩ := (NoB.conv _ _ _).grow e4 G3
+    obtain ⟨G', S', L', -, -⟩ := emit_leaf h G4 rfl rfl
+    exact ⟨G', (((S1.trans S2).trans S3).trans S4).trans S', L'⟩
+
 /-- **`flag`**: the tries in front of `head`, the flag tested at `last`.  `head` and `last` are the
 two hops that `+soft-emit` read at its entry state `gi`. -/
 theorem softFlag_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
@@ -863,7 +961,7 @@ theorem SoftEnt.lift {rk : Prop} {Q : Nat → Prop} {g g1 : Gen TM} {r r1 : Nat 
 /-- **`+soft-emit` keeps (TERM), from its return**: at a state that does not drop code, with (TERM) on single
 blocks and (where `rk`) a rank that falls along the jumps, and an entry with (SOFT-ENT). -/
 theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : Nat → Nat}
-    (h : softEmit o s g = some ((), g')) (hd : g.drop = false) (hl : TermL g.blocks g.bo)
+    (h : softEmit mine o s g = some ((), g')) (hd : g.drop = false) (hl : TermL g.blocks g.bo)
     (hr : rk → RankOK g.blocks r) (E : SoftEnt rk g r s)
     (hq : TgQ Q g.blocks) (hn : ∀ t, g.bo ≤ t → Q t) (hQo : s.kin ≠ 1 → Q s.out) :
     ∃ B r', Inv Q rk g r g' B r' := by
@@ -919,7 +1017,7 @@ theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g 
                 Q pes ∧ (rk → r5 pes < r5 s.last) := by
               split at e5
               · have G : Grow (fun _ => False) g4 g4 := Grow.refl _ I4.drop (fun k b hb => (I4.loc.lab k b hb).2)
-                obtain ⟨G5, S5, L5, -, -⟩ := emit_leaf e5 G (jumpOpR_leaf _ _ _).1 (jumpOpR_leaf _ _ _).2
+                obtain ⟨G5, S5, L5⟩ := softBack_grow _ _ _ _ _ e5 G
                 obtain ⟨B5, r5, I5, hb5⟩ := G5.inv I4.loc I4.rank 0 (fun _ t ht' _ => ht'.elim)
                   I4.tq (fun t ht' => ht'.elim) (fun t h => hn t (Nat.le_trans I4.bo h))
                 refine ⟨_, _, I4.trans I5, L5.lt, L5.blk,
@@ -929,13 +1027,21 @@ theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g 
               · split at e5
                 · rename_i hk0
                   have hk1 : s.kin ≠ 1 := by omega
-                  obtain ⟨proOpt, ga, ea, e5⟩ := bindC_some e5
-                  obtain ⟨hba, hboa, hda⟩ := NoB.re _ _ _ ea
-                  obtain ⟨proPes, gb, eb, e5⟩ := bindC_some e5
-                  obtain ⟨hbb, hbob, hdb⟩ := NoB.re _ _ _ eb
-                  obtain ⟨merged, gc, ec, e5⟩ := bindC_some e5
-                  obtain ⟨hbc, hboc, hdc⟩ := NoB.re _ _ _ ec
-                  have Ic : Inv Q rk g r gc 1 r := ((I4.nob hba hboa hda).nob hbb hbob hdb).nob hbc hboc hdc
+                  obtain ⟨opt, ga, ea, e5⟩ := bindC_some e5
+                  obtain ⟨hba, hboa, hda⟩ := NoB.regsN _ _ _ _ ea
+                  obtain ⟨mer, gb, eb, e5⟩ := bindC_some e5
+                  obtain ⟨hbb, hbob, hdb⟩ := NoB.regsN _ _ _ _ eb
+                  obtain ⟨x, gl, el, e5⟩ := bindC_some e5
+                  obtain ⟨o0, orest⟩ := x
+                  obtain ⟨hbl, hbol, hdl⟩ := NoB.lest _ _ _ _ el
+                  dsimp only at e5
+                  obtain ⟨movs, gc, ec, e5⟩ := bindC_some e5
+                  obtain ⟨hbc, hboc, hdc⟩ := NoB.liftO _ _ _ _ ec
+                  -- the block `merge` has a parameter: the shape has a part (`lest`), and `mer` has as many
+                  have hmer : mer ≠ [] := fun e => lest_ne el (List.eq_nil_of_length_eq_zero (by
+                    rw [regsN_length _ _ _ _ ea, ← regsN_length _ _ _ _ eb, e, List.length_nil]))
+                  have Ic : Inv Q rk g r gc 1 r :=
+                    (((I4.nob hba hboa hda).nob hbb hbob hdb).nob hbl hbol hdl).nob hbc hboc hdc
                   have E1 := E.out hk1
                   obtain ⟨bp, hbp, hpp⟩ := E.plain hk1
                   have hout : s.out < g.bo := hl.ltS E1
@@ -957,7 +1063,7 @@ theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g 
                   obtain ⟨u, ge, ee, e5⟩ := bindC_some e5
                   obtain ⟨bp', hbp', hpp'⟩ := I0d.par _ _ hbp
                   have Ie := I0d.emir ee hbp' (hpp'.trans hpp).symm
-                    (FinOK.hopA (t := ⟨[some proOpt], merge⟩) Bm (fun _ => by simp)) (fun hk t ht' => by
+                    (FinOK.hopA (t := ⟨opt.map some, merge⟩) Bm (fun _ => hmer)) (fun hk t ht' => by
                       rw [mem_hop ht']
                       show rd merge < rd s.plain
                       rw [Id.sc _ hplainc]
@@ -969,7 +1075,14 @@ theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g 
                     Grow.refl _ Ie.drop (fun k b hb => (Ie.loc.lab k b hb).2)
                   have Lm : Lp (fun t => t = merge) ge ge merge :=
                     ⟨(by rw [emir_bo ee Id.drop]; exact Ld.lt), emir_isSome ee Id.drop Ld.blk, Or.inl rfl⟩
-                  obtain ⟨G5, S5, L5, -, -⟩ := emit_hopA e5 Ge Lm Bm' (by simp)
+                  obtain ⟨proPes, gf, ef, e5⟩ := bindC_some e5
+                  obtain ⟨Gf, Sf⟩ := NoB.re.grow ef Ge
+                  obtain ⟨pv, gh, eh, e5⟩ := bindC_some e5
+                  obtain ⟨Gh, Sh⟩ := (NoB.regsN _).grow eh Gf
+                  obtain ⟨kon', gk, ek, e5⟩ := bindC_some e5
+                  obtain ⟨Gk, Sk⟩ := (NoB.conv _ _ _).grow ek Gh
+                  have Sek := (Sf.trans Sh).trans Sk
+                  obtain ⟨G5, S5, L5, -, -⟩ := emit_hopA e5 Gk (Lm.stay Sek) (Sek.get Lm.lt Bm') hmer
                   obtain ⟨B5, r5, I5, hb5⟩ := G5.inv Ie.loc Ie.rank (rd merge)
                     (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
                     Ie.tq (fun t ht' => by rw [ht']; exact hQm) (fun t h => hn t (Nat.le_trans Ie.bo h))
@@ -1050,7 +1163,7 @@ theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g 
 
 /-- **The fold of `+soft-done` keeps (TERM), from its return.** -/
 theorem softDoneL_inv {rk : Prop} {Q : Nat → Prop} : ∀ (l : List (Nat × SoftCall)) (g g' : Gen TM) (r : Nat → Nat),
-    softDoneL softEmit l g = some ((), g') → g.drop = false → TermL g.blocks g.bo → (rk → RankOK g.blocks r) →
+    softDoneL (softEmit mine) l g = some ((), g') → g.drop = false → TermL g.blocks g.bo → (rk → RankOK g.blocks r) →
     (∀ x ∈ l, SoftEnt rk g r x.2) → TgQ Q g.blocks → (∀ t, g.bo ≤ t → Q t) →
     (∀ x ∈ l, x.2.kin ≠ 1 → Q x.2.out) → ∃ B r', Inv Q rk g r g' B r' := by
   intro l
@@ -1073,7 +1186,7 @@ theorem softDoneL_inv {rk : Prop} {Q : Nat → Prop} : ∀ (l : List (Nat × Sof
     exact ⟨_, _, I1.trans I2⟩
 
 /-- **(TERM) on single blocks through `+soft-done`, from its return**, under (SOFT-ENT) without ranks. -/
-theorem softDone_termL {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapMap.tap s3 = some g3)
+theorem softDone_termL {s3 : GenSf TM} {g3 : Gen TM} (h : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (hl : TermL s3.g.blocks s3.g.bo)
     (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt False s3.g (fun _ => 0) x.2) :
     TermL g3.blocks g3.bo ∧ Ext s3.g.blocks g3.blocks := by
@@ -1081,7 +1194,7 @@ theorem softDone_termL {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Trea
   by_cases hd : s3.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact ⟨hl, Ext.refl _⟩
   · rw [ite_eq_right hd] at h
-    cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+    cases hL : softDoneL (softEmit mine) (TreapMap.tap s3.soft) s3.g with
     | none => rw [hL] at h; cases h
     | some p =>
       rw [hL] at h
@@ -1096,7 +1209,7 @@ theorem softDone_termL {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Trea
 /-- **`+soft-done` makes no label below `bo-gen` a target that was none**, from its return: every label that a
 block behind it jumps to, or names in a `%bom`, was a target before or is a new label, when the `out` of every
 entry that is no tail call is a target before (its `plain` hops to it: (SOFT-BLK)). -/
-theorem softDone_tgt {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapMap.tap s3 = some g3)
+theorem softDone_tgt {s3 : GenSf TM} {g3 : Gen TM} (h : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (hl : TermL s3.g.blocks s3.g.bo)
     (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt False s3.g (fun _ => 0) x.2)
     (hO : ∀ x ∈ TreapMap.tap s3.soft, x.2.kin ≠ 1 → Tgt s3.g.blocks x.2.out) :
@@ -1110,7 +1223,7 @@ theorem softDone_tgt {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapM
   by_cases hd : s3.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact fin hq0
   · rw [ite_eq_right hd] at h
-    cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+    cases hL : softDoneL (softEmit mine) (TreapMap.tap s3.soft) s3.g with
     | none => rw [hL] at h; cases h
     | some p =>
       rw [hL] at h
@@ -1123,7 +1236,7 @@ theorem softDone_tgt {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapM
       exact fin I.tq
 
 /-- **(TERM) through `+soft-done`, from its return**, under (SOFT-ENT) with a rank. -/
-theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapMap.tap s3 = some g3)
+theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (ht : TermOK s3.g) {r : Nat → Nat} (hr : RankOK s3.g.blocks r)
     (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt True s3.g r x.2) :
     TermOK g3 ∧ Ext s3.g.blocks g3.blocks := by
@@ -1131,7 +1244,7 @@ theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Treap
   by_cases hd : s3.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact ⟨ht, Ext.refl _⟩
   · rw [ite_eq_right hd] at h
-    cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+    cases hL : softDoneL (softEmit mine) (TreapMap.tap s3.soft) s3.g with
     | none => rw [hL] at h; cases h
     | some p =>
       rw [hL] at h
@@ -1150,11 +1263,11 @@ theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Treap
 theorem member_term {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) :
     TermOK st.g ∧ TermOK s3.g ∧ s3.g.drop = false ∧ (HoonMap.get s3.g.blocks r.o).isSome = true := by
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
-    memberRes_ret he hh hc hx cape dat
+    memberRes_ret he hh hc hx cape dat hel fre
   rw [hres] at hm
   cases hm
   have T1 : TermOK s1.g := P.keeps.g.keep.term termOK_gen0
@@ -1201,10 +1314,10 @@ theorem softEnt_of_blk {rk : Prop} {g : Gen TM} {c : SoftCall} {r : Nat → Nat}
 theorem member_softBlk {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) : SoftBlkOK s3 := by
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
-    memberRes_ret he hh hc hx cape dat
+    memberRes_ret he hh hc hx cape dat hel fre
   rw [hres] at hm
   cases hm
   have S0 : SoftBlkOK (GenSf.ofGen (gen0 : Gen TM)) := fun l c hc => by
@@ -1223,7 +1336,7 @@ theorem member_softBlk {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK
 theorem member_softEnt {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) {rk : Prop} {rank : Nat → Nat}
     (hr : rk → RankOK s3.g.blocks rank) : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt rk s3.g rank x.2 := by
   obtain ⟨-, T3, d3, -⟩ := member_term he hh hc hx hm h3
@@ -1237,9 +1350,9 @@ to the entry block or names it in a `%bom` (the clause `entry`).  (SOFT-ENT) is 
 theorem tailStraight_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3)
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (hent : ∀ k b, HoonMap.get g3.blocks k = some b →
       (∀ t ∈ finTargets b.fin, t ≠ r.o) ∧ bomLabel b.fin ≠ some r.o) :
     StraightPre g3 r.o := by
@@ -1256,9 +1369,9 @@ the targets of the hops it reads at `head` and `last`. -/
 theorem tailStraight_of3 {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3)
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (hent : ¬ Tgt s3.g.blocks r.o) : StraightPre g3 r.o := by
   obtain ⟨-, T3, d3, b3⟩ := member_term he hh hc hx hm h3
   have S3 := member_softBlk he hh hc hx hm h3
@@ -1276,9 +1389,9 @@ theorem tailStraight_of3 {env : CallEnv} {code : Bell → Option Nomm} (he : Sof
 theorem pesLab_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
-    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3) :
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3) :
     ∀ x b, HoonMap.get g3.blocks x = some b → x < g3.bo := by
   obtain ⟨-, T3, -, -⟩ := member_term he hh hc hx hm h3
   obtain ⟨T, -⟩ := softDone_termL hs T3.loc
@@ -1288,17 +1401,18 @@ theorem pesLab_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env 
 /-- **`PesHyp` is a theorem** under the statics: its one clause is `pesLab_of`. -/
 theorem pesHyp_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) :
-    PesHyp env (sndOf code) nm cape dat :=
+    PesHyp env (sndOf code) nm cape dat hel fre :=
   ⟨fun _ _ _ _ hm h3 hs => pesLab_of he hh hc hx hm h3 hs⟩
 
 /-- **`member` at `%done` returns**, pessimized or not, under the statics, `TailHyp` and a strictly normal
 previous shape: `memberDone_pes_ret` without `PesHyp`. -/
 theorem memberDone_tail_ret {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code))
-    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
-    (H : TailHyp env (sndOf code) nm cape dat)
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (hdf : DoneFit env.mine nm)
+    {cape : Cape} {dat : Noun}
+    (H : TailHyp env (sndOf code) nm cape dat hel fre)
     {b : Bell} (hb : b.less = Sock.mk cape dat) (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
     (hp : ∀ p, prev = some p → SNormO p) :
-    (memberDone env (sndOf code) b nm keep was prev topB).isSome = true :=
-  memberDone_pes_ret he hh hc hx H (pesHyp_of he hh hc hx cape dat) hb keep was prev topB hp
+    (memberDone env (sndOf code) b nm hel fre keep was prev topB).isSome = true :=
+  memberDone_pes_ret he hh hc hx hdf H (pesHyp_of he hh hc hx cape dat) hb keep was prev topB hp
 
 end Formalization.SkaModel.Total

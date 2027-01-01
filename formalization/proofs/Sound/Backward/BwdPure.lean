@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # (BWD): (PURE-T), a bell whose flag `pure` is `&` RETURNS: the statements
 
 The compiled code emits no call of a callee whose flag `pure` is `&` when the goal needs nothing of the product
-(`+run`, Hoon 4071 to 4081; `drop_core`, `proofs/Sound/Run/RunDirect.lean`), and `+hinted` lets such a call be
+(`+run`, Hoon 4656 to 4666; `drop_core`, `proofs/Sound/Run/RunDirect.lean`), and `+hinted` lets such a call be
 moved. The forward laws take of the flag the PARTIAL promise `PureOK`: "whenever the reference of the callee returns, it
 returns a product".  The converse (BWD) needs the TOTAL promise: the reference of the callee RETURNS, on every
 subject that fits its bell.  This file has the statements:
@@ -53,7 +53,7 @@ def PureOKT (env : CallEnv) (code : Bell → Option Nomm) (gul : Noun := A 0) : 
     ∀ t, ∃ m v, nommF libT gul code m t x nb = some (Tone.zero v)
 
 /-- (PURE-T) of a table: `PureOKT` of the driver's environment. -/
-def PureTabT (T : Tab) (gul : Noun := A 0) : Prop := PureOKT (gul := gul) (envOf T [] [] [] ⟨[], []⟩) T.code
+def PureTabT (T : Tab) (gul : Noun := A 0) : Prop := PureOKT (gul := gul) (envOf T [] [] [] ⟨[], [], []⟩) T.code
 
 end Drv
 end Formalization.SkaModel.RunSpec

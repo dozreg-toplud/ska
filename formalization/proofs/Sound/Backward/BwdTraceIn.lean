@@ -10,7 +10,7 @@ its calls at traces that stand for a trace of `+mink`.  Here it is a THEOREM fro
 (`RunEqO` of `BwdAbs.lean`, at the straight) with ONE clause changed: **the law asks its oracle clause only at
 traces that stand**.
 
-* `OracleOAt G O code need ask mk0`: `OracleO` (`BwdAbs.lean`) with every clause of a direct call asked at the
+* `OracleOAt G O code need rts ask mk0`: `OracleO` (`BwdAbs.lean`) with every clause of a direct call asked at the
   traces of `G` only (`args`, `subj`, `soft` under `G t`; `trace` under `G t` and `G t'`).  `OracleO.at`: an
   oracle that is right at every trace is right at those of `G`.  `OracleOAt.congr`: so is any oracle that agrees
   with it at the traces of `G`.
@@ -45,6 +45,7 @@ variable {gul : Noun}
 /-- **The oracle answers what `ask` and `mk0` answer, at the traces of `G`**: `OracleO` with the clauses of a
 direct call asked at the traces of `G` only. -/
 structure OracleOAt (G : Trace → Prop) (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd)
+    (rts : Bell → Option Rets)
     (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone) (gul : Noun := A 0) : Prop where
   args : ∀ st b nm x vals t r, G t → code b = some nm → SkaModel.Fits b.less x →
     (need b).bind (fun nd => split nd x) = some vals → ask t x b = some r →
@@ -56,21 +57,28 @@ structure OracleOAt (G : Trace → Prop) (O : Oracle σ) (code : Bell → Option
   nok : ∀ st u f r, mk0 u f = some r → O.nok st u f gul = some (r, st)
   trace : ∀ st b m vals t t' gul, G t → G t' → t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
+  /-- the oracle reads the shapes of the table `rts`, at every state (not only at the traces of `G`) -/
+  rets : OracleRetsLe O rts
 
 section
 variable {G : Trace → Prop} {O O' : Oracle σ} {code : Bell → Option Nomm} {need need' : Bell → Option NeedOrd}
+  {rts rts' : Bell → Option Rets}
   {ask : Trace → Noun → Bell → Option Tone} {mk0 : Noun → Noun → Option Tone}
 
 /-- An oracle that is right at every trace is right at the traces of `G`. -/
-theorem OracleO.at (h : OracleO (gul := gul) O code need ask mk0) : OracleOAt (gul := gul) G O code need ask mk0 :=
+theorem OracleO.at (h : OracleO (gul := gul) O code need rts ask mk0) :
+    OracleOAt (gul := gul) G O code need rts ask mk0 :=
   ⟨fun st b nm x vals t r _ => h.args st b nm x vals t r, fun st b nm x t r _ => h.subj st b nm x t r,
    fun st b nm nd x y t r _ => h.soft st b nm nd x y t r, h.nok,
-   fun st b m vals t t' gul _ _ => h.trace st b m vals t t' gul⟩
+   fun st b m vals t t' gul _ _ => h.trace st b m vals t t' gul, h.rets⟩
 
-/-- An oracle that agrees at the traces of `G` with one that is right there is right there. -/
-theorem OracleOAt.congr (h : OracleOAt (gul := gul) G O code need ask mk0)
+/-- An oracle that agrees at the traces of `G` with one that is right there, and reads the same shapes, is right
+there. -/
+theorem OracleOAt.congr (h : OracleOAt (gul := gul) G O code need rts ask mk0)
     (hc : ∀ st b m vals t gul, G t → O'.call st b m vals t gul = O.call st b m vals t gul)
-    (hn : ∀ st u f gul, O'.nok st u f gul = O.nok st u f gul) : OracleOAt (gul := gul) G O' code need ask mk0 where
+    (hn : ∀ st u f gul, O'.nok st u f gul = O.nok st u f gul)
+    (hr : ∀ st, O'.rets st = O.rets st) : OracleOAt (gul := gul) G O' code need rts ask mk0 where
+  rets := h.rets.of_rets hr
   args := fun st b nm x vals t r hG hb hx hv ha => by
     rw [hc st b false vals t gul hG]
     exact h.args st b nm x vals t r hG hb hx hv ha
@@ -88,8 +96,9 @@ theorem OracleOAt.congr (h : OracleOAt (gul := gul) G O code need ask mk0)
     exact h.trace st b m vals t t' gul hG hG' ht
 
 /-- At a table that has fewer needs, less is asked. -/
-theorem OracleOAt.need_le (h : OracleOAt (gul := gul) G O code need ask mk0)
-    (hle : ∀ a nd, need' a = some nd → need a = some nd) : OracleOAt (gul := gul) G O code need' ask mk0 where
+theorem OracleOAt.need_le (h : OracleOAt (gul := gul) G O code need rts ask mk0)
+    (hle : ∀ a nd, need' a = some nd → need a = some nd) : OracleOAt (gul := gul) G O code need' rts ask mk0 where
+  rets := h.rets
   args := fun st b nm x vals t r hG hb hx hv ha => by
     refine h.args st b nm x vals t r hG hb hx ?_ ha
     cases hn : need' b with
@@ -99,6 +108,11 @@ theorem OracleOAt.need_le (h : OracleOAt (gul := gul) G O code need ask mk0)
   soft := fun st b nm nd x y t r hG hb hn hx hr ha => h.soft st b nm nd x y t r hG hb (hle b nd hn) hx hr ha
   nok := h.nok
   trace := h.trace
+
+/-- At a table that has fewer shapes, less is asked. -/
+theorem OracleOAt.rets_le (h : OracleOAt (gul := gul) G O code need rts ask mk0)
+    (hle : ∀ a r, rts' a = some r → rts a = some r) : OracleOAt (gul := gul) G O code need rts' ask mk0 :=
+  { h with rets := h.rets.mono hle }
 
 end
 
@@ -144,7 +158,7 @@ def LawInMono (env : CallEnv) (N : Needs) (code : Bell → Option Nomm) (nm : No
   ∀ {σ : Type} (N' : Needs) (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun)
     (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone),
     N ≤ N' → Stands libT N' trace → AskOK (gul := gul) env code ask mk0 →
-    OracleOAt (gul := gul) (Stands libT N') O code env.need ask mk0 → Fits (gul := gul) code nm subj →
+    OracleOAt (gul := gul) (Stands libT N') O code env.need env.rets ask mk0 → Fits (gul := gul) code nm subj →
     (nommO libT gul ask (mkOf mk0) trace subj nm).isSome = true →
     blur ((execEntry libT O st str [subj] trace gul).map (·.1)) =
       blur (nommO libT gul ask (mkOf mk0) trace subj nm)

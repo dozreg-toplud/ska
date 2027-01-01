@@ -90,7 +90,9 @@ theorem closing_root {κ : Type} {co : κ → Drv.Cache} {T : Drv.Tab} {S : Bell
     (Nat.lt_succ_self _) (AskReach.refl b) c hJ hpb
   rw [hc] at hD
   have hb := bridge hS hr hN hw hd hD hm
-  exact ⟨c', hN', fun k => ⟨(hRd k).1.trans (hb k).1, (hRd k).2.trans (hb k).2⟩⟩
+  exact ⟨c', hN', fun k => ⟨(hRd.1 k).1.trans (hb k).1, (hRd.1 k).2.trans (hb k).2⟩,
+    hRd.2.trans ((dem_keep hS.partS hD b rfl hw).1.2.2.trans (hle0.2.2.symm.trans
+      (congrArg (fun q : Drv.Cache × List Drv.Ev => q.1.rets) e)))⟩
 
 variable {M : Type → Type → Type} [Treap M] {R : Type}
 
@@ -103,7 +105,7 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
     (hfm : func ∈ tapKeys scc)
-    (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheOf c) n = some (cm, log))
+    (hm : sccRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheX sccFuelX L j scc c) n = some (cm, log))
     {T : Drv.Tab} {S : Bell → List Bell × List Bell} (hT : T = tabX sccFuelX L j c.sccs scc c.rest.inl)
     (hSo : S = ordX sccFuelX L j c.sccs scc)
     {κ : Type} {co : κ → Drv.Cache} {J : κ → Prop} {NScc : κ → Bell → κ → Prop}
@@ -113,9 +115,9 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     (HLeafHit : ∀ c k s, Drv.get (co c).nary k = some s → NLeaf c k s.need c)
     (HLeafMiss : ∀ k, AskReach T S func k → ∀ c c' s, Drv.get (co c).nary k = Option.none → NScc c k c' →
       Drv.get (co c').nary k = some s → NLeaf c k s.need c')
-    (HBody : ∀ U, DemInPlanCtx T S (rkOf L.code) (cacheOf c) U func → CacheLe [] (cacheOf c) U →
-      BodyLink co T S (cacheOf c) U func J NScc NLeaf)
-    (cN : κ) (hc : co cN = cacheOf c) (hJ : J cN) :
+    (HBody : ∀ U, DemInPlanCtx T S (rkOf L.code) (cacheX sccFuelX L j scc c) U func → CacheLe [] (cacheX sccFuelX L j scc c) U →
+      BodyLink co T S (cacheX sccFuelX L j scc c) U func J NScc NLeaf)
+    (cN : κ) (hc : co cN = cacheX sccFuelX L j scc c) (hJ : J cN) :
     ∃ c', NScc cN func c' ∧ Reads (co c') cm := by
   subst hT hSo
   have hs : SccIs L.code (sccX sccFuelX L c.sccs scc) := sccX_is sccFuelX_ok hS hin hscc
@@ -123,7 +125,7 @@ theorem closingX_run {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M T
     show sccX sccFuelX L c.sccs scc func = tapKeys scc
     simp [sccX, hfm]
   unfold sccRunX at hm
-  refine closing_root (clsS_sccOrd hs _) (askRankX hI hcov hin hS hscc hinl) (rkOf_le L.code func)
+  refine closing_root (c0 := cacheX sccFuelX L j scc c) (clsS_sccOrd hs _) (askRankX hI hcov hin hS hscc hinl) (rkOf_le L.code func)
     (wholeS_sccOrd hs _ _ hw) hd (n := n) (log := log) ?_ HHit HLeafHit HLeafMiss HBody cN hc hJ
   rw [show (sccOrd (tab0X L j) (sccX sccFuelX L c.sccs scc) func).fst = tapKeys scc from ef]
   exact hm

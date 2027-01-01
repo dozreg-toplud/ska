@@ -569,7 +569,7 @@ theorem fol_loop_op10 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 /-! ## The default and the static hint -/
 
 /-- The default of the `?+`: a formula of no case (`shape` says `other`) is
-`[0 0]`, a crash, whose product is `%void` (Hoon 2580; since 12-10). -/
+`[0 0]`, a crash, whose product is `%void` (Hoon 2768; since 12-10). -/
 theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
     (go : FolGoS FinMap R) (rest fol : Noun) (hs : shape fol = Shape.other) (sub : Anno)

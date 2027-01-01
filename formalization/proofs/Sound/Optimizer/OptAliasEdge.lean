@@ -141,6 +141,7 @@ theorem ast_start_names {g : AGen Map} {o q : Nat} {pre : List Nat} {info iq : A
     | jsf => cases h; exact hj
     | don => cases h; exact hj
     | bom => cases h; exact hj
+    | dox => cases h; exact hj
 
 theorem aedge_imms_fold (g : AGen Map) (mq : AImms) : ∀ (t : List Nat) (acc m : AImms),
     t.foldlM (fun acc o1 => (g.imms o1).map fun m1 => joinImmsA acc m1) acc = some m →
@@ -450,6 +451,7 @@ theorem ast_start_keys {g : AGen Map} {o q : Nat} {pre : List Nat} {info iq : AI
     | jsf => intro h; rw [← hfin]; cases h; exact plain
     | don => intro h; rw [← hfin]; cases h; exact plain
     | bom => intro h; rw [← hfin]; cases h; exact plain
+    | dox => intro h; rw [← hfin]; cases h; exact plain
 
 theorem aedge_filterMap_lt : ∀ {l : List (Option InfoReg)}, none ∈ l → (l.filterMap id).length < l.length
   | [], h => absurd h List.not_mem_nil

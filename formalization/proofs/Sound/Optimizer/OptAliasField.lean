@@ -1,5 +1,6 @@
 import proofs.Sound.Optimizer.OptAliasModel
-import proofs.Sound.Optimizer.OptSwitchWalkAll
+import proofs.Sound.Optimizer.OptSwitch
+import proofs.Sound.Optimizer.OptDeadSim
 import proofs.Sound.Optimizer.OptTrimBr
 import proofs.Model.Ska.OptAliasField
 

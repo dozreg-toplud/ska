@@ -8,7 +8,7 @@
 # `b` (slot 223 of the payload `[gate-battery [scc long-ska jets-hot map-local top b] outer]`) and its ring
 # `(~(get by call.cole.jets.long-ska) b)` (the map at slot 6846, as in `+callee-need`, spec.txt), and `nex` unpacked
 's6/comp/$/coerce-soft/$': dict(model='coerceSoftM', partial=True, recursive=False, imports=['proofs.Model.Ska.CoerceSoftArm'],
-    call='coerceSoftM b (Ana.Treap.get callm b) need_pessimized nex.1 nex.2',
+    call='coerceSoftM mine b (Ana.Treap.get callm b) need_pessimized nex.1 nex.2',
     # `callm`, `b` as hypotheses (not `binders`): the generated `.call` passes the hypotheses by name
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)', '(callm : FinMap Bell Ring)', '(b : Bell)', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
           '(hb : slot? 223 pay = some b.toNoun)']),
@@ -23,15 +23,16 @@
 # (`=|  req` pushed on the gate): model `coerceSoftW`; the sample's `nex` by its parts (
 # the constant parts `%next`, `~` are variables FIXED at their values, the template reads no literal; `then.nex` an
 # opaque noun `thn`, unread)
-'s6/comp/$/coerce-soft/$/^0/$': dict(door=True, model='coerceSoftW', call='coerceSoftW need_pessimized ned req', inline=['re', 'crashM'],
+'s6/comp/$/coerce-soft/$/^0/$': dict(door=True, model='coerceSoftW', call='coerceSoftW need_pessimized ned req kon', inline=['re', 'crashM'],
     # the local `go` of the model's two cell branches is a `let` in the case of the induction: opened by `zetaDelta`;
     # no `keeps`: the instance `keepsDrop_coerceSoftW` is NextResolved.lean's (the generated one fails on `go`)
     pre=['all_goals (try (simp (config := { zetaDelta := true }) only [] at he))'],
-    imports=['proofs.Link.Molds.NextResolved'],
-    trap=dict(of='s6/comp/$/coerce-soft/$', name='walk', res='[need (list [r=@uvre ned=need])]',
-              vars=[('req', '(list [r=@uvre ned=need])'), ('need_pessimized', 'need-ordered'), ('ned', 'need'), ('tg', '@'), ('l0', '@'), ('e0', '@'), ('a0', '@')],
+    imports=['proofs.Link.Molds.NextResolved', 'proofs.Link.Compile.CoerceSure'], extra=['Pole.toNoun', 'Tag.mov', 'List.append_assoc'],
+    alts=['(rw [weldMov_link lib])'],
+    trap=dict(of='s6/comp/$/coerce-soft/$', name='walk', res='[need (list [r=@uvre ned=need]) (list pole)]',
+              vars=[('kon', '(list pole)'), ('req', '(list [r=@uvre ned=need])'), ('need_pessimized', 'need-ordered'), ('ned', 'need'), ('tg', '@'), ('l0', '@'), ('e0', '@'), ('a0', '@')],
               fix={'tg': 'Tag.next', 'l0': '0', 'e0': '0', 'a0': '0'},
-              subj='C {fol} (C {req} (C {row:s6/comp/$/coerce-soft/$} (C (C {need_pessimized} (C {tg} (C (C (C {ned} {l0}) {e0}) (C {a0} thn)))) {door})))'),
+              subj='C {fol} (C {kon} (C {req} (C {row:s6/comp/$/coerce-soft/$} (C (C {need_pessimized} (C {tg} (C (C (C {ned} {l0}) {e0}) (C {a0} thn)))) {door}))))'),
     hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 # the inner bells of `+to-straight` (axes read off their nomms, table XK8e): three pure ones, stated on any context.
 # `^0`, the gate `unproxy`: `(~(get by cond.gen) r)`, `cond.gen` at 8062 of the gate's context (the axes of `hl1`, `hl2`: where the
@@ -56,7 +57,10 @@
 # RunShape.lean), stated as `+laze-past` (spec-24.txt): the state `genShNoun g soft sofp cache s` where the
 # context is the door's core.  `id` is inlined (`idS`); the callee `+laze-side` (table PgSide) stands before it
 's6/comp/$/laze-sect/$': dict(model='lazeSect', door=False, partial=True, recursive=False, imports=['proofs.Link.Molds.CodeTab'],
-    binders='(bat pay cache : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (l_0 l_1 : Laze S)',
-    call='lazeSect l_0 l_1 s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache {0}.2))', rtype='Laze S × RSt LS',
-    hyps=['(hg : ctx = C bat (C (genShNoun g soft sofp cache s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
+    binders='(bat pay cache mi : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk SoftCall) (sofp : TMk SoftPart) (s : RSt LS) (l_0 l_1 : Laze S)',
+    call='lazeSect l_0 l_1 s', renc='(C (lazeNoun {0}.1) (genShNoun g soft sofp cache mi {0}.2))', rtype='Laze S × RSt LS',
+    hyps=['(hg : ctx = C bat (C (genShNoun g soft sofp cache mi s) pay))', '(hl2 : slot? 262143 pay = some Pill.layer2)'],
     extra=['genShNoun', 'softFrame', 'genNoun_fold', 'SureO.bunt', 'lazeNoun_mk', 'sureONoun_mk', 'NeedOrd.toNoun', 'HoonSet.toNoun_empty']),
+
+# `+rets-ord` (the `done` of `+run-shape`; table `RunShape`), L2's entry: the model's own function.
+'s6/comp/$/rets-ord/$': dict(model='retsOrd'),

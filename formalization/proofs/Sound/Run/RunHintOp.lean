@@ -7,7 +7,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The blocks of a hint: (PROL) and (EPIL)
 
-The forms of `[%11 p q]` that emit ops of their own (Hoon lines 4361 to 4388) put one op in a block `[~ ~[op] %hop t]`
+The forms of `[%11 p q]` that emit ops of their own (Hoon lines 4965 to 4992) put one op in a block `[~ ~[op] %hop t]`
 before the code of the hinted formula (the prologue) and one after it (the epilogue).  This file has the law of such a
 block, for the requests of needs that have all their parts (the needs that ride over a hinted nomm have: `ridesOn`):
 
@@ -155,9 +155,11 @@ theorem hint_block {s : GenSf TM} (hok : StOK s) (t : Nat)
     (hW : WOld w s (rs.map (·.1))) (hN : NeedsOK s (rs.map (·.1))) (hRA : RidersApart rs)
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (hop : ∀ m1, fills w.store (ridersS s.g.bo rs) = some m1 →
-      execPole libT w.O gul w.st op m1 w.trace = some (Tone.zero (A 0), m1, tr2, w.st)) :
+      execPole libT w.O gul w.st op m1 w.trace = some (Tone.zero (A 0), m1, tr2, w.st))
+    (hd : Opt.aliasDst op = none := by assumption) :
     RunS (gul := gul) w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) (jmp0 s.g.bo) (riders s.g.bo rs) =
       RunS (gul := gul) (w.tr tr2) s (jmp0 t) (riders t rs) := by
+  have hpl : op.partsOf = none := by cases op <;> first | rfl | cases hd
   obtain ⟨bt, hbt, hpt⟩ := ht
   have n1 : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have n2 : HoonMap.get s.sofp t = none := hok.not_label (by rw [hbt]; rfl)
@@ -179,7 +181,7 @@ theorem hint_block {s : GenSf TM} (hok : StOK s) (t : Nat)
   have hst : blockStep w.O gul ⟨[], [op], Termin.hop ⟨[], t⟩⟩ (ridersS s.g.bo rs) w.st w.store w.trace
       ⟨[], s.g.bo⟩ = some (.inr (w.st, m1, tr2, ⟨[], t⟩)) := by
     have h' : (ridersS s.g.bo rs).foldlM fillReq w.store = some m1 := hm1
-    simp [blockStep, evalPass, evalPassLoop, h', runOps, hop m1 hm1, finStep]
+    simp [blockStep, evalPass, evalPassLoop, h', runOps_cons_plain _ _ _ _ _ hpl, runOps_nil, hop m1 hm1, finStep]
   have stepA : RunS (gul := gul) w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) (jmp0 s.g.bo) (riders s.g.bo rs) =
       RunS (gul := gul) w (emitS s ⟨[], [op], Termin.hop (jmp0 t)⟩) ⟨[], s.g.bo⟩ (ridersS s.g.bo rs ++ ridersE rs) := by
     refine RunS_reqEq w _ (riders_split _ rs hRA) ?_

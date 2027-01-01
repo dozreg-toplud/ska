@@ -1,4 +1,5 @@
-import proofs.Total.FinStraight
+import proofs.Total.DoxLest
+import proofs.Total.ShapeNorm
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -23,6 +24,8 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-! ## The load of the baked registers keeps `StraightPre` -/
 
@@ -95,13 +98,16 @@ theorem StraightPre.keep {g g' : Gen TM} {o : Nat} (h : StraightPre g o) (k : GK
 /-! ## `finish` -/
 
 /-- **`finish` at a shape that is not pessimized returns**: from `+coerce-lazy` returning, (SOFT-DONE) with
-`StraightPre` of the graph handed on, and a baked need with no `%lax`. -/
-theorem finishS_none_ret {ring : Bell → Option Ring} {b : Bell} {cape : Cape} {r : MemRes LS} {st : GenSf TM}
+`StraightPre` of the graph handed on, and a baked need with no `%lax`.  The state behind the run of `member` has the
+clause of products in parts (`hi`, from `RW.memberRes_rets` where the record is in hand): `+to-straight` asks that no
+end is a `%dox` of no registers. -/
+theorem finishS_none_ret {Pr : RW.Par} (hm : mine = Pr.s) {ring : Bell → Option Ring} {b : Bell} {cape : Cape}
+    {r : MemRes LS} {st : GenSf TM} (hi : RW.InvS Pr st)
     (hco : Ret (coerceLazyLS r.nedFinal cape r.o r.laz : CMS TM Unit) st (fun _ s' => KeepsL st s'))
     (hsoft : ∀ s3, coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-      ∃ g3, softDone softEmit TreapMap.tap s3 = some g3 ∧ StraightPre g3 r.o)
+      ∃ g3, softDone (softEmit mine) TreapMap.tap s3 = some g3 ∧ StraightPre g3 r.o)
     (hn : noLax r.bak.1 = true) :
-    (finishS ring TreapMap.tap b cape r Option.none st).isSome = true := by
+    (finishS ring mine TreapMap.tap b cape r Option.none st).isSome = true := by
   obtain ⟨u, s3, e3, -⟩ := hco
   cases u
   obtain ⟨g3, ed, sp⟩ := hsoft s3 e3
@@ -110,25 +116,19 @@ theorem finishS_none_ret {ring : Bell → Option Ring} {b : Bell} {cape : Cape} 
   have sp4 := sp.keep (addOps_gkeep e4)
   unfold finishS
   simp only [e3, Option.bind_some, ed, e4, Option.map_none]
-  exact finPes_none_ret sp4 hn ring
+  exact finPes_none_ret sp4 (doxLest_of (finish_blocksOK hm hi e3 ed e4)) hn ring
 
 /-! ## `member` at `%done` -/
 
 /-- Two clauses on the tail of `member` (see the head of the file). -/
-structure TailHyp (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (dat : Noun) : Prop where
-  soft : ∀ (r : MemRes LS) st s3, memberRes env snd nm (Sock.mk cape dat) = some (r, st) →
+structure TailHyp (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (dat : Noun)
+    (hel fre : Cape) : Prop where
+  soft : ∀ (r : MemRes LS) st s3, memberRes env snd nm (Sock.mk cape dat) hel fre = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-    ∃ g3, softDone softEmit TreapMap.tap s3 = some g3
-  straight : ∀ (r : MemRes LS) st s3 g3, memberRes env snd nm (Sock.mk cape dat) = some (r, st) →
+    ∃ g3, softDone (softEmit env.mine) TreapMap.tap s3 = some g3
+  straight : ∀ (r : MemRes LS) st s3 g3, memberRes env snd nm (Sock.mk cape dat) hel fre = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-    softDone softEmit TreapMap.tap s3 = some g3 → StraightPre g3 r.o
-
-/-- A shape with no `%lax`. -/
-def NoLaxO : NeedOrd → Prop
-  | NeedOrd.pair p q => NoLaxO p ∧ NoLaxO q
-  | NeedOrd.both p q => NoLaxO p ∧ NoLaxO q
-  | NeedOrd.lax _ _ => False
-  | _ => True
+    softDone (softEmit env.mine) TreapMap.tap s3 = some g3 → StraightPre g3 r.o
 
 theorem noLaxO_of : ∀ n : Need, noLax n = true → NoLaxO (needToOrd n)
   | Need.none, _ => trivial
@@ -142,32 +142,32 @@ theorem noLaxO_of : ∀ n : Need, noLax n = true → NoLaxO (needToOrd n)
   | Need.lax _ _ _ _, h => by simp [noLax] at h
 
 /-- **`+msg-need-ord-kept` returns** on two shapes with no `%lax` (its crash is `%lax-in-a-shape`). -/
-theorem msgOrdKept_some : ∀ (new old : NeedOrd) (less : Cape), NoLaxO new → NoLaxO old →
+theorem msgOrdKept_some : ∀ (new old : NeedOrd) (less : Lore), NoLaxO new → NoLaxO old →
     (msgOrdKept new old less).isSome = true
   | NeedOrd.both h t, NeedOrd.both h' t', less, hn, ho => by
-    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (capeHed less) hn.1 ho.1)
-    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (capeTel less) hn.2 ho.2)
+    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (less.hed) hn.1 ho.1)
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (less.tel) hn.2 ho.2)
     rw [msgOrdKept.eq_def]
     split
     · rfl
     · simp [ha, hb]
   | NeedOrd.both h t, NeedOrd.pair h' t', less, hn, ho => by
-    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (capeHed less) hn.1 ho.1)
-    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (capeTel less) hn.2 ho.2)
+    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (less.hed) hn.1 ho.1)
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (less.tel) hn.2 ho.2)
     rw [msgOrdKept.eq_def]
     split
     · rfl
     · simp [ha, hb]
   | NeedOrd.pair h t, NeedOrd.both h' t', less, hn, ho => by
-    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (capeHed less) hn.1 ho.1)
-    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (capeTel less) hn.2 ho.2)
+    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (less.hed) hn.1 ho.1)
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (less.tel) hn.2 ho.2)
     rw [msgOrdKept.eq_def]
     split
     · rfl
     · simp [ha, hb]
   | NeedOrd.pair h t, NeedOrd.pair h' t', less, hn, ho => by
-    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (capeHed less) hn.1 ho.1)
-    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (capeTel less) hn.2 ho.2)
+    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some h h' (less.hed) hn.1 ho.1)
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some t t' (less.tel) hn.2 ho.2)
     rw [msgOrdKept.eq_def]
     split
     · rfl
@@ -213,7 +213,7 @@ theorem noLaxO_of_count : ∀ n : NeedOrd, (countArgs n).isSome = true → NoLax
 
 /-- **The need of a straight has no `%lax`**: `+to-straight` counts its arguments (`+count-args`, whose crash is
 `%lax-in-a-shape`).  This is the shape that `member` puts into `map-local` and reads back as the previous shape
-(`need.u.s-previous`, Hoon 3700 to 3707). -/
+(`need.u.s-previous`, Hoon 4266 to 4273). -/
 theorem toStraightF_noLax {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned : Need} {o : Nat} {str : Straight TM}
     (h : toStraightF cond blocks ned o = some str) : NoLaxO str.need := by
   unfold toStraightF at h
@@ -242,9 +242,9 @@ theorem toStraightF_noLax {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned 
 /-- **The shape that `member` at `%done` hands back has no `%lax`**, whatever the previous shape was. -/
 theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
-    (h : memberDone env snd b nm keep was prev topB = some out) : NoLaxO out.str.need := by
+    (h : memberDone env snd b nm hel fre keep was prev topB = some out) : NoLaxO out.str.need := by
   have key : ∀ (cape : Cape) (r : MemRes LS) (pes : Option NeedOrd) (st : GenSf TM) (str : Straight TM),
-      finishS env.ring TreapMap.tap b cape r pes st = some str → NoLaxO str.need := by
+      finishS env.ring env.mine TreapMap.tap b cape r pes st = some str → NoLaxO str.need := by
     intro cape r pes st str hf
     unfold finishS at hf
     cases h1 : coerceLazyLS r.nedFinal cape r.o r.laz st with
@@ -252,7 +252,7 @@ theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
     | some x1 =>
       rw [h1] at hf
       simp only [Option.bind_some] at hf
-      cases h2 : softDone softEmit TreapMap.tap x1.2 with
+      cases h2 : softDone (softEmit env.mine) TreapMap.tap x1.2 with
       | none => rw [h2] at hf; cases hf
       | some g3 =>
         rw [h2] at hf
@@ -267,7 +267,7 @@ theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
           | none => exact toStraightF_noLax hf
           | some np =>
             simp only [Option.map_some] at hf
-            cases h4 : coerceSoftM b (env.ring b) np r.bak.1 r.o x3.2 with
+            cases h4 : coerceSoftM env.mine b (env.ring b) np r.bak.1 r.o x3.2 with
             | none => rw [h4] at hf; cases hf
             | some x4 =>
               rw [h4] at hf
@@ -276,7 +276,7 @@ theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
   split at h
   · cases h
   · rename_i cape dat hless
-    cases hm : memberRes env snd nm b.less with
+    cases hm : memberRes env snd nm b.less hel fre with
     | none => rw [hm] at h; cases h
     | some x =>
       rw [hm] at h
@@ -284,17 +284,17 @@ theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
       cases prev with
       | none =>
         simp only at h
-        cases hf : finishS env.ring TreapMap.tap b cape x.1 Option.none x.2 with
+        cases hf : finishS env.ring env.mine TreapMap.tap b cape x.1 Option.none x.2 with
         | none => rw [hf] at h; cases h
         | some s => rw [hf] at h; cases h; exact key _ _ _ _ _ hf
       | some p =>
         simp only at h
-        cases hk : msgOrdKept x.1.needNew p cape with
+        cases hk : (msgOrdKept x.1.needNew p ⟨cape, hel⟩).bind fun k => heldOut k fre with
         | none => rw [hk] at h; cases h
         | some np =>
           rw [hk] at h
           simp only [Option.bind_some] at h
-          cases hf : finishS env.ring TreapMap.tap b cape x.1
+          cases hf : finishS env.ring env.mine TreapMap.tap b cape x.1
               (if np = x.1.needNew then Option.none else some np) x.2 with
           | none => rw [hf] at h; cases h
           | some s => rw [hf] at h; cases h; exact key _ _ _ _ _ hf
@@ -302,59 +302,66 @@ theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
 /-- **`finish ~` of `member` returns** at the record `res`. -/
 theorem memberFinish_ret {env : CallEnv} {code : Bell → Option Nomm}
     (he : SofOK env (sndOf code))
-    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
-    (H : TailHyp env (sndOf code) nm cape dat) (b : Bell) :
-    ∃ r st, memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) ∧ NoLaxO r.needNew ∧
-      (finishS env.ring TreapMap.tap b cape r Option.none st).isSome = true := by
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (hdf : DoneFit env.mine nm)
+    {cape : Cape} {dat : Noun}
+    (H : TailHyp env (sndOf code) nm cape dat hel fre) (b : Bell) :
+    ∃ r st, memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st) ∧ NoLaxO r.needNew ∧
+      (finishS env.ring env.mine TreapMap.tap b cape r Option.none st).isSome = true := by
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, -, rg, -, ab, -, nb, hres⟩ :=
-    memberRes_ret he hh hc hx cape dat
+    memberRes_ret he hh hc hx cape dat hel fre
   refine ⟨_, _, hres, noLaxO_of bak.1 nb, ?_⟩
-  refine finishS_none_ret (coerceLazy_member P hcol ho rg ab) (fun s3 e3 => ?_) nb
+  refine finishS_none_ret (Pr := RW.parOf false env) rfl (RW.memberRes_rets hres) (coerceLazy_member P hcol ho rg ab)
+    (fun s3 e3 => ?_) nb
   obtain ⟨g3, ed⟩ := H.soft _ _ s3 hres e3
   exact ⟨g3, ed, H.straight _ _ s3 g3 hres e3 ed⟩
 
 /-- **`member` at `%done` returns** when the function has no previous shape (`(~(get by map-local) b)` is `~`,
-Hoon 3700), at a sock that is not `%void`. -/
+Hoon 4266), at a sock that is not `%void`. -/
 theorem memberDone_first_ret {env : CallEnv} {code : Bell → Option Nomm}
     (he : SofOK env (sndOf code))
-    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
-    (H : TailHyp env (sndOf code) nm cape dat) {b : Bell} (hb : b.less = Sock.mk cape dat)
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (hdf : DoneFit env.mine nm)
+    {cape : Cape} {dat : Noun}
+    (H : TailHyp env (sndOf code) nm cape dat hel fre) {b : Bell} (hb : b.less = Sock.mk cape dat)
     (keep : Bool) (was : Option NeedOrd) (topB : NeedOrd) :
-    (memberDone env (sndOf code) b nm keep was Option.none topB).isSome = true := by
-  obtain ⟨r, st, hres, -, hf⟩ := memberFinish_ret he hh hc hx H b
+    (memberDone env (sndOf code) b nm hel fre keep was Option.none topB).isSome = true := by
+  obtain ⟨r, st, hres, -, hf⟩ := memberFinish_ret he hh hc hx hdf H b
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
   unfold memberDone
   rw [hb]
   simp only [hres, Option.bind_some, hs, Option.map_some, Option.isSome_some]
 
 /-- **`member` at `%done` returns**, with a previous shape or none: under the static hypotheses, `TailHyp`, a
-previous shape with no `%lax` (`memberDone_noLax`: every shape that `member` hands back is one), and (PES): the
-finish at a PESSIMIZED shape returns (`+coerce-soft` and `+to-straight` of its product).  It is a hypothesis here; `memberDone_pes_ret`
-(`ColPes.lean`) and `pesHyp_of` (`TermSoft.lean`) go without it. -/
+previous shape with no `%lax` (`memberDone_noLax`: every shape that `member` hands back is one), and (PES): of
+what `+msg-need-ord-kept` returns, `+held-out` returns, and the finish at a PESSIMIZED shape returns (`+coerce-soft`
+and `+to-straight` of its product).  It is a hypothesis here; `memberDone_pes_ret` (`ColPes.lean`) and `pesHyp_of`
+(`TermSoft.lean`) go without it. -/
 theorem memberDone_ret {env : CallEnv} {code : Bell → Option Nomm}
     (he : SofOK env (sndOf code))
-    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
-    (H : TailHyp env (sndOf code) nm cape dat) {b : Bell} (hb : b.less = Sock.mk cape dat)
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (hdf : DoneFit env.mine nm)
+    {cape : Cape} {dat : Noun}
+    {hel fre : Cape} (H : TailHyp env (sndOf code) nm cape dat hel fre) {b : Bell} (hb : b.less = Sock.mk cape dat)
     (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
     (hp : ∀ p, prev = some p → NoLaxO p)
-    (hpes : ∀ (r : MemRes LS) st p np, prev = some p →
-      memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) →
-      msgOrdKept r.needNew p cape = some np → np ≠ r.needNew →
-      (finishS env.ring TreapMap.tap b cape r (some np) st).isSome = true) :
-    (memberDone env (sndOf code) b nm keep was prev topB).isSome = true := by
+    (hpes : ∀ (r : MemRes LS) st p k, prev = some p →
+      memberRes env (sndOf code) nm (Sock.mk cape dat) hel fre = some (r, st) →
+      msgOrdKept r.needNew p ⟨cape, hel⟩ = some k →
+      ∃ np, heldOut k fre = some np ∧
+        (np ≠ r.needNew → (finishS env.ring env.mine TreapMap.tap b cape r (some np) st).isSome = true)) :
+    (memberDone env (sndOf code) b nm hel fre keep was prev topB).isSome = true := by
   cases prev with
-  | none => exact memberDone_first_ret he hh hc hx H hb keep was topB
+  | none => exact memberDone_first_ret he hh hc hx hdf H hb keep was topB
   | some p =>
-    obtain ⟨r, st, hres, hnl, hf⟩ := memberFinish_ret he hh hc hx H b
-    obtain ⟨np, hnp⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some r.needNew p cape hnl (hp p rfl))
+    obtain ⟨r, st, hres, hnl, hf⟩ := memberFinish_ret he hh hc hx hdf H b
+    obtain ⟨k, hk⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some r.needNew p ⟨cape, hel⟩ hnl (hp p rfl))
+    obtain ⟨np, hnp, hfin⟩ := hpes r st p k rfl hres hk
     unfold memberDone
     rw [hb]
-    simp only [hres, Option.bind_some, hnp]
+    simp only [hres, Option.bind_some, hk, hnp]
     by_cases c : np = r.needNew
     · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp hf
       rw [ite_eq_left c, hs]
       rfl
-    · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hpes r st p np rfl hres hnp c)
+    · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hfin c)
       rw [ite_eq_right c, hs]
       rfl
 

@@ -45,7 +45,8 @@ scry gate `0`.
 * `soft`: a call by subject that is answered, on the subject `y` that `+soft-cons` rebuilds of a subject `x` that
   fits: the reference returns ON `x`.
 * `nok`: an indirect call that is answered. -/
-structure OracleBwd (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop where
+structure OracleBwd (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd)
+    (rts : Bell → Option Rets) (gul : Noun := A 0) : Prop where
   args : ∀ st b nm x vals t a, code b = some nm → SkaModel.Fits b.less x →
     (need b).bind (fun nd => split nd x) = some vals → O.call st b false vals t gul = some a →
     ∃ m r, nommF libT gul code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
@@ -56,11 +57,14 @@ structure OracleBwd (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell �
     SkaModel.Fits b.less x → Reb nd b.less x y → O.call st b true [y] t gul = some a →
     ∃ m r, nommF libT gul code m t x nm = some r ∧ sameAnswer (some a) (some (r, st))
   nok : ∀ st u f a, O.nok st u f gul = some a → ∃ m r, minkF libT gul m [] u f = some r ∧ a = (r, st)
+  /-- the oracle reads the shapes of the table `rts` (the shapes the code was compiled against) -/
+  rets : OracleRetsLe O rts
 
 /-- **An exact oracle**: right at every fuel (`OracleAt`), and backward. -/
-structure OracleX (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) (gul : Noun := A 0) : Prop where
+structure OracleX (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd)
+    (rts : Bell → Option Rets) (gul : Noun := A 0) : Prop where
   fwd : ∀ n, OracleAt (gul := gul) O code need n 0
-  bwd : OracleBwd (gul := gul) O code need
+  bwd : OracleBwd (gul := gul) O code need rts
 
 /-- **(NEED-DET) backward, the termination half** (a statement about the reference and the need alone; at the
 states of the joint invariant it is the theorem `InvJ.needDetT` of `BwdGhostJ.lean`): where the reference returns on the subject `y` that `+soft-cons` rebuilds of a subject `x` that fits the

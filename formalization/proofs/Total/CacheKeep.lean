@@ -22,9 +22,23 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
-/-- **The cache of the driver, read off the state**: `nary.cache` and `sure.cache` as association lists (what
-`unaryArmX` and `sccArmX` hand to the driver). -/
-def cacheOf (c : PokeM.Cache M TM (CRX M)) : Drv.Cache := ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩
+/-- **The cache read off the state**: `nary.cache`, `sure.cache` and `rets.cache` as association lists. -/
+def cacheOf (c : PokeM.Cache M TM (CRX M)) : Drv.Cache :=
+  ⟨Treap.tap c.nary, Treap.tap c.rest.sure, Treap.tap c.rest.rets⟩
+
+/-- The cache the arms hand to the driver (`cacheX`, `InstanceX.lean`) has `nary.cache` and `sure.cache` of the
+cache read off the state. -/
+theorem cacheX_naryOf (fS : SccFuel M) (L : LongB M) (j : JX M R) (scc : M Bell Unit)
+    (c : PokeM.Cache M TM (CRX M)) : (cacheX fS L j scc c).nary = (cacheOf c).nary := rfl
+
+theorem cacheX_sureOf (fS : SccFuel M) (L : LongB M) (j : JX M R) (scc : M Bell Unit)
+    (c : PokeM.Cache M TM (CRX M)) : (cacheX fS L j scc c).sure = (cacheOf c).sure := rfl
+
+/-- `CacheOK` reads `nary.cache` and `sure.cache` only: the cache the arms hand to the driver (`cacheX`: the cache
+of the state with the table of shapes `retsX`) has it when the cache of the state has. -/
+theorem cacheX_cok {fS : SccFuel M} {L : LongB M} {j : JX M R} {scc : M Bell Unit}
+    {c : PokeM.Cache M TM (CRX M)} (h : Drv.CacheOK (cacheOf c)) : Drv.CacheOK (cacheX fS L j scc c) :=
+  ⟨h.nary, h.sure⟩
 
 /-! ## The driver, the cut and the write-back -/
 
@@ -81,10 +95,9 @@ theorem unaryArmX_sure {fS : SccFuel M} {fU : UnaFuel M R} {L : LongB M} {j : JX
     {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
     (hu : unaryArmX fS fU func scc L j h c = some u) :
     ∀ b nd, Treap.get u.2.rest.sure b = some nd → ordNoLax nd = true := by
-  unfold unaryArmX at hu
-  obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+  obtain ⟨rt, w, rs, -, hw, -, rfl⟩ := unaryArmX_some.mp hu
   unfold unaryRunX at hw
-  exact writeBack_p hs (demandRun_cacheOK hc hw).sure
+  exact writeBack_p hs (demandRun_cacheOK (cacheX_cok hc) hw).sure
 
 
 theorem tbl_mem_some {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), (k, v) ∈ l → ∃ v', Drv.get l k = some v'
@@ -112,19 +125,48 @@ theorem unaryArmX_cok {fS : SccFuel M} {fU : UnaFuel M R} {L : LongB M} {j : JX 
     {func : Bell} {c : PokeM.Cache M TM (CRX M)} {h : H} (hc : Drv.CacheOK (cacheOf c))
     {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
     (hu : unaryArmX fS fU func scc L j h c = some u) : Drv.CacheOK (cacheOf u.2) := by
-  unfold unaryArmX at hu
-  obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+  obtain ⟨rt, w, rs, -, hw, -, rfl⟩ := unaryArmX_some.mp hu
   unfold unaryRunX at hw
-  have hd := demandRun_cacheOK hc hw
+  have hd := demandRun_cacheOK (cacheX_cok hc) hw
   refine ⟨fun k s hk => ?_, fun k nd hk => ?_⟩
   · exact writeBack_p (P := fun b (s : Straight TM) => ordNoLax s.need = true ∧ b.less ≠ Sock.void)
       (fun k s hg => hc.nary k s (tap_get hg)) hd.nary k s ((Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk))
   · exact writeBack_p (P := fun _ (nd : NeedOrd) => ordNoLax nd = true)
       (fun k s hg => hc.sure k s (tap_get hg)) hd.sure k nd ((Treap.mem_tap _ k nd).mp (tbl_get_mem _ k nd hk))
 
-/-- `CacheOK` of the empty cache of the state. -/
-theorem cacheOK_emptyX : Drv.CacheOK (⟨Treap.tap (Treap.empty : M Bell (Straight TM)),
-    Treap.tap (Treap.empty : M Bell NeedOrd)⟩ : Drv.Cache) where
+/-- An entry of a map is an entry of its list, and the other way. -/
+theorem tap_get_eq {α : Type} (m : M Bell α) (k : Bell) : Drv.get (Treap.tap m) k = Treap.get m k := by
+  cases hg : Treap.get m k with
+  | some v => exact tap_get hg
+  | none =>
+    cases h2 : Drv.get (Treap.tap m) k with
+    | none => rfl
+    | some v =>
+      have h3 := (Treap.mem_tap _ k v).mp (tbl_get_mem _ k v h2)
+      rw [hg] at h3
+      cases h3
+
+/-- **The write-back of a table that has every entry of the map**: the list of the map behind it reads as the
+table.  (`rets.cache` behind `+rets-scc`: the table `+rets-scc` leaves has every entry it started from.) -/
+theorem writeBack_ext_get {α : Type} {l : Drv.Tbl α} {m : M Bell α}
+    (he : ∀ b v, Drv.get (Treap.tap m) b = some v → Drv.get l b = some v) (b : Bell) :
+    Drv.get (Treap.tap (writeBack l m)) b = Drv.get l b := by
+  rw [tap_get_eq]
+  unfold writeBack
+  rw [get_foldr_put]
+  cases hl : Drv.get l b with
+  | some v => rfl
+  | none =>
+    cases hm : Treap.get m b with
+    | none => rfl
+    | some v =>
+      have h3 := he b v (tap_get hm)
+      rw [hl] at h3
+      cases h3
+
+/-- `CacheOK` of the empty cache of the state, with any table of shapes. -/
+theorem cacheOK_emptyX {rt : RTbl} : Drv.CacheOK (⟨Treap.tap (Treap.empty : M Bell (Straight TM)),
+    Treap.tap (Treap.empty : M Bell NeedOrd), rt⟩ : Drv.Cache) where
   nary := fun k s hk => by
     have h1 := (Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk)
     simp [Treap.get_empty] at h1

@@ -2,10 +2,31 @@
 # Spec entries (format: the head of spec.txt).
 's8/safe-nomm/$': dict(extra=['hintSafeMemo', 'hintSafe', 'stopTag', 'Tag.memo']),
 's8/safe-fol-fol/$': dict(extra=['hintSafeMemo', 'hintSafe', 'stopTag', 'Tag.memo']),
+# `+callee-rets`: `rets.cache.gen` of the door (`cache.gen` at 1790 of the arm's context), the model `calleeRetsX` on the
+# cache of the poke model (proofs/Link/Compile/LayOf.lean)
+'s6/comp/$/callee-rets/$': dict(model='calleeRetsX', call='calleeRetsX c b_callee key', partial=True, recursive=False, imports=['proofs.Link.Compile.LayOf'],
+    binders='(c : CacheX) (b_callee : Bell) (key : Option Noun)', sample='(C b_callee.toNoun (unitNoun id key))',
+    pre=['have hrets := slot_sub hc (b := 30) (m := 28654) (by rfl) (by rfl) (by rfl) (cacheNoun_rets c)'],
+    open='intro r he gul tr; rcases key with _ | k <;> simp only [calleeRetsX, Option.some.injEq] at he <;> first | (have hg := fun gul tr => gotByB_link lib Rets.toNoun c.rest.rets b_callee r gul tr he; clear he) | subst he',
+    extra=['unitNoun_link_none', 'unitNoun_link_some', 'Rets.toNoun', 'id'],
+    hyps=['(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hc : slot? 1790 ctx = some (Frame.cacheNoun c))']),
+# the trap of `+lay-of` at a call: the lay of a product that the callee returns in the shape `ret`
+'s6/comp/$/lay-of/$/^0/$': dict(model='retsLay', call='retsLay ret', imports=['proofs.Link.Compile.LayOf'],
+    trap=dict(of='s6/comp/$/lay-of/$', name='parts', res='lay', vars=[('ret', 'rets')],
+              subj='C {fol} (C {ret} (C {row:s6/comp/$/lay-of/$} (C sm {ctx})))')),
 # `+lay-of` is an arm of the door that calls three arms of the ride on the part at slot 31 of its gate's context: their
-# links are used there by `link_rw`; `hl1` is what `+lay-slot` and `+lay-edit` ask of that part (131071 under 31)
-'s6/comp/$/lay-of/$': dict(partial=True, open='fun_induction layOf nomm sub <;> intros <;> (try simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at *) <;> (try contradiction) <;> (try (repeat link_cases_hyp)) <;> (try (repeat link_induction_hyp))', disch='first | omega | assumption | (simp; done)',
-    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)']),
+# links are used there by `link_rw`; `hl1` is what `+lay-slot` and `+lay-edit` ask of that part (131071 under 31).  The
+# model `layOfX` has the flag `mono` (`layOfX_true`: `layOf`, `layOfX_false`: `layOfR` at the shapes of the cache); the
+# cache is read at `mono` `|` only
+'s6/comp/$/lay-of/$': dict(model='layOfX', call='layOfX c mono nomm sub', partial=True, imports=['proofs.Link.Compile.LayOf'],
+    binders='(c : CacheX) (nomm : Nomm) (sub : Lay) (mono : Bool)', sample='(C nomm.toNoun (C (layNoun sub) (flag mono)))',
+    open='cases mono <;> simp only [show flag true = A 0 from rfl, show flag false = A 1 from rfl] <;> fun_induction layOfX <;> intros <;> (try simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, reduceCtorEq] at *) <;> (try contradiction) <;> (try (repeat link_cases_hyp)) <;> (try (repeat link_induction_hyp))', disch='first | omega | assumption | (simp; done)',
+    pre=['have h_r0 := fun (hm : mono = false) (b : Bell) (r : Rets) (gul : Noun) (tr : Trace) (he : calleeRetsX c b none = some r) => «s6/comp/$/callee-rets».link lib (ctx := ctx) (by prove_fits!) c b none hl2 (hc hm) r he gul tr',
+         'have h_r1 := fun (hm : mono = false) (b : Bell) (x : Noun) (r : Rets) (gul : Noun) (tr : Trace) (he : calleeRetsX c b (some x) = some r) => «s6/comp/$/callee-rets».link lib (ctx := ctx) (by prove_fits!) c b (some x) hl2 (hc hm) r he gul tr',
+         'simp only [unitNoun_link_none, unitNoun_link_some, id] at h_r0 h_r1'],
+    alts=['(link_rw (h_r0 rfl) (first | assumption))', '(link_rw (h_r1 rfl) (first | assumption))'],
+    extra=['unitNoun_link_none', 'unitNoun_link_some', 'id'],
+    hyps=['(hl1 : slot? 2097151 ctx = some Pill.layer1)', '(hl2 : slot? 1048575 ctx = some Pill.layer2)', '(hc : mono = false → slot? 1790 ctx = some (Frame.cacheNoun c))']),
 # THE LOOK SET (`S := LS`).  `+looks`: the model stays folded, `ls_looks_tap` makes it of the sort of the tap
 's6/looks/$': dict(recursive=False, open='skip', hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 # `+ent-if`, `+ent-ne`: `+sure-empty` is inlined; `ls_tests` gives the noun of the look set in the form it tests
@@ -40,11 +61,11 @@
     pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».link lib (ctx := ctx) (by prove_fits) intr less hl2 hl1 r he gul tr'],
     open='intro r he gul tr; obtain ⟨ned, lok⟩ := sur; simp only [sureOfS, Option.map_eq_some_iff] at he; obtain ⟨⟨s, f⟩, hi, rfl⟩ := he; have h := fun gul tr => h_i12 _ _ _ gul tr hi; clear hi h_i12; simp only [inter1Noun, inter1Forks, I2.toNoun] at h', extra=['I2.sure', 'I2.toNoun']),
 # (in a table after `+inter1-to-inter2`, `+lazy-to-inter1`, `+lax-out`; `h_col`: `+inter2-collapse` has no link yet)
-'s6/shape-collapse/$': dict(model='shapeColT', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1'],
+'s6/shape-collapse/$': dict(model='shapeColH', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)'],
     pre=['have h_i12 := fun (intr : I1 S) (less : Cape) (r : I2) (gul : Noun) (tr : Trace) (he : i12 less intr = some r) => «s6/inter1-to-inter2».link lib (ctx := ctx) (by prove_fits) intr less hl2 hl1 r he gul tr',
          'have h_l2i := fun (laz : Lazy S) (r : I1 S) (gul : Noun) (tr : Trace) (he : l2i laz = some r) => «s6/lazy-to-inter1».link lib (ctx := ctx) (by prove_fits) laz hl2 r he gul tr'],
-    open='intro r he gul tr; simp only [shapeColT, shapeCol, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨i1, h1, i, h2, o, h3, rfl⟩ := he; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => «s6/inter2-collapse».link lib (ctx := ctx) (by prove_fits) _ _ _ hl1 hl2 _ h3 gul tr; clear h1 h2 h3 h_l2i h_i12'),
+    open='intro r he gul tr; simp only [shapeColH, shapeColT, shapeCol, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨_, ⟨i1, h1, i, h2, o, h3, rfl⟩, h4⟩ := he; have hd := fun gul tr => «s6/held-out».link lib (ctx := ctx) (by prove_fits) _ fre _ h4 gul tr; have hl := fun gul tr => «s6/lax-out».link lib (ctx := ctx) (by prove_fits) (o) true gul tr; simp only [show flag true = A 0 from rfl] at hl; have ha := fun gul tr => h_l2i _ _ gul tr h1; have hb := fun gul tr => h_i12 _ _ _ gul tr h2; have hc := fun gul tr => «s6/inter2-collapse».link lib (ctx := ctx) (by prove_fits) _ _ _ hl1 hl2 _ h3 gul tr; simp only [Lore.toNoun] at hc; clear h1 h2 h3 h4 h_l2i h_i12'),
 # (`+need-ord-alloc-regs` has an entry and a link of its own; its fact is on the state before the call)
 # (in a table after `+shape-collapse` and `+need-ord-alloc-regs`)  The link of `+shape-collapse` is used at
 # the part `c` at slot 7 of `pay`; no premise: `h_alloc` is the link of `+need-ord-alloc-regs` on the state of the call
@@ -59,17 +80,17 @@
          "  · simp [nock_exec] at hc hc' hl1 hl2",
          "    subst hc; subst hc'",
          '    exact ⟨by prove_fits, by simpa [nock_exec] using hl2, by simpa [nock_exec] using hl1⟩',
-         'have h_shape := fun (c : Noun) (hc : slot? 7 pay = some c) (laz : Lazy S) (less : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : shapeColT laz less = some r) => «s6/shape-collapse».link lib (ctx := c) (h_part c hc).1 laz less (h_part c hc).2.1 (h_part c hc).2.2 r he gul tr',
+         'have h_shape := fun (c : Noun) (hc : slot? 7 pay = some c) (laz : Lazy S) (less : Lore) (fre : Cape) (r : NeedOrd) (gul : Noun) (tr : Trace) (he : shapeColH laz less fre = some r) => «s6/shape-collapse».link lib (ctx := c) (h_part c hc).1 laz less fre (h_part c hc).2.1 (h_part c hc).2.2 r he gul tr',
          'have h_alloc := fun (ord : NeedOrd) (nd : Need) (g2 : Gen (TreapMap Hoon.mugF)) (gul : Noun) (tr : Trace) (he : needOrdAllocRegs ord g = some (nd, g2)) => «s6/comp/$/need-ord-alloc-regs».link lib (bat := bat) (pay := pay) (fr := fr) g (by prove_fits_door) ord hrun (nd, g2) he gul tr'],
-    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, ite_true, ite_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less o gul tr h1; have a2 := fun gul tr => h_alloc o nf g2 gul tr h2; clear h_shape h_alloc h_part h1 h2'),
+    open='intro r he gul tr; obtain ⟨laz, ⟨args, th⟩⟩ := nex; by_cases ha : args = [] <;> simp only [collapseShapeS, ha, ne_eq, not_true_eq_false, not_false_eq_true, ite_true, ite_false, reduceCtorEq, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he; obtain ⟨o, h1, ⟨nf, g2⟩, h2, rfl⟩ := he; subst ha; have a1 := fun c hc gul tr => h_shape c hc laz less fre o gul tr h1; have a2 := fun gul tr => h_alloc o nf g2 gul tr h2; clear h_shape h_alloc h_part h1 h2; simp only [Lore.toNoun] at a1'),
 # the gate of its `+turn` calls `+need-to-ordered` (a link of the same table, before it) from a core of the context
 's6/lazy-to-inter1/$': dict(model='l2i', partial=True, recursive=False, imports=['proofs.Link.Molds.Inter1', 'proofs.Link.Compile.Ways'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'], extra=['listNoun_lazyWay'],
     pre=['have h_ways := ways_triples (fun sur ents r he gul tr => «s6/ways-to-inter1».link lib (ctx := ctx) (by prove_fits) sur ents hl2 r he gul tr)',
-         'have h_turn : ∀ (e : LazyEnt S) (s u : Noun), nock (C (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) (C (lazyEntNoun e) (C s (C u ctx)))) (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 44780) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) = some (wayEntNoun (lazyWayEnt e)) := by',
+         'have h_turn : ∀ (e : LazyEnt S) (s u : Noun), nock (C (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 22484) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) (C (lazyEntNoun e) (C s (C u ctx)))) (C (C (A 0) (A 26)) (C (C (A 8) (C (C (A 9) (C (A 22484) (C (A 0) (A 31)))) Pill.comp.h53eaa946f1e6)) (C (A 0) (A 55)))) = some (wayEntNoun (lazyWayEnt e)) := by',
          '  intro e s u',
          '  obtain ⟨nf, hnf⟩ : ∃ nf : Noun, nf = store.env «s6/need-to-ordered/$».row.f := ⟨_, rfl⟩',
-         '  obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 1 44780 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (C (A 1) nf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by rw [hnf]; kernel_rfl)',
+         '  obtain ⟨y, hy, hz⟩ := arm_of_fits (mkStore_ok _) hctx 1 22484 (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1701736302) (A 0))) (C (C (A 1) nf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 521287272613397182259271341728687470) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rfl) (by rw [hnf]; kernel_rfl)',
          '  obtain rfl : ctx = y := by simpa [nock_exec] using hy',
          '  have h : nock (C nf (C (needNoun e.sure.ned) ctx)) nf = some (needToOrd e.sure.ned).toNoun := by rw [hnf, need_to_ordered_formula]; exact nock_of_minkR («s6/need-to-ordered».link lib (ctx := ctx) (by prove_fits) e.sure.ned (A 0) [])',
          '  exact lazyWay_gate e (core := ctx) (t := C (A 1701736302) (A 0)) (by simp [nock_exec]) hz (by simp [nock_exec]) h'],
@@ -100,7 +121,7 @@
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)'],
     open='intro r he gul tr; have h := ways_gate lib hl2 hu1 (ut := C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0))) (by simp [nock_exec]) hu3 _ _ _ _ r he; rw [← listNoun_map_comp] at h; exact minkR_of_nock lib gul tr h -- ',
     pre=['obtain ⟨uf, huf⟩ : ∃ uf : Noun, uf = store.env «s6/uni-need-ord/$».row.f := ⟨_, rfl⟩',
-         'have hu1 := slot_of_fits (mkStore_ok _) hctx 1396 (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0)))) (C (C (A 1) uf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 31086843545587956346266414709) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rw [huf]; kernel_rfl)',
+         'have hu1 := slot_of_fits (mkStore_ok _) hctx 719530 (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 1701736302) (A 0)) (C (A 1701736302) (A 0)))) (C (C (A 1) uf) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 31086843545587956346266414709) (C (C (A 0) (A 32767)) (A 0))))) (C (A 0) (A 1)))))) (by rfl) (by rw [huf]; kernel_rfl)',
          'have hu3 : ∀ a b : NeedOrd, nock (C uf (C (C a.toNoun b.toNoun) ctx)) uf = some (uniOrd a b).toNoun := fun a b => by rw [huf, uni_need_ord_formula]; exact nock_of_minkR («s6/uni-need-ord».link lib (ctx := ctx) (by prove_fits) a b (A 0) [])']),
 # THE CALLEES OF `+inter1-to-inter2` (third task).  `+look-ord`: `%+  roll  (looks lok.sur)` over a pure gate whose trap
 # walks the axis.  TABLE `look-ord/$/^0/$/^0/$`, `look-ord/$/^0/$`, `looks`, `look-ord`.  The trap's model is `sureLook` in

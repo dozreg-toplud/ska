@@ -32,6 +32,8 @@ open Lazy
 
 variable {σ : Type}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 1. The failed try of a deferred `%mean` -/
 
 /-- **The closed code of a deferred `%mean` from `fail0`, a try having failed and the walks done**: `fail0`
@@ -46,7 +48,7 @@ theorem fail_run2 {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq
       runSoft O bl X rq scry st m2 ((Tag.mean, S) :: tr) t := by
   have hko : runOps O scry st m tr (kon ++ [Pole.htp TraceTag.mean rub body]) =
       some (Tone.zero (A 0), m2, (Tag.mean, S) :: tr, st) := by
-    rw [runOps_append, hk]
+    rw [runOps_append O scry _ rfl, hk]
     simp [runOps, execPole, localPole, hr, TraceTag.toNat]
   exact runSoft_hopB hbF hXF hrF hko
 
@@ -493,7 +495,8 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
         simp only at e1 e2 e3 hag hC
         subst e1; subst e2; subst e3
         by_cases hjh : j.there = e.head
-        · exact head_step E (fun r => ⟨rfl, rfl⟩) P e.head o e.last first _ _ _ uH kH uO (unpM_regs hok uH)
+        · exact head_step E (fun r => ⟨rfl, rfl⟩) P e.head o e.last first _ _ _
+            (by rw [List.map_append]; exact ((softOps_plain hc _).append (PlainOps.cons rfl PlainOps.nil)).head) uH kH uO (unpM_regs hok uH)
             hXh hXh' hrqo hSeg hjh hC.2.2.2 st m m' tr hag r hrun
         · have hex : ∃ b, HoonMap.get (unpM s.g) j.there = some b := by
             cases hb : HoonMap.get (unpM s.g) j.there with
@@ -604,7 +607,7 @@ set_option maxHeartbeats 6400000 in
 emitted (`sP0`), the walks are emitted in front of `fail0` (`sW`, `WalksConc`), on a well formed state without the
 open calls; `flag` on it gives the code.  Neither `plain` nor the epilogue is read or rewritten. -/
 theorem kind2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g')) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -751,7 +754,7 @@ theorem kind2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
 /-- **`+soft-emit` for a deferred `%mean`, from the text.**  Hypotheses: those of `mean_run` that are no facts
 of the text; `hSubj` for whatever `+soft-cons` gives. -/
 theorem soft_emit_mean {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g')) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))

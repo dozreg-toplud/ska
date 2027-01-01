@@ -1,9 +1,10 @@
+import proofs.Sound.Run.RunDoneNext
 import proofs.Sound.Run.RunNok
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (RUN) at the indirect call `[%2 p q ~]` (Hoon lines 4049 to 4066)
+/-! # (RUN) at the indirect call `[%2 p q ~]` (Hoon lines 4634 to 4651)
 
 ```
 ?~  info.n
@@ -21,7 +22,8 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 The law is composed of laws that are proved once each:
 
 * `+simple-next` is the model of `[%0 1]` (`zeroRun 1`), so a case that begins with it has its law toward the
-  goals without a need from its law toward the goals with a need (`flat_of_simple`, with `zero_flat`).  Every
+  goals without a need from its law toward the goals with a need (`flat_of_simpleM`, with `zero_flat` and the law of
+  `+done-next`; `flat_of_simple` at `mono` `&`).  Every
   later case that begins with `+simple-next` takes the same step.
 * `+kerf` in front of a case toward the one register (`kerf_lawS`, `kerf_mid`, `kerf_thenS`).
 * The block of the indirect call ((NOK), `nok_block` of `RunNok.lean`), the oracle answering as `+mink`
@@ -32,7 +34,7 @@ The law is composed of laws that are proved once each:
 The case is never a tail call, and it asks nothing of `env` or of the mode: `two_core` is one proof
 for `mono` `|` and `mono` `&`, which differ in `+kerf` (reading `sofp.gen` or not) and in the monad.
 
-Contents: `annot_two`, `flat_of_simple`, `nok_ext`, `two_core`, `two_after_kerf`, `two_nextS`, `two_nextH`,
+Contents: `annot_two`, `after_simple`, `flat_of_simpleM`, `flat_of_simple`, `done_of_next`, `law_of_simple`, `law_zero`, `nok_ext`, `two_core`, `two_after_kerf`, `two_nextS`, `two_nextH`,
 `law_two_none`, `law_two_none_H`.
 -/
 
@@ -106,24 +108,16 @@ theorem liftS_bind_some {α β : Type} {x : CM TM α} {f : α → CM TM β} {s :
 /-! ## 2. A case that begins with `+simple-next` -/
 
 set_option maxHeartbeats 800000 in
-/-- **A case that begins with `+simple-next`** **has its law toward the goals without a need
-from its law toward the goals with a need.**  `+simple-next` is the model of `[%0 1]`: toward `%done` and `%pick`
-it emits the block that returns or branches on one new register and hands back the need of that register, and
-the case goes on as toward that need.  The premise `hrun` says that the run begins with `+simple-next` and goes
-on as the run toward what it handed back. -/
-theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
-    (hpre : PreOK pre) {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
-    {code : Bell → Option Nomm} {nm : Nomm}
-    (hrun : ∀ goal region sa r, run goal region sa = some r →
-      ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
-    (hn : RunLawNGA ans gul G pre run env code nm) : RunLawGA ans gul G pre run env code nm := by
-  intro goal region sa sb nex hr hflat hps hok hG hst
-  obtain ⟨nz, s1, hsn, hrn⟩ := hrun goal region sa _ hr
-  have hz : zeroRun 1 goal sa = some (nz, s1) := by
-    unfold zeroRun
-    rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
-    rfl
-  obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat (gul := gul) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
+/-- **A run behind `+simple-next`**: from the law of `[%0 1]` at the goal (what `+simple-next` does, with the block
+that it emits and the need that it hands back) and the law of the run toward that need, the law of the run. -/
+theorem after_simple {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    {mine : Rets} {goal : CGoalL LS} {region : List Nat} {sa s1 sb : GenSf TM} {nz nex : NextL LS}
+    (hn : RunLawNGA ans gul G pre run env code nm)
+    (hrn : run (CGoalL.next nz.laz nz.th) region s1 = some (nex, sb)) (hok : StOK sa) (hG : GoalOK sa goal)
+    (h1 : pre s1 ∧ Post sa s1 goal region nz ∧ RunEqA ans gul env code (Nomm.n0 1) goal sa s1 nz mine ∧ G s1 nz.laz) :
+    pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code nm goal sa sb nex mine ∧ G sb nex.laz := by
+  obtain ⟨hpre1, Pq, Eq, g1⟩ := h1
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hn nz.laz nz.th region s1 sb nex hrn hpre1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
@@ -166,13 +160,13 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hqE : RunSpec.blur (RunNexS (gul := gul) w s1 nz v f1 (riders nz.th.there rs)) =
           RunSpec.blur (match nommA libT gul ans 1 w.trace v (Nomm.n0 1) with
-            | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
+            | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs (mine := mine)
             | r => r) := hqE0
       rw [hz1] at hqE
       refine ⟨f', ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs (mine := mine)
           | r => r)
       rw [hv]
       exact hpE.trans hqE
@@ -180,7 +174,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
       refine ⟨f, ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs (mine := mine)
           | r => r)
       rw [hv]
       exact hpE
@@ -188,10 +182,135 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
       refine ⟨f, ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs (mine := mine)
           | r => r)
       rw [hv]
       exact hpE
+
+/-- **The law of `+simple-next`** of a function that returns in the shape `mine`, toward the goals without a need, as
+the case `[%0 1]`: `zero_flat`, and at `%done` with a pair `doneNext_law`. -/
+theorem simpleM_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
+    (hpre : PreOK pre) (env : CallEnv) (code : Bell → Option Nomm) (mine : Rets) :
+    RunLawGA ans gul G pre (fun g _ => liftS (simpleNextM mine g)) env code (Nomm.n0 1) mine := by
+  intro goal region sa s1 nz hsn hflat hps hok hG hst
+  replace hsn : liftS (simpleNextM mine goal) sa = some (nz, s1) := hsn
+  by_cases hm : goal = CGoalL.done → mine = Rets.one
+  · rw [simpleNextM_eq hm] at hsn
+    have hz : zeroRun 1 goal sa = some (nz, s1) := by
+      unfold zeroRun
+      rw [ite_eq_right (by decide), cms_bind_some _ hsn, ite_eq_left rfl]
+      rfl
+    exact flat_mine hm (zero_flat (gul := gul) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst)
+  · obtain ⟨rfl, hm'⟩ := Classical.not_imp.1 hm
+    exact doneNext_law hG0 hpre env code mine hm' region sa s1 nz hsn hps hok hst
+
+/-- **A case that begins with `+simple-next`** **has its law toward the goals without a need
+from its law toward the goals with a need.**  `+simple-next` is the model of `[%0 1]`: toward `%done` and `%pick`
+it emits the block that returns or branches on one new register and hands back the need of that register, and
+the case goes on as toward that need.  At `%done` of a function that returns its product in parts (`mine` is a pair)
+the block is that of `+done-next` (`doneNext_law`).  The premise `hrun` says that the run begins with `+simple-next`
+and goes on as the run toward what it handed back. -/
+theorem flat_of_simpleM {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
+    (hpre : PreOK pre) {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
+    {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets}
+    (hrun : ∀ goal region sa r, run goal region sa = some r →
+      ∃ nz s1, liftS (simpleNextM mine goal) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
+    (hn : RunLawNGA ans gul G pre run env code nm) : RunLawGA ans gul G pre run env code nm mine := by
+  intro goal region sa sb nex hr hflat hps hok hG hst
+  obtain ⟨nz, s1, hsn, hrn⟩ := hrun goal region sa _ hr
+  exact after_simple (gul := gul) hn hrn hok hG
+    (simpleM_flat (gul := gul) hG0 hpre env code mine goal region sa s1 nz hsn hflat hps hok hG hst)
+
+/-- `flat_of_simpleM` for a function that returns one noun, over `simpleNextL` (`mono` `&`). -/
+theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
+    (hpre : PreOK pre) {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
+    {code : Bell → Option Nomm} {nm : Nomm}
+    (hrun : ∀ goal region sa r, run goal region sa = some r →
+      ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
+    (hn : RunLawNGA ans gul G pre run env code nm) : RunLawGA ans gul G pre run env code nm :=
+  flat_of_simpleM (gul := gul) (mine := Rets.one) hG0 hpre hrun hn
+
+/-- **A case that begins with `+done-next` at `%done`** of a function that returns its product in parts has its law
+there from its law toward the goals with a need. -/
+theorem done_of_next {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
+    (hpre : PreOK pre) {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
+    {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets} (hm : mine ≠ Rets.one)
+    (hrunD : ∀ region sa r, run CGoalL.done region sa = some r →
+      ∃ nz s1, liftS (doneNext mine) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
+    (hn : RunLawNGA ans gul G pre run env code nm) : RunLawDoneA ans gul G pre run env code nm mine := by
+  intro region sa sb nex hr hps hok hst
+  obtain ⟨nz, s1, hsn, hrn⟩ := hrunD region sa _ hr
+  refine after_simple (gul := gul) hn hrn hok trivial (doneNext_law hG0 hpre env code mine hm region sa s1 nz ?_ hps hok hst)
+  cases mine with
+  | one => exact absurd rfl hm
+  | pair p q => exact hsn
+
+/-- **The law of a case that begins with `+simple-next`**, from the law toward the goals with a need of a run
+(`run0`) that goes on from what `+simple-next` handed back. -/
+theorem law_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
+    (hpre : PreOK pre) {run run0 : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
+    {code : Bell → Option Nomm} {nm : Nomm} {mine : Rets}
+    (he : ∀ goal region, run goal region =
+      (liftS (simpleNextM mine goal) >>= fun nex => run0 (CGoalL.next nex.laz nex.th) region))
+    (h0 : RunLawNGA ans gul G pre run0 env code nm) : LawA ans gul G pre run env code nm (mine := mine) := by
+  have e1 : ∀ laz th region s, run (CGoalL.next laz th) region s = run0 (CGoalL.next laz th) region s := by
+    intro laz th region s
+    rw [he, cms_bind_some _ (simpleNextM_next mine laz th s)]
+  have hn : RunLawNGA ans gul G pre run env code nm := by
+    intro laz th region sa sb nex h
+    rw [e1] at h
+    exact h0 laz th region sa sb nex h
+  refine ⟨flat_of_simpleM hG0 hpre (fun goal region sa r h => ?_) hn, hn⟩
+  rw [he] at h
+  obtain ⟨nz, s1, hsn, h⟩ := bind_some h
+  exact ⟨nz, s1, hsn, by rw [e1]; exact h⟩
+
+/-- `$` at `[%0 ax]` above axis 0, `mono` `|`: `+simple-next`, then the run toward the need. -/
+theorem runLCS2_zero_bind (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ax : Nat} (h0 : ax ≠ 0) (goal : CGoalL LS)
+    (region : List Nat) : (runLCS2 env snd (Nomm.n0 ax) goal region : CMS TM (NextL LS)) =
+      (liftS (simpleNextM env.mine goal) >>= fun nex => zeroRun ax (CGoalL.next nex.laz nex.th)) := by
+  cases goal <;> rw [runLCS2] <;> first
+    | (intro _ _ h; cases h)
+    | (rw [ite_eq_right h0]
+       refine bind_congr (fun nex => ?_)
+       unfold zeroRun
+       rw [ite_eq_right h0]
+       funext s
+       rw [cms_bind_some _ (show liftS (simpleNextL (CGoalL.next nex.laz nex.th)) s = some (nex, s) from rfl)]
+       exact congrFun (ite_congr rfl (fun _ => rfl) (fun _ => bind_congr (fun laz => by cases fromL ax laz <;> rfl))) s)
+
+/-- **The law of `[%0 ax]`, `mono` `|`**, whatever soft calls are open, in every class of needs given entry by
+entry. -/
+theorem law_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n0 ax)) env code (Nomm.n0 ax) (mine := env.mine) := by
+  by_cases h0 : ax = 0
+  · subst h0
+    have hn : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n0 0)) env code (Nomm.n0 0) := by
+      intro laz th region sa sb nex h
+      rw [runLCS2_zero env snd 0 _ region (fun e => by cases e)] at h
+      exact zero_next (gul := gul) hE PreOK.envIf env code 0 laz th region sa sb nex h
+    refine ⟨RunLawGA.ofOne (zero_flat (gul := gul) (fun s sur => Ents.ofSure E s sur) PreOK.envIf env code 0)
+      (fun goal region hm => runLCS2_zero env snd 0 goal region hm) (fun hm region sa sb nex h hps hok hst => ?_), hn⟩
+    -- `+bomb` does not read the shape
+    have h' : zeroRun 0 CGoalL.done sa = some (nex, sb) := by
+      unfold zeroRun
+      rw [runLCS2] at h
+      · exact h
+      · intro _ _ e; cases e
+    obtain ⟨a, b, c, d⟩ := zero_flat (gul := gul) (ans := ans) (fun s sur => Ents.ofSure E s sur) PreOK.envIf env code 0
+      CGoalL.done region sa sb nex h' trivial hps hok trivial hst
+    refine ⟨a, b, fun w subj rs fuel f hW hN hRA hD hO hF hR hS => ?_, d⟩
+    obtain ⟨f', e⟩ := c w subj rs fuel f hW hN hRA hD hO hF hR hS
+    refine ⟨f', ?_⟩
+    cases fuel with
+    | zero => simp [nommA] at hS
+    | succ n =>
+      unfold eqRUNSA at e ⊢
+      rw [nommA_zero_none ans gul n w.trace subj 0 (slot?_zero subj)] at e ⊢
+      exact e
+  · exact law_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf
+      (run0 := fun goal _ => zeroRun ax goal) (runLCS2_zero_bind env snd h0) (zero_next (gul := gul) hE PreOK.envIf env code ax)
 
 /-! ## 3. The state after the block of the call -/
 
@@ -243,7 +362,7 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
 /-! ## 4. The case after `+kerf` -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The indirect call toward the one register that `+kerf` hands back** (Hoon lines 4052 to 4059), from the
+/-- **The indirect call toward the one register that `+kerf` hands back** (Hoon lines 4637 to 4644), from the
 state `s1` after `+kerf` with the block `out` and the register `pro`: the two registers and the block of the
 call, `q` toward the register of the formula, `+past`, `p` toward the register of the subject, `+copy`.  From
 the laws of `p` and `q`, in one class of needs given entry by entry and under one premise on the soft calls. -/
@@ -619,13 +738,12 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
 open, the entries of the need at blocks or at soft labels. -/
 theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (callLS env rp rq p q none) env code (Nomm.n2 p q none) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rp env code p) (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rq env code q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (callLS env rp rq p q none) env code (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   unfold callLS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
-  have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hsn
-  cases hsn'
+  cases (simpleNextM_next _ laz th sa).symm.trans hsn
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have KF := kerf_lawS (gul := gul) hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
     (hst.norm laz (List.mem_singleton.2 rfl)) (hst.normB laz (List.mem_singleton.2 rfl))
@@ -647,10 +765,10 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
     (rp rq : CGoalL LS → List Nat → CM TM (NextL LS)) (p q : Nomm)
     (hp : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rp g r)) env code p)
     (hq : RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (rq g r)) env code q) :
-    RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (callLR env rp rq p q none g r)) env code
+    RunLawNGA ans gul (Ents E) SoftNone (fun g r => liftS (callLR env rp rq p q none g r Rets.one)) env code
       (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
-  have h : liftS (callLR env rp rq p q none (CGoalL.next laz th) region) sa = some (nex, sb) := h
+  have h : liftS (callLR env rp rq p q none (CGoalL.next laz th) region Rets.one) sa = some (nex, sb) := h
   unfold callLR at h
   obtain ⟨nx, s0, hsn, h⟩ := liftS_bind_some h
   have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hsn
@@ -673,21 +791,22 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
 /-- **The law of the indirect call `[%2 p q ~]`, `mono` `|`**, whatever soft calls are open, in every class of
 needs given entry by entry: from the laws of `p` and `q`.  No premise on `env` or on the class. -/
 theorem law_two_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n2 p q none)) env code (Nomm.n2 p q none) := by
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p (mine := env.mine))
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q (mine := env.mine)) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n2 p q none)) env code (Nomm.n2 p q none)
+      (mine := env.mine) := by
   have e : (runLCS2 env snd (Nomm.n2 p q none) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       callLS env (runLCS2 env snd p) (runLCS2 env snd q) p q none := by
     funext goal region
     rw [runLCS2]
   rw [e]
   have hn := two_nextS (gul := gul) env code hE _ _ p q hp.next hq.next
-  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
+  refine ⟨flat_of_simpleM (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold callLS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
   refine ⟨nz, s1, hsn, ?_⟩
-  show (liftS (simpleNextL (CGoalL.next nz.laz nz.th)) >>= _) s1 = some r
-  rw [cms_bind_some _ (show liftS (simpleNextL (CGoalL.next nz.laz nz.th)) s1 = some (nz, s1) from rfl)]
+  show (liftS (simpleNextM env.mine (CGoalL.next nz.laz nz.th)) >>= _) s1 = some r
+  rw [cms_bind_some _ (simpleNextM_next env.mine nz.laz nz.th s1)]
   exact h
 
 /-- **The law of the indirect call `[%2 p q ~]`, `mono` `&`**, from a state with no soft call open, in every
@@ -697,14 +816,15 @@ theorem law_two_none_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hq : LawA ans gul (Ents E) SoftNone (runH env snd q) env code q) :
     LawA ans gul (Ents E) SoftNone (runH env snd (Nomm.n2 p q none)) env code (Nomm.n2 p q none) := by
   have e : runH env snd (Nomm.n2 p q none) = fun goal region =>
-      liftS (callLR env (runLCHR env snd true p) (runLCHR env snd true q) p q none goal region) := by
+      liftS (callLR env (runLCHR env snd true p) (runLCHR env snd true q) p q none goal region Rets.one) := by
     funext goal region
     simp only [runH, runLCHR, runLCHG, runLCX, callLMR]
+    rfl
   rw [e]
   have hn := two_nextH (gul := gul) env code hE (runLCHR env snd true p) (runLCHR env snd true q) p q hp.next
     hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.none (fun goal region sa r h => ?_) hn, hn⟩
-  have h : liftS (callLR env (runLCHR env snd true p) (runLCHR env snd true q) p q none goal region)
+  have h : liftS (callLR env (runLCHR env snd true p) (runLCHR env snd true q) p q none goal region Rets.one)
       sa = some r := h
   unfold callLR at h
   obtain ⟨nz, s1, hsn, h⟩ := liftS_bind_some h

@@ -1,6 +1,8 @@
 import proofs.Link.State.PokeCrash
 import proofs.Total.StrClosedDefs
 import proofs.Link.Interpreter.DireLaws
+import proofs.Total.RetsRead
+import proofs.Total.RetsShapeSt
 
 /-!
 # The laws of a `%dire` that is linked one way, at the pill
@@ -80,7 +82,7 @@ theorem invP_after (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGiv
     InvP st' ∧ OkX st' := by
   have hW' := Total.walkPre_of_rest hW
   have hWN' := Total.walkPreN_of_rest hWN
-  have hS : Sound libP pillPoke InvP :=
+  have hS : Sound libP pillPoke Total.retsSt Total.shapeSt InvP :=
     QRetO.soundOptC (libS := libP) pillArms hW' hWN'
   have hOk : OkKept pillPoke InvP OkX :=
     okKeptX pillArms (modelEnv pillSoftSpot) pillFold pillFrozen _

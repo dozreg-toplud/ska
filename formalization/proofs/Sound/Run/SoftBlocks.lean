@@ -37,6 +37,8 @@ set_option linter.unusedSectionVars false
 
 variable {Map : Type → Type} [HoonMap Map]
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 1. Steps that write neither the blocks nor `bo-gen` -/
 
 /-- The step keeps the blocks and `bo-gen`. -/
@@ -128,6 +130,37 @@ theorem KeepsB.reN : ∀ n : Nat, KeepsB (Map := Map) (reN n : CM Map (List Nat)
   induction n with
   | zero => unfold Comp.reN; exact KeepsB.pure _
   | succ n ih => unfold Comp.reN; repeat keepsb_step
+
+theorem KeepsB.liftO {α : Type} (x : Option α) : KeepsB (Map := Map) (liftO x : CM Map α) := by
+  cases x with
+  | none => exact KeepsB.crash
+  | some a => exact KeepsB.pure a
+
+theorem KeepsB.regsN : ∀ n : Nat, KeepsB (Map := Map) (regsN n : CM Map (List Nat)) := by
+  intro n
+  induction n with
+  | zero => unfold Comp.regsN; exact KeepsB.pure _
+  | succ n ih => unfold Comp.regsN; repeat keepsb_step
+
+theorem KeepsB.retsRegs (ret : Rets) : KeepsB (Map := Map) (retsRegs ret : CM Map (List Nat)) := KeepsB.regsN _
+
+theorem KeepsB.lest (l : List Nat) : KeepsB (Map := Map) (lest l : CM Map (Nat × List Nat)) := by
+  cases l with
+  | nil => exact KeepsB.crash
+  | cons r rs => exact KeepsB.pure _
+
+theorem KeepsB.conv : ∀ (ret : Rets) (r : Nat) (v : List Nat),
+    KeepsB (Map := Map) (conv r ret v : CM Map (List Pole)) := by
+  intro ret
+  induction ret with
+  | one =>
+    intro r v
+    cases v with
+    | nil => exact KeepsB.crash
+    | cons x xs => exact KeepsB.pure _
+  | pair p q ihp ihq =>
+    intro r v; unfold Comp.conv
+    repeat (first | exact ihp _ _ | exact ihq _ _ | keepsb_step)
 
 /-! ## 2. The invariant of the targets, the extension of the blocks, the triple -/
 
@@ -502,11 +535,24 @@ theorem softEmitMean_tg (aux : Option Noun) (out : Nat) (flag : Nat → CM Map N
     refine Tg.bind (softWalksM_tg wal fail0 hfa0) (fun fail hfa => ?_)
     exact Tg.bind (hflag fail hfa) (fun _ _ => Tg.pure _ trivial)
 
+/-- `+soft-back`: one new block; its terminator (a jump by subject, or `%dox` behind the call by subject and
+`+conv`) has no target. -/
+theorem softBack_tg (mine : Rets) (kon : List Pole) (b : Bell) (rin : Option Ring) (rub : Nat) :
+    Tg (Map := Map) T E (softBack mine kon b rin rub : CM Map Nat) T := by
+  unfold Comp.softBack
+  split
+  · exact Tg.emit _ (by intro t ht; cases rin <;> cases ht)
+  · refine Tg.bindK KeepsB.re (fun w => ?_)
+    refine Tg.bindK (KeepsB.retsRegs _) (fun v => ?_)
+    refine Tg.bindK (KeepsB.lest _) (fun _ => ?_)
+    refine Tg.bindK (KeepsB.conv _ _ _) (fun ops => ?_)
+    exact Tg.emit _ (by intro t ht; cases ht)
+
 /-- **`+soft-emit` on the blocks and the targets**: from a state of `TOK T` where the labels of `E` are blocks,
 for a call whose `out` has `T` (kinds 0 and 2) and whose `plain` is a label of `E` (kind 0). -/
-theorem softEmit_tg [HoonMapKeys Map] (o : Nat) (s : SoftCall) (hout : s.kin ≠ 1 → T s.out)
+theorem softEmit_tg [HoonMapKeys Map] (mine : Rets) (o : Nat) (s : SoftCall) (hout : s.kin ≠ 1 → T s.out)
     (hpl : s.kin = 0 → E s.plain) :
-    Tg (Map := Map) T E (softEmit o s : CM Map Unit) (fun _ => True) := by
+    Tg (Map := Map) T E (softEmit mine o s : CM Map Unit) (fun _ => True) := by
   unfold Comp.softEmit
   split
   · exact Tg.pure _ trivial
@@ -536,15 +582,21 @@ theorem softEmit_tg [HoonMapKeys Map] (o : Nat) (s : SoftCall) (hout : s.kin ≠
               softFlag_tg s _ _ ht lt fail (Or.inl (Or.inr rfl)) (Or.inr rfl) hth' hlt' hf)
           · refine Tg.bind (Q := T) ?_ (fun pes hpes => ?_)
             · split
-              · exact Tg.emit _ (by intro t ht; rw [finTargets_jumpOpR] at ht; cases ht)
+              · exact softBack_tg _ _ _ _ _
               · split
                 · rename_i hk0
-                  refine Tg.bindK KeepsB.re (fun proOpt => ?_)
-                  refine Tg.bindK KeepsB.re (fun proPes => ?_)
-                  refine Tg.bindK KeepsB.re (fun merged => ?_)
                   have hso : T s.out := hout (by rw [hk0]; decide)
+                  refine Tg.bindK (KeepsB.retsRegs _) (fun opt => ?_)
+                  refine Tg.bindK (KeepsB.retsRegs _) (fun mer => ?_)
+                  refine Tg.bindK (KeepsB.lest _) (fun p => ?_)
+                  obtain ⟨o0, orest⟩ := p
+                  dsimp only
+                  refine Tg.bindK (KeepsB.liftO _) (fun movs => ?_)
                   refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun merge hm => ?_)
                   refine Tg.bind (Tg.emir _ _ (Or.inl (Or.inl (hpl hk0))) rfl (by tgt_tac)) (fun _ _ => ?_)
+                  refine Tg.bindK KeepsB.re (fun proPes => ?_)
+                  refine Tg.bindK (KeepsB.retsRegs _) (fun pv => ?_)
+                  refine Tg.bindK (KeepsB.conv _ _ _) (fun kon' => ?_)
                   exact Tg.emit _ (by tgt_tac)
                 · exact Tg.crash
             · refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun fail0 hfa0 => ?_)
@@ -567,18 +619,18 @@ theorem softEmit_tg [HoonMapKeys Map] (o : Nat) (s : SoftCall) (hout : s.kin ≠
 `plain` of every call of kind 0 is a block of the state before. -/
 theorem softDoneL_tg [HoonMapKeys Map] : ∀ (l : List (Nat × SoftCall)) (g g' : Gen Map), TOK T g →
     (∀ p ∈ l, (p.2.kin ≠ 1 → T p.2.out) ∧ (p.2.kin = 0 → Blk g p.2.plain)) →
-    softDoneL softEmit l g = some ((), g') → TOK T g' ∧ BExt g g'
+    softDoneL (softEmit mine) l g = some ((), g') → TOK T g' ∧ BExt g g'
   | [], g, g', hT, _, h => by
     have h' : some ((), g) = some ((), g') := h
     cases h'; exact ⟨hT, BExt.refl _⟩
   | (o, s) :: rest, g, g', hT, hl, h => by
-    have h' : (softEmit o s g).bind (fun p => softDoneL softEmit rest p.2) = some ((), g') := h
-    cases he : softEmit o s g with
+    have h' : (softEmit mine o s g).bind (fun p => softDoneL (softEmit mine) rest p.2) = some ((), g') := h
+    cases he : softEmit mine o s g with
     | none => rw [he] at h'; cases h'
     | some p =>
       rw [he] at h'
       obtain ⟨hs1, hs2⟩ := hl (o, s) List.mem_cons_self
-      obtain ⟨t1, e1, _⟩ := softEmit_tg (T := T) (E := fun x => s.kin = 0 ∧ x = s.plain) o s hs1
+      obtain ⟨t1, e1, _⟩ := softEmit_tg (T := T) (E := fun x => s.kin = 0 ∧ x = s.plain) mine o s hs1
         (fun hk => ⟨hk, rfl⟩) g p.1 p.2 hT (fun x hx => by rw [hx.2]; exact hs2 hx.1) he
       obtain ⟨t2, e2⟩ := softDoneL_tg rest p.2 g' t1
         (fun q hq => ⟨(hl q (List.mem_cons_of_mem _ hq)).1,
@@ -587,14 +639,14 @@ theorem softDoneL_tg [HoonMapKeys Map] : ∀ (l : List (Nat × SoftCall)) (g g' 
 
 /-- **`+soft-done` on the blocks and the targets.** -/
 theorem softDone_tg [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g') (hT : TOK T st.g)
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g') (hT : TOK T st.g)
     (hl : ∀ p ∈ tapS st.soft, (p.2.kin ≠ 1 → T p.2.out) ∧ (p.2.kin = 0 → Blk st.g p.2.plain)) :
     TOK T g' ∧ BExt st.g g' := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact ⟨hT, BExt.refl _⟩
   · rw [ite_eq_right hd] at h
-    cases hm : softDoneL softEmit (tapS st.soft) st.g with
+    cases hm : softDoneL (softEmit mine) (tapS st.soft) st.g with
     | none => rw [hm] at h; cases h
     | some p =>
       rw [hm] at h
@@ -607,7 +659,7 @@ theorem softDone_tg [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × Soft
 the block of `then.nex`; the second half of D4 with `z = 0`): when none had before, `z` is below `bo-gen`, the blocks
 are below `bo-gen`, and `z` is `out` of no open call of kind 0 or 2; `plain` of a call of kind 0 is a block. -/
 theorem softDone_noTarget [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g') (z : Nat) (hz : z < st.g.bo)
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g') (z : Nat) (hz : z < st.g.bo)
     (hlab : ∀ x b, HoonMap.get st.g.blocks x = some b → x < st.g.bo)
     (htgt : ∀ x b, HoonMap.get st.g.blocks x = some b → z ∉ finTargets b.fin)
     (hout : ∀ p ∈ tapS st.soft, p.2.kin ≠ 1 → p.2.out ≠ z)
@@ -623,21 +675,21 @@ theorem softDone_noTarget [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat �
 `proofs/Sound/Compile` at the label 0), and **a block stays, with its parameters or with none** (D5: the block of
 `then.nex` is there with no parameter). -/
 theorem softDone_blocks [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g')
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g')
     (hlab : ∀ x b, HoonMap.get st.g.blocks x = some b → x < st.g.bo)
     (hpl : ∀ p ∈ tapS st.soft, p.2.kin = 0 → Blk st.g p.2.plain) : BExt st.g g' :=
   (softDone_tg (T := fun _ => True) tapS h ⟨hlab, fun _ _ _ _ _ => trivial, fun _ _ => trivial⟩
     (fun p hp => ⟨fun _ => trivial, hpl p hp⟩)).2
 
 theorem softDone_noBlock [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g')
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g')
     (hlab : ∀ x b, HoonMap.get st.g.blocks x = some b → x < st.g.bo)
     (hpl : ∀ p ∈ tapS st.soft, p.2.kin = 0 → Blk st.g p.2.plain) {z : Nat} (hz : z < st.g.bo)
     (hn : HoonMap.get st.g.blocks z = none) : HoonMap.get g'.blocks z = none :=
   (softDone_blocks tapS h hlab hpl).none z hz hn
 
 theorem softDone_par [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g')
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g')
     (hlab : ∀ x b, HoonMap.get st.g.blocks x = some b → x < st.g.bo)
     (hpl : ∀ p ∈ tapS st.soft, p.2.kin = 0 → Blk st.g p.2.plain) {z : Nat}
     (hb : ∃ b, HoonMap.get st.g.blocks z = some b ∧ b.par = []) :

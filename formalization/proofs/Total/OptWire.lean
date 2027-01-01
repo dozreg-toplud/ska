@@ -2,6 +2,8 @@ import proofs.Total.InstanceXRet
 import proofs.Sound.Analysis.AnaFuel
 import proofs.Total.PokeFuel
 import proofs.Total.OptPassesTot
+import proofs.Sound.Optimizer.OptRets
+import proofs.Sound.Run.RetsEmitFinish
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -31,29 +33,56 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaModel.PokeM
 open Formalization.SkaModel.TotOpt
 
-/-- **The input invariant of `+optimize`** of a straight: a rank and a list of labels with `StInv`, `TotInv` and
-`ReadsLoop` at the Hoon's pick; plain `ReadsIn`, from which `ReadsLoop` was made (kept for the static `EntryOK`); and
-`n-args` is `+count-args` of the need (used for `CacheOpt`: `+to-straight` computes it so; of a code by subject the
-need is `%this` and `n-args` is 1). -/
-def OptOK (s : Straight TM) : Prop :=
+/-- **The input invariant of `+optimize` of a straight, the part read off its blocks as a graph**: a rank and a
+list of labels with `StInv`, `TotInv` and `ReadsLoop` at the Hoon's pick; plain `ReadsIn`, from which `ReadsLoop` was
+made (kept for the static `EntryOK`); and `n-args` is `+count-args` of the need (used for `CacheOpt`: `+to-straight`
+computes it so; of a code by subject the need is `%this` and `n-args` is 1). -/
+def OptPre (s : Straight TM) : Prop :=
   ∃ (ρ : Nat → Nat) (L : List Nat), StInv ρ L s.blocks ∧ Opt.DInvR s.blocks (fun _ => True) ∧
     ReadsLoop pickH s.nargs s.blocks ∧ ReadsIn s.nargs s.blocks ∧
     Comp.countArgs s.need = some s.nargs
 
+/-- **The input invariant of `+optimize`** of a straight: `OptPre`, and the code is well formed as to products in
+parts (`Opt.RetsAnn`: in every block the `%rtl` ops stand right behind their calls and the end of the block fits the
+shape of the function).  The second clause is a fact of one compile (`RW.memberDone_rets`, `RW.unary_rets`,
+`proofs/Sound/Run/RetsEmitFinish.lean`), added where the compile is in hand: `memberOpt_of` (`PreOptN.lean`),
+`unaryOpt_of` (`PreWire.lean`). -/
+def OptOK (s : Straight TM) : Prop := OptPre s ∧ Opt.RetsAnn s
+
 /-- `n-args` of a straight with the input invariant is `+count-args` of its need. -/
 theorem OptOK.count {s : Straight TM} (h : OptOK s) : Comp.countArgs s.need = some s.nargs := by
-  obtain ⟨_, _, _, _, _, _, hC⟩ := h
+  obtain ⟨⟨_, _, _, _, _, _, hC⟩, -⟩ := h
   exact hC
 
-/-- `OptOK` from plain `ReadsIn` (the form the rows check). -/
-theorem optOK_of_reads {s : Straight TM} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks)
+/-- A straight with the input invariant is well formed as to products in parts. -/
+theorem OptOK.rets {s : Straight TM} (h : OptOK s) : Opt.RetsAnn s := h.2
+
+/-- **No block of a straight with the input invariant ends in `[%dox ~ n]`**: the list of a `%dox` has as many
+registers as its shape has leaves (`retsFin`), and a shape has a leaf. -/
+theorem OptOK.noDoxNil {s : Straight TM} (h : OptOK s) :
+    ∀ o b, HoonMap.get s.blocks o = some b → ∀ n, b.fin ≠ Termin.dox [] n := by
+  obtain ⟨-, R, r, hw⟩ := h
+  intro o b hb n e
+  have hf : retsFin R r b.fin = true := (hw o b hb).2
+  rw [e] at hf
+  simp only [retsFin, Bool.and_eq_true, beq_iff_eq, List.length_nil] at hf
+  have hpos : ∀ x : Rets, 0 < x.size := by
+    intro x
+    induction x with
+    | one => exact Nat.one_pos
+    | pair p q ihp _ => exact Nat.lt_of_lt_of_le ihp (Nat.le_add_right _ _)
+  have := hpos n
+  omega
+
+/-- `OptPre` from plain `ReadsIn` (the form the rows check). -/
+theorem optPre_of_reads {s : Straight TM} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks)
     (hJ : Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsIn s.nargs s.blocks)
-    (hC : Comp.countArgs s.need = some s.nargs) : OptOK s :=
+    (hC : Comp.countArgs s.need = some s.nargs) : OptPre s :=
   ⟨ρ, L, hI, hJ, readsLoop_of_reads hI hJ hR, hR, hC⟩
 
 /-- **(OPT-IN) of a straight with the input invariant**, at the Hoon's passes. -/
 theorem optIn_of_ok {s : Straight TM} (h : OptOK s) : OptIn passesH s := by
-  obtain ⟨ρ, L, hI, hJ, hR, -⟩ := h
+  obtain ⟨⟨ρ, L, hI, hJ, hR, -⟩, -⟩ := h
   exact optIn_H hI hJ hR
 
 /-- The fuelled `+optimize` at the Hoon's passes returns on a straight with the input invariant. -/
@@ -75,8 +104,8 @@ def OptInvX (M : Type → Type → Type) [Treap M] (R : Type) (lib : Lib) : Prop
     InvB lib L → CallsCover L.code → CallsIn L.code → realOf L.code func = some nm →
     SccsOK L.code c.sccs → (∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func) →
     InlInv L j c.rest.inl → NaryOK (Treap.tap c.nary) →
-    RunSpec.Drv.CacheOK ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ →
-    ∀ u, unaryRunX sccFuelX L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩
+    RunSpec.Drv.CacheOK (cacheOf c) → RetsGoodX L j c.rest.rets →
+    ∀ u, unaryRunX sccFuelX L j c.sccs scc c.rest.inl func (cacheX sccFuelX L j scc c)
         (unaFuelX (R := R) sccFuelX func scc L j c) = some u → OptOK u.1
 
 /-- **The invariant with the clause of `mono.cache`**: `InvX`, and every straight of `mono.cache` has the input
@@ -87,8 +116,9 @@ structure InvXO (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 
 /-- **`InvXO` holds of the empty state**. -/
 theorem invXO_empty (lib : Lib) {reg : R} (hot : H) :
-    InvXO lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+    InvXO lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ :
+        CSt M TM (JX M R) H (CRX M)) where
   inv := invX_empty lib hot
   mono := fun b s h => by simp [Treap.get_empty] at h
 
@@ -126,11 +156,13 @@ theorem rootMonoX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     cases hp
     have hu2 : unaryArmX sccFuelX (unaFuelX sccFuelX) r.1 q.1 r.2.1 r.2.2.1 st.hot
         ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) = some u := hu
-    unfold unaryArmX at hu2
-    obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu2
+    obtain ⟨rt, w, rs, -, hw, -, e⟩ := unaryArmX_some.mp hu2
+    have hrg : RetsGoodX r.2.1 r.2.2.1 st.cache.rest.rets :=
+      retsGoodX_scan hI.inv.scan.invB hI.inv.cover hI.inv.callsIn hB hcov hold
+        (sccRead_sccT sccFuelX_ok hI.inv.sccs hI.inv.callsIn) hI.inv.rets
     have hok : OptOK w.1 :=
       ho r.2.1 r.2.2.1 ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 r.1 nb hB hcov hin hnb
-        hS' hcls hinl hI.inv.nary hI.inv.cok w hw
+        hS' hcls hinl hI.inv.nary hI.inv.cok hrg w hw
     subst e
     refine ⟨hok, fun b s0 hb => ?_⟩
     simp only [Treap.get_put] at hb

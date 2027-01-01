@@ -197,8 +197,8 @@
 's6/lax-out/$': dict(call='laxOut w ned', extra=['consOrd', 'uniBoth']),
 's6/meet-sure/$': dict(extra=['meetEnd']),
 's6/need-to-ordered/$': dict(model='needToOrd'),
-'s6/msg-need-ord/$': dict(model='msgOrd', extra=['msgOne', 'msgNone', 'msgCap', 'consOrd']),
-'s6/msg-need-ord-fix-aware/$': dict(model='msgFix', extra=['fixEnd', 'consOrd'], imports=['proofs.Link.Support.Once']),
+'s6/msg-need-ord/$': dict(model='msgOrd', extra=['msgOne', 'msgNone', 'consOrd', 'Lore.hed', 'Lore.tel', 'Lore.toNoun', 'capeHed', 'capeTel', 'caHed_capeHed', 'caTel_capeTel']),
+'s6/msg-need-ord-fix-aware/$': dict(model='msgFix', extra=['fixEnd', 'consOrd', 'Lore.hed', 'Lore.tel', 'Lore.toNoun'], imports=['proofs.Link.Support.Once']),
 's6/comp/$/need-has-none/$': dict(),
 's6/comp/$/uses-up/$': dict(),
 's6/comp/$/proxy/$': dict(door=True, recursive=False, inline=['re'], rename={'r': 'src'}, call='proxy src o', extra=['link_cond_fold'],
@@ -209,11 +209,11 @@
 # fix less)  ?:  =(new fix)  new  $(fix new)`) against `fixLoop less k fix`, where that returns.  A trap
 # outside the door.  Its callee `+inter2-fix-round` (a trap through `+turn` and a `+roll`) has no link yet.
 's6/inter2-collapse/$/^0/$': dict(
-    model='fixLoop', call='fixLoop less k fix', binders='(less : Cape) (k : Nat) (fix : I2)', partial=True,
-    trap=dict(of='s6/inter2-collapse/$', res='need-inter2', vars=[('less', 'cape'), ('fix', 'need-inter2')],
+    model='fixLoop', call='fixLoop less k fix', binders='(less : Lore) (k : Nat) (fix : I2)', partial=True,
+    trap=dict(of='s6/inter2-collapse/$', res='need-inter2', vars=[('less', 'lore'), ('fix', 'need-inter2')],
               subj='C {fol} (C {fix} (C {row:s6/inter2-collapse/$} (C (C intr {less}) {ctx})))'),
-    assume=['(h_fix_round : ∀ (prev : I2) (less : Cape) (gul : Noun) (tr : Trace), '
-            'minkR lib gul tr (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun less.toNoun) ctx)) {row:s6/inter2-fix-round/$} '
+    assume=['(h_fix_round : ∀ (prev : I2) (less : Lore) (gul : Noun) (tr : Trace), '
+            'minkR lib gul tr (C {row:s6/inter2-fix-round/$} (C (C prev.toNoun (C less.les.toNoun less.hel.toNoun)) ctx)) {row:s6/inter2-fix-round/$} '
             '= some (Tone.zero (fixRound less prev NeedOrd.none).toNoun))']),
 's6/comp/$/sure-require-look/$': dict(
     door=True, recursive=False, open='rw [sureRequireLook_eq]',
@@ -232,12 +232,11 @@
 # `+tel:so` are inlined in the nomm: their models are opened.
 # the helpers of the induction of `cellSound`, made once for the tables `RunShape` and `RunTrap` (`OnceCellSound.lean`)
 's6/comp/$/cell-sound/$': dict(extra=['So.cell', 'So.hed', 'So.tel', 'Sock.dunno'], imports=['proofs.Link.Support.OnceCellSound']),
-# A TRAP OUTSIDE THE DOOR WITH A TOTAL MODEL, AND ITS GATE: `+need-ord-regs` (`=|  acc=@ud`, `|-`).  The model
-# `ordRegs max n acc` is the trap.  THE TRAP'S ENTRY IS DERIVED from the Hoon (`secondfact.py --trap ARM` prints it):
-# only the model's call is said here.  THE GATE HAS NO ENTRY: it is the trap at `acc = 0` (derived: `opaque`, its
-# script only runs to the call).  Both bells KNOW `max = 6` (the one caller passes `split-max`): `fix`.
-'s6/need-ord-regs/$/^0/$': dict(model='ordRegs', call='ordRegs 6 n acc', trap=dict(fix={'max': '6'}),
-                               hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+hed-lore`, `+tel-lore`: the head and the tail of both capes of a lore, by `hed:ca` and `tel:ca`
+'s6/hed-lore/$': dict(model='Lore.hed', recursive=False, extra=['Lore.hed', 'Lore.toNoun', 'caHed_capeHed', 'capeHed', 'Cape.toNoun'],
+                     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], imports=['proofs.Link.Restated.Shape']),
+'s6/tel-lore/$': dict(model='Lore.tel', recursive=False, extra=['Lore.tel', 'Lore.toNoun', 'caTel_capeTel', 'capeTel', 'Cape.toNoun'],
+                     hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], imports=['proofs.Link.Restated.Shape']),
 # THE GATE KEY: `fold=dict(thm=, gate=, item=, acc=)`, the theorem's NAME as data (a row of FOLDS in
 # secondfact.py: `roll_link`, the `rep` theorems of proofs/Link/Library/Rep.lean).  The gate is a bell of its own with a `trap`
 # entry, `rec=False`; a PURE gate (no `gen`) is stated on any context `{ctx}`, also inside an arm of the door (its
@@ -341,22 +340,34 @@
 # Each tie is a named hypothesis whose text can be swapped without touching the rest.
 's6/comp/$/run/$/^0/$': dict(door=True, model='runLCS2', call='runLCS2 (Map := TreapMap Hoon.mugF) (env e0) snd nomm goal region',
     imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop'],
-    # `cases`: the trap from its per-constructor statements `..$@TAG` below (TAG, the fields, the fields that are nomms)
-    # the statements `..$@nary-<TAG>` derived from the generic cases (fourth field: the constructor); all
-    # fourteen constructors are listed: `n2` is the join
-    # `@nary-n2` of `spec-01.txt` (written by `proofs/generated/tools/linkgen/spec-call-nary.py`)
-    cases=[('nary-cons', 'p q', 'p q', 'cons'), ('nary-n0', 'ax', '', 'n0'), ('nary-n1', 'k', '', 'n1'), ('nary-n2', 'p q info', 'p q', 'n2'), ('nary-n3', 'p', 'p', 'n3'), ('nary-n4', 'p', 'p', 'n4'), ('nary-n5', 'p q', 'p q', 'n5'), ('nary-n6', 'p q r', 'p q r', 'n6'), ('nary-n7', 'p q', 'p q', 'n7'),
-           ('nary-n10', 'a v q', 'v q', 'n10'), ('nary-hint-static', 'tag q body', 'q', 'n11s'), ('nary-hint-dynamic', 'tag h q body', 'h q', 'n11d'), ('nary-n12', 'p q', 'p q', 'n12'),
-           ('nary-mean', 'p b q body k', 'p q', 'mean')],
+    # the trap from its cases `..$@nary-<TAG>`, one line per constructor of the nomm.  A script and not the key `cases`: the
+    # premise `hinr` is restricted to the parts here, so that no case states it again.  Every binder goes by name
+    script=[
+    'induction nomm generalizing goal region with',
+    '| cons p q ihx_p ihx_q => exact «s6/comp/$/run/$/^0@nary-cons».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-cons} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n0 ax => exact «s6/comp/$/run/$/^0@nary-n0».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n0} ',
+    '| n1 k => exact «s6/comp/$/run/$/^0@nary-n1».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n1} ',
+    '| n2 p q info ihx_p ihx_q => exact «s6/comp/$/run/$/^0@nary-n2».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n2} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n3 p ihx_p => exact «s6/comp/$/run/$/^0@nary-n3».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n3} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n4 p ihx_p => exact «s6/comp/$/run/$/^0@nary-n4».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n4} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n5 p q ihx_p ihx_q => exact «s6/comp/$/run/$/^0@nary-n5».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n5} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n6 p q r ihx_p ihx_q ihx_r => exact «s6/comp/$/run/$/^0@nary-n6».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n6} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_r := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_r goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n7 p q ihx_p ihx_q => exact «s6/comp/$/run/$/^0@nary-n7».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n7} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n10 a v q ihx_v ihx_q => exact «s6/comp/$/run/$/^0@nary-n10».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n10} (ih_v := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_v goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n11s tag q body ihx_q => exact «s6/comp/$/run/$/^0@nary-hint-static».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-hint-static} (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n11d tag h q body ihx_h ihx_q => exact «s6/comp/$/run/$/^0@nary-hint-dynamic».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-hint-dynamic} (ih_h := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_h goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| n12 p q ihx_p ihx_q => exact «s6/comp/$/run/$/^0@nary-n12».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-n12} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)',
+    '| mean p b q body k ihx_p ihx_q => exact «s6/comp/$/run/$/^0@nary-mean».link_continuation lib {byname:s6/comp/$/run/$/^0/$@nary-mean} (ih_p := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_p goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3) (ih_q := fun goal region g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3 p0 p1 => ihx_q goal region p0 p1 (fun b_ hb_ => hinr b_ (by simp [nommCallees, hb_])) g_ so_ sp_ c_ rs_ x0 x1 x2 x3 h1 h2 h3 h4 y0 y1 y2 y3)'],
     fits_door_tactic='prove_fits_door_soft', hkfit=True,
     trap=dict(of='s6/comp/$/run/$', name='trap', res='next',
               vars=[('mono', '?'), ('nomm', 'nomm'), ('goal', 'goal'), ('region', '(list @uxid)')],
               fix={'mono': 'false'},
-              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} {fol}) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} {region}))) {door}))'),
+              # the core of the trap has four arms: `+simple-next`, `+done-next`, `+mine`, `$`
+              subj='C (C {row:s6/comp/$/run/$/^0/simple-next} (C {row:s6/comp/$/run/$/^0/done-next} (C {row:s6/comp/$/run/$/^0/mine} {fol}))) (C {row:s6/comp/$/run/$} (C (C {mono} (C {nomm} (C {goal} {region}))) {door}))'),
     cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd nomm goal region)',
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
-               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+               binders=['(mine : Rets)', '(hmine : slot? 3 sofs = some mine.toNoun)', '(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
                         '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
                         '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
@@ -367,7 +378,11 @@
                         '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
                         '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS (env e).cod (env e).sure m p q b nd)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
-                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)'],
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BR : List Bell)',
+                        '(hcrets : ∀ k ∈ BR, ∀ (c1 : CacheX), P c1 → ∀ rt, (env e0).rets k = some rt → Ana.Treap.get c1.rest.rets k = some rt)',
+                        '(hinr : ∀ bi ∈ nommCallees nomm, bi ∈ BR)',
+                        '(henv : (env e0).mine = mine)'],
                mono=['W.mono _ _ _ _', 'W.monoNeed _'], growtac='link_grow_soft',
                kont=['hcn']),
     assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
@@ -392,7 +407,7 @@
     cache=dict(grow='(fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd nomm (CGoalL.done : CGoalL S) ([] : List Nat))',
                rel=['{ε : Type}', '{Le : ε → ε → Prop}', '(R : CacheX → List Bell → CacheX → Prop)', '(P : CacheX → Prop)',
                     '(E : CacheX → ε)', '(B : List Bell → CacheX → ε → Prop)', '(L : GrowLaws Le R E B)'],
-               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+               binders=['(mine : Rets)', '(hmine : slot? 3 sofs = some mine.toNoun)', '(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLaws Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
                         '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
                         '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
@@ -403,14 +418,18 @@
                         '(hsur : ∀ (c1 : CacheX) (b : Bell) (nd : NeedOrd), P c1 → (env (E c1)).need b = some nd → (env e0).need b = some nd → calleeSureX c1 b = (env e0).sure b)',
                         '(hsof : ∀ e m p q b nd, (env e).sof m p q b nd = SkaModel.RunSpec.Drv.sofTestS (env e).cod (env e).sure m p q b nd)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
-                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)'],
+                        '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BR : List Bell)',
+                        '(hcrets : ∀ k ∈ BR, ∀ (c1 : CacheX), P c1 → ∀ rt, (env e0).rets k = some rt → Ana.Treap.get c1.rest.rets k = some rt)',
+                        '(hinr : ∀ bi ∈ nommCallees nomm, bi ∈ BR)',
+                        '(henv : (env e0).mine = mine)'],
                mono=['W.mono _ _ _ _', 'W.monoNeed _'], growtac='link_grow_soft',
                kont=['hcn']),
     # the trap is called BY NAME at the constants: the script has
     # normalized the sample before the call and the unifier cannot read `goalNoun ?goal` out of `[%done ~]`; `snd` is
     # substituted away by `hsnd_eq` before the loop (`_`, `rfl`)
     kontargs={'s6/comp/$/run/$/^0/$': dict(goal='(CGoalL.done : CGoalL S)', region='([] : List Nat)',
-                                           snd='_', hsnd_eq='rfl')},
+                                           snd='_', hsnd_eq='rfl', mine='_', henv='rfl')},
     assume=["(hcn : ∀ (b : Bell) (g1 : Gen TMk) (soft1 : TMk SoftCall) (sofp1 : TMk SoftPart) (c1 : CacheX) (nd : NeedOrd), g1.drop = false → P c1 → (env e0).need b = some nd → ArmGrow R P E B (readM fun e => (env e).need b) (⟨g1, soft1, sofp1⟩ : GenSf (TreapMap Hoon.mugF)) c1 (nd, ⟨g1, soft1, sofp1⟩) (fun c' => ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s6/comp/$/callee-need/$} (C b.toNoun (C bat (C (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c1) sofs) pay)))) {row:s6/comp/$/callee-need/$} = some (Tone.zero (C nd.toNoun (genSfNoun ⟨g1, soft1, sofp1⟩ (Frame.cacheNoun c') sofs)))))"],
     # `hlib` (needed at `%mean`): the library core in the door's
     # payload, a slot fact like `hl2`, `hl1` (the link of `+mean-konst` asks it at 1023 of the door's core).  Only the
@@ -431,66 +450,66 @@
 # `subst hsnd_eq`: the link of `+past-if` is stated at `sndOf code.nomm`; its premise `h_snd` is `hpi` (from `hsnd` of the part by `soundFar_some`), closed by
 # the entry's own `disch`.
 's6/comp/$/run/$/^0/$@both-hint-static': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n11s tag q body)'),
-    call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) nomm goal region',
+    call='Formalization.SkaModel.Total.stepS (env e0) snd M lay (RR e0) nomm goal region',
     binders='(mono : Bool) (tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False),
-    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) nomm goal region)', growtac='link_grow_past',
+    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd M lay (RR e) nomm goal region)', growtac='link_grow_past',
                unfold='unfold Formalization.SkaModel.Total.stepS; (try simp (config := { decide := true }) only [hs.down, Bool.not_true, Bool.not_false, ↓reduceIte])'),
     ih=dict(vars=['q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']),
     disch='(first | (intro s hs; cases hs; assumption) | (intro _; exact hpi _))',
     # the cures (proofs/Link/Run/RunTrapHintsCons.lean), as `@both-hint-dynamic` of spec-27.txt has them
     extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Tag.hse', 'Tag.hsp'],
     imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
-    alts=['link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
-    use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/past-if/$', 's6/comp/$/lazy-bound/$'],
-    open="haveI := hRRd; subst hsnd_eq; have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hpi : ∀ ned, (soundFar cod.nomm 3 q ned).isSome = true := fun ned => (by obtain ⟨r, hr⟩ := Formalization.SkaModel.Total.soundFar_some 3 q hsnd_q ned; simp [hr]); rcases (by omega : (tag = 1953853282 ∨ tag = 2036429432) ∨ (¬ (tag = 1953853282) ∧ ¬ (1953853282 = tag) ∧ ¬ (tag = 2036429432) ∧ ¬ (2036429432 = tag))) with (hb | hb) | ⟨hb, hb', hx, hx'⟩ <;> (first | (have hs : PLift (hintStatic tag = true) := ⟨by rw [hb]; decide⟩) | (have hs : PLift (hintStatic tag = false) := ⟨by simp [hintStatic, HintTag.bout, HintTag.xray, hb, hx]⟩)) <;> (try simp (config := { decide := true }) only [hs.down, Bool.not_true, Bool.not_false, ↓reduceIte] at he) <;> (try subst hb)"),
+    alts=['(link_rw («s6/comp/$/run/$/^0/simple-next».link lib (mine := mine) (mono := mono)) (first | exact hmine31 _ _ _ | exact hmine | exact h_mq.down.symm | assumption | prove_fits! | prove_fits_door_soft! | rfl | link_part))', 'link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
+    use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/past-if/$', 's6/comp/$/lazy-bound/$'],
+    open="have hmine31 : ∀ (a b d : Noun), slot? 31 (C a (C b (C d sofs))) = some mine.toNoun := fun _ _ _ => hmine; haveI := hRRd; subst hsnd_eq; have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hpi : ∀ ned, (soundFar cod.nomm 3 q ned).isSome = true := fun ned => (by obtain ⟨r, hr⟩ := Formalization.SkaModel.Total.soundFar_some 3 q hsnd_q ned; simp [hr]); rcases (by omega : (tag = 1953853282 ∨ tag = 2036429432) ∨ (¬ (tag = 1953853282) ∧ ¬ (1953853282 = tag) ∧ ¬ (tag = 2036429432) ∧ ¬ (2036429432 = tag))) with (hb | hb) | ⟨hb, hb', hx, hx'⟩ <;> (first | (have hs : PLift (hintStatic tag = true) := ⟨by rw [hb]; decide⟩) | (have hs : PLift (hintStatic tag = false) := ⟨by simp [hintStatic, HintTag.bout, HintTag.xray, hb, hx]⟩)) <;> (try simp (config := { decide := true }) only [hs.down, Bool.not_true, Bool.not_false, ↓reduceIte] at he) <;> (try subst hb)"),
 # the statement at `|` (the trap's, at the constructor), from the generic case at `RR := fun e => runLCS2 (env e) snd`
 's6/comp/$/run/$/^0/$@nary-hint-static': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n11s tag q body)'),
     binders='(tag : Nat) (q : Nomm) (body : Noun) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],
     ih=dict(vars=['q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']), script=[
     'intro gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q hk',
-    'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
-    "exact «s6/comp/$/run/$/^0@both-hint-static».link_continuation lib false tag q body goal region hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hmk ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+    'rw [Formalization.SkaModel.Total.runLCS2_step, henv] at he',
+    "exact «s6/comp/$/run/$/^0@both-hint-static».link_continuation lib false tag q body goal region hl2 hl1 hjh R P E B L mine mine hmine rfl (layOfR (env e0).rets) env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hmk ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepS2 (W.toM.shape_ans L hP hP' hR) henv))"]),
 # `%2`, THE INDIRECT CALL (`info = ~`, Hoon 3957 to 3981; `mono` is not read): generic.  The counterpart of `%12` (the entry
 # `@both-n12` of spec-27.txt): `+simple-next`, `+kerf`, two `+re`, `+emit` of the `%nok`, `$` at the formula, `+past`, `$` at the subject, `+copy`
 # `unitNoun_link_none`, `unitNoun_link_some` in `extra` of eight cases (here, spec-01.txt, spec-02.txt, spec-03.txt,
 # spec-38.txt): `Nomm.toNoun` writes `unitNoun` (the info of a `%2`, the pair of a `%5`, the key of `%mean`); the two
 # lemmas came with the mold `(unit nomm)` of the sample's part `sup` until the trap of `+run` lost that argument
 's6/comp/$/run/$/^0/$@both-call-indirect': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q Option.none)'),
-    call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) nomm goal region',
+    call='Formalization.SkaModel.Total.stepS (env e0) snd M lay (RR e0) nomm goal region',
     binders='(mono : Bool) (p : Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False),
-    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) nomm goal region)', growtac='link_grow_past',
-               unfold='unfold Formalization.SkaModel.Total.stepS; simp only [callLS]'),
+    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd M lay (RR e) nomm goal region)', growtac='link_grow_past',
+               unfold='unfold Formalization.SkaModel.Total.stepS; simp only [callLS, CallEnv.withMine_mine, CallEnv.withMine_pure, CallEnv.withMine_cod]'),
     ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']), inline=['re'], extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'Tag.nok', 'unitNoun_link_none', 'unitNoun_link_some'],
     imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
-    alts=['link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
-    use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
-    open="haveI := hRRd; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); simp only [callLS] at he; (try simp only [hcod] at he)"),
+    alts=['(link_rw («s6/comp/$/run/$/^0/simple-next».link lib (mine := mine) (mono := mono)) (first | exact hmine31 _ _ _ | exact hmine | exact h_mq.down.symm | assumption | prove_fits! | prove_fits_door_soft! | rfl | link_part))', 'link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
+    use=['s6/comp/$/emit/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
+    open="have hmine31 : ∀ (a b d : Noun), slot? 31 (C a (C b (C d sofs))) = some mine.toNoun := fun _ _ _ => hmine; haveI := hRRd; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); simp only [callLS, CallEnv.withMine_mine, CallEnv.withMine_pure, CallEnv.withMine_cod] at he; (try simp only [hcod] at he)"),
 's6/comp/$/run/$/^0/$@nary-call-indirect': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q Option.none)'),
     binders='(p : Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],
     ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']), script=[
     'intro gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q hk',
-    'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
-    "exact «s6/comp/$/run/$/^0@both-call-indirect».link_continuation lib false p q goal region hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+    'rw [Formalization.SkaModel.Total.runLCS2_step, henv] at he',
+    "exact «s6/comp/$/run/$/^0@both-call-indirect».link_continuation lib false p q goal region hl2 hl1 hjh R P E B L mine mine hmine rfl (layOfR (env e0).rets) env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hmk ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepS2 (W.toM.shape_ans L hP hP' hR) henv))"]),
 # `%2`, THE DIRECT CALL OF A PURE ARM WHOSE PRODUCT IS NOT USED (Hoon 3982 to 3992; the test is made before any read of
 # `mono`): generic.  Premises (key `assume`): the goal is `%next` (`hg`), the callee is pure in the table of codes (`hpc`: so
 # it has an entry there, and `+got:by` returns: `gotCode_link`), the goal's lazy need asks nothing (`hne`).  The model reads
 # `(env e).pure b` at every environment of the conclusion: `armGrow_envM` puts the fields of `e0` there (`cache.unfold`).
 # The test `(safe-fol-fol q.nomm)` is settled before the run (`hsf`, both values)
 's6/comp/$/run/$/^0/$@both-call-pure': dict(like='s6/comp/$/run/$/^0/$@both', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, key, sk)))'),
-    call='Formalization.SkaModel.Total.stepS (env e0) snd (RR e0) nomm goal region',
+    call='Formalization.SkaModel.Total.stepS (env e0) snd M lay (RR e0) nomm goal region',
     binders='(mono : Bool) (p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (sk : Sock) (laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False),
     assume=['(hg : goal = CGoalL.next laz th)', '(hpc : (cod.pure b).getD false = true)', '(hne : Lazy.noneEquivalentL laz = true)'],
-    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd (RR e) nomm goal region)', growtac='link_grow_past',
-               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => Formalization.SkaModel.Total.stepS en _ (RR e) _ _ _) ?_; dsimp only; unfold Formalization.SkaModel.Total.stepS; simp only [callLS, (show (env e0).pure b = true from by rw [hpure]; exact hpc), hne, hsf, hcod, Bool.and_self, Bool.false_eq_true, ↓reduceIte, pure_bind]'),
+    cache=dict(grow='(fun e => Formalization.SkaModel.Total.stepS (env e) snd M lay (RR e) nomm goal region)', growtac='link_grow_past',
+               unfold='refine Formalization.Link.armGrow_envM L W hP (fun en e => Formalization.SkaModel.Total.stepS en _ _ _ (RR e) _ _ _) ?_; dsimp only; unfold Formalization.SkaModel.Total.stepS; simp only [callLS, CallEnv.withMine_mine, CallEnv.withMine_pure, CallEnv.withMine_cod, (show (env e0).pure b = true from by rw [hpure]; exact hpc), hne, hsf, hcod, Bool.and_self, Bool.false_eq_true, ↓reduceIte, pure_bind]'),
     ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']), extra=['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', 'Jmp.toNoun', 'jmp0', 'Lazy.ofSure', 'lazyReg', 'Sure.bunt', 'codeEntNoun_mk', 'hne', 'hsf', 'unitNoun_link_none', 'unitNoun_link_some'],
     imports=['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons'],
     alts=['(link_rw (gotCode_link lib) (first | assumption | (simp [nock_exec, *]; done)))', 'link_drop_fix', '(link_open_state; (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix); (try link_drops); (try link_drops_soft); (try link_drop_fix))'],
     use=['s6/none-equivalent/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$', 's6/comp/$/copy/$'],
-    open="haveI := hRRd; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); subst hg; have hp0 : (env e0).pure b = true := (by rw [hpure]; exact hpc); obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.pure, hx] at hpc | some e => exact ⟨e, rfl⟩); have hep : ep = true := (by simpa [CodeTab.pure, hgb] using hpc); subst hep; cases hsf : safeFolFol q <;> simp only [callLS, hp0, hne, hsf, Bool.and_self, Bool.false_eq_true, ↓reduceIte] at he <;> (try simp only [hcod] at he)"),
+    open="haveI := hRRd; have hsnd_p : Formalization.SkaModel.Total.SndD cod.nomm 3 p := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_p : ∀ b ∈ Formalization.Link.meanB p, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); have hsnd_q : Formalization.SkaModel.Total.SndD cod.nomm 3 q := hsnd.sub (by intro h; link_keep h; simp_all [Formalization.SkaModel.Total.Axis10]) (by intro b hb; link_keep hb; simp_all [Formalization.SkaModel.Total.infoB]); have hmk_q : ∀ b ∈ Formalization.Link.meanB q, ∃ v, meanKonstC cod b = some v := fun b hb => hmk b (by simp [Formalization.Link.meanB, hb]); subst hg; have hp0 : (env e0).pure b = true := (by rw [hpure]; exact hpc); obtain ⟨⟨en, ep, et⟩, hgb⟩ : ∃ e, Ana.Treap.get cod b = some e := (by cases hx : Ana.Treap.get cod b with | none => simp [CodeTab.pure, hx] at hpc | some e => exact ⟨e, rfl⟩); have hep : ep = true := (by simpa [CodeTab.pure, hgb] using hpc); subst hep; cases hsf : safeFolFol q <;> simp only [callLS, CallEnv.withMine_mine, CallEnv.withMine_pure, CallEnv.withMine_cod, hp0, hne, hsf, Bool.and_self, Bool.false_eq_true, ↓reduceIte] at he <;> (try simp only [hcod] at he)"),
 's6/comp/$/run/$/^0/$@nary-call-pure': dict(like='s6/comp/$/run/$/^0/$', row='s6/comp/$/run/$/^0/$', at=dict(nomm='(Nomm.n2 p q (some (b, key, sk)))'),
     binders='(p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (sk : Sock) (laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],
     assume=['(hg : goal = CGoalL.next laz th)', '(hpc : (cod.pure b).getD false = true)', '(hne : Lazy.noneEquivalentL laz = true)'],
     ih=dict(vars=['p', 'q'], binders='(goal : CGoalL S) (region : List Nat)', hyps=['hsnd', 'hmk']), script=[
     'intro gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q hk',
-    'rw [Formalization.SkaModel.Total.runLCS2_step] at he',
-    "exact «s6/comp/$/run/$/^0@both-call-pure».link_continuation lib false p q b key sk laz th goal region hl2 hl1 hjh R P E B L env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hmk hg hpc hne ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' hG.stepS2)"]),
+    'rw [Formalization.SkaModel.Total.runLCS2_step, henv] at he',
+    "exact «s6/comp/$/run/$/^0@both-call-pure».link_continuation lib false p q b key sk laz th goal region hl2 hl1 hjh R P E B L mine mine hmine rfl (layOfR (env e0).rets) env e0 W.toM snd (fun e => runLCS2 (Map := TreapMap Hoon.mugF) (env e) snd) (W.monoRR snd) (fun _ _ _ _ => inferInstance) cod callm h_code hcall hpure hcod hless hring hkonst hsnd_eq hsnd hmk hg hpc hne ih_p ih_q gg soft sofp c rs x_mono x_nomm x_goal x_region hctx hrun hP he hx_mono hx_nomm hx_goal hx_region gul tr Q (fun c' asks hR hP' hG => hk c' asks hR hP' (hG.stepS2 (W.toM.shape_ans L hP hP' hR) henv))"]),

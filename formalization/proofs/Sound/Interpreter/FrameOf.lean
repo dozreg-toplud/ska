@@ -342,8 +342,11 @@ theorem execBlob_cnt {K : σ → Prop} {P : σ → Bell → Nat → Prop} {O : O
       have hmem : p ∈ b.body := by rw [hbody]; exact List.mem_cons_self
       obtain ⟨k1, k2, k3, k4⟩ := execPole_cnt hO hp hK (hb.1 p hmem) ht
       split at h
-      · have hb' : BlobAt (P st') { b with body := rest } :=
-          BlobAt.mono k2 ⟨fun q hq => hb.1 q (by rw [hbody]; exact List.mem_cons_of_mem _ hq), hb.2⟩
+      · obtain ⟨y, hy, h⟩ := Option.bind_eq_some_iff.mp h
+        -- the ops left behind the call and its `%rtl` ops are ops of the body
+        have hb' : BlobAt (P st') { b with body := y.2 } :=
+          BlobAt.mono k2 ⟨fun q hq => hb.1 q (by
+            rw [hbody]; exact List.mem_cons_of_mem _ ((takeParts_suffix hy).subset hq)), hb.2⟩
         obtain ⟨j1, j2, j3⟩ := ih _ _ _ _ _ _ h k1 (hs.mono k2) hb' k3
         exact ⟨j1, fun a n ha => j2 a n (k2 a n ha), j3⟩
       · cases h
@@ -368,12 +371,15 @@ theorem execBlob_cnt {K : σ → Prop} {P : σ → Bell → Nat → Prop} {O : O
       · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h; exact hO.call _ _ _ _ _ _ _ _ hK ht h
       · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
         exact stay h (fun _ e => by cases e)
+      · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+        obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+        exact stay h (fun _ e => by cases e)
       · exact stay h (fun _ e => by cases e; rfl)
 
 /-- **The interpreter's own oracle has `OracleCnt`** under the laws. -/
-theorem interp_cnt (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
+theorem interp_cnt (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets}
     {K : σ → Prop} {P : σ → Bell → Nat → Prop} (hG : CntLaws poke K P) :
-    ∀ k, OracleCnt K P (interp lib poke k) := by
+    ∀ k, OracleCnt K P (interp lib poke rets k) := by
   intro k
   induction k with
   | zero => exact ⟨fun _ _ _ _ _ _ _ _ _ _ h => by simp [interp] at h,
@@ -428,7 +434,7 @@ theorem interp_cnt (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
 
 /-! ## The frames that `+eval-mook` renders -/
 
-variable {poke : σ → Ovum → Option (Prod Map × σ)} {K : σ → Prop}
+variable {poke : σ → Ovum → Option (Prod Map × σ)} {rets : σ → Bell → Option Rets} {K : σ → Prop}
   {Fit : σ → Straight Map → Prop} {Cnt : σ → Bell → Nat → Prop}
 
 /-- **One frame of `+eval-mook`**, of a trace with the counts, from a state with `K`: the call with the count
@@ -437,8 +443,8 @@ theorem evalRend_frame (lib : Lib) (hP : PokeKeeps poke K) (hC : ArityCode poke 
     {fr : Frame} {r : Noun × σ} (hK : K st)
     (hfr : fr.1 = Tag.meaf → ∀ hd tl a vs, fr.2 = Noun.cell hd tl → Bell.ofNoun? hd = some a →
       nounList? tl = some vs → Cnt st a vs.length)
-    (h : evalRend lib (interpM lib poke (fun _ => true) k) j st fr = some r) :
-    evalRend lib (interpH lib poke (fun _ => true) k) j st fr = some r ∧
+    (h : evalRend lib (interpM lib poke rets (fun _ => true) k RetMode.answer) j st fr = some r) :
+    evalRend lib (interpH lib poke rets (fun _ => true) k RetMode.answer) j st fr = some r ∧
       K r.2 ∧ ∀ a n, Cnt st a n → Cnt r.2 a n := by
   have hL := hC.laws hP
   unfold evalRend at h ⊢
@@ -457,8 +463,8 @@ theorem evalRend_frame (lib : Lib) (hP : PokeKeeps poke K) (hC : ArityCode poke 
         obtain ⟨vs, hvs, a, ha, ⟨ton, st'⟩, hc, h⟩ := h
         have hcnt : Cnt st a vs.length := hfr h2 hh tl a vs hd ha hvs
         have hk := (interp_cnt lib hL k).call _ _ _ _ _ _ _ _ hK TraceCnt.nil
-          ((interpM_le lib poke (fun _ => true) k).call _ _ _ _ _ _ _ hc)
-        have hcH : (interpH lib poke (fun _ => true) k).call st a false vs [] (A 0) =
+          ((interpM_le lib poke rets (fun _ => true) k RetMode.answer).call _ _ _ _ _ _ _ hc)
+        have hcH : (interpH lib poke rets (fun _ => true) k RetMode.answer).call st a false vs [] (A 0) =
             some (ton, st') := by
           cases k with
           | zero => simp [interpM] at hc
@@ -473,8 +479,8 @@ theorem evalRend_frame (lib : Lib) (hP : PokeKeeps poke K) (hC : ArityCode poke 
 /-- The loop of `+eval-mook` over frames with the counts. -/
 theorem evalMookLoop_frame (lib : Lib) (hP : PokeKeeps poke K) (hC : ArityCode poke K Fit Cnt) {k j : Nat} :
     ∀ (frs : List Frame) (st : σ) (out : List Noun) (r : List Noun × σ), K st → TraceCnt (Cnt st) frs →
-      evalMookLoop lib (interpM lib poke (fun _ => true) k) j st frs out = some r →
-      evalMookLoop lib (interpH lib poke (fun _ => true) k) j st frs out = some r
+      evalMookLoop lib (interpM lib poke rets (fun _ => true) k RetMode.answer) j st frs out = some r →
+      evalMookLoop lib (interpH lib poke rets (fun _ => true) k RetMode.answer) j st frs out = some r
   | [], _, _, _, _, _, h => h
   | fr :: rest, st, out, r, hK, ht, h => by
     simp only [evalMookLoop, Option.bind_eq_some_iff] at h ⊢
@@ -485,12 +491,12 @@ theorem evalMookLoop_frame (lib : Lib) (hP : PokeKeeps poke K) (hC : ArityCode p
 
 /-- **The count of a frame, from the statement about the code.** -/
 theorem framePass_of_code (lib : Lib) (hP : PokeKeeps poke K) {R : σ → Prop} (hR : ∀ st, R st → K st)
-    (hC : ArityCode poke K Fit Cnt) : FramePass lib poke R := by
+    (hC : ArityCode poke K Fit Cnt) : FramePass lib poke rets R := by
   unfold FramePass
   have hL := hC.laws hP
   have hnok : ∀ (k : Nat) (st : σ) (u f gul : Noun) (x : Tone × σ),
-      (interpM lib poke (fun _ => true) k).nok st u f gul = some x →
-      (interpH lib poke (fun _ => true) k).nok st u f gul = some x := by
+      (interpM lib poke rets (fun _ => true) k RetMode.own).nok st u f gul = some x →
+      (interpH lib poke rets (fun _ => true) k RetMode.own).nok st u f gul = some x := by
     intro k st u f gul x h
     cases k with
     | zero => exact h
@@ -499,7 +505,7 @@ theorem framePass_of_code (lib : Lib) (hP : PokeKeeps poke K) {R : σ → Prop} 
     fun st u f gul toon st'' hr ⟨k, ton, st', h1, h2⟩ => ?_⟩
   refine ⟨k, ton, st', hnok k _ _ _ _ _ h1, ?_⟩
   obtain ⟨hK', -, htr⟩ := (interp_cnt lib hL k).nok _ _ _ _ _ _ (hR st hr)
-    ((interpM_le lib poke (fun _ => true) k).nok _ _ _ _ _ h1)
+    ((interpM_le lib poke rets (fun _ => true) k RetMode.own).nok _ _ _ _ _ h1)
   cases ton with
   | zero p => exact h2
   | one p => exact h2

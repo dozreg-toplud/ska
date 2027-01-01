@@ -7,8 +7,8 @@ import proofs.Sound.Analysis.Bake
 /-!
 # The registrations: `regs`, and the gates that `+register-fast` calls
 
-`regs` (Hoon 764) as a type, and the models of the library gates and small arms that `+register-fast` (Hoon 1162)
-and `+register-template` (Hoon 1255) call.  The two arms themselves are in `RegFastTyped.lean`.
+`regs` (Hoon 764) as a type, and the models of the library gates and small arms that `+register-fast` (Hoon 1165)
+and `+register-template` (Hoon 1258) call.  The two arms themselves are in `RegFastTyped.lean`.
 
 * The sets and the jugs of the nouns are the models of `proofs/Link/Hoon`: `putInF mugF` is `+put:in`,
   `hasInF mugF` `+has:in`, `juGetF mugF`, `juHasF mugF`, `juPutF mugF` are `+get:ju`, `+has:ju`, `+put:ju`
@@ -17,7 +17,7 @@ and `+register-template` (Hoon 1255) call.  The two arms themselves are in `RegF
 * `setUniN`: `+uni:in`; `setUniF` is its loop with fuel (the relation `UniR` of `proofs/Link/Hoon/UniIn.lean` is the same
   loop, one constructor per branch; `RegFastUni.lean` joins the two).
 * `met3`, `cat3`, `scotUd`, `saneTas`: `(met 3 a)`, `(cat 3 a b)`, `(scot %ud a)`, `((sane %tas) a)`.
-* `safeN`: `+safe` (Hoon 1043) as "is not `~`"; `fastParent`: `+fast-parent` (Hoon 1114).
+* `safeN`: `+safe` (Hoon 1046) as "is not `~`"; `fastParent`: `+fast-parent` (Hoon 1117).
 * `Pax`, `Tem`, `Regs`: a path of a registration, a template, `regs`.  Every value of `Regs` is a value the Hoon
   can hold (the jugs are treaps, the templates are tidy socks, the paths are lists of atoms that are not empty), so
   nothing is asked of the registrations as an invariant of the state.
@@ -30,7 +30,7 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 
 /-! ## Sets and jugs on nouns -/
 
-/-- The loop of `+uni:in` (hoon.hoon 1396), with fuel. -/
+/-- The loop of `+uni:in` (hoon.hoon 1399), with fuel. -/
 def setUniF : Nat → Noun → Noun → Option Noun
   | 0, _, _ => none
   | _ + 1, a, Noun.atom 0 => some a
@@ -59,7 +59,7 @@ def uniFuel : Nat → Nat
 def setUniN (a b : Noun) : Option Noun :=
   if a = b then some a else setUniF (uniFuel (uniSz a + uniSz b)) a b
 
-/-- `+has:by` (hoon.hoon 1550). -/
+/-- `+has:by` (hoon.hoon 1729). -/
 def hasByN (a b : Noun) : Option Bool := (getF mugF b a).map fun u => decide (u ≠ A 0)
 
 /-! ## Atoms as text -/
@@ -89,14 +89,14 @@ termination_by l => l.length
 /-- `(scot %ud a)`: the decimal digits, a dot between the groups of three. -/
 def scotUd (n : Nat) : Nat := cordOf (udDots ((Nat.toDigits 10 n).reverse.map Char.toNat)).reverse
 
-/-- `((sane %tas) a)` (hoon.hoon 4267). -/
+/-- `((sane %tas) a)` (hoon.hoon 4871). -/
 def saneTas (b : Nat) : Bool :=
   match bytes3 b with
   | [] => true
   | c :: t => decide (97 ≤ c ∧ c ≤ 122) &&
       t.all fun c => decide (97 ≤ c ∧ c ≤ 122) || c == 45 || decide (48 ≤ c ∧ c ≤ 57)
 
-/-- The `label` of `+register-fast` (Hoon 1178 to 1180); `none` where the name of the clue is neither an atom nor
+/-- The `label` of `+register-fast` (Hoon 1181 to 1183); `none` where the name of the clue is neither an atom nor
 a pair of atoms. -/
 def labelOf : Noun → Option Nat
   | Noun.atom a => some a
@@ -105,7 +105,7 @@ def labelOf : Noun → Option Nat
 
 /-! ## `+safe`, `+fast-parent` -/
 
-/-- `+safe` (Hoon 1043) does not give `~`. -/
+/-- `+safe` (Hoon 1046) does not give `~`. -/
 def safeN : Noun → Bool
   | Noun.cell (Noun.atom 1) _ => true
   | Noun.cell (Noun.atom 11) (Noun.cell (Noun.atom a) p@(Noun.cell _ _)) => stopTag a && safeN p
@@ -114,7 +114,7 @@ def safeN : Noun → Bool
   | Noun.cell p@(Noun.cell _ _) q@(Noun.cell _ _) => safeN p && safeN q
   | _ => false
 
-/-- `+fast-parent` (Hoon 1114): `none` a failure, `some none` a root, `some (some axis)` a child. -/
+/-- `+fast-parent` (Hoon 1117): `none` a failure, `some none` a root, `some (some axis)` a child. -/
 def fastParent : Noun → Option (Option Nat)
   | Noun.cell (Noun.atom 1) (Noun.atom 0) => some none
   | Noun.cell (Noun.atom 0) (Noun.atom p) => some (some p)
@@ -130,7 +130,7 @@ def flopN : Noun → Noun → Noun
 
 /-! ## The registrations -/
 
-/-- **A path of a registration**, `(lest knot)`: `~[label]` of a root, `[label i.past]` of a child (Hoon 1197,
+/-- **A path of a registration**, `(lest knot)`: `~[label]` of a root, `[label i.past]` of a child (Hoon 1200,
 1230), `pax=(lest knot)` of a `%fast` ovum.  It is never empty. -/
 structure Pax where
   head : Nat
@@ -165,7 +165,7 @@ theorem Pax.toNoun_inj_iff {a b : Pax} : a.toNoun = b.toNoun ↔ a = b := by
 instance : TKey Pax := ⟨Pax.toNoun, fun _ _ h => Pax.toNoun_inj_iff.1 h⟩
 
 /-- **A template of a registration**: a tidy sock that is not `%void`, what the normalization of
-`+register-template` (Hoon 1259 to 1273) gives after `?>  ?=(^ tem)`. -/
+`+register-template` (Hoon 1262 to 1276) gives after `?>  ?=(^ tem)`. -/
 abbrev Tem : Type := {k : Sock // Tidy k ∧ k ≠ Sock.void}
 
 def Tem.toNoun (t : Tem) : Noun := t.1.toNoun

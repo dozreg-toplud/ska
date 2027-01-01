@@ -8,7 +8,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 that neither the cape nor the collapsed shape answers, made sure by `+look-ord`.  This file reduces it to three
 clauses on the shape `P` of the registers and the shape `n` of the need (`cover_of`):
 
-* `LeO n P`: the need is under the shape;
+* `LeH n P`: the need is met from the shape, a cell of the shape that can be consed counting as its noun whole
+  (`+whole-pre` conses it; master's order `LeO n P` is the case with no cons);
 * `InO P a` for every look `a` that the cape does not know: the shape answers the look, with cells down to the
   axis or with a whole noun on the way;
 * `¬ LaxOn P n a` for every such look: the look does not go through a `%lax` of the need at a place down to which
@@ -544,11 +545,131 @@ theorem laxOn_laxOpen (ned tgt : Need) (lok : List Nat) : ∀ b ∈ lok,
     ¬ LaxOn (needToOrd ned) (needToOrd (laxOpen ned tgt lok).1) b :=
   fun b hb => laxOn_laxOpenFold ned lok (tgt, []) (fun _ => False) (fun _ h => h.elim) b (Or.inr hb)
 
-/-- **(COVER) from two clauses on shapes**: the need is under the shape; the shape answers every look that the cape
-does not know.  That no look that `+coerce-lazy` keeps goes through a `%lax` of the need at a place down to which the
-shape is cells is `laxOn_laxOpen`. -/
+/-! ## The shape with conses
+
+`+whole-pre` conses a cell of the shape that the target wants whole, so (COVER) is in the order `LeH`: it is
+master's order under `UpO` of the shape (`leH_iff_up`, `CoWhole.lean`), the shape with a `%both` for every cell
+that can be consed.  The three clauses of the shape carry over to `UpO` of it. -/
+
+/-- A look that the shape answers is answered by the shape with conses. -/
+theorem inO_up : ∀ (s : NeedOrd) (a : Nat), InO s a → InO (UpO s) a
+  | NeedOrd.pair p q, a, h => by
+    by_cases hf : (FullO p && FullO q) = true
+    · rw [upO_pair_full hf]; simp [InO]
+    · rw [upO_pair_not hf]
+      simp only [InO] at h ⊢
+      refine h.imp id fun h2 => ?_
+      by_cases c : cap a = 2
+      · rw [ite_eq_left c] at h2 ⊢; exact inO_up p _ h2
+      · rw [ite_eq_right c] at h2 ⊢; exact inO_up q _ h2
+  | NeedOrd.none, a, h => by simpa only [UpO] using h
+  | NeedOrd.this, a, h => by simpa only [UpO] using h
+  | NeedOrd.both _ _, a, h => by simpa only [UpO] using h
+  | NeedOrd.lax p q, a, h => by simp only [UpO, InO] at h ⊢; exact h
+
+/-- The shape after conses answers the looks that the shape answered. -/
+theorem BothUp.inO {s s' : NeedOrd} (h : BothUp s s') : ∀ a : Nat, InO s a → InO s' a := by
+  induction h with
+  | refl s => exact fun _ => id
+  | both p q a b => exact fun _ _ => by simp [InO]
+  | @pair p q p' q' hp hq ihp ihq =>
+    intro a ha
+    simp only [InO] at ha ⊢
+    refine ha.imp id fun h2 => ?_
+    by_cases c : cap a = 2
+    · rw [ite_eq_left c] at h2 ⊢; exact ihp _ h2
+    · rw [ite_eq_right c] at h2 ⊢; exact ihq _ h2
+
+/-- `+axe-in-need` reads the shape with conses as it reads the shape. -/
+theorem axIn_up : ∀ (s : NeedOrd) (a : Nat), axIn (UpO s) a = axIn s a
+  | NeedOrd.pair p q, a => by
+    by_cases hf : (FullO p && FullO q) = true
+    · rw [upO_pair_full hf]; simp only [axIn]
+    · rw [upO_pair_not hf]; simp only [axIn]; rw [axIn_up p, axIn_up q]
+  | NeedOrd.none, a => by simp only [UpO]
+  | NeedOrd.this, a => by simp only [UpO]
+  | NeedOrd.both _ _, a => by simp only [UpO]
+  | NeedOrd.lax p q, a => by simp only [UpO, axIn]
+
+/-- The shape with conses is cells down to a `%lax` of the need only where the shape is. -/
+theorem laxOn_up : ∀ (P n : NeedOrd) (a : Nat), LaxOn (UpO P) n a → LaxOn P n a
+  | NeedOrd.pair pp pq, n, a, h => by
+    by_cases hf : (FullO pp && FullO pq) = true
+    · rw [upO_pair_full hf] at h
+      cases n <;> simp [LaxOn] at h
+    · rw [upO_pair_not hf] at h
+      cases n with
+      | lax x y => simpa only [LaxOn] using h
+      | pair p q =>
+        simp only [LaxOn] at h ⊢
+        refine ⟨h.1, ?_⟩
+        have h2 := h.2
+        by_cases c : cap a = 2
+        · rw [ite_eq_left c] at h2 ⊢; exact laxOn_up pp p _ h2
+        · rw [ite_eq_right c] at h2 ⊢; exact laxOn_up pq q _ h2
+      | none => simp [LaxOn] at h
+      | this => simp [LaxOn] at h
+      | both _ _ => simp [LaxOn] at h
+  | NeedOrd.none, n, a, h => by cases n <;> simp [UpO, LaxOn] at h
+  | NeedOrd.this, n, a, h => by cases n <;> simp [UpO, LaxOn] at h
+  | NeedOrd.both _ _, n, a, h => by cases n <;> simp [UpO, LaxOn] at h
+  | NeedOrd.lax _ _, n, a, h => by cases n <;> simp [UpO, LaxOn] at h
+
+/-- One look of `+lax-open` keeps the need under the shape with conses. -/
+theorem leO_laxOpenPath_up (ned tgt : Need) (axe : Nat) (lop : List Pole)
+    (hl : LeO (needToOrd tgt) (UpO (needToOrd ned))) :
+    LeO (needToOrd (laxOpenPath ned tgt axe lop).1) (UpO (needToOrd ned)) := by
+  fun_induction laxOpenPath ned tgt axe lop with
+  | case1 => exact hl
+  | case2 p q g r h t axe lop _ _ kl ih =>
+    simp only [needToOrd] at hl ⊢
+    by_cases hf : (FullO (needToOrd p) && FullO (needToOrd q)) = true
+    · rw [upO_pair_full hf]; exact leO_both _ _ _
+    · rw [upO_pair_not hf] at hl ⊢
+      simp only [LeO] at hl
+      exact leO_consNeed (ih hl.1) hl.2
+  | case3 p q g r h t axe lop _ _ kl ih =>
+    simp only [needToOrd] at hl ⊢
+    by_cases hf : (FullO (needToOrd p) && FullO (needToOrd q)) = true
+    · rw [upO_pair_full hf]; exact leO_both _ _ _
+    · rw [upO_pair_not hf] at hl ⊢
+      simp only [LeO] at hl
+      exact leO_consNeed hl.1 (ih hl.2)
+  | case4 => exact hl
+  | case5 p q tp tq axe lop _ _ kl ih =>
+    simp only [needToOrd] at hl ⊢
+    by_cases hf : (FullO (needToOrd p) && FullO (needToOrd q)) = true
+    · rw [upO_pair_full hf]; exact leO_both _ _ _
+    · rw [upO_pair_not hf] at hl ⊢
+      simp only [LeO] at hl
+      exact leO_consNeed (ih hl.1) hl.2
+  | case6 p q tp tq axe lop _ _ kl ih =>
+    simp only [needToOrd] at hl ⊢
+    by_cases hf : (FullO (needToOrd p) && FullO (needToOrd q)) = true
+    · rw [upO_pair_full hf]; exact leO_both _ _ _
+    · rw [upO_pair_not hf] at hl ⊢
+      simp only [LeO] at hl
+      exact leO_consNeed hl.1 (ih hl.2)
+  | case7 => exact hl
+
+theorem leO_laxOpenFold_up (ned : Need) : ∀ (lok : List Nat) (acc : Need × List Pole),
+    LeO (needToOrd acc.1) (UpO (needToOrd ned)) →
+    LeO (needToOrd (lok.foldl (fun acc axe => laxOpenPath ned acc.1 axe acc.2) acc).1) (UpO (needToOrd ned))
+  | [], _, h => h
+  | a :: l, acc, h => by
+    rw [List.foldl_cons]
+    exact leO_laxOpenFold_up ned l _ (leO_laxOpenPath_up ned acc.1 a acc.2 h)
+
+/-- **`+lax-open` keeps the need under the shape with conses.** -/
+theorem leO_laxOpen_up (ned tgt : Need) (lok : List Nat) (h : LeO (needToOrd tgt) (UpO (needToOrd ned))) :
+    LeO (needToOrd (laxOpen ned tgt lok).1) (UpO (needToOrd ned)) := leO_laxOpenFold_up ned lok (tgt, []) h
+
+/-- **(COVER) from two clauses on shapes**: the need is met from the shape, a cell of the shape that can be
+consed counting as its noun whole (`LeH`); the shape answers every look that the cape does not know.  That no
+look that `+coerce-lazy` keeps goes through a `%lax` of the need at a place down to which the shape is cells is
+`laxOn_laxOpen`. -/
 theorem cover_of {less : Cape} {ned : Need} {sur : Sure LS} (hn : noLax ned = true)
-    (hle : LeO (needToOrd sur.ned) (needToOrd ned))
+    (hle : LeH (needToOrd sur.ned) (needToOrd ned))
     (hin : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less = false → InO (needToOrd ned) a) :
     Cover less ned sur := by
   intro l hl t ht
@@ -556,11 +677,14 @@ theorem cover_of {less : Cape} {ned : Need} {sur : Sure LS} (hn : noLax ned = tr
   rw [coerceLok_eq] at hl
   have hm := cokFold_mem less ned _ _ _ hl
   simp only [mem_looks] at hm
-  refine leO_lookFold (needToOrd ned) (looks l) _ t (leO_laxOpen ned sur.ned _ hle) (fun a ha _ => ?_) ht
+  rw [leH_iff_up]
+  refine leO_lookFold (UpO (needToOrd ned)) (looks l) _ t
+    (leO_laxOpen_up ned sur.ned _ ((leH_iff_up _ _).1 hle)) (fun a ha _ => ?_) ht
   rcases hm a ((mem_looks _ _).1 ha) with h | ⟨h1, h2, h3, h4⟩
   · exact absurd h (HoonSet.mem_empty a)
   · rw [axeInNeedL_ord ned a hn] at h4
     have h5 : axIn (needToOrd ned) a = false := by simpa using h4
-    exact ⟨hin a h1 h2 h3, h5, laxOn_laxOpen ned sur.ned _ a ha⟩
+    exact ⟨inO_up _ _ (hin a h1 h2 h3), by rw [axIn_up]; exact h5,
+      fun c => laxOn_laxOpen ned sur.ned _ a ha (laxOn_up _ _ _ c)⟩
 
 end Formalization.SkaModel.Total

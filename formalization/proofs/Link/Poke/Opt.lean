@@ -1,15 +1,17 @@
 import proofs.Sound.Optimizer.OptAliasLti
 import proofs.Link.State.PokeCrash
+import proofs.Link.Optimizer.DoxNe
 
 /-!
 # The straight that the compile step of a poke hands to `+optimize`
 
 The link of `+optimize` (`optimizeLink`, `proofs/Link/Poke/OptNock.lean`) is stated on `Total.optimizeH` at every fuel pair and
-asks `Opt.NoLti` of the blocks of the straight ("no block ends in `%lti`").  The poke model calls
+asks `LinkOK` of the blocks of the straight ("no block ends in `%lti` or in a `%dox` of no registers").  The poke model calls
 `Total.optArm Total.passesH` on the straight that `+compiled-mono` / `+compiled-nary` returned.  This file proves
 both sides of that difference at the call site, from the invariant of the state:
 
-* `noLti_of_ok`: `Opt.NoLti` is a clause of `Total.OptOK`, the input invariant of `+optimize`.
+* `noLti_of_ok`: `Opt.NoLti` is a clause of `Total.OptOK`, the input invariant of `+optimize`;
+  `linkOK_of_ok`: so is "no `%dox` of no registers" (`Total.OptOK.noDoxNil`).
 * `stepOptOK`: **the straight that `+compiled-mono` / `+compiled-nary` returns in the compile step of a poke has
   `OptOK`**, from the state invariant `InvXN` (the clause `nary` is read only at mono `|`), under the soft return,
   (OPT-INV) and `MemberOpt`.  It is the middle of `Total.stepAnswersN` (`proofs/Total/DireRet.lean`) said of the
@@ -38,8 +40,11 @@ open Formalization.Tarjan Formalization.Hoon
 
 /-- **No block of a straight with the input invariant of `+optimize` ends in `%lti`.** -/
 theorem noLti_of_ok {s : Straight TM} (h : OptOK s) : SkaModel.Opt.NoLti s.blocks := by
-  obtain ⟨_, _, _, hJ, _⟩ := h
+  obtain ⟨⟨_, _, _, hJ, _⟩, -⟩ := h
   exact fun o b hb => hJ.2.2.1 o b hb
+
+/-- **The blocks of a straight with the input invariant of `+optimize` are as the links of the optimizer's arms ask.** -/
+theorem linkOK_of_ok {s : Straight TM} (h : OptOK s) : LinkOK s.blocks := ⟨noLti_of_ok h, h.noDoxNil⟩
 
 section
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
@@ -92,12 +97,10 @@ theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
         unfold realOf
         rw [he0]
         rfl
-      unfold unaryArmX at hu
-      obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
+      obtain ⟨-, w, -, -, hw, -, rfl⟩ := unaryArmX_some.mp hu
       have hok : OptOK w.1 :=
         ho st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
-      rw [← e]
+          hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok hJ.rets w hw
       exact hok
   | false =>
     simp only [Bool.false_eq_true, ite_false] at hp0
@@ -125,7 +128,7 @@ theorem stepOptOK {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Li
         rfl
       exact naryQ_sccArm (memberQ_opt hN) hsoft
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
-        hcls hJ.inl hJ.nary hJ.cok hI.nary hu b s0 (k2 b s0 hs0)
+        hcls hJ.inl hJ.nary hJ.cok hJ.rets hI.nary hu b s0 (k2 b s0 hs0)
 
 end
 

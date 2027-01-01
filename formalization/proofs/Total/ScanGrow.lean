@@ -9,7 +9,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 **`scanArmX_grow`**: `GrowS` (`NeedKeeps.lean`) from the state before the scan arm of a `%full` poke to the state
 behind it: a bell with code keeps its entry of the code table (`scanArmX_keeps`; the flags are in the entry) and
 its ring: `+ska-cole-update` writes at the bells of `newSeeks` only (`coleUpdate_frame`), bells of `new-code`, which
-holds no bell of the old table (`get_newCodeOf`).
+holds no bell of the old table (`get_newCodeOf`).  And its entry of `held.long-ska`: the roll `=.  held.lon` of
+`+ska-poke` (`Held.heldAdd`) puts at the bells of `new-code` only (`heldAdd_frame`).
 -/
 
 namespace Formalization.SkaModel.Total
@@ -42,7 +43,30 @@ theorem coleUpdate_frame (core arms : Noun) (hot : Noun → Nat → Bool) (b : B
       show Treap.get (Treap.put c p.1 rg) b = Treap.get c b
       rw [Treap.get_put, ite_eq_right (fun e => hl p List.mem_cons_self e.symm)]
 
-/-- **The scan arm of a `%full` poke gives `GrowS`**: a bell with code keeps its entry and its ring. -/
+/-- A fold of steps that keep the entry of `b` at an element with another key keeps the entry of `b`. -/
+theorem foldl_get_frame {ν ω : Type} (f : M Bell ν → Bell × ω → M Bell ν) (b : Bell)
+    (hf : ∀ acc e, e.1 ≠ b → Treap.get (f acc e) b = Treap.get acc b) :
+    ∀ (l : List (Bell × ω)) (acc : M Bell ν), (∀ p ∈ l, p.1 ≠ b) → Treap.get (l.foldl f acc) b = Treap.get acc b
+  | [], _, _ => rfl
+  | p :: l, acc, hl => by
+    rw [List.foldl_cons, foldl_get_frame f b hf l _ (fun q hq => hl q (List.mem_cons_of_mem _ hq)),
+      hf acc p (hl p List.mem_cons_self)]
+
+/-- **The write of `held.lon` keeps the entry of a bell that `new-code` does not have.** -/
+theorem heldAdd_frame (helds : M Bell (Cape × Cape)) (nc : M Bell (VarEntry M)) (held : M Bell (Cape × Cape))
+    (b : Bell) (hb : Treap.get nc b = none) :
+    Treap.get (Held.heldAdd helds nc held) b = Treap.get held b := by
+  unfold Held.heldAdd
+  refine foldl_get_frame _ b (fun acc e he => ?_) _ _ (fun p hp e => ?_)
+  · split
+    · rw [Treap.get_put, ite_eq_right (fun e' => he e'.symm)]
+    · rfl
+  · have hg := (Treap.mem_rap nc p.1 p.2).mp hp
+    rw [e, hb] at hg
+    cases hg
+
+/-- **The scan arm of a `%full` poke gives `GrowS`**: a bell with code keeps its entry, its ring and its entry of
+`held.long-ska`. -/
 theorem scanArmX_grow {lib : Lib} {env : Env Regs}
     {jet : H → JX M Regs → (Bell → Option Datum) → Regs → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M Regs → Nat} {bf : BEnv M → Nat} {X : RegsX Regs}
@@ -54,7 +78,7 @@ theorem scanArmX_grow {lib : Lib} {env : Env Regs}
     intro b e he
     rw [get_newCodeOf]
     simp [Treap.has, he]
-  refine ⟨hold, fun b e he => ?_⟩
+  refine ⟨hold, fun b e he => ?_, fun b e he => ?_⟩
   · rw [e2]
     show Treap.get cole b = Treap.get j.cole b
     refine coleUpdate_frame _ _ _ b _ _ _ ?_ h4
@@ -65,5 +89,14 @@ theorem scanArmX_grow {lib : Lib} {env : Env Regs}
     have e'' : q.1 = b := e'
     rw [e'', hnew b e he] at hg
     cases hg
+  · have hh := scanX_held (scanArmX_some h)
+    unfold Held.pokeHeld at hh
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hh
+    obtain ⟨r0, -, bg, -, helds, -, eh⟩ := hh
+    have hn : Treap.get (newCodeOf L.code bg.1) b = none := by
+      rw [get_newCodeOf]
+      simp [Treap.has, he]
+    unfold Treap.gut
+    rw [← eh, heldAdd_frame helds (Bake.newCode L.code bg.1) j.held b hn]
 
 end Formalization.SkaModel.Total

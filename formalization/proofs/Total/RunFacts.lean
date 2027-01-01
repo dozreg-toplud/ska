@@ -7,7 +7,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 * `compileScc_keepS`: a compile of an SCC keeps every straight of the cache, with its sure need;
 * `MadeAt`: the compile of an SCC inside a run: the cache it ran on (`ci`) does not hold the SCC, holds the start
-  cache, is held by the end cache, has (ORDER) of the SCC; the end cache has at the members what the compile made;
+  cache, is held by the end cache, has (ORDER) of the SCC and the `rets.cache` of the start cache; the end cache
+  has at the members what the compile made;
 * `compileAll_facts`: a run keeps every straight of the start cache with its sure need, keeps `SureDom`, and a
   straight of the end cache at a bell where the start cache has none was made by the compile of an SCC of the list
   that holds the bell (`MadeAt`).
@@ -57,6 +58,8 @@ structure MadeAt (T : Drv.Tab) (fuel : Nat) (c c' : Drv.Cache) (so : List Bell �
   pre : ∀ a s, Drv.get c.nary a = some s → Drv.get ci.nary a = some s ∧ Drv.get ci.sure a = Drv.get c.sure a
   post : ∀ a s, Drv.get ci.nary a = some s → Drv.get c'.nary a = some s ∧ Drv.get c'.sure a = Drv.get ci.sure a
   mem : ∀ y ∈ so.1, Drv.get c'.nary y = Drv.get r.1 y ∧ Drv.get c'.sure y = Drv.get r.2.1.sure y
+  /-- The driver does not write `rets.cache`: the compile ran on that of the start cache. -/
+  rets : ci.rets = c.rets
 
 /-- **What a run keeps, and how an entry was made.** -/
 theorem compileAll_facts {T : Drv.Tab} (ht : TabOK T) {fuel : Nat} :
@@ -105,7 +108,8 @@ theorem compileAll_facts {T : Drv.Tab} (ht : TabOK T) {fuel : Nat} :
             obtain ⟨g1, g2⟩ := hk1 a s hg
             obtain ⟨g3, g4⟩ := hm.pre a s g1
             exact ⟨g3, g4.trans g2⟩
-          post := hm.post, mem := hm.mem }
+          post := hm.post, mem := hm.mem
+          rets := hm.rets.trans (Drv.compileScc_rets h1) }
     | some sx =>
       have hnot : (scc.all fun b => (Drv.get c.nary b).isSome) = false := by
         cases hall : (scc.all fun b => (Drv.get c.nary b).isSome) with
@@ -133,6 +137,7 @@ theorem compileAll_facts {T : Drv.Tab} (ht : TabOK T) {fuel : Nat} :
             obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (f3 y hy)
             have hy1 : Drv.get c1.nary y = some w := by rw [f1, get_append, hw]; rfl
             obtain ⟨g3, g4⟩ := ihK y w hy1
-            exact ⟨by rw [g3]; exact hw.symm, g4⟩ }
+            exact ⟨by rw [g3]; exact hw.symm, g4⟩
+          rets := rfl }
 
 end Formalization.SkaModel.Total

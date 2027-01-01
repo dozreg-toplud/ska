@@ -102,7 +102,8 @@ theorem TakenR.one_nil {cal : List Nat} {sur : NeedOrd} {k : Sock} {t : Taken}
 
 /-- `runSoft_prep` with the entries compared at blocks only. -/
 theorem runSoft_prepB {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ} {scry : Noun}
-    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole) {rq rq' : List Req}
+    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole)
+    (hKp : ∀ x, C x → (HoonMap.get bl x).isSome = true → endsPlain (K x) = true) {rq rq' : List Req}
     (hbl : ∀ o, C o → HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
     (hreg : ∀ o b, C o → HoonMap.get bl o = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
     (hE : ∀ o, C o → (HoonMap.get bl o).isSome = true → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
@@ -125,7 +126,7 @@ theorem runSoft_prepB {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat �
     · rw [e1, e2]; trivial
     · rw [e1, e2]
       refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_)
-        (blockRestX_pre hP C O scry K j.there (hXC _ hC.1) b hrb.body hrb.fin _ _ st tr a a'
+        (blockRestX_pre hP C O scry K j.there (hKp _ hC.1 (by rw [hb]; rfl)) (hXC _ hC.1) b hrb.body hrb.fin _ _ st tr a a'
           (hE _ hC.1 (by rw [hb]; rfl) st tr a a' hA' (hP _ _ hR.2 hV')))
       rcases hj' with hj' | ⟨hj', ha⟩
       · exact ⟨hcl j' hj', fun r hr => hrb.fin r (jmpRegs_finRegs hj' r hr)⟩
@@ -134,7 +135,8 @@ theorem runSoft_prepB {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat �
 /-- `runSoft_tail_prep` with the entries compared at blocks only. -/
 theorem runSoft_tail_prepB {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ}
     {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ}
-    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (bt : Blob)
+    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat)
+    (hKp : ∀ x, C x ∨ x = t → (HoonMap.get bl x).isSome = true → endsPlain (K x) = true) (bt : Blob)
     (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
     (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
     (hXt : X.Inert t ∧ X'.Inert t)
@@ -151,9 +153,9 @@ theorem runSoft_tail_prepB {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : 
     (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_
   · rw [stepX_inert (j := ⟨[], t⟩) hXt.1, stepX_inert (j := ⟨[], t⟩) hXt.2, blockStep_nopar O scry _ hpar,
       blockStep_nopar O scry ⟨bt.par, K t ++ bt.body, bt.fin⟩ hpar]
-    exact blockRest_pre hP O scry bt (K t) hrt.body hrt.fin _ _ st tr m a1' hE2
+    exact blockRest_pre hP O scry bt (K t) (Or.inl (hKp t (Or.inr rfl) (by rw [hbt]; rfl))) hrt.body hrt.fin _ _ st tr m a1' hE2
   · intro st1 a a' tr1 j1 hR hJ
-    exact runSoft_prepB hP C K hbl hreg hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
+    exact runSoft_prepB hP C K (fun x hx => hKp x (Or.inl hx)) hbl hreg hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
       (fun r hr => hrt.fin r (jmpRegs_finRegs hJ r hr)) hR.1 hR.2
 
 /-- **The run of a state with ops in front of its blocks and other records of its soft calls**, against the run
@@ -162,6 +164,7 @@ block the entry of the one side is the entry of the other (`EntryRel`), no soft 
 of the block of a bond, and at the block of a bond the hooks of the two states respect the stores. -/
 theorem RunS_prepX {s s' : GenSf TM} (hok : StOK s)
     {P : Regs → Prop} (hP : Stable s.g.re P) (K : Nat → List Pole)
+    (hKp : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true → endsPlain (K x) = true)
     (hunp : ∀ x, HoonMap.get (unpM s'.g) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
     (o : Nat) (hb : ∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) (hso : HoonMap.get s.soft o = none)
@@ -182,7 +185,7 @@ theorem RunS_prepX {s s' : GenSf TM} (hok : StOK s)
   rw [RunS_eq, RunS_eq]
   congr 1
   symm
-  refine runSoft_tail_prepB hP (fun x => x < s.g.bo ∧ rank x < rank o) K o bt hbt hpar
+  refine runSoft_tail_prepB hP (fun x => x < s.g.bo ∧ rank x < rank o) K o (fun x _ => hKp x) bt hbt hpar
     (by rw [hunp o, hbt]; rfl) (unpM_regs hok hbt)
     ⟨softX_inert hso, softX_inert (hX o hso)⟩
     (fun j hj => htl.2 j.there (by rw [finTargets_getJmps]; exact List.mem_map_of_mem hj))
@@ -222,7 +225,7 @@ theorem softX_resp_rec {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
     Hook.Resp N P J (softX O scry s rq) (softX O scry s' rq') o := by
   refine softX_resp_cut hP O scry he he' rfl rfl rfl rfl rfl rfl ?_
     (fun r hr => Nat.lt_of_lt_of_le ((hok.soft.regs o e he).1 r hr) hN)
-    (fun hk => Nat.lt_of_lt_of_le ((hok.soft.regs o e he).2 hk) hN) ?_ J hJ
+    (fun hk r hr => Nat.lt_of_lt_of_le ((hok.soft.pros o e he hk).1 r hr) hN) ?_ J hJ
   · intro a a' hA hPa
     rw [takenAt_eq, takenAt_eq]
     show TakenR _ _ _ _ (((R ++ e.req).reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind fun x =>

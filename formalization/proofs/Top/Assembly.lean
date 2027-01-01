@@ -138,14 +138,15 @@ theorem poke_iff (cr ovo prod core' : Noun) :
 /-! ## The hypotheses
 
 Each is a `Prop` about the pill's Nock or about the models, named by what it
-says.  `lib`, `pk` and `InvC` are parameters:
+says.  `lib`, `pk`, `rets`, `tab` and `InvC` are parameters:
 the Lean model of the arms of `hoon.hoon` that the models take as given, the
-model of the compiler's `+poke` on states that are nouns, and the compiler's
-invariant. -/
+model of the compiler's `+poke` on states that are nouns, the reader of `rets.cache` of such a state (the shapes
+by which `+eval-blob` takes a product apart), the table of shapes that code is compiled against, and the
+compiler's invariant. -/
 
 section
 variable (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-  (InvC : Noun → Prop)
+  (rets tab : Noun → RetsOf) (InvC : Noun → Prop)
 
 /-- The pill decodes to the noun `root` of `proofs/generated/Pill`.  Proved
 (`cueRoot`), by `proofs/Nock/CueRel.lean` and the generated `proofs/generated/Pill/Cue/`. -/
@@ -167,6 +168,9 @@ bell `a` is good at `cr`"): (G1) a `%dire` poke of the model returns at a good b
 the bells of the call ops, call ends and `%hmp` ops of a straight that a poke returns are
 good, (G3) good bells stay good.
 
+The last part (`RetsIn`, `proofs/Link/Interpreter/EvalCall.lean`) is about the noun of the state only: at a core
+with `K`, `rets.cache` is the noun of a map whose entries are what the reader `rets` gives.
+
 `K` and `P` are bound by an existential in a HYPOTHESIS, so a weak choice does not make
 the assembly vacuous, it makes the hypothesis unprovable or useless: `K := fun _ => False`
 is excluded by `K cor`.  `K := (· = cor)` is excluded by `DireLaws.keep` and `DireLaws.fast`:
@@ -185,7 +189,8 @@ by (G1) and the Nock returns the same.  Proved in `proofs/Top/Full.lean` (`full_
 `%fast` branch of `+poke`). -/
 def PokeModel : Prop :=
   ∃ (K : Noun → Prop) (P : Noun → Bell → Prop),
-    K cor ∧ DireLaws pk K P ∧ ∀ cr, CorIn cr → K cr → PokeAt pk cr
+    K cor ∧ DireLaws pk K P ∧ (∀ cr, CorIn cr → K cr → PokeAt pk cr) ∧
+      ∀ cr, CorIn cr → K cr → RetsIn rets cr
 
 /-- The mold `ovum` of the pill (arm `685` of `vcore`, which `+validate-ovum`
 slams on `%full`, `%jets` and `%fast`) returns on a `%full` only when its tail
@@ -218,7 +223,7 @@ theorem pokeValid (hm : OvumMold) : PokeValid := by
 
 /-- The model of the compiler meets the contract from every state where
 `InvC` holds. -/
-def Contract : Prop := Sound lib pk InvC
+def Contract : Prop := Sound lib pk rets tab InvC
 
 /-- The model of the compiler answers `%full` on every subject and every
 formula that is a cell, from every state where `InvC` holds. -/
@@ -297,7 +302,7 @@ theorem outer_ovum {ov : Ovum} (h : Ska.Outer ov.toNoun) :
 /-! ## What the pill's core can become -/
 
 section
-variable {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
+variable {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)} {rets : Noun → RetsOf}
 
 theorem pokeIs_all {K : Noun → Prop} (hat : ∀ cr, CorIn cr → K cr → PokeAt pk cr) :
     ∀ cr, CorIn cr → K cr → PokeIs pk cr :=
@@ -312,10 +317,10 @@ that its own `+eval-top` returned, whose `%meaf` frames name good bells
 (`evalTop_tr`). -/
 theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) {K : Noun → Prop}
     {P : Noun → Bell → Prop} (hK0 : K cor) (hG : DireLaws pk K P)
-    (hat : ∀ cr, CorIn cr → K cr → PokeAt pk cr)
+    (hat : ∀ cr, CorIn cr → K cr → PokeAt pk cr) (hR : ∀ cr, CorIn cr → K cr → RetsIn rets cr)
     (hpv : OvumMold) (hfmt : LibFormat lib)
     (hmf : MookFormat lib) {core₀ c : Noun} (h0 : Ska.FromPill core₀) (h : Ska.Reach core₀ c) :
-    ∃ cr, c = C ob (icore cr) ∧ CorIn cr ∧ ReachI lib pk cor cr ∧ K cr := by
+    ∃ cr, c = C ob (icore cr) ∧ CorIn cr ∧ ReachI lib pk rets cor cr ∧ K cr := by
   have hpk := pokeIs_all hat
   have hbad : ∀ cr, CorIn cr → PokeDireBad cr := fun _ hc => pokeDireBad hc
   obtain ⟨hleaf, hhand, hrest, hst, hm⟩ := hfmt
@@ -339,19 +344,19 @@ theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) {K : Noun → Prop}
     · exact ReachI.fast hr (p := r.1) e1
   | @top c s f gul ton core' _ ht ih =>
     obtain ⟨cr, rfl, hc, hr, hK⟩ := ih
-    obtain ⟨t, cr', -, rfl, he⟩ := (top_iff lib hslam pk hpk hG ob cr hc hK s f gul ton core').1 ht
-    exact ⟨cr', rfl, (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' he).2,
+    obtain ⟨t, cr', -, rfl, he⟩ := (top_iff lib hslam pk hpk hG hR ob cr hc hK s f gul ton core').1 ht
+    exact ⟨cr', rfl, (eval_top_of_model lib hslam pk hpk hG.keep hR cr hc hK s f gul t cr' he).2,
       ReachI.top hr (evalTopH_evalTop he), (evalTop_tr lib hG hK (evalTopH_evalTop he)).1⟩
   | @run c s f gul toon core' _ hrun ih =>
     obtain ⟨ton, c1, ht, hm'⟩ := hrun
     obtain ⟨cr, rfl, hc, hr, hK⟩ := ih
-    obtain ⟨t1, cr1, rfl, rfl, he1⟩ := (top_iff lib hslam pk hpk hG ob cr hc hK s f gul ton c1).1 ht
-    have hc1 := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t1 cr1 he1).2
+    obtain ⟨t1, cr1, rfl, rfl, he1⟩ := (top_iff lib hslam pk hpk hG hR ob cr hc hK s f gul ton c1).1 ht
+    have hc1 := (eval_top_of_model lib hslam pk hpk hG.keep hR cr hc hK s f gul t1 cr1 he1).2
     have hr1 := ReachI.top hr (evalTopH_evalTop he1)
     obtain ⟨hK1, -, htr⟩ := evalTop_tr lib hG hK (evalTopH_evalTop he1)
     obtain ⟨tn, cr', k, -, rfl, he⟩ :=
-      (mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad ob cr1 hc1 hK1 t1 htr toon core').1 hm'
-    exact ⟨cr', rfl, (eval_mook_le lib hslam pk hpk hG hrb hst hm hlist hmsg cr1 hc1 hK1 k t1 _ he).2,
+      (mook_iff lib hslam pk hpk hG hR hrb hst hm hlist hmsg hbad ob cr1 hc1 hK1 t1 htr toon core').1 hm'
+    exact ⟨cr', rfl, (eval_mook_le lib hslam pk hpk hG hR hrb hst hm hlist hmsg cr1 hc1 hK1 k t1 _ he).2,
       ReachI.mook hr1 (evalMookH_evalMook he), evalMook_keeps lib hG.keep hK1 (evalMookH_evalMook he)⟩
 
 end
@@ -360,7 +365,7 @@ end
 
 section
 variable {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
-  {InvC : Noun → Prop}
+  {rets tab : Noun → RetsOf} {InvC : Noun → Prop}
 
 /-- Every hypothesis of the assembly, in one place.
 
@@ -372,10 +377,10 @@ the code of the compiler, at the states the pill's core reaches (`SkaModel.Check
 `runIH_runI`, proved); from the meaning to the pill (`NockEquivalence` forward, `MockEquivalence` forward)
 they must not fire, which is `checks`. -/
 structure Premises (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (InvC : Noun → Prop) : Prop where
-  checks : ChecksPass lib pk evalSane (ReachI lib pk cor)
-  pokeModel : PokeModel pk
-  contract : Contract lib pk InvC
+    (rets tab : Noun → RetsOf) (InvC : Noun → Prop) : Prop where
+  checks : ChecksPass lib pk rets evalSane (ReachI lib pk rets cor)
+  pokeModel : PokeModel pk rets
+  contract : Contract lib pk rets tab InvC
   halting : Halting pk InvC
   invStart : InvStart InvC
   invKept : InvKept pk InvC
@@ -386,71 +391,72 @@ structure Premises (lib : Lib) (pk : Noun → Ovum → Option (SkaModel.Prod (Tr
 /-- `NockEquivalence`: from Nock to the interpreter, `top_of_nock` for every scry
 gate; back, `nock_of_top` with the scry gate `~`, from the invariant at the
 reached state. -/
-theorem nockEquivalence_of (g : Premises lib pk InvC) : Ska.NockEquivalence := by
+theorem nockEquivalence_of (g : Premises lib pk rets tab InvC) : Ska.NockEquivalence := by
   refine Ska.nockEquivalence_iff_eval.2 ?_
   intro core₀ c s f p gul h0 hr
-  obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
+  obtain ⟨K, P, hK0, hG, hat, hR⟩ := g.pokeModel
   have hpk := pokeIs_all hat
-  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat ovumMold
+  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat hR ovumMold
     g.libFormat g.mookFormat h0 hr
   constructor
   · intro hA
     obtain ⟨st', he⟩ :=
       top_of_nock_reach lib g.contract g.halting g.invKept (gul := gul) g.invStart hr' hA
-    exact ⟨_, (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f gul _ _).2
+    exact ⟨_, (top_iff lib g.libSlam pk hpk hG hR ob cr hc hK s f gul _ _).2
       ⟨_, st', rfl, rfl, g.checks.top _ _ _ _ _ _ hr' he⟩⟩
   · rintro ⟨c', ht⟩
-    obtain ⟨t, cr', ht0, -, he⟩ := (top_iff lib g.libSlam pk hpk hG ob cr hc hK s f (A 0) _ _).1 ht
+    obtain ⟨t, cr', ht0, -, he⟩ := (top_iff lib g.libSlam pk hpk hG hR ob cr hc hK s f (A 0) _ _).1 ht
     have e : t = Tone.zero p := tone_toNoun_inj (b := Tone.zero p) ht0.symm
     subst e
     exact nock_of_top_reach lib g.contract g.invKept g.invStart hr' (evalTopH_evalTop he)
 
 /-- `MockEquivalence` from `+mock` to the interpreter. -/
-theorem run_of_mock_pill (g : Premises lib pk InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
+theorem run_of_mock_pill (g : Premises lib pk rets tab InvC) {core₀ c s f gul toon : Noun} (h0 : Ska.FromPill core₀)
     (hr : Ska.Reach core₀ c) (hm : Ska.Mock core₀ s f gul toon) :
     ∃ c', Ska.Run c s f gul toon c' := by
-  obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
+  obtain ⟨K, P, hK0, hG, hat, hR⟩ := g.pokeModel
   have hpk := pokeIs_all hat
   obtain ⟨hleaf, hhand, hrest, hst, hmsg⟩ := g.libFormat
   have hlist := listMoldIs
   have hmm : EvalMookMsgIs lib := g.mookFormat
   have hrb := rendBaseIs_layer4 lib hleaf hhand hrest
   have e0 := fromPill_eq cueRoot h0
-  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat ovumMold
+  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat hR ovumMold
     g.libFormat g.mookFormat h0 hr
   subst e0
   obtain ⟨t, rfl, ht⟩ := (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4
     s f gul toon).1 hm
   obtain ⟨st'', hrun⟩ := run_of_mock_reach lib g.contract g.halting g.invKept g.invStart hr' ht
-  exact ⟨_, (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).2
-    ⟨t, st'', rfl, rfl, g.checks.run _ _ _ _ _ _ hr' hrun⟩⟩
+  exact ⟨_, (run_iff lib g.libSlam pk hpk hG hR hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK
+    s f gul _ _).2 ⟨t, st'', rfl, rfl, g.checks.run _ _ _ _ _ _ hr' hrun⟩⟩
 
 /-- `MockEquivalence` from the interpreter to `+mock`. -/
-theorem mock_of_run_pill (g : Premises lib pk InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
+theorem mock_of_run_pill (g : Premises lib pk rets tab InvC) {core₀ c s f gul toon c' : Noun} (h0 : Ska.FromPill core₀)
     (hr : Ska.Reach core₀ c) (hrun : Ska.Run c s f gul toon c') :
     Ska.Mock core₀ s f gul toon := by
-  obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
+  obtain ⟨K, P, hK0, hG, hat, hR⟩ := g.pokeModel
   have hpk := pokeIs_all hat
   obtain ⟨hleaf, hhand, hrest, hst, hmsg⟩ := g.libFormat
   have hlist := listMoldIs
   have hmm : EvalMookMsgIs lib := g.mookFormat
   have hrb := rendBaseIs_layer4 lib hleaf hhand hrest
   have e0 := fromPill_eq cueRoot h0
-  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat ovumMold
+  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat hR ovumMold
     g.libFormat g.mookFormat h0 hr
   subst e0
   obtain ⟨tn, cr'', rfl, rfl, hR⟩ :=
-    (run_iff lib g.libSlam pk hpk hG hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK s f gul _ _).1 hrun
+    (run_iff lib g.libSlam pk hpk hG hR hrb hst hmsg hlist hmm (fun _ hc => pokeDireBad hc) ob cr hc hK
+      s f gul _ _).1 hrun
   have hM := mock_of_run_reach lib g.contract g.invKept g.invStart hr' (runIH_runI hR)
   exact (mock_iff lib g.libSlam hleaf hhand hrest hst hmsg core core_layer4 s f gul _).2 ⟨tn, rfl, hM⟩
 
-theorem mockEquivalence_of (g : Premises lib pk InvC) : Ska.MockEquivalence :=
+theorem mockEquivalence_of (g : Premises lib pk rets tab InvC) : Ska.MockEquivalence :=
   fun _ _ _ _ _ _ h0 hr => ⟨run_of_mock_pill g h0 hr, fun ⟨_, h⟩ => mock_of_run_pill g h0 hr h⟩
 
-theorem halts_of (g : Premises lib pk InvC) : Ska.Halts := by
+theorem halts_of (g : Premises lib pk rets tab InvC) : Ska.Halts := by
   intro core₀ c s f₁ f₂ h0 hr
-  obtain ⟨K, P, hK0, hG, hat⟩ := g.pokeModel
-  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat ovumMold
+  obtain ⟨K, P, hK0, hG, hat, hR⟩ := g.pokeModel
+  obtain ⟨cr, rfl, hc, hr', hK⟩ := reach_model cueRoot g.libSlam hK0 hG hat hR ovumMold
     g.libFormat g.mookFormat h0 hr
   have hI := reach_inv lib g.contract.toPokeSteps g.invKept g.invStart hr'
   obtain ⟨r, hr1⟩ := g.halting cr s f₁ f₂ hI
@@ -460,7 +466,7 @@ theorem halts_of (g : Premises lib pk InvC) : Ska.Halts := by
 
 /-- **The assembly.**  The five statements of `core/Statement.lean`, from the
 hypotheses of `Premises` and the leaf `CueLink` of `CueCorrect`. -/
-theorem full_of_premises (g : Premises lib pk InvC) (hq : CueLink) : Ska.Full :=
+theorem full_of_premises (g : Premises lib pk rets tab InvC) (hq : CueLink) : Ska.Full :=
   ⟨loads cueRoot, cueCorrect_of cueRoot hq, nockEquivalence_of g, mockEquivalence_of g, halts_of g⟩
 
 end

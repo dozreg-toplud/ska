@@ -135,9 +135,9 @@ theorem Quiet.emit {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (hok : StOK s)
 state behind names the register in its need, as its product, or in a recorded request. -/
 theorem Quiet.ofCalls {sa sb : GenSf TM} {ep x : Nat} (h : Quiet sa ep x) (hg : sb.g = sa.g)
     (hc : ∀ y e', HoonMap.get sb.soft y = some e' →
-      (∃ e0, HoonMap.get sa.soft y = some e0 ∧ e'.ned = e0.ned ∧ (e'.kin = 0 → e0.kin = 0 ∧ e'.pro = e0.pro) ∧
+      (∃ e0, HoonMap.get sa.soft y = some e0 ∧ e'.ned = e0.ned ∧ (e'.kin = 0 → e0.kin = 0 ∧ e'.pros = e0.pros) ∧
         ∀ q ∈ e'.req, q ∈ e0.req ∨ (unproxy sa.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1)) ∨
-      (x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
+      (x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → x ∉ e'.pros) ∧
         ∀ q ∈ e'.req, unproxy sa.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1)) : Quiet sb ep x := by
   refine ⟨fun y b hb => h.blk y b (by rw [← hg]; exact hb), fun b hb => h.epi b (by rw [← hg]; exact hb),
     by rw [hg]; exact h.nprox, fun k e hk => h.ndef k e (by rw [← hg]; exact hk), fun y e' he' => ?_⟩

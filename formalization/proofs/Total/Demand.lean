@@ -4,7 +4,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # The cache exactly the Hoon's: what is compiled is what was asked
 
-The Hoon compiles a callee outside the SCC ON DEMAND: `+callee-need` (Hoon 4661) calls `+callee-compiled` (4676 to
+The Hoon compiles a callee outside the SCC ON DEMAND: `+callee-need` (Hoon 5388) calls `+callee-compiled` (5403 to
 4684) when a compile asks the need of a bell that has no straight in `nary.cache`.  A pure call whose product is not
 used is dropped before that (4070 to 4079, and 4527 in `+run-shape`), so a callee named in the nomm of a member is not
 always compiled.  A driver that compiles every SCC of the list `planU` (the callees the nomm names) has a `nary.cache`
@@ -66,10 +66,12 @@ def wanted (edges : List (List Bell × List Bell)) (roots : List Bell) : List Be
   edges.foldr (fun e W => if e.1.any (fun m => decide (m ∈ W)) then e.1 ++ (e.2 ++ W) else W) roots
 
 /-- **The cache with what the Hoon compiled**: the entries of the bells of the cache of the start, and of the
-bells kept. -/
+bells kept.  `rets` is the driver's table as it is: the driver does not write it (`Drv.compileAll_rets`), and
+the arms of the instance do not read it back (they write `rets.cache` of the state by `retsBack`). -/
 def pruneC (c0 c : Drv.Cache) (keep : List Bell) : Drv.Cache :=
   { nary := c.nary.filter fun p => (Drv.get c0.nary p.1).isSome || decide (p.1 ∈ keep)
-    sure := c.sure.filter fun p => (Drv.get c0.sure p.1).isSome || decide (p.1 ∈ keep) }
+    sure := c.sure.filter fun p => (Drv.get c0.sure p.1).isSome || decide (p.1 ∈ keep)
+    rets := c.rets }
 
 /-- **The bells whose need `+compile-unary` of `func` asked** (the compile of its SCC and the code by subject), of
 the candidates `cands`. -/

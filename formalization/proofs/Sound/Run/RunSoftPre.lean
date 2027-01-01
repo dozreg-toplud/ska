@@ -9,7 +9,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 `AllOK` (`RunSoftHyb.lean`) speaks of the requests an open call has RECORDED, and most of its clauses are guarded by
 `e.req ≠ []`.  Between `+run` and `+soft-done` the requests are still made (`+soft-ask`, from the gates of
 `softRecord` or from `+coerce-lazy`), and a request names registers that are in no record yet: the registers of the
-need of an entry at a soft label.  `PreR need s P` is the invariant that holds from the state `+run` hands back on: `P
+need of an entry at a soft label.  `PreR mine need s P` is the invariant that holds from the state `+run` hands back on: `P
 o r` says "`r` is a PENDING need register of the open call at `o`", and every clause of `CallOK` that reads the needs
 of the recorded requests reads `NdP` (recorded or pending) instead, with no guard.
 
@@ -33,6 +33,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {mine : Formalization.SkaModel.Rets}
 
 /-! ## 1. The invariant -/
 
@@ -61,14 +62,14 @@ structure AftP (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall
   hooks : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ x e', Reach s e.out x → HoonMap.get s.soft x = some e' →
     (∀ q ∈ e'.req, FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond q.1)) ∧
     (∀ r ∈ flattenNeed e'.ned, FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) r) ∧
-    (e'.kin = 0 → FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) e'.pro) ∧
+    (e'.kin = 0 → ∀ r ∈ e'.pros, FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) r) ∧
     ∀ r, NdP P x e' r → FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) r
 
 /-- `K0OK` over `NdP`. -/
 structure K0P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall) : Prop where
   plain : HoonMap.get s.g.blocks e.plain =
-    some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩
-  proNP : HoonMap.get s.g.cond e.pro = none
+    some ⟨[], softCallOps e (flattenNeed e.ned), Termin.hop (jmp0 e.out)⟩
+  proNP : ∀ r ∈ e.pros, HoonMap.get s.g.cond r = none
   plainNB : HoonMap.get s.soft e.plain = none
   aft : AftP s P o e (fun _ => False)
 
@@ -85,7 +86,7 @@ structure K2P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall)
 /-- **`CallOK` of an open call over the recorded and the pending need registers**, with no guard `e.req ≠ []`
 and without (TRIES).  `pdisj`, `plt`: a pending register is in the need of no recorded request of the call and
 is below `re-gen`. -/
-structure CallP (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall) :
+structure CallP (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall) :
     Prop where
   nprox : ∀ r, NdP P o e r → HoonMap.get s.g.cond r = none
   src : ∀ q ∈ e.req, ¬ NdP P o e (unproxy s.g.cond q.1)
@@ -94,6 +95,7 @@ structure CallP (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat
   plt : ∀ r, P o r → r < s.g.re
   kin : e.kin ≤ 2
   env : e.kin ≠ 2 → need e.b = some (needToOrd e.ned)
+  shape : e.kin = 1 → e.ret = mine
   lastPred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o
   outL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last
   nedNP : ∀ k c, HoonMap.get s.g.cond k = some c → ¬ NdP P o e c.1
@@ -105,9 +107,9 @@ structure CallP (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat
   k2 : e.kin = 2 → ∃ body, K2P s P o e body
 
 /-- **The pre-record invariant**: `StOK`, `CallP` of every open call, and the label clauses of `Extra`. -/
-structure PreR (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) : Prop where
+structure PreR (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) : Prop where
   ok : StOK s
-  call : ∀ o e, HoonMap.get s.soft o = some e → CallP need s P o e
+  call : ∀ o e, HoonMap.get s.soft o = some e → CallP mine need s P o e
   nodup : ∀ o e, HoonMap.get s.soft o = some e → (ownL o e).Nodup
   disj : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
     ∀ x ∈ ownL o e, x ∉ ownL o' e'
@@ -127,7 +129,7 @@ section basic
 variable {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {e : SoftCall}
 
 /-- The clauses over `Aft` of an open call that is no tail call. -/
-theorem CallP.aft (C : CallP need s P o e) (hk : e.kin ≠ 1) : ∃ skip, AftP s P o e skip := by
+theorem CallP.aft (C : CallP mine need s P o e) (hk : e.kin ≠ 1) : ∃ skip, AftP s P o e skip := by
   have h2 := C.kin
   by_cases h0 : e.kin = 0
   · exact ⟨_, (C.k0 h0).aft⟩
@@ -141,7 +143,7 @@ theorem K0P.k0OK (K : K0P s P o e) : K0OK s o e := by
   · obtain ⟨a1, a2⟩ := K.aft.live bO hb x b hR (fun h => h) hx
     exact ⟨fun p hp r hr => (a1 p hp r hr).failD, fun r hr => (a2 r hr).failD⟩
   · obtain ⟨a1, a2, a3, _⟩ := K.aft.hooks bO hb x e' hR he'
-    exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk => (a3 hk).failD⟩
+    exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk r hr => (a3 hk r hr).failD⟩
 
 theorem K2P.k2OK {body : Noun} (K : K2P s P o e body) : K2OK s o e body := by
   refine ⟨K.aux, K.plain, K.plainNB,
@@ -149,11 +151,11 @@ theorem K2P.k2OK {body : Noun} (K : K2P s P o e body) : K2OK s o e body := by
   · obtain ⟨a1, a2⟩ := K.aft.live bO hb x b hR (fun h => h) hx
     exact ⟨fun p hp r hr => (a1 p hp r hr).failD, fun r hr => (a2 r hr).failD⟩
   · obtain ⟨a1, a2, a3, _⟩ := K.aft.hooks bO hb x e' hR he'
-    exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk => (a3 hk).failD⟩
+    exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk r hr => (a3 hk r hr).failD⟩
 
-theorem CallP.callOK (C : CallP need s P o e) (hT : TriesAt s o e) : CallOK need s o e := by
+theorem CallP.callOK (C : CallP mine need s P o e) (hT : TriesAt s o e) : CallOK mine need s o e := by
   refine ⟨⟨fun q hq r hr => C.nprox r (Or.inl ⟨q, hq, hr⟩),
-      fun q hq q' hq' h => C.src q hq (Or.inl ⟨q', hq', h⟩), C.nodup⟩, C.kin, C.env, C.lastPred,
+      fun q hq q' hq' h => C.src q hq (Or.inl ⟨q', hq', h⟩), C.nodup⟩, C.kin, C.env, C.shape, C.lastPred,
     fun k c hk q hq h => C.nedNP k c hk (Or.inl ⟨q, hq, h⟩), C.outL, fun _ bO hb => ?_,
     fun axs opsC topsC g1 hax hcut hne =>
       hT s.g (fun _ _ => rfl) (Nat.le_refl _) axs opsC topsC g1 hax hcut hne,
@@ -164,7 +166,7 @@ theorem CallP.callOK (C : CallP need s P o e) (hT : TriesAt s o e) : CallOK need
     exact ⟨body, K.k2OK⟩
 
 /-- **(a)** The pre-record invariant and (TRIES-ANY-RE) of every open call give `AllOK`. -/
-theorem PreR.allOK (hR : PreR need s P) (hT : TriesAll s) : AllOK need s := by
+theorem PreR.allOK (hR : PreR mine need s P) (hT : TriesAll s) : AllOK mine need s := by
   refine ⟨hR.ok, fun o e h => (hR.call o e h).callOK (hT o e h), hR.nodup, hR.disj, hR.lt,
     fun o e h hk _ bO hb x e' hx he' q hq r hr => ?_, hT, hR.par,
     fun o e o' e' h h' hne q hq r hr => hR.nedOth o e o' e' h h' hne r (Or.inl ⟨q, hq, hr⟩)⟩
@@ -185,13 +187,13 @@ theorem AftP.mono {P' : Nat → Nat → Prop} {skip : Nat → Prop} (hP : ∀ o 
   · obtain ⟨a1, a2⟩ := A.live bO hb x b hR hs hx
     exact ⟨fun p hp r hr => (a1 p hp r hr).mono hP, fun r hr => (a2 r hr).mono hP⟩
   · obtain ⟨a1, a2, a3, a4⟩ := A.hooks bO hb x e' hR he'
-    exact ⟨fun q hq => (a1 q hq).mono hP, fun r hr => (a2 r hr).mono hP, fun hk => (a3 hk).mono hP,
+    exact ⟨fun q hq => (a1 q hq).mono hP, fun r hr => (a2 r hr).mono hP, fun hk r hr => (a3 hk r hr).mono hP,
       fun r hr => (a4 r (hr.mono hP)).mono hP⟩
 
-theorem CallP.mono {P' : Nat → Nat → Prop} (hP : ∀ o r, P' o r → P o r) (C : CallP need s P o e) :
-    CallP need s P' o e := by
+theorem CallP.mono {P' : Nat → Nat → Prop} (hP : ∀ o r, P' o r → P o r) (C : CallP mine need s P o e) :
+    CallP mine need s P' o e := by
   refine ⟨fun r h => C.nprox r (h.mono hP), fun q hq h => C.src q hq (h.mono hP), C.nodup,
-    fun r h => C.pdisj r (hP o r h), fun r h => C.plt r (hP o r h), C.kin, C.env, C.lastPred, C.outL,
+    fun r h => C.pdisj r (hP o r h), fun r h => C.plt r (hP o r h), C.kin, C.env, C.shape, C.lastPred, C.outL,
     fun k c hk h => C.nedNP k c hk (h.mono hP), fun bO hb => ?_, fun hk => ?_, fun hk => ?_⟩
   · obtain ⟨b1, b2, b3⟩ := C.bond bO hb
     exact ⟨b1, fun r h => b2 r (h.mono hP), b3⟩
@@ -201,7 +203,7 @@ theorem CallP.mono {P' : Nat → Nat → Prop} (hP : ∀ o r, P' o r → P o r) 
     exact ⟨body, K.aux, K.plain, K.plainNB, K.plainPred, K.outP, K.aft.mono hP⟩
 
 /-- **(b)** `PreR` with fewer pending registers. -/
-theorem PreR.mono {P' : Nat → Nat → Prop} (hR : PreR need s P) (hP : ∀ o r, P' o r → P o r) : PreR need s P' :=
+theorem PreR.mono {P' : Nat → Nat → Prop} (hR : PreR mine need s P) (hP : ∀ o r, P' o r → P o r) : PreR mine need s P' :=
   ⟨hR.ok, fun o e h => (hR.call o e h).mono hP, hR.nodup, hR.disj, hR.lt, hR.par,
     fun o e o' e' h h' hne r hr => hR.nedOth o e o' e' h h' hne r (hr.mono hP)⟩
 
@@ -210,8 +212,8 @@ theorem AftP.noLab {skip : Nat → Prop} (sp : TM SoftPart) (A : AftP s P o e sk
   ⟨fun x h => A.aftN x h.noLab, fun bO hb x b h hs hx => A.live bO hb x b h.noLab hs hx,
     fun bO hb x e' h he' => A.hooks bO hb x e' h.noLab he'⟩
 
-theorem CallP.noLab (sp : TM SoftPart) (C : CallP need s P o e) : CallP need ⟨s.g, s.soft, sp⟩ P o e := by
-  refine ⟨C.nprox, C.src, C.nodup, C.pdisj, C.plt, C.kin, C.env, C.lastPred, C.outL, C.nedNP, C.bond,
+theorem CallP.noLab (sp : TM SoftPart) (C : CallP mine need s P o e) : CallP mine need ⟨s.g, s.soft, sp⟩ P o e := by
+  refine ⟨C.nprox, C.src, C.nodup, C.pdisj, C.plt, C.kin, C.env, C.shape, C.lastPred, C.outL, C.nedNP, C.bond,
     fun hk => ?_, fun hk => ?_⟩
   · have K := C.k0 hk
     exact ⟨K.plain, K.proNP, K.plainNB, K.aft.noLab sp⟩
@@ -219,8 +221,8 @@ theorem CallP.noLab (sp : TM SoftPart) (C : CallP need s P o e) : CallP need ⟨
     exact ⟨body, K.aux, K.plain, K.plainNB, K.plainPred, K.outP, K.aft.noLab sp⟩
 
 /-- **(b)** `PreR` does not read the soft labels beyond `StOK`. -/
-theorem PreR.sofp (hR : PreR need s P) {sp : TM SoftPart} (hok : StOK ⟨s.g, s.soft, sp⟩) :
-    PreR need ⟨s.g, s.soft, sp⟩ P :=
+theorem PreR.sofp (hR : PreR mine need s P) {sp : TM SoftPart} (hok : StOK ⟨s.g, s.soft, sp⟩) :
+    PreR mine need ⟨s.g, s.soft, sp⟩ P :=
   ⟨hok, fun o e h => (hR.call o e h).noLab sp, hR.nodup, hR.disj, hR.lt, hR.par, hR.nedOth⟩
 
 end basic
@@ -269,12 +271,12 @@ theorem ndP_ask (hP : ∀ r ∈ flattenNeed q.2.1, P o r) {o2 : Nat} {e0 : SoftC
 is no recorded and no pending need register of any open call and is not written by the body of the block of a
 bond; the registers of the need of the request are pending at `o`, and the need names none twice.  Behind the
 ask they are no longer pending. -/
-theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 : q.1 < s.g.re)
+theorem preR_ask (hR : PreR mine need s P) (hc : HoonMap.get s.soft o = some c) (hq1 : q.1 < s.g.re)
     (hsrc : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ¬ NdP P o2 e2 (unproxy s.g.cond q.1) ∧
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
         unproxy s.g.cond q.1 ∉ (bO2.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
     (hP : ∀ r ∈ flattenNeed q.2.1, P o r) (hnd : (flattenNeed q.2.1).Nodup) :
-    PreR need (asked s o c q) (askP P o q) := by
+    PreR mine need (asked s o c q) (askP P o q) := by
   have hq2 : ∀ r ∈ flattenNeed q.2.1, r < s.g.re := fun r hr => (hR.call o c hc).plt r (hP r hr)
   have hsome := fun x e (h : HoonMap.get (asked s o c q).soft x = some e) => asked_some (q := q) hc h
   have hnone := fun x (h : HoonMap.get s.soft x = none) => asked_none (q := q) hc h
@@ -301,7 +303,7 @@ theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 
       exact ⟨fun p hp r hr => fp _ _ (a1 p hp r hr), fun r hr => fp _ _ (a2 r hr)⟩
     · obtain ⟨e0', rq', h0', rfl, hrq'⟩ := hold x e' he'
       obtain ⟨a1, a2, a3, a4⟩ := A.hooks bO hb x e0' (asked_reach hc hx) h0'
-      refine ⟨fun q' hq' => ?_, fun r hr => fp _ _ (a2 r hr), fun hk => fp _ _ (a3 hk),
+      refine ⟨fun q' hq' => ?_, fun r hr => fp _ _ (a2 r hr), fun hk r hr => fp _ _ (a3 hk r hr),
         fun r hr => fp _ _ (a4 r ((ndP_ask hP (hrq'.imp id (fun h => ⟨h.1, h.2.2⟩)) r).1 hr))⟩
       rcases hrq' with ⟨_, rfl⟩ | ⟨_, _, rfl⟩
       · exact fp _ _ (a1 q' hq')
@@ -316,7 +318,7 @@ theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 
     have C := hR.call o2 e0 h0
     have nd := fun r => ndP_ask (P := P) hP hrq r
     refine ⟨fun r h => C.nprox r ((nd r).1 h), fun q' hq' h => ?_, ?_, fun r h q' hq' hm => ?_,
-      fun r h => C.plt r h.1, C.kin, C.env, C.lastPred, fun o' e' h hk => ?_,
+      fun r h => C.plt r h.1, C.kin, C.env, C.shape, C.lastPred, fun o' e' h hk => ?_,
       fun k c' hk h => C.nedNP k c' hk ((nd _).1 h), fun bO hb => ?_, fun hk => ?_, fun hk => ?_⟩
     · -- src
       have h' := (nd _).1 h
@@ -385,7 +387,7 @@ end ask
 /-- **(c) on the model's text**: `preR_ask` at the call that the label names, with the node and the prefix that
 `+soft-rel` gives. -/
 theorem preR_softAsk {need : Bell → Option NeedOrd} {s s' : GenSf TM} {P : Nat → Nat → Prop} {l src x : Nat}
-    {ned : Need} (hR : PreR need s P) (h : softAsk l src ned x s = some ((), s')) (hq1 : src < s.g.re)
+    {ned : Need} (hR : PreR mine need s P) (h : softAsk l src ned x s = some ((), s')) (hq1 : src < s.g.re)
     (hsrc : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ¬ NdP P o2 e2 (unproxy s.g.cond src) ∧
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
         unproxy s.g.cond src ∉ (bO2.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
@@ -393,7 +395,7 @@ theorem preR_softAsk {need : Bell → Option NeedOrd} {s s' : GenSf TM} {P : Nat
     (hnd : (flattenNeed ned).Nodup) :
     ∃ p node pre c, HoonMap.get s.sofp l = some p ∧ softRel p.node p.pre x = some (node, pre) ∧
       HoonMap.get s.soft p.o = some c ∧ s' = asked s p.o c (src, ned, node, pre) ∧
-      PreR need s' (askP P p.o (src, ned, node, pre)) := by
+      PreR mine need s' (askP P p.o (src, ned, node, pre)) := by
   obtain ⟨p, node, pre, c, hp, hr, hc, rfl⟩ := softAsk_some h hR.ok.nodrop
   exact ⟨p, node, pre, c, hp, hr, hc, rfl, preR_ask hR hc hq1 hsrc (hP p hp) hnd⟩
 
@@ -425,7 +427,7 @@ through `cond.gen`) was pending there and is no longer; ops that are not `[]` go
 no epilogue; and for every other open call that is no tail call, from whose `out` the block is reached, every
 register the ops name (seen through `cond.gen`) is in `FailP` of that call. -/
 theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List Pole}
-    (hR : PreR need s P) (hbX : HoonMap.get s.g.blocks x = some bX)
+    (hR : PreR mine need s P) (hbX : HoonMap.get s.g.blocks x = some bX)
     (hlt : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, y < s.g.re)
     (hP' : ∀ o y, P' o y → P o y)
     (hbond : ∀ e, HoonMap.get s.soft x = some e → (∀ p ∈ ops, pureOp p = true) ∧
@@ -436,7 +438,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
         FailP s P o2 e2 (bO2.body.map (renPole (unproxy s.g.cond))) y) :
-    PreR need (fronted s x bX ops) P' := by
+    PreR mine need (fronted s x bX ops) P' := by
   have hok' : StOK (fronted s x bX ops) :=
     StOK_prep hR.ok (fronted_prep hbX _) (fun y p hp z hz => by
       by_cases hy : y = x
@@ -540,7 +542,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     · have he0 : HoonMap.get s.soft y = some e' := he'
       obtain ⟨a1, a2, a3, a4⟩ := A.hooks bO0 hb0 y e' (hreach _ _ hy) he0
       exact ⟨fun q hq => fp o2 e2 h2 bO2 hb2 bO0 hb0 _ (a1 q hq),
-        fun r hr => fp o2 e2 h2 bO2 hb2 bO0 hb0 r (a2 r hr), fun hk' => fp o2 e2 h2 bO2 hb2 bO0 hb0 _ (a3 hk'),
+        fun r hr => fp o2 e2 h2 bO2 hb2 bO0 hb0 r (a2 r hr), fun hk' r hr => fp o2 e2 h2 bO2 hb2 bO0 hb0 r (a3 hk' r hr),
         fun r hr => fp o2 e2 h2 bO2 hb2 bO0 hb0 r (a4 r (ndp _ _ _ hr))⟩
   have hparF : ∀ o e, HoonMap.get s.soft o = some e → ∀ r ∈ flattenNeed e.ned, ∀ z bz,
       HoonMap.get (fronted s x bX ops).g.blocks z = some bz → r ∉ bz.par := by
@@ -562,7 +564,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     · exact Or.inl ho
     · exact Or.inr (h ho)
   refine ⟨fun r h => C.nprox r (ndp _ _ _ h), fun q hq h => C.src q hq (ndp _ _ _ h), C.nodup,
-    fun r h => C.pdisj r (hP' _ _ h), fun r h => C.plt r (hP' _ _ h), C.kin, C.env,
+    fun r h => C.pdisj r (hP' _ _ h), fun r h => C.plt r (hP' _ _ h), C.kin, C.env, C.shape,
     fun y b hb j hj hjl => ?_, C.outL, fun k c hk h => C.nedNP k c hk (ndp _ _ _ h), fun bO2 hb2 => ?_,
     fun hk => ?_, fun hk => ?_⟩
   · obtain ⟨b0, hb0', ef⟩ := hjmp y b hb
@@ -631,12 +633,12 @@ at `o`: `d` is pending at `o`, `r` is below `re-gen`, and for every other open c
 whose `out` the block `o` is reached, `r` (seen through `cond.gen`) is no recorded and no pending need register
 and is not written by the body of the block of its bond.  Behind the move `d` is no longer pending. -/
 theorem preR_front {o : Nat} {e : SoftCall} {bO : Blob} {r d : Nat}
-    (hR : PreR need s P) (he : HoonMap.get s.soft o = some e) (hbO : HoonMap.get s.g.blocks o = some bO)
+    (hR : PreR mine need s P) (he : HoonMap.get s.soft o = some e) (hbO : HoonMap.get s.g.blocks o = some bO)
     (hPd : P o d) (hr : r < s.g.re)
     (hrn : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ o → e2.kin ≠ 1 → Reach s e2.out o →
       ¬ NdP P o2 e2 (unproxy s.g.cond r) ∧ ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
         unproxy s.g.cond r ∉ (bO2.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst) :
-    PreR need (fronted s o bO [Pole.mov r d]) (fun o' y => P o' y ∧ ¬ (o' = o ∧ y = d)) := by
+    PreR mine need (fronted s o bO [Pole.mov r d]) (fun o' y => P o' y ∧ ¬ (o' = o ∧ y = d)) := by
   have C := hR.call o e he
   have hd : d < s.g.re := C.plt d hPd
   have hud : unproxy s.g.cond d = d := unproxy_fix (C.nprox d (Or.inr hPd))
@@ -675,7 +677,7 @@ theorem preR_front {o : Nat} {e : SoftCall} {bO : Blob} {r d : Nat}
 
 /-- **(d) Ops in front of the body of a block that is no block of a bond.** -/
 theorem preR_opsFree {x : Nat} {bX : Blob} {ops : List Pole}
-    (hR : PreR need s P) (hbX : HoonMap.get s.g.blocks x = some bX)
+    (hR : PreR mine need s P) (hbX : HoonMap.get s.g.blocks x = some bX)
     (hlt : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, y < s.g.re)
     (hnb : HoonMap.get s.soft x = none)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
@@ -684,7 +686,7 @@ theorem preR_opsFree {x : Nat} {bX : Blob} {ops : List Pole}
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
         FailP s P o2 e2 (bO2.body.map (renPole (unproxy s.g.cond))) y) :
-    PreR need (fronted s x bX ops) P :=
+    PreR mine need (fronted s x bX ops) P :=
   preR_ops hR hbX hlt (fun _ _ h => h) (fun e he => by rw [hnb] at he; cases he) hown hoth
 
 end ops
@@ -700,7 +702,7 @@ variable {need : Bell → Option NeedOrd}
 `cond.gen` is the same below the old `re-gen`, and a new entry has its key and its `def` from the old `re-gen`
 up, below the new one; a register that is pending in `P'` and was not in `P` is from the old `re-gen` up, below
 the new one, no key and no `def` of the new `cond.gen`, and pending at one call only. -/
-theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR need s P)
+theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR mine need s P)
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp) (hbl : s'.g.blocks = s.g.blocks)
     (htag : s'.g.tags = s.g.tags) (hbo : s'.g.bo = s.g.bo) (hdrop : s'.g.drop = s.g.drop)
     (hre : s.g.re ≤ s'.g.re)
@@ -709,7 +711,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       k < s'.g.re ∧ s.g.re ≤ c.1 ∧ c.1 < s'.g.re)
     (hP : ∀ o r, P' o r → P o r ∨ (s.g.re ≤ r ∧ r < s'.g.re ∧ HoonMap.get s'.g.cond r = none ∧
       (∀ k c, HoonMap.get s'.g.cond k = some c → c.1 ≠ r) ∧ ∀ o2, P' o2 r → o2 = o)) :
-    PreR need s' P' := by
+    PreR mine need s' P' := by
   obtain ⟨⟨re', bo', id', drop', blocks', tags', cond'⟩, soft', sofp'⟩ := s'
   dsimp only at hsoft hsofp hbl htag hbo hdrop hre hcold hcnew hP
   subst hsoft hsofp hbl htag hbo hdrop
@@ -762,7 +764,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       obtain ⟨a1, a2⟩ := A.live bO hb x b (hreach _ _ hx) hs hbx
       exact ⟨fun p hp r hr => fp o e bO hb r (a1 p hp r hr), fun r hr => fp o e bO hb r (a2 r hr)⟩
     · obtain ⟨a1, a2, a3, a4⟩ := A.hooks bO hb x e' (hreach _ _ hx) he'
-      refine ⟨fun q hq => ?_, fun r hr => fp o e bO hb r (a2 r hr), fun hk => fp o e bO hb _ (a3 hk),
+      refine ⟨fun q hq => ?_, fun r hr => fp o e bO hb r (a2 r hr), fun hk r hr => fp o e bO hb r (a3 hk r hr),
         fun r hr => ?_⟩
       · have h := fp o e bO hb _ (a1 q hq)
         rw [← huu q.1 (hok.soft.req x e' he' q hq).1] at h
@@ -791,7 +793,8 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       fun k c hk => ?_, fun o b hb x hx => Nat.lt_of_lt_of_le (hok.uses o b hb x hx) hre, hok.sofp, hok.tagl,
       ⟨D.pred, D.out, D.lab, D.tag, D.hlt, D.nodes, fun o c hc => ?_, D.plainNB, D.apart⟩,
       ⟨I.key, I.out, fun o e he => ⟨fun r hr => Nat.lt_of_lt_of_le ((I.regs o e he).1 r hr) hre,
-          fun hk => Nat.lt_of_lt_of_le ((I.regs o e he).2 hk) hre⟩,
+          fun hk r hr => Nat.lt_of_lt_of_le ((I.regs o e he).2 hk r hr) hre⟩,
+        fun o e he hk => ⟨fun r hr => Nat.lt_of_lt_of_le ((I.pros o e he hk).1 r hr) hre, (I.pros o e he hk).2⟩,
         fun o e he x hx => ⟨Nat.lt_of_lt_of_le (I.req o e he x hx).1 hre,
           fun r hr => Nat.lt_of_lt_of_le ((I.req o e he x hx).2 r hr) hre⟩, I.lab, I.epi⟩, hok.zero⟩
     · have hk' : HoonMap.get cond' k = some c := hk
@@ -803,11 +806,11 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
     · have S := D.shape o c hc
       exact ⟨S.head, S.bond, S.last, S.htag, S.ltag, S.nodup,
         fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0,
-        S.kin, S.pos, S.aux2, fun hk => (hcold _ ((I.regs o c hc).2 hk)).trans (S.pronp hk), S.plain2, S.ptag, S.bpure,
+        S.kin, S.pos, S.aux2, fun hk r hr => (hcold r ((I.regs o c hc).2 hk r hr)).trans (S.pronp hk r hr), S.plain2, S.ptag, S.bpure,
         S.plain1, S.plain2x, S.lastE, S.nolax2, S.epi, S.etag⟩
   · have he' : HoonMap.get s.soft o = some e := he
     have C := hR.call o e he'
-    refine ⟨fun r h => ?_, fun q hq h => ?_, C.nodup, fun r h q hq hm => ?_, fun r h => ?_, C.kin, C.env,
+    refine ⟨fun r h => ?_, fun q hq h => ?_, C.nodup, fun r h q hq hm => ?_, fun r h => ?_, C.kin, C.env, C.shape,
       fun x b hb j hj hjl => C.lastPred x b (by rw [← hunp]; exact hb) j hj hjl, C.outL, fun k c hk h => ?_,
       fun bO hb => ?_, fun hk => ?_, fun hk => ?_⟩
     · rcases nd o e r h with h1 | h1
@@ -842,7 +845,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
         · exact absurd (dst_lt hok hb' r hm) (Nat.not_lt.2 h1.1)
       · rw [huu q.1 (hok.soft.req o e he' q hq).1]; exact b3 q hq
     · have K := C.k0 hk
-      exact ⟨K.plain, (hcold e.pro ((hok.soft.regs o e he').2 hk)).trans K.proNP, K.plainNB,
+      exact ⟨K.plain, fun r hr => (hcold r ((hok.soft.regs o e he').2 hk r hr)).trans (K.proNP r hr), K.plainNB,
         aft o e _ he' K.aft⟩
     · obtain ⟨body, K⟩ := C.k2 hk
       exact ⟨body, K.aux, K.plain, K.plainNB,

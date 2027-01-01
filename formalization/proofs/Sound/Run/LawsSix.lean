@@ -54,9 +54,10 @@ def lawLaxOrd : Prop :=
     hasPartsOrd (laxOrd s a b) v = true
 
 /-- The need that `+lerf` asks of the product of the fork: `(lax-ord (lazy-want laz) (lay-of q %p) (lay-of r %p))`
-on the entries of the need. -/
-def loOf (laz : Lazy LS) (q r : Nomm) : Option NeedOrd :=
-  (lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (layOf q Lay.p).bind fun a => (layOf r Lay.p).map fun b =>
+on the entries of the need.  `lay` is `+lay-of`: `layOf` at `mono` `&`, `layOfR` with the shapes of the callees at
+`mono` `|`. -/
+def loOf (laz : Lazy LS) (q r : Nomm) (lay : Nomm → Lay → Option Lay := layOf) : Option NeedOrd :=
+  (lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (lay q Lay.p).bind fun a => (lay r Lay.p).map fun b =>
     laxOrd w a b
 
 end Formalization.SkaModel.RunSpec

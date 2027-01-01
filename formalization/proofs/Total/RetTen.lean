@@ -20,10 +20,12 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {mine : Rets} {lay : Nomm → Lay → Option Lay}
+
 /-- **The case `%10` toward a need**: `+into` at the axis, then what the case `[p q]` does, with the need of the
 edited noun in the place of the head's and the need of the new part in the place of the tail's. -/
 theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
-    (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) (hhv : Hinted env.cod v) (hhq : Hinted env.cod q)
+    (hv : RunKeepsR env mine R v) (hq : RunKeepsR env mine R q) (hhv : Hinted env.cod v) (hhq : Hinted env.cod q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
     (hf : Fresh s) (hg : GoalOK s laz) (ht : ThOK s th) :
     Ret (do
@@ -130,17 +132,17 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
 /-- **`%10`**: the case returns and keeps the clauses at an axis that is not 0, from the statement at `v` and at
 `q`. -/
 theorem runKeepsE_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
-    (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n10 a v q) := by
-  intro hh goal region s hf h0
+    (hv : RunKeepsR env mine R v) (hq : RunKeepsR env mine R q) : StepKeepsE env snd mine lay R (Nomm.n10 a v q) := by
+  intro hh goal region s hf h0 _
   obtain ⟨-, hhv, hhq⟩ := hh
   simp only [stepS]
-  refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
+  refine Ret.bind (simpleNextMS_keeps mine hf h0) fun nex s1 h1 => ?_
   obtain ⟨kl, hg1, ht1, hents, hregs⟩ := h1
   exact (ten_next ha hv hq hhv hhq region (laz := nex.laz) (th := nex.th) (hf.keepM kl.keepsM) hg1 ht1).mono
     fun x s' P => ⟨P.1.of_keepL kl hents hregs, (P.2.mono kl.g.keep.bo).ent⟩
 
 theorem runKeeps_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
-    (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n10 a v q) :=
+    (hv : RunKeepsR env mine R v) (hq : RunKeepsR env mine R q) : StepKeeps env snd mine lay R (Nomm.n10 a v q) :=
   (runKeepsE_n10 (snd := snd) ha hv hq).toR
 
 end Formalization.SkaModel.Total

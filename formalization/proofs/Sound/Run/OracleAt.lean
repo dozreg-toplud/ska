@@ -203,6 +203,15 @@ structure MeanFrames (env : CallEnv) (code : Bell → Option Nomm) : Prop where
     (∃ t, trap = C b.fol t) → Reb nd b.less trap S → (∃ t', S = C b.fol t') →
     blurT (Tag.mean, S) = blurT (Tag.mean, trap)
 
+/-- **The oracle reads the shape of a callee as the compile has it**, in the state behind a call by the arguments
+that returns: where the table of shapes of the compile (`rets.cache`, `CallEnv.rets`) has the shape `ret` of the
+callee, the reader of the oracle gives `ret` there.  It is asked only where the emitted code takes a product
+apart (`+eval-parts` behind a `%cal`), which is behind such a call.  (Not asked at every state: the model compiles
+bells whose shape the table of a state need not hold.) -/
+def OracleRetsAt (O : Oracle σ) (gul : Noun) (rets : Bell → Option Rets) : Prop :=
+  ∀ st b vals t v st' ret, O.call st b false vals t gul = some (Tone.zero v, st') → rets b = some ret →
+    O.rets st' b = some ret
+
 /-- **The oracle answers as `ans` answers, below a fuel**, and what the laws take of the answers.  The last three
 fields are (PURE), (SURE), (SURE-READ) of the answers, each under the fact of the reference that the law of a
 direct call has as a hypothesis (`PureOK`, `SureAt`, `SureRead` of `proofs/Sound/Run`, written out): at the answers of
@@ -238,6 +247,8 @@ structure OracleAtA (O : Oracle σ) (ans : CallAns) (gul : Noun) (code : Bell �
   frm : ∀ b k trap, blurT (ans.frm b k trap) = blurT (Tag.mean, trap)
   /-- the frames of the code at a `%mean` are alike to the frame of the reference -/
   mean : MeanFrames env code
+  /-- the oracle reads the shapes of the callees as the compile has them (`OracleRetsAt`) -/
+  rets : OracleRetsAt O gul env.rets
   /-- (PURE) of the answers, under (PURE) of the reference -/
   pure : (∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x,
       SkaModel.Fits b.less x → ∀ m t r, nommF libT gul code m t x nb = some r → ∃ v, r = Tone.zero v) →

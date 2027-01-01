@@ -287,7 +287,7 @@ is the entry of the other (`EntryRel`), on stores that agree below `re-gen` and 
 store of the world.  The soft calls and the soft labels are the same, no op is in front of the block of a bond,
 the requests at soft labels are the same, on registers below `re-gen`. -/
 theorem RunS_prep {s s' : GenSf TM} (hok : StOK s)
-    {P : Regs → Prop} (hP : Stable s.g.re P) (K : Nat → List Pole)
+    {P : Regs → Prop} (hP : Stable s.g.re P) (K : Nat → List Pole) (hKp : ∀ x, endsPlain (K x) = true)
     (hunp : ∀ x, HoonMap.get (unpM s'.g) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp)
@@ -309,7 +309,7 @@ theorem RunS_prep {s s' : GenSf TM} (hok : StOK s)
   rw [RunS_eq, RunS_eq]
   congr 1
   symm
-  refine runSoft_tail_prep hP (fun x => x < s.g.bo ∧ rank x < rank o) K o bt hbt hpar
+  refine runSoft_tail_prep hP (fun x => x < s.g.bo ∧ rank x < rank o) K o (fun x _ => hKp x) bt hbt hpar
     (by rw [hunp o, hbt]; rfl) (unpM_regs hok hbt)
     ⟨softX_inert hso, softX_inert (by rw [hsoft]; exact hso)⟩
     (fun j hj => htl.2 j.there (by rw [finTargets_getJmps]; exact List.mem_map_of_mem hj))

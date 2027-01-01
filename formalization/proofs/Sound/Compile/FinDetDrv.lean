@@ -2,6 +2,7 @@ import proofs.Sound.Compile.FinDetTab
 import proofs.Sound.Compile.FinShapeStart
 import proofs.Total.GhostRun
 import proofs.Total.InlCache
+import proofs.Sound.Compile.FinRetsKeep
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -64,26 +65,28 @@ theorem finalOne_drv {T : Tab} {scc : List Bell} {keep : Bool} (x : FinSt) (b : 
 theorem final_drv {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd} {c : Cache} {log : List Ev}
     {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev} {order : List Bell} {c0 : Cache}
     (hmb : Total.Members T order) (ho : Total.OrderOK T scc order c0.nary) (hsame : ∀ b ∈ scc, b ∈ order)
-    (hmln : MlN ml) (hc0 : c.nary = c0.nary) (hl : LogDrv T log)
+    (hmln : MlN ml) (hc0 : c.nary = c0.nary) (hR : RetsCover T c order) (hl : LogDrv T log)
     (h : final T scc keep ml c log = some (fin, c', log')) : LogDrv T log' := by
   unfold final at h
   simp only [Option.map_eq_some_iff] at h
   obtain ⟨⟨ml1, fin1, c1, log1⟩, hf, he⟩ := h
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl, rfl⟩ := he
-  have hh : LogDrv T log1 ∧ MlN ml1 ∧ c1.nary = c0.nary :=
-    foldlM_inv_mem (finalOne T scc keep) (fun x : FinSt => LogDrv T x.2.2.2 ∧ MlN x.1 ∧ x.2.2.1.nary = c0.nary)
+  have hh : LogDrv T log1 ∧ MlN ml1 ∧ c1.nary = c0.nary ∧ RetsCover T c1 order :=
+    foldlM_inv_mem (finalOne T scc keep)
+      (fun x : FinSt => LogDrv T x.2.2.2 ∧ MlN x.1 ∧ x.2.2.1.nary = c0.nary ∧ RetsCover T x.2.2.1 order)
       scc (ml, [], c, log) _
       (fun s a s' ha hs hh =>
         have hst := finalOne_stat hs.2.1 hh
-        ⟨finalOne_drv s a s' hs.1 ⟨order, c0, hmb, ho, hsame a ha, hs.2.1, hs.2.2⟩ hh, hst.1,
-          hst.2.1.trans hs.2.2⟩)
-      ⟨hl, hmln, hc0⟩ hf
+        ⟨finalOne_drv s a s' hs.1 ⟨order, c0, hmb, ho, hsame a ha, hs.2.1, hs.2.2.1, hs.2.2.2⟩ hh, hst.1,
+          hst.2.1.trans hs.2.2.1, hs.2.2.2.of_rets (finalOne_rets hh)⟩)
+      ⟨hl, hmln, hc0, hR⟩ hf
   exact hh.1
 
 theorem compileScc_drv {T : Tab} (ht : Total.TabOK T) {fuel : Nat} {scc order : List Bell} {c : Cache}
     {log : List Ev} {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev} (hmb : Total.Members T order)
-    (ho : Total.OrderOK T scc order c.nary) (hsame : ∀ b ∈ scc, b ∈ order) (hl : LogDrv T log)
+    (ho : Total.OrderOK T scc order c.nary) (hR : RetsCover T c order) (hsame : ∀ b ∈ scc, b ∈ order)
+    (hl : LogDrv T log)
     (h : compileScc T fuel scc order c log = some (fin, c', log')) : LogDrv T log' := by
   unfold compileScc at h
   by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
@@ -94,15 +97,15 @@ theorem compileScc_drv {T : Tab} (ht : Total.TabOK T) {fuel : Nat} {scc order : 
   · rw [ite_eq_right hall] at h
     by_cases hal : alone T scc = true
     · rw [ite_eq_left hal] at h
-      exact final_drv hmb ho hsame (fun _ _ h => by cases h) rfl hl h
+      exact final_drv hmb ho hsame (fun _ _ h => by cases h) rfl hR hl h
     · rw [ite_eq_right hal] at h
       simp only [Option.bind_eq_some_iff] at h
       obtain ⟨m, hm, x, hx, hf⟩ := h
       have k1 : SwKeep c log m := foldlM_inv (mayOne T scc) (SwKeep c log)
-        (fun s a s' hs hh => mayOne_keep s a s' hs hh) order _ m ⟨rfl, fun e he => Or.inl he⟩ hm
+        (fun s a s' hs hh => mayOne_keep s a s' hs hh) (order ++ order) _ m ⟨rfl, fun e he => Or.inl he⟩ hm
       have k2 : SwKeep c log x := sweepLoop_keep fuel _ ([], m.2.1, m.2.2) x ⟨k1.1, k1.2⟩ hx
       obtain ⟨hxn, hxc⟩ := sweeps_stat ht hmb ho hm hx
-      refine final_drv hmb ho hsame hxn hxc (fun e he hk => ?_) hf
+      refine final_drv hmb ho hsame hxn hxc (hR.of_rets (sweeps_rets hm hx)) (fun e he hk => ?_) hf
       rcases k2.2 e he with h1 | h1
       · exact hl e h1 hk
       · exact absurd hk h1
@@ -122,7 +125,82 @@ theorem compileAll_drv {T : Tab} (ht : Total.TabOK T) {fuel : Nat} :
     obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
     exact compileAll_drv ht l c1 log1 c' log'
       (fun so hso => hsame so (List.mem_cons_of_mem _ hso)) (hls.tail ht h1)
-      (compileScc_drv ht (hls.mem _ List.mem_cons_self) hls.order (hsame _ List.mem_cons_self) hl h1) h2
+      (compileScc_drv ht (hls.mem _ List.mem_cons_self) hls.order hls.cover (hsame _ List.mem_cons_self) hl h1) h2
+
+/-! ## 1b. `rets.cache` at the events -/
+
+/-- **`rets.cache` at the final compiles of a log**: every `done` event is run at a cache whose `rets` is `r`. -/
+abbrev LogRets (r : Tbl Rets) (log : List Ev) : Prop :=
+  ∀ e ∈ log, e.kind = Kind.done → e.c.rets = r
+
+theorem finalOne_logRets {T : Tab} {scc : List Bell} {keep : Bool} {r : Tbl Rets} (x : FinSt) (b : Bell)
+    (x' : FinSt) (hx : x.2.2.1.rets = r ∧ LogRets r x.2.2.2) (h : finalOne T scc keep x b = some x') :
+    x'.2.2.1.rets = r ∧ LogRets r x'.2.2.2 := by
+  refine ⟨(finalOne_rets h).trans hx.1, ?_⟩
+  unfold finalOne at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨⟨o, ml', c'⟩, hs, rfl⟩ := h
+  intro e he hk
+  rcases List.mem_cons.mp he with rfl | he
+  · exact hx.1
+  · exact hx.2 e he hk
+
+theorem final_logRets {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd} {c : Cache} {log : List Ev}
+    {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev} {r : Tbl Rets} (hc : c.rets = r) (hl : LogRets r log)
+    (h : final T scc keep ml c log = some (fin, c', log')) : LogRets r log' := by
+  unfold final at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨⟨ml1, fin1, c1, log1⟩, hf, he⟩ := h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl⟩ := he
+  exact (foldlM_inv (finalOne T scc keep) (fun x : FinSt => x.2.2.1.rets = r ∧ LogRets r x.2.2.2)
+    (fun s a s' hs hh => finalOne_logRets s a s' hs hh) scc (ml, [], c, log) _ ⟨hc, hl⟩ hf).2
+
+theorem compileScc_logRets {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cache} {log : List Ev}
+    {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev} (hl : LogRets c.rets log)
+    (h : compileScc T fuel scc order c log = some (fin, c', log')) : LogRets c.rets log' := by
+  unfold compileScc at h
+  by_cases hall : (scc.all fun b => (get c.nary b).isSome) = true
+  · rw [ite_eq_left hall] at h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, -, rfl⟩ := h
+    exact hl
+  · rw [ite_eq_right hall] at h
+    by_cases hal : alone T scc = true
+    · rw [ite_eq_left hal] at h
+      exact final_logRets rfl hl h
+    · rw [ite_eq_right hal] at h
+      simp only [Option.bind_eq_some_iff] at h
+      obtain ⟨m, hm, x, hx, hf⟩ := h
+      have k1 : SwKeep c log m := foldlM_inv (mayOne T scc) (SwKeep c log)
+        (fun s a s' hs hh => mayOne_keep s a s' hs hh) _ _ m ⟨rfl, fun e he => Or.inl he⟩ hm
+      have k2 : SwKeep c log x := sweepLoop_keep fuel _ ([], m.2.1, m.2.2) x ⟨k1.1, k1.2⟩ hx
+      have e1 : m.2.1.rets = c.rets :=
+        foldlM_keep (mayOne T scc) (fun y : SwSt => y.2.1.rets) (fun _ _ _ hs => mayOne_rets hs) _
+          ([], c, log) m hm
+      have e2 : x.2.1.rets = m.2.1.rets := sweepLoop_rets fuel _ ([], m.2.1, m.2.2) x hx
+      refine final_logRets (e2.trans e1) (fun e he hk => ?_) hf
+      rcases k2.2 e he with h1 | h1
+      · exact hl e h1 hk
+      · exact absurd hk h1
+
+/-- **`rets.cache` at the events of a run of the driver**: every final compile of a returned run of the driver is
+run at a cache whose `rets` is that of the cache in front of the run (the driver does not write `rets.cache`;
+`+rets-scc` is run by the caller).  Next to `compileAll_drv`: the cache `c1` of `DrvAt` there has the `nary` of the
+event's cache, this fact gives its `rets`. -/
+theorem compileAll_logRets {T : Tab} {fuel : Nat} :
+    ∀ (l : List (List Bell × List Bell)) (c : Cache) (log : List Ev) (c' : Cache) (log' : List Ev),
+      LogRets c.rets log → compileAll T fuel l c log = some (c', log') → LogRets c.rets log'
+  | [], c, log, c', log', hl, h => by
+    simp only [compileAll, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact hl
+  | (scc, order) :: l, c, log, c', log', hl, h => by
+    simp only [compileAll, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
+    have e1 : c1.rets = c.rets := compileScc_rets h1
+    rw [← e1]
+    exact compileAll_logRets l c1 log1 c' log' (by rw [e1]; exact compileScc_logRets hl h1) h2
 
 /-! ## 2. One entry of the table of trees -/
 
@@ -142,6 +220,26 @@ theorem TreeAt.mono {need need' : Bell → Option NeedOrd} {P P' : Bell → Prop
 
 /-- The bells that the table flags pure (`pure` of `code.long-ska` is `&`). -/
 def FlagB (T : Tab) (b : Bell) : Prop := T.flag b = some true
+
+/-- **`tree_of_done` at the shape of the member** (`mine.gen`): the driver compiles a member in the environment with
+its entry of `rets.cache` (`Ev.env`); the tree of `+run-shape` and the cover of its root do not read the shape. -/
+theorem tree_of_done_mine {T : Tab} (hT : HotOK T) (hkon : KonT T) {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache}
+    {b : Bell} {nm : Nomm} {keep : Bool} {was : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM} {mi : Rets}
+    (hst : StOK scc ml [] c) (hs : Total.ShOK (senvOf T scc ml [] c) nm) (hk : sockNorm b.less = true)
+    (hml : ∀ p, get ml b = some p → SNormO p)
+    (hm : memberDone ((envOf T scc ml [] c).withMine mi) (sndOf T.code) b nm hel fre keep was (get ml b) topB
+      = some out) :
+    ∃ lb : Laze LS, Tr (senvOf T scc ml [] c).need (PureE (senvOf T scc ml [] c)) nm GoalS.done lb ∧
+      ∀ x y, SkaModel.Fits b.less x → SkaModel.Fits b.less y → agO out.str.need x y → AgrL lb x y := by
+  obtain ⟨r, st, hr, hle⟩ := memberDone_le hml hm
+  obtain ⟨rs, hrs, hw⟩ := simAt hT hst hs hr
+  have hsh : rs.shape = r.needNew := shape_of_sum hrs hr hw
+  have hno : SNormO rs.shape := sweepRes_norm hrs
+  obtain ⟨htr, hcov⟩ := sweep_cover (env := (senvOf T scc ml [] c).withMine mi) hkon
+    ((Total.shOK_withMine _ mi nm).2 hs) hk hrs
+  refine ⟨rs.l, htr, fun x y hx hy h => hcov x y hx hy ?_⟩
+  rw [hsh]
+  exact leH_agO _ _ _ _ (hle (hsh ▸ hno)) h
 
 /-- **An entry that a run of the driver made has its tree**, at the needs of the cache behind the run and the flags of
 the table.  The premises are the statics of the table, of the list and of the start cache (those of
@@ -163,22 +261,22 @@ theorem treeAt_of_run_made {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hkon
     subst hb
     obtain ⟨hcok, hlok⟩ := compileAll_ok l _ _ c log hc0 (fun _ h => by cases h) h
     have htab : TabAt T (tabNeed c) e := compileAll_tab_start hhot htb hls hcov hpart hw hc0 h e he hk
-    obtain ⟨htop, order, c1, hmb, hoo, hbo, hmln, hc1⟩ :=
+    obtain ⟨htop, order, c1, hmb, hoo, hbo, hmln, hc1, hR1⟩ :=
       compileAll_drv htb l _ _ c log (fun so hso => (hcov so hso).mem) hls (fun _ h => by cases h) h e he hk
     have hst : StOK e.scc e.ml e.top e.c := hlok e he
     rw [htop] at hst
-    have hm' : memberDone (envOf T e.scc e.ml [] e.c) (sndOf T.code) e.b nm e.keep (get e.c.sure e.b)
-        (get e.ml e.b) NeedOrd.none = some out := by
+    have hm' : memberDone ((envOf T e.scc e.ml [] e.c).withMine e.mine) (sndOf T.code) e.b nm (T.held e.b).1
+        (T.held e.b).2 e.keep (get e.c.sure e.b) (get e.ml e.b) NeedOrd.none = some out := by
       have h0 := hm
       unfold Ev.env at h0
       rw [htop] at h0
       exact h0
     obtain ⟨nm', hinl', -, hcal, hsd⟩ :=
-      Total.sweepStatics htb hmb hoo hbo [] e.ml e.c (fun k n h => by cases h) hmln hc1
+      Total.sweepStatics htb hmb hoo hbo [] e.ml e.c (fun k n h => by cases h) hmln hc1 (hR1.kids e.b hbo)
     rw [hinl] at hinl'
     cases hinl'
     obtain ⟨⟨m, hcode⟩, -⟩ := hmb e.b hbo
-    obtain ⟨lb, htr, hcv⟩ := tree_of_done hT hkon hst (Total.shOK_of nm hcal hsd) (hn e.b m hcode)
+    obtain ⟨lb, htr, hcv⟩ := tree_of_done_mine hT hkon hst (Total.shOK_of nm hcal hsd) (hn e.b m hcode)
       (fun p hp => hmln e.b p hp) hm'
     refine ⟨lb, htr.mono_calls (fun a ha nd hnd => ?_) (fun a _ hpa => hpa), hcv⟩
     have hnd' : (e.env T).need a = some nd := by

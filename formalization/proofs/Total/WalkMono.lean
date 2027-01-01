@@ -7,14 +7,14 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 For the links of the cache-threading arms in the final-cache form (`+callee-need`, `+callee-compiled`, the
 `+callee-need` sites of `+run` and `+run-shape`): the Nock walks with a cache that grows (a callee outside the SCC is
-compiled on demand, Hoon 4676), the model walks with ONE environment, read off the final cache.  The step of that
+compiled on demand, Hoon 5403), the model walks with ONE environment, read off the final cache.  The step of that
 induction: a sub-walk that returns under the needs of a cache returns the same under the needs of every larger cache.
 
 * `SLe f g`: the order of two computations in a state monad over `Option`: where `f` returns, `g` returns the same.
 * `runShape_le` (THEOREM): `+run-shape` (`runShape`), at every nomm, goal and state.  The two environments
   differ in `need` and `sure` alone; the needs grow (`NeedLe`), the sure needs agree where the smaller environment
   has a need (`SureAt`).  Nothing is asked where the smaller one has no need: a dropped pure call reads nothing; a
-  call with a cell key takes `this` without `+callee-need` (Hoon 4539) and reads the sure need for `+need-soft`
+  call with a cell key takes `this` without `+callee-need` (Hoon 5266) and reads the sure need for `+need-soft`
   alone, which is `|` at `this` whatever the sure need (`needSoft`); every other read of an absent need crashes.
 -/
 
@@ -78,9 +78,9 @@ section Shape
 
 variable {S : Type} [HoonSet S]
 
-/-- **The order of two environments of `+run-shape`**: they differ in `need` and `sure` alone; the needs grow, the
+/-- **The order of two environments of `+run-shape`**: they differ in `need` and `sure` alone (the shapes `rets` and `mine` are equal); the needs grow, the
 sure needs agree where the smaller environment has a need and the bell is no jet (at a jet the sure need is not
-read: `b-sur` is `[%none ~]`, Hoon 4103). -/
+read: `b-sur` is `[%none ~]`, Hoon 4688). -/
 structure ShapeLe (env env' : ShapeEnv) : Prop where
   need : NeedLe env.need env'.need
   sure : ∀ b nd, env.need b = some nd → env.jet b = false → env'.sure b = env.sure b
@@ -88,6 +88,13 @@ structure ShapeLe (env env' : ShapeEnv) : Prop where
   pure : env'.pure = env.pure
   cod : env'.cod = env.cod
   konst : env'.konst = env.konst
+  rets : env'.rets = env.rets
+  mine : env'.mine = env.mine
+
+/-- The order is kept where both functions return their product in the shape `r`. -/
+theorem ShapeLe.withMine {env env' : ShapeEnv} (h : ShapeLe env env') (r : Rets) :
+    ShapeLe (env.withMine r) (env'.withMine r) :=
+  ⟨h.need, h.sure, h.jet, h.pure, h.cod, h.konst, h.rets, rfl⟩
 
 theorem lazePast_shapeLe {env env' : ShapeEnv} (h : ShapeLe env env') (l : Laze S) (nom : Nomm) :
     lazePast env' l nom = lazePast env l nom := by
@@ -125,7 +132,8 @@ theorem sixBranch_le {rp rp' rq rq' rr rr' : GoalS S → SM S (Laze S)}
 
 theorem sixShape_le {rp rp' rq rq' rr rr' : GoalS S → SM S (Laze S)}
     (hrp : ∀ g, SLe (rp g) (rp' g)) (hrq : ∀ g, SLe (rq g) (rq' g)) (hrr : ∀ g, SLe (rr g) (rr' g))
-    (q r : Nomm) (laz : Laze S) : SLe (sixShape rp rq rr q r laz) (sixShape rp' rq' rr' q r laz) := by
+    (q r : Nomm) (laz : Laze S) (lay : Nomm → Lay → Option Lay) :
+    SLe (sixShape rp rq rr q r laz lay) (sixShape rp' rq' rr' q r laz lay) := by
   have hb := fun g => sixBranch_le hrp hrq hrr g
   unfold sixShape
   repeat' sle_step
@@ -220,14 +228,14 @@ theorem runShape_le {env env' : ShapeEnv} (h : ShapeLe env env') :
     intro goal
     conv => lhs; rw [runShape]
     conv => rhs; rw [runShape]
-    simp only [e1, e2, e3, e4]
+    simp only [e1, e2, e3, e4, h.rets, h.mine]
     repeat' sle_step
   | _ =>
     intro goal
     conv => lhs; rw [runShape.eq_def]
     conv => rhs; rw [runShape.eq_def]
     dsimp only
-    try simp only [e1, e2, e3, e4]
+    try simp only [e1, e2, e3, e4, h.rets, h.mine]
     repeat' sle_step
 
 end Shape
@@ -245,15 +253,24 @@ structure CallLeM (env env' : CallEnv) : Prop where
   ring : env'.ring = env.ring
   cod : env'.cod = env.cod
   konst : env'.konst = env.konst
+  rets : env'.rets = env.rets
+  mine : env'.mine = env.mine
 
 /-- **The order of two environments of `+run`** (mono `|`): the needs grow; the sure needs and the test `sof` agree
 where the smaller environment has a need; `sof` is false at the need `this` in both (a call with a cell key takes
-`this` without `+callee-need`, Hoon 4090); the rest is equal. -/
+`this` without `+callee-need`, Hoon 4675); the rest is equal. -/
 structure CallLe (env env' : CallEnv) : Prop extends CallLeM env env' where
   sure : SureAt env.need env.sure env'.sure
   sof : ∀ a p q b nd nd', env.need b = some nd' → env'.sof a p q b nd = env.sof a p q b nd
   sofThis : ∀ a p q b, env.sof a p q b NeedOrd.this = false
   sofThis' : ∀ a p q b, env'.sof a p q b NeedOrd.this = false
+
+/-- The order is kept where both functions return their product in the shape `r`. -/
+theorem CallLeM.withMine {env env' : CallEnv} (h : CallLeM env env') (r : Rets) :
+    CallLeM (env.withMine r) (env'.withMine r) := ⟨h.need, h.pure, h.ring, h.cod, h.konst, h.rets, rfl⟩
+
+theorem CallLe.withMine {env env' : CallEnv} (h : CallLe env env') (r : Rets) :
+    CallLe (env.withMine r) (env'.withMine r) := ⟨h.toCallLeM.withMine r, h.sure, h.sof, h.sofThis, h.sofThis'⟩
 
 theorem sixNextSimpleCS_le {rp rp' rq rq' rr rr' : CGoalL S → List Nat → CMS Map (NextL S)}
     (hrp : ∀ g r, SLe (rp g r) (rp' g r)) (hrq : ∀ g r, SLe (rq g r) (rq' g r)) (hrr : ∀ g r, SLe (rr g r) (rr' g r))
@@ -264,8 +281,9 @@ theorem sixNextSimpleCS_le {rp rp' rq rq' rr rr' : CGoalL S → List Nat → CMS
 
 theorem sixNextLCS_le {rp rp' rq rq' rr rr' : CGoalL S → List Nat → CMS Map (NextL S)}
     (hrp : ∀ g r, SLe (rp g r) (rp' g r)) (hrq : ∀ g r, SLe (rq g r) (rq' g r)) (hrr : ∀ g r, SLe (rr g r) (rr' g r))
-    (q r : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
-    SLe (sixNextLCS rp rq rr q r laz th region) (sixNextLCS rp' rq' rr' q r laz th region) := by
+    (q r : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat)
+    (lay : Nomm → Lay → Option Lay) :
+    SLe (sixNextLCS rp rq rr q r laz th region lay) (sixNextLCS rp' rq' rr' q r laz th region lay) := by
   have hs := fun laz th region => sixNextSimpleCS_le hrp hrq hrr laz th region
   unfold sixNextLCS
   repeat' sle_step
@@ -279,12 +297,12 @@ theorem callLS_le {env env' : CallEnv} (h : CallLe env env') {rp rp' rq rq' : CG
   cases info with
   | none =>
     dsimp only
-    simp only [h.cod]
+    simp only [h.cod, h.mine]
     repeat' sle_step
   | some bk =>
     obtain ⟨b, key, a⟩ := bk
     dsimp only
-    simp only [h.pure, h.cod, h.ring]
+    simp only [h.pure, h.cod, h.ring, h.mine, calleeRets, h.rets]
     cases key with
     | none =>
       cases hn : env.need b with
@@ -308,7 +326,7 @@ theorem callLS_le {env env' : CallEnv} (h : CallLe env env') {rp rp' rq rq' : CG
           have hkb : ∀ (sf : Bool) (k : Noun) (subNed : Need) (goal : CGoalL S),
               keyBlockS (Map := Map) env' sf b k subNed goal = keyBlockS env sf b k subNed goal := fun sf k subNed goal => by
             unfold keyBlockS
-            rw [h.ring, h.sure b nd hn]
+            rw [h.ring, h.sure b nd hn, h.mine]
           rw [h.need b nd hn]
           dsimp only
           simp only [h.sof _ _ _ b _ nd hn, hkb]
@@ -317,7 +335,7 @@ theorem callLS_le {env env' : CallEnv} (h : CallLe env env') {rp rp' rq rq' : CG
         have hkb : ∀ (k : Noun) (subNed : Need) (goal : CGoalL S),
             keyBlockS (Map := Map) env' false b k subNed goal = keyBlockS env false b k subNed goal := fun k subNed goal => by
           unfold keyBlockS
-          simp only [h.ring, Bool.false_eq_true, ite_false]
+          simp only [h.ring, h.mine, Bool.false_eq_true, ite_false]
         dsimp only [memoNeed]
         simp only [h.sofThis, h.sofThis', hkb]
         repeat' sle_step
@@ -332,6 +350,7 @@ theorem runLC_n1 (env env' : CallEnv) (k : Noun) (g : CGoalL S) (region : List N
   unfold runLC runLCG
   conv => lhs; rw [runLCX.eq_def]
   conv => rhs; rw [runLCX.eq_def]
+  rfl
 
 /-- **(MONO-RUN): `+run` at mono `|` is monotone in the needs.**  Where the walk returns under an environment, it
 returns the same (value and state) under every environment above it (`CallLe`). -/
@@ -349,7 +368,7 @@ theorem runLCS2_le {env env' : CallEnv} (h : CallLe env env') (snd : Nomm → Ne
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    simp only [h.cod, e1]
+    simp only [h.cod, e1, h.rets, h.mine]
     cases hk : meanKonst env b with
     | some n =>
       dsimp only
@@ -373,7 +392,8 @@ theorem runLCS2_le {env env' : CallEnv} (h : CallLe env env') (snd : Nomm → Ne
     cases goal with
     | next laz th =>
       dsimp only
-      exact h6 (ihp) (ihq) (ihr) q r laz th region
+      rw [h.rets]
+      exact h6 (ihp) (ihq) (ihr) q r laz th region _
     | pick z o =>
       dsimp only
       repeat' sle_step
@@ -385,7 +405,7 @@ theorem runLCS2_le {env env' : CallEnv} (h : CallLe env env') (snd : Nomm → Ne
     conv => lhs; rw [runLCS2.eq_def]
     conv => rhs; rw [runLCS2.eq_def]
     dsimp only
-    try simp only [h.cod, e2]
+    try simp only [h.cod, e2, h.rets, h.mine]
     repeat' sle_step
 
 end Run
@@ -405,8 +425,9 @@ theorem sixNextSimpleC_le {rp rp' rq rq' rr rr' : CGoalL S → List Nat → CM M
 
 theorem sixNextLC_le {rp rp' rq rq' rr rr' : CGoalL S → List Nat → CM Map (NextL S)}
     (hrp : ∀ g r, SLe (rp g r) (rp' g r)) (hrq : ∀ g r, SLe (rq g r) (rq' g r)) (hrr : ∀ g r, SLe (rr g r) (rr' g r))
-    (q r : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
-    SLe (sixNextLC rp rq rr q r laz th region) (sixNextLC rp' rq' rr' q r laz th region) := by
+    (q r : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat)
+    (lay : Nomm → Lay → Option Lay) :
+    SLe (sixNextLC rp rq rr q r laz th region lay) (sixNextLC rp' rq' rr' q r laz th region lay) := by
   have hs := fun laz th region => sixNextSimpleC_le hrp hrq hrr laz th region
   unfold sixNextLC
   repeat' sle_step
@@ -418,9 +439,11 @@ theorem callDMR_le {env env' : CallEnv} (h : CallLeM env env') {rp rp' rq rq' : 
     SLe (callDMR env rp rq p q b key goal region) (callDMR env' rp' rq' p q b key goal region) := by
   have hm : ∀ nd, env.need b = some nd → memoNeed key (env'.need b) = memoNeed key (env.need b) := fun nd hn => by
     rw [h.need b nd hn, hn]
+  have hr : ∀ k, calleeRets env' b k = calleeRets env b k := fun k => by unfold calleeRets; rw [h.rets]
+  have hrm : retsMine true env' = retsMine true env := rfl
   unfold callDMR
   dsimp only
-  simp only [h.pure, h.cod, h.ring]
+  simp only [h.pure, h.cod, h.ring, hr, hrm]
   cases key with
   | none =>
     dsimp only [memoNeed]
@@ -459,16 +482,17 @@ theorem callLMR_le {env env' : CallEnv} (h : CallLeM env env') {rp rp' rq rq' : 
     dsimp only
     unfold callLR
     dsimp only
-    simp only [h.cod]
+    simp only [h.cod, show retsMine true env' = retsMine true env from rfl]
     repeat' sle_step
   | some bk =>
     obtain ⟨b, key, a⟩ := bk
     dsimp only
     exact callDMR_le h hrp hrq p q b key goal region
 
-/-- **The walk `runLCX` is monotone in its call law**, for two environments with the same `cod` and `konst`
+/-- **The walk `runLCX` is monotone in its call law**, for two environments with the same `cod`, `konst`, `rets` and `mine`
 (which is all that the walk reads of the environment outside the case `%2`). -/
 theorem runLCX_le {env env' : CallEnv} (hcod : env'.cod = env.cod) (hkon : env'.konst = env.konst)
+    (hrets : env'.rets = env.rets) (hmine : env'.mine = env.mine)
     {call call' : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
       Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)}
     (hcall : ∀ {rp rp' rq rq' : CGoalL S → List Nat → CM Map (NextL S)}, (∀ g r, SLe (rp g r) (rp' g r)) →
@@ -480,25 +504,27 @@ theorem runLCX_le {env env' : CallEnv} (hcod : env'.cod = env.cod) (hkon : env'.
       SLe (runLCX (Map := Map) env call hint nm goal region) (runLCX env' call' hint nm goal region) := by
   have h6 := @sixNextLC_le S _ Map _ _
   have e1 : ∀ b, meanKonst env' b = meanKonst env b := fun b => by unfold meanKonst; rw [hkon]
+  have e3 : ∀ hint, hintMine env' hint = hintMine env hint := fun hint => by unfold hintMine; rw [hmine]
+  have e4 : ∀ hint, hintLay env' hint = hintLay env hint := fun hint => by unfold hintLay; rw [hrets]
   intro nm
   induction nm with
   | n6 p q r ihp ihq ihr =>
     intro hint goal region
     conv => lhs; rw [runLCX.eq_def]
     conv => rhs; rw [runLCX.eq_def]
-    rcases hint with _ | ⟨snd, mono⟩ <;> cases goal <;> dsimp only <;> repeat' sle_step
+    rcases hint with _ | ⟨snd, mono⟩ <;> cases goal <;> dsimp only <;> (try rw [e4]) <;> repeat' sle_step
   | _ =>
     intro hint goal region
     conv => lhs; rw [runLCX.eq_def]
     conv => rhs; rw [runLCX.eq_def]
-    rcases hint with _ | ⟨snd, mono⟩ <;> dsimp only <;> (try simp only [hcod, e1]) <;> repeat' sle_step
+    rcases hint with _ | ⟨snd, mono⟩ <;> dsimp only <;> (try simp only [hcod, e1, e3]) <;> repeat' sle_step
 
 /-- **(MONO-RUN-M): `+run` at mono `&` is monotone in the needs.**  The walk of `runModel true`
 (`runLCHR env snd true`) returns the same under every environment above (`CallLeM`: the needs grow). -/
 theorem runLCHR_le {env env' : CallEnv} (h : CallLeM env env') (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (goal : CGoalL S) (region : List Nat) :
     SLe (runLCHR (Map := Map) env snd true nm goal region) (runLCHR env' snd true nm goal region) :=
-  runLCX_le h.cod h.konst (callLMR_le h) nm (some (snd, true)) goal region
+  runLCX_le h.cod h.konst h.rets h.mine (callLMR_le h) nm (some (snd, true)) goal region
 
 /-- `liftS` keeps the order. -/
 theorem liftS_le {α : Type} {m m' : CM Map α} (h : SLe m m') : SLe (liftS m) (liftS m') := by

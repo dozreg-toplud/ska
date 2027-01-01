@@ -44,11 +44,11 @@ theorem stopTag_lose : stopTag Tag.lose = true := by decide
 
 /-! ## Rendering, forward -/
 
-theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
+theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
     {x y : Frame} {z : Noun} (hI : InvC st) (hfr : FrameRel lib (needOf poke st) x y)
     (hz : rendF lib k₁ y = some z) :
-    ∃ K st₁, 2 * (k₁ + 1) ≤ K ∧ evalRend lib (interp lib poke K) K st x = some (z, st₁) ∧
+    ∃ K st₁, 2 * (k₁ + 1) ≤ K ∧ evalRend lib (interp lib poke rets K) K st x = some (z, st₁) ∧
       InvC st₁ ∧ needOf poke st ≤ needOf poke st₁ := by
   cases hfr with
   | @same tag d hst =>
@@ -101,11 +101,11 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     rw [rendF_le lib (Nat.le_max_right _ _) _ _ hk']
     rfl
 
-theorem evalMookLoop_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) (k₁ : Nat) :
+theorem evalMookLoop_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) (k₁ : Nat) :
     ∀ (xs ys : List Frame) (zs out : List Noun) (st : σ), InvC st →
       Forall2 (FrameRel lib (needOf poke st)) xs ys → ys.mapM (rendF lib k₁) = some zs →
-      ∃ K st'', 2 * (k₁ + 1) ≤ K ∧ evalMookLoop lib (interp lib poke K) K st xs out =
+      ∃ K st'', 2 * (k₁ + 1) ≤ K ∧ evalMookLoop lib (interp lib poke rets K) K st xs out =
         some (zs.reverse ++ out, st'')
   | [], [], zs, out, st, _, _, h => by
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h
@@ -118,18 +118,18 @@ theorem evalMookLoop_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
     obtain ⟨K2, st'', -, hl⟩ := evalMookLoop_fwd lib hS hF k₁ xs ys zs' (z :: out) st₁ hI1
       (hrest.imp fun _ _ => FrameRel.mono hle) hzs'
     -- both at the larger fuel (`interp_mono`)
-    have hr' := evalRend_mono lib (interp_mono lib poke (Nat.le_max_left K1 K2)) (Nat.le_max_left K1 K2) hr
-    have hl' := evalMookLoop_mono lib (interp_mono lib poke (Nat.le_max_right K1 K2)) (Nat.le_max_right K1 K2)
+    have hr' := evalRend_mono lib (interp_mono lib poke rets (Nat.le_max_left K1 K2)) (Nat.le_max_left K1 K2) hr
+    have hl' := evalMookLoop_mono lib (interp_mono lib poke rets (Nat.le_max_right K1 K2)) (Nat.le_max_right K1 K2)
       _ _ _ _ hl
     refine ⟨max K1 K2, st'', Nat.le_trans hK1 (Nat.le_max_left _ _), ?_⟩
     simp only [evalMookLoop, hr', Option.bind_some, hl', List.reverse_cons, List.append_assoc,
       List.singleton_append]
 
-theorem evalMook_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
+theorem evalMook_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
     {ti tm : Tone} {toon : Toon} (hI : InvC st) (hrel : ToneRel lib (needOf poke st) ti tm)
     (h : mookF lib k₁ tm = some toon) :
-    ∃ K st'', 2 * (k₁ + 1) ≤ K ∧ evalMook lib (interp lib poke K) K st ti = some (toon, st'') := by
+    ∃ K st'', 2 * (k₁ + 1) ≤ K ∧ evalMook lib (interp lib poke rets K) K st ti = some (toon, st'') := by
   cases hrel with
   | zero p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨_, st, Nat.le_refl _, rfl⟩
   | one p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨_, st, Nat.le_refl _, rfl⟩
@@ -146,10 +146,10 @@ theorem evalMook_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
 
 /-! ## Rendering, backward -/
 
-theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) {k : Nat} {st st₁ : σ} {x y : Frame} {z : Noun}
+theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) {k : Nat} {st st₁ : σ} {x y : Frame} {z : Noun}
     (hI : InvC st) (hfr : FrameRel lib (needOf poke st) x y)
-    (hev : evalRend lib (interp lib poke k) k st x = some (z, st₁)) :
+    (hev : evalRend lib (interp lib poke rets k) k st x = some (z, st₁)) :
     (∃ k', rendF lib k' y = some z) ∧ InvC st₁ ∧ needOf poke st ≤ needOf poke st₁ := by
   cases hfr with
   | @same tag d hst =>
@@ -188,11 +188,11 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     obtain ⟨tank, hr, rfl, rfl⟩ := hev
     exact ⟨(hm.rend _).1 ⟨k, hr⟩, hI, Needs.le_refl _⟩
 
-theorem evalMookLoop_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (k : Nat) :
+theorem evalMookLoop_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (k : Nat) :
     ∀ (xs ys : List Frame) (out res : List Noun) (st st'' : σ), InvC st →
       Forall2 (FrameRel lib (needOf poke st)) xs ys →
-      evalMookLoop lib (interp lib poke k) k st xs out = some (res, st'') →
+      evalMookLoop lib (interp lib poke rets k) k st xs out = some (res, st'') →
       ∃ k' zs, ys.mapM (rendF lib k') = some zs ∧ res = zs.reverse ++ out
   | [], [], out, res, st, st'', _, _, h => by
     simp only [evalMookLoop, Option.some.injEq, Prod.mk.injEq] at h
@@ -208,10 +208,10 @@ theorem evalMookLoop_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
     exact ⟨z, rendF_le lib (Nat.le_max_left _ _) _ _ hk₁, zs',
       mapM_le (rendF_le lib (Nat.le_max_right _ _)) _ _ hzs', rfl⟩
 
-theorem evalMook_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) {k : Nat} {st st'' : σ} {ti tm : Tone} {toon : Toon}
+theorem evalMook_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) {k : Nat} {st st'' : σ} {ti tm : Tone} {toon : Toon}
     (hI : InvC st) (hrel : ToneRel lib (needOf poke st) ti tm)
-    (h : evalMook lib (interp lib poke k) k st ti = some (toon, st'')) :
+    (h : evalMook lib (interp lib poke rets k) k st ti = some (toon, st'')) :
     ∃ k', mookF lib k' tm = some toon := by
   cases hrel with
   | zero p =>
@@ -238,10 +238,10 @@ theorem evalMook_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
 /-- **`NockEquivalence`, for the models.**  If Nock computes `p` from `s`
 and `f`, the interpreter returns `[%0 p]`, from any state where the
 compiler's invariant holds and whatever the scry gate. -/
-theorem top_of_nock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {st : σ} {s f p gul : Noun}
+theorem top_of_nock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) {st : σ} {s f p gul : Noun}
     (hI : InvC st) (h : Eval s f p) :
-    ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' := by
+    ∃ st', EvalTop lib poke rets st s f gul (Tone.zero p) st' := by
   obtain ⟨n, hn⟩ := mink_of_evalH lib gul (Eval.toEvalH h)
   obtain ⟨ton, st', hrun, hrel⟩ :=
     (interp_fwd_of_at lib hS hF (n + 1)).nok st s f gul n _ hI (Or.inl (Nat.lt_succ_self _)) (hn [])
@@ -253,9 +253,9 @@ theorem top_of_nock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
 compiler's invariant holds, Nock computes `p`: the run of `+mink` that the
 interpreter stands for returns `[%0 p]` too (`interp_bwd`), and `+mink` with
 no scry gate is sound (`eval_of_minkF_nil`). -/
-theorem nock_of_top (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) {st st' : σ} {s f p : Noun}
-    (hI : InvC st) (h : EvalTop lib poke st s f (A 0) (Tone.zero p) st') : Eval s f p := by
+theorem nock_of_top (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) {st st' : σ} {s f p : Noun}
+    (hI : InvC st) (h : EvalTop lib poke rets st s f (A 0) (Tone.zero p) st') : Eval s f p := by
   obtain ⟨k, hk⟩ := h
   obtain ⟨tm, ⟨n, hn⟩, hrel⟩ := (interp_bwd lib hS k).nok st s f (A 0) _ st' hI hk
   cases hrel
@@ -263,10 +263,10 @@ theorem nock_of_top (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
 
 /-- **`MockEquivalence`, for the models.**  What `+mock` returns, the interpreter returns,
 rendered by `+eval-mook`. -/
-theorem run_of_mock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {st : σ} {s f gul : Noun}
+theorem run_of_mock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC) {st : σ} {s f gul : Noun}
     {toon : Toon} (hI : InvC st) (h : Mock lib s f gul toon) :
-    ∃ st'', RunI lib poke st s f gul toon st'' := by
+    ∃ st'', RunI lib poke rets st s f gul toon st'' := by
   obtain ⟨k₁, h⟩ := h
   simp only [Option.bind_eq_some_iff] at h
   obtain ⟨tm, hmink, hmook⟩ := h
@@ -274,13 +274,13 @@ theorem run_of_mock (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
     (interp_fwd_of_at lib hS hF (k₁ + 1)).nok st s f gul k₁ tm hI (Or.inl (Nat.lt_succ_self _)) hmink
   obtain ⟨hI', -⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).nok _ _ _ _ _ _ hI hrun
   obtain ⟨K, st'', hK, hm⟩ := evalMook_fwd lib hS hF hI' hrel hmook
-  exact ⟨st'', K, ti, st', (interp_mono lib poke hK).nok _ _ _ _ _ hrun, hm⟩
+  exact ⟨st'', K, ti, st', (interp_mono lib poke rets hK).nok _ _ _ _ _ hrun, hm⟩
 
 /-- **The other direction of `MockEquivalence`, for the models.**  What the interpreter returns, rendered,
 `+mock` returns. -/
-theorem mock_of_run (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) {st st'' : σ} {s f gul : Noun} {toon : Toon}
-    (hI : InvC st) (h : RunI lib poke st s f gul toon st'') : Mock lib s f gul toon := by
+theorem mock_of_run (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) {st st'' : σ} {s f gul : Noun} {toon : Toon}
+    (hI : InvC st) (h : RunI lib poke rets st s f gul toon st'') : Mock lib s f gul toon := by
   obtain ⟨k, ti, st', hrun, hm⟩ := h
   obtain ⟨tm, ⟨k₁, hk₁⟩, hrel⟩ := (interp_bwd lib hS k).nok st s f gul ti st' hI hrun
   obtain ⟨hI', -⟩ := (interp_steps lib hS.toPokeSteps k).nok _ _ _ _ _ _ hI hrun
@@ -294,22 +294,23 @@ theorem mock_of_run (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)}
 /-- The states that the state `st₀` can become: by the pokes from outside, `%full` and `%fast`
 (`Outer` of `core/Statement.lean`), and by runs of `+eval-top` and `+eval-mook`, which issue
 `%full` and `%dire` themselves. -/
-inductive ReachI (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (st₀ : σ) : σ → Prop where
-  | start : ReachI lib poke st₀ st₀
+inductive ReachI (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (rets : σ → RetsOf) (st₀ : σ) :
+    σ → Prop where
+  | start : ReachI lib poke rets st₀ st₀
   | full {st : σ} {s f : Noun} {p : Prod Map} {st' : σ} :
-      ReachI lib poke st₀ st → poke st (Ovum.full s f) = some (p, st') → ReachI lib poke st₀ st'
+      ReachI lib poke rets st₀ st → poke st (Ovum.full s f) = some (p, st') → ReachI lib poke rets st₀ st'
   | fast {st : σ} {r : Bool} {q : Noun} {p : Prod Map} {st' : σ} :
-      ReachI lib poke st₀ st → poke st (Ovum.fast r q) = some (p, st') → ReachI lib poke st₀ st'
+      ReachI lib poke rets st₀ st → poke st (Ovum.fast r q) = some (p, st') → ReachI lib poke rets st₀ st'
   | top {st : σ} {s f gul : Noun} {ton : Tone} {st' : σ} :
-      ReachI lib poke st₀ st → EvalTop lib poke st s f gul ton st' → ReachI lib poke st₀ st'
+      ReachI lib poke rets st₀ st → EvalTop lib poke rets st s f gul ton st' → ReachI lib poke rets st₀ st'
   | mook {st : σ} {k : Nat} {ton : Tone} {toon : Toon} {st' : σ} :
-      ReachI lib poke st₀ st → evalMook lib (interp lib poke k) k st ton = some (toon, st') →
-      ReachI lib poke st₀ st'
+      ReachI lib poke rets st₀ st → evalMook lib (interp lib poke rets k) k st ton = some (toon, st') →
+      ReachI lib poke rets st₀ st'
 
-theorem evalMookLoop_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hP : PokeSteps poke InvC) (k : Nat) :
+theorem evalMookLoop_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hP : PokeSteps poke rets tab InvC) (k : Nat) :
     ∀ (xs : List Frame) (out res : List Noun) (st st' : σ), InvC st →
-      evalMookLoop lib (interp lib poke k) k st xs out = some (res, st') → InvC st'
+      evalMookLoop lib (interp lib poke rets k) k st xs out = some (res, st') → InvC st'
   | [], out, res, st, st', hI, h => by
     simp only [evalMookLoop, Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.2]; exact hI
@@ -334,10 +335,10 @@ theorem evalMookLoop_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
 
 /-- The compiler's invariant holds on every state that a state where it holds
 can become: `%full` and `%dire` keep it by the contract (`PokeSteps`), `%fast` by `hfast`. -/
-theorem reach_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hP : PokeSteps poke InvC)
+theorem reach_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hP : PokeSteps poke rets tab InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
-    {st₀ st : σ} (h₀ : InvC st₀) (h : ReachI lib poke st₀ st) : InvC st := by
+    {st₀ st : σ} (h₀ : InvC st₀) (h : ReachI lib poke rets st₀ st) : InvC st := by
   induction h with
   | start => exact h₀
   | full _ hp ih => exact (hP.full _ _ _ _ _ ih hp).1
@@ -357,35 +358,35 @@ theorem reach_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {
       exact evalMookLoop_inv lib hP k _ _ _ _ _ ih hloop
 
 /-- `top_of_nock` over every state the compiler reaches from `st₀`. -/
-theorem top_of_nock_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC)
+theorem top_of_nock_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
-    {st₀ st : σ} {s f p gul : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
-    (h : Eval s f p) : ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' :=
+    {st₀ st : σ} {s f p gul : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke rets st₀ st)
+    (h : Eval s f p) : ∃ st', EvalTop lib poke rets st s f gul (Tone.zero p) st' :=
   top_of_nock lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 /-- `nock_of_top` over every state the compiler reaches from `st₀`. -/
-theorem nock_of_top_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC)
+theorem nock_of_top_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
-    {st₀ st st' : σ} {s f p : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
-    (h : EvalTop lib poke st s f (A 0) (Tone.zero p) st') : Eval s f p :=
+    {st₀ st st' : σ} {s f p : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke rets st₀ st)
+    (h : EvalTop lib poke rets st s f (A 0) (Tone.zero p) st') : Eval s f p :=
   nock_of_top lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 /-- `run_of_mock` over every state the compiler reaches from `st₀`. -/
-theorem run_of_mock_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC)
+theorem run_of_mock_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC) (hF : FullAnswers poke InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
-    {st₀ st : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
-    (h : Mock lib s f gul toon) : ∃ st'', RunI lib poke st s f gul toon st'' :=
+    {st₀ st : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke rets st₀ st)
+    (h : Mock lib s f gul toon) : ∃ st'', RunI lib poke rets st s f gul toon st'' :=
   run_of_mock lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 /-- `mock_of_run` over every state the compiler reaches from `st₀`. -/
-theorem mock_of_run_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
-    (hS : Sound lib poke InvC)
+theorem mock_of_run_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {rets tab : σ → RetsOf}
+    {InvC : σ → Prop} (hS : Sound lib poke rets tab InvC)
     (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
-    {st₀ st st'' : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
-    (h : RunI lib poke st s f gul toon st'') : Mock lib s f gul toon :=
+    {st₀ st st'' : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke rets st₀ st)
+    (h : RunI lib poke rets st s f gul toon st'') : Mock lib s f gul toon :=
   mock_of_run lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 end

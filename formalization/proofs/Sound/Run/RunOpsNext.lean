@@ -580,7 +580,7 @@ theorem inc_hop_run {s1 : GenSf TM} (hok : StOK s1) (pro t : Nat) (bt : Blob)
           · rw [ite_eq_right hkp, ite_eq_right hkp, ite_eq_right (by omega)]
 
 set_option maxHeartbeats 1600000 in
-/-- **`[%4 p]` toward a goal with a need** (Hoon lines 4236 to 4246), after the step that made the one register
+/-- **`[%4 p]` toward a goal with a need** (Hoon lines 4839 to 4849), after the step that made the one register
 `pro` at the block `t` of the goal's need (`+collapse-lazy-atom`, or a new register for a need that asks
 nothing): the block `[~ [%inc arg pro]~ %hop t]` and `p` toward `arg` at it.  From the law of `p` toward
 `%next`. -/
@@ -723,8 +723,8 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- **(RUN) for `[%4 p]` toward every goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open:
 from the law of `p` toward `%next`.  The half `next` of the law of `[%4 p]`. -/
 theorem four_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   rw [runLCS2] at h
   obtain ⟨a, s1, h1, h⟩ := bind_some h
@@ -944,7 +944,7 @@ theorem forl_riders {s1 : GenSf TM} (hok : StOK s1) (r o : Nat) (bt : Blob)
   exact ⟨key (s1.g.bo + 1) s1.g.re (A 0) (by omega) (Nat.le_refl _) F.1,
     key (s1.g.bo + 2) (s1.g.re + 1) (A 1) (by omega) (Nat.le_succ _) F.2⟩
 
-/-- (RUN) of `[%3 p]` toward a need that asks nothing is (RUN) of `p` toward it (Hoon line 4196). -/
+/-- (RUN) of `[%3 p]` toward a need that asks nothing is (RUN) of `p` toward it (Hoon line 4797). -/
 theorem RunEqNA.loob_none {env : CallEnv} {code : Bell → Option Nomm} {p : Nomm}
     {laz : Lazy LS} {th : Jmp} {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hG : GoalN sa laz th)
     (hn : noneEquivalentL laz = true) (E : RunEqNA ans gul env code p laz th sa sb nex) :
@@ -985,7 +985,7 @@ theorem RunEqNA.loob_none {env : CallEnv} {code : Bell → Option Nomm} {p : Nom
       rw [K v, K (wut v)]
 
 set_option maxHeartbeats 1600000 in
-/-- **`[%3 p]` toward a goal with a need that asks something** (Hoon lines 4212 to 4220), after the step of
+/-- **`[%3 p]` toward a goal with a need that asks something** (Hoon lines 4814 to 4822), after the step of
 `+collapse-lazy-atom` that made the one register `r` at the block `o`: the blocks of `+forl`, the block
 `[~ ~ %clq r' if0 if1]`, and `p` toward `r'` at it.  From the law of `p` toward `%next`. -/
 theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -1190,8 +1190,8 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 /-- **(RUN) for `[%3 p]` toward every goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open:
 from the law of `p` toward `%next`.  The half `next` of the law of `[%3 p]`. -/
 theorem three_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n3 p)) env code (Nomm.n3 p) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n3 p)) env code (Nomm.n3 p) := by
   intro laz th region sa sb nex h hps hok hG hE hst
   rw [runLCS2] at h
   by_cases hn : noneEquivalentL laz = true
@@ -1261,8 +1261,8 @@ theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-- **The law of `[%3 p]` from the law of `p`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
 class of needs. -/
 theorem law_three (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n3 p)) env code (Nomm.n3 p) :=
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p env.mine) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n3 p)) env code (Nomm.n3 p) env.mine :=
   ⟨three_flatS env snd code p hp.next, three_nextS env snd code p hEc hp.next⟩
 
 /-- **The law of `[%3 p]` from the law of `p`, `mono` `&`** (`runH`). -/
@@ -1274,8 +1274,8 @@ theorem law_three_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-- **The law of `[%4 p]` from the law of `p`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
 class of needs. -/
 theorem law_four (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p) :=
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p env.mine) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p) env.mine :=
   ⟨four_flatS env snd code p hp.next, four_nextS env snd code p hEc hp.next⟩
 
 /-- **The law of `[%4 p]` from the law of `p`, `mono` `&`** (`runH`). -/
@@ -1285,156 +1285,6 @@ theorem law_four_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   ⟨four_flatH env snd code p hp.next, four_nextH env snd code p hEc hp.next⟩
 
 /-! ## 7. `[%5 p q]` toward a goal with a need: shared steps -/
-
-/-- **`q` toward a goal with a need, then `p` toward what `q` handed back from the state of `q` with `re-gen` set
-back**: `PostN.then` of `RunSeven.lean` when the base state of the second has `re-gen` set back to `R`, at or
-above `re-gen` of the first base. -/
-theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
-    {R : Nat} (hR1 : sa.g.re ≤ R) (Pq : PostN sa s1 laz th region nq)
-    (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : FamP sa sb laz nex.laz)
-    (hNm : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o))
-    (hV : Total.VwTodo → Total.VwN (rew s1 R) sb nq.laz nq.th nex) :
-    PostN sa sb laz th region nex where
-  shape := fun hS => Pp.shape ((Pq.shape hS).same rfl)
-  celKeep := Pq.celKeep.trans (fun o ho h => Pp.celKeep o ho (h.same rfl)) Pq.bo_le
-  parKeep := Pq.parKeep.trans (fun o ho h => Pp.parKeep o ho (h.same rfl)) Pq.bo_le
-  entReg := EntReg.trans Pq.entReg Pp.entReg Pq.bo_le hR1
-  celG := Pp.celG
-  names := hNm
-  fam := hF
-  born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
-    ((Pq.born hs).tail (s' := rew s1 R) rfl rfl)
-  chain := fun hs =>
-    (Pq.chain hs).seq (Pp.chain Pq.ok.softTop)
-      ((Pp.edges (Pq.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl) Pq.ok Pp.ok Pq.bo_le
-      (Pp.softFr Pq.ok.softLt) (fun t ht hn _ => by
-        have e : t = nq.th.there := ht
-        subst e
-        exact (Pq.own.th hn).lp)
-  edges := fun hok => (Pq.edges hok).seqT ((Pp.edges (Pq.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl)
-    Pq.bo_le (Pq.tgt hok (Nat.le_refl _) ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩)
-  defs := fun x hx hn hd => Pp.defs x (Nat.lt_of_lt_of_le hx hR1)
-    (fun h => hn ((Pq.regs x h).1.resolve_left (by omega)))
-    (NoDef.same (s := s1) (s' := rew s1 R) (Pq.defs x hx hn hd) rfl rfl rfl)
-  once := Pp.once
-  ok := Pp.ok
-  th_nojmp := fun h => Pp.th_nojmp (NoJmp.same (s := s1) (s' := rew s1 R) (by
-    rcases Pp.th_new with h' | h'
-    · exact NoJmp.of_ge Pq.ok (show s1.g.bo ≤ nex.th.there from h')
-    · have e : nex.th.there = nq.th.there := h'
-      rw [e] at h ⊢
-      exact Pq.th_nojmp h) rfl rfl)
-  own := OwnP.trans (show Owns sa (rew s1 R) from Pq.own.old) Pp.own Pq.bo_le
-    (fun h1 h2 => by
-      have h2x : nex.th.there < s1.g.bo := h2
-      have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (fun h3 => by
-        have h3x : s1.g.bo ≤ nex.th.there := h3
-        omega)
-      rw [e] at h1 ⊢; exact Pq.own.th h1)
-  bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
-  re_le := Nat.le_trans hR1 Pp.re_le
-  frame := fun o ho hl hne hnb => by
-    have e1 : HoonMap.get (unpM sb.g) o = HoonMap.get (unpM s1.g) o :=
-      Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun h => by
-        have h1 : nq.th.there < sa.g.bo := h ▸ ho
-        exact Pq.th_lax h1 (hl (h.trans (Pq.th_new.resolve_left (by omega))))) (fun q hq e => by
-        rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
-        · omega
-        · exact hne e' he' (heq.trans e)) (fun h => hnb (Pq.blk o ho h))
-    rw [e1]
-    exact Pq.frame o ho hl hne hnb
-  th_lax := fun h hl => by
-    have h1 : nex.th.there < s1.g.bo := Nat.lt_of_lt_of_le h Pq.bo_le
-    have h2 : nex.th.there = nq.th.there := Pp.th_new.resolve_left (fun h3 => by
-      have h3' : s1.g.bo ≤ nex.th.there := h3
-      omega)
-    exact Pp.th_lax h1 (Pq.th_lax (h2 ▸ h) hl)
-  jumps := Pq.jumps.trans (Pp.jumps.base (sa := s1) (Nat.le_refl _) rfl rfl) Pq.bo_le (fun t ht h => by
-    have h' : t = nq.th.there := h
-    rcases Pq.th_new with h2 | h2
-    · omega
-    · exact h'.trans h2)
-  soft_keys := fun o ho h => Pp.soft_keys o (Nat.lt_of_lt_of_le ho Pq.bo_le) (Pq.soft_keys o ho h)
-  req_old := ReqOld.trans (sm := rew s1 R) Pq.req_old Pp.req_old Pq.bo_le hR1 (fun r hr => Or.inr hr)
-    (fun r hr => (Pq.regs r hr).1)
-  soft_old := fun o ho hne => by
-    have e1 : HoonMap.get sb.soft o = HoonMap.get s1.soft o :=
-      Pp.soft_old o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun q hq p hp e => by
-        rcases Pq.lab_new q hq p hp with h | ⟨e', he', p', hp', hpo⟩
-        · omega
-        · exact hne e' he' p' hp' (hpo.trans e))
-    rw [e1]
-    exact Pq.soft_old o ho hne
-  sofp_old := fun l hl hne => by
-    have e1 : HoonMap.get sb.sofp l = HoonMap.get s1.sofp l :=
-      Pp.sofp_old l (Nat.lt_of_lt_of_le hl Pq.bo_le) (fun q hq e => by
-        rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
-        · omega
-        · exact hne e' he' (heq.trans e))
-    rw [e1]
-    exact Pq.sofp_old l hl hne
-  cond_old := fun k hk => by
-    have e1 : HoonMap.get sb.g.cond k = HoonMap.get s1.g.cond k := Pp.cond_old k (Nat.lt_of_lt_of_le hk hR1)
-    rw [e1]
-    exact Pq.cond_old k hk
-  keep := fun o b hb => by
-    obtain ⟨b1, hb1, hp1⟩ := Pq.keep o b hb
-    obtain ⟨b2, hb2, hp2⟩ := Pp.keep o b1 hb1
-    exact ⟨b2, hb2, hp2.trans hp1⟩
-  vw := fun _ hT hok hG => Pq.toPostN0.vwThen hG (Pq.vw trivial hT hok hG) (hV hT) rfl rfl rfl rfl rfl hR1
-  front := fun o b ho hb hne => by
-    obtain ⟨K1, h1⟩ := Pq.front o b ho hb hne
-    exact front_trans h1 (Pp.front o _ (Nat.lt_of_lt_of_le ho Pq.bo_le) h1 (fun q hq e => by
-      rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
-      · omega
-      · exact hne e' he' (heq.trans e)))
-  th_args := Pp.th_args
-  th_new := by
-    rcases Pp.th_new with h | h
-    · exact Or.inl (Nat.le_trans Pq.bo_le h)
-    · rw [h]; exact Pq.th_new
-  th_blk := Pp.th_blk
-  ent := fun q hq => by
-    obtain ⟨h, he⟩ := Pp.ent q hq
-    refine ⟨?_, he⟩
-    rcases h with h | ⟨e, he', heq⟩
-    · exact Or.inl (Nat.le_trans Pq.bo_le h)
-    · rw [← heq]; exact (Pq.ent e he').1
-  th_soft := Pp.th_soft
-  regs := fun r hr => by
-    obtain ⟨h, hlt⟩ := Pp.regs r hr
-    refine ⟨?_, hlt⟩
-    rcases h with h | h
-    · exact Or.inl (Nat.le_trans hR1 h)
-    · exact (Pq.regs r h).1
-  nodup := Pp.nodup
-  ncond := Pp.ncond
-  cond := fun k e he => by
-    rcases Pp.cond k e he with h | ⟨hk, h⟩
-    · rcases Pq.cond k e h with h' | ⟨hk', h'⟩
-      · exact Or.inl h'
-      · exact Or.inr ⟨hk', h'⟩
-    · refine Or.inr ⟨Nat.le_trans hR1 hk, ?_⟩
-      rcases h with h | ⟨q, hq, h⟩
-      · exact Or.inl h
-      · exact Pq.ent_tag q hq e.2 h
-  tags := fun o ho => by
-    have e1 : HoonMap.get sb.g.tags o = HoonMap.get s1.g.tags o := Pp.tags o (Nat.lt_of_lt_of_le ho Pq.bo_le)
-    rw [e1]
-    exact Pq.tags o ho
-  ent_tag := fun q hq t ht => by
-    rcases Pp.ent_tag q hq t ht with h | ⟨q', hq', h⟩
-    · exact Or.inl h
-    · exact Pq.ent_tag q' hq' t h
-  blk := fun o ho h => Pq.blk o ho (Pp.blk o (Nat.lt_of_lt_of_le ho Pq.bo_le) h)
-  lax := Pp.lax
-  norm := Pp.norm
-  normB := Pp.normB
-  keys := Pp.keys
-  lab_new := fun q hq p hp => by
-    rcases Pp.lab_new q hq p hp with h | ⟨e, he, p', hp', hpo⟩
-    · exact Or.inl (Nat.le_trans Pq.bo_le h)
-    · rw [← hpo]; exact Pq.lab_new e he p' hp'
 
 /-- **A new block that only jumps, under riders alone**: the riders are honoured at it on the one side and at its
 target on the other (`RunS_via_at` for riders). -/
@@ -1528,7 +1378,7 @@ theorem KS_two_new {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (hG 
 /-! ## 8. `[%5 p q]` toward a goal with a need that asks something -/
 
 set_option maxHeartbeats 3200000 in
-/-- **`[%5 p q]` toward a goal with a need that asks something** (Hoon lines 4250 to 4281, the case of lines
+/-- **`[%5 p q]` toward a goal with a need that asks something** (Hoon lines 4853 to 4885, the case of lines
 4270 and 4271), after the two registers and the step of `+collapse-lazy-atom` from the state with them, which made the
 one register `r` at the block `o`: the blocks of `+forl`, the block `[~ ~ %eqq r-p r-q if0 if1]`, `q` toward
 `r-q` at it, `+past`, `p` toward `r-p`, `+copy`.  The two registers are below `re-gen` of the state `s1` after
@@ -2024,7 +1874,7 @@ theorem viaB_riders {sa sb : GenSf TM} (hok : StOK sa)
         (by rw [fills_ridersS 0 sa.g.bo]; exact hf)
 
 set_option maxHeartbeats 1600000 in
-/-- **`[%5 p q]` toward a goal with a need that asks nothing** (Hoon lines 4250 to 4281, the case of lines 4265
+/-- **`[%5 p q]` toward a goal with a need that asks nothing** (Hoon lines 4853 to 4885, the case of lines 4869
 to 4269: `+collapse-lazy-atom` handed back `~`): the block `[~ [%equ r-p r-q]~ %hop then]`, `q` toward `r-q` at
 it, `+past`, `p` toward `r-p`, `+copy`.  The block reads the two registers and jumps to the goal's target; the
 answer of the comparison is not kept. -/
@@ -2270,9 +2120,9 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
 
 /-- **`[%5 p q]` toward a goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem five_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q) :
+    RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) := by
   intro laz th region sa sb nex h hps hok hG hE' hst
   rw [runLCS2] at h
   obtain ⟨rP, s2, h1, h⟩ := bind_some h
@@ -2363,9 +2213,9 @@ theorem five_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-- **The law of `[%5 p q]` from the laws of `p` and `q`, `mono` `|`** (`runLCS2`), whatever soft calls are
 open, in every class of needs. -/
 theorem law_five (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) :=
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p env.mine)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q env.mine) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) env.mine :=
   ⟨five_flatS env snd code p q hE hp.next hq.next, five_nextS env snd code p q hE hp.next hq.next⟩
 
 /-- **The law of `[%5 p q]` from the laws of `p` and `q`, `mono` `&`** (`runH`). -/

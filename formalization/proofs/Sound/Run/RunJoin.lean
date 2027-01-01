@@ -820,7 +820,7 @@ theorem entryRel_nil {N : Nat} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Tra
     | none => rw [e] at h; exact h.elim
     | some m2' =>
       rw [e] at h
-      exact ⟨m2', m2', rfl, rfl, h, trivial⟩
+      exact ⟨m2', m2', rfl, runOps_nil .., h, trivial⟩
 
 /-! ## 5. Needs that `+none-equivalent` accepts -/
 

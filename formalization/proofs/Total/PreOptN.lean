@@ -10,7 +10,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `+optimize`, so the poke returns only if `+optimize` does.
 
 WHAT STANDS BETWEEN THE WALK AND THE STRAIGHT at mono `|` (the compile by arguments does not pass `+kerf`), in
-the Hoon's order (`member`, Hoon 3638 to 3695):
+the Hoon's order (`member`, Hoon 4204 to 4261):
 
 1. `+collapse-shape` (`collapseShapeS`): the shape of the subject, with registers allocated for it (`ned-final`);
 2. `+bake-need` (`bakeNeed`): the need without the leaves that the sock of the bell knows, and the registers to
@@ -18,7 +18,7 @@ the Hoon's order (`member`, Hoon 3638 to 3695):
 3. `+coerce-lazy` (`coerceLazyLS`): the need of the walk met from the registers of `ned-final`, at the block of
    `then.nex` and at the block of every entry; at an entry at a SOFT LABEL nothing is emitted: each register is
    asked of the soft call of the label (`+soft-ask`, a request in `soft.gen`);
-4. `+soft-done` (`softDone softEmit`): every soft call with a request gets its tries, its fall and its merge
+4. `+soft-done` (`softDone (softEmit mine)`): every soft call with a request gets its tries, its fall and its merge
    (`+soft-emit`); the registers asked are defined by the ops that go into the head block of the call;
 5. the load of the baked registers at the block of `then.nex` (`addOps`);
 6. at a pessimized shape, `+coerce-soft` (`coerceSoftM`): a new entry need and, with requests, a chain of tries
@@ -41,7 +41,7 @@ speaks of every block, reached or not.  A state with no soft call and no soft la
 * **`WalkPreN`**: the walk at mono `|` hands back `PreOptN`, under the statics with which it is proved to return
   (`Called` in the place of `CalledM`, and `SofOK`).  It is a theorem: `walkPreN_of_rest` with
   `walkGivesOptimizerInput` (`WalkGivesOptimizerInput.lean`).
-* **`FinishOpt`**: steps 1 to 7 take `PreOptN` of the walk to `OptOK` of the straight.  Cut into one statement per
+* **`FinishOpt`**: steps 1 to 7 take `PreOptN` of the walk to `OptPre` of the straight.  Cut into one statement per
   step in `FinishMid.lean`.
 * **`MemberOpt`**: (OPT-INV) of one compile by arguments; `memberOpt_of : WalkPreN → FinishOpt → MemberOpt`.
 
@@ -60,6 +60,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
 open Formalization.SkaModel.TotOpt (twoWay)
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-! ## The view with soft labels -/
 
@@ -189,30 +191,30 @@ def WalkPreN : Prop :=
 /-! ## The steps behind the walk at mono `|` -/
 
 /-- **The steps behind the walk of the compile by arguments** (1 to 7 of the head of the file): they take
-`PreOptN` of what the walk hands back to `OptOK` of the straight of `member`, at the oracle `sndOf code` of a code table (the one the driver compiles
+`PreOptN` of what the walk hands back to `OptPre` of the straight of `member`, at the oracle `sndOf code` of a code table (the one the driver compiles
 with; the statics of the steps are proved for it) and a previous shape that is strictly normal (the driver's
 `map-local` holds such shapes only; `+coerce-soft` is proved to hand on `StraightPre` under it).  It is the theorem
 `finishOpt_of_softPre` (`CoerceMid.lean`) at `RunSpec.softPre` (`proofs/Sound/Compile/FinSoftStatic.lean`). -/
 def FinishOpt : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
     (out : MemOut TM) (nex : NextL LS) (s1 : GenSf TM),
     EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → (∀ p, prev = some p → SNormO p) →
     runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-    PreOptN nex s1 → memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
+    PreOptN nex s1 → memberDone env (sndOf code) b nm hel fre keep was prev NeedOrd.none = some out → OptPre out.str
 
 /-- **(OPT-INV) of one compile by arguments**, under the statics of the compile. -/
 def MemberOpt : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
     (out : MemOut TM), EnvStat env (sndOf code) → (∀ k, k ∈ callB nm → Drv.sockNorm k.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     (∀ p, prev = some p → SNormO p) →
-    memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
+    memberDone env (sndOf code) b nm hel fre keep was prev NeedOrd.none = some out → OptOK out.str
 
 /-- `member` at `%done` that returns has run its walk. -/
 theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
-    (h : memberDone env snd b nm keep was prev topB = some out) :
+    (h : memberDone env snd b nm hel fre keep was prev topB = some out) :
     ∃ nex s1, runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
   unfold memberDone at h
   split at h
@@ -226,9 +228,9 @@ theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
 
 /-- **(OPT-INV) of one compile by arguments from "the walk gives `PreOptN`" and the steps behind it.** -/
 theorem memberOpt_of (hW : WalkPreN) (hF : FinishOpt) : MemberOpt := by
-  intro env code b nm keep was prev out hst hno hso hh hc hx hp h
+  intro hel fre env code b nm keep was prev out hst hno hso hh hc hx hp h
   obtain ⟨nex, s1, hw⟩ := memberDone_walk h
-  exact hF env code b nm keep was prev out nex s1 hst hno hso hh hc hx hp hw
-    (hW env code nm nex s1 hst hno hso hh hc hx hw) h
+  exact ⟨hF env code b nm keep was prev out nex s1 hst hno hso hh hc hx hp hw
+    (hW env code nm nex s1 hst hno hso hh hc hx hw) h, _, _, RW.memberDone_rets h⟩
 
 end Formalization.SkaModel.Total

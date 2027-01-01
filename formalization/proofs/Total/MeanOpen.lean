@@ -128,7 +128,7 @@ theorem softCons_rub (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Soc
 theorem mean_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat × Nat × Need)} {hfin : Termin}
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 g' : Comp.Gen TM} {body : Noun}
     (hk : e.kin = 2) (hd2 : g2.drop = false) (haux : e.aux = some body)
-    (hrest : softEmitRest o e ops tries (jmp0 o) (jmp0 e.plain) hfin wal kon rub g2 = some ((), g')) :
+    (hrest : softEmitRest mine o e ops tries (jmp0 o) (jmp0 e.plain) hfin wal kon rub g2 = some ((), g')) :
     ∃ (gf : Comp.Gen TM) (fail : Nat) (gW : Comp.Gen TM) (first f : Nat) (gL : Comp.Gen TM),
       gf = { g2 with bo := g2.bo + 1, blocks := HoonMap.put g2.blocks g2.bo ⟨[], kon ++ [Pole.htp TraceTag.mean rub body], Termin.hop (jmp0 e.out)⟩ } ∧
       (softWalksM wal g2.bo : CM TM Nat) gf = some (fail, gW) ∧

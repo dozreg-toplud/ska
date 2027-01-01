@@ -327,21 +327,6 @@ theorem alive_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
     show x'.b = { par := [], body := outb2, fin := s.rf.1 }
     rw [hl.bx', ← hout]; rfl
 
-/-- **The live mode at a dead fill is the dead mode.** -/
-theorem alive_dead {pick : List Nat → Nat} {nargs : Nat} {topo : List Nat} {rev : Map (List Nat)}
-    {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
-    (hl : ALive pick nargs c topo rev es x x' s) {r : Nat} (hdf : DeadFill c.blocks r x.lab s.k) : ADead x x' := by
-  obtain ⟨b, hb, ⟨u, hu⟩, -, hall, -⟩ := hdf
-  rw [hl.ok.hb] at hb
-  cases hb
-  have hrf := hl.ok.fin
-  rw [hu] at hrf
-  simp only [aliasFin, Option.some.injEq] at hrf
-  refine ⟨hl.px, by rw [hl.bx], hl.px', by rw [hl.bx'], fun op hop => ?_, fun op hop => ?_, ⟨u, by rw [hl.bx]; exact hu⟩,
-    ⟨u, by rw [hl.bx', ← hrf]⟩⟩
-  · rw [hl.bx] at hop; exact hall op hop
-  · rw [hl.bx'] at hop; exact aliasBody_imm _ _ _ _ hall hl.ok.tb op hop
-
 /-- **The next op of the live mode**: its walk, the ops kept from the rest,
 and, when it is kept, the op after runs as the op before (`akx_exec`). -/
 theorem alive_next {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
@@ -368,6 +353,162 @@ theorem alive_next {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ []
   refine ⟨res, st2, outb2, h1, hout.symm, hrd', fun op' hr => ?_⟩
   subst hr
   exact akx_exec h1 lib O gul x.st x.t hrd'
+
+/-- **The parts of a product behind an op of the live mode**: behind an op that went on before and after, into the
+live mode at `s'`, `+eval-blob` crashes on both sides, or it takes the same `%rtl` ops on both sides, and the live
+mode holds behind them.  `hadj`: in the code before, every `%rtl` stands right behind a call or a `%rtl`. -/
+theorem alive_parts {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
+    {S0 : σ} {V0 : List Noun} {T0 : Trace} {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s s' : ASplit Map}
+    (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)
+    (hl : ALive pick nargs c topo rev es x x' s) {op op' : Pole} {rest : List Pole} (hbd : x.b.body = op :: rest)
+    {st2 : ABody} (h1 : aliasOp pick s.sta op = some (some op', st2)) (hout : s.outb = op' :: s'.outb)
+    {n : Noun} {R2 R2' : Map (Option Noun)} {t2 : Trace} {s2 : σ}
+    (hx : execPole lib O gul x.st op x.regs x.t = some (Tone.zero n, R2, t2, s2))
+    (hx' : execPole lib O gul x.st op' x'.regs x.t = some (Tone.zero n, R2', t2, s2))
+    (hl' : ALive pick nargs c topo rev es { x with b := { x.b with body := rest }, regs := R2, t := t2, st := s2 }
+      { x' with b := { x'.b with body := s'.outb }, regs := R2', t := t2, st := s2 } s') (P : Bell → Option Rets) :
+    (takeParts P op R2 rest = none ∧ takeParts P op' R2' s'.outb = none) ∨
+      ∃ R3 R3' rest3 s3, takeParts P op R2 rest = some (R3, rest3) ∧
+        takeParts P op' R2' s'.outb = some (R3', s3.outb) ∧
+        ALive pick nargs c topo rev es { x with b := { x.b with body := rest3 }, regs := R3, t := t2, st := s2 }
+          { x' with b := { x'.b with body := s3.outb }, regs := R3', t := t2, st := s2 } s3 := by
+  have hpo := aliasOp_partsOf h1
+  rw [takeParts_eq, takeParts_eq, hpo]
+  cases hp : op.partsOf with
+  | none => exact Or.inr ⟨R2, R2', rest, s', rfl, rfl, hl'⟩
+  | some a =>
+    obtain ⟨a, d⟩ := a
+    simp only
+    generalize (P a).getD Rets.one = sap
+    cases sap with
+    | one => exact Or.inr ⟨R2, R2', rest, s', rfl, rfl, hl'⟩
+    | pair ra rb =>
+      obtain ⟨hdst, hsem⟩ := opsem_partsOf hp
+      -- the product, in the register of the call on both sides
+      have hW : ∃ v, R2 = store d v x.regs ∧ R2' = store d v x'.regs := by
+        obtain ⟨res, st3, outb2, h1', -, -, hX⟩ := alive_next hpick hD hT hfe hl hbd
+        rw [h1] at h1'
+        cases h1'
+        rcases hX op' rfl with ⟨e, -⟩ | ⟨ton, t3, s3, W, e1, e2, w1, w2⟩
+        · rw [hx] at e; cases e
+        · rw [hx] at e1
+          rw [hx'] at e2
+          simp only [Option.some.injEq, Prod.mk.injEq] at e1 e2
+          obtain ⟨rfl, rfl, -, -⟩ := e1
+          obtain ⟨-, rfl, -, -⟩ := e2
+          rcases W with _ | ⟨d0, v⟩
+          · have := w2 rfl n rfl
+            rw [hdst] at this; cases this
+          · have := w1 _ rfl
+            rw [hdst] at this; cases this
+            exact ⟨v, rfl, rfl⟩
+      obtain ⟨v, rfl, rfl⟩ := hW
+      simp only [takeCall, read_store_self, Option.bind_some]
+      cases hps : (Rets.pair ra rb).parts v with
+      | none => exact Or.inl ⟨rfl, rfl⟩
+      | some parts =>
+        simp only [Option.bind_some]
+        cases hv0 : parts[0]? with
+        | none => exact Or.inl ⟨rfl, rfl⟩
+        | some v0 =>
+          simp only [Option.bind_some]
+          -- the `%rtl` ops behind the call, and the rest
+          obtain ⟨tk, rest3, rfl, htk, hh3⟩ : ∃ tk rest3, rest = tk ++ rest3 ∧ (∀ q ∈ tk, q.isRtl = true) ∧
+              rtlHead rest3 = false := by
+            refine ⟨rest.takeWhile Pole.isRtl, rest.dropWhile Pole.isRtl, (List.takeWhile_append_dropWhile).symm,
+              fun q hq => List.all_eq_true.mp List.all_takeWhile q hq, ?_⟩
+            cases e : rest.dropWhile Pole.isRtl with
+            | nil => rfl
+            | cons q l =>
+              have := List.head?_dropWhile_not Pole.isRtl rest
+              rw [e] at this
+              simpa [rtlHead] using this
+          obtain ⟨-, -, hrd, hok, hab, hBO⟩ := alive_at hpick hD hT hfe hl
+          have hk : s.b.body.drop s.k = (op :: tk) ++ rest3 := by
+            have := hbd
+            rw [hl.bx] at this; exact this
+          have hlen : s.k + (op :: tk).length ≤ s.b.body.length := by
+            have := congrArg List.length hk
+            simp only [List.length_drop, List.length_append, List.length_cons] at this ⊢
+            omega
+          have htake : s.b.body.take (s.k + (op :: tk).length) = s.b.body.take s.k ++ (op :: tk) := by
+            rw [List.take_add, hk, List.take_left]
+          have hdrop : s.b.body.drop (s.k + (op :: tk).length) = rest3 := by
+            rw [← List.drop_drop, hk, List.drop_left]
+          have hopen : ∀ q ∈ op :: tk, ∀ m e, q ≠ Pole.imm m e := by
+            intro q hq m e he
+            subst he
+            rcases List.mem_cons.mp hq with e1 | hq
+            · subst e1; cases hp
+            · cases htk _ hq
+          have hnd : ∀ i r, i < s.k + (op :: tk).length → ¬ DeadFill c.blocks r x.lab i := by
+            intro i r hi hdf
+            by_cases hik : i < s.k
+            · exact hl.nodf i r hik hdf
+            · obtain ⟨b, hb, -, ⟨m, hm⟩, -⟩ := hdf
+              rw [hl.ok.hb] at hb
+              cases hb
+              obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt hik)
+              rw [← List.getElem?_drop, hk, List.getElem?_append_left (by omega)] at hm
+              exact hopen _ (List.mem_of_getElem? hm) _ _ rfl
+          have hBO1 := hBO (s.k + (op :: tk).length) (Nat.le_add_right _ _) hnd
+          rw [htake, List.drop_left' (by rw [List.length_take]; omega)] at hBO1
+          obtain ⟨b1, b2, b3⟩ := hBO1
+          obtain ⟨w1, w2, w3, w4⟩ := akb_write hpick (R2 := store d v0 (store d v x.regs))
+            (R2' := store d v0 (store d v x'.regs)) (v := v0) h1 hdst (fun R w => (hsem _ _).mpr ⟨w, rfl⟩) hok hab
+            ⟨b1, b2, trivial⟩ hl.kept hl.pres
+            (fun y => by simp only [store, HoonMap.get_put]; split <;> rfl)
+            (fun y => by simp only [store, HoonMap.get_put]; split <;> rfl)
+          obtain ⟨st3, hbody, hloop⟩ := akb_rtls hpick parts tk _ _ _ _ _ htk w1 w2 b3 w3 w4
+          have hbody1 : aliasBody pick (op :: tk) s.sta = some (op' :: tk, st3) := by
+            simp only [aliasBody, h1, Option.bind_some, hbody, Option.map_some]; rfl
+          have htb := hl.ok.tb
+          rw [hk, aliasBody_append, hbody1, Option.bind_some] at htb
+          obtain ⟨⟨outb3, st4⟩, hb3, he⟩ := Option.map_eq_some_iff.mp htb
+          simp only [Prod.mk.injEq] at he
+          obtain ⟨he, hst4⟩ := he
+          rw [hout, List.cons_append, List.cons.injEq] at he
+          have hout3 : s'.outb = tk ++ outb3 := he.2.symm
+          have hhead : rtlHead outb3 = false :=
+            aliasBody_head rest3 st3 hb3 (rtlAdj_suffix (hadj _ _ hl.ok.hb) (by rw [← hdrop]; exact List.drop_suffix _ _)) hh3
+          rw [hout3, rtlLoop_append parts hh3, rtlLoop_append parts hhead]
+          rcases hloop with ⟨e1, e2⟩ | ⟨R3, R3', e1, e2, hk3, hP3⟩
+          · left; rw [e1, e2]; exact ⟨rfl, rfl⟩
+          · right
+            let s3 : ASplit Map :=
+              { s with k := s.k + (op :: tk).length, outa := s.outa ++ (op' :: tk), sta := st3, outb := outb3 }
+            refine ⟨R3, R3', rest3, s3, by rw [e1]; rfl, by rw [e2]; rfl, ?_⟩
+            have hdone : s3.done c.blocks es = bodyDone (ClR c.blocks) (op :: tk) (s.done c.blocks es) := by
+              show bodyDone (ClR c.blocks) (s.b.body.take (s.k + (op :: tk).length)) _ = _
+              rw [htake, bodyDone_append]; rfl
+            refine ⟨⟨hl.ok.to, hl.ok.w1, hl.ok.w2, hl.ok.ne, hl.ok.hb, hl.ok.st, hlen, ?_, ?_, hl.ok.fin⟩, hl.px, ?_,
+              hl.px', ?_, hnd, by rw [hdone]; exact hk3, by rw [hdone]; exact hP3⟩
+            · show aliasBody pick (s.b.body.take (s.k + (op :: tk).length)) s.st0 = some (s.outa ++ (op' :: tk), st3)
+              rw [htake, aliasBody_append, hl.ok.ta, Option.bind_some, hbody1]; rfl
+            · show aliasBody pick (s.b.body.drop (s.k + (op :: tk).length)) st3 = some (outb3, s.st')
+              rw [hdrop, hb3, hst4]
+            · show ({ x.b with body := rest3 } : Blob) =
+                { par := [], body := s.b.body.drop (s.k + (op :: tk).length), fin := s.b.fin }
+              rw [hdrop, hl.bx]
+            · show ({ x'.b with body := outb3 } : Blob) = { par := [], body := outb3, fin := s.rf.1 }
+              rw [hl.bx']
+
+/-- **The live mode at a dead fill is the dead mode.** -/
+theorem alive_dead {pick : List Nat → Nat} {nargs : Nat} {topo : List Nat} {rev : Map (List Nat)}
+    {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
+    (hl : ALive pick nargs c topo rev es x x' s) {r : Nat} (hdf : DeadFill c.blocks r x.lab s.k) : ADead x x' := by
+  obtain ⟨b, hb, ⟨u, hu⟩, -, hall, -⟩ := hdf
+  rw [hl.ok.hb] at hb
+  cases hb
+  have hrf := hl.ok.fin
+  rw [hu] at hrf
+  simp only [aliasFin, Option.some.injEq] at hrf
+  refine ⟨hl.px, by rw [hl.bx], hl.px', by rw [hl.bx'], fun op hop => ?_, fun op hop => ?_, ⟨u, by rw [hl.bx]; exact hu⟩,
+    ⟨u, by rw [hl.bx', ← hrf]⟩⟩
+  · rw [hl.bx] at hop; exact hall op hop
+  · rw [hl.bx'] at hop; exact aliasBody_imm _ _ _ _ hall hl.ok.tb op hop
 
 /-- **The end of the live mode**: the body is done, the end after is `rf.1`,
 the facts at the end hold, every register the end before reads reads through

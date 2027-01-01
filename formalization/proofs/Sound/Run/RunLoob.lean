@@ -24,7 +24,7 @@ What is here is LESS than the laws of `[%5 p q]` and `[%3 p]`: of `[%3 p]` the g
 and `%pick`, `three_flatS`, `three_flatH`), of `[%5 p q]` the goal `%pick` only.  The goal `%next` of `%3`, `%4` and
 `%5` is in `RunOpsNext.lean` (`three_next`, `four_next`, `five_next`).
 
-Contents: `collapseS_isNone` (`?~ a !!` of `%3`, Hoon line 4213, is never taken), `RunS_reS`,
+Contents: `collapseS_isNone` (`?~ a !!` of `%3`, Hoon line 4815, is never taken), `RunS_reS`,
 `via2_run` (a new block that only branches, reached with two new registers), `annot_five`, `Fits.five`,
 `ridesOn_five`, `five_pick`, `five_pickS`, `five_pickH`, `annot_three`, `Fits.three`,
 `three_pick`, `three_pickS`, `three_pickH`, `doneS`, `doneBlocks_some`, `doneS_ext`, `doneS_blk0`,
@@ -51,7 +51,7 @@ variable {gul : Noun}
 
 /-- **`+collapse-lazy-atom`, `mono` `|`**: when the call ends, it hands back `~` exactly when
 the need is none-equivalent.  So in `[%3 p]` toward `%next`, whose need is not none-equivalent
-on that path (Hoon line 4211), `?~ a !!` (Hoon line 4213) is never taken. -/
+on that path (Hoon line 4813), `?~ a !!` (Hoon line 4815) is never taken. -/
 theorem collapseS_isNone {nex : NextL LS} {s s' : GenSf TM} {a : Option (Nat × Nat)}
     (h : collapseLazyAtomLS nex s = some (a, s')) : a.isNone = noneEquivalentL nex.laz := by
   unfold collapseLazyAtomLS at h
@@ -223,7 +223,7 @@ theorem ridesOn_five (cod : Bell → Option Bool) (p q : Nomm) (l : Lazy LS) (v 
       | false => rw [hp] at h; simp only [orB] at h; simp [h]
 
 set_option maxHeartbeats 3200000 in
-/-- **`[%5 p q]` toward `%pick`** (Hoon lines 4249 to 4285, the branch `%pick` of line 4254), from the state
+/-- **`[%5 p q]` toward `%pick`** (Hoon lines 4852 to 4889, the branch `%pick` of line 4857), from the state
 `s1`: the block `[~ ~ %eqq r-p r-q z o]`, `q` toward `r-q` at it, `+past`, `p` toward `r-p`, `+copy`.  From the
 laws of `p` and `q` toward `%next`. -/
 theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
@@ -445,12 +445,12 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 
 /-- **`[%5 p q]` toward `%pick`, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem five_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q)
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q)
     (z o : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : runLCS2 env snd (Nomm.n5 p q) (CGoalL.pick z o) region sa = some (nex, sb))
-    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
-    (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
+    (hps : (EnvIf Ev env.need env.mine) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
+    (EnvIf Ev env.need env.mine) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
       RunEqA ans gul env code (Nomm.n5 p q) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   rw [runLCS2] at h
   obtain ⟨rP, s2, h1, h⟩ := bind_some h
@@ -507,7 +507,7 @@ theorem Fits.three {code : Bell → Option Nomm} {p : Nomm} {subj : Noun}
   exact ⟨⟨P, _, hAp, hP⟩, hF'⟩
 
 set_option maxHeartbeats 3200000 in
-/-- **`[%3 p]` toward `%pick`** (Hoon lines 4195 to 4221, the branch `%pick` of line 4202), from the state `s1`:
+/-- **`[%3 p]` toward `%pick`** (Hoon lines 4796 to 4823, the branch `%pick` of line 4803), from the state `s1`:
 the block `[~ ~ %clq r z o]` and `p` toward `r` at it.  From the law of `p` toward `%next`. -/
 theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -634,11 +634,11 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 
 /-- **`[%3 p]` toward `%pick`, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem three_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p)
     (z o : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : runLCS2 env snd (Nomm.n3 p) (CGoalL.pick z o) region sa = some (nex, sb))
-    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
-    (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
+    (hps : (EnvIf Ev env.need env.mine) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
+    (EnvIf Ev env.need env.mine) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
       RunEqA ans gul env code (Nomm.n3 p) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   rw [runLCS2] at h
   obtain ⟨r, s2, h1, h⟩ := bind_some h
@@ -666,7 +666,7 @@ theorem three_pickH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-! ## 5. The two blocks of `%done`, and `[%3 p]` toward `%done` -/
 
 /-- The state after `doneBlocks` (the blocks `[~ [%imm 0 r0]~ %don r0]` and `[~ [%imm 1 r1]~ %don r1]` of Hoon
-lines 4203 to 4206). -/
+lines 4804 to 4808). -/
 def doneS (s : GenSf TM) : GenSf TM :=
   emitS (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩)
     ⟨[], [Pole.imm (A 1) (s.g.re + 1)], Termin.don (s.g.re + 1)⟩
@@ -864,7 +864,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
 
 set_option maxHeartbeats 1600000 in
 /-- **A nomm whose product is a loobean, toward `%done`, from its code toward `%pick` at the two blocks of
-`%done`** (Hoon lines 4204 to 4209 and 4256 to 4261): what the call hands back and (RUN). -/
+`%done`** (Hoon lines 4805 to 4811 and 4859 to 4865): what the call hands back and (RUN). -/
 theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     {s1 sb : GenSf TM} {nex : NextL LS} {region : List Nat} (hok : StOK s1)
     (hG2 : GoalOK (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))))
@@ -979,7 +979,7 @@ theorem loob_three (code : Bell → Option Nomm) (p : Nomm) (fuel : Nat) (tr : T
         | atom a => exact Or.inr rfl
         | cell a b => exact Or.inl rfl
 
-/-- **`[%3 p]` toward `%done`** (Hoon lines 4203 to 4207), from the state `s1`: the two blocks of `%done`, the
+/-- **`[%3 p]` toward `%done`** (Hoon lines 4804 to 4809), from the state `s1`: the two blocks of `%done`, the
 block `[~ ~ %clq r o0 o1]` and `p` toward `r` at it.  From the law of `p` toward `%next`. -/
 theorem three_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -1004,14 +1004,21 @@ theorem three_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 from the law of `p` toward `%next`.  The half `flat` of the law of `[%3 p]`; the half `next` is `three_nextS`
 (`RunOpsNext.lean`). -/
 theorem three_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p) :
-    RunLawGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n3 p)) env code (Nomm.n3 p) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p) :
+    RunLawGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n3 p)) env code (Nomm.n3 p)
+      env.mine := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
-  | pick z o => exact three_pickS (gul := gul) env snd code p hp z o region sa sb nex h hps hok hG
+  | pick z o =>
+    exact flat_mine (fun e => by cases e) (three_pickS (gul := gul) env snd code p hp z o region sa sb nex h hps hok hG)
   | done =>
     rw [runLCS2] at h
+    cases hm : env.mine with
+    | pair _ _ => rw [hm] at h; cases h
+    | one =>
+    rw [hm] at h
+    simp only at h
     obtain ⟨⟨o0, o1⟩, s2, hd, h⟩ := bind_some h
     obtain ⟨hx, rfl⟩ := doneBlocks_some hok hd
     cases hx
@@ -1019,7 +1026,9 @@ theorem three_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     cases (re_eq (doneS sa)).symm.trans h1
     obtain ⟨oc, s4, h3, h⟩ := bind_some h
     cases (emit_eq (reS (doneS sa)) _ hok.nodrop).symm.trans h3
-    exact three_done (gul := gul) env code PreOK.envIf _ p hp region hok hps h
+    have R := three_done (gul := gul) env code PreOK.envIf _ p hp region hok hps h
+    rw [hm] at R
+    exact R
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem three_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}

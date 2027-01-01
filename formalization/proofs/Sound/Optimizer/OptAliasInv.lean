@@ -386,9 +386,11 @@ theorem awi_step_at {x y : Path.Cfg σ Map} {e : List (Nat × Nat)} (h : Path.St
   obtain ⟨hπ, B, k, hB, hf, hbody, hpar⟩ := hx
   cases h with
   | pass _ _ => exact Or.inl ⟨rfl, rfl, hπ, B, k, hB, hf, hbody, Or.inr rfl⟩
-  | op _ _ hb _ =>
+  | op _ _ hb _ hy =>
     rw [hb] at hbody
-    exact Or.inl ⟨rfl, rfl, hπ, B, k + 1, hB, hf, (awi_drop_succ hbody.symm).symm, hpar⟩
+    obtain ⟨z, hz⟩ := takeParts_suffix hy
+    refine Or.inl ⟨rfl, rfl, hπ, B, k + 1 + z.length, hB, hf, ?_, hpar⟩
+    rw [← List.drop_drop, awi_drop_succ hbody.symm, ← hz, List.drop_left]
   | @jump j b' _ _ hb ht hb' =>
     have hj : j ∈ getJmps B.fin := hf ▸ taken_mem ht
     exact Or.inr ⟨rfl, ⟨BPath.step hπ hB hj, b', 0, hb', rfl, (List.drop_zero).symm, Or.inl rfl⟩,

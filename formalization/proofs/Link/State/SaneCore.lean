@@ -3,6 +3,7 @@ import proofs.Link.Poke.Opt
 import proofs.Link.Interpreter.SaneOf
 import proofs.Sound.Optimizer.SwitchSane
 import proofs.Total.ArgsIn
+import proofs.Total.RetsBound
 import proofs.Sound.Interpreter.ChecksParts
 import proofs.Total.StrClosed
 import proofs.Total.WalkGivesOptimizerInput
@@ -11,11 +12,13 @@ import proofs.Total.WalkGivesOptimizerInput
 # The code that a poke answers with passes `+eval-sane`
 
 The part `sane` of `ChecksPass`, which says that no assertion of the interpreter fires (`SaneCode`,
-`proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke, from two theorems about the
+`proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke, from three theorems about the
 compiler alone:
 
 * `Opt.switchChains_sane` (`proofs/Sound/Optimizer/SwitchSane.lean`): `+switch-chains` takes blocks with `PreSw`
-  to blocks with `SaneInv`;
+  to blocks with `SaneInv`, at shapes of eight registers at most;
+* `Total.stepRetsB` and the pokes behind it (`proofs/Total/RetsBound.lean`): every straight of the two caches is
+  well formed as to products in parts at shapes of eight registers at most (`RetsAnnB`);
 * `ArgsFreeIn`: the straight that a compile hands to `+optimize`, by subject (`UnaryP`) and by arguments
   (`MemberQ`), defines no argument register at a block that block `0` reaches (`ArgsFreeS`).  It is the theorem
   `argsFreeIn` (`proofs/Total/ArgsIn.lean`).
@@ -24,12 +27,13 @@ The route:
 
 * `step_cached`: the code of the compile step is `opt` of an entry, at the bell, of `mono.cache` (at `m = &`) or
   of `nary.cache` (at `m = |`) of the state that the step leaves.
-* `ArgsX`: `ArgsFreeS` of every straight of the two caches (`InvQM`, `proofs/Sound/Optimizer/MonoQ.lean`); the
-  pokes keep it (`pokeKeepsQMI`, `fastKeepsQM`).
+* `ArgsX`: `ArgsFreeS` of every straight of the two caches (`InvQM`, `proofs/Sound/Optimizer/MonoQ.lean`), and
+  `RetsAnnB` of every one (`Total.CacheRB`); the pokes keep both (`pokeKeepsQMI`, `fastKeepsQM`,
+  `Total.direRetsB`, `Total.fullRetsB`, `Total.fastRetsB`).
 * `CoreInvariantS`: `CoreInvariant`, and the core reads as a state with `ArgsX`.  `coreInvariantS_keep`,
   `coreInvariantS_fast`, `coreInvariantS_start`.
-* **`saneCode_of`**: `SaneCode` at `CoreInvariantS`.  The entry has `OptOK` (the invariant `InvXN`) and
-  `ArgsFreeS`, so what `+optimize` returns on it has `SaneInv` (`Opt.optArm_sane`), which passes the check
+* **`saneCode_of`**: `SaneCode` at `CoreInvariantS`.  The entry has `OptOK` (the invariant `InvXN`), `ArgsFreeS`
+  and `RetsAnnB`, so what `+optimize` returns on it has `SaneInv` (`Opt.optArm_sane`), which passes the check
   (`Compiler.evalSane_of_inv`).
 -/
 
@@ -146,8 +150,10 @@ theorem argsFreeIn : ArgsFreeIn :=
   ⟨Opt.memberQ_args hWN' (coerceMid_of_softPre RunSpec.softPre) (softMid_of_ned RunSpec.softPre) pesMid,
     unaryP_args hW'⟩
 
-/-- `ArgsFreeS` of every straight of `nary.cache` and of `mono.cache`. -/
-def ArgsX (st : SX) : Prop := InvQM (M := FinMap) (H := Unit) (fun _ => ArgsFreeS) ArgsFreeS libP st
+/-- `ArgsFreeS` of every straight of `nary.cache` and of `mono.cache`, and `RetsAnnB` of every one: it is well
+formed as to products in parts at shapes of eight registers at most (`proofs/Total/RetsBound.lean`). -/
+def ArgsX (st : SX) : Prop :=
+  InvQM (M := FinMap) (H := Unit) (fun _ => ArgsFreeS) ArgsFreeS libP st ∧ Total.CacheRB st.cache
 
 /-- **The invariant of the cores with `ArgsX`.** -/
 def CoreInvariantS : Noun → Prop := fun cr => CoreInvariant cr ∧ InvFr bridge ArgsX cr
@@ -156,14 +162,22 @@ theorem CoreInvariantS.core {cr : Noun} (h : CoreInvariantS cr) : CoreInvariant 
 
 /-- **The pill's `cor` has `CoreInvariantS`.** -/
 theorem coreInvariantS_start : CoreInvariantS cor :=
-  ⟨coreInvariant_start, emptyN (), bridge_hd0, invQM_emptyN _ _ libP ()⟩
+  ⟨coreInvariant_start, emptyN (), bridge_hd0, invQM_emptyN _ _ libP (),
+    fun b s h => by simp [emptyN, Treap.get_empty] at h, fun b s h => by simp [emptyN, Treap.get_empty] at h⟩
 
 /-- The pokes of the interpreter keep `ArgsX` on states. -/
 theorem argsX_keeps : PokeKeeps pillPoke ArgsX :=
   have hW' := Total.walkPre_of_rest Total.walkGivesOptimizerInputMono
   have hWN' := Total.walkPreN_of_rest Total.walkGivesOptimizerInput
-  pokeKeepsQMI argsFreeIn.nary argsFreeIn.mono pillArms (softRetX_all hWN' sccFuelX libP) hW' hWN'
-    (finishOpt_of_softPre RunSpec.softPre) _
+  have K : PokeKeeps pillPoke (InvQM (M := FinMap) (H := Unit) (fun _ => ArgsFreeS) ArgsFreeS libP) :=
+    pokeKeepsQMI argsFreeIn.nary argsFreeIn.mono pillArms (softRetX_all hWN' sccFuelX libP) hW' hWN'
+      (finishOpt_of_softPre RunSpec.softPre) _
+  { dire := fun st b m p st' hX hp =>
+      ⟨K.dire st b m p st' hX.1 hp,
+        Total.direRetsB (stepArms_I pillArms (modelEnv pillSoftSpot) pillFold pillFrozen) _ hX.1.q.n hX.2 hp⟩
+    full := fun st s f p st' hX hp =>
+      ⟨K.full st s f p st' hX.1 hp,
+        Total.fullRetsB _ _ hX.1.q.n hX.2 hp (stepArms_I pillArms (modelEnv pillSoftSpot) pillFold pillFrozen)⟩ }
 
 /-- **A `%dire` or a `%full` poke that returns keeps `CoreInvariantS`**, and both cores read as states. -/
 theorem coreInvariantS_poke {cr cr' : Noun} {ov : Ovum} {p : Prod TM}
@@ -196,7 +210,8 @@ theorem coreInvariantS_fast {cr cr' : Noun} {r : Bool} {q : Noun} {p : Prod TM} 
   cases hd
   obtain ⟨-, hok'⟩ := invP_fast hW hWN hI0 (bridge.dec_ok cr st0 hd0) hp1
   exact ⟨st', bridge.dec_enc cr _ p st0 st' hd0 hok',
-    fastKeepsQM (armsI pillArms (modelEnv pillSoftSpot) pillFold pillFrozen) rfl _ hX hp1⟩
+    fastKeepsQM (armsI pillArms (modelEnv pillSoftSpot) pillFold pillFrozen) rfl _ hX.1 hp1,
+    Total.fastRetsB (armsI pillArms (modelEnv pillSoftSpot) pillFold pillFrozen) rfl _ hX.2 hp1⟩
 
 /-- **The pokes of the interpreter keep `CoreInvariantS`.** -/
 theorem coreInvariantS_keep : PokeKeeps (pkFr bridge pillPoke) CoreInvariantS where
@@ -214,9 +229,14 @@ theorem sane_entry {st : SX} (hI : InvP st) (hX : ArgsX st) {b : Bell} {s c : St
     · exact hN.nary b s hm
   have hA : Opt.ArgsFree s.nargs s.blocks := by
     rcases hm with hm | hm
-    · exact hX.m b s hm
-    · exact hX.q.q b s hm
-  exact Compiler.evalSane_of_inv (Opt.optArm_sane hok hA ho)
+    · exact hX.1.m b s hm
+    · exact hX.1.q.q b s hm
+  have hB : Total.RetsAnnB s := by
+    rcases hm with hm | hm
+    · exact hX.2.1 b s hm
+    · exact hX.2.2 b s hm
+  obtain ⟨R, r, hW, hR, hr⟩ := hB
+  exact Compiler.evalSane_of_inv (Opt.optArm_sane hok.1 hW hR hr hA ho)
 
 /-- **The code that a `%dire` or a `%full` poke answers with passes `+eval-sane`**, at the cores with
 `CoreInvariantS`. -/

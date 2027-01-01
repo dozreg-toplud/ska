@@ -2,7 +2,7 @@ import proofs.Link.Analysis.RegFast
 import proofs.Link.Molds.RegsTyped
 
 /-!
-# `+register-fast` (Hoon 1162) on the typed registrations
+# `+register-fast` (Hoon 1165) on the typed registrations
 
 The model is `Total.Regs.registerFast` (`proofs/Total/RegFastTyped.lean`).  The run of the Nock reads the jugs and
 the sets as nouns, so the facts that the generated table takes are on the nouns of the typed jugs.
@@ -22,7 +22,7 @@ open Nock SkaModel SkaModel.Total Hoon Pill SkaModel.Ana SkaModel.Jug SkaModel.B
 
 /-! ## The two loops -/
 
-/-- `sock-loop` (Hoon 1236 to 1248); `k`: what `past-loop` returns on the rest of the paths. -/
+/-- `sock-loop` (Hoon 1239 to 1251); `k`: what `past-loop` returns on the rest of the paths. -/
 noncomputable def rfSockT (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Regs)
     (p : Pax) (k : Option (Bool × Regs)) : List Noun → Option (Bool × Regs)
   | [] => k
@@ -41,7 +41,7 @@ noncomputable def rfSockT (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat
           | none => none
           | some r => some (false, r)
 
-/-- `past-loop` (Hoon 1229 to 1248). -/
+/-- `past-loop` (Hoon 1232 to 1251). -/
 noncomputable def rfPastT (label : Nat) (fore : Sock) (battD : Noun) (axis : Nat) (cl : Noun) (reg : Regs) :
     List Pax → Option (Bool × Regs)
   | [] => some (true, reg)
@@ -119,7 +119,7 @@ theorem hasByN_jug {κ ν : Type} [DecidableEq κ] [TKey κ] [TKey ν] (a : FinM
   show some _ = some (Option.isSome (a.get k))
   cases a.get k <;> simp [unitNoun]
 
-/-- The way of a registration whose label is sane (Hoon 1185 to 1248), `cl` the clue, `dad` its parent. -/
+/-- The way of a registration whose label is sane (Hoon 1188 to 1251), `cl` the clue, `dad` its parent. -/
 inductive RfRegT (reg : Regs) (label : Nat) (cl dad : Noun) (pc : Cape) (pd : Noun) : Nat → Bool × Regs → Prop where
   | noDad : fastParent dad = none → RfRegT reg label cl dad pc pd 2 (false, reg)
   | rootPart : fastParent dad = some none → Ca.all pc = false → RfRegT reg label cl dad pc pd 2 (false, reg)
@@ -223,7 +223,7 @@ theorem rfRegT_of {label : Nat} {dh dt pd name rest : Noun} {pc cc : Cape} {reg 
     · rw [ite_eq_left (by simp [h1])] at h
       cases h; exact ⟨_, .low hp h1⟩
 
-/-- **Which way a call of `+register-fast` went** (Hoon 1162 to 1248); the number is the part of the proof
+/-- **Which way a call of `+register-fast` went** (Hoon 1165 to 1251); the number is the part of the proof
 that runs it (the variants `@way0` .. `@way7` of the entry). -/
 inductive RfWayT (reg : Regs) : Nat → Sock → Sock → Bool × Regs → Prop where
   | clueVoid (p : Sock) : RfWayT reg 0 Sock.void p (false, reg)

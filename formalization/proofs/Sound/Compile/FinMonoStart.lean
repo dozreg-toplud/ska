@@ -1,5 +1,6 @@
 import proofs.Sound.Compile.FinShapeStart
 import proofs.Sound.Compile.FinQRetPure
+import proofs.Sound.Compile.FinRetsLog
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -114,22 +115,25 @@ theorem compileUnary_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) {fuel :
     exact ha'
 
 /-- **`MonoOK` of the code by subject that `+compile-unary` builds behind a run of the driver from a start
-cache**, at the needs of the cache behind: no premise at the compile ((ENV) is `env_of_unary_start`, (NEED-TAB) is
-`compileUnary_tab`). -/
+cache**, at the needs of the cache behind and the table of shapes of the start cache (the driver does not write
+`rets.cache`, and every compile of the log read it: `compileUnary_env_rets`, `FinRetsLog.lean`): no premise at the
+compile ((ENV) is `env_of_unary_start`, (NEED-TAB) is `compileUnary_tab`). -/
 theorem monoOK_of_unary_start {T : Tab} (H : RdHyp (gul := gul) T) (htb : Total.TabOK T) (hhot : ∀ a, T.hot a = Option.none)
     {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} {scc order : List Bell}
     {func : Bell} {s : Straight TM} {c' : Cache} {log' : List Ev}
     (hsame : ∀ so ∈ l ++ [(scc, order)], ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T (l ++ [(scc, order)]) c0)
     (hc0 : CacheOK c0) (hr0 : ReadOK (gul := gul) T c0) (h : compileAll T fuel l c0 [] = some (c, log))
     (hu : compileUnary T fuel scc order func c log = some (s, c', log')) :
-    ∃ nm, T.code func = some nm ∧ MonoOK (gul := gul) (tabNeed c') T.code nm s := by
+    ∃ nm, T.code func = some nm ∧ MonoOK (gul := gul) (tabNeed c') (get c0.rets) T.code nm s := by
   have hen := env_of_unary_start H htb hsame hls hc0 hr0 h hu
+  have hrl : ∀ e ∈ log', ∀ a v, (e.env T).rets a = some v → get c0.rets a = some v := compileUnary_env_rets h hu
   unfold compileUnary at hu
   simp only [Option.bind_eq_some_iff] at hu
   obtain ⟨⟨fin, c1, log1⟩, h1, nm, hnm, hu⟩ := hu
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
   obtain ⟨s', hs', rfl, rfl, rfl⟩ := hu
-  exact ⟨nm, hnm, _, sndOf T.code, compileUnary_tab hhot h1, (hen _ List.mem_cons_self).1, hs'⟩
+  exact ⟨nm, hnm, _, sndOf T.code, compileUnary_tab hhot h1, (hen _ List.mem_cons_self).1, hs',
+    hrl _ List.mem_cons_self⟩
 
 end Drv
 end Formalization.SkaModel.RunSpec
@@ -160,7 +164,7 @@ theorem monoOK_of_unary_tabP {L : LongB M} {j : JX M R} (hP : InvP (gul := gul) 
     (h : compileAll (tabX fS L j sccs scc inl) fuel l c0 [] = some (c, log))
     (hu : compileUnary (tabX fS L j sccs scc inl) fuel sc order func c log = some (s, c', log')) :
     ∃ nm, (tabX fS L j sccs scc inl).code func = some nm ∧
-      MonoOK (gul := gul) (tabNeed c') (tabX fS L j sccs scc inl).code nm s :=
+      MonoOK (gul := gul) (tabNeed c') (get c0.rets) (tabX fS L j sccs scc inl).code nm s :=
   monoOK_of_unary_start (rdHyp_tabP hP hi hT) (tabOK_tabX hP.invK.invB fS sccs scc inl)
     (tabX_hot fS L j sccs scc inl) hsame hls hc0 hr0 h hu
 

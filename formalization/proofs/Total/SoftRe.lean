@@ -2,7 +2,7 @@ import proofs.Model.Ska.SccLoopSoftTry
 
 /-! # `re-gen` does not fall through `+soft-done`
 
-`softDone_re`: `softDone softEmit tapS st = some g'` gives `st.g.re ≤ g'.re`.  The text is
+`softDone_re`: `softDone (softEmit mine) tapS st = some g'` gives `st.g.re ≤ g'.re`.  The text is
 `proofs/Sound/Run/SoftKeeps.lean` (`KeepsCD`: `cond.gen` and `drop` are kept) with the kept fact changed to "`re-gen`
 does not fall" (`ReLe`): the same closure under `bind`, the same lemma per function of the text of `+soft-emit`, no
 hypothesis on the state.  No primitive of the text lowers `re-gen`: `+re` adds one, `+oo` writes `bo`, `+emir` writes
@@ -17,6 +17,8 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp
 open Lazy
 
 variable {Map : Type → Type} [HoonMap Map]
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-- The step does not lower `re-gen`. -/
 def ReLe {α : Type} (m : CM Map α) : Prop :=
@@ -228,11 +230,48 @@ theorem ReLe.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b a, 
     rw [List.foldlM_cons]
     exact ReLe.bind (hf b a) fun b' => ih b'
 
+theorem ReLe.liftO {α : Type} (x : Option α) : ReLe (Map := Map) (liftO x : CM Map α) := by
+  cases x with
+  | none => exact ReLe.crash
+  | some a => exact ReLe.pure a
+
+theorem ReLe.regsN : ∀ n : Nat, ReLe (Map := Map) (regsN n : CM Map (List Nat)) := by
+  intro n
+  induction n with
+  | zero => unfold Comp.regsN; exact ReLe.pure _
+  | succ n ih => unfold Comp.regsN; repeat rele_step
+
+theorem ReLe.retsRegs (ret : Rets) : ReLe (Map := Map) (retsRegs ret : CM Map (List Nat)) := ReLe.regsN _
+
+theorem ReLe.lest (l : List Nat) : ReLe (Map := Map) (lest l : CM Map (Nat × List Nat)) := by
+  cases l with
+  | nil => exact ReLe.crash
+  | cons r rs => exact ReLe.pure _
+
+theorem ReLe.conv : ∀ (ret : Rets) (r : Nat) (v : List Nat), ReLe (Map := Map) (conv r ret v : CM Map (List Pole)) := by
+  intro ret
+  induction ret with
+  | one =>
+    intro r v
+    cases v with
+    | nil => exact ReLe.crash
+    | cons x xs => exact ReLe.pure _
+  | pair p q ihp ihq =>
+    intro r v; unfold Comp.conv
+    repeat (first | exact ihp _ _ | exact ihq _ _ | rele_step)
+
+theorem ReLe.softBack (mine : Rets) (kon : List Pole) (b : Bell) (rin : Option Ring) (rub : Nat) :
+    ReLe (Map := Map) (softBack mine kon b rin rub : CM Map Nat) := by
+  unfold Comp.softBack
+  repeat (first | exact ReLe.retsRegs _ | exact ReLe.lest _ | exact ReLe.conv _ _ _ | rele_step)
+
 /-- **`+soft-emit` does not lower `re-gen`.**  No hypothesis on the state or on the call. -/
-theorem softEmit_re [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
-    ReLe (Map := Map) (softEmit o s : CM Map Unit) := by
+theorem softEmit_re [HoonMapKeys Map] (mine : Rets) (o : Nat) (s : SoftCall) :
+    ReLe (Map := Map) (softEmit mine o s : CM Map Unit) := by
   unfold Comp.softEmit
   repeat (first
+    | exact ReLe.softBack _ _ _ _ _ | exact ReLe.retsRegs _ | exact ReLe.lest _ | exact ReLe.conv _ _ _
+    | exact ReLe.liftO _
     | exact ReLe.softCutsM _ _ _ _ _ _ _ | exact ReLe.softConsM _ _ _ _ | exact ReLe.softFlag _ _ _ _ _ _
     | exact ReLe.softEmitMean _ _ _ _ _ _ (fun _ => ReLe.softFlag _ _ _ _ _ _)
     | exact ReLe.softWalksM _ _
@@ -251,16 +290,16 @@ theorem softDoneL_re (E : Nat → SoftCall → CM Map Unit) (hE : ∀ o s, ReLe 
 
 /-- **`+soft-done` does not lower `re-gen`.** -/
 theorem softDone_re [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
-    {g' : Gen Map} (h : softDone softEmit tapS st = some g') : st.g.re ≤ g'.re := by
+    {g' : Gen Map} (h : softDone (softEmit mine) tapS st = some g') : st.g.re ≤ g'.re := by
   unfold Comp.softDone at h
   by_cases hd : st.g.drop = true
   · rw [ite_eq_left hd] at h; cases h; exact Nat.le_refl _
   · rw [ite_eq_right hd] at h
-    cases hl : softDoneL softEmit (tapS st.soft) st.g with
+    cases hl : softDoneL (softEmit mine) (tapS st.soft) st.g with
     | none => rw [hl] at h; cases h
     | some p =>
       rw [hl] at h
       cases h
-      exact softDoneL_re softEmit softEmit_re _ st.g p.1 p.2 hl
+      exact softDoneL_re (softEmit mine) (softEmit_re mine) _ st.g p.1 p.2 hl
 
 end Formalization.SkaModel.Total

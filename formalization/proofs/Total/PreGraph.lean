@@ -60,6 +60,7 @@ theorem finRegs_of_arg {fin : Termin} {j : Jmp} {r : Nat} (hj : j ∈ getJmps fi
   | jsp a s => simp [getJmps] at hj
   | jsf a s n => simp [getJmps] at hj
   | don s => simp [getJmps] at hj
+  | dox v n => simp [getJmps] at hj
   | bom x => simp [getJmps] at hj
 
 /-! ## Renaming -/

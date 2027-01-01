@@ -102,6 +102,7 @@ theorem afin_brz {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f :
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; cases hr
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; cases hr
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; cases hr
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; cases hr
   | lti => simp only [aliasFin, Option.some.injEq] at h; subst h; cases hr
 
 /-- What a walked block of `aliasBlock` is: the steps, each as it returned. -/
@@ -243,6 +244,7 @@ theorem afin_revNodup {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat}
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hr
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hr
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hr
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hr
   | lti => simp only [aliasFin, Option.some.injEq] at h; subst h; exact hr
 
 theorem revNodup_foldl_delJu (o : Nat) :

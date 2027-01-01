@@ -73,6 +73,7 @@ def OpSem : Pole → (Nat → Option Noun) → (Nat → Option Noun) → Prop
   | Pole.csl _ _ d, R, R2 => ∃ w, R2 = updA R d w
   | Pole.csf _ _ d _, R, R2 => ∃ w, R2 = updA R d w
   | Pole.csm _ _ d _, R, R2 => ∃ w, R2 = updA R d w
+  | Pole.rtl _ d, R, R2 => ∃ w, R2 = updA R d w
   | _, R, R2 => R2 = R
 
 /-- The registers an op reads through `old` in the model. -/
@@ -493,6 +494,9 @@ theorem as_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → 
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     exact blank d rfl (hfr d rfl) hs h.2.symm
   | csm _ _ d _ =>
+    simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
+    exact blank d rfl (hfr d rfl) hs h.2.symm
+  | rtl _ d =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     exact blank d rfl (hfr d rfl) hs h.2.symm
 

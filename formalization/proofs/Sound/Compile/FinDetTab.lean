@@ -1,6 +1,7 @@
 import proofs.Sound.Compile.FinDetCover
 import proofs.Sound.Compile.FinShapeFix
 import proofs.Total.MsgKept
+import proofs.Total.ColPes
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -98,7 +99,7 @@ theorem Tr.mono_calls {need need' : Bell → Option NeedOrd} {P P' : Bell → Pr
 /-! ## 2. `+msg-need-ord-kept` is above the new shape -/
 
 /-- **The meet of a member's new shape with its previous one is above the new shape.** -/
-theorem leO_msgOrdKept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd), SNormO new → SNormO old →
+theorem leO_msgOrdKept : ∀ (new old : NeedOrd) (less : Lore) (np : NeedOrd), SNormO new → SNormO old →
     msgOrdKept new old less = some np → LeO new np := by
   intro new
   induction new with
@@ -162,7 +163,7 @@ theorem leO_msgOrdKept : ∀ (new old : NeedOrd) (less : Cape) (np : NeedOrd), S
 
 /-- The shape of a sweep compile is strictly normal (it is a product of `+bake-need-ord`). -/
 theorem sweepRes_norm {senv : ShapeEnv} {must : Bool} {nm : Nomm} {less : Sock} {rs : SweepRes}
-    (h : sweepRes senv must nm less = some rs) : SNormO rs.shape := by
+    (h : sweepRes senv must nm less hel fre = some rs) : SNormO rs.shape := by
   cases less with
   | void => cases h
   | mk cape dat =>
@@ -171,28 +172,31 @@ theorem sweepRes_norm {senv : ShapeEnv} {must : Bool} {nm : Nomm} {less : Sock} 
     obtain ⟨⟨l, st1⟩, -, col, -, shape, hshape, sur, -, rfl⟩ := h
     exact bakeNeedOrd_norm _ _ _ hshape
 
-/-- **The need of the straight of a final compile is above the shape of the compile**: it is that shape, or its
-meet with the previous shape. -/
+/-- **The shape of a final compile is met, with conses, from the need of its straight**: the need is that shape,
+or its meet with the previous shape through `+held-out`.  The meet is above the shape (`leO_msgOrdKept`); behind
+`+held-out` a noun that the meet has whole may come as a cell with nothing left out, from which it is consed
+(`leH_heldOut`). -/
 theorem memberDone_le {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
     (hprev : ∀ p, prev = some p → SNormO p)
-    (h : memberDone env snd b nm keep was prev topB = some out) :
-    ∃ r st, memberRes env snd nm b.less = some (r, st) ∧ (SNormO r.needNew → LeO r.needNew out.str.need) := by
+    (h : memberDone env snd b nm hel fre keep was prev topB = some out) :
+    ∃ r st, memberRes env snd nm b.less hel fre = some (r, st) ∧ (SNormO r.needNew → LeH r.needNew out.str.need) := by
   cases hl : b.less with
   | void => unfold memberDone at h; rw [hl] at h; cases h
   | mk cape dat =>
     cases prev with
     | some p =>
-      obtain ⟨r, st, np, hr, hnp, hneed, -⟩ := memberDone_need hl h
+      obtain ⟨r, st, kp, np, hr, hkp, hnp, hneed, -⟩ := memberDone_need hl h
       rw [hl] at hr
-      exact ⟨r, st, hr, fun hn => by rw [hneed]; exact leO_msgOrdKept _ _ _ _ hn (hprev p rfl) hnp⟩
+      exact ⟨r, st, hr, fun hn => by
+        rw [hneed]; exact leH_heldOut _ _ _ _ hnp (leO_msgOrdKept _ _ _ _ hn (hprev p rfl) hkp)⟩
     | none =>
       unfold memberDone at h
       rw [hl] at h
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨⟨r, st⟩, hr, s, hf, rfl⟩ := h
       refine ⟨r, st, hr, fun _ => ?_⟩
-      show LeO r.needNew s.need
+      show LeH r.needNew s.need
       unfold finishS at hf
       simp only [Option.bind_eq_some_iff] at hf
       obtain ⟨x1, -, g3, -, x3, -, hf⟩ := hf
@@ -200,7 +204,7 @@ theorem memberDone_le {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bel
       simp only [Option.map_none] at hf
       have h1 : s.need = needToOrd r.bak.1 := Total.toStraightF_need hf
       rw [h1, memberRes_needNew hr]
-      exact leO_refl _
+      exact leH_of_leO _ _ (leO_refl _)
 
 /-- **(c) at one final compile**: the `%must` sweep compile in the environment of the compile gives a tree of the
 member's nomm, and two subjects that fit the bell and agree at the need of the straight agree at its laze. -/
@@ -208,7 +212,7 @@ theorem tree_of_done {T : Tab} (hT : HotOK T) (hkon : KonT T) {scc : List Bell} 
     {nm : Nomm} {keep : Bool} {was : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
     (hst : StOK scc ml [] c) (hs : Total.ShOK (senvOf T scc ml [] c) nm) (hk : sockNorm b.less = true)
     (hml : ∀ p, get ml b = some p → SNormO p)
-    (hm : memberDone (envOf T scc ml [] c) (sndOf T.code) b nm keep was (get ml b) topB = some out) :
+    (hm : memberDone (envOf T scc ml [] c) (sndOf T.code) b nm hel fre keep was (get ml b) topB = some out) :
     ∃ lb : Laze LS, Tr (senvOf T scc ml [] c).need (PureE (senvOf T scc ml [] c)) nm GoalS.done lb ∧
       ∀ x y, SkaModel.Fits b.less x → SkaModel.Fits b.less y → agO out.str.need x y → AgrL lb x y := by
   obtain ⟨r, st, hr, hle⟩ := memberDone_le hml hm
@@ -218,7 +222,7 @@ theorem tree_of_done {T : Tab} (hT : HotOK T) (hkon : KonT T) {scc : List Bell} 
   obtain ⟨htr, hcov⟩ := sweep_cover (env := senvOf T scc ml [] c) hkon hs hk hrs
   refine ⟨rs.l, htr, fun x y hx hy h => hcov x y hx hy ?_⟩
   rw [hsh]
-  exact leO_agO _ _ _ _ (hle (hsh ▸ hno)) h
+  exact leH_agO _ _ _ _ (hle (hsh ▸ hno)) h
 
 end Drv
 end Formalization.SkaModel.RunSpec

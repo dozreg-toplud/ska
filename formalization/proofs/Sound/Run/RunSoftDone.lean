@@ -9,7 +9,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 
 1. `Reach`, `Before`: the label sets `Aft` and `Bef` of the laws of kinds 0 and 2, as the fold instantiates them.
-2. `CallOK need s o e`: as one structure, the premises of the four one-call laws (`soft_emit_notry`,
+2. `CallOK mine need s o e`: as one structure, the premises of the four one-call laws (`soft_emit_notry`,
    `soft_emit_free1S`, `soft_emit_free0S`, `soft_emit_meanS`) in the forms the laws take; `RqOK s rq`: what the
    laws ask of the requests; `StartOK s o e j`: what they ask of the start jump.
 3. `soft_emit_one`: the common conclusion of the four laws at the hooks of the state and of the hybrid state
@@ -26,6 +26,8 @@ variable {σ : Type}
 variable {ans : CallAns}
 variable {gul : Noun}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 2. What the laws ask of a call of kind 0, as one structure -/
 
 /-- What the laws ask of a call of kind 0 with a recorded request, beyond `CallOK`: (PLAIN), (PRO-NOPROXY),
@@ -33,8 +35,8 @@ and over `Aft` = `Reach s e.out`: the blocks of `Aft` apart from the call's own,
 of the open calls with a bond in `Aft`. -/
 structure K0OK (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop where
   plain : HoonMap.get s.g.blocks e.plain =
-    some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩
-  proNP : HoonMap.get s.g.cond e.pro = none
+    some ⟨[], softCallOps e (flattenNeed e.ned), Termin.hop (jmp0 e.out)⟩
+  proNP : ∀ r ∈ e.pros, HoonMap.get s.g.cond r = none
   plainNB : HoonMap.get s.soft e.plain = none
   aftN : ∀ x, Reach s e.out x → x ≠ e.head ∧ x ≠ e.last ∧ x ≠ e.plain ∧ x ≠ o
   live : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ x b, Reach s e.out x → HoonMap.get (unpM s.g) x = some b →
@@ -43,7 +45,7 @@ structure K0OK (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop where
   hooks : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ x e', Reach s e.out x → HoonMap.get s.soft x = some e' →
     (∀ q ∈ e'.req, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond q.1)) ∧
     (∀ r ∈ flattenNeed e'.ned, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r) ∧
-    (e'.kin = 0 → FailD s e (bO.body.map (renPole (unproxy s.g.cond))) e'.pro)
+    (e'.kin = 0 → ∀ r ∈ e'.pros, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r)
 
 /-- What the laws ask of a deferred `%mean` (kind 2) with a recorded request, beyond `CallOK`: (PLAIN),
 and over `Aft`: the blocks of `Aft` apart from the call's own, (LIVE2) (the epilogue block is a block of `Aft`
@@ -62,17 +64,19 @@ structure K2OK (s : GenSf TM) (o : Nat) (e : SoftCall) (body : Noun) : Prop wher
   hooks : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ x e', Reach s e.out x → HoonMap.get s.soft x = some e' →
     (∀ q ∈ e'.req, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond q.1)) ∧
     (∀ r ∈ flattenNeed e'.ned, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r) ∧
-    (e'.kin = 0 → FailD s e (bO.body.map (renPole (unproxy s.g.cond))) e'.pro)
+    (e'.kin = 0 → ∀ r ∈ e'.pros, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r)
 
 /-- **What is asked at one open call**: the premises of the four one-call laws of `+soft-emit` that are no clause of
 `StOK`, in the forms the laws take.  (F): `req` (`ReqOK`), `nedNP` (NED-NOPROXY), and with the cuts `free`
 ((FREE-YES), the `dfn` form), `cover` ((COVER)), `apart` ((TOPS-APART)).  (S): `kin` (the kind is 0, 1 or 2), `lastPred`
 ((LAST-PRED)), `bond` ((BOND-PURE), (REQ-NODEF), (SRC-BOND), of a call with a recorded request), and per kind `k0`, `k2`.  `env`: the record of a
-call against the needs of the callees (`env.need`).  `outL`: no open call goes on at `last`. -/
-structure CallOK (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop where
+call against the needs of the callees (`env.need`).  `shape`: a tail call returns its product in the shape `mine`
+in which this function returns its own.  `outL`: no open call goes on at `last`. -/
+structure CallOK (mine : Rets) (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop where
   req : ReqOK s e
   kin : e.kin ≤ 2
   env : e.kin ≠ 2 → need e.b = some (needToOrd e.ned)
+  shape : e.kin = 1 → e.ret = mine
   lastPred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o
   nedNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1
   outL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last
@@ -188,7 +192,7 @@ theorem cuts_nil {axs : List (Nat × Nat)} {sur : NeedOrd} {k : Sock} {g : Gen T
   cases h'; rfl
 
 /-- `+soft-emit` that does not crash on a call with a recorded request has made the cuts. -/
-theorem softEmit_cuts {o : Nat} {e : SoftCall} {g g' : Gen TM} (hE : softEmit o e g = some ((), g'))
+theorem softEmit_cuts {o : Nat} {e : SoftCall} {g g' : Gen TM} (hE : softEmit mine o e g = some ((), g'))
     (hr : e.req ≠ []) : ∃ axs opsC topsC g1, softAxes e.ned 1 [] = some axs ∧
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) g = some ((opsC, topsC), g1) := by
   unfold softEmit at hE
@@ -221,11 +225,11 @@ front of the block of the fall), and they conclude with the subject of the fall 
 oracle they ask one clause alone (`OracleTrace`, for the mean frames of a deferred `%mean`). -/
 theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StOK s)
     (hnl : ∀ l, HoonMap.get s.sofp l = none) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hC : CallOK need s o e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g'))
+    (hC : CallOK mine need s o e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g'))
     (O : Oracle σ) (scry : Noun) (hB : OracleTrace O) (rq : List Req) (hrq : RqOK s rq) :
     OneOK O scry rq s o e g' := by
   intro st m tr j r hrun hS
-  have hc : g'.cond = s.g.cond := (softEmit_keeps o e s.g () g' hE).1
+  have hc : g'.cond = s.g.cond := (softEmit_keeps mine o e s.g () g' hE).1
   have sh := hok.dom.shape o e he
   obtain ⟨bH, hbH, hpH, hfH⟩ := sh.head
   obtain ⟨bO, hbO, hpO, hfO⟩ := sh.bond
@@ -295,7 +299,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
   have hk3 : e.kin = 1 ∨ e.kin = 0 ∨ e.kin = 2 := by have := hC.kin; omega
   rcases hk3 with hk | hk | hk
   · -- a tail call
-    exact soft_emit_free1S hok he hC.req hE hk hax hcu hnt hbO (hFY bO hbO) hBond.1 hBond.2.1 hCov hAp O scry
+    exact soft_emit_free1S hok he hC.req hE hk (hC.shape hk) hax hcu hnt hbO (hFY bO hbO) hBond.1 hBond.2.1 hCov hAp O scry
       _ _ rq hp hrqo hXo hX1 (hin _ hsh) (hin' _ (Or.inl hsh)) (hin' _ (Or.inr rfl))
       (hin _ hsl) (hin' _ (Or.inl hsl)) hrql hXn hC.lastPred hBond.2.2 hC.nedNP st m tr j r hrun m
       ⟨hS.bond, hS.last, hS.args⟩ (Agree.refl _ _)
@@ -361,10 +365,10 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
 /-- **`CallOK` at every hybrid state of the fold** over the list `l` of the calls still open, from the state `s`: the
 state is `StOK`, the call closed next is `CallOK`, the requests are `RqOK`, the start jump is `StartOK`, and so on
 behind `softEmit`. -/
-def HybOK (need : Bell → Option NeedOrd) (rq : List Req) (t : Jmp) : GenSf TM → List (Nat × SoftCall) → Prop
+def HybOK (mine : Rets) (need : Bell → Option NeedOrd) (rq : List Req) (t : Jmp) : GenSf TM → List (Nat × SoftCall) → Prop
   | _, [] => True
-  | s, (o, e) :: rest => StOK s ∧ CallOK need s o e ∧ RqOK s rq ∧ StartOK s o e t ∧
-      ∀ g', softEmit o e s.g = some ((), g') → HybOK need rq t (hyb s o g') rest
+  | s, (o, e) :: rest => StOK s ∧ CallOK mine need s o e ∧ RqOK s rq ∧ StartOK s o e t ∧
+      ∀ g', softEmit mine o e s.g = some ((), g') → HybOK mine need rq t (hyb s o g') rest
 
 /-- With no call open the hooks of a state do nothing. -/
 theorem softX_idle (O : Oracle σ) (scry : Noun) {s : GenSf TM} (rq : List Req)
@@ -380,8 +384,8 @@ softEmit l` leaves, run plainly, up to the content of mean frames.  Under `HybOK
 theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : Noun) (hB : OracleTrace O)
     (rq : List Req) (t : Jmp) : ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Gen TM),
       (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
-      (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → HybOK need rq t s l →
-      softDoneL softEmit l s.g = some ((), gF) →
+      (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → HybOK mine need rq t s l →
+      softDoneL (softEmit mine) l s.g = some ((), gF) →
       ∀ (st : σ) (m : Regs) (tr : Trace) (r : Tone × σ),
         runSoft O (unpM s.g) (softX O scry s rq) rq scry st m tr t = some r →
         ∃ r', runFrom O (unpM gF) rq scry st m tr t = some r' ∧ blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 := by
@@ -401,7 +405,7 @@ theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : N
     intro s gF hnl hnd hmem hH hD st m tr r hrun
     obtain ⟨o, e⟩ := a
     obtain ⟨hok, hC, hrq, hS, hnext⟩ := hH
-    have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
+    have hD' : (softEmit mine o e >>= fun _ => softDoneL (softEmit mine) rest) s.g = some ((), gF) := hD
     obtain ⟨u, g', e1, e2⟩ := bindC_some hD'
     cases u
     have he : HoonMap.get s.soft o = some e := (hmem o e).2 List.mem_cons_self
@@ -469,18 +473,18 @@ def RecordLaw (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (gul : Nou
 
 /-- **`CallOK` at every hybrid state of `+soft-done`** on the state `s` under the requests `rq`: `HybOK` from
 the state behind `softRecord`, its soft labels forgotten, over `~(tap by soft.gen)`. -/
-def DoneOK (need : Bell → Option NeedOrd) (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
+def DoneOK (mine : Rets) (need : Bell → Option NeedOrd) (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
   ∀ sR rq1 store1, softRecord (rq ++ w.frames) s w.store [] = some (sR, rq1, store1) →
-    HybOK need rq1 t ⟨sR.g, sR.soft, HoonMap.empty⟩ (TreapMap.tap sR.soft)
+    HybOK mine need rq1 t ⟨sR.g, sR.soft, HoonMap.empty⟩ (TreapMap.tap sR.soft)
 
 /-- **(SOFT-EMIT), open => closed**: where `+soft-done` closes the state under the requests, a result of the
 open code with the soft steps (`RunS`) is a result of the closed code (`Run`), up to the content of mean frames,
 for an oracle that does not see the content of mean frames (`OracleTrace`).  Under `RecordLaw` (phase I) and
 `DoneOK` (`CallOK` at every hybrid state). -/
 theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
-    (hR : RecordLaw (gul := gul) w s t rq) (hH : DoneOK need w s t rq) (hCl : Closes w s rq = true)
+    (hR : RecordLaw (gul := gul) w s t rq) (hH : DoneOK mine need w s t rq) (hCl : Closes w s rq (mine := mine) = true)
     (hB : OracleTrace w.O) :
-    ∀ r, RunS (gul := gul) w s t rq = some r → ∃ r', Run (gul := gul) w s t rq = some r' ∧ blur (some r) = blur (some r') := by
+    ∀ r, RunS (gul := gul) w s t rq = some r → ∃ r', Run (gul := gul) (mine := mine) w s t rq = some r' ∧ blur (some r) = blur (some r') := by
   intro r hr
   unfold Closes at hCl
   cases hrec : softRecord (rq ++ w.frames) s w.store [] with
@@ -488,7 +492,7 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
   | some x =>
     obtain ⟨sR, rq1, store1⟩ := x
     rw [hrec] at hCl
-    cases hd : softDone softEmit TreapMap.tap sR with
+    cases hd : softDone (softEmit mine) TreapMap.tap sR with
     | none => simp [hd] at hCl
     | some g1 =>
       obtain ⟨hnl, hrun⟩ := hR sR rq1 store1 hrec
@@ -503,7 +507,7 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
         have h1 := hrun r0 h0
         rw [softX_strip w.O gul sR hnl] at h1
         -- the fold
-        have hD : softDoneL softEmit (TreapMap.tap sR.soft) sR.g = some ((), g1) := by
+        have hD : softDoneL (softEmit mine) (TreapMap.tap sR.soft) sR.g = some ((), g1) := by
           unfold softDone at hd
           by_cases hdr : sR.g.drop = true
           · cases ht : TreapMap.tap sR.soft with
@@ -516,7 +520,7 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
                 show ¬ sR.g.drop = false
                 rw [hdr]; simp)
           · rw [ite_eq_right hdr] at hd
-            cases hl : softDoneL softEmit (TreapMap.tap sR.soft) sR.g with
+            cases hl : softDoneL (softEmit mine) (TreapMap.tap sR.soft) sR.g with
             | none => rw [hl] at hd; cases hd
             | some p =>
               rw [hl] at hd

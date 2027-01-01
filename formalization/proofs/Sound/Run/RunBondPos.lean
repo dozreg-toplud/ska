@@ -157,15 +157,15 @@ theorem run_reqFree (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- **(ENV) IS A THEOREM OF `+run`**: in the state that `+run` toward `%done` hands back from a state that has it, the
 record of every open call that is not a deferred `%mean` holds the need of its callee in `env.need`.  It is the slot
-`pre` of the laws at `mono` `|` (`EnvIf Ev env.need`, here at `Ev := True`): an old record keeps its callee, need and
+`pre` of the laws at `mono` `|` (`EnvIf Ev env.need env.mine`, here at `Ev := True`): an old record keeps its callee, need and
 kind (`RecK`, from the frame of the recorded requests), and a call is born with the need that the model read in
 `env.need` (`EnvIf.born`).  It was the premise `henv` of `run_preR_of`. -/
 theorem run_envSoft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
-    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hE0 : EnvSoft env.need s0) :
-    EnvSoft env.need s1 := by
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hE0 : EnvSoft env.need env.mine s0) :
+    EnvSoft env.need env.mine s1 := by
   have h' : runLCS2 env snd nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   exact ((closesPA (gul := gul) (ans := default) (Ev := True) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial
@@ -185,14 +185,14 @@ theorem run_preR_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (hF0 : FamHome s0) (hR0 : ReqN s0) (hB0 : BondPos s0) (hW0 : RecW s0) (hC0 : Chain s0)
-    (hE0 : EnvSoft env.need s0) :
-    PreR env.need s1 (PendP s1 nex.laz) := by
+    (hE0 : EnvSoft env.need env.mine s0) :
+    PreR env.mine env.need s1 (PendP s1 nex.laz) := by
   have henv := run_envSoft (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre hE0
   obtain ⟨a1, a2, a3, a4⟩ := run_pend (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   have P := (run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1
   have hC1 : Chain s1 := P.chainAll hok hC0 (fun t ht _ => (ht : False).elim)
-  have hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e :=
-    fun o e he => callS_of P.ok hC1 he (henv o e he)
+  have hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.mine env.need s1 o e :=
+    fun o e he => callS_of P.ok hC1 he (henv o e he).1 (henv o e he).2
   obtain ⟨⟨hF, _, hP⟩, _⟩ := P.fam hF0
   obtain ⟨hnd, hRD⟩ := recW_iff.1
     (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre hR0 hB0 hW0).2
@@ -204,7 +204,7 @@ theorem run_preR_of_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : SoftNone s0) :
-    PreR env.need s1 (PendP s1 nex.laz) :=
+    PreR env.mine env.need s1 (PendP s1 nex.laz) :=
   run_preR_of (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (FamHome.ofNone h0) (ReqN.ofNone h0)
     (BondPos.none h0) (RecW.ofNone h0) (Chain.ofNone h0) (EnvSoft.ofNone h0)
 

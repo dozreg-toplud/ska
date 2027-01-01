@@ -72,7 +72,7 @@ set_option maxHeartbeats 6400000 in
 (`hkoE`: it reads the bell alone) and the need of the bell; `+sound` on the run side is `+sound`; a normal need of the
 table is a piece. -/
 theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
-    {body : Noun} {k : Option Noun}
+    {body : Noun} {k : Option Noun} (hmi : env.mine = senv.mine)
     (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
     (hkoE : ∀ b kon, senv.konst b = some kon → (env.konst b).isSome = kon)
     (hndE : ∀ b, env.need b = senv.need b)
@@ -96,14 +96,14 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       Pc ned ∧ ∃ fe fp : Need → Pole,
       (do
         let subNed ← liftS (needOrdAllocRegs ned)
-        let nex ← liftS (simpleNextL gL)
+        let nex ← liftS (simpleNextM env.mine gL)
         let nex ← liftS (pastIfL snd nex q region)
         let epil ← liftS (emit ⟨[], [fe subNed], Termin.hop nex.th⟩)
         let nexFol1 ← runLCS2 env snd q (CGoalL.next nex.laz (jmp0 epil)) region
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [fp subNed], Termin.hop nexFol2.th⟩)
         let nexArg ← (if snd p ned then pure ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ else do
-          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
+          softNew prol 2 b Option.none subNed NeedOrd.none [] Rets.one nexFol2.th.there (some body)
           softBond ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ region : CMS TM (NextL LS))
         let nexTrap ← runLCS2 env snd p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) st = some (nex, st') := by
@@ -143,6 +143,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
   have I0 : StI ρ rs ({ st with g := g0 } : GenSf TM) := hI.gen (by omega)
   obtain ⟨next, s1, e1, hrun2⟩ := bind_some hrun1
   obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+  rw [hmi] at eS
   obtain ⟨nex2, s2, e2, hrun3⟩ := bind_some hrun2
   obtain ⟨g2, eP, rfl⟩ := liftS_inv e2
   obtain ⟨gol, rs1, ρ1, eS1, le1, R1, I1, okg, sof1, id1, bo1, fr1, O1⟩ :=

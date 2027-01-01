@@ -159,6 +159,7 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (scry
       | block => exact ⟨rfl, rfl, h⟩
       | hunk => exact ⟨blur_two (by simp [h]), rfl, by simp [h]⟩
       | val v => exact hfine _ _
+  | rtl i d => trivial
   | nok u f d => trivial
   | cal a v d => trivial
   | caf a v d n => trivial
@@ -237,15 +238,17 @@ theorem execPole_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
   | hcp n f => exact TB.of_LB st (localPole_blur h scry (Pole.hcp n f) m)
   | hte => exact TB.of_LB st (localPole_blur h scry Pole.hte m)
   | spy e p d => exact TB.of_LB st (localPole_blur h scry (Pole.spy e p d) m)
+  | rtl i d => exact TB.of_LB st (localPole_blur h scry (Pole.rtl i d) m)
 
-/-- **Ops do not read the content of mean frames.** -/
-theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
-    ∀ (ops : List Pole) (st : σ) (m : Regs) (tr tr' : Trace), tr.map blurT = tr'.map blurT →
-      TB (runOps O scry st m tr ops) (runOps O scry st m tr' ops)
-  | [], st, m, tr, tr', h => ⟨rfl, rfl, h, rfl⟩
-  | p :: rest, st, m, tr, tr', h => by
+theorem runOps_blur_le {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
+    ∀ (n : Nat) (ops : List Pole), ops.length ≤ n → ∀ (st : σ) (m : Regs) (tr tr' : Trace),
+      tr.map blurT = tr'.map blurT → TB (runOps O scry st m tr ops) (runOps O scry st m tr' ops)
+  | _, [], _, st, m, tr, tr', h => by
+    rw [runOps_nil, runOps_nil]; exact ⟨rfl, rfl, h, rfl⟩
+  | 0, p :: rest, hn, _, _, _, _, _ => absurd hn (by simp)
+  | n + 1, p :: rest, hn, st, m, tr, tr', h => by
     have hp := execPole_blur hB h scry st p m
-    simp only [runOps]
+    rw [runOps_cons, runOps_cons]
     cases e1 : execPole libT O scry st p m tr with
     | none =>
       cases e2 : execPole libT O scry st p m tr' with
@@ -265,7 +268,13 @@ theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
         cases t1 with
         | zero v =>
           rw [blur_zero_inv hb]
-          exact runOps_blur hB scry rest s1 m1 tr1 tr2 htr
+          simp only
+          cases htp : takeParts (O.rets s1) p m1 rest with
+          | none => trivial
+          | some y =>
+            simp only [Option.bind_some]
+            exact runOps_blur_le hB scry n y.2
+              (Nat.le_trans (takeParts_length htp) (Nat.le_of_succ_le_succ hn)) s1 y.1 tr1 tr2 htr
         | one b =>
           rw [blur_one_inv hb]
           exact ⟨rfl, rfl, htr, rfl⟩
@@ -273,6 +282,13 @@ theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
           obtain ⟨b', e, hbb⟩ := blur_two_inv hb
           rw [e]
           exact ⟨hbb, rfl, htr, rfl⟩
+
+/-- **Ops do not read the content of mean frames.**  The parts of a product behind a call are taken by the shapes
+of the state, which is the same in the two runs. -/
+theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) (ops : List Pole) (st : σ) (m : Regs)
+    (tr tr' : Trace) (h : tr.map blurT = tr'.map blurT) :
+    TB (runOps O scry st m tr ops) (runOps O scry st m tr' ops) :=
+  runOps_blur_le hB scry ops.length ops (Nat.le_refl _) st m tr tr' h
 
 /-! ## 2. A block in two traces -/
 
@@ -337,6 +353,7 @@ theorem finStep_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
   | jsp a r => exact OB.bind (read r m) (fun v => jump_blur hB h scry st a true [v])
   | jsf a r n => exact OB.bind (read r m) (fun v => jump_blur hB h scry st a true [v])
   | don r => exact OB.bind (read r m) (fun v => ⟨rfl, rfl⟩)
+  | dox v n => exact OB.bind (v.mapM (read · m)) (fun vs => OB.bind (n.box vs) (fun w => ⟨rfl, rfl⟩))
   | bom x => exact ⟨blur_two h, rfl⟩
 
 /-- What the jump hook gives in two traces. -/
@@ -424,6 +441,25 @@ theorem stepX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
 
 /-! ## 4. The hooks of a state -/
 
+/-- `fitRet` respects `blur`: two answers of a callee that are the same up to the content of mean frames, on two
+traces of that kind, are so behind the check of the shape. -/
+theorem fitRet_blur (ret : Rets) {tr tr' : Trace} (ht : tr.map blurT = tr'.map blurT) {r1 r2 : Tone × σ}
+    (h1 : blur (some r1.1) = blur (some r2.1)) (h2 : r1.2 = r2.2) :
+    blur (some (fitRet ret tr r1).1) = blur (some (fitRet ret tr' r2).1) ∧
+      (fitRet ret tr r1).2 = (fitRet ret tr' r2).2 := by
+  obtain ⟨t1, s1⟩ := r1
+  obtain ⟨t2, s2⟩ := r2
+  simp only at h1 h2
+  subst h2
+  cases t1 <;> cases t2 <;> simp only [blur, Option.some.injEq, Tone.zero.injEq, Tone.one.injEq, reduceCtorEq] at h1
+  · subst h1
+    rename_i v
+    cases hp : ret.parts v with
+    | some vs => rw [fitRet_some hp, fitRet_some hp]; exact ⟨rfl, rfl⟩
+    | none => rw [fitRet_none hp, fitRet_none hp]; exact ⟨blur_two ht, rfl⟩
+  · subst h1; cases ret <;> exact ⟨rfl, rfl⟩
+  · cases ret <;> exact ⟨by simpa [fitRet, blur] using h1, rfl⟩
+
 /-- **The hooks of a state do not read the content of mean frames**, where the oracle does not. -/
 theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
     (s : GenSf TM) (rq : List Req) (o : Nat) : (softX O scry s rq).Blur o := by
@@ -466,7 +502,7 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
                 | none => rw [c1, c2] at h2; cases h2
                 | some r2 =>
                   rw [c1, c2] at h1 h2
-                  exact ⟨h1, Option.some.inj h2⟩
+                  exact fitRet_blur e.ret h h1 (Option.some.inj h2)
             · simp only [ite_eq_right k1]
               by_cases k0 : e.kin = 0
               · simp only [ite_eq_left k0]
@@ -489,7 +525,9 @@ theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
                     cases t1 with
                     | zero p =>
                       rw [blur_zero_inv hb]
-                      exact ⟨rfl, rfl, h, rfl⟩
+                      cases hq : e.ret.parts p with
+                      | none => simp only [afterParts, hq, Option.map_some]; exact ⟨blur_two h, rfl⟩
+                      | some vs => simp only [afterParts, hq, Option.map_some]; exact ⟨rfl, rfl, h, rfl⟩
                     | one b =>
                       rw [blur_one_inv hb]
                       exact ⟨rfl, rfl⟩

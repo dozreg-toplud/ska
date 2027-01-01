@@ -93,7 +93,7 @@ theorem coreInvariantP_poke (h : SafeIn) {cr cr' : Noun} {ov : Ovum} {p : Prod T
     rcases hov with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
     · exact (safeX_keeps h).dire st b m p st' hX hp1
     · exact (safeX_keeps h).full st s f p st' hX hp1
-  obtain ⟨st1, hd1, hAX⟩ := hA'.1.2
+  obtain ⟨st1, hd1, hAX⟩ := hA'.1.1.2
   rw [hd'] at hd1
   cases hd1
   exact ⟨⟨hA', st', hd', hX'⟩, st, st', hp1, hInv, hInv', hAX, hX'⟩
@@ -104,7 +104,7 @@ theorem coreInvariantP_fast {cr cr' : Noun} {r : Bool} {q : Noun} {p : Prod TM} 
   have hW := Total.walkGivesOptimizerInputMono
   have hWN := Total.walkGivesOptimizerInput
   refine ⟨coreInvariantA_fast hI.1 hp, ?_⟩
-  obtain ⟨st0, hd0, hI0, -⟩ := hI.1.1.1
+  obtain ⟨st0, hd0, hI0, -⟩ := hI.1.1.1.1
   obtain ⟨st1, hd1, hX⟩ := hI.2
   rw [hd0] at hd1
   cases hd1
@@ -131,13 +131,18 @@ theorem pair_entry {st : SX} (hI : InvP st) (hX : ArgsX st) (hS : SafeX st) {b :
     · exact hN.nary b s hm
   have hA : Opt.ArgsFree s.nargs s.blocks := by
     rcases hm with hm | hm
-    · exact hX.m b s hm
-    · exact hX.q.q b s hm
+    · exact hX.1.m b s hm
+    · exact hX.1.q.q b s hm
+  have hB : Total.RetsAnnB s := by
+    rcases hm with hm | hm
+    · exact hX.2.1 b s hm
+    · exact hX.2.2 b s hm
   have hSs : SafeS s := by
     rcases hm with hm | hm
     · exact hS.m b s hm
     · exact hS.q.q b s hm
-  exact Opt.optArm_safe hok hA ho hSs
+  obtain ⟨R, r, hW, -, -⟩ := hB
+  exact Opt.optArm_safe hok.1 hW hA ho hSs
 
 /-- **Block `0` of the code that a `%dire` or a `%full` poke answers with may be entered with no open hint**, at
 the cores with `CoreInvariantP`, given `SafeIn`. -/
@@ -168,7 +173,8 @@ theorem pairCode_of (h : SafeIn) : PairCode (pkFr bridge pillPoke) CoreInvariant
 /-- **The part `pair`**, from `SafeIn`: on the path that runs, every hint op that closes finds its opener
 innermost and no hint is open where an activation ends. -/
 theorem pairPass_pill (h : SafeIn) :
-    PairPass Glue.libP (pkFr bridge pillPoke) (ReachI Glue.libP (pkFr bridge pillPoke) Pill.cor) :=
+    PairPass Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt)
+      (ReachI Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt) Pill.cor) :=
   pairPass_of_code Glue.libP (coreInvariantP_keep h)
     (reachI_keeps Glue.libP (coreInvariantP_keep h) (fun _ _ _ _ _ hI hp => coreInvariantP_fast hI hp)
       coreInvariantP_start)
@@ -177,7 +183,8 @@ theorem pairPass_pill (h : SafeIn) :
 /-- **The part `pair`**: on the path that runs, every hint op that closes finds its opener innermost and no hint
 is open where an activation ends. -/
 theorem pairPass :
-    PairPass Glue.libP (pkFr bridge pillPoke) (ReachI Glue.libP (pkFr bridge pillPoke) Pill.cor) :=
+    PairPass Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt)
+      (ReachI Glue.libP (pkFr bridge pillPoke) (retsFr bridge Total.retsSt) Pill.cor) :=
   pairPass_pill safeIn
 
 end Top

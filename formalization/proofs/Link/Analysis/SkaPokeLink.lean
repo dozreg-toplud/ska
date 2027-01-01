@@ -18,8 +18,8 @@ constant core `ana` of the pill, on the sample `[[&+sub fol] long-ska ~]` whose 
   theorem `registerFastLink` below;
 * `SkaPokeBakingLink`, stated here and proved in `SkaPokeLinkProved.lean` (`skaPokeBakingLink`): the one-way
   link of the baking half `spRest` of the gate (the Hoon of `+ska-poke` after
-  `=^  dats  memo.lon`: the gates `dat` and `jetted`, `+bake-graph`, `new-code`, `+tarjan`, the SCC loop over
-  `+eval-finalized`, `new-cores`, the edit of `jets.lon`, the writes of `seek.lon` and `calls.lon`,
+  `=^  dats  memo.lon`: the gates `dat` and `jetted`, `+bake-graph`, `+held-graph`, `new-code`, `+tarjan`, the SCC loop over
+  `+eval-finalized`, `new-cores`, the edit of `jets.lon`, the writes of `seek.lon`, `held.lon` and `calls.lon`,
   `+ska-cole-update`) on the subject that the analysis half leaves.
 
 What else is proved here: the gate is the trap of `road-pure` (`Compiler.ska_poke_iff`, no hypothesis), and
@@ -47,10 +47,11 @@ abbrev fullRoot (sub f₁ f₂ : Noun) : Ident := (Sock.mk Cape.yes sub, C f₁ 
 noncomputable def jRestN (j : JX FinMap Total.Regs) (pend : Noun) : Noun :=
   C pend (C (FinMap.toNoun Ring.toNoun j.cole) (backNoun j.cole))
 
-/-- `[code calls vars seek]` of the bridge's noun of `long-ska`. -/
+/-- `[code calls vars held seek]` of the bridge's noun of `long-ska`. -/
 noncomputable def lonRestN (L : LongB FinMap) (j : JX FinMap Total.Regs) : Noun :=
   C (codeNoun L.code) (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
-    (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code)))
+    (C (FinMap.toNoun FinMap.setNoun L.vars)
+      (C (FinMap.toNoun heldNoun j.held) (FinMap.toNoun (fun e => e.seek.toNoun) L.code))))
 
 /-- `pend.jets` after a `%full` poke with the registrations `new` (`Jug.pendNext` on a `%full`). -/
 noncomputable def pendFull (pend new : Noun) : Noun :=

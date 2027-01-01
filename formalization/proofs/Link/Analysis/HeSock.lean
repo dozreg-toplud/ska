@@ -32,7 +32,7 @@ Hoon, line by line.
 The gate never crashes on two socks, so the model is a `Bool`, and it is the
 parameter `Env.he` of `proofs/Sound/Analysis/Analysis.lean` as it stands: `heEnv` is the `Env`
 with `he := heSock`.  It reads `+lth` of the library's first layer at axis
-`16383` of its context, `+cape-size` at axis `22495` (which reads `+add` of the
+`16383` of its context, `+cape-size` at axis `11247` (which reads `+add` of the
 same layer), and the cores of `+so` through the pill's library core at axis
 `7` (`HeSockIn`).  The two `~+` are `%memo` hints, which change nothing.
 -/
@@ -122,7 +122,7 @@ theorem he_sock_gate' (ctx : Noun) (hc : HeSockIn ctx) : ∀ (n : Nat) (big smol
   have hcsIn : CapeSizeIn ctx := ⟨l, hl, hadd⟩
   have hlib' : slot? 7 ctx = some lib := hlib
   have hl' : slot? 16383 ctx = some l := hl
-  have hcs' : slot? 22495 ctx = some cape_size.arm := hcs
+  have hcs' : slot? 11247 ctx = some cape_size.arm := hcs
   have hcg := cape_size_gate ctx hcsIn
   have hlg := lth_gate l hlth.2
   have hlth1 := hlth.1

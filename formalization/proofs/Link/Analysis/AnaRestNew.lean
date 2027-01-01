@@ -5,7 +5,7 @@ import proofs.Link.Analysis.Mi
 /-!
 # `new-code` and the gate `dat` of `spRest`, linked
 
-* `newCodeLinkAt` (**`NewCodeLinkAt`** at `codeN = codeNoun fl code`): push 7,
+* `newCodeLinkAt` (**`NewCodeLinkAt`** at `codeN = codeNoun fl code`): push 8,
   `~(rep by baked)` with `~(has by code.lon)` and `~(put by acc)`, from `~`, is
   `newCode code baked`.  The fold is over the pre-order of `baked`'s treap
   (`rep_gate_on`), which is `FinMap.rap baked` (`FinMap.preorder_toNoun`), the
@@ -25,9 +25,9 @@ open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM
 
 /-! ## `new-code` -/
 
-/-- The door `~(rep by baked)` of push 7. -/
+/-- The door `~(rep by baked)` of push 8. -/
 def srNewDoor : Noun :=
-  C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 767) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))
+  C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffff)))) (C (A 9) (C (A 767) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))
 
 /-- The bunt of the sample of the gate of `new-code`. -/
 def srNewBunt : Noun :=
@@ -36,7 +36,7 @@ def srNewBunt : Noun :=
 /-- The battery of the gate of `new-code`:
 `?:((~(has by code.lon) b) acc (~(put by acc) b v))`. -/
 def srNewGB : Noun :=
-  C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fffd6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 56)) (C (A 0) (A 57)))) (C (A 0) (A 2))))))))))
+  C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 3061) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3fffd6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 56)) (C (A 0) (A 57)))) (C (A 0) (A 2))))))))))
 
 theorem srNew_eq : srNew = C (A 8) (C srNewDoor (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3))
     (C (A 8) (C (C (A 1) srNewBunt) (C (C (A 1) srNewGB) (C (A 0) (A 1)))))))) (C (A 0) (A 2))))))) := rfl
@@ -64,11 +64,11 @@ variable (root : Ident) (r1 r2 r3 r4 jRest callsN varsN seekN hotN : Noun)
 
 set_option maxHeartbeats 1000000 in
 /-- The gate of `new-code` on a node `[k v]` and an accumulator. -/
-theorem nc_gate (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (k : Bell) (v : VarEntry FinMap)
+theorem nc_gate (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) (k : Bell) (v : VarEntry FinMap)
     (s : FinMap Bell (VarEntry FinMap)) :
     nock (C srNewGB (C (C (C (TKey.enc k) (varEntryNoun v)) (s.toNoun varEntryNoun))
-        (C (baked.toNoun varEntryNoun)
-          (srSp root r1 r2 r3 r4 jRest (codeNoun fl code) callsN varsN seekN hotN gr r (codeNoun fl code) vr))))
+        (C hlN (C (baked.toNoun varEntryNoun)
+          (srSp root r1 r2 r3 r4 jRest (codeNoun fl code) callsN varsN seekN hotN gr r (codeNoun fl code) vr)))))
       srNewGB = some ((if Treap.has code k then s else Treap.put s k v).toNoun varEntryNoun) := by
   have hhas := has_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (TKey.enc k)
     (codeNoun fl code) _ (codeNoun_getF fl code k)
@@ -105,13 +105,13 @@ theorem nc_foldl (code baked : FinMap Bell (VarEntry FinMap)) :
 
 set_option maxHeartbeats 1000000 in
 /-- **`NewCodeLinkAt`**, at the noun of `code.lon` with any flags. -/
-theorem newCodeLinkAt (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) :
-    NewCodeLinkAt root r1 r2 r3 r4 jRest (codeNoun fl code) callsN varsN seekN hotN gr r code baked vr := by
+theorem newCodeLinkAt (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) :
+    NewCodeLinkAt root r1 r2 r3 r4 jRest (codeNoun fl code) callsN varsN seekN hotN gr r code baked hlN vr := by
   unfold NewCodeLinkAt
   have hr := rep_gate_on (fun s : FinMap Bell (VarEntry FinMap) => s.toNoun varEntryNoun) (ncF code baked)
     by.battery layer2 srNewGB (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (A 0)) (C (A 0) (A 1))))
-    (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest (codeNoun fl code) callsN varsN seekN hotN gr r (codeNoun fl code) vr))
+    (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest (codeNoun fl code) callsN varsN seekN hotN gr r (codeNoun fl code) vr)))
     (baked.toNoun varEntryNoun) (Tree.of_isMap (FinMap.isMap_toNoun varEntryNoun baked)) Treap.empty ?hf
   · have he : FinMap.toNoun varEntryNoun (Treap.empty : FinMap Bell (VarEntry FinMap)) = A 0 :=
       FinMap.toNoun_empty _
@@ -129,7 +129,7 @@ theorem newCodeLinkAt (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) 
     have : ncF code baked (C (TKey.enc k) (varEntryNoun v)) s = if Treap.has code k then s else Treap.put s k v := by
       simp [ncF, FinMap.entry, FinMap.decode?_enc, hkv]
     rw [this]
-    exact nc_gate root r1 r2 r3 r4 jRest callsN varsN seekN hotN gr r fl code baked vr k v s
+    exact nc_gate root r1 r2 r3 r4 jRest callsN varsN seekN hotN gr r fl code baked hlN vr k v s
 
 end NewCode
 

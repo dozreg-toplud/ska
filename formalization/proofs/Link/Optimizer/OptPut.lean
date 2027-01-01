@@ -73,6 +73,7 @@ macro "blob_fin" : tactic => `(tactic| first
   | exact (Termin.toNoun_jsp _ _).symm
   | exact (Termin.toNoun_jsf _ _ _).symm
   | exact (Termin.toNoun_don _).symm
+  | exact (Termin.toNoun_dox _ _).symm
   | exact (Termin.toNoun_bom _).symm
   | exact (Termin.toNoun_lti _ _ _ _).symm
   | exact (Termin.toNoun_hop ⟨_, _⟩).symm)

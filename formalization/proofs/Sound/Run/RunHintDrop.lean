@@ -5,7 +5,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # `[%11 [tag h] q]` without a frame, with a hint formula that may crash
 
-Hoon lines 4371 to 4375: a dynamic hint whose tag is not in `$hint-dynamic` and whose formula `h` is not accepted by
+Hoon lines 4975 to 4979: a dynamic hint whose tag is not in `$hint-dynamic` and whose formula `h` is not accepted by
 `+safe-nomm`.
 
 ```
@@ -138,7 +138,7 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- (RUN) of the hint from the equation of `drop_tail` and (RUN) of `q`, toward any goal. -/
 theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb : GenSf TM) (tag : Nat)
     (h q : Nomm) (body : Noun) (hd : hintDynamic tag = false)
-    (goal : CGoalL LS) (nq nex : NextL LS) (subj : Noun) (f : Form) (rs : List Rider)
+    (goal : CGoalL LS) (nq nex : NextL LS) (subj : Noun) (f : Form) (rs : List Rider) {mine : Rets}
     (hS : (nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body)).isSome = true)
     (hp : (nommA libT gul ans n w.trace subj h).isSome = true →
       ∃ fc, RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
@@ -146,8 +146,8 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
           | some (Tone.zero _) => RunNexS (gul := gul) w s1 nq subj fc (riders nq.th.there rs)
           | x => x) ∧
       ((nommA libT gul ans n w.trace subj q).isSome = true →
-        ∃ f', (eqRUNSA ans gul w code n sa s1 q goal nq subj fc f' rs).blur.holds)) :
-    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n11d tag h q body) goal nex subj f f' rs).blur.holds := by
+        ∃ f', (eqRUNSA ans gul w code n sa s1 q goal nq subj fc f' rs mine).blur.holds)) :
+    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n11d tag h q body) goal nex subj f f' rs mine).blur.holds := by
   have hn : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) =
       tbind (nommA libT gul ans n w.trace subj h) fun _ => nommA libT gul ans n w.trace subj q := by
     simp only [nommA, nommStepA, tbind_ret, stopTag_dynamic hd, Bool.false_eq_true, ite_false]
@@ -169,7 +169,7 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
       refine ⟨f', ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs (mine := mine)
           | r => r)
       rw [e7]
       exact hpE.trans hqE
@@ -179,7 +179,7 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
       refine ⟨f, ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs (mine := mine)
           | r => r)
       rw [e7]
       exact hpE
@@ -189,12 +189,12 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
       refine ⟨f, ?_⟩
       show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) with
-          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs (mine := mine)
           | r => r)
       rw [e7]
       exact hpE
 
-/-- The model of `$` at `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not safe (Hoon lines 4371
+/-- The model of `$` at `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not safe (Hoon lines 4975
 to 4375), over the runs `rh` of the hint formula and `rq` of the hinted formula, `mono` `|`. -/
 def hintDropS (cod : Bell → Option Bool) (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (h : Nomm) :
     CGoalL LS → List Nat → CMS TM (NextL LS) := fun goal region => do
@@ -249,9 +249,9 @@ theorem drop_coreN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 /-- **(HINT-DROP) toward a goal without a need** (`%done`, `%pick`), from the steps of the run. -/
 theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
+    (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun) {mine : Rets}
     (hd : hintDynamic tag = false)
-    (hh : RunLawNGA ans gul (Ents E) pre rh env code h) (hq : RunLawGA ans gul (Ents E) pre rq env code q)
+    (hh : RunLawNGA ans gul (Ents E) pre rh env code h) (hq : RunLawGA ans gul (Ents E) pre rq env code q mine)
     {goal : CGoalL LS} {region : List Nat} {sa s1 s5 s6 sb : GenSf TM} {nq nf nt nex : NextL LS}
     (hflat : Flat goal) (hpa : pre sa) (hok : StOK sa) (hG : GoalOK sa goal) (hS : StatPre sa goal region)
     (hrq : rq goal region sa = some (nq, s1))
@@ -259,7 +259,7 @@ theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h6 : rh (CGoalL.next (ofSure Sure.bunt) nf.th) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nf.laz) s6 = some (nex, sb)) :
     pre sb ∧ Post sa sb goal region nex ∧
-      RunEqA ans gul env code (Nomm.n11d tag h q body) goal sa sb nex ∧ Ents E sb nex.laz := by
+      RunEqA ans gul env code (Nomm.n11d tag h q body) goal sa sb nex mine ∧ Ents E sb nex.laz := by
   obtain ⟨hp1, Pq, Eq, g1⟩ := hq goal region sa s1 nq hrq hflat hpa hok hG hS
   obtain ⟨hpb, Pp, gb, ET⟩ := drop_tail (gul := gul) env code hpre hE rh h hh hp1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax Pq.normB) h5 h6 h7
@@ -319,10 +319,10 @@ calls are open, in every class of needs given entry by entry: from the laws of `
 `env`. -/
 theorem law_hintDrop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hd : hintDynamic tag = false) (hs : safeNomm hh = false)
-    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd hh) env code hh)
-    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    LawA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n11d tag hh q body)) env code
-      (Nomm.n11d tag hh q body) := by
+    (hp : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd hh) env code hh env.mine)
+    (hq : LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q env.mine) :
+    LawA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n11d tag hh q body)) env code
+      (Nomm.n11d tag hh q body) env.mine := by
   rw [runLCS2_hintDrop env snd tag hh q body hd hs]
   refine ⟨fun goal region sa sb nex hr hflat hps hok hG hst => ?_,
     fun laz th region sa sb nex hr hps hok hG hg hS => ?_⟩

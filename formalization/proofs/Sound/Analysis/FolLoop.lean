@@ -6,7 +6,7 @@ import proofs.Model.Ska.FolLoop
 # `fol-loop`, for one function, with its callees answered by a table
 
 A Lean model of the trap `fol-loop` inside `+run:ska-callgraph` of
-`nock-compilation.hoon` (the analysis of one formula, about lines 2450 to
+`nock-compilation.hoon` (the analysis of one formula, about lines 2638 to
 2812), as it is after the commits that made operands any noun, analysed an
 atom operand as `[%0 0]` in its place, and inlined a call only under
 `+safe-fol-fol`.

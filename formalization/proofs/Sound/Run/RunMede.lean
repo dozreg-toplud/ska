@@ -10,7 +10,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (RUN) for `[%1 k]` toward a goal with a need: the law of `+mede`
 
-The case `[%1 *]` of `$` of `+run` toward `[%next laz then]` (Hoon line 4039) is `+mede`: a new block
+The case `[%1 *]` of `$` of `+run` toward `[%next laz then]` (Hoon line 4624) is `+mede`: a new block
 `[~ ~ %hop then]`, then `+walk-lazy` over the need with a gate that puts, in front of the block of each entry,
 the ops that give the registers of the entry the parts of the constant (`[%imm part r]`), or a crash where the
 constant is an atom and the entry wants parts of it (`+crash-need`).
@@ -191,13 +191,14 @@ theorem fillNeed_this (f : Form) (r : Nat) (v : Noun) (m : Regs) :
 /-- The ops `K` do to a store what `F` says: they end with `[%0 ~]` and the store `F` gives, or crash with the
 trace where `F` gives none. -/
 def OpsDo (K : List Pole) (F : Regs → Option Regs) : Prop :=
-  ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs),
+  PlainOps K ∧ ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs),
     (∀ m2, F m = some m2 → runOps O scry st m tr K = some (Tone.zero (A 0), m2, tr, st)) ∧
     (F m = none → ∃ m3, runOps O scry st m tr K = some (Tone.two tr, m3, tr, st))
 
 theorem OpsDo.nil : OpsDo [] some := by
+  refine ⟨PlainOps.nil, ?_⟩
   intro σ O scry st tr m
-  exact ⟨fun m2 h => (by cases h; rfl), fun h => (by cases h)⟩
+  exact ⟨fun m2 h => (by cases h; exact runOps_nil O scry st m tr), fun h => (by cases h)⟩
 
 theorem OpsDo.congr {K : List Pole} {F F' : Regs → Option Regs} (h : OpsDo K F) (e : ∀ m, F m = F' m) :
     OpsDo K F' := by
@@ -207,9 +208,10 @@ theorem OpsDo.congr {K : List Pole} {F F' : Regs → Option Regs} (h : OpsDo K F
 /-- The ops put later run first. -/
 theorem OpsDo.append {K1 K2 : List Pole} {F1 F2 : Regs → Option Regs} (h2 : OpsDo K2 F2) (h1 : OpsDo K1 F1) :
     OpsDo (K2 ++ K1) (fun m => (F2 m).bind F1) := by
+  refine ⟨h2.1.append h1.1, ?_⟩
   intro σ O scry st tr m
-  obtain ⟨a2, c2⟩ := h2 σ O scry st tr m
-  rw [runOps_append]
+  obtain ⟨a2, c2⟩ := h2.2 σ O scry st tr m
+  rw [runOps_append_end O scry K2 h2.1.ends]
   cases e2 : F2 m with
   | none =>
     refine ⟨fun m2 h => by simp [e2] at h, fun _ => ?_⟩
@@ -217,10 +219,11 @@ theorem OpsDo.append {K1 K2 : List Pole} {F1 F2 : Regs → Option Regs} (h2 : Op
     exact ⟨m3, by rw [hk]; rfl⟩
   | some m1 =>
     rw [a2 m1 e2]
-    obtain ⟨a1, c1⟩ := h1 σ O scry st tr m1
+    obtain ⟨a1, c1⟩ := h1.2 σ O scry st tr m1
     exact ⟨fun m2 h => a1 m2 (by simpa [e2] using h), fun h => c1 (by simpa [e2] using h)⟩
 
 theorem OpsDo.imm (v : Noun) (r : Nat) : OpsDo [Pole.imm v r] (fun m => some (HoonMap.put m r (some v))) := by
+  refine ⟨PlainOps.cons rfl PlainOps.nil, ?_⟩
   intro σ O scry st tr m
   refine ⟨fun m2 h => ?_, fun h => (by cases h)⟩
   have h' : some (HoonMap.put m r (some v)) = some m2 := h
@@ -228,8 +231,9 @@ theorem OpsDo.imm (v : Noun) (r : Nat) : OpsDo [Pole.imm v r] (fun m => some (Ho
   simp [runOps, execPole, localPole, store]
 
 /-- `[%imm n r]`, `[%cel r]` and more: a crash with the trace. -/
-theorem OpsDo.crash (n r : Nat) (rest : List Pole) :
+theorem OpsDo.crash (n r : Nat) (rest : List Pole) (hrest : PlainOps rest) :
     OpsDo (Pole.imm (A n) r :: Pole.cel r :: rest) (fun _ => none) := by
+  refine ⟨PlainOps.cons rfl (PlainOps.cons rfl hrest), ?_⟩
   intro σ O scry st tr m
   refine ⟨fun m2 h => (by cases h), fun _ => ⟨HoonMap.put m r (some (A n)), ?_⟩⟩
   simp [runOps, execPole, localPole, store, read, HoonMap.get_put]
@@ -239,6 +243,12 @@ def at1 (o : Nat) (K : List Pole) : Nat → List Pole := fun x => if x = o then 
 
 theorem at1_append (o : Nat) (K2 K1 : List Pole) (x : Nat) : at1 o K2 x ++ at1 o K1 x = at1 o (K2 ++ K1) x := by
   unfold at1; split <;> simp
+
+/-- Ops at one block that do not end in a call. -/
+theorem at1_ends {o : Nat} {K : List Pole} (h : endsPlain K = true) (x : Nat) : endsPlain (at1 o K x) = true := by
+  unfold at1; split
+  · exact h
+  · rfl
 
 theorem Prep.of_eq {K K' : Nat → List Pole} {g g' : Gen TM} (h : Prep K g g') (e : ∀ o, K o = K' o) :
     Prep K' g g' := by
@@ -259,7 +269,7 @@ theorem crashNeed_sem (o n : Nat) (ned : Need) (g g' : Gen TM)
   have hre : g.re + 1 ≤ g'.re := hP2.re_le
   refine ⟨Pole.imm (A n) g.re :: Pole.cel g.re :: (flattenNeed ned).map (fun x => Pole.imm (A 0) x),
     ((Prep.re g (g.re + 1) (Nat.le_succ _)).trans hP2).of_eq (fun x => by simp [at1]), ?_,
-    OpsDo.crash n g.re _⟩
+    OpsDo.crash n g.re _ (PlainOps.map _ _ (fun _ _ => rfl))⟩
   intro p hp x hx
   simp only [List.mem_cons, List.mem_map] at hp
   rcases hp with rfl | rfl | ⟨y, hy, rfl⟩
@@ -291,6 +301,7 @@ theorem both_comm (f : Form) (r : Nat) (c : Option Noun) (hh t : Need) (a b : No
 /-- Moves and immediates that give a store do what that says. -/
 theorem OpsDo.of_lopS {K : List Pole} {G : Regs → Regs} (h : ∀ m, lopS K m = some (G m)) :
     OpsDo K (fun m => some (G m)) := by
+  refine ⟨lopS_plain K HoonMap.empty _ (h _), ?_⟩
   intro σ O scry st tr m
   refine ⟨fun m2 hm => ?_, fun hn => (by cases hn)⟩
   have hm' : some (G m) = some m2 := hm
@@ -817,15 +828,16 @@ theorem walk_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {J : Gen TM →
 /-- Ops that fill a need as a request does (up to new registers), and then the ops of the looks into `%lax`
 parts, do what the request does. -/
 theorem opsSem_of_do {N : Nat} {K lop : List Pole} {f : Form} {ned' : Need} {q : Req}
-    (hKs : OpsDo K (fillNeed f ned' q.v))
+    (hKs : OpsDo K (fillNeed f ned' q.v)) (hlop : PlainOps lop)
     (hfit : ∀ m m', (fillNeed f ned' q.v m').isSome = (fillReq m q).isSome)
     (hsem : ∀ m m', Agree N m m' → FRel N (fillReq m q) ((fillNeed f ned' q.v m').bind (lopS lop))) :
     OpsSem N (fun _ => True) (K ++ lop) [q] := by
+  refine ⟨(hKs.1.append hlop).ends, ?_⟩
   intro σ O scry st tr m m' hA _
   have hf := hsem m m' hA
   have hi := hfit m m'
-  obtain ⟨hz, hc⟩ := hKs σ O scry st tr m'
-  rw [fills_one, runOps_append]
+  obtain ⟨hz, hc⟩ := hKs.2 σ O scry st tr m'
+  rw [fills_one, runOps_append_end O scry K hKs.1.ends]
   cases e1 : fillReq m q with
   | none =>
     rw [e1] at hi
@@ -943,7 +955,8 @@ theorem mede_gate (N : Nat) (k : Noun) :
       rw [filter_cons_eq (⟨x, sur, k, whole⟩ : Req) []]
       have e : at1 x (K ++ lop) x = K ++ lop := by simp [at1]
       rw [e, hfix]
-      exact opsSem_of_do (q := ⟨x, sur, k, whole⟩) hKs (fun m m' => hfit x whole whole k m m')
+      exact opsSem_of_do (q := ⟨x, sur, k, whole⟩) hKs (sureRequireLook_plain sur g g1 ned' lop h1)
+        (fun m m' => hfit x whole whole k m m')
         (fun m m' hA => by
           have := hsem N hw.re x whole k m m' hA
           rwa [turnF_whole] at this)

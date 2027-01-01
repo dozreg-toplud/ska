@@ -361,6 +361,9 @@ theorem afin_walk {old : Nat → Nat} {loc : Opt.AInfo} {rev : Nat → List Nat}
   | don s =>
     simp only [Opt.aliasFin, Option.some.injEq] at h; subst h
     exact ⟨trivial, fun j' hj' => by simp [Opt.getJmps] at hj', fun t _ ⟨j, hj, _⟩ => by simp [Opt.getJmps] at hj⟩
+  | dox v n =>
+    simp only [Opt.aliasFin, Option.some.injEq] at h; subst h
+    exact ⟨trivial, fun j' hj' => by simp [Opt.getJmps] at hj', fun t _ ⟨j, hj, _⟩ => by simp [Opt.getJmps] at hj⟩
   | bom u =>
     simp only [Opt.aliasFin, Option.some.injEq] at h; subst h
     exact ⟨trivial, fun j' hj' => by simp [Opt.getJmps] at hj', fun t _ ⟨j, hj, _⟩ => by simp [Opt.getJmps] at hj⟩

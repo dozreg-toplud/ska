@@ -4,7 +4,7 @@ import proofs.Sound.Run.RunBlurTrace
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
 
-/-! # (BORN-MEAN): the soft call of kind `%mean` is born (Hoon lines 4422 to 4427)
+/-! # (BORN-MEAN): the soft call of kind `%mean` is born (Hoon lines 5026 to 5031)
 
 The deferred `[%mean p b q body k]` at `mono` `|` whose trap formula is not `+sound` for the need of the arm:
 
@@ -31,8 +31,8 @@ premises, both facts of the analysis:
 
 * (TRAP-CELL) at `x`: `x` is no atom where `+cell-sure` says the sock of the bell knows a cell (there the cut
   has no branch: `softCut_none_sure`);
-* the sock of the bell is not `%void` (Hoon line 2012, "by this point the sock of a bell is never %void"; the
-  trap's product sock is a cell at line 2787): `+soft-cons` takes `+.k` where the need has nothing.  For a call
+* the sock of the bell is not `%void` (Hoon line 2200, "by this point the sock of a bell is never %void"; the
+  trap's product sock is a cell at line 2975): `+soft-cons` takes `+.k` where the need has nothing.  For a call
   this comes from "the subject fits the bell" (`subjectOf_reb`); a `%mean` has no such annotation.
 
 Contents: `map_unproxy_none`, `hed_ne_void`, `tel_ne_void`, `subjectOf_some`, `born_run_eq2`, `born_kont2`, `born_law2C`.
@@ -207,12 +207,12 @@ that lacks a part, or a cut that fetches a missing cell, is a crash with the tra
 try the run goes on at the prologue block with the store that the cut gives; with one, the subject that
 `subjectOf` takes back from the pieces is pushed as the trap, `[%mean S]`, and the run goes on from `out`, past
 the prologue (`softJump` at kind 2). -/
-theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Ring) (subNed : Need)
+theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out : Nat) (pros : List Nat) (ret : Rets) (bl : Bell) (rin : Option Ring) (subNed : Need)
     (sur : NeedOrd) (aux : Option Noun) (key : Option Noun) (region : List Nat)
     (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
     {s3 : GenSf TM} (hs3 : s3 = bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
-      (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
+      (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region)
     {LL : List Req} (hLL : LL = riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) :
     RunS (gul := gul) w s3 (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
       match fills w.store (ridersS (s1.g.bo + 3) rs) with
@@ -242,7 +242,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
   have hso1 : HoonMap.get s3.soft (s1.g.bo + 1) = none := by
     rw [hs3, bornS_soft, ite_eq_right (by omega), ite_eq_right (by omega)]; exact hok.soft_none (by omega)
   have hso2 : HoonMap.get s3.soft (s1.g.bo + 2) =
-      some (bornRec (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) s1.g.bo) := by
+      some (bornRec (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) s1.g.bo) := by
     rw [hs3, bornS_soft, ite_eq_left rfl]
   -- where the requests are
   have hR : ∀ q ∈ riders (s1.g.bo + 3) rs, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
@@ -284,7 +284,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
     rw [hLL', hs3]
     exact pend_born _ _ region hok [_] _ _ rfl (fun q hq => by rw [List.mem_singleton.1 hq]; simp)
       (fun q hq => by rcases hrest q hq with h | h <;> omega) hnl
-  have htk : ∀ m, takenAt s3 LL (s1.g.bo + 2) (bornRec (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) s1.g.bo) m =
+  have htk : ∀ m, takenAt s3 LL (s1.g.bo + 2) (bornRec (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) s1.g.bo) m =
       some [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] := fun m => by
     rw [takenAt_eq, hpend]; rfl
   have hcut : cutAll sur bl.less [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] =
@@ -308,7 +308,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
   simp only [Option.map_some, List.append_nil]
   have hjump : ∀ st m tr, (softX w.O gul s3 LL).jump (s1.g.bo + 2) st m tr =
       softJump w.O gul s3 LL (s1.g.bo + 2)
-        (bornRec (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) s1.g.bo) st m tr := fun st m tr => by
+        (bornRec (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) s1.g.bo) st m tr := fun st m tr => by
     simp only [softX, hso2]
   rw [hjump]
   unfold softJump
@@ -324,7 +324,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
     rfl
   · rw [ite_eq_right hnil]
     rw [ite_eq_right (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
-    simp only [newRec, bornRec, softKno_mk2]
+    simp only [callRec, bornRec, softKno_mk2]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
         (fillTries ct.tries (fillOwn ct.own m1)) subNed 1
         (So.knit (Sock.mk Cape.yes bl.fol) (So.tel bl.less)) with
@@ -420,11 +420,11 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (bl : Bell) (body : Noun) (subNed : Need)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
-    (rin : Option Ring) (sur : NeedOrd) (pro : Nat) (aux : Option Noun) (key : Option Noun)
+    (rin : Option Ring) (sur : NeedOrd) (pros : List Nat) (ret : Rets) (aux : Option Noun) (key : Option Noun)
     (region : List Nat)
     {ex : Nat → Prop}
     (X : CallExtX ex s1 (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
-      (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region) region)
+      (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region) region)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
     (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed)
@@ -434,22 +434,22 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     ∃ (fr : Frame) (mK : Regs), BornFrame bl subNed sur x fr ∧
       (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) ∧
       RunS (gul := gul) w (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
-          (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
+          (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region)
         (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
       RunS (gul := gul) { w with store := mK, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := by
   have hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
   have hF : ∀ q ∈ w.frames, q.o < s1.g.bo := fun q hq => (hW.frames q hq).1
   have hob : out < s1.g.bo := by obtain ⟨b, hb, _⟩ := hout; exact unpM_lt hok (by rw [hb]; rfl)
-  rw [born_run_eq2 hok _ out pro bl rin subNed sur aux key region hnl w x fP rs hE hF rfl rfl]
+  rw [born_run_eq2 hok _ out pros ret bl rin subNed sur aux key region hnl w x fP rs hE hF rfl rfl]
   obtain ⟨m1, hm1⟩ := Option.isSome_iff_exists.1 (fills_ridersS_isSome (s1.g.bo + 3) rs w.store hH)
   rw [hm1]
   dsimp only
   -- what the run from `out` is, in the trace with the frame `fr`
   have hcont : ∀ (F : Regs → Regs), Loc (fun y => y ∈ flattenNeed subNed) F → ∀ fr : Frame,
       ((runSoft w.O (unpM (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body],
-            Termin.hop (jmp0 out)⟩ (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).g)
+            Termin.hop (jmp0 out)⟩ (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region).g)
         (softX w.O gul (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
-          (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
+          (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region)
           (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames))
         (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) gul w.st
         (F m1) (fr :: w.trace) (jmp0 out)).map (·.1)) =
@@ -490,14 +490,14 @@ theorem born_law2C {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
         rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
           hget m1 y hy hy])
     have hbc : HoonMap.get (unpM (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
-        (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).g) s1.g.bo =
+        (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region).g) s1.g.bo =
         some ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop ⟨[], out⟩⟩ := by
       rw [bornS_unpM, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
       show some (⟨[], [Pole.hmp bl ((flattenNeed subNed).map (unproxy s1.g.cond)) body],
         Termin.hop ⟨[], out⟩⟩ : Blob) = _
       rw [map_unproxy_none (v := flattenNeed subNed) hsc]
     have hsoc : HoonMap.get (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
-        (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).soft s1.g.bo = none := by
+        (callRec s1.g.bo 2 bl rin subNed sur pros ret out aux key) region).soft s1.g.bo = none := by
       rw [bornS_soft, ite_eq_right (by omega), ite_eq_left rfl]
     have hfc : (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames).filter
         (·.o == s1.g.bo) = [] := by

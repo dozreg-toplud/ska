@@ -76,9 +76,9 @@
     trap=dict(of='s5/trim-trace-hints/$', name='walk', res='(map @uwoo blob)',
               vars=[('walk', '(list @uwoo)'), ('keep', '(set site)'), ('ends', '(map site site)'), ('stk', '(map @uwoo (list site))'), ('blocks', '(map @uwoo blob)')],
               subj='C {fol} (C {walk} (C (C {keep} {ends}) (C {stk} (C {row:s5/trim-trace-hints/$} (C (C {blocks} stopo) {ctx})))))'),
-    extra=['Blob.toNoun', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti',
+    extra=['Blob.toNoun', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_dox', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti',
            'listNoun_nil_link', 'getJmpsH', 'listNoun', 'unitNoun_link_none', 'unitNoun_link_some', '↓finQuietW_fold', 'finQuietW_val', 'kGas_link', 'flag',
-           'finQuiet_clq', 'finQuiet_eqq', 'finQuiet_brn', 'finQuiet_brz', 'finQuiet_hop', 'finQuiet_jmp', 'finQuiet_jmf', 'finQuiet_jsp', 'finQuiet_jsf', 'finQuiet_don', 'finQuiet_bom', 'finQuiet_lti'],
+           'finQuiet_clq', 'finQuiet_eqq', 'finQuiet_brn', 'finQuiet_brz', 'finQuiet_hop', 'finQuiet_jmp', 'finQuiet_jmf', 'finQuiet_jsp', 'finQuiet_jsf', 'finQuiet_don', 'finQuiet_dox', 'finQuiet_bom', 'finQuiet_lti'],
     alts=['(exfalso; contradiction)',
           '(link_rw («s5/trim-trace-hints/$/^0/$/^0».link lib) (first | assumption | rfl | prove_fits! | prove_fits_door! | prove_fits | (simp [nock_exec, *]; done)))',
           '(link_rw («s5/trim-trace-hints/$/^0/$/^1».link lib) (first | assumption | rfl | exact (rfl : _ = listNoun Jmp.toNoun [_, _]) | exact (rfl : _ = listNoun Jmp.toNoun [_]) | exact (rfl : _ = listNoun Jmp.toNoun []) | prove_fits! | prove_fits_door! | prove_fits '

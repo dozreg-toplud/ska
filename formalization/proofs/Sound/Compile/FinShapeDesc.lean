@@ -682,10 +682,10 @@ theorem blkLk_of_blocks {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (
 
 /-- **The arm `+laze-lerf` against `+lerf` on the model of the round**: from the relation by blocks and a
 normal sure need, NO PREMISE ON THE LOOKS. -/
-theorem lerf_rel_blocks {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
+theorem lerf_rel_blocks {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {st st' : GenSf TM}
     {res : Option (NextL LS)} (hR : RelB sofs st.sofp ρ l nex.laz) (hN : NormO l.sure.ned)
-    (hrun : lerfS nex q r st = some (res, st')) :
-    ∃ res', lazeLerf sofs l q r = some res' ∧
+    (hrun : lerfS nex q r lay st = some (res, st')) :
+    ∃ res', lazeLerf sofs l q r lay = some res' ∧
       ((res = Option.none ∧ res' = Option.none ∧ st' = st) ∨
        ∃ nx l', res = some nx ∧ res' = some l' ∧ RelB sofs st'.sofp ρ l' nx.laz ∧ l'.ents = [] ∧
          nx.laz.ents = []) :=

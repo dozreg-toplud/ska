@@ -279,7 +279,7 @@ theorem tav_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] →
       obtain ⟨rfl, rfl⟩ := h
       exact tv_mk hT hA (fun m r hr => Or.inl (hT.imm m r hr)) (fun r i x hr hx => Or.inl (hT.names r i x hr hx))
         hold (fun d hd => by cases hd)
-  | spy _ _ d | nok _ _ d | cal _ _ d | caf _ _ d _ | cam _ _ d _ | csl _ _ d | csf _ _ d _ | csm _ _ d _ =>
+  | spy _ _ d | nok _ _ d | cal _ _ d | caf _ _ d _ | cam _ _ d _ | csl _ _ d | csf _ _ d _ | csm _ _ d _ | rtl _ d =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact tv_mk hT hA (fun m r hr => Or.inl (hT.imm m r hr))

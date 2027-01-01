@@ -49,7 +49,7 @@ theorem s1All_env {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hnorm : ∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true)
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
     (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1)) :
-    S1All env.need s1 nex := by
+    S1All env.mine env.need s1 nex := by
   haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   exact s1All_static (libS := Formalization.SkaModel.Comp.libRow) (gul := A 0) (code := code) hst
     (Drv.sndOf_sound_empty (gul := A 0) code)
@@ -59,20 +59,20 @@ theorem s1All_env {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
 /-- **The text of `Total.SoftPre`**; its first two premises are the static half of `EnvOK` at the flags of the real
 table, and normal socks at the bells of the calls and `%mean`s of the nomm.  A THEOREM (`softPre'`). -/
 def SoftPre' : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
     EnvStat env (Comp.sndOf code) → (∀ b, b ∈ Total.callB nm → Drv.sockNorm b.less = true) →
     Total.SofOK env (Comp.sndOf code) → Total.Hinted env.cod nm → Total.Called env nm → Total.Axis10 nm →
     runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
     Total.PreOptN nex s1 →
-    collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+    collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
-    ∃ P, PreR env.need s3 P ∧ TriesAll s3 ∧
+    ∃ P, PreR env.mine env.need s3 P ∧ TriesAll s3 ∧
       ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there)
 
 /-- **`SoftPre'` is a theorem.** -/
 theorem softPre' : SoftPre' := by
-  intro env code nm nex s1 cape nedF g2 s3 hst hnorm _ _ hcal _ hrun _ hcol hco
+  intro hel fre env code nm nex s1 cape nedF g2 s3 hst hnorm _ _ hcal _ hrun _ hcol hco
   exact ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.1
 
 /-- **(REQ-SHAPE) at the state behind `+coerce-lazy`**, under the statics of `Total.SoftPre`: every recorded
@@ -83,7 +83,7 @@ theorem reqSh_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
     (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
-    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hcol : collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ReqShAll s3 :=
   ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2.1
@@ -99,7 +99,7 @@ theorem reqNodes_s3 {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hcal : Total.Called env nm) {nex : NextL LS} {s1 : GenSf TM}
     (hrun : runModel false env (Comp.sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     {cape : Cape} {nedF : Need} {g2 : Comp.Gen TM} {s3 : GenSf TM}
-    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hcol : collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz ({ s1 with g := g2 } : GenSf TM) = some ((), s3)) :
     ∀ o e, HoonMap.get s3.soft o = some e → e.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 :=
   ((s1All_env hst hnorm hcal hrun).walk hcol hco).2.2.2

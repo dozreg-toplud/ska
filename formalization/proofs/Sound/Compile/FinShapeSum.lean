@@ -91,17 +91,24 @@ theorem bind_i12 {a b : Option (I1 LS)} (h : a.map i1Keys = b.map i1Keys) (less 
     exact i12_keys less _ _ h
 
 /-- **L3, the collapse**: `+laze-collapse` of the one is `+shape-collapse` of the other. -/
-theorem collapse_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (less : Cape) :
+theorem collapse_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (less : Lore) :
     lazeCollapseT l less = shapeColT laz less := by
-  have h3 : (lazeToI1 l).bind (i12 less) = (l2i laz).bind (i12 less) := bind_i12 h.2.2 less
+  have h3 : (lazeToI1 l).bind (i12 less.les) = (l2i laz).bind (i12 less.les) := bind_i12 h.2.2 less.les
   have e1 : ∀ fuel, lazeCollapse fuel l less =
-      ((lazeToI1 l).bind (i12 less)).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true) := by
+      ((lazeToI1 l).bind (i12 less.les)).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true) := by
     intro fuel; unfold lazeCollapse; rw [Option.bind_assoc]
   have e2 : ∀ fuel, shapeCol fuel laz less =
-      ((l2i laz).bind (i12 less)).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true) := by
+      ((l2i laz).bind (i12 less.les)).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true) := by
     intro fuel; unfold shapeCol; rw [Option.bind_assoc]
   unfold lazeCollapseT shapeColT
   rw [e1, e2, h3]
+
+/-- **L3, the collapse with `+held-out` behind it**: the two are one function behind the tree, and `+held-out`
+takes the same shape under the same cape. -/
+theorem collapseH_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (less : Lore) (fre : Cape) :
+    lazeCollapseH l less fre = shapeColH laz less fre := by
+  unfold lazeCollapseH shapeColH
+  rw [collapse_of_sum h less]
 
 /-- **L3, `+sure-of`**: it reads the sure part alone, and its looks through `+rep:in`. -/
 theorem sureOf_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (cape : Cape) :
@@ -111,7 +118,7 @@ theorem sureOf_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (cape : C
     (by simp only [i1Keys, i1KeysF]; rw [h.1, h.2.1])]
 
 theorem memberRes_surEq {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
-    {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
+    {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) hel fre = some (r, st)) :
     sureOfS (needToOrd r.laz.sure.ned) r.laz.sure.lok cape = some r.sur := by
   unfold memberRes at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
@@ -119,7 +126,7 @@ theorem memberRes_surEq {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
   exact hs
 
 theorem sweepRes_surEq {senv : ShapeEnv} {must : Bool} {nm : Nomm} {cape : Cape} {dat : Noun} {r : SweepRes}
-    (h : sweepRes senv must nm (Sock.mk cape dat) = some r) :
+    (h : sweepRes senv must nm (Sock.mk cape dat) hel fre = some r) :
     sureOfS r.l.sure.ned r.l.sure.lok cape = some r.sur := by
   unfold sweepRes at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -128,8 +135,8 @@ theorem sweepRes_surEq {senv : ShapeEnv} {must : Bool} {nm : Nomm} {cape : Cape}
 
 /-- The `.sur` of a sweep compile and of a final compile whose lazy needs have one way-sum is one. -/
 theorem sur_of_sum {senv : ShapeEnv} {must : Bool} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
-    {less : Sock} {rs : SweepRes} {r : MemRes LS} {st : GenSf TM} (h1 : sweepRes senv must nm less = some rs)
-    (h2 : memberRes env snd nm less = some (r, st)) (h : WaySum rs.l r.laz) : rs.sur = r.sur := by
+    {less : Sock} {rs : SweepRes} {r : MemRes LS} {st : GenSf TM} (h1 : sweepRes senv must nm less hel fre = some rs)
+    (h2 : memberRes env snd nm less hel fre = some (r, st)) (h : WaySum rs.l r.laz) : rs.sur = r.sur := by
   cases less with
   | void => cases h1
   | mk cape dat =>

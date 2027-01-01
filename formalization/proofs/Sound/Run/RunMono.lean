@@ -6,7 +6,7 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # The direct call at `mono` `&`: the two blocks of the call and `+mono-try-call`
 
-Hoon lines 4146 to 4174 and 7577 to 7612.
+Hoon lines 4735 to 4775 and 8465 to 8500.
 
 ```
 =^  merged   gen  re
@@ -167,7 +167,7 @@ theorem RunS_agreeQ {s : GenSf TM} (hok : StOK s) (t : Nat)
     filter_o_nil (fun q h => by rw [hQ' q h]; exact fun e => hx e.symm)
   have gQ : Q.filter (·.o == t) = Q := List.filter_eq_self.2 (fun q h => by simp [hQ q h])
   have gQ' : Q'.filter (·.o == t) = Q' := List.filter_eq_self.2 (fun q h => by simp [hQ' q h])
-  refine RunS_prepX (s := s) (s' := s) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun x => ?_) t
+  refine RunS_prepX (s := s) (s' := s) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun _ _ => rfl) (fun x => ?_) t
     ⟨bt, hbt, hpt⟩ hso w (Q ++ L) (Q' ++ L) (fun x h => h) (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · cases HoonMap.get (unpM s.g) x <;> rfl
   · refine softX_resp_cut (Stable.true _) w.O gul he he rfl rfl rfl rfl rfl rfl ?_

@@ -20,14 +20,17 @@ in `topo` (`TopoOK`), so it was walked before `o`, and `saw` only grows.
 The simulation (`DeadI`): the same label, arguments, trace and state, the
 same block but for the body, which after is `deadF` of the body before, and
 registers that agree on what is live (`(deadF body (Sf lab)).2` off the
-parameters still to pass, and the registers the pending arguments name).  A
+parameters still to pass, and the registers the pending arguments name).  Every `%rtl` of
+the body stands right behind a call or a `%rtl` (`rtlAdj`), so a call takes the same `%rtl` ops before and after
+(`takeParts_deadF`).  A
 step before is a step after or, for a dropped op, no step: the dropped op
 writes only its register, which is not live (`safe_frame`).  Backward, the code
 before first runs the dropped ops at its head, which do not crash by
 `LocalOK` (`dead_norm`), and then matches the step after.
 
 **`dead_keeps`**: `+remove-dead-code` on `(flop topo)` keeps the code
-(`Keeps`) when `topo` meets `TopoOK`.  `LocalOK` is used for the dropped ops; `ReadsOK` and `ArgsOK`
+(`Keeps`) when `topo` meets `TopoOK` and every `%rtl` of a body stands right behind a call or a `%rtl` (`hadj`,
+which the clause `RtlBehind` gives by `RtlBehind.rtlAdj`).  `LocalOK` is used for the dropped ops; `ReadsOK` and `ArgsOK`
 only to be kept.
 -/
 
@@ -107,6 +110,88 @@ theorem deadF_cons (p : Pole) (rest : List Pole) (S : List Nat) :
     · left; simp [hd]
     · right; exact ⟨d, rfl, hd, by simp [hd]⟩
   | none => left; rfl
+
+/-! ## The parts behind a call
+
+The pass drops no `%cal`, `%caf` or `%rtl`, so with `rtlAdj` a call takes the same `%rtl` ops before and after. -/
+
+/-- A dropped op is no call and no `%rtl`. -/
+theorem safeAssign_opens {p : Pole} {d : Nat} (h : safeAssign p = some d) : p.opensParts = false := by
+  cases p <;> first | rfl | simp [safeAssign] at h
+
+/-- `+eval-blob` does nothing behind a dropped op. -/
+theorem safeAssign_partsOf {p : Pole} {d : Nat} (h : safeAssign p = some d) : p.partsOf = none := by
+  cases p <;> first | rfl | simp [safeAssign] at h
+
+theorem rtlHead_deadF (S : List Nat) : ∀ (l : List Pole), rtlAdj l = true → rtlHead l = false →
+    rtlHead (deadF l S).1 = false
+  | [], _, _ => rfl
+  | q :: l, ha, hh => by
+    rcases deadF_cons q l S with h | ⟨d, hd, -, h⟩
+    · rw [h]; exact hh
+    · rw [h]
+      refine rtlHead_deadF S l (rtlAdj_tail ha) ?_
+      cases l with
+      | nil => rfl
+      | cons r l =>
+        simp only [rtlAdj, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at ha
+        rcases ha.1 with h1 | h1
+        · exact h1
+        · rw [safeAssign_opens hd] at h1; cases h1
+
+theorem rtlLoop_deadF (S : List Nat) (parts : List Noun) : ∀ (bod : List Pole) (regs : Map (Option Noun)),
+    rtlAdj bod = true →
+      rtlLoop parts regs (deadF bod S).1 = (rtlLoop parts regs bod).map fun y => (y.1, (deadF y.2 S).1)
+  | [], regs, _ => by simp [deadF, rtlLoop_nil]
+  | p :: bod, regs, ha => by
+    by_cases hp : p.isRtl = true
+    · cases p <;> simp [Pole.isRtl] at hp
+      rename_i i d
+      have e : (deadF (Pole.rtl i d :: bod) S).1 = Pole.rtl i d :: (deadF bod S).1 := rfl
+      rw [e, rtlLoop_rtl, rtlLoop_rtl]
+      cases parts[i]? with
+      | none => rfl
+      | some v => simpa using rtlLoop_deadF S parts bod (store d v regs) (rtlAdj_tail ha)
+    · have h1 : rtlHead (p :: bod) = false := by simpa [rtlHead] using hp
+      rw [rtlLoop_stop parts regs h1, rtlLoop_stop parts regs (rtlHead_deadF S _ ha h1)]; rfl
+
+/-- **The parts behind an op, in a body after the pass.** -/
+theorem takeParts_deadF (S : List Nat) (R : Bell → Option Rets) (p : Pole) {rest : List Pole}
+    (ha : rtlAdj rest = true) (regs : Map (Option Noun)) :
+    takeParts R p regs (deadF rest S).1 = (takeParts R p regs rest).map fun y => (y.1, (deadF y.2 S).1) := by
+  rw [takeParts_eq, takeParts_eq]
+  cases hp : p.partsOf with
+  | none => rfl
+  | some x =>
+    simp only
+    generalize (R x.1).getD Rets.one = sap
+    cases sap with
+    | one => rfl
+    | pair a b =>
+      simp only [takeCall]
+      cases read x.2 regs with
+      | none => rfl
+      | some w =>
+        simp only [Option.bind_some]
+        cases (Rets.pair a b).parts w with
+        | none => rfl
+        | some parts =>
+          simp only [Option.bind_some]
+          cases parts[0]? with
+          | none => rfl
+          | some v => simpa using rtlLoop_deadF S parts rest (store x.2 v regs) ha
+
+/-- What is live at an end of a body is live at the body. -/
+theorem deadF_suffix {l l' : List Pole} (h : l' <:+ l) (S : List Nat) {k : Nat} (hk : k ∈ (deadF l' S).2) :
+    k ∈ (deadF l S).2 := by
+  obtain ⟨z, rfl⟩ := h
+  induction z with
+  | nil => exact hk
+  | cons p z ih =>
+    rw [List.cons_append]
+    rcases deadF_cons p (z ++ l') S with h1 | ⟨d, -, -, h1⟩ <;> rw [h1]
+    · exact List.mem_append_right _ ih
+    · exact ih
 
 /-! ## The walk over `(flop topo)` -/
 
@@ -278,7 +363,7 @@ def DLive (Sf : Nat → List Nat) (x : Cfg σ Map) (k : Nat) : Prop :=
 /-- **The relation.** -/
 def DeadI (bl : Map Blob) (Sf : Nat → List Nat) (x x' : Cfg σ Map) : Prop :=
   x'.lab = x.lab ∧ x'.params = x.params ∧ x'.t = x.t ∧ x'.st = x.st ∧ Reach bl x.lab ∧
-  (∃ b0, HoonMap.get bl x.lab = some b0 ∧ x.b.fin = b0.fin) ∧
+  (∃ b0, HoonMap.get bl x.lab = some b0 ∧ x.b.fin = b0.fin ∧ rtlAdj x.b.body = true) ∧
   x'.b = { x.b with body := (deadF x.b.body (Sf x.lab)).1 } ∧ Agr (DLive Sf x) x.regs x'.regs
 
 /-- The head of the body before is a dropped op. -/
@@ -300,7 +385,7 @@ theorem evalPass_check {A : List (Option Nat)} {P : List Nat} {R R1 : Map (Optio
 
 /-- The relation after a pass. -/
 theorem deadI_pass {lab : Nat} {b : Blob} {params : List (Option Nat)} {R R' R1 R1' : Map (Option Noun)}
-    {t : Trace} {st : σ} (hreach : Reach c.blocks lab) (hb0 : ∃ b0, HoonMap.get c.blocks lab = some b0 ∧ b.fin = b0.fin)
+    {t : Trace} {st : σ} (hreach : Reach c.blocks lab) (hb0 : ∃ b0, HoonMap.get c.blocks lab = some b0 ∧ b.fin = b0.fin ∧ rtlAdj b.body = true)
     (hag : Agr (DLive Sf (⟨lab, b, params, R, t, st⟩ : Cfg σ Map)) R R')
     (hR : evalPassLoop params b.par R = some R1) (hR' : evalPassLoop params b.par R' = some R1')
     (hpar : ∀ k ∈ b.par, HoonMap.get R1 k = HoonMap.get R1' k) :
@@ -328,7 +413,8 @@ theorem deadI_drop {x x' : Cfg σ Map} {p : Pole} {rest : List Pole} {d : Nat} {
     · simp only [deadF, hd] at h1 ⊢
       simp only [hdn, ite_false] at h1 ⊢
     · exact h1
-  refine ⟨hz, hl, hpe, ht, hst, hreach, hb0, ?_, fun k hk => ?_⟩
+  obtain ⟨b0, h0, hf0, ha0⟩ := hb0
+  refine ⟨hz, hl, hpe, ht, hst, hreach, ⟨b0, h0, hf0, rtlAdj_tail (hb ▸ ha0)⟩, ?_, fun k hk => ?_⟩
   · rw [hb', hdrop]
   · simp only [DLive, hp, List.not_mem_nil, or_false] at hk
     have hkd : k ≠ d := fun e => hdn (e ▸ hk.1)
@@ -336,17 +422,20 @@ theorem deadI_drop {x x' : Cfg σ Map} {p : Pole} {rest : List Pole} {d : Nat} {
     refine hag k (Or.inl ⟨?_, hk.2⟩)
     rw [hdrop]; exact hk.1
 
-/-- The relation after a kept op. -/
-theorem deadI_keep {lab : Nat} {b : Blob} {p : Pole} {rest : List Pole} {R2 R2' : Map (Option Noun)}
+/-- The relation after a kept op, which left the end `rest'` of the ops behind it. -/
+theorem deadI_keep {lab : Nat} {b : Blob} {p : Pole} {rest rest' : List Pole} {R2 R2' : Map (Option Noun)}
     {t2 : Trace} {st2 : σ} {params : List (Option Nat)} (hreach : Reach c.blocks lab)
-    (hb0 : ∃ b0, HoonMap.get c.blocks lab = some b0 ∧ b.fin = b0.fin) (hq : b.par = [])
+    (hb0 : ∃ b0, HoonMap.get c.blocks lab = some b0 ∧ b.fin = b0.fin ∧ rtlAdj b.body = true) (hq : b.par = [])
+    (hbd : b.body = p :: rest) (hsuf : rest' <:+ rest)
     (hag : Agr (fun k => k ∈ poleRegs p ++ (deadF rest (Sf lab)).2) R2 R2') (hp : params = []) :
-    DeadI c.blocks Sf (⟨lab, { b with body := rest }, params, R2, t2, st2⟩ : Cfg σ Map)
-      ⟨lab, { b with body := (deadF rest (Sf lab)).1 }, params, R2', t2, st2⟩ := by
-  refine ⟨rfl, rfl, rfl, rfl, hreach, hb0, rfl, fun k hk => ?_⟩
+    DeadI c.blocks Sf (⟨lab, { b with body := rest' }, params, R2, t2, st2⟩ : Cfg σ Map)
+      ⟨lab, { b with body := (deadF rest' (Sf lab)).1 }, params, R2', t2, st2⟩ := by
+  obtain ⟨b0, h0, hf0, ha0⟩ := hb0
+  refine ⟨rfl, rfl, rfl, rfl, hreach, ⟨b0, h0, hf0, rtlAdj_suffix (rtlAdj_tail (hbd ▸ ha0)) hsuf⟩, rfl,
+    fun k hk => ?_⟩
   subst hp
   simp only [DLive, List.not_mem_nil, or_false] at hk
-  exact hag k (List.mem_append_right _ hk.1)
+  exact hag k (List.mem_append_right _ (deadF_suffix hsuf _ hk.1))
 
 theorem taken_agr {S : Nat → Prop} {R R' : Map (Option Noun)} (hag : Agr S R R') {f : Termin}
     (hS : ∀ k ∈ finRegs f, S k) : taken R' f = taken R f := by
@@ -383,6 +472,7 @@ theorem endOf_agr {S : Nat → Prop} {x x' : Cfg σ Map} (hp : x'.params = x.par
       | jsp a s => simp only [hag.rd (hL s (by simp [finRegs]))]
       | jsf a s n => simp only [hag.rd (hL s (by simp [finRegs]))]
       | don s => simp only [hag.rd (hL s (by simp [finRegs]))]
+      | dox v n => simp only [hag.mapM v (fun k hk => hL k (by simpa [finRegs] using hk))]
       | _ => rfl
     · have hp' := execPole_agr lib O gul st p t hag hS
       simp only
@@ -439,14 +529,15 @@ theorem dead_norm (l : List Pole) : ∀ {x x' : Cfg σ Map}, x.b.body = l → De
       obtain ⟨hz, hr2⟩ := deadI_drop (lib := lib) (O := O) (gul := gul) hr hp hq hbd' hsd hdn hres
       subst hz
       have hs : Step lib O c gul x [] ⟨x.lab, { x.b with body := l }, x.params, R2, t2, st2⟩ :=
-        Step.op hp hq hbd' hres
+        Step.op hp hq hbd' hres (takeParts_none _ (safeAssign_partsOf hsd) _ _)
       obtain ⟨es, z, hz, hrz, hnd⟩ := ih (x := ⟨x.lab, { x.b with body := l }, x.params, R2, t2, st2⟩) rfl hr2
         (fun es z p rest hs' => hl _ z p rest (Steps.step hs hs'))
       exact ⟨[] ++ es, z, Steps.step hs hz, hrz, hnd⟩
     · exact ⟨[], x, Steps.refl _, hr, hd⟩
 
 variable (DW : DeadW c.blocks c'.blocks topo Sf)
-include DW
+  (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
+include DW hadj
 
 /-- The jump after from the jump before. -/
 theorem dead_jump {lab : Nat} {b0 b2 : Blob} {j : Jmp} {R R' : Map (Option Noun)} {t : Trace} {st : σ}
@@ -460,7 +551,7 @@ theorem dead_jump {lab : Nat} {b0 b2 : Blob} {j : Jmp} {R R' : Map (Option Noun)
   obtain ⟨b2', hb2', hb2'', -⟩ := DW.blk j.there (DW.ok.2.2.2.1 _ hreach2)
   rw [hb2] at hb2'; cases hb2'
   obtain ⟨-, -, -, hfin0⟩ := DW.blk lab ho
-  refine ⟨hb2'', rfl, rfl, rfl, rfl, hreach2, ⟨b2, hb2, rfl⟩, rfl, fun k hk => hag k ?_⟩
+  refine ⟨hb2'', rfl, rfl, rfl, rfl, hreach2, ⟨b2, hb2, rfl, hadj _ _ hb2⟩, rfl, fun k hk => hag k ?_⟩
   rcases hk with ⟨hk, -⟩ | hk
   · exact DW.jmp lab b0 j b2 ho hb0 hj hb2 k hk
   · obtain ⟨b0', hb0', -, hf⟩ := DW.blk lab ho
@@ -487,8 +578,8 @@ theorem dead_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
     obtain ⟨R1', hR1', hpar⟩ := OAg.fwd (passLoop_agr params params b.par regs regs' hck hck hm) hR
     exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, { b with body := (deadF b.body (Sf lab)).1 }, params, regs', t, st⟩)
       hne (by rw [evalPass_ok hck]; exact hR1')) (Steps.refl _), deadI_pass hreach hb0 hag hR hR1' hpar⟩
-  | @op p rest n R2 t2 st2 hp hq hbd hpole =>
-    simp only at hp hq hbd hpole
+  | @op p rest n R2 t2 st2 R3 rest3 hp hq hbd hpole htp =>
+    simp only at hp hq hbd hpole htp
     subst hp
     rcases deadF_cons p rest (Sf lab) with hk | ⟨d, hd, hdn, hdr⟩
     · have hS : ∀ k ∈ poleRegs p, DLive Sf (⟨lab, b, [], regs, t, st⟩ : Cfg σ Map) k :=
@@ -497,16 +588,28 @@ theorem dead_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
         fun k hk' => hag k (Or.inl ⟨by simp only; rw [hbd, hk]; exact hk', by simp [hq]⟩)
       obtain ⟨R2', hR2', hag2⟩ := PAg.fwd (execPole_agr lib O gul st p t hag'
         (fun k hk' => List.mem_append_left _ hk')) hpole
+      obtain ⟨R3', htp', hag3⟩ := takeParts_rel (Rel := Agr (fun k => k ∈ poleRegs p ++ (deadF rest (Sf lab)).2))
+        (fun _ _ k v h => Agr.store h k v) (O.rets st2) hag2
+        (fun x hx => hag2.rd (List.mem_append_left _ (partsOf_poleRegs hx))) htp
+      have ha : rtlAdj rest = true := by
+        obtain ⟨-, -, -, ha0⟩ := hb0
+        rw [hbd] at ha0; exact rtlAdj_tail ha0
+      have htp2 : takeParts (O.rets st2) p R2' (deadF rest (Sf lab)).1 = some (R3', (deadF rest3 (Sf lab)).1) := by
+        rw [takeParts_deadF _ _ _ ha, htp']; rfl
       refine ⟨_, _, Steps.step (Step.op (x := ⟨lab, { b with body := (deadF b.body (Sf lab)).1 }, [], regs', t, st⟩)
-        (rest := (deadF rest (Sf lab)).1) rfl hq (by simp only; rw [hbd, hk]) hR2') (Steps.refl _), ?_⟩
-      have := deadI_keep (c := c) (Sf := Sf) (b := b) (lab := lab) (t2 := t2) (st2 := st2) hreach hb0 hq hag2 rfl
+        (rest := (deadF rest (Sf lab)).1) rfl hq (by simp only; rw [hbd, hk]) hR2' htp2) (Steps.refl _), ?_⟩
+      have := deadI_keep (c := c) (Sf := Sf) (b := b) (lab := lab) (t2 := t2) (st2 := st2) hreach hb0 hq hbd
+        (takeParts_suffix htp) hag3 rfl
       exact this
-    · obtain ⟨-, hdr'⟩ := deadI_drop (lib := lib) (O := O) (gul := gul) hr0 rfl hq hbd hd hdn hpole
+    · rw [takeParts_none _ (safeAssign_partsOf hd)] at htp
+      simp only [Option.some.injEq, Prod.mk.injEq] at htp
+      obtain ⟨rfl, rfl⟩ := htp
+      obtain ⟨-, hdr'⟩ := deadI_drop (lib := lib) (O := O) (gul := gul) hr0 rfl hq hbd hd hdn hpole
       exact ⟨[], _, Steps.refl _, hdr'⟩
   | @jump j b2 hp hq hbd htk hb2 =>
     simp only at hp hq hbd htk hb2
     subst hp
-    obtain ⟨b0, hb0', hfin⟩ := hb0
+    obtain ⟨b0, hb0', hfin, -⟩ := hb0
     have hSf : Agr (fun k => k ∈ Sf lab) regs regs' := fun k hk => hag k (Or.inl ⟨by simp only [hbd, deadF]; exact hk,
       by simp [hq]⟩)
     have ho : lab ∈ topo := DW.ok.2.2.2.1 lab hreach
@@ -516,17 +619,18 @@ theorem dead_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step 
       rw [hfin]; exact hf
     have htk' : taken regs' b.fin = some j := by rw [taken_agr hSf hF]; exact htk
     rw [hfin] at htk
-    obtain ⟨hb2', hr2⟩ := dead_jump DW (t := t) (st := st) hreach hb0' (taken_mem htk) hb2 hSf
+    obtain ⟨hb2', hr2⟩ := dead_jump DW hadj (t := t) (st := st) hreach hb0' (taken_mem htk) hb2 hSf
     refine ⟨_, _, Steps.step (Step.jump (x := ⟨lab, { b with body := (deadF b.body (Sf lab)).1 }, [], regs', t, st⟩)
       rfl hq (by simp only [hbd, deadF]) htk' hb2') (Steps.refl _), hr2⟩
 
 
+omit hadj in
 /-- Out of the normal form the next action is the same on both sides. -/
 theorem dead_nf {x x' : Cfg σ Map} (hr : DeadI c.blocks Sf x x') (hnd : ¬ Dropped Sf x) (hp : x.params = [])
     (hq : x.b.par = []) :
     (x.b.body = [] ∧ x'.b.body = [] ∧ ∀ k ∈ finRegs x.b.fin, DLive Sf x k) ∨
       ∃ p rest rest', x.b.body = p :: rest ∧ x'.b.body = p :: rest' ∧ ∀ k ∈ poleRegs p, DLive Sf x k := by
-  obtain ⟨-, -, -, -, hreach, ⟨b0, hb0, hfin⟩, hb', -⟩ := hr
+  obtain ⟨-, -, -, -, hreach, ⟨b0, hb0, hfin, -⟩, hb', -⟩ := hr
   cases hbd : x.b.body with
   | nil =>
     refine Or.inl ⟨rfl, by simp [hb', hbd, deadF], fun k hk => Or.inl ⟨?_, by simp [hq]⟩⟩
@@ -541,6 +645,7 @@ theorem dead_nf {x x' : Cfg σ Map} (hr : DeadI c.blocks Sf x x') (hnd : ¬ Drop
       rw [hbd, hk]; exact List.mem_append_left _ hk'
     · exact (hnd ⟨hp, hq, p, rest, d, hbd, hd, hdn⟩).elim
 
+omit hadj in
 /-- **An end out of the normal form is the same end.** -/
 theorem dead_endOf {x x' : Cfg σ Map} (hr : DeadI c.blocks Sf x x') (hnd : ¬ Dropped Sf x) :
     endOf lib O gul x' = endOf lib O gul x := by
@@ -548,6 +653,7 @@ theorem dead_endOf {x x' : Cfg σ Map} (hr : DeadI c.blocks Sf x x') (hnd : ¬ D
   obtain ⟨-, hpe, ht, hst, -, -, hb', hag⟩ := hr
   exact endOf_agr hpe (by rw [hb']) (by rw [hb']) ht hst hag (fun hp hq => dead_nf DW hr0 hnd hp hq)
 
+omit hadj in
 /-- **Forward, at an end.** -/
 theorem dead_fwd_end {x x' : Cfg σ Map} {r : Tone × σ} (hr : DeadI c.blocks Sf x x')
     (he : endOf lib O gul x = some r) : endOf lib O gul x' = some r := by
@@ -555,6 +661,7 @@ theorem dead_fwd_end {x x' : Cfg σ Map} {r : Tone × σ} (hr : DeadI c.blocks S
   · rw [dropped_endOf (lib := lib) (O := O) (gul := gul) hd] at he; cases he
   · rw [dead_endOf DW hr hd]; exact he
 
+omit hadj in
 /-- A real read after, out of the normal form, is a real read before, of the
 same value. -/
 theorem dead_reads {x x' : Cfg σ Map} {k : Nat} (hr : DeadI c.blocks Sf x x') (hnd : ¬ Dropped Sf x)
@@ -598,8 +705,8 @@ theorem dead_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
     obtain ⟨R1, hR1, hpar⟩ := OAg.bwd (passLoop_agr params params b.par regs regs' hck hck hm) hR'
     exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, b, params, regs, t, st⟩) hne
       (by rw [evalPass_ok hck]; exact hR1)) (Steps.refl _), deadI_pass hreach hb0 hag hR1 hR' hpar⟩
-  | @op p rest' n R2' t2 st2 hp hq hbd hpole =>
-    simp only at hp hq hbd hpole
+  | @op p rest' n R2' t2 st2 R3' rest3' hp hq hbd hpole htp =>
+    simp only at hp hq hbd hpole htp
     subst hp
     cases hb : b.body with
     | nil => rw [hb] at hbd; simp [deadF] at hbd
@@ -613,8 +720,19 @@ theorem dead_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
           fun k hk' => hag k (Or.inl ⟨by simp only; rw [hb, hk]; exact hk', by simp [hq]⟩)
         obtain ⟨R2, hR2, hag2⟩ := PAg.bwd (execPole_agr lib O gul st q t hag'
           (fun k hk' => List.mem_append_left _ hk')) hpole
-        exact ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq hb hR2)
-          (Steps.refl _), deadI_keep hreach hb0 hq hag2 rfl⟩
+        have ha : rtlAdj rest = true := by
+          obtain ⟨-, -, -, ha0⟩ := hb0
+          rw [hb] at ha0; exact rtlAdj_tail ha0
+        rw [takeParts_deadF _ _ _ ha] at htp
+        obtain ⟨⟨R4', rest3⟩, htp', e⟩ := Option.map_eq_some_iff.mp htp
+        simp only [Prod.mk.injEq] at e
+        obtain ⟨rfl, rfl⟩ := e
+        obtain ⟨R3, htp0, hag3⟩ := takeParts_rel
+          (Rel := fun m' m => Agr (fun k => k ∈ poleRegs q ++ (deadF rest (Sf lab)).2) m m')
+          (fun _ _ k v h => Agr.store h k v) (O.rets st2) hag2
+          (fun x hx => (hag2.rd (List.mem_append_left _ (partsOf_poleRegs hx))).symm) htp'
+        exact ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq hb hR2 htp0)
+          (Steps.refl _), deadI_keep hreach hb0 hq hb (takeParts_suffix htp0) hag3 rfl⟩
       · exact (hnd ⟨rfl, hq, q, rest, d, hb, hd, hdn⟩).elim
   | @jump j b2' hp hq hbd htk' hb2' =>
     simp only at hp hq hbd htk' hb2'
@@ -627,7 +745,7 @@ theorem dead_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
         rcases deadF_cons q rest (Sf lab) with hk | ⟨d, hd, hdn, -⟩
         · rw [hk] at hbd; cases hbd
         · exact (hnd ⟨rfl, hq, q, rest, d, hb, hd, hdn⟩).elim
-    obtain ⟨b0, hb0', hfin⟩ := hb0
+    obtain ⟨b0, hb0', hfin, -⟩ := hb0
     have hSf : Agr (fun k => k ∈ Sf lab) regs regs' := fun k hk => hag k (Or.inl ⟨by simp only [hb, deadF]; exact hk,
       by simp [hq]⟩)
     have ho : lab ∈ topo := DW.ok.2.2.2.1 lab hreach
@@ -639,7 +757,7 @@ theorem dead_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Ste
     rw [hfin] at htk
     have hreach2 := Reach.jump hreach hb0' (taken_mem htk)
     obtain ⟨b2, hb2, -, -⟩ := DW.blk j.there (DW.ok.2.2.2.1 _ hreach2)
-    obtain ⟨hb2'', hr2⟩ := dead_jump DW (t := t) (st := st) hreach hb0' (taken_mem htk) hb2 hSf
+    obtain ⟨hb2'', hr2⟩ := dead_jump DW hadj (t := t) (st := st) hreach hb0' (taken_mem htk) hb2 hSf
     rw [hb2'] at hb2''; cases hb2''
     exact ⟨_, _, Steps.step (Step.jump (x := ⟨lab, b, [], regs, t, st⟩) rfl hq hb (by rw [hfin]; exact htk) hb2)
       (Steps.refl _), hr2⟩
@@ -652,7 +770,7 @@ theorem dead_fwd {x z : Cfg σ Map} {es : List (Nat × Nat)} (hs : Steps lib O c
   | refl => intro x' hr; exact ⟨[], x', Steps.refl _, dead_fwd_end DW hr he⟩
   | step s _ ih =>
     intro x' hr
-    obtain ⟨es1, y', hs1, hr1⟩ := dead_fwd_step DW s hr
+    obtain ⟨es1, y', hs1, hr1⟩ := dead_fwd_step DW hadj s hr
     obtain ⟨es2, z', hs2, he'⟩ := ih he hr1
     exact ⟨_, z', steps_trans hs1 hs2, he'⟩
 
@@ -666,7 +784,7 @@ theorem dead_bwd {x' z' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Steps lib 
   | step s _ ih =>
     intro x hl hr
     obtain ⟨es1, x1, hs1, hr1, hnd1⟩ := dead_norm _ rfl hr hl
-    obtain ⟨es2, y, hs2, hr2⟩ := dead_bwd_step DW s hr1 hnd1
+    obtain ⟨es2, y, hs2, hr2⟩ := dead_bwd_step DW hadj s hr1 hnd1
     obtain ⟨es3, z, hs3, hr3, hnd3⟩ :=
       ih (fun es z p rest hz => hl _ z p rest (steps_trans (steps_trans hs1 hs2) hz)) hr2
     exact ⟨_, z, steps_trans (steps_trans hs1 hs2) hs3, hr3, hnd3⟩
@@ -675,6 +793,7 @@ end Sim
 
 /-- **`+remove-dead-code` keeps the code**, on a `topo` with `TopoOK`. -/
 theorem dead_keeps (c : Straight Map) {topo : List Nat} {bl' : Map Blob} (ht : TopoOK c.blocks topo)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     (h : removeDeadCode c.blocks topo.reverse = some bl') : Keeps c (withBlocks c bl') := by
   obtain ⟨Sf, DW⟩ := dead_walk ht h
   have DW' : DeadW c.blocks (withBlocks c bl').blocks topo Sf := DW
@@ -684,7 +803,7 @@ theorem dead_keeps (c : Straight Map) {topo : List Nat} {bl' : Map Blob} (ht : T
     rw [hb0', hb0]; rfl
   let x0 : Path.Cfg σ Map := ⟨0, b0, [], regsOf vals, t, st⟩
   let x0' : Path.Cfg σ Map := ⟨0, { b0 with body := (deadF b0.body (Sf 0)).1 }, [], regsOf vals, t, st⟩
-  have hr0 : DeadI c.blocks Sf x0 x0' := ⟨rfl, rfl, rfl, rfl, Reach.zero, ⟨b0, hb0, rfl⟩, rfl, fun k _ => rfl⟩
+  have hr0 : DeadI c.blocks Sf x0 x0' := ⟨rfl, rfl, rfl, rfl, Reach.zero, ⟨b0, hb0, rfl, hadj _ _ hb0⟩, rfl, fun k _ => rfl⟩
   have hl0 : ∀ es z p rest, Steps lib O c gul x0 es z → z.params = [] → z.b.par = [] → z.b.body = p :: rest →
       (safeAssign p).isSome → (execPole lib O gul z.st p z.regs z.t).isSome :=
     fun es z p rest hz => hloc es z p rest ⟨b0, hb0, hz⟩
@@ -693,7 +812,7 @@ theorem dead_keeps (c : Straight Map) {topo : List Nat} {bl' : Map Blob} (ht : T
     rintro es' y' ⟨b0'', hb0'', hs'⟩
     have e : HoonMap.get (withBlocks c bl').blocks 0 = some { b0 with body := (deadF b0.body (Sf 0)).1 } := hb0'
     rw [e] at hb0''; cases hb0''
-    exact dead_bwd DW' hs' hl0 hr0
+    exact dead_bwd DW' hadj hs' hl0 hr0
   refine ⟨Option.ext fun r => ⟨fun h' => ?_, fun h' => ?_⟩, fun es' y' k hy' hk => ?_,
     fun es' y' k hy' hk => ?_, fun es' y' p rest hy' hp hq hb hsa => ?_⟩
   · obtain ⟨es', y', hy', he'⟩ := (Path.execEntry_iff_path (c := withBlocks c bl') st vals t r).mp h'
@@ -702,7 +821,7 @@ theorem dead_keeps (c : Straight Map) {topo : List Nat} {bl' : Map Blob} (ht : T
       ⟨es, y, ⟨b0, hb0, hs⟩, by rw [← dead_endOf DW' hn hnd]; exact he'⟩
   · obtain ⟨es, y, ⟨b0'', hb0'', hs⟩, he⟩ := (Path.execEntry_iff_path (c := c) st vals t r).mp h'
     rw [hb0] at hb0''; cases hb0''
-    obtain ⟨es', z', hs', he'⟩ := dead_fwd DW' hs he hr0
+    obtain ⟨es', z', hs', he'⟩ := dead_fwd DW' hadj hs he hr0
     exact (Path.execEntry_iff_path (c := withBlocks c bl') st vals t r).mpr ⟨es', z', ⟨_, hb0', hs'⟩, he'⟩
   · obtain ⟨es, y, hs, hn, hnd⟩ := back es' y' hy'
     obtain ⟨hk', hrd⟩ := dead_reads DW' hn hnd hk

@@ -617,8 +617,14 @@ theorem reqDst_noDst {s : GenSf TM} (hok : StOK s) (hH : FamHome s)
       · have k0 : e.kin = 0 := by omega
         rw [hS.plain0 k0] at hb
         cases hb
-        have hd' : r = e.pro := by simpa [softCallP_dst] using hd
-        exact hHome.pro x e hx k0 hd'.symm
+        have hne : e.pros ≠ [] := fun h => by
+          have h1 := (hok.soft.pros x e hx k0).2
+          have h2 := RunSpec.rets_size_pos e.ret
+          rw [h] at h1
+          simp at h1
+          omega
+        have h2 : (softCallOps e (flattenNeed e.ned)).filterMap aliasDst = e.pros := (softCallOps_cel e _ hne).2
+        exact hHome.pro x e hx k0 (by rw [← h2]; exact hd)
       · rcases Nat.lt_or_ge e.kin 2 with h1' | h2
         · have k1 : e.kin = 1 := by omega
           rw [hS.plain1 k1] at hb
@@ -638,7 +644,7 @@ theorem reqDst_noDst {s : GenSf TM} (hok : StOK s) (hH : FamHome s)
 
 /-- **`ReqDefs` at a state with `PreR`** (the walk's end: `run_preR_of`, `run_preR_of_none`), (FAM-HOME) and the
 first half of the field `proxy`. -/
-theorem reqDefs_preR {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop} {s : GenSf TM} (hR : PreR need s P)
+theorem reqDefs_preR {mine : Rets} {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop} {s : GenSf TM} (hR : PreR mine need s P)
     (hH : FamHome s)
     (hprox : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ r ∈ blockDefs b, HoonMap.get s.g.cond r = none) :
     ReqDefs s :=
@@ -647,13 +653,13 @@ theorem reqDefs_preR {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop}
 
 /-- **(ONCE-ALL) OF THE VIEW AT A STATE OF THE WALK**: `RawOnce s`, the first half of the field `proxy`, the
 three posts of the need, `PreR` and (FAM-HOME). -/
-theorem onceAll_preViewN_preR {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop} {nex : NextL LS}
+theorem onceAll_preViewN_preR {mine : Rets} {need : Bell → Option NeedOrd} {P : Nat → Nat → Prop} {nex : NextL LS}
     {s : GenSf TM} (hraw : RawOnce s)
     (hprox : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ r ∈ blockDefs b, HoonMap.get s.g.cond r = none)
     (hnd : (needRegs nex).Nodup)
     (hnodef : ∀ r ∈ needRegs nex, ∀ o b, HoonMap.get s.g.blocks o = some b → r ∉ blockDefs b)
     (hnreq : ∀ r ∈ needRegs nex, ∀ k, r ∉ (reqOps s.soft k).filterMap aliasDst)
-    (hR : PreR need s P) (hH : FamHome s) : OnceAll (preViewN nex s) :=
+    (hR : PreR mine need s P) (hH : FamHome s) : OnceAll (preViewN nex s) :=
   onceAll_preViewN_need hraw hprox hnd hnodef hnreq (reqDefs_preR hR hH hprox)
 
 end Formalization.SkaModel.Total

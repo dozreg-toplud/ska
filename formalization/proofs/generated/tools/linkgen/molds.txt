@@ -32,6 +32,15 @@
 '(unit @)': dict(type='Option Nat', enc='(unitNoun A {})', simp=['unitNoun_link_none', 'unitNoun_link_some']),
 'need-inter2': dict(type='I2', enc='{}.toNoun', simp=[]),
 'cape': dict(type='Cape', enc='{}.toNoun', simp=['Cape.toNoun'], imports=['proofs.Link.Molds.Sock']),
+# `+$  lore  [les=cape hel=cape]` (proofs/Model/Ska/Lore.lean): a structure, not a product
+'lore': dict(type='Lore', enc='{}.toNoun', simp=['Lore.toNoun', 'Cape.toNoun'], imports=['proofs.Link.Molds.Sock', 'proofs.Model.Ska.Lore']),
+# `+$  rets  $@(~ [%c p=rets q=rets])` (proofs/Model/Ska/Types.lean)
+'rets': dict(type='Rets', enc='{}.toNoun', simp=['Rets.toNoun', 'Tag.formC']),
+# `+$  form` (what `+rets-scc` knows of the structure of a product; proofs/Model/Ska/Types.lean, `ProdForm`)
+'form': dict(type='ProdForm', enc='{}.toNoun', simp=['ProdForm.toNoun', 'Tag.formC', 'Tag.formTop', 'Tag.formOne', 'Tag.formA', 'Tag.formK', 'Tag.formN']),
+# the tables of `+rets-scc` and `+form-of`, keyed by bells, at the instance `FinMap`; never opened
+'(map bell form)': dict(type='FinMap Bell ProdForm', enc='(FinMap.toNoun ProdForm.toNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
+'(map bell rets)': dict(type='FinMap Bell Rets', enc='(FinMap.toNoun Rets.toNoun {})', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
 'need-ordered': dict(type='NeedOrd', enc='{}.toNoun', simp=['NeedOrd.toNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax'],
      dec=dict(fn='ordDec', pred='OrdIs', simp=['OrdIs', 'ordDec', 'ordDec_pair', 'ordDec_toNoun', 'ordIs_toNoun'])),
 'lay': dict(type='Lay', enc='(layNoun {})', simp=['layNoun'],
@@ -66,6 +75,8 @@
 '[bell straight]': dict(type='Bell × Straight Raw.RawStGenCheck.TM', enc='(C ({0}).1.toNoun (Straight.toNoun ({0}).2))', simp=[], imports=['proofs.Link.Hoon.TreapKey']),
 # the parts of the sample of `+compile-scc-in` that its Nock at a hit does not read: free nouns
 '_[=_code =_jets =_calls]:*long-ska': dict(type='Noun', enc='{}', fn='id', simp=[]),
+# the same with the table `held` (the pill of the forms: `+rets-scc`, `+compile-scc-in`, ..)
+'_[=_code =_jets =_calls =_held]:*long-ska': dict(type='Noun', enc='{}', fn='id', simp=[]),
 'jets-comp': dict(type='Noun', enc='{}', fn='id', simp=[]),
 # `+$  jmp  [args=(list (unit @uvre)) there=@uwoo]`: a structure of the model, its encoder opened at a constructor
 'jmp': dict(type='Jmp', enc='{}.toNoun', simp=['Jmp.toNoun_mk'], imports=['proofs.Link.Molds.Jmp']),
@@ -202,7 +213,7 @@
 # `op=$%(pole termin)`: the sample of `+get-regs` (Hoon line 3134); the model's sum `Pole ⊕ Termin` and the encoder
 # `opNoun` (proofs/Link/Restated/Regs.lean); the parts' encoders by constructor (proofs/Link/Molds/Op.lean)
 '$%(pole termin)': dict(type='Pole ⊕ Termin', enc='(opNoun {})', fn='opNoun',
-    simp=['opNoun_pole', 'opNoun_fin', 'opNoun_wut', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_htp', 'Pole.toNoun_hcp', 'Pole.toNoun_hte', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.htp', 'Tag.hcp', 'Tag.hte', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
+    simp=['opNoun_pole', 'opNoun_fin', 'opNoun_wut', 'Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_htp', 'Pole.toNoun_hcp', 'Pole.toNoun_hte', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_dox', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.htp', 'Tag.hcp', 'Tag.hte', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'Tag.rtl', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
     imports=['proofs.Link.Molds.Op']),
 # `+$  callee-entry  [seat=(unit spot) id=identity]` (Hoon 671): the structure `Ana.CalleeEntry`, not a product
 'callee-entry': dict(type='Ana.CalleeEntry', enc='{}.toNoun', fn='Ana.CalleeEntry.toNoun',
@@ -228,9 +239,9 @@
 # `termin`, `pole`: the two parts of the `$%(pole termin)` (proofs/Link/Molds/Op.lean: the equations of
 # `Termin.toNoun`, `Pole.toNoun` by constructor).  The model's `Termin` has the `%lti` of `termin-out` too: a model
 # that refuses it (`chaseFin`, `rewriteFin`: `none`) states nothing there.
-'termin': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
+'termin': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_dox', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'],
     imports=['proofs.Link.Molds.Op']),
-'pole': dict(type='Pole', enc='{}.toNoun', simp=['Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_htp', 'Pole.toNoun_hcp', 'Pole.toNoun_hte', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.htp', 'Tag.hcp', 'Tag.hte', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'listNoun'],
+'pole': dict(type='Pole', enc='{}.toNoun', simp=['Pole.toNoun_imm', 'Pole.toNoun_mov', 'Pole.toNoun_inc', 'Pole.toNoun_con', 'Pole.toNoun_hed', 'Pole.toNoun_tal', 'Pole.toNoun_cel', 'Pole.toNoun_lob', 'Pole.toNoun_equ', 'Pole.toNoun_hsp', 'Pole.toNoun_hse', 'Pole.toNoun_hdp', 'Pole.toNoun_hde', 'Pole.toNoun_hmp', 'Pole.toNoun_htp', 'Pole.toNoun_hcp', 'Pole.toNoun_hte', 'Pole.toNoun_spy', 'Pole.toNoun_nok', 'Pole.toNoun_cal', 'Pole.toNoun_caf', 'Pole.toNoun_cam', 'Pole.toNoun_csl', 'Pole.toNoun_csf', 'Pole.toNoun_csm', 'Pole.toNoun_rtl', 'Tag.imm', 'Tag.mov', 'Tag.inc', 'Tag.con', 'Tag.hed', 'Tag.tal', 'Tag.cel', 'Tag.lob', 'Tag.equ', 'Tag.hsp', 'Tag.hse', 'Tag.hdp', 'Tag.hde', 'Tag.hmp', 'Tag.htp', 'Tag.hcp', 'Tag.hte', 'Tag.spy', 'Tag.nok', 'Tag.cal', 'Tag.caf', 'Tag.cam', 'Tag.csl', 'Tag.csf', 'Tag.csm', 'Tag.rtl', 'listNoun'],
     imports=['proofs.Link.Molds.Op']),
 # `+$  cond  (map @uvre [def=@uvre tag=(list @uxid)])`: the field `cond` of the model's `Gen` and the samples of the
 # model `sect` (proofs/Model/Ska/CompLazyRun.lean): `Map (Nat × List Nat)` at the pill's treap, the encoder of
@@ -321,7 +332,7 @@
 'sw-cases': dict(type='List SkaModel.Opt.SCase', enc='(listNoun swCaseN {})', simp=['listNounF_slot', 'listNounF_wut_cons', 'listNounF_wut_nil', 'listNounF_nil', 'listNounF_one', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any', 'swCaseN'], imports=['proofs.Link.Molds.SwitchMold', 'proofs.Link.Molds.PoleList']),
 'sw-ids': dict(type='List Nat', enc='(listNoun A {})', simp=['listNounF_slot', 'listNounF_wut_cons', 'listNounF_wut_nil', 'listNounF_nil', 'listNounF_one', 'listNoun_eq_nil_any', 'nil_eq_listNoun_any'], imports=['proofs.Link.Molds.SwitchMold', 'proofs.Link.Molds.PoleList']),
 # `termin-out` (`termin` with `%lti`): the model has one type for both, `Termin`; the equations of `termin`
-'termin-out': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'], imports=['proofs.Link.Molds.Op', 'proofs.Link.Molds.Jmp']),
+'termin-out': dict(type='Termin', enc='{}.toNoun', simp=['Termin.toNoun_clq', 'Termin.toNoun_eqq', 'Termin.toNoun_brn', 'Termin.toNoun_brz', 'Termin.toNoun_hop', 'Termin.toNoun_jmp', 'Termin.toNoun_jmf', 'Termin.toNoun_jsp', 'Termin.toNoun_jsf', 'Termin.toNoun_don', 'Termin.toNoun_dox', 'Termin.toNoun_bom', 'Termin.toNoun_lti', 'Tag.clq', 'Tag.eqq', 'Tag.brn', 'Tag.brz', 'Tag.hop', 'Tag.jmp', 'Tag.jmf', 'Tag.jsp', 'Tag.jsf', 'Tag.don', 'Tag.dox', 'Tag.bom', 'Tag.lti', 'Jmp.toNoun_mk'], imports=['proofs.Link.Molds.Op', 'proofs.Link.Molds.Jmp']),
 # `$goal` (Hoon 2931): the model's `CGoalL S`, the encoder `goalNoun` of proofs/Link/Molds/Goal.lean (not recursive:
 # the three equations at the constructors).  First reader: `+simple-next` in the `|^` core of the trap of `+run`.
 'goal': dict(type='CGoalL S', enc='(goalNoun {})',
@@ -361,3 +372,6 @@
 '(map site site)': dict(type='KEnds', enc='(kendsN {})', simp=[], imports=['proofs.Link.Optimizer.TrimLink']),
 # `stk` of the walk: a stack of sites per block, at the compiler model's treap; never opened
 '(map @uwoo (list site))': dict(type='KStk', enc='(HoonMap.toNoun (listNoun siteN) {})', simp=[], imports=['proofs.Link.Optimizer.TrimLink']),
+# `+held-graph`: what the sites hold of each bell, and the baked entries (proofs/Link/Analysis/HeldGraphLink.lean); never opened
+'held-map': dict(type='FinMap Bell (Cape × Cape)', enc='(FinMap.toNoun Frame.heldNoun {})', simp=[], imports=['proofs.Link.Analysis.HeldGraphLink']),
+'baked-map': dict(type='FinMap Bell (SkaModel.Bake.VarEntry FinMap)', enc='(FinMap.toNoun bakedNoun {})', simp=[], imports=['proofs.Link.Analysis.HeldGraphLink']),

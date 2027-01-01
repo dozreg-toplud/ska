@@ -166,11 +166,17 @@ theorem evalEnds_of {s : Straight (TreapMap mugF)}
     (h : ∀ o b, HoonMap.get s.blocks o = some b → Opt.EndsOK s.blocks b) : evalEnds s = true := by
   simp only [evalEnds, List.all_eq_true]
   rintro ⟨o, b⟩ hp
-  obtain ⟨hl, hj⟩ := h o b ((TreapMap.mem_tap s.blocks o b).1 hp)
+  obtain ⟨hl, hd, hr, hj⟩ := h o b ((TreapMap.mem_tap s.blocks o b).1 hp)
   simp only [blobEnds, Bool.and_eq_true, List.all_eq_true]
-  refine ⟨?_, fun j hjm => ?_⟩
+  refine ⟨?_, ?_, fun p hpm => ?_, fun j hjm => ?_⟩
   · cases hf : b.fin with
     | lti n x z o' => simpa [ltiOK] using hl n x z o' hf
+    | _ => rfl
+  · cases hf : b.fin with
+    | dox v n => simpa [doxOK] using hd v n hf
+    | _ => rfl
+  · cases p with
+    | rtl i d => simpa [rtlOK] using hr i d hpm
     | _ => rfl
   · obtain ⟨t, ht, hlen, hh⟩ := hj j hjm
     simp only [endOK, ht, hlen, decide_true, Bool.true_and, Bool.or_eq_true]

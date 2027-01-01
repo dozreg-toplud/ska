@@ -7,7 +7,7 @@ import proofs.Link.Hoon.Basic
 /-!
 # The registrations after the analysis of a poke: `new.regs` is a list of triples
 
-The tail of `+ska-poke` reads `new.regs` twice (Hoon 1986, 2007):
+The tail of `+ska-poke` reads `new.regs` twice (Hoon 2167, 2195):
 
     (turn new.regs |=([p=path s=sock *] [p s]))        ::  push 10, `new-cores`
     (flop new.regs)                                     ::  the product

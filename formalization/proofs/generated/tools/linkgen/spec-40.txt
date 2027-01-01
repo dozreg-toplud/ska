@@ -1,0 +1,57 @@
+# THE HELD PASS (table `Held`): the arms under "What a caller holds" of the analysis core, against the models of
+# proofs/Sound/Analysis/HeldGraph.lean (namespace `Held`).  A cape is read as what the code that made a noun holds
+# of it in registers of their own; the molds are `cape`, `nomm`, `bell`.
+# `hl1`: the library core that `+cap`, `+mas`, `+gth` stand in, at 16383 of the context of a gate of the analysis core
+'s8/slot-held/$': dict(model='Held.slotHeld', hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+'s8/meet-held/$': dict(model='Held.meetHeld'),
+# the inner trap of `+cut-held` (`=/  h=cape  h`, `|-`): it stands in a branch of the gate, so its entry is written
+# out; `old0`, `h0` are the gate's sample, which the trap does not read
+'s8/cut-held/$/^0/$': dict(model='Held.stripHeld', call='Held.stripHeld h',
+    trap=dict(of='s8/cut-held/$', res='cape', vars=[('h', 'cape')],
+              subj='C {fol} (C {h} (C {row:s8/cut-held/$} (C (C old0 h0) {ctx})))')),
+'s8/cut-held/$': dict(model='Held.cutHeld'),
+# `+edit-held`: `?@(rec [rec rec] rec)` is the model's `Ca.hed` / `Ca.tel`
+'s8/edit-held/$': dict(model='Held.editHeld', extra=['Ca.hed', 'Ca.tel'], hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+# the trap of `+heft-konst` (derived from the Hoon: `=/  d=@ud  0`, `|-`); the gate is the trap at `d = 0`
+'s8/heft-konst/$/^0/$': dict(model='Held.heftKonst', call='Held.heftKonst n d', hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+'s8/heft-konst/$': dict(model='Held.heftKonst', call='Held.heftKonst n 0', opaque=True, hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+# `+heft` (`~+` inside): the model has the Hoon's recursion; `none` is the crash of `+slot-held` or `+edit-held`
+'s8/heft/$': dict(model='Held.heft', hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)'], extra=['unitNoun_link_none', 'unitNoun_link_some']),
+# the trap of `+heft-sites` (derived from the Hoon: `=|  out`, `=/  hub=cape  own`, `=/  fub=cape  |`, `|-`); the gate
+# is the trap at `out = ~`, `hub = own`, `fub = |`
+# (`heftSitesH` of proofs/Link/Analysis/HeftSites.lean: the model with the call split by its callee and its key)
+'s8/heft-sites/$/^0/$': dict(model='heftSitesH', imports=['proofs.Link.Analysis.HeftSites'], call='heftSitesH nomm hub fub out', partial=True, hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)'],
+    extra=['unitNoun_link_none', 'unitNoun_link_some']),
+'s8/heft-sites/$': dict(model='Held.heftSites', imports=['proofs.Link.Analysis.HeftSites'], open='intro r he gul tr; rw [heftSites_eqH] at he; have h := fun gul tr => «s8/heft-sites/$/^0».link lib (ctx := ctx) nomm own [] own Cape.no hl1 r _ _ _ _ _ (by prove_fits) he rfl rfl rfl rfl rfl gul tr', recursive=False, call='Held.heftSites nomm own Cape.no []', partial=True, hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)']),
+# `+held-graph`: a queue of bells with a `+roll` over the sites of one function (models `heldStepR`, `heldLoopR` of
+# proofs/Link/Analysis/HeldGraphLink.lean, equal to `Held.heldStep`, `Held.heldLoop`).  THE GATE OF THE `+roll`: its context is
+# `[sites ent trap-battery q hel [gate-battery [[root baked] ctx]]]`, of which it reads `root` and `ctx`
+'s8/held-graph/$/^0/$/^0/$': dict(model='heldStepR', call='heldStepR root b h f changed hel', recursive=False, imports=['proofs.Link.Analysis.HeldGraphLink', 'proofs.Link.Compile.Callee'],
+    trap=dict(of='s8/held-graph/$', name='step', rec=False, res='[(list bell) held-map]',
+              vars=[('b', 'bell'), ('h', 'cape'), ('f', 'cape'), ('changed', '(list bell)'), ('hel', 'held-map'), ('root', 'bell')],
+              subj='C {fol} (C (C (C {b} (C {h} {f})) (C {changed} {hel})) (C si (C en (C {part:tf} (C q0 (C hel0 (C {row:s8/held-graph/$} (C (C {root} bk) {ctx}))))))))'),
+    extra=['getByB_link', 'putHeld_link', 'unitNoun_link_none', 'unitNoun_link_some', 'Frame.heldNoun'],
+    hyps=['(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+# the queue, with the fuel of the model, where it returns
+'s8/held-graph/$/^0/$': dict(model='heldLoopR', call='heldLoopR root baked n q hel', partial=True, imports=['proofs.Link.Analysis.HeldGraphLink', 'proofs.Link.Compile.Callee', 'proofs.Link.Analysis.BellGraph'],
+    binders='(n : Nat) (root : Bell) (baked : FinMap Bell (SkaModel.Bake.VarEntry FinMap)) (q : List Bell) (hel : FinMap Bell (Cape × Cape))',
+    trap=dict(of='s8/held-graph/$', name='queue', res='held-map', vars=[('q', '(list bell)'), ('hel', 'held-map'), ('root', 'bell'), ('baked', 'baked-map')],
+              subj='C {fol} (C {q} (C {hel} (C {row:s8/held-graph/$} (C (C {root} {baked}) {ctx}))))'),
+    fold=dict(thm='rollT_link', gate='s8/held-graph/$/^0/$/^0/$', item=['b', 'h', 'f'], acc=['changed', 'hel']),
+    extra=['getByB_link', 'gutByB_link', 'gutHeld_enc', 'SkaModel.Ana.Treap.gut', 'unitNoun_link_none', 'unitNoun_link_some', 'bakedNoun', 'hy', 'hc', 'h_bunt', 'h_cape', 'h_list', '{row:s9/bell/$}'],
+    # the `+roll` starts at `[~ hel]`: `rollHeld_link`
+    alts=['(link_rw (rollHeld_link lib (pn := fun (p : Bell × Cape × Cape) => (C (p.1).toNoun (C (p.2.1).toNoun (p.2.2).toNoun))) (toN := fun s : List Bell × FinMap Bell (Cape × Cape) => (C (listNoun Bell.toNoun s.1) (FinMap.toNoun Frame.heldNoun s.2))) (f := fun (p : Bell × Cape × Cape) (s : List Bell × FinMap Bell (Cape × Cape)) => heldStepR root (p.1) (p.2.1) (p.2.2) (s.1) (s.2))) (first | rfl | (intro p hp s gul tr; exact «s8/held-graph/$/^0/$/^0».link lib (p.1) (p.2.1) (p.2.2) (s.1) (s.2) root hl2 (by prove_fits!) _ _ _ _ _ _ (by prove_fits!) rfl rfl rfl rfl rfl rfl gul tr)))'],
+    # the sample of the `+roll` gate is built with the bunts of `bell` and `cape`
+    pre=['all_goals (obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 11 sockArm (by rfl) (by rfl) (by kernel_rfl))',
+         "all_goals (obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 10 capeArm (by rfl) (by rfl) (by kernel_rfl))",
+         "all_goals (obtain ⟨y, hy, h_bunt⟩ := bell_bunt lib hc h11 hc' h10)",
+         'all_goals (have h_cape : ∀ (s : Noun) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s11/cape/$} (C (A 1) s)) {row:s11/cape/$} = some (Tone.zero (A 1)) := (by rw [show {row:s11/cape/$} = capeForm from by kernel_rfl]; exact capeBunt_run lib))',
+         # the bunt of the mold `(list bell)`: `formula16` is its Nock (a cell with an anonymous row)
+         'all_goals (have h_list : ∀ (s : Noun) (gul : Noun) (tr : Trace), minkR lib gul tr (C formula16 (C (A 0) s)) formula16 = some (Tone.zero (A 0)) := (by rw [show formula16 = listForm Pill.nhf238d0d84185 from by kernel_rfl]; exact listBunt_run lib _))'],
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)']),
+# the gate: the queue at `[root ~]` and the map `[[root | |] ~ ~]` (`held0_noun`)
+'s8/held-graph/$': dict(model='Held.heldGraph', call='Held.heldGraph root baked n', partial=True, recursive=False, imports=['proofs.Link.Analysis.HeldGraphLink'],
+    binders='(n : Nat) (root : Bell) (baked : FinMap Bell (SkaModel.Bake.VarEntry FinMap))', sample='(C root.toNoun (FinMap.toNoun bakedNoun baked))',
+    renc='(FinMap.toNoun Frame.heldNoun {})', rtype='FinMap Bell (Cape × Cape)',
+    open='intro r he gul tr; rw [Held.heldGraph, heldLoopR_eq] at he; have h := fun gul tr => «s8/held-graph/$/^0».link lib (ctx := ctx) n root baked [root] _ hl1 hl2 r _ _ _ _ (by prove_fits) he rfl (held0_noun root).symm rfl rfl gul tr; simp only [listNoun] at h; clear he',
+    hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)']),

@@ -29,8 +29,8 @@ theorem ska_full : Ska.Full
 It has no hypothesis.  The interpreter asserts
 what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
-hints, and the count of the arguments of a call and of a `%meaf` frame of a
-trace.  That no assertion fires on the code of
+hints, the shape a product comes in, and the count of the arguments of a call
+and of a `%meaf` frame of a trace.  That no assertion fires on the code of
 the compiler is proved (`Top.pillChecksPass`), one theorem for each kind of
 assertion.  The hints pair up on the path that runs (`pairPass`,
 `proofs/Link/State/PairCore.lean`).  This follows from a statement about one
@@ -54,7 +54,13 @@ code finds a value (`Opt.ReadsOK`, `proofs/Sound/Interpreter/ClueOf.lean`).
 The code of a
 poke passes `+eval-sane` (`saneCode_of`, `proofs/Link/State/SaneCore.lean`):
 the passes of the optimizer and `+switch-chains` keep the static invariant
-of the check (`proofs/Sound/Optimizer/SwitchSane.lean`).
+of the check (`proofs/Sound/Optimizer/SwitchSane.lean`), and no shape of
+`rets.cache` has more than six registers (`proofs/Total/RetsBound.lean`).
+A product returns in the shape its caller takes (`retPass_pill`,
+`proofs/Link/State/RetCore.lean`): the cached code of a bell returns in the
+shape that the table of shapes has for the bell, and an entry of that table
+and of `rets.cache` never changes over the pokes of a run
+(`proofs/Total/RetsFit.lean`, `proofs/Sound/Interpreter/RetOf.lean`).
 A call passes as many arguments as the code of its callee takes
 (`arityPass_pill`, `proofs/Link/State/ArityCore.lean`): a call by arguments
 is written with the registers of the need of the callee that the compile
@@ -90,9 +96,9 @@ byte.  The second must end with exit code 0, and its output must hold the line
 ```
 
 On a 16-core machine, held to 16 threads, `lake build proofs.Top.Full` takes
-about 10 minutes from an empty build directory and about 12 GB of memory.  With
+about 8 minutes from an empty build directory and about 13 GB of memory.  With
 less memory, set `LEAN_NUM_THREADS`, the number of files built at a time.  The
-largest file needs 2.4 GB.
+largest file needs 7 GB.
 
 To have the theorem judged against the statement, on Linux with `bubblewrap`
 installed:

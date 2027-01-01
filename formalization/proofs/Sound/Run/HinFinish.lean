@@ -25,6 +25,11 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] {G : GP} {h 
 /-- A value of a product type that is a variable: by its parts. -/
 theorem ok1_prodv {α β : Type} [Hk α] [Hk β] (p : α × β) : Hk.ok1 G p ↔ (Hk.ok1 G p.1 ∧ Hk.ok1 G p.2) := Iff.rfl
 
+/-- The ops are the conses of the cells. -/
+theorem fr_wholeNeed : Hk.ok1 G (@Comp.wholeNeed Map) := by
+  intro ned
+  induction ned <;> intro _ <;> unfold Comp.wholeNeed <;> hk_run
+
 theorem fr_coerceSoftW : Hk.ok1 G (@Comp.coerceSoftW Map) := by
   intro np hnp
   induction np with
@@ -40,6 +45,13 @@ theorem fr_softConsM : Hk.ok1 G (@Comp.softConsM Map) := fun tom _ ned _ axe _ k
     exact ⟨hb, (KeepsCD.softConsM tom ned axe k g a g' e).2, Nat.le_of_eq hbo.symm, HkT1.t1 _ _,
       softConsM_rs tom ned axe k g a g' e, trivial⟩
 
+theorem fr_softBack : Hk.ok1 G (@Comp.softBack Map _) := by hk_def Comp.softBack
+
+/-- `+soft-back` writes a block that ends the activation. -/
+theorem vl_softBack (mine : Rets) (kon : List Pole) (hk : Hk.ok1 G kon) (b : Bell) (rin : Option Ring) (rub : Nat) :
+    Val G [] Fresh (Emb G) (softBack mine kon b rin rub : CM Map Nat) (fun o => G o []) := by
+  unfold Comp.softBack; hk_run
+
 /-- The tries of `+coerce-soft`, one per noun that the pessimized shape wants whole. -/
 def triesM (fail : Nat) (req : List (Nat × Need)) (body : Nat) : CM Map Nat :=
   req.foldlM (fun nxt (r, n) => monoTryCall n nxt r fail) body
@@ -54,26 +66,27 @@ theorem vl_triesM (fail : Nat) (hf : G fail h) (req : List (Nat × Need)) (body 
     (fun a x _ ha => vl_monoTryCall x.2 a x.1 fail ha hf)
 
 /-- The text of `coerceSoftM` with its fold under a name. -/
-def coerceSoftT (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat) :
+def coerceSoftT (mine : Rets) (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat) :
     CM Map (Need × Nat) := do
-  let (nd, req) ← coerceSoftW np ned []
+  let (nd, req, kon) ← coerceSoftW np ned [] []
   let g ← get
-  if req = [] ∨ g.drop = true then pure (nd, o) else do
-  let (_, kon, rub) ← softConsM [] nd 1 b.less
-  let fail ← emit ⟨[], kon, jumpOpR b rin (some rub) []⟩
-  let first ← triesM fail req o
+  let body ← (if kon = [] ∨ g.drop = true then pure o else emit ⟨[], kon, Termin.hop (jmp0 o)⟩ : CM Map Nat)
+  if req = [] ∨ g.drop = true then pure (nd, body) else do
+  let (_, kon', rub) ← softConsM [] nd 1 b.less
+  let fail ← softBack mine kon' b rin rub
+  let first ← triesM fail req body
   pure (nd, first)
 
-theorem coerceSoftM_text (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat) :
-    (coerceSoftM b rin np ned o : CM Map (Need × Nat)) = coerceSoftT b rin np ned o := rfl
+theorem coerceSoftM_text (mine : Rets) (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat) :
+    (coerceSoftM mine b rin np ned o : CM Map (Need × Nat)) = coerceSoftT mine b rin np ned o := rfl
 
 theorem fr_coerceSoftT : Hk.ok1 G (@coerceSoftT Map _) := by hk_def coerceSoftT
 
 /-- **`+coerce-soft` keeps the bracket**: no hint is open at the first block, when none is at the block of the
 function. -/
-theorem vl_coerceSoftT (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat)
+theorem vl_coerceSoftT (mine : Rets) (b : Bell) (rin : Option Ring) (np : NeedOrd) (ned : Need) (o : Nat)
     (ho : G o []) :
-    Val G [] Fresh (Emb G) (coerceSoftT b rin np ned o : CM Map (Need × Nat)) (fun p => G p.2 []) := by
+    Val G [] Fresh (Emb G) (coerceSoftT mine b rin np ned o : CM Map (Need × Nat)) (fun p => G p.2 []) := by
   unfold coerceSoftT; hk_run
 
 /-! ## `+coerce-lazy` -/
@@ -118,17 +131,33 @@ theorem laxOpen_eq {ned tgt : Need} {lok : List Nat} {t : Need} {lop : List Pole
   have h := laxOpen_quiet (G := G) ned tgt lok
   rw [e] at h; exact h
 
+theorem fr_wholePre : Hk.ok1 G (@Comp.wholePre Map) := by
+  intro ned
+  induction ned with
+  | pair p q ihp ihq =>
+    intro _ tar _ kon hkon
+    cases tar <;> unfold Comp.wholePre <;> dsimp only <;> hk_run
+    all_goals (simp only [ok1_prodv, hk_simp, true_and] at * <;>
+      first | assumption | exact ⟨by assumption, by assumption⟩)
+  | _ => (repeat intro _); unfold Comp.wholePre; hk_run
+
+theorem fr_coerceKon : Hk.ok1 G (@Comp.coerceKon Map _) := by hk_def Comp.coerceKon
+
 theorem fr_coerceLazyS : Hk.ok1 G (@Comp.coerceLazyS S _ Map _) := by
   hk_def Comp.coerceLazyS
   all_goals exact laxOpen_eq (by assumption)
+
+theorem fr_konAdd : Hk.ok1 G (@Comp.konAdd Map _) := by hk_def Comp.konAdd
+
+theorem fr_coerceEntS : Hk.ok1 G (@Comp.coerceEntS S _ Map _) := by hk_def Comp.coerceEntS
 
 theorem fr_coerceLazyLS : Hk.ok1 G (@Comp.coerceLazyLS S _ Map _) := by hk_def Comp.coerceLazyLS
 
 /-! ## `finish` of `member` -/
 
 /-- `+collapse-shape`: a raw step, the registers by `needOrdAllocRegs`. -/
-theorem fr_collapseShapeS (nex : NextL S) (less : Cape) :
-    Fr G Fresh (Emb G) (collapseShapeS nex less : CM Map (Need × Lazy S × Nat)) := ⟨fun g a g' e => by
+theorem fr_collapseShapeS (nex : NextL S) (less : Lore) (fre : Cape) :
+    Fr G Fresh (Emb G) (collapseShapeS nex less fre : CM Map (Need × Lazy S × Nat)) := ⟨fun g a g' e => by
   unfold collapseShapeS at e
   split at e
   · exact nomatch e
@@ -138,10 +167,12 @@ theorem fr_collapseShapeS (nex : NextL S) (less : Cape) :
     have k := (fr_needOrdAllocRegs (G := G) ord trivial).keep g _ _ h
     exact ⟨HkT1.t1 _ _, k.2.1, k.2.2⟩⟩
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- **`+soft-done` keeps the bracket**, from a state of the invariant of the open calls. -/
 theorem softDone_emb {need : Bell → Option NeedOrd} {s3 : GenSf TM} {g3 : Comp.Gen TM}
-    (hA : AllOK need ⟨s3.g, s3.soft, HoonMap.empty⟩) (hfr : Fresh s3.g)
-    (hs : softDone softEmit TreapMap.tap s3 = some g3) :
+    (hA : AllOK mine need ⟨s3.g, s3.soft, HoonMap.empty⟩) (hfr : Fresh s3.g)
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3) :
     Fresh g3 ∧ ∀ G : GP, Emb G g3 → Emb G s3.g := by
   unfold Comp.softDone at hs
   rw [ite_eq_right (by rw [hfr.1]; exact Bool.false_ne_true)] at hs
@@ -160,19 +191,19 @@ theorem fresh_gen0 : Fresh (gen0 : Comp.Gen TM) := ⟨rfl, fun o _ => HoonMap.ge
 from `bo-gen` up are free behind it, and in the sense of any `G` tied to the state behind it no hint is open at the
 block of the function. -/
 theorem member_emb {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL LS} {s1 s3 : GenSf TM}
-    {lore cape : Cape} {nedF : Need} {laz : Lazy LS} {o : Nat} {g2 g3 g4 : Comp.Gen TM}
+    {lore : Lore} {fre cape : Cape} {nedF : Need} {laz : Lazy LS} {o : Nat} {g2 g3 g4 : Comp.Gen TM}
     {ops : List Pole} {need : Bell → Option NeedOrd}
     (hw : runModel false env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
-    (hcol : collapseShapeS nex lore s1.g = some ((nedF, laz, o), g2))
+    (hcol : collapseShapeS nex lore fre s1.g = some ((nedF, laz, o), g2))
     (h3 : coerceLazyLS nedF cape o laz { s1 with g := g2 } = some ((), s3))
-    (hA : AllOK need ⟨s3.g, s3.soft, HoonMap.empty⟩)
-    (hs : softDone softEmit TreapMap.tap s3 = some g3)
+    (hA : AllOK mine need ⟨s3.g, s3.soft, HoonMap.empty⟩)
+    (hs : softDone (softEmit mine) TreapMap.tap s3 = some g3)
     (h4 : addOps o ops g3 = some ((), g4)) (hops : ∀ p ∈ ops, hq p = true) :
     Fresh g4 ∧ ∀ G : GP, Emb G g4 → G nex.th.there [] := by
   have hw' : runLCS2 env snd nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := hw
   have F1 := fun G : GP => (fr_runLCS2 (G := G) env (HkT1.t1 _ _) snd (HkT1.t1 _ _) nm (HkT1.t1 _ _) CGoalL.done
     (HkT1.t1 _ _) [] (HkT1.t1 _ _)).keep _ _ _ hw'
-  have F2 := fun G : GP => (fr_collapseShapeS (G := G) nex lore).keep _ _ _ hcol
+  have F2 := fun G : GP => (fr_collapseShapeS (G := G) nex lore fre).keep _ _ _ hcol
   have F3 := fun G : GP => (fr_coerceLazyLS (G := G) nedF (HkT1.t1 _ _) cape (HkT1.t1 _ _) o (HkT1.t1 _ _) laz
     (HkT1.t1 _ _)).keep _ _ _ h3
   have F5 := fun G : GP => (fr_addOps (G := G) o (HkT1.t1 _ _) ops hops).keep _ _ _ h4
@@ -189,13 +220,13 @@ theorem member_emb {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
 
 /-- **`+coerce-soft` keeps the bracket**, on states: the first block is safe with no hint open. -/
 theorem coerceSoftM_safe {g4 g5 : Comp.Gen TM} {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned nd : Need}
-    {o first : Nat} (hfr : Fresh g4) (e : coerceSoftM b rin np ned o g4 = some ((nd, first), g5))
+    {o first : Nat} (hfr : Fresh g4) (e : coerceSoftM mine b rin np ned o g4 = some ((nd, first), g5))
     (ho : ∀ G : GP, Emb G g4 → G o []) : SkaModel.Safe g5.blocks first [] := by
   rw [coerceSoftM_text] at e
   have I5 := emb_safe g5
-  have I4 := ((fr_coerceSoftT (G := SkaModel.Safe g5.blocks) b (HkT1.t1 _ _) rin (HkT1.t1 _ _) np
+  have I4 := ((fr_coerceSoftT (G := SkaModel.Safe g5.blocks) mine (HkT1.t1 _ _) b (HkT1.t1 _ _) rin (HkT1.t1 _ _) np
     (HkT1.t1 _ _) ned (HkT1.t1 _ _) o (HkT1.t1 _ _)).keep g4 _ g5 e).2.2 hfr I5
-  exact (vl_coerceSoftT b rin np ned o (ho _ I4)).keep g4 _ g5 e hfr I5
+  exact (vl_coerceSoftT mine b rin np ned o (ho _ I4)).keep g4 _ g5 e hfr I5
 
 /-- **The walk and `+kerf` of a compile by subject keep the bracket**: the block of `+kerf` is safe with no hint
 open. -/

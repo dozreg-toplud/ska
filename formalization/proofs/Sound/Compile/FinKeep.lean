@@ -4,8 +4,9 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 
 /-! # What `+coerce-lazy` keeps
 
-`+coerce-lazy` with `+coerce-sure` only PUTS OPS IN FRONT of block bodies (`+add-ops`), takes
-new registers (`+kern-need`, `+sure-require-look`) and adds requests to open soft calls (`+soft-ask`).  So
+`+coerce-lazy` with `+coerce-sure` only PUTS OPS IN FRONT of block bodies (`+add-ops`: the moves, and the conses
+of `+whole-pre`, which at a soft label go in front of the head block of its call), takes
+new registers (`+kern-need`, `+sure-require-look`, `+whole-need`) and adds requests to open soft calls (`+soft-ask`).  So
 (`CoKeeps`): `cond.gen`, `tags`, the mode, `bo-gen`, `sofp.gen` are the same; every block keeps its label, its
 parameters and its TERMINATOR, and its body is the old body behind new ops; no block appears; every open soft call
 keeps every field but `req`, which gains requests in front; no soft call appears.
@@ -358,9 +359,81 @@ theorem sureLoopS_keM (o blk : Nat) (sof : Option SoftPart) : ∀ (ned : Need) (
       exact KeM.ite KeM.crash (KeM.ite (KeM.softAsk o r _ x) (KeM.bind (KeM.addOps blk _) fun _ =>
         KeM.bind (sureLoopS_keM o blk sof h _ _ th) fun _ => sureLoopS_keM o blk sof t _ _ tt))
 
+/-- `+whole-need` only takes registers. -/
+theorem wholeNeed_reM : ∀ (ned : Need), ReM (wholeNeed ned : CM TM (Need × List Pole))
+  | Need.none => by rw [wholeNeed]; exact ReM.none
+  | Need.lax _ _ _ _ => by rw [wholeNeed]; exact ReM.none
+  | Need.this r => by rw [wholeNeed]; exact ReM.pure _
+  | Need.both r h t => by rw [wholeNeed]; exact ReM.pure _
+  | Need.pair p q => by
+    rw [wholeNeed]
+    refine ReM.bind (wholeNeed_reM p) fun x => ?_
+    obtain ⟨h, a⟩ := x
+    refine ReM.bind (wholeNeed_reM q) fun y => ?_
+    obtain ⟨t, b⟩ := y
+    refine ReM.bind ReM.re fun w => ?_
+    split
+    · exact ReM.pure _
+    · exact ReM.none
+
+/-- `+whole-pre` only takes registers. -/
+theorem wholePre_reM : ∀ (ned tar : Need) (kon : List Pole), ReM (wholePre ned tar kon : CM TM (Need × List Pole))
+  | Need.none, tar, kon => by simp only [wholePre]; exact ReM.pure _
+  | Need.this _, tar, kon => by simp only [wholePre]; exact ReM.pure _
+  | Need.both _ _ _, tar, kon => by simp only [wholePre]; exact ReM.pure _
+  | Need.lax _ _ _ _, tar, kon => by simp only [wholePre]; exact ReM.pure _
+  | Need.pair p q, tar, kon => by
+    cases tar with
+    | none => simp only [wholePre]; exact ReM.pure _
+    | this d =>
+      simp only [wholePre]
+      refine ReM.bind (wholeNeed_reM _) fun x => ?_
+      obtain ⟨bot, ops⟩ := x
+      exact ReM.pure _
+    | both d th tt =>
+      simp only [wholePre]
+      refine ReM.bind (wholeNeed_reM _) fun x => ?_
+      obtain ⟨bot, ops⟩ := x
+      exact ReM.pure _
+    | lax g d th tt =>
+      simp only [wholePre]
+      refine ReM.bind (wholePre_reM p th kon) fun x => ?_
+      obtain ⟨h, kon1⟩ := x
+      refine ReM.bind (wholePre_reM q tt kon1) fun y => ?_
+      obtain ⟨t, kon2⟩ := y
+      exact ReM.pure _
+    | pair tp tq =>
+      simp only [wholePre]
+      refine ReM.bind (wholePre_reM p tp kon) fun x => ?_
+      obtain ⟨h, kon1⟩ := x
+      refine ReM.bind (wholePre_reM q tq kon1) fun y => ?_
+      obtain ⟨t, kon2⟩ := y
+      exact ReM.pure _
+
+theorem softHead_keM (o : Nat) : KeM (softHead o : CMS TM Nat) := by
+  intro s a s' h
+  unfold softHead at h
+  cases hc : HoonMap.get s.soft o with
+  | none => rw [hc] at h; cases h
+  | some c => rw [hc] at h; cases h; exact CoKeeps.refl _
+
+/-- The end of `+coerce-sure`: the conses to the head block of a soft call are ops in front of a body. -/
+theorem coerceKon_keM (sof : Option SoftPart) (top bot : Need) (kon : List Pole) :
+    KeM (coerceKon sof top bot kon : CMS TM (Need × List Pole)) := by
+  unfold coerceKon
+  refine KeM.bind (fun s a s' h => by cases h; exact CoKeeps.refl _) fun s => ?_
+  refine KeM.ite (KeM.pure _) ?_
+  cases sof with
+  | none => exact KeM.pure _
+  | some p => exact KeM.bind (softHead_keM p.o) fun h => KeM.bind (KeM.addOps h kon) fun _ => KeM.pure _
+
+theorem konAdd_keM (o : Nat) (kon : List Pole) : KeM (konAdd o kon : CMS TM Unit) := by
+  unfold konAdd
+  exact KeM.ite (KeM.pure _) (KeM.addOps o kon)
+
 /-- `+coerce-sure`. -/
 theorem coerceLazyS_keM (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
-    KeM (coerceLazyS ned o sur less : CMS TM Unit) := by
+    KeM (coerceLazyS ned o sur less : CMS TM (Need × List Pole)) := by
   unfold coerceLazyS
   refine KeM.bind (fun s a s' h => by cases h; exact CoKeeps.refl _) fun sof => ?_
   refine KeM.bind (m := (match sof with
@@ -388,7 +461,18 @@ theorem coerceLazyS_keM (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
     split
     refine KeM.bind (KeM.liftRe (sureRequireLook_reM _)) fun tl => ?_
     obtain ⟨tgt, lop⟩ := tl
-    exact KeM.ite KeM.crash (KeM.bind (KeM.addOps _ _) fun _ => sureLoopS_keM o _ sof ned _ _ tgt)
+    refine KeM.ite KeM.crash (KeM.bind (KeM.addOps _ _) fun _ => ?_)
+    refine KeM.bind (KeM.liftRe (wholePre_reM ned tgt [])) fun bk => ?_
+    obtain ⟨bot, kon⟩ := bk
+    exact KeM.bind (sureLoopS_keM o _ sof bot _ _ tgt) fun _ => coerceKon_keM sof ned bot kon
+
+/-- The gate of the walk over the entries. -/
+theorem coerceEntS_keM (ned : Need) (less : Cape) (o : Nat) (sur : Sure LS) :
+    KeM (coerceEntS ned less o sur : CMS TM Unit) := by
+  unfold coerceEntS
+  refine KeM.bind (coerceLazyS_keM ned o sur less) fun x => ?_
+  obtain ⟨bot, kon⟩ := x
+  exact konAdd_keM o kon
 
 theorem walkEntsS_keM {f : Nat → Sure LS → CMS TM Unit} (hf : ∀ o s, KeM (f o s)) :
     ∀ es : List (LazyEnt LS), KeM (walkEntsS f es)
@@ -398,9 +482,11 @@ theorem walkEntsS_keM {f : Nat → Sure LS → CMS TM Unit} (hf : ∀ o s, KeM (
 /-- **`+coerce-lazy` keeps the labels, the parameters and the terminators of the blocks, `cond.gen`, `sofp.gen`
 and every field of an open soft call but its requests.** -/
 theorem coerceLazyLS_keM (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) :
-    KeM (coerceLazyLS ned less o laz : CMS TM Unit) :=
-  KeM.bind (coerceLazyS_keM ned o laz.sure less) fun _ =>
-    walkEntsS_keM (fun o s => coerceLazyS_keM ned o s less) laz.ents
+    KeM (coerceLazyLS ned less o laz : CMS TM Unit) := by
+  unfold coerceLazyLS
+  refine KeM.bind (coerceLazyS_keM ned o laz.sure less) fun x => ?_
+  obtain ⟨ned1, kon⟩ := x
+  exact KeM.bind (walkEntsS_keM (fun o s => coerceEntS_keM ned1 less o s) laz.ents) fun _ => konAdd_keM o kon
 
 /-- The same at the states of a compile. -/
 theorem MemberSteps.coKeeps {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm}

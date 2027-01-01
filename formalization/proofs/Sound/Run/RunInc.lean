@@ -260,7 +260,7 @@ theorem emitRe_post {s1 : GenSf TM} (hok : StOK s1) (b : Blob) (rA : Nat) (hA : 
 
 /-! ## 3. `[%4 p]` toward `%done` -/
 
-/-- **`[%4 p]` toward `%done`** (Hoon lines 4223 to 4228), from the state `s1`: the block
+/-- **`[%4 p]` toward `%done`** (Hoon lines 4825 to 4831), from the state `s1`: the block
 `[~ [%inc arg pro]~ %don pro]` and `p` toward `arg` at it.  From the law of `p` toward `%next`. -/
 theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -527,7 +527,7 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
               exact (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 x (hall x hx)
             · exact ((hW.frames e h1).2 x hx).1
 
-/-- **`[%4 p]` toward `%pick`** (Hoon lines 4230 to 4234), from the state `s1`: the block
+/-- **`[%4 p]` toward `%pick`** (Hoon lines 4833 to 4837), from the state `s1`: the block
 `[~ [%inc arg pro]~ %brn pro z o]` and `p` toward `arg` at it.  From the law of `p` toward `%next`. -/
 theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop}
@@ -655,8 +655,9 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 from the law of `p` toward `%next`.  The half `flat` of the law of `[%4 p]`; the half `next` is `four_nextS`
 (`RunOpsNext.lean`). -/
 theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p) :
-    RunLawGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p) :
+    RunLawGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p)
+      env.mine := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
@@ -668,16 +669,24 @@ theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨oc, s4, h3, h⟩ := bind_some h
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
-    exact four_pick (gul := gul) env code PreOK.envIf _ p hp region hok hps z o hG h
+    exact flat_mine (fun e => by cases e)
+      (four_pick (gul := gul) env code PreOK.envIf _ p hp region hok hps z o hG h)
   | done =>
     rw [runLCS2] at h
+    cases hm : env.mine with
+    | pair _ _ => rw [hm] at h; cases h
+    | one =>
+    rw [hm] at h
+    simp only at h
     obtain ⟨pro, s2, h1, h⟩ := bind_some h
     cases (re_eq sa).symm.trans h1
     obtain ⟨arg, s3, h2, h⟩ := bind_some h
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨oc, s4, h3, h⟩ := bind_some h
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
-    exact four_done (gul := gul) env code PreOK.envIf _ p hp region hok hps h
+    have R := four_done (gul := gul) env code PreOK.envIf _ p hp region hok hps h
+    rw [hm] at R
+    exact R
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
@@ -710,7 +719,7 @@ theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-! ## 6. `[%5 p q]` toward `%done` -/
 
 /-- The state of `[%5 p q]` toward `%done` before its parts are compiled: two registers, the two blocks of `%done`,
-the block that compares (Hoon lines 4250 to 4259).  The registers are taken BEFORE the blocks of `%done`, so
+the block that compares (Hoon lines 4853 to 4863).  The registers are taken BEFORE the blocks of `%done`, so
 `done_of_pick` does not apply. -/
 def fiveS (s1 : GenSf TM) : GenSf TM :=
   emitS (doneS (reS (reS s1)))
@@ -1110,13 +1119,15 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 open: from the laws of `p` and `q` toward `%next`.  The half `flat` of the law of `[%5 p q]`; the half `next` is
 `five_next` of `RunOpsNext.lean`. -/
 theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd p) env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd q) env code q) :
-    RunLawGA ans gul (Ents E) (EnvIf Ev env.need) (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) := by
+    (hp : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd p) env code p)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd q) env code q) :
+    RunLawGA ans gul (Ents E) (EnvIf Ev env.need env.mine) (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q)
+      env.mine := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
-  | pick z o => exact five_pickS (gul := gul) env snd code p q hE hp hq z o region sa sb nex h hps hok hG
+  | pick z o =>
+    exact flat_mine (fun e => by cases e) (five_pickS (gul := gul) env snd code p q hE hp hq z o region sa sb nex h hps hok hG)
   | done =>
     rw [runLCS2] at h
     obtain ⟨rP, s2, h1, h⟩ := bind_some h
@@ -1124,6 +1135,11 @@ theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨rQ, s2', h2, h⟩ := bind_some h
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨ob, s3, h3, h⟩ := bind_some h
+    cases hm : env.mine with
+    | pair _ _ => rw [hm] at h3; cases h3
+    | one =>
+    rw [hm] at h3
+    simp only at h3
     obtain ⟨⟨o0, o1⟩, s2d, hd, h3⟩ := bind_some h3
     obtain ⟨hx, rfl⟩ := doneBlocks_some (StOK_re (StOK_re hok)) hd
     cases hx
@@ -1131,8 +1147,10 @@ theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
     obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
     obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-    exact five_done (gul := gul) env code PreOK.envIf hE _ _ p q hp hq region hok hps h4 h5 h6
+    have R := five_done (gul := gul) env code PreOK.envIf hE _ _ p q hp hq region hok hps h4 h5 h6
       ((copyLS_noSofp (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    rw [hm] at R
+    exact R
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem five_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)

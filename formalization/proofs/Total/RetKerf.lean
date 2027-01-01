@@ -22,6 +22,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {mine : Rets} {lay : Nomm → Lay → Option Lay}
+
 /-- `+sure-require-look` lifted, with both laws: no op for a need with no `%lax`, and a register of the need it
 hands back is a register of the old need or a new one. -/
 theorem sureRequireLook_retX {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (hok : NeedOK s.g.re sur.ned) :
@@ -218,21 +220,15 @@ theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK 
 
 /-- **`[%12 p q]`**. -/
 theorem runKeepsE_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n12 p q) := by
-  intro hh goal region s hf h0
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeepsE env snd mine lay R (Nomm.n12 p q) := by
+  intro hh goal region s hf h0 _
   obtain ⟨hhp, hhq⟩ := hh
   simp only [stepS]
-  refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g h0.goalB)) fun nex s1 h => ?_
-  obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
-  have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
+  refine Ret.bind (simpleNextMS_keeps mine hf h0) fun nex s1 h => ?_
+  obtain ⟨kl, hg1, ht1, hsub, -⟩ := h
+  have k1 : KeepsR s.g s1.g := kl.g
+  have hsofp : s1.sofp = s.sofp := kl.sofp
   have hf1 : Fresh s1 := hf.keepM kl.keepsM
-  have facts : (∀ e ∈ nex.laz.ents, e ∈ goalEnts goal) ∧ GoalOK s1 nex.laz ∧ ThOK s1 nex.th := by
-    rcases hc with ⟨laz, th, rfl, rfl, eg⟩ | ⟨r, rfl, hr, hge, hb, hbo⟩
-    · have es : s1 = s := by
-        cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
-      rw [es]; exact ⟨fun e he => he, h0.1, h0.2⟩
-    · exact ⟨fun e he => (by cases he), GoalOK.reg hr, ThOK.fresh hf kl hb (by omega)⟩
-  obtain ⟨hsub, hg1, ht1⟩ := facts
   refine Ret.bind (kerfS_keeps hf1 hg1 ht1) fun x s2 h2 => ?_
   obtain ⟨out, pro⟩ := x
   obtain ⟨km, hsame, hbo⟩ := h2
@@ -275,7 +271,7 @@ theorem runKeepsE_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
 
 /-- **`[%12 p q]`**. -/
 theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n12 p q) :=
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeeps env snd mine lay R (Nomm.n12 p q) :=
   (runKeepsE_n12 (snd := snd) hp hq).toR
 
 end Formalization.SkaModel.Total

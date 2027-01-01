@@ -1,0 +1,53 @@
+# THE FORMS OF A PRODUCT (table `Forms`): the arms `+form-*`, `+rets-*` under "Products in parts", against the
+# models of proofs/Model/Ska/Rets.lean.  The molds are `form` (`ProdForm`) and `rets` (`Rets`).  `+form-pair`,
+# `+form-atom`, `+form-half` have no bell of their own (the analysis inlines them): their models are opened.
+# `+form-meet`: the induction is on the depth, and the two forms are opened by constructor before the run
+'s6/form-meet/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['ProdForm.toNoun_inj_iff'], imports=['proofs.Link.Compile.Forms'],
+    open='(induction d generalizing a b with | zero => ?_ | succ d ih => ?_) <;> (try (have ih_kk := fun x y => ih (ProdForm.k x) (ProdForm.k y); have ih_kr := fun x g => ih (ProdForm.k x) g; have ih_rk := fun g y => ih g (ProdForm.k y); simp only [ProdForm.toNoun, Tag.formK] at ih_kk ih_kr ih_rk)) <;> rcases a with _ | _ | _ | (_ | _) | _ | _ <;> rcases b with _ | _ | _ | (_ | _) | _ | _ <;> rw [formMeet] <;> (try simp only [formAtom, formHalf, formMade, formPair, reduceCtorEq, ProdForm.k.injEq, ProdForm.c.injEq, ProdForm.n.injEq, Noun.atom.injEq, Noun.cell.injEq, Bool.and_true, Bool.and_false, Bool.or_true, Bool.or_false, Bool.true_or, Bool.false_or, Bool.true_and, Bool.false_and, Bool.false_eq_true, or_self, or_false, or_true, false_or, true_or, ↓reduceIte]) <;> intros'),
+'s6/form-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['formHalf']),
+'s6/form-edit/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['formHalf']),
+# `+form-cap`: by the form, then by the depth (the last case of the model overlaps the others)
+'s6/form-cap/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['formCap'],
+    open='induction f generalizing d <;> rcases d with _ | d <;> intros'),
+'s6/form-rets/$': dict(),
+'s6/rets-form/$': dict(),
+'s6/rets-size/$': dict(model='Rets.size', recursive=True, partial=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+rets-trim`: `(sub n (rets-size h))` does not underflow (`retsTrim_size_le`)
+'s6/rets-trim/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], imports=['proofs.Sound.Rets.FormFacts'],
+    pre=['have h_sub := fun (p : Rets) (n : Nat) (h : 2 ≤ n) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C Pill.sub.battery (C (C (A n) (A (retsTrim p (n - 1)).size)) Pill.layer1)) Pill.sub.battery = some (Tone.zero (A (n - (retsTrim p (n - 1)).size))) from sub_link lib _ _ _ _ (by have := retsTrim_size_le p (n - 1); omega))'],
+    alts=['(link_rw (h_sub) (first | assumption | omega))']),
+# `+form-know`: the model by constructor (`formKnowL`), the flag settled first
+'s6/form-know/$': dict(partial=True, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'], extra=['flag'], imports=['proofs.Link.Compile.Forms'],
+    open='rw [formKnow_eqL]; cases cel <;> fun_induction formKnowL axe f _ <;> intros <;> (try simp only [flag, ↓reduceIte, Bool.false_eq_true, Bool.true_or, Bool.false_or, bne_iff_ne, ne_eq] at *)'),
+# `+form-know` is called at a flag that the caller writes as a constant (`&` here, `|` in `+form-of`)
+'s6/form-test/$': dict(recursive=False, hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)'],
+    pre=['have h_know1 := fun (c : Noun) (hc : fits store form_know_context c) (h1 : slot? 131071 c = some Pill.layer1) (axe : Nat) (f r : ProdForm) (h : formKnow axe f true = some r) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C {row:s6/form-know/$} (C (C (A axe) (C f.toNoun (A 0))) c)) {row:s6/form-know/$} = some (Tone.zero r.toNoun) from «s6/form-know».link lib hc axe f true h1 r h gul tr)'],
+    alts=['(link_rw (h_know1) (first | assumption | prove_fits! | prove_fits_door! | (simp [nock_exec, *]; done)))'], extra=['unitNoun_link_none', 'unitNoun_link_some']),
+# THE WALK of `+form-of`: the trap over `nomm` and `sub` of the gate's sample; `scc`, `loc`, `ext` stay
+'s6/form-of/$/^0/$': dict(model='formGo', partial=True, call='formGo (Total.tapKeys scc) (Ana.Treap.get loc) (Ana.Treap.get ext) nomm sub',
+    imports=['proofs.Link.Compile.Forms'],
+    trap=dict(of='s6/form-of/$', name='walk', res='[form form]',
+              vars=[('nomm', 'nomm'), ('sub', 'form'), ('scc', '(set bell)'), ('loc', '(map bell form)'), ('ext', '(map bell rets)')],
+              subj='C {fol} (C {row:s6/form-of/$} (C (C {nomm} (C {sub} (C {scc} (C {loc} {ext})))) {ctx}))'),
+    pre=['have h_know0 := fun (c : Noun) (hc : fits store form_know_context c) (h1 : slot? 131071 c = some Pill.layer1) (axe : Nat) (f r : ProdForm) (h : formKnow axe f false = some r) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C {row:s6/form-know/$} (C (C (A axe) (C f.toNoun (A 1))) c)) {row:s6/form-know/$} = some (Tone.zero r.toNoun) from «s6/form-know».link lib hc axe f false h1 r h gul tr)'],
+    # the pairs that the callees and the walk itself returned are opened, and the call information of a `%2` by its three
+    # shapes, before a test on them is split
+    alts=['(cases ‹ProdForm × ProdForm›)', '(cases ‹Option (Bell × Option Noun × Sock)›)', '(cases ‹Bell × Option Noun × Sock›)',
+          '(cases ‹Option Noun × Sock›)', '(cases ‹Option Noun›)',
+          '(link_rw (h_know0) (first | assumption | prove_fits! | prove_fits_door! | (simp [nock_exec, *]; done)))'],
+    extra=['formCall', 'mem_tapKeys_has', 'gutTop_form', 'gutNil_rets', 'gutByB_link', 'hasInS_link', 'formDepth', 'unitNoun_link_none', 'unitNoun_link_some'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# the gate at `sub = %one`: its one caller (`+rets-scc`) passes that constant and the bell knows it
+'s6/form-of/$': dict(model='formOf', partial=True, recursive=False,
+    binders='(nomm : Nomm) (scc : FinMap Bell Unit) (loc : FinMap Bell ProdForm) (ext : FinMap Bell Rets)',
+    sample='(C nomm.toNoun (C ProdForm.one.toNoun (C (FinMap.setNoun scc) (C (FinMap.toNoun ProdForm.toNoun loc) (FinMap.toNoun Rets.toNoun ext)))))',
+    call='formOf nomm ProdForm.one (Total.tapKeys scc) (Ana.Treap.get loc) (Ana.Treap.get ext)',
+    imports=['proofs.Link.Compile.Forms'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),
+# `+nomm-callees`: the set with its accumulator (`calleesInto`)
+'s6/nomm-callees/$/^0/$': dict(model='calleesInto', call='calleesInto nomm out', partial=False, imports=['proofs.Link.Compile.Forms'],
+    extra=['unitNoun_link_none', 'unitNoun_link_some', 'putInS_link'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)']),
+'s6/nomm-callees/$': dict(model='nommCalleesS', call='nommCalleesS nomm', recursive=False, partial=False, imports=['proofs.Link.Compile.Forms'],
+    alts=['(exact «s6/nomm-callees/$/^0».link lib nomm Ana.Treap.empty hl2 _ _ (by prove_fits!) rfl setEmpty_noun _ _)'],
+    hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)']),

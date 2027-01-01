@@ -15,7 +15,7 @@ the definition) and the shape lemmas (every value is a cell).
   it).  `back.cole` is not a field: it is written as the inverse jug of `call.cole` (`Jug.backNoun`).
 * **`ska-state`** (Hoon 773): the model's `SkaState FinMap Total.Regs` with the model's `SkaState.toNoun`, the
   registrations by `Total.Regs.toNoun` (`[root core batt arms new]`).
-* **`comp-cache`** (Hoon 3131): the model's `PokeM.Cache FinMap TM (CRX FinMap)` with `Frame.cacheNoun`.
+* **`comp-cache`** (Hoon 3342): the model's `PokeM.Cache FinMap TM (CRX FinMap)` with `Frame.cacheNoun`.
 
 NOT DONE: no generated arm was tried on these entries.  Every field of the three is a bell-keyed or identity-keyed map
 or set (`FinMap`).
@@ -37,7 +37,7 @@ structure LongSka where
   jets : JX FinMap Total.Regs
   pend : Noun
 
-/-- The encoder of `long-ska`: `[jets memo code calls vars seek]`. -/
+/-- The encoder of `long-ska`: `[jets memo code calls vars held seek]`. -/
 noncomputable def LongSka.toNoun (x : LongSka) : Noun := Frame.longNoun x.long x.jets x.pend
 
 /-- THE ENCODER BY CONSTRUCTOR. -/
@@ -47,7 +47,8 @@ theorem LongSka.toNoun_mk (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : 
           (C (FinMap.toNoun Ring.toNoun j.cole) (Jug.backNoun j.cole)))))))
         (C (memoNoun L.memo) (C (Frame.codeNoun L.code)
           (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
-            (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code))))) := rfl
+            (C (FinMap.toNoun FinMap.setNoun L.vars)
+              (C (FinMap.toNoun Frame.heldNoun j.held) (FinMap.toNoun (fun e => e.seek.toNoun) L.code)))))) := rfl
 
 theorem LongSka.toNoun_wut (x : LongSka) : wut x.toNoun = A 0 := rfl
 
@@ -64,12 +65,13 @@ noncomputable def skaStateNoun (st : SkaState FinMap Total.Regs) : Noun := SkaSt
 
 /-! ## `comp-cache` -/
 
-/-- THE ENCODER BY CONSTRUCTOR: `[nary mono sccs inl sure]`. -/
+/-- THE ENCODER BY CONSTRUCTOR: `[nary mono sccs rets inl sure]`. -/
 theorem cacheNoun_mk (mono nary : FinMap Bell (Straight TM)) (sccs : FinMap Bell (FinMap Bell Unit))
-    (sure : FinMap Bell NeedOrd) (inl : FinMap Bell Nomm) :
-    Frame.cacheNoun ⟨mono, nary, sccs, ⟨sure, inl⟩⟩ =
+    (sure : FinMap Bell NeedOrd) (inl : FinMap Bell Nomm) (rets : FinMap Bell Rets) :
+    Frame.cacheNoun ⟨mono, nary, sccs, ⟨sure, inl, rets⟩⟩ =
       C (FinMap.toNoun Straight.toNoun nary) (C (FinMap.toNoun Straight.toNoun mono)
-        (C (FinMap.toNoun FinMap.setNoun sccs) (C (FinMap.toNoun Nomm.toNoun inl) (FinMap.toNoun NeedOrd.toNoun sure)))) :=
+        (C (FinMap.toNoun FinMap.setNoun sccs) (C (FinMap.toNoun Rets.toNoun rets)
+          (C (FinMap.toNoun Nomm.toNoun inl) (FinMap.toNoun NeedOrd.toNoun sure))))) :=
   rfl
 
 theorem cacheNoun_wut (c : PokeM.Cache FinMap TM (CRX FinMap)) : wut (Frame.cacheNoun c) = A 0 := rfl

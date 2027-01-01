@@ -153,6 +153,7 @@ theorem awr_fin {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f : 
   | jsp => simp only [aliasFin, Option.some.injEq] at h; subst h; exact same rfl
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; exact same rfl
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; exact same rfl
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; exact same rfl
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; exact same rfl
   | lti => simp only [aliasFin, Option.some.injEq] at h; subst h; exact same rfl
 

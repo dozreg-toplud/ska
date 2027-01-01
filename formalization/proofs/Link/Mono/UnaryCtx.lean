@@ -9,8 +9,8 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 The model of `+compile-unary` (`Total.demandRun` on the plan by subject `planU`) compiles the plan, then the class of
 `func` (`Drv.compileScc` inside `Drv.compileUnary`), then walks the code nomm (`unaryDone`).  The closing induction of
 the Nock's side (`proofs/Link/Compile/Closing.lean`) needs ONE cache `U` above every cache of the Nock's run, with the
-context `DemInPlanCtx` at every root the run enters: the class of `func` (Hoon 3515) and every bell that the walk asks
-(`asksU`, Hoon 4091).
+context `DemInPlanCtx` at every root the run enters: the class of `func` (Hoon 4076) and every bell that the walk asks
+(`asksU`, Hoon 4676).
 
 * **`unaryCtx`**: from the model's run, the cache `U := r.2.1` behind the class of `func`: `DemInPlanCtx` at `func`, the
   cover at every bell of `asksU` (and of `asksOf`), `CacheLe [] c0 U`, the code nomm of `func`, and the walk

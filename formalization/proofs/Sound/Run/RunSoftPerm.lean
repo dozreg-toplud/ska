@@ -133,7 +133,7 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
   have hA' : L'.Pairwise ApartR := (hp.pairwise_iff (fun {a b} h => ApartR.symm h)).2 hA
   have hRE : ReqEq ((L ++ T) ++ w.frames) ((L' ++ T) ++ w.frames) :=
     ReqEq.append (ReqEq.append (reqEq_of_perm hp hA').symm (ReqEq.refl _)) (ReqEq.refl _)
-  refine RunS_prepK hok (fun _ => []) ?hunp o ho hso w (L ++ T) (L' ++ T) (fun x hx => hx) ?hR ?hE ?hEB
+  refine RunS_prepK hok (fun _ => []) (fun _ => rfl) ?hunp o ho hso w (L ++ T) (L' ++ T) (fun x hx => hx) ?hR ?hE ?hEB
   case hunp =>
     intro x
     cases HoonMap.get (unpM s.g) x with
@@ -184,7 +184,7 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
       have h2 : pend s L' x = Option.none := e1
       exact softX_respKS (G := []) (G' := []) (Stable.true _) w.O gul Option.none he he (fun _ _ => rfl)
         (by rw [eL, h1]; rfl) (by rw [eL', h2]; rfl) hsrc (hok.soft.regs x e he).1
-        (hok.soft.regs x e he).2 (fun z hz => (hok.soft.req x e he z hz).2) (fun R hR => by cases hR)
+        (fun hk => (hok.soft.pros x e he hk).1) (fun z hz => (hok.soft.req x e he z hz).2) (fun R hR => by cases hR)
         (fun y ⟨t, ht, _⟩ => by cases ht)
         (splitCut_perm w.O gul e.sur e.b.less (List.Perm.refl _) (fun c hc => by
           rw [cutAll_nil] at hc; cases hc
@@ -240,7 +240,7 @@ theorem RunS_perm (w : World σ) {s : GenSf TM} (hok : StOK s) {L L' : List Req}
         · exact ⟨t, hpp.subset ht, hyt⟩
       refine softX_respKS (G := G) (G' := G') (Stable.true _) w.O gul (pend s (T ++ w.frames) x) he he
         (fun _ _ => rfl) (by rw [eL, hG]; rfl) (by rw [eL', hG']; rfl) hsrc (hok.soft.regs x e he).1
-        (hok.soft.regs x e he).2 (fun z hz => (hok.soft.req x e he z hz).2)
+        (fun hk => (hok.soft.pros x e he hk).1) (fun z hz => (hok.soft.req x e he z hz).2)
         (fun R hR t ht r hr => (hRq hR r ⟨t, ht, hr⟩).1) ?_ hK (fun _ _ _ _ _ => trivial) ?_ ?_ J hJ
       · intro y hy
         obtain ⟨q, hq, _, hyq⟩ := hGq hG y hy

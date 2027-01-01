@@ -6,13 +6,13 @@ import proofs.Link.Hoon.TreapMap
 /-!
 # The encoder of the state of `+comp`
 
-`+comp` is a door `|_  gen=line-short` (Hoon line 3060):
+`+comp` is a door `|_  gen=line-short` (Hoon line 3267):
 
-    [re-gen bo-gen id-gen mode blocks tags cond cache soft sofp sofs]
+    [re-gen bo-gen id-gen mode blocks tags cond cache soft sofp sofs mine]
 
 The model's `Gen` (`proofs/Model/Ska/CompModel.lean`) keeps the first seven fields (`mode` as the flag `drop`).
-`genNoun g fr` is the Hoon's noun with the rest, `[cache soft sofp sofs]`, carried as ONE noun `fr`, the frame: an
-arm that neither reads nor writes those four is linked for every `fr`.  (The cache is in the frame
+`genNoun g fr` is the Hoon's noun with the rest, `[cache soft sofp sofs mine]`, carried as ONE noun `fr`, the frame:
+an arm that neither reads nor writes those five is linked for every `fr`.  (The cache is in the frame
 because the model takes `CallEnv.need` pure, while the Hoon threads the cache through `gen`.)
 
 A second fact keeps `genNoun` and `Blob.toNoun` FOLDED: `slot?` reads through them (the simproc `slotLit` unfolds
@@ -33,7 +33,7 @@ def condNoun (p : Nat × List Nat) : Noun := C (A p.1) (listNoun A p.2)
 
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- **The noun of `gen`**, with the frame `fr = [cache soft sofp sofs]`. -/
+/-- **The noun of `gen`**, with the frame `fr = [cache soft sofp sofs mine]`. -/
 def genNoun (g : Gen Map) (fr : Noun) : Noun :=
   C (A g.re) (C (A g.bo) (C (A g.id) (C (modeNoun g.drop)
     (C (HoonMap.toNoun Blob.toNoun g.blocks) (C (HoonMap.toNoun (listNoun A) g.tags)
@@ -50,7 +50,7 @@ theorem genNoun_fold (re bo id : Nat) (d : Bool) (bl : Map Blob) (tg : Map (List
 theorem blob_fold (p : List Nat) (l : List Pole) (f : Termin) :
     C (listNoun A p) (C (listNoun Pole.toNoun l) f.toNoun) = Blob.toNoun ⟨p, l, f⟩ := rfl
 
-/-- `+$  need` (Hoon line 2928). -/
+/-- `+$  need` (Hoon line 3116). -/
 def needNoun : Need → Noun
   | Need.pair p q => C (needNoun p) (needNoun q)
   | Need.both r h t => C (A Tag.both) (C (A r) (C (needNoun h) (needNoun t)))

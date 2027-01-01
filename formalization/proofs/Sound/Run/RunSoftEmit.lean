@@ -9,7 +9,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 At `mono` `|` the laws of `RunClose.lean` speak of the OPEN code, where the soft calls are still open (`RunS`).  The
 code that a function body really gets is closed by `+soft-done`, which calls `+soft-emit`.
 `Run` is that code: it records the requests at soft labels as `+kern` would (`softRecord`), closes the state
-(`softDone softEmit`) and runs the blocks.  The law says that the two are the same, up to the content of mean frames.
+(`softDone (softEmit mine)`) and runs the blocks.  The law says that the two are the same, up to the content of mean frames.
 
 * `OracleTrace`: the oracle does not see the content of mean frames.  `OracleAt` gives it (`OracleAt.trace`).  The
   law needs it, because a deferred `%mean` (kind 2) pushes the subject of a failed try as its trap, and the two runs
@@ -30,6 +30,8 @@ open Lazy
 variable {σ : Type}
 variable {ans : CallAns}
 variable {gul : Noun}
+
+variable {mine : Formalization.SkaModel.Rets}
 
 section blurGen
 

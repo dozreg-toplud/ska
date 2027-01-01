@@ -191,6 +191,7 @@ theorem ast_start {g : AGen Map} {o q : Nat} {pre : List Nat} {info iq : AInfo}
       | jsf => cases h; exact hj
       | don => cases h; exact hj
       | bom => cases h; exact hj
+      | dox => cases h; exact hj
     · simp only [ne_eq, ht, not_false_eq_true, ite_true, Option.some.injEq] at h
       subst h; exact hj
 

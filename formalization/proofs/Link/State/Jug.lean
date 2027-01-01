@@ -9,7 +9,7 @@ registrations that old bells wait for) and `back.cole` (`(jug ring bell)`: the i
 bridge (`FrBridge`) writes them; this file has the functions it writes them with.
 
 **On any treap** (`[Treap M]`; the links import these): `getJu` (`+get:ju`), `uniIn` (`+uni:in`), `putJu` (`+put:ju`),
-`gasJu` (`+gas:ju`), `uniJu` (`+uni-ju`, Hoon 1124), `difJu` (`+dif-ju`, Hoon 1133), `invJu`.  A treap is determined
+`gasJu` (`+gas:ju`), `uniJu` (`+uni-ju`, Hoon 1127), `difJu` (`+dif-ju`, Hoon 1136), `invJu`.  A treap is determined
 by its contents (`Treap.ext`), so the order of the folds is that of the Hoon only for the reader.
 
 **On nouns** (at `Compiler.FinMap`, whose nouns are the Hoon's treaps): `jugOf` reads a jug off a noun (total: on
@@ -27,7 +27,7 @@ jug (`Total.JugOK`: a map whose values are sets).
   - `%fast` without reset: `((uni-ju pend) ((dif-ju core.reg) old))` (10155): the registrations that the poke
     added to `core`;
   - `%full`: `((uni-ju pend) new-cores)` (1993), `new-cores` the `+gas:ju` of the pairs `[pax tem]` of `new.regs`
-    (1985), which the Hoon hands to its caller in the product (`%ir`, flopped) and does not store;
+    (2166), which the Hoon hands to its caller in the product (`%ir`, flopped) and does not store;
   - `%dire`: no write of `long-ska`;
   - `%jets` (not issued): `~` (`+ska-cole-settle`, 1444).
   And to `back.cole`: `%fast` with reset rebuilds it with `call` (1452, then `+ska-cole-update` on the bells of
@@ -59,11 +59,11 @@ def putJu (a : M κ (M ν Unit)) (k : κ) (v : ν) : M κ (M ν Unit) := Treap.p
 /-- `+gas:ju`. -/
 def gasJu (a : M κ (M ν Unit)) (l : List (κ × ν)) : M κ (M ν Unit) := l.foldl (fun a p => putJu a p.1 p.2) a
 
-/-- **`+uni-ju`** (Hoon 1124): `a` with every set of `b` united into the set under its key. -/
+/-- **`+uni-ju`** (Hoon 1127): `a` with every set of `b` united into the set under its key. -/
 def uniJu (a b : M κ (M ν Unit)) : M κ (M ν Unit) :=
   (Treap.rap b).foldl (fun a p => Treap.put a p.1 (uniIn (getJu a p.1) p.2)) a
 
-/-- **`+dif-ju`** (Hoon 1133): `a` without the members of `b`: a key of `a` that `b` does not have keeps its set
+/-- **`+dif-ju`** (Hoon 1136): `a` without the members of `b`: a key of `a` that `b` does not have keeps its set
 (`(~(dif by a) b)`); one that `b` has keeps the members that are not under it in `b`, and goes when none is
 left. -/
 def difJu (a b : M κ (M ν Unit)) : M κ (M ν Unit) :=

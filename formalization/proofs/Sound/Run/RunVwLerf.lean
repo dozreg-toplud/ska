@@ -213,8 +213,8 @@ theorem lerf_walk_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {l
 goal (its entries, its target, the registers of its sure need) to no entry, the hop block and the registers of the
 need handed back.  The row of `lerf_walk_vw` and the moves of `+copy-need` in front of the hop block
 (`VwG.copyNeedFront`). -/
-theorem lerf_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : Option (NextL LS)}
-    {g' : Gen TM} (h : lerf ⟨laz, th⟩ q r s.g = some (res, g')) (hns : NoSoftEnt s laz) (hok : StOK s)
+theorem lerf_vw {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {res : Option (NextL LS)}
+    {g' : Gen TM} (h : lerf ⟨laz, th⟩ q r lay s.g = some (res, g')) (hns : NoSoftEnt s laz) (hok : StOK s)
     (hG : GoalN s laz th) (hkeys : KeysOK laz) (hlax : laxOK laz = true) :
     ∃ ned, res = some ⟨⟨⟨ned, laz.sure.lok⟩, []⟩, jmp0 s.g.bo⟩ ∧
       VwG s ⟨g', s.soft, s.sofp⟩ laz.ents th.there (flattenNeed laz.sure.ned) [] s.g.bo (flattenNeed ned) := by

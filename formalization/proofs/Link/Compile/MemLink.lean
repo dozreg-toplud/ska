@@ -10,10 +10,10 @@ the first two are proved at the pill's core `compileSccContext` (`CompileScc.lea
 
 * the five arms on the core of `+compile-scc-in`'s gate: `comp` (1398, a gate with no hint), `+inlined` (1526),
   `+bake-need` (48826), `+need-to-ordered` (44780) (three gates under a `%fast` hint), `+sure-of` (11194, no hint);
-* `comp` (Hoon 3969 to 3977) is run by hand: its gate's formula is `8 [1 bunt-of-gen] [1 battery] 0 1`, so its
+* `comp` (Hoon 4551 to 4559) is run by hand: its gate's formula is `8 [1 bunt-of-gen] [1 battery] 0 1`, so its
   product on any sample `sam` is the door `[memBat memGenB compGate sam compileSccContext]`, with `memBat` the battery
   `armtab.«s6/comp/$».bat`;
-* the arms of the door: `+run` (12287), `+collapse-shape` (6134), `+coerce-lazy` (24060), `+add-ops` (191230),
+* the arms of the door: `+run` (12287), `+collapse-shape` (6134), `+coerce-lazy` (24062), `+add-ops` (382459),
   `+to-straight` (764894) are gates under a `%fast` hint; `+soft-done` (5628) is not a gate, `member` runs its
   formula on the door.
 
@@ -75,11 +75,11 @@ theorem plainArm_nock {a : Noun} (h : PlainArm a) (d : Noun) :
 
 /-! ## The five arms on the core of `+compile-scc-in`'s gate -/
 
-theorem compileSccContext_comp : slot? 1398 compileSccContext = some armtab.«s6/comp».arm := by kernel_rfl
+theorem compileSccContext_comp : slot? 22494 compileSccContext = some armtab.«s6/comp».arm := by kernel_rfl
 theorem compileSccContext_inl : slot? 1526 compileSccContext = some armtab.«s6/inlined».arm := by kernel_rfl
-theorem compileSccContext_bak : slot? 48826 compileSccContext = some armtab.«s6/bake-need».arm := by kernel_rfl
-theorem compileSccContext_nto : slot? 44780 compileSccContext = some armtab.«s6/need-to-ordered».arm := by kernel_rfl
-theorem compileSccContext_sur : slot? 11194 compileSccContext = some armtab.«s6/sure-of».arm := by kernel_rfl
+theorem compileSccContext_bak : slot? 195322 compileSccContext = some armtab.«s6/bake-need».arm := by kernel_rfl
+theorem compileSccContext_nto : slot? 22484 compileSccContext = some armtab.«s6/need-to-ordered».arm := by kernel_rfl
+theorem compileSccContext_sur : slot? 179962 compileSccContext = some armtab.«s6/sure-of».arm := by kernel_rfl
 
 theorem compArm_plain : PlainArm armtab.«s6/comp».arm := by unfold PlainArm plainBunt plainBody; kernel_rfl
 theorem inlArm_fast : FastArm armtab.«s6/inlined».arm := by unfold FastArm fastBunt fastBody; kernel_rfl
@@ -91,7 +91,7 @@ theorem surArm_plain : PlainArm armtab.«s6/sure-of».arm := by unfold PlainArm 
 
 noncomputable section DoorParts
 
-/-- The formula of the gate `comp` (Hoon 3969 to 3977): it pushes the bunt of `gen` and the battery of the door. -/
+/-- The formula of the gate `comp` (Hoon 4551 to 4559): it pushes the bunt of `gen` and the battery of the door. -/
 def compGate : Noun := plainBody armtab.«s6/comp».arm
 /-- The battery of the door `comp` makes. -/
 def memBat : Noun := armtab.«s6/comp/$».bat
@@ -124,19 +124,19 @@ theorem door_run_at (x : Noun) : slot? 12287 (C memBat x) = some (doorArm 8191) 
   (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 8191 (by unfold memBat; kernel_rfl))
 theorem door_col_at (x : Noun) : slot? 6134 (C memBat x) = some (doorArm 4086) :=
   (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 4086 (by unfold memBat; kernel_rfl))
-theorem door_cl_at (x : Noun) : slot? 24060 (C memBat x) = some (doorArm 15868) :=
-  (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 15868 (by unfold memBat; kernel_rfl))
+theorem door_cl_at (x : Noun) : slot? 24062 (C memBat x) = some (doorArm 15870) :=
+  (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 15870 (by unfold memBat; kernel_rfl))
 theorem door_sd_at (x : Noun) : slot? 5628 (C memBat x) = some (doorArm 3580) :=
   (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 3580 (by unfold memBat; kernel_rfl))
-theorem door_ao_at (x : Noun) : slot? 191230 (C memBat x) = some (doorArm 125694) :=
-  (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 125694 (by unfold memBat; kernel_rfl))
+theorem door_ao_at (x : Noun) : slot? 382459 (C memBat x) = some (doorArm 251387) :=
+  (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 251387 (by unfold memBat; kernel_rfl))
 theorem door_ts_at (x : Noun) : slot? 764894 (C memBat x) = some (doorArm 502750) :=
   (slot_part (slot2_cons memBat x) (by rfl) (by rfl) (by rfl)).symm.trans (doorArm_get 502750 (by unfold memBat; kernel_rfl))
 
 theorem door_run_fast : FastArm (doorArm 8191) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
 theorem door_col_fast : FastArm (doorArm 4086) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
-theorem door_cl_fast : FastArm (doorArm 15868) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
-theorem door_ao_fast : FastArm (doorArm 125694) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
+theorem door_cl_fast : FastArm (doorArm 15870) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
+theorem door_ao_fast : FastArm (doorArm 251387) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
 theorem door_ts_fast : FastArm (doorArm 502750) := by unfold FastArm fastBunt fastBody doorArm memBat; kernel_rfl
 
 noncomputable section MemCalls
@@ -154,11 +154,11 @@ def runFol : Noun := fastBody (doorArm 8191)
 /-- The formula of the gate of `+collapse-shape:comp`. -/
 def colFol : Noun := fastBody (doorArm 4086)
 /-- The formula of the gate of `+coerce-lazy:comp`. -/
-def clFol : Noun := fastBody (doorArm 15868)
+def clFol : Noun := fastBody (doorArm 15870)
 /-- The formula of the arm `+soft-done:comp`. -/
 def sdFol : Noun := doorArm 3580
 /-- The formula of the gate of `+add-ops:comp`. -/
-def aoFol : Noun := fastBody (doorArm 125694)
+def aoFol : Noun := fastBody (doorArm 251387)
 /-- The formula of the gate of `+to-straight:comp`. -/
 def tsFol : Noun := fastBody (doorArm 502750)
 
@@ -177,11 +177,17 @@ that `member` hands it: `hi` `+inlined`, `hr` `+run`, `hk` `+collapse-shape`, `h
 theorem memDone_compileSccContext (b : Bell) (cape : Cape) (dat : Noun) (hless : b.less = Sock.mk cape dat) (keep : Bool)
     (mN : FinMap Bell (Straight TM)) (hprev : Treap.get mN b = none) (cN : Noun) (c2 : CacheX) (sur : NeedOrd)
     (str : Straight TM) (dn kd F scN lsN jhN crest0 : Noun) (imm : List (Nat × Noun))
-    {nmN c1N nexN gen1N nedFN snedN slokN lazR oN g1 g2 g3 g4 g5 g6 g7 gR bnedN sordN nnewN gen3N gen4N gen5N : Noun}
+    {nmN c1N nexN gen1N nedFN snedN slokN lazR oN g1 g2 g3 g4 g5 g6 g7 gR bnedN sordN nnewN gen3N gen4N gen5N heldN helN freN retsN mineN : Noun}
+    (hls : slot? 15 lsN = some heldN)
+    (hhg : nock (C by.gut.battery (C (C (C (C cape.toNoun dat) b.fol) (C (A 1) (A 1))) (C by.battery (C heldN layer2))))
+      by.gut.battery = some (C helN freN))
+    (hrs : slot? 30 c1N = some retsN)
+    (hmn : nock (C by.got.battery (C (C (C cape.toNoun dat) b.fol) (C by.battery (C retsN layer2)))) by.got.battery =
+      some mineN)
     (hi : nock (C inlFol (C (C (C (C cape.toNoun dat) b.fol) (C lsN (C jhN cN))) compileSccContext)) inlFol = some (C nmN c1N))
     (hr : nock (C runFol (C (C (A 1) (C nmN (C (C (A 1701736292) (A 0)) (A 0))))
-      (memDoorK (memGen0 c1N) scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) runFol = some (C nexN gen1N))
-    (hk : nock (C colFol (C (C nexN cape.toNoun)
+      (memDoorK (memGen0 c1N mineN) scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) runFol = some (C nexN gen1N))
+    (hk : nock (C colFol (C (C nexN (C (C cape.toNoun helN) freN))
       (memDoorK gen1N scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol)))) colFol =
       some (C (C nedFN (C (C (C snedN slokN) lazR) oN))
         (C g1 (C g2 (C g3 (C g4 (C g5 (C g6 (C g7 (C (Frame.cacheNoun c2) gR))))))))))
@@ -203,7 +209,7 @@ theorem memDone_compileSccContext (b : Bell) (cape : Cape) (dat : Noun) (hless :
         (Frame.cacheNoun (sureSet c2 b (keptSur true keep (Treap.get c2.rest.sure b) sur)))) :=
   memDone_run compileSccContext_layer2 b cape dat hless keep mN hprev cN c2 sur str dn kd F scN lsN jhN crest0 imm
     (pay := memPay scN lsN jhN (mapN mN) (C (C cape.toNoun dat) b.fol))
-    compileSccContext_comp (plainArm_nock compArm_plain compileSccContext) (compGate_run _ compileSccContext)
+    hls hhg hrs hmn compileSccContext_comp (plainArm_nock compArm_plain compileSccContext) (compGate_run _ compileSccContext)
     compileSccContext_inl (fastArm_nock inlArm_fast compileSccContext) hi
     door_run_at (fun _ => fastArm_nock door_run_fast _) hr
     door_col_at (fun _ => fastArm_nock door_col_fast _) hk

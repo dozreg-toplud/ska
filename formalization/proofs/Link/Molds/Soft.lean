@@ -10,12 +10,15 @@ import proofs.Model.Ska.SccLoopSoftTry
 # The molds of the soft calls: `soft-part`, `soft-call`, the state with its two tables, `(map @uvre @)`
 
     +$  soft-part  [o=@uwoo at=@ pre=@]
-    +$  soft-call  [kin=?(%call %tail %mean) b=bell rin=(unit ring) ned=need sur=need-ordered plain head last pro out
+    +$  soft-call  [kin=?(%call %tail %mean) b=bell rin=(unit ring) ned=need sur=need-ordered plain head last
+                    pros=(list @uvre) ret=rets out
                     aux=$@(~ [epil=@uwoo body=*]) key=(unit *) req=(list [src=@uvre ned=need at=@ pre=@])]
 
-The state `gen` of the door is `genNoun g fr` with the frame `fr = [cache soft sofp sofs]` (`proofs/Link/Support/MoldsGen.lean`).
-The arms that write `soft.gen` or `sofp.gen` have their models on `GenSf` (`CMS`): `genSfNoun s cache sofs` is the
-state with the two tables of the model at their places in the frame, the cache and `sofs` any nouns.
+The state `gen` of the door is `genNoun g fr` with the frame `fr = [cache soft sofp sofs mine]`
+(`proofs/Link/Support/MoldsGen.lean`).  The arms that write `soft.gen` or `sofp.gen` have their models on `GenSf`
+(`CMS`): `genSfNoun s cache sofs` is the state with the two tables of the model at their places in the frame, the
+cache and `sofs` any nouns.  The noun `sofs` of these statements is the END of the frame, the pair `[sofs mine]`
+of the Hoon: an arm that reads `mine.gen` is stated at `C sofs mine.toNoun` (`softFrame_mine`).
 
 The model keeps the map of `+soft-axes` as an association list whose first match is the last `+put:by`: `alMap` is
 the map those puts make, `get_alMap` its reads.
@@ -48,20 +51,27 @@ def reqNoun (q : Nat × Need × Nat × Nat) : Noun := C (A q.1) (C (needNoun q.2
 
 def softCallNoun (c : SoftCall) : Noun :=
   C (kinNoun c.kin) (C c.b.toNoun (C (unitNoun Ring.toNoun c.rin) (C (needNoun c.ned) (C c.sur.toNoun
-    (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out)
-      (C (unitNoun id c.aux) (C (unitNoun id c.key) (listNoun reqNoun c.req))))))))))))
+    (C (A c.plain) (C (A c.head) (C (A c.last) (C (listNoun A c.pros) (C c.ret.toNoun (C (A c.out)
+      (C (unitNoun id c.aux) (C (unitNoun id c.key) (listNoun reqNoun c.req)))))))))))))
 
 /-- The entry that `+soft-new` writes, read as the encoder's (its `req` is `~`). -/
 theorem softCall_fold (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (p h l pro out : Nat) (aux : Option Noun) (key : Option Noun) :
+    (p h l : Nat) (pros : List Nat) (ret : Rets) (out : Nat) (aux : Option Noun) (key : Option Noun) :
     C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
-      (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
-        (C (unitNoun id aux) (C (unitNoun id key) (A 0))))))))))))
-      = softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, []⟩ := rfl
+      (C (A p) (C (A h) (C (A l) (C (listNoun A pros) (C ret.toNoun (C (A out)
+        (C (unitNoun id aux) (C (unitNoun id key) (A 0)))))))))))))
+      = softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pros, ret, out, aux, key, []⟩ := rfl
 
-/-- The frame `[cache soft sofp sofs]` with the two soft tables of the model. -/
+/-- The frame `[cache soft sofp sofs mine]` with the two soft tables of the model; `sofs` is the end of the frame,
+the Hoon's `[sofs mine]`. -/
 def softFrame (soft : TMk SoftCall) (sofp : TMk SoftPart) (cache sofs : Noun) : Noun :=
   C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) sofs))
+
+/-- The frame of a function that returns its product in the shape `mine`. -/
+theorem softFrame_mine (soft : TMk SoftCall) (sofp : TMk SoftPart) (cache sofs : Noun) (mine : Rets) :
+    softFrame soft sofp cache (C sofs mine.toNoun)
+      = C cache (C (HoonMap.toNoun softCallNoun soft) (C (HoonMap.toNoun softPartNoun sofp) (C sofs mine.toNoun))) :=
+  rfl
 
 /-- **`gen` of an arm that reads or writes the soft tables.** -/
 def genSfNoun (s : GenSf (Compiler.TreapMap Hoon.mugF)) (cache sofs : Noun) : Noun :=

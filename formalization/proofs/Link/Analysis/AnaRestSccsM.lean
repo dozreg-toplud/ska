@@ -6,7 +6,7 @@ import proofs.Total.ScanLoopRet
 /-!
 # Pushes 8 and 9 of `spRest` against the model: `LoopLinkAt` is a theorem
 
-`AnaRestSccs.lean` gives push 8 at the noun level: the pill's `+tarjan` on the jug of `new-code` returns the set
+`AnaRestSccs.lean` gives push 9 at the noun level: the pill's `+tarjan` on the jug of `new-code` returns the set
 nouns of `tarjanM` of the jug's graph, a graph on NOUNS (`tjGraph (ncJugN nc)`).  The model of the scan
 (`Total.newSccs`, `ScanLoop.lean`) runs `tarjanM` on a graph of BELLS (`newGraph nc`).  This file ties the two:
 
@@ -15,9 +15,9 @@ nouns of `tarjanM` of the jug's graph, a graph on NOUNS (`tjGraph (ncJugN nc)`).
 * `onceK_id`, `newJug_eq`, **`tjGraph_new`**: the graph of the pill's jug is the model's graph with every bell
   replaced by its noun;
 * `tjFin_sets`: the list noun `+tarjan` returns holds the set nouns of the model's components;
-* **`sccsLinkAt`**: push 8 returns the noun of the model's `newSccs`;
+* **`sccsLinkAt`**: push 9 returns the noun of the model's `newSccs`;
 * `cover_sccs`: the model's list covers `new-code` once (`TjSpec`, `newSccs_ret`);
-* **`loopLinkAt`**: `LoopLinkAt` (`AnaRest.lean`: pushes 8 and 9) at the flags the model's `sccLoop` leaves, from
+* **`loopLinkAt`**: `LoopLinkAt` (`AnaRest.lean`: pushes 9 and 10) at the flags the model's `sccLoop` leaves, from
   the flags of the entries of the old table.
 -/
 
@@ -375,7 +375,7 @@ theorem tjGraph_new (nc : FinMap Bell (VarEntry FinMap)) :
   rw [List.map_map]
   rfl
 
-/-! ## Push 8 against the model -/
+/-! ## Push 9 against the model -/
 
 theorem listN_map' (Ls : List (FinMap Bell Unit)) : listN (Ls.map FinMap.setNoun) = listNoun FinMap.setNoun Ls := by
   induction Ls with
@@ -417,11 +417,11 @@ variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
   (gr : Callgraph FinMap × Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
 
-/-- **Push 8 linked**: `srSccs` returns the noun of the model's `sccs`. -/
-theorem sccsLinkAt (nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (sccs : List (FinMap Bell Unit))
+/-- **Push 9 linked**: `srSccs` returns the noun of the model's `sccs`. -/
+theorem sccsLinkAt (nc baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) (sccs : List (FinMap Bell Unit))
     (h : newSccs nc = some sccs) :
-    nock (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
-      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))) srSccs =
+    nock (C (nc.toNoun varEntryNoun) (C hlN (C (baked.toNoun varEntryNoun)
+      (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)))) srSccs =
       some (listNoun FinMap.setNoun sccs) := by
   unfold newSccs at h
   cases ht : (Treap.tap nc).isEmpty with
@@ -437,7 +437,7 @@ theorem sccsLinkAt (nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (sccs 
         have hm := (Treap.mem_tap nc b e).mpr hg
         rw [List.isEmpty_iff.mp ht] at hm
         cases hm
-    exact srSccs_empty root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r nc baked vr hn
+    exact srSccs_empty root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r nc baked hlN vr hn
   | false =>
     rw [ht] at h
     have h' : (tarjanM (newGraph nc)).map (fun L => L.reverse.map fun S => (Treap.silt S : FinMap Bell Unit)) =
@@ -450,7 +450,7 @@ theorem sccsLinkAt (nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (sccs 
     have hN : tarjanM (tjGraph (ncJugN nc)) = some (L.map (List.map (TKey.enc : Bell → Noun))) := by
       rw [tjGraph_new, tarjanM_map (fun a b e => TKey.enc_inj a b e), hL]
       rfl
-    obtain ⟨Ss, hF, hn⟩ := srSccs_tarjan root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r nc baked vr h0 hN
+    obtain ⟨Ss, hF, hn⟩ := srSccs_tarjan root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r nc baked hlN vr h0 hN
     have e : (L.map fun l => FinMap.setNoun (Treap.silt l : FinMap Bell Unit)).reverse =
         (L.reverse.map fun S => (Treap.silt S : FinMap Bell Unit)).map FinMap.setNoun := by
       rw [List.map_map, List.map_reverse]
@@ -519,18 +519,18 @@ theorem cover_sccs (nc : FinMap Bell (VarEntry FinMap)) (sccs : List (FinMap Bel
         obtain ⟨S, hS, hbS⟩ := List.mem_flatten.mp hb
         exact List.mem_flatten.mpr ⟨_, List.mem_map.mpr ⟨S, List.mem_reverse.mpr hS, rfl⟩, (hk S b).mpr hbS⟩
 
-/-- **`LoopLinkAt` is a theorem** (pushes 8 and 9): from the flags of the entries of the old table, where the
+/-- **`LoopLinkAt` is a theorem** (pushes 9 and 10): from the flags of the entries of the old table, where the
 model's `+tarjan` on `new-code` gives `sccs` and its SCC loop over them leaves `G`, the pill writes the code table of
 `addCode code (newCode code baked)` with the flags `G`. -/
-theorem loopLinkAt (code baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (G : FlagTab)
+theorem loopLinkAt (code baked : FinMap Bell (VarEntry FinMap)) (hlN vr : Noun) (G : FlagTab)
     (sccs : List (FinMap Bell Unit))
     (hs : newSccs (newCode code baked) = some sccs)
     (hl : sccLoop (realOf (addCode code (newCode code baked))) (flagsOf code) (sccs.map rapKeys) = some G) :
     LoopLinkAt root r1 r2 r3 r4 jRest (codeNoun (tabFlags (flagsOf code)) code) callsN varsN seekN hotN gr r
-      (tabFlags G) code (newCode code baked) baked vr := by
-  refine ⟨listNoun FinMap.setNoun sccs, sccsLinkAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r _ baked vr
+      (tabFlags G) code (newCode code baked) baked hlN vr := by
+  refine ⟨listNoun FinMap.setNoun sccs, sccsLinkAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r _ baked hlN vr
     sccs hs, ?_⟩
-  exact loopRunAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r code baked vr (F := flagsOf code)
+  exact loopRunAt root r1 r2 r3 r4 jRest _ callsN varsN seekN hotN gr r code baked hlN vr (F := flagsOf code)
     (fun c hc => by
       show (Treap.get code c).map _ = none
       rw [show Treap.get code c = none from hc]; rfl)

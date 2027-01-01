@@ -1,4 +1,5 @@
 import proofs.Sound.Run.RunDirect
+import proofs.Sound.Run.RunSpread
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formalization.SkaModel.Frame → Formalization.SkaModel.Frame} {blG : Formalization.SkaModel.Trace → Prop} [Formalization.SkaModel.RunSpec.BlurAt blT blO blG]
@@ -133,7 +134,7 @@ theorem RunS_entry_crash {s : GenSf TM} (w : World σ) (t : Nat) (b : Blob) (rq 
 
 /-! ## 2. The block -/
 
-/-- **The call op of a direct call** (Hoon lines 4113 to 4124): on the registers `v` of the need of the call
+/-- **The call op of a direct call** (Hoon lines 4698 to 4712): on the registers `v` of the need of the call
 (`%cal`, `%caf` with a ring, `%cam` with a memo key that is an atom), or, in the subject version (`md` true), on
 the one register that holds the subject whole (`%csl`, `%csf` with a ring, `%csm` with a memo key).  The run
 does the same with the three ops of a version. -/
@@ -176,12 +177,14 @@ theorem CallOp.noPx {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} 
   exact hd
 
 /-- The step of the block `[~ [op]~ %hop t]` for a call op with arguments, `%cal` or `%caf`, when its requests
-can be honoured and its argument registers hold nouns: the oracle's answer. -/
+can be honoured and its argument registers hold nouns: the oracle's answer.  A callee that a `%cal` or a `%caf`
+calls returns one noun (`hR`). -/
 theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v : List Nat) (d o t : Nat)
     (rqs : List Req) (st st' : σ) (regs m1 : Regs) (trace : Trace) (vs : List Noun) (ton : Tone)
     {md : Bool} (hpl : CallOp pl a v d md)
     (h : fills regs rqs = some m1) (hv : v.mapM (fun r => read r m1) = some vs)
-    (hO : O.call st a md vs trace scry = some (ton, st')) :
+    (hO : O.call st a md vs trace scry = some (ton, st'))
+    (hR : pl.partsOf ≠ none → ∀ p, ton = Tone.zero p → (O.rets st' a).getD Rets.one = Rets.one) :
     blockStep O scry ⟨[], [pl], Termin.hop ⟨[], t⟩⟩ rqs st regs trace ⟨[], o⟩ =
       match ton with
       | Tone.zero p => some (.inr (st', store d p m1, trace, ⟨[], t⟩))
@@ -190,8 +193,14 @@ theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v :
   have h' : rqs.foldlM fillReq regs = some m1 := h
   cases md with
   | false =>
-    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton <;>
-      simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, hv, hO, afterCall, finStep]
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton
+    case inl.zero p | inr.inl.zero p =>
+      have hR' := hR (fun h => by cases h) p rfl
+      simp [blockStep, evalPass, evalPassLoop, h', runOps_cons, runOps_nil, takeParts, takeCall_one,
+        hR', execPole, hv, hO, afterCall, finStep]
+    all_goals
+      simp [blockStep, evalPass, evalPassLoop, h', runOps_cons, runOps_nil, takeParts, execPole, hv, hO,
+        afterCall, finStep]
   | true =>
     obtain ⟨s, rfl, hpl⟩ := hpl
     obtain ⟨x, hx, rfl⟩ : ∃ x, read s m1 = some x ∧ vs = [x] := by
@@ -201,7 +210,8 @@ theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v :
         simp [List.mapM_cons, List.mapM_nil, hx] at hv
         exact ⟨x, rfl, hv.symm⟩
     rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton <;>
-      simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, hx, hO, afterCall, finStep]
+      simp [blockStep, evalPass, evalPassLoop, h', runOps_cons, runOps_nil, takeParts, execPole, hx, hO, afterCall,
+        finStep]
 
 /-- (DEFS) of the block of a call: it defines the register of the product, and nothing else. -/
 theorem callOp_defs {pl : Pole} {bl : Bell} {v : List Nat} {pro : Nat} {md : Bool} (hpl : CallOp pl bl v pro md)
@@ -213,70 +223,6 @@ theorem callOp_defs {pl : Pole} {bl : Bell} {v : List Nat} {pro : Nat} {md : Boo
   | true =>
     obtain ⟨s, rfl, hpl⟩ := hpl
     rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;> exact hx
-
-/-- The state after the block of the call: well formed, and nothing old is changed. -/
-theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
-    (pl : Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)
-    {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat)
-    (houts : HoonMap.get s1.soft out = none)
-    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
-    (hpc : HoonMap.get s1.g.cond pro = none) (houtc : CelLab s1 out) (hpf : DefFresh s1 [pro]) :
-    CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
-  have hcl := hpl.bodyCel s1
-  have hnp := hpl.noPx hpc
-  have ok3 : StOK (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) := by
-    refine StOK_emit hok _ ?_ ?_ ?_
-      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts)
-    · intro t ht
-      simp [finTargets, jmp0] at ht
-      rw [ht]; exact hout
-    · intro x hx
-      cases md with
-      | false =>
-        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;>
-          (rw [hx]; exact hpro)
-      | true =>
-        obtain ⟨s, rfl, hpl⟩ := hpl
-        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;>
-          (rw [hx]; exact hpro)
-    · intro x hx
-      cases md with
-      | false =>
-        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx <;>
-          (rcases hx with h | h
-           · rw [h]; exact hpro
-           · exact hv x h)
-      | true =>
-        obtain ⟨s, rfl, hpl⟩ := hpl
-        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx <;>
-          (rcases hx with h | h <;>
-            first
-            | (rw [h]; exact hpro)
-            | (rw [h]; exact hv s List.mem_cons_self))
-  exact
-    { ok := ok3
-      shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb houtc
-        (hc := hcl) (hp := hnp) (ho := hpl.opsCel)
-        (hon := by
-          show ([pl].filterMap Opt.aliasDst).Nodup
-          cases e : Opt.aliasDst pl <;> simp [List.filterMap, e])
-        (hfr := hpf.sub (fun r hr => by
-          rw [callOp_defs hpl (Termin.hop (jmp0 out)) r (by simpa [Opt.blockDefs, opDsts] using hr)]
-          exact List.mem_singleton_self _))
-      celKeep := CelKeep.emitS _ _
-      parKeep := ParKeep.emitS _ _
-      bo_le := Nat.le_succ _
-      re_le := Nat.le_refl _
-      frame := fun o ho => by
-        rw [get_unpM_emitS]
-        show (if o = s1.g.bo then _ else _) = _
-        rw [ite_eq_right (Nat.ne_of_lt ho)]
-      soft_old := fun _ _ => rfl
-      sofp_old := fun _ _ => rfl
-      cond_old := fun _ _ => rfl
-      cond := fun _ _ h => Or.inl h
-      tags := fun _ _ => rfl
-      owns := Owns.sameF rfl (BFr.emit hok _) }
 
 /-- The block of the call in the open code: no register of it is a proxy. -/
 theorem call_blk {s1 : GenSf TM} (out pro : Nat) (bl : Bell) (pl : Pole) (subNed : Need)
@@ -307,32 +253,265 @@ theorem call_blk {s1 : GenSf TM} (out pro : Nat) (bl : Bell) (pl : Pole) (subNed
     rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;>
       simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, hu3, hus]
 
+/-! ## 3. The ops of a direct call that receive the product in parts -/
+
+/-- **The ops of a direct call** whose callee returns in the parts of `ret`: the call op into the first of the
+registers `regs`, and an `%rtl` for each other one.  Only `%cal` and `%caf` receive parts.  With `ret` the shape `~`
+this is the call op alone (`CallOp.ops`). -/
+def CallOps (K : List Pole) (a : Bell) (v regs : List Nat) (md : Bool) (ret : Rets) : Prop :=
+  ∃ pl r0 rest, K = pl :: rtls rest ∧ regs = r0 :: rest ∧ CallOp pl a v r0 md ∧ regs.length = ret.size ∧
+    (pl.partsOf = none → ret = Rets.one)
+
+theorem CallOp.ops {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (h : CallOp pl a v d md) :
+    CallOps [pl] a v [d] md Rets.one :=
+  ⟨pl, d, [], rfl, rfl, h, rfl, fun _ => rfl⟩
+
+theorem mem_rtlsFrom : ∀ (rest : List Nat) (i : Nat) {p : Pole}, p ∈ rtlsFrom i rest → ∃ j, ∃ r ∈ rest, p = Pole.rtl j r
+  | [], _, p, h => by cases h
+  | r :: rest, i, p, h => by
+    rcases List.mem_cons.1 h with h | h
+    · exact ⟨i, r, List.mem_cons_self, h⟩
+    · obtain ⟨j, x, hx, e⟩ := mem_rtlsFrom rest (i + 1) h
+      exact ⟨j, x, List.mem_cons_of_mem _ hx, e⟩
+
+theorem rtlsFrom_dsts : ∀ (rest : List Nat) (i : Nat), (rtlsFrom i rest).filterMap Opt.aliasDst = rest
+  | [], _ => rfl
+  | r :: rest, i => by
+    show (Pole.rtl i r :: rtlsFrom (i + 1) rest).filterMap Opt.aliasDst = _
+    rw [List.filterMap_cons, rtlsFrom_dsts rest (i + 1)]
+    rfl
+
+/-- No op of a direct call is a `%hed` / `%tal`. -/
+theorem CallOps.noSplit {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool} {ret : Rets}
+    (h : CallOps K a v regs md ret) : ∀ p ∈ K, splitOf p = none := by
+  obtain ⟨pl, r0, rest, rfl, rfl, hpl, _, _⟩ := h
+  intro p hp
+  rcases List.mem_cons.1 hp with rfl | hp
+  · exact hpl.noSplit
+  · obtain ⟨j, r, _, rfl⟩ := mem_rtlsFrom rest 1 hp
+    rfl
+
+theorem CallOps.opsCel {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool} {ret : Rets}
+    (h : CallOps K a v regs md ret) : OpsCel K := OpsCel.of_noSplit h.noSplit
+
+/-- The ops of a direct call define the registers of the product. -/
+theorem CallOps.dsts {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool} {ret : Rets}
+    (h : CallOps K a v regs md ret) : K.filterMap Opt.aliasDst = regs := by
+  obtain ⟨pl, r0, rest, rfl, rfl, hpl, _, _⟩ := h
+  have e : opDsts [pl] = [r0] := hpl.dsts
+  have e' : [pl].filterMap Opt.aliasDst = [r0] := e
+  show ([pl] ++ rtls rest).filterMap Opt.aliasDst = _
+  rw [List.filterMap_append, e', show (rtls rest).filterMap Opt.aliasDst = rest from rtlsFrom_dsts rest 1]
+  rfl
+
+theorem CallOps.defs {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool} {ret : Rets}
+    (h : CallOps K a v regs md ret) (fin : Termin) : Opt.blockDefs ⟨[], K, fin⟩ = regs := by
+  show ([] : List Nat) ++ K.filterMap Opt.aliasDst = regs
+  rw [List.nil_append, h.dsts]
+
+/-- The registers of a call op: its destination and its arguments. -/
+theorem CallOp.regs {pl : Pole} {a : Bell} {v : List Nat} {d : Nat} {md : Bool} (hpl : CallOp pl a v d md) :
+    ∀ x ∈ Opt.poleRegs pl, x = d ∨ x ∈ v := by
+  cases md with
+  | false =>
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨k, rfl⟩ <;>
+      exact fun x hx => by simp [Opt.poleRegs] at hx; rcases hx with h | h <;> simp [h]
+  | true =>
+    obtain ⟨s, rfl, rfl | ⟨n, rfl⟩ | ⟨k, rfl⟩⟩ := hpl <;>
+      exact fun x hx => by simp [Opt.poleRegs] at hx; rcases hx with h | h <;> simp [h]
+
+/-- The registers of the ops of a direct call: those of the product and the arguments. -/
+theorem CallOps.regs {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool} {ret : Rets}
+    (h : CallOps K a v regs md ret) : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x ∈ regs ∨ x ∈ v := by
+  obtain ⟨pl, r0, rest, rfl, rfl, hpl, _, _⟩ := h
+  intro p hp x hx
+  rcases List.mem_cons.1 hp with rfl | hp
+  · exact (hpl.regs x hx).imp (fun e => by rw [e]; exact List.mem_cons_self) id
+  · obtain ⟨j, r, hr, rfl⟩ := mem_rtlsFrom rest 1 hp
+    have e : x = r := by simpa [Opt.poleRegs] using hx
+    rw [e]; exact Or.inl (List.mem_cons_of_mem _ hr)
+
+/-- The ops of a direct call whose registers are no proxies are the same in the open code. -/
+theorem CallOps.ren {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool} {ret : Rets}
+    (h : CallOps K a v regs md ret) (u : Nat → Nat) (hd : ∀ x ∈ regs, u x = x) (hv : ∀ x ∈ v, u x = x) (out : Nat) :
+    renBlob u ⟨[], K, Termin.hop (jmp0 out)⟩ = ⟨[], K, Termin.hop ⟨[], out⟩⟩ := by
+  have e : K.map (renPole u) = K := by
+    have : ∀ L : List Pole, (∀ p ∈ L, p ∈ K) → L.map (renPole u) = L := by
+      intro L
+      induction L with
+      | nil => intro _; rfl
+      | cons p L ih =>
+        intro hL
+        rw [List.map_cons, ih (fun q hq => hL q (List.mem_cons_of_mem _ hq)),
+          renPole_id u p (fun x hx => (h.regs p (hL p List.mem_cons_self) x hx).elim (hd x) (hv x))]
+    exact this K (fun _ h => h)
+  show (⟨[], K.map (renPole u), Termin.hop (renJmp u (jmp0 out))⟩ : Blob) = _
+  rw [e]; rfl
+
+/-- The ops of a direct call, run: the oracle's answer, and on a product the registers receive its parts.  The
+entry of `rets.cache` in the state that the call leaves is the shape (`hR`). -/
+theorem runOps_calls (O : Oracle σ) (scry : Noun) {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool}
+    {ret : Rets} (hK : CallOps K a v regs md ret) (st st' : σ) (m1 : Regs) (trace : Trace) (vs : List Noun)
+    (ton : Tone) (hv : v.mapM (fun r => read r m1) = some vs)
+    (hO : O.call st a md vs trace scry = some (ton, st'))
+    (hR : md = false → ∀ p, ton = Tone.zero p → (O.rets st' a).getD Rets.one = ret ∨ ret = Rets.one ∧
+      ∀ pl ∈ K, pl.partsOf = none)
+    (hp : ∀ p, ton = Tone.zero p → (ret.parts p).isSome = true) :
+    runOps O scry st m1 trace K =
+      match ton with
+      | Tone.zero p => some (Tone.zero (A 0), storeParts regs ((ret.parts p).getD []) m1, trace, st')
+      | Tone.one b => some (Tone.one b, m1, trace, st')
+      | Tone.two tr => some (Tone.two tr, m1, trace, st') := by
+  obtain ⟨pl, r0, rest, rfl, rfl, hpl, hl, hno⟩ := hK
+  -- the call op alone
+  have hx : execPole libT O scry st pl m1 trace = afterCall st' m1 trace r0 ton := by
+    cases md with
+    | false => rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [execPole, hv, hO]
+    | true =>
+      obtain ⟨s, rfl, hpl⟩ := hpl
+      obtain ⟨x, hx, rfl⟩ : ∃ x, read s m1 = some x ∧ vs = [x] := by
+        cases hx : read s m1 with
+        | none => simp [List.mapM_cons, hx] at hv
+        | some x =>
+          simp [List.mapM_cons, List.mapM_nil, hx] at hv
+          exact ⟨x, rfl, hv.symm⟩
+      rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [execPole, hx, hO]
+  rw [runOps_cons, hx]
+  cases ton with
+  | one b => rfl
+  | two tr => rfl
+  | zero p =>
+    obtain ⟨ws, hws⟩ := Option.isSome_iff_exists.1 (hp p rfl)
+    show (takeParts (O.rets st') pl (store r0 p m1) (rtls rest)).bind _ = some (Tone.zero (A 0), _, trace, st')
+    have ht : takeParts (O.rets st') pl (store r0 p m1) (rtls rest) = some (storeParts (r0 :: rest) ws m1, []) := by
+      by_cases hpo : pl.partsOf = none
+      · have h1 := hno hpo
+        subst h1
+        rw [takeParts_none _ hpo]
+        exact takeCall_rtls hws r0 rest hl m1
+      · cases md with
+        | true =>
+          obtain ⟨s, _, rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩⟩ := hpl <;> exact absurd rfl hpo
+        | false =>
+          have hR' := (hR rfl p rfl).resolve_right (fun h => hpo (h.2 pl List.mem_cons_self))
+          rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩
+          · show takeCall ((O.rets st' a).getD Rets.one) r0 _ _ = _
+            rw [hR']; exact takeCall_rtls hws r0 rest hl m1
+          · show takeCall ((O.rets st' a).getD Rets.one) r0 _ _ = _
+            rw [hR']; exact takeCall_rtls hws r0 rest hl m1
+          · exact absurd rfl hpo
+    rw [ht, hws, Option.bind_some, runOps_nil]
+    rfl
+
+/-- The step of the block `[~ ops %hop t]` for the ops of a direct call, when its requests can be honoured and its
+argument registers hold nouns. -/
+theorem blockStep_calls (O : Oracle σ) (scry : Noun) {K : List Pole} {a : Bell} {v regs : List Nat} {md : Bool}
+    {ret : Rets} (hK : CallOps K a v regs md ret) (o t : Nat) (rqs : List Req) (st st' : σ) (m m1 : Regs)
+    (trace : Trace) (vs : List Noun) (ton : Tone) (h : fills m rqs = some m1)
+    (hv : v.mapM (fun r => read r m1) = some vs) (hO : O.call st a md vs trace scry = some (ton, st'))
+    (hR : md = false → ∀ p, ton = Tone.zero p → (O.rets st' a).getD Rets.one = ret ∨ ret = Rets.one ∧
+      ∀ pl ∈ K, pl.partsOf = none)
+    (hp : ∀ p, ton = Tone.zero p → (ret.parts p).isSome = true) :
+    blockStep O scry ⟨[], K, Termin.hop ⟨[], t⟩⟩ rqs st m trace ⟨[], o⟩ =
+      match ton with
+      | Tone.zero p => some (.inr (st', storeParts regs ((ret.parts p).getD []) m1, trace, ⟨[], t⟩))
+      | Tone.one b => some (.inl (Tone.one b, st'))
+      | Tone.two tr => some (.inl (Tone.two tr, st')) := by
+  have h' : rqs.foldlM fillReq m = some m1 := h
+  have hr := runOps_calls O scry hK st st' m1 trace vs ton hv hO hR hp
+  cases ton <;> simp [blockStep, evalPass, evalPassLoop, h', hr, finStep]
+
+/-- The state after the block of the call: well formed, and nothing old is changed. -/
+theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out : Nat) (regs : List Nat) (hout : out < s1.g.bo)
+    (hpro : ∀ r ∈ regs, r < s1.g.re) (hnd : regs.Nodup)
+    (K : List Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)
+    {md : Bool} {ret : Rets} (hpl : CallOps K bl v regs md ret) (region : List Nat)
+    (houts : HoonMap.get s1.soft out = none)
+    (houtb : ∀ b2, HoonMap.get s1.g.blocks out = some b2 → b2.par = [])
+    (hpc : ∀ r ∈ regs, HoonMap.get s1.g.cond r = none) (houtc : CelLab s1 out) (hpf : DefFresh s1 regs) :
+    CallExt s1 (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) region := by
+  have hcl : BodyCel s1 K := BodyCel.ofOps _ hpl.opsCel
+  have hnp : NoPx s1.g.cond (opDsts K) := fun x hx => hpc x (by
+    have hx' : x ∈ K.filterMap Opt.aliasDst := hx
+    rw [hpl.dsts] at hx'; exact hx')
+  have ok3 : StOK (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) := by
+    refine StOK_emit hok _ ?_ ?_ ?_
+      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts)
+    · intro t ht
+      simp [finTargets, jmp0] at ht
+      rw [ht]; exact hout
+    · intro x hx
+      have hx' : x ∈ Opt.blockDefs ⟨[], K, Termin.hop (jmp0 out)⟩ := by simpa [Opt.blockDefs] using hx
+      rw [hpl.defs] at hx'
+      exact hpro x hx'
+    · intro x hx
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨p, hp, hx⟩ := List.mem_flatMap.1 hx
+        exact (hpl.regs p hp x hx).elim (hpro x) (hv x)
+      · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+  exact
+    { ok := ok3
+      shape := fun hS => hS.emitHop hok.toLab _ rfl hout houtb houtc
+        (hc := hcl) (hp := hnp) (ho := hpl.opsCel)
+        (hon := by
+          show (K.filterMap Opt.aliasDst).Nodup
+          rw [hpl.dsts]; exact hnd)
+        (hfr := hpf.sub (fun r hr => by
+          have hr' : r ∈ K.filterMap Opt.aliasDst := hr
+          rw [hpl.dsts] at hr'; exact hr'))
+      celKeep := CelKeep.emitS _ _
+      parKeep := ParKeep.emitS _ _
+      bo_le := Nat.le_succ _
+      re_le := Nat.le_refl _
+      frame := fun o ho => by
+        rw [get_unpM_emitS]
+        show (if o = s1.g.bo then _ else _) = _
+        rw [ite_eq_right (Nat.ne_of_lt ho)]
+      soft_old := fun _ _ => rfl
+      sofp_old := fun _ _ => rfl
+      cond_old := fun _ _ => rfl
+      cond := fun _ _ h => Or.inl h
+      tags := fun _ _ => rfl
+      owns := Owns.sameF rfl (BFr.emit hok _) }
+
+/-- The block of a call whose product is received in parts, in the open code. -/
+theorem calls_blk {s1 : GenSf TM} (out : Nat) {regs v : List Nat} {bl : Bell} {K : List Pole} {md : Bool}
+    {ret : Rets} (hpl : CallOps K bl v regs md ret)
+    (hpc : ∀ r ∈ regs, HoonMap.get s1.g.cond r = none) (hsc : ∀ r ∈ v, HoonMap.get s1.g.cond r = none) :
+    HoonMap.get (unpM (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩).g) s1.g.bo = some ⟨[], K, Termin.hop ⟨[], out⟩⟩ := by
+  rw [get_unpM_emitS]
+  show (if s1.g.bo = s1.g.bo then some (renBlob (unproxy s1.g.cond) ⟨[], K, Termin.hop (jmp0 out)⟩) else _) = _
+  rw [ite_eq_left rfl, hpl.ren _ (fun x hx => unproxy_fix (hpc x hx)) (fun x hx => unproxy_fix (hsc x hx))]
+
 set_option maxHeartbeats 1600000 in
 /-- **(CALL), the block of a direct call when every request at it can be honoured.**  In the state after the
 block is emitted, the run from the block with the need of the callee requested about `x` and the riders, when
 the oracle answers the call with the arguments of `x` by `ton` and leaves its state as it was: on a product `v`,
-the run of the state before from `out` with `v` in `pro`, the request of the need, and the riders. Otherwise the
+the run of the state before from `out` with the parts of `v` in the registers of `pn`, the request of the need, and the riders. Otherwise the
 block or the crash that the oracle answers. -/
-theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
+theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = [])
-    (hpc : HoonMap.get s1.g.cond pro = none)
-    (bl : Bell) (pl : Pole) (subNed : Need)
-    {md : Bool} (hpl : CallOp pl bl (flattenNeed subNed) pro md)
+    {pn : Need} {ret : Rets} (hpn : NedOf ret pn) (hpc : ∀ r ∈ flattenNeed pn, HoonMap.get s1.g.cond r = none)
+    (bl : Bell) (K : List Pole) (subNed : Need)
+    {md : Bool} (hpl : CallOps K bl (flattenNeed subNed) (flattenNeed pn) md ret)
     (hnl : ordNoLax (needToOrd subNed) = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (w : World σ) (x : Noun) (fP f : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1)))
-    (hRA : RidersApart ((ofSure ⟨Need.this pro, HoonSet.empty⟩, A 0, whole) ::
+    (hRA : RidersApart ((ofSure ⟨pn, HoonSet.empty⟩, A 0, whole) ::
       (ofSure ⟨subNed, HoonSet.empty⟩, A 0, whole) :: rs))
     (hfx : fits subNed x = true) (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (ton : Tone)
     (hO : ∀ vals, split (needToOrd subNed) x = some vals →
-      w.O.call w.st bl md vals w.trace gul = some (ton, w.st)) :
-    RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+      w.O.call w.st bl md vals w.trace gul = some (ton, w.st))
+    (hR : md = false → ∀ v, ton = Tone.zero v → (w.O.rets w.st bl).getD Rets.one = ret ∨ ret = Rets.one ∧
+      ∀ pl ∈ K, pl.partsOf = none)
+    (hp : ∀ v, ton = Tone.zero v → (ret.parts v).isSome = true) :
+    RunS (gul := gul) w (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
       match ton with
       | Tone.zero v => RunS (gul := gul) w s1 (jmp0 out)
-          (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) ::
+          (riders out ((ofSure ⟨pn, HoonSet.empty⟩, v, f) ::
             (ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs))
       | Tone.one b => some (Tone.one b)
       | Tone.two tr => some (Tone.two tr) := by
@@ -343,8 +522,8 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   have n2 : HoonMap.get s1.sofp out = none := hok.not_label (by rw [hbt]; rfl)
   have hEl : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
   have hFl : ∀ q ∈ w.frames, q.o < s1.g.bo := fun q hq => (hW.frames q hq).1
-  have hblk := call_blk (s1 := s1) out pro bl pl subNed hpl hpc hsc
-  have hfr : ∀ y, y < s1.g.bo → HoonMap.get (unpM (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩).g) y =
+  have hblk := calls_blk (s1 := s1) out hpl hpc hsc
+  have hfr : ∀ y, y < s1.g.bo → HoonMap.get (unpM (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩).g) y =
       HoonMap.get (unpM s1.g) y := fun y hy => by
     rw [get_unpM_emitS]
     show (if y = s1.g.bo then _ else HoonMap.get (unpM s1.g) y) = _
@@ -374,13 +553,13 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   have hrd : (flattenNeed subNed).mapM (fun r => read r m1) = some vals := by
     rw [← hrd0]
     exact mapM_congr_mem (fun r hr => read_congr (fills_get _ _ _ hm1 r (fun q hq => noR q hq r hr)))
-  have hst := blockStep_call w.O gul pl bl (flattenNeed subNed) pro s1.g.bo out
+  have hst := blockStep_calls w.O gul hpl s1.g.bo out
     (⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s1.g.bo rs)
-    w.st w.st w.store m1 w.trace vals ton hpl (hS1 _) hrd (hO vals hsp)
+    w.st w.st w.store m1 w.trace vals ton (hS1 _) hrd (hO vals hsp) hR hp
   -- the sure parts first, then the entries
-  have stepA : RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+  have stepA : RunS (gul := gul) w (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
-      RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
+      RunS (gul := gul) w (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
         ((⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s1.g.bo rs) ++ ridersE rs) := by
     refine RunS_reqEq w _ (L := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders s1.g.bo rs)
       (L' := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ (ridersS s1.g.bo rs ++ ridersE rs))
@@ -399,37 +578,39 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     have stepB := RunS_viaB_at (gul := gul) hok hfr rfl rfl rfl _ hblk out bt hbt hpt w
       ((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs)
       (((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs) ++
-        [⟨0, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩])
-      (ridersE rs) hEl hFl (store pro v m1) (by rw [eS]; exact hst)
-      (by rw [fills_append, hS1, Option.bind_some, fills_cons, fillReq_this]; rfl)
+        [⟨0, ⟨pn, HoonSet.empty⟩, v, f⟩])
+      (ridersE rs) hEl hFl (storeParts (flattenNeed pn) ((ret.parts v).getD []) m1) (by rw [eS]; exact hst)
+      (by
+        obtain ⟨ws, hws⟩ := Option.isSome_iff_exists.1 (hp v rfl)
+        rw [fills_append, hS1, Option.bind_some, fills_cons, fillReq_nolook, fillNeed_ret f m1 hpn hws, hws]
+        rfl)
     have hpa := (List.pairwise_cons.1 hRA).1
     have hap : Apart ((⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS out rs)
-        [⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] := by
+        [⟨out, ⟨pn, HoonSet.empty⟩, v, f⟩] := by
       intro q hq e he r hr hr'
       rw [List.mem_singleton.1 he] at hr'
-      have hrp : r = pro := by simpa [flattenNeed] using hr'
+      have hrp : r ∈ flattenNeed pn := hr'
       rcases List.mem_cons.1 hq with rfl | hq
-      · exact hpa _ List.mem_cons_self pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
-          (by rw [lazyRegs_ofSure, ← hrp]; exact hr)
+      · exact hpa _ List.mem_cons_self r (by rw [lazyRegs_ofSure]; exact hrp) (by rw [lazyRegs_ofSure]; exact hr)
       · simp only [ridersS, List.mem_map] at hq
         obtain ⟨rd, hrd, rfl⟩ := hq
-        exact hpa rd (List.mem_cons_of_mem _ hrd) pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
-          (mem_lazyRegs.2 (Or.inl (by rw [← hrp]; exact hr)))
+        exact hpa rd (List.mem_cons_of_mem _ hrd) r (by rw [lazyRegs_ofSure]; exact hrp)
+          (mem_lazyRegs.2 (Or.inl hr))
     have zq : labs s1 [(⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req)] = [] :=
       labs_nil_of (fun q hq => by rw [List.mem_singleton.1 hq]; exact n2)
-    have zp : labs s1 [(⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ : Req)] = [] :=
+    have zp : labs s1 [(⟨out, ⟨pn, HoonSet.empty⟩, v, f⟩ : Req)] = [] :=
       labs_nil_of (fun q hq => by rw [List.mem_singleton.1 hq]; exact n2)
     have stepC : RunS (gul := gul) w s1 ⟨[], out⟩
           ((([⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ ridersS out rs) ++
-            [⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩]) ++ ridersE rs) =
+            [⟨out, ⟨pn, HoonSet.empty⟩, v, f⟩]) ++ ridersE rs) =
         RunS (gul := gul) w s1 ⟨[], out⟩
-          ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++
+          ([⟨out, ⟨pn, HoonSet.empty⟩, v, f⟩] ++
             ([⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders out rs)) := by
       refine RunS_reqEq w _ ?_ ?_
       · refine ((ReqEq.swap hap).append (ReqEq.refl (ridersE rs))).trans ?_
-        show ReqEq ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++
+        show ReqEq ([⟨out, ⟨pn, HoonSet.empty⟩, v, f⟩] ++
             ([⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ (ridersS out rs ++ ridersE rs)))
-          ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++
+          ([⟨out, ⟨pn, HoonSet.empty⟩, v, f⟩] ++
             ([⟨out, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders out rs))
         exact (ReqEq.refl _).append ((ReqEq.refl _).append (riders_split _ rs hRA').symm)
       · simp only [labs_append, zq, zp, labs_ridersS n2, labs_riders n2, List.nil_append, List.append_nil]
@@ -445,26 +626,26 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
 /-- **The block of a direct call when a request at it cannot be honoured**: the noun lacks a part of the need of
 the callee, or the noun of a rider lacks a part of its sure need.  The run is a crash with the trace of the
 entry, and the call is not made. -/
-theorem call_block_crash {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
-    (hpc : HoonMap.get s1.g.cond pro = none)
-    (bl : Bell) (pl : Pole) (subNed : Need)
-    {md : Bool} (hpl : CallOp pl bl (flattenNeed subNed) pro md)
+theorem call_block_crash {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
+    {pn : Need} {ret : Rets} (hpc : ∀ r ∈ flattenNeed pn, HoonMap.get s1.g.cond r = none)
+    (bl : Bell) (K : List Pole) (subNed : Need)
+    {md : Bool} (hpl : CallOps K bl (flattenNeed subNed) (flattenNeed pn) md ret)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
     (hfail : fits subNed x = false ∨ ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
-    RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+    RunS (gul := gul) w (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) = some (Tone.two w.trace) := by
   have n1 : HoonMap.get s1.sofp s1.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have hEl : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
   have hFl : ∀ q ∈ w.frames, q.o < s1.g.bo := fun q hq => (hW.frames q hq).1
-  have hblk := call_blk (s1 := s1) out pro bl pl subNed hpl hpc hsc
+  have hblk := calls_blk (s1 := s1) out hpl hpc hsc
   have eS : ∀ y, ((⟨0, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) :: ridersS 0 rs).map (atO y) =
       ⟨y, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS y rs := by
     intro y; rw [List.map_cons, ridersS_atO]; rfl
-  have stepA : RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
+  have stepA : RunS (gul := gul) w (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
-      RunS (gul := gul) w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
+      RunS (gul := gul) w (emitS s1 ⟨[], K, Termin.hop (jmp0 out)⟩) ⟨[], s1.g.bo⟩
         ((⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersS s1.g.bo rs) ++ ridersE rs) := by
     refine RunS_reqEq w _ (L := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ riders s1.g.bo rs)
       (L' := [⟨s1.g.bo, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++ (ridersS s1.g.bo rs ++ ridersE rs))

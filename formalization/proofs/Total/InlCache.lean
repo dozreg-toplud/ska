@@ -5,7 +5,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-!
 # `inl.cache` in the state of the instance
 
-The Hoon's `+inlined` (3410 to 3500) reads `inl.cache` first (3419) and writes the nomm it makes (3425).  The
+The Hoon's `+inlined` (3630 to 3720) reads `inl.cache` first (3639) and writes the nomm it makes (3645).  The
 instance has the cache in its state (`CRX.inl`, `InstanceX.lean`): `tabX` reads it first, `inlWrite` writes it.
 
 What the cache holds was computed by an EARLIER poke, on a smaller code table.  The invariant `InlInv` says it is
@@ -134,9 +134,9 @@ theorem rkOf_le (code : M Bell (VarEntry M)) (b : Bell) : rkOf code b ≤ (Treap
 theorem withInl_const {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Ring)
     {N : Nat} (hN : (Treap.tap L.code).length ≤ N) :
-    withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (fun _ => N) =
-      withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code) := by
-  have hi : InlOK (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) :=
+    withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (fun _ => N) =
+      withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code) := by
+  have hi : InlOK (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) :=
     { cls := fun b k hk => sccIs_cls hs b k hk
       self := by
         intro b m hb hin
@@ -146,10 +146,10 @@ theorem withInl_const {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsC
         rw [he]
         exact (mem_tap_keys e.calls b).mpr (scan_self hcov b e he hin)
       closed := scan_closed hI }
-  have key : ∀ b, inlinedM (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (N + 1) b =
-      inlinedM (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code b + 1) b := by
+  have key : ∀ b, inlinedM (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (N + 1) b =
+      inlinedM (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code b + 1) b := by
     intro b
-    cases hc : (scanTab L fl cole).code b with
+    cases hc : (scanTab L fl cole held).code b with
     | none => simp [inlinedM, hc]
     | some m =>
       obtain ⟨r, hr, -⟩ := inlinedM_ret (rk := rkOf L.code) (scan_a10 hI) (fun b => sccIs_self hs b)
@@ -414,9 +414,9 @@ theorem inlInv_scan {lib : Lib} {L L' : LongB M} {j j' : JX M R} {inl : M Bell N
   -- the depth
   have hs' : SccIs L'.code sc' := sccT_is hsc'
   have e1 := congrFun (congrArg Drv.Tab.inl (withInl_const hB' hcov' hs' (flagX L')
-    (fun b => Treap.get j'.cole b) (Nat.le_refl (Treap.tap L'.code).length))) b
+    (fun b => Treap.get j'.cole b) (held := fun b => Treap.gut j'.held b (Cape.no, Cape.no)) (Nat.le_refl (Treap.tap L'.code).length))) b
   have e2 := congrFun (congrArg Drv.Tab.inl (withInl_const hB' hcov' hs' (flagX L')
-    (fun b => Treap.get j'.cole b) (Nat.le_max_right (Treap.tap L.code).length (Treap.tap L'.code).length))) b
+    (fun b => Treap.get j'.cole b) (held := fun b => Treap.gut j'.held b (Cape.no, Cape.no)) (Nat.le_max_right (Treap.tap L.code).length (Treap.tap L'.code).length))) b
   have e3 := inlinedM_mono (tab0X L' j') (sccOrd (tab0X L' j') sc') ((Treap.tap L.code).length + 1)
     (max (Treap.tap L.code).length (Treap.tap L'.code).length - (Treap.tap L.code).length) b n hK
   rw [show (Treap.tap L.code).length + 1 +

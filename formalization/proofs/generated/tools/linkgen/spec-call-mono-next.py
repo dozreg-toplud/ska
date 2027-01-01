@@ -20,7 +20,7 @@ SK = 'Formalization.SkaModel.Total'
 def RUN(e, x): return '(%s.runSM (env %s) snd %s)' % (SK, e, x)
 def CALL(e, key): return ('(readM (fun e => (env e).need b) %s >>= fun bNed => Formalization.Link.callDMSk (env %s) %s %s p q b %s goal region bNed)'
                           % (e, e, RUN(e, 'p'), RUN(e, 'q'), key))
-BINDERS = """               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
+BINDERS = """               binders=['(mine : Rets)', '(hmine : slot? 3 sofs = some mine.toNoun)', '(env : ε → CallEnv)', '(e0 : ε)', '(W : RunLawsM Le P E env e0)', '(snd : Nomm → NeedOrd → Bool)',
                         '(cod : CodeTab)', '(callm : FinMap Bell Ring)',
                         '(h_code : slot? 52 pay = some (codeTabNoun cod))', '(hcall : slot? 6846 pay = some (FinMap.toNoun Ring.toNoun callm))',
                         '(hpure : (env e0).pure = fun b => (cod.pure b).getD false)', '(hcod : (env e0).cod = cod.pure)',
@@ -30,6 +30,8 @@ BINDERS = """               binders=['(env : ε → CallEnv)', '(e0 : ε)', '(W 
                         '(hsnd_eq : snd = sndOf cod.nomm)',
                         '(hsnd : Formalization.SkaModel.Total.SndD cod.nomm 3 nomm)',
                         '(hmk : ∀ bm ∈ Formalization.Link.meanB nomm, ∃ v, meanKonstC cod bm = some v)',
+                        '(BR : List Bell)', '(hcrets : ∀ k ∈ BR, ∀ (c1 : CacheX), P c1 → ∀ rt, (env e0).rets k = some rt → Ana.Treap.get c1.rest.rets k = some rt)',
+                        '(hinr : ∀ bi ∈ nommCallees nomm, bi ∈ BR)',
                         '(BS : Bell → Prop)'],"""
 HYPS = "['(hl2 : slot? 262143 pay = some Pill.layer2)', '(hl1 : slot? 524287 pay = some Pill.layer1)', '(hjh : slot? 54 pay = some (A 0))', '(hlib : slot? 255 pay = some Pill.lib)']"
 IMP = "['proofs.Link.Molds.CodeTab', 'proofs.Link.Analysis.EvalFin', 'proofs.Link.Compile.RunForm', 'proofs.Total.ShapeRun', 'proofs.Sound.Compile.FinEnvDef', 'proofs.Link.Support.GrowFormSoft', 'proofs.Sound.Run.RunKeepsDrop', 'proofs.Total.RetRun', 'proofs.Link.Run.RunTrapBothMono', 'proofs.Link.Run.RunTrapHintsCons', 'proofs.Link.Run.RunSMCall', 'proofs.Link.Support.CacheForm'IMPX]"
@@ -45,6 +47,15 @@ USE = ['s6/comp/$/need-ord-alloc-regs/$', 's6/comp/$/flatten-need/$', 's6/comp/$
        's6/hinted/$', 's6/comp/$/emit/$', 's6/comp/$/mono-try-call/$', 's6/comp/$/soft-bond/$', 's8/safe-fol-fol/$', 's6/comp/$/past/$',
        's6/comp/$/copy/$']
 PRE = ['have hhot : slot? 54 pay = some (FinMap.toNoun NeedOrd.toNoun (Ana.Treap.empty : FinMap Noun NeedOrd)) := by rw [← hot_empty]; exact hjh', 'clear hjh']
+# the two arms of the trap's core that read `mine.gen`, at the values of the leaf (`mine` or, where the script substituted it, `(env e0).mine`)
+DM = "(first | assumption | rfl | exact hmine | prove_fits_door_soft! | prove_fits! | link_part | (simp [nock_exec, *]; done))"
+def MINE(mono, M, me): return "((link_rw («s6/comp/$/run/$/^0/mine».link lib " + me + " " + mono + ") " + DM + ")%s)" % ''
+def SNEXT(mono, M, me, goal): return "(link_rw («s6/comp/$/run/$/^0/simple-next».link lib " + M + " " + me + " " + mono + " (" + goal + ")) " + DM + ")"
+ME = "(env e0).mine"
+# `+callee-rets`: the shape of the callee, read from the cache of the piece by the tie `hcrets` (key `~`), `~` at a key
+def CRETS(keylit, keym, rt): return ("((rw [show (C b.toNoun " + keylit + " : Noun) = C b.toNoun (unitNoun id (" + keym + " : Option Noun)) from rfl]); link_rw («s6/comp/$/callee-rets».link lib (c := _) (r := " + rt + ")) "
+    "(first | assumption | (exact hcrets b hbr _ (by assumption) _ hrt) | rfl | prove_fits_door_soft! | prove_fits! | (simp [nock_exec, *]; done)))")
+CRK = {'n': ('(A 0)', 'Option.none'), 'a': ('(C (A 0) (A a))', 'some (Noun.atom a)'), 'c': ('(C (A 0) (C k1 k2))', 'some (Noun.cell k1 k2)')}
 def BIFF(rin): return ("((simp only [{row:s15/biff/$}]); link_rw (biff_link lib Ring.toNoun NeedOrd.toNoun (fun r => Ana.Treap.get (Ana.Treap.empty : FinMap Noun NeedOrd) r.toNoun) "
                        "(" + rin + " : Option Ring)) (first | rfl | assumption | (intro x hx gul tr; exact getByN_link lib _ _ _ gul tr) | (intro x hx; cases hx)))")
 CSALT = '(link_rw («s6/comp/$/callee-sure».link lib (c := _)) (first | assumption | prove_fits_door_soft! | prove_fits! | rfl | (simp [nock_exec, *]; done)))'
@@ -57,7 +68,7 @@ EXTRA = ['Blob.toNoun', 'listNoun', 'Pole.toNoun', 'Termin.toNoun', 'Tag.hop', '
 # ---- THE LEAVES OF THE GOAL `%next` AT `&`, parallel to the writer spec-call-nary.py at `|`:
 # a leaf is (key kind, ring): 'n' (`~`) with the ring absent (0) / present (1), 'a' (an atom key), 'c' (a cell key); at a key
 # the ring stays a symbol.  No leaf pins the need read, the way of the dead test `sof` or `(safe-fol-fol q)`.
-USEN = ['s6/none-equivalent/$'] + USE + ['s6/comp/$/run/$/^0/simple-next/$', 's6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$']
+USEN = ['s6/none-equivalent/$'] + USE + ['s6/comp/$/run/$/^0/simple-next', 's6/comp/$/kerf/$', 's6/comp/$/rets-regs/$', 's6/comp/$/whole-of/$', 's6/comp/$/rtls/$']
 # the mode instance of `+mono-try-call` (the chain has the loop's only)
 MTC = 'haveI hmtc : ∀ (ned : Need) (opt sub pes : Nat), KeepsDrop (monoTryCall (Map := TreapMap Hoon.mugF) ned opt sub pes) := (fun _ _ _ _ => by unfold monoTryCall; infer_instance); '
 # the read of the callee's need by cases (none: the model returns nothing)
@@ -88,10 +99,10 @@ LEAVES = [('n', 0), ('n', 1), ('a', 0), ('c', 0)]      # built: the block of spe
 OPEN = []                                            # not built yet: written only by `spec-call-mono-next.py OUT open`
 
 def leaf(k, r):
-    key, kb = KEYS[k]; rb = ''; read = k != 'c'
-    assume = ['(hg : goal = CGoalL.next laz th)', HD]
-    head = MTC + "subst hg; " + HS('p') + HS('q') + CODE + HDN
-    opsimp = "unfold " + SK + ".monoBlocksRS at he; simp only [withSoft, %shcod, callOpR, " + BOOLS + "] at he"
+    key, kb = KEYS[k]; rb = '(rt : Rets) ' if k == 'n' else ''; read = k != 'c'; hrs = 'hrt, ' if k == 'n' else ''
+    assume = ['(hg : goal = CGoalL.next laz th)', HD] + (['(hrt : (env e0).rets b = some rt)'] if k == 'n' else [])
+    head = MTC + "subst hg; " + HS('p') + HS('q') + CODE + HDN + "have hbr : b ∈ BR := hinr b (by simp [nommCallees]); " + "(try unfold Formalization.Link.callDMSk at he); simp only [calleeRets, " + hrs + "Formalization.Link.liftO_bind] at he; "
+    opsimp = "unfold " + SK + ".monoBlocksRS at he; simp only [calleeRets, " + hrs + "Formalization.Link.liftO_bind, withSoft, %shcod, callOpR, " + BOOLS + "] at he"
     gs = GS
     if k == 'n' and r == 0:
         assume.append('(hrn : Ana.Treap.get callm b = Option.none)')
@@ -99,7 +110,7 @@ def leaf(k, r):
         gs = '(show (env e0).ring b = Option.none from by rw [hring]; exact hrn), ' + GS
         alts = [GALT, DROP, '(simp only [hrn, unitNoun_link_none])', BIFF('Option.none'), CSALT, NSALT]
     elif k == 'n':
-        rb = '(u : Ring) '; assume += ['(hrn : Ana.Treap.get callm b = some u)']
+        rb += '(u : Ring) '; assume += ['(hrn : Ana.Treap.get callm b = some u)']
         opn = (head + NEEDR + FACTS + "have hr0 : (env e0).ring b = some u := (by rw [hring]; exact hrn); " + (opsimp % 'hr0, '))
         gs = '(show (env e0).ring b = some u from by rw [hring]; exact hrn), ' + GS
         alts = [GALT, DROP, '(simp only [hrn, unitNoun_link_some])', BIFF('(some u)'), CSALT, NSALT]
@@ -110,22 +121,23 @@ def leaf(k, r):
         # the need is `this`: `+cell-sound` says yes and the test `sof` stops there; no read of the callee's need
         opn = head + (opsimp % '')
         alts = [GALT, DROP, BIFF('(Ana.Treap.get callm b)'), CSALT, ALLOC, STHIS]
-    alts = alts + CASES + ALTS
+    alts = [SNEXT('true', 'Rets.one', 'mine', 'CGoalL.next laz th')] + alts + [CRETS(*CRK[k], 'rt' if k == 'n' else 'Rets.one'), 'link_lest'] + CASES + ALTS
+    GX = 'calleeRets, ' + hrs + 'Formalization.Link.liftO_bind, '
     ned = 'bNed' if read else 'NeedOrd.this'
     def call(e):
         body = 'Formalization.Link.callDMSk (env %s) %s %s p q b %s goal region %s' % (e, RUN(e, 'p'), RUN(e, 'q'), key, ned)
         return ('(readM (fun e => (env e).need b) %s >>= fun bNed => %s)' % (e, body)) if read else ('(%s)' % body)
     rp, rq = RUN('e', 'p').replace(' snd ', ' _ '), RUN('e', 'q').replace(' snd ', ' _ ')
-    unfold = ("refine Formalization.Link.armGrow_envM L W hP (fun en e => " + ("readM (fun e => (env e).need b) e >>= fun bNed => " if read else "") +
+    unfold = ("refine Formalization.Link.armGrow_envR L W hP (fun en e => " + ("readM (fun e => (env e).need b) e >>= fun bNed => " if read else "") +
               "Formalization.Link.callDMSk en %s %s p q b %s _ region %s) ?_; dsimp only; " % (rp, rq, key, ned) +
               "unfold Formalization.Link.callDMSk; unfold " + SK + ".monoBlocksRS; " +
-              ("simp only [" + gs + "]" if read else "generalize hnt : NeedOrd.this = bn; simp only [" + gs + "]; subst hnt; generalize (monoTryCall (Map := TreapMap Hoon.mugF)) = mtc at *"))
+              ("simp only [" + GX + gs + "]" if read else "generalize hnt : NeedOrd.this = bn; simp only [" + GX + gs + "]; subst hnt; generalize (monoTryCall (Map := TreapMap Hoon.mugF)) = mtc at *"))
     note = "# `%2`, the direct call at `mono` `&`, goal `%next` behind the drop test, key " + {'n': '`~`', 'a': 'an atom', 'c': 'a cell'}[k] + \
            ((', ring ' + ('present' if r else 'absent')) if k == 'n' else '')
-    imp = IMP.replace('IMPX', ", 'proofs.Link.Run.RunTrapCallNary', 'proofs.Link.Run.RunTrapMeanAndCall', 'proofs.Link.Run.RunTrapCases16'")
+    imp = IMP.replace('IMPX', ", 'proofs.Link.Run.RunTrapCallNary', 'proofs.Link.Run.RunTrapMeanAndCall', 'proofs.Link.Run.RunTrapCases16', 'proofs.Link.Run.SpreadArm', 'proofs.Link.Run.RetsArm'")
     return (note + "\n'" + T + "@" + tag(k, r) + "': dict(like='" + T + "@mono', row='" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key[1:-1].replace(' : Option Noun', '') + ", sk)))'),\n"
       "    model='Formalization.Link.callDMSk', call=" + repr(call('e0')) + ",\n"
-      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + "(laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=90,\n"
+      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + "(laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=150,\n"
       "    cache=dict(grow=" + repr('(fun e => %s)' % call('e')) + ", growtac='link_grow_call',\n"
       "               unfold=" + repr(unfold) + ",\n" + BINDERS + "\n"
       "               kont=['hcn']),\n"

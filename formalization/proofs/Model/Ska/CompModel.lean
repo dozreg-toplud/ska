@@ -63,7 +63,7 @@ def setRun (f : Nat → Nat) (s : S) : S :=
 /-- The singleton `[x ~ ~]`. -/
 def setOne (x : Nat) : S := HoonSet.put HoonSet.empty x
 
-/-- `$need` (Hoon line 2928).  `lax g r h t`: the noun comes either whole, in `r`, or in its parts, in the
+/-- `$need` (Hoon line 3116).  `lax g r h t`: the noun comes either whole, in `r`, or in its parts, in the
 registers of `h` and `t`, and the flag `g` tells which (0 whole, 1 parts). -/
 inductive Need where
   | pair (p q : Need)

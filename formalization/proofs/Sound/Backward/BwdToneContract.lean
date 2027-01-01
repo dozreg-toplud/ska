@@ -23,6 +23,21 @@ ton r`, the text of `ContractBwd` at one scry gate (`ContractBwdTAt`; at every g
   `FinMonoAtS` as one of its inputs.
 -/
 
+namespace Formalization.SkaModel
+
+/-- The steps of an oracle at an invariant, at the invariant with a lower bound of the needs added: the needs only
+grow behind an answer. -/
+theorem OracleSteps.from {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} (h : OracleSteps Inv ν O)
+    (N : Needs) : OracleSteps (fun x => Inv x ∧ N ≤ ν x) ν O :=
+  ⟨fun st b m vals t gul ton st' hst hc =>
+     let h' := h.call st b m vals t gul ton st' hst.1 hc
+     ⟨⟨h'.1, Needs.le_trans hst.2 h'.2⟩, h'.2⟩,
+   fun st u f gul ton st' hst hn =>
+     let h' := h.nok st u f gul ton st' hst.1 hn
+     ⟨⟨h'.1, Needs.le_trans hst.2 h'.2⟩, h'.2⟩⟩
+
+end Formalization.SkaModel
+
 namespace Formalization.SkaModel.RunSpec
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp
@@ -37,16 +52,17 @@ variable {gul : Noun}
 
 /-- **The backward clause of the contract at the scry gate `gul`**: the text of `ContractBwd` with the gate
 fixed. -/
-def ContractBwdTAt (gul : Noun) (lib : Lib) (N : Needs) (s f : Noun) (args : List Noun) (c : Straight TM) : Prop :=
+def ContractBwdTAt (gul : Noun) (lib : Lib) (N : Needs) (P : RetsOf) (s f : Noun) (args : List Noun)
+    (c : Straight TM) : Prop :=
   ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (ti tm : Trace),
-    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → SkaModel.OracleBwd lib Inv ν O →
+    (∀ st, Inv st → N ≤ ν st) → OracleRets Inv O P → OracleSteps Inv ν O → SkaModel.OracleBwd lib Inv ν O →
     ∀ st ton st', Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
     execEntry lib O st c args ti gul = some (ton, st') →
     ∃ r, Mink lib gul tm s f r ∧ ToneRel lib (ν st') ton r
 
 /-- **At every gate it is the backward half of the contract.** -/
-theorem contractBwd_of_at {lib : Lib} {N : Needs} {s f : Noun} {args : List Noun} {c : Straight TM}
-    (h : ∀ gul, ContractBwdTAt gul lib N s f args c) : ContractBwd lib N s f args c :=
+theorem contractBwd_of_at {lib : Lib} {N : Needs} {P : RetsOf} {s f : Noun} {args : List Noun} {c : Straight TM}
+    (h : ∀ gul, ContractBwdTAt gul lib N P s f args c) : ContractBwd lib N P s f args c :=
   fun σ Inv ν O gul ti tm => h gul σ Inv ν O ti tm
 
 /-! ## 2. The simulation at `StandsFor` -/
@@ -55,15 +71,19 @@ section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
 
 /-- **The oracle of the contract is simulated by the oracle of the converse, at the relation `StandsFor`**
-(indexed by the state behind the answer), at the traces that stand for a trace of `+mink` at `N`. -/
-theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N : Needs}
+(indexed by the state behind the answer), at the traces that stand for a trace of `+mink` at `N`.  `P` is the table
+of the shapes: it has every bell with code and a need (`hPa`), and behind a call that `O` answers the state has the
+entry of `P` (`hR`), so the two sides pack the product of a call by arguments in the same parts. -/
+theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : Oracle τ} {N : Needs} {P : RetsOf}
     (hc : CodeOK libT code)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
+    (hPa : ∀ b nm nd, code b = some nm → need b = some nd → ∃ x, P b = some x)
+    (hR : OracleRets Inv O P)
     (hle : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O) (hB : SkaModel.OracleBwd libT Inv ν O)
     (e : Tone) :
     OracleSimES (StandsFor libT N ν) (Stands libT N) (fun s (_ : σ) => Inv s) True e
-      gul O (escH (gul := gul) (σ := σ) code need e) where
+      gul O (escH (gul := gul) (σ := σ) code need P e) where
   call := by
     intro s q b m vals t ton s' hI hst hA
     have hI' := (hS.call s b m vals t gul ton s' hI hA).1
@@ -99,6 +119,10 @@ theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : 
       | false =>
         rw [ite_eq_right (by decide)] at hl
         obtain ⟨x, hx, hv⟩ := hl
+        obtain ⟨nd, hnd, -⟩ := Option.bind_eq_some_iff.1 hv
+        obtain ⟨w, hw⟩ := hPa b nm nd hnm hnd
+        have hsh : (O.rets s' b).getD Rets.one = (P b).getD Rets.one := by
+          rw [hR s b vals t gul ton s' hI hA w hw, hw]
         obtain ⟨m1, r1, hr1⟩ := ret x hx (argsFor_args hNa (hle s hI) hv)
         obtain ⟨r0, h0⟩ := refA_of (gul := gul) hnm hx hv hr1
         obtain ⟨nm0, x0, m0, hb0, hx0, hv0, hr0⟩ := refA_some (gul := gul) h0
@@ -106,7 +130,7 @@ theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : 
         cases hb0
         have e3 : fallL (gul := gul) code need b false vals t = some r0 := h0
         rw [e3]
-        exact ⟨r0, q, rfl, key x0 r0 m0 hx0 (argsFor_args hNa (hle s hI) hv0) hr0, hI'⟩
+        exact ⟨r0, q, rfl, key x0 r0 m0 hx0 (argsFor_args hNa (hle s hI) hv0) hr0, fun _ => hsh, hI'⟩
       | true =>
         rw [ite_eq_left rfl] at hl
         obtain ⟨y, rfl, hy⟩ := hl
@@ -115,7 +139,7 @@ theorem contract_simES {τ : Type} {Inv : τ → Prop} {ν : τ → Needs} {O : 
         obtain ⟨m1, r1, hr1⟩ := ret y hy ha
         have e3 : fallL (gul := gul) code need b true [y] t = some r1 := refS_eq (gul := gul) hnm hr1
         rw [e3]
-        exact ⟨r1, q, rfl, key y r1 m1 hy ha hr1, hI'⟩
+        exact ⟨r1, q, rfl, key y r1 m1 hy ha hr1, (fun h => by cases h), hI'⟩
     · exact Or.inr ⟨trivial, q, escH_call_esc hL⟩
   nok := by
     intro s q u f ton s' hI hA
@@ -134,7 +158,7 @@ theorem escAt_run {Map : Type → Type} [HoonMap Map] {τ : Type} {B : Oracle τ
     {q : τ} {a a' : Tone × τ} (h : execEntry lib B q c args t g = some a')
     (h' : execEntry lib (B.escAt G e) q c args t g = some a) : a.1 = a'.1 ∨ a.1 = e := by
   have idsim : OracleSimE (fun x y : Tone => x = y) G (fun (s : τ) (q : τ) => s = q) False e g B B :=
-    { call := fun s q b m vals t ton s' hI _ hA => Or.inl ⟨ton, s', by subst hI; exact hA, rfl, rfl⟩
+    { call := fun s q b m vals t ton s' hI _ hA => Or.inl ⟨ton, s', by subst hI; exact hA, rfl, fun _ => rfl, rfl⟩
       nok := fun s q u f ton s' hI hA => ⟨ton, s', by subst hI; exact hA, rfl, rfl⟩ }
   obtain ⟨ton', q', hB, hc⟩ := execEntry_simE (P := fun _ => True) toneSim_eq (fun _ _ _ => trivial)
     (fun _ _ _ => trivial) he idsim.escAt lib c args t (s := q) (q := q) (ton := a'.1) (s' := a'.2) rfl trivial h
@@ -169,37 +193,39 @@ theorem toneRel_app {lib : Lib} {N : Needs} {g s f : Noun} {rr : Tone} {ti tm : 
 /-- **The forward law by subject at the hybrid instance, under the oracle of the converse**: where the reference
 returns, the run of the code under `escH`, entered at a trace that stands at a table `N0` above `N`, is alike to
 it as an outcome of the instance `blurStandH libT N0`. -/
-def FinMonoAtS (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm)
+def FinMonoAtS (N : Needs) (P : RetsOf) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm)
     (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N0 : Needs) (e : Tone) (q : σ) (trace : Trace) (subj : Noun) (fuel : Nat),
     N ≤ N0 → (∀ p, e ≠ Tone.zero p) → Stands libT N0 trace → Fits (gul := gul) code nm subj →
     (nommF libT gul code fuel trace subj nm).isSome = true →
-    blurO (standHO libT N0) ((execEntry libT (escH (gul := gul) code need e) q str [subj] trace gul).map (·.1)) =
+    blurO (standHO libT N0) ((execEntry libT (escH (gul := gul) code need P e) q str [subj] trace gul).map (·.1)) =
       blurO (standHO libT N0) (nommF libT gul code fuel trace subj nm)
 
 section
 variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
 
 /-- **The backward clause of the contract, with `ToneRel`, of a code by subject** compiled of the nomm `nm`,
-which stands for the formula `f` on the subjects of `P`.  `hFS` is the
+which stands for the formula `f` on the subjects of `Q`.  `hFS` is the
 forward law at the hybrid instance under the oracle of the converse. -/
-theorem contractBwdT_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (gul := gul) code need)
+theorem contractBwdT_mono {N : Needs} {P : RetsOf} (hc : CodeOK libT code) (hdet : NeedDet (gul := gul) code need)
     (hdetT : NeedDetT (gul := gul) code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
-    {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
-    (hX : FinMonoBwdXL (gul := gul) need code nm str) (hF : FinMonoAt (gul := gul) need code nm str)
-    (htr : TraceInMonoL (gul := gul) N need code nm str)
-    (hFS : FinMonoAtS (gul := gul) N need code nm str)
-    {s : Noun} (hP : P s) (hf : FitsL (gul := gul) code nm s) :
-    ContractBwdTAt gul libT N s f [s] str := by
-  intro τ Inv ν O ti tm hle hS hB st ton st' hI htm hrun
+    (hPa : ∀ b nm nd, code b = some nm → need b = some nd → ∃ x, P b = some x)
+    {nm : Nomm} {str : Straight TM} {Q : Noun → Prop} {f : Noun} (hA : Annot libT code Q f nm)
+    (hX : FinMonoBwdXL (gul := gul) need P code nm str) (hF : FinMonoAt (gul := gul) need P code nm str)
+    (htr : TraceInMonoL (gul := gul) N P need code nm str)
+    (hFS : FinMonoAtS (gul := gul) N P need code nm str)
+    {s : Noun} (hP : Q s) (hf : FitsL (gul := gul) code nm s) :
+    ContractBwdTAt gul libT N P s f [s] str := by
+  intro τ Inv ν O ti tm hle hR hS hB st ton st' hI htm hrun
   have hN : N ≤ ν st := hle st hI
   have hN' : Needs.le N (ν st) := hN
   have sim : ∀ e : Tone, OracleSimES (StandsFor libT (ν st) ν) (Stands libT (ν st))
-      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e gul O (escH (gul := gul) (σ := Unit) code need e) :=
+      (fun (x : τ) (_ : Unit) => Inv x ∧ ν st ≤ ν x) True e gul O (escH (gul := gul) (σ := Unit) code need P e) :=
     fun e => contract_simES (gul := gul) hc (fun b nd h => hN' b false nd (hNa b nd h))
-      (fun b nm h => let ⟨nd, hnd⟩ := hNm b nm h; ⟨nd, hN' b true nd hnd⟩) (fun _ hx => hx.2)
+      (fun b nm h => let ⟨nd, hnd⟩ := hNm b nm h; ⟨nd, hN' b true nd hnd⟩) hPa
+      (fun s b vals t gul ton s' hx => hR s b vals t gul ton s' hx.1) (fun _ hx => hx.2)
       (hS.from (ν st)) (hB.weaken fun _ hx => hx.1) e
   have he0 : ∀ p, Tone.one (A 0) ≠ Tone.zero p := fun p h => by cases h
   have he1 : ∀ p, Tone.one (A 1) ≠ Tone.zero p := fun p h => by cases h
@@ -211,21 +237,21 @@ theorem contractBwdT_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet (g
     (q := ()) ⟨hI, Needs.le_refl _⟩ trivial hrun
   obtain ⟨a0, hA0, hbl0⟩ := htr (ν st) _ () ti s (x0, q0) hN he0 ⟨tm, htm⟩ hf hB0
   obtain ⟨a1, hA1, hbl1⟩ := htr (ν st) _ () ti s (x1, q1) hN he1 ⟨tm, htm⟩ hf hB1
-  have X0 := escH_exact (gul := gul) (σ := Unit) hdet hdetT (Tone.one (A 0))
-  have X1 := escH_exact (gul := gul) (σ := Unit) hdet hdetT (Tone.one (A 1))
+  have X0 := escH_exact (gul := gul) (σ := Unit) hdet hdetT P (Tone.one (A 0))
+  have X1 := escH_exact (gul := gul) (σ := Unit) hdet hdetT P (Tone.one (A 1))
   obtain ⟨fuel, hfu⟩ := hX _ () ti s X0 hf (by rw [hA0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
-  have F0 := hF.2 _ () ti s fuel (X0.fwd fuel) hf.here hfu
-  have F1 := hF.2 _ () ti s fuel (X1.fwd fuel) hf.here hfu
+  have F0 := hF.2 _ () ti s fuel (X0.fwd fuel) (X0.bwd.rets.at gul) hf.here hfu
+  have F1 := hF.2 _ () ti s fuel (X1.fwd fuel) (X1.bwd.rets.at gul) hf.here hfu
   rw [hA0, hr] at F0
   rw [hA1, hr] at F1
   have G0 : blur (some x0) = blur (some r) := hbl0.trans F0
   have G1 : blur (some x1) = blur (some r) := hbl1.trans F1
   -- the end, at an escape that is a block and was not taken by the simulation
   have fin : ∀ (v : Noun) (x : Tone) (q' : Unit) (a' : Tone × Unit),
-      execEntry libT ((escH (gul := gul) code need (Tone.one v)).escAt (Stands libT (ν st)) (Tone.one v)) () str [s]
+      execEntry libT ((escH (gul := gul) code need P (Tone.one v)).escAt (Stands libT (ν st)) (Tone.one v)) () str [s]
         ti gul = some (x, q') →
-      execEntry libT (escH (gul := gul) code need (Tone.one v)) () str [s] ti gul = some a' →
+      execEntry libT (escH (gul := gul) code need P (Tone.one v)) () str [s] ti gul = some a' →
       blur (some x) = blur (some a'.1) →
       StandsFor libT (ν st) ν st' ton x → ν st ≤ ν st' →
       ∃ r, Mink libT gul tm s f r ∧ ToneRel libT (ν st') ton r := by

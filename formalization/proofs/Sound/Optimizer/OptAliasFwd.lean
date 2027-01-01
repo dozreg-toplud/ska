@@ -83,10 +83,13 @@ theorem adead_step {x x' y : Path.Cfg σ Map} {e : List (Nat × Nat)} (hd : ADea
     (hs : Path.Step lib O c gul x e y) : e = [] ∧ y.lab = x.lab ∧ y.t = x.t ∧ y.st = x.st ∧ ADead y x' := by
   cases hs with
   | pass hne _ => exact absurd hne (by simp [hd.px, hd.qx])
-  | @op p rest n R t' st' hp hq hb hpole =>
+  | @op p rest0 n R t' st' R' rest hp hq hb hpole hy =>
     obtain ⟨n0, d, rfl⟩ := hd.imm p (by rw [hb]; exact List.mem_cons_self)
     simp only [execPole, localPole, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hpole
     obtain ⟨-, -, rfl, rfl⟩ := hpole
+    rw [takeParts_none _ rfl] at hy
+    simp only [Option.some.injEq, Prod.mk.injEq] at hy
+    obtain ⟨-, rfl⟩ := hy
     exact ⟨rfl, rfl, rfl, rfl, ⟨hd.px, hd.qx, hd.px', hd.qx',
       fun op hop => hd.imm op (by rw [hb]; exact List.mem_cons_of_mem _ hop), hd.imm', hd.bom, hd.bom'⟩⟩
   | @jump j b' _ _ _ ht _ =>
@@ -103,7 +106,7 @@ theorem adead_flush : ∀ (l : List Pole) {x' : Path.Cfg σ Map}, x'.b.body = l 
     obtain ⟨n0, d, rfl⟩ := hl op List.mem_cons_self
     have hpole : execPole lib O gul x'.st (Pole.imm n0 d) x'.regs x'.t =
         some (Tone.zero (A 0), store d n0 x'.regs, x'.t, x'.st) := rfl
-    have hs := Path.Step.op (c := c') hp hq hb hpole
+    have hs := Path.Step.op (c := c') hp hq hb hpole (takeParts_none _ rfl _ _)
     let y' : Path.Cfg σ Map := ⟨x'.lab, { x'.b with body := l }, x'.params, store d n0 x'.regs, x'.t, x'.st⟩
     obtain ⟨z', hz, h1, h2, h3, h4, h5, h6⟩ := adead_flush l (x' := y') rfl hp hq
       (fun o ho => hl o (List.mem_cons_of_mem _ ho))
@@ -123,6 +126,7 @@ the code after. -/
 theorem alias_fwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     {x y x' : Path.Cfg σ Map} {e : List (Nat × Nat)} (hs : Path.Step lib O c gul x e y)
     (hr : AliasI pick nargs lib O c gul topo rev S0 V0 T0 x x') :
     ∃ es' y', Path.Steps lib O c' gul x' es' y' ∧ AliasI pick nargs lib O c gul topo rev S0 V0 T0 y y' := by
@@ -134,30 +138,39 @@ theorem alias_fwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
       obtain ⟨Rp', s', hs', hl'⟩ := apend_pass (c' := c') (lib := lib) (O := O) (gul := gul) hp hR
       rw [List.append_nil] at hfe'
       exact ⟨_, _, Path.Steps.step hs' (Path.Steps.refl _), es, hfe', hlab, ht, hst, Or.inr (Or.inl ⟨s', hl'⟩)⟩
-    | op hp' hq' _ _ => exact absurd hp.1 (by simp [hp', hq'])
+    | op hp' hq' _ _ _ => exact absurd hp.1 (by simp [hp', hq'])
     | jump hp' hq' _ _ _ => exact absurd hp.1 (by simp [hp', hq'])
   · have hq0 : x.b.par = [] := by rw [hl.bx]
     cases hs with
     | pass hne _ => exact absurd hne (by simp [hl.px, hq0])
-    | @op p rest n R2 t2 s2 hp' hq' hbd hpole =>
+    | @op p rest n R2 t2 s2 R3 rest3 hp' hq' hbd hpole hy =>
       rw [List.append_nil] at hfe'
       by_cases hdf : ∃ r, DeadFill c.blocks r x.lab s.k
       · obtain ⟨r, hdf⟩ := hdf
-        obtain ⟨-, -, hty, hsty, hd'⟩ := adead_step (c := c) (alive_dead hl hdf) (Path.Step.op (c := c) hp' hq' hbd hpole)
+        obtain ⟨-, -, hty, hsty, hd'⟩ := adead_step (c := c) (alive_dead hl hdf) (Path.Step.op (c := c) hp' hq' hbd hpole hy)
         exact ⟨[], x', Path.Steps.refl _, es, hfe', hlab, ht.trans hty.symm, hst.trans hsty.symm,
           Or.inr (Or.inr hd')⟩
       · have hnd : ∀ r, ¬ DeadFill c.blocks r x.lab s.k := fun r hr => hdf ⟨r, hr⟩
-        obtain ⟨res, st2, s', -, hkept, hdrop⟩ := alive_op hpick hD hT hE hfe hl hbd hnd hpole
+        obtain ⟨res, st2, s', h1, hkept, hdrop⟩ := alive_op hpick hD hT hE hfe hl hbd hnd hpole
         cases res with
         | none =>
           obtain ⟨rfl, rfl, -, hl'⟩ := hdrop rfl
+          rw [takeParts_none _ (aliasOp_none h1)] at hy
+          simp only [Option.some.injEq, Prod.mk.injEq] at hy
+          obtain ⟨rfl, rfl⟩ := hy
           exact ⟨[], x', Path.Steps.refl _, es, hfe', hlab, ht, hst, Or.inr (Or.inl ⟨s', hl'⟩)⟩
         | some op' =>
           obtain ⟨R2', hout, hx', hl'⟩ := hkept op' rfl
-          have hs' := Path.Step.op (c := c') (x := x') (rest := s'.outb) hl.px' (by rw [hl.bx'])
-            (by rw [hl.bx', hout]) (by rw [hst, ht]; exact hx')
-          exact ⟨_, _, Path.Steps.step hs' (Path.Steps.refl _), es, hfe', hlab, rfl, rfl,
-            Or.inr (Or.inl ⟨s', hl'⟩)⟩
+          rcases alive_parts hpick hD hT hadj hfe hl hbd h1 hout hpole hx' hl' (O.rets s2) with
+            ⟨e, -⟩ | ⟨R4, R4', rest4, s4, e1, e2, hl4⟩
+          · rw [e] at hy; cases hy
+          · rw [e1] at hy
+            simp only [Option.some.injEq, Prod.mk.injEq] at hy
+            obtain ⟨rfl, rfl⟩ := hy
+            have hs' := Path.Step.op (c := c') (x := x') (rest := s'.outb) hl.px' (by rw [hl.bx'])
+              (by rw [hl.bx', hout]) (by rw [hst, ht]; exact hx') e2
+            exact ⟨_, _, Path.Steps.step hs' (Path.Steps.refl _), es, hfe', hlab, rfl, rfl,
+              Or.inr (Or.inl ⟨s4, hl4⟩)⟩
     | @jump j bo hp' hq' hbd htk hbo =>
       obtain ⟨j', pbo, htk', hj'o, hgo, hq'', hb'', hmode⟩ := alive_jump hpick hD hT h hfe hl hbd htk hbo
       have hs' := Path.Step.jump (c := c') (lib := lib) (O := O) (gul := gul) hl.px' hq'' hb'' htk'
@@ -245,6 +258,7 @@ theorem alias_fwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
 theorem alias_fwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
+    (hadj : ∀ o b, HoonMap.get c.blocks o = some b → rtlAdj b.body = true)
     {x z : Path.Cfg σ Map} {es : List (Nat × Nat)} (hs : Path.Steps lib O c gul x es z) {r : Tone × σ}
     (he : Path.endOf lib O gul z = some r) : ∀ {x' : Path.Cfg σ Map},
       AliasI pick nargs lib O c gul topo rev S0 V0 T0 x x' →
@@ -253,7 +267,7 @@ theorem alias_fwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
   | refl => intro x' hr; exact alias_fwd_end hpick hD hT hE hr he
   | step s _ ih =>
     intro x' hr
-    obtain ⟨es1, y', hs1, hr1⟩ := alias_fwd_step hpick hD hT h hc' hE s hr
+    obtain ⟨es1, y', hs1, hr1⟩ := alias_fwd_step hpick hD hT h hc' hE hadj s hr
     obtain ⟨es2, z', hs2, he'⟩ := ih he hr1
     exact ⟨_, z', Path.steps_trans hs1 hs2, he'⟩
 

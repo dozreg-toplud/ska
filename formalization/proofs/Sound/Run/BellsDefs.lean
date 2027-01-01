@@ -142,9 +142,55 @@ theorem ok_copyLazyLS : Ok.ok P (@Comp.copyLazyLS S _ Map _) := by bl_def Comp.c
 
 theorem ok_copyLS : Ok.ok P (@Comp.copyLS S _ Map _) := by bl_def Comp.copyLS
 
-theorem ok_keyBlockS : Ok.ok P (@Comp.keyBlockS S _ Map _) := by bl_def Comp.keyBlockS
+/-! ## Products in parts (`proofs/Model/Ska/CompRets.lean`) -/
 
-theorem ok_callLS : Ok.ok P (@Comp.callLS S _ Map _) := by bl_def Comp.callLS
+theorem ok_retsNeed : Ok.ok P (@Comp.retsNeed Map) := by bl_rec Comp.retsNeed
+
+theorem ok_regsN : Ok.ok P (@Comp.regsN Map) := by bl_rec Comp.regsN
+
+theorem ok_retsRegs : Ok.ok P (@Comp.retsRegs Map) := by bl_def Comp.retsRegs
+
+/-- The ops of `rtls` are `%rtl`. -/
+theorem ok_rtlsFrom (i : Nat) (l : List Nat) : Ok.ok P (Comp.rtlsFrom i l) := by
+  induction l generalizing i with
+  | nil => intro x hx; cases hx
+  | cons r rs ih =>
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | h
+    · exact trivial
+    · exact ih _ x h
+
+theorem ok_rtls (l : List Nat) : Ok.ok P (Comp.rtls l) := ok_rtlsFrom 1 l
+
+theorem ok_doneNext : Ok.ok P (@Comp.doneNext S _ Map _) := by bl_def Comp.doneNext
+
+theorem ok_simpleNextM : Ok.ok P (@Comp.simpleNextM S _ Map _) := by bl_def Comp.simpleNextM
+
+theorem ok_lest : Ok.ok P (@Comp.lest Map) := by bl_def Comp.lest
+
+theorem ok_wholeOf : Ok.ok P (@Comp.wholeOf Map) := by bl_rec Comp.wholeOf
+
+theorem ok_conv : Ok.ok P (@Comp.conv Map) := by bl_rec Comp.conv
+
+theorem ok_softBack : Ok.ok P (@Comp.softBack Map _) := by bl_def Comp.softBack
+
+/-- The ops of `movsOf` are `%mov`. -/
+theorem ok_movsOf (a b : List Nat) : Ok.ok P (Comp.movsOf a b) := by
+  induction a generalizing b with
+  | nil => intro l h; rw [Comp.movsOf] at h; cases h; intro x hx; cases hx
+  | cons a as ih =>
+    cases b with
+    | nil => intro l h; rw [Comp.movsOf] at h; cases h
+    | cons b bs =>
+      intro l h
+      rw [Comp.movsOf, Option.map_eq_some_iff] at h
+      obtain ⟨l', hl', rfl⟩ := h
+      intro x hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact trivial
+      · exact ih bs l' hl' x hx
+
+theorem ok_keyBlockS : Ok.ok P (@Comp.keyBlockS S _ Map _) := by bl_def Comp.keyBlockS
 
 theorem ok_crashNeed : Ok.ok P (@Comp.crashNeed Map _) := by bl_def Comp.crashNeed
 
@@ -309,6 +355,26 @@ theorem ok_splitEntS : Ok.ok P (@Comp.splitEntS S _ Map _) := by bl_def Comp.spl
 theorem ok_splitLoopS : Ok.ok P (@Comp.splitLoopS S _ Map _) := by bl_def Comp.splitLoopS
 
 theorem ok_splitLS : Ok.ok P (@Comp.splitLS S _ Map _) := by bl_def Comp.splitLS
+
+theorem ok_spread : Ok.ok P (@Comp.spread S _ Map _) := by bl_rec Comp.spread
+
+theorem ok_spreadS : Ok.ok P (@Comp.spreadS S _ Map _) := by bl_rec Comp.spreadS
+
+/-- The walk of the text; the call op is the argument at a register, the ops behind it are `rtls`. -/
+theorem ok_recvBlock : Ok.ok P (@Comp.recvBlock S _ Map _) := by
+  intro mine _ ret _ op hop goal _
+  unfold Comp.recvBlock
+  bl_run
+  exact ⟨hop _ trivial, ok_rtls _⟩
+
+/-- The walk of the text; the call op is the argument at a register, the ops behind it are `rtls`. -/
+theorem ok_recvBlockS : Ok.ok P (@Comp.recvBlockS S _ Map _) := by
+  intro mine _ ret _ op hop goal _
+  unfold Comp.recvBlockS
+  bl_run
+  exact ⟨hop _ trivial, ok_rtls _⟩
+
+theorem ok_callLS : Ok.ok P (@Comp.callLS S _ Map _) := by bl_def Comp.callLS
 
 
 end Formalization.SkaModel.BL

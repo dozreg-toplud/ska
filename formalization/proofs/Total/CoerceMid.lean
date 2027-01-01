@@ -123,16 +123,42 @@ theorem CoCtx.dstsReq3 (X : CoCtx nex s1 s3 nedF g2 St) {k r : Nat} :
     · exact Or.inl (Or.inr h)
     · exact Or.inr (Or.inr h)
 
-/-- An op of the request ops behind: a cell test of a new request (its source is a given register), an op of an
-old request, or a fill. -/
+/-- The source of a new request is a given register or a destination of a front: `+whole-pre` conses, in front
+of the block of `then.nex` or of the head block of the call, the nouns that the target wants whole, and
+`+soft-ask` asks with the consed register. -/
+theorem CoCtx.srcFront (X : CoCtx nex s1 s3 nedF g2 St) {x : Nat} {q : Nat × Need × Nat × Nat}
+    (h : q ∈ coQ St x) : q.1 ∈ flattenNeed nedF ∨ ∃ j, q.1 ∈ dsts (coP St j) := by
+  rcases X.fold.srcQ x q h with c | c | ⟨_, _, _, _, _, _, _, c⟩
+  · exact Or.inl c
+  · exact Or.inr ⟨_, c⟩
+  · exact Or.inr ⟨_, c⟩
+
+/-- A destination of a front is no register of the need of a new request: each register that the steps define is
+defined once (`CoCtx.dOne`). -/
+theorem CoCtx.frontNotReq (X : CoCtx nex s1 s3 nedF g2 St) {j k r : Nat} (h : r ∈ dsts (coP St j)) :
+    r ∉ reqRegs (newQ s1.soft (coQ St) k) := by
+  intro hq
+  rcases X.newQ_eq k with ⟨x, c, -, -, e⟩ | e
+  · rw [e] at hq
+    have h0 := coD_ops_req St j x r
+    have h1 := List.count_pos_iff.2 h
+    have h2 := List.count_pos_iff.2 hq
+    have h3 := X.dOne r
+    omega
+  · rw [e] at hq
+    cases hq
+
+/-- An op of the request ops behind: a cell test of a new request (its source is a given register or a destination
+of a front), an op of an old request, or a fill. -/
 theorem CoCtx.opsReq3 (X : CoCtx nex s1 s3 nedF g2 St) {k : Nat} {op : Pole} (h : op ∈ reqOps s3.soft k) :
-    (∃ q, op = Pole.cel q ∧ q ∈ flattenNeed nedF) ∨ op ∈ reqOps s1.soft k ∨ ∃ y, op = Pole.imm (A 0) y := by
+    (∃ q, op = Pole.cel q ∧ (q ∈ flattenNeed nedF ∨ ∃ j, q ∈ dsts (coP St j))) ∨ op ∈ reqOps s1.soft k ∨
+      ∃ y, op = Pole.imm (A 0) y := by
   rw [reqOps_split, cels_addQ X.soft3 X.hinj k, fills_addQ X.soft3 X.hinj k] at h
   rcases List.mem_append.1 h with h | h
   · rcases List.mem_append.1 h with h | h
     · obtain ⟨q, hq, rfl⟩ := List.mem_map.1 h
       obtain ⟨x, e, -, -, hqx⟩ := mem_newQ hq
-      exact Or.inl ⟨q.1, rfl, X.fold.srcQ x q hqx⟩
+      exact Or.inl ⟨q.1, rfl, X.srcFront hqx⟩
     · exact Or.inr (Or.inl (by rw [reqOps_split]; exact List.mem_append_left _ h))
   · rcases List.mem_append.1 h with h | h
     · exact Or.inr (Or.inr (fills_imm h))
@@ -148,7 +174,7 @@ theorem CoCtx.reqOrigin (X : CoCtx nex s1 s3 nedF g2 St) {k r : Nat}
     obtain ⟨st, hst, hsx, hrq⟩ := req_step h
     rcases X.stepFrom hst (Or.inr hrq) with hn | hf
     · refine Or.inr ?_
-      obtain ⟨hs, hc⟩ := X.stepAll st hst
+      obtain ⟨hs, hc⟩ := X.stepAll st hst (X.stepSoft hst hsx)
       rcases hc with ⟨ho, -⟩ | ⟨ent, hent, ho, hne⟩
       · rw [hs, ho, X.thplain] at hsx
         cases hsx
@@ -239,11 +265,11 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
       obtain ⟨i, hi, e⟩ := List.mem_iff_getElem.1 hop
       have hget : (coP St k)[i]? = some op := by rw [List.getElem?_eq_getElem hi, e]
       rcases poleRegs_split hxo with hrd | hds
-      · rcases (X.fold.rdP k).get i op hget x hrd with g | d
+      · rcases X.rdClass hget hrd with g | d
         · have := (X.gfr x g).2
           have := X.re3
           omega
-        · exact X.newLt (mem_coD_ops (mem_dsts_take d))
+        · exact X.newLt d
       · exact X.newLt (mem_coD_ops (site_dsts hget hds))
     · have := X.hP.regs.2.1 k b1 h1 x c
       omega
@@ -281,8 +307,12 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
     have E := X.dec.ext
     obtain ⟨b0, hb0, hpar, -⟩ := E.blk z bz hbz
     rcases X.opsReq3 hop with ⟨q, rfl, hq⟩ | c | ⟨y, rfl⟩
-    · -- a new cell test: its source is a given register
-      rw [reads_ren_cel hr, X.fix (Or.inr (X.gfr q hq).1)]
+    · -- a new cell test: its source is a given register or a destination of a front
+      have hfx : unproxy s1.g.cond q = q := by
+        rcases hq with hq | ⟨j, hq⟩
+        · exact X.fix (Or.inr (X.gfr q hq).1)
+        · exact X.fixD (mem_coD_ops hq)
+      rw [reads_ren_cel hr, hfx]
       intro hin
       by_cases hz : z = 0
       · subst hz
@@ -291,9 +321,18 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
         cases hin
       · obtain ⟨b1, h1, rfl⟩ := X.midBlk hz hbz
         obtain ⟨y, hy, e⟩ := List.mem_map.1 hin
-        have := X.rhoLt (X.hP.regs.1 z b1 h1 y (List.mem_append_left _ hy))
-        have := (X.gfr q hq).1
-        omega
+        have hy' : y ∈ blockDefs b1 := List.mem_append_left _ hy
+        have hlt := X.rhoLt (X.hP.regs.1 z b1 h1 y (List.mem_append_left _ hy))
+        rcases hq with hq | ⟨j, hq⟩
+        · have := (X.gfr q hq).1
+          omega
+        · rcases X.dClass (mem_coD_ops hq) with hn | hge
+          · -- a register of the need handed back is no parameter of a block (NEED-ONCE)
+            rw [unproxy_none (X.hP.proxy.1 z b1 h1 y hy')] at e
+            rw [e] at hy'
+            exact X.hP.nodef q hn z b1 h1 hy'
+          · have := X.re2
+            omega
     · rw [← hpar]
       exact X.hP.psrc k op r z b0 c hr (E.reach hf) hb0
     · rw [reads_ren_imm] at hr
@@ -305,16 +344,28 @@ theorem CoCtx.mid (X : CoCtx nex s1 s3 nedF g2 St) :
     · -- a new cell test
       have e := reads_cel hr
       subst e
-      have hg := X.gfr r hq
-      rw [X.fix (Or.inr hg.1)] at hin
-      rcases X.dstsReq3.1 hin with d | d
-      · rcases X.dClass (X.newQ_coD d) with d | d
-        · have := X.needLt r d
+      rcases hq with hq | ⟨j, hq⟩
+      · have hg := X.gfr r hq
+        rw [X.fix (Or.inr hg.1)] at hin
+        rcases X.dstsReq3.1 hin with d | d
+        · rcases X.dClass (X.newQ_coD d) with d | d
+          · have := X.needLt r d
+            omega
+          · omega
+        · obtain ⟨x, e, q', hx, -, hq', hrq⟩ := dsts_reqOps1 d
+          have := (X.hP.qreg x e hx q' hq').2 r hrq
           omega
-        · omega
-      · obtain ⟨x, e, q', hx, -, hq', hrq⟩ := dsts_reqOps1 d
-        have := (X.hP.qreg x e hx q' hq').2 r hrq
-        omega
+      · -- the source is a destination of a front: defined once, so no register of a new request; a register of
+        -- the need handed back is no register of an old request (`nreq`), a new one is above them (`qreg`)
+        rw [X.fixD (mem_coD_ops hq)] at hin
+        rcases X.dstsReq3.1 hin with d | d
+        · exact X.frontNotReq hq d
+        · rcases X.dClass (mem_coD_ops hq) with hn | hge
+          · exact X.hP.nreq r hn k' d
+          · obtain ⟨x, e, q', hx, -, hq', hrq⟩ := dsts_reqOps1 d
+            have := (X.hP.qreg x e hx q' hq').2 r hrq
+            have := X.re2
+            omega
     · -- an old op
       rcases X.dstsReq3.1 hin with d | d
       · rcases X.reqOrigin d with d | ⟨-, k'', d⟩
@@ -340,15 +391,15 @@ theorem coCtx_of_softPre (hS : SoftPre) {env : CallEnv} {code : Bell → Option 
     (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm)
     (e1 : runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hP : PreOptN nex s1)
-    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hcol : collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3)) :
     ∃ St : List CoStep, CoCtx nex s1 s3 nedF g2 St := by
-  obtain ⟨nex', s1', e1', post⟩ := runBody_ret_inst hsof hh hc hx
+  obtain ⟨nex', s1', e1', post⟩ := runBody_ret_inst hsof hh hc hx (doneFit_of_body e1)
   rw [e1] at e1'
   cases e1'
   -- `+collapse-shape`
   obtain ⟨hn, hl, hents⟩ := post.need.colPre
-  obtain ⟨nedF', g2', hcol', ho, hnd, hfr, -, -⟩ := collapseShapeS_ret cape s1.g post.th.args hn hl hents
+  obtain ⟨nedF', g2', hcol', ho, hnd, hfr, -, -⟩ := collapseShapeS_ret ⟨cape, hel⟩ fre s1.g post.th.args hn hl hents
   rw [hcol] at hcol'
   cases hcol'
   obtain ⟨n, hle, hg2⟩ := ho
@@ -363,8 +414,8 @@ theorem coCtx_of_softPre (hS : SoftPre) {env : CallEnv} {code : Bell → Option 
     exact hd1
   obtain ⟨St, hF, hm⟩ := coerceLazyLS_sh hco hd2
   -- the invariant of the open calls behind
-  obtain ⟨P, hR, hT, -⟩ := hS env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
-  have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
+  obtain ⟨P, hR, hT, hSt⟩ := hS env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
+  have hA : AllOK env.mine env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT).noLab fun l => HoonMap.get_empty l
   have hinj3 : HeadInj s3.soft := headInj_of (s := ⟨s3.g, s3.soft, HoonMap.empty⟩) hA
   have soft3 : ∀ k, HoonMap.get s3.soft k = (HoonMap.get s1.soft k).map (addQ (coQ St k)) := hF.soft
@@ -399,12 +450,17 @@ theorem coCtx_of_softPre (hS : SoftPre) {env : CallEnv} {code : Bell → Option 
         have hn := (hA.call o _ h3).req.nprox q (List.mem_append_right _ hq) r hr
         have hn' : HoonMap.get s3.g.cond r = none := hn
         rw [cond3] at hn'
-        exact hn' }
+        exact hn'
+      bpred := fun x b hb t ht c hc => (hR.ok.dom.pred x b hb t ht c hc).1
+      thnb := by
+        cases h : HoonMap.get s3.soft nex.th.there with
+        | none => rfl
+        | some e => exact absurd rfl (hSt _ e h).bond }
   exact ⟨St, X⟩
 
 /-- **`CoerceMid` from the invariant of the open calls behind `+coerce-lazy`.** -/
 theorem coerceMid_of_softPre (hS : SoftPre) : CoerceMid := by
-  intro env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
+  intro hel fre env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc hx e1 hP hcol hco
   obtain ⟨St, X⟩ := coCtx_of_softPre hS hes hno hsof hh hc hx e1 hP hcol hco
   exact X.mid
 

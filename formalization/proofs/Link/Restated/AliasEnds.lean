@@ -162,6 +162,9 @@ theorem aliasFinB_rel {old : Map Nat} {old' : Nat → Nat} {loc : Map (InfoRegT 
   | don s =>
     simp only [aliasFinB, aliasFin, ho.fn]
     exact ⟨rfl, hr, rfl⟩
+  | dox v n =>
+    simp only [aliasFinB, aliasFin, ho.fn]
+    exact ⟨rfl, hr, rfl⟩
   | bom b => exact ⟨rfl, hr, rfl⟩
   | lti n s z o' => exact ⟨rfl, hr, rfl⟩
 
@@ -237,6 +240,7 @@ theorem aliasStartT_rel {ji : Map (InfoRegT M) → Map (InfoRegT M) → Map (Inf
         | jsp a s => exact h0
         | jsf a s n => exact h0
         | don s => exact h0
+        | dox v n => exact h0
         | bom b => exact h0
         | lti n s z o' => exact h0
 

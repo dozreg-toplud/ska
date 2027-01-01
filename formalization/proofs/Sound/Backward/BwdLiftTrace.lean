@@ -88,68 +88,79 @@ theorem nommO_lib {lib lib' : Lib} (hl : ScryLe lib lib') (gul : Noun) (ask : Tr
 /-- **(CALL-TRACE) by arguments**, for a subject that fits at every library: from a trace that stands, the run under
 the oracle of the converse with the escape at the traces that do not stand is the run without that escape, up to the
 content of mean frames. -/
-def TraceInL (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
+def TraceInL (N : Needs) (P : RetsOf) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
     (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N' : Needs) (e : Tone) (q : σ) (t : Trace) (subj : Noun) (vals : List Noun) (a : Tone × σ),
     N ≤ N' → (∀ p, e ≠ Tone.zero p) → Stands libT N' t → FitsL (gul := gul) code nm subj →
     SkaModel.Fits b.less subj → split str.need subj = some vals →
-    execEntry libT ((escH (gul := gul) code need e).escAt (Stands libT N') e) q str vals t gul = some a →
-    ∃ a', execEntry libT (escH (gul := gul) code need e) q str vals t gul = some a' ∧
+    execEntry libT ((escH (gul := gul) code need P e).escAt (Stands libT N') e) q str vals t gul = some a →
+    ∃ a', execEntry libT (escH (gul := gul) code need P e) q str vals t gul = some a' ∧
       blur (some a.1) = blur (some a'.1)
 
 /-- **(CALL-TRACE) by subject**: `TraceInL` for a straight by subject. -/
-def TraceInMonoL (N : Needs) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm)
+def TraceInMonoL (N : Needs) (P : RetsOf) (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm)
     (str : Straight TM) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (N' : Needs) (e : Tone) (q : σ) (t : Trace) (subj : Noun) (a : Tone × σ),
     N ≤ N' → (∀ p, e ≠ Tone.zero p) → Stands libT N' t → FitsL (gul := gul) code nm subj →
-    execEntry libT ((escH (gul := gul) code need e).escAt (Stands libT N') e) q str [subj] t gul = some a →
-    ∃ a', execEntry libT (escH (gul := gul) code need e) q str [subj] t gul = some a' ∧
+    execEntry libT ((escH (gul := gul) code need P e).escAt (Stands libT N') e) q str [subj] t gul = some a →
+    ∃ a', execEntry libT (escH (gul := gul) code need P e) q str [subj] t gul = some a' ∧
       blur (some a.1) = blur (some a'.1)
 
 /-! ## 3. (CALL-TRACE) from (LAW-IN), every gate -/
 
 section
-variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
+variable {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {P : RetsOf}
 
 /-- **The escape for a trace is not taken, at one run, at every scry gate**, with the law over
-answers of this run taken at every library (`hL`).  `hF`: (FIN) of this run under the oracle of the converse, at
+answers of this run taken at every library (`hL`), at the runs whose reference returns a product in `Z` (the pairs
+of the shape the code returns in; `hz`: `Z` is true of the products of the reference at the section's library).  `hF`: (FIN) of this run under the oracle of the converse, at
 the section's library. -/
-theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → need a = some nd) (nm : Nomm)
+theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hrl : ∀ a r, env.rets a = some r → P a = some r) (nm : Nomm)
     {G : Trace → Prop} {e : Tone} {q : σ} {str : Straight TM} {vals : List Noun} {t : Trace} {subj : Noun}
     {a : Tone × σ} (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hpT : Drv.PureOKT (gul := gul) env code) (hrT : Drv.SureReadT (gul := gul) env code)
+    {Z : Noun → Prop} (hz : ∀ m v, nommF libT gul code m t subj nm = some (Tone.zero v) → Z v)
     (hL : ∀ (lib' : Lib) (O : Oracle σ) (ask : Trace → Noun → Bell → Option Tone)
       (mk0 : Noun → Noun → Option Tone),
-      @AskOK lib' ⟨⟩ env code ask mk0 gul → OracleOAt (gul := gul) G O code env.need ask mk0 →
+      @AskOK lib' ⟨⟩ env code ask mk0 gul → OracleOAt (gul := gul) G O code env.need env.rets ask mk0 →
       (nommO lib' gul ask (mkOf mk0) t subj nm).isSome = true →
+      (∀ v, nommO lib' gul ask (mkOf mk0) t subj nm = some (Tone.zero v) → Z v) →
       blur ((execEntry lib' O q str vals t gul).map (·.1)) = blur (nommO lib' gul ask (mkOf mk0) t subj nm))
     (hF : ∀ fuel, (nommF libT gul code fuel t subj nm).isSome = true →
-      blur ((execEntry libT (escH (gul := gul) code need e) q str vals t gul).map (·.1)) =
+      blur ((execEntry libT (escH (gul := gul) code need P e) q str vals t gul).map (·.1)) =
         blur (nommF libT gul code fuel t subj nm))
-    (hrun : execEntry libT ((escH (gul := gul) code need e).escAt G e) q str vals t gul = some a) :
-    ∃ a', execEntry libT (escH (gul := gul) code need e) q str vals t gul = some a' ∧
+    (hrun : execEntry libT ((escH (gul := gul) code need P e).escAt G e) q str vals t gul = some a) :
+    ∃ a', execEntry libT (escH (gul := gul) code need P e) q str vals t gul = some a' ∧
       blur (some a.1) = blur (some a'.1) := by
-  have hX := escH_exact (gul := gul) (σ := σ) hdet hdetT e
+  have hX := escH_exact (gul := gul) (σ := σ) hdet hdetT P e
   have step : ∀ (k : Bool) (fk : Trace → Tone) (fk0 : Tone) (Bad : Tone → Prop), FakeOK fk fk0 Bad →
+      (∀ x, scryAt (totL k libS) gul x = scryAt libS gul x ∨ (scryAt libS gul x = none ∧
+        ((scryAt (totL k libS) gul x = some ScryRes.block ∧ ∀ p, Bad (Tone.one p)) ∨
+          (scryAt (totL k libS) gul x = some ScryRes.hunk ∧ ∀ t, Bad (Tone.two t))))) →
       blur (some a.1) =
         blur (nommO (totL k libS) gul (askT (gul := gul) code fk) (mkOf (mkTAt gul fk0)) t subj nm) := by
-    intro k fk fk0 Bad hf
+    intro k fk fk0 Bad hf hl
     obtain ⟨r, hr⟩ := nommO_tot_retL (gul := gul) k code fk fk0 nm t subj
     have hOO : OracleOAt (gul := gul) G
-        (totO (gul := gul) fk fk0 ((escH (gul := gul) code need e).escAt G e)) code env.need
+        (totO (gul := gul) fk fk0 ((escH (gul := gul) code need P e).escAt G e)) code env.need env.rets
         (askT (gul := gul) code fk) (mkTAt gul fk0) :=
-      (((oracleO_tot (gul := gul) hX hf).at (G := G)).congr
+      ((((oracleO_tot (gul := gul) hX hf).at (G := G)).congr
         (fun st b m vals t g hG => totO_escAt_call (gul := gul) hG st b m vals g)
-        (fun _ _ _ _ => rfl)).need_le hle
+        (fun _ _ _ _ => rfl) (fun _ => rfl)).need_le hle).rets_le hrl
     have e1 := hL (totL k libS) _ _ _
       ((askOK_tot hf hpT (fun b _ _ hn => Drv.sureAtT_of_sureReadAtT (hrT b) hn) hrT).lib (scryLe_totL k libS))
       hOO (by rw [hr]; rfl)
+      (fun v hv => by
+        obtain ⟨m, hm⟩ := nommO_fakes_zeroL (gul := gul) code nm t subj hf hl hv
+        exact hz m v hm)
     rw [execEntry_lib_mono (scryLe_totL k libS) _ q str vals t gul a
       (execEntry_mono (totO_le fk fk0 _) str q vals t gul a hrun)] at e1
     exact e1
   obtain ⟨fuel, hfu⟩ := ret_of_fakesL code nm t subj a.1 step
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
   have e1 := step true Tone.two (Tone.two []) _ fakeCrash
+    (totL_fake_crash libS gul (Bad := fun r => ∃ x, r = Tone.two x) fun t => ⟨t, rfl⟩)
   rw [nommO_lib (scryLe_totL true libS) gul _ _ nm t subj r
     (nommO_tot_of_nommF code Tone.two (Tone.two []) hr)] at e1
   have e2 := hF fuel hfu
@@ -159,16 +170,18 @@ theorem traceIn_coreL (env : CallEnv) (hle : ∀ a nd, env.need a = some nd → 
   exact ⟨a', ha', e1.trans hb'⟩
 
 /-- **(CALL-TRACE) from (LAW-IN) at every library, at `mono` `&`, at every scry gate.** -/
-theorem traceInMonoL_of_law {env : CallEnv} (hle : ∀ a nd, env.need a = some nd → need a = some nd) {N : Needs}
+theorem traceInMonoL_of_law {env : CallEnv} (hle : ∀ a nd, env.need a = some nd → need a = some nd)
+    (hrl : ∀ a r, env.rets a = some r → P a = some r) {N : Needs}
     {nm : Nomm} {str : Straight TM} (hL : ∀ lib' : Lib, @LawInMono lib' ⟨⟩ env N code nm str gul)
-    (hF : FinMonoAt (gul := gul) need code nm str)
+    (hF : FinMonoAt (gul := gul) need P code nm str)
     (hdet : NeedDet (gul := gul) code need) (hdetT : NeedDetT (gul := gul) code need)
     (hpT : Drv.PureOKT (gul := gul) env code) (hrT : Drv.SureReadT (gul := gul) env code) :
-    TraceInMonoL (gul := gul) N need code nm str := by
+    TraceInMonoL (gul := gul) N P need code nm str := by
   intro σ N' e q t subj a hN _ hst hf hrun
-  refine traceIn_coreL env hle nm hdet hdetT hpT hrT
-    (fun lib' O ask mk0 hA hO hs' => ?_)
-    (fun fuel hfu => hF.2 _ q t subj fuel ((escH_exact hdet hdetT e).fwd fuel) hf.here hfu) hrun
+  refine traceIn_coreL env hle hrl nm hdet hdetT hpT hrT (Z := fun _ => True) (fun _ _ _ => trivial)
+    (fun lib' O ask mk0 hA hO hs' _ => ?_)
+    (fun fuel hfu => hF.2 _ q t subj fuel ((escH_exact hdet hdetT P e).fwd fuel)
+      ((escH_rets code need P e).at gul) hf.here hfu) hrun
   have eG : Stands libS N' = Stands lib' N' := funext fun t => propext (stands_lib libS lib')
   rw [eG] at hO
   exact hL lib' N' O q t subj ask mk0 hN ((stands_lib libS lib').1 hst) hA hO (hf lib') hs'

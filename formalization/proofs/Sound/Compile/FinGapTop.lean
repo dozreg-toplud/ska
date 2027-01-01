@@ -55,21 +55,28 @@ theorem needOf_opt_le {A : Arms M TM (JX M Total.Regs) H (CRX M)} (st : StX M H)
 /-! ## One more state predicate beside the invariant -/
 
 /-- A code clause holds at a stronger invariant. -/
-theorem DireCode.imp {σ : Type} {lib : Lib} {pk : σ → Ovum → Option (Prod TM × σ)} {Inv Inv' : σ → Prop}
-    (h : DireCode lib pk Inv) (hi : ∀ st, Inv' st → Inv st) : DireCode lib pk Inv' :=
+theorem DireCode.imp {σ : Type} {lib : Lib} {pk : σ → Ovum → Option (Prod TM × σ)} {tab : σ → RetsOf}
+    {Inv Inv' : σ → Prop} (h : DireCode lib pk tab Inv) (hi : ∀ st, Inv' st → Inv st) : DireCode lib pk tab Inv' :=
   fun st b m p st' hI hp => h st b m p st' (hi st hI) hp
 
-theorem FullCode.imp {σ : Type} {lib : Lib} {pk : σ → Ovum → Option (Prod TM × σ)} {Inv Inv' : σ → Prop}
-    (h : FullCode lib pk Inv) (hi : ∀ st, Inv' st → Inv st) : FullCode lib pk Inv' :=
+theorem FullCode.imp {σ : Type} {lib : Lib} {pk : σ → Ovum → Option (Prod TM × σ)} {tab : σ → RetsOf}
+    {Inv Inv' : σ → Prop} (h : FullCode lib pk tab Inv) (hi : ∀ st, Inv' st → Inv st) : FullCode lib pk tab Inv' :=
   fun st s f p st' hI hp => h st s f p st' (hi st hI) hp
 
 /-- `PokeSteps` at an invariant, and a predicate that the two pokes keep by itself, give `PokeSteps` at both. -/
-theorem pokeSteps_and {σ : Type} {pk : σ → Ovum → Option (Prod TM × σ)} {Inv X : σ → Prop}
-    (hs : PokeSteps pk Inv) (hX : PokeKeeps pk X) : PokeSteps pk (fun st => Inv st ∧ X st) where
+theorem pokeSteps_and {σ : Type} {pk : σ → Ovum → Option (Prod TM × σ)} {rets tab : σ → RetsOf}
+    {Inv X : σ → Prop} (hs : PokeSteps pk rets tab Inv) (hX : PokeKeeps pk X) :
+    PokeSteps pk rets tab (fun st => Inv st ∧ X st) where
   dire := fun st b m p st' hI hp =>
     ⟨⟨(hs.dire st b m p st' hI.1 hp).1, hX.dire st b m p st' hI.2 hp⟩, (hs.dire st b m p st' hI.1 hp).2⟩
   full := fun st s f p st' hI hp =>
     ⟨⟨(hs.full st s f p st' hI.1 hp).1, hX.full st s f p st' hI.2 hp⟩, (hs.full st s f p st' hI.1 hp).2⟩
+  direR := fun st b m p st' hI hp => hs.direR st b m p st' hI.1 hp
+  fullR := fun st s f p st' hI hp => hs.fullR st s f p st' hI.1 hp
+  direT := fun st b m p st' hI hp => hs.direT st b m p st' hI.1 hp
+  fullT := fun st s f p st' hI hp => hs.fullT st s f p st' hI.1 hp
+  agr := fun st hI => hs.agr st hI.1
+  direK := fun st b p st' hI hp => hs.direK st b p st' hI.1 hp
 
 end QRet
 end SkaModel

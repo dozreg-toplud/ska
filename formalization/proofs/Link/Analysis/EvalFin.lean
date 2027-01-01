@@ -4,7 +4,7 @@ import proofs.Sound.Analysis.PokeFlags
 /-!
 # `+eval-finalized` on the code table
 
-The gate `+eval-finalized` (Hoon 2015) takes `[b=bell code=(map bell code-entry)]`: the code table is `CodeTab`
+The gate `+eval-finalized` (Hoon 2203) takes `[b=bell code=(map bell code-entry)]`: the code table is `CodeTab`
 (`proofs/Link/Molds/CodeTab.lean`).  Its trap `nomm-loop` is the model's `PokeF.efGo` on the flag table of the code
 table, `CodeTab.flags` (`pure:(~(got by code) b)`, `total:(~(got by code) b)` of the `%2` case: the `+got:by` crashes
 where the bell is not there, the model's `none`).  The gate: `efFin`, the trap on `less.b` and `nomm:(~(got by code)

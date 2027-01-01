@@ -1,15 +1,16 @@
 import proofs.Link.Support.SecondFactBase
-import proofs.Link.Support.CacheForm
-import proofs.Link.Compile.InlinedN
+import proofs.Link.Compile.HotGate
+import proofs.Link.Compile.InlinedDefs
+import proofs.Link.Compile.Callee
+import proofs.Link.Compile.RetsSccLib
 import proofs.Link.State.Molds
-import proofs.Total.ScanLoopRet
 
 /-!
-# `+inlined` (Hoon 3410 to 3500): what its two generated links need
+# `+inlined` (Hoon 3630 to 3720): what its two generated links need
 
-* `inlHotF`: the gate `hot` of Hoon 3421 (`s6/inlined/$/^0/$`) as the Nock computes it on a `jets-hot` that is `~`:
-  the `+biff` of `get:by` on `call.cole` and `get:by` on the empty map.  `inlHotF_eq`: it is `|`, the `hot` of
-  `inlinedX`.
+* `inlHotF` (in `proofs/Link/Compile/HotGate.lean`): the gate `hot` of Hoon 3641 (`s6/inlined/$/^0/$`) as the
+  Nock computes it on a `jets-hot` that is `~`: the `+biff` of `get:by` on `call.cole` and `get:by` on the empty
+  map.  `inlHotF_eq`: it is `|`, the `hot` of `inlinedX`.
 * `inlCallsF`: the `calls` of `inlinedX` over any map `cm` whose entry `e` has the set of callees `cf e` (used at `cm
   := L.code`, `cf := (·.calls)`).  `inlGut_set` reads the product of `(~(gut by calls.long-ska) c ~)` as a set noun;
   `inlCalls_has`: the test `has:in` of 3449 is the model's `contains`.
@@ -18,16 +19,6 @@ import proofs.Total.ScanLoopRet
 namespace Formalization.Link
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Ana Formalization.Compiler Formalization.SkaModel.Total
-
-/-- **The gate `hot` of `+inlined`** (Hoon 3421), with `jets-hot` the empty map:
-`?=(^ (biff (~(get by call.cole.jets.long-ska) c) ~(get by jets-hot)))`. -/
-noncomputable def inlHotF (callm : FinMap Bell Ring) (c : Bell) : Bool :=
-  ((Treap.get callm c).bind (fun r => Treap.get (Treap.empty : FinMap Noun NeedOrd) r.toNoun)).isSome
-
-theorem inlHotF_eq (callm : FinMap Bell Ring) (c : Bell) : inlHotF callm c = false := by
-  unfold inlHotF
-  rw [bind_hot_empty]
-  rfl
 
 /-- The members of `(~(gut by calls) c ~)`, the map `cm` with the set `cf e` in its entry `e`. -/
 noncomputable def inlCallsF {ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell Unit) (x : Bell) : List Bell :=
@@ -40,7 +31,7 @@ theorem inlGut_set {ν : Type} (cf : ν → FinMap Bell Unit) (o : Option ν) :
   | none => exact State.setNoun_empty.symm
   | some e => rfl
 
-/-- The test `has:in` of Hoon 3450 is the model's `contains` on the members. -/
+/-- The test `has:in` of Hoon 3670 is the model's `contains` on the members. -/
 theorem inlCalls_has {ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell Unit) (x : Bell) :
     (inlCallsF cm cf x).contains x = Treap.has ((Treap.get cm x |>.map cf).getD Treap.empty) x := by
   unfold inlCallsF
@@ -52,8 +43,9 @@ theorem inlCalls_has {ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell 
     rfl
   | some e =>
     show ((Treap.tap (cf e)).map Prod.fst).contains x = Treap.has (cf e) x
-    have hm := mem_tapKeys (M := FinMap) (cf e) x
-    unfold tapKeys at hm
+    have hm : x ∈ (Treap.tap (cf e)).map Prod.fst ↔ ∃ v, Treap.get (cf e) x = some v := by
+      rw [show (Treap.tap (cf e)).map Prod.fst = tapKeys (cf e) from rfl, mem_tapKeys_has]
+      exact Option.isSome_iff_exists
     cases h : Treap.get (cf e) x with
     | none =>
       have : Treap.has (cf e) x = false := by unfold Treap.has; rw [h]; rfl
@@ -77,14 +69,14 @@ theorem inlCalls_mem {ν : Type} (cm : FinMap Bell ν) (cf : ν → FinMap Bell 
 back with the same parts: the product, and the cache of the next call, are literals of the projections). -/
 theorem inl_cacheNoun_eta (c : PokeM.Cache FinMap Raw.RawStGenCheck.TM (CRX FinMap)) :
     C (FinMap.toNoun Straight.toNoun c.nary) (C (FinMap.toNoun Straight.toNoun c.mono)
-      (C (FinMap.toNoun FinMap.setNoun c.sccs)
-        (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (FinMap.toNoun NeedOrd.toNoun c.rest.sure)))) = Frame.cacheNoun c :=
+      (C (FinMap.toNoun FinMap.setNoun c.sccs) (C (FinMap.toNoun Rets.toNoun c.rest.rets)
+        (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (FinMap.toNoun NeedOrd.toNoun c.rest.sure))))) = Frame.cacheNoun c :=
   rfl
 
 /-- An induction hypothesis of `inlWalkN` over a pair whose nomm it does not read. -/
 theorem inl_forall_nomm_const {p : Prop} : (∀ _ : Nomm, p) ↔ p := ⟨fun h => h (Nomm.n0 0), fun h _ => h⟩
 
-/-! ## `?=([* ~ ~] s)` (Hoon 3448) on the noun of a set of bells -/
+/-! ## `?=([* ~ ~] s)` (Hoon 3668) on the noun of a set of bells -/
 
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Ana Formalization.Compiler Formalization.SkaModel.Total
@@ -195,7 +187,7 @@ elab "inl_one" : tactic => Lean.Elab.Tactic.withMainContext do
         ⟨h1, $c:ident⟩ | ⟨n, h1, $c:ident⟩ | ⟨n, l, r, h1, h2, $c:ident⟩ | ⟨n, r, h1, h2, $c:ident⟩ <;>
       (have h1u : FinMap.unMap (FinMap.toNoun (fun _ => A 0) $stx) = _ := h1) <;> simp only [h1, h1u])))
 
-/-! ## The gate: `nomm:(~(got by code.long-ska) b)` (Hoon 3427) on the code noun of the state -/
+/-! ## The gate: `nomm:(~(got by code.long-ska) b)` (Hoon 3647) on the code noun of the state -/
 
 open Formalization.Pill in
 /-- **`+got:by` on `code.long-ska`** at a bell with an entry: the entry `[nomm flags]`. -/

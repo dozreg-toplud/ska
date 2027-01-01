@@ -63,15 +63,22 @@ theorem runOps_tal (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (d x : N
 
 /-- The ops `K` fill the need `ned` from the noun in the register `r`: where the need cannot be filled from it
 they crash with the trace, and otherwise they give the store that filling gives, up to registers at or above
-`B`. -/
+`B`. They are plain ops. -/
 def KDo (B : Nat) (r : Nat) (K : List Pole) (ned : Need) : Prop :=
-  ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs) (v : Noun), read r m = some v →
+  PlainOps K ∧ ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs) (v : Noun), read r m = some v →
     match fillNeed whole ned v m with
     | none => ∃ m3, runOps O scry st m tr K = some (Tone.two tr, m3, tr, st)
     | some m2 => ∃ m3, runOps O scry st m tr K = some (Tone.zero (A 0), m3, tr, st) ∧ Agree B m2 m3
 
 /-- The ops that `+kern-need` puts behind a `%hed` or a `%tal`, with it; nothing when there are none. -/
 def partOps (op : Pole) (K : List Pole) : List Pole := if K = [] then [] else op :: K
+
+theorem partOps_plain {op : Pole} {K : List Pole} (hop : op.opensParts = false) (hK : PlainOps K) :
+    PlainOps (partOps op K) := by
+  unfold partOps
+  split
+  · exact PlainOps.nil
+  · exact PlainOps.cons hop hK
 
 theorem ite_ops (op : Pole) (K ops : List Pole) :
     (if K ++ ops ≠ ops then op :: (K ++ ops) else K ++ ops) = partOps op K ++ ops := by
@@ -102,7 +109,7 @@ theorem part_sem {B B' rx d : Nat} {Kx : List Pole} {n : Need} {part cellv : Nou
     | none => ∃ m3, runOps O scry st m tr (partOps op Kx ++ rest) = some (Tone.two tr, m3, tr, st)
     | some m2 => ∃ m3, Agree B m2 m3 ∧ read d m3 = some cellv ∧
         runOps O scry st m tr (partOps op Kx ++ rest) = runOps O scry st m3 tr rest := by
-  have h1 := hK σ O scry st tr (HoonMap.put m rx (some part)) part (read_put m rx part)
+  have h1 := hK.2 σ O scry st tr (HoonMap.put m rx (some part)) part (read_put m rx part)
   have hA1 : Agree B m (HoonMap.put m rx (some part)) := Agree.put_right (Agree.refl B m) rx _ hB
   have hF := FRel.fillNeed whole n part hA1
   unfold partOps
@@ -113,12 +120,12 @@ theorem part_sem {B B' rx d : Nat} {Kx : List Pole} {n : Need} {part cellv : Nou
     | none =>
       rw [e1] at h1
       obtain ⟨m3, h3⟩ := h1
-      simp [runOps] at h3
+      simp [runOps_nil] at h3
     | some m2' =>
       rw [e1] at h1 hF
       obtain ⟨m3, h3, hA3⟩ := h1
       have e3 : m3 = HoonMap.put m rx (some part) := by
-        simp only [runOps, Option.some.injEq, Prod.mk.injEq, true_and, and_true] at h3
+        simp only [runOps_nil, Option.some.injEq, Prod.mk.injEq, true_and, and_true] at h3
         exact h3.symm
       subst e3
       cases e0 : fillNeed whole n part m with
@@ -126,7 +133,7 @@ theorem part_sem {B B' rx d : Nat} {Kx : List Pole} {n : Need} {part cellv : Nou
       | some m2 =>
         rw [e0] at hF
         exact ⟨m, Agree.trans (Agree.trans hF (hA3.le hBB)) hA1.symm, hd, rfl⟩
-  · rw [ite_eq_right hk, List.cons_append, hop m _ hd, runOps_append]
+  · rw [ite_eq_right hk, List.cons_append, hop m _ hd, runOps_append_end O scry Kx hK.1.ends]
     cases e1 : fillNeed whole n part (HoonMap.put m rx (some part)) with
     | none =>
       rw [e1] at h1 hF
@@ -166,7 +173,7 @@ theorem kernBoth_sem (u : Nat → Nat) {h t : Need} {kh kt : Nat → List Pole �
     ∃ K, ops' = K ++ ops ∧ g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧
       (∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g'.re) ∧
       (u d = d → (∀ x, g.re ≤ x → x < g'.re → u x = x) →
-        ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs) (v : Noun),
+        PlainOps (K.map (renPole u)) ∧ ∀ (σ : Type) (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs) (v : Noun),
           read (u r) m = some v →
           match v with
           | Noun.atom _ => ∃ m3, runOps O scry st m tr (K.map (renPole u)) = some (Tone.two tr, m3, tr, st)
@@ -224,7 +231,7 @@ theorem kernBoth_sem (u : Nat → Nat) {h t : Need} {kh kt : Nat → List Pole �
         · simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
           rcases hx with rfl | rfl <;> omega
         · have := hregT p hp x hx; omega
-    · intro hud hu σ O scry st tr m v hv
+    · intro hud hu
       have hut : u g.re = g.re := hu g.re (Nat.le_refl _) (by omega)
       have huh : u g2.re = g2.re := hu g2.re (by omega) (by omega)
       have hKt := hsemT (fun x hx hx' => hu x (by have : g.re + 1 ≤ x := hx; omega) (by omega))
@@ -236,7 +243,10 @@ theorem kernBoth_sem (u : Nat → Nat) {h t : Need} {kh kt : Nat → List Pole �
           Pole.mov (u r) d :: Pole.cel d :: (partOps (Pole.hed d g2.re) (Kh.map (renPole u)) ++
             (partOps (Pole.tal d g.re) (Kt.map (renPole u)) ++ [])) := by
         simp only [List.map_cons, List.map_append, partOps_map, renPole, hud, hut, huh, List.append_nil]
-      rw [hmap, runOps_mov O scry st tr _ _ _ m v hv]
+      rw [hmap]
+      refine ⟨PlainOps.cons rfl (PlainOps.cons rfl ((partOps_plain rfl hKh.1).append
+        ((partOps_plain rfl hKt.1).append PlainOps.nil))), fun σ O scry st tr m v hv => ?_⟩
+      rw [runOps_mov O scry st tr _ _ _ m v hv]
       have hda : read d (HoonMap.put m d (some v)) = some v := read_put m d v
       cases v with
       | atom n => exact ⟨_, runOps_cel_atom O scry st tr d _ _ n hda⟩
@@ -276,7 +286,7 @@ theorem kernBoth_sem (u : Nat → Nat) {h t : Need} {kh kt : Nat → List Pole �
             | some m2c =>
               rw [ec] at hF pT
               obtain ⟨me, hAe, _, hrun2⟩ := pT
-              exact ⟨me, by rw [hrun2]; rfl, Agree.trans hF hAe⟩
+              exact ⟨me, by rw [hrun2, runOps_nil], Agree.trans hF hAe⟩
 
 /-- **The ops of `+kern-need`** for a need that names no register twice, read through a renaming
 that keeps the registers of the need and the new ones: they fill the need from the noun in the source register,
@@ -288,9 +298,10 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
     simp only [kernLoop] at h
     have h' : some (ops, g) = some (ops', g') := h
     cases h'
-    refine ⟨[], rfl, rfl, Nat.le_refl _, fun p hp => (by cases hp), fun _ σ O scry st tr m v _ => ?_⟩
+    refine ⟨[], rfl, rfl, Nat.le_refl _, fun p hp => (by cases hp),
+      fun _ => ⟨PlainOps.nil, fun σ O scry st tr m v _ => ?_⟩⟩
     rw [fillNeed_none]
-    exact ⟨m, rfl, Agree.refl _ _⟩
+    exact ⟨m, runOps_nil O scry st m tr, Agree.refl _ _⟩
   | Need.this d, _, hu => by
     intro r ops g g' ops' h hr hlt
     simp only [kernLoop] at h
@@ -299,7 +310,8 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
     · rw [ite_eq_right hrd] at h
       have h' : some (Pole.mov r d :: ops, g) = some (ops', g') := h
       cases h'
-      refine ⟨[Pole.mov r d], rfl, rfl, Nat.le_refl _, ?_, fun _ σ O scry st tr m v hv => ?_⟩
+      refine ⟨[Pole.mov r d], rfl, rfl, Nat.le_refl _, ?_,
+        fun _ => ⟨PlainOps.cons rfl PlainOps.nil, fun σ O scry st tr m v hv => ?_⟩⟩
       · intro p hp x hx
         simp only [List.mem_singleton] at hp
         subst hp
@@ -310,7 +322,7 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
       · rw [fillNeed_this]
         refine ⟨HoonMap.put m d (some v), ?_, Agree.refl _ _⟩
         simp only [List.map_cons, List.map_nil, renPole, hu d (by simp [flattenNeed])]
-        rw [runOps_mov O scry st tr _ _ _ m v hv]; rfl
+        rw [runOps_mov O scry st tr _ _ _ m v hv, runOps_nil]
   | Need.pair p q, hnd, hu => by
     intro r ops g g' ops' h hr hlt
     simp only [kernLoop] at h
@@ -329,9 +341,11 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
       (fun e => Nat.lt_irrefl _ (hlp _ e)) (fun e => Nat.lt_irrefl _ (hlq _ e))
       (fun x hx => Nat.lt_succ_of_lt (hlp x hx)) (fun x hx => Nat.lt_succ_of_lt (hlq x hx))
     have hre' : g.re + 1 ≤ g'.re := hre
-    refine ⟨K, hops, by rw [hg], by omega, hreg, fun hw σ O scry st tr m v hv => ?_⟩
+    refine ⟨K, hops, by rw [hg], by omega, hreg, fun hw => ?_⟩
     have hs := hsem (hw g.re (Nat.le_refl _) (by omega))
-      (fun x hx hx' => hw x (by have : g.re + 1 ≤ x := hx; omega) hx') σ O scry st tr m v hv
+      (fun x hx hx' => hw x (by have : g.re + 1 ≤ x := hx; omega) hx')
+    refine ⟨hs.1, fun σ O scry st tr m v hv => ?_⟩
+    replace hs := hs.2 σ O scry st tr m v hv
     cases v with
     | atom n => exact hs
     | cell a b =>
@@ -367,8 +381,10 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
       r d ops g g' ops' h hr (hlt d (by simp [flattenNeed]))
       (fun e => hdn (by simp [e])) (fun e => hdn (by simp [e]))
       (fun x hx => hlt x (by simp [flattenNeed, hx])) (fun x hx => hlt x (by simp [flattenNeed, hx]))
-    refine ⟨K, hops, hg, hre, hreg, fun hw σ O scry st tr m v hv => ?_⟩
-    have hs := hsem (hu d (by simp [flattenNeed])) hw σ O scry st tr m v hv
+    refine ⟨K, hops, hg, hre, hreg, fun hw => ?_⟩
+    have hs := hsem (hu d (by simp [flattenNeed])) hw
+    refine ⟨hs.1, fun σ O scry st tr m v hv => ?_⟩
+    replace hs := hs.2 σ O scry st tr m v hv
     cases v with
     | atom n => exact hs
     | cell a b => exact hs
@@ -383,7 +399,7 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
       cases h'
       have hnd' : (gg :: d :: (flattenNeed hh ++ flattenNeed t)).Nodup := hnd
       rw [List.nodup_cons] at hnd'
-      refine ⟨laxWholeOps r gg d hh t, rfl, rfl, Nat.le_refl _, ?_, fun _ σ O scry st tr m v hv => ?_⟩
+      refine ⟨laxWholeOps r gg d hh t, rfl, rfl, Nat.le_refl _, ?_, fun _ => ?_⟩
       · intro p hp x hx
         rcases regs_laxWhole r gg d hh t p hp x hx with rfl | hx'
         · exact hr
@@ -396,7 +412,9 @@ theorem kernLoop_sem (u : Nat → Nat) : ∀ (ned : Need), (flattenNeed ned).Nod
           refine List.map_congr_left fun x hx => ?_
           show Pole.imm (A 0) (u x) = Pole.imm (A 0) x
           rw [hu x (by simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hx))]
-        rw [emap, fillNeed_lax_whole whole gg d hh t v m rfl]
+        rw [emap]
+        refine ⟨laxWholeOps_plain _ _ _ _ _, fun σ O scry st tr m v hv => ?_⟩
+        rw [fillNeed_lax_whole whole gg d hh t v m rfl]
         exact ⟨_, runOps_lopS O scry st tr _ m _
           (lopS_laxWhole (u r) gg d hh t m v hv (fun e => hnd'.1 (by simp [e]))), Agree.refl _ _⟩
 
@@ -467,27 +485,30 @@ theorem lopS_get : ∀ (K : List Pole) (m m2 : Regs), lopS K m = some m2 → ∀
 /-- A request filled by no ops: a need that `+sure-require-look` leaves `%none`. -/
 theorem opsSem_noop {N : Nat} {P : Regs → Prop} {q : Req}
     (hsem : ∀ m m', Agree N m m' → FRel N (fillReq m q) (fillNeed whole Need.none q.v m')) : OpsSem N P [] [q] := by
+  refine ⟨rfl, ?_⟩
   intro σ O scry st tr m m' hA hp
   have hf := hsem m m' hA
   rw [fillNeed_none] at hf
   rw [fills_one]
   cases e : fillReq m q with
   | none => rw [e] at hf; exact hf.elim
-  | some m2 => rw [e] at hf; exact ⟨m', rfl, hf, hp⟩
+  | some m2 => rw [e] at hf; exact ⟨m', runOps_nil O scry st m' tr, hf, hp⟩
 
 /-- Ops that fill a need from the noun in `r` as a request does (up to new registers), and then the ops of the
 looks into `%lax` parts, do what the request does, on a store where `r` holds the noun of the request, and leave
 it there. -/
-theorem opsSem_of_kdo {N B r : Nat} {K lop : List Pole} {ned' : Need} {q : Req} (hK : KDo B r K ned') (hNB : N ≤ B)
+theorem opsSem_of_kdo {N B r : Nat} {K lop : List Pole} {ned' : Need} {q : Req} (hK : KDo B r K ned')
+    (hlop : PlainOps lop) (hNB : N ≤ B)
     (hrB : r < B) (hrn : r ∉ flattenNeed ned') (hlr : ∀ p ∈ lop, ∀ x ∈ Opt.poleRegs p, x < B ∧ x ≠ r)
     (hfit : ∀ m m', (fillNeed whole ned' q.v m').isSome = (fillReq m q).isSome)
     (hsem : ∀ m m', Agree N m m' → FRel N (fillReq m q) ((fillNeed whole ned' q.v m').bind (lopS lop))) :
     OpsSem N (fun a => read r a = some q.v) (K ++ lop) [q] := by
+  refine ⟨(hK.1.append hlop).ends, ?_⟩
   intro σ O scry st tr m m' hA hp
-  rw [fills_one, runOps_append]
+  rw [fills_one, runOps_append_end O scry K hK.1.ends]
   have hf := hsem m m' hA
   have hi := hfit m m'
-  have hk := hK σ O scry st tr m' q.v hp
+  have hk := hK.2 σ O scry st tr m' q.v hp
   cases e1 : fillReq m q with
   | none =>
     rw [e1] at hi
@@ -871,7 +892,7 @@ theorem kern_gate (r o : Nat) (v : Noun) :
         rw [filter_cons_eq (⟨x, sur, v, whole⟩ : Req) []]
         have e : at1 x (ops ++ lop) x = ops ++ lop := by simp [at1]
         rw [e, hc4, List.map_append, hlfix]
-        exact opsSem_of_kdo (q := ⟨x, sur, v, whole⟩) hKDo (by omega) (by omega) (fun hx => (hned r hx).2.2 rfl)
+        exact opsSem_of_kdo (q := ⟨x, sur, v, whole⟩) hKDo (sureRequireLook_plain sur g g1 ned' lop h1) (by omega) (by omega) (fun hx => (hned r hx).2.2 rfl)
           (fun p hp y hy => by
             have := hreg1 y (hlreg p hp y hy)
             exact ⟨by omega, this.2.2⟩)
@@ -1234,7 +1255,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
       labs s (ridersE rs) ++ labs s w.frames := hlabA _ (fun q hq => by
     rw [habout, List.mem_singleton] at hq
     rw [hq]; exact hno)
-  refine RunS_prep (s' := ⟨gb, s.soft, s.sofp⟩) hok hStable K hunp rfl rfl
+  refine RunS_prep (s' := ⟨gb, s.soft, s.sofp⟩) hok hStable K (fun x => (hsemK x).1) hunp rfl rfl
     (fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)) ?_ o ⟨bt, hbt, hpar⟩ hso w _ _
     (labsU_of_labs (hlab'.trans hlab.symm)) ?_ ?_ ?_
   · intro x e he

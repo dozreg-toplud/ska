@@ -120,7 +120,7 @@ theorem GOK.bare {g : Gen TM} (h : GOK g) : StOK (⟨g, HoonMap.empty, HoonMap.e
   have n2 : ∀ {o : Nat} {e : SoftPart} {P : Prop}, HoonMap.get (HoonMap.empty : TM SoftPart) o = some e → P :=
     fun he => by rw [e2] at he; cases he
   exact ⟨hs.nodrop, hs.lab, ⟨rank, hr, fun o e he => n1 he⟩, hs.defs, hs.cond, hs.uses, fun l p hp => n2 hp,
-    hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp,
+    hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp,
       fun o e he => n1 he⟩, hs.zero⟩
 
 /-! ### (DEFS) of the raw blocks -/
@@ -694,6 +694,7 @@ theorem Sem.skip {g g' : Gen TM} {o : Nat} (Pin : Regs → Prop)
 theorem Sem.ops {g g' : Gen TM} {o : Nat} {Pin : Regs → Prop} {fit : Prop} {Res : Regs → Regs → Prop}
     {K : List Pole}
     (hu : ∀ b, HoonMap.get (unpM g) o = some b → HoonMap.get (unpM g') o = some ⟨b.par, K ++ b.body, b.fin⟩)
+    (hKp : PlainOps K)
     (hK : ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs), Pin m →
       (fit → ∃ m3 u, runOps O scry st m tr K = some (Tone.zero u, m3, tr, st) ∧ Res m m3) ∧
       (¬ fit → ∃ m3, runOps O scry st m tr K = some (Tone.two tr, m3, tr, st))) :
@@ -705,9 +706,9 @@ theorem Sem.ops {g g' : Gen TM} {o : Nat} {Pin : Regs → Prop} {fit : Prop} {Re
   have := hK O scry st tr m hp
   exact ⟨fun f => by
       obtain ⟨m3, u, hr, res⟩ := this.1 f
-      exact ⟨m3, Path.ops bl Xh rq par body fin hr, res⟩,
+      exact ⟨m3, Path.ops bl Xh rq par body fin hKp.ends hr, res⟩,
     fun f => by
       obtain ⟨m3, hr⟩ := this.2 f
-      exact Crash.ops bl Xh rq par body fin hr⟩
+      exact Crash.ops bl Xh rq par body fin hKp.ends hr⟩
 
 end Formalization.SkaModel.RunSpec

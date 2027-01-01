@@ -10,16 +10,16 @@ variable {blQ : Type} {blT : Formalization.SkaModel.Frame → blQ} {blO : Formal
 
 /-! # (SOFT-RET): what `+soft-emit` of an open call needs in order to return
 
-`softDone` (`proofs/Model/Ska/SccLoopSoftFin.lean`) runs `softEmit o e` (`SccLoopSoftTry.lean`) of every open
+`softDone` (`proofs/Model/Ska/SccLoopSoftFin.lean`) runs `softEmit mine o e` (`SccLoopSoftTry.lean`) of every open
 call `[o e]` of `soft.gen`, one after the other.  `softEmit` is partial: `none` is a crash of the Hoon arm.  This
-file holds THE DEFINITION of the precondition under which `softEmit o e` returns from a `gen` `g`:
+file holds THE DEFINITION of the precondition under which `softEmit mine o e` returns from a `gen` `g`:
 
 * `NormT`: the normal form of the comment of `+$  need` (no `%pair` and no `%both` of two `%none`s);
 * `RetPre g o e`: the precondition.
 
 NOTHING IS PROVED HERE YET.  The plan of (SOFT-RET), in three parts:
 
-* half 1 (this file, next): `RetPre g o e → ∃ g', softEmit o e g = some ((), g')`, with a frame;
+* half 1 (this file, next): `RetPre g o e → ∃ g', softEmit mine o e g = some ((), g')`, with a frame;
 * half 2a: `RetPre` of every open call at the state behind `+coerce-lazy`;
 * half 2b: `RetPre` of an open call is kept across the `softEmit` of the other open calls.
 
@@ -54,10 +54,12 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /- `NormT` (the normal form of a need) and `normT_iff` are in `proofs/Sound/Run/Run.lean`, beside `NoPNN` and `NoBNN`,
 so that `RunHop.lean` and `RunNormLook.lean` can name them. -/
 
-/-- **(SOFT-RET), the precondition**: what `softEmit o e` reads of the `gen` `g` and of the record `e` of the open
+/-- **(SOFT-RET), the precondition**: what `softEmit mine o e` reads of the `gen` `g` and of the record `e` of the open
 call at the block `o`.  See the head of the file for the arm's line behind each field. -/
 structure RetPre (g : Gen TM) (o : Nat) (e : SoftCall) : Prop where
   drop : g.drop = false
@@ -74,6 +76,9 @@ structure RetPre (g : Gen TM) (o : Nat) (e : SoftCall) : Prop where
   last : HoonMap.get g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩
   bond : ∃ b, HoonMap.get g.blocks o = some b ∧ b.fin = Termin.hop (jmp0 e.last)
   lab : o < g.bo ∧ e.plain < g.bo ∧ o ≠ e.plain
+  /-- the record of a call has one register for each register of the shape of the callee's product (`movsOf`
+  over `pros.s`: the crash `?>  ?=(^ b)` of the moves of the block `merge`) -/
+  pros : e.kin = 0 → e.pros.length = e.ret.size
   k2 : e.kin = 2 → ∃ body : Noun, e.aux = some body
 
 /-! ## 2. Half 1: `softEmit` returns
@@ -628,6 +633,57 @@ theorem softFuel_ge {bs : TM Blob} {o : Nat} {b : Blob} (hb : HoonMap.get bs o =
   have hl := List.length_pos_of_mem hm
   exact ⟨2 * (HoonMapKeys.keys bs).length - 1, by unfold softFuel; omega⟩
 
+/-! ### The registers of a shape, `+conv`, `+soft-back` -/
+
+theorem Ret.retsRegs {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) (ret : Rets) :
+    Ret (retsRegs ret : CM TM (List Nat)) g0 g W (fun v _ => v.length = ret.size) :=
+  Ret.ofRe K (regsN_eq ret.size g) rfl (Nat.le_add_right _ _) List.length_range'
+
+theorem Ret.lest {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) {v : List Nat} (hv : v ≠ []) :
+    Ret (lest v : CM TM (Nat × List Nat)) g0 g W (fun _ _ => True) := by
+  cases v with
+  | nil => exact absurd rfl hv
+  | cons r rs => exact Ret.pure K _ trivial
+
+/-- **`+conv` returns** on as many registers as the shape has. -/
+theorem Ret.conv {g0 : Gen TM} {W : List Nat} : ∀ (ret : Rets) (r : Nat) (v : List Nat) (g : Gen TM),
+    Keep g0 g W → v.length = ret.size → Ret (conv r ret v : CM TM (List Pole)) g0 g W (fun _ _ => True)
+  | Rets.one, r, v, g, K, hl => by
+    cases v with
+    | nil => simp [Rets.size] at hl
+    | cons x xs => exact Ret.pure K _ trivial
+  | Rets.pair p q, r, v, g, K, hl => by
+    have hl' : v.length = p.size + q.size := hl
+    rw [Comp.conv]
+    refine Ret.bind (Ret.re K) (fun h g1 K1 _ _ => ?_)
+    refine Ret.bind (Ret.re K1) (fun t g2 K2 _ _ => ?_)
+    refine Ret.bind (Ret.conv p h (v.take p.size) g2 K2 (by rw [List.length_take]; omega))
+      (fun op g3 K3 _ _ => ?_)
+    refine Ret.bind (Ret.conv q t (v.drop p.size) g3 K3 (by rw [List.length_drop]; omega))
+      (fun oq g4 K4 _ _ => ?_)
+    exact Ret.pure K4 _ trivial
+
+theorem movsOf_some : ∀ (as bs : List Nat), as.length ≤ bs.length → ∃ l, movsOf as bs = some l
+  | [], _, _ => ⟨[], rfl⟩
+  | _ :: _, [], h => by simp at h
+  | a :: as, b :: bs, h => by
+    obtain ⟨l, hl⟩ := movsOf_some as bs (by simpa using h)
+    exact ⟨Pole.mov a b :: l, by simp [movsOf, hl]⟩
+
+/-- **`+soft-back` returns.** -/
+theorem softBack_ret {g0 g : Gen TM} {W : List Nat} (K : Keep g0 g W) (mine : Rets) (kon : List Pole) (b : Bell)
+    (rin : Option Ring) (rub : Nat) : Ret (softBack mine kon b rin rub : CM TM Nat) g0 g W (fun _ _ => True) := by
+  cases mine with
+  | one => exact (Ret.emit K _).post (fun _ _ _ _ => trivial)
+  | pair p q =>
+    rw [softBack]
+    refine Ret.bind (Ret.re K) (fun w g1 K1 _ _ => ?_)
+    refine Ret.bind (Ret.retsRegs K1 (Rets.pair p q)) (fun v g2 K2 _ hv => ?_)
+    have hpos := rets_size_pos (Rets.pair p q)
+    refine Ret.bind (Ret.lest K2 (fun h => by rw [h] at hv; simp at hv; omega)) (fun _ g3 K3 _ _ => ?_)
+    refine Ret.bind (Ret.conv (Rets.pair p q) w v g3 K3 hv) (fun ops g4 K4 _ _ => ?_)
+    exact (Ret.emit K4 _).post (fun _ _ _ _ => trivial)
+
 /-! ### The lemmas, second part: a step in a smaller set, reads -/
 
 /-- `Ret.bind` with the step in one set and the rest in another: the rest gets the frame of the step's set. -/
@@ -804,7 +860,7 @@ set_option maxHeartbeats 1600000 in
 /-- **(SOFT-RET), half 1: `+soft-emit` of an open call returns** from a state of `RetPre`, and it rewrites no
 block below the first `bo-gen` but `head`, `last`, `plain` and the epilogue of the record. -/
 theorem softEmit_ret {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
-    Ret (softEmit o e : CM TM Unit) g g [e.head, e.last, e.plain]
+    Ret (softEmit mine o e : CM TM Unit) g g [e.head, e.last, e.plain]
       (fun _ _ => True) := by
   have K0 : Keep g g [] := Keep.refl H.drop []
   have hsub : ∀ x ∈ [e.head, e.last, e.plain], x ∈ [e.head, e.last, e.plain] := fun x hx => hx
@@ -870,14 +926,26 @@ theorem softEmit_ret {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
         have K2p : Keep g g2 [e.plain] := K2.mono (fun _ h => by cases h)
         refine Ret.bindW (W := [e.plain]) (Q := fun _ _ => True) ?_ (fun pes g3 K3 _ _ => ?_)
         · split
-          · exact (Ret.emit K2p _).post (fun _ _ _ _ => trivial)
+          · exact softBack_ret K2p mine [] e.b e.rin rub
           · split
-            · refine Ret.bind (Ret.re K2p) (fun proOpt g3 K3 _ _ => ?_)
-              refine Ret.bind (Ret.re K3) (fun proPes g4 K4 _ _ => ?_)
-              refine Ret.bind (Ret.re K4) (fun merged g5 K5 _ _ => ?_)
-              refine Ret.bind (Ret.emit K5 _) (fun merge g6 K6 _ _ => ?_)
-              refine Ret.bind (Ret.emir K6 e.plain List.mem_cons_self _) (fun _ g7 K7 _ _ => ?_)
-              exact (Ret.emit K7 _).post (fun _ _ _ _ => trivial)
+            · rename_i hk1 hk0
+              have hpl : e.pros.length = e.ret.size := H.pros hk0
+              have hpos := rets_size_pos e.ret
+              refine Ret.bind (Ret.retsRegs K2p e.ret) (fun opt g3 K3 _ hopt => ?_)
+              refine Ret.bind (Ret.retsRegs K3 e.ret) (fun mer g4 K4 _ hmer => ?_)
+              refine Ret.bind (Ret.lest K4 (fun h => by rw [h] at hopt; simp at hopt; omega))
+                (fun x g5 K5 _ _ => ?_)
+              obtain ⟨o0, orest⟩ := x
+              dsimp only
+              obtain ⟨movs, hmovs⟩ := movsOf_some mer e.pros (by omega)
+              refine Ret.bind (Q := fun _ _ => True) ⟨movs, g5, by rw [hmovs]; rfl, K5, Nat.le_refl _, trivial⟩
+                (fun _ g6 K6 _ _ => ?_)
+              refine Ret.bind (Ret.emit K6 _) (fun merge g7 K7 _ _ => ?_)
+              refine Ret.bind (Ret.emir K7 e.plain List.mem_cons_self _) (fun _ g8 K8 _ _ => ?_)
+              refine Ret.bind (Ret.re K8) (fun proPes g9 K9 _ _ => ?_)
+              refine Ret.bind (Ret.retsRegs K9 e.ret) (fun pv g10 K10 _ hpv => ?_)
+              refine Ret.bind (Ret.conv e.ret proPes pv g10 K10 hpv) (fun kon' g11 K11 _ _ => ?_)
+              exact (Ret.emit K11 _).post (fun _ _ _ _ => trivial)
             · rename_i hk1 hk0
               have := H.kin
               omega

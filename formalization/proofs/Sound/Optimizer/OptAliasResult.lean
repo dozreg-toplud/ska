@@ -134,6 +134,7 @@ theorem afin_nolti {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; intro n s z o' e; cases e
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; intro n s z o' e; cases e
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; intro n s z o' e; cases e
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; intro n s z o' e; cases e
   | lti n s z o' => exact absurd rfl (hnl n s z o')
 
 theorem afold_jmps {rev : Nat → List Nat} {o go cut : Nat} {j' : Jmp} (hj' : j' ∈ getJmps (aliasFold rev o go cut).1) :
@@ -201,6 +202,7 @@ theorem afin_jmps {old : Nat → Nat} {loc : AInfo} {rev : Nat → List Nat} {f 
   | jsf => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [getJmps] at hj'
   | don => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [getJmps] at hj'
   | bom => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [getJmps] at hj'
+  | dox => simp only [aliasFin, Option.some.injEq] at h; subst h; simp [getJmps] at hj'
 
 /-! ## Static properties of the result -/
 

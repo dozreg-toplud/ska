@@ -19,7 +19,7 @@ count.  Every definition has the statement `Ok.ok P foo`, where `Ok` is a type-d
 * everything else (bells, nomms, registers, needs, goals) is ok.
 
 Where the text needs a fact about the value of a step (the registers that `+need-ord-alloc-regs` gives), the tactic
-takes the lemma `AR.bind_foo` in the place of `Keeps.bind` (the facts about values are `Val`, `proofs/Sound/Run/ArVal.lean`). -/
+takes the lemma `AR.bind_foo` in the place of `Keeps.bind` (the device of `proofs/Sound/Run/RetsEmitCore.lean`). -/
 
 namespace Formalization.SkaModel.AR
 
@@ -89,6 +89,7 @@ variable {P : Bell → Nat → Prop}
 @[ar_simp] theorem ok_termin (t : Termin) : Ok.ok P t = finOK P t := rfl
 @[ar_simp] theorem ok_softCall (c : SoftCall) : Ok.ok P c = softOK P c := rfl
 @[ar_simp] theorem ok_env (env : CallEnv) : Ok.ok P env = envOK P env := rfl
+@[ar_simp] theorem ok_env_withMine (env : CallEnv) (r : Rets) : Ok.ok P (env.withMine r) = envOK P env := rfl
 @[ar_simp] theorem ok_blob (b : Blob) : Ok.ok P b ↔ (finOK P b.fin ∧ Ok.ok P b.body) := Iff.rfl
 @[ar_simp] theorem ok_nil {α : Type} [Ok α] : Ok.ok P ([] : List α) = True := eq_true (fun _ h => nomatch h)
 @[ar_simp] theorem ok_cons {α : Type} [Ok α] (a : α) (l : List α) :
@@ -158,6 +159,8 @@ theorem ok_toList {α : Type} [Ok α] {o : Option α} (h : Ok.ok P o) : Ok.ok P 
 @[simp, ar_simp] theorem opOK_csl (a : Bell) (s d : Nat) : opOK P (Pole.csl a s d) = True := rfl
 @[simp, ar_simp] theorem opOK_csf (a : Bell) (s d : Nat) (n : Ring) : opOK P (Pole.csf a s d n) = True := rfl
 @[simp, ar_simp] theorem opOK_csm (a : Bell) (s d : Nat) (k : Noun) : opOK P (Pole.csm a s d k) = True := rfl
+@[simp, ar_simp] theorem opOK_rtl (i d : Nat) : opOK P (Pole.rtl i d) = True := rfl
+@[simp, ar_simp] theorem finOK_dox (v : List Nat) (n : Rets) : finOK P (Termin.dox v n) = True := rfl
 @[simp, ar_simp] theorem finOK_jsp (a : Bell) (s : Nat) : finOK P (Termin.jsp a s) = True := rfl
 @[simp, ar_simp] theorem finOK_jsf (a : Bell) (s : Nat) (n : Ring) : finOK P (Termin.jsf a s n) = True := rfl
 

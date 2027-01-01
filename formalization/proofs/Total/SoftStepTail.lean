@@ -3,6 +3,7 @@ import proofs.Total.SoftConsCold
 import proofs.Total.SoftColdReg
 import proofs.Total.FreeMid
 import proofs.Total.TermSoft
+import proofs.Total.ConvReg
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -40,6 +41,8 @@ open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs poleRegs jmpRegs)
 open Formalization.SkaModel.TotOpt (twoWay)
 open Formalization.SkaModel.Opt (ReadAt)
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-! ## The end `jumpOpR` -/
 
@@ -87,8 +90,8 @@ theorem tries_pair {tops : List (Nat × Nat × Need)} {t' : Nat × Nat × Need} 
 /-! ## The rest of `+soft-emit` of a tail call on the free path -/
 
 set_option maxHeartbeats 1600000 in
-/-- **`softEmitRest` of a tail call whose bond block names no register of the tries**: the block `pes` at the old
-`bo-gen`, the block `fail0`, the walks, the chain of the tries from `plain` (as a fold of `monoTryLoop` over the
+/-- **`softEmitRest` of a tail call whose bond block names no register of the tries**: the block `pes`
+(`+soft-back`, behind the registers up to `R0` that it takes) at the old `bo-gen`, the block `fail0`, the walks, the chain of the tries from `plain` (as a fold of `monoTryLoop` over the
 pairs source and need), and the two rewrites of the head and of `last`. -/
 theorem tail_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat × Nat × Need)} {hfin : Termin}
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g2 g' : Comp.Gen TM} {bodyO : List Pole}
@@ -96,9 +99,9 @@ theorem tail_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
     (hlab2 : ∀ k b, HoonMap.get g2.blocks k = some b → k < g2.bo)
     (hbO : HoonMap.get g2.blocks o = some ⟨[], bodyO, Termin.hop (jmp0 e.last)⟩) (hol : o ≠ e.last)
     (hfy : ∀ p ∈ bodyO, ∀ x ∈ poleRegs p, ∀ t ∈ tries, x ∉ flattenNeed t.2.2)
-    (hrest : softEmitRest o e ops tries (jmp0 o) (jmp0 e.plain) hfin wal kon rub g2 = some ((), g')) :
-    ∃ gp fail0 gf fail gW first g6,
-      (emit ⟨[], [], jumpOpR e.b e.rin (some rub) []⟩ : CM TM Nat) g2 = some (g2.bo, gp) ∧
+    (hrest : softEmitRest mine o e ops tries (jmp0 o) (jmp0 e.plain) hfin wal kon rub g2 = some ((), g')) :
+    ∃ bP R0 gp fail0 gf fail gW first g6, g2.re ≤ R0 ∧ BackText bP rub g2.re R0 ∧
+      (emit bP : CM TM Nat) { g2 with re := R0 } = some (g2.bo, gp) ∧
       (emit ⟨[], kon, Termin.hop (jmp0 g2.bo)⟩ : CM TM Nat) gp = some (fail0, gf) ∧
       (softWalksM wal fail0 : CM TM Nat) gf = some (fail, gW) ∧
       ((tries.map fun t => (t.2.1, t.2.2)).foldlM
@@ -107,7 +110,8 @@ theorem tail_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
   unfold softEmitRest at hrest
   rw [ite_eq_right (by rw [hk]; decide), ite_eq_left hk] at hrest
   obtain ⟨pes, gp, hp1, hrest⟩ := bindC_some hrest
-  obtain ⟨ep, egp⟩ := emitC_at hd2 hp1
+  obtain ⟨bP, R0, hR0, hp1, hBT⟩ := softBack_open hp1
+  obtain ⟨ep, egp⟩ := emitC_at (by exact hd2) hp1
   subst ep
   obtain ⟨fail0, gf, hf1, hrest⟩ := bindC_some hrest
   have hdp : gp.drop = false := by rw [egp]; exact hd2
@@ -121,7 +125,7 @@ theorem tail_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
   have hbp : gp.bo = g2.bo + 1 := by rw [egp]
   have hbf : gf.bo = g2.bo + 2 := by rw [egf]; show gp.bo + 1 = _; omega
   have hgetp : ∀ k, HoonMap.get gp.blocks k =
-      if k = g2.bo then some ⟨[], [], jumpOpR e.b e.rin (some rub) []⟩ else HoonMap.get g2.blocks k := by
+      if k = g2.bo then some bP else HoonMap.get g2.blocks k := by
     intro k
     rw [egp]
     exact HoonMap.get_put _ _ _ _
@@ -162,7 +166,7 @@ theorem tail_open {o : Nat} {e : SoftCall} {ops : List Pole} {tries : List (Nat 
       rw [hF] at hrest
       obtain ⟨first, g6, hfold, hrest⟩ := bindC_some hrest
       obtain ⟨u1, g7, h1, h2⟩ := bindC_some hrest
-      refine ⟨gp, fail0, gf, fail, gW, first, g6, hp1, hf1, hw1, ?_, fun hd6 => ?_⟩
+      refine ⟨bP, R0, gp, fail0, gf, fail, gW, first, g6, hR0, hBT, hp1, hf1, hw1, ?_, fun hd6 => ?_⟩
       · rw [List.foldlM_map]
         exact hfold
       · have e7 := emirC_at hd6 h1
@@ -195,13 +199,13 @@ theorem defs_app_left {par : List Nat} {a x : List Pole} {fin : Termin} {r : Nat
 set_option maxHeartbeats 12800000 in
 /-- **One `softEmit` of a tail call with tries** (see the head of the file). -/
 theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat} {giv : List Nat} {o : Nat}
-    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK need s) (he : HoonMap.get s.soft o = some e) (hk : e.kin = 1)
+    {e : SoftCall} {g' : Comp.Gen TM} (hA : AllOK mine need s) (he : HoonMap.get s.soft o = some e) (hk : e.kin = 1)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Comp.Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     (hnt : softTriesP topsC ≠ [])
     (hterm : TermL s.g.blocks s.g.bo) (hent : ent ≠ o ∧ ent ≠ e.last)
-    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) :
+    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit mine o e s.g = some ((), g')) :
     MidN g' ent giv (reqOps (HoonMap.del s.soft o)) ∧
       ∀ N0, N0 ≤ s.g.re → CallLt N0 e → Census s.g g' N0 (fun _ => False) := by
   have hok := hA.ok
@@ -395,40 +399,37 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     exact hbO
   -- the rest of `+soft-emit`
   obtain ⟨hfyO, hcover, _⟩ := hC.tries axs opsC topsC g1 hax hc hnt
-  obtain ⟨gp, fail0, gf, fail, gW, first, g6, hp1, hf1, hw1, hfold, hfin'⟩ :=
+  obtain ⟨bP, R0, gp, fail0, gf, fail, gW, first, g6, hR0, hBT, hp1, hf1, hw1, hfold, hfin'⟩ :=
     tail_open hk hd2 hlab2 hbO2 (by omega) (hfyO _ hbO) hrest
   -- the block `pes`
-  have hJ : ∀ j, j ∉ getJmps (Blob.mk [] [] (jumpOpR e.b e.rin (some rub) [])).fin := by
+  have hJ : ∀ j, j ∉ getJmps bP.fin := by
     intro j hj
-    have hj' : j ∈ getJmps (jumpOpR e.b e.rin (some rub) []) := hj
-    rw [jumpOpR_jmpsA] at hj'
-    cases hj'
+    rw [hBT.jmps] at hj
+    cases hj
   obtain ⟨_, hbp, hrp, hcp, hdp', hgetpN, R1⟩ := reg_emit (B := g1.re) (lo0 := g2.bo) (fun _ => g2.bo)
-    (T := fun _ => False) (Src := fun _ r => r = rub) (ASrc := fun _ => False) (Dfs := fun _ => False)
-    hp1 hd2 hlab2 (fun j hj => absurd hj (hJ j)) (Nat.le_refl _)
+    (T := fun _ => False) (Src := fun _ r => r = rub) (ASrc := fun _ => False)
+    (Dfs := fun r => g2.re ≤ r ∧ r < R0) hp1 hd2 hlab2 (fun j hj => absurd hj (hJ j)) (Nat.le_refl _)
     (fun i r hr => by
-      rcases readAt_cases hr with ⟨op, hop, _⟩ | c
-      · exact absurd hop List.not_mem_nil
-      · have c : r ∈ finRegs (jumpOpR e.b e.rin (some rub) []) := c
-        rw [jumpOpR_regs_some] at c
-        exact Or.inr (Or.inr (List.mem_singleton.1 c)))
-    (fun r hr => absurd hr List.not_mem_nil) List.nodup_nil (fun r hr => absurd hr List.not_mem_nil)
+      rcases hBT.read i r hr with c | c
+      · exact Or.inr (Or.inr c)
+      · exact Or.inr (Or.inl c))
+    hBT.defs hBT.nodup (fun r hr => by rw [hBT.par] at hr; cases hr)
     (fun j hj => absurd hj (hJ j)) (fun j hj => absurd hj (hJ j))
     (fun htw => by
-      have htw : twoWay (jumpOpR e.b e.rin (some rub) []) = true := htw
-      rw [jumpOpR_two] at htw
+      rw [hBT.two] at htw
       cases htw)
     (fun r hr => by
-      have hr : r ∈ ([] : List Nat) ++ (([] : List Pole).flatMap poleRegs ++
-          finRegs (jumpOpR e.b e.rin (some rub) [])) := hr
-      rw [List.nil_append, List.flatMap_nil, List.nil_append, jumpOpR_regs_some] at hr
-      rw [List.mem_singleton.1 hr]
-      exact hrublt)
+      rw [hBT.par, List.nil_append] at hr
+      show r < R0
+      rcases hBT.regs r hr with c | c
+      · omega
+      · exact c.2)
     (by intro j hj hn
         first
           | (have e := hop_jmp hj; subst e; simp [jmp0] at hn)
           | (rcases clqJ j hj with e | e <;> subst e <;> simp [jmp0] at hn)
           | exact absurd hj (hJ j))
+  have hrp : gp.re = R0 := hrp
   -- the new blocks
   have hrf : reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) =
       (softTriesP topsC).flatMap fun t => flattenNeed t.2.2 := by
@@ -442,9 +443,11 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     (fun b2 hb2 => by
       rw [hgetpN] at hb2
       cases hb2
-      rfl)
-    (fun t ht => False.elim ht) (fun r hr => False.elim hr) h2re (Nat.le_refl _) hle h2re (by omega)
+      exact hBT.par)
+    (fun t ht => False.elim ht) (fun r hr => ⟨hr.1, by rw [hrp]; exact hr.2⟩) h2re hR0 hle
+    (Nat.le_trans h2re hR0) (by omega)
     (fun b2 hb2 => by
+      have hb2 : HoonMap.get g2.blocks e.plain = some b2 := hb2
       rw [h2bl, hbl, hpl] at hb2
       cases hb2
       rfl)
@@ -453,8 +456,8 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       obtain ⟨⟨p, hp, e1⟩, hn, hge, hlt⟩ := hwalS w hw
       obtain ⟨t, ht, e2⟩ := htomS p hp
       have := htsrc t ht
-      exact ⟨by rw [e1, e2]; omega, hlt, hge, hn, Or.inl ⟨t, ht, by rw [e1, e2]⟩, ⟨t, ht, by rw [e1, e2]⟩⟩)
-    hwnd hknd hkd hkw hkonlt
+      exact ⟨by show w.1 < R0; rw [e1, e2]; omega, hlt, hge, hn, Or.inl ⟨t, ht, by rw [e1, e2]⟩, ⟨t, ht, by rw [e1, e2]⟩⟩)
+    hwnd hknd hkd hkw (fun p hp x hx => Nat.lt_of_lt_of_le (hkonlt p hp x hx) hR0)
     (KonOK.mono (fun x hx => by
       rcases hx with ⟨p, hp, e1⟩ | c | c
       · obtain ⟨t, ht, e2⟩ := htomS p hp
@@ -474,7 +477,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       obtain ⟨t', ht', rfl⟩ := List.mem_map.1 hrm
       obtain ⟨t, ht, e2, _⟩ := tries_mem ht'
       have := htsrc t ht
-      exact ⟨by show t'.2.1 < g2.re; rw [e2]; omega, Or.inl ⟨t, ht, e2⟩⟩)
+      exact ⟨by show t'.2.1 < R0; rw [e2]; omega, Or.inl ⟨t, ht, e2⟩⟩)
     (by
       obtain ⟨t', ht'⟩ := List.exists_mem_of_ne_nil _ hnt
       obtain ⟨hh, tt, e1⟩ := tries_pair ht'
@@ -490,11 +493,12 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     rw [hg']
     show HoonMap.get (HoonMap.put (HoonMap.put g6.blocks e.head _) e.last _) k = _
     rw [HoonMap.get_put, HoonMap.get_put]
-  have h6c : g6.cond = s.g.cond := by rw [R.cond, h2cd, hcd]
+  have h6c : g6.cond = s.g.cond := by rw [show g6.cond = g2.cond from R.cond, h2cd, hcd]
   have hgc : g'.cond = s.g.cond := by rw [hg']; exact h6c
   have hgr : g'.re = g6.re := by rw [hg']
   have hgd : g'.drop = false := by rw [hg']; exact hd6
-  have h6re := R.re
+  have h6re : R0 ≤ g6.re := R.re
+  have hRkeep : ∀ x, x < g2.bo → HoonMap.get g6.blocks x = HoonMap.get g2.blocks x := R.keep
   -- the two views
   obtain ⟨G, hG⟩ : ∃ G : BG, G = midView gA ent giv preA := ⟨_, rfl⟩
   obtain ⟨G', hG'⟩ : ∃ G' : BG, G' = midView g' ent giv (reqOps (HoonMap.del s.soft o)) := ⟨_, rfl⟩
@@ -627,7 +631,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     · rw [hx0, hG, hG']
       unfold midView
       rw [ite_eq_left rfl, ite_eq_left rfl]
-    · rw [hG, hG', midView_ne0 hx0, midView_ne0 hx0, hgc, hAc, hgb, ite_eq_right hxl, ite_eq_right hxh, R.keep x hx, h2bl,
+    · rw [hG, hG', midView_ne0 hx0, midView_ne0 hx0, hgc, hAc, hgb, ite_eq_right hxl, ite_eq_right hxh, hRkeep x hx, h2bl,
         hbl, hAb, ite_eq_right hxh, hpre', ite_eq_right hxh, hpreA_ne x hxh]
   have hnewG : ∀ x, g2.bo ≤ x → G' x = (HoonMap.get g6.blocks x).map (renBlob (unproxy s.g.cond)) := by
     intro x hx
@@ -737,7 +741,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
       have hge : r ∈ reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) ∨ g1.re ≤ r := by
         rcases hr with c | c | c | c
         · exact Or.inl c
-        · exact False.elim c
+        · exact Or.inr (Nat.le_trans h2re c.1)
         · exact Or.inr c.1
         · exact Or.inr (by have := c.1; omega)
       rcases hge with c | c
@@ -819,11 +823,11 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
           · rw [hrf] at c
             obtain ⟨q, hq, hx'⟩ := dtN r c
             exact Or.inl ((hCL.2.2 q hq).2 r hx')
-          · exact c.elim
+          · exact Or.inr (Nat.le_trans hle (Nat.le_trans h2re c.1))
           · exact Or.inr (Nat.le_trans hle c.1)
           · right; have := c.1; omega)
         hx hb
-    refine Census.of_blocks (by rw [hgr]; have := R.re; omega) hgc ?_ ?_
+    refine Census.of_blocks (by rw [hgr]; omega) hgc ?_ ?_
     · intro k b0 hb0
       rw [hgb]
       by_cases hkl : k = e.last
@@ -837,7 +841,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
           rw [hkh, hbH] at hb0
           cases hb0
           exact ⟨_, rfl, hpH.symm⟩
-        · rw [ite_eq_right hkh, R.keep k (by rw [hL]; exact (hok.lab k b0 hb0).1), h2bl, hbl]
+        · rw [ite_eq_right hkh, hRkeep k (by rw [hL]; exact (hok.lab k b0 hb0).1), h2bl, hbl]
           exact ⟨b0, hb0, rfl⟩
     · intro k b hb
       rw [hgb] at hb
@@ -859,7 +863,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
           · exact Or.inr (hcut p c)
         · rw [ite_eq_right hkh] at hb
           by_cases hx : k < g2.bo
-          · rw [R.keep k hx, h2bl, hbl] at hb
+          · rw [hRkeep k hx, h2bl, hbl] at hb
             exact ⟨fun p hp => Or.inl ⟨k, b, hb, hp⟩, Or.inl ⟨k, b, hb, rfl⟩⟩
           · obtain ⟨h1, h2⟩ := hnew k b (by omega) hb
             exact ⟨fun p hp => Or.inr (h1 p hp), Or.inr ⟨h2, fun j hj => R.nn k b j (by omega) hb hj⟩⟩
@@ -894,7 +898,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     rw [hgb, ite_eq_right hxl, hAb]
     by_cases hxh : x = e.head
     · rw [ite_eq_left hxh, ite_eq_left hxh]
-    · rw [ite_eq_right hxh, ite_eq_right hxh, R.keep x hx, h2bl, hbl]
+    · rw [ite_eq_right hxh, ite_eq_right hxh, hRkeep x hx, h2bl, hbl]
   · rw [hgb, ite_eq_left rfl]
   · intro x hx
     rw [hgb, ite_eq_right (by omega), ite_eq_right (by omega)]
@@ -914,7 +918,7 @@ theorem softStep_tail {need : Bell → Option NeedOrd} {s : GenSf TM} {ent : Nat
     have hge : r ∈ reqFlat ((softTriesP topsC).map fun t => (t.2.1, t.2.2)) ∨ g1.re ≤ r := by
       rcases hr with c | c | c | c
       · exact Or.inl c
-      · exact False.elim c
+      · exact Or.inr (Nat.le_trans h2re c.1)
       · exact Or.inr c.1
       · exact Or.inr (by have := c.1; omega)
     rcases hge with c | c

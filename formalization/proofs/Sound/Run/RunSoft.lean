@@ -18,7 +18,7 @@ reading here keeps the open code as it is and gives the block of the bond of an 
    (see `fillOwn`).
 2. AFTER THE BODY of the block of the bond, when a try has failed, the callee runs in its subject version on the
    subject that has each noun of a failed try whole at its node and the callee's other registers at their places
-   (`subjectOf`).  A tail call ends there, a call puts the product in `pro` and goes on from `out`, a deferred
+   (`subjectOf`).  A tail call ends there, a call puts the parts of the product in `pros` and goes on from `out`, a deferred
    `%mean` pushes the subject as its trap and goes on from `out`.
 
 `RunS` is the run with these steps.  Nothing is recorded, nothing is closed, no block and no register is made.
@@ -92,6 +92,7 @@ def runSoft (O : Oracle σ) (bl : TM Blob) (X : Hook σ) (rq : List Req) (scry :
             | Termin.jsp a r => (read r regs) >>= fun v => O.call st a true [v] trace scry
             | Termin.jsf a r _ => (read r regs) >>= fun v => O.call st a true [v] trace scry
             | Termin.don r => (read r regs) >>= fun v => some (Tone.zero v, st)
+            | Termin.dox v n => (v.mapM (read · regs)) >>= fun vs => (n.box vs) >>= fun w => some (Tone.zero w, st)
             | Termin.bom _ => some (Tone.two trace, st)))
         | _ => some (ton, st)
 partial_fixpoint
@@ -239,23 +240,90 @@ def subjectOf (tom : List (Nat × Noun)) (m : Regs) : Need → Nat → Sock → 
 theorem softKno_congr {e e' : SoftCall} (hkin : e'.kin = e.kin) (hb : e'.b = e.b) : softKno e' = softKno e := by
   unfold Comp.softKno; rw [hkin, hb]
 
-theorem softKno_mk0 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+theorem softKno_mk0 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la : Nat)
+    (pros : List Nat) (ret : Rets) (out : Nat)
     (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
-    softKno (⟨0, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
+    softKno (⟨0, b, rin, ned, sur, plain, hd, la, pros, ret, out, aux, key, req⟩ : SoftCall) = b.less := rfl
 
-theorem softKno_mk1 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+theorem softKno_mk1 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la : Nat)
+    (pros : List Nat) (ret : Rets) (out : Nat)
     (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
-    softKno (⟨1, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) = b.less := rfl
+    softKno (⟨1, b, rin, ned, sur, plain, hd, la, pros, ret, out, aux, key, req⟩ : SoftCall) = b.less := rfl
 
-theorem softKno_mk2 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la pro out : Nat)
+theorem softKno_mk2 (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd) (plain hd la : Nat)
+    (pros : List Nat) (ret : Rets) (out : Nat)
     (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
-    softKno (⟨2, b, rin, ned, sur, plain, hd, la, pro, out, aux, key, req⟩ : SoftCall) =
+    softKno (⟨2, b, rin, ned, sur, plain, hd, la, pros, ret, out, aux, key, req⟩ : SoftCall) =
       So.knit (Sock.mk Cape.yes b.fol) (So.tel b.less) := rfl
+
+/-- The registers `pros` receive the nouns `vs`, in order. -/
+def storeParts (pros : List Nat) (vs : List Noun) (m : Regs) : Regs :=
+  (pros.zip vs).foldl (fun m x => store x.1 x.2 m) m
+
+/-- **The product of the subject version of a soft call**, which is one noun, received in the registers `pros` of
+the product by the shape `ret` that the callee returns it in (`+conv` on the cold path of `+soft-emit`): the
+registers receive the parts of the noun (`+eval-parts`, `Rets.parts`).  A noun that is no cell where the shape has
+a pair is a crash with the trace there (the `%cel` of `+conv`).  With the shape `~` and one register it is
+`afterCall`. -/
+def afterParts (st : σ) (regs : Regs) (trace : Trace) (pros : List Nat) (ret : Rets) :
+    Tone → Option (Tone × Regs × Trace × σ)
+  | Tone.zero p =>
+    (match ret.parts p with
+    | some vs => some (Tone.zero (A 0), storeParts pros vs regs, trace, st)
+    | Option.none => some (Tone.two trace, regs, trace, st))
+  | Tone.one b => some (Tone.one b, regs, trace, st)
+  | Tone.two tr => some (Tone.two tr, regs, trace, st)
+
+/-- **The answer of a tail call of the subject version**, whose product this function returns by the shape `ret`: the
+closed block takes the product apart by `ret` (`+conv`) and returns the parts, so a noun that is no cell where the
+shape has a pair is a crash with the trace there (the `%cel` of `+conv`).  Every other answer is the callee's.  With
+the shape `~` it is the callee's answer (`fitRet_one`, by `rfl`). -/
+def fitRet : Rets → Trace → Tone × σ → Tone × σ
+  | Rets.one, _, r => r
+  | Rets.pair p q, tr, r =>
+    match r.1 with
+    | Tone.zero v => if ((Rets.pair p q).parts v).isSome then r else (Tone.two tr, r.2)
+    | _ => r
+
+@[simp] theorem fitRet_one (tr : Trace) (r : Tone × σ) : fitRet Rets.one tr r = r := rfl
+
+/-- The product that has the parts of the shape is the answer. -/
+theorem fitRet_some {ret : Rets} {v : Noun} {vs : List Noun} (h : ret.parts v = some vs) (tr : Trace) (st : σ) :
+    fitRet ret tr (Tone.zero v, st) = (Tone.zero v, st) := by
+  cases ret with
+  | one => rfl
+  | pair p q => show (if _ then _ else _) = _; rw [h]; rfl
+
+/-- The product that has not the parts of the shape is a crash with the trace there. -/
+theorem fitRet_none {ret : Rets} {v : Noun} (h : ret.parts v = none) (tr : Trace) (st : σ) :
+    fitRet ret tr (Tone.zero v, st) = (Tone.two tr, st) := by
+  cases ret with
+  | one => cases h
+  | pair p q => show (if _ then _ else _) = _; rw [h]; rfl
+
+/-- The shape keeps an answer that is no product. -/
+theorem fitRet_oneT (ret : Rets) (tr : Trace) (b : Noun) (st : σ) :
+    fitRet ret tr (Tone.one b, st) = (Tone.one b, st) := by cases ret <;> rfl
+
+theorem fitRet_two (ret : Rets) (tr t : Trace) (st : σ) :
+    fitRet ret tr (Tone.two t, st) = (Tone.two t, st) := by cases ret <;> rfl
+
+/-- The shape keeps the state. -/
+theorem fitRet_snd (ret : Rets) (tr : Trace) (r : Tone × σ) : (fitRet ret tr r).2 = r.2 := by
+  obtain ⟨t, st⟩ := r
+  cases t with
+  | zero v =>
+    cases h : ret.parts v with
+    | none => rw [fitRet_none h]
+    | some vs => rw [fitRet_some h]
+  | one b => rw [fitRet_oneT]
+  | two t => rw [fitRet_two]
 
 /-- **After the body of the block of the bond** of the soft call `e`: when no try has failed the terminator runs
 (`some none`), and the open code goes on to the plain call.  When one has, the callee runs in its subject version
-on `subjectOf`: a tail call (kind 1) is the callee's answer, a call (kind 0) puts the product in `pro` and goes on
-from `out`, a deferred `%mean` (kind 2) pushes the subject as its trap and goes on from `out`. -/
+on `subjectOf`: a tail call (kind 1) is the callee's answer by the shape `ret` (`fitRet`), a call (kind 0) puts the parts of the product by the
+shape `ret` in the registers `pros` (`afterParts`) and goes on from `out`, a deferred `%mean` (kind 2) pushes the
+subject as its trap and goes on from `out`. -/
 def softJump (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Req) (o : Nat) (e : SoftCall) (st : σ)
     (m : Regs) (tr : Trace) : Option (Option (BOut σ)) :=
   (takenAt s rq o e m).bind fun ts =>
@@ -263,10 +331,10 @@ def softJump (O : Oracle σ) (scry : Noun) (s : GenSf TM) (rq : List Req) (o : N
       let tom := (c.tries.filter tryFails).map fun t => (t.1, t.2.1)
       if tom = [] then some Option.none else
       (subjectOf tom m e.ned 1 (softKno e)).bind fun S =>
-        if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl r)
+        if e.kin = 1 then (O.call st e.b true [S] tr scry).map fun r => some (Sum.inl (fitRet e.ret tr r))
         else if e.kin = 0 then
           (O.call st e.b true [S] tr scry).bind fun r =>
-            (afterCall r.2 m tr e.pro r.1).map fun x =>
+            (afterParts r.2 m tr e.pros e.ret r.1).map fun x =>
               some (match x.1 with
                 | Tone.zero _ => Sum.inr (x.2.2.2, x.2.1, x.2.2.1, jmp0 e.out)
                 | _ => Sum.inl (x.1, x.2.2.2))
@@ -298,11 +366,11 @@ def RunNexS (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form)
   RunS (gul := gul) w s nex.th (about v nex.th.there nex.laz f ++ more)
 
 /-- `K` of `Run.lean` with `RunS`. -/
-def KS (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) (gul : Noun := A 0) :
-    Option Tone :=
+def KS (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) (gul : Noun := A 0)
+    (mine : Rets := Rets.one) : Option Tone :=
   match goal with
   | CGoalL.next laz th => RunS (gul := gul) w s th (about v th.there laz f ++ riders th.there rs)
-  | CGoalL.done => some (Tone.zero v)
+  | CGoalL.done => doneK w mine v
   | CGoalL.pick z o =>
     if v = A 0 then RunS (gul := gul) w s z (riders z.there rs) else if v = A 1 then RunS (gul := gul) w s o (riders o.there rs)
     else crash w
@@ -311,13 +379,14 @@ def KS (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (r
 
 /-- The open soft calls of a state are well placed: the block of the bond of each is a block, its `out` (of a
 call or a deferred `%mean`) is a block, the registers of its need and of the needs of its recorded requests, the
-registers that those requests read, and its `pro` are below `re-gen`, and every soft label names an open
-call. -/
+registers that those requests read, and the registers of its product (`pros`, as many as its shape `ret` has)
+are below `re-gen`, and every soft label names an open call. -/
 def softOK (s : GenSf TM) : Bool :=
   (TreapMap.tap s.soft).all (fun x =>
     (HoonMap.get s.g.blocks x.1).isSome &&
     (x.2.kin == 1 || (HoonMap.get s.g.blocks x.2.out).isSome) &&
-    (flattenNeed x.2.ned).all (· < s.g.re) && (x.2.kin != 0 || x.2.pro < s.g.re) &&
+    (flattenNeed x.2.ned).all (· < s.g.re) &&
+    (x.2.kin != 0 || (x.2.pros.all (· < s.g.re) && x.2.pros.length == x.2.ret.size)) &&
     x.2.req.all (fun r => r.1 < s.g.re && (flattenNeed r.2.1).all (· < s.g.re))) &&
   (TreapMap.tap s.sofp).all fun x => (HoonMap.get s.soft x.2.o).isSome
 
@@ -336,24 +405,26 @@ def World.okS (w : World σ) (s : GenSf TM) (ls : List (Lazy LS)) : Bool := stat
 
 /-- **(RUN) with the soft calls open**: `eqRUNA` of `LawRun.lean` with `RunS` on both sides. -/
 def eqRUNSA (ans : CallAns) (gul : Noun) (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
-    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) : Eqn :=
+    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (mine : Rets := Rets.one) : Eqn :=
   RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
   match nommA libT gul ans fuel w.trace subj nm with
-  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
   | r => r
 
 /-- `eqRUNSA` at the answers of the reference itself, in the text it had before the answers were a
 parameter: the form that `proofs/Sound/Compile`, `proofs/Total` and `proofs/Sound/Backward` read (`proofs/Sound/Run/RunRef.lean` gives it
 from `eqRUNSA`). -/
 def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : GenSf TM) (nm : Nomm)
-    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0) : Eqn :=
+    (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) (gul : Noun := A 0)
+    (mine : Rets := Rets.one) : Eqn :=
   RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
   match nommF libT gul code fuel w.trace subj nm with
-  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
   | r => r
 
 /-- The state can be closed under the requests: `+soft-done` does not crash on it. -/
-def Closes (w : World σ) (s : GenSf TM) (rq : List Req) : Bool :=
-  ((softRecord (rq ++ w.frames) s w.store []).bind fun x => softDone softEmit TreapMap.tap x.1).isSome
+def Closes (w : World σ) (s : GenSf TM) (rq : List Req) (mine : Rets := Rets.one) : Bool :=
+  ((softRecord (rq ++ w.frames) s w.store []).bind fun x =>
+    softDone (softEmit mine) TreapMap.tap x.1).isSome
 
 end Formalization.SkaModel.RunSpec

@@ -96,7 +96,7 @@ theorem allIn_link (lib : Lib) (f : Nat → Option Bool) (s : LS) (r : Bool) {gp
 
 /-- The gate `|=(a=@ =/(d (gep pre.p a) |(?=(~ d) =(1 u.d))))` of `+soft-look`. -/
 def lookGate : Noun :=
-  C (A 8) (C (C (A 8) (C (C (A 9) (C (A 358358) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10)
+  C (A 8) (C (C (A 8) (C (C (A 9) (C (A 1439734) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10)
     (C (C (A 6) (C (C (A 0) (A 499)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0))
     (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 5)))) (C (C (A 1) (A 0))
     (C (A 1) (A 1)))))))))
@@ -104,7 +104,7 @@ def lookGate : Noun :=
 /-- (The answer is stated for ANY `f` with the two values of the Hoon's `|(?=(~ d) =(1 u.d))`: the model's own
 `match` is another matcher than one written here, and the two did not unify at the `exact` of the entry.) -/
 theorem softLook_gate {a po pn pp : Nat} {d : Option Nat} {fs lk ctx core F gf t : Noun} {f : Option Nat → Bool}
-    (h1 : slot? 31 ctx = some core) (h2 : slot? 358358 core = some F) (h3 : nock core F = some (C gf (C t core)))
+    (h1 : slot? 31 ctx = some core) (h2 : slot? 1439734 core = some F) (h3 : nock core F = some (C gf (C t core)))
     (h4 : nock (C gf (C (C (A pp) (A a)) core)) gf = some (unitNoun A d))
     (hf0 : f none = true) (hf1 : ∀ x, f (some x) = decide (x = 1)) :
     nock (C lookGate (C (A a) (C fs (C (C (C (A po) (C (A pn) (A pp))) lk) ctx)))) lookGate
@@ -118,14 +118,14 @@ theorem softLook_gate {a po pn pp : Nat} {d : Option Nat} {fs lk ctx core F gf t
 own `match` is no pattern for the unifier where `d` is a variable of the context, and two `match`es of one text are
 two matchers; at a constructor both reduce). -/
 theorem softLook_gate_none {a po pn pp : Nat} {fs lk ctx core F gf t : Noun}
-    (h1 : slot? 31 ctx = some core) (h2 : slot? 358358 core = some F) (h3 : nock core F = some (C gf (C t core)))
+    (h1 : slot? 31 ctx = some core) (h2 : slot? 1439734 core = some F) (h3 : nock core F = some (C gf (C t core)))
     (h4 : nock (C gf (C (C (A pp) (A a)) core)) gf = some (unitNoun A (none : Option Nat))) :
     nock (C lookGate (C (A a) (C fs (C (C (C (A po) (C (A pn) (A pp))) lk) ctx)))) lookGate = some (flag true) :=
   softLook_gate (d := none) (f := fun d => match d with | none => true | some d => decide (d = 1)) h1 h2 h3 h4 rfl
     (fun _ => rfl)
 
 theorem softLook_gate_some {a po pn pp x : Nat} {fs lk ctx core F gf t : Noun}
-    (h1 : slot? 31 ctx = some core) (h2 : slot? 358358 core = some F) (h3 : nock core F = some (C gf (C t core)))
+    (h1 : slot? 31 ctx = some core) (h2 : slot? 1439734 core = some F) (h3 : nock core F = some (C gf (C t core)))
     (h4 : nock (C gf (C (C (A pp) (A a)) core)) gf = some (unitNoun A (some x))) :
     nock (C lookGate (C (A a) (C fs (C (C (C (A po) (C (A pn) (A pp))) lk) ctx)))) lookGate
       = some (flag (decide (x = 1))) :=

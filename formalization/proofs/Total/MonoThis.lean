@@ -100,8 +100,7 @@ theorem unaryArmX_this {fS : SccFuel M} {fU : UnaFuel M R} {L : LongB M} {j : JX
     {func : Bell} {c : PokeM.Cache M TM (CRX M)} {h : H}
     {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
     (hu : unaryArmX fS fU func scc L j h c = some u) : u.1.1.need = NeedOrd.this ∧ u.1.1.nargs = 1 := by
-  unfold unaryArmX at hu
-  obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+  obtain ⟨rt, w, rs, -, hw, -, rfl⟩ := unaryArmX_some.mp hu
   unfold unaryRunX at hw
   exact demandRun_this hw
 

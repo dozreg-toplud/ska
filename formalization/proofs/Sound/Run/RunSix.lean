@@ -279,7 +279,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
       Nat.lt_succ_of_lt (h.plain_lt hc)⟩)
   refine ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp, ?_, d2, ?_, b.zero⟩
   rotate_left
-  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab, b.soft.epi⟩
+  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.pros, b.soft.req, b.soft.lab, b.soft.epi⟩
   exact
     (fun o t ht => by
       have ht' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = some t := ht
@@ -1224,7 +1224,7 @@ the reference of the branch, then the goal in the state `s0`. -/
 theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS))
-    (p q r : Nomm) (hp : RunLawGA ans gul (Ents E) pre rp env code p) (goal : CGoalL LS) (region rb : List Nat)
+    (p q r : Nomm) {mine mp : Rets} (hp : RunLawGA ans gul (Ents E) pre rp env code p mp) (goal : CGoalL LS) (region rb : List Nat)
     {s0 s2 : GenSf TM}
     (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1)
     (g0 : Ents E s2 nex0.laz) (g1 : Ents E s2 nex1.laz) {s5 : GenSf TM}
@@ -1243,15 +1243,15 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         ∃ f', RunSpec.blur (RunNexS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s2 nex0 subj fb
           (riders nex0.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans n w.trace subj q with
-          | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+          | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
           | x => x)) →
       (∀ n fb, fuel = n + 1 → (nommA libT gul ans n w.trace subj r).isSome = true →
         ∃ f', RunSpec.blur (RunNexS (gul := gul) { w with frames := entries subj nex0.laz fb ++ w.frames } s2 nex1 subj fb
           (riders nex1.th.there rs)) =
         RunSpec.blur (match nommA libT gul ans n w.trace subj r with
-          | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+          | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
           | x => x)) →
-      ∃ f', (eqRUNSA ans gul w code fuel s0 s7 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds) := by
+      ∃ f', (eqRUNSA ans gul w code fuel s0 s7 (Nomm.n6 p q r) goal nex subj f f' rs mine).blur.holds) := by
   obtain ⟨bk0, hbk0, hpar0⟩ := B.b0
   obtain ⟨bk1, hbk1, hpar1⟩ := B.b1
   have ha0 := B.a0
@@ -1769,13 +1769,13 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           refine ⟨f', ?_⟩
           show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
             RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n6 p q r) with
-              | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+              | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
               | x => x)
           rw [lhsE, hn6, hpv]
           show RunSpec.blur (RunS (gul := gul) w s5 (jmp0 s2.g.bo)
               (riders s2.g.bo ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs))) =
             RunSpec.blur (match nommA libT gul ans n w.trace subj q with
-              | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+              | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
               | x => x)
           rw [yesEq]
           exact hq
@@ -1786,13 +1786,13 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
             refine ⟨f', ?_⟩
             show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
               RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n6 p q r) with
-                | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+                | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
                 | x => x)
             rw [lhsE, hn6, hpv]
             show RunSpec.blur (RunS (gul := gul) w s5 (jmp0 (s2.g.bo + 1))
                 (riders (s2.g.bo + 1) ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs))) =
               RunSpec.blur (match nommA libT gul ans n w.trace subj r with
-                | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+                | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
                 | x => x)
             rw [nuhEq]
             exact hr
@@ -1803,7 +1803,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
             refine ⟨whole, ?_⟩
             show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
               RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n6 p q r) with
-                | some (Tone.zero v) => KS (gul := gul) w s0 goal v whole rs
+                | some (Tone.zero v) => KS (gul := gul) w s0 goal v whole rs (mine := mine)
                 | x => x)
             rw [lhsE, hn6, hpv]
             show RunSpec.blur (KS (gul := gul) w s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) v fp
@@ -1822,7 +1822,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         refine ⟨whole, ?_⟩
         show RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
           RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n6 p q r) with
-            | some (Tone.zero v) => KS (gul := gul) w s0 goal v whole rs
+            | some (Tone.zero v) => KS (gul := gul) w s0 goal v whole rs (mine := mine)
             | x => x)
         rw [lhsE, hn6, hpv]
         rfl
@@ -1919,15 +1919,15 @@ three hypotheses. -/
 theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) pre rp env code p)
-    (hq : RunLawGA ans gul (Ents E) pre rq env code q) (hr : RunLawGA ans gul (Ents E) pre rr env code r) (goal : CGoalL LS)
+    {mine mp : Rets} (hp : RunLawGA ans gul (Ents E) pre rp env code p mp)
+    (hq : RunLawGA ans gul (Ents E) pre rq env code q mine) (hr : RunLawGA ans gul (Ents E) pre rr env code r mine) (goal : CGoalL LS)
     (region : List Nat)
     (s0 : GenSf TM) (hflat : Flat goal) (hp0 : pre s0) (hok0 : StOK s0) (hG : GoalOK s0 goal) {nex1 : NextL LS}
     {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {yes nuh : Nat} {nexCond : NextL LS} {s6 : GenSf TM}
     (st : SixSteps rp rq rr goal region s0 nex1 s1 nex0 s2 s5 yes nuh nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM)
     (hlast : liftS (copyL nexCond (sideNeed yes nuh nex0.laz nex1.laz)) s6 = some (nex, s7)) :
-    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEqA ans gul env code (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
+    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEqA ans gul env code (Nomm.n6 p q r) goal s0 s7 nex mine ∧ Ents E s7 nex.laz := by
   obtain ⟨h1, h0, hmid, ha0, ha1, hc⟩ := st
   obtain ⟨hp1, P1, E1, g1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
   have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame P1.soft_old P1.celKeep
@@ -2101,8 +2101,8 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     · -- the yes branch
       intro n fb _ hSq
       -- what the goal does is the same in the state before the no branch
-      have Kq : ∀ v' f', KS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s1 goal v' f' rs =
-          KS (gul := gul) w s0 goal v' f' rs := by
+      have Kq : ∀ v' f', KS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s1 goal v' f' rs (mine := mine) =
+          KS (gul := gul) w s0 goal v' f' rs (mine := mine) := by
         intro v' f'
         cases goal with
         | next laz th => cases hflat
@@ -2154,7 +2154,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       obtain ⟨f', hqE⟩ : ∃ f', RunSpec.blur (RunNexS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames }
             s2 nex0 subj fb (riders nex0.th.there rs)) =
           RunSpec.blur (match nommA libT gul ans n w.trace subj q with
-            | some (Tone.zero v) => KS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s1 goal v f' rs
+            | some (Tone.zero v) => KS (gul := gul) { w with frames := entries subj nex1.laz fb ++ w.frames } s1 goal v f' rs (mine := mine)
             | x => x) :=
         E0 _ subj rs n fb hWq hN1 hRA hDR (hO.weaken (by omega) (by omega)) hFq hRq hSq
       refine ⟨f', ?_⟩
@@ -2163,7 +2163,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       | none => rfl
       | some tq =>
         cases tq with
-        | zero v' => show RunSpec.blur (KS (gul := gul) _ s1 goal v' f' rs) = RunSpec.blur (KS (gul := gul) w s0 goal v' f' rs); rw [Kq]
+        | zero v' => show RunSpec.blur (KS (gul := gul) _ s1 goal v' f' rs (mine := mine)) = RunSpec.blur (KS (gul := gul) w s0 goal v' f' rs (mine := mine)); rw [Kq]
         | _ => rfl
     · -- the no branch: the entries of the yes branch are at blocks made after it
       intro n fb _ hSr

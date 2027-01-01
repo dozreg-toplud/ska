@@ -247,6 +247,7 @@ theorem ok1_tail {α : Type} [Hk α] {l : List α} (h : Hk.ok1 G l) : Hk.ok1 G l
 @[simp, hk_simp] theorem hq_csl (a : Bell) (s d : Nat) : hq (Pole.csl a s d) = true := rfl
 @[simp, hk_simp] theorem hq_csf (a : Bell) (s d : Nat) (n : Ring) : hq (Pole.csf a s d n) = true := rfl
 @[simp, hk_simp] theorem hq_csm (a : Bell) (s d : Nat) (k : Noun) : hq (Pole.csm a s d k) = true := rfl
+@[simp, hk_simp] theorem hq_rtl (i d : Nat) : hq (Pole.rtl i d) = true := rfl
 
 theorem fin2_two {t : Termin} {z o : Jmp} (he : endsAct t = false) (hj : Opt.getJmps t = [z, o]) :
     fin2 G h t ↔ (G z.there h ∧ G o.there h) := by
@@ -280,6 +281,7 @@ theorem fin2_end {t : Termin} (he : endsAct t = true) (hj : Opt.getJmps t = []) 
 @[hk_simp] theorem ok2_jsf (a : Bell) (s : Nat) (n : Ring) : Hk.ok2 G h (Termin.jsf a s n) ↔ h = [] :=
   fin2_end rfl rfl
 @[hk_simp] theorem ok2_don (s : Nat) : Hk.ok2 G h (Termin.don s) ↔ h = [] := fin2_end rfl rfl
+@[hk_simp] theorem ok2_dox (v : List Nat) (n : Rets) : Hk.ok2 G h (Termin.dox v n) ↔ h = [] := fin2_end rfl rfl
 @[hk_simp] theorem ok2_bom (o : Option Nat) : Hk.ok2 G h (Termin.bom o) = True :=
   eq_true (by show fin2 G h (Termin.bom o); unfold fin2; simp [Opt.getJmps, endsAct])
 

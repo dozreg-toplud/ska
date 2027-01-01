@@ -5,29 +5,30 @@ import proofs.Sound.Analysis.PokeAna
 import proofs.Total.ColeMatch
 import proofs.Total.InstanceTypes
 import proofs.Total.TapKeys
+import proofs.Sound.Analysis.HeldPoke
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-!
 # The scan with the poke's own `+tarjan` and SCC loop: the model
 
-`skaPokeB` (`proofs/Sound/Analysis/PokeBake.lean`) is `+ska-poke` up to the code table.  The Hoon goes on (1938 to 1983):
+`skaPokeB` (`proofs/Sound/Analysis/PokeBake.lean`) is `+ska-poke` up to the code table.  The Hoon goes on (2119 to 2164):
 `+tarjan` on the graph of `new-code`, flopped (callees first), then the SCC loop, which writes `pure` and `total` of
 every new entry of `code.long-ska` with `+eval-finalized`.  This file is the model of that tail, on the treaps of the
 state, and the scan arm that is `skaPokeB` followed by it:
 
-* `newCodeOf old new`: `new-code` (Hoon 1929), read back from the two code tables: the entries of the new table whose
+* `newCodeOf old new`: `new-code` (Hoon 2110), read back from the two code tables: the entries of the new table whose
   bell has no entry in the old one.  (`skaPokeB` hands back the table with `new-code` already added; the entries it
   added are exactly these, `addCode_get`.)
-* `newJug`, `newGraph`: the jug that `+tarjan` is given (Hoon 1943 to 1948: each new bell with those of its `calls`
+* `newJug`, `newGraph`: the jug that `+tarjan` is given (Hoon 2124 to 2129: each new bell with those of its `calls`
   that are new), as the graph of the model `tarjanM` (`proofs/Sound/Analysis/Tarjan.lean`): keys in the order of `~(rep by g)`,
   kids in the order of `~(rep in kids)`.  `onceK` erases a second entry of a key: nothing on a treap.
-* `newSccs`: `sccs` (Hoon 1938 to 1942): `~` on an empty `new-code` (the Hoon tests `=(~ new-code)`), else the list
+* `newSccs`: `sccs` (Hoon 2119 to 2123): `~` on an empty `new-code` (the Hoon tests `=(~ new-code)`), else the list
   of `tarjanM`, reversed, each component as a set.
 * `flagsOf`, `setFlags`: the flags of a code table by bell, and the write of flags into the entries of a list of
-  bells (`(~(jab by acc) b ..)`, Hoon 1982).
+  bells (`(~(jab by acc) b ..)`, Hoon 2163).
 * `scanX`: `skaPokeB` at a root identity from the registrations with `new` emptied, then `newSccs`, then the SCC
-  loop (Hoon 1950 to 1983), then `+ska-cole-update` on the new bells (`coleUpdate`, `ColeMatch.lean`).  The loop
+  loop (Hoon 2131 to 2164), then `+ska-cole-update` on the new bells (`coleUpdate`, `ColeMatch.lean`).  The loop
   is `PokeF.sccLoop` (`proofs/Sound/Analysis/PokeFlags.lean`, the model that `sccLoop_ret` of `SccLoopRet.lean` is
   about) on the flags by bell: it starts from the flags of the entries of the table before the poke, puts the
   members of an SCC with `[| |]`, then gives each `+eval-finalized` of the flags so far (it reads the nomm of the
@@ -46,11 +47,11 @@ open Formalization.SkaModel.PokeM Formalization.SkaModel.PokeF Formalization.Tar
 
 variable {M : Type → Type → Type} [Treap M] {R H : Type}
 
-/-- **`new-code`** (Hoon 1929), read back from the code table before the poke and the one after it. -/
+/-- **`new-code`** (Hoon 2110), read back from the code table before the poke and the one after it. -/
 def newCodeOf (old new : M Bell (VarEntry M)) : M Bell (VarEntry M) :=
   (Treap.rap new).foldl (fun acc p => if Treap.has old p.1 then acc else Treap.put acc p.1 p.2) Treap.empty
 
-/-- The jug that `+tarjan` is given (Hoon 1943 to 1948). -/
+/-- The jug that `+tarjan` is given (Hoon 2124 to 2129). -/
 def newJug (nc : M Bell (VarEntry M)) : M Bell (M Bell Unit) :=
   (Treap.rap nc).foldl (fun acc p =>
     Treap.put acc p.1 (Treap.silt ((tapKeys p.2.calls).filter fun c => Treap.has nc c))) Treap.empty
@@ -65,7 +66,7 @@ def onceK : Gr Bell → Gr Bell
 def newGraph (nc : M Bell (VarEntry M)) : Gr Bell :=
   onceK ((Treap.rap (newJug nc)).map fun p => (p.1, rapKeys p.2))
 
-/-- **`sccs`** (Hoon 1938 to 1948): `~` when there is no new code, else `+tarjan`'s list flopped, each component
+/-- **`sccs`** (Hoon 2119 to 2129): `~` when there is no new code, else `+tarjan`'s list flopped, each component
 the set of its members. -/
 def newSccs (nc : M Bell (VarEntry M)) : Option (List (M Bell Unit)) :=
   if (Treap.tap nc).isEmpty then some []
@@ -74,7 +75,7 @@ def newSccs (nc : M Bell (VarEntry M)) : Option (List (M Bell Unit)) :=
 /-- The flags `pure`, `total` of a code table, by bell. -/
 def flagsOf (code : M Bell (VarEntry M)) : FlagTab := fun b => (Treap.get code b).map (·.flags)
 
-/-- **The write of the flags into the entries** of the bells `bs` (`(~(jab by acc) b ..)`, Hoon 1982): the entry
+/-- **The write of the flags into the entries** of the bells `bs` (`(~(jab by acc) b ..)`, Hoon 2163): the entry
 of each gets the flags that `G` has for it. -/
 def setFlags (G : FlagTab) (code : M Bell (VarEntry M)) (bs : List Bell) : M Bell (VarEntry M) :=
   bs.foldl (fun acc b =>
@@ -86,7 +87,7 @@ def setFlags (G : FlagTab) (code : M Bell (VarEntry M)) (bs : List Bell) : M Bel
 def newSeeks (old new : M Bell (VarEntry M)) : List (Bell × Cape) :=
   (Treap.rap (newCodeOf old new)).map fun p => (p.1, p.2.seek)
 
-/-- **The gate `jetted`** of `+ska-poke` (Hoon 1918 to 1923): a bell with a ring, or one that `+cole-match` gives a
+/-- **The gate `jetted`** of `+ska-poke` (Hoon 2097 to 2102): a bell with a ring, or one that `+cole-match` gives a
 ring by the registrations so far, this poke's included; no ring is hot.  The gate has no crash channel in the scan
 model (`Bool`): where `+cole-match` would crash it answers "no". -/
 def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell → Bool :=
@@ -97,30 +98,32 @@ def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell
       | some (some _) => true
       | _ => false
 
-/-- The registrations the analysis of a poke starts from: those of the state with `new` emptied (Hoon 1892). -/
+/-- The registrations the analysis of a poke starts from: those of the state with `new` emptied (Hoon 2071). -/
 def regX (X : RegsX R) : JX M R → R := fun j => X.fresh j.reg
 
-/-- **The scan of a poke with its tail** (`+ska-poke`, Hoon 1885 to 2008): `skaPokeB` at a root identity from the
+/-- **The scan of a poke with its tail** (`+ska-poke`, Hoon 2064 to 2196): `skaPokeB` at a root identity from the
 registrations with `new` emptied, then `+tarjan` on `new-code` (`newSccs`), the SCC loop from the flags of the
 table before the poke (`PokeF.sccLoop`), and `+ska-cole-update` on the new bells (`coleUpdate`, with no ring hot).
 The flags are written into the entries of the code table (`setFlags`), `call.cole` into the state; the product
 carries `(flop new.regs)`. -/
-def scanX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
+noncomputable def scanX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
     (n : Nat) (bf : BEnv M → Nat) (X : RegsX R) (root : Ident) (L : LongB M) (j : JX M R) (hot : H) :
     Option (Bell × LongB M × JX M R × Noun) :=
   (skaPokeB env (jet hot j) fold frozen n bf root L (X.fresh j.reg)).bind fun r =>
     (newSccs (newCodeOf L.code r.2.1.code)).bind fun sccs =>
       (sccLoop (realOf r.2.1.code) (flagsOf L.code) (sccs.map rapKeys)).bind fun G =>
-        (coleUpdate (X.core r.2.2) (X.arms r.2.2) (fun _ _ => false) (newSeeks L.code r.2.1.code) j.cole).map
-          fun cole => (r.1, { r.2.1 with code := setFlags G r.2.1.code (sccs.map rapKeys).flatten },
-            ({ reg := X.fresh r.2.2, cole := cole } : JX M R), X.new r.2.2)
+        (coleUpdate (X.core r.2.2) (X.arms r.2.2) (fun _ _ => false) (newSeeks L.code r.2.1.code) j.cole).bind
+          fun cole =>
+            (Held.pokeHeld env (jet hot j) fold frozen n bf root L (X.fresh j.reg) j.held).map fun held =>
+              (r.1, { r.2.1 with code := setFlags G r.2.1.code (sccs.map rapKeys).flatten },
+                ({ reg := X.fresh r.2.2, cole := cole, held := held } : JX M R), X.new r.2.2)
 
 /-- **The scan arm of `%full`**: `scanX` at the root `[&+sub fol]`, at the fuel `fuel s f L j` of the analysis.  AT AN
 ATOM FORMULA IT IS `none` (the model follows the Hoon): `+poke` starts with `+validate-ovum`, `;;(ovum n)` at the mold
 `[%full sub=* fol=^]`, so a `%full` poke with an atom formula crashes before anything runs.  Without
 the test the analysis answered an atom formula (`Shape.other`: the crash `Nomm.n0 0`) and the pill link of `+poke` was
 false there. -/
-def scanArmX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
+noncomputable def scanArmX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
     (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (X : RegsX R) :
     Noun → Noun → LongB M → JX M R → H → Option (Bell × LongB M × JX M R × Noun) :=
   fun s f L j hot =>
@@ -356,7 +359,7 @@ theorem flagsOf_setFlags {nm : Bell → Option Nomm} {code0 code : M Bell (VarEn
 
 /-- **Where the scan returns**: `skaPokeB` returned a long state `L'`, `+tarjan` the SCCs, the SCC loop the flags
 `G` and `+ska-cole-update` the rings; the long state of the result is `L'` with the flags `G` written into the
-entries of the members of the SCCs. -/
+entries of the members of the SCCs.  What `held` of the result is, is `scanX_held`. -/
 theorem scanX_some {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
     {n : Nat} {bf : BEnv M → Nat} {X : RegsX R} {root : Ident} {L : LongB M} {j : JX M R} {hot : H}
     {r : Bell × LongB M × JX M R × Noun} (h : scanX env jet fold frozen n bf X root L j hot = some r) :
@@ -366,11 +369,22 @@ theorem scanX_some {env : Env R} {jet : H → JX M R → (Bell → Option Datum)
       sccLoop (realOf L'.code) (flagsOf L.code) (sccs.map rapKeys) = some G ∧
       coleUpdate (X.core reg') (X.arms reg') (fun _ _ => false) (newSeeks L.code L'.code) j.cole = some cole ∧
       r.2.1 = { L' with code := setFlags G L'.code (sccs.map rapKeys).flatten } ∧
-      r.2.2.1 = ({ reg := X.fresh reg', cole := cole } : JX M R) ∧ r.2.2.2 = X.new reg' := by
+      r.2.2.1 = ({ reg := X.fresh reg', cole := cole, held := r.2.2.1.held } : JX M R) ∧ r.2.2.2 = X.new reg' := by
   unfold scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, G, h2, cole, h4, rfl⟩ := h
+  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, G, h2, cole, h4, held, h5, rfl⟩ := h
   exact ⟨L', reg', sccs, G, cole, hk, h1, h2, h4, rfl, rfl, rfl⟩
+
+/-- **`held` behind the scan** is what the write of `held.lon` in the poke gives from `held` before it
+(`Held.pokeHeld`, `Sound/Analysis/HeldPoke.lean`). -/
+theorem scanX_held {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {n : Nat} {bf : BEnv M → Nat} {X : RegsX R} {root : Ident} {L : LongB M} {j : JX M R} {hot : H}
+    {r : Bell × LongB M × JX M R × Noun} (h : scanX env jet fold frozen n bf X root L j hot = some r) :
+    Held.pokeHeld env (jet hot j) fold frozen n bf root L (X.fresh j.reg) j.held = some r.2.2.1.held := by
+  unfold scanX at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, G, h2, cole, h4, held, h5, rfl⟩ := h
+  exact h5
 
 /-- The long state of `skaPokeB` with flags written into entries: the memo, `vars` and, of every entry, the nomm,
 `calls` and `seek` are those of `L'`. -/

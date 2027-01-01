@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 # The steps behind the walk of the compile by arguments, one statement each
 
 `FinishOpt` (`PreOptN.lean`) says that the seven steps between the walk at mono `|` and the straight of `member`
-take `PreOptN` to `OptOK`.  This file cuts it at the states between the steps.
+take `PreOptN` to `OptPre`.  This file cuts it at the states between the steps.
 
 **`MidN g o giv pre`**: the state `g` behind a step, entered at its block `o` with the registers `giv` given from
 outside (the registers of the entry need at that step), read through the view `midView g o giv pre`: a block 0 that
@@ -18,7 +18,7 @@ blocks, the given registers (distinct, no proxies, below `re-gen`, defined by no
 (`live`, added after the first rows: `BakeMid` is false on a dropping state, where `+add-ops` does nothing), and the
 four path clauses of the view.
 
-The states and their statements, in the Hoon's order (`member`, Hoon 3638 to 3695):
+The states and their statements, in the Hoon's order (`member`, Hoon 4204 to 4261):
 
 | behind | state | entered at | given | `pre` | statement |
 |---|---|---|---|---|---|
@@ -40,6 +40,8 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Opt (getJmps blockDefs aliasDst aliasReads finRegs)
 open Formalization.SkaModel.TotOpt (twoWay)
+
+variable {mine : Formalization.SkaModel.Rets}
 
 /-! ## The view of a state behind the walk -/
 
@@ -71,7 +73,7 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   regs : (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.par ++ blockDefs b, x < g.re) ∧
     (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ finRegs b.fin, x < g.re) ∧
     ∀ k e, HoonMap.get g.cond k = some e → k < g.re ∧ e.1 < g.re
-  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3618): `+add-ops` and
+  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 4184): `+add-ops` and
   `+soft-done` do nothing in a dropping state, so the statements of the steps are false without it -/
   live : g.drop = false
   /-- (local) no jump passes a register that an op of `pre` defines (a register of the need of a request that is not
@@ -131,26 +133,26 @@ theorem midView_same {g g' : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre pre' :
 `+coerce-lazy`, entered at the block of `then.nex` with the registers of `ned-final` given and the requests of
 the soft calls met at their head blocks. -/
 def CoerceMid : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
-    collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+    collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft)
 
 /-- **`+soft-done`**: the soft calls emitted, the requests are met by their code. -/
 def SoftMid : Prop :=
-  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+  ∀ {hel fre : Cape} (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM) (g3 : Comp.Gen TM),
     EnvStat env (sndOf code) → (∀ b, b ∈ callB nm → Drv.sockNorm b.less = true) →
     SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
-    collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
+    collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft) →
-    softDone softEmit TreapMap.tap s3 = some g3 →
+    softDone (softEmit env.mine) TreapMap.tap s3 = some g3 →
     MidN g3 nex.th.there (flattenNeed nedF) (fun _ => [])
 
 /-- **The load of the baked registers**: the registers that `+bake-need` takes out of the entry need are loaded
@@ -163,16 +165,16 @@ def BakeMid : Prop :=
 
 /-- **`+coerce-soft`** at a pessimized shape: the tries in front of the entry block. -/
 def PesMid : Prop :=
-  ∀ (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
+  ∀ {mine : Rets} (g4 g5 : Comp.Gen TM) (o first : Nat) (ned nd : Need) (b : Bell) (rin : Option Ring) (np : NeedOrd),
     MidN g4 o (flattenNeed ned) (fun _ => []) → StraightPre g4 o →
     (∀ k bl, HoonMap.get g4.blocks k = some bl → k < g4.bo) →
-    coerceSoftM b rin np ned o g4 = some ((nd, first), g5) →
+    coerceSoftM mine b rin np ned o g4 = some ((nd, first), g5) →
     MidN g5 first (flattenNeed nd) (fun _ => [])
 
 /-- **`+to-straight`** of an entry need that is any need. -/
 def StraightN : Prop :=
   ∀ (g : Comp.Gen TM) (o : Nat) (ned : Need) (str : Straight TM),
     StraightPre g o → MidN g o (flattenNeed ned) (fun _ => []) →
-    toStraightF g.cond g.blocks ned o = some str → OptOK str
+    toStraightF g.cond g.blocks ned o = some str → OptPre str
 
 end Formalization.SkaModel.Total

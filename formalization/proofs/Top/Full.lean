@@ -12,6 +12,7 @@ import proofs.Link.Poke.FastBranchLink
 import proofs.Sound.Interpreter.ChecksParts
 import proofs.Link.Interpreter.SaneOf
 import proofs.Link.State.SaneCore
+import proofs.Link.State.RetCore
 import proofs.Link.State.ArityCore
 import proofs.Link.State.ClueCore
 import proofs.Link.State.PairCore
@@ -26,8 +27,9 @@ every step is one application of theorems of other files.  `proofs/Top/README.md
 
 The interpreter of the IR (`+eval-blob`) asserts what the runtime assumes of the code it runs: the blocks of a
 function have no cycle and each register is written once (`+eval-sane`), the hints pair up on the path that
-runs (`+eval-pair`), and a call passes as many arguments as its callee takes, a `%meaf` frame of a trace as many
-as its arm takes.  The model of the pill's interpreter is therefore the interpreter WITH the assertions
+runs (`+eval-pair`), a product returns in the shape that its caller takes it in (the argument `ret` of
+`+eval-blob`), and a call passes as many arguments as its callee takes, a `%meaf` frame of a trace as many as
+its arm takes.  The model of the pill's interpreter is therefore the interpreter WITH the assertions
 (`EvalTopH`, `RunIH` of `proofs/Sound/Interpreter/Checked.lean`; the links are `proofs/Link/Interpreter/`,
 complete in both directions).  Every theorem about the meaning of the code is about the interpreter WITHOUT them
 (`EvalTop`, `RunI`).
@@ -45,12 +47,15 @@ Each asks, of the code of every bell that a run calls: (a) `Compiler.evalSane` h
 no register is written twice or is an argument; (b) on the path that the interpreter takes through it, every
 epilogue (`%hse`, `%hde`, `%hte`) closes the innermost open prologue of its kind (and of its tag, for `%hse` and
 `%hde`; `%hte` closes a trace frame whatever pushed it: `%htp`, `%hmp`, `%hcp`), the clue register of `%hdp`,
-`%hde` and `%htp` holds a value, and no hint is open where the activation ends (`%don`, `%jmp`,
-`%jsp`); (c) every call on that path, and every `%meaf` frame that `+eval-mook` renders, passes as many values
-as the code of its bell has arguments.
+`%hde` and `%htp` holds a value, and no hint is open where the activation ends (`%don`, `%dox`,
+`%jmp`, `%jsp`); (c) the activation returns in the shape `ret` of its caller: `%don` and `%jsp` where the caller
+takes one noun, `%dox` with its own shape equal to `ret`, `%jmp` with `ret` handed on, and `rets.cache` has the
+same shape for the bell of a `%cal` before and after its run; (d) every call on that path, and every `%meaf`
+frame that `+eval-mook` renders, passes as many values as the code of its bell has arguments.
 
-Each is a theorem: (a) is `saneCode_of` (`proofs/Link/State/SaneCore.lean`), (c) is `arityPass_pill` and
-`framePass_pill` (`proofs/Link/State/ArityCore.lean`).  Of (b) the clue registers are `cluePass_pill`
+Each is a theorem: (a) is `saneCode_of` (`proofs/Link/State/SaneCore.lean`), (c) is `retPass_pill`
+(`proofs/Link/State/RetCore.lean`), (d) is `arityPass_pill` and `framePass_pill`
+(`proofs/Link/State/ArityCore.lean`).  Of (b) the clue registers are `cluePass_pill`
 (`proofs/Link/State/ClueCore.lean`): the clue register of an op is one of its real reads, and every real read on
 every path from the entry of the code finds a value (`Opt.ReadsOK`).  The pairing of (b) is `pairPass`
 (`proofs/Link/State/PairCore.lean`).  It follows from the static bracket of the hints (`SkaModel.Safe`,
@@ -84,8 +89,10 @@ open Formalization.Link Formalization.Link.PokeCore
 reaches (`ReachI` from `cor`), for the model of the poke that the proof uses and the check `Compiler.evalSane` of
 the pill's `+eval-sane`.  It is a theorem, `pillChecksPass`.  See the header. -/
 abbrev PillChecksPass : Prop :=
-  ChecksPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Compiler.evalSane
-    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) Pill.cor)
+  ChecksPass Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) (retsFr bridge Total.retsSt)
+    Compiler.evalSane
+    (ReachI Glue.libP (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen) (retsFr bridge Total.retsSt)
+      Pill.cor)
 
 /-- **`Ska.Full` from `PillChecksPass` and a proof that the Nock of the pill's `+poke` computes the model of
 the poke.**  The model
@@ -93,25 +100,27 @@ is `modelPoke` at the bridge `bridge` and at the four constants of the pill.  A 
 compiler's inner core as a state of the model, with the way back (`proofs/Link/State/Bridge.lean`).
 `bridge_hd0` says that the bridge reads the core that the pill builds as the empty state. -/
 theorem full_of_pokeModel (hck : PillChecksPass)
-    (hpm : Assembly.PokeModel (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)) :
+    (hpm : Assembly.PokeModel (modelPoke bridge pillArms pillSoftSpot pillFold pillFrozen)
+      (retsFr bridge Total.retsSt)) :
     Ska.Full :=
   Assembly.full_of_premises
     (premises_of_pokeModel bridge pillArms pillSoftSpot bridge_hd0 hpm hck
       Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput)
     Assembly.cueLink
 
-/-- **`Ska.Full` from `PillChecksPass` and the link of `+poke`.**  The five parts of `Assembly.PokeModel` are, in this order: the
-invariant of the cores (`CoreInvariant`), the property "the bell has code" of a core and a bell (`HasCode`), the
-invariant at the core that the pill builds (`coreInvariant_start`), the laws that let the interpreter send a
-`%dire` only where the model returns (`direLaws_PR`), and the link at every core with the invariant
-(`hpm_of_links_core`).  Where the model returns nothing on a `%full` or a `%fast`, the Nock of `+poke` does not
-return either (`pokeCrashes`). -/
+/-- **`Ska.Full` from `PillChecksPass` and the link of `+poke`.**  The six parts of `Assembly.PokeModel` are, in
+this order: the invariant of the cores (`CoreInvariant`), the property "the bell has code" of a core and a bell
+(`HasCode`), the invariant at the core that the pill builds (`coreInvariant_start`), the laws that let the
+interpreter send a `%dire` only where the model returns (`direLaws_PR`), the link at every core with the invariant
+(`hpm_of_links_core`), and the reader of `rets.cache` at such a core (`retsIn_core`).  Where the model returns
+nothing on a `%full` or a `%fast`, the Nock of `+poke` does not return either (`pokeCrashes`). -/
 theorem full_of_pokeLink (hck : PillChecksPass) (hL : PokeLink) : Ska.Full :=
   full_of_pokeModel hck
     ⟨CoreInvariant, HasCode, coreInvariant_start,
       direLaws_PR Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput returnedCallsReached,
       hpm_of_links_core hL
-        (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes)⟩
+        (domP Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput pokeCrashes),
+      retsIn_core fun _ _ => rfl⟩
 
 /-- **Sane code from the static invariant**: where the code that a poke answers with has `Opt.SaneInv`
 (`proofs/Sound/Optimizer/SaneInv.lean`), it passes `+eval-sane` (`evalSane_of_inv`). -/
@@ -126,13 +135,13 @@ theorem saneCode_of_inv {σ : Type} {poke : σ → Ovum → Option (Prod (Compil
 `coreInvariantS_fast`), so every core that the model reaches has it (`reachI_keeps`), the code that a poke
 answers with there passes `+eval-sane` (`saneCode_of`), and the check of the function passes wherever the
 interpreter is entered (`checksPass_of_parts`).  The part of the pairing of the hints is `pairPass`, the part of
-the clue registers is `cluePass_pill`, the part of the counts of the calls is `arityPass_pill`, the part of the
-count of a frame is `framePass_pill`. -/
+the clue registers is `cluePass_pill`, the part of the shape of a product is `retPass_pill`, the part of the
+counts of the calls is `arityPass_pill`, the part of the count of a frame is `framePass_pill`. -/
 theorem pillChecksPass : PillChecksPass :=
   checksPass_of_parts Glue.libP coreInvariantS_keep
     (reachI_keeps Glue.libP coreInvariantS_keep (fun _ _ _ _ _ hI hp => coreInvariantS_fast hI hp)
       coreInvariantS_start)
-    SkaModel.Top.pairPass cluePass_pill arityPass_pill framePass_pill saneCode_of
+    SkaModel.Top.pairPass cluePass_pill retPass_pill arityPass_pill framePass_pill saneCode_of
 
 end Formalization.Top
 

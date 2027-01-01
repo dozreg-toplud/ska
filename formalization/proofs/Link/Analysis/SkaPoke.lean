@@ -287,7 +287,7 @@ noncomputable def spBat : Noun :=
 def spCG : Noun :=
   let regs := C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (C (A 0) (A 14)) (C (C (A 0) (A 30)) (C (A 1) (A 0)))))
   let sam := C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 2)) (C (C (A 0) (A 490)) (C (A 7) (C (C (A 0) (A 244)) regs)))))
-  C (A 8) (C (C (A 9) (C (A 341) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) sam) (C (A 0) (A 2)))))))
+  C (A 8) (C (C (A 9) (C (A 682) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) sam) (C (A 0) (A 2)))))))
 
 /-- The call of `+prune-callgraph`. -/
 def spPR : Noun :=
@@ -332,7 +332,7 @@ set_option maxHeartbeats 2000000 in
 /-- **The analysis part of the trap**, with the analysis core `K` a variable:
 the calls of `+ska-callgraph`, `+prune-callgraph`, `+got:by` and the trap
 `%poke-just-code`, then `spEnd`. -/
-theorem sp_chain (K : Noun) (hcg : slot? 341 K = some ska_cg.arm)
+theorem sp_chain (K : Noun) (hcg : slot? 682 K = some ska_cg.arm)
     (hpr : slot? armtab.«s8/prune-callgraph».cax K = some prune_cg.arm) (hl2 : slot? 8191 K = some layer2) (root : Ident) (r1 r2 r3 r4 jRest memoN lonRest hotN : Noun) :
     nock (spT0 K root r1 r2 r3 r4 jRest memoN lonRest hotN) spX =
       (nock (C ska_cg.battery (C (C (identNoun root) (C memoN (C r1 (C r2 (C r3 (C r4 (A 0))))))) K))

@@ -156,7 +156,7 @@ stand, at the constant answers and every fuel. -/
 theorem oracleAtA_constE {O : Oracle σ} {env : CallEnv} {code : Bell → Option Nomm}
     {ask : Trace → Noun → Bell → Option Tone} {mk0 : Noun → Noun → Option Tone} {N' : Needs}
     (hA : AskOK (gul := gul) env code ask mk0)
-    (hO : OracleOAt (gul := gul) (Stands lib N') O code env.need ask mk0)
+    (hO : OracleOAt (gul := gul) (Stands lib N') O code env.need env.rets ask mk0)
     (hot : HotE lib N' env code) (n k : Nat) :
     @OracleAtA libS _ σ _ (standE lib N') blurFrame (Stands lib N') (blurStandE lib N')
       (gate (Stands lib N') O) (constAns ask (mkOf mk0)) gul code env n k := by
@@ -171,6 +171,7 @@ theorem oracleAtA_constE {O : Oracle σ} {env : CallEnv} {code : Bell → Option
       nok := fun st u f r m _ hr => hO.nok st u f r (by rw [← mkOf_nil mk0 u f]; exact hr)
       trace := gate_trace (fun st b m vals t t' gul hG hG' e =>
         sameAnswer_blurFrame I (hO.trace st b m vals t t' gul hG hG' (standE_lawT e)))
+      rets := (hO.rets.of_rets (O' := gate (Stands lib N') O) fun _ => rfl).at gul
       mean := meanFrames_standE hot
       mono := fun _ _ _ _ _ h => h
       monoN := fun _ _ _ _ _ h => h
@@ -191,7 +192,7 @@ theorem oracleAtA_constE {O : Oracle σ} {env : CallEnv} {code : Bell → Option
 
 /-- The cut oracle answers less than the oracle. -/
 theorem gate_le (G : Trace → Prop) (O : Oracle σ) : OracleLe (gate G O) O :=
-  ⟨fun st a m vals t gul r h => gate_call_le O st a m vals t gul r h, fun _ _ _ _ _ h => h⟩
+  ⟨fun st a m vals t gul r h => gate_call_le O st a m vals t gul r h, fun _ _ _ _ _ h => h, fun _ => rfl⟩
 
 /-- **The step back from the cut oracle**: a run of the straight with the cut oracle that is alike to an outcome
 that is there is the run with the oracle. -/
@@ -217,14 +218,14 @@ theorem lawInF_of_finAtA {env : CallEnv} {code : Bell → Option Nomm} {b : Bell
       @FinAtA libS _ _ (standE libT N') blurFrame (Stands libT N') (blurStandE libT N') ans env code b nm str gul) :
     LawInF env N code b nm str gul := by
   intro subj vals hb hs
-  by_cases hfall : IsFall env.need b str subj vals
+  by_cases hfall : IsFall env.mine env.need b str subj vals
   · exact Or.inl hfall
-  refine Or.inr fun {σ} N' O st trace ask mk0 hN hst hAsk hO hF hr => ?_
+  refine Or.inr fun {σ} N' O st trace ask mk0 hN hst hAsk hO hF hr hmn => ?_
   rcases hA N' (constAns ask (mkOf mk0)) subj vals hb hs with h | h
   · exact absurd h hfall
   have e := nommA_const libT gul ask (mkOf mk0) nm (depth nm + 1) (Nat.lt_succ_self _) trace subj
   have h1 := h (gate (Stands libT N') O) st trace (depth nm + 1) hst (oracleAtA_constE hAsk hO (hot N' hN) _ _) hF
-    (by rw [e]; exact hr)
+    (by rw [e]; exact hr) (by rw [e]; exact hmn)
   rw [e, blur_blurFrame, blur_blurFrame] at h1
   exact exec_ungate hr h1
 
@@ -250,7 +251,7 @@ theorem naryLawIn {need : Bell → Option NeedOrd} {code : Bell → Option Nomm}
     {str : Straight TM} (hc : ∀ lib' : Lib, CodeOK lib' code)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd) :
     NaryLawIn (gul := gul) N need code b nm str := by
-  intro env snd sf keep was prev topB out hle hen hsr hcl hm hstr hOw lib'
+  intro hel fre env snd sf keep was prev topB out hle hen hsr hcl hm hstr hOw lib'
   haveI : Comp.LibAt lib' := ⟨⟩
   subst hstr
   refine lawInF_of_finAtA (libS := lib') (fun N' hN => hotE_of_cell

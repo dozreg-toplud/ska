@@ -12,7 +12,7 @@ was).  Here are the folds of a class that is NOT alone, with that list in the in
 
 * **`armGrowK_sweepLoop_ix`**: the sweep loop, `IS x0 pre` in the roll of a sweep behind the members `pre` of the
   DFS order; `g4` enters the roll at `[]`, `g5` / `g6` leave it at the whole order.
-* **`armGrowK_many`**: the compile of a class that is not alone (Hoon 3802 to 3849): the `%may` roll (`IM pre`),
+* **`armGrowK_many`**: the compile of a class that is not alone (Hoon 4374 to 4431): the two `%may` sweeps (`IM pre`),
   the loop, the final pass at `keep` `&` (`IF pre`).
 
 Everything here is about functions and options, as in `GrowK.lean`: no Nock.
@@ -78,9 +78,9 @@ theorem armGrowK_sweepLoop_ix (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈
     try dsimp only
     rw [sweepLoopE]
 
-/-- **The compile of a class that is not alone** (Hoon 3802 to 3849).  An arm's theorem for each member step,
+/-- **The compile of a class that is not alone** (Hoon 4374 to 4431).  An arm's theorem for each member step,
 where the restated function returns under the driving cache `V`, gives one for the compile of the class.  The Nock's
-side: `IM pre` in the `%may` roll behind the members `pre` of the DFS order, `IH` at the head of the sweep loop,
+side: `IM pre` in the two `%may` sweeps behind the members `pre` of `order ++ order`, `IH` at the head of the sweep loop,
 `IS top x0 pre` in the roll of the sweep that started at `x0`, `IF pre` in the roll of `final` at `keep` `&`,
 `IEnd` at the end; `g2` to `g7` are the Nock's steps between them, which keep the cache. -/
 theorem armGrowK_many (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b ∈ X)
@@ -88,13 +88,13 @@ theorem armGrowK_many (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b 
     (IM : List Bell → ESw → κ → Prop) (IH : Drv.Tbl NeedOrd → Drv.Tick → ESw → κ → Prop)
     (IS : Drv.Tbl NeedOrd → ESw → List Bell → Drv.Tick × ESw → κ → Prop) (IF : List Bell → EFin → κ → Prop)
     (IEnd : Drv.Tbl (Straight TM) × Drv.Tbl NeedOrd → κ → Prop)
-    (hM : ∀ p b q, order = p ++ b :: q → ∀ x y c, mayOneE T scc V x b = some y → P c → IM p x c →
+    (hM : ∀ p b q, order ++ order = p ++ b :: q → ∀ x y c, mayOneE T scc V x b = some y → P c → IM p x c →
       ArmGrowK R P E B (fun C x => mayOneE T scc C x b) x c y (IM (p ++ [b]) y))
     (hS : ∀ top x0 p b q, order = p ++ b :: q → ∀ x y c, sweepOneE T scc top V x b = some y → P c →
       IS top x0 p x c → ArmGrowK R P E B (fun C x => sweepOneE T scc top C x b) x c y (IS top x0 (p ++ [b]) y))
     (hF : ∀ p b q, scc = p ++ b :: q → ∀ x y c, finalOneE T scc true V x b = some y → P c → IF p x c →
       ArmGrowK R P E B (fun C x => finalOneE T scc true C x b) x c y (IF (p ++ [b]) y))
-    (g3 : ∀ m c, P c → IM order m c → IH m.1 ⟨false, 0, 0, [], []⟩ ([], m.2) c)
+    (g3 : ∀ m c, P c → IM (order ++ order) m c → IH m.1 ⟨false, 0, 0, [], []⟩ ([], m.2) c)
     (g4 : ∀ top st x c, P c → IH top st x c → IS top x [] (st, x) c)
     (g5 : ∀ top x r c, P c → IS top x order r c → r.1.any = false → IF [] (x.1, [], x.2) c)
     (g6 : ∀ top x r c, P c → IS top x order r c → r.1.any = true → IH top { r.1 with any := false } r.2 c)
@@ -108,9 +108,9 @@ theorem armGrowK_many (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b 
   try dsimp only at h
   obtain ⟨x, hx, h⟩ := Option.bind_eq_some_iff.mp h
   try dsimp only at h
-  have hMay := armGrowK_foldlM_ix L (fun C x b => mayOneE T scc C x b) V order IM order [] rfl
-    (fun b hb => mayOneE_mono hsub (hord b hb)) hM ([], []) m c hm hP h0
-  have hrest : ∀ c1, P c1 → IM order m c1 →
+  have hMay := armGrowK_foldlM_ix L (fun C x b => mayOneE T scc C x b) V (order ++ order) IM (order ++ order) [] rfl
+    (fun b hb => mayOneE_mono hsub (hord b ((List.mem_append.mp hb).elim id id))) hM ([], []) m c hm hP h0
+  have hrest : ∀ c1, P c1 → IM (order ++ order) m c1 →
       ArmGrowK R P E B (fun C (m : ESw) =>
         (sweepLoopE T scc order m.1 C fuel ⟨false, 0, 0, [], []⟩ ([], m.2)).bind fun x =>
           finalE T scc true C x) m c1 r (IEnd r) := by
@@ -126,8 +126,8 @@ theorem armGrowK_many (L : GrowLaws (CacheLe X) R E B) (hsub : ∀ b ∈ scc, b 
           exact g7 y c' hP' hy))
     exact (ArmGrowK.pre (g := m) (fun m : ESw => (((⟨false, 0, 0, [], []⟩ : Drv.Tick), ([], m.2)) :
       Drv.Tick × ESw)) hb).congr (fun e => rfl)
-  have hall := armGrowK_bind L (monoK_foldlM (fun C x b => mayOneE T scc C x b) order
-    (fun b hb => mayOneE_mono hsub (hord b hb))) hMay hrest
+  have hall := armGrowK_bind L (monoK_foldlM (fun C x b => mayOneE T scc C x b) (order ++ order)
+    (fun b hb => mayOneE_mono hsub (hord b ((List.mem_append.mp hb).elim id id)))) hMay hrest
   refine (ArmGrowK.pre (g := ()) (fun _ : Unit => (([], []) : ESw)) hall).congr (fun e => ?_)
   try dsimp only
   unfold sccE

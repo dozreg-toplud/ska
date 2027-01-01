@@ -702,8 +702,8 @@ theorem lerfGateS_sf (l : Need) (oLaz : Nat) (sur : Sure LS) : SfM [oLaz] (lerfG
 set_option maxHeartbeats 800000 in
 /-- **The frame of `+lerf`** where it answers a need: the block it makes is below `bo-gen` after and no soft
 label.  (Where it answers `~` the state is the state before: `lerfS_none`.) -/
-theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {st st' : GenSf TM} (hlab : LabOK st)
-    (hrun : lerfS nex q r st = some (some nx, st')) :
+theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {lay : Nomm → Lay → Option Lay} {st st' : GenSf TM} (hlab : LabOK st)
+    (hrun : lerfS nex q r lay st = some (some nx, st')) :
     Frm nex.laz.ents st st' ∧ nx.th.there < st'.g.bo ∧ HoonMap.get st'.sofp nx.th.there = Option.none ∧
       KsS st st' := by
   unfold lerfS at hrun

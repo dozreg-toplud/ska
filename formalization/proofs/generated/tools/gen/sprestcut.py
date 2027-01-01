@@ -1,13 +1,13 @@
 """The cut of `spRest` (the baking half of `+ska-poke`, 1,120 cells)
-into the chain of its 14 pushes and the rest, as Lean
+into the chain of its 16 pushes and the rest, as Lean
 definitions.
 
     proofs/generated/tools/capped.sh -m 3G python3 proofs/generated/tools/gen/sprestcut.py proofs/generated/ArmParts/PokeLinkRestCut.lean
 
-`spRest` is `[op_0 P_0 [op_1 P_1 ... [op_13 P_13 END]]]` with `op_i` `7` or
+`spRest` is `[op_0 P_0 [op_1 P_1 ... [op_15 P_15 END]]]` with `op_i` `7` or
 `8`.  Each pushed part `P_i` gets the name of its Hoon part (`srDat` the gate
 `dat`, ..., `srCalls` the write of `calls`), the rest after push `i` is
-`srK<i+1>` (`srK0` is `spRest` itself, `srK14` is `srEnd`), so that
+`srK<i+1>` (`srK0` is `spRest` itself, `srK16` is `srEnd`), so that
 `srK<i> = [op_i P_i srK<i+1>]` holds by `rfl` and `spRest = srK0` by
 `kernel_rfl`.  Writes the definitions between `-- BEGIN sprestcut` and
 `-- END sprestcut` of OUTFILE and prints the parts with their cells."""
@@ -15,13 +15,13 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nouns import *
 OUT = sys.argv[1]
-NAMES = ['srDat', 'srRoot', 'srJet', 'srBakeId', 'srBake', 'srVarsEd', 'srSwap', 'srNew',
-         'srSccs', 'srLoop', 'srCores', 'srJets', 'srSeek', 'srCalls']
+NAMES = ['srDat', 'srRoot', 'srJet', 'srBakeId', 'srBake', 'srVarsEd', 'srSwap', 'srHelds', 'srNew',
+         'srSccs', 'srLoop', 'srCores', 'srJets', 'srSeek', 'srHeld', 'srCalls']
 HOON = ['the gate `dat`', '`root-bell`', 'the gate `jetted`', 'the `[0 1]` of `=^  [baked vars.lon]`',
         'the call of `+bake-graph`', 'the write of `vars.lon`', 'the swap `[[0 4] [0 3]]` of `=^`',
-        '`new-code` (`~(rep by baked)`)', '`sccs`: `+tarjan` under `%poke-tarjan`, flopped',
+        '`helds`: the call of `+held-graph`', '`new-code` (`~(rep by baked)`)', '`sccs`: `+tarjan` under `%poke-tarjan`, flopped',
         'the SCC loop under `%poke-scc-loop` with `+eval-finalized`', '`new-cores`',
-        'the edit of `jets.lon`', 'the write of `seek.lon`', 'the write of `calls.lon`']
+        'the edit of `jets.lon`', 'the write of `seek.lon`', 'the write of `held.lon`', 'the write of `calls.lon`']
 memo = {}
 def cells(n):
     def go(n):
@@ -66,7 +66,7 @@ for i, (op, p) in enumerate(parts):
 print(f'   end srEnd cells {cells(n)}')
 out.append(f'/-- The end of `spRest`: `+ska-cole-update` and the product, {cells(n)} cells. -/\n'
            f'def srEnd : Noun :=\n  {lean(n)}')
-out.append(f'/-- The rest of `spRest` after its 14 pushes. -/\ndef srK{len(parts)} : Noun := srEnd')
+out.append(f'/-- The rest of `spRest` after its {len(parts)} pushes. -/\ndef srK{len(parts)} : Noun := srEnd')
 for i in range(len(parts) - 1, -1, -1):
     op = parts[i][0]
     out.append(f'/-- The rest of `spRest` from push {i}. -/\n'

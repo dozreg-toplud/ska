@@ -44,6 +44,7 @@ def finRegs : Termin → List Nat
   | Termin.jsp _ s => [s]
   | Termin.jsf _ s _ => [s]
   | Termin.don s => [s]
+  | Termin.dox v _ => v
   | Termin.bom _ => []
 
 /-- `+get-regs` of an op. -/
@@ -73,6 +74,7 @@ def poleRegs : Pole → List Nat
   | Pole.csl _ s d => [s, d]
   | Pole.csf _ s d _ => [s, d]
   | Pole.csm _ s d _ => [s, d]
+  | Pole.rtl _ d => [d]
 
 end Opt
 end SkaModel

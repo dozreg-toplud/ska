@@ -108,7 +108,7 @@ theorem compileAllD_snoc (T : Drv.Tab) (n : Nat) (so : List Bell × List Bell) :
 entries. -/
 theorem envOf_congr {T : Drv.Tab} {X : List Bell} {ml ml' top : Drv.Tbl NeedOrd} {c c' : Drv.Cache}
     (hml : ∀ b ∈ X, Drv.get ml b = Drv.get ml' b) (hn : ∀ b, Drv.get c.nary b = Drv.get c'.nary b)
-    (hs : ∀ b, Drv.get c.sure b = Drv.get c'.sure b) :
+    (hs : ∀ b, Drv.get c.sure b = Drv.get c'.sure b) (ht : c.rets = c'.rets) :
     Drv.envOf T X ml top c = Drv.envOf T X ml' top c' := by
   have e1 : Drv.needOf T X ml top c = Drv.needOf T X ml' top c' := by
     funext b
@@ -125,7 +125,7 @@ theorem envOf_congr {T : Drv.Tab} {X : List Bell} {ml ml' top : Drv.Tbl NeedOrd}
     unfold Drv.sureOf
     rw [hs b]
   unfold Drv.envOf
-  rw [e1, e2]
+  rw [e1, e2, ht]
 
 /-- The table of the entries of a list of bells. -/
 theorem get_filterMap_if {α : Type} (m : Drv.Tbl α) : ∀ (l : List Bell) (b : Bell),
@@ -184,7 +184,8 @@ that reads as the cache behind the compile (there `Drv.compileScc` is its hit br
 theorem compileUnary_hitD {T : Drv.Tab} {n f : Nat} {X O : List Bell} {func : Bell} {C D : Drv.Cache}
     {lg lg' : List Drv.Ev} {r : Drv.Tbl (Straight TM) × Drv.Cache × List Drv.Ev}
     (hr : Drv.compileScc T n X O C lg = some r) (htbl : ∀ b ∈ X, Drv.get r.1 b = Drv.get r.2.1.nary b)
-    (hn : ∀ b, Drv.get D.nary b = Drv.get r.2.1.nary b) (hs : ∀ b, Drv.get D.sure b = Drv.get r.2.1.sure b) :
+    (hn : ∀ b, Drv.get D.nary b = Drv.get r.2.1.nary b) (hs : ∀ b, Drv.get D.sure b = Drv.get r.2.1.sure b)
+    (ht : D.rets = r.2.1.rets) :
     (Drv.compileUnary T f X O func D lg').map (fun u => u.1) =
       (Drv.compileUnary T n X O func C lg).map (fun u => u.1) := by
   have hall : (X.all fun b => (Drv.get D.nary b).isSome) = true :=
@@ -200,7 +201,7 @@ theorem compileUnary_hitD {T : Drv.Tab} {n f : Nat} {X O : List Bell} {func : Be
     simp only [Option.bind_some]
     have e : Drv.envOf T X ((X.filterMap fun b => (Drv.get D.nary b).map fun s => (b, s)).map
         fun e => (e.1, e.2.need)) [] D = Drv.envOf T X (r.1.map fun e => (e.1, e.2.need)) [] r.2.1 := by
-      refine envOf_congr (fun b hb => ?_) hn hs
+      refine envOf_congr (fun b hb => ?_) hn hs ht
       rw [get_needs, get_needs, get_filterMap_in D.nary X b hb, hn b, htbl b hb]
     rw [e]
     cases unaryDone (Drv.envOf T X (r.1.map fun e => (e.1, e.2.need)) [] r.2.1) (sndOf T.code) nm <;> rfl
@@ -265,10 +266,12 @@ theorem compileScc_delKey {T : Drv.Tab} {n : Nat} {X O : List Bell} (hord : ∀ 
 /-- The order of two caches reads them by their entries. -/
 theorem CacheLe.reads {X : List Bell} {c c' d d' : Drv.Cache} (h : CacheLe X c d)
     (hc1 : ∀ b, Drv.get c'.nary b = Drv.get c.nary b) (hc2 : ∀ b, Drv.get c'.sure b = Drv.get c.sure b)
-    (hd1 : ∀ b, Drv.get d'.nary b = Drv.get d.nary b) (hd2 : ∀ b, Drv.get d'.sure b = Drv.get d.sure b) :
+    (hd1 : ∀ b, Drv.get d'.nary b = Drv.get d.nary b) (hd2 : ∀ b, Drv.get d'.sure b = Drv.get d.sure b)
+    (hc3 : c'.rets = c.rets) (hd3 : d'.rets = d.rets) :
     CacheLe X c' d' :=
   ⟨fun b s hb => by rw [hd1 b]; exact h.1 b s (by rw [← hc1 b]; exact hb),
-    fun b hb => by rw [hd2 b, hc2 b]; exact h.2 b (hb.imp (fun hb => by rw [← hc1 b]; exact hb) id)⟩
+    fun b hb => by rw [hd2 b, hc2 b]; exact h.2.1 b (hb.imp (fun hb => by rw [← hc1 b]; exact hb) id),
+    hd3.trans (h.2.2.trans hc3.symm)⟩
 
 /-- **The compiles on demand of the walk at mono `&`** (`DemL` at `X := []`: no class is open), each ask with the
 classes it reaches in the plan's cache `U`: the cache stays below `U`, keeps `WholeS` and `SureDom`, changes a sure
@@ -297,11 +300,11 @@ theorem demL_in_planU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : 
     cases hL with
     | @cons _ _ d d' c1 _ _ _ hk hkX hs hD hs' hsure hL' =>
       have rn : ∀ b, Drv.get d.nary b = Drv.get c.nary b := hs.1
-      have rs : ∀ b, Drv.get d.sure b = Drv.get c.sure b := fun b => hs.2 b List.not_mem_nil
+      have rs : ∀ b, Drv.get d.sure b = Drv.get c.sure b := fun b => hs.2.1 b List.not_mem_nil
       have rn' : ∀ b, Drv.get c1.nary b = Drv.get d'.nary b := hs'.1
-      have rs' : ∀ b, Drv.get c1.sure b = Drv.get d'.sure b := fun b => hs'.2 b List.not_mem_nil
+      have rs' : ∀ b, Drv.get c1.sure b = Drv.get d'.sure b := fun b => hs'.2.1 b List.not_mem_nil
       have hCk : DemInPlanCtx T S rk c0 U k := ⟨hS, hr, hI, hcov k List.mem_cons_self⟩
-      have d1 : CacheLe [] d U := h1.reads rn rs (fun _ => rfl) (fun _ => rfl)
+      have d1 : CacheLe [] d U := h1.reads rn rs (fun _ => rfl) (fun _ => rfl) hs.2.2 rfl
       have d2 : WholeS S d := h2.same rn
       have d3 : ∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get d.nary a).isSome = true := fun a ha => by
         rw [rn a]; exact h3 a ha
@@ -316,7 +319,7 @@ theorem demL_in_planU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : 
         rcases e4 a with h | h
         · rw [h] at ha; exact up a (d4 a ha)
         · exact h
-      have c11 : CacheLe [] c1 U := e1.reads rn' rs' (fun _ => rfl) (fun _ => rfl)
+      have c11 : CacheLe [] c1 U := e1.reads rn' rs' (fun _ => rfl) (fun _ => rfl) hs'.2.2 rfl
       have c12 : WholeS S c1 := hwd'.same rn'
       have c13 : ∀ a, (Drv.get c0.nary a).isSome = true → (Drv.get c1.nary a).isSome = true := fun a ha => by
         rw [rn' a]; exact up a (d3 a ha)
@@ -325,6 +328,7 @@ theorem demL_in_planU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : 
       obtain ⟨g1, g2, g3, g4, g5, g6, g7⟩ :=
         ih hL' (fun k' hk' => hcov k' (List.mem_cons_of_mem _ hk')) c11 c12 c13 c14
       have cc1 : CacheLe [] c c1 := hdd.reads (fun b => (rn b).symm) (fun b => (rs b).symm) rn' rs'
+        hs.2.2.symm hs'.2.2
       have d'cn : ∀ a, (Drv.get d'.nary a).isSome = true → (Drv.get cn.nary a).isSome = true := fun a h => by
         obtain ⟨s, hs0⟩ := Option.isSome_iff_exists.mp h
         rw [g4.1 a s (by rw [rn' a]; exact hs0)]; rfl
@@ -382,13 +386,13 @@ theorem prune_reads {c0 c' U : Drv.Cache} {W : List Bell} (b1 : CacheLe [] c' U)
   · show Drv.get c'.sure k = Drv.get (U.sure.filter fun p => (Drv.get c0.sure p.1).isSome || decide (p.1 ∈ W)) k
     rw [get_filter_key (fun x => (Drv.get c0.sure x).isSome || decide (x ∈ W)) U.sure k]
     by_cases hs : (Drv.get c'.nary k).isSome = true
-    · have e1 : Drv.get U.sure k = Drv.get c'.sure k := b1.2 k (Or.inl hs)
+    · have e1 : Drv.get U.sure k = Drv.get c'.sure k := b1.2.1 k (Or.inl hs)
       by_cases hcond : ((Drv.get c0.sure k).isSome || decide (k ∈ W)) = true
       · rw [ite_eq_left hcond, e1]
       · rw [ite_eq_right hcond, ← e1]
         have hc2 : ¬ k ∈ W := fun hk => hcond (by rw [decide_eq_true hk]; exact Bool.or_true _)
         have hc0 : (Drv.get c0.nary k).isSome = true := (w2 k hs).resolve_right hc2
-        rw [hle0.2 k (Or.inl hc0)]
+        rw [hle0.2.1 k (Or.inl hc0)]
         cases hg : Drv.get c0.sure k with
         | none => rfl
         | some v => exact absurd (by rw [hg]; rfl) hcond
@@ -476,7 +480,7 @@ theorem bridgeU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
   have hallcn : ((S func).1.all fun b => (Drv.get cn.nary b).isSome) = true := List.all_eq_true.mpr hXcn
   have hallUX : ((S func).1.all fun b => (Drv.get r.2.1.nary b).isSome) = true := List.all_eq_true.mpr hallU.1
   have hXle : CacheLe (S func).1 cn r.2.1 :=
-    ⟨g1.1, fun b hb => g1.2 b (Or.inl (hb.elim id (fun hb => hXcn b hb)))⟩
+    ⟨g1.1, fun b hb => g1.2.1 b (Or.inl (hb.elim id (fun hb => hXcn b hb))), g1.2.2⟩
   -- (U5): the cache of `DemU` is the cache of the walk
   have ecn : u.2.1 = cn := by
     have h5 := hU5
@@ -491,7 +495,7 @@ theorem bridgeU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
     obtain ⟨cO, lO, hUU, -⟩ := compileUnary_le (X := (S func).1) (log' := []) (fun b hb => hb) hord hXle
       (by rw [hallUX, hallcn]) hU5
     have e := compileUnary_hitD (f := fuel) (D := r.2.1) (lg' := []) (func := func) hr0 htblP (fun _ => rfl)
-      (fun _ => rfl)
+      (fun _ => rfl) rfl
     rw [hUU, hum] at e
     simp only [Option.map_some, Option.some.injEq] at e
     exact e
@@ -551,7 +555,7 @@ theorem bridgeU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
           (hXle.delKey hg) (by rw [hallD, hallcn]) hU5
         have e := compileUnary_hitD (f := fuel) (D := delKey r.2.1 a) (lg' := []) (func := func) hra
           (compileScc_tbl (whole_delKey (hIp.whole func) haX) hra) (fun b => (rdn b).symm)
-          (fun b => (rds b).symm)
+          (fun b => (rds b).symm) ((Drv.compileScc_rets hr0).trans (Drv.compileScc_rets hra).symm)
         rw [hUd] at e
         cases hc : Drv.compileUnary T n (S func).1 (S func).2 func (delKey Cp a) [] with
         | none => rw [hc] at e; cases e
@@ -573,7 +577,7 @@ theorem bridgeU {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell �
       obtain ⟨rdn, rds⟩ := compileScc_delKey hord (hIp.whole func) hIp.dom hkX hr0 hrk
       have e := compileUnary_hitD (f := fuel) (D := delKey r.2.1 k) (lg' := []) (func := func) hrk
         (compileScc_tbl (whole_delKey (hIp.whole func) hkX) hrk) (fun b => (rdn b).symm)
-        (fun b => (rds b).symm)
+        (fun b => (rds b).symm) ((Drv.compileScc_rets hr0).trans (Drv.compileScc_rets hrk).symm)
       rw [hc, hask k hk (delKey r.2.1 k) [] (g1.delKey2 k) (delKey_nary_self _ k)] at e
       cases e
   -- the context of the walk along the list

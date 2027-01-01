@@ -1,4 +1,5 @@
 import proofs.Sound.Compile.FinShapeMean
+import proofs.Total.CalledMine
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -68,41 +69,43 @@ theorem envOf_sof {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} (p 
     rw [h']
     rfl
 
-/-- **The law of the walk at every nomm, on the environments of the driver.** -/
+/-- **The law of the walk at every nomm, on the environments of the driver** with the shape `mi` of the
+member on both sides (`withMine`, as the driver sets it). -/
 theorem walkAt_env {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache}
-    (hst : StOK scc ml [] c) (nm : Nomm) :
-    WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) nm :=
-  have hsn : ∀ nom ned bb, soundS (senvOf T scc ml [] c) nom ned = some bb → sndOf T.code nom ned = bb :=
+    (hst : StOK scc ml [] c) (mi : Rets) (nm : Nomm) :
+    WalkAt ((senvOf T scc ml [] c).withMine mi) ((envOf T scc ml [] c).withMine mi) (sndOf T.code) nm :=
+  have hsn : ∀ nom ned bb, soundS ((senvOf T scc ml [] c).withMine mi) nom ned = some bb → sndOf T.code nom ned = bb :=
     fun nom ned bb h => by
       show (soundFar T.code 3 nom ned).getD false = bb
       rw [show soundFar T.code 3 nom ned = some bb from h]
       rfl
-  have hpu : ∀ b pu, (senvOf T scc ml [] c).pure b = some pu → (envOf T scc ml [] c).pure b = pu :=
+  have hpu : ∀ b pu, ((senvOf T scc ml [] c).withMine mi).pure b = some pu → ((envOf T scc ml [] c).withMine mi).pure b = pu :=
     fun b pu h => by
       show (T.flag b).getD false = pu
       rw [show T.flag b = some pu from h]
       rfl
-  have hko : ∀ b kon, (senvOf T scc ml [] c).konst b = some kon → ((envOf T scc ml [] c).konst b).isSome = kon :=
+  have hko : ∀ b kon, ((senvOf T scc ml [] c).withMine mi).konst b = some kon → (((envOf T scc ml [] c).withMine mi).konst b).isSome = kon :=
     fun b kon h => by
       have h' : (konstOf T b).map Option.isSome = some kon := h
       show ((konstOf T b).getD Option.none).isSome = kon
       cases hv : konstOf T b with
       | none => rw [hv] at h'; cases h'
       | some v => rw [hv] at h'; exact Option.some.inj h'
-  have hpc : ∀ b n, (senvOf T scc ml [] c).need b = some n → NormO n → Pc n :=
+  have hpc : ∀ b n, ((senvOf T scc ml [] c).withMine mi).need b = some n → NormO n → Pc n :=
     fun b n h hn => pc_of_norm hn (stOK_need hT hst b n h).1
-  walkAt_all rfl hsn
-    (fun p q b k ka ihp ihq => walk_n2_dir rfl hpu (fun _ => rfl) hpc envOf_sof ihp ihq)
-    (fun p b q body k ihp ihq => walk_mean hsn hko (fun _ => rfl) hpc ihp ihq) nm
+  walkAt_all rfl rfl rfl hsn
+    (fun p q b k ka ihp ihq => walk_n2_dir rfl rfl hpu (fun _ => rfl) hpc
+      (fun p q b k a ned r h => envOf_sof (T := T) (scc := scc) (ml := ml) (c := c) p q b k a ned r h) ihp ihq)
+    (fun p b q body k ihp ihq => walk_mean rfl hsn hko (fun _ => rfl) hpc ihp ihq) nm
 
 /-- **(SHAPE-SIM) at one compile.**  In the environment of a final compile that returns, under the invariant of
 its state and (S-STATIC) of its nomm, the `%must` sweep compile returns and its `laze` has the way-sum of the
-lazy need of the final compile. -/
+lazy need of the final compile.  Both compiles run with the shape `mi` of the member (`withMine`). -/
 theorem simAt {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} {b : Bell} {nm : Nomm}
-    {r : MemRes LS} {st : GenSf TM} (hst : StOK scc ml [] c) (hs : Total.ShOK (senvOf T scc ml [] c) nm)
-    (hm : memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st)) :
-    ∃ rs, sweepRes (senvOf T scc ml [] c) true nm b.less = some rs ∧ WaySum rs.l r.laz :=
-  simAt_of_walk hs (walkAt_env hT hst nm) hm
+    {r : MemRes LS} {st : GenSf TM} {mi : Rets} (hst : StOK scc ml [] c) (hs : Total.ShOK (senvOf T scc ml [] c) nm)
+    (hm : memberRes ((envOf T scc ml [] c).withMine mi) (sndOf T.code) nm b.less hel fre = some (r, st)) :
+    ∃ rs, sweepRes ((senvOf T scc ml [] c).withMine mi) true nm b.less hel fre = some rs ∧ WaySum rs.l r.laz :=
+  simAt_of_walk ((Total.shOK_withMine _ mi nm).2 hs) (walkAt_env hT hst mi nm) hm
 
 end Drv
 end Formalization.SkaModel.RunSpec

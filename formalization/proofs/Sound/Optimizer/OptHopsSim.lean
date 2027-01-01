@@ -43,6 +43,45 @@ structure HopsHyp (bl : Map Blob) (rev : Map (List Nat)) (topo : List Nat) : Pro
   rev : ∀ o b j, o ∈ topo → HoonMap.get bl o = some b → j ∈ getJmps b.fin → o ∈ getJa rev j.there
   nodup : ParNodup bl
   pass : PassOK bl
+  /-- No body begins with a `%rtl` (from the clause `RtlBehind`): a `%rtl` belongs to the call in front of it. -/
+  rtl : ∀ o b, HoonMap.get bl o = some b → rtlHead b.body = false
+
+/-- The ops of a merged hop are moves and constants. -/
+theorem hopSeg_movOps {args : List (Option Nat)} {par : List Nat} {ops : List Pole}
+    (hs : hopSeg args par [] = some ops) :
+    ∀ q ∈ ops, (∃ n d, q = Pole.imm n d) ∨ (∃ s d, q = Pole.mov s d) := by
+  rw [hopSeg_eq] at hs
+  split at hs
+  · simp only [List.append_nil, Option.some.injEq] at hs
+    subst hs
+    intro q hq
+    obtain ⟨⟨a, p⟩, -, rfl⟩ := List.mem_map.mp hq
+    cases a with
+    | none => exact Or.inl ⟨_, _, rfl⟩
+    | some r => exact Or.inr ⟨_, _, rfl⟩
+  · cases hs
+
+/-- A move or a constant is no call: `+eval-blob` does nothing behind it. -/
+theorem movop_partsOf {q : Pole} (hq : (∃ n d, q = Pole.imm n d) ∨ (∃ s d, q = Pole.mov s d)) :
+    q.partsOf = none := by
+  rcases hq with ⟨n, d, rfl⟩ | ⟨s, d, rfl⟩ <;> rfl
+
+/-- **The tail of a merged chain does not begin with a `%rtl`**, when no body does: it begins with a move of the
+hop, or with the body of a merged block. -/
+theorem MTail.rtlHead {bl : Map Blob} {rev : Map (List Nat)}
+    (hr : ∀ o b, HoonMap.get bl o = some b → rtlHead b.body = false) {o : Nat} {b : Blob} {T : List Pole}
+    {F : Termin} (h : MTail bl rev o b T F) : rtlHead T = false := by
+  induction h with
+  | stop => rfl
+  | @link o b t b1 ops T F _ _ hb1 hseg _ ih =>
+    cases ops with
+    | cons q ops =>
+      rcases hopSeg_movOps hseg q List.mem_cons_self with ⟨n, d, rfl⟩ | ⟨s, d, rfl⟩ <;> rfl
+    | nil =>
+      have h1 := hr _ _ hb1
+      cases hbd : b1.body with
+      | nil => simpa [hbd] using ih
+      | cons p l => rw [hbd] at h1; simpa [hbd, SkaModel.rtlHead] using h1
 
 section Sim
 variable {σ : Type} {lib : Lib} {O : Oracle σ} {gul : Noun} {c c' : Straight Map} {rev : Map (List Nat)}
@@ -84,14 +123,14 @@ theorem moves_steps {ops : List Pole} (hm : MovOps ops) : ∀ {R Ra : Map (Optio
     · have hs := Step.op (lib := lib) (O := O) (c := c') (gul := gul)
         (x := ⟨lab, ⟨[], Pole.imm n d :: (ops ++ rest), F⟩, [], R, t, st⟩) (p := Pole.imm n d)
         (rest := ops ++ rest) (n := A 0) (R := store d n R) (t' := t) (st' := st) rfl rfl rfl
-        (by simp [execPole, localPole])
+        (by simp [execPole, localPole]) rfl
       exact Steps.step hs (ih hm' h)
     · simp only [runMoves] at h
       obtain ⟨R1, h1, h2⟩ := Option.bind_eq_some_iff.mp h
       have hs := Step.op (lib := lib) (O := O) (c := c') (gul := gul)
         (x := ⟨lab, ⟨[], Pole.mov s d :: (ops ++ rest), F⟩, [], R, t, st⟩) (p := Pole.mov s d)
         (rest := ops ++ rest) (n := A 0) (R := R1) (t' := t) (st' := st) rfl rfl rfl
-        (by simp [execPole, localPole, h1])
+        (by simp [execPole, localPole, h1]) rfl
       exact Steps.step hs (ih hm' h2)
 
 theorem movop_step {q : Pole} (hq : (∃ n d, q = Pole.imm n d) ∨ (∃ s d, q = Pole.mov s d)) {st st3 : σ}
@@ -182,14 +221,16 @@ theorem hop_fwd_step {x y x' : Cfg σ Map} {es : List (Nat × Nat)} (hs : Step l
       exact ⟨[], ⟨lab', ⟨[], b.body ++ T, F⟩, [], R1, t, st⟩,
         Steps.step (Step.pass (x := ⟨lab', { b with body := b.body ++ T, fin := F }, params, regs', t, st⟩)
         hne hR1) (Steps.refl _), Or.inl ⟨b0, T, F, rfl, rfl, hreach, hb0, hm, rfl, hle, hfin, rfl⟩⟩
-    | @op p rest n R2 t2 st2 hp hq hbd hpole =>
+    | @op p rest n R2 t2 st2 R3 rest3 hp hq hbd hpole htp =>
       have hrd := execPole_reads (by rw [hpole]; rfl)
       obtain ⟨R1, hR1, hle⟩ := (execPole_le lib O gul _ _ _ hR hrd).fwd hpole
+      obtain ⟨R1', htp1, hle'⟩ := takeParts_rel (Rel := RegLe) (fun _ _ k v h => RegLe.store h k v) (O.rets st2) hle
+        (fun x hx => hle.rd_eq (execPole_partsOf_read hpole hx)) htp
       simp only at hbd hp hq
-      refine ⟨[], ⟨lab', ⟨b.par, rest ++ T, F⟩, params, R1, t2, st2⟩,
+      refine ⟨[], ⟨lab', ⟨b.par, rest3 ++ T, F⟩, params, R1', t2, st2⟩,
         Steps.step (Step.op (x := ⟨lab', { b with body := b.body ++ T, fin := F }, params, regs', t, st⟩)
-        (rest := rest ++ T) hp hq (by simp [hbd]) hR1) (Steps.refl _),
-        Or.inl ⟨b0, T, F, rfl, rfl, hreach, hb0, hm, rfl, hle, hfin, rfl⟩⟩
+        (rest := rest ++ T) hp hq (by simp [hbd]) hR1 (takeParts_append_of (hm.rtlHead HH.rtl) htp1)) (Steps.refl _),
+        Or.inl ⟨b0, T, F, rfl, rfl, hreach, hb0, hm, rfl, hle', hfin, rfl⟩⟩
     | @jump j b2 hp hq hbd ht hb2 =>
       simp only at hp hq hbd ht hb2
       have hjf : j ∈ getJmps b0.fin := hfin ▸ taken_mem ht
@@ -311,10 +352,13 @@ theorem hop_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Step
     have hq : (∃ n d, q = Pole.imm n d) ∨ (∃ s d, q = Pole.mov s d) := hmov q List.mem_cons_self
     cases hs with
     | pass hne' => simp at hne'
-    | @op p rest n R3 t3 st3 hp hq' hbd hpole =>
+    | @op p rest n R3 t3 st3 R4 rest4 hp hq' hbd hpole htp =>
       simp only [List.cons_append, List.cons.injEq] at hbd
       obtain ⟨rfl, rfl⟩ := hbd
       obtain ⟨-, rfl, rfl, hrun⟩ := movop_step hq hpole
+      rw [takeParts_none _ (movop_partsOf hq)] at htp
+      simp only [Option.some.injEq, Prod.mk.injEq] at htp
+      obtain ⟨rfl, rfl⟩ := htp
       by_cases hops' : ops' = []
       · subst hops'
         obtain ⟨Rb, hRb, hle⟩ := hpr.2 R3 (by rw [hrun]; rfl)
@@ -336,7 +380,7 @@ theorem hop_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Step
       exact ⟨[], ⟨lab, ⟨[], b.body, b.fin⟩, [], R1, t, st⟩,
         Steps.step (Step.pass (x := ⟨lab, b, params, regs, t, st⟩) hne hR1) (Steps.refl _),
         Or.inl ⟨b0, T, F, rfl, rfl, hreach, hb0, hm, rfl, hle, hfin, rfl⟩⟩
-    | @op p rest n R' t2 st2 hp hq hbd hpole =>
+    | @op p rest n R' t2 st2 R4 rest4 hp hq hbd hpole htp =>
       simp only at hp hq hbd
       cases hbb : b.body with
       | nil =>
@@ -352,9 +396,13 @@ theorem hop_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Step
         have hrd : ∀ k ∈ execReads gul p0, ∃ v, read k regs = some v :=
           fun k hk => hok k ⟨hp, hq, Or.inl ⟨p0, rest0, hbb, execReads_sub hk⟩⟩
         obtain ⟨R1, hR1, hle⟩ := (execPole_le lib O gul _ _ _ hR hrd).bwd hpole
-        exact ⟨[], ⟨lab, ⟨b.par, rest0, b.fin⟩, params, R1, t2, st2⟩,
-          Steps.step (Step.op (x := ⟨lab, b, params, regs, t, st⟩) hp hq hbb hR1) (Steps.refl _),
-          Or.inl ⟨b0, T, F, rfl, rfl, hreach, hb0, hm, rfl, hle, hfin, rfl⟩⟩
+        obtain ⟨K', htpK, rfl⟩ := takeParts_of_append (hm.rtlHead HH.rtl) htp
+        obtain ⟨R5, htp5, hle5⟩ := takeParts_rel (Rel := fun m' m => RegLe m m')
+          (fun _ _ k v h => RegLe.store h k v) (O.rets st2) hle
+          (fun x hx => (hle.rd_eq (execPole_partsOf_read hR1 hx)).symm) htpK
+        exact ⟨[], ⟨lab, ⟨b.par, K', b.fin⟩, params, R5, t2, st2⟩,
+          Steps.step (Step.op (x := ⟨lab, b, params, regs, t, st⟩) hp hq hbb hR1 htp5) (Steps.refl _),
+          Or.inl ⟨b0, T, F, rfl, rfl, hreach, hb0, hm, rfl, hle5, hfin, rfl⟩⟩
     | @jump j m hp hq hbd ht hm' =>
       simp only at hp hq hbd ht hm'
       have hb1 : b.body = [] := (List.append_eq_nil_iff.mp hbd).1

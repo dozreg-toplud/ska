@@ -221,48 +221,9 @@ theorem orderM_congr {T T' : Drv.Tab} {scc : List Bell} (h : ∀ b ∈ scc, T'.c
     (fun b k _ hkb => of_decide_eq_true (List.mem_filter.mp hkb).2) _ [] [] [] scc
     (fun f hf => by cases hf) (fun r hr => hr)
 
-/-! ## The classes of the old bells -/
+/-! ## The classes of the old bells
 
-/-- **An old bell reaches the same bells in the old code table and in one that keeps its entries.** -/
-theorem creach_old {L L' : LongB M} (hin : CallsIn L.code)
-    (hold : ∀ b e, Treap.get L.code b = some e → Treap.get L'.code b = some e) :
-    (∀ a c, CReach L.code a c → CReach L'.code a c) ∧
-    ∀ a c, CReach L'.code a c → (Treap.get L.code a).isSome = true →
-      CReach L.code a c ∧ (Treap.get L.code c).isSome = true := by
-  constructor
-  · intro a c h
-    induction h with
-    | refl => exact CReach.refl _
-    | step e _ ih => exact CReach.step ⟨e.choose, hold _ _ e.choose_spec.1, e.choose_spec.2⟩ ih
-  · intro a c h
-    induction h with
-    | refl => exact fun ha => ⟨CReach.refl _, ha⟩
-    | step e _ ih =>
-      intro ha
-      obtain ⟨e0, he0⟩ := Option.isSome_iff_exists.mp ha
-      obtain ⟨e1, he1, hc⟩ := e
-      rw [hold _ e0 he0] at he1
-      cases he1
-      obtain ⟨e2, he2⟩ := hin _ e0 _ he0 hc
-      obtain ⟨g1, g2⟩ := ih (by rw [he2]; rfl)
-      exact ⟨CReach.step ⟨e0, he0, hc⟩ g1, g2⟩
-
-/-- **An old bell has the same class in both tables.** -/
-theorem sccT_old {L L' : LongB M} (hin : CallsIn L.code)
-    (hold : ∀ b e, Treap.get L.code b = some e → Treap.get L'.code b = some e) {sc sc' : Bell → List Bell}
-    (hsc : SccT L.code sc) (hsc' : SccT L'.code sc') {b : Bell} (hb : (Treap.get L.code b).isSome = true) :
-    sc' b = sc b := by
-  obtain ⟨hup, hdn⟩ := creach_old hin hold
-  obtain ⟨t, e, ht⟩ := hsc b
-  obtain ⟨t', e', ht'⟩ := hsc' b
-  have hs : t' = t := set_ext (fun x => by
-    rw [ht' x, ht x]
-    constructor
-    · rintro ⟨h1, h2⟩
-      obtain ⟨g1, gy⟩ := hdn _ _ h1 hb
-      exact ⟨g1, (hdn _ _ h2 gy).1⟩
-    · exact fun h => ⟨hup _ _ h.1, hup _ _ h.2⟩)
-  rw [e, e', hs]
+`creach_old` and `sccT_old` are in `RetsInst.lean` (the invariant of `rets.cache` over the scan reads them). -/
 
 theorem realOf_some_iff {code : M Bell (VarEntry M)} {b : Bell} :
     (realOf code b).isSome = true ↔ (Treap.get code b).isSome = true := by
@@ -305,7 +266,7 @@ theorem tabStable : TabStable M := by
     unfold ordX sccOrd
     rw [hS, orderM_congr hm]
   · intro bs hbs
-    refine { inl := ?_, flag := ?_, cole := ?_, hot := ?_, calls := ?_, code := ?_, konst := ?_ }
+    refine { inl := ?_, flag := ?_, cole := ?_, hot := ?_, calls := ?_, code := ?_, konst := ?_, held := ?_ }
     · intro b hb
       obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp (hbs b hb)
       obtain ⟨r, hr, -, -⟩ := inlinedM_ret (T := tab0X L j) (S := ordX sccFuelX L j sccs scc) (rk := rkOf L.code)
@@ -360,5 +321,8 @@ theorem tabStable : TabStable M := by
       rw [hn, hreal b _ hn]
       simp only [Option.bind_some]
       rw [ef]
+    · intro b hb
+      obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp (hbs b hb)
+      exact hG.held b e he
 
 end Formalization.SkaModel.Total

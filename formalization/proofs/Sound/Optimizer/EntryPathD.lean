@@ -64,6 +64,33 @@ def EInvK (n : Nat) (bl : Map Blob) (W : Nat → BrFacts → (Nat → Prop) → 
     (y : Cfg σ Map) : Prop :=
   EInv n bl W y ∧ CellK bl K y
 
+/-- One op keeps `EInvK`, seen on the registers alone (`OpWrites`). -/
+theorem einvK_op {n : Nat} {bl : Map Blob} {K : Nat → Nat → Prop} {W : Nat → BrFacts → (Nat → Prop) → Prop}
+    {x : Cfg σ Map} {p0 : Pole} {rest : List Pole} {R : Map (Option Noun)} {t : Trace} {st : σ}
+    (hp0 : x.params = []) (hq : x.b.par = []) (hbo : x.b.body = p0 :: rest) (hw0 : OpWrites p0 x.regs R)
+    (hx : EInvK n bl W K x) :
+    EInvK n bl W K { x with b := { x.b with body := rest }, regs := R, t := t, st := st } := by
+  refine ⟨einv_op hp0 hq hbo hw0 hx.1, ?_⟩
+  obtain ⟨⟨p, b, i, hB, hb, hfin, hbody, hpure, hpast, hph⟩, hc⟩ := hx
+  intro b2 s hb2 hk hw
+  rw [hb] at hb2; cases hb2
+  obtain ⟨-, -, hle, -, -, -⟩ := phase2_of hph hp0 hq
+  rw [hbody] at hbo
+  have hget : b.body[i]? = some p0 := by rw [← List.head?_drop, hbo]; rfl
+  have hlt : i < b.body.length := by
+    rcases Nat.lt_or_ge i b.body.length with h | h
+    · exact h
+    · rw [List.getElem?_eq_none h] at hget; cases hget
+  have hlen : rest.length = b.body.length - (i + 1) := by
+    have := congrArg List.length hbo; simp at this; omega
+  have hxl : x.b.body.length = b.body.length - i := by rw [hbody]; simp
+  have hw' : NoWriteBefore b.body (b.body.length - x.b.body.length) s := by
+    intro l hl q hq; exact hw l (by simp only; omega) q hq
+  have hi : aliasDst p0 ≠ some s := hw i (by simp only; omega) p0 hget
+  have hkeep := hw0.keep
+  obtain ⟨u, v, huv⟩ := hc b s hb hk hw'
+  exact ⟨u, v, by unfold read at huv ⊢; rw [hkeep s hi]; exact huv⟩
+
 theorem einvK_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {n : Nat} {K : Nat → Nat → Prop}
     {W : Nat → BrFacts → (Nat → Prop) → Prop}
     (hD : DefFirst c.blocks) (hR : TotOpt.ReadsIn n c.blocks) (hW : PoisAnn (HoonMap.get c.blocks) W) (hK : CelAnn c.blocks K)
@@ -84,25 +111,9 @@ theorem einvK_step {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun} {
       unfold read; rw [hk']
       exact hc b2 s hb2 hk hw
     · cases hR'
-  | @op p0 rest n' R t' st' hp0 hq hbo hpole =>
-    intro b2 s hb2 hk hw
-    rw [hb] at hb2; cases hb2
-    obtain ⟨-, -, hle, -, -, -⟩ := phase2_of hph hp0 hq
-    rw [hbody] at hbo
-    have hget : b.body[i]? = some p0 := by rw [← List.head?_drop, hbo]; rfl
-    have hlt : i < b.body.length := by
-      rcases Nat.lt_or_ge i b.body.length with h | h
-      · exact h
-      · rw [List.getElem?_eq_none h] at hget; cases hget
-    have hlen : rest.length = b.body.length - (i + 1) := by
-      have := congrArg List.length hbo; simp at this; omega
-    have hxl : x.b.body.length = b.body.length - i := by rw [hbody]; simp
-    have hw' : NoWriteBefore b.body (b.body.length - x.b.body.length) s := by
-      intro l hl q hq; exact hw l (by simp only; omega) q hq
-    have hi : aliasDst p0 ≠ some s := hw i (by simp only; omega) p0 hget
-    obtain ⟨hkeep, -⟩ := execPole_zero hpole
-    obtain ⟨u, v, huv⟩ := hc b s hb hk hw'
-    exact ⟨u, v, by unfold read at huv ⊢; rw [hkeep s hi]; exact huv⟩
+  | @op p0 rest n' R t' st' R' rest' hp0 hq hbo hpole hy =>
+    exact (opWrites_ind (EInvK n c.blocks W K) (fun x p0 rest R t st => einvK_op) hp0 hq hbo hpole hy
+      ⟨⟨p, b, i, hB, hb, hfin, hbody, hpure, hpast, hph⟩, hc⟩).2
   | @jump j b' hp0 hq hbo ht hb' =>
     intro b2 s hb2 hk hw
     have hj : j ∈ getJmps b.fin := by rw [← hfin]; exact taken_mem ht

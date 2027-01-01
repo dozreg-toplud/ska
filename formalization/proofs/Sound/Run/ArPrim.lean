@@ -220,10 +220,10 @@ theorem ok_softEnd : Ok.ok P (@Comp.softEnd Map _) := fun l _ => Keeps.of_g fun 
   cases e; exact ⟨⟨rfl, rfl⟩, trivial⟩
 
 /-- `+soft-new`: the entry has the kind, the bell and the need it was handed. -/
-theorem ok_softNew {o kin : Nat} {b : Bell} {rin : Option Ring} {ned : Need} {sur : NeedOrd} {pro out : Nat}
-    {aux : Option Noun} {key : Option Noun}
+theorem ok_softNew {o kin : Nat} {b : Bell} {rin : Option Ring} {ned : Need} {sur : NeedOrd} {pros : List Nat}
+    {ret : Rets} {out : Nat} {aux : Option Noun} {key : Option Noun}
     (h : kin = 2 ∨ P b (flattenNeed ned).length) :
-    Keeps P (InvS P) (Comp.softNew (Map := Map) o kin b rin ned sur pro out aux key) :=
+    Keeps P (InvS P) (Comp.softNew (Map := Map) o kin b rin ned sur pros ret out aux key) :=
   ⟨fun s a s' e hi => by
     cases e; exact ⟨⟨hi.1, hi.2.put h⟩, trivial⟩⟩
 
@@ -296,22 +296,22 @@ theorem ok_softMove (call o h l : Nat) :
 /-! ## The fact about a value -/
 
 /-- **`+need-ord-alloc-regs` gives `cntN` registers.** -/
-theorem val_needOrdAllocRegs : ∀ n, Val (fun x => (flattenNeed x).length = cntN n)
+theorem val_needOrdAllocRegs : ∀ n, RW.Val (fun x => (flattenNeed x).length = cntN n)
     (Comp.needOrdAllocRegs n : CM Map Need)
-  | NeedOrd.none => Val.pure rfl
-  | NeedOrd.this => Val.bind Val.any fun _ _ => Val.pure rfl
-  | NeedOrd.pair p q => Val.bind (val_needOrdAllocRegs p) fun _ h1 => Val.bind (val_needOrdAllocRegs q)
+  | NeedOrd.none => RW.Val.pure rfl
+  | NeedOrd.this => RW.Val.bind RW.Val.any fun _ _ => RW.Val.pure rfl
+  | NeedOrd.pair p q => RW.Val.bind (val_needOrdAllocRegs p) fun _ h1 => RW.Val.bind (val_needOrdAllocRegs q)
       fun _ h2 => by
         split
-        · exact Val.none
-        · exact Val.pure (by simp [flattenNeed, cntN, h1, h2])
-  | NeedOrd.both p q => Val.bind Val.any fun _ _ => Val.bind (val_needOrdAllocRegs p) fun _ h1 =>
-      Val.bind (val_needOrdAllocRegs q) fun _ h2 => by
+        · exact RW.Val.none
+        · exact RW.Val.pure (by simp [flattenNeed, cntN, h1, h2])
+  | NeedOrd.both p q => RW.Val.bind RW.Val.any fun _ _ => RW.Val.bind (val_needOrdAllocRegs p) fun _ h1 =>
+      RW.Val.bind (val_needOrdAllocRegs q) fun _ h2 => by
         split
-        · exact Val.none
-        · exact Val.pure (by simp [flattenNeed, cntN, h1, h2])
-  | NeedOrd.lax p q => Val.bind Val.any fun _ _ => Val.bind Val.any fun _ _ =>
-      Val.bind (val_needOrdAllocRegs p) fun _ h1 => Val.bind (val_needOrdAllocRegs q) fun _ h2 =>
-        Val.pure (by simp [flattenNeed, cntN, h1, h2])
+        · exact RW.Val.none
+        · exact RW.Val.pure (by simp [flattenNeed, cntN, h1, h2])
+  | NeedOrd.lax p q => RW.Val.bind RW.Val.any fun _ _ => RW.Val.bind RW.Val.any fun _ _ =>
+      RW.Val.bind (val_needOrdAllocRegs p) fun _ h1 => RW.Val.bind (val_needOrdAllocRegs q) fun _ h2 =>
+        RW.Val.pure (by simp [flattenNeed, cntN, h1, h2])
 
 end Formalization.SkaModel.AR

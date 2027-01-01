@@ -54,17 +54,22 @@ noncomputable def jetsNoun (j : JX FinMap Total.Regs) (pend : Noun) : Noun :=
   C j.reg.root.jugNoun (C j.reg.core.jugNoun (C j.reg.batt.jugNoun (C j.reg.arms.jugNoun (C pend
     (C (FinMap.toNoun Ring.toNoun j.cole) (backNoun j.cole))))))
 
-/-- `long-ska`: `[jets memo code calls vars seek]`. -/
+/-- An entry of `held.long-ska`: `[hel=cape fre=cape]`. -/
+def heldNoun (p : Cape × Cape) : Noun := C p.1.toNoun p.2.toNoun
+
+/-- `long-ska`: `[jets memo code calls vars held seek]`. -/
 noncomputable def longNoun (L : LongB FinMap) (j : JX FinMap Total.Regs) (pend : Noun) : Noun :=
   C (jetsNoun j pend) (C (memoNoun L.memo) (C (codeNoun L.code)
     (C (FinMap.toNoun (fun e => FinMap.setNoun e.calls) L.code)
-      (C (FinMap.toNoun FinMap.setNoun L.vars) (FinMap.toNoun (fun e => e.seek.toNoun) L.code)))))
+      (C (FinMap.toNoun FinMap.setNoun L.vars)
+        (C (FinMap.toNoun heldNoun j.held) (FinMap.toNoun (fun e => e.seek.toNoun) L.code))))))
 
-/-- `comp-cache`: `[nary mono sccs inl sure]`. -/
+/-- `comp-cache`: `[nary mono sccs rets inl sure]`. -/
 noncomputable def cacheNoun (c : PokeM.Cache FinMap TM (CRX FinMap)) : Noun :=
   C (FinMap.toNoun Straight.toNoun c.nary) (C (FinMap.toNoun Straight.toNoun c.mono)
     (C (FinMap.toNoun FinMap.setNoun c.sccs)
-      (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (FinMap.toNoun NeedOrd.toNoun c.rest.sure))))
+      (C (FinMap.toNoun Rets.toNoun c.rest.rets)
+        (C (FinMap.toNoun Nomm.toNoun c.rest.inl) (FinMap.toNoun NeedOrd.toNoun c.rest.sure)))))
 
 /-- `state-0`: `[%0 long-ska jets-hot cache]`, `jets-hot` empty. -/
 noncomputable def stNoun (st : SX) (pend : Noun) : Noun :=

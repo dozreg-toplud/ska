@@ -53,13 +53,13 @@ theorem folBridge {lib : Lib} {F G X Z : Noun} {p P : Prop} (e : F = G)
   exact key h
 
 /-- **`+compiled-nary` at table `CompileScc`**, the link of `+compile-scc` under the miss stated on `cscFol`. -/
-theorem compiledNary_drv (lib : Lib) {b3 outer lsF codeN jetsN callsN jhN outC : Noun} (c cT : CacheX)
+theorem compiledNary_drv (lib : Lib) {b3 outer lsF codeN jetsN callsN heldN jhN outC : Noun} (c cT : CacheX)
     (m : FinMap Bell (Straight TM)) (sc : FinMap Bell Unit) (b : Bell)
     (hctx : fits store compiled_nary_context (C b3 (C (C (A 0) (C lsF (C jhN (Frame.cacheNoun c)))) outer)))
     (hl2 : slot? 262143 outer = some layer2) (hout : slot? 7 outer = some outC)
-    (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN)
+    (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN) (hheld : slot? 126 lsF = some heldN)
     (hcs : Treap.get c.nary b = none → ∀ (gul : Noun) (tr : Trace),
-      minkR lib gul tr (C cscFol (C (C (FinMap.setNoun sc) (C (C codeN (C jetsN callsN))
+      minkR lib gul tr (C cscFol (C (C (FinMap.setNoun sc) (C (C codeN (C jetsN (C callsN heldN)))
         (C jhN (Frame.cacheNoun c)))) outC)) cscFol =
         some (Tone.zero (C (FinMap.toNoun Straight.toNoun m) (Frame.cacheNoun cT)))) :
     ∀ r, compiledNaryM c cT m b = some r → ∀ (gul : Noun) (tr : Trace),
@@ -68,8 +68,8 @@ theorem compiledNary_drv (lib : Lib) {b3 outer lsF codeN jetsN callsN jhN outC :
         some (Tone.zero (C (Straight.toNoun r.1) (Frame.cacheNoun r.2))) := by
   rw [compiled_nary_formula]
   exact folBridge (by kernel_rfl)
-    («s3/compiled-nary».link lib hctx c cT m sc b3 outer lsF codeN jetsN callsN jhN outC b rfl hl2 hout hcode hjets
-      hcalls) hcs
+    («s3/compiled-nary».link lib hctx c cT m sc b3 outer lsF codeN jetsN callsN heldN jhN outC b rfl hl2 hout hcode hjets
+      hcalls hheld) hcs
 
 /-- **The Nock of `+compiled-nary` returns what the poke's model returns**: on a hit of `nary.cache.state` the
 stored straight, on a miss the straight of `b` in the map of the model's arm `sccArmX`, with its cache.  Left on
@@ -79,24 +79,24 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
     {scc : FinMap Bell Unit} {func b : Bell} {fC : UnaFuel FinMap R} {h : H} (hI : InvB lib L)
     (hcov : CallsCover L.code) (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
-    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
+    (hinl : InlInv L j c.rest.inl) (hgd : RetsGoodX L j c.rest.rets) (hw : WholeX L.code c.nary) (hd : SureDom (cacheOf c))
     (hh : (tapKeys scc).head? = some func)
     (hkey : Treap.get c.sccs func = some scc)
-    {b3 outer lsF codeN jetsN callsN jhN : Noun}
+    {b3 outer lsF codeN jetsN callsN heldN jhN : Noun}
     (hctx : fits store compiled_nary_context (C b3 (C (C (A 0) (C lsF (C jhN (Frame.cacheNoun c)))) outer)))
     (hl2 : slot? 262143 outer = some layer2) (hout : slot? 7 outer = some compileSccContext)
-    (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN)
+    (hcode : slot? 14 lsF = some codeN) (hjets : slot? 2 lsF = some jetsN) (hcalls : slot? 30 lsF = some callsN) (hheld : slot? 126 lsF = some heldN)
     (HBody : Treap.get c.nary b = none →
       ∀ U, DemInPlanCtx (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (rkOf L.code)
-        (cacheOf c) U func → CacheLe [] (cacheOf c) U →
-      BodyLink (coX c.sccs) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheOf c) U
-        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) c.sccs)
+        (cacheX sccFuelX L j scc c) U func → CacheLe [] (cacheX sccFuelX L j scc c) U →
+      BodyLink (coX (kcX L j scc c)) (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (cacheX sccFuelX L j scc c) U
+        func (InlJ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (kcX L j scc c))
         (NSccX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
-          ((Treap.tap L.code).length + 1)) lib (store.env «s6/compile-scc-in/$».row.f) (C codeN (C jetsN callsN)) jhN
-          compileSccContext c.sccs)
+          ((Treap.tap L.code).length + 1)) lib (store.env «s6/compile-scc-in/$».row.f) (C codeN (C jetsN (C callsN heldN))) jhN
+          compileSccContext (kcX L j scc c))
         (NLeafX (StepQ (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
           ((Treap.tap L.code).length + 1)) lib (store.env «s6/comp/$/callee-compiled/$».row.f)
-          (fits store callee_compiled_context) callsN compileSccContext (C codeN (C jetsN callsN)) jhN c.sccs)) :
+          (fits store callee_compiled_context) callsN compileSccContext (C codeN (C jetsN (C callsN heldN))) jhN (kcX L j scc c))) :
     ∀ r, (match Treap.get c.nary b with
         | some s => some (s, c)
         | none => (sccArmX sccFuelX fC scc L j h c).bind fun u => (Treap.get u.1 b).map fun s => (s, u.2)) =
@@ -110,7 +110,7 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
   | some s =>
     simp only [hg] at he
     refine compiledNary_drv lib c c (Treap.empty : FinMap Bell (Straight TM)) scc b hctx hl2 hout hcode hjets
-      hcalls (fun h0 => ?_) r ?_
+      hcalls hheld (fun h0 => ?_) r ?_
     · rw [hg] at h0
       cases h0
     · simp only [compiledNaryM, hg]
@@ -118,8 +118,8 @@ theorem compiledNary_arm {R H : Type} {lib : Lib} {L : LongB FinMap} {j : JX Fin
   | none =>
     simp only [hg] at he
     obtain ⟨u, hu, he'⟩ := Option.bind_eq_some_iff.mp he
-    refine compiledNary_drv lib c u.2 u.1 scc b hctx hl2 hout hcode hjets hcalls
-      (fun _ => compileScc_pill hI hcov hin hS hscc hinl hw hd hh hu hkey (HBody hg)) r ?_
+    refine compiledNary_drv lib c u.2 u.1 scc b hctx hl2 hout hcode hjets hcalls hheld
+      (fun _ => compileScc_pill hI hcov hin hS hscc hinl hgd hw hd hh hu hkey (HBody hg)) r ?_
     simp only [compiledNaryM, hg]
     exact he'
 

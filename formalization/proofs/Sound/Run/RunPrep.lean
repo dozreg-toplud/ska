@@ -152,21 +152,156 @@ theorem unpM_regs {s : GenSf TM} (h : StOK s) {o : Nat} {b : Blob} (hb : HoonMap
 and where `L` gives a store `K` gives one that agrees with it below `N`.  The two start from stores that agree
 below `N`; the store of `K` meets `P`, before and after. -/
 def OpsSem (N : Nat) (P : Regs → Prop) (K : List Pole) (L : List Req) : Prop :=
-  ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m m' : Regs), Agree N m m' → P m' →
+  endsPlain K = true ∧ ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m m' : Regs), Agree N m m' → P m' →
     match fills m L with
     | none => ∃ m3', runOps O scry st m' tr K = some (Tone.two tr, m3', tr, st)
     | some m2 => ∃ m3', runOps O scry st m' tr K = some (Tone.zero (A 0), m3', tr, st) ∧ Agree N m2 m3' ∧ P m3'
 
-theorem OpsSem.nil (N : Nat) (P : Regs → Prop) : OpsSem N P [] [] := fun _ _ _ _ _ _ h hp => ⟨_, rfl, h, hp⟩
+theorem OpsSem.nil (N : Nat) (P : Regs → Prop) : OpsSem N P [] [] :=
+  ⟨rfl, fun O scry st tr _ _ h hp => ⟨_, runOps_nil O scry st _ tr, h, hp⟩⟩
+
+/-- The ops of `OpsSem` do not end in a `%cal`, a `%caf` or a `%rtl`. -/
+theorem OpsSem.plain {N : Nat} {P : Regs → Prop} {K : List Pole} {L : List Req} (h : OpsSem N P K L) :
+    endsPlain K = true := h.1
+
+/-- Two lists of ops that do not end in a call, one after the other. -/
+theorem endsPlain_app {K1 K2 : List Pole} (h1 : endsPlain K1 = true) (h2 : endsPlain K2 = true) :
+    endsPlain (K2 ++ K1) = true := by
+  cases K1 with
+  | nil => simpa using h2
+  | cons p K1 => rw [endsPlain_append K2 (by simp)]; exact h1
+
+/-- Ops none of which is a `%cal`, a `%caf` or a `%rtl`: what `+add-ops` puts in front of a block (moves, conses,
+reads of a head or a tail, checks). -/
+def PlainOps (K : List Pole) : Prop := ∀ p ∈ K, p.opensParts = false
+
+theorem PlainOps.nil : PlainOps [] := fun _ h => nomatch h
+
+theorem PlainOps.cons {p : Pole} {K : List Pole} (hp : p.opensParts = false) (h : PlainOps K) : PlainOps (p :: K) := by
+  intro q hq
+  rcases List.mem_cons.1 hq with rfl | hq
+  · exact hp
+  · exact h q hq
+
+theorem PlainOps.append {K L : List Pole} (h1 : PlainOps K) (h2 : PlainOps L) : PlainOps (K ++ L) := by
+  intro q hq
+  rcases List.mem_append.1 hq with hq | hq
+  · exact h1 q hq
+  · exact h2 q hq
+
+theorem PlainOps.left {K L : List Pole} (h : PlainOps (K ++ L)) : PlainOps K :=
+  fun q hq => h q (List.mem_append_left _ hq)
+
+theorem PlainOps.right {K L : List Pole} (h : PlainOps (K ++ L)) : PlainOps L :=
+  fun q hq => h q (List.mem_append_right _ hq)
+
+theorem PlainOps.map {α : Type} (f : α → Pole) (l : List α) (h : ∀ x ∈ l, (f x).opensParts = false) :
+    PlainOps (l.map f) := by
+  intro q hq
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hq
+  exact h x hx
+
+theorem PlainOps.flatMap {α : Type} (f : α → List Pole) (l : List α) (h : ∀ x ∈ l, PlainOps (f x)) :
+    PlainOps (l.flatMap f) := by
+  intro q hq
+  obtain ⟨x, hx, hq⟩ := List.mem_flatMap.1 hq
+  exact h x hx q hq
+
+/-- Plain ops do not end in a call. -/
+theorem PlainOps.ends : ∀ {K : List Pole}, PlainOps K → endsPlain K = true
+  | [], _ => rfl
+  | [p], h => by
+    show (!p.opensParts) = true
+    rw [h p List.mem_cons_self]; rfl
+  | _ :: q :: l, h => PlainOps.ends (K := q :: l) fun x hx => h x (List.mem_cons_of_mem _ hx)
+
+/-- Plain ops do not begin with a `%rtl`. -/
+theorem PlainOps.head : ∀ {K : List Pole}, PlainOps K → rtlHead K = false
+  | [], _ => rfl
+  | p :: _, h => by
+    have := h p List.mem_cons_self
+    simp only [Pole.opensParts, Bool.or_eq_false_iff] at this
+    exact this.1
+
+/-- Plain ops in front of a body that does not begin with a `%rtl`. -/
+theorem PlainOps.head_append {K body : List Pole} (h : PlainOps K) (hb : rtlHead body = false) :
+    rtlHead (K ++ body) = false := by
+  cases K with
+  | nil => exact hb
+  | cons p K => exact PlainOps.head (K := [p]) (fun q hq => h q (by
+      rw [List.mem_singleton.1 hq]; exact List.mem_cons_self))
+
+/-- Moves and immediates that give a store are plain ops. -/
+theorem lopS_plain : ∀ (K : List Pole) (m m' : Regs), lopS K m = some m' → PlainOps K
+  | [], _, _, _ => PlainOps.nil
+  | p :: K, m, m', h => by
+    cases p with
+    | imm n d => exact PlainOps.cons rfl (lopS_plain K _ _ h)
+    | mov s d =>
+      simp only [lopS, Option.bind_eq_some_iff] at h
+      obtain ⟨v, _, h⟩ := h
+      exact PlainOps.cons rfl (lopS_plain K _ _ h)
+    | _ => simp [lopS] at h
+
+/-- The ops of a look into a `%lax` part that is whole are a move and immediates. -/
+theorem laxWholeOps_plain (src g r : Nat) (h t : Need) : PlainOps (laxWholeOps src g r h t) :=
+  PlainOps.cons rfl (PlainOps.cons rfl (PlainOps.map _ _ (fun _ _ => rfl)))
+
+/-- `+look-path` adds plain ops. -/
+theorem lookPath_plain : ∀ (axe : Nat), 1 ≤ axe → ∀ (n : Need) (lop : List Pole) (g g' : Comp.Gen TM) (n' : Need)
+    (lop' : List Pole), lookPath n axe lop g = some ((n', lop'), g') → PlainOps lop → PlainOps lop' := by
+  apply lookPath_ind (P := fun _ _ lop _ _ lop' _ => PlainOps lop → PlainOps lop')
+  · intro lop g h; exact h
+  · intro n lop g _ h; exact h
+  · intro axe g0 r h t lop g n' lop' g' _ ih hl
+    exact ih ((laxWholeOps_plain _ _ _ _ _).append hl)
+  · intro axe n lop g x lop' g' _ _ _ _ ih; exact ih
+  · intro axe n lop g x lop' g' _ _ _ _ ih; exact ih
+
+/-- The fold of `+sure-require-look` adds plain ops. -/
+theorem lookFold_plain : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : Gen TM) (n' : Need) (lop' : List Pole),
+    lookFold l (n, lop) g = some ((n', lop'), g') → PlainOps lop → PlainOps lop'
+  | [], n, lop, g, g', n', lop', h, hl => by cases h; exact hl
+  | a :: l, n, lop, g, g', n', lop', h, hl => by
+    simp only [lookFold] at h
+    obtain ⟨⟨n1, lop1⟩, g1, hs, h⟩ := bindC_some h
+    refine lookFold_plain l n1 lop1 g1 g' n' lop' h ?_
+    unfold lookStep at hs
+    by_cases ha1 : a = 1
+    · subst ha1
+      simp only [ite_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at hs
+      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
+      exact hl
+    · by_cases ha0 : a = 0
+      · simp [ha0] at hs
+      · simp only [ha1, ha0, ite_false] at hs
+        exact lookPath_plain a (by omega) n lop g g1 n1 lop1 hs hl
+
+/-- **The ops of `+sure-require-look` are plain**: moves and immediates. -/
+theorem sureRequireLook_plain (sur : Sure LS) (g g' : Gen TM) (ned' : Need) (lop : List Pole)
+    (h : sureRequireLook sur g = some ((ned', lop), g')) : PlainOps lop := by
+  rw [sureRequireLook_eq] at h
+  exact lookFold_plain _ _ _ g g' ned' lop h PlainOps.nil
+
+/-- Closes a side goal `rtlHead body = false` of the append law of `runOps`, for a body that is written out or whose
+fact is at hand; it fails on every other goal. -/
+macro "rtl_head" : tactic =>
+  `(tactic| (show rtlHead _ = false
+             first
+               | rfl
+               | assumption
+               | exact PlainOps.head (by assumption)
+               | (simp only [rtlHead, Pole.isRtl, List.cons_append, List.nil_append, List.append_assoc]; done)))
 
 /-- **Two lists of ops for two lists of requests apart in their registers**: the ops put later run first. -/
 theorem OpsSem.append {N : Nat} {P : Regs → Prop} {K1 K2 : List Pole} {L1 L2 : List Req} (h1 : OpsSem N P K1 L1)
     (h2 : OpsSem N P K2 L2)
     (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned) :
     OpsSem N P (K2 ++ K1) (L1 ++ L2) := by
+  refine ⟨endsPlain_app h1.1 h2.1, ?_⟩
   intro σ O scry st tr m m' hA hp
-  rw [fills_swap L1 L2 m hap, fills_append, runOps_append]
-  have a := h2 O scry st tr m m' hA hp
+  rw [fills_swap L1 L2 m hap, fills_append, runOps_append_end O scry K2 h2.1]
+  have a := h2.2 O scry st tr m m' hA hp
   cases e2 : fills m L2 with
   | none =>
     rw [e2] at a
@@ -177,7 +312,7 @@ theorem OpsSem.append {N : Nat} {P : Regs → Prop} {K1 K2 : List Pole} {L1 L2 :
     obtain ⟨m3', hk, hA2, hp2⟩ := a
     rw [hk]
     simp only [Option.bind_some]
-    exact h1 O scry st tr m2 m3' hA2 hp2
+    exact h1.2 O scry st tr m2 m3' hA2 hp2
 
 /-- The entry of a block from `OpsSem`: the reference side honours `M` then `L`, the code side honours `M'` (which
 does what `M` does, and gives a store that meets `P`) and runs `K`. -/
@@ -197,7 +332,7 @@ theorem entryRel_of_sem {N : Nat} {P : Regs → Prop} {K : List Pole} {L : List 
     | none => rw [e1, e2] at hM; exact hM.elim
     | some y =>
       rw [e1, e2] at hM
-      have hk := h O scry st tr x y hM (hPM y e2)
+      have hk := h.2 O scry st tr x y hM (hPM y e2)
       simp only [Option.bind_some]
       cases e3 : fills x L with
       | none =>
@@ -221,7 +356,7 @@ theorem FRel.fills {N : Nat} (l : List Req) {m m' : Regs} (h : Agree N m m') :
 agrees below `N` with the store of the run of the code without them: the same run, when the blocks of `C` name
 registers below `N` and at each of them the entry of the one side is the entry of the other (`EntryRel`). -/
 theorem runFrom_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ} {scry : Noun}
-    {bl bl' : TM Blob} (K : Nat → List Pole) {rq rq' : List Req}
+    {bl bl' : TM Blob} (K : Nat → List Pole) (hKp : ∀ o, C o → endsPlain (K o) = true) {rq rq' : List Req}
     (hbl : ∀ o, C o → HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
     (hreg : ∀ o b, C o → HoonMap.get bl o = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
     (hE : ∀ o, C o → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
@@ -239,7 +374,7 @@ theorem runFrom_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat �
     obtain ⟨hrb, hcl⟩ := hreg _ b hC.1 hb
     simp only [Option.map_some, Option.bind_some]
     refine ORel.mono (fun _ _ h => h) (fun j' hj' => ⟨hcl j' hj', fun r hr => hrb.fin r (jmpRegs_finRegs hj' r hr)⟩)
-      (blockStep_pre hP O scry b (K j.there) hrb.par hrb.body hrb.fin _ _ st tr m m' j hC.2 hR.1 hR.2
+      (blockStep_pre hP O scry b (K j.there) (Or.inl (hKp _ hC.1)) hrb.par hrb.body hrb.fin _ _ st tr m m' j hC.2 hR.1 hR.2
         (fun a a' hA' hP' => hE _ hC.1 st tr a a' hA' hP'))
 
 /-! ## 4. States with ops in front of blocks -/
@@ -613,7 +748,7 @@ def HookOK (N : Nat) (P : Regs → Prop) (C : Nat → Prop) (K : Nat → List Po
 
 /-- One block of the two codes after its parameters, from `EntryRel` and `HookOK`. -/
 theorem blockRestX_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) (O : Oracle σ) (scry : Noun)
-    {X X' : Hook σ} (K : Nat → List Pole) (o : Nat) (hX : HookOK N P C K X X' o) (b : Blob)
+    {X X' : Hook σ} (K : Nat → List Pole) (o : Nat) (hKp : endsPlain (K o) = true) (hX : HookOK N P C K X X' o) (b : Blob)
     (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
     (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
     (hE : EntryRel O scry N P (K o) st tr (fills a rqs) a' rqs') :
@@ -622,13 +757,14 @@ theorem blockRestX_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat 
   rcases hX with ⟨h1, h2⟩ | ⟨hK, hR⟩
   · rw [blockRestX_inert h1, blockRestX_inert h2]
     exact ORel.mono (fun _ _ h => h) (fun _ h => Or.inl h)
-      (blockRest_pre hP O scry b (K o) hbody hfin rqs rqs' st tr a a' hE)
+      (blockRest_pre hP O scry b (K o) (Or.inl hKp) hbody hfin rqs rqs' st tr a a' hE)
   · rw [hK] at hE ⊢
     exact blockRestX_resp hP O scry hR b hbody hfin rqs rqs' st tr a a' hE
 
 /-- **`runFrom_prep` for `runSoft`.** -/
 theorem runSoft_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ} {scry : Noun}
-    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole) {rq rq' : List Req}
+    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole) (hKp : ∀ o, C o → endsPlain (K o) = true)
+    {rq rq' : List Req}
     (hbl : ∀ o, C o → HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
     (hreg : ∀ o b, C o → HoonMap.get bl o = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
     (hE : ∀ o, C o → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
@@ -651,7 +787,7 @@ theorem runSoft_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat �
     · rw [e1, e2]; trivial
     · rw [e1, e2]
       refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_)
-        (blockRestX_pre hP C O scry K j.there (hXC _ hC.1) b hrb.body hrb.fin _ _ st tr a a'
+        (blockRestX_pre hP C O scry K j.there (hKp _ hC.1) (hXC _ hC.1) b hrb.body hrb.fin _ _ st tr a a'
           (hE _ hC.1 st tr a a' hA' (hP _ _ hR.2 hV')))
       rcases hj' with hj' | ⟨hj', ha⟩
       · exact ⟨hcl j' hj', fun r hr => hrb.fin r (jmpRegs_finRegs hj' r hr)⟩
@@ -660,7 +796,7 @@ theorem runSoft_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat �
 /-- **The run of a prepared state from a target, for `runSoft`**: the hooks do nothing at the first block `t`. -/
 theorem runSoft_tail_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ}
     {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ}
-    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (bt : Blob)
+    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (hKp : ∀ x, C x ∨ x = t → endsPlain (K x) = true) (bt : Blob)
     (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
     (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
     (hXt : X.Inert t ∧ X'.Inert t)
@@ -677,15 +813,16 @@ theorem runSoft_tail_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : N
     (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_
   · rw [stepX_inert (j := ⟨[], t⟩) hXt.1, stepX_inert (j := ⟨[], t⟩) hXt.2, blockStep_nopar O scry _ hpar,
       blockStep_nopar O scry ⟨bt.par, K t ++ bt.body, bt.fin⟩ hpar]
-    exact blockRest_pre hP O scry bt (K t) hrt.body hrt.fin _ _ st tr m a1' hE2
+    exact blockRest_pre hP O scry bt (K t) (Or.inl (hKp t (Or.inr rfl))) hrt.body hrt.fin _ _ st tr m a1' hE2
   · intro st1 a a' tr1 j1 hR hJ
-    exact runSoft_prep hP C K hbl hreg hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
+    exact runSoft_prep hP C K (fun x hx => hKp x (Or.inl hx)) hbl hreg hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
       (fun r hr => hrt.fin r (jmpRegs_finRegs hJ r hr)) hR.1 hR.2
 
 /-- **The run of a prepared state from a new block that hops to `t`, for `runSoft`**: the hooks do nothing at the new block `o` and at `t`. -/
 theorem runSoft_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
     {X X' : Hook σ}
-    (K : Nat → List Pole) {rq rq' : List Req} (o t : Nat) (Ko : List Pole) (bt : Blob)
+    (K : Nat → List Pole) {rq rq' : List Req} (o t : Nat) (hKp : ∀ x, C x ∨ x = t → endsPlain (K x) = true)
+    (Ko : List Pole) (bt : Blob)
     (ho : HoonMap.get bl' o = some ⟨[], Ko, Termin.hop ⟨[], t⟩⟩) (hXo : X'.Inert o)
     (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
     (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
@@ -751,10 +888,38 @@ theorem runSoft_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : No
     obtain ⟨m0, m1, h1, h2, hA, _⟩ := hT1
     rw [h1]
     simp only [h2, Option.bind_some]
-    exact (runSoft_tail_prep (Stable.true N) C K t bt hbt hpar hbt' hrt hXt hsucc hbl hreg
+    exact (runSoft_tail_prep (Stable.true N) C K t hKp bt hbt hpar hbt' hrt hXt hsucc hbl hreg
       (fun x hx st tr a a' hA' _ => hE x hx st tr a a' hA') hXC st m m1 tr (hT2 m1 hA)).symm
 
 /-! ## 8. The hooks of a state on two stores -/
+
+/-- The parts of a product stored in registers below `N`, on two stores that agree below `N`. -/
+theorem storeParts_agree {N : Nat} : ∀ (pros : List Nat) (vs : List Noun) (m m' : Regs), Agree N m m' →
+    (∀ r ∈ pros, r < N) →
+    Agree N (storeParts pros vs m) (storeParts pros vs m') ∧ Above N m (storeParts pros vs m) ∧
+      Above N m' (storeParts pros vs m')
+  | [], _, m, m', h, _ => ⟨h, Above.refl _ _, Above.refl _ _⟩
+  | _ :: _, [], m, m', h, _ => ⟨h, Above.refl _ _, Above.refl _ _⟩
+  | p :: ps, v :: vs, m, m', h, hp => by
+    have ih := storeParts_agree ps vs (store p v m) (store p v m') (h.put p (some v))
+      (fun r hr => hp r (List.mem_cons_of_mem _ hr))
+    have hp0 : p < N := hp p List.mem_cons_self
+    exact ⟨ih.1, (Above.put N m p (some v) hp0).trans ih.2.1, (Above.put N m' p (some v) hp0).trans ih.2.2⟩
+
+/-- `afterParts` on two stores that agree below `N`, the registers of the product below `N`. -/
+theorem afterParts_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (st : σ) (tr : Trace) {pros : List Nat}
+    (ret : Rets) (hd : ∀ r ∈ pros, r < N) (ton : Tone) :
+    PRel N m m' (afterParts st m tr pros ret ton) (afterParts st m' tr pros ret ton) := by
+  cases ton with
+  | zero p =>
+    simp only [afterParts]
+    cases ret.parts p with
+    | none => exact PRel.same h _ _ _
+    | some vs =>
+      obtain ⟨a, b, c⟩ := storeParts_agree pros vs m m' h hd
+      exact ⟨rfl, rfl, rfl, a, b, c⟩
+  | one b => exact PRel.same h _ _ _
+  | two t => exact PRel.same h _ _ _
 
 /-- The registers that the cut of a noun names are registers of its need. -/
 theorem softCut_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (node pre : Nat) (c : Cut),
@@ -1052,7 +1217,7 @@ theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle �
     (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e)
     (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) (hp : pend s' rq' o = pend s rq o)
     (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N)
-    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → ∀ r ∈ e.pros, r < N)
     (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
     (hpend : ∀ ts, pend s rq o = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
@@ -1105,7 +1270,7 @@ theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle �
                 | none => trivial
                 | some r =>
                   simp only [Option.bind_some]
-                  rcases (afterCall_agree hA r.2 tr (hpro hk0) r.1).cases with
+                  rcases (afterParts_agree hA r.2 tr e.ret (hpro hk0) r.1).cases with
                     ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, hV, hV'⟩
                   · rw [g1, g2]; trivial
                   · rw [g1, g2]
@@ -1142,7 +1307,7 @@ theorem hookOK_of {s s' : GenSf TM} (hok : StOK s) {N : Nat} (hN : s.g.re ≤ N)
     · exact unproxy_congr (hcond _ (hok.soft.req x e he y hy).1)
     · exact Nat.lt_of_lt_of_le (unproxy_lt hok (hok.soft.req x e he y hy).1) hN
     · exact Nat.lt_of_lt_of_le ((hok.soft.regs x e he).1 r hr) hN
-    · exact Nat.lt_of_lt_of_le ((hok.soft.regs x e he).2 hk) hN
+    · exact fun r hr => Nat.lt_of_lt_of_le ((hok.soft.pros x e he hk).1 r hr) hN
     · exact Nat.lt_of_lt_of_le ((hok.soft.req x e he y hy).2 r hr) hN
     · obtain ⟨q, hq, hn⟩ := pend_regs hts t ht
       rw [hn] at hr

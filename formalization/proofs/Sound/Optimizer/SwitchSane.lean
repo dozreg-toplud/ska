@@ -1,20 +1,27 @@
 import proofs.Sound.Optimizer.PreSw
 import proofs.Sound.Optimizer.OptSwitchWalkAll
+import proofs.Sound.Optimizer.OptSwitchRets
 import proofs.Sound.Optimizer.SafeStruct
 
 /-!
 # `+switch-chains` keeps what `+eval-sane` checks
 
 `+switch-chains` takes the blocks that the loop of `+optimize` hands it (`PreSw`, `PreSw.lean`) to blocks with
-the static invariant of `+eval-sane` (`SaneInv`, `SaneInv.lean`).  So the arm of the poke model returns code
-that passes the check.
+the static invariant of `+eval-sane` (`SaneInv`, `SaneInv.lean`), where the blocks after have `PartsOK`.
+
+Two clauses of `EndsOK` are about products in parts: a `%dox` has at most eight registers and the index of a
+`%rtl` is below eight (`PartsOK`).  The pass does not change them, and the invariant of the walk has the two
+other clauses only (`EndsJ`).  `PartsOK` of the blocks after follows from the clause `RetsWf`, which the pass
+keeps (`switchChains_retsWf`), where no shape of the table and not the shape of the function has more than eight
+registers (`retsWf_parts`).  That the straights of the caches are well formed at such shapes is
+`proofs/Total/RetsBound.lean`: `rets-max` is 6 and `retsTrim_size_le` bounds one entry of `rets.cache`.
 
 The walk of `+switch-chains` already has an invariant, `SWI` (`OptSwitchWalkAll.lean`), which says where the
 blocks so far differ from the blocks before.  It does not say that the jumps of a tree go to labels that have
 blocks, nor bound the constant of a `%lti`, nor give a rank or one definition for each register.  `SWE` is the
 invariant that does, about the blocks so far alone:
 
-* `ends`: every block ends in exits that the runtime takes (`EndsOK`);
+* `ends`: every block ends in exits that the runtime takes (`EndsJ`);
 * `rank`: a rank falls along every jump of every block;
 * `zero`: block `0` is there;
 * `nd`, `dj`: the registers that a block defines are distinct, and two blocks define no register in common;
@@ -30,9 +37,10 @@ The parts:
 * `swe_tag_step`, `swe_plain_step`: the two kinds of chain are such steps.
 * `switchWalk_sane`: the walk, with `SWI` beside `SWE`; `SWI` gives the chain's own facts at the blocks so far
   (`tagHyp_outG`, `plainHyp_outG`) and that no block outside a chain jumps into it.
-* **`switchChains_sane`**: the pass, from `PreSw` to `SaneInv`.
-* **`optArm_sane`**: the arm of the poke model returns code with `SaneInv`, on a straight with `OptOK` and
-  `ArgsFree`.
+* **`switchChains_saneP`**: the pass, from `PreSw` to `SaneInv`, given `PartsOK` of the blocks after;
+  `switchChains_sane`: the same at shapes of eight registers at most.
+* **`optArm_saneP`**, `optArm_sane`: the arm of the poke model returns code with `SaneInv`, on a straight with
+  `OptPre`, `ArgsFree` and `RetsWf`, given `PartsOK` of the code or the bound on the shapes.
 -/
 
 set_option linter.unusedSectionVars false
@@ -138,8 +146,88 @@ theorem site_mem {bl : Map Blob} {k r : Nat} {x : Option Nat} (h : DefSite bl r 
     obtain ⟨b, op, hb, hi, hd⟩ := h
     exact ⟨b, hb, List.mem_append_right _ (List.mem_filterMap.mpr ⟨op, List.mem_of_getElem? hi, hd⟩)⟩
 
+/-- The clauses of `EndsOK` that are not about products in parts: the constant of a `%lti` is a direct atom, and
+every exit goes to a block and passes as many arguments as that block has parameters, none if the block ends in
+a test. -/
+def EndsJ (bl : Map Blob) (b : Blob) : Prop :=
+  (∀ n s z o, b.fin = Termin.lti n s z o → n < 2147483648) ∧
+  ∀ j ∈ getJmps b.fin, ∃ t, HoonMap.get bl j.there = some t ∧ j.args.length = t.par.length ∧
+    ((∃ t', b.fin = Termin.hop t') ∨ j.args = [])
+
+/-- **The index of a `%rtl` is below eight** in a body where every `%rtl` stands right behind its call, at a
+table of shapes of eight registers at most. -/
+theorem rtlGo_bound (R : Shapes) (hR : ∀ a, (R a).size ≤ 8) : ∀ (l : List Pole) (i n : Nat),
+    rtlGo R i n l = true → (n = 0 ∨ i + n ≤ 8) → ∀ j d, Pole.rtl j d ∈ l → j < 8
+  | [], _, _, _, _, _, _, hm => absurd hm List.not_mem_nil
+  | p :: l, i, n, h, hb, j, d, hm => by
+    rw [rtlGo_cons] at h
+    cases e : rtlNext R i n (opCls p) with
+    | none => rw [e] at h; cases h
+    | some x =>
+      rw [e] at h
+      have h' : rtlGo R x.1 x.2 l = true := h
+      have key : (x.2 = 0 ∨ x.1 + x.2 ≤ 8) ∧ (∀ j d, p = Pole.rtl j d → j < 8) := by
+        cases n with
+        | zero =>
+          cases hc : opCls p with
+          | call a =>
+            rw [hc] at e
+            simp only [rtlNext, Option.some.injEq] at e
+            subst e
+            refine ⟨?_, fun j d ep => ?_⟩
+            · show (R a).size - 1 = 0 ∨ 1 + ((R a).size - 1) ≤ 8
+              have := hR a
+              omega
+            · subst ep; simp [opCls] at hc
+          | rtl k => rw [hc] at e; simp [rtlNext] at e
+          | plain =>
+            rw [hc] at e
+            simp only [rtlNext, Option.some.injEq] at e
+            subst e
+            exact ⟨Or.inl rfl, fun j d ep => by subst ep; simp [opCls] at hc⟩
+        | succ m =>
+          cases hc : opCls p with
+          | call a => rw [hc] at e; simp [rtlNext] at e
+          | rtl k =>
+            rw [hc] at e
+            simp only [rtlNext] at e
+            split at e
+            · rename_i hk
+              simp only [Option.some.injEq] at e
+              subst e
+              refine ⟨?_, fun j d ep => ?_⟩
+              · show m = 0 ∨ i + 1 + m ≤ 8
+                omega
+              · subst ep
+                simp only [opCls, OpCls.rtl.injEq] at hc
+                omega
+            · cases e
+          | plain => rw [hc] at e; simp [rtlNext] at e
+      rcases List.mem_cons.mp hm with ep | hm'
+      · exact key.2 j d ep.symm
+      · exact rtlGo_bound R hR l x.1 x.2 h' key.1 j d hm'
+
+/-- **The clauses of `EndsOK` about products in parts**, of every block: a `%dox` has eight registers at most and
+the index of a `%rtl` is below eight. -/
+def PartsOK (bl : Map Blob) : Prop :=
+  ∀ o b, HoonMap.get bl o = some b →
+    (∀ v n, b.fin = Termin.dox v n → v.length < 9) ∧ (∀ i d, Pole.rtl i d ∈ b.body → i < 8)
+
+/-- **`PartsOK` of blocks with `RetsWf` at shapes of eight registers at most.** -/
+theorem retsWf_parts {R : Shapes} {r : Rets} {bl : Map Blob} (hw : RetsWf R r bl) (hR : ∀ a, (R a).size ≤ 8)
+    (hr : r.size ≤ 8) : PartsOK bl := by
+  intro o b hb
+  obtain ⟨h1, h2⟩ := hw o b hb
+  refine ⟨fun v n e => ?_, rtlGo_bound R hR b.body 1 0 h1 (Or.inl rfl)⟩
+  have h3 : retsFin R r b.fin = true := h2
+  rw [e] at h3
+  simp [retsFin] at h3
+  obtain ⟨h4, h5⟩ := h3
+  rw [h4] at h5
+  omega
+
 /-- The target of an exit that passes nothing is a block without parameters. -/
-theorem ends_tgt {M : Map Blob} {b : Blob} (he : EndsOK M b) {x : Nat} (hj : (⟨[], x⟩ : Jmp) ∈ getJmps b.fin) :
+theorem ends_tgt {M : Map Blob} {b : Blob} (he : EndsJ M b) {x : Nat} (hj : (⟨[], x⟩ : Jmp) ∈ getJmps b.fin) :
     ∃ tb, HoonMap.get M x = some tb ∧ tb.par = [] := by
   obtain ⟨t, ht, hl, -⟩ := he.2 _ hj
   exact ⟨t, ht, List.eq_nil_of_length_eq_zero hl.symm⟩
@@ -441,7 +529,7 @@ theorem stree_ends (d mis : Nat) :
 
 /-- **What the blocks so far have**, of what `+eval-sane` checks. -/
 structure SWE (bl out : Map Blob) : Prop where
-  ends : ∀ k b, HoonMap.get out k = some b → EndsOK out b
+  ends : ∀ k b, HoonMap.get out k = some b → EndsJ out b
   rank : ∃ ρ : Nat → Nat, ∀ k b j, HoonMap.get out k = some b → j ∈ getJmps b.fin → ρ j.there < ρ k
   zero : (HoonMap.get out 0).isSome
   nd : ∀ k b, HoonMap.get out k = some b → (blockDefs b).Nodup
@@ -454,7 +542,7 @@ structure SWE (bl out : Map Blob) : Prop where
   safe : SkaModel.Safe bl 0 [] → SkaModel.Safe out 0 []
 
 /-- The blocks before the pass have the invariant. -/
-theorem swe_init {n : Nat} {bl : Map Blob} (hp : PreSw n bl) : SWE bl bl := by
+theorem swe_init {n : Nat} {R : Shapes} {r : Rets} {bl : Map Blob} (hp : PreSw n R r bl) : SWE bl bl := by
   obtain ⟨ρ, L, hI⟩ := hp.st
   have hD : DInv bl := hp.tot.1.1
   have hO : DefOnceR bl := hp.tot.2.2.2
@@ -487,8 +575,8 @@ theorem swe_init {n : Nat} {bl : Map Blob} (hp : PreSw n bl) : SWE bl bl := by
     exact hne (congrArg Prod.fst h3)
 
 /-- **The invariant is what `+eval-sane` checks.** -/
-theorem swe_sane {n : Nat} {bl out : Map Blob} (E : SWE bl out) (hA : ArgsFree n bl) (hall : AllReach bl) :
-    SaneInv n out := by
+theorem swe_sane {n : Nat} {bl out : Map Blob} (E : SWE bl out) (hA : ArgsFree n bl) (hall : AllReach bl)
+    (hparts : PartsOK out) : SaneInv n out := by
   obtain ⟨ρ, hρ⟩ := E.rank
   have closed : ∀ o, Reach out o → (HoonMap.get out o).isSome := by
     intro o ho
@@ -497,8 +585,8 @@ theorem swe_sane {n : Nat} {bl out : Map Blob} (E : SWE bl out) (hA : ArgsFree n
     | @jump o' b j _ hb hj _ =>
       obtain ⟨t, ht, -⟩ := (E.ends o' b hb).2 j hj
       rw [ht]; rfl
-  refine ⟨E.ends, ⟨ρ, fun o b j _ hb hj => hρ o b j hb hj⟩, closed, fun o b _ hb => ?_, ?_,
-    fun o b _ hb r hr => ?_⟩
+  refine ⟨fun o b hb => ⟨(E.ends o b hb).1, (hparts o b hb).1, (hparts o b hb).2, (E.ends o b hb).2⟩,
+    ⟨ρ, fun o b j _ hb hj => hρ o b j hb hj⟩, closed, fun o b _ hb => ?_, ?_, fun o b _ hb r hr => ?_⟩
   · have h1 : (b.par ++ b.body.filterMap aliasDst).Nodup := E.nd o b hb
     exact (List.nodup_append.mp h1).1
   · intro r s s' _ hs _ hs'
@@ -598,7 +686,7 @@ theorem swe_step {bl out out' : Map Blob} {o : Nat} {bo bo' : Blob} (E : SWE bl 
     obtain ⟨h1, h2, tb, htb, hp⟩ := hX x hx
     exact ⟨tb, by rw [hfr x h2 h1]; exact htb, hp⟩
   have xN : ∀ x, X x → x ∉ N := fun x hx hxN => (hX x hx).1 (hN x hxN).1
-  have ends : ∀ k b, HoonMap.get out' k = some b → EndsOK out' b := by
+  have ends : ∀ k b, HoonMap.get out' k = some b → EndsJ out' b := by
     intro k b hb
     rcases cls k b hb with ⟨e1, e2⟩ | hkN | ⟨hk, hkD, hkN, hbk⟩
     · rw [e2]
@@ -1541,13 +1629,14 @@ variable {bl : Map Blob} {topo : List Nat} {fuel : Nat}
 
 /-- **The walk keeps the invariant**: from any point of `topo`, with `SWI` and the invariant so far. -/
 theorem switchWalk_sane (c : Straight Map) (ht : TopoOK bl topo)
-    (hall : ∀ k, (HoonMap.get bl k).isSome → k ∈ topo) :
+    (hall : ∀ k, (HoonMap.get bl k).isSome → k ∈ topo) {R : Shapes} {s : Rets} (hw0 : RetsWf R s bl) :
     ∀ (rest pre : List Nat) (G : List GC) (out : Map Blob) (done : List Nat) (nex : Nat) (outF : Map Blob),
       topo = pre ++ rest → (∀ g ∈ G, g.o ∈ pre) → SWI bl topo G out done nex → Keeps c (withBlocks c out) →
+      RetsWf R s out →
       SWE bl out → switchWalk bl (revCfg bl topo) fuel rest out done nex = some outF → SWE bl outF
-  | [], _, _, out, _, _, outF, _, _, _, _, E, h => by
+  | [], _, _, out, _, _, outF, _, _, _, _, _, E, h => by
     simp only [switchWalk, Option.some.injEq] at h; subst h; exact E
-  | o :: rest, pre, G, out, done, nex, outF, htp, hpre, W, K, E, h => by
+  | o :: rest, pre, G, out, done, nex, outF, htp, hpre, W, K, hw, E, h => by
     have hoT : o ∈ topo := by rw [htp]; simp
     have htp' : topo = (pre ++ [o]) ++ rest := by rw [htp]; simp
     have hpre' : ∀ g ∈ G, g.o ∈ pre ++ [o] := fun g hg => List.mem_append_left _ (hpre g hg)
@@ -1557,7 +1646,7 @@ theorem switchWalk_sane (c : Straight Map) (ht : TopoOK bl topo)
       rw [htp]; exact rk_pre pre (hpre g hg) hop
     unfold switchWalk at h
     split at h
-    · exact switchWalk_sane c ht hall rest (pre ++ [o]) G out done nex outF htp' hpre' W K E h
+    · exact switchWalk_sane c ht hall hw0 rest (pre ++ [o]) G out done nex outF htp' hpre' W K hw E h
     rename_i hod
     have hY : ∀ g ∈ G, o ∈ g.R → YShape bl o := fun g hg hR => (W.dn g hg o hR).resolve_left hod
     obtain ⟨cs, hcs, h⟩ := Option.bind_eq_some_iff.mp h
@@ -1584,13 +1673,14 @@ theorem switchWalk_sane (c : Straight Map) (ht : TopoOK bl topo)
         obtain ⟨q, hq⟩ := chainR_test (chainOf_rev fuel o _ hcs) t ht'
         exact testOf_small hq
       have E' := swe_tag_step E H hsm (tag_into W ht hall hcs hoT hrk hoR) hst'
-      refine switchWalk_sane c ht hall rest (pre ++ [o]) _ out' done' nex outF htp' (fun g hg => ?_) W' K' E' h
+      refine switchWalk_sane c ht hall hw0 rest (pre ++ [o]) _ out' done' nex outF htp' (fun g hg => ?_) W' K'
+        (switchTag_retsWf hst hw0 hw) E' h
       rcases List.mem_append.mp hg with hg | hg
       · exact hpre' g hg
       · simp only [List.mem_singleton] at hg; rw [hg]; simp [tagGC]
     · obtain ⟨ps, hps, h⟩ := Option.bind_eq_some_iff.mp h
       split at h
-      · exact switchWalk_sane c ht hall rest (pre ++ [o]) G out done nex outF htp' hpre' W K E h
+      · exact switchWalk_sane c ht hall hw0 rest (pre ++ [o]) G out done nex outF htp' hpre' W K hw E h
       · rename_i hl
         cases ps with
         | nil => simp at hl
@@ -1602,7 +1692,7 @@ theorem switchWalk_sane (c : Straight Map) (ht : TopoOK bl topo)
         obtain ⟨out', done', nex'⟩ := r
         simp only [hsp, Option.bind_some] at h
         have hoR : ∀ g ∈ G, o ∉ g.R := fun g hg hR => yshape_not_plain (hY g hg hR) hps hpl
-        obtain ⟨W', K'⟩ := swi_plain_step c W K ht hps hpl hoT hrk hoR hsp
+        obtain ⟨W', K'⟩ := swi_plain_step c W K ht hps hpl hoT hrk hoR hsp (RetsWf.rtlAdj hw)
         have H := plainHyp_outG W ht hps hoT hpl hrk hoR
         have HY := plainGC_ok ht hoT hps W.nb (nex' := nex')
         have hob : HoonMap.get bl o = HoonMap.get out o :=
@@ -1612,29 +1702,30 @@ theorem switchWalk_sane (c : Straight Map) (ht : TopoOK bl topo)
         have hsm : ∀ t ∈ p0 :: pl, t.2.c < 2147483648 := fun t ht' =>
           plainOf_small (plainR_mem (plainsOf_rev fuel o _ hps) t ht')
         have E' := swe_plain_step E H hsm W.above (plain_into W ht hall hps hoT hrk hoR) hsp'
-        refine switchWalk_sane c ht hall rest (pre ++ [o]) _ out' done' nex' outF htp' (fun g hg => ?_) W' K'
-          E' h
+        refine switchWalk_sane c ht hall hw0 rest (pre ++ [o]) _ out' done' nex' outF htp' (fun g hg => ?_) W' K'
+          (switchPlain_retsWf hsp hw0 hw) E' h
         rcases List.mem_append.mp hg with hg | hg
         · exact hpre' g hg
         · simp only [List.mem_singleton] at hg; rw [hg]; simp [plainGC]
 
 end
 
-/-- **`+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv`.** -/
-theorem switchChains_sane {n fuel : Nat} {bl bl' : Map Blob} (hp : PreSw n bl)
-    (h : switchChains fuel bl = some bl') : SaneInv n bl' := by
+/-- **`+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv`**, where the blocks after have
+`PartsOK`. -/
+theorem switchChains_saneP {n fuel : Nat} {R : Shapes} {r : Rets} {bl bl' : Map Blob} (hp : PreSw n R r bl)
+    (h : switchChains fuel bl = some bl') (hparts : PartsOK bl') : SaneInv n bl' := by
   obtain ⟨topo, htopo, h⟩ := Option.bind_eq_some_iff.mp h
   have hD : DInv bl := hp.tot.1.1
   have ht := bbTopo_ok hD.2.1 htopo
   have hall : ∀ k, (HoonMap.get bl k).isSome → k ∈ topo := fun k hk => ht.2.2.2.1 k (hp.all k hk)
   let c : Straight Map := ⟨NeedOrd.none, n, bl⟩
   have K0 : Keeps c (withBlocks c bl) := keeps_refl c
-  have E := switchWalk_sane c ht hall topo [] [] bl [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
-    (swi_nil _ _) K0 (swe_init hp) h
-  exact swe_sane E hp.args hp.all
+  have E := switchWalk_sane c ht hall hp.rets topo [] [] bl [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
+    (swi_nil _ _) K0 hp.rets (swe_init hp) h
+  exact swe_sane E hp.args hp.all hparts
 
 /-- **`+switch-chains` keeps the static bracket of the hints** at block `0`, on blocks with `PreSw`. -/
-theorem switchChains_safe {n fuel : Nat} {bl bl' : Map Blob} (hp : PreSw n bl)
+theorem switchChains_safe {n fuel : Nat} {R : Shapes} {r : Rets} {bl bl' : Map Blob} (hp : PreSw n R r bl)
     (h : switchChains fuel bl = some bl') (hs : SkaModel.Safe bl 0 []) : SkaModel.Safe bl' 0 [] := by
   obtain ⟨topo, htopo, h⟩ := Option.bind_eq_some_iff.mp h
   have hD : DInv bl := hp.tot.1.1
@@ -1642,19 +1733,38 @@ theorem switchChains_safe {n fuel : Nat} {bl bl' : Map Blob} (hp : PreSw n bl)
   have hall : ∀ k, (HoonMap.get bl k).isSome → k ∈ topo := fun k hk => ht.2.2.2.1 k (hp.all k hk)
   let c : Straight Map := ⟨NeedOrd.none, n, bl⟩
   have K0 : Keeps c (withBlocks c bl) := keeps_refl c
-  have E := switchWalk_sane c ht hall topo [] [] bl [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
-    (swi_nil _ _) K0 (swe_init hp) h
+  have E := switchWalk_sane c ht hall hp.rets topo [] [] bl [] _ bl' rfl (fun g hg => absurd hg List.not_mem_nil)
+    (swi_nil _ _) K0 hp.rets (swe_init hp) h
   exact E.safe hs
+
+/-- **`+switch-chains` takes blocks with `PreSw` to blocks with `SaneInv`**, at shapes of eight registers at
+most: the pass keeps `RetsWf` (`switchChains_retsWf`), which gives `PartsOK` at such shapes. -/
+theorem switchChains_sane {n fuel : Nat} {R : Shapes} {r : Rets} {bl bl' : Map Blob} (hp : PreSw n R r bl)
+    (hR : ∀ a, (R a).size ≤ 8) (hr : r.size ≤ 8)
+    (h : switchChains fuel bl = some bl') : SaneInv n bl' :=
+  switchChains_saneP hp h (retsWf_parts (switchChains_retsWf h hp.rets) hR hr)
 
 end
 
 open Formalization.SkaModel.Raw.RawStGenCheck in
-/-- **The arm of the poke model returns code with `SaneInv`**, on a straight with `OptOK` and `ArgsFree`. -/
-theorem optArm_sane {s s' : Straight TM} (hok : Total.OptOK s) (hA : ArgsFree s.nargs s.blocks)
-    (ho : Total.optArm Total.passesH s = some s') : SaneInv s'.nargs s'.blocks := by
-  obtain ⟨sf, bl, hP, hsw, hn⟩ := optArm_parts hok hA ho
+/-- **The arm of the poke model returns code with `SaneInv`**, on a straight with `OptPre`, `ArgsFree` and the
+clause of products in parts, where the code it returns has `PartsOK`. -/
+theorem optArm_saneP {s s' : Straight TM} (hok : Total.OptPre s) {R : Shapes} {r : Rets}
+    (hW : RetsWf R r s.blocks) (hA : ArgsFree s.nargs s.blocks)
+    (ho : Total.optArm Total.passesH s = some s') (hparts : PartsOK s'.blocks) : SaneInv s'.nargs s'.blocks := by
+  obtain ⟨sf, bl, hP, hsw, hn⟩ := optArm_parts hok hW hA ho
   rw [hn]
-  exact switchChains_sane hP hsw
+  exact switchChains_saneP hP hsw hparts
+
+open Formalization.SkaModel.Raw.RawStGenCheck in
+/-- **The arm of the poke model returns code with `SaneInv`**, on a straight with `OptPre`, `ArgsFree` and the
+clause of products in parts at shapes of eight registers at most. -/
+theorem optArm_sane {s s' : Straight TM} (hok : Total.OptPre s) {R : Shapes} {r : Rets}
+    (hW : RetsWf R r s.blocks) (hR : ∀ a, (R a).size ≤ 8) (hr : r.size ≤ 8) (hA : ArgsFree s.nargs s.blocks)
+    (ho : Total.optArm Total.passesH s = some s') : SaneInv s'.nargs s'.blocks := by
+  obtain ⟨sf, bl, hP, hsw, hn⟩ := optArm_parts hok hW hA ho
+  rw [hn]
+  exact switchChains_sane hP hR hr hsw
 
 end Opt
 end SkaModel

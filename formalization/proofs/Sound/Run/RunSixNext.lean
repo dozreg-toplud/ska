@@ -194,7 +194,11 @@ theorem runSoft_hop_block {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook
   simp only [Option.bind_some]
   rw [stepX_inert (j := ⟨[], o⟩) hX, blockStep_nopar O scry _ rfl]
   unfold blockRest fills
-  cases List.foldlM fillReq m (rq.filter (·.o == o)) <;> rfl
+  cases List.foldlM fillReq m (rq.filter (·.o == o)) with
+  | none => rfl
+  | some m1 =>
+    show ((runOps O scry st m1 tr []).bind _).bind _ = _
+    rw [runOps_nil]; rfl
 
 /-- A block `[par ~ %hop j]` with no request at it where the hook does nothing: the pass, then the jump. -/
 theorem runSoft_join_block {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq : List Req} (b : Nat)
@@ -209,7 +213,11 @@ theorem runSoft_join_block {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hoo
   rw [stepX_inert (j := ⟨args, b⟩) hX]
   unfold blockStep
   rw [hrq]
-  cases evalPass args par m <;> rfl
+  cases evalPass args par m with
+  | none => rfl
+  | some m1 =>
+    show ((runOps O scry st m1 tr []).bind _).bind _ = _
+    rw [runOps_nil]; rfl
 
 /-- A block without parameters where the hook does nothing, whose requests cannot be honoured: a crash with the
 trace. -/
@@ -255,7 +263,7 @@ theorem runSoft_join {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} 
     rw [runSoft_join_block barg _ _ _ hbarg hXb hrqb, h2]
     show runSoft O bl' X' rq' scry st m2 tr ⟨[], t⟩ = _
     symm
-    refine runSoft_tail_prep (Stable.true N) C (fun _ => []) t bt hbt hpar (by rw [hbt']; rfl) hrt hXt hsucc
+    refine runSoft_tail_prep (Stable.true N) C (fun _ => []) t (fun _ _ => rfl) bt hbt hpar (by rw [hbt']; rfl) hrt hXt hsucc
       (fun x hx => by rw [hbl x hx]; cases HoonMap.get bl x <;> rfl) hreg ?_ hXC st m m2 tr
       (entryRel_nil O scry st tr _ m2 _ h3)
     intro x hx st' tr' a a' hA _
@@ -587,7 +595,7 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
       · rw [hn] at h1; cases h1
       · omega
 
-/-- What `+fork-sure` leaves (lines 4299 to 4302): the state `sF` after it, from `s0`, for the goal
+/-- What `+fork-sure` leaves (lines 4903 to 4906): the state `sF` after it, from `s0`, for the goal
 `[%next laz th]`.  Three new blocks: the copies at `o0` and `o1`, which hop with their registers to the join, and
 the join, whose parameters are the registers of the sure part of `laz` and which hops to `th`.  The copies have
 the shape of the need, on new registers, none twice.  Nothing else changes. -/
@@ -1046,7 +1054,7 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
     show some (renBlob (unproxy sF.g.cond) _) = _
     rw [renBlob_joinB _ _ _ hun]
 
-/-- The steps before the branches (lines 4299 to 4310): the labels `o-0` and `o-1`, `+fork-sure`, the id of the
+/-- The steps before the branches (lines 4903 to 4914): the labels `o-0` and `o-1`, `+fork-sure`, the id of the
 region of the branches. -/
 def ForkSteps (sur : Sure LS) (t : Nat) (s0 sF : GenSf TM) (o0 o1 : Nat) (sur0 sur1 : Sure LS) (rid : Nat) :
     Prop :=
@@ -1204,7 +1212,7 @@ block. -/
 theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) pre rp env code p)
+    {mp : Rets} (hp : RunLawGA ans gul (Ents E) pre rp env code p mp)
     (hq : RunLawNGA ans gul (Ents E) pre rq env code q) (hr : RunLawNGA ans gul (Ents E) pre rr env code r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
@@ -1475,7 +1483,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       parK := F.parKeep.trans (P1.parKeep.trans P0.parKeep P1.bo_le) (by omega) }
   have g1' : Ents E s3 nex1.laz := fun x hx =>
     hE.mono s2 s3 x (g1 x hx) (hsp0 _ (ent1 x hx).2) (fun p hp => hso0 _ (P1.ok.lab_lt hp))
-  obtain ⟨hp7, T, g7, ET⟩ := six_tail (gul := gul) env code hpre hE rp p q r hp (CGoalL.next laz th) region (rid :: region)
+  obtain ⟨hp7, T, g7, ET⟩ := six_tail (gul := gul) (mine := Rets.one) env code hpre hE rp p q r hp (CGoalL.next laz th) region (rid :: region)
     hok0 B g0 g1' hs5 hp5 hc nex s7 hlast (List.suffix_cons _ _)
   have hle7 := T.bo_le
   have hre7 := T.re_le
@@ -1877,16 +1885,16 @@ calls are open, for a goal whose need has no entry at a soft label: `PostN` and 
 theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawGA ans gul (Ents E) (EnvIf Ev env.need) rp env code p)
-    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rq env code q) (hr : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need) rr env code r) (laz : Lazy LS)
+    {mp : Rets} (hp : RunLawGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rp env code p mp)
+    (hq : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rq env code q) (hr : RunLawNGA ans gul (Ents E) (EnvIf Ev env.need env.mine) rr env code r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : sixNextSimpleCS rp rq rr laz th region s0 = some (nex, s7)) (hp0 : EnvIf Ev env.need s0)
+    (h : sixNextSimpleCS rp rq rr laz th region s0 = some (nex, s7)) (hp0 : EnvIf Ev env.need env.mine s0)
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hns : NoSoftEnt s0 laz)
     (hst : StatPre s0 (CGoalL.next laz th) region) :
-    EnvIf Ev env.need s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
+    EnvIf Ev env.need env.mine s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
       Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps rp rq rr laz th region s0 s7 nex h

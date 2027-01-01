@@ -35,24 +35,27 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
 /-- **The cache `c'` is above `c` at the bells `A`**, for the compiles of the bells `X`: a straight of `c` at a
-bell of `A` is in `c'`; the sure needs agree at the bells of `A` with a straight in `c` and at the bells of `X`. -/
+bell of `A` is in `c'`; the sure needs agree at the bells of `A` with a straight in `c` and at the bells of `X`;
+the table of shapes `rets` is the same, as in `CacheLe` (the driver does not write it, and `member` reads its own
+entry and those of the callees by direct call). -/
 def CacheLeA (A X : List Bell) (c c' : Drv.Cache) : Prop :=
   (∀ b ∈ A, ∀ s, Drv.get c.nary b = some s → Drv.get c'.nary b = some s) ∧
-  ∀ b, ((Drv.get c.nary b).isSome = true ∧ b ∈ A) ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b
+  (∀ b, ((Drv.get c.nary b).isSome = true ∧ b ∈ A) ∨ b ∈ X → Drv.get c'.sure b = Drv.get c.sure b) ∧
+  c'.rets = c.rets
 
 theorem CacheLe.toA {X : List Bell} {c c' : Drv.Cache} (h : CacheLe X c c') (A : List Bell) : CacheLeA A X c c' :=
-  ⟨fun b _ s hs => h.1 b s hs, fun b hb => h.2 b (hb.imp (fun x => x.1) id)⟩
+  ⟨fun b _ s hs => h.1 b s hs, fun b hb => h.2.1 b (hb.imp (fun x => x.1) id), h.2.2⟩
 
 theorem CacheLeA.putSure {A X : List Bell} {c c' : Drv.Cache} (h : CacheLeA A X c c') (b : Bell) (v : NeedOrd) :
     CacheLeA A X { c with sure := Drv.put c.sure b v } { c' with sure := Drv.put c'.sure b v } := by
-  refine ⟨h.1, fun k hk => ?_⟩
+  refine ⟨h.1, fun k hk => ?_, h.2.2⟩
   show Drv.get (Drv.put c'.sure b v) k = Drv.get (Drv.put c.sure b v) k
-  rw [get_put, get_put, h.2 k hk]
+  rw [get_put, get_put, h.2.1 k hk]
 
 theorem CacheLeA.addNary {A X : List Bell} {c c' : Drv.Cache} (h : CacheLeA A X c c') (fin : Drv.Tbl (Straight TM))
     (hf : ∀ b, (Drv.get fin b).isSome = true → b ∈ X) :
     CacheLeA A X { c with nary := fin ++ c.nary } { c' with nary := fin ++ c'.nary } := by
-  refine ⟨fun b hbA s hb => ?_, fun b hb => ?_⟩
+  refine ⟨fun b hbA s hb => ?_, fun b hb => ?_, h.2.2⟩
   · have hb' : Drv.get (fin ++ c.nary) b = some s := hb
     show Drv.get (fin ++ c'.nary) b = some s
     rw [get_append] at hb' ⊢
@@ -61,7 +64,7 @@ theorem CacheLeA.addNary {A X : List Bell} {c c' : Drv.Cache} (h : CacheLeA A X 
     | none =>
       rw [hfb] at hb'
       exact h.1 b hbA s hb'
-  · refine h.2 b ?_
+  · refine h.2.1 b ?_
     rcases hb with ⟨hb, hbA⟩ | hb
     · have hb' : (Drv.get (fin ++ c.nary) b).isSome = true := hb
       rw [get_append] at hb'
@@ -78,7 +81,8 @@ def AskCov (T : Drv.Tab) (scc A : List Bell) : Prop :=
   ∀ m ∈ scc, ∀ nm, T.inl m = some nm → ∀ b ∈ needB (Drv.konS T) nm, T.hot b = Option.none → b ∉ scc → b ∈ A
 
 theorem tabAgree_refl (bs : List Bell) (T : Drv.Tab) : Drv.TabAgree bs T T :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl⟩
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl,
+    fun _ _ => rfl⟩
 
 /-! ## The environments -/
 
@@ -102,12 +106,12 @@ theorem need_sure_A (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {x :
     dsimp only at hn ⊢
     by_cases hs : x ∈ scc
     · rw [ite_eq_left hs] at hn ⊢
-      exact Or.inl ⟨hn, h.2 x (Or.inr (hsub x hs))⟩
+      exact Or.inl ⟨hn, h.2.1 x (Or.inr (hsub x hs))⟩
     · rw [ite_eq_right hs] at hn ⊢
       obtain ⟨s, hs', rfl⟩ := Option.map_eq_some_iff.mp hn
       have hA := hx hh hs
       rw [h.1 x hA s hs']
-      exact Or.inl ⟨rfl, h.2 x (Or.inl ⟨by rw [hs']; rfl, hA⟩)⟩
+      exact Or.inl ⟨rfl, h.2.1 x (Or.inl ⟨by rw [hs']; rfl, hA⟩)⟩
 
 theorem sureOf_A (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {x : Bell} {nd : NeedOrd}
     (hx : T.hot x = Option.none → x ∉ scc → x ∈ A) (hn : Drv.needOf T scc ml top c x = some nd) :
@@ -126,12 +130,12 @@ def envA (env env' : CallEnv) (N : List Bell) : CallEnv :=
 /-- **`member` at `%done` under a cache above at the asked bells.** -/
 theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {nm : Nomm}
     (hrd : ∀ x ∈ needB (Drv.konS T) nm, T.hot x = Option.none → x ∉ scc → x ∈ A) {b : Bell} {keep : Bool}
-    {was prev : Option NeedOrd} {topB : NeedOrd} {o : MemOut TM}
-    (ho : memberDone (Drv.envOf T scc ml top c) (sndOf T.code) b nm keep was prev topB = some o) :
-    memberDone (Drv.envOf T scc ml top c') (sndOf T.code) b nm keep was prev topB = some o := by
-  have eN : needB (Drv.konR (Drv.envOf T scc ml top c')) nm = needB (Drv.konS T) nm :=
+    {was prev : Option NeedOrd} {topB : NeedOrd} {o : MemOut TM} {hel fre : Cape} (rt : Rets)
+    (ho : memberDone ((Drv.envOf T scc ml top c).withMine rt) (sndOf T.code) b nm hel fre keep was prev topB = some o) :
+    memberDone ((Drv.envOf T scc ml top c').withMine rt) (sndOf T.code) b nm hel fre keep was prev topB = some o := by
+  have eN : needB (Drv.konR ((Drv.envOf T scc ml top c').withMine rt)) nm = needB (Drv.konS T) nm :=
     Drv.needB_konR (bs := callB nm) (tabAgree_refl _ T) (fun _ hx => hx) scc ml top c'
-  have hc := Drv.memberDone_congA (Drv.envOf T scc ml top c')
+  have hc := Drv.memberDone_congA (hel := hel) (fre := fre) ((Drv.envOf T scc ml top c').withMine rt)
     (fun x => if x ∈ needB (Drv.konS T) nm then (Drv.envOf T scc ml top c').need x else (Drv.envOf T scc ml top c).need x)
     (fun x => if x ∈ needB (Drv.konS T) nm then (Drv.envOf T scc ml top c').sure x else (Drv.envOf T scc ml top c).sure x)
     (fun m p q x nd => if x ∈ needB (Drv.konS T) nm then (Drv.envOf T scc ml top c').sof m p q x nd
@@ -141,8 +145,8 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
       rw [eN] at hx
       exact ⟨ite_eq_left hx, ite_eq_left hx, fun m p q nd => ite_eq_left hx⟩)
   rw [← hc]
-  refine memberDone_le (env' := envA (Drv.envOf T scc ml top c) (Drv.envOf T scc ml top c') (needB (Drv.konS T) nm))
-    ?_ ho
+  refine memberDone_le (env' := envA ((Drv.envOf T scc ml top c).withMine rt)
+    ((Drv.envOf T scc ml top c').withMine rt) (needB (Drv.konS T) nm)) ?_ ho
   exact
     { need := fun x nd hx => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.needOf T scc ml top c' x else Drv.needOf T scc ml top c x) = some nd
@@ -155,6 +159,8 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
       ring := rfl
       cod := rfl
       konst := rfl
+      rets := by show Drv.get c'.rets = Drv.get c.rets; rw [h.2.2]
+      mine := rfl
       sure := fun x nd hx => by
         show (if x ∈ needB (Drv.konS T) nm then Drv.sureOf T c' x else Drv.sureOf T c x) = Drv.sureOf T c x
         by_cases hN : x ∈ needB (Drv.konS T) nm
@@ -183,20 +189,22 @@ theorem memberDone_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
 /-- **`member` in a sweep under a cache above at the asked bells.** -/
 theorem memberSweep_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) {nm : Nomm}
     (hrd : ∀ x ∈ needB (Drv.konS T) nm, T.hot x = Option.none → x ∉ scc → x ∈ A) {b : Bell} {must keep : Bool}
-    {was prev : Option NeedOrd} {topB : NeedOrd} {o : SweepOut}
-    (ho : memberSweep (Drv.senvOf T scc ml top c) b nm must keep was prev topB = some o) :
-    memberSweep (Drv.senvOf T scc ml top c') b nm must keep was prev topB = some o := by
-  have hc := Drv.memberSweep_congA
+    {was prev : Option NeedOrd} {topB : NeedOrd} {o : SweepOut} {hel fre : Cape} (rt : Rets)
+    (ho : memberSweep ((Drv.senvOf T scc ml top c).withMine rt) b nm hel fre must keep was prev topB = some o) :
+    memberSweep ((Drv.senvOf T scc ml top c').withMine rt) b nm hel fre must keep was prev topB = some o := by
+  have hc := Drv.memberSweep_congA (hel := hel) (fre := fre)
     (n := fun x => if x ∈ needB (Drv.konS T) nm then Drv.needOf T scc ml top c' x else Drv.needOf T scc ml top c x)
     (n' := Drv.needOf T scc ml top c')
     (s := fun x => if x ∈ needB (Drv.konS T) nm then (Drv.get c'.sure x).getD NeedOrd.none
       else (Drv.get c.sure x).getD NeedOrd.none)
     (s' := fun x => (Drv.get c'.sure x).getD NeedOrd.none)
     (j := fun x => (T.hot x).isSome) (j' := fun x => (T.hot x).isSome) (pu := T.flag) (cd := T.code)
-    (kn := Drv.konS T) (nm := nm) (fun x hx => ⟨ite_eq_left hx, ite_eq_left hx, rfl⟩) b must keep was prev topB
-  have e : memberSweep (Drv.senvOf T scc ml top c') b nm must keep was prev topB =
+    (kn := Drv.konS T) (rt := Drv.get c'.rets) (mi := rt) (nm := nm)
+    (fun x hx => ⟨ite_eq_left hx, ite_eq_left hx, rfl⟩) b must keep was prev topB
+  have e : memberSweep ((Drv.senvOf T scc ml top c').withMine rt) b nm hel fre must keep was prev topB =
       memberSweep ⟨Drv.needOf T scc ml top c', fun x => (Drv.get c'.sure x).getD NeedOrd.none,
-        fun x => (T.hot x).isSome, T.flag, T.code, Drv.konS T⟩ b nm must keep was prev topB := rfl
+        fun x => (T.hot x).isSome, T.flag, T.code, Drv.konS T, Drv.get c'.rets, rt⟩ b nm hel fre must keep was prev
+        topB := rfl
   rw [e, ← hc]
   refine memberSweep_le ?_ ho
   exact
@@ -221,7 +229,9 @@ theorem memberSweep_envA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X)
       jet := rfl
       pure := rfl
       cod := rfl
-      konst := rfl }
+      konst := rfl
+      rets := by show Drv.get c'.rets = Drv.get c.rets; rw [h.2.2]
+      mine := rfl }
 
 /-- **`member` at `%done` of the driver under a cache above at the asked bells.** -/
 theorem doneMember_leA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {keep : Bool}
@@ -230,14 +240,16 @@ theorem doneMember_leA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) (
     Drv.doneMember T scc keep b ml c' = some (r.1, r.2.1, { c' with sure := Drv.put c'.sure b r.1.sur }) ∧
       r.2.2 = { c with sure := Drv.put c.sure b r.1.sur } := by
   unfold Drv.doneMember at hd ⊢
-  rw [h.2 b (Or.inr (hsub b hb))]
+  rw [h.2.1 b (Or.inr (hsub b hb))]
   obtain ⟨nm, hnm, hd⟩ := Option.bind_eq_some_iff.mp hd
+  obtain ⟨rt, hrt, hd⟩ := Option.bind_eq_some_iff.mp hd
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.mp hd
-  rw [hnm]
+  have hrt' : Drv.mineOf c' b = some rt := by unfold Drv.mineOf at hrt ⊢; rw [h.2.2]; exact hrt
+  rw [hnm, Option.bind_some, hrt']
   refine ⟨?_, rfl⟩
-  show (memberDone (Drv.envOf T scc ml [] c') (sndOf T.code) b nm keep (Drv.get c.sure b) (Drv.get ml b)
-    NeedOrd.none).map _ = _
-  rw [memberDone_envA h hsub (hA b hb nm hnm) ho]
+  show (memberDone ((Drv.envOf T scc ml [] c').withMine rt) (sndOf T.code) b nm (T.held b).1 (T.held b).2 keep
+    (Drv.get c.sure b) (Drv.get ml b) NeedOrd.none).map _ = _
+  rw [memberDone_envA h hsub (hA b hb nm hnm) rt ho]
   rfl
 
 /-- **`member` in a sweep of the driver under a cache above at the asked bells.** -/
@@ -247,14 +259,16 @@ theorem sweepMember_leA (h : CacheLeA A X c c') (hsub : ∀ b ∈ scc, b ∈ X) 
     Drv.sweepMember T scc must keep top b ml c' = some (r.1, r.2.1, { c' with sure := Drv.put c'.sure b r.1.sur }) ∧
       r.2.2 = { c with sure := Drv.put c.sure b r.1.sur } := by
   unfold Drv.sweepMember at hd ⊢
-  rw [h.2 b (Or.inr (hsub b hb))]
+  rw [h.2.1 b (Or.inr (hsub b hb))]
   obtain ⟨nm, hnm, hd⟩ := Option.bind_eq_some_iff.mp hd
+  obtain ⟨rt, hrt, hd⟩ := Option.bind_eq_some_iff.mp hd
   obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.mp hd
-  rw [hnm]
+  have hrt' : Drv.mineOf c' b = some rt := by unfold Drv.mineOf at hrt ⊢; rw [h.2.2]; exact hrt
+  rw [hnm, Option.bind_some, hrt']
   refine ⟨?_, rfl⟩
-  show (memberSweep (Drv.senvOf T scc ml top c') b nm must keep (Drv.get c.sure b) (Drv.get ml b)
-    ((Drv.get top b).getD NeedOrd.none)).map _ = _
-  rw [memberSweep_envA h hsub (hA b hb nm hnm) ho]
+  show (memberSweep ((Drv.senvOf T scc ml top c').withMine rt) b nm (T.held b).1 (T.held b).2 must keep
+    (Drv.get c.sure b) (Drv.get ml b) ((Drv.get top b).getD NeedOrd.none)).map _ = _
+  rw [memberSweep_envA h hsub (hA b hb nm hnm) rt ho]
   rfl
 
 end EnvA
@@ -400,8 +414,10 @@ theorem compileScc_leA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {or
   · rw [ite_eq_right ha] at hr ⊢
     obtain ⟨m, hm, hr⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨x, hx, hr⟩ := Option.bind_eq_some_iff.mp hr
-    obtain ⟨m', hm', hRm⟩ := foldlM_rel2 (SwLeA A X) order (([] : Drv.Tbl NeedOrd), c, log) ([], c', log')
-      (fun x x' b y hb hR hy => mayOne_leA hsub hA (hord b hb) hR hy) ⟨rfl, h⟩ m hm
+    obtain ⟨m', hm', hRm⟩ := foldlM_rel2 (SwLeA A X) (order ++ order) (([] : Drv.Tbl NeedOrd), c, log)
+      ([], c', log')
+      (fun x x' b y hb hR hy => mayOne_leA hsub hA (hord b ((List.mem_append.mp hb).elim id id)) hR hy)
+      ⟨rfl, h⟩ m hm
     obtain ⟨x', hx', hRx⟩ := sweepLoop_leA hsub hA hord fuel ⟨false, 0, 0, [], []⟩ ([], m.2.1, m.2.2)
       ([], m'.2.1, m'.2.2) x ⟨rfl, hRm.2⟩ hx
     obtain ⟨cO, lO, hf, hcO⟩ := final_leA (log' := x'.2.2) hsub hA hRx.2 hr
@@ -462,8 +478,10 @@ theorem compileScc_fuelA (hsub : ∀ b ∈ scc, b ∈ X) (hA : AskCov T scc A) {
     obtain ⟨x, hx, hr⟩ := Option.bind_eq_some_iff.mp hr
     obtain ⟨m', hm', hr'⟩ := Option.bind_eq_some_iff.mp hr'
     obtain ⟨x', hx', hr'⟩ := Option.bind_eq_some_iff.mp hr'
-    obtain ⟨m'', hm'', hRm⟩ := foldlM_rel2 (SwLeA A X) order (([] : Drv.Tbl NeedOrd), c, log) ([], c', log')
-      (fun x x' b y hb hR hy => mayOne_leA hsub hA (hord b hb) hR hy) ⟨rfl, h⟩ m hm
+    obtain ⟨m'', hm'', hRm⟩ := foldlM_rel2 (SwLeA A X) (order ++ order) (([] : Drv.Tbl NeedOrd), c, log)
+      ([], c', log')
+      (fun x x' b y hb hR hy => mayOne_leA hsub hA (hord b ((List.mem_append.mp hb).elim id id)) hR hy)
+      ⟨rfl, h⟩ m hm
     rw [hm'] at hm''
     cases hm''
     have hx'2 : Drv.sweepLoop T scc order m.1 F' ⟨false, 0, 0, [], []⟩ ([], m'.2.1, m'.2.2) = some x' := by

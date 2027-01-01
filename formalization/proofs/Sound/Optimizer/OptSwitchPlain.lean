@@ -1,5 +1,6 @@
 import proofs.Sound.Optimizer.OptSwitchSimG
 import proofs.Sound.Optimizer.OptSwitchMulti
+import proofs.Sound.Optimizer.OptSwitchRets
 
 /-!
 # `+switch-chains`: the plain chain, its walk and its tree
@@ -109,7 +110,7 @@ theorem plain_walk (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) (
       exact ⟨hk.1, hk.2⟩
     have s1 := Step.op (lib := lib) (O := O) (c := c) (gul := gul)
       (x := ⟨p.1, ⟨[], [Pole.imm (A p.2.c) p.2.r], Termin.eqq l r ⟨[], p.2.hit⟩ ⟨[], p.2.miss⟩⟩, [], regs, t, st⟩)
-      rfl rfl rfl (execPole_imm lib O gul st (A p.2.c) p.2.r regs t)
+      rfl rfl rfl (execPole_imm lib O gul st (A p.2.c) p.2.r regs t) rfl
     have hv1 : read d (store p.2.r (A p.2.c) regs) = some v := by rw [read_store_other (Ne.symm hrd)]; exact hv
     have htk := taken_eqq_plain (hit := p.2.hit) (mis := p.2.miss) hlr hv1 (read_store_self _ _ _)
     have hjm : ∀ j, j = (if v = A p.2.c then (⟨[], p.2.hit⟩ : Jmp) else ⟨[], p.2.miss⟩) →
@@ -176,7 +177,7 @@ theorem plain_tree {bl out out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Nat ×
       (∀ v, treeGo out' p0.2.d (plainRegs (p0 :: pl)) v fuel ⟨[], nb, nf⟩ =
         some (plainTarget (p0 :: pl) (plainMiss p0 pl) v)) ∧
       (∀ k, k ≠ o → k ∉ pl.map Prod.fst → k < nex → HoonMap.get out' k = HoonMap.get out k) ∧
-      nex ≤ nex' ∧ done' = pl.map Prod.fst ++ done := by
+      nex ≤ nex' ∧ done' = pl.map Prod.fst ++ done ∧ rtlHead nb = false := by
   unfold switchPlain at h
   simp only [Option.bind_eq_some_iff] at h
   obtain ⟨cas, hc, h⟩ := h
@@ -216,7 +217,7 @@ theorem plain_tree {bl out out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Nat ×
     rcases hus k hk with h1 | h1
     · omega
     · exact ho' h1
-  refine ⟨b, nb, nf, hb, ?_, fun v => ?_, fun k k1 k2 k3 => ?_, hle, rfl⟩
+  refine ⟨b, nb, nf, hb, ?_, fun v => ?_, fun k k1 k2 k3 => ?_, hle, rfl, stree_rtlHead _ _ _ _ _ _ _ _ _ _ hs⟩
   · rw [HoonMap.get_put, ite_eq_left rfl]
     refine congrArg some (congrArg (fun B => (⟨b.par, B ++ nb, nf⟩ : Blob)) (List.filter_congr fun op _ => ?_))
     cases op <;> rfl
@@ -279,7 +280,8 @@ variable {M out' : Map Blob} {o nex : Nat} {p0 : Nat × SPlain} {pl : List (Nat 
 /-- The region of one plain chain. -/
 theorem plain_region (H : PlainHyp M o nex p0 pl) (hb : HoonMap.get M o = some b)
     (hbo : HoonMap.get out' o = some ⟨b.par, b.body.filter (plainKeep p0.2.r) ++ nb, nf⟩)
-    (hfr : ∀ k, k ≠ o → k ∉ pl.map Prod.fst → k < nex → HoonMap.get out' k = HoonMap.get M k) :
+    (hfr : ∀ k, k ≠ o → k ∉ pl.map Prod.fst → k < nex → HoonMap.get out' k = HoonMap.get M k)
+    (hnb : rtlHead nb = false) (hadj : ∀ k b, HoonMap.get M k = some b → rtlAdj b.body = true) :
     RegionHypG M out' (PlainIn nex pl) (· = o) (fun k => k ∈ plainRegs (p0 :: pl)) (plainD o p0.2.r)
       (plainE o nb) := by
   obtain ⟨b1, l, r, hb1, -, -, -, hU, hpar, hkept⟩ := H.headB
@@ -290,7 +292,7 @@ theorem plain_region (H : PlainHyp M o nex p0 pl) (hb : HoonMap.get M o = some b
     fun k p hd => ?_, fun k b2 hh hb2 n r2 n' h1 h2 hd1 hd2 => ?_,
     fun k b2 j hr hk hh hb2 hj => H.noI k b2 j hr hk hh hb2 hj,
     fun k b2 hr hk hh hb2 r2 hm => H.ment k b2 hr hk hh hb2 r2 hm,
-    fun k b2 hr hh hb2 => ?_, H.zero⟩
+    fun k b2 hr hh hb2 => ?_, H.zero, fun k => ?_, hadj⟩
   · exact hfr k hh (hnI k hk).1 (hnI k hk).2
   · subst hk
     refine ⟨fun h => h.elim H.ho' (fun h' => Nat.lt_irrefl _ (Nat.lt_of_lt_of_le H.ho h')), b, _, hb, hbo, rfl, ?_⟩
@@ -312,6 +314,10 @@ theorem plain_region (H : PlainHyp M o nex p0 pl) (hb : HoonMap.get M o = some b
     refine ⟨hpar, fun p hp hd r2 hr2 => hkept p hp ?_ r2 hr2⟩
     simp only [plainD, decide_true, Bool.true_and, Bool.not_eq_false'] at hd
     exact hd
+  · simp only [plainE]
+    split
+    · exact hnb
+    · rfl
 
 end
 
@@ -410,13 +416,15 @@ theorem plain_head {σ : Type} (lib : Lib) (O : Oracle σ) (gul : Noun) (c : Str
 
 /-- **One application of `switchPlain` keeps the code**, given `PlainHyp`
 (with the blocks before as both `bl` and `out`, and any `nex` above the head
-and the labels of the tests after it). -/
+and the labels of the tests after it), on blocks where every `%rtl` stands right behind a call or a `%rtl`
+(the dropped `%imm` ops then stand between no call and its `%rtl` ops). -/
 theorem plain_keeps_of (c : Straight Map) {out' : Map Blob} {fuel o nex nex' : Nat} {p0 : Nat × SPlain}
     {pl : List (Nat × SPlain)} {done done' : List Nat}
     (h : switchPlain c.blocks c.blocks fuel o (p0 :: pl) done nex = some (out', done', nex'))
-    (H : PlainHyp c.blocks o nex p0 pl) : Keeps c (withBlocks c out') := by
-  obtain ⟨b, nb, nf, hb, hbo, hgo, hfr, -, -⟩ := plain_tree h H.nd H.old H.ho H.ho' H.hr
-  exact region_keepsG c out' (plain_region H hb hbo hfr)
+    (H : PlainHyp c.blocks o nex p0 pl)
+    (hadj : ∀ k b, HoonMap.get c.blocks k = some b → rtlAdj b.body = true) : Keeps c (withBlocks c out') := by
+  obtain ⟨b, nb, nf, hb, hbo, hgo, hfr, -, -, hnb⟩ := plain_tree h H.nd H.old H.ho H.ho' H.hr
+  exact region_keepsG c out' (plain_region H hb hbo hfr hnb hadj)
     (fun lib _ O gul => plain_head lib O gul c H hb hbo hgo hfr)
 
 end Opt

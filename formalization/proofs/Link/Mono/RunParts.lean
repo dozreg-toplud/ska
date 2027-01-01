@@ -34,7 +34,7 @@ open Formalization.Tarjan Formalization.Hoon
 `RunGateText.lean`, at the table's formulas. -/
 theorem runGate_tab :
     RunGateStmt (fits Gen.RunTrap.store (Knowledge.slotP Gen.RunTrap.store [true, true] Gen.RunTrap.«s6/comp/$/run/$».row.k))
-      Gen.RunTrap.formula87 Gen.RunTrap.formula5 := by
+      Gen.RunTrap.formula97 Gen.RunTrap.formula5 := by
   unfold RunGateStmt
   intro lib bat pay sofs
   exact Gen.RunTrap.«s6/comp/$/run».link lib

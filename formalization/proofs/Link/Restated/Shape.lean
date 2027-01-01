@@ -5,7 +5,7 @@ import proofs.Sound.Analysis.Sock
 # The collapse of a shape: the model restated for the link
 
 `+msg-need-ord` calls ITSELF on `[none+~ b less]` (`(msg none+~ b less)`, `(msg none+~ h-double
--.less)`); the model `msgOrd` (`proofs/Model/Ska/ShapeCollapse.lean`) writes those calls as another function,
+(hed-lore less))`); the model `msgOrd` (`proofs/Model/Ska/ShapeCollapse.lean`) writes those calls as another function,
 `msgNone`, and the case of one flat side as `msgOne`.  The functions are equal, but the induction of `msgOrd`
 (`fun_induction msgOrd a b less`) has no hypothesis for the calls that the Nock makes on `[none+~ ..]`.  So here
 is the restated function `msgOrdH`: the Hoon's order of tests and the Hoon's recursion, and
@@ -30,15 +30,10 @@ def ordFlat : NeedOrd → Bool
   | NeedOrd.none => true
   | _ => false
 
-/-- `?=(@ less)`. -/
-def capeAtom : Cape → Bool
-  | Cape.cell _ _ => false
-  | _ => true
-
-/-- The end of the case of `+msg-need-ord` where one side is flat and `less` is a cell: `res`, cut by
-`split-max` (`msgCap`). -/
-def msgRes (whole : Bool) (l r : NeedOrd) : NeedOrd :=
-  msgCap (if whole then NeedOrd.both l r else consOrd l r)
+/-- The end of the case of `+msg-need-ord` where one side is flat and the lore is not: `res`, passed whole where
+the call sites do not hold the parts (`?:  |(?=(^ hel.less) ?=(%none -.res))  res  this+~`, `msgCapL`). -/
+def msgRes (less : Lore) (whole : Bool) (l r : NeedOrd) : NeedOrd :=
+  msgCapL less (if whole then NeedOrd.both l r else consOrd l r)
 
 theorem ordHed_lt {a : NeedOrd} (h : ordFlat a = false) : ordWt (ordHed a) < ordWt a := by
   cases a <;> simp_all [ordFlat, ordHed, ordWt] <;> omega
@@ -54,27 +49,28 @@ theorem ordLax_flat {a : NeedOrd} (h : ordLax a = true) : ordFlat a = false := b
 
 /-- **`+msg-need-ord` as the Hoon reads**: the test `=(a b)`; a `%lax` on either side (two of them
 part by part, one of them through `(msg none+~ b less)` and `+uni-need-ord`); two flat sides; one flat side and
-`less` an atom; one flat side and `less` a cell (`single`, `double`, the two calls on `[none+~ ..]`, `res`, the
-cut); a `%both` on either side; two cells. -/
-def msgOrdH (a b : NeedOrd) (less : Cape) : NeedOrd :=
+both capes of `less` atoms; one flat side and a cell in `less` (`single`, `double`, the two calls on
+`[none+~ ..]`, `res`, the end); a `%both` on either side; two cells. -/
+def msgOrdH (a b : NeedOrd) (less : Lore) : NeedOrd :=
   if a = b then a else
   if hl : ordLax a = true ∨ ordLax b = true then
     if hla : ordLax a = true then
       if hlb : ordLax b = true then
-        NeedOrd.lax (msgOrdH (ordHed a) (ordHed b) (capeHed less)) (msgOrdH (ordTel a) (ordTel b) (capeTel less))
+        NeedOrd.lax (msgOrdH (ordHed a) (ordHed b) less.hed) (msgOrdH (ordTel a) (ordTel b) less.tel)
       else uniOrd (msgOrdH NeedOrd.none b less) a
     else uniOrd (msgOrdH NeedOrd.none a less) b
   else if hff : ordFlat a = true ∧ ordFlat b = true then NeedOrd.this
-  else if capeAtom less = true ∧ (ordFlat a = true ∨ ordFlat b = true) then NeedOrd.this
+  else if capeAtom less.les = true ∧ capeAtom less.hel = true ∧ (ordFlat a = true ∨ ordFlat b = true) then
+    NeedOrd.this
   else if hfa : ordFlat a = true then
-    msgRes (a = NeedOrd.this || ordBoth b)
-      (msgOrdH NeedOrd.none (ordHed b) (capeHed less)) (msgOrdH NeedOrd.none (ordTel b) (capeTel less))
+    msgRes less (a = NeedOrd.this || ordBoth b)
+      (msgOrdH NeedOrd.none (ordHed b) less.hed) (msgOrdH NeedOrd.none (ordTel b) less.tel)
   else if hfb : ordFlat b = true then
-    msgRes (b = NeedOrd.this || ordBoth a)
-      (msgOrdH NeedOrd.none (ordHed a) (capeHed less)) (msgOrdH NeedOrd.none (ordTel a) (capeTel less))
+    msgRes less (b = NeedOrd.this || ordBoth a)
+      (msgOrdH NeedOrd.none (ordHed a) less.hed) (msgOrdH NeedOrd.none (ordTel a) less.tel)
   else if ordBoth a = true ∨ ordBoth b = true then
-    NeedOrd.both (msgOrdH (ordHed a) (ordHed b) (capeHed less)) (msgOrdH (ordTel a) (ordTel b) (capeTel less))
-  else consOrd (msgOrdH (ordHed a) (ordHed b) (capeHed less)) (msgOrdH (ordTel a) (ordTel b) (capeTel less))
+    NeedOrd.both (msgOrdH (ordHed a) (ordHed b) less.hed) (msgOrdH (ordTel a) (ordTel b) less.tel)
+  else consOrd (msgOrdH (ordHed a) (ordHed b) less.hed) (msgOrdH (ordTel a) (ordTel b) less.tel)
 termination_by ordWt a + ordWt b
 decreasing_by
   all_goals simp_wf
@@ -99,23 +95,23 @@ theorem uniOrd_none_left (b : NeedOrd) : uniOrd NeedOrd.none b = b := by
   rw [uniOrd]; cases b <;> simp
 
 /-- **`msgNone` is `msgOrd` on `[none+~ d less]`**: what the Hoon calls. -/
-theorem msgNone_eq (d : NeedOrd) (less : Cape) : msgNone d less = msgOrd NeedOrd.none d less := by
+theorem msgNone_eq (d : NeedOrd) (less : Lore) : msgNone d less = msgOrd NeedOrd.none d less := by
   rw [msgOrd.eq_def]
-  cases d <;> cases less <;> simp [msgNone, msgOne, uniOrd_none_left, ordHed, ordTel]
+  cases d <;> simp [msgNone, msgOne, uniOrd_none_left, ordHed, ordTel]
 
 /-- **`msgOrd` is its restated function in the Hoon's order and recursion.** -/
-theorem msgOrdH_eq (a b : NeedOrd) (less : Cape) : msgOrdH a b less = msgOrd a b less := by
+theorem msgOrdH_eq (a b : NeedOrd) (less : Lore) : msgOrdH a b less = msgOrd a b less := by
   fun_induction msgOrdH a b less with
   | case1 a less => rw [msgOrd.eq_def]; simp
   | case2 a b less | case3 a b less | case4 a b less | case5 a b less | case6 a b less
   | case7 a b less | case8 a b less | case9 a b less | case10 a b less =>
     rw [msgOrd.eq_def]
     simp only [*]
-    cases a <;> cases b <;> cases less <;>
-      simp_all [ordLax, ordFlat, ordBoth, capeAtom, ordHed, ordTel, capeHed, capeTel, msgRes, msgOne, msgNone_eq]
+    cases a <;> cases b <;> cases hles : capeAtom less.les <;> cases hhel : capeAtom less.hel <;>
+      simp_all [ordLax, ordFlat, ordBoth, Lore.flat, ordHed, ordTel, msgRes, msgOne, msgNone_eq]
 
 /-- **The equation for the link**: `rw [msgOrd_eq]; fun_induction msgOrdH a b less <;> intros`. -/
-theorem msgOrd_eq (a b : NeedOrd) (less : Cape) : msgOrd a b less = msgOrdH a b less :=
+theorem msgOrd_eq (a b : NeedOrd) (less : Lore) : msgOrd a b less = msgOrdH a b less :=
   (msgOrdH_eq a b less).symm
 
 /-- `hed:ca` of the library link (`caHed_link`) is the model's `capeHed`. -/

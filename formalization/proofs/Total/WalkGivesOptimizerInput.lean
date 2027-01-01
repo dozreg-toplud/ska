@@ -166,7 +166,7 @@ theorem walkGivesOptimizerInput : WalkGivesOptimizerInput := by
   have hcl : Cls env (sndOf code) code false true nm (A 0) :=
     Cls.of_side (gul := A 0) nm
       (Drv.clsSide_of_called (fun a n h => ⟨n, h⟩) (fun _ => rfl) hst.bell nm hcal hnorm)
-  obtain ⟨r, s', e, post⟩ := runBody_ret_inst hso hh hcal hax
+  obtain ⟨r, s', e, post⟩ := runBody_ret_inst hso hh hcal hax (doneFit_of_body hrun)
   rw [hrun] at e
   cases e
   have T1 : TermOK s1.g := post.keeps.g.keep.term termOK_gen0

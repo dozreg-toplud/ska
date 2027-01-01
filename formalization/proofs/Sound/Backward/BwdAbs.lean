@@ -21,8 +21,9 @@ whose indirect calls by an abstract `mk0`:
   product of the reference (so `Fits` and `SoundAt`, which speak of the products of the reference, stay as
   they are); `pure`: (PURE) of the answers; `sure`: (SURE) of the answers; `read`: (SURE-READ) of the answers;
   `tr`: an answer does not read the content of mean frames (`nommF_blur`).
-* `OracleO O code need ask mk0`: **the oracle answers what `ask` and `mk0` answer**: the clauses of `OracleAt`
-  with "`ask t x b = some r`" in the place of "the reference returns `r` with less than `n` fuel".
+* `OracleO O code need rts ask mk0`: **the oracle answers what `ask` and `mk0` answer**: the clauses of `OracleAt`
+  with "`ask t x b = some r`" in the place of "the reference returns `r` with less than `n` fuel", and the oracle
+  reads the shapes of the table `rts` at every state (`OracleRetsLe`, `BwdMono.lean`).
 * `RunEqO`: **the abstract forward law at one call of `$`**: `RunEq` with no fuel; it is indexed by the answers.
 * `askT code fk`, `mkT fk0`, `totO fk fk0 O`: **a totalization**: the limit of the reference where it returns, the
   fake answer `fk t` (`fk0`) where it does not; and the oracle that answers as `O` where `O` answers and the fake
@@ -67,6 +68,7 @@ structure AskOK (env : CallEnv) (code : Bell → Option Nomm) (ask : Trace → N
 
 /-- **The oracle answers what `ask` and `mk0` answer**: `OracleAt` with no fuel. -/
 structure OracleO (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd)
+    (rts : Bell → Option Rets)
     (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone) (gul : Noun := A 0) : Prop where
   args : ∀ st b nm x vals t r, code b = some nm → SkaModel.Fits b.less x →
     (need b).bind (fun nd => split nd x) = some vals → ask t x b = some r →
@@ -78,27 +80,30 @@ structure OracleO (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell →
   nok : ∀ st u f r, mk0 u f = some r → O.nok st u f gul = some (r, st)
   trace : ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
+  /-- the oracle reads the shapes of the table `rts` (the shapes the code was compiled against) -/
+  rets : OracleRetsLe O rts
 
-/-- `eqRUNS` over the abstract reference. -/
+/-- `eqRUNS` over the abstract reference.  `mine` is the shape the function returns in (`KS` toward `%done` is
+`doneK w mine v`), as in `eqRUNSA` (`proofs/Sound/Run/RunSoft.lean`). -/
 def eqRUNSO (w : World σ) (ask : Trace → Noun → Bell → Option Tone) (mk0 : Noun → Noun → Option Tone)
     (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS) (nex : NextL LS) (subj : Noun) (f f' : Form)
-    (rs : List Rider) (gul : Noun := A 0) : Eqn :=
+    (rs : List Rider) (gul : Noun := A 0) (mine : Rets := Rets.one) : Eqn :=
   RunNexS (gul := gul) w s1 nex subj f (riders nex.th.there rs) ≐
   match nommO libT gul ask (mkOf mk0) w.trace subj nm with
-  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs
+  | some (Tone.zero v) => KS (gul := gul) w s0 goal v f' rs (mine := mine)
   | r => r
 
 /-- **(RUN) at one call of `$`, over abstract call answers**: `RunEq` (`proofs/Sound/Run/RunLaw.lean`) with the fuel
 gone. Indexed by the answers `ask`, `mk0`; scoped by "the abstract reference returns". -/
 def RunEqO (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS)
-    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
+    (sa sb : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) (mine : Rets := Rets.one) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (ask : Trace → Noun → Bell → Option Tone)
     (mk0 : Noun → Noun → Option Tone) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    AskOK (gul := gul) env code ask mk0 → OracleO (gul := gul) w.O code env.need ask mk0 → Fits (gul := gul) code nm subj →
+    AskOK (gul := gul) env code ask mk0 → OracleO (gul := gul) w.O code env.need env.rets ask mk0 → Fits (gul := gul) code nm subj →
     (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommO libT gul ask (mkOf mk0) w.trace subj nm).isSome = true →
-    ∃ f', (eqRUNSO (gul := gul) w ask mk0 sa sb nm goal nex subj f f' rs).blur.holds
+    ∃ f', (eqRUNSO (gul := gul) w ask mk0 sa sb nm goal nex subj f f' rs (mine := mine)).blur.holds
 
 /-! ## 2. The present law is an instance -/
 
@@ -273,7 +278,8 @@ noncomputable def totO (fk : Trace → Tone) (fk0 : Tone) (O : Oracle σ) (gul :
    fun st u f g =>
     match O.nok st u f g with
     | some a => some a
-    | none => if g = gul then some (fk0, st) else none⟩
+    | none => if g = gul then some (fk0, st) else none,
+   O.rets⟩
 
 section Tot
 
@@ -310,7 +316,8 @@ theorem totO_nok_none {st : σ} {u f g : Noun} (h : O.nok st u f g = none) :
 
 /-- **An oracle is below its totalization.** -/
 theorem totO_le (fk : Trace → Tone) (fk0 : Tone) (O : Oracle σ) : OracleLe O (totO (gul := gul) fk fk0 O) :=
-  ⟨fun _ _ _ _ _ _ _ h => totO_call_some (gul := gul) h, fun _ _ _ _ _ h => totO_nok_some (gul := gul) h⟩
+  ⟨fun _ _ _ _ _ _ _ h => totO_call_some (gul := gul) h, fun _ _ _ _ _ h => totO_nok_some (gul := gul) h,
+    fun _ => rfl⟩
 
 theorem not_sameAnswer_none {a : Tone × σ} (h : sameAnswer (none : Option (Tone × σ)) (some a)) : False := by
   have := blur_isSome h.1
@@ -324,9 +331,11 @@ theorem not_sameAnswer_some {a : Tone × σ} (h : sameAnswer (some a) (none : Op
 is a return of the reference (backward), which the totalized answers repeat; where `O` does not answer, the
 reference does not return (forward, at every fuel), so the totalized answer is the fake, which is what the
 totalized oracle gives. -/
-theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {Bad : Tone → Prop}
-    (hO : OracleX (gul := gul) O code need) (hf : FakeOK fk fk0 Bad) :
-    OracleO (gul := gul) (totO (gul := gul) fk fk0 O) code need (askT (gul := gul) code fk) (mkTAt gul fk0) where
+theorem oracleO_tot {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {rts : Bell → Option Rets}
+    {Bad : Tone → Prop}
+    (hO : OracleX (gul := gul) O code need rts) (hf : FakeOK fk fk0 Bad) :
+    OracleO (gul := gul) (totO (gul := gul) fk fk0 O) code need rts (askT (gul := gul) code fk) (mkTAt gul fk0) where
+  rets := hO.bwd.rets.of_rets fun _ => rfl
   args := fun st b nm x vals t r hb hx hv hask => by
     cases hc : O.call st b false vals t gul with
     | some a =>
@@ -460,7 +469,7 @@ itself (no soft call is open), so no law 5.7 is taken. -/
 def RunDoneOH (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (s1 : GenSf TM) (nex : NextL LS) (gul : Noun := A 0) : Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (ask : Trace → Noun → Bell → Option Tone)
     (mk0 : Noun → Noun → Option Tone),
-    AskOK (gul := gul) env code ask mk0 → OracleO (gul := gul) O code env.need ask mk0 → Fits (gul := gul) code nm subj →
+    AskOK (gul := gul) env code ask mk0 → OracleO (gul := gul) O code env.need env.rets ask mk0 → Fits (gul := gul) code nm subj →
     (nommO libT gul ask (mkOf mk0) trace subj nm).isSome = true →
     RunSpec.blur (Run (gul := gul) (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz whole)) =
       RunSpec.blur (nommO libT gul ask (mkOf mk0) trace subj nm)

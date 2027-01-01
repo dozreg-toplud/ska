@@ -16,8 +16,10 @@ This file proves the pieces under them.
 
 * `get_tap`: the table of a map reads as the map;
 * `tabOK_tabX0`, **`runAt_of`**: a run of the driver of the instance over a list of SCCs of bells with code, with
-  (L-ORDER) from the cache, is a `RunAt` (the statics: `Members` by `members_inl`, `SccCov` and `ListPart`
-  `sccCov_scan` and `listPart_of_cls`, `Whole` from the classes of the cache);
+  (L-ORDER) from the cache, at the cache with the table of shapes `retsX`, is a `RunAt` (the statics: `Members` by
+  `members_inl`, `SccCov` and `ListPart` `sccCov_scan` and `listPart_of_cls`, `Whole` from the classes of the cache,
+  the cover of `rets.cache` by `retsCoverAll_tabX` from (RETS-GOOD));
+* `drvRets_soundX`: P1 of the driver's table of shapes (the `rt` of `RunAt`) from P1 of the table it is made from;
 * `RunAt.facts`: `compileAll_facts` (`RunFacts.lean`) of a `RunAt`;
 * **`prune_glue`**: the cache that a compile arm writes back (`pruneC` of the cache of the full run, then
   `writeBack`) keeps every straight of the cache before with its sure need, and every straight of it is one of
@@ -57,27 +59,44 @@ theorem tabOK_tabX0 {lib : Lib} {L : LongB M} (hB : InvB lib L) {j : JX M Regs} 
 
 /-- **A run of the driver of the instance is a `RunAt`.**  The list holds SCCs (with their two orders) of bells
 with code, and has (L-ORDER) from the bells of the cache; the cache has strictly normal needs, holds whole
-classes, and no `%lax`. -/
+classes, and no `%lax`; its `rets` is `rets.cache` of a state with (RETS-GOOD), and the run is at the cache with the
+table `retsX` gives from it (the cache `cacheX` of the arms). -/
 theorem runAt_of {lib : Lib} {L : LongB M} {j : JX M Regs} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit}
     {func : Bell} {inl : M Bell Nomm} (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
     (hS : SccsOK L.code sccs) (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hinl : InlInv L j inl) {c0 : Drv.Cache} (hn : NaryOK c0.nary)
     (hw : ∀ a k, CReach L.code a k → CReach L.code k a → (Drv.get c0.nary a).isSome = true →
       (Drv.get c0.nary k).isSome = true)
-    (hc0 : Drv.CacheOK c0) {l : List (List Bell × List Bell)}
+    (hc0 : Drv.CacheOK c0) {rets : M Bell Rets} (hg : RetsGoodX L j rets) (er : c0.rets = Treap.tap rets)
+    {rt : RTbl} (hrt : retsX sccFuelX L j sccs scc inl rets = some rt)
+    {l : List (List Bell × List Bell)}
     (hl : ∀ so ∈ l, ∃ b, (Treap.get L.code b).isSome = true ∧ so = ordX sccFuelX L j sccs scc b)
     (ho : ListOrder (tabX sccFuelX L j sccs scc inl) l (fun k => (Drv.get c0.nary k).isSome = true))
     {n : Nat} {c : Drv.Cache} {log : List Drv.Ev}
-    (hrun : Drv.compileAll (tabX sccFuelX L j sccs scc inl) n l c0 [] = some (c, log)) :
+    (hrun : Drv.compileAll (tabX sccFuelX L j sccs scc inl) n l ⟨c0.nary, c0.sure, rt⟩ [] = some (c, log)) :
     RunAt L j c0 l c := by
   have hT := sccX_sccT sccFuelX_ok hS hin hscc
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hT
-  rw [tabX_eq (j := j) hinl hT] at ho hrun
+  have hRA : Drv.RetsCoverAll (tabX sccFuelX L j sccs scc inl) ⟨c0.nary, c0.sure, rt⟩ :=
+    retsCoverAll_tabX sccFuelX_ok hI hcov hin hS hscc hinl hg hrt rfl
+  have hrt' : drvRets (tabX0 sccFuelX L j sccs scc) (ordX sccFuelX L j sccs scc) ((Treap.tap L.code).length + 1)
+      (tapKeys L.code) c0.rets = some rt := by
+    unfold retsX at hrt
+    rw [tabX_eq (j := j) hinl hT] at hrt
+    rw [er]
+    exact hrt
+  rw [tabX_eq (j := j) hinl hT] at ho hrun hRA
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b) (fun b => Treap.gut j.held b (Cape.no, Cape.no)))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b) (fun b => Treap.gut j.held b (Cape.no, Cape.no))) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
-  refine ⟨sccs, scc, n, log, hT, hl, ⟨?_, ho, hn⟩, ?_, ?_, ?_, hc0, hrun⟩
+  have hcode : ∀ so ∈ l, ∀ x ∈ so.2, ∃ m, realOf L.code x = some m := by
+    intro so hso x hx
+    obtain ⟨b, hb, rfl⟩ := hl so hso
+    have hx' : x ∈ sccX sccFuelX L sccs scc b := (sccOrd_mem _ _ b x).mp hx
+    exact sccIs_code hs b (Option.isSome_iff_exists.mp (realOf_some_iff.mpr hb)) x hx'
+  refine ⟨sccs, scc, n, log, rt, hT, hl, hrt', ⟨?_, ho, hn, fun so hso => hRA so.2 (hcode so hso)⟩, ?_, ?_, ?_,
+    ⟨hc0.nary, hc0.sure⟩, hrun⟩
   · intro so hso
     obtain ⟨b, hb, rfl⟩ := hl so hso
     rw [e]
@@ -98,14 +117,42 @@ theorem runAt_of {lib : Lib} {L : LongB M} {j : JX M Regs} {sccs : M Bell (M Bel
     obtain ⟨k1, k2⟩ := (hs.1 b k).mp hk
     exact hw a k (a2.trans k1) (k2.trans a1) h
 
+/-- **P1 of the driver's table of shapes**: every entry of the table that `+rets-scc` at the SCCs of the bells `bs`
+gives, on the table read off a state with `InvK`, from a table whose entries are true, is true of the products of
+its function. -/
+theorem drvRets_soundX {L : LongB M} (hK : QRet.InvK libT L) {j : JX M Regs} {sccs : M Bell (M Bell Unit)}
+    {scc : M Bell Unit} {n : Nat} {bs : List Bell} {r rt : RTbl} (hs : RetsAllSound libT (Drv.get r))
+    (h : drvRets (tabX0 sccFuelX L j sccs scc) (ordX sccFuelX L j sccs scc) n bs r = some rt) :
+    RetsAllSound libT (Drv.get rt) :=
+  drvRets_sound (T := tabX0 sccFuelX L j sccs scc) hK.codeOKS.toCodeOK (QRet.inlAnnot_tabX0 hK sccFuelX j sccs scc)
+    (fun b v hv => hs b v (by rw [← rget_eq_get]; exact hv)) h
+
+/-- **The driver's table of shapes has an entry at every bell with code**, from a `rets.cache` with (RETS-GOOD). -/
+theorem drvRets_hasX {lib : Lib} {L : LongB M} {j : JX M Regs} (hI : InvB lib L) (hcov : CallsCover L.code)
+    {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} (hT : SccT L.code (sccX sccFuelX L sccs scc))
+    {rets : M Bell Rets} (hg : RetsGoodX L j rets) {rt : RTbl}
+    (h : drvRets (tabX0 sccFuelX L j sccs scc) (ordX sccFuelX L j sccs scc) ((Treap.tap L.code).length + 1)
+      (tapKeys L.code) (Treap.tap rets) = some rt) {b : Bell} {m : Nomm} (hb : realOf L.code b = some m) :
+    ∃ v, Drv.get rt b = some v := by
+  have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hT
+  have hg' := hg _ hT
+  have e : tabX0 sccFuelX L j sccs scc =
+      withInl (tab0X L j) (sccOrd (tab0X L j) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+    withInl_const hI hcov hs _ _ (Nat.le_refl _)
+  unfold ordX at h
+  rw [e] at h
+  unfold tab0X at h hg'
+  exact (drvRets_has (kidRank_scan hI hcov hs _ _) (fun b hb => tapKeys_code.mp hb) hg' h
+    (tapKeys_code.mpr ⟨m, hb⟩)).1
+
 /-- **What a `RunAt` keeps and where its new straights are**: `compileAll_facts` of the run. -/
 theorem RunAt.facts {lib : Lib} {L : LongB M} {j : JX M Regs} (hB : InvB lib L)
     {c0 c : Drv.Cache} {l : List (List Bell × List Bell)} (h : RunAt L j c0 l c) :
     (∀ a s, Drv.get c0.nary a = some s → Drv.get c.nary a = some s ∧ Drv.get c.sure a = Drv.get c0.sure a) ∧
     (SureDom c0 → SureDom c) ∧
     ∀ x, Drv.get c0.nary x = Option.none → (Drv.get c.nary x).isSome = true → ∃ so ∈ l, x ∈ so.1 := by
-  obtain ⟨sccs, scc, fuel, log, -, -, hls, hcv, hpart, hwh, -, hrun⟩ := h
-  obtain ⟨hK, hD, hM⟩ := compileAll_facts (tabOK_tabX0 hB sccs scc) l c0 [] c log
+  obtain ⟨sccs, scc, fuel, log, rt, -, -, -, hls, hcv, hpart, hwh, -, hrun⟩ := h
+  obtain ⟨hK, hD, hM⟩ := compileAll_facts (tabOK_tabX0 hB sccs scc) l ⟨c0.nary, c0.sure, rt⟩ [] c log
     (fun so hso => (hcv so hso).ord) hpart hwh hls hrun
   refine ⟨hK, hD, fun x hx hs => ?_⟩
   obtain ⟨so, hso, hxs, -⟩ := hM x hx hs
@@ -115,19 +162,24 @@ theorem RunAt.facts {lib : Lib} {L : LongB M} {j : JX M Regs} (hB : InvB lib L)
 (K), and has a new straight only at a bell of an SCC of the list (N); the cache before has (SURE-DOM).  Then the
 cut of `cf` (`pruneC`, any list kept) written back over the cache before keeps every straight with its sure need,
 and a straight of it is an old one or `cf`'s at a bell of an SCC of the list, with `cf`'s sure need. -/
-theorem prune_glue {c : PokeM.Cache M TM (CRX M)} {cf : Drv.Cache} {l : List (List Bell × List Bell)}
+theorem prune_glue {c : PokeM.Cache M TM (CRX M)} {cx cf : Drv.Cache} {l : List (List Bell × List Bell)}
+    (enx : cx.nary = (cacheOf c).nary) (esx : cx.sure = (cacheOf c).sure)
     (hK : ∀ a s, Drv.get (cacheOf c).nary a = some s →
       Drv.get cf.nary a = some s ∧ Drv.get cf.sure a = Drv.get (cacheOf c).sure a)
     (hN : ∀ x, Drv.get (cacheOf c).nary x = Option.none → (Drv.get cf.nary x).isSome = true → ∃ so ∈ l, x ∈ so.1)
     (hd : SureDom (cacheOf c)) (keep : List Bell) :
     (∀ x s, Drv.get (cacheOf c).nary x = some s →
-      Drv.get (Treap.tap (writeBack (pruneC (cacheOf c) cf keep).nary c.nary)) x = some s ∧
-      Drv.get (Treap.tap (writeBack (pruneC (cacheOf c) cf keep).sure c.rest.sure)) x =
+      Drv.get (Treap.tap (writeBack (pruneC cx cf keep).nary c.nary)) x = some s ∧
+      Drv.get (Treap.tap (writeBack (pruneC cx cf keep).sure c.rest.sure)) x =
         Drv.get (cacheOf c).sure x) ∧
-    ∀ x s, Drv.get (Treap.tap (writeBack (pruneC (cacheOf c) cf keep).nary c.nary)) x = some s →
+    ∀ x s, Drv.get (Treap.tap (writeBack (pruneC cx cf keep).nary c.nary)) x = some s →
       Drv.get (cacheOf c).nary x = some s ∨
       ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
-        Drv.get (Treap.tap (writeBack (pruneC (cacheOf c) cf keep).sure c.rest.sure)) x = Drv.get cf.sure x) := by
+        Drv.get (Treap.tap (writeBack (pruneC cx cf keep).sure c.rest.sure)) x = Drv.get cf.sure x) := by
+  have ecx : pruneC cx cf keep = pruneC (cacheOf c) cf keep := by
+    unfold pruneC
+    rw [enx, esx]
+  rw [ecx]
   have en : ∀ x, Drv.get (pruneC (cacheOf c) cf keep).nary x =
       if ((Drv.get (cacheOf c).nary x).isSome || decide (x ∈ keep)) = true then Drv.get cf.nary x else none :=
     fun x => by
@@ -186,8 +238,8 @@ theorem membersX {lib : Lib} {L : LongB M} {j : JX M Regs} {sccs : M Bell (M Bel
   have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccT_is hT
   rw [tabX_eq (j := j) hinl hT]
   have e : tabX0 sccFuelX L j sccs scc =
-      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b))
-        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+      withInl (scanTab L (flagX L) (fun b => Treap.get j.cole b) (fun b => Treap.gut j.held b (Cape.no, Cape.no)))
+        (sccOrd (scanTab L (flagX L) (fun b => Treap.get j.cole b) (fun b => Treap.gut j.held b (Cape.no, Cape.no))) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
     withInl_const hI hcov hs _ _ (Nat.le_refl _)
   rw [e]
   refine members_inl (scan_a10 hI) (fun b => sccIs_self hs b) (downU_scan hcov hs _ _)
@@ -230,6 +282,7 @@ theorem sccArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code b x ∧ CReach L.code x b)
     (hbc : (Treap.get L.code b).isSome = true) (hinl : InlInv L j c.rest.inl)
     (hn : NaryOK (Treap.tap c.nary)) (hw : WholeX L.code c.nary) (hc0 : Drv.CacheOK (cacheOf c))
+    (hg : RetsGoodX L j c.rest.rets)
     (hd : SureDom (cacheOf c)) {h : H} {u : M Bell (Straight TM) × PokeM.Cache M TM (CRX M)}
     (hu : sccArmX sccFuelX fC scc L j h c = some u) :
     ∃ l cf, RunAt L j (cacheOf c) l cf ∧ (∀ x ∈ tapKeys scc, ∃ so ∈ l, x ∈ so.1) ∧
@@ -241,7 +294,6 @@ theorem sccArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M
           Drv.get (cacheOf u.2).sure x = Drv.get cf.sure x) := by
   have hbm : b ∈ tapKeys scc :=
     (mem_tapKeys scc b).mpr ((has_iff scc b).mp ((hscc b).mpr ⟨CReach.refl _, CReach.refl _⟩))
-  unfold sccArmX at hu
   cases hh : (tapKeys scc).head? with
   | none =>
     rw [List.head?_eq_none_iff.mp hh] at hbm
@@ -258,21 +310,25 @@ theorem sccArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache M
       have hx : func ∈ sccX sccFuelX L c.sccs scc b := (hs.1 b func).mpr ⟨hf1, hf2⟩
       obtain ⟨m, hm⟩ := sccIs_code hs b (Option.isSome_iff_exists.mp (realOf_some_iff.mpr hbc)) func hx
       exact realOf_some_iff.mp (by rw [hm]; rfl)
-    simp only [hh] at hu
-    obtain ⟨w, hw', rfl⟩ := Option.map_eq_some_iff.mp hu
+    obtain ⟨rt, w, rs, hrt, hw', -, rfl⟩ := (sccArmX_some hh).mp hu
     unfold sccRunX at hw'
     unfold demandScc at hw'
     obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.mp hw'
     have e := congrArg (Option.map Prod.fst) hq
     rw [compileAllD_fst] at e
+    have ec : cacheX sccFuelX L j scc c = ⟨(cacheOf c).nary, (cacheOf c).sure, rt⟩ := by
+      unfold cacheX
+      rw [hrt]
+      rfl
+    rw [ec] at e
     have hR : RunAt L j (cacheOf c) (plan (tabX sccFuelX L j c.sccs scc c.rest.inl)
         (ordX sccFuelX L j c.sccs scc) (Treap.tap L.code).length func) q.1.1 :=
       runAt_of hI hcov hin hS hscc' hinl hn
-        (fun a k h1 h2 h3 => isSome_tap (hw a k h1 h2 (tap_isSome h3))) hc0
+        (fun a k h1 h2 h3 => isSome_tap (hw a k h1 h2 (tap_isSome h3))) hc0 hg rfl hrt
         (planX_code hI hcov hin hS hscc' hinl _ hfc)
         (planX_order hI hcov hin hS hscc' hinl func _) (log := q.1.2) e
     obtain ⟨hK, -, hN⟩ := hR.facts hI
-    obtain ⟨g1, g2⟩ := prune_glue hK hN hd (wanted q.2 (tapKeys scc))
+    obtain ⟨g1, g2⟩ := prune_glue (cx := cacheX sccFuelX L j scc c) rfl rfl hK hN hd (wanted q.2 (tapKeys scc))
     refine ⟨_, _, hR, fun x hx => ⟨ordX sccFuelX L j c.sccs scc func, plan_last _ _ _ func, ?_⟩,
       fun x s hx => pruneC_get (readMembers_get hx), g1, g2⟩
     show x ∈ sccX sccFuelX L c.sccs scc func
@@ -287,6 +343,7 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hfc : (Treap.get L.code func).isSome = true) (hinl : InlInv L j c.rest.inl)
     (hn : NaryOK (Treap.tap c.nary)) (hw : WholeX L.code c.nary) (hc0 : Drv.CacheOK (cacheOf c))
+    (hg : RetsGoodX L j c.rest.rets)
     (hd : SureDom (cacheOf c)) {h : H}
     {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
     (hu : unaryArmX sccFuelX fU func scc L j h c = some u) :
@@ -303,14 +360,18 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
   have eo : (tapKeys scc, (ordX sccFuelX L j c.sccs scc func).2) = ordX sccFuelX L j c.sccs scc func :=
     Prod.ext ef.symm rfl
   have hmf := membersX (j := j) hI hcov hin hS hscc hinl hfc
-  unfold unaryArmX at hu
-  obtain ⟨w, hw', rfl⟩ := Option.map_eq_some_iff.mp hu
+  obtain ⟨rt, w, rs, hrt, hw', -, rfl⟩ := unaryArmX_some.mp hu
   unfold unaryRunX at hw'
   unfold demandRun at hw'
   obtain ⟨q, hq, hw'⟩ := Option.bind_eq_some_iff.mp hw'
   obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp hw'
   have e := congrArg (Option.map Prod.fst) hq
   rw [compileAllD_fst] at e
+  have ec : cacheX sccFuelX L j scc c = ⟨(cacheOf c).nary, (cacheOf c).sure, rt⟩ := by
+    unfold cacheX
+    rw [hrt]
+    rfl
+  rw [ec] at e
   obtain ⟨log1, ev, hall, -, -⟩ := Drv.compileUnary_all (s := v.1) (c' := v.2.1) (log' := v.2.2) (c := q.1.1) (log := q.1.2) e hv
   rw [eo] at hall
   have hcands : ∀ x, x ∈ asksU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) func ++
@@ -327,7 +388,7 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
       (ordX sccFuelX L j c.sccs scc) (Treap.tap L.code).length func ++ [ordX sccFuelX L j c.sccs scc func])
       v.2.1 := by
     refine runAt_of hI hcov hin hS hscc hinl hn
-      (fun a k h1 h2 h3 => isSome_tap (hw a k h1 h2 (tap_isSome h3))) hc0 ?_ ?_ hall
+      (fun a k h1 h2 h3 => isSome_tap (hw a k h1 h2 (tap_isSome h3))) hc0 hg rfl hrt ?_ ?_ hall
     · intro so hso
       rcases List.mem_append.mp hso with hso | hso
       · unfold planU at hso
@@ -342,7 +403,7 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
         unfold planU
         exact List.mem_flatMap.mpr ⟨k, List.mem_append_right _ (mem_asksOf hm hi hk hh hsn), plan_last _ _ _ k⟩
   obtain ⟨hK, -, hN⟩ := hR.facts hI
-  obtain ⟨g1, g2⟩ := prune_glue hK hN hd (wanted q.2 (tapKeys scc ++
+  obtain ⟨g1, g2⟩ := prune_glue (cx := cacheX sccFuelX L j scc c) rfl rfl hK hN hd (wanted q.2 (tapKeys scc ++
     askedU (tabX sccFuelX L j c.sccs scc c.rest.inl) (fU func scc L j c) (tapKeys scc)
       (ordX sccFuelX L j c.sccs scc func).2 func
       (asksU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) func ++
@@ -401,7 +462,7 @@ theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.unary] at hu
       obtain ⟨l, cf, hR, g1, g2⟩ := unaryArmX_run
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
-        hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+        hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hJ.rets hI.dom hu
       exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
   | false =>
     simp only [Bool.false_eq_true, ite_false] at hp0
@@ -415,7 +476,7 @@ theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : L
       rw [hA.scc] at hu
       obtain ⟨l, cf, hR, -, -, g1, g2⟩ := sccArmX_run
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
-        hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+        hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hJ.rets hI.dom hu
       exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
 
 /-- **The straight of a compile step by arguments.**  It is `opt` of the cached straight, or (no straight cached)
@@ -460,7 +521,7 @@ theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : 
     rw [hA.scc] at hu
     obtain ⟨l, cf, hR, hroot, hhand, -, -⟩ := sccArmX_run
       (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
-      hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+      hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hJ.rets hI.dom hu
     have hbm : b ∈ tapKeys q.1 :=
       (mem_tapKeys q.1 b).mpr ((has_iff q.1 b).mp ((hcls b).mpr ⟨CReach.refl _, CReach.refl _⟩))
     exact Or.inr ⟨rfl, l, cf, s0, hR, hroot b hbm, hhand b s0 hs0, hs'⟩
@@ -489,7 +550,7 @@ theorem pokeRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold f
     cases hp2
     obtain ⟨e1, e2, g1, g2⟩ := stepRun (stepArms_I A0 env fold frozen) _ hI.w hp1
     rw [e1, e2]
-    exact ⟨⟨fun _ _ h => h, fun _ _ _ => rfl⟩, g1, g2⟩
+    exact ⟨⟨fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl⟩, g1, g2⟩
   · simp only [pokeSF] at hp
     obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
     have hk' : scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets st.hot

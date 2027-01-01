@@ -24,7 +24,7 @@ open Formalization.Compiler (TreapMap)
 
 /-- **The step with tries of a call or a tail call** (kinds 0 and 1). -/
 theorem softStepTries01 : SoftStepTries01 := by
-  intro need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
+  intro mine need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
   obtain ⟨axs, opsC, topsC, g1, hax, hc, hnt⟩ := ht
   have hent : ent ≠ o ∧ ent ≠ e.last := ⟨(hst o e he).bond, (hst o e he).last⟩
   have hk2 := (hA.call o e he).kin

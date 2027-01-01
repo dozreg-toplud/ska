@@ -152,13 +152,16 @@ theorem sureRead_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : C
 
 /-! ## 4. The assembly -/
 
-/-- **`EnvOK` of the driver's environment**, from what this run does not prove: (PURE), (SURE-READ), and the two
-decidable facts of the driver's state. -/
+/-- **`EnvOK` of the driver's environment**, from what this run does not prove: (PURE), (SURE-READ), the two
+decidable facts of the driver's state, and the truth of the entries of `rets.cache` (`hrt`; P1, by
+`envRets_of_sound` of `FinRetsAt.lean`). -/
 theorem envOK_envOf (T : Tab) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache)
     (hp : PureOK (gul := gul) (envOf T scc ml top c) T.code) (hsr : SureRead (gul := gul) (envOf T scc ml top c) T.code)
     (hnd : ∀ b ned, needOf T scc ml top c b = some ned → ordNoLax ned = true ∧ b.less ≠ Sock.void)
-    (hsl : ∀ b ned, needOf T scc ml top c b = some ned → sureNoLax (sureOf T c b) = true) :
+    (hsl : ∀ b ned, needOf T scc ml top c b = some ned → sureNoLax (sureOf T c b) = true)
+    (hrt : EnvRets (libS := libS) (get c.rets) T.code gul) :
     EnvOK (gul := gul) (envOf T scc ml top c) (sndOf T.code) T.code where
+  rets := hrt
   pure := hp
   sound := sndOf_sound (gul := gul) T.code
   sure := envOK_sure (gul := gul) hsr

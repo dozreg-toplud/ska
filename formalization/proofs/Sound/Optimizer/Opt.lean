@@ -221,6 +221,17 @@ theorem keeps_trans {c c' c'' : Straight Map} (h : Keeps c c') (h' : Keeps c' c'
 /-- A pass on the blocks keeps the need and the argument count. -/
 def withBlocks (c : Straight Map) (bl : Map Blob) : Straight Map := { c with blocks := bl }
 
+/-- The register of a `%cal` or `%caf`, which `+eval-blob` reads behind the call, is one of the op's registers. -/
+theorem partsOf_poleRegs {p : Pole} {x : Bell × Nat} (h : p.partsOf = some x) : x.2 ∈ poleRegs p := by
+  cases p <;> simp only [Pole.partsOf, Option.some.injEq, reduceCtorEq] at h
+  all_goals subst h; simp [poleRegs]
+
+/-- The registers of the ops of an end of a body are registers of the body. -/
+theorem suffix_poleRegs {l l' : List Pole} (h : l' <:+ l) {k : Nat} (hk : k ∈ l'.flatMap poleRegs) :
+    k ∈ l.flatMap poleRegs := by
+  obtain ⟨z, rfl⟩ := h
+  rw [List.flatMap_append, List.mem_append]; exact Or.inr hk
+
 end Opt
 end SkaModel
 end Formalization

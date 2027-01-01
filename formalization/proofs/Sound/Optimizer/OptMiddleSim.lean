@@ -97,19 +97,22 @@ theorem midI_pass {lab : Nat} {b0 : Blob} {f' : Termin} {params params' : List (
       · exact absurd (byp_owner hy hb0 h) hkp
       · exact Or.inl hy
 
-theorem midI_op {lab : Nat} {b b0 : Blob} {f' : Termin} {p : Pole} {rest : List Pole}
+theorem midI_op {lab : Nat} {b b0 : Blob} {f' : Termin} {p : Pole} {rest rest' : List Pole}
     {R2 R2' regs : Map (Option Noun)} {t t2 : Trace} {st st2 : σ}
     (hb0 : HoonMap.get c.blocks lab = some b0) (hf' : middleFin c.blocks (readersOf c.blocks) fuel b0.fin = some f')
     (hbb : b = b0 ∨ (b.par = [] ∧ b.fin = b0.fin)) (hq : b.par = []) (hbd : b.body = p :: rest)
+    (hsuf : rest' <:+ rest)
     (hag : Agr (Live c.blocks (⟨lab, b, [], regs, t, st⟩ : Cfg σ Map)) R2 R2') :
-    MidI fuel c.blocks (⟨lab, { b with body := rest }, [], R2, t2, st2⟩ : Cfg σ Map)
-      ⟨lab, { b with fin := f', body := rest }, [], R2', t2, st2⟩ := by
+    MidI fuel c.blocks (⟨lab, { b with body := rest' }, [], R2, t2, st2⟩ : Cfg σ Map)
+      ⟨lab, { b with fin := f', body := rest' }, [], R2', t2, st2⟩ := by
   refine ⟨rfl, rfl, rfl, rfl, by simp, by simp, ?_, b0, f', hb0, hf', Or.inr ⟨hq, ?_⟩, rfl⟩
   · intro k hk
     apply hag k
     rcases hk with h | ⟨-, -, h⟩
     · exact Or.inl h
-    · exact Or.inr ⟨rfl, hq, tail_blobRegs hbd h⟩
+    · refine Or.inr ⟨rfl, hq, tail_blobRegs hbd ?_⟩
+      simp only [blobRegs, List.mem_append] at h ⊢
+      exact h.imp id (suffix_poleRegs hsuf)
   · rcases hbb with h | ⟨-, h⟩
     · subst h; rfl
     · exact h
@@ -194,16 +197,19 @@ theorem mid_fwd_step (HB : MidBlocks fuel c.blocks c'.blocks) (hpc : PassOK c.bl
     exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, { b with fin := f' }, params', regs', t, st⟩) hne'
       (by rw [evalPass_ok hck']; exact hR1')) (Steps.refl _), [], _, Steps.refl _,
       midI_pass hb0 hf' hR hR1' hpar hag⟩
-  | @op p rest n R2 t2 st2 hp hq hbd hpole =>
-    simp only at hp hq hbd hpole
+  | @op p rest n R2 t2 st2 R3 rest3 hp hq hbd hpole htp =>
+    simp only at hp hq hbd hpole htp
     subst hp
     have hp' : params' = [] := (nil_of_map hm).mp rfl
     subst hp'
     have hS : ∀ k ∈ poleRegs p, Live c.blocks (⟨lab, b, [], regs, t, st⟩ : Cfg σ Map) k :=
       fun k hk => Or.inr ⟨rfl, hq, op_blobRegs hbd hk⟩
     obtain ⟨R2', hR2', hag2⟩ := PAg.fwd (execPole_agr lib O gul st p t hag hS) hpole
+    obtain ⟨R3', htp', hag3⟩ := takeParts_rel (Rel := Agr (Live c.blocks (⟨lab, b, [], regs, t, st⟩ : Cfg σ Map)))
+      (fun _ _ k v h => Agr.store h k v) (O.rets st2) hag2
+      (fun x hx => hag2.rd (hS x.2 (partsOf_poleRegs hx))) htp
     exact ⟨_, _, Steps.step (Step.op (x := ⟨lab, { b with fin := f' }, [], regs', t, st⟩) (rest := rest) rfl hq hbd
-      hR2') (Steps.refl _), [], _, Steps.refl _, midI_op hb0 hf' hbb hq hbd hag2⟩
+      hR2' htp') (Steps.refl _), [], _, Steps.refl _, midI_op hb0 hf' hbb hq hbd (takeParts_suffix htp) hag3⟩
   | @jump j b2 hp hq hbd htk hb2 =>
     simp only at hp hq hbd htk hb2
     subst hp
@@ -259,16 +265,19 @@ theorem mid_bwd_step (HB : MidBlocks fuel c.blocks c'.blocks) (hpc : PassOK c.bl
       · exact Or.inr h
     exact ⟨_, _, Steps.step (Step.pass (x := ⟨lab, b, params, regs, t, st⟩) hne0
       (by rw [evalPass_ok hck]; exact hR1)) (Steps.refl _), midI_pass hb0 hf' hR1 hR' hpar hag⟩
-  | @op p rest n R2' t2 st2 hp hq hbd hpole =>
-    simp only at hp hq hbd hpole
+  | @op p rest n R2' t2 st2 R3' rest3 hp hq hbd hpole htp =>
+    simp only at hp hq hbd hpole htp
     subst hp
     have hp0 : params = [] := (nil_of_map hm).mpr rfl
     subst hp0
     have hS : ∀ k ∈ poleRegs p, Live c.blocks (⟨lab, b, [], regs, t, st⟩ : Cfg σ Map) k :=
       fun k hk => Or.inr ⟨rfl, hq, op_blobRegs hbd hk⟩
     obtain ⟨R2, hR2, hag2⟩ := PAg.bwd (execPole_agr lib O gul st p t hag hS) hpole
-    exact ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq hbd hR2) (Steps.refl _),
-      midI_op hb0 hf' hbb hq hbd hag2⟩
+    obtain ⟨R3, htp0, hag3⟩ := takeParts_rel (Rel := fun m' m => Agr (Live c.blocks (⟨lab, b, [], regs, t, st⟩ : Cfg σ Map)) m m')
+      (fun _ _ k v h => Agr.store h k v) (O.rets st2) hag2
+      (fun x hx => (hag2.rd (hS x.2 (partsOf_poleRegs hx))).symm) htp
+    exact ⟨_, _, Steps.step (Step.op (x := ⟨lab, b, [], regs, t, st⟩) (rest := rest) rfl hq hbd hR2 htp0)
+      (Steps.refl _), midI_op hb0 hf' hbb hq hbd (takeParts_suffix htp) hag3⟩
   | @jump j' bb' hp hq hbd htk' hbb' =>
     simp only at hp hq hbd htk' hbb'
     subst hp
@@ -389,6 +398,9 @@ theorem mid_endOf {x x' : Cfg σ Map} (hr : MidI fuel c.blocks x x') : endOf lib
       | don s =>
         simp only [middleFin, Option.some.injEq] at hf'; subst hf'
         simp only [hag.rd (hL s (by simp [finRegs]))]
+      | dox v n =>
+        simp only [middleFin, Option.some.injEq] at hf'; subst hf'
+        simp only [hag.mapM v (fun k hk => hL k (by simpa [finRegs] using hk))]
       | bom o => simp only [middleFin, Option.some.injEq] at hf'; subst hf'; rfl
 
 /-- A real read after is a real read before, of the same value. -/

@@ -88,7 +88,7 @@ theorem step_same {N : Nat} (C : Nat → Prop) (O : Oracle σ) (scry : Noun) {X 
   rcases (evalPass_agree j.args b.par m m' hA hja hrb.par).cases with ⟨e1, e2⟩ | ⟨a, a', e1, e2, hA', _, _⟩
   · rw [e1, e2]; trivial
   · rw [e1, e2]
-    exact blockRestX_pre (Stable.true N) C O scry (fun _ => []) j.there hX b hrb.body hrb.fin rqs rqs st tr a a'
+    exact blockRestX_pre (Stable.true N) C O scry (fun _ => []) j.there rfl hX b hrb.body hrb.fin rqs rqs st tr a a'
       (entryRel_same O scry st tr rfl hA')
 
 /-- What ops `K` behind the body of a block that hops to `t` do to its outcome. -/
@@ -99,16 +99,17 @@ def tailK (O : Oracle σ) (scry : Noun) (K : List Pole) (t : Jmp) : BOut σ → 
       | Tone.zero _ => some (.inr (y.2.2.2, y.2.1, y.2.2.1, t))
       | _ => some (.inl (y.1, y.2.2.2))
 
-/-- A block that hops, with ops `K` behind its body: the block without them, then `K`. -/
-theorem blockRest_tail (O : Oracle σ) (scry : Noun) (par : List Nat) (A K : List Pole) (t : Jmp) (rqs : List Req)
-    (st : σ) (tr : Trace) (a : Regs) :
+/-- A block that hops, with ops `K` behind its body that do not begin with a `%rtl`: the block without them, then
+`K`. -/
+theorem blockRest_tail (O : Oracle σ) (scry : Noun) (par : List Nat) (A K : List Pole) (hKr : rtlHead K = false)
+    (t : Jmp) (rqs : List Req) (st : σ) (tr : Trace) (a : Regs) :
     blockRest O scry ⟨par, A ++ K, Termin.hop t⟩ rqs st tr a =
       (blockRest O scry ⟨par, A, Termin.hop t⟩ rqs st tr a).bind (tailK O scry K t) := by
   unfold blockRest
   cases List.foldlM fillReq a rqs with
   | none => rfl
   | some a2 =>
-    simp only [runOps_append]
+    simp only [runOps_append O scry A hKr]
     cases runOps O scry st a2 tr A with
     | none => rfl
     | some x =>
@@ -130,6 +131,108 @@ theorem stepX_nopar (O : Oracle σ) (scry : Noun) (X : Hook σ) (b : Blob) (hpar
   unfold stepX
   simp [hpar, evalPass, evalPassLoop]
 
+/-! ### The ops that `+soft-emit` puts behind the body of the head are plain -/
+
+/-- `+soft-cut` emits checks, heads, tails and moves. -/
+theorem softCutM_plain (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need) (src x node pre : Nat) (got : SoftGot)
+    (chk : SoftChk) (g g' : Gen TM) (ops : List Pole) (y : List (Nat × Nat × Need) × SoftGot × SoftChk),
+    softCutM (Map := TM) sur k org src ned x node pre got chk g = some ((ops, y), g') → PlainOps ops := by
+  have go : ∀ (h t : Need) (pfx : List Pole), PlainOps pfx →
+      (∀ (src x node pre : Nat) (got : SoftGot) (chk : SoftChk) (g g' : Gen TM) (ops : List Pole)
+        (y : List (Nat × Nat × Need) × SoftGot × SoftChk),
+        softCutM (Map := TM) sur k org src h x node pre got chk g = some ((ops, y), g') → PlainOps ops) →
+      (∀ (src x node pre : Nat) (got : SoftGot) (chk : SoftChk) (g g' : Gen TM) (ops : List Pole)
+        (y : List (Nat × Nat × Need) × SoftGot × SoftChk),
+        softCutM (Map := TM) sur k org src t x node pre got chk g = some ((ops, y), g') → PlainOps ops) →
+      ∀ (src x node pre : Nat) (got : SoftGot) (chk : SoftChk) (g g' : Gen TM) (ops : List Pole)
+        (y : List (Nat × Nat × Need) × SoftGot × SoftChk),
+        cutGoH sur k org pfx h t src x node pre got chk g = some ((ops, y), g') → PlainOps ops := by
+    intro h t pfx hpfx ihh iht src x node pre got chk g g' ops y e
+    unfold cutGoH at e
+    cases hs : softHalves node pre with
+    | none => rw [hs] at e; simp [crashM] at e
+    | some p =>
+      obtain ⟨ph, pt⟩ := p
+      rw [hs] at e
+      unfold cutGo at e
+      obtain ⟨rh, g1, _, e⟩ := bindC_some e
+      obtain ⟨rt, g2, _, e⟩ := bindC_some e
+      obtain ⟨⟨oa, ya⟩, g3, ha, e⟩ := bindC_some e
+      obtain ⟨⟨ob, yb⟩, g4, hb, e⟩ := bindC_some e
+      have pa := ihh _ _ _ _ _ _ _ _ _ _ ha
+      have pb := iht _ _ _ _ _ _ _ _ _ _ hb
+      cases e
+      refine (((((hpfx.append ?_).append ?_).append pa).append ?_).append pb)
+      · split
+        · exact PlainOps.nil
+        · exact PlainOps.cons rfl PlainOps.nil
+      · split
+        · exact PlainOps.nil
+        · exact PlainOps.cons rfl PlainOps.nil
+      · split
+        · exact PlainOps.nil
+        · exact PlainOps.cons rfl PlainOps.nil
+  intro ned
+  induction ned with
+  | none => intro src x node pre got chk g g' ops y e; rw [softCutM] at e; cases e; exact PlainOps.nil
+  | lax _ _ _ _ => intro src x node pre got chk g g' ops y e; rw [softCutM] at e; simp [crashM] at e
+  | this r =>
+    intro src x node pre got chk g g' ops y e
+    rw [softCutM] at e
+    split at e
+    · cases e; exact PlainOps.nil
+    · cases e
+      split
+      · exact PlainOps.nil
+      · exact PlainOps.cons rfl PlainOps.nil
+  | pair h t ihh iht =>
+    intro src x node pre got chk g g' ops y e
+    rw [softCutM_pair] at e
+    split at e
+    · split at e
+      · simp [crashM] at e
+      · cases e; exact PlainOps.nil
+      · exact go h t [] PlainOps.nil ihh iht _ _ _ _ _ _ _ _ _ _ e
+    · exact go h t [] PlainOps.nil ihh iht _ _ _ _ _ _ _ _ _ _ e
+  | both r h t ihh iht =>
+    intro src x node pre got chk g g' ops y e
+    have hp : PlainOps (if src = r then [] else [Pole.mov src r]) := by
+      split
+      · exact PlainOps.nil
+      · exact PlainOps.cons rfl PlainOps.nil
+    rw [softCutM_both] at e
+    split at e
+    · split at e
+      · simp [crashM] at e
+      · cases e; exact PlainOps.nil
+      · exact go h t _ hp ihh iht _ _ _ _ _ _ _ _ _ _ e
+    · exact go h t _ hp ihh iht _ _ _ _ _ _ _ _ _ _ e
+
+/-- The loop of `+soft-emit` over the requests emits plain ops. -/
+theorem softCutsM_plain {axs : List (Nat × Nat)} {sur : NeedOrd} {k : Sock} :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)) (got : SoftGot) (chk : SoftChk) (acc : List Pole × List (Nat × Nat × Need))
+      (g g' : Gen TM) (r : List Pole × List (Nat × Nat × Need)),
+      softCutsM axs sur k reqs got chk acc g = some (r, g') → PlainOps acc.1 → PlainOps r.1
+  | [], _, _, acc, g, g', r, h, ha => by rw [softCutsM] at h; cases h; exact ha
+  | (src, ned, node, pre) :: rest, got, chk, acc, g, g', r, h, ha => by
+    obtain ⟨o, t, got1, chk1, g1, h1, h2⟩ := softCutsM_cons h
+    exact softCutsM_plain rest got1 chk1 _ g1 g' r h2 (ha.append (softCutM_plain sur k _ ned _ _ _ _ _ _ _ _ _ _ h1))
+
+/-- The moves of the parts the callee takes whole are plain. -/
+theorem softMoves_plain (tops : List (Nat × Nat × Need)) : PlainOps (softMoves tops) := by
+  intro p hp
+  unfold softMoves at hp
+  obtain ⟨⟨q, r, ned⟩, -, hx⟩ := List.mem_filterMap.1 hp
+  cases ned <;> (try dsimp only at hx) <;>
+    first | (cases hx; done) | (split at hx <;> first | (cases hx; done) | (cases hx; rfl))
+
+/-- The ops of the cuts and of the moves, renamed, are plain. -/
+theorem softOps_plain {axs : List (Nat × Nat)} {sur : NeedOrd} {k : Sock} {reqs : List (Nat × Need × Nat × Nat)}
+    {g g' : Gen TM} {opsC : List Pole} {topsC : List (Nat × Nat × Need)}
+    (h : softCutsM axs sur k reqs [] [] ([], []) g = some ((opsC, topsC), g')) (u : Nat → Nat) :
+    PlainOps ((opsC ++ softMoves topsC).map (renPole u)) :=
+  PlainOps.ren ((softCutsM_plain reqs [] [] _ g g' _ h PlainOps.nil).append (softMoves_plain topsC)) u
+
 /-! ## 3. A call that is closed by ops behind the body of its head (no try)
 
 The frame of the law of `+soft-emit` for a call with no try: the closed code is the open code with ops `K` behind the body
@@ -144,7 +247,7 @@ do nothing at `o`; every other block is the same and has hooks that respect the 
 hook of `o` crashes, `K` crashes; where it gives a store, `K` gives one that agrees with it below `N`.  `hJ`: the
 jump hook of `o` is stuck or does nothing.  `hpred`: only the head jumps to `o`. -/
 theorem emit_head_le {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ} {rq : List Req}
-    (hd o last : Nat) (bodyH bodyO K : List Pole) (hho : hd ≠ o) (hlo : last ≠ o)
+    (hd o last : Nat) (bodyH bodyO K : List Pole) (hKr : rtlHead K = false) (hho : hd ≠ o) (hlo : last ≠ o)
     (hbH : HoonMap.get bl hd = some ⟨[], bodyH, Termin.hop (jmp0 o)⟩)
     (hbH' : HoonMap.get bl' hd = some ⟨[], bodyH ++ K, Termin.hop (jmp0 o)⟩)
     (hbO : HoonMap.get bl o = some ⟨[], bodyO, Termin.hop (jmp0 last)⟩)
@@ -188,7 +291,7 @@ theorem emit_head_le {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} 
           blockStep_rest]
         cases evalPass j.args [] m' with
         | none => rfl
-        | some a => exact blockRest_tail O scry [] bodyH K (jmp0 o) _ st tr a
+        | some a => exact blockRest_tail O scry [] bodyH K hKr (jmp0 o) _ st tr a
       cases hx : stepX O scry X ⟨[], bodyH, Termin.hop (jmp0 o)⟩ (rq.filter (·.o == j.there)) st m tr j with
       | none => rw [hx] at hrun'; cases hrun'
       | some x =>

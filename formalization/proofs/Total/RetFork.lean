@@ -6,7 +6,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 /-! # The case `%6` toward `%next`: `+fork-sure`, `+sect`, and the case where the need has no entry
 
 
-`sixNextSimpleCS` (Hoon 4295 to 4336): two labels, `+fork-sure` (two needs of the shape of the sure need at fresh
+`sixNextSimpleCS` (Hoon 4899 to 4940): two labels, `+fork-sure` (two needs of the shape of the sure need at fresh
 registers, a join block whose parameters are the registers of the sure need, and the two labels as blocks that hop
 to the join with the registers of their need), the two branches in a region of their own toward those needs,
 `+sect`, the test toward `%pick`, `+copy`.
@@ -30,6 +30,8 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+variable {mine : Rets} {lay : Nomm → Lay → Option Lay}
 
 /-! ## A block with no tag keeps the target of its hop -/
 
@@ -619,10 +621,10 @@ structure SimplePost (s : GenSf TM) (r : NextL LS) (s' : GenSf TM) : Prop where
   /-- (ENT): the block handed back is the one `+copy` has made. -/
   ent : EntN s r s'
 
-/-- **`sixNextSimpleCS` returns** (Hoon 4295 to 4336): from `Fresh`, with (LOOK-0) and the normal form of the
+/-- **`sixNextSimpleCS` returns** (Hoon 4899 to 4940): from `Fresh`, with (LOOK-0) and the normal form of the
 sure need of the goal.  Its entries are not read. -/
-theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
-    (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env mine R p)
+    (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (hhr : Hinted env.cod r) (region : List Nat) (laz : Lazy LS) (th : Jmp)
     {s : GenSf TM} (hf : Fresh s) (hl : Look0 laz.sure) (hn : NoPNN laz.sure.ned) (hth : Blk s.g th.there) :
     Ret (sixNextSimpleCS (R p) (R q) (R r) laz th region)
@@ -700,7 +702,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
       (by show s.g.bo < sc.g.bo; omega)⟩
   have g1ok : GoalOK ({ sc with g := { sc.g with id := sc.g.id + 1 } } : GenSf TM) (ofSure s1) :=
     GoalOK.of_sure (by unfold Look0; rw [l1]; exact hl) ⟨fk'.nd1, fun x hx => (fk'.rng1 x hx).2⟩ (fk'.norm hn).2
-  refine Ret.bind (hr hhr _ (rid :: region) _ hfD (GoalPre.next g1ok th1)) fun nex1 sA P1 => ?_
+  refine Ret.bind (hr hhr _ (rid :: region) _ hfD (GoalPre.next g1ok th1) (fun e => nomatch e)) fun nex1 sA P1 => ?_
   refine Ret.bind (P := fun _ s' => sA = s') ⟨_, _, rfl, rfl⟩ fun cbt sA' h => ?_
   subst h
   have rA : sc.g.re ≤ sA.g.re := P1.keeps.g.re
@@ -708,7 +710,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
   have g0ok : GoalOK sA (ofSure s0) :=
     GoalOK.of_sure (by unfold Look0; rw [l0]; exact hl)
       ⟨fk'.nd0, fun x hx => Nat.lt_of_lt_of_le (fk'.rng0 x hx).2 rA⟩ (fk'.norm hn).1
-  refine Ret.bind (hq hhq _ (rid :: region) sA P1.fresh (GoalPre.next g0ok (th0.keepF P1.keeps)))
+  refine Ret.bind (hq hhq _ (rid :: region) sA P1.fresh (GoalPre.next g0ok (th0.keepF P1.keeps)) (fun e => nomatch e))
     fun nex0 s2 P2 => ?_
   have hN1 : GoalOK s2 nex1.laz := P1.need.across P2.keeps P2.retire (fun e he g hg => by cases hg)
   have k12 : KeepsF ({ sc with g := { sc.g with id := sc.g.id + 1 } } : GenSf TM) s2 := P1.keeps.trans P2.keeps
@@ -792,7 +794,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
       · exact (fk'.rng1 x h').1
   refine Ret.bind (hp hhp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s3 hf3
     (GoalPre.pick ⟨rfl, blkY, npY, by show s2.g.bo < s3.g.bo; omega⟩
-      ⟨rfl, blkN, npN, by show s2.g.bo + 1 < s3.g.bo; omega⟩)) fun nexCond s7 P7 => ?_
+      ⟨rfl, blkN, npN, by show s2.g.bo + 1 < s3.g.bo; omega⟩) (fun e => nomatch e)) fun nexCond s7 P7 => ?_
   have hW7 := hW.across P7.keeps P7.retire (fun e he g hg => by cases hg)
   have hs7 := SoftApart.post (es := (⟨Sure.bunt, Lazy.side s2.g.bo true s2.g.bo nex0.laz ++
       Lazy.side s2.g.bo false (s2.g.bo + 1) nex1.laz⟩ : Lazy LS).ents) (fun e he g hg => by cases hg) hW.old
@@ -842,18 +844,18 @@ form, the state has `Fresh`, and a soft label that is gone was the label of an e
 `+lazy-want`, `+lax-ord`, `+lay-of` of the two branches, `+lazy-soft-ok`, `+need-ord-alloc-regs` on a shape with
 `%lax`, `+meet` with `+meet-lax` and `+insert-hop` at the block of each entry, `+copy-need`.  A theorem:
 `lerfOK` (`RetLerf.lean`). -/
-def LerfOK (q r : Nomm) : Prop :=
+def LerfOK (lay : Nomm → Lay → Option Lay) (q r : Nomm) : Prop :=
   ∀ (laz : Lazy LS) (th : Jmp) (s : GenSf TM), Fresh s → GoalOK s laz → ThOK s th →
     noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = false →
-    Ret (lerfS ⟨laz, th⟩ q r : CMS TM (Option (NextL LS))) s (fun res s' =>
+    Ret (lerfS ⟨laz, th⟩ q r lay : CMS TM (Option (NextL LS))) s (fun res s' =>
       match res with
       | Option.none => KeepsL s s'
       | some n => KeepsF s s' ∧ Fresh s' ∧ Look0 n.laz.sure ∧ NoPNN n.laz.sure.ned ∧ Retire s s' laz.ents ∧
         Blk s'.g n.th.there)
 
 /-- **The goal `%next` of `[%6 p q r]`**, from `LerfOK`, the statement on `+lerf` (the theorem `lerfOK`). -/
-theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) : SixNext env R p q r := by
+theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK lay q r)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) : SixNext env lay R p q r := by
   intro hhp hhq hhr laz th region s hf h0
   obtain ⟨hg, ht⟩ := h0
   unfold sixNextLCS
@@ -902,15 +904,15 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       · have := P.regs x hx; omega
 
 /-- **`[%6 p q r]`**, from `LerfOK`, the statement on `+lerf` (the theorem `lerfOK`). -/
-theorem runKeeps_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
-    StepKeeps env snd R (Nomm.n6 p q r) :=
+theorem runKeeps_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK lay q r)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) :
+    StepKeeps env snd mine lay R (Nomm.n6 p q r) :=
   runKeeps_n6_of (fun hp hq hr => sixNext_of hlerf hp hq hr) hp hq hr
 
 /-- **`[%6 p q r]`** with (ENT): the block handed back is the one the last `+copy` has made. -/
-theorem runKeepsE_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
-    StepKeepsE env snd R (Nomm.n6 p q r) :=
+theorem runKeepsE_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK lay q r)
+    (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) (hr : RunKeepsR env mine R r) :
+    StepKeepsE env snd mine lay R (Nomm.n6 p q r) :=
   runKeepsE_n6_of (fun hp hq hr => sixNext_of hlerf hp hq hr) hp hq hr
 
 end Formalization.SkaModel.Total

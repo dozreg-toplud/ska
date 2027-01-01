@@ -27,6 +27,8 @@ open Lazy
 
 variable {σ : Type}
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-! ## 1. Lists, tops, moves -/
 
 /-- Every input of a `mapM` that answers has an answer. -/
@@ -194,7 +196,7 @@ theorem soft_moves_this (u : Nat → Nat) (N : Nat) (O : Oracle σ) (scry : Noun
   | nil =>
     intro ctops m mm h _ _
     cases h
-    exact ⟨m, rfl, fun h => h⟩
+    exact ⟨m, runOps_nil O scry st m tr, fun h => h⟩
   | cons a l ih =>
     intro ctops m mm h hD hS
     cases h with
@@ -488,7 +490,7 @@ call with no recorded request): the closed code gives the result of the open cod
 open code gives one.  `X` has the hooks of the state at the block of the bond; `X'` has none there; at every
 other block the two respect the stores. -/
 theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g'))
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit mine o e s.g = some ((), g'))
     (hnt : ∀ axs opsC topsC g1, softAxes e.ned 1 [] = some axs →
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = [])
@@ -521,7 +523,7 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     show some (renBlob _ bO) = _
     unfold renBlob; rw [hpO, hfO]; rfl
   -- the closed code: ops behind the body of the head
-  have key : ∃ K : List Pole,
+  have key : ∃ K : List Pole, rtlHead K = false ∧
       HoonMap.get (unpM g') e.head =
         some ⟨[], bH.body.map (renPole (unproxy s.g.cond)) ++ K, Termin.hop (jmp0 o)⟩ ∧
       (∀ x, x ≠ e.head → HoonMap.get (unpM g') x = HoonMap.get (unpM s.g) x) ∧
@@ -539,12 +541,12 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
         rw [ite_eq_left hreq] at hE
         cases hE; rfl
       have hin := softX_noreq (O := O) (scry := scry) he hreq hp
-      refine ⟨[], ?_, fun _ _ => by rw [hg], fun st tr m3 m3' hA => ?_, fun st m tr => ?_⟩
+      refine ⟨[], rfl, ?_, fun _ _ => by rw [hg], fun st tr m3 m3' hA => ?_, fun st m tr => ?_⟩
       · rw [hg, List.append_nil]; exact uH
       · have := hin.1 m3
         simp only [softX, he] at this
         rw [this]
-        exact ⟨m3', rfl, hA⟩
+        exact ⟨m3', runOps_nil O scry st m3' tr, hA⟩
       · have := hin.2 st m tr
         simp only [softX, he] at this
         exact Or.inr this
@@ -573,7 +575,7 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
           cases hE'
           rw [hbl, hbH] at hb1
           cases hb1
-          refine ⟨(opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond)), ?_, ?_,
+          refine ⟨(opsC ++ softMoves topsC).map (renPole (unproxy s.g.cond)), (softOps_plain hc _).head, ?_, ?_,
             fun st tr m3 m3' hA => notry_fill hok he hR hc hnt' hp O scry st tr m3 m3' hA,
             fun st m tr => notry_jump hok he hR hc hnt' hp O scry st m tr⟩
           · rw [get_unpM]
@@ -584,8 +586,8 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
           · intro x hx
             rw [get_unpM, get_unpM]
             simp only [HoonMap.get_put, ite_eq_right hx, hbl, hcd, Bool.false_eq_true, ite_false]
-  obtain ⟨K, kH, kS, kK, kJ⟩ := key
-  exact emit_head_le e.head o e.last _ _ K hho hlo uH kH uO kS
+  obtain ⟨K, hKr, kH, kS, kK, kJ⟩ := key
+  exact emit_head_le e.head o e.last _ _ K hKr hho hlo uH kH uO kS
     (fun x b hb => unpM_regs hok hb)
     (fun x b hb hx j hj eq => hx ((hok.dom.predU x b hb j hj e (by rw [eq]; exact he)).1).symm)
     hX hXh hXh' hXo' hrqo

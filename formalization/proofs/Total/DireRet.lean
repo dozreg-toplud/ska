@@ -45,8 +45,9 @@ structure InvXN (lib : Lib) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
 
 /-- **`InvXN` holds of the empty state**. -/
 theorem invXN_empty (lib : Lib) {reg : R} (hot : H) :
-    InvXN lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty⟩, hot,
-      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+    InvXN lib (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty, Treap.empty⟩⟩⟩ :
+        CSt M TM (JX M R) H (CRX M)) where
   inv := invXD_empty lib hot
   nary := fun b s h => by simp [Treap.get_empty] at h
 
@@ -103,7 +104,7 @@ theorem stepKeepsN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
         rfl
       exact naryQ_unaryArm (memberQ_opt hN) hsoft
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
-        hcls hJ.inl hJ.nary hJ.cok hI.nary hu
+        hcls hJ.inl hJ.nary hJ.cok hJ.rets hI.nary hu
   | false =>
     simp only [Bool.false_eq_true, ite_false] at hp0
     unfold compiledNary at hp0
@@ -129,7 +130,7 @@ theorem stepKeepsN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : L
         rfl
       exact naryQ_sccArm (memberQ_opt hN) hsoft
         (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
-        hcls hJ.inl hJ.nary hJ.cok hI.nary hu
+        hcls hJ.inl hJ.nary hJ.cok hJ.rets hI.nary hu
 
 /-- **The compile step with the Hoon's `+optimize` returns at a bell with code**, by subject and by arguments,
 from a state with `InvXN`. -/
@@ -168,16 +169,14 @@ theorem stepAnswersN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
       | none =>
         obtain ⟨u, hu, -⟩ := unaryArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
           ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-          (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
-        have hu0 := hu
-        unfold unaryArmX at hu
-        obtain ⟨w, hw, e⟩ := Option.map_eq_some_iff.mp hu
+          (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok hJ.rets st.hot
+        obtain ⟨rt, w, rs, -, hw, -, e⟩ := unaryArmX_some.mp hu
         have hok : OptOK w.1 :=
           ho st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) q.1 b e0.nomm hB hJ.cover
-            hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok w hw
+            hJ.callsIn hnb hS' hcls hJ.inl hJ.nary hJ.cok hJ.rets w hw
         refine ⟨(u.1.1, { u.2 with mono := Treap.put u.2.mono b u.1.1 }), ?_, ?_⟩
-        · simp [compiledMono, hm, hA.unary, hu0]
-        · rw [← e]
+        · simp [compiledMono, hm, hA.unary, hu]
+        · rw [e]
           exact hok
     | false =>
       simp only [Bool.false_eq_true, ite_false]
@@ -186,14 +185,14 @@ theorem stepAnswersN {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib :
         exact ⟨(s0, ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))), by simp [compiledNary, hm],
           hI.nary b s0 hm⟩
       | none =>
-        obtain ⟨u, hu, -, -, -, -, s, hs⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
+        obtain ⟨u, hu, -, -, -, -, ⟨s, hs⟩, -⟩ := sccArmX_spec sccFuelX_ok hB hJ.cover hJ.callsIn hnb
           ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
-          (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok st.hot
+          (fun b hb => hsoft _ _ _ _ hB hJ.cover hJ.callsIn hS' b hb) hJ.inl hJ.nary hJ.cok hJ.rets st.hot
         have hk := (sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0
           hu).2 b s hs
         have hok : OptOK s := naryQ_sccArm (memberQ_opt hN) hsoft
           (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hnb hS'
-          hcls hJ.inl hJ.nary hJ.cok hI.nary hu b s hk
+          hcls hJ.inl hJ.nary hJ.cok hJ.rets hI.nary hu b s hk
         refine ⟨(s, u.2), ?_, hok⟩
         simp [compiledNary, hm, hA.scc, hu, hs]
   obtain ⟨p0, hp0, hok⟩ := h1

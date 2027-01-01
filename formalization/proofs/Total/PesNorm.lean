@@ -7,7 +7,7 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `memberDone_snorm`: the need of the straight that `member` at `%done` returns is strictly normal (`SNormO`: no
 `%lax`, no cell and no `%both` of two `%none`) when the previous shape is.  This is the hypothesis `hp` of
 `memberDone_pes_ret` on the next round: the previous shape there is `need.u.s-previous`, the need of a straight
-that an earlier round put into `map-local` (Hoon 3700 to 3707).
+that an earlier round put into `map-local` (Hoon 4266 to 4273).
 
 * `toStraightF_need`: `+to-straight` keeps the shape of the need it is given (`+rewrite-input` renames the
   registers only);
@@ -24,6 +24,8 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
+
+variable {mine : Formalization.SkaModel.Rets}
 
 theorem st_bind_inv {σ α β : Type} {m : StateT σ Option α} {f : α → StateT σ Option β} {s : σ} {b : β} {s'' : σ}
     (h : (m >>= f) s = some (b, s'')) : ∃ a s', m s = some (a, s') ∧ f a s' = some (b, s'') := by
@@ -92,43 +94,40 @@ theorem toStraightF_need {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned :
 
 /-! ## The entry need of `+coerce-soft` has the pessimized shape -/
 
-theorem go_shape {p q : NeedOrd} (mk : Need → Need → Need) (co : NeedOrd → NeedOrd → NeedOrd)
-    (hmk : ∀ a b, needToOrd (mk a b) = co (needToOrd a) (needToOrd b))
-    {m1 : CM TM (Need × List (Nat × Need))} {m2 : List (Nat × Need) → CM TM (Need × List (Nat × Need))}
+theorem go_shape {p q s : NeedOrd}
+    {m1 : CM TM (Need × List (Nat × Need) × List Pole)}
+    {m2 : List (Nat × Need) → List Pole → CM TM (Need × List (Nat × Need) × List Pole)}
+    {F : Need → Need → List (Nat × Need) → List Pole → CM TM (Need × List (Nat × Need) × List Pole)}
     (h1 : ∀ g out g', m1 g = some (out, g') → needToOrd out.1 = p)
-    (h2 : ∀ r1 g out g', m2 r1 g = some (out, g') → needToOrd out.1 = q) :
+    (h2 : ∀ r1 k1 g out g', m2 r1 k1 g = some (out, g') → needToOrd out.1 = q)
+    (hF : ∀ hed tel r2 k2 g out g', needToOrd hed = p → needToOrd tel = q →
+      F hed tel r2 k2 g = some (out, g') → needToOrd out.1 = s) :
     ∀ g out g', (do
-      let (hed, req1) ← m1
-      let (tel, req2) ← m2 req1
-      if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, req2) :
-        CM TM (Need × List (Nat × Need))) g = some (out, g') → needToOrd out.1 = co p q := by
+      let (hed, req1, kon1) ← m1
+      let (tel, req2, kon2) ← m2 req1 kon1
+      F hed tel req2 kon2 : CM TM (Need × List (Nat × Need) × List Pole)) g = some (out, g') →
+      needToOrd out.1 = s := by
   intro g out g' h
   obtain ⟨o1, g1, e1, h⟩ := st_bind_inv h
-  obtain ⟨hed, r1⟩ := o1
+  obtain ⟨hed, r1, k1⟩ := o1
   obtain ⟨o2, g2, e2, h⟩ := st_bind_inv h
-  obtain ⟨tel, r2⟩ := o2
-  have h' : (if hed = Need.none ∧ tel = Need.none then crashM else pure (mk hed tel, r2) :
-      CM TM (Need × List (Nat × Need))) g2 = some (out, g') := h
-  split at h'
-  · cases h'
-  · rw [st_pure_inv h']
-    show needToOrd (mk hed tel) = co p q
-    rw [hmk, h1 g _ g1 e1, h2 r1 g1 _ g2 e2]
+  obtain ⟨tel, r2, k2⟩ := o2
+  exact hF hed tel r2 k2 g2 out g' (h1 g _ g1 e1) (h2 r1 k1 g1 _ g2 e2) h
 
-theorem coerceSoftW_shape : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (g : Gen TM)
-    (out : Need × List (Nat × Need)) (g' : Gen TM), coerceSoftW np ned req g = some (out, g') →
+theorem coerceSoftW_shape : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (kon : List Pole) (g : Gen TM)
+    (out : Need × List (Nat × Need) × List Pole) (g' : Gen TM), coerceSoftW np ned req kon g = some (out, g') →
     needToOrd out.1 = np := by
   intro np
   induction np with
   | none =>
-    intro ned req g out g' h
+    intro ned req kon g out g' h
     simp only [coerceSoftW] at h
     split at h
     · rw [st_pure_inv h]; rfl
     · cases h
-  | lax a b _ _ => intro ned req g out g' h; simp only [coerceSoftW] at h; cases h
+  | lax a b _ _ => intro ned req kon g out g' h; simp only [coerceSoftW] at h; cases h
   | this =>
-    intro ned req g out g' h
+    intro ned req kon g out g' h
     cases ned with
     | this r => simp only [coerceSoftW] at h; rw [st_pure_inv h]; rfl
     | none =>
@@ -148,56 +147,107 @@ theorem coerceSoftW_shape : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × 
       obtain ⟨r, g1, -, h1⟩ := st_bind_inv h
       rw [st_pure_inv h1]; rfl
   | pair p q ihp ihq =>
-    intro ned req g out g' h
+    intro ned req kon g out g' h
+    -- the end of the walk at a cell: with a register of the code the cell is consed, the entry need is the cell
+    have fin : ∀ (w : Option Nat) (hed tel : Need) (r2 : List (Nat × Need)) (k2 : List Pole) (g : Gen TM)
+        (out : Need × List (Nat × Need) × List Pole) (g' : Gen TM), needToOrd hed = p → needToOrd tel = q →
+        (if hed = Need.none ∧ tel = Need.none then crashM else
+          match w with
+          | Option.none => pure (Need.pair hed tel, r2, k2)
+          | some w => do
+            let (bot, ops) ← wholeNeed (Need.pair hed tel)
+            match bot with
+            | Need.both r _ _ => pure (Need.pair hed tel, r2, k2 ++ ops ++ [Pole.mov r w])
+            | _ => crashM : CM TM (Need × List (Nat × Need) × List Pole)) g = some (out, g') →
+        needToOrd out.1 = NeedOrd.pair p q := by
+      intro w hed tel r2 k2 g out g' e1 e2 h
+      have hord : needToOrd (Need.pair hed tel) = NeedOrd.pair p q := by simp only [needToOrd, e1, e2]
+      split at h
+      · cases h
+      · cases w with
+        | none =>
+          have h' : (pure (Need.pair hed tel, r2, k2) : CM TM (Need × List (Nat × Need) × List Pole)) g =
+            some (out, g') := h
+          rw [st_pure_inv h']; exact hord
+        | some w =>
+          obtain ⟨x, g3, -, h⟩ := st_bind_inv h
+          obtain ⟨bot, ops⟩ := x
+          cases bot with
+          | both r a b =>
+            have h' : (pure (Need.pair hed tel, r2, k2 ++ ops ++ [Pole.mov r w]) :
+              CM TM (Need × List (Nat × Need) × List Pole)) g3 = some (out, g') := h
+            rw [st_pure_inv h']; exact hord
+          | none => cases h
+          | this _ => cases h
+          | pair _ _ => cases h
+          | lax _ _ _ _ => cases h
     cases ned with
     | none =>
       simp only [coerceSoftW] at h
-      exact go_shape Need.pair NeedOrd.pair (fun _ _ => rfl) (fun g o g' e => ihp _ _ g o g' e)
-        (fun r1 g o g' e => ihq _ r1 g o g' e) g out g' h
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin Option.none) g out g' h
     | pair a b =>
       simp only [coerceSoftW] at h
-      exact go_shape Need.pair NeedOrd.pair (fun _ _ => rfl) (fun g o g' e => ihp _ _ g o g' e)
-        (fun r1 g o g' e => ihq _ r1 g o g' e) g out g' h
-    | this r => simp only [coerceSoftW] at h; cases h
-    | both r a b => simp only [coerceSoftW] at h; cases h
-    | lax gg r a b => simp only [coerceSoftW] at h; cases h
-  | both p q ihp ihq =>
-    intro ned req g out g' h
-    cases ned with
-    | none =>
-      simp only [coerceSoftW] at h
-      obtain ⟨r, g1, -, h1⟩ := st_bind_inv h
-      exact go_shape (Need.both r) NeedOrd.both (fun _ _ => rfl) (fun g o g' e => ihp _ _ g o g' e)
-        (fun r1 g o g' e => ihq _ r1 g o g' e) g1 out g' h1
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin Option.none) g out g' h
     | this r =>
       simp only [coerceSoftW] at h
-      exact go_shape (Need.both r) NeedOrd.both (fun _ _ => rfl) (fun g o g' e => ihp _ _ g o g' e)
-        (fun r1 g o g' e => ihq _ r1 g o g' e) g out g' h
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin (some r)) g out g' h
+    | both r a b =>
+      simp only [coerceSoftW] at h
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin (some r)) g out g' h
+    | lax gg r a b => simp only [coerceSoftW] at h; cases h
+  | both p q ihp ihq =>
+    intro ned req kon g out g' h
+    have fin : ∀ (r : Nat) (hed tel : Need) (r2 : List (Nat × Need)) (k2 : List Pole) (g : Gen TM)
+        (out : Need × List (Nat × Need) × List Pole) (g' : Gen TM), needToOrd hed = p → needToOrd tel = q →
+        (if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.both r hed tel, r2, k2) :
+          CM TM (Need × List (Nat × Need) × List Pole)) g = some (out, g') →
+        needToOrd out.1 = NeedOrd.both p q := by
+      intro r hed tel r2 k2 g out g' e1 e2 h
+      split at h
+      · cases h
+      · rw [st_pure_inv h]
+        show needToOrd (Need.both r hed tel) = NeedOrd.both p q
+        simp only [needToOrd, e1, e2]
+    cases ned with
+    | none =>
+      simp only [coerceSoftW] at h
+      obtain ⟨r, g1, -, h1⟩ := st_bind_inv h
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin r) g1 out g' h1
+    | this r =>
+      simp only [coerceSoftW] at h
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin r) g out g' h
     | pair a b =>
       simp only [coerceSoftW] at h
       obtain ⟨r, g1, -, h1⟩ := st_bind_inv h
-      exact go_shape (Need.both r) NeedOrd.both (fun _ _ => rfl) (fun g o g' e => ihp _ _ g o g' e)
-        (fun r1 g o g' e => ihq _ r1 g o g' e) g1 out g' h1
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin r) g1 out g' h1
     | both r a b =>
       simp only [coerceSoftW] at h
-      exact go_shape (Need.both r) NeedOrd.both (fun _ _ => rfl) (fun g o g' e => ihp _ _ g o g' e)
-        (fun r1 g o g' e => ihq _ r1 g o g' e) g out g' h
+      exact go_shape (fun g o g' e => ihp _ _ _ g o g' e) (fun r1 k1 g o g' e => ihq _ r1 k1 g o g' e)
+        (fin r) g out g' h
     | lax gg r a b => simp only [coerceSoftW] at h; cases h
 
 /-- **The entry need of `+coerce-soft` has the pessimized shape.** -/
 theorem coerceSoftM_shape {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : Need} {o : Nat} {g : Gen TM}
-    {out : Need × Nat} {g' : Gen TM} (h : coerceSoftM b rin np ned o g = some (out, g')) :
+    {out : Need × Nat} {g' : Gen TM} (h : coerceSoftM mine b rin np ned o g = some (out, g')) :
     needToOrd out.1 = np := by
   unfold coerceSoftM at h
   obtain ⟨w, g1, e1, h⟩ := st_bind_inv h
-  obtain ⟨nd, req⟩ := w
-  have hs := coerceSoftW_shape np ned [] g _ g1 e1
+  obtain ⟨nd, req, kon⟩ := w
+  have hs := coerceSoftW_shape np ned [] [] g _ g1 e1
   obtain ⟨a, g2, -, h⟩ := st_bind_inv h
-  have h' : (if req = [] ∨ a.drop = true then pure (nd, o) else do
-      let (_, kon, rub) ← softConsM [] nd 1 b.less
-      let fail ← emit ⟨[], kon, jumpOpR b rin (some rub) []⟩
-      let first ← req.foldlM (fun nxt (x : Nat × Need) => match x with | (r, n) => monoTryCall n nxt r fail) o
-      pure (nd, first) : CM TM (Need × Nat)) g2 = some (out, g') := h
+  obtain ⟨body, g2', -, h⟩ := st_bind_inv h
+  have h' : (if req = [] ∨ a.drop = true then pure (nd, body) else do
+      let (_, kon', rub) ← softConsM [] nd 1 b.less
+      let fail ← softBack mine kon' b rin rub
+      let first ← req.foldlM (fun nxt (x : Nat × Need) => match x with | (r, n) => monoTryCall n nxt r fail) body
+      pure (nd, first) : CM TM (Need × Nat)) g2' = some (out, g') := h
   split at h'
   · rw [st_pure_inv h']; exact hs
   · obtain ⟨kr, g3, -, h'⟩ := st_bind_inv h'
@@ -210,7 +260,7 @@ theorem coerceSoftM_shape {b : Bell} {rin : Option Ring} {np : NeedOrd} {ned : N
 
 /-- The record of `member` holds what `+bake-need` returned of its need, and the new shape is its shape. -/
 theorem memberRes_bak {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {less : Sock} {r : MemRes LS}
-    {st : GenSf TM} (h : memberRes env snd nm less = some (r, st)) :
+    {st : GenSf TM} (h : memberRes env snd nm less hel fre = some (r, st)) :
     bakeNeed r.nedFinal less = some r.bak ∧ r.needNew = needToOrd r.bak.1 := by
   unfold memberRes at h
   split at h
@@ -221,7 +271,7 @@ theorem memberRes_bak {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
       rw [h1] at h
       simp only [Option.bind_some] at h
       rename_i cape dat
-      cases h2 : collapseShapeS x1.1 cape x1.2.g with
+      cases h2 : collapseShapeS x1.1 ⟨cape, hel⟩ fre x1.2.g with
       | none => rw [h2] at h; cases h
       | some x2 =>
         rw [h2] at h
@@ -238,10 +288,10 @@ theorem memberRes_bak {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : No
 /-- **The shape that `member` at `%done` hands back is strictly normal** when the previous shape is. -/
 theorem memberDone_snorm {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
     {was prev : Option NeedOrd} {topB : NeedOrd} {out : MemOut TM}
-    (h : memberDone env snd b nm keep was prev topB = some out) (hp : ∀ p, prev = some p → SNormO p) :
+    (h : memberDone env snd b nm hel fre keep was prev topB = some out) (hp : ∀ p, prev = some p → SNormO p) :
     SNormO out.str.need := by
   have key : ∀ (cape : Cape) (r : MemRes LS) (pes : Option NeedOrd) (st : GenSf TM) (str : Straight TM),
-      finishS env.ring TreapMap.tap b cape r pes st = some str → SNormN r.bak.1 →
+      finishS env.ring env.mine TreapMap.tap b cape r pes st = some str → SNormN r.bak.1 →
       (∀ np, pes = some np → SNormO np) → SNormO str.need := by
     intro cape r pes st str hf hbn hpn
     unfold finishS at hf
@@ -250,7 +300,7 @@ theorem memberDone_snorm {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
     | some x1 =>
       rw [h1] at hf
       simp only [Option.bind_some] at hf
-      cases h2 : softDone softEmit TreapMap.tap x1.2 with
+      cases h2 : softDone (softEmit env.mine) TreapMap.tap x1.2 with
       | none => rw [h2] at hf; cases hf
       | some g3 =>
         rw [h2] at hf
@@ -265,7 +315,7 @@ theorem memberDone_snorm {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
           | none => rw [toStraightF_need hf]; exact snormO_of _ hbn
           | some np =>
             simp only [Option.map_some] at hf
-            cases h4 : coerceSoftM b (env.ring b) np r.bak.1 r.o x3.2 with
+            cases h4 : coerceSoftM env.mine b (env.ring b) np r.bak.1 r.o x3.2 with
             | none => rw [h4] at hf; cases hf
             | some x4 =>
               rw [h4] at hf
@@ -276,7 +326,7 @@ theorem memberDone_snorm {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
   split at h
   · cases h
   · rename_i cape dat hless
-    cases hm : memberRes env snd nm b.less with
+    cases hm : memberRes env snd nm b.less hel fre with
     | none => rw [hm] at h; cases h
     | some x =>
       rw [hm] at h
@@ -286,20 +336,25 @@ theorem memberDone_snorm {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
       cases prev with
       | none =>
         simp only at h
-        cases hf : finishS env.ring TreapMap.tap b cape x.1 Option.none x.2 with
+        cases hf : finishS env.ring env.mine TreapMap.tap b cape x.1 Option.none x.2 with
         | none => rw [hf] at h; cases h
         | some s => rw [hf] at h; cases h; exact key _ _ _ _ _ hf hbn (fun np e => by cases e)
       | some p =>
         simp only at h
-        cases hk : msgOrdKept x.1.needNew p cape with
+        cases hk : msgOrdKept x.1.needNew p ⟨cape, hel⟩ with
         | none => rw [hk] at h; cases h
-        | some np =>
+        | some k =>
           rw [hk] at h
+          simp only [Option.bind_some] at h
+          cases hho : heldOut k fre with
+          | none => rw [hho] at h; cases h
+          | some np =>
+          rw [hho] at h
           simp only [Option.bind_some] at h
           have hnp : SNormO np := by
             rw [hnew] at hk
-            exact pesW_norm np _ (msgOrdKept_pesW _ p cape np hbn (hp p rfl) hk)
-          cases hf : finishS env.ring TreapMap.tap b cape x.1
+            exact heldOut_snorm k fre np (pesW_norm k _ (msgOrdKept_pesW _ p ⟨cape, hel⟩ k hbn (hp p rfl) hk)) hho
+          cases hf : finishS env.ring env.mine TreapMap.tap b cape x.1
               (if np = x.1.needNew then Option.none else some np) x.2 with
           | none => rw [hf] at h; cases h
           | some s =>

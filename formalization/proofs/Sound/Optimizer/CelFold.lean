@@ -30,13 +30,15 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
+variable {mine : Formalization.SkaModel.Rets}
+
 /-- **Every `softEmit` keeps the cell guard**, at an entry below `bo-gen`. -/
 theorem softStep_cel (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat)
     (giv : List Nat) (o : Nat) (e : SoftCall) (g' : Comp.Gen TM)
-    (hA : AllOK need s) (hl : ∀ l, HoonMap.get s.sofp l = none) (he : HoonMap.get s.soft o = some e)
+    (hA : AllOK mine need s) (hl : ∀ l, HoonMap.get s.sofp l = none) (he : HoonMap.get s.soft o = some e)
     (hterm : TermL s.g.blocks s.g.bo)
     (hst : ∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent))
-    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit o e s.g = some ((), g')) (entC : Nat)
+    (hM : MidN s.g ent giv (reqOps s.soft)) (hE : softEmit mine o e s.g = some ((), g')) (entC : Nat)
     (hent : entC < s.g.bo) (hL : CelLocal (renView s.g.blocks (unproxy s.g.cond)) entC) :
     CelLocal (renView g'.blocks (unproxy g'.cond)) entC := by
   by_cases hr : e.req = []
@@ -52,12 +54,12 @@ theorem softStep_cel (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat)
 theorem softDoneL_cel {need : Bell → Option NeedOrd} (ent : Nat) (giv : List Nat)
     (entC : Nat) :
     ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Comp.Gen TM),
-    AllOK need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
+    AllOK mine need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
     (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → TermL s.g.blocks s.g.bo →
     (∀ x ∈ l, SoftEnt False s.g (fun _ => 0) x.2) →
     (∀ x e, HoonMap.get s.soft x = some e → StartOK s x e (jmp0 ent)) → MidN s.g ent giv (reqOps s.soft) →
     entC < s.g.bo → CelLocal (renView s.g.blocks (unproxy s.g.cond)) entC →
-    softDoneL softEmit l s.g = some ((), gF) → CelLocal (renView gF.blocks (unproxy gF.cond)) entC := by
+    softDoneL (softEmit mine) l s.g = some ((), gF) → CelLocal (renView gF.blocks (unproxy gF.cond)) entC := by
   have hS : SoftStepN := softStepN_of_tries softStepTries01 softStepTries2
   intro l
   induction l with
@@ -69,16 +71,16 @@ theorem softDoneL_cel {need : Bell → Option NeedOrd} (ent : Nat) (giv : List N
   | cons a rest ih =>
     obtain ⟨o, e⟩ := a
     intro s gF hA hnl hnd hmem hl hSE hst hM hent hL hD
-    have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
+    have hD' : (softEmit mine o e >>= fun _ => softDoneL (softEmit mine) rest) s.g = some ((), gF) := hD
     obtain ⟨⟨⟩, g1, e1, e2⟩ := bindC_some hD'
     have he := (hmem o e).2 List.mem_cons_self
-    have hA1 : AllOK need (hyb s o g1) := allOK_hyb hA hnl he e1
+    have hA1 : AllOK mine need (hyb s o g1) := allOK_hyb hA hnl he e1
     have hnd' := List.nodup_cons.1 hnd
     obtain ⟨B1, r1, I1⟩ := softEmit_inv (rk := False) (Q := fun _ => True) (r := fun _ => 0) e1 hM.live hl
       (fun h => h.elim) (hSE (o, e) List.mem_cons_self) (fun _ _ _ => ⟨fun _ _ => trivial, fun _ _ => trivial⟩)
       (fun _ _ => trivial) (fun _ => trivial)
     obtain ⟨π, hW⟩ := softEmit_wok hA.sok he e1
-    have H : HStep need s o e π g1 := ⟨hA, he, hnl, hW⟩
+    have H : HStep mine need s o e π g1 := ⟨hA, he, hnl, hW⟩
     have hlt : (jmp0 ent).there < s.g.bo := by
       obtain ⟨b, hb, -⟩ := hM.ent
       exact (hl.lab _ _ hb).2
@@ -108,26 +110,26 @@ theorem celDone_of_step (hP : SoftPre) (env : CallEnv) (code : Bell → Option N
     (hsof : SofOK env (sndOf code)) (hh : Hinted env.cod nm) (hc : Called env nm) (ha : Axis10 nm)
     (hrun : runModel false env (sndOf code) nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (hpre : PreOptN nex s1)
-    (hcol : collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2))
+    (hcol : collapseShapeS nex ⟨cape, hel⟩ fre s1.g = some ((nedF, nex.laz, nex.th.there), g2))
     (hco : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3))
     (hM : MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft))
-    (hD : softDone softEmit TreapMap.tap s3 = some g3) (entC : Nat) (hent : entC < s3.g.bo)
+    (hD : softDone (softEmit env.mine) TreapMap.tap s3 = some g3) (entC : Nat) (hent : entC < s3.g.bo)
     (hL : CelLocal (renView s3.g.blocks (unproxy s3.g.cond)) entC) :
     CelLocal (renView g3.blocks (unproxy g3.cond)) entC := by
   obtain ⟨P, hR, hT', hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hes hno hsof hh hc ha hrun hpre hcol hco
   obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
-    memberRes_ret hsof hh hc ha cape (A 0)
+    memberRes_ret hsof hh hc ha cape (A 0) hel fre
   rw [hrun] at hrun'
   cases hrun'
   rw [hcol] at hcol'
   cases hcol'
   obtain ⟨-, T3, -, -⟩ := member_term hsof hh hc ha hres hco
   have hSE := member_softEnt hsof hh hc ha hres hco (rk := False) (rank := fun _ => 0) (fun h => h.elim)
-  have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
+  have hA : AllOK env.mine env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT').noLab fun l => HoonMap.get_empty l
   unfold Comp.softDone at hD
   rw [ite_eq_right (by rw [hM.live]; exact Bool.false_ne_true)] at hD
-  cases hl : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+  cases hl : softDoneL (softEmit env.mine) (TreapMap.tap s3.soft) s3.g with
   | none => rw [hl] at hD; cases hD
   | some p =>
     obtain ⟨⟨⟩, g⟩ := p
