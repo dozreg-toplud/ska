@@ -3,7 +3,7 @@ module
 public import proofs.Nock.Fuel
 public import proofs.Nock.Sound
 public import proofs.Nock.KernelRfl
-public import proofs.generated.Pill.Nouns.P014
+public import proofs.generated.Pill.Nouns.P015
 public import proofs.generated.Pill.Arm.Add
 public import proofs.generated.Pill.Arm.Bex
 public import proofs.generated.Pill.Arm.Biff
@@ -248,7 +248,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The arms of the pill by their Hoon path.  Written by the script proofs/generated/tools/pillarms/armlean.py from
 proofs/generated/tools/pillarms/armtab.json and
-names.json; do not edit.  sha256 of the pill: 7573f1ac13aff40197ae3f66bf0fdb42acef19fea9a707278cd3e1b67eb9b743 (804702 bytes)
+names.json; do not edit.  sha256 of the pill: 337c5c51983bcf927f6c6314125c9f35c50c83f436e5df18bd161cc884e019ca (828537 bytes)
 -/
 
 /-! The arms that the link files cite by axis, by their Hoon path:
@@ -269,7 +269,7 @@ namespace armtab
 
 open Nock
 
-def «s0».bat : Noun := nh5372ee44eefd
+def «s0».bat : Noun := nhf6b003b1c4e6
 
 theorem «s0».bat_at : slot? 2 core = some «s0».bat := by kernel_rfl
 
@@ -313,7 +313,7 @@ def «s13/co/rend/^1/$/^8».bat : Noun := ((slot? 536607741 nha80b07a42891).getD
 
 def «s13/mook/$/^0».bat : Noun := mook.core
 
-def «s13/ne».bat : Noun := ((slot? 493 nh2aade3b05620).getD (A 0))
+def «s13/ne».bat : Noun := ((slot? 237 nh77336d981cf8).getD (A 0))
 
 def «s13/soft».bat : Noun := soft.battery
 
@@ -363,41 +363,47 @@ def «s17».bat : Noun := by.hdcffa01abc8b
 
 theorem «s17».bat_at : slot? 67108862 core = some «s17».bat := by kernel_rfl
 
-def «s2».bat : Noun := nh3614dc32948c
+def «s2».bat : Noun := nhffba82b5ccab
 
 theorem «s2».bat_at : slot? 14 core = some «s2».bat := by kernel_rfl
 
-def «s3».bat : Noun := nh4ab3d467d967
+def «s3».bat : Noun := nha463d2d63d87
 
 theorem «s3».bat_at : slot? 30 core = some «s3».bat := by kernel_rfl
 
-def «s4».bat : Noun := nhf1addad4a69d
+def «s4».bat : Noun := nhf72538779670
 
 theorem «s4».bat_at : slot? 126 core = some «s4».bat := by kernel_rfl
 
-def «s5».bat : Noun := nh7846328e9724
+def «s4/eval-box».bat : Noun := ((slot? 61 nh8346c0924537).getD (A 0))
+
+def «s4/eval-box/$/^0».bat : Noun := ((slot? 1973 nh8346c0924537).getD (A 0))
+
+def «s4/eval-parts».bat : Noun := ((slot? 877 nhf72538779670).getD (A 0))
+
+def «s5».bat : Noun := nh0c383d196f4f
 
 theorem «s5».bat_at : slot? 254 core = some «s5».bat := by kernel_rfl
 
-def «s6».bat : Noun := nhec344cc407d9
+def «s6».bat : Noun := nh8749362d2951
 
 theorem «s6».bat_at : slot? 510 core = some «s6».bat := by kernel_rfl
 
 def «s6/comp/$».bat : Noun := comp.door
 
-def «s6/comp/$/run».bat : Noun := ((slot? 1005 comp.ha110ac61f31c).getD (A 0))
+def «s6/comp/$/run».bat : Noun := ((slot? 493 comp.hb4d6b654bf73).getD (A 0))
 
-def «s7».bat : Noun := nh0f3dcea0871c
+def «s7».bat : Noun := nh48f157da3d47
 
 theorem «s7».bat_at : slot? 1022 core = some «s7».bat := by kernel_rfl
 
-def «s8».bat : Noun := nh708405c78cf0
+def «s8».bat : Noun := nh340f9d8eeb1f
 
 theorem «s8».bat_at : slot? 4094 core = some «s8».bat := by kernel_rfl
 
 def «s8/ska-callgraph/$/^0».bat : Noun := ska_cg.k_bat
 
-def «s9».bat : Noun := nhc116078f92c2
+def «s9».bat : Noun := nhf62e84af65b5
 
 theorem «s9».bat_at : slot? 8190 core = some «s9».bat := by kernel_rfl
 
@@ -461,23 +467,13 @@ abbrev «s16/list».cax : Nat := 1407
 
 theorem «s16/list».arm_at : slot? «s16/list».bax «s16».bat = some «s16/list».arm := by kernel_rfl
 
-def «s8/bake-graph».arm : Noun := ((slot? 6 nh65320988b428).getD (A 0))
-
-/-- `s8/bake-graph`: its axis in the battery of its core. -/
-abbrev «s8/bake-graph».bax : Nat := 3574
-
-/-- `s8/bake-graph`: its axis in its core (the `[9 cax ..]` of a caller); axis 8386038 of `core`. -/
-abbrev «s8/bake-graph».cax : Nat := 5622
-
-theorem «s8/bake-graph».arm_at : slot? «s8/bake-graph».bax «s8».bat = some «s8/bake-graph».arm := by kernel_rfl
-
 def «s8/cape-size».arm : Noun := cape_size.arm
 
 /-- `s8/cape-size`: its axis in the battery of its core. -/
-abbrev «s8/cape-size».bax : Nat := 14303
+abbrev «s8/cape-size».bax : Nat := 7151
 
-/-- `s8/cape-size`: its axis in its core (the `[9 cax ..]` of a caller); axis 33544159 of `core`. -/
-abbrev «s8/cape-size».cax : Nat := 22495
+/-- `s8/cape-size`: its axis in its core (the `[9 cax ..]` of a caller); axis 16772079 of `core`. -/
+abbrev «s8/cape-size».cax : Nat := 11247
 
 theorem «s8/cape-size».arm_at : slot? «s8/cape-size».bax «s8».bat = some «s8/cape-size».arm := by kernel_rfl
 
@@ -494,10 +490,10 @@ theorem «s8/git-g».arm_at : slot? «s8/git-g».bax «s8».bat = some «s8/git-
 def «s8/inlineable».arm : Noun := inlineable.arm
 
 /-- `s8/inlineable`: its axis in the battery of its core. -/
-abbrev «s8/inlineable».bax : Nat := 507
+abbrev «s8/inlineable».bax : Nat := 2031
 
-/-- `s8/inlineable`: its axis in its core (the `[9 cax ..]` of a caller); axis 1048315 of `core`. -/
-abbrev «s8/inlineable».cax : Nat := 763
+/-- `s8/inlineable`: its axis in its core (the `[9 cax ..]` of a caller); axis 4193263 of `core`. -/
+abbrev «s8/inlineable».cax : Nat := 3055
 
 theorem «s8/inlineable».arm_at : slot? «s8/inlineable».bax «s8».bat = some «s8/inlineable».arm := by kernel_rfl
 
@@ -521,23 +517,13 @@ abbrev «s8/patch-prod».cax : Nat := 22
 
 theorem «s8/patch-prod».arm_at : slot? «s8/patch-prod».bax «s8».bat = some «s8/patch-prod».arm := by kernel_rfl
 
-def «s8/prune-callgraph».arm : Noun := prune_cg.arm
-
-/-- `s8/prune-callgraph`: its axis in the battery of its core. -/
-abbrev «s8/prune-callgraph».bax : Nat := 27639
-
-/-- `s8/prune-callgraph`: its axis in its core (the `[9 cax ..]` of a caller); axis 67087351 of `core`. -/
-abbrev «s8/prune-callgraph».cax : Nat := 44023
-
-theorem «s8/prune-callgraph».arm_at : slot? «s8/prune-callgraph».bax «s8».bat = some «s8/prune-callgraph».arm := by kernel_rfl
-
 def «s8/ska-callgraph».arm : Noun := ska_cg.arm
 
 /-- `s8/ska-callgraph`: its axis in the battery of its core. -/
-abbrev «s8/ska-callgraph».bax : Nat := 213
+abbrev «s8/ska-callgraph».bax : Nat := 426
 
-/-- `s8/ska-callgraph`: its axis in its core (the `[9 cax ..]` of a caller); axis 524117 of `core`. -/
-abbrev «s8/ska-callgraph».cax : Nat := 341
+/-- `s8/ska-callgraph`: its axis in its core (the `[9 cax ..]` of a caller); axis 1048234 of `core`. -/
+abbrev «s8/ska-callgraph».cax : Nat := 682
 
 theorem «s8/ska-callgraph».arm_at : slot? «s8/ska-callgraph».bax «s8».bat = some «s8/ska-callgraph».arm := by kernel_rfl
 
@@ -551,7 +537,7 @@ abbrev «s8/ska-callgraph/$/^0/analyze».cax : Nat := 92
 
 theorem «s8/ska-callgraph/$/^0/analyze».arm_at : slot? «s8/ska-callgraph/$/^0/analyze».bax «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/analyze».arm := by kernel_rfl
 
-def «s8/tarjan».arm : Noun := ((slot? 7 nh47ea8f37e545).getD (A 0))
+def «s8/tarjan».arm : Noun := ((slot? 7 nh9e83f90caae6).getD (A 0))
 
 /-- `s8/tarjan`: its axis in the battery of its core. -/
 abbrev «s8/tarjan».bax : Nat := 1791
@@ -571,17 +557,17 @@ abbrev «s8/register-fast».cax : Nat := 94
 
 theorem «s8/register-fast».arm_at : slot? «s8/register-fast».bax «s8».bat = some «s8/register-fast».arm := by kernel_rfl
 
-def «s8/fast-parent».arm : Noun := ((slot? 4 nh7da32ca87b23).getD (A 0))
+def «s8/fast-parent».arm : Noun := ((slot? 20 nh697091e475f7).getD (A 0))
 
 /-- `s8/fast-parent`: its axis in the battery of its core. -/
-abbrev «s8/fast-parent».bax : Nat := 252
+abbrev «s8/fast-parent».bax : Nat := 1012
 
-/-- `s8/fast-parent`: its axis in its core (the `[9 cax ..]` of a caller); axis 524156 of `core`. -/
-abbrev «s8/fast-parent».cax : Nat := 380
+/-- `s8/fast-parent`: its axis in its core (the `[9 cax ..]` of a caller); axis 2096628 of `core`. -/
+abbrev «s8/fast-parent».cax : Nat := 1524
 
 theorem «s8/fast-parent».arm_at : slot? «s8/fast-parent».bax «s8».bat = some «s8/fast-parent».arm := by kernel_rfl
 
-def «s8/safe».arm : Noun := ((slot? 2 nh65320988b428).getD (A 0))
+def «s8/safe».arm : Noun := ((slot? 2 nh05f21a837a6e).getD (A 0))
 
 /-- `s8/safe`: its axis in the battery of its core. -/
 abbrev «s8/safe».bax : Nat := 1786
@@ -601,7 +587,7 @@ abbrev «s13/sane».cax : Nat := 10110
 
 theorem «s13/sane».arm_at : slot? «s13/sane».bax «s13».bat = some «s13/sane».arm := by kernel_rfl
 
-def «s13/scot».arm : Noun := ((slot? 10 nh2aade3b05620).getD (A 0))
+def «s13/scot».arm : Noun := ((slot? 122 nh52feea4bc92b).getD (A 0))
 
 /-- `s13/scot`: its axis in the battery of its core. -/
 abbrev «s13/scot».bax : Nat := 122
@@ -631,17 +617,27 @@ abbrev «s11/sock».cax : Nat := 11
 
 theorem «s11/sock».arm_at : slot? «s11/sock».bax «s11».bat = some «s11/sock».arm := by kernel_rfl
 
-def «s8/norm-sock».arm : Noun := ((slot? 10 nh7da32ca87b23).getD (A 0))
+def «s8/bake-graph».arm : Noun := ((slot? 28 nh05f21a837a6e).getD (A 0))
+
+/-- `s8/bake-graph`: its axis in the battery of its core. -/
+abbrev «s8/bake-graph».bax : Nat := 14300
+
+/-- `s8/bake-graph`: its axis in its core (the `[9 cax ..]` of a caller); axis 33544156 of `core`. -/
+abbrev «s8/bake-graph».cax : Nat := 22492
+
+theorem «s8/bake-graph».arm_at : slot? «s8/bake-graph».bax «s8».bat = some «s8/bake-graph».arm := by kernel_rfl
+
+def «s8/norm-sock».arm : Noun := ((slot? 22 nh697091e475f7).getD (A 0))
 
 /-- `s8/norm-sock`: its axis in the battery of its core. -/
-abbrev «s8/norm-sock».bax : Nat := 506
+abbrev «s8/norm-sock».bax : Nat := 1014
 
-/-- `s8/norm-sock`: its axis in its core (the `[9 cax ..]` of a caller); axis 1048314 of `core`. -/
-abbrev «s8/norm-sock».cax : Nat := 762
+/-- `s8/norm-sock`: its axis in its core (the `[9 cax ..]` of a caller); axis 2096630 of `core`. -/
+abbrev «s8/norm-sock».cax : Nat := 1526
 
 theorem «s8/norm-sock».arm_at : slot? «s8/norm-sock».bax «s8».bat = some «s8/norm-sock».arm := by kernel_rfl
 
-def «s8/uni-sock».arm : Noun := ((slot? 61 nh708405c78cf0).getD (A 0))
+def «s8/uni-sock».arm : Noun := ((slot? 61 nh340f9d8eeb1f).getD (A 0))
 
 /-- `s8/uni-sock`: its axis in the battery of its core. -/
 abbrev «s8/uni-sock».bax : Nat := 61
@@ -651,13 +647,13 @@ abbrev «s8/uni-sock».cax : Nat := 93
 
 theorem «s8/uni-sock».arm_at : slot? «s8/uni-sock».bax «s8».bat = some «s8/uni-sock».arm := by kernel_rfl
 
-def «s8/know».arm : Noun := ((slot? 22 nh3236e5ea6484).getD (A 0))
+def «s8/know».arm : Noun := ((slot? 6 nhbbf73a70cf54).getD (A 0))
 
 /-- `s8/know`: its axis in the battery of its core. -/
-abbrev «s8/know».bax : Nat := 27638
+abbrev «s8/know».bax : Nat := 55158
 
-/-- `s8/know`: its axis in its core (the `[9 cax ..]` of a caller); axis 67087350 of `core`. -/
-abbrev «s8/know».cax : Nat := 44022
+/-- `s8/know`: its axis in its core (the `[9 cax ..]` of a caller); axis 134174582 of `core`. -/
+abbrev «s8/know».cax : Nat := 87926
 
 theorem «s8/know».arm_at : slot? «s8/know».bax «s8».bat = some «s8/know».arm := by kernel_rfl
 
@@ -711,13 +707,13 @@ abbrev «s9/bell».cax : Nat := 382
 
 theorem «s9/bell».arm_at : slot? «s9/bell».bax «s9».bat = some «s9/bell».arm := by kernel_rfl
 
-def «s8/fold-dark».arm : Noun := ((slot? 94 nh54c6d61507fa).getD (A 0))
+def «s8/fold-dark».arm : Noun := ((slot? 7 nh470c94c55e8c).getD (A 0))
 
 /-- `s8/fold-dark`: its axis in the battery of its core. -/
-abbrev «s8/fold-dark».bax : Nat := 862
+abbrev «s8/fold-dark».bax : Nat := 431
 
-/-- `s8/fold-dark`: its axis in its core (the `[9 cax ..]` of a caller); axis 2096478 of `core`. -/
-abbrev «s8/fold-dark».cax : Nat := 1374
+/-- `s8/fold-dark`: its axis in its core (the `[9 cax ..]` of a caller); axis 1048239 of `core`. -/
+abbrev «s8/fold-dark».cax : Nat := 687
 
 theorem «s8/fold-dark».arm_at : slot? «s8/fold-dark».bax «s8».bat = some «s8/fold-dark».arm := by kernel_rfl
 
@@ -751,47 +747,57 @@ abbrev «s13/co».cax : Nat := 20
 
 theorem «s13/co».arm_at : slot? «s13/co».bax «s13».bat = some «s13/co».arm := by kernel_rfl
 
-def «s8/register-template».arm : Noun := ((slot? 7 nh3236e5ea6484).getD (A 0))
+def «s8/register-template».arm : Noun := ((slot? 2 nh9a853a725e16).getD (A 0))
 
 /-- `s8/register-template`: its axis in the battery of its core. -/
-abbrev «s8/register-template».bax : Nat := 6911
+abbrev «s8/register-template».bax : Nat := 27582
 
-/-- `s8/register-template`: its axis in its core (the `[9 cax ..]` of a caller); axis 16771839 of `core`. -/
-abbrev «s8/register-template».cax : Nat := 11007
+/-- `s8/register-template`: its axis in its core (the `[9 cax ..]` of a caller); axis 67087294 of `core`. -/
+abbrev «s8/register-template».cax : Nat := 43966
 
 theorem «s8/register-template».arm_at : slot? «s8/register-template».bax «s8».bat = some «s8/register-template».arm := by kernel_rfl
 
-def «s6/compile-scc-in».arm : Noun := ((slot? 20 nhb6e21e020409).getD (A 0))
+def «s8/prune-callgraph».arm : Noun := prune_cg.arm
+
+/-- `s8/prune-callgraph`: its axis in the battery of its core. -/
+abbrev «s8/prune-callgraph».bax : Nat := 55159
+
+/-- `s8/prune-callgraph`: its axis in its core (the `[9 cax ..]` of a caller); axis 134174583 of `core`. -/
+abbrev «s8/prune-callgraph».cax : Nat := 87927
+
+theorem «s8/prune-callgraph».arm_at : slot? «s8/prune-callgraph».bax «s8».bat = some «s8/prune-callgraph».arm := by kernel_rfl
+
+def «s6/compile-scc-in».arm : Noun := ((slot? 84 nhcea8e0e10c95).getD (A 0))
 
 /-- `s6/compile-scc-in`: its axis in the battery of its core. -/
-abbrev «s6/compile-scc-in».bax : Nat := 852
+abbrev «s6/compile-scc-in».bax : Nat := 3540
 
-/-- `s6/compile-scc-in`: its axis in its core (the `[9 cax ..]` of a caller); axis 261460 of `core`. -/
-abbrev «s6/compile-scc-in».cax : Nat := 1364
+/-- `s6/compile-scc-in`: its axis in its core (the `[9 cax ..]` of a caller); axis 1045972 of `core`. -/
+abbrev «s6/compile-scc-in».cax : Nat := 5588
 
 theorem «s6/compile-scc-in».arm_at : slot? «s6/compile-scc-in».bax «s6».bat = some «s6/compile-scc-in».arm := by kernel_rfl
 
-def «s6/compile-unary».arm : Noun := ((slot? 6 nh5e33099d24bd).getD (A 0))
+def «s6/compile-unary».arm : Noun := ((slot? 12 nhc86abf560c44).getD (A 0))
 
 /-- `s6/compile-unary`: its axis in the battery of its core. -/
-abbrev «s6/compile-unary».bax : Nat := 28414
+abbrev «s6/compile-unary».bax : Nat := 57308
 
-/-- `s6/compile-unary`: its axis in its core (the `[9 cax ..]` of a caller); axis 8367870 of `core`. -/
-abbrev «s6/compile-unary».cax : Nat := 44798
+/-- `s6/compile-unary`: its axis in its core (the `[9 cax ..]` of a caller); axis 16736220 of `core`. -/
+abbrev «s6/compile-unary».cax : Nat := 90076
 
 theorem «s6/compile-unary».arm_at : slot? «s6/compile-unary».bax «s6».bat = some «s6/compile-unary».arm := by kernel_rfl
 
-def «s6/comp».arm : Noun := ((slot? 2 nh9c14f34de36e).getD (A 0))
+def «s6/comp».arm : Noun := ((slot? 62 nh1e45c377bdbc).getD (A 0))
 
 /-- `s6/comp`: its axis in the battery of its core. -/
-abbrev «s6/comp».bax : Nat := 886
+abbrev «s6/comp».bax : Nat := 14302
 
-/-- `s6/comp`: its axis in its core (the `[9 cax ..]` of a caller); axis 261494 of `core`. -/
-abbrev «s6/comp».cax : Nat := 1398
+/-- `s6/comp`: its axis in its core (the `[9 cax ..]` of a caller); axis 4184030 of `core`. -/
+abbrev «s6/comp».cax : Nat := 22494
 
 theorem «s6/comp».arm_at : slot? «s6/comp».bax «s6».bat = some «s6/comp».arm := by kernel_rfl
 
-def «s6/inlined».arm : Noun := ((slot? 22 nhd02aa2422568).getD (A 0))
+def «s6/inlined».arm : Noun := ((slot? 22 nh9d6584848fc5).getD (A 0))
 
 /-- `s6/inlined`: its axis in the battery of its core. -/
 abbrev «s6/inlined».bax : Nat := 1014
@@ -801,83 +807,83 @@ abbrev «s6/inlined».cax : Nat := 1526
 
 theorem «s6/inlined».arm_at : slot? «s6/inlined».bax «s6».bat = some «s6/inlined».arm := by kernel_rfl
 
-def «s6/bake-need».arm : Noun := ((slot? 10 nhf0e033602ed1).getD (A 0))
+def «s6/bake-need».arm : Noun := ((slot? 6 nh40af1254991f).getD (A 0))
 
 /-- `s6/bake-need`: its axis in the battery of its core. -/
-abbrev «s6/bake-need».bax : Nat := 32442
+abbrev «s6/bake-need».bax : Nat := 129786
 
-/-- `s6/bake-need`: its axis in its core (the `[9 cax ..]` of a caller); axis 8371898 of `core`. -/
-abbrev «s6/bake-need».cax : Nat := 48826
+/-- `s6/bake-need`: its axis in its core (the `[9 cax ..]` of a caller); axis 33487610 of `core`. -/
+abbrev «s6/bake-need».cax : Nat := 195322
 
 theorem «s6/bake-need».arm_at : slot? «s6/bake-need».bax «s6».bat = some «s6/bake-need».arm := by kernel_rfl
 
-def «s6/need-to-ordered».arm : Noun := ((slot? 108 nh9c14f34de36e).getD (A 0))
+def «s6/need-to-ordered».arm : Noun := ((slot? 4 nh1731b98b265f).getD (A 0))
 
 /-- `s6/need-to-ordered`: its axis in the battery of its core. -/
-abbrev «s6/need-to-ordered».bax : Nat := 28396
+abbrev «s6/need-to-ordered».bax : Nat := 14292
 
-/-- `s6/need-to-ordered`: its axis in its core (the `[9 cax ..]` of a caller); axis 8367852 of `core`. -/
-abbrev «s6/need-to-ordered».cax : Nat := 44780
+/-- `s6/need-to-ordered`: its axis in its core (the `[9 cax ..]` of a caller); axis 4184020 of `core`. -/
+abbrev «s6/need-to-ordered».cax : Nat := 22484
 
 theorem «s6/need-to-ordered».arm_at : slot? «s6/need-to-ordered».bax «s6».bat = some «s6/need-to-ordered».arm := by kernel_rfl
 
-def «s6/sure-of».arm : Noun := ((slot? 26 nh9c14f34de36e).getD (A 0))
+def «s6/sure-of».arm : Noun := ((slot? 506 nh1e45c377bdbc).getD (A 0))
 
 /-- `s6/sure-of`: its axis in the battery of its core. -/
-abbrev «s6/sure-of».bax : Nat := 7098
+abbrev «s6/sure-of».bax : Nat := 114426
 
-/-- `s6/sure-of`: its axis in its core (the `[9 cax ..]` of a caller); axis 2091962 of `core`. -/
-abbrev «s6/sure-of».cax : Nat := 11194
+/-- `s6/sure-of`: its axis in its core (the `[9 cax ..]` of a caller); axis 33472250 of `core`. -/
+abbrev «s6/sure-of».cax : Nat := 179962
 
 theorem «s6/sure-of».arm_at : slot? «s6/sure-of».bax «s6».bat = some «s6/sure-of».arm := by kernel_rfl
 
-def «s6/laze-may».arm : Noun := ((slot? 13 nh3571cd922d71).getD (A 0))
+def «s6/laze-may».arm : Noun := ((slot? 13 nh10bda98c07bf).getD (A 0))
 
 /-- `s6/laze-may`: its axis in the battery of its core. -/
-abbrev «s6/laze-may».bax : Nat := 129789
+abbrev «s6/laze-may».bax : Nat := 519165
 
-/-- `s6/laze-may`: its axis in its core (the `[9 cax ..]` of a caller); axis 33487613 of `core`. -/
-abbrev «s6/laze-may».cax : Nat := 195325
+/-- `s6/laze-may`: its axis in its core (the `[9 cax ..]` of a caller); axis 133950461 of `core`. -/
+abbrev «s6/laze-may».cax : Nat := 781309
 
 theorem «s6/laze-may».arm_at : slot? «s6/laze-may».bax «s6».bat = some «s6/laze-may».arm := by kernel_rfl
 
-def «s6/laze-collapse».arm : Noun := ((slot? 6 nh5b8a39f34048).getD (A 0))
+def «s6/laze-collapse».arm : Noun := ((slot? 2 nh7074dafbb8ff).getD (A 0))
 
 /-- `s6/laze-collapse`: its axis in the battery of its core. -/
-abbrev «s6/laze-collapse».bax : Nat := 113590
+abbrev «s6/laze-collapse».bax : Nat := 14300
 
-/-- `s6/laze-collapse`: its axis in its core (the `[9 cax ..]` of a caller); axis 33471414 of `core`. -/
-abbrev «s6/laze-collapse».cax : Nat := 179126
+/-- `s6/laze-collapse`: its axis in its core (the `[9 cax ..]` of a caller); axis 4184028 of `core`. -/
+abbrev «s6/laze-collapse».cax : Nat := 22492
 
 theorem «s6/laze-collapse».arm_at : slot? «s6/laze-collapse».bax «s6».bat = some «s6/laze-collapse».arm := by kernel_rfl
 
-def «s6/bake-need-ord».arm : Noun := ((slot? 2 nh173d0e2f571a).getD (A 0))
+def «s6/bake-need-ord».arm : Noun := ((slot? 2 nh7ac551af702c).getD (A 0))
 
 /-- `s6/bake-need-ord`: its axis in the battery of its core. -/
-abbrev «s6/bake-need-ord».bax : Nat := 14204
+abbrev «s6/bake-need-ord».bax : Nat := 57214
 
-/-- `s6/bake-need-ord`: its axis in its core (the `[9 cax ..]` of a caller); axis 4183932 of `core`. -/
-abbrev «s6/bake-need-ord».cax : Nat := 22396
+/-- `s6/bake-need-ord`: its axis in its core (the `[9 cax ..]` of a caller); axis 16736126 of `core`. -/
+abbrev «s6/bake-need-ord».cax : Nat := 89982
 
 theorem «s6/bake-need-ord».arm_at : slot? «s6/bake-need-ord».bax «s6».bat = some «s6/bake-need-ord».arm := by kernel_rfl
 
-def «s6/meet-sure».arm : Noun := ((slot? 12 nh9c14f34de36e).getD (A 0))
+def «s6/meet-sure».arm : Noun := ((slot? 252 nh1e45c377bdbc).getD (A 0))
 
 /-- `s6/meet-sure`: its axis in the battery of its core. -/
-abbrev «s6/meet-sure».bax : Nat := 3548
+abbrev «s6/meet-sure».bax : Nat := 57212
 
-/-- `s6/meet-sure`: its axis in its core (the `[9 cax ..]` of a caller); axis 1045980 of `core`. -/
-abbrev «s6/meet-sure».cax : Nat := 5596
+/-- `s6/meet-sure`: its axis in its core (the `[9 cax ..]` of a caller); axis 16736124 of `core`. -/
+abbrev «s6/meet-sure».cax : Nat := 89980
 
 theorem «s6/meet-sure».arm_at : slot? «s6/meet-sure».bax «s6».bat = some «s6/meet-sure».arm := by kernel_rfl
 
-def «s6/msg-need-ord-kept».arm : Noun := ((slot? 14 nh5b8a39f34048).getD (A 0))
+def «s6/msg-need-ord-kept».arm : Noun := ((slot? 6 nh1731b98b265f).getD (A 0))
 
 /-- `s6/msg-need-ord-kept`: its axis in the battery of its core. -/
-abbrev «s6/msg-need-ord-kept».bax : Nat := 227182
+abbrev «s6/msg-need-ord-kept».bax : Nat := 14294
 
-/-- `s6/msg-need-ord-kept`: its axis in its core (the `[9 cax ..]` of a caller); axis 66942830 of `core`. -/
-abbrev «s6/msg-need-ord-kept».cax : Nat := 358254
+/-- `s6/msg-need-ord-kept`: its axis in its core (the `[9 cax ..]` of a caller); axis 4184022 of `core`. -/
+abbrev «s6/msg-need-ord-kept».cax : Nat := 22486
 
 theorem «s6/msg-need-ord-kept».arm_at : slot? «s6/msg-need-ord-kept».bax «s6».bat = some «s6/msg-need-ord-kept».arm := by kernel_rfl
 
@@ -901,7 +907,7 @@ abbrev «s15/pow».cax : Nat := 12218
 
 theorem «s15/pow».arm_at : slot? «s15/pow».bax «s15».bat = some «s15/pow».arm := by kernel_rfl
 
-def «s13/ne».arm : Noun := ((slot? 30 nh2aade3b05620).getD (A 0))
+def «s13/ne».arm : Noun := ((slot? 14 nh77336d981cf8).getD (A 0))
 
 /-- `s13/ne`: its axis in the battery of its core. -/
 abbrev «s13/ne».bax : Nat := 254
@@ -991,6 +997,26 @@ abbrev «s13/vi/mute».cax : Nat := 23
 
 theorem «s13/vi/mute».arm_at : slot? «s13/vi/mute».bax «s13/vi».bat = some «s13/vi/mute».arm := by kernel_rfl
 
+def «s4/eval-parts».arm : Noun := ((slot? 54 nhf72538779670).getD (A 0))
+
+/-- `s4/eval-parts`: its axis in the battery of its core. -/
+abbrev «s4/eval-parts».bax : Nat := 54
+
+/-- `s4/eval-parts`: its axis in its core (the `[9 cax ..]` of a caller); axis 4054 of `core`. -/
+abbrev «s4/eval-parts».cax : Nat := 86
+
+theorem «s4/eval-parts».arm_at : slot? «s4/eval-parts».bax «s4».bat = some «s4/eval-parts».arm := by kernel_rfl
+
+def «s4/eval-box».arm : Noun := ((slot? 3 nh8346c0924537).getD (A 0))
+
+/-- `s4/eval-box`: its axis in the battery of its core. -/
+abbrev «s4/eval-box».bax : Nat := 223
+
+/-- `s4/eval-box`: its axis in its core (the `[9 cax ..]` of a caller); axis 16223 of `core`. -/
+abbrev «s4/eval-box».cax : Nat := 351
+
+theorem «s4/eval-box».arm_at : slot? «s4/eval-box».bax «s4».bat = some «s4/eval-box».arm := by kernel_rfl
+
 def «s13/crip».arm : Noun := nhd61d23200910
 
 /-- `s13/crip`: its axis in the battery of its core. -/
@@ -1001,17 +1027,17 @@ abbrev «s13/crip».cax : Nat := 40414
 
 theorem «s13/crip».arm_at : slot? «s13/crip».bax «s13».bat = some «s13/crip».arm := by kernel_rfl
 
-def «s6/hinted».arm : Noun := ((slot? 4 nhf0e033602ed1).getD (A 0))
+def «s6/hinted».arm : Noun := ((slot? 2 nh40af1254991f).getD (A 0))
 
 /-- `s6/hinted`: its axis in the battery of its core. -/
-abbrev «s6/hinted».bax : Nat := 16220
+abbrev «s6/hinted».bax : Nat := 64892
 
-/-- `s6/hinted`: its axis in its core (the `[9 cax ..]` of a caller); axis 4185948 of `core`. -/
-abbrev «s6/hinted».cax : Nat := 24412
+/-- `s6/hinted`: its axis in its core (the `[9 cax ..]` of a caller); axis 16743804 of `core`. -/
+abbrev «s6/hinted».cax : Nat := 97660
 
 theorem «s6/hinted».arm_at : slot? «s6/hinted».bax «s6».bat = some «s6/hinted».arm := by kernel_rfl
 
-def «s6/comp/$/run/$».arm : Noun := ((slot? 1005 comp.ha110ac61f31c).getD (A 0))
+def «s6/comp/$/run/$».arm : Noun := ((slot? 493 comp.hb4d6b654bf73).getD (A 0))
 
 /-- `s6/comp/$/run/$`: its axis in the battery of its core. -/
 abbrev «s6/comp/$/run/$».bax : Nat := 1
@@ -1181,7 +1207,7 @@ abbrev «s13/co/rend».cax : Nat := 11
 
 theorem «s13/co/rend».arm_at : slot? «s13/co/rend».bax «s13/co».bat = some «s13/co/rend».arm := by kernel_rfl
 
-def «s13/ne/d».arm : Noun := ((slot? 7900 nh2aade3b05620).getD (A 0))
+def «s13/ne/d».arm : Noun := ((slot? 3804 nh77336d981cf8).getD (A 0))
 
 /-- `s13/ne/d`: its axis in the battery of its core. -/
 abbrev «s13/ne/d».bax : Nat := 28
@@ -1290,6 +1316,36 @@ abbrev «s4/ovum».bax : Nat := 429
 abbrev «s4/ovum».cax : Nat := 685
 
 theorem «s4/ovum».arm_at : slot? «s4/ovum».bax «s4».bat = some «s4/ovum».arm := by kernel_rfl
+
+def «s4/eval-parts/$».arm : Noun := ((slot? 877 nhf72538779670).getD (A 0))
+
+/-- `s4/eval-parts/$`: its axis in the battery of its core. -/
+abbrev «s4/eval-parts/$».bax : Nat := 1
+
+/-- `s4/eval-parts/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s4/eval-parts/$».cax : Nat := 2
+
+theorem «s4/eval-parts/$».arm_at : slot? «s4/eval-parts/$».bax «s4/eval-parts».bat = some «s4/eval-parts/$».arm := by kernel_rfl
+
+def «s4/eval-box/$/^0/$».arm : Noun := ((slot? 1973 nh8346c0924537).getD (A 0))
+
+/-- `s4/eval-box/$/^0/$`: its axis in the battery of its core. -/
+abbrev «s4/eval-box/$/^0/$».bax : Nat := 1
+
+/-- `s4/eval-box/$/^0/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s4/eval-box/$/^0/$».cax : Nat := 2
+
+theorem «s4/eval-box/$/^0/$».arm_at : slot? «s4/eval-box/$/^0/$».bax «s4/eval-box/$/^0».bat = some «s4/eval-box/$/^0/$».arm := by kernel_rfl
+
+def «s4/eval-box/$».arm : Noun := ((slot? 61 nh8346c0924537).getD (A 0))
+
+/-- `s4/eval-box/$`: its axis in the battery of its core. -/
+abbrev «s4/eval-box/$».bax : Nat := 1
+
+/-- `s4/eval-box/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s4/eval-box/$».cax : Nat := 2
+
+theorem «s4/eval-box/$».arm_at : slot? «s4/eval-box/$».bax «s4/eval-box».bat = some «s4/eval-box/$».arm := by kernel_rfl
 
 end armtab
 end Pill

@@ -21,7 +21,7 @@ namespace Pill
 
 open Nock
 
-public abbrev ska_cg.axis : Nat := 341
+public abbrev ska_cg.axis : Nat := 682
 
 public def ska_cg.above.battery : Noun := C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 11) (C (C (A 0x6e61656d) (C (A 1) (A 0x6b636174732d616b73))) (C (A 0) (A 0)))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 0) (A 26)))) (C (C (C (A 0) (A 12)) (C (A 1) (A 0))) (C (C (A 0) (A 26)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 13) (C (A 0) (A 27))) (C (A 0) (A 1))))))))))))
 public def ska_cg.above.arm : Noun := C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0))) (C (C (A 1) ska_cg.above.battery) (C (A 0) (A 1))))

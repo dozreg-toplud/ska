@@ -2,7 +2,7 @@ module
 
 public import proofs.Nock.Sound
 public import proofs.Nock.KernelRfl
-public import proofs.generated.Pill.Nouns.P014
+public import proofs.generated.Pill.Nouns.P015
 public import proofs.generated.Pill.Arm.Add
 public import proofs.generated.Pill.Arm.Bex
 public import proofs.generated.Pill.Arm.Biff
@@ -248,7 +248,7 @@ import all proofs.generated.Pill.Arm.Zing
 Theorems, checked by evaluation in the kernel of Lean: the formula of the pill run on its trap gives the named
 core, and the named arms stand at their axes.  Written by the script proofs/generated/tools/pill2lean.py from
 pill/steel.pill; do not edit.
-sha256 of the pill: 7573f1ac13aff40197ae3f66bf0fdb42acef19fea9a707278cd3e1b67eb9b743 (804702 bytes)
+sha256 of the pill: 337c5c51983bcf927f6c6314125c9f35c50c83f436e5df18bd161cc884e019ca (828537 bytes)
 -/
 
 /-! The kernel checks these facts on the bodies of the nouns, which it
@@ -279,7 +279,7 @@ theorem core_lib : slot? 8191 core = some lib := by kernel_rfl
 
 theorem core_ana : slot? 2047 core = some ana := by kernel_rfl
 
-theorem ana_k_bat : slot? 2799357 ana = some ska_cg.k_bat := by kernel_rfl
+theorem ana_k_bat : slot? 5592829 ana = some ska_cg.k_bat := by kernel_rfl
 
 theorem ana_tail_eq : slot? 3 ana = some ana_tail := by kernel_rfl
 

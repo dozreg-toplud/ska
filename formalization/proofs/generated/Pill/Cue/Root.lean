@@ -1,7 +1,7 @@
 module
 
 public import proofs.generated.Pill.Cue.D0
-public import proofs.generated.Pill.Nouns.P014
+public import proofs.generated.Pill.Nouns.P015
 import all proofs.generated.Pill.Arm.Add
 import all proofs.generated.Pill.Arm.Bex
 import all proofs.generated.Pill.Arm.Biff
@@ -139,8 +139,8 @@ namespace Cue
 
 open Nock CueRel
 
-theorem last_bit : bits pill 6437615 1 = 1 := by
-  rw [win785 6437615 1 (by decide) (by decide)]; kernel_rfl
+theorem last_bit : bits pill 6628292 1 = 1 := by
+  rw [win809 6628292 1 (by decide) (by decide)]; kernel_rfl
 
 /-- The noun of the derivation is the noun of `proofs/generated/Pill`. -/
 theorem s0_eq : s0 = root := by kernel_rfl
