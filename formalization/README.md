@@ -48,3 +48,19 @@ On a 16-core machine, held to 16 threads, `lake build proofs.Top.Full` takes
 about 10 minutes from an empty build directory and about 12 GB of memory.  With
 less memory, set `LEAN_NUM_THREADS`, the number of files built at a time.  The
 largest file needs 2.4 GB.
+
+To have the theorem judged against the statement, on Linux with `bubblewrap`
+installed:
+
+```sh
+lake comparator
+```
+
+It reads `comparator.json`.  `Challenge.lean` states `Formalization.ska_full`
+with no proof and imports `core/` alone.  The command builds it and
+`proofs.Top.Full` in a sandbox and accepts the proof if the two statements are
+the same, with the same definitions under them, if the proof depends on no
+axiom but the three above, and if the kernel accepts an export of it.  It must
+end with `Your solution is okay!`.  After the build above it takes about 17
+minutes and 6 GB of memory, and writes an export of 3.8 GB to the temporary
+directory.

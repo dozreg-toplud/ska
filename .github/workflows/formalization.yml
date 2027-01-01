@@ -1,0 +1,256 @@
+name: formalization
+
+#  Two jobs, side by side.
+#
+#  proof: the proof of formalization/, from the committed files alone:
+#  the pill in core/Pill.lean is the pill file,
+#  `lake build proofs.Top.Full` ends with `ska_full` on the three
+#  standard axioms, and `lake comparator` accepts `ska_full` as a proof
+#  of the statement of Challenge.lean, which is `Ska.Full` over core/
+#  alone.
+#
+#  pill: the pill file is the pill of the desk: a fake ship of
+#  urbit/vere's master and urbit/urbit's master, the desk committed
+#  to it, `+ska!steel-pill` run, and the product is
+#  formalization/pill/steel.pill byte for byte.
+#
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'desk/**'
+      - 'formalization/**'
+      - '.github/workflows/formalization.yml'
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: formalization-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: lake build proofs.Top.Full
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    defaults:
+      run:
+        shell: bash
+        working-directory: formalization
+    env:
+      #  files built at a time; the runner has 4 CPUs and 16 GB
+      LEAN_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: The pill of core/Pill.lean is pill/steel.pill
+        run: |
+          sha256sum pill/steel.pill
+          python3 proofs/generated/tools/pill2core.py --check pill/steel.pill core/Pill.lean
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      #  what an earlier run built: lake goes by the hash of a file, so a
+      #  build that starts from another commit's files is still right.
+      #  the key is a hash of the sources, so a cache (1.2 GB of the
+      #  repository's 10) is saved only by a run that changed them.
+      #
+      - uses: actions/cache@v6
+        id: lake
+        with:
+          path: formalization/.lake
+          key: lake-${{ hashFiles('formalization/lean-toolchain') }}-${{ hashFiles('formalization/**/*.lean', 'formalization/lakefile*', 'formalization/lake-manifest.json', 'formalization/comparator.json', '!formalization/.lake/**') }}
+          restore-keys: |
+            lake-${{ hashFiles('formalization/lean-toolchain') }}-
+
+      - name: Build the proof
+        run: |
+          lean --version
+          ( while sleep 10; do free -m | awk '/^Mem:/ {print $3}'; done > "$RUNNER_TEMP/used.txt" ) &
+          SECONDS=0
+          lake build proofs.Top.Full 2>&1 | tee "$RUNNER_TEMP/build.log" | { grep -v '^✔' || true; }
+          echo "lake build proofs.Top.Full: $SECONDS s" | tee "$RUNNER_TEMP/time.txt"
+
+      - name: The theorem and its axioms
+        run: |
+          grep "'Formalization.ska_full' depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$RUNNER_TEMP/build.log"
+          ! grep -n "declaration uses 'sorry'" "$RUNNER_TEMP/build.log"
+
+      #  `lake comparator` (comparator.json): `ska_full` of the build has
+      #  the statement of Challenge.lean, which imports core/ alone; what
+      #  the statement names is the same in both; the proof depends on
+      #  the three axioms only; and the kernel accepts it once more, from
+      #  an export.  It builds in a sandbox of bubblewrap, which needs the
+      #  user namespaces that the runner's AppArmor withholds.  The build
+      #  directory is the one of the step above: nothing is built twice,
+      #  but the export is 3.8 GB and the kernel takes its time over it.
+      #  A cache is saved only by a run that passed, under a key that is a
+      #  hash of the sources: where the key is found, these very sources
+      #  were judged before, and the steps are skipped.
+      #
+      - name: bubblewrap
+        if: steps.lake.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: The theorem is the statement of Challenge.lean
+        if: steps.lake.outputs.cache-hit != 'true'
+        run: |
+          SECONDS=0
+          lake comparator
+          echo "lake comparator: $SECONDS s" | tee -a "$RUNNER_TEMP/time.txt"
+
+      - name: Time, memory and size
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/time.txt" || true
+          tail -1 "$RUNNER_TEMP/build.log" || true
+          echo "memory in use, the most: $(sort -n "$RUNNER_TEMP/used.txt" | tail -1) MB of $(free -m | awk '/^Mem:/ {print $2}') MB (sampled every 10 s)"
+          du -sh .lake || true
+          df -h . | tail -1
+
+  pill:
+    name: steel pill on a fake ship
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      #  both of zig's cache directories, which is what is cached below
+      ZIG_CACHE: ${{ github.workspace }}/vere/.zig-cache
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: urbit/urbit, master
+        uses: actions/checkout@v7
+        with:
+          repository: urbit/urbit
+          ref: master
+          path: urbit
+
+      #  of the pills of urbit/urbit only the one the ship boots from
+      #
+      - name: The brass pill
+        working-directory: urbit
+        run: |
+          git rev-parse HEAD
+          git lfs pull --include bin/brass.pill ||
+            curl -sSfL -o bin/brass.pill "https://github.com/urbit/urbit/raw/$(git rev-parse HEAD)/bin/brass.pill"
+          sha256sum bin/brass.pill
+          #  the pill and not its pointer
+          test "$(wc -c < bin/brass.pill)" -gt 1000000
+
+      - name: urbit/vere, master
+        uses: actions/checkout@v7
+        with:
+          repository: urbit/vere
+          ref: master
+          path: vere
+
+      #  zig and its cache as in the workflows of urbit/vere
+      #  (.github/actions/zig there, which has the reasons): setup-zig's
+      #  own cache is off, and the cache is that of the dependencies,
+      #  keyed by them, saved once and read until they change.
+      #
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.2
+          use-cache: false
+
+      - id: key
+        run: echo "key=zig-0.15.2-linux-${{ hashFiles('vere/ext/**', 'vere/build.zig.zon', 'vere/pkg/*/build.zig.zon') }}" >> "$GITHUB_OUTPUT"
+
+      - id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: vere/.zig-cache
+          key: ${{ steps.key.outputs.key }}
+
+      #  two packages of vere's master (4.6) are no longer at the address
+      #  its manifests give; urbit/vere's develop names these. zig goes
+      #  by the hash of a package, so one that is in the cache under the
+      #  hash of the manifest is not downloaded.
+      #
+      - name: Dependencies that have moved
+        if: ${{ steps.restore.outputs.cache-hit != 'true' }}
+        working-directory: vere
+        run: |
+          while read -r url zon; do
+            hash=$(zig fetch --global-cache-dir "$ZIG_CACHE" "$url")
+            grep -q "$hash" "$zon" || echo "::warning::$url is not the package of $zon"
+          done <<'END'
+          https://mirrors.kernel.org/gnu/gmp/gmp-6.3.0.tar.xz ext/gmp/build.zig.zon
+          https://ftp.gnu.org/gnu/libsigsegv/libsigsegv-2.14.tar.gz ext/sigsegv/build.zig.zon
+          END
+
+      #  the dependencies come from several hosts, and one failed
+      #  download loses the job: fetch them first, and try again
+      #
+      - name: Fetch dependencies
+        working-directory: vere
+        run: |
+          for i in 1 2 3 4 5 6; do
+            if zig build --fetch --cache-dir "$ZIG_CACHE" --global-cache-dir "$ZIG_CACHE"; then exit 0; fi
+            echo "fetch failed, attempt $i" >&2
+            sleep 20
+          done
+          echo "::error title=dependencies did not download::six attempts"
+          exit 1
+
+      - name: Build vere
+        working-directory: vere
+        run: |
+          git rev-parse HEAD
+          zig build -Dtarget=x86_64-linux-musl -Doptimize=ReleaseFast \
+            --cache-dir "$ZIG_CACHE" --global-cache-dir "$ZIG_CACHE" --summary all
+          zig-out/x86_64-linux-musl/urbit --version | head -n 1
+
+      - name: Save build cache
+        if: ${{ steps.restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: vere/.zig-cache
+          key: ${{ steps.key.outputs.key }}
+
+      #  swap and memory overcommit, which mapping a loom needs
+      #  (.github/actions/loom-host of urbit/vere)
+      #
+      - name: Prepare the host for the loom
+        run: |
+          export SWAP_FILE=$(swapon --show=NAME | tail -n 1)
+          if test -z "${SWAP_FILE}"; then
+              export SWAP_FILE=/swapfile
+          else
+              sudo swapoff -a
+              sudo rm "${SWAP_FILE}"
+          fi
+          sudo fallocate -l 10G "${SWAP_FILE}"
+          sudo chmod 600 "${SWAP_FILE}"
+          sudo mkswap "${SWAP_FILE}"
+          sudo swapon "${SWAP_FILE}"
+          sudo sysctl -w vm.overcommit_memory=1
+          free -h
+
+      - name: Build the pill on a fake ship
+        run: |
+          SECONDS=0
+          formalization/proofs/generated/tools/pillarms/steelship.sh \
+            vere/zig-out/x86_64-linux-musl/urbit urbit "$RUNNER_TEMP/steel.pill"
+          echo "the ship and the generator: $SECONDS s"
+
+      - name: The pill of the ship is pill/steel.pill
+        run: |
+          sha256sum "$RUNNER_TEMP/steel.pill" formalization/pill/steel.pill
+          cmp "$RUNNER_TEMP/steel.pill" formalization/pill/steel.pill
