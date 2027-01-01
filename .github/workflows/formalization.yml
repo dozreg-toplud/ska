@@ -81,7 +81,8 @@ jobs:
       - name: The theorem and its axioms
         run: |
           grep "'Formalization.ska_full' depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$RUNNER_TEMP/build.log"
-          ! grep -n "declaration uses 'sorry'" "$RUNNER_TEMP/build.log"
+          #  Lean writes the word in backticks; older ones wrote it in quotes
+          ! grep -nE "declaration uses .sorry." "$RUNNER_TEMP/build.log"
 
       #  `lake comparator` (comparator.json): `ska_full` of the build has
       #  the statement of Challenge.lean, which imports core/ alone; what
@@ -224,24 +225,17 @@ jobs:
           path: vere/.zig-cache
           key: ${{ steps.key.outputs.key }}
 
-      #  swap and memory overcommit, which mapping a loom needs
-      #  (.github/actions/loom-host of urbit/vere)
+      #  memory overcommit, which mapping a loom needs
+      #  (.github/actions/loom-host of urbit/vere, without its swap
+      #  file).  The ship's loom is 2 GB and the runner has 16 GB of
+      #  memory, so the ship needs no swap; and on one runner the 10 GB
+      #  of that swap file did not fit on the disk, which lost the job.
       #
       - name: Prepare the host for the loom
         run: |
-          export SWAP_FILE=$(swapon --show=NAME | tail -n 1)
-          if test -z "${SWAP_FILE}"; then
-              export SWAP_FILE=/swapfile
-          else
-              sudo swapoff -a
-              sudo rm "${SWAP_FILE}"
-          fi
-          sudo fallocate -l 10G "${SWAP_FILE}"
-          sudo chmod 600 "${SWAP_FILE}"
-          sudo mkswap "${SWAP_FILE}"
-          sudo swapon "${SWAP_FILE}"
           sudo sysctl -w vm.overcommit_memory=1
           free -h
+          df -h /
 
       - name: Build the pill on a fake ship
         run: |
