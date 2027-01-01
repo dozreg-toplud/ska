@@ -140,7 +140,7 @@ ops `ops`, the tries, the jumps `ht` of the head and `lt` of `last`, the termina
 `kon` of `+soft-cons` and their register `rub`. -/
 def softEmitRest (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp)
     (hfin : Termin) (wal : List SoftWalk) (kon : List Pole) (rub : Nat) : CM TM Unit :=
-  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
+  if s.kin = 2 then softEmitMean s.aux s.out (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
   let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do
       let proOpt ← re

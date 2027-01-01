@@ -41,10 +41,10 @@ def hsp : Nat := 0x707368
 def hse : Nat := 0x657368
 def hdp : Nat := 0x706468
 def hde : Nat := 0x656468
+def htp : Nat := 0x707468
 def hmp : Nat := 0x706d68
-def hme : Nat := 0x656d68
 def hcp : Nat := 0x706368
-def hce : Nat := 0x656368
+def hte : Nat := 0x657468
 def spy : Nat := 0x797073
 def nok : Nat := 0x6b6f6e
 def cal : Nat := 0x6c6163
@@ -193,8 +193,8 @@ def NeedOrd.toNoun : NeedOrd → Noun
     +$  straight-out  [need=need-ordered n-args=@ud blocks=(map @uwoo blob-out)]
 
 Registers (`@uvre`) and block labels (`@uwoo`) are atoms.  The hint names of
-`%hsp`, `%hse`, `%hdp`, `%hde` are atoms of the types `hint-static` and
-`hint-dynamic`.
+`%hsp`, `%hse`, `%hdp`, `%hde`, `%htp` are atoms of the types `hint-static`,
+`hint-token` and `hint-trace`.
 -/
 
 
@@ -215,10 +215,10 @@ def Pole.toNoun : Pole → Noun
   | hse n f => C (A Tag.hse) (C (A n) f)
   | hdp n p f => C (A Tag.hdp) (C (A n) (C (A p) f))
   | hde n p f => C (A Tag.hde) (C (A n) (C (A p) f))
+  | htp n p f => C (A Tag.htp) (C (A n.toNat) (C (A p) f))
   | hmp a v f => C (A Tag.hmp) (C a.toNoun (C (listNoun A v) f))
-  | hme a v f => C (A Tag.hme) (C a.toNoun (C (listNoun A v) f))
   | hcp n f => C (A Tag.hcp) (C n f)
-  | hce n f => C (A Tag.hce) (C n f)
+  | hte => C (A Tag.hte) (A 0)
   | spy e p d => C (A Tag.spy) (C (A e) (C (A p) (A d)))
   | nok u f d => C (A Tag.nok) (C (A u) (C (A f) (A d)))
   | cal a v d => C (A Tag.cal) (C a.toNoun (C (listNoun A v) (A d)))

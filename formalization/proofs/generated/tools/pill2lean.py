@@ -1397,6 +1397,47 @@ def main():
     formulas.add(door_gate_battery(chk))
     name(door_gate_battery(mem), 'eval_pass.mem')
     formulas.add(door_gate_battery(mem))
+    # the checks of +eval-blob, plain gates told apart by the tags they test
+    # for and by what they pull: +eval-writes (the ops with a destination),
+    # +eval-exits (%lti and %brz, then +get-jmps), +eval-pair (the hints),
+    # +eval-ends (%lti without %brz), +eval-topo (pulls +eval-exits),
+    # +eval-flow (pulls +eval-topo) and +eval-sane (pulls +eval-flow)
+    named_int = {rd, st_, mv, ep}
+    def atoms_of(g):
+        return set(NODES[j] for j in reach([g]) if type(NODES[j]) is int)
+    chk = [(a, door_gate_battery(a)) for a, g in int_gates if a not in named_int]
+    def chk_one(test):
+        (a,) = [a for a, g in chk if test(a, g)]
+        return a
+    ew = chk_one(lambda a, g: cord('csm') in atoms_of(g) and cord('hsp') not in atoms_of(g))
+    ex = chk_one(lambda a, g: cord('lti') in atoms_of(g) and cord('brz') in atoms_of(g))
+    en = chk_one(lambda a, g: cord('lti') in atoms_of(g) and cord('brz') not in atoms_of(g))
+    pr = chk_one(lambda a, g: cord('hsp') in atoms_of(g) and cord('hte') in atoms_of(g))
+    def pulls_arm(g, a):
+        return any(x == int_arms[a] for x, _ in pulls(g))
+    tp = chk_one(lambda a, g: a not in (ew, ex, pr, en) and pulls_arm(g, ex) and not pulls_arm(g, ew))
+    fl = chk_one(lambda a, g: a not in (ew, ex, pr, en, tp) and pulls_arm(g, tp))
+    sn = chk_one(lambda a, g: a not in (ew, ex, pr, en, tp, fl) and pulls_arm(g, fl))
+    for a, lname in ((ew, 'eval_writes'), (ex, 'eval_exits'), (pr, 'eval_pair'), (tp, 'eval_topo'),
+                     (en, 'eval_ends'), (fl, 'eval_flow'), (sn, 'eval_sane')):
+        g = int_arm(a, lname)
+        name_loops(lname, g, 'any')
+        # the gates made inside: the step of the +roll of +eval-topo, the
+        # test of the +levy of +eval-sane
+        def builds_gate(i):
+            # [8 bunt [1 battery] 0 1], the bunt any formula
+            try:
+                return (NODES[head(i)] == 8 and NODES[head(head(tail(tail(i))))] == 1
+                        and type(NODES[tail(head(tail(tail(i))))]) is tuple
+                        and tail(tail(tail(i))) == cell(atom(0), atom(1)))
+            except (TypeError, IndexError):
+                return False
+        inner = sorted(set(tail(head(tail(tail(i)))) for i in reach([g]) if builds_gate(i))
+                       - set(find_loops(g)))
+        for k, gi in enumerate(inner):
+            if gi not in names:
+                name(gi, lname + ('.gate' if len(inner) == 1 else '.gate%d' % k))
+                formulas.add(gi)
     # the arms that thread the core `cor` (`=*  cor  ..poke`): [7 [0 1] gate],
     # told apart by the tags they test for
     def tagged(want, avoid=()):
@@ -1421,6 +1462,14 @@ def main():
         g = door_gate_battery(tail(tail(a)))
         name(g, lname + '.battery')
         formulas.add(g)
+        # the loop of +eval-blob over the ops and the blocks of an activation
+        # is the loop that holds the others
+        if lname == 'eval_blob':
+            (m,) = [l for l in find_loops(g)
+                    if all(k in reach([l]) for k in find_loops(g))]
+            name(m, 'eval_blob.main')
+            formulas.add(m)
+            g = m
         # the inline loops (the registers of a callee, the frames of a trace)
         name_loops(lname, g, 'any')
         axes.append((lname, int_arms[a], '∀ x, slot? %s.axis (C interp.battery x) = some %s.arm'

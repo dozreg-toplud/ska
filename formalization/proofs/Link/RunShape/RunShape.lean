@@ -728,8 +728,8 @@ noncomputable def qS (bat pay : Noun) (g : Gen (TreapMap Hoon.mugF)) (soft : TMk
     (C formula68 (C (C nm.toNoun (goalSNoun goal)) (doorS bat pay g soft sofp s c)))))))
 
 /-- The node that runs the part `q` of `%2`, and the one that runs the part `p`. -/
-noncomputable abbrev nodeQ : Nomm := n446
-noncomputable abbrev nodeP : Nomm := n467
+noncomputable abbrev nodeQ : Nomm := n447
+noncomputable abbrev nodeP : Nomm := n468
 
 /-- **The part `q` of `%2`**: `none` where `+safe-fol-fol` says so. -/
 theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihq : 𝕎 q) (goal : GoalS LS)

@@ -125,7 +125,7 @@ theorem MemberSteps.epi_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
     (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
     ∀ x sur, (x, sur) ∈ ((S.nex.th.there, S.nex.laz.sure) :: S.nex.laz.ents.map fun e => (e.o, e.sure)) →
-      ∀ o2 e2, HoonMap.get S.s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x :=
+      ∀ o2 e2, HoonMap.get S.s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x :=
   run_epi env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
 
@@ -135,7 +135,7 @@ theorem MemberSteps.before_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
     (hcl : Cls (gul := gul) env snd code false sf nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str) :
-    ∀ x e, HoonMap.get S.s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+    ∀ x e, HoonMap.get S.s1.soft x = some e → e.kin = 2 → ∀ epil body, e.epil = some (epil, body) →
       ¬ Before S.s1 x epil S.nex.th.there :=
   run_before env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩ (fun _ => rfl)
@@ -174,8 +174,8 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
       HoonMap.get s.sofp x = none → ∀ d ∈ flattenNeed sur.ned, ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
         FreeOf s (PendP s nex.laz) o2 e2 d)
     (hepi : ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
-      ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
-    (hbef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+      ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x)
+    (hbef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.epil = some (epil, body) →
       ¬ Before s x epil nex.th.there)
     (hpreR : PreR need s (PendP s nex.laz)) : S1Pre need s (PendP s nex.laz) nex.th.there nex.laz := by
   have hq : ∀ e ∈ nex.laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole :=
@@ -216,7 +216,7 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
   · exact R.apart.imp (fun h _ _ _ _ _ => h)
   · intro x e he
     exact ⟨(R.thFree x e he).1, (R.thFree x e he).2.1, fun r hr => by simp [Comp.jmp0] at hr,
-      fun hk epil body ha => ⟨hbef x e he hk epil body ha, (R.thFree x e he).2.2⟩⟩
+      fun _ => (R.thFree x e he).2.2⟩
 
 /-! ## 3. The checked walk returns
 

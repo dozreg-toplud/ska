@@ -490,31 +490,17 @@ theorem softWalksM_tg : ∀ (wal : List SoftWalk) (nxt : Nat), T nxt →
     rw [List.foldrM_cons]
     exact Tg.bind (ih nxt hn) fun n hn' => softWalkM_tg _ _ _ _ _ hn'
 
-theorem softEmitMean_tg (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
+theorem softEmitMean_tg (aux : Option Noun) (out : Nat) (flag : Nat → CM Map Nat)
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (ho : T out)
     (hflag : ∀ fail, T fail → Tg T E (flag fail) (fun _ => True)) :
-    Tg (Map := Map) T E (softEmitMean aux out plain flag wal kon rub : CM Map Unit) (fun _ => True) := by
+    Tg (Map := Map) T E (softEmitMean aux out flag wal kon rub : CM Map Unit) (fun _ => True) := by
   unfold Comp.softEmitMean
   split
   · exact Tg.crash
-  · rename_i epil body
-    refine Tg.bindK KeepsB.re (fun rum => ?_)
-    refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun join hj => ?_)
+  · rename_i body
     refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun fail0 hfa0 => ?_)
     refine Tg.bind (softWalksM_tg wal fail0 hfa0) (fun fail hfa => ?_)
-    refine Tg.blobAt plain (fun pla hpla => ?_)
-    split
-    · exact Tg.crash
-    · refine Tg.bind (Tg.emir _ _ (Or.inr rfl) rfl (by tgt_tac)) (fun _ _ => ?_)
-      refine Tg.bind ((hflag fail hfa).more (fun x hx => Or.inl hx)) (fun f _ => ?_)
-      refine Tg.blobAt epil (fun epi hepi => ?_)
-      split
-      · exact Tg.crash
-      · split
-        · exact Tg.crash
-        · refine Tg.bind (Tg.emit _ hepi) (fun epa hepa => ?_)
-          refine Tg.bind (Tg.emit _ hepi) (fun epb hepb => ?_)
-          exact Tg.emir _ _ (Or.inr rfl) rfl (by tgt_tac)
+    exact Tg.bind (hflag fail hfa) (fun _ _ => Tg.pure _ trivial)
 
 /-- **`+soft-emit` on the blocks and the targets**: from a state of `TOK T` where the labels of `E` are blocks,
 for a call whose `out` has `T` (kinds 0 and 2) and whose `plain` is a label of `E` (kind 0). -/
@@ -546,7 +532,7 @@ theorem softEmit_tg [HoonMapKeys Map] (o : Nat) (s : SoftCall) (hout : s.kin ≠
           dsimp only
           split
           · rename_i hk2
-            exact softEmitMean_tg _ _ _ _ _ _ _ (hout (by rw [hk2]; decide)) (fun fail hf =>
+            exact softEmitMean_tg _ _ _ _ _ _ (hout (by rw [hk2]; decide)) (fun fail hf =>
               softFlag_tg s _ _ ht lt fail (Or.inl (Or.inr rfl)) (Or.inr rfl) hth' hlt' hf)
           · refine Tg.bind (Q := T) ?_ (fun pes hpes => ?_)
             · split

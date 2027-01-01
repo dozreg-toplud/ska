@@ -96,6 +96,49 @@ the direction from `+eval-top` to Nock asks for the scry gate `~`. `MockEquivale
 `+eval-mook` prints the trace that `+eval-top` left to the same toon as `+mook` prints the trace of `+mink`,
 because frames that agree give the same tanks.
 
+The pill's interpreter also asserts what the runtime takes for granted of the code, and the model with the
+assertions (`interpH`, `proofs/Sound/Interpreter/Checked.lean`) is what the pill's Nock computes. An assertion
+only takes runs away, so the direction from the interpreter to Nock and to `+mock` is proved as before. The
+other direction needs that no assertion fires on the code of the compiler. That is `Top.pillChecksPass`, a
+theorem with one part for each kind of assertion. That the hints pair up on the path that runs
+(`PairPass`, `proofs/Sound/Interpreter/ChecksParts.lean`) is derived from a statement about code
+(`pairPass_of_code`, `proofs/Sound/Interpreter/PairOf.lean`): block `0` of the code that a poke answers with is
+`Safe` at the empty stack of open hints, the static bracket. Every pass of `+optimize` keeps the bracket
+(`Opt.optArm_safe`, `proofs/Sound/Optimizer/SafeDriver.lean`; the passes are in `SafeStruct.lean` and
+`SafeWalks.lean` beside it, `+switch-chains` in `SwitchSane.lean`). The straight that a compile hands to
+`+optimize` has the bracket (`safeIn`, `proofs/Link/State/PairCore.lean`): no op of the walk of `+run` opens a
+hint without the op that closes it on every way on, `+kerf`, `+collapse-shape`, `+coerce-lazy`, the load of the
+baked registers and `+coerce-soft` write no hint op, `+soft-emit` rewrites the three blocks of an open call so
+that each is safe where its first text was, and `+to-straight` drops only blocks without ops
+(`proofs/Sound/Run/Hin*.lean`, put under the statics of a compile in `proofs/Total/PairIn.lean`).
+Four more statements about the assertions are theorems. One is
+`cluePass_pill` (`proofs/Link/State/ClueCore.lean`): on the path that runs, the clue register of `%hdp`, `%hde`
+and `%htp` holds a value. It follows from a statement with no run in it (`ClueCode`, `cluePass_of_code`,
+`proofs/Sound/Interpreter/ClueOf.lean`): the clue register is a real read of its op, and every real read on every
+path from the entry of the cached code finds a value (`Opt.ReadsOK`, which the code of `+run` has by the
+certificate of the registers that may hold poison and which every pass of `+optimize` keeps). Two are `arityPass_pill` and `framePass_pill`
+(`proofs/Link/State/ArityCore.lean`): on the path that runs, a call passes as many arguments as the code of its
+callee takes, and a `%meaf` frame that `+eval-mook` renders holds as many arguments as the code of its bell
+takes. The second follows from the premise of the first because every `%meaf` frame of a trace was pushed by a
+`%hmp` op, which is written like a call (`TraceCnt`, `framePass_of_code`,
+`proofs/Sound/Interpreter/FrameOf.lean`). The first follows from a statement with no run in it (`ArityCode`,
+`arityPass_of_code`, `proofs/Sound/Interpreter/ArityOf.lean`): every call by arguments of the cached code passes
+as many registers as the need counts that a `%dire` of its callee answers with (`InvAr`,
+`proofs/Sound/Compile/FinArity.lean`; the walk writes a call with the registers of the need its environment has
+for the callee, `proofs/Sound/Run/ArFinish.lean`), the needs a `%dire` answers with only grow over the pokes of a
+run, and the code of a bell takes as many arguments as its need counts. The third
+is about the compiler alone: the code that a poke answers with passes `+eval-sane` (`saneCode_of`,
+`proofs/Link/State/SaneCore.lean`): every block of the map ends in exits to blocks, with as many arguments as the
+target has parameters and none from a test, the constant of a `%lti` is a direct atom, and of the blocks that
+block 0 reaches no jump leads back and no register is written twice or is an argument. A function whose blocks
+have `Opt.SaneInv` (`proofs/Sound/Optimizer/SaneInv.lean`) passes the check (`evalSane_of_inv`,
+`proofs/Link/Interpreter/SaneOf.lean`). The straight that a compile hands to `+optimize` defines no argument
+register (`argsFreeIn`, `proofs/Total/ArgsIn.lean`), so the loop of `+optimize` hands `+switch-chains` blocks
+with `Opt.PreSw` (`optArm_parts`, `proofs/Sound/Optimizer/PreSw.lean`), and `+switch-chains` takes blocks with
+`PreSw` to blocks with `SaneInv` (`switchChains_sane`, `proofs/Sound/Optimizer/SwitchSane.lean`): the nodes of
+its trees jump down the tree or out of the chain, pass nothing, hold the `%imm` of one case each, and compare
+with the constant of a case, which is a direct atom.
+
 ## 7. Where to look
 
 | for | open |

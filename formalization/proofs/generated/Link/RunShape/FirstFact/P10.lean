@@ -34,7 +34,7 @@ theorem «row82/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
   «row82/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row82/».row_at row82_checked gul t hx
 
 /-- the formula of row 133: s15/in/apt -/
-noncomputable def formula133 : Noun := (C (A 7) (C (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) x423)) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 7630945) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+noncomputable def formula133 : Noun := (C (A 7) (C (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) x421)) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 7630945) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 @[link_gen] theorem bell133_formula : (bellAt store table 133).fol = formula133 := by kernel_rfl
 
@@ -104,7 +104,7 @@ noncomputable abbrev «row134/».row : Row := row134
 theorem «row134/».row_at : table.get 134 = some «row134/».row := by kernel_rfl
 
 /-- The nomm of `row134/`, as the dump has it. -/
-noncomputable def «row134/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.n0 14) (Nomm.n1 (C (A 0) (A 0)))) n625)
+noncomputable def «row134/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.n0 14) (Nomm.n1 (C (A 0) (A 0)))) n626)
 
 theorem «row134/».nomm_eq : nommOf store table «row134/».row.c = «row134/».nomm := by kernel_rfl
 

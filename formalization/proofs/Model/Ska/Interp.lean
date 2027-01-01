@@ -108,17 +108,13 @@ def localPole (lib : Lib) (scry : Noun) (pole : Pole) (regs : Map (Option Noun))
   | Pole.equ l r => (read l regs).bind fun _ => (read r regs).bind fun _ => fine regs trace
   | Pole.hsp _ _ => fine regs trace
   | Pole.hse _ _ => fine regs trace
-  | Pole.hdp n p _ =>
-      if stopTag n then (read p regs).bind fun v => fine regs ((n, v) :: trace)
-      else fine regs trace
-  | Pole.hde n _ _ =>
-      if stopTag n then (popTrace trace).bind fun t => fine regs t
-      else fine regs trace
+  | Pole.hdp _ _ _ => fine regs trace
+  | Pole.hde _ _ _ => fine regs trace
+  | Pole.htp n p _ => (read p regs).bind fun v => fine regs ((n.toNat, v) :: trace)
   | Pole.hmp a v _ => (v.mapM (read · regs)).bind fun vs =>
       fine regs ((Tag.meaf, C a.toNoun (listNoun id vs)) :: trace)
-  | Pole.hme _ _ _ => (popTrace trace).bind fun t => fine regs t
   | Pole.hcp n _ => fine regs ((Tag.meac, n) :: trace)
-  | Pole.hce _ _ => (popTrace trace).bind fun t => fine regs t
+  | Pole.hte => (popTrace trace).bind fun t => fine regs t
   | Pole.spy e p d =>
       if scry = A 0 then boom else
       (read e regs).bind fun ref => (read p regs).bind fun pax =>

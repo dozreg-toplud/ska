@@ -16,15 +16,15 @@ open Nock SkaModel SkaModel.Comp
 
 /-- The encoder at the constructor. -/
 theorem softCallNoun_mk (k : Nat) (b : Bell) (rin : Option Ring) (ned : Need) (sur : NeedOrd)
-    (p h l pro out : Nat) (aux : Option (Nat × Noun)) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
+    (p h l pro out : Nat) (aux : Option Noun) (key : Option Noun) (req : List (Nat × Need × Nat × Nat)) :
     softCallNoun ⟨k, b, rin, ned, sur, p, h, l, pro, out, aux, key, req⟩ =
       C (kinNoun k) (C b.toNoun (C (unitNoun Ring.toNoun rin) (C (needNoun ned) (C sur.toNoun
         (C (A p) (C (A h) (C (A l) (C (A pro) (C (A out)
-          (C (auxNoun aux) (C (unitNoun id key) (listNoun reqNoun req)))))))))))) := rfl
+          (C (unitNoun id aux) (C (unitNoun id key) (listNoun reqNoun req)))))))))))) := rfl
 
 /-- The encoders of the parts by constructor. -/
 theorem auxNoun_none : auxNoun Option.none = A 0 := rfl
-theorem auxNoun_some (e : Nat) (b : Noun) : auxNoun (some (e, b)) = C (A e) b := rfl
+theorem auxNoun_some (b : Noun) : auxNoun (some b) = C (A 0) b := rfl
 theorem reqNoun_mk (s : Nat) (n : Need) (a p : Nat) : reqNoun (s, n, a, p) = C (A s) (C (needNoun n) (C (A a) (A p))) := rfl
 
 /-- Every soft call is a cell. -/

@@ -3,7 +3,7 @@ import proofs.generated.Link.TrimTraceHints.Table
 /-
 The checks of this table, each by the kernel running the checker: `table_socks_normal` (every row has a normal sock over the
 store), `table_claims_checked` or `table_checked` (the rows pass the checker) and `rowN_checked` for the rows of the listed arms.
-Arms: s7/jmp/$+ s7/pole/$+ s5/trim-trace-hints/$/^3/$ s5/trim-trace-hints/$/^2/$/^0/$ s5/trim-trace-hints/$/^2/$ s5/trim-trace-hints/$/^5/$/^0/$ s5/trim-trace-hints/$/^5/$ s5/trim-trace-hints/$/^4/$/^0/$ s5/trim-trace-hints/$/^4/$/^1/$ s5/trim-trace-hints/$/^4/$ s5/trim-trace-hints/$/^1/$/^1/$/^0/$ s5/trim-trace-hints/$/^1/$/^0/$ s5/trim-trace-hints/$/^1/$/^1/$ s5/trim-trace-hints/$/^1/$/^2/$ s5/trim-trace-hints/$/^1/$/^3/$ s5/trim-trace-hints/$/^1/$ s5/trim-trace-hints/$ (firstfact.py --alone).
+Arms: s7/jmp/$+ s7/pole/$+ s5/trim-trace-hints/$/^0/$/^0/$ s5/trim-trace-hints/$/^0/$/^1/$/^0/$ s5/trim-trace-hints/$/^0/$/^1/$ s5/trim-trace-hints/$/^0/$/^2/$/^0/$ s5/trim-trace-hints/$/^0/$/^2/$ s5/trim-trace-hints/$/^0/$ s5/trim-trace-hints/$ (firstfact.py --alone).
 Written by the link script proofs/generated/tools/linkgen/firstfact.py from the dump of the compiler's analysis of itself
 (pill/skadump.jam) and the certificates that check.py found for it; do not edit.
 -/
@@ -42,23 +42,7 @@ theorem row7_checked : rowOK (store.vars base) table fuel base row7 = true := by
 
 theorem row8_checked : rowOK (store.vars base) table fuel base row8 = true := by kernel_rfl
 
-theorem row9_checked : rowOK (store.vars base) table fuel base row9 = true := by kernel_rfl
-
-theorem row10_checked : rowOK (store.vars base) table fuel base row10 = true := by kernel_rfl
-
-theorem row11_checked : rowOK (store.vars base) table fuel base row11 = true := by kernel_rfl
-
-theorem row12_checked : rowOK (store.vars base) table fuel base row12 = true := by kernel_rfl
-
-theorem row13_checked : rowOK (store.vars base) table fuel base row13 = true := rowOK_of_tabCl (j := 13) table_claims_checked (by kernel_rfl) (by kernel_rfl)
-
-theorem row14_checked : rowOK (store.vars base) table fuel base row14 = true := by kernel_rfl
-
-theorem row15_checked : rowOK (store.vars base) table fuel base row15 = true := by kernel_rfl
-
-theorem row16_checked : rowOK (store.vars base) table fuel base row16 = true := by kernel_rfl
-
-theorem row17_checked : rowOK (store.vars base) table fuel base row17 = true := rowOK_of_tabCl (j := 17) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row9_checked : rowOK (store.vars base) table fuel base row9 = true := rowOK_of_tabCl (j := 9) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
 
 end Gen.TrimTraceHints

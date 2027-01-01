@@ -12,8 +12,8 @@ import proofs.Link.State.Inj
 # The gate `+soft-emit`: its calls of the library as one step each
 
 `seMoves_link`, `seTries_link`: the two `+murn` over `tops.cut`; `seOnce`: the test that
-the nouns are distinct; `seTom_link`: the table `tom`; `seRear_link`, `seSnip_link`: the pop of the epilogue
-; `seFree`: `+soft-free` at the model's lists.
+the nouns are distinct; `seTom_link`: the table `tom`; `seSnocHtp_link`: the prologue of the fail path of a deferred
+`%mean`; `seFree`: `+soft-free` at the model's lists.
 The formulas of the inner gates are written out here, and an entry gives `bp = ..` by `rfl`.
 -/
 
@@ -35,10 +35,11 @@ theorem seKin_call : kinNoun 0 = A 0x6c6c6163 := rfl
 theorem seKin_tail : kinNoun 1 = A 0x6c696174 := rfl
 theorem seKin_mean : kinNoun 2 = A Tag.mean := rfl
 
-theorem seSnocHdp_link (lib : Lib) (l : List Pole) (n r : Nat) (f : Noun) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C snoc.battery (C (C (listNoun Pole.toNoun l) (C (A 0x706468) (C (A n) (C (A r) f)))) layer2)) snoc.battery
-      = some (Tone.zero (listNoun Pole.toNoun (l ++ [Pole.hdp n r f]))) :=
-  snoc_link lib Pole.toNoun l (Pole.hdp n r f) gul tr
+/-- `(snoc kon [%htp %mean rub body])`: the prologue of the fail path of a deferred `%mean`. -/
+theorem seSnocHtp_link (lib : Lib) (l : List Pole) (r : Nat) (f : Noun) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C snoc.battery (C (C (listNoun Pole.toNoun l) (C (A 0x707468) (C (A 0x6e61656d) (C (A r) f)))) layer2)) snoc.battery
+      = some (Tone.zero (listNoun Pole.toNoun (l ++ [Pole.htp TraceTag.mean r f]))) :=
+  snoc_link lib Pole.toNoun l (Pole.htp TraceTag.mean r f) gul tr
 
 /-- The registers of the tries, a list under a name (the script opens a `map` of a cons). -/
 def seFlats (t : Nat × Nat × Need) (ts : List (Nat × Nat × Need)) : List (List Nat) :=
@@ -248,19 +249,12 @@ inductive SeKin (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat ×
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (g2 : Gen (TreapMap mugF)) (r : Unit × Gen (TreapMap mugF)) : Prop
   | rest (pes : Nat) (g3 : Gen (TreapMap mugF)) (hk : s.kin ≠ 2) (P : SePes s rub g2 pes g3)
       (R : SeRest o s ops tries ht lt wal kon pes g3 r)
-  | mean (g3 g4 g5 g6 g7 g8 g9 : Gen (TreapMap mugF)) (epil join fail0 fail f epa epb : Nat) (bdy : Noun)
-      (plab epib : List Pole) (plt : Nat) (hb : Bell) (hv : List Nat) (hf : Noun) (ept : Jmp)
-      (hk : s.kin = 2) (hx : s.aux = some (epil, bdy))
-      (h1 : emit ⟨[g2.re], [], Termin.hop (jmp0 s.out)⟩ { g2 with re := g2.re + 1 } = some (join, g3))
-      (h2 : emit ⟨[], kon ++ [Pole.hdp Tag.mean rub bdy], Termin.hop ⟨[some rub], join⟩⟩ g3 = some (fail0, g4))
-      (h3 : softWalksM wal fail0 g4 = some (fail, g5))
-      (h4 : HoonMap.get g5.blocks s.plain = some ⟨[], plab, Termin.hop (jmp0 plt)⟩)
-      (h5 : emir s.plain ⟨[], plab, Termin.hop ⟨[Option.none], join⟩⟩ g5 = some ((), g6))
-      (h6 : softFlag s ops tries (jmp0 ht) (jmp0 lt) fail g6 = some (f, g7))
-      (h7 : HoonMap.get g7.blocks epil = some ⟨[], epib ++ [Pole.hme hb hv hf], Termin.hop ept⟩)
-      (h8 : emit ⟨[], [Pole.hme hb hv hf], Termin.hop ept⟩ g7 = some (epa, g8))
-      (h9 : emit ⟨[], [Pole.hde Tag.mean g2.re bdy], Termin.hop ept⟩ g8 = some (epb, g9))
-      (h10 : emir epil ⟨[], epib, Termin.brz f (jmp0 epa) (jmp0 epb)⟩ g9 = some r)
+  | mean (g3 g4 g5 : Gen (TreapMap mugF)) (fail0 fail f : Nat) (bdy : Noun)
+      (hk : s.kin = 2) (hx : s.aux = some bdy)
+      (h1 : emit ⟨[], kon ++ [Pole.htp TraceTag.mean rub bdy], Termin.hop (jmp0 s.out)⟩ g2 = some (fail0, g3))
+      (h2 : softWalksM wal fail0 g3 = some (fail, g4))
+      (h3 : softFlag s ops tries (jmp0 ht) (jmp0 lt) fail g4 = some (f, g5))
+      (hr : r = ((), g5))
 
 /-- What comes after the front: nothing to try, or `+soft-cons` and the kind. -/
 inductive SeTail (o : Nat) (s : SoftCall) (tops : List (Nat × Nat × Need)) (ops : List Pole) (ht : Nat)
@@ -283,11 +277,9 @@ theorem seRun_tree {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Unit 
   | call axs opsC tops g1 g2 g3 g4 g5 body ht lt t ts wal kon rub merge pes F K hk h1 h2 h3 R =>
     exact .inr ⟨axs, opsC, tops, g1, body, ht, F,
       .cons t ts lt wal kon rub g2 K (.rest pes g5 (by omega) (.call merge g3 g4 hk h1 h2 h3) R)⟩
-  | mean axs opsC tops g1 g2 g3 g4 g5 g6 g7 g8 g9 body ht lt t ts wal kon rub epil join fail0 fail f epa epb bdy
-      plab epib plt hb hv hf ept F K hk hx h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
+  | mean axs opsC tops g1 g2 g3 g4 g5 body ht lt t ts wal kon rub fail0 fail f bdy F K hk hx h1 h2 h3 hr =>
     exact .inr ⟨axs, opsC, tops, g1, body, ht, F, .cons t ts lt wal kon rub g2 K
-      (.mean g3 g4 g5 g6 g7 g8 g9 epil join fail0 fail f epa epb bdy plab epib plt hb hv hf ept hk hx
-        h1 h2 h3 h4 h5 h6 h7 h8 h9 h10)⟩
+      (.mean g3 g4 g5 fail0 fail f bdy hk hx h1 h2 h3 hr)⟩
 
 /-- `seFree` at the registers of the tries. -/
 theorem seFree_tries {blocks : TreapMap mugF Blob} {las n o : Nat} {t : Nat × Nat × Need} {ts : List (Nat × Nat × Need)} {b : Bool}

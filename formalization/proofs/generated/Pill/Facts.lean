@@ -24,11 +24,18 @@ public import proofs.generated.Pill.Arm.Double_int
 public import proofs.generated.Pill.Arm.Dvr
 public import proofs.generated.Pill.Arm.End
 public import proofs.generated.Pill.Arm.Eval_blob
+public import proofs.generated.Pill.Arm.Eval_ends
+public import proofs.generated.Pill.Arm.Eval_exits
+public import proofs.generated.Pill.Arm.Eval_flow
 public import proofs.generated.Pill.Arm.Eval_mook
+public import proofs.generated.Pill.Arm.Eval_pair
 public import proofs.generated.Pill.Arm.Eval_pass
 public import proofs.generated.Pill.Arm.Eval_pole
 public import proofs.generated.Pill.Arm.Eval_rend
+public import proofs.generated.Pill.Arm.Eval_sane
 public import proofs.generated.Pill.Arm.Eval_top
+public import proofs.generated.Pill.Arm.Eval_topo
+public import proofs.generated.Pill.Arm.Eval_writes
 public import proofs.generated.Pill.Arm.Fall
 public import proofs.generated.Pill.Arm.Fe
 public import proofs.generated.Pill.Arm.Flop
@@ -137,11 +144,18 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_ends
+import all proofs.generated.Pill.Arm.Eval_exits
+import all proofs.generated.Pill.Arm.Eval_flow
 import all proofs.generated.Pill.Arm.Eval_mook
+import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
 import all proofs.generated.Pill.Arm.Eval_pole
 import all proofs.generated.Pill.Arm.Eval_rend
+import all proofs.generated.Pill.Arm.Eval_sane
 import all proofs.generated.Pill.Arm.Eval_top
+import all proofs.generated.Pill.Arm.Eval_topo
+import all proofs.generated.Pill.Arm.Eval_writes
 import all proofs.generated.Pill.Arm.Fall
 import all proofs.generated.Pill.Arm.Fe
 import all proofs.generated.Pill.Arm.Flop
@@ -234,7 +248,7 @@ import all proofs.generated.Pill.Arm.Zing
 Theorems, checked by evaluation in the kernel of Lean: the formula of the pill run on its trap gives the named
 core, and the named arms stand at their axes.  Written by the script proofs/generated/tools/pill2lean.py from
 pill/steel.pill; do not edit.
-sha256 of the pill: 96d23fce222d95d09897d230835a732c9eed3810dafe18904f28004b7d749914 (804256 bytes)
+sha256 of the pill: 7573f1ac13aff40197ae3f66bf0fdb42acef19fea9a707278cd3e1b67eb9b743 (804702 bytes)
 -/
 
 /-! The kernel checks these facts on the bodies of the nouns, which it
@@ -760,6 +774,20 @@ theorem store.arm_at : slot? store.axis interp = some store.arm := by kernel_rfl
 theorem move.arm_at : slot? move.axis interp = some move.arm := by kernel_rfl
 
 theorem eval_pass.arm_at : slot? eval_pass.axis interp = some eval_pass.arm := by kernel_rfl
+
+theorem eval_writes.arm_at : slot? eval_writes.axis interp = some eval_writes.arm := by kernel_rfl
+
+theorem eval_exits.arm_at : slot? eval_exits.axis interp = some eval_exits.arm := by kernel_rfl
+
+theorem eval_pair.arm_at : slot? eval_pair.axis interp = some eval_pair.arm := by kernel_rfl
+
+theorem eval_topo.arm_at : slot? eval_topo.axis interp = some eval_topo.arm := by kernel_rfl
+
+theorem eval_ends.arm_at : slot? eval_ends.axis interp = some eval_ends.arm := by kernel_rfl
+
+theorem eval_flow.arm_at : slot? eval_flow.axis interp = some eval_flow.arm := by kernel_rfl
+
+theorem eval_sane.arm_at : slot? eval_sane.axis interp = some eval_sane.arm := by kernel_rfl
 
 theorem eval_pole.arm_at : ∀ x, slot? eval_pole.axis (C interp.battery x) = some eval_pole.arm := by
   intro x; kernel_rfl

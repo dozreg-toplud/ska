@@ -285,7 +285,7 @@ theorem tav_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] →
     exact tv_mk hT hA (fun m r hr => Or.inl (hT.imm m r hr))
       (tv_names_upd (fun r i x hr hx => Or.inl (hT.names r i x hr hx)) (fun x hx => absurd hx ab_nm_empty))
       hold (kept rfl rfl)
-  | hsp | hse | hdp | hde | hmp | hme | hcp | hce =>
+  | hsp | hse | hdp | hde | hmp | htp | hcp | hte =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact tv_mk hT hA (fun m r hr => Or.inl (hT.imm m r hr)) (fun r i x hr hx => Or.inl (hT.names r i x hr hx))
@@ -387,7 +387,7 @@ theorem areads_rename (σ : Nat → Nat) (op : Pole) {x : Nat} (hx : x ∈ alias
   case hdp n p f => simp at hx; exact ⟨p, by simp, hx⟩
   case hde n p f => simp at hx; exact ⟨p, by simp, hx⟩
   case hmp a v f => obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx; exact ⟨y, hy, rfl⟩
-  case hme a v f => obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx; exact ⟨y, hy, rfl⟩
+  case htp n p f => simp at hx; exact ⟨p, by simp, hx⟩
   all_goals simp at hx
 
 /-- **The `i`-th op kept** comes from an op `k` of the body, walked from the

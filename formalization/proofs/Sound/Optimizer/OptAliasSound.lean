@@ -468,9 +468,9 @@ theorem as_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → 
   | hdp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
   | hde => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
   | hmp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
-  | hme => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
+  | htp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
   | hcp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
-  | hce => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
+  | hte => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm hs (fun _ e => by cases e)
   | spy _ _ d =>
     simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h
     exact blank d rfl (hfr d rfl) hs h.2.symm
@@ -591,28 +591,20 @@ theorem as_sem_local {lib : Lib} {scry : Noun} {op : Pole} {regs regs' : Map (Op
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl, -⟩ := h; rfl
-  case hme =>
+  case htp =>
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl, -⟩ := h; rfl
-  case hce =>
+  case hte =>
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl, -⟩ := h; rfl
   case hdp =>
-    split at h
-    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨-, rfl, -⟩ := h; rfl
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨-, rfl, -⟩ := h; rfl
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl, -⟩ := h; rfl
   case hde =>
-    split at h
-    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨-, rfl, -⟩ := h; rfl
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨-, rfl, -⟩ := h; rfl
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl, -⟩ := h; rfl
   case spy e q d =>
     split at h
     · simp at h

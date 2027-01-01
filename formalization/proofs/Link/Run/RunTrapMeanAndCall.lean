@@ -59,7 +59,7 @@ theorem armGrow_meanRead {Le : ε → ε → Prop} {R : κ → List ι → κ �
           let subNed ← liftS (needOrdAllocRegs bNed)
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [Pole.hme b (flattenNeed subNed) body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
           let nexFol1 ← runLCS2 (env e) snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop nexFol2.th⟩)
@@ -69,11 +69,11 @@ theorem armGrow_meanRead {Le : ε → ε → Prop} {R : κ → List ι → κ �
           let subNed ← liftS (needOrdAllocRegs bNed)
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [Pole.hme b (flattenNeed subNed) body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
           let nexFol1 ← runLCS2 (env e) snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [Pole.hmp b (flattenNeed subNed) body], Termin.hop nexFol2.th⟩)
-          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
           let nexArg ← softBond (⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ : NextL S) region
           let nexTrap ← runLCS2 (env e) snd p (CGoalL.next nexArg.laz nexArg.th) region
           copyLS nexTrap nexFol2.laz)) g c r run) :

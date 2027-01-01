@@ -1251,31 +1251,20 @@ theorem softWalksM_wk (hP : P.OK) (R : Nat) (hR : P.Own R) :
     exact softWalkM_wk hP R hR _ _ _ _ _ _ (Or.inr rfl) (Or.inl (hw j List.mem_cons_self).1)
       (Or.inl (hw j List.mem_cons_self).2) (fun R' => Or.inl (hwP j List.mem_cons_self R'))
 
-theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option (Nat × Noun)) (out plain last : Nat)
-    (flag : Nat → CM TM Nat) (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (hpl : P.Own plain)
-    (hla : P.Own last)
-    (hep : ∀ epil body, aux = some (epil, body) → P.Own epil)
-    (hout : out < P.bo0) (hpo : P.OP plain out) (hlp : P.OP last plain)
+theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option Noun) (out last : Nat)
+    (flag : Nat → CM TM Nat) (wal : List SoftWalk) (kon : List Pole) (rub : Nat)
+    (hla : P.Own last) (hout : out < P.bo0) (hlo : P.OP last out)
     (hkon : ∀ p ∈ kon, ∀ r ∈ Opt.poleRegs p, K (WFact.use last r)) (hrub : K (WFact.use last rub))
     (hwal : ∀ j ∈ wal, K (WFact.use last j.1) ∧ K (WFact.use last j.2.2.2))
     (hwalP : ∀ j ∈ wal, ∀ R', K (WFact.use R' j.2.2.2))
     (hflag : ∀ fail K', (∀ x, K x → K' x) → K' (WFact.lab last fail) →
       Wlk P K' (flag fail) (fun f x => ∃ R', x = WFact.use R' f)) :
-    Wlk P K (softEmitMean aux out plain flag wal kon rub : CM TM Unit) (fun _ _ => False) := by
+    Wlk P K (softEmitMean aux out flag wal kon rub : CM TM Unit) (fun _ _ => False) := by
   unfold Comp.softEmitMean
   split
   · exact Wlk.crash
-  · rename_i epil body
-    have hE := hep epil body rfl
-    refine Wlk.bindR ReSpec.re (fun rum _ => ?_)
-    refine Wlk.know_old plain out hout hpo ?_
-    refine Wlk.bind (Wlk.emit hP plain hpl _ (by tgt_wk) ?_ ?_) (fun join => ?_)
-    · refine allRegs_of _ (fun x hx => ?_) (fun p hp => by cases hp) (fun x hx => ?_)
-      · rw [List.mem_singleton.1 hx]; ctx_tac
-      · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
-    · intro x hx
-      rw [List.mem_singleton.1 hx]; exact Or.inr (fun R' => by ctx_tac)
-    refine Wlk.know_via last plain join (by ctx_tac) hlp ?_
+  · rename_i body
+    refine Wlk.know_old last out hout hlo ?_
     refine Wlk.bind (Wlk.emit hP last hla _ (by tgt_wk) ?_) (fun fail0 => ?_)
     · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
       · rcases List.mem_append.1 hp with h | h
@@ -1283,57 +1272,12 @@ theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option (Nat × N
         · rw [List.mem_singleton.1 h] at hx
           simp only [Opt.poleRegs, List.mem_singleton] at hx
           subst hx; ctx_tac
-      · simp [Opt.finRegs, Opt.jmpRegs] at hx
-        subst hx; ctx_tac
+      · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
     refine Wlk.bind (softWalksM_wk hP last hla wal _ fail0 (by ctx_tac)
       (fun j hj => ⟨by have := (hwal j hj).1; ctx_tac, by have := (hwal j hj).2; ctx_tac⟩)
       (fun j hj R' => by have := hwalP j hj R'; ctx_tac)) (fun fail => ?_)
-    refine Wlk.blobAt hP plain hpl (fun pla => ?_)
-    split
-    · exact Wlk.crash
-    · refine Wlk.bind (Wlk.emir hP plain hpl _ (by tgt_wk) ?_) (fun _ => ?_)
-      · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-        · have : x ∈ useRegs pla := List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, hx⟩)
-          ctx_tac
-        · simp [Opt.finRegs, Opt.jmpRegs] at hx
-      refine Wlk.bind (hflag fail _ (fun x hx => by ctx_tac) (by ctx_tac)) (fun f => ?_)
-      refine Wlk.blobAt hP epil hE (fun epi => ?_)
-      split
-      · exact Wlk.crash
-      · rename_i hchk
-        have hpar : epi.par = [] := by
-          cases hp : epi.par with
-          | nil => rfl
-          | cons a l => exact absurd (Or.inl (by rw [hp]; simp)) hchk
-        split
-        · exact Wlk.crash
-        refine Wlk.bind (Wlk.emit hP epil hE _ (fun t ht => by ctx_tac) ?_) (fun epa => ?_)
-        · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-          · have hp' : p ∈ epi.body := by
-              cases hgl : epi.body.getLast? with
-              | none => rw [hgl] at hp; cases hp
-              | some q =>
-                rw [hgl] at hp
-                rw [List.mem_singleton.1 hp]
-                exact List.mem_of_getLast? hgl
-            have : x ∈ useRegs epi := List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp', hx⟩)
-            ctx_tac
-          · have : x ∈ useRegs epi := List.mem_append_right _ hx
-            ctx_tac
-        refine Wlk.bind (Wlk.emit hP epil hE _ (fun t ht => by ctx_tac) ?_) (fun epb => ?_)
-        · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-          · rw [List.mem_singleton.1 hp] at hx
-            simp only [Opt.poleRegs, List.mem_singleton] at hx
-            subst hx; ctx_tac
-          · have : x ∈ useRegs epi := List.mem_append_right _ hx
-            ctx_tac
-        refine Wlk.emir hP epil hE _ (by tgt_wk) ?_
-        refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-        · have : x ∈ useRegs epi :=
-            List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hx⟩)
-          ctx_tac
-        · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
-          subst hx; ctx_tac
+    refine Wlk.bind (hflag fail _ (fun x hx => by ctx_tac) (by ctx_tac)) (fun f => ?_)
+    exact Wlk.pure _ (fun f h => h.elim)
 
 /-- What the walk of `+soft-emit` asks of the owners of a call: `head`, `last`, `plain` and the epilogue are
 owners; `out` is an old label below `plain`, `plain` is below `last`; the owners `head` and `last` may name the
@@ -1343,10 +1287,12 @@ structure EmitHyp (P : WPar) (e : SoftCall) : Prop where
   head : P.Own e.head
   last : P.Own e.last
   plain : P.Own e.plain
-  epil : e.kin = 2 → ∀ epil body, e.aux = some (epil, body) → P.Own epil
+  epil : e.kin = 2 → ∀ epil body, e.epil = some (epil, body) → P.Own epil
   out_lt : e.kin ≠ 1 → e.out < P.bo0
   op_po : e.kin ≠ 1 → P.OP e.plain e.out
   op_lp : P.OP e.last e.plain
+  /-- the block of the failed try of a deferred `%mean`, a block of `last`, jumps to `out` -/
+  op_lo : e.kin = 2 → P.OP e.last e.out
   src : ∀ q ∈ e.req, P.Old e.head q.1 ∧ P.Old e.last q.1
   rneed : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, P.Old e.head r ∧ P.Old e.last r
   ned : ∀ r ∈ flattenNeed e.ned, P.Old e.last r ∧ (e.kin = 0 → P.Old e.plain r)
@@ -1516,8 +1462,8 @@ theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H0 : e.req ≠ [] → 
           split
           · rename_i hk2
             have hne : e.kin ≠ 1 := by rw [hk2]; decide
-            exact softEmitMean_wk hP K3 e.aux e.out e.plain e.last _ wal kon rub H.plain H.last (H.epil hk2)
-              (H.out_lt hne) (H.op_po hne) H.op_lp hkon (hkr rub (Or.inr (Or.inl rfl))) hwal hwalP
+            exact softEmitMean_wk hP K3 e.aux e.out e.last _ wal kon rub H.last
+              (H.out_lt hne) (H.op_lo hk2) hkon (hkr rub (Or.inr (Or.inl rfl))) hwal hwalP
               (fun fail K' hK' hfail => softFlag_wk hP K' e _ _ ht lt fail H.head H.last hargs'
                 (hK' _ (hK23 _ hth)) (hK' _ hlt) hfail
                 (fun p hp r hr => hK' _ (hK23 _ (hopsAll p hp r hr)))

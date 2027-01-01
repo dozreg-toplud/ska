@@ -208,7 +208,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ (∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
       (∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
       (∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' epil) ∧
-      (∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x) ∧
+      (∀ x, x < sa.g.re → x ∉ lazyRegs laz → Unused sa x → Quiet s4 epil x) ∧
       ((∃ K t, HoonMap.get (unpM s4.g) epil = some ⟨[], K ++ [opE], Termin.hop t⟩) ∧
         HoonMap.get s4.g.tags epil = none)) ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
@@ -275,11 +275,11 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
     Names.thenP (NA3) PA3.toPostN0 (P34.names)
   -- the registers of `opE` that occurred nowhere are named by the last op of the epilogue block alone
-  have hEpQ : ∀ x ∈ Opt.poleRegs opE, x ∉ lazyRegs laz → Unused sa x → Quiet s4 s1.g.bo x :=
+  have hEpQ : ∀ x, x < sa.g.re → x ∉ lazyRegs laz → Unused sa x → Quiet s4 s1.g.bo x :=
     fun x hx hxl hU => by
-      have hx1 : x < s1.g.re := by rw [F3r]; exact (huE x hx).1
+      have hx1 : x < s1.g.re := by rw [F3r]; exact hx
       have hn1 : x ∉ lazyRegs n1.laz := fun h =>
-        (F1.regs x h).1.elim (fun h' => by have := (huE x hx).1; omega) hxl
+        (F1.regs x h).1.elim (fun h' => by have := hx; omega) hxl
       have U1 : Unused s1 x := by
         rcases pastIfL_cases snd ⟨laz, th⟩ q region sa s1 n1 hok.nodrop h1 with ⟨_, e, _⟩ | ⟨_, e, _⟩
         · rw [e]; exact hU
@@ -462,7 +462,7 @@ set_option maxHeartbeats 3200000 in
 law of what follows `+simple-next`.  The trap formula runs toward the need of the arm as one entry at the main
 label of a soft call of kind `%mean`; the bond fetches the parts softly; with every part there the prologue
 block pushes `[%meaf bell parts]`, with one missing the bond pushes `[%mean S]` and jumps past the prologue
-block; the code of `q` runs, `%hme` pops the frame.  Premises: (TRAP-CELL) and a bell sock that is not
+block; the code of `q` runs, `%hte` pops the frame.  Premises: (TRAP-CELL) and a bell sock that is not
 `%void`. -/
 theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
@@ -493,12 +493,10 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hnl' : noLax subNed = true := by rw [noLax_ord]; exact hnlo'
   -- the bracket, up to `+lazy-bound`
   obtain ⟨hp4, PB, VB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO, hepQ, ⟨K7, t7, hepS⟩, hepT⟩, EQB⟩ := bracket_pre (gul := gul) env snd code PreOK.envIf hE hen rq q hq
-    (Pole.hme b (flattenNeed subNed) body) rfl hpa hok hG hg hS
-    (fun x hx => huX x hx)
-    (fun c hc => by
-      show Pole.hme b ((flattenNeed subNed).map (unproxy c)) body = _
-      rw [map_unproxy_fix (v := flattenNeed subNed) hc])
-    h1 h2 h2q h3 (fun _ x hx => (hun x hx).noFam)
+    Pole.hte rfl hpa hok hG hg hS
+    (fun x hx => by cases hx)
+    (fun c hc => rfl)
+    h1 h2 h2q h3 (fun _ x hx => by cases hx)
   have G4 := PB.goalN
   obtain ⟨bk4, hbk4, hpar4⟩ := G4.th_blk
   have ht4 : nb.th.there < s4.g.bo := unpM_lt PB.ok (by rw [hbk4]; rfl)
@@ -521,38 +519,38 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   cases hsn
   have hsoft : HoonMap.get (newS (emitS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
       Termin.hop (jmp0 nb.th.there)⟩) s4.g.bo
-        (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none)).soft s4.g.bo =
-      some (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none) := by
+        (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none)).soft s4.g.bo =
+      some (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none) := by
     simp [newS, HoonMap.get_put]
   cases hse : sureEmpty (⟨subNed, HoonSet.empty⟩ : Sure LS) with
   | true =>
     rw [softBond_empty (newS (emitS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
         Termin.hop (jmp0 nb.th.there)⟩) s4.g.bo
-          (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none))
+          (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none))
       PB.ok.nodrop _ _ hsoft _ hse region] at hsb
     cases hsb
   | false =>
   rw [softBond_eq (newS (emitS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
       Termin.hop (jmp0 nb.th.there)⟩) s4.g.bo
-        (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none))
+        (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none))
     PB.ok.nodrop _ _ hsoft _ hse region] at hsb
   cases hsb
   obtain ⟨S5, hS5⟩ : ∃ S5 : GenSf TM, S5 = bornS s4 ⟨[], [Pole.hmp b (flattenNeed subNed) body],
       Termin.hop (jmp0 nb.th.there)⟩
-      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none) region := ⟨_, rfl⟩
+      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none) region := ⟨_, rfl⟩
   have h6' : rp (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) region S5 = some (nt, s6) := by
     rw [hS5]; exact h6
   have X : CallExtX (fun o => o = epil) s4 S5 region := by
     rw [hS5]
     refine (born_extX PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
-      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB) (Nat.le_refl 2)
-      (fun _ => ⟨epil, body, rfl⟩) (fun hk => by cases hk)
-      (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc') (fun _ => rfl)
-      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; rfl)
+      (fun hk => by cases hk) (fun _ ep body ha => (SoftCall.no_epil ha).elim) (Nat.le_refl 2)
+      (fun _ => ⟨body, rfl⟩) (fun hk => by cases hk)
+      (fun _ ep body ha o' c' hc' => (SoftCall.no_epil ha).elim) (fun _ => rfl)
+      (fun hk => by cases hk) (fun _ bd ha => by cases ha; rfl)
       (fun _ => par_nil_of_unp G4.th_blk) (fun _ => hnl')
-      (fun _ ep body ha => by cases ha; exact ⟨epi_of_unp hepS rfl, hepT⟩) (fun hk => by cases hk)).mono
-      (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
+      (fun _ ep body ha => (SoftCall.no_epil ha).elim) (fun hk => by cases hk)).mono
+      (fun o h => by obtain ⟨_, bd, h⟩ := h; exact (SoftCall.no_epil h).elim)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ht4
@@ -586,14 +584,15 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       rw [map_unproxy_fix (v := flattenNeed subNed) hsc]
     obtain ⟨hH5, hold, hgrow⟩ := g4.1.born PB.ok ⟨[], [Pole.hmp b (flattenNeed subNed) body],
         Termin.hop (jmp0 nb.th.there)⟩
-      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none) region rfl rfl
-      (fun _ ep bd ha => by cases ha; exact hepB)
+      (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none) region rfl rfl
+      (fun _ ep bd ha => (SoftCall.no_epil ha).elim)
       (fun x hx => by
         rw [hren] at hx
         simp [bregs, Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
         exact hn4 x hx)
       hn4
-      (fun r hr => (hepQ r hr (hnl r hr) (hun r hr)).home (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr)) _ rfl rfl)
+      (fun r hr => (hepQ r (hreg r hr).2 (hnl r hr) (hun r hr)).homeX (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr)) _ _
+        hepS (by simp [Opt.poleRegs]))
       (fun hk => by cases hk)
     have hsp : ∀ e ∈ nb.laz.ents, HoonMap.get S5.sofp e.o = HoonMap.get s4.sofp e.o := fun e he =>
       X.sofp_old _ (EntAt.lt PB.ok (PB.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
@@ -612,7 +611,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       obtain ⟨c0, hc0, hf0⟩ := g4.2.2 e he p hp r hr
       obtain ⟨c', hc', hf'⟩ := hgrow _ c0 r hc0 hf0
       exact ⟨c', by rw [hS5]; exact hc', by rw [hS5]; exact hf'⟩
-  have hXB : ∀ x, x ∈ Opt.poleRegs (Pole.hme b (flattenNeed subNed) body) → R ≤ x := fun x h => (hreg x h).1
+  have hXB : ∀ x, x ∈ Opt.poleRegs Pole.hte → R ≤ x := fun x h => by cases h
   have PQ : PostNH (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
     (PB.rew_base hR hXB).extX X (fun o ho e => by
         have h1 : o < sx.g.bo := ho
@@ -631,7 +630,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           (fun _ e => by
             have e' : nb.th.there = s4.g.bo + 3 := e
             omega))
-      (by rw [hS5]; exact own_bornS PB.ok _ _ region rfl (fun _ ep body ha => by cases ha; exact hepB) (by omega))
+      (by rw [hS5]; exact own_bornS PB.ok _ _ region rfl (fun _ ep body ha => (SoftCall.no_epil ha).elim) (by omega))
       (by
         rw [hS5]
         exact EJ.born s4 _ _ region PB.ok (T := fun x => x = nb.th.there)
@@ -640,7 +639,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         rw [hS5]
         exact BornP.born s4 _ _ region PB.ok (n := sx.g.bo) (th1 := nb.th.there) PB.bo_le h ht4
           (fun g hg => by simp [finTargets, jmp0] at hg; exact hg) (fun _ => rfl)
-          (fun _ ep body ha => by cases ha; exact ⟨hepB, fun u hu => hepF u hu _⟩))
+          (fun _ ep body ha => (SoftCall.no_epil ha).elim))
       (by
         have ok5 := X.ok
         rw [hS5] at ok5 ⊢
@@ -669,7 +668,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun r hr => by
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
         rw [hS5] at h0
-        exact h0) rfl (fun _ ep body ha => by cases ha; exact hepB)
+        exact h0) rfl (fun _ ep body ha => (SoftCall.no_epil ha).elim)
   -- the view clauses of the operand of the pair's tail, in the form between two sides: the registers of `sub-ned`
   -- join the side at the step from `rew sx R` to `sx` and ride through the bracket (`VB`); the birth of the soft
   -- call of the deferred `%mean` moves them into the entry at the new soft label (`VwG.bornMean`)
@@ -731,7 +730,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         rw [List.mem_singleton.1 he'] at hp' hr
         rw [bornS_sofp, ite_eq_left rfl] at hp'
         cases hp'
-        exact ⟨bornRec (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none)
+        exact ⟨bornRec (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some body) none)
           s4.g.bo, by rw [bornS_soft, ite_eq_left rfl], Or.inl hr⟩)
   -- the view of the whole case from `rew sx R`, with no guard: an old label that is soft behind the birth was
   -- soft behind the bracket (the birth keeps the old labels), so soft in `sx`
@@ -807,7 +806,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             omega
         -- (BORN-MEAN): the run from the head is the run from `then.nex-fol2` with one mean frame
         obtain ⟨fr, mK, hfr, hmK, hBorn⟩ := born_law2C (gul := gul) PB.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ G4.th_soft b body subNed
-          hnlo' hnl' hnd hsc none NeedOrd.none 0 (some (epil, body)) none region (by rw [← hS5]; exact X)
+          hnlo' hnl' hnd hsc none NeedOrd.none 0 (some body) none region (by rw [← hS5]; exact X)
           w c fP ((nb.laz, subj, fc) :: rs) hW4 hN4 hRA4 hdis hH4 hvoid
           (fun z a hz hza => trap_cell (gul := gul) hc htc hF (nommA_prod hO hcv).choose_spec hz hza)
         have hBorn' : KS (gul := gul) w S5 (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) c fP

@@ -101,7 +101,7 @@ theorem optimize_core_of (lib : Lib) (fuel sfuel : Nat) (s out : Straight (Treap
     (h_tri : ∀ (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM), trimGuardT b topo rev = some r →
       ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C triFol (C (C (HoonMap.toNoun Blob.toNoun b)
-        (C (listNoun A topo) (HoonMap.toNoun (listNoun A) rev))) optimizeContext)) triFol =
+        (listNoun A topo)) optimizeContext)) triFol =
         some (Tone.zero (HoonMap.toNoun Blob.toNoun r)))
     (h_dea : ∀ (b : BlM) (l : List Nat) (r : BlM), removeDeadCodeC b l = some r → ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C deaFol (C (C (HoonMap.toNoun Blob.toNoun b) (listNoun A l)) optimizeContext)) deaFol =
@@ -133,7 +133,7 @@ theorem optimize_core_of (lib : Lib) (fuel sfuel : Nat) (s out : Straight (Treap
     · exact at_same (fun F => ∀ (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM), trimGuardT b topo rev = some r →
         ∀ (gul : Noun) (tr : Trace),
         minkR lib gul tr (C F (C (C (HoonMap.toNoun Blob.toNoun b)
-          (C (listNoun A topo) (HoonMap.toNoun (listNoun A) rev))) optimizeContext)) F =
+          (listNoun A topo)) optimizeContext)) F =
           some (Tone.zero (HoonMap.toNoun Blob.toNoun r))) (by kernel_rfl) h_tri
     · exact at_same (fun F => ∀ (b : BlM) (l : List Nat) (r : BlM), removeDeadCodeC b l = some r →
         ∀ (gul : Noun) (tr : Trace),
@@ -205,10 +205,10 @@ theorem optimizeContext_layer1 : slot? 262143 optimizeContext = some Pill.layer1
 theorem trim_core (lib : Lib) (b : BlM) (topo : List Nat) (rev : RevM) (r : BlM)
     (hr : trimGuardT b topo rev = some r) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C triFol (C (C (HoonMap.toNoun Blob.toNoun b)
-      (C (listNoun A topo) (HoonMap.toNoun (listNoun A) rev))) optimizeContext)) triFol =
+      (listNoun A topo)) optimizeContext)) triFol =
       some (Tone.zero (HoonMap.toNoun Blob.toNoun r)) := by
   rw [show triFol = _ from Gen.TrimTraceHints.trim_trace_hints_formula]
-  exact Gen.TrimTraceHints.«s5/trim-trace-hints».link lib optimizeContext_trim_fits b topo rev optimizeContext_layer2 optimizeContext_layer1 r hr gul tr
+  exact Gen.TrimTraceHints.«s5/trim-trace-hints».link lib optimizeContext_trim_fits b topo optimizeContext_layer2 r hr gul tr
 
 set_option maxRecDepth 100000 in
 /-- What the bell of `+switch-chains` knows of its context holds at `optimizeContext`. -/

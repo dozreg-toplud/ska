@@ -69,7 +69,7 @@ noncomputable abbrev «s6/comp/$/callee-need/$».row : Row := row66
 theorem «s6/comp/$/callee-need/$».row_at : table.get 66 = some «s6/comp/$/callee-need/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/callee-need/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/callee-need/$».nomm : Nomm := (Nomm.n7 n405 n412)
+noncomputable def «s6/comp/$/callee-need/$».nomm : Nomm := (Nomm.n7 n406 n413)
 
 theorem «s6/comp/$/callee-need/$».nomm_eq : nommOf store table «s6/comp/$/callee-need/$».row.c = «s6/comp/$/callee-need/$».nomm := by kernel_rfl
 
@@ -124,7 +124,7 @@ noncomputable abbrev «s6/comp/$/run-shape/$».row : Row := row68
 theorem «s6/comp/$/run-shape/$».row_at : table.get 68 = some «s6/comp/$/run-shape/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/run-shape/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/run-shape/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (C (A 1701736302) (A 0)) (A 0)) (A 0))) (Nomm.n0 1)) n588)
+noncomputable def «s6/comp/$/run-shape/$».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (C (C (C (A 1701736302) (A 0)) (A 0)) (A 0))) (Nomm.n0 1)) n589)
 
 theorem «s6/comp/$/run-shape/$».nomm_eq : nommOf store table «s6/comp/$/run-shape/$».row.c = «s6/comp/$/run-shape/$».nomm := by kernel_rfl
 
@@ -149,7 +149,7 @@ noncomputable abbrev «s6/comp/$/cell-sound/$».row : Row := row69
 theorem «s6/comp/$/cell-sound/$».row_at : table.get 69 = some «s6/comp/$/cell-sound/$».row := by kernel_rfl
 
 /-- The nomm of `s6/comp/$/cell-sound/$`, as the dump has it. -/
-noncomputable def «s6/comp/$/cell-sound/$».nomm : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1701736302)) (Nomm.n0 26)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1936287860)) (Nomm.n0 26)) (Nomm.n1 (A 0)) (Nomm.n5 (Nomm.n1 (A 7889260)) (Nomm.n0 26)))) (Nomm.n1 (A 0)) n595)
+noncomputable def «s6/comp/$/cell-sound/$».nomm : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1701736302)) (Nomm.n0 26)) (Nomm.n1 (A 0)) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1936287860)) (Nomm.n0 26)) (Nomm.n1 (A 0)) (Nomm.n5 (Nomm.n1 (A 7889260)) (Nomm.n0 26)))) (Nomm.n1 (A 0)) n596)
 
 theorem «s6/comp/$/cell-sound/$».nomm_eq : nommOf store table «s6/comp/$/cell-sound/$».row.c = «s6/comp/$/cell-sound/$».nomm := by kernel_rfl
 
@@ -164,7 +164,7 @@ noncomputable abbrev «row70/».row : Row := row70
 theorem «row70/».row_at : table.get 70 = some «row70/».row := by kernel_rfl
 
 /-- The nomm of `row70/`, as the dump has it. -/
-noncomputable def «row70/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1752461154)) (Nomm.n0 52)) (Nomm.cons (Nomm.n0 106) (Nomm.n0 107)) (Nomm.cons (Nomm.n0 52) (Nomm.n0 53))) (Nomm.n0 1)) n606)
+noncomputable def «row70/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1752461154)) (Nomm.n0 52)) (Nomm.cons (Nomm.n0 106) (Nomm.n0 107)) (Nomm.cons (Nomm.n0 52) (Nomm.n0 53))) (Nomm.n0 1)) n607)
 
 theorem «row70/».nomm_eq : nommOf store table «row70/».row.c = «row70/».nomm := by kernel_rfl
 
@@ -179,7 +179,7 @@ noncomputable abbrev «row72/».row : Row := row72
 theorem «row72/».row_at : table.get 72 = some «row72/».row := by kernel_rfl
 
 /-- The nomm of `row72/`, as the dump has it. -/
-noncomputable def «row72/».nomm : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n3 (Nomm.n0 12)) (Nomm.n3 (Nomm.n0 24)) (Nomm.n1 (A 1))) n607 n620)
+noncomputable def «row72/».nomm : Nomm := (Nomm.n6 (Nomm.n6 (Nomm.n3 (Nomm.n0 12)) (Nomm.n3 (Nomm.n0 24)) (Nomm.n1 (A 1))) n608 n621)
 
 theorem «row72/».nomm_eq : nommOf store table «row72/».row.c = «row72/».nomm := by kernel_rfl
 

@@ -54,7 +54,7 @@ def poleOut (cor : Noun) (r : Tone × TreapMap mugF (Option Noun) × Trace) : No
 def PlainLocal : Pole → Prop
   | Pole.imm _ _ | Pole.mov _ _ | Pole.inc _ _ | Pole.con _ _ _ | Pole.hed _ _ | Pole.tal _ _
   | Pole.cel _ | Pole.lob _ | Pole.equ _ _ | Pole.hsp _ _ | Pole.hse _ _ | Pole.hdp _ _ _
-  | Pole.hde _ _ _ | Pole.hme _ _ _ | Pole.hcp _ _ | Pole.hce _ _ => True
+  | Pole.hde _ _ _ | Pole.htp _ _ _ | Pole.hcp _ _ | Pole.hte => True
   | _ => False
 
 /-- The tags of the frames that `+mink` keeps: either one of the five, or
@@ -72,8 +72,8 @@ theorem stopTag_cases (tag : Nat) :
 macro "pole_simp" : tactic => `(tactic|
   (nock_open eval_pole.battery
    simp [nock_exec, nock_ite, Pole.toNoun, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal,
-     Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp,
-     Tag.hce, Tag.meac, store_arm, read_arm, move_arm, localPole, poleOut, Tone.toNoun, listNoun,
+     Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
+     Tag.hte, Tag.meac, store_arm, read_arm, move_arm, localPole, poleOut, Tone.toNoun, listNoun,
      Tag.spy, Tag.hunk, Frame.toNoun, popTrace, scryDecode, *]))
 
 /-- The gate of the alias `load` of `+eval-pole`, which runs `+read` on the
@@ -130,19 +130,11 @@ theorem eval_pole_local (ctx cor : Noun) (hcor : slot? 3 ctx = some cor) (hc : E
   | equ l r => cases e : SkaModel.read l regs <;> cases e' : SkaModel.read r regs <;> pole_simp
   | hsp n f => pole_simp
   | hse n f => pole_simp
-  | hdp n p f =>
-    rcases stopTag_cases n with ⟨h, rfl | rfl | rfl | rfl | rfl⟩ | ⟨h, h1, h2, h3, h4, h5⟩
-    all_goals first
-      | (cases e : SkaModel.read p regs <;> pole_simp; done)
-      | pole_simp
-  | hde n p f =>
-    rcases stopTag_cases n with ⟨h, rfl | rfl | rfl | rfl | rfl⟩ | ⟨h, h1, h2, h3, h4, h5⟩
-    all_goals first
-      | (cases trace <;> pole_simp; done)
-      | pole_simp
-  | hme a v f => cases trace <;> pole_simp
+  | hdp n p f => pole_simp
+  | hde n p f => pole_simp
+  | htp n p f => cases e : SkaModel.read p regs <;> pole_simp
   | hcp n f => pole_simp
-  | hce n f => cases trace <;> pole_simp
+  | hte => cases trace <;> pole_simp
   | _ => simp [PlainLocal] at hp
 
 theorem mapM_map_A {β : Type} (g : Noun → Option β) (h : Nat → Option β)

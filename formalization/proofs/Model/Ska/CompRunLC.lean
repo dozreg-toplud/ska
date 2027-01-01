@@ -260,10 +260,10 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
       let nex ← simpleNextL goal
       let nex ← pastIfL snd nex q region
       let toke ← re
-      let epil ← emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩
+      let epil ← emit ⟨[], [match traceTag? tag with | some _ => Pole.hte | Option.none => Pole.hde tag toke body], Termin.hop nex.th⟩
       let nexFol1 ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol2 ← lazyBound nexFol1 region
-      let prol ← emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩
+      let prol ← emit ⟨[], [match traceTag? tag with | some t => Pole.htp t toke body | Option.none => Pole.hdp tag toke body], Termin.hop nexFol2.th⟩
       let nexToke ← runLCX env call (some (snd, mono)) h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyL nexToke nexFol2.laz
   | some (snd, mono), Nomm.mean p b q body k, goal, region =>
@@ -273,10 +273,10 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
             let nex ← simpleNextL goal
             let nex ← pastIfL snd nex q region
             let toke ← re
-            let epil ← emit ⟨[], [Pole.hde Tag.mean toke body], Termin.hop nex.th⟩
+            let epil ← emit ⟨[], [Pole.hte], Termin.hop nex.th⟩
             let nexFol1 ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
             let nexFol2 ← lazyBound nexFol1 region
-            let prol ← emit ⟨[], [Pole.hdp Tag.mean toke body], Termin.hop nexFol2.th⟩
+            let prol ← emit ⟨[], [Pole.htp TraceTag.mean toke body], Termin.hop nexFol2.th⟩
             let nexToke ← runLCX env call (some (snd, mono)) p (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
             copyL nexToke nexFol2.laz
           else fun _ => Option.none
@@ -284,7 +284,7 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
           let subNed ← needOrdAllocRegs NeedOrd.none
           let nex ← simpleNextL goal
           let nex ← pastIfL snd nex q region
-          let epil ← emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩
+          let epil ← emit ⟨[], [Pole.hte], Termin.hop nex.th⟩
           let nexFol1 ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← lazyBound nexFol1 region
           let prol ← emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩

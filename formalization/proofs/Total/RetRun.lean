@@ -419,10 +419,10 @@ def stepS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) : RunFn
       let nex ← liftS (simpleNextL goal)
       let nex ← liftS (pastIfL snd nex q region)
       let toke ← liftS (re)
-      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+      let epil ← liftS (emit ⟨[], [match traceTag? tag with | some _ => Pole.hte | Option.none => Pole.hde tag toke body], Termin.hop nex.th⟩)
       let nexFol1 ← R q (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol2 ← liftS (lazyBound nexFol1 region)
-      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+      let prol ← liftS (emit ⟨[], [match traceTag? tag with | some t => Pole.htp t toke body | Option.none => Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
       let nexToke ← R h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyLS nexToke nexFol2.laz
   | Nomm.mean p b q body k, goal, region =>
@@ -434,15 +434,14 @@ def stepS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) : RunFn
           let subV := flattenNeed subNed
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [match konst with
-            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
           let nexFol1 ← R q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [match konst with
             | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
           let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
           let nexArg ← (if snd p bNed then pure nexArg0 else do
-            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
             softBond nexArg0 region : CMS TM (NextL LS))
           let nexTrap ← R p (CGoalL.next nexArg.laz nexArg.th) region
           copyLS nexTrap nexFol2.laz

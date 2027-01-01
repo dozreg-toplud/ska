@@ -1,6 +1,6 @@
 import proofs.Link.Optimizer.OptOnce
 import proofs.Sound.Optimizer.OptAliasBrz
-import proofs.Sound.Optimizer.OptTrimGuard
+import proofs.Sound.Optimizer.OptTrimBr
 import proofs.Total.OptPasses
 
 /-!
@@ -191,9 +191,8 @@ theorem optLoopG_eq (K : KeepN P)
 theorem keepN_passesH (sfuel : Nat) : KeepN (Total.passesH sfuel) where
   ali := fun _ _ _ _ _ h e => aliasM_noLti h e
   tri := fun b topo rev r h e => by
-    rcases trimGuard_cases (show trimGuard b topo rev = some r from e) with ⟨_, _, _, e2⟩ | ⟨e2, _⟩
-    · exact Opt.nolti_shape h (Opt.trim_shape e2).1
-    · exact e2 ▸ h
+    have e2 : trimTraceHints b topo rev = some r := e
+    exact Opt.nolti_shape h (Opt.trim_shape e2).1
 
 end Link
 end Formalization

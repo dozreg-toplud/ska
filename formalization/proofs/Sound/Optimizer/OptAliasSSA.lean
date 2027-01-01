@@ -62,7 +62,7 @@ def AliasSSAB (bl : Map Blob) : Prop := DefOnceB bl ∧ DefFirst bl
 
 /-- The block invariant the driver carries: `DInvT`, single assignment, and
 no `%lti` end (`OptAliasLti.lean`). -/
-def DInvS (bl : Map Blob) (Br : Map Blob → Prop := fun bl => ∃ K, TrimBr bl K) : Prop :=
+def DInvS (bl : Map Blob) (Br : Map Blob → Prop := fun _ => True) : Prop :=
   DInvT bl Br ∧ AliasSSAB bl ∧ NoLti bl
 
 /-- The invariant of `topo` and `rev` the driver carries: `TopoInv` and

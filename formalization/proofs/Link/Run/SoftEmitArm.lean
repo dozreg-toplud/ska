@@ -164,22 +164,15 @@ inductive SeRun (o : Nat) (s : SoftCall) (g : Gen (TreapMap mugF)) (r : Unit × 
         Termin.hop ⟨[some (g2.re + 1)], merge⟩⟩ g4 = some (pes, g5))
       (R : SeRest o s (body ++ (opsC ++ softMoves tops)) (t :: ts) ht lt wal kon pes g5 r)
   | mean (axs : AxMap) (opsC : List Pole) (tops : List (Nat × Nat × Need))
-      (g1 g2 g3 g4 g5 g6 g7 g8 g9 : Gen (TreapMap mugF))
+      (g1 g2 g3 g4 g5 : Gen (TreapMap mugF))
       (body : List Pole) (ht lt : Nat) (t : Nat × Nat × Need) (ts : List (Nat × Nat × Need))
-      (wal : List SoftWalk) (kon : List Pole) (rub epil join fail0 fail f epa epb : Nat) (bdy : Noun)
-      (plab epib : List Pole) (plt : Nat) (hb : Bell) (hv : List Nat) (hf : Noun) (ept : Jmp)
+      (wal : List SoftWalk) (kon : List Pole) (rub fail0 fail f : Nat) (bdy : Noun)
       (F : SeFront s g axs opsC tops g1 body ht) (K : SeCons s tops g1 t ts lt wal kon rub g2) (hk : s.kin = 2)
-      (hx : s.aux = some (epil, bdy))
-      (h1 : emit ⟨[g2.re], [], Termin.hop (jmp0 s.out)⟩ { g2 with re := g2.re + 1 } = some (join, g3))
-      (h2 : emit ⟨[], kon ++ [Pole.hdp Tag.mean rub bdy], Termin.hop ⟨[some rub], join⟩⟩ g3 = some (fail0, g4))
-      (h3 : softWalksM wal fail0 g4 = some (fail, g5))
-      (h4 : HoonMap.get g5.blocks s.plain = some ⟨[], plab, Termin.hop (jmp0 plt)⟩)
-      (h5 : emir s.plain ⟨[], plab, Termin.hop ⟨[Option.none], join⟩⟩ g5 = some ((), g6))
-      (h6 : softFlag s (body ++ (opsC ++ softMoves tops)) (t :: ts) (jmp0 ht) (jmp0 lt) fail g6 = some (f, g7))
-      (h7 : HoonMap.get g7.blocks epil = some ⟨[], epib ++ [Pole.hme hb hv hf], Termin.hop ept⟩)
-      (h8 : emit ⟨[], [Pole.hme hb hv hf], Termin.hop ept⟩ g7 = some (epa, g8))
-      (h9 : emit ⟨[], [Pole.hde Tag.mean g2.re bdy], Termin.hop ept⟩ g8 = some (epb, g9))
-      (h10 : emir epil ⟨[], epib, Termin.brz f (jmp0 epa) (jmp0 epb)⟩ g9 = some r)
+      (hx : s.aux = some bdy)
+      (h1 : emit ⟨[], kon ++ [Pole.htp TraceTag.mean rub bdy], Termin.hop (jmp0 s.out)⟩ g2 = some (fail0, g3))
+      (h2 : softWalksM wal fail0 g3 = some (fail, g4))
+      (h3 : softFlag s (body ++ (opsC ++ softMoves tops)) (t :: ts) (jmp0 ht) (jmp0 lt) fail g4 = some (f, g5))
+      (hr : r = ((), g5))
 
 theorem blobAt_open {o : Nat} {g : Gen (TreapMap mugF)} {b : Blob} {g1 : Gen (TreapMap mugF)}
     (h : blobAt o g = some (b, g1)) : HoonMap.get g.blocks o = some b ∧ g1 = g := by
@@ -219,13 +212,6 @@ theorem seRest_open {o : Nat} {s : SoftCall} {ops : List Pole} {tries : List (Na
     obtain ⟨first, g3, h4, h⟩ := se_bind h
     obtain ⟨⟨⟩, g4, h5, h⟩ := se_bind h
     exact .free _ fail0 fail first g1 g2 g3 g4 h1 h2 h3 ((congrFun (softTriesLoop_eq fail tries lt) g2).trans h4) h5 h
-
-theorem getLast_hme {l : List Pole} (h : l.getLast?.map Pole.isHme = some true) :
-    ∃ i b v f, l = i ++ [Pole.hme b v f] := by
-  obtain ⟨p, hp, hh⟩ := Option.map_eq_some_iff.1 h
-  obtain ⟨i, rfl⟩ := List.getLast?_eq_some_iff.1 hp
-  cases p <;> simp only [Pole.isHme, Bool.false_eq_true] at hh
-  exact ⟨i, _, _, _, rfl⟩
 
 theorem softEmit_open {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Unit × Gen (TreapMap mugF)}
     (h : softEmit o s g = some r) (hd : g.drop = false) : SeRun o s g r := by
@@ -271,52 +257,14 @@ theorem softEmit_open {o : Nat} {s : SoftCall} {g : Gen (TreapMap mugF)} {r : Un
     unfold softEmitMean at h
     cases hx : s.aux with
     | none => rw [hx] at h; cases h
-    | some eb =>
-    obtain ⟨epil, bdy⟩ := eb
+    | some bdy =>
     rw [hx] at h
     dsimp only at h
-    obtain ⟨rum, g2', e, h⟩ := se_bind h
-    cases e
-    obtain ⟨join, g3, h1, h⟩ := se_bind h
-    obtain ⟨fail0, g4, h2, h⟩ := se_bind h
-    obtain ⟨fail, g5, h3, h⟩ := se_bind h
-    obtain ⟨⟨pp, plab, pf⟩, g5', e, h⟩ := se_bind h
-    obtain ⟨h4, e⟩ := blobAt_open e
-    rw [e] at h
-    dsimp only at h
-    split at h
-    · cases h
-    rename_i hc
-    simp only [ne_eq, not_or, Decidable.not_not] at hc
-    obtain ⟨rfl, hc⟩ := hc
-    cases pf <;> simp only [hopJmp, Option.map_none, Option.map_some, reduceCtorEq, Option.some.injEq] at hc
-    rename_i pj
-    obtain ⟨pa, plt⟩ := pj
-    try dsimp only at hc
-    subst hc
-    obtain ⟨⟨⟩, g6, h5, h⟩ := se_bind h
-    obtain ⟨f, g7, h6, h⟩ := se_bind h
-    obtain ⟨⟨ep, epb', ef⟩, g7', e, h⟩ := se_bind h
-    obtain ⟨h7, e⟩ := blobAt_open e
-    rw [e] at h
-    dsimp only at h
-    split at h
-    · cases h
-    rename_i hc
-    simp only [ne_eq, not_or, Decidable.not_not] at hc
-    obtain ⟨rfl, hc⟩ := hc
-    cases ef <;> simp only [hopJmp, not_true_eq_false] at hc
-    rename_i ept
-    split at h
-    · cases h
-    rename_i hl
-    simp only [ne_eq, Decidable.not_not] at hl
-    obtain ⟨epib, hb, hv, hf, rfl⟩ := getLast_hme hl
-    simp only [List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.toList_some, List.dropLast_concat] at h
-    obtain ⟨epa, g8, h8, h⟩ := se_bind h
-    obtain ⟨epb, g9, h9, h⟩ := se_bind h
-    exact .mean axs opsC tops g1 g2 g3 g4 g5 g6 g7 g8 g9 body ht lt t ts wal kon rub epil join fail0 fail f epa epb bdy
-      plab epib plt hb hv hf ept F K hk hx h1 h2 h3 h4 h5 h6 h7 h8 h9 h
+    obtain ⟨fail0, g3, h1, h⟩ := se_bind h
+    obtain ⟨fail, g4, h2, h⟩ := se_bind h
+    obtain ⟨f, g5, h3, h⟩ := se_bind h
+    cases h
+    exact .mean axs opsC tops g1 g2 g3 g4 g5 body ht lt t ts wal kon rub fail0 fail f bdy F K hk hx h1 h2 h3 rfl
   rename_i hk2
   obtain ⟨pes, g6, hp, h⟩ := se_bind h
   have R := seRest_open h

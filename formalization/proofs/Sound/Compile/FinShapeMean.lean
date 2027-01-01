@@ -103,7 +103,7 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [fp subNed], Termin.hop nexFol2.th⟩)
         let nexArg ← (if snd p ned then pure ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ else do
-          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
           softBond ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ region : CMS TM (NextL LS))
         let nexTrap ← runLCS2 env snd p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) st = some (nex, st') := by

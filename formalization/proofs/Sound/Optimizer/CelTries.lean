@@ -93,117 +93,49 @@ theorem dropLast_getLast {α : Type} : ∀ (l : List α) (q : α), l.getLast? = 
     show a :: b :: l = a :: ((b :: l).dropLast ++ [q])
     rw [← ih]
 
-/-- The op in front of the `%hme` test is the `%hme`. -/
+/-- The op in front of the `%hte` test is the `%hte`. -/
 theorem isHme_nosplit {u : Nat → Nat} {p : Pole} (h : Pole.isHme p = true) : Glue.splitReg (renPole u p) = none := by
   cases p <;> first | rfl | (simp [Pole.isHme] at h)
 
-set_option maxHeartbeats 1600000 in
 /-- **The `%mean` branch of `+soft-emit`** with the flag path of the tries. -/
 theorem softEmitMean_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v → u v = v) {s : SoftCall}
-    {ops X : List Pole} {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {aux : Option (Nat × Noun)}
-    {out plain : Nat} {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g g' : Comp.Gen TM} {bH bL : Blob}
-    (h : softEmitMean aux out plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub g = some ((), g'))
+    {ops X : List Pole} {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {aux : Option Noun}
+    {out : Nat} {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g g' : Comp.Gen TM} {bH bL : Blob}
+    (h : softEmitMean aux out (fun fail => softFlag s ops tries ht lt fail) wal kon rub g = some ((), g'))
     (C : CSt u ent g) (hR : R ≤ g.re)
     (hH : HoonMap.get g.blocks s.head = some bH) (hops : ops = bH.body ++ X)
     (hX : SplitsIn (celAfter (fun _ => False) (bH.body.map (renPole u))) (X.map (renPole u)))
-    (hL : HoonMap.get g.blocks s.last = some bL) (hph : plain ≠ s.head)
+    (hL : HoonMap.get g.blocks s.last = some bL)
     (hht : Exposed u g ht.there) (hlt : Exposed u g lt.there) (hout : Exposed u g out)
     (htr : ∀ t ∈ tries, u t.2.1 < g.re) (hwal : ∀ j ∈ wal, u j.1 < g.re)
     (hkon : ∀ p ∈ kon, Glue.splitReg (renPole u p) = none) :
     CSt u ent g' := by
   cases aux with
   | none => unfold Comp.softEmitMean at h; cases h
-  | some p =>
-    obtain ⟨epil, body⟩ := p
+  | some body =>
     unfold Comp.softEmitMean at h
-    obtain ⟨rum, g1, e1, h⟩ := bindC_some h
-    obtain ⟨C1, M1, -, -⟩ := re_cel e1 C
-    obtain ⟨join, g2, e2, h⟩ := bindC_some h
-    obtain ⟨C2, M2, E2, -, -⟩ := emit_cel C1 e2 guardIn_nil (hopJ (M1.exp hout))
     obtain ⟨fail0, g3, e3, h⟩ := bindC_some h
-    obtain ⟨C3, M3, E3, -, -⟩ := emit_cel C2 e3
+    obtain ⟨C3, M3, E3, -, -⟩ := emit_cel C e3
       (guardIn_nosplit (fun p hp => by
-        have hp' : p ∈ (kon ++ [Pole.hdp Tag.mean rub body]).map (renPole u) := hp
+        have hp' : p ∈ (kon ++ [Pole.htp TraceTag.mean rub body]).map (renPole u) := hp
         rw [List.map_append] at hp'
         rcases List.mem_append.1 hp' with hp' | hp'
         · obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp'
           exact hkon p0 hp0
         · rw [List.mem_singleton.1 hp']; rfl))
-      (hopJ (t := ⟨[some rub], join⟩) E2)
-    have M03 := (M1.trans M2).trans M3
+      (hopJ hout)
     obtain ⟨fail, g4, e4, h⟩ := bindC_some h
-    obtain ⟨C4, M4, E4⟩ := softWalksM_cel hu _ _ _ _ _ e4 C3 (Nat.le_trans hR M03.re)
-      (fun j hj => Nat.lt_of_lt_of_le (hwal j hj) M03.re) E3
-    have M04 := M03.trans M4
-    obtain ⟨pla, g5, e5, h⟩ := bindC_some h
-    obtain ⟨eg5, hpla⟩ := blobAt_some e5
-    rw [eg5] at h
-    split at h
-    · cases h
-    · rename_i hc
-      have hpp : pla.par = [] := Classical.byContradiction fun hne => hc (Or.inl hne)
-      obtain ⟨u6, g6, e6, h⟩ := bindC_some h
-      obtain ⟨C6, X6, r6, N6, S6⟩ := emir_cel (pre := pla.body) (drop := []) (ops := []) C4 e6 hpla
-        (List.append_nil _).symm (List.append_nil _).symm (fun y hy => absurd hy List.not_mem_nil) trivial
-        (Or.inr (hopJ (t := ⟨[Option.none], join⟩) (M4.exp (M3.exp E2))))
-      obtain ⟨f, g7, e7, h⟩ := bindC_some h
-      obtain ⟨bL6, hL6⟩ : ∃ bL6, HoonMap.get g6.blocks s.last = some bL6 := by
-        by_cases el : s.last = plain
-        · rw [el]; exact ⟨_, S6⟩
-        · rw [N6 _ el]; exact ⟨bL, M04.stay _ _ hL⟩
-      have m04 := M04.re
-      obtain ⟨C7, X7⟩ := softFlag_cel hu e7 C6 (by omega)
-        (by rw [N6 _ (Ne.symm hph)]; exact M04.stay _ _ hH) hops hX hL6
-        (X6 _ (M04.exp hht)) (X6 _ (M04.exp hlt)) (X6 _ E4)
-        (fun t ht' => by have := htr t ht'; omega)
-      obtain ⟨epi, g8, e8, h⟩ := bindC_some h
-      obtain ⟨eg8, hepi⟩ := blobAt_some e8
-      rw [eg8] at h
-      split at h
-      · cases h
-      · rename_i hc2
-        have hep : epi.par = [] := Classical.byContradiction fun hne => hc2 (Or.inl hne)
-        obtain ⟨t, hfin⟩ : ∃ t, epi.fin = Termin.hop t := by
-          cases hf : epi.fin <;> first | exact ⟨_, rfl⟩ | (exfalso; exact hc2 (Or.inr (by rw [hf]; rfl)))
-        split at h
-        · cases h
-        · rename_i hc3
-          have hlast : ∃ q, epi.body.getLast? = some q ∧ Pole.isHme q = true := by
-            cases hgl : epi.body.getLast? with
-            | none => rw [hgl] at hc3; exact absurd (by simp) hc3
-            | some q =>
-              rw [hgl] at hc3
-              refine ⟨q, rfl, ?_⟩
-              cases hq : Pole.isHme q with
-              | true => rfl
-              | false => rw [Option.map_some, hq] at hc3; exact absurd (by simp) hc3
-          obtain ⟨q, hq, hqh⟩ := hlast
-          have Et : Exposed u g7 t.there :=
-            C7.exposed_of_jump hepi (by rw [hfin]; exact List.mem_singleton.2 rfl)
-              (fun s' z w e => by rw [hfin] at e; cases e)
-          obtain ⟨epa, g9, e9, h⟩ := bindC_some h
-          obtain ⟨C9, M9, E9, -, -⟩ := emit_cel C7 e9
-            (guardIn_nosplit (fun p hp => by
-              have hp' : p ∈ (epi.body.getLast?.toList).map (renPole u) := hp
-              rw [hq] at hp'
-              have hp'' : p ∈ [renPole u q] := hp'
-              rw [List.mem_singleton.1 hp'']
-              exact isHme_nosplit hqh))
-            (by rw [hfin]; exact hopJ Et)
-          obtain ⟨epb, g10, e10, h⟩ := bindC_some h
-          obtain ⟨C10, M10, E10, -, -⟩ := emit_cel C9 e10 (guardIn_one rfl)
-            (by rw [hfin]; exact hopJ (M9.exp Et))
-          have hbody : epi.body = epi.body.dropLast ++ [q] := dropLast_getLast _ _ hq
-          obtain ⟨C11, -, -, -, -⟩ := emir_cel (pre := epi.body.dropLast) (drop := [q]) (ops := []) C10 h
-            (M10.stay _ _ (M9.stay _ _ hepi)) hbody (List.append_nil _).symm
-            (fun y hy => absurd hy List.not_mem_nil) trivial
-            (Or.inr (fun j hj => by
-              have hj' : j ∈ [jmp0 epa, jmp0 epb] := hj
-              simp only [List.mem_cons, List.not_mem_nil, or_false] at hj'
-              rcases hj' with rfl | rfl
-              · exact M10.exp E9
-              · exact E10))
-          exact C11
+    obtain ⟨C4, M4, E4⟩ := softWalksM_cel hu _ _ _ _ _ e4 C3 (Nat.le_trans hR M3.re)
+      (fun j hj => Nat.lt_of_lt_of_le (hwal j hj) M3.re) E3
+    have M04 := M3.trans M4
+    obtain ⟨f, g7, e7, h⟩ := bindC_some h
+    have m04 := M04.re
+    obtain ⟨C7, X7⟩ := softFlag_cel hu e7 C4 (by omega)
+      (M04.stay _ _ hH) hops hX (M04.stay _ _ hL)
+      (M04.exp hht) (M04.exp hlt) E4
+      (fun t ht' => by have := htr t ht'; omega)
+    cases h
+    exact C7
 
 /-- **The ops of `+soft-cons` are `%imm` and `%con`**: none takes a register apart. -/
 theorem softCons_nosplit (tom : List (Nat × Nat)) :
@@ -292,7 +224,7 @@ theorem softEmitRest_cel {u : Nat → Nat} {ent R : Nat} (hu : ∀ v, R ≤ v �
   unfold softEmitRest at hrest
   split at hrest
   · rename_i hk2
-    exact softEmitMean_cel hu hrest C hR hH hops hX hL hph hht hlt (hout (by omega)) htr hwal hkon
+    exact softEmitMean_cel hu hrest C hR hH hops hX hL hht hlt (hout (by omega)) htr hwal hkon
   · rename_i hk2
     obtain ⟨pes, gp, hp1, hrest⟩ := bindC_some hrest
     -- the block `pes`, and at a call the merge block and the rewrite of `plain`
@@ -503,7 +435,7 @@ theorem softStep_tries_cel {need : Bell → Option NeedOrd} {s : GenSf TM} {ent 
     · have hpl := sh.plain0 hk0
       exact C2.exposed_of_jump (j := jmp0 e.out) (by rw [hb2]; exact hpl) (List.mem_singleton.2 rfl)
         (fun s' z w e' => by cases e')
-    · obtain ⟨epil, body, K2⟩ := hC.k2 (by omega) hreq
+    · obtain ⟨body, K2⟩ := hC.k2 (by omega) hreq
       obtain ⟨pla, hpla, hpf⟩ := K2.plain
       exact C2.exposed_of_jump (j := jmp0 e.out) (by rw [hb2]; exact hpla) (by rw [hpf]; exact List.mem_singleton.2 rfl)
         (fun s' z w e' => by rw [hpf] at e'; cases e')

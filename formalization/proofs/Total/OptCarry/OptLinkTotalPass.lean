@@ -40,7 +40,7 @@ a measure no higher, and a lower one when it reports a change (a block it
 drops lowers the number of blocks, a fold lowers the weight).
 
 **`trim_step`**: `+trim-trace-hints` returns on `topo` with `TopoOK`
-(`trimWalk_isSome`), and keeps `StInv` and the measure (`trim_shape`).
+(`Opt.trimWalk_isSome`), and keeps `StInv` and the measure (`trim_shape`).
 -/
 
 namespace Formalization
@@ -338,14 +338,6 @@ theorem aliasM_step {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {top
 
 /-! ## `+trim-trace-hints` -/
 
-theorem trimWalk_isSome {bl : Map Blob} {rev : Map (List Nat)} : ∀ (topo : List Nat) (out : Map Opt.Cnt) (uns : Opt.Uns),
-    (∀ o ∈ topo, (HoonMap.get bl o).isSome) → (Opt.trimWalk bl rev topo out uns).isSome
-  | [], _, _, _ => rfl
-  | o :: t, out, uns, h => by
-    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (h o List.mem_cons_self)
-    simp only [Opt.trimWalk, hb, Option.bind_some]
-    exact trimWalk_isSome t _ _ fun x hx => h x (List.mem_cons_of_mem _ hx)
-
 /-- A pass that keeps the parameters and the end of every block, and the
 labels, keeps `StInv` and the measure. -/
 theorem stInv_shape {ρ : Nat → Nat} {L : List Nat} {bl bl' : Map Blob} (hI : StInv ρ L bl) (hs : Opt.SameShape bl bl')
@@ -381,10 +373,12 @@ and the measure. -/
 theorem trim_step {ρ : Nat → Nat} {L : List Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)}
     (hI : StInv ρ L bl) (ht : Opt.TopoOK bl topo) :
     ∃ bl', Opt.trimTraceHints bl topo rev = some bl' ∧ StInv ρ L bl' ∧ LexLe (mu ρ L bl') (mu ρ L bl) := by
-  obtain ⟨uns, hu⟩ := Option.isSome_iff_exists.1
-    (trimWalk_isSome (rev := rev) topo HoonMap.empty (fun _ => false) ht.2.2.1)
-  have e : Opt.trimTraceHints bl topo rev = some (Opt.trimRun bl uns (Opt.trimOpened bl)) := by
+  obtain ⟨r, hu⟩ := Option.isSome_iff_exists.1 (Opt.trimWalk_isSome (bl := bl) topo Opt.trimInit ht.2.2.1)
+  have e : Opt.trimTraceHints bl topo rev = some (match r with
+      | none => bl
+      | some s => Opt.trimRun bl s) := by
     simp only [Opt.trimTraceHints, hu, Option.map_some]
+    cases r <;> rfl
   obtain ⟨hs, hk⟩ := Opt.trim_shape e
   obtain ⟨I', m'⟩ := stInv_shape hI hs hk
   exact ⟨_, e, I', Or.inr m'⟩

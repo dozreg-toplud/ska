@@ -33,7 +33,7 @@ theorem readsKeep_of {pick : List Nat → Nat} {Br : Map Blob → Prop}
   rub := fun _ _ _ _ hR h => rub_reads h hR
   middle := fun _ _ _ _ _ hR h => mid_reads h hR
   alias := fun bl topo rev f bl' hJ hT hR h => hA N bl topo rev f bl' hJ hT hR h
-  trim := fun _ _ _ _ _ _ hR h => trim_reads h hR
+  trim := fun _ _ rev _ _ _ hR h => trim_reads (rev := rev) h hR
   dead := fun _ _ _ _ hJ hT hR h => dead_reads hT.1.1 h hJ.2.1 hR
 
 end

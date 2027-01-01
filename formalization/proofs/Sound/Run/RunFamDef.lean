@@ -37,7 +37,7 @@ open Lazy
 `%mean`, or `last` (for (LAST-EMPTY): no op goes in front of `last`, whose block has no op and names no register, so
 a block that is no home block may get ops). -/
 def HomeB (o : Nat) (e : SoftCall) (y : Nat) : Prop :=
-  y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.aux = some (y, body)) ∨ y = e.last
+  y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.epil = some (y, body)) ∨ y = e.last
 
 /-- **(HOME)**: the register `x` is named only at home of the open call `e` at `o`.  No block of the open code but a
 home block names it (`blk`), nor do the epilogue's terminator and its ops in front of the pop (`epi`); it is the source of no recorded request (`src`), in the need of no other callee (`ned`), the
@@ -46,7 +46,7 @@ request of another call (`oth`), and a parameter of no block (`par`). -/
 structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
   blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → ¬ HomeB o e y →
     x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
-  epi : ∀ ep body b, e.kin = 2 → e.aux = some (ep, body) → HoonMap.get (unpM s.g) ep = some b →
+  epi : ∀ ep body b, e.kin = 2 → e.epil = some (ep, body) → HoonMap.get (unpM s.g) ep = some b →
     x ∉ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
   src : ∀ y e', HoonMap.get s.soft y = some e' → ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x
   ned : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → x ∉ flattenNeed e'.ned
@@ -248,7 +248,7 @@ structure NeedFam (s : GenSf TM) (laz : Lazy LS) : Prop where
   keys : KeysOK laz
   ent : ∀ e ∈ laz.ents, (HoonMap.get s.sofp e.o = none → e.o < s.g.bo) ∧
     (∀ x c, HoonMap.get s.soft x = some c → e.o ≠ c.last ∧ e.o ≠ c.plain ∧
-      ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → e.o ≠ ep) ∧ HoonMap.get s.soft e.o = none
+      ∀ ep body, c.kin = 2 → c.epil = some (ep, body) → e.o ≠ ep) ∧ HoonMap.get s.soft e.o = none
 
 /-- A block that a walk may put ops into: a block of the state that is no soft label and a home block of no
 open call. -/

@@ -235,7 +235,7 @@ theorem execPole_zero {lib : Lib} {O : Oracle σ} {gul : Noun} {st st' : σ} {p 
       exact ⟨(hst d _).1, fun d' e => by cases e; exact Or.inl (hst d _).2⟩
     | one => simp [afterCall] at h
     | two => simp [afterCall] at h
-  | cel q | lob q | equ q _ | hsp _ _ | hse _ _ | hdp _ q _ | hde _ q _ | hmp _ _ _ | hme _ _ _ | hcp _ _ | hce _ _ =>
+  | cel q | lob q | equ q _ | hsp _ _ | hse _ _ | hdp _ q _ | hde _ q _ | hmp _ _ _ | htp _ _ _ | hcp _ _ | hte =>
     refine ⟨fun r _ => ?_, fun d e => by simp [aliasDst] at e⟩
     simp only [execPole, Option.map_eq_some_iff] at h
     obtain ⟨⟨_, R0, _⟩, hl, he⟩ := h
@@ -274,11 +274,7 @@ theorem poleReads_sub {gul : Noun} {p : Pole} {k : Nat} (hk : k ∈ poleReads gu
   | cel q => exact hk
   | lob q => exact hk
   | equ a b => exact hk
-  | hdp n q f =>
-    simp only [poleReads] at hk
-    split at hk
-    · exact hk
-    · simp at hk
+  | htp n q f => exact hk
   | hmp a v f => exact hk
   | spy e q d =>
     simp only [poleReads] at hk
@@ -296,10 +292,10 @@ theorem poleReads_sub {gul : Noun} {p : Pole} {k : Nat} (hk : k ∈ poleReads gu
   | mov => simp [poleReads] at hk
   | hsp => simp [poleReads] at hk
   | hse => simp [poleReads] at hk
-  | hde => simp [poleReads] at hk
-  | hme => simp [poleReads] at hk
+  | hdp n q f => exact hk
+  | hde n q f => exact hk
   | hcp => simp [poleReads] at hk
-  | hce => simp [poleReads] at hk
+  | hte => simp [poleReads] at hk
 
 theorem finReads_sub {f : Termin} {k : Nat} (hk : k ∈ finReads f) : k ∈ finRegs f := by
   cases f <;> simp only [finReads, finRegs, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,

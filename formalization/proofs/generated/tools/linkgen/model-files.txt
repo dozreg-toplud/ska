@@ -206,14 +206,7 @@ proofs/Link/Optimizer/SwitchPlain.lean
 proofs/Link/Library/SwitchSet.lean
 proofs/Link/Optimizer/SwitchTurn.lean
 proofs/Link/Optimizer/SwitchWalk.lean
-proofs/Link/Optimizer/TrimBells.lean
-proofs/Link/Optimizer/TrimGate.lean
-proofs/Link/Molds/TrimKey.lean
-proofs/Link/Library/TrimLib.lean
 proofs/Link/Optimizer/TrimLink.lean
-proofs/Link/Optimizer/TrimOps.lean
-proofs/Link/Optimizer/TrimRule.lean
-proofs/Link/Optimizer/TrimTrace.lean
 proofs/Link/Run/WalkGates.lean
 proofs/Link/Run/WalkLazy.lean
 proofs/Link/Compile/Ways.lean
@@ -361,8 +354,6 @@ proofs/Sound/Optimizer/OptTopo.lean
 proofs/Sound/Optimizer/OptTopoOK.lean
 proofs/Sound/Optimizer/OptTrim.lean
 proofs/Sound/Optimizer/OptTrimBr.lean
-proofs/Sound/Optimizer/OptTrimCheck.lean
-proofs/Sound/Optimizer/OptTrimGuard.lean
 proofs/Sound/Optimizer/OptTrimSim.lean
 proofs/Sound/Optimizer/OptTrimWalk.lean
 proofs/Sound/Analysis/PokeModel.lean

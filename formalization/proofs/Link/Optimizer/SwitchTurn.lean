@@ -99,7 +99,7 @@ theorem skipImm_nock (r : Nat) (bc : Noun) (h : slot? 65439 bc = some (A r)) (x 
     by_cases hd : d = r <;> simp [skipImmF, nock_exec, isImmTo, h, hd, flag, Pole.toNoun, Tag.imm]
   all_goals simp [skipImmF, nock_exec, isImmTo, h, flag, Pole.toNoun,
     Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp,
-    Tag.hde, Tag.hmp, Tag.hme, Tag.hcp, Tag.hce, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf,
+    Tag.hde, Tag.hmp, Tag.htp, Tag.hcp, Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf,
     Tag.csm]
 
 /-- `+skip` of the walk: the body without the constants put in `r`. -/

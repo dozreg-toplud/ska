@@ -343,9 +343,9 @@ theorem ab_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → 
   | hdp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
   | hde => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
   | hmp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
-  | hme => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
+  | htp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
   | hcp => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
-  | hce => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
+  | hte => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact same h.2.symm (fun _ e => by cases e)
   | spy _ _ d => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm
   | nok _ _ d => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm
   | cal _ _ d => simp only [aliasOp, Option.some.injEq, Prod.mk.injEq] at h; exact blank d rfl h.2.symm

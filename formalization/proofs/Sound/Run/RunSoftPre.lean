@@ -73,19 +73,14 @@ structure K0P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall)
   aft : AftP s P o e (fun _ => False)
 
 /-- `K2OK` over `NdP`. -/
-structure K2P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall) (epil : Nat) (body : Noun) :
+structure K2P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall) (body : Noun) :
     Prop where
-  aux : e.aux = some (epil, body)
+  aux : e.aux = some body
   plain : ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)
-  epi : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
-    ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ epiNames (renBlob (unproxy s.g.cond) epi),
-      FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) y
-  epiN : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o
-  epiNB : HoonMap.get s.soft epil = none
   plainNB : HoonMap.get s.soft e.plain = none
   plainPred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.plain → x = e.last
   outP : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain
-  aft : AftP s P o e (fun x => x = epil)
+  aft : AftP s P o e (fun _ => False)
 
 /-- **`CallOK` of an open call over the recorded and the pending need registers**, with no guard `e.req ≠ []`
 and without (TRIES).  `pdisj`, `plt`: a pending register is in the need of no recorded request of the call and
@@ -107,7 +102,7 @@ structure CallP (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat
     (∀ r, NdP P o e r → r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst) ∧
     (∀ q ∈ e.req, unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
   k0 : e.kin = 0 → K0P s P o e
-  k2 : e.kin = 2 → ∃ epil body, K2P s P o e epil body
+  k2 : e.kin = 2 → ∃ body, K2P s P o e body
 
 /-- **The pre-record invariant**: `StOK`, `CallP` of every open call, and the label clauses of `Extra`. -/
 structure PreR (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) : Prop where
@@ -136,7 +131,7 @@ theorem CallP.aft (C : CallP need s P o e) (hk : e.kin ≠ 1) : ∃ skip, AftP s
   have h2 := C.kin
   by_cases h0 : e.kin = 0
   · exact ⟨_, (C.k0 h0).aft⟩
-  · obtain ⟨ep, body, K⟩ := C.k2 (by omega)
+  · obtain ⟨body, K⟩ := C.k2 (by omega)
     exact ⟨_, K.aft⟩
 
 /-! ## 2. (a) `AllOK` from `PreR` and (TRIES-ANY-RE) -/
@@ -148,10 +143,10 @@ theorem K0P.k0OK (K : K0P s P o e) : K0OK s o e := by
   · obtain ⟨a1, a2, a3, _⟩ := K.aft.hooks bO hb x e' hR he'
     exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk => (a3 hk).failD⟩
 
-theorem K2P.k2OK {ep : Nat} {body : Noun} (K : K2P s P o e ep body) : K2OK s o e ep body := by
-  refine ⟨K.aux, K.plain, fun epi h1 bO hb y hy => (K.epi epi h1 bO hb y hy).failD, K.epiN, K.epiNB, K.plainNB,
-    K.plainPred, K.outP, K.aft.aftN, fun bO hb x b hR hne hx => ?_, fun bO hb x e' hR he' => ?_⟩
-  · obtain ⟨a1, a2⟩ := K.aft.live bO hb x b hR hne hx
+theorem K2P.k2OK {body : Noun} (K : K2P s P o e body) : K2OK s o e body := by
+  refine ⟨K.aux, K.plain, K.plainNB,
+    K.plainPred, K.outP, K.aft.aftN, fun bO hb x b hR hx => ?_, fun bO hb x e' hR he' => ?_⟩
+  · obtain ⟨a1, a2⟩ := K.aft.live bO hb x b hR (fun h => h) hx
     exact ⟨fun p hp r hr => (a1 p hp r hr).failD, fun r hr => (a2 r hr).failD⟩
   · obtain ⟨a1, a2, a3, _⟩ := K.aft.hooks bO hb x e' hR he'
     exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk => (a3 hk).failD⟩
@@ -165,8 +160,8 @@ theorem CallP.callOK (C : CallP need s P o e) (hT : TriesAt s o e) : CallOK need
     fun hk _ => (C.k0 hk).k0OK, fun hk _ => ?_⟩
   · obtain ⟨b1, b2, b3⟩ := C.bond bO hb
     exact ⟨b1, fun q hq r hr => b2 r (Or.inl ⟨q, hq, hr⟩), b3⟩
-  · obtain ⟨ep, body, K⟩ := C.k2 hk
-    exact ⟨ep, body, K.k2OK⟩
+  · obtain ⟨body, K⟩ := C.k2 hk
+    exact ⟨body, K.k2OK⟩
 
 /-- **(a)** The pre-record invariant and (TRIES-ANY-RE) of every open call give `AllOK`. -/
 theorem PreR.allOK (hR : PreR need s P) (hT : TriesAll s) : AllOK need s := by
@@ -202,9 +197,8 @@ theorem CallP.mono {P' : Nat → Nat → Prop} (hP : ∀ o r, P' o r → P o r) 
     exact ⟨b1, fun r h => b2 r (h.mono hP), b3⟩
   · have K := C.k0 hk
     exact ⟨K.plain, K.proNP, K.plainNB, K.aft.mono hP⟩
-  · obtain ⟨ep, body, K⟩ := C.k2 hk
-    exact ⟨ep, body, K.aux, K.plain, fun epi h1 bO hb y hy => (K.epi epi h1 bO hb y hy).mono hP, K.epiN, K.epiNB,
-      K.plainNB, K.plainPred, K.outP, K.aft.mono hP⟩
+  · obtain ⟨body, K⟩ := C.k2 hk
+    exact ⟨body, K.aux, K.plain, K.plainNB, K.plainPred, K.outP, K.aft.mono hP⟩
 
 /-- **(b)** `PreR` with fewer pending registers. -/
 theorem PreR.mono {P' : Nat → Nat → Prop} (hR : PreR need s P) (hP : ∀ o r, P' o r → P o r) : PreR need s P' :=
@@ -221,8 +215,8 @@ theorem CallP.noLab (sp : TM SoftPart) (C : CallP need s P o e) : CallP need ⟨
     fun hk => ?_, fun hk => ?_⟩
   · have K := C.k0 hk
     exact ⟨K.plain, K.proNP, K.plainNB, K.aft.noLab sp⟩
-  · obtain ⟨ep, body, K⟩ := C.k2 hk
-    exact ⟨ep, body, K.aux, K.plain, K.epi, K.epiN, K.epiNB, K.plainNB, K.plainPred, K.outP, K.aft.noLab sp⟩
+  · obtain ⟨body, K⟩ := C.k2 hk
+    exact ⟨body, K.aux, K.plain, K.plainNB, K.plainPred, K.outP, K.aft.noLab sp⟩
 
 /-- **(b)** `PreR` does not read the soft labels beyond `StOK`. -/
 theorem PreR.sofp (hR : PreR need s P) {sp : TM SoftPart} (hok : StOK ⟨s.g, s.soft, sp⟩) :
@@ -359,13 +353,11 @@ theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 
         · exact b3 q' hq''
     · have K := C.k0 hk
       exact ⟨K.plain, K.proNP, hnone _ K.plainNB, aft o2 e0 rq _ h0 hrq K.aft⟩
-    · obtain ⟨ep, body, K⟩ := C.k2 hk
-      refine ⟨ep, body, K.aux, K.plain, fun epi g1 bO hb y hy => ?_, K.epiN, hnone _ K.epiNB,
+    · obtain ⟨body, K⟩ := C.k2 hk
+      refine ⟨body, K.aux, K.plain,
         hnone _ K.plainNB, K.plainPred, fun o' e' h hk' => ?_, aft o2 e0 rq _ h0 hrq K.aft⟩
-      · have f := K.epi epi g1 bO hb y hy
-        exact ⟨f.1, fun hn => f.2.1 ((nd y).1 hn), f.2.2⟩
-      · obtain ⟨e0', h0', e1, e2', _⟩ := hsome o' e' h
-        rw [e1]; exact K.outP o' e0' h0' (by rw [← e2']; exact hk')
+      obtain ⟨e0', h0', e1, e2', _⟩ := hsome o' e' h
+      rw [e1]; exact K.outP o' e0' h0' (by rw [← e2']; exact hk')
   · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, e10⟩ := hsome o2 e2 h2
     rw [e10]; exact hR.nodup o2 e0 h0
   · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, e10⟩ := hsome o2 e2 h2
@@ -439,7 +431,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     (hbond : ∀ e, HoonMap.get s.soft x = some e → (∀ p ∈ ops, pureOp p = true) ∧
       ∀ y ∈ (ops.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, P x y ∧ ¬ P' x y)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-      e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+      e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x)
     (hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ x → e2.kin ≠ 1 → Reach s e2.out x →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
@@ -604,13 +596,10 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
   · have K := C.k0 hk
     exact ⟨hsame _ _ K.plain (hne0 _ (fun ho => ((hown ho o2 e2 h2').1))), K.proNP, K.plainNB,
       aft o2 e2 _ h2' (by rw [hk]; decide) K.aft⟩
-  · obtain ⟨ep, body, K⟩ := C.k2 hk
+  · obtain ⟨body, K⟩ := C.k2 hk
     obtain ⟨pla, hpla, fpla⟩ := K.plain
     obtain ⟨pla', hpla', fpla'⟩ := hfin _ _ hpla
-    refine ⟨ep, body, K.aux, ⟨pla', hpla', by rw [fpla', fpla]⟩,
-      fun epi hepi' bO2 hb2 y hy => fp o2 e2 h2' bO2 hb2 bO0 hb0 y
-        (K.epi epi (hback _ _ hepi' (hne0 _ (fun ho => (hown ho o2 e2 h2').2.2 ep body hk K.aux))) bO0 hb0 y hy),
-      K.epiN, K.epiNB,
+    refine ⟨body, K.aux, ⟨pla', hpla', by rw [fpla', fpla]⟩,
       K.plainNB, fun y b hb j hj hjl => ?_, K.outP, aft o2 e2 _ h2' (by rw [hk]; decide) K.aft⟩
     obtain ⟨b0, hb0', ef⟩ := hjmp y b hb
     exact K.plainPred y b0 hb0' j (by rw [← ef]; exact hj) hjl
@@ -673,13 +662,7 @@ theorem preR_front {o : Nat} {e : SoftCall} {bO : Blob} {r d : Nat}
     · subst h2o; have := (hR.ok.dom.shape o2 e2 h2).pos.2.1; omega
     · exact hR.disj o2 e2 o e h2 he h2o e2.last (by simp [ownL]) (by rw [hla]; simp [ownL])
   · -- the epilogue of a deferred `%mean` is not the block of the bond
-    by_cases h2o : o2 = o
-    · subst h2o
-      obtain ⟨ep', body', K⟩ := (hR.call o2 e2 h2).k2 hk
-      rw [K.aux] at haux; cases haux
-      exact K.epiN.2.2.2 hep
-    · exact hR.disj o2 e2 o e h2 he h2o ep
-        (List.mem_append.2 (Or.inr (mem_epiOf.2 ⟨hk, body, haux⟩))) (by rw [hep]; simp [ownL])
+    exact (SoftCall.no_epil haux).elim
   · rw [List.mem_singleton] at hp; subst hp
     have hy' : y ∈ [unproxy s.g.cond r, unproxy s.g.cond d] := hy
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hy'
@@ -696,7 +679,7 @@ theorem preR_opsFree {x : Nat} {bX : Blob} {ops : List Pole}
     (hlt : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, y < s.g.re)
     (hnb : HoonMap.get s.soft x = none)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-      e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+      e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x)
     (hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ x → e2.kin ≠ 1 → Reach s e2.out x →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
@@ -861,13 +844,10 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
     · have K := C.k0 hk
       exact ⟨K.plain, (hcold e.pro ((hok.soft.regs o e he').2 hk)).trans K.proNP, K.plainNB,
         aft o e _ he' K.aft⟩
-    · obtain ⟨ep, body, K⟩ := C.k2 hk
-      refine ⟨ep, body, K.aux, K.plain, fun epi g1 bO hb y hy => ?_, K.epiN, K.epiNB, K.plainNB,
+    · obtain ⟨body, K⟩ := C.k2 hk
+      exact ⟨body, K.aux, K.plain, K.plainNB,
         fun x b hb j hj hjl => K.plainPred x b (by rw [← hunp]; exact hb) j hj hjl, K.outP,
         aft o e _ he' K.aft⟩
-      have hy' : y ∈ epiNames (renBlob (unproxy cond') epi) := hy
-      rw [hrb ep epi g1] at hy'
-      exact fp o e bO hb y (K.epi epi g1 bO hb y hy')
 
 /-- (TRIES-ANY-RE) of every open call behind a growth of `re-gen` and `cond.gen`. -/
 theorem triesAll_grow {s s' : GenSf TM} (hT : TriesAll s) (hsoft : s'.soft = s.soft)

@@ -44,7 +44,7 @@ Where each field is read by the arm (the Hoon lines are those of `+soft-emit`, `
 * `lab`: the labels `o` and `plain` are below `bo-gen` and are two labels.
 * `k2`: at kind 2 the record holds the epilogue `[epil body]`; the block `plain` (the prologue) has no parameter
   and hops with no argument; the epilogue block is there, has no parameter, ends in a hop, and its last op is
-  the pop `%hme` (the asserts of the `%mean` branch, `softEmitMean`).  This is (EPI-SHAPE): a FIELD here, not
+  the pop `%hte` (the asserts of the `%mean` branch, `softEmitMean`).  This is (EPI-SHAPE): a FIELD here, not
   derived.  The epilogue is none of `plain`, `head`, `last`, which the arm rewrites. -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -74,10 +74,7 @@ structure RetPre (g : Gen TM) (o : Nat) (e : SoftCall) : Prop where
   last : HoonMap.get g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩
   bond : ∃ b, HoonMap.get g.blocks o = some b ∧ b.fin = Termin.hop (jmp0 e.last)
   lab : o < g.bo ∧ e.plain < g.bo ∧ o ≠ e.plain
-  k2 : e.kin = 2 → ∃ (ep : Nat) (body : Noun) (pla epi : Blob), e.aux = some (ep, body) ∧
-    HoonMap.get g.blocks e.plain = some pla ∧ pla.par = [] ∧ (hopJmp pla.fin).map (·.args) = some [] ∧
-    HoonMap.get g.blocks ep = some epi ∧ epi.par = [] ∧ hopJmp epi.fin ≠ Option.none ∧
-    epi.body.getLast?.map Pole.isHme = some true ∧ ep < g.bo ∧ ep ≠ e.plain ∧ ep ≠ e.head ∧ ep ≠ e.last
+  k2 : e.kin = 2 → ∃ body : Noun, e.aux = some body
 
 /-! ## 2. Half 1: `softEmit` returns
 
@@ -763,44 +760,24 @@ theorem monoTries_ret {g0 : Gen TM} {W : List Nat} (fail N : Nat) : ∀ (tries :
 
 /-! ### The `%mean` branch -/
 
-/-- **The `%mean` branch of `+soft-emit` returns**: the prologue block and the epilogue block are read before
-they are written. -/
+/-- **The `%mean` branch of `+soft-emit` returns**: it makes the fail block and the walks in front of it, then the
+flag; it reads no block. -/
 theorem softEmitMean_ret {g0 g : Gen TM} {e : SoftCall} {o : Nat} (H : RetPre g0 o e) (hk : e.kin = 2)
     (K : Keep g0 g []) (flag : Nat → CM TM Nat)
-    (hflag : ∀ fail g1, Keep g0 g1 [e.plain] →
+    (hflag : ∀ fail g1, Keep g0 g1 [] →
       Ret (flag fail) g0 g1 [e.head, e.last, e.plain] (fun _ _ => True))
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat)
     (hw : ∀ j ∈ wal, noLax j.2.1 = true ∧ j.2.2.1 ≠ Sock.void) :
-    Ret (softEmitMean e.aux e.out e.plain flag wal kon rub : CM TM Unit) g0 g
-      (e.head :: e.last :: e.plain :: (e.aux.map (·.1)).toList) (fun _ _ => True) := by
-  obtain ⟨ep, body, pla, epi, haux, hpla, hpp, hpf, hepi, hep, hef, hel, hlt, hn1, hn2, hn3⟩ := H.k2 hk
+    Ret (softEmitMean e.aux e.out flag wal kon rub : CM TM Unit) g0 g
+      [e.head, e.last, e.plain] (fun _ _ => True) := by
+  obtain ⟨body, haux⟩ := H.k2 hk
   rw [haux]
-  show Ret (softEmitMean (some (ep, body)) e.out e.plain flag wal kon rub : CM TM Unit) g0 g
-    [e.head, e.last, e.plain, ep] (fun _ _ => True)
   unfold Comp.softEmitMean
   dsimp only
-  refine Ret.bindW (Ret.re K) (fun rum g1 K1 _ _ => ?_)
-  refine Ret.bindW (Ret.emit K1 _) (fun join g2 K2 _ _ => ?_)
-  refine Ret.bindW (Ret.emit K2 _) (fun fail0 g3 K3 _ _ => ?_)
+  refine Ret.bindW (Ret.emit K _) (fun fail0 g3 K3 _ _ => ?_)
   refine Ret.bindW (softWalksM_ret wal fail0 g3 K3 hw) (fun fail g4 K4 _ _ => ?_)
-  refine Ret.bindW (Ret.blobAt K4 H.lab.2.1 (by simp) hpla) (fun pla' g5 K5 _ q => ?_)
-  obtain ⟨rfl, rfl⟩ := q
-  rw [ite_eq_right (by simp [hpp, hpf])]
-  have K5' : Keep g0 g5 [e.plain] := K4.mono (by simp)
-  refine Ret.bindW (Ret.emir K5' e.plain (by simp) _) (fun _ g6 K6 _ _ => ?_)
-  refine Ret.bindW (hflag fail g6 K6) (fun f g7 K7 _ _ => ?_)
-  refine Ret.bindW (Ret.blobAt K7 hlt (by simp [hn1, hn2, hn3]) hepi) (fun epi' g8 K8 _ q => ?_)
-  obtain ⟨rfl, rfl⟩ := q
-  rw [ite_eq_right (by simp [hep, hef]), ite_eq_right (by simp [hel])]
-  have K9 : Keep g0 g8 [e.head, e.last, e.plain, ep] := K7.mono (fun x hx => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
-    rcases hx with h | h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h)))
-  refine Ret.bind (Ret.emit K9 _) (fun epa g9 K10 _ _ => ?_)
-  refine Ret.bind (Ret.emit K10 _) (fun epb g10 K11 _ _ => ?_)
-  exact (Ret.emir K11 ep (by simp) _).post (fun _ _ _ _ => trivial)
+  refine Ret.bind (hflag fail g4 K4) (fun f g7 K7 _ _ => ?_)
+  exact Ret.pure K7 _ trivial
 
 /-! ### `+soft-emit` -/
 
@@ -827,16 +804,10 @@ set_option maxHeartbeats 1600000 in
 /-- **(SOFT-RET), half 1: `+soft-emit` of an open call returns** from a state of `RetPre`, and it rewrites no
 block below the first `bo-gen` but `head`, `last`, `plain` and the epilogue of the record. -/
 theorem softEmit_ret {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
-    Ret (softEmit o e : CM TM Unit) g g (e.head :: e.last :: e.plain :: (e.aux.map (·.1)).toList)
+    Ret (softEmit o e : CM TM Unit) g g [e.head, e.last, e.plain]
       (fun _ _ => True) := by
   have K0 : Keep g g [] := Keep.refl H.drop []
-  have hsub : ∀ x ∈ [e.head, e.last, e.plain], x ∈ e.head :: e.last :: e.plain :: (e.aux.map (·.1)).toList :=
-    fun x hx => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with h | h | h
-      · rw [h]; exact List.mem_cons_self
-      · rw [h]; exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [h]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  have hsub : ∀ x ∈ [e.head, e.last, e.plain], x ∈ [e.head, e.last, e.plain] := fun x hx => hx
   unfold Comp.softEmit
   split
   · exact Ret.pure (K0.mono (fun _ h => by cases h)) _ trivial
@@ -892,9 +863,7 @@ theorem softEmit_ret {g : Gen TM} {o : Nat} {e : SoftCall} (H : RetPre g o e) :
       · rename_i hk2
         exact softEmitMean_ret H hk2 K2 _
           (fun fail g' K' => softFlag_ret e _ _ _ _ fail
-            (K'.mono (fun x hx => by
-              rw [List.mem_singleton.1 hx]
-              exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
+            (K'.mono (fun x hx => by cases hx))
             List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) hq3) wal kon rub hw
       · rename_i hk2
         refine Ret.wide ?_ hsub

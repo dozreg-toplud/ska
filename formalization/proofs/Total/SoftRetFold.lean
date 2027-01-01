@@ -54,12 +54,7 @@ theorem retPre_step {need : Bell → Option NeedOrd} {s : GenSf TM} {o : Nat} {e
   · exact H.keep_old h.last (nO _ (by simp [ownL]))
   · obtain ⟨b, hb, hf⟩ := h.bond
     exact ⟨b, H.keep_old hb (nO _ (by simp [ownL])), hf⟩
-  · intro hk
-    obtain ⟨ep, body, pla, epi, ha, hpl, hpp, hpj, hep, hepp, hej, hel, hlt, n1, n2, n3⟩ := h.k2 hk
-    refine ⟨ep, body, pla, epi, ha, H.keep_old hpl (nO _ (by simp [ownL])), hpp, hpj,
-      H.keep_old hep (nO _ ?_), hepp, hej, hel, Nat.lt_of_lt_of_le hlt hbo, n1, n2, n3⟩
-    show ep ∈ [e2.head, o2, e2.last, e2.plain] ++ epiOf e2
-    exact List.mem_append_right _ (mem_epiOf.2 ⟨hk, body, ha⟩)
+  · exact h.k2
 
 /-- **The fold `softDoneL softEmit` returns** from a state of the invariant where every open call has `RetPre`. -/
 theorem softDoneL_ret (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : Nat) (giv : List Nat) :

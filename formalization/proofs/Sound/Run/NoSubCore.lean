@@ -105,9 +105,9 @@ theorem ok_tail {α : Type} [Ok α] {l : List α} (h : Ok.ok l) : Ok.ok l.tail :
 @[simp, ns_simp] theorem opOK_hdp (n : Nat) (p : Nat) (f : Noun) : opOK (Pole.hdp n p f) = true := rfl
 @[simp, ns_simp] theorem opOK_hde (n : Nat) (p : Nat) (f : Noun) : opOK (Pole.hde n p f) = true := rfl
 @[simp, ns_simp] theorem opOK_hmp (a : Bell) (v : List Nat) (f : Noun) : opOK (Pole.hmp a v f) = true := rfl
-@[simp, ns_simp] theorem opOK_hme (a : Bell) (v : List Nat) (f : Noun) : opOK (Pole.hme a v f) = true := rfl
+@[simp, ns_simp] theorem opOK_htp (n : TraceTag) (p : Nat) (f : Noun) : opOK (Pole.htp n p f) = true := rfl
 @[simp, ns_simp] theorem opOK_hcp (n : Noun) (f : Noun) : opOK (Pole.hcp n f) = true := rfl
-@[simp, ns_simp] theorem opOK_hce (n : Noun) (f : Noun) : opOK (Pole.hce n f) = true := rfl
+@[simp, ns_simp] theorem opOK_hte : opOK Pole.hte = true := rfl
 @[simp, ns_simp] theorem opOK_spy (e p d : Nat) : opOK (Pole.spy e p d) = true := rfl
 @[simp, ns_simp] theorem opOK_nok (u f d : Nat) : opOK (Pole.nok u f d) = true := rfl
 @[simp, ns_simp] theorem opOK_cal (a : Bell) (v : List Nat) (d : Nat) : opOK (Pole.cal a v d) = true := rfl

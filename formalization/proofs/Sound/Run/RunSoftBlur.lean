@@ -142,22 +142,12 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurT = tr'.map blurT) (scry
   | equ l r => exact LB.bind (read l m) (fun _ => LB.bind (read r m) (fun _ => hfine _ _))
   | hsp n f => exact hfine _ _
   | hse n f => exact hfine _ _
-  | hdp n p f =>
-    show LB (if stopTag n then _ else _) (if stopTag n then _ else _)
-    cases stopTag n with
-    | true =>
-      simp only [ite_true]
-      exact LB.bind (read p m) (fun v => ⟨rfl, rfl, by simp [h]⟩)
-    | false => exact hfine _ _
-  | hde n p f =>
-    show LB (if stopTag n then _ else _) (if stopTag n then _ else _)
-    cases stopTag n with
-    | true => exact pop_blur h m
-    | false => exact hfine _ _
+  | hdp n p f => exact hfine _ _
+  | hde n p f => exact hfine _ _
+  | htp n p f => exact LB.bind (read p m) (fun v => ⟨rfl, rfl, by simp [h]⟩)
   | hmp a v f => exact LB.bind (v.mapM (read · m)) (fun vs => ⟨rfl, rfl, by simp [h]⟩)
-  | hme a v f => exact pop_blur h m
   | hcp n f => exact ⟨rfl, rfl, by simp [h]⟩
-  | hce n f => exact pop_blur h m
+  | hte => exact pop_blur h m
   | spy e p d =>
     show LB (if scry = A 0 then _ else _) (if scry = A 0 then _ else _)
     by_cases hs : scry = A 0
@@ -243,9 +233,9 @@ theorem execPole_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
   | hdp n p f => exact TB.of_LB st (localPole_blur h scry (Pole.hdp n p f) m)
   | hde n p f => exact TB.of_LB st (localPole_blur h scry (Pole.hde n p f) m)
   | hmp a v f => exact TB.of_LB st (localPole_blur h scry (Pole.hmp a v f) m)
-  | hme a v f => exact TB.of_LB st (localPole_blur h scry (Pole.hme a v f) m)
+  | htp n p f => exact TB.of_LB st (localPole_blur h scry (Pole.htp n p f) m)
   | hcp n f => exact TB.of_LB st (localPole_blur h scry (Pole.hcp n f) m)
-  | hce n f => exact TB.of_LB st (localPole_blur h scry (Pole.hce n f) m)
+  | hte => exact TB.of_LB st (localPole_blur h scry Pole.hte m)
   | spy e p d => exact TB.of_LB st (localPole_blur h scry (Pole.spy e p d) m)
 
 /-- **Ops do not read the content of mean frames.** -/

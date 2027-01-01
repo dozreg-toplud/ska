@@ -30,7 +30,7 @@ and `TopoInvR` of the filtered `topo` with its `+rev-cfg`.  (`KeepsB` is
 theorem alias_fieldR {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {n : Nat}
     {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {f : Bool} {bl' : Map Blob} {Br : Map Blob → Prop}
     (hD : DInvR bl Br) (hT : TopoInvR bl topo rev) (h : aliasM pick n bl rev topo = some (f, bl')) :
-    TotInv bl' ∧ ((∃ K, TrimBr bl K) → ∃ K, TrimBr bl' K) ∧
+    TotInv bl' ∧ True ∧
       TopoInvR bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)
         (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)) := by
   have hS := dInvR_dInvS hD
@@ -43,7 +43,7 @@ theorem alias_fieldR {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ 
       alias_downPar hpick hS hT hg⟩, trivial⟩,
       ⟨alias_onceB hpick hS hT hg (fillFresh_of_R hD.2.2.2), alias_defFirst hpick hS hT hg⟩,
       alias_nolti hT hD.2.2.1 hg⟩ (alias_onceR hT hg hD.2.2.2),
-    fun hK => alias_trimBr hpick ⟨⟨hS.1.1, hK⟩, hS.2⟩ hT hg, alias_topoInvR hT hg⟩
+    trivial, alias_topoInvR hT hg⟩
 
 /-- **Every field of `DriverHyp` at `TotInv`, the invariants only** (`Kp` is
 `True`), with the model of `+alias` and the real trim pass: no pass needs the

@@ -34,7 +34,7 @@ theorem «row97/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
   «row97/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row97/».row_at row97_checked gul t hx
 
 /-- the formula of row 210: s15/in/apt -/
-noncomputable def formula210 : Noun := (C (A 7) (C (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) x947)) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 7630945) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+noncomputable def formula210 : Noun := (C (A 7) (C (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) x946)) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 7630945) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 @[link_gen] theorem bell210_formula : (bellAt store table 210).fol = formula210 := by kernel_rfl
 
@@ -133,20 +133,20 @@ noncomputable def formula141 : Noun := (C (A 9) (C (A 97710) (C (A 0) (A 511))))
 
 @[link_gen] theorem bell141_formula : (bellAt store table 141).fol = formula141 := by kernel_rfl
 
-/-- The row of `row151/`. -/
-noncomputable abbrev «row151/».row : Row := row151
+/-- The row of `row150/`. -/
+noncomputable abbrev «row150/».row : Row := row150
 
-theorem «row151/».row_at : table.get 151 = some «row151/».row := by kernel_rfl
+theorem «row150/».row_at : table.get 150 = some «row150/».row := by kernel_rfl
 
-/-- The nomm of `row151/`, as the dump has it. -/
-noncomputable def «row151/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
+/-- The nomm of `row150/`, as the dump has it. -/
+noncomputable def «row150/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
 
-theorem «row151/».nomm_eq : nommOf store table «row151/».row.c = «row151/».nomm := by kernel_rfl
+theorem «row150/».nomm_eq : nommOf store table «row150/».row.c = «row150/».nomm := by kernel_rfl
 
-/-- **The first fact of `row151/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row151/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row151/».row.k x) :
-    minkR lib gul t x (store.env «row151/».row.f) = nommG lib gul t x «row151/».nomm :=
-  «row151/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row151/».row_at row151_checked gul t hx
+/-- **The first fact of `row150/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row150/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row150/».row.k x) :
+    minkR lib gul t x (store.env «row150/».row.f) = nommG lib gul t x «row150/».nomm :=
+  «row150/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row150/».row_at row150_checked gul t hx
 
 end Gen.RunTrap
 end Link

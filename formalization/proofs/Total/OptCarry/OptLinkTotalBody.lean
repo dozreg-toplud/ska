@@ -337,9 +337,9 @@ theorem aliasOp_inv (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l ≠ [
   | hdp n p f => exact ⟨_, rfl, opPost_same hI rfl _⟩
   | hde n p f => exact ⟨_, rfl, opPost_same hI rfl _⟩
   | hmp a v f => exact ⟨_, rfl, opPost_same hI rfl _⟩
-  | hme a v f => exact ⟨_, rfl, opPost_same hI rfl _⟩
+  | htp n p f => exact ⟨_, rfl, opPost_same hI rfl _⟩
   | hcp n f => exact ⟨_, rfl, opPost_same hI rfl _⟩
-  | hce n f => exact ⟨_, rfl, opPost_same hI rfl _⟩
+  | hte => exact ⟨_, rfl, opPost_same hI rfl _⟩
   | spy e p d => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩
   | nok u f d => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩
   | cal a v d => exact ⟨_, rfl, opPost_fresh hI rfl (hd d rfl) _⟩

@@ -570,8 +570,8 @@ theorem dropLast_mapV {α β : Type} (f : α → β) : ∀ l : List α, (l.map f
     show f a :: ((b :: l).map f).dropLast = f a :: (b :: l).dropLast.map f
     rw [dropLast_mapV f (b :: l)]
 
-/-- A destination of a body that ends in a `%hme` is a destination of the body without its last op. -/
-theorem dsts_dropLast_hme : ∀ {l : List Pole}, l.getLast?.map Pole.isHme = some true →
+/-- A destination of a body that ends in a `%hte` is a destination of the body without its last op. -/
+theorem dsts_dropLast_htp : ∀ {l : List Pole}, l.getLast?.map Pole.isHme = some true →
     ∀ {r : Nat}, r ∈ dsts l → r ∈ dsts l.dropLast
   | [], _, r, hr => by cases hr
   | [a], h, r, hr => by
@@ -584,7 +584,7 @@ theorem dsts_dropLast_hme : ∀ {l : List Pole}, l.getLast?.map Pole.isHme = som
     rw [dsts_append]
     rcases List.mem_append.1 hr' with h1 | h1
     · exact List.mem_append_left _ h1
-    · exact List.mem_append_right _ (dsts_dropLast_hme h' h1)
+    · exact List.mem_append_right _ (dsts_dropLast_htp h' h1)
 
 /-- **(Q-DST)**: no op of a raw block writes a register of the need of a recorded request.  Off the home blocks
 of the call: `Home.blk`.  At the block of the bond: `hbond` (`CallP.bond` of `PreR`).  At `plain`: its shape by
@@ -625,18 +625,11 @@ theorem reqDst_noDst {s : GenSf TM} (hok : StOK s) (hH : FamHome s)
           cases hb
           simp at hd
         · have k2 : e.kin = 2 := by omega
-          obtain ⟨ep, body, haux, -⟩ := hS.aux2 k2
-          rw [hS.plain2x k2 ep body haux] at hb
+          obtain ⟨body, haux⟩ := hS.aux2 k2
+          rw [hS.plain2x k2 body haux] at hb
           cases hb
           simp [aliasDst] at hd
-    · obtain ⟨b', hb', -, -, hl⟩ := hS.epi hk2 y body haux
-      rw [hb] at hb'
-      cases hb'
-      have h1 : r ∈ dsts b.body.dropLast := dsts_dropLast_hme hl hd
-      refine (hHome.epi y body _ hk2 haux hub) (List.mem_append_left _ ?_)
-      show r ∈ ((b.body.map (renPole (unproxy s.g.cond))).dropLast).flatMap poleRegs
-      rw [dropLast_mapV]
-      exact dst_ren_mem h1 hu
+    · exact (SoftCall.no_epil haux).elim
     · rw [h] at hb
       rw [hS.lastE] at hb
       cases hb

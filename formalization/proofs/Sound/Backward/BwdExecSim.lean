@@ -151,22 +151,16 @@ theorem localPole_trace (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h; cases h; exact hP
   | hsp n f => simp only [localPole] at h; cases h; exact hP
   | hse n f => simp only [localPole] at h; cases h; exact hP
-  | hdp n q f =>
+  | hdp n q f => simp only [localPole] at h; cases h; exact hP
+  | hde n q f => simp only [localPole] at h; cases h; exact hP
+  | htp n q f =>
     simp only [localPole] at h
-    split at h
-    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h; cases h; exact hpush _ _ hP
-    · cases h; exact hP
-  | hde n q f =>
-    simp only [localPole] at h
-    split at h
-    · exact pop h
-    · cases h; exact hP
+    obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h; cases h; exact hpush _ _ hP
   | hmp a v f =>
     simp only [localPole] at h
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.1 h; cases h; exact hpush _ _ hP
-  | hme a v f => simp only [localPole] at h; exact pop h
   | hcp n f => simp only [localPole] at h; cases h; exact hpush _ _ hP
-  | hce n f => simp only [localPole] at h; exact pop h
+  | hte => simp only [localPole] at h; exact pop h
   | spy e q d =>
     simp only [localPole] at h
     split at h

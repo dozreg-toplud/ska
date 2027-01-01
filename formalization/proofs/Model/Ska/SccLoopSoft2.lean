@@ -60,7 +60,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 `kerfS` (it reads `soft.gen` through `+kern`), nothing else of them reads `soft.gen` (`+simple-next`, `+past-if`,
 `+lazy-bound`, `+past`, `+copy`, `+re`, `+emit`).  The case `%mean` (lines 4399 to 4439) is the soft run's
 own text: the need of the trap's arm from `env.need` (`+callee-need`; `[%none ~]` with
-a constant of `+mean-konst`), `%hmp` / `%hme` with its registers (`%hcp` / `%hce` with a constant), and where the trap
+a constant of `+mean-konst`), `%hmp` with its registers (`%hcp` with a constant) and the pop `%hte`, and where the trap
 formula does not make that need by conses (`+sound`) the push is a soft call of kind `%mean`: `softNew` with `aux :=
 [epil body]`, then `softBond`.  (`runLCHR` at `mono` `|` has no `soft.gen` and stays `none` at a `%mean`
 with no constant.) -/
@@ -219,10 +219,10 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       let nex ← liftS (simpleNextL goal)
       let nex ← liftS (pastIfL snd nex q region)
       let toke ← liftS (re)
-      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+      let epil ← liftS (emit ⟨[], [match traceTag? tag with | some _ => Pole.hte | Option.none => Pole.hde tag toke body], Termin.hop nex.th⟩)
       let nexFol1 ← runLCS2 env snd q (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol2 ← liftS (lazyBound nexFol1 region)
-      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+      let prol ← liftS (emit ⟨[], [match traceTag? tag with | some t => Pole.htp t toke body | Option.none => Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
       let nexToke ← runLCS2 env snd h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyLS nexToke nexFol2.laz
   | Nomm.mean p b q body k, goal, region =>
@@ -234,15 +234,14 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           let subV := flattenNeed subNed
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [match konst with
-            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
           let nexFol1 ← runLCS2 env snd q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
           let prol ← liftS (emit ⟨[], [match konst with
             | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
           let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
           let nexArg ← (if snd p bNed then pure nexArg0 else do
-            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
             softBond nexArg0 region : CMS Map (NextL S))
           let nexTrap ← runLCS2 env snd p (CGoalL.next nexArg.laz nexArg.th) region
           copyLS nexTrap nexFol2.laz

@@ -798,10 +798,10 @@ theorem emir_ne {g g' : Gen TM} {o : Nat} {b : Blob} {u : Unit} (he : emir o b g
 
 /-- **The `%mean` branch of `+soft-emit`** with the flag path of the tries. -/
 theorem softEmitMean_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
-    {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {aux : Option (Nat × Noun)} {out plain : Nat}
+    {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {aux : Option Noun} {out plain : Nat}
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g g' : Gen TM} {B : Nat} {r1 : Nat → Nat}
     {hed las : Blob}
-    (h : softEmitMean aux out plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub g = some ((), g'))
+    (h : softEmitMean aux out (fun fail => softFlag s ops tries ht lt fail) wal kon rub g = some ((), g'))
     (I : Inv Q rk gi r g B r1)
     (hH : HoonMap.get gi.blocks s.head = some hed) (hHp : hed.par = []) (hHf : hed.fin = Termin.hop ht)
     (hL : HoonMap.get gi.blocks s.last = some las) (hLp : las.par = []) (hLf : las.fin = Termin.hop lt)
@@ -812,121 +812,32 @@ theorem softEmitMean_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat �
     ∃ B' r2, Inv Q rk gi r g' B' r2 := by
   cases aux with
   | none => unfold Comp.softEmitMean at h; cases h
-  | some p =>
-    obtain ⟨epil, body⟩ := p
+  | some body =>
     unfold Comp.softEmitMean at h
-    obtain ⟨rum, g1, e1, h⟩ := bindC_some h
-    obtain ⟨hb1, hbo1, hd1⟩ := NoB.re g rum g1 e1
-    have I1 : Inv Q rk gi r g1 B r1 := I.nob hb1 hbo1 hd1
     have hout : out < gi.bo := hgi.ltS E1
-    have hplain : plain < gi.bo := hgi.ltS E2
     have hlast : s.last < gi.bo := (hgi.lab _ _ hL).2
-    have G1 : Grow (fun t => t = out) g1 g1 := Grow.refl _ I1.drop (fun k b hb => (I1.loc.lab k b hb).2)
-    have Lout : Lp (fun t => t = out) g1 g1 out :=
-      ⟨I1.loc.ltS (I1.ext.isSome E1), I1.ext.isSome E1, Or.inl rfl⟩
-    obtain ⟨join, g2, e2, h⟩ := bindC_some h
-    obtain ⟨G2, S2, L2, Bj, -⟩ := emit_hop0 e2 G1 Lout
+    have G1 : Grow (fun t => t = out) g g := Grow.refl _ I.drop (fun k b hb => (I.loc.lab k b hb).2)
+    have Lout : Lp (fun t => t = out) g g out :=
+      ⟨I.loc.ltS (I.ext.isSome E1), I.ext.isSome E1, Or.inl rfl⟩
     obtain ⟨fail0, g3, e3, h⟩ := bindC_some h
-    obtain ⟨G3, S3, L3, -, -⟩ := emit_hopA e3 G2 L2 Bj (by simp)
+    obtain ⟨G3, S3, L3, -, -⟩ := emit_hop0 e3 G1 Lout
     obtain ⟨fail, g4, e4, h⟩ := bindC_some h
     obtain ⟨G4, S4, L4⟩ := softWalksM_grow _ _ _ _ _ e4 G3 L3
-    obtain ⟨Ba, ra, Ia, hba⟩ := G4.inv I1.loc I1.rank (r1 out) (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
-      I1.tq (fun t ht' => by rw [ht']; exact hQo) (fun t h => hn t (Nat.le_trans I1.bo h))
-    have hQjoin : Q join := L2.tgt.elim (fun e => by rw [e]; exact hQo) (fun h => hn _ (Nat.le_trans I1.bo h))
-    have hQfail : Q fail := L4.tgt.elim (fun e => by rw [e]; exact hQo) (fun h => hn _ (Nat.le_trans I1.bo h))
-    have I04 := I1.trans Ia
-    have Lj4 : Lp (fun t => t = out) g1 g4 join := (L2.stay S3).stay S4
-    have Bj4 := (S3.trans S4).get L2.lt Bj
-    have hplain1 : plain < g1.bo := Nat.lt_of_lt_of_le hplain I1.bo
-    have hlast1 : s.last < g1.bo := Nat.lt_of_lt_of_le hlast I1.bo
-    obtain ⟨pla, g5, e5, h⟩ := bindC_some h
-    obtain ⟨eg5, hpla⟩ := blobAt_some e5
-    rw [eg5] at h
-    split at h
-    · cases h
-    · rename_i hc
-      have hpp : pla.par = [] := Classical.byContradiction fun hne => hc (Or.inl hne)
-      obtain ⟨u, g6, e6, h⟩ := bindC_some h
-      have I6 := I04.emir e6 hpla hpp.symm
-        (FinOK.hopA (t := ⟨[Option.none], join⟩) Bj4 (fun _ => by simp)) (fun hk t ht' => by
-          rw [mem_hop ht']
-          show ra join < ra plain
-          rw [Ia.sc _ hplain1]
-          exact bnd (hba hk join Lj4) (I1.lt hout hplain (E3 hk).2))
-        (tq_of rfl (fun t ht' => by rw [mem_hop ht']; exact hQjoin))
-      obtain ⟨f, g7, e7, h⟩ := bindC_some h
-      obtain ⟨B7, r7, I7⟩ := softFlag_inv e7 I6 hH hHp hHf hL hLp hLf hLa hgi hri
-        ⟨(by rw [emir_bo e6 Ia.drop]; exact L4.lt), emir_isSome e6 Ia.drop L4.blk⟩
-        (fun hk => by
-          show ra fail < ra s.last
-          rw [Ia.sc _ hlast1]
-          exact bnd (hba hk fail L4) (I1.lt hout hlast (E3 hk).1))
-        hqi hn hQfail
-      obtain ⟨epi, g8, e8, h⟩ := bindC_some h
-      obtain ⟨eg8, hepi⟩ := blobAt_some e8
-      rw [eg8] at h
-      split at h
-      · cases h
-      · rename_i hc2
-        have hep : epi.par = [] := Classical.byContradiction fun hne => hc2 (Or.inl hne)
-        obtain ⟨t, hfin⟩ : ∃ t, epi.fin = Termin.hop t := by
-          cases hf : epi.fin <;> first | exact ⟨_, rfl⟩ | (exfalso; exact hc2 (Or.inr (by rw [hf]; rfl)))
-        have hF := I7.loc.fin _ _ hepi
-        have hepil : epil < g7.bo := (I7.loc.lab _ _ hepi).2
-        have G7 : Grow (fun x => x = t.there) g7 g7 := Grow.refl _ I7.drop (fun k b hb => (I7.loc.lab k b hb).2)
-        have key : ∀ g'' : Gen TM, Stay g7 g'' → ∀ j ∈ jmpsOf epi.fin, Lp (fun x => x = t.there) g7 g'' j.there ∧
-            (j.args ≠ [] → ∃ b', HoonMap.get g''.blocks j.there = some b' ∧ b'.par ≠ []) := by
-          intro g'' S j hj
-          obtain ⟨b', hb', hp'⟩ : ∃ b', HoonMap.get g7.blocks j.there = some b' ∧ (j.args ≠ [] → b'.par ≠ []) := by
-            by_cases hn : j.args = []
-            · obtain ⟨b', hb'⟩ := Option.isSome_iff_exists.mp
-                (hF.tgt j.there (by rw [finTargets_jmps]; exact List.mem_map.mpr ⟨j, hj, rfl⟩))
-              exact ⟨b', hb', fun h => absurd hn h⟩
-            · obtain ⟨b', hb', hp'⟩ := hF.arity j hj hn
-              exact ⟨b', hb', fun _ => hp'⟩
-          have hjl : j.there < g7.bo := (I7.loc.lab _ _ hb').2
-          have hje : j.there = t.there := by
-            rw [hfin] at hj
-            have hj' : j ∈ [t] := hj
-            simp only [List.mem_singleton] at hj'
-            rw [hj']
-          exact ⟨⟨Nat.lt_of_lt_of_le hjl S.bo, (by rw [S.old _ hjl, hb']; rfl), Or.inl hje⟩,
-            fun hn => ⟨b', S.get hjl hb', hp' hn⟩⟩
-        have hbm : bomLabel epi.fin = none := by rw [hfin]; rfl
-        have hnl : ∀ n r z o, epi.fin ≠ Termin.lti n r z o := fun n r z o e => by rw [hfin] at e; cases e
-        split at h
-        · cases h
-        obtain ⟨epa, g9, e9, h⟩ := bindC_some h
-        obtain ⟨G9, S9, L9, -, -⟩ := emit_grow e9 G7 hbm hnl (key g7 (Stay.refl _))
-        obtain ⟨epb, g10, e10, h⟩ := bindC_some h
-        obtain ⟨G10, S10, L10, -, -⟩ := emit_grow e10 G9 hbm hnl (key g9 S9)
-        have hQt : Q t.there := (I7.tq _ _ hepi).1 _ (by rw [hfin]; exact hop_mem t)
-        obtain ⟨Bb, rb, Ib, hbb⟩ := G10.inv I7.loc I7.rank (r7 t.there)
-          (fun _ x hx _ => by rw [hx]; exact Nat.le_refl _)
-          I7.tq (fun x hx => by rw [hx]; exact hQt) (fun x h => hn x (Nat.le_trans I7.bo h))
-        have hQa : Q epa := L9.tgt.elim (fun e => by rw [e]; exact hQt) (fun h => hn _ (Nat.le_trans I7.bo h))
-        have hQb : Q epb := L10.tgt.elim (fun e => by rw [e]; exact hQt) (fun h => hn _ (Nat.le_trans I7.bo h))
-        have I010 := I7.trans Ib
-        have hepi10 := (S9.trans S10).get hepil hepi
-        have I11 := I010.emir h hepi10 hep.symm
-          (FinOK.two (z := jmp0 epa) (o := jmp0 epb) rfl (fun _ _ _ _ e => by cases e) (L9.stay S10).blk rfl
-            L10.blk rfl)
-          (fun hk x hx => by
-            have hx' : x ∈ [epa, epb] := hx
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
-            have hlt : r7 t.there < r7 epil := I7.rank hk _ _ hepi _ (by rw [hfin]; exact hop_mem t)
-            show rb x < rb epil
-            rw [Ib.sc _ hepil]
-            rcases hx' with e | e
-            · rw [e]; exact bnd (hbb hk epa (L9.stay S10)) hlt
-            · rw [e]; exact bnd (hbb hk epb L10) hlt)
-          (tq_of rfl (fun x hx => by
-            have hx' : x ∈ [epa, epb] := hx
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
-            rcases hx' with e | e
-            · rw [e]; exact hQa
-            · rw [e]; exact hQb))
-        exact ⟨_, _, I11⟩
+    obtain ⟨Ba, ra, Ia, hba⟩ := G4.inv I.loc I.rank (r1 out) (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
+      I.tq (fun t ht' => by rw [ht']; exact hQo) (fun t h => hn t (Nat.le_trans I.bo h))
+    have hQfail : Q fail := L4.tgt.elim (fun e => by rw [e]; exact hQo) (fun h => hn _ (Nat.le_trans I.bo h))
+    have I04 := I.trans Ia
+    have hlast1 : s.last < g.bo := Nat.lt_of_lt_of_le hlast I.bo
+    obtain ⟨f, g7, e7, h⟩ := bindC_some h
+    obtain ⟨B7, r7, I7⟩ := softFlag_inv e7 I04 hH hHp hHf hL hLp hLf hLa hgi hri
+      ⟨L4.lt, L4.blk⟩
+      (fun hk => by
+        show ra fail < ra s.last
+        rw [Ia.sc _ hlast1]
+        exact bnd (hba hk fail L4) (I.lt hout hlast (E3 hk).1))
+      hqi hn hQfail
+    cases h
+    exact ⟨_, _, I7⟩
 
 /-! ## `+soft-emit` and `+soft-done` -/
 

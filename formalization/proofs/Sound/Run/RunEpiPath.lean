@@ -122,7 +122,7 @@ theorem SoftTop.same {s s' : GenSf TM} (h : SoftTop s) (hso : s'.soft = s.soft) 
 
 /-- The epilogue of an open deferred `%mean` is below `bo-gen` ((EPI-LT) of `StOK`). -/
 def EpiLt (s : GenSf TM) : Prop :=
-  ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) → ep < s.g.bo
+  ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.epil = some (ep, body) → ep < s.g.bo
 
 theorem StOK.epiLt {s : GenSf TM} (hok : StOK s) : EpiLt s := hok.soft.epi
 
@@ -223,7 +223,7 @@ theorem ThP.succ {n : Nat} {s s' : GenSf TM} {T : Nat → Prop} {th : Nat} (hth 
 
 /-- **The calls born at or above `n`**: `th` is behind no epilogue of theirs, and no block below `n` is. -/
 def BornP (n : Nat) (s' : GenSf TM) (th : Nat) : Prop :=
-  ∀ x c ep body, HoonMap.get s'.soft x = some c → c.kin = 2 → c.aux = some (ep, body) → n ≤ x →
+  ∀ x c ep body, HoonMap.get s'.soft x = some c → c.kin = 2 → c.epil = some (ep, body) → n ≤ x →
     ¬ Before s' x ep th ∧ ∀ u, u < n → ¬ Before s' x ep u
 
 /-- A call that is open at a block below `n` was open there, with the same kind and `aux`. -/
@@ -240,8 +240,8 @@ theorem BornP.seq {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th1 th2 : Na
   intro x c ep body hc hk ha hx
   by_cases hx1 : x < s1.g.bo
   · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
-    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
-    obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
+    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body ha
+    obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) ha hx
     refine ⟨fun hb => ?_, fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
     obtain ⟨g, hg, hbg⟩ := hT x ep hep hb
     rcases hT1 g hg with rfl | hg'
@@ -258,8 +258,8 @@ theorem BornP.keep {n : Nat} {s1 s' : GenSf TM} {th th2 : Nat} (hok1 : EpiLt s1)
   intro x c ep body hc hk ha hx
   by_cases hx1 : x < s1.g.bo
   · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
-    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
-    obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
+    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body ha
+    obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) ha hx
     exact ⟨fun hb => d1 (hP x ep th hth hep hb), fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
   · obtain ⟨_, d2⟩ := h2 x c ep body hc hk ha (by omega)
     exact ⟨d2 th hth, fun u hu => d2 u (by omega)⟩
@@ -880,13 +880,13 @@ theorem BornP.seqP {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th0 th2 : N
   intro x c ep body hc hk ha hx
   by_cases hx1 : x < s1.g.bo
   · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
-    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
-    obtain ⟨d1, d2⟩ := h0 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
+    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body ha
+    obtain ⟨d1, d2⟩ := h0 x c0 ep body hc0 (e1 ▸ hk) ha hx
     refine ⟨fun hb => ?_, fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
     obtain ⟨g, hg, hbg⟩ := hT x ep hep hb
     rcases Nat.lt_or_ge g n with hg' | hg'
     · exact d2 g hg' hbg
-    · exact (h1 g hg hg' x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx).1 hbg
+    · exact (h1 g hg hg' x c0 ep body hc0 (e1 ▸ hk) ha hx).1 hbg
   · obtain ⟨d1, d2⟩ := h2 x c ep body hc hk ha (by omega)
     exact ⟨d1, fun u hu => d2 u (by omega)⟩
 

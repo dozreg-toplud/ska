@@ -60,10 +60,6 @@ theorem row10_checked : rowOK (store.vars base) table fuel base row10 = true := 
 theorem row10_claim_checked : rowCl (store.vars base) table fuel base row10 = true := by simp only [rowCl, row10_checked, Bool.or_true]
 theorem row10_sock_normal : rowU base row10 = true := by kernel_rfl
 
-theorem row11_checked : rowOK (store.vars base) table fuel base row11 = true := by kernel_rfl
-theorem row11_claim_checked : rowCl (store.vars base) table fuel base row11 = true := by simp only [rowCl, row11_checked, Bool.or_true]
-theorem row11_sock_normal : rowU base row11 = true := by kernel_rfl
-
 
 end Gen.OptimizeOnce
 end Link

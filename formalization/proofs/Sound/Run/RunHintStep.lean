@@ -222,7 +222,7 @@ theorem StOK_emitOp {s : GenSf TM} (hok : StOK s) {th : Jmp} (ha : th.args = [])
     rw [ht']; exact hts
 
 /-- **The block of one op as a step**: from the goal `[%next laz th]` to `[%next laz [~ o]]`, `o` the new block.  A
-HALF (the flag `False`): the op may read registers of no need (`%hde`, `%hme`), which are live at the new block, so
+HALF (the flag `False`): the op may read registers of no need (`%hde`), which are live at the new block, so
 the clause (LIVE-REL) of a whole call is false of this step.  Its view is stated in the rider form, the registers of
 the op riding: `Total.VwG.emitOp` (`RunVwHint.lean`). -/
 theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) (op : Pole) (hok : StOK s)

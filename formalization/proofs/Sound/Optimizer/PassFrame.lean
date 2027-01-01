@@ -147,28 +147,18 @@ theorem localPole_frame (lib : Lib) (gul : Noun) {p : Pole} {regs R : Map (Optio
     obtain ⟨_, _, _, _, _, rfl, _⟩ := h; rfl
   | hsp => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
   | hse => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
-  | hdp n q f =>
-    simp only [localPole] at h
-    split at h
-    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
-  | hde n q f =>
-    simp only [localPole] at h
-    split at h
-    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
-    · simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
+  | hdp n q f => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
+  | hde n q f => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
   | hmp a v f =>
     simp only [localPole] at h
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
     simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
-  | hme a v f =>
+  | htp n q f =>
     simp only [localPole] at h
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
     simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
   | hcp => simp only [localPole, Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]
-  | hce =>
+  | hte =>
     simp only [localPole] at h
     obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
     simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.2.1]

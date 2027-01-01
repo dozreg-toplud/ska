@@ -158,24 +158,18 @@ theorem localPole_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (s
     exact LRelD.bind _ fun v => LRelD.bind _ fun v' => LRelD.same h _ _
   | hsp _ _ => exact LRelD.same h _ _
   | hse _ _ => exact LRelD.same h _ _
-  | hdp n s _ =>
+  | hdp n s _ => exact LRelD.same h _ _
+  | hde n _ _ => exact LRelD.same h _ _
+  | htp n s _ =>
     simp only [localPole]
     rw [hr s (by simp [Opt.poleRegs])]
-    split
-    · exact LRelD.bind _ fun v => LRelD.same h _ _
-    · exact LRelD.same h _ _
-  | hde n _ _ =>
-    simp only [localPole]
-    split
-    · exact LRelD.bind _ fun v => LRelD.same h _ _
-    · exact LRelD.same h _ _
+    exact LRelD.bind _ fun v => LRelD.same h _ _
   | hmp a v _ =>
     simp only [localPole]
     rw [mapM_read_agreeD h v (fun s hs => hp s (by simpa [Opt.poleRegs] using hs))]
     exact LRelD.bind _ fun v => LRelD.same h _ _
-  | hme _ _ _ => exact LRelD.bind _ fun v => LRelD.same h _ _
   | hcp _ _ => exact LRelD.same h _ _
-  | hce _ _ => exact LRelD.bind _ fun v => LRelD.same h _ _
+  | hte => exact LRelD.bind _ fun v => LRelD.same h _ _
   | spy e s d =>
     simp only [localPole]
     rw [hr e (by simp [Opt.poleRegs]), hr s (by simp [Opt.poleRegs])]
@@ -273,9 +267,9 @@ theorem execPole_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (O 
   | hdp _ _ _ => exact hloc _ rfl
   | hde _ _ _ => exact hloc _ rfl
   | hmp _ _ _ => exact hloc _ rfl
-  | hme _ _ _ => exact hloc _ rfl
+  | htp _ _ _ => exact hloc _ rfl
   | hcp _ _ => exact hloc _ rfl
-  | hce _ _ => exact hloc _ rfl
+  | hte => exact hloc _ rfl
   | spy _ _ _ => exact hloc _ rfl
 
 /-- What `PRelD` says of two results that are there. -/

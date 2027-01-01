@@ -349,8 +349,8 @@ theorem hop_bwd_step {x x' y' : Cfg σ Map} {es' : List (Nat × Nat)} (hs : Step
         rw [hbb] at hbd
         simp only [List.cons_append, List.cons.injEq] at hbd
         obtain ⟨rfl, rfl⟩ := hbd
-        have hrd : ∀ k ∈ poleReads gul p0, ∃ v, read k regs = some v :=
-          fun k hk => hok k ⟨hp, hq, Or.inl ⟨p0, rest0, hbb, hk⟩⟩
+        have hrd : ∀ k ∈ execReads gul p0, ∃ v, read k regs = some v :=
+          fun k hk => hok k ⟨hp, hq, Or.inl ⟨p0, rest0, hbb, execReads_sub hk⟩⟩
         obtain ⟨R1, hR1, hle⟩ := (execPole_le lib O gul _ _ _ hR hrd).bwd hpole
         exact ⟨[], ⟨lab, ⟨b.par, rest0, b.fin⟩, params, R1, t2, st2⟩,
           Steps.step (Step.op (x := ⟨lab, b, params, regs, t, st⟩) hp hq hbb hR1) (Steps.refl _),
@@ -390,7 +390,7 @@ theorem hop_bwd_end {x x' : Cfg σ Map} {r : Tone × σ} (he : endOf lib O gul x
       have : x'.params ≠ [] ∨ x'.b.par ≠ [] := by rw [hp', hb']; exact hpq
       simp [endOf, this] at he
     · simp only [not_or, ne_eq, Decidable.not_not] at hpq
-      rw [← endOf_le hR hok hp' (by rw [hb']) ht' hst' ?_]
+      rw [← endOf_le hR (fun k hk => hok k hk.real) hp' (by rw [hb']) ht' hst' ?_]
       · exact he
       cases hbd : x.b.body with
       | cons p rest => exact Or.inr ⟨p, rest, rest ++ T, rfl, by rw [hb']; simp [hbd]⟩

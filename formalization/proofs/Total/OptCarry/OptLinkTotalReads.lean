@@ -80,27 +80,23 @@ theorem mid_reads {N fuel : Nat} {bl bl' : Map Blob} {ch : Bool} (h : removeEmpt
   · obtain ⟨f', -, hb'⟩ := (hM o).2 b hb0
     exact ⟨_, hb', rfl⟩
 
-/-- **Filtering bodies by a test that keeps every op writing a register keeps
-`ReadsIn N`.** -/
-theorem filt_reads {N : Nat} {bl bl' : Map Blob} {p : Pole → Bool}
-    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := b.body.filter p })
-    (hp : ∀ op, p op = false → aliasDst op = none) (hR : ReadsIn N bl) : ReadsIn N bl' := by
+/-- **Dropping from bodies, by place, ops that write no register keeps `ReadsIn N`.** -/
+theorem filt_reads {N : Nat} {bl bl' : Map Blob} {M : Nat → Nat → Bool}
+    (hg : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => { b with body := mfilt (M o) b.body })
+    (hp : ∀ o b k op, HoonMap.get bl o = some b → b.body[k]? = some op → M o k = false → aliasDst op = none)
+    (hR : ReadsIn N bl) : ReadsIn N bl' := by
   refine readsIn_of_lift hR fun o' b' i r hr hb hrd _ => ⟨?_, allDefs_mono fun o b hb0 => ?_⟩
   · rw [hg] at hb
     obtain ⟨b, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
-    exact ⟨o', b, _, reach_filt hg hr, hb0, readAt_filt hg hrd⟩
+    exact ⟨o', b, _, reach_filt hg hr, hb0, readAt_filt hrd⟩
   · refine ⟨_, by rw [hg, hb0]; rfl, ?_⟩
-    simp only [blockDefs, filt_defs p hp]
+    simp only [blockDefs, mfilt_defs b.body (M o) (fun k op => hp o b k op hb0)]
 
 /-- **`+trim-trace-hints` keeps `ReadsIn N`.** -/
 theorem trim_reads {N : Nat} {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (h : trimTraceHints bl topo rev = some bl') (hR : ReadsIn N bl) : ReadsIn N bl' := by
-  unfold trimTraceHints at h
-  obtain ⟨uns, -, rfl⟩ := Option.map_eq_some_iff.mp h
-  refine filt_reads (p := tkeep uns (trimOpened bl)) (trimRun_get bl uns (trimOpened bl)) (fun op hop => ?_) hR
-  have hd : trimDrop uns (trimOpened bl) op = true := by simpa [tkeep] using hop
-  obtain ⟨_, _, hk, -⟩ := trimDrop_true hd
-  cases op <;> first | rfl | simp [traceKey] at hk
+  obtain ⟨M, hM, hdrop⟩ := trimTraceHints_mask h
+  exact filt_reads hM (fun o b k op hb hk hm => trimKind_aliasDst (hdrop o b k op hb hk hm)) hR
 
 /-- A read of a merged block is a read of a reachable block of the chain. -/
 theorem mt_read {bl : Map Blob} {rev : Map (List Nat)} {o : Nat} {b : Blob} {T : List Pole} {F : Termin}

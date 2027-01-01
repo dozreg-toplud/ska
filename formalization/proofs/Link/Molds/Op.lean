@@ -33,9 +33,9 @@ theorem Pole.toNoun_hse (n : Nat) (f : Noun) : (Pole.hse n f).toNoun = C (A Tag.
 theorem Pole.toNoun_hdp (n : Nat) (p : Nat) (f : Noun) : (Pole.hdp n p f).toNoun = C (A Tag.hdp) (C (A n) (C (A p) f)) := rfl
 theorem Pole.toNoun_hde (n : Nat) (p : Nat) (f : Noun) : (Pole.hde n p f).toNoun = C (A Tag.hde) (C (A n) (C (A p) f)) := rfl
 theorem Pole.toNoun_hmp (a : Bell) (v : List Nat) (f : Noun) : (Pole.hmp a v f).toNoun = C (A Tag.hmp) (C a.toNoun (C (listNoun A v) f)) := rfl
-theorem Pole.toNoun_hme (a : Bell) (v : List Nat) (f : Noun) : (Pole.hme a v f).toNoun = C (A Tag.hme) (C a.toNoun (C (listNoun A v) f)) := rfl
+theorem Pole.toNoun_htp (n : TraceTag) (p : Nat) (f : Noun) : (Pole.htp n p f).toNoun = C (A Tag.htp) (C (A n.toNat) (C (A p) f)) := rfl
 theorem Pole.toNoun_hcp (n : Noun) (f : Noun) : (Pole.hcp n f).toNoun = C (A Tag.hcp) (C n f) := rfl
-theorem Pole.toNoun_hce (n : Noun) (f : Noun) : (Pole.hce n f).toNoun = C (A Tag.hce) (C n f) := rfl
+theorem Pole.toNoun_hte : Pole.hte.toNoun = C (A Tag.hte) (A 0) := rfl
 theorem Pole.toNoun_spy (e p d : Nat) : (Pole.spy e p d).toNoun = C (A Tag.spy) (C (A e) (C (A p) (A d))) := rfl
 theorem Pole.toNoun_nok (u f d : Nat) : (Pole.nok u f d).toNoun = C (A Tag.nok) (C (A u) (C (A f) (A d))) := rfl
 theorem Pole.toNoun_cal (a : Bell) (v : List Nat) (d : Nat) : (Pole.cal a v d).toNoun = C (A Tag.cal) (C a.toNoun (C (listNoun A v) (A d))) := rfl

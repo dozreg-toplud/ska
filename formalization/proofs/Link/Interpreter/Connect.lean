@@ -119,7 +119,7 @@ include hslam hpk hG
 invariant `K` of the one-way `%dire`) is the model's `EvalTop`. -/
 theorem top_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul ton core' : Noun) :
     Ska.Top (C ob (icore cr)) s f gul ton core' ↔
-      ∃ t cr', ton = t.toNoun ∧ core' = C ob (icore cr') ∧ EvalTop lib pk cr s f gul t cr' := by
+      ∃ t cr', ton = t.toNoun ∧ core' = C ob (icore cr') ∧ EvalTopH lib pk evalSane cr s f gul t cr' := by
   have hpull : nock (icore cr) (n3 (A 9) (A Ska.axTop) (slot 1)) =
       some (C eval_top.battery (C (C (C (A 0) (A 0)) (A 0)) (icore cr))) := by
     have := eval_top.arm_at cr
@@ -152,7 +152,7 @@ theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (t : Tone)
     (htr : ∀ tr, t = Tone.two tr → TraceDire (P cr) tr) (toon core' : Noun) :
     Ska.Mook (C ob (icore cr)) t.toNoun toon core' ↔
       ∃ tn cr' m, toon = tn.toNoun ∧ core' = C ob (icore cr') ∧
-        evalMook lib (SkaModel.interp lib pk m) m cr t = some (tn, cr') := by
+        evalMook lib (SkaModel.interpH lib pk evalSane m) m cr t = some (tn, cr') := by
   constructor
   · rw [Ska.mook_def]; rintro ⟨e, gate, inner, he, hpg, hsl, hed⟩
     rw [Ska.Slot, fas_core] at he
@@ -175,12 +175,12 @@ tone) on a core of the pill's shape is the model's `RunI`. -/
 theorem run_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul toon core'' : Noun) :
     Ska.Run (C ob (icore cr)) s f gul toon core'' ↔
       ∃ tn cr'', toon = tn.toNoun ∧ core'' = C ob (icore cr'') ∧
-        RunI lib pk cr s f gul tn cr'' := by
+        RunIH lib pk evalSane cr s f gul tn cr'' := by
   constructor
   · rintro ⟨ton, core', ht, hk⟩
     obtain ⟨t, cr', rfl, rfl, ⟨k1, hk1⟩⟩ := (top_iff lib hslam pk hpk hG ob cr hc hK s f gul _ _).1 ht
     have hT := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' ⟨k1, hk1⟩)
-    obtain ⟨hK', -, htr⟩ := evalTop_tr lib hG hK ⟨k1, hk1⟩
+    obtain ⟨hK', -, htr⟩ := evalTop_tr lib hG hK (evalTopH_evalTop ⟨k1, hk1⟩)
     obtain ⟨tn, cr'', m, rfl, rfl, hm1⟩ :=
       (mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad ob cr' hT.2 hK' t htr _ _).1 hk
     -- the two runs at one level: from some level on for each
@@ -205,7 +205,7 @@ theorem run_iff (ob cr : Noun) (hc : CorIn cr) (hK : K cr) (s f gul toon core'' 
       hm2 _ (Nat.le_max_right _ _)⟩
   · rintro ⟨tn, cr'', rfl, rfl, k, t, cr', hk, hm1⟩
     have hT := (eval_top_of_model lib hslam pk hpk hG.keep cr hc hK s f gul t cr' ⟨k, hk⟩)
-    obtain ⟨hK', -, htr⟩ := evalTop_tr lib hG hK ⟨k, hk⟩
+    obtain ⟨hK', -, htr⟩ := evalTop_tr lib hG hK (evalTopH_evalTop ⟨k, hk⟩)
     refine ⟨t.toNoun, C ob (icore cr'), (top_iff lib hslam pk hpk hG ob cr hc hK s f gul _ _).2
       ⟨t, cr', rfl, rfl, k, hk⟩, ?_⟩
     exact (mook_iff lib hslam pk hpk hG hrb hst hm hlist hmsg hbad ob cr' hT.2 hK' t htr _ _).2

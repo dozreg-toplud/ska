@@ -157,24 +157,16 @@ theorem localPole_ren (hi : Inj ren) (lib : Lib) (gul : Noun) (p : Pole) {R R' :
     cases SkaModel.read a R <;> cases SkaModel.read b R <;> simp [RenL, h]
   | hsp n f => simp [localPole, renPole, RenL, h]
   | hse n f => simp [localPole, renPole, RenL, h]
-  | hdp n q f =>
+  | hdp n q f => simp [localPole, renPole, RenL, h]
+  | hde n q f => simp [localPole, renPole, RenL, h]
+  | htp n q f =>
     simp only [localPole, renPole, h.rd q]
-    split
-    · cases SkaModel.read q R <;> simp [RenL, h]
-    · simp [RenL, h]
-  | hde n q f =>
-    simp only [localPole, renPole]
-    split
-    · cases popTrace t <;> simp [RenL, h]
-    · simp [RenL, h]
+    cases SkaModel.read q R <;> simp [RenL, h]
   | hmp a v f =>
     simp only [localPole, renPole, h.mapM v]
     cases v.mapM (SkaModel.read · R) <;> simp [RenL, h]
-  | hme a v f =>
-    simp only [localPole, renPole]
-    cases popTrace t <;> simp [RenL, h]
   | hcp n f => simp [localPole, renPole, RenL, h]
-  | hce n f =>
+  | hte =>
     simp only [localPole, renPole]
     cases popTrace t <;> simp [RenL, h]
   | spy e q d =>

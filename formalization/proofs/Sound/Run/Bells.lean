@@ -13,9 +13,7 @@ finish adds a jump to the function itself.
 This file holds the carried form, over a predicate `P` on bells:
 
 * `opOK P p`: the bell of the op `p`, when it is a call op (`%cal`, `%caf`, `%cam`, `%csl`, `%csf`, `%csm`) or a
-  `%hmp`, is in `P`.  The bell of a `%hme` is NOT constrained: `Total.StrBells` does not read it (nothing calls
-  it), and no step of the model makes a call op or a `%hmp` from a `%hme` (that is what the proofs say with this
-  definition);
+  `%hmp`, is in `P`;
 * `finOK P t`: the bell of the terminator `t`, when it holds one (`%jmp`, `%jmf`, `%jsp`, `%jsf`), is in `P`;
 * `blobOK P b`, `BellsB P blocks`: every op and the terminator of a block, of every block of a map;
 * `SoftB P soft`: the bell of every open soft call (`soft.gen`) is in `P` (`+soft-emit` writes ops with it);

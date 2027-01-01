@@ -114,7 +114,7 @@ theorem run_epi (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
-      ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x := by
+      ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.epil = some (ep, body) → ep ≠ x := by
   obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   have hnew : s0.g.bo ≤ nex.th.there := hP.th_new.resolve_right (fun h => h)
   intro x sur hx o2 e2 he2 ep body hk ha
@@ -133,7 +133,7 @@ theorem run_before (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls (gul := gul) env snd code false sf nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ∀ x, HoonMap.get s0.soft x = none) :
-    ∀ x e, HoonMap.get s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+    ∀ x e, HoonMap.get s1.soft x = some e → e.kin = 2 → ∀ epil body, e.epil = some (epil, body) →
       ¬ Before s1 x epil nex.th.there := by
   obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   intro x e he hk epil body ha
@@ -161,9 +161,8 @@ structure CallS (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : S
   outL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last
   pure : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ p ∈ bO.body, pureOp p = true
   proNP : e.kin = 0 → HoonMap.get s.g.cond e.pro = none
-  k2 : e.kin = 2 → ∃ epil body, e.aux = some (epil, body) ∧
+  k2 : e.kin = 2 → ∃ body, e.aux = some body ∧
     (∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) ∧
-    (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.plain → x = e.last) ∧
     (∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain)
 
@@ -261,7 +260,7 @@ theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Na
     · exact (hreq y e' hy q hq).2 r hrq
     · exact hplt y r hr
   have hAft : ∀ skip : Nat → Prop,
-      (∀ x, e.kin = 2 → (∃ body, e.aux = some (x, body)) → skip x) → e.kin ≠ 1 →
+      (∀ x, e.kin = 2 → (∃ body, e.epil = some (x, body)) → skip x) → e.kin ≠ 1 →
       (∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) →
       AftP s P o e skip := by
     intro skip hs2 hk hpl
@@ -307,22 +306,9 @@ theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Na
   · have hpl := ok.plain0 he hk0
     exact ⟨hpl, S.proNP hk0, ok.dom.plainNB o e he,
       hAft (fun _ => False) (fun x h1 _ => by omega) (by omega) ⟨_, hpl, rfl⟩⟩
-  · obtain ⟨epil, body, ha, hpl, hepiN, hepiNB, hpp, hop⟩ := S.k2 hk2
-    refine ⟨epil, body, ha, hpl, ?_, hepiN, hepiNB, ok.dom.plainNB o e he, hpp, hop,
-      hAft (fun x => x = epil) (fun x _ hx => ?_) (by omega) hpl⟩
-    · intro epi hg bO hb y hy
-      have hu : HoonMap.get (unpM s.g) epil = some (renBlob (unproxy s.g.cond) epi) := by
-        rw [get_unpM, hg]; rfl
-      have hlt : y < s.g.re := by
-        rcases List.mem_append.1 hy with h | h
-        · obtain ⟨p, hp, hyp⟩ := List.mem_flatMap.1 h
-          exact unp_regs_lt ok hu y
-            (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hyp⟩))
-        · exact unp_regs_lt ok hu y (List.mem_append_right _ h)
-      exact hF bO hb y hlt (fun z hz ez => by subst ez; exact hz.epi epil body _ hk2 ha hu hy)
-    · obtain ⟨b', hb'⟩ := hx
-      rw [ha] at hb'
-      exact (congrArg Prod.fst (Option.some.inj hb')).symm
+  · obtain ⟨body, ha, hpl, hpp, hop⟩ := S.k2 hk2
+    exact ⟨body, ha, hpl, ok.dom.plainNB o e he, hpp, hop,
+      hAft (fun _ => False) (fun x _ hx => (SoftCall.no_epil hx.choose_spec).elim) (by omega) hpl⟩
 
 /-- **`PreR` from (HOME)**: the pre-record invariant of a state of `StOK` whose open calls have the facts
 `CallS`, whose written and pending registers are named only at home, and whose labels are apart. -/
@@ -465,11 +451,7 @@ theorem mem_ownL {o : Nat} {e : SoftCall} {x : Nat} : x ∈ ownL o e ↔ OwnLab 
   rw [List.mem_append, mem_epiOf]
   simp only [List.mem_cons, List.mem_nil_iff, or_false, or_assoc]
 
-theorem epiOf_nodup (e : SoftCall) : (epiOf e).Nodup := by
-  unfold epiOf
-  cases e.aux with
-  | none => simp
-  | some a => by_cases hk : e.kin = 2 <;> simp [hk]
+theorem epiOf_nodup (e : SoftCall) : (epiOf e).Nodup := List.nodup_nil
 
 /-- **The labels of an open call are apart** (the hypothesis `hn` of `preR_of`, whole): the epilogue of a deferred
 `%mean` is below `plain`, which is below `last`, the block of the bond and the head. -/
@@ -477,13 +459,7 @@ theorem StOK.ownL_nodup {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) : (ownL o e).Nodup := by
   unfold ownL
   refine List.nodup_append.2 ⟨hok.own4_nodup he, epiOf_nodup e, fun a ha b hb hab => ?_⟩
-  obtain ⟨hk, body, hax⟩ := mem_epiOf.1 hb
-  obtain ⟨ep, body', h', hlt⟩ := (hok.dom.shape o e he).aux2 hk
-  rw [hax] at h'
-  cases h'
-  have hp := (hok.dom.shape o e he).pos
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at ha
-  omega
+  cases hb
 
 /-- **No label belongs to two open calls** (the hypothesis `hd` of `preR_of`). -/
 theorem StOK.ownL_apart {s : GenSf TM} (hok : StOK s) {o o' : Nat} {e e' : SoftCall}
@@ -495,18 +471,9 @@ theorem StOK.ownL_apart {s : GenSf TM} (hok : StOK s) {o o' : Nat} {e e' : SoftC
 four blocks of its call and no block of a bond. -/
 theorem StOK.epi_labels {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) (hk : e.kin = 2) {epil : Nat} {body : Noun}
-    (ha : e.aux = some (epil, body)) :
-    (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none := by
-  obtain ⟨ep, body', h', hlt⟩ := (hok.dom.shape o e he).aux2 hk
-  rw [ha] at h'
-  cases h'
-  have hp := (hok.dom.shape o e he).pos
-  refine ⟨⟨by omega, by omega, by omega, by omega⟩, ?_⟩
-  cases hs : HoonMap.get s.soft epil with
-  | none => rfl
-  | some c' =>
-    exact absurd (Or.inr (Or.inl rfl))
-      (hok.dom.apart o e epil c' he hs (by omega) epil (Or.inr (Or.inr (Or.inr (Or.inr ⟨hk, body, ha⟩)))))
+    (ha : e.epil = some (epil, body)) :
+    (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none :=
+  (SoftCall.no_epil ha).elim
 
 /-! ## 5.  (HOME) from the families
 
@@ -562,10 +529,9 @@ theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) (
     CallS need s o e := by
   have S := ok.dom.shape o e he
   refine ⟨S.kin, henv, (hC o e he).lastPred, hC.outL ok he, S.bpure, S.pronp, fun hk => ?_⟩
-  obtain ⟨ep, body, ha, _⟩ := S.aux2 hk
+  obtain ⟨body, ha⟩ := S.aux2 hk
   obtain ⟨b, g, f⟩ := S.plain2 hk
-  exact ⟨ep, body, ha, ⟨b, g, f⟩, (ok.epi_labels he hk ha).1, (ok.epi_labels he hk ha).2,
-    (hC o e he).plainPred, hC.outP ok he⟩
+  exact ⟨body, ha, ⟨b, g, f⟩, (hC o e he).plainPred, hC.outP ok he⟩
 
 /-! `run_preR_of` (what is left of `S1Rest.pre` at the state that `+run` hands back) stands at the end of
 `RunBondPos.lean`: it reads (REC-W) of the state handed back from `run_bondPos`, and `RunBondPos.lean` imports this

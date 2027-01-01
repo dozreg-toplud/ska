@@ -25,11 +25,18 @@ public import proofs.generated.Pill.Arm.Double_int
 public import proofs.generated.Pill.Arm.Dvr
 public import proofs.generated.Pill.Arm.End
 public import proofs.generated.Pill.Arm.Eval_blob
+public import proofs.generated.Pill.Arm.Eval_ends
+public import proofs.generated.Pill.Arm.Eval_exits
+public import proofs.generated.Pill.Arm.Eval_flow
 public import proofs.generated.Pill.Arm.Eval_mook
+public import proofs.generated.Pill.Arm.Eval_pair
 public import proofs.generated.Pill.Arm.Eval_pass
 public import proofs.generated.Pill.Arm.Eval_pole
 public import proofs.generated.Pill.Arm.Eval_rend
+public import proofs.generated.Pill.Arm.Eval_sane
 public import proofs.generated.Pill.Arm.Eval_top
+public import proofs.generated.Pill.Arm.Eval_topo
+public import proofs.generated.Pill.Arm.Eval_writes
 public import proofs.generated.Pill.Arm.Fall
 public import proofs.generated.Pill.Arm.Fe
 public import proofs.generated.Pill.Arm.Flop
@@ -138,11 +145,18 @@ import all proofs.generated.Pill.Arm.Double_int
 import all proofs.generated.Pill.Arm.Dvr
 import all proofs.generated.Pill.Arm.End
 import all proofs.generated.Pill.Arm.Eval_blob
+import all proofs.generated.Pill.Arm.Eval_ends
+import all proofs.generated.Pill.Arm.Eval_exits
+import all proofs.generated.Pill.Arm.Eval_flow
 import all proofs.generated.Pill.Arm.Eval_mook
+import all proofs.generated.Pill.Arm.Eval_pair
 import all proofs.generated.Pill.Arm.Eval_pass
 import all proofs.generated.Pill.Arm.Eval_pole
 import all proofs.generated.Pill.Arm.Eval_rend
+import all proofs.generated.Pill.Arm.Eval_sane
 import all proofs.generated.Pill.Arm.Eval_top
+import all proofs.generated.Pill.Arm.Eval_topo
+import all proofs.generated.Pill.Arm.Eval_writes
 import all proofs.generated.Pill.Arm.Fall
 import all proofs.generated.Pill.Arm.Fe
 import all proofs.generated.Pill.Arm.Flop
@@ -234,7 +248,7 @@ import all proofs.generated.Pill.Arm.Zing
 /-
 The arms of the pill by their Hoon path.  Written by the script proofs/generated/tools/pillarms/armlean.py from
 proofs/generated/tools/pillarms/armtab.json and
-names.json; do not edit.  sha256 of the pill: 96d23fce222d95d09897d230835a732c9eed3810dafe18904f28004b7d749914 (804256 bytes)
+names.json; do not edit.  sha256 of the pill: 7573f1ac13aff40197ae3f66bf0fdb42acef19fea9a707278cd3e1b67eb9b743 (804702 bytes)
 -/
 
 /-! The arms that the link files cite by axis, by their Hoon path:
@@ -361,19 +375,19 @@ def «s4».bat : Noun := nhf1addad4a69d
 
 theorem «s4».bat_at : slot? 126 core = some «s4».bat := by kernel_rfl
 
-def «s5».bat : Noun := nh9d26ea79d039
+def «s5».bat : Noun := nh7846328e9724
 
 theorem «s5».bat_at : slot? 254 core = some «s5».bat := by kernel_rfl
 
-def «s6».bat : Noun := nhf69ebb0cb62d
+def «s6».bat : Noun := nhec344cc407d9
 
 theorem «s6».bat_at : slot? 510 core = some «s6».bat := by kernel_rfl
 
 def «s6/comp/$».bat : Noun := comp.door
 
-def «s6/comp/$/run».bat : Noun := ((slot? 1005 comp.hf8d59d184b34).getD (A 0))
+def «s6/comp/$/run».bat : Noun := ((slot? 1005 comp.ha110ac61f31c).getD (A 0))
 
-def «s7».bat : Noun := nh49b8f70b447a
+def «s7».bat : Noun := nh0f3dcea0871c
 
 theorem «s7».bat_at : slot? 1022 core = some «s7».bat := by kernel_rfl
 
@@ -777,7 +791,7 @@ abbrev «s6/comp».cax : Nat := 1398
 
 theorem «s6/comp».arm_at : slot? «s6/comp».bax «s6».bat = some «s6/comp».arm := by kernel_rfl
 
-def «s6/inlined».arm : Noun := ((slot? 22 nhc040ba970be7).getD (A 0))
+def «s6/inlined».arm : Noun := ((slot? 22 nhd02aa2422568).getD (A 0))
 
 /-- `s6/inlined`: its axis in the battery of its core. -/
 abbrev «s6/inlined».bax : Nat := 1014
@@ -787,7 +801,7 @@ abbrev «s6/inlined».cax : Nat := 1526
 
 theorem «s6/inlined».arm_at : slot? «s6/inlined».bax «s6».bat = some «s6/inlined».arm := by kernel_rfl
 
-def «s6/bake-need».arm : Noun := ((slot? 10 nh516239af95a0).getD (A 0))
+def «s6/bake-need».arm : Noun := ((slot? 10 nhf0e033602ed1).getD (A 0))
 
 /-- `s6/bake-need`: its axis in the battery of its core. -/
 abbrev «s6/bake-need».bax : Nat := 32442
@@ -987,7 +1001,7 @@ abbrev «s13/crip».cax : Nat := 40414
 
 theorem «s13/crip».arm_at : slot? «s13/crip».bax «s13».bat = some «s13/crip».arm := by kernel_rfl
 
-def «s6/hinted».arm : Noun := ((slot? 4 nh516239af95a0).getD (A 0))
+def «s6/hinted».arm : Noun := ((slot? 4 nhf0e033602ed1).getD (A 0))
 
 /-- `s6/hinted`: its axis in the battery of its core. -/
 abbrev «s6/hinted».bax : Nat := 16220
@@ -997,7 +1011,7 @@ abbrev «s6/hinted».cax : Nat := 24412
 
 theorem «s6/hinted».arm_at : slot? «s6/hinted».bax «s6».bat = some «s6/hinted».arm := by kernel_rfl
 
-def «s6/comp/$/run/$».arm : Noun := ((slot? 1005 comp.hf8d59d184b34).getD (A 0))
+def «s6/comp/$/run/$».arm : Noun := ((slot? 1005 comp.ha110ac61f31c).getD (A 0))
 
 /-- `s6/comp/$/run/$`: its axis in the battery of its core. -/
 abbrev «s6/comp/$/run/$».bax : Nat := 1

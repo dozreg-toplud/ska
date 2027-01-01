@@ -22,7 +22,7 @@ of the branch on the right.  The rest of the branch is the model's text word for
 
 * **`callLS_needRead`**: `callLS` at a bell with no key, where the drop test fails (`hd`).
 * **`runLCS2_meanRead`**: `runLCS2` at `%mean` where `+mean-konst` gives no constant (`hk`); the two `match konst`
-  inside the branch are at their `none` case (`%hme`, `%hmp`).
+  inside the branch are at their `none` case (`%hte`, `%hmp`).
   (With a constant no need is read: `runLCS2_meanKonst` of `proofs/Sound/Run/RunMeanKonst.lean` is that equation.)
 
 Third piece: **`envOf_need_G`**, the bridge from the model of the link scripts' entry of `+callee-need`
@@ -114,13 +114,13 @@ theorem runLCS2_meanRead (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p : 
         let subV := flattenNeed subNed
         let nex ← liftS (simpleNextL goal)
         let nex ← liftS (pastIfL snd nex q region)
-        let epil ← liftS (emit ⟨[], [Pole.hme b subV body], Termin.hop nex.th⟩)
+        let epil ← liftS (emit ⟨[], [Pole.hte], Termin.hop nex.th⟩)
         let nexFol1 ← runLCS2 env snd q (CGoalL.next nex.laz (jmp0 epil)) region
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
         let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
         let nexArg ← (if snd p bNed then pure nexArg0 else do
-          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+          softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some body)
           softBond nexArg0 region : CMS Map (NextL S))
         let nexTrap ← runLCS2 env snd p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz) := by

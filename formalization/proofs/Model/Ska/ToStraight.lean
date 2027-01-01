@@ -168,10 +168,10 @@ def rewriteOp : Pole → RM Map Pole
   | Pole.hse n f => pure (Pole.hse n f)
   | Pole.hdp n p f => do let p1 ← rr p; pure (Pole.hdp n p1 f)
   | Pole.hde n p f => do let p1 ← rr p; pure (Pole.hde n p1 f)
+  | Pole.htp n p f => do let p1 ← rr p; pure (Pole.htp n p1 f)
   | Pole.hmp a v f => do let v1 ← rewritePar rr v; pure (Pole.hmp a v1 f)
-  | Pole.hme a v f => do let v1 ← rewritePar rr v; pure (Pole.hme a v1 f)
   | Pole.hcp n f => pure (Pole.hcp n f)
-  | Pole.hce n f => pure (Pole.hce n f)
+  | Pole.hte => pure Pole.hte
   | Pole.spy e p d => do let e1 ← rr e; let p1 ← rr p; let d1 ← rr d; pure (Pole.spy e1 p1 d1)
   | Pole.nok u f d => do let u1 ← rr u; let f1 ← rr f; let d1 ← rr d; pure (Pole.nok u1 f1 d1)
   | Pole.cal a v d => do let v1 ← rewritePar rr v; let d1 ← rr d; pure (Pole.cal a v1 d1)

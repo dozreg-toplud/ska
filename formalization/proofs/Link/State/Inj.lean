@@ -174,9 +174,9 @@ def poleDec (n : Noun) : Pole :=
   else if t = Tag.hdp then Pole.hdp (atomOf (hd r)) (atomOf (hd (tl r))) (tl (tl r))
   else if t = Tag.hde then Pole.hde (atomOf (hd r)) (atomOf (hd (tl r))) (tl (tl r))
   else if t = Tag.hmp then Pole.hmp (bellDec (hd r)) (listDec atomOf (hd (tl r))) (tl (tl r))
-  else if t = Tag.hme then Pole.hme (bellDec (hd r)) (listDec atomOf (hd (tl r))) (tl (tl r))
+  else if t = Tag.htp then Pole.htp ((traceTag? (atomOf (hd r))).getD TraceTag.hunk) (atomOf (hd (tl r))) (tl (tl r))
   else if t = Tag.hcp then Pole.hcp (hd r) (tl r)
-  else if t = Tag.hce then Pole.hce (hd r) (tl r)
+  else if t = Tag.hte then Pole.hte
   else if t = Tag.spy then Pole.spy (atomOf (hd r)) (atomOf (hd (tl r))) (atomOf (tl (tl r)))
   else if t = Tag.nok then Pole.nok (atomOf (hd r)) (atomOf (hd (tl r))) (atomOf (tl (tl r)))
   else if t = Tag.cal then Pole.cal (bellDec (hd r)) (listDec atomOf (hd (tl r))) (atomOf (tl (tl r)))
@@ -192,9 +192,9 @@ def poleDec (n : Noun) : Pole :=
 theorem poleDec_toNoun (p : Pole) : poleDec p.toNoun = p := by
   have hl := listDec_listNoun atomOf A (fun _ => rfl)
   cases p <;> simp [poleDec, Pole.toNoun, hd, tl, atomOf, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed,
-    Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp,
-    Tag.hce, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, bellDec_toNoun,
-    ringDec_toNoun, hl]
+    Tag.tal, Tag.cel, Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.htp, Tag.hcp,
+    Tag.hte, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, bellDec_toNoun,
+    ringDec_toNoun, hl, traceTag?_toNat]
 
 /-- The terminator of a noun, by its tag. -/
 def terminDec (n : Noun) : Termin :=
