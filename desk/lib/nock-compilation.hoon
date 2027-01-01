@@ -1084,8 +1084,8 @@
     ?.  =(kmug (mask-mug cap more.i.kin))  $(kin t.kin)
     =/  d=datum  (git-g g i.kin)
     ?:  ?&  (huge:so less-code.d more.id-kid)
-            %+  huge:so  (app:ca seek.d more.id-kid)
-            (app:ca seek.d more.i.kin)
+            %+  huge:so  (app:ca indi.d more.id-kid)
+            (app:ca indi.d more.i.kin)
         ==
       `i.kin
     $(kin t.kin)
@@ -1154,8 +1154,10 @@
     |-  ^-  (unit [identity datum])
     ?~  entries  ~
     ::  a hit: the subject provides the code that the function used, and
-    ::  knows no more than the function's own subject where it failed to get
-    ::  code for a direct call (same rule as the merge in +recursive-call)
+    ::  knows no more than the function's own subject where the function
+    ::  sought a formula for an indirect call (.seek), known there or not.
+    ::  +recursive-call asks the second only where the function's own subject
+    ::  knew nothing (.indi)
     ::
     ?:  ?&  (huge:so less-code.d.i.entries s)
         ::
