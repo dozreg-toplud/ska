@@ -806,8 +806,9 @@
 ::    up:   the nearest of them with the formula of the function
 ::    n:    how many of them have that formula
 ::    near: by formula, the nearest with it, the function itself included
+::    dep:  how many of them there are in all
 ::
-+$  kith  [up=(unit identity) n=@ud near=(map ^ identity)]
++$  kith  [up=(unit identity) n=@ud near=(map ^ identity) dep=@ud]
 ::  A graph of functions
 ::
 +$  jug-id  (jug identity identity)
@@ -2219,6 +2220,12 @@
 ::  The ream of hoon.hoon tries 100.446 calls
 ::
 ++  ev-tries  1.048.576
+::  how many finders a function may have for +ev to try its calls.  The
+::  formulas that make their successors are a chain of finders without
+::  end; in the ream of hoon.hoon the longest chain is 126, and 127 in
+::  the wide-form parser
+::
+++  ev-deep  1.024
 ::  the cells of values, as a tree, of what a try gives without reading
 ::  it (+wide:ev).  The rules of a grammar hold each other many times
 ::  over: the ream of hoon.hoon has such values of 5.559.089 cells, of
@@ -3523,7 +3530,7 @@
   =.  eva.st  eva
   =.  bud.st  ev-tries
   =.  sta.st  sta
-  =.  kith.st  (~(put by kith.st) [bus fol] [~ 0 [[fol [bus fol]] ~ ~]])
+  =.  kith.st  (~(put by kith.st) [bus fol] [~ 0 [[fol [bus fol]] ~ ~] 0])
   =<  =/  res  (analyze [bus fol] st)
       %-  %+  print-ska  0
           |.  %-  sell  !>
@@ -3950,6 +3957,7 @@
       =/  try=?
         ?&  !=(0 eva.st.gen)
             !=(0 bud.st.gen)
+            (lte dep:(~(gut by kith.st.gen) id *kith) ev-deep)
             ?!(|(defer ?=(%| cape.sock.prod.s)))
         ==
       =/  kok=cape  (kon-of src.prod.s kon)
@@ -4079,11 +4087,12 @@
         =.  kons.st.gen  (~(put by kons.st.gen) id-there kok)
         =.  kith.st.gen
           %+  ~(put by kith.st.gen)  id-there
-          :+  top
-            ?~  top  0
-            ?~  k=(~(get by kith.st.gen) u.top)  0
-            +(n.u.k)
-          (~(put by near.me) fol-new id-there)
+          :^    top
+              ?~  top  0
+              ?~  k=(~(get by kith.st.gen) u.top)  0
+              +(n.u.k)
+            (~(put by near.me) fol-new id-there)
+          +(dep.me)
         =^  low-there=@uxsite  st.gen  (analyze id-there st.gen)
         =.  low.gen  (min low.gen low-there)
         [[id-there (git-g g.st.gen id-there)] gen]
