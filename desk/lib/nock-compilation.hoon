@@ -848,6 +848,7 @@
       sta=?                   ::  the subject is static: +ev reads all of it
       eva=@ud                 ::  steps a fold may take (+ev), 0 for no
                               ::  folds
+      bud=@ud                 ::  calls +ev may still try in this poke
       faz=(set ^)             ::  batteries folds registered, once each
       caps=(map ^ cape)       ::  by formula, what its functions have required
       kons=(map identity cape)  ::  of the functions in progress: what of
@@ -2212,6 +2213,12 @@
 ::  steps a try may take
 ::
 ++  ev-fuel  200.000
+::  calls +ev may try in one poke.  A fold makes a noun that the code
+::  after it can call as a formula, and such a formula can make the next
+::  one, so without a bound an analysis can find new functions forever.
+::  The ream of hoon.hoon tries 100.446 calls
+::
+++  ev-tries  1.048.576
 ::  the cells of values, as a tree, of what a try gives without reading
 ::  it (+wide:ev).  The rules of a grammar hold each other many times
 ::  over: the ream of hoon.hoon has such values of 5.559.089 cells, of
@@ -3514,6 +3521,7 @@
   =.  regs.st  reg
   =.  hot.st  hot
   =.  eva.st  eva
+  =.  bud.st  ev-tries
   =.  sta.st  sta
   =.  kith.st  (~(put by kith.st) [bus fol] [~ 0 [[fol [bus fol]] ~ ~]])
   =<  =/  res  (analyze [bus fol] st)
@@ -3939,13 +3947,18 @@
       ::  subject and the formula are still computed where that could
       ::  crash.
       ::
-      =/  try=?  &(!=(0 eva.st.gen) ?!(|(defer ?=(%| cape.sock.prod.s))))
+      =/  try=?
+        ?&  !=(0 eva.st.gen)
+            !=(0 bud.st.gen)
+            ?!(|(defer ?=(%| cape.sock.prod.s)))
+        ==
       =/  kok=cape  (kon-of src.prod.s kon)
       =/  ran=(unit ev-end)
         ?.  try  ~
         :-  ~
         %-  ~(eval ev sock.prod.s regs.st.gen hot.st.gen sta.st.gen src.prod.s kok)
         [fol-new eva.st.gen ?=(^ (battery-of src.prod.s src.prod.f))]
+      =?  bud.st.gen  try  (dec bud.st.gen)
       =?  tries.stats.st.gen  try  +(tries.stats.st.gen)
       =?  waste.stats.st.gen  ?=([~ %| *] ran)
         (add waste.stats.st.gen use.u.ran)
