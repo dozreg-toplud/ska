@@ -10,7 +10,7 @@ import proofs.Total.WalkGivesOptimizerInput
 /-!
 # The code that a poke answers with passes `+eval-sane`
 
-The part `sane` of the hypothesis on the assertions of the interpreter (`SaneCode`,
+The part `sane` of `ChecksPass`, which says that no assertion of the interpreter fires (`SaneCode`,
 `proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke, from two theorems about the
 compiler alone:
 

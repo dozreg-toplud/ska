@@ -11,9 +11,9 @@ The assembly (`proofs/Top/Assembly.lean`) derives the statement `Ska.Full` of `c
 record of nine premises, `Assembly.Premises`.  The premise `Assembly.PokeModel` says that the Nock of
 the pill's `+poke` computes a given model of the poke.  Seven others speak about that model alone.  This
 file names the model that the proof uses and proves those seven for it.  The final theorem is
-then left with two things to supply: `Assembly.PokeModel` (`full_of_pokeModel` and `full_of_pokeLink` in
-`proofs/Top/Full.lean`), which is proved, and the premise `checks` (no assertion of the interpreter fires on
-the code of the compiler, `SkaModel.ChecksPass`), which is NOT proved and stays a hypothesis.
+then left with two things to supply, and `proofs/Top/Full.lean` proves both: `Assembly.PokeModel`
+(`full_of_pokeModel` and `full_of_pokeLink`), and the premise `checks` (no assertion of the interpreter fires
+on the code of the compiler, `SkaModel.ChecksPass`), which is the theorem `pillChecksPass`.
 
 A model function is a Lean function written by hand after the Hoon of one arm.  For example `Regs.registerFast`
 (`proofs/Total/RegFastTyped.lean`) is the model function of `+register-fast`.  The model of the poke is the model
@@ -140,8 +140,9 @@ def PokeModelAt (pk : Noun → Ovum → Option (Prod TM × Noun)) (K : Noun → 
 theorems about states of the model (the table in the header names them).  `sound_fr`, `halting_fr`,
 `invKept_fr` and `invStart_fr` (`proofs/Link/State/FrBridge.lean`) carry each of them across the bridge `B` to
 cores.  `hd0` says that the bridge reads the pill's inner core `cor` as the empty state.  `hW` and `hWN` are the
-theorems `Total.walkGivesOptimizerInputMono` and `Total.walkGivesOptimizerInput`.  `hck` is the field `checks`,
-which is not proved: no assertion of the interpreter fires on the code of the compiler. -/
+theorems `Total.walkGivesOptimizerInputMono` and `Total.walkGivesOptimizerInput`.  `hck` is the field `checks`:
+no assertion of the interpreter fires on the code of the compiler.  `pillChecksPass` (`proofs/Top/Full.lean`)
+proves it. -/
 theorem premises_of_pokeModel (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     (softSpot : Noun → Option Noun) {fold frozen : Bool} {hot : H}
     (hd0 : B.dec cor = some (emptyN hot))

@@ -34,7 +34,8 @@ What is proved here needs nothing of the code:
 * `interpH_mono`: with more levels of calls it answers what it answered.
 
 The converse, that an assertion never fires on the code of the compiler, is
-`ChecksPass`; it is a hypothesis of the assembly (`proofs/Top/Assembly.lean`).
+`ChecksPass`; it is a premise of the assembly (`proofs/Top/Assembly.lean`), and
+`pillChecksPass` (`proofs/Top/Full.lean`) proves it for the pill.
 -/
 
 namespace Formalization
@@ -613,7 +614,7 @@ theorem runIH_runI {poke : σ → Ovum → Option (Prod Map × σ)} {st : σ} {u
   obtain ⟨k, ton, st', h1, h2⟩ := h
   exact ⟨k, ton, st', (interpH_le lib poke sane k).nok _ _ _ _ _ h1, evalMookH_evalMook h2⟩
 
-/-! ## The converse, a hypothesis -/
+/-! ## The converse, a premise of the assembly -/
 
 /-- **No assertion fires on the code of the compiler**, on the states `R` (those the pill's core reaches):
 what `+eval-top` returns without the assertions it returns with them, and the same for the run that

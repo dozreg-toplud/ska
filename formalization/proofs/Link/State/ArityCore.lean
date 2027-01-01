@@ -6,10 +6,10 @@ import proofs.Sound.Interpreter.FrameOf
 /-!
 # A call and a `%meaf` frame pass as many arguments as the callee takes
 
-The parts `arity` and `frame` of the hypothesis on the assertions of the interpreter (`ArityPass`, `FramePass`,
-`proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke.  They are `arityPass_of_code`
-(`proofs/Sound/Interpreter/ArityOf.lean`) and `framePass_of_code` (`proofs/Sound/Interpreter/FrameOf.lean`) at the
-statement `arityCode` of this file, which has no run in it.
+The parts `arity` and `frame` of `ChecksPass`, which says that no assertion of the interpreter fires
+(`ArityPass`, `FramePass`, `proofs/Sound/Interpreter/ChecksParts.lean`), at the pill's model of the poke.  They are
+`arityPass_of_code` (`proofs/Sound/Interpreter/ArityOf.lean`) and `framePass_of_code`
+(`proofs/Sound/Interpreter/FrameOf.lean`) at the statement `arityCode` of this file, which has no run in it.
 
 * `CoreInvariantA`: `CoreInvariantS`, and the core reads as a state with `InvAr` (`proofs/Sound/Compile/FinArity.lean`):
   every straight of the ghost table and of `mono.cache` passes, at every call by arguments and every `%hmp`, as

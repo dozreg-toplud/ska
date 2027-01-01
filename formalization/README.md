@@ -66,10 +66,10 @@ renders holds as many arguments as the code of its bell takes
 (`framePass_pill`, the same file): a `%hmp` op is written like a call, and
 every `%meaf` frame of a trace was pushed by one
 (`proofs/Sound/Interpreter/FrameOf.lean`).
-The proof uses the hypothesis only for the direction from Nock and from `+mock`
-to the pill's interpreter.  `Loads`, `CueCorrect`, `Halts` and the direction
-from the interpreter to Nock and to `+mock` do not use it, but no theorem
-states them apart.
+The proof uses `Top.pillChecksPass` only for the direction from Nock and from
+`+mock` to the pill's interpreter.  `Loads`, `CueCorrect`, `Halts` and the
+direction from the interpreter to Nock and to `+mock` do not use it, but no
+theorem states them apart.
 
 `proofs/Top/README.md` is a sketch of the whole proof.  `proofs/README.md` says
 which directory holds which part.

@@ -364,7 +364,7 @@ variable {lib : Lib} {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mug
 
 /-- Every hypothesis of the assembly, in one place.
 
-`checks` is the one that is NOT proved (`proofs/Top/Full.lean`): no assertion of the interpreter fires on
+`checks` is proved by `pillChecksPass` (`proofs/Top/Full.lean`): no assertion of the interpreter fires on
 the code of the compiler, at the states the pill's core reaches (`SkaModel.ChecksPass`,
 `proofs/Sound/Interpreter/Checked.lean`).  The pill's `+eval-top` is the model with the assertions
 (`EvalTopH`, by `top_iff`), and the theorems about the meaning of the code are about the model without them
