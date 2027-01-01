@@ -43,7 +43,7 @@ def lpDoor1 : Noun :=
 
 /-- the sample bunt of the gate of `loc1`: `[*bell code.lon]`, 10 cells. -/
 def lpBunt1 : Noun :=
-  (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 0xffffd6)))
+  (C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 0xffffd6)))
 
 /-- the gate of `loc1`: `(~(put by acc) b [nomm:(~(got by new-code) b) | |])`, 52 cells. -/
 def lpG1 : Noun :=
@@ -55,11 +55,11 @@ def lpDoor2 : Noun :=
 
 /-- the sample bunt of the gate of `loc2`: `[*bell loc1]`, 10 cells. -/
 def lpBunt2 : Noun :=
-  (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 2)))
+  (C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 2)))
 
-/-- the call `(eval-finalized b acc)` (arm `0xafbb` of the analysis core), 14 cells. -/
+/-- the call `(eval-finalized b acc)` (arm `0x15f6b` of the analysis core), 14 cells. -/
 def lpEf : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0xafbb) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x15f6b) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))
 
 /-- the `~(jab by acc)` that writes the flags, 41 cells. -/
 def lpJab : Noun :=

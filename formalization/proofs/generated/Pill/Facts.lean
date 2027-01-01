@@ -2,7 +2,7 @@ module
 
 public import proofs.Nock.Sound
 public import proofs.Nock.KernelRfl
-public import proofs.generated.Pill.Nouns.P015
+public import proofs.generated.Pill.Nouns.P014
 public import proofs.generated.Pill.Arm.Add
 public import proofs.generated.Pill.Arm.Bex
 public import proofs.generated.Pill.Arm.Biff
@@ -248,7 +248,7 @@ import all proofs.generated.Pill.Arm.Zing
 Theorems, checked by evaluation in the kernel of Lean: the formula of the pill run on its trap gives the named
 core, and the named arms stand at their axes.  Written by the script proofs/generated/tools/pill2lean.py from
 pill/steel.pill; do not edit.
-sha256 of the pill: 337c5c51983bcf927f6c6314125c9f35c50c83f436e5df18bd161cc884e019ca (828537 bytes)
+sha256 of the pill: a6aafe832c8d32a3734b204654a13ab2827859431b9c5b9b78eee62c96648e11 (860179 bytes)
 -/
 
 /-! The kernel checks these facts on the bodies of the nouns, which it
@@ -279,7 +279,7 @@ theorem core_lib : slot? 8191 core = some lib := by kernel_rfl
 
 theorem core_ana : slot? 2047 core = some ana := by kernel_rfl
 
-theorem ana_k_bat : slot? 5592829 ana = some ska_cg.k_bat := by kernel_rfl
+theorem ana_k_bat : slot? 11456151549 ana = some ska_cg.k_bat := by kernel_rfl
 
 theorem ana_tail_eq : slot? 3 ana = some ana_tail := by kernel_rfl
 
@@ -623,10 +623,13 @@ theorem so.purr.arm_at : ∀ x, slot? so.purr.axis (C so.battery x) = some so.pu
 theorem so.darn.arm_at : ∀ x, slot? so.darn.axis (C so.battery x) = some so.darn.arm := by
   intro x; kernel_rfl
 
-theorem so.cell.arm_at : ∀ x, slot? so.cell.axis (C so.battery x) = some so.cell.arm := by
+theorem so.fits.arm_at : ∀ x, slot? so.fits.axis (C so.battery x) = some so.fits.arm := by
   intro x; kernel_rfl
 
 theorem so.tel.arm_at : ∀ x, slot? so.tel.axis (C so.battery x) = some so.tel.arm := by
+  intro x; kernel_rfl
+
+theorem so.cell.arm_at : ∀ x, slot? so.cell.axis (C so.battery x) = some so.cell.arm := by
   intro x; kernel_rfl
 
 theorem pi.edit.arm_at : ∀ x, slot? pi.edit.axis (C pi.battery x) = some pi.edit.arm := by

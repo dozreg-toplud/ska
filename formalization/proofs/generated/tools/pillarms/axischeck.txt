@@ -1,5 +1,5 @@
-Part A (proofs/generated/Pill/Facts.lean): 201 ok, 0 mismatched, 8 unmapped
-Part B (texts): 45 distinct (name, axis) mentions: 14 ok, 31 mismatched, 0 with no arm of that name
+Part A (proofs/generated/Pill/Facts.lean): 202 ok, 0 mismatched, 8 unmapped
+Part B (texts): 45 distinct (name, axis) mentions: 10 ok, 35 mismatched, 0 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
 A  ok    add                                  36  s16/add
@@ -136,8 +136,9 @@ A  ok    so.hed                              686  s10/so/hed
 A  ok    so.knit_fold                        687  s10/so/knit-fold
 A  ok    so.purr                              43  s10/so/purr
 A  ok    so.darn                              22  s10/so/darn
-A  ok    so.cell                              46  s10/so/cell
-A  ok    so.tel                               47  s10/so/tel
+A  ok    so.fits                              46  s10/so/fits
+A  ok    so.tel                               94  s10/so/tel
+A  ok    so.cell                              95  s10/so/cell
 A  ok    pi.edit                               4  s10/pi/edit
 A  ok    pi.hed                               20  s10/pi/hed
 A  ok    pi.prune                             42  s10/pi/prune
@@ -145,38 +146,38 @@ A  ok    pi.cons                              86  s10/pi/cons
 A  ok    pi.slot                              87  s10/pi/slot
 A  ok    pi.tel                               22  s10/pi/tel
 A  ok    pi.compose                           23  s10/pi/compose
-A  UNMAPPED  ca.lib = 20  in lib = s10: no arm lib
+A  UNMAPPED  ca.lib = 42  in lib = s10: no arm lib
 A  UNMAPPED  so.lib = 11  in lib = s10: no arm lib
-A  UNMAPPED  pi.lib = 42  in lib = s10: no arm lib
+A  UNMAPPED  pi.lib = 86  in lib = s10: no arm lib
 A  ok    ca.lib.layer2                      2047  s15 in s10
 A  ok    ca.lib.layer1                      4095  s16 in s10
-A  ok    distribute                           43  s10/distribute
-A  ok    double_int                            4  s10/double-int
+A  ok    distribute                           87  s10/distribute
+A  ok    double_int                           20  s10/double-int
 A  ok    patch_prod                           22  s8/patch-prod
-A  ok    msg_anno                          21975  s8/msg-anno
+A  ok    msg_anno                          21879  s8/msg-anno
 A  ok    patch_prod.lib                        7  s10 in s8
-A  ok    msg_sock                          21982  s8/msg-sock
-A  ok    safe_nomm                         21974  s8/safe-nomm
-A  ok    safe_fol_fol                        767  s8/safe-fol-fol
-A  ok    he_sock                            5494  s8/he-sock
-A  ok    cape_size                         11247  s8/cape-size
-A  ok    recursive_call                     1372  s8/recursive-call
+A  ok    msg_sock                           1372  s8/msg-sock
+A  ok    safe_nomm                         21878  s8/safe-nomm
+A  ok    safe_fol_fol                      24574  s8/safe-fol-fol
+A  ok    he_sock                            5470  s8/he-sock
+A  ok    cape_size                         22491  s8/cape-size
+A  ok    recursive_call                     1366  s8/recursive-call
 A  ok    git_g                                 4  s8/git-g
-A  UNMAPPED  fol_loop.register_fast = 94: register_fast.arm in ana
-A  ok    mi                                   84  s8/mi
+A  UNMAPPED  fol_loop.register_fast = 382: register_fast.arm in ana
+A  ok    mi                                  340  s8/mi
 A  ok    mi.git                               11  s8/mi/git
 A  ok    mi.put                                4  s8/mi/put
 A  ok    mi.gut                               10  s8/mi/gut
 A  ok    soft_spot                            86  s8/soft-spot
-A  ok    ska_cg                              682  s8/ska-callgraph
-A  ok    ident_mold                          186  s9/identity
+A  ok    ska_cg                             5462  s8/ska-callgraph
+A  ok    ident_mold                          378  s9/identity
 A  ok    msg_ca                               92  s8/msg-ca
 A  ok    silt                                767  s15/silt
 A  ok    malt                                382  s15/malt
 A  ok    molt                                766  s15/molt
 A  ok    in.bif                               86  s15/in/bif
-A  ok    prune_cg                          87927  s8/prune-callgraph
-A  ok    mfe                                 340  s8/memo-final-entry
+A  ok    prune_cg                         175094  s8/prune-callgraph
+A  ok    mfe                                1364  s8/memo-final-entry
 A  ok    ska_poke                             20  s8/ska-poke
 A  ok    comp.emit                           682  s6/comp/$/emit
 A  ok    comp.emir                         12028  s6/comp/$/emir
@@ -211,43 +212,43 @@ A  ok    eval_top                             22  s1/eval-top
 A  ok    eval_rend                            10  s1/eval-rend
 A  ok    eval_mook                           191  s1/eval-mook
 B  MISS  +norm-sock                       109  table: s8/norm-sock bax 1014 cax 1526  (axis: proofs/Link/Analysis/AnaBakeCut.lean:195)
-B  MISS  +uni-sock                        109  table: s8/uni-sock bax 61 cax 93  (axis: proofs/Link/Analysis/AnaBakeCut.lean:197)
-B  MISS  +know                            109  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:199)
-B  MISS  +know                            254  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:203)
-B  MISS  +know                           2046  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:205)
-B  MISS  +know                          16382  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:207)
-B  MISS  +know                         131070  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:209)
-B  MISS  +know                        1048574  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:211)
-B  MISS  +know                        8388606  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:213)
-B  MISS  +know                       67108862  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:215)
-B  MISS  +know                      536870910  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:217)
-B  MISS  +know                     4294967294  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:219)
-B  MISS  +know                     34359738366  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:221)
-B  MISS  +know                     274877906942  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:223)
-B  MISS  +know                     2199023255550  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:225)
-B  MISS  +know                     2199023255551  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:227)
-B  MISS  +know                             14  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:229)
-B  MISS  +know                             15  table: s8/know bax 55158 cax 87926  (axis: proofs/Link/Analysis/AnaBakeCut.lean:231)
-B  MISS  +double-int                     4095  table: s10/double-int bax 2 cax 4  (axis: proofs/Link/Analysis/AnaBakeCut.lean:239)
+B  MISS  +uni-sock                        109  table: s8/uni-sock bax 247 cax 375  (axis: proofs/Link/Analysis/AnaBakeCut.lean:197)
+B  MISS  +know                            109  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:199)
+B  MISS  +know                            254  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:203)
+B  MISS  +know                           2046  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:205)
+B  MISS  +know                          16382  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:207)
+B  MISS  +know                         131070  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:209)
+B  MISS  +know                        1048574  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:211)
+B  MISS  +know                        8388606  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:213)
+B  MISS  +know                       67108862  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:215)
+B  MISS  +know                      536870910  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:217)
+B  MISS  +know                     4294967294  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:219)
+B  MISS  +know                     34359738366  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:221)
+B  MISS  +know                     274877906942  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:223)
+B  MISS  +know                     2199023255550  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:225)
+B  MISS  +know                     2199023255551  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:227)
+B  MISS  +know                             14  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:229)
+B  MISS  +know                             15  table: s8/know bax 27390 cax 43774  (axis: proofs/Link/Analysis/AnaBakeCut.lean:231)
+B  MISS  +double-int                     4095  table: s10/double-int bax 12 cax 20  (axis: proofs/Link/Analysis/AnaBakeCut.lean:239)
 B  MISS  +mole                         524286  table: s13/mole bax 1787 cax 2811, s13/vi/mole bax 14 cax 22  (axis: proofs/Link/Analysis/AnaBakeCut.lean:241)
 B  MISS  +mole                           4061  table: s13/mole bax 1787 cax 2811, s13/vi/mole bax 14 cax 22  (axis: proofs/Link/Analysis/AnaBakeCut.lean:247)
 B  MISS  +map                              29  table: s15/map bax 8102 cax 12198  (axis: proofs/Link/Analysis/AnaBakeCut.lean:251)
 B  MISS  +tree                             29  table: s16/tree bax 892 cax 1404  (axis: proofs/Link/Analysis/AnaBakeCut.lean:255)
 B  MISS  +pair                             29  table: s16/pair bax 220 cax 348  (axis: proofs/Link/Analysis/AnaBakeCut.lean:259)
-B  MISS  +bake-graph                     5622  table: s8/bake-graph bax 14300 cax 22492  (arm: proofs/Link/Analysis/AnaRest.lean:27)
+B  MISS  +bake-graph                     5622  table: s8/bake-graph bax 28596 cax 44980  (arm: proofs/Link/Analysis/AnaRest.lean:27)
 B  ok    +tarjan                         2815  s8/tarjan cax  (arm: proofs/Link/Analysis/CompTarjanCut.lean:6)
-B  ok    +inlineable                     3055  s8/inlineable cax  (axis: proofs/Link/Analysis/FolLoopCall.lean:14)
+B  MISS  +inlineable                     3055  table: s8/inlineable bax 1015 cax 1527  (axis: proofs/Link/Analysis/FolLoopCall.lean:14)
 B  ok    +analyze                          92  s8/ska-callgraph/$/^0/analyze cax  (arm: proofs/Link/Analysis/FolLoopConv.lean:107)
-B  MISS  +mi                                7  table: s8/mi bax 52 cax 84  (axis: proofs/Link/Analysis/GitMi.lean:27)
+B  MISS  +mi                                7  table: s8/mi bax 212 cax 340  (axis: proofs/Link/Analysis/GitMi.lean:27)
 B  ok    +patch-prod                       22  s8/patch-prod cax  (axis: proofs/Link/Analysis/GitMi.lean:28)
-B  ok    +cape-size                     11247  s8/cape-size cax  (axis: proofs/Link/Analysis/HeSock.lean:35)
+B  MISS  +cape-size                     11247  table: s8/cape-size bax 14299 cax 22491  (axis: proofs/Link/Analysis/HeSock.lean:35)
 B  ok    +git-g                             4  s8/git-g cax  (axis: proofs/Link/Analysis/RecCall.lean:36)
 B  ok    +vi                            22526  s13/vi cax  (arm: proofs/Link/Analysis/RoadPure.lean:25)
 B  ok    +mean                           2558  s12/mean cax  (arm: proofs/Link/Analysis/RoadPure.lean:26)
-B  ok    +ska-callgraph                   682  s8/ska-callgraph cax  (arm: proofs/Link/Analysis/SkaCallgraph.lean:6)
+B  MISS  +ska-callgraph                   682  table: s8/ska-callgraph bax 3414 cax 5462  (arm: proofs/Link/Analysis/SkaCallgraph.lean:6)
 B  ok    +silt                            767  s15/silt cax  (arm: proofs/Link/Analysis/SkaCull.lean:32)
-B  ok    +memo-final-entry                340  s8/memo-final-entry cax  (arm: proofs/Link/Analysis/SkaPoke.lean:7)
-B  MISS  +prune-callgraph               44023  table: s8/prune-callgraph bax 55159 cax 87927  (arm: proofs/Link/Analysis/SkaPrune.lean:6)
+B  MISS  +memo-final-entry                340  table: s8/memo-final-entry bax 852 cax 1364  (arm: proofs/Link/Analysis/SkaPoke.lean:7)
+B  MISS  +prune-callgraph               44023  table: s8/prune-callgraph bax 109558 cax 175094  (arm: proofs/Link/Analysis/SkaPrune.lean:6)
 B  ok    +bif                             342  s15/by/bif cax  (axis: proofs/Link/Hoon/DifBy.lean:70)
 B  ok    +bif                              86  s15/in/bif cax  (axis: proofs/Link/Hoon/DifIn.lean:77)
 B  MISS  +by                                4  table: s15/by bax 4055 cax 6103  (axis: proofs/Link/Hoon/UnoBy.lean:32)
