@@ -30,7 +30,7 @@ theorem row1_checked : rowOK (store.vars base) table fuel base row1 = true := ro
 
 theorem row2_checked : rowOK (store.vars base) table fuel base row2 = true := rowOK_of_tabCl (j := 2) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row3_checked : rowOK (store.vars base) table fuel base row3 = true := rowOK_of_tabCl (j := 3) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row3_checked : rowOK (store.vars base) table fuel base row3 = true := by kernel_rfl
 
 theorem row4_checked : rowOK (store.vars base) table fuel base row4 = true := rowOK_of_tabCl (j := 4) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
@@ -41,8 +41,6 @@ theorem row6_checked : rowOK (store.vars base) table fuel base row6 = true := ro
 theorem row7_checked : rowOK (store.vars base) table fuel base row7 = true := by kernel_rfl
 
 theorem row8_checked : rowOK (store.vars base) table fuel base row8 = true := rowOK_of_tabCl (j := 8) table_claims_checked (by kernel_rfl) (by kernel_rfl)
-
-theorem row22_checked : rowOK (store.vars base) table fuel base row22 = true := rowOK_of_tabCl (j := 22) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
 
 end Gen.CompileScc

@@ -78,36 +78,6 @@ theorem «row48/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
     minkR lib gul t x (store.env «row48/».row.f) = nommG lib gul t x «row48/».nomm :=
   «row48/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row48/».row_at row48_checked gul t hx
 
-/-- The row of `row49/`. -/
-noncomputable abbrev «row49/».row : Row := row49
-
-theorem «row49/».row_at : table.get 49 = some «row49/».row := by kernel_rfl
-
-/-- The nomm of `row49/`, as the dump has it. -/
-noncomputable def «row49/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
-
-theorem «row49/».nomm_eq : nommOf store table «row49/».row.c = «row49/».nomm := by kernel_rfl
-
-/-- **The first fact of `row49/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row49/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row49/».row.k x) :
-    minkR lib gul t x (store.env «row49/».row.f) = nommG lib gul t x «row49/».nomm :=
-  «row49/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row49/».row_at row49_checked gul t hx
-
-/-- The row of `row50/`. -/
-noncomputable abbrev «row50/».row : Row := row50
-
-theorem «row50/».row_at : table.get 50 = some «row50/».row := by kernel_rfl
-
-/-- The nomm of `row50/`, as the dump has it. -/
-noncomputable def «row50/».nomm : Nomm := (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n7 (Nomm.cons (Nomm.n1 (A 0)) (Nomm.n0 1)) (Nomm.n1 (A 0))))
-
-theorem «row50/».nomm_eq : nommOf store table «row50/».row.c = «row50/».nomm := by kernel_rfl
-
-/-- **The first fact of `row50/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row50/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row50/».row.k x) :
-    minkR lib gul t x (store.env «row50/».row.f) = nommG lib gul t x «row50/».nomm :=
-  «row50/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row50/».row_at row50_checked gul t hx
-
 end Gen.ToStraight
 end Link
 end Formalization

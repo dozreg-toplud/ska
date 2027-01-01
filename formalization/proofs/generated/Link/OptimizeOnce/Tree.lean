@@ -96,19 +96,18 @@ noncomputable def tn72 : Tr Row := Tr.node (some row26) tn70 tn71
 noncomputable def tn73 : Tr Row := Tr.node (some row10) tn68 tn72
 noncomputable def tn74 : Tr Row := Tr.node (some row70) Tr.nil Tr.nil
 noncomputable def tn75 : Tr Row := Tr.node (some row38) tn74 Tr.nil
-noncomputable def tn76 : Tr Row := Tr.node (some row86) Tr.nil Tr.nil
-noncomputable def tn77 : Tr Row := Tr.node (some row54) tn76 Tr.nil
-noncomputable def tn78 : Tr Row := Tr.node (some row22) tn75 tn77
-noncomputable def tn79 : Tr Row := Tr.node (some row78) Tr.nil Tr.nil
-noncomputable def tn80 : Tr Row := Tr.node (some row46) tn79 Tr.nil
-noncomputable def tn81 : Tr Row := Tr.node (some row62) Tr.nil Tr.nil
-noncomputable def tn82 : Tr Row := Tr.node (some row30) tn80 tn81
-noncomputable def tn83 : Tr Row := Tr.node (some row14) tn78 tn82
-noncomputable def tn84 : Tr Row := Tr.node (some row6) tn73 tn83
-noncomputable def tn85 : Tr Row := Tr.node (some row2) tn63 tn84
-noncomputable def tn86 : Tr Row := Tr.node (some row0) tn42 tn85
+noncomputable def tn76 : Tr Row := Tr.node (some row54) Tr.nil Tr.nil
+noncomputable def tn77 : Tr Row := Tr.node (some row22) tn75 tn76
+noncomputable def tn78 : Tr Row := Tr.node (some row78) Tr.nil Tr.nil
+noncomputable def tn79 : Tr Row := Tr.node (some row46) tn78 Tr.nil
+noncomputable def tn80 : Tr Row := Tr.node (some row62) Tr.nil Tr.nil
+noncomputable def tn81 : Tr Row := Tr.node (some row30) tn79 tn80
+noncomputable def tn82 : Tr Row := Tr.node (some row14) tn77 tn81
+noncomputable def tn83 : Tr Row := Tr.node (some row6) tn73 tn82
+noncomputable def tn84 : Tr Row := Tr.node (some row2) tn63 tn83
+noncomputable def tn85 : Tr Row := Tr.node (some row0) tn42 tn84
 
-noncomputable def table : Tr Row := tn86
+noncomputable def table : Tr Row := tn85
 
 end
 

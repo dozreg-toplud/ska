@@ -28,11 +28,11 @@ theorem ska_cole_update_step_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x :
 
 /-- **The second fact of the trap `step` of `+ska-cole-update`** (generated), in the call form: on its subject with the variables
 `b c seek core arms hot` any nouns that are their encodings, where the model `coleStepR` returns, the Nock of the pill returns its value. -/
-theorem «s8/ska-cole-update/$/^0».link (lib : Lib) {ctx rt bt pd cl me co cs va bs : Noun} (b : Bell) (c : ColeM Bell Noun) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit) (hl1 : slot? 16383 ctx = some Pill.layer1) (hl2 : slot? 8191 ctx = some Pill.layer2) (hlib : slot? 7 ctx = some Pill.lib) :
+theorem «s8/ska-cole-update/$/^0».link (lib : Lib) {ctx rt bt pd cl me co cs va hd bs : Noun} (b : Bell) (c : ColeM Bell Noun) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit)) (arms : FinMap Noun (FinMap Noun Unit)) (hot : FinMap Noun Unit) (hl1 : slot? 16383 ctx = some Pill.layer1) (hl2 : slot? 8191 ctx = some Pill.layer2) (hlib : slot? 7 ctx = some Pill.lib) :
     ∀ (rs : ColeM Bell Noun) (x_b x_c x_seek x_core x_arms x_hot : Noun),
       fits store ska_cole_update_step_context ctx → coleStepR seek core arms hot b c = some rs →
       x_b = b.toNoun → x_c = (coleMN c) → x_seek = (Ana.Treap.toNoun Cape.toNoun seek) → x_core = (Ana.Treap.toNoun Ana.Treap.setNoun core) → x_arms = (Ana.Treap.toNoun Ana.Treap.setNoun arms) → x_hot = (Ana.Treap.setNoun hot) →
-      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula5 (C (C x_b x_c) (C formula6 (C (C (C (C rt (C x_core (C bt (C x_arms (C pd cl))))) (C me (C co (C cs (C va x_seek))))) (C bs x_hot)) ctx)))) formula5
+      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula5 (C (C x_b x_c) (C formula6 (C (C (C (C rt (C x_core (C bt (C x_arms (C pd cl))))) (C me (C co (C cs (C va (C hd x_seek)))))) (C bs x_hot)) ctx)))) formula5
         = some (Tone.zero (coleMN rs)) := by
   link_no_info (
   intro rs x_b x_c x_seek x_core x_arms x_hot hctx he hx_b hx_c hx_seek hx_core hx_arms hx_hot gul tr; subst hx_b hx_c hx_seek hx_core hx_arms hx_hot; unfold coleStepR at he

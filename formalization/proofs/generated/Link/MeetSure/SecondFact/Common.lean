@@ -35,8 +35,8 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem formula0_fold : (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 1) (A 0)) Pill.nhc0c1273e0a1d))) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 6) x37))))))) = formula0 := rfl
-theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 24)))) x431)))))))) = formula1 := rfl
+theorem formula0_fold : (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 1) (A 0)) Pill.nhc0c1273e0a1d))) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 6) x56))))))) = formula0 := rfl
+theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 24)))) x463)))))))) = formula1 := rfl
 
 end Gen.MeetSure
 end Link

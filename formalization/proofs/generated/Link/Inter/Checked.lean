@@ -3,7 +3,7 @@ import proofs.generated.Link.Inter.Table
 /-
 The checks of this table, each by the kernel running the checker: `table_socks_normal` (every row has a normal sock over the
 store), `table_claims_checked` or `table_checked` (the rows pass the checker) and `rowN_checked` for the rows of the listed arms.
-Arms: s6/movable/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$+ s6/uni-need-ord/$+ s6/ways-to-inter1/$+ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/need-ord-regs/$/^0/$ s6/need-ord-regs/$ s6/msg-need-ord/$+ s6/msg-need-ord-fix-aware/$+ s7/need-ordered/$ s6/need-inter2/$+ s6/inter2-fix-round/$/^0/$/^0/$ s6/inter2-fix-round/$/^0/$/^1/$ s6/inter2-fix-round/$/^0/$ s6/inter2-fix-round/$ s6/inter2-orig/$/^0/$+ s6/inter2-orig/$+ s6/inter2-collapse/$/^0/$ s6/inter2-collapse/$ s6/shape-collapse/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/collapse-shape/$+ s6/comp/$/laze-soft-ok/$/^0/$ s6/comp/$/laze-soft-ok/$ s6/laze-collapse/$ s6/laze-may/$/^0/$/^0/$ s6/laze-may/$/^0/$ s6/laze-may/$ (firstfact.py --alone).
+Arms: s6/movable/$ s6/look-ord/$/^0/$/^0/$ s6/look-ord/$/^0/$ s6/looks/$ s6/look-ord/$ s6/axe-in-less-cape/$/^0/$ s6/axe-in-less-cape/$ s6/lax-out/$ s6/inter1-to-inter2/$ s6/sure-of/$ s6/need-to-ordered/$+ s6/uni-need-ord/$+ s6/ways-to-inter1/$+ s6/lazy-to-inter1/$ s6/laze-to-inter1/$ s6/hed-lore/$ s6/tel-lore/$ s6/msg-need-ord/$+ s6/msg-need-ord-fix-aware/$+ s7/need-ordered/$ s6/need-inter2/$+ s6/inter2-fix-round/$/^0/$/^0/$ s6/inter2-fix-round/$/^0/$/^1/$ s6/inter2-fix-round/$/^0/$ s6/inter2-fix-round/$ s6/inter2-orig/$/^0/$+ s6/inter2-orig/$+ s6/inter2-collapse/$/^0/$ s6/inter2-collapse/$ s6/full-ord/$ s6/held-out/$ s6/shape-collapse/$ s6/comp/$/need-ord-alloc-regs/$ s6/comp/$/collapse-shape/$+ s6/comp/$/laze-soft-ok/$/^0/$ s6/comp/$/laze-soft-ok/$ s6/laze-collapse/$ s6/laze-may/$/^0/$/^0/$ s6/laze-may/$/^0/$ s6/laze-may/$ (firstfact.py --alone).
 Written by the link script proofs/generated/tools/linkgen/firstfact.py from the dump of the compiler's analysis of itself
 (pill/skadump.jam) and the certificates that check.py found for it; do not edit.
 -/
@@ -54,9 +54,9 @@ theorem row13_checked : rowOK (store.vars base) table fuel base row13 = true := 
 
 theorem row14_checked : rowOK (store.vars base) table fuel base row14 = true := by kernel_rfl
 
-theorem row15_checked : rowOK (store.vars base) table fuel base row15 = true := by kernel_rfl
+theorem row15_checked : rowOK (store.vars base) table fuel base row15 = true := rowOK_of_tabCl (j := 15) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row16_checked : rowOK (store.vars base) table fuel base row16 = true := by kernel_rfl
+theorem row16_checked : rowOK (store.vars base) table fuel base row16 = true := rowOK_of_tabCl (j := 16) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
 theorem row17_checked : rowOK (store.vars base) table fuel base row17 = true := by kernel_rfl
 
@@ -82,15 +82,15 @@ theorem row27_checked : rowOK (store.vars base) table fuel base row27 = true := 
 
 theorem row28_checked : rowOK (store.vars base) table fuel base row28 = true := by kernel_rfl
 
-theorem row29_checked : rowOK (store.vars base) table fuel base row29 = true := by kernel_rfl
+theorem row29_checked : rowOK (store.vars base) table fuel base row29 = true := rowOK_of_tabCl (j := 29) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
 theorem row30_checked : rowOK (store.vars base) table fuel base row30 = true := rowOK_of_tabCl (j := 30) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row31_checked : rowOK (store.vars base) table fuel base row31 = true := rowOK_of_tabCl (j := 31) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row31_checked : rowOK (store.vars base) table fuel base row31 = true := by kernel_rfl
 
-theorem row32_checked : rowOK (store.vars base) table fuel base row32 = true := by kernel_rfl
+theorem row32_checked : rowOK (store.vars base) table fuel base row32 = true := rowOK_of_tabCl (j := 32) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row33_checked : rowOK (store.vars base) table fuel base row33 = true := by kernel_rfl
+theorem row33_checked : rowOK (store.vars base) table fuel base row33 = true := rowOK_of_tabCl (j := 33) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
 theorem row34_checked : rowOK (store.vars base) table fuel base row34 = true := by kernel_rfl
 
@@ -100,23 +100,27 @@ theorem row36_checked : rowOK (store.vars base) table fuel base row36 = true := 
 
 theorem row37_checked : rowOK (store.vars base) table fuel base row37 = true := by kernel_rfl
 
-theorem row38_checked : rowOK (store.vars base) table fuel base row38 = true := rowOK_of_tabCl (j := 38) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row38_checked : rowOK (store.vars base) table fuel base row38 = true := by kernel_rfl
 
-theorem row39_checked : rowOK (store.vars base) table fuel base row39 = true := rowOK_of_tabCl (j := 39) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row39_checked : rowOK (store.vars base) table fuel base row39 = true := by kernel_rfl
 
-theorem row40_checked : rowOK (store.vars base) table fuel base row40 = true := by kernel_rfl
+theorem row40_checked : rowOK (store.vars base) table fuel base row40 = true := rowOK_of_tabCl (j := 40) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row41_checked : rowOK (store.vars base) table fuel base row41 = true := by kernel_rfl
+theorem row41_checked : rowOK (store.vars base) table fuel base row41 = true := rowOK_of_tabCl (j := 41) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row42_checked : rowOK (store.vars base) table fuel base row42 = true := rowOK_of_tabCl (j := 42) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row42_checked : rowOK (store.vars base) table fuel base row42 = true := by kernel_rfl
 
-theorem row43_checked : rowOK (store.vars base) table fuel base row43 = true := rowOK_of_tabCl (j := 43) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+theorem row43_checked : rowOK (store.vars base) table fuel base row43 = true := by kernel_rfl
 
 theorem row44_checked : rowOK (store.vars base) table fuel base row44 = true := rowOK_of_tabCl (j := 44) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
 theorem row45_checked : rowOK (store.vars base) table fuel base row45 = true := rowOK_of_tabCl (j := 45) table_claims_checked (by kernel_rfl) (by kernel_rfl)
 
-theorem row46_checked : rowOK (store.vars base) table fuel base row46 = true := by kernel_rfl
+theorem row46_checked : rowOK (store.vars base) table fuel base row46 = true := rowOK_of_tabCl (j := 46) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+
+theorem row47_checked : rowOK (store.vars base) table fuel base row47 = true := rowOK_of_tabCl (j := 47) table_claims_checked (by kernel_rfl) (by kernel_rfl)
+
+theorem row48_checked : rowOK (store.vars base) table fuel base row48 = true := by kernel_rfl
 
 
 end Gen.Inter

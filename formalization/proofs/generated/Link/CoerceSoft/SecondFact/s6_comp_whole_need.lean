@@ -1,0 +1,56 @@
+import proofs.generated.Link.CoerceSoft.SecondFact.Common
+
+/-
+Table `CoerceSoft`, arm `s6/comp/$/whole-need/$`: the second fact of the arm.  Where the arm's model function returns, `+mink` on the arm's formula in the
+pill returns the noun of the same value.  Written by the link script proofs/generated/tools/linkgen/secondfact.py from the gate header
+of the Hoon, the spec entry of the arm if it has one (linkgen/spec*.txt) and the first fact of the arm; do not edit.
+-/
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace Formalization
+namespace Link
+namespace Gen.CoerceSoft
+open Nock SkaModel SkaModel.Comp Compiler
+
+/-- What the bell of `s6/comp/$/whole-need/$` knows of the context of its gate. -/
+noncomputable abbrev whole_need_context : Knowledge := Knowledge.slotP store [true, true] «s6/comp/$/whole-need/$».row.k
+
+theorem whole_need_formula : store.env «s6/comp/$/whole-need/$».row.f = formula9 := bell9_formula
+
+theorem whole_need_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «s6/comp/$/whole-need/$».row.k x) :
+    minkR lib gul t x formula9 = nommG lib gul t x «s6/comp/$/whole-need/$».nomm := whole_need_formula ▸ «s6/comp/$/whole-need/$».runs_nomm lib gul t hx
+
+/-- **The second fact of `+whole-need`** (generated): on the gate with the sample `[ned]`, the Nock of the pill is `wholeNeed`. -/
+theorem «s6/comp/$/whole-need».link (lib : Lib) {bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF)) (hctx : fits store whole_need_context (C bat (C (genNoun g fr) pay))) (ned : Need) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2) :
+    ∀ r, wholeNeed ned g = some r →
+    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula9 (C (needNoun ned) (C bat (C (genNoun g fr) pay)))) formula9
+      = some (Tone.zero (C (C (needNoun r.1.1) (listNoun Pole.toNoun r.1.2)) (genNoun r.2 fr))) := by
+  link_no_info (
+  revert g
+  fun_induction wholeNeed (Map := TreapMap Hoon.mugF) ned <;> intro g hctx hrun <;> intros
+  all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)
+  all_goals (try (simp only [re, crashM, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true] at *))
+  all_goals (try link_hyps)
+  all_goals (try link_drops)
+  all_goals (try rw [whole_need_runs_nomm lib _ _ (by prove_fits)])
+  all_goals (try link_simp [«s6/comp/$/whole-need/$».nomm, formula0_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula9_fold, formula8_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula15_fold, formula16_fold, formula17_fold, formula4_fold_nested, formula12_fold_nested, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, Pole.toNoun, Tag.mov, Tag.imm, needTop, List.append_assoc, formula21, weld_link, blob_fold, genNoun_fold])
+  link_rounds 40 (any_goals (first | link_simp [«s6/comp/$/whole-need/$».nomm, formula0_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula9_fold, formula8_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula15_fold, formula16_fold, formula17_fold, formula4_fold_nested, formula12_fold_nested, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, Pole.toNoun, Tag.mov, Tag.imm, needTop, List.append_assoc, formula21, weld_link, blob_fold, genNoun_fold] | (link_rec (first | assumption | prove_fits_door | rfl | (simp [nock_exec, *]; done))) | (rw [weldCon_link lib]) | (link_peek <;> (try link_norm [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, Pole.toNoun, Tag.mov, Tag.imm, needTop, List.append_assoc, formula21, weld_link, blob_fold, genNoun_fold, re, crashM, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true]) <;> try link_simp [«s6/comp/$/whole-need/$».nomm, formula0_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula9_fold, formula8_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula15_fold, formula16_fold, formula17_fold, formula4_fold_nested, formula12_fold_nested, needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, Pole.toNoun, Tag.mov, Tag.imm, needTop, List.append_assoc, formula21, weld_link, blob_fold, genNoun_fold]) | link_context | link_split_if | (link_stuck [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, Pole.toNoun, Tag.mov, Tag.imm, needTop, List.append_assoc, formula21, weld_link, blob_fold, genNoun_fold, re, crashM, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true] <;> (try link_drops))))
+  all_goals (link_tail 25000 ((repeat' split) <;> simp_all [needNoun, needNoun_wut, needNoun_ne_atom, atom_ne_needNoun, Tag.none, Tag.this, Tag.both, Tag.lax, listNoun, Pole.toNoun, Tag.mov, Tag.imm, needTop, List.append_assoc, formula21, weld_link, blob_fold, genNoun_fold]))
+  all_goals (try grind)
+  )
+
+theorem «s6/comp/$/whole-need».link_at_call (lib : Lib) {bat pay fr : Noun} {g : Gen (TreapMap Hoon.mugF)} {ned : Need} {r : (Need × List Pole) × Gen (TreapMap Hoon.mugF)} {x : Noun}
+    (hctx : fits store whole_need_context (C bat (C (genNoun g fr) pay))) (hrun : g.drop = false) (hl2 : slot? 262143 pay = some Pill.layer2)
+    (he : wholeNeed ned g = some r) (hx : x = (needNoun ned)) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C formula9 (C x (C bat (C (genNoun g fr) pay)))) formula9 = some (Tone.zero (C (C (needNoun r.1.1) (listNoun Pole.toNoun r.1.2)) (genNoun r.2 fr))) := by
+  link_no_info (
+  subst hx; exact «s6/comp/$/whole-need».link lib g hctx ned hrun hl2 r he gul tr
+  )
+
+end Gen.CoerceSoft
+end Link
+end Formalization

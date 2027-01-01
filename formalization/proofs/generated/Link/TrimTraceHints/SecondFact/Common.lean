@@ -43,16 +43,16 @@ theorem row9_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fit
     minkR lib gul t x formula9 = nommG lib gul t x «row9/».nomm :=
   (show store.env «row9/».row.f = formula9 from bell9_formula) ▸ «row9/».runs_nomm lib gul t hx
 
-theorem formula0_fold : (C (A 8) (C x138 Pill.comp.hbc3df32630ef)) = formula0 := rfl
+theorem formula0_fold : (C (A 8) (C x149 Pill.comp.hbc3df32630ef)) = formula0 := rfl
 theorem formula9_fold : (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef)) = formula9 := rfl
-theorem formula1_fold : (C (A 8) x154) = formula1 := rfl
-theorem formula2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 27)))) (C (C (C (A 1) (A 0)) (C (C (A 0) (A 26)) (C (C (A 0) (A 508)) (C (A 0) (A 509))))) (C (A 8) (C (C (C (A 0) (A 252)) (C (A 0) (A 12))) (C (A 6) x492)))))) = formula2 := rfl
-theorem formula3_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) x494)) = formula3 := rfl
-theorem formula4_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 2046))) (C (A 10) (C (C (A 14) (C (C (A 0) (A 2044)) (C (A 0) (A 2045)))) (C (A 10) (C (C (A 6) (C (A 0) (A 1021))) (C (A 0) (A 127)))))))))) x497))) = formula4 := rfl
+theorem formula1_fold : (C (A 8) x167) = formula1 := rfl
+theorem formula2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 27)))) (C (C (C (A 1) (A 0)) (C (C (A 0) (A 26)) (C (C (A 0) (A 508)) (C (A 0) (A 509))))) (C (A 8) (C (C (C (A 0) (A 252)) (C (A 0) (A 12))) (C (A 6) x523)))))) = formula2 := rfl
+theorem formula3_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) x525)) = formula3 := rfl
+theorem formula4_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 2046))) (C (A 10) (C (C (A 14) (C (C (A 0) (A 2044)) (C (A 0) (A 2045)))) (C (A 10) (C (C (A 6) (C (A 0) (A 1021))) (C (A 0) (A 127)))))))))) x528))) = formula4 := rfl
 theorem formula7_fold : (C (A 6) (C Pill.comp.ha5658211f050 (C (C (A 8) x36) (C (A 8) x37)))) = formula7 := rfl
 theorem formula5_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 4) (C (A 0) (A 12))) (C (A 0) (A 27)))) (C (A 0) (A 1)))))) (C (A 6) (C (C (A 6) x33) (C (C (A 0) (A 2)) (C (C (A 0) (A 58)) (C (A 0) (A 2))))))))))) = formula5 := rfl
 theorem formula6_fold : (C (A 6) x35) = formula6 := rfl
-theorem formula18_fold : (C (A 8) (C (C (A 1) (C (A 6) x239)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) = formula18 := rfl
+theorem formula17_fold : (C (A 8) (C (C (A 1) (C (A 6) x253)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) = formula17 := rfl
 theorem formula8_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 8) x38))) = formula8 := rfl
 
 end Gen.TrimTraceHints

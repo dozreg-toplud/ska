@@ -43,9 +43,6 @@ theorem row84_sock_normal : rowU base row84 = true := by kernel_rfl
 theorem row85_claim_checked : rowCl (store.vars base) table fuel base row85 = true := by kernel_rfl
 theorem row85_sock_normal : rowU base row85 = true := by kernel_rfl
 
-theorem row86_claim_checked : rowCl (store.vars base) table fuel base row86 = true := by kernel_rfl
-theorem row86_sock_normal : rowU base row86 = true := by kernel_rfl
-
 
 end Gen.OptimizeOnce
 end Link

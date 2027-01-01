@@ -22,9 +22,6 @@ theorem row63_sock_normal : rowU base row63 = true := by kernel_rfl
 theorem row64_claim_checked : rowCl (store.vars base) table fuel base row64 = true := by kernel_rfl
 theorem row64_sock_normal : rowU base row64 = true := by kernel_rfl
 
-theorem row65_claim_checked : rowCl (store.vars base) table fuel base row65 = true := by kernel_rfl
-theorem row65_sock_normal : rowU base row65 = true := by kernel_rfl
-
 
 end Gen.Alias
 end Link

@@ -28,15 +28,6 @@ theorem row65_sock_normal : rowU base row65 = true := by kernel_rfl
 theorem row66_claim_checked : rowCl (store.vars base) table fuel base row66 = true := by kernel_rfl
 theorem row66_sock_normal : rowU base row66 = true := by kernel_rfl
 
-theorem row67_claim_checked : rowCl (store.vars base) table fuel base row67 = true := by kernel_rfl
-theorem row67_sock_normal : rowU base row67 = true := by kernel_rfl
-
-theorem row68_claim_checked : rowCl (store.vars base) table fuel base row68 = true := by kernel_rfl
-theorem row68_sock_normal : rowU base row68 = true := by kernel_rfl
-
-theorem row69_claim_checked : rowCl (store.vars base) table fuel base row69 = true := by kernel_rfl
-theorem row69_sock_normal : rowU base row69 = true := by kernel_rfl
-
 
 end Gen.ToStraight
 end Link

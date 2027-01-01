@@ -25,17 +25,15 @@ theorem pole_mid_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx :
     minkR lib gul t x formula1 = nommG lib gul t x «s7/pole/$».nomm := pole_mid_formula ▸ «s7/pole/$».runs_nomm lib gul t hx
 
 /-- **The second fact of `+pole@mid`** (generated): on the gate with the sample `[]`, the Nock of the pill is `pole@mid`. -/
-theorem «s7/pole@mid».link (lib : Lib) {ctx : Noun} (hctx : fits store pole_mid_context ctx) (sam : Noun) (hs : sam = C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))) :
+theorem «s7/pole@mid».link (lib : Lib) {ctx : Noun} (hctx : fits store pole_mid_context ctx) (sam : Noun) (hs : sam = C (A 7107698) (C (A 0) (A 0))) :
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula1 (C sam ctx)) formula1
-      = some (Tone.zero (C (A 7172963) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0)))))) := by
+      = some (Tone.zero (C (A 7107698) (C (A 0) (A 0)))) := by
   link_no_info (
-  obtain ⟨z, hc, h11⟩ := arm_of_fitsN (mkStore_ok _) hctx 63 11 sockArm (by rfl) (by rfl) (by kernel_rfl)
-  obtain ⟨z', hc', h10⟩ := arm_of_fitsN (mkStore_ok _) hctx 63 10 capeArm (by rfl) (by rfl) (by kernel_rfl)
   subst hs; intros
   all_goals (try link_norm [])
   all_goals (try rw [pole_mid_runs_nomm lib _ _ (by prove_fits)])
   all_goals (try link_simp [«s7/pole/$».nomm, «row15/».nomm, formula0_fold, formula15_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula8_fold, formula9_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula8_fold_nested])
-  link_rounds 40 (any_goals (first | link_simp [«s7/pole/$».nomm, «row15/».nomm, formula0_fold, formula15_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula8_fold, formula9_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula8_fold_nested] | (rw [row15_runs_nomm lib _ _ (by prove_fits)]) | (rw [show formula16 = Pill.ident_mold.battery from rfl, bellBunt_at lib (by assumption) hc h11 hc' h10]) | (link_peek <;> (try link_norm []) <;> try link_simp [«s7/pole/$».nomm, «row15/».nomm, formula0_fold, formula15_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula8_fold, formula9_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula8_fold_nested]) | link_context | link_split_if | (link_stuck [])))
+  link_rounds 40 (any_goals (first | link_simp [«s7/pole/$».nomm, «row15/».nomm, formula0_fold, formula15_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula8_fold, formula9_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula8_fold_nested] | (rw [row15_runs_nomm lib _ _ (by prove_fits)]) | (link_peek <;> (try link_norm []) <;> try link_simp [«s7/pole/$».nomm, «row15/».nomm, formula0_fold, formula15_fold, formula1_fold, formula2_fold, formula3_fold, formula4_fold, formula5_fold, formula6_fold, formula7_fold, formula8_fold, formula9_fold, formula10_fold, formula11_fold, formula12_fold, formula13_fold, formula14_fold, formula8_fold_nested]) | link_context | link_split_if | (link_stuck [])))
   all_goals (link_tail 25000 ((repeat' split) <;> simp_all []))
   all_goals (try grind)
   )

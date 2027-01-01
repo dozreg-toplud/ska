@@ -35,35 +35,35 @@ open Nock Pill
 -- BEGIN loopcut
 /-- the clue of `~%  %poke-scc-loop  ..ride  ~`, 3 cells. -/
 def lpClue : Noun :=
-  (C (A 0x706f6f6c2d6363732d656b6f70) (C (C (A 0) (A 0x1ffffff)) (A 0)))
+  (C (A 0x706f6f6c2d6363732d656b6f70) (C (C (A 0) (A 0x3ffffff)) (A 0)))
 
 /-- the door `~(rep in scc)` of `loc1`, 12 cells. -/
 def lpDoor1 : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 383) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 383) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2))))))))
 
 /-- the sample bunt of the gate of `loc1`: `[*bell code.lon]`, 10 cells. -/
 def lpBunt1 : Noun :=
-  (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 0x7fffd6)))
+  (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 0xffffd6)))
 
 /-- the gate of `loc1`: `(~(put by acc) b [nomm:(~(got by new-code) b) | |])`, 52 cells. -/
 def lpG1 : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 2)))) (C (A 1) (C (A 1) (A 1)))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1ffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1ffffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 510))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 2)))) (C (A 1) (C (A 1) (A 1)))))))) (C (A 0) (A 2))))))))
 
 /-- the door `~(rep in scc)` of `loc2`, 12 cells. -/
 def lpDoor2 : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 383) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 383) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
 
 /-- the sample bunt of the gate of `loc2`: `[*bell loc1]`, 10 cells. -/
 def lpBunt2 : Noun :=
-  (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 2)))
+  (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 2)))
 
-/-- the call `(eval-finalized b acc)` (arm `0x57de` of the core at `0x1fffff`), 14 cells. -/
+/-- the call `(eval-finalized b acc)` (arm `0xafbb` of the analysis core), 14 cells. -/
 def lpEf : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x57de) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0xafbb) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))
 
 /-- the `~(jab by acc)` that writes the flags, 41 cells. -/
 def lpJab : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 379) (C (A 10) (C (C (A 6) (C (A 0) (A 61))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 10) (C (C (A 3) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 6))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 379) (C (A 10) (C (C (A 6) (C (A 0) (A 61))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 10) (C (C (A 3) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 6))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
 /-- the gate of `loc2`: `=/  [pure total]  (eval-finalized b acc)` then `+jab:by`, 57 cells. -/
 def lpG2 : Noun :=
@@ -79,7 +79,7 @@ def lpLoc2 : Noun :=
 
 /-- `=.  code.lon  loc2` and the recursion `scc-loop(sccs t.sccs)`, 14 cells. -/
 def lpTail : Noun :=
-  (C (A 7) (C (C (A 10) (C (C (A 0x1ffffd6) (C (A 0) (A 2))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 14) (C (A 0) (A 253))) (C (A 0) (A 15))))))))
+  (C (A 7) (C (C (A 10) (C (C (A 0x3ffffd6) (C (A 0) (A 2))) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 14) (C (A 0) (A 253))) (C (A 0) (A 15))))))))
 
 /-- the branch of a nonempty `sccs`, 206 cells. -/
 def lpNo : Noun :=
@@ -87,7 +87,7 @@ def lpNo : Noun :=
 
 /-- the battery of the `|-` trap `scc-loop`, 217 cells. -/
 def lpBat2 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (A 0) (A 0x7fffa)) lpNo)))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (A 0) (A 0xffffa)) lpNo)))))
 
 /-- the battery of the `|.` trap under `%poke-scc-loop`, 223 cells. -/
 def lpTrapBat : Noun :=
@@ -99,7 +99,7 @@ def lpF : Noun :=
 
 /-- `srLoop` from its parts. -/
 def lpTop : Noun :=
-  (C (A 10) (C (C (A 0x1fffa) lpF) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0x3fffa) lpF) (C (A 0) (A 1))))
 -- END loopcut
 
 /-- **The cut**: `srLoop` is `lpTop`. -/
