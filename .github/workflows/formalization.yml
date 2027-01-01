@@ -81,7 +81,8 @@ jobs:
       - name: The theorem and its axioms
         run: |
           grep "'Formalization.ska_full' depends on axioms: \[propext, Classical.choice, Quot.sound\]" "$RUNNER_TEMP/build.log"
-          ! grep -n "declaration uses 'sorry'" "$RUNNER_TEMP/build.log"
+          #  Lean writes the word in backticks; older ones wrote it in quotes
+          ! grep -nE "declaration uses .sorry." "$RUNNER_TEMP/build.log"
 
       #  `lake comparator` (comparator.json): `ska_full` of the build has
       #  the statement of Challenge.lean, which imports core/ alone; what
