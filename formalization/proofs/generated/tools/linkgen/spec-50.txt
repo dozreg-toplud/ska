@@ -1,0 +1,7 @@
+# THE DOOR `+ev` (table `Ev`): `+real` and the arms that read by it.  A hypothesis about the model is opened step by
+# step where the run stands (`ev_step`).  The bells hold `sta = |` (see `evalM`)
+'s8/ev/real/$': dict(model='Ana.EvDoor.real', call='D.real v st cod', recursive=True, partial=True, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(D : Ana.EvDoor) (reg : Total.Regs) (v : EvVal) (st : Ana.EvSt FinMap) (cod : Bool) (fl : Noun)', sample='(C v.toNoun (C st.toNoun fl))', renc='({}.toNoun id)', rtype='Ana.EvRan FinMap Noun',
+    hyps=['(hsuk : slot? 12 ctx = some D.suk.toNoun)', '(hreg : slot? 26 ctx = some reg.toNoun)', '(hlib : slot? 31 ctx = some Pill.lib)', '(hchain : D.chain = reg.chainCape)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)', '(hsta : StaNo D)', '(hsrc : slot? 222 ctx = some D.src)', '(hv : v.NoAx0)', '(hfl : fl = flag cod)'],
+    extra=['EvVal.toNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Tag.void', 'id'], skip=['s8/ev/code/$'],
+    alts=['ev_open', 'ev_test', '(rename (EvVal.NoAx0 (EvVal.pair _ _)) => hv_; obtain ⟨hv1_, hv2_⟩ := hv_)', 'ev_next', '(link_rw (caPat_yes_link lib) (assumption))', '(link_rw («s8/ev/code».link lib (D := D) (reg := reg)) (first | assumption | prove_fits! | (simp [nock_exec, *]; done)))', 'ev_bool']),

@@ -32,8 +32,8 @@
     pre=['have h_know0 := fun (c : Noun) (hc : fits store form_know_context c) (h1 : slot? 131071 c = some Pill.layer1) (axe : Nat) (f r : ProdForm) (h : formKnow axe f false = some r) (gul : Noun) (tr : Trace) => (show minkR lib gul tr (C {row:s6/form-know/$} (C (C (A axe) (C f.toNoun (A 1))) c)) {row:s6/form-know/$} = some (Tone.zero r.toNoun) from «s6/form-know».link lib hc axe f false h1 r h gul tr)'],
     # the pairs that the callees and the walk itself returned are opened, and the call information of a `%2` by its three
     # shapes, before a test on them is split
-    alts=['(cases ‹ProdForm × ProdForm›)', '(cases ‹Option (Bell × Option Noun × Sock)›)', '(cases ‹Bell × Option Noun × Sock›)',
-          '(cases ‹Option Noun × Sock›)', '(cases ‹Option Noun›)',
+    alts=['(cases ‹ProdForm × ProdForm›)', '(cases ‹Option (Bell × Option Noun × SiteK)›)', '(cases ‹Bell × Option Noun × SiteK›)',
+          '(cases ‹Option Noun × SiteK›)', '(cases ‹Option Noun›)',
           '(link_rw (h_know0) (first | assumption | prove_fits! | prove_fits_door! | (simp [nock_exec, *]; done)))'],
     extra=['formCall', 'mem_tapKeys_has', 'gutTop_form', 'gutNil_rets', 'gutByB_link', 'hasInS_link', 'formDepth', 'unitNoun_link_none', 'unitNoun_link_some'],
     hyps=['(hl2 : slot? 65535 ctx = some Pill.layer2)', '(hl1 : slot? 131071 ctx = some Pill.layer1)']),

@@ -51,22 +51,22 @@ theorem row16_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fi
     minkR lib gul t x formula16 = nommG lib gul t x «row16/».nomm :=
   (show store.env «row16/».row.f = formula16 from bell16_formula) ▸ «row16/».runs_nomm lib gul t hx
 
-theorem formula0_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 65535)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x326)))))))))) = formula0 := rfl
+theorem formula0_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 65535)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x348)))))))))) = formula0 := rfl
 theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) Pill.nh6827927682ab)))))) = formula1 := rfl
 theorem formula2_fold : (C (A 6) (C Pill.comp.ha5658211f050 (C (C (A 1) (A 1)) Pill.nh5965d0df588d))) = formula2 := rfl
-theorem formula3_fold : (C (A 6) x327) = formula3 := rfl
-theorem formula4_fold : (C (A 6) x329) = formula4 := rfl
-theorem formula5_fold : (C (A 6) x330) = formula5 := rfl
-theorem formula6_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x330)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula6 := rfl
-theorem formula7_fold : (C (A 6) (C Pill.nh79b839f36a69 x333)) = formula7 := rfl
-theorem formula13_fold : (C (A 6) (C Pill.nhf430edaa3c3b (C (C Pill.nh2473897a4bd6 Pill.nhed2e9afe1c92) (C (A 6) (C Pill.nh9250d6a469a5 x332))))) = formula13 := rfl
-theorem formula8_fold : (C (A 6) (C Pill.nh7478fc857569 x339)) = formula8 := rfl
-theorem formula9_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) (C (A 6) (C Pill.nh7478fc857569 x339))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))) = formula9 := rfl
-theorem formula10_fold : (C (A 6) (C (C (A 5) (C (C (A 0) (A 24)) (C (A 0) (A 2044)))) (C (C (C (A 0) (A 26)) (C (A 0) (A 27))) (C (A 8) x266)))) = formula10 := rfl
-theorem formula11_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) x270)) = formula11 := rfl
-theorem formula15_fold : (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C Pill.nh534c9fb2cb9e (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) Pill.comp.h71fd9e0501bb))) Pill.nh88192b6eceeb))) Pill.comp.hbc3df32630ef)) = formula15 := rfl
+theorem formula3_fold : (C (A 6) x349) = formula3 := rfl
+theorem formula4_fold : (C (A 6) x351) = formula4 := rfl
+theorem formula5_fold : (C (A 6) x352) = formula5 := rfl
+theorem formula6_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x352)) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula6 := rfl
+theorem formula7_fold : (C (A 6) (C Pill.nh79b839f36a69 x355)) = formula7 := rfl
+theorem formula13_fold : (C (A 6) (C Pill.nhf430edaa3c3b (C (C Pill.nh2473897a4bd6 Pill.nhed2e9afe1c92) (C (A 6) (C Pill.nh9250d6a469a5 x354))))) = formula13 := rfl
+theorem formula8_fold : (C (A 6) (C Pill.nh7478fc857569 x361)) = formula8 := rfl
+theorem formula9_fold : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) (C (A 6) (C Pill.nh7478fc857569 x361))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))) = formula9 := rfl
+theorem formula10_fold : (C (A 6) (C (C (A 5) (C (C (A 0) (A 24)) (C (A 0) (A 2044)))) (C (C (C (A 0) (A 26)) (C (A 0) (A 27))) (C (A 8) x280)))) = formula10 := rfl
+theorem formula11_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) x284)) = formula11 := rfl
+theorem formula14_fold : (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C Pill.nhc6d8fa39cc43 (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) Pill.comp.h71fd9e0501bb))) Pill.nh88192b6eceeb))) Pill.comp.hbc3df32630ef)) = formula14 := rfl
 theorem formula16_fold : (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C Pill.nhf238d0d84185 Pill.nh8805dadd8b8d))) Pill.comp.hbc3df32630ef)) = formula16 := rfl
-theorem formula12_fold : (C (A 8) (C (C (C (C (A 0) (A 12)) (C (A 1) (C (A 1) (A 1)))) (C (A 1) (C (A 0) (A 0)))) (C (A 8) (C (C (C (A 0) (A 28)) (C (A 1) (A 0))) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) x270))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = formula12 := rfl
+theorem formula12_fold : (C (A 8) (C (C (C (C (A 0) (A 12)) (C (A 1) (C (A 1) (A 1)))) (C (A 1) (C (A 0) (A 0)))) (C (A 8) (C (C (C (A 0) (A 28)) (C (A 1) (A 0))) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) x284))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = formula12 := rfl
 theorem formula6_fold_nested : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) formula5) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) = formula6 := rfl
 theorem formula9_fold_nested : (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) formula8) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))) = formula9 := rfl
 theorem formula12_fold_nested : (C (A 8) (C (C (C (C (A 0) (A 12)) (C (A 1) (C (A 1) (A 1)))) (C (A 1) (C (A 0) (A 0)))) (C (A 8) (C (C (C (A 0) (A 28)) (C (A 1) (A 0))) (C (A 8) (C (C (A 1) formula11) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = formula12 := rfl

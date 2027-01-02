@@ -18,20 +18,20 @@ open Nock
 
 open SkaModel
 
-/-- The row of `row387/`. -/
-noncomputable abbrev «row387/».row : Row := row387
+/-- The row of `row389/`. -/
+noncomputable abbrev «row389/».row : Row := row389
 
-theorem «row387/».row_at : table.get 387 = some «row387/».row := by kernel_rfl
+theorem «row389/».row_at : table.get 389 = some «row389/».row := by kernel_rfl
 
-/-- The nomm of `row387/`, as the dump has it. -/
-noncomputable def «row387/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) n2068)
+/-- The nomm of `row389/`, as the dump has it. -/
+noncomputable def «row389/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) n2068)
 
-theorem «row387/».nomm_eq : nommOf store table «row387/».row.c = «row387/».nomm := by kernel_rfl
+theorem «row389/».nomm_eq : nommOf store table «row389/».row.c = «row389/».nomm := by kernel_rfl
 
-/-- **The first fact of `row387/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row387/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row387/».row.k x) :
-    minkR lib gul t x (store.env «row387/».row.f) = nommG lib gul t x «row387/».nomm :=
-  «row387/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row387/».row_at row387_checked gul t hx
+/-- **The first fact of `row389/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row389/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row389/».row.k x) :
+    minkR lib gul t x (store.env «row389/».row.f) = nommG lib gul t x «row389/».nomm :=
+  «row389/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row389/».row_at row389_checked gul t hx
 
 end Gen.RunTrap
 end Link

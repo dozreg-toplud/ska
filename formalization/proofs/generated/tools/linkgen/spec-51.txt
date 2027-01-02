@@ -1,0 +1,13 @@
+# THE DOOR `+ev` (table `Ev`): the arms that read by `+real`
+'s8/ev/flag/$': dict(model='Ana.EvDoor.flag', call='D.flag v st', recursive=False, partial=True, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(D : Ana.EvDoor) (reg : Total.Regs) (v : EvVal) (st : Ana.EvSt FinMap)', sample='(C v.toNoun st.toNoun)', renc='({}.toNoun id)', rtype='Ana.EvRan FinMap Noun',
+    hyps=['(hsuk : slot? 12 ctx = some D.suk.toNoun)', '(hreg : slot? 26 ctx = some reg.toNoun)', '(hlib : slot? 31 ctx = some Pill.lib)', '(hchain : D.chain = reg.chainCape)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)', '(hsta : StaNo D)', '(hsrc : slot? 222 ctx = some D.src)', '(hkok : slot? 223 ctx = some D.kok.toNoun)', '(hv : v.NoAx0)'],
+    open='intro r he gul tr; unfold Ana.EvDoor.flag at he',
+    extra=['Sock.toNoun_void', 'Sock.toNoun_mk', 'Tag.void', 'id'], skip=['s8/ev/code/$', 's8/ev/real/$'],
+    alts=['ev_open', '(link_rw (caPat_yes_link lib) (assumption))', '(link_rw («s8/ev/code».link lib (D := D) (reg := reg)) (first | assumption | rfl | (change _ ≠ 0; assumption) | prove_fits! | (simp [nock_exec, *]; done)))', '(link_rw («s8/ev/real».link lib (D := D) (reg := reg) (cod := false)) (first | assumption | rfl | (change _ ≠ 0; assumption) | prove_fits! | (simp [nock_exec, *]; done)))', 'ev_ran', 'ev_val', '(rename Sock => s_; rcases s_ with _ | ⟨_, (_ | _ | _) | ⟨_, _⟩⟩)', 'ev_next', 'ev_test', 'ev_bool']),
+'s8/ev/cell/$': dict(model='Ana.EvDoor.cell', call='D.cell v st', recursive=False, partial=True, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(D : Ana.EvDoor) (reg : Total.Regs) (v : EvVal) (st : Ana.EvSt FinMap)', sample='(C v.toNoun st.toNoun)', renc='(evCellNoun {})', rtype='Ana.EvRan FinMap Bool',
+    hyps=['(hsuk : slot? 12 ctx = some D.suk.toNoun)', '(hreg : slot? 26 ctx = some reg.toNoun)', '(hlib : slot? 31 ctx = some Pill.lib)', '(hchain : D.chain = reg.chainCape)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)', '(hsta : StaNo D)', '(hsrc : slot? 222 ctx = some D.src)', '(hv : v.NoAx0)'],
+    open='intro r he gul tr; unfold Ana.EvDoor.cell at he',
+    extra=['Sock.toNoun_void', 'Sock.toNoun_mk', 'Tag.void', 'id', 'evCellNoun'], skip=['s8/ev/real/$'],
+    alts=['ev_val', 'ev_open', '(link_rw (caPat_yes_link lib) (assumption))', '(link_rw («s8/ev/code».link lib (D := D) (reg := reg)) (first | assumption | rfl | (change _ ≠ 0; assumption) | prove_fits! | (simp [nock_exec, *]; done)))', '(rw [EvVal.rest_fold]; link_rw («s8/ev/real».link lib (D := D) (reg := reg) (cod := false)) (first | assumption | rfl | (change _ ≠ 0; assumption) | prove_fits! | (simp [nock_exec, *]; done)))', 'ev_next', 'ev_ran', 'ev_test', 'ev_bool']),

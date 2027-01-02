@@ -172,7 +172,7 @@ def leaf(g, k, r):
     alts = ([MINE('false', ME, ME)] if g in 'DB' and k == 'n' else []) + ([] if tail else [SNEXT('false', ME, ME, goal)]) + alts
     note = "# leaf goal `%s`, key kind `%s`%s\n" % ({'D': '%done', 'B': '%done` (the product in other parts) `', 'P': '%pick', 'N': '%next'}[g], {'n': '~', 'a': 'atom', 'c': 'cell'}[k], (', ring ' + ('present' if r else 'absent')) if k == 'n' else '')
     return (note + T + "@" + tag(g, k, r) + "': dict(like=" + T + "', row=" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key + ", sk)))'),\n"
-      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + gb + "(goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=90,\n"
+      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : SiteK) " + rb + gb + "(goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=90,\n"
       "    hyps=" + HYPS + ",\n"
       "    assume=[" + HCN + ",\n            " + ', '.join(repr(a) for a in assume) + "],\n"
       "    cache=dict(growtac='link_grow_call', unfold=" + repr(unfold) + "),\n"
@@ -223,7 +223,7 @@ def join():
     L += keys('N', '      ', [('hd', 'hd')])
     return ("# THE CASE `%2`: the indirect call (`@nary-call-indirect`), the drop (`@nary-call-pure`) and the leaves of the direct call, by cases; no premise\n# but the trap's binders is left\n"
       + T + "@nary-n2': dict(like=" + T + "', row=" + T + "', at=dict(nomm='(Nomm.n2 p q info)'),\n"
-      "    binders='(p : Nomm) (q : Nomm) (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],\n"
+      "    binders='(p : Nomm) (q : Nomm) (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],\n"
       "    " + IH + ", script=[\n    " + ',\n    '.join(repr(l) for l in L) + "]),\n")
 
 e = ''.join(leaf(*l) for l in LEAVES)

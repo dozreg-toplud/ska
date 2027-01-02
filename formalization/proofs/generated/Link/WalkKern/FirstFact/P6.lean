@@ -58,13 +58,13 @@ theorem «row96/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
     minkR lib gul t x (store.env «row96/».row.f) = nommG lib gul t x «row96/».nomm :=
   «row96/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row96/».row_at row96_checked gul t hx
 
-/-- the formula of row 62: s6/need-to-ordered/$ -/
-noncomputable def formula62 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x769)))))
+/-- the formula of row 64: s6/need-to-ordered/$ -/
+noncomputable def formula64 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x809)))))
 
-@[link_gen] theorem bell62_formula : (bellAt store table 62).fol = formula62 := by kernel_rfl
+@[link_gen] theorem bell64_formula : (bellAt store table 64).fol = formula64 := by kernel_rfl
 
 /-- the formula of row 96: None -/
-noncomputable def formula96 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x769)))
+noncomputable def formula96 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x809)))
 
 @[link_gen] theorem bell96_formula : (bellAt store table 96).fol = formula96 := by kernel_rfl
 
@@ -124,7 +124,7 @@ theorem «row113/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (h
   «row113/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row113/».row_at row113_checked gul t hx
 
 /-- the formula of row 132: s6/comp/$/soft-look/$/^0/$ -/
-noncomputable def formula132 : Noun := (C (A 8) x76)
+noncomputable def formula132 : Noun := (C (A 8) x81)
 
 @[link_gen] theorem bell132_formula : (bellAt store table 132).fol = formula132 := by kernel_rfl
 
@@ -153,25 +153,25 @@ noncomputable def formula135 : Noun := Pill.by.del.loop0
 
 @[link_gen] theorem bell135_formula : (bellAt store table 135).fol = formula135 := by kernel_rfl
 
-/-- The row of `row119/`. -/
-noncomputable abbrev «row119/».row : Row := row119
+/-- The row of `row118/`. -/
+noncomputable abbrev «row118/».row : Row := row118
 
-theorem «row119/».row_at : table.get 119 = some «row119/».row := by kernel_rfl
+theorem «row118/».row_at : table.get 118 = some «row118/».row := by kernel_rfl
 
-/-- The nomm of `row119/`, as the dump has it. -/
-noncomputable def «row119/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.cons (Nomm.n0 28) (Nomm.n0 29)) (Nomm.n1 (C (A 0) (A 0)))) n201)
+/-- The nomm of `row118/`, as the dump has it. -/
+noncomputable def «row118/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 62)) (Nomm.cons (Nomm.cons (Nomm.n0 28) (Nomm.n0 29)) (Nomm.n1 (C (A 0) (A 0)))) n201)
 
-theorem «row119/».nomm_eq : nommOf store table «row119/».row.c = «row119/».nomm := by kernel_rfl
+theorem «row118/».nomm_eq : nommOf store table «row118/».row.c = «row118/».nomm := by kernel_rfl
 
-/-- **The first fact of `row119/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
-theorem «row119/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row119/».row.k x) :
-    minkR lib gul t x (store.env «row119/».row.f) = nommG lib gul t x «row119/».nomm :=
-  «row119/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row119/».row_at row119_checked gul t hx
+/-- **The first fact of `row118/`**, as an equation: a direct call is `+mink` on the callee's Nock. -/
+theorem «row118/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fits store «row118/».row.k x) :
+    minkR lib gul t x (store.env «row118/».row.f) = nommG lib gul t x «row118/».nomm :=
+  «row118/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row118/».row_at row118_checked gul t hx
 
-/-- the formula of row 119: None -/
-noncomputable def formula119 : Noun := Pill.by.put.loop
+/-- the formula of row 118: None -/
+noncomputable def formula118 : Noun := Pill.by.put.loop
 
-@[link_gen] theorem bell119_formula : (bellAt store table 119).fol = formula119 := by kernel_rfl
+@[link_gen] theorem bell118_formula : (bellAt store table 118).fol = formula118 := by kernel_rfl
 
 /-- the formula of row 136: s15/mor/$ -/
 noncomputable def formula136 : Noun := Pill.mor.battery
@@ -184,7 +184,7 @@ noncomputable abbrev «row127/».row : Row := row127
 theorem «row127/».row_at : table.get 127 = some «row127/».row := by kernel_rfl
 
 /-- The nomm of `row127/`, as the dump has it. -/
-noncomputable def «row127/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) (Nomm.n7 (Nomm.n10 62 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 15) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.by.put.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 7632240) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 120) (Nomm.n0 121)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 39).fol) (some (Prod.mk (bellAt store table 39) (Prod.mk none Sock.dunno)))))) (Nomm.n10 14 (Nomm.n0 29) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 127).fol) (some (Prod.mk (bellAt store table 127) (Prod.mk none Sock.dunno))))))
+noncomputable def «row127/».nomm : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 0)) (Nomm.n0 14)) (Nomm.n0 62) (Nomm.n7 (Nomm.n10 62 (Nomm.n7 (Nomm.cons (Nomm.n7 (Nomm.n0 15) (Nomm.n7 (Nomm.n0 1) (Nomm.n7 (Nomm.n7 (Nomm.cons (Nomm.n1 (C (A 0) (A 0))) (Nomm.n0 1)) (Nomm.cons (Nomm.n1 Pill.by.put.battery) (Nomm.n0 1))) (Nomm.n11d 1953718630 (Nomm.n1 (C (A 7632240) (C (C (A 0) (A 7)) (A 0)))) (Nomm.n0 1) (store.env 4))))) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.cons (Nomm.n0 120) (Nomm.n0 121)) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 38).fol) (some (Prod.mk (bellAt store table 38) (Prod.mk none Sock.dunno)))))) (Nomm.n10 14 (Nomm.n0 29) (Nomm.n0 1))) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 127).fol) (some (Prod.mk (bellAt store table 127) (Prod.mk none Sock.dunno))))))
 
 theorem «row127/».nomm_eq : nommOf store table «row127/».row.c = «row127/».nomm := by kernel_rfl
 

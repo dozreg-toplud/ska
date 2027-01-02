@@ -1,0 +1,27 @@
+# THE DOOR `+ev` (table `Ev`): the arms under `+eval:ev` against the models of proofs/Sound/Analysis/EvModel.lean (namespace
+# `Ana`).  The context of a gate of the door is the door's core `[battery [suk reg hot sta src kok] ana]`.
+# `hl1`: the library core that `+peg`, `+cap`, `+mas` stand in, at 65535 of that context
+'s8/ev/last/$': dict(model='Ana.evLast', call='Ana.evLast c d a', recursive=True, partial=False, imports=['proofs.Sound.Analysis.EvModel', 'proofs.Link.Analysis.Pi'],
+    hyps=['(hl1 : slot? 65535 ctx = some Pill.layer1)', '(h0 : a ≠ 0)'],
+    extra=['pegF_eq_peg'],
+    pre=['have hpg : ∀ (x : Nat), x ≠ 0 → peg x 2 ≠ 0 ∧ peg x 3 ≠ 0 := fun x h => by simp [peg]; omega']),
+# `+xeb` has no name in the pill's files: its link is `xeb_gate` of proofs/Link/Analysis/EvArms.lean
+'s8/ev/bat/$': dict(model='Ana.evBatAt', recursive=False, partial=False, imports=['proofs.Sound.Analysis.EvModel', 'proofs.Link.Analysis.Pi', 'proofs.Link.Analysis.EvArms'],
+    hyps=['(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)', '(h0 : s ≠ 0)'],
+    # the test first: split later, its equation `peg s 2 = f / 2 ^ (.. (peg s 2))` is a rule that rewrites for ever
+    open='unfold Ana.evBatAt; intros; by_cases hlt : Hoon.metF 0 f < Hoon.metF 0 (peg s 2) <;> simp only [hlt, if_true, if_false]',
+    extra=['pegF_eq_peg'], alts=['(simp only [{row:s15/xeb/$}, hxeb])'],
+    pre=['have hxeb : ∀ (n : Nat) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s15/xeb/$} (C (A n) Pill.layer2)) {row:s15/xeb/$} = some (Tone.zero (A (Hoon.metF 0 n))) := fun n gul tr => by rw [show {row:s15/xeb/$} = xebBat from by kernel_rfl]; exact minkR_of_nock lib gul tr (xeb_gate n)',
+         'simp only [{row:s15/xeb/$}] at hxeb']),
+# the loop of `+built`, a trap below the pushes of `p`, `s`, `c` and `q`, of which it reads `q` and `c`
+'s8/ev/built/$/^0/$': dict(model='Ana.evBuiltLoop', call='Ana.evBuiltLoop q c', recursive=True, partial=False, imports=['proofs.Sound.Analysis.EvModel'],
+    trap=dict(of='s8/ev/built/$', res='?', vars=[('q', 'spring'), ('c', 'cape')], subj='C {fol} (C {q} (C {c} {ctx}))'),
+    extra=['Ca.hed', 'Ca.tel']),
+'s8/ev/built/$': dict(model='Ana.EvDoor.built', recursive=False, partial=True, imports=['proofs.Sound.Analysis.EvModel'],
+    binders='(D : Ana.EvDoor) (a : Nat)', sample='(A a)', call='D.built a',
+    hyps=['(hsuk : slot? 12 ctx = some D.suk.toNoun)', '(hsrc : slot? 222 ctx = some D.src)', '(hlib : slot? 31 ctx = some Pill.lib)', '(h0 : a ≠ 0)'],
+    extra=['Sock.toNoun_void', 'Sock.toNoun_mk', 'Tag.void', 'Ana.evBuiltLoop'],
+    # `%void` is the cape `%.n`, an atom that is no `Cape.toNoun` of a variable
+    alts=['(refine («s8/ev/built/$/^0».link lib _ Cape.no _ _ ?_ rfl rfl _ _).trans ?_ <;> first | prove_fits | (simp [Ana.evBuiltLoop, flag]; done))'],
+    # the two reads first: the loop runs only where both give a cell and a sock
+    open='unfold Ana.EvDoor.built; intro r he gul tr; rcases hps : Pi.slot D.src a with _ | ⟨_, _⟩ <;> rcases hpl : So.pull D.suk a with _ | _ | _ <;> simp only [hps, hpl, Option.map_some, Option.map_none, Option.some.injEq, reduceCtorEq] at he <;> try subst he'),

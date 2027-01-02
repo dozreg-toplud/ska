@@ -24,7 +24,7 @@ dump with its own `nomm`.
 `skadump.hoon` is one Hoon expression. Its subject is the library core of the pill, which is the core
 that has `+poke` at axis 23. It calls
 
-    (ska-poke [bus fol] *long-ska ~ ev-fuel)
+    (ska-poke [bus fol] *long-ska ~ 0)
 
 with these arguments.
 
@@ -35,11 +35,18 @@ with these arguments.
    the `=|  state` four payloads down. `dat` is the core with a zero at axis 62, as the normal form of a
    sock asks for the parts it does not know.
 3. `*long-ska` is the empty saved state of the analysis, and `~` is the empty set `hot` of jet
-   registrations.
+   registrations. The last argument, `0`, is the fuel of a fold, which the end of this section explains.
 
 So the root of the analysis is "one poke of the compiler, on any ovum, from any state". That is the whole
 of what the final theorem speaks about, and for this reason every arm that the proof needs is reached
 from this one root.
+
+The last argument is the fuel of a fold, and the script passes 0, so the analysis of the dump folds no
+call. The compiler on a ship passes `ev-fuel`, and its analysis of the same root replaces some calls by
+the nouns they compute. The dump does not have to be that analysis. It is a hint about the Nock of the
+pill, as section 5 explains, and an analysis without folds describes the same Nock with a call in each
+place where the other has a constant. The checker has a rule for every node of such a `nomm`, and it
+would need a new rule for a folded call.
 
 ## 3. What is in the dump
 
@@ -53,10 +60,10 @@ result:
 3. `calls` is the map from each bell to the set of bells it calls.
 4. `memo` and `vars` are saved with the rest and no later step reads them.
 
-The numbers of the committed dump, by `dumpstat.py pill/skadump.jam pill/steel.pill`: 1,905 bells with
-1,366 different formulas, 239,343 nodes of `nomm`, 7,307 calls with a known callee, 6 calls without one,
-and 50 `%mean` hints with a known trap. No bell names a callee that is missing from `code`. The file has
-1,596,380 bytes.
+The numbers of the committed dump, by `dumpstat.py pill/skadump.jam pill/steel.pill`: 1,955 bells with
+1,424 different formulas, 251,593 nodes of `nomm`, 7,669 calls with a known callee, 7 calls without one,
+and 51 `%mean` hints with a known trap. No bell names a callee that is missing from `code`. The file has
+1,661,693 bytes.
 
 There are more bells than formulas because one formula is analysed once for each different knowledge of
 its subject. For example, the body of `+turn` has 68 bells, because the compiler calls `+turn` with many
@@ -94,7 +101,7 @@ The command, from `formalization/`:
 
 A run on the committed pill takes 20 seconds and reproduces the committed dump byte for byte (measured:
 `sha256sum OUT.jam pill/skadump.jam` gives
-`b7d1a908fae31e41f8492801f352ae519c2c09206fd79171b40269b1514b3981` twice).
+`afaf5cbeacc08e3438c23fe5fc02bfc83cee49ceab481f0be4a04942ef686283` twice).
 
 ## 5. Why the dump does not have to be trusted
 

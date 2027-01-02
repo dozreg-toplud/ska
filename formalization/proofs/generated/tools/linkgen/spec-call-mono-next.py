@@ -137,7 +137,7 @@ def leaf(k, r):
     imp = IMP.replace('IMPX', ", 'proofs.Link.Run.RunTrapCallNary', 'proofs.Link.Run.RunTrapMeanAndCall', 'proofs.Link.Run.RunTrapCases16', 'proofs.Link.Run.SpreadArm', 'proofs.Link.Run.RetsArm'")
     return (note + "\n'" + T + "@" + tag(k, r) + "': dict(like='" + T + "@mono', row='" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key[1:-1].replace(' : Option Noun', '') + ", sk)))'),\n"
       "    model='Formalization.Link.callDMSk', call=" + repr(call('e0')) + ",\n"
-      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + "(laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=150,\n"
+      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : SiteK) " + rb + "(laz : Lazy S) (th : Jmp) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=150,\n"
       "    cache=dict(grow=" + repr('(fun e => %s)' % call('e')) + ", growtac='link_grow_call',\n"
       "               unfold=" + repr(unfold) + ",\n" + BINDERS + "\n"
       "               kont=['hcn']),\n"

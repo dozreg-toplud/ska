@@ -1,0 +1,16 @@
+# THE DOOR `+ev` (table `Ev`): `+jet` at `hot = ~`: no arm is native, so the two tests over the paths of a battery
+# answer no at every path, and the fuel left is the answer
+'s8/ev/jet/$/^0/$': dict(model='evNoJet', call='evNoJet p', recursive=False, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(p : Total.Pax) (all zst bat z b core st : Noun) (arm : Nat)', renc='(flag {})', rtype='Bool',
+    trap=dict(of='s8/ev/jet/$', res='?', vars=[('p', 'reg-path'), ('all', '*'), ('zst', '*'), ('bat', '*'), ('z', '*'), ('b', '*'), ('core', '*'), ('arm', '@'), ('st', '*')], subj='C {fol} (C {p} (C {all} (C {zst} (C {bat} (C {z} (C {b} (C {row:s8/ev/jet/$} (C (C {core} (C {arm} {st})) {ctx}))))))))'),
+    hyps=['(hhot : slot? 54 ctx = some (A 0))', '(hlib : slot? 31 ctx = some Pill.lib)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)'],
+    extra=['evNoJet_false'], alts=['(rw [hasHot_link])']),
+'s8/ev/pure/$': dict(model='evNotPure', call='evNotPure p', recursive=False, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(p : Noun) (arm : Nat)', sample='(C p (A arm))', renc='(flag {})', rtype='Bool',
+    hyps=['(hhot : slot? 54 ctx = some (A 0))', '(hlib : slot? 31 ctx = some Pill.lib)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)'],
+    extra=['evNotPure'], alts=['(rw [hasHot_link])']),
+'s8/ev/jet/$/^1/$': dict(model='evNoJet', call='evNoJet p', recursive=False, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(p : Total.Pax) (all zst bat z b core st : Noun) (arm : Nat)', renc='(flag {})', rtype='Bool',
+    trap=dict(of='s8/ev/jet/$', name='paz', res='?', vars=[('p', 'reg-path'), ('all', '*'), ('zst', '*'), ('bat', '*'), ('z', '*'), ('b', '*'), ('core', '*'), ('arm', '@'), ('st', '*')], subj='C {fol} (C {p} (C {all} (C {zst} (C {bat} (C {z} (C {b} (C {row:s8/ev/jet/$} (C (C {core} (C {arm} {st})) {ctx}))))))))'),
+    hyps=['(hhot : slot? 54 ctx = some (A 0))', '(hlib : slot? 31 ctx = some Pill.lib)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)'],
+    extra=['evNoJet_false', 'evNotPure']),

@@ -22,8 +22,8 @@ open SkaModel
 noncomputable def n0 : Nomm := (Nomm.n6 (Nomm.n3 (Nomm.n0 12)) (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 28) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 41).fol) (some (Prod.mk (bellAt store table 41) (Prod.mk none Sock.dunno)))))) (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 29) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 41).fol) (some (Prod.mk (bellAt store table 41) (Prod.mk none Sock.dunno))))))) (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1752461154)) (Nomm.n0 12)) (Nomm.cons (Nomm.n1 (A 1752461154)) (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 118) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 41).fol) (some (Prod.mk (bellAt store table 41) (Prod.mk none Sock.dunno)))))) (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 119) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 41).fol) (some (Prod.mk (bellAt store table 41) (Prod.mk none Sock.dunno)))))))) (Nomm.n11d 1936945012 (Nomm.n5 (Nomm.n1 (A 7889260)) (Nomm.n0 12)) (Nomm.cons (Nomm.n1 (A 7889260)) (Nomm.cons (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 238) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 41).fol) (some (Prod.mk (bellAt store table 41) (Prod.mk none Sock.dunno)))))) (Nomm.n7 (Nomm.cons (Nomm.n0 1) (Nomm.n0 1)) (Nomm.n7 (Nomm.n10 6 (Nomm.n0 239) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 (bellAt store table 41).fol) (some (Prod.mk (bellAt store table 41) (Prod.mk none Sock.dunno)))))))) (store.env 638))))
 noncomputable def n1 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1936287860)) (Nomm.n0 12)) (Nomm.n1 (C (A 1936287860) (A 0))) n0)
 noncomputable def n2 : Nomm := (Nomm.n6 (Nomm.n5 (Nomm.n1 (A 1701736302)) (Nomm.n0 12)) (Nomm.n1 (C (A 1701736302) (A 0))) n1)
-noncomputable def x735 : Noun := link_no_info% C (C (C (A 1) (A 1752461154)) (C Pill.nh2af91fd6bf96 (C (A 8) (C (C (A 0) (A 1)) Pill.nh7eced90ac04a)))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 12))))) (C (C (A 1) (A 7889260)) (C (C (A 8) (C (C (A 0) (A 1)) Pill.nh69fcae1317ce)) (C (A 8) (C (C (A 0) (A 1)) Pill.comp.hee3f3036228f))))))
-noncomputable def x736 : Noun := link_no_info% C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 1936287860) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C Pill.nhda8fbbcd91ce (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 12)))) x735)))))))))
+noncomputable def x730 : Noun := link_no_info% C (C (C (A 1) (A 1752461154)) (C Pill.nh2af91fd6bf96 (C (A 8) (C (C (A 0) (A 1)) Pill.nh7eced90ac04a)))) (C (A 11) (C (C (A 1936945012) (C (A 5) (C (C (A 1) (A 7889260)) (C (A 0) (A 12))))) (C (C (A 1) (A 7889260)) (C (C (A 8) (C (C (A 0) (A 1)) Pill.nh69fcae1317ce)) (C (A 8) (C (C (A 0) (A 1)) Pill.comp.hee3f3036228f))))))
+noncomputable def x731 : Noun := link_no_info% C (C (A 5) (C (C (A 1) (A 1701736302)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 1701736302) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1936287860)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 1936287860) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C Pill.nhda8fbbcd91ce (C (A 6) (C (C (A 5) (C (C (A 1) (A 1752461154)) (C (A 0) (A 12)))) x730)))))))))
 
 attribute [link_gen] n0 n1 n2
 
@@ -93,12 +93,12 @@ theorem «row72/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
   «row72/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row72/».row_at row72_checked gul t hx
 
 /-- the formula of row 41: s6/need-to-ordered/$ -/
-noncomputable def formula41 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x736)))))
+noncomputable def formula41 : Noun := (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x731)))))
 
 @[link_gen] theorem bell41_formula : (bellAt store table 41).fol = formula41 := by kernel_rfl
 
 /-- the formula of row 72: None -/
-noncomputable def formula72 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x736)))
+noncomputable def formula72 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x731)))
 
 @[link_gen] theorem bell72_formula : (bellAt store table 72).fol = formula72 := by kernel_rfl
 

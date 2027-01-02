@@ -1,7 +1,7 @@
 # The pill in Lean: `pill2core.py`, `pill2lean.py`, `pill2cue.py` and `nouns.py`
 
 Files: the four scripts in `proofs/generated/tools/`. Input of all of them: `pill/steel.pill`, the file of
-827,231 bytes that the theorem is about. Outputs: `core/Pill.lean` and the directory
+861,197 bytes that the theorem is about. Outputs: `core/Pill.lean` and the directory
 `proofs/generated/Pill/`.
 
 ## 1. Why the pill exists in three forms
@@ -13,7 +13,7 @@ object, and three different uses ask for three different forms.
    of the real file. That form is one number: the atom whose bytes are the bytes of the file. It is
    `Formalization.pill` in `core/Pill.lean`, written by `pill2core.py`.
 2. The proofs need the pill as a tree of cells with names for its parts, because they speak of "the
-   formula of `+ska-poke`" and not of bit 1,351,147 of a number. That form is the definitions in
+   formula of `+ska-poke`" and not of bit 4,292,578 of a number. That form is the definitions in
    `proofs/generated/Pill/Nouns/`, written by `pill2lean.py`.
 3. The two forms must be shown to be the same pill. The pill file is the jam of the noun, so the missing
    fact is `cue pill = some root`, where `root` is the tree of form 2. That fact is proved in
@@ -24,7 +24,7 @@ So only form 1 is read by eye. Forms 2 and 3 are generated, and Lean checks that
 ## 2. `pill2core.py`: the pill as a number
 
 `python3 pill2core.py pill/steel.pill core/Pill.lean` writes the definition `pill : Nat`. Lean cannot read
-one literal of 800,000 bytes, so the number is given as a list of 785 chunks of 1024 bytes and a function
+one literal of 800,000 bytes, so the number is given as a list of 842 chunks of 1024 bytes and a function
 `glue` of three lines that puts them together.
 
 `python3 pill2core.py --check pill/steel.pill core/Pill.lean` goes the other way: it reads the chunks back
@@ -53,7 +53,7 @@ writes three things into `proofs/generated/Pill/`.
 ## 4. `pill2cue.py`: the proof that the number is the tree
 
 The script writes the files of `proofs/generated/Pill/Cue/`, which together prove `cue pill = some root`.
-A direct evaluation of `cue` on a number of 6.4 million bits is beyond what the kernel can do in one
+A direct evaluation of `cue` on a number of 6.9 million bits is beyond what the kernel can do in one
 piece, so the proof is cut into pieces that the kernel can do.
 
 1. `Win.lean` gives the bits of the pill in overlapping windows of 16,384 bits, each as its own literal

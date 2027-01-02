@@ -166,7 +166,7 @@ def leaf(g, k, r):
     note = "# leaf goal `%s`, key kind `%s`%s\n" % ({'D': '%done', 'B': '%done` (the product in parts) `', 'P': '%pick'}[g], {'n': '~', 'a': 'atom', 'c': 'cell'}[k], (', ring ' + ('present' if r else 'absent')) if k == 'n' else '')
     return (note + "'" + T + "@" + tag(g, k, r) + "': dict(like='" + T + "@mono', row='" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, " + key + ", sk)))'),\n"
       "    model='" + FL + ".callDMSk', call=" + repr(CALL) + ",\n"
-      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : Sock) " + rb + gb + "(goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=%d,\n" % ROUNDS +
+      "    binders='(p : Nomm) (q : Nomm) (b : Bell) " + kb + "(sk : SiteK) " + rb + gb + "(goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), rounds=%d,\n" % ROUNDS +
       "    cache=dict(grow=" + repr(grow) + ", growtac='link_grow_call',\n"
       "               unfold=" + repr(unfold) + ",\n" + BINDERS + "\n"
       "               kont=['hcn']),\n"
@@ -231,7 +231,7 @@ def join(nxt):
     return ("# THE CASE `%2` AT A BELL, mono `&`: the drop (`@mono-call-pure`) and the leaves of the direct call, by cases; no\n"
       "# premise but the binders of the trap at `&` is left (`hcn` at `BS`, `hbs`: the trap pays it by `hin`)\n"
       "'" + T + "@mono-call': dict(like='" + T + "@mono', row='" + T + "', at=dict(nomm='(Nomm.n2 p q (some (b, key, sk)))'),\n"
-      "    binders='(p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (sk : Sock) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],\n"
+      "    binders='(p : Nomm) (q : Nomm) (b : Bell) (key : Option Noun) (sk : SiteK) (goal : CGoalL S) (region : List Nat)', trap=dict(rec=False), use=[],\n"
       "    cache=dict(\n" + bj + "\n               kont=['hcn']),\n"
       "    hyps=" + HYPS + ",\n"
       '    assume=["' + HCN + '", ' + "'(hbs : BS b)'],\n"

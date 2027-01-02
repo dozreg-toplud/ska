@@ -42,8 +42,8 @@
     # the `+roll` starts at `[~ hel]`: `rollHeld_link`
     alts=['(link_rw (rollHeld_link lib (pn := fun (p : Bell × Cape × Cape) => (C (p.1).toNoun (C (p.2.1).toNoun (p.2.2).toNoun))) (toN := fun s : List Bell × FinMap Bell (Cape × Cape) => (C (listNoun Bell.toNoun s.1) (FinMap.toNoun Frame.heldNoun s.2))) (f := fun (p : Bell × Cape × Cape) (s : List Bell × FinMap Bell (Cape × Cape)) => heldStepR root (p.1) (p.2.1) (p.2.2) (s.1) (s.2))) (first | rfl | (intro p hp s gul tr; exact «s8/held-graph/$/^0/$/^0».link lib (p.1) (p.2.1) (p.2.2) (s.1) (s.2) root hl2 (by prove_fits!) _ _ _ _ _ _ (by prove_fits!) rfl rfl rfl rfl rfl rfl gul tr)))'],
     # the sample of the `+roll` gate is built with the bunts of `bell` and `cape`
-    pre=['all_goals (obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 11 sockArm (by rfl) (by rfl) (by kernel_rfl))',
-         "all_goals (obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 10 capeArm (by rfl) (by rfl) (by kernel_rfl))",
+    pre=['all_goals (obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 23 sockArm (by rfl) (by rfl) (by kernel_rfl))',
+         "all_goals (obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 22 capeArm (by rfl) (by rfl) (by kernel_rfl))",
          "all_goals (obtain ⟨y, hy, h_bunt⟩ := bell_bunt lib hc h11 hc' h10)",
          'all_goals (have h_cape : ∀ (s : Noun) (gul : Noun) (tr : Trace), minkR lib gul tr (C {row:s11/cape/$} (C (A 1) s)) {row:s11/cape/$} = some (Tone.zero (A 1)) := (by rw [show {row:s11/cape/$} = capeForm from by kernel_rfl]; exact capeBunt_run lib))',
          # the bunt of the mold `(list bell)`: `formula16` is its Nock (a cell with an anonymous row)

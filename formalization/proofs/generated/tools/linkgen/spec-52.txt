@@ -1,0 +1,13 @@
+# THE DOOR `+ev` (table `Ev`): what a fold pins
+'s8/ev/firm/$/^0/$': dict(model='Ana.EvDoor.firmLoop', call='D.firmLoop st l pin', recursive=True, partial=True, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(D : Ana.EvDoor) (reg : Total.Regs) (st : Ana.EvSt FinMap) (l : List Nat) (pin : Cape)', renc='(unitNoun Cape.toNoun {})', rtype='Option Cape',
+    trap=dict(of='s8/ev/firm/$', res='?', vars=[('st', 'ev-st'), ('l', 'ev-axes'), ('pin', 'cape')], subj='C {fol} (C {pin} (C {l} (C {row:s8/ev/firm/$} (C {st} {ctx}))))'),
+    hyps=['(hsuk : slot? 12 ctx = some D.suk.toNoun)', '(hreg : slot? 26 ctx = some reg.toNoun)', '(hlib : slot? 31 ctx = some Pill.lib)', '(hchain : D.chain = reg.chainCape)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)', '(hsrc : slot? 222 ctx = some D.src)', '(hmem : ∀ i ∈ l, i ≠ 0)'],
+    extra=['Sock.toNoun_void', 'Sock.toNoun_mk', 'Tag.void', 'id', 'capeNo_noun', 'unitNoun_link_none', 'unitNoun_link_some'], skip=['s8/ev/code/$', 's8/ev/last/$'],
+    alts=['(rename (∀ i ∈ (_ :: _), i ≠ 0) => hm_; have hi_ := hm_ _ List.mem_cons_self; have ht_ := fun i h => hm_ i (List.mem_cons_of_mem _ h); clear hm_)', '(rename ¬ _ = Cape.no => hc_; replace hc_ := capeNo_ne hc_; simp only [hc_])', '(link_rw («s8/ev/last».link lib) (first | assumption | prove_fits! | (simp [nock_exec, *]; done)))', '(rename evLast _ _ _ = _ => he_; simp only [he_])', '(rename Sock => s_; cases s_)', '(link_rw (caPat_yes_link lib) (assumption))',
+      '(link_rw («s8/ev/code».link lib (D := D) (reg := reg)) (first | assumption | (exact evLast_ne_zero _ _ _ _ (by assumption) (by assumption)) | prove_fits! | (simp [nock_exec, *]; done)))', 'ev_next', 'ev_test', 'ev_bool']),
+'s8/ev/firm/$': dict(model='Ana.EvDoor.firm', call='D.firm st', recursive=False, partial=True, imports=['proofs.Link.Analysis.EvRegs'],
+    binders='(D : Ana.EvDoor) (reg : Total.Regs) (st : Ana.EvSt FinMap)', sample='st.toNoun', renc='(unitNoun Cape.toNoun {})', rtype='Option Cape',
+    hyps=['(hsuk : slot? 12 ctx = some D.suk.toNoun)', '(hreg : slot? 26 ctx = some reg.toNoun)', '(hlib : slot? 31 ctx = some Pill.lib)', '(hchain : D.chain = reg.chainCape)', '(hl1 : slot? 65535 ctx = some Pill.layer1)', '(hl2 : slot? 32767 ctx = some Pill.layer2)', '(hsrc : slot? 222 ctx = some D.src)', '(hmem : ∀ i ∈ (Ana.Treap.tap st.shy).map Prod.fst, i ≠ 0)'],
+    open='intro r he gul tr; unfold Ana.EvDoor.firm at he', extra=['axes_list'], skip=['s8/ev/firm/$/^0/$'],
+    alts=['(link_rw («s8/ev/firm/$/^0».link lib (D := D) (reg := reg) (st := st)) (first | assumption | prove_fits | rfl | (simp [nock_exec, *]; done)))']),

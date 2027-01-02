@@ -94,7 +94,7 @@ theorem «row107/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (h
   «row107/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row107/».row_at row107_checked gul t hx
 
 /-- the formula of row 257: s15/in/apt -/
-noncomputable def formula257 : Noun := (C (A 7) (C (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) x1113)) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 7630945) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+noncomputable def formula257 : Noun := (C (A 7) (C (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (A 6) x1169)) (C (A 0) (A 1))))) (C (A 11) (C (C (A 1953718630) (C (A 1) (C (A 7630945) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 @[link_gen] theorem bell257_formula : (bellAt store table 257).fol = formula257 := by kernel_rfl
 

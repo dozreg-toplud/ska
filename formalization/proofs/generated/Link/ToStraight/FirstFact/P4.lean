@@ -34,7 +34,7 @@ theorem «s15/map/$/^0/$#4».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x :
   «s15/map/$/^0/$#4».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s15/map/$/^0/$#4».row_at row32_checked gul t hx
 
 /-- the formula of row 32: s15/map/$/^0/$#4 -/
-noncomputable def formula32 : Noun := (C (A 8) (C (C (A 8) x615) Pill.comp.hbc3df32630ef))
+noncomputable def formula32 : Noun := (C (A 8) (C (C (A 8) x655) Pill.comp.hbc3df32630ef))
 
 @[link_gen] theorem bell32_formula : (bellAt store table 32).fol = formula32 := by kernel_rfl
 
@@ -59,7 +59,7 @@ theorem «s6/comp/$/to-straight/$/^3/$».runs_nomm (lib : Lib) (gul : Noun) (t :
   «s6/comp/$/to-straight/$/^3/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/to-straight/$/^3/$».row_at row33_checked gul t hx
 
 /-- the formula of row 33: s6/comp/$/to-straight/$/^3/$ -/
-noncomputable def formula33 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 524264))) (C (A 0) (A 2)))))))))) (C (A 7) x617)))))
+noncomputable def formula33 : Noun := (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 524264))) (C (A 0) (A 2)))))))))) (C (A 7) x657)))))
 
 @[link_gen] theorem bell33_formula : (bellAt store table 33).fol = formula33 := by kernel_rfl
 
@@ -89,7 +89,7 @@ theorem «s6/comp/$/to-straight/$».runs_nomm (lib : Lib) (gul : Noun) (t : Trac
   «s6/comp/$/to-straight/$».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «s6/comp/$/to-straight/$».row_at row34_checked gul t hx
 
 /-- the formula of row 34: s6/comp/$/to-straight/$ -/
-noncomputable def formula34 : Noun := (C (A 8) (C (C (A 0) (A 990)) (C (A 8) x623)))
+noncomputable def formula34 : Noun := (C (A 8) (C (C (A 0) (A 990)) (C (A 8) x663)))
 
 @[link_gen] theorem bell34_formula : (bellAt store table 34).fol = formula34 := by kernel_rfl
 

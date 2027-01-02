@@ -51,9 +51,9 @@ statement in the same five forms about what the callee returns. `check.py` compu
 together as a least fixed point, because bells call each other in loops.
 
 On the committed dump `check.py pill/skadump.jam --mode none --lean --out FILE` finds a certificate for
-1,687 of the 1,838 bells (the line `ok 1687 failed 151` of its output). For the others it prints the
-reason, most often "subject does not fit the callee", for example for the bell `s15/roll/$/^0/$`, a
-trap of `+roll`. A table can still hold such a bell as a row without a
+1,785 of the 1,955 bells (the line `ok 1785 failed 170` of its output). For the others it prints the
+reason, most often "subject does not fit the callee", for example for the bell `s8/tarjan/$`, the
+gate of `+tarjan`. A table can still hold such a bell as a row without a
 certificate. Lean then proves nothing about that row, and a call into it is treated as a call with an
 unknown product.
 
@@ -61,9 +61,9 @@ A failed bell is one for which this search found no certificate, and the proof d
 first fact is asked only for the arms that `tables.txt` lists. `firstfact.py` runs the search again for the bells of
 one table, this time with the claims of their callees, and it stops with the message `fails the check` when a
 listed arm still has no certificate. So every table that is committed has a certificate for each of its listed
-arms. Many of the 151 pass there: an arm of the compiler that calls two arms in a row fails in the run above,
+arms. Some of the 170 pass there: an arm of the compiler that hands the product of one call to another fails in the run above,
 which knows nothing of the product of the first call, and passes in its table, where the claim of the first
-callee is known (`s6/comp/$/collapse-lazy-atom/$` is one). A bell that has no certificate in a table occurs
+callee is known (`s6/comp/$/need-ord-alloc-regs/$`, in the table `NeedOrdAllocRegs`, is one). A bell that has no certificate in a table occurs
 there only as a callee, and nothing is concluded from its row.
 
 ## 4. Why it does not have to be trusted

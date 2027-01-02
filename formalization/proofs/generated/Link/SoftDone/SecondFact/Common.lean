@@ -45,8 +45,8 @@ theorem row72_runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : fi
 theorem formula0_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 0) (A 30)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 8) (C (C (A 9) (C (A 1406) (C (A 0) (A 7)))) Pill.comp.h9ec1dc9ce37c))) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 1))))))))))) = formula0 := rfl
 theorem formula2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 114687)))) (C (C (A 0) (A 30)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 382844) (C (A 0) (A 7)))) Pill.comp.h739c3c2c8e79)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) Pill.comp.hb95ee7f67978)))))))) = formula2 := rfl
 theorem formula1_fold : (C (A 6) (C (C (A 9) (C (A 96234) (C (A 0) (A 1)))) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 1048575)))) (C (A 9) (C (A 174) (C (A 10) (C (C (A 6) (C (A 0) (A 7678))) (C (A 0) (A 2)))))))) (C (A 8) x71)))))) = formula1 := rfl
-theorem formula41_fold : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x736))))) = formula41 := rfl
-theorem formula72_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x736))) = formula72 := rfl
+theorem formula41_fold : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x731))))) = formula41 := rfl
+theorem formula72_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) x731))) = formula72 := rfl
 theorem formula41_fold_nested : (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) formula72)) = formula41 := rfl
 
 end Gen.SoftDone

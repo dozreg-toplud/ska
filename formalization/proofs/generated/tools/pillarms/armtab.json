@@ -18892,9 +18892,9 @@
 "kind": "value"
 },
 "s8/chain-cape": {
-"abs": 16771818,
-"bax": 6890,
-"cax": 10986,
+"abs": 33543638,
+"bax": 13782,
+"cax": 21974,
 "kind": "gate"
 },
 "s8/chain-cape/$": {
@@ -19035,6 +19035,12 @@
 "cax": 24575,
 "kind": "value"
 },
+"s8/ev-deep": {
+"abs": 2096479,
+"bax": 863,
+"cax": 1375,
+"kind": "value"
+},
 "s8/ev-door": {
 "abs": 8386044,
 "bax": 3580,
@@ -19048,9 +19054,9 @@
 "kind": "value"
 },
 "s8/ev-end": {
-"abs": 8385908,
-"bax": 3444,
-"cax": 5492,
+"abs": 16771818,
+"bax": 6890,
+"cax": 10986,
 "kind": "gate"
 },
 "s8/ev-end/$": {
@@ -19159,6 +19165,12 @@
 "abs": null,
 "bax": 1,
 "cax": 2,
+"kind": "value"
+},
+"s8/ev-tries": {
+"abs": 2096630,
+"bax": 1014,
+"cax": 1526,
 "kind": "value"
 },
 "s8/ev-wide": {
@@ -19588,9 +19600,9 @@
 "kind": "value"
 },
 "s8/fold-dark": {
-"abs": 1048239,
-"bax": 431,
-"cax": 687,
+"abs": 2096478,
+"bax": 862,
+"cax": 1374,
 "kind": "gate"
 },
 "s8/fold-dark/$": {
@@ -19645,6 +19657,12 @@
 "abs": null,
 "bax": 1,
 "cax": 2,
+"kind": "value"
+},
+"s8/he-stack": {
+"abs": 2096476,
+"bax": 860,
+"cax": 1372,
 "kind": "value"
 },
 "s8/heft": {
@@ -19762,9 +19780,9 @@
 "kind": "inner"
 },
 "s8/inlineable": {
-"abs": 2096631,
-"bax": 1015,
-"cax": 1527,
+"abs": 4193263,
+"bax": 2031,
+"cax": 3055,
 "kind": "gate"
 },
 "s8/inlineable/$": {
@@ -19942,9 +19960,9 @@
 "kind": "value"
 },
 "s8/msg-sock": {
-"abs": 2096476,
-"bax": 860,
-"cax": 1372,
+"abs": 8385908,
+"bax": 3444,
+"cax": 5492,
 "kind": "gate"
 },
 "s8/msg-sock/$": {
@@ -19954,9 +19972,9 @@
 "kind": "value"
 },
 "s8/norm-sock": {
-"abs": 2096630,
-"bax": 1014,
-"cax": 1526,
+"abs": 4193262,
+"bax": 2030,
+"cax": 3054,
 "kind": "gate"
 },
 "s8/norm-sock/$": {
@@ -20122,9 +20140,9 @@
 "kind": "inner"
 },
 "s8/register-template": {
-"abs": 16771819,
-"bax": 6891,
-"cax": 10987,
+"abs": 33543639,
+"bax": 13783,
+"cax": 21975,
 "kind": "gate"
 },
 "s8/register-template/$": {
@@ -20170,9 +20188,9 @@
 "kind": "gate"
 },
 "s8/safe-fol-fol": {
-"abs": 33546238,
-"bax": 16382,
-"cax": 24574,
+"abs": 67092476,
+"bax": 32764,
+"cax": 49148,
 "kind": "gate"
 },
 "s8/safe-fol-fol/$": {
@@ -20690,6 +20708,24 @@
 "bax": 1,
 "cax": 2,
 "kind": "value"
+},
+"s8/walk-kith": {
+"abs": 67092477,
+"bax": 32765,
+"cax": 49149,
+"kind": "gate"
+},
+"s8/walk-kith/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s8/walk-kith/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
 },
 "s9/bell": {
 "abs": 2096894,
@@ -29968,6 +30004,16 @@
 "abs": null,
 "hoon": false,
 "kind": "gate"
+},
+"s8/walk-kith": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s8/walk-kith/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brhp"
 },
 "s9": {
 "abs": 4095,

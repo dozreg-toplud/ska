@@ -129,7 +129,7 @@ theorem «row88/».runs_nomm (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx
   «row88/».nomm_eq ▸ link_run lib store_ok store_below table_socks_normal table_claims_checked «row88/».row_at row88_checked gul t hx
 
 /-- the formula of row 104: s6/comp/$/soft-look/$/^0/$ -/
-noncomputable def formula104 : Noun := (C (A 8) x73)
+noncomputable def formula104 : Noun := (C (A 8) x78)
 
 @[link_gen] theorem bell104_formula : (bellAt store table 104).fol = formula104 := by kernel_rfl
 

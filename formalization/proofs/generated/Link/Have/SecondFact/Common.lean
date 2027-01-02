@@ -43,12 +43,12 @@ open Nock SkaModel SkaModel.Comp Compiler
 /-- The set type of the look sets: the instance `LS`. -/
 abbrev S : Type := LS
 
-theorem formula0_fold : (C (A 6) x535) = formula0 := rfl
-theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x535)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
-theorem formula2_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x536) (C (A 6) (C Pill.nhefb8398fa752 x537))))))) = formula2 := rfl
-theorem formula11_fold : (C (A 6) x471) = formula11 := rfl
-theorem formula3_fold : (C (A 8) x539) = formula3 := rfl
-theorem formula4_fold : (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 89963) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 2036)))) (C (A 0) (A 2)))))))) x540)) = formula4 := rfl
+theorem formula0_fold : (C (A 6) x543) = formula0 := rfl
+theorem formula1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) x543)) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
+theorem formula2_fold : (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C Pill.nh973050ddd303 (C (C (A 8) x544) (C (A 6) (C Pill.nhefb8398fa752 x545))))))) = formula2 := rfl
+theorem formula11_fold : (C (A 6) x475) = formula11 := rfl
+theorem formula3_fold : (C (A 8) x547) = formula3 := rfl
+theorem formula4_fold : (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 89963) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 2036)))) (C (A 0) (A 2)))))))) x548)) = formula4 := rfl
 theorem formula1_fold_nested : (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) formula0) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) = formula1 := rfl
 
 end Gen.Have

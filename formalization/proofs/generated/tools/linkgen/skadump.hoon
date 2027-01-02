@@ -4,8 +4,9 @@
 ::
 ::  The root is `(poke ovo)` on [core ovo] with the core known except its
 ::  state (axis 62: four payloads down, the head of the =| state) and the
-::  ovum unknown, with the fuel the pill's own +poke gives a fold (+ev-fuel)
-::  and no hot jets, as in the first poke of a pill.  The product is the jam of
+::  ovum unknown, with no fuel for a fold, so no call is folded (the pill's own
+::  +poke gives +ev-fuel; skadump.md section 2 says why the dump does not), and
+::  no hot jets, as in the first poke of a pill.  The product is the jam of
 ::    [root=bell code=(map bell code-entry) calls=(map bell (set bell)) =memo vars=(jug bell bell)]
 ::  (code, calls, memo and vars of the long-ska the poke leaves; the check reads the first three)
 ::  printed as ~& chunks of 1024 bits, with its size and +shax.
@@ -15,7 +16,7 @@
 =/  bus=sock  [[[& & & & | &] |] [dat 0]]
 =/  fol=^  [9 2 10 [6 0 3] 9 23 0 2]
 ~&  'skadump-begin'
-=/  res  (ska-poke [bus fol] *long-ska ~ ev-fuel)
+=/  res  (ska-poke [bus fol] *long-ska ~ 0)
 ~&  'skadump-analysed'
 ~&  [%bells ~(wyt by code.+.res)]
 =/  j=@  (jam [-.-.res code.+.res calls.+.res memo.+.res vars.+.res])

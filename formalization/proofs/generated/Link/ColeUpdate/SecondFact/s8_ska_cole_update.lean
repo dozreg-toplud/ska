@@ -30,8 +30,8 @@ theorem «s8/ska-cole-update».link (lib : Lib) {ctx : Noun} (hctx : fits store 
     ∀ r, coleUpdR seek core arms hot bells c = some r →
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C formula6 (C (C (C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C pd (coleMN c)))))) (C me (C co (C cs (C va (C hd (Ana.Treap.toNoun Cape.toNoun seek))))))) (C (Ana.Treap.setNoun bells) (Ana.Treap.setNoun hot))) ctx)) formula6 = some (Tone.zero (C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C pd (coleMN r)))))) (C me (C co (C cs (C va (C hd (Ana.Treap.toNoun Cape.toNoun seek)))))))) := by
   link_no_info (
-  obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 11 sockArm (by rfl) (by rfl) (by kernel_rfl)
-  obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 10 capeArm (by rfl) (by rfl) (by kernel_rfl)
+  obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 23 sockArm (by rfl) (by rfl) (by kernel_rfl)
+  obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 22 capeArm (by rfl) (by rfl) (by kernel_rfl)
   obtain ⟨y, hy, h_bunt⟩ := bell_bunt lib hc h11 hc' h10
   intro r he gul tr; have hr := he; unfold coleUpdR at hr; intros
   all_goals (try rw [ska_cole_update_runs_nomm lib _ _ (by prove_fits)])

@@ -139,8 +139,8 @@ namespace Cue
 
 open Nock CueRel
 
-theorem last_bit : bits pill 6881428 1 = 1 := by
-  rw [win840 6881428 1 (by decide) (by decide)]; kernel_rfl
+theorem last_bit : bits pill 6889570 1 = 1 := by
+  rw [win841 6889570 1 (by decide) (by decide)]; kernel_rfl
 
 /-- The noun of the derivation is the noun of `proofs/generated/Pill`. -/
 theorem s0_eq : s0 = root := by kernel_rfl

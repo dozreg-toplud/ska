@@ -1,0 +1,7 @@
+# THE MOLDS OF THE DOOR `+ev`.
+'ev-val': dict(type='EvVal', enc='{}.toNoun', simp=['EvVal.toNoun'], imports=['proofs.Link.Analysis.EvState']),
+'ev-st': dict(type='(Ana.EvSt FinMap)', enc='{}.toNoun', simp=[], imports=['proofs.Link.Analysis.EvState']),
+'ev-paths': dict(type='List Total.Pax', enc='(listNoun Total.Pax.toNoun {})', fn='(listNoun Total.Pax.toNoun)', simp=['listNoun'], imports=['proofs.Link.Analysis.EvState']),
+'ev-tems': dict(type='List Sock', enc='(listNoun Sock.toNoun {})', fn='(listNoun Sock.toNoun)', simp=['listNoun', 'Sock.toNoun_void', 'Sock.toNoun_mk', 'Cape.toNoun', 'Tag.void'], imports=['proofs.Link.Analysis.EvState']),
+'ev-cape': dict(type='Option Cape', enc='(unitNoun Cape.toNoun {})', fn='(unitNoun Cape.toNoun)', simp=['unitNoun_link_none', 'unitNoun_link_some'], imports=['proofs.Link.Analysis.EvState']),
+'ev-axes': dict(type='List Nat', enc='(listNoun A {})', fn='(listNoun A)', simp=['listNoun'], imports=['proofs.Link.Analysis.EvState']),

@@ -4,7 +4,7 @@
 # molds); here only the arms it calls are read off the bell's knowledge of the context (`OvumCtx`)
 's4/validate-ovum/$': dict(model='validOvum?', partial=True, recursive=False, imports=['proofs.Link.Molds.Ovum'],
     pre=['have hf : {row:s4/validate-ovum/$} = vovumBat := (by kernel_rfl)', 'rw [hf]'],
-    open='intro r he gul tr; exact minkR_of_nock lib gul tr (validOvum_nock ⟨slot_of_fits (mkStore_ok _) hctx 84 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hctx 343 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hctx 685 _ (by rfl) (by kernel_rfl), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_fits (mkStore_ok _) (ax := 524287) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_fits (mkStore_ok _) hyd 1407 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hyd 1406 _ (by rfl) (by kernel_rfl)⟩), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_fits (mkStore_ok _) (ax := 262143) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_fits (mkStore_ok _) hyd 48893 _ (by rfl) (by kernel_rfl)⟩), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_fits (mkStore_ok _) (ax := 511) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_fits (mkStore_ok _) hyd 11 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hyd 10 _ (by rfl) (by kernel_rfl)⟩)⟩ he) -- '),
+    open='intro r he gul tr; exact minkR_of_nock lib gul tr (validOvum_nock ⟨slot_of_fits (mkStore_ok _) hctx 84 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hctx 343 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hctx 685 _ (by rfl) (by kernel_rfl), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_fits (mkStore_ok _) (ax := 524287) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_fits (mkStore_ok _) hyd 1407 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hyd 1406 _ (by rfl) (by kernel_rfl)⟩), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_fits (mkStore_ok _) (ax := 262143) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_fits (mkStore_ok _) hyd 48893 _ (by rfl) (by kernel_rfl)⟩), (by obtain ⟨y, hy, hyd⟩ := slot_some_of_fits (mkStore_ok _) (ax := 511) (by rfl) (by rfl) hctx; exact ⟨y, hy, slot_of_fits (mkStore_ok _) hyd 23 _ (by rfl) (by kernel_rfl), slot_of_fits (mkStore_ok _) hyd 22 _ (by rfl) (by kernel_rfl)⟩)⟩ he) -- '),
 # `+ska-cole-update`: `+rep:in` over the new bells; its gate calls `+got:by` on `seek.lon`, `+cole-match`, `+cole-put`.
 # Stated on the parts of `lon` that it reads as typed maps (`seek`, `core`, `arms`, `cole`), the other parts any
 # nouns; the model is `coleUpdR` (proofs/Link/Analysis/ColeUpd.lean), whose `call` is `Total.coleUpdate` (`coleFold_call`)
@@ -22,8 +22,8 @@
     renc='(C (C rt (C (Ana.Treap.toNoun Ana.Treap.setNoun core) (C bt (C (Ana.Treap.toNoun Ana.Treap.setNoun arms) (C pd (coleMN {0})))))) (C me (C co (C cs (C va (C hd (Ana.Treap.toNoun Cape.toNoun seek)))))))',
     rtype='ColeM Bell Noun', extra=['{row:s9/bell/$}', 'coleMN'],
     open='intro r he gul tr; have hr := he; unfold coleUpdR at hr',
-    pre=['obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 11 sockArm (by rfl) (by rfl) (by kernel_rfl)',
-         "obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 10 capeArm (by rfl) (by rfl) (by kernel_rfl)",
+    pre=['obtain ⟨z, hc, h11⟩ := arm_of_fits (mkStore_ok _) hctx 15 23 sockArm (by rfl) (by rfl) (by kernel_rfl)',
+         "obtain ⟨z', hc', h10⟩ := arm_of_fits (mkStore_ok _) hctx 15 22 capeArm (by rfl) (by rfl) (by kernel_rfl)",
          "obtain ⟨y, hy, h_bunt⟩ := bell_bunt lib hc h11 hc' h10"],
     fold=dict(thm='repIn_link', gate='s8/ska-cole-update/$/^0/$', item='b', acc=['c']),
     hyps=['(hl1 : slot? 16383 ctx = some Pill.layer1)', '(hl2 : slot? 8191 ctx = some Pill.layer2)', '(hlib : slot? 7 ctx = some Pill.lib)']),
