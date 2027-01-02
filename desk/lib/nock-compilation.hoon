@@ -1018,6 +1018,10 @@
   ~+
   %+  knit-fold:so  (msg [-.cape -.data]:a [-.cape -.data]:b)
   (msg [+.cape +.data]:a [+.cape +.data]:b)
+::  how many functions in progress with one formula before the embedding is
+::  checked against all of them, not against the finders alone
+::
+++  he-stack  1.024
 ::  Check if a call to "id-kid" is a recursive call to one of the functions
 ::  in progress, i.e. its transitive callers (the analysis stack, latest
 ::  caller first): a function with the same formula whose code requirement is
@@ -1037,15 +1041,19 @@
 ::  of functions with one formula is analyzed in full. The other functions
 ::  in progress are not checked: a grammar has thousands, every rule a
 ::  closure over smaller rules, and a rule embeds another that no chain of
-::  calls made it of. This keeps termination. A run finds finitely many
-::  functions, and the entry of a function changes finitely many times,
-::  so a function is run finitely many times and finds finitely many
-::  functions in all: an analysis without end has an endless chain of
-::  finders (Koenig), with infinitely many functions of one formula in it
-::  (the callable formulas are finitely many), and past the threshold HE
-::  applies to that chain as it did to the stack: every function of the
-::  chain is in progress when the next is found, since a function is
-::  finished only after what its runs found.
+::  calls made it of.
+::
+::  The finders alone do not end every analysis. A function is run again
+::  when the entry of a callee changes, and its callees can be new each
+::  time, so one function can find others without end, each with a short
+::  chain of finders. And +cull keeps the .kith entry of a function it
+::  drops: when that function is made again its finder can be a function
+::  it found, and the chain above the two is never walked. So once
+::  .he-stack functions of the formula are in progress the embedding is
+::  checked against all of them (.kin), as it was against the stack. That
+::  is what ends the analysis: while no fold adds a noun the callable
+::  formulas and the atoms of subjects are finitely many, so among enough
+::  functions of one formula in progress one embeds another (Kruskal)
 ::
 ::  A recursive call is looked for first, among all the functions in
 ::  progress with the formula (.kin, kept by formula in the state: a
@@ -1092,6 +1100,26 @@
       `i.kin
     $(kin t.kin)
   ?^  rec  `[%rec u.rec]
+  =/  fid=(unit identity)  (walk-kith id-kid top kith)
+  ?^  fid  `[%he [(msg-sock more.id-kid more.u.fid) fol.id-kid]]
+  ::  with .he-stack functions of the formula in progress the embedding is
+  ::  checked against all of them
+  ::
+  ?.  (gte (lent kin) he-stack)  ~
+  =/  sig=@  (he-sig more.id-kid)
+  |-  ^-  (unit [?(%rec %he) identity])
+  ?~  kin  ~
+  ?:  ?&  =/  s=@  (he-sig more.i.kin)
+          =(s (dis s sig))
+          (he-sock more.id-kid more.i.kin)
+      ==
+    `[%he [(msg-sock more.id-kid more.i.kin) fol.id-kid]]
+  $(kin t.kin)
+::  the nearest finder of the call that .id-kid embeds
+::
+++  walk-kith
+  |=  [id-kid=identity top=(unit identity) kith=(map identity kith)]
+  ^-  (unit identity)
   ?~  top  ~
   ?~  k=(~(get by kith) u.top)  ~
   ?.  (gte +(n.u.k) he-threshold)  ~
@@ -1103,7 +1131,7 @@
   ::  found, so it can be its own finder
   ::
   =/  left=@ud  +(n.u.k)
-  |-  ^-  (unit [?(%rec %he) identity])
+  |-  ^-  (unit identity)
   ?~  up  ~
   ?:  =(0 left)  ~
   ?:  ?&  !=(u.up id-kid)
@@ -1111,7 +1139,7 @@
           =(s (dis s sig))
           (he-sock more.id-kid more.u.up)
       ==
-    `[%he [(msg-sock more.id-kid more.u.up) fol.id-kid]]
+    up
   ?~  k=(~(get by kith) u.up)  ~
   $(up up.u.k, left (dec left))
 ::  Patch the product of the memoized computation with the new subject
