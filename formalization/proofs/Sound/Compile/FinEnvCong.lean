@@ -213,7 +213,7 @@ omit [HoonMapKeys Map] in
 /-- **The case `%2` at mono `|`** reads the environment at the callee, `sof` on the sock of the info, `p`, `q`, and
 the table of `+hinted` at `p`. -/
 theorem callLS_agree {env env' : CallEnv} (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock))
+    (info : Option (Bell × Option Noun × SiteK))
     (hcod : hinted env'.cod p = hinted env.cod p) (hm : env'.mine = env.mine)
     (h : ∀ b k a, info = some (b, k, a) → env'.need b = env.need b ∧ env'.sure b = env.sure b ∧
       env'.pure b = env.pure b ∧ env'.ring b = env.ring b ∧ env'.rets b = env.rets b ∧

@@ -80,7 +80,7 @@ theorem nommCallees_sub_infoB : ∀ (nm : Nomm) (b : Bell), b ∈ nommCallees nm
     exact h.imp (nommCallees_sub_infoB p b) (nommCallees_sub_infoB q b)
 
 /-- (N10-AXIS) in the wording of the analysis. -/
-theorem axis10_noAx0 : ∀ nm : Nomm, Axis10 nm → Bake.NoAx0 nm
+theorem axis10_noAx0 : ∀ nm : Nomm, Axis10 nm → Bake.NoEdit0 nm
   | Nomm.cons p q, h => ⟨axis10_noAx0 p h.1, axis10_noAx0 q h.2⟩
   | Nomm.n0 _, _ => trivial
   | Nomm.n1 _, _ => trivial
@@ -162,7 +162,7 @@ theorem inl_noAx0_scan (hI : InvB lib L) (hcov : CallsCover L.code) (hs : SccIs 
     (fl : Bell → Option Bool) (cole : Bell → Option Ring) :
     ∀ m, (∃ mm, realOf L.code m = some mm) →
       ∃ nm, (withInl (scanTab L fl cole held) (sccOrd (scanTab L fl cole held) scc) (rkOf L.code)).inl m = some nm ∧
-        Bake.NoAx0 nm := fun m ⟨_, hmm⟩ =>
+        Bake.NoEdit0 nm := fun m ⟨_, hmm⟩ =>
   let ⟨r, hr, h10, _⟩ := inlined_reach_scan (held := held) hI hcov hs fl cole hmm
   ⟨r, hr, axis10_noAx0 r h10⟩
 

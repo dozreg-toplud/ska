@@ -82,7 +82,7 @@ theorem formGo_n1 (p : Noun) (sub : ProdForm) :
     formGo scc loc ext (Nomm.n1 p) sub = some (ProdForm.k p, sub) := by
   simp only [formGo]
 
-theorem formGo_n2 (p q : Nomm) (info : Option (Bell × Option Noun × Sock)) (sub : ProdForm) :
+theorem formGo_n2 (p q : Nomm) (info : Option (Bell × Option Noun × SiteK)) (sub : ProdForm) :
     formGo scc loc ext (Nomm.n2 p q info) sub =
       (formGo scc loc ext p sub).bind fun a =>
       (formGo scc loc ext q a.2).map fun b => (formCall scc loc ext info, b.2) := by
@@ -208,6 +208,21 @@ theorem two_sound (n : Nat) (IH : GoFit lib gul code scc loc ext n)
     have e1 := IH hp hP h1 hsub ha
     have e2 := IH hq (img_of hP h1) h3 e1.1 hb
     exact ⟨e2.1, e1.2⟩
+  | foldKeep hp hq hgf hv _hfs =>
+    obtain ⟨s', h1, h⟩ := tbz h
+    obtain ⟨g', h2, h3⟩ := tbz h
+    cases hgf x gul g' hP ⟨n, mink_nil_of_zero h2⟩
+    cases mink_det_zero (hv s' gul (img_of hP h1)) h3
+    rw [formGo_n7] at hg
+    obtain ⟨o, ho, hg⟩ := obind hg
+    rw [formGo_cons] at ho
+    obtain ⟨a, ha, ho⟩ := obind ho
+    obtain ⟨b', hb, rfl⟩ := omap ho
+    have e1 := IH hp hP h1 hsub ha
+    have e2 := IH hq hP h2 e1.2 hb
+    rw [formGo_n1] at hg
+    cases hg
+    exact ⟨ffits_k _, e2.2⟩
   | bare hb => simp [isBare] at hb
   | crash hcr =>
     obtain ⟨k, hk⟩ := hcr gul t x
@@ -272,6 +287,8 @@ theorem formGo_sound (hc : CodeOK lib code) (N : Nat)
   | direct hA1 hA2 hcode hy hgf hka =>
     exact two_sound n IH hcn (Annot.direct hA1 hA2 hcode hy hgf hka) hP h0 hsub hg
   | inline hA1 htot hA2 hfs => exact two_sound n IH hcn (Annot.inline hA1 htot hA2 hfs) hP h0 hsub hg
+  | foldKeep hA1 hA2 hgf hv hfs =>
+    exact two_sound n IH hcn (Annot.foldKeep hA1 hA2 hgf hv hfs) hP h0 hsub hg
   | n3 hA1 =>
     simp only [minkStep] at h
     obtain ⟨p, h1, h⟩ := tbz h

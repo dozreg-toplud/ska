@@ -33,7 +33,7 @@ is at `libT`, the library of the file (the library is read by the laws only thro
 * `pokeKeepsM`: `%dire` and `%full` keep `InvM`; `fastKeepsM`: `%fast` keeps it;
 * `fullAnswersM`: every `%full` poke returns from a state with `InvM`.
 
-The hypotheses are `hhe`, `hrf` (facts of the model's `env`, read by `fullAnswersM` only), `SoftRetX`, `WalkPre`,
+The hypotheses are `hcg` (`+ska-callgraph` returns, read by `fullAnswersM` only), `SoftRetX`, `WalkPre`,
 `WalkPreN` and `FinishOpt`.
 All of them are theorems that later files supply.  The part `InvPS` takes none.
 
@@ -126,10 +126,10 @@ theorem InvM.direK (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env
 
 /-- **Every `%full` poke of the instance returns** from every state with `InvM`. -/
 theorem fullAnswersM (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env : Env Total.Regs} {fold frozen : Bool}
-    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = Regs.registerFast)
+    (hcg : CgHalts (M := M) lib env (regX (M := M) XN))
     (hsoft : SoftRetX M Total.Regs lib sccFuelX) (hW : WalkPre) :
     FullAnswers (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (InvM (gul := gul) (M := M) (H := H) lib) :=
-  fun st s f₁ f₂ hI => fullAnswersI A0 hhe hrf hsoft hW st s f₁ f₂ hI.invD
+  fun st s f₁ f₂ hI => fullAnswersI A0 hcg hsoft hW st s f₁ f₂ hI.invD
 
 end QRet
 end SkaModel

@@ -23,7 +23,7 @@ with code) | NOT ASKED: the link is one-way at a `%dire` |
 **`PokeCrashes`** is a statement here and the theorem `Top.pokeCrashes` (`proofs/Link/State/FastCrash.lean`):
 
 * `fastCrash`: where the model's `%fast` poke is `none`, the Nock of `+poke` does not return (the mold of the ovum,
-  or a `?>` of `+register-template` under the roll).
+  or the normalizing trap of `+register-template` under the roll, on a template with a cell cape over an atom).
 
 The domain record is `domP`.
 -/
@@ -48,6 +48,7 @@ open Formalization.SkaModel.Frame Formalization.SkaModel.Jug Formalization.Link
 /-- The library of the section is the pill's, in this file only (as in `FromPokeModel.lean`). -/
 local instance libAtP'' : LibAt libP := ⟨⟩
 
+section
 /-! ## `%full` at an atom formula: the Nock -/
 
 /-- The mold `ovum` of the pill on a `%full` whose formula is an atom crashes (`fol=^`). -/
@@ -112,6 +113,8 @@ def DomP (st : SX) : Ovum → Prop
 theorem not_issued_jets (p : Noun) : ¬ Ska.Issued (Ovum.jets p).toNoun := by
   rintro ((⟨s, f, e⟩ | ⟨r, q, e⟩) | ⟨b, m, e⟩) <;>
     simp [Ovum.toNoun, T3, Tag.jets, Ska.full, Ska.fast, Ska.dire] at e
+
+end
 
 /-- **The domain record of the pill**, from `PokeCrashes` (a theorem: `Top.pokeCrashes`) and the top's `hW`, `hWN`. -/
 def domP (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGivesOptimizerInput) (O : PokeCrashes) : PokeDom where

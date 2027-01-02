@@ -32,7 +32,7 @@ context `K` with `ana` at axis `31`.
 The generated files name no noun of `+silt` (arm `767` of layer 2), so it is
 defined here (`siltArm`, `silt_arm_at`, checked by the kernel).  `+silt` is `+gas:in` from `~`.
 The sample of the gate of `+rep` is `[*identity st]`; the bunt of
-`identity` is computed by the mold at arm `186` of the tail of `ana`
+`identity` is computed by the mold at arm `378` of the tail of `ana`
 (`identBunt`; that the mold computes it is a hypothesis of `cull_runW`, `SkaAnalyze.lean`).
 -/
 
@@ -217,19 +217,19 @@ theorem wyt_setNoun (m : FinMap Ident Unit) : (preorder (Treap.setNoun m)).lengt
 
 /-! ## The bunt of `identity` -/
 
-/-- The bunt of `identity`, as the mold at arm `186` of the tail of `ana`
+/-- The bunt of `identity`, as the mold at arm `378` of the tail of `ana`
 computes it. -/
 def identBunt : Noun := C (C (A 1) (A 0)) (C (A 0) (A 0))
 
 /-- The formula of `+cull` that computes the bunt, kept whole so that `simp`
 does not take it apart. -/
-def buntF : Noun := C (A 7) (C (C (A 9) (C (A 186) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def buntF : Noun := C (A 7) (C (C (A 9) (C (A 378) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 /-! ## The gate of `+rep` -/
 
 /-- What the gate of `+rep` in `+cull` does to the state for one member. -/
 noncomputable def cullDel (st : SkaState FinMap R) (i : Ident) : SkaState FinMap R :=
-  { st with order := Treap.del st.order i, ticks := Treap.del st.ticks i, g := Treap.del st.g i }
+  { st with order := Treap.del st.order i, ticks := Treap.del st.ticks i, kons := Treap.del st.kons i, g := Treap.del st.g i }
 
 /-- The gate of `+rep` in `+cull`: three `+del:by`, on every state, in a
 context `ctx` that holds layer 2 at its axis `0x3fffff`. -/
@@ -237,7 +237,7 @@ theorem cull_rep_gate (regsNoun : R → Noun) (ctx : Noun) (hl2 : slot? 0x3fffff
     (i : Ident) (st : SkaState FinMap R) :
     nock (C ska_cg.cull.gate (C (C (identNoun i) (st.toNoun regsNoun)) ctx)) ska_cg.cull.gate
       = some ((cullDel st i).toNoun regsNoun) := by
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hdo : nock (C by.del.battery (C (identNoun i) (C by.battery (C (Treap.toNoun A order) layer2))))
       by.del.battery = some (Treap.toNoun A (Treap.del order i)) :=
     del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun A order i)
@@ -248,8 +248,11 @@ theorem cull_rep_gate (regsNoun : R → Noun) (ctx : Noun) (hl2 : slot? 0x3fffff
   have hdg : nock (C by.del.battery (C (identNoun i) (C by.battery (C (Treap.toNoun FDatum.toNoun g) layer2))))
       by.del.battery = some (Treap.toNoun FDatum.toNoun (Treap.del g i)) :=
     del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun FDatum.toNoun g i)
+  have hdk : nock (C by.del.battery (C (identNoun i) (C by.battery (C (Treap.toNoun Cape.toNoun kons) layer2))))
+      by.del.battery = some (Treap.toNoun Cape.toNoun (Treap.del kons i)) :=
+    del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun Cape.toNoun kons i)
   nock_open ska_cg.cull.gate
-  simp [nock_exec, SkaState.toNoun, hl2, by_arm, by.arm_at, by.del.arm_at, hdo, hdt, hdg, cullDel]
+  simp [nock_exec, SkaState.toNoun, hl2, by_arm, by.arm_at, by.del.arm_at, hdo, hdt, hdg, hdk, cullDel]
 
 /-- The loop of `+rep` with a gate known on the nodes of the tree and on the
 accumulators `toN s`. -/
@@ -293,10 +296,6 @@ theorem slot_K22 {K : Noun} (h : slot? 2 K = some ska_cg.k_bat) : slot? 22 K = s
 @[nock_exec] theorem above_arm (d : Noun) :
     nock d ska_cg.above.arm = some (C ska_cg.above.battery (C (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0)) d)) := by
   nock_open ska_cg.above.arm; simp only [nock_exec]
-
-@[nock_exec] theorem skip_arm (d : Noun) :
-    nock d skip.arm = some (C skip.battery (C (C (A 0) (C (C (A 0) (A 15)) (C (A 0) (C (A 0) (A 0))))) d)) := by
-  nock_open skip.arm; simp only [nock_exec]
 
 theorem K_tail63 {K : Noun} (h : slot? 31 K = some ana) : slot? 63 K = slot? 3 ana := by
   have h' : slot? 31 K = slot? 1 ana := by rw [h]; rfl
@@ -366,7 +365,7 @@ noncomputable def cullEnd (st : SkaState FinMap R) (members live : FinMap Ident 
   if Treap.tap dead = [] then st else
   (Treap.rap dead).foldl (fun st i => cullDel st i.1)
     { st with stats := { st.stats with culled := st.stats.culled + Treap.wyt dead },
-              stk := st.stk.filter (fun i => !Treap.has dead i),
+              stk := st.stk.filter (fun i => !Treap.has dead i), fam := famDrop st.fam ((Treap.tap dead).map (·.1)),
               moved := Treap.dif st.moved dead }
 
 theorem cull_eq (n : Nat) (id : Ident) (st : SkaState FinMap R) :

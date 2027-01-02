@@ -39,7 +39,7 @@ theorem pull_ret (s : Sock) {a : Nat} (h : a ≠ 0) : ∃ t, So.pull s a = some 
 /-- **`+eval-finalized`'s trap returns** on a well-formed subject sock and a nomm with no `%10` at axis `0` whose
 callees all have flags. -/
 theorem efGo_ret (ft : FlagTab) :
-    ∀ (n : Nomm) (s : Sock), WellFormed s → NoAx0 n → (∀ c ∈ callB n, ∃ p, ft c = some p) →
+    ∀ (n : Nomm) (s : Sock), WellFormed s → NoEdit0 n → (∀ c ∈ callB n, ∃ p, ft c = some p) →
       ∃ r, efGo ft s n = some r := by
   intro n
   induction n with
@@ -120,7 +120,7 @@ def efStep (nm : Bell → Option Nomm) (acc : Option FlagTab) (b : Bell) : Optio
 sock, a nomm with no `%10` at axis `0`, and callees with flags. -/
 theorem efFold_ret (nm : Bell → Option Nomm) (D : Bell → Prop) :
     ∀ (l : List Bell) (f : FlagTab), (∀ c, (∃ p, f c = some p) ↔ D c) →
-      (∀ b ∈ l, D b ∧ WellFormed b.less ∧ ∃ n, nm b = some n ∧ NoAx0 n ∧ ∀ c ∈ callB n, D c) →
+      (∀ b ∈ l, D b ∧ WellFormed b.less ∧ ∃ n, nm b = some n ∧ NoEdit0 n ∧ ∀ c ∈ callB n, D c) →
       ∃ G, l.foldl (efStep nm) (some f) = some G ∧ ∀ c, (∃ p, G c = some p) ↔ D c
   | [], f, hf, _ => ⟨f, rfl, hf⟩
   | b :: l, f, hf, hl => by
@@ -138,7 +138,7 @@ theorem efFold_ret (nm : Bell → Option Nomm) (D : Bell → Prop) :
 /-- **One SCC of the loop returns**: its members get flags, the others keep theirs. -/
 theorem sccStep_ret (nm : Bell → Option Nomm) (ft : FlagTab) (S : List Bell)
     (h : ∀ b ∈ S, WellFormed b.less ∧
-      ∃ n, nm b = some n ∧ NoAx0 n ∧ ∀ c ∈ callB n, (∃ p, ft c = some p) ∨ c ∈ S) :
+      ∃ n, nm b = some n ∧ NoEdit0 n ∧ ∀ c ∈ callB n, (∃ p, ft c = some p) ∨ c ∈ S) :
     ∃ G, sccStep nm ft S = some G ∧ ∀ c, (∃ p, G c = some p) ↔ ((∃ p, ft c = some p) ∨ c ∈ S) := by
   have hf : ∀ c, (∃ p, (fun c => if c ∈ S then some (false, false) else ft c : FlagTab) c = some p) ↔
       ((∃ p, ft c = some p) ∨ c ∈ S) := by
@@ -153,7 +153,7 @@ loop, or is a member of the same list or of an earlier one.  The loop gives flag
 them and the bells of the list. -/
 theorem sccLoop_ret (nm : Bell → Option Nomm) :
     ∀ (L : List (List Bell)) (ft : FlagTab),
-      (∀ D S rest, L = D ++ S :: rest → ∀ b ∈ S, WellFormed b.less ∧ ∃ n, nm b = some n ∧ NoAx0 n ∧
+      (∀ D S rest, L = D ++ S :: rest → ∀ b ∈ S, WellFormed b.less ∧ ∃ n, nm b = some n ∧ NoEdit0 n ∧
         ∀ c ∈ callB n, (∃ p, ft c = some p) ∨ c ∈ S ∨ c ∈ D.flatten) →
       ∃ G, sccLoop nm ft L = some G ∧ ∀ c, (∃ p, G c = some p) ↔ ((∃ p, ft c = some p) ∨ c ∈ L.flatten)
   | [], ft, _ => ⟨ft, rfl, fun c => by simp⟩
@@ -175,7 +175,7 @@ theorem sccLoop_ret (nm : Bell → Option Nomm) :
 
 /-- A nomm that satisfies `Annot` has no `%10` at axis `0`. -/
 theorem annot_noAx0' {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {n : Nomm}
-    (h : Annot lib code P f n) : NoAx0 n := by
-  induction h <;> simp_all [NoAx0]
+    (h : Annot lib code P f n) : NoEdit0 n := by
+  induction h <;> simp_all [NoEdit0]
 
 end Formalization.SkaModel.Total

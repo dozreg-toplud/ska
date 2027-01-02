@@ -1,6 +1,7 @@
 import proofs.Link.Analysis.FolLoopConv
 import proofs.Link.Analysis.Mi
 import proofs.Link.Hoon.DelBy
+import proofs.Link.Analysis.FamArms
 import proofs.generated.Pill.Arm.Ska_cg
 
 /-!
@@ -79,12 +80,12 @@ theorem pop_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana)
     nock (C ska_cg.pop.battery (C (C (identNoun id) (st.toNoun regsNoun)) K)) ska_cg.pop.battery
       = (Ana.popGo id l st).map (SkaState.toNoun regsNoun)
   | [], st, hs => by
-    obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+    obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
     simp only at hs; subst hs
     nock_open ska_cg.pop.battery
     simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo]
   | top :: rest, st, hs => by
-    obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+    obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
     simp only at hs; subst hs
     have hl2 := K_layer2 hK
     have hdo : nock (C by.del.battery (C (identNoun top) (C by.battery (C (Treap.toNoun A order) layer2))))
@@ -94,6 +95,15 @@ theorem pop_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana)
         (C (Treap.toNoun (fun p : Nat × Nat => C (A p.1) (A p.2)) ticks) layer2))))
         by.del.battery = some (Treap.toNoun (fun p : Nat × Nat => C (A p.1) (A p.2)) (Treap.del ticks top)) :=
       del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun _ ticks top)
+    have hdk : nock (C by.del.battery (C (identNoun top) (C by.battery (C (Treap.toNoun Cape.toNoun kons) layer2))))
+        by.del.battery = some (Treap.toNoun Cape.toNoun (Treap.del kons top)) :=
+      del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun Cape.toNoun kons top)
+    have hdh : nock (C by.del.battery (C (identNoun top) (C by.battery (C (Treap.toNoun Kith.toNoun kith) layer2))))
+        by.del.battery = some (Treap.toNoun Kith.toNoun (Treap.del kith top)) :=
+      del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun Kith.toNoun kith top)
+    have hdf := fam_drop_gate [top] fam
+    have hl1 : listNoun identNoun [top] = C (identNoun top) (A 0) := rfl
+    rw [hl1] at hdf
     have hgg := git_g_pill g top
     have hpg : ∀ d' : FDatum FinMap, nock (C by.put.battery (C (C (identNoun top) d'.toNoun)
         (C by.battery (C (Treap.toNoun FDatum.toNoun g) layer2)))) by.put.battery
@@ -111,32 +121,34 @@ theorem pop_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana)
       have h1 := hpg ⟨dc, dn, dl, di, ds, Sock.dunno, dm, da⟩
       have h2 := hpm ⟨dc, dn, dl, di, ds, Sock.dunno, dm, da⟩
       have ih := pop_gate regsNoun K hK id rest ⟨Treap.put g top ⟨dc, dn, dl, di, ds, Sock.dunno, dm, da⟩, putMi done top ⟨dc, dn, dl, di, ds, Sock.dunno, dm, da⟩,
-        Treap.del order top, rest, next, moved, tick, Treap.del ticks top, regs, stats⟩ rfl
+        Treap.del order top, rest, Ana.famDrop fam [top], Treap.del kith top, next, moved, tick,
+        Treap.del ticks top, regs, sta, eva, bud, faz, caps, Treap.del kons top, stats⟩ rfl
       simp only [SkaState.toNoun] at ih
       simp only [FDatum.toNoun, hdun, hsv] at h1 h2 hgg ih
       by_cases ht : top = id
       · subst ht
-        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt,
+        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt, hdk, hdh, fam_drop_at, hdf,
           git_g.arm_at, git_g_arm, hgg, hd, by.put.arm_at, h1, mi.arm_at,
           mi_arm, mi.put.arm_at, mi_put_arm, h2, eqCode]
       · have h' : identNoun top ≠ identNoun id := fun e => ht ((identNoun_eq_iff _ _).1 e)
-        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt,
+        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt, hdk, hdh, fam_drop_at, hdf,
           git_g.arm_at, git_g_arm, hgg, hd, by.put.arm_at, h1, mi.arm_at,
           mi_arm, mi.put.arm_at, mi_put_arm, h2, eqCode, ht, h', ih]
     | mk c n =>
       have h1 := hpg ⟨dc, dn, dl, di, ds, Sock.mk c n, dm, da⟩
       have h2 := hpm ⟨dc, dn, dl, di, ds, Sock.mk c n, dm, da⟩
       have ih := pop_gate regsNoun K hK id rest ⟨Treap.put g top ⟨dc, dn, dl, di, ds, Sock.mk c n, dm, da⟩, putMi done top ⟨dc, dn, dl, di, ds, Sock.mk c n, dm, da⟩,
-        Treap.del order top, rest, next, moved, tick, Treap.del ticks top, regs, stats⟩ rfl
+        Treap.del order top, rest, Ana.famDrop fam [top], Treap.del kith top, next, moved, tick,
+        Treap.del ticks top, regs, sta, eva, bud, faz, caps, Treap.del kons top, stats⟩ rfl
       simp only [SkaState.toNoun] at ih
       simp only [FDatum.toNoun, hsm] at h1 h2 hgg ih
       by_cases ht : top = id
       · subst ht
-        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt,
+        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt, hdk, hdh, fam_drop_at, hdf,
           git_g.arm_at, git_g_arm, hgg, hd, by.put.arm_at, h1, mi.arm_at,
           mi_arm, mi.put.arm_at, mi_put_arm, h2, eqCode]
       · have h' : identNoun top ≠ identNoun id := fun e => ht ((identNoun_eq_iff _ _).1 e)
-        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt,
+        simp [nock_exec, SkaState.toNoun, listNoun, Ana.popGo, hK, hl2, by_arm, by.del.arm_at, hdo, hdt, hdk, hdh, fam_drop_at, hdf,
           git_g.arm_at, git_g_arm, hgg, hd, by.put.arm_at, h1, mi.arm_at,
           mi_arm, mi.put.arm_at, mi_put_arm, h2, eqCode, ht, h', ih]
 

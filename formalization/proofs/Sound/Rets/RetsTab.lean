@@ -152,7 +152,7 @@ theorem shapeAt_step (hK : KidRank D kids S rk) (hT : RetsTabs D inl inl' hot ho
     {D' : Bell → Prop} {rk' : Bell → Nat} (hDD : ∀ b, D b → D' b)
     (hK' : KidRank D' kids' S' rk')
     (hsub' : ∀ m nm, inl' m = some nm → ∀ c, c ∈ nommCallees nm → c ∈ kids' m)
-    (hinl' : ∀ m, D' m → ∃ nm, inl' m = some nm ∧ NoAx0 nm)
+    (hinl' : ∀ m, D' m → ∃ nm, inl' m = some nm ∧ NoEdit0 nm)
     {f1 f2 : Nat} {r r2 : RTbl} (hg : RetsGood inl hot D kids S r) (hg2 : RetsGood inl' hot' D' kids' S' r2)
     {b : Bell} {v : Rets} (hb : D b) (hv : shapeAt inl hot kids S f1 r b = some v) (hf : rk' b < f2) :
     shapeAt inl' hot' kids' S' f2 r2 b = some v := by

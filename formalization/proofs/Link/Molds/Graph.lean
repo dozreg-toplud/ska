@@ -39,7 +39,7 @@ theorem fm_empty {κ ν : Type} [DecidableEq κ] [TKey κ] (f : ν → Noun) :
 /-- An element of `~(tap by (gut m f))`: `[code-requirement [identity datum]]`. -/
 noncomputable def gitElem (e : Sock × (Ident × FDatum FinMap)) : Noun := C e.1.toNoun (entryNoun e.2)
 
-/-- `gitLoop` with the test (`hitTest`) taken apart: the two calls of `+huge:so` in the Hoon's order. -/
+/-- `gitLoop` with the test (`memoTest`) taken apart: the two calls of `+huge:so` in the Hoon's order. -/
 def gitLoopR (s : Sock) : List (Sock × (Ident × FDatum FinMap)) → Option (Option (Ident × FDatum FinMap))
   | [] => some none
   | (_, (i, d)) :: es =>
@@ -47,7 +47,7 @@ def gitLoopR (s : Sock) : List (Sock × (Ident × FDatum FinMap)) → Option (Op
     | none => none
     | some false => gitLoopR s es
     | some true =>
-      match So.huge (Ca.app d.indi s) (Ca.app d.indi i.1) with
+      match So.huge (Ca.app d.seek s) (Ca.app d.seek i.1) with
       | none => none
       | some false => gitLoopR s es
       | some true => some (some (i, { d with prod := (patchProd d.prod d.map s).sock, map := (patchProd d.prod d.map s).src }))
@@ -56,7 +56,7 @@ theorem gitLoopR_eq (s : Sock) : ∀ es : List (Sock × (Ident × FDatum FinMap)
   | [] => rfl
   | (k, (i, d)) :: es => by
     have ih := gitLoopR_eq s es
-    unfold gitLoop gitLoopR hitTest
+    unfold gitLoop gitLoopR memoTest testUnder
     simp only [FDatum.core]
     cases h1 : So.huge d.less s with
     | none => rfl
@@ -64,7 +64,7 @@ theorem gitLoopR_eq (s : Sock) : ∀ es : List (Sock × (Ident × FDatum FinMap)
       cases b1 with
       | false => simpa using ih
       | true =>
-        cases h2 : So.huge (Ca.app d.indi s) (Ca.app d.indi i.1) with
+        cases h2 : So.huge (Ca.app d.seek s) (Ca.app d.seek i.1) with
         | none => simp [h2]
         | some b2 => cases b2 <;> simp [h2, ih]
 

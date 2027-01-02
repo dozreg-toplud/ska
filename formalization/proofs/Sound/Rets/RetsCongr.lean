@@ -30,7 +30,7 @@ section
 
 variable {scc : List Bell} {loc : Loc} {ext ext' : Bell → Option Rets}
 
-theorem formCall_congr (info : Option (Bell × Option Noun × Sock))
+theorem formCall_congr (info : Option (Bell × Option Noun × SiteK))
     (h : ∀ c, c ∈ (match info with | some (b, _, _) => [b] | Option.none => []) → c ∉ scc → ext c = ext' c) :
     formCall scc loc ext info = formCall scc loc ext' info := by
   rcases info with _ | ⟨bl, _ | key, s⟩

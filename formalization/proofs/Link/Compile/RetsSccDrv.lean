@@ -19,7 +19,7 @@ namespace Link
 open Nock SkaModel SkaModel.Comp Compiler SkaModel.Ana
 
 /-- The formula of `+inlined` in the tables `Forms` and `Inlined`. -/
-theorem retsInl_formula : Gen.Forms.formula24 = Gen.Inlined.formula7 := by kernel_rfl
+theorem retsInl_formula : Gen.Forms.formula27 = Gen.Inlined.formula7 := by kernel_rfl
 
 /-- The core of the driver's arms fits what the bell of `+rets-scc` knows of the context of its gate. -/
 theorem retsScc_fits : fits Gen.Forms.store Gen.Forms.rets_scc_context compileSccContext := by

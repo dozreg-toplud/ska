@@ -658,7 +658,7 @@ theorem callTail_lift (p q : Nomm) (region : List Nat) (nexArg : NextL LS) (s : 
 
 /-- **`[%2 p q [b key a]]` at mono `&`**, where the need of the callee is defined and is a shape with `ShapeOK`
 and `+callee-rets` has the callee (the same static clauses as at mono `|`). -/
-theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun} {a : Sock}
+theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun} {a : SiteK}
     (hb : ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n) (hr : ∃ r, calleeRets env b key = some r)
     (hp : RunKeepsR env Rets.one (runMS env snd) p) (hq : RunKeepsR env Rets.one (runMS env snd) q) :
     RunKeepsR env Rets.one (runMS env snd) (Nomm.n2 p q (some (b, key, a))) := by

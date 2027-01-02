@@ -31,16 +31,6 @@ namespace SkaModel
 
 open Nock
 
-/-- **What holds of a noun `z` that a run reaches** from the subject `X'`
-of the code requirement `app:ca W bus`, with the sock-annotated noun `a`. -/
-structure RP (bus : Sock) (W : Cape) (a : Anno) (X' z : Noun) : Prop where
-  req : Fits (Ca.app W bus) X'
-  prov : ProvR X' a.sock a.src z
-  stat : StatOK bus a.sock a.src
-
-/-- The nouns that a run reaches with the sock-annotated noun `a`. -/
-def RSub (bus : Sock) (W : Cape) (a : Anno) : Noun → Prop := fun z => ∃ X', RP bus W a X' z
-
 /-- **What the relative proofs assume of the table of callees**, for an
 answer `d` to a call of `f` on the subject sock `s`. -/
 structure RTab (lib : Lib) (code : Bell → Option Nomm) (tab : Tab) : Prop where
@@ -58,7 +48,7 @@ structure RGood (lib : Lib) (code : Bell → Option Nomm) (bus : Sock) (W : Cape
   prod : ∀ X' z gul p, RP bus W sub X' z → Mink lib gul [] z fol (Tone.zero p) →
     RP bus W out.prod X' p
   saf : out.saf = true →
-    ∃ d, out.prod.sock = Sock.mk Cape.yes d ∧ ∀ x gul, Mink lib gul [] x fol (Tone.zero d)
+    ∃ d, out.prod.sock = Sock.mk Cape.yes d ∧ ∀ x gul, RSub bus W sub x → Mink lib gul [] x fol (Tone.zero d)
   safe : safeNomm out.nomm = true →
     ∀ x gul, RSub bus W sub x → ∃ c, Mink lib gul [] x fol (Tone.zero c)
   sff : safeFolFol out.nomm = true → ∀ d, out.prod.sock = Sock.mk Cape.yes d →
@@ -120,17 +110,17 @@ theorem RGood.of_crash {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W
 
 theorem RGood.transfer {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape} {fol fol' : Noun}
     {sub : Anno} {out : FolOut} (G : RGood lib code bus W fol' sub out)
-    (heq : ∀ x gul p, Mink lib gul [] x fol (Tone.zero p) ↔ Mink lib gul [] x fol' (Tone.zero p))
+    (heq : ∀ x gul p, RSub bus W sub x → (Mink lib gul [] x fol (Tone.zero p) ↔ Mink lib gul [] x fol' (Tone.zero p)))
     (ha : Annot lib code (RSub bus W sub) fol out.nomm) : RGood lib code bus W fol sub out where
   annot := ha
-  prod := fun X' z gul p hz hm => G.prod X' z gul p hz ((heq z gul p).mp hm)
+  prod := fun X' z gul p hz hm => G.prod X' z gul p hz ((heq z gul p ⟨X', hz⟩).mp hm)
   saf := fun hs => by
     obtain ⟨d, hd, md⟩ := G.saf hs
-    exact ⟨d, hd, fun x gul => (heq x gul d).mpr (md x gul)⟩
+    exact ⟨d, hd, fun x gul hx => (heq x gul d hx).mpr (md x gul hx)⟩
   safe := fun hn x gul hx => by
     obtain ⟨c, mc⟩ := G.safe hn x gul hx
-    exact ⟨c, (heq x gul c).mpr mc⟩
-  sff := fun hn d hd hW x gul hx => (heq x gul d).mpr (G.sff hn d hd hW x gul hx)
+    exact ⟨c, (heq x gul c hx).mpr mc⟩
+  sff := fun hn d hd hW x gul hx => (heq x gul d hx).mpr (G.sff hn d hd hW x gul hx)
 
 theorem rsub_img {lib : Lib} {bus : Sock} {W : Cape} {sub a : Anno} {b : Noun}
     (h : ∀ X' z gul y, RP bus W sub X' z → Mink lib gul [] z b (Tone.zero y) → RP bus W a X' y) :
@@ -166,7 +156,7 @@ theorem rgood_op1 {p : Noun} (hs : shape fol = Shape.op1 p)
     annot := Annot.n1
     prod := fun X' _ _ _ hz hm => by
       rw [mink_inv_n1 hm]; exact ⟨hz.req, provO_iff.mp (provO_yes X' p), statOK_zero _ _⟩
-    saf := fun _ => ⟨p, rfl, fun x _ => mink_mk_n1 x p⟩
+    saf := fun _ => ⟨p, rfl, fun x _ _ => mink_mk_n1 x p⟩
     safe := fun _ x _ _ => ⟨p, mink_mk_n1 x p⟩
     sff := fun _ d he _ x _ _ => by cases he; exact mink_mk_n1 x _ }
 
@@ -307,7 +297,8 @@ theorem rgood_cons (IH : GoRGood lib code bus W go) (hM : GoMono go) {a b q : No
   have Gl := IH _ _ _ _ _ _ _ _ h1 (hW.of_le (hM _ _ _ _ _ _ _ _ h2))
   have Gr := IH _ _ _ _ _ _ _ _ h2 hW
   have hsafe : (consProd l r).2 = true → ∃ dl dr, (consProd l r).1.sock = Sock.mk Cape.yes (C dl dr) ∧
-      (∀ x gul, Mink lib gul [] x (C a b) (Tone.zero dl)) ∧ (∀ x gul, Mink lib gul [] x q (Tone.zero dr)) := by
+      (∀ x gul, RSub bus W sub x → Mink lib gul [] x (C a b) (Tone.zero dl)) ∧
+      (∀ x gul, RSub bus W sub x → Mink lib gul [] x q (Tone.zero dr)) := by
     unfold consProd
     split
     · rename_i hc
@@ -327,8 +318,8 @@ theorem rgood_cons (IH : GoRGood lib code bus W go) (hM : GoMono go) {a b q : No
     · rename_i hc
       obtain ⟨dl, hl, ml⟩ := Gl.saf hc.1
       obtain ⟨dr, hr, mr⟩ := Gr.saf hc.2.1
-      have e1 := Mink.det m1 (ml x gul)
-      have e2 := Mink.det m2 (mr x gul)
+      have e1 := Mink.det m1 (ml x gul ⟨X', hx⟩)
+      have e2 := Mink.det m2 (mr x gul ⟨X', hx⟩)
       cases e1; cases e2
       simp only [hl, hr, Sock.data]
       exact ⟨hx.req, provO_iff.mp (provO_yes X' _), statOK_zero _ _⟩
@@ -337,13 +328,13 @@ theorem rgood_cons (IH : GoRGood lib code bus W go) (hM : GoMono go) {a b q : No
       · rw [slotO_some_cell_true]; exact provO_iff.mpr R2.prov
   · intro hc
     obtain ⟨dl, dr, he, ml, mr⟩ := hsafe hc
-    exact ⟨C dl dr, he, fun x gul => mink_mk_cons (ml x gul) (mr x gul)⟩
+    exact ⟨C dl dr, he, fun x gul hx => mink_mk_cons (ml x gul hx) (mr x gul hx)⟩
   · intro hn x gul hx
     simp only [safeNomm, Bool.and_eq_true] at hn
     obtain ⟨c1, m1⟩ := Gl.safe hn.1 x gul hx
     obtain ⟨c2, m2⟩ := Gr.safe hn.2 x gul hx
     exact ⟨C c1 c2, mink_mk_cons m1 m2⟩
-  · intro _ d he _ x gul _
+  · intro _ d he _ x gul hx
     have hc : (consProd l r).2 = true := by
       revert he
       unfold consProd
@@ -353,7 +344,7 @@ theorem rgood_cons (IH : GoRGood lib code bus W go) (hM : GoMono go) {a b q : No
     obtain ⟨dl, dr, he', ml, mr⟩ := hsafe hc
     rw [he] at he'
     cases he'
-    exact mink_mk_cons (ml x gul) (mr x gul)
+    exact mink_mk_cons (ml x gul hx) (mr x gul hx)
 
 /-! ## Calls -/
 
@@ -421,7 +412,7 @@ theorem rgood_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood
             have R := Gs.prod X' x gul y hx hm
             exact hT.less _ _ d lc dl hd hv.1 hdl y (call_sub_fits (provO_iff.mpr R.prov) R.stat hwf R.req hWs)
           refine RGood.of_plain (Annot.direct (bl := ⟨d.less, C fa fb⟩) Gs.annot Gf.annot hnb ?_ ?_
-              (fun _ _ y _ _ => fitsStrict_dunno y))
+              (fun _ _ y _ _ => siteFits_dunno _ _ y))
             ?_ rfl rfl rfl
           · intro x gul y ⟨X', hx⟩ hm; exact hless X' x gul y hx hm
           · intro x gul g ⟨X', hx⟩ hm; exact hg hWf X' x gul g hx hm
@@ -438,6 +429,235 @@ theorem rgood_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood
       obtain ⟨rfl, rfl⟩ := h
       exact RGood.of_dunno (Annot.indirect Gs.annot Gf.annot) rfl rfl rfl
 
+/-- The subject of a function, with the provenance of a whole subject. -/
+theorem provR_top {S : Sock} (hS : S ≠ Sock.void) (x : Noun) : ProvR x S (A 1) x where
+  nonvoid := hS
+  exact := fun π a e _ => by
+    rw [springAt_atom 1 π (by omega)] at e
+    cases e
+    have := axisPath_pegPath 1 π [] (by omega) rfl
+    simp [slot?, this]
+  const := fun π e => by
+    rw [springAt_atom 1 π (by omega)] at e
+    injection e with e'
+    exact absurd e' (pegPath_ne_zero 1 π (by omega))
+  dark := fun π hm _ =>
+    absurd (hm _ (springAt_atom 1 π (by omega))) (pegPath_ne_zero 1 π (by omega))
+
+theorem peg_top : ∀ a : Nat, peg 1 a = a := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | _ a ih =>
+  match a with
+  | 0 => rw [peg]
+  | 1 => rw [peg]
+  | 2 => rw [peg]
+  | 3 => rw [peg]
+  | b + 4 =>
+    rw [peg, ih ((b + 4) / 2) (by omega)]
+    omega
+
+/-- The part of the subject at an axis is from that axis. -/
+theorem slot_top {a : Nat} (ha : a ≠ 0) : Pi.slot (A 1) a = A a := by
+  rw [Pi.slot]
+  split
+  · rename_i h; rw [h]
+  · show A (peg 1 a) = A a
+    rw [peg_top]
+  · exact fun h => absurd h (by omega)
+
+/-- A call whose formula is known pins it. -/
+theorem callStep_want {tab : Tab} {go : FolGo} (hM : GoMono go) {mk : Option Noun} {df : Bool} {s f : FolOut}
+    {gen gen' : Gen} {out : FolOut} {fa fb : Noun} (h : callStep tab go mk false df s f gen = some (out, gen'))
+    (hf : f.prod.sock = Sock.mk Cape.yes (C fa fb)) (hs : s.prod.sock ≠ Sock.void) :
+    ∀ r, (distribute Cape.yes f.prod.src).Has r → gen'.want.Has r := by
+  unfold callStep at h
+  rw [ite_eq_right (by rw [hf]; simp [hs]), hf] at h
+  simp only at h
+  split at h
+  · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨⟨i, g3⟩, hi, rfl, rfl⟩ := h
+    exact fun q hq => hM _ _ _ _ _ _ _ _ hi q (by show (Ca.uni _ _).Has q; rw [uni_has]; exact Or.inr hq)
+  · simp only [Option.bind_eq_some_iff] at h
+    obtain ⟨d, _, h⟩ := h
+    split at h
+    · cases h
+    · cases h
+      intro r hr
+      show (Ca.uni _ (Ca.uni _ _)).Has r
+      rw [uni_has, uni_has]
+      exact Or.inr (Or.inl hr)
+
+/-- The product of a value of `+ev`, whose sock and provenance are those of the value. -/
+theorem evVal_prov {k : Sock} {y : Noun} (hk : k ≠ Sock.void) : ∀ (v : EvVal) (s : Sock) (z : Noun), v.NoAx0 →
+    evSockOf k v = some s → s ≠ Sock.void → v.denote y = some z →
+    ProvR y s (evSpringOf v) z ∧ StatOK k s (evSpringOf v) := by
+  intro v
+  induction v with
+  | konst n =>
+    intro s z _ hs _ hz
+    cases hs; cases hz
+    exact ⟨provO_iff.mp (provO_yes y _), statOK_zero _ _⟩
+  | rest a =>
+    intro s z ha hs _ hz
+    have ha : a ≠ 0 := ha
+    obtain ⟨q, hq⟩ := axisPath_pos a (by omega)
+    simp only [evSockOf, pull_eq_sockAt (by omega) hq, Option.some.injEq] at hs
+    subst hs
+    refine ⟨?_, statOK_axis k ha hq⟩
+    have := provO_slot (provO_iff.mpr (provR_top hk y)) (by omega) hq
+    have e : slotO (some y) q = some z := by simpa [EvVal.denote, slot?, hq, slotO] using hz
+    rw [e] at this
+    rw [slot_top ha] at this
+    exact provO_iff.mp this
+  | pair h t ih1 ih2 =>
+    intro s z hn hs hv hz
+    simp only [evSockOf, EvVal.denote, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs hz
+    obtain ⟨sh, h1, st, h2, rfl⟩ := hs
+    obtain ⟨zh, h3, zt, h4, rfl⟩ := hz
+    have hv1 : sh ≠ Sock.void := fun e => hv (by rw [e]; cases st <;> rfl)
+    have hv2 : st ≠ Sock.void := fun e => hv (by rw [e]; cases sh <;> rfl)
+    obtain ⟨p1, s1⟩ := ih1 sh zh hn.1 h1 hv1 h3
+    obtain ⟨p2, s2⟩ := ih2 st zt hn.2 h2 hv2 h4
+    refine ⟨provO_iff.mp (provO_knit ?_ ?_), statOK_knit s1 s2⟩
+    · rw [slotO_some_cell_false]; exact provO_iff.mpr p1
+    · rw [slotO_some_cell_true]; exact provO_iff.mpr p2
+
+/-- What a call passes on and gets back, where `+ev` found a value of the product. -/
+theorem rp_part {a : Anno} {X' y z : Noun} (R : RP bus W a X' y) {v : EvVal} {sok : Sock} (hn : v.NoAx0)
+    (hs : evSockOf a.sock v = some sok) (hv : sok ≠ Sock.void) (hz : v.denote y = some z) :
+    RP bus W ⟨sok, Pi.compose (evSpringOf v) a.src⟩ X' z := by
+  obtain ⟨hpR, hpS⟩ := evVal_prov R.prov.nonvoid v sok z hn hs hv hz
+  refine ⟨R.req, ?_, statOK_compose R.prov.nonvoid R.stat hpS⟩
+  exact provO_iff.mp (provO_compose (provO_iff.mpr R.prov) (provO_iff.mpr hpR)
+    (hpS.toStatS hpR.nonvoid) (hpS.toShapeOK hpR.nonvoid) hpS.darkIncl)
+
+/-- What the annotation of a call with a bell says. -/
+theorem annot_direct_inv {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+    {bl : Bell} {k : Option Noun} {a : SiteK} (h : Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a)))) :
+    Annot lib code P b p ∧ Annot lib code P c q ∧ (∃ nb, code bl = some nb) ∧
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Fits bl.less y) ∧
+      (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) ∧
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → SiteFits lib bl.fol a y) := by
+  cases h with
+  | direct h1 h2 h3 h4 h5 h6 => exact ⟨h1, h2, ⟨_, h3⟩, h4, h5, h6⟩
+
+/-- A call whose product is a value of `+ev` has that value in its field `e`. -/
+theorem annot_setVal {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop} {b c : Noun} {n : Nomm} (v : EvVal)
+    (h : Annot lib code P (n3 (A 2) b c) n)
+    (hv : ∀ p q bl k a, n = Nomm.n2 p q (some (bl, k, a)) → ∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) →
+      ∀ gul' z, Mink lib gul' [] y bl.fol (Tone.zero z) → v.denote y = some z) :
+    Annot lib code P (n3 (A 2) b c) (setVal v n) := by
+  cases n with
+  | n2 p q i =>
+    cases i with
+    | none => exact h
+    | some i =>
+      obtain ⟨bl, k, a⟩ := i
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := annot_direct_inv h
+      obtain ⟨nb, h3⟩ := h3
+      refine Annot.direct h1 h2 h3 h4 h5 fun x gul y hx hm => ⟨(h6 x gul y hx hm).sock, ?_⟩
+      intro w hw gul' z hz
+      cases hw
+      exact hv _ _ _ _ _ rfl x gul y hx hm gul' z hz
+  | _ => exact h
+
+/-- **The `%2` case with the try of `+ev`.** -/
+theorem rgood_fold (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood lib code bus W go)
+    (hM : GoMono go) {b c : Noun} {s f : FolOut}
+    (Gs : RGood lib code bus W b sub s) (Gf : RGood lib code bus W c sub f) {g2 : Gen}
+    (h : foldStep tab go mk bc df s f g2 = some (out, gen')) (hW : WCov W gen') :
+    RGood lib code bus W (n3 (A 2) b c) sub out := by
+  have hg : ∀ fa fb, f.prod.sock = Sock.mk Cape.yes (C fa fb) →
+      (∀ q, (distribute Cape.yes f.prod.src).Has q → W.Has q) →
+      ∀ X' x gul g, RP bus W sub X' x → Mink lib gul [] x c (Tone.zero g) → g = C fa fb := by
+    intro fa fb hfp hWf X' x gul g hx hm
+    have R := Gf.prod X' x gul g hx hm
+    have := known_at (provO_iff.mpr R.prov) R.stat R.req [] (by simpa [springAt] using hWf)
+      (by rw [hfp]; rfl)
+    simpa [slotO, slotAtPath] using this
+  rcases foldStep_cases h with ⟨fa, fb, pro, rid, fas, used, hfp, hnv, rfl, rfl, ok, rfl, rfl⟩ |
+    ⟨fa, fb, val, sok, src, rid, fas, used, o, hfp, hnv, rfl, rfl, ok, hc, rfl⟩ | h
+  · -- the run ended in a known noun
+    have hWf : ∀ q, (distribute Cape.yes f.prod.src).Has q → W.Has q := fun q hq =>
+      hW q (by show (Ca.uni _ _).Has q; rw [uni_has]; exact Or.inr hq)
+    have hWr : ∀ q, (distribute rid s.prod.src).Has q → W.Has q := fun q hq =>
+      hW q (by show (Ca.uni (Ca.uni _ _) _).Has q; rw [uni_has, uni_has]; exact Or.inl (Or.inr hq))
+    obtain ⟨hret, hfu⟩ := ok lib bus W hwf hWr
+    have himg : ∀ y, Img lib (RSub bus W sub) b y → RSub bus W s.prod y := fun y hy => rsub_img Gs.prod y hy
+    have hgf : ∀ x gul g, RSub bus W sub x → Mink lib gul [] x c (Tone.zero g) → g = C fa fb :=
+      fun x gul g ⟨X', hx⟩ hm => hg fa fb hfp hWf X' x gul g hx hm
+    have hpro : ∀ x gul p, RSub bus W sub x → Mink lib gul [] x (n3 (A 2) b c) (Tone.zero p) → p = pro := by
+      intro x gul p hx hm
+      obtain ⟨y, g, m1, m2, m3⟩ := mink_inv_n2 hm
+      rw [hgf x gul g hx m2] at m3
+      cases Mink.det m3 (hret y gul (himg y ⟨x, gul, hx, m1⟩))
+      rfl
+    have hall : safeNomm s.nomm = true ∧ safeNomm f.nomm = true → ∀ x gul, RSub bus W sub x →
+        Mink lib gul [] x (n3 (A 2) b c) (Tone.zero pro) := by
+      intro hs x gul hx
+      obtain ⟨y, m1⟩ := Gs.safe hs.1 x gul hx
+      obtain ⟨g, m2⟩ := Gf.safe hs.2 x gul hx
+      have e := hgf x gul g hx m2
+      subst e
+      exact mink_mk_n2 m1 m2 (hret y gul (himg y ⟨x, gul, hx, m1⟩))
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · show Annot _ _ _ _ (foldNomm s.nomm f.nomm pro)
+      unfold foldNomm
+      split
+      · rename_i hs
+        refine Annot.fold (fun x gul hx => hall hs x gul hx) ?_
+        exact FuelSame.call (fun x gul hx => Gs.safe hs.1 x gul hx) (Bake.annot_safe_fuel Gs.annot hs.1)
+          (fun x gul hx => Gf.safe hs.2 x gul hx) (Bake.annot_safe_fuel Gf.annot hs.2) hgf
+          (fun x gul y hx hm => ⟨x, gul, hx, hm⟩) (hfu.mono himg)
+      · exact Annot.foldKeep Gs.annot Gf.annot hgf (fun y gul hy => hret y gul (himg y hy)) (hfu.mono himg)
+    · intro X' x gul p hx hm
+      rw [hpro x gul p ⟨X', hx⟩ hm]
+      exact ⟨hx.req, provO_iff.mp (provO_yes X' _), statOK_zero _ _⟩
+    · intro hs
+      simp only [foldOut, Bool.and_eq_true] at hs
+      exact ⟨pro, rfl, fun x gul hx => hall hs x gul hx⟩
+    · intro hs x gul hx
+      simp only [foldOut, foldNomm] at hs
+      split at hs
+      · rename_i hs'; exact ⟨pro, hall hs' x gul hx⟩
+      · cases hs
+    · intro hs d hd _ x gul hx
+      cases hd
+      simp only [foldOut, foldNomm] at hs
+      split at hs
+      · rename_i hs'; exact hall hs' x gul hx
+      · cases hs
+  · -- the product is known in part
+    obtain ⟨hden, hn0, hsok, rfl, hsv⟩ := ok
+    have Go := rgood_call hT hwf IH hM Gs Gf hc hW
+    have hWf : ∀ q, (distribute Cape.yes f.prod.src).Has q → W.Has q := fun q hq =>
+      hW q (callStep_want hM hc hfp hnv q hq)
+    have hWr : ∀ q, (distribute rid s.prod.src).Has q → W.Has q := fun q hq =>
+      hW q (callStep_mono hM hc q (by show (Ca.uni _ _).Has q; rw [uni_has]; exact Or.inr hq))
+    have hden := hden lib bus W hwf hWr
+    obtain ⟨hsaf, hnm⟩ := callStep_plain hc
+    refine RGood.of_plain (annot_setVal val Go.annot ?_) ?_ hsaf ?_ ?_
+    · intro p q bl k a hn x gul y ⟨X', hx⟩ hm gul' z hz
+      have e := (callStep_site hc hn).1
+      rw [hfp] at e
+      cases bl; cases e
+      exact hden y gul' z ⟨X', Gs.prod X' x gul y hx hm⟩ hz
+    · intro X' x gul p hx hm
+      obtain ⟨y, g, m1, m2, m3⟩ := mink_inv_n2 hm
+      rw [hg fa fb hfp hWf X' x gul g hx m2] at m3
+      have R := Gs.prod X' x gul y hx m1
+      exact rp_part R hn0 hsok hsv (hden y gul p ⟨X', R⟩ m3)
+    · show safeNomm (setVal val o.nomm) = false
+      rcases hnm with ⟨q, e⟩ | ⟨i, e⟩ <;> rw [e]
+      · rfl
+      · cases i <;> rfl
+    · show safeFolFol (setVal val o.nomm) = false
+      rcases hnm with ⟨q, e⟩ | ⟨i, e⟩ <;> rw [e]
+      · rfl
+      · cases i <;> rfl
+  · exact rgood_call hT hwf IH hM Gs Gf h hW
+
 theorem rgood_op2 (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood lib code bus W go)
     (hM : GoMono go) {a b q : Noun} (hs : shape fol = Shape.op2 a b q)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) (hW : WCov W gen') :
@@ -447,9 +667,9 @@ theorem rgood_op2 (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood 
   subst hf
   simp only [folStep, hs, Option.bind_eq_some_iff] at h
   obtain ⟨⟨s', g1⟩, h1, ⟨f', g2⟩, h2, h⟩ := h
-  have W2 : WCov W g2 := hW.of_le (callStep_mono hM h)
+  have W2 : WCov W g2 := hW.of_le (foldStep_mono hM h)
   have W1 : WCov W g1 := W2.of_le (hM _ _ _ _ _ _ _ _ h2)
-  exact rgood_call hT hwf IH hM (IH _ _ _ _ _ _ _ _ h1 W1) (IH _ _ _ _ _ _ _ _ h2 W2) h hW
+  exact rgood_fold hT hwf IH hM (IH _ _ _ _ _ _ _ _ h1 W1) (IH _ _ _ _ _ _ _ _ h2 W2) h hW
 
 /-! ## Edits and hints -/
 
@@ -528,7 +748,7 @@ theorem folStep_arm {tab : Tab} {go : FolGo}
     (h2 : ∀ sub mk bc df gen r, go (slot 2) sub mk bc df gen = some r →
       ∃ s, So.pull sub.sock 2 = some s ∧ r.1 = ⟨Nomm.n0 2, ⟨s, Pi.slot sub.src 2⟩, false⟩)
     {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen} {out : FolOut} {p q : Nomm} {bl : Bell}
-    {k : Option Noun} {a : Sock}
+    {k : Option Noun} {a : SiteK}
     (h : folStep tab go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen'))
     (hn : out.nomm = Nomm.n2 p q (some (bl, k, a))) :
     So.pull sub.sock 2 = some (Sock.mk Cape.yes bl.fol) ∧
@@ -538,26 +758,17 @@ theorem folStep_arm {tab : Tab} {go : FolGo}
   obtain ⟨s, hs1, f, hf1, h⟩ := h
   have es := h0 _ _ _ _ _ _ hs1
   obtain ⟨sk, hpull, ef⟩ := h2 _ _ _ _ _ _ hf1
-  unfold callStep at h
-  split at h
-  · cases h; cases hn
-  · split at h
-    · rename_i _ fa fb hfs
-      split at h
-      · simp only [Option.bind_eq_some_iff] at h
-        obtain ⟨i, _, h⟩ := h
-        cases h; cases hn
-      · simp only [Option.bind_eq_some_iff] at h
-        obtain ⟨d, _, h⟩ := h
-        split at h
-        · cases h
-        · cases h; cases hn
-          rw [ef] at hfs
-          refine ⟨by rw [hpull]; exact congrArg some hfs, fun r hr => ?_⟩
-          show (Ca.uni _ (Ca.uni _ _)).Has r
-          rw [uni_has, uni_has, ef]
-          exact Or.inr (Or.inl hr)
-    · cases h; cases hn
+  have key : f.1.prod.sock = Sock.mk Cape.yes bl.fol ∧
+      ∀ r, (distribute Cape.yes f.1.prod.src).Has r → gen'.want.Has r := by
+    rcases foldStep_cases h with ⟨_, _, _, _, _, _, _, _, _, _, _, rfl, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, o, _, _, _, _, _, hc, rfl⟩ | h
+    · simp only [foldOut, foldNomm] at hn
+      split at hn <;> cases hn
+    · obtain ⟨a', hn', _⟩ := setVal_inv hn
+      exact callStep_site hc hn'
+    · exact callStep_site h hn
+  rw [ef] at key
+  exact ⟨by rw [hpull]; exact congrArg some key.1, key.2⟩
 
 /-- **A noun reached with a sock that knows its head is a cell with that head**, where the code requirement
 covers the provenance of the head. -/
@@ -595,9 +806,10 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoAr
     have G' := IH _ _ _ _ _ _ _ _ h hW
     have Gh := IH _ _ _ _ _ _ _ _ hh1 (hW.of_le (hM _ _ _ _ _ _ _ _ h))
     obtain ⟨dh, _, mh⟩ := Gh.saf hsaf
-    have hret : ∀ x gul, ∃ c, Mink lib gul [] x (C h1 h2) (Tone.zero c) := fun x gul => ⟨dh, mh x gul⟩
-    exact G'.transfer (fun x gul p => mink_memo_iff (hret x gul))
-      (Annot.memo (fun x gul _ => hret x gul) G'.annot (Bake.annot_safe_fuel Gh.annot (hS _ _ _ _ _ _ _ _ hh1 hsaf)))
+    have hret : ∀ x gul, RSub bus W sub x → ∃ c, Mink lib gul [] x (C h1 h2) (Tone.zero c) :=
+      fun x gul hx => ⟨dh, mh x gul hx⟩
+    exact G'.transfer (fun x gul p hx => mink_memo_iff (hret x gul hx))
+      (Annot.memo hret G'.annot (Bake.annot_safe_fuel Gh.annot (hS _ _ _ _ _ _ _ _ hh1 hsaf)))
   · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨arm, g2⟩, ha, ⟨fr, g3⟩, hf1, rfl, rfl⟩ := h
     have Gf := IH _ _ _ _ _ _ _ _ hf1 hW
@@ -620,12 +832,12 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoAr
       exact mink_mk_n11d _ m1 (Gf.sff s2 d hd hW' x gul hx)
     have hsaf : decide ((tag = Tag.spot ∨ tag = Tag.mean) ∧ hh.saf = true ∧ fr.saf = true) = true →
         ∃ d, fr.prod.sock = Sock.mk Cape.yes d ∧
-          ∀ x gul, Mink lib gul [] x (n3 (A 11) (C (A tag) (C h1 h2)) f) (Tone.zero d) := by
+          ∀ x gul, RSub bus W sub x → Mink lib gul [] x (n3 (A 11) (C (A tag) (C h1 h2)) f) (Tone.zero d) := by
       intro hd
       simp only [decide_eq_true_eq] at hd
       obtain ⟨d1, _, m1⟩ := Gh.saf hd.2.1
       obtain ⟨d2, e2, m2⟩ := Gf.saf hd.2.2
-      exact ⟨d2, e2, fun x gul => mink_mk_n11d _ (m1 x gul) (m2 x gul)⟩
+      exact ⟨d2, e2, fun x gul hx => mink_mk_n11d _ (m1 x gul hx) (m2 x gul hx)⟩
     cases harm : arm with
     | none =>
       subst harm
@@ -678,7 +890,7 @@ theorem rgood_op11c (IH : GoRGood lib code bus W go) {x y h1 h2 f : Noun}
   subst hf
   simp only [folStep, hs] at h
   have G' := IH _ _ _ _ _ _ _ _ h hW
-  exact G'.transfer (fun _ _ _ => mink_ctag_iff) (annot_ctag G'.annot)
+  exact G'.transfer (fun _ _ _ _ => mink_ctag_iff) (annot_ctag G'.annot)
 
 end Cases
 
@@ -686,20 +898,6 @@ end Cases
 
 /-- A subject of the code requirement is reached at the start, with the
 subject `[bus 1]`. -/
-theorem provR_top {S : Sock} (hS : S ≠ Sock.void) (x : Noun) : ProvR x S (A 1) x where
-  nonvoid := hS
-  exact := fun π a e _ => by
-    rw [springAt_atom 1 π (by omega)] at e
-    cases e
-    have := axisPath_pegPath 1 π [] (by omega) rfl
-    simp [slot?, this]
-  const := fun π e => by
-    rw [springAt_atom 1 π (by omega)] at e
-    injection e with e'
-    exact absurd e' (pegPath_ne_zero 1 π (by omega))
-  dark := fun π hm _ =>
-    absurd (hm _ (springAt_atom 1 π (by omega))) (pegPath_ne_zero 1 π (by omega))
-
 theorem rp_top {bus : Sock} {W : Cape} {x : Noun} (hx : Fits (Ca.app W bus) x) :
     RP bus W ⟨bus, A 1⟩ x x := by
   have hb : bus ≠ Sock.void := by

@@ -39,19 +39,19 @@ set_option linter.unusedSimpArgs false
 (axis `502`, `|` for an atom), then `+app:ca` of `+uni:ca` of `want` (axis
 `58` below the two pushes) and `old` (`6`), and `bus` (`126`). -/
 def rdLess : Noun :=
-  (C (A 8) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 502))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 1)) (C (A 0) (A 1004))))) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 32767)))) (C (A 9) (C (A 341) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 32767)))) (C (A 9) (C (A 84) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 126)))) (C (A 0) (A 2))))))))))
+  (C (A 8) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 1014))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 1)) (C (A 0) (A 2028))))) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 65535)))) (C (A 9) (C (A 341) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 65535)))) (C (A 9) (C (A 84) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 254)))) (C (A 0) (A 2))))))))))
 
 def rdDark : Noun :=
-  (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 62))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 1)) (C (A 0) (A 124)))))
+  (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 126))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 1)) (C (A 0) (A 252)))))
 
 def rdIndi : Noun :=
-  (C (A 10) (C (C (A 118) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 65535)))) (C (A 9) (C (A 171) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 246)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 118) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 131071)))) (C (A 9) (C (A 171) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 246)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
 
 def rdNew : Noun :=
   (C (C (A 0) (A 478)) (C (C (A 0) (A 56)) (C (C (A 0) (A 6)) (C (C (A 0) (A 118)) (C (C (A 0) (A 238)) (C (C (A 0) (A 114)) (C (A 0) (A 958))))))))
 
 def rdPm : Noun :=
-  (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7ffffff)))) (C (A 9) (C (A 381) (C (A 10) (C (C (A 6) (C (A 0) (A 0xfbffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 8188))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A msg_anno.axis) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 2)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 510)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 2)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 510)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))))) (C (A 0) (A 2)))))))))))
+  (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 381) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3efffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 16380))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A msg_anno.axis) (C (A 0) (A 65535)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 2)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 1022)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 20) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 2)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 1022)) (C (C (A 0) (A 252)) (C (A 0) (A 253))))))))) (C (A 0) (A 2)))))))))))
 
 def rdProd : Noun :=
   (C (A 10) (C (C (A 892) (C (A 0) (A 4))) (C (A 0) (A 1))))
@@ -60,11 +60,11 @@ def rdMap : Noun :=
   (C (A 10) (C (C (A 893) (C (A 0) (A 5))) (C (A 0) (A 1))))
 
 def rdMoved : Noun :=
-  (C (A 10) (C (C (A 0xfbffe) (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0x1ff7c)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (A 0) (A 5))) (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3ff7c))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x1ff7d))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 84) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fbffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3ffc))) (C (A 0) (A 2)))))))) (C (A 0) (A 0xfbffe)))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0x3efffe) (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0x3ff7c)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (A 0) (A 5))) (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ff7c))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x3ff7d))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 84) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7efffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffc))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x3efffe)))))) (C (A 0) (A 1))))
 
 /-- The battery of the gate `pf` of `+run`: `[less-code.d (fold-dark prod.d) map.d]`. -/
 def rdPfBat : Noun :=
-  (C (C (A 0) (A 54)) (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1916))) (C (A 0) (A 2)))))))) (C (A 0) (A 893))))
+  (C (C (A 0) (A 54)) (C (C (A 8) (C (C (A 9) (C (A fold_dark.axis) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1916))) (C (A 0) (A 2)))))))) (C (A 0) (A 893))))
 
 /-- The sample of the gate `pf` as it is pushed: the bunt of `datum`. -/
 def rdPfBunt : Noun :=
@@ -75,22 +75,26 @@ def rdPf : Noun :=
   C (A 8) (C (C (A 1) rdPfBunt) (C (C (A 1) rdPfBat) (C (A 0) (A 1))))
 
 def rdIndi2 : Noun :=
-  (C (A 10) (C (C (A 238) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 4094))) (C (A 0) (A 2)))))))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 238)) (C (A 0) (A 0x7fee)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 171) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A armtab.«s8/msg-ca».cax) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 494)) (C (A 0) (A 0xffee)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 0) (A 238)))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 238) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 8190))) (C (A 0) (A 2)))))))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 238)) (C (A 0) (A 0xffee)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 171) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A armtab.«s8/msg-ca».cax) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 494)) (C (A 0) (A 0x1ffee)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 0) (A 238)))))) (C (A 0) (A 1))))
 
 def rdSeek : Noun :=
-  (C (A 10) (C (C (A 478) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 0) (A 238))) (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 4094))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x7fee))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 478)) (C (A 0) (A 0xffde)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A armtab.«s8/msg-ca».cax) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 990)) (C (A 0) (A 0x1ffde)))) (C (A 0) (A 2)))))))) (C (A 0) (A 478)))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 478) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 0) (A 238))) (C (C (A 8) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 8190))) (C (A 0) (A 2)))))))) (C (A 0) (A 0xffee))))) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 478)) (C (A 0) (A 0x1ffde)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A armtab.«s8/msg-ca».cax) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 990)) (C (A 0) (A 0x3ffde)))) (C (A 0) (A 2)))))))) (C (A 0) (A 478)))))) (C (A 0) (A 1))))
 
 def rdChanged : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 7) (C (C (A 0) (A 14)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))) (C (A 7) (C (C (A 0) (A 2046)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0)))))
+  (C (A 6) (C (C (A 5) (C (C (A 7) (C (C (A 0) (A 14)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))) (C (A 7) (C (C (A 0) (A 4094)) (C (C (A 0) (A 14)) (C (C (A 0) (A 252)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 62)))))))))) (C (C (A 1) (A 1)) (C (A 1) (A 0)))))
 
 def rdTick : Noun :=
-  (C (A 10) (C (C (A 0x7f7ffe) (C (A 4) (C (A 0) (A 0x7f7ffe)))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0x1fdfffe) (C (A 4) (C (A 0) (A 0x1fdfffe)))) (C (A 0) (A 1))))
 
 def rdTicks : Noun :=
-  (C (A 10) (C (C (A 0xfefffe) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fefffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 0x7f7ffe)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 0x7f7ffe)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1fefffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0) (A 0))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 3)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
+  (C (A 10) (C (C (A 0x3fbfffe) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fbfffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x1fffc)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 0x1fdfffe)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 0x1fdfffe)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fbfffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x1fffc)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0) (A 0))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 3)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
+
+/-- `caps` of the state at the end of `+run`. -/
+def rdCaps : Noun :=
+  (C (A 8) (C (C (A 0) (A 246)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 0) (A 0x3fdfffffe)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fdfffffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x7fff9)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 84) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fdfffffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x7fff9)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 12)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))))))))
 
 def rdFin : Noun :=
-  (C (C (C (A 0) (A 0x7f7e)) (C (C (A 0) (A 0xfefe)) (C (A 0) (A 2)))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 0) (A 62)))) (C (A 0) (A 2))))))))) (C (A 0) (A 0xfeff)))))
+  (C (C (C (A 0) (A 32638)) (C (C (A 0) (A 65278)) (C (A 0) (A 2)))) (C (A 10) (C (C (A 0x3fffe) rdCaps) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3fdfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x1fffc)) (C (A 0) (A 62)))) (C (A 0) (A 2))))))))) (C (A 0) (A 65279)))))))
 
 /-- The datum construction of `+run`, the formula after `fol-loop`. -/
 def runDatumF : Noun :=
@@ -99,11 +103,15 @@ def runDatumF : Noun :=
 
 /-- The run of `fol-loop` in `+run`: its `gen` and the trap, kicked. -/
 def runFolF : Noun :=
-  (C (A 8) (C (C (C (A 1) (A 1)) (C (C (A 1) (A 1)) (C (C (A 1) (A 1)) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 0) (A 506)) (C (C (A 1) (A 1)) (C (A 0) (A 507))))))))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) (A 1)) (C (A 7) (C (C (A 8) (C (C (A 1) fol_loop.battery) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x706f6f6c2d6c6f66) (C (C (A 0) (A 0x3ffffff)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))))
+  (C (A 8) (C (C (C (A 1) (A 1)) (C (C (A 1) (A 1)) (C (C (A 1) (A 1)) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 0) (A 1018)) (C (C (A 1) (A 1)) (C (A 0) (A 1019))))))))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) (A 1)) (C (A 7) (C (C (A 8) (C (C (A 1) fol_loop.battery) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x706f6f6c2d6c6f66) (C (C (A 0) (A 0x7ffffff)) (A 0))))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))))
+
+/-- `=/  kon  (~(gut by kons.st) id |)`. -/
+def rdKon : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3effffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))))) (C (A 0) (A 2))))))))
 
 /-- The battery of `+run`, split at the trap and the datum construction. -/
 theorem ska_run_battery_eq : ska_run.battery =
-    (C (A 7) (C (C (A 10) (C (C (A 28670) (C (A 4) (C (A 0) (A 28670)))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 118)) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 56)) (C (A 8) (C (C (A 0) (A 121)) (C (A 8) (C (C (C (A 0) (A 6)) (C (A 1) (A 1))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C runFolF runDatumF)))))))))))))) := by kernel_rfl
+    (C (A 7) (C (C (A 10) (C (C (A 14680062) (C (A 4) (C (A 0) (A 14680062)))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 118)) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 56)) (C (A 8) (C rdKon (C (A 8) (C (C (A 0) (A 249)) (C (A 8) (C (C (C (A 0) (A 14)) (C (A 1) (A 1))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C runFolF runDatumF)))))))))))))))) := by kernel_rfl
 
 /-! ## The context -/
 
@@ -119,7 +127,7 @@ def rdPfGate (X : Noun) : Noun := C rdPfBat (C rdPfBunt X)
 /-- **The gate `pf`** on a datum, in a context `X` that holds the analysis
 core at axis `0xffff`: `[less-code.d (fold-dark prod.d) map.d]`, a crash where
 `+fold-dark` crashes. -/
-theorem rd_pf_run (X : Noun) (hX : slot? 0xffff X = some ana) (cal nomm less indi seek : Noun) (prod : Sock)
+theorem rd_pf_run (X : Noun) (hX : slot? 0x1ffff X = some ana) (cal nomm less indi seek : Noun) (prod : Sock)
     (map area : Noun) :
     nock (C rdPfBat (C (C cal (C nomm (C less (C indi (C seek (C (C prod.toNoun map) area)))))) X)) rdPfBat
       = (foldDark prod).map fun f => C less (C f.toNoun map) := by
@@ -131,24 +139,24 @@ theorem rd_pf_run (X : Noun) (hX : slot? 0xffff X = some ana) (cal nomm less ind
 
 section datum
 variable (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-  (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (sb x : Noun) (id : Ident)
+  (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (kon sb x : Noun) (id : Ident)
   (data : FDatum FinMap) (out : FolOut)
 
 /-- The subject of `runDatumF` below its pushes: the result of `fol-loop`,
 `sub`, `fol`, `bus`, the old datum and the gate of `+run`. -/
 noncomputable def dBase (gen : GenS FinMap R) : Noun :=
-  C (folOutNoun regsNoun (out, gen)) (C (Anno.toNoun ⟨id.1, A 1⟩) (C id.2 (C id.1.toNoun
-    (C data.toNoun (C sb (C (C (identNoun id) x) K))))))
+  C (folOutNoun regsNoun (out, gen)) (C (Anno.toNoun ⟨id.1, A 1⟩) (C id.2 (C kon (C id.1.toNoun
+    (C data.toNoun (C sb (C (C (identNoun id) x) K)))))))
 
 include hcf hK in
 /-- `less-code`, `dark`, `indi` and the new datum. -/
 theorem run_datum_new (gen : GenS FinMap R) (F : Noun) :
-    nockW c (dBase regsNoun K sb x id data out gen)
+    nockW c (dBase regsNoun K kon sb x id data out gen)
       (C (A 8) (C rdLess (C (A 8) (C rdDark (C (A 7) (C rdIndi (C (A 8) (C rdNew F))))))))
     = nockW c (C (FDatum.toNoun ⟨gen.callees, out.nomm, Ca.app (Ca.uni gen.want (darkOf data.less)) id.1,
           Ca.lack gen.indi (darkOf id.1), gen.seek, out.prod.sock, out.prod.src, gen.area⟩)
         (C (darkOf id.1).toNoun (C (Ca.app (Ca.uni gen.want (darkOf data.less)) id.1).toNoun
-          (dBase regsNoun K sb x id data out { gen with indi := Ca.lack gen.indi (darkOf id.1) })))) F := by
+          (dBase regsNoun K kon sb x id data out { gen with indi := Ca.lack gen.indi (darkOf id.1) })))) F := by
   have hlib := K_lib hK
   have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
   have hsm : ∀ c n, (Sock.mk c n).toNoun = C c.toNoun n := fun _ _ => rfl
@@ -201,13 +209,13 @@ include hcf hK in
 /-- `pm`: the merge of the products, `+msg-anno` when `id` is in `moved`,
 else `+double-int`. -/
 theorem run_datum_pm (gen : GenS FinMap R) (dn : FDatum FinMap) (dark less F : Noun) :
-    nockW c (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))) (C (A 8) (C rdPm F))
+    nockW c (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen)))) (C (A 8) (C rdPm F))
     = nockW c (C (mergeProd (Treap.has gen.st.moved id) ⟨dn.prod, dn.map⟩ ⟨data.prod, data.map⟩).toNoun
-        (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen))))) F := by
+        (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen))))) F := by
   have hl2 := K_layer2 hK
   have hlib := K_lib hK
   obtain ⟨want, indi, seek, callees, area, low, back, st⟩ := gen
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hhas : nock (C in.has.battery (C (identNoun id) (C in.battery (C (Treap.setNoun moved) layer2))))
       in.has.battery = some (loob (Treap.has moved id)) := has_in_setNoun moved id
   have hma := msg_anno_pill ⟨dn.prod, dn.map⟩ ⟨data.prod, data.map⟩
@@ -230,7 +238,7 @@ include hK in
 /-- The analysis core in the subject of the datum construction after its
 four pushes: where the calls of `+fold-dark` find it. -/
 theorem dBase_ana (gen : GenS FinMap R) (n1 n2 n3 n4 : Noun) :
-    slot? 0xffff (C n1 (C n2 (C n3 (C n4 (dBase regsNoun K sb x id data out gen))))) = some ana := by
+    slot? 0x1ffff (C n1 (C n2 (C n3 (C n4 (dBase regsNoun K kon sb x id data out gen))))) = some ana := by
   unfold dBase
   simp [nock_exec, hK]
 
@@ -253,14 +261,14 @@ include hcf hK in
 calls of `+fold-dark` return. -/
 theorem run_datum_moved (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno) (pmF oldF : Sock)
     (hp : foldDark pm.sock = some pmF) (ho : foldDark data.prod = some oldF) (dark less F : Noun) :
-    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen)))))
       (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved F))))))
     = nockW c (C pm.toNoun (C (FDatum.toNoun { dn with prod := pm.sock, map := pm.src }) (C dark (C less
-        (dBase regsNoun K sb x id data out
+        (dBase regsNoun K kon sb x id data out
           { gen with st := { gen.st with moved := movedSet data.core pm pmF oldF id gen.st.moved } }))))) F := by
   have hl2 := K_layer2 hK
   obtain ⟨want, indi, seek, callees, area, low, back, st⟩ := gen
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hput : nock (C in.put.battery (C (identNoun id) (C in.battery (C (Treap.setNoun moved) layer2))))
       in.put.battery = some (Treap.setNoun (Treap.ins moved id)) := put_in_setNoun moved id
   have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
@@ -292,13 +300,13 @@ include hK in
 called, and `moved` stays. -/
 theorem run_datum_moved_void (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
     (hv : data.prod = Sock.void) (dark less F : Noun) :
-    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen)))))
       (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved F))))))
     = nockW c (C pm.toNoun (C (FDatum.toNoun { dn with prod := pm.sock, map := pm.src }) (C dark (C less
-        (dBase regsNoun K sb x id data out gen))))) F := by
+        (dBase regsNoun K kon sb x id data out gen))))) F := by
   have hl2 := K_layer2 hK
   obtain ⟨want, indi, seek, callees, area, low, back, st⟩ := gen
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
   simp [hv, hsv, dBase, rdProd, rdMap, rdMoved, nock_exec, hl2, folOutNoun,
     FolOut.toNoun, GenS.toNoun, SkaState.toNoun, Anno.toNoun, FDatum.toNoun]
@@ -309,7 +317,7 @@ calls of `+fold-dark` crashes: the step crashes. -/
 theorem run_datum_moved_crash (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
     (hv : data.prod ≠ Sock.void) (h : foldDark pm.sock = none ∨ foldDark data.prod = none)
     (dark less F : Noun) :
-    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen)))))
       (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved F)))))) = none := by
   have hv' := void_noun_ne hv
   rcases h with hp | ho
@@ -346,7 +354,7 @@ def seekSet (dn : FDatum FinMap) (old : Datum) (pmF oldF : Sock) : Cape :=
 include hcf in
 /-- The `=?` on `indi` crashes where `+fold-dark` crashes on the product of
 the new datum: `(pf data-new)` is its first computation. -/
-theorem run_datum_indi_crash (X : Noun) (hX : slot? 0xffff X = some ana) (pm : Noun) (dn : FDatum FinMap)
+theorem run_datum_indi_crash (X : Noun) (hX : slot? 0x1ffff X = some ana) (pm : Noun) (dn : FDatum FinMap)
     (hp : foldDark dn.prod = none) (rest F : Noun) :
     nockW c (C (rdPfGate X) (C pm (C dn.toNoun rest))) (C (A 7) (C rdIndi2 F)) = none := by
   have hpf := rd_pf_run X hX
@@ -354,13 +362,13 @@ theorem run_datum_indi_crash (X : Noun) (hX : slot? 0xffff X = some ana) (pm : N
 
 include hcf hK in
 /-- The `=?` on `indi`, through the gate `pf`, `+msg-ca` and `+lack:ca`. -/
-theorem run_datum_indi (X : Noun) (hX : slot? 0xffff X = some ana) (gen : GenS FinMap R) (dn : FDatum FinMap)
+theorem run_datum_indi (X : Noun) (hX : slot? 0x1ffff X = some ana) (gen : GenS FinMap R) (dn : FDatum FinMap)
     (pmF oldF : Sock) (hp : foldDark dn.prod = some pmF) (ho : foldDark data.prod = some oldF)
     (pm : Noun) (dark : Cape) (less F : Noun) :
-    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark.toNoun (C less (dBase regsNoun K sb x id data out gen))))))
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark.toNoun (C less (dBase regsNoun K kon sb x id data out gen))))))
       (C (A 7) (C rdIndi2 F))
     = nockW c (C (rdPfGate X) (C pm (C (FDatum.toNoun { dn with indi := indiSet dn data.core dark pmF oldF })
-        (C dark.toNoun (C less (dBase regsNoun K sb x id data out gen)))))) F := by
+        (C dark.toNoun (C less (dBase regsNoun K kon sb x id data out gen)))))) F := by
   have hlib := K_lib hK
   have hla := ca_lack_pill (msgCa dn.indi data.indi) dark
   have hmc := msg_ca_gate ana dn.indi data.indi
@@ -378,13 +386,13 @@ theorem run_datum_indi (X : Noun) (hX : slot? 0xffff X = some ana) (gen : GenS F
 
 include hcf hK in
 /-- The `=?` on `seek`, through the gate `pf` and `+msg-ca`. -/
-theorem run_datum_seek (X : Noun) (hX : slot? 0xffff X = some ana) (gen : GenS FinMap R) (dn : FDatum FinMap)
+theorem run_datum_seek (X : Noun) (hX : slot? 0x1ffff X = some ana) (gen : GenS FinMap R) (dn : FDatum FinMap)
     (pmF oldF : Sock) (hp : foldDark dn.prod = some pmF) (ho : foldDark data.prod = some oldF)
     (pm dark less F : Noun) :
-    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen))))))
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen))))))
       (C (A 7) (C rdSeek F))
     = nockW c (C (rdPfGate X) (C pm (C (FDatum.toNoun { dn with seek := seekSet dn data.core pmF oldF })
-        (C dark (C less (dBase regsNoun K sb x id data out gen)))))) F := by
+        (C dark (C less (dBase regsNoun K kon sb x id data out gen)))))) F := by
   have hmc := msg_ca_gate ana dn.seek data.seek
   have hpf := rd_pf_run X hX
   by_cases h1 : dn.less = data.less ∧ pmF = oldF ∧ dn.map = data.map ∧ dn.indi = data.indi
@@ -412,22 +420,47 @@ noncomputable def runSt (id : Ident) (st : SkaState FinMap R) (dn : FDatum FinMa
   let tk := st.tick + 1
   { st with tick := tk,
             ticks := Treap.put st.ticks id (tk, if chg then tk else (Treap.gut st.ticks id (0, 0)).2),
-            g := Treap.put st.g id dn }
+            g := Treap.put st.g id dn,
+            caps := match dn.less with
+                    | Sock.void => st.caps
+                    | Sock.mk c _ => Treap.put st.caps id.2 (Ca.uni (Treap.gut st.caps id.2 Cape.no) c) }
 
 /-- The noun of a result of `+run`: `[[low back changed] st]`. -/
 noncomputable def runNoun (regsNoun : R → Noun) (r : (Nat × Bool × Bool) × SkaState FinMap R) : Noun :=
   C (C (A r.1.1) (C (flag r.1.2.1) (flag r.1.2.2))) (r.2.toNoun regsNoun)
 
+include hcf in
+/-- `changed`: the comparison of the new datum with the old one. -/
+theorem run_datum_changed (X : Noun) (gen : GenS FinMap R) (dn : FDatum FinMap) (pm dark less F : Noun) :
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen))))))
+      (C (A 8) (C rdChanged F))
+    = nockW c (C (flag (chgOf dn data.core)) (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less
+        (dBase regsNoun K kon sb x id data out gen))))))) F := by
+  by_cases h1 : dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map ∧ dn.indi = data.indi ∧
+      dn.seek = data.seek
+  · have hc : chgOf dn data.core = false := by
+      simp [chgOf, FDatum.core, h1]
+    rw [hc]
+    simp (disch := ffar_disch) [h1, dBase, rdChanged, nock_exec, hcf, sock_toNoun_iff, cape_toNoun_iff,
+      FDatum.toNoun, flag]
+  · have hc : chgOf dn data.core = true := by
+      simp only [chgOf, FDatum.core, decide_eq_true_eq, ne_eq, Prod.mk.injEq]; exact h1
+    have h1' : ¬ (dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map ∧ dn.indi = data.indi ∧
+      dn.seek = data.seek) := h1
+    rw [hc]
+    simp (disch := ffar_disch) [h1', dBase, rdChanged, nock_exec, hcf, sock_toNoun_iff, cape_toNoun_iff,
+      FDatum.toNoun, flag]
+
 include hcf hK in
 /-- `changed`, the tick, `ticks` and the write of the datum into `g`. -/
 theorem run_datum_end (X : Noun) (gen : GenS FinMap R) (dn : FDatum FinMap) (pm dark less : Noun) :
-    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen))))))
+    nockW c (C (rdPfGate X) (C pm (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen))))))
       (C (A 8) (C rdChanged (C (A 7) (C rdTick (C (A 7) (C rdTicks rdFin))))))
     = some (runNoun regsNoun ((gen.low, gen.back, chgOf dn data.core),
         runSt id gen.st dn (chgOf dn data.core))) := by
   have hl2 := K_layer2 hK
   obtain ⟨want, indi, seek, callees, area, low, back, st⟩ := gen
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hgu : nock (C by.gut.battery (C (C (identNoun id) (C (A 0) (A 0)))
       (C by.battery (C (Treap.toNoun (fun p : Nat × Nat => C (A p.1) (A p.2)) ticks) layer2)))) by.gut.battery
       = some (C (A ((Treap.get ticks id).getD (0, 0)).1) (A ((Treap.get ticks id).getD (0, 0)).2)) :=
@@ -441,32 +474,37 @@ theorem run_datum_end (X : Noun) (gen : GenS FinMap R) (dn : FDatum FinMap) (pm 
       (C by.battery (C (Treap.toNoun FDatum.toNoun g) layer2)))) by.put.battery
       = some (Treap.toNoun FDatum.toNoun (Treap.put g id dn)) :=
     put_gate layer2 gorIn_morIn_layer2 _ _ _ _ (FinMap.putF_toNoun FDatum.toNoun g id dn)
+  have hlib := K_lib hK
+  have hcg : nock (C by.gut.battery (C (C id.2 (A 1)) (C by.battery (C (Treap.toNoun Cape.toNoun caps) layer2))))
+      by.gut.battery = some (Treap.gut caps id.2 Cape.no).toNoun :=
+    gut_finMap layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ Cape.toNoun caps id.2 Cape.no
+  have hcp : ∀ v : Cape, nock (C by.put.battery (C (C id.2 v.toNoun)
+      (C by.battery (C (Treap.toNoun Cape.toNoun caps) layer2)))) by.put.battery
+      = some (Treap.toNoun Cape.toNoun (Treap.put caps id.2 v)) := fun v =>
+    put_gate layer2 gorIn_morIn_layer2 _ _ _ _ (FinMap.putF_toNoun Cape.toNoun caps id.2 v)
+  have hcu := fun c => ca_uni_pill (Treap.gut caps id.2 Cape.no) c
+  have hsv : Sock.void.toNoun = A 0x64696f76 := rfl
+  have hsm : ∀ c n, (Sock.mk c n).toNoun = C c.toNoun n := fun _ _ => rfl
   conv at hpg => lhs; simp only [FDatum.toNoun]
-  by_cases h1 : dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map ∧ dn.indi = data.indi ∧
-      dn.seek = data.seek
-  · have hc : chgOf dn data.core = false := by
-      simp [chgOf, FDatum.core, h1]
+  simp only [Treap.gut] at hcu hcg
+  rw [run_datum_changed c hcf regsNoun K kon sb x id data out]
+  cases hc : chgOf dn data.core
+  all_goals
     have hp1 := hpt (tick + 1, ((Treap.get ticks id).getD (0, 0)).2)
-    simp only at hp1
-    rw [hc]
-    obtain ⟨dc, dno, dl, di, ds, dp, dm, da⟩ := data
-    obtain ⟨e1, e2, e3, e4, e5⟩ := h1
-    simp only at e1 e2 e3 e4 e5
-    subst e1 e2 e3 e4 e5
-    simp (disch := ffar_disch) [hp1, hpg, hgu, dBase, rdChanged, rdTick, rdTicks, rdFin, nock_exec, hcf,
-      hl2, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun, runNoun, runSt, SkaState.toNoun, folOutNoun,
-      FolOut.toNoun, GenS.toNoun, flag, by.arm_at, by_arm, by.put.arm_at, put_arm, by.gut.arm_at, gut_arm,
-      Treap.gut]
-  · have hc : chgOf dn data.core = true := by
-      simp only [chgOf, FDatum.core, decide_eq_true_eq, ne_eq, Prod.mk.injEq]; exact h1
-    have h1' : ¬ (dn.less = data.less ∧ dn.prod = data.prod ∧ dn.map = data.map ∧ dn.indi = data.indi ∧
-      dn.seek = data.seek) := h1
-    have hp1 := hpt (tick + 1, tick + 1)
-    simp only at hp1
-    rw [hc]
-    simp (disch := ffar_disch) [h1', hp1, hpg, hgu, dBase, rdChanged, rdTick, rdTicks, rdFin, nock_exec, hcf,
-      hl2, sock_toNoun_iff, cape_toNoun_iff, FDatum.toNoun, runNoun, runSt, SkaState.toNoun, folOutNoun,
-      FolOut.toNoun, GenS.toNoun, flag, by.arm_at, by_arm, by.put.arm_at, put_arm, by.gut.arm_at, gut_arm]
+    have hp2 := hpt (tick + 1, tick + 1)
+    simp only at hp1 hp2
+    cases hl : dn.less with
+    | void =>
+      rw [hl, hsv] at hpg
+      simp (disch := ffar_disch) [hp1, hp2, hpg, hl, hsv, hgu, dBase, rdTick, rdTicks, rdFin, rdCaps, nock_exec, hcf,
+        hl2, FDatum.toNoun, runNoun, runSt, SkaState.toNoun, folOutNoun, FolOut.toNoun, GenS.toNoun, flag,
+        by.arm_at, by_arm, by.put.arm_at, put_arm, by.gut.arm_at, gut_arm, Treap.gut]
+    | mk lc ln =>
+      rw [hl, hsm] at hpg
+      simp (disch := ffar_disch) [hp1, hp2, hpg, hl, hsm, hcg, hcp, hcu, hgu, hlib, ca.lib.arm_at, ca_lib_arm,
+        ca.uni.arm_at, ca_uni_arm, dBase, rdTick, rdTicks, rdFin, rdCaps, nock_exec, hcf,
+        hl2, FDatum.toNoun, runNoun, runSt, SkaState.toNoun, folOutNoun, FolOut.toNoun, GenS.toNoun, flag,
+        by.arm_at, by_arm, by.put.arm_at, put_arm, by.gut.arm_at, gut_arm, Treap.gut]
 
 /-! ## The datum construction, whole -/
 
@@ -601,7 +639,7 @@ the test of `moved` where the old product is not `%void`, else at the `=?`
 on `indi`. -/
 theorem run_datum_crash (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
     (h : foldDark pm.sock = none ∨ foldDark data.prod = none) (dark less F : Noun) :
-    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K sb x id data out gen)))))
+    nockW c (C pm.toNoun (C dn.toNoun (C dark (C less (dBase regsNoun K kon sb x id data out gen)))))
       (C (A 7) (C rdProd (C (A 7) (C rdMap (C (A 7) (C rdMoved (C (A 8) (C rdPf (C (A 7) (C rdIndi2 F))))))))))
     = none := by
   by_cases hv : data.prod = Sock.void
@@ -609,40 +647,40 @@ theorem run_datum_crash (gen : GenS FinMap R) (dn : FDatum FinMap) (pm : Anno)
       rcases h with h | h
       · exact h
       · rw [hv] at h; exact absurd h (by simp [foldDark])
-    rw [run_datum_moved_void c regsNoun K hK sb x id data out gen dn pm hv, run_datum_pf c]
-    exact run_datum_indi_crash c hcf _ (dBase_ana regsNoun K hK sb x id data out gen _ _ _ _) _
+    rw [run_datum_moved_void c regsNoun K hK kon sb x id data out gen dn pm hv, run_datum_pf c]
+    exact run_datum_indi_crash c hcf _ (dBase_ana regsNoun K hK kon sb x id data out gen _ _ _ _) _
       { dn with prod := pm.sock, map := pm.src } hp _ _
-  · exact run_datum_moved_crash c hcf regsNoun K hK sb x id data out gen dn pm hv h dark less _
+  · exact run_datum_moved_crash c hcf regsNoun K hK kon sb x id data out gen dn pm hv h dark less _
 
 include hcf hK in
 /-- **The datum construction of `+run`** (`runDatumF`) on the result of
 `fol-loop`: the noun of `runEnd`, and a crash where `runEnd` is `none`. -/
 theorem run_datum (gen : GenS FinMap R) :
-    nockW c (dBase regsNoun K sb x id data out gen) runDatumF
+    nockW c (dBase regsNoun K kon sb x id data out gen) runDatumF
       = (runEnd id data out gen).map (runNoun regsNoun) := by
   unfold runDatumF
-  rw [run_datum_new c hcf regsNoun K hK sb x id data out, run_datum_pm c hcf regsNoun K hK sb x id data out]
+  rw [run_datum_new c hcf regsNoun K hK kon sb x id data out, run_datum_pm c hcf regsNoun K hK kon sb x id data out]
   cases hp : foldDark (runPm id data out gen).sock with
   | none =>
     rw [runEnd_none id data out gen (Or.inl hp)]
-    exact run_datum_crash c hcf regsNoun K hK sb x id data out _ _ (runPm id data out gen) (Or.inl hp) _ _ _
+    exact run_datum_crash c hcf regsNoun K hK kon sb x id data out _ _ (runPm id data out gen) (Or.inl hp) _ _ _
   | some pmF =>
     cases ho : foldDark data.prod with
     | none =>
       rw [runEnd_none id data out gen (Or.inr ho)]
-      exact run_datum_crash c hcf regsNoun K hK sb x id data out _ _ (runPm id data out gen) (Or.inr ho) _ _ _
+      exact run_datum_crash c hcf regsNoun K hK kon sb x id data out _ _ (runPm id data out gen) (Or.inr ho) _ _ _
     | some oldF =>
       rw [runEnd_eq id data out gen pmF oldF hp ho]
-      refine (run_datum_moved c hcf regsNoun K hK sb x id data out _ _ (runPm id data out gen) pmF oldF hp ho
+      refine (run_datum_moved c hcf regsNoun K hK kon sb x id data out _ _ (runPm id data out gen) pmF oldF hp ho
         _ _ _).trans ?_
       refine (run_datum_pf c _ _).trans ?_
-      refine (run_datum_indi c hcf regsNoun K hK sb x id data out _
-        (dBase_ana regsNoun K hK sb x id data out _ _ _ _ _) _ (runDn2 id data out gen) pmF oldF hp ho
+      refine (run_datum_indi c hcf regsNoun K hK kon sb x id data out _
+        (dBase_ana regsNoun K hK kon sb x id data out _ _ _ _ _) _ (runDn2 id data out gen) pmF oldF hp ho
         _ _ _ _).trans ?_
-      refine (run_datum_seek c hcf regsNoun K hK sb x id data out _
-        (dBase_ana regsNoun K hK sb x id data out _ _ _ _ _) _ (runDn3 id data out gen pmF oldF) pmF oldF hp ho
+      refine (run_datum_seek c hcf regsNoun K hK kon sb x id data out _
+        (dBase_ana regsNoun K hK kon sb x id data out _ _ _ _ _) _ (runDn3 id data out gen pmF oldF) pmF oldF hp ho
         _ _ _ _).trans ?_
-      exact run_datum_end c hcf regsNoun K hK sb x id data out _ _ (runDn id data out gen pmF oldF) _ _ _
+      exact run_datum_end c hcf regsNoun K hK kon sb x id data out _ _ (runDn id data out gen pmF oldF) _ _ _
 
 end datum
 
@@ -653,12 +691,12 @@ def runSt0 (st : SkaState FinMap R) : SkaState FinMap R :=
   { st with stats := { st.stats with runs := st.stats.runs + 1 } }
 
 /-- The rest of the trap's subject in `+run` on `[id index st]` in the
-context `K`: `[bus [data gate]]`, with the old datum `data` and the gate of
+context `K`: `[kon [bus [data gate]]]`, with the old datum `data` and the gate of
 `+run` on the counted state. -/
 noncomputable def runTrapRest (regsNoun : R → Noun) (K : Noun) (id : Ident) (index : Nat)
     (st : SkaState FinMap R) : Noun :=
-  C id.1.toNoun (C (Ana.gitG (runSt0 st).g id).toNoun
-    (C ska_run.battery (C (C (identNoun id) (C (A index) ((runSt0 st).toNoun regsNoun))) K)))
+  C (Treap.gut st.kons id Cape.no).toNoun (C id.1.toNoun (C (Ana.gitG (runSt0 st).g id).toNoun
+    (C ska_run.battery (C (C (identNoun id) (C (A index) ((runSt0 st).toNoun regsNoun))) K))))
 
 /-- The subject of the battery of `+run`. -/
 noncomputable def runSubj (regsNoun : R → Noun) (K : Noun) (id : Ident) (index : Nat)
@@ -670,25 +708,29 @@ set_option maxHeartbeats 1000000 in
 `Ana.runStep` with the calls of `fol-loop` made by `c` as `go`. -/
 theorem run_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident) (index : Nat)
-    (st : SkaState FinMap R) (go : FolGoS FinMap R)
-    (hgo : GoIsW c regsNoun (runTrapRest regsNoun K id index st) go) :
+    (st : SkaState FinMap R) (go : RunCtx → FolGoS FinMap R)
+    (hgo : GoIsW c regsNoun (runTrapRest regsNoun K id index st) (go ⟨id, Treap.gut st.kons id Cape.no⟩)) :
     nockW c (runSubj regsNoun K id index st) ska_run.battery
       = (Ana.runStep go id index st).map (runNoun regsNoun) := by
   have h := hgo id.2 ⟨id.1, A 1⟩ none none false false (genInit index (runSt0 st))
   have hgg := git_g_pill (runSt0 st).g id
+  have hcg : nock (C by.gut.battery (C (C (identNoun id) (A 1)) (C by.battery (C (Treap.toNoun Cape.toNoun st.kons) layer2))))
+      by.gut.battery = some (Treap.gut st.kons id Cape.no).toNoun :=
+    gut_finMap layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ Cape.toNoun st.kons id Cape.no
+  have hl2 := K_layer2 hK
   unfold runSubj
   conv => lhs; arg 3; rw [ska_run_battery_eq]
-  cases hg : go id.2 ⟨id.1, A 1⟩ none none false false (genInit index (runSt0 st)) with
+  cases hg : go ⟨id, Treap.gut st.kons id Cape.no⟩ id.2 ⟨id.1, A 1⟩ none none false false (genInit index (runSt0 st)) with
   | none =>
     rw [hg] at h
     unfold folSubj runTrapRest at h
     simp only [genInit, GenS.toNoun, Cape.toNoun, unitNoun, flag, Anno.toNoun,
       Bool.false_eq_true, ite_false, Option.map_none, Option.map_some] at h
     rw [show Treap.setNoun (Treap.empty : FinMap CalleeEntry Unit) = A 0 from FinMap.setNoun_empty] at h
-    obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-    obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
-    simp only [runSt0, SkaState.toNoun, Stats.toNoun] at h hgg hg
-    simp (disch := ffar_disch) [nock_exec, hcf, hK, h, hgg, runFolF, git_g.arm_at, git_g_arm,
+    obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+    obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
+    simp only [runSt0, SkaState.toNoun, Stats.toNoun] at h hgg hg hcg
+    simp (disch := ffar_disch) [nock_exec, hcf, hK, h, hgg, hcg, hl2, rdKon, by.arm_at, by_arm, by.gut.arm_at, gut_arm, runFolF, git_g.arm_at, git_g_arm,
       SkaState.toNoun, Stats.toNoun, Ana.runStep, runSt0, hg]
   | some r =>
     obtain ⟨out, gen⟩ := r
@@ -697,28 +739,30 @@ theorem run_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
     simp only [genInit, GenS.toNoun, Cape.toNoun, unitNoun, flag, Anno.toNoun,
       Bool.false_eq_true, ite_false, Option.map_none, Option.map_some] at h
     rw [show Treap.setNoun (Treap.empty : FinMap CalleeEntry Unit) = A 0 from FinMap.setNoun_empty] at h
-    have hd := run_datum c hcf regsNoun K hK ska_run.battery (C (A index) ((runSt0 st).toNoun regsNoun)) id
+    have hd := run_datum c hcf regsNoun K hK (Treap.gut st.kons id Cape.no).toNoun ska_run.battery (C (A index) ((runSt0 st).toNoun regsNoun)) id
       (Ana.gitG (runSt0 st).g id) out gen
     unfold dBase at hd
-    obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-    obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
-    simp only [runSt0, SkaState.toNoun, Stats.toNoun, Anno.toNoun] at h hgg hd hg
-    simp (disch := ffar_disch) [nock_exec, hcf, hK, h, hgg, hd, runFolF, git_g.arm_at, git_g_arm,
+    obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+    obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
+    simp only [runSt0, SkaState.toNoun, Stats.toNoun, Anno.toNoun] at h hgg hd hg hcg
+    simp (disch := ffar_disch) [nock_exec, hcf, hK, h, hgg, hcg, hl2, rdKon, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hd, runFolF, git_g.arm_at, git_g_arm,
       SkaState.toNoun, Stats.toNoun, Ana.runStep, runSt0, hg]
 
 /-- The layout facts of `FolLoopConv.lean` for the rest of the trap's
 subject that the battery of `+run` builds. -/
 theorem runTrapRest_ana (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident)
     (index : Nat) (st : SkaState FinMap R) :
-    slot? 511 (runTrapRest regsNoun K id index st) = some ana ∧
-      slot? 31 (runTrapRest regsNoun K id index st) = some K := by
+    slot? 1023 (runTrapRest regsNoun K id index st) = some ana ∧
+      slot? 63 (runTrapRest regsNoun K id index st) = some K ∧
+      RestIs ⟨id, Treap.gut st.kons id Cape.no⟩ (runTrapRest regsNoun K id index st) := by
   unfold runTrapRest
   constructor
-  · have e : slot? 511 (C id.1.toNoun (C (Ana.gitG (runSt0 st).g id).toNoun (C ska_run.battery
-        (C (C (identNoun id) (C (A index) ((runSt0 st).toNoun regsNoun))) K)))) = slot? 31 K := by
+  · have e : slot? 1023 (C (Treap.gut st.kons id Cape.no).toNoun (C id.1.toNoun (C (Ana.gitG (runSt0 st).g id).toNoun (C ska_run.battery
+        (C (C (identNoun id) (C (A index) ((runSt0 st).toNoun regsNoun))) K))))) = slot? 31 K := by
       simp [nock_exec]
     rw [e, hK]
-  · simp [nock_exec]
+  · refine ⟨by simp [nock_exec], by simp [nock_exec], ?_⟩
+    simp [nock_exec, identNoun]
 
 end Compiler
 end Formalization

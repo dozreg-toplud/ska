@@ -1,5 +1,5 @@
 import proofs.Sound.Analysis.BakeTotal
-import proofs.Sound.Analysis.FolHalts
+import proofs.Sound.Analysis.TidyRet
 import proofs.Sound.Analysis.AnaEnds
 
 /-!
@@ -15,84 +15,15 @@ import proofs.Sound.Analysis.AnaEnds
   (`annot_siteBells`: `Annot.direct` and, `Annot.mean` give the bell a nomm in the ghost table; `CodeMemo` of
   `InvB.ghost` puts every bell of the ghost table in the memo).
 * **`pokeBakeOK`**: `PokeBakeOK` (`calls` and `tp`) with no hypothesis.
-* **`cgHalts_of`**: `+ska-callgraph` returns on the root `[&+s f]` of a poke
-  from an `InvB` state, from `KruskalBT` and `FastOK env`.  The memo invariants are `InvB`'s (`MemoWF`, `MemoNorm` of
-  the ghost `PokeInv`, `InvB.tp`, `InvB.ni`); the bound `NGood As B` of the
-  regions is chosen for the memo's products and the root (`exists_memoG`).
-* **`cgHalts_holds`**: `CgHalts`.  The registrations are typed (`Total.Regs`), so nothing is asked of them:
-  on a noun that is no state of registrations, such as `[5 0 0 0 0]`, the pill's `+ska-callgraph` crashes on
-  `[11 [%fast 1 %bar [0 3] 0] 1 [[0 6] [1 42] 99]]` (the gate reads `root` as a map), and no value of the type
-  encodes to such a noun.
+
+That `+ska-callgraph` returns (`CgHalts`) is a hypothesis of the theorems above.  It is proved in
+`proofs/Top/AnalysisEnds.lean` (`analysisEnds`).
 -/
 
 namespace Formalization
 namespace SkaModel
 
 open Nock
-
-namespace Ana
-
-variable {M : Type → Type → Type} [Treap M] {R : Type}
-
-/-! ## One bound for finitely many nouns -/
-
-/-- The atoms of a noun. -/
-def nounAtoms : Noun → List Nat
-  | Noun.atom k => [k]
-  | Noun.cell h t => nounAtoms h ++ nounAtoms t
-
-theorem atomsIn_sub {As Bs : List Nat} (h : ∀ a ∈ As, a ∈ Bs) : ∀ n, AtomsIn As n → AtomsIn Bs n
-  | Noun.atom _, ha => h _ ha
-  | Noun.cell x y, ha => ⟨atomsIn_sub h x ha.1, atomsIn_sub h y ha.2⟩
-
-theorem atomsIn_self : ∀ n, AtomsIn (nounAtoms n) n
-  | Noun.atom k => List.mem_singleton_self k
-  | Noun.cell x y => ⟨atomsIn_sub (fun _ ha => List.mem_append_left _ ha) x (atomsIn_self x),
-      atomsIn_sub (fun _ ha => List.mem_append_right _ ha) y (atomsIn_self y)⟩
-
-theorem nsize_le_sum : ∀ (l : List Noun) (n : Noun), n ∈ l → nsize n ≤ (l.map nsize).sum
-  | [], _, h => absurd h List.not_mem_nil
-  | x :: l, n, h => by
-    rcases List.mem_cons.mp h with rfl | h
-    · simp only [List.map_cons, List.sum_cons]; omega
-    · have := nsize_le_sum l n h
-      simp only [List.map_cons, List.sum_cons]; omega
-
-/-- **Finitely many nouns are good for one bound.** -/
-theorem exists_nGood (l : List Noun) : ∃ As B, ∀ n ∈ l, NGood As B n :=
-  ⟨l.flatMap nounAtoms, (l.map nsize).sum, fun n hn =>
-    ⟨nsize_le_sum l n hn, atomsIn_sub (fun _ ha => List.mem_flatMap.mpr ⟨n, hn, ha⟩) n (atomsIn_self n)⟩⟩
-
-theorem regG_of {G : Noun → Prop} (hG : SubC G) : ∀ (c : Cape) (d : Noun), G d → RegG G c d
-  | Cape.yes, _, h => h
-  | Cape.no, _, _ => trivial
-  | Cape.cell _ _, Noun.atom _, _ => trivial
-  | Cape.cell a b, Noun.cell x y, h => ⟨regG_of hG a x (hG x y h).1, regG_of hG b y (hG x y h).2⟩
-
-/-- The data of a sock (`0` for `%void`). -/
-def sockData : Sock → Noun
-  | Sock.void => A 0
-  | Sock.mk _ d => d
-
-theorem sockG_of {G : Noun → Prop} (hG : SubC G) {s : Sock} (h : G (sockData s)) : SockG G s := by
-  cases s with
-  | void => trivial
-  | mk c d => exact regG_of hG c d h
-
-/-- The data of the products of a memo. -/
-def memoProds (m : Memo M) : List Noun :=
-  (Treap.tap m).flatMap fun p => (Treap.tap p.2).map fun e => sockData e.2.2.prod
-
-/-- **A memo and a whole-subject root have one bound** `NGood As B`. -/
-theorem exists_memoG (m : Memo M) (s f : Noun) :
-    ∃ As B, MemoG (NGood As B) m ∧ KeyG (NGood As B) (Sock.mk Cape.yes s, f) := by
-  obtain ⟨As, B, h⟩ := exists_nGood (s :: f :: memoProds m)
-  refine ⟨As, B, fun f' ms s' e h1 h2 => sockG_of (subC_nGood As B) (h _ ?_),
-    h f (by simp), h s (by simp), Sock.noConfusion⟩
-  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_flatMap.mpr ⟨(f', ms),
-    (Treap.mem_tap _ _ _).mpr h1, List.mem_map.mpr ⟨(s', e), (Treap.mem_tap _ _ _).mpr h2, rfl⟩⟩))
-
-end Ana
 
 namespace PokeM
 
@@ -183,6 +114,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
     simp only [siteBells, Option.map, Option.toList, List.append_nil]; exact sites_app ih1 ih2
   | direct _ _ hc _ _ _ ih1 ih2 =>
     simp only [siteBells, Option.map, Option.toList]; exact sites_app (sites_app ih1 ih2) (sites_one ⟨_, hc⟩)
+  | foldKeep _ _ _ _ _ ih1 ih2 => exact sites_app (sites_app ih1 ih2) (fun c hc => by simp [siteBells] at hc)
   | inline _ _ _ _hfs ih1 ih2 => exact sites_app ih1 ih2
   | n3 _ ih => exact ih
   | n4 _ ih => exact ih
@@ -243,21 +175,6 @@ theorem pokeBakeOK {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R} :
     PokeBakeOK lib env jet fold frozen fuel regOf :=
   fun _ _ _ _ _ _ _ _ _ _ hI hp => ⟨poke_calls hI hp, poke_bakeTP hI hp⟩
-
-/-- **`+ska-callgraph` returns on the root of a poke** from an `InvB` state, from `KruskalBT` and `FastOK env`. -/
-theorem cgHalts_of (hK : KruskalBT) {lib : Lib} (env : Env R) (hhe : env.he = Compiler.heSock)
-    (hfast : FastOK env) (s f : Noun) (L : LongB M) (reg : R) (hI : InvB lib L) :
-    ∃ n g reg', skaCallgraph env n (Sock.mk Cape.yes s, f) L.memo reg = some (g, reg') := by
-  obtain ⟨code, hpi, -⟩ := hI.ghost
-  obtain ⟨As, B, hmG, hk⟩ := exists_memoG L.memo s f
-  obtain ⟨n, ⟨g, reg'⟩, h⟩ := skaCallgraph_returns hK env hpi.wf hI.tp hpi.memoNorm hI.ni hhe hmG hfast
-    (Sock.mk Cape.yes s, f) reg hk (wf_root s) (normSock_yes s) (tidy_root s)
-  exact ⟨n, g, reg', h⟩
-
-/-- **`CgHalts` holds.** -/
-theorem cgHalts_holds (hK : KruskalBT) {lib : Lib} (env : Env R) (hhe : env.he = Compiler.heSock)
-    (hfast : FastOK env) (regOf : J → R) : CgHalts (M := M) lib env regOf :=
-  fun s f L j hI _ => cgHalts_of hK env hhe hfast s f L (regOf j) hI
 
 end PokeM
 

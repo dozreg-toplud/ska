@@ -802,7 +802,7 @@ theorem runKeeps_n2i {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mine : R
 hypothesis), and the shape of its product is there (`+callee-rets`), under (SND) and (SOF). -/
 theorem runKeepsE_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mine : Rets}
     {lay : Nomm → Lay → Option Lay} {R : RunFn} (hs : SndOK snd) (hso : SofOK env snd)
-    {p q : Nomm} {info : Option (Bell × Option Noun × Sock)}
+    {p q : Nomm} {info : Option (Bell × Option Noun × SiteK)}
     (hb : ∀ b key a, info = some (b, key, a) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
     (hr : ∀ b a, info = some (b, Option.none, a) → ∃ r, env.rets b = some r)
     (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeepsE env snd mine lay R (Nomm.n2 p q info) := by
@@ -876,7 +876,7 @@ theorem runKeepsE_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mine : R
 /-- **`[%2 p q]`**. -/
 theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mine : Rets}
     {lay : Nomm → Lay → Option Lay} {R : RunFn} (hs : SndOK snd) (hso : SofOK env snd)
-    {p q : Nomm} {info : Option (Bell × Option Noun × Sock)}
+    {p q : Nomm} {info : Option (Bell × Option Noun × SiteK)}
     (hb : ∀ b key a, info = some (b, key, a) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
     (hr : ∀ b a, info = some (b, Option.none, a) → ∃ r, env.rets b = some r)
     (hp : RunKeepsR env mine R p) (hq : RunKeepsR env mine R q) : StepKeeps env snd mine lay R (Nomm.n2 p q info) :=

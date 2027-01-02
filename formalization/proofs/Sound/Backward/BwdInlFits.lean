@@ -230,6 +230,11 @@ theorem inlWalk_annotS (hgo : GoOKS lib T.code go) {P f nm} (h : AnnotS lib T.co
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact AnnotS.inline (i1 ha) ht (i2 hd) hfs
+  | foldKeep _ _ hc hv hf i1 i2 =>
+    intro nm' e
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
+    obtain ⟨_, ⟨a, ha, d, hd, rfl⟩, _, rfl, rfl⟩ := e
+    exact AnnotS.foldKeep (i1 ha) (i2 hd) hc hv hf
   | n3 _ i =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e

@@ -89,7 +89,7 @@ theorem callDMS_read (env : ε → CallEnv) (e : ε) (rp rq : CGoalL LS → List
 
 /-- Behind the drop test the direct call with no key at `mono` `&` returns only where the shape of the callee is
 there. -/
-theorem runSM_norets (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell) (m : Sock)
+theorem runSM_norets (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell) (m : SiteK)
     (goal : CGoalL LS) (region : List Nat) (hd : NoDrop (env.pure b) goal) (hrt : env.rets b = Option.none)
     (g : GenSf TM) (r : NextL LS × GenSf TM) :
     ¬ (runSM env snd (Nomm.n2 p q (some (b, Option.none, m))) goal region g = some r) := by
@@ -112,7 +112,7 @@ theorem callDMS_this (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM 
 
 /-- **The conclusion of a case of the direct call, at mono `&`** (memo key no cell). -/
 theorem Grow.stepSMn2 {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {m : Sock} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
+    {key : Option Noun} {m : SiteK} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
     {r : NextL LS × GenSf TM} (hkey : ∀ x y, key ≠ some (Noun.cell x y))
     (ht : NoDrop ((env t).pure b) goal) (hB : ∀ e2, B e2 → NoDrop ((env e2).pure b) goal)
     (h : Grow (fun e => readM (fun e => (env e).need b) e >>= fun bNed =>
@@ -125,7 +125,7 @@ theorem Grow.stepSMn2 {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {
 
 /-- **The conclusion of a case of the direct call at a cell memo key, at mono `&`.** -/
 theorem Grow.stepSMn2c {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
-    {x y : Noun} {m : Sock} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
+    {x y : Noun} {m : SiteK} {goal : CGoalL LS} {region : List Nat} {g : GenSf TM} {t : ε} {B : ε → Prop}
     {r : NextL LS × GenSf TM}
     (ht : NoDrop ((env t).pure b) goal) (hB : ∀ e2, B e2 → NoDrop ((env e2).pure b) goal)
     (h : Grow (fun e => callDMSk (env e) (runSM (env e) snd p) (runSM (env e) snd q) p q b

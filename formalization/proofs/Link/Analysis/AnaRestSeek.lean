@@ -26,7 +26,7 @@ def srTailDoor : Noun :=
 
 /-- The bunt `[*bell *[nomm calls seek]]` of the gates of pushes 13 and 15. -/
 def srTailBuntH : Noun :=
-  C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 7) (C (C (A 9) (C (A 22) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 7) (C (C (A 8) (C (C (A 9) (C (A 6098) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 382) (C (A 0) (A 0x3ffff))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 7) (C (C (A 9) (C (A 10) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))
+  C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 7) (C (C (A 9) (C (A 46) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 7) (C (C (A 8) (C (C (A 9) (C (A 6098) (C (A 0) (A 0x1fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 766) (C (A 0) (A 0x3ffff))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 7) (C (C (A 9) (C (A 22) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))
 
 /-- The gate battery `(~(put by acc) b x.v)` with `x.v` at axis `ax` (`231`
 `seek`, `230` `calls`). -/

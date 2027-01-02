@@ -26,7 +26,15 @@ statements (`Statement.lean`).  It imports nothing from `proofs/`.
 theorem ska_full : Ska.Full
 ```
 
-It has no hypothesis.  The interpreter asserts
+The theorem has no hypothesis.  The analysis ends (`analysisEnds`,
+`proofs/Top/AnalysisEnds.lean`): once 1,024 functions of one formula are in
+progress, `+recursive-call` checks a call against all of them (`stackGuard`,
+`proofs/Sound/Analysis/PassStack.lean`).  The Nock of
+`+eval:ev` computes the model `evalM` (`evalM_link`,
+`proofs/Link/Analysis/EvEvalLink.lean`), and the answers of `evalM` are right
+(`evalM_sound`, `proofs/Total/EvSound.lean`).
+
+The interpreter asserts
 what the runtime takes for granted of the code it is given: `+eval-sane` of a
 whole function, the pairing of the hints, the clue registers of the dynamic
 hints, the shape a product comes in, and the count of the arguments of a call

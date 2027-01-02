@@ -107,6 +107,28 @@ theorem annot_run {lib : Lib} {code : Bell → Option Nomm} : ∀ {P : Noun → 
     refine tbind_congr fun f' hf' => ?_
     rw [← ih2 gul t x hx] at hf'
     rw [hfol x gul f' hx (mz hf')]
+  | foldKeep _ _ hg hv _hfs ih1 ih2 =>
+    intro gul t x hx
+    rw [minkR_op2, ih1 gul t x hx]
+    simp only [nommG]
+    cases hs : nommG lib gul t x _ with
+    | none => rfl
+    | some s' =>
+      cases s' with
+      | zero s' =>
+        rw [← ih1 gul t x hx] at hs
+        simp only [tbind_zero]
+        rw [ih2 gul t x hx]
+        cases hf : nommG lib gul t x _ with
+        | none => rfl
+        | some f' =>
+          cases f' with
+          | zero f' =>
+            rw [← ih2 gul t x hx] at hf
+            cases hg x gul f' hx (mz hf)
+            exact zm t (hv s' gul ⟨x, gul, hx, mz hs⟩)
+          | _ => rfl
+      | _ => rfl
   | inline _ htot _ _hfs ih1 ih3 =>
     intro gul t x hx
     rw [minkR_op2, ih1 gul t x hx]

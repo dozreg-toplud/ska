@@ -31,9 +31,11 @@ variable {M : Type → Type → Type} [Treap M] {R : Type}
 /-- The formula of an identity is a cell. -/
 def FCell (i : Ident) : Prop := ∃ a b, i.2 = C a b
 
-/-- Every identity of the graph and of the stack has a formula that is a cell. -/
+/-- Every identity of the graph, of the stack and of the lists of the functions in progress has a formula that is a
+cell. -/
 def GCell (st : SkaState M R) : Prop :=
-  (∀ i d, Treap.get st.g i = some d → FCell i) ∧ ∀ i ∈ st.stk, FCell i
+  (∀ i d, Treap.get st.g i = some d → FCell i) ∧ (∀ i ∈ st.stk, FCell i) ∧
+    ∀ f, ∀ i ∈ Treap.gut st.fam f [], FCell i
 
 /-- Every formula of the persistent memo that has an entry is a cell. -/
 def MemoCells (memo : Memo M) : Prop :=
@@ -51,7 +53,7 @@ theorem runEnd_gcell {id : Ident} {data : FDatum M} {out : FolOut} {gen : GenS M
     {r : (Nat × Bool × Bool) × SkaState M R} (hi : FCell id) (hp : GCell gen.st)
     (hr : runEnd id data out gen = some r) : GCell r.2 := by
   obtain ⟨_, hs, _, dn, hg⟩ := runEnd_fields hr
-  refine ⟨fun i d h => ?_, fun i h => hp.2 i (hs ▸ h)⟩
+  refine ⟨fun i d h => ?_, fun i h => hp.2.1 i (hs ▸ h), fun f i h => hp.2.2 f i (by rw [runEnd_fam hr] at h; exact h)⟩
   rw [hg] at h
   exact put_cell hp.1 hi i d h
 
@@ -64,7 +66,7 @@ theorem cull_gcell {n : Nat} {id : Ident} {st st' : SkaState M R} (hp : GCell st
   split
   · exact hp
   · have key : ∀ (l : List (Ident × Unit)) (s : SkaState M R), GCell s →
-        GCell (l.foldl (fun st i => { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, g := Treap.del st.g i.1 }) s) := by
+        GCell (l.foldl (fun st i => { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, kons := Treap.del st.kons i.1, g := Treap.del st.g i.1 }) s) := by
       intro l
       induction l with
       | nil => intro s hs; exact hs
@@ -76,41 +78,53 @@ theorem cull_gcell {n : Nat} {id : Ident} {st st' : SkaState M R} (hp : GCell st
         split at h'
         · cases h'
         · exact hs.1 i d h'
-    exact key _ _ ⟨hp.1, fun i hi => hp.2 i (List.mem_filter.1 hi).1⟩
+    exact key _ _ ⟨hp.1, fun i hi => hp.2.1 i (List.mem_filter.1 hi).1,
+      fun f i hi => hp.2.2 f i (famDrop_mem _ _ hi).1⟩
 
 theorem popGo_gcell {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R), (∀ t ∈ l, FCell t) →
-    (∀ i d, Treap.get st.g i = some d → FCell i) → popGo id l st = some st' → GCell st'
-  | [], _, _, _, _, h => by cases h
-  | top :: rest, st, st', hl, hg, h => by
+    (∀ i d, Treap.get st.g i = some d → FCell i) → (∀ f, ∀ i ∈ Treap.gut st.fam f [], FCell i) →
+    popGo id l st = some st' → GCell st'
+  | [], _, _, _, _, _, h => by cases h
+  | top :: rest, st, st', hl, hg, hf, h => by
     dsimp only [popGo] at h
     split at h
     · cases h
-      exact ⟨put_cell hg (hl top List.mem_cons_self), fun t ht => hl t (List.mem_cons_of_mem _ ht)⟩
+      exact ⟨put_cell hg (hl top List.mem_cons_self), fun t ht => hl t (List.mem_cons_of_mem _ ht),
+        fun f i hi => hf f i (famDrop_mem [top] _ hi).1⟩
     · exact popGo_gcell rest _ _ (fun t ht => hl t (List.mem_cons_of_mem _ ht))
-        (put_cell hg (hl top List.mem_cons_self)) h
+        (put_cell hg (hl top List.mem_cons_self)) (fun f i hi => hf f i (famDrop_mem [top] _ hi).1) h
 
 /-- **`ArmsKeep` of `GCell`**, at the identities whose formula is a cell. -/
 theorem armsKeep_cells (env : Env R) : ArmsKeep env (GCell (M := M) (R := R)) FCell where
   fast := fun _ _ _ _ hp _ => hp
+  tries := fun _ _ _ _ h => h
   stats := fun _ _ hp => hp
   call := fun _ fa fb => ⟨fa, fb, rfl⟩
   fold := fun _ _ hi _ => by obtain ⟨a, b, e⟩ := hi; exact ⟨a, b, e⟩
-  recur := fun idT st gc b i hi hp h => by
-    rcases recursiveCall_cases h with ⟨-, hm⟩ | ⟨-, j, -, -, he⟩
-    · exact hp.2 i hm
+  recur := fun idT st f gc cap top kith b i hi hp h => by
+    rcases recursiveCall_cases h with ⟨-, hm, -⟩ | ⟨-, j, -, -, -, he⟩
+    · exact hp.2.2 f i hm
     · obtain ⟨a, b', e⟩ := hi
       exact ⟨a, b', he.trans e⟩
-  hit := fun st id d dn hi hp => ⟨put_cell hp.1 hi, hp.2⟩
+  find := fun _ _ _ _ _ _ hp => hp
+  hit := fun st id d dn kn hi hp => ⟨put_cell hp.1 hi, hp.2⟩
   push := fun st id nx od hi hp => ⟨put_cell hp.1 hi, fun i h => by
     rcases List.mem_cons.1 h with rfl | h
     · exact hi
-    · exact hp.2 i h⟩
+    · exact hp.2.1 i h, fun f i h => by
+    by_cases e : f = id.2
+    · subst e
+      simp only [famPush, Treap.gut, Treap.get_put, ite_true, Option.getD_some, List.mem_cons] at h
+      rcases h with rfl | h
+      · exact hi
+      · exact hp.2.2 _ i h
+    · exact hp.2.2 f i (by simpa [famPush, Treap.gut, Treap.get_put, e] using h)⟩
   runEnd := fun id data out gen r hi hp h => runEnd_gcell hi hp h
   cull := fun n id st st' hp h => cull_gcell hp h
-  pop := fun id st st' hp h => popGo_gcell _ _ _ hp.2 hp.1 h
+  pop := fun id st st' hp h => popGo_gcell _ _ _ hp.2.1 hp.1 hp.2.2 h
   members := fun n id st ab ms hp hab hms m hm => by
     obtain ⟨ab0, rest, rfl, hstk, -⟩ := above_eq hab
-    refine hp.2 m ?_
+    refine hp.2.1 m ?_
     rw [hstk]
     rcases sweep_mem hms m hm with rfl | h
     · simp
@@ -126,8 +140,9 @@ theorem skaCallgraph_cells {env : Env R} {n : Nat} {root : Ident} {memoF : Memo 
     ∀ i d, Treap.get gr.1 i = some d → FCell i := by
   unfold skaCallgraph at h
   obtain ⟨r, hr', rfl⟩ := Option.map_eq_some_iff.1 h
-  have h0 : GCell (SkaState.init reg : SkaState M R) :=
-    ⟨fun i d h => by simp [SkaState.init, Treap.get_empty] at h, fun i h => by simp [SkaState.init] at h⟩
+  have h0 : GCell (SkaState.init env root reg : SkaState M R) :=
+    ⟨fun i d h => by simp [SkaState.init, Treap.get_empty] at h, fun i h => by simp [SkaState.init] at h,
+      fun f i h => by simp [SkaState.init, Treap.gut, Treap.get_empty] at h⟩
   exact ((allKeep env memoF (armsKeep_cells env) n).2.2.1 root _ hr h0 r hr').1
 
 /-- **`+ska-poke` keeps `MemoCells`** on a root whose formula is a cell: a new entry of the memo

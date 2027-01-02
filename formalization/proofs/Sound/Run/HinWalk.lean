@@ -108,7 +108,7 @@ set_option maxHeartbeats 3200000 in
 /-- **The walk without soft calls keeps the bracket**, over a call law that does. -/
 theorem vl_runLCX [HoonMapKeys Map] (env : CallEnv)
     (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S))
+      Option (Bell × Option Noun × SiteK) → CGoalL S → List Nat → CM Map (NextL S))
     (hc1 : Hk.ok1 G call) (hc2 : ∀ st : List Hin, Hk.ok2 G st call) :
     ∀ (nm : Nomm) (h : List Hin) (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (goal : CGoalL S)
       (region : List Nat), Hk.ok2 G h goal →

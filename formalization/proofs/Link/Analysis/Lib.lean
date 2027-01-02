@@ -102,6 +102,68 @@ theorem so_huge_gate (ctx : Noun) (s1 s2 : Sock) :
   · nock_open so.huge.battery; simp [nock_exec, Sock.toNoun, So.huge, Tag.void, Hoon.loob]
   · exact so_huge_mk ctx d1 c1 c2 d2
 
+/-! ## `+fits:so`
+
+The same question as `+huge:so`, without the memo and with the data of two full socks compared whole; the model is
+`So.huge` itself. -/
+
+@[nock_exec] theorem so_fits_arm (c : Noun) :
+    nock c so.fits.arm = some (C so.fits.battery (C (C (C (A 1) (A 0)) (C (A 1) (A 0))) c)) := by
+  unfold so.fits.arm; simp only [nock_exec]
+
+/-- Two nouns known in full: the second nests under the first when they are equal. -/
+theorem hugeMk_yes : ∀ d1 d2 : Noun, So.hugeMk .yes d1 .yes d2 = some (decide (d1 = d2))
+  | Noun.atom a, d2 => by
+    unfold So.hugeMk; by_cases h : Noun.atom a = d2 <;> simp [h]
+  | Noun.cell h t, Noun.atom b => by unfold So.hugeMk; simp
+  | Noun.cell h t, Noun.cell x y => by
+    unfold So.hugeMk
+    simp only [Ca.hed, Ca.tel, hugeMk_yes h x, hugeMk_yes t y]
+    by_cases h1 : h = x <;> by_cases h2 : t = y <;> simp [h1, h2]
+
+/-- `+fits` on two socks that are not `%void`. -/
+theorem so_fits_mk (ctx : Noun) : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun),
+    nock (C so.fits.battery (C (C (C c1.toNoun d1) (C c2.toNoun d2)) ctx)) so.fits.battery
+      = (So.hugeMk c1 d1 c2 d2).map Hoon.loob
+  | Noun.atom k, c1, c2, d2 => by
+    nock_open so.fits.battery
+    rcases c1 with _ | _ | ⟨a, b⟩ <;> rcases c2 with _ | _ | ⟨a', b'⟩ <;>
+      rcases d2 with _ | ⟨x, y⟩ <;>
+      simp [nock_exec, nock_ite, Cape.toNoun, So.hugeMk, cape_toNoun_eq, Hoon.loob] <;>
+      (repeat' split) <;> simp_all [Hoon.loob]
+  | Noun.cell h t, c1, c2, d2 => by
+    rcases d2 with k | ⟨x, y⟩
+    · nock_open so.fits.battery
+      rcases c1 with _ | _ | ⟨a, b⟩ <;> rcases c2 with _ | _ | ⟨a', b'⟩ <;>
+        simp [nock_exec, Cape.toNoun, So.hugeMk, cape_toNoun_eq, Hoon.loob] <;>
+        (repeat' split) <;> simp_all [eqCode]
+    · by_cases hy : c1 = .yes ∧ c2 = .yes
+      · obtain ⟨rfl, rfl⟩ := hy
+        rw [hugeMk_yes]
+        nock_open so.fits.battery
+        by_cases h1 : h = x <;> by_cases h2 : t = y <;>
+          simp [nock_exec, eqCode, Cape.toNoun, h1, h2, Hoon.loob]
+      have i1 := so_fits_mk ctx h (Ca.hed c1) (Ca.hed c2) x
+      have i2 := so_fits_mk ctx t (Ca.tel c1) (Ca.tel c2) y
+      generalize r1 : So.hugeMk (Ca.hed c1) h (Ca.hed c2) x = o1 at i1
+      generalize r2 : So.hugeMk (Ca.tel c1) t (Ca.tel c2) y = o2 at i2
+      nock_open so.fits.battery
+      rcases c1 with _ | _ | ⟨a, b⟩ <;> rcases c2 with _ | _ | ⟨a', b'⟩ <;>
+        simp only [Ca.hed, Ca.tel, Cape.toNoun] at i1 i2 r1 r2 <;>
+        obtain _ | ⟨_ | _⟩ := o1 <;> obtain _ | ⟨_ | _⟩ := o2 <;>
+        simp_all [nock_exec, nock_ite, Cape.toNoun, So.hugeMk, cape_toNoun_eq, Ca.hed, Ca.tel, Hoon.loob] <;>
+        (repeat' split) <;> simp_all [Hoon.loob]
+
+/-- Slamming `fits` of `+so` on two socks gives what `+huge` gives. -/
+theorem so_fits_gate (ctx : Noun) (s1 s2 : Sock) :
+    nock (C so.fits.battery (C (C s1.toNoun s2.toNoun) ctx)) so.fits.battery
+      = (So.huge s1 s2).map Hoon.loob := by
+  rcases s1 with _ | ⟨c1, d1⟩ <;> rcases s2 with _ | ⟨c2, d2⟩
+  · nock_open so.fits.battery; simp [nock_exec, Sock.toNoun, So.huge, Tag.void, Hoon.loob]
+  · nock_open so.fits.battery; simp [nock_exec, Sock.toNoun, So.huge, Tag.void, Hoon.loob]
+  · nock_open so.fits.battery; simp [nock_exec, Sock.toNoun, So.huge, Tag.void, Hoon.loob]
+  · exact so_fits_mk ctx d1 c1 c2 d2
+
 /-! ## The pill's library core -/
 
 /-- The arm `+ca` of the library core builds the core of `+ca`. -/

@@ -27,7 +27,7 @@ cape at which the map is an atom, falling), `indi`, then `seek` (rising under
 `+msg-ca` within the cells of the first one and of `dark`).  Then the
 functions found (finitely many by the argument of `AnaEnds.lean`).  Proved
 here: the step of the mask (`capeLe_uni_right`).  The step of the whole entry is `run_entry_step` (`PassEntryMeasure.lean`).  That the analysis of a poke
-returns is `cgHalts_holds` (`PokeLeavesAnalysis.lean`).
+returns is `analysisEnds` (`proofs/Top/AnalysisEnds.lean`).
 -/
 
 namespace Formalization

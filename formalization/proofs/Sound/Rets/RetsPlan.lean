@@ -66,7 +66,7 @@ theorem retsAll_inv (hK : KidRank D kids S rk)
   · exact (hcov X hX b hb).1
 
 /-- **`+rets-scc` at several SCCs returns**, at a bound above the ranks of the members. -/
-theorem retsAll_isSome (hK : KidRank D kids S rk) (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm)
+theorem retsAll_isSome (hK : KidRank D kids S rk) (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm)
     {fuel : Nat} (l : List (List Bell)) (r : RTbl)
     (hcl : ∀ X, X ∈ l → ∀ m, m ∈ X → D m ∧ rk m < fuel ∧ S m = X) (hf : fuel ≠ 0) :
     (retsAll inl hot kids S fuel l r).isSome = true :=

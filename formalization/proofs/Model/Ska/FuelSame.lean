@@ -312,6 +312,32 @@ theorem FuelSame.hintC {h f : Noun} (a b : Noun) (hz : RetsOn lib P h) (h1 : Fue
     obtain ⟨rb', hb'⟩ := h2 gul x y j _ px py hb
     exact tb_mk ha' fun _ _ => tb_mk hb' fun _ _ => ⟨_, rfl⟩
 
+/-- A call of one formula `g` whose operands return products on `P`; `Q` holds of the subjects it is called on. -/
+theorem FuelSame.call {Q : Noun → Prop} {b c g : Noun} (hz1 : RetsOn lib P b) (h1 : FuelSame lib P b)
+    (hz2 : RetsOn lib P c) (h2 : FuelSame lib P c)
+    (hg : ∀ x gul v, P x → Mink lib gul [] x c (Tone.zero v) → v = g)
+    (hQ : ∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Q y) (hf : FuelSame lib Q g) :
+    FuelSame lib P (n3 (A 2) b c) := by
+  intro gul x y j r px py hx
+  cases j with
+  | zero => cases hx
+  | succ j =>
+    rw [minkF_at_two] at hx ⊢
+    obtain ⟨ra, ha⟩ := tb_ret hx
+    obtain ⟨v, hv, -⟩ := hz1.zero px ha
+    rw [hv] at hx
+    obtain ⟨rb, hb⟩ := tb_ret (show tbind (minkF lib gul j [] x c) _ = some r from hx)
+    obtain ⟨w, hw, -⟩ := hz2.zero px hb
+    cases hg x gul w px ⟨_, hw⟩
+    have hx : tbind (minkF lib gul j [] x c) (fun f' => minkF lib gul j [] v f') = some r := hx
+    rw [hw] at hx
+    obtain ⟨ra', ha'⟩ := h1 gul x y j _ px py ha
+    obtain ⟨rb', hb'⟩ := h2 gul x y j _ px py hb
+    refine tb_mk ha' fun v' e1 => tb_mk hb' fun w' e2 => ?_
+    subst e1; subst e2
+    cases hg y gul w' py ⟨_, hb'⟩
+    exact hf gul v v' j r (hQ x gul v px ⟨_, hv⟩) (hQ y gul v' py ⟨_, ha'⟩) hx
+
 /-- `%mean`. -/
 theorem FuelSame.mean {h f : Noun} (hz : RetsOn lib P h) (h1 : FuelSame lib P h) (h2 : FuelSame lib P f) :
     FuelSame lib P (n3 (A 11) (C (A Tag.mean) h) f) :=

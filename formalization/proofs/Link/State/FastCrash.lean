@@ -15,8 +15,8 @@ the Nock of the pill's `+poke` does not return.  With CC's `fastCrash_of_rest` t
 The pieces:
 
 * `Compiler.FastC.registerTemplate_crash` (`FastCrashReg.lean`): where `Total.Regs.registerTemplate` is `none`,
-  `+mink` on the Nock of `+register-template` answers a crash: (R1) `?>  ?=(^ tem)`,
-  (R2) the normalizing trap, (R3) the `?>` on the battery, (R4) `?>  (all:ca cape.tem)` at a root path.
+  `+mink` on the Nock of `+register-template` answers a crash: the normalizing trap on a cell cape over an atom,
+  the one place where the arm can fail (it skips a template that it cannot register).
 * `Compiler.FastC.pokeN_fast_none` (`proofs/Link/Poke/FastCrashRun.lean`): the `%fast` branch does not return
   where the fold of the step gate's Nock over the list is `none`.
 * here: the context of the gate of `+register-template` is the pill's core `ana`, which fits the bell of table `RegisterTemplate`

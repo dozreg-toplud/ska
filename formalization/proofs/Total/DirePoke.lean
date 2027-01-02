@@ -398,9 +398,9 @@ theorem stepArms_I (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
 
 /-- **Every `%full` poke of the instance returns** from every state with `InvXD lib`. -/
 theorem fullAnswersI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = Regs.registerFast)
+    (hcg : CgHalts (M := M) lib env (regX (M := M) XN))
     (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) :
     FullAnswers (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (InvXD (M := M) (H := H) lib) :=
-  fun st s f₁ f₂ hI => fullAnswersN _ hhe hrf hsoft (optInvX_of_walkPre hW hsoft) st s f₁ f₂ hI.inv
+  fun st s f₁ f₂ hI => fullAnswersN _ hcg hsoft (optInvX_of_walkPre hW hsoft) st s f₁ f₂ hI.inv
 
 end Formalization.SkaModel.Total

@@ -113,6 +113,12 @@ theorem two_fwdC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit e2
+  | foldKeep hp hq hg hv _ =>
+    refine ev_keep (fun _ => rfl) (ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 =>
+      ev_tbind (fun _ e2 => IH hq hP e2) (fun g r3 hxg e3 => ?_) e1) hrun')
+    cases hg x gul g hP ⟨_, mink_nil_of_zero hxg⟩
+    cases mink_det_zero (hv y gul (img_of hP hxy)) e3
+    exact Ev.const _
   | inline hp htot hq _hfs =>
     rename_i g p' q'
     simp only [nommStep]
@@ -184,6 +190,13 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit h2
+  | foldKeep hp hq hg hv _ =>
+    simp only [minkStep] at h
+    refine ev_keep (fun _ => rfl) (ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 =>
+      ev_tbind (fun _ e2 => IH hq hP e2) (fun g r3 hxg e3 => ?_) e1) h)
+    cases hg x gul g hP ⟨_, mink_nil_of_zero hxg⟩
+    cases mink_det_zero (hv y gul (img_of hP hxy)) e3
+    exact Ev.const _
   | inline hA1 htot hA2 _hfs =>
     rename_i b c g p q
     simp only [minkStep] at h

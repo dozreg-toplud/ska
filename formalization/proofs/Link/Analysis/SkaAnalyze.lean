@@ -33,10 +33,10 @@ noncomputable def analyzeStepH (cu : Ident → SkaState FinMap R → Option (Ska
     Option (Nat × SkaState FinMap R) :=
   match gitMi memoF id.2 id.1 with
   | none => none
-  | some (some hit) => some (st.next, { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2 })
+  | some (some hit) => some (st.next, { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2, kons := Treap.del st.kons id, kith := Treap.del st.kith id })
   | some none =>
   let index := st.next
-  let st := { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
+  let st := { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk, fam := famPush st.fam id,
                       g := Treap.put st.g id FDatum.bunt }
   (run id index st).bind fun r =>
   let st := r.2
@@ -56,17 +56,17 @@ theorem analyzeStepH_eq (n : Nat) (memoF : Memo FinMap) (run : RunGo FinMap R) (
 
 /-- `=/  hit  (git:mi memo-final fol.id more.id)`. -/
 def aHitF : Noun :=
-  C (A 8) (C (C (A 7) (C (C (A 9) (C (A 84) (C (A 0) (A 127)))) (C (A 9) (C (A 11) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1018)) (C (C (A 0) (A 57)) (C (A 0) (A 56))))) (C (A 0) (A 2)))))))
+  C (A 8) (C (C (A 7) (C (C (A 9) (C (A 340) (C (A 0) (A 127)))) (C (A 9) (C (A 11) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1018)) (C (C (A 0) (A 57)) (C (A 0) (A 56))))) (C (A 0) (A 2)))))))
 
 def aTestF : Noun := C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))
 
 /-- The hit: the memoized datum put in `g` and `done`. -/
 def aHitB : Noun :=
-  C (A 8) (C (C (A 0) (A 11)) (C (C (A 0) (A 1982)) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 84) (C (A 0) (A 511)))) (C (A 9) (C (A 4) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 502)) (C (C (A 0) (A 124)) (C (A 0) (A 6))))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 61))))))))
+  C (A 8) (C (C (A 0) (A 11)) (C (C (A 0) (A 7934)) (C (A 10) (C (C (A 0x7fffe) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 190) (C (A 10) (C (C (A 6) (C (A 0) (A 0x1f7fffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 126) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 190) (C (A 10) (C (C (A 6) (C (A 0) (A 8062))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 340) (C (A 0) (A 511)))) (C (A 9) (C (A 4) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 502)) (C (C (A 0) (A 124)) (C (A 0) (A 6))))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 0) (A 61))))))))))))
 
 /-- The push of the new function onto the state. -/
 def aEditF : Noun :=
-  C (A 10) (C (C (A 61) (C (A 10) (C (C (A 62) (C (A 4) (C (A 0) (A 2)))) (C (A 10) (C (C (A 30) (C (C (A 0) (A 60)) (C (A 0) (A 990)))) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 1006))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0) (C (C (A 0) (A 0)) (C (C (A 1) (A 0)) (C (A 1) (C (A 1) (C (C (A 0x64696f76) (A 0)) (A 0)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 61))))))))))) (C (A 0) (A 1)))
+  C (A 10) (C (C (A 61) (C (A 10) (C (C (A 254) (C (A 4) (C (A 0) (A 2)))) (C (A 10) (C (C (A 62) (C (A 8) (C (C (A 9) (C (A 2730) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4030)) (C (A 0) (A 124)))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 30) (C (C (A 0) (A 60)) (C (A 0) (A 990)))) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 1006))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 2) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0) (C (C (A 0) (A 0)) (C (C (A 1) (A 0)) (C (A 1) (C (A 1) (C (C (A 0x64696f76) (A 0)) (A 0)))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 61))))))))))))) (C (A 0) (A 1)))
 
 /-- The call of `+run`. -/
 def aRunF : Noun :=
@@ -82,14 +82,14 @@ def aTestY : Noun :=
 
 /-- `[next.st (pop id st)]`. -/
 def aPopB : Noun :=
-  C (C (A 0) (A 4030)) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 253)))) (C (A 0) (A 2))))))))
+  C (C (A 0) (A 16126)) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 253)))) (C (A 0) (A 2))))))))
 
 /-- The root of a component: the pass loop after `+cull`, or `+pop`. -/
 def aYes : Noun := C (A 6) (C aTestY (C aCullP aPopB))
 
 /-- The miss: `index`, the push, `+run`, then `F`. -/
 def aMissF (F : Noun) : Noun :=
-  C (A 8) (C (C (A 0) (A 958)) (C (A 7) (C aEditF (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C aRunF F)))))))
+  C (A 8) (C (C (A 0) (A 3838)) (C (A 7) (C aEditF (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C aRunF F)))))))
 
 /-- The state of `+run` put back and the test of the lowlink. -/
 def aRestF (Y : Noun) : Noun :=
@@ -116,7 +116,7 @@ theorem bunt_toNoun : (FDatum.bunt : FDatum FinMap).toNoun
 
 /-- The state after the push of a new function. -/
 noncomputable def missSt (id : Ident) (st : SkaState FinMap R) : SkaState FinMap R :=
-  { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk,
+  { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk, fam := famPush st.fam id,
             g := Treap.put st.g id FDatum.bunt }
 
 section chunks
@@ -148,17 +148,23 @@ set_option maxHeartbeats 1000000 in
 /-- A hit: the memoized datum put in `g` and `done`. -/
 theorem ana_hitb (e : Ident × FDatum FinMap) (st : SkaState FinMap R) :
     nockW c (C (C (A 0) (entryNoun e)) (anaSubj regsNoun K id st)) aHitB
-      = some (anaNoun regsNoun (st.next, { st with g := Treap.put st.g id e.2, done := putMi st.done id e.2 })) := by
+      = some (anaNoun regsNoun (st.next, { st with g := Treap.put st.g id e.2, done := putMi st.done id e.2, kons := Treap.del st.kons id, kith := Treap.del st.kith id })) := by
   have hl2 := K_layer2 hK
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hpg : nock (C by.put.battery (C (C (identNoun id) e.2.toNoun)
       (C by.battery (C (Treap.toNoun FDatum.toNoun g) layer2)))) by.put.battery
       = some (Treap.toNoun FDatum.toNoun (Treap.put g id e.2)) :=
     put_gate layer2 gorIn_morIn_layer2 _ _ _ _ (FinMap.putF_toNoun FDatum.toNoun g id e.2)
   have hpm := mi_put_pill done id e.2
+  have hdk : nock (C by.del.battery (C (identNoun id) (C by.battery (C (Treap.toNoun Cape.toNoun kons) layer2))))
+      by.del.battery = some (Treap.toNoun Cape.toNoun (Treap.del kons id)) :=
+    del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun Cape.toNoun kons id)
+  have hdh : nock (C by.del.battery (C (identNoun id) (C by.battery (C (Treap.toNoun Kith.toNoun kith) layer2))))
+      by.del.battery = some (Treap.toNoun Kith.toNoun (Treap.del kith id)) :=
+    del_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun Kith.toNoun kith id)
   unfold anaSubj aHitB entryNoun anaNoun
   simp (disch := ffar_disch) [nock_exec, hcf, hK, hl2, SkaState.toNoun, by_arm, by.arm_at, by.put.arm_at, hpg,
-    mi.arm_at, mi_arm, mi.put.arm_at, mi_put_arm, hpm]
+    by.del.arm_at, hdk, hdh, mi.arm_at, mi_arm, mi.put.arm_at, mi_put_arm, hpm]
 
 include hcf hK hKb in
 set_option maxHeartbeats 1000000 in
@@ -170,7 +176,7 @@ theorem ana_miss (run : RunGo FinMap R) (hrun : RunIsW c regsNoun K run) (st : S
   have hl2 := K_layer2 hK
   have h95 := slot_K95 hKb
   have hr := hrun id st.next (missSt id st)
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hpg : nock (C by.put.battery (C (C (identNoun id) (C (A 0) (C (C (A 0) (A 0)) (C (C (A 1) (A 0)) (C (A 1)
       (C (A 1) (C (C (A 0x64696f76) (A 0)) (A 0))))))))
       (C by.battery (C (Treap.toNoun FDatum.toNoun g) layer2)))) by.put.battery
@@ -181,19 +187,20 @@ theorem ana_miss (run : RunGo FinMap R) (hrun : RunIsW c regsNoun K run) (st : S
       (C by.battery (C (Treap.toNoun A order) layer2)))) by.put.battery
       = some (Treap.toNoun A (Treap.put order id next)) :=
     put_gate layer2 gorIn_morIn_layer2 _ _ _ _ (FinMap.putF_toNoun A order id next)
+  have hfp := fam_push_gate fam id
   unfold runSubj missSt at hr
   simp only [SkaState.toNoun, listNoun] at hr
   unfold anaSubj aMissF aEditF aRunF missSt
   simp only [SkaState.toNoun]
-  cases e : run id next ⟨Treap.put g id FDatum.bunt, done, Treap.put order id next, id :: stk, next + 1, moved,
-      tick, ticks, regs, stats⟩ with
+  cases e : run id next ⟨Treap.put g id FDatum.bunt, done, Treap.put order id next, id :: stk,
+      Ana.famPush fam id, kith, next + 1, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ with
   | none =>
     rw [e] at hr
-    simp (disch := ffar_disch) [nock_exec, hcf, hK, hl2, h95, by_arm, by.arm_at, by.put.arm_at, hpg, hpo, hr,
+    simp (disch := ffar_disch) [nock_exec, hcf, hK, hl2, h95, by_arm, by.arm_at, by.put.arm_at, hpg, hpo, fam_push_at, hfp, hr,
       listNoun]
   | some r =>
     rw [e] at hr
-    simp (disch := ffar_disch) [nock_exec, hcf, hK, hl2, h95, by_arm, by.arm_at, by.put.arm_at, hpg, hpo, hr,
+    simp (disch := ffar_disch) [nock_exec, hcf, hK, hl2, h95, by_arm, by.arm_at, by.put.arm_at, hpg, hpo, fam_push_at, hfp, hr,
       listNoun]
 
 /-- The state of `+run` put back, and the test of the lowlink. -/
@@ -346,8 +353,8 @@ theorem cull_runW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
   have hl2 := K_layer2 hK
   have hK22 := slot_K22 hKb
   have hK63 : slot? 63 K = some anaTail := by rw [K_tail63 hK, ana_tail]
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+  obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
   simp only at hab
   have habv := above_gate K id stk
   rw [hab] at habv
@@ -384,28 +391,38 @@ theorem cull_runW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
       rw [wyt_setNoun] at hwyt
       have hadd := add_gate layer1 arith_layer1.1.2 culled (Treap.wyt dead)
       have hskip := cull_skip dead stk
+      have htap := tap_in_setNoun dead
+      rw [show (Treap.tap dead).map (fun e => TKey.enc e.1) = ((Treap.tap dead).map (·.1)).map identNoun from by
+        rw [List.map_map]; rfl, ← listNoun_map_listN] at htap
+      have hfd := fam_drop_gate ((Treap.tap dead).map (·.1)) fam
       have hmov := dif_in_gate layer2 gorIn_morIn_layer2 _ _ _ (dif_setNoun moved dead)
       have hrep := cull_rep regsNoun dead
-        { g := g, done := done, order := order, stk := stk.filter (fun i => !Treap.has dead i), next := next,
-          moved := Treap.dif moved dead, tick := tick, ticks := ticks, regs := regs,
+        { g := g, done := done, order := order, stk := stk.filter (fun i => !Treap.has dead i),
+          fam := Ana.famDrop fam ((Treap.tap dead).map (·.1)), kith := kith, next := next,
+          moved := Treap.dif moved dead, tick := tick, ticks := ticks, regs := regs, sta := sta,
+          eva := eva, bud := bud, faz := faz, caps := caps, kons := kons,
           stats := { runs := runs, passes := passes, lateRuns := lateRuns, misses := misses,
-                     culled := culled + Treap.wyt dead } }
+                     culled := culled + Treap.wyt dead, folds := folds, fuel := fuel, tries := tries,
+                     parts := parts, waste := waste } }
         (C (Treap.setNoun dead) (C (Treap.setNoun live) (C (Treap.setNoun members) (C ska_cg.cull.battery
           (C (C (identNoun id) (SkaState.toNoun regsNoun
-            { g := g, done := done, order := order, stk := stk.filter (fun i => !Treap.has dead i), next := next,
-              moved := Treap.dif moved dead, tick := tick, ticks := ticks, regs := regs,
+            { g := g, done := done, order := order, stk := stk.filter (fun i => !Treap.has dead i),
+              fam := Ana.famDrop fam ((Treap.tap dead).map (·.1)), kith := kith, next := next,
+              moved := Treap.dif moved dead, tick := tick, ticks := ticks, regs := regs, sta := sta,
+              eva := eva, bud := bud, faz := faz, caps := caps, kons := kons,
               stats := { runs := runs, passes := passes, lateRuns := lateRuns, misses := misses,
-                         culled := culled + Treap.wyt dead } })) K)))))
+                         culled := culled + Treap.wyt dead, folds := folds, fuel := fuel, tries := tries,
+                         parts := parts, waste := waste } })) K)))))
         (by simp [nock_exec, hl2])
       simp only [SkaState.toNoun, Stats.toNoun] at hrep
       unfold cullS0
       nockW_open ska_cg.cull.battery
-      rw [show (C (A 7) (C (C (A 9) (C (A 186) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+      rw [show (C (A 7) (C (C (A 9) (C (A 378) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
         = buntF from rfl]
       simp (disch := first | ffar_disch | simp [nock_exec, hK63, ana_tail]) [nock_exec, hcf, SkaState.toNoun, Stats.toNoun, hK22, habv, hl2, hl1, silt_arm_at, hsilt, hl, in_arm,
         in.arm_at, in.dif.arm_at, dif_in_arm, hdead, h0', in.wyt.arm_at, wyt_arm, hwyt, add.arm_at,
-        add_arm, hadd, skip.arm_at, skip_arm, hskip, has_in_arm, in.has.arm_at, hmov, in.rep.arm_at, rep_arm,
-        nockW_buntF_cons c, hbunt, ana_tail, hK63, hrep]
+        add_arm, hadd, in.tap.arm_at, htap, fam_drop_at, hfd, skip.arm_at, skip_arm, hskip, has_in_arm, in.has.arm_at, hmov, in.rep.arm_at, rep_arm,
+        nockW_buntF_cons c, hbunt, ana_tail, hK, hK63, hrep]
 
 
 end Compiler

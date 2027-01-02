@@ -16,8 +16,8 @@ the mold `sock` on the template; `sock` slams `cape`.  The arms of the library i
 | `list` | arm 1407 of the core at axis 524287 of `vcore` (`k16`) | `listArm`: builder `lbBat`, mold `listBat` |
 | `lest` | arm 1406 of `k16` | `lestArm`: builder `lsbBat`, mold `lestBat` |
 | `knot` | arm 48893 of the core at axis 262143 (`k15`) | `gateArmS (A 0) knotBat` |
-| `sock` | arm 11 of the core at axis 511 (`k11`) | `gateArmS (C (A 1) (A 0)) sockBat` |
-| `cape` | arm 10 of `k11` | `gateArmS (A 1) capeBat` |
+| `sock` | arm 23 of the core at axis 511 (`k11`) | `gateArmS (C (A 1) (A 0)) sockBat` |
+| `cape` | arm 22 of `k11` | `gateArmS (A 1) capeBat` |
 
 THE RUNS (each an equation of options, by induction on the noun, in the manner of `vcape_run`):
 
@@ -78,13 +78,13 @@ def knotBat : Noun :=
   C (A 8) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 0) (A 6)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
 
 def sockBat : Noun :=
-  C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 1) (A 0x64696f76)))) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
+  C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 1) (A 0x64696f76)))) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
 
 def capeBat : Noun :=
-  C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 1)) (C (A 0) (A 0))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
+  C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 1)) (C (A 0) (A 0))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
 
 def elemBat : Noun :=
-  C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1406) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 0xbefd) (C (A 0) (A 0x3ffff))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 11) (C (A 0) (A 511)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
+  C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1406) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 0xbefd) (C (A 0) (A 0x3ffff))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 23) (C (A 0) (A 511)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
 
 /-- A gate arm with the bunt `sam` of its sample: `[8 [1 sam] [1 bat] 0 1]`. -/
 def gateArmS (sam bat : Noun) : Noun := C (A 8) (C (C (A 1) sam) (C (C (A 1) bat) (C (A 0) (A 1))))
@@ -101,12 +101,12 @@ theorem vcore_k11 : slot? 511 vcore = some k11 := by kernel_rfl
 theorem k16_list : slot? 1407 k16 = some listArm := by kernel_rfl
 theorem k16_lest : slot? 1406 k16 = some lestArm := by kernel_rfl
 theorem k15_knot : slot? 48893 k15 = some (gateArmS (A 0) knotBat) := by kernel_rfl
-theorem k11_sock : slot? 11 k11 = some (gateArmS (C (A 1) (A 0)) sockBat) := by kernel_rfl
-theorem k11_cape : slot? 10 k11 = some (gateArmS (A 1) capeBat) := by kernel_rfl
+theorem k11_sock : slot? 23 k11 = some (gateArmS (C (A 1) (A 0)) sockBat) := by kernel_rfl
+theorem k11_cape : slot? 22 k11 = some (gateArmS (A 1) capeBat) := by kernel_rfl
 
 /-- The battery of the element mold is a sub-noun of the battery of the mold `ovum`. -/
 theorem ovumBat_elem : ovumBat =
-    C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 12)))) (C (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x6c6c7566)))) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 0))))) (C (C (A 0) (A 26)) (C (C (A 0) (A 54)) (C (A 0) (A 55))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 12)))) (C (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x7374656a)))) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 383) (C (A 0) (A 127)))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 1367) (C (A 0) (A 15)))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 12)))) (C (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x65726964)))) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 0))))) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 382) (C (A 0) (A 127)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 27)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 27)))) (C (C (A 1) (A 1)) (C (A 0) (A 0)))))))))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x74736166)))) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 0))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 1) (A 0)))) (C (C (A 1) elemBat) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2))))))))))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))) := by
+    C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 12)))) (C (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x6c6c7566)))) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 0))))) (C (C (A 0) (A 26)) (C (C (A 0) (A 54)) (C (A 0) (A 55))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 12)))) (C (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x7374656a)))) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 767) (C (A 0) (A 127)))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 1367) (C (A 0) (A 15)))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 12)))) (C (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x65726964)))) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 0))))) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 766) (C (A 0) (A 127)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 27)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 27)))) (C (C (A 1) (A 1)) (C (A 0) (A 0)))))))))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x74736166)))) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 0))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 1) (A 0)))) (C (C (A 1) elemBat) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2))))))))))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))) := by
   kernel_rfl
 
 /-! ## The arms build their gates -/
@@ -135,7 +135,7 @@ theorem lsbBat_run {c16 : Noun} (h : slot? 1407 c16 = some listArm) (ibat isam i
 /-! ## The molds `cape`, `sock`, `knot` -/
 
 /-- **The mold `cape`** returns its sample where it is the noun of a cape, and crashes elsewhere. -/
-theorem capeM_run {c : Noun} (hc : slot? 10 c = some (gateArmS (A 1) capeBat)) : ∀ n : Noun,
+theorem capeM_run {c : Noun} (hc : slot? 22 c = some (gateArmS (A 1) capeBat)) : ∀ n : Noun,
     nock (C capeBat (C n c)) capeBat = (Cape.ofNoun? n).map Cape.toNoun
   | Noun.atom a => by
     nock_open capeBat
@@ -157,7 +157,7 @@ theorem capeM_run {c : Noun} (hc : slot? 10 c = some (gateArmS (A 1) capeBat)) :
       simp [Cape.ofNoun?, e1, e2, Cape.toNoun, nock_exec]
 
 /-- **The mold `sock`** returns its sample where it is the noun of a sock, and crashes elsewhere. -/
-theorem sockM_run {c : Noun} (hc : slot? 10 c = some (gateArmS (A 1) capeBat)) : ∀ n : Noun,
+theorem sockM_run {c : Noun} (hc : slot? 22 c = some (gateArmS (A 1) capeBat)) : ∀ n : Noun,
     nock (C sockBat (C n c)) sockBat = (sockOfNoun? n).map Sock.toNoun
   | Noun.atom a => by
     nock_open sockBat

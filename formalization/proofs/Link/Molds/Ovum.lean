@@ -101,8 +101,8 @@ structure OvumCtx (c : Noun) : Prop where
   ovum : slot? 685 c = some ovumArm
   s16 : ∃ x, slot? 524287 c = some x ∧ slot? 1407 x = some listArm ∧ slot? 1406 x = some lestArm
   s15 : ∃ x, slot? 262143 c = some x ∧ slot? 48893 x = some (gateArmS (A 0) knotBat)
-  s11 : ∃ x, slot? 511 c = some x ∧ slot? 11 x = some (gateArmS (C (A 1) (A 0)) sockBat) ∧
-    slot? 10 x = some (gateArmS (A 1) capeBat)
+  s11 : ∃ x, slot? 511 c = some x ∧ slot? 23 x = some (gateArmS (C (A 1) (A 0)) sockBat) ∧
+    slot? 22 x = some (gateArmS (A 1) capeBat)
 
 theorem slamAt_mold_ctx {c : Noun} (h : OvumCtx c) (sam : Noun) :
     slamAt c 685 sam = nock (C ovumBat (C sam c)) ovumBat := by

@@ -4,6 +4,8 @@ import proofs.Link.State.OkX
 import proofs.Total.RetsRead
 import proofs.Total.RetsShapeSt
 import proofs.Link.State.Bridge
+import proofs.Link.Analysis.EvEval
+import proofs.Total.EvSound
 import proofs.Link.Molds.Raw
 
 /-!
@@ -112,11 +114,8 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 /-- **The environment of the analysis**: the model function `Compiler.heSock` of `+he-sock`, the model function
 `Regs.registerFast` of `+register-fast`, the threshold 32 (`he-threshold`).  The model of `+soft-spot` is the
 parameter. -/
-noncomputable def modelEnv (softSpot : Noun → Option Noun) : Env Total.Regs := Compiler.heEnv softSpot Regs.registerFast
-
-theorem modelEnv_he (softSpot : Noun → Option Noun) : (modelEnv softSpot).he = Compiler.heSock := rfl
-
-theorem modelEnv_registerFast (softSpot : Noun → Option Noun) : (modelEnv softSpot).registerFast = Regs.registerFast := rfl
+noncomputable def modelEnv (softSpot : Noun → Option Noun) : Env Total.Regs :=
+  Compiler.heEnv softSpot Regs.registerFast evalM evalM_sound
 
 /-- **The model of the poke on cores**: the model of the poke at the environment `modelEnv`, with the model
 `optArm passesH` of `+optimize`, on the cores that the bridge `B` reads. -/
@@ -146,7 +145,7 @@ def PokeModelAt (pk : Noun → Ovum → Option (Prod TM × Noun)) (K : Noun → 
 theorems about states of the model (the table in the header names them).  `sound_fr`, `halting_fr`,
 `invKept_fr` and `invStart_fr` (`proofs/Link/State/FrBridge.lean`) carry each of them across the bridge `B` to
 cores.  `hd0` says that the bridge reads the pill's inner core `cor` as the empty state.  `hW` and `hWN` are the
-theorems `Total.walkGivesOptimizerInputMono` and `Total.walkGivesOptimizerInput`.  `hck` is the field `checks`:
+theorems `Total.walkGivesOptimizerInputMono` and `Total.walkGivesOptimizerInput`.  `hcg` says that `+ska-callgraph` returns (`analysisEnds`, `AnalysisEnds.lean`).  `hck` is the field `checks`:
 no assertion of the interpreter fires on the code of the compiler.  `pillChecksPass` (`proofs/Top/Full.lean`)
 proves it. -/
 theorem premises_of_pokeModel (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
@@ -155,6 +154,7 @@ theorem premises_of_pokeModel (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M
     (hpm : Assembly.PokeModel (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt))
     (hck : ChecksPass libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) evalSane
       (ReachI libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) cor))
+    (hcg : CgHalts (M := M) libP (modelEnv softSpot) (regX (M := M) XN))
     (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGivesOptimizerInput) :
     Assembly.Premises libP (modelPoke B A0 softSpot fold frozen) (retsFr B retsSt) (retsFr B shapeSt)
       (coreInvariantOf B A0 softSpot fold frozen) := by
@@ -179,7 +179,7 @@ theorem premises_of_pokeModel (B : FrBridge (StX M H) OkX) (A0 : Arms M TM (JX M
       pokeModel := hpm
       contract := hS
       halting := halting_fr B (fun st s f₁ f₂ hI =>
-        fullAnswersJ A0 (modelEnv_he softSpot) (modelEnv_registerFast softSpot)
+        fullAnswersJ A0 hcg
           (softRetX_all hWN' sccFuelX libP) hW' st s f₁ f₂ hI.1.1)
       invStart := h0
       invKept := hF

@@ -291,7 +291,7 @@ theorem sixNextLCS_le {rp rp' rq rq' rr rr' : CGoalL S → List Nat → CMS Map 
 /-- **The case `%2` at mono `|`** is monotone in the environment and in the runs of the parts. -/
 theorem callLS_le {env env' : CallEnv} (h : CallLe env env') {rp rp' rq rq' : CGoalL S → List Nat → CMS Map (NextL S)}
     (hrp : ∀ g r, SLe (rp g r) (rp' g r)) (hrq : ∀ g r, SLe (rq g r) (rq' g r)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat) :
     SLe (callLS env rp rq p q info goal region) (callLS env' rp' rq' p q info goal region) := by
   unfold callLS
   cases info with
@@ -474,7 +474,7 @@ theorem callDMR_le {env env' : CallEnv} (h : CallLeM env env') {rp rp' rq rq' : 
 /-- **The case `%2` at mono `&`** (`callLMR env true`) is monotone in the needs and in the runs of the parts. -/
 theorem callLMR_le {env env' : CallEnv} (h : CallLeM env env') {rp rp' rq rq' : CGoalL S → List Nat → CM Map (NextL S)}
     (hrp : ∀ g r, SLe (rp g r) (rp' g r)) (hrq : ∀ g r, SLe (rq g r) (rq' g r)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat) :
     SLe (callLMR env true rp rq p q info goal region) (callLMR env' true rp' rq' p q info goal region) := by
   unfold callLMR
   cases info with
@@ -494,9 +494,9 @@ theorem callLMR_le {env env' : CallEnv} (h : CallLeM env env') {rp rp' rq rq' : 
 theorem runLCX_le {env env' : CallEnv} (hcod : env'.cod = env.cod) (hkon : env'.konst = env.konst)
     (hrets : env'.rets = env.rets) (hmine : env'.mine = env.mine)
     {call call' : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)}
+      Option (Bell × Option Noun × SiteK) → CGoalL S → List Nat → CM Map (NextL S)}
     (hcall : ∀ {rp rp' rq rq' : CGoalL S → List Nat → CM Map (NextL S)}, (∀ g r, SLe (rp g r) (rp' g r)) →
-      (∀ g r, SLe (rq g r) (rq' g r)) → ∀ (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
+      (∀ g r, SLe (rq g r) (rq' g r)) → ∀ (p q : Nomm) (info : Option (Bell × Option Noun × SiteK))
         (goal : CGoalL S) (region : List Nat),
         SLe (call rp rq p q info goal region) (call' rp' rq' p q info goal region)) :
     ∀ (nm : Nomm) (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (goal : CGoalL S)

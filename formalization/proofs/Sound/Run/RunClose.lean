@@ -135,28 +135,28 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   for the callee's need.  Dropped when the callee is pure and the product is not used, a tail call
   toward `%done`, a call op otherwise.  `sof` reads the sock `ka` of the call's info, what `+know` knew of
   the callee's subject at the call site (`+cell-sound`). -/
-  | direct {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} :
+  | direct {sf : Bool} {p q : Nomm} {b : Bell} {ka : SiteK} {bNed : NeedOrd} :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → env.need b = some bNed →
       env.sof ka p q b bNed = false →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, none, ka)))
   /-- the direct call that IS soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4691 is true.
   `+soft-new` at the block of the call (kind 0, or kind 1 for the tail call toward `%done`), `+soft-bond`, and
   the subject part toward the callee's need as one entry at the main label (Hoon lines 4710 to 4794). -/
-  | soft {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} :
+  | soft {p q : Nomm} {b : Bell} {ka : SiteK} {bNed : NeedOrd} :
       ClsG gul env snd code false true p → ClsG gul env snd code false true q → env.need b = some bNed →
       env.sof ka p q b bNed = true →
       ClsG gul env snd code false true (Nomm.n2 p q (some (b, none, ka)))
   /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4691 is true for
   the callee's need.  The block of the call is `+key-block` of `%cam` with `+soft-new` (kind 0, the key in the
   record), never a tail call; `+soft-bond`, then as `ClsG.soft`. -/
-  | memoSoft {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} (a : Nat) :
+  | memoSoft {p q : Nomm} {b : Bell} {ka : SiteK} {bNed : NeedOrd} (a : Nat) :
       ClsG gul env snd code false true p → ClsG gul env snd code false true q → env.need b = some bNed →
       env.sof ka p q b bNed = true →
       ClsG gul env snd code false true (Nomm.n2 p q (some (b, some (Noun.atom a), ka)))
   /-- the direct call with a memo key that is an atom, at `mono` `|`, when `sof` is false: the op is `%cam` on
   the registers of the callee's need (Hoon lines 4672 to 4676: only a cell key takes the subject whole), and the
   call is never a tail call.  Dropped as any other when the callee is pure and the product is not used. -/
-  | memo {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} {bNed : NeedOrd} (a : Nat) :
+  | memo {sf : Bool} {p q : Nomm} {b : Bell} {ka : SiteK} {bNed : NeedOrd} (a : Nat) :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q → env.need b = some bNed →
       env.sof ka p q b bNed = false →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, some (Noun.atom a), ka)))
@@ -165,14 +165,14 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   The callee's need is not read.  No side condition: `sof` is false of the need `this` (`EnvOK.sofThis`, Hoon lines
   4090 and 8103), so the soft call with a cell key never occurs, and with this constructor `Cls` covers every `%2` at
   `mono` `|`. -/
-  | memoCell {sf : Bool} {p q : Nomm} {b : Bell} {ka : Sock} (kh kt : Noun) :
+  | memoCell {sf : Bool} {p q : Nomm} {b : Bell} {ka : SiteK} (kh kt : Noun) :
       ClsG gul env snd code false sf p → ClsG gul env snd code false sf q →
       ClsG gul env snd code false sf (Nomm.n2 p q (some (b, some (Noun.cell kh kt), ka)))
   /-- the direct call at `mono` `&`, every memo key (Hoon lines 4655 to 4794 at `mono` `&`): dropped when the
   callee is pure and the product is not used, the tail blocks toward `%done` with no key, the blocks `opt` and
   `pes` that merge otherwise.  No side condition: `mono` `&` does not look at `sof`, and a callee with no need in
   `env` is never called. -/
-  | mono {sf : Bool} {p q : Nomm} {b : Bell} {key : Option Noun} {ka : Sock} :
+  | mono {sf : Bool} {p q : Nomm} {b : Bell} {key : Option Noun} {ka : SiteK} :
       ClsG gul env snd code true sf p → ClsG gul env snd code true sf q → ClsG gul env snd code true sf (Nomm.n2 p q (some (b, key, ka)))
   /-- **(HINT-PLAIN)**: a hint with an atom tag outside `$hint-static` is compiled as the hinted formula (Hoon line
   4356), in both modes. -/
@@ -259,7 +259,7 @@ indirect call, and every direct call whose callee has a need in `env` or whose m
 nothing: the model fails unless the call is dropped.) -/
 theorem Cls.two_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {p q : Nomm} (hp : Cls (gul := gul) env snd code false true p)
-    (hq : Cls (gul := gul) env snd code false true q) (info : Option (Bell × Option Noun × Sock))
+    (hq : Cls (gul := gul) env snd code false true q) (info : Option (Bell × Option Noun × SiteK))
     (hn : ∀ b key ka, info = some (b, key, ka) → (∃ kh kt, key = some (Noun.cell kh kt)) ∨ ∃ n, env.need b = some n) :
     Cls (gul := gul) env snd code false true (Nomm.n2 p q info) := by
   rcases info with _ | ⟨b, key, ka⟩
@@ -642,7 +642,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 calls the bell `b` on the tail of that.  It is in the class at `mono` `|` when `sof` is false of the callee's
 need and the sock `ka` of the call's info. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
-    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) (bNed : NeedOrd)
+    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : SiteK) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof ka (Nomm.n0 3) (Nomm.n1 fol) b bNed = false) :
     LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
@@ -655,7 +655,7 @@ takes the tail of the subject and calls the bell `b` on it.  The subject part of
 asked about the sock `ka` of the call's info, in which `+know` wrote what it knew of the product of the head
 `[%0 3]`. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
-    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) (bNed : NeedOrd)
+    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : SiteK) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof ka (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
     LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
@@ -666,7 +666,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 /-- With a memo key that is an atom.  The formula `[%2 [%0 1] [%1 fol] ~ b ~ 7]` calls the bell `b` on the
 subject with the key 7. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
-    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) (bNed : NeedOrd)
+    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : SiteK) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof ka (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
     LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
@@ -677,7 +677,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 /-- With a memo key that is a cell: persistent memoization.  The formula `[%2 [%0 1] [%1 fol] ~ b ~ [7 8]]`
 calls the subject version of the bell `b` on the subject whole.  Nothing is asked of the callee's need. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
-    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : Sock) :
+    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (ka : SiteK) :
     LawA ans gul (Ents NoSoftQ) (EnvIf Ev env.need env.mine)
       (runLCS2 env snd (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)), ka)))) env
       code (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)), ka))) env.mine :=
@@ -686,7 +686,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 /-- With a direct call at `mono` `&`, every key, no side condition.  The formula
 `[%7 [%0 3] [%2 [%0 1] [%1 fol] ~ b key]]` takes the tail of the subject and calls the bell `b` on it. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
-    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (key : Option Noun) (ka : Sock) :
+    (hen : EnvOK (gul := gul) env snd code) (b : Bell) (fol : Noun) (key : Option Noun) (ka : SiteK) :
     LawA ans gul (Ents (PieceE env.need)) SoftNone
       (runH env snd (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, key, ka))))) env code
       (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, key, ka)))) :=

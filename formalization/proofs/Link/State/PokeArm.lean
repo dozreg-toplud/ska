@@ -1,4 +1,4 @@
-import proofs.Top.FromPokeModel
+import proofs.Top.AnalysisEnds
 import proofs.generated.Link.Entry.FirstFact
 import proofs.Link.Interpreter.PokeFrame
 
@@ -103,6 +103,7 @@ theorem ovumOf?_acc : ∀ {ov : Ovum}, Accepted ov → ovumOf? ov.toNoun = some 
     cases r <;> simp [Ovum.toNoun, ovumOf?, Tag.full, Tag.dire, Tag.fast, flag, flagOf?, C, A]
   | Ovum.jets p, h => by cases h
 
+section
 /-! ## The model function of the arm `s2/poke` -/
 
 /-- **The invariant of the top on states**, at the data of the pill (`coreInvariantOf bridge pillArms .. = InvFr bridge InvP`). -/
@@ -204,10 +205,12 @@ theorem pk_out_dom (D : PokeDom) {cr : Noun} {st : SX} (hd : bridge.dec cr = som
 /-- **The model's `%full` poke at an atom formula does not return** (F1: `Total.scanArmX_atom`). -/
 theorem pillPoke_full_atom (st : SX) (s : Noun) (a : Nat) : pillPoke st (Ovum.full s (Noun.atom a)) = none := rfl
 
+end
+
 /-- **The model's `%full` poke at a cell formula returns** from a state with the invariant (`fullAnswersJ`). -/
 theorem pillPoke_full_some (hW : Total.WalkGivesOptimizerInputMono) (hWN : Total.WalkGivesOptimizerInput) {st : SX} (hI : InvP st)
     (s f₁ f₂ : Noun) : ∃ r, pillPoke st (Ovum.full s (C f₁ f₂)) = some r :=
-  fullAnswersJ pillArms (modelEnv_he pillSoftSpot) (modelEnv_registerFast pillSoftSpot)
+  fullAnswersJ pillArms (analysisEnds _)
     (softRetX_all (Total.walkPreN_of_rest hWN) sccFuelX libP) (Total.walkPre_of_rest hW) st s f₁ f₂ hI.1.1
 
 end Top

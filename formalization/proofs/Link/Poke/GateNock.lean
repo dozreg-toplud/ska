@@ -60,7 +60,7 @@ def gateJetTest : Noun :=
 
 /-- The part at axis 32703 of `ipokeBat`. -/
 def gateFastU : Noun :=
-  (C (A 7) (C (C (A 10) (C (C (A 4084) (C (A 10) (C (C (A 30) (C (A 0) (A 46))) (C (A 10) (C (C (A 14) (C (A 0) (A 22))) (C (A 10) (C (C (A 6) (C (A 0) (A 10))) (C (A 10) (C (C (A 2) (C (A 0) (A 4))) (C (A 0) (A 4084))))))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 0) (A 261438)) (C (A 7) (C (C (A 10) (C (C (A 4090) (C (A 6) (C (C (A 0) (A 122)) (C (C (A 8) (C (C (A 9) (C (A 174) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8186)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 134217727)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 16374))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 10) (C (C (A 94) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 523934))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 766) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 4090)))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 16366) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 16366)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 32734) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 32734)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 130942) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 130942)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 261886) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 261886)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 261887) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 261887)))))) (C (A 0) (A 1)))) (C (C (A 1) (A 0)) (C (A 0) (A 127)))))))))))))))))))
+  (C (A 7) (C (C (A 10) (C (C (A 4084) (C (A 10) (C (C (A 30) (C (A 0) (A 46))) (C (A 10) (C (C (A 14) (C (A 0) (A 22))) (C (A 10) (C (C (A 6) (C (A 0) (A 10))) (C (A 10) (C (C (A 2) (C (A 0) (A 4))) (C (A 0) (A 4084))))))))))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 0) (A 261438)) (C (A 7) (C (C (A 10) (C (C (A 4090) (C (A 6) (C (C (A 0) (A 122)) (C (C (A 8) (C (C (A 9) (C (A 174) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8186)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 134217727)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 16374))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 10) (C (C (A 94) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 523934))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6142) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 4090)))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 16366) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 16366)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 32734) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 32734)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 130942) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 130942)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 261886) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 261886)))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 261887) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 523582)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 0) (A 261887)))))) (C (A 0) (A 1)))) (C (C (A 1) (A 0)) (C (A 0) (A 127)))))))))))))))))))
 
 /-- The part at axis 16383 of `ipokeBat`. -/
 def gateDireF : Noun :=
@@ -68,7 +68,7 @@ def gateDireF : Noun :=
 
 /-- The part at axis 4094 of `ipokeBat`. -/
 def gateFullF : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 20) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0)) (C (A 0) (A 10))) (C (A 0) (A 11))))) (C (C (A 0) (A 1018)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 16777215)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 2038))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 2)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 1018) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 261438))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (A 6) (C gateJetTest (C gateJetBr (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 6111) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (C (A 0) (A 65454)) (C (A 0) (A 65470))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 65470) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 16375) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 2941) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (C (C (A 1) (A 29289)) (C (C (A 0) (A 124)) (C (C (A 0) (A 2)) (C (A 0) (A 125))))) (C (A 0) (A 511))))))))))))))))))))))))))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 20) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (C (A 1) (A 0)) (C (A 0) (A 10))) (C (A 0) (A 11))) (C (C (A 0) (A 506)) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 16777215)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 2038))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 374) (C (A 0) (A 4095)))))))))) (C (A 0) (A 2)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 1018) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 33554431)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 261438))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (A 6) (C gateJetTest (C gateJetBr (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 6111) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (C (A 0) (A 65454)) (C (A 0) (A 65470))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 65470) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 16375) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 11) (C (A 6384499) (C (A 8) (C (C (A 9) (C (A 2941) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (C (C (A 1) (A 29289)) (C (C (A 0) (A 124)) (C (C (A 0) (A 2)) (C (A 0) (A 125))))) (C (A 0) (A 511))))))))))))))))))))))))))))))))))
 
 /-- The part at axis 510 of `ipokeBat` (308 cells), kept whole. -/
 noncomputable def gateFastF : Noun := (slot? 510 ipokeBat).getD (A 0)
@@ -161,17 +161,19 @@ theorem gateJetTest_no {lib : Noun} (hl2 : slot? 262143 lib = some layer2)
 
 /-- **The `%full` branch of the gate**, where the test of the jetted root answers no: where
 the Nock of each callee returns, the product `[%ir func out new]` and the core with the new `long-ska` and the new
-cache.  Callees: `hkey` `key:by` of `jets-hot`; `hs` `+ska-poke` (arm 20 of `ana`); `hget` `get:by` of
+cache.  Callees: `hkey` `key:by` of `jets-hot`; `hev` the constant `+ev-fuel`
+(arm 374 of `ana`); `hs` `+ska-poke` (arm 20 of `ana`); `hget` `get:by` of
 `call.cole.jets`; `hnj` the test; `ho` `+scc-of` (arm 6111 of `dk`); `hm` `+compiled-mono` (arm 10 of the core
 `[b6 state lib]`, at the state with the new `long-ska` and the new `sccs`); `hp` `+optimize` (arm 2941 of `l3`). -/
 theorem gateFull_run {lib ana dk l3 : Noun} (hl2 : slot? 262143 lib = some layer2)
     (hana : slot? 63 lib = some ana) (hdk : slot? 7 lib = some dk) (hl3 : slot? 3 lib = some l3)
     (gb ovo b2 b6 subN folN longN jhN naryN monoN sccsN retsN inlN sureN : Noun)
-    {keyN skaA skaF skaS funcN newN rootN coreN battN armsN pendN callN backN memoN codeN callsN lrest rinN
+    {keyN evA evaN skaA skaF skaS funcN newN rootN coreN battN armsN pendN callN backN memoN codeN callsN lrest rinN
       sccA sccF sccS sccN sccsN' monoA monoF monoS strN cacheN' optA optF optS outN : Noun}
     (hkey : nock (C by.battery (C jhN layer2)) by.key.arm = some keyN)
+    (hev : slot? 374 ana = some evA) (hev2 : nock ana evA = some evaN)
     (hs1 : slot? 20 ana = some skaA) (hs2 : nock ana skaA = some (C skaF (C skaS ana)))
-    (hs3 : nock (C skaF (C (C (C (C (A 0) subN) folN) (C longN keyN)) ana)) skaF =
+    (hs3 : nock (C skaF (C (C (C (C (A 0) subN) folN) (C longN (C keyN evaN))) ana)) skaF =
       some (C (C funcN newN) (gLong (gJets rootN coreN battN armsN pendN callN backN) memoN codeN callsN lrest)))
     (hget : nock (C by.get.battery (C funcN (C by.battery (C callN layer2)))) by.get.battery = some rinN)
     (hnj : nock (C rinN (C (C funcN newN) (C (C (A 1819047270) (C subN folN)) (C gb (C ovo (gCtx b2 b6
@@ -191,7 +193,7 @@ theorem gateFull_run {lib ana dk l3 : Noun} (hl2 : slot? 262143 lib = some layer
         (gSt (gLong (gJets rootN coreN battN armsN pendN callN backN) memoN codeN callsN lrest) jhN cacheN') lib)) := by
   unfold gCtx gSt gLong gJets gCache at *
   unfold gateFullF
-  simp [nock_exec, hl2, hana, hdk, hl3, by.arm_at, by_arm, by.key.arm_at, hkey, hs1, hs2, hs3, by.get.arm_at, get_arm,
+  simp [nock_exec, hl2, hana, hdk, hl3, by.arm_at, by_arm, by.key.arm_at, hkey, hev, hev2, hs1, hs2, hs3, by.get.arm_at, get_arm,
     hget, hnj, ho1, ho2, ho3, hm1, hm2, hm3, hp1, hp2, hp3]
 
 /-! ## The `%dire` branch -/
@@ -234,12 +236,12 @@ def gDrop (sccsN : Noun) : Noun := gCache (A 0) (A 0) sccsN (A 0) (A 0) (A 0)
 
 /-- **The `%fast` branch past the roll, with no reset**: the four fields of `reg` are written
 to `jets`, `pend.jets` becomes `((uni-ju pend) ((dif-ju core.reg) old))`, `call.cole` is as it was, so the five
-caches stay.  Callees: `hd` `+dif-ju` (arm 766 of `ana`: the gate maker on `core.reg`, then its gate on `old`);
+caches stay.  Callees: `hd` `+dif-ju` (arm 6142 of `ana`: the gate maker on `core.reg`, then its gate on `old`);
 `hu` `+uni-ju` (arm 1404 of `ana`: the gate maker on `pend.jets`, then its gate on the difference). -/
 theorem gateFastU_keep {lib ana : Noun} (hana : slot? 63 lib = some ana)
     (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN naryN monoN sccsN retsN inlN sureN : Noun)
     {djA djF djS dgF dgS dgC difN ujA ujF ujS ugF ugS ugC pendN' : Noun}
-    (hd1 : slot? 766 ana = some djA) (hd2 : nock ana djA = some (C djF (C djS ana)))
+    (hd1 : slot? 6142 ana = some djA) (hd2 : nock ana djA = some (C djF (C djS ana)))
     (hd3 : nock (C djF (C q2 ana)) djF = some (C dgF (C dgS dgC)))
     (hd4 : nock (C dgF (C oldN dgC)) dgF = some difN)
     (hu1 : slot? 1404 ana = some ujA) (hu2 : nock ana ujA = some (C ujF (C ujS ana)))
@@ -256,7 +258,8 @@ theorem gateFastU_keep {lib ana : Noun} (hana : slot? 63 lib = some ana)
 
 /-- **The `%fast` branch past the roll, on a reset**: the four fields of `reg` are written to
 `jets`, `long-ska` becomes the product of `+ska-cole-restore`, and the five caches are emptied when `call.cole`
-changed.  Callees: `hkey` `key:by` of `jets-hot`; `hc` `+ska-cole-restore` (arm 174 of `ana`). -/
+changed.  Callees: `hkey` `key:by` of `jets-hot`; `hev` the constant `+ev-fuel`
+(arm 374 of `ana`); `hc` `+ska-cole-restore` (arm 174 of `ana`). -/
 theorem gateFastU_reset {lib ana : Noun} (hl2 : slot? 262143 lib = some layer2) (hana : slot? 63 lib = some ana)
     (q1 q2 q3 q4 q5 oldN pN gb ovo b2 b6 rootN coreN battN armsN pendN callN backN lrest jhN
       naryN monoN sccsN retsN inlN sureN : Noun)

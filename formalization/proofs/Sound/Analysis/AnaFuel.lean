@@ -53,7 +53,7 @@ theorem OLe.map {α β : Type} {x x' : Option α} (f : α → β) (hx : OLe x x'
   obtain ⟨a, ha, hb⟩ := h
   exact ⟨a, hx a ha, hb⟩
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-! ## The loops with their own fuel -/
 
@@ -116,17 +116,28 @@ def GoLe (go go' : FolGoS M R) : Prop :=
 /-- `res` below `res'` on every argument. -/
 def ResLe (res res' : ResGo M R) : Prop := ∀ i gen, OLe (res i gen) (res' i gen)
 
-theorem callStep_le {res res' : ResGo M R} {go go' : FolGoS M R} (hres : ResLe res res')
+theorem callStep_le {res res' : Cape → ResGo M R} {go go' : FolGoS M R} (hres : ∀ kok, ResLe (res kok) (res' kok))
     (hgo : GoLe go go') (seat mk : Option Noun) (bc df : Bool) (s f : FolOut) (gen : GenS M R) :
-    OLe (callStep res go seat mk bc df s f gen) (callStep res' go' seat mk bc df s f gen) := by
+    OLe (callStep cx res go seat mk bc df s f gen) (callStep cx res' go' seat mk bc df s f gen) := by
   unfold callStep
   split
   · exact OLe.refl _
   · split
     · split
       · exact OLe.bind (hgo _ _ _ _ _ _ _) fun _ => OLe.refl _
-      · exact OLe.bind (hres _ _) fun _ => OLe.refl _
+      · exact OLe.bind (hres _ _ _) fun _ => OLe.refl _
     · exact OLe.refl _
+
+theorem foldStep_le {env : Env R} {res res' : Cape → ResGo M R} {go go' : FolGoS M R}
+    (hres : ∀ kok, ResLe (res kok) (res' kok)) (hgo : GoLe go go') (seat mk : Option Noun) (bc df : Bool)
+    (s f : FolOut) (gen : GenS M R) :
+    OLe (foldStep env cx res go seat mk bc df s f gen) (foldStep env cx res' go' seat mk bc df s f gen) := by
+  unfold foldStep
+  refine OLe.bind (OLe.refl _) fun r => ?_
+  split
+  · exact OLe.refl _
+  · exact OLe.map _ (callStep_le hres hgo _ _ _ _ _ _ _)
+  · exact callStep_le hres hgo _ _ _ _ _ _ _
 
 omit [Treap M] in
 theorem meanArm_le {go go' : FolGoS M R} (hgo : GoLe go go') (tag : Nat) (h : FolOut)
@@ -141,16 +152,16 @@ theorem meanArm_le {go go' : FolGoS M R} (hgo : GoLe go go') (tag : Nat) (h : Fo
     · exact OLe.refl _
 
 /-- One level of `fol-loop` is monotone in `go` and `res`. -/
-theorem folStep_le (env : Env R) {res res' : ResGo M R} {go go' : FolGoS M R}
-    (hres : ResLe res res') (hgo : GoLe go go') (fol : Noun) (sub : Anno)
+theorem folStep_le (env : Env R) {res res' : Cape → ResGo M R} {go go' : FolGoS M R}
+    (hres : ∀ kok, ResLe (res kok) (res' kok)) (hgo : GoLe go go') (fol : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS M R) :
-    OLe (folStep env res go fol sub seat mk bc df gen) (folStep env res' go' fol sub seat mk bc df gen) := by
+    OLe (folStep env cx res go fol sub seat mk bc df gen) (folStep env cx res' go' fol sub seat mk bc df gen) := by
   unfold folStep
   split <;> (try dsimp only) <;>
     repeat (first
       | exact OLe.refl _
       | exact hgo _ _ _ _ _ _ _
-      | exact callStep_le hres hgo _ _ _ _ _ _ _
+      | exact foldStep_le hres hgo _ _ _ _ _ _ _
       | (refine OLe.bind (meanArm_le hgo _ _ _ _ _ _) fun _ => ?_)
       | (refine OLe.bind (hgo _ _ _ _ _ _ _) fun _ => ?_)
       | (refine OLe.bind (OLe.refl _) fun _ => ?_)
@@ -159,7 +170,7 @@ theorem folStep_le (env : Env R) {res res' : ResGo M R} {go go' : FolGoS M R}
 /-- One turn of the `resolve` loop is monotone in the loop and in `+analyze`. -/
 theorem resolveStep_le (env : Env R) {rs rs' : ResGo M R} {an an' : AnaGo M R} (hr : ResLe rs rs')
     (ha : ∀ i st, OLe (an i st) (an' i st)) (orig idT : Ident) (gen : GenS M R) :
-    OLe (resolveStep env rs an orig idT gen) (resolveStep env rs' an' orig idT gen) := by
+    OLe (resolveStep env cx kok rs an orig idT gen) (resolveStep env cx kok rs' an' orig idT gen) := by
   unfold resolveStep
   repeat (first
     | exact OLe.refl _
@@ -167,10 +178,10 @@ theorem resolveStep_le (env : Env R) {rs rs' : ResGo M R} {an an' : AnaGo M R} (
     | exact OLe.map _ (ha _ _)
     | split)
 
-theorem runStep_le {fol fol' : FolGoS M R} (hf : GoLe fol fol') (id : Ident) (index : Nat) (st : SkaState M R) :
+theorem runStep_le {fol fol' : RunCtx → FolGoS M R} (hf : ∀ cx, GoLe (fol cx) (fol' cx)) (id : Ident) (index : Nat) (st : SkaState M R) :
     OLe (runStep fol id index st) (runStep fol' id index st) := by
   unfold runStep
-  exact OLe.bind (hf _ _ _ _ _ _ _) fun _ => OLe.refl _
+  exact OLe.bind (hf _ _ _ _ _ _ _ _) fun _ => OLe.refl _
 
 theorem memberStep_le {run run' : RunGo M R} {ml ml' : MemGo M R}
     (hrun : ∀ i index st, OLe (run i index st) (run' i index st))
@@ -243,12 +254,12 @@ section Rec
 variable (env : Env R) (memoF : Memo M)
 
 theorem folLoop_unfold (n : Nat) :
-    folLoop env memoF (n + 1) = folStep env (resolveR env memoF n) (folLoop env memoF n) := by
+    folLoop env memoF (n + 1) = fun cx => folStep env cx (resolveR env memoF n cx) (folLoop env memoF n cx) := by
   conv => lhs; unfold folLoop
   rfl
 
 theorem resolve_unfold (n : Nat) (orig : Ident) :
-    resolve env memoF (n + 1) orig = resolveStep env (resolve env memoF n orig) (analyze env memoF n) orig := by
+    resolve env memoF (n + 1) cx kok orig = resolveStep env cx kok (resolve env memoF n cx kok orig) (analyze env memoF n) orig := by
   simp only [resolve]
 
 theorem analyze_unfold (n : Nat) :
@@ -268,8 +279,8 @@ theorem memberLoop_unfold (n : Nat) :
 
 /-- The six arms at fuel `n` are below themselves at fuel `n + 1`. -/
 structure FuelStep (n : Nat) : Prop where
-  fol : GoLe (folLoop env memoF n) (folLoop env memoF (n + 1))
-  res : ∀ orig, ResLe (resolve env memoF n orig) (resolve env memoF (n + 1) orig)
+  fol : ∀ cx, GoLe (folLoop env memoF n cx) (folLoop env memoF (n + 1) cx)
+  res : ∀ cx kok orig, ResLe (resolve env memoF n cx kok orig) (resolve env memoF (n + 1) cx kok orig)
   ana : ∀ i st, OLe (analyze env memoF n i st) (analyze env memoF (n + 1) i st)
   run : ∀ i index st, OLe (run env memoF n i index st) (run env memoF (n + 1) i index st)
   pass : ∀ id index pass st, OLe (passLoop env memoF n id index pass st) (passLoop env memoF (n + 1) id index pass st)
@@ -279,8 +290,8 @@ structure FuelStep (n : Nat) : Prop where
 /-- **One more unit of fuel returns the same**, for the six arms at once. -/
 theorem fuelStep : ∀ n, FuelStep env memoF n
   | 0 => {
-      fol := fun _ _ _ _ _ _ _ _ h => by simp [folLoop] at h
-      res := fun _ _ _ _ h => by simp [resolve] at h
+      fol := fun _ _ _ _ _ _ _ _ _ h => by simp [folLoop] at h
+      res := fun _ _ _ _ _ _ h => by simp [resolve] at h
       ana := fun _ _ _ h => by simp [analyze] at h
       run := fun _ _ _ _ h => by simp [run] at h
       pass := fun _ _ _ _ _ h => by simp [passLoop] at h
@@ -288,14 +299,14 @@ theorem fuelStep : ∀ n, FuelStep env memoF n
   | n + 1 =>
     have ih := fuelStep n
     { fol := by
-        intro fol sub seat mk bc df gen
+        intro cx fol sub seat mk bc df gen
         rw [folLoop_unfold env memoF n, folLoop_unfold env memoF (n + 1)]
         exact folStep_le env
-          (fun i gen => OLe.bind (OLe.refl _) fun s => ih.res i (s, i.2) gen) ih.fol _ _ _ _ _ _ _
+          (fun kok i gen => OLe.bind (OLe.refl _) fun s => ih.res cx kok i (s, i.2) gen) (ih.fol cx) _ _ _ _ _ _ _
       res := by
-        intro orig i gen
+        intro cx kok orig i gen
         rw [resolve_unfold env memoF n, resolve_unfold env memoF (n + 1)]
-        exact resolveStep_le env (ih.res orig) ih.ana _ _ _
+        exact resolveStep_le env (ih.res cx kok orig) ih.ana _ _ _
       ana := by
         intro i st
         rw [analyze_unfold env memoF n, analyze_unfold env memoF (n + 1)]
@@ -321,19 +332,19 @@ theorem fuel_chain {α : Type} {f : Nat → Option α} (h : ∀ n, OLe (f n) (f 
   | refl => exact OLe.refl _
   | step _ ih => exact ih.trans (h _)
 
-theorem folLoop_fuel_le {n m : Nat} (h : n ≤ m) (fol : Noun) (sub : Anno) (seat mk : Option Noun)
+theorem folLoop_fuel_le {n m : Nat} (h : n ≤ m) (cx : RunCtx) (fol : Noun) (sub : Anno) (seat mk : Option Noun)
     (bc df : Bool) (gen : GenS M R) :
-    OLe (folLoop env memoF n fol sub seat mk bc df gen) (folLoop env memoF m fol sub seat mk bc df gen) :=
-  fuel_chain (f := fun k => folLoop env memoF k fol sub seat mk bc df gen)
-    (fun k => (fuelStep env memoF k).fol _ _ _ _ _ _ _) h
+    OLe (folLoop env memoF n cx fol sub seat mk bc df gen) (folLoop env memoF m cx fol sub seat mk bc df gen) :=
+  fuel_chain (f := fun k => folLoop env memoF k cx fol sub seat mk bc df gen)
+    (fun k => (fuelStep env memoF k).fol _ _ _ _ _ _ _ _) h
 
-theorem resolve_fuel_le {n m : Nat} (h : n ≤ m) (orig i : Ident) (gen : GenS M R) :
-    OLe (resolve env memoF n orig i gen) (resolve env memoF m orig i gen) :=
-  fuel_chain (f := fun k => resolve env memoF k orig i gen) (fun k => (fuelStep env memoF k).res _ _ _) h
+theorem resolve_fuel_le {n m : Nat} (h : n ≤ m) (cx : RunCtx) (kok : Cape) (orig i : Ident) (gen : GenS M R) :
+    OLe (resolve env memoF n cx kok orig i gen) (resolve env memoF m cx kok orig i gen) :=
+  fuel_chain (f := fun k => resolve env memoF k cx kok orig i gen) (fun k => (fuelStep env memoF k).res _ _ _ _ _) h
 
-theorem resolveR_fuel_le {n m : Nat} (h : n ≤ m) (i : Ident) (gen : GenS M R) :
-    OLe (resolveR env memoF n i gen) (resolveR env memoF m i gen) :=
-  OLe.bind (OLe.refl _) fun s => resolve_fuel_le env memoF h i (s, i.2) gen
+theorem resolveR_fuel_le {n m : Nat} (h : n ≤ m) (cx : RunCtx) (kok : Cape) (i : Ident) (gen : GenS M R) :
+    OLe (resolveR env memoF n cx kok i gen) (resolveR env memoF m cx kok i gen) :=
+  OLe.bind (OLe.refl _) fun s => resolve_fuel_le env memoF h cx kok i (s, i.2) gen
 
 theorem analyze_fuel_le {n m : Nat} (h : n ≤ m) (i : Ident) (st : SkaState M R) :
     OLe (analyze env memoF n i st) (analyze env memoF m i st) :=

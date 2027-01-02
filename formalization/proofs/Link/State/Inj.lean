@@ -42,6 +42,13 @@ theorem unitNoun_inj_of {α : Type} {f : α → Noun} (hf : ∀ a b, f a = f b �
 
 /-! ## `nomm` -/
 
+theorem EvVal.toNoun_inj : ∀ {a b : EvVal}, a.toNoun = b.toNoun → a = b := by
+  intro a
+  induction a with
+  | konst n => intro b h; cases b <;> simp [EvVal.toNoun] at h ⊢; exact h
+  | rest n => intro b h; cases b <;> simp [EvVal.toNoun] at h ⊢; exact h
+  | pair x y ihx ihy => intro b h; cases b <;> simp [EvVal.toNoun] at h ⊢; exact ⟨ihx h.1, ihy h.2⟩
+
 theorem nomm_inj : ∀ {a b : Nomm}, a.toNoun = b.toNoun → a = b := by
   intro a
   induction a with
@@ -57,7 +64,11 @@ theorem nomm_inj : ∀ {a b : Nomm}, a.toNoun = b.toNoun → a = b := by
     obtain ⟨b1, k1, a1⟩ := x
     obtain ⟨b2, k2, a2⟩ := y
     simp only [Noun.cell.injEq] at e
-    rw [Bell.toNoun_inj_iff.1 e.1, unitNoun_id_inj e.2.1, Sock.toNoun_inj_iff.1 e.2.2]
+    obtain ⟨s1, v1⟩ := a1
+    obtain ⟨s2, v2⟩ := a2
+    have es : s1 = s2 := Sock.toNoun_inj_iff.1 e.2.2.1
+    have ev : v1 = v2 := unitNoun_inj_of (fun _ _ => EvVal.toNoun_inj) e.2.2.2
+    rw [Bell.toNoun_inj_iff.1 e.1, unitNoun_id_inj e.2.1, es, ev]
   | n3 p ih => intro b h; cases b <;> simp [Nomm.toNoun, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, Tag.mean] at h ⊢; exact ih h
   | n4 p ih => intro b h; cases b <;> simp [Nomm.toNoun, Nomm.toNoun_ne_atom, Nomm.atom_ne_toNoun, Tag.mean] at h ⊢; exact ih h
   | n5 p q ihp ihq =>

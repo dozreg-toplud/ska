@@ -23,15 +23,16 @@ variable {R : Type}
 
 set_option linter.unusedSimpArgs false
 
-/-- The sample of the gate `+run` before it is slammed. -/
-abbrev ska_run.bunt : Noun :=
-  C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0)
-    (C (A 0) (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (C (A 0) (C (A 0) (C (A 0)
-    (C (A 0) (A 0)))))))))))))))
+/-- The bunt of an arm `[8 [1 bunt] [[1 bat] [0 1]]]`, also below the
+`[7 .. hint]` of an arm with a `~/`. -/
+def armBunt : Noun → Noun
+  | Noun.cell (Noun.atom 7) (Noun.cell (Noun.cell _ (Noun.cell (Noun.cell _ b) _)) _) => b
+  | Noun.cell _ (Noun.cell (Noun.cell _ b) _) => b
+  | _ => A 0
 
 @[nock_exec] theorem ska_run_arm (c : Noun) :
-    nock c ska_run.arm = some (C ska_run.battery (C ska_run.bunt c)) := by
-  nock_open ska_run.arm; simp only [nock_exec]
+    nock c ska_run.arm = some (C ska_run.battery (C (armBunt ska_run.arm) c)) := by
+  nock_open ska_run.arm; simp only [nock_exec]; rfl
 
 /-- The calls of the gate `+run`, made by `c`, compute `run`. -/
 def RunIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (K : Noun) (run : RunGo FinMap R) : Prop :=
@@ -63,13 +64,9 @@ theorem slot_K94 {K : Noun} (h : slot? 2 K = some ska_cg.k_bat) : slot? 94 K = s
 
 theorem kc_dirty_at : slot? 62 ska_cg.k_bat = some ska_cg.dirty.arm := by kernel_rfl
 
-abbrev ska_cg.dirty.bunt : Noun :=
-  C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0)
-    (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))))))))
-
 @[nock_exec] theorem ska_dirty_arm (c : Noun) :
-    nock c ska_cg.dirty.arm = some (C ska_cg.dirty.battery (C ska_cg.dirty.bunt c)) := by
-  nock_open ska_cg.dirty.arm; simp only [nock_exec]
+    nock c ska_cg.dirty.arm = some (C ska_cg.dirty.battery (C (armBunt ska_cg.dirty.arm) c)) := by
+  nock_open ska_cg.dirty.arm; simp only [nock_exec]; rfl
 
 set_option maxHeartbeats 2000000 in
 /-- **One turn of the member loop** over an evaluator `c` that is `nock`
@@ -111,18 +108,18 @@ theorem member_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
       nockW_open ska_analyze.loop0
       simp (disch := ffar_disch) [nock_exec, hcf, listNoun, memberStep, hdm, hd, h94, h1, loob]
     | true =>
-      obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-      obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+      obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+      obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
       have hoi : getF mugF (identNoun m) (Treap.toNoun A order) = some (unitNoun A (Treap.get order m)) :=
         FinMap.getF_toNoun A order m
-      simp only [SkaState.toNoun, Stats.toNoun] at hd
+      simp only [SkaState.toNoun, Stats.toNoun, flag] at hd
       unfold memSubj
       have key : ∀ la : Nat, (if pass > 1 then lateRuns + 1 else lateRuns) = la →
           nockW c (C ska_analyze.loop0 (C nb (C (listNoun identNoun (m :: ms)) (C pl (C (A pass) (C lbc (C (A index)
-            (C hit (C gb (C (C (identNoun id) (SkaState.toNoun regsNoun ⟨g, done, order, stk, next, moved, tick,
-              ticks, regs, ⟨runs, passes, lateRuns, misses, culled⟩⟩)) K)))))))))) ska_analyze.loop0
+            (C hit (C gb (C (C (identNoun id) (SkaState.toNoun regsNoun ⟨g, done, order, stk, fam, kith, next, moved, tick,
+              ticks, regs, sta, eva, bud, faz, caps, kons, ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩⟩)) K)))))))))) ska_analyze.loop0
           = ((Treap.get order m).bind fun o =>
-              (run m o ⟨g, done, order, stk, next, moved, tick, ticks, regs, ⟨runs, passes, la, misses, culled⟩⟩).bind
+              (run m o ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, ⟨runs, passes, la, misses, culled, folds, fuel, tries, parts, waste⟩⟩).bind
                 fun r => if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
                   (ml index pass ms r.2).map fun t => ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)).map
               (memNoun regsNoun) := by
@@ -134,30 +131,30 @@ theorem member_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
           nockW_open ska_analyze.loop0
           by_cases hp : pass > 1 <;>
           simp (disch := ffar_disch) [hp, hdm, nock_exec, hcf, listNoun, hd, h94, h95, hl1, hl2, hgth, hgot,
-            gth.arm_at, gth_arm, by_arm, by.arm_at, by.got.arm_at, got_arm, loob, SkaState.toNoun, Stats.toNoun]
+            gth.arm_at, gth_arm, by_arm, by.arm_at, by.got.arm_at, got_arm, loob, SkaState.toNoun, Stats.toNoun, flag]
         | some o =>
           rw [eo, show unitNoun A (some o) = C (A 0) (A o) from rfl] at hoi
           have hgot := got_gate layer2 hnd (identNoun m) (Treap.toNoun A order) (A o) hoi
-          have hr := hrun m o ⟨g, done, order, stk, next, moved, tick, ticks, regs, ⟨runs, passes, la, misses, culled⟩⟩
+          have hr := hrun m o ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, ⟨runs, passes, la, misses, culled, folds, fuel, tries, parts, waste⟩⟩
           unfold runSubj at hr
-          simp only [SkaState.toNoun, Stats.toNoun] at hr
+          simp only [SkaState.toNoun, Stats.toNoun, flag] at hr
           simp only [Option.bind_some]
           have hla' : (if 1 < pass then lateRuns + 1 else lateRuns) = la := hla
-          cases er : run m o ⟨g, done, order, stk, next, moved, tick, ticks, regs, ⟨runs, passes, la, misses, culled⟩⟩ with
+          cases er : run m o ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, ⟨runs, passes, la, misses, culled, folds, fuel, tries, parts, waste⟩⟩ with
           | none =>
             rw [er] at hr
             nockW_open ska_analyze.loop0
             by_cases hp : 1 < pass <;>
             simp (disch := ffar_disch) [hp, hdm, hla', nock_exec, hcf, listNoun, hd, h94, h95, hl1, hl2, hgth, hgot,
               hr, gth.arm_at, gth_arm, by_arm, by.arm_at, by.got.arm_at, got_arm, loob, SkaState.toNoun,
-              Stats.toNoun, runSubj] <;> simp only [hp, ite_true, ite_false] at hla' <;> subst hla' <;>
+              Stats.toNoun, runSubj, flag] <;> simp only [hp, ite_true, ite_false] at hla' <;> subst hla' <;>
             simp (disch := ffar_disch) [hp, hdm, nock_exec, hcf, listNoun, hd, h94, h95, hl1, hl2, hgth, hgot,
               hr, gth.arm_at, gth_arm, by_arm, by.arm_at, by.got.arm_at, got_arm, loob, SkaState.toNoun,
-              Stats.toNoun, runSubj]
+              Stats.toNoun, runSubj, flag]
           | some r =>
             obtain ⟨⟨low, back, chg⟩, st2⟩ := r
             rw [er] at hr
-            simp only [Option.map_some, runNoun, SkaState.toNoun, Stats.toNoun] at hr
+            simp only [Option.map_some, runNoun, SkaState.toNoun, Stats.toNoun, flag] at hr
             simp only [Option.bind_some]
             by_cases hp : 1 < pass <;> simp only [hp, ite_true, ite_false] at hla' <;> subst hla' <;>
             by_cases hl : low < index
@@ -168,7 +165,7 @@ theorem member_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
                   got_arm, loob, SkaState.toNoun, Stats.toNoun, runSubj, memNoun, flag]; done)
               | (have hm2 := hml ms st2
                  unfold memSubj at hm2
-                 simp only [SkaState.toNoun, Stats.toNoun] at hm2
+                 simp only [SkaState.toNoun, Stats.toNoun, flag] at hm2
                  cases em : ml index pass ms st2 with
                  | none =>
                    rw [em] at hm2
@@ -179,7 +176,7 @@ theorem member_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
                  | some t =>
                    obtain ⟨⟨lt, ct⟩, st3⟩ := t
                    rw [em] at hm2
-                   simp only [Option.map_some, memNoun] at hm2
+                   simp only [Option.map_some, memNoun, flag] at hm2
                    nockW_open ska_analyze.loop0
                    cases chg <;> cases ct <;>
                    simp (disch := ffar_disch) [hp, hl, hdm, nock_exec, hcf, listNoun, hd, h94, h95, hl1, hl2, hgth,

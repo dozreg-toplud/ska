@@ -90,6 +90,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
         · exact (hgo bl m hm).mono (fun y ⟨x, gul, hx, hmy⟩ => hy x gul y hx hmy)
     · rw [ite_eq_right hok, Option.some.injEq] at e
       subst e; exact keep
+  | foldKeep _ _ hg hv hfs i1 i2 =>
+    intro nm' e
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
+    obtain ⟨_, ⟨a, ha, d, hd, rfl⟩, _, rfl, rfl⟩ := e
+    exact Annot.foldKeep (i1 ha) (i2 hd) hg hv hfs
   | inline _ ht _ hfs i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
@@ -225,6 +230,9 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
     obtain ⟨g, hg⟩ := hret hs x gul hx
     obtain ⟨n, hn⟩ := (nomm_agree libT gul code hc hq.toAnnot hx t r).mpr ⟨m, hr⟩
     exact ⟨g, mink_det_zero hg hn⟩
+  | foldKeep _ _ _ _ _ i1 i2 =>
+    intro x hx; rw [FolAt]
+    exact ⟨by rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩, fun _ _ _ _ => by simp [FolAt]⟩
   | inline hb _ _ _hfs i1 i2 =>
     intro x hx; rw [FolAt]
     exact ⟨i1 x hx, fun m t v hv => i2 v (img_nomm hc hb.toAnnot hx hv)⟩

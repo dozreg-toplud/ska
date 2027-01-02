@@ -111,6 +111,15 @@ theorem callStep_ni {tab : Tab} {go : FolGo} (htab : TabNI tab) (IH : GoNI go)
       obtain ⟨rfl, rfl⟩ := h
       exact normCape_uni hg (normCape_distribute _ _ (htab _ _ _ hd))
 
+theorem foldStep_ni {tab : Tab} {go : FolGo} (htab : TabNI tab) (IH : GoNI go)
+    {mk : Option Noun} {bc df : Bool} {s f out : FolOut} {gen gen' : Gen}
+    (hg : NormCape gen.indi) (h : foldStep tab go mk bc df s f gen = some (out, gen')) : NormCape gen'.indi := by
+  rcases foldStep_cases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, rfl⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | h
+  · exact hg
+  · exact callStep_ni htab IH (gen := gen.pin _ _) hg h
+  · exact callStep_ni htab IH hg h
+
 theorem meanArm_ni {go : FolGo} (IH : GoNI go) {tag : Nat} {h : FolOut} {mk : Option Noun} {bc : Bool}
     {gen g : Gen} {arm : Option (Bell × Option Noun)} (hg : NormCape gen.indi)
     (e : meanArm go tag h mk bc gen = some (arm, g)) : NormCape g.indi := by
@@ -153,7 +162,7 @@ theorem folStep_ni {tab : Tab} {go : FolGo} (htab : TabNI tab) (IH : GoNI go) :
   | op2 a b q =>
     simp only [folStep, hs, Option.bind_eq_some_iff] at h
     obtain ⟨⟨s1, g1⟩, h1, ⟨f1, g2⟩, h2, h3⟩ := h
-    exact callStep_ni htab IH (IH _ _ _ _ _ _ _ _ (IH _ _ _ _ _ _ _ _ hg h1) h2) h3
+    exact foldStep_ni htab IH (IH _ _ _ _ _ _ _ _ (IH _ _ _ _ _ _ _ _ hg h1) h2) h3
   | op3 a b =>
     simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨p1, g1⟩, h1, rfl, rfl⟩ := h
@@ -231,39 +240,6 @@ theorem folR_ni {P : Sock → Noun → TabEntry → Prop} (hP : ∀ tab, TabIn P
     have e2 : g'.indi = gen'.indi := e
     rw [← e2]; exact n1
 
-/-- `+msg-sock` of a sock that is not `%void` is not `%void`. -/
-theorem msgSock_ne_void' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → a ≠ Sock.void →
-    msgSock a b = some m → m ≠ Sock.void := by
-  intro k
-  induction k with
-  | zero => intro _ _ _ h; omega
-  | succ k ih =>
-  intro a b m hk ha hm
-  unfold msgSock at hm
-  split at hm
-  · cases hm; exact ha
-  · split at hm
-    · exact absurd rfl ha
-    · cases hm; exact ha
-    · rename_i ah aT ad1 ad2 bh bT bd1 bd2 _
-      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
-      obtain ⟨h, hh, t, ht, rfl⟩ := hm
-      simp only [Sock.data, nsize] at hk
-      have h1 := ih (Sock.mk ah ad1) _ _ (by simp only [Sock.data]; omega) (by simp) hh
-      have h2 := ih (Sock.mk aT ad2) _ _ (by simp only [Sock.data]; omega) (by simp) ht
-      cases h with
-      | void => exact absurd rfl h1
-      | mk c1 d1 =>
-      cases t with
-      | void => exact absurd rfl h2
-      | mk c2 d2 =>
-      exact knitFold_ne_void h1 h2
-    · cases hm
-    · cases hm; simp [Sock.dunno]
-
-theorem msgSock_ne_void {a b m : Sock} (ha : a ≠ Sock.void) (hm : msgSock a b = some m) : m ≠ Sock.void :=
-  msgSock_ne_void' _ a b m (Nat.lt_succ_self _) ha hm
-
 theorem graphNI_put {g : Graph} {i : Sock × Noun} {d : Datum} (hg : Ana.GraphNI g) (hd : NormCape d.indi) :
     Ana.GraphNI (g.put i d) := by
   intro j e hj
@@ -283,7 +259,7 @@ theorem graph_put_eq {g : Graph} {i : Sock × Noun} {d e : Datum} (h : g.put i d
 
 namespace Ana
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-! ## 2. The memo -/
 
@@ -323,7 +299,7 @@ theorem gitMi_ni {m : Memo M} (hm : MemoNI m) {f : Noun} {s : Sock} {hit : Ident
 
 /-! ## 3. The writes -/
 
-theorem WInv.init (reg : R) : WInv (SkaState.init reg : SkaState M R) := by
+theorem WInv.init (env : Env R) (root : Ident) (reg : R) : WInv (SkaState.init env root reg : SkaState M R) := by
   refine ⟨?_, MemoNI.empty, ?_⟩
   · intro i d h
     simp [gCore, SkaState.init, Treap.get_empty] at h
@@ -339,7 +315,7 @@ theorem WInv.gitG_ni {st : SkaState M R} (h : WInv st) (i : Ident) : NormCape (g
 theorem hit_w {memoF : Memo M} (hmN : MemoNI memoF) {st : SkaState M R} (hi : SInv st) (hw : WInv st)
     {id : Ident} {hit : Ident × FDatum M} (hg : Treap.get st.g id = none)
     (h : gitMi memoF id.2 id.1 = some (some hit)) :
-    WInv { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2 } := by
+    WInv { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2, kons := Treap.del st.kons id, kith := Treap.del st.kith id } := by
   have hn := gitMi_ni hmN h
   have hnm := hi.not_mem hg
   refine ⟨?_, hw.done_ni.putMi hn, ?_⟩
@@ -353,7 +329,7 @@ theorem hit_w {memoF : Memo M} (hmN : MemoNI memoF) {st : SkaState M R} (hi : SI
 
 theorem push_w {st : SkaState M R} (hw : WInv st) {id : Ident} (htd : Tidy id.1) (hv : id.1 ≠ Sock.void)
     (index : Nat) :
-    WInv { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
+    WInv { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk, fam := famPush st.fam id,
                    g := Treap.put st.g id FDatum.bunt } := by
   refine ⟨?_, hw.done_ni, ?_⟩
   · show GraphNI (gCore (Treap.put st.g id FDatum.bunt))
@@ -384,7 +360,7 @@ theorem popGo_w {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R), st.
       · exact hn0
       · exact hn0
     let st2 : SkaState M R :=
-      { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top,
+      { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top, kons := Treap.del st.kons top, kith := Treap.del st.kith top, fam := famDrop st.fam [top],
                 g := Treap.put st.g top d', done := putMi st.done top d' }
     have w2 : WInv st2 := by
       refine ⟨?_, hw.done_ni.putMi hd', ?_⟩
@@ -469,11 +445,11 @@ def ResPWTop (res : ResGo M R) : Prop :=
 loop keeps: the folded sock of a loosely tidy sock is tidy (`foldDark_tidy`), and it is `%void` only when the
 site sock is (`foldDark_ne_void`). -/
 theorem resPWTop_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
-    (h : ∀ orig, ResPW (resolve env memoF n orig)) : ResPWTop (resolveR env memoF n) := by
-  intro idT gs r gs' hi ht hw hwf htd hv e
+    (h : ∀ cx kok orig, ResPW (resolve env memoF n cx kok orig)) : ∀ cx kok, ResPWTop (resolveR env memoF n cx kok) := by
+  intro cx kok idT gs r gs' hi ht hw hwf htd hv e
   simp only [resolveR, Option.bind_eq_some_iff] at e
   obtain ⟨s, hs, e⟩ := e
-  exact h idT (s, idT.2) gs r gs' hi ht hw (wf_foldDark hwf hs) (foldDark_tidy htd hs) (foldDark_ne_void hv hs) e
+  exact h cx kok idT (s, idT.2) gs r gs' hi ht hw (wf_foldDark hwf hs) (foldDark_tidy htd hs) (foldDark_ne_void hv hs) e
 
 /-- What `+analyze` keeps. -/
 def AnaPW (ana : AnaGo M R) : Prop :=
@@ -493,23 +469,23 @@ def PassPW (pass : PassGo M R) : Prop :=
 def RInvW (st0 : SkaState M R) (gs : GenS M R) : Prop := RInvT st0 gs ∧ WInv gs.st
 
 theorem rInvW_stable (st0 : SkaState M R) : LocalStable (RInvW (M := M) st0) := by
-  intro gs gs' h a b e1 e2 e3 e4 c d f g'
-  exact ⟨rInvT_stable st0 gs gs' h.1 a b e1 e2 e3 e4 c d f g', h.2.congr e1 e2 e4⟩
+  intro gs gs' h a b e1 e2 e3 e4 c d f g' e5 e6
+  exact ⟨rInvT_stable st0 gs gs' h.1 a b e1 e2 e3 e4 c d f g' e5 e6, h.2.congr e1 e2 e4⟩
 
 theorem resOKQW_of {res : ResGo M R} (h : ResP res) (hT : ResPTop res) (hW : ResPWTop res)
     (st0 : SkaState M R) : ResOKQ QSW PWN (RInvW st0) res := by
   intro idT gs r gs' hi hw e
   obtain ⟨⟨⟨i1, s1, k1⟩, t1⟩, w1⟩ := hi
-  obtain ⟨i2, s2, k2, g2, w2⟩ := h idT gs r gs' i1 hw.1.1 e
-  obtain ⟨t2, p2⟩ := hT idT gs r gs' i1 t1 hw.1.1 hw.1.2 e
-  obtain ⟨w3, n3⟩ := hW idT gs r gs' i1 t1 w1 hw.1.1 hw.1.2 hw.2 e
+  obtain ⟨i2, s2, k2, g2, w2⟩ := h idT gs r gs' i1 hw.1.1.1 hw.1.2 e
+  obtain ⟨t2, p2⟩ := hT idT gs r gs' i1 t1 hw.1.1.1 hw.1.1.2 hw.1.2 e
+  obtain ⟨w3, n3⟩ := hW idT gs r gs' i1 t1 w1 hw.1.1.1 hw.1.1.2 hw.2 e
   refine ⟨⟨⟨fun _ => w2, fun _ => p2⟩, n3⟩,
     ⟨⟨⟨i2, gStepsR_trans s1 s2, k1.trans (k2.weaken k1.1 (fun j hj => ?_))⟩, t2⟩, w3⟩, g2⟩
   obtain ⟨l, el⟩ := k1.1
   rw [el]; exact List.mem_append_right _ hj
 
 theorem resolveStep_w (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyze : AnaGo M R}
-    (hres : ResPW resolve) (hana : AnaPW analyze) : ResPW (resolveStep env resolve analyze orig) := by
+    (hres : ResPW resolve) (hana : AnaPW analyze) : ResPW (resolveStep env cx kok resolve analyze orig) := by
   intro idT gs r gs' hi ht hw hwf htd hv e
   unfold resolveStep at e
   cases hg : Treap.get gs.st.g idT with
@@ -537,9 +513,9 @@ theorem resolveStep_w (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyz
       · cases e
       · rename_i i hrc
         obtain ⟨hwi, hti, hvi⟩ : WellFormed i.1 ∧ Tidy i.1 ∧ i.1 ≠ Sock.void := by
-          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, hj, hm, _⟩
+          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, _, _, hm, _⟩
           · cases hb
-          · exact ⟨wf_msgSock hwf (hi.wf_stk hj) hm, tidy_msgSock htd (ht.stk hi hj) hm,
+          · exact ⟨wf_msgSock_left hv hwf hm, tidy_msgSock_left hv htd hm,
               msgSock_ne_void hv hm⟩
         exact hres i gs r gs' hi ht hw hwi hti hvi e
       · rename_i i hrc
@@ -550,12 +526,13 @@ theorem resolveStep_w (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyz
       · simp only [Option.map_eq_some_iff] at e
         obtain ⟨⟨low, st'⟩, ha, e⟩ := e
         cases e
-        have w' := hana idT gs.st low st' hi ht hw hwf htd hv hg ha
+        have w' := hana idT (findNew gs.st cx.id orig.2 idT kok) low st' (hi.congr rfl rfl rfl rfl) (ht.find cx.id orig.2 htd kok)
+          (hw.congr rfl rfl rfl) hwf htd hv hg ha
         exact ⟨w', w'.gitG_ni idT⟩
 
 theorem runStep_w (env : Env R) (memoF : Memo M) {n : Nat}
-    (hres : ∀ k, k < n → ResP (resolveR env memoF k)) (hresT : ∀ k, k < n → ResPTop (resolveR env memoF k))
-    (hresW : ∀ k, k < n → ResPWTop (resolveR env memoF k)) : RunStkW (runStep (folLoop env memoF n)) := by
+    (hres : ∀ k, k < n → ∀ cx kok, ResP (resolveR env memoF k cx kok)) (hresT : ∀ k, k < n → ∀ cx kok, ResPTop (resolveR env memoF k cx kok))
+    (hresW : ∀ k, k < n → ∀ cx kok, ResPWTop (resolveR env memoF k cx kok)) : RunStkW (runStep (folLoop env memoF n)) := by
   intro id index st r st' hi ht hw hid e
   unfold runStep at e
   simp only [Option.bind_eq_some_iff] at e
@@ -567,7 +544,7 @@ theorem runStep_w (env : Env R) (memoF : Memo M) {n : Nat}
   obtain ⟨d0, hd0⟩ := hi.mem_g hid
   have hti := (ht.mem hd0).1
   obtain ⟨⟨_, w1⟩, hF⟩ := run_folTopRQ env memoF qASW qpresW (rInvW_stable st0)
-    (fun k hk => resOKQW_of (hres k hk) (hresT k hk) (hresW k hk) st0) r0 ⟨hi.wf_stk hid, tidy_loose hti, trivial⟩ hf
+    (fun k hk cx kok => resOKQW_of (hres k hk cx kok) (hresT k hk cx kok) (hresW k hk cx kok) st0) r0 ⟨hi.wf_stk hid, tidy_loose hti, trivial⟩ hf
   have hng : NormCape gs.gen.indi := folR_ni pwn_ni n (gen := Gen.init) normCape_no hF
   exact runEnd_w w1 hti (hw.gitG_ni id) hng e
 
@@ -575,14 +552,15 @@ theorem member_tailW {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hrun
     (hrunW : RunStkW run) (hmemW : MemPW mem) {index pass : Nat} {m : Ident} {ms : List Ident}
     {st st1 st' : SkaState M R} {r : Nat × Bool} (hi : SInv st) (ht : TInv st) (hw : WInv st)
     (h1 : st1.g = st.g) (h2 : st1.done = st.done) (h3 : st1.order = st.order) (h4 : st1.stk = st.stk)
+    (h5 : st1.fam = st.fam) (h6 : st1.kith = st.kith)
     (e : ((Treap.get st.order m).bind fun o => (run m o st1).bind fun r =>
       if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
       (mem index pass ms r.2).map fun t => ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)) = some (r, st')) :
     WInv st' := by
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨o, ho, ⟨r1, st2⟩, hr, e⟩ := e
-  have i1 : SInv st1 := hi.congr h1 h2 h3 h4
-  have t1 : TInv st1 := ht.congr h1 h2
+  have i1 : SInv st1 := hi.congr h1 h2 h3 h4 h5
+  have t1 : TInv st1 := ht.congr h1 h2 h6
   have w1 : WInv st1 := hw.congr h1 h2 h4
   have hm1 : m ∈ st1.stk := (i1.ord_stk m).mp ⟨o, by rw [h3]; exact ho⟩
   have w2 := hrunW m o st1 r1 st2 i1 t1 w1 hm1 hr
@@ -611,9 +589,9 @@ theorem memberStep_w {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hrun
     · by_cases hp : pass > 1
       · simp only [hp, ite_true] at e
         exact member_tailW (st1 := { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } })
-          hrun hrunT hrunW hmemW hi ht hw rfl rfl rfl rfl e
+          hrun hrunT hrunW hmemW hi ht hw rfl rfl rfl rfl rfl rfl e
       · simp only [hp, ite_false] at e
-        exact member_tailW (st1 := st) hrun hrunT hrunW hmemW hi ht hw rfl rfl rfl rfl e
+        exact member_tailW (st1 := st) hrun hrunT hrunW hmemW hi ht hw rfl rfl rfl rfl rfl rfl e
 
 theorem passStep_w {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemP mem) (hmemT : MemPT mem)
     (hmemW : MemPW mem) (hpassW : PassPW pass) : PassPW (passStep n mem pass) := by
@@ -711,11 +689,11 @@ theorem analyzeStep_w {n : Nat} {memoF : Memo M} (hmN : MemoNI memoF) {run : Run
 
 /-- The arms at the fuel `n` keep `WInv`. -/
 def AllPW (env : Env R) (memoF : Memo M) (n : Nat) : Prop :=
-  (∀ orig, ResPW (resolve env memoF n orig)) ∧ AnaPW (analyze env memoF n) ∧ RunStkW (run env memoF n) ∧
+  (∀ cx kok orig, ResPW (resolve env memoF n cx kok orig)) ∧ AnaPW (analyze env memoF n) ∧ RunStkW (run env memoF n) ∧
     PassPW (passLoop env memoF n) ∧ MemPW (memberLoop env memoF n)
 
 theorem allPW_zero (env : Env R) (memoF : Memo M) : AllPW env memoF 0 := by
-  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ h => ?_,
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ h => ?_,
     fun _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ h => ?_⟩
   · rw [resolve_zero] at h; cases h
   · rw [analyze_zero] at h; cases h
@@ -737,7 +715,7 @@ theorem allPW (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP 
       obtain ⟨_, _, u0, _, m0⟩ := allP env memoF hmF n n (Nat.le_refl n)
       obtain ⟨_, _, uT, _, mT⟩ := allPT env memoF hmF hmT n n (Nat.le_refl n)
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · intro orig; rw [resolve_succ]; exact resolveStep_w env (r orig) a
+      · intro cx kok orig; rw [resolve_succ]; exact resolveStep_w env (r cx kok orig) a
       · rw [analyze_succ]; exact analyzeStep_w hmN u0 uT u p
       · rw [run_succ]
         exact runStep_w env memoF
@@ -757,9 +735,9 @@ formed, tidy and not `%void`. -/
 theorem skaCallgraph_w (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hmN : MemoNI memoF) {n : Nat} {root : Ident} {reg : R} {low : Nat} {st : SkaState M R}
     (hw : WellFormed root.1) (htd : Tidy root.1) (hv : root.1 ≠ Sock.void)
-    (h : analyze env memoF n root (SkaState.init reg) = some (low, st)) : WInv st :=
-  (allPW env memoF hmF hmT hmN n n (Nat.le_refl n)).2.1 root (SkaState.init reg) low st
-    (SInv.init reg) (TInv.init reg) (WInv.init reg) hw htd hv (by simp [SkaState.init, Treap.get_empty]) h
+    (h : analyze env memoF n root (SkaState.init env root reg) = some (low, st)) : WInv st :=
+  (allPW env memoF hmF hmT hmN n n (Nat.le_refl n)).2.1 root (SkaState.init env root reg) low st
+    (SInv.init env root reg) (TInv.init env root htd reg) (WInv.init env root reg) hw htd hv (by simp [SkaState.init, Treap.get_empty]) h
 
 end Ana
 

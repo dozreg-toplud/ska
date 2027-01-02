@@ -130,7 +130,7 @@ theorem rep_gate_list {α σ : Type} (pn : α → Noun) (toN : σ → Noun) (gf 
 
 /-- The bunt of `bell`, which the gate of the `+roll` of `final` computes
 for its sample. -/
-def bellBuntF : Noun := C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def bellBuntF : Noun := C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 noncomputable def bellBunt : Noun := (evalFuel 2000 compK bellBuntF).getD (A 0)
 

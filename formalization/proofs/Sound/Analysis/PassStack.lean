@@ -11,9 +11,8 @@ it is proved for every sequence of pushed identities whose earlier members
 are all on the stack when a later one is pushed, with no push tree and no
 finite branching:
 
-* `recLoop_none`, `recursiveCall_none`: when `+recursive-call` answers `~`
-  with the embedding test on (`he-threshold` frames of the kid's formula on
-  the stack), no frame of that formula is embedded (`he kid.1 j.1 = false`);
+* `StackGuard`, `stackGuard`, `push_guard`: the guard that the argument needs, and the proof that `+recursive-call` has
+  it: with `+he-stack` functions of the formula in progress it checks the embedding against all of them;
 
 Two instances: an infinite descent of nested `+analyze` calls that never return (every root stays on the stack), and
 the members of one component's pass loop (`+cull` runs only before the first pass and at the stable end, and a nested
@@ -30,50 +29,50 @@ open Nock
 
 variable {M : Type → Type → Type} [Treap M] {R : Type}
 
-/-- **`+recursive-call`'s loop answering `~`**: no frame of the kid's formula
-is embedded by the kid's subject when the embedding test is on. -/
-theorem recLoop_none {he : Sock → Sock → Bool} {heOn : Bool} {g : Sock × Noun → Option Datum}
-    {kid : Sock × Noun} : ∀ {stk : List (Sock × Noun)}, recLoop he heOn g kid stk = some none →
-    ∀ j ∈ stk, j.2 = kid.2 → heOn = true → he kid.1 j.1 = false
-  | [], _, j, hj, _, _ => absurd hj List.not_mem_nil
-  | i :: stk, h, j, hj, hf, ho => by
-    unfold recLoop at h
-    split at h
-    · rename_i hne
-      rcases List.mem_cons.mp hj with rfl | hj
-      · exact absurd hf.symm hne
-      · exact recLoop_none h j hj hf ho
-    · split at h
-      · cases h
-      · cases h
-      · split at h
-        · simp only [Option.map_eq_some_iff] at h
-          obtain ⟨_, _, h⟩ := h
-          cases h
-        · rename_i hc
-          rcases List.mem_cons.mp hj with rfl | hj
-          · cases e : he kid.1 j.1
-            · rfl
-            · exact absurd ⟨ho, e⟩ hc
-          · exact recLoop_none h j hj hf ho
+/-- **The guard of the stack**: with `th` functions of its formula in progress, a function that `+recursive-call` calls
+new embeds the subject of none of them.
 
-/-- **`+recursive-call` answering `~` past the threshold**: with at least
-`he-threshold` frames of the kid's formula on the stack, the kid's subject
-embeds none of their subjects. -/
-theorem recursiveCall_none {he : Sock → Sock → Bool} {th : Nat} {kid : Sock × Noun}
-    {stk : List (Sock × Noun)} {g : Sock × Noun → Option Datum}
-    (h : recursiveCall he th kid stk g = some none)
-    (hth : th ≤ (stk.filter (fun i => i.2 = kid.2)).length) :
-    ∀ j ∈ stk, j.2 = kid.2 → he kid.1 j.1 = false :=
-  fun j hj hf => recLoop_none h j hj hf (decide_eq_true hth)
+The library has it at `heStack` (`stackGuard`).  The check against the finders alone does not give it at any `th`, and
+without the second check the analysis of some formulas does not end. -/
+def StackGuard (env : Env R) (th : Nat) : Prop :=
+  ∀ (kid : Ident) (kin : List Ident) (g : Ident → Option Datum) (cap : Cape) (top : Option Ident)
+    (kith : Ident → Option (Option Ident × Nat)),
+    recursiveCall env.mug env.he env.threshold kid kin g cap top kith = some none → th ≤ kin.length →
+    ∀ j ∈ kin, heTest env.mug env.he kid.1 j.1 = false
+
+/-- **`+recursive-call` guards the stack**: where the walk of the finders finds nothing and `heStack` functions of the
+formula are in progress, it goes over all of them. -/
+theorem stackGuard (env : Env R) : StackGuard env heStack := by
+  intro kid kin g cap top kith h hth j hj
+  unfold recursiveCall at h
+  simp only [Option.bind_eq_some_iff] at h
+  obtain ⟨r, -, h⟩ := h
+  cases r with
+  | some i => simp at h
+  | none =>
+    simp only at h
+    split at h
+    · rename_i hp
+      unfold hePartner at hp
+      split at hp
+      · cases hp
+      · rw [if_pos hth] at hp
+        simpa using List.find?_eq_none.mp hp j hj
+    · simp at h
+
+/-- `fam` has the functions in progress by formula, in the order of the stack. -/
+def FamOK (st : SkaState M R) : Prop := ∀ f, Treap.gut st.fam f [] = st.stk.filter (fun i => i.2 = f)
 
 /-- **The guard of a push**: an identity that `resolve` analyses afresh, with
-`he-threshold` frames of its formula on the stack, embeds none of them. -/
-theorem push_guard {env : Env R} {idT : Ident} {gen : GenS M R}
-    (hr : recursiveCall env.he env.threshold idT gen.st.stk (gCore gen.st.g) = some none)
-    (hth : env.threshold ≤ (gen.st.stk.filter (fun i => i.2 = idT.2)).length) :
-    ∀ j ∈ gen.st.stk, j.2 = idT.2 → env.he idT.1 j.1 = false :=
-  recursiveCall_none hr hth
+`th` frames of its formula on the stack, embeds none of them. -/
+theorem push_guard {env : Env R} {th : Nat} (hG : StackGuard env th) {st : SkaState M R} (hf : FamOK st) {idT : Ident}
+    {g : Ident → Option Datum} {cap : Cape} {top : Option Ident} {kith : Ident → Option (Option Ident × Nat)}
+    (hr : recursiveCall env.mug env.he env.threshold idT (Treap.gut st.fam idT.2 []) g cap top kith = some none)
+    (hth : th ≤ (st.stk.filter (fun i => i.2 = idT.2)).length) :
+    ∀ j ∈ st.stk, j.2 = idT.2 → heTest env.mug env.he idT.1 j.1 = false := by
+  intro j hj hjf
+  rw [hf] at hr
+  exact hG _ _ _ _ _ _ hr hth j (List.mem_filter.mpr ⟨hj, by simp [hjf]⟩)
 
 /-- `n` distinct elements of a list with one formula make its filter at least `n` long. -/
 theorem count_ge_of_seq {w : Nat → Ident} {s : Nat → Nat} (hs : ∀ n, s n < s (n + 1))
@@ -192,6 +191,46 @@ theorem heSock_of_btEmb : ∀ {s t : BT Sock}, BTEmb s t → ∀ {cx cy : Cape} 
       rw [ite_eq_right (by simp only [capeSize]; omega)]
       simp [So.hed, So.tel, h1, h2]
 
+/-- An embedding of the trees keeps the bits of the leaves. -/
+theorem heSigIn_of_btEmb (mug : Noun → Nat) : ∀ {s t : BT Sock}, BTEmb s t → ∀ {cx cy : Cape} {dx dy : Noun},
+    Shaped cx dx → Shaped cy dy → capeBT cx dx = s → capeBT cy dy = t →
+    ∀ i, (heSigIn mug cx dx).testBit i = true → (heSigIn mug cy dy).testBit i = true := by
+  intro s t h
+  induction h with
+  | leaf a =>
+    intro cx cy dx dy hx hy ex ey i hi
+    have e1 := capeBT_leaf hx ex
+    rw [capeBT_leaf hy ey] at e1
+    cases e1; exact hi
+  | @left s t1 t2 _ ih =>
+    intro cx cy dx dy hx hy ex ey i hi
+    obtain ⟨a, b, d1, d2, rfl, rfl, e1, _⟩ := capeBT_node ey
+    simp only [heSigIn, Nat.testBit_or, Bool.or_eq_true]
+    exact Or.inl (ih hx hy.1 ex e1 i hi)
+  | @right s t1 t2 _ ih =>
+    intro cx cy dx dy hx hy ex ey i hi
+    obtain ⟨a, b, d1, d2, rfl, rfl, _, e2⟩ := capeBT_node ey
+    simp only [heSigIn, Nat.testBit_or, Bool.or_eq_true]
+    exact Or.inr (ih hx hy.2 ex e2 i hi)
+  | @node s1 s2 t1 t2 _ _ ih1 ih2 =>
+    intro cx cy dx dy hx hy ex ey i hi
+    obtain ⟨a, b, d1, d2, rfl, rfl, e1, e2⟩ := capeBT_node ey
+    obtain ⟨c, d, f1, f2, rfl, rfl, g1, g2⟩ := capeBT_node ex
+    simp only [heSigIn, Nat.testBit_or, Bool.or_eq_true] at hi ⊢
+    exact hi.imp (ih1 hx.1 hy.1 g1 e1 i) (ih2 hx.2 hy.2 g2 e2 i)
+
+/-- **An embedding of the trees passes the test of `+recursive-call`**, its bits and `+he-sock`. -/
+theorem heTest_of_btEmb (mug : Noun → Nat) {cx cy : Cape} {dx dy : Noun} (h : BTEmb (capeBT cx dx) (capeBT cy dy))
+    (hx : Shaped cx dx) (hy : Shaped cy dy) : heTest mug Compiler.heSock (Sock.mk cy dy) (Sock.mk cx dx) = true := by
+  unfold heTest
+  rw [heSock_of_btEmb h hx hy rfl rfl, Bool.and_true, decide_eq_true_eq]
+  refine Nat.eq_of_testBit_eq fun i => ?_
+  have := heSigIn_of_btEmb mug h hx hy rfl rfl i
+  simp only [heSig, Nat.testBit_and]
+  cases e : (heSigIn mug cx dx).testBit i with
+  | false => rfl
+  | true => rw [this e]; rfl
+
 /-! ## With `+he-sock` and finitely many leaves -/
 
 /-- Relabel the leaves of a tree. -/
@@ -255,13 +294,13 @@ open Compiler in
 the tree view is `capeBT`, and the
 hypotheses are only that the formulas are among `Fs` and that the subjects are
 shaped socks whose leaves (atom capes with their data) are among `Ls`. -/
-theorem noStackSeq_heSock (hK : KruskalBT) (th : Nat) (Fs : List Noun) (Ls : List Sock) :
+theorem noStackSeq_heSock (hK : KruskalBT) (mug : Noun → Nat) (th : Nat) (Fs : List Noun) (Ls : List Sock) :
     ¬ ∃ (w : Nat → Ident) (S : Nat → List Ident),
       (∀ n, (w n).2 ∈ Fs) ∧
       (∀ n, ∃ c d, (w n).1 = Sock.mk c d ∧ Shaped c d ∧ ∀ a ∈ BT.leaves (capeBT c d), a ∈ Ls) ∧
       (∀ i j, i < j → w i ≠ w j) ∧ (∀ i j, i < j → w i ∈ S j) ∧
       (∀ j, th ≤ ((S j).filter (fun i => i.2 = (w j).2)).length →
-        ∀ x ∈ S j, x.2 = (w j).2 → heSock (w j).1 x.1 = false) := by
+        ∀ x ∈ S j, x.2 = (w j).2 → heTest mug heSock (w j).1 x.1 = false) := by
   rintro ⟨w, S, hFs, hsh, hinj, hstk, hguard⟩
   have hne : Ls ≠ [] := by
     obtain ⟨c, d, _, _, hl⟩ := hsh 0
@@ -296,7 +335,7 @@ theorem noStackSeq_heSock (hK : KruskalBT) (th : Nat) (Fs : List Noun) (Ls : Lis
   have tj : tree (w (s (th + j))) = capeBT cj dj := by simp only [tree, ej]
   have hb' : BTEmb (capeBT ci di) (capeBT cj dj) :=
     btEmb_of_map (P := fun a => a ∈ Ls) hinjL hb (by rw [ti]) (by rw [tj]) li lj
-  have hhe := heSock_of_btEmb hb' shi shj rfl rfl
+  have hhe := heTest_of_btEmb mug hb' shi shj
   have hcount : th ≤ ((S (s (th + j))).filter (fun x => x.2 = (w (s (th + j))).2)).length := by
     rw [hsF (th + j)]
     exact Nat.le_trans (Nat.le_add_right th j)

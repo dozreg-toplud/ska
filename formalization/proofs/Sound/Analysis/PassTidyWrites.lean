@@ -39,7 +39,7 @@ namespace Ana
 
 open Nock
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-! ## 1. The bridge over `QA` and `QS` -/
 
@@ -51,7 +51,7 @@ def QPres (QA : Anno → Prop) (P : Sock → Noun → TabEntry → Prop) : Prop 
 section StepQ
 
 variable {P : Sock → Noun → TabEntry → Prop} {QA : Anno → Prop} {QS : Sock → Prop}
-variable {Inv : GenS M R → Prop} {res : ResGo M R} {go : FolGoS M R} {n : Nat}
+variable {Inv : GenS M R → Prop} {res : Cape → ResGo M R} {go : FolGoS M R} {n : Nat}
 
 /-- What the bridge asks of `resolve` on a subject sock in `QS`: its
 answers are in `P`, it keeps `Inv`, and it leaves the capes of `gen` alone. -/
@@ -72,9 +72,9 @@ theorem GoOKQ.ch (hgo : GoOKQ QA P Inv n go) {fol : Noun} {sub : Anno} {seat mk 
 
 /-- **One level of the state-passing `fol-loop` is in `FolR`.** -/
 theorem bridge_stepQ (env : Env R) (hAS : ∀ a, QA a → a.sock ≠ Sock.void → QS a.sock) (hQ : QPres QA P) (hL : LocalStable Inv)
-    (hres : ResOKQ QS P Inv res) (hgo : GoOKQ QA P Inv n go)
+    (hres : ∀ kok, ResOKQ QS P Inv (res kok)) (hgo : GoOKQ QA P Inv n go)
     {fol : Noun} {sub : Anno} {seat mk : Option Noun} {bc df : Bool} {gs gs' : GenS M R} {out : FolOut}
-    (hi : Inv gs) (hsub : QA sub) (h : folStep env res go fol sub seat mk bc df gs = some (out, gs')) :
+    (hi : Inv gs) (hsub : QA sub) (h : folStep env cx res go fol sub seat mk bc df gs = some (out, gs')) :
     Inv gs' ∧ ∀ γ, FolR P (n + 1) fol sub mk bc df (gs.at γ) out gs'.gen := by
   cases hs : shape fol with
   | cons a b q =>
@@ -106,26 +106,25 @@ theorem bridge_stepQ (env : Env R) (hAS : ∀ a, QA a → a.sock ≠ Sock.void �
     have i1 := (hgo _ _ _ _ _ _ _ _ _ hi hsub h1).1
     have ws1 : QA s1.prod := hQ n hsub ((hgo _ _ _ _ _ _ _ _ _ hi hsub h1).2 0)
     have i2 := (hgo _ _ _ _ _ _ _ _ _ i1 hsub h2).1
-    have i2' : Inv ({ g2 with want := Ca.uni g2.want (distribute Cape.yes f1.prod.src) } : GenS M R) :=
-      hL.app i2 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
-    rcases callStep_cases h3 with ⟨el, eb, est, _, hc⟩ | ⟨fa, fb, i, g3, h4, rfl, hc⟩ | ⟨fa, fb, r, g3, h4, hnv, el, eb, est, _, hc⟩
-    · refine ⟨hL.app i2 el eb (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est])
-        (by rw [est]) (by rw [est]) (by rw [est]), fun γ => ?_⟩
+    obtain ⟨ev, ok, h3⟩ := foldStep_cases h3
+    rcases h3 with ⟨hn, hc⟩ | ⟨fa, fb, i, gp, hn, h4, hc⟩ | ⟨fa, fb, r, gp, g3, hn, h4, hnv4, el, eb, est, _, hc⟩
+    · refine ⟨hL.near i2 hn, fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (s1, g1.at (γ + 1))),
-          ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2)))]) (g' := gs'.at (γ + 2)) tabIn_none ?_ ?_ rfl
+          ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2)))]) (g' := gs'.at (γ + 2)) (tabIn_noans (ev := ev) (ok := ok)) ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 _ _, hgo.ch i1 hsub h2 _ _⟩
       · simp only [SkaModel.folStep, hs]
         rw [goL_hd]; simp only [Option.bind_some]
         rw [goL_tl (by simp [GenS.at]), goL_hd]; simp only [Option.bind_some]
         exact hc _ _ _
-    · have i3 := (hgo _ _ _ _ _ _ _ _ _ i2' ws1 h4).1
+    · have i2' := hL.near i2 hn
+      have i3 := (hgo _ _ _ _ _ _ _ _ _ i2' ws1 h4).1
       refine ⟨i3, fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (s1, g1.at (γ + 1))),
           ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2))),
           ((C fa fb, s1.prod, mk, bc, df,
-            GenS.at ({ g2 with want := Ca.uni g2.want (distribute Cape.yes f1.prod.src) } : GenS M R) (γ + 2)),
-            (i, gs'.at (γ + 3)))]) (g' := gs'.at (γ + 3)) tabIn_none ?_ ?_ rfl
+            gp.at (γ + 2)),
+            (i, gs'.at (γ + 3)))]) (g' := gs'.at (γ + 3)) (tabIn_noans (ev := ev) (ok := ok)) ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 _ _, hgo.ch i1 hsub h2 _ _,
           hgo.ch i2' ws1 h4 _ _⟩
@@ -134,12 +133,12 @@ theorem bridge_stepQ (env : Env R) (hAS : ∀ a, QA a → a.sock ≠ Sock.void �
         rw [goL_tl (by simp [GenS.at]), goL_hd]; simp only [Option.bind_some]
         refine hc _ _ _ _ ?_
         rw [goL_tl (by simp [GenS.at]), goL_tl (by simp [GenS.at]), goL_hd]
-    · obtain ⟨hp, i3, hg3⟩ := hres _ _ _ _ i2 (hAS _ ws1 hnv) h4
+    · obtain ⟨hp, i3, hg3⟩ := hres _ _ _ _ _ (hL.near i2 hn) (hAS _ ws1 hnv4) h4
       refine ⟨hL.app i3 el eb (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est])
-        (by rw [est]) (by rw [est]) (by rw [est]), fun γ => ?_⟩
+        (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est]), fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (s1, g1.at (γ + 1))),
           ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2)))]) (g' := gs'.at (γ + 2))
-          (tabIn_one hp) ?_ ?_ rfl
+          (tabIn_one (ev := ev) (ok := ok) hp) ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 _ _, hgo.ch i1 hsub h2 _ _⟩
       · simp only [SkaModel.folStep, hs]
@@ -343,21 +342,21 @@ variable {P : Sock → Noun → TabEntry → Prop} {QA : Anno → Prop} {QS : So
 that `resolve` keeps with answers in `P` at every fuel below `n`. -/
 theorem folLoop_goOKQ {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
     (hAS : ∀ a, QA a → a.sock ≠ Sock.void → QS a.sock) (hQ : QPres QA P) (hL : LocalStable Inv) :
-    ∀ n, (∀ k, k < n → ResOKQ QS P Inv (resolveR env memoF k)) → GoOKQ QA P Inv n (folLoop env memoF n)
-  | 0 => fun _ _ _ _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
-  | n + 1 => fun hres _ _ _ _ _ _ _ _ _ hi hs h => by
+    ∀ n, (∀ k, k < n → ∀ cx kok, ResOKQ QS P Inv (resolveR env memoF k cx kok)) → ∀ cx, GoOKQ QA P Inv n (folLoop env memoF n cx)
+  | 0 => fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
+  | n + 1 => fun hres cx _ _ _ _ _ _ _ _ _ hi hs h => by
     rw [folLoop_succ] at h
-    exact bridge_stepQ env hAS hQ hL (hres n (Nat.lt_succ_self n))
-      (folLoop_goOKQ env memoF hAS hQ hL n (fun k hk => hres k (Nat.lt_succ_of_lt hk))) hi hs h
+    exact bridge_stepQ env hAS hQ hL (hres n (Nat.lt_succ_self n) cx)
+      (folLoop_goOKQ env memoF hAS hQ hL n (fun k hk => hres k (Nat.lt_succ_of_lt hk)) cx) hi hs h
 
 /-- **The run of `+run` on `id` is a run with answers in `P`.** -/
 theorem run_folTopRQ {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
     (hAS : ∀ a, QA a → a.sock ≠ Sock.void → QS a.sock) (hQ : QPres QA P) (hL : LocalStable Inv) {n index : Nat}
-    (hres : ∀ k, k < n → ResOKQ QS P Inv (resolveR env memoF k)) {id : Ident} {st : SkaState M R}
+    (hres : ∀ k, k < n → ∀ cx kok, ResOKQ QS P Inv (resolveR env memoF k cx kok)) {id : Ident} {st : SkaState M R}
     {out : FolOut} {gs' : GenS M R} (hi : Inv (genInit index st)) (hw : QA ⟨id.1, A 1⟩)
-    (h : folLoop env memoF n id.2 ⟨id.1, A 1⟩ none none false false (genInit index st) = some (out, gs')) :
+    (h : folLoop env memoF n cx id.2 ⟨id.1, A 1⟩ none none false false (genInit index st) = some (out, gs')) :
     Inv gs' ∧ FolTopR P n id.1 id.2 out gs'.gen := by
-  obtain ⟨i', F⟩ := folLoop_goOKQ env memoF hAS hQ hL n hres _ _ _ _ _ _ _ _ _ hi hw h
+  obtain ⟨i', F⟩ := folLoop_goOKQ env memoF hAS hQ hL n hres _ _ _ _ _ _ _ _ _ _ hi hw h
   exact ⟨i', F 0⟩
 
 end RunQ
@@ -412,18 +411,63 @@ theorem gitMi_tp {m : Memo M} (hm : MemoTP m) {f : Noun} {s : Sock} {hit : Ident
   have hp := annoTP_patchProd hs d0.map d0.prod ⟨hd0.2.1, hd0.2.2⟩
   exact ⟨hd0.1, hp.1, hp.2⟩
 
-/-- **The tidy invariant**: the graph is `GraphTP` and the memo of the poke `MemoTP`. -/
+/-- The finders that `kith` names have tidy subject socks. -/
+def KithT (kith : M Ident (Kith M)) : Prop :=
+  ∀ i k, Treap.get kith i = some k → (∀ v, k.up = some v → Tidy v.1) ∧ ∀ f v, Treap.get k.near f = some v → Tidy v.1
+
+theorem KithT.del {kith : M Ident (Kith M)} (h : KithT kith) (i : Ident) : KithT (Treap.del kith i) := by
+  intro j k hk
+  rw [Treap.get_del] at hk
+  split at hk
+  · cases hk
+  · exact h j k hk
+
+/-- The nearest finder of a formula is tidy. -/
+theorem KithT.near {kith : M Ident (Kith M)} (h : KithT kith) (i : Ident) {f : Noun} {v : Ident}
+    (hv : Treap.get (Treap.gut kith i Kith.bunt).near f = some v) : Tidy v.1 := by
+  unfold Treap.gut at hv
+  cases e : Treap.get kith i with
+  | none => rw [e] at hv; simp [Kith.bunt, Treap.get_empty] at hv
+  | some k => rw [e] at hv; exact (h i k e).2 f v hv
+
+/-- **The tidy invariant**: the graph is `GraphTP`, the memo of the poke `MemoTP`, and the finders are tidy. -/
 structure TInv (st : SkaState M R) : Prop where
   g_tp : GraphTP (gCore st.g)
   done_tp : MemoTP st.done
+  kith_tp : KithT st.kith
 
-theorem TInv.congr {st st' : SkaState M R} (h : TInv st) (h1 : st'.g = st.g) (h2 : st'.done = st.done) :
-    TInv st' := ⟨by rw [h1]; exact h.g_tp, by rw [h2]; exact h.done_tp⟩
+theorem TInv.congr {st st' : SkaState M R} (h : TInv st) (h1 : st'.g = st.g) (h2 : st'.done = st.done)
+    (h3 : st'.kith = st.kith := by rfl) :
+    TInv st' := ⟨by rw [h1]; exact h.g_tp, by rw [h2]; exact h.done_tp, by rw [h3]; exact h.kith_tp⟩
 
-theorem TInv.init (reg : R) : TInv (SkaState.init reg : SkaState M R) := by
-  refine ⟨?_, MemoTP.empty⟩
-  intro i d h
-  simp [gCore, SkaState.init, Treap.get_empty] at h
+/-- A new function with a tidy subject becomes a finder. -/
+theorem TInv.find {st : SkaState M R} (h : TInv st) (id : Ident) (f : Noun) {idT : Ident} (ht : Tidy idT.1) (kok : Cape) :
+    TInv (findNew st id f idT kok) := by
+  refine ⟨h.g_tp, h.done_tp, fun j k hk => ?_⟩
+  simp only [findNew, Treap.get_put] at hk
+  split at hk
+  · cases hk
+    refine ⟨fun v hv => h.kith_tp.near id hv, fun f' v hv => ?_⟩
+    simp only [Treap.get_put] at hv
+    split at hv
+    · cases hv; exact ht
+    · exact h.kith_tp.near id hv
+  · exact h.kith_tp j k hk
+
+theorem TInv.init (env : Env R) (root : Ident) (ht : Tidy root.1) (reg : R) :
+    TInv (SkaState.init env root reg : SkaState M R) := by
+  refine ⟨?_, MemoTP.empty, fun j k hk => ?_⟩
+  · intro i d h
+    simp [gCore, SkaState.init, Treap.get_empty] at h
+  · simp only [SkaState.init, Treap.get_put, Treap.get_empty] at hk
+    split at hk
+    · cases hk
+      refine ⟨fun v hv => (by cases hv), fun f v hv => ?_⟩
+      simp only [Treap.get_put, Treap.get_empty] at hv
+      split at hv
+      · cases hv; exact ht
+      · cases hv
+    · cases hk
 
 theorem TInv.mem {st : SkaState M R} (h : TInv st) {i : Ident} {d : FDatum M} (hd : Treap.get st.g i = some d) :
     Tidy i.1 ∧ Tidy d.less ∧ TidyLoose d.prod ∧ PiNorm d.map :=
@@ -445,18 +489,58 @@ theorem graphTP_sub {g g' : Graph} (hg : GraphTP g) (h : ∀ k d, g' k = some d 
 
 /-! ## The writes -/
 
+/-- The fields that `+cull` does not touch. -/
+theorem cullFold_rest : ∀ (l : List (Ident × Unit)) (st : SkaState M R), (l.foldl cullStep st).bud = st.bud ∧
+    (l.foldl cullStep st).kith = st.kith ∧ (l.foldl cullStep st).regs = st.regs ∧ (l.foldl cullStep st).sta = st.sta ∧
+    (l.foldl cullStep st).eva = st.eva
+  | [], _ => ⟨rfl, rfl, rfl, rfl, rfl⟩
+  | _ :: l, _ => cullFold_rest l _
+
+theorem cull_rest {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n id st = some st') :
+    st'.bud = st.bud ∧ st'.kith = st.kith ∧ st'.regs = st.regs ∧ st'.sta = st.sta ∧ st'.eva = st.eva := by
+  rw [cull_eq] at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨_, _, _, _, e⟩ := h
+  split at e
+  · cases e; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  · subst e; exact cullFold_rest _ _
+
+/-- What `+pop` keeps of the fields beside the graph: a property that a deletion from `kith` keeps. -/
+theorem popGo_rest {P : SkaState M R → Prop}
+    (hP : ∀ (st st' : SkaState M R) i, P st → st'.bud = st.bud → st'.kith = Treap.del st.kith i → st'.regs = st.regs →
+      st'.sta = st.sta → st'.eva = st.eva → P st') {id : Ident} :
+    ∀ (l : List Ident) (st st' : SkaState M R), P st → popGo id l st = some st' → P st'
+  | [], _, _, _, h => by simp [popGo] at h
+  | top :: rest, st, st', hp, h => by
+    unfold popGo at h
+    simp only at h
+    split at h
+    · cases h; exact hP st _ top hp rfl rfl rfl rfl rfl
+    · refine popGo_rest hP rest _ st' ?_ h
+      exact hP st _ top hp rfl rfl rfl rfl rfl
+
+theorem runEnd_rest {id : Ident} {data : FDatum M} {out : FolOut} {gs : GenS M R}
+    {r : (Nat × Bool × Bool) × SkaState M R} (h : runEnd id data out gs = some r) : r.2.bud = gs.st.bud ∧
+      r.2.kith = gs.st.kith ∧ r.2.regs = gs.st.regs ∧ r.2.sta = gs.st.sta ∧ r.2.eva = gs.st.eva := by
+  unfold runEnd at h
+  simp only [Option.map_eq_some_iff] at h
+  obtain ⟨rd, _, rfl⟩ := h
+  simp only
+  split <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+
 theorem hit_tp {memoF : Memo M} (hmT : MemoTP memoF) {st : SkaState M R} (ht : TInv st) {id : Ident}
     {hit : Ident × FDatum M} (htd : Tidy id.1) (h : gitMi memoF id.2 id.1 = some (some hit)) :
-    TInv { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2 } := by
+    TInv { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2, kons := Treap.del st.kons id, kith := Treap.del st.kith id } := by
   obtain ⟨hl, hp, hm⟩ := gitMi_tp hmT (tidy_loose htd) h
   exact ⟨by show GraphTP (gCore (Treap.put st.g id hit.2)); rw [gCore_put]; exact graphTP_put ht.g_tp htd hl hp hm,
-    ht.done_tp.putMi htd ⟨hl, hp, hm⟩⟩
+    ht.done_tp.putMi htd ⟨hl, hp, hm⟩, ht.kith_tp.del id⟩
 
 theorem push_tp {st : SkaState M R} (ht : TInv st) {id : Ident} (htd : Tidy id.1) (index : Nat) :
-    TInv { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
+    TInv { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk, fam := famPush st.fam id,
                    g := Treap.put st.g id FDatum.bunt } :=
   ⟨by show GraphTP (gCore (Treap.put st.g id FDatum.bunt)); rw [gCore_put, FDatum.bunt_core]
-      exact graphTP_put ht.g_tp htd tidy_dunno tidyLoose_void trivial, ht.done_tp⟩
+      exact graphTP_put ht.g_tp htd tidy_dunno tidyLoose_void trivial, ht.done_tp, ht.kith_tp⟩
 
 /-- **The write of `+run` is a `GStepT.run`**, where the end of `+run` returns. -/
 theorem runEnd_gStepT {P : Sock → Noun → TabEntry → Prop} (hP : ∀ tab, TabIn P tab → TabTP tab)
@@ -503,11 +587,11 @@ theorem popGo_tp {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R),
       · exact ⟨h2, tidyLoose_dunno, h4⟩
       · exact ⟨h2, h3, h4⟩
     let st2 : SkaState M R :=
-      { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top,
+      { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top, kons := Treap.del st.kons top, kith := Treap.del st.kith top, fam := famDrop st.fam [top],
                 g := Treap.put st.g top d', done := putMi st.done top d' }
     have t2 : TInv st2 :=
       ⟨by show GraphTP (gCore (Treap.put st.g top d')); rw [gCore_put]
-          exact graphTP_put ht.g_tp h1 hd'.1 hd'.2.1 hd'.2.2, ht.done_tp.putMi h1 hd'⟩
+          exact graphTP_put ht.g_tp h1 hd'.1 hd'.2.1 hd'.2.2, ht.done_tp.putMi h1 hd', ht.kith_tp.del top⟩
     have hl2 : ∀ j ∈ rest, ∃ d, Treap.get st2.g j = some d := by
       intro j hj
       show ∃ d, Treap.get (Treap.put st.g top d') j = some d
@@ -529,7 +613,7 @@ theorem pop_tp {id : Ident} {st st' : SkaState M R} (hi : SInv st) (ht : TInv st
 theorem cullFold_tp (l : List (Ident × Unit)) (st : SkaState M R) (ht : TInv st) :
     TInv (l.foldl cullStep st) := by
   obtain ⟨_, a2, _, a4, _⟩ := cullFold_ok l st
-  refine ⟨graphTP_sub ht.g_tp (fun k d hk => ?_), by rw [a2]; exact ht.done_tp⟩
+  refine ⟨graphTP_sub ht.g_tp (fun k d hk => ?_), by rw [a2]; exact ht.done_tp, by rw [(cullFold_rest l st).2.1]; exact ht.kith_tp⟩
   simp only [gCore] at hk ⊢
   rw [a4] at hk
   split at hk
@@ -561,12 +645,17 @@ def QAT : Anno → Prop := fun a => WellFormed a.sock ∧ AnnoTP a
 
 /-- The subject socks `resolve` is asked at: the sock of a call site as it
 is, which may hold `[| |]`. -/
-def QST : Sock → Prop := fun s => WellFormed s ∧ TidyLoose s
+def QST : Sock → Prop := fun s => (WellFormed s ∧ TidyLoose s) ∧ s ≠ Sock.void
 
-theorem qAS : ∀ a, QAT a → a.sock ≠ Sock.void → QST a.sock := fun _ h _ => ⟨h.1, h.2.1⟩
+theorem qAS : ∀ a, QAT a → a.sock ≠ Sock.void → QST a.sock := fun _ h hv => ⟨⟨h.1, h.2.1⟩, hv⟩
 
 theorem qpres : QPres QAT PWT := fun n _ _ _ _ _ _ _ _ hs h =>
   ⟨folR_wf pwt_wf n hs.1 h, folR_tp pwt_tp n hs.2 h⟩
+
+/-- `+msg-sock` of a tidy sock that is not `%void` is tidy, whatever the second sock. -/
+theorem tidy_msgSock_left {a b m : Sock} (hv : a ≠ Sock.void) (ha : Tidy a) (hm : msgSock a b = some m) : Tidy m :=
+  msgSock_keeps (P := Tidy) tidy_dunno (fun h => tidy_hed h) (fun h => tidy_tel h)
+    (fun h1 h2 => tidy_knitFold h1 h2) hv ha hm
 
 /-- What the `resolve` loop begun with `orig` keeps, for a loosely tidy
 `orig` (the sock of the call site, which the `%rec` branch patches with) and a
@@ -574,22 +663,23 @@ tidy current identity (the site's sock through `+fold-dark`, or a `%he`
 generalization of it). -/
 def ResPT (orig : Ident) (res : ResGo M R) : Prop :=
   ∀ idT gs r gs', WellFormed orig.1 → TidyLoose orig.1 → SInv gs.st → TInv gs.st → WellFormed idT.1 → Tidy idT.1 →
-    res idT gs = some (r, gs') → TInv gs'.st ∧ TidyLoose r.2.prod
+    idT.1 ≠ Sock.void → res idT gs = some (r, gs') → TInv gs'.st ∧ TidyLoose r.2.prod
 
 /-- What `resolve` keeps, asked at the sock of a call site. -/
 def ResPTop (res : ResGo M R) : Prop :=
-  ∀ idT gs r gs', SInv gs.st → TInv gs.st → WellFormed idT.1 → TidyLoose idT.1 → res idT gs = some (r, gs') →
+  ∀ idT gs r gs', SInv gs.st → TInv gs.st → WellFormed idT.1 → TidyLoose idT.1 → idT.1 ≠ Sock.void → res idT gs = some (r, gs') →
     TInv gs'.st ∧ TidyLoose r.2.prod
 
 /-- The lookup of a call (`resolveR`: `+fold-dark` of the site sock, then the
 `resolve` loop begun with the site's own identity) keeps what the loop keeps:
 the folded sock of a loosely tidy sock is tidy (`foldDark_tidy`). -/
 theorem resPTop_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
-    (h : ∀ orig, ResPT orig (resolve env memoF n orig)) : ResPTop (resolveR env memoF n) := by
-  intro idT gs r gs' hi ht hw htd e
+    (h : ∀ cx kok orig, ResPT orig (resolve env memoF n cx kok orig)) : ∀ cx kok, ResPTop (resolveR env memoF n cx kok) := by
+  intro cx kok idT gs r gs' hi ht hw htd hv e
   simp only [resolveR, Option.bind_eq_some_iff] at e
   obtain ⟨s, hs, e⟩ := e
-  exact h idT (s, idT.2) gs r gs' hw htd hi ht (wf_foldDark hw hs) (foldDark_tidy htd hs) e
+  exact h cx kok idT (s, idT.2) gs r gs' hw htd hi ht (wf_foldDark hw hs) (foldDark_tidy htd hs)
+    (foldDark_ne_void hv hs) e
 
 /-- What `+analyze` keeps. -/
 def AnaPT (ana : AnaGo M R) : Prop :=
@@ -613,22 +703,22 @@ def PassPT (pass : PassGo M R) : Prop :=
 def RInvT (st0 : SkaState M R) (gs : GenS M R) : Prop := RInv st0 gs ∧ TInv gs.st
 
 theorem rInvT_stable (st0 : SkaState M R) : LocalStable (RInvT (M := M) st0) := by
-  intro gs gs' h a b e1 e2 e3 e4 c d f g'
-  exact ⟨rInv_stable st0 gs gs' h.1 a b e1 e2 e3 e4 c d f g', h.2.congr e1 e2⟩
+  intro gs gs' h a b e1 e2 e3 e4 c d f g' e5 e6
+  exact ⟨rInv_stable st0 gs gs' h.1 a b e1 e2 e3 e4 c d f g' e5 e6, h.2.congr e1 e2 e6⟩
 
 theorem resOKQ_of {res : ResGo M R} (h : ResP res) (hT : ResPTop res) (st0 : SkaState M R) :
     ResOKQ QST PWT (RInvT st0) res := by
   intro idT gs r gs' hi hw e
   obtain ⟨⟨i1, s1, k1⟩, t1⟩ := hi
-  obtain ⟨i2, s2, k2, g2, w2⟩ := h idT gs r gs' i1 hw.1 e
-  obtain ⟨t2, p2⟩ := hT idT gs r gs' i1 t1 hw.1 hw.2 e
+  obtain ⟨i2, s2, k2, g2, w2⟩ := h idT gs r gs' i1 hw.1.1 hw.2 e
+  obtain ⟨t2, p2⟩ := hT idT gs r gs' i1 t1 hw.1.1 hw.1.2 hw.2 e
   refine ⟨⟨fun _ => w2, fun _ => p2⟩, ⟨⟨i2, gStepsR_trans s1 s2, k1.trans (k2.weaken k1.1 (fun j hj => ?_))⟩, t2⟩, g2⟩
   obtain ⟨l, el⟩ := k1.1
   rw [el]; exact List.mem_append_right _ hj
 
 theorem resolveStep_tp (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyze : AnaGo M R}
-    (hres : ResPT orig resolve) (hana : AnaPT analyze) : ResPT orig (resolveStep env resolve analyze orig) := by
-  intro idT gs r gs' hwo hto hi ht hw htd e
+    (hres : ResPT orig resolve) (hana : AnaPT analyze) : ResPT orig (resolveStep env cx kok resolve analyze orig) := by
+  intro idT gs r gs' hwo hto hi ht hw htd hv e
   unfold resolveStep at e
   cases hg : Treap.get gs.st.g idT with
   | some d =>
@@ -655,14 +745,18 @@ theorem resolveStep_tp (env : Env R) {orig : Ident} {resolve : ResGo M R} {analy
       · cases e
       · rename_i i hrc
         have hwi : WellFormed i.1 := by
-          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, hj, hm, _⟩
+          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, _, _, hm, _⟩
           · cases hb
-          · exact wf_msgSock hw (hi.wf_stk hj) hm
+          · exact wf_msgSock_left hv hw hm
         have hti : Tidy i.1 := by
-          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, hj, hm, _⟩
+          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, _, _, hm, _⟩
           · cases hb
-          · exact tidy_msgSock htd (ht.stk hi hj) hm
-        exact hres i gs r gs' hwo hto hi ht hwi hti e
+          · exact tidy_msgSock_left hv htd hm
+        have hvi : i.1 ≠ Sock.void := by
+          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, _, _, hm, _⟩
+          · cases hb
+          · exact msgSock_ne_void hv hm
+        exact hres i gs r gs' hwo hto hi ht hwi hti hvi e
       · rename_i i hrc
         simp only [Option.map_eq_some_iff] at e
         obtain ⟨o, _, e⟩ := e
@@ -672,11 +766,11 @@ theorem resolveStep_tp (env : Env R) {orig : Ident} {resolve : ResGo M R} {analy
       · simp only [Option.map_eq_some_iff] at e
         obtain ⟨⟨low, st'⟩, ha, e⟩ := e
         cases e
-        have t' := hana idT gs.st low st' hi ht hw htd hg ha
+        have t' := hana idT (findNew gs.st cx.id orig.2 idT kok) low st' (hi.congr rfl rfl rfl rfl) (ht.find cx.id orig.2 htd kok) hw htd hg ha
         exact ⟨t', (t'.gitG idT).2.1⟩
 
 theorem runStep_tp (env : Env R) (memoF : Memo M) {n : Nat}
-    (hres : ∀ k, k < n → ResP (resolveR env memoF k)) (hresT : ∀ k, k < n → ResPTop (resolveR env memoF k)) :
+    (hres : ∀ k, k < n → ∀ cx kok, ResP (resolveR env memoF k cx kok)) (hresT : ∀ k, k < n → ∀ cx kok, ResPTop (resolveR env memoF k cx kok)) :
     RunPT (runStep (folLoop env memoF n)) := by
   intro id index st r st' hi ht hid e
   unfold runStep at e
@@ -688,7 +782,7 @@ theorem runStep_tp (env : Env R) (memoF : Memo M) {n : Nat}
   obtain ⟨d0, hd0⟩ := hi.mem_g hid
   have hti := (ht.mem hd0).1
   obtain ⟨⟨⟨_, _, k1⟩, t1⟩, hF⟩ := run_folTopRQ env memoF qAS qpres (rInvT_stable st0)
-    (fun k hk => resOKQ_of (hres k hk) (hresT k hk) st0) r0 ⟨hi.wf_stk hid, tidy_loose hti, trivial⟩ hf
+    (fun k hk cx kok => resOKQ_of (hres k hk cx kok) (hresT k hk cx kok) st0) r0 ⟨hi.wf_stk hid, tidy_loose hti, trivial⟩ hf
   have hold : gCore gs.st.g id = some (gitG st0.g id).core := by
     have e1 : Treap.get gs.st.g id = Treap.get st0.g id := k1.2.2 id hid
     simp only [gCore, e1]
@@ -697,20 +791,20 @@ theorem runStep_tp (env : Env R) (memoF : Memo M) {n : Nat}
   have hstep := runEnd_gStepT pwt_tp hF hold e
   obtain ⟨_, _, hd, _⟩ := runEnd_fields e
   have hd' : st'.done = gs.st.done := hd
-  exact ⟨hstep.tp t1.g_tp, by rw [hd']; exact t1.done_tp⟩
+  exact ⟨hstep.tp t1.g_tp, by rw [hd']; exact t1.done_tp, by rw [(runEnd_rest e).2.1]; exact t1.kith_tp⟩
 
 theorem member_tailT {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hrunT : RunPT run)
     (hmemT : MemPT mem) {index pass : Nat} {m : Ident} {ms : List Ident} {st st1 st' : SkaState M R}
     {r : Nat × Bool} (hi : SInv st) (ht : TInv st) (h1 : st1.g = st.g) (h2 : st1.done = st.done)
-    (h3 : st1.order = st.order) (h4 : st1.stk = st.stk)
+    (h3 : st1.order = st.order) (h4 : st1.stk = st.stk) (h5 : st1.fam = st.fam) (h6 : st1.kith = st.kith)
     (e : ((Treap.get st.order m).bind fun o => (run m o st1).bind fun r =>
       if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
       (mem index pass ms r.2).map fun t => ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)) = some (r, st')) :
     TInv st' := by
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨o, ho, ⟨r1, st2⟩, hr, e⟩ := e
-  have i1 : SInv st1 := hi.congr h1 h2 h3 h4
-  have t1 : TInv st1 := ht.congr h1 h2
+  have i1 : SInv st1 := hi.congr h1 h2 h3 h4 h5
+  have t1 : TInv st1 := ht.congr h1 h2 h6
   have hm1 : m ∈ st1.stk := (i1.ord_stk m).mp ⟨o, by rw [h3]; exact ho⟩
   have t2 := hrunT m o st1 r1 st2 i1 t1 hm1 hr
   split at e
@@ -737,9 +831,9 @@ theorem memberStep_tp {run : RunGo M R} {mem : MemGo M R} (hrun : RunP run) (hru
     · by_cases hp : pass > 1
       · simp only [hp, ite_true] at e
         exact member_tailT (st1 := { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } })
-          hrun hrunT hmemT hi ht rfl rfl rfl rfl e
+          hrun hrunT hmemT hi ht rfl rfl rfl rfl rfl rfl e
       · simp only [hp, ite_false] at e
-        exact member_tailT (st1 := st) hrun hrunT hmemT hi ht rfl rfl rfl rfl e
+        exact member_tailT (st1 := st) hrun hrunT hmemT hi ht rfl rfl rfl rfl rfl rfl e
 
 theorem passStep_tp {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemP mem) (hmemT : MemPT mem)
     (hpassT : PassPT pass) : PassPT (passStep n mem pass) := by
@@ -832,11 +926,11 @@ theorem analyzeStep_tp {n : Nat} {memoF : Memo M} (hmT : MemoTP memoF) {run : Ru
 
 /-- The arms at the fuel `n` keep the tidy invariant. -/
 def AllPT (env : Env R) (memoF : Memo M) (n : Nat) : Prop :=
-  (∀ orig, ResPT orig (resolve env memoF n orig)) ∧ AnaPT (analyze env memoF n) ∧ RunPT (run env memoF n) ∧
+  (∀ cx kok orig, ResPT orig (resolve env memoF n cx kok orig)) ∧ AnaPT (analyze env memoF n) ∧ RunPT (run env memoF n) ∧
     PassPT (passLoop env memoF n) ∧ MemPT (memberLoop env memoF n)
 
 theorem allPT_zero (env : Env R) (memoF : Memo M) : AllPT env memoF 0 := by
-  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ h => ?_,
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ h => ?_,
     fun _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ h => ?_⟩
   · rw [resolve_zero] at h; cases h
   · rw [analyze_zero] at h; cases h
@@ -857,7 +951,7 @@ theorem allPT (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP 
       obtain ⟨r, a, u, p, m⟩ := allPT env memoF hmF hmT n n (Nat.le_refl n)
       obtain ⟨_, _, u0, _, m0⟩ := allP env memoF hmF n n (Nat.le_refl n)
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · intro orig; rw [resolve_succ]; exact resolveStep_tp env (r orig) a
+      · intro cx kok orig; rw [resolve_succ]; exact resolveStep_tp env (r cx kok orig) a
       · rw [analyze_succ]; exact analyzeStep_tp hmT u0 u p
       · rw [run_succ]
         exact runStep_tp env memoF
@@ -876,8 +970,8 @@ theorem skaCallgraph_tp (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT
   unfold skaCallgraph at h
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h
-  exact ((allPT env memoF hmF hmT n n (Nat.le_refl n)).2.1 root (SkaState.init reg) low st
-    (SInv.init reg) (TInv.init reg) hw htd (by simp [SkaState.init, Treap.get_empty]) ha).g_tp
+  exact ((allPT env memoF hmF hmT n n (Nat.le_refl n)).2.1 root (SkaState.init env root reg) low st
+    (SInv.init env root reg) (TInv.init env root htd reg) hw htd (by simp [SkaState.init, Treap.get_empty]) ha).g_tp
 
 /-- **A run of `+run` in the analysis**: on a state with `SInv`, the entry of
 `id` goes from `old` to the datum `rd.1` that `runDatum` returns of `old` and

@@ -16,7 +16,7 @@ namespace Ana
 
 open Nock
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-- Every value of `x` is in `P`. -/
 def KeepO {α : Type} (P : α → Prop) (x : Option α) : Prop := ∀ a, x = some a → P a
@@ -56,18 +56,23 @@ structure ArmsKeep (env : Env R) (P : SkaState M R → Prop) (I : Ident → Prop
   fast : ∀ h f (st : SkaState M R) p, P st → env.registerFast h f st.regs = some p → P { st with regs := p.2 }
   /-- the counters -/
   stats : ∀ (st : SkaState M R) s, P st → P { st with stats := s }
+  /-- the budget of `+ev`, which a try lowers, and the batteries it has registered -/
+  tries : ∀ (st : SkaState M R) b z, b ≤ st.bud → P st → P { st with bud := b, faz := z }
   /-- the identity of a direct call: a formula that is a cell -/
   call : ∀ s fa fb, I (s, C fa fb)
   /-- the identity a call is looked up at: the site's sock through `+fold-dark`, the same formula -/
   fold : ∀ i s, I i → foldDark i.1 = some s → I (s, i.2)
   /-- the identity `+recursive-call` answers with -/
-  recur : ∀ idT (st : SkaState M R) gc b i, I idT → P st →
-    recursiveCall env.he env.threshold idT st.stk gc = some (some (b, i)) → I i
+  recur : ∀ idT (st : SkaState M R) f gc cap top kith b i, I idT → P st →
+    recursiveCall env.mug env.he env.threshold idT (Treap.gut st.fam f []) gc cap top kith = some (some (b, i)) → I i
+  /-- the state in which a new function, of the formula `f`, is analysed -/
+  find : ∀ (st : SkaState M R) id f idT kok, idT.2 = f → P st → P (findNew st id f idT kok)
   /-- a memo hit of `+analyze` -/
-  hit : ∀ (st : SkaState M R) id d dn, I id → P st → P { st with g := Treap.put st.g id d, done := dn }
+  hit : ∀ (st : SkaState M R) id d dn kn, I id → P st →
+    P { st with g := Treap.put st.g id d, done := dn, kons := kn, kith := Treap.del st.kith id }
   /-- the push of `+analyze` -/
   push : ∀ (st : SkaState M R) id nx od, I id → P st →
-    P { st with next := nx, order := od, stk := id :: st.stk, g := Treap.put st.g id FDatum.bunt }
+    P { st with next := nx, order := od, stk := id :: st.stk, fam := famPush st.fam id, g := Treap.put st.g id FDatum.bunt }
   /-- the end of `+run` -/
   runEnd : ∀ id data out (gen : GenS M R) r, I id → P gen.st → runEnd id data out gen = some r → P r.2
   cull : ∀ n id (st st' : SkaState M R), P st → cull n id st = some st' → P st'
@@ -84,6 +89,9 @@ def FolK (P : SkaState M R → Prop) (go : FolGoS M R) : Prop :=
   ∀ fol sub seat mk bc df (gs : GenS M R), P gs.st → KeepO (fun p => P p.2.st) (go fol sub seat mk bc df gs)
 def ResK (P : SkaState M R → Prop) (I : Ident → Prop) (res : ResGo M R) : Prop :=
   ∀ idT (gs : GenS M R), I idT → P gs.st → KeepO (fun p => P p.2.st) (res idT gs)
+/-- `ResK` of the loop that began with the identity `orig`: its identities have the formula of `orig`. -/
+def ResKF (P : SkaState M R → Prop) (I : Ident → Prop) (orig : Ident) (res : ResGo M R) : Prop :=
+  ∀ idT (gs : GenS M R), idT.2 = orig.2 → I idT → P gs.st → KeepO (fun p => P p.2.st) (res idT gs)
 def AnaK (P : SkaState M R → Prop) (I : Ident → Prop) (ana : AnaGo M R) : Prop :=
   ∀ id (st : SkaState M R), I id → P st → KeepO (fun p => P p.2) (ana id st)
 def RunK (P : SkaState M R → Prop) (I : Ident → Prop) (run : RunGo M R) : Prop :=
@@ -115,21 +123,69 @@ theorem fastHint_keep {env : Env R} (hK : ArmsKeep env P I) (tag : Nat) (h f : F
     · exact this
   · exact KeepO.some' hr
 
-theorem callStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : ResGo M R} {go : FolGoS M R}
-    (hres : ResK P I res) (hgo : FolK P go)
+theorem callStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : Cape → ResGo M R} {go : FolGoS M R}
+    (hres : ∀ kok, ResK P I (res kok)) (hgo : FolK P go)
     (seat mk : Option Noun) (bc df : Bool) (s f : FolOut) {gen : GenS M R} (hr : P gen.st) :
-    KeepO (fun p => P p.2.st) (callStep res go seat mk bc df s f gen) := by
+    KeepO (fun p => P p.2.st) (callStep cx res go seat mk bc df s f gen) := by
   unfold callStep
   split
   · exact KeepO.some' hr
   · split
     · split
       · exact KeepO.bind (hgo _ _ _ _ _ _ _ hr) fun a ha => KeepO.some' ha
-      · refine KeepO.bind (hres _ _ (hK.call _ _ _) hr) fun a ha => ?_
+      · refine KeepO.bind (hres _ _ _ (hK.call _ _ _) hr) fun a ha => ?_
         split
         · exact KeepO.none'
         · exact KeepO.some' ha
     · exact KeepO.some' hr
+
+theorem regFas_keep {env : Env R} (hK : ArmsKeep env P I) :
+    ∀ (fas : List (Sock × Sock)) (acc : M Noun Unit × R) (st : SkaState M R), P { st with regs := acc.2 } →
+      KeepO (fun r : M Noun Unit × R => P { st with regs := r.2 }) (regFas env fas acc)
+  | [], _, _, h => KeepO.some' h
+  | (p, q) :: fas, (faz, regs), st, h => by
+    have step : ∀ r, env.registerFast p q regs = some r → P { st with regs := r.2 } :=
+      fun r hr => hK.fast p q { st with regs := regs } r h hr
+    simp only [regFas]
+    split
+    · split
+      · exact regFas_keep hK fas _ st h
+      · exact KeepO.bindE fun r hr => regFas_keep hK fas (_, r.2) st (step r hr)
+    · exact KeepO.bindE fun r hr => regFas_keep hK fas (_, r.2) st (step r hr)
+
+theorem evStep_keep {env : Env R} (hK : ArmsKeep env P I) (bc df : Bool) (s f : FolOut) {gen : GenS M R}
+    (hr : P gen.st) : KeepO (fun p => P p.2.st) (evStep env cx bc df s f gen) := by
+  unfold evStep
+  split
+  · split
+    · refine KeepO.bind (KeepO.triv _) fun e _ => ?_
+      intro b h
+      obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.1 h
+      have hc : P (countTry e gen).st := hK.stats { gen.st with bud := gen.st.bud - 1 } _
+        (hK.tries gen.st (gen.st.bud - 1) gen.st.faz (Nat.sub_le _ _) hr)
+      show P g.st
+      unfold pinRun at hg
+      split at hg
+      · cases hg; exact hc
+      · obtain ⟨r, hr', rfl⟩ := Option.map_eq_some_iff.1 hg
+        have := regFas_keep hK _ _ (countTry e gen).st
+          hc r hr'
+        exact this
+    · exact KeepO.some' hr
+  · exact KeepO.some' hr
+
+theorem foldStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : Cape → ResGo M R} {go : FolGoS M R}
+    (hres : ∀ kok, ResK P I (res kok)) (hgo : FolK P go)
+    (seat mk : Option Noun) (bc df : Bool) (s f : FolOut) {gen : GenS M R} (hr : P gen.st) :
+    KeepO (fun p => P p.2.st) (foldStep env cx res go seat mk bc df s f gen) := by
+  unfold foldStep
+  refine KeepO.bind (evStep_keep hK bc df s f hr) fun r h => ?_
+  split
+  · exact KeepO.some' (hK.stats _ _ h)
+  · intro b hb
+    obtain ⟨o, ho, rfl⟩ := Option.map_eq_some_iff.1 hb
+    exact callStep_keep hK hres hgo _ _ _ _ _ _ (gen := countPart r.2) (hK.stats _ _ h) o ho
+  · exact callStep_keep hK hres hgo _ _ _ _ _ _ h
 
 theorem meanArm_keep {go : FolGoS M R} (hgo : FolK P go) (tag : Nat) (h : FolOut) (seat mk : Option Noun)
     (bc : Bool) {gen : GenS M R} (hr : P gen.st) :
@@ -146,8 +202,8 @@ theorem meanArm_keep {go : FolGoS M R} (hgo : FolK P go) (tag : Nat) (h : FolOut
     · exact KeepO.some' hr
 
 /-- **One level of `fol-loop` keeps `P`.** -/
-theorem folStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : ResGo M R} {go : FolGoS M R}
-    (hres : ResK P I res) (hgo : FolK P go) : FolK P (folStep env res go) := by
+theorem folStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : Cape → ResGo M R} {go : FolGoS M R}
+    (hres : ∀ kok, ResK P I (res kok)) (hgo : FolK P go) : FolK P (folStep env cx res go) := by
   intro fol sub seat mk bc df gs hr
   unfold folStep
   split
@@ -156,7 +212,7 @@ theorem folStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : ResGo M R} {go
   · exact KeepO.mapK fun _ => hr
   · exact KeepO.some' hr
   · exact KeepO.bind (hgo _ _ _ _ _ _ _ hr) fun a ha =>
-      KeepO.bind (hgo _ _ _ _ _ _ _ ha) fun b hb => callStep_keep hK hres hgo _ _ _ _ _ _ hb
+      KeepO.bind (hgo _ _ _ _ _ _ _ ha) fun b hb => foldStep_keep hK hres hgo _ _ _ _ _ _ hb
   · exact KeepO.bind (hgo _ _ _ _ _ _ _ hr) fun a ha => KeepO.some' ha
   · exact KeepO.bind (hgo _ _ _ _ _ _ _ hr) fun a ha => KeepO.some' ha
   · exact KeepO.bind (hgo _ _ _ _ _ _ _ hr) fun a ha =>
@@ -189,8 +245,9 @@ theorem folStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : ResGo M R} {go
   · exact KeepO.some' hr
 
 theorem resolveStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : ResGo M R} {ana : AnaGo M R}
-    (hres : ResK P I res) (hana : AnaK P I ana) (orig : Ident) : ResK P I (resolveStep env res ana orig) := by
-  intro idT gs hi hr
+    {orig : Ident} (hres : ResKF P I orig res) (hana : AnaK P I ana) :
+    ResKF P I orig (resolveStep env cx kok res ana orig) := by
+  intro idT gs hf hi hr
   unfold resolveStep
   split
   · split
@@ -202,20 +259,23 @@ theorem resolveStep_keep {env : Env R} (hK : ArmsKeep env P I) {res : ResGo M R}
     · split
       · exact KeepO.none'
       · rename_i i hrc
-        exact hres _ _ (hK.recur _ _ _ _ _ hi hr hrc) hr
+        refine hres _ _ ?_ (hK.recur _ _ _ _ _ _ _ _ _ hi hr hrc) hr
+        rcases recursiveCall_cases hrc with ⟨hb, -⟩ | ⟨-, j, -, -, -, he⟩
+        · cases hb
+        · exact he.trans hf
       · exact KeepO.mapK fun _ => hr
       · intro p e
         simp only [Option.map_eq_some_iff] at e
         obtain ⟨q, hq, rfl⟩ := e
-        exact hana _ _ hi hr q hq
+        exact hana _ _ hi (hK.find _ _ _ _ _ hf hr) q hq
 
-theorem runStep_keep {env : Env R} (hK : ArmsKeep env P I) {fol : FolGoS M R} (hf : FolK P fol) :
+theorem runStep_keep {env : Env R} (hK : ArmsKeep env P I) {fol : RunCtx → FolGoS M R} (hf : ∀ cx, FolK P (fol cx)) :
     RunK P I (runStep fol) := by
   intro id index st hi hr p e
   unfold runStep at e
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨q, hq, e⟩ := e
-  have := hf _ _ _ _ _ _ _ (by exact hK.stats _ _ hr) q hq
+  have := hf _ _ _ _ _ _ _ _ (by exact hK.stats _ _ hr) q hq
   exact hK.runEnd _ _ _ _ _ hi this e
 
 theorem memberStep_keep {env : Env R} (hK : ArmsKeep env P I) {run : RunGo M R} {mem : MemGo M R}
@@ -264,7 +324,7 @@ theorem analyzeStep_keep {env : Env R} (hK : ArmsKeep env P I) (n : Nat) (memoF 
   unfold analyzeStep
   split
   · exact KeepO.none'
-  · exact KeepO.some' (hK.hit _ _ _ _ hi hr)
+  · exact KeepO.some' (hK.hit _ _ _ _ _ hi hr)
   · refine KeepO.bind (hrun _ _ _ hi (hK.push _ _ _ _ hi hr)) fun r hr2 => ?_
     have hcp : ∀ st2 : SkaState M R, P st2 → KeepO (fun p => P p.2) (cullPass n pass id st.next st2) :=
       fun st2 h2 => by
@@ -287,29 +347,29 @@ theorem analyzeStep_keep {env : Env R} (hK : ArmsKeep env P I) (n : Nat) (memoF 
 
 /-- The lookup of a call (`resolveR`: `+fold-dark` of the site's sock, then the `resolve` loop) keeps `P`. -/
 theorem resolveR_keep {env : Env R} (hK : ArmsKeep env P I) {memoF : Memo M} {n : Nat}
-    (r : ∀ orig, ResK P I (resolve env memoF n orig)) : ResK P I (resolveR env memoF n) := by
+    (r : ∀ orig, ResKF P I orig (resolve env memoF n cx kok orig)) : ResK P I (resolveR env memoF n cx kok) := by
   intro idT gs hi hr
   unfold resolveR
-  exact KeepO.bindE fun s hs => r idT (s, idT.2) gs (hK.fold idT s hi hs) hr
+  exact KeepO.bindE fun s hs => r idT (s, idT.2) gs rfl (hK.fold idT s hi hs) hr
 
 /-- The arms at the fuel `n` keep `P`. -/
 def AllKeep (env : Env R) (memoF : Memo M) (P : SkaState M R → Prop) (I : Ident → Prop) (n : Nat) : Prop :=
-  FolK P (folLoop env memoF n) ∧ (∀ orig, ResK P I (resolve env memoF n orig)) ∧
+  (∀ cx, FolK P (folLoop env memoF n cx)) ∧ (∀ cx kok orig, ResKF P I orig (resolve env memoF n cx kok orig)) ∧
     AnaK P I (analyze env memoF n) ∧ RunK P I (run env memoF n) ∧ PassK P (passLoop env memoF n) ∧
     MemK P I (memberLoop env memoF n)
 
 /-- **Every arm keeps `P`**, at every fuel, under `ArmsKeep`. -/
 theorem allKeep (env : Env R) (memoF : Memo M) (hK : ArmsKeep env P I) : ∀ n, AllKeep env memoF P I n
   | 0 => by
-    refine ⟨fun _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ h => ?_,
+    refine ⟨fun _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ h => ?_,
       fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ h => ?_⟩
     all_goals (first | rw [folLoop_zero] at h | rw [resolve_zero] at h | rw [analyze_zero] at h |
       rw [run_zero] at h | rw [passLoop_zero] at h | rw [memberLoop_zero] at h) <;> cases h
   | n + 1 => by
     obtain ⟨f, r, a, u, p, m⟩ := allKeep env memoF hK n
-    refine ⟨?_, fun orig => ?_, ?_, ?_, ?_, ?_⟩
-    · rw [folLoop_succ]; exact folStep_keep hK (resolveR_keep hK r) f
-    · rw [resolve_succ]; exact resolveStep_keep hK (r orig) a orig
+    refine ⟨fun cx => ?_, fun cx kok orig => ?_, ?_, ?_, ?_, ?_⟩
+    · rw [folLoop_succ]; exact folStep_keep hK (fun kok => resolveR_keep hK (r cx kok)) (f cx)
+    · rw [resolve_succ]; exact resolveStep_keep hK (r cx kok orig) a
     · rw [analyze_succ]; exact analyzeStep_keep hK n memoF u p
     · rw [run_succ]; exact runStep_keep hK f
     · rw [passLoop_succ]; exact passStep_keep hK n m p

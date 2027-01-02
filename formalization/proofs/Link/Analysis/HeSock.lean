@@ -32,7 +32,7 @@ Hoon, line by line.
 The gate never crashes on two socks, so the model is a `Bool`, and it is the
 parameter `Env.he` of `proofs/Sound/Analysis/Analysis.lean` as it stands: `heEnv` is the `Env`
 with `he := heSock`.  It reads `+lth` of the library's first layer at axis
-`16383` of its context, `+cape-size` at axis `11247` (which reads `+add` of the
+`16383` of its context, `+cape-size` at axis `22491` (which reads `+add` of the
 same layer), and the cores of `+so` through the pill's library core at axis
 `7` (`HeSockIn`).  The two `~+` are `%memo` hints, which change nothing.
 -/
@@ -122,7 +122,7 @@ theorem he_sock_gate' (ctx : Noun) (hc : HeSockIn ctx) : ∀ (n : Nat) (big smol
   have hcsIn : CapeSizeIn ctx := ⟨l, hl, hadd⟩
   have hlib' : slot? 7 ctx = some lib := hlib
   have hl' : slot? 16383 ctx = some l := hl
-  have hcs' : slot? 11247 ctx = some cape_size.arm := hcs
+  have hcs' : slot? 22491 ctx = some cape_size.arm := hcs
   have hcg := cape_size_gate ctx hcsIn
   have hlg := lth_gate l hlth.2
   have hlth1 := hlth.1
@@ -240,11 +240,12 @@ theorem heSockIn_ana : HeSockIn ana :=
     patch_prod.lib.arm_at⟩
 
 /-- The parameters of the analysis model of `proofs/Sound/Analysis/Analysis.lean` with
-`+he-sock` given by its model and `he-threshold` by its value: what is left
-are `+soft-spot` and `+register-fast`. -/
+`+mug` and `+he-sock` given by their models and `he-threshold` by its value, `eva` the constant `+ev-fuel`: what is left are `+soft-spot`,
+`+register-fast` and `+ev`. -/
 def heEnv {R : Type} (softSpot : Noun → Option Noun)
-    (registerFast : Sock → Sock → R → Option (Bool × R)) : Env R :=
-  ⟨heSock, softSpot, registerFast, 32⟩
+    (registerFast : Sock → Sock → R → Option (Bool × R)) (ev : EvCall R → Option EvEnd)
+    (evOK : ∀ c e, c.suk ≠ Sock.void → ev c = some e → EvOK ⟨c.suk, c.src⟩ c.fol e) : Env R :=
+  ⟨Hoon.mugF, heSock, softSpot, registerFast, 32, 200000, ev, evOK⟩
 
 end Compiler
 end Formalization

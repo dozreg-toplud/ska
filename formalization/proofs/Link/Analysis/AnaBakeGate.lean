@@ -89,19 +89,20 @@ theorem map_mold_nil (L2 L1 K V ks vs : Noun) (h21 : slot? 3 L2 = some L1)
 theorem bell_mold_sam : (slot? 6 bellMold).isSome = true := by kernel_rfl
 
 set_option maxHeartbeats 1000000 in
-/-- **The bunt of the sample of the final gate**, `[[*bell *sock] *(map bell MOLD) vars]`,
+/-- **The bunt of the sample of the final gate**, `[[*bell *sock] *(map bell MOLD) vars par]`,
 on any subject that holds the core of the mold `bell`, of the mold `sock`,
-layer 2 and `vars` where the formula reads them. -/
-theorem bg_finBunt (S varsN : Noun) (h1 : slot? 4095 S = some anaTail) (h2 : slot? 0x3fff S = some vS11)
-    (h3 : slot? 0x7fffff S = some layer2) (h4 : slot? 0x3ff7 S = some varsN) :
-    nock S bgFinBunt = some (C (C bellBunt (C (A 1) (A 0))) (C (A 0) varsN)) := by
+layer 2, `vars` and `par` where the formula reads them. -/
+theorem bg_finBunt (S varsN pN : Noun) (h1 : slot? 4095 S = some anaTail) (h2 : slot? 0x3fff S = some vS11)
+    (h3 : slot? 0x7fffff S = some layer2) (h4 : slot? 0x3ff7 S = some varsN)
+    (h5 : slot? 4031 S = some pN) :
+    nock S bgFinBunt = some (C (C bellBunt (C (A 1) (A 0))) (C (A 0) (C varsN pN))) := by
   obtain ⟨ks, hks⟩ := Option.isSome_iff_exists.mp bell_mold_sam
   obtain ⟨N, hN⟩ := map_arm_run layer2
   have hmb := fun V => map_builder_run (C bellMold V) layer2
   have hmm := fun vb vs vc => map_mold_nil layer2 layer1 bellMold (C vb (C vs vc)) ks vs layer2_layer1
     layer1_treeArm layer1_pairArm hks (by simp only [nock_exec])
   rw [bgFinBunt_eq]
-  simp [nock_exec, h1, h2, h3, h4, anaTail_bell, bell_mold, bell_mold_bat, bell_mold_bunt, vS11_sockArm, sockArm_eq,
+  simp [nock_exec, h1, h2, h3, h4, h5, anaTail_bell, bell_mold, bell_mold_bat, bell_mold_bunt, vS11_sockArm, sockArm_eq,
     sock_bunt, layer2_mapArm, hN, hmb, hmm]
 
 /-! ## The gate of the final `rep` -/
@@ -143,30 +144,30 @@ theorem silt_bells (vs : List Bell) :
 
 set_option maxHeartbeats 8000000 in
 /-- **The gate of the final `~(rep by bak.st)`**, on an entry `[t s]` of
-`bak.st` and the accumulator `[out vars]`, in the subject of the end with
-the gate `res` pushed: `finalStep`. -/
+`bak.st` and the accumulator `[out vars par]`, in the subject of the end with
+the gate `res` pushed: `finalStep`, and some cache. -/
 theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF J) (resS qsN qN frN idcN pb gb rootN jetN : Noun)
     (st : BSt FinMap) (t : Bell) (s : Sock) (out : FinMap Bell (VarEntry FinMap))
-    (vars : FinMap Bell (FinMap Bell Unit)) :
-    nock (C bgFinGB (C (C (C t.toNoun s.toNoun) (C (out.toNoun varEntryNoun) (vars.toNoun FinMap.setNoun)))
-        (C (C bgResBat (C resS (bgW bgWork qsN qN (bstN st) frN idcN pb
+    (vars : FinMap Bell (FinMap Bell Unit)) (pS : Noun) (p : Par) : ∃ p' : Par,
+    nock (C bgFinGB (C (C (C t.toNoun s.toNoun) (C (out.toNoun varEntryNoun) (C (vars.toNoun FinMap.setNoun) p.1)))
+        (C (C bgResBat (C resS (bgW bgWork qsN qN (bstN st pS) frN idcN pb
             (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun)))))
-          (bgW bgWork qsN qN (bstN st) frN idcN pb
+          (bgW bgWork qsN qN (bstN st pS) frN idcN pb
             (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun)))))) bgFinGB
       = (finalStep E st (some (out, vars)) (t, s)).map fun r =>
-          C (r.1.toNoun varEntryNoun) (r.2.toNoun FinMap.setNoun) := by
+          C (r.1.toNoun varEntryNoun) (C (r.2.toNoun FinMap.setNoun) p'.1) := by
   obtain ⟨bak, fix, sout, inn, evals, grew⟩ := st
   have hres : ∀ b k, nock (C bgResBat (C (C b.toNoun k.toNoun) (bgW bgWork qsN qN
-      (bstN ⟨bak, fix, sout, inn, evals, grew⟩) frN idcN pb
+      (bstN ⟨bak, fix, sout, inn, evals, grew⟩ pS) frN idcN pb
       (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun))))) bgResBat
       = (bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩ b k).map Bell.toNoun :=
     fun b k => bg_res bgWork qsN qN _ frN idcN pb gb rootN (C datB (C datS datC)) jetN E
       ⟨bak, fix, sout, inn, evals, grew⟩ b k
   have hdt := H.dat t
   have hk := fun d hd => know_gate E.dat (bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩) (C datB (C datS datC))
-    (C bgResBat (C resS (bgW bgWork qsN qN (bstN ⟨bak, fix, sout, inn, evals, grew⟩) frN idcN pb
-      (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun))))) d.nomm s
-    (H.kw (bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩) bgResBat resS _ hres s.toNoun t d hd)
+    (C bgResBat (C resS (bgW bgWork qsN qN (bstN ⟨bak, fix, sout, inn, evals, grew⟩ pS) frN idcN pb
+      (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun))))) d.nomm s p
+    (H.kw (bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩) bgResBat resS _ p.1 hres s.toNoun t d hd)
   have hturn := fun Y hy sites => turn_gate_mapT siteN Bell.toNoun layer2 homoIn_layer2 bgFgTurnGB
     (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0))) Y
     (fun a : Site => bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩ a.1 a.2) sites
@@ -181,19 +182,21 @@ theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF J) (resS qsN qN frN idc
   rw [H.datEq t, H.fold]
   rw [congrArg (nock (C bgFinGB _)) bgFinGB_eq, bgFgNeed_eq, bgFgKnow_eq, bgFgOut_eq, bgFgVars_eq]
   rcases hdf : datF t with _ | d <;> rw [hdf] at hdt
-  · simp only [bstN, bgW, bgG0, Bell.toNoun] at hdt ⊢
+  · refine ⟨p, ?_⟩
+    simp only [bstN, bgW, bgG0, Bell.toNoun] at hdt ⊢
     simp [nock_exec, need.arm_at, need_gate_nil, hdt, unitNoun]
-  have hkd := hk d hdf
+  obtain ⟨p', hkd⟩ := hk d hdf
+  refine ⟨p', ?_⟩
   simp only [unitNoun] at hdt
   rcases hkn : know true d.nomm s E.dat (bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩) with _ | ⟨nomm, sites⟩ <;>
     rw [hkn] at hkd
   · simp only [bstN, bgW, bgG0, Bell.toNoun, FDatum.toNoun] at hdt hkd ⊢
     simp [nock_exec, need.arm_at, hdt, FDatum.core, ana_kwArm, kwArm_eq, hkd, hkn]
-  have ht := hturn (C (C s.toNoun t.fol) (C (C nomm.toNoun (listN (sites.map siteN))) (C d.toNoun
-    (C bgFinGB (C (C (C t.toNoun s.toNoun) (C (out.toNoun varEntryNoun) (vars.toNoun FinMap.setNoun)))
-      (C (C bgResBat (C resS (bgW bgWork qsN qN (bstN ⟨bak, fix, sout, inn, evals, grew⟩) frN idcN pb
+  have ht := hturn (C (C s.toNoun t.fol) (C (C nomm.toNoun (C (listN (sites.map siteN)) p'.1)) (C d.toNoun
+    (C bgFinGB (C (C (C t.toNoun s.toNoun) (C (out.toNoun varEntryNoun) (C (vars.toNoun FinMap.setNoun) p.1)))
+      (C (C bgResBat (C resS (bgW bgWork qsN qN (bstN ⟨bak, fix, sout, inn, evals, grew⟩ pS) frN idcN pb
           (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun)))))
-        (bgW bgWork qsN qN (bstN ⟨bak, fix, sout, inn, evals, grew⟩) frN idcN pb
+        (bgW bgWork qsN qN (bstN ⟨bak, fix, sout, inn, evals, grew⟩ pS) frN idcN pb
           (bgG0 gb rootN (C datB (C datS datC)) jetN (E.vars.toNoun FinMap.setNoun))))))))) (by simp only [nock_exec])
     sites
   rcases hm : sites.mapM (fun a : Site => bakeRes E ⟨bak, fix, sout, inn, evals, grew⟩ a.1 a.2) with _ | vs <;>
@@ -212,6 +215,16 @@ theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF J) (resS qsN qN frN idc
 
 /-! ## The end of the worklist -/
 
+/-- The fold of the final pass with a cache beside its state is the fold, whatever the cache becomes. -/
+theorem foldlM_cache {α σ π : Type} (f : σ → α → Option σ) (P : α → σ → π → π) : ∀ (L : List α) (s : σ) (p : π),
+    (L.foldlM (fun (r : σ × π) e => (f r.1 e).map fun q => (q, P e r.1 r.2)) (s, p)).map (·.1) = L.foldlM f s
+  | [], _, _ => rfl
+  | e :: L, s, p => by
+    simp only [List.foldlM_cons]
+    cases f s e with
+    | none => rfl
+    | some q => exact foldlM_cache f P L q _
+
 /-- The bunt of the sample of the gate `res` (a site `[*bell *sock]`). -/
 def bgResS : Noun := C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0))
 
@@ -221,38 +234,51 @@ theorem finalFold_foldlM (st : BSt FinMap) (L : List (Bell × Sock))
   rw [← foldl_bind_eq_foldlM]
   congr 1
 
+/-- `=<  [out vars]`: the end of the final pass drops the cache. -/
+theorem cache_drop {σ : Type} (X : Option (σ × Par)) (f g : σ → Noun) :
+    ((X.map fun r => C (f r.1) (C (g r.1) r.2.1)).bind fun s =>
+        (slot? 2 s).bind fun a => (slot? 6 s).bind fun b => some (C a b))
+      = (X.map (·.1)).map fun r => C (f r) (g r) := by
+  cases X <;> simp [nock_exec]
+
 set_option maxHeartbeats 4000000 in
 /-- **The end of the worklist** (`bgEnd`: the print, then the final pass), on
 the state the loop ends in and any `qs`: the fold of `finalStep` over
 `bak.st`, as `[baked vars]`. -/
-theorem bg_end (H : BgHyp E datB datC jetB jetC datF J) (qs : FinMap Bell Unit) (st : BSt FinMap) :
-    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgEnd
+theorem bg_end (H : BgHyp E datB datC jetB jetC datF J) (qs : FinMap Bell Unit) (st : BSt FinMap) (p : Par) :
+    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1) bgEnd
       = ((Treap.rap st.bak).foldl (finalStep E st) (some (Treap.empty, E.vars))).map fun r =>
           C (r.1.toNoun varEntryNoun) (r.2.toNoun FinMap.setNoun) := by
-  have hpr := rf_print (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgPrTrap bgFin
+  have hpr := rf_print (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1) bgPrTrap bgFin
     131070 0 (by unfold bgWS bgW bgG0; bake_ps)
   have hbunt := bg_finBunt (C (C bgResBat (C bgResS
-      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st)))
-      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st))
-    (E.vars.toNoun FinMap.setNoun)
+      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1)))
+      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1))
+    (E.vars.toNoun FinMap.setNoun) p.1
     (by simp only [nock_exec, bgWS, bgW, bgG0]; try kernel_rfl) (by simp only [nock_exec, bgWS, bgW, bgG0]; try kernel_rfl)
     (by simp only [nock_exec, bgWS, bgW, bgG0]; try kernel_rfl) (by simp only [nock_exec, bgWS, bgW, bgG0])
+    (by simp only [nock_exec, bgWS, bgW, bgG0, bstN])
+  have hfg := fun (e : Bell × Sock) (r : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)) (pc : Par) =>
+    bg_finGate (datS := datS) H bgResS (FinMap.setNoun qs) (listN []) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb
+      E.root.toNoun (C jetB (C jetS jetC)) st e.1 e.2 r.1 r.2 p.1 pc
+  let P := fun e r pc => (hfg e r pc).choose
   have hrep := rep_gate_list (fun e : Bell × Sock => C (TKey.enc e.1) e.2.toNoun)
-    (fun r : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit) =>
-      C (r.1.toNoun varEntryNoun) (r.2.toNoun FinMap.setNoun))
-    (fun e r => finalStep E st (some r) e) by.battery layer2 bgFinGB (C bellBunt (C (A 1) (A 0)))
-    (C (C bgResBat (C bgResS (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st)))
-      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st))
+    (fun r : (FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)) × Par =>
+      C (r.1.1.toNoun varEntryNoun) (C (r.1.2.toNoun FinMap.setNoun) r.2.1))
+    (fun e r => (finalStep E st (some r.1) e).map fun q => (q, P e r.1 r.2)) by.battery layer2 bgFinGB (C bellBunt (C (A 1) (A 0)))
+    (C (C bgResBat (C bgResS (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1)))
+      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1))
     (st.bak.toNoun Sock.toNoun) (Tree.of_isMap (FinMap.isMap_toNoun Sock.toNoun st.bak)) (FinMap.rap st.bak)
-    (FinMap.preorder_toNoun Sock.toNoun st.bak) (Treap.empty, E.vars)
-    (fun e _ r => bg_finGate H bgResS (FinMap.setNoun qs) (listN []) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb
-      E.root.toNoun (C jetB (C jetS jetC)) st e.1 e.2 r.1 r.2)
+    (FinMap.preorder_toNoun Sock.toNoun st.bak) ((Treap.empty, E.vars), p)
+    (fun e _ r => by rw [Option.map_map]; exact (hfg e r.1 r.2).choose_spec)
   have he : FinMap.toNoun varEntryNoun (Treap.empty : FinMap Bell (VarEntry FinMap)) = A 0 := FinMap.toNoun_empty _
   rw [bgEnd_eq, hpr, bgFin_eq, bgFinDoor_eq, finalFold_foldlM]
+  have hfc := foldlM_cache (fun r e => finalStep E st (some r) e) P (Treap.rap st.bak) (Treap.empty, E.vars) p
   obtain ⟨bak, fix, sout, inn, evals, grew⟩ := st
   simp only [bgWS, bstN, bgW, bgG0, bgResS, he, List.map_nil, listN_nil] at hbunt hrep ⊢
   simp [nock_exec, by.arm_at, by_arm, by.rep.arm_at, rep_arm, hbunt, hrep]
-  rfl
+  exact (cache_drop _ (fun r => r.1.toNoun varEntryNoun) (fun r => r.2.toNoun FinMap.setNoun)).trans
+    (congrArg (Option.map _) hfc)
 
 /-! ## The gate of `+bake-graph` -/
 
@@ -264,7 +290,7 @@ theorem bg_start (datG jetG : Noun) (hfr : E.frozen = false) :
     nock (C bgBat (C (C E.root.toNoun (C datG (C jetG (E.vars.toNoun FinMap.setNoun)))) ana)) bgBat
       = nock (bgWS E bgResS (C (C bgPickBat (C bgResS (bgG0 bgBat E.root.toNoun datG jetG
             (E.vars.toNoun FinMap.setNoun)))) (bgG0 bgBat E.root.toNoun datG jetG (E.vars.toNoun FinMap.setNoun)))
-          bgResS bgBat datG jetG [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E)) bgWork := by
+          bgResS bgBat datG jetG [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) parNil.1) bgWork := by
   have hc : (TKey.enc E.root : Noun) = C E.root.less.toNoun E.root.fol := rfl
   have hbak := by_put_toNoun Sock.toNoun (Treap.empty : FinMap Bell Sock) E.root E.root.less
   rw [show FinMap.toNoun Sock.toNoun (Treap.empty : FinMap Bell Sock) = A 0 from FinMap.toNoun_empty _, hc] at hbak
@@ -293,7 +319,7 @@ theorem bg_gate (H : BgHyp E datB datC jetB jetC datF J) {Rs : List Bell → Fin
     nock (C bgBat (C (C E.root.toNoun (C (C datB (C datS datC)) (C (C jetB (C jetS jetC))
         (E.vars.toNoun FinMap.setNoun)))) ana)) bgBat
       = (bakeGraph E (bakeFuel E)).map fun bg => C (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun) := by
-  rw [bg_start _ _ hfr, bg_work_bakeFuel H hI h0 _ (fun qs st => bg_end H qs st)]
+  rw [bg_start _ _ hfr, bg_work_bakeFuel H hI h0 _ parNil (fun qs st p => bg_end H qs st p)]
   unfold bakeGraph
   cases bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) <;> rfl
 

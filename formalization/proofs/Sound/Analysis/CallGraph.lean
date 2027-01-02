@@ -1,4 +1,5 @@
 import proofs.Sound.Analysis.FolLoopSound
+import proofs.Sound.Analysis.Patch
 
 /-!
 # The call graph: the memo, recursive calls, patched products, convergence
@@ -23,25 +24,6 @@ namespace SkaModel
 open Nock
 
 /-! ## Products -/
-
-/-- The cons of two patched halves in `+patch-prod`: `+knit-fold:so` with `+cons:pi`. -/
-def foldAnno (h t : Anno) : Anno := ⟨So.knitFold h.sock t.sock, Pi.cons h.src t.src⟩
-
-/-- `+patch-prod`: the product of a function, with the provenance of its parts
-in the function's subject, carried over to the subject sock `new`: a part
-that comes from an axis of the subject is what `new` knows there; a part that
-does not come from the subject stays.  `+pull:so` is called on an axis that is
-not `0`, where it does not crash.
-
-The halves are consed with `+knit-fold:so`: a part whose provenance is a cell need not be a cell on the new
-subject (the function may return an atom of the subject there), so two halves of which nothing is known make
-`|`, not `[| |]`. -/
-def patchProd (s : Sock) (src : Noun) (new : Sock) : Anno :=
-  if src = A 0 then ⟨s, src⟩ else
-  if s = Sock.void then ⟨s, src⟩ else
-  match src with
-  | Noun.atom a => ⟨(So.pull new a).getD Sock.void, src⟩
-  | Noun.cell h t => foldAnno (patchProd (So.hed s) h new) (patchProd (So.tel s) t new)
 
 /-- `+msg-sock`: the most specific generalization of two socks.  `none` is a
 crash of the Hoon, on a cape that is a cell over atom data (`-.data`). -/
@@ -110,49 +92,115 @@ structure Entry where
 /-- `+git-g`. -/
 def gitG (g : Sock × Noun → Option Datum) (i : Sock × Noun) : Datum := (g i).getD Datum.bunt
 
-/-- The test of `+git:mi` and of `+recursive-call` on an entry: the subject
-sock `s` provides the code that the function used, and knows no more than
-the function's own subject where it found no code for a direct call. -/
-def hitTest (e : Entry) (s : Sock) : Option Bool :=
+/-- The test of an entry under the mask `m`: the subject sock `s` provides the
+code that the function used, and knows no more than the function's own
+subject under `m`. -/
+def testUnder (m : Cape) (e : Entry) (s : Sock) : Option Bool :=
   (So.huge e.d.less s).bind fun h1 =>
-  if h1 then So.huge (Ca.app e.d.indi s) (Ca.app e.d.indi e.more) else some false
+  if h1 then So.huge (Ca.app m s) (Ca.app m e.more) else some false
+
+/-- The test of `+recursive-call` on a function in progress: the mask is
+`indi`, where the function found no code for a direct call. -/
+def hitTest (e : Entry) (s : Sock) : Option Bool := testUnder e.d.indi e s
+
+/-- The test of `+git:mi` on a finished function: the mask is `seek`, where
+the function sought a formula for an indirect call, found or not. -/
+def memoTest (e : Entry) (s : Sock) : Option Bool := testUnder e.d.seek e s
+
+/-- What the soundness of an answer needs of either test: the subject sock
+provides the code that the function used.  The second half of the tests only
+decides how good the answer is. -/
+def Hits (e : Entry) (s : Sock) : Prop := So.huge e.d.less s = some true
+
+theorem testUnder_hits {m : Cape} {e : Entry} {s : Sock} (h : testUnder m e s = some true) : Hits e s := by
+  simp only [testUnder, Option.bind_eq_some_iff] at h
+  obtain ⟨h1, hh, h⟩ := h
+  cases h1 with
+  | false => simp at h
+  | true => exact hh
 
 /-- The datum with its product patched for the subject sock `s`. -/
 def patchDatum (d : Datum) (s : Sock) : Datum :=
   let p := patchProd d.prod d.map s
   { d with prod := p.sock, map := p.src }
 
-/-- The loop of `+recursive-call`: `true` is `%rec`, `false` is `%he`.  The
-homeomorphic embedding `+he-sock` is a parameter: it only chooses between
-two answers that are both sound. -/
-def recLoop (he : Sock → Sock → Bool) (heOn : Bool) (g : Sock × Noun → Option Datum)
-    (kid : Sock × Noun) : List (Sock × Noun) → Option (Option (Bool × (Sock × Noun)))
+/-- `+mask-mug`: the part of a subject under the cape `c`, as a hash.  The hash `+mug` is a parameter: it only
+spares tests. -/
+def maskMug (mug : Noun → Nat) (c : Cape) (s : Sock) : Nat := mug (Ca.app c s).toNoun
+
+/-- `+he-sig-in`: a bit for each leaf of the cape, by the `+mug` of the data under it. -/
+def heSigIn (mug : Noun → Nat) : Cape → Noun → Nat
+  | Cape.yes, d => 2 ^ (mug d % 4096)
+  | Cape.no, _ => 1
+  | Cape.cell _ _, Noun.atom _ => 1
+  | Cape.cell a b, Noun.cell x y => heSigIn mug a x ||| heSigIn mug b y
+
+/-- `+he-sig`. -/
+def heSig (mug : Noun → Nat) : Sock → Nat
+  | Sock.void => 0
+  | Sock.mk c d => heSigIn mug c d
+
+/-- The test of an embedding in `+recursive-call`: the bits of `smol` are among the bits of `big`, then
+`+he-sock`. -/
+def heTest (mug : Noun → Nat) (he : Sock → Sock → Bool) (big smol : Sock) : Bool :=
+  decide (heSig mug smol = heSig mug smol &&& heSig mug big) && he big smol
+
+/-- The first loop of `+recursive-call`: the first of the functions `kin` in progress with the formula of `kid`
+whose subject has the same hash `kmug` under `cap` and that passes the test under `indi`. -/
+def recKin (mug : Noun → Nat) (g : Sock × Noun → Option Datum) (cap : Cape) (kid : Sock × Noun) (kmug : Nat) :
+    List (Sock × Noun) → Option (Option (Sock × Noun))
   | [] => some none
-  | i :: stk =>
-    if kid.2 ≠ i.2 then recLoop he heOn g kid stk else
+  | i :: kin =>
+    if kmug ≠ maskMug mug cap i.1 then recKin mug g cap kid kmug kin else
     match hitTest ⟨i.1, i.2, gitG g i⟩ kid.1 with
     | none => none
-    | some true => some (some (true, i))
-    | some false =>
-      if heOn = true ∧ he kid.1 i.1 = true then
-        (msgSock kid.1 i.1).map fun m => some (false, (m, kid.2))
-      else recLoop he heOn g kid stk
+    | some true => some (some i)
+    | some false => recKin mug g cap kid kmug kin
 
-/-- `+recursive-call`. -/
-def recursiveCall (he : Sock → Sock → Bool) (threshold : Nat) (kid : Sock × Noun)
-    (stk : List (Sock × Noun)) (g : Sock × Noun → Option Datum) :
-    Option (Option (Bool × (Sock × Noun))) :=
-  recLoop he (decide (threshold ≤ (stk.filter (fun i => i.2 = kid.2)).length)) g kid stk
+/-- The loop of `+walk-kith`: up the chain of finders, at most `left` steps, to the first but `kid` itself that the
+subject of `kid` embeds.  `kith` gives the next finder (`up`) and the number of them (`n`).  The bound `left` is a part
+of its own: nothing else reads it. -/
+def heUp (test : Sock → Sock → Bool) (kith : Sock × Noun → Option (Option (Sock × Noun) × Nat))
+    (kid : Sock × Noun) : Nat → Option (Sock × Noun) → Option (Sock × Noun)
+  | _, none => none
+  | 0, some _ => none
+  | left + 1, some u =>
+    if u ≠ kid ∧ test kid.1 u.1 = true then some u else
+    match kith u with
+    | none => none
+    | some k => heUp test kith kid left k.1
 
-/-! ## Generalization by forgetting -/
+/-- `+walk-kith`: the nearest finder of the call that `kid` embeds, looked for where the chain from `top` has at least
+`threshold` functions. -/
+def walkKith (test : Sock → Sock → Bool) (threshold : Nat) (kid : Sock × Noun) (top : Option (Sock × Noun))
+    (kith : Sock × Noun → Option (Option (Sock × Noun) × Nat)) : Option (Sock × Noun) :=
+  match top.bind kith with
+  | none => none
+  | some k => if threshold ≤ k.2 + 1 then heUp test kith kid (k.2 + 1) top else none
 
-/-- **`S` generalizes `T` by forgetting**: `S` is `T`, or a sock whose cape
-is `|`, or the knit of generalizations of the head and the tail of `T`.
-Its facts are in `Stat.lean`; it is defined here for `Answers.hitGen`. -/
-inductive GenLe : Sock → Sock → Prop where
-  | refl (T : Sock) : GenLe T T
-  | no (T : Sock) (d : Noun) : GenLe T (Sock.mk Cape.no d)
-  | knit {T S1 S2 : Sock} : GenLe (So.hed T) S1 → GenLe (So.tel T) S2 → GenLe T (So.knitFold S1 S2)
+/-- `he-stack`: with this many functions of one formula in progress, the embedding is checked against all of them. -/
+def heStack : Nat := 1024
+
+/-- The function that the call `kid` is generalized with: a finder (`+walk-kith`), else, with `heStack` functions of
+the formula in progress (`kin`), the first of them that `kid` embeds. -/
+def hePartner (test : Sock → Sock → Bool) (threshold : Nat) (kid : Sock × Noun) (kin : List (Sock × Noun))
+    (top : Option (Sock × Noun)) (kith : Sock × Noun → Option (Option (Sock × Noun) × Nat)) : Option (Sock × Noun) :=
+  match walkKith test threshold kid top kith with
+  | some u => some u
+  | none => if heStack ≤ kin.length then kin.find? (fun i => test kid.1 i.1) else none
+
+/-- `+recursive-call`: `true` is `%rec`, `false` is `%he`.  The homeomorphic embedding `+he-sock` is a parameter: it
+only chooses between two answers that are both sound. -/
+def recursiveCall (mug : Noun → Nat) (he : Sock → Sock → Bool) (threshold : Nat) (kid : Sock × Noun)
+    (kin : List (Sock × Noun)) (g : Sock × Noun → Option Datum) (cap : Cape) (top : Option (Sock × Noun))
+    (kith : Sock × Noun → Option (Option (Sock × Noun) × Nat)) : Option (Option (Bool × (Sock × Noun))) :=
+  (recKin mug g cap kid (maskMug mug cap kid.1) kin).bind fun r =>
+  match r with
+  | some i => some (some (true, i))
+  | none =>
+    match hePartner (heTest mug he) threshold kid kin top kith with
+    | none => some none
+    | some u => (msgSock kid.1 u.1).map fun m => some (false, (m, kid.2))
 
 /-! ## What the table of a converged run is -/
 
@@ -161,7 +209,7 @@ formula `f` on the subject sock `s`, from the final graph `G`:
 
 * `exact`: the entry of the identity `[s f]` (found in the graph, or made by
   `+analyze`);
-* `hit`: an entry that passes the test of `+git:mi` and `+recursive-call`
+* `hit`: an entry that passes the test of `+git:mi` or of `+recursive-call`
   (`%rec`), with its product patched for `s`;
 * `hitGen`: an entry that passes the test at a sock `s` that generalizes
   `s0`, with its product patched for `s0`.  This is the `%rec` branch after
@@ -175,9 +223,9 @@ formula `f` on the subject sock `s`, from the final graph `G`:
   whose subject sock is `[[| |] 0 0]` is answered by the entry of `[| 0]`. -/
 inductive Answers (G : Entry → Prop) : Sock → Noun → TabEntry → Prop where
   | exact {e : Entry} : G e → Answers G e.more e.fol e.d.tab
-  | hit {e : Entry} {s : Sock} : G e → hitTest e s = some true →
+  | hit {e : Entry} {s : Sock} : G e → Hits e s →
       Answers G s e.fol (patchDatum e.d s).tab
-  | hitGen {e : Entry} {s s0 : Sock} : G e → hitTest e s = some true → GenLe s0 s →
+  | hitGen {e : Entry} {s s0 : Sock} : G e → Hits e s → GenLe s0 s →
       Answers G s0 e.fol (patchDatum e.d s0).tab
   | gen {s s' m : Sock} {f : Noun} {a : TabEntry} : msgSock s s' = some m → Answers G m f a →
       Answers G s f a

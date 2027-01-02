@@ -55,7 +55,7 @@ theorem kidRank_rk (hB : InvB lib L) (hcov : CallsCover L.code) (hs : SccIs L.co
   kidRank_scan hB hcov hs _ _
 
 theorem inl_rk (hB : InvB lib L) (hcov : CallsCover L.code) (hs : SccIs L.code sc) :
-    ∀ m, (∃ mm, realOf L.code m = some mm) → ∃ nm, (tabRk L j sc).inl m = some nm ∧ Bake.NoAx0 nm :=
+    ∀ m, (∃ mm, realOf L.code m = some mm) → ∃ nm, (tabRk L j sc).inl m = some nm ∧ Bake.NoEdit0 nm :=
   inl_noAx0_scan hB hcov hs _ _
 
 /-- A bell with a shape has a nomm of `+inlined`: `+rets-scc` reads the nomm of every member, or finds the entry. -/

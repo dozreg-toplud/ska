@@ -28,7 +28,7 @@ abbrev AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → No
   AnnotWith (RetS lib) lib code
 
 namespace AnnotS
-export Formalization.SkaModel.AnnotWith (cons n0 n1 indirect direct inline n3 n4 n5 n6 n7 n8 n9 n10 n11s
+export Formalization.SkaModel.AnnotWith (cons n0 n1 indirect direct inline foldKeep n3 n4 n5 n6 n7 n8 n9 n10 n11s
   n11d n11c mean n12 bare memo crash fold six0 six1 n8g n8l bareLit)
 end AnnotS
 

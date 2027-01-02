@@ -67,10 +67,10 @@ theorem fastKeepsJ (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total
 
 /-- **Every `%full` poke of the instance returns** from every state with the joint invariant. -/
 theorem fullAnswersJ (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs} {fold frozen : Bool}
-    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = Regs.registerFast)
+    (hcg : CgHalts (M := M) libT env (regX (M := M) XN))
     (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) :
     FullAnswers (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (InvJ (M := M) (H := H)) :=
-  fun st s f₁ f₂ hI => fullAnswersM (gul := A 0) A0 hhe hrf hsoft hW st s f₁ f₂ (hI.at (A 0))
+  fun st s f₁ f₂ hI => fullAnswersM (gul := A 0) A0 hcg hsoft hW st s f₁ f₂ (hI.at (A 0))
 
 end QRet
 end SkaModel

@@ -30,12 +30,38 @@ open Nock
 
 namespace Bake
 
+/-- The product of a fold in the info of a call, if it has one, has no part at the axis 0. -/
+def SiteNoAx0 (i : Option (Bell × Option Noun × SiteK)) : Prop :=
+  ∀ j, i = some j → ∀ v, j.2.2.val = some v → v.NoAx0
+
+theorem siteNoAx0_none : SiteNoAx0 none := fun _ h => by cases h
+
+theorem siteNoAx0_dunno {b : Bell} {k : Option Noun} {s : Sock} : SiteNoAx0 (some (b, k, ⟨s, none⟩)) :=
+  fun _ h v hv => by cases h; cases hv
+
 /-- No `%10` of the nomm has axis `0`. -/
+def NoEdit0 : Nomm → Prop
+  | Nomm.cons p q => NoEdit0 p ∧ NoEdit0 q
+  | Nomm.n0 _ => True
+  | Nomm.n1 _ => True
+  | Nomm.n2 p q _ => NoEdit0 p ∧ NoEdit0 q
+  | Nomm.n3 p => NoEdit0 p
+  | Nomm.n4 p => NoEdit0 p
+  | Nomm.n5 p q => NoEdit0 p ∧ NoEdit0 q
+  | Nomm.n6 p q r => NoEdit0 p ∧ NoEdit0 q ∧ NoEdit0 r
+  | Nomm.n7 p q => NoEdit0 p ∧ NoEdit0 q
+  | Nomm.n10 a v q => a ≠ 0 ∧ NoEdit0 v ∧ NoEdit0 q
+  | Nomm.n11s _ q _ => NoEdit0 q
+  | Nomm.n11d _ h q _ => NoEdit0 h ∧ NoEdit0 q
+  | Nomm.n12 p q => NoEdit0 p ∧ NoEdit0 q
+  | Nomm.mean p _ q _ _ => NoEdit0 p ∧ NoEdit0 q
+
+/-- No `%10` of the nomm has axis `0` (`NoEdit0`), and no value of a fold at a call names the axis `0`. -/
 def NoAx0 : Nomm → Prop
   | Nomm.cons p q => NoAx0 p ∧ NoAx0 q
   | Nomm.n0 _ => True
   | Nomm.n1 _ => True
-  | Nomm.n2 p q _ => NoAx0 p ∧ NoAx0 q
+  | Nomm.n2 p q i => NoAx0 p ∧ NoAx0 q ∧ SiteNoAx0 i
   | Nomm.n3 p => NoAx0 p
   | Nomm.n4 p => NoAx0 p
   | Nomm.n5 p q => NoAx0 p ∧ NoAx0 q
@@ -131,18 +157,18 @@ theorem patchProd_inhab {k : Sock} (hk : ∃ y, Fits k y) :
 
 namespace Ana
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-- Every nomm that `go` returns has no `%10` at axis `0`. -/
 def GoNoAx0 (go : FolGoS M R) : Prop :=
   ∀ fol sub seat mk bc df gen out gen', go fol sub seat mk bc df gen = some (out, gen') → NoAx0 out.nomm
 
-theorem callStep_noAx0 {res : ResGo M R} {go : FolGoS M R} (hg : GoNoAx0 go) {seat mk : Option Noun}
+theorem callStep_noAx0 {res : Cape → ResGo M R} {go : FolGoS M R} (hg : GoNoAx0 go) {seat mk : Option Noun}
     {bc df : Bool} {s f out : FolOut} {g g' : GenS M R} (hs : NoAx0 s.nomm) (hf : NoAx0 f.nomm)
-    (h : callStep res go seat mk bc df s f g = some (out, g')) : NoAx0 out.nomm := by
+    (h : callStep cx res go seat mk bc df s f g = some (out, g')) : NoAx0 out.nomm := by
   unfold callStep at h
   split at h
-  · cases h; exact ⟨hs, hf⟩
+  · cases h; exact ⟨hs, hf, siteNoAx0_none⟩
   · split at h
     · split at h
       · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
@@ -152,13 +178,45 @@ theorem callStep_noAx0 {res : ResGo M R} {go : FolGoS M R} (hg : GoNoAx0 go) {se
         obtain ⟨r, _, h⟩ := h
         split at h
         · cases h
-        · cases h; exact ⟨hs, hf⟩
-    · cases h; exact ⟨hs, hf⟩
+        · cases h; exact ⟨hs, hf, siteNoAx0_dunno⟩
+    · cases h; exact ⟨hs, hf, siteNoAx0_none⟩
+
+theorem foldStep_noAx0 {env : Env R} {res : Cape → ResGo M R} {go : FolGoS M R} (hg : GoNoAx0 go)
+    {seat mk : Option Noun} {bc df : Bool} {s f out : FolOut} {g g' : GenS M R} (hs : NoAx0 s.nomm)
+    (hf : NoAx0 f.nomm) (h : foldStep env cx res go seat mk bc df s f g = some (out, g')) : NoAx0 out.nomm := by
+  unfold foldStep at h
+  simp only [Option.bind_eq_some_iff] at h
+  obtain ⟨⟨r, g1⟩, h1, h⟩ := h
+  split at h
+  · cases h
+    simp only [foldOut, foldNomm]
+    split
+    · trivial
+    · exact ⟨⟨hs, hf⟩, trivial⟩
+  · rename_i val _ _ _ _ _ hr
+    simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨⟨o, g2⟩, ho, rfl, rfl⟩ := h
+    have h0 := callStep_noAx0 hg hs hf ho
+    have hval : val.NoAx0 := by
+      rcases evStep_spec h1 with ⟨e, _⟩ | ⟨e, _, _, _, _, e1, _, _, _, _, _, hok, _⟩
+      · rw [e] at hr; cases hr
+      · rw [e1] at hr; cases hr; exact hok.2.1
+    show NoAx0 (setVal val o.nomm)
+    revert h0
+    cases o.nomm with
+    | n2 p q i =>
+      cases i with
+      | none => exact id
+      | some i =>
+        obtain ⟨b, k, a⟩ := i
+        exact fun h0 => ⟨h0.1, h0.2.1, fun _ e v hv => by cases e; cases hv; exact hval⟩
+    | _ => exact id
+  · exact callStep_noAx0 hg hs hf h
 
 /-- **One level of `fol-loop` keeps `NoAx0`**: the case `%10` at axis `0`
 returns `[0 0]`, every other case builds on its calls to itself. -/
-theorem folStep_noAx0 (env : Env R) (res : ResGo M R) {go : FolGoS M R} (hg : GoNoAx0 go) :
-    GoNoAx0 (folStep env res go) := by
+theorem folStep_noAx0 (env : Env R) (res : Cape → ResGo M R) {go : FolGoS M R} (hg : GoNoAx0 go) :
+    GoNoAx0 (folStep env cx res go) := by
   intro fol sub seat mk bc df gs out gs' h
   cases hs : shape fol with
   | cons a b q =>
@@ -176,7 +234,7 @@ theorem folStep_noAx0 (env : Env R) (res : ResGo M R) {go : FolGoS M R} (hg : Go
   | op2 a b q =>
     simp only [folStep, hs, Option.bind_eq_some_iff] at h
     obtain ⟨⟨s1, g1⟩, h1, ⟨f1, g2⟩, h2, h3⟩ := h
-    exact callStep_noAx0 hg (hg _ _ _ _ _ _ _ _ _ h1) (hg _ _ _ _ _ _ _ _ _ h2) h3
+    exact foldStep_noAx0 hg (hg _ _ _ _ _ _ _ _ _ h1) (hg _ _ _ _ _ _ _ _ _ h2) h3
   | op3 a b =>
     simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨p1, g1⟩, h1, rfl, rfl⟩ := h
@@ -248,11 +306,11 @@ theorem folStep_noAx0 (env : Env R) (res : ResGo M R) {go : FolGoS M R} (hg : Go
     trivial
 
 /-- **Every nomm of `fol-loop` has no `%10` at axis `0`**, at every fuel. -/
-theorem folLoop_noAx0 (env : Env R) (memoF : Memo M) : ∀ n, GoNoAx0 (folLoop env memoF n)
-  | 0 => fun _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
-  | n + 1 => by
+theorem folLoop_noAx0 (env : Env R) (memoF : Memo M) : ∀ n, ∀ cx, GoNoAx0 (folLoop env memoF n cx)
+  | 0 => fun _ _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
+  | n + 1 => fun cx => by
     rw [folLoop_succ]
-    exact folStep_noAx0 env _ (folLoop_noAx0 env memoF n)
+    exact folStep_noAx0 env _ (folLoop_noAx0 env memoF n cx)
 
 end Ana
 

@@ -1,3 +1,4 @@
+import proofs.Sound.Analysis.PassBud
 import proofs.Sound.Analysis.PassDepth
 import proofs.Sound.Analysis.PassTidyWrites
 import proofs.Sound.Analysis.FolWeight
@@ -41,7 +42,7 @@ namespace Ana
 
 open Nock
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx}
 
 /-! ## 1. The bound and its finite list -/
 
@@ -191,8 +192,8 @@ theorem shape_op1C {fol p : Noun} (h : shape fol = Shape.op1 p) : fol = C (A 1) 
   unfold shape at h; split at h <;> cases h <;> rfl
 
 /-- The `%2` case is never safe. -/
-theorem callStep_saf {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Noun} {bc df : Bool}
-    {s f out : FolOut} {g g' : GenS M R} (h : callStep res go seat mk bc df s f g = some (out, g')) :
+theorem callStep_saf {res : Cape → ResGo M R} {go : FolGoS M R} {seat mk : Option Noun} {bc df : Bool}
+    {s f out : FolOut} {g g' : GenS M R} (h : callStep cx res go seat mk bc df s f g = some (out, g')) :
     out.saf = false := by
   unfold callStep at h
   split at h
@@ -208,22 +209,26 @@ theorem callStep_saf {res : ResGo M R} {go : FolGoS M R} {seat mk : Option Noun}
         · simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.1]
     · simp only [Option.some.injEq, Prod.mk.injEq] at h; rw [← h.1]
 
-/-- One level of `fol-loop` keeps `SafP`, from the recursion. -/
-theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
+/-- One level of `fol-loop` keeps `SafP`, from the recursion, where the budget of `+ev` stands still. -/
+theorem folStep_saf (env : Env R) {res : Cape → ResGo M R} {go : FolGoS M R}
+    (hresB : ∀ kok, ResBud (res kok)) (hgoB : GoBud go)
     (IH : ∀ fol sub seat mk bc df gs out gs', go fol sub seat mk bc df gs = some (out, gs') →
-      out.saf = true → SafP fol out)
+      gs'.st.bud = gs.st.bud → out.saf = true → SafP fol out)
     {fol : Noun} {sub : Anno} {seat mk : Option Noun} {bc df : Bool} {gs gs' : GenS M R} {out : FolOut}
-    (h : folStep env res go fol sub seat mk bc df gs = some (out, gs')) (hs : out.saf = true) : SafP fol out := by
+    (h : folStep env cx res go fol sub seat mk bc df gs = some (out, gs')) (hb : gs'.st.bud = gs.st.bud)
+    (hs : out.saf = true) : SafP fol out := by
   cases e : shape fol with
   | cons a b q =>
     simp only [folStep, e, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨l, g1⟩, h1, ⟨r, g2⟩, h2, rfl, rfl⟩ := h
+    have b1 := hgoB _ _ _ _ _ _ _ _ _ h1
+    have b2 := hgoB _ _ _ _ _ _ _ _ _ h2
     rw [shape_cons e]
     unfold consProd at hs ⊢
     by_cases hc : l.saf = true ∧ r.saf = true ∧ l.prod.sock ≠ Sock.void ∧ r.prod.sock ≠ Sock.void
     · rw [ite_eq_left hc]
-      have e1 := (IH _ _ _ _ _ _ _ _ _ h1 hc.1).1
-      have e2 := (IH _ _ _ _ _ _ _ _ _ h2 hc.2.1).1
+      have e1 := (IH _ _ _ _ _ _ _ _ _ h1 (by bud) hc.1).1
+      have e2 := (IH _ _ _ _ _ _ _ _ _ h2 (by bud) hc.2.1).1
       refine ⟨?_, rfl⟩
       simp only [Sock.data, safV, e1, e2, Option.bind_some, Option.map_some]
     · rw [ite_eq_right hc] at hs; cases hs
@@ -237,8 +242,11 @@ theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
     exact ⟨by simp [safV, Sock.data], rfl⟩
   | op2 a b q =>
     simp only [folStep, e, Option.bind_eq_some_iff] at h
-    obtain ⟨_, _, _, _, h3⟩ := h
-    rw [callStep_saf h3] at hs; cases hs
+    obtain ⟨⟨s1, g1⟩, h1, ⟨f1, g2⟩, h2, h3⟩ := h
+    have b1 := hgoB _ _ _ _ _ _ _ _ _ h1
+    have b2 := hgoB _ _ _ _ _ _ _ _ _ h2
+    have b3 := foldStep_bud hresB hgoB h3
+    rw [callStep_saf (foldStep_quiet hresB hgoB h3 (by bud))] at hs; cases hs
   | op3 a b =>
     simp only [folStep, e, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨_, _, rfl, _⟩ := h; cases hs
@@ -256,11 +264,11 @@ theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
     obtain ⟨_, _, _, _, rfl, _⟩ := h; cases hs
   | op8 a b q =>
     simp only [folStep, e] at h
-    have := (IH _ _ _ _ _ _ _ _ _ h hs).1
+    have := (IH _ _ _ _ _ _ _ _ _ h (by bud) hs).1
     simp [safV] at this
   | op9 p a b =>
     simp only [folStep, e] at h
-    have := (IH _ _ _ _ _ _ _ _ _ h hs).1
+    have := (IH _ _ _ _ _ _ _ _ _ h (by bud) hs).1
     simp [safV] at this
   | op10 ax don r1 r2 =>
     simp only [folStep, e] at h
@@ -271,28 +279,34 @@ theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
   | op11s p a b =>
     simp only [folStep, e] at h
     split at h
-    · have := (IH _ _ _ _ _ _ _ _ _ h hs).1
+    · have := (IH _ _ _ _ _ _ _ _ _ h (by bud) hs).1
       simp [safV] at this
     · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, _, rfl, _⟩ := h; cases hs
   | op11d tag h1 h2 f =>
     simp only [folStep, e, Option.bind_eq_some_iff] at h
     obtain ⟨⟨hh, g1⟩, hh1, h⟩ := h
+    have b1 := hgoB _ _ _ _ _ _ _ _ _ hh1
+    rw [spotHint_bud] at b1
     split at h
-    · have := (IH _ _ _ _ _ _ _ _ _ h hs).1
+    · have b2 := hgoB _ _ _ _ _ _ _ _ _ h
+      have := (IH _ _ _ _ _ _ _ _ _ h (by bud) hs).1
       simp [safV] at this
     · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨arm, g2⟩, _, ⟨fr, g3⟩, h3, _, _, rfl, _⟩ := h
+      obtain ⟨⟨arm, g2⟩, ha, ⟨fr, g3⟩, h3, g4, h4, rfl, rfl⟩ := h
+      have b2 := meanArm_bud hgoB ha
+      have b3 := hgoB _ _ _ _ _ _ _ _ _ h3
+      have b4 := fastHint_bud h4
       simp only [decide_eq_true_eq] at hs
       obtain ⟨ht, hhs, hfs⟩ := hs
-      have eh := (IH _ _ _ _ _ _ _ _ _ hh1 hhs).1
-      obtain ⟨ef, ef2⟩ := IH _ _ _ _ _ _ _ _ _ h3 hfs
+      have eh := (IH _ _ _ _ _ _ _ _ _ hh1 (by rw [spotHint_bud]; bud) hhs).1
+      obtain ⟨ef, ef2⟩ := IH _ _ _ _ _ _ _ _ _ h3 (by bud) hfs
       rw [shape_op11d e]
       refine ⟨?_, ef2⟩
       simp only [safV, ht, ite_true, eh, Option.bind_some, ef]
   | op11c x y h1 h2 f =>
     simp only [folStep, e] at h
-    have := (IH _ _ _ _ _ _ _ _ _ h hs).1
+    have := (IH _ _ _ _ _ _ _ _ _ h (by bud) hs).1
     simp [safV, Tag.spot, Tag.mean] at this
   | op12 a b q =>
     simp only [folStep, e, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
@@ -302,13 +316,15 @@ theorem folStep_saf (env : Env R) {res : ResGo M R} {go : FolGoS M R}
     obtain ⟨rfl, _⟩ := h; cases hs
 
 /-- **A saf product of `fol-loop` is `&` over the saf value of its formula**,
-at every fuel. -/
-theorem folLoop_saf (env : Env R) (memoF : Memo M) : ∀ n fol sub seat mk bc df (gs : GenS M R) out gs',
-    folLoop env memoF n fol sub seat mk bc df gs = some (out, gs') → out.saf = true → SafP fol out
-  | 0, _, _, _, _, _, _, _, _, _, h, _ => by rw [folLoop_zero] at h; cases h
-  | n + 1, _, _, _, _, _, _, _, _, _, h, hs => by
+at every fuel, where the budget of `+ev` stands still: the product of a fold is a noun of its own. -/
+theorem folLoop_saf (env : Env R) (memoF : Memo M) (cx : RunCtx) : ∀ n fol sub seat mk bc df (gs : GenS M R) out gs',
+    folLoop env memoF n cx fol sub seat mk bc df gs = some (out, gs') →
+      gs'.st.bud = gs.st.bud → out.saf = true → SafP fol out
+  | 0, _, _, _, _, _, _, _, _, _, h, _, _ => by rw [folLoop_zero] at h; cases h
+  | n + 1, _, _, _, _, _, _, _, _, _, h, hb, hs => by
     rw [folLoop_succ] at h
-    exact folStep_saf env (folLoop_saf env memoF n) h hs
+    exact folStep_saf env (fun kok => resolveR_bud env memoF n cx kok) (folLoop_bud env memoF n cx)
+      (folLoop_saf env memoF cx n) h hb hs
 
 /-! ## 4. The `&` regions of the sock operations of `fol-loop` -/
 

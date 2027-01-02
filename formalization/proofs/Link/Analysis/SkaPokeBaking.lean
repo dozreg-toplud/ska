@@ -133,7 +133,7 @@ theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : Fin
     (hB : BakeLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun
       (C pend (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole)))
       (codeNoun (tabFlags (flagsOf code)) code) (code.toNoun fun e => FinMap.setNoun e.calls)
-      (vars.toNoun FinMap.setNoun) (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (A 0)
+      (vars.toNoun FinMap.setNoun) (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (C (A 0) (A 200000))
       (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) E m)
     (hh : Held.heldGraph ⟨ra.2.2.2.1.less, root.2⟩ bg.1 nh = some helds)
     (hs : newSccs (newCode code bg.1) = some sccs)
@@ -143,7 +143,7 @@ theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : Fin
     nock (srS0 root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun
         (C pend (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole)))
         (codeNoun (tabFlags (flagsOf code)) code) (code.toNoun fun e => FinMap.setNoun e.calls)
-        (vars.toNoun FinMap.setNoun) (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (A 0)
+        (vars.toNoun FinMap.setNoun) (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (C (A 0) (A 200000))
         (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) spRest =
       some (C (C (srRootN root (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)) (flopN (listNoun newNoun ra.2.2.2.2.new) (A 0)))
         (C (C ra.2.2.2.2.root.jugNoun (C ra.2.2.2.2.core.jugNoun (C ra.2.2.2.2.batt.jugNoun (C ra.2.2.2.2.arms.jugNoun
@@ -162,7 +162,7 @@ theorem spRest_core (root : Ident) (pend : Noun) (reg0 : Regs) (cole cole' : Fin
     (newCodeLinkAt _ _ _ _ _ _ _ _ _ _ _ _ (tabFlags (flagsOf code)) code bg.1 (helds.toNoun heldNoun)
       (bg.2.toNoun FinMap.setNoun))
     (loopLinkAt _ _ _ _ _ _ _ _ _ _ _ _ code bg.1 (helds.toNoun heldNoun) (bg.2.toNoun FinMap.setNoun) G sccs hs hl)
-    (tailLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun pend _ _ cole cole' gr1 ra.2.2.2.2 _ _ code bg.1
+    (tailLinkAt root reg0.root.jugNoun reg0.core.jugNoun reg0.batt.jugNoun reg0.arms.jugNoun pend _ _ (A 200000) cole cole' gr1 ra.2.2.2.2 _ _ code bg.1
       helds held (bg.2.toNoun FinMap.setNoun) hj hcole hc)
 
 /-! ## (SP-REST) from (BAKE) -/
@@ -182,7 +182,7 @@ def _root_.Formalization.Link.BakeGraphLink : Prop :=
     Ana.skaCallgraph envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr →
     Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra →
     BakeLinkAt (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
-      (jRestN st.jets pend) codeN callsN (st.long.vars.toNoun FinMap.setNoun) seekN (A 0)
+      (jRestN st.jets pend) codeN callsN (st.long.vars.toNoun FinMap.setNoun) seekN (C (A 0) (A 200000))
       (gr.1, gr.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)
       (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra))
 
@@ -234,12 +234,12 @@ theorem _root_.Formalization.Link.skaPokeBakingLink_of_bakeGraphLink (hB : Link.
     st.long.vars gr1 ra (pokeE st sub f₁ f₂ ra) (bakeFuel (pokeE st sub f₁ f₂ ra)) bg sccs _ helds st.jets.held hj
     hok.coleIn hbg (hB st pend sub f₁ f₂ _ _ _ n (gr1, ra.2.2.2.2) ra hinv hgr hra) hhel hsc' hfl hco'
   have esub : spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
-      st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) (gr1, ra.2.2.2.2) ra =
+      st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (C (A 0) (A 200000)) (gr1, ra.2.2.2.2) ra =
       srS0 (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
         (C pend (C (FinMap.toNoun Ring.toNoun st.jets.cole) (backNoun st.jets.cole)))
         (codeNoun (tabFlags (flagsOf st.long.code)) st.long.code)
         (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
-        (C (st.jets.held.toNoun heldNoun) (st.long.code.toNoun fun e => e.seek.toNoun)) (A 0)
+        (C (st.jets.held.toNoun heldNoun) (st.long.code.toNoun fun e => e.seek.toNoun)) (C (A 0) (A 200000))
         (gr1, ra.2.2.2.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) := by
     rw [codeNoun_flagsOf]
     rfl

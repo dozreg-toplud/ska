@@ -749,7 +749,7 @@ the need holds no `%lax`; `sof` of the case `%2` is false of it, which is `+cell
 call's info, or `+need-soft` false with neither part hinted; (SURE) of the callee when a noun can lack a part of the need; and
 the oracle answers the op as the code table does on a subject that fits the bell and has the parts. -/
 structure CallNeedOKA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (b : Bell)
-    (ka : Sock) (p q : Nomm) (md : Bool) (bNed : NeedOrd) : Prop where
+    (ka : SiteK) (p q : Nomm) (md : Bool) (bNed : NeedOrd) : Prop where
   nolax : ordNoLax bNed = true
   sof : cellSound ka bNed = true ∨ (needSoft bNed (env.sure b) b.less = some false ∧
     hinted env.cod p = some false ∧ hinted env.cod q = some false)
@@ -762,7 +762,7 @@ structure CallNeedOKA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell 
     sameAnswer (O.call st b md vals t gul) (some (r, st))
 
 /-- The call on the registers of the callee's need, when `sof` is false. -/
-theorem CallNeedOKA.ofNeed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+theorem CallNeedOKA.ofNeed {ka : SiteK} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     (hen : EnvOK (gul := gul) env snd code) {b : Bell} {p q : Nomm} {bNed : NeedOrd}
     (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false) :
     CallNeedOKA ans gul env code b ka p q false bNed where
@@ -774,7 +774,7 @@ theorem CallNeedOKA.ofNeed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
     hO.args st b nb x vals t r n (Nat.lt_succ_self n) hnb hfit (by rw [hbn]; exact hv) hr
 
 /-- The call of the subject version on the subject whole, when `sof` is false: (ORACLE-S). -/
-theorem CallNeedOKA.whole {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+theorem CallNeedOKA.whole {ka : SiteK} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     (hen : EnvOK (gul := gul) env snd code) {b : Bell} {p q : Nomm}
     (hsof : env.sof ka p q b NeedOrd.this = false) :
     CallNeedOKA ans gul env code b ka p q true NeedOrd.this where
@@ -1511,7 +1511,7 @@ theorem callOpR_parts (b : Bell) (rin : Option Ring) (v : List Nat) (r : Nat) :
 set_option maxHeartbeats 1600000 in
 /-- **The direct call that is not soft, toward a goal with a need, `mono` `|`** (the model `callLS` at no memo
 key, when the call is not dropped and `sof` is false), whatever soft calls are open. -/
-theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -1964,7 +1964,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 
 /-- **The direct call that is not soft, toward `%pick`, `mono` `|`** (the model `callLS` at no memo key and
 `sof` false), whatever soft calls are open: `call_flat`. -/
-theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS_pick {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2242,7 +2242,7 @@ is the jump op alone, then the ending shared by the paths of a direct call.  The
 the outcome.  The riders of a run toward `%done` have their parts (`DoneRiders`), so the block is entered
 unless the product of the subject part lacks a part of the callee's need: then `sof` false is (SURE), and the
 callee crashes as the block does. -/
-theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS_done {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2491,7 +2491,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 the laws of `p` and `q`, `CodeOK` and `EnvOK`.  Toward a goal with a need the call is dropped when the callee
 is pure and the need asks nothing (`two_dropS`), and made otherwise (`two_callS`); toward `%pick` it is made
 (`two_callS_pick`); toward `%done` it is the tail call (`two_callS_done`). -/
-theorem law_two_direct (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem law_two_direct {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (p q : Nomm) (b : Bell)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
@@ -2527,7 +2527,7 @@ with `%cal`: the memo cache is the oracle's. -/
 
 /-- **The direct call with an atom memo key that is not soft, toward a goal with a need, `mono` `|`** (the
 model `callLS`, when the call is not dropped and `sof` is false). -/
-theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_camS {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2554,7 +2554,7 @@ theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     hcb h hps hok hG hg hst
 
 /-- **The direct call with an atom memo key that is not soft, toward a goal without a need, `mono` `|`.** -/
-theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_camS_flat {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2596,7 +2596,7 @@ given entry by entry: from the laws of `p` and `q`, `CodeOK` and `EnvOK`.  Towar
 is dropped when the callee is pure and the need asks nothing (`two_dropS`); otherwise it is made by `%cam`,
 toward every goal.  What the memo cache does is the oracle's business: the run does with `%cam` what it does
 with `%cal`. -/
-theorem law_two_cam (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem law_two_cam {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (p q : Nomm) (b : Bell) (a : Nat)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = false)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
@@ -2638,7 +2638,7 @@ theorem need_of_ord_this {l : Need} (h : needToOrd l = NeedOrd.this) : ∃ r, l 
 
 /-- **The direct call with a cell memo key that is not soft, toward a goal with a need, `mono` `|`** (the model
 `callLS`, when the call is not dropped and `sof` is false of the need `this`). -/
-theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_csmS {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2667,7 +2667,7 @@ theorem two_csmS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     hcb h hps hok hG hg hst
 
 /-- **The direct call with a cell memo key that is not soft, toward a goal without a need, `mono` `|`.** -/
-theorem two_csmS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_csmS_flat {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2711,7 +2711,7 @@ call is not soft** (`sof` of Hoon line 4691 is false of the need `this`), whatev
 class of needs given entry by entry: from the laws of `p` and `q`, `CodeOK` and `EnvOK`.  The callee's need in
 `env` is not read: the call hands the subject whole to the subject version of the callee, by `%csm`.  Dropped
 as any other call when the callee is pure and the product is not used. -/
-theorem law_two_csm (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem law_two_csm {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (p q : Nomm) (b : Bell)
     (kh kt : Noun) (hsof : env.sof ka p q b NeedOrd.this = false)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)

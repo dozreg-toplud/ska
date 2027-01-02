@@ -1662,7 +1662,7 @@ theorem soft_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 set_option maxHeartbeats 1600000 in
 /-- **The direct call that is soft, toward a goal with a need, `mono` `|`** (the model `callLS` at no memo key and
 `sof` true, when the call is not dropped): `soft_next`. -/
-theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS_soft {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -1847,7 +1847,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 set_option maxHeartbeats 1600000 in
 /-- **The direct call that is soft, toward `%pick`, `mono` `|`** (the model `callLS` at no memo key and `sof`
 true): `soft_flat`. -/
-theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS_pick_soft {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2211,7 +2211,7 @@ set_option maxHeartbeats 3200000 in
 true; Hoon lines 4728 to 4734): the tail call, `+soft-new` of kind 1 at its block, `+soft-bond`, then the ending
 shared by the paths of a direct call toward the callee's need at the main label.  The riders of a run toward
 `%done` have their parts (`DoneRiders`), and (BORN) of a tail call (`born_law1`) is the outcome. -/
-theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_callS_done_soft {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2506,7 +2506,7 @@ the born entry (`BornIn`): from the laws of `p` and `q`, `CodeOK`, `EnvOK` and (
 with a need the call is dropped when the callee is pure and the need asks nothing (`two_dropS`, as when not
 soft), and made otherwise (`two_callS_soft`); toward `%pick` it is made (`two_callS_pick_soft`); toward `%done`
 it is the tail call (`two_callS_done_soft`). -/
-theorem law_two_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem law_two_soft {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) (p q : Nomm)
     (b : Bell) {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof ka p q b bNed = true)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
@@ -2542,7 +2542,7 @@ its record (`keyBlockS`): the call is never a tail call, so toward `%done` it is
 set_option maxHeartbeats 1600000 in
 /-- **The soft direct call with an atom memo key, toward a goal with a need, `mono` `|`**: as `two_callS_soft`,
 with `%cam` for `%cal` and the key in the record of `+soft-new`. -/
-theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_camS_soft {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2571,7 +2571,7 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 set_option maxHeartbeats 1600000 in
 /-- **The soft direct call with an atom memo key, toward a goal without a need (`%pick` or `%done`), `mono` `|`**
 (`soft_flat` at `%cam`). -/
-theorem two_camS_soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem two_camS_soft_flat {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
     (hSpr : ∀ ret, SpreadLaw gul (Ents E) (EnvIf Ev env.need env.mine) ret)
@@ -2602,7 +2602,7 @@ theorem two_camS_soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
 of Hoon line 4691 is true), whatever soft calls are open, in a class of needs given entry by entry that holds the
 entry a soft call is born with (`BornIn`): from the laws of `p` and `q`, `CodeOK`, `EnvOK` and `SureRead`.  The
 call is dropped as `two_dropS`, or made by `%cam` toward every goal, never as a tail call. -/
-theorem law_two_cam_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+theorem law_two_cam_soft {ka : SiteK} (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) (p q : Nomm)
     (b : Bell) (a : Nat) {bNed : NeedOrd} (hbn : env.need b = some bNed)
     (hsof : env.sof ka p q b bNed = true)

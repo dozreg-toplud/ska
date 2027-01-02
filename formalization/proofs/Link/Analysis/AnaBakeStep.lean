@@ -121,8 +121,8 @@ theorem bg_gas (chN a1 a2 a3 a4 a5 a6 a7 wb qN stN frN idcN pb gb rootN datN jet
 /-- The subject of the worklist at the model's state `(q, qs, st)`: the gates
 `dat` and `jetted` as passed, `idc` and `pick` as built by the gate. -/
 noncomputable def bgWS (E : BEnv FinMap) (idcS idcC pb gb datG jetG : Noun) (q : List Bell) (qs : FinMap Bell Unit)
-    (st : BSt FinMap) : Noun :=
-  bgW bgWork (FinMap.setNoun qs) (listN (q.map Bell.toNoun)) (bstN st) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb
+    (st : BSt FinMap) (pN : Noun) : Noun :=
+  bgW bgWork (FinMap.setNoun qs) (listN (q.map Bell.toNoun)) (bstN st pN) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb
     (bgG0 gb E.root.toNoun datG jetG (E.vars.toNoun FinMap.setNoun))
 
 section Step
@@ -145,27 +145,27 @@ variable {E idcS idcC pb gb datB datS datC jetB jetS jetC datF J}
 
 /-- The trap of `+know` on the nomm of a datum, with any `res` gate that
 computes `res`. -/
-theorem BgHyp.kw (H : BgHyp E datB datC jetB jetC datF J) (res : Bell → Sock → Option Bell) (resB resS resC : Noun)
+theorem BgHyp.kw (H : BgHyp E datB datC jetB jetC datF J) (res : Bell → Sock → Option Bell) (resB resS resC pG : Noun)
     (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB = (res b k).map Bell.toNoun)
     (subN : Noun) (t : Bell) (d : FDatum FinMap) (hd : datF t = some d) :
-    KwAt true E.dat res subN (C datB (C datS datC)) (C resB (C resS resC)) d.nomm :=
-  kw_trap true E.dat res subN datF datB datS datC resB resS resC H.dat H.datEq hres d.nomm
+    KwAt true E.dat res subN (C datB (C datS datC)) (C (C resB (C resS resC)) pG) d.nomm :=
+  kw_trap true E.dat res subN datF datB datS datC resB resS resC pG H.dat H.datEq hres d.nomm
     (H.noAx0 t d.core (by rw [H.datEq, hd]; rfl))
 
 /-- **The sites of `cur`** (`sites:(know ..)`) in the step, with `rest` and
-`cur` pushed: `sitesOf`. -/
+`cur` pushed: `sitesOf`, and the cache that `+know` leaves. -/
 theorem bg_sitesOf (H : BgHyp E datB datC jetB jetC datF J) (restN qsN qN jetN : Noun)
     (bak : FinMap Bell Sock) (fix : FinMap Bell Unit) (out : FinMap Bell (FinMap Bell Unit))
-    (inn : FinMap Bell (FinMap Bell (List Sock))) (evals grew : Nat) (cur : Bell) :
-    nock (C restN (C cur.toNoun (bgW bgWork qsN qN (bstN ⟨bak, fix, out, inn, evals, grew⟩) (loob E.frozen)
+    (inn : FinMap Bell (FinMap Bell (List Sock))) (evals grew : Nat) (cur : Bell) (p : Par) : ∃ p' : Par,
+    nock (C restN (C cur.toNoun (bgW bgWork qsN qN (bstN ⟨bak, fix, out, inn, evals, grew⟩ p.1) (loob E.frozen)
         (C bgIdcBat (C idcS idcC)) pb (bgG0 gb E.root.toNoun (C datB (C datS datC)) jetN
-          (E.vars.toNoun FinMap.setNoun))))) (C (A 7) (C bgSites (C (A 0) (A 3))))
-      = (sitesOf E ⟨bak, fix, out, inn, evals, grew⟩ cur).map fun sites => listN (sites.map siteN) := by
-  have hs := bg_sites restN bgWork qsN qN (C (FinMap.setNoun fix) (C (out.toNoun FinMap.setNoun)
-    (C (inn.toNoun fun m => m.toNoun socksN) (C (A evals) (A grew))))) (loob E.frozen) idcS idcC pb gb E.root.toNoun
-    datB datS datC jetN (E.vars.toNoun FinMap.setNoun) E.dat datF H.dat H.datEq bak cur
-    (fun d s hd _ => H.kw idc bgIdcBat idcS idcC (fun b k => bg_idc idcC b k) s.toNoun cur d hd)
-  rw [nock_op7]
+          (E.vars.toNoun FinMap.setNoun))))) bgSites
+      = (sitesOf E ⟨bak, fix, out, inn, evals, grew⟩ cur).map fun sites => C (listN (sites.map siteN)) p'.1 := by
+  obtain ⟨p', hs⟩ := bg_sites restN bgWork qsN qN (FinMap.setNoun fix) (out.toNoun FinMap.setNoun)
+    (inn.toNoun fun m => m.toNoun socksN) (A evals) (A grew) (loob E.frozen) idcS idcC pb gb E.root.toNoun
+    datB datS datC jetN (E.vars.toNoun FinMap.setNoun) E.dat datF H.dat H.datEq bak cur p
+    (fun d s hd _ => H.kw idc bgIdcBat idcS idcC p.1 (fun b k => bg_idc idcC b k) s.toNoun cur d hd)
+  refine ⟨p', ?_⟩
   simp only [bstN]
   rw [hs]
   unfold sitesOf
@@ -178,7 +178,7 @@ theorem bg_sitesOf (H : BgHyp E datB datC jetB jetC datF J) (restN qsN qN jetN :
   simp only [Option.bind_some]
   rcases know true d.nomm s E.dat idc with _ | ⟨n, sites⟩
   · rfl
-  simp [nock_exec]
+  rfl
 
 /-- The callees a step from `(cur :: rest, st)` touches have `J`. -/
 def TouchJ (E : BEnv FinMap) (J : Bell → Prop) (cur : Bell) (st : BSt FinMap) : Prop :=
@@ -197,39 +197,40 @@ set_option maxHeartbeats 4000000 in
 worklist on the subject of `bakeStep`'s state, and crashes where `bakeStep`
 does. -/
 theorem bg_step (H : BgHyp E datB datC jetB jetC datF J) (cur : Bell) (rest : List Bell) (qs : FinMap Bell Unit)
-    (st : BSt FinMap) (hJ : TouchJ E J cur st) :
-    tailCore bgStep (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st)
+    (st : BSt FinMap) (p : Par) (hJ : TouchJ E J cur st) : ∃ p' : Par,
+    tailCore bgStep (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st p.1)
       = (bakeStep E cur rest qs st).map fun r =>
-          bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) r.1 r.2.1 r.2.2 := by
+          bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) r.1 r.2.1 r.2.2 p'.1 := by
   obtain ⟨bak, fix, out, inn, evals, grew⟩ := st
   have hdel := bg_delQs (listN (rest.map Bell.toNoun)) bgWork (listN ((cur :: rest).map Bell.toNoun))
-    (bstN ⟨bak, fix, out, inn, evals, grew⟩) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun
+    (bstN ⟨bak, fix, out, inn, evals, grew⟩ p.1) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun
     (C datB (C datS datC)) (C jetB (C jetS jetC)) (E.vars.toNoun FinMap.setNoun) qs cur
-  have hsites := bg_sitesOf (idcS := idcS) (idcC := idcC) (pb := pb) (gb := gb) (datS := datS) H
+  obtain ⟨p1, hsites⟩ := bg_sitesOf (idcS := idcS) (idcC := idcC) (pb := pb) (gb := gb) (datS := datS) H
     (listN (rest.map Bell.toNoun)) (FinMap.setNoun (Treap.del qs cur))
-    (listN ((cur :: rest).map Bell.toNoun)) (C jetB (C jetS jetC)) bak fix out inn evals grew cur
+    (listN ((cur :: rest).map Bell.toNoun)) (C jetB (C jetS jetC)) bak fix out inn evals grew cur p
+  refine ⟨p1, ?_⟩
   have hnew := bg_newRoll (listN (rest.map Bell.toNoun)) cur.toNoun bgWork (FinMap.setNoun (Treap.del qs cur))
-    (listN ((cur :: rest).map Bell.toNoun)) (bstN ⟨bak, fix, out, inn, evals + 1, grew⟩) (loob E.frozen)
+    (listN ((cur :: rest).map Bell.toNoun)) (bstN ⟨bak, fix, out, inn, evals + 1, grew⟩ p1.1) (loob E.frozen)
     (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun (C datB (C datS datC)) (C jetB (C jetS jetC)) E.vars
   have hkey := fun sitesN => bg_key sitesN (listN (rest.map Bell.toNoun)) cur.toNoun bgWork
     (FinMap.setNoun (Treap.del qs cur)) (listN ((cur :: rest).map Bell.toNoun))
-    (bstN ⟨bak, fix, out, inn, evals + 1, grew⟩) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun
+    (bstN ⟨bak, fix, out, inn, evals + 1, grew⟩ p1.1) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun
     (C datB (C datS datC)) (C jetB (C jetS jetC)) (E.vars.toNoun FinMap.setNoun)
   have hprev := fun nbN newN sitesN => bg_prev nbN newN sitesN (listN (rest.map Bell.toNoun)) bgWork
     (FinMap.setNoun (Treap.del qs cur)) (listN ((cur :: rest).map Bell.toNoun)) (bak.toNoun Sock.toNoun)
-    (FinMap.setNoun fix) (C (inn.toNoun fun m => m.toNoun socksN) (C (A (evals + 1)) (A grew))) (loob E.frozen)
+    (FinMap.setNoun fix) (C (inn.toNoun fun m => m.toNoun socksN) (C (A (evals + 1)) (C (A grew) p1.1))) (loob E.frozen)
     (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun (C datB (C datS datC)) (C jetB (C jetS jetC))
     (E.vars.toNoun FinMap.setNoun) out cur
   have hout := fun prevN newN sitesN => bg_outPut prevN newN sitesN (listN (rest.map Bell.toNoun)) bgWork
     (FinMap.setNoun (Treap.del qs cur)) (listN ((cur :: rest).map Bell.toNoun)) (bak.toNoun Sock.toNoun)
-    (FinMap.setNoun fix) (C (inn.toNoun fun m => m.toNoun socksN) (C (A (evals + 1)) (A grew))) (loob E.frozen)
+    (FinMap.setNoun fix) (C (inn.toNoun fun m => m.toNoun socksN) (C (A (evals + 1)) (C (A grew) p1.1))) (loob E.frozen)
     (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun (C datB (C datS datC)) (C jetB (C jetS jetC))
     (E.vars.toNoun FinMap.setNoun) out cur
   have htouched := fun newN sitesN stN => bg_touched newN sitesN (listN (rest.map Bell.toNoun)) cur.toNoun bgWork
     (FinMap.setNoun (Treap.del qs cur)) (listN ((cur :: rest).map Bell.toNoun)) stN (loob E.frozen)
     (C bgIdcBat (C idcS idcC)) pb gb E.root.toNoun (C datB (C datS datC)) (C jetB (C jetS jetC))
     (E.vars.toNoun FinMap.setNoun)
-  have hroll := fun a2 a3 a5 => bg_touchRoll a2 a3 a5 (listN (rest.map Bell.toNoun)) bgWork
+  have hroll := fun a2 a3 a5 => bg_touchRoll p1.1 a2 a3 a5 (listN (rest.map Bell.toNoun)) bgWork
     (FinMap.setNoun (Treap.del qs cur)) (listN ((cur :: rest).map Bell.toNoun)) (C bgIdcBat (C idcS idcC)) pb gb
     (C datB (C datS datC)) jetB jetS jetC (E.vars.toNoun FinMap.setNoun) E cur
   have hfresh := fun a1 a2 a3 a4 a5 stN => bg_fresh a1 a2 a3 a4 a5 (listN (rest.map Bell.toNoun)) cur.toNoun bgWork
@@ -246,7 +247,6 @@ theorem bg_step (H : BgHyp E datB datC jetB jetC datF J) (cur : Bell) (rest : Li
   rw [bgStep_eq, bgTail_eq]
   simp only [bgWS, bstN, tgS, bgW, bgG0, Bell.toNoun, List.map_cons, listN_cons] at hdel hsites hnew hkey hprev hout
   simp only [bgWS, bstN, tgS, bgW, bgG0, Bell.toNoun, List.map_cons, listN_cons] at htouched hroll hfresh hweld hgas ⊢
-  simp only [nock_op7, nock_op0] at hsites
   rcases hso : sitesOf E ⟨bak, fix, out, inn, evals, grew⟩ cur with _ | sites <;> rw [hso] at hsites
   · simp [tailCore_op7, tailCore_op8, nock_exec, hdel, hsites]
   have hnw := hnew sites
@@ -273,27 +273,30 @@ theorem bgStep_tail : TailShape bgStep := by
   repeat constructor
 
 /-- The worklist on an empty queue is the end: the print and the final pass. -/
-theorem bg_work_nil (qs : FinMap Bell Unit) (st : BSt FinMap) (datG jetG : Noun) :
-    nock (bgWS E idcS idcC pb gb datG jetG [] qs st) bgWork
-      = nock (bgWS E idcS idcC pb gb datG jetG [] qs st) bgEnd := by
+theorem bg_work_nil (qs : FinMap Bell Unit) (st : BSt FinMap) (pN datG jetG : Noun) :
+    nock (bgWS E idcS idcC pb gb datG jetG [] qs st pN) bgWork
+      = nock (bgWS E idcS idcC pb gb datG jetG [] qs st pN) bgEnd := by
   rw [bgWork_eq]
   simp [nock_exec, bgWS, bgW, eqCode]
 
 /-- The worklist on a queue `cur :: rest` is its step. -/
-theorem bg_work_cons (cur : Bell) (rest : List Bell) (qs : FinMap Bell Unit) (st : BSt FinMap) (datG jetG : Noun) :
-    nock (bgWS E idcS idcC pb gb datG jetG (cur :: rest) qs st) bgWork
-      = nock (bgWS E idcS idcC pb gb datG jetG (cur :: rest) qs st) bgStep := by
+theorem bg_work_cons (cur : Bell) (rest : List Bell) (qs : FinMap Bell Unit) (st : BSt FinMap) (pN datG jetG : Noun) :
+    nock (bgWS E idcS idcC pb gb datG jetG (cur :: rest) qs st pN) bgWork
+      = nock (bgWS E idcS idcC pb gb datG jetG (cur :: rest) qs st pN) bgStep := by
   rw [bgWork_eq]
   simp [nock_exec, bgWS, bgW, eqCode]
 
 /-- **One turn of the worklist**: the worklist again on the state of
 `bakeStep`, a crash where `bakeStep` crashes. -/
 theorem bg_work_step (H : BgHyp E datB datC jetB jetC datF J) (cur : Bell) (rest : List Bell) (qs : FinMap Bell Unit)
-    (st : BSt FinMap) (hJ : TouchJ E J cur st) :
-    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st) bgWork
+    (st : BSt FinMap) (p : Par) (hJ : TouchJ E J cur st) : ∃ p' : Par,
+    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st p.1) bgWork
       = (bakeStep E cur rest qs st).bind fun r =>
-          nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) r.1 r.2.1 r.2.2) bgWork := by
-  rw [bg_work_cons, nock_tail bgStep_tail, bg_step H _ _ _ _ hJ]
+          nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) r.1 r.2.1 r.2.2 p'.1) bgWork := by
+  obtain ⟨p', h⟩ := bg_step (idcS := idcS) (idcC := idcC) (pb := pb) (gb := gb) (datS := datS) (jetS := jetS) H cur rest qs
+    st p hJ
+  refine ⟨p', ?_⟩
+  rw [bg_work_cons, nock_tail bgStep_tail, h]
   cases bakeStep E cur rest qs st with
   | none => rfl
   | some r => simp [bgWS, bgW, nock_exec]
@@ -302,33 +305,35 @@ theorem bg_work_step (H : BgHyp E datB datC jetB jetC datF J) (cur : Bell) (rest
 state** (the `if` half; induction on the model's fuel). -/
 theorem bg_work (H : BgHyp E datB datC jetB jetC datF J) {Rs : List Bell → FinMap Bell Unit → BSt FinMap → Prop}
     (hI : BgInv E J Rs) : ∀ (m : Nat) (q : List Bell) (qs : FinMap Bell Unit)
-    (st st' : BSt FinMap), Rs q qs st → bakeLoop E m q qs st = some st' →
-    ∃ qs', nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) q qs st) bgWork
-      = nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs' st') bgEnd
-  | 0, _, _, _, _, _, h => by simp [bakeLoop] at h
-  | m + 1, [], qs, st, st', _, h => by
+    (st st' : BSt FinMap) (p : Par), Rs q qs st → bakeLoop E m q qs st = some st' →
+    ∃ (qs' : FinMap Bell Unit) (p' : Par), nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) q qs st p.1) bgWork
+      = nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs' st' p'.1) bgEnd
+  | 0, _, _, _, _, _, _, h => by simp [bakeLoop] at h
+  | m + 1, [], qs, st, st', p, _, h => by
     simp only [bakeLoop, Option.some.injEq] at h
     subst h
-    exact ⟨qs, bg_work_nil qs st _ _⟩
-  | m + 1, cur :: rest, qs, st, st', hR, h => by
+    exact ⟨qs, p, bg_work_nil qs st _ _ _⟩
+  | m + 1, cur :: rest, qs, st, st', p, hR, h => by
     simp only [bakeLoop, Option.bind_eq_some_iff] at h
     obtain ⟨⟨q1, qs1, st1⟩, hs, hl⟩ := h
-    obtain ⟨qs', hq⟩ := bg_work H hI m q1 qs1 st1 st' (hI.step _ _ _ _ _ hR hs) hl
-    refine ⟨qs', ?_⟩
-    rw [bg_work_step H _ _ _ _ (hI.touch _ _ _ _ hR), hs]
+    obtain ⟨p1, h1⟩ := bg_work_step (idcS := idcS) (idcC := idcC) (pb := pb) (gb := gb) (datS := datS) (jetS := jetS) H
+      cur rest qs st p (hI.touch _ _ _ _ hR)
+    obtain ⟨qs', p', hq⟩ := bg_work H hI m q1 qs1 st1 st' p1 (hI.step _ _ _ _ _ hR hs) hl
+    refine ⟨qs', p', ?_⟩
+    rw [h1, hs]
     exact hq
 
 /-- **Where the pill's worklist returns, the model's ends at some fuel** (the
 `only if` half; induction on the pill's evaluation). -/
 theorem bg_work_ends (H : BgHyp E datB datC jetB jetC datF J) {Rs : List Bell → FinMap Bell Unit → BSt FinMap → Prop}
     (hI : BgInv E J Rs) : ∀ (n : Nat) (q : List Bell) (qs : FinMap Bell Unit)
-    (st : BSt FinMap) (X : Noun), Rs q qs st →
-    Fu n (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) q qs st) bgWork X →
+    (st : BSt FinMap) (p : Par) (X : Noun), Rs q qs st →
+    Fu n (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) q qs st p.1) bgWork X →
     ∃ m st', bakeLoop E m q qs st = some st' := by
   intro n
   induction n using Nat.strongRecOn with
   | _ n ih =>
-    intro q qs st X hR hf
+    intro q qs st p X hR hf
     cases q with
     | nil => exact ⟨1, st, rfl⟩
     | cons cur rest =>
@@ -337,13 +342,15 @@ theorem bg_work_ends (H : BgHyp E datB datC jetB jetC datF J) {Rs : List Bell �
       rw [nock_op0, slot?_one, Option.some.injEq] at hs'
       subst hs'
       obtain ⟨j, rfl, hj⟩ := fu_op6 hk
-      have htest : nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st)
+      have htest : nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st p.1)
           (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) = some (A 1) := by
         simp [nock_exec, bgWS, bgW, eqCode]
       rcases hj with ⟨h0, -⟩ | ⟨-, hstep⟩
       · rw [htest] at h0; cases h0
       obtain ⟨core, arm, n', hc, ha, hlt, hx⟩ := tail_fu bgStep_tail _ _ _ hstep
-      rw [bg_step H _ _ _ _ (hI.touch _ _ _ _ hR)] at hc
+      obtain ⟨p1, h1⟩ := bg_step (idcS := idcS) (idcC := idcC) (pb := pb) (gb := gb) (datS := datS) (jetS := jetS) H cur
+        rest qs st p (hI.touch _ _ _ _ hR)
+      rw [h1] at hc
       rcases hb : bakeStep E cur rest qs st with _ | ⟨q1, qs1, st1⟩ <;> rw [hb] at hc
       · cases hc
       simp only [Option.map_some, Option.some.injEq] at hc
@@ -352,7 +359,7 @@ theorem bg_work_ends (H : BgHyp E datB datC jetB jetC datF J) {Rs : List Bell �
         simp only [bgWS, bgW, nock_exec, Option.some.injEq] at ha
         exact ha.symm
       subst harm
-      obtain ⟨m, st', hm⟩ := ih n' (by omega) q1 qs1 st1 X (hI.step _ _ _ _ _ hR hb) hx
+      obtain ⟨m, st', hm⟩ := ih n' (by omega) q1 qs1 st1 p1 X (hI.step _ _ _ _ _ hR hb) hx
       exact ⟨m + 1, st', by simp [bakeLoop, hb, hm]⟩
 
 /-- **The worklist of `+bake-graph`, from the gate's start**, given the end
@@ -362,20 +369,21 @@ the pill's worklist returns exactly where the model's ends. -/
 theorem bg_work_bakeFuel (H : BgHyp E datB datC jetB jetC datF J)
     {Rs : List Bell → FinMap Bell Unit → BSt FinMap → Prop} (hI : BgInv E J Rs)
     (h0 : Rs [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E)) (fin : BSt FinMap → Option Noun)
-    (hfin : ∀ qs st, nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgEnd
+    (p : Par) (hfin : ∀ qs st (p : Par),
+      nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st p.1) bgEnd
       = fin st) :
     nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [E.root]
-        (Treap.put Treap.empty E.root ()) (bakeInit E)) bgWork
+        (Treap.put Treap.empty E.root ()) (bakeInit E) p.1) bgWork
       = (bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E)).bind fin := by
   rcases hl : bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) with _ | st'
   · rcases hn : nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [E.root]
-        (Treap.put Treap.empty E.root ()) (bakeInit E)) bgWork with _ | X
+        (Treap.put Treap.empty E.root ()) (bakeInit E) p.1) bgWork with _ | X
     · rfl
     obtain ⟨n, hf⟩ := fu_of_nock hn
-    obtain ⟨m, st', hm⟩ := bg_work_ends H hI n _ _ _ X h0 hf
+    obtain ⟨m, st', hm⟩ := bg_work_ends H hI n _ _ _ p X h0 hf
     rw [bakeLoop_bakeFuel E m st' hm] at hl
     cases hl
-  · obtain ⟨qs', hq⟩ := bg_work H hI _ _ _ _ st' h0 hl
+  · obtain ⟨qs', p', hq⟩ := bg_work H hI _ _ _ _ st' p h0 hl
     rw [hq, hfin]
     rfl
 

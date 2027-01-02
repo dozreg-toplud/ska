@@ -62,6 +62,15 @@ theorem darnK_of_ne (rs ds : Sock) (rp dp : Noun) {ax : Nat} (hax : ax ≠ 0) :
   unfold darnK
   rw [ite_eq_right (fun h => hax h.1)]
 
+/-- The product of a call in `+know`: what the fold of the call found (the field `e` of the call), read on what this
+bell knows `k` of the callee's subject; without a fold, the callee's datum patched with `k`. -/
+def siteProd (d : Option Datum) (e : Option EvVal) (k : Sock) (src : Noun) : Option Anno :=
+  match e with
+  | some v => (evSockOf k v).map fun s => ⟨s, Pi.compose (evSpringOf v) src⟩
+  | none => some (match d with
+    | none => Anno.dunno
+    | some d => let pp := patchProd d.prod d.map k; ⟨pp.sock, Pi.compose pp.src src⟩)
+
 /-- `+know` on a nomm, the subject's sock-anno `sub` and the sites so far:
 the folded nomm, its product, and the sites (latest first).  `fold` is the
 `bake-mode` flag. -/
@@ -85,13 +94,11 @@ def knowGo (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → 
     (knowGo fold dat res q sub s.2).bind fun f =>
     match info with
     | none => some ((Nomm.n2 s.1.1 f.1.1 none, Anno.dunno), f.2)
-    | some (b, mk, _) =>
+    | some (b, mk, a) =>
       let k := s.1.2.sock
+      (siteProd (dat b) a.val k s.1.2.src).bind fun prod =>
       (res b k).map fun v =>
-      let prod : Anno := match dat b with
-        | none => Anno.dunno
-        | some d => let pp := patchProd d.prod d.map k; ⟨pp.sock, Pi.compose pp.src s.1.2.src⟩
-      ((Nomm.n2 s.1.1 f.1.1 (some (v, mk, k)), prod), (b, k) :: f.2)
+      ((Nomm.n2 s.1.1 f.1.1 (some (v, mk, ⟨k, a.val⟩)), prod), (b, k) :: f.2)
   | Nomm.n3 p, sub, st =>
     (knowGo fold dat res p sub st).map fun r =>
     match fold, known r.1.2.sock, safeNomm r.1.1 with

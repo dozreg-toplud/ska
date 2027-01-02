@@ -21,7 +21,7 @@ namespace Link
 open Nock SkaModel SkaModel.Ana Compiler Hoon Pill
 
 /-- `+he-sock` (Hoon 841), the gate of the pill: `heSock`. -/
-theorem heSock_link (lib : Lib) {ctx : Noun} (hl1 : slot? 16383 ctx = some layer1) (hcs : slot? 11247 ctx = some cape_size.arm)
+theorem heSock_link (lib : Lib) {ctx : Noun} (hl1 : slot? 16383 ctx = some layer1) (hcs : slot? 22491 ctx = some cape_size.arm)
     (hlib : slot? 7 ctx = some Pill.lib) (big smol : Sock) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C he_sock.battery (C (C big.toNoun smol.toNoun) ctx)) he_sock.battery
       = some (Tone.zero (flag (heSock big smol))) :=
@@ -34,21 +34,13 @@ theorem inlineable_link (lib : Lib) (ctx fol : Noun) (gul : Noun) (tr : Trace) :
       = some (Tone.zero (flag (SkaModel.inlineable fol))) :=
   minkR_of_nock lib gul tr (inlineable_gate' ctx fol)
 
-/-- `+recursive-call` (Hoon 917) in a context whose `he-threshold` (axis 510) is `thr`: where the model answers. -/
-theorem recursiveCall_link (lib : Lib) {ctx : Noun} (thr : Nat) (ht : slot? 510 ctx = some (A thr))
-    (hl1 : slot? 16383 ctx = some layer1) (hl2 : slot? 8191 ctx = some layer2) (hlib : slot? 7 ctx = some Pill.lib)
-    (hcs : slot? 11247 ctx = some cape_size.arm) (hgg : slot? 4 ctx = some git_g.arm)
-    (hhe : slot? he_sock.axis ctx = some he_sock.arm) (hms : slot? msg_sock.axis ctx = some msg_sock.arm)
-    (kid : Ident) (stk : List Ident) (g : Callgraph FinMap) (r : Option (Bool × Ident))
-    (e : recursiveCall heSock thr kid stk (gCore g) = some r) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C recursive_call.battery (C (C (identNoun kid)
-        (C (listNoun identNoun stk) (Treap.toNoun FDatum.toNoun g))) ctx)) recursive_call.battery
+/-- `+recursive-call`, where the model answers. -/
+theorem recursiveCall_link (lib : Lib) (kid : Ident) (kin : List Ident) (g : Callgraph FinMap) (cap : Cape) (top : Option Ident)
+    (kith : FinMap Ident (Kith FinMap)) (r : Option (Bool × Ident))
+    (e : recursiveCall mugF heSock 32 kid kin (gCore g) cap top (kCore kith) = some r) (gul : Noun) (tr : Trace) :
+    minkR lib gul tr (C recursive_call.battery (C (rcSamp kid kin g cap top kith) ana)) recursive_call.battery
       = some (Tone.zero (unitNoun rcNoun r)) := by
-  obtain ⟨l2, h2, hby, hrest⟩ := gitGIn_ana
-  obtain rfl : l2 = layer2 := Option.some.inj (h2.symm.trans ana_layer2)
-  refine minkR_of_nock lib gul tr ((recursive_call_gate ctx ⟨⟨_, hl2, hby, hrest⟩, hgg,
-    ⟨⟨layer1, hl1, arith_layer1.1, arith_layer1.2.2.2.1⟩, hcs, hlib⟩, hhe, hms,
-    ⟨layer1, hl1, gte.arm_at, arith_layer1.2.2.2.1⟩, ⟨_, hl2, roll.arm_at⟩⟩ thr ht kid stk g).trans ?_)
+  refine minkR_of_nock lib gul tr ((recursive_call_pill kid kin g cap top kith).trans ?_)
   rw [e]; rfl
 
 /-! ## `+cole-put` (Hoon 1446), a ring as its noun -/

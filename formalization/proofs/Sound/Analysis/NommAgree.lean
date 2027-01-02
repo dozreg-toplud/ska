@@ -185,6 +185,53 @@ theorem nommF_cons (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (k : N
       tbind (nommF lib gul code k t x p) fun a =>
         tbind (nommF lib gul code k t x q) fun b => some (Tone.zero (C a b)) := rfl
 
+/-- **The nomm of a fold that keeps its operands**, run by any of the semantics of nomm: what its operands decide. -/
+theorem ev_keep {F G H : Nat → Option Tone} {v : Noun} {r : Tone}
+    (hH : ∀ m, H (m + 1) = tbind (tbind (F m) fun a => tbind (G m) fun b => some (Tone.zero (C a b)))
+      fun _ => some (Tone.zero v))
+    (h : Ev (fun m => tbind (F m) fun _ => tbind (G m) fun _ => some (Tone.zero v)) r) : Ev H r := by
+  obtain ⟨m0, h⟩ := h
+  refine ⟨m0 + 1, fun m hm => ?_⟩
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  have := h k (by omega)
+  rw [hH, ← this]
+  show _ = tbind (F k) _
+  cases F k with
+  | none => rfl
+  | some a =>
+    cases a with
+    | zero a =>
+      cases G k with
+      | none => rfl
+      | some b => cases b <;> rfl
+    | _ => rfl
+
+/-- What the nomm of a fold that keeps its operands returns, its operands decide. -/
+theorem nommF_keep_inv {lib : Lib} {gul : Noun} {code : Bell → Option Nomm} {m : Nat} {t : Trace} {x v : Noun}
+    {p q : Nomm} {r : Tone} (h : nommF lib gul code (m + 1) t x (Nomm.n7 (Nomm.cons p q) (Nomm.n1 v)) = some r) :
+    (tbind (nommF lib gul code m t x p) fun _ => tbind (nommF lib gul code m t x q) fun _ =>
+      some (Tone.zero v)) = some r := by
+  cases m with
+  | zero => cases h
+  | succ m =>
+    have h : tbind (tbind (nommF lib gul code m t x p) fun a => tbind (nommF lib gul code m t x q) fun b =>
+      some (Tone.zero (C a b))) (fun _ => some (Tone.zero v)) = some r := h
+    cases hp : nommF lib gul code m t x p with
+    | none => rw [hp] at h; cases h
+    | some a =>
+      rw [nommF_succ_le lib gul code m _ _ _ _ hp]
+      rw [hp] at h
+      cases a with
+      | zero a =>
+        simp only [tbind_zero] at h ⊢
+        cases hq : nommF lib gul code m t x q with
+        | none => rw [hq] at h; cases h
+        | some b =>
+          rw [nommF_succ_le lib gul code m _ _ _ _ hq]
+          rw [hq] at h
+          cases b <;> exact h
+      | _ => exact h
+
 theorem nommF_n1 (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (k : Nat) (t : Trace)
     (x v : Noun) : nommF lib gul code (k + 1) t x (Nomm.n1 v) = some (Tone.zero v) := rfl
 
@@ -248,6 +295,12 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit e2
+  | foldKeep hp hq hg hv _ =>
+    refine ev_keep (fun _ => rfl) (ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 =>
+      ev_tbind (fun _ e2 => IH hq hP e2) (fun g r3 hxg e3 => ?_) e1) hrun')
+    cases hg x gul g hP ⟨_, mink_nil_of_zero hxg⟩
+    cases mink_det_zero (hv y gul (img_of hP hxy)) e3
+    exact Ev.const _
   | inline hp htot hq _hfs =>
     rename_i g p' q'
     simp only [nommStep]
@@ -317,6 +370,13 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     subst hgf
     simp only [hcode, Option.bind_some]
     exact IH (hc bl nb hcode) hfit h2
+  | foldKeep hp hq hg hv _ =>
+    simp only [minkStep] at h
+    refine ev_keep (fun _ => rfl) (ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 =>
+      ev_tbind (fun _ e2 => IH hq hP e2) (fun g r3 hxg e3 => ?_) e1) h)
+    cases hg x gul g hP ⟨_, mink_nil_of_zero hxg⟩
+    cases mink_det_zero (hv y gul (img_of hP hxy)) e3
+    exact Ev.const _
   | inline hA1 htot hA2 _hfs =>
     rename_i b c g p q
     simp only [minkStep] at h
@@ -585,6 +645,15 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     subst hgf
     simp only [hcode, Option.bind_some] at h2
     exact IH (hc bl nb hcode) hfit h2
+  | foldKeep hA1 hA2 hg hv _ =>
+    rename_i g p q v
+    simp only [minkStep]
+    refine ev_tbind (fun _ h1 => IH hA1 hP h1) (fun y _ hxy h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
+      (fun g' r2 hxg h2 => ?_) h1) (nommF_keep_inv h0)
+    cases hg x gul g' hP (IH hA2 hP hxg).mink_nil
+    cases h2
+    obtain ⟨k, hk⟩ := hv y gul ⟨x, gul, hP, (IH hA1 hP hxy).mink_nil⟩
+    exact Ev.minkF (mink_t_of_nil_zero t hk)
   | inline hA1 htot hA2 _hfs =>
     rename_i g p q
     simp only [nommStep] at h
@@ -663,6 +732,16 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     subst hgf
     simp only [hcode, Option.bind_some] at h2
     exact IH (hc bl nb hcode) hfit h2
+  | foldKeep hA1 hA2 hg hv _ _ih1 _ih2 =>
+    intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
+    rename_i b c g p q v
+    simp only [minkStep]
+    refine ev_tbind (fun _ h1 => IH hA1 hP h1) (fun y _ hxy h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
+      (fun g' r2 hxg h2 => ?_) h1) (nommF_keep_inv h0)
+    cases hg x gul g' hP (IH hA2 hP hxg).mink_nil
+    cases h2
+    obtain ⟨k, hk⟩ := hv y gul ⟨x, gul, hP, (IH hA1 hP hxy).mink_nil⟩
+    exact Ev.minkF (mink_t_of_nil_zero t hk)
   | inline hA1 htot hA2 _hfs _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     rename_i b c g p q

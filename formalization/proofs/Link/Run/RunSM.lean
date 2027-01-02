@@ -318,7 +318,7 @@ theorem runSM_step (nm : Nomm) (goal : CGoalL LS) (region : List Nat)
   | _ => simp only [runSM, stepS] <;> delta_matchers <;> rfl
 
 /-- The direct call: `callDMS` over the runs of the parts. -/
-theorem runSM_n2d (p q : Nomm) (b : Bell) (key : Option Noun) (a : Sock) (goal : CGoalL LS)
+theorem runSM_n2d (p q : Nomm) (b : Bell) (key : Option Noun) (a : SiteK) (goal : CGoalL LS)
     (region : List Nat) :
     runSM env snd (Nomm.n2 p q (some (b, key, a))) goal region =
       callDMS env (runSM env snd p) (runSM env snd q) p q b key goal region := by

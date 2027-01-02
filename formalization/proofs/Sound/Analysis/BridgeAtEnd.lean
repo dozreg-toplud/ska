@@ -32,7 +32,7 @@ theorem folR_monoP {P Q : Sock → Noun → TabEntry → Prop} (hPQ : ∀ s f a,
 
 namespace Ana
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-- A family of answer predicates over the `gen` of a run. -/
 abbrev PFam (M : Type → Type → Type) (R : Type) := GenS M R → Sock → Noun → TabEntry → Prop
@@ -49,7 +49,8 @@ theorem PLe.trans {Pf : PFam M R} {g1 g2 g3 : GenS M R} (h1 : PLe Pf g1 g2) (h2 
 def LFEq (gs gs' : GenS M R) : Prop :=
   gs'.low = gs.low ∧ gs'.back = gs.back ∧ gs'.st.g = gs.st.g ∧ gs'.st.done = gs.st.done ∧
     gs'.st.order = gs.st.order ∧ gs'.st.stk = gs.st.stk ∧ gs'.st.next = gs.st.next ∧
-    gs'.st.moved = gs.st.moved ∧ gs'.st.tick = gs.st.tick ∧ gs'.st.ticks = gs.st.ticks
+    gs'.st.moved = gs.st.moved ∧ gs'.st.tick = gs.st.tick ∧ gs'.st.ticks = gs.st.ticks ∧
+    gs'.st.fam = gs.st.fam
 
 /-- `Pf` reads only what `LocalStable` reads, and the callees, in which it
 grows. -/
@@ -61,8 +62,9 @@ theorem PStable.app {Pf : PFam M R} (hS : PStable Pf) {gs gs' : GenS M R}
     (h1 : gs'.low = gs.low) (h2 : gs'.back = gs.back) (h3 : gs'.st.g = gs.st.g)
     (h4 : gs'.st.done = gs.st.done) (h5 : gs'.st.order = gs.st.order) (h6 : gs'.st.stk = gs.st.stk)
     (h7 : gs'.st.next = gs.st.next) (h8 : gs'.st.moved = gs.st.moved) (h9 : gs'.st.tick = gs.st.tick)
-    (h10 : gs'.st.ticks = gs.st.ticks) (hc : gs'.callees = gs.callees) : PLe Pf gs gs' :=
-  hS gs gs' ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ (fun c h => by rw [hc]; exact h)
+    (h10 : gs'.st.ticks = gs.st.ticks) (hc : gs'.callees = gs.callees)
+    (h11 : gs'.st.fam = gs.st.fam := by rfl) : PLe Pf gs gs' :=
+  hS gs gs' ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ (fun c h => by rw [hc]; exact h)
 
 /-- `Inv` reads only what `LocalStable` reads, and the callees. -/
 def LocalStableC (Inv : GenS M R → Prop) : Prop :=
@@ -72,8 +74,16 @@ theorem LocalStableC.app {Inv : GenS M R → Prop} (hL : LocalStableC Inv) {gs g
     (hi : Inv gs) (h1 : gs'.low = gs.low) (h2 : gs'.back = gs.back) (h3 : gs'.st.g = gs.st.g)
     (h4 : gs'.st.done = gs.st.done) (h5 : gs'.st.order = gs.st.order) (h6 : gs'.st.stk = gs.st.stk)
     (h7 : gs'.st.next = gs.st.next) (h8 : gs'.st.moved = gs.st.moved) (h9 : gs'.st.tick = gs.st.tick)
-    (h10 : gs'.st.ticks = gs.st.ticks) (hc : gs'.callees = gs.callees) : Inv gs' :=
-  hL gs gs' hi ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ hc
+    (h10 : gs'.st.ticks = gs.st.ticks) (hc : gs'.callees = gs.callees)
+    (h11 : gs'.st.fam = gs.st.fam := by rfl) : Inv gs' :=
+  hL gs gs' hi ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ hc
+
+theorem PStable.near {Pf : PFam M R} (hS : PStable Pf) {g g' : GenS M R} (h : Near g g') : PLe Pf g g' :=
+  hS.app h.low h.back h.rg h.done h.order h.stk h.next h.moved h.tick h.ticks h.callees h.fam
+
+theorem LocalStableC.near {Inv : GenS M R → Prop} (hL : LocalStableC Inv) {g g' : GenS M R} (hi : Inv g)
+    (h : Near g g') : Inv g' :=
+  hL.app hi h.low h.back h.rg h.done h.order h.stk h.next h.moved h.tick h.ticks h.callees h.fam
 
 /-- What the bridge needs of a subject sock: well formed.  (A subject sock is
 a product of the scan, and a product may have `[| |]` in its cape: the product
@@ -100,7 +110,7 @@ def GoOKD (Pf : PFam M R) (Inv : GenS M R → Prop) (n : Nat) (go : FolGoS M R) 
 
 section Step
 
-variable {Pf : PFam M R} {Inv : GenS M R → Prop} {res : ResGo M R} {go : FolGoS M R} {n : Nat}
+variable {Pf : PFam M R} {Inv : GenS M R → Prop} {res : Cape → ResGo M R} {go : FolGoS M R} {n : Nat}
 
 theorem GoOKD.ch (hgo : GoOKD Pf Inv n go) {fol : Noun} {sub : Anno} {seat mk : Option Noun} {bc df : Bool}
     {gs gs' : GenS M R} {out : FolOut} (hi : Inv gs) (hs : SubOK sub.sock)
@@ -166,9 +176,9 @@ theorem fastHint_le {Pf : PFam M R} {Inv : GenS M R → Prop} (hL : LocalStableC
 /-- **One level of the state-passing `fol-loop` is in `FolR`, with the
 answers at its end.** -/
 theorem bridge_stepD (env : Env R) (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hL : LocalStableC Inv)
-    (hS : PStable Pf) (hres : ResOKD Pf Inv res) (hgo : GoOKD Pf Inv n go)
+    (hS : PStable Pf) (hres : ∀ kok, ResOKD Pf Inv (res kok)) (hgo : GoOKD Pf Inv n go)
     {fol : Noun} {sub : Anno} {seat mk : Option Noun} {bc df : Bool} {gs gs' : GenS M R} {out : FolOut}
-    (hi : Inv gs) (hsub : SubOK sub.sock) (h : folStep env res go fol sub seat mk bc df gs = some (out, gs')) :
+    (hi : Inv gs) (hsub : SubOK sub.sock) (h : folStep env cx res go fol sub seat mk bc df gs = some (out, gs')) :
     Inv gs' ∧ PLe Pf gs gs' ∧ ∀ γ, FolR (Pf gs') (n + 1) fol sub mk bc df (gs.at γ) out gs'.gen := by
   cases hs : shape fol with
   | cons a b q =>
@@ -203,31 +213,28 @@ theorem bridge_stepD (env : Env R) (hP : ∀ g tab, TabIn (Pf g) tab → TabWF t
     have i2 := hgo.inv i1 hsub h2
     have l1 := hgo.le hi hsub h1
     have l2 := hgo.le i1 hsub h2
-    have i2' : Inv ({ g2 with want := Ca.uni g2.want (distribute Cape.yes f1.prod.src) } : GenS M R) :=
-      hL.app i2 rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
-    have l2' : PLe Pf g2 ({ g2 with want := Ca.uni g2.want (distribute Cape.yes f1.prod.src) } : GenS M R) :=
-      hS.app rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
-    rcases callStep_cases h3 with ⟨el, eb, est, ec, hc⟩ | ⟨fa, fb, i, g3, h4, rfl, hc⟩ | ⟨fa, fb, r, g3, h4, hnv4, el, eb, est, ec, hc⟩
-    · have l3 : PLe Pf g2 gs' := hS.app el eb (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est])
-        (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est]) ec
-      refine ⟨hL.app i2 el eb (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est]) (by rw [est])
-        (by rw [est]) (by rw [est]) (by rw [est]) ec, l1.trans (l2.trans l3), fun γ => ?_⟩
+    obtain ⟨ev, ok, h3⟩ := foldStep_cases h3
+    rcases h3 with ⟨hn, hc⟩ | ⟨fa, fb, i, gp, hn, h4, hc⟩ | ⟨fa, fb, r, gp, g3, hn, h4, hnv4, el, eb, est, ec, hc⟩
+    · have l3 : PLe Pf g2 gs' := hS.near hn
+      refine ⟨hL.near i2 hn, l1.trans (l2.trans l3), fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (s1, g1.at (γ + 1))),
-          ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2)))]) (g' := gs'.at (γ + 2)) tabIn_none ?_ ?_ rfl
+          ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2)))]) (g' := gs'.at (γ + 2)) (tabIn_noans (ev := ev) (ok := ok)) ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 (l2.trans l3) _ _, hgo.ch i1 hsub h2 l3 _ _⟩
       · simp only [SkaModel.folStep, hs]
         rw [goL_hd]; simp only [Option.bind_some]
         rw [goL_tl (by simp [GenS.at]), goL_hd]; simp only [Option.bind_some]
         exact hc _ _ _
-    · have i3 := hgo.inv i2' ws1 h4
+    · have i2' := hL.near i2 hn
+      have l2' : PLe Pf g2 gp := hS.near hn
+      have i3 := hgo.inv i2' ws1 h4
       have l4 := hgo.le i2' ws1 h4
       refine ⟨i3, l1.trans (l2.trans (l2'.trans l4)), fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (s1, g1.at (γ + 1))),
           ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2))),
           ((C fa fb, s1.prod, mk, bc, df,
-            GenS.at ({ g2 with want := Ca.uni g2.want (distribute Cape.yes f1.prod.src) } : GenS M R) (γ + 2)),
-            (i, gs'.at (γ + 3)))]) (g' := gs'.at (γ + 3)) tabIn_none ?_ ?_ rfl
+            gp.at (γ + 2)),
+            (i, gs'.at (γ + 3)))]) (g' := gs'.at (γ + 3)) (tabIn_noans (ev := ev) (ok := ok)) ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 (l2.trans (l2'.trans l4)) _ _, hgo.ch i1 hsub h2 (l2'.trans l4) _ _,
           hgo.ch i2' ws1 h4 (PLe.refl _ _) _ _⟩
@@ -236,16 +243,17 @@ theorem bridge_stepD (env : Env R) (hP : ∀ g tab, TabIn (Pf g) tab → TabWF t
         rw [goL_tl (by simp [GenS.at]), goL_hd]; simp only [Option.bind_some]
         refine hc _ _ _ _ ?_
         rw [goL_tl (by simp [GenS.at]), goL_tl (by simp [GenS.at]), goL_hd]
-    · obtain ⟨hg3, l3, hp⟩ := hres _ _ _ _ i2 ws1 hnv4 h4
+    · obtain ⟨hg3, l3, hp⟩ := hres _ _ _ _ _ (hL.near i2 hn) ws1 hnv4 h4
+      have l3 := (hS.near hn).trans l3
       have hlf : LFEq g3 gs' := ⟨el, eb, by rw [est], by rw [est], by rw [est], by rw [est], by rw [est],
-        by rw [est], by rw [est], by rw [est]⟩
+        by rw [est], by rw [est], by rw [est], by rw [est]⟩
       have l4 : PLe Pf g3 gs' := hS g3 gs' hlf (fun c h => by
         rw [ec]; exact (Treap.has_ins _ _ _).mpr (Or.inr h))
       obtain ⟨i3, hp'⟩ := hp gs' seat hlf ec
       refine ⟨i3, l1.trans (l2.trans (l3.trans l4)), fun γ => ?_⟩
       refine folR_of_calls (calls := [((C a b, sub, mk, bc, df, gs.at γ), (s1, g1.at (γ + 1))),
           ((q, sub, mk, bc, df, g1.at (γ + 1)), (f1, g2.at (γ + 2)))]) (g' := gs'.at (γ + 2))
-          (tabIn_one hp') ?_ ?_ rfl
+          (tabIn_one (ev := ev) (ok := ok) hp') ?_ ?_ rfl
       · simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨hgo.ch hi hsub h1 (l2.trans (l3.trans l4)) _ _, hgo.ch i1 hsub h2 (l3.trans l4) _ _⟩
       · simp only [SkaModel.folStep, hs]
@@ -458,21 +466,21 @@ end Step
 of each call.** -/
 theorem folLoop_goOKD {Pf : PFam M R} {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
     (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hL : LocalStableC Inv) (hS : PStable Pf) :
-    ∀ n, (∀ k, k < n → ResOKD Pf Inv (resolveR env memoF k)) → GoOKD Pf Inv n (folLoop env memoF n)
-  | 0 => fun _ _ _ _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
-  | n + 1 => fun hres _ _ _ _ _ _ _ _ _ hi hs h => by
+    ∀ n, (∀ k, k < n → ∀ cx kok, ResOKD Pf Inv (resolveR env memoF k cx kok)) → ∀ cx, GoOKD Pf Inv n (folLoop env memoF n cx)
+  | 0 => fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => by rw [folLoop_zero] at h; cases h
+  | n + 1 => fun hres cx _ _ _ _ _ _ _ _ _ hi hs h => by
     rw [folLoop_succ] at h
-    exact bridge_stepD env hP hL hS (hres n (Nat.lt_succ_self n))
-      (folLoop_goOKD env memoF hP hL hS n (fun k hk => hres k (Nat.lt_succ_of_lt hk))) hi hs h
+    exact bridge_stepD env hP hL hS (hres n (Nat.lt_succ_self n) cx)
+      (folLoop_goOKD env memoF hP hL hS n (fun k hk => hres k (Nat.lt_succ_of_lt hk)) cx) hi hs h
 
 /-- **The run of `+run` on `id` is a run with the answers of its last `gen`.** -/
 theorem run_folTopRD {Pf : PFam M R} {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
     (hP : ∀ g tab, TabIn (Pf g) tab → TabWF tab) (hL : LocalStableC Inv) (hS : PStable Pf) {n index : Nat}
-    (hres : ∀ k, k < n → ResOKD Pf Inv (resolveR env memoF k)) {id : Ident} {st : SkaState M R}
+    (hres : ∀ k, k < n → ∀ cx kok, ResOKD Pf Inv (resolveR env memoF k cx kok)) {id : Ident} {st : SkaState M R}
     {out : FolOut} {gs' : GenS M R} (hi : Inv (genInit index st)) (hw : SubOK id.1)
-    (h : folLoop env memoF n id.2 ⟨id.1, A 1⟩ none none false false (genInit index st) = some (out, gs')) :
+    (h : folLoop env memoF n cx id.2 ⟨id.1, A 1⟩ none none false false (genInit index st) = some (out, gs')) :
     Inv gs' ∧ PLe Pf (genInit index st) gs' ∧ FolTopR (Pf gs') n id.1 id.2 out gs'.gen := by
-  obtain ⟨i', l', F⟩ := folLoop_goOKD env memoF hP hL hS n hres _ _ _ _ _ _ _ _ _ hi hw h
+  obtain ⟨i', l', F⟩ := folLoop_goOKD env memoF hP hL hS n hres _ _ _ _ _ _ _ _ _ _ hi hw h
   exact ⟨i', l', F 0⟩
 
 end Ana

@@ -180,7 +180,7 @@ theorem drvRets_coverU (hK : KidRank D (retsKids T) (fun b => (S b).1) rk) {n : 
 
 /-- **The table of the driver exists**, at a bound above the ranks of the bells. -/
 theorem drvRets_isSome (hK : KidRank D (retsKids T) (fun b => (S b).1) rk)
-    (hinl : ∀ m, D m → ∃ nm, T.inl m = some nm ∧ Bake.NoAx0 nm) {n : Nat} {bs : List Bell}
+    (hinl : ∀ m, D m → ∃ nm, T.inl m = some nm ∧ Bake.NoEdit0 nm) {n : Nat} {bs : List Bell}
     (hbs : ∀ b, b ∈ bs → D b) (hrk : ∀ m, D m → rk m < n) (hn : n ≠ 0) (r : RTbl) :
     (drvRets T S n bs r).isSome = true := by
   have hcl := allSccs_cls hK hbs
@@ -200,7 +200,7 @@ theorem drvRets_coverAll (hK : KidRank D (retsKids T) (fun b => (S b).1) rk) {n 
 /-- **An entry of the table of the driver is the shape of its bell** (`shapeAt`, the table of the contract, a
 function of the state's table). -/
 theorem drvRets_le_shapeAt (hK : KidRank D (retsKids T) (fun b => (S b).1) rk)
-    (hinl : ∀ m, D m → ∃ nm, T.inl m = some nm ∧ Bake.NoAx0 nm) {n fuel : Nat} {bs : List Bell}
+    (hinl : ∀ m, D m → ∃ nm, T.inl m = some nm ∧ Bake.NoEdit0 nm) {n fuel : Nat} {bs : List Bell}
     (hbs : ∀ b, b ∈ bs → D b) {r rt : RTbl}
     (hg : RetsGood T.inl (fun b => (T.hot b).isSome) D (retsKids T) (fun b => (S b).1) r)
     (h : drvRets T S n bs r = some rt) {b : Bell} {w : Rets} (hw : Drv.get rt b = some w) (hf : rk b < fuel) :

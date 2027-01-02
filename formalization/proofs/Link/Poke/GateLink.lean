@@ -15,7 +15,7 @@ import proofs.generated.Link.Ovum.SecondFact
 
 * `lib_optimizeContext`, `lib_compileSccContext`, `lib_ana`, `lib_layer2`: the four cores under `corLib` that the gate reads;
 * the arms `skaA` (`+ska-poke`, arm 20 of `ana`), `crA` (`+ska-cole-restore`, 174), `ujA` (`+uni-ju`, 1404),
-  `djA` (`+dif-ju`, 766), `sccA` (`+scc-of`, arm 6111 of `compileSccContext`), `monoA`, `naryA` (`+compiled-mono`,
+  `djA` (`+dif-ju`, 6142), `sccA` (`+scc-of`, arm 6111 of `compileSccContext`), `monoA`, `naryA` (`+compiled-mono`,
   `+compiled-nary`, arms 10 and 11 of the core `[corB6 state corLib]`), `optA` (`+optimize`, arm 2941 of `optimizeContext`),
   each with its shape (`Link.FastArm` or `Link.PlainArm`), so that its gate is `[XFol XBunt core]`;
 * the formulas of the tables where a row exists: `sccFol_eq` (`Gen.CompileScc`'s `s6/scc-of/$`).
@@ -91,6 +91,9 @@ def naryFol : Noun := plainBody naryA
 def optFol : Noun := fastBody optA
 
 end Arms
+
+/-- `+ev-fuel`, the fuel that `+poke` passes to `+ska-poke`. -/
+theorem ana_evFuel : slot? 374 ana = some (C (A 1) (A 200000)) := by kernel_rfl
 
 theorem ana_ska : slot? 20 ana = some skaA := by kernel_rfl
 theorem compileSccContext_scc : slot? 6111 compileSccContext = some sccA := by kernel_rfl
@@ -172,7 +175,7 @@ noun of the model's, with `pend.jets` as `Jug.pendNext` has it on a `%full`. -/
 def _root_.Formalization.Link.SkaPokeLink : Prop :=
   ∀ (s : SX) (pend : Noun), JugOK pend → OkX s → InvP s → ∀ (sub f₁ f₂ : Noun) q,
     AP.skaPoke sub (C f₁ f₂) s.long s.jets s.hot = some q →
-    nock (C skaFol (C (C (C (C (A 0) sub) (C f₁ f₂)) (C (longNoun s.long s.jets pend) (A 0))) ana)) skaFol =
+    nock (C skaFol (C (C (C (C (A 0) sub) (C f₁ f₂)) (C (longNoun s.long s.jets pend) (C (A 0) (A 200000)))) ana)) skaFol =
       some (C (C q.1.toNoun q.2.2.2) (longNoun q.2.1 q.2.2.1
         (jugNoun (uniJu (jugOf pend) (gasJu Treap.empty (newPairs q.2.2.2))))))
 

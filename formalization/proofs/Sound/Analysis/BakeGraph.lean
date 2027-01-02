@@ -700,9 +700,10 @@ theorem knowGo_idc (fold : Bool) (dat : Bell → Option Datum) (res : Bell → S
       exact ⟨_, rfl, by simp only [eraseN, es, ef, Option.map_none], rfl, sf⟩
     | some i =>
       obtain ⟨b, mk⟩ := i
-      simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, _, rfl⟩ := h
-      simp only [idc, Option.map_some]
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨pr, hpr, v, _, rfl⟩ := h
+      rw [← ps] at hpr
+      simp only [hpr, idc, Option.bind_some, Option.map_some]
       exact ⟨_, rfl, by simp only [eraseN, es, ef, ps, Option.map_some], by simp only [ps], by simp only [ps, sf]⟩
   | n3 p ih =>
     intro sub st r h

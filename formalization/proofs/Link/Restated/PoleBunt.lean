@@ -18,7 +18,7 @@ open Nock Pill Hoon Compiler SkaModel
 /-- **The bunt of `bell`** as the mold `pole` calls it: the mold's context `y` is slot 15 of `ctx`, the core of the
 two arms is slot 63. -/
 theorem bellBunt_at (lib : Lib) {ctx y z z2 : Noun} (hy : slot? 15 ctx = some y) (hc : slot? 63 ctx = some z)
-    (h11 : slot? 11 z = some sockArm) (hc' : slot? 63 ctx = some z2) (h10 : slot? 10 z2 = some capeArm)
+    (h11 : slot? 23 z = some sockArm) (hc' : slot? 63 ctx = some z2) (h10 : slot? 22 z2 = some capeArm)
     (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ident_mold.battery (C bellBunt y)) ident_mold.battery = some (Tone.zero bellBunt) := by
   obtain rfl : z = z2 := by rw [hc] at hc'; exact Option.some.inj hc'
@@ -30,10 +30,10 @@ theorem bellBunt_at (lib : Lib) {ctx y z z2 : Noun} (hy : slot? 15 ctx = some y)
   rw [bellMold_eq]
   exact minkR_of_nock lib gul tr (bell_bunt_nock hy7 h10 h11)
 
-/-- `bellBunt_at` with the two arms at their axes in the context itself (507 = 11 below 63, 506 = 10 below 63): the
+/-- `bellBunt_at` with the two arms at their axes in the context itself (1015 = 23 below 63, 1014 = 22 below 63): the
 form that `slot_of_fits` gives, whatever way the store of a table cuts the context. -/
 theorem bellBunt_ax (lib : Lib) {ctx y : Noun} (hy : slot? 15 ctx = some y)
-    (h11 : slot? 507 ctx = some sockArm) (h10 : slot? 506 ctx = some capeArm) (gul : Noun) (tr : Trace) :
+    (h11 : slot? 1015 ctx = some sockArm) (h10 : slot? 1014 ctx = some capeArm) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ident_mold.battery (C bellBunt y)) ident_mold.battery = some (Tone.zero bellBunt) := by
   rcases ctx with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, z⟩⟩⟩⟩⟩ <;> (try (simp [nock_exec] at h11; done))
   exact bellBunt_at lib hy (z := z) (z2 := z) (by simp [nock_exec]) (by simpa [nock_exec] using h11)

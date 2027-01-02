@@ -473,7 +473,7 @@ theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 /-- (RUN) for `[%1 k]` toward a goal with a need, for `runLCX` over any call law and hint setting. -/
 theorem one_next (env : CallEnv) (code : Bell → Option Nomm)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+      Option (Bell × Option Noun × SiteK) → CGoalL LS → List Nat → CM TM (NextL LS))
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (k : Noun) {pre : GenSf TM → Prop}
     (hpre : PreOK pre) :
     RunLawNGA ans gul NoSoftEnt pre (fun goal region => liftS (runLCX env call hint (Nomm.n1 k) goal region)) env code

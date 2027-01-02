@@ -97,6 +97,7 @@ theorem annot_sff_returns {lib : Lib} {code : Bell → Option Nomm} {P : Noun �
   | n1 => intro _ _ x gul _; exact ⟨_, mink_mk_n1 x _⟩
   | indirect => intro hs; simp [safeFolFol] at hs
   | direct => intro hs; simp [safeFolFol] at hs
+  | foldKeep => intro hs; simp [safeFolFol] at hs
   | inline => intro hs; simp [safeFolFol] at hs
   | n3 => intro hs; simp [safeFolFol] at hs
   | n4 => intro hs; simp [safeFolFol] at hs

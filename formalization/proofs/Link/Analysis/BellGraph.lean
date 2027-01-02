@@ -48,26 +48,26 @@ The gate `|=([c=bell acc=_acc] ..)` is built with the bunt of `bell`, which the 
 own default sample `[[1 0] 0 0]`; `+rep:in` overwrites it.  What is needed is that the mold returns. -/
 
 /-- The Nock of `+$  bell` (`Pill.ident_mold.battery`), written out. -/
-def bellMold : Noun := C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 11) (C (A 0) (A 7)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 26)) (C (A 0) (A 27)))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
+def bellMold : Noun := C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 23) (C (A 0) (A 7)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 26)) (C (A 0) (A 27)))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))
 
 /-- The arm of `+$  sock`, written out. -/
-def sockArm : Noun := C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 1) (A 1684631414)))) (C (C (A 1) (A 1684631414)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))
+def sockArm : Noun := C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 1) (A 1684631414)))) (C (C (A 1) (A 1684631414)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))
 
 /-- The arm of `+$  cape`, written out. -/
-def capeArm : Noun := C (A 8) (C (C (A 1) (A 1)) (C (C (A 1) (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 1)) (C (A 0) (A 0))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))
+def capeArm : Noun := C (A 8) (C (C (A 1) (A 1)) (C (C (A 1) (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 6)))) (C (C (A 1) (A 1)) (C (A 0) (A 0))))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))
 
 /-- `[[1 0] 0 0]`. -/
 abbrev bellBunt : Noun := C (C (A 1) (A 0)) (C (A 0) (A 0))
 
 theorem bellMold_eq : ident_mold.battery = bellMold := by kernel_rfl
 
-theorem bell_bunt_nock {y z : Noun} (hy : slot? 7 y = some z) (h10 : slot? 10 z = some capeArm)
-    (h11 : slot? 11 z = some sockArm) : nock (C bellMold (C bellBunt y)) bellMold = some bellBunt := by
+theorem bell_bunt_nock {y z : Noun} (hy : slot? 7 y = some z) (h10 : slot? 22 z = some capeArm)
+    (h11 : slot? 23 z = some sockArm) : nock (C bellMold (C bellBunt y)) bellMold = some bellBunt := by
   simp [nock_exec, bellMold, sockArm, capeArm, hy, h10, h11]
 
 /-- **The bunt of `bell`**, from the two arms of the core at slot 15 of `ctx` (slot 7 of its slot 3). -/
-theorem bell_bunt (lib : Lib) {ctx z z2 : Noun} (hc : slot? 15 ctx = some z) (h11 : slot? 11 z = some sockArm)
-    (hc' : slot? 15 ctx = some z2) (h10 : slot? 10 z2 = some capeArm) :
+theorem bell_bunt (lib : Lib) {ctx z z2 : Noun} (hc : slot? 15 ctx = some z) (h11 : slot? 23 z = some sockArm)
+    (hc' : slot? 15 ctx = some z2) (h10 : slot? 22 z2 = some capeArm) :
     ∃ y, slot? 3 ctx = some y ∧ ∀ (gul : Noun) (tr : Trace),
       minkR lib gul tr (C ident_mold.battery (C bellBunt y)) ident_mold.battery = some (Tone.zero bellBunt) := by
   obtain rfl : z = z2 := by rw [hc] at hc'; exact Option.some.inj hc'

@@ -30,8 +30,8 @@ theorem retsSccN_nock (lib : Lib) {ctx : Noun} (hctx : fits store rets_scc_conte
     (hkids : ∀ (n nm : Nomm) (k : Bell), Ana.Treap.has (kids n nm) k =
       (Ana.Treap.has (nommCalleesS n) k || Ana.Treap.has (nommCalleesS nm) k))
     (hinl : ∀ (b : Bell) (c1 : CacheX) (r1 : Nomm × CacheX), inl b c1 = some r1 → ∀ (gul : Noun) (tr : Trace),
-      minkR lib gul tr (C formula24 (C (C b.toNoun (C (C codeN (C jetsN (C callsN heldN)))
-        (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) formula24
+      minkR lib gul tr (C formula27 (C (C b.toNoun (C (C codeN (C jetsN (C callsN heldN)))
+        (C jhN (SkaModel.Frame.cacheNoun c1)))) ctx)) formula27
           = some (Tone.zero (C r1.1.toNoun (SkaModel.Frame.cacheNoun r1.2))))
     (n : Nat) (scc : FinMap Bell Unit) (c : CacheX) :
     ∀ r, retsSccN inl (Bake.realOf code) kids (inlHotF callm) n scc c = some r → ∀ (gul : Noun) (tr : Trace),

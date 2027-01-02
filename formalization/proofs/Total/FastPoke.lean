@@ -35,8 +35,10 @@ The arms `fastPoke` and `jetRoot` of the poke model were those of the parameter 
 
 ## What is NOT proved
 
-That a `%fast` poke returns: it need not (`?>` of `+register-template`, Hoon 1261, 1280, 1286, on a template that
-is `%void`, has no known cell battery, or is a root that is not known whole).  The top statement asks nothing of it.
+That a `%fast` poke returns: it need not (the mold of the ovum, and the normalizing trap of `+register-template`,
+Hoon 1459 to 1468, on a template with a cell cape over an atom; a template that is `%void`, has no known cell
+battery, or is a root that is not known whole is skipped and the poke returns).  The top statement asks nothing of
+it.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -209,10 +211,10 @@ theorem fastKeepsXON (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = 
 
 /-- **Every `%full` poke of the instance returns** from every state with `InvXO lib`. -/
 theorem fullAnswersN (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = Regs.registerFast)
+    (hcg : CgHalts (M := M) lib env (regX (M := M) XN))
     (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib) :
     FullAnswers (pokeSF (armsN A0 env fold frozen) (optArm passesH)) (InvXO (M := M) (H := H) lib) :=
-  fullAnswersXON _ hhe hrf hsoft ho
+  fullAnswersXON _ hcg hsoft ho
 
 /-- The empty state of the instance: no code, no registrations, no ring, empty caches. -/
 def emptyN (hot : H) : CSt M TM (JX M Regs) H (CRX M) :=

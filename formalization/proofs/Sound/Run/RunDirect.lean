@@ -160,7 +160,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
 /-- The annotation of a direct call: its two parts are annotated on the same subjects, the bell has a nomm, and
 every product of the subject part fits the bell. -/
 theorem annot_direct {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {nm p q : Nomm} {bl : Bell}
-    {k : Option Noun} {ka : Sock} (h : Annot libT code P f nm) : nm = Nomm.n2 p q (some (bl, k, ka)) →
+    {k : Option Noun} {ka : SiteK} (h : Annot libT code P f nm) : nm = Nomm.n2 p q (some (bl, k, ka)) →
       ∃ b c nb, Annot libT code P b p ∧ Annot libT code P c q ∧ code bl = some nb ∧
         ∀ x gul y, P x → Mink libT gul [] x b (Tone.zero y) → SkaModel.Fits bl.less y := by
   induction h with
@@ -173,7 +173,7 @@ theorem annot_direct {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun
 /-- **`Fits` of a direct call**: `Fits` of its two parts on the same subject, (FOL) of its formula part, a nomm
 of the bell in the table, and every product of the subject part under `nommF` fits the bell. -/
 theorem Fits.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell}
-    {k : Option Noun} {ka : Sock} {subj : Noun} (h : Fits (gul := gul) code (Nomm.n2 p q (some (bl, k, ka))) subj) :
+    {k : Option Noun} {ka : SiteK} {subj : Noun} (h : Fits (gul := gul) code (Nomm.n2 p q (some (bl, k, ka))) subj) :
     Fits (gul := gul) code p subj ∧ Fits (gul := gul) code q subj ∧
       (safeFolFol q = true → ∀ m t r, nommF libT gul code m t subj q = some r → ∃ g, r = Tone.zero g) ∧
       ∃ nb, code bl = some nb ∧
@@ -191,10 +191,10 @@ theorem Fits.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q :
 product of the subject formula fits `ka` in the strict reading (`FitsStrict`: a cell of the cape, also `[| |]`,
 is a cell of the noun).  It is the last premise of `Annot.direct`. -/
 theorem annot_direct_strict {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {nm p q : Nomm} {bl : Bell}
-    {k : Option Noun} {ka : Sock} (h : Annot libT code P f nm) : nm = Nomm.n2 p q (some (bl, k, ka)) →
+    {k : Option Noun} {ka : SiteK} (h : Annot libT code P f nm) : nm = Nomm.n2 p q (some (bl, k, ka)) →
       ∃ b, Annot libT code P b p ∧ ∀ x gul y, P x → Mink libT gul [] x b (Tone.zero y) → FitsStrict ka y := by
   induction h with
-  | direct hb _ _ _ _ hka => intro e; cases e; exact ⟨_, hb, hka⟩
+  | direct hb _ _ _ _ hka => intro e; cases e; exact ⟨_, hb, fun x gul y hx hm => (hka x gul y hx hm).sock⟩
   | memo _ _ _hfs ih => exact ih
   | six0 _ _ _hfs ih => exact ih
   | six1 _ _ _hfs ih => exact ih
@@ -206,7 +206,7 @@ the callee's need) rests on: `cellSound_parts` turns it into "the product has th
 Example: for the info sock `[[| |] 0 0]` (a cell of unknown halves) it says that every product of `p` is a
 cell. -/
 theorem Fits.directStrict {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell}
-    {k : Option Noun} {ka : Sock} {subj : Noun} (h : Fits (gul := gul) code (Nomm.n2 p q (some (bl, k, ka))) subj) :
+    {k : Option Noun} {ka : SiteK} {subj : Noun} (h : Fits (gul := gul) code (Nomm.n2 p q (some (bl, k, ka))) subj) :
     ∀ m t vp, nommF libT gul code m t subj p = some (Tone.zero vp) → FitsStrict ka vp := by
   obtain ⟨⟨P, f, hA, hP⟩, _⟩ := h
   obtain ⟨b, hAp, hka⟩ := annot_direct_strict hA rfl
@@ -215,7 +215,7 @@ theorem Fits.directStrict {code : Bell → Option Nomm} (hc : CodeOK libT code) 
   exact hka x gul vp hx hm
 
 /-- `+hinted` of a direct call is false only when it is false of both parts. -/
-theorem hinted_direct (cod : Bell → Option Bool) (p q : Nomm) (b : Bell) (k : Option Noun) {ka : Sock}
+theorem hinted_direct (cod : Bell → Option Bool) (p q : Nomm) (b : Bell) (k : Option Noun) {ka : SiteK}
     (h : hinted cod (Nomm.n2 p q (some (b, k, ka))) = some false) :
     hinted cod p = some false ∧ hinted cod q = some false := by
   simp only [hinted] at h

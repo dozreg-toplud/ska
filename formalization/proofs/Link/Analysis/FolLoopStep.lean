@@ -8,7 +8,7 @@ discharged by theorems: `CalleePutIs` (`calleePutIs`, from `FinMap.putInF_setNou
 `proofs/Link/Hoon/TreapSet.lean`) and `SoftSpotIs` (`softSpotIs_of`, for every `env`
 whose `softSpot` is `softSpotF`).  What stays assumed: the calls of the trap to
 itself (`GoIsW`), the trap `nock-2-direct-non-inlined` with its loop `resolve` (`DirIsW`), `+register-fast`
-(`RegisterFastIs`) and `ana` at axis `511` of the rest of `+run`'s subject.
+(`RegisterFastIs`) and `ana` at axis `1023` of the rest of `+run`'s subject.
 -/
 
 namespace Formalization
@@ -28,13 +28,13 @@ four formulas (`FFar`): `Ana.folStep` with the calls of the trap to itself as
 kicks it (`DirIsW c`). -/
 theorem fol_loop_step_allW' (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (hsoft : env.softSpot = softSpotF)
-    (res : ResGo FinMap R) (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (hreg : RegisterFastIs regsNoun env)
+    (cx : RunCtx) (res : Cape → ResGo FinMap R) (go : FolGoS FinMap R) (rest : Noun) (hcx : RestIs cx rest) (hgo : GoIsW c regsNoun rest go)
+    (hana : slot? 1023 rest = some ana) (hreg : RegisterFastIs regsNoun env) (hev : EvRuns c regsNoun env.ev)
     (hdir : DirIsW c regsNoun rest res)
     (fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) :=
-  fol_loop_step_all c hcf regsNoun env res go rest hgo hana (softSpotIs_of env hsoft) hreg hdir
+      = (Ana.folStep env cx res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) :=
+  fol_loop_step_all c hcf regsNoun env cx res go rest hcx hgo hana (softSpotIs_of env hsoft) hreg hev hdir
     fol sub seat mk bc df gen
 
 end Compiler

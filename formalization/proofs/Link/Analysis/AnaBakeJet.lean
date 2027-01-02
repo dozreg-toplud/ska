@@ -44,12 +44,12 @@ open Formalization.SkaModel.Glue (libP)
 /-! ## `+cole-match` at the pill's core -/
 
 /-- The arm `+cole-match` of the core `ana`. -/
-noncomputable def cmArm : Noun := (slot? 0x15f74 ana).getD (A 0)
+noncomputable def cmArm : Noun := (slot? 0x2bed4 ana).getD (A 0)
 
 /-- The bunt of the sample of `+cole-match`. -/
 def cmBunt : Noun := C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (C (A 0) (C (A 0) (A 0))))
 
-theorem ana_cmArm : slot? 0x15f74 ana = some cmArm := by kernel_rfl
+theorem ana_cmArm : slot? 0x2bed4 ana = some cmArm := by kernel_rfl
 
 /-- The arm is the gate with the battery `Gen.ColeUpdate.formula3` of the generated table, under its `~%`. -/
 theorem cmArm_eq : cmArm = C (A 7) (C (C (A 8) (C (C (A 1) cmBunt) (C (C (A 1) Gen.ColeUpdate.formula3) (C (A 0) (A 1)))))
@@ -84,7 +84,7 @@ theorem cm_nock (b : Bell) (seek : Cape) (core : FinMap Noun (FinMap Sock Unit))
 
 section Jetted
 
-variable (root : Ident) (r1 r2 r3 r4 codeN callsN varsN seekN : Noun)
+variable (root : Ident) (r1 r2 r3 r4 codeN callsN varsN seekN evN : Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
 
 set_option maxHeartbeats 8000000 in
@@ -95,7 +95,7 @@ theorem jetLinkAt_cole {H : Type} (h : H) (g1 : Callgraph FinMap) (pd bk : Noun)
     (hcore : core.toNoun FinMap.setNoun = XN.core reg) (harms : arms.toNoun FinMap.setNoun = XN.arms reg)
     (hret : ∀ (b : Bell) (seek : Cape), Tidy b.less →
       ∃ rr, coleMatch b seek (XN.core reg) (XN.arms reg) (fun _ _ => false) = some rr) :
-    JetLinkAt root r1 r2 r3 r4 (C pd (C (FinMap.toNoun Ring.toNoun j.cole) bk)) codeN callsN varsN seekN (A 0)
+    JetLinkAt root r1 r2 r3 r4 (C pd (C (FinMap.toNoun Ring.toNoun j.cole) bk)) codeN callsN varsN seekN (C (A 0) evN)
       (g1, reg.toNoun) r (jetX XN h j (pokeDat r.2.1 r.2.2.1) reg) := by
   have hpaths : PathKeys (core.toNoun FinMap.setNoun) := hcore ▸ Link.pathKeys_core reg
   obtain ⟨ro, co, ba, ar, nw⟩ := reg
@@ -110,7 +110,7 @@ theorem jetLinkAt_cole {H : Type} (h : H) (g1 : Callgraph FinMap) (pd bk : Noun)
     rfl
   intro b hb
   have hdat := datLinkAt root r1 r2 r3 r4 (C pd (C (FinMap.toNoun Ring.toNoun j.cole) bk)) codeN callsN varsN seekN
-    (A 0) (g1, Regs.toNoun ⟨ro, co, ba, ar, nw⟩) r b
+    (C (A 0) evN) (g1, Regs.toNoun ⟨ro, co, ba, ar, nw⟩) r b
   have hgetF : getF mugF b.toNoun (FinMap.toNoun Ring.toNoun j.cole) =
       some (unitNoun Ring.toNoun (Treap.get j.cole b)) := FinMap.getF_toNoun Ring.toNoun j.cole b
   rw [e] at hdat ⊢
@@ -178,20 +178,20 @@ theorem regs_gr_ra {env : Env Regs} {n : Nat} {root : Ident} {memo : Memo FinMap
 `jetted` slammed on a bell with a tidy code requirement is the loobean of the model's `jetX` on the registrations
 after the analysis.  From `InvP st` and the analysis returning, for every `pend`, `back.cole` noun `bk` and
 `[code calls vars seek]`. -/
-theorem jetLinkAt (st : SX) (pend bk sub f₁ f₂ codeN callsN varsN seekN : Noun) (n : Nat) {env : Env Regs}
+theorem jetLinkAt (st : SX) (pend bk sub f₁ f₂ codeN callsN varsN seekN evN : Noun) (n : Nat) {env : Env Regs}
     (he : env.registerFast = Regs.registerFast) (gr : Callgraph FinMap × Regs)
     (ra : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Regs) (hinv : InvP st)
     (hgr : Ana.skaCallgraph env n (Sock.mk Cape.yes sub, C f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some gr)
     (hra : Ana.skaPoke env n (Sock.mk Cape.yes sub, C f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra) :
     JetLinkAt (Sock.mk Cape.yes sub, C f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun st.jets.reg.arms.jugNoun
-      (C pend (C (FinMap.toNoun Ring.toNoun st.jets.cole) bk)) codeN callsN varsN seekN (A 0)
+      (C pend (C (FinMap.toNoun Ring.toNoun st.jets.cole) bk)) codeN callsN varsN seekN (C (A 0) evN)
       (gr.1, gr.2.toNoun) (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun)
       (jetX XN st.hot st.jets (pokeDat ra.2.1 ra.2.2.1) ra.2.2.2.2) := by
   rw [← regs_gr_ra hgr hra]
   obtain ⟨core, hcore⟩ := Fast.exists_jugSock ra.2.2.2.2
   obtain ⟨arms, harms⟩ := Fast.exists_jugN (jugOK_toNoun ra.2.2.2.2.arms)
   exact jetLinkAt_cole (Sock.mk Cape.yes sub, C f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
-    st.jets.reg.arms.jugNoun codeN callsN varsN seekN (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) st.hot gr.1 pend bk
+    st.jets.reg.arms.jugNoun codeN callsN varsN seekN evN (ra.1, ra.2.1, ra.2.2.1, ra.2.2.2.1, ra.2.2.2.2.toNoun) st.hot gr.1 pend bk
     st.jets ra.2.2.2.2 core arms hcore harms
     (fun b seek hb => coleMatch_ret hb seek (regsOK_N.core _) _ _)
 

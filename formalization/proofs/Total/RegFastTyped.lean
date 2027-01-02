@@ -5,11 +5,11 @@ import proofs.Link.Library.JugOps
 /-!
 # `+register-fast` and `+register-template`
 
-The models of `+index-arms` (`Regs.indexArms`, Hoon 1290), `+register-template` (`Regs.registerTemplate`, Hoon
-1258) and `+register-fast` (`Regs.registerFast`, Hoon 1165) on the typed `Regs`, each with the text of its Hoon
+The models of `+index-arms` (`Regs.indexArms`, Hoon 1482), `+register-template` (`Regs.registerTemplate`, Hoon
+1450) and `+register-fast` (`Regs.registerFast`, Hoon 1168) on the typed `Regs`, each with the text of its Hoon
 arm.  The jugs are typed, so `+get:ju`, `+put:ju`, `+has:ju`, `+uni:in` and `+tap:in` cannot fail, and what is left
-as `none` is what the Hoon itself checks: the `?>` of `+register-template`, the normalization on a cell cape over
-an atom, `+huge:so` and `+darn:so`.
+as `none` is where the Hoon itself can fail: the normalization of `+register-template` on a cell cape over an atom,
+`+huge:so` and `+darn:so`.  `+register-template` asserts nothing: a template that it cannot register it skips.
 
 * `juGetF_jug`, `juPutF_jug`, `juHasF_jug`, `tapF_fs`, `setUniN_fs`: the models of the library gates on the nouns of
   typed jugs and sets give the nouns of the typed operations (what the generated links of the two arms read).
@@ -30,7 +30,7 @@ noncomputable section
 
 namespace Regs
 
-/-- The loop of `+index-arms` (Hoon 1294 to 1299). -/
+/-- The loop of `+index-arms` (Hoon 1486 to 1491). -/
 def indexLoop (pax : Pax) : Noun → FinMap Noun (FinMap Pax Unit) → FinMap Noun (FinMap Pax Unit)
   | Noun.cell h t, arms =>
     match h with
@@ -41,34 +41,38 @@ def indexLoop (pax : Pax) : Noun → FinMap Noun (FinMap Pax Unit) → FinMap No
     | _ => putJu arms (C h t) pax
   | _, arms => arms
 
-/-- `+index-arms` (Hoon 1290). -/
+/-- `+index-arms` (Hoon 1482). -/
 def indexArms (batt : Noun) (pax : Pax) (arms : FinMap Noun (FinMap Pax Unit)) : FinMap Noun (FinMap Pax Unit) :=
   if Treap.has (getJu arms batt) pax then arms else indexLoop pax batt arms
 
-/-- The writes of `+register-template` (Hoon 1281 to 1287) for the normalized template with the battery `batt`. -/
-def put (pax : Pax) (tem : Tem) (batt clue : Noun) (reg : Regs) : Option Regs :=
+/-- The writes of `+register-template` (Hoon 1474 to 1479) for the normalized template with the battery `batt`. -/
+def put (pax : Pax) (tem : Tem) (batt clue : Noun) (reg : Regs) : Regs :=
   if pax.tail.isEmpty then
-    if !Ca.all tem.cape then none else
-    some ⟨putJu reg.root tem.data pax, putJu reg.core pax tem, reg.batt, indexArms batt pax reg.arms,
+    ⟨putJu reg.root tem.data pax, putJu reg.core pax tem, reg.batt, indexArms batt pax reg.arms,
       (pax, tem, clue) :: reg.new⟩
   else
-    some ⟨reg.root, putJu reg.core pax tem, putJu reg.batt batt pax, indexArms batt pax reg.arms,
+    ⟨reg.root, putJu reg.core pax tem, putJu reg.batt batt pax, indexArms batt pax reg.arms,
       (pax, tem, clue) :: reg.new⟩
 
-/-- `+register-template` from its normalized template on (Hoon 1278 to 1287). -/
-def tem (pax : Pax) (t : Tem) (clue : Noun) (reg : Regs) : Option Regs :=
-  if Treap.has (getJu reg.core pax) t then some reg else
+/-- `+register-template` from its normalized template on (Hoon 1470 to 1479).  A template that is registered
+already, one whose battery is not a cell known whole, and a root that is not known whole leave the registrations
+as they are (1470, 1472, 1473). -/
+def tem (pax : Pax) (t : Tem) (clue : Noun) (reg : Regs) : Regs :=
+  if Treap.has (getJu reg.core pax) t then reg else
   match So.hed t.1 with
-  | Sock.mk bc (Noun.cell bh bt) => if !Ca.all bc then none else put pax t (C bh bt) clue reg
-  | _ => none
+  | Sock.mk bc (Noun.cell bh bt) =>
+    if !Ca.all bc then reg else
+    if pax.tail.isEmpty && !Ca.all t.cape then reg else put pax t (C bh bt) clue reg
+  | _ => reg
 
-/-- **`+register-template`** (Hoon 1258); the normalization of the template (1262 to 1276) is `normCD`, and what
-it gives is a template (`Tem.ofSock?`, which does not fail there: `ofSock?_normCD`). -/
+/-- **`+register-template`** (Hoon 1450); a template that is not a cell leaves the registrations as they are
+(1453); the normalization of the template (1454 to 1468) is `normCD`, the one place where the arm can fail, and
+what it gives is a template (`Tem.ofSock?`, which does not fail there: `ofSock?_normCD`). -/
 def registerTemplate (pax : Pax) (t : Sock) (clue : Noun) (reg : Regs) : Option Regs :=
   match t with
-  | Sock.void => none
+  | Sock.void => some reg
   | Sock.mk c d =>
-    (normCD c d).bind fun n => (Tem.ofSock? (Sock.mk n.1 n.2)).bind fun t => tem pax t clue reg
+    (normCD c d).bind fun n => (Tem.ofSock? (Sock.mk n.1 n.2)).map fun t => tem pax t clue reg
 
 /-- `sock-loop` of `+register-fast` (Hoon 1234 to 1246) on the templates of a path: the template of the child,
 where a template of the parent holds of `fore`. -/
@@ -212,21 +216,13 @@ theorem ofSock?_normCD {c : Cape} {d : Noun} {n : Cape × Noun} (hn : normCD c d
 
 /-! ## The typed `+register-fast` returns -/
 
-/-- `+register-template` returns on a template whose normalization has a head `[& batt]` with `batt` a cell,
-when a root path comes with a template that is known whole. -/
+/-- `+register-template` returns on a template that its normalization returns on. -/
 theorem Regs.registerTemplate_ret (reg : Regs) (pax : Pax) (clue : Noun) {c : Cape} {d : Noun} {n : Cape × Noun}
-    (hn : normCD c d = some n) {bh bt : Noun} (hh : So.hed (Sock.mk n.1 n.2) = Sock.mk Cape.yes (C bh bt))
-    (hroot : pax.tail.isEmpty = true → Ca.all n.1 = true) :
+    (hn : normCD c d = some n) :
     ∃ r, Regs.registerTemplate pax (Sock.mk c d) clue reg = some r := by
   obtain ⟨h, ho⟩ := ofSock?_normCD hn
-  simp only [Regs.registerTemplate, hn, Option.bind_some, ho, Regs.tem]
-  split
-  · exact ⟨reg, rfl⟩
-  · simp only [hh, Ca.all, Bool.not_true, Bool.false_eq_true, ite_false, Regs.put, Tem.cape_mk]
-    split
-    · rename_i hx
-      simp [hroot hx]
-    · exact ⟨_, rfl⟩
+  refine ⟨Regs.tem pax ⟨Sock.mk n.1 n.2, h⟩ clue reg, ?_⟩
+  simp only [Regs.registerTemplate, hn, Option.bind_some, ho, Option.map_some]
 
 /-- `sock-loop` returns, and a template it finds is the template of a child: a cell cape `[& c]` over
 `[batt d]`, loosely tidy (no cell cape over an atom; it may hold `[| |]`, which `+darn:so` can make). -/
@@ -266,7 +262,7 @@ theorem Regs.past_ret (reg : Regs) (label : Nat) {fore : Sock} (hf : TidyLoose f
     | some tem =>
       obtain ⟨c, d, rfl, ht⟩ := hmm tem rfl
       obtain ⟨n, hn, hh⟩ := normCD_child (b := C bh bt) ht
-      obtain ⟨r, hr⟩ := Regs.registerTemplate_ret reg ⟨label, p.toList⟩ clue hn hh (by simp [Pax.toList])
+      obtain ⟨r, hr⟩ := Regs.registerTemplate_ret reg ⟨label, p.toList⟩ clue hn
       exact ⟨(false, r), by simp [hr]⟩
 
 /-- **`+register-fast` returns** on loosely tidy products (no cell cape over an atom; `[| |]` allowed). -/
@@ -280,7 +276,7 @@ theorem Regs.registerFast_ret (reg : Regs) (clue : Sock) {prod : Sock} (hp : Tid
   · -- the root
     rename_i hall _ a b t
     have hn := normCD_all _ (C (C a b) t) (by simpa using hall) hp
-    obtain ⟨r, hr⟩ := Regs.registerTemplate_ret reg ⟨_, []⟩ _ hn (bh := a) (bt := b) rfl (fun _ => rfl)
+    obtain ⟨r, hr⟩ := Regs.registerTemplate_ret reg ⟨_, []⟩ _ hn
     exact ⟨(false, r), by rw [hr]; rfl⟩
   · -- the child
     rename_i axis _ hax _ _ bh bt _ _

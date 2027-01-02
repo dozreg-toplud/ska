@@ -16,13 +16,37 @@ namespace SkaModel
 
 open Nock
 
-/-- `+$nomm`.  `info` is `info-2`, `[b=bell k=(unit *) a=sock]`: the callee, a memoization key, and what the
-call site knows of the callee's subject (`+know` writes it; the scan leaves it `*sock`). -/
+/-- `+$ev-val`: the value of a fold with the parts it does not know.  `konst` is a noun that is known, `rest a` what
+is at the axis `a` of the subject that the fold began with, `pair` a cell of two values. -/
+inductive EvVal where
+  | konst (n : Noun)
+  | rest (a : Nat)
+  | pair (h t : EvVal)
+deriving DecidableEq
+
+/-- The noun of a value: the tags are `%k`, `%r`, `%c`. -/
+def EvVal.toNoun : EvVal → Noun
+  | konst n => C (A 107) n
+  | rest a => C (A 114) (A a)
+  | pair h t => C (A 99) (C h.toNoun t.toNoun)
+
+/-- The fields `a=sock` and `e=(unit ev-val)` of `info-2`: what the call site knows of the callee's subject
+(`+know` writes it; the scan leaves it `*sock`), and the product that a fold of the call gave in part. -/
+structure SiteK where
+  sock : Sock
+  val : Option EvVal := none
+deriving DecidableEq
+
+/-- Where a sock is asked of a site, its field `a`. -/
+instance : Coe SiteK Sock := ⟨SiteK.sock⟩
+
+/-- `+$nomm`.  `info` is `info-2`, `[b=bell k=(unit *) a=sock e=(unit ev-val)]`: the callee, a memoization key, and
+the two fields of `SiteK`. -/
 inductive Nomm where
   | cons (p q : Nomm)
   | n0 (p : Nat)
   | n1 (p : Noun)
-  | n2 (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
+  | n2 (p q : Nomm) (info : Option (Bell × Option Noun × SiteK))
   | n3 (p : Nomm)
   | n4 (p : Nomm)
   | n5 (p q : Nomm)
@@ -104,6 +128,20 @@ or a formula whose first operand is no formula. -/
 def CrashesAtOnce (lib : Lib) (f : Noun) : Prop :=
   ∀ gul t s, Mink lib gul t s f (Tone.two t)
 
+/-- The noun that a value stands for, on the subject `y` that the fold began with; `none` where the subject has no
+such axis. -/
+def EvVal.denote (y : Noun) : EvVal → Option Noun
+  | konst n => some n
+  | rest a => slot? a y
+  | pair h t => (h.denote y).bind fun h => (t.denote y).map fun t => C h t
+
+/-- What is true of the site of a call on a subject `y` that the call passes: `y` fits the sock of the site, and
+where the site has the product of a fold, every product of the callee's formula `g` on `y` is what that value
+stands for on `y`. -/
+structure SiteFits (lib : Lib) (g : Noun) (a : SiteK) (y : Noun) : Prop where
+  sock : FitsStrict a.sock y
+  val : ∀ v, a.val = some v → ∀ gul z, Mink lib gul [] y g (Tone.zero z) → v.denote y = some z
+
 /-- **The invariant of nomm.**  `Annot lib code P f n`: the nomm `n` stands
 for the formula `f` on the subjects of `P`, with the callees' nomms in
 `code`. -/
@@ -116,15 +154,15 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   | indirect {P b c p q} : Annot lib code P b p → Annot lib code P c q →
       Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q none)
   /-- A direct call of the bell `bl`, which has a nomm in the table (`CodeOK`
-  says what it is).  The last premise is the invariant of the sock `a` that `+know` writes into the call's
+  says what it is).  The last premise (`SiteFits`) is the invariant of the sock `a` that `+know` writes into the call's
   info: whenever the call is reached, the callee's subject fits `a` in the strict reading (`FitsStrict`: where
   `a` has a cell cape, also `[| |]`, the subject is a cell).  The soft test of the call trusts it
-  (`+cell-sound`). -/
-  | direct {P b c p q bl k a nb} : Annot lib code P b p → Annot lib code P c q →
+  (`+cell-sound`).  The same premise says of the product of a fold (the field `e`) that it is the product. -/
+  | direct {P b c p q bl k} {a : SiteK} {nb} : Annot lib code P b p → Annot lib code P c q →
       code bl = some nb →
       (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Fits bl.less y) →
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
-      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → FitsStrict a y) →
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → SiteFits lib bl.fol a y) →
       Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a)))
   /-- An inlined call of the formula `g`: the formula-formula `c` is dropped,
   so it must return `g` on every subject, at the same fuels on every subject
@@ -134,6 +172,13 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
       Annot lib code (Img lib P b) g q →
       FuelSame lib P c →
       Annot lib code P (n3 (A 2) b c) (Nomm.n7 p q)
+  /-- A call of the formula `g` that returns `v` on every subject it gets, at the same fuels on each ((FUEL-SAME)):
+  the fold of a call by `+ev`.  The two operands stay, for the crashes they may have, and the call is dropped. -/
+  | foldKeep {P b c g p q v} : Annot lib code P b p → Annot lib code P c q →
+      (∀ x gul y, P x → Mink lib gul [] x c (Tone.zero y) → y = g) →
+      (∀ y gul, Img lib P b y → Mink lib gul [] y g (Tone.zero v)) →
+      FuelSame lib (Img lib P b) g →
+      Annot lib code P (n3 (A 2) b c) (Nomm.n7 (Nomm.cons p q) (Nomm.n1 v))
   | n3 {P b p} : Annot lib code P b p → Annot lib code P (n2 (A 3) b) (Nomm.n3 p)
   | n4 {P b p} : Annot lib code P b p → Annot lib code P (n2 (A 4) b) (Nomm.n4 p)
   | n5 {P b c p q} : Annot lib code P b p → Annot lib code P c q →

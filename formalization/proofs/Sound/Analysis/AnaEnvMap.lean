@@ -31,7 +31,7 @@ namespace Ana
 
 open Nock
 
-variable {M : Type → Type → Type} [Treap M] {R R' : Type}
+variable {M : Type → Type → Type} [Treap M] {R R' : Type} {cx : RunCtx} {kok : Cape}
 
 /-! ## Options -/
 
@@ -90,7 +90,8 @@ end OMap
 
 /-- The state with `φ` on its registrations. -/
 def SkaState.mapR (φ : R → R') (st : SkaState M R) : SkaState M R' :=
-  ⟨st.g, st.done, st.order, st.stk, st.next, st.moved, st.tick, st.ticks, φ st.regs, st.stats⟩
+  ⟨st.g, st.done, st.order, st.stk, st.fam, st.kith, st.next, st.moved, st.tick, st.ticks, φ st.regs, st.sta,
+    st.eva, st.bud, st.faz, st.caps, st.kons, st.stats⟩
 
 /-- `gen` with `φ` on its registrations. -/
 def GenS.mapR (φ : R → R') (g : GenS M R) : GenS M R' :=
@@ -111,6 +112,14 @@ variable (φ : R → R') (st : SkaState M R) (g : GenS M R)
 @[simp] theorem SkaState.mapR_tick : (st.mapR φ).tick = st.tick := rfl
 @[simp] theorem SkaState.mapR_ticks : (st.mapR φ).ticks = st.ticks := rfl
 @[simp] theorem SkaState.mapR_regs : (st.mapR φ).regs = φ st.regs := rfl
+@[simp] theorem SkaState.mapR_fam : (st.mapR φ).fam = st.fam := rfl
+@[simp] theorem SkaState.mapR_kith : (st.mapR φ).kith = st.kith := rfl
+@[simp] theorem SkaState.mapR_sta : (st.mapR φ).sta = st.sta := rfl
+@[simp] theorem SkaState.mapR_eva : (st.mapR φ).eva = st.eva := rfl
+@[simp] theorem SkaState.mapR_bud : (st.mapR φ).bud = st.bud := rfl
+@[simp] theorem SkaState.mapR_faz : (st.mapR φ).faz = st.faz := rfl
+@[simp] theorem SkaState.mapR_caps : (st.mapR φ).caps = st.caps := rfl
+@[simp] theorem SkaState.mapR_kons : (st.mapR φ).kons = st.kons := rfl
 @[simp] theorem SkaState.mapR_stats : (st.mapR φ).stats = st.stats := rfl
 @[simp] theorem GenS.mapR_want : (g.mapR φ).want = g.want := rfl
 @[simp] theorem GenS.mapR_indi : (g.mapR φ).indi = g.indi := rfl
@@ -124,13 +133,16 @@ variable (φ : R → R') (st : SkaState M R) (g : GenS M R)
 
 end Proj
 
-/-- `env'` follows `env` along `φ`: the same `+he-sock`, `+soft-spot` and threshold, and its `+register-fast`
-returns the image of whatever that of `env` returns. -/
+/-- `env'` follows `env` along `φ`: the same `mug`, `+he-sock`, `+soft-spot`, threshold and `eva`, its `+register-fast`
+returns the image of whatever that of `env` returns, and its `+ev` the value that that of `env` returns. -/
 structure EnvMap (φ : R → R') (env : Env R) (env' : Env R') : Prop where
+  mug : env'.mug = env.mug
   he : env'.he = env.he
   softSpot : env'.softSpot = env.softSpot
   threshold : env'.threshold = env.threshold
+  eva : env'.eva = env.eva
   registerFast : ∀ h f r, OMap (fun p => (p.1, φ p.2)) (env.registerFast h f r) (env'.registerFast h f (φ r))
+  ev : ∀ c, env'.ev { c with reg := φ c.reg } = env.ev c
 
 /-- `go'` follows `go` along `φ`. -/
 def GoMap (φ : R → R') (go : FolGoS M R) (go' : FolGoS M R') : Prop :=
@@ -158,23 +170,68 @@ section Steps
 
 variable {φ : R → R'}
 
-theorem callStep_map {res : ResGo M R} {res' : ResGo M R'} {go : FolGoS M R} {go' : FolGoS M R'}
-    (hres : ResMap φ res res') (hgo : GoMap φ go go') (seat mk : Option Noun) (bc df : Bool) (s f : FolOut)
+theorem callStep_map {res : Cape → ResGo M R} {res' : Cape → ResGo M R'} {go : FolGoS M R} {go' : FolGoS M R'}
+    (hres : ∀ kok, ResMap φ (res kok) (res' kok)) (hgo : GoMap φ go go') (seat mk : Option Noun) (bc df : Bool) (s f : FolOut)
     (gen : GenS M R) :
-    OMap (fun p => (p.1, p.2.mapR φ)) (callStep res go seat mk bc df s f gen)
-      (callStep res' go' seat mk bc df s f (gen.mapR φ)) := by
+    OMap (fun p => (p.1, p.2.mapR φ)) (callStep cx res go seat mk bc df s f gen)
+      (callStep cx res' go' seat mk bc df s f (gen.mapR φ)) := by
   unfold callStep
   split
   · exact OMap.pure rfl
   · split
     · split
       · exact OMap.bind (hgo _ _ _ _ _ _ _) fun i => OMap.pure rfl
-      · refine OMap.bind (hres _ _) fun r => ?_
+      · refine OMap.bind (hres _ _ _) fun r => ?_
         dsimp only
         split
         · exact OMap.none
         · exact OMap.pure rfl
     · exact OMap.pure rfl
+
+theorem regFas_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') :
+    ∀ (fas : List (Sock × Sock)) (acc : M Noun Unit × R),
+      OMap (fun p => (p.1, φ p.2)) (regFas env fas acc) (regFas env' fas (acc.1, φ acc.2))
+  | [], _ => OMap.pure rfl
+  | (p, q) :: fas, (faz, regs) => by
+    simp only [regFas]
+    split
+    · split
+      · exact regFas_map he fas _
+      · exact OMap.bind (he.registerFast _ _ _) fun r => regFas_map he fas (_, r.2)
+    · exact OMap.bind (he.registerFast _ _ _) fun r => regFas_map he fas (_, r.2)
+
+theorem evStep_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') (bc df : Bool) (s f : FolOut)
+    (gen : GenS M R) :
+    OMap (fun p => (p.1, p.2.mapR φ)) (evStep env cx bc df s f gen) (evStep env' cx bc df s f (gen.mapR φ)) := by
+  unfold evStep
+  split
+  · refine OMap.ite Iff.rfl ?_ (OMap.pure rfl)
+    intro b h
+    obtain ⟨e, h1, h2⟩ := Option.bind_eq_some_iff.1 h
+    refine Option.bind_eq_some_iff.2 ⟨e, (he.ev ⟨s.prod.sock, gen.st.regs, gen.st.sta, s.prod.src,
+      konOf cx.kon s.prod.src, _, gen.st.eva, batteryOf s.prod.src f.prod.src⟩).trans h1, ?_⟩
+    have hp : OMap (GenS.mapR φ) (pinRun env s.prod.src e (countTry e gen))
+        (pinRun env' s.prod.src e (countTry e (gen.mapR φ))) := by
+      unfold pinRun
+      split
+      · exact OMap.pure rfl
+      · exact OMap.map (regFas_map he _ _) fun _ => rfl
+    exact OMap.map (g := fun p : Option EvEnd × GenS M R => (p.1, p.2.mapR φ)) hp (fun _ => rfl) b h2
+  · exact OMap.pure rfl
+
+theorem foldStep_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') {res : Cape → ResGo M R}
+    {res' : Cape → ResGo M R'} {go : FolGoS M R} {go' : FolGoS M R'}
+    (hres : ∀ kok, ResMap φ (res kok) (res' kok)) (hgo : GoMap φ go go') (seat mk : Option Noun) (bc df : Bool)
+    (s f : FolOut) (gen : GenS M R) :
+    OMap (fun p => (p.1, p.2.mapR φ)) (foldStep env cx res go seat mk bc df s f gen)
+      (foldStep env' cx res' go' seat mk bc df s f (gen.mapR φ)) := by
+  unfold foldStep
+  refine OMap.bind (evStep_map he _ _ _ _ _) fun r => ?_
+  dsimp only
+  split
+  · exact OMap.pure rfl
+  · exact OMap.map (callStep_map hres hgo _ _ _ _ _ _ (countPart r.2)) fun _ => rfl
+  · exact callStep_map hres hgo _ _ _ _ _ _ _
 
 omit [Treap M] in
 theorem meanArm_map {go : FolGoS M R} {go' : FolGoS M R'} (hgo : GoMap φ go go') (tag : Nat) (h : FolOut)
@@ -223,18 +280,18 @@ theorem fastHint_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') (ta
   · exact OMap.pure rfl
 
 /-- One level of `fol-loop` along `φ`. -/
-theorem folStep_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') {res : ResGo M R}
-    {res' : ResGo M R'} {go : FolGoS M R} {go' : FolGoS M R'} (hres : ResMap φ res res') (hgo : GoMap φ go go')
+theorem folStep_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') {res : Cape → ResGo M R}
+    {res' : Cape → ResGo M R'} {go : FolGoS M R} {go' : FolGoS M R'} (hres : ∀ kok, ResMap φ (res kok) (res' kok)) (hgo : GoMap φ go go')
     (fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS M R) :
-    OMap (fun p => (p.1, p.2.mapR φ)) (folStep env res go fol sub seat mk bc df gen)
-      (folStep env' res' go' fol sub seat mk bc df (gen.mapR φ)) := by
+    OMap (fun p => (p.1, p.2.mapR φ)) (folStep env cx res go fol sub seat mk bc df gen)
+      (folStep env' cx res' go' fol sub seat mk bc df (gen.mapR φ)) := by
   unfold folStep
   simp only [spotHint_map he]
   split <;> (try dsimp only) <;>
     repeat (first
       | exact OMap.pure rfl
       | exact hgo _ _ _ _ _ _ _
-      | exact callStep_map hres hgo _ _ _ _ _ _ _
+      | exact foldStep_map he hres hgo _ _ _ _ _ _ _
       | exact OMap.map1 fun _ => rfl
       | (refine OMap.bind (hgo _ _ _ _ _ _ _) fun _ => ?_; try dsimp only)
       | (refine OMap.bind (meanArm_map hgo _ _ _ _ _ _) fun _ => ?_; try dsimp only)
@@ -245,11 +302,11 @@ theorem folStep_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') {res
 theorem resolveStep_map {env : Env R} {env' : Env R'} (he : EnvMap φ env env') {rs : ResGo M R}
     {rs' : ResGo M R'} {an : AnaGo M R} {an' : AnaGo M R'} (hr : ResMap φ rs rs') (ha : AnaMap φ an an')
     (orig idT : Ident) (gen : GenS M R) :
-    OMap (fun p => (p.1, p.2.mapR φ)) (resolveStep env rs an orig idT gen)
-      (resolveStep env' rs' an' orig idT (gen.mapR φ)) := by
+    OMap (fun p => (p.1, p.2.mapR φ)) (resolveStep env cx kok rs an orig idT gen)
+      (resolveStep env' cx kok rs' an' orig idT (gen.mapR φ)) := by
   unfold resolveStep
-  simp only [GenS.mapR_st, SkaState.mapR_g, SkaState.mapR_order, SkaState.mapR_done, SkaState.mapR_stk, he.he,
-    he.threshold, GenS.mapR_low]
+  simp only [GenS.mapR_st, SkaState.mapR_g, SkaState.mapR_order, SkaState.mapR_done, SkaState.mapR_fam, SkaState.mapR_caps,
+    SkaState.mapR_kith, he.mug, he.he, he.threshold, GenS.mapR_low]
   split
   · split <;> exact OMap.pure rfl
   · split
@@ -274,11 +331,11 @@ theorem runEnd_map (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R
   · simp only [Function.comp, ite_eq_left c]; rfl
   · simp only [Function.comp, ite_eq_right c]; rfl
 
-theorem runStep_map {fol : FolGoS M R} {fol' : FolGoS M R'} (hf : GoMap φ fol fol') (id : Ident) (index : Nat)
+theorem runStep_map {fol : RunCtx → FolGoS M R} {fol' : RunCtx → FolGoS M R'} (hf : ∀ cx, GoMap φ (fol cx) (fol' cx)) (id : Ident) (index : Nat)
     (st : SkaState M R) :
     OMap (fun p => (p.1, p.2.mapR φ)) (runStep fol id index st) (runStep fol' id index (st.mapR φ)) := by
   unfold runStep
-  refine OMap.bind (hf _ _ _ _ _ _ _) fun r => ?_
+  refine OMap.bind (hf _ _ _ _ _ _ _ _) fun r => ?_
   exact OMap.of_eq (runEnd_map _ _ _ _)
 
 theorem sweepLoop_map (st : SkaState M R) (was : M Ident Unit) :
@@ -331,9 +388,9 @@ theorem cull_map (n : Nat) (id : Ident) (st : SkaState M R) :
       split
       · rfl
       · exact foldl_mapR (fun (st : SkaState M R) (i : Ident × Unit) =>
-          { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, g := Treap.del st.g i.1 })
+          { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, kons := Treap.del st.kons i.1, g := Treap.del st.g i.1 })
           (fun (st : SkaState M R') (i : Ident × Unit) =>
-          { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, g := Treap.del st.g i.1 })
+          { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, kons := Treap.del st.kons i.1, g := Treap.del st.g i.1 })
           (fun _ _ => rfl) _ _ _ rfl
 
 theorem popGo_map (id : Ident) : ∀ (l : List Ident) (st : SkaState M R),
@@ -346,7 +403,7 @@ theorem popGo_map (id : Ident) : ∀ (l : List Ident) (st : SkaState M R),
     · simp only [ite_eq_right ht]
       exact popGo_map id rest
         (let st1 : SkaState M R :=
-          { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top }
+          { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top, kons := Treap.del st.kons top, kith := Treap.del st.kith top, fam := famDrop st.fam [top] }
          let d := gitG st1.g top
          let d := if d.prod = Sock.void then { d with prod := Sock.dunno } else d
          { st1 with g := Treap.put st1.g top d, done := putMi st1.done top d })
@@ -435,8 +492,8 @@ variable {φ : R → R'} {env : Env R} {env' : Env R'} (memoF : Memo M)
 
 /-- The six arms at `env'` follow those at `env` along `φ`, at the fuel `n`. -/
 structure MapStep (φ : R → R') (env : Env R) (env' : Env R') (memoF : Memo M) (n : Nat) : Prop where
-  fol : GoMap φ (folLoop env memoF n) (folLoop env' memoF n)
-  res : ∀ orig, ResMap φ (resolve env memoF n orig) (resolve env' memoF n orig)
+  fol : ∀ cx, GoMap φ (folLoop env memoF n cx) (folLoop env' memoF n cx)
+  res : ∀ cx kok orig, ResMap φ (resolve env memoF n cx kok orig) (resolve env' memoF n cx kok orig)
   ana : AnaMap φ (analyze env memoF n) (analyze env' memoF n)
   run : RunMap φ (run env memoF n) (run env' memoF n)
   pass : PassMap φ (passLoop env memoF n) (passLoop env' memoF n)
@@ -445,8 +502,8 @@ structure MapStep (φ : R → R') (env : Env R) (env' : Env R') (memoF : Memo M)
 /-- **The six arms of the analysis along a map of the registrations**, at every fuel. -/
 theorem mapStep (he : EnvMap φ env env') : ∀ n, MapStep φ env env' memoF n
   | 0 => {
-      fol := fun _ _ _ _ _ _ _ _ h => by simp [folLoop] at h
-      res := fun _ _ _ _ h => by simp [resolve] at h
+      fol := fun _ _ _ _ _ _ _ _ _ h => by simp [folLoop] at h
+      res := fun _ _ _ _ _ _ h => by simp [resolve] at h
       ana := fun _ _ _ h => by simp [analyze] at h
       run := fun _ _ _ _ h => by simp [run] at h
       pass := fun _ _ _ _ _ h => by simp [passLoop] at h
@@ -454,13 +511,13 @@ theorem mapStep (he : EnvMap φ env env') : ∀ n, MapStep φ env env' memoF n
   | n + 1 =>
     have ih := mapStep he n
     { fol := by
-        intro fol sub seat mk bc df gen
+        intro cx fol sub seat mk bc df gen
         rw [folLoop_unfold env memoF n, folLoop_unfold env' memoF n]
-        exact folStep_map he (fun i gen => OMap.bind1 fun s => ih.res i (s, i.2) gen) ih.fol _ _ _ _ _ _ _
+        exact folStep_map he (fun kok i gen => OMap.bind1 fun s => ih.res cx kok i (s, i.2) gen) (ih.fol cx) _ _ _ _ _ _ _
       res := by
-        intro orig i gen
+        intro cx kok orig i gen
         rw [resolve_unfold env memoF n, resolve_unfold env' memoF n]
-        exact resolveStep_map he (ih.res orig) ih.ana _ _ _
+        exact resolveStep_map he (ih.res cx kok orig) ih.ana _ _ _
       ana := by
         intro i st
         rw [analyze_unfold env memoF n, analyze_unfold env' memoF n]
@@ -487,7 +544,10 @@ theorem skaCallgraph_map {φ : R → R'} {env : Env R} {env' : Env R'} (he : Env
     (root : Ident) (memoF : Memo M) (reg : R) :
     OMap (fun p => (p.1, φ p.2)) (skaCallgraph env n root memoF reg) (skaCallgraph env' n root memoF (φ reg)) := by
   unfold skaCallgraph
-  exact OMap.map ((mapStep memoF he n).ana root (SkaState.init reg)) fun _ => rfl
+  have hi : SkaState.init env' root (φ reg) = (SkaState.init env root reg : SkaState M R).mapR φ := by
+    simp only [SkaState.init, SkaState.mapR, he.eva]
+  rw [hi]
+  exact OMap.map ((mapStep memoF he n).ana root (SkaState.init env root reg)) fun _ => rfl
 
 /-- **The analysis part of `+ska-poke` along a map of the registrations**: wherever it returns at `env`, it returns
 at `env'` from the mapped registrations, the same value with `φ` on its registrations. -/

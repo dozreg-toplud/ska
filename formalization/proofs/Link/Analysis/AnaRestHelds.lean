@@ -36,7 +36,7 @@ open Formalization.SkaModel.Glue (libP)
 /-! ## The gate `+held-graph` at the pill's core -/
 
 /-- The arm `+held-graph` of the compiler's core `ana`. -/
-noncomputable def hgArm : Noun := (slot? 683 ana).getD (A 0)
+noncomputable def hgArm : Noun := (slot? 10927 ana).getD (A 0)
 /-- The bunt of the sample of its gate. -/
 noncomputable def hgSam : Noun := (slot? 53 hgArm).getD (A 0)
 /-- The battery of its gate. -/
@@ -44,7 +44,7 @@ noncomputable def hgFol : Noun := (slot? 109 hgArm).getD (A 0)
 /-- The clue of its hint `~%  %held-graph  ..ride  ~`. -/
 noncomputable def hgClue : Noun := (slot? 123 hgArm).getD (A 0)
 
-theorem ana_hgArm : slot? 683 ana = some hgArm := by kernel_rfl
+theorem ana_hgArm : slot? 10927 ana = some hgArm := by kernel_rfl
 
 theorem hgArm_eq : hgArm = C (A 7) (C (C (A 8) (C (C (A 1) hgSam) (C (C (A 1) hgFol) (C (A 0) (A 1)))))
     (C (A 11) (C (C (A 0x74736166) (C (A 1) hgClue)) (C (A 0) (A 1))))) := by kernel_rfl
@@ -90,7 +90,7 @@ end Helds
 
 /-- The bunt `[*bell ~]` of the gate of push 14. -/
 def srHeldBuntH : Noun :=
-  C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 1) (A 0))
+  C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 1) (A 0))
 
 /-- The lookup `(~(gut by helds) b [| |])`. -/
 def srHeldGut : Noun :=

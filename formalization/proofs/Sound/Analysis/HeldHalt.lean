@@ -126,7 +126,7 @@ theorem heftSites_some : ∀ (n : Nomm), Bake.NoAx0 n → ∀ hub fub out, ∃ o
   | n2 p q info ihp ihq =>
     intro h hub fub out
     obtain ⟨o, ho⟩ := ihp h.1 hub fub out
-    obtain ⟨o', ho'⟩ := ihq h.2 hub fub o
+    obtain ⟨o', ho'⟩ := ihq h.2.1 hub fub o
     obtain ⟨c, hc⟩ := heft_some p h.1 hub
     obtain ⟨f, hf⟩ := heft_some p h.1 fub
     simp only [heftSites, ho, Option.bind_some, ho']

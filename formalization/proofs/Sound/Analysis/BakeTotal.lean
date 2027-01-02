@@ -1,6 +1,6 @@
 import proofs.Sound.Analysis.BakeHaltNorm
 import proofs.Sound.Analysis.KnowMeets
-import proofs.Sound.Analysis.RunNest
+import proofs.Sound.Analysis.TidyRet
 
 /-!
 # `BakeDrops` from three facts about the poke's analysis
@@ -324,9 +324,15 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
     · cases h
       exact ⟨annoTP_dunno, (a2.trans b2).mono fun x hx => List.mem_append_left _ hx⟩
     · rename_i b mk _a
-      simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, _, rfl⟩ := h
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨pr, hpr, v, _, rfl⟩ := h
       refine ⟨?_, ((a2.trans b2).cons a1.1).mono fun x hx => by simpa [siteBells] using hx⟩
+      unfold siteProd at hpr
+      split at hpr
+      · simp only [Option.map_eq_some_iff] at hpr
+        obtain ⟨sk, hsk, rfl⟩ := hpr
+        exact ⟨evSockOf_tidy a1.1 _ _ hsk, piNorm_compose a1.2 _⟩
+      cases hpr
       dsimp only
       split
       · exact annoTP_dunno

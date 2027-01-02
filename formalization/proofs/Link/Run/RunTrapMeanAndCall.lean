@@ -214,7 +214,7 @@ theorem keyBlockS_recv (env : CallEnv) (sof : Bool) (b : Bell) (k : Noun) (subNe
 
 /-- **The tail call** (no key, goal `%done`, the callee returns in the shape of this function). -/
 theorem callLS_tail (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (b : Bell) (m : Sock) (region : List Nat) (hrt : env.rets b = some env.mine) :
+    (b : Bell) (m : SiteK) (region : List Nat) (hrt : env.rets b = some env.mine) :
     callLS env rp rq p q (some (b, Option.none, m)) CGoalL.done region =
       ((fun s => (env.need b).map fun v => (v, s) : CMS Map NeedOrd) >>= fun bNed =>
         callFrom env.cod rp rq p q region
@@ -228,7 +228,7 @@ theorem callLS_tail (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (
 /-- **The direct call with no key whose product is received in parts**: any goal but `%done` at the shape of this
 function. -/
 theorem callLS_recv (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (b : Bell) (m : Sock) (goal : CGoalL S) (region : List Nat) (rt : Rets)
+    (b : Bell) (m : SiteK) (goal : CGoalL S) (region : List Nat) (rt : Rets)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false)
     (hrt : env.rets b = some rt) (hne : goal = CGoalL.done → rt ≠ env.mine) :
     callLS env rp rq p q (some (b, Option.none, m)) goal region =
@@ -249,7 +249,7 @@ theorem callLS_recv (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (
 /-- **The direct call with an ATOM key, behind the drop test** (`memoNeed` at an atom key is the need read; a
 memoized call returns one noun). -/
 theorem callLS_atom (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (b : Bell) (a : Nat) (m : Sock) (goal : CGoalL S) (region : List Nat)
+    (b : Bell) (a : Nat) (m : SiteK) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false) :
     callLS env rp rq p q (some (b, some (Noun.atom a), m)) goal region =
       ((fun s => (env.need b).map fun v => (v, s) : CMS Map NeedOrd) >>= fun bNed =>
@@ -277,7 +277,7 @@ theorem callLS_atom (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (
 
 /-- **The direct call with a CELL key, behind the drop test**: no need is read, `b-ned` is `this`. -/
 theorem callLS_cell (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (b : Bell) (k1 k2 : Noun) (m : Sock) (goal : CGoalL S) (region : List Nat)
+    (b : Bell) (k1 k2 : Noun) (m : SiteK) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false) :
     callLS env rp rq p q (some (b, some (Noun.cell k1 k2), m)) goal region =
       callFrom env.cod rp rq p q region
@@ -311,7 +311,7 @@ theorem lest_iff {regs : List Nat} {g : Gen Map} {r : (Nat × List Nat) × Gen M
   ⟨lest_eq, fun h => by obtain ⟨⟨a, l⟩, g'⟩ := r; obtain ⟨h1, h2⟩ := h; cases h1; cases h2; rfl⟩
 
 /-- Behind the drop test the direct call with no key returns only where the shape of the callee is there. -/
-theorem runLCS2_norets (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell) (m : Sock)
+theorem runLCS2_norets (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell) (m : SiteK)
     (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && Lazy.noneEquivalentL laz) = false)
     (hrt : env.rets b = Option.none) (g : GenSf Map) (r : NextL S × GenSf Map) :
@@ -333,7 +333,7 @@ branch.  The ring and the shape of the callee, the shape of this function and th
 driving environment `e0` (`RunLawsM`); the sure need and the test `sof` are still read at `env e`: they are those
 of `e0` only behind the read (`armGrow_sureAt`, taken by `link_grow_call`).  Key `cache.unfold` of a case. -/
 theorem armGrow_callTail (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLawsM Le P E env e0) {c : κ}
-    (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {m : Sock} {region : List Nat} {mine : Rets}
+    (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {m : SiteK} {region : List Nat} {mine : Rets}
     (hm : (env e0).mine = mine) (hrt : (env e0).rets b = some mine)
     {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}
     (h : ArmGrow R P E B (fun e =>
@@ -349,7 +349,7 @@ theorem armGrow_callTail (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε
 
 /-- **The direct call with no key at `mono` `|` whose product is received in parts, in the growing form.** -/
 theorem armGrow_callRecv (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLawsM Le P E env e0) {c : κ}
-    (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {m : Sock} {goal : CGoalL S}
+    (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {m : SiteK} {goal : CGoalL S}
     {region : List Nat} {mine rt : Rets} (hm : (env e0).mine = mine)
     (hd : ∀ laz th, goal = CGoalL.next laz th → ((env e0).pure b && Lazy.noneEquivalentL laz) = false)
     (hrt : (env e0).rets b = some rt) (hne : goal = CGoalL.done → rt ≠ mine)
@@ -370,7 +370,7 @@ theorem armGrow_callRecv (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε
 /-- **The direct call with an ATOM key at `mono` `|`, behind the drop test, in the growing form** (`%cam` has no
 ring, the entry of `+soft-new` has it). -/
 theorem armGrow_callReadAtom (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLawsM Le P E env e0)
-    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {a : Nat} {m : Sock}
+    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {a : Nat} {m : SiteK}
     {goal : CGoalL S} {region : List Nat} {mine : Rets} (hm : (env e0).mine = mine)
     (hd : ∀ laz th, goal = CGoalL.next laz th → ((env e0).pure b && Lazy.noneEquivalentL laz) = false)
     {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}
@@ -390,7 +390,7 @@ theorem armGrow_callReadAtom (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 
 read (`b-ned` is `this`), and the test `sof` is `|` at the need `this` under every environment in play
 (`RunLaws.sofThis`, `CallAgree.sofThis`): the block of the call has no `+soft-new`, so the sure need is not read. -/
 theorem armGrow_callCell (L : GrowLaws Le R E B) {env : ε → CallEnv} {e0 : ε} (W : RunLaws Le P E env e0)
-    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {k1 k2 : Noun} {m : Sock}
+    {c : κ} (hP : P c) {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell} {k1 k2 : Noun} {m : SiteK}
     {goal : CGoalL S} {region : List Nat} {mine : Rets} (hm : (env e0).mine = mine)
     (hd : ∀ laz th, goal = CGoalL.next laz th → ((env e0).pure b && Lazy.noneEquivalentL laz) = false)
     {g : GenSf Map} {r : NextL S × GenSf Map} {run : κ → Prop}

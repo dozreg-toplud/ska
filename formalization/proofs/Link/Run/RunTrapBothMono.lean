@@ -99,7 +99,7 @@ theorem Grow.stepSM {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {nm
 callee under a `%next` goal that needs nothing, `runSM` is `stepS` of itself (the two texts are the same four
 lines: `callLS` of `stepS`, `callDMS` of `runSM`). -/
 theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell)
-    (key : Option Noun) (m : Sock) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+    (key : Option Noun) (m : SiteK) (laz : Lazy LS) (th : Jmp) (region : List Nat)
     (hp : env.pure b = true) (hl : Lazy.noneEquivalentL laz = true) :
     runSM env snd (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region =
       stepS env snd Rets.one layOf (runSM env snd) (Nomm.n2 p q (some (b, key, m))) (CGoalL.next laz th) region := by
@@ -110,7 +110,7 @@ theorem runSM_n2p (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm)
 /-- **The conclusion of the generic case of the pure callee, at mono `&`.**  `pure` is read at the environment
 of the answer and at the environments of `B` (`RunLawsM.pure_ans` below gives both from `pure` at `e0`). -/
 theorem Grow.stepSMp {env : ε → CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
-    {key : Option Noun} {m : Sock} {laz : Lazy LS} {th : Jmp} {region : List Nat} {g : GenSf TM} {t : ε}
+    {key : Option Noun} {m : SiteK} {laz : Lazy LS} {th : Jmp} {region : List Nat} {g : GenSf TM} {t : ε}
     {B : ε → Prop}
     {r : NextL LS × GenSf TM}
     (hl : Lazy.noneEquivalentL laz = true) (ht : (env t).pure b = true) (hB : ∀ e2, B e2 → (env e2).pure b = true)

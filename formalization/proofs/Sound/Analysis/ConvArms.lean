@@ -24,7 +24,7 @@ open Nock
 
 namespace Ana
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-! ## What a run reads -/
 
@@ -143,9 +143,10 @@ theorem memOK_congr {st st' : SkaState M R} {F : Entry → Prop} {m : Ident} {Lm
 
 theorem CInv.congr {memoF : Memo M} {st st' : SkaState M R} {F : Entry → Prop} (h : CInv memoF st F)
     (hg : st'.g = st.g) (hd : st'.done = st.done) (ho : st'.order = st.order) (hs : st'.stk = st.stk)
-    (hn : st'.next = st.next) (htk : st'.tick = st.tick) (hts : st'.ticks = st.ticks) : CInv memoF st' F := by
+    (hn : st'.next = st.next) (htk : st'.tick = st.tick) (hts : st'.ticks = st.ticks)
+    (hfm : st'.fam = st.fam := by rfl) : CInv memoF st' F := by
   obtain ⟨a, b, c, d, e, f, g, k, l, m⟩ := h
-  refine ⟨a.congr hg hd ho hs, ?_, ?_, ?_, ?_, fun j hj => by rw [ho]; rw [hts] at hj; exact f j hj,
+  refine ⟨a.congr hg hd ho hs hfm, ?_, ?_, ?_, ?_, fun j hj => by rw [ho]; rw [hts] at hj; exact f j hj,
     fun i d hd => g i d (by rw [← hg]; exact hd), fun i d hd => k i d (by rw [← hg]; exact hd),
     fun i d hd => by rw [ho]; exact l i d (by rw [← hg]; exact hd), fun hm => ?_⟩
   · intro m; simp only [ranOf, chgOf, hts, htk]; exact b m
@@ -252,13 +253,14 @@ folded sock is well formed and normal (`wf_foldDark`, `foldDark_norm`), and
 the site's sock reaches it by one `%he` step, because `+msg-sock` of a sock
 and its folded form is the folded form (`msgSock_foldDark`). -/
 theorem resP2_resolveR {memoF : Memo M} {env : Env R} {n : Nat}
-    (h : ∀ orig, ResP2L memoF orig (resolve env memoF n orig)) : ResP2 memoF (resolveR env memoF n) := by
-  intro idT gs r gs' F hc hw hnv e
+    (h : ∀ cx kok orig, ResP2L memoF orig (resolve env memoF n cx kok orig)) :
+    ∀ cx kok, ResP2 memoF (resolveR env memoF n cx kok) := by
+  intro cx kok idT gs r gs' F hc hw hnv e
   simp only [resolveR, Option.bind_eq_some_iff] at e
   obtain ⟨s, hs, e⟩ := e
   have ws : WellFormed s := wf_foldDark hw hs
   have ns : NormSock s := foldDark_norm hs
-  exact h idT (s, idT.2) gs r gs' F ((HeChain.refl _).snoc ws ns (msgSock_foldDark hs)) rfl hnv hc ws ns
+  exact h cx kok idT (s, idT.2) gs r gs' F ((HeChain.refl _).snoc ws ns (msgSock_foldDark hs)) rfl hnv hc ws ns
     (foldDark_ne_void hnv hs) e
 
 /-- What `+analyze` keeps and gives. -/
@@ -306,9 +308,9 @@ def RunInv (memoF : Memo M) (st0 : SkaState M R) (F0 : Entry → Prop) (index : 
 theorem runInv_stable (memoF : Memo M) (st0 : SkaState M R) (F0 : Entry → Prop) (index : Nat) :
     LocalStableC (RunInv memoF st0 F0 index) := by
   intro gs gs' h hlf hc
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10⟩ := hlf
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11⟩ := hlf
   obtain ⟨F, hF, a, b, c, d, e, f, g, i, j⟩ := h
-  refine ⟨F, hF, a.congr e3 e4 e5 e6 e7 e9 e10, by rw [e3]; exact b, c.congr2 e3 e5 e6,
+  refine ⟨F, hF, a.congr e3 e4 e5 e6 e7 e9 e10 e11, by rw [e3]; exact b, c.congr2 e3 e5 e6,
     d.congr2 e3 e5 e7 e9 e10, by rw [e1]; exact e, by rw [e1]; exact f.congr e3 e5 e10,
     fun c' hc' o ho => ?_, fun hb c' hc' o ho => ?_, fun c' hc' => ?_⟩
   · rw [hc] at hc'; rw [e5] at ho; rw [e1]; exact g c' hc' o ho
@@ -384,8 +386,8 @@ theorem resOKD_of_resP2 {memoF : Memo M} {res : ResGo M R} (h : ResP2 memoF res)
     · obtain ⟨o, hoo⟩ := Option.ne_none_iff_exists'.mp hn
       have hs : (e.more, e.fol) ∈ gs.st.stk := (hc.s.ord_stk _).mp ⟨o, hoo⟩
       exact ⟨⟨d, by rw [k2.2.2 _ hs]; exact hd, ht⟩, w1, w2, by rw [hcal]; exact ho⟩
-  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10⟩ := hlf
-  refine ⟨⟨F', fun x hx => hFF' x (hF0 x hx), hc'.congr e3 e4 e5 e6 e7 e9 e10, by rw [e3]; exact gStepsR_trans s1 s2,
+  obtain ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11⟩ := hlf
+  refine ⟨⟨F', fun x hx => hFF' x (hF0 x hx), hc'.congr e3 e4 e5 e6 e7 e9 e10 e11, by rw [e3]; exact gStepsR_trans s1 s2,
     (k1.trans (k2.weaken k1.1 (fun j hj => hst0 j hj))).congr2 e3 e5 e6,
     (fr1.trans fr2 hst0 k2.2.1 hc.s).congr2 e3 e5 e7 e9 e10, by rw [e1]; exact Nat.le_trans hle hlow, ?_, ?_, ?_,
     ?_⟩, ?_⟩
@@ -483,7 +485,7 @@ theorem memOK_runEnd {st st' : SkaState M R} {F : Entry → Prop} {m id : Ident}
 /-- **`+run` keeps the convergence invariant**, given that `resolve` does at
 every lower fuel. -/
 theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
-    (hres : ∀ k, k < n → ResP2 memoF (resolveR env memoF k)) : RunP2 memoF (runStep (folLoop env memoF n)) := by
+    (hres : ∀ k, k < n → ∀ cx kok, ResP2 memoF (resolveR env memoF k cx kok)) : RunP2 memoF (runStep (folLoop env memoF n)) := by
   intro id index st r st' F hc hid hidx e
   unfold runStep at e
   simp only [Option.bind_eq_some_iff] at e
@@ -501,7 +503,7 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
     · intro _ c hc'; exact absurd hc' (not_inCallees_empty c)
     · intro c hc'; exact absurd hc' (not_inCallees_empty c)
   obtain ⟨i1, _, hF⟩ := run_folTopRD env memoF pfR_wf (runInv_stable memoF st0 F index) pfR_stable
-    (fun k hk => resOKD_of_resP2 (hres k hk) st0 F index hidx0) r0 (hc.s.wf_stk hid) hf
+    (fun k hk cx kok => resOKD_of_resP2 (hres k hk cx kok) st0 F index hidx0) r0 (hc.s.wf_stk hid) hf
   obtain ⟨F1, hF01, c1, s1, k1, fr1, hlow1, hpush1, hcl1, hbk1, hing1⟩ := i1
   obtain ⟨rd, hrd, er, eg, eo, es, ed, en, etk, ets⟩ := runEnd_eff e
   dsimp only at er eg eo es ed en etk ets
@@ -638,7 +640,7 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
         · rw [← hdn]
           show Bake.NoAx0 rd.1.nomm
           rw [(runDatum_parts hrd).1]
-          exact (folLoop_noAx0 env memoF n _ _ _ _ _ _ _ _ _ hf : Bake.NoAx0 out.nomm)
+          exact (folLoop_noAx0 env memoF n _ _ _ _ _ _ _ _ _ _ hf : Bake.NoAx0 out.nomm)
         · rw [← hdn]
           show ∃ y, Fits rd.1.less y
           rw [(runDatum_parts hrd).2.1]
@@ -703,32 +705,11 @@ theorem runStep_ok2 (env : Env R) (memoF : Memo M) {n : Nat}
 
 /-! ## `resolve` -/
 
-theorem recLoop_cases2 {he : Sock → Sock → Bool} {heOn : Bool} {g : Sock × Noun → Option Datum}
-    {kid : Sock × Noun} : ∀ {stk : List (Sock × Noun)} {b : Bool} {i : Sock × Noun},
-    recLoop he heOn g kid stk = some (some (b, i)) →
-    (b = true ∧ i ∈ stk ∧ i.2 = kid.2 ∧ hitTest ⟨i.1, i.2, SkaModel.gitG g i⟩ kid.1 = some true) ∨
-    (b = false ∧ ∃ j ∈ stk, msgSock kid.1 j.1 = some i.1 ∧ i.2 = kid.2)
-  | [], _, _, h => by simp [recLoop] at h
-  | j :: stk, b, i, h => by
-    unfold recLoop at h
-    split at h
-    · rcases recLoop_cases2 h with ⟨hb, hi, hf, ht⟩ | ⟨hb, j', hj', hm, he'⟩
-      · exact Or.inl ⟨hb, List.mem_cons_of_mem _ hi, hf, ht⟩
-      · exact Or.inr ⟨hb, j', List.mem_cons_of_mem _ hj', hm, he'⟩
-    · rename_i hf
-      split at h
-      · cases h
-      · rename_i ht
-        simp only [Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h
-        exact Or.inl ⟨rfl, List.mem_cons_self, (by simpa using hf : kid.2 = j.2).symm, ht⟩
-      · split at h
-        · simp only [Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
-          obtain ⟨m, hm, rfl, rfl⟩ := h
-          exact Or.inr ⟨rfl, j, List.mem_cons_self, hm, rfl⟩
-        · rcases recLoop_cases2 h with ⟨hb, hi, hf, ht⟩ | ⟨hb, j', hj', hm, he'⟩
-          · exact Or.inl ⟨hb, List.mem_cons_of_mem _ hi, hf, ht⟩
-          · exact Or.inr ⟨hb, j', List.mem_cons_of_mem _ hj', hm, he'⟩
+/-- `+msg-sock` of a normal sock that is not `%void` is normal, whatever the second sock. -/
+theorem normSock_msgSock_left {a b m : Sock} (hv : a ≠ Sock.void) (ha : NormSock a) (hm : msgSock a b = some m) :
+    NormSock m :=
+  msgSock_keeps (P := NormSock) normSock_dunno (fun h => normSock_hed h) (fun h => normSock_tel h)
+    (fun h1 h2 => normSock_knitFold h1 h2) hv ha hm
 
 theorem gitG_gCore (g : Callgraph M) (i : Ident) : SkaModel.gitG (gCore g) i = (gitG g i).core := by
   unfold SkaModel.gitG gCore gitG Treap.gut
@@ -740,12 +721,12 @@ theorem ansW_entry {st : SkaState M R} (hi : SInv st) {i : Ident} {d : FDatum M}
   AnsW.exact (e := entOf i d) ⟨⟨d, hd, rfl⟩, (hi.wf_get hd).1, (hi.wf_get hd).2, hc⟩
 
 theorem ansW_hit {st : SkaState M R} (hi : SInv st) {i : Ident} {d : FDatum M} (hd : Treap.get st.g i = some d)
-    {c : Ident} (hc : i = c) {s : Sock} (ht : hitTest (entOf i d) s = some true) :
+    {c : Ident} (hc : i = c) {s : Sock} (ht : Hits (entOf i d) s) :
     AnsW (RBat st c) s i.2 (patchDatum d.core s).tab :=
   AnsW.hit (e := entOf i d) ⟨⟨d, hd, rfl⟩, (hi.wf_get hd).1, (hi.wf_get hd).2, hc⟩ ht
 
 theorem ansW_hitGen {st : SkaState M R} (hi : SInv st) {i : Ident} {d : FDatum M} (hd : Treap.get st.g i = some d)
-    {c : Ident} (hc : i = c) {s s0 : Sock} (ht : hitTest (entOf i d) s = some true)
+    {c : Ident} (hc : i = c) {s s0 : Sock} (ht : Hits (entOf i d) s)
     (hg : GenLe s0 s) : AnsW (RBat st c) s0 i.2 (patchDatum d.core s0).tab :=
   AnsW.hitGen (e := entOf i d) ⟨⟨d, hd, rfl⟩, (hi.wf_get hd).1, (hi.wf_get hd).2, hc⟩ ht hg
 
@@ -753,7 +734,7 @@ theorem ansW_hitGen {st : SkaState M R} (hi : SInv st) {i : Ident} {d : FDatum M
 `+analyze` do at the fuel below. -/
 theorem resolveStep_ok2 (env : Env R) (memoF : Memo M) {orig : Ident} {resolve : ResGo M R} {analyze : AnaGo M R}
     (hres : ResP2L memoF orig resolve) (hana : AnaP2 memoF analyze) :
-    ResP2L memoF orig (resolveStep env resolve analyze orig) := by
+    ResP2L memoF orig (resolveStep env cx kok resolve analyze orig) := by
   intro idT gs r gs' F hch hf2 hov hc hw hn hnv e
   have lift : ∀ {G : Entry → Prop} {a : TabEntry}, AnsW G idT.1 idT.2 a → AnsW G orig.1 orig.2 a :=
     fun h => by rw [← hf2]; exact hch.lift h
@@ -810,20 +791,18 @@ theorem resolveStep_ok2 (env : Env R) (memoF : Memo M) {orig : Ident} {resolve :
     · split at e
       · cases e
       · rename_i i hrc
-        rcases recLoop_cases2 hrc with ⟨hb, _⟩ | ⟨_, j, hj, hm, hf⟩
+        rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, _, _, hm, hf⟩
         · cases hb
-        have hwj : WellFormed j.1 := hc.s.wf_stk hj
-        have hwi : WellFormed i.1 := wf_msgSock hw hwj hm
-        have hnj : NormSock j.1 := by
-          obtain ⟨dj, hdj⟩ := hc.s.mem_g hj
-          exact (hc.norm j dj hdj).1
-        exact hres i gs r gs' F (hch.snoc hwj hnj hm) (hf.trans hf2) hov hc hwi
-          (normSock_msgSock hn hnj hm) (msgSock_nv hnv hm) e
+        have hwi : WellFormed i.1 := wf_msgSock_left hnv hw hm
+        have hni : NormSock i.1 := normSock_msgSock_left hnv hn hm
+        exact hres i gs r gs' F (hch.snoc hwi hni hm) (hf.trans hf2) hov hc hwi hni (msgSock_ne_void hnv hm) e
       · rename_i i hrc
-        rcases recLoop_cases2 hrc with ⟨_, hi, hf, ht⟩ | ⟨hb, _⟩
+        rcases recursiveCall_cases hrc with ⟨_, hik, ht⟩ | ⟨hb, _⟩
         · simp only [Option.map_eq_some_iff] at e
           obtain ⟨o, hoi, e⟩ := e
           cases e
+          obtain ⟨hi, hf⟩ := hc.s.fam_stk _ _ hik
+          replace ht := testUnder_hits ht
           obtain ⟨di, hdi⟩ := hc.s.mem_g hi
           have hgi : gitG gs.st.g i = di := by simp [gitG, Treap.gut, hdi]
           obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ := hstay (min gs.low o) true (Nat.min_le_left _ _) (by simp)
@@ -831,15 +810,17 @@ theorem resolveStep_ok2 (env : Env R) (memoF : Memo M) {orig : Ident} {resolve :
             simp only at h; rw [hoi] at h; cases h; exact Nat.min_le_right _ _, fun hb => by simp at hb, ?_⟩
           rw [gitG_gCore, hgi] at ht
           have := ansW_hitGen hc.s hdi rfl ht (hch.genLe hov)
-          rw [hf, hf2] at this
+          rw [hf] at this
           simp only [hgi]
           exact this
         · cases hb
       · simp only [Option.map_eq_some_iff] at e
         obtain ⟨⟨low, st'⟩, ha, e⟩ := e
         cases e
-        obtain ⟨⟨F', hFF', hc'⟩, s1, k1, fr1, hpush, ⟨d, hd⟩, hlo, _⟩ := hana idT gs.st low st' F hc hw hn hnv hg ha
+        obtain ⟨⟨F', hFF', hc'⟩, s1, k1, fr1, hpush, ⟨d, hd⟩, hlo, _⟩ := 
+          hana idT (findNew gs.st cx.id orig.2 idT kok) low st' F (hc.congr rfl rfl rfl rfl rfl rfl rfl) hw hn hnv hg ha
         have hnot : idT ∉ gs.st.stk := hc.s.not_mem hg
+        replace fr1 : Frame (· ∈ gs.st.stk) gs.st st' := ⟨fr1.fin, fr1.ticks, fr1.next, fr1.tick, fr1.newOrd⟩
         refine ⟨⟨F', hFF', hc'⟩, s1, k1, fr1, rfl, rfl, Nat.min_le_left _ _, fun x o hxo hx => ?_,
           fun o h => Nat.le_trans (Nat.min_le_right _ _) (hlo o h), fun hb => ⟨hb, fun _ _ => hnot⟩, ?_⟩
         · obtain ⟨h1, h2⟩ := hpush x o hxo hx

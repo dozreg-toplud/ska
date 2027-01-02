@@ -448,7 +448,7 @@ def dropG : GoalS LS → Bool
   | _ => false
 
 /-- The side of `+run-shape` at a direct call whose product is dropped. -/
-theorem shape_callDrop {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : Sock}
+theorem shape_callDrop {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : SiteK}
     {gS : GoalS LS} {rs rs1 rs2 rs' : Comp.RSt LS} {lf0 lf l : Laze LS} {pu : Bool}
     (hpu : senv.pure b = some pu) (hdrop : (pu && dropG gS) = true)
     (eQ : (if safeFolFol q = true then pure noneL else runShape senv q (GoalS.next noneL) :
@@ -471,7 +471,7 @@ theorem shape_callDrop {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Nou
 
 set_option maxHeartbeats 3200000 in
 /-- The side of `+run-shape` at a direct call that is made, from its pieces. -/
-theorem shape_call {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : Sock}
+theorem shape_call {senv : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : SiteK}
     {gS : GoalS LS} {rs rs1 rs2 rs' : Comp.RSt LS} {lf0 lf l : Laze LS} {pu sofS : Bool} {ned : NeedOrd}
     (hpu : senv.pure b = some pu) (hdrop : (pu && dropG gS) = false)
     (eQ : (if safeFolFol q = true then pure noneL else runShape senv q (GoalS.next noneL) :
@@ -812,7 +812,7 @@ set_option maxHeartbeats 6400000 in
 (`hc`), the flag `pure` of `+run` is the flag of `+run-shape` (`hpuE`), the needs are one (`hndE`) and are pieces
 (`hpcE`), and the test of the soft branch of `+run-shape`, where it returns, is `sof` of `+run` (`hsofE`). -/
 theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
-    {k : Option Noun} {ka : Sock} (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine)
+    {k : Option Noun} {ka : SiteK} (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine)
     (hpuE : ∀ b pu, senv.pure b = some pu → env.pure b = pu)
     (hndE : ∀ b, env.need b = senv.need b)
     (hpcE : ∀ b n, senv.need b = some n → NormO n → Pc n)

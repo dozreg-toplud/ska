@@ -34,7 +34,7 @@ inductive PurN (Ok : Bell → Prop) : Nomm → Prop where
   | cons {p q : Nomm} : PurN Ok p → PurN Ok q → PurN Ok (Nomm.cons p q)
   | n0 (a : Nat) : PurN Ok (Nomm.n0 a)
   | n1 (k : Noun) : PurN Ok (Nomm.n1 k)
-  | call {p q : Nomm} {bl : Bell} {k : Option Noun} {ka : Sock} : PurN Ok p → PurN Ok q → Ok bl →
+  | call {p q : Nomm} {bl : Bell} {k : Option Noun} {ka : SiteK} : PurN Ok p → PurN Ok q → Ok bl →
       PurN Ok (Nomm.n2 p q (some (bl, k, ka)))
   | n3 {p : Nomm} : PurN Ok p → PurN Ok (Nomm.n3 p)
   | n5 {p q : Nomm} : PurN Ok p → PurN Ok q → PurN Ok (Nomm.n5 p q)
@@ -129,6 +129,28 @@ theorem annot_pure_fuel {code : Bell → Option Nomm} {Ok : Bell → Prop}
       obtain ⟨y, hy1⟩ := g1 x px
       obtain ⟨v, hv⟩ := gb y (hy x (A 0) y px (hy1 (A 0)))
       exact ⟨v, fun gul => mink_mk_n2 (hy1 gul) (hc x gul px) (hv gul)⟩
+  | @foldKeep P b c g p q v _ _ hg hv hfs ih1 ih2 =>
+    intro hs hr
+    cases hs with
+    | n7 s1 _ =>
+      cases s1 with
+      | cons s1 s2 =>
+        have r1 : RetsOn lib _ _ := fun x gul px =>
+          let ⟨_, hp⟩ := hr x gul px
+          let ⟨y, _, h1, _, _⟩ := mink_inv_n2 hp
+          ⟨y, h1⟩
+        have r2 : RetsOn lib _ _ := fun x gul px =>
+          let ⟨_, hp⟩ := hr x gul px
+          let ⟨_, g, _, h2, _⟩ := mink_inv_n2 hp
+          ⟨g, h2⟩
+        obtain ⟨g1, f1⟩ := ih1 s1 r1
+        obtain ⟨_, f2⟩ := ih2 s2 r2
+        refine ⟨fun x px => ⟨v, fun gul => ?_⟩,
+          FuelSame.call r1 f1 r2 f2 hg (fun x gul y px hm => ⟨x, gul, px, hm⟩) hfs⟩
+        obtain ⟨y, hy⟩ := g1 x px
+        obtain ⟨g', hg'⟩ := r2 x gul px
+        cases hg x gul g' px hg'
+        exact mink_mk_n2 (hy gul) hg' (hv y gul ⟨x, gul, px, hy gul⟩)
   | @inline P b c g p q _ htot _ hfs ih1 ih2 =>
     intro hs hr
     cases hs with

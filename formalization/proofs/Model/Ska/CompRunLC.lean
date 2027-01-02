@@ -118,7 +118,7 @@ the hint cases of `+run` at `hint = some (snd, mono)` (`none` at `hint = none`).
 `runLCG` (no hint case, with `runLC`) and `runLCHG` (with `runLCHR`). -/
 def runLCX [HoonMapKeys Map] (env : CallEnv)
     (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)) :
+      Option (Bell × Option Noun × SiteK) → CGoalL S → List Nat → CM Map (NextL S)) :
     Option ((Nomm → NeedOrd → Bool) × Bool) → Nomm → CGoalL S → List Nat → CM Map (NextL S)
   | hint, Nomm.cons p q, goal, region => do
       let goal ← (match goal with
@@ -337,7 +337,7 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
 `none`).  Its abbrev: `runLC`. -/
 abbrev runLCG [HoonMapKeys Map] (env : CallEnv)
     (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)) :
+      Option (Bell × Option Noun × SiteK) → CGoalL S → List Nat → CM Map (NextL S)) :
     Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
   runLCX env call Option.none
 

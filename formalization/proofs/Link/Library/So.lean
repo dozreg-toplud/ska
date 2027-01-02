@@ -24,6 +24,13 @@ theorem soHuge_link (lib : Lib) (s1 s2 : Sock) (b : Bool) (ctx gul : Noun) (tr :
       = some (Tone.zero (flag b)) :=
   minkR_of_nock lib gul tr (by rw [so_huge_gate, h]; rfl)
 
+/-- **`+fits:so`**, where the model returns: the model is that of `+huge:so`. -/
+theorem soFits_link (lib : Lib) (s1 s2 : Sock) (b : Bool) (ctx gul : Noun) (tr : Trace)
+    (h : So.huge s1 s2 = some b) :
+    minkR lib gul tr (C so.fits.battery (C (C s1.toNoun s2.toNoun) ctx)) so.fits.battery
+      = some (Tone.zero (flag b)) :=
+  minkR_of_nock lib gul tr (by rw [so_fits_gate, h]; rfl)
+
 /-- **`+knit:so`**. -/
 theorem soKnit_link (lib : Lib) (s1 s2 : Sock) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C so.knit.battery (C (C s1.toNoun s2.toNoun) (C so.battery Pill.lib))) so.knit.battery

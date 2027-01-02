@@ -262,8 +262,8 @@ theorem knowGo_suffix (fold : Bool) (dat : Bell → Option Datum) (res : Bell �
     have := (ihp _ _ _ hs).trans (ihq _ _ _ hf)
     split at h
     · cases h; exact this
-    · simp only [Option.map_eq_some_iff] at h
-      obtain ⟨_, _, h⟩ := h
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨_, _, _, _, h⟩ := h
       cases h; exact this.trans (List.suffix_cons _ _)
   | n3 p ih =>
     intro sub st r h
@@ -345,6 +345,20 @@ section Sound
 
 variable {lib : Lib} {code code' : Bell → Option Nomm} {fold : Bool} {dat : Bell → Option Datum}
   {res : Bell → Sock → Option Bell} {stF : List Site}
+
+/-- What is known of a value (`+sock-of:ev`) fits the noun that the value stands for. -/
+theorem evSockOf_fits {k : Sock} {y : Noun} (hk : FitsStrict k y) :
+    ∀ (v : EvVal) (s : Sock) (z : Noun), evSockOf k v = some s → v.denote y = some z → FitsStrict s z := by
+  intro v
+  induction v with
+  | konst n => intro s z hs hz; cases hs; cases hz; exact ⟨rfl, trivial⟩
+  | rest a => intro s z hs hz; exact pull_fitsStrict hk hz hs
+  | pair h t ih it =>
+    intro s z hs hz
+    simp only [evSockOf, EvVal.denote, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs hz
+    obtain ⟨s1, h1, s2, h2, rfl⟩ := hs
+    obtain ⟨z1, g1, z2, g2, rfl⟩ := hz
+    exact knit_fitsStrict (ih _ _ h1 g1) (it _ _ h2 g2)
 
 /-- What `+know` needs of a code bell's datum: its product, patched for what
 a site knows, fits every product of the callee on a subject that fits both
@@ -608,6 +622,71 @@ theorem seven_core (hc : CodeOK lib code) {P : Noun → Prop} {f b g : Noun} {p 
     obtain ⟨z, m', hz, hzq⟩ := hsem x hx gul t m y hm
     exact K2.2 z hz gul t m' y hzq
 
+/-- The fold of `+ev` that keeps its operands: the nomm is a literal where both are safe, else a fold again. -/
+theorem keep_core (hc : CodeOK lib code) {P : Noun → Prop} {b c g v : Noun} {p q : Nomm}
+    (hA1 : AnnotWith R lib code P b p) (hA2 : AnnotWith R lib code P c q)
+    (hg : ∀ x gul y, P x → Mink lib gul [] x c (Tone.zero y) → y = g)
+    (hv : ∀ y gul, Img lib P b y → Mink lib gul [] y g (Tone.zero v)) (hfs : FuelSame lib (Img lib P b) g)
+    (ih1 : IHK R R' lib code code' fold dat res stF P b p)
+    (ih2 : IHK R R' lib code code' fold dat res stF P c q) :
+    IHK R R' lib code code' fold dat res stF P (n3 (A 2) b c) (Nomm.n7 (Nomm.cons p q) (Nomm.n1 v)) := by
+  intro sub st r h hsuf Q hQ
+  simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨pp, ⟨l, hl, r0, hr0, hcons⟩, qq, hq, h⟩ := h
+  cases hq
+  have hcases : (∃ x1 x2, lit l.1.1 = some x1 ∧ lit r0.1.1 = some x2 ∧ fold = true ∧
+      pp = ((Nomm.n1 (C x1 x2), litAnno (C x1 x2)), r0.2)) ∨
+      pp = ((Nomm.cons l.1.1 r0.1.1, ⟨So.knit l.1.2.sock r0.1.2.sock, Pi.cons l.1.2.src r0.1.2.src⟩), r0.2) := by
+    split at hcons
+    · rename_i x1 x2 h1 h2
+      exact Or.inl ⟨_, _, h1, h2, rfl, (Option.some.inj hcons).symm⟩
+    · exact Or.inr (Option.some.inj hcons).symm
+  have hr02 : r0.2 <:+ stF := by
+    have e1 : pp.2 = r0.2 := by rcases hcases with ⟨_, _, _, _, _, rfl⟩ | rfl <;> rfl
+    have e2 : r.2 = pp.2 := by split at h <;> (cases h; rfl)
+    rw [← e1, ← e2]; exact hsuf
+  have hl2 : l.2 <:+ stF := (knowGo_suffix fold dat res q _ _ _ hr0).trans hr02
+  have hQP : ∀ x, Q x → P x := fun x hx => (hQ x hx).1
+  have K1 := ih1 sub st l hl hl2 Q hQ
+  have K2 := ih2 sub l.2 r0 hr0 hr02 Q hQ
+  have hlit : ∀ x, Q x → ∀ gul t m y,
+      nommF lib gul code m t x (Nomm.n7 (Nomm.cons p q) (Nomm.n1 v)) = some (Tone.zero y) →
+      FitsStrict (litAnno v).sock y := by
+    intro x hx gul t m y hm
+    obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
+    simp only [nommStep] at hm'
+    obtain ⟨z, hz, hzq⟩ := tbind_zero_inv hm'
+    obtain ⟨m'', rfl, hzq'⟩ := nommF_succ_inv hzq
+    cases hzq'
+    exact fits_litAnno rfl
+  have hfold : safeNomm l.1.1 = true → safeNomm r0.1.1 = true →
+      AnnotWith R' lib code' Q (n3 (A 2) b c) (Nomm.n1 v) := by
+    intro s1 s2
+    refine AnnotWith.fold (fun x gul hx => ?_)
+      (FuelSame.call (annot_safe_totalD K1.1 s1) (annot_safe_fuelD K1.1 s1) (annot_safe_totalD K2.1 s2)
+        (annot_safe_fuelD K2.1 s2) (fun x gul y hx => hg x gul y (hQP x hx))
+        (fun x gul y hx hy => ⟨x, gul, hQP x hx, hy⟩) hfs)
+    obtain ⟨y, hy⟩ := annot_safe_totalD K1.1 s1 x gul hx
+    obtain ⟨g', hg'⟩ := annot_safe_totalD K2.1 s2 x gul hx
+    cases hg x gul g' (hQP x hx) hg'
+    exact mink_mk_n2 hy hg' (hv y gul ⟨x, gul, hQP x hx, hy⟩)
+  split at h
+  · rename_i v' hv' hs
+    cases hv'
+    cases h
+    refine ⟨?_, hlit⟩
+    rcases hcases with ⟨x1, x2, h1, h2, _, rfl⟩ | rfl
+    · exact hfold (by rw [lit_eq h1]; rfl) (by rw [lit_eq h2]; rfl)
+    · simp only [safeNomm, Bool.and_eq_true] at hs
+      exact hfold hs.1 hs.2
+  · rename_i hno
+    cases h
+    refine ⟨?_, hlit⟩
+    rcases hcases with ⟨x1, x2, h1, h2, hf, rfl⟩ | rfl
+    · exact absurd rfl (hno v hf rfl)
+    · exact AnnotWith.foldKeep K1.1 K2.1 (fun x gul y hx => hg x gul y (hQP x hx))
+        (fun y gul hy => hv y gul (Img_mono hQP y hy)) (hfs.mono (Img_mono hQP))
+
 /-- `%8` and the forms `+know` gives it: the pushed pair `[b 0 1]`, as a
 cons of two nomms or folded whole. -/
 theorem n8_core (hc : CodeOK lib code) {P : Noun → Prop} {b c : Noun} {p r' q : Nomm}
@@ -773,11 +852,11 @@ theorem knowGo_sound
     have hs2 : s.2 <:+ stF := (knowGo_suffix fold dat res q _ _ _ hf).trans hsuf
     exact ⟨AnnotWith.indirect (ih1 sub st s hs hs2 Q hQ).1 (ih2 sub s.2 fq hf hsuf Q hQ).1,
       fun _ _ _ _ _ _ _ => fitsStrict_dunno _⟩
-  | direct hA1 hA2 hcode hy hg _hka hdk ih1 ih2 =>
+  | direct hA1 hA2 hcode hy hg hka hdk ih1 ih2 =>
     rename_i P b c p q bl k a nb
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-    obtain ⟨s, hs, fq, hf, v, hv, rfl⟩ := h
+    obtain ⟨s, hs, fq, hf, pr, hpr, v, hv, rfl⟩ := h
     have hmem : (bl, s.1.2.sock) ∈ stF := hsuf.subset List.mem_cons_self
     obtain ⟨hvf, ⟨nb', hnb'⟩, hvfit⟩ := hres bl s.1.2.sock v hmem hv
     have hf2 : fq.2 <:+ stF := (List.suffix_cons _ _).trans hsuf
@@ -793,20 +872,31 @@ theorem knowGo_sound
     refine ⟨AnnotWith.direct K1.1 K2.1 hnb'
       (fun x gul y hx hm => hvfit y (hy x gul y (hQP x hx) hm) (hstrict x gul y hx hm).fits)
       (fun x gul g hx hm => (hg x gul g (hQP x hx) hm).trans hvf.symm)
-      hstrict (hR hQP hdk hf K2.1.toAnnot), ?_⟩
+      (fun x gul y hx hm => ⟨hstrict x gul y hx hm, fun w hw gul z hz =>
+        (hka x _ y (hQP x hx) hm).val w hw gul z (hvf ▸ hz)⟩)
+      (hR hQP hdk hf K2.1.toAnnot), ?_⟩
     · intro x hx gul t m y hm
       obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
       simp only [nommStep] at hm'
       obtain ⟨s', hs', hm'⟩ := tbind_zero_inv hm'
       obtain ⟨g, hg', hm'⟩ := tbind_zero_inv hm'
       rw [hcode, Option.bind_some] at hm'
-      dsimp only
-      split
-      · exact fitsStrict_dunno _
-      · rename_i d hd
-        have hsfit : Fits bl.less s' := hy x gul s' (hQP x hx) (nomm_minkD hc hA1 (hQP x hx) hs')
-        have hk : FitsStrict s.1.2.sock s' := K1.2 x hx gul t m' s' hs'
-        exact hdat bl d hd s.1.2.sock s' y gul hsfit hk (nomm_mink hc (hc bl nb hcode) hsfit hm')
+      have hm1 := nomm_minkD hc hA1 (hQP x hx) hs'
+      have hsfit : Fits bl.less s' := hy x gul s' (hQP x hx) hm1
+      have hk : FitsStrict s.1.2.sock s' := K1.2 x hx gul t m' s' hs'
+      have hz := nomm_mink hc (hc bl nb hcode) hsfit hm'
+      unfold siteProd at hpr
+      split at hpr
+      · rename_i w hw
+        simp only [Option.map_eq_some_iff] at hpr
+        obtain ⟨sk, hsk, rfl⟩ := hpr
+        exact evSockOf_fits hk w sk y hsk ((hka x gul s' (hQP x hx) hm1).val w hw gul y hz)
+      · cases hpr
+        split
+        · exact fitsStrict_dunno _
+        · rename_i d hd
+          exact hdat bl d hd s.1.2.sock s' y gul hsfit hk hz
+  | foldKeep hA1 hA2 hg hv hfs ih1 ih2 => exact keep_core hc hA1 hA2 hg hv hfs ih1 ih2
   | inline hA1 htot hA2 hfs ih1 ih2 =>
     exact seven_core hc hA1 hA2 ih1 ih2
       (fun hQP a1 a2 => AnnotWith.inline a1 (fun x gul hx => htot x gul (hQP x hx)) a2 (hfs.mono hQP))

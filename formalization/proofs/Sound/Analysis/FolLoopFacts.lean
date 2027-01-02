@@ -43,6 +43,10 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | inline _ htot _ hfs ih1 ih2 =>
     intro Q hQ
     exact Annot.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ)) (hfs.mono hQ)
+  | foldKeep _ _ hg hv hfs ih1 ih2 =>
+    intro Q hQ
+    exact Annot.foldKeep (ih1 hQ) (ih2 hQ) (fun x gul y hx => hg x gul y (hQ x hx))
+      (fun y gul hy => hv y gul (Img_mono hQ y hy)) (hfs.mono (Img_mono hQ))
   | n3 _ ih => intro Q hQ; exact Annot.n3 (ih hQ)
   | n4 _ ih => intro Q hQ; exact Annot.n4 (ih hQ)
   | n5 _ _ ih1 ih2 => intro Q hQ; exact Annot.n5 (ih1 hQ) (ih2 hQ)
@@ -424,7 +428,7 @@ formula `[2 [0 1] 0 2]` on the subjects of `P` says that every subject of `P` fi
 that the head of a subject that is a cell is the bell's formula.  It is `Annot.direct` read at `b := slot 1`,
 `c := slot 2`; the producer of `Annot.mean` reads it at the products of the trap formula. -/
 theorem Annot.arm_call {code : Bell → Option Nomm} :
-    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun} {a : Sock},
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun} {a : SiteK},
       f = Nock.n3 (A 2) (slot 1) (slot 2) → n = Nomm.n2 p q (some (bl, k, a)) →
       (∀ x, P x → Fits bl.less x) ∧ ∀ a t, P (C a t) → a = bl.fol := by
   intro P f n h

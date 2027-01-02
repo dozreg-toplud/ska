@@ -37,13 +37,8 @@ theorem skaPoke_root_fits {lib : Lib} (env : Env R) {n : Nat} {root : Ident} {me
   rcases hG _ he with ⟨_, _, _, _, gen', _, _, _, _, ⟨w, hle⟩, _⟩ | ⟨m, _, _, _, ht, _, hd⟩
   · rw [hle]
     exact app_fits _ _ _ hx
-  · simp only [hitTest, Option.bind_eq_some_iff] at ht
-    obtain ⟨h1, hh, ht⟩ := ht
-    cases h1 with
-    | false => simp at ht
-    | true =>
-      rw [hd]
-      exact huge_sound hh hx
+  · rw [hd]
+    exact huge_sound ht hx
 
 end Bake
 

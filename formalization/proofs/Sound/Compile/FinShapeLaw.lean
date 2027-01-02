@@ -500,7 +500,7 @@ soft), a subject that lacks it crashes the callee at once: `+cell-sound` of the 
 (every product of the subject formula fits that sock in the strict reading), or `+need-soft` is `|` and neither
 part is hinted, and then (SURE-READ) of the callee's sure need applies. -/
 theorem call_law {env : ShapeEnv} (H : ShEnv (gul := gul) env) {p q : Nomm} {b : Bell} {k : Option Noun}
-    {ka : Sock} {lack : Noun → Prop} {lf0 lf ls l : Laze S}
+    {ka : SiteK} {lack : Noun → Prop} {lf0 lf ls l : Laze S}
     (h0 : SureLaw (gul := gul) env.cod q (fun _ => False) lf0.sure) (hpf : Past env p lf0 lf)
     (hls : SureLaw (gul := gul) env.cod p (fun v => ∃ ned, ¬ hasO ned v ∧ ordNoLax ned = true ∧
       softTest env p q b k ka ned (if env.jet b then NeedOrd.none else env.sure b) = some false) ls.sure)

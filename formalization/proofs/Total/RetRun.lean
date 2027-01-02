@@ -276,7 +276,7 @@ section Leaf
 
 variable (env : CallEnv)
   (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-    Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+    Option (Bell × Option Noun × SiteK) → CGoalL LS → List Nat → CM TM (NextL LS))
   (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
 
 /-- `[%1 k]` toward a goal with no need: the empty need, and the jump to a new block or one of the two jumps of

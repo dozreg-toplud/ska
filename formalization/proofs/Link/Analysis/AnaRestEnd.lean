@@ -144,7 +144,7 @@ theorem fresh_fold {seek : FinMap Bell Cape} {core : FinMap Noun (FinMap Sock Un
 /-! ## The gate `+ska-cole-update` at the pill's core -/
 
 /-- The arm `+ska-cole-update` of the compiler's core `ana`. -/
-noncomputable def cuArm : Noun := (slot? 0x2aea ana).getD (A 0)
+noncomputable def cuArm : Noun := (slot? 10938 ana).getD (A 0)
 /-- The bunt of the sample of its gate. -/
 noncomputable def cuSam : Noun := (slot? 53 cuArm).getD (A 0)
 /-- The battery of its gate. -/
@@ -152,7 +152,7 @@ noncomputable def cuFol : Noun := (slot? 109 cuArm).getD (A 0)
 /-- The clue of its hint `~%  %ska-cole-update  ..ride  ~`. -/
 noncomputable def cuClue : Noun := (slot? 123 cuArm).getD (A 0)
 
-theorem ana_cuArm : slot? 0x2aea ana = some cuArm := by kernel_rfl
+theorem ana_cuArm : slot? 10938 ana = some cuArm := by kernel_rfl
 
 theorem cuArm_eq : cuArm = C (A 7) (C (C (A 8) (C (C (A 1) cuSam) (C (C (A 1) cuFol) (C (A 0) (A 1)))))
     (C (A 11) (C (C (A 0x74736166) (C (A 1) cuClue)) (C (A 0) (A 1))))) := by kernel_rfl
@@ -194,13 +194,13 @@ set_option maxHeartbeats 4000000 in
 /-- **The end of `spRest` linked**: on the tail's subject whose regs are `[ro co ba ar nw]`, `nw` a list of
 triples, whose jets are typed registrations with the pair `cl`, and whose `seek` is the noun of `seek`, where
 `+ska-cole-update` over the keys of `new-code` returns `r`, `srEnd` returns `[[root-bell (flop nw)] lon']`. -/
-theorem srEnd_run (nco q hlN bkN g0 rN a b c g1 ro co ba ar nw e e0 rt bt pd mN cN caN vN lN : Noun)
+theorem srEnd_run (nco q hlN bkN g0 rN a b c g1 ro co ba ar nw e e0 rt bt pd mN cN caN vN lN evN : Noun)
     (nc : FinMap Bell (VarEntry FinMap)) (seek : FinMap Bell Cape) (core : FinMap Noun (FinMap Sock Unit))
     (arms : FinMap Noun (FinMap Noun Unit)) (cl r : ColeM Bell Noun) (hnw : NewTri nw)
     (h : coleUpdR seek core arms (Treap.empty : FinMap Noun Unit) (keySetT nc) cl = some r) :
     nock (srTS nco q (nc.toNoun varEntryNoun) hlN bkN g0 rN a b c (C g1 (C ro (C co (C ba (C ar nw))))) e e0
         (C rt (C (Treap.toNoun Treap.setNoun core) (C bt (C (Treap.toNoun Treap.setNoun arms)
-          (C pd (coleMN cl)))))) mN cN caN vN lN (Treap.toNoun Cape.toNoun seek) (A 0)) srEnd =
+          (C pd (coleMN cl)))))) mN cN caN vN lN (Treap.toNoun Cape.toNoun seek) (C (A 0) evN)) srEnd =
       some (C (C rN (flopN nw (A 0)))
         (C (C rt (C (Treap.toNoun Treap.setNoun core) (C bt (C (Treap.toNoun Treap.setNoun arms)
           (C pd (coleMN r)))))) (C mN (C cN (C caN (C vN (C lN (Treap.toNoun Cape.toNoun seek)))))))) := by
@@ -221,7 +221,7 @@ theorem srEnd_run (nco q hlN bkN g0 rN a b c g1 ro co ba ar nw e e0 rt bt pd mN 
 
 set_option maxHeartbeats 4000000 in
 /-- **`TailLinkAt` is a theorem** (pushes 11 to 15 and the end), at `nc = newCode code baked`. -/
-theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole' : FinMap Bell Ring)
+theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN evN : Noun) (cole cole' : FinMap Bell Ring)
     (gr1 : Callgraph FinMap) (reg : Regs)
     (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
     (fl : Flags) (code baked : FinMap Bell (VarEntry FinMap)) (helds held : FinMap Bell (Cape × Cape)) (vr : Noun)
@@ -231,7 +231,7 @@ theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole
       ((Treap.rap (newCode code baked)).map fun p => (p.1, p.2.seek)) cole = some cole') :
     TailLinkAt root r1 r2 r3 r4 (C pd (C (FinMap.toNoun Ring.toNoun cole) (backNoun cole))) codeN
       (code.toNoun fun e => FinMap.setNoun e.calls) varsN
-      (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (A 0)
+      (C (held.toNoun heldNoun) (code.toNoun fun e => e.seek.toNoun)) (C (A 0) evN)
       (gr1, reg.toNoun) r fl code (newCode code baked) baked (helds.toNoun heldNoun) vr
       ((Held.heldAdd helds (newCode code baked) held).toNoun heldNoun)
       (C reg.root.jugNoun (C (XN.core reg) (C reg.batt.jugNoun (C (XN.arms reg) (C (jugNoun (uniJu (jugOf pd)
@@ -243,7 +243,7 @@ theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole
   have hpaths : PathKeys (coreT.toNoun FinMap.setNoun) := hcore ▸ Link.pathKeys_core reg
   obtain ⟨armsT, harms⟩ := Link.Fast.exists_jugN (jugOK_toNoun reg.arms)
   have hT : NewTri (listNoun newNoun reg.new) := newTri_new reg.new
-  show TailLinkAt root r1 r2 r3 r4 _ codeN _ varsN _ (A 0)
+  show TailLinkAt root r1 r2 r3 r4 _ codeN _ varsN _ (C (A 0) evN)
     (gr1, C reg.root.jugNoun (C (XN.core reg) (C reg.batt.jugNoun (C (XN.arms reg) (listNoun newNoun reg.new)))))
     r fl code (newCode code baked) baked _ vr _ _ _
   have harms' : armsT.toNoun FinMap.setNoun = XN.arms reg := harms
@@ -302,12 +302,12 @@ theorem tailLinkAt (root : Ident) (r1 r2 r3 r4 pd codeN varsN : Noun) (cole cole
     exact hr
   have hseekN : Treap.toNoun Cape.toNoun (mapV (fun e : VarEntry FinMap => e.seek) (addCode code (newCode code baked))) =
       (addCode code (newCode code baked)).toNoun fun e => e.seek.toNoun := Link.mapV_toNoun _ _ _
-  refine tailLinkAt_of root r1 r2 r3 r4 _ codeN varsN (A 0) _ r fl code _ baked helds held vr _ _ ?_
+  refine tailLinkAt_of root r1 r2 r3 r4 _ codeN varsN (C (A 0) evN) _ r fl code _ baked helds held vr _ _ ?_
   intro q
   refine ⟨newCoresN rnew, _, srCores_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hT,
     srJetsF_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp, ?_⟩
   · rw [← hseekN]
-    exact srEnd_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ coreT armsT
+    exact srEnd_run _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ coreT armsT
       ⟨mapV Ring.toNoun cole, invJu (mapV Ring.toNoun cole)⟩
       ⟨mapV Ring.toNoun cole', invJu (mapV Ring.toNoun cole')⟩ hT hupd
 

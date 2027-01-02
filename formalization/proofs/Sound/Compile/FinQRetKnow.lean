@@ -63,8 +63,8 @@ theorem kc_go {fold : Bool} {dat : Bell → Option Datum} {res : Bell → Sock �
     obtain ⟨s, hs, f, hf, h⟩ := h
     split at h
     · cases h; trivial
-    · simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, _, rfl⟩ := h
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨_, _, v, _, rfl⟩ := h
       trivial
   | Nomm.n3 p, sub, st, r, h, hk => by
     simp only [knowGo, Option.map_eq_some_iff] at h
@@ -215,8 +215,8 @@ theorem detK_go {fold : Bool} {dat : Bell → Option Datum} {res : Bell → Sock
     obtain ⟨s, hs, f, hf, h⟩ := h
     split at h
     · cases h; exact Or.inl trivial
-    · simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, _, rfl⟩ := h
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨_, _, v, _, rfl⟩ := h
       exact Or.inl trivial
   | Nomm.n3 p, sub, st, r, h, _ => by
     simp only [knowGo, Option.map_eq_some_iff] at h

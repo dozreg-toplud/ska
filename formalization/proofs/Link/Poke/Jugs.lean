@@ -10,7 +10,7 @@ import proofs.generated.Link.DifJu.SecondFact
 pend.jets  ((uni-ju pend.jets.long-ska.state) ((dif-ju core.reg) old))
 ```
 
-`+uni-ju` and `+dif-ju` (Hoon 1127, 1136) are WET gates that return a wet gate: the arm (1404, 766 of the compiler's
+`+uni-ju` and `+dif-ju` (Hoon 1127, 1136) are WET gates that return a wet gate: the arm (1404, 6142 of the compiler's
 core `ana`) builds `[outer-battery ~ ana]`, the outer battery on the sample `a` builds the inner gate `[inner-battery
 a [outer-battery a ana]]`, and the inner battery on `b` computes.  The rows of the inner batteries exist
 (`Gen.DifJu.«s8/dif-ju/$».link` against `Jug.difJu`, `Gen.UniJu.«s8/uni-ju/$».link` against `Jug.uniJu`); the arm that
@@ -43,7 +43,7 @@ open Formalization.SkaModel.Glue (libP)
 /-! ## The arms and their outer batteries -/
 
 /-- The arm `+dif-ju` of the compiler's core `ana`. -/
-noncomputable def djArm : Noun := (slot? 766 ana).getD (A 0)
+noncomputable def djArm : Noun := (slot? 6142 ana).getD (A 0)
 /-- The battery of the gate that `+dif-ju` builds (`|*  a=(jug)`). -/
 noncomputable def djFol : Noun := (slot? 29 djArm).getD (A 0)
 /-- The arm `+uni-ju` of the compiler's core `ana`. -/
@@ -51,7 +51,7 @@ noncomputable def ujArm : Noun := (slot? 1404 ana).getD (A 0)
 /-- The battery of the gate that `+uni-ju` builds (`|*  a=(jug)`). -/
 noncomputable def ujFol : Noun := (slot? 29 ujArm).getD (A 0)
 
-theorem ana_djArm : slot? 766 ana = some djArm := by kernel_rfl
+theorem ana_djArm : slot? 6142 ana = some djArm := by kernel_rfl
 theorem ana_ujArm : slot? 1404 ana = some ujArm := by kernel_rfl
 
 /-- The arm `+dif-ju` builds the gate `[djFol ~ core]`. -/

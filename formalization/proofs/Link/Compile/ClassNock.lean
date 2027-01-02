@@ -94,7 +94,7 @@ def csiFinKF : Noun :=
 
 /-- The part at axis 4194230 of `formula3`. -/
 def csiFinRoll : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 16777215)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 16777215)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 0) (A 2044))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 26)) (C (A 0) (A 27)))) (C (C (A 1) csiFinGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 16777215)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 16777215)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 0) (A 2044))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 26)) (C (A 0) (A 27)))) (C (C (A 1) csiFinGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
 /-- The part at axis 1048557 of `formula3`. -/
 def csiFinBody : Noun :=
@@ -119,7 +119,7 @@ def csiLoopAgain : Noun :=
 
 /-- The part at axis 1099511627742 of `formula3`. -/
 def csiSwRoll : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 268435455)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 126)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 131071)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 14)) (C (C (A 0) (A 2046)) (C (A 0) (A 65527))))) (C (C (A 1) csiSwGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 268435455)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 126)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 131071)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 14)) (C (C (A 0) (A 2046)) (C (A 0) (A 65527))))) (C (C (A 1) csiSwGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
 /-- The part at axis 68719476733 of `formula3`. -/
 def csiLoopBody : Noun :=
@@ -131,7 +131,7 @@ def csiMayGate : Noun :=
 
 /-- The part at axis 8589934317 of `formula3`: the gate `sweep`, one roll of `%may` over `order`. -/
 def csiSweepBody : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 67108863)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 12)) (C (A 0) (A 13)))) (C (C (A 1) csiMayGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 3128828) (C (A 0) (A 67108863)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 32767)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 0) (A 12)) (C (A 0) (A 13)))) (C (C (A 1) csiMayGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
 /-- The part at axis 536870895 of `formula3`: `(sweep ~ cache)`, then `(sweep one cache)`. -/
 def csiMayTwo : Noun :=
@@ -264,7 +264,7 @@ theorem finKG_law (m : FinMap Bell (Straight TM)) (c : CacheX) : ∃ n' : FinMap
 /-! ## The body of `final` -/
 
 /-- The bunt of `bell`, which the gate of a roll over bells computes for its sample: on the outer context. -/
-def csiBellF : Noun := C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def csiBellF : Noun := C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 /-- The context of the gate `member`: `[done kids map-local core]`, `map-local` the bunt of 3564 and `core` the
 core of `+compile-scc-in` on its sample. -/

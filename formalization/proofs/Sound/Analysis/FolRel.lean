@@ -247,13 +247,13 @@ theorem bare_nommR {m : Nat} {g : Noun}
   obtain ⟨rfl, _⟩ := folR_slot1 (hgo1 _ _ _ _ _ _ _ _ h1a)
   have hf := folR_quote (hgo1 _ _ _ _ _ _ _ _ h1b)
   subst hf
-  exact callStep_bare h1c
+  exact callStep_bare (by rw [foldStep_off (Or.inl rfl)] at h1c; exact h1c)
 
 theorem rgood_bareR {m : Nat} {a b : Noun}
     (G' : RGood lib code bus W (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub out)
     (h : FolR P m (n3 (A 2) (slot 1) (quote (C (A 11) (C (A Tag.bare) (C a b))))) sub mk true df gen out gen') :
     RGood lib code bus W (C (A 11) (C (A Tag.bare) (C a b))) sub out := by
-  refine G'.transfer (fun x gul p => mink_self_call.symm) ?_
+  refine G'.transfer (fun x gul p _ => mink_self_call.symm) ?_
   rw [bare_nommR h]
   exact Annot.bare (by simp [isBare])
 
@@ -400,7 +400,7 @@ theorem rprod_bareR {m : Nat} {a b : Noun}
   obtain ⟨rfl, _⟩ := folR_slot1 (hgo1 _ _ _ _ _ _ _ _ h1a)
   have hf := folR_quote (hgo1 _ _ _ _ _ _ _ _ h1b)
   subst hf
-  obtain ⟨hsaf, hd⟩ := callStep_bare_prod h1c
+  obtain ⟨hsaf, hd⟩ := callStep_bare_prod (by rw [foldStep_off (Or.inl rfl)] at h1c; exact h1c)
   rcases hd with hd | hd | hd
   · exact RProd.of_dunno hd hsaf
   · exact RProd.of_plain (fun X' z gul y hz _ => absurd hd hz.prov.nonvoid) hsaf

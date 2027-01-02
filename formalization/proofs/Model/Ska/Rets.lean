@@ -154,7 +154,7 @@ def formTest : Nomm → ProdForm → Option (ProdForm × ProdForm)
 memoized call, the form so far of a member of the SCC (`%top` with no entry), the shape of a function outside
 (`~` with no entry). -/
 def formCall (scc : List Bell) (loc : Bell → Option ProdForm) (ext : Bell → Option Rets) :
-    Option (Bell × Option Noun × Sock) → ProdForm
+    Option (Bell × Option Noun × SiteK) → ProdForm
   | Option.none => ProdForm.one
   | some (_, some _, _) => ProdForm.one
   | some (bl, Option.none, _) =>

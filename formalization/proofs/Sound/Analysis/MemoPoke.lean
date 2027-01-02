@@ -8,7 +8,7 @@ import proofs.Sound.Analysis.ConvergeRel
 sock, and puts that under the identity in the graph.  Such an entry was not
 written by a run on its identity, so it is not `RunEntryR`; and the memo
 entry itself, as `+memo-final-entry` stores it, has its identity's subject
-masked to `app:ca indi more`, on which it is not `RunEntryR` either.
+masked to `app:ca seek more`, on which it is not `RunEntryR` either.
 
 What a memo entry needs is less (`MemoEntryOK`): a well-formed product, the
 provenance invariant of its product on the subjects of its code requirement,
@@ -37,7 +37,7 @@ structure MemoEntryOK (lib : Lib) (code : Bell → Option Nomm) (m : Entry) : Pr
 /-- **The entry of a memo hit**: a sound memo entry `m` of `Mem` that the
 identity's subject sock hits, patched for it, as `+analyze` puts it. -/
 def HitEntry (lib : Lib) (code : Bell → Option Nomm) (Mem : Entry → Prop) (e : Entry) : Prop :=
-  ∃ m, Mem m ∧ MemoEntryOK lib code m ∧ e.more ≠ Sock.void ∧ hitTest m e.more = some true ∧
+  ∃ m, Mem m ∧ MemoEntryOK lib code m ∧ e.more ≠ Sock.void ∧ Hits m e.more ∧
     e.fol = m.fol ∧ e.d = patchDatum m.d e.more
 
 theorem lessRel_hit {lib : Lib} {code : Bell → Option Nomm} {Mem : Entry → Prop} {e : Entry}
@@ -138,6 +138,7 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | direct _ _ hb hl hf hka ih1 ih2 =>
     obtain ⟨nb', hb'⟩ := hcc _ _ hb
     exact Annot.direct ih1 ih2 hb' hl hf hka
+  | foldKeep _ _ hg hv hfs ih1 ih2 => exact Annot.foldKeep ih1 ih2 hg hv hfs
   | inline _ hc _ hfs ih1 ih2 => exact Annot.inline ih1 hc ih2 hfs
   | n3 _ ih => exact Annot.n3 ih
   | n4 _ ih => exact Annot.n4 ih
@@ -165,9 +166,9 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | bareLit hb hd => exact Annot.bareLit hb hd
 
 /-- `+memo-final-entry` on the entries of `Entry`: the subject of the
-identity masked down to `indi` (the callees, which `Entry` does not keep,
+identity masked down to `seek` (the callees, which `Entry` does not keep,
 are dropped). -/
-def memoFinal (e : Entry) : Entry := ⟨Ca.app e.d.indi e.more, e.fol, e.d⟩
+def memoFinal (e : Entry) : Entry := ⟨Ca.app e.d.seek e.more, e.fol, e.d⟩
 
 /-- **The memo entry of a final entry is sound** for every code table that
 has the bells of this poke's code table. -/

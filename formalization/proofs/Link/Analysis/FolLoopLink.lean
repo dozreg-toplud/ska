@@ -13,11 +13,11 @@ The trap is the core `[fol_loop.battery payload]`, whose payload holds the
 variables of `+run` that the trap reads and changes, pushed in this order
 (`folSubj`): `defer` at axis `6`, `bare-call` at `14`, `memo-key` at `30`,
 `seat` at `62`, `gen` at `126`, `sub` at `254`, `fol` at `510`, and the rest of
-the subject of `+run` (`rest`) at `511`.  A call of the trap to itself edits
+the subject of `+run` (`rest`) at `1023`.  A call of the trap to itself edits
 some of these and kicks the battery: `go` says what such a run returns, as the
 noun of `FolOut` and `GenS` (`folOutNoun`).
 
-The cases that read the library core or `ana` assume `ana` at axis `511` of
+The cases that read the library core or `ana` assume `ana` at axis `1023` of
 `rest` (`hana`); `%spot` assumes `SoftSpotIs` and `%fast` `RegisterFastIs`.
 `fol_loop_step` puts every case but `%2` together.
 -/
@@ -35,13 +35,18 @@ def ftrunc : Nat → Noun → Noun
   | _ + 1, Noun.atom a => A a
   | n + 1, Noun.cell x y => C (ftrunc n x) (ftrunc n y)
 
+/-- The battery of the gate `+eval:ev`, cut at depth 8 (`evEvalBat_cut`). -/
+def evEvalCut : Noun :=
+  C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 8) (C (C (C (A 0) (A 26)) (C (C (A 1) (A 1)) (C (C (A 0)
+    (A 0)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 8) (C (A 0) (A 0))) (C (A 8) (C (A 0) (A 0))))))))
+
 /-- A formula that is none of those whose calls the induction on the depth
 of calls follows: the trap's battery, the traps `nock-2-direct-non-inlined`
 and `resolve`, the gate `+analyze`, and (for the induction that will
 discharge `AnaIs`) the gate `+run`, the pass and member loops of `+analyze`,
 the loop of `+sweep` and the loop `live` of `+cull`, and the batteries of the
 gates `+sweep` and `+cull`, so that the induction can run those loops at a
-depth it bounds.  The case theorems are stated for `nockW c` with `c` equal
+depth it bounds; nor the battery of the gate `+eval:ev`, whose runs the proof takes from `evalM_link`.  The case theorems are stated for `nockW c` with `c` equal
 to `nock` on every such formula. -/
 def FFar (f : Noun) : Prop :=
   ftrunc 8 f ≠ ftrunc 8 fol_loop.battery ∧ ftrunc 8 f ≠ ftrunc 8 fol_loop.resolve ∧
@@ -49,7 +54,7 @@ def FFar (f : Noun) : Prop :=
     ftrunc 8 f ≠ ftrunc 8 ska_run.battery ∧ ftrunc 8 f ≠ ftrunc 8 ska_analyze.loop0 ∧
     ftrunc 8 f ≠ ftrunc 8 ska_analyze.loop1 ∧ ftrunc 8 f ≠ ftrunc 8 ska_cg.sweep.loop ∧
     ftrunc 8 f ≠ ftrunc 8 ska_cg.cull.loop ∧ ftrunc 8 f ≠ ftrunc 8 ska_cg.sweep.battery ∧
-    ftrunc 8 f ≠ ftrunc 8 ska_cg.cull.battery
+    ftrunc 8 f ≠ ftrunc 8 ska_cg.cull.battery ∧ ftrunc 8 f ≠ evEvalCut
 
 instance : DecidablePred FFar := fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
@@ -78,11 +83,11 @@ noncomputable def folOutNoun (regsNoun : R → Noun) (r : FolOut × GenS FinMap 
 
 /-- `[%1 p=*]`: a constant. -/
 theorem fol_loop_op1 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest p : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool)
     (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 1) p) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 1) p) sub seat mk bc df gen).map (folOutNoun regsNoun) := by
+      = (Ana.folStep env cx res go (C (A 1) p) sub seat mk bc df gen).map (folOutNoun regsNoun) := by
   unfold folSubj
   nockW_open fol_loop.battery
   simp (disch := ffar_disch) [nock_exec, hcf, Ana.folStep, shape, folOutNoun, FolOut.toNoun, Nomm.toNoun, Anno.toNoun,
@@ -98,11 +103,11 @@ def GoIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : No
 
 /-- `[%3 p=^]`: a cell test. -/
 theorem fol_loop_op3 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (a b : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 3) (C a b)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 3) (C a b)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 3) (C a b)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -127,11 +132,11 @@ theorem fol_loop_op3 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 
 /-- `[%4 p=^]`: an increment. -/
 theorem fol_loop_op4 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (a b : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 4) (C a b)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 4) (C a b)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 4) (C a b)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -157,11 +162,11 @@ theorem fol_loop_op4 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 /-- `[%7 p=^ q=*]`: a composition, the second call on the product of the
 first. -/
 theorem fol_loop_op7 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (a b q : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 7) (C (C a b) q)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 7) (C (C a b) q)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 7) (C (C a b) q)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -197,11 +202,11 @@ theorem fol_loop_op7 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 
 /-- `[%5 p=^ q=*]`: an equality test. -/
 theorem fol_loop_op5 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (a b q : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 5) (C (C a b) q)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 5) (C (C a b) q)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 5) (C (C a b) q)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -238,11 +243,11 @@ theorem fol_loop_op5 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 
 /-- `[%12 p=^ q=*]`: a scry. -/
 theorem fol_loop_op12 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (a b q : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 12) (C (C a b) q)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 12) (C (C a b) q)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 12) (C (C a b) q)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -279,11 +284,11 @@ theorem fol_loop_op12 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 
 /-- `[%8 p=^ q=*]`: the same as `[%7 [p 0+1] q]`. -/
 theorem fol_loop_op8 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (a b q : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 8) (C (C a b) q)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 8) (C (C a b) q)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 8) (C (C a b) q)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (Nock.n3 (A 7) (C (C a b) (Nock.slot 1)) q) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -299,11 +304,11 @@ theorem fol_loop_op8 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 
 /-- `[%9 p=@ q=^]`: the same as `[%7 q %2 [%0 1] %0 p]`. -/
 theorem fol_loop_op9 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (p : Nat) (a b : Noun)
     (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 9) (C (A p) (C a b))) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 9) (C (A p) (C a b))) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 9) (C (A p) (C a b))) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (Nock.n3 (A 7) (C a b) (Nock.n3 (A 2) (Nock.slot 1) (Nock.slot p))) sub seat mk
     bc df gen
@@ -320,12 +325,12 @@ theorem fol_loop_op9 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 
 /-- `[%11 [a=^ h=^] f=*]`: a tag that is a cell, the same as `[%11 [%$ h] f]`. -/
 theorem fol_loop_op11c (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (x y h1 h2 f : Noun)
     (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (C x y) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (C x y) (C h1 h2)) f)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 11) (C (C (C x y) (C h1 h2)) f)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C (A 11) (C (C (A 0) (C h1 h2)) f)) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -343,28 +348,44 @@ theorem fol_loop_op11c (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
 The rest of the subject of `+run` is `[bus [data run-gate]]`, by its `=/`s.
 The gate of `+run` is built in the core of `+ska-callgraph` (`|%`), whose
 context is the gate of `+ska-callgraph`, whose context is `ana`: so `ana` is at
-axis `511` of the rest, and the library core `lib` at `2047` (axis `7` of
+axis `1023` of the rest, and the library core `lib` at `4095` (axis `7` of
 `ana`).  The battery reads `+so`, `+pi` and `+double-int` there, at
 `[9 11 0 0x7ffff]` and so on, the axis depending on what the case has pushed. -/
 
-/-- `lib` is at axis `2047` of a rest that has `ana` at `511`. -/
-theorem rest_lib {rest : Noun} (h : slot? 511 rest = some ana) : slot? 2047 rest = some lib := by
-  have h' : slot? 511 rest = slot? 1 ana := by rw [h]; rfl
+/-- `lib` is at axis `4095` of a rest that has `ana` at `1023`. -/
+theorem rest_lib {rest : Noun} (h : slot? 1023 rest = some ana) : slot? 4095 rest = some lib := by
+  have h' : slot? 1023 rest = slot? 1 ana := by rw [h]; rfl
   have := slot_spine (by omega) (by omega) h' 2
-  simp only [show 2 ^ 2 * (511 + 1) - 1 = 2047 from rfl,
+  simp only [show 2 ^ 2 * (1023 + 1) - 1 = 4095 from rfl,
     show 2 ^ 2 * (1 + 1) - 1 = 7 from rfl] at this
   rw [this, show (7 : Nat) = patch_prod.lib.axis from rfl, patch_prod.lib.arm_at]
+
+theorem rest_layer1 {rest : Noun} (h : slot? 1023 rest = some ana) :
+    slot? 8388607 rest = some layer1 := by
+  have h' : slot? 1023 rest = slot? 1 ana := by rw [h]; rfl
+  have := slot_spine (by omega) (by omega) h' 13
+  simp only [show 2 ^ 13 * (1023 + 1) - 1 = 8388607 from rfl,
+    show 2 ^ 13 * (1 + 1) - 1 = 16383 from rfl] at this
+  rw [this]; exact ana_layer1
+
+theorem rest_layer2 {rest : Noun} (h : slot? 1023 rest = some ana) :
+    slot? 4194303 rest = some layer2 := by
+  have h' : slot? 1023 rest = slot? 1 ana := by rw [h]; rfl
+  have := slot_spine (by omega) (by omega) h' 12
+  simp only [show 2 ^ 12 * (1023 + 1) - 1 = 4194303 from rfl,
+    show 2 ^ 12 * (1 + 1) - 1 = 8191 from rfl] at this
+  rw [this]; exact ana_layer2
 
 set_option maxHeartbeats 1000000 in
 /-- `[p=^ q=*]`: a cons, the knit of the two products, or a constant when both
 sides are safe. -/
 theorem fol_loop_cons (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (a b q : Noun) (sub : Anno)
+    (hana : slot? 1023 rest = some ana) (a b q : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (C a b) q) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (C a b) q) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (C a b) q) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -407,12 +428,12 @@ theorem fol_loop_cons (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 
 /-- `[%0 p=@]`: a fragment of the subject, through `+pull:so` and `+slot:pi`. -/
 theorem fol_loop_op0 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun)
-    (hana : slot? 511 rest = some ana) (p : Nat) (sub : Anno)
+    (hana : slot? 1023 rest = some ana) (p : Nat) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 0) (A p)) sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go (C (A 0) (A p)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 0) (A p)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   unfold folSubj
   obtain ⟨s, src⟩ := sub
@@ -445,13 +466,13 @@ theorem fol_loop_op0 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 
 /-- `[%6 p=^ q=* r=*]`: a branch, with `+double-int` of the two products. -/
 theorem fol_loop_op6 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (a b q r : Noun) (sub : Anno)
+    (hana : slot? 1023 rest = some ana) (a b q r : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 6) (C (C a b) (C q r))) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 6) (C (C a b) (C q r))) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 6) (C (C a b) (C q r))) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have h := hgo (C a b) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -504,13 +525,13 @@ theorem fol_loop_op6 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f 
 /-- `[%10 [a=@ don=*] rec=^]`: an edit, through `+darn:so` and `+edit:pi`; the
 axis `0` is the default. -/
 theorem fol_loop_op10 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (ax : Nat) (don r1 r2 : Noun) (sub : Anno)
+    (hana : slot? 1023 rest = some ana) (ax : Nat) (don r1 r2 : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 10) (C (C (A ax) don) (C r1 r2))) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 10) (C (C (A ax) don) (C r1 r2))) sub seat mk bc df
+      = (Ana.folStep env cx res go (C (A 10) (C (C (A ax) don) (C r1 r2))) sub seat mk bc df
           gen).map (folOutNoun regsNoun) := by
   unfold folSubj
   rcases Nat.eq_zero_or_pos ax with rfl | hax
@@ -571,12 +592,12 @@ theorem fol_loop_op10 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f
 /-- The default of the `?+`: a formula of no case (`shape` says `other`) is
 `[0 0]`, a crash, whose product is `%void` (Hoon 2768; since 12-10). -/
 theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest fol : Noun) (hs : shape fol = Shape.other) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) := by
-  have hstep : Ana.folStep env res go fol sub seat mk bc df gen
+      = (Ana.folStep env cx res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) := by
+  have hstep : Ana.folStep env cx res go fol sub seat mk bc df gen
       = some (⟨Nomm.n0 0, ⟨Sock.void, A 0⟩, false⟩, gen) := by
     simp [Ana.folStep, hs]
   rw [hstep]
@@ -639,12 +660,12 @@ theorem fol_loop_other (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
 /-- `[%11 p=@ q=^]`: a static hint; `%bare` is analysed as the indirect call
 `[%2 [%0 1] %1 fol]` with `bare-call` set. -/
 theorem fol_loop_op11s (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (p : Nat) (a b : Noun)
     (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (A p) (C a b))) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (A p) (C a b))) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 11) (C (A p) (C a b))) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   by_cases hp : p = Tag.bare
   · obtain rfl : p = 0x65726162 := hp
@@ -693,7 +714,7 @@ theorem soft_spot_arm : nock ana soft_spot.arm = some (C soft_spot.battery (C (A
 /-- The trap `nock-11-soft` sets `seat`, and `area` if not set yet, as
 `spotHint` says. -/
 theorem fol_loop_soft (regsNoun : R → Noun) (env : Env R) (rest : Noun)
-    (hana : slot? 511 rest = some ana) (hsoft : SoftSpotIs env) (tag : Nat) (h1 h2 f : Noun) (sub : Anno)
+    (hana : slot? 1023 rest = some ana) (hsoft : SoftSpotIs env) (tag : Nat) (h1 h2 f : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nock (C fol_loop.soft (folSubj regsNoun rest (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk
         bc df gen)) fol_loop.soft
@@ -721,13 +742,13 @@ set_option linter.unusedSimpArgs false in
 /-- `[%11 [a=@ h=^] f=*]` with a tag that is none of `%spot`, `%memo`, `%mean`,
 `%fast`: the hint, then the formula. -/
 theorem fol_loop_op11d_plain (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go) (tag : Nat)
     (hsp : tag ≠ Tag.spot) (hme : tag ≠ Tag.memo) (hmn : tag ≠ Tag.mean) (hfa : tag ≠ Tag.fast)
     (h1 h2 f : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   have hsp' : ¬ (0x746f7073 = tag) := fun e => hsp (e ▸ rfl)
   have hme' : ¬ (0x6f6d656d = tag) := fun e => hme (e ▸ rfl)
@@ -780,12 +801,12 @@ set_option linter.unusedSimpArgs false in
 /-- `[%11 [%memo h=^] f=*]`: a safe hint with a known product makes the formula a
 call `[%2 [%0 1] %1 f]` with `memo-key` set, else a plain hint. -/
 theorem fol_loop_op11d_memo (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
     (h1 h2 f : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (A Tag.memo) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (A Tag.memo) (C h1 h2)) f)) sub seat mk bc df
+      = (Ana.folStep env cx res go (C (A 11) (C (C (A Tag.memo) (C h1 h2)) f)) sub seat mk bc df
           gen).map (folOutNoun regsNoun) := by
   have h := hgo (C h1 h2) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -864,13 +885,13 @@ set_option linter.unusedSimpArgs false in
 /-- `[%11 [%fast h=^] f=*]`: the hint, the formula, then `+register-fast` on
 their products. -/
 theorem fol_loop_op11d_fast (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (hreg : RegisterFastIs regsNoun env)
+    (hana : slot? 1023 rest = some ana) (hreg : RegisterFastIs regsNoun env)
     (h1 h2 f : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (A Tag.fast) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (A Tag.fast) (C h1 h2)) f)) sub seat mk bc df
+      = (Ana.folStep env cx res go (C (A 11) (C (C (A Tag.fast) (C h1 h2)) f)) sub seat mk bc df
           gen).map (folOutNoun regsNoun) := by
   have h := hgo (C h1 h2) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -932,18 +953,18 @@ set_option linter.unusedSimpArgs false in
 /-- `[%11 [%spot h=^] f=*]`: with a constant spot (`h` is `[1 pot]`), the trap
 `nock-11-soft` sets `seat` and `area` first; then the hint and the formula. -/
 theorem fol_loop_op11d_spot (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (hsoft : SoftSpotIs env)
+    (hana : slot? 1023 rest = some ana) (hsoft : SoftSpotIs env)
     (h1 h2 f : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (A Tag.spot) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (A Tag.spot) (C h1 h2)) f)) sub seat mk bc df
+      = (Ana.folStep env cx res go (C (A 11) (C (C (A Tag.spot) (C h1 h2)) f)) sub seat mk bc df
           gen).map (folOutNoun regsNoun) := by
   have hs := fol_loop_soft regsNoun env rest hana hsoft Tag.spot h1 h2 f sub seat mk bc df gen
   obtain ⟨seat', gen', hsg⟩ : ∃ seat' gen', spotHint env Tag.spot h1 h2 seat gen = (seat', gen') :=
     ⟨_, _, rfl⟩
-  have hstep : Ana.folStep env res go (C (A 11) (C (C (A Tag.spot) (C h1 h2)) f)) sub seat mk bc df
+  have hstep : Ana.folStep env cx res go (C (A 11) (C (C (A Tag.spot) (C h1 h2)) f)) sub seat mk bc df
       gen = (go (C h1 h2) sub seat' mk bc df gen').bind fun h =>
         (go f sub seat' mk bc df h.2).bind fun fr =>
         some (⟨Nomm.n11d Tag.spot h.1.nomm fr.1.nomm f, fr.1.prod,
@@ -1045,13 +1066,13 @@ set_option linter.unusedSimpArgs false in
 with a known battery, the call `[%2 [%0 1] %0 2]` on it, with `defer`, gives
 the bell of the `%mean` nomm. -/
 theorem fol_loop_op11d_mean (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana)
+    (hana : slot? 1023 rest = some ana)
     (h1 h2 f : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (A Tag.mean) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (A Tag.mean) (C h1 h2)) f)) sub seat mk bc df
+      = (Ana.folStep env cx res go (C (A 11) (C (C (A Tag.mean) (C h1 h2)) f)) sub seat mk bc df
           gen).map (folOutNoun regsNoun) := by
   have h := hgo (C h1 h2) sub seat mk bc df gen
   unfold folSubj at h ⊢
@@ -1219,68 +1240,68 @@ theorem fol_loop_op11d_mean (c : Noun → Noun → Option Noun) (hcf : ∀ s f, 
 
 /-- `[%11 [a=@ h=^] f=*]`, every tag. -/
 theorem fol_loop_op11d (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (hsoft : SoftSpotIs env) (hreg : RegisterFastIs regsNoun env)
+    (hana : slot? 1023 rest = some ana) (hsoft : SoftSpotIs env) (hreg : RegisterFastIs regsNoun env)
     (tag : Nat) (h1 h2 f : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool)
     (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk bc df gen)
         fol_loop.battery
-      = (Ana.folStep env res go (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk bc df gen).map
+      = (Ana.folStep env cx res go (C (A 11) (C (C (A tag) (C h1 h2)) f)) sub seat mk bc df gen).map
           (folOutNoun regsNoun) := by
   by_cases hsp : tag = Tag.spot
-  · subst hsp; exact fol_loop_op11d_spot c hcf regsNoun env res go rest hgo hana hsoft h1 h2 f sub seat mk
+  · subst hsp; exact fol_loop_op11d_spot c hcf regsNoun env cx res go rest hgo hana hsoft h1 h2 f sub seat mk
       bc df gen
   by_cases hme : tag = Tag.memo
-  · subst hme; exact fol_loop_op11d_memo c hcf regsNoun env res go rest hgo h1 h2 f sub seat mk bc df gen
+  · subst hme; exact fol_loop_op11d_memo c hcf regsNoun env cx res go rest hgo h1 h2 f sub seat mk bc df gen
   by_cases hmn : tag = Tag.mean
-  · subst hmn; exact fol_loop_op11d_mean c hcf regsNoun env res go rest hgo hana h1 h2 f sub seat mk bc df
+  · subst hmn; exact fol_loop_op11d_mean c hcf regsNoun env cx res go rest hgo hana h1 h2 f sub seat mk bc df
       gen
   by_cases hfa : tag = Tag.fast
-  · subst hfa; exact fol_loop_op11d_fast c hcf regsNoun env res go rest hgo hana hreg h1 h2 f sub seat mk
+  · subst hfa; exact fol_loop_op11d_fast c hcf regsNoun env cx res go rest hgo hana hreg h1 h2 f sub seat mk
       bc df gen
-  exact fol_loop_op11d_plain c hcf regsNoun env res go rest hgo tag hsp hme hmn hfa h1 h2 f sub seat mk bc
+  exact fol_loop_op11d_plain c hcf regsNoun env cx res go rest hgo tag hsp hme hmn hfa h1 h2 f sub seat mk bc
     df gen
 
 /-! ## Every case but `%2` -/
 
 /-- One level of the trap is `Ana.folStep` on every formula but a `%2`, given
-its calls to itself (`GoIsW`), `ana` at axis `511` of the rest of `+run`'s
+its calls to itself (`GoIsW`), `ana` at axis `1023` of the rest of `+run`'s
 subject, and `+soft-spot` and `+register-fast` as `env` says. -/
 theorem fol_loop_step (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
-    (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
+    (regsNoun : R → Noun) (env : Env R) (cx : RunCtx) (res : Cape → ResGo FinMap R)
     (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIsW c regsNoun rest go)
-    (hana : slot? 511 rest = some ana) (hsoft : SoftSpotIs env) (hreg : RegisterFastIs regsNoun env)
+    (hana : slot? 1023 rest = some ana) (hsoft : SoftSpotIs env) (hreg : RegisterFastIs regsNoun env)
     (fol : Noun) (h2 : ∀ a b q, shape fol ≠ Shape.op2 a b q) (sub : Anno) (seat mk : Option Noun)
     (bc df : Bool) (gen : GenS FinMap R) :
     nockW c (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery
-      = (Ana.folStep env res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) := by
+      = (Ana.folStep env cx res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) := by
   rcases shape_fol fol with hs | hs
-  · exact fol_loop_other c hcf regsNoun env res go rest fol hs sub seat mk bc df gen
+  · exact fol_loop_other c hcf regsNoun env cx res go rest fol hs sub seat mk bc df gen
   · generalize hsh : shape fol = sh at hs h2
     subst hs
     cases sh with
-    | cons a b q => exact fol_loop_cons c hcf regsNoun env res go rest hgo hana a b q sub seat mk bc df gen
-    | op0 p => exact fol_loop_op0 c hcf regsNoun env res go rest hana p sub seat mk bc df gen
-    | op1 p => exact fol_loop_op1 c hcf regsNoun env res go rest p sub seat mk bc df gen
+    | cons a b q => exact fol_loop_cons c hcf regsNoun env cx res go rest hgo hana a b q sub seat mk bc df gen
+    | op0 p => exact fol_loop_op0 c hcf regsNoun env cx res go rest hana p sub seat mk bc df gen
+    | op1 p => exact fol_loop_op1 c hcf regsNoun env cx res go rest p sub seat mk bc df gen
     | op2 a b q => exact absurd rfl (h2 a b q)
-    | op3 a b => exact fol_loop_op3 c hcf regsNoun env res go rest hgo a b sub seat mk bc df gen
-    | op4 a b => exact fol_loop_op4 c hcf regsNoun env res go rest hgo a b sub seat mk bc df gen
-    | op5 a b q => exact fol_loop_op5 c hcf regsNoun env res go rest hgo a b q sub seat mk bc df gen
-    | op6 a b q r => exact fol_loop_op6 c hcf regsNoun env res go rest hgo hana a b q r sub seat mk bc df gen
-    | op7 a b q => exact fol_loop_op7 c hcf regsNoun env res go rest hgo a b q sub seat mk bc df gen
-    | op8 a b q => exact fol_loop_op8 c hcf regsNoun env res go rest hgo a b q sub seat mk bc df gen
-    | op9 p a b => exact fol_loop_op9 c hcf regsNoun env res go rest hgo p a b sub seat mk bc df gen
+    | op3 a b => exact fol_loop_op3 c hcf regsNoun env cx res go rest hgo a b sub seat mk bc df gen
+    | op4 a b => exact fol_loop_op4 c hcf regsNoun env cx res go rest hgo a b sub seat mk bc df gen
+    | op5 a b q => exact fol_loop_op5 c hcf regsNoun env cx res go rest hgo a b q sub seat mk bc df gen
+    | op6 a b q r => exact fol_loop_op6 c hcf regsNoun env cx res go rest hgo hana a b q r sub seat mk bc df gen
+    | op7 a b q => exact fol_loop_op7 c hcf regsNoun env cx res go rest hgo a b q sub seat mk bc df gen
+    | op8 a b q => exact fol_loop_op8 c hcf regsNoun env cx res go rest hgo a b q sub seat mk bc df gen
+    | op9 p a b => exact fol_loop_op9 c hcf regsNoun env cx res go rest hgo p a b sub seat mk bc df gen
     | op10 ax don r1 r2 =>
-      exact fol_loop_op10 c hcf regsNoun env res go rest hgo hana ax don r1 r2 sub seat mk bc df gen
-    | op11s p a b => exact fol_loop_op11s c hcf regsNoun env res go rest hgo p a b sub seat mk bc df gen
+      exact fol_loop_op10 c hcf regsNoun env cx res go rest hgo hana ax don r1 r2 sub seat mk bc df gen
+    | op11s p a b => exact fol_loop_op11s c hcf regsNoun env cx res go rest hgo p a b sub seat mk bc df gen
     | op11d tag h1 h2' f =>
-      exact fol_loop_op11d c hcf regsNoun env res go rest hgo hana hsoft hreg tag h1 h2' f sub seat mk bc df
+      exact fol_loop_op11d c hcf regsNoun env cx res go rest hgo hana hsoft hreg tag h1 h2' f sub seat mk bc df
         gen
     | op11c x y h1 h2' f =>
-      exact fol_loop_op11c c hcf regsNoun env res go rest hgo x y h1 h2' f sub seat mk bc df gen
-    | op12 a b q => exact fol_loop_op12 c hcf regsNoun env res go rest hgo a b q sub seat mk bc df gen
-    | other => exact fol_loop_other c hcf regsNoun env res go rest _ hsh sub seat mk bc df gen
+      exact fol_loop_op11c c hcf regsNoun env cx res go rest hgo x y h1 h2' f sub seat mk bc df gen
+    | op12 a b q => exact fol_loop_op12 c hcf regsNoun env cx res go rest hgo a b q sub seat mk bc df gen
+    | other => exact fol_loop_other c hcf regsNoun env cx res go rest _ hsh sub seat mk bc df gen
 
 end Compiler
 end Formalization

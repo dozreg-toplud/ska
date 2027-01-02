@@ -300,14 +300,14 @@ theorem fput (s : LS) (x : Nat) (gul : Noun) (tr : Trace) :
 
 omit D in
 theorem fgetb (m : FinMap Bell Ring) (b : Bell) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula91 (C b.toNoun (C by.battery (C (FinMap.toNoun Ring.toNoun m) layer2)))) formula91 =
+    minkR lib gul tr (C formula90 (C b.toNoun (C by.battery (C (FinMap.toNoun Ring.toNoun m) layer2)))) formula90 =
       some (Tone.zero (unitNoun Ring.toNoun (Treap.get m b))) := getByB_link lib _ m b gul tr
 
 omit D in
 /-- `(biff rin ~(get by jets-hot))` with no hot jet. -/
 theorem fbiff (a : Option Ring) (bs ctx : Noun) (gul : Noun) (tr : Trace) :
-    minkR lib gul tr (C formula90 (C (C (unitNoun Ring.toNoun a) (C by.get.battery (C bs (C by.battery (C (A 0) layer2))))) ctx))
-      formula90 = some (Tone.zero (A 0)) := by
+    minkR lib gul tr (C formula91 (C (C (unitNoun Ring.toNoun a) (C by.get.battery (C bs (C by.battery (C (A 0) layer2))))) ctx))
+      formula91 = some (Tone.zero (A 0)) := by
   have h := biff_link lib Ring.toNoun (fun x : Noun => x) (fun _ => (Option.none : Option Noun)) a
     (xa := unitNoun Ring.toNoun a) (bp := by.get.battery) (bs := bs) (bc := C by.battery (C (A 0) layer2)) (c := ctx)
     rfl (fun x _ gul tr => get_n2 lib rfl gul tr) gul tr
@@ -334,7 +334,7 @@ def dropG : GoalS LS → Bool
   | GoalS.next l => noneEq l
   | _ => false
 
-theorem runShape_n2 (env : ShapeEnv) (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (goal : GoalS LS) :
+theorem runShape_n2 (env : ShapeEnv) (p q : Nomm) (b : Bell) (k : Option Noun) (ka : SiteK) (goal : GoalS LS) :
     runShape env (.n2 p q (some (b, k, ka))) goal =
       shLiftS (env.pure b) >>= fun pu =>
       (if safeFolFol q then pure noneL else runShape env q (GoalS.next noneL) : SM LS (Laze LS)) >>= fun lf =>
@@ -346,7 +346,7 @@ theorem runShape_n2 (env : ShapeEnv) (p q : Nomm) (b : Bell) (k : Option Noun) (
   rcases k with _ | _ | _ <;> cases goal <;> simp only [runShape, needK, dropG, subSoft] <;> rfl
 
 /-- The ways of the test of a soft call: `+cell-sound` of the sock of the direct call first. -/
-theorem softTest_cases {cod : CodeTab} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : Sock} {ned sur : NeedOrd}
+theorem softTest_cases {cod : CodeTab} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : SiteK} {ned sur : NeedOrd}
     {r : Bool} (h : softTest (envC cod) p q b k ka ned sur = some r) :
     (cellSound ka ned = true ∧ r = false) ∨
     (cellSound ka ned = false ∧ needSoft ned sur b.less = some true ∧ r = true) ∨
@@ -792,7 +792,7 @@ noncomputable abbrev nodeQ : Nomm := n442
 noncomputable abbrev nodeP : Nomm := n463
 
 /-- **The part `q` of `%2`**: `none` where `+safe-fol-fol` says so. -/
-theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihq : 𝕎 q) (goal : GoalS LS)
+theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : SiteK) (ihq : 𝕎 q) (goal : GoalS LS)
     (dr pu : Bool) (s1 s2 : RSt LS) (c : CacheX) (lf : Laze LS) (hP : P c)
     (h : (if safeFolFol q = true then pure noneL else
       runShape (envS cod kon rt mi (nd e0) (su e0)) q (GoalS.next noneL) : SM LS (Laze LS)) s1 = some (lf, s2)) :
@@ -817,7 +817,7 @@ theorem walk_n2_q (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihq : �
     unfold qS nodeQ; link_eval_encoded
 
 /-- **The part `p` of `%2`** behind the part `q`: `drop`, the need of the callee, the test of a soft call. -/
-theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : 𝕎 p)
+theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : SiteK) (ihp : 𝕎 p)
     (hleaf : LeafS lib bat pay g soft sofp mi R P E B nd e0)
     (htie : ∀ c b ned, P c → nd (E c) b = some ned → nd e0 b = some ned → calleeSureX c b = su e0 b) (goal : GoalS LS) (dr pu : Bool) (s3 s4 : RSt LS) (c1 : CacheX) (lf lf' ls : Laze LS)
     (hP1 : P c1)
@@ -934,7 +934,7 @@ theorem walk_n2_p (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : �
       · exact .inr ⟨_, rfl⟩
       · exact absurd ⟨x, y, rfl⟩ hk
 
-theorem subMono (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (dr : Bool) : ∀ e e', Le e e' →
+theorem subMono (p q : Nomm) (b : Bell) (k : Option Noun) (ka : SiteK) (dr : Bool) : ∀ e e', Le e e' →
     SLe ((if dr = true then runShape (envS cod kon rt mi (nd e) (su e)) p (GoalS.next noneL) else
         needK (envS cod kon rt mi (nd e) (su e)) b k >>= fun ned =>
         shLiftS (softTest (envC cod) p q b k ka ned (su e b)) >>= fun soft =>
@@ -973,7 +973,7 @@ theorem subMono (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (dr : Bool
       rw [hsu]
       exact SLe.bind (SLe.refl _) (fun _ => hs _ _)
 
-theorem walk_n2 (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock) (ihp : 𝕎 p) (ihq : 𝕎 q)
+theorem walk_n2 (p q : Nomm) (b : Bell) (k : Option Noun) (ka : SiteK) (ihp : 𝕎 p) (ihq : 𝕎 q)
     (hleaf : LeafS lib bat pay g soft sofp mi R P E B nd e0)
     (htie : ∀ c b ned, P c → nd (E c) b = some ned → nd e0 b = some ned → calleeSureX c b = su e0 b) :
     𝕎 (.n2 p q (some (b, k, ka))) := by

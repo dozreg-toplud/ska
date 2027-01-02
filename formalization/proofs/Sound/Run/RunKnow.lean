@@ -147,7 +147,7 @@ theorem Fits.know {code : Bell → Option Nomm} (hc : CodeOK libT code) {nm : No
 
 /-- `KnowAt` read at a direct call: every product of `p` fits the sock of the call's info in the strict
 reading. -/
-theorem KnowAt.direct {code : Bell → Option Nomm} {p q : Nomm} {bl : Bell} {k : Option Noun} {ka : Sock}
+theorem KnowAt.direct {code : Bell → Option Nomm} {p q : Nomm} {bl : Bell} {k : Option Noun} {ka : SiteK}
     {subj : Noun} (h : KnowAt (gul := gul) code (Nomm.n2 p q (some (bl, k, ka))) subj) :
     ∀ m t vp, nommF libT gul code m t subj p = some (Tone.zero vp) → FitsStrict ka vp := by
   simp only [KnowAt] at h

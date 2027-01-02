@@ -279,7 +279,7 @@ theorem simpleNextM_retH (mine : Rets) (goal : CGoalL LS) (g : Gen TM) (hgb : Go
 state as it was, or a new block that is no target. -/
 theorem runLCX_n1_thH (env : CallEnv)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+      Option (Bell × Option Noun × SiteK) → CGoalL LS → List Nat → CM TM (NextL LS))
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
     (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th, goal ≠ CGoalL.next laz th)
     (hm : hintMine env hint = Rets.one) (ht : TermOK g) :

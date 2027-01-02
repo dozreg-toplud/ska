@@ -256,7 +256,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 omit [HoonMapKeys Map] in
 /-- `callLS` reads `need`, `sure`, `sof` at the callee only. -/
 theorem callLS_congA (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock))
+    (info : Option (Bell × Option Noun × SiteK))
     (h : ∀ b k ka, info = some (b, k, ka) → n b = env.need b ∧ s b = env.sure b ∧
       ∀ m p' q' nd, f m p' q' b nd = env.sof m p' q' b nd) :
     callLS (withNSF env n s f) rp rq p q info = callLS env rp rq p q info := by

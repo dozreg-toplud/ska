@@ -54,6 +54,18 @@ theorem darn_some (one two : Sock) {axe : Nat} (h0 : axe ≠ 0) : ∃ s, So.darn
 
 /-! ## `+know` returns -/
 
+/-- `+sock-of:ev` crashes only on a part at the axis `0`. -/
+theorem evSockOf_some (k : Sock) : ∀ v : EvVal, v.NoAx0 → ∃ s, evSockOf k v = some s := by
+  intro v
+  induction v with
+  | konst n => intro _; exact ⟨_, rfl⟩
+  | rest a => intro h; have h' : a ≠ 0 := h; cases k <;> simp [evSockOf, So.pull, h']
+  | pair x y ihx ihy =>
+    intro h
+    obtain ⟨s1, h1⟩ := ihx h.1
+    obtain ⟨s2, h2⟩ := ihy h.2
+    exact ⟨_, by simp only [evSockOf, h1, h2, Option.bind_some, Option.map_some]; rfl⟩
+
 /-! The run of `+know` here is the one with `idc`.
 
 `NoAx0` (no `%10` of the nomm has axis `0`) is defined in `DatFacts.lean`. -/
@@ -83,8 +95,17 @@ theorem knowGo_nf_some (fold : Bool) (dat : Bell → Option Datum) :
   | n2 p q info ihp ihq =>
     intro hn sub st
     obtain ⟨s, hs⟩ := ihp hn.1 sub st
-    obtain ⟨f, hf⟩ := ihq hn.2 sub s.2
-    cases info <;> simp [knowGo, hs, hf, idc]
+    obtain ⟨f, hf⟩ := ihq hn.2.1 sub s.2
+    rcases info with _ | ⟨b, mk, a⟩
+    · simp [knowGo, hs, hf]
+    · obtain ⟨pr, hpr⟩ : ∃ pr, siteProd (dat b) a.val s.1.2.sock s.1.2.src = some pr := by
+        unfold siteProd
+        cases hv : a.val with
+        | none => exact ⟨_, rfl⟩
+        | some v =>
+          obtain ⟨k, hk⟩ := evSockOf_some s.1.2.sock v (hn.2.2 _ rfl v hv)
+          exact ⟨_, by simp only [hk, Option.map_some]; rfl⟩
+      simp [knowGo, hs, hf, idc, hpr]
   | n3 p ih =>
     intro hn sub st
     obtain ⟨a, ha⟩ := ih hn sub st

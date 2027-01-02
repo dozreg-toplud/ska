@@ -106,7 +106,7 @@ theorem cov_n2n {p q : Nomm} (hp : Cov res p st) (hq : Cov res q st) : Cov res (
     simp only [callB, List.mem_append] at hk
     exact hk.elim (hp k) (hq k)
 
-theorem cov_n2s {p q : Nomm} {v : Bell} {mk : Option Noun} {a : Sock} (hp : Cov res p st) (hq : Cov res q st)
+theorem cov_n2s {p q : Nomm} {v : Bell} {mk : Option Noun} {a : SiteK} (hp : Cov res p st) (hq : Cov res q st)
     (hv : ∃ s ∈ st, res s.1 s.2 = some v) : Cov res (Nomm.n2 p q (some (v, mk, a))) st :=
   fun k hk => by
     simp only [callB, List.mem_cons, List.mem_append] at hk
@@ -194,8 +194,8 @@ theorem knowGo_cover (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     have c2 := ihq _ _ _ hf
     split at h
     · cases h; exact cov_n2n c1 c2
-    · simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, hv, h⟩ := h
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨_, _, v, hv, h⟩ := h
       cases h
       exact cov_n2s (c1.mono (List.suffix_cons _ _)) (c2.mono (List.suffix_cons _ _))
         ⟨_, List.mem_cons_self, hv⟩

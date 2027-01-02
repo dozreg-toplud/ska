@@ -312,9 +312,9 @@ theorem lp_g1 (nc : FinMap Bell (VarEntry FinMap)) (b : Bell) (e : VarEntry FinM
     by.put.arm_at, put_arm, hgot, hput, varEntryNoun]
 
 
-/-- The bunt of `bell` the gates' samples start from (arm `382` of the tail
+/-- The bunt of `bell` the gates' samples start from (arm `766` of the tail
 of `ana`). -/
-def lpBellF : Noun := C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 3)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def lpBellF : Noun := C (A 7) (C (C (A 9) (C (A 766) (C (A 0) (A 3)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 noncomputable def lpBell : Noun := (evalFuel 2000 ana lpBellF).getD (A 0)
 
@@ -780,7 +780,7 @@ end Top
 /-! ## The leaf on `+eval-finalized`, from the generated row -/
 
 /-- The arm `+eval-finalized` of the compiler's core `ana`. -/
-noncomputable def efArm : Noun := (slot? 0xafbb ana).getD (A 0)
+noncomputable def efArm : Noun := (slot? 89963 ana).getD (A 0)
 /-- The bunt of the sample of its gate. -/
 noncomputable def efSam : Noun := (slot? 245 efArm).getD (A 0)
 /-- The battery of its gate. -/
@@ -788,7 +788,7 @@ noncomputable def efFol : Noun := (slot? 493 efArm).getD (A 0)
 /-- The clue of its hint `~%  %eval-finalized  ..ride  ~`. -/
 noncomputable def efClue : Noun := (slot? 507 efArm).getD (A 0)
 
-theorem ana_efArm : slot? 0xafbb ana = some efArm := by kernel_rfl
+theorem ana_efArm : slot? 89963 ana = some efArm := by kernel_rfl
 
 theorem efArm_eq : efArm = C (A 7) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 8) (C (C (A 1) efSam) (C (C (A 1) efFol) (C (A 0) (A 1)))))
     (C (A 11) (C (C (A 0x74736166) (C (A 1) efClue)) (C (A 0) (A 1))))))) := by kernel_rfl

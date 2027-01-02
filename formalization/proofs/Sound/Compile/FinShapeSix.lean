@@ -756,7 +756,7 @@ theorem above and in `FinShapeWalk.lean`. -/
 theorem walkAt_all {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     (hc : env.cod = senv.pure) (hmi : env.mine = senv.mine) (hrt : env.rets = senv.rets)
     (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
-    (h2 : ∀ (p q : Nomm) (b : Bell) (k : Option Noun) (ka : Sock), WalkAt senv env snd p → WalkAt senv env snd q →
+    (h2 : ∀ (p q : Nomm) (b : Bell) (k : Option Noun) (ka : SiteK), WalkAt senv env snd p → WalkAt senv env snd q →
       WalkAt senv env snd (Nomm.n2 p q (some (b, k, ka))))
     (hm : ∀ (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun), WalkAt senv env snd p →
       WalkAt senv env snd q → WalkAt senv env snd (Nomm.mean p b q body k)) :

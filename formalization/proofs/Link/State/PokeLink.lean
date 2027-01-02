@@ -156,7 +156,7 @@ theorem full_core (hS : SkaPokeLink) (hM : CompiledMonoLink) (hO : OptimizeLink)
     (FinMap.toNoun FinMap.setNoun s.cache.sccs) (FinMap.toNoun Rets.toNoun s.cache.rest.rets)
     (FinMap.toNoun Nomm.toNoun s.cache.rest.inl)
     (FinMap.toNoun NeedOrd.toNoun s.cache.rest.sure)
-    key_empty ana_ska (plainArm_nock ska_plain ana) hs3 hget hnj
+    key_empty ana_evFuel (by simp [nock_exec]) ana_ska (plainArm_nock ska_plain ana) hs3 hget hnj
     compileSccContext_scc (fastArm_nock scc_fast compileSccContext) h1 mono_at (fun x => plainArm_nock mono_plain _) h2
     optimizeContext_opt (fastArm_nock opt_fast optimizeContext) h3
 

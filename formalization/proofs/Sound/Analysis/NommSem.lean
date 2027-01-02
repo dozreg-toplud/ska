@@ -49,7 +49,7 @@ def Nomm.toNoun : Nomm → Noun
   | n0 p => C (A 0) (A p)
   | n1 p => C (A 1) p
   | n2 p q info =>
-      C (A 2) (C p.toNoun (C q.toNoun (unitNoun (fun i => C i.1.toNoun (C (unitNoun id i.2.1) i.2.2.toNoun)) info)))
+      C (A 2) (C p.toNoun (C q.toNoun (unitNoun (fun i => C i.1.toNoun (C (unitNoun id i.2.1) (C i.2.2.sock.toNoun (unitNoun EvVal.toNoun i.2.2.val)))) info)))
   | n3 p => C (A 3) p.toNoun
   | n4 p => C (A 4) p.toNoun
   | n5 p q => C (A 5) (C p.toNoun q.toNoun)
@@ -68,6 +68,10 @@ def Nomm.toNoun : Nomm → Noun
 
 
 
+/-- A site that says nothing, as the scan leaves it. -/
+theorem siteFits_dunno (lib : Lib) (g y : Noun) : SiteFits lib g ⟨Sock.dunno, none⟩ y :=
+  ⟨⟨trivial, trivial⟩, fun _ h => by cases h⟩
+
 /-- Every nomm of the table stands for its bell's formula on the bell's sock. -/
 def CodeOK (lib : Lib) (code : Bell → Option Nomm) : Prop :=
   ∀ bl nb, code bl = some nb → Annot lib code (Fits bl.less) bl.fol nb
@@ -75,7 +79,7 @@ def CodeOK (lib : Lib) (code : Bell → Option Nomm) : Prop :=
 /-- **The bell of a direct call has a nomm**: a nomm `[%2 p q `[bl k a]]` that
 satisfies `Annot` calls a bell of the table. -/
 theorem Annot.n2_code {lib : Lib} {code : Bell → Option Nomm} :
-    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun} {a : Sock},
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun} {a : SiteK},
       n = Nomm.n2 p q (some (bl, k, a)) → ∃ nb, code bl = some nb := by
   intro P f n h
   induction h with

@@ -31,7 +31,7 @@ namespace Ana
 
 open Nock
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 section Arm
 
@@ -108,7 +108,7 @@ theorem gprod_put {g : Graph} (hg : ∀ i d, g i = some d → SockG G d.prod) {i
   · exact hg j e hj
 
 theorem clInv_stable : LocalStable (fun gs : GenS M R => ClInv G gs.st) := by
-  intro gs gs' h _ _ e3 e4 e5 e6 _ _ _ _
+  intro gs gs' h _ _ e3 e4 e5 e6 _ _ _ _ _ _
   exact h.congr e3 e4 e5 e6
 
 /-! ## 2. The writes -/
@@ -158,7 +158,7 @@ theorem popGo_C {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R),
       · trivial
       · exact hp0
     let st2 : SkaState M R :=
-      { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top,
+      { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top, kons := Treap.del st.kons top, kith := Treap.del st.kith top, fam := famDrop st.fam [top],
                 g := Treap.put st.g top d', done := putMi st.done top d' }
     have c2 : ClInv G st2 := by
       refine ⟨?_, hc.done_g.putMi hd', fun i o hi => ?_, fun i hi => hc.stk_key i (by rw [hl]; exact List.mem_cons_of_mem _ hi),
@@ -186,28 +186,39 @@ theorem popGo_C {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R),
 theorem pop_C {id : Ident} {st st' : SkaState M R} (hc : ClInv G st) (h : pop id st = some st') : ClInv G st' :=
   popGo_C st.stk st st' rfl hc h
 
-/-! ## 3. The arms -/
+/-! ## 3. The arms
+
+Each arm keeps the invariant where the budget of `+ev` stands still: a try lowers it, and its product is a noun of its
+own, which need not be in `G`. -/
+
+/-- `+msg-sock` keeps good regions of its first sock. -/
+theorem sockG_msgSock_left {a b m : Sock} (hv : a ≠ Sock.void) (ha : SockG G a) (hm : msgSock a b = some m) : SockG G m :=
+  msgSock_keeps (P := SockG G) trivial (fun h => h.1) (fun h => h.2) (fun h1 h2 => sockG_knitFold h1 h2) hv ha hm
 
 /-- What the `resolve` loop begun with `orig` keeps, for a good `orig.1`. -/
 def ResC (G : Noun → Prop) (orig : Ident) (res : ResGo M R) : Prop :=
   ∀ idT gs r gs', SockG G orig.1 → ClInv G gs.st → KeyG G idT → res idT gs = some (r, gs') →
-    ClInv G gs'.st ∧ SockG G r.2.prod
+    gs'.st.bud = gs.st.bud → ClInv G gs'.st ∧ SockG G r.2.prod
 
 def AnaC (G : Noun → Prop) (ana : AnaGo M R) : Prop :=
-  ∀ id st low st', ClInv G st → KeyG G id → ana id st = some (low, st') → ClInv G st'
+  ∀ id st low st', ClInv G st → KeyG G id → ana id st = some (low, st') →
+    st'.bud = st.bud → ClInv G st'
 
 def RunC (G : Noun → Prop) (run : RunGo M R) : Prop :=
-  ∀ id index st r st', ClInv G st → KeyG G id → run id index st = some (r, st') → ClInv G st'
+  ∀ id index st r st', ClInv G st → KeyG G id → run id index st = some (r, st') →
+    st'.bud = st.bud → ClInv G st'
 
 def MemC (G : Noun → Prop) (mem : MemGo M R) : Prop :=
-  ∀ index pass ms st r st', ClInv G st → mem index pass ms st = some (r, st') → ClInv G st'
+  ∀ index pass ms st r st', ClInv G st → mem index pass ms st = some (r, st') →
+    st'.bud = st.bud → ClInv G st'
 
 def PassC (G : Noun → Prop) (pass : PassGo M R) : Prop :=
-  ∀ id index p st low st', ClInv G st → pass id index p st = some (low, st') → ClInv G st'
+  ∀ id index p st low st', ClInv G st → pass id index p st = some (low, st') →
+    st'.bud = st.bud → ClInv G st'
 
 theorem resolveStep_C (env : Env R) (hG : SubC G) {orig : Ident} {resolve : ResGo M R} {analyze : AnaGo M R}
-    (hres : ResC G orig resolve) (hana : AnaC G analyze) : ResC G orig (resolveStep env resolve analyze orig) := by
-  intro idT gs r gs' ho hc hk e
+    (hres : ResC G orig resolve) (hana : AnaC G analyze) : ResC G orig (resolveStep env cx kok resolve analyze orig) := by
+  intro idT gs r gs' ho hc hk e hb
   unfold resolveStep at e
   cases hg : Treap.get gs.st.g idT with
   | some d =>
@@ -234,11 +245,10 @@ theorem resolveStep_C (env : Env R) (hG : SubC G) {orig : Ident} {resolve : ResG
       · cases e
       · rename_i i hrc
         have hki : KeyG G i := by
-          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, hj, hm, he⟩
+          rcases recursiveCall_cases hrc with ⟨hb, _⟩ | ⟨_, j, _, _, hm, he⟩
           · cases hb
-          · have hkj := hc.stk_key j hj
-            exact ⟨by rw [he]; exact hk.1, sockG_msgSock hk.2.1 hkj.2.1 hm, msgSock_ne_void hk.2.2 hm⟩
-        exact hres i gs r gs' ho hc hki e
+          · exact ⟨by rw [he]; exact hk.1, sockG_msgSock_left hk.2.2 hk.2.1 hm, msgSock_ne_void hk.2.2 hm⟩
+        exact hres i gs r gs' ho hc hki e hb
       · rename_i i hrc
         simp only [Option.map_eq_some_iff] at e
         obtain ⟨o, _, e⟩ := e
@@ -247,7 +257,7 @@ theorem resolveStep_C (env : Env R) (hG : SubC G) {orig : Ident} {resolve : ResG
       · simp only [Option.map_eq_some_iff] at e
         obtain ⟨⟨low, st'⟩, ha, e⟩ := e
         cases e
-        have c' := hana idT gs.st low st' hc hk ha
+        have c' := hana idT (findNew gs.st cx.id orig.2 idT kok) low st' (hc.congr rfl rfl rfl rfl) hk ha hb
         exact ⟨c', c'.gitG idT⟩
 
 theorem regG_foldDarkGo : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), RegG G c d →
@@ -283,20 +293,21 @@ theorem sockG_foldDark {s s' : Sock} (h : SockG G s) (e : foldDark s = some s') 
     exact regG_foldDarkGo c d r h hr
 
 theorem runStep_C (env : Env R) (memoF : Memo M) (hG : SubC G) (hS : SafC G) {n : Nat}
-    (hres : ∀ k, k < n → ∀ orig, ResC G orig (resolve env memoF k orig)) :
+    (hres : ∀ k, k < n → ∀ cx kok orig, ResC G orig (resolve env memoF k cx kok orig)) :
     RunC G (runStep (folLoop env memoF n)) := by
-  intro id index st r st' hc hk e
+  intro id index st r st' hc hk e hb
   unfold runStep at e
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, hre⟩ := e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have c0 : ClInv G (genInit index st0).st := hc.congr rfl rfl rfl rfl
-  have hRG : ∀ k, k < n → ResGG G (fun gs : GenS M R => ClInv G gs.st) (resolveR env memoF k) := by
-    intro k hk idT gs r gs' hi hf' hs' hv e
+  have hRG : ∀ k, k < n → ∀ cx kok, ResGG G (fun gs : GenS M R => ClInv G gs.st) (resolveR env memoF k cx kok) := by
+    intro k hk cx kok idT gs r gs' hi hf' hs' hv e hb
     simp only [resolveR, Option.bind_eq_some_iff] at e
     obtain ⟨s, hs, e⟩ := e
-    exact hres k hk idT (s, idT.2) gs r gs' hs' hi ⟨hf', sockG_foldDark hs' hs, foldDark_ne_void hv hs⟩ e
-  obtain ⟨c1, p1⟩ := run_folG env memoF hG hS clInv_stable hRG c0 hk.1 hk.2.1 hf
+    exact hres k hk cx kok idT (s, idT.2) gs r gs' hs' hi ⟨hf', sockG_foldDark hs' hs, foldDark_ne_void hv hs⟩ e hb
+  obtain ⟨c1, p1⟩ := run_folG env memoF hG hS clInv_stable (fun k h kok => hRG k h _ kok) c0 hk.1 hk.2.1 hf
+    ((runEnd_rest hre).1.symm.trans hb)
   obtain ⟨e1, e2, e3, dn, e4⟩ := runEnd_fields hre
   have hold : SockG G (gitG st0.g id).core.prod := hc.gitG id
   obtain ⟨rd, hrd, hcore⟩ := runEnd_core hre
@@ -312,9 +323,10 @@ theorem runStep_C (env : Env R) (memoF : Memo M) (hG : SubC G) (hS : SafC G) {n 
     · rename_i h; rw [h]; exact hk
     · exact c1.g_key i d hi
 
-theorem memberStep_C {run : RunGo M R} {mem : MemGo M R} (hrun : RunC G run) (hmem : MemC G mem) :
+theorem memberStep_C {run : RunGo M R} {mem : MemGo M R} (hrunB : RunBud run) (hmemB : MemBud mem)
+    (hrun : RunC G run) (hmem : MemC G mem) :
     MemC G (memberStep run mem) := by
-  intro index pass ms st r st' hc e
+  intro index pass ms st r st' hc e hb
   cases ms with
   | nil =>
     simp only [memberStep, Option.some.injEq, Prod.mk.injEq] at e
@@ -325,64 +337,81 @@ theorem memberStep_C {run : RunGo M R} {mem : MemGo M R} (hrun : RunC G run) (hm
         ((Treap.get st.order m).bind fun o => (run m o st1).bind fun r =>
           if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
           (mem index pass ms r.2).map fun t => ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)) = some (r, st') →
-        st1.g = st.g → st1.done = st.done → st1.order = st.order → st1.stk = st.stk → ClInv G st' := by
-      intro st1 e h1 h2 h3 h4
+        st1.g = st.g → st1.done = st.done → st1.order = st.order → st1.stk = st.stk → st1.bud = st.bud → ClInv G st' := by
+      intro st1 e h1 h2 h3 h4 h5
       simp only [Option.bind_eq_some_iff] at e
       obtain ⟨o, ho, ⟨r1, st2⟩, hr, e⟩ := e
       have c1 : ClInv G st1 := hc.congr h1 h2 h3 h4
-      have c2 := hrun _ _ _ _ _ c1 (hc.ord_key m o ho) hr
+      have b1 := hrunB _ _ _ _ _ hr
       split at e
       · simp only [Option.some.injEq, Prod.mk.injEq] at e
         obtain ⟨_, rfl⟩ := e
-        exact c2
+        exact hrun _ _ _ _ _ c1 (hc.ord_key m o ho) hr (by bud)
       · simp only [Option.map_eq_some_iff] at e
         obtain ⟨⟨t1, st3⟩, ht, e⟩ := e
         cases e
-        exact hmem _ _ _ _ _ _ c2 ht
+        have b2 := hmemB _ _ _ _ _ _ ht
+        exact hmem _ _ _ _ _ _ (hrun _ _ _ _ _ c1 (hc.ord_key m o ho) hr (by bud)) ht (by bud)
     simp only [memberStep] at e
     split at e
-    · exact hmem _ _ _ _ _ _ hc e
+    · exact hmem _ _ _ _ _ _ hc e hb
     · by_cases hp : pass > 1
       · simp only [hp, ite_true] at e
-        exact key _ e rfl rfl rfl rfl
+        exact key _ e rfl rfl rfl rfl rfl
       · simp only [hp, ite_false] at e
-        exact key _ e rfl rfl rfl rfl
+        exact key _ e rfl rfl rfl rfl rfl
 
-theorem passStep_C {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmem : MemC G mem)
+theorem passStep_C {n : Nat} {mem : MemGo M R} {pass : PassGo M R} (hmemB : MemBud mem) (hpassB : PassBud pass)
+    (hmem : MemC G mem)
     (hpass : PassC G pass) : PassC G (passStep n mem pass) := by
-  intro id index p st low st' hc e
+  intro id index p st low st' hc e hb
   unfold passStep at e
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨ab, _, members, _, ⟨r1, st2⟩, hml, e⟩ := e
-  have c2 : ClInv G st2 := hmem _ _ _ _ _ _ (by exact hc.congr rfl rfl rfl rfl) hml
+  have b1 := hmemB _ _ _ _ _ _ hml
+  have c2 : st2.bud = st.bud → ClInv G st2 := fun h => hmem _ _ _ _ _ _ (by exact hc.congr rfl rfl rfl rfl) hml h
   simp only at e
   split at e
   · simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨_, rfl⟩ := e
-    exact c2
+    exact c2 hb
   · split at e
     · unfold passEnd at e
       simp only [Option.bind_eq_some_iff] at e
       obtain ⟨_, _, _, _, e⟩ := e
       split at e
-      · exact hpass _ _ _ _ _ _ c2 e
+      · have b2 := hpassB _ _ _ _ _ _ e
+        exact hpass _ _ _ _ _ _ (c2 (by bud)) e (by bud)
       · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at e
         obtain ⟨st3, hc3, st4, hp, e⟩ := e
         cases e
-        exact pop_C (cull_C c2 hc3) hp
-    · exact hpass _ _ _ _ _ _ c2 e
+        have b2 := (cull_rest hc3).1
+        have b3 := pop_bud hp
+        exact pop_C (cull_C (c2 (by bud)) hc3) hp
+    · have b2 := hpassB _ _ _ _ _ _ e
+      exact hpass _ _ _ _ _ _ (c2 (by bud)) e (by bud)
 
 theorem cullPass_C {n : Nat} {pass : PassGo M R} (hpass : PassC G pass) {id : Ident} {index : Nat}
-    {st st' : SkaState M R} {low : Nat} (hc : ClInv G st) (h : cullPass n pass id index st = some (low, st')) :
+    {st st' : SkaState M R} {low : Nat} (hc : ClInv G st) (h : cullPass n pass id index st = some (low, st'))
+    (hb : st'.bud = st.bud) :
     ClInv G st' := by
   unfold cullPass at h
   simp only [Option.bind_eq_some_iff] at h
   obtain ⟨st1, hc1, h⟩ := h
-  exact hpass _ _ _ _ _ _ (cull_C hc hc1) h
+  exact hpass _ _ _ _ _ _ (cull_C hc hc1) h (by have := (cull_rest hc1).1; bud)
+
+theorem cullPass_bud {n : Nat} {pass : PassGo M R} (hpassB : PassBud pass) {id : Ident} {index : Nat}
+    {st st' : SkaState M R} {low : Nat} (h : cullPass n pass id index st = some (low, st')) : st'.bud ≤ st.bud := by
+  unfold cullPass at h
+  simp only [Option.bind_eq_some_iff] at h
+  obtain ⟨st1, hc1, h⟩ := h
+  have := (cull_rest hc1).1
+  have := hpassB _ _ _ _ _ _ h
+  omega
 
 /-- **A push of a good identity keeps `ClInv`.** -/
 theorem push_C {st : SkaState M R} (hc : ClInv G st) {id : Ident} (hk : KeyG G id) (index : Nat) :
-    ClInv G { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
+    ClInv G { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk, fam := famPush st.fam id,
                       g := Treap.put st.g id FDatum.bunt } := by
   refine ⟨?_, hc.done_g, fun i o hi => ?_, fun i hi => ?_, fun i d hi => ?_⟩
   · show ∀ i d, gCore (Treap.put st.g id FDatum.bunt) i = some d → SockG G d.prod
@@ -403,8 +432,8 @@ theorem push_C {st : SkaState M R} (hc : ClInv G st) {id : Ident} (hk : KeyG G i
     · exact hc.g_key i d hi'
 
 theorem analyzeStep_C (hG : SubC G) {n : Nat} {memoF : Memo M} (hmG : MemoG G memoF) {run : RunGo M R}
-    {pass : PassGo M R} (hrun : RunC G run) (hpass : PassC G pass) : AnaC G (analyzeStep n memoF run pass) := by
-  intro id st low st' hc hk e
+    {pass : PassGo M R} (hrunB : RunBud run) (hpassB : PassBud pass) (hrun : RunC G run) (hpass : PassC G pass) : AnaC G (analyzeStep n memoF run pass) := by
+  intro id st low st' hc hk e hb
   unfold analyzeStep at e
   split at e
   · cases e
@@ -423,30 +452,31 @@ theorem analyzeStep_C (hG : SubC G) {n : Nat} {memoF : Memo M} (hmG : MemoG G me
       · exact hc.g_key i d hi'
   · simp only [Option.bind_eq_some_iff] at e
     obtain ⟨⟨r1, st2⟩, hr, e⟩ := e
-    have c2 : ClInv G st2 := hrun _ _ _ _ _ (push_C hc hk st.next) hk hr
+    have b1 := hrunB _ _ _ _ _ hr
+    have c2 : st2.bud = st.bud → ClInv G st2 := fun h => hrun _ _ _ _ _ (push_C hc hk st.next) hk hr h
     simp only at e
     split at e
     · simp only [Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨_, rfl⟩ := e
-      exact c2
+      exact c2 hb
     · split at e
-      · exact cullPass_C hpass c2 e
+      · exact cullPass_C hpass (c2 (by have := cullPass_bud hpassB e; bud)) e (by have := cullPass_bud hpassB e; bud)
       · simp only [Option.bind_eq_some_iff] at e
         obtain ⟨ab, _, e⟩ := e
         split at e
-        · exact cullPass_C hpass c2 e
+        · exact cullPass_C hpass (c2 (by have := cullPass_bud hpassB e; bud)) e (by have := cullPass_bud hpassB e; bud)
         · simp only [Option.map_eq_some_iff] at e
           obtain ⟨st3, hp, e⟩ := e
           cases e
-          exact pop_C c2 hp
+          exact pop_C (c2 (by have := pop_bud hp; bud)) hp
 
 /-- The arms at the fuel `n` keep `ClInv G`. -/
 def AllCl (G : Noun → Prop) (env : Env R) (memoF : Memo M) (n : Nat) : Prop :=
-  (∀ orig, ResC G orig (resolve env memoF n orig)) ∧ AnaC G (analyze env memoF n) ∧ RunC G (run env memoF n) ∧
+  (∀ cx kok orig, ResC G orig (resolve env memoF n cx kok orig)) ∧ AnaC G (analyze env memoF n) ∧ RunC G (run env memoF n) ∧
     PassC G (passLoop env memoF n) ∧ MemC G (memberLoop env memoF n)
 
 theorem allCl_zero (env : Env R) (memoF : Memo M) : AllCl G env memoF 0 := by
-  refine ⟨fun _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ h => ?_,
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ h => ?_,
     fun _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ h => ?_⟩
   · rw [resolve_zero] at h; cases h
   · rw [analyze_zero] at h; cases h
@@ -465,59 +495,36 @@ theorem allCl (env : Env R) (memoF : Memo M) (hG : SubC G) (hS : SafC G) (hmG : 
     · have e : k = n + 1 := Nat.le_antisymm hk hl
       subst e
       obtain ⟨r, a, u, p, m⟩ := allCl env memoF hG hS hmG n n (Nat.le_refl n)
+      have uB : RunBud (run env memoF n) := fun _ _ _ _ _ h => run_bud env memoF n h
+      have mB : MemBud (memberLoop env memoF n) := fun _ _ _ _ _ _ h => memberLoop_bud env memoF n h
+      have pB : PassBud (passLoop env memoF n) := fun _ _ _ _ _ _ h => passLoop_bud env memoF n h
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · intro orig; rw [resolve_succ]; exact resolveStep_C env hG (r orig) a
-      · rw [analyze_succ]; exact analyzeStep_C hG hmG u p
+      · intro cx kok orig; rw [resolve_succ]; exact resolveStep_C env hG (r cx kok orig) a
+      · rw [analyze_succ]; exact analyzeStep_C hG hmG uB pB u p
       · rw [run_succ]
         exact runStep_C env memoF hG hS (fun k hk => (allCl env memoF hG hS hmG n k (Nat.le_of_lt hk)).1)
-      · rw [passLoop_succ]; exact passStep_C m p
-      · rw [memberLoop_succ]; exact memberStep_C u m
+      · rw [passLoop_succ]; exact passStep_C mB pB m p
+      · rw [memberLoop_succ]; exact memberStep_C uB mB u m
 
 /-- A pass that goes on keeps `ClInv G`. -/
 theorem passGoOn_C (env : Env R) (memoF : Memo M) (hG : SubC G) (hS : SafC G) (hmG : MemoG G memoF)
     {n : Nat} {id : Ident} {index pass : Nat} {st st' : SkaState M R} (hc : ClInv G st)
-    (h : PassGoOn env memoF n id index pass st st') : ClInv G st' := by
+    (h : PassGoOn env memoF n id index pass st st') (hb : st'.bud = st.bud) : ClInv G st' := by
   have key : ∀ members r, memberLoop env memoF n index pass members
       { st with stats := { st.stats with passes := st.stats.passes + 1 } } = some (r, st') → ClInv G st' :=
-    fun members r hml => (allCl env memoF hG hS hmG n n (Nat.le_refl n)).2.2.2.2 _ _ _ _ _ _ (by exact hc.congr rfl rfl rfl rfl) hml
+    fun members r hml => (allCl env memoF hG hS hmG n n (Nat.le_refl n)).2.2.2.2 _ _ _ _ _ _ (by exact hc.congr rfl rfl rfl rfl) hml hb
   rcases h with ⟨ab, members, r, _, _, h3, _⟩ | ⟨ab, members, r, _, _, h3, _⟩
   · exact key members r h3
   · exact key members r h3
 
+/-- A pass does not raise the budget. -/
+theorem passGoOn_bud (env : Env R) (memoF : Memo M) {n : Nat} {id : Ident} {index pass : Nat} {st st' : SkaState M R}
+    (h : PassGoOn env memoF n id index pass st st') : st'.bud ≤ st.bud := by
+  rcases h with ⟨ab, members, r, _, _, h3, _⟩ | ⟨ab, members, r, _, _, h3, _⟩
+  · exact memberLoop_bud env memoF n h3
+  · exact memberLoop_bud env memoF n h3
+
 end Arm
-
-/-! ## 4. `OkId` of the members, and the loop of one component -/
-
-/-- **The closure invariant as a theorem of the model**: from `ClInv` at the
-loop's entry, with `G = NGood As B`, every stack member along the chains of
-passes is `OkId (nounsUpTo As B) (leafList As B)`. -/
-theorem hok_of_clInv (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
-    {id : Ident} {index : Nat} {rest : List Ident} {x : Nat × SkaState M R}
-    (hc : ChainInv memoF id index rest x.2) (hx : ClInv (NGood As B) x.2) :
-    ∀ y, PassReachQ env memoF id index x y → ∀ i ∈ y.2.stk, OkId (nounsUpTo As B) (leafList As B) i := by
-  intro y hy
-  have hcy : ClInv (NGood As B) y.2 := by
-    induction hy with
-    | refl => exact hx
-    | step _ hp ih => exact passGoOn_C env memoF (subC_nGood As B) (safC_nGood As B) hmG ih hp
-  have hiy := passReachQ_inv env hmF hmT hmN hmI hy hc
-  intro i hi
-  obtain ⟨k1, k2, k3⟩ := hcy.stk_key i hi
-  exact okId_of_good k1 k3 (TInv.stk hiy.1 hiy.2.1 hi) k2
-
-/-- **The pass loop of one component returns** from `KruskalBT`, `RunHalts`,
-a good stack at its entry, and the arm invariant
-`ClInv (NGood As B)` at its entry with a persistent memo of good products:
-`passLoop_returns_ws` with `hok` discharged. -/
-theorem passLoop_returns_wc (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
-    (hhe : env.he = Compiler.heSock) {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
-    (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) :
-    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_ws hK env hmF hmT hmN hmI hrun hhe id index rest x hc hQ hsg
-    (hok_of_clInv env hmF hmT hmN hmI hmG hc hx)
 
 end Ana
 end SkaModel

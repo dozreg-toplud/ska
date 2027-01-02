@@ -56,7 +56,7 @@ theorem skaCallgraph_closed (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) 
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h
   obtain ⟨⟨F, _, c⟩, _, _, _, _, ⟨d, hd⟩, _, _⟩ := (allP2 env memoF hmF hmN n n (Nat.le_refl n)).2.1 root
-    (SkaState.init reg) low st (fun _ => False) (CInv.init memoF reg) hw hnr hnvr
+    (SkaState.init env root reg) low st (fun _ => False) (CInv.init memoF env root reg) hw hnr hnvr
     (by simp [SkaState.init, Treap.get_empty]) ha
   exact ⟨by rw [hd]; simp, (c.clo hmC).1⟩
 

@@ -307,7 +307,7 @@ structure RetsEnv (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) 
     (sccs0 : FinMap Bell (FinMap Bell Unit)) (inl : Bell → CacheX → Option (Nomm × CacheX))
     (kids : Nomm → Nomm → FinMap Bell Unit) : Prop where
   rank : RRank T S
-  nomm : ∀ m, (T.code m).isSome = true → ∃ nm, T.inl m = some nm ∧ Bake.NoAx0 nm
+  nomm : ∀ m, (T.code m).isSome = true → ∃ nm, T.inl m = some nm ∧ Bake.NoEdit0 nm
   kids : KidsAre kids
   kid : ∀ m c, P m → (T.code m).isSome = true → c ∈ retsKids T m → P c
   cls : ∀ b, P b → ∃ s, Treap.get sccs0 b = some s ∧ (S b).1 = tapKeys s ∧ ∀ x ∈ tapKeys s, P x

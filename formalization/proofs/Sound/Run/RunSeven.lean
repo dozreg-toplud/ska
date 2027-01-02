@@ -68,6 +68,7 @@ theorem annot_cell {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
   | n1 => exact ⟨_, _, Annot.n1⟩
   | indirect h1 h2 => exact ⟨_, _, Annot.indirect h1 h2⟩
   | direct h1 h2 h3 h4 h5 h6 => exact ⟨_, _, Annot.direct h1 h2 h3 h4 h5 h6⟩
+  | foldKeep h1 h2 h3 h4 h5 => exact ⟨_, _, Annot.foldKeep h1 h2 h3 h4 h5⟩
   | inline h1 h2 h3 h4 => exact ⟨_, _, Annot.inline h1 h2 h3 h4⟩
   | n3 h1 => exact ⟨_, _, Annot.n3 h1⟩
   | n4 h1 => exact ⟨_, _, Annot.n4 h1⟩
@@ -111,6 +112,10 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
   | inline hb _ hq _hfs _ _ =>
     intro p q e; cases e
     exact ⟨⟨_, hb⟩, _, _, hq, fun x gul m t v hx hv => img_nomm hc hb hx hv⟩
+  | foldKeep hb hr _ _ _ _ _ =>
+    intro p q e; cases e
+    obtain ⟨a1, a2, hb'⟩ := annot_cell hb
+    exact ⟨⟨_, Annot.cons hb' hr⟩, fun _ => True, _, Annot.n1, fun _ _ _ _ _ _ _ => trivial⟩
   | n7 hb hq _ _ =>
     intro p q e; cases e
     exact ⟨⟨_, hb⟩, _, _, hq, fun x gul m t v hx hv => img_nomm hc hb hx hv⟩

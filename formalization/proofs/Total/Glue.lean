@@ -1,6 +1,5 @@
 import proofs.Sound.Analysis.PokeLeavesAnalysis
 import proofs.Sound.Analysis.PokeHalt
-import proofs.Sound.Analysis.KruskalBT
 import proofs.Sound.Interpreter.Contract
 
 /-!
@@ -19,9 +18,8 @@ import proofs.Sound.Interpreter.Contract
 
 The scan itself is discharged by theorems of `proofs/Sound/Analysis` (put together in `ScanArmRet.lean`), at the fuels `anaFuel`, `bakeFuel`:
 
-* `+ska-callgraph` and `+prune-callgraph` return: `cgHalts_holds` with `Ana.kruskalBT`, then `anaHalts_of_cgHalts`
-  and `anaEndsN_of_halts`.  It takes `env.he = heSock`, `FastOK env` (the abstract `+register-fast` returns),
-  and of the state `ScanInv`: `InvB`, a memo with no callees;
+* `+ska-callgraph` and `+prune-callgraph` return: the hypothesis `CgHalts`, then `anaHalts_of_cgHalts`
+  and `anaEndsN_of_halts`.  It takes of the state `ScanInv`: `InvB`, a memo with no callees;
 * the worklist of `+bake-graph` ends: `bakeEnds_of_drops (bakeDrops_of_ok pokeBakeOK)`, no hypothesis;
 * its final pass returns: `finalEnds_always`.
 

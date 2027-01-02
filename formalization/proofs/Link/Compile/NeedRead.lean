@@ -58,7 +58,7 @@ theorem read_some_bind {σ α β : Type} (a : α) (f : α → StateT σ Option �
 
 /-- **The direct call with no key, behind the drop test, as a read of the callee's need bound to the rest.** -/
 theorem callLS_needRead (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm) (b : Bell)
-    (m : Sock) (goal : CGoalL S) (region : List Nat)
+    (m : SiteK) (goal : CGoalL S) (region : List Nat)
     (hd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && noneEquivalentL laz) = false) :
     callLS env rp rq p q (some (b, Option.none, m)) goal region =
       ((fun s => (env.need b).map fun v => (v, s) : CMS Map NeedOrd) >>= fun bNed => do

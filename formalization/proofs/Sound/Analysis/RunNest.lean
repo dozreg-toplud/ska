@@ -1,42 +1,33 @@
 import proofs.Sound.Analysis.PassClosureArm
-import proofs.Sound.Analysis.RegsKeep
+import proofs.Sound.Analysis.TidyRet
+import proofs.Sound.Analysis.ConvAna
 
 /-!
 # The nesting of `+analyze`: `RunHalts` from one run
 
-`passLoop_returns_wc` asks that every run of a stack member return
-(`RunHalts env memoF Q`).  A run analyses its formula; a direct call to a new
-function runs `+analyze`, which pushes it, runs it, and may start the pass
-loop of its component, whose runs push further.  The induction is on the
-stack (`goodUp_acc`): every nested push grows a good stack with `OkId`
-members on top of the stack of its caller, and that growth is well-founded
-from `KruskalBT`.
+A run analyses its formula; a direct call to a new function runs `+analyze`, which pushes it, runs it, and may start the
+pass loop of its component, whose runs push further.  The induction is on the budget `bud` of `+ev` first, and then on
+the stack (`goodUp_acc`).
 
-* **`QN env G S`**: the states of the nesting over the base stack `S`: a good
-  stack grown on top of `S`, and the invariants the runs keep (`ClInv G`,
-  `TInv`, `WInv`).  Runs keep it (`qn_keeps`, from `allS`, `allCl`, `allPT`,
-  `run_winv`, `allP2`).
-* **`RunLocal`**: a run from a state of `QN S` returns when every
-  `+analyze` that its `resolve` starts (`PushOK S`: a miss of the graph and
-  of `+recursive-call` at a state of `QN S`, of a good identity) returns.
-  Proved (`runLocal_of`) from **`FolLocal`** (`+run` and `fol-loop` with
-  `resolve` as an oracle, proved in `FolHalts.lean` from `FastOK`) and
-  **`ResLocal`** (`resolve` with `+analyze` as an
-  oracle), which is proved (`resLocal_of`: the `%he` turns cut `heMeasure`,
-  `%rec` finds its frame in `order`, and `+git:mi` and `+recursive-call` do
-  not crash on tidy socks: `hugeMk_tidy`, `msgSock_tidy`, `hitOK_of` from
-  `MemoTP`, which now also records the subject sock of each entry,
-  `recOK_of` from `SInv` and `TInv`).
-* **`AnaEntry`**, proved (`anaEntry_holds`): the state at which `+analyze`
-  starts the pass loop of a new component (after its push, its run and
-  `+cull`) has `ChainInv`.
-* **`analyze_halts_of`**: from the runs at the stacks above `S`, every
-  `+analyze` of `PushOK S` returns: a memo hit, or the push, the run, and
-  `+pop` or `+cull` and the pass loop (`passLoop_returns_wc` for the nested
-  component).
-* **`runHalts_nest`**: the mutual induction, once: `RunHalts` at `QN S` for
-  every `S`.  `FolLocal` is proved in `FolHalts.lean` (`folLocal_holds`),
-  which also holds `skaCallgraph_returns`.
+Why two inductions.  While the budget stands still no call is folded, so every formula and every known part of a subject
+is a part of finitely many nouns (`ClInv G`), and a good stack of such identities cannot grow without end, by Kruskal's
+theorem.  A fold makes a noun that need not be a part of anything seen before, and it costs one of `bud`, which is
+finite.  So where a state has less budget than the induction stands at, the finitely many nouns are chosen anew from that
+state (`exists_clInv`), and the induction on the budget answers.
+
+* **`QN env th G b S`**: the states of the nesting over the base stack `S` with at most `b` of budget: a good stack grown
+  on top of `S`, `TInv`, `WInv`, `KS`, and `ClInv G` where the budget is `b`.  Runs keep it (`qn_keeps`).
+* **`RunLocal`**: a run from a state of `QN S` returns when every `+analyze` that its `resolve` starts (`PushOK S`)
+  returns.  From **`FolLocal`** (`+run` and `fol-loop` with `resolve` as an oracle, `FolHalts.lean`) and **`ResLocal`**
+  (`resolve` with `+analyze` as an oracle), proved here (`resLocal_of`): a `%he` turn cuts `heMeasure`, `%rec` finds its
+  frame in `order`, and `+git:mi` and `+recursive-call` do not crash on tidy socks.
+* **`passLoop_returns_wc`**: the pass loop returns from `RunHalts`.  Along a chain of passes the budget is constant from
+  some pass on, and the nouns are chosen at that pass.
+* **`analyze_halts_of`**: from the runs at the stacks above `S` and the runs with less budget, every `+analyze` of
+  `PushOK S` returns.
+* **`runHalts_nest`**: the two inductions.
+
+Everything here rests on `StackGuard env th`, which the library has at `th = heStack` (`stackGuard`, `PassStack.lean`).
 -/
 
 namespace Formalization
@@ -47,92 +38,169 @@ open Nock
 
 variable {M : Type → Type → Type} [Treap M] {R : Type}
 
+/-! ## 0. One bound for the nouns of a state -/
+
+/-- The atoms of a noun. -/
+def nounAtoms : Noun → List Nat
+  | Noun.atom k => [k]
+  | Noun.cell h t => nounAtoms h ++ nounAtoms t
+
+theorem atomsIn_sub {As Bs : List Nat} (h : ∀ a ∈ As, a ∈ Bs) : ∀ n, AtomsIn As n → AtomsIn Bs n
+  | Noun.atom _, ha => h _ ha
+  | Noun.cell x y, ha => ⟨atomsIn_sub h x ha.1, atomsIn_sub h y ha.2⟩
+
+theorem atomsIn_self : ∀ n, AtomsIn (nounAtoms n) n
+  | Noun.atom k => List.mem_singleton_self k
+  | Noun.cell x y => ⟨atomsIn_sub (fun _ ha => List.mem_append_left _ ha) x (atomsIn_self x),
+      atomsIn_sub (fun _ ha => List.mem_append_right _ ha) y (atomsIn_self y)⟩
+
+theorem nsize_le_sum : ∀ (l : List Noun) (n : Noun), n ∈ l → nsize n ≤ (l.map nsize).sum
+  | [], _, h => absurd h List.not_mem_nil
+  | x :: l, n, h => by
+    rcases List.mem_cons.mp h with rfl | h
+    · simp only [List.map_cons, List.sum_cons]; omega
+    · have := nsize_le_sum l n h
+      simp only [List.map_cons, List.sum_cons]; omega
+
+/-- **Finitely many nouns are good for one bound.** -/
+theorem exists_nGood (l : List Noun) : ∃ As B, ∀ n ∈ l, NGood As B n :=
+  ⟨l.flatMap nounAtoms, (l.map nsize).sum, fun n hn =>
+    ⟨nsize_le_sum l n hn, atomsIn_sub (fun _ ha => List.mem_flatMap.mpr ⟨n, hn, ha⟩) n (atomsIn_self n)⟩⟩
+
+theorem regG_of {G : Noun → Prop} (hG : SubC G) : ∀ (c : Cape) (d : Noun), G d → RegG G c d
+  | Cape.yes, _, h => h
+  | Cape.no, _, _ => trivial
+  | Cape.cell _ _, Noun.atom _, _ => trivial
+  | Cape.cell a b, Noun.cell x y, h => ⟨regG_of hG a x (hG x y h).1, regG_of hG b y (hG x y h).2⟩
+
+/-- The data of a sock (`0` for `%void`). -/
+def sockData : Sock → Noun
+  | Sock.void => A 0
+  | Sock.mk _ d => d
+
+theorem sockG_of {G : Noun → Prop} (hG : SubC G) {s : Sock} (h : G (sockData s)) : SockG G s := by
+  cases s with
+  | void => trivial
+  | mk c d => exact regG_of hG c d h
+
+/-- The data of the products of a memo. -/
+def memoProds (m : Memo M) : List Noun :=
+  (Treap.tap m).flatMap fun p => (Treap.tap p.2).map fun e => sockData e.2.2.prod
+
+theorem memoG_of {As : List Nat} {B : Nat} {m : Memo M} (h : ∀ n ∈ memoProds m, NGood As B n) : MemoG (NGood As B) m :=
+  fun f' ms s' e h1 h2 => sockG_of (subC_nGood As B) (h _ (List.mem_flatMap.mpr ⟨(f', ms),
+    (Treap.mem_tap _ _ _).mpr h1, List.mem_map.mpr ⟨(s', e), (Treap.mem_tap _ _ _).mpr h2, rfl⟩⟩))
+
+/-- The nouns of a graph: the subjects, the formulas and the products. -/
+def graphNouns (g : Callgraph M) : List Noun :=
+  (Treap.tap g).flatMap fun p => [sockData p.1.1, p.1.2, sockData p.2.prod]
+
+/-- **The nouns of a state, of the persistent memo and of an identity have one bound.** -/
+theorem exists_clInv {memoF : Memo M} {st : SkaState M R} {F : Entry → Prop} (hc : CInv memoF st F) (id : Ident) :
+    ∃ As B, ClInv (NGood As B) st ∧ MemoG (NGood As B) memoF ∧ (id.1 ≠ Sock.void → KeyG (NGood As B) id) := by
+  obtain ⟨As, B, h⟩ := exists_nGood (sockData id.1 :: id.2 :: (graphNouns st.g ++ memoProds st.done ++ memoProds memoF))
+  have hg : ∀ i d, Treap.get st.g i = some d →
+      NGood As B (sockData i.1) ∧ NGood As B i.2 ∧ NGood As B (sockData d.prod) := by
+    intro i d hi
+    have hm : ∀ x ∈ [sockData i.1, i.2, sockData d.prod], x ∈ graphNouns st.g := fun x hx =>
+      List.mem_flatMap.mpr ⟨(i, d), (Treap.mem_tap _ _ _).mpr hi, hx⟩
+    have hm' : ∀ x ∈ [sockData i.1, i.2, sockData d.prod], NGood As B x := fun x hx =>
+      h x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_append_left _ (hm x hx)))))
+    exact ⟨hm' _ (by simp), hm' _ (by simp), hm' _ (by simp)⟩
+  have hk : ∀ i d, Treap.get st.g i = some d → KeyG (NGood As B) i := fun i d hi =>
+    ⟨(hg i d hi).2.1, sockG_of (subC_nGood As B) (hg i d hi).1, hc.nv i d hi⟩
+  refine ⟨As, B, ⟨fun i d hi => ?_, memoG_of fun n hn => h n (by simp [hn]), fun i o hi => ?_, fun i hi => ?_, hk⟩,
+    memoG_of fun n hn => h n (by simp [hn]), fun hv => ⟨h _ (by simp), sockG_of (subC_nGood As B) (h _ (by simp)), hv⟩⟩
+  · simp only [gCore, Option.map_eq_some_iff] at hi
+    obtain ⟨d', hd, rfl⟩ := hi
+    exact sockG_of (subC_nGood As B) (hg i d' hd).2.2
+  · obtain ⟨d, hd⟩ := hc.s.ord_g i o hi
+    exact hk i d hd
+  · obtain ⟨d, hd⟩ := hc.s.mem_g hi
+    exact hk i d hd
+
 /-! ## 1. The states of the nesting -/
 
-/-- The states of the nesting over the base stack `S`. -/
-def QN (env : Env R) (G : Noun → Prop) (S : List Ident) (st : SkaState M R) : Prop :=
-  SG env st ∧ ClInv G st ∧ TInv st ∧ WInv st ∧ ∃ N, st.stk = N ++ S
+/-- The states of the nesting over the base stack `S`, with at most `b` of budget. -/
+def QN (env : Env R) (th : Nat) (G : Noun → Prop) (b : Nat) (S : List Ident) (st : SkaState M R) : Prop :=
+  SG env th st ∧ (st.bud = b → ClInv G st) ∧ TInv st ∧ WInv st ∧ KS env st ∧ st.bud ≤ b ∧ ∃ N, st.stk = N ++ S
 
-theorem qn_stats {env : Env R} {G : Noun → Prop} {S : List Ident} (st : SkaState M R) (s : Stats)
-    (h : QN env G S st) : QN env G S { st with stats := s } :=
-  ⟨h.1, h.2.1.congr rfl rfl rfl rfl, h.2.2.1.congr rfl rfl, h.2.2.2.1.congr rfl rfl rfl, h.2.2.2.2⟩
+theorem qn_stats {env : Env R} {th : Nat} {G : Noun → Prop} {b : Nat} {S : List Ident} (st : SkaState M R) (s : Stats)
+    (h : QN env th G b S st) : QN env th G b S { st with stats := s } :=
+  ⟨h.1, fun e => (h.2.1 e).congr rfl rfl rfl rfl, h.2.2.1.congr rfl rfl, h.2.2.2.1.congr rfl rfl rfl, h.2.2.2.2⟩
 
 /-- **Runs keep `QN`.** -/
-theorem qn_keeps (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G)
-    (hmG : MemoG G memoF) (S : List Ident) :
-    ∀ n m o (st : SkaState M R) (F : Entry → Prop) r, CInv memoF st F → QN env G S st →
-      Treap.get st.order m = some o → run env memoF n m o st = some r → QN env G S r.2 := by
-  intro n m o st F ⟨r1, st2⟩ hc ⟨hsg, hcl, ht, hw, ⟨N, hN⟩⟩ ho hr
+theorem qn_keeps (env : Env R) {th : Nat} (hSG : StackGuard env th) {memoF : Memo M} (hmF : MemoWF memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {G : Noun → Prop} (hG : SubC G) (hS : SafC G)
+    (hmG : MemoG G memoF) (b : Nat) (S : List Ident) :
+    ∀ n m o (st : SkaState M R) (F : Entry → Prop) r, CInv memoF st F → QN env th G b S st →
+      Treap.get st.order m = some o → run env memoF n m o st = some r → QN env th G b S r.2 := by
+  intro n m o st F ⟨r1, st2⟩ hc ⟨hsg, hcl, ht, hw, hks, hb, ⟨N, hN⟩⟩ ho hr
   have hm : m ∈ st.stk := (hc.s.ord_stk m).mp ⟨o, ho⟩
   obtain ⟨_, _, k2, _⟩ := (allP2 env memoF hmF hmN n n (Nat.le_refl n)).2.2.1 m o st r1 st2 F hc hm ho hr
   obtain ⟨l, el⟩ := k2.1
-  exact ⟨(allS env memoF n n (Nat.le_refl n)).2.2.1 m o st r1 st2 hc.s.sg hsg hr,
-    (allCl env memoF hG hS hmG n n (Nat.le_refl n)).2.2.1 m o st r1 st2 hcl (hcl.ord_key m o ho) hr,
+  have hb2 : st2.bud ≤ st.bud := run_bud env memoF n hr
+  exact ⟨(allS env hSG memoF n n (Nat.le_refl n)).2.2.1 m o st r1 st2 hc.s.sg hsg hr,
+    fun e => by
+      have e1 : st.bud = b := by dsimp only at e; omega
+      exact (allCl env memoF hG hS hmG n n (Nat.le_refl n)).2.2.1 m o st r1 st2 (hcl e1) ((hcl e1).ord_key m o ho) hr
+        (e.trans e1.symm),
     (allPT env memoF hmF hmT n n (Nat.le_refl n)).2.2.1 m o st r1 st2 hc.s ht hm hr,
     run_winv env memoF hmF hmT hmI n m o st r1 st2 hc.s ht hw hm hr,
+    (allKS env memoF n).2.2.2.1 m o st trivial hks _ hr, Nat.le_trans hb2 hb,
     ⟨l ++ N, by rw [el, hN, List.append_assoc]⟩⟩
 
 /-! ## 2. The named facts -/
 
 /-- A state at which `resolve` starts `+analyze` of `id`, over the base `S`. -/
-def PushOK (env : Env R) (memoF : Memo M) (G : Noun → Prop) (S : List Ident) (id : Ident)
+def PushOK (env : Env R) (th : Nat) (memoF : Memo M) (G : Noun → Prop) (b : Nat) (S : List Ident) (id : Ident)
     (st : SkaState M R) : Prop :=
-  (∃ F, CInv memoF st F) ∧ QN env G S st ∧ Treap.get st.g id = none ∧
-    recursiveCall env.he env.threshold id st.stk (gCore st.g) = some none ∧
-    KeyG G id ∧ WellFormed id.1 ∧ NormSock id.1 ∧ Tidy id.1
+  (∃ F, CInv memoF st F) ∧ QN env th G b S st ∧ Treap.get st.g id = none ∧
+    StkGood (heTest env.mug env.he) th (id :: st.stk) ∧
+    (st.bud = b → KeyG G id) ∧ id.1 ≠ Sock.void ∧ WellFormed id.1 ∧ NormSock id.1 ∧ Tidy id.1
 
-/-- **One run returns when its nested `+analyze` calls do**: `+run`,
-`fol-loop` and `resolve`, with the `+analyze` of `PushOK S` as an oracle
-(`runLocal_of`: from `FolLocal` and `ResLocal`). -/
-def RunLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) : Prop :=
+/-- **One run returns when its nested `+analyze` calls do**: `+run`, `fol-loop` and `resolve`, with the `+analyze` of
+`PushOK S` as an oracle (`runLocal_of`: from `FolLocal` and `ResLocal`). -/
+def RunLocal (env : Env R) (th : Nat) (memoF : Memo M) (G : Noun → Prop) (b : Nat) : Prop :=
   ∀ S : List Ident,
-    (∀ id (st : SkaState M R), PushOK env memoF G S id st → ∃ n r, analyze env memoF n id st = some r) →
-    ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → QN env G S st → m ∈ st.stk →
+    (∀ id (st : SkaState M R), PushOK env th memoF G b S id st → ∃ n r, analyze env memoF n id st = some r) →
+    ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → QN env th G b S st → m ∈ st.stk →
       Treap.get st.order m = some o → ∃ n r, run env memoF n m o st = some r
 
-/-- **`+git:mi` on the memo `m` does not crash** at a tidy subject that is
-not `%void`: `+hit-test` of its entries (`hitOK_of`, from `MemoTP`). -/
+/-- **`+git:mi` on the memo `m` does not crash** at a tidy subject that is not `%void`: `+hit-test` of its entries
+(`hitOK_of`, from `MemoTP`). -/
 def HitOK (m : Memo M) : Prop :=
   ∀ f s, Tidy s → s ≠ Sock.void → gitMi m f s ≠ none
 
-/-- **`+recursive-call` does not crash** at a tidy identity off the graph:
-`+hit-test` of the frames and `+msg-sock` (`recOK_of`, from `SInv`, `TInv`). -/
-def RecOK (env : Env R) (st : SkaState M R) : Prop :=
-  ∀ idT : Ident, Tidy idT.1 → idT.1 ≠ Sock.void → Treap.get st.g idT = none →
-    recursiveCall env.he env.threshold idT st.stk (gCore st.g) ≠ none
-
 /-- The states of `fol-loop` over the base `S`. -/
-def GQ (env : Env R) (memoF : Memo M) (G : Noun → Prop) (S : List Ident) (gen : GenS M R) : Prop :=
-  (∃ F, CInv memoF gen.st F) ∧ QN env G S gen.st
+def GQ (env : Env R) (th : Nat) (memoF : Memo M) (G : Noun → Prop) (b : Nat) (S : List Ident) (gen : GenS M R) : Prop :=
+  (∃ F, CInv memoF gen.st F) ∧ QN env th G b S gen.st
 
-/-- An identity at which the `resolve` loop stands: the sock of a call site
-through `+fold-dark` (`resolveR`), or a `%he` generalization of it.  Its sock
-is well formed, normal and tidy. -/
-def ResPre (G : Noun → Prop) (i : Ident) : Prop := KeyG G i ∧ WellFormed i.1 ∧ NormSock i.1 ∧ Tidy i.1
+/-- An identity at which the `resolve` loop stands in the state `st`: the sock of a call site through `+fold-dark`
+(`resolveR`), or a `%he` generalization of it.  Its sock is well formed, normal and tidy. -/
+def ResPre (G : Noun → Prop) (b : Nat) (st : SkaState M R) (i : Ident) : Prop :=
+  (st.bud = b → KeyG G i) ∧ i.1 ≠ Sock.void ∧ WellFormed i.1 ∧ NormSock i.1 ∧ Tidy i.1
 
-/-- **`resolve` returns when its nested `+analyze` does**: the `%he` turns,
-the graph, the memo of the poke, `%rec`, and a new function.  The loop is
-begun with the identity `orig` of the call site as it is (its sock may hold
-`[| |]`, so it is no `ResPre`) and stands at `idT`.  Nothing is asked of
-`orig`: the loop reads its formula for the memo lookup and its sock only to
+/-- The `resolve` oracle of `FolLocal`: the loop begun with any identity `orig` returns at a `ResPre` identity `idT` of
+the same formula.  Nothing else is asked of `orig`: the loop reads its formula for the memo lookup and its sock only to
 patch the product of a `%rec` answer, and neither can crash. -/
-def ResLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) : Prop :=
-  ∀ S : List Ident,
-    (∀ id (st : SkaState M R), PushOK env memoF G S id st → ∃ n r, analyze env memoF n id st = some r) →
-    ∀ orig idT (gen : GenS M R), GQ env memoF G S gen → ResPre G idT →
-      ∃ n r, resolve env memoF n orig idT gen = some r
+def ResOracle (env : Env R) (th : Nat) (memoF : Memo M) (G : Noun → Prop) (b : Nat) (S : List Ident) : Prop :=
+  ∀ cx kok orig idT (gen : GenS M R), idT.2 = orig.2 → GQ env th memoF G b S gen → ResPre G b gen.st idT →
+    ∃ n r, resolve env memoF n cx kok orig idT gen = some r
 
-/-- **A run returns when its `resolve` calls do**: `+run` and `fol-loop` with
-`resolve` as an oracle.  Proved in
-`FolHalts.lean` (`folLocal_holds`) from `FastOK env`.  (The guard
-`?.  &((gth axis 1) =(3 (cap axis)))` of `+register-fast` is needed for this: a `%fast`
-clue with parent `[0 0]` or `[0 1]` would crash without it.) -/
-def FolLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) : Prop :=
+/-- **`resolve` returns when its nested `+analyze` does**: the `%he` turns, the graph, the memo of the poke, `%rec`, and
+a new function. -/
+def ResLocal (env : Env R) (th : Nat) (memoF : Memo M) (G : Noun → Prop) (b : Nat) : Prop :=
   ∀ S : List Ident,
-    (∀ orig idT (gen : GenS M R), GQ env memoF G S gen → ResPre G idT →
-      ∃ n r, resolve env memoF n orig idT gen = some r) →
-    ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → QN env G S st → m ∈ st.stk →
+    (∀ id (st : SkaState M R), PushOK env th memoF G b S id st → ∃ n r, analyze env memoF n id st = some r) →
+    ResOracle env th memoF G b S
+
+/-- **A run returns when its `resolve` calls do**: `+run` and `fol-loop` with `resolve` as an oracle.  Proved in
+`FolHalts.lean` (`folLocal_holds`) from `FastOK env` and `EvRet env`.  (The guard `?.  &((gth axis 1) =(3 (cap axis)))`
+of `+register-fast` is needed for this: a `%fast` clue with parent `[0 0]` or `[0 1]` would crash without it.) -/
+def FolLocal (env : Env R) (th : Nat) (memoF : Memo M) (G : Noun → Prop) (b : Nat) : Prop :=
+  ∀ S : List Ident, ResOracle env th memoF G b S →
+    ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → QN env th G b S st → m ∈ st.stk →
       Treap.get st.order m = some o → ∃ n r, run env memoF n m o st = some r
 
 /-- **The entry of a nested pass loop** (`anaEntry_holds`): after the push
@@ -144,8 +212,8 @@ def AnaEntry (env : Env R) (memoF : Memo M) : Prop :=
     run env memoF n id st.next (pushSt st id) = some (r, st2) → r.1 = st.next →
     cull k id st2 = some st3 → ChainInv memoF id st.next st.stk st3
 
-theorem runLocal_of {env : Env R} {memoF : Memo M} {G : Noun → Prop} (hf : FolLocal env memoF G)
-    (hr : ResLocal env memoF G) : RunLocal env memoF G :=
+theorem runLocal_of {env : Env R} {th : Nat} {memoF : Memo M} {G : Noun → Prop} {b : Nat}
+    (hf : FolLocal env th memoF G b) (hr : ResLocal env th memoF G b) : RunLocal env th memoF G b :=
   fun S hana => hf S (hr S hana)
 
 /-- **`AnaEntry` holds**: the facts that `analyzeStep_ok2` and
@@ -207,81 +275,11 @@ theorem anaEntry_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT 
 
 /-! ## The crashes of `+hit-test`, `+msg-sock` and `+recursive-call` on tidy socks -/
 
-theorem tidyC_cell {c : Cape} {x y : Noun} (h : TidyC c (Noun.cell x y)) :
-    TidyC (Ca.hed c) x ∧ TidyC (Ca.tel c) y ∧ c ≠ Cape.no := by
-  cases c with
-  | no => exact absurd h (fun e => by cases e)
-  | yes => exact ⟨trivial, trivial, by simp⟩
-  | cell l r => exact ⟨h.2.1, h.2.2, by simp⟩
-
-theorem tidyLooseC_cell {c : Cape} {x y : Noun} (h : TidyLooseC c (Noun.cell x y)) :
-    TidyLooseC (Ca.hed c) x ∧ TidyLooseC (Ca.tel c) y ∧ c ≠ Cape.no := by
-  cases c with
-  | no => exact absurd h (fun e => by cases e)
-  | yes => exact ⟨trivial, trivial, by simp⟩
-  | cell l r => exact ⟨h.1, h.2, by simp⟩
-
-/-- **`+huge:so` does not crash on loosely tidy socks.**  Its crashes are a
-cell cape over an atom and the cape `|` over a cell of data, and a loosely
-tidy sock has neither; a cell `[| |]` over a cell of data is read part by
-part like any other cell cape. -/
-theorem hugeMk_tidyLoose : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyLooseC c1 d1 → TidyLooseC c2 d2 →
-    ∃ b, So.hugeMk c1 d1 c2 d2 = some b := by
-  intro d1
-  induction d1 with
-  | atom a =>
-    intro c1 c2 d2 h1 _
-    unfold So.hugeMk
-    by_cases e : c1 = c2 ∧ Noun.atom a = d2
-    · rw [ite_eq_left e]; exact ⟨_, rfl⟩
-    · rw [ite_eq_right e]
-      cases c1 with
-      | cell _ _ => exact absurd h1 id
-      | no => exact ⟨_, rfl⟩
-      | yes => exact ⟨_, rfl⟩
-  | cell x y ihx ihy =>
-    intro c1 c2 d2 h1 h2
-    obtain ⟨hx, hy, hn1⟩ := tidyLooseC_cell h1
-    unfold So.hugeMk
-    by_cases e : c1 = c2 ∧ Noun.cell x y = d2
-    · rw [ite_eq_left e]; exact ⟨_, rfl⟩
-    · rw [ite_eq_right e]
-      cases d2 with
-      | atom b =>
-        cases c2 with
-        | cell _ _ => exact absurd h2 id
-        | no => exact ⟨false, by simp only [hn1, ite_false]⟩
-        | yes => exact ⟨false, by simp only [hn1, ite_false]⟩
-      | cell u v =>
-        obtain ⟨hu, hv, _⟩ := tidyLooseC_cell h2
-        obtain ⟨l, hl⟩ := ihx _ _ _ hx hu
-        dsimp only
-        rw [hl, Option.bind_some]
-        cases l
-        · exact ⟨_, rfl⟩
-        · exact ihy _ _ _ hy hv
-
-/-- **`+huge:so` does not crash on tidy socks.** -/
-theorem hugeMk_tidy (d1 : Noun) (c1 c2 : Cape) (d2 : Noun) (h1 : TidyC c1 d1) (h2 : TidyC c2 d2) :
-    ∃ b, So.hugeMk c1 d1 c2 d2 = some b :=
-  hugeMk_tidyLoose d1 c1 c2 d2 ((tidyC_iff c1 d1).mp h1).1 ((tidyC_iff c2 d2).mp h2).1
-
-theorem huge_tidyLoose {a b : Sock} (ha : TidyLoose a) (hb : TidyLoose b) : ∃ x, So.huge a b = some x := by
-  cases a with
-  | void => cases b <;> exact ⟨_, rfl⟩
-  | mk c1 d1 =>
-    cases b with
-    | void => exact ⟨_, rfl⟩
-    | mk c2 d2 => exact hugeMk_tidyLoose d1 c1 c2 d2 ha hb
-
-theorem huge_tidy {a b : Sock} (ha : Tidy a) (hb : Tidy b) : ∃ x, So.huge a b = some x :=
-  huge_tidyLoose (tidy_loose ha) (tidy_loose hb)
-
 /-- **`+hit-test` does not crash** when the entry's code requirement, its
 subject sock and the tested sock are tidy. -/
-theorem hitTest_tidy {e : Entry} {s : Sock} (hl : Tidy e.d.less) (hs : Tidy s) (hm : Tidy e.more) :
-    ∃ x, hitTest e s = some x := by
-  unfold hitTest
+theorem testUnder_tidy (m : Cape) {e : Entry} {s : Sock} (hl : Tidy e.d.less) (hs : Tidy s) (hm : Tidy e.more) :
+    ∃ x, testUnder m e s = some x := by
+  unfold testUnder
   obtain ⟨h1, e1⟩ := huge_tidy hl hs
   rw [e1, Option.bind_some]
   cases h1
@@ -327,53 +325,91 @@ theorem msgSock_tidy' : ∀ (k : Nat) (a b : Sock), nsize a.data < k → Tidy a 
 theorem msgSock_tidy {a b : Sock} (ha : Tidy a) (hb : Tidy b) : ∃ m, msgSock a b = some m :=
   msgSock_tidy' _ a b (Nat.lt_succ_self _) ha hb
 
-/-- **The loop of `+recursive-call` does not crash** at a tidy identity, over
-frames with tidy subject socks and code requirements. -/
-theorem recLoop_tidy {he : Sock → Sock → Bool} {heOn : Bool} {g : Sock × Noun → Option Datum}
-    {kid : Sock × Noun} (hk : Tidy kid.1) :
-    ∀ (stk : List (Sock × Noun)), (∀ i ∈ stk, Tidy i.1 ∧ Tidy (SkaModel.gitG g i).less) →
-      ∃ r, recLoop he heOn g kid stk = some r
+/-- **The first loop of `+recursive-call` does not crash** at a tidy identity, over functions with tidy subject socks and
+code requirements. -/
+theorem recKin_tidy {mug : Noun → Nat} {g : Sock × Noun → Option Datum} {cap : Cape} {kid : Sock × Noun} {kmug : Nat}
+    (hk : Tidy kid.1) : ∀ (kin : List (Sock × Noun)), (∀ i ∈ kin, Tidy i.1 ∧ Tidy (SkaModel.gitG g i).less) →
+      ∃ r, recKin mug g cap kid kmug kin = some r
   | [], _ => ⟨_, rfl⟩
-  | i :: stk, h => by
-    have ih : ∃ r, recLoop he heOn g kid stk = some r :=
-      recLoop_tidy hk stk (fun j hj => h j (List.mem_cons_of_mem _ hj))
+  | i :: kin, h => by
+    have ih : ∃ r, recKin mug g cap kid kmug kin = some r :=
+      recKin_tidy hk kin (fun j hj => h j (List.mem_cons_of_mem _ hj))
     obtain ⟨hi1, hi2⟩ := h i List.mem_cons_self
-    unfold recLoop
+    unfold recKin
     split
     · exact ih
-    · obtain ⟨x, hx⟩ := hitTest_tidy (e := ⟨i.1, i.2, SkaModel.gitG g i⟩) hi2 hk hi1
+    · obtain ⟨x, hx⟩ := testUnder_tidy _ (e := ⟨i.1, i.2, SkaModel.gitG g i⟩) hi2 hk hi1
+      unfold hitTest
       rw [hx]
       cases x with
       | true => exact ⟨_, rfl⟩
-      | false =>
-        dsimp only
-        split
-        · obtain ⟨m, hm⟩ := msgSock_tidy hk hi1
-          rw [hm]; exact ⟨_, rfl⟩
-        · exact ih
+      | false => exact ih
 
-/-- **`RecOK` holds** at every state with `SInv` and `TInv`: the frames are
-in the graph, whose identities and code requirements are tidy. -/
-theorem recOK_of (env : Env R) {st : SkaState M R} (hs : SInv st) (ht : TInv st) : RecOK env st := by
-  intro idT htd _ _ h
-  obtain ⟨r, hr⟩ := recLoop_tidy (he := env.he)
-    (heOn := decide (env.threshold ≤ (st.stk.filter (fun i => i.2 = idT.2)).length))
-    (g := gCore st.g) htd st.stk (fun i hi => by
-      obtain ⟨d, hd⟩ := hs.mem_g hi
+/-- The finder that the walk answers with is tidy, where the finders are. -/
+theorem heUp_tidy {test : Sock → Sock → Bool} {kith : Ident → Option (Option Ident × Nat)} {kid : Ident}
+    (hu : ∀ u k v, kith u = some k → k.1 = some v → Tidy v.1) :
+    ∀ {left : Nat} {u : Option Ident} {j : Ident}, (∀ v, u = some v → Tidy v.1) → heUp test kith kid left u = some j →
+      Tidy j.1
+  | _, none, _, _, h => by simp [heUp] at h
+  | 0, some _, _, _, h => by simp [heUp] at h
+  | left + 1, some u, j, hv, h => by
+    unfold heUp at h
+    split at h
+    · cases h; exact hv u rfl
+    · split at h
+      · cases h
+      · rename_i k e
+        exact heUp_tidy hu (fun v hv => hu u k v e hv) h
+
+/-- **`+recursive-call` does not crash** at a tidy identity, in a state with `SInv` and `TInv`. -/
+theorem recursiveCall_tidy (env : Env R) {st : SkaState M R} (hs : SInv st) (ht : TInv st) {idT : Ident}
+    (htd : Tidy idT.1) (f : Noun) (cap : Cape) (id : Ident) :
+    ∃ r, recursiveCall env.mug env.he env.threshold idT (Treap.gut st.fam f []) (gCore st.g) cap
+      (Treap.get (Treap.gut st.kith id Kith.bunt).near f) (kCore st.kith) = some r := by
+  obtain ⟨r, hr⟩ := recKin_tidy (mug := env.mug) (g := gCore st.g) (cap := cap) (kmug := maskMug env.mug cap idT.1) htd
+    (Treap.gut st.fam f []) (fun i hi => by
+      obtain ⟨d, hd⟩ := hs.mem_g (hs.fam_stk f i hi).1
       have hg : gCore st.g i = some d.core := by simp [gCore, hd]
       refine ⟨(ht.mem hd).1, ?_⟩
       simp only [SkaModel.gitG, hg, Option.getD_some]
       exact (ht.mem hd).2.1)
-  unfold recursiveCall at h
-  rw [hr] at h; cases h
+  unfold recursiveCall
+  rw [hr, Option.bind_some]
+  cases r with
+  | some i => exact ⟨_, rfl⟩
+  | none =>
+    dsimp only
+    split
+    · exact ⟨_, rfl⟩
+    · rename_i u hu
+      have htu : Tidy u.1 := by
+        unfold hePartner at hu
+        split at hu
+        · rename_i w hw
+          cases hu
+          unfold walkKith at hw
+          split at hw
+          · cases hw
+          · split at hw
+            · exact heUp_tidy (fun u k v hk hv => by
+                simp only [kCore, Option.map_eq_some_iff] at hk
+                obtain ⟨k', hk', rfl⟩ := hk
+                exact (ht.kith_tp u k' hk').1 v hv) (fun v hv => ht.kith_tp.near id hv) hw
+            · cases hw
+        · split at hu
+          · obtain ⟨d, hd⟩ := hs.mem_g (hs.fam_stk f u (List.mem_of_find?_eq_some hu)).1
+            exact (ht.mem hd).1
+          · cases hu
+      obtain ⟨m, hm⟩ := msgSock_tidy htd htu
+      rw [hm]; exact ⟨_, rfl⟩
 
 theorem gitLoop_tidy {s : Sock} (hs : Tidy s) : ∀ (l : List (Sock × (Ident × FDatum M))),
     (∀ x ∈ l, Tidy x.2.1.1 ∧ Tidy x.2.2.less) → ∃ r, gitLoop s l = some r
   | [], _ => ⟨_, rfl⟩
   | (k, (i, d)) :: l, h => by
     obtain ⟨h1, h2⟩ := h _ List.mem_cons_self
-    obtain ⟨x, hx⟩ := hitTest_tidy (e := ⟨i.1, i.2, d.core⟩) h2 hs h1
-    unfold gitLoop
+    obtain ⟨x, hx⟩ := testUnder_tidy _ (e := ⟨i.1, i.2, d.core⟩) h2 hs h1
+    unfold gitLoop memoTest
     rw [hx]
     cases x with
     | true => exact ⟨_, rfl⟩
@@ -395,25 +431,22 @@ theorem hitOK_of {m : Memo M} (hT : MemoTP m) : HitOK m := by
   obtain ⟨r, hr⟩ := gitLoop_tidy hs _ hall
   unfold gitMi at h; rw [hr] at h; cases h
 
-/-- **`resolve` returns**: `+git:mi` on the memo of the poke and
-`+recursive-call` do not crash (`hitOK_of`, `recOK_of`), and by
-induction on `heMeasure` of the identity (a `%he` turn cuts it,
-`recursiveCall_he_lt`; the generalized identity is a `ResPre` again by
-`+msg-sock` with a stack member), `%rec` finds its frame in `order`, and a new
-function is a `PushOK` state for the oracle. -/
-theorem resLocal_of (env : Env R) {memoF : Memo M} (hhe : env.he = Compiler.heSock) {G : Noun → Prop}
-    : ResLocal env memoF G := by
-  intro S hana orig idT0 gen ⟨⟨F, hc⟩, hq⟩ hpre
+/-- **`resolve` returns**: `+git:mi` on the memo of the poke and `+recursive-call` do not crash, and by induction on
+`heMeasure` of the identity (a `%he` turn cuts it, `recursiveCall_he_lt`; the generalized identity is a `ResPre` again,
+from the first sock of `+msg-sock` alone), `%rec` finds its frame in `order`, and a new function is a `PushOK` state for
+the oracle. -/
+theorem resLocal_of (env : Env R) {th : Nat} (hSG : StackGuard env th) {memoF : Memo M}
+    (hhe : env.he = Compiler.heSock) {G : Noun → Prop} {b : Nat} : ResLocal env th memoF G b := by
+  intro S hana cx kok orig idT0 gen hf0 ⟨⟨F, hc⟩, hq⟩ hpre
   have hhit := hitOK_of hq.2.2.1.done_tp
-  have hrec := recOK_of env hc.s hq.2.2.1
-  suffices H : ∀ k (idT : Ident), heMeasure idT.1 < k → ResPre G idT →
-      ∃ n r, resolve env memoF n orig idT gen = some r from
-    H _ idT0 (Nat.lt_succ_self _) hpre
+  suffices H : ∀ k (idT : Ident), heMeasure idT.1 < k → idT.2 = orig.2 → ResPre G b gen.st idT →
+      ∃ n r, resolve env memoF n cx kok orig idT gen = some r from
+    H _ idT0 (Nat.lt_succ_self _) hf0 hpre
   intro k
   induction k with
   | zero => intro idT h; omega
   | succ k ih =>
-  intro idT hk ⟨hkg, hwf, hnm, htd⟩
+  intro idT hk hf ⟨hkg, hnv, hwf, hnm, htd⟩
   cases hg : Treap.get gen.st.g idT with
   | some d =>
     cases ho : Treap.get gen.st.order idT with
@@ -421,58 +454,133 @@ theorem resLocal_of (env : Env R) {memoF : Memo M} (hhe : env.he = Compiler.heSo
     | some o => exact ⟨1, _, by rw [resolve_succ]; unfold resolveStep; simp only [hg, ho]; rfl⟩
   | none =>
   cases hm : gitMi gen.st.done orig.2 idT.1 with
-  | none => exact absurd hm (hhit orig.2 idT.1 htd hkg.2.2)
+  | none => exact absurd hm (hhit orig.2 idT.1 htd hnv)
   | some mm =>
   cases mm with
   | some mm => exact ⟨1, _, by rw [resolve_succ]; unfold resolveStep; simp only [hg, hm]; rfl⟩
   | none =>
-  cases hr : recursiveCall env.he env.threshold idT gen.st.stk (gCore gen.st.g) with
-  | none => exact absurd hr (hrec idT htd hkg.2.2 hg)
-  | some c =>
+  obtain ⟨c, hr⟩ := recursiveCall_tidy env hc.s hq.2.2.1 htd orig.2 (Treap.gut gen.st.caps orig.2 Cape.no) cx.id
   cases c with
   | none =>
-    obtain ⟨n, ⟨low, st'⟩, ha⟩ := hana idT gen.st ⟨⟨F, hc⟩, hq, hg, hr, hkg, hwf, hnm, htd⟩
+    have hgood : StkGood (heTest env.mug env.he) th (idT :: gen.st.stk) :=
+      stkGood_push hSG hc.s.sg hq.1.2 hg (by rw [hf]; exact hr) hq.1.1
+    obtain ⟨n, ⟨low, st'⟩, ha⟩ := hana idT (findNew gen.st cx.id orig.2 idT kok)
+      ⟨⟨F, hc.congr rfl rfl rfl rfl rfl rfl rfl⟩,
+        ⟨hq.1, fun e => (hq.2.1 e).congr rfl rfl rfl rfl, hq.2.2.1.find cx.id orig.2 htd kok,
+          hq.2.2.2.1.congr rfl rfl rfl, ⟨hq.2.2.2.2.1.1.find cx.id hf kok, hq.2.2.2.2.1.2⟩, hq.2.2.2.2.2⟩,
+        hg, hgood, hkg, hnv, hwf, hnm, htd⟩
     exact ⟨n + 1, _, by rw [resolve_succ]; unfold resolveStep; simp only [hg, hm, hr, ha, Option.map_some]; rfl⟩
   | some p =>
-  obtain ⟨b, i⟩ := p
-  cases b with
+  obtain ⟨t, i⟩ := p
+  cases t with
   | true =>
-    rcases recursiveCall_cases hr with ⟨_, hi⟩ | ⟨hb, _⟩
-    · obtain ⟨o, ho⟩ := (hc.s.ord_stk i).mpr hi
+    rcases recursiveCall_cases hr with ⟨_, hi, _⟩ | ⟨hb, _⟩
+    · obtain ⟨o, ho⟩ := (hc.s.ord_stk i).mpr (hc.s.fam_stk _ i hi).1
       exact ⟨1, _, by rw [resolve_succ]; unfold resolveStep; simp only [hg, hm, hr, ho, Option.map_some]; rfl⟩
     · cases hb
   | false =>
     have hr' := hr
     rw [hhe] at hr'
-    have hlt := (recursiveCall_he_lt hr' (hc.s.not_mem hg)).1
-    obtain ⟨j, hj, hji, hie⟩ : ∃ j ∈ gen.st.stk, msgSock idT.1 j.1 = some i.1 ∧ i.2 = idT.2 := by
-      rcases recursiveCall_cases hr with ⟨hb, _⟩ | ⟨_, h⟩
+    obtain ⟨hlt, hie⟩ := recursiveCall_he_lt hr' hq.2.2.2.2.1.1.upFol
+      (fun v hv => (hq.2.2.2.2.1.1.near cx.id hv).trans hf.symm)
+      (fun i hi => by
+        obtain ⟨his, hif⟩ := hc.s.fam_stk _ i hi
+        obtain ⟨d, hd⟩ := hc.s.mem_g his
+        exact ⟨fun e => (by rw [e, hg] at hd; cases hd), hif.trans hf.symm⟩)
+    obtain ⟨j, hji⟩ : ∃ j : Ident, msgSock idT.1 j.1 = some i.1 := by
+      rcases recursiveCall_cases hr with ⟨hb, _⟩ | ⟨_, j, _, _, h, _⟩
       · cases hb
-      · exact h
-    obtain ⟨d, hd⟩ := hc.s.mem_g hj
-    have hpi : ResPre G i :=
-      ⟨⟨by rw [hie]; exact hkg.1, sockG_msgSock hkg.2.1 (hq.2.1.stk_key j hj).2.1 hji,
-          msgSock_ne_void hkg.2.2 hji⟩,
-        wf_msgSock hwf (hc.s.g_wf j d.core (by simp [gCore, hd])).1 hji,
-        normSock_msgSock hnm (hc.norm j d hd).1 hji,
-        tidy_msgSock htd (TInv.stk hc.s hq.2.2.1 hj) hji⟩
-    obtain ⟨n, r, hres⟩ := ih i (by omega) hpi
+      · exact ⟨j, h⟩
+    have hpi : ResPre G b gen.st i :=
+      ⟨fun e => ⟨by rw [hie]; exact (hkg e).1, sockG_msgSock_left hnv (hkg e).2.1 hji, msgSock_ne_void hnv hji⟩,
+        msgSock_ne_void hnv hji, wf_msgSock_left hnv hwf hji, normSock_msgSock_left hnv hnm hji,
+        tidy_msgSock_left hnv htd hji⟩
+    obtain ⟨n, r, hres⟩ := ih i (by omega) (hie.trans hf) hpi
     exact ⟨n + 1, r, by rw [resolve_succ]; unfold resolveStep; simp only [hg, hm, hr]; exact hres⟩
 
-/-! ## 3. `+analyze` from the runs above -/
+/-! ## 3. The pass loop -/
 
-/-- **`+analyze` returns from the runs above its stack**: every `+analyze`
-of `PushOK S` returns when the runs at every stack that grows `S` well
-(`GoodUp`) do. -/
-theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
-    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) {S : List Ident}
-    (ih : ∀ S', GoodUp env.threshold (nounsUpTo As B) (leafList As B) S' S →
-      RunHalts env memoF (QN env (NGood As B) S')) :
-    ∀ id (st : SkaState M R), PushOK env memoF (NGood As B) S id st →
+/-- A sequence of numbers that does not grow is constant from some place on. -/
+theorem nat_stable {f : Nat → Nat} (h : ∀ k, f (k + 1) ≤ f k) : ∃ K, ∀ k, f (K + k) = f K := by
+  suffices H : ∀ b K, f K ≤ b → ∃ K', ∀ k, f (K' + k) = f K' from H (f 0) 0 (Nat.le_refl _)
+  have mono : ∀ K k, f (K + k) ≤ f K := by
+    intro K k
+    induction k with
+    | zero => exact Nat.le_refl _
+    | succ k ih => exact Nat.le_trans (h (K + k)) ih
+  intro b
+  induction b with
+  | zero => intro K hb; exact ⟨K, fun k => by have := mono K k; omega⟩
+  | succ b ih =>
+    intro K hb
+    by_cases hc : ∀ k, f (K + k) = f K
+    · exact ⟨K, hc⟩
+    · obtain ⟨k, hk⟩ := Classical.not_forall.mp hc
+      exact ih (K + k) (by have := mono K k; omega)
+
+/-- **The pass loop of one component returns** from `KruskalBT`, `RunHalts` and a good stack at its entry.  Along a chain
+of passes the budget is constant from some pass `K` on.  The nouns of the state at `K` are finitely many, and the passes
+after it keep `ClInv` for them, so the stacks after `K` have `OkId` members and are bounded; the stacks before `K` are
+parts of the one at `K`. -/
+theorem passLoop_returns_wc (hK : KruskalBT) (env : Env R) {th : Nat} (hSG : StackGuard env th) {memoF : Memo M}
+    (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop}
+    (hrun : RunHalts env memoF Q) (hhe : env.he = Compiler.heSock) (id : Ident) (index : Nat) (rest : List Ident)
+    (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) (hsg : SG env th x.2) :
+    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r := by
+  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc hQ (fun f hf => ?_)
+  have hci : ∀ k, ChainInv memoF id index rest (f k).2 := fun k => passReachQ_inv env hmF hmT hmN hmI (hf k).1 hc
+  have hsgk : ∀ k, SG env th (f k).2 := by
+    intro k
+    have key : ∀ y, PassReachQ env memoF id index x y → SG env th y.2 := by
+      intro y hy
+      induction hy with
+      | refl => exact hsg
+      | step hr hp ih => exact passGoOn_s env hSG memoF (passReachQ_inv env hmF hmT hmN hmI hr hc).1.sg ih hp
+    exact key _ (hf k).1
+  have hgrow : ∀ k, ∃ N, (f (k + 1)).2.stk = N ++ (f k).2.stk := by
+    intro k
+    obtain ⟨m, _, hp⟩ := (hf k).2
+    obtain ⟨N, e, _⟩ := (passGoOn_gg env memoF (hci k).1.sg hp).2.2
+    exact ⟨N, e⟩
+  obtain ⟨K, hKb⟩ := nat_stable (f := fun k => (f k).2.bud) fun k => by
+    obtain ⟨m, _, hp⟩ := (hf k).2
+    exact passGoOn_bud env memoF hp
+  obtain ⟨F, _, hcK, _⟩ := (hci K).2.2.2
+  obtain ⟨As, B, hclK, hmG, _⟩ := exists_clInv hcK id
+  have hcl : ∀ k, ClInv (NGood As B) (f (K + k)).2 := by
+    intro k
+    induction k with
+    | zero => exact hclK
+    | succ k ih =>
+      obtain ⟨m, _, hp⟩ := (hf (K + k)).2
+      exact passGoOn_C env memoF (subC_nGood As B) (safC_nGood As B) hmG ih hp ((hKb (k + 1)).trans (hKb k).symm)
+  obtain ⟨I, hI⟩ := stack_fin hK env.mug th (nounsUpTo As B) (leafList As B) (S := fun k => (f (K + k)).2.stk)
+    (fun k => by have := (hsgk (K + k)).1; rw [hhe] at this; exact this)
+    (fun k i hi => by
+      obtain ⟨k1, k2, k3⟩ := (hcl k).stk_key i hi
+      exact okId_of_good k1 k3 (TInv.stk (hci (K + k)).1 (hci (K + k)).2.1 hi) k2)
+    (fun k => hgrow (K + k))
+  refine ⟨I.length, fun k => ?_⟩
+  obtain ⟨A, hA⟩ := suffix_chain (S := fun k => (f k).2.stk) hgrow (Nat.le_add_left k K)
+  refine (hci k).1.nodup.length_le_of_subset fun i hi => hI k i ?_
+  show i ∈ (f (K + k)).2.stk
+  have hA' : (f (K + k)).2.stk = A ++ (f k).2.stk := hA
+  rw [hA']; exact List.mem_append_right _ hi
+
+/-! ## 4. `+analyze` from the runs above -/
+
+/-- **`+analyze` returns from the runs above its stack**, at the budget `b`: every `+analyze` of `PushOK S` returns when
+the runs at every stack that grows `S` well (`GoodUp`) do. -/
+theorem analyze_halts_eq (hK : KruskalBT) (env : Env R) {th : Nat} (hSG : StackGuard env th) {memoF : Memo M}
+    (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF)
+    (hhe : env.he = Compiler.heSock) {As : List Nat} {B b : Nat} {S : List Ident}
+    (ih : ∀ S', GoodUp env.mug th (nounsUpTo As B) (leafList As B) S' S →
+      RunHalts env memoF (QN env th (NGood As B) b S')) :
+    ∀ id (st : SkaState M R), st.bud = b → PushOK env th memoF (NGood As B) b S id st →
       ∃ n r, analyze env memoF n id st = some r := by
-  intro id st ⟨⟨F, hc⟩, ⟨hsg, hcl, ht, hw, ⟨N, hN⟩⟩, hg, hrc, hk, hwf, hnm, htd⟩
-  have hnv : id.1 ≠ Sock.void := hk.2.2
+  intro id st hb ⟨⟨F, hc⟩, ⟨hsg, hcl, ht, hw, hks, hbl, ⟨N, hN⟩⟩, hg, hgood, hk, hnv, hwf, hnm, htd⟩
+  have hk := hk hb
+  have hcl := hcl hb
   cases hm : gitMi memoF id.2 id.1 with
   | none => exact absurd hm (hitOK_of hmT id.2 id.1 htd hnv)
   | some hit =>
@@ -480,9 +588,7 @@ theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : 
   | some hit =>
     exact ⟨1, _, by rw [analyze_succ]; unfold analyzeStep; rw [hm]⟩
   | none =>
-  have hgood : StkGood env.he env.threshold (id :: st.stk) :=
-    stkGood_push (gen := genInit 0 st) hc.s.sg hg hrc hsg
-  have hS' : GoodUp env.threshold (nounsUpTo As B) (leafList As B) (id :: st.stk) S := by
+  have hS' : GoodUp env.mug th (nounsUpTo As B) (leafList As B) (id :: st.stk) S := by
     refine ⟨by rw [← hhe]; exact hgood, fun i hi => ?_, id :: N, List.cons_ne_nil _ _, by rw [hN]; rfl⟩
     rcases List.mem_cons.mp hi with rfl | hi
     · exact okId_of_good hk.1 hnv htd hk.2.1
@@ -492,10 +598,11 @@ theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : 
   obtain ⟨c1, _⟩ := push_cinv hc hwf hnm hnv hg
   have hid1 : id ∈ (pushSt st id).stk := List.mem_cons_self
   have hidx1 : Treap.get (pushSt st id).order id = some st.next := by simp [pushSt, Treap.get_put]
-  have hQ1 : QN env (NGood As B) (id :: st.stk) (pushSt st id) :=
-    ⟨hgood, push_C hcl hk st.next, push_tp ht htd st.next, push_w hw htd hnv st.next, ⟨[], rfl⟩⟩
+  have hQ1 : QN env th (NGood As B) b (id :: st.stk) (pushSt st id) :=
+    ⟨⟨hgood, FamOK.push hsg.2 id⟩, fun _ => push_C hcl hk st.next, push_tp ht htd st.next, push_w hw htd hnv st.next,
+      hks, hbl, ⟨[], rfl⟩⟩
   obtain ⟨n1, ⟨r1, st2⟩, hr⟩ := hR.halts id st.next (pushSt st id) F c1 hQ1 hid1 hidx1
-  have hQ2 : QN env (NGood As B) (id :: st.stk) st2 := hR.keeps n1 id st.next _ F _ c1 hQ1 hidx1 hr
+  have hQ2 : QN env th (NGood As B) b (id :: st.stk) st2 := hR.keeps n1 id st.next _ F _ c1 hQ1 hidx1 hr
   obtain ⟨⟨F2, _, c2, _⟩, _, k2, _⟩ :=
     (allP2 env memoF hmF hmN n1 n1 (Nat.le_refl n1)).2.2.1 id st.next (pushSt st id) r1 st2 F c1 hid1 hidx1 hr
   obtain ⟨l, el⟩ := k2.1
@@ -503,21 +610,23 @@ theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : 
   obtain ⟨ab, hab⟩ := above_of_mem hid2
   obtain ⟨st3, hcu⟩ := cull_ends (n := cullFuel ab st2 + 1) hab (Nat.lt_succ_self _)
   have hr' : run env memoF n1 id st.next
-      { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk,
+      { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk, fam := famPush st.fam id,
                 g := Treap.put st.g id FDatum.bunt } = some (r1, st2) := hr
   by_cases hr1 : r1.1 = st.next
   · have hci : ChainInv memoF id st.next st.stk st3 :=
       anaEntry_holds env hmF hmT hmN hmI n1 _ id st F r1 st2 st3 hc ht hw hwf hnm hnv htd hg hr hr1 hcu
-    have hQ3 : QN env (NGood As B) (id :: st.stk) st3 := by
+    have hQ3 : QN env th (NGood As B) b (id :: st.stk) st3 := by
       obtain ⟨_, hsg3⟩ := cull_s c2.s.sg hQ2.1 hcu
       obtain ⟨_, ab0, _, e3, _⟩ := hci.2.2.2
-      exact ⟨hsg3, cull_C hQ2.2.1 hcu, cull_tp hQ2.2.2.1 hcu, cull_winv hQ2.2.2.2.1 hcu, ⟨ab0, e3⟩⟩
-    obtain ⟨n2, rp, hp⟩ := passLoop_returns_wc hK env hmF hmT hmN hmI hR hhe hmG id st.next st.stk (1, st3)
-      hci hQ3 hQ3.1 hQ3.2.1
+      exact ⟨hsg3, fun e => cull_C (hQ2.2.1 ((cull_rest hcu).1.symm.trans e)) hcu, cull_tp hQ2.2.2.1 hcu,
+        cull_winv hQ2.2.2.2.1 hcu, (armsKeep_ks env).cull _ _ _ _ hQ2.2.2.2.2.1 hcu,
+        by rw [(cull_rest hcu).1]; exact hQ2.2.2.2.2.2.1, ⟨ab0, e3⟩⟩
+    obtain ⟨n2, rp, hp⟩ := passLoop_returns_wc hK env hSG hmF hmT hmN hmI hR hhe id st.next st.stk (1, st3)
+      hci hQ3 hQ3.1
     obtain ⟨st4, hpop⟩ := popGo_some (id := id) st2.stk st2 hid2
     let K := max n1 (max (cullFuel ab st2 + 1) n2)
     have hrK : run env memoF K id st.next
-        { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk,
+        { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk, fam := famPush st.fam id,
                   g := Treap.put st.g id FDatum.bunt } = some (r1, st2) :=
       run_fuel_le env memoF (Nat.le_max_left _ _) id st.next _ _ hr'
     have hcuK : cull K id st2 = some st3 :=
@@ -543,25 +652,42 @@ theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : 
     unfold analyzeStep
     simp only [hm, hr', Option.bind_some, ne_eq, hr1, not_false_eq_true, ite_true]
 
-/-! ## 4. The mutual induction -/
+/-- **`+analyze` returns** from the runs above its stack at the budget `b` and every run with less budget. -/
+theorem analyze_halts_of (hK : KruskalBT) (env : Env R) {th : Nat} (hSG : StackGuard env th) {memoF : Memo M}
+    (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF)
+    (hhe : env.he = Compiler.heSock) {As : List Nat} {B b : Nat} {S : List Ident}
+    (hlow : ∀ b' < b, ∀ As B, MemoG (NGood As B) memoF → ∀ S, RunHalts env memoF (QN env th (NGood As B) b' S))
+    (ih : ∀ S', GoodUp env.mug th (nounsUpTo As B) (leafList As B) S' S →
+      RunHalts env memoF (QN env th (NGood As B) b S')) :
+    ∀ id (st : SkaState M R), PushOK env th memoF (NGood As B) b S id st →
+      ∃ n r, analyze env memoF n id st = some r := by
+  intro id st h
+  by_cases hb : st.bud = b
+  · exact analyze_halts_eq hK env hSG hmF hmT hmN hmI hhe ih id st hb h
+  · obtain ⟨⟨F, hc⟩, ⟨hsg, _, ht, hw, hks, hbl, _⟩, hg, hgood, _, hnv, hrest⟩ := h
+    obtain ⟨As', B', hcl, hmG, hk⟩ := exists_clInv hc id
+    exact analyze_halts_eq hK env hSG hmF hmT hmN hmI hhe (As := As') (B := B') (b := st.bud) (S := st.stk)
+      (fun S' _ => hlow st.bud (by omega) As' B' hmG S') id st rfl
+      ⟨⟨F, hc⟩, ⟨hsg, fun _ => hcl, ht, hw, hks, Nat.le_refl _, [], rfl⟩, hg, hgood, fun _ => hk hnv, hnv, hrest⟩
 
-/-- **Every run returns, at every base stack**: the induction on the growth
-of a good stack (`goodUp_acc`), with `analyze_halts_of` for the nested
-`+analyze` and `RunLocal` for the run itself. -/
-theorem runHalts_nest (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
-    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
-    (hloc : RunLocal env memoF (NGood As B))
-    (S : List Ident) : RunHalts env memoF (QN env (NGood As B) S) := by
-  have hacc := goodUp_acc hK env.threshold (nounsUpTo As B) (leafList As B) S
-  induction hacc with
-  | intro S _ ih =>
-    exact ⟨qn_stats, qn_keeps env hmF hmT hmN hmI (subC_nGood As B) (safC_nGood As B) hmG S,
-      hloc S (analyze_halts_of hK env hmF hmT hmN hmI hhe hmG ih)⟩
+/-! ## 5. The two inductions -/
 
-theorem clInv_init {G : Noun → Prop} (reg : R) : ClInv G (SkaState.init reg : SkaState M R) := by
-  refine ⟨fun i d h => ?_, fun f ms s e h => ?_, fun i o h => ?_, fun i h => ?_, fun i d h => ?_⟩ <;>
-  simp [SkaState.init, gCore, Treap.get_empty] at h
+/-- **Every run returns, at every budget and every base stack**: the induction on the budget, and inside it on the growth
+of a good stack (`goodUp_acc`), with `analyze_halts_of` for the nested `+analyze` and `RunLocal` for the run itself. -/
+theorem runHalts_nest (hK : KruskalBT) (env : Env R) {th : Nat} (hSG : StackGuard env th) {memoF : Memo M}
+    (hmF : MemoWF memoF) (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF)
+    (hhe : env.he = Compiler.heSock)
+    (hloc : ∀ As B b, MemoG (NGood As B) memoF → RunLocal env th memoF (NGood As B) b) :
+    ∀ b As B, MemoG (NGood As B) memoF → ∀ S, RunHalts env memoF (QN env th (NGood As B) b S) := by
+  intro b
+  induction b using Nat.strongRecOn with
+  | ind b hlow =>
+    intro As B hmG S
+    have hacc := goodUp_acc hK env.mug th (nounsUpTo As B) (leafList As B) S
+    induction hacc with
+    | intro S _ ih =>
+      exact ⟨qn_stats, qn_keeps env hSG hmF hmT hmN hmI (subC_nGood As B) (safC_nGood As B) hmG b S,
+        hloc As B b hmG S (analyze_halts_of hK env hSG hmF hmT hmN hmI hhe hlow ih)⟩
 
 end Ana
 end SkaModel

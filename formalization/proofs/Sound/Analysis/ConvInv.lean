@@ -33,22 +33,21 @@ open Nock
 /-- `Answers` with the partner of a `%he` generalization well formed. -/
 inductive AnsW (G : Entry → Prop) : Sock → Noun → TabEntry → Prop where
   | exact {e : Entry} : G e → AnsW G e.more e.fol e.d.tab
-  | hit {e : Entry} {s : Sock} : G e → hitTest e s = some true → AnsW G s e.fol (patchDatum e.d s).tab
-  | hitGen {e : Entry} {s s0 : Sock} : G e → hitTest e s = some true → GenLe s0 s →
+  | hit {e : Entry} {s : Sock} : G e → Hits e s → AnsW G s e.fol (patchDatum e.d s).tab
+  | hitGen {e : Entry} {s s0 : Sock} : G e → Hits e s → GenLe s0 s →
       AnsW G s0 e.fol (patchDatum e.d s0).tab
-  | gen {s s' m : Sock} {f : Noun} {a : TabEntry} : WellFormed s' → NormSock s' → msgSock s s' = some m →
+  | gen {s s' m : Sock} {f : Noun} {a : TabEntry} : WellFormed m → NormSock m → msgSock s s' = some m →
       AnsW G m f a → AnsW G s f a
 
 /-- Two entries alike for a caller: the same identity and the same
 `TabEntry`. -/
 def Alike (e e' : Entry) : Prop := e'.more = e.more ∧ e'.fol = e.fol ∧ e'.d.tab = e.d.tab
 
-theorem hitTest_alike {e e' : Entry} (h : Alike e e') (s : Sock) : hitTest e' s = hitTest e s := by
-  obtain ⟨h1, _, h3⟩ := h
+theorem hits_alike {e e' : Entry} (h : Alike e e') (s : Sock) : Hits e' s ↔ Hits e s := by
+  obtain ⟨_, _, h3⟩ := h
   have hl : e'.d.less = e.d.less := congrArg TabEntry.less h3
-  have hi : e'.d.indi = e.d.indi := congrArg TabEntry.indi h3
-  unfold hitTest
-  rw [hl, hi, h1]
+  unfold Hits
+  rw [hl]
 
 theorem patchDatum_tab_alike {e e' : Entry} (h : Alike e e') (s : Sock) :
     (patchDatum e'.d s).tab = (patchDatum e.d s).tab := by
@@ -69,11 +68,11 @@ theorem AnsW.transfer {G G' : Entry → Prop} (hG : ∀ e, G e → ∃ e', G' e'
     rw [h1, h2, h3] at this; exact this
   | hit he ht =>
     obtain ⟨e', he', hal⟩ := hG _ he
-    have := AnsW.hit (G := G') he' (by rw [hitTest_alike hal]; exact ht)
+    have := AnsW.hit (G := G') he' ((hits_alike hal _).mpr ht)
     rw [hal.2.1, patchDatum_tab_alike hal] at this; exact this
   | hitGen he ht hg =>
     obtain ⟨e', he', hal⟩ := hG _ he
-    have := AnsW.hitGen (G := G') he' (by rw [hitTest_alike hal]; exact ht) hg
+    have := AnsW.hitGen (G := G') he' ((hits_alike hal _).mpr ht) hg
     rw [hal.2.1, patchDatum_tab_alike hal] at this; exact this
   | gen hw hn hm _ ih => exact AnsW.gen hw hn hm ih
 
@@ -95,7 +94,7 @@ theorem AnsW.wf {G : Entry → Prop} (hG : ∀ e, G e → WellFormed e.more ∧ 
   | exact he => exact fun _ => (hG _ he).2
   | hit he _ => exact fun hs => wf_patchDatum (hG _ he).2 hs
   | hitGen he _ _ => exact fun hs => wf_patchDatum (hG _ he).2 hs
-  | gen hw _ hm _ ih => exact fun hs => ih (wf_msgSock hs hw hm)
+  | gen hw _ _ _ ih => exact fun _ => ih hw
 
 theorem answers_mono {G G' : Entry → Prop} (hG : ∀ e, G e → G' e) {s : Sock} {f : Noun} {a : TabEntry}
     (h : Answers G s f a) : Answers G' s f a := by
@@ -107,11 +106,11 @@ theorem answers_mono {G G' : Entry → Prop} (hG : ∀ e, G e → G' e) {s : Soc
   | fold hf _ ih => exact Answers.fold hf ih
 
 /-- The subject socks of the `resolve` loop: from the sock `s` it began
-with, each `%he` step goes to `+msg-sock` of the current sock and a partner
-that is well formed and normal (a member of the stack). -/
+with, each `%he` step goes to `+msg-sock` of the current sock and a partner,
+which is well formed and normal. -/
 inductive HeChain : Sock → Sock → Prop where
   | refl (s : Sock) : HeChain s s
-  | snoc {s t t' m : Sock} : HeChain s t → WellFormed t' → NormSock t' → msgSock t t' = some m →
+  | snoc {s t t' m : Sock} : HeChain s t → WellFormed m → NormSock m → msgSock t t' = some m →
       HeChain s m
 
 /-- An answer at the end of a chain is an answer at its start (by `gen`). -/
@@ -127,32 +126,6 @@ theorem HeChain.genLe {s t : Sock} (h : HeChain s t) (hs : s ≠ Sock.void) : Ge
   | refl => exact GenLe.refl _
   | snoc _ _ _ hm ih =>
     exact ih.trans (msgSock_genLe (fun e => hs (ih.void_inv e)) hm)
-
-theorem msgSock_nv' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → a ≠ Sock.void →
-    msgSock a b = some m → m ≠ Sock.void := by
-  intro k
-  induction k with
-  | zero => intro _ _ _ h; omega
-  | succ k ih =>
-  intro a b m hk ha hm
-  unfold msgSock at hm
-  split at hm
-  · cases hm; exact ha
-  · split at hm
-    · exact absurd rfl ha
-    · cases hm; exact ha
-    · rename_i ah aT ad1 ad2 bh bT bd1 bd2 _
-      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
-      obtain ⟨h, hh, t, ht, rfl⟩ := hm
-      simp only [Sock.data, nsize] at hk
-      exact knitFold_ne_void (ih _ _ _ (by simp only [Sock.data]; omega) (fun e => Sock.noConfusion e) hh)
-        (ih _ _ _ (by simp only [Sock.data]; omega) (fun e => Sock.noConfusion e) ht)
-    · cases hm
-    · cases hm; exact fun e => Sock.noConfusion e
-
-/-- **`+msg-sock` of a sock that is not `%void` is not `%void`.** -/
-theorem msgSock_nv {a b m : Sock} (ha : a ≠ Sock.void) (hm : msgSock a b = some m) : m ≠ Sock.void :=
-  msgSock_nv' _ a b m (Nat.lt_succ_self _) ha hm
 
 namespace Ana
 
@@ -376,7 +349,7 @@ theorem popGo_eff {id : Ident} : ∀ (pre : List Ident) (st st' : SkaState M R) 
     have hnd' : (pre ++ id :: rest).Nodup := (List.nodup_cons.mp (by simpa using hnd)).2
     have hxn : x ∉ pre ++ id :: rest := (List.nodup_cons.mp (by simpa using hnd)).1
     obtain ⟨dx, hdx⟩ := hin x (by simp)
-    let st2 : SkaState M R := { st with stk := pre ++ id :: rest, order := Treap.del st.order x, ticks := Treap.del st.ticks x, g := Treap.put st.g x (postPop (gitG st.g x)), done := putMi st.done x (postPop (gitG st.g x)) }
+    let st2 : SkaState M R := { st with stk := pre ++ id :: rest, order := Treap.del st.order x, ticks := Treap.del st.ticks x, kons := Treap.del st.kons x, kith := Treap.del st.kith x, fam := famDrop st.fam [x], g := Treap.put st.g x (postPop (gitG st.g x)), done := putMi st.done x (postPop (gitG st.g x)) }
     have hin2 : ∀ j ∈ pre ++ [id], ∃ d, Treap.get st2.g j = some d := by
       intro j hj
       have hjx : j ≠ x := by

@@ -182,10 +182,10 @@ theorem optInAllX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
 from every state with `InvXO`.  Premises: those of `fullAnswersX` and (OPT-INV). -/
 theorem fullAnswersXO (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    (hhe : env.he = Compiler.heSock) (hfast : FastOK env) (hX : RegsOK X)
+    (hcg : CgHalts (M := M) lib env (regX (M := M) X)) (hX : RegsOK X)
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) :
     FullAnswers (pokeSF (armsXC A0 env jet fold frozen X) (optArm passesH)) (InvXO (M := M) (H := H) lib) :=
-  fullAnswers_fuel _ _ (fun st s f1 f2 hI => fullAnswersX A0 hhe hfast hX hsoft st s f1 f2 hI.inv)
+  fullAnswers_fuel _ _ (fun st s f1 f2 hI => fullAnswersX A0 hcg hX hsoft st s f1 f2 hI.inv)
     (optAnswers_of_in (optInAllX A0 ho))
 
 end Formalization.SkaModel.Total

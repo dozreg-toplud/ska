@@ -1,15 +1,17 @@
 import proofs.Link.Analysis.RegisterFastShape
+import proofs.Link.Analysis.EvEvalLink
 import proofs.Sound.Analysis.AnaEnvMap
 import proofs.Total.RegFastTyped
 import proofs.Link.Molds.Raw
+import proofs.Link.State.Inj
 
 /-!
 # The analysis half of `+ska-poke`, one way, at the top's environment
 
-`ska_poke_ana_iff` (`SkaPoke.lean`) is an equivalence at an `Env R` whose `registerFast` IS the gate `+register-fast`
+`ska_poke_ana_runs` (`SkaPoke.lean`) stands at an `Env R` whose `registerFast` IS the gate `+register-fast`
 of the pill (`RegisterFastIs`).  The top stands at `heEnv softSpotN Regs.registerFast` on the typed registrations
 `Total.Regs` (`modelEnv pillSoftSpot`, `proofs/Top/FromPokeModel.lean`), whose `+register-fast` is a model that
-returns on fewer inputs.  This file brings the equivalence down to that environment, one way.  The Nock side stands
+returns on fewer inputs.  This file brings it down to that environment.  The Nock side stands
 on five nouns, `Regs5` (why: the head of `proofs/Sound/Analysis/AnaEnvMap.lean`); `Regs5` carries no model, only
 what the gate of the pill returned:
 
@@ -22,7 +24,9 @@ what the gate of the pill returned:
    noun of its value.  It is a hypothesis in this file and the theorem `registerFastLink` of `SkaPokeLink.lean`;
 4. `envMap_five`: under (P-RF) the environment of `registerFastQ` follows the top's environment along the five
    nouns of a typed `regs` (`Regs5.of`);
-5. `ska_poke_ana_top`: under (P-RF), where `Ana.skaPoke` returns at the top's environment, the trap of
+5. `evFive`, the evaluator of the top's environment on five nouns, and `evRun`, the runs of the gate `+eval:ev` that it
+   knows: below the pill's (`evRun_below`), and exact for `evFive` (`evRun_runs`);
+6. `ska_poke_ana_top`: under (P-RF), where `Ana.skaPoke` returns at the top's environment, the trap of
    `+ska-poke` returns whatever the baking part `spRest` returns on the subject `spAfter`.
 -/
 
@@ -35,23 +39,6 @@ open Nock Pill SkaModel Hoon SkaModel.Ana Frame FrameCall
 
 /-- A noun with four cells down its tail, `[a b c d e]`. -/
 def Five (y : Noun) : Prop := ∃ a b c d e : Noun, y = C a (C b (C c (C d e)))
-
-/-- **Five nouns**: what the gate `+register-fast` of the pill takes and returns as `regs`. -/
-structure Regs5 where
-  root : Noun
-  core : Noun
-  batt : Noun
-  arms : Noun
-  new : Noun
-
-/-- The noun of five nouns. -/
-def Regs5.toNoun (r : Regs5) : Noun := C r.root (C r.core (C r.batt (C r.arms r.new)))
-
-/-- The five nouns of a typed `regs`. -/
-noncomputable def Regs5.of (r : Total.Regs) : Regs5 :=
-  ⟨r.root.jugNoun, r.core.jugNoun, r.batt.jugNoun, r.arms.jugNoun, listNoun Total.newNoun r.new⟩
-
-theorem Regs5.of_toNoun (r : Total.Regs) : (Regs5.of r).toNoun = r.toNoun := rfl
 
 theorem five_toNoun (r : Regs5) : Five r.toNoun := ⟨r.root, r.core, r.batt, r.arms, r.new, rfl⟩
 
@@ -187,13 +174,101 @@ theorem rfLe_of_pays (hp : Link.RegisterFastLink) (h f : Sock) (r : Total.Regs) 
     Prod.ext (regs_flag_inj e2.1.symm) (regsNoun_inj (by simpa only [Regs5.toNoun, Noun.cell.injEq] using e2.2.symm))
   simp only [registerFastQ, dite_eq_left hx, hq]
 
+/-! ## `+eval:ev` on five nouns -/
+
+theorem listNoun_newNoun_inj : ∀ {a b : List (Total.Pax × Total.Tem × Noun)},
+    listNoun Total.newNoun a = listNoun Total.newNoun b → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h => by simp [listNoun] at h
+  | _ :: _, [], h => by simp [listNoun] at h
+  | (p, t, n) :: a, (p', t', n') :: b, h => by
+    simp only [listNoun, Total.newNoun, Noun.cell.injEq] at h
+    obtain ⟨⟨h1, h2, rfl⟩, h3⟩ := h
+    rw [Total.Pax.toNoun_inj_iff.1 h1, Total.Tem.toNoun_inj_iff.1 h2, listNoun_newNoun_inj h3]
+
+/-- Typed registrations are fixed by their five nouns. -/
+theorem Regs5.of_inj {r r' : Total.Regs} (h : Regs5.of r = Regs5.of r') : r = r' := by
+  have hj : ∀ {κ ν : Type} [TKey κ] [TKey ν] {a b : FinMap κ (FinMap ν Unit)}, a.jugNoun = b.jugNoun → a = b :=
+    fun h => Link.State.toNoun_inj' (fun _ _ h => Link.State.setNoun_inj h) h
+  cases r; cases r'
+  simp only [Regs5.of, Regs5.mk.injEq] at h
+  rw [hj h.1, hj h.2.1, hj h.2.2.1, hj h.2.2.2.1, listNoun_newNoun_inj h.2.2.2.2]
+
+/-- The evaluator on five nouns: that of the typed registrations whose five nouns they are, and nothing where they are
+of none. -/
+noncomputable def evFive (ev : EvCall Total.Regs → Option EvEnd) (c : EvCall Regs5) : Option EvEnd := by
+  classical
+  exact if h : ∃ r, Regs5.of r = c.reg then ev { c with reg := Classical.choose h } else none
+
+theorem evFive_of (ev : EvCall Total.Regs → Option EvEnd) (c : EvCall Total.Regs) :
+    evFive ev { c with reg := Regs5.of c.reg } = ev c := by
+  have h : ∃ r, Regs5.of r = Regs5.of c.reg := ⟨_, rfl⟩
+  unfold evFive
+  rw [dite_eq_left h]
+  show ev { c with reg := Classical.choose h } = ev c
+  rw [Regs5.of_inj (Classical.choose_spec h)]
+
+theorem evFive_some {ev : EvCall Total.Regs → Option EvEnd} {c : EvCall Regs5} {e : EvEnd} (h : evFive ev c = some e) :
+    ∃ r, Regs5.of r = c.reg ∧ ev { c with reg := r } = some e := by
+  unfold evFive at h
+  split at h
+  · rename_i hx; exact ⟨_, Classical.choose_spec hx, h⟩
+  · cases h
+
+theorem evFive_sound (c : EvCall Regs5) (e : EvEnd) (hv : c.suk ≠ Sock.void)
+    (h : evFive Total.evalM c = some e) : EvOK ⟨c.suk, c.src⟩ c.fol e := by
+  obtain ⟨r, -, h⟩ := evFive_some h
+  exact Total.evalM_sound _ e hv h
+
+theorem evGate_inj {q q' : EvCall Regs5} (h : evGate Regs5.toNoun q = evGate Regs5.toNoun q') : q = q' := by
+  cases q; cases q'
+  simp only [evGate, Noun.cell.injEq, Noun.atom.injEq, true_and, and_true] at h
+  obtain ⟨⟨h1, h2, h3⟩, h4, h5, h6, h7, h8⟩ := h
+  rw [h1, h2, regs_flag_inj h3, sock_toNoun_inj h4, regsNoun_inj h5, regs_flag_inj h6, h7, cape_toNoun_inj h8]
+
+theorem evGate_five {c : EvCall Regs5} {r : Total.Regs} (h : Regs5.of r = c.reg) :
+    evGate Regs5.toNoun c = evGate Total.Regs.toNoun { c with reg := r } := by
+  cases c; cases h; rfl
+
+/-- The runs of the gate `+eval:ev` that the evaluator `ev` knows. -/
+noncomputable def evRun (ev : EvCall Total.Regs → Option EvEnd) (s : Noun) : Option Noun := by
+  classical
+  exact if h : ∃ q : EvCall Regs5, s = evGate Regs5.toNoun q then (evFive ev (Classical.choose h)).map EvEnd.toNoun
+    else none
+
+/-- Under `evRun` the gate computes the evaluator exactly. -/
+theorem evRun_runs (ev : EvCall Total.Regs → Option EvEnd) : EvRuns (fun s _ => evRun ev s) Regs5.toNoun (evFive ev) := by
+  intro q
+  have h : ∃ q' : EvCall Regs5, evGate Regs5.toNoun q = evGate Regs5.toNoun q' := ⟨q, rfl⟩
+  show evRun ev _ = _
+  unfold evRun
+  rw [dite_eq_left h, ← evGate_inj (Classical.choose_spec h)]
+
+/-- What `evRun` returns, the pill returns. -/
+theorem evRun_below {ev : EvCall Total.Regs → Option EvEnd} (hl : EvLink ev) (s : Noun) :
+    Below? (evRun ev s) (nock s evEvalBat) := by
+  intro x hx
+  unfold evRun at hx
+  split at hx
+  · rename_i h
+    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 hx
+    obtain ⟨r, hr, he⟩ := evFive_some he
+    have hg := ev_eval_gate hl _ e he
+    rw [Classical.choose_spec h, evGate_five hr]
+    exact hg
+  · cases hx
+
 /-- **The environment of the pill's decoded run follows the top's environment along `Regs5.of`**, under (P-RF). -/
 theorem envMap_five (hp : Link.RegisterFastLink) :
-    EnvMap Regs5.of (heEnv Link.softSpotN Total.Regs.registerFast) (heEnv Link.softSpotN registerFastQ) where
+    EnvMap Regs5.of (heEnv Link.softSpotN Total.Regs.registerFast Total.evalM Total.evalM_sound)
+      (heEnv Link.softSpotN registerFastQ (evFive Total.evalM) evFive_sound) where
+  mug := rfl
   he := rfl
   softSpot := rfl
   threshold := rfl
+  eva := rfl
   registerFast := fun h f r p e => rfLe_of_pays hp h f r p e
+  ev := fun c => evFive_of _ c
 
 /-! ## `+soft-spot`: `softSpotN` and `softSpotF` are the same function -/
 
@@ -222,23 +297,24 @@ with an empty `new`, `+ska-callgraph` returns a graph `gr`, and the trap of `+sk
 with the sample `[root-identity [lon hot]]`, `lon = [[root core batt arms jRest] [memo lonRest]]`) returns
 whatever the baking part `spRest` returns on the subject `spAfter` built from `gr` and `r`. -/
 theorem ska_poke_ana_top (hp : Link.RegisterFastLink) (root : Ident) (memo : Memo FinMap) (reg : Total.Regs)
-    (jRest lonRest hotN : Noun) (hnew : reg.new = []) (n : Nat) (r)
-    (hr : Ana.skaPoke (heEnv Link.softSpotN Total.Regs.registerFast) n root memo reg = some r) :
-    ∃ gr, Ana.skaCallgraph (heEnv Link.softSpotN Total.Regs.registerFast) n root memo reg = some gr ∧
+    (jRest lonRest : Noun) (hnew : reg.new = []) (n : Nat) (r)
+    (hr : Ana.skaPoke (heEnv Link.softSpotN Total.Regs.registerFast Total.evalM Total.evalM_sound) n root memo reg = some r) :
+    ∃ gr, Ana.skaCallgraph (heEnv Link.softSpotN Total.Regs.registerFast Total.evalM Total.evalM_sound) n root memo reg = some gr ∧
       ∀ y, nock (spAfter Total.Regs.toNoun root reg.root.jugNoun reg.core.jugNoun reg.batt.jugNoun reg.arms.jugNoun
-            jRest lonRest hotN gr r) spRest = some y →
+            jRest lonRest (C (A 0) (A 200000)) gr r) spRest = some y →
         nock (spT0 ana root reg.root.jugNoun reg.core.jugNoun reg.batt.jugNoun reg.arms.jugNoun jRest (memoNoun memo)
-          lonRest hotN) spX = some y := by
+          lonRest (C (A 0) (A 200000))) spX = some y := by
   have hm := envMap_five hp
   have hr' := hr
   unfold Ana.skaPoke at hr'
   obtain ⟨gr, hgr, -⟩ := Option.bind_eq_some_iff.1 hr'
   refine ⟨gr, hgr, fun y hy => ?_⟩
-  exact (ska_poke_ana_iff Regs5.toNoun (heEnv Link.softSpotN registerFastQ)
-    rfl rfl softSpotN_eq (registerFastIs_regs _ rfl) root memo (Regs5.of reg) reg.root.jugNoun reg.core.jugNoun
-    reg.batt.jugNoun reg.arms.jugNoun jRest lonRest hotN
-    (by simp only [Regs5.toNoun, Regs5.of, hnew]; rfl) y).2
-    ⟨n, _, _, skaCallgraph_map hm n root memo reg gr hgr, skaPoke_map hm n root memo reg r hr, hy⟩
+  exact ska_poke_ana_runs (evRun Total.evalM) (evRun_below Link.evalM_link) Regs5.toNoun
+    (heEnv Link.softSpotN registerFastQ (evFive Total.evalM) evFive_sound)
+    rfl rfl rfl softSpotN_eq (registerFastIs_regs _ rfl) (evRun_runs Total.evalM) root memo (Regs5.of reg) reg.root.jugNoun
+    reg.core.jugNoun reg.batt.jugNoun reg.arms.jugNoun jRest lonRest
+    (by simp only [Regs5.toNoun, Regs5.of, hnew]; rfl)
+    (skaCallgraph_map hm n root memo reg gr hgr) (skaPoke_map hm n root memo reg r hr) hy
 
 end Compiler
 end Formalization

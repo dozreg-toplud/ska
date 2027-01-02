@@ -715,11 +715,31 @@ theorem detM_inline (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {b c g
     obtain ⟨m', hm'⟩ := nomm_of_mink hc hA1 py es'
     exact hq s s' t t' r (img_of px es) (img_of py es') (fxq m t s hm) (fyq m' t' s' hm') hs ht hk
 
+/-- **`[2 b c]`, a fold that keeps its operands**: the two runs of the parts give the formula `gf`, whose run returns
+`v` on every product of the subject part, at the same fuels ((FUEL-SAME) of `Annot.foldKeep`). -/
+theorem detM_keep (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {b c gf v : Noun} {p q : Nomm}
+    {g gp gq : GoalS S} {l : Laze S} (hgf : ∀ x gul y, P x → Mink libT gul [] x c (Tone.zero y) → y = gf)
+    (hv : ∀ y gul, Img libT P b y → Mink libT gul [] y gf (Tone.zero v)) (hfs : FuelSame libT (Img libT P b) gf)
+    (hp : DetM (gul := gul) code n P b p gp l) (hq : DetM (gul := gul) code n P c q gq l) :
+    DetM (gul := gul) code (n + 1) P (n3 (A 2) b c) (Nomm.n7 (Nomm.cons p q) (Nomm.n1 v)) g l := by
+  intro x y t t' r px py fx fy hl ht hr
+  obtain ⟨fxp, fxq⟩ := (fx.seven hc).1.cons
+  obtain ⟨fyp, fyq⟩ := (fy.seven hc).1.cons
+  rw [minkF_at_two] at hr ⊢
+  refine sim_bindM hr (fun rp e => hp x y t t' rp px py fxp fyp hl ht e) (fun s s' es es' _ hk => ?_)
+  refine sim_bindM hk (fun rq e => hq x y t t' rq px py fxq fyq hl ht e) (fun f f' ef ef' _ hk2 => ?_)
+  cases hgf x gul f px ⟨n, mink_nil_of_zero ef⟩
+  cases hgf y gul f' py ⟨n, mink_nil_of_zero ef'⟩
+  cases mink_det_zero (hv s gul (img_of px es)) hk2
+  obtain ⟨r', hr'⟩ := hfs.trace t' (img_of px es) (img_of py es') hk2
+  cases mink_det_zero (hv s' gul (img_of py es')) hr'
+  exact ⟨_, hr', relV_refl g v⟩
+
 /-- **`[2 b c]`, a direct call kept in the nomm** (the code table's nomm keeps it also where `+inlined` will
 inline it).  `hq`: the formula part, walked or `+safe-fol-fol`; `hcal`: the callee's formula, at the fuel of the
 parts, on two subjects that fit the bell and are related as the goal of the subject part relates them. -/
 theorem detM_direct (hc : CodeOK libT code) {n : Nat} {P : Noun → Prop} {b c : Noun} {p q : Nomm} {bl : Bell}
-    {k : Option Noun} {a : Sock} {g gp : GoalS S} {l : Laze S}
+    {k : Option Noun} {a : SiteK} {g gp : GoalS S} {l : Laze S}
     (hy : ∀ x gul y, P x → Mink libT gul [] x b (Tone.zero y) → SkaModel.Fits bl.less y)
     (hg : ∀ x gul g, P x → Mink libT gul [] x c (Tone.zero g) → g = bl.fol)
     (hp : DetM (gul := gul) code n P b p gp l)
@@ -956,6 +976,17 @@ theorem detM_two (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu :
           (fun s s' t t' r fs fs' hrel ht hr =>
             hD _ _ _ _ _ _ (hc _ _ hcode) i2 hq s s' t t' r fs fs' (fits_of_code hc hfol hcode fs)
               (fits_of_code hc hfol hcode fs') hrel ht hr)
+  | foldKeep hA1 hA2 hgf hv hfs =>
+    cases hI with
+    | n7 i1 i2 =>
+      cases i1 with
+      | cons j1 j2 =>
+        cases i2
+        cases hT with
+        | seven hp _ =>
+          cases hp with
+          | cons _ h1 h2 t1 t2 =>
+            exact detM_keep hc hgf hv hfs ((hD _ _ _ _ _ _ hA1 j1 h1).mono t1) ((hD _ _ _ _ _ _ hA2 j2 h2).mono t2)
   | inline hA1 htot hA2 hfs =>
     cases hI with
     | n7 i1 i2 =>
@@ -991,6 +1022,8 @@ theorem detM_step (hc : CodeOK libT code) (hfol : FolOK (gul := gul) code) (hpu 
   | indirect hA1 hA2 => exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.indirect hA1 hA2) hI hT
   | direct hA1 hA2 hcode hy hg hk =>
     exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.direct hA1 hA2 hcode hy hg hk) hI hT
+  | foldKeep hA1 hA2 hgf hv hfs =>
+    exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.foldKeep hA1 hA2 hgf hv hfs) hI hT
   | inline hA1 htot hA2 hfs =>
     exact detM_two hc hfol hpu hD hB _ _ _ _ _ _ _ (Annot.inline hA1 htot hA2 hfs) hI hT
   | n3 hA1 =>

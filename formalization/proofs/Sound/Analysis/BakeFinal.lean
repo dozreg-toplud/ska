@@ -68,8 +68,8 @@ theorem knowGo_res (fold : Bool) (dat : Bell → Option Datum) (res res2 : Bell 
         subst h
         exact hres
       | some i =>
-        simp only [Option.map_eq_some_iff] at h
-        obtain ⟨v, _, rfl⟩ := h
+        simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+        obtain ⟨pr, _, v, _, rfl⟩ := h
         exact fun x hx => hres x (List.mem_cons_of_mem _ hx)
     have hs2 : ResAll res2 s.2 := hf2.sub (knowGo_suffix _ dat res q sub s.2 f hf)
     obtain ⟨s', hs', es, ps, ss⟩ := ihp sub st s hs hs2
@@ -83,11 +83,12 @@ theorem knowGo_res (fold : Bool) (dat : Bell → Option Datum) (res res2 : Bell 
       exact ⟨_, rfl, by simp only [eraseN, es, ef, Option.map_none], rfl, sf⟩
     | some i =>
       obtain ⟨b, mk⟩ := i
-      simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, _, rfl⟩ := h
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨pr, hpr, v, _, rfl⟩ := h
       obtain ⟨v2, hv2⟩ := Option.isSome_iff_exists.mp (hres _ List.mem_cons_self)
       have hv2' : res2 b s'.1.2.sock = some v2 := by rw [ps]; exact hv2
-      simp only [hv2', Option.map_some]
+      rw [← ps] at hpr
+      simp only [hpr, Option.bind_some, hv2', Option.map_some]
       exact ⟨_, rfl, by simp only [eraseN, es, ef, ps, Option.map_some], by simp only [ps], by simp only [ps, sf]⟩
   | n3 p ih =>
     intro sub st r h hres

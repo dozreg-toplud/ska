@@ -1,7 +1,7 @@
 # The proof, as a sketch
 
-The theorem is `ska_full : Ska.Full` in `Full.lean`. It has no hypothesis and rests on Lean's three standard
-axioms. `Full` is the statement of `core/Statement.lean`:
+The theorem is `ska_full : Ska.Full` in `Full.lean`. It rests on Lean's three standard axioms and on nothing else.
+`Full` is the statement of `core/Statement.lean`:
 
     Loads ∧ CueCorrect ∧ NockEquivalence ∧ MockEquivalence ∧ Halts
 
@@ -52,7 +52,8 @@ The proof follows the `%full` branch of `+poke` arm by arm: `+ska-poke`, `+scc-o
 `+to-straight` inside), then `+optimize`. For each arm it shows two things from the invariant: no `?>`,
 `!!` or `got:by` on the way crashes, and every loop ends. Each loop has its own measure. For example
 `resolve` in `fol-loop` ends because each `%he` turn replaces the subject sock by `+msg-sock` of it, which
-is smaller. The pass loop of `+analyze` has a measure on its stack and graph. The loop of `+rets-scc`
+is smaller. The pass loop of `+analyze` has a measure on its stack and graph. The stack is finite because `+recursive-call`
+checks a call against all functions of its formula in progress once there are 1,024 of them (`stackGuard`, `AnalysisEnds.lean`). The loop of `+rets-scc`
 counts its turns down, and it goes into the SCC of a callee only downward in the order of the SCCs. The
 sweep loop of `+compile-scc-in` ends because the shapes in `map-local` only lose parts and the entries of
 `sure.cache` only shrink while no shape moves.

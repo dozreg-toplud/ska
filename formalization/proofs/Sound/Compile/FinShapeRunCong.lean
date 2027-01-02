@@ -44,7 +44,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- `callLS` reads `need` at the callee only. -/
 theorem callLS_cong (env : CallEnv) (n : Bell → Option NeedOrd)
-    (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
+    (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm) (info : Option (Bell × Option Noun × SiteK))
     (h : ∀ b k a, info = some (b, k, a) → n b = env.need b) :
     callLS (withNeed env n) rp rq p q info = callLS env rp rq p q info := by
   funext goal region

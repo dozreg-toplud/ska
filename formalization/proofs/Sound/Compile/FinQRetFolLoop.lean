@@ -433,7 +433,7 @@ theorem rgoodK_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IHK : GoRGo
             exact hT.less _ _ d lc dl hd hv.1 hdl y (call_sub_fits (provO_iff.mpr R.prov) R.stat hwf R.req hWs)
           -- the scan leaves the sock of the info `*sock`, which every noun fits
           refine ⟨AnnotK.direct (bl := ⟨d.less, C fa fb⟩) Ks.annot Kf.annot hnb ?_ ?_
-            (fun _ _ y _ _ => fitsStrict_dunno y)
+            (fun _ _ y _ _ => siteFits_dunno _ _ y)
             (Kf.detK _ hfp hWf), fun _ _ _ => trivial, fun h => (by cases h), fun _ _ => trivial⟩
           · intro x gul y ⟨X', hx⟩ hm; exact hless X' x gul y hx hm
           · intro x gul g ⟨X', hx⟩ hm; exact hg hWf X' x gul g hx hm
@@ -441,6 +441,60 @@ theorem rgoodK_call (hT : RTab lib code tab) (hwf : WellFormed bus) (IHK : GoRGo
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       exact RGoodK.of_dunno (AnnotK.indirect Ks.annot Kf.annot) rfl rfl
+
+/-- The value of `+ev` put in the field `e` of a call keeps what the annotation says beside it. -/
+theorem annotWith_setVal {R : (Noun → Prop) → Noun → Nomm → Prop} {P : Noun → Prop} {b c : Noun} {n : Nomm}
+    {v : EvVal} (h : AnnotWith R lib code P (n3 (A 2) b c) n)
+    (h' : Annot lib code P (n3 (A 2) b c) (setVal v n)) : AnnotWith R lib code P (n3 (A 2) b c) (setVal v n) := by
+  cases n with
+  | n2 p q i =>
+    cases i with
+    | none => exact h
+    | some i =>
+      obtain ⟨bl, k, a⟩ := i
+      cases h with
+      | direct h1 h2 h3 h4 h5 _ h7 => exact AnnotWith.direct h1 h2 h3 h4 h5 (annot_direct_inv h').2.2.2.2.2 h7
+  | _ => exact h
+
+/-- The `%2` case with the try of `+ev`. -/
+theorem rgoodK_fold (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood lib code bus W go)
+    (IHK : GoRGoodK lib code bus W go) (hM : GoMono go) {b c : Noun} {s f : FolOut}
+    (Gs : RGood lib code bus W b sub s) (Gf : RGood lib code bus W c sub f)
+    (Ks : RGoodK lib code bus W b sub s) (Kf : RGoodK lib code bus W c sub f) {g2 : Gen}
+    (h : foldStep tab go mk bc df s f g2 = some (out, gen')) (hW : WCov W gen') :
+    RGoodK lib code bus W (n3 (A 2) b c) sub out := by
+  have G := rgood_fold hT hwf IH hM Gs Gf h hW
+  rcases foldStep_cases h with ⟨fa, fb, pro, rid, fas, used, hfp, hnv, rfl, rfl, ok, rfl, rfl⟩ |
+    ⟨fa, fb, val, sok, src, rid, fas, used, o, hfp, hnv, rfl, rfl, ok, hc, rfl⟩ | h
+  · have hd : ∀ P, DetK P (foldNomm s.nomm f.nomm pro) := fun P => by unfold foldNomm; split <;> trivial
+    refine ⟨?_, fun _ _ _ => hd _, fun _ P => hd P, fun _ hv => by cases hv⟩
+    have hWf : ∀ q, (distribute Cape.yes f.prod.src).Has q → W.Has q := fun q hq =>
+      hW q (by show (Ca.uni _ _).Has q; rw [uni_has]; exact Or.inr hq)
+    have hWr : ∀ q, (distribute rid s.prod.src).Has q → W.Has q := fun q hq =>
+      hW q (by show (Ca.uni (Ca.uni _ _) _).Has q; rw [uni_has, uni_has]; exact Or.inl (Or.inr hq))
+    obtain ⟨hret, hfu⟩ := ok lib bus W hwf hWr
+    have himg : ∀ y, Img lib (RSub bus W sub) b y → RSub bus W s.prod y := fun y hy => rsub_img Gs.prod y hy
+    have ha : Annot lib code (RSub bus W sub) (n3 (A 2) b c) (foldNomm s.nomm f.nomm pro) := G.annot
+    show AnnotK _ _ _ _ (foldNomm s.nomm f.nomm pro)
+    unfold foldNomm at ha ⊢
+    by_cases hs : safeNomm s.nomm = true ∧ safeNomm f.nomm = true
+    · rw [if_pos hs] at ha ⊢
+      exact AnnotK.fold (Bake.annot_lit ha _ rfl) (Bake.annot_safe_fuel ha rfl)
+    · rw [if_neg hs]
+      refine AnnotK.foldKeep Ks.annot Kf.annot ?_ (fun y gul hy => hret y gul (himg y hy)) (hfu.mono himg)
+      intro x gul g ⟨X', hx⟩ hm
+      have R := Gf.prod X' x gul g hx hm
+      have := known_at (provO_iff.mpr R.prov) R.stat R.req [] (by simpa [springAt] using hWf) (by rw [hfp]; rfl)
+      simpa [slotO, slotAtPath] using this
+  · have K := rgoodK_call hT hwf IHK hM Gs Gf Ks Kf hc hW
+    obtain ⟨hsaf, hnm⟩ := callStep_plain hc
+    have hd : ∀ P, DetK P (setVal val o.nomm) := fun P => by
+      rcases hnm with ⟨q, e⟩ | ⟨i, e⟩ <;> rw [e]
+      · trivial
+      · cases i <;> trivial
+    exact ⟨annotWith_setVal K.annot G.annot, fun _ _ _ => hd _, fun _ P => hd P,
+      fun _ hv => absurd hv ok.2.2.2.2⟩
+  · exact rgoodK_call hT hwf IHK hM Gs Gf Ks Kf h hW
 
 theorem rgoodK_op2 (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood lib code bus W go)
     (IHK : GoRGoodK lib code bus W go) (hM : GoMono go) {a b q : Noun} (hs : shape fol = Shape.op2 a b q)
@@ -451,9 +505,9 @@ theorem rgoodK_op2 (hT : RTab lib code tab) (hwf : WellFormed bus) (IH : GoRGood
   subst hf
   simp only [folStep, hs, Option.bind_eq_some_iff] at h
   obtain ⟨⟨s', g1⟩, h1, ⟨f', g2⟩, h2, h⟩ := h
-  have W2 : WCov W g2 := hW.of_le (callStep_mono hM h)
+  have W2 : WCov W g2 := hW.of_le (foldStep_mono hM h)
   have W1 : WCov W g1 := W2.of_le (hM _ _ _ _ _ _ _ _ h2)
-  exact rgoodK_call hT hwf IHK hM (IH _ _ _ _ _ _ _ _ h1 W1) (IH _ _ _ _ _ _ _ _ h2 W2)
+  exact rgoodK_fold hT hwf IH IHK hM (IH _ _ _ _ _ _ _ _ h1 W1) (IH _ _ _ _ _ _ _ _ h2 W2)
     (IHK _ _ _ _ _ _ _ _ h1 W1) (IHK _ _ _ _ _ _ _ _ h2 W2) h hW
 
 /-! ## Edits and hints -/
@@ -518,8 +572,9 @@ theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code b
     have K' := IHK _ _ _ _ _ _ _ _ h hW
     have Gh := IH _ _ _ _ _ _ _ _ hh1 (hW.of_le (hM _ _ _ _ _ _ _ _ h))
     obtain ⟨dh, _, mh⟩ := Gh.saf hsaf
-    have hret : ∀ x gul, ∃ c, Mink lib gul [] x (C h1 h2) (Tone.zero c) := fun x gul => ⟨dh, mh x gul⟩
-    exact ⟨AnnotK.memo (fun x gul _ => hret x gul) K'.annot
+    have hret : ∀ x gul, RSub bus W sub x → ∃ c, Mink lib gul [] x (C h1 h2) (Tone.zero c) :=
+      fun x gul hx => ⟨dh, mh x gul hx⟩
+    exact ⟨AnnotK.memo hret K'.annot
       (Bake.annot_safe_fuel Gh.annot (hS _ _ _ _ _ _ _ _ hh1 hsaf)), K'.detK, K'.safK, K'.kc⟩
   · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨arm, g2⟩, ha, ⟨fr, g3⟩, hf1, rfl, rfl⟩ := h

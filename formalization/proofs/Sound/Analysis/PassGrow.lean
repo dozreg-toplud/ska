@@ -27,7 +27,7 @@ namespace Ana
 
 open Nock
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 /-! ## 1. The relation -/
 
@@ -153,7 +153,7 @@ theorem cull_struct {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n i
   · subst hst
     obtain ⟨a1, _, _, a4, _⟩ := cullFold_ok (Treap.rap dead)
       { st with stats := { st.stats with culled := st.stats.culled + Treap.wyt dead },
-                stk := st.stk.filter (fun i => !Treap.has dead i), moved := Treap.dif st.moved dead }
+                stk := st.stk.filter (fun i => !Treap.has dead i), fam := famDrop st.fam ((Treap.tap dead).map (·.1)), moved := Treap.dif st.moved dead }
     have hL : ∀ k, k ∈ (Treap.rap dead).map (·.1) ↔ Treap.has dead k = true := mem_rap_keys dead
     refine ⟨ab0, rest, fun k => Treap.has dead k, hs, hnin, hdead, fun k => ?_, by rw [a1]⟩
     rw [a4]
@@ -251,7 +251,7 @@ def PassG (pass : PassGo M R) : Prop :=
     pass id index p st = some (low, st') → GG st0 st' ∧ GIn st' id
 
 theorem resolveStep_g (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyze : AnaGo M R}
-    (hres : ResG resolve) (hana : AnaG analyze) : ResG (resolveStep env resolve analyze orig) := by
+    (hres : ResG resolve) (hana : AnaG analyze) : ResG (resolveStep env cx kok resolve analyze orig) := by
   intro idT gs r gs' hs e
   have same : GG gs.st gs.st ∧ Grow gs.st gs.st := ⟨GG.refl' hs rfl rfl, Grow.refl' rfl⟩
   unfold resolveStep at e
@@ -283,33 +283,33 @@ theorem resolveStep_g (env : Env R) {orig : Ident} {resolve : ResGo M R} {analyz
       · simp only [Option.map_eq_some_iff] at e
         obtain ⟨⟨low, st'⟩, ha, e⟩ := e
         cases e
-        obtain ⟨a, b, _⟩ := hana _ _ _ _ hs hg ha
+        obtain ⟨a, b, _⟩ := hana _ (findNew gs.st cx.id orig.2 idT kok) _ _ hs hg ha
         exact ⟨a, b, rfl⟩
 
 /-- The lookup of a call (`resolveR`: `+fold-dark` of the site sock, then the
 `resolve` loop begun with the site's own identity) keeps what the loop keeps. -/
 theorem resG_resolveR {env : Env R} {memoF : Memo M} {n : Nat}
-    (h : ∀ orig, ResG (resolve env memoF n orig)) : ResG (resolveR env memoF n) := by
-  intro idT gs r gs' hs e
+    (h : ∀ cx kok orig, ResG (resolve env memoF n cx kok orig)) : ∀ cx kok, ResG (resolveR env memoF n cx kok) := by
+  intro cx kok idT gs r gs' hs e
   simp only [resolveR, Option.bind_eq_some_iff] at e
   obtain ⟨s, _, e⟩ := e
-  exact h idT (s, idT.2) gs r gs' hs e
+  exact h cx kok idT (s, idT.2) gs r gs' hs e
 
 theorem runStep_g (env : Env R) (memoF : Memo M) {n : Nat}
-    (hres : ∀ k, k < n → ResG (resolveR env memoF k)) : RunG (runStep (folLoop env memoF n)) := by
+    (hres : ∀ k, k < n → ∀ cx kok, ResG (resolveR env memoF k cx kok)) : RunG (runStep (folLoop env memoF n)) := by
   intro id index st r st' hs e
   unfold runStep at e
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨⟨out, gs⟩, hf, e⟩ := e
   let st0 : SkaState M R := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   have hL : LocalStable (fun gs : GenS M R => GG st0 gs.st ∧ Grow st0 gs.st) := by
-    intro gs gs' h _ _ e3 _ _ e6 e7 _ _ _
+    intro gs gs' h _ _ e3 _ _ e6 e7 _ _ _ _ _
     exact ⟨h.1.congr_r e3 e6, h.2.congr_r e7 e3⟩
   have h00 : GG st0 st0 := GG.refl' hs rfl rfl
   obtain ⟨i1, _⟩ := run_folTopRQ (P := fun _ _ _ => True) (QA := fun _ => True) (QS := fun _ => True)
     env memoF (fun _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ _ _ _ => trivial) hL
-    (fun k hk idT gs r gs' hi _ e => by
-      obtain ⟨a, b, c⟩ := hres k hk idT gs r gs' hi.1.1 e
+    (fun k hk cx kok idT gs r gs' hi _ e => by
+      obtain ⟨a, b, c⟩ := hres k hk cx kok idT gs r gs' hi.1.1 e
       exact ⟨trivial, ⟨hi.1.trans a, Grow.trans hi.1 a hi.2 b⟩, c⟩)
     (Inv := fun gs : GenS M R => GG st0 gs.st ∧ Grow st0 gs.st)
     (index := index) (st := st0) ⟨h00, Grow.refl' rfl⟩ trivial hf
@@ -409,13 +409,13 @@ theorem analyzeStep_g {n : Nat} {memoF : Memo M} {run : RunGo M R} {pass : PassG
   · rename_i hit _
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨_, rfl⟩ := e
-    obtain ⟨a, b⟩ := gg_put (st' := { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2 })
+    obtain ⟨a, b⟩ := gg_put (st' := { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2, kons := Treap.del st.kons id, kith := Treap.del st.kith id })
       (j := id) (d := hit.2) hs rfl rfl
     exact ⟨a, Grow.refl' rfl, b⟩
   · simp only [Option.bind_eq_some_iff] at e
     obtain ⟨⟨r1, st2⟩, hr, e⟩ := e
     let stp : SkaState M R := { st with next := st.next + 1, order := Treap.put st.order id st.next,
-                                         stk := id :: st.stk, g := Treap.put st.g id FDatum.bunt }
+                                         stk := id :: st.stk, fam := famPush st.fam id, g := Treap.put st.g id FDatum.bunt }
     have gp : GG st stp := by
       have mono : ∀ i, GIn st i → GIn stp i := fun i hi => get_put_ne_none hi
       refine ⟨fun i hi => ?_, mono, [id], rfl, fun i hi => ?_⟩
@@ -448,11 +448,11 @@ theorem analyzeStep_g {n : Nat} {memoF : Memo M} {run : RunGo M R} {pass : PassG
 
 /-- The arms at the fuel `n` keep `GG`. -/
 def AllG (env : Env R) (memoF : Memo M) (n : Nat) : Prop :=
-  (∀ orig, ResG (resolve env memoF n orig)) ∧ AnaG (analyze env memoF n) ∧ RunG (run env memoF n) ∧
+  (∀ cx kok orig, ResG (resolve env memoF n cx kok orig)) ∧ AnaG (analyze env memoF n) ∧ RunG (run env memoF n) ∧
     PassG (passLoop env memoF n) ∧ MemG (memberLoop env memoF n)
 
 theorem allG_zero (env : Env R) (memoF : Memo M) : AllG env memoF 0 := by
-  refine ⟨fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_,
+  refine ⟨fun _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ h => ?_,
     fun _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ h => ?_⟩
   · rw [resolve_zero] at h; cases h
   · rw [analyze_zero] at h; cases h
@@ -470,7 +470,7 @@ theorem allG (env : Env R) (memoF : Memo M) : ∀ n, ∀ k, k ≤ n → AllG env
       subst e
       obtain ⟨r, a, u, p, m⟩ := allG env memoF n n (Nat.le_refl n)
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · intro orig; rw [resolve_succ]; exact resolveStep_g env (r orig) a
+      · intro cx kok orig; rw [resolve_succ]; exact resolveStep_g env (r cx kok orig) a
       · rw [analyze_succ]; exact analyzeStep_g u p
       · rw [run_succ]
         exact runStep_g env memoF (fun k hk => resG_resolveR (allG env memoF n k (Nat.le_of_lt hk)).1)

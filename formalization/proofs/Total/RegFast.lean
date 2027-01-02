@@ -1,4 +1,5 @@
 import proofs.Total.ColeMatch
+import proofs.Link.Analysis.HeSock
 import proofs.Link.Hoon.TapBy
 import proofs.Link.Hoon.Ju
 import proofs.Link.Hoon.UniIn

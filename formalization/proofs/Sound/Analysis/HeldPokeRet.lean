@@ -55,12 +55,12 @@ theorem knowGo_noAx0 (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     simp only [knowGo, Option.bind_eq_some_iff] at h
     obtain ⟨s, hs, f, hf, h⟩ := h
     have a := ihp hn.1 _ _ _ hs
-    have b := ihq hn.2 _ _ _ hf
+    have b := ihq hn.2.1 _ _ _ hf
     split at h
-    · cases h; exact ⟨a, b⟩
-    · simp only [Option.map_eq_some_iff] at h
-      obtain ⟨v, _, rfl⟩ := h
-      exact ⟨a, b⟩
+    · cases h; exact ⟨a, b, siteNoAx0_none⟩
+    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+      obtain ⟨_, _, v, _, rfl⟩ := h
+      exact ⟨a, b, fun _ hj w hw => by cases hj; exact hn.2.2 _ rfl w hw⟩
   | n3 p ih =>
     intro hn sub st r h
     simp only [knowGo, Option.map_eq_some_iff] at h

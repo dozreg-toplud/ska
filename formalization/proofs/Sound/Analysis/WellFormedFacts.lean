@@ -502,11 +502,13 @@ products. -/
 def TabWF (tab : Tab) : Prop := ∀ s f a, WellFormed s → tab s f = some a → WellFormed a.prod
 
 /-- The table cut down to well-formed subject socks: it fails elsewhere. -/
-noncomputable def tabOnWF (tab : Tab) : Tab := fun s f =>
-  @ite _ (WellFormed s) (Classical.propDecidable _) (tab s f) none
+noncomputable def tabOnWF (tab : Tab) : Tab where
+  ans := fun s f => @ite _ (WellFormed s) (Classical.propDecidable _) (tab s f) none
+  ev := tab.ev
+  evOK := tab.evOK
 
 theorem tabOnWF_eq {tab : Tab} {s : Sock} (hs : WellFormed s) (f : Noun) : tabOnWF tab s f = tab s f := by
-  unfold tabOnWF; rw [@ite_eq_left _ (Classical.propDecidable _) hs]
+  show (@ite _ (WellFormed s) (Classical.propDecidable _) (tab s f) none) = _; rw [@ite_eq_left _ (Classical.propDecidable _) hs]
 
 /-- What a run of the recursion `go` gives on a well-formed subject sock: a
 well-formed product, and the same result from `go'` (the recursion with the
@@ -565,6 +567,37 @@ theorem callStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF g
       obtain ⟨rfl, rfl⟩ := h
       exact htab _ _ _ hs hd
 
+/-- What is known of a value of `+ev` is well formed. -/
+theorem wf_evSockOf {k : Sock} (hk : WellFormed k) : ∀ (v : EvVal) (s : Sock), evSockOf k v = some s → WellFormed s := by
+  intro v
+  induction v with
+  | konst n => intro s h; cases h; exact wf_yes n
+  | rest a => intro s h; exact wf_pull hk h
+  | pair h t ih1 ih2 =>
+    intro s h
+    simp only [evSockOf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨sh, h1, st, h2, rfl⟩ := h
+    exact wf_knit (ih1 _ h1) (ih2 _ h2)
+
+theorem foldStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go go')
+    {mk : Option Noun} {bc df : Bool} {s f out : FolOut} {gen gen' : Gen}
+    (hs : WellFormed s.prod.sock) (h : foldStep tab go mk bc df s f gen = some (out, gen')) :
+    WellFormed out.prod.sock ∧ foldStep (tabOnWF tab) go' mk bc df s f gen = some (out, gen') := by
+  have e : foldOf (tabOnWF tab) bc df s f = foldOf tab bc df s f := rfl
+  unfold foldStep at h ⊢
+  rw [e]
+  split at h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨wf_yes _, rfl⟩
+  · rename_i he
+    obtain ⟨_, _, _, _, _, _, _, _, hsok, _⟩ := foldOf_some he
+    simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h ⊢
+    obtain ⟨⟨o, g⟩, ho, rfl, rfl⟩ := h
+    exact ⟨wf_evSockOf hs _ _ hsok, (o, g), (callStep_wf htab IH hs ho).2, rfl, rfl⟩
+  · obtain ⟨w, e'⟩ := callStep_wf htab IH hs h
+    exact ⟨w, e'⟩
+
 theorem meanArm_wf {go go' : FolGo} (IH : GoWF go go') {tag : Nat} {h : FolOut} {mk : Option Noun}
     {bc : Bool} {gen : Gen} {r : Option (Bell × Option Noun) × Gen} (hh : WellFormed h.prod.sock)
     (hm : meanArm go tag h mk bc gen = some r) : meanArm go' tag h mk bc gen = some r := by
@@ -620,7 +653,7 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
     obtain ⟨⟨s1, g1⟩, h1, ⟨f1, g2⟩, h2, h3⟩ := h
     obtain ⟨w1, e1⟩ := IH _ _ _ _ _ _ _ _ hsub h1
     obtain ⟨_, e2⟩ := IH _ _ _ _ _ _ _ _ hsub h2
-    obtain ⟨w3, e3⟩ := callStep_wf htab IH w1 h3
+    obtain ⟨w3, e3⟩ := foldStep_wf htab IH w1 h3
     exact ⟨w3, _, e1, _, e2, e3⟩
   | op3 a b =>
     simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h ⊢

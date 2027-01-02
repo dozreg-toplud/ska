@@ -354,14 +354,14 @@ theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT :
             (memberLoop env memoF n index pass ms r.2).map fun t =>
               ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)) = some (r, st') →
           st1.g = st.g → st1.done = st.done → st1.order = st.order → st1.stk = st.stk →
-          st1.next = st.next →
+          st1.next = st.next → st1.fam = st.fam → st1.kith = st.kith →
           WInv st' ∧ (st'.stk = st.stk → (∀ i, OLe (valE st' i) (valE st i)) ∧
             (r.2 = true → ∃ i, OLt (valE st' i) (valE st i))) := by
-        intro st1 e h1 h2 h3 h4 h5
+        intro st1 e h1 h2 h3 h4 h5 h6 h7
         simp only [Option.bind_eq_some_iff] at e
         obtain ⟨o, ho, ⟨r1, st2⟩, hr, e⟩ := e
-        have i1 : SInv st1 := hi.congr h1 h2 h3 h4
-        have t1 : TInv st1 := ht.congr h1 h2
+        have i1 : SInv st1 := hi.congr h1 h2 h3 h4 h6
+        have t1 : TInv st1 := ht.congr h1 h2 h7
         have w1 : WInv st1 := hw.congr h1 h2 h4
         have hm1 : m ∈ st1.stk := (i1.ord_stk m).mp ⟨o, by rw [h3]; exact ho⟩
         obtain ⟨i2, _, k2⟩ := run_ok env memoF hmF n m o st1 r1 st2 i1 hm1 hr
@@ -406,9 +406,9 @@ theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT :
       · exact memberLoop_le env memoF hmF hmT hRW n index pass ms st r st' hi ht hw h
       · by_cases hp : pass > 1
         · simp only [hp, ite_true] at h
-          exact key _ h rfl rfl rfl rfl rfl
+          exact key _ h rfl rfl rfl rfl rfl rfl rfl
         · simp only [hp, ite_false] at h
-          exact key _ h rfl rfl rfl rfl rfl
+          exact key _ h rfl rfl rfl rfl rfl rfl rfl
 
 /-! ## 6. The pass loop -/
 

@@ -382,7 +382,7 @@ set_option maxHeartbeats 3200000 in
 The hint cases read the first argument, so it is taken apart there. -/
 theorem ok_runLCX [HoonMapKeys Map] {env : CallEnv}
     {call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)}
+      Option (Bell × Option Noun × SiteK) → CGoalL S → List Nat → CM Map (NextL S)}
     {hint : Option ((Nomm → NeedOrd → Bool) × Bool)} (hh : hintMine env hint = P.s) (hcall : Ok.ok P call)
     (nm : Nomm) (goal : CGoalL S) (region : List Nat) :
     Keeps P (InvG P) (Comp.runLCX env call hint nm goal region) := by
@@ -453,7 +453,7 @@ theorem ok_recvBlockS {mine ret : Rets} (hm : mine = P.s) {op : Nat → Pole}
 that `+callee-rets` gave for the bell. -/
 theorem ok_callLS {env : CallEnv} (he : EnvR P env) (hm : env.mine = P.s)
     {rp rq : CGoalL S → List Nat → CMS Map (NextL S)} (hp : Ok.ok P rp) (hq : Ok.ok P rq) {p q : Nomm}
-    {info : Option (Bell × Option Noun × Sock)} {goal : CGoalL S} {region : List Nat} :
+    {info : Option (Bell × Option Noun × SiteK)} {goal : CGoalL S} {region : List Nat} :
     Keeps P (InvS P) (Comp.callLS env rp rq p q info goal region) := by
   unfold Comp.callLS
   rw_run

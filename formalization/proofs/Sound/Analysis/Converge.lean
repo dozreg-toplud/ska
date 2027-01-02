@@ -1,3 +1,4 @@
+import proofs.Sound.Analysis.CallGraph
 import proofs.Sound.Analysis.FolLoopRel
 import proofs.Sound.Analysis.Prov
 
@@ -174,17 +175,13 @@ theorem huge_app_fits : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun) (o : Option N
           exact fitsOpt_of_parts trivial (ih1 _ _ _ _ hl p1) (ih2 _ _ _ _ h p2)
 
 theorem huge_less {e : Entry} {s : Sock} {lc : Cape} {dl : Noun} (hs : s ≠ Sock.void)
-    (ht : hitTest e s = some true) (he : e.d.less = Sock.mk lc dl) {y : Noun}
+    (ht : Hits e s) (he : e.d.less = Sock.mk lc dl) {y : Noun}
     (hy : Fits (Ca.app lc s) y) : Fits e.d.less y := by
-  simp only [hitTest, Option.bind_eq_some_iff] at ht
-  obtain ⟨h1, hh, ht⟩ := ht
-  cases h1 with
-  | false => simp at ht
-  | true =>
-    rw [he] at hh ⊢
-    cases s with
-    | void => exact absurd rfl hs
-    | mk cs d => exact huge_app_fits dl lc cs d (some y) hh hy
+  unfold Hits at ht
+  rw [he] at ht ⊢
+  cases s with
+  | void => exact absurd rfl hs
+  | mk cs d => exact huge_app_fits dl lc cs d (some y) ht hy
 
 /-! ## `+patch-prod` keeps the invariant -/
 

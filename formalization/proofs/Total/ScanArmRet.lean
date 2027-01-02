@@ -34,13 +34,12 @@ variable {M : Type → Type → Type} [Treap M] {R H J : Type}
 /-- **`+ska-poke` up to the code table returns** at the root `[&+sub fol]`, at the fuels `anaFuel` and
 `bakeFuel`. -/
 theorem skaPokeB_ret {lib : Lib} {env : Env R} (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
-    (fold frozen : Bool) (regOf : J → R) (hhe : env.he = Compiler.heSock) (hfast : FastOK env)
+    (fold frozen : Bool) (regOf : J → R) (hcg : CgHalts (M := M) lib env regOf)
     {L : LongB M} {j : J} (hB : InvB lib L) (hM : MemoNoCallees L.memo) (s f : Noun) (hot : H) :
     ∃ r, skaPokeB env (jet hot j) fold frozen (anaFuel env regOf s f L j) bakeFuel (Sock.mk Cape.yes s, f) L
       (regOf j) = some r := by
   have hN : AnaEndsN (M := M) lib env (anaFuel env regOf) regOf :=
-    anaEndsN_of_halts (M := M) (anaHalts_of_cgHalts (M := M)
-      (cgHalts_holds (M := M) (lib := lib) Ana.kruskalBT env hhe hfast regOf))
+    anaEndsN_of_halts (M := M) (anaHalts_of_cgHalts (M := M) hcg)
   obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h1⟩ := hN s f L j hB hM
   have hb : BakeEnds (M := M) lib env jet fold frozen (anaFuel env regOf) bakeFuel regOf :=
     bakeEnds_of_drops (bakeDrops_of_ok pokeBakeOK)
@@ -241,13 +240,13 @@ theorem newSeeks_tidy {old new : M Bell (VarEntry M)} (hT : CodeTidy new) :
 /-- **The scan arm of `%full` returns** (with its `+tarjan`, its SCC loop and `+ska-cole-update`), at the fuels
 `anaFuel`, `bakeFuel`. -/
 theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool)
-    (fold frozen : Bool) (X : RegsX R) (hhe : env.he = Compiler.heSock) (hfast : FastOK env)
+    (fold frozen : Bool) (X : RegsX R) (hcg : CgHalts (M := M) lib env (regX (M := M) X))
     (hX : RegsOK X)
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hM : MemoNoCallees L.memo)
     (hcov : CallsCover L.code) (hT : CodeTidy L.code) (s f : Noun) (hot : H)
     (hf : ∃ a b, f = C a b) :
     ∃ r, scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f L j hot = some r := by
-  obtain ⟨⟨rb, L', reg'⟩, hk⟩ := skaPokeB_ret jet fold frozen (regX X) hhe hfast hB hM s f hot
+  obtain ⟨⟨rb, L', reg'⟩, hk⟩ := skaPokeB_ret jet fold frozen (regX X) hcg hB hM s f hot
   have hk' : skaPokeB env (jet hot j) fold frozen (anaFuel env (regX X) s f L j) bakeFuel (Sock.mk Cape.yes s, f) L
       (X.fresh j.reg) = some (rb, L', reg') := hk
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion

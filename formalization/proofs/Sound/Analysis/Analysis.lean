@@ -1,3 +1,4 @@
+import proofs.Model.Hoon.Bits
 import proofs.Sound.Analysis.RunStep
 
 /-!
@@ -33,7 +34,7 @@ that `+put:by` and `+del:by` build).  So `+silt`, `+dif:in` and the other
 operations on whole sets are given by `put` and `del`, and give the treap that
 the Hoon's arm gives.
 
-Three arms are parameters too (`Env`): `+he-sock` (the homeomorphic embedding,
+Four arms are parameters too (`Env`): `+mug` (which only spares tests in `+recursive-call`), `+he-sock` (the homeomorphic embedding,
 which only chooses between two sound answers), `+soft-spot` (which reads a
 `spot` out of a `%spot` hint, and feeds only the location of the code) and
 `+register-fast` (which reads the products of a `%fast` hint and changes only
@@ -208,20 +209,49 @@ structure Stats where
   lateRuns : Nat
   misses : Nat
   culled : Nat
+  folds : Nat
+  fuel : Nat
+  tries : Nat
+  parts : Nat
+  waste : Nat
 
-def Stats.toNoun (s : Stats) : Noun := C (A s.runs) (C (A s.passes) (C (A s.lateRuns) (C (A s.misses) (A s.culled))))
+def Stats.toNoun (s : Stats) : Noun :=
+  C (A s.runs) (C (A s.passes) (C (A s.lateRuns) (C (A s.misses) (C (A s.culled)
+    (C (A s.folds) (C (A s.fuel) (C (A s.tries) (C (A s.parts) (A s.waste)))))))))
 
-/-- `+$ska-state`; the `%fast` registrations `regs` are of a type `R`. -/
+/-- `+$kith`: the finders of a function in progress. -/
+structure Kith (M : Type → Type → Type) where
+  up : Option Ident
+  n : Nat
+  near : M Noun Ident
+  dep : Nat
+
+/-- `*kith`. -/
+def Kith.bunt : Kith M := ⟨none, 0, Treap.empty, 0⟩
+
+def Kith.toNoun (k : Kith M) : Noun :=
+  C (unitNoun identNoun k.up) (C (A k.n) (C (Treap.toNoun identNoun k.near) (A k.dep)))
+
+/-- `+$ska-state`; the `%fast` registrations `regs` are of a type `R`.  The set `hot` of the arms with jets is not here:
+only `+ev` reads it, and the proof is about `~`. -/
 structure SkaState (M : Type → Type → Type) (R : Type) where
   g : Callgraph M
   done : Memo M
   order : M Ident Nat
   stk : List Ident
+  fam : M Noun (List Ident)
+  kith : M Ident (Kith M)
   next : Nat
   moved : M Ident Unit
   tick : Nat
   ticks : M Ident (Nat × Nat)
   regs : R
+  sta : Bool
+  eva : Nat
+  bud : Nat
+  faz : M Noun Unit
+  caps : M Noun Cape
+  kons : M Ident Cape
   stats : Stats
 
 def SkaState.toNoun (regsNoun : R → Noun) (st : SkaState M R) : Noun :=
@@ -229,15 +259,20 @@ def SkaState.toNoun (regsNoun : R → Noun) (st : SkaState M R) : Noun :=
     (C (memoNoun st.done)
       (C (Treap.toNoun A st.order)
         (C (listNoun identNoun st.stk)
-          (C (A st.next)
-            (C (Treap.setNoun st.moved)
-              (C (A st.tick)
-                (C (Treap.toNoun (fun p => C (A p.1) (A p.2)) st.ticks)
-                  (C (regsNoun st.regs) st.stats.toNoun))))))))
-
-/-- `=|  st=ska-state` with `regs` set, as `+ska-callgraph` starts. -/
-def SkaState.init (reg : R) : SkaState M R :=
-  ⟨Treap.empty, Treap.empty, Treap.empty, [], 0, Treap.empty, 0, Treap.empty, reg, ⟨0, 0, 0, 0, 0⟩⟩
+          (C (Treap.toNoun (listNoun identNoun) st.fam)
+            (C (Treap.toNoun Kith.toNoun st.kith)
+              (C (A st.next)
+                (C (Treap.setNoun st.moved)
+                  (C (A st.tick)
+                    (C (Treap.toNoun (fun p => C (A p.1) (A p.2)) st.ticks)
+                      (C (regsNoun st.regs)
+                        (C (A 0)
+                          (C (flag st.sta)
+                            (C (A st.eva)
+                              (C (A st.bud)
+                                (C (Treap.setNoun st.faz)
+                                  (C (Treap.toNoun Cape.toNoun st.caps)
+                                    (C (Treap.toNoun Cape.toNoun st.kons) st.stats.toNoun)))))))))))))))))
 
 /-- `gen` of `+run`: `[want indi seek callees area low back st]`. -/
 structure GenS (M : Type → Type → Type) (R : Type) where
@@ -258,8 +293,21 @@ def GenS.toNoun (regsNoun : R → Noun) (g : GenS M R) : Noun :=
 /-- The capes of `gen` that the fixed-table model keeps. -/
 def GenS.gen (g : GenS M R) : Gen := { want := g.want, indi := g.indi, seek := g.seek }
 
+/-- A call of `+eval:ev`: the sample of the door `+ev` without `hot`, which is `~`, and the sample of the arm. -/
+structure EvCall (R : Type) where
+  suk : Sock
+  reg : R
+  sta : Bool
+  src : Noun
+  kok : Cape
+  fol : Noun
+  fuel : Nat
+  cor : Bool
+
 /-- The arms that are parameters. -/
 structure Env (R : Type) where
+  /-- `+mug` -/
+  mug : Noun → Nat
   /-- `+he-sock` -/
   he : Sock → Sock → Bool
   /-- `+soft-spot`, the spot as its noun -/
@@ -269,6 +317,50 @@ structure Env (R : Type) where
   registerFast : Sock → Sock → R → Option (Bool × R)
   /-- `he-threshold` -/
   threshold : Nat
+  /-- the steps a fold may take (`eva`, the argument of `+ska-poke`); `0` for no folds -/
+  eva : Nat
+  /-- `+eval:ev`.  `none` is a call that crashes or does not end. -/
+  ev : EvCall R → Option EvEnd
+  evOK : ∀ c e, c.suk ≠ Sock.void → ev c = some e → EvOK ⟨c.suk, c.src⟩ c.fol e
+
+/-- `+ev-deep`: how many finders a function may have for `+ev` to try its calls. -/
+def evDeep : Nat := 1024
+
+/-- `+ev-tries`: the calls that `+ev` may try in one poke. -/
+def evTries : Nat := 1048576
+
+/-- The state that `+ska-callgraph` starts with on the root `root`: `=|  st=ska-state` with `regs`, `eva`,
+`bud` and `sta` set, and the root among the finders. -/
+def SkaState.init (env : Env R) (root : Ident) (reg : R) : SkaState M R where
+  g := Treap.empty
+  done := Treap.empty
+  order := Treap.empty
+  stk := []
+  fam := Treap.empty
+  kith := Treap.put Treap.empty root ⟨none, 0, Treap.put Treap.empty root.2 root, 0⟩
+  next := 0
+  moved := Treap.empty
+  tick := 0
+  ticks := Treap.empty
+  regs := reg
+  sta := false
+  eva := env.eva
+  bud := evTries
+  faz := Treap.empty
+  caps := Treap.empty
+  kons := Treap.empty
+  stats := ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
+
+/-- `+fam-push`. -/
+def famPush (fam : M Noun (List Ident)) (i : Ident) : M Noun (List Ident) :=
+  Treap.put fam i.2 (i :: Treap.gut fam i.2 [])
+
+/-- `+fam-drop`. -/
+def famDrop (fam : M Noun (List Ident)) : List Ident → M Noun (List Ident)
+  | [] => fam
+  | i :: dead =>
+    let l := (Treap.gut fam i.2 []).filter (fun j => !decide (j = i))
+    famDrop (if l = [] then Treap.del fam i.2 else Treap.put fam i.2 l) dead
 
 /-! ## The memo and the graph -/
 
@@ -279,7 +371,7 @@ def gutMi (m : Memo M) (f : Noun) : M Sock (Ident × FDatum M) := Treap.gut m f 
 def gitLoop (s : Sock) : List (Sock × (Ident × FDatum M)) → Option (Option (Ident × FDatum M))
   | [] => some none
   | (_, (i, d)) :: es =>
-    match hitTest ⟨i.1, i.2, d.core⟩ s with
+    match memoTest ⟨i.1, i.2, d.core⟩ s with
     | none => none
     | some true =>
       let p := patchProd d.prod d.map s
@@ -301,23 +393,40 @@ def gitG (g : Callgraph M) (i : Ident) : FDatum M := Treap.gut g i FDatum.bunt
 /-- The graph as `+recursive-call` reads it, through `+git-g`. -/
 def gCore (g : Callgraph M) : Ident → Option Datum := fun i => (Treap.get g i).map FDatum.core
 
+/-- `kith` as `+recursive-call` reads it. -/
+def kCore (kith : M Ident (Kith M)) : Ident → Option (Option Ident × Nat) :=
+  fun i => (Treap.get kith i).map fun k => (k.up, k.n)
+
 /-- `+memo-final-entry`. -/
 def memoFinalEntry (id : Ident) (d : FDatum M) : Ident × FDatum M :=
-  ((Ca.app d.indi id.1, id.2), { d with callees := Treap.empty })
+  ((Ca.app d.seek id.1, id.2), { d with callees := Treap.empty })
 
 /-! ## `fol-loop` -/
+
+/-- What a run of `+run` keeps fixed beside the formula and the subject of `fol-loop`: the function it runs, and what
+of its subject is made of constants of the callers' code (`kon`). -/
+structure RunCtx where
+  id : Ident
+  kon : Cape
+
+/-- `+kon-of`. -/
+def konOf (kon : Cape) : Noun → Cape
+  | Noun.atom a =>
+    if a = 0 then Cape.yes else
+    if kon = Cape.no then Cape.no else (Ca.lot kon a).getD Cape.no
+  | Noun.cell h t => Ca.con (konOf kon h) (konOf kon t)
 
 /-- The recursion of `fol-loop`: `fol-loop(fol, sub, seat, memo-key,
 bare-call, defer)` from `gen`. -/
 abbrev FolGoS (M : Type → Type → Type) (R : Type) :=
   Noun → Anno → Option Noun → Option Noun → Bool → Bool → GenS M R → Option (FolOut × GenS M R)
 
-/-- `resolve`: the callee's identity and datum, from `gen`. -/
+/-- `resolve` of one call (the Hoon's loop, with the caller and `+kon-of` of the call given): the callee's identity and datum, from `gen`. -/
 abbrev ResGo (M : Type → Type → Type) (R : Type) :=
   Ident → GenS M R → Option ((Ident × FDatum M) × GenS M R)
 
 /-- The `%2` case once both operands are analysed. -/
-def callStep (res : ResGo M R) (go : FolGoS M R) (seat mk : Option Noun) (bc df : Bool)
+def callStep (cx : RunCtx) (res : Cape → ResGo M R) (go : FolGoS M R) (seat mk : Option Noun) (bc df : Bool)
     (s f : FolOut) (gen : GenS M R) : Option (FolOut × GenS M R) :=
   if s.prod.sock = Sock.void ∨ f.prod.sock = Sock.void then
     some (⟨Nomm.n2 s.nomm f.nomm none, ⟨Sock.void, A 0⟩, false⟩, gen)
@@ -329,11 +438,11 @@ def callStep (res : ResGo M R) (go : FolGoS M R) (seat mk : Option Noun) (bc df 
           { gen with want := Ca.uni gen.want (distribute Cape.yes f.prod.src) }).bind fun i =>
       some (⟨Nomm.n7 s.nomm i.1.nomm, i.1.prod, false⟩, i.2)
     else
-      (res (s.prod.sock, C fa fb) gen).bind fun r =>
+      (res (konOf cx.kon s.prod.src) (s.prod.sock, C fa fb) gen).bind fun r =>
       match r.1.2.less with
       | Sock.void => none
       | Sock.mk lc _ =>
-        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk, Sock.dunno)),
+        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨r.1.2.less, C fa fb⟩, mk, ⟨Sock.dunno, none⟩)),
             ⟨r.1.2.prod, Pi.compose r.1.2.map s.prod.src⟩, false⟩,
           { r.2 with
             want := Ca.uni r.2.want (Ca.uni (distribute Cape.yes f.prod.src)
@@ -345,6 +454,90 @@ def callStep (res : ResGo M R) (go : FolGoS M R) (seat mk : Option Noun) (bc df 
     some (⟨Nomm.n2 s.nomm f.nomm none, Anno.dunno, false⟩,
       { gen with indi := Ca.uni gen.indi (distribute Cape.yes f.prod.src),
                  seek := Ca.uni gen.seek (distribute Cape.yes f.prod.src) })
+
+/-- Whether `+battery-of` answers: the formula with the provenance `f` is an arm of the core with the provenance `s`, in
+the battery at the axis `r` of the caller's subject. -/
+def batteryOf : Noun → Noun → Bool
+  | Noun.atom s, Noun.atom f =>
+    let r := 2 * s
+    decide (s ≠ 0 ∧ f ≠ 0 ∧ ¬ Hoon.metF 0 f < Hoon.metF 0 r ∧ r = f / 2 ^ (Hoon.metF 0 f - Hoon.metF 0 r))
+  | _, _ => false
+
+/-- `+ev-bat`: the battery of a core's sock, where it is known. -/
+def evBat (cor : Sock) : Option Noun :=
+  match So.pull cor 2 with
+  | some (Sock.mk c (Noun.cell a b)) => if Ca.all c = true then some (C a b) else none
+  | _ => none
+
+/-- The loop of `fol-loop` over the registrations of a run of `+ev`: a battery that is in `faz` is not registered
+again. -/
+def regFas (env : Env R) : List (Sock × Sock) → M Noun Unit × R → Option (M Noun Unit × R)
+  | [], acc => some acc
+  | (p, q) :: fas, (faz, regs) =>
+    match evBat q with
+    | some b =>
+      if Treap.has faz b = true then regFas env fas (faz, regs) else
+      (env.registerFast p q regs).bind fun r => regFas env fas (Treap.ins faz b, r.2)
+    | none => (env.registerFast p q regs).bind fun r => regFas env fas (faz, r.2)
+
+/-- What a run of `+ev` read of the subject and registered, where it found something. -/
+def _root_.Formalization.SkaModel.EvEnd.red : EvEnd → Option (Cape × List (Sock × Sock))
+  | EvEnd.full _ rid fas _ => some (rid, fas)
+  | EvEnd.part _ _ _ rid fas _ => some (rid, fas)
+  | EvEnd.fail _ => none
+
+/-- The fuel of a run of `+ev` that found nothing. -/
+def _root_.Formalization.SkaModel.EvEnd.waste : EvEnd → Nat
+  | EvEnd.fail used => used
+  | _ => 0
+
+/-- A try is counted. -/
+def countTry (e : EvEnd) (gen : GenS M R) : GenS M R :=
+  { gen with st := { gen.st with
+      bud := gen.st.bud - 1
+      stats := { gen.st.stats with tries := gen.st.stats.tries + 1, waste := gen.st.stats.waste + e.waste } } }
+
+/-- What the run read of the subject, with the provenance `src`, is pinned, and its registrations are made.  `faz` is the
+one of before the run: the loop of the Hoon returns `regs` only, so what it puts into `faz.st.gen` is gone with it. -/
+def pinRun (env : Env R) (src : Noun) (e : EvEnd) (gen : GenS M R) : Option (GenS M R) :=
+  match e.red with
+  | none => some gen
+  | some (rid, fas) => (regFas env fas.reverse (gen.st.faz, gen.st.regs)).map fun r =>
+    { gen with want := Ca.uni gen.want (distribute rid src), st := { gen.st with regs := r.2 } }
+
+/-- The try of a call by `+ev`: its answer, `none` where the call is not tried. -/
+def evStep (env : Env R) (cx : RunCtx) (bc df : Bool) (s f : FolOut) (gen : GenS M R) :
+    Option (Option EvEnd × GenS M R) :=
+  match s.prod.sock, f.prod.sock, bc, df with
+  | Sock.mk sc _, Sock.mk Cape.yes (Noun.cell fa fb), false, false =>
+    if sc ≠ Cape.no ∧ gen.st.eva ≠ 0 ∧ gen.st.bud ≠ 0 ∧ (Treap.gut gen.st.kith cx.id Kith.bunt).dep ≤ evDeep then
+      (env.ev ⟨s.prod.sock, gen.st.regs, gen.st.sta, s.prod.src, konOf cx.kon s.prod.src, C fa fb, gen.st.eva,
+          batteryOf s.prod.src f.prod.src⟩).bind fun e =>
+      (pinRun env s.prod.src e (countTry e gen)).map fun g => (some e, g)
+    else some (none, gen)
+  | _, _, _, _ => some (none, gen)
+
+/-- A fold is counted, and the formula of the call is pinned. -/
+def countFold (src : Noun) (used : Nat) (gen : GenS M R) : GenS M R :=
+  { gen with
+    want := Ca.uni gen.want (distribute Cape.yes src)
+    st := { gen.st with stats := { gen.st.stats with
+      folds := gen.st.stats.folds + 1, fuel := gen.st.stats.fuel + used } } }
+
+/-- A call whose product is known in part is counted. -/
+def countPart (gen : GenS M R) : GenS M R :=
+  { gen with st := { gen.st with stats := { gen.st.stats with parts := gen.st.stats.parts + 1 } } }
+
+/-- The `%2` case with the try of `+ev`. -/
+def foldStep (env : Env R) (cx : RunCtx) (res : Cape → ResGo M R) (go : FolGoS M R) (seat mk : Option Noun)
+    (bc df : Bool) (s f : FolOut) (gen : GenS M R) : Option (FolOut × GenS M R) :=
+  (evStep env cx bc df s f gen).bind fun r =>
+  match r.1 with
+  | some (EvEnd.full pro _ _ used) => some (foldOut s f pro, countFold f.prod.src used r.2)
+  | some (EvEnd.part val sok src _ _ _) =>
+    (callStep cx res go seat mk bc df s f (countPart r.2)).map fun o =>
+      (partOut val ⟨sok, Pi.compose src s.prod.src⟩ o.1, o.2)
+  | _ => callStep cx res go seat mk bc df s f r.2
 
 /-- The arm of a `%mean` hint whose trap has a known battery. -/
 def meanArm (go : FolGoS M R) (tag : Nat) (h : FolOut) (seat mk : Option Noun) (bc : Bool)
@@ -382,7 +575,7 @@ def fastHint (env : Env R) (tag : Nat) (h f : FolOut) (gen : GenS M R) : Option 
   else some gen
 
 /-- One level of `fol-loop`, the cases of its `?+` in the Hoon's order. -/
-def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub : Anno)
+def folStep (env : Env R) (cx : RunCtx) (res : Cape → ResGo M R) (go : FolGoS M R) (fol : Noun) (sub : Anno)
     (seat mk : Option Noun) (bc df : Bool) (gen : GenS M R) : Option (FolOut × GenS M R) :=
   match shape fol with
   | Shape.cons a b q =>
@@ -400,7 +593,7 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
   | Shape.op2 a b q =>
     (go (C a b) sub seat mk bc df gen).bind fun s =>
     (go q sub seat mk bc df s.2).bind fun f =>
-    callStep res go seat mk bc df s.1 f.1 f.2
+    foldStep env cx res go seat mk bc df s.1 f.1 f.2
   | Shape.op3 a b =>
     (go (C a b) sub seat mk bc df gen).bind fun p =>
     some (⟨Nomm.n3 p.1.nomm, Anno.dunno, false⟩, p.2)
@@ -460,6 +653,19 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
 /-- `+analyze`: the lowlink and the state. -/
 abbrev AnaGo (M : Type → Type → Type) (R : Type) := Ident → SkaState M R → Option (Nat × SkaState M R)
 
+/-- The state in which a new function `idT` is analysed, found by a run of `id` with the formula `f`: what of its
+subject is made of constants, and its place among the finders. -/
+def findNew (st : SkaState M R) (id : Ident) (f : Noun) (idT : Ident) (kok : Cape) : SkaState M R :=
+  let me := Treap.gut st.kith id Kith.bunt
+  let top := Treap.get me.near f
+  { st with
+    kons := Treap.put st.kons idT kok
+    kith := Treap.put st.kith idT
+      ⟨top, match top.bind (Treap.get st.kith) with
+            | none => 0
+            | some k => k.n + 1,
+        Treap.put me.near f idT, me.dep + 1⟩ }
+
 /-- One turn of the `resolve` loop of a direct call to `idT`: an exact
 identity in the graph (a recursive call if in `order`), a finished function
 of this poke (`done`), a recursive call to a function in progress (`%rec`,
@@ -473,8 +679,10 @@ call (`[sock.prod.s fol-new]` of the trap around the loop).  The Hoon asks
 lookup is at the generalized sock; and the `%rec` branch patches the product
 with `orig.1` (`(patch-prod [prod map]:d sock.prod.s)`), not with the
 current, maybe generalized, `idT.1`.  The loop `resolve` passed in is the
-loop for the same `orig`. -/
-def resolveStep (env : Env R) (resolve : ResGo M R) (analyze : AnaGo M R) (orig idT : Ident)
+loop for the same `orig`.
+
+`cx.id` is the function whose run makes the call, and `kok` is `+kon-of` of the subject of the call. -/
+def resolveStep (env : Env R) (cx : RunCtx) (kok : Cape) (resolve : ResGo M R) (analyze : AnaGo M R) (orig idT : Ident)
     (gen : GenS M R) : Option ((Ident × FDatum M) × GenS M R) :=
   match Treap.get gen.st.g idT with
   | some d =>
@@ -486,7 +694,9 @@ def resolveStep (env : Env R) (resolve : ResGo M R) (analyze : AnaGo M R) (orig 
   | none => none
   | some (some m) => some (m, gen)
   | some none =>
-  match recursiveCall env.he env.threshold idT gen.st.stk (gCore gen.st.g) with
+  match recursiveCall env.mug env.he env.threshold idT (Treap.gut gen.st.fam orig.2 []) (gCore gen.st.g)
+      (Treap.gut gen.st.caps orig.2 Cape.no) (Treap.get (Treap.gut gen.st.kith cx.id Kith.bunt).near orig.2)
+      (kCore gen.st.kith) with
   | none => none
   | some (some (false, i)) => resolve i gen
   | some (some (true, i)) =>
@@ -495,7 +705,7 @@ def resolveStep (env : Env R) (resolve : ResGo M R) (analyze : AnaGo M R) (orig 
     (Treap.get gen.st.order i).map fun o =>
       ((i, { d with prod := m.sock, map := m.src }), { gen with low := min gen.low o, back := true })
   | some none =>
-    (analyze idT gen.st).map fun r =>
+    (analyze idT (findNew gen.st cx.id orig.2 idT kok)).map fun r =>
       ((idT, gitG r.2.g idT), { gen with st := r.2, low := min gen.low r.1 })
 
 /-! ## `+run` -/
@@ -521,14 +731,18 @@ def runEnd (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R) :
   let st := { st with tick := tk,
                       ticks := Treap.put st.ticks id
                         (tk, if rd.2.2 then tk else (Treap.gut st.ticks id (0, 0)).2) }
-  ((gen.low, gen.back, rd.2.2), { st with g := Treap.put st.g id dn })
+  ((gen.low, gen.back, rd.2.2),
+    { st with g := Treap.put st.g id dn,
+              caps := match rd.1.less with
+                      | Sock.void => st.caps
+                      | Sock.mk c _ => Treap.put st.caps id.2 (Ca.uni (Treap.gut st.caps id.2 Cape.no) c) })
 
 /-- One run of `+run`. -/
-def runStep (fol : FolGoS M R) (id : Ident) (index : Nat) (st : SkaState M R) :
+def runStep (fol : RunCtx → FolGoS M R) (id : Ident) (index : Nat) (st : SkaState M R) :
     Option ((Nat × Bool × Bool) × SkaState M R) :=
   let st := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   let data := gitG st.g id
-  (fol id.2 ⟨id.1, A 1⟩ none none false false (genInit index st)).bind fun r =>
+  (fol ⟨id, Treap.gut st.kons id Cape.no⟩ id.2 ⟨id.1, A 1⟩ none none false false (genInit index st)).bind fun r =>
     runEnd id data r.1 r.2
 
 /-! ## The arms around a component -/
@@ -583,16 +797,18 @@ def cull (n : Nat) (id : Ident) (st : SkaState M R) : Option (SkaState M R) :=
   if Treap.tap dead = [] then st else
   let st := { st with stats := { st.stats with culled := st.stats.culled + Treap.wyt dead },
                       stk := st.stk.filter (fun i => !Treap.has dead i),
+                      fam := famDrop st.fam ((Treap.tap dead).map (·.1)),
                       moved := Treap.dif st.moved dead }
   (Treap.rap dead).foldl (fun st i =>
-    { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1,
+    { st with order := Treap.del st.order i.1, ticks := Treap.del st.ticks i.1, kons := Treap.del st.kons i.1,
               g := Treap.del st.g i.1 }) st
 
 /-- The loop of `+pop` over the stack. -/
 def popGo (id : Ident) : List Ident → SkaState M R → Option (SkaState M R)
   | [], _ => none
   | top :: rest, st =>
-    let st := { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top }
+    let st := { st with stk := rest, order := Treap.del st.order top, ticks := Treap.del st.ticks top,
+                        kons := Treap.del st.kons top, kith := Treap.del st.kith top, fam := famDrop st.fam [top] }
     let d := gitG st.g top
     let d := if d.prod = Sock.void then { d with prod := Sock.dunno } else d
     let st := { st with g := Treap.put st.g top d, done := putMi st.done top d }
@@ -663,10 +879,12 @@ def analyzeStep (n : Nat) (memoF : Memo M) (run : RunGo M R) (passLoop : PassGo 
     (st : SkaState M R) : Option (Nat × SkaState M R) :=
   match gitMi memoF id.2 id.1 with
   | none => none
-  | some (some hit) => some (st.next, { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2 })
+  | some (some hit) => some (st.next, { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2,
+                                                 kons := Treap.del st.kons id, kith := Treap.del st.kith id })
   | some none =>
   let index := st.next
   let st := { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
+                      fam := famPush st.fam id,
                       g := Treap.put st.g id FDatum.bunt }
   (run id index st).bind fun r =>
   let st := r.2
@@ -683,16 +901,16 @@ mutual
 /-- `fol-loop`, with fuel.  A direct call starts the `resolve` loop with
 its own identity as `orig` and with that identity through `+fold-dark` as the
 identity to look up (`id-there`: an identity knows no `[| |]`). -/
-def folLoop (env : Env R) (memoF : Memo M) : Nat → FolGoS M R
-  | 0 => fun _ _ _ _ _ _ _ => none
-  | n + 1 => folStep env
-      (fun i gen => (foldDark i.1).bind fun s => resolve env memoF n i (s, i.2) gen)
-      (folLoop env memoF n)
+def folLoop (env : Env R) (memoF : Memo M) : Nat → RunCtx → FolGoS M R
+  | 0 => fun _ _ _ _ _ _ _ _ => none
+  | n + 1 => fun cx => folStep env cx
+      (fun kok i gen => (foldDark i.1).bind fun s => resolve env memoF n cx kok i (s, i.2) gen)
+      (folLoop env memoF n cx)
 
 /-- The `resolve` loop, with fuel, for the identity `orig` it began with. -/
-def resolve (env : Env R) (memoF : Memo M) : Nat → Ident → ResGo M R
-  | 0 => fun _ _ _ => none
-  | n + 1 => fun orig => resolveStep env (resolve env memoF n orig) (analyze env memoF n) orig
+def resolve (env : Env R) (memoF : Memo M) : Nat → RunCtx → Cape → Ident → ResGo M R
+  | 0 => fun _ _ _ _ _ => none
+  | n + 1 => fun cx kok orig => resolveStep env cx kok (resolve env memoF n cx kok orig) (analyze env memoF n) orig
 
 /-- `+analyze`, with fuel. -/
 def analyze (env : Env R) (memoF : Memo M) : Nat → AnaGo M R
@@ -718,8 +936,8 @@ end
 
 /-- The `resolve` of a direct call: the loop begun with the call's own
 identity through `+fold-dark`; `orig` is the call's own identity as it is. -/
-def resolveR (env : Env R) (memoF : Memo M) (n : Nat) : ResGo M R :=
-  fun i gen => (foldDark i.1).bind fun s => resolve env memoF n i (s, i.2) gen
+def resolveR (env : Env R) (memoF : Memo M) (n : Nat) (cx : RunCtx) (kok : Cape) : ResGo M R :=
+  fun i gen => (foldDark i.1).bind fun s => resolve env memoF n cx kok i (s, i.2) gen
 
 /-! ## `+ska-callgraph`, `+prune-callgraph`, `+ska-poke` -/
 
@@ -727,7 +945,7 @@ def resolveR (env : Env R) (memoF : Memo M) (n : Nat) : ResGo M R :=
 and the registrations `reg`: the graph and the registrations. -/
 def skaCallgraph (env : Env R) (n : Nat) (root : Ident) (memoF : Memo M) (reg : R) :
     Option (Callgraph M × R) :=
-  (analyze env memoF n root (SkaState.init reg)).map fun r => (r.2.g, r.2.regs)
+  (analyze env memoF n root (SkaState.init env root reg)).map fun r => (r.2.g, r.2.regs)
 
 /-- The loop of `+prune-callgraph`, with fuel. -/
 def pruneLoop (g : Callgraph M) : Nat → List Ident → Callgraph M → Option (Callgraph M)

@@ -159,10 +159,11 @@ end ByGates
 
 /-! ## The subject of the gate -/
 
-/-- The noun of the worklist's state `[bak fix out inn evals grew]`. -/
-noncomputable def bstN (st : BSt FinMap) : Noun :=
+/-- The noun of the worklist's state `[bak fix out inn evals grew par]`; `par` is the cache of `+know`, which the
+model's state does not have. -/
+noncomputable def bstN (st : BSt FinMap) (pN : Noun) : Noun :=
   C (st.bak.toNoun Sock.toNoun) (C (FinMap.setNoun st.fix) (C (st.out.toNoun FinMap.setNoun)
-    (C (st.inn.toNoun fun m => m.toNoun socksN) (C (A st.evals) (A st.grew)))))
+    (C (st.inn.toNoun fun m => m.toNoun socksN) (C (A st.evals) (C (A st.grew) pN)))))
 
 /-- The subject of the `roll` over the touched callees: `touched`, `prev`,
 `new-bells`, `new`, `sites`, `rest`, `cur` pushed on the worklist's subject. -/
@@ -283,11 +284,11 @@ theorem bg_bake (tb chN bakN stR a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb r
 
 set_option maxHeartbeats 2000000 in
 /-- **The bake against the old one**, with `old`, `bake` and `m` pushed on
-the gate whose state ends in `grew`: `rebakeG`, as the pair `[bake grew]`. -/
-theorem bg_rebake (mN tb cN chN bakN fixN outN innN evN a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN frN idcN pb gb rootN datN
+the gate whose state ends in `grew` and `par`: `rebakeG`, as the pair `[bake grew]`. -/
+theorem bg_rebake (pN mN tb cN chN bakN fixN outN innN evN a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN frN idcN pb gb rootN datN
     jetN varsN : Noun) (bake : Sock) (old : Option Sock) (grew : Nat) :
     nock (C (unitNoun Sock.toNoun old) (C bake.toNoun (C mN (C tb
-        (C (C cN (C chN (C bakN (C fixN (C outN (C innN (C evN (A grew))))))))
+        (C (C cN (C chN (C bakN (C fixN (C outN (C innN (C evN (C (A grew) pN))))))))
           (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN frN idcN pb (bgG0 gb rootN datN jetN varsN))))))))
         bgTgRebake
       = (rebakeG bake old grew).map fun p => C p.1.toNoun (A p.2) := by
@@ -354,19 +355,19 @@ set_option maxHeartbeats 4000000 in
 /-- **The rest of the touched gate**, after `fix.st`, with `m` pushed: the
 bake of `c`, the bake against the old one with `grew.st`, and `c` queued
 with its new bake if it changed. -/
-theorem bg_touchRest (a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb rootN datN jetN varsN : Noun)
+theorem bg_touchRest (pN a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb rootN datN jetN varsN : Noun)
     (frozen : Bool) (m : FinMap Bell (List Sock)) (c : Bell) (changed : List Bell) (st : BSt FinMap) :
-    nock (C (m.toNoun socksN) (C bgTouchGB (C (C c.toNoun (C (listN (changed.map Bell.toNoun)) (bstN st)))
+    nock (C (m.toNoun socksN) (C bgTouchGB (C (C c.toNoun (C (listN (changed.map Bell.toNoun)) (bstN st pN)))
         (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN (loob frozen) idcN pb (bgG0 gb rootN datN jetN varsN))))))
         bgTgRest
       = ((bakeOf (frozen || Treap.has st.fix c) c.less ((Treap.tap m).map Prod.snd).flatten).bind fun bake =>
           (rebakeG bake (Treap.get st.bak c) st.grew).bind fun p =>
             if some p.1 = Treap.get st.bak c then some (changed, { st with grew := p.2 })
             else some (c :: changed, { st with grew := p.2, bak := Treap.put st.bak c p.1 })).map
-          fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2) := by
+          fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2 pN) := by
   obtain ⟨bak, fix, out, inn, evals, grew⟩ := st
   have hbake := bg_bake bgTouchGB (listN (changed.map Bell.toNoun)) (bak.toNoun Sock.toNoun)
-    (C (out.toNoun FinMap.setNoun) (C (inn.toNoun fun m => m.toNoun socksN) (C (A evals) (A grew))))
+    (C (out.toNoun FinMap.setNoun) (C (inn.toNoun fun m => m.toNoun socksN) (C (A evals) (C (A grew) pN))))
     a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb rootN datN jetN varsN frozen fix m c
   have hold : nock (C by.get.battery (C (C c.less.toNoun c.fol) (C by.battery (C (bak.toNoun Sock.toNoun) layer2))))
       by.get.battery = some (unitNoun Sock.toNoun (Treap.get bak c)) := by_get_toNoun Sock.toNoun bak c
@@ -376,7 +377,7 @@ theorem bg_touchRest (a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb rootN datN j
   · rw [hb] at hbake
     simp [nock_exec, hbake]
   · rw [hb] at hbake
-    have hreb := bg_rebake (m.toNoun socksN) bgTouchGB (C c.less.toNoun c.fol) (listN (changed.map Bell.toNoun))
+    have hreb := bg_rebake pN (m.toNoun socksN) bgTouchGB (C c.less.toNoun c.fol) (listN (changed.map Bell.toNoun))
       (bak.toNoun Sock.toNoun) (FinMap.setNoun fix) (out.toNoun FinMap.setNoun)
       (inn.toNoun fun m => m.toNoun socksN) (A evals) a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN (loob frozen) idcN pb gb rootN
       datN jetN varsN bake (Treap.get bak c) grew
@@ -412,15 +413,15 @@ the accumulator `[changed st]`, in the step of the worklist (`touched`,
 `prev`, `new-bells`, `new`, `sites`, `rest`, `cur` pushed): `touchStep`.
 `hj`: the gate noun passed as `jetted` computes `E.jetted` at `c` (the shape of
 `JetLinkAt`; the gate is slammed only where `c` is not the root). -/
-theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jetC varsN : Noun)
+theorem bg_touchGate (pN a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jetC varsN : Noun)
     (E : BEnv FinMap) (cur : Bell) (new : FinMap Bell (List Sock)) (c : Bell)
     (hj : nock (C jetB (C c.toNoun jetC)) jetB = some (A (if E.jetted c then 0 else 1)))
     (changed : List Bell) (st : BSt FinMap) :
-    nock (C bgTouchGB (C (C c.toNoun (C (listN (changed.map Bell.toNoun)) (bstN st)))
+    nock (C bgTouchGB (C (C c.toNoun (C (listN (changed.map Bell.toNoun)) (bstN st pN)))
         (tgS a1 a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
           (bgW wb qsN qN stN (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))))
         bgTouchGB
-      = (touchStep E cur new (some (changed, st)) c).map fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2) := by
+      = (touchStep E cur new (some (changed, st)) c).map fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2 pN) := by
   obtain ⟨bak, fix, out, inn, evals, grew⟩ := st
   unfold touchStep
   simp only [Option.bind_some]
@@ -430,7 +431,7 @@ theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jet
     have h := by_gut_toNoun (fun m : FinMap Bell (List Sock) => m.toNoun socksN) inn c FinMap.empty
     simp only [FinMap.toNoun_empty] at h
     exact h
-  have hupd := bg_innUpd bgTouchGB (listN (changed.map Bell.toNoun)) (bstN ⟨bak, fix, out, inn, evals, grew⟩)
+  have hupd := bg_innUpd bgTouchGB (listN (changed.map Bell.toNoun)) (bstN ⟨bak, fix, out, inn, evals, grew⟩ pN)
     a1 a2 a3 a5 a6 wb qsN qN stN (loob E.frozen) idcN pb gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN new
     (Treap.gut inn c Treap.empty) cur c
   generalize (Treap.gut inn c Treap.empty : FinMap Bell (List Sock)) = m0 at hgut hupd ⊢
@@ -454,7 +455,7 @@ theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jet
     have hpf : nock (C in.put.battery (C (C c.less.toNoun c.fol) (C in.battery (C (FinMap.setNoun fix) layer2))))
         in.put.battery = some (FinMap.setNoun (Treap.put fix c ())) :=
       put_in_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.putInF_setNoun fix c)
-    have hrest := fun fix' => bg_touchRest a1 a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun wb qsN qN stN idcN pb gb
+    have hrest := fun fix' => bg_touchRest pN a1 a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun wb qsN qN stN idcN pb gb
       E.root.toNoun datN (C jetB (C jetS jetC)) varsN E.frozen m c changed ⟨bak, fix', out, inn', evals, grew⟩
     simp only [bstN, tgS, bgW, bgG0, Bell.toNoun] at hupd hj hrest ⊢
     cases hjc : E.jetted c with
@@ -592,23 +593,23 @@ set_option maxHeartbeats 2000000 in
 `touched`, `prev`, `new-bells`, `new`, `sites`, `rest`, `cur` pushed: the fold
 of `touchStep` over `~(tap in touched)` from `[~ st]`.  `hjet` as in
 `bg_touchGate`, at the touched callees. -/
-theorem bg_touchRoll (a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN : Noun)
+theorem bg_touchRoll (pN a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN : Noun)
     (E : BEnv FinMap) (cur : Bell) (new : FinMap Bell (List Sock))
     (touched : FinMap Bell Unit)
     (hjet : ∀ b ∈ (Treap.tap touched).map Prod.fst,
       nock (C jetB (C b.toNoun jetC)) jetB = some (A (if E.jetted b then 0 else 1)))
     (st : BSt FinMap) :
     nock (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
-        (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
+        (bgW wb qsN qN (bstN st pN) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
         bgTouchRoll
       = (((Treap.tap touched).map Prod.fst).foldl (touchStep E cur new) (some ([], st))).map
-          fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2) := by
-  have hr := roll_gate_list Bell.toNoun (fun r : List Bell × BSt FinMap => C (listN (r.1.map Bell.toNoun)) (bstN r.2))
+          fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2 pN) := by
+  have hr := roll_gate_list Bell.toNoun (fun r : List Bell × BSt FinMap => C (listN (r.1.map Bell.toNoun)) (bstN r.2 pN))
     (fun c r => touchStep E cur new (some r) c) layer2 bgTouchGB bellBunt
     (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
-      (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
+      (bgW wb qsN qN (bstN st pN) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
     ((Treap.tap touched).map Prod.fst) ([], st)
-    (fun c hc r => bg_touchGate _ a2 a3 a5 a6 wb qsN qN (bstN st) idcN pb gb datN jetB jetS jetC varsN E cur new c
+    (fun c hc r => bg_touchGate pN _ a2 a3 a5 a6 wb qsN qN (bstN st pN) idcN pb gb datN jetB jetS jetC varsN E cur new c
       (hjet c hc) r.1 r.2)
   have hfold : ((Treap.tap touched).map Prod.fst).foldl (touchStep E cur new) (some ([], st))
       = ((Treap.tap touched).map Prod.fst).foldlM (fun r c => touchStep E cur new (some r) c) ([], st) := by
@@ -619,8 +620,8 @@ theorem bg_touchRoll (a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN
     rw [List.map_map]; exact tap_in_setNoun touched
   have hbunt := bg_touchBunt
     (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
-      (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
-    (bstN st) (by simp only [nock_exec, tgS, bgW, bgG0]; kernel_rfl) (by simp only [nock_exec, tgS, bgW, bgG0])
+      (bgW wb qsN qN (bstN st pN) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
+    (bstN st pN) (by simp only [nock_exec, tgS, bgW, bgG0]; kernel_rfl) (by simp only [nock_exec, tgS, bgW, bgG0])
     (by simp only [nock_exec, tgS, bgW, bgG0])
   rw [hfold, bgTouchRoll_eq, bgTap_eq]
   generalize (Treap.tap touched).map Prod.fst = L at hr htap ⊢

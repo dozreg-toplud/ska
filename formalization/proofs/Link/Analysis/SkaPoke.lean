@@ -4,10 +4,10 @@ import proofs.Link.Analysis.GitMi
 /-!
 # `+memo-final-entry` and the analysis part of `+ska-poke`
 
-`+memo-final-entry` is the gate at arm `340` of `ana` (`mfe_at`), with the
+`+memo-final-entry` is the gate at arm `1364` of `ana` (`mfe_at`), with the
 battery `mfeBat` written out here:
-`[[[8 [7 [9 20 [0 31]] [9 341 [0 1]]] [9 2 [10 [6 [[0 478] [0 56]]] [0 2]]]] [0 25]] [10 [2 [1 0]] [0 13]]]`,
-that is `[[(app:ca indi.d more.id) fol.id] d(callees ~)]` with `+app:ca`
+`[[[8 [7 [9 42 [0 31]] [9 341 [0 1]]] [9 2 [10 [6 [[0 958] [0 56]]] [0 2]]]] [0 25]] [10 [2 [1 0]] [0 13]]]`,
+that is `[[(app:ca seek.d more.id) fol.id] d(callees ~)]` with `+app:ca`
 pulled from `lib` at axis `7` of its context (`mfe_gate`, against
 `Ana.memoFinalEntry`).
 -/
@@ -23,13 +23,13 @@ set_option linter.unusedSimpArgs false
 
 /-- The battery of the gate `+memo-final-entry`. -/
 def mfeBat : Noun :=
-  let pull := C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 31)))) (C (A 9) (C (A 341) (C (A 0) (A 1)))))
-  let slam := C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 478)) (C (A 0) (A 56)))) (C (A 0) (A 2)))))
+  let pull := C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 31)))) (C (A 9) (C (A 341) (C (A 0) (A 1)))))
+  let slam := C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 958)) (C (A 0) (A 56)))) (C (A 0) (A 2)))))
   C (C (C (A 8) (C pull slam)) (C (A 0) (A 25)))
     (C (A 10) (C (C (A 2) (C (A 1) (A 0))) (C (A 0) (A 13))))
 
 /-- The bunt of the sample of `+memo-final-entry`, kept whole. -/
-noncomputable def mfeBunt : Noun := (slot? 2725 ana).getD (A 0)
+noncomputable def mfeBunt : Noun := (slot? 10917 ana).getD (A 0)
 
 theorem mfe_at : slot? armtab.«s8/memo-final-entry».cax ana = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))) := by
   kernel_rfl
@@ -57,9 +57,9 @@ def pjHead : Noun :=
 
 /-- Its tail: `(put:mi memo -.entry +.entry)` of `entry=(memo-final-entry id d)`. -/
 def pjTail : Noun :=
-  let mfe := C (A 8) (C (C (A 9) (C (A 340) (C (A 0) (A 2047))))
+  let mfe := C (A 8) (C (C (A 9) (C (A 1364) (C (A 0) (A 2047))))
     (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 56)) (C (A 0) (A 57)))) (C (A 0) (A 2)))))))
-  let pm := C (A 7) (C (C (A 9) (C (A 84) (C (A 0) (A 4095)))) (C (A 9) (C (A 4) (C (A 0) (A 1)))))
+  let pm := C (A 7) (C (C (A 9) (C (A 340) (C (A 0) (A 4095)))) (C (A 9) (C (A 4) (C (A 0) (A 1)))))
   let sl := C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 123)) (C (C (A 0) (A 12)) (C (A 0) (A 13)))))
     (C (A 0) (A 2)))))
   C (A 8) (C mfe (C (A 8) (C pm sl)))
@@ -83,9 +83,9 @@ noncomputable def pjStep (s : FinMap Bell (FDatum FinMap) × Memo FinMap) (e : I
 structure PjCtx (bc ctx : Noun) : Prop where
   hctx : slot? 511 bc = some ctx
   l2 : slot? 2097151 bc = some layer2
-  mfe : slot? 340 ctx = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1)))))
+  mfe : slot? 1364 ctx = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1)))))
   lib : slot? 7 ctx = some lib
-  mi : slot? 84 ctx = some mi.arm
+  mi : slot? 340 ctx = some mi.arm
   miIn : MiIn ctx
 
 set_option maxHeartbeats 1000000 in
@@ -153,15 +153,15 @@ theorem pj_rep {bc ctx : Noun} (h : PjCtx bc ctx) (e : Noun) (pruned : Callgraph
 /-! ## The bunts of the sample of the gate of the `+rep` -/
 
 /-- `*identity`. -/
-def pjIdB : Noun := C (A 7) (C (C (A 9) (C (A 186) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def pjIdB : Noun := C (A 7) (C (C (A 9) (C (A 378) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 /-- `*datum`. -/
-def pjDatB : Noun := C (A 7) (C (C (A 9) (C (A 375) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def pjDatB : Noun := C (A 7) (C (C (A 9) (C (A 759) (C (A 0) (A 1023)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 /-- `*(map bell datum)`. -/
 def pjMapB : Noun :=
-  let m1 := C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 382) (C (A 0) (A 1023)))))
-  let m2 := C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 375) (C (A 0) (A 1023)))))
+  let m1 := C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 766) (C (A 0) (A 1023)))))
+  let m2 := C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 759) (C (A 0) (A 1023)))))
   let mk := C (A 8) (C (C (A 9) (C (A 12198) (C (A 0) (A 2097151))))
     (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C m1 m2)) (C (A 0) (A 2)))))))
   C (A 7) (C mk (C (A 9) (C (A 2) (C (A 0) (A 1)))))
@@ -227,8 +227,8 @@ set_option maxHeartbeats 1000000 in
 `pokeMemo pruned memo`, given the layout of `K` (the analysis core) at axis
 `511` of the core and the bunts of its gate's sample. -/
 theorem pj_trap (K : Noun) (hl2 : slot? 8191 K = some layer2)
-    (hmfe : slot? 340 K = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))))
-    (hlib : slot? 7 K = some lib) (hmi : slot? 84 K = some mi.arm) (hmiIn : MiIn K)
+    (hmfe : slot? 1364 K = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))))
+    (hlib : slot? 7 K = some lib) (hmi : slot? 340 K = some mi.arm) (hmiIn : MiIn K)
     (hidb : ∀ a0 a1 a2 a3 a4 a5 a6 a7, nock (sub511 K a0 a1 a2 a3 a4 a5 a6 a7) pjIdB = some identBunt)
     (hdatb : ∀ a0 a1 a2 a3 a4 a5 a6 a7, nock (sub511 K a0 a1 a2 a3 a4 a5 a6 a7) pjDatB = some pjDatV)
     (hmapb : ∀ a0 a1 a2 a3 a4 a5 a6 a7, nock (sub511 K a0 a1 a2 a3 a4 a5 a6 a7) pjMapB = some (A 0))
@@ -286,8 +286,9 @@ noncomputable def spBat : Noun :=
 /-- The call of `+ska-callgraph`. -/
 def spCG : Noun :=
   let regs := C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (C (A 0) (A 14)) (C (C (A 0) (A 30)) (C (A 1) (A 0)))))
-  let sam := C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 2)) (C (C (A 0) (A 490)) (C (A 7) (C (C (A 0) (A 244)) regs)))))
-  C (A 8) (C (C (A 9) (C (A 682) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) sam) (C (A 0) (A 2)))))))
+  let sam := C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 2)) (C (C (A 0) (A 490))
+    (C (C (A 7) (C (C (A 0) (A 244)) regs)) (C (C (A 0) (A 246)) (C (C (A 0) (A 247)) (C (A 1) (A 1))))))))
+  C (A 8) (C (C (A 9) (C (A 5462) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) sam) (C (A 0) (A 2)))))))
 
 /-- The call of `+prune-callgraph`. -/
 def spPR : Noun :=
@@ -332,15 +333,15 @@ set_option maxHeartbeats 2000000 in
 /-- **The analysis part of the trap**, with the analysis core `K` a variable:
 the calls of `+ska-callgraph`, `+prune-callgraph`, `+got:by` and the trap
 `%poke-just-code`, then `spEnd`. -/
-theorem sp_chain (K : Noun) (hcg : slot? 682 K = some ska_cg.arm)
-    (hpr : slot? armtab.«s8/prune-callgraph».cax K = some prune_cg.arm) (hl2 : slot? 8191 K = some layer2) (root : Ident) (r1 r2 r3 r4 jRest memoN lonRest hotN : Noun) :
-    nock (spT0 K root r1 r2 r3 r4 jRest memoN lonRest hotN) spX =
-      (nock (C ska_cg.battery (C (C (identNoun root) (C memoN (C r1 (C r2 (C r3 (C r4 (A 0))))))) K))
+theorem sp_chain (K : Noun) (hcg : slot? 5462 K = some ska_cg.arm)
+    (hpr : slot? armtab.«s8/prune-callgraph».cax K = some prune_cg.arm) (hl2 : slot? 8191 K = some layer2) (root : Ident) (r1 r2 r3 r4 jRest memoN lonRest hN eN : Noun) :
+    nock (spT0 K root r1 r2 r3 r4 jRest memoN lonRest (C hN eN)) spX =
+      (nock (C ska_cg.battery (C (C (identNoun root) (C memoN (C (C r1 (C r2 (C r3 (C r4 (A 0))))) (C hN (C eN (A 1)))))) K))
         ska_cg.battery).bind fun cgr =>
       (slot? 2 cgr).bind fun gN =>
       (nock (C prune_cg.battery (C (C gN (identNoun root)) K)) prune_cg.battery).bind fun prN =>
       (nock (C by.got.battery (C (identNoun root) (C by.battery (C prN layer2)))) by.got.battery).bind fun rdN =>
-      let T4 := C rdN (C prN (C cgr (C (identNoun root) (spT0 K root r1 r2 r3 r4 jRest memoN lonRest hotN))))
+      let T4 := C rdN (C prN (C cgr (C (identNoun root) (spT0 K root r1 r2 r3 r4 jRest memoN lonRest (C hN eN)))))
       (nock (C pjTB T4) pjTB).bind fun res => nock (C res T4) spEnd := by
   conv => lhs; arg 2; rw [spX_eq]
   unfold spXF
@@ -374,84 +375,53 @@ theorem pj_trap_ana (pruned : Callgraph FinMap) (memo : Memo FinMap) (rdN cgN ri
   pj_trap ana ana_layer2_slot mfe_at ana_lib7 mi.arm_at miIn_ana pj_idb pj_datb pj_mapb pruned memo _ _ _ _ _ _ _ _ _
 
 section
-variable {R : Type} (regsNoun : R → Noun) (env : Env R)
-  (hhe : env.he = heSock) (hth : env.threshold = 32) (hsoft : env.softSpot = softSpotF)
-  (hreg : RegisterFastIs regsNoun env)
-include hhe hth hsoft hreg
+variable {R : Type} (o : Noun → Option Noun) (ho : ∀ s, Below? (o s) (nock s evEvalBat)) (regsNoun : R → Noun) (env : Env R)
+  (hmug : env.mug = mugF) (hhe : env.he = heSock) (hth : env.threshold = 32) (hsoft : env.softSpot = softSpotF)
+  (hreg : RegisterFastIs regsNoun env) (hev : EvRuns (fun s _ => o s) regsNoun env.ev)
+include ho hmug hhe hth hsoft hreg hev
 
 /-- **The analysis part of `+ska-poke`**: the trap that `+ska-poke` hands
 `road-pure`, on the core of the gate `+ska-poke` with the sample
 `[root-identity [lon hot]]` (`lon = [jets [memo lonRest]]`, the
 registrations `[root core batt arms ~]:jets` being `regsNoun reg`), returns
-`y` exactly when, at some fuel, `+ska-callgraph` returns a graph `gr`,
+`y` where, at some fuel, `+ska-callgraph` returns a graph `gr`,
 `Ana.skaPoke` returns `r`, and the baking part `spRest` returns `y` on the
 subject `spAfter` built from them. -/
-theorem ska_poke_ana_iff (root : Ident) (memo : Memo FinMap) (reg : R) (r1 r2 r3 r4 jRest lonRest hotN : Noun)
-    (hregs : regsNoun reg = C r1 (C r2 (C r3 (C r4 (A 0))))) (y : Noun) :
-    nock (spT0 ana root r1 r2 r3 r4 jRest (memoNoun memo) lonRest hotN) spX = some y ↔
-      ∃ n gr r, Ana.skaCallgraph env n root memo reg = some gr ∧ Ana.skaPoke env n root memo reg = some r ∧
-        nock (spAfter regsNoun root r1 r2 r3 r4 jRest lonRest hotN gr r) spRest = some y := by
+theorem ska_poke_ana_runs (root : Ident) (memo : Memo FinMap) (reg : R) (r1 r2 r3 r4 jRest lonRest : Noun)
+    (hregs : regsNoun reg = C r1 (C r2 (C r3 (C r4 (A 0))))) {y : Noun} {n : Nat} {gr r}
+    (hgr : Ana.skaCallgraph env n root memo reg = some gr) (hr : Ana.skaPoke env n root memo reg = some r)
+    (hy : nock (spAfter regsNoun root r1 r2 r3 r4 jRest lonRest (C (A 0) (A env.eva)) gr r) spRest = some y) :
+    nock (spT0 ana root r1 r2 r3 r4 jRest (memoNoun memo) lonRest (C (A 0) (A env.eva))) spX = some y := by
   rw [sp_chain ana ska_cg.arm_at prune_cg_at ana_layer2_slot, ← hregs]
-  have hcg := ska_callgraph_iff regsNoun env hhe hth hsoft hreg root memo reg
+  have hcg := ska_callgraph_runs o ho regsNoun env hmug hhe hth hsoft hreg hev root memo reg hgr
   simp only [cgSam] at hcg
-  constructor
-  · intro h
-    obtain ⟨cgr, hc, h⟩ := Option.bind_eq_some_iff.1 h
-    obtain ⟨gr, m, hgr, rfl⟩ := (hcg cgr).1 hc
-    rw [show slot? 2 (C (Treap.toNoun FDatum.toNoun gr.1) (regsNoun gr.2))
-      = some (Treap.toNoun FDatum.toNoun gr.1) by simp only [nock_exec], Option.bind_some] at h
-    obtain ⟨prN, hpr, h⟩ := Option.bind_eq_some_iff.1 h
-    obtain ⟨n2, p, hp, rfl⟩ := (prune_gate_iff ana ana_layer2_slot gr.1 root prN).1 hpr
-    obtain ⟨rdN, hrd, h⟩ := Option.bind_eq_some_iff.1 h
-    cases e : Treap.get p root with
-    | none => rw [pr_got_none p root e] at hrd; cases hrd
-    | some d =>
-      rw [pr_got p root d e] at hrd
-      cases hrd
-      have ht := pj_trap_ana p memo d.toNoun (C (Treap.toNoun FDatum.toNoun gr.1) (regsNoun gr.2))
-        (identNoun root) spX spBat (identNoun root) (C r1 (C r2 (C r3 (C r4 jRest)))) lonRest hotN
-      simp only [sub511] at ht
-      unfold spT0 at h
-      dsimp only at h
-      rw [ht, Option.bind_some] at h
-      unfold pjAcc at h
-      rw [show (C spX (C spBat (C (C (identNoun root) (C (C (C r1 (C r2 (C r3 (C r4 jRest)))) (C (memoNoun memo)
-          lonRest)) hotN)) ana))) = spT0 ana root r1 r2 r3 r4 jRest (memoNoun memo) lonRest hotN from rfl,
-        sp_end] at h
-      refine ⟨max m n2, gr, (p, (pokeMemo p memo).1, (pokeMemo p memo).2, d, gr.2),
-        skaCallgraph_fuel_le env (Nat.le_max_left _ _) _ _ _ _ hgr, ?_, h⟩
-      unfold Ana.skaPoke
-      rw [skaCallgraph_fuel_le env (Nat.le_max_left _ _) _ _ _ _ hgr, Option.bind_some,
-        pruneCallgraph_fuel_le (Nat.le_max_right _ _) _ _ _ hp, Option.bind_some, e]
-      rfl
-  · rintro ⟨n, gr, r, hgr, hr, hy⟩
-    have hr' := hr
-    unfold Ana.skaPoke at hr'
-    rw [hgr, Option.bind_some] at hr'
-    obtain ⟨p, hp, hr'⟩ := Option.bind_eq_some_iff.1 hr'
-    obtain ⟨d, e, rfl⟩ := Option.map_eq_some_iff.1 hr'
-    rw [(hcg _).2 ⟨gr, n, hgr, rfl⟩, Option.bind_some,
-      show slot? 2 (C (Treap.toNoun FDatum.toNoun gr.1) (regsNoun gr.2))
-        = some (Treap.toNoun FDatum.toNoun gr.1) by simp only [nock_exec], Option.bind_some,
-      (prune_gate_iff ana ana_layer2_slot gr.1 root _).2 ⟨n, p, hp, rfl⟩, Option.bind_some, pr_got p root d e,
-      Option.bind_some]
-    have ht := pj_trap_ana p memo d.toNoun (C (Treap.toNoun FDatum.toNoun gr.1) (regsNoun gr.2))
-      (identNoun root) spX spBat (identNoun root) (C r1 (C r2 (C r3 (C r4 jRest)))) lonRest hotN
-    simp only [sub511] at ht
-    unfold spT0
-    dsimp only
-    rw [ht, Option.bind_some]
-    unfold pjAcc
-    rw [show (C spX (C spBat (C (C (identNoun root) (C (C (C r1 (C r2 (C r3 (C r4 jRest)))) (C (memoNoun memo)
-        lonRest)) hotN)) ana))) = spT0 ana root r1 r2 r3 r4 jRest (memoNoun memo) lonRest hotN from rfl,
-      sp_end]
-    exact hy
+  have hr' := hr
+  unfold Ana.skaPoke at hr'
+  rw [hgr, Option.bind_some] at hr'
+  obtain ⟨p, hp, hr'⟩ := Option.bind_eq_some_iff.1 hr'
+  obtain ⟨d, e, rfl⟩ := Option.map_eq_some_iff.1 hr'
+  rw [hcg, Option.bind_some,
+    show slot? 2 (C (Treap.toNoun FDatum.toNoun gr.1) (regsNoun gr.2))
+      = some (Treap.toNoun FDatum.toNoun gr.1) by simp only [nock_exec], Option.bind_some,
+    (prune_gate_iff ana ana_layer2_slot gr.1 root _).2 ⟨n, p, hp, rfl⟩, Option.bind_some, pr_got p root d e,
+    Option.bind_some]
+  have ht := pj_trap_ana p memo d.toNoun (C (Treap.toNoun FDatum.toNoun gr.1) (regsNoun gr.2))
+    (identNoun root) spX spBat (identNoun root) (C r1 (C r2 (C r3 (C r4 jRest)))) lonRest (C (A 0) (A env.eva))
+  simp only [sub511] at ht
+  unfold spT0
+  dsimp only
+  rw [ht, Option.bind_some]
+  unfold pjAcc
+  rw [show (C spX (C spBat (C (C (identNoun root) (C (C (C r1 (C r2 (C r3 (C r4 jRest)))) (C (memoNoun memo)
+      lonRest)) (C (A 0) (A env.eva)))) ana))) = spT0 ana root r1 r2 r3 r4 jRest (memoNoun memo) lonRest (C (A 0) (A env.eva)) from rfl,
+    sp_end]
+  exact hy
 
 end
 
 /-- The battery of the gate `+ska-poke` slams `road-pure` (the gate at axis
 `62` of the analysis core `K`) with the trap `[spX [spBat [sam K]]]`, whose
-run `ska_poke_ana_iff` describes. -/
+run `ska_poke_ana_runs` describes. -/
 theorem sp_bat_run (K sam : Noun) :
     nock (C spBat (C sam K)) spBat =
       (slot? 62 K).bind fun rp => (edit? 6 (C spX (C spBat (C sam K))) rp).bind fun core =>

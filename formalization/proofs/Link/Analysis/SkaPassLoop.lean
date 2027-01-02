@@ -63,11 +63,6 @@ theorem slot_K4 {K : Noun} (h : slot? 2 K = some ska_cg.k_bat) : slot? 4 K = som
     | cell a b => simp [nock_exec]
   rw [e, h]; exact kc_pop_at
 
-/-- The bunt of an arm `[8 [1 bunt] [[1 bat] [0 1]]]`. -/
-def armBunt : Noun → Noun
-  | Noun.cell _ (Noun.cell (Noun.cell _ b) _) => b
-  | _ => A 0
-
 @[nock_exec] theorem ska_sweep_arm (d : Noun) :
     nock d ska_cg.sweep.arm = some (C ska_cg.sweep.battery (C (armBunt ska_cg.sweep.arm) d)) := by
   nock_open ska_cg.sweep.arm; simp only [nock_exec]; rfl
@@ -136,7 +131,7 @@ def pMem : Noun :=
 
 /-- The test of stability: `&(!changed =(next.st next-before))`. -/
 def pTest : Noun :=
-  C (A 6) (C (C (A 6) (C (C (A 0) (A 5)) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 0x1ffbe)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))
+  C (A 6) (C (C (A 6) (C (C (A 0) (A 5)) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 0x7fefe)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))
 
 /-- `(sweep id (silt (above id stk.st)) st)` at the end of the pass. -/
 def pSw2 : Noun :=
@@ -160,7 +155,7 @@ def pNext : Noun :=
 
 /-- `[next.st (pop id (cull id st))]`. -/
 def pPop : Noun :=
-  C (C (A 0) (A 0x1ffbe)) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8188)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8188)) (C (A 0) (A 8189)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))
+  C (C (A 0) (A 0x7fefe)) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8188)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 8188)) (C (A 0) (A 8189)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))
 
 /-- The end of the pass. -/
 def pEnd : Noun := C (A 6) (C pTest (C (C (A 6) (C pLien (C pNext pPop))) pNext))
@@ -172,8 +167,8 @@ def pAfter (Y : Noun) : Noun :=
 
 /-- The count of the pass, the push of `next-before`, then the member loop. -/
 def pCount (F : Noun) : Noun :=
-  C (A 7) (C (C (A 10) (C (C (A 0x1feffe) (C (A 4) (C (A 0) (A 0x1feffe)))) (C (A 0) (A 1))))
-    (C (A 8) (C (C (A 0) (A 32702)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C pMem F)))))))
+  C (A 7) (C (C (A 10) (C (C (A 0x3fdffffe) (C (A 4) (C (A 0) (A 0x3fdffffe)))) (C (A 0) (A 1))))
+    (C (A 8) (C (C (A 0) (A 130814)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C pMem F)))))))
 
 theorem loop1_eq : ska_analyze.loop1 =
     C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C pSweep (pCount (pAfter pEnd))))) := by kernel_rfl
@@ -205,8 +200,8 @@ theorem pass_sweep (sw : Ident → FinMap Ident Unit → SkaState FinMap R → O
   have h22 := slot_K22 hKb
   have habv := above_gate K id st.stk
   have hs0 := hsw
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+  obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
   simp only at habv ⊢
   cases hab : Ana.above id stk with
   | none =>
@@ -220,13 +215,13 @@ theorem pass_sweep (sw : Ident → FinMap Ident Unit → SkaState FinMap R → O
     have hsilt : nock (C siltBattery (C (listNoun identNoun ab) layer2)) siltBattery
         = some (Treap.setNoun (Treap.silt ab : FinMap Ident Unit)) := by
       rw [listNoun_map_listN]; exact silt_gate _ _ (silt_setNoun ab)
-    have hs := hsw (Treap.silt ab) ⟨g, done, order, stk, next, moved, tick, ticks, regs,
-      ⟨runs, passes, lateRuns, misses, culled⟩⟩
+    have hs := hsw (Treap.silt ab) ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons,
+      ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩⟩
     unfold sweepS0 at hs
     simp only [SkaState.toNoun, Stats.toNoun] at hs
     unfold passSubj pSweep
-    cases hr : sw id (Treap.silt ab) ⟨g, done, order, stk, next, moved, tick, ticks, regs,
-      ⟨runs, passes, lateRuns, misses, culled⟩⟩ with
+    cases hr : sw id (Treap.silt ab) ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons,
+      ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩⟩ with
     | none =>
       rw [hr] at hs
       simp (disch := ffar_disch) [nock_exec, hcf, SkaState.toNoun, Stats.toNoun, habv, h22, h93, hl2,
@@ -248,13 +243,13 @@ theorem pass_count (ml : MemGo FinMap R)
             (passSubj regsNoun K lbc hit gb id index pass (passSt st))))) F := by
   have h := hml st.next ms (passSt st)
   rw [memSubj_pass] at h
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+  obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
   unfold passSubj at h ⊢
   simp only [passSt, SkaState.toNoun, Stats.toNoun] at h ⊢
   unfold pCount pMem
-  cases hr : ml index pass ms ⟨g, done, order, stk, next, moved, tick, ticks, regs,
-      ⟨runs, passes + 1, lateRuns, misses, culled⟩⟩ with
+  cases hr : ml index pass ms ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons,
+      ⟨runs, passes + 1, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩⟩ with
   | none =>
     rw [hr] at h
     simp (disch := ffar_disch) [nock_exec, h]
@@ -285,8 +280,8 @@ noncomputable def endSubj (low : Nat) (ch : Bool) (nb : Nat) (L : Noun) (st : Sk
 theorem pass_test (low : Nat) (ch : Bool) (nb : Nat) (L : Noun) (st : SkaState FinMap R) :
     nockW c (endSubj regsNoun K lbc hit gb id index pass low ch nb L st) pTest
       = some (loob (decide (ch = false ∧ st.next = nb))) := by
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+  obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
   unfold endSubj passSubj pTest
   by_cases hn : next = nb
   · subst hn; cases ch <;> simp [nock_exec, SkaState.toNoun, Stats.toNoun, flag, eqCode]
@@ -321,16 +316,16 @@ theorem pass_pop (cu : Ident → SkaState FinMap R → Option (SkaState FinMap R
   cases hr : cu id st with
   | none =>
     rw [hr] at hc
-    obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-    obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+    obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+    obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
     simp only [SkaState.toNoun, Stats.toNoun] at hc ⊢
     unfold pPop
     simp (disch := ffar_disch) [nock_exec, hcf, h10, hc]
   | some st3 =>
     rw [hr] at hc
     have hp := pop_gate' regsNoun K hK id st3
-    obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-    obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+    obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+    obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
     simp only [SkaState.toNoun, Stats.toNoun] at hc ⊢
     unfold pPop
     cases hq : Ana.pop id st3 with
@@ -396,8 +391,8 @@ theorem pass_lien (sw : Ident → FinMap Ident Unit → SkaState FinMap R → Op
   have habv := above_gate K id st.stk
   have hld := lien_dirty regsNoun K hK hKb lbc hit gb id index pass low ch nb L st
   unfold endSubj at hld
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
+  obtain ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩ := stats
   simp only at habv ⊢
   unfold endSubj
   cases hab : Ana.above id stk with
@@ -412,12 +407,12 @@ theorem pass_lien (sw : Ident → FinMap Ident Unit → SkaState FinMap R → Op
     have hsilt : nock (C siltBattery (C (listNoun identNoun ab) layer2)) siltBattery
         = some (Treap.setNoun (Treap.silt ab : FinMap Ident Unit)) := by
       rw [listNoun_map_listN]; exact silt_gate _ _ (silt_setNoun ab)
-    have hs := hsw (Treap.silt ab) ⟨g, done, order, stk, next, moved, tick, ticks, regs,
-      ⟨runs, passes, lateRuns, misses, culled⟩⟩
+    have hs := hsw (Treap.silt ab) ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons,
+      ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩⟩
     unfold sweepS0 at hs
     simp only [SkaState.toNoun, Stats.toNoun] at hs
-    cases hr : sw id (Treap.silt ab) ⟨g, done, order, stk, next, moved, tick, ticks, regs,
-      ⟨runs, passes, lateRuns, misses, culled⟩⟩ with
+    cases hr : sw id (Treap.silt ab) ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons,
+      ⟨runs, passes, lateRuns, misses, culled, folds, fuel, tries, parts, waste⟩⟩ with
     | none =>
       rw [hr] at hs
       unfold passSubj pLien pSw2 pGate

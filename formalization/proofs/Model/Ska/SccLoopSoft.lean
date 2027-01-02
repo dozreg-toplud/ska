@@ -134,7 +134,7 @@ a tail call only under `%done` where the callee returns in the shape of this fun
 its product is received in the parts of the callee's shape (`recvBlockS`: `+spread`, `rtls`), and the entry of
 `+soft-new` holds the registers of the parts and the shape. -/
 def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat) :
     CMS Map (NextL S) :=
   match info with
   | Option.none => do

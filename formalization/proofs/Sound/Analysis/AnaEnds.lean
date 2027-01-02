@@ -25,10 +25,13 @@ Why the Hoon ends, loop by loop:
    `a = [[& |] [5 ~]]` and `b = &+[5 6]` give `|+~` (`msgSock_he_lt` of `HeTurn.lean`).
 3. The stack of functions in progress.  A new frame is pushed only for an identity that is not in the graph, not a memo
    hit, not `%rec` and not `%he`.  The callable formulas lie in a finite set: the parts of `s`, of the root formula and
-   of the memo's constants, under values of constant formulas.  Past `he-threshold` (32) frames of one formula `f`,
-   every new frame of `f` has a subject that embeds the subject of no earlier frame of `f`, and `+he-sock` is the
-   homeomorphic embedding of binary trees over finitely many leaves, a well quasi order by Kruskal's theorem.  So the
-   stack is finite.  It is not bounded in advance.
+   of the memo's constants, under values of constant formulas.  If every new frame of `f`, past some number of frames of
+   `f`, has a subject that embeds the subject of no earlier frame of `f`, then the stack is finite, though not bounded in
+   advance: `+he-sock` is the homeomorphic embedding of binary trees over finitely many leaves, a well quasi order by
+   Kruskal's theorem.  `+recursive-call` tests the embedding against the finders of the
+   function that calls (`kith`), and once `+he-stack` functions of `f` are in progress, against all of them.  The
+   second test is the guard of this point, `stackGuard` of `PassStack.lean`.  A try of `+ev` can bring in constants that are parts of nothing
+   above; it also takes one from `bud`, which never grows, so the finite set is chosen anew after each.
 4. The member loop runs once over a finite list.
 5. The pass loop at the root of a component goes on while a pass found a new function or changed an entry
    (`[less-code prod map indi seek]`).  `+run` unites `want` with the old entry's cape, so the mask of `less-code` only
@@ -193,7 +196,7 @@ variable {M : Type → Type → Type} [Treap M] {J R : Type}
 
 /-- **`+ska-callgraph` returns at some fuel** on every root identity of a
 poke from a state with `InvB` whose memo has no callees.
-Proved: `cgHalts_holds` (`PokeLeavesAnalysis.lean`). -/
+Proved for the model of the pill: `analysisEnds` (`proofs/Top/AnalysisEnds.lean`). -/
 def CgHalts (lib : Lib) (env : Env R) (regOf : J → R) : Prop :=
   ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo →
     ∃ n g reg', skaCallgraph env n (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (g, reg')

@@ -20,7 +20,7 @@ open Nock
 
 namespace Ana
 
-variable {M : Type → Type → Type} [Treap M] {R : Type}
+variable {M : Type → Type → Type} [Treap M] {R : Type} {cx : RunCtx} {kok : Cape}
 
 theorem memOK_bound {st : SkaState M R} {F : Entry → Prop} {m : Ident} {L L' : Nat} (h : MemOK st F m L)
     (hL : L ≤ L') : MemOK st F m L' := fun d hd hr => by
@@ -29,7 +29,7 @@ theorem memOK_bound {st : SkaState M R} {F : Entry → Prop} {m : Ident} {L L' :
 
 /-- The state after `+analyze` pushes a new function. -/
 def pushSt (st : SkaState M R) (id : Ident) : SkaState M R :=
-  { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk, g := Treap.put st.g id FDatum.bunt }
+  { st with next := st.next + 1, order := Treap.put st.order id st.next, stk := id :: st.stk, fam := famPush st.fam id, g := Treap.put st.g id FDatum.bunt }
 
 /-- **A push keeps the convergence invariant.** -/
 theorem push_cinv {memoF : Memo M} {st : SkaState M R} {F : Entry → Prop} (hc : CInv memoF st F) {id : Ident}
@@ -194,7 +194,7 @@ theorem gitMi_noCallees {m : Memo M} (hm : MemoNoCallees m) {f : Noun} {s : Sock
   · rw [hg', Treap.get_empty] at hg; cases hg
 
 def hitSt (st : SkaState M R) (id : Ident) (d : FDatum M) : SkaState M R :=
-  { st with g := Treap.put st.g id d, done := putMi st.done id d }
+  { st with g := Treap.put st.g id d, done := putMi st.done id d, kons := Treap.del st.kons id, kith := Treap.del st.kith id }
 
 /-- **A memo hit of an earlier poke is a new frozen entry.** -/
 theorem hit_cinv {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF) {st : SkaState M R}
@@ -390,11 +390,11 @@ theorem analyzeStep_ok2 {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm me
 
 /-- The arms at the fuel `n` keep the convergence invariant. -/
 def AllP2 (env : Env R) (memoF : Memo M) (n : Nat) : Prop :=
-  (∀ orig, ResP2L memoF orig (resolve env memoF n orig)) ∧ AnaP2 memoF (analyze env memoF n) ∧ RunP2 memoF (run env memoF n) ∧
+  (∀ cx kok orig, ResP2L memoF orig (resolve env memoF n cx kok orig)) ∧ AnaP2 memoF (analyze env memoF n) ∧ RunP2 memoF (run env memoF n) ∧
     PassP2 memoF (passLoop env memoF n) ∧ MemP2 memoF (memberLoop env memoF n)
 
 theorem allP2_zero (env : Env R) (memoF : Memo M) : AllP2 env memoF 0 := by
-  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ h => ?_,
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ h => ?_,
     fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => ?_⟩
   · rw [resolve_zero] at h; cases h
   · rw [analyze_zero] at h; cases h
@@ -414,7 +414,7 @@ theorem allP2 (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmN : MemoNor
       subst e
       obtain ⟨r, a, u, p, m⟩ := allP2 env memoF hmF hmN n n (Nat.le_refl n)
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · intro orig; rw [resolve_succ]; exact resolveStep_ok2 env memoF (r orig) a
+      · intro cx kok orig; rw [resolve_succ]; exact resolveStep_ok2 env memoF (r cx kok orig) a
       · rw [analyze_succ]; exact analyzeStep_ok2 hmF hmN u p
       · rw [run_succ]
         exact runStep_ok2 env memoF (fun k hk =>
@@ -424,8 +424,8 @@ theorem allP2 (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmN : MemoNor
 
 /-! ## The final graph -/
 
-theorem CInv.init (memoF : Memo M) (reg : R) : CInv memoF (SkaState.init reg : SkaState M R) (fun _ => False) where
-  s := SInv.init reg
+theorem CInv.init (memoF : Memo M) (env : Env R) (root : Ident) (reg : R) : CInv memoF (SkaState.init env root reg : SkaState M R) (fun _ => False) where
+  s := SInv.init env root reg
   tick := fun m => by simp [ranOf, chgOf, Treap.gut, SkaState.init, Treap.get_empty]
   ord := ⟨fun i o h => by simp [SkaState.init, Treap.get_empty] at h, List.Pairwise.nil⟩
   frz := ⟨fun _ h => h.elim, fun i d h _ => by simp [SkaState.init, Treap.get_empty] at h, fun _ h => h.elim,
@@ -459,7 +459,7 @@ theorem skaCallgraph_frozen (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) 
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h
   obtain ⟨⟨F, _, c⟩, s, _, _, _, _, _, hlt⟩ := (allP2 env memoF hmF hmN n n (Nat.le_refl n)).2.1 root
-    (SkaState.init reg) low st (fun _ => False) (CInv.init memoF reg) hw hnr hnvr
+    (SkaState.init env root reg) low st (fun _ => False) (CInv.init memoF env root reg) hw hnr hnvr
     (by simp [SkaState.init, Treap.get_empty]) ha
   have hempty : ∀ x, Treap.get st.order x = none := by
     intro x
@@ -468,7 +468,7 @@ theorem skaCallgraph_frozen (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) 
     | some o =>
       have := hlt x o e (by simp [SkaState.init])
       simp [SkaState.init] at this
-  rw [show gCore (SkaState.init reg : SkaState M R).g = fun _ => none from gCore_empty] at s
+  rw [show gCore (SkaState.init env root reg : SkaState M R).g = fun _ => none from gCore_empty] at s
   exact ⟨F, c.frz.ok, fun i d hd => c.frz.cover i d hd (hempty i), fun e he => (c.frz.sub e he).1,
     c.frz.wf, s, c.nv, c.norm⟩
 
@@ -516,7 +516,7 @@ theorem skaCallgraph_dat (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hm
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h
   obtain ⟨⟨F, _, c⟩, _, _, _, _, _, _, hlt⟩ := (allP2 env memoF hmF hmN n n (Nat.le_refl n)).2.1 root
-    (SkaState.init reg) low st (fun _ => False) (CInv.init memoF reg) hw hnr hnvr
+    (SkaState.init env root reg) low st (fun _ => False) (CInv.init memoF env root reg) hw hnr hnvr
     (by simp [SkaState.init, Treap.get_empty]) ha
   have hempty : ∀ x, Treap.get st.order x = none := by
     intro x

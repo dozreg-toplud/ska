@@ -127,7 +127,7 @@ theorem new_block_reqs {s : GenSf TM} (hok : StOK s) (w : World σ) (subj : Noun
 /-- **(RUN) for `[%1 k]` toward a goal without a need**, for `runLCX` over any call law and hint setting. -/
 theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+      Option (Bell × Option Noun × SiteK) → CGoalL LS → List Nat → CM TM (NextL LS))
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (k : Noun)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {G : GenSf TM → Lazy LS → Prop}
     (hG0 : ∀ s sur, G s (ofSure sur)) (hm : hintMine env hint = Rets.one) :

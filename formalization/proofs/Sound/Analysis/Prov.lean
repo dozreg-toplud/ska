@@ -1,4 +1,4 @@
-import proofs.Sound.Analysis.CallGraph
+import proofs.Sound.Analysis.Patch
 
 /-!
 # Provenance: the invariant of products, and `+patch-prod`

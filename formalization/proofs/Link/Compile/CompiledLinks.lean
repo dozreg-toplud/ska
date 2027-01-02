@@ -135,7 +135,7 @@ theorem monoFol_eq : monoFol = Gen.CompileScc.store.env Gen.CompileScc.«s3/comp
   unfold monoFol plainBody monoA
   kernel_rfl
 
-theorem nary_ctxK_eq : Gen.CompileScc.compiled_nary_context = Gen.CompileScc.k374 := by kernel_rfl
+theorem nary_ctxK_eq : Gen.CompileScc.compiled_nary_context = Gen.CompileScc.k381 := by kernel_rfl
 
 set_option maxRecDepth 100000 in
 /-- The core `[corB6 state corLib]` fits what the bell of `+compiled-nary` knows of the context of its gate, for
@@ -241,7 +241,7 @@ theorem compiledNaryLink_of_body (HB : CompileSccBodyLink) : CompiledNaryLink :=
 
 /-! ## `+compiled-mono` -/
 
-theorem mono_ctxK_eq : Gen.CompileScc.compiled_mono_context = Gen.CompileScc.k477 := by kernel_rfl
+theorem mono_ctxK_eq : Gen.CompileScc.compiled_mono_context = Gen.CompileScc.k486 := by kernel_rfl
 
 set_option maxRecDepth 100000 in
 /-- The core `[corB6 state corLib]` fits what the bell of `+compiled-mono` knows of the context of its gate. -/

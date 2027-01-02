@@ -54,6 +54,17 @@ theorem callStep_mono {tab : Tab} {go : FolGo} (IH : GoMono go) {mk : Option Nou
     · simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨_, rfl⟩ := h; exact fun _ h => h
 
+theorem pin_mono (gen : Gen) (rid : Cape) (src : Noun) : WantLe gen (gen.pin rid src) := WantLe.uni rfl
+
+theorem foldStep_mono {tab : Tab} {go : FolGo} (IH : GoMono go) {mk : Option Noun} {bc df : Bool}
+    {s f : FolOut} {gen gen' : Gen} {out : FolOut}
+    (h : foldStep tab go mk bc df s f gen = some (out, gen')) : WantLe gen gen' := by
+  rcases foldStep_cases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, rfl⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | h
+  · exact (pin_mono _ _ _).trans (pin_mono _ _ _)
+  · exact (pin_mono _ _ _).trans (callStep_mono IH h)
+  · exact callStep_mono IH h
+
 theorem meanArm_mono {go : FolGo} (IH : GoMono go) {tag : Nat} {h : FolOut} {mk : Option Noun}
     {bc : Bool} {gen : Gen} {r : Option (Bell × Option Noun) × Gen}
     (hm : meanArm go tag h mk bc gen = some r) : WantLe gen r.2 := by
@@ -84,7 +95,7 @@ theorem folStep_mono {tab : Tab} {go : FolGo} (IH : GoMono go) : GoMono (folStep
     obtain ⟨_, _, _, rfl⟩ := h; exact WantLe.refl _
   · simp only [Option.bind_eq_some_iff] at h
     obtain ⟨⟨s, g1⟩, h1, ⟨f, g2⟩, h2, h⟩ := h
-    exact (IH _ _ _ _ _ _ _ _ h1).trans ((IH _ _ _ _ _ _ _ _ h2).trans (callStep_mono IH h))
+    exact (IH _ _ _ _ _ _ _ _ h1).trans ((IH _ _ _ _ _ _ _ _ h2).trans (foldStep_mono IH h))
   · simp only [Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨p, g1⟩, h1, _, rfl⟩ := h
     exact IH _ _ _ _ _ _ _ _ h1

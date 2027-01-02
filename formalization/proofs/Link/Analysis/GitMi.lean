@@ -13,8 +13,8 @@ import proofs.Link.Analysis.Mi
   |-  ^-  (unit [identity datum])
   ?~  entries  ~
   ?:  ?&  (huge:so less-code.d.i.entries s)
-          %+  huge:so  (app:ca indi.d.i.entries s)
-          (app:ca indi.d.i.entries more.id.i.entries)
+          %+  huge:so  (app:ca seek.d.i.entries s)
+          (app:ca seek.d.i.entries more.id.i.entries)
       ==
     =/  p  (patch-prod [prod map]:d.i.entries s)
     `[id.i.entries d.i.entries(prod sock.p, map src.p)]
@@ -22,7 +22,7 @@ import proofs.Link.Analysis.Mi
 ```
 
 The gate lists the inner map of `gut` with `+tap:by` of the library's second
-layer, and its loop (`mi.git.loop`) is `Ana.gitLoop` with `hitTest`: a crash
+layer, and its loop (`mi.git.loop`) is `Ana.gitLoop` with `memoTest`: a crash
 of `+huge:so` is the model's `none`.  The loop reads, through the context `x`
 of the core `+mi`, the library core at axis `7` of `x` (for `+so` and `+ca`)
 and `+patch-prod` at axis `22` of `x` (`MiGitIn`).
@@ -79,36 +79,36 @@ theorem mi_git_loop (x : Noun) (hc : MiGitIn x) (m f : Noun) (s : Sock) :
     have hlib' : slot? 7 x = some lib := hlib
     have hpp' : slot? 22 x = some patch_prod.arm := hpp
     have hu1 := so_huge_gate (C so.battery lib) d.less s
-    have hu2 := so_huge_gate (C so.battery lib) (Ca.app d.indi s) (Ca.app d.indi i.1)
+    have hu2 := so_huge_gate (C so.battery lib) (Ca.app d.seek s) (Ca.app d.seek i.1)
     nock_open mi.git.loop
     cases h1 : So.huge d.less s with
     | none =>
       rw [h1] at hu1
       simp [nock_exec, gitElem, entryNoun, identNoun, FDatum.toNoun, hlib', so.lib.arm_at,
-        so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, hitTest, FDatum.core, h1]
+        so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, memoTest, testUnder, FDatum.core, h1]
     | some b1 =>
       rw [h1] at hu1
       cases b1 with
       | false =>
         simp [nock_exec, gitElem, entryNoun, identNoun, FDatum.toNoun, hlib', so.lib.arm_at,
-          so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, hitTest, FDatum.core, h1, ih]
+          so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, memoTest, testUnder, FDatum.core, h1, ih]
       | true =>
-        cases h2 : So.huge (Ca.app d.indi s) (Ca.app d.indi i.1) with
+        cases h2 : So.huge (Ca.app d.seek s) (Ca.app d.seek i.1) with
         | none =>
           rw [h2] at hu2
           simp [nock_exec, gitElem, entryNoun, identNoun, FDatum.toNoun, hlib', so.lib.arm_at,
-            so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, hitTest, FDatum.core, h1, h2,
+            so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, memoTest, testUnder, FDatum.core, h1, h2,
             ca.lib.arm_at, ca_lib_arm, ca.app.arm_at, ca_app_arm, ca_app_pill, hu2]
         | some b2 =>
           rw [h2] at hu2
           cases b2 with
           | false =>
             simp [nock_exec, gitElem, entryNoun, identNoun, FDatum.toNoun, hlib', so.lib.arm_at,
-              so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, hitTest, FDatum.core, h1, h2,
+              so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, memoTest, testUnder, FDatum.core, h1, h2,
               ca.lib.arm_at, ca_lib_arm, ca.app.arm_at, ca_app_arm, ca_app_pill, hu2, ih]
           | true =>
             simp [nock_exec, gitElem, entryNoun, identNoun, FDatum.toNoun, hlib', so.lib.arm_at,
-              so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, hitTest, FDatum.core, h1, h2,
+              so_lib_arm, so.huge.arm_at, so_huge_arm, hu1, gitLoop, memoTest, testUnder, FDatum.core, h1, h2,
               ca.lib.arm_at, ca_lib_arm, ca.app.arm_at, ca_app_arm, ca_app_pill, hu2, hpp',
               patch_prod_arm, hpg, Anno.toNoun, unitNoun]
 

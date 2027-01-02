@@ -24,7 +24,7 @@ sweeps of the driver: a fuel past which the result does not move, chosen classic
   state;
 * **`fullAnswersX`**: `FullAnswers (pokeS (armsXC ..)) (InvX lib)`;
 
-Premises: `env.he = heSock` and `FastOK env` (on `Env`), `RegsOK X` (on the readers of the registrations:
+Premises: `CgHalts` (`+ska-callgraph` returns), `RegsOK X` (on the readers of the registrations:
 the templates of `core` are nouns of tidy socks; `+cole-match` crashes where `+huge:so` does), and (SOFT-RET) on the tables of the instance (`SoftRetX`, proved by `softRetX_of`, `SoftRetFold.lean`).
 -/
 
@@ -206,11 +206,11 @@ theorem invX_empty (lib : Lib) {reg : R} (hot : H) :
 holds. -/
 theorem fullAnswersX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
-    (hhe : env.he = Compiler.heSock) (hfast : FastOK env) (hX : RegsOK X)
+    (hcg : CgHalts (M := M) lib env (regX (M := M) X)) (hX : RegsOK X)
     (hsoft : SoftRetX M R lib sccFuelX) :
     FullAnswers (pokeS (armsXC A0 env jet fold frozen X)) (InvX (M := M) (H := H) lib) := by
   intro st s f1 f2 hI
-  obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen X hhe hfast hX hI.scan.invB hI.scan.memo hI.cover
+  obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen X hcg hX hI.scan.invB hI.scan.memo hI.cover
     hI.tidy s (C f1 f2) st.hot ⟨f1, f2, rfl⟩
   obtain ⟨hB, hcov, hin, ⟨nb, hnb⟩, hold, -, -⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hk

@@ -1,6 +1,7 @@
 import proofs.Sound.Analysis.Pi
 import proofs.Sound.Analysis.NommSem
 import proofs.Model.Ska.FolLoop
+import proofs.Sound.Analysis.FoldAns
 
 /-!
 # `fol-loop`, for one function, with its callees answered by a table
@@ -107,7 +108,13 @@ structure TabEntry where
 
 /-- The table of callees: for the subject sock of a call and the callee's
 formula, its entry.  `none` is a crash or a loop of the Hoon's `resolve`. -/
-abbrev Tab := Sock → Noun → Option TabEntry
+structure Tab where
+  ans : Sock → Noun → Option TabEntry
+  /-- What `+eval:ev` answers of a call of a formula on a subject, where the call is tried. -/
+  ev : Anno → Noun → Option EvEnd
+  evOK : ∀ sub f e, sub.sock ≠ Sock.void → ev sub f = some e → EvOK sub f e
+
+instance : CoeFun Tab (fun _ => Sock → Noun → Option TabEntry) := ⟨Tab.ans⟩
 
 /-- `[=nomm prod=sock-anno saf=?]`. -/
 structure FolOut where
@@ -238,7 +245,7 @@ def callStep (tab : Tab) (go : FolGo) (mk : Option Noun) (bc df : Bool) (s f : F
       match d.less with
       | Sock.void => none
       | Sock.mk lc _ =>
-        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨d.less, C fa fb⟩, mk, Sock.dunno)),
+        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨d.less, C fa fb⟩, mk, ⟨Sock.dunno, none⟩)),
             ⟨d.prod, Pi.compose d.map s.prod.src⟩, false⟩,
           { gen with
             want := Ca.uni gen.want (Ca.uni (distribute Cape.yes f.prod.src)
@@ -249,6 +256,92 @@ def callStep (tab : Tab) (go : FolGo) (mk : Option Noun) (bc df : Bool) (s f : F
     some (⟨Nomm.n2 s.nomm f.nomm none, Anno.dunno, false⟩,
       { gen with indi := Ca.uni gen.indi (distribute Cape.yes f.prod.src),
                  seek := Ca.uni gen.seek (distribute Cape.yes f.prod.src) })
+
+/-- The nomm of a fold: its product.  The operands stay before it where one of them could crash. -/
+def foldNomm (s f : Nomm) (pro : Noun) : Nomm :=
+  if safeNomm s = true ∧ safeNomm f = true then Nomm.n1 pro else Nomm.n7 (Nomm.cons s f) (Nomm.n1 pro)
+
+/-- What `fol-loop` returns for a call that `+ev` ran to its end. -/
+def foldOut (s f : FolOut) (pro : Noun) : FolOut :=
+  ⟨foldNomm s.nomm f.nomm pro, ⟨Sock.mk Cape.yes pro, A 0⟩, safeNomm s.nomm && safeNomm f.nomm⟩
+
+/-- The field `e` of the call that a nomm is. -/
+def setVal (v : EvVal) : Nomm → Nomm
+  | Nomm.n2 p q (some (b, k, a)) => Nomm.n2 p q (some (b, k, ⟨a.sock, some v⟩))
+  | n => n
+
+/-- The result of a call whose product `+ev` knows in part: `a` stands for what the analysis of the callee found. -/
+def partOut (v : EvVal) (a : Anno) (o : FolOut) : FolOut := ⟨setVal v o.nomm, a, o.saf⟩
+
+/-- The answer of `+ev` for the call, where the Hoon may try it: a direct call, not under `%bare` nor deferred, on a
+subject of which something is known. -/
+def foldOf (tab : Tab) (bc df : Bool) (s f : FolOut) : Option EvEnd :=
+  match s.prod.sock, f.prod.sock, bc, df with
+  | Sock.mk sc _, Sock.mk Cape.yes (Noun.cell fa fb), false, false =>
+    if sc = Cape.no then none else tab.ev s.prod (C fa fb)
+  | _, _, _, _ => none
+
+/-- The pins of a run of `+ev` that read `rid` of the subject with the provenance `src`. -/
+def Gen.pin (gen : Gen) (rid : Cape) (src : Noun) : Gen := { gen with want := Ca.uni gen.want (distribute rid src) }
+
+/-- The `%2` case with the try of `+ev`.  A call that `+ev` ran to its end is its product.  One whose product it knows
+in part stays a call, and that product stands for the callee's. -/
+def foldStep (tab : Tab) (go : FolGo) (mk : Option Noun) (bc df : Bool) (s f : FolOut) (gen : Gen) : FolRes :=
+  match foldOf tab bc df s f with
+  | some (EvEnd.full pro rid _ _) =>
+    some (foldOut s f pro, (gen.pin rid s.prod.src).pin Cape.yes f.prod.src)
+  | some (EvEnd.part val sok src rid _ _) =>
+    (callStep tab go mk bc df s f (gen.pin rid s.prod.src)).map fun r =>
+      (partOut val ⟨sok, Pi.compose src s.prod.src⟩ r.1, r.2)
+  | _ => callStep tab go mk bc df s f gen
+
+/-- A call that is tried is a direct call, and the answer for it is right. -/
+theorem foldOf_some {tab : Tab} {bc df : Bool} {s f : FolOut} {e : EvEnd} (he : foldOf tab bc df s f = some e) :
+    ∃ fa fb, f.prod.sock = Sock.mk Cape.yes (C fa fb) ∧ s.prod.sock ≠ Sock.void ∧ bc = false ∧ df = false ∧
+      EvOK s.prod (C fa fb) e := by
+  unfold foldOf at he
+  split at he
+  · rename_i sc sd fa fb h1 h2
+    split at he
+    · cases he
+    · exact ⟨fa, fb, h2, by rw [h1]; simp, rfl, rfl, tab.evOK _ _ _ (by rw [h1]; simp) he⟩
+  · cases he
+
+/-- What the `%2` case does: the fold of a call that `+ev` ran to its end, a call whose product `+ev` knows in part, or
+the case without `+ev`. -/
+theorem foldStep_cases {tab : Tab} {go : FolGo} {mk : Option Noun} {bc df : Bool} {s f : FolOut} {gen gen' : Gen}
+    {out : FolOut} (h : foldStep tab go mk bc df s f gen = some (out, gen')) :
+    (∃ fa fb pro rid fas used, f.prod.sock = Sock.mk Cape.yes (C fa fb) ∧ s.prod.sock ≠ Sock.void ∧ bc = false ∧
+      df = false ∧ EvOK s.prod (C fa fb) (EvEnd.full pro rid fas used) ∧ out = foldOut s f pro ∧
+      gen' = (gen.pin rid s.prod.src).pin Cape.yes f.prod.src) ∨
+    (∃ fa fb val sok src rid fas used o, f.prod.sock = Sock.mk Cape.yes (C fa fb) ∧ s.prod.sock ≠ Sock.void ∧
+      bc = false ∧ df = false ∧ EvOK s.prod (C fa fb) (EvEnd.part val sok src rid fas used) ∧
+      callStep tab go mk bc df s f (gen.pin rid s.prod.src) = some (o, gen') ∧
+      out = partOut val ⟨sok, Pi.compose src s.prod.src⟩ o) ∨
+    callStep tab go mk bc df s f gen = some (out, gen') := by
+  unfold foldStep at h
+  split at h
+  · rename_i pro rid fas used he
+    obtain ⟨fa, fb, h1, h2, h3, h4, h5⟩ := foldOf_some he
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    exact Or.inl ⟨fa, fb, pro, rid, fas, used, h1, h2, h3, h4, h5, h.1.symm, h.2.symm⟩
+  · rename_i val sok src rid fas used he
+    obtain ⟨fa, fb, h1, h2, h3, h4, h5⟩ := foldOf_some he
+    simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨⟨o, g⟩, ho, rfl, rfl⟩ := h
+    exact Or.inr (Or.inl ⟨fa, fb, val, sok, src, rid, fas, used, o, h1, h2, h3, h4, h5, ho, rfl⟩)
+  · exact Or.inr (Or.inr h)
+
+/-- Under `%bare` and for the trap of a `%mean` no call is tried. -/
+theorem foldStep_off {tab : Tab} {go : FolGo} {mk : Option Noun} {bc df : Bool} {s f : FolOut} {gen : Gen}
+    (hb : bc = true ∨ df = true) : foldStep tab go mk bc df s f gen = callStep tab go mk bc df s f gen := by
+  have : foldOf tab bc df s f = none := by
+    unfold foldOf
+    split
+    · rcases hb with hb | hb <;> cases hb
+    · rfl
+  unfold foldStep
+  rw [this]
 
 /-- The arm of a `%mean` hint whose trap has a known battery: the bell of the
 call `[%2 [%0 1] %0 2]` on the trap, and its product if all known. -/
@@ -286,7 +379,7 @@ def folStep (tab : Tab) (go : FolGo) (fol : Noun) (sub : Anno) (mk : Option Noun
   | Shape.op2 a b q =>
     (go (C a b) sub mk bc df gen).bind fun s =>
     (go q sub mk bc df s.2).bind fun f =>
-    callStep tab go mk bc df s.1 f.1 f.2
+    foldStep tab go mk bc df s.1 f.1 f.2
   | Shape.op3 a b =>
     (go (C a b) sub mk bc df gen).bind fun p =>
     some (⟨Nomm.n3 p.1.nomm, Anno.dunno, false⟩, p.2)

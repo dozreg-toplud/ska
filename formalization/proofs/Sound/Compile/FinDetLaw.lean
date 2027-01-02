@@ -634,7 +634,7 @@ theorem det_safe {n : Nat} {h : Nomm} (hs : safeNomm h = true) (l : Laze S) :
 
 /-- **`[%2 p q [b k]]`.**  `hcal`: the nomm of the callee, at the fuel of the parts, on two subjects that fit
 the bell and are related as the goal of `p` relates them. -/
-theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : Sock}
+theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun} {ka : SiteK}
     {g gp : GoalS S} {l : Laze S} (hp : DetAt (gul := gul) code n p gp l)
     (hq : safeFolFol q = true ∨ DetAt (gul := gul) code n q (GoalS.next noneL) l)
     (hcal : ∀ nb, code b = some nb → ∀ (s s' : Noun) (t t' : Trace) (r : Tone), SkaModel.Fits b.less s →

@@ -104,7 +104,7 @@ theorem full_of_pokeModel (hck : PillChecksPass)
       (retsFr bridge Total.retsSt)) :
     Ska.Full :=
   Assembly.full_of_premises
-    (premises_of_pokeModel bridge pillArms pillSoftSpot bridge_hd0 hpm hck
+    (premises_of_pokeModel bridge pillArms pillSoftSpot bridge_hd0 hpm hck (analysisEnds _)
       Total.walkGivesOptimizerInputMono Total.walkGivesOptimizerInput)
     Assembly.cueLink
 

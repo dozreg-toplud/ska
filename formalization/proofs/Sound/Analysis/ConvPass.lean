@@ -221,10 +221,10 @@ theorem cull_eff {n : Nat} {id : Ident} {st st' : SkaState M R} {ab0 rest : List
   · subst hst
     obtain ⟨a1, a2, a3, a4, _⟩ := cullFold_ok (Treap.rap dead)
       { st with stats := { st.stats with culled := st.stats.culled + Treap.wyt dead },
-                stk := st.stk.filter (fun i => !Treap.has dead i), moved := Treap.dif st.moved dead }
+                stk := st.stk.filter (fun i => !Treap.has dead i), fam := famDrop st.fam ((Treap.tap dead).map (·.1)), moved := Treap.dif st.moved dead }
     obtain ⟨b1, b2, b3⟩ := cullFold_more (Treap.rap dead)
       { st with stats := { st.stats with culled := st.stats.culled + Treap.wyt dead },
-                stk := st.stk.filter (fun i => !Treap.has dead i), moved := Treap.dif st.moved dead }
+                stk := st.stk.filter (fun i => !Treap.has dead i), fam := famDrop st.fam ((Treap.tap dead).map (·.1)), moved := Treap.dif st.moved dead }
     refine ⟨fun j => ?_, fun j => ?_, fun j => ?_, ?_, a2, b2, b3⟩
     · rw [a3]; simp only [hL]
     · rw [a4]; simp only [hL]
@@ -647,6 +647,7 @@ theorem member_tail2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hrun 
     (hcl : ∀ x o, Treap.get st.order x = some o → x ∉ rest → 1 ≤ ranOf st x ∧ LowB st x index)
     (h1 : st1.g = st.g) (h2 : st1.done = st.done) (h3 : st1.order = st.order) (h4 : st1.stk = st.stk)
     (h5 : st1.next = st.next) (h6 : st1.tick = st.tick) (h7 : st1.ticks = st.ticks)
+    (h8 : st1.fam = st.fam)
     (e : ((Treap.get st.order m).bind fun o => (run m o st1).bind fun q =>
       if q.1.1 < index then some ((q.1.1, q.1.2.2), q.2) else
       (mem index pass ms q.2).map fun t => ((min q.1.1 t.1.1, q.1.2.2 || t.1.2), t.2)) = some (r, st')) :
@@ -659,7 +660,7 @@ theorem member_tail2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hrun 
       dirty m st' = false ∧ ∀ m' ∈ ms, dirty m' st' = false) := by
   simp only [Option.bind_eq_some_iff] at e
   obtain ⟨o, ho, ⟨r1, st2⟩, hr, e⟩ := e
-  have c1 : CInv memoF st1 F := hc.congr h1 h2 h3 h4 h5 h6 h7
+  have c1 : CInv memoF st1 F := hc.congr h1 h2 h3 h4 h5 h6 h7 h8
   obtain ⟨⟨F2, hF2, c2, hmo2⟩, s2, k2, fr2, hran2, htick2, hch2, _, hlow2, hlb2, hpush2, _⟩ :=
     hrun m o st1 r1 st2 F c1 (by rw [h4]; exact hm.1) (by rw [h3]; exact ho) hr
   have hrest1 : ∀ x ∈ rest, MemOK st1 F x index := fun x hx => memOK_congr h1 h3 h7 (hrest x hx)
@@ -849,7 +850,7 @@ theorem memberStep_ok2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hru
           rw [dirty_congr a1 a2 o2]; exact hd
       · exact o4 m' hm'
     · have fin : ∀ (st1 : SkaState M R), st1.g = st.g → st1.done = st.done → st1.order = st.order →
-          st1.stk = st.stk → st1.next = st.next → st1.tick = st.tick → st1.ticks = st.ticks →
+          st1.stk = st.stk → st1.next = st.next → st1.tick = st.tick → st1.ticks = st.ticks → st1.fam = st.fam →
           ((Treap.get st.order m).bind fun o => (run m o st1).bind fun q =>
             if q.1.1 < index then some ((q.1.1, q.1.2.2), q.2) else
             (mem index pass ms q.2).map fun t => ((min q.1.1 t.1.1, q.1.2.2 || t.1.2), t.2)) = some (r, st') →
@@ -860,8 +861,8 @@ theorem memberStep_ok2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hru
             (∀ x, Treap.get st'.order x = Treap.get st.order x) ∧ (∀ j, chgOf st' j = chgOf st j) ∧
             (∀ j ∈ st.stk, j ∉ m :: ms → ranOf st' j = ranOf st j ∧ calleesOf st' j = calleesOf st j) ∧
             ∀ m' ∈ m :: ms, dirty m' st' = false) := by
-        intro st1 h1 h2 h3 h4 h5 h6 h7 e
-        obtain ⟨A, B, C, D, E, G, H⟩ := member_tail2 hrun hmem hc hs hidx hm hms' hrest hcl h1 h2 h3 h4 h5 h6 h7 e
+        intro st1 h1 h2 h3 h4 h5 h6 h7 h8 e
+        obtain ⟨A, B, C, D, E, G, H⟩ := member_tail2 hrun hmem hc hs hidx hm hms' hrest hcl h1 h2 h3 h4 h5 h6 h7 h8 e
         refine ⟨A, B, C, D, E, G, fun a b c => ?_⟩
         obtain ⟨o1, o2, o3, o4, o5⟩ := H a b c
         exact ⟨o1, o2, o3, fun m' hm' => by
@@ -871,9 +872,9 @@ theorem memberStep_ok2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hru
       by_cases hp : pass > 1
       · simp only [hp, ite_true] at e
         exact fin { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } }
-          rfl rfl rfl rfl rfl rfl rfl e
+          rfl rfl rfl rfl rfl rfl rfl rfl e
       · simp only [hp, ite_false] at e
-        exact fin _ rfl rfl rfl rfl rfl rfl rfl e
+        exact fin _ rfl rfl rfl rfl rfl rfl rfl rfl e
 
 /-! ## The pass loop -/
 

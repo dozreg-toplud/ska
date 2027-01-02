@@ -25,11 +25,11 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
   | n1 {P k} : AnnotWith R lib code P (quote k) (Nomm.n1 k)
   | indirect {P b c p q} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
       AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n2 p q none)
-  | direct {P b c p q bl k a nb} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
+  | direct {P b c p q bl k} {a : SiteK} {nb} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
       code bl = some nb →
       (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Fits bl.less y) →
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
-      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → FitsStrict a y) →
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → SiteFits lib bl.fol a y) →
       R P c q →
       AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a)))
   | inline {P b c g p q} : AnnotWith R lib code P b p →
@@ -37,6 +37,11 @@ inductive AnnotWith (R : (Noun → Prop) → Noun → Nomm → Prop) (lib : Lib)
       AnnotWith R lib code (Img lib P b) g q →
       FuelSame lib P c →
       AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n7 p q)
+  | foldKeep {P b c g p q v} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
+      (∀ x gul y, P x → Mink lib gul [] x c (Tone.zero y) → y = g) →
+      (∀ y gul, Img lib P b y → Mink lib gul [] y g (Tone.zero v)) →
+      FuelSame lib (Img lib P b) g →
+      AnnotWith R lib code P (n3 (A 2) b c) (Nomm.n7 (Nomm.cons p q) (Nomm.n1 v))
   | n3 {P b p} : AnnotWith R lib code P b p → AnnotWith R lib code P (n2 (A 3) b) (Nomm.n3 p)
   | n4 {P b p} : AnnotWith R lib code P b p → AnnotWith R lib code P (n2 (A 4) b) (Nomm.n4 p)
   | n5 {P b c p q} : AnnotWith R lib code P b p → AnnotWith R lib code P c q →
@@ -97,6 +102,7 @@ theorem AnnotWith.toAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n1 => exact Annot.n1
   | indirect _ _ i1 i2 => exact Annot.indirect i1 i2
   | direct _ _ hc hy hg hka _ i1 i2 => exact Annot.direct i1 i2 hc hy hg hka
+  | foldKeep _ _ hg hv hfs i1 i2 => exact Annot.foldKeep i1 i2 hg hv hfs
   | inline _ ht _ hfs i1 i2 => exact Annot.inline i1 ht i2 hfs
   | n3 _ i => exact Annot.n3 i
   | n4 _ i => exact Annot.n4 i
@@ -130,6 +136,7 @@ theorem AnnotWith.ofAnnot {R : (Noun → Prop) → Noun → Nomm → Prop} {lib 
   | n1 => exact AnnotWith.n1
   | indirect _ _ i1 i2 => exact AnnotWith.indirect i1 i2
   | direct _ _ hc hy hg hka i1 i2 => exact AnnotWith.direct i1 i2 hc hy hg hka (hR _ _ _)
+  | foldKeep _ _ hg hv hfs i1 i2 => exact AnnotWith.foldKeep i1 i2 hg hv hfs
   | inline _ ht _ hfs i1 i2 => exact AnnotWith.inline i1 ht i2 hfs
   | n3 _ i => exact AnnotWith.n3 i
   | n4 _ i => exact AnnotWith.n4 i
@@ -172,6 +179,10 @@ theorem AnnotWith.map {R R' : (Noun → Prop) → Noun → Nomm → Prop} {lib :
     exact AnnotWith.direct (ih1 hQ) (ih2 hQ) hc (fun x gul y hx => hy x gul y (hQ x hx))
       (fun x gul g hx => hg x gul g (hQ x hx)) (fun x gul y hx => hka x gul y (hQ x hx))
       (hR hQ hA2.toAnnot hd)
+  | foldKeep _ _ hg hv hfs ih1 ih2 =>
+    intro Q hQ
+    exact AnnotWith.foldKeep (ih1 hQ) (ih2 hQ) (fun x gul y hx => hg x gul y (hQ x hx))
+      (fun y gul hy => hv y gul (Img_mono hQ y hy)) (hfs.mono (Img_mono hQ))
   | inline _ htot _ hfs ih1 ih2 =>
     intro Q hQ
     exact AnnotWith.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ)) (hfs.mono hQ)

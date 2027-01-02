@@ -285,7 +285,7 @@ theorem Ann.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : N
   exact ⟨⟨P, g, hg, hx⟩, fun m t v hv => ⟨Q, g', hq, hQ x gul m t v hx hv⟩⟩
 
 theorem Ann.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell} {k : Option Noun}
-    {ka : Sock} {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k, ka))) x) :
+    {ka : SiteK} {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k, ka))) x) :
     Ann code p x ∧ Ann code q x ∧ ∃ nb, code bl = some nb ∧
       ∀ m t vp, nommF libT gul code m t x p = some (Tone.zero vp) → SkaModel.Fits bl.less vp := by
   obtain ⟨P, f, hA, hx⟩ := h
@@ -298,7 +298,7 @@ theorem Ann.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : 
 subject formula fits `ka` in the strict reading (`FitsStrict`: a cell of the cape, also `[| |]`, is a cell of the
 noun).  The test `+cell-sound` of the call rests on it. -/
 theorem Ann.directStrict {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {bl : Bell}
-    {k : Option Noun} {ka : Sock} {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k, ka))) x) :
+    {k : Option Noun} {ka : SiteK} {x : Noun} (h : Ann code (Nomm.n2 p q (some (bl, k, ka))) x) :
     ∀ m t vp, nommF libT gul code m t x p = some (Tone.zero vp) → FitsStrict ka vp := by
   obtain ⟨P, f, hA, hx⟩ := h
   obtain ⟨b, hAp, hka⟩ := annot_direct_strict (p := p) (q := q) (bl := bl) (k := k) hA rfl

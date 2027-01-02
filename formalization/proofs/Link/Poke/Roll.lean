@@ -92,7 +92,7 @@ theorem pathBat_eq : pathBat = C (A 8) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)
 theorem layer2_k16 : slot? 3 layer2 = some k16 := by kernel_rfl
 theorem layer2_knot : slot? 0xbefd layer2 = some (gateArmS (A 0) knotBat) := by kernel_rfl
 theorem fsBunt_eq : fsBunt = C (C (C (A 7) (C (C (A 9) (C (A 0x2fbe) (C (A 0) (A 0x3ffffff)))) (C (A 9) (C (A 2)
-    (C (A 0) (A 1)))))) (C (A 7) (C (C (A 9) (C (A 11) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))
+    (C (A 0) (A 1)))))) (C (A 7) (C (C (A 9) (C (A 23) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))
     (C (A 0) (A 2)) := by kernel_rfl
 
 /-- **The mold `path` on its bunt `~`** returns `~`. -/

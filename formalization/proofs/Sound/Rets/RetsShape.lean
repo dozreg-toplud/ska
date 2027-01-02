@@ -42,7 +42,7 @@ theorem KidRank.scc (hK : KidRank D kids S rk) {b : Bell} (hb : D b) : ∀ m, m 
 /-- **The cover**: every bell that has code has a shape, at a bound above its rank. -/
 theorem shapeAt_isSome (hK : KidRank D kids S rk)
     (hsub : ∀ m nm, inl m = some nm → ∀ c, c ∈ nommCallees nm → c ∈ kids m)
-    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm)
+    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm)
     {fuel : Nat} {r : RTbl} (hg : RetsGood inl hot D kids S r) {b : Bell} (hb : D b) (hf : rk b < fuel) :
     (shapeAt inl hot kids S fuel r b).isSome = true := by
   have hs := retsScc_isSome (hot := hot) hK hinl fuel (S b) r
@@ -67,7 +67,7 @@ theorem shapeAt_agree (hK : KidRank D kids S rk)
 /-- **The entry of `b` in a good table is `shapeAt .. r b`**, whatever good table `r` the shape is taken from. -/
 theorem shapeAt_of_good (hK : KidRank D kids S rk)
     (hsub : ∀ m nm, inl m = some nm → ∀ c, c ∈ nommCallees nm → c ∈ kids m)
-    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm)
+    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm)
     {fuel : Nat} {r r2 : RTbl} (hg : RetsGood inl hot D kids S r) (hg2 : RetsGood inl hot D kids S r2)
     {b : Bell} {w : Rets} (hw : rget r2 b = some w) (hf : rk b < fuel) :
     shapeAt inl hot kids S fuel r b = some w := by
@@ -78,7 +78,7 @@ theorem shapeAt_of_good (hK : KidRank D kids S rk)
 /-- **An entry of `rets.cache` is the shape of its bell.** -/
 theorem shapeAt_of_entry (hK : KidRank D kids S rk)
     (hsub : ∀ m nm, inl m = some nm → ∀ c, c ∈ nommCallees nm → c ∈ kids m)
-    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm)
+    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm)
     {fuel : Nat} {r : RTbl} (hg : RetsGood inl hot D kids S r) {b : Bell} {w : Rets} (hw : rget r b = some w)
     (hf : rk b < fuel) : shapeAt inl hot kids S fuel r b = some w :=
   shapeAt_of_good hK hsub hinl hg hg hw hf
@@ -87,7 +87,7 @@ theorem shapeAt_of_entry (hK : KidRank D kids S rk)
 compiled at one poke and that a later poke compiles for real has the same shape at both. -/
 theorem shapeAt_grow (hK : KidRank D kids S rk)
     (hsub : ∀ m nm, inl m = some nm → ∀ c, c ∈ nommCallees nm → c ∈ kids m)
-    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm)
+    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm)
     {f1 f2 : Nat} {r r2 : RTbl} (hg : RetsGood inl hot D kids S r) (hg2 : RetsGood inl hot D kids S r2)
     {b : Bell} {v : Rets} (hb : D b) (hv : shapeAt inl hot kids S f1 r b = some v) (hf : rk b < f2) :
     shapeAt inl hot kids S f2 r2 b = some v := by
@@ -99,7 +99,7 @@ theorem shapeAt_grow (hK : KidRank D kids S rk)
 the shape of its bell. -/
 theorem retsAll_le_shapeAt (hK : KidRank D kids S rk)
     (hsub : ∀ m nm, inl m = some nm → ∀ c, c ∈ nommCallees nm → c ∈ kids m)
-    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm)
+    (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm)
     {f1 fuel : Nat} {l : List (List Bell)} {r ra : RTbl} (hcl : ∀ X, X ∈ l → ∀ m, m ∈ X → D m ∧ S m = X)
     (hg : RetsGood inl hot D kids S r) (ha : retsAll inl hot kids S f1 l r = some ra)
     {b : Bell} {w : Rets} (hw : rget ra b = some w) (hf : rk b < fuel) :

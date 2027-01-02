@@ -58,6 +58,61 @@ def GoSafN (go : FolGo) : Prop :=
   ∀ fol sub mk bc df gen out gen', go fol sub mk bc df gen = some (out, gen') → out.saf = true →
     safeNomm out.nomm = true
 
+/-- A call is not safe, and its nomm is an inlined formula or a call. -/
+theorem callStep_plain {tab : Tab} {go : FolGo} {mk : Option Noun} {bc df : Bool} {s f : FolOut} {gen gen' : Gen}
+    {out : FolOut} (h : callStep tab go mk bc df s f gen = some (out, gen')) :
+    out.saf = false ∧ ((∃ q, out.nomm = Nomm.n7 s.nomm q) ∨ (∃ i, out.nomm = Nomm.n2 s.nomm f.nomm i)) := by
+  unfold callStep at h
+  split at h
+  · cases h; exact ⟨rfl, Or.inr ⟨_, rfl⟩⟩
+  · split at h
+    · split at h
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨i, _, h⟩ := h
+        cases h; exact ⟨rfl, Or.inl ⟨_, rfl⟩⟩
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨d, _, h⟩ := h
+        split at h
+        · cases h
+        · cases h; exact ⟨rfl, Or.inr ⟨_, rfl⟩⟩
+    · cases h; exact ⟨rfl, Or.inr ⟨_, rfl⟩⟩
+
+/-- The bell of a direct call has the formula that the call's formula is known to be. -/
+theorem callStep_site {tab : Tab} {go : FolGo} {mk : Option Noun} {bc df : Bool} {s f : FolOut} {gen gen' : Gen}
+    {out : FolOut} {p q : Nomm} {b : Bell} {k : Option Noun} {a : SiteK}
+    (h : callStep tab go mk bc df s f gen = some (out, gen')) (hn : out.nomm = Nomm.n2 p q (some (b, k, a))) :
+    f.prod.sock = Sock.mk Cape.yes b.fol ∧ ∀ r, (distribute Cape.yes f.prod.src).Has r → gen'.want.Has r := by
+  unfold callStep at h
+  split at h
+  · cases h; cases hn
+  · split at h
+    · rename_i _ fa fb hfs
+      split at h
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨i, _, h⟩ := h
+        cases h; cases hn
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨d, _, h⟩ := h
+        split at h
+        · cases h
+        · cases h; cases hn
+          refine ⟨hfs, fun r hr => ?_⟩
+          show (Ca.uni _ (Ca.uni _ _)).Has r
+          rw [uni_has, uni_has]
+          exact Or.inr (Or.inl hr)
+    · cases h; cases hn
+
+/-- A nomm with the field `e` of its call written is a call with a bell where it was one. -/
+theorem setVal_inv {v : EvVal} {n p q : Nomm} {b : Bell} {k : Option Noun} {a : SiteK}
+    (h : setVal v n = Nomm.n2 p q (some (b, k, a))) :
+    ∃ a', n = Nomm.n2 p q (some (b, k, a')) ∧ a = ⟨a'.sock, some v⟩ := by
+  cases n with
+  | n2 p' q' i =>
+    cases i with
+    | none => cases h
+    | some i => obtain ⟨b', k', a'⟩ := i; cases h; exact ⟨a', rfl, rfl⟩
+  | _ => cases h
+
 /-- One level of `fol-loop` keeps `GoSafN`. -/
 theorem folStep_safN {tab : Tab} {go : FolGo} (hgo : GoSafN go) : GoSafN (folStep tab go) := by
   intro fol sub mk bc df gen out gen' h hsaf
@@ -80,20 +135,14 @@ theorem folStep_safN {tab : Tab} {go : FolGo} (hgo : GoSafN go) : GoSafN (folSte
   | op2 a b q =>
     simp only [folStep, hs, Option.bind_eq_some_iff] at h
     obtain ⟨s, _, f, _, h⟩ := h
-    unfold callStep at h
-    split at h
-    · cases h; simp at hsaf
-    · split at h
-      · split at h
-        · simp only [Option.bind_eq_some_iff] at h
-          obtain ⟨i, _, h⟩ := h
-          cases h; simp at hsaf
-        · simp only [Option.bind_eq_some_iff] at h
-          obtain ⟨d, _, h⟩ := h
-          split at h
-          · cases h
-          · cases h; simp at hsaf
-      · cases h; simp at hsaf
+    rcases foldStep_cases h with ⟨_, _, _, _, _, _, _, _, _, _, _, rfl, _⟩ |
+      ⟨_, _, _, _, _, _, _, _, o, _, _, _, _, _, hc, rfl⟩ | h
+    · simp only [foldOut, Bool.and_eq_true] at hsaf
+      simp only [foldOut, foldNomm, ite_eq_left hsaf, safeNomm]
+    · have hc := (callStep_plain hc).1
+      simp only [partOut] at hsaf
+      rw [hc] at hsaf; cases hsaf
+    · rw [(callStep_plain h).1] at hsaf; cases hsaf
   | op3 a b =>
     simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨p, _, rfl, rfl⟩ := h

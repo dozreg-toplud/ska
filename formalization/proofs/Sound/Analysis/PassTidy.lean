@@ -485,6 +485,28 @@ theorem callStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go)
       obtain ⟨rfl, rfl⟩ := h
       exact ⟨htab _ _ _ hs.1 hd, piNorm_compose hs.2 _⟩
 
+/-- What is known of a value is loosely tidy, where what is known of the subject is. -/
+theorem evSockOf_tidy {k : Sock} (hk : TidyLoose k) :
+    ∀ (v : EvVal) (s : Sock), evSockOf k v = some s → TidyLoose s := by
+  intro v
+  induction v with
+  | konst n => intro s h; cases h; exact tidy_yes n
+  | rest a => intro s h; exact tidyLoose_pull hk h
+  | pair x y ihx ihy =>
+    intro s h
+    simp only [evSockOf, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨s1, h1, s2, h2, rfl⟩ := h
+    exact tidyLoose_knit (ihx _ h1) (ihy _ h2)
+
+theorem foldStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go)
+    {mk : Option Noun} {bc df : Bool} {s f out : FolOut} {gen gen' : Gen}
+    (hs : AnnoTP s.prod) (h : foldStep tab go mk bc df s f gen = some (out, gen')) : AnnoTP out.prod := by
+  rcases foldStep_cases h with ⟨_, _, _, _, _, _, _, _, _, _, _, rfl, _⟩ |
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, ok, _, rfl⟩ | h
+  · exact ⟨trivial, trivial⟩
+  · exact ⟨evSockOf_tidy hs.1 _ _ ok.2.2.1, piNorm_compose hs.2 _⟩
+  · exact callStep_tp htab IH hs h
+
 /-- **One level of `fol-loop` keeps `GoTP`.** -/
 theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
     GoTP (folStep tab go) := by
@@ -511,7 +533,7 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
   | op2 a b q =>
     simp only [folStep, hs, Option.bind_eq_some_iff] at h
     obtain ⟨⟨s1, g1⟩, h1, ⟨f1, g2⟩, h2, h3⟩ := h
-    exact callStep_tp htab IH (IH _ _ _ _ _ _ _ _ hsub h1) h3
+    exact foldStep_tp htab IH (IH _ _ _ _ _ _ _ _ hsub h1) h3
   | op3 a b =>
     simp only [folStep, hs, Option.bind_eq_some_iff, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨⟨p1, g1⟩, h1, rfl, rfl⟩ := h

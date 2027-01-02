@@ -37,24 +37,6 @@ theorem K_layer1 {K : Noun} (h : slot? 31 K = some ana) : slot? 262143 K = some 
 
 /-! ## `+gut:by` on a finite map -/
 
-/-- `+gut:by` on the noun of a `FinMap`, with the noun of a default. -/
-theorem gut_finMap {κ ν : Type} [DecidableEq κ] [TKey κ] (l2 : Noun)
-    (hc : FallIn l2 ∧ SomeIn l2 ∧ GorIn mugF l2) (f : ν → Noun) (m : FinMap κ ν) (k : κ) (d : ν) :
-    nock (C by.gut.battery (C (C (TKey.enc k) (f d)) (C by.battery (C (m.toNoun f) l2)))) by.gut.battery
-      = some (f ((m.get k).getD d)) := by
-  have hg := FinMap.getF_toNoun f m k
-  cases e : m.get k with
-  | none =>
-    rw [e] at hg
-    simp only [unitNoun] at hg
-    rw [gut_gate l2 hc _ _ _ _ hg (Or.inl rfl)]
-    simp
-  | some v =>
-    rw [e] at hg
-    simp only [unitNoun] at hg
-    rw [gut_gate l2 hc _ _ _ _ hg (Or.inr ⟨_, rfl⟩)]
-    simp
-
 /-! ## `+any:in` with a test that holds on the members -/
 
 /-- The loop of `+any:in`, with a gate whose test is known only on the
@@ -119,11 +101,11 @@ theorem any_preorder_setNoun {κ : Type} [DecidableEq κ] [TKey κ] (m : FinMap 
 /-- The test of `+dirty` on a callee entry: `(gte chg ran)`, with `chg` read
 from `ticks` by `+gut:by`.  It reads `ran` at the head of its context, the
 `ticks` of the state below it, and layers 1 and 2 through `ana`. -/
-theorem dirty_test (ran : Nat) (dbat mN gN doneN orderN stkN nextN movedN tickN rest K : Noun)
+theorem dirty_test (ran : Nat) (dbat mN gN doneN orderN stkN famN kithN nextN movedN tickN rest K : Noun)
     (hK : slot? 31 K = some ana) (ticks : FinMap Ident (Nat × Nat)) (ce : CalleeEntry) :
     nock (C ska_cg.dirty.gate (C ce.toNoun (C (A ran) (C dbat (C (C mN (C gN (C doneN (C orderN
-      (C stkN (C nextN (C movedN (C tickN
-        (C (Treap.toNoun (fun p : Nat × Nat => C (A p.1) (A p.2)) ticks) rest))))))))) K)))))
+      (C stkN (C famN (C kithN (C nextN (C movedN (C tickN
+        (C (Treap.toNoun (fun p : Nat × Nat => C (A p.1) (A p.2)) ticks) rest))))))))))) K)))))
       ska_cg.dirty.gate
       = some (loob (decide (ran ≤ (Treap.gut ticks ce.id (0, 0)).2))) := by
   have hl1 := K_layer1 hK
@@ -145,7 +127,7 @@ theorem dirty_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some an
     (st : SkaState FinMap R) :
     nock (C ska_cg.dirty.battery (C (C (identNoun m) (st.toNoun regsNoun)) K)) ska_cg.dirty.battery
       = some (loob (Ana.dirty m st)) := by
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hl2 := K_layer2 hK
   have hgg := git_g_pill g m
   have hgu : nock (C by.gut.battery (C (C (identNoun m) (C (A 0) (A 0)))
@@ -159,16 +141,18 @@ theorem dirty_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some an
     (C (A 0) (C (C (A 1) (A 0)) (C (A 0) (A 0))))
     (C (A ((Treap.gut ticks m (0, 0)).1)) (C ska_cg.dirty.battery (C (C (identNoun m)
       (C (Treap.toNoun FDatum.toNoun g) (C (memoNoun done) (C (Treap.toNoun A order)
-        (C (listNoun identNoun stk) (C (A next) (C (Treap.setNoun moved) (C (A tick)
+        (C (listNoun identNoun stk) (C (Treap.toNoun (listNoun identNoun) fam) (C (Treap.toNoun Kith.toNoun kith)
+          (C (A next) (C (Treap.setNoun moved) (C (A tick)
           (C (Treap.toNoun (fun p : Nat × Nat => C (A p.1) (A p.2)) ticks)
-            (C (regsNoun regs) stats.toNoun)))))))))) K)))
+            (C (regsNoun regs) (C (A 0) (C (flag sta) (C (A eva) (C (A bud) (C (Treap.setNoun faz)
+              (C (Treap.toNoun Cape.toNoun caps) (C (Treap.toNoun Cape.toNoun kons) stats.toNoun))))))))))))))))))) K)))
     (fun x => match (FinMap.decode? x : Option CalleeEntry) with
       | some ce => decide ((Treap.gut ticks m (0, 0)).1 ≤ (Treap.gut ticks ce.id (0, 0)).2)
       | none => false)
     (Treap.setNoun dc) (Tree.of_isSet (FinMap.isSet_setNoun dc)) (by
       intro x hx
       obtain ⟨ce, -, rfl⟩ := (mem_preorder_setNoun dc x).1 hx
-      refine (dirty_test _ _ _ _ _ _ _ _ _ _ _ _ hK ticks ce).trans ?_
+      refine (dirty_test _ _ _ _ _ _ _ _ _ _ _ _ _ _ hK ticks ce).trans ?_
       simp only [FinMap.decode?_enc])
   have hp := any_preorder_setNoun dc
     (fun x => match (FinMap.decode? x : Option CalleeEntry) with
@@ -183,12 +167,6 @@ theorem dirty_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some an
   exact hany
 
 /-! ## Lists and sets as nouns -/
-
-theorem listNoun_map_listN {α : Type} (f : α → Noun) : ∀ l : List α, listNoun f l = listN (l.map f)
-  | [] => rfl
-  | x :: l => by
-    show C (f x) (listNoun f l) = appendN (f x :: l.map f) (A 0)
-    rw [listNoun_map_listN f l]; rfl
 
 theorem map_cell_inj (z : Noun) : ∀ l1 l2 : List Noun,
     l1.map (fun n => C n z) = l2.map (fun n => C n z) → l1 = l2
@@ -213,27 +191,6 @@ theorem tap_in_setNoun {κ : Type} [DecidableEq κ] [TKey κ] (m : FinMap κ Uni
   rw [← tapList_setNoun, tap_arm, tap_loop, show A 0 = listN [] from rfl,
     tapF_list (Tree.of_isSet (FinMap.isSet_setNoun m)), List.append_nil]
 
-theorem has_in_setNoun {κ : Type} [DecidableEq κ] [TKey κ] (m : FinMap κ Unit) (k : κ) :
-    nock (C in.has.battery (C (TKey.enc k) (C in.battery (C (Treap.setNoun m) layer2)))) in.has.battery
-      = some (loob (Treap.has m k)) := by
-  obtain ⟨t, ht, hiff⟩ := hasInF_spec mugF (FinMap.setNoun m) (TKey.enc k) (FinMap.isSet_setNoun m)
-  show nock (C in.has.battery (C (TKey.enc k) (C in.battery (C (FinMap.setNoun m) layer2)))) in.has.battery = _
-  rw [has_in_gate layer2 gorIn_morIn_layer2.1 _ _ t ht]
-  congr 2
-  apply Bool.eq_iff_iff.2
-  rw [hiff, FinMap.has_setNoun]
-  constructor
-  · rintro ⟨k', h1, h2⟩
-    rw [TKey.enc_inj _ _ h2.symm] at h1
-    show (m.1 k).isSome = true
-    rw [h1]; rfl
-  · intro h
-    refine ⟨k, ?_, rfl⟩
-    show m.1 k = some ()
-    revert h
-    show (m.1 k).isSome = true → m.1 k = some ()
-    cases m.1 k <;> simp
-
 theorem put_in_setNoun {κ : Type} [DecidableEq κ] [TKey κ] (m : FinMap κ Unit) (k : κ) :
     nock (C in.put.battery (C (TKey.enc k) (C in.battery (C (Treap.setNoun m) layer2)))) in.put.battery
       = some (Treap.setNoun (Treap.ins m k)) :=
@@ -248,7 +205,7 @@ theorem kids_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana
     (st : SkaState FinMap R) (i : Ident) :
     nock (C ska_cg.sweep.gate (C (identNoun i) (C sbat (C (C idN (C wasN (st.toNoun regsNoun))) K))))
       ska_cg.sweep.gate = some (listNoun identNoun (Ana.kids st i)) := by
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
+  obtain ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ := st
   have hl2 := K_layer2 hK
   have hgg := git_g_pill g i
   generalize hd : Ana.gitG g i = d at hgg
@@ -257,14 +214,14 @@ theorem kids_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana
   have hturn := turn_gate layer2 homoIn_layer2 (C (A 0) (A 13))
     (C (A 0) (C (C (A 1) (A 0)) (C (A 0) (A 0))))
     (C ska_cg.sweep.gate (C (identNoun i) (C sbat (C (C idN (C wasN
-      (SkaState.toNoun regsNoun ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩))) K))))
+      (SkaState.toNoun regsNoun ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩))) K))))
     (fun x => match x with | Noun.cell _ b => b | _ => A 0)
     ((Treap.tap dc).map fun e => TKey.enc e.1) (by
       intro x hx
       obtain ⟨e, -, rfl⟩ := List.mem_map.1 hx
       simp [nock_exec, TKey.enc, CalleeEntry.toNoun])
   rw [List.map_map] at hturn
-  have hk : Ana.kids ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ i
+  have hk : Ana.kids ⟨g, done, order, stk, fam, kith, next, moved, tick, ticks, regs, sta, eva, bud, faz, caps, kons, stats⟩ i
       = (Treap.tap dc).map fun e => e.1.id := by
     simp only [Ana.kids, hd]
   rw [hk, listNoun_map_listN, List.map_map]

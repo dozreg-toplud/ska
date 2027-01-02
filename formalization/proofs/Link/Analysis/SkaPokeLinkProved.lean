@@ -33,7 +33,7 @@ theorem bakeGraphLink : BakeGraphLink :=
 /-- **The link of the baking half of `+ska-poke`.** -/
 theorem skaPokeBakingLink : SkaPokeBakingLink := skaPokeBakingLink_of_bakeGraphLink bakeGraphLink
 
-/-- **The link of `+ska-poke`**, with no hypothesis. -/
+/-- **The link of `+ska-poke`**. -/
 theorem skaPokeLink : SkaPokeLink := skaPokeLink_of_bakingLink skaPokeBakingLink
 
 end Formalization.Link

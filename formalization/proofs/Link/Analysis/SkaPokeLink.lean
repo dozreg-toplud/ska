@@ -38,7 +38,8 @@ open Formalization.Pill
 open Formalization.SkaModel.Frame Formalization.SkaModel.Jug Formalization.Link
 
 /-- The environment of the analysis at the top, without the top's own names (`modelEnv pillSoftSpot`, `rfl`). -/
-noncomputable abbrev envAna : Env Total.Regs := Compiler.heEnv Link.softSpotN Total.Regs.registerFast
+noncomputable abbrev envAna : Env Total.Regs :=
+  Compiler.heEnv Link.softSpotN Total.Regs.registerFast evalM evalM_sound
 
 /-- The root identity of a `%full` poke, `[&+sub fol]`. -/
 abbrev fullRoot (sub f₁ f₂ : Noun) : Ident := (Sock.mk Cape.yes sub, C f₁ f₂)
@@ -69,7 +70,7 @@ def _root_.Formalization.Link.SkaPokeBakingLink : Prop :=
     Ana.skaPoke envAna n (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg) = some ra →
     scanX envAna (jetX XN) true false n bakeFuel XN (fullRoot sub f₁ f₂) st.long st.jets st.hot = some res →
     nock (spAfter Total.Regs.toNoun (fullRoot sub f₁ f₂) st.jets.reg.root.jugNoun st.jets.reg.core.jugNoun st.jets.reg.batt.jugNoun
-        st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) gr ra) spRest
+        st.jets.reg.arms.jugNoun (jRestN st.jets pend) (lonRestN st.long st.jets) (C (A 0) (A 200000)) gr ra) spRest
       = some (C (C res.1.toNoun res.2.2.2) (longNoun res.2.1 res.2.2.1 (pendFull pend res.2.2.2)))
 
 /-- **The link of `+ska-poke` in the form of the gate of `+poke`**, from the link of `+register-fast` and the
@@ -78,7 +79,7 @@ theorem skaPoke_link (hp : RegisterFastLink) (hs : SkaPokeBakingLink) (st : SX) 
     (hj : JugOK pend) (hok : OkX st) (hinv : InvP st)
     (h : scanArmX envAna (jetX XN) true false (anaFuel envAna (regX XN)) bakeFuel XN sub (C f₁ f₂)
       st.long st.jets st.hot = some r) :
-    nock (C spBat (C (C (C (C (A 0) sub) (C f₁ f₂)) (C (longNoun st.long st.jets pend) (A 0))) ana)) spBat
+    nock (C spBat (C (C (C (C (A 0) sub) (C f₁ f₂)) (C (longNoun st.long st.jets pend) (C (A 0) (A 200000)))) ana)) spBat
       = some (C (C r.1.toNoun r.2.2.2) (longNoun r.2.1 r.2.2.1 (pendFull pend r.2.2.2))) := by
   have h' := scanArmX_some h
   have h2 := h'
@@ -87,7 +88,7 @@ theorem skaPoke_link (hp : RegisterFastLink) (hs : SkaPokeBakingLink) (st : SX) 
   unfold skaPokeB at hrb
   obtain ⟨ra, hra, -⟩ := Option.bind_eq_some_iff.1 hrb
   obtain ⟨gr, hgr, hrun⟩ := Compiler.ska_poke_ana_top hp (fullRoot sub f₁ f₂) st.long.memo (XN.fresh st.jets.reg)
-    (jRestN st.jets pend) (lonRestN st.long st.jets) (A 0) rfl _ ra hra
+    (jRestN st.jets pend) (lonRestN st.long st.jets) rfl _ ra hra
   rw [Compiler.ska_poke_iff]
   exact hrun _ (hs st pend sub f₁ f₂ _ gr ra r hj hok hinv hgr hra h')
 

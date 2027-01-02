@@ -2,7 +2,7 @@ import proofs.Total.RegFastUni
 import proofs.Sound.Analysis.PassTidy
 import proofs.Sound.Analysis.BakeTotal
 import proofs.Sound.Analysis.PokeBake
-import proofs.Sound.Analysis.FolHalts
+import proofs.Sound.Analysis.TidyRet
 
 /-!
 # What the return of `+register-fast` rests on

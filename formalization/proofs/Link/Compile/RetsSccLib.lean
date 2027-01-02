@@ -99,13 +99,13 @@ theorem uniInS_link (lib : Lib) (a b u : FinMap Bell Unit) (gul : Noun) (tr : Tr
   uniInT_link lib a b u gul tr hu
 
 /-- **The bunt of `bell`** in the sample of a gate that an arm of `ride` builds: the context `y` of the mold is slot
-31 of the arm's context, its own two arms are at 58 and 59 of that. -/
-theorem bellBunt_ctx (lib : Lib) {ctx y : Noun} (hy : slot? 31 ctx = some y) (h11 : slot? 1019 ctx = some sockArm)
-    (h10 : slot? 1018 ctx = some capeArm) (gul : Noun) (tr : Trace) :
+31 of the arm's context, its own two arms are at 118 and 119 of that. -/
+theorem bellBunt_ctx (lib : Lib) {ctx y : Noun} (hy : slot? 31 ctx = some y) (h11 : slot? 2039 ctx = some sockArm)
+    (h10 : slot? 2038 ctx = some capeArm) (gul : Noun) (tr : Trace) :
     minkR lib gul tr (C ident_mold.battery (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) y)) ident_mold.battery
       = some (Tone.zero (C (C (A 1) (A 0)) (C (A 0) (A 0)))) := by
-  have e11 : slot? 59 y = some sockArm := (slot_part hy rfl rfl rfl).trans h11
-  have e10 : slot? 58 y = some capeArm := (slot_part hy rfl rfl rfl).trans h10
+  have e11 : slot? 119 y = some sockArm := (slot_part hy rfl rfl rfl).trans h11
+  have e10 : slot? 118 y = some capeArm := (slot_part hy rfl rfl rfl).trans h10
   rcases y with _ | ⟨a, _ | ⟨b, z⟩⟩ <;> (try (simp [nock_exec] at e11; done))
   rw [bellMold_eq]
   exact minkR_of_nock lib gul tr (bell_bunt_nock (z := z) (by simp [nock_exec]) (by simpa [nock_exec] using e10)

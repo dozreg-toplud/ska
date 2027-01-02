@@ -4,7 +4,7 @@ import proofs.Sound.Analysis.DatFacts
 /-!
 # `+rets-scc` returns
 
-* `formGo_isSome`: `+form-of` returns on a nomm none of whose `%10` has the axis 0 (`Bake.NoAx0`).  The one crash
+* `formGo_isSome`: `+form-of` returns on a nomm none of whose `%10` has the axis 0 (`Bake.NoEdit0`).  The one crash
   of the form arms is `(cap 0)`, and `+form-of` hands the axis 0 to `+form-edit` only.
 * `retsLoop_isSome`, `retsFix_isSome`: the loop of `+rets-scc` returns: it has its own fuel.
 * **`retsScc_isSome`**: `+rets-scc` returns, the recursion over the SCCs of the callees included, when a callee
@@ -64,7 +64,7 @@ theorem formTest_isSome (p : Nomm) (sub : ProdForm) : (formTest p sub).isSome = 
   | _ => simp [formTest]
 
 /-- **`+form-of` returns** on a nomm none of whose `%10` has the axis 0. -/
-theorem formGo_isSome : ∀ (nm : Nomm), NoAx0 nm → ∀ sub, (formGo scc loc ext nm sub).isSome = true := by
+theorem formGo_isSome : ∀ (nm : Nomm), NoEdit0 nm → ∀ sub, (formGo scc loc ext nm sub).isSome = true := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -143,7 +143,7 @@ variable {inl : Bell → Option Nomm} {hot : Bell → Bool} {scc : List Bell} {e
 
 /-- What the loop asks of a member: it has a driver, or `+inlined` gave it a nomm with no `%10` at the axis 0. -/
 def MemRet (inl : Bell → Option Nomm) (hot : Bell → Bool) (m : Bell) : Prop :=
-  hot m = true ∨ ∃ nm, inl m = some nm ∧ NoAx0 nm
+  hot m = true ∨ ∃ nm, inl m = some nm ∧ NoEdit0 nm
 
 theorem retsStep_isSome (x : Bool × Loc) (m : Bell) (h : MemRet inl hot m) :
     (retsStep inl hot scc ext x m).isSome = true := by
@@ -203,7 +203,7 @@ variable {inl : Bell → Option Nomm} {hot : Bell → Bool} {kids : Bell → Lis
 variable {D : Bell → Prop} {rk : Bell → Nat}
 
 /-- **`+rets-scc` returns**, at a bound above the rank of the members. -/
-theorem retsScc_isSome (hK : KidRank D kids S rk) (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoAx0 nm) :
+theorem retsScc_isSome (hK : KidRank D kids S rk) (hinl : ∀ m, D m → ∃ nm, inl m = some nm ∧ NoEdit0 nm) :
     ∀ (fuel : Nat) (scc : List Bell) (rets : RTbl),
       (∀ m, m ∈ scc → D m ∧ rk m < fuel ∧ ∀ x, x ∈ S m → x ∈ scc) → fuel ≠ 0 →
       (retsScc inl hot kids S fuel scc rets).isSome = true := by

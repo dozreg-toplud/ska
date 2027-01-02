@@ -78,7 +78,7 @@ call (`b-ned` by `memoNeed`, `sof` false or a key) emits `jumpOpR b (env.ring b)
 `%done` with no key where the callee returns in the shape of this function (`=(ret mine)`), and otherwise
 the block `recvBlock` that receives the product in the parts of the callee's shape (`+spread`, `rtls`). -/
 def callLR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat)
+    (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat)
     (mine : Rets) : CM Map (NextL S) :=
   match info with
   | Option.none => do
@@ -183,7 +183,7 @@ def callDMR (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S))
 
 /-- **The case `%2` of `run` with `mono`, rings and memo keys included.** -/
 def callLMR (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
   match mono, info with
   | true, some (b, key, _) => callDMR env rp rq p q b key goal region

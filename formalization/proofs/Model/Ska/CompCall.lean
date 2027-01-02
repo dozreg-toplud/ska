@@ -144,7 +144,7 @@ and the memo-keyed direct call (`b-ned` by `memoNeed`, no `sof`, never a tail
 call, any ring: `call-op` reads the key first).  `none` on the other direct
 calls (a ring with no key, `sof`, no need). -/
 def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × SiteK)) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
   match info with
   | Option.none => do
